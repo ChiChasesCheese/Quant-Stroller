@@ -1,0 +1,94 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+Everything runs through `uv` — no `pip install` or manual venv needed.
+
+```bash
+# One-time setup
+uv sync --extra dev --extra backtest --extra app
+
+# Test / lint / type-check
+uv run pytest                              # full suite (~8s)
+uv run pytest tests/test_cli.py            # one file
+uv run pytest tests/test_cli.py::test_backtest_end_to_end   # one test
+uv run pytest -k "ingest"                  # keyword filter
+uv run ruff check .
+uv run ruff format .                       # autoformat (ruff is the formatter too)
+uv run mypy src                            # strict mode
+
+# CLI
+uv run quant ingest -s us.stock.AAPL --start 2020-01-01
+uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01 --exchange okx
+uv run quant symbols
+uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
+uv run quant show -s us.stock.AAPL -n 20
+
+# Apps
+uv run streamlit run src/quant/app/dashboard.py
+uv run python -m quant.scheduler.flows.daily
+```
+
+Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken has non-standard symbols). Override per-call with `--exchange`.
+
+## Architecture
+
+The repo is a thin glue layer over mainstream libraries (yfinance, ccxt, alpaca-py, backtrader, vectorbt, DuckDB, Prefect, Streamlit). Everything hinges on **four ABCs**; swapping an implementation never touches upper layers.
+
+### The four extension points
+
+| ABC | File | Role | Replace to add... |
+|---|---|---|---|
+| `DataSource` | `data/base.py` | `fetch_bars(symbol, start, end, timeframe) -> DataFrame` with columns `[ts, open, high, low, close, volume]`, UTC-sorted | A new data vendor (Polygon, Tushare) |
+| `Factor` | `alpha/base.py` | Compute one column from a bars DataFrame | New alpha signal |
+| `Strategy` | `strategy/base.py` | Engine-agnostic: emits entry/exit signals from bars | New trading logic |
+| `BaseBroker` | `broker/base.py` | `submit / cancel / positions / account` | A new venue (IBKR, DEX) |
+
+### Symbol is the universal key
+
+`Symbol(market, kind, code)` parses from `<market>.<kind>.<code>` strings: `us.stock.AAPL`, `crypto.spot.BTC/USDT`. Every layer keys off the market prefix — `BrokerRouter.for_symbol()` dispatches to the right broker via each broker's `supported_markets` tuple; `ingest.default_source_for()` picks the right DataSource.
+
+### Layer flow
+
+```
+CLI / Streamlit / Prefect flow
+      │
+      ▼
+Strategy ──uses──> Factor ──reads──> DataSource ──writes──> DuckDBStore
+      │                                                           │
+      │                                              Backtest engines read from here
+      ▼
+BrokerRouter ──routes by symbol.market──> PaperBroker / AlpacaBroker / CCXTBroker
+      ▲
+RiskManager (blacklist, gross exposure ceiling on BUY only)
+```
+
+Two backtest engines coexist with the same `Strategy`: **VBTEngine** (`vectorbt`, vectorized, fast parameter sweeps) and **BTEngine** (`backtrader`, event-driven, realistic fills). Both return a `BacktestResult` with `.equity` and `.summary()` (sharpe / sortino / max_drawdown / cagr / total_return / calmar).
+
+### Config is file-driven, not code-driven
+
+- `Settings` (`src/quant/config.py`) — pydantic-settings, loads from `.env`. Env vars: `ALPACA_*`, `BINANCE_*`, `OKX_*`, `QUANT_DATA_DIR`, `QUANT_DUCKDB_PATH`, `QUANT_LOG_LEVEL`. **`settings()` is `lru_cached`** — tests that `monkeypatch.setenv` must call `settings.cache_clear()` afterward. See `tests/test_cli.py` for the pattern.
+- `config/base.yaml` — cross-cutting defaults.
+- `config/markets/<market>.yaml` — per-market calendar, session, fees, tick size. `market_config("us.stock")` reads `us_stock.yaml` (the `.` → `_` substitution means a `crypto.spot` market file must be named `crypto_spot.yaml`).
+
+Adding a new market = add a yaml file + a `Symbol` prefix. No code change in Strategy/Alpha/Backtest.
+
+### Storage
+
+`DuckDBStore` is the canonical store. Bars are keyed by `(market, kind, code, timeframe, ts)`. `ParquetStore` is an optional archive (pass `--parquet` to `quant ingest`). Redis is declared as an optional dep for future real-time caching but not yet wired.
+
+### Tests as the spec for glue behavior
+
+The 52 tests under `tests/` are intentionally the source of truth for every adapter's contract — including column order, tz-awareness, dedup on pagination overlap, unsupported-market rejection, and sell-side bypass of the exposure check. When changing an adapter, read its test first; when adding one, mirror an existing test file.
+
+Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`; Alpaca adapter tests use the constructor without touching the network.
+
+## Conventions that aren't obvious
+
+- **Ruff is also the formatter** (not black). `uv run ruff format .` reformats; ruff's auto-formatting on long argument lists / imports is intentional — don't revert it.
+- **mypy is strict** (`disallow_untyped_defs = true`). All public functions need annotations.
+- **Don't hardcode market rules** (sessions, fees, calendars). Put them in `config/markets/*.yaml` and read via `market_config()`.
+- **`pandas < 2.x` is not supported**; `numpy < 2.0` is pinned for vectorbt/backtrader compatibility.
+- **Python 3.11+** for `datetime.UTC` and PEP 604 unions.
