@@ -1,0 +1,14 @@
+market: us.stock
+calendar: XNYS                     # exchange_calendars code (NYSE)
+session:
+  regular_open: "09:30"
+  regular_close: "16:00"
+  timezone: America/New_York
+trading:
+  settlement: T+1
+  lot_size: 1
+  tick_size: 0.01
+fees:
+  commission_per_share: 0.0       # Alpaca commission-free
+  commission_min: 0.0
+  slippage_bps: 2                 # 0.02%

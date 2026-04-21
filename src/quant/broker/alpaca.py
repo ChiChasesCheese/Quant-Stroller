@@ -1,0 +1,97 @@
+"""Alpaca broker adapter. Handles US equities + crypto via a single account.
+
+Set ALPACA_API_KEY / ALPACA_API_SECRET / ALPACA_BASE_URL in .env.
+Default base URL points at paper trading.
+"""
+
+from __future__ import annotations
+
+from quant.broker.base import BaseBroker
+from quant.config import settings
+from quant.core.symbols import Symbol
+from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
+
+
+def _to_alpaca_symbol(symbol: Symbol) -> str:
+    if symbol.market_full == "us.stock":
+        return symbol.code
+    if symbol.market_full == "crypto.spot":
+        # Alpaca crypto uses 'BTC/USD' style, same as our SymbolCode
+        return symbol.code
+    raise ValueError(f"Alpaca does not support {symbol.market_full}")
+
+
+class AlpacaBroker(BaseBroker):
+    name = "alpaca"
+    supported_markets = ("us.stock", "crypto.spot")
+
+    def __init__(self) -> None:
+        cfg = settings()
+        if not cfg.alpaca_api_key:
+            raise RuntimeError("ALPACA_API_KEY not set")
+        from alpaca.trading.client import TradingClient
+
+        paper = "paper" in cfg.alpaca_base_url
+        self._client = TradingClient(cfg.alpaca_api_key, cfg.alpaca_api_secret, paper=paper)
+
+    def submit(self, order: Order) -> Order:
+        from alpaca.trading.enums import OrderSide as AlpacaSide
+        from alpaca.trading.enums import TimeInForce
+        from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest
+
+        side = AlpacaSide.BUY if order.side == OrderSide.BUY else AlpacaSide.SELL
+        sym = _to_alpaca_symbol(order.symbol)
+        tif = TimeInForce.DAY if order.symbol.market_full == "us.stock" else TimeInForce.GTC
+        if order.type == OrderType.MARKET:
+            req = MarketOrderRequest(symbol=sym, qty=order.qty, side=side, time_in_force=tif)
+        else:
+            if order.limit_price is None:
+                raise ValueError("limit_price required for LIMIT order")
+            req = LimitOrderRequest(
+                symbol=sym,
+                qty=order.qty,
+                side=side,
+                time_in_force=tif,
+                limit_price=order.limit_price,
+            )
+        resp = self._client.submit_order(req)
+        order.id = str(resp.id)
+        order.status = (
+            OrderStatus(str(resp.status).split(".")[-1].lower())
+            if str(resp.status) in OrderStatus.__members__.values()
+            else OrderStatus.SUBMITTED
+        )
+        order.filled_qty = float(resp.filled_qty or 0.0)
+        order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None
+        return order
+
+    def cancel(self, order_id: str) -> None:
+        self._client.cancel_order_by_id(order_id)
+
+    def positions(self) -> list[Position]:
+        out: list[Position] = []
+        for p in self._client.get_all_positions():
+            code = p.symbol
+            # Heuristic: Alpaca crypto codes contain '/'
+            if "/" in code:
+                sym = Symbol(market="crypto", kind="spot", code=code)
+            else:
+                sym = Symbol(market="us", kind="stock", code=code)
+            out.append(
+                Position(
+                    symbol=sym,
+                    qty=float(p.qty),
+                    avg_price=float(p.avg_entry_price),
+                    market_price=float(p.current_price) if p.current_price else None,
+                )
+            )
+        return out
+
+    def account(self) -> Account:
+        a = self._client.get_account()
+        return Account(
+            cash=float(a.cash),
+            equity=float(a.equity),
+            currency=str(a.currency),
+            positions=self.positions(),
+        )

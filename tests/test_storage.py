@@ -1,0 +1,57 @@
+from datetime import UTC, datetime
+
+import pandas as pd
+
+from quant.core.symbols import Symbol
+from quant.data.storage.duckdb_store import DuckDBStore
+from quant.data.storage.parquet_store import ParquetStore
+
+
+def _sample_df() -> pd.DataFrame:
+    idx = pd.date_range("2024-01-02", periods=3, freq="D", tz="UTC")
+    return pd.DataFrame(
+        {
+            "ts": idx,
+            "open": [100.0, 101.0, 102.0],
+            "high": [101.0, 102.0, 103.0],
+            "low": [99.0, 100.0, 101.0],
+            "close": [100.5, 101.5, 102.5],
+            "volume": [1000.0, 1100.0, 1200.0],
+        }
+    )
+
+
+def test_duckdb_roundtrip(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    path = tmp_path / "t.duckdb"
+    store = DuckDBStore(path=path)
+    sym = Symbol.parse("us.stock.AAPL")
+    n = store.write_bars(sym, "1d", _sample_df())
+    assert n == 3
+    df = store.read_bars(sym, "1d")
+    assert len(df) == 3
+    assert df["close"].tolist() == [100.5, 101.5, 102.5]
+    # idempotent upsert
+    store.write_bars(sym, "1d", _sample_df())
+    assert len(store.read_bars(sym, "1d")) == 3
+    store.close()
+
+
+def test_duckdb_time_window(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = DuckDBStore(path=tmp_path / "t.duckdb")
+    sym = Symbol.parse("us.stock.AAPL")
+    store.write_bars(sym, "1d", _sample_df())
+    df = store.read_bars(
+        sym,
+        "1d",
+        start=datetime(2024, 1, 3, tzinfo=UTC),
+    )
+    assert len(df) == 2
+    store.close()
+
+
+def test_parquet_roundtrip(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = ParquetStore(root=tmp_path)
+    sym = Symbol.parse("crypto.spot.BTC/USDT")
+    store.write_bars(sym, "1d", _sample_df())
+    df = store.read_bars(sym, "1d")
+    assert len(df) == 3

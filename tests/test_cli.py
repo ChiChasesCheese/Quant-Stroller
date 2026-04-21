@@ -1,0 +1,94 @@
+"""CLI smoke tests using click.testing.CliRunner — no network calls."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from unittest.mock import patch
+
+import pandas as pd
+from click.testing import CliRunner
+
+from quant.cli import cli
+
+
+def _fake_bars() -> pd.DataFrame:
+    idx = pd.date_range("2024-01-02", periods=60, freq="D", tz="UTC")
+    close = [100.0 + i for i in range(60)]
+    return pd.DataFrame(
+        {"ts": idx, "open": close, "high": close, "low": close, "close": close, "volume": 1.0}
+    )
+
+
+def test_ingest_invokes_source(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli.duckdb"))
+    # settings() is lru_cached — clear so the env override takes effect
+    from quant.config import settings as get_settings
+    get_settings.cache_clear()
+
+    runner = CliRunner()
+    with patch("quant.data.sources.yfinance_src.YFinanceSource.fetch_bars", return_value=_fake_bars()):
+        result = runner.invoke(
+            cli, ["ingest", "-s", "us.stock.AAPL", "--start", "2024-01-01", "--end", "2024-03-01"]
+        )
+    assert result.exit_code == 0, result.output
+    assert "Wrote" in result.output
+
+
+def test_symbols_command(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli2.duckdb"))
+    from quant.config import settings as get_settings
+    get_settings.cache_clear()
+
+    # Seed one symbol
+    from quant.core.symbols import Symbol
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    store = DuckDBStore(path=tmp_path / "cli2.duckdb")
+    store.write_bars(Symbol.parse("us.stock.AAPL"), "1d", _fake_bars())
+    store.close()
+
+    runner = CliRunner()
+    result = runner.invoke(cli, ["symbols"])
+    assert result.exit_code == 0, result.output
+    assert "us.stock.AAPL" in result.output
+
+
+def test_backtest_missing_data_exits_nonzero(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli3.duckdb"))
+    from quant.config import settings as get_settings
+    get_settings.cache_clear()
+
+    runner = CliRunner()
+    result = runner.invoke(cli, ["backtest", "-s", "us.stock.NOPE"])
+    assert result.exit_code == 2
+    assert "run `quant ingest` first" in result.output
+
+
+def test_backtest_end_to_end(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    db = tmp_path / "cli4.duckdb"
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(db))
+    from quant.config import settings as get_settings
+    get_settings.cache_clear()
+
+    from quant.core.symbols import Symbol
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    store = DuckDBStore(path=db)
+    store.write_bars(Symbol.parse("us.stock.AAPL"), "1d", _fake_bars())
+    store.close()
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli, ["backtest", "-s", "us.stock.AAPL", "--fast", "5", "--slow", "20"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Backtest" in result.output
+    assert "sharpe" in result.output
+
+
+def test_parse_date_is_utc() -> None:
+    from quant.cli import _parse_date
+
+    dt = _parse_date("2024-06-01")
+    assert dt.tzinfo is not None
+    assert dt == datetime.fromisoformat("2024-06-01T00:00:00+00:00")

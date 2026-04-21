@@ -1,0 +1,15 @@
+runtime:
+  data_dir: ./data
+  duckdb_path: ./data/quant.duckdb
+  log_level: INFO
+  timezone: UTC
+
+defaults:
+  bar_timeframe: 1d
+  history_lookback_days: 365
+
+risk:
+  max_position_pct: 0.10       # single position <= 10% of equity
+  max_gross_exposure: 1.0      # long-only default
+  daily_loss_limit_pct: 0.05   # halt if equity drops 5% intraday
+  symbol_blacklist: []

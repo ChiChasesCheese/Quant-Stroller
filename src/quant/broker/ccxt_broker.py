@@ -1,0 +1,76 @@
+"""CCXT-based crypto broker adapter. Supports 150+ exchanges via a single API."""
+
+from __future__ import annotations
+
+from quant.broker.base import BaseBroker
+from quant.core.symbols import Symbol
+from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
+
+
+class CCXTBroker(BaseBroker):
+    name = "ccxt"
+    supported_markets = ("crypto.spot", "crypto.perp")
+
+    def __init__(
+        self,
+        exchange: str,
+        api_key: str,
+        api_secret: str,
+        passphrase: str | None = None,
+        sandbox: bool = True,
+    ) -> None:
+        import ccxt
+
+        klass = getattr(ccxt, exchange)
+        params: dict[str, object] = {
+            "apiKey": api_key,
+            "secret": api_secret,
+            "enableRateLimit": True,
+        }
+        if passphrase:
+            params["password"] = passphrase
+        self._ex = klass(params)
+        if sandbox and hasattr(self._ex, "set_sandbox_mode"):
+            self._ex.set_sandbox_mode(True)
+        self.exchange = exchange
+
+    def submit(self, order: Order) -> Order:
+        side = "buy" if order.side == OrderSide.BUY else "sell"
+        otype = "market" if order.type == OrderType.MARKET else "limit"
+        price = order.limit_price if order.type == OrderType.LIMIT else None
+        resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price)
+        order.id = str(resp.get("id"))
+        order.status = OrderStatus.SUBMITTED
+        order.filled_qty = float(resp.get("filled") or 0.0)
+        avg = resp.get("average")
+        order.avg_fill_price = float(avg) if avg else None
+        return order
+
+    def cancel(self, order_id: str) -> None:
+        self._ex.cancel_order(order_id)
+
+    def positions(self) -> list[Position]:
+        bal = self._ex.fetch_balance()
+        total = bal.get("total", {})
+        out: list[Position] = []
+        for asset, qty in total.items():
+            if qty and qty > 0 and asset not in {"USDT", "USDC", "USD", "BUSD"}:
+                pair = f"{asset}/USDT"
+                sym = Symbol(market="crypto", kind="spot", code=pair)
+                try:
+                    tkr = self._ex.fetch_ticker(pair)
+                    mp = float(tkr["last"]) if tkr.get("last") else None
+                except Exception:
+                    mp = None
+                out.append(
+                    Position(symbol=sym, qty=float(qty), avg_price=mp or 0.0, market_price=mp)
+                )
+        return out
+
+    def account(self) -> Account:
+        bal = self._ex.fetch_balance()
+        total = bal.get("total", {})
+        cash = float(total.get("USDT") or total.get("USD") or total.get("USDC") or 0.0)
+        positions = self.positions()
+        equity = cash + sum((p.market_value or 0.0) for p in positions)
+        return Account(cash=cash, equity=equity, positions=positions)

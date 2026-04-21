@@ -1,0 +1,141 @@
+"""quant — unified CLI entry point.
+
+Examples:
+  quant ingest --symbol us.stock.AAPL --start 2023-01-01
+  quant ingest --symbol crypto.spot.BTC/USDT --start 2023-01-01
+  quant symbols
+"""
+
+from __future__ import annotations
+
+import sys
+from datetime import UTC, datetime
+
+import click
+from loguru import logger
+
+from quant.core.symbols import Symbol
+
+
+def _parse_date(s: str) -> datetime:
+    if "T" in s or " " in s:
+        dt = datetime.fromisoformat(s)
+    else:
+        dt = datetime.fromisoformat(s + "T00:00:00")
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
+
+
+@click.group()
+@click.option("--log-level", default="INFO", show_default=True)
+def cli(log_level: str) -> None:
+    logger.remove()
+    logger.add(sys.stderr, level=log_level.upper())
+
+
+@cli.command()
+@click.option("--symbol", "-s", required=True, help="e.g. us.stock.AAPL or crypto.spot.BTC/USDT")
+@click.option("--start", required=True, help="YYYY-MM-DD")
+@click.option("--end", default=None, help="YYYY-MM-DD (default: now)")
+@click.option("--timeframe", "-t", default="1d", show_default=True)
+@click.option("--parquet/--no-parquet", default=False, help="Also write parquet archive")
+@click.option(
+    "--exchange", default=None, help="Crypto exchange override (e.g. kraken, okx, coinbase)"
+)
+def ingest(
+    symbol: str, start: str, end: str | None, timeframe: str, parquet: bool, exchange: str | None
+) -> None:
+    """Fetch and persist historical bars."""
+    from quant.data.ingest import ingest as do_ingest
+    from quant.data.storage.parquet_store import ParquetStore
+
+    sym = Symbol.parse(symbol)
+    start_dt = _parse_date(start)
+    end_dt = _parse_date(end) if end else None
+    pq = ParquetStore() if parquet else None
+    df = do_ingest(
+        sym, start=start_dt, end=end_dt, timeframe=timeframe, parquet=pq, crypto_exchange=exchange
+    )
+    click.echo(f"Wrote {len(df)} rows for {sym} @ {timeframe}")
+
+
+@cli.command()
+def symbols() -> None:
+    """List symbols known to DuckDB."""
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    with DuckDBStore() as store:
+        rows = store.symbols()
+    for r in rows:
+        click.echo(r)
+
+
+@cli.command()
+@click.option("--symbol", "-s", required=True)
+@click.option("--timeframe", "-t", default="1d", show_default=True)
+@click.option("--strategy", default="sma_crossover", show_default=True)
+@click.option("--engine", type=click.Choice(["vbt", "bt"]), default="vbt", show_default=True)
+@click.option("--fast", default=20, show_default=True)
+@click.option("--slow", default=50, show_default=True)
+@click.option("--cash", default=100_000.0, show_default=True)
+def backtest(
+    symbol: str,
+    timeframe: str,
+    strategy: str,
+    engine: str,
+    fast: int,
+    slow: int,
+    cash: float,
+) -> None:
+    """Run a backtest on stored bars."""
+    from quant.backtest.bt_engine import BTEngine
+    from quant.backtest.vbt_engine import VBTEngine
+    from quant.data.storage.duckdb_store import DuckDBStore
+    from quant.strategy.sma_crossover import SmaCrossover
+
+    sym = Symbol.parse(symbol)
+    with DuckDBStore() as store:
+        bars = store.read_bars(sym, timeframe)
+    if bars.empty:
+        click.echo(f"No bars for {sym}; run `quant ingest` first.")
+        sys.exit(2)
+
+    if strategy == "sma_crossover":
+        strat = SmaCrossover(fast=fast, slow=slow)
+    else:
+        click.echo(f"Unknown strategy: {strategy}")
+        sys.exit(2)
+
+    ppy = 365 if sym.market == "crypto" else 252
+    eng: VBTEngine | BTEngine = (
+        VBTEngine(init_cash=cash) if engine == "vbt" else BTEngine(init_cash=cash)
+    )
+    result = eng.run(bars, strat, periods_per_year=ppy)
+    click.echo(f"\nBacktest: {sym} / {strat.name} / engine={engine}")
+    click.echo("-" * 50)
+    for k, v in result.summary().items():
+        click.echo(f"  {k:16s} {v: .4f}")
+
+
+@cli.command("show")
+@click.option("--symbol", "-s", required=True)
+@click.option("--timeframe", "-t", default="1d", show_default=True)
+@click.option("--limit", "-n", default=10, show_default=True)
+def show(symbol: str, timeframe: str, limit: int) -> None:
+    """Show the last N bars for a symbol from DuckDB."""
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    sym = Symbol.parse(symbol)
+    with DuckDBStore() as store:
+        df = store.read_bars(sym, timeframe)
+    if df.empty:
+        click.echo(f"No data for {sym} @ {timeframe}")
+        return
+    click.echo(df.tail(limit).to_string(index=False))
+
+
+def main() -> None:
+    cli(standalone_mode=True)
+
+
+if __name__ == "__main__":
+    main()

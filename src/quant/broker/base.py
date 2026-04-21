@@ -1,0 +1,59 @@
+"""BaseBroker — the extension point for supporting new markets/venues.
+
+Adding a market = writing a new BaseBroker subclass.  Upper layers
+(strategy, execution) only depend on this interface, never on an adapter.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from quant.core.symbols import Symbol
+from quant.core.types import Account, Order, OrderSide, OrderType, Position
+
+
+class BaseBroker(ABC):
+    name: str = "base"
+    supported_markets: tuple[str, ...] = ()
+
+    def supports(self, symbol: Symbol) -> bool:
+        return symbol.market_full in self.supported_markets
+
+    @abstractmethod
+    def submit(self, order: Order) -> Order:
+        """Submit and (if accepted) populate order.id / status."""
+
+    @abstractmethod
+    def cancel(self, order_id: str) -> None: ...
+
+    @abstractmethod
+    def positions(self) -> list[Position]: ...
+
+    @abstractmethod
+    def account(self) -> Account: ...
+
+    def market_buy(self, symbol: Symbol, qty: float, client_id: str) -> Order:
+        from quant.core.types import Order
+
+        return self.submit(
+            Order(
+                client_id=client_id,
+                symbol=symbol,
+                side=OrderSide.BUY,
+                type=OrderType.MARKET,
+                qty=qty,
+            )
+        )
+
+    def market_sell(self, symbol: Symbol, qty: float, client_id: str) -> Order:
+        from quant.core.types import Order
+
+        return self.submit(
+            Order(
+                client_id=client_id,
+                symbol=symbol,
+                side=OrderSide.SELL,
+                type=OrderType.MARKET,
+                qty=qty,
+            )
+        )
