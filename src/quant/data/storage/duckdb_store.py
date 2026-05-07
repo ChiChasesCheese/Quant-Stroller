@@ -1,0 +1,85 @@
+"""DuckDB-backed bar storage. One table: bars(symbol, timeframe, ts, ohlcv)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+
+from quant.config import settings
+from quant.core.symbols import Symbol
+
+
+class DuckDBStore:
+    def __init__(self, path: Path | str | None = None) -> None:
+        self.path = Path(path) if path else settings().quant_duckdb_path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._con = duckdb.connect(str(self.path))
+        self._init_schema()
+
+    def _init_schema(self) -> None:
+        self._con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS bars (
+                symbol     VARCHAR NOT NULL,
+                timeframe  VARCHAR NOT NULL,
+                ts         TIMESTAMPTZ NOT NULL,
+                open       DOUBLE,
+                high       DOUBLE,
+                low        DOUBLE,
+                close      DOUBLE,
+                volume     DOUBLE,
+                PRIMARY KEY (symbol, timeframe, ts)
+            )
+            """
+        )
+
+    def write_bars(self, symbol: Symbol, timeframe: str, df: pd.DataFrame) -> int:
+        if df.empty:
+            return 0
+        records = df.copy()
+        records["symbol"] = str(symbol)
+        records["timeframe"] = timeframe
+        records = records[["symbol", "timeframe", "ts", "open", "high", "low", "close", "volume"]]
+        self._con.register("incoming", records)
+        self._con.execute(
+            """
+            INSERT OR REPLACE INTO bars
+            SELECT * FROM incoming
+            """
+        )
+        self._con.unregister("incoming")
+        return len(records)
+
+    def read_bars(
+        self,
+        symbol: Symbol,
+        timeframe: str,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> pd.DataFrame:
+        query = "SELECT ts, open, high, low, close, volume FROM bars WHERE symbol = ? AND timeframe = ?"
+        params: list[object] = [str(symbol), timeframe]
+        if start is not None:
+            query += " AND ts >= ?"
+            params.append(start)
+        if end is not None:
+            query += " AND ts <= ?"
+            params.append(end)
+        query += " ORDER BY ts"
+        return self._con.execute(query, params).df()
+
+    def symbols(self) -> list[str]:
+        rows = self._con.execute("SELECT DISTINCT symbol FROM bars ORDER BY symbol").fetchall()
+        return [r[0] for r in rows]
+
+    def close(self) -> None:
+        self._con.close()
+
+    def __enter__(self) -> "DuckDBStore":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()

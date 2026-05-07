@@ -30,8 +30,8 @@ venv/
 Thumbs.db
 
 # Project data
-data/
-logs/
+/data/
+/logs/
 *.duckdb
 *.duckdb.wal
 *.parquet
