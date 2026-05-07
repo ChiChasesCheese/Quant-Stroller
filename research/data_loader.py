@@ -32,8 +32,24 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FRED_FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
+
+# FRED H.10 reports currency *per* USD. To get the more conventional
+# "USD per foreign" (= price of holding the foreign currency), we invert.
+# These are the country labels that exist in the redistributed CSV.
+FX_COUNTRY = {
+    "AUD": "Australia",
+    "NZD": "New Zealand",
+    "NOK": "Norway",
+    "SEK": "Sweden",
+    "CAD": "Canada",
+    "JPY": "Japan",
+    "GBP": "United Kingdom",
+    "CHF": "Switzerland",
+    "EUR": "Euro",
+}
 
 
 def _http_get(url: str, timeout: float = 30.0) -> bytes:
@@ -82,6 +98,48 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_fx(symbol: str) -> pd.DataFrame:
+    """Fetch FRED H.10 daily exchange-rate series for one currency.
+
+    Returns OHLC bars (daily, UTC), close = 1 / (currency-per-USD), so a
+    rising series means the foreign currency is *appreciating* against
+    the USD. This convention makes "long ``symbol``" = profit when the
+    foreign currency strengthens, which is the natural framing for a
+    long-only allocation engine.
+
+    Args:
+        symbol: 3-letter ISO code present in ``FX_COUNTRY`` (e.g. "AUD").
+    """
+    if symbol not in FX_COUNTRY:
+        raise ValueError(f"unknown FX symbol {symbol!r}; supported: {list(FX_COUNTRY)}")
+    cache = CACHE_DIR / f"FX_{symbol}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+
+    raw = _http_get(FRED_FX_URL)
+    full = pd.read_csv(io.BytesIO(raw))
+    sub = full[full["Country"] == FX_COUNTRY[symbol]].copy()
+    if sub.empty:
+        raise RuntimeError(f"no FRED rows for {symbol}")
+    sub["ts"] = pd.to_datetime(sub["Date"], utc=True)
+    rate = pd.to_numeric(sub["Exchange rate"], errors="coerce")
+    # Skip rows where the published rate is NaN (FRED occasionally
+    # leaves holiday rows blank). Avoid forward-filling: that would
+    # synthesize trading bars on closed-market days.
+    sub = sub[rate.notna()].copy()
+    sub["rate"] = rate[rate.notna()].to_numpy()
+    # Invert to USD-per-foreign so "long" means buying the foreign.
+    sub["close"] = 1.0 / sub["rate"]
+    sub["open"] = sub["close"]
+    sub["high"] = sub["close"]
+    sub["low"] = sub["close"]
+    sub["volume"] = 0.0
+    out = sub[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+    out = out.reset_index(drop=True)
+    out.to_parquet(cache)
+    return out
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
