@@ -41,3 +41,36 @@ class Volatility(Factor):
     def compute(self, bars: pd.DataFrame) -> pd.Series:
         logret = np.log(bars["close"] / bars["close"].shift(1))
         return logret.rolling(self.window).std() * np.sqrt(self.periods_per_year)
+
+
+class BBPercentB(Factor):
+    """Bollinger %B = (close - lower_band) / (upper_band - lower_band).
+
+    Maps price location within a Bollinger band to ``[0, 1]`` (technically
+    unbounded if price escapes the bands). The classic discretionary read:
+
+      - %B ≤ 0  : close at/below lower band → oversold candidate.
+      - %B ≥ 1  : close at/above upper band → overbought.
+      - %B = 0.5: close exactly on the moving-average centre line.
+
+    All inputs are strictly backward-looking (rolling mean/std up to bar t),
+    so the series is causal — the engine adds one more shift at execution.
+    """
+
+    def __init__(self, window: int = 20, num_std: float = 2.0) -> None:
+        if window < 2:
+            raise ValueError(f"window must be >= 2, got {window}")
+        if num_std <= 0:
+            raise ValueError(f"num_std must be > 0, got {num_std}")
+        self.window = int(window)
+        self.num_std = float(num_std)
+        self.name = f"bb_pctb_{window}_{num_std:g}"
+
+    def compute(self, bars: pd.DataFrame) -> pd.Series:
+        close = bars["close"].astype(float)
+        ma = close.rolling(self.window).mean()
+        sd = close.rolling(self.window).std(ddof=0)
+        lower = ma - self.num_std * sd
+        upper = ma + self.num_std * sd
+        width = (upper - lower).replace(0, np.nan)
+        return (close - lower) / width
