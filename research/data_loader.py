@@ -33,6 +33,28 @@ CACHE_DIR.mkdir(exist_ok=True)
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
 
+# Daily OHLC for major US large-caps from FarhanAli97 (yfinance-derived,
+# split-adjusted Close). Found and verified within the sandbox allowlist
+# during the 2026-05-08 PairsZScore validation; kept as the canonical
+# traditional-market source until a vendored DataSource adapter exists.
+EQUITY_URLS = {
+    "AAPL": (
+        "https://raw.githubusercontent.com/FarhanAli97/"
+        "Apple-AAPL-Stock-Data-1980-to-December-2024/main/"
+        "Apple%20(AAPL)%20From%201980%20To%20Dec-2024.csv"
+    ),
+    "MSFT": (
+        "https://raw.githubusercontent.com/FarhanAli97/"
+        "Microsoft-MSFT-Stock-Data-1986-to-December-2024/main/"
+        "Microsoft%20(MSFT)%20From%201986%20To%20Dec-2024.csv"
+    ),
+    "NVDA": (
+        "https://raw.githubusercontent.com/FarhanAli97/"
+        "NVIDIA-NVDA-Stock-Data-1999-to-December-2024/main/"
+        "NVIDIA%20(NVDA)%20From%201999%20To%20Dec-2024.csv"
+    ),
+}
+
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -81,6 +103,30 @@ def fetch_vix() -> pd.DataFrame:
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
+    return df
+
+
+def fetch_equity(symbol: str) -> pd.DataFrame:
+    """Daily OHLC bars for a US equity ticker.
+
+    Returns a DataFrame with columns ``[ts, open, high, low, close, volume]``,
+    UTC-aware ``ts``, sorted ascending. Cached as parquet under
+    ``research/data/<symbol>.parquet``.
+    """
+    cache = CACHE_DIR / f"{symbol}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    if symbol not in EQUITY_URLS:
+        raise ValueError(f"unknown equity symbol: {symbol}")
+    raw = _http_get(EQUITY_URLS[symbol])
+    df = pd.read_csv(io.BytesIO(raw))
+    # Schema: Date,Open,High,Low,Close,Volume; Date is "YYYY-MM-DD HH:MM:SS-05:00".
+    df.columns = [c.lower() for c in df.columns]
+    df = df.rename(columns={"date": "ts"})
+    df["ts"] = pd.to_datetime(df["ts"], utc=True, errors="coerce")
+    df = df.dropna(subset=["ts"]).sort_values("ts").reset_index(drop=True)
+    df = df[["ts", "open", "high", "low", "close", "volume"]]
+    df.to_parquet(cache)
     return df
 
 
