@@ -33,6 +33,10 @@ CACHE_DIR.mkdir(exist_ok=True)
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
 
+# FRED H.10 daily exchange rates mirrored as a tidied CSV. One row per
+# (date, country) with the rate quoted as FOREIGN currency per USD.
+FRED_FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
+
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -82,6 +86,81 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+# FRED H.10 quotes most majors as foreign-per-USD. Market-standard quotes
+# (e.g. EURUSD as USD-per-EUR) are inverted for European / Pacific currencies
+# and kept as-is for those denominated in foreign per USD (yen, CAD, CHF).
+# Key: market-standard pair name. Value: (FRED country name, invert_flag).
+# invert_flag=True means market quote = 1 / FRED value.
+_FX_PAIR_MAP: dict[str, tuple[str, bool]] = {
+    "EURUSD": ("Euro", True),
+    "GBPUSD": ("United Kingdom", True),
+    "AUDUSD": ("Australia", True),
+    "NZDUSD": ("New Zealand", True),
+    "USDJPY": ("Japan", False),
+    "USDCAD": ("Canada", False),
+    "USDCHF": ("Switzerland", False),
+    "USDSEK": ("Sweden", False),
+    "USDNOK": ("Norway", False),
+    "USDSGD": ("Singapore", False),
+}
+
+
+def fetch_fred_fx_panel(pairs: list[str] | None = None) -> pd.DataFrame:
+    """Download FRED H.10 daily FX rates and return a wide close panel.
+
+    Args:
+        pairs: list of market-standard FX symbols (e.g. ``"EURUSD"``,
+            ``"USDJPY"``). Must be keys of ``_FX_PAIR_MAP``. Default = all.
+
+    Returns:
+        DataFrame with a UTC-aware DatetimeIndex named ``ts``, one column per
+        requested pair containing the market-standard daily close. Forward-
+        filled across the bank-holiday calendar of each currency so the
+        index is the union of all dates.
+
+    Caching is per-pair under ``research/data/fred_fx_<PAIR>.parquet``.
+    """
+    if pairs is None:
+        pairs = list(_FX_PAIR_MAP.keys())
+    bad = [p for p in pairs if p not in _FX_PAIR_MAP]
+    if bad:
+        raise ValueError(f"Unknown FX pairs: {bad}. Supported: {list(_FX_PAIR_MAP)}")
+
+    raw: pd.DataFrame | None = None
+    cols: dict[str, pd.Series] = {}
+    for pair in pairs:
+        cache = CACHE_DIR / f"fred_fx_{pair}.parquet"
+        if cache.exists():
+            sub = pd.read_parquet(cache)
+        else:
+            if raw is None:
+                raw_bytes = _http_get(FRED_FX_URL, timeout=60.0)
+                raw = pd.read_csv(io.BytesIO(raw_bytes))
+            country, invert = _FX_PAIR_MAP[pair]
+            country_df = raw[raw["Country"] == country].copy()
+            if country_df.empty:
+                raise RuntimeError(f"FRED daily CSV missing country {country!r} (for {pair})")
+            country_df["ts"] = pd.to_datetime(country_df["Date"], utc=True)
+            rate = country_df["Exchange rate"].astype(float)
+            if invert:
+                rate = 1.0 / rate
+            sub = (
+                pd.DataFrame({"ts": country_df["ts"].values, "close": rate.values})
+                .dropna()
+                .sort_values("ts")
+                .reset_index(drop=True)
+            )
+            sub.to_parquet(cache)
+        cols[pair] = sub.set_index("ts")["close"]
+
+    panel = pd.concat(cols, axis=1)
+    # Forward-fill so all pairs share the union index. We do not back-fill —
+    # the first non-NaN row defines when each pair becomes available.
+    panel = panel.sort_index().ffill()
+    panel.index.name = "ts"
+    return panel
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
