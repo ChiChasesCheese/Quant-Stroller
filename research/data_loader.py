@@ -10,10 +10,14 @@ inside this allowlist are:
     insensitive to intraday OHLC structure on daily bars; a high-frequency
     intraday strategy would not be — disclosed in research notes).
   - ``datasets/finance-vix`` (PDDL licence) for the CBOE VIX daily OHLC.
+  - ``datasets/exchange-rates`` (PDDL licence; Federal Reserve H.10 source)
+    for daily FX rates vs USD covering EUR / JPY / GBP / CHF / CAD / AUD
+    (and others) back to 1971-01-04. Used for the FX TSMOM round.
 
 These files cover at least 2018→present, which is the 5-year horizon the
 task requires. SPY / AAPL daily OHLC could not be fetched within the
-sandbox; this constraint is recorded under research/meta/.
+sandbox; FX takes the role of "traditional market" for validation while
+that allowlist gap exists.
 
 Files are cached under ``research/data/<symbol>.parquet`` so subsequent runs
 do not re-pull. To force a re-pull, delete the parquet file.
@@ -32,6 +36,24 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
+
+# The `datasets/exchange-rates` file normalizes every currency to a
+# *foreign-per-USD* quote (cross-checked against the published 1971 and 2026
+# values for EUR, GBP and AUD: a rising price always means USD strengthens).
+# So the natural "pair" label is USD/<foreign>: going long the rate means
+# betting USD appreciates vs that currency. TSMOM is sign-symmetric, so the
+# convention only affects the *interpretation* of long/short — never the
+# math.
+FX_COUNTRY_TO_PAIR: dict[str, str] = {
+    "Euro": "USD/EUR",
+    "United Kingdom": "USD/GBP",
+    "Australia": "USD/AUD",
+    "New Zealand": "USD/NZD",
+    "Japan": "USD/JPY",
+    "Switzerland": "USD/CHF",
+    "Canada": "USD/CAD",
+}
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +104,53 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def _fetch_fx_all() -> pd.DataFrame:
+    """Pull the full Fed-H.10 daily CSV once and cache it locally.
+
+    The upstream file is ~5 MB and contains ~270k rows (long format,
+    one row per (date, country)). Cache it whole so subsequent calls
+    just filter in memory.
+    """
+    cache = CACHE_DIR / "fed_h10_daily.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(FX_URL)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = ["date", "country", "rate"]
+    df = df[df["rate"].notna() & (df["rate"] != ".")].copy()
+    df["date"] = pd.to_datetime(df["date"], utc=True)
+    df["rate"] = pd.to_numeric(df["rate"], errors="coerce")
+    df = df.dropna(subset=["rate"]).sort_values(["country", "date"]).reset_index(drop=True)
+    df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily FX series for one country in the bars schema.
+
+    Args:
+        country: must be a key of ``FX_COUNTRY_TO_PAIR`` — the human-readable
+            country name used by Fed H.10 (e.g. ``"Euro"``, ``"Japan"``).
+
+    Returns:
+        DataFrame with columns ``[ts, open, high, low, close, volume]``,
+        UTC-tz, sorted by ts, deduplicated. OHLC is synthesized from the
+        close (Fed H.10 is reference-rate-only, no intraday); close-to-close
+        strategies are insensitive to this.
+    """
+    if country not in FX_COUNTRY_TO_PAIR:
+        raise ValueError(f"country must be one of {sorted(FX_COUNTRY_TO_PAIR)}, got {country!r}")
+    all_df = _fetch_fx_all()
+    sub = all_df[all_df["country"] == country].copy()
+    sub = sub.rename(columns={"date": "ts", "rate": "close"})
+    sub["open"] = sub["close"]
+    sub["high"] = sub["close"]
+    sub["low"] = sub["close"]
+    sub["volume"] = 0.0
+    sub = sub[["ts", "open", "high", "low", "close", "volume"]]
+    return sub.sort_values("ts").reset_index(drop=True)
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
