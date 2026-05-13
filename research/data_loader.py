@@ -32,6 +32,23 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
+
+# G10 USD pairs (foreign currency name as it appears in the dataset).
+# We exclude USD itself (numeraire), Hong Kong (pegged → no information),
+# and emerging-markets currencies (different risk regime; would dominate
+# cross-sectional dispersion through their idiosyncratic shocks).
+FX_G10 = (
+    "Euro",
+    "United Kingdom",
+    "Japan",
+    "Switzerland",
+    "Canada",
+    "Australia",
+    "New Zealand",
+    "Sweden",
+    "Norway",
+)
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +99,54 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_fx_panel(countries: tuple[str, ...] = FX_G10) -> pd.DataFrame:
+    """Daily FX panel from datasets/exchange-rates (PDDL licence).
+
+    The source CSV stores rates as **foreign currency per 1 USD** (the
+    central-bank "noon-rate" convention). We invert to **USD per 1 unit of
+    foreign currency**, which is the natural "price" of holding that
+    currency from a USD-funded portfolio's perspective. A rising series
+    therefore means the foreign currency is appreciating vs USD, i.e. a
+    long position would profit.
+
+    Returns:
+        Wide DataFrame indexed by tz-aware UTC ``ts``, columns are country
+        names from ``FX_G10``, values are USD-per-foreign-unit prices.
+        NaNs are preserved where a country has no quote on a given date.
+    """
+    cache = CACHE_DIR / "fx_panel.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        wide = pd.read_csv(io.BytesIO(raw))
+        wide["Date"] = pd.to_datetime(wide["Date"], utc=True)
+        # Wide pivot: ts by country. Drop any country not in the dataset.
+        panel = wide.pivot_table(
+            index="Date", columns="Country", values="Exchange rate", aggfunc="first"
+        ).sort_index()
+        # Invert foreign-per-USD → USD-per-foreign. Zero / negative rates
+        # would create nonsense; the dataset has none for G10 but be defensive.
+        panel = panel.where(panel > 0)
+        panel = 1.0 / panel
+        df = panel
+        df.to_parquet(cache)
+    cols = [c for c in countries if c in df.columns]
+    out = df[cols].copy()
+    out.index.name = "ts"
+    return out
+
+
+def slice_panel(panel: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
+    """Inclusive ts-index slice on a wide panel; preserves columns."""
+    s = pd.Timestamp(start, tz="UTC")
+    out = panel[panel.index >= s]
+    if end is not None:
+        e = pd.Timestamp(end, tz="UTC")
+        out = out[out.index <= e]
+    return out
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
