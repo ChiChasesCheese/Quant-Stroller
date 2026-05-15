@@ -32,8 +32,35 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
+
+# US Fed H.10-style "foreign currency per USD" daily rates. G10 subset with
+# decent liquidity. We invert to "USD per foreign currency" so that being long
+# the foreign currency means the close-price column rises.
+G10_CURRENCIES = [
+    "Euro",
+    "Japan",
+    "United Kingdom",
+    "Australia",
+    "Canada",
+    "New Zealand",
+    "Switzerland",
+    "Norway",
+    "Sweden",
+]
+G10_CODES = {
+    "Euro": "EUR",
+    "Japan": "JPY",
+    "United Kingdom": "GBP",
+    "Australia": "AUD",
+    "Canada": "CAD",
+    "New Zealand": "NZD",
+    "Switzerland": "CHF",
+    "Norway": "NOK",
+    "Sweden": "SEK",
+}
 
 
 def _http_get(url: str, timeout: float = 30.0) -> bytes:
@@ -82,6 +109,32 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_fx_g10() -> pd.DataFrame:
+    """G10-vs-USD daily close panel, indexed by UTC datetime.
+
+    Source columns are "foreign currency per USD"; we invert to "USD per
+    foreign currency" so a rising column means the foreign currency is
+    appreciating vs USD — i.e. you make money being long that currency.
+
+    Returns a (ts x 9) DataFrame with columns ``EUR, JPY, GBP, AUD, CAD,
+    NZD, CHF, NOK, SEK``. UTC timezone, daily frequency, sorted ascending.
+    """
+    cache = CACHE_DIR / "FX_G10.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+
+    raw = _http_get(FX_URL)
+    long = pd.read_csv(io.BytesIO(raw))
+    long["Date"] = pd.to_datetime(long["Date"], utc=True)
+    wide = long.pivot(index="Date", columns="Country", values="Exchange rate")
+    wide = wide[G10_CURRENCIES].rename(columns=G10_CODES)
+    # Invert: USD per foreign currency. Long = rising column.
+    wide = 1.0 / wide
+    wide = wide.sort_index()
+    wide.to_parquet(cache)
+    return wide
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
