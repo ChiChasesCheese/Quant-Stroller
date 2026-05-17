@@ -92,3 +92,123 @@ def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.Dat
         e = pd.Timestamp(end, tz="UTC")
         out = out[out["ts"] <= e]
     return out.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Traditional-market data sources, all reachable from
+# ``raw.githubusercontent.com`` (the only host the agent sandbox permits).
+# These supplement the crypto + VIX sources above so we can validate
+# strategies against equities and FX without hitting yfinance / ccxt.
+# ---------------------------------------------------------------------------
+
+SP500_URL = (
+    "https://raw.githubusercontent.com/SteelCerberus/us-market-data/main/data/us_market_data.csv"
+)
+AAPL_URL = (
+    "https://raw.githubusercontent.com/FarhanAli97/"
+    "Apple-AAPL-Stock-Data-1980-to-December-2024/main/"
+    "Apple%20(AAPL)%20From%201980%20To%20Dec-2024.csv"
+)
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
+
+
+def fetch_sp500_total_return() -> pd.DataFrame:
+    """SteelCerberus dividends-reinvested S&P 500 daily close.
+
+    The repo ships a single CSV combining many series. We extract the
+    "Adjusted Close" column, which approximates SPY's total-return close
+    (dividends reinvested at the close of the ex-date). Real-OHLC is
+    not available here, so open/high/low are filled with close — fine
+    for close-to-close strategies; any intraday-sensitive logic should
+    not use this series.
+
+    Range: 1885 -> present, daily, US-trading-day calendar.
+    """
+    cache = CACHE_DIR / "SP500_TR.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(SP500_URL)
+        df = pd.read_csv(io.BytesIO(raw))
+        df.columns = [c.strip() for c in df.columns]
+        if "Adjusted Close" not in df.columns:
+            raise RuntimeError("'Adjusted Close' missing in SteelCerberus CSV")
+        df = df[["Date", "Adjusted Close"]].rename(
+            columns={"Date": "ts", "Adjusted Close": "close"}
+        )
+        df["ts"] = pd.to_datetime(df["ts"], utc=True)
+        df = df.dropna(subset=["close"]).copy()
+        df["open"] = df["close"]
+        df["high"] = df["close"]
+        df["low"] = df["close"]
+        df["volume"] = 0.0
+        df = df[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+        df = df.reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_aapl() -> pd.DataFrame:
+    """Apple Inc. daily OHLC, IPO (1980-12-12) through 2024-11-29.
+
+    Source: Yahoo Finance via FarhanAli97 GitHub mirror. Real OHLC,
+    real volume, splits/dividends are already adjusted on the
+    upstream source.
+    """
+    cache = CACHE_DIR / "AAPL.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(AAPL_URL)
+        df = pd.read_csv(io.BytesIO(raw))
+        df.columns = [c.strip() for c in df.columns]
+        df = df.rename(columns={c: c.lower() for c in df.columns})
+        df["ts"] = pd.to_datetime(df["date"], utc=True)
+        df = df[["ts", "open", "high", "low", "close", "volume"]].copy()
+        df = df.dropna(subset=["close"])
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_fx_rate(country: str) -> pd.DataFrame:
+    """Foreign-currency-per-USD daily series from datasets/exchange-rates
+    (Federal Reserve H.10 standardized to "foreign per USD").
+
+    Args:
+        country: country name as it appears in the CSV (e.g. "Euro",
+            "United Kingdom", "Japan", "Canada", "Australia").
+
+    Returns:
+        Bars DataFrame with close = foreign per USD. open/high/low = close;
+        volume = 0.
+
+    A rising series here means a weakening foreign currency. For an
+    EUR/USD-style quote (USD per FC), invert to ``1.0 / close``
+    downstream.
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        long_df = pd.read_csv(io.BytesIO(raw))
+        long_df.columns = [c.strip() for c in long_df.columns]
+        df = long_df[long_df["Country"] == country].copy()
+        if df.empty:
+            raise RuntimeError(
+                f"Country '{country}' not found in FX dataset. "
+                "Check exact spelling vs the Country column."
+            )
+        df = df.rename(columns={"Date": "ts", "Exchange rate": "close"})
+        df["ts"] = pd.to_datetime(df["ts"], utc=True)
+        df = df.dropna(subset=["close"]).copy()
+        df["close"] = df["close"].astype(float)
+        df["open"] = df["close"]
+        df["high"] = df["close"]
+        df["low"] = df["close"]
+        df["volume"] = 0.0
+        df = df[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+        df = df.reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
