@@ -43,3 +43,4 @@ notebooks/_scratch/
 # Coverage
 .coverage
 htmlcov/
+research/_cache/
