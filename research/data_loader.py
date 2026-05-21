@@ -32,6 +32,7 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -80,6 +81,47 @@ def fetch_vix() -> pd.DataFrame:
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily USD vs <country> exchange rate (units of foreign per 1 USD).
+
+    Source: ``datasets/exchange-rates`` on GitHub, originally published by the
+    US Federal Reserve H.10 release. 22 currencies covered; 1971 to present.
+
+    Returned as an OHLC bars frame with O=H=L=close — daily fixings only have
+    one quote per day. ``country`` is the dataset's spelling, e.g.
+    ``"Australia"``, ``"Euro"``, ``"United Kingdom"``, ``"Japan"``.
+
+    Caveats:
+        - These are USD-per-foreign mid-rates (Australia 0.8987 = 1 AUD buys
+          0.8987 USD). NOT spot-tradable bid/ask; the strategy is a
+          research-only signal until wired to a real FX broker.
+        - The "Euro" series only starts in January 1999 (post-launch).
+    """
+    safe = country.lower().replace(" ", "_")
+    cache = CACHE_DIR / f"fx_{safe}.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        full = pd.read_csv(io.BytesIO(raw))
+        sub = full[full["Country"] == country].copy()
+        if sub.empty:
+            raise RuntimeError(f"country {country!r} not in exchange-rates dataset")
+        sub["ts"] = pd.to_datetime(sub["Date"], utc=True)
+        sub = sub.rename(columns={"Exchange rate": "close"})
+        sub = sub[["ts", "close"]].dropna()
+        # Drop any zeros / negatives (data hygiene; some legacy rows have 0)
+        sub = sub[sub["close"] > 0]
+        sub["open"] = sub["close"]
+        sub["high"] = sub["close"]
+        sub["low"] = sub["close"]
+        sub["volume"] = 0.0
+        df = sub[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+        df = df.reset_index(drop=True)
         df.to_parquet(cache)
     return df
 
