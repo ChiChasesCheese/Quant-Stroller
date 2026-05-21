@@ -32,8 +32,30 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
+
+# Mapping from Fed H.10 dataset country name to (display ticker, quote_convention).
+# Quote convention "foreign_per_usd" means the dataset value is foreign-currency per
+# 1 USD (e.g. JPY 158.69, AUD 1.40). Quote convention "usd_per_foreign" means the
+# dataset value is USD per 1 foreign-currency (e.g. EUR/USD style). The Fed H.10
+# panel is uniformly "foreign_per_usd" for all currencies, so an USD-per-foreign
+# (i.e. "value of foreign currency in USD") panel is obtained by inverting every
+# series. The XSReversal strategy is sign-symmetric in this transform (it only
+# uses cross-sectional z-scores of log-returns), but we prefer the USD-per-foreign
+# convention so positive returns mean the foreign currency appreciated.
+G10_FX = {
+    "Euro": "EUR",
+    "United Kingdom": "GBP",
+    "Japan": "JPY",
+    "Switzerland": "CHF",
+    "Australia": "AUD",
+    "Canada": "CAD",
+    "New Zealand": "NZD",
+    "Sweden": "SEK",
+    "Norway": "NOK",
+}
 
 
 def _http_get(url: str, timeout: float = 30.0) -> bytes:
@@ -82,6 +104,46 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_fx_panel(countries: list[str] | None = None) -> pd.DataFrame:
+    """Wide (date x currency) close panel of USD-per-foreign exchange rates.
+
+    Source: `datasets/exchange-rates` (Fed H.10), daily, 1971-present. The
+    raw values are foreign-per-USD; we invert to USD-per-foreign so that a
+    rising series means the foreign currency appreciated against USD. This
+    convention is the right one for "long the currency" interpretation.
+
+    Args:
+        countries: subset of country names (Fed dataset labels). Defaults to
+            the full G10 set defined in ``G10_FX``.
+
+    Returns:
+        DataFrame indexed by a tz-aware UTC datetime, with columns named by
+        the 3-letter ticker (EUR, GBP, JPY, ...). NaN where the FX market
+        was closed (weekends/holidays). Forward-fills are NOT applied here
+        -- consumers can decide.
+    """
+    cache = CACHE_DIR / "FX_G10.parquet"
+    if cache.exists():
+        wide = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        df = pd.read_csv(io.BytesIO(raw))
+        df.columns = [c.strip() for c in df.columns]
+        df = df[df["Country"].isin(G10_FX)].copy()
+        df["ticker"] = df["Country"].map(G10_FX)
+        df["Date"] = pd.to_datetime(df["Date"], utc=True)
+        # Pivot to wide: rows = date, cols = ticker, values = rate.
+        wide = df.pivot(index="Date", columns="ticker", values="Exchange rate")
+        # Convert foreign_per_usd -> usd_per_foreign.
+        wide = 1.0 / wide
+        wide = wide.sort_index()
+        wide.to_parquet(cache)
+    if countries is not None:
+        cols = [G10_FX[c] for c in countries if c in G10_FX]
+        wide = wide[cols]
+    return wide
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
