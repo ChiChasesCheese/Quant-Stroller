@@ -32,6 +32,10 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+# 505 S&P 500 constituents, daily OHLCV, 2013-02-08 .. 2018-02-07 (5y panel).
+SP500_5YR_URL = "https://raw.githubusercontent.com/plotly/datasets/master/all_stocks_5yr.csv"
+# Federal Reserve H.10 daily USD exchange rates, long format, 1971 .. present.
+FX_DAILY_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +86,48 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_sp500_5yr() -> pd.DataFrame:
+    """Wide daily *close* panel (ts x ticker) for S&P 500 constituents.
+
+    Source: ``plotly/datasets/all_stocks_5yr.csv`` (Feb 2013 → Feb 2018).
+    This is a real US equity panel — the traditional-market anchor that the
+    crypto-only sources (coinmetrics) cannot provide. UTC-indexed.
+    """
+    cache = CACHE_DIR / "sp500_5yr_close.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(SP500_5YR_URL)
+    df = pd.read_csv(io.BytesIO(raw))
+    df = df[["date", "close", "Name"]].dropna()
+    df["date"] = pd.to_datetime(df["date"], utc=True)
+    wide = df.pivot_table(index="date", columns="Name", values="close")
+    wide.index.name = "ts"
+    wide = wide.sort_index()
+    wide.to_parquet(cache)
+    return wide
+
+
+def fetch_fx_daily() -> pd.DataFrame:
+    """Wide daily exchange-rate panel (ts x country) — units of foreign
+    currency per USD, Federal Reserve H.10. UTC-indexed.
+
+    A second traditional market spanning the modern regimes (2020-2025) that
+    the equity panel (which ends in 2018) does not reach.
+    """
+    cache = CACHE_DIR / "fx_daily.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(FX_DAILY_URL)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = [c.strip() for c in df.columns]
+    df["Date"] = pd.to_datetime(df["Date"], utc=True)
+    wide = df.pivot_table(index="Date", columns="Country", values="Exchange rate")
+    wide.index.name = "ts"
+    wide = wide.sort_index()
+    wide.to_parquet(cache)
+    return wide
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
