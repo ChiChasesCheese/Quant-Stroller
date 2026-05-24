@@ -2,18 +2,22 @@
 
 The sandbox running this agent has *no* outbound network access except to
 ``raw.githubusercontent.com``, so we cannot use yfinance / ccxt directly.
-The two free, redistributable, daily-resolution sources that work from
-inside this allowlist are:
+The free, redistributable, daily-resolution sources that work from inside this
+allowlist are:
 
   - ``coinmetrics/data`` (MIT licence) for crypto reference rates. We pull
     ``PriceUSD`` and synthesize OHLC = close (close-to-close strategies are
     insensitive to intraday OHLC structure on daily bars; a high-frequency
     intraday strategy would not be — disclosed in research notes).
   - ``datasets/finance-vix`` (PDDL licence) for the CBOE VIX daily OHLC.
-
-These files cover at least 2018→present, which is the 5-year horizon the
-task requires. SPY / AAPL daily OHLC could not be fetched within the
-sandbox; this constraint is recorded under research/meta/.
+  - The "Huge Stock Market Dataset" (Boris Marjanovic, Kaggle, CC0) mirrored
+    at ``neo-zhao/CMSC320_Final_Tutorial_Huge_Stock_Market_Dataset`` — daily
+    OHLCV for every US stock and ETF, history start through **2017-11-10**.
+    This is the only *traditional-market* (equity/ETF) daily OHLC source
+    reachable from the sandbox. ``fetch_stock`` below reads it. The 2017 cutoff
+    (recent yfinance is blocked) is disclosed in every research note that uses
+    it; the window still spans the 2008 GFC, 2011 euro crisis and 2015-16
+    selloff, giving genuine multi-regime coverage.
 
 Files are cached under ``research/data/<symbol>.parquet`` so subsequent runs
 do not re-pull. To force a re-pull, delete the parquet file.
@@ -32,6 +36,10 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+STOCKS_BASE = (
+    "https://raw.githubusercontent.com/neo-zhao/"
+    "CMSC320_Final_Tutorial_Huge_Stock_Market_Dataset/main"
+)
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +90,51 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_stock(symbol: str, kind: str = "Stocks") -> pd.DataFrame:
+    """Daily OHLCV for a US stock/ETF from the Huge Stock Market mirror.
+
+    Args:
+        symbol: ticker (case-insensitive), e.g. ``"KO"``, ``"SPY"``.
+        kind: ``"Stocks"`` for common stocks, ``"ETFs"`` for exchange-traded
+            funds — the dataset splits them into two directories.
+
+    Returns OHLCV bars (daily, UTC) with columns
+    ``[ts, open, high, low, close, volume]``, sorted ascending, history start
+    through 2017-11-10.
+    """
+    cache = CACHE_DIR / f"{symbol.upper()}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    url = f"{STOCKS_BASE}/{kind}/{symbol.lower()}.us.txt"
+    raw = _http_get(url)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = [c.lower() for c in df.columns]
+    df["ts"] = pd.to_datetime(df["date"], utc=True)
+    df = df[["ts", "open", "high", "low", "close", "volume"]].copy()
+    df = df.sort_values("ts").reset_index(drop=True)
+    df.to_parquet(cache)
+    return df
+
+
+def close_panel(symbols: dict[str, str], start: str, end: str | None = None) -> pd.DataFrame:
+    """Wide (ts x ticker) close-price panel for a set of stocks/ETFs.
+
+    Args:
+        symbols: mapping ``{ticker: kind}`` where kind is ``"Stocks"``/``"ETFs"``.
+        start, end: inclusive YYYY-MM-DD window (UTC).
+    """
+    series = {}
+    for sym, kind in symbols.items():
+        d = fetch_stock(sym, kind).set_index("ts")["close"]
+        series[sym] = d
+    close = pd.DataFrame(series)
+    s = pd.Timestamp(start, tz="UTC")
+    close = close[close.index >= s]
+    if end is not None:
+        close = close[close.index <= pd.Timestamp(end, tz="UTC")]
+    return close.dropna()
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
