@@ -32,6 +32,9 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+# Fed H.10 daily exchange rates (datahub mirror, PDDL). Quote convention is
+# *foreign-currency units per 1 USD* for every series.
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +85,41 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_fx_panel(countries: list[str]) -> pd.DataFrame:
+    """Daily G10 FX as a wide (ts x currency) panel of **USD-per-unit** prices.
+
+    The source quotes ``foreign per USD``; we invert to ``USD per foreign`` so
+    that a column behaves like a tradeable asset price — going long the column
+    and holding it earns the currency's appreciation vs USD, and ``pct_change``
+    is the return of that long position. This is the panel a generic
+    cross-sectional strategy expects.
+
+    Args:
+        countries: source ``Country`` labels, e.g. ["Euro", "Japan", ...].
+
+    Returns:
+        DataFrame indexed by tz-aware UTC ts, one float column per country,
+        forward-filled across the (rare) per-currency missing business days and
+        trimmed to the rows where every requested currency is observed.
+    """
+    cache = CACHE_DIR / "fx_daily.parquet"
+    if cache.exists():
+        raw = pd.read_parquet(cache)
+    else:
+        data = _http_get(FX_URL)
+        raw = pd.read_csv(io.BytesIO(data))
+        raw["Date"] = pd.to_datetime(raw["Date"], utc=True)
+        raw.to_parquet(cache)
+    wide = raw.pivot(index="Date", columns="Country", values="Exchange rate").sort_index()
+    missing = [c for c in countries if c not in wide.columns]
+    if missing:
+        raise RuntimeError(f"FX countries not in dataset: {missing}")
+    foreign_per_usd = wide[countries].astype(float)
+    usd_per_foreign = 1.0 / foreign_per_usd
+    usd_per_foreign.index.name = "ts"
+    return usd_per_foreign.ffill().dropna(how="any")
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
