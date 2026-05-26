@@ -32,6 +32,10 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+# Federal Reserve H.10 daily noon FX rates, kept current (1971 -> present).
+# Quoted as units of *foreign currency per 1 USD*; we invert to USD-per-unit so
+# "long the currency" has the intuitive sign for P&L.
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +86,53 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def _fx_panel() -> pd.DataFrame:
+    """Whole H.10 panel, pivoted to (date x country) of foreign-per-USD rates."""
+    cache = CACHE_DIR / "fx_panel.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(FX_URL)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = ["date", "country", "rate"]
+    df["date"] = pd.to_datetime(df["date"], errors="coerce", utc=True)
+    df = df.dropna(subset=["date"])
+    df["rate"] = pd.to_numeric(df["rate"], errors="coerce")
+    piv = df.pivot_table(index="date", columns="country", values="rate", aggfunc="last")
+    piv = piv.sort_index()
+    piv.to_parquet(cache)
+    return piv
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily USD-per-unit OHLC bars for one currency from the Fed H.10 panel.
+
+    The H.10 file quotes foreign-currency-per-USD; we invert to USD-per-unit so
+    a rising series means the currency strengthened against the dollar. Only a
+    daily close is available, so OHLC are all set equal (close-to-close
+    strategies only — disclosed in the research note).
+
+    Args:
+        country: H.10 country label, e.g. ``"Euro"``, ``"Australia"``,
+            ``"United Kingdom"``, ``"Canada"``, ``"Norway"``, ``"Japan"``.
+    """
+    piv = _fx_panel()
+    if country not in piv.columns:
+        raise KeyError(f"{country!r} not in FX panel; have {list(piv.columns)}")
+    rate = piv[country].dropna()
+    usd_per_unit = 1.0 / rate
+    out = pd.DataFrame(
+        {
+            "ts": usd_per_unit.index,
+            "open": usd_per_unit.to_numpy(),
+            "high": usd_per_unit.to_numpy(),
+            "low": usd_per_unit.to_numpy(),
+            "close": usd_per_unit.to_numpy(),
+            "volume": 0.0,
+        }
+    )
+    return out.sort_values("ts").reset_index(drop=True)
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
