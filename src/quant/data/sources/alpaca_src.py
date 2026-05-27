@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import pandas as pd
 
@@ -58,12 +59,17 @@ class AlpacaDataSource(DataSource):
         amt, unit = unit_map[tf_key]
         tf = TimeFrame(amt, unit)
 
+        resp: Any
         if symbol.market_full == "us.stock":
-            req = StockBarsRequest(symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end)
-            resp = self._stock.get_stock_bars(req)
+            stock_req = StockBarsRequest(
+                symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
+            )
+            resp = self._stock.get_stock_bars(stock_req)
         else:
-            req = CryptoBarsRequest(symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end)
-            resp = self._crypto.get_crypto_bars(req)
+            crypto_req = CryptoBarsRequest(
+                symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
+            )
+            resp = self._crypto.get_crypto_bars(crypto_req)
 
         df = resp.df
         if df is None or df.empty:

@@ -6,6 +6,8 @@ Default base URL points at paper trading.
 
 from __future__ import annotations
 
+from typing import Any
+
 from quant.broker.base import BaseBroker
 from quant.config import settings
 from quant.core.symbols import Symbol
@@ -37,11 +39,16 @@ class AlpacaBroker(BaseBroker):
     def submit(self, order: Order) -> Order:
         from alpaca.trading.enums import OrderSide as AlpacaSide
         from alpaca.trading.enums import TimeInForce
-        from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest
+        from alpaca.trading.requests import (
+            LimitOrderRequest,
+            MarketOrderRequest,
+            OrderRequest,
+        )
 
         side = AlpacaSide.BUY if order.side == OrderSide.BUY else AlpacaSide.SELL
         sym = _to_alpaca_symbol(order.symbol)
         tif = TimeInForce.DAY if order.symbol.market_full == "us.stock" else TimeInForce.GTC
+        req: OrderRequest
         if order.type == OrderType.MARKET:
             req = MarketOrderRequest(symbol=sym, qty=order.qty, side=side, time_in_force=tif)
         else:
@@ -54,7 +61,7 @@ class AlpacaBroker(BaseBroker):
                 time_in_force=tif,
                 limit_price=order.limit_price,
             )
-        resp = self._client.submit_order(req)
+        resp: Any = self._client.submit_order(req)
         order.id = str(resp.id)
         order.status = (
             OrderStatus(str(resp.status).split(".")[-1].lower())
@@ -70,7 +77,8 @@ class AlpacaBroker(BaseBroker):
 
     def positions(self) -> list[Position]:
         out: list[Position] = []
-        for p in self._client.get_all_positions():
+        raw_positions: Any = self._client.get_all_positions()
+        for p in raw_positions:
             code = p.symbol
             # Heuristic: Alpaca crypto codes contain '/'
             if "/" in code:
@@ -88,7 +96,7 @@ class AlpacaBroker(BaseBroker):
         return out
 
     def account(self) -> Account:
-        a = self._client.get_account()
+        a: Any = self._client.get_account()
         return Account(
             cash=float(a.cash),
             equity=float(a.equity),
