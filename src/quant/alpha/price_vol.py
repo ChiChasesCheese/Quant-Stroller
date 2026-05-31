@@ -43,6 +43,42 @@ class Volatility(Factor):
         return logret.rolling(self.window).std() * np.sqrt(self.periods_per_year)
 
 
+class TSMomSignal(Factor):
+    """Time-series momentum signal: sign of past ``lookback``-bar total return.
+
+    Moskowitz-Ooi-Pedersen (2012) "Time Series Momentum" (JFE 104, 228-250)
+    establish that the sign of the past 12-month return is a robust positive
+    predictor of the next 1-month return across 58 instruments spanning four
+    asset classes (equity indices, fixed-income futures, FX, commodities).
+    The signal is *per-asset* (each instrument vs. its own history), which
+    distinguishes it from cross-sectional momentum where ranking happens
+    across the asset universe.
+
+    Output convention:
+
+      - ``+1``  past-window return strictly > 0
+      - ``-1``  past-window return strictly < 0
+      - ``0``  past-window return exactly 0
+      - ``NaN`` insufficient history (first ``lookback`` bars)
+
+    Strictly causal: at bar t uses ``close[t]`` and ``close[t - lookback]``.
+    The portfolio engine adds an additional ``shift(1)`` at execution.
+    """
+
+    def __init__(self, lookback: int = 252) -> None:
+        if lookback < 2:
+            raise ValueError(f"lookback must be >= 2, got {lookback}")
+        self.lookback = int(lookback)
+        self.name = f"tsmom_sign_{lookback}"
+
+    def compute(self, bars: pd.DataFrame) -> pd.Series:
+        ret = bars["close"].astype(float).pct_change(self.lookback)
+        # ``np.sign`` is element-wise and preserves NaN. Cast back to a pandas
+        # Series with the original (range) index to match Factor contract.
+        sig = pd.Series(np.sign(ret.to_numpy()), index=ret.index, dtype=float)
+        return sig
+
+
 class BBPercentB(Factor):
     """Bollinger %B = (close - lower_band) / (upper_band - lower_band).
 
