@@ -1,0 +1,475 @@
+{
+  "trad_panel": {
+    "cols": [
+      "SPY",
+      "MSFT",
+      "GLD",
+      "RUT"
+    ],
+    "start": "2010-01-04",
+    "end": "2025-08-29",
+    "n_bars": 3941
+  },
+  "crypto_panel": {
+    "cols": [
+      "BTC",
+      "ETH"
+    ],
+    "start": "2010-07-18",
+    "end": "2025-08-29",
+    "n_bars": 5522
+  },
+  "full_sample_default": {
+    "name": "TSMOM default",
+    "start": "2010-01-04",
+    "end": "2025-08-29",
+    "cagr": 0.1097,
+    "sharpe": 0.815,
+    "sortino": 0.983,
+    "max_drawdown": -0.2554,
+    "calmar": 0.429,
+    "total_return": 4.0926,
+    "n_bars": 3941
+  },
+  "full_sample_buyhold": {
+    "name": "EQW B&H",
+    "start": "2010-01-04",
+    "end": "2025-08-29",
+    "cagr": 0.1292,
+    "sharpe": 0.868,
+    "sortino": 1.128,
+    "max_drawdown": -0.2689,
+    "calmar": 0.48,
+    "total_return": 5.6841,
+    "n_bars": 3941
+  },
+  "walkforward_70_30_test": {
+    "name": "TSMOM OOS test [2020-12-16-2025-08-29]",
+    "start": "2020-12-16",
+    "end": "2025-08-29",
+    "cagr": 0.0827,
+    "sharpe": 0.766,
+    "sortino": 0.856,
+    "max_drawdown": -0.1702,
+    "calmar": 0.486,
+    "total_return": 0.4521,
+    "n_bars": 1183
+  },
+  "walkforward_5fold_expanding": [
+    {
+      "name": "fold 1 [2013-01-04-2015-07-16]",
+      "start": "2013-01-04",
+      "end": "2015-07-16",
+      "cagr": 0.1501,
+      "sharpe": 1.153,
+      "sortino": 1.549,
+      "max_drawdown": -0.0763,
+      "calmar": 1.968,
+      "total_return": 0.424,
+      "n_bars": 637
+    },
+    {
+      "name": "fold 2 [2015-07-17-2018-01-25]",
+      "start": "2015-07-17",
+      "end": "2018-01-25",
+      "cagr": 0.1195,
+      "sharpe": 0.949,
+      "sortino": 1.193,
+      "max_drawdown": -0.1403,
+      "calmar": 0.852,
+      "total_return": 0.3303,
+      "n_bars": 637
+    },
+    {
+      "name": "fold 3 [2018-01-26-2020-08-06]",
+      "start": "2018-01-26",
+      "end": "2020-08-06",
+      "cagr": 0.1051,
+      "sharpe": 0.613,
+      "sortino": 0.692,
+      "max_drawdown": -0.2554,
+      "calmar": 0.412,
+      "total_return": 0.2875,
+      "n_bars": 637
+    },
+    {
+      "name": "fold 4 [2020-08-07-2023-02-16]",
+      "start": "2020-08-07",
+      "end": "2023-02-16",
+      "cagr": 0.0469,
+      "sharpe": 0.408,
+      "sortino": 0.502,
+      "max_drawdown": -0.1719,
+      "calmar": 0.273,
+      "total_return": 0.1228,
+      "n_bars": 637
+    },
+    {
+      "name": "fold 5 [2023-02-17-2025-08-29]",
+      "start": "2023-02-17",
+      "end": "2025-08-29",
+      "cagr": 0.2152,
+      "sharpe": 1.637,
+      "sortino": 2.285,
+      "max_drawdown": -0.1124,
+      "calmar": 1.915,
+      "total_return": 0.6368,
+      "n_bars": 637
+    }
+  ],
+  "regime_decomposition": {
+    "2010-2019 (pre-COVID baseline)": {
+      "TSMOM": {
+        "name": "TSMOM",
+        "start": "2010-01-04",
+        "end": "2019-12-31",
+        "cagr": 0.0971,
+        "sharpe": 0.784,
+        "sortino": 0.978,
+        "max_drawdown": -0.2132,
+        "calmar": 0.456,
+        "total_return": 1.5233,
+        "n_bars": 2516
+      },
+      "EQW B&H": {
+        "name": "EQW B&H",
+        "start": "2010-01-04",
+        "end": "2019-12-31",
+        "cagr": 0.1174,
+        "sharpe": 0.898,
+        "sortino": 1.229,
+        "max_drawdown": -0.1495,
+        "calmar": 0.785,
+        "total_return": 2.029,
+        "n_bars": 2516
+      }
+    },
+    "2020-2021 (COVID + reflation)": {
+      "TSMOM": {
+        "name": "TSMOM",
+        "start": "2020-01-02",
+        "end": "2021-12-31",
+        "cagr": 0.178,
+        "sharpe": 0.903,
+        "sortino": 1.049,
+        "max_drawdown": -0.2554,
+        "calmar": 0.697,
+        "total_return": 0.3887,
+        "n_bars": 505
+      },
+      "EQW B&H": {
+        "name": "EQW B&H",
+        "start": "2020-01-02",
+        "end": "2021-12-31",
+        "cagr": 0.2436,
+        "sharpe": 1.076,
+        "sortino": 1.229,
+        "max_drawdown": -0.2689,
+        "calmar": 0.906,
+        "total_return": 0.548,
+        "n_bars": 505
+      }
+    },
+    "2022 (Fed tightening bear)": {
+      "TSMOM": {
+        "name": "TSMOM",
+        "start": "2022-01-03",
+        "end": "2022-12-30",
+        "cagr": -0.1104,
+        "sharpe": -0.855,
+        "sortino": -0.936,
+        "max_drawdown": -0.1619,
+        "calmar": -0.682,
+        "total_return": -0.1099,
+        "n_bars": 251
+      },
+      "EQW B&H": {
+        "name": "EQW B&H",
+        "start": "2022-01-03",
+        "end": "2022-12-30",
+        "cagr": -0.1688,
+        "sharpe": -0.753,
+        "sortino": -1.24,
+        "max_drawdown": -0.224,
+        "calmar": -0.754,
+        "total_return": -0.1682,
+        "n_bars": 251
+      }
+    },
+    "2023-2025 (recovery + AI rally)": {
+      "TSMOM": {
+        "name": "TSMOM",
+        "start": "2023-01-03",
+        "end": "2025-08-29",
+        "cagr": 0.1976,
+        "sharpe": 1.549,
+        "sortino": 2.124,
+        "max_drawdown": -0.1124,
+        "calmar": 1.757,
+        "total_return": 0.6139,
+        "n_bars": 669
+      },
+      "EQW B&H": {
+        "name": "EQW B&H",
+        "start": "2023-01-03",
+        "end": "2025-08-29",
+        "cagr": 0.2218,
+        "sharpe": 1.66,
+        "sortino": 2.4,
+        "max_drawdown": -0.1168,
+        "calmar": 1.899,
+        "total_return": 0.702,
+        "n_bars": 669
+      }
+    }
+  },
+  "parameter_grid": {
+    "default(252/21/60/0.15)": {
+      "name": "default(252/21/60/0.15)",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1097,
+      "sharpe": 0.815,
+      "sortino": 0.983,
+      "max_drawdown": -0.2554,
+      "calmar": 0.429,
+      "total_return": 4.0926,
+      "n_bars": 3941
+    },
+    "lookback=189 (9M)": {
+      "name": "lookback=189 (9M)",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1016,
+      "sharpe": 0.765,
+      "sortino": 0.934,
+      "max_drawdown": -0.2554,
+      "calmar": 0.398,
+      "total_return": 3.5429,
+      "n_bars": 3941
+    },
+    "lookback=315 (15M)": {
+      "name": "lookback=315 (15M)",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.0964,
+      "sharpe": 0.715,
+      "sortino": 0.886,
+      "max_drawdown": -0.269,
+      "calmar": 0.358,
+      "total_return": 3.2154,
+      "n_bars": 3941
+    },
+    "vol_window=30": {
+      "name": "vol_window=30",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1128,
+      "sharpe": 0.832,
+      "sortino": 0.999,
+      "max_drawdown": -0.2537,
+      "calmar": 0.444,
+      "total_return": 4.317,
+      "n_bars": 3941
+    },
+    "vol_window=120": {
+      "name": "vol_window=120",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1093,
+      "sharpe": 0.805,
+      "sortino": 0.97,
+      "max_drawdown": -0.2597,
+      "calmar": 0.421,
+      "total_return": 4.0623,
+      "n_bars": 3941
+    },
+    "skip=0": {
+      "name": "skip=0",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.0917,
+      "sharpe": 0.701,
+      "sortino": 0.864,
+      "max_drawdown": -0.2742,
+      "calmar": 0.334,
+      "total_return": 2.9411,
+      "n_bars": 3941
+    },
+    "target_vol=0.10": {
+      "name": "target_vol=0.10",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1031,
+      "sharpe": 0.785,
+      "sortino": 0.938,
+      "max_drawdown": -0.2554,
+      "calmar": 0.404,
+      "total_return": 3.6408,
+      "n_bars": 3941
+    },
+    "target_vol=0.20": {
+      "name": "target_vol=0.20",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.1104,
+      "sharpe": 0.812,
+      "sortino": 0.981,
+      "max_drawdown": -0.2554,
+      "calmar": 0.432,
+      "total_return": 4.1434,
+      "n_bars": 3941
+    },
+    "ensemble(1/3/12M)": {
+      "name": "ensemble(1/3/12M)",
+      "start": "2010-01-04",
+      "end": "2025-08-29",
+      "cagr": 0.0962,
+      "sharpe": 0.751,
+      "sortino": 0.965,
+      "max_drawdown": -0.2466,
+      "calmar": 0.39,
+      "total_return": 3.2045,
+      "n_bars": 3941
+    }
+  },
+  "correlation_matrix": {
+    "TSMOM": {
+      "TSMOM": 1.0,
+      "EQW B&H": 0.849,
+      "dual_momentum": 0.772,
+      "risk_parity": 0.867,
+      "trend_following": 0.455,
+      "universal_rp": 0.855,
+      "bb_reversion": 0.579
+    },
+    "EQW B&H": {
+      "TSMOM": 0.849,
+      "EQW B&H": 1.0,
+      "dual_momentum": 0.731,
+      "risk_parity": 0.982,
+      "trend_following": 0.516,
+      "universal_rp": 0.781,
+      "bb_reversion": 0.55
+    },
+    "dual_momentum": {
+      "TSMOM": 0.772,
+      "EQW B&H": 0.731,
+      "dual_momentum": 1.0,
+      "risk_parity": 0.716,
+      "trend_following": 0.413,
+      "universal_rp": 0.697,
+      "bb_reversion": 0.48
+    },
+    "risk_parity": {
+      "TSMOM": 0.867,
+      "EQW B&H": 0.982,
+      "dual_momentum": 0.716,
+      "risk_parity": 1.0,
+      "trend_following": 0.538,
+      "universal_rp": 0.818,
+      "bb_reversion": 0.552
+    },
+    "trend_following": {
+      "TSMOM": 0.455,
+      "EQW B&H": 0.516,
+      "dual_momentum": 0.413,
+      "risk_parity": 0.538,
+      "trend_following": 1.0,
+      "universal_rp": 0.477,
+      "bb_reversion": 0.053
+    },
+    "universal_rp": {
+      "TSMOM": 0.855,
+      "EQW B&H": 0.781,
+      "dual_momentum": 0.697,
+      "risk_parity": 0.818,
+      "trend_following": 0.477,
+      "universal_rp": 1.0,
+      "bb_reversion": 0.54
+    },
+    "bb_reversion": {
+      "TSMOM": 0.579,
+      "EQW B&H": 0.55,
+      "dual_momentum": 0.48,
+      "risk_parity": 0.552,
+      "trend_following": 0.053,
+      "universal_rp": 0.54,
+      "bb_reversion": 1.0
+    }
+  },
+  "crypto_full_sample": {
+    "name": "TSMOM crypto",
+    "start": "2010-07-18",
+    "end": "2025-08-29",
+    "cagr": 0.3801,
+    "sharpe": 1.583,
+    "sortino": 1.817,
+    "max_drawdown": -0.3646,
+    "calmar": 1.043,
+    "total_return": 129.8791,
+    "n_bars": 5522
+  },
+  "crypto_buyhold": {
+    "name": "BTC+ETH 50/50 B&H",
+    "start": "2010-07-18",
+    "end": "2025-08-29",
+    "cagr": 1.3521,
+    "sharpe": 1.541,
+    "sortino": 2.083,
+    "max_drawdown": -0.8807,
+    "calmar": 1.535,
+    "total_return": 416485.2781,
+    "n_bars": 5522
+  },
+  "crypto_regimes": {
+    "2010-2019 (pre-COVID baseline)": {
+      "name": "TSMOM crypto",
+      "start": "2010-07-18",
+      "end": "2019-12-31",
+      "cagr": 0.435,
+      "sharpe": 1.931,
+      "sortino": 2.115,
+      "max_drawdown": -0.3092,
+      "calmar": 1.407,
+      "total_return": 29.5066,
+      "n_bars": 3454
+    },
+    "2020-2021 (COVID + reflation)": {
+      "name": "TSMOM crypto",
+      "start": "2020-01-01",
+      "end": "2021-12-31",
+      "cagr": 0.6055,
+      "sharpe": 1.797,
+      "sortino": 2.133,
+      "max_drawdown": -0.1985,
+      "calmar": 3.051,
+      "total_return": 1.5809,
+      "n_bars": 731
+    },
+    "2022 (Fed tightening bear)": {
+      "name": "TSMOM crypto",
+      "start": "2022-01-01",
+      "end": "2022-12-31",
+      "cagr": -0.143,
+      "sharpe": -0.927,
+      "sortino": -0.901,
+      "max_drawdown": -0.1528,
+      "calmar": -0.936,
+      "total_return": -0.143,
+      "n_bars": 365
+    },
+    "2023-2025 (recovery + AI rally)": {
+      "name": "TSMOM crypto",
+      "start": "2023-01-01",
+      "end": "2025-08-29",
+      "cagr": 0.2805,
+      "sharpe": 1.112,
+      "sortino": 1.615,
+      "max_drawdown": -0.2166,
+      "calmar": 1.295,
+      "total_return": 0.9317,
+      "n_bars": 972
+    }
+  }
+}
