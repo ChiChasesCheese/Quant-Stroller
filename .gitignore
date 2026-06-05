@@ -37,6 +37,9 @@ Thumbs.db
 *.parquet
 .prefect/
 
+# Research data caches (reproducible from URLs in research/*_data_loader.py)
+research/data/
+
 # Jupyter
 notebooks/_scratch/
 
