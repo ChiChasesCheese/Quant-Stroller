@@ -33,6 +33,16 @@ CACHE_DIR.mkdir(exist_ok=True)
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
 
+# US-equity daily OHLCV mirror. The MarcusJMyrick QSE repo contains
+# yfinance-derived CSVs for SPY/AAPL/MSFT/GOOG covering 1999-11 to mid-2025
+# (~26 years), which is the longest reachable window from inside this
+# sandbox's `raw.githubusercontent.com`-only allowlist. Columns are
+# ``,open,high,low,close,volume`` with the first column being the date.
+QSE_BASE = (
+    "https://raw.githubusercontent.com/MarcusJMyrick/Quantitative-Strategy-Engine-QSE-/main/data"
+)
+QSE_TICKERS = ("SPY", "AAPL", "MSFT", "GOOG")
+
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -81,6 +91,34 @@ def fetch_vix() -> pd.DataFrame:
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
+    return df
+
+
+def fetch_us_stock(ticker: str) -> pd.DataFrame:
+    """Daily OHLCV for a US-listed ticker, via the QSE github mirror.
+
+    Returns the standard bar frame ``[ts, open, high, low, close, volume]``
+    with UTC-aware timestamps. Adjustments (splits/dividends) follow whatever
+    the source CSV provides — close-to-close adjustment factors are baked
+    in; intraday OHLC is not adjusted (this matters for path-dependent
+    strategies but not for daily-close mean-reversion / momentum).
+    """
+    if ticker.upper() not in QSE_TICKERS:
+        raise ValueError(f"ticker {ticker!r} not in QSE mirror; available: {QSE_TICKERS}")
+    sym = ticker.upper()
+    cache = CACHE_DIR / f"{sym}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    url = f"{QSE_BASE}/raw_{sym}.csv"
+    raw = _http_get(url)
+    df = pd.read_csv(io.BytesIO(raw))
+    # First column is unnamed date column in the QSE files.
+    date_col = df.columns[0]
+    df = df.rename(columns={date_col: "ts"})
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    keep = ["ts", "open", "high", "low", "close", "volume"]
+    df = df[keep].sort_values("ts").reset_index(drop=True)
+    df.to_parquet(cache)
     return df
 
 
