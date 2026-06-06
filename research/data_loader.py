@@ -33,6 +33,19 @@ CACHE_DIR.mkdir(exist_ok=True)
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
 
+# Daily US S&P 500 close prices, kept up-to-date by a maintained dataset
+# repository. Columns: Date, Close, Adjusted Close, plus a few macro columns
+# we ignore. The dataset is close-only (no OHLC); for close-to-close
+# strategies on daily bars that is sufficient.
+US_MARKET_URL = (
+    "https://raw.githubusercontent.com/SteelCerberus/us-market-data/main/data/us_market_data.csv"
+)
+
+# Federal Reserve daily H.10 exchange rates (foreign currency per USD) for
+# every major reserve currency, 1971 to present. Long tidy frame with
+# columns: Date, Country, Exchange rate.
+FED_FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
+
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -80,6 +93,72 @@ def fetch_vix() -> pd.DataFrame:
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_spx() -> pd.DataFrame:
+    """Daily S&P 500 close prices from SteelCerberus/us-market-data.
+
+    Returns a bars-shaped DataFrame (ts, open, high, low, close, volume).
+    Source is close-only; OHL columns are synthesized = close, volume = 0.
+    """
+    cache = CACHE_DIR / "SPX.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(US_MARKET_URL)
+        df = pd.read_csv(io.BytesIO(raw))
+        # The dataset's "Adjusted Close" is a total-return index; we want
+        # the price index so factor-based mean-reversion / momentum stays
+        # cleanly comparable to SPY price moves.
+        if "Close" not in df.columns:
+            raise RuntimeError("US market dataset is missing the 'Close' column")
+        df = df[["Date", "Close"]].dropna()
+        df.columns = ["ts", "close"]
+        df["ts"] = pd.to_datetime(df["ts"], utc=True)
+        df["open"] = df["close"]
+        df["high"] = df["close"]
+        df["low"] = df["close"]
+        df["volume"] = 0.0
+        df = df[["ts", "open", "high", "low", "close", "volume"]]
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily Federal Reserve H.10 foreign-currency-per-USD rate for ``country``.
+
+    ``country`` is the Fed's country label (e.g. ``"Euro"``, ``"Japan"``,
+    ``"United Kingdom"``, ``"Switzerland"``, ``"Canada"``, ``"Australia"``).
+    Returns bars-shaped (ts/OHLCV). Source is close-only; OHL = close.
+
+    Semantic note: the Fed reports rates as foreign units per 1 USD, so a
+    rising series means USD is *appreciating* vs that currency. For a
+    TSMOM-style strategy this changes the economic interpretation
+    (rising "Euro" = bullish USD vs EUR) but not the statistical signal.
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FED_FX_URL)
+        full = pd.read_csv(io.BytesIO(raw))
+        full = full[full["Country"] == country].copy()
+        if len(full) == 0:
+            available = sorted(pd.read_csv(io.BytesIO(raw))["Country"].unique())
+            raise RuntimeError(f"Country {country!r} not in Fed FX dataset. Available: {available}")
+        full = full[["Date", "Exchange rate"]].dropna()
+        full.columns = ["ts", "close"]
+        full["ts"] = pd.to_datetime(full["ts"], utc=True)
+        full["open"] = full["close"]
+        full["high"] = full["close"]
+        full["low"] = full["close"]
+        full["volume"] = 0.0
+        full = full[["ts", "open", "high", "low", "close", "volume"]]
+        full = full.sort_values("ts").reset_index(drop=True)
+        df = full
         df.to_parquet(cache)
     return df
 
