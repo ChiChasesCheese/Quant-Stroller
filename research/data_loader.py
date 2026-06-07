@@ -32,6 +32,10 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+# US equity ETF daily OHLC, MIT-licensed Yahoo-Finance-derived cache.
+# Covers SPY, QQQ, IWM, TLT, GLD, XLF, XLE, XLK, XLY, and dozens of others.
+# Window: 2019-01-02 to 2025-05-02.
+BROWNBEAR_BASE = "https://raw.githubusercontent.com/fja05680/brownbear/master/symbol-cache"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -82,6 +86,62 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_etf(symbol: str) -> pd.DataFrame:
+    """Fetch a US equity ETF from the brownbear symbol-cache.
+
+    Returns bars with columns ``ts, open, high, low, close, volume`` in UTC.
+    The cache uses Yahoo's *adjusted close* in the ``Adj Close`` column,
+    which is what we want for total-return backtests on dividend-paying
+    ETFs — we map ``Adj Close`` → ``close`` and rescale OHLC by the same
+    adjustment factor to preserve intraday relations.
+    """
+    cache = CACHE_DIR / f"{symbol}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+
+    url = f"{BROWNBEAR_BASE}/{symbol}.csv"
+    raw = _http_get(url)
+    df = pd.read_csv(io.BytesIO(raw))
+    if "Adj Close" not in df.columns:
+        raise RuntimeError(f"brownbear CSV for {symbol} is missing 'Adj Close'")
+    # Build a per-row adjustment factor = adj_close / close.  For ETFs
+    # without dividends this is 1.0; for SPY/TLT it deflates older OHLC
+    # to be consistent with the most-recent adjusted price level.
+    factor = df["Adj Close"] / df["Close"]
+    out = (
+        pd.DataFrame(
+            {
+                "ts": pd.to_datetime(df["Date"], utc=True),
+                "open": (df["Open"] * factor).astype(float),
+                "high": (df["High"] * factor).astype(float),
+                "low": (df["Low"] * factor).astype(float),
+                "close": df["Adj Close"].astype(float),
+                "volume": df["Volume"].astype(float),
+            }
+        )
+        .sort_values("ts")
+        .reset_index(drop=True)
+    )
+    out.to_parquet(cache)
+    return out
+
+
+def fetch_panel(symbols: list[str]) -> pd.DataFrame:
+    """Fetch each symbol and stitch into a wide (ts x symbol) close panel.
+
+    The intersection of trading days is taken (inner join on ts), which
+    for US ETFs is the NYSE trading calendar for every symbol — they
+    all share it.
+    """
+    frames = []
+    for s in symbols:
+        bars = fetch_etf(s)
+        frames.append(bars.set_index("ts")["close"].rename(s))
+    panel = pd.concat(frames, axis=1, join="inner")
+    panel.index = pd.DatetimeIndex(panel.index)
+    return panel
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
