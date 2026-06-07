@@ -37,6 +37,10 @@ Thumbs.db
 *.parquet
 .prefect/
 
+# Cached external research data + derived artifacts (re-fetchable / re-derivable)
+/research/data/
+/research/*_results.json
+
 # Jupyter
 notebooks/_scratch/
 
