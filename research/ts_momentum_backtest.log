@@ -1,0 +1,211 @@
+Loading panels...
+  long-history equity panel: (5337, 7)  2005-01-03 00:00:00+00:00 .. 2026-03-20 00:00:00+00:00
+  fx panel                 : (5364, 4)
+  long-history mixed panel : (5414, 11)
+  modern (2018+) panel     : (2123, 12)
+
+==============================================================================
+  SINGLE-ASSET TSMOM (equity, fees=5bps, 2005-present)
+==============================================================================
+
+  Asset: SPY  (n=5337 bars)
+  Full sample : Sharpe=+0.50  CAGR=+3.1%  MaxDD=-12.5%  Sortino=+0.54  Calmar=+0.25  TotRet=+90.5%
+  IS 70%      : Sharpe=+0.42  CAGR=+2.4%  MaxDD=-10.5%  Sortino=+0.45  Calmar=+0.23  TotRet=+42.0%
+  OOS 30%     : Sharpe=+0.61  CAGR=+3.7%  MaxDD=-11.3%  Sortino=+0.66  Calmar=+0.33  TotRet=+26.3%
+  5-fold OOS  : sharpes=['+0.56', '+0.07', '+0.15', '+0.67', '+1.05'] median=+0.56
+
+  Asset: AAPL  (n=5335 bars)
+  Full sample : Sharpe=+0.70  CAGR=+7.1%  MaxDD=-19.6%  Sortino=+0.88  Calmar=+0.36  TotRet=+324.0%
+  IS 70%      : Sharpe=+0.69  CAGR=+6.8%  MaxDD=-19.6%  Sortino=+0.84  Calmar=+0.35  TotRet=+164.8%
+  OOS 30%     : Sharpe=+0.46  CAGR=+4.2%  MaxDD=-14.9%  Sortino=+0.57  Calmar=+0.28  TotRet=+29.7%
+  5-fold OOS  : sharpes=['+0.73', '+0.58', '+0.53', '+0.96', '+0.45'] median=+0.58
+
+  Asset: NVDA  (n=5335 bars)
+  Full sample : Sharpe=+0.86  CAGR=+9.5%  MaxDD=-31.4%  Sortino=+1.14  Calmar=+0.30  TotRet=+585.9%
+  IS 70%      : Sharpe=+0.60  CAGR=+6.2%  MaxDD=-31.4%  Sortino=+0.76  Calmar=+0.20  TotRet=+143.4%
+  OOS 30%     : Sharpe=+1.09  CAGR=+12.1%  MaxDD=-11.7%  Sortino=+1.53  Calmar=+1.04  TotRet=+106.9%
+  5-fold OOS  : sharpes=['+0.03', '+1.46', '+0.98', '+1.16', '+1.53'] median=+1.16
+
+  Asset: GOOGL  (n=5335 bars)
+  Full sample : Sharpe=+0.62  CAGR=+5.9%  MaxDD=-24.6%  Sortino=+0.75  Calmar=+0.24  TotRet=+236.9%
+  IS 70%      : Sharpe=+0.50  CAGR=+4.5%  MaxDD=-24.6%  Sortino=+0.60  Calmar=+0.18  TotRet=+90.8%
+  OOS 30%     : Sharpe=+0.79  CAGR=+7.7%  MaxDD=-12.9%  Sortino=+0.92  Calmar=+0.60  TotRet=+59.9%
+  5-fold OOS  : sharpes=['+0.90', '+0.38', '+0.54', '+0.93', '+0.97'] median=+0.90
+
+  Asset: AMZN  (n=5335 bars)
+  Full sample : Sharpe=+0.69  CAGR=+7.6%  MaxDD=-23.5%  Sortino=+0.86  Calmar=+0.32  TotRet=+373.7%
+  IS 70%      : Sharpe=+0.75  CAGR=+8.6%  MaxDD=-23.5%  Sortino=+0.94  Calmar=+0.37  TotRet=+240.0%
+  OOS 30%     : Sharpe=+0.44  CAGR=+3.9%  MaxDD=-14.0%  Sortino=+0.47  Calmar=+0.28  TotRet=+27.4%
+  5-fold OOS  : sharpes=['+0.47', '+1.12', '+1.12', '+0.44', '+0.55'] median=+0.55
+
+  Asset: BAC  (n=5335 bars)
+  Full sample : Sharpe=+0.14  CAGR=+0.8%  MaxDD=-24.3%  Sortino=+0.13  Calmar=+0.03  TotRet=+18.2%
+  IS 70%      : Sharpe=+0.23  CAGR=+1.4%  MaxDD=-19.8%  Sortino=+0.21  Calmar=+0.07  TotRet=+23.4%
+  OOS 30%     : Sharpe=+0.25  CAGR=+1.7%  MaxDD=-13.4%  Sortino=+0.24  Calmar=+0.13  TotRet=+11.7%
+  5-fold OOS  : sharpes=['+0.90', '-0.22', '-0.21', '+0.08', '+0.38'] median=+0.08
+
+  Asset: MA  (n=4983 bars)
+  Full sample : Sharpe=+0.63  CAGR=+6.0%  MaxDD=-21.5%  Sortino=+0.79  Calmar=+0.28  TotRet=+219.1%
+  IS 70%      : Sharpe=+0.82  CAGR=+8.4%  MaxDD=-16.4%  Sortino=+1.07  Calmar=+0.51  TotRet=+206.2%
+  OOS 30%     : Sharpe=+0.02  CAGR=-0.2%  MaxDD=-19.2%  Sortino=+0.02  Calmar=-0.01  TotRet=-1.2%
+  5-fold OOS  : sharpes=['+1.14', '+1.04', '+1.17', '-0.52', '+0.54'] median=+1.04
+
+==============================================================================
+  BASKET TSMOM (equity, fees=5bps)
+==============================================================================
+
+  Basket: US equity (SPY + 7 stocks)  (n=5337 bars, 7 assets)
+  Full sample : Sharpe=+1.02  CAGR=+13.0%  MaxDD=-21.0%  Sortino=+1.29  Calmar=+0.62  TotRet=+1218.5%
+  IS 70%      : Sharpe=+0.97  CAGR=+12.2%  MaxDD=-21.0%  Sortino=+1.25  Calmar=+0.58  TotRet=+453.7%
+  OOS 30%     : Sharpe=+0.80  CAGR=+9.2%  MaxDD=-16.5%  Sortino=+0.93  Calmar=+0.56  TotRet=+75.1%
+  5-fold OOS  : sharpes=['+1.11', '+1.20', '+1.14', '+0.93', '+1.34'] median=+1.14
+
+==============================================================================
+  BASKET TSMOM (FX, fees=2bps)
+==============================================================================
+
+  Basket: FX (4 major USD pairs)  (n=5364 bars, 4 assets)
+  Full sample : Sharpe=-0.20  CAGR=-1.4%  MaxDD=-36.0%  Sortino=-0.22  Calmar=-0.04  TotRet=-25.3%
+  IS 70%      : Sharpe=-0.29  CAGR=-1.9%  MaxDD=-36.0%  Sortino=-0.32  Calmar=-0.05  TotRet=-24.6%
+  OOS 30%     : Sharpe=+0.25  CAGR=+1.3%  MaxDD=-16.5%  Sortino=+0.28  Calmar=+0.08  TotRet=+8.7%
+  5-fold OOS  : sharpes=['+0.50', '-0.04', '+0.03', '+0.37', '-0.42'] median=+0.03
+
+==============================================================================
+  BASKET TSMOM (mixed equity+FX, fees=5bps)
+==============================================================================
+
+  Basket: Mixed (12 assets)  (n=5414 bars, 11 assets)
+  Full sample : Sharpe=+0.81  CAGR=+8.6%  MaxDD=-24.8%  Sortino=+0.97  Calmar=+0.35  TotRet=+487.8%
+  IS 70%      : Sharpe=+0.79  CAGR=+8.3%  MaxDD=-24.8%  Sortino=+0.95  Calmar=+0.34  TotRet=+231.8%
+  OOS 30%     : Sharpe=+0.72  CAGR=+6.9%  MaxDD=-10.1%  Sortino=+0.83  Calmar=+0.68  TotRet=+53.6%
+  5-fold OOS  : sharpes=['+1.24', '+1.19', '+0.80', '+0.53', '+1.32'] median=+1.19
+
+==============================================================================
+  PARAMETER STABILITY (equity basket, ±30% around defaults)
+==============================================================================
+
+  Param sweep on equity basket (243 cells)
+  Best : {'lookback': 180.0, 'skip': 21.0, 'vol_window': 90.0, 'target_vol': 0.2, 'port_vol_target': 0.2, 'sharpe': 1.1788185783818945, 'cagr': 0.19005940434067403, 'max_dd': -0.28582590763424787}
+  P50  : sharpe=+1.02
+  P10/P90 : +0.95 / +1.09
+  Top 5:
+ lookback  skip  vol_window  target_vol  port_vol_target   sharpe     cagr    max_dd
+      180    21          90        0.20              0.2 1.178819 0.190059 -0.285826
+      180    21          90        0.15              0.2 1.165015 0.185098 -0.287885
+      180    21          60        0.20              0.2 1.155245 0.186909 -0.284850
+      180    21          40        0.20              0.2 1.147885 0.185752 -0.284005
+      180    21          60        0.15              0.2 1.147488 0.183320 -0.286892
+
+==============================================================================
+  REGIME BREAKDOWN
+==============================================================================
+
+  Regime breakdown on equity basket (long history):
+                regime  n_bars    sharpe      cagr    max_dd
+     2005-2007 pre-GFC     754  1.092734  0.121637 -0.107493
+         2008-2009 GFC     505  0.087926  0.003370 -0.194234
+2010-2019 secular bull    2516  1.146880  0.153784 -0.167655
+ 2020-2021 COVID rally     505  1.347265  0.193915 -0.140989
+   2022 inflation bear     251 -0.836817 -0.100625 -0.119267
+    2023-2025 recovery     752  1.621828  0.218824 -0.125433
+
+  Regime breakdown on mixed panel (long history):
+                regime  n_bars    sharpe      cagr    max_dd
+     2005-2007 pre-GFC     760  1.071262  0.089338 -0.087777
+         2008-2009 GFC     508 -0.639055 -0.073373 -0.247310
+2010-2019 secular bull    2528  1.011016  0.115455 -0.179153
+ 2020-2021 COVID rally     507  0.877656  0.110619 -0.140989
+   2022 inflation bear     252 -0.538763 -0.064928 -0.103848
+    2023-2025 recovery     756  1.508725  0.158492 -0.094435
+
+==============================================================================
+  STRATEGY CORRELATION (equity basket, long history)
+==============================================================================
+
+  Strategy correlation matrix on equity basket:
+                    tsmom  cs_momentum  risk_parity  trend_following  universal_rp  momentum_tilted_rp  topk_momentum_rp
+tsmom               1.000        0.774        0.767            0.575         0.917               0.895             0.846
+cs_momentum         0.774        1.000        0.883            0.630         0.778               0.809             0.774
+risk_parity         0.767        0.883        1.000            0.610         0.764               0.740             0.677
+trend_following     0.575        0.630        0.610            1.000         0.587               0.585             0.550
+universal_rp        0.917        0.778        0.764            0.587         1.000               0.953             0.894
+momentum_tilted_rp  0.895        0.809        0.740            0.585         0.953               1.000             0.953
+topk_momentum_rp    0.846        0.774        0.677            0.550         0.894               0.953             1.000
+
+  TSMOM avg |corr| vs others: 0.796
+  TSMOM max |corr| vs others: 0.917
+
+==============================================================================
+  STRATEGY CORRELATION (mixed equity+FX panel, long history)
+==============================================================================
+
+  Strategy correlation matrix on mixed panel:
+                    tsmom  cs_momentum  risk_parity  trend_following  universal_rp  momentum_tilted_rp  topk_momentum_rp
+tsmom               1.000        0.655        0.643            0.449         0.332               0.327             0.305
+cs_momentum         0.655        1.000        0.725            0.582         0.364               0.373             0.339
+risk_parity         0.643        0.725        1.000            0.567         0.349               0.334             0.269
+trend_following     0.449        0.582        0.567            1.000         0.147               0.147             0.127
+universal_rp        0.332        0.364        0.349            0.147         1.000               0.962             0.807
+momentum_tilted_rp  0.327        0.373        0.334            0.147         0.962               1.000             0.870
+topk_momentum_rp    0.305        0.339        0.269            0.127         0.807               0.870             1.000
+
+  TSMOM avg |corr| vs others: 0.452
+  TSMOM max |corr| vs others: 0.655
+
+==============================================================================
+  STRATEGY CORRELATION (modern 2018+ panel, incl. META)
+==============================================================================
+
+  Strategy correlation matrix on modern panel:
+                    tsmom  cs_momentum  risk_parity  trend_following  universal_rp  momentum_tilted_rp  topk_momentum_rp
+tsmom               1.000        0.676        0.646            0.532         0.351               0.350             0.310
+cs_momentum         0.676        1.000        0.748            0.609         0.454               0.452             0.397
+risk_parity         0.646        0.748        1.000            0.550         0.507               0.497             0.395
+trend_following     0.532        0.609        0.550            1.000         0.104               0.111             0.129
+universal_rp        0.351        0.454        0.507            0.104         1.000               0.981             0.808
+momentum_tilted_rp  0.350        0.452        0.497            0.111         0.981               1.000             0.863
+topk_momentum_rp    0.310        0.397        0.395            0.129         0.808               0.863             1.000
+
+  TSMOM avg |corr| vs others: 0.478
+  TSMOM max |corr| vs others: 0.676
+
+==============================================================================
+  CRYPTO CROSS-CHECK (BTC + ETH, fees=10bps) — appendix only
+==============================================================================
+  Crypto basket (BTC+ETH): Sharpe=+0.82  CAGR=+10.9%  MaxDD=-20.7%
+  Crypto OOS-30%:          Sharpe=-0.03  CAGR=-1.2%  MaxDD=-22.2%  Sortino=-0.03  Calmar=-0.05  TotRet=-2.9%
+
+==============================================================================
+  ACCEPTANCE SUMMARY
+==============================================================================
+
+  Anchor checks (must clear at least ONE):
+
+  [1] Per-asset OOS-30% Sharpe (≥ 1.0 target, MaxDD ≤ 30%):
+       SPY    OOS Sharpe=+0.61  MaxDD=-11.3%  median 5-fold=+0.56
+       AAPL   OOS Sharpe=+0.46  MaxDD=-14.9%  median 5-fold=+0.58
+     ✓ NVDA   OOS Sharpe=+1.09  MaxDD=-11.7%  median 5-fold=+1.16
+       GOOGL  OOS Sharpe=+0.79  MaxDD=-12.9%  median 5-fold=+0.90
+       AMZN   OOS Sharpe=+0.44  MaxDD=-14.0%  median 5-fold=+0.55
+       BAC    OOS Sharpe=+0.25  MaxDD=-13.4%  median 5-fold=+0.08
+       MA     OOS Sharpe=+0.02  MaxDD=-19.2%  median 5-fold=+1.04
+       US equity (SPY + 7 stocks)     OOS Sharpe=+0.80  MaxDD=-16.5%
+       FX (4 major USD pairs)         OOS Sharpe=+0.25  MaxDD=-16.5%
+       Mixed (12 assets)              OOS Sharpe=+0.72  MaxDD=-10.1%
+
+  [1b] Parameter stability:
+      Best Sharpe = +1.18 @ {'lookback': 180.0, 'skip': 21.0, 'vol_window': 90.0, 'target_vol': 0.2, 'port_vol_target': 0.2, 'sharpe': 1.1788185783818945, 'cagr': 0.19005940434067403, 'max_dd': -0.28582590763424787}
+      Median of top-5 neighbours = +1.15
+      Relative gap = +2.6% (≤30% = stable)
+
+  [2] Correlation to existing strategies (avg/max |corr| target < 0.4):
+      equity-basket avg |corr| = 0.796  max = 0.917
+      mixed-panel   avg |corr| = 0.452  max = 0.655
+
+  [3] 2022 inflation bear performance:
+      Equity TSMOM 2022 Sharpe=-0.84  CAGR=-10.1%  MaxDD=-11.9%
+      Mixed  TSMOM 2022 Sharpe=-0.54  CAGR=-6.5%  MaxDD=-10.4%
+
+==============================================================================
+  Done. See research/ts_momentum.md for the full writeup.
+==============================================================================
