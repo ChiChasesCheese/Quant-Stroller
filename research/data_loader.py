@@ -32,6 +32,9 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
+WTI_URL = "https://raw.githubusercontent.com/datasets/oil-prices/master/data/wti-daily.csv"
+BRENT_URL = "https://raw.githubusercontent.com/datasets/oil-prices/master/data/brent-daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -81,6 +84,66 @@ def fetch_vix() -> pd.DataFrame:
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily exchange rate for ``country`` vs USD, from `datasets/exchange-rates`.
+
+    Returns OHLC bars (``open = high = low = close``), volume = 0. The
+    underlying dataset is a single mid-rate quote per day, so synthesized OHLC
+    is safe for close-to-close strategies. Country names match the dataset:
+    'Australia', 'New Zealand', 'Canada', 'Norway', 'Sweden', 'Switzerland',
+    'United Kingdom', 'Euro', 'Japan', 'Denmark', etc.
+
+    The dataset's rate convention is *currency per USD* for most rows. For
+    the Euro and the UK the source publishes both conventions on different
+    revisions; we just trust whichever the file ships with — the pairs
+    strategy is invariant to inversion of either leg up to a sign on β.
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(FX_URL)
+    big = pd.read_csv(io.BytesIO(raw))
+    big.columns = [c.strip() for c in big.columns]
+    sub = big[big["Country"] == country].copy()
+    if sub.empty:
+        raise RuntimeError(f"country '{country}' not in FX CSV")
+    sub = sub.rename(columns={"Date": "ts", "Exchange rate": "close"})
+    sub["ts"] = pd.to_datetime(sub["ts"], utc=True)
+    sub["close"] = pd.to_numeric(sub["close"], errors="coerce")
+    sub = sub.dropna(subset=["close"])
+    sub["open"] = sub["close"]
+    sub["high"] = sub["close"]
+    sub["low"] = sub["close"]
+    sub["volume"] = 0.0
+    sub = sub[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+    sub = sub.reset_index(drop=True)
+    sub.to_parquet(cache)
+    return sub
+
+
+def fetch_oil(kind: str = "wti") -> pd.DataFrame:
+    """Daily WTI or Brent crude oil price."""
+    url = WTI_URL if kind == "wti" else BRENT_URL
+    cache = CACHE_DIR / f"OIL_{kind.upper()}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(url)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = [c.strip().lower() for c in df.columns]
+    df = df.rename(columns={"date": "ts", "price": "close"})
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
+    df = df.dropna(subset=["close"])
+    df["open"] = df["close"]
+    df["high"] = df["close"]
+    df["low"] = df["close"]
+    df["volume"] = 0.0
+    df = df[["ts", "open", "high", "low", "close", "volume"]].sort_values("ts")
+    df = df.reset_index(drop=True)
+    df.to_parquet(cache)
     return df
 
 
