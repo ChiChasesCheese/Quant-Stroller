@@ -68,7 +68,13 @@ def fetch_coin(symbol: str) -> pd.DataFrame:
 
 
 def fetch_vix() -> pd.DataFrame:
-    """Daily CBOE VIX OHLC from datasets/finance-vix."""
+    """Daily CBOE VIX OHLC from datasets/finance-vix.
+
+    Note: the upstream CSV's date format has flip-flopped between
+    ``MM/DD/YYYY`` (old) and ISO ``YYYY-MM-DD`` (current). We let pandas
+    infer it rather than hardcoding a strptime template, so the loader
+    doesn't break the next time the upstream maintainer rebuilds the file.
+    """
     cache = CACHE_DIR / "VIX.parquet"
     if cache.exists():
         df = pd.read_parquet(cache)
@@ -76,7 +82,7 @@ def fetch_vix() -> pd.DataFrame:
         raw = _http_get(VIX_URL)
         df = pd.read_csv(io.BytesIO(raw))
         df.columns = [c.lower() for c in df.columns]
-        df["ts"] = pd.to_datetime(df["date"], format="%m/%d/%Y", utc=True)
+        df["ts"] = pd.to_datetime(df["date"], utc=True)
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
