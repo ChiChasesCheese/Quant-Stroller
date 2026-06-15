@@ -32,6 +32,8 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/master/data/daily.csv"
+SPY_URL = "https://raw.githubusercontent.com/willhjw/big_movers/main/SPY%20Historical%20Data.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -79,6 +81,81 @@ def fetch_vix() -> pd.DataFrame:
         df["ts"] = pd.to_datetime(df["date"], format="%m/%d/%Y", utc=True)
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Daily FX rate from the H.10 Federal Reserve dataset, mirrored on
+    datasets/exchange-rates (PDDL licence).
+
+    ``country`` is the human-readable string used in the upstream CSV's
+    ``Country`` column (e.g. ``"Euro"``, ``"United Kingdom"``, ``"Japan"``,
+    ``"Australia"``, ``"New Zealand"``, ``"Canada"``, ``"Switzerland"``).
+    Returns a frame with ``[ts, open, high, low, close, volume]`` columns,
+    OHL set equal to close (the H.10 series is reference-noon-only, no
+    intraday OHLC). volume = 0 (FX volume is not tracked centrally).
+
+    Quote convention (Fed H.10):
+      - Quoted as USD per foreign currency: Euro, United Kingdom, Australia,
+        New Zealand.
+      - Quoted as foreign currency per USD: everyone else (Japan, Switzerland,
+        Canada, Sweden, Norway, Mexico, Brazil, etc.).
+    Pairs trading is invariant to the convention as long as both legs are
+    quoted consistently (we always work in log space, so reciprocals just
+    negate the log price).
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        big = pd.read_csv(io.BytesIO(raw))
+        sub = big[big["Country"] == country].copy()
+        if sub.empty:
+            raise RuntimeError(f"FX country '{country}' not found in upstream CSV")
+        sub["ts"] = pd.to_datetime(sub["Date"], utc=True)
+        sub = sub.dropna(subset=["Exchange rate"])
+        df = pd.DataFrame(
+            {
+                "ts": sub["ts"].to_numpy(),
+                "open": sub["Exchange rate"].to_numpy(dtype=float),
+                "high": sub["Exchange rate"].to_numpy(dtype=float),
+                "low": sub["Exchange rate"].to_numpy(dtype=float),
+                "close": sub["Exchange rate"].to_numpy(dtype=float),
+                "volume": 0.0,
+            }
+        )
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_spy() -> pd.DataFrame:
+    """Daily SPY OHLCV from willhjw/big_movers (MIT licence community mirror).
+
+    Covers 2000-06-12 through ~present. The upstream CSV is
+    descending-by-date with US-style ``MM/DD/YYYY`` formatting.
+    """
+    cache = CACHE_DIR / "SPY.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(SPY_URL)
+        big = pd.read_csv(io.BytesIO(raw))
+        big.columns = [c.strip() for c in big.columns]
+        big["ts"] = pd.to_datetime(big["DateTime"], format="%m/%d/%Y", utc=True)
+        df = pd.DataFrame(
+            {
+                "ts": big["ts"].to_numpy(),
+                "open": big["Open"].to_numpy(dtype=float),
+                "high": big["High"].to_numpy(dtype=float),
+                "low": big["Low"].to_numpy(dtype=float),
+                "close": big["Close"].to_numpy(dtype=float),
+                "volume": big["Volume"].to_numpy(dtype=float),
+            }
+        )
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
