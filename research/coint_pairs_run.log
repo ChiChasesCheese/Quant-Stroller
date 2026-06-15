@@ -1,0 +1,117 @@
+
+==============================================================================
+WTI vs BRENT (crude oil) / fees=5 bps / 252 ppy
+==============================================================================
+
+[WTI/BRENT]  pair=(WTI, BRENT)  rows=9066  range=1990-01-02->2026-06-08
+  full-sample CointPairs(f252/z60/e2.0/x0.5/s4.0):  Sharpe= 0.25  CAGR= 2.62%  MaxDD=-33.99%  TotRet=153.32%
+  walk-forward 70/30:  IS Sharpe= 0.20, OOS Sharpe= 0.26
+                       OOS CAGR= 2.91%, OOS MaxDD=-15.31%
+  expanding walk-forward 5 folds — 5/5 positive Sharpe, mean Sharpe=+0.24, median=+0.25
+           start         end     n  sharpe   cagr  max_dd
+fold                                                     
+1     1991-12-19  1998-11-10  1712   0.243  0.023  -0.146
+2     1998-11-11  2005-10-06  1712   0.280  0.031  -0.159
+3     2005-10-07  2012-08-15  1713   0.253  0.027  -0.194
+4     2012-08-16  2019-06-18  1712   0.077  0.002  -0.227
+5     2019-06-19  2026-06-08  1713   0.347  0.047  -0.153
+  param-grid Sharpe (3x3):  min= 0.19  mean= 0.27  max= 0.39  spread=   78% of mean
+         zw_40  zw_60  zw_90
+entry_z                     
+1.5       0.39   0.29   0.25
+2.0       0.30   0.25   0.23
+2.5       0.32   0.19   0.20
+  regime breakdown (full sample):
+                              sharpe  tot_ret  max_dd     n
+regime                                                     
+pre-2020 (long-run)            0.223    0.864  -0.340  7487
+2020-2021 (COVID + bull)       0.550    0.265  -0.153   495
+2022 (Fed hikes / bear)        0.245    0.014  -0.078   245
+2023-2025 (recovery + rally)   0.554    0.112  -0.045   733
+2026 YTD                      -0.225   -0.028  -0.108   106
+  daily-return correlation vs directional baselines:
+    BBReversion   : -0.011
+    SmaCrossover  : -0.053
+    Donchian      : -0.043
+  |corr|_avg = 0.036
+
+==============================================================================
+USD/GBP vs USD/EUR (FX) / fees=2 bps / 252 ppy
+==============================================================================
+
+[GBP/EUR]  pair=(GBP, EUR)  rows=6873  range=1999-01-04->2026-05-29
+  full-sample CointPairs(f252/z60/e2.0/x0.5/s4.0):  Sharpe= 0.53  CAGR= 1.32%  MaxDD=-9.32%  TotRet=43.16%
+  walk-forward 70/30:  IS Sharpe= 0.55, OOS Sharpe= 0.33
+                       OOS CAGR= 0.48%, OOS MaxDD=-3.24%
+  expanding walk-forward 5 folds — 5/5 positive Sharpe, mean Sharpe=+0.67, median=+0.65
+           start         end     n  sharpe   cagr  max_dd
+fold                                                     
+1     2001-01-02  2006-01-26  1273   0.766  0.017  -0.037
+2     2006-01-27  2011-02-16  1274   0.245  0.010  -0.093
+3     2011-02-17  2016-03-17  1274   1.326  0.027  -0.025
+4     2016-03-18  2021-04-26  1274   0.651  0.010  -0.024
+5     2021-04-27  2026-05-29  1274   0.347  0.006  -0.032
+  param-grid Sharpe (3x3):  min= 0.29  mean= 0.52  max= 0.77  spread=   93% of mean
+         zw_40  zw_60  zw_90
+entry_z                     
+1.5       0.55   0.51   0.32
+2.0       0.77   0.53   0.29
+2.5       0.71   0.55   0.46
+  regime breakdown (full sample):
+                              sharpe  tot_ret  max_dd     n
+regime                                                     
+pre-2020 (long-run)            0.565    0.376  -0.093  5271
+2020-2021 (COVID + bull)       0.937    0.020  -0.006   499
+2022 (Fed hikes / bear)       -0.460   -0.013  -0.032   250
+2023-2025 (recovery + rally)   0.487    0.023  -0.020   750
+2026 YTD                       1.008    0.007  -0.009   103
+  daily-return correlation vs directional baselines:
+    BBReversion   : +0.127
+    SmaCrossover  : +0.033
+    Donchian      : -0.002
+  |corr|_avg = 0.054
+
+==============================================================================
+BTC vs ETH (crypto, robustness only) / fees=10 bps / 365 ppy
+==============================================================================
+
+[BTC/ETH]  pair=(BTC, ETH)  rows=3407  range=2017-01-01->2026-04-30
+  full-sample CointPairs(f252/z60/e2.0/x0.5/s4.0):  Sharpe=-0.31  CAGR=-9.26%  MaxDD=-74.60%  TotRet=-59.64%
+  walk-forward 70/30:  IS Sharpe=-0.11, OOS Sharpe=-1.19
+                       OOS CAGR=-13.19%, OOS MaxDD=-39.04%
+  expanding walk-forward 5 folds — 1/5 positive Sharpe, mean Sharpe=-0.40, median=-0.66
+           start         end    n  sharpe   cagr  max_dd
+fold                                                    
+1     2018-05-20  2019-12-20  580   0.762  0.164  -0.224
+2     2019-12-21  2021-07-23  581  -0.085 -0.055  -0.408
+3     2021-07-24  2023-02-23  580  -0.656 -0.155  -0.339
+4     2023-02-24  2024-09-26  581  -1.023 -0.157  -0.276
+5     2024-09-27  2026-04-30  581  -0.983 -0.129  -0.280
+  param-grid Sharpe (3x3):  min=-0.77  mean=-0.31  max=-0.04  spread=  236% of mean
+         zw_40  zw_60  zw_90
+entry_z                     
+1.5      -0.04  -0.36  -0.35
+2.0      -0.07  -0.31  -0.43
+2.5      -0.06  -0.40  -0.77
+  regime breakdown (full sample):
+                              sharpe  tot_ret  max_dd     n
+regime                                                     
+pre-2020 (long-run)            0.059   -0.065  -0.581  1095
+2020-2021 (COVID + bull)      -0.632   -0.355  -0.591   731
+2022 (Fed hikes / bear)        1.035    0.152  -0.088   365
+2023-2025 (recovery + rally)  -1.023   -0.386  -0.488  1096
+2026 YTD                      -1.515   -0.048  -0.076   120
+  daily-return correlation vs directional baselines:
+    BBReversion   : -0.011
+    SmaCrossover  : -0.077
+    Donchian      : -0.098
+  |corr|_avg = 0.062
+
+==============================================================================
+ACCEPTANCE CRITERIA SUMMARY (traditional markets only)
+==============================================================================
+  WTI/BRENT : OOS Sharpe=+0.26  OOS MaxDD=-15.31%  full Sharpe=+0.25  |corr|_avg=0.036
+  GBP/EUR   : OOS Sharpe=+0.33  OOS MaxDD=-3.24%  full Sharpe=+0.53  |corr|_avg=0.054
+
+  --- supplementary, not part of acceptance ---
+  BTC/ETH   : OOS Sharpe=-1.19  OOS MaxDD=-39.04%  full Sharpe=-0.31  |corr|_avg=0.062
