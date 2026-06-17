@@ -33,6 +33,30 @@ CACHE_DIR.mkdir(exist_ok=True)
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
 
+# Equity OHLC, 2015-01-02 → 2026-03-31 in standard Yahoo schema
+# (Date, Open, High, Low, Close, Adj Close, Volume), survey'd in the
+# 2026-06-17 agent run; URLs return HTTP 200 inside the sandbox allowlist.
+LEVTITANYAN_BASE = (
+    "https://raw.githubusercontent.com/levtitanyan/"
+    "intelligent-portfolio-management-system/main/data/tech30/raw"
+)
+LEVTITANYAN_TICKERS = (
+    "SPY",
+    "QQQ",
+    "DIA",
+    "IWM",
+    "AAPL",
+    "MSFT",
+    "GOOGL",
+    "AMZN",
+    "NVDA",
+    "JPM",
+    "BAC",
+    "XOM",
+    "CVX",
+    "KO",
+)
+
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -82,6 +106,41 @@ def fetch_vix() -> pd.DataFrame:
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
     return df
+
+
+def fetch_equity(ticker: str) -> pd.DataFrame:
+    """Fetch daily OHLC for a US equity / ETF ticker.
+
+    Uses Adjusted Close as ``close`` so dividends and splits are baked in —
+    required for any total-return backtest. Open/High/Low are pre-adjustment
+    in this dataset, so we scale them by the adj-factor to keep relative
+    bar shapes consistent (rarely matters for daily close-to-close strategies,
+    but avoids surprises if a future strategy inspects bar geometry).
+    """
+    cache = CACHE_DIR / f"{ticker}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    if ticker not in LEVTITANYAN_TICKERS:
+        raise ValueError(f"ticker {ticker!r} not in known equity list {LEVTITANYAN_TICKERS}")
+    url = f"{LEVTITANYAN_BASE}/{ticker}.csv"
+    raw = _http_get(url)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = [c.strip() for c in df.columns]
+    # Yahoo schema. Use Adj Close as ``close`` so total-return economics hold.
+    adj_factor = df["Adj Close"] / df["Close"]
+    out = pd.DataFrame(
+        {
+            "ts": pd.to_datetime(df["Date"], utc=True),
+            "open": df["Open"] * adj_factor,
+            "high": df["High"] * adj_factor,
+            "low": df["Low"] * adj_factor,
+            "close": df["Adj Close"],
+            "volume": df["Volume"].astype(float),
+        }
+    )
+    out = out.dropna(subset=["close"]).sort_values("ts").reset_index(drop=True)
+    out.to_parquet(cache)
+    return out
 
 
 def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.DataFrame:
