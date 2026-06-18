@@ -1,0 +1,5 @@
+==============================================================================
+ Engle-Granger cointegration screen (residual ADF stat; reject if < -3.34)
+==============================================================================
+  AUD/USD - CAD/USD               ADF=-2.811  beta=+1.192  -> NOT cointegrated
+  EUR/USD - CHF/USD               ADF=-1.869  beta=+0.260  -> NOT cointegrated
