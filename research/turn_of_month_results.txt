@@ -1,0 +1,226 @@
+
+==============================================================================
+SPY / 2003-2026 / fees=5 bps / 252 ppy  (PRIMARY)
+==============================================================================
+
+[SPY]  rows=5841  range=2003-01-02 -> 2026-03-20
+  full-sample TurnOfMonth(pre=4, post=3):  Sharpe= 0.42  CAGR= 3.84%  MaxDD=-33.06%  TotRet=139.36%
+  walk-forward 70/30:  IS Sharpe= 0.47, OOS Sharpe= 0.30
+                       OOS CAGR= 2.66%, OOS MaxDD=-19.19%
+  expanding walk-forward 5 folds - 4/5 positive Sharpe, mean Sharpe=+0.34, median=+0.31
+           start         end     n  sharpe   cagr  max_dd
+fold                                                     
+1     2004-06-16  2008-10-17  1095   0.165  0.011  -0.228
+2     2008-10-20  2013-02-26  1095   0.403  0.047  -0.190
+3     2013-02-27  2017-06-30  1095   0.309  0.018  -0.107
+4     2017-07-03  2021-11-04  1095   0.849  0.088  -0.091
+5     2021-11-05  2026-03-20  1096  -0.047 -0.010  -0.192
+  param-grid Sharpe (4x4):  min= 0.24  mean= 0.44  max= 0.60  spread=   82% of mean
+          post_2  post_3  post_4  post_5
+pre_days                                
+3.0         0.29    0.26    0.24    0.30
+4.0         0.46    0.42    0.39    0.44
+5.0         0.52    0.48    0.45    0.50
+6.0         0.60    0.56    0.53    0.57
+  regime breakdown (full sample):
+                        sharpe  tot_ret  max_dd     n
+regime                                               
+2008 GFC                -0.608   -0.188  -0.312   377
+2010-2014 QE bull        0.571    0.285  -0.172  1258
+2015-2016 dollar surge   0.093    0.009  -0.081   504
+2017-2019 expansion      0.840    0.194  -0.087   754
+2020 COVID & rebound     0.998    0.163  -0.090   253
+2021 bull                0.651    0.052  -0.042   252
+2022 Fed-hike bear       0.186    0.016  -0.067   251
+2023 recovery            1.505    0.110  -0.033   250
+2024 rally              -0.180   -0.017  -0.090   252
+2025 cycle high         -1.022   -0.103  -0.146   250
+2026 YTD                -2.099   -0.024  -0.038    54
+  daily-return correlation:
+              TurnOfMonth  BBReversion  SmaCrossover  Donchian  BuyHold
+TurnOfMonth         1.000        0.241         0.412     0.258    0.547
+BBReversion         0.241        1.000         0.253    -0.001    0.440
+SmaCrossover        0.412        0.253         1.000     0.560    0.619
+Donchian            0.258       -0.001         0.560     1.000    0.481
+BuyHold             0.547        0.440         0.619     0.481    1.000
+  baseline strats on this market:  SMA Sharpe= 0.45  Donchian Sharpe= 0.36  BBRev Sharpe= 0.37  BuyHold Sharpe= 0.55
+
+==============================================================================
+EURUSD / 2013-2022 / fees=2 bps / 260 ppy  (PRIMARY)
+==============================================================================
+
+[EURUSD]  rows=2381  range=2013-01-01 -> 2022-03-04
+  full-sample TurnOfMonth(pre=4, post=3):  Sharpe= 0.14  CAGR= 0.53%  MaxDD=-15.80%  TotRet=  4.93%
+  walk-forward 70/30:  IS Sharpe= 0.03, OOS Sharpe= 0.43
+                       OOS CAGR= 1.62%, OOS MaxDD=-5.56%
+  expanding walk-forward 5 folds - 2/5 positive Sharpe, mean Sharpe=+0.27, median=-0.30
+           start         end    n  sharpe   cagr  max_dd
+fold                                                    
+1     2014-05-28  2015-12-15  403  -0.620 -0.039  -0.125
+2     2015-12-16  2017-07-04  403   1.688  0.081  -0.026
+3     2017-07-05  2019-01-24  403  -0.557 -0.022  -0.070
+4     2019-01-25  2020-08-13  403   1.136  0.041  -0.035
+5     2020-08-14  2022-03-04  404  -0.301 -0.013  -0.056
+  param-grid Sharpe (4x4):  min=-0.33  mean=-0.06  max= 0.29  spread=  968% of mean
+          post_2  post_3  post_4  post_5
+pre_days                                
+3.0         0.12    0.29    0.00   -0.05
+4.0        -0.04    0.14   -0.12   -0.17
+5.0        -0.24   -0.05   -0.29   -0.33
+6.0        -0.06    0.10   -0.14   -0.18
+  regime breakdown (full sample):
+                        sharpe  tot_ret  max_dd    n
+regime                                              
+2010-2014 QE bull       -1.122   -0.089  -0.114  520
+2015-2016 dollar surge   1.118    0.137  -0.058  519
+2017-2019 expansion     -0.037   -0.006  -0.070  777
+2020 COVID & rebound     1.959    0.088  -0.035  260
+2021 bull               -0.835   -0.028  -0.046  260
+2022 Fed-hike bear      -1.382   -0.016  -0.034   45
+  daily-return correlation:
+              TurnOfMonth  BBReversion  SmaCrossover  Donchian  BuyHold
+TurnOfMonth         1.000        0.187         0.385     0.342    0.578
+BBReversion         0.187        1.000         0.135     0.001    0.247
+SmaCrossover        0.385        0.135         1.000     0.546    0.658
+Donchian            0.342        0.001         0.546     1.000    0.550
+BuyHold             0.578        0.247         0.658     0.550    1.000
+  baseline strats on this market:  SMA Sharpe=-0.12  Donchian Sharpe=-0.34  BBRev Sharpe= 0.26  BuyHold Sharpe=-0.23
+
+==============================================================================
+USDJPY / 2013-2022 / fees=2 bps / 260 ppy  (PRIMARY)
+==============================================================================
+
+[USDJPY]  rows=2381  range=2013-01-01 -> 2022-03-04
+  full-sample TurnOfMonth(pre=4, post=3):  Sharpe= 0.04  CAGR= 0.07%  MaxDD=-20.67%  TotRet=  0.65%
+  walk-forward 70/30:  IS Sharpe= 0.13, OOS Sharpe=-0.28
+                       OOS CAGR=-1.10%, OOS MaxDD=-8.72%
+  expanding walk-forward 5 folds - 3/5 positive Sharpe, mean Sharpe=-0.02, median=+0.20
+           start         end    n  sharpe   cagr  max_dd
+fold                                                    
+1     2014-05-28  2015-12-15  403   1.444  0.070  -0.029
+2     2015-12-16  2017-07-04  403  -1.375 -0.094  -0.160
+3     2017-07-05  2019-01-24  403   0.202  0.007  -0.043
+4     2019-01-25  2020-08-13  403  -0.786 -0.031  -0.093
+5     2020-08-14  2022-03-04  404   0.393  0.013  -0.035
+  param-grid Sharpe (4x4):  min=-0.10  mean= 0.11  max= 0.20  spread=  287% of mean
+          post_2  post_3  post_4  post_5
+pre_days                                
+3.0        -0.02   -0.10    0.06    0.07
+4.0         0.13    0.04    0.18    0.18
+5.0         0.16    0.07    0.20    0.20
+6.0         0.13    0.04    0.18    0.18
+  regime breakdown (full sample):
+                        sharpe  tot_ret  max_dd    n
+regime                                              
+2010-2014 QE bull        1.400    0.182  -0.055  520
+2015-2016 dollar surge  -0.920   -0.112  -0.152  519
+2017-2019 expansion     -0.365   -0.044  -0.058  777
+2020 COVID & rebound    -0.974   -0.041  -0.059  260
+2021 bull                0.844    0.028  -0.035  260
+2022 Fed-hike bear       1.117    0.007  -0.008   45
+  daily-return correlation:
+              TurnOfMonth  BBReversion  SmaCrossover  Donchian  BuyHold
+TurnOfMonth         1.000        0.139         0.387     0.310    0.573
+BBReversion         0.139        1.000         0.282    -0.000    0.321
+SmaCrossover        0.387        0.282         1.000     0.524    0.699
+Donchian            0.310       -0.000         0.524     1.000    0.562
+BuyHold             0.573        0.321         0.699     0.562    1.000
+  baseline strats on this market:  SMA Sharpe= 0.12  Donchian Sharpe= 0.18  BBRev Sharpe= 0.39  BuyHold Sharpe= 0.39
+
+==============================================================================
+BTC / 2019-2026 / fees=10 bps / 365 ppy  (cross-check only)
+==============================================================================
+
+[BTC]  rows=2677  range=2019-01-01 -> 2026-04-30
+  full-sample TurnOfMonth(pre=4, post=3):  Sharpe= 0.37  CAGR= 6.86%  MaxDD=-57.21%  TotRet= 62.63%
+  walk-forward 70/30:  IS Sharpe= 0.71, OOS Sharpe=-0.58
+                       OOS CAGR=-15.92%, OOS MaxDD=-41.91%
+  expanding walk-forward 5 folds - 3/5 positive Sharpe, mean Sharpe=+0.16, median=+0.44
+           start         end    n  sharpe   cagr  max_dd
+fold                                                    
+1     2020-01-01  2021-04-06  462   1.458  0.551  -0.179
+2     2021-04-07  2022-07-12  462  -0.426 -0.179  -0.476
+3     2022-07-13  2023-10-18  463   0.442  0.066  -0.130
+4     2023-10-19  2025-01-22  462   0.600  0.123  -0.276
+5     2025-01-23  2026-04-30  463  -1.286 -0.282  -0.383
+  param-grid Sharpe (4x4):  min= 0.25  mean= 0.39  max= 0.55  spread=   77% of mean
+          post_2  post_3  post_4  post_5
+pre_days                                
+3.0         0.55    0.43    0.47    0.49
+4.0         0.47    0.37    0.42    0.44
+5.0         0.32    0.25    0.30    0.33
+6.0         0.37    0.30    0.35    0.37
+  regime breakdown (full sample):
+                      sharpe  tot_ret  max_dd    n
+regime                                            
+2017-2019 expansion    1.218    0.452  -0.136  365
+2020 COVID & rebound   0.984    0.293  -0.179  366
+2021 bull              1.169    0.441  -0.260  365
+2022 Fed-hike bear    -0.950   -0.253  -0.368  365
+2023 recovery          0.792    0.125  -0.099  365
+2024 rally             0.120   -0.002  -0.276  366
+2025 cycle high       -0.413   -0.087  -0.239  365
+2026 YTD              -2.548   -0.263  -0.297  120
+  daily-return correlation:
+              TurnOfMonth  BBReversion  SmaCrossover  Donchian  BuyHold
+TurnOfMonth         1.000        0.118         0.392     0.338    0.461
+BBReversion         0.118        1.000         0.081    -0.000    0.420
+SmaCrossover        0.392        0.081         1.000     0.698    0.723
+Donchian            0.338       -0.000         0.698     1.000    0.640
+BuyHold             0.461        0.420         0.723     0.640    1.000
+  baseline strats on this market:  SMA Sharpe= 0.97  Donchian Sharpe= 1.04  BBRev Sharpe= 0.05  BuyHold Sharpe= 0.97
+
+==============================================================================
+ETH / 2019-2026 / fees=10 bps / 365 ppy  (cross-check only)
+==============================================================================
+
+[ETH]  rows=2677  range=2019-01-01 -> 2026-04-30
+  full-sample TurnOfMonth(pre=4, post=3):  Sharpe= 0.41  CAGR= 8.42%  MaxDD=-62.10%  TotRet= 80.96%
+  walk-forward 70/30:  IS Sharpe= 0.90, OOS Sharpe=-0.88
+                       OOS CAGR=-28.59%, OOS MaxDD=-59.46%
+  expanding walk-forward 5 folds - 4/5 positive Sharpe, mean Sharpe=+0.34, median=+0.43
+           start         end    n  sharpe   cagr  max_dd
+fold                                                    
+1     2020-01-01  2021-04-06  462   1.402  0.652  -0.308
+2     2021-04-07  2022-07-12  462   0.424  0.094  -0.458
+3     2022-07-13  2023-10-18  463   1.091  0.259  -0.123
+4     2023-10-19  2025-01-22  462   0.432  0.086  -0.376
+5     2025-01-23  2026-04-30  463  -1.625 -0.455  -0.584
+  param-grid Sharpe (4x4):  min= 0.25  mean= 0.44  max= 0.75  spread=  115% of mean
+          post_2  post_3  post_4  post_5
+pre_days                                
+3.0         0.75    0.54    0.52    0.62
+4.0         0.58    0.41    0.40    0.51
+5.0         0.40    0.25    0.26    0.37
+6.0         0.42    0.28    0.29    0.40
+  regime breakdown (full sample):
+                      sharpe  tot_ret  max_dd    n
+regime                                            
+2017-2019 expansion    0.755    0.229  -0.233  365
+2020 COVID & rebound   0.803    0.264  -0.308  366
+2021 bull              2.060    1.336  -0.232  365
+2022 Fed-hike bear    -0.143   -0.107  -0.410  365
+2023 recovery          0.943    0.170  -0.093  365
+2024 rally            -0.121   -0.077  -0.376  366
+2025 cycle high       -1.021   -0.285  -0.467  365
+2026 YTD              -2.231   -0.301  -0.365  120
+  daily-return correlation:
+              TurnOfMonth  BBReversion  SmaCrossover  Donchian  BuyHold
+TurnOfMonth         1.000        0.139         0.356     0.301    0.427
+BBReversion         0.139        1.000         0.326    -0.001    0.419
+SmaCrossover        0.356        0.326         1.000     0.641    0.767
+Donchian            0.301       -0.001         0.641     1.000    0.638
+BuyHold             0.427        0.419         0.767     0.638    1.000
+  baseline strats on this market:  SMA Sharpe= 0.98  Donchian Sharpe= 1.08  BBRev Sharpe= 0.29  BuyHold Sharpe= 0.88
+
+==============================================================================
+ACCEPTANCE CRITERIA SUMMARY (traditional markets are the anchor)
+==============================================================================
+Traditional-market validation (primary):
+  SPY     : OOS Sharpe=+0.30  OOS MaxDD=-19.19%  |corr w/ existing|_avg=0.30  (buy-hold Sharpe=+0.55)
+  EURUSD  : OOS Sharpe=+0.43  OOS MaxDD=-5.56%  |corr w/ existing|_avg=0.30  (buy-hold Sharpe=-0.23)
+  USDJPY  : OOS Sharpe=-0.28  OOS MaxDD=-8.72%  |corr w/ existing|_avg=0.28  (buy-hold Sharpe=+0.39)
+
+Crypto cross-check (informational only; does not gate acceptance):
+  BTC     : OOS Sharpe=-0.58  OOS MaxDD=-41.91%  |corr w/ existing|_avg=0.28  (buy-hold Sharpe=+0.97)
+  ETH     : OOS Sharpe=-0.88  OOS MaxDD=-59.46%  |corr w/ existing|_avg=0.27  (buy-hold Sharpe=+0.88)
