@@ -36,6 +36,7 @@ Thumbs.db
 *.duckdb.wal
 *.parquet
 .prefect/
+research/data/
 
 # Jupyter
 notebooks/_scratch/

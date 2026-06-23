@@ -89,3 +89,8 @@ addopts = "-ra --strict-markers"
 
 [tool.uv]
 package = true
+
+[dependency-groups]
+dev = [
+    "statsmodels>=0.14.6",
+]
