@@ -29,7 +29,14 @@ uv run quant show -s us.stock.AAPL -n 20
 # Apps
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
+
+# Real-time strategy idea sourcing (arXiv q-fin + GitHub activity)
+uv run quant scout --json                      # both sources, JSON for parsing
+uv run quant scout --source arxiv --arxiv-max 20
+uv run quant scout --source github --github-query "betting against beta"
 ```
+
+`quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source).
 
 Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken has non-standard symbols). Override per-call with `--exchange`.
 

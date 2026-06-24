@@ -133,6 +133,50 @@ def show(symbol: str, timeframe: str, limit: int) -> None:
     click.echo(df.tail(limit).to_string(index=False))
 
 
+@cli.command("scout")
+@click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
+@click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")
+@click.option("--github-limit", default=20, show_default=True, help="Max GitHub repos")
+@click.option("--github-query", default=None, help="Override GitHub search query")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def scout_cmd(
+    source: str,
+    arxiv_max: int,
+    github_limit: int,
+    github_query: str | None,
+    as_json: bool,
+) -> None:
+    """Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
+
+    Hits export.arxiv.org / api.github.com live — allowlist those hosts if the
+    environment is network-restricted. Use --json to parse programmatically.
+    """
+    import json as _json
+
+    from quant.scout import DEFAULT_GITHUB_QUERY, arxiv_recent, github_search, scout
+
+    gq = github_query or DEFAULT_GITHUB_QUERY
+    if source == "arxiv":
+        payload: dict[str, list[dict[str, object]]] = {
+            "papers": [p.to_dict() for p in arxiv_recent(max_results=arxiv_max)]
+        }
+    elif source == "github":
+        payload = {"repos": [r.to_dict() for r in github_search(gq, limit=github_limit)]}
+    else:
+        payload = scout(arxiv_max=arxiv_max, github_query=gq, github_limit=github_limit).to_dict()
+
+    if as_json:
+        click.echo(_json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+    for p in payload.get("papers", []):
+        click.echo(f"[arxiv] {str(p['published'])[:10]} {p['arxiv_id']}  {p['title']}")
+    for r in payload.get("repos", []):
+        click.echo(
+            f"[gh] ★{r['stars']:>6} {str(r['pushed_at'])[:10]} "
+            f"{r['full_name']}  {str(r['description'])[:80]}"
+        )
+
+
 def main() -> None:
     cli(standalone_mode=True)
 
