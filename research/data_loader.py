@@ -36,10 +36,24 @@ VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vi
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
-def _http_get(url: str, timeout: float = 30.0) -> bytes:
+def _http_get(url: str, timeout: float = 60.0) -> bytes:
+    """Robust GET for the agent proxy: urllib can short-read on large
+    files behind the proxy (observed on the 6+MB FX CSV), so fall back
+    to curl when urllib raises IncompleteRead.
+    """
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return bytes(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return bytes(r.read())
+    except Exception:
+        import subprocess
+
+        out = subprocess.run(
+            ["curl", "-sSL", "--max-time", str(int(timeout)), url],
+            check=True,
+            capture_output=True,
+        )
+        return out.stdout
 
 
 def fetch_coin(symbol: str) -> pd.DataFrame:
@@ -76,7 +90,7 @@ def fetch_vix() -> pd.DataFrame:
         raw = _http_get(VIX_URL)
         df = pd.read_csv(io.BytesIO(raw))
         df.columns = [c.lower() for c in df.columns]
-        df["ts"] = pd.to_datetime(df["date"], format="%m/%d/%Y", utc=True)
+        df["ts"] = pd.to_datetime(df["date"], utc=True, format="ISO8601")
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
@@ -92,3 +106,88 @@ def slice_window(df: pd.DataFrame, start: str, end: str | None = None) -> pd.Dat
         e = pd.Timestamp(end, tz="UTC")
         out = out[out["ts"] <= e]
     return out.reset_index(drop=True)
+
+
+# ----------------------------------------------------------------------
+# Sources added for VRP research (S&P 500 OHLCV + FX close-to-USD).
+# ----------------------------------------------------------------------
+
+SP500_URL = "https://raw.githubusercontent.com/vijinho/sp500/master/csv/sp500.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
+
+
+def fetch_sp500() -> pd.DataFrame:
+    """vijinho/sp500 daily OHLCV, 1950-01-03 to 2018-12-21."""
+    cache = CACHE_DIR / "SP500.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(SP500_URL)
+        df = pd.read_csv(io.BytesIO(raw))
+        df = df.rename(
+            columns={
+                "Date": "ts",
+                "Open": "open",
+                "High": "high",
+                "Low": "low",
+                "Close": "close",
+                "Volume": "volume",
+            }
+        )
+        df["ts"] = pd.to_datetime(df["ts"], utc=True)
+        df = df[["ts", "open", "high", "low", "close", "volume"]]
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def fetch_fx(country: str) -> pd.DataFrame:
+    """Single-currency vs-USD daily close from datasets/exchange-rates.
+
+    The dataset is published as *quote-currency-per-USD*. For "Euro" the
+    column is EUR per USD, which is the inverse of the conventional
+    EUR/USD quote. The series is returned as-is; callers convert.
+
+    Args:
+        country: dataset country code, e.g. "Euro", "United Kingdom",
+            "Japan", "Switzerland", "Canada", "Australia".
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        df = pd.read_parquet(cache)
+    else:
+        raw = _http_get(FX_URL)
+        full = pd.read_csv(io.BytesIO(raw))
+        df = full[full["Country"] == country].copy()
+        if df.empty:
+            raise RuntimeError(
+                f"No FX rows for country={country!r} in {FX_URL}; "
+                "inspect CSV header for valid names."
+            )
+        df["ts"] = pd.to_datetime(df["Date"], utc=True)
+        df["close"] = df["Exchange rate"].astype(float)
+        df["open"] = df["close"]
+        df["high"] = df["close"]
+        df["low"] = df["close"]
+        df["volume"] = 0.0
+        df = df[["ts", "open", "high", "low", "close", "volume"]]
+        df = df.sort_values("ts").reset_index(drop=True)
+        df.to_parquet(cache)
+    return df
+
+
+def merge_with_vix(
+    underlying: pd.DataFrame,
+    vix: pd.DataFrame,
+) -> pd.DataFrame:
+    """Inner-join VIX close onto an underlying bars frame on the ts column.
+
+    Inner join because the dual-calendar intersection (NYSE + CBOE) is
+    the only set of dates where both legs of the VRP exist. Outer-joining
+    would silently insert NaN VIX on equity-only dates and contaminate
+    the realized-variance window.
+    """
+    u = underlying.copy()
+    v = vix[["ts", "close"]].rename(columns={"close": "vix_close"})
+    merged = u.merge(v, on="ts", how="inner")
+    return merged.sort_values("ts").reset_index(drop=True)

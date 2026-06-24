@@ -33,7 +33,6 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -85,6 +84,8 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **VRP directional timing on equities + FX (C2)** —— branch `agent/research-2026-06-24-vrp-timing`, no PR. 实测 1990-2018 SPX + 1999-2026 EUR/JPY/GBP-USD: basket 5-fold OOS Sharpe = 0.25 mean / **−0.24 worst-fold** (need ≥1.0 / ≥0); corr with SPX_bh = 0.83 (need <0.4). 2008 GFC 那段确有真防御 alpha (+13.7% CAGR vs BH −12.8%, MaxDD −28.5% vs −53.3%)，但其它 regime 大致与买入持有打平，整体 Sharpe ~0.41 (SPX-only, 最优参数 0.45)。FX legs 全死 (Sharpe −0.17 ~ −0.19) —— US VIX 信号不外推到 FX。**单纯方向择时不行**。值得重试的两个角度：(a) 当 *crisis-filter overlay* 套在现有顺周期书上（GFC 数据强暗示能减回撤）—— 这是 composite/regime 工作不是新策略；(b) 真正的 VRP harvest 是 *卖期权/卖方差*，不是 timing underlying —— 但需要期权链数据 (C9 的子集)。`VRPFactor` + `VRPTimingStrategy` + tests + harness 已落在 research branch 供 reuse。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-24（C2 VRP timing 完成验证、判 REJECTED；BACKLOG 跨轮记忆生效）。_
