@@ -17,27 +17,43 @@
 
 ---
 
-## TODO（待做，按优先级 —— 优先 P0：机制清晰 + 数据可达 + 非 beta）
+## 数据可达性（scout 2026-06-23 实测 HTTP 200，沙箱只放行 raw.githubusercontent.com）
 
-> 注：scout agent 会把全网调研的新点子写进 `research/SCOUT_INBOX.md`；维护者会甄别后合并到这里。
+| 资产 | raw.githubusercontent.com 路径 | 字段 | 覆盖 | 备注 |
+|---|---|---|---|---|
+| 美股指数 | `vijinho/sp500/master/csv/sp500.csv` | OHLC + Adj Close + Volume | 1950→**2018** | 真·日线 OHLC，**但止于 2018（无 COVID/2022）** |
+| VIX | `datasets/finance-vix/master/data/vix-daily.csv` | OHLC | 1990→今 | VRP 的隐含波动腿 |
+| FX（仅收盘） | `datasets/exchange-rates/main/data/daily.csv` | 收盘 vs USD | 1971→2026 | ~9 个自由浮动主流币种；close-only，交叉汇率合成 |
+| crypto | `coinmetrics/data/.../csv` | close | 2018→今 | **仅交叉验证** |
 
-### P0
-- [ ] **Low-volatility anomaly / Betting-Against-Beta（BAB, Frazzini-Pedersen 2014）** —— 跨股票 universe，做多低 beta、做空高 beta，杠杆到等波动。机制清晰（杠杆约束驱动），与现有 momentum/trend 书天然低相关，且**本身有正 Sharpe**（不是纯分散器）。数据可达（只要美股日线 panel）。**这是目前最该先做的。**
-- [ ] **Residual / idiosyncratic momentum（Blitz-Huij-Martens 2011）** —— 先对市场（+行业）beta 回归，取残差再做动量。区别于现有 cs_momentum/tsmom：剔了 beta，所以低相关且不是隐藏的趋势 beta。数据可达。
+**最大数据缺口**：没有任何"多只个股/板块 ETF 日线 OHLC"的 raw 镜像 → 一切**横截面股票因子**（BAB、横截面 52周高点、残差反转）都 data-gated，要么扩 allowlist 要么加新 DataSource。详见 `research/SCOUT_INBOX.md` 顶部表。
 
-### P1
-- [ ] **52-week-high momentum（George-Hwang 2004）** —— 按"现价/52周高点"排序，跨股票截面。机制（锚定效应）区别于一般动量。数据可达。
-- [ ] **Overnight vs intraday reversal** —— 隔夜收益 vs 日内收益的截面反转/动量分解（Lou-Polk-Skouras）。需要 open 和 close 两个价位（日线 OHLC 即可，沙箱数据通常有 O/H/L/C）。先确认镜像数据集带 open。
-- [ ] **FX / 商品 carry** —— 高息买低息卖（FX）；或商品展期收益率 carry。FX 利率可从公开宏观序列拿，需确认沙箱可达。区别于所有现有方向。
+## TODO（待做，按优先级。来源：scout 候选 C1-C10，已由维护轮甄别）
 
-### P2（需要额外数据 / 先解决数据再做）
-- [ ] **PEAD / 盈余漂移** —— 需要财报日 + EPS surprise，基本面数据，**需扩 allowlist 或找镜像**。机制是最干净的之一，值得为它解决数据。
-- [ ] **Quality / Value composite（Piotroski F-Score / ROE+margin）** —— 需基本面，同上。
-- [ ] **VRP / 卖跨式 dry-run / VIX term structure** —— 需期权链或 VIX 期限结构数据，**需扩 allowlist**。注意 VIX 单标的不算传统股票市场锚。
+> 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
+
+### P0（数据今天就能跑、机制清晰、开新品类）
+- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
+- [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
+
+### P1（数据可达，但机制更弱或可交易性存疑）
+- [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
+- [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
+- [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
+- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+
+### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
+- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
+- [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
+- [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
+
+### ⚠️ 不要把这两个当 P0（scout 因冷启动误标）
+- **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
 
 ### 基础设施 TODO（非策略，但卡着上面几个题）
-- [ ] **long-short 引擎**：多个历史 pairs/tsmom PR 都提到 VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 里算。#57 加了个 `LongShortEngine` 雏形，可考虑正式化。BAB / residual-mom 也需要做空。
-- [ ] **扩 sandbox allowlist**：`api.github.com`、`export.arxiv.org`、一个基本面/期权数据镜像 —— 解锁 P2 全部题 + 让执行 agent 自己拉 trending。
+- [ ] **long-short 引擎**：VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 算。#57 有 `LongShortEngine` 雏形可正式化。FX carry/value/reversal、BAB 都需要做空。
+- [ ] **扩 sandbox allowlist**：一个**多只个股/板块 ETF 日线 OHLC** 镜像（解锁 BAB/横截面 52wh/残差反转一整批）；以及 `query1.finance.yahoo.com` 或 `stooq.com`（最广的修法）、基本面/期权源。
 
 ---
 
