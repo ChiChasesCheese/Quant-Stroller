@@ -33,7 +33,7 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
+- [x] ~~**C2 · 方差风险溢价(VRP)择时**~~ → **REJECTED 2026-06-24** (`agent/research-2026-06-24-vrp-timing`; `research/rejected/vrp_timing.md`). 实现完整 + 16 单元测试 + 5-fold OOS harness 全部跑通，但 basket 5-fold OOS Sharpe **0.640 < 1.0**（worst fold 0.347），与 buy-and-hold 相关 **0.760 >> 0.4** —— 同时 fail criterion (I)#1 和 (I)#2，与已 REJECT 的 vol-managed (C3/PR#28/#45) 是同一 family（砍 MaxDD 但不升 Sharpe）。**别再做单资产 VRP 择时**。可重试条件：cross-sectional VRP（多 implied-vol 指数排序，需 VXN/RVX/VXEEM 历史，目前 data-gated）、VIX 期限结构 carry（C9，需 VIX 期货）、或直接卖期权 harvest（需期权数据 + long-short 引擎）。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -80,11 +80,12 @@
 - **Cross-sectional / short-horizon reversal（4 个：#9,25,51,56）**
   裁决：实测（#51）本质是"对一篮子十年赢家做杠杆抄底"——全样本 MaxDD −36%（超 30% 上限）、2022 Sharpe −0.58、与 SPY 相关 0.71。是 beta + 抄底 tilt，不是干净 alpha 也不分散。**除非改成 long-short 中性化（剔 beta）否则不再做。**
 
-- **Volatility-managed / vol-regime timing（2 个：#28,45）**
+- **Volatility-managed / vol-regime timing（3 个：#28,45 + VRP-timing 2026-06-24）**
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
+  *2026-06-24 增补：* VRP 择时（C2，`agent/research-2026-06-24-vrp-timing`）在 SPY/QQQ/IWM/DIA basket 上 5-fold OOS Sharpe 0.64（worst 0.35），corr-vs-BH 0.76 — 与 vol-managed 同样的"砍 MaxDD 但不升 Sharpe"模式。VRP-on-S&P 是 vol-managed 的近亲，归入此 family。**重试需 cross-sectional 或 carry-harvest 形式**，不是又一个择时变体。详见 `research/rejected/vrp_timing.md`。
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-24（VRP 择时归入 vol-managed family 的 REJECTED；C2 从 P0 移除；保留分支代码作为 cross-sectional/carry-harvest 重做时的基础设施）。_

@@ -1,27 +1,25 @@
-"""Fetch and cache real daily OHLC time series from public GitHub-hosted datasets.
+"""Fetch and cache real daily OHLC time series from public sources.
 
-The sandbox running this agent has *no* outbound network access except to
-``raw.githubusercontent.com``, so we cannot use yfinance / ccxt directly.
-The two free, redistributable, daily-resolution sources that work from
-inside this allowlist are:
+Reachable sources from this sandbox (verified 2026-06-24):
 
-  - ``coinmetrics/data`` (MIT licence) for crypto reference rates. We pull
-    ``PriceUSD`` and synthesize OHLC = close (close-to-close strategies are
-    insensitive to intraday OHLC structure on daily bars; a high-frequency
-    intraday strategy would not be — disclosed in research notes).
-  - ``datasets/finance-vix`` (PDDL licence) for the CBOE VIX daily OHLC.
+  - ``raw.githubusercontent.com``  (always reachable)
+      * ``coinmetrics/data``         crypto reference rates (close only)
+      * ``datasets/finance-vix``     CBOE VIX daily OHLC, 1990 → present
+  - ``query1.finance.yahoo.com``   the Yahoo Finance v8 chart endpoint —
+      reachable from this sandbox and the cleanest source for US equity
+      ETF and index OHLC up to the present day. We use it for SPY/QQQ/IWM/
+      DIA and the index symbols ^GSPC/^NDX/^RUT/^DJI. Documented in
+      research/meta/ as the chosen DataSource for daily equity bars.
 
-These files cover at least 2018→present, which is the 5-year horizon the
-task requires. SPY / AAPL daily OHLC could not be fetched within the
-sandbox; this constraint is recorded under research/meta/.
-
-Files are cached under ``research/data/<symbol>.parquet`` so subsequent runs
-do not re-pull. To force a re-pull, delete the parquet file.
+Files are cached under ``research/data/<symbol>.parquet`` so subsequent
+runs do not re-pull. Delete the parquet file to force a re-pull.
 """
 
 from __future__ import annotations
 
 import io
+import json
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -32,6 +30,7 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+YAHOO_CHART_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -76,11 +75,50 @@ def fetch_vix() -> pd.DataFrame:
         raw = _http_get(VIX_URL)
         df = pd.read_csv(io.BytesIO(raw))
         df.columns = [c.lower() for c in df.columns]
-        df["ts"] = pd.to_datetime(df["date"], format="%m/%d/%Y", utc=True)
+        df["ts"] = pd.to_datetime(df["date"], format="ISO8601", utc=True)
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
+    return df
+
+
+def fetch_yahoo(
+    symbol: str,
+    start: str = "2000-01-01",
+    end: str = "2026-06-23",
+) -> pd.DataFrame:
+    """Fetch daily OHLCV from Yahoo Finance v8 chart endpoint.
+
+    ``symbol`` is the Yahoo identifier (e.g. ``SPY``, ``QQQ``, ``^GSPC``).
+    The cache key folds the symbol (with ``^`` and ``=`` replaced) plus the
+    [start, end] window so cross-window calls re-use shared prefixes.
+    """
+    safe = symbol.replace("^", "idx_").replace("=", "_eq_").replace("/", "_")
+    cache = CACHE_DIR / f"yahoo_{safe}_{start}_{end}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    p1 = int(pd.Timestamp(start, tz="UTC").timestamp())
+    p2 = int(pd.Timestamp(end, tz="UTC").timestamp())
+    url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(symbol)}?period1={p1}&period2={p2}&interval=1d"
+    raw = _http_get(url)
+    j = json.loads(raw.decode("utf-8"))
+    result = j["chart"]["result"][0]
+    ts = result["timestamp"]
+    quote = result["indicators"]["quote"][0]
+    df = pd.DataFrame(
+        {
+            "ts": pd.to_datetime(ts, unit="s", utc=True).normalize(),
+            "open": quote["open"],
+            "high": quote["high"],
+            "low": quote["low"],
+            "close": quote["close"],
+            "volume": quote.get("volume", [0.0] * len(ts)),
+        }
+    )
+    df = df.dropna(subset=["close"]).reset_index(drop=True)
+    df["volume"] = df["volume"].fillna(0.0)
+    df.to_parquet(cache)
     return df
 
 
