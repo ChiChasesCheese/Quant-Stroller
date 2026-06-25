@@ -37,6 +37,9 @@ Thumbs.db
 *.parquet
 .prefect/
 
+# Research data cache (re-fetchable from raw.githubusercontent.com)
+research/data/
+
 # Jupyter
 notebooks/_scratch/
 

@@ -37,7 +37,6 @@
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
-- [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
@@ -85,6 +84,13 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **C6 · FX cross-sectional value（spot z-score, no PPP / no carry）—— 2026-06-25 routine on `claude/stoic-carson-9fhurs`**
+  实现：9 个自由浮动 G10 货币（AUD/CAD/EUR/JPY/NZD/NOK/SEK/CHF/GBP），剔管理货币 + Denmark ERM-II 锚 + CHF 2011-09→2015-01 SNB 带。5y rolling z-score of -log(LOCAL/USD)，月度再平衡，dollar-neutral 1.0 gross，2 bps/leg。
+  裁决：**(I)+(II) 全失败。** 5-fold OOS mean Sharpe **-0.08 / 最差 -0.64**；70/30 OOS Sharpe -0.13；2x cost 仍负；2022+ Sharpe **-0.81**；2008-2014 ZIRP -0.23。7 点参数邻域全在 [-0.12, +0.03] 范围内（不是凸点也不是凹点 —— 就是没有边际）。基础设施留下：`LongShortPortfolioStrategy` ABC + `fx_long_short_returns` 因果 PnL helper + `fetch_fx_panel` / `fetch_sp500` 数据器，可供后续 long-short 实验复用。
+  **重试的硬条件**：(a) CPI/通胀数据接入 → 真 PPP/REER value 锚（AMP-2013 真实做法），且 (b) 利差数据接入 → value+carry 组合，**两者缺一不可**。仅缺 a 的子集（"FX spot z-score 单飞"）已被证明是 post-GFC 黑洞，**别再做。**
+  详见 `research/rejected/fx_value.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-25（C6 FX value 在 `claude/stoic-carson-9fhurs` 上实测失败 → REJECTED；基础设施 LongShortPortfolioStrategy / fx_long_short_returns / fetch_fx_panel 落地，供后续 FX/long-short 工作复用）。_
+_2026-06-23 首次建立，由维护轮归档前 50 个 agent PR。_
