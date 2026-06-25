@@ -37,8 +37,7 @@
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
-- [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
-- [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
+- [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。**`LongShortStrategy` ABC、`research.data_loader.fetch_fx_panel` + SNB 黑名单、`research/fx_xs_reversal_backtest.py` harness 已在 `agent/research-2026-06-25-fx-xs-reversal` 分支落地，下轮可直接复用（同样 9 主货币 universe + 同样 70/30 + 5-fold + 2× cost 流水线）。**
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
@@ -80,6 +79,10 @@
 - **Cross-sectional / short-horizon reversal（4 个：#9,25,51,56）**
   裁决：实测（#51）本质是"对一篮子十年赢家做杠杆抄底"——全样本 MaxDD −36%（超 30% 上限）、2022 Sharpe −0.58、与 SPY 相关 0.71。是 beta + 抄底 tilt，不是干净 alpha 也不分散。**除非改成 long-short 中性化（剔 beta）否则不再做。**
 
+- **FX 横截面短周期反转 C5（`agent/research-2026-06-25-fx-xs-reversal`，本轮）**
+  9 主货币 panel（1973-2026, 13 417 bars）+ SNB 黑名单 + 2bp 成本 + 5-fold expanding。**全样本净 Sharpe −0.38，所有 5 fold ≤ 0（最差 −1.35），MaxDD −68%，36 格参数全负（best −0.12）。即使 gross-of-cost Sharpe 也是 −0.08 —— 5 日横截面 FX 实证是弱"延续"，不是反转，翻向就掉回 REJECTED 的 TSMOM 家族**。唯一可见正 Sharpe 在 2008 GFC (+0.24) / 2020-21 COVID (+0.19)，是 crisis-only sub-alpha 不是稳健 alpha。低相关 ≈ 0 但**brief 已明确关掉"低相关 + Sharpe ≈ 0"逃生口**。详见 `research/rejected/fx_xs_reversal.md`。**不再做同类 5-10 日 FX 横截面反转**（不同机制例外：vol-regime overlay 或 EM 扩展，但那是 *不同* 策略不是 C5 微调）。
+  副产品（下轮可直接复用，无需重做）：`src/quant/strategy/long_short_base.py::LongShortStrategy`、`research.data_loader.fetch_fx_panel` + `SNB_PEG_START/END` + `FX_FREE_FLOATING_MAJORS`、`research/fx_xs_reversal_backtest.py`（70/30 + 5-fold + 2× cost + 36-cell 参数稳定性 + 相关性矩阵 + 单标的贡献审计的整套 harness）。
+
 - **Volatility-managed / vol-regime timing（2 个：#28,45）**
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
@@ -87,4 +90,4 @@
 
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-25（C5 FX 反转探索完毕 → REJECTED；副产品 long-short ABC + FX panel + harness 留给下轮）。_
