@@ -32,14 +32,30 @@ CACHE_DIR.mkdir(exist_ok=True)
 
 COINMETRICS_BASE = "https://raw.githubusercontent.com/coinmetrics/data/master/csv"
 VIX_URL = "https://raw.githubusercontent.com/datasets/finance-vix/master/data/vix-daily.csv"
+SP500_URL = "https://raw.githubusercontent.com/vijinho/sp500/master/csv/sp500.csv"
+FX_URL = "https://raw.githubusercontent.com/datasets/exchange-rates/main/data/daily.csv"
 
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
-def _http_get(url: str, timeout: float = 30.0) -> bytes:
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return bytes(r.read())
+def _http_get(url: str, timeout: float = 60.0) -> bytes:
+    """GET with retry on partial reads / transient network glitches."""
+    last_err: Exception | None = None
+    for _ in range(4):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                buf = bytearray()
+                while True:
+                    chunk = r.read(65536)
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                return bytes(buf)
+        except Exception as e:
+            last_err = e
+            continue
+    raise RuntimeError(f"Failed to fetch {url}: {last_err}")
 
 
 def fetch_coin(symbol: str) -> pd.DataFrame:
@@ -76,11 +92,74 @@ def fetch_vix() -> pd.DataFrame:
         raw = _http_get(VIX_URL)
         df = pd.read_csv(io.BytesIO(raw))
         df.columns = [c.lower() for c in df.columns]
-        df["ts"] = pd.to_datetime(df["date"], format="%m/%d/%Y", utc=True)
+        df["ts"] = pd.to_datetime(df["date"], format="ISO8601", utc=True)
         df = df[["ts", "open", "high", "low", "close"]].copy()
         df["volume"] = 0.0
         df = df.sort_values("ts").reset_index(drop=True)
         df.to_parquet(cache)
+    return df
+
+
+def fetch_sp500() -> pd.DataFrame:
+    """Daily SPX OHLC from vijinho/sp500 (1950 → 2018).
+
+    The series ends 2018-12-21 — recorded in research/SCOUT_INBOX.md as the
+    primary equity anchor's cutoff. Robustness testing past 2018 must use a
+    different underlying (FX series in this loader run through 2026).
+    """
+    cache = CACHE_DIR / "SP500.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(SP500_URL)
+    df = pd.read_csv(io.BytesIO(raw))
+    df.columns = [c.strip() for c in df.columns]
+    df = df.rename(
+        columns={
+            "Date": "ts",
+            "Open": "open",
+            "High": "high",
+            "Low": "low",
+            "Close": "close",
+            "Volume": "volume",
+        }
+    )
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df = df[["ts", "open", "high", "low", "close", "volume"]].copy()
+    for col in ("open", "high", "low", "close", "volume"):
+        df[col] = df[col].astype(float)
+    df = df.dropna(subset=["close"]).sort_values("ts").reset_index(drop=True)
+    df.to_parquet(cache)
+    return df
+
+
+def fetch_fx_close(country: str) -> pd.DataFrame:
+    """Daily close-only FX rate (units per USD) for ``country`` from datasets/exchange-rates.
+
+    ``country`` must match the dataset's ``Country`` column verbatim (e.g.
+    ``Euro``, ``Japan``, ``United Kingdom``, ``Switzerland``). Returns a
+    bars-shaped frame with open=high=low=close (single column upstream) so
+    the standard Strategy ABC can consume it. Volume = 0.
+    """
+    cache = CACHE_DIR / f"FX_{country.replace(' ', '_')}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    raw = _http_get(FX_URL)
+    df_all = pd.read_csv(io.BytesIO(raw))
+    df_all.columns = [c.strip() for c in df_all.columns]
+    df = df_all[df_all["Country"] == country].copy()
+    if df.empty:
+        countries = sorted(df_all["Country"].unique().tolist())
+        raise RuntimeError(f"FX country {country!r} not found. Available: {countries}")
+    df = df.rename(columns={"Date": "ts", "Exchange rate": "close"})
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
+    df = df.dropna(subset=["close"]).sort_values("ts").reset_index(drop=True)
+    df["open"] = df["close"]
+    df["high"] = df["close"]
+    df["low"] = df["close"]
+    df["volume"] = 0.0
+    df = df[["ts", "open", "high", "low", "close", "volume"]].reset_index(drop=True)
+    df.to_parquet(cache)
     return df
 
 

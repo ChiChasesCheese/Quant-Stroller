@@ -33,7 +33,6 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -85,6 +84,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **VRP timing（IV² − RV²，binary long/flat overlay）—— 分支 `agent/research-2026-06-26-vrp-timing`，无 PR**
+  裁决：本轮做的 C2。基础设施都建好了（`VRPFactor`/`VRPTiming`/`tests/test_vrp.py`/harness/SP500-FX data loader），但二元 long/flat 形态下 **collapses 到 vol-managed 的同一 portrait**：basket 5-fold 三个 fold 负、worst-fold −0.15，70/30 OOS Sharpe ≈ 0.0，与 buy-hold 相关 0.76、与 SMA crossover 0.61。机制为何不工作详见 `research/rejected/vrp_timing.md`。**不再做同类 binary VRP overlay。** 值得后续重做的窄路径：(a) continuous 仓位（PortfolioStrategy 或 PortfolioEngine 集成）、(b) VIX 斜率 / 慢regime 滤波解决 2000-2002 与 2022 的 slow-regime 陷阱、(c) 期权链 implied-variance（需扩 allowlist）。**那些以前先建 long-short / 连续仓位引擎。**
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（由 routine `agent/research-2026-06-26-vrp-timing` 把 C2 移入 REJECTED；建好的 VRPFactor/VRPTiming/SP500+FX data loader 留在分支上做后续重做的building block）。_
