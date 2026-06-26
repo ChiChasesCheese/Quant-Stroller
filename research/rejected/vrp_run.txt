@@ -1,0 +1,78 @@
+==============================================================================
+VRPTiming validation harness
+==============================================================================
+SPX+VIX bars : 1990-01-02 -> 2018-12-21 (7302 rows)
+AUD+VIX bars : 1990-01-02 -> 2018-12-21 (7282 rows)
+
+[1] Full-sample single-asset (literature defaults, no tuning)
+  S&P 500    VRPTiming  Sharpe=+0.474  MaxDD=-0.493  CAGR=+0.0577  TotRet=+4.084
+  S&P 500    Buy-Hold   Sharpe=+0.463  MaxDD=-0.568  CAGR=+0.0679  TotRet=+5.715
+  AUD/USD    VRPTiming  Sharpe=+0.086  MaxDD=-0.360  CAGR=+0.0036  TotRet=+0.111
+  AUD/USD    Buy-Hold   Sharpe=+0.027  MaxDD=-0.422  CAGR=-0.0036  TotRet=-0.100
+
+[2] 70/30 IS/OOS split (the strategy isn't IS-trained, so this is
+    an honest reporting cut — no fitting on the train half).
+  S&P  IS  Sharpe=+0.428  MaxDD=-0.493  CAGR=+0.0520
+  S&P  OOS Sharpe=+0.592  MaxDD=-0.197  CAGR=+0.0711
+  AUD  IS  Sharpe=+0.044  MaxDD=-0.360  CAGR=-0.0004
+  AUD  OOS Sharpe=+0.195  MaxDD=-0.173  CAGR=+0.0131
+  BASKET OOS Sharpe=+0.540  MaxDD=-0.142  CAGR=+0.0439   <-- HEADLINE
+
+[3] 5-fold expanding-window OOS (per-fold table; worst fold marked)
+  fold                 window    SP_Sh   SP_DD   AUD_Sh  AUD_DD   BSK_Sh  BSK_DD
+     1 1994-10-24>1999-08-18   +1.254  -0.168   -0.177  -0.313   +0.965  -0.151
+     2 1999-08-19>2004-06-23   -0.103  -0.493   +0.079  -0.160   -0.062  -0.299  <- WORST
+     3 2004-06-24>2009-04-23   -0.057  -0.391   +0.043  -0.323   -0.010  -0.295
+     4 2009-04-24>2014-02-24   +0.884  -0.197   +0.664  -0.143   +0.979  -0.142
+     5 2014-02-25>2018-12-21   +0.637  -0.102   -0.117  -0.154   +0.425  -0.108
+  5-fold basket Sharpe : mean=+0.459  worst=-0.062
+
+[4] 2x cost stress (5bps -> 10bps US, 2bps -> 4bps FX)
+  Basket OOS (2x cost) Sharpe=+0.511  MaxDD=-0.143   (headline 1x was +0.540)
+
+[5] Parameter stability — ±20% around defaults on basket OOS
+      rv_window=17  basket OOS Sharpe = +0.613   (Δ vs base = +13.5%)
+      rv_window=21  basket OOS Sharpe = +0.540   (Δ vs base = +0.0%)
+      rv_window=25  basket OOS Sharpe = +0.452   (Δ vs base = -16.3%)
+       smoothing=3  basket OOS Sharpe = +0.399   (Δ vs base = -26.2%)
+       smoothing=7  basket OOS Sharpe = +0.519   (Δ vs base = -3.8%)
+        zscore=200  basket OOS Sharpe = +0.408   (Δ vs base = -24.4%)
+        zscore=300  basket OOS Sharpe = +0.481   (Δ vs base = -11.0%)
+      longTh=-0.25  basket OOS Sharpe = +0.450   (Δ vs base = -16.7%)
+      longTh=+0.25  basket OOS Sharpe = +0.508   (Δ vs base = -5.9%)
+      flatTh=-0.50  basket OOS Sharpe = +0.451   (Δ vs base = -16.4%)
+      flatTh=-1.00  basket OOS Sharpe = +0.489   (Δ vs base = -9.5%)
+
+[6] Regime sub-periods (full-sample, equal-weight basket)
+                  window  days   VRP_Sh  VRP_DD    BH_Sh   BH_DD      ΔSh
+  1990s            2543   +0.753  -0.151   +0.779  -0.145   -0.026
+  2000-2002 bear    758   -0.777  -0.295   -0.683  -0.321   -0.094
+  mid-2000s bull   1139   +0.902  -0.101   +1.321  -0.101   -0.420
+  2008 GFC          508   -0.015  -0.294   -0.519  -0.463   +0.504
+  2010-2014        1265   +0.601  -0.142   +0.477  -0.154   +0.124
+  2015-16 China     506   +0.715  -0.057   -0.019  -0.134   +0.734
+  2017-2018         499   +0.162  -0.109   +0.274  -0.133   -0.112
+
+[7] Correlation of daily returns vs existing strategies (SP+VIX window)
+  Pairwise correlation matrix (daily net returns):
+              VRP_SPX  VRP_basket  BB_rev_SPX  SMAxover_SPX  SPX_BH
+VRP_SPX         1.000       0.854       0.395         0.598   0.791
+VRP_basket      0.854       1.000       0.342         0.516   0.710
+BB_rev_SPX      0.395       0.342       1.000         0.269   0.383
+SMAxover_SPX    0.598       0.516       0.269         1.000   0.629
+SPX_BH          0.791       0.710       0.383         0.629   1.000
+
+[8] Crypto cross-validation (BTC / ETH / LTC) — robustness only
+    BTC  load failed: IncompleteRead(2243136 bytes read, 239361 more expected)
+    ETH  VRPTiming Sharpe=+0.776 MaxDD=-0.669  BH Sharpe=+0.461 MaxDD=-0.940
+    LTC  VRPTiming Sharpe=+0.227 MaxDD=-0.828  BH Sharpe=+0.206 MaxDD=-0.918
+
+[9] Diagnostics (long/flat exposure share, SPX OOS only)
+  Full sample: long share = 0.650
+  OOS window : long share = 0.699
+  VRP z-score by decade:
+        count   mean    std    min    max
+decade                                   
+1990     2252 -0.005  1.122 -5.741  5.188
+2000     2515 -0.128  1.250 -6.498  4.248
+2010     2259 -0.101  1.137 -7.393  8.613

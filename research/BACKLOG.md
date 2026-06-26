@@ -33,7 +33,7 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
+- [x] ~~**C2 · 方差风险溢价(VRP)择时**~~ —— **2026-06-26 移入 REJECTED**（branch `claude/stoic-carson-7lycms`，note `research/rejected/vrp.md`）。机制成立但 long-flat 单资产 overlay 65% 时间满仓 → corr 0.71 vs SPX BH、0.52 vs SMA crossover，(I)(2) 散户准入失败；basket 5-fold 均值 +0.459、worst fold −0.06，(I)(1) 失败。**只有在 long-short 引擎落地后才值得重做 long-short 月度变体**。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -85,6 +85,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **VRP-conditioned long/flat timing（2026-06-26 本轮，分支 `claude/stoic-carson-7lycms`，note `research/rejected/vrp.md`）**
+  裁决：机制是真的（2008 GFC ΔSh +0.50、2015-16 China ΔSh +0.73），但 long-flat 单资产 overlay 65% 时间持有 SPX → 与 SPX BH 相关 0.71、SMA crossover 0.52，(I)(2) 散户准入 fail；basket 5-fold mean +0.459、worst fold −0.062，(I)(1) fail；70/30 OOS Sharpe +0.54 但只在 SPX/AUD 两个标的相加上看着像分散，机械层面是带 vol-filter 的多头。参数稳定（±20% 内变化 < 27%），不是 fragility 问题而是 absolute level 不够。**只有 (a) long-short 引擎落地后做 long-short 月度变体，或 (b) 拿到 monthly-rebalance 的横截面 carry+VRP 复合信号，才值得重做。代码（`VRPFactor`、`vrp_zscore`、`VRPTiming`、19 个测试）保留在 src/ 作为未来 long-short 变体的 primitive。**
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（C2 VRP timing 从 TODO 移入 REJECTED；机制成立但 long-only 变体不达新标准）。_
