@@ -48,7 +48,9 @@ def membership_mask(cons: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame
     mask = pd.DataFrame(False, index=dates, columns=cons["ticker"].tolist())
     for _, r in cons.iterrows():
         start = pd.Timestamp(r["start_date"]).tz_localize("UTC")
-        end = pd.Timestamp(r["end_date"]).tz_localize("UTC") if pd.notna(r["end_date"]) else dates[-1]
+        end = (
+            pd.Timestamp(r["end_date"]).tz_localize("UTC") if pd.notna(r["end_date"]) else dates[-1]
+        )
         mask.loc[(dates >= start) & (dates <= end), r["ticker"]] = True
     return mask
 
@@ -82,7 +84,8 @@ def main() -> None:
 
     print("loading EDGAR fundamentals (incremental)...", flush=True)
     recs = load_fundamentals(
-        list(cols), CONCEPTS,
+        list(cols),
+        CONCEPTS,
         source=EdgarFundamentalSource(),
         store=FundamentalStore(root="data/fundamentals_broad"),
     )
@@ -96,11 +99,18 @@ def main() -> None:
     print(f"ROE panel: {len(common)} companies with both concepts")
 
     res = run_experiment(
-        roe_signal, {"close": close, "roe": roe},
-        family="quality_roe_broad", lookback=1, holding=21, n_trials=10,
-        ledger_root=Path("research/ledger"), exp_id="broad_quality_roe",
+        roe_signal,
+        {"close": close, "roe": roe},
+        family="quality_roe_broad",
+        lookback=1,
+        holding=21,
+        n_trials=10,
+        ledger_root=Path("research/ledger"),
+        exp_id="broad_quality_roe",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 

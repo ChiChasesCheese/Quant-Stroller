@@ -43,8 +43,9 @@ def ohlc_panels() -> tuple[pd.DataFrame, pd.DataFrame]:
     return o, c
 
 
-def overnight_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 21, frac: float = 0.3
-                       ) -> pd.DataFrame:
+def overnight_momentum(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 21, frac: float = 0.3
+) -> pd.DataFrame:
     """Dollar-neutral: long names with the strongest trailing OVERNIGHT returns, short
     the weakest (overnight momentum). Realised close-to-close by the harness."""
     on = bundle["overnight"]
@@ -64,20 +65,30 @@ def main() -> None:
 
     # Part 1 — where does the return come from? equal-weight basket, each session.
     print("[Part 1] equal-weight basket, annualized Sharpe by session:")
-    for name, r in [("overnight (close->open)", overnight), ("intraday (open->close)", intraday),
-                    ("total (close->close)", total)]:
+    for name, r in [
+        ("overnight (close->open)", overnight),
+        ("intraday (open->close)", intraday),
+        ("total (close->close)", total),
+    ]:
         bk = r.mean(axis=1).dropna()
         m = compute_metrics((1 + bk).cumprod())
-        print(f"  {name:26}  Sharpe {m.sharpe:+.2f}  ann.return {(1+bk.mean())**252-1:+.1%}")
+        print(f"  {name:26}  Sharpe {m.sharpe:+.2f}  ann.return {(1 + bk.mean()) ** 252 - 1:+.1%}")
 
     # Part 2 — cross-sectional overnight momentum through the chokepoint.
     print("\n[Part 2] cross-sectional overnight-momentum via run_experiment:")
     res = run_experiment(
-        overnight_momentum, {"close": c, "overnight": overnight},
-        family="overnight_momentum", lookback=21, holding=5, n_trials=5,
-        ledger_root=Path("research/ledger"), exp_id="overnight_momentum",
+        overnight_momentum,
+        {"close": c, "overnight": overnight},
+        family="overnight_momentum",
+        lookback=21,
+        holding=5,
+        n_trials=5,
+        ledger_root=Path("research/ledger"),
+        exp_id="overnight_momentum",
     )
-    print(f"  [verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"  [verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"    {g.severity.value.upper():4} {g.name}: {g.message}")
 

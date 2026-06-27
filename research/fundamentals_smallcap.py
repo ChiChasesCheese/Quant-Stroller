@@ -42,7 +42,9 @@ def smallcap_tickers(n: int) -> tuple[list[str], dict[str, str]]:
     rows = list(
         requests.get(
             "https://www.sec.gov/files/company_tickers.json", headers={"User-Agent": UA}, timeout=15
-        ).json().values()
+        )
+        .json()
+        .values()
     )
     band = rows[2500:4800]  # small-cap band of the size-sorted filer list
     step = max(1, len(band) // n)
@@ -84,7 +86,8 @@ def main() -> None:
 
     print("loading EDGAR fundamentals (incremental)...", flush=True)
     recs = load_fundamentals(
-        list(cols), CONCEPTS,
+        list(cols),
+        CONCEPTS,
         source=EdgarFundamentalSource(cik_map=cik_map),
         store=FundamentalStore(root="data/fundamentals_smallcap"),
     )
@@ -99,11 +102,18 @@ def main() -> None:
     print(f"ROE panel: {len(common)} companies (positive-equity masked)")
 
     res = run_experiment(
-        roe_signal, {"close": close, "roe": roe},
-        family="quality_roe_smallcap", lookback=1, holding=21, n_trials=10,
-        ledger_root=Path("research/ledger"), exp_id="smallcap_quality_roe",
+        roe_signal,
+        {"close": close, "roe": roe},
+        family="quality_roe_smallcap",
+        lookback=1,
+        holding=21,
+        n_trials=10,
+        ledger_root=Path("research/ledger"),
+        exp_id="smallcap_quality_roe",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 

@@ -103,13 +103,12 @@ class DualMomentumRotation(PortfolioStrategy):
     def target_weights(self, close: pd.DataFrame) -> pd.DataFrame:
         if self.safe_asset not in close.columns:
             raise ValueError(
-                f"safe_asset {self.safe_asset!r} not in panel columns "
-                f"{list(close.columns)}"
+                f"safe_asset {self.safe_asset!r} not in panel columns {list(close.columns)}"
             )
 
-        risk_assets = self.assets if self.assets else [
-            c for c in close.columns if c != self.safe_asset
-        ]
+        risk_assets = (
+            self.assets if self.assets else [c for c in close.columns if c != self.safe_asset]
+        )
         risk_assets = [c for c in risk_assets if c in close.columns]
 
         # -------- 12M trailing return, shifted for causality --------
@@ -162,9 +161,7 @@ class DualMomentumRotation(PortfolioStrategy):
             # the universe has < top_k valid assets) with safe.
             empty_slots = (self.top_k - len(top_labels)) + safe_slots
             if empty_slots > 0:
-                w.at[t, self.safe_asset] = (
-                    w.at[t, self.safe_asset] + empty_slots * per_slot
-                )
+                w.at[t, self.safe_asset] = w.at[t, self.safe_asset] + empty_slots * per_slot
 
         # -------- Rebalance cadence: hold weights between rebalances --------
         # Convert the per-bar decisions to a step function that only

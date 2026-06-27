@@ -47,13 +47,15 @@ def main() -> None:
 
     cost_cs = realistic_cost_bps(h, low, c, v, aum=1e7)  # Corwin-Schultz spread (biased high)
     cost_taq = realistic_cost_bps(h, low, c, v, aum=1e7, spread_bps=1.5)  # TAQ large-cap calib
-    print(f"cost (bps): Corwin-Schultz mean {cost_cs.mean().mean():.1f} (biased high for "
-          f"liquid) | TAQ-calibrated mean {cost_taq.mean().mean():.2f} | flat 5.00\n")
+    print(
+        f"cost (bps): Corwin-Schultz mean {cost_cs.mean().mean():.1f} (biased high for "
+        f"liquid) | TAQ-calibrated mean {cost_taq.mean().mean():.2f} | flat 5.00\n"
+    )
 
     clv = ((c - low) / (h - low)).replace([np.inf, -np.inf], np.nan)
     signals = {
-        "clv_reversal": -clv.rolling(5).mean(),                       # close near low -> bounce
-        "intraday_reversal": -(c / o - 1.0).rolling(5).sum(),         # intraday returns reverse
+        "clv_reversal": -clv.rolling(5).mean(),  # close near low -> bounce
+        "intraday_reversal": -(c / o - 1.0).rolling(5).sum(),  # intraday returns reverse
     }
 
     for name, score in signals.items():
@@ -65,13 +67,21 @@ def main() -> None:
         print(f"=== {name} ===")
         for tag, fee in [("flat 5bps", 5.0), ("CS spread", cost_cs), ("TAQ ~1.5bps", cost_taq)]:
             res = run_experiment(
-                sig, bundle, family=f"{name}_{tag.split()[0]}", lookback=5, holding=5,
-                n_trials=2, ledger_root=LEDGER, exp_id=f"rc_{name}_{tag.split()[0]}",
+                sig,
+                bundle,
+                family=f"{name}_{tag.split()[0]}",
+                lookback=5,
+                holding=5,
+                n_trials=2,
+                ledger_root=LEDGER,
+                exp_id=f"rc_{name}_{tag.split()[0]}",
                 fee_bps=fee,
             )
             gate = next((g.name for g in res.gates if g.severity.value == "fail"), "—")
-            print(f"  {tag:11} {res.verdict:7} OOS Sharpe {res.sharpe:+.2f}  "
-                  f"MaxDD {res.detail['max_dd']:+.1%}  fail:{gate}")
+            print(
+                f"  {tag:11} {res.verdict:7} OOS Sharpe {res.sharpe:+.2f}  "
+                f"MaxDD {res.detail['max_dd']:+.1%}  fail:{gate}"
+            )
         print()
 
 

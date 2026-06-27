@@ -41,10 +41,25 @@ from quant.strategy.universal_rp import UniversalRP
 
 ALL_SECTORS = ["XLK", "XLF", "XLE", "XLU", "XLY", "XLP", "XLV", "XLI", "XLB", "XLRE", "XLC"]
 CRYPTO_19 = [
-    "BTC/USDT", "ETH/USDT", "XRP/USDT", "ADA/USDT", "DOGE/USDT",
-    "DOT/USDT", "AVAX/USDT", "LINK/USDT", "LTC/USDT", "SOL/USDT",
-    "ATOM/USDT", "UNI/USDT", "NEAR/USDT", "AAVE/USDT", "FIL/USDT",
-    "APT/USDT", "ARB/USDT", "OP/USDT", "SUI/USDT",
+    "BTC/USDT",
+    "ETH/USDT",
+    "XRP/USDT",
+    "ADA/USDT",
+    "DOGE/USDT",
+    "DOT/USDT",
+    "AVAX/USDT",
+    "LINK/USDT",
+    "LTC/USDT",
+    "SOL/USDT",
+    "ATOM/USDT",
+    "UNI/USDT",
+    "NEAR/USDT",
+    "AAVE/USDT",
+    "FIL/USDT",
+    "APT/USDT",
+    "ARB/USDT",
+    "OP/USDT",
+    "SUI/USDT",
 ]
 MIXED_7 = ["SPY", "QQQ", "TLT", "IEF", "GLD", "DBC", "USO"]
 
@@ -110,22 +125,34 @@ class Row:
     turnover: float
 
 
-def eval_strat(close: pd.DataFrame, strat: PortfolioStrategy, fees_bps: float,
-               ppy: int, init_cash: float) -> Row:
+def eval_strat(
+    close: pd.DataFrame, strat: PortfolioStrategy, fees_bps: float, ppy: int, init_cash: float
+) -> Row:
     eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps, periods_per_year=ppy)
     w = strat.target_weights(close)
     res = eng.run(close, w)
     turnover_ann = float(res.turnover.sum() * ppy / max(len(res.turnover), 1))
-    return Row("", strat.name, res.total_return, res.cagr, res.sharpe,
-               res.sortino, res.max_drawdown, res.calmar, turnover_ann)
+    return Row(
+        "",
+        strat.name,
+        res.total_return,
+        res.cagr,
+        res.sharpe,
+        res.sortino,
+        res.max_drawdown,
+        res.calmar,
+        turnover_ann,
+    )
 
 
-def eval_passive(close: pd.DataFrame, label: str, weights: dict[str, float],
-                 ppy: int, init_cash: float) -> Row:
+def eval_passive(
+    close: pd.DataFrame, label: str, weights: dict[str, float], ppy: int, init_cash: float
+) -> Row:
     eq = buy_and_hold_equity(close, weights, init_cash=init_cash)
     m = compute_metrics(eq.dropna(), periods_per_year=ppy)
-    return Row("", label, m.total_return, m.cagr, m.sharpe, m.sortino,
-               m.max_drawdown, m.calmar, 0.0)
+    return Row(
+        "", label, m.total_return, m.cagr, m.sharpe, m.sortino, m.max_drawdown, m.calmar, 0.0
+    )
 
 
 def fmt(r: Row) -> str:
@@ -145,34 +172,48 @@ def run_in_sample() -> list[Row]:
         if len(close) < 300:
             continue
         print(f"\n{'=' * 125}")
-        print(f"BED: {bed}   ({len(close.columns)} assets)   "
-              f"{close.index[0].date()}→{close.index[-1].date()}  ({len(close)} bars)")
+        print(
+            f"BED: {bed}   ({len(close.columns)} assets)   "
+            f"{close.index[0].date()}→{close.index[-1].date()}  ({len(close)} bars)"
+        )
         print("=" * 125)
 
         ppy, fees_bps = params["periods_per_year"], params["fees_bps"]
 
         urp = UniversalRP(
-            vol_window=60, rebalance_days=30, regime_fast=50, regime_slow=200,
-            target_vol=params["target_vol"], periods_per_year=ppy,
+            vol_window=60,
+            rebalance_days=30,
+            regime_fast=50,
+            regime_slow=200,
+            target_vol=params["target_vol"],
+            periods_per_year=ppy,
         )
         r = eval_strat(close, urp, fees_bps, ppy, init_cash)
         r.bed, r.strategy = bed, "UniversalRP"
-        all_rows.append(r); print(fmt(r))
+        all_rows.append(r)
+        print(fmt(r))
 
         tk = TopKMomentumRP(
             top_k=params["top_k"],
-            vol_window=60, rebalance_days=30, regime_fast=50, regime_slow=200,
-            mom_lookback=126, mom_skip=21,
-            target_vol=params["target_vol"], periods_per_year=ppy,
+            vol_window=60,
+            rebalance_days=30,
+            regime_fast=50,
+            regime_slow=200,
+            mom_lookback=126,
+            mom_skip=21,
+            target_vol=params["target_vol"],
+            periods_per_year=ppy,
         )
         r = eval_strat(close, tk, fees_bps, ppy, init_cash)
         r.bed, r.strategy = bed, f"TopKMomentum(k={params['top_k']})"
-        all_rows.append(r); print(fmt(r))
+        all_rows.append(r)
+        print(fmt(r))
 
         ew = {c: 1.0 / len(close.columns) for c in close.columns}
         r = eval_passive(close, f"BH-EW-{len(close.columns)}", ew, ppy, init_cash)
         r.bed = bed
-        all_rows.append(r); print(fmt(r))
+        all_rows.append(r)
+        print(fmt(r))
 
     return all_rows
 
@@ -184,8 +225,9 @@ def run_walk_forward() -> None:
     print("=" * 125)
 
     # Use the 9 sectors available since 2010 (excl XLRE 2015, XLC 2018)
-    early_sectors = [f"us.stock.{c}" for c in
-                     ["XLK", "XLF", "XLE", "XLU", "XLY", "XLP", "XLV", "XLI", "XLB"]]
+    early_sectors = [
+        f"us.stock.{c}" for c in ["XLK", "XLF", "XLE", "XLU", "XLY", "XLP", "XLV", "XLI", "XLB"]
+    ]
     close = load_panel(early_sectors)
     ppy, fees_bps = 252, 5.0
     target_vol, init_cash = 0.15, 10_000.0
@@ -194,16 +236,31 @@ def run_walk_forward() -> None:
     eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps, periods_per_year=ppy)
 
     for label, strat in [
-        ("UniversalRP", UniversalRP(
-            vol_window=60, rebalance_days=30, regime_fast=50, regime_slow=200,
-            target_vol=target_vol, periods_per_year=ppy,
-        )),
-        ("TopKMomentum(k=3)", TopKMomentumRP(
-            top_k=3,
-            vol_window=60, rebalance_days=30, regime_fast=50, regime_slow=200,
-            mom_lookback=126, mom_skip=21,
-            target_vol=target_vol, periods_per_year=ppy,
-        )),
+        (
+            "UniversalRP",
+            UniversalRP(
+                vol_window=60,
+                rebalance_days=30,
+                regime_fast=50,
+                regime_slow=200,
+                target_vol=target_vol,
+                periods_per_year=ppy,
+            ),
+        ),
+        (
+            "TopKMomentum(k=3)",
+            TopKMomentumRP(
+                top_k=3,
+                vol_window=60,
+                rebalance_days=30,
+                regime_fast=50,
+                regime_slow=200,
+                mom_lookback=126,
+                mom_skip=21,
+                target_vol=target_vol,
+                periods_per_year=ppy,
+            ),
+        ),
     ]:
         rows = []
         for i, (train, test) in enumerate(
@@ -213,21 +270,25 @@ def run_walk_forward() -> None:
             w = strat.target_weights(window)
             test_w = w.loc[test.index]
             res = eng.run(test.copy(), test_w)
-            rows.append({
-                "window": i,
-                "test_start": test.index[0].date(),
-                "test_end": test.index[-1].date(),
-                "sharpe": res.sharpe,
-                "cagr": res.cagr,
-                "max_dd": res.max_drawdown,
-                "total_return": res.total_return,
-            })
+            rows.append(
+                {
+                    "window": i,
+                    "test_start": test.index[0].date(),
+                    "test_end": test.index[-1].date(),
+                    "sharpe": res.sharpe,
+                    "cagr": res.cagr,
+                    "max_dd": res.max_drawdown,
+                    "total_return": res.total_return,
+                }
+            )
         df = pd.DataFrame(rows)
         print(f"\n--- {label} ---")
         print(df.to_string(index=False))
-        print(f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
-              f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
-              f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}")
+        print(
+            f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
+            f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
+            f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}"
+        )
 
 
 def print_summary(rows: list[Row]) -> None:
@@ -237,8 +298,10 @@ def print_summary(rows: list[Row]) -> None:
     print(f"  {'bed':16s}  {'strat':26s}  sharpe   calmar   maxDD     cagr   turnover")
     for bed, _, _ in TEST_BEDS:
         for r in [r for r in rows if r.bed == bed]:
-            print(f"  {r.bed:16s}  {r.strategy:26s}  {r.sharpe:+.2f}    "
-                  f"{r.calmar:+.2f}   {r.max_dd:+6.1%}  {r.cagr:+5.1%}  {r.turnover:4.1f}x")
+            print(
+                f"  {r.bed:16s}  {r.strategy:26s}  {r.sharpe:+.2f}    "
+                f"{r.calmar:+.2f}   {r.max_dd:+6.1%}  {r.cagr:+5.1%}  {r.turnover:4.1f}x"
+            )
         print()
 
 

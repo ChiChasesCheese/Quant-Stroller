@@ -24,16 +24,39 @@ from quant.data.storage.csv_store import CsvBarStore
 # Enough for cross-sectional factor work (BAB, residual reversal, 52w-high) and
 # single-name studies, with real listing dates (no survivorship padding).
 DEFAULT_UNIVERSE = [
-    "SPY", "QQQ", "IWM", "DIA",
-    "XLF", "XLE", "XLK", "XLV", "XLI", "XLP", "XLU", "XLY", "XLB",
-    "AAPL", "MSFT", "JPM", "NVDA", "GOOGL", "AMZN", "META", "XOM", "JNJ", "V",
-    "TLT", "GLD",
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "XLF",
+    "XLE",
+    "XLK",
+    "XLV",
+    "XLI",
+    "XLP",
+    "XLU",
+    "XLY",
+    "XLB",
+    "AAPL",
+    "MSFT",
+    "JPM",
+    "NVDA",
+    "GOOGL",
+    "AMZN",
+    "META",
+    "XOM",
+    "JNJ",
+    "V",
+    "TLT",
+    "GLD",
 ]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("codes", nargs="*", default=None, help="US tickers (default: core universe)")
+    parser.add_argument(
+        "codes", nargs="*", default=None, help="US tickers (default: core universe)"
+    )
     parser.add_argument("--start", default="2004-01-01", help="history start (YYYY-MM-DD)")
     parser.add_argument("--root", default="market_data", help="CSV store root")
     args = parser.parse_args()

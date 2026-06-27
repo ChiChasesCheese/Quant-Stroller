@@ -17,14 +17,7 @@ class ParquetStore:
 
     def _path(self, symbol: Symbol, timeframe: str) -> Path:
         safe_code = symbol.code.replace("/", "_")
-        return (
-            self.root
-            / symbol.market
-            / symbol.kind
-            / safe_code
-            / timeframe
-            / "bars.parquet"
-        )
+        return self.root / symbol.market / symbol.kind / safe_code / timeframe / "bars.parquet"
 
     def write_bars(self, symbol: Symbol, timeframe: str, df: pd.DataFrame) -> Path:
         path = self._path(symbol, timeframe)

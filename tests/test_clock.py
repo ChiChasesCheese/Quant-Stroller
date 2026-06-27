@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from quant.core.clock import is_24x7, is_session, sessions_in_range
 
@@ -11,13 +11,18 @@ def test_is_24x7() -> None:
 
 
 def test_crypto_always_session() -> None:
-    assert is_session("24x7", datetime(2024, 1, 1, 3, 0, tzinfo=timezone.utc))
+    assert is_session("24x7", datetime(2024, 1, 1, 3, 0, tzinfo=UTC))
 
 
 def test_sessions_in_range_crypto_contiguous() -> None:
     days = sessions_in_range("24x7", date(2024, 1, 1), date(2024, 1, 5))
-    assert days == [date(2024, 1, 1), date(2024, 1, 2), date(2024, 1, 3),
-                    date(2024, 1, 4), date(2024, 1, 5)]
+    assert days == [
+        date(2024, 1, 1),
+        date(2024, 1, 2),
+        date(2024, 1, 3),
+        date(2024, 1, 4),
+        date(2024, 1, 5),
+    ]
 
 
 def test_sessions_in_range_nyse_skips_weekends() -> None:

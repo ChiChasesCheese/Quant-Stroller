@@ -26,7 +26,7 @@ class PortfolioStrategy(ABC):
         """Compute desired fractional allocation per asset at each bar.
 
         Args:
-            close: wide (ts × asset) close price panel. May contain leading
+            close: wide (ts x asset) close price panel. May contain leading
                 NaNs for assets not yet listed — the strategy must tolerate
                 these (``.notna()`` masks, ``.dropna()`` inside rankings).
 

@@ -46,15 +46,45 @@ from quant.strategy.universal_rp import UniversalRP
 TEST_BEDS: list[tuple[str, list[str], list[str], dict]] = [
     # (label, [symbols], [asset-class markers], params_overrides)
     # Using strings of form "us.stock.X" / "crypto.spot.X" so we can key off market.
-    ("crypto-3",        ["crypto.spot.BTC/USDT", "crypto.spot.ETH/USDT", "crypto.spot.SOL/USDT"],                   [], {"target_vol": 0.25, "periods_per_year": 365}),
-    ("us-broad",        ["us.stock.SPY", "us.stock.QQQ", "us.stock.IWM"],                                           [], {"target_vol": 0.15, "periods_per_year": 252}),
-    ("all-weather",     ["us.stock.SPY", "us.stock.TLT", "us.stock.GLD"],                                           [], {"target_vol": 0.12, "periods_per_year": 252}),
-    ("aw-extended",     ["us.stock.SPY", "us.stock.TLT", "us.stock.GLD", "us.stock.DBC"],                           [], {"target_vol": 0.12, "periods_per_year": 252}),
-    ("sector-rotation", ["us.stock.XLK", "us.stock.XLF", "us.stock.XLE", "us.stock.XLU"],                           [], {"target_vol": 0.15, "periods_per_year": 252}),
-    ("commodities",     ["us.stock.USO", "us.stock.GLD", "us.stock.DBC"],                                           [], {"target_vol": 0.15, "periods_per_year": 252}),
-    ("single-SPY",      ["us.stock.SPY"],                                                                           [], {"target_vol": 0.15, "periods_per_year": 252}),
-    ("single-QQQ",      ["us.stock.QQQ"],                                                                           [], {"target_vol": 0.20, "periods_per_year": 252}),
-    ("single-BTC",      ["crypto.spot.BTC/USDT"],                                                                   [], {"target_vol": 0.40, "periods_per_year": 365}),
+    (
+        "crypto-3",
+        ["crypto.spot.BTC/USDT", "crypto.spot.ETH/USDT", "crypto.spot.SOL/USDT"],
+        [],
+        {"target_vol": 0.25, "periods_per_year": 365},
+    ),
+    (
+        "us-broad",
+        ["us.stock.SPY", "us.stock.QQQ", "us.stock.IWM"],
+        [],
+        {"target_vol": 0.15, "periods_per_year": 252},
+    ),
+    (
+        "all-weather",
+        ["us.stock.SPY", "us.stock.TLT", "us.stock.GLD"],
+        [],
+        {"target_vol": 0.12, "periods_per_year": 252},
+    ),
+    (
+        "aw-extended",
+        ["us.stock.SPY", "us.stock.TLT", "us.stock.GLD", "us.stock.DBC"],
+        [],
+        {"target_vol": 0.12, "periods_per_year": 252},
+    ),
+    (
+        "sector-rotation",
+        ["us.stock.XLK", "us.stock.XLF", "us.stock.XLE", "us.stock.XLU"],
+        [],
+        {"target_vol": 0.15, "periods_per_year": 252},
+    ),
+    (
+        "commodities",
+        ["us.stock.USO", "us.stock.GLD", "us.stock.DBC"],
+        [],
+        {"target_vol": 0.15, "periods_per_year": 252},
+    ),
+    ("single-SPY", ["us.stock.SPY"], [], {"target_vol": 0.15, "periods_per_year": 252}),
+    ("single-QQQ", ["us.stock.QQQ"], [], {"target_vol": 0.20, "periods_per_year": 252}),
+    ("single-BTC", ["crypto.spot.BTC/USDT"], [], {"target_vol": 0.40, "periods_per_year": 365}),
 ]
 
 
@@ -97,29 +127,42 @@ class BedResult:
     calmar: float
 
 
-def eval_strategy(close: pd.DataFrame, strat, init_cash: float,
-                  fees_bps: float, periods_per_year: int) -> BedResult:
-    eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps,
-                          periods_per_year=periods_per_year)
+def eval_strategy(
+    close: pd.DataFrame, strat, init_cash: float, fees_bps: float, periods_per_year: int
+) -> BedResult:
+    eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps, periods_per_year=periods_per_year)
     w = strat.target_weights(close)
     res = eng.run(close, w)
     return BedResult(
-        bed="", strategy="UniversalRP",
-        total_return=res.total_return, cagr=res.cagr,
-        sharpe=res.sharpe, sortino=res.sortino,
-        max_dd=res.max_drawdown, calmar=res.calmar,
+        bed="",
+        strategy="UniversalRP",
+        total_return=res.total_return,
+        cagr=res.cagr,
+        sharpe=res.sharpe,
+        sortino=res.sortino,
+        max_dd=res.max_drawdown,
+        calmar=res.calmar,
     )
 
 
-def eval_passive(close: pd.DataFrame, label: str, weights: dict[str, float],
-                 init_cash: float, periods_per_year: int) -> BedResult:
+def eval_passive(
+    close: pd.DataFrame,
+    label: str,
+    weights: dict[str, float],
+    init_cash: float,
+    periods_per_year: int,
+) -> BedResult:
     eq = buy_and_hold_equity(close, weights, init_cash=init_cash)
     m = compute_metrics(eq.dropna(), periods_per_year=periods_per_year)
     return BedResult(
-        bed="", strategy=label,
-        total_return=m.total_return, cagr=m.cagr,
-        sharpe=m.sharpe, sortino=m.sortino,
-        max_dd=m.max_drawdown, calmar=m.calmar,
+        bed="",
+        strategy=label,
+        total_return=m.total_return,
+        cagr=m.cagr,
+        sharpe=m.sharpe,
+        sortino=m.sortino,
+        max_dd=m.max_drawdown,
+        calmar=m.calmar,
     )
 
 
@@ -154,8 +197,10 @@ def main() -> None:
 
         print(f"\n{'=' * 110}")
         print(f"TEST BED: {bed_label}   ({', '.join(c.split('.')[-1] for c in syms)})")
-        print(f"Panel: {close.index[0].date()} → {close.index[-1].date()}  "
-              f"({len(close)} bars)  fees={fees:.0f}bps  periods/yr={ppy}  target_vol={params['target_vol']:.0%}")
+        print(
+            f"Panel: {close.index[0].date()} → {close.index[-1].date()}  "
+            f"({len(close)} bars)  fees={fees:.0f}bps  periods/yr={ppy}  target_vol={params['target_vol']:.0%}"
+        )
         print("=" * 110)
 
         # --- UniversalRP ---
@@ -200,14 +245,20 @@ def main() -> None:
         if not urp or not ew:
             continue
         verdict = []
-        if urp.sharpe > ew.sharpe: verdict.append("sharpe+")
-        if urp.calmar > ew.calmar: verdict.append("calmar+")
-        if urp.max_dd > ew.max_dd: verdict.append("DD+")   # higher (less negative) = better
-        if urp.cagr > ew.cagr: verdict.append("cagr+")
-        print(f"  {bed_label:18s}  "
-              f"URP: sharpe={urp.sharpe:+.2f} calmar={urp.calmar:+.2f} maxDD={urp.max_dd:+6.1%} cagr={urp.cagr:+5.1%}  | "
-              f"EW: sharpe={ew.sharpe:+.2f} calmar={ew.calmar:+.2f} maxDD={ew.max_dd:+6.1%} cagr={ew.cagr:+5.1%}  | "
-              f"{','.join(verdict) or 'NONE'}")
+        if urp.sharpe > ew.sharpe:
+            verdict.append("sharpe+")
+        if urp.calmar > ew.calmar:
+            verdict.append("calmar+")
+        if urp.max_dd > ew.max_dd:  # higher (less negative) = better
+            verdict.append("DD+")
+        if urp.cagr > ew.cagr:
+            verdict.append("cagr+")
+        print(
+            f"  {bed_label:18s}  "
+            f"URP: sharpe={urp.sharpe:+.2f} calmar={urp.calmar:+.2f} maxDD={urp.max_dd:+6.1%} cagr={urp.cagr:+5.1%}  | "
+            f"EW: sharpe={ew.sharpe:+.2f} calmar={ew.calmar:+.2f} maxDD={ew.max_dd:+6.1%} cagr={ew.cagr:+5.1%}  | "
+            f"{','.join(verdict) or 'NONE'}"
+        )
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pandas as pd
@@ -32,8 +32,8 @@ def test_fetch_bars_normalizes_shape() -> None:
     with patch("yfinance.download", return_value=_mock_yf_df()):
         df = src.fetch_bars(
             Symbol.parse("us.stock.AAPL"),
-            start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 10, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 10, tzinfo=UTC),
         )
     assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
     assert len(df) == 3
@@ -46,8 +46,8 @@ def test_fetch_bars_empty_result() -> None:
     with patch("yfinance.download", return_value=pd.DataFrame()):
         df = src.fetch_bars(
             Symbol.parse("us.stock.AAPL"),
-            start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 10, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 10, tzinfo=UTC),
         )
     assert df.empty
     assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
@@ -58,8 +58,8 @@ def test_fetch_bars_rejects_unsupported_market() -> None:
     with pytest.raises(ValueError):
         src.fetch_bars(
             Symbol.parse("crypto.spot.BTC/USDT"),
-            start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 2, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 2, tzinfo=UTC),
         )
 
 
@@ -68,7 +68,7 @@ def test_fetch_bars_invalid_timeframe() -> None:
     with pytest.raises(ValueError):
         src.fetch_bars(
             Symbol.parse("us.stock.AAPL"),
-            start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 2, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 2, tzinfo=UTC),
             timeframe="tick",
         )

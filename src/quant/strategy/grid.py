@@ -90,4 +90,6 @@ class GridStrategy(Strategy):
         long = tgt > 0
         entries = long & ~long.shift(1, fill_value=False)
         exits = ~long & long.shift(1, fill_value=False)
-        return Signal(long_entries=entries.reset_index(drop=True), long_exits=exits.reset_index(drop=True))
+        return Signal(
+            long_entries=entries.reset_index(drop=True), long_exits=exits.reset_index(drop=True)
+        )

@@ -79,22 +79,36 @@ class Row:
     turnover: float
 
 
-def eval_strat(close: pd.DataFrame, strat: PortfolioStrategy, fees_bps: float,
-               ppy: int, init_cash: float, label: str) -> Row:
+def eval_strat(
+    close: pd.DataFrame,
+    strat: PortfolioStrategy,
+    fees_bps: float,
+    ppy: int,
+    init_cash: float,
+    label: str,
+) -> Row:
     eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps, periods_per_year=ppy)
     w = strat.target_weights(close)
     res = eng.run(close, w)
     turnover_ann = float(res.turnover.sum() * ppy / max(len(res.turnover), 1))
-    return Row(label, res.total_return, res.cagr, res.sharpe, res.sortino,
-               res.max_drawdown, res.calmar, turnover_ann)
+    return Row(
+        label,
+        res.total_return,
+        res.cagr,
+        res.sharpe,
+        res.sortino,
+        res.max_drawdown,
+        res.calmar,
+        turnover_ann,
+    )
 
 
-def eval_passive(close: pd.DataFrame, label: str, weights: dict[str, float],
-                 ppy: int, init_cash: float) -> Row:
+def eval_passive(
+    close: pd.DataFrame, label: str, weights: dict[str, float], ppy: int, init_cash: float
+) -> Row:
     eq = buy_and_hold_equity(close, weights, init_cash=init_cash)
     m = compute_metrics(eq.dropna(), periods_per_year=ppy)
-    return Row(label, m.total_return, m.cagr, m.sharpe, m.sortino,
-               m.max_drawdown, m.calmar, 0.0)
+    return Row(label, m.total_return, m.cagr, m.sharpe, m.sortino, m.max_drawdown, m.calmar, 0.0)
 
 
 def fmt(r: Row) -> str:
@@ -109,9 +123,7 @@ def fmt(r: Row) -> str:
 def stitch_oos(oos_eq: pd.Series, init_cash: float) -> pd.Series:
     prior_end = init_cash
     rebased = []
-    for _, grp in oos_eq.groupby(
-        (oos_eq.index.to_series().diff() > pd.Timedelta(days=5)).cumsum()
-    ):
+    for _, grp in oos_eq.groupby((oos_eq.index.to_series().diff() > pd.Timedelta(days=5)).cumsum()):
         scale = prior_end / grp.iloc[0]
         seg = grp * scale
         rebased.append(seg)
@@ -120,9 +132,14 @@ def stitch_oos(oos_eq: pd.Series, init_cash: float) -> pd.Series:
 
 
 def walk_forward_eval(
-    close: pd.DataFrame, strat: PortfolioStrategy,
-    train_size: int, test_size: int, embargo: int,
-    fees_bps: float, ppy: int, init_cash: float,
+    close: pd.DataFrame,
+    strat: PortfolioStrategy,
+    train_size: int,
+    test_size: int,
+    embargo: int,
+    fees_bps: float,
+    ppy: int,
+    init_cash: float,
 ) -> tuple[pd.DataFrame, pd.Series]:
     eng = PortfolioEngine(init_cash=init_cash, fees_bps=fees_bps, periods_per_year=ppy)
     rows = []
@@ -134,15 +151,17 @@ def walk_forward_eval(
         w = strat.target_weights(window)
         test_w = w.loc[test.index]
         res = eng.run(test.copy(), test_w)
-        rows.append({
-            "window": i,
-            "test_start": test.index[0].date(),
-            "test_end": test.index[-1].date(),
-            "sharpe": res.sharpe,
-            "cagr": res.cagr,
-            "max_dd": res.max_drawdown,
-            "total_return": res.total_return,
-        })
+        rows.append(
+            {
+                "window": i,
+                "test_start": test.index[0].date(),
+                "test_end": test.index[-1].date(),
+                "sharpe": res.sharpe,
+                "cagr": res.cagr,
+                "max_dd": res.max_drawdown,
+                "total_return": res.total_return,
+            }
+        )
         segs.append(res.equity)
     return pd.DataFrame(rows), pd.concat(segs) if segs else pd.Series(dtype=float)
 
@@ -156,12 +175,16 @@ def run_bed_a(init_cash: float = 10_000.0) -> None:
     print("=" * 130)
 
     # --- In-sample ---
-    dm1 = DualMomentumRotation(safe_asset="IEF", lookback_days=252,
-                                rebalance_days=21, top_k=1)
-    dm2 = DualMomentumRotation(safe_asset="IEF", lookback_days=252,
-                                rebalance_days=21, top_k=2)
-    urp = UniversalRP(vol_window=60, rebalance_days=30, regime_fast=50,
-                      regime_slow=200, target_vol=0.15, periods_per_year=ppy)
+    dm1 = DualMomentumRotation(safe_asset="IEF", lookback_days=252, rebalance_days=21, top_k=1)
+    dm2 = DualMomentumRotation(safe_asset="IEF", lookback_days=252, rebalance_days=21, top_k=2)
+    urp = UniversalRP(
+        vol_window=60,
+        rebalance_days=30,
+        regime_fast=50,
+        regime_slow=200,
+        target_vol=0.15,
+        periods_per_year=ppy,
+    )
 
     print("\nFULL-SAMPLE (in-sample):")
     print(fmt(eval_strat(close, dm1, fees_bps, ppy, init_cash, "DualMomentum(k=1)")))
@@ -172,25 +195,30 @@ def run_bed_a(init_cash: float = 10_000.0) -> None:
     print(fmt(eval_passive(close, f"BH-EW-{len(close.columns)}", ew, ppy, init_cash)))
 
     # --- Walk-forward ---
-    print(f"\nWALK-FORWARD OOS (3y train / 1y test / 30d embargo):")
+    print("\nWALK-FORWARD OOS (3y train / 1y test / 30d embargo):")
     train_size, test_size, embargo = 756, 252, 30
     for label, strat in [
         ("DualMomentum(k=1)", dm1),
         ("DualMomentum(k=2)", dm2),
         ("UniversalRP", urp),
     ]:
-        df, eq = walk_forward_eval(close, strat, train_size, test_size,
-                                    embargo, fees_bps, ppy, init_cash)
+        df, eq = walk_forward_eval(
+            close, strat, train_size, test_size, embargo, fees_bps, ppy, init_cash
+        )
         print(f"\n--- {label} ---")
         print(df.to_string(index=False))
-        print(f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
-              f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
-              f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}")
+        print(
+            f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
+            f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
+            f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}"
+        )
         stitched = stitch_oos(eq, init_cash)
         if len(stitched) > 0:
             m = compute_metrics(stitched, periods_per_year=ppy)
-            print(f"  Stitched OOS: total={m.total_return:+.1%}  sharpe={m.sharpe:+.2f}  "
-                  f"maxDD={m.max_drawdown:+.1%}  calmar={m.calmar:+.2f}")
+            print(
+                f"  Stitched OOS: total={m.total_return:+.1%}  sharpe={m.sharpe:+.2f}  "
+                f"maxDD={m.max_drawdown:+.1%}  calmar={m.calmar:+.2f}"
+            )
 
 
 def run_bed_b(init_cash: float = 10_000.0) -> None:
@@ -199,14 +227,14 @@ def run_bed_b(init_cash: float = 10_000.0) -> None:
     ppy, fees_bps = 365, 10.0  # blended fee
     close = load_panel(BED_A_ETFS, BED_B_EXTRA)
     print(f"\n\n{'=' * 130}")
-    print(f"BED B — 9 ETFs + BTC + ETH  ({close.index[0].date()}→{close.index[-1].date()}, {len(close)} bars)")
+    print(
+        f"BED B — 9 ETFs + BTC + ETH  ({close.index[0].date()}→{close.index[-1].date()}, {len(close)} bars)"
+    )
     print(f"Universe: {', '.join(close.columns)}")
     print("=" * 130)
 
-    dm1 = DualMomentumRotation(safe_asset="IEF", lookback_days=365,
-                                rebalance_days=30, top_k=1)
-    dm2 = DualMomentumRotation(safe_asset="IEF", lookback_days=365,
-                                rebalance_days=30, top_k=2)
+    dm1 = DualMomentumRotation(safe_asset="IEF", lookback_days=365, rebalance_days=30, top_k=1)
+    dm2 = DualMomentumRotation(safe_asset="IEF", lookback_days=365, rebalance_days=30, top_k=2)
 
     print("\nFULL-SAMPLE (in-sample):")
     print(fmt(eval_strat(close, dm1, fees_bps, ppy, init_cash, "DualMomentum(k=1)")))
@@ -216,24 +244,29 @@ def run_bed_b(init_cash: float = 10_000.0) -> None:
     ew = {c: 1.0 / len(close.columns) for c in close.columns}
     print(fmt(eval_passive(close, f"BH-EW-{len(close.columns)}", ew, ppy, init_cash)))
 
-    print(f"\nWALK-FORWARD OOS (540d train / 180d test / 30d embargo):")
+    print("\nWALK-FORWARD OOS (540d train / 180d test / 30d embargo):")
     train_size, test_size, embargo = 540, 180, 30
     for label, strat in [
         ("DualMomentum(k=1)", dm1),
         ("DualMomentum(k=2)", dm2),
     ]:
-        df, eq = walk_forward_eval(close, strat, train_size, test_size,
-                                    embargo, fees_bps, ppy, init_cash)
+        df, eq = walk_forward_eval(
+            close, strat, train_size, test_size, embargo, fees_bps, ppy, init_cash
+        )
         print(f"\n--- {label} ---")
         print(df.to_string(index=False))
-        print(f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
-              f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
-              f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}")
+        print(
+            f"  OOS Sharpe: mean={df['sharpe'].mean():+.2f}  median={df['sharpe'].median():+.2f}  "
+            f"min={df['sharpe'].min():+.2f}  max={df['sharpe'].max():+.2f}  "
+            f"pos={int((df['sharpe'] > 0).sum())}/{len(df)}"
+        )
         stitched = stitch_oos(eq, init_cash)
         if len(stitched) > 0:
             m = compute_metrics(stitched, periods_per_year=ppy)
-            print(f"  Stitched OOS: total={m.total_return:+.1%}  sharpe={m.sharpe:+.2f}  "
-                  f"maxDD={m.max_drawdown:+.1%}  calmar={m.calmar:+.2f}")
+            print(
+                f"  Stitched OOS: total={m.total_return:+.1%}  sharpe={m.sharpe:+.2f}  "
+                f"maxDD={m.max_drawdown:+.1%}  calmar={m.calmar:+.2f}"
+            )
 
 
 def main() -> None:

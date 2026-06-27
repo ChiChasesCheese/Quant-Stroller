@@ -58,7 +58,8 @@ def main() -> None:
 
     print("loading EDGAR fundamentals (cached)...", flush=True)
     recs = load_fundamentals(
-        list(cols), ["NetIncomeLoss"],
+        list(cols),
+        ["NetIncomeLoss"],
         source=EdgarFundamentalSource(),
         store=FundamentalStore(root="data/fundamentals_broad"),
     )
@@ -67,11 +68,18 @@ def main() -> None:
 
     sue = sue_panel(quarterly, close.index).reindex(columns=close.columns).where(mask)
     res = run_experiment(
-        pead_signal, {"close": close, "sue": sue},
-        family="sue_pead_broad", lookback=1, holding=63, n_trials=5,
-        ledger_root=Path("research/ledger"), exp_id="pead_broad",
+        pead_signal,
+        {"close": close, "sue": sue},
+        family="sue_pead_broad",
+        lookback=1,
+        holding=63,
+        n_trials=5,
+        ledger_root=Path("research/ledger"),
+        exp_id="pead_broad",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 

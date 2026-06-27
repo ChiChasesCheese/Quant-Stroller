@@ -29,8 +29,15 @@ _PAYLOAD = {
 def test_parse_preserves_filed_dates_and_schema() -> None:
     df = parse_companyfacts(_PAYLOAD, "AAA", "0000000001", ["Assets"])
     assert list(df.columns) == [
-        "ticker", "cik", "concept", "period_start", "period_end", "filed_date",
-        "value", "form", "unit",
+        "ticker",
+        "cik",
+        "concept",
+        "period_start",
+        "period_end",
+        "filed_date",
+        "value",
+        "form",
+        "unit",
     ]
     assert df["period_start"].isna().all()  # instant facts (no "start") → NaT
     assert len(df) == 2  # both as-reported versions kept
@@ -47,10 +54,20 @@ def test_parse_keeps_period_start_for_flow_facts() -> None:
                     "units": {
                         "USD": [
                             # same period_end, two durations (quarter vs annual)
-                            {"start": "2024-01-01", "end": "2024-03-31", "val": 5,
-                             "filed": "2024-05-01", "form": "10-Q"},
-                            {"start": "2023-04-01", "end": "2024-03-31", "val": 20,
-                             "filed": "2024-05-01", "form": "10-Q"},
+                            {
+                                "start": "2024-01-01",
+                                "end": "2024-03-31",
+                                "val": 5,
+                                "filed": "2024-05-01",
+                                "form": "10-Q",
+                            },
+                            {
+                                "start": "2023-04-01",
+                                "end": "2024-03-31",
+                                "val": 20,
+                                "filed": "2024-05-01",
+                                "form": "10-Q",
+                            },
                         ]
                     }
                 }

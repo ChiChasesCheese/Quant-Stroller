@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -26,8 +26,8 @@ def test_fetch_bars_reshapes_and_dedupes() -> None:
         src = CCXTSource(exchange="binance")
         df = src.fetch_bars(
             Symbol.parse("crypto.spot.BTC/USDT"),
-            start=datetime(2024, 1, 2, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 10, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 2, tzinfo=UTC),
+            end=datetime(2024, 1, 10, tzinfo=UTC),
             timeframe="1d",
         )
     assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
@@ -43,8 +43,8 @@ def test_fetch_bars_empty() -> None:
         src = CCXTSource(exchange="binance")
         df = src.fetch_bars(
             Symbol.parse("crypto.spot.BTC/USDT"),
-            start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-            end=datetime(2024, 1, 2, tzinfo=timezone.utc),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 2, tzinfo=UTC),
         )
     assert df.empty
 
@@ -56,8 +56,8 @@ def test_fetch_bars_unsupported_market() -> None:
         with pytest.raises(ValueError):
             src.fetch_bars(
                 Symbol.parse("us.stock.AAPL"),
-                start=datetime(2024, 1, 1, tzinfo=timezone.utc),
-                end=datetime(2024, 1, 2, tzinfo=timezone.utc),
+                start=datetime(2024, 1, 1, tzinfo=UTC),
+                end=datetime(2024, 1, 2, tzinfo=UTC),
             )
 
 

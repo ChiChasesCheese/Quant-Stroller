@@ -16,7 +16,7 @@ single asset — with no special-case code.
 
     3. Portfolio vol targeting.
        Rescale the final weight vector so *realized* portfolio vol
-       matches ``target_vol`` (capped at 1× leverage for spot).
+       matches ``target_vol`` (capped at 1x leverage for spot).
 
 All three are strictly causal (every rolling stat is ``shift(1)``-ed).
 The strategy interface is the standard ``PortfolioStrategy``; no extra

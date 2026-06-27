@@ -10,10 +10,15 @@ from quant.data.quality import Severity
 
 def _rec(ticker, end, filed, val) -> dict:  # type: ignore[no-untyped-def]
     return {
-        "ticker": ticker, "cik": "1", "concept": "Assets",
-        "period_start": pd.NaT, "period_end": pd.Timestamp(end, tz="UTC"),
+        "ticker": ticker,
+        "cik": "1",
+        "concept": "Assets",
+        "period_start": pd.NaT,
+        "period_end": pd.Timestamp(end, tz="UTC"),
         "filed_date": pd.Timestamp(filed, tz="UTC"),
-        "value": float(val), "form": "10-Q", "unit": "USD",
+        "value": float(val),
+        "form": "10-Q",
+        "unit": "USD",
     }
 
 

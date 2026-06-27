@@ -14,7 +14,15 @@ from datetime import datetime
 import pandas as pd
 
 RECORD_COLS = [
-    "ticker", "cik", "concept", "period_start", "period_end", "filed_date", "value", "form", "unit"
+    "ticker",
+    "cik",
+    "concept",
+    "period_start",
+    "period_end",
+    "filed_date",
+    "value",
+    "form",
+    "unit",
 ]
 
 

@@ -59,10 +59,14 @@ class AlpacaDataSource(DataSource):
         tf = TimeFrame(amt, unit)
 
         if symbol.market_full == "us.stock":
-            req = StockBarsRequest(symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end)
+            req = StockBarsRequest(
+                symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
+            )
             resp = self._stock.get_stock_bars(req)
         else:
-            req = CryptoBarsRequest(symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end)
+            req = CryptoBarsRequest(
+                symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
+            )
             resp = self._crypto.get_crypto_bars(req)
 
         df = resp.df

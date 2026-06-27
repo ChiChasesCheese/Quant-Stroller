@@ -1,6 +1,6 @@
 """Backtest GridStrategy on SOL/USDT. Prints parameter comparison + buy-and-hold baseline.
 
-    uv run python scripts/grid_bt.py
+uv run python scripts/grid_bt.py
 """
 
 from __future__ import annotations
@@ -41,12 +41,18 @@ def fmt(m: dict[str, float]) -> str:
 def main() -> None:
     bars = load_bars()
     if bars.empty:
-        raise SystemExit("No data — run `quant ingest -s crypto.spot.SOL/USDT --start 2021-01-01` first.")
+        raise SystemExit(
+            "No data — run `quant ingest -s crypto.spot.SOL/USDT --start 2021-01-01` first."
+        )
 
-    print(f"Dataset: SOL/USDT daily, {len(bars)} bars "
-          f"from {bars['ts'].iloc[0].date()} to {bars['ts'].iloc[-1].date()}")
-    print(f"Price range: ${bars['close'].min():.2f} — ${bars['close'].max():.2f}  "
-          f"(current ${bars['close'].iloc[-1]:.2f})")
+    print(
+        f"Dataset: SOL/USDT daily, {len(bars)} bars "
+        f"from {bars['ts'].iloc[0].date()} to {bars['ts'].iloc[-1].date()}"
+    )
+    print(
+        f"Price range: ${bars['close'].min():.2f} — ${bars['close'].max():.2f}  "
+        f"(current ${bars['close'].iloc[-1]:.2f})"
+    )
     print()
 
     init_cash = 10_000.0
@@ -54,14 +60,22 @@ def main() -> None:
     eng = GridEngine(init_cash=init_cash, fees_bps=fees_bps)
 
     variants: list[tuple[str, GridStrategy]] = [
-        ("Grid 20  [20, 250]  + EMA200 filter",
-            GridStrategy(lower=20, upper=250, num_grids=20, trend_filter=True, trend_period=200)),
-        ("Grid 20  [20, 250]  pure (no filter)",
-            GridStrategy(lower=20, upper=250, num_grids=20, trend_filter=False)),
-        ("Grid 40  [10, 300]  + EMA100 filter (wider, denser)",
-            GridStrategy(lower=10, upper=300, num_grids=40, trend_filter=True, trend_period=100)),
-        ("Grid 10  [30, 200]  + EMA200 filter (narrow, sparse)",
-            GridStrategy(lower=30, upper=200, num_grids=10, trend_filter=True, trend_period=200)),
+        (
+            "Grid 20  [20, 250]  + EMA200 filter",
+            GridStrategy(lower=20, upper=250, num_grids=20, trend_filter=True, trend_period=200),
+        ),
+        (
+            "Grid 20  [20, 250]  pure (no filter)",
+            GridStrategy(lower=20, upper=250, num_grids=20, trend_filter=False),
+        ),
+        (
+            "Grid 40  [10, 300]  + EMA100 filter (wider, denser)",
+            GridStrategy(lower=10, upper=300, num_grids=40, trend_filter=True, trend_period=100),
+        ),
+        (
+            "Grid 10  [30, 200]  + EMA200 filter (narrow, sparse)",
+            GridStrategy(lower=30, upper=200, num_grids=10, trend_filter=True, trend_period=200),
+        ),
     ]
 
     print(f"{'Variant':50s}  Result")
