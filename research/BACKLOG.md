@@ -37,7 +37,7 @@
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
-- [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
+- ~~**C6 · FX value（PPP 锚）**~~ → **REJECTED** 2026-06-27 (`agent/research-2026-06-27-fx-value`，详 `research/rejected/fx_value.md`)。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
@@ -85,6 +85,8 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **C6 · FX cross-sectional value, AMP-style PPP-proxy（`agent/research-2026-06-27-fx-value`）** —— 裁决：close-only G9 free-float panel + −5y log-return signal + vol-targeted long-short n=3 monthly 拿到 full-sample Sharpe **+0.28 net 2bp** / 5-fold mean **+0.45** / 最差 fold **−0.27** / MaxDD **−42.6%** / 70/30 OOS Sharpe **+0.23**。同时 (a) MaxDD 突破 30% 上限，(b) 最差 fold < 0，(c) headline 与多重检验 H0 best-of-N 预期 +0.22 几乎相等，参数峰偏离 ≥ 30%。**重做条件**：(i) 拿到真利率/forward-rate 数据 → 真 carry；(ii) EM-inclusive universe (≥20 currencies)；(iii) long-short engine 正式化；(iv) drawdown 状态 overlay 在样本外预设计后再测。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-27（FX value 探索完毕、REJECT、归档到 `research/rejected/fx_value.md`）。_
