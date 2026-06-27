@@ -59,6 +59,9 @@ dev = [
 docs = [
     "mkdocs-material>=9.5",
 ]
+cloud = [
+    "boto3>=1.34",
+]
 
 [project.scripts]
 quant = "quant.cli:main"
