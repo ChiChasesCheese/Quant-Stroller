@@ -111,5 +111,12 @@ def run_experiment(
         verdict,
         float(sharpe),
         gates,
-        {"max_dd": metrics.max_drawdown, "trades": trade_summary},
+        {
+            # legacy keys (backward-compat — existing tests / e2e read these directly)
+            "max_dd": metrics.max_drawdown,
+            "trades": trade_summary,
+            # the full already-computed metric set + the family tag, previously thrown away
+            "family": family,
+            "metrics": metrics.summary(),
+        },
     )

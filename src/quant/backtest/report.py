@@ -1,11 +1,13 @@
 """A freqtrade-style tabular summary of an ``ExperimentResult``.
 
 ``format_report`` renders a clean, aligned, multi-line ASCII table grouped into
-three blocks — a headline (exp_id / verdict / OOS Sharpe / MaxDD), a *trades*
-section (the trade-quality stats), and a *gates* section (each robustness gate's
-OK/WARN/FAIL verdict and message). It is a pure function: it only reads the
-public fields of the result and returns a string. ``print_report`` is a thin
-convenience that prints it.
+four blocks — a headline (exp_id / verdict / family), a *performance* section
+(the full risk-adjusted set surfaced from ``compute_metrics``: Sharpe, Sortino,
+Calmar, CAGR, total return, avg daily return, win-day %, MaxDD and its underwater
+duration), a *trades* section (the trade-quality stats), and a *gates* section
+(each robustness gate's OK/WARN/FAIL verdict and message). It is a pure function:
+it only reads the public fields of the result and returns a string.
+``print_report`` is a thin convenience that prints it.
 
 Degenerate values are handled gracefully so the table never crashes on a real
 result: ``inf`` (e.g. a profit factor with no losing trade) renders ``"inf"``,
@@ -31,6 +33,7 @@ def format_report(result: ExperimentResult) -> str:
     """Render ``result`` as a freqtrade-style aligned ASCII table (pure)."""
     detail: dict[str, Any] = result.detail
     trades: dict[str, Any] = detail.get("trades") or {}
+    metrics: dict[str, Any] = detail.get("metrics") or {}
 
     lines: list[str] = []
     lines.append("=" * _RULE_W)
@@ -40,8 +43,20 @@ def format_report(result: ExperimentResult) -> str:
     # --- headline ---------------------------------------------------------
     lines.append(_kv("Verdict", str(result.verdict)))
     lines.append(_kv("Family", str(detail.get("family") or _DASH)))
+
+    # --- performance / risk -----------------------------------------------
+    lines.append("-" * _RULE_W)
+    lines.append("  PERFORMANCE")
+    lines.append("-" * _RULE_W)
     lines.append(_kv("OOS Sharpe", _num(result.sharpe, "{:.2f}")))
+    lines.append(_kv("Sortino", _num(metrics.get("sortino"), "{:.2f}")))
+    lines.append(_kv("Calmar", _num(metrics.get("calmar"), "{:.2f}")))
+    lines.append(_kv("CAGR", _pct(metrics.get("cagr"), 2)))
+    lines.append(_kv("Total Return", _pct(metrics.get("total_return"), 2)))
+    lines.append(_kv("Avg Daily Ret", _pct(metrics.get("avg_daily_return"), 3)))
+    lines.append(_kv("Win Day %", _pct(metrics.get("win_day_pct"), 1)))
     lines.append(_kv("Max Drawdown", _pct(detail.get("max_dd"), 2)))
+    lines.append(_kv("MaxDD Duration", _bars(metrics.get("max_drawdown_duration"))))
 
     # --- trades -----------------------------------------------------------
     lines.append("-" * _RULE_W)
@@ -126,3 +141,9 @@ def _int(x: object) -> str:
     if math.isnan(v) or math.isinf(v):
         return _DASH
     return str(round(v))
+
+
+def _bars(x: object) -> str:
+    """Render a bar count as ``N bars`` (NaN/inf -> em-dash)."""
+    n = _int(x)
+    return _DASH if n == _DASH else f"{n} bars"

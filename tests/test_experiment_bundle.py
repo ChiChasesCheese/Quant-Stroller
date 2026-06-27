@@ -103,6 +103,50 @@ def test_bundle_with_fundamentals_runs(tmp_path) -> None:  # type: ignore[no-unt
     assert res.verdict in {"PASS", "REJECT"}
 
 
+def test_detail_carries_family_and_full_metric_set(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # run_experiment must surface the already-computed BacktestResult metrics (and the
+    # family tag) on result.detail instead of throwing them away — while keeping the
+    # legacy max_dd / trades keys for backward compatibility.
+    close = _panel()
+    res = run_experiment(
+        value_signal,
+        {"close": close, "earnings_yield": _ey(close)},
+        family="value",
+        lookback=1,
+        holding=21,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+
+    assert res.detail["family"] == "value"
+
+    metrics = res.detail["metrics"]
+    expected_keys = {
+        "sharpe",
+        "sortino",
+        "calmar",
+        "cagr",
+        "total_return",
+        "max_drawdown",
+        "max_drawdown_duration",
+        "best_day",
+        "worst_day",
+        "avg_daily_return",
+        "win_day_pct",
+    }
+    assert expected_keys <= set(metrics)
+    for key in expected_keys:
+        assert np.isfinite(metrics[key]), f"{key} is not finite: {metrics[key]}"
+
+    # the surfaced metric set agrees with the result's own pinned numbers
+    assert metrics["sharpe"] == pytest.approx(res.sharpe)
+    assert metrics["max_drawdown"] == pytest.approx(res.detail["max_dd"])
+
+    # backward-compat pin: the legacy keys are still present and unchanged
+    assert res.detail["max_dd"] < 0.0
+    assert res.detail["trades"]["n_trades"] == 391.0
+
+
 def test_truncation_gate_catches_fundamental_lookahead(tmp_path) -> None:  # type: ignore[no-untyped-def]
     close = _panel()
     res = run_experiment(

@@ -22,6 +22,24 @@ def _trades(**over: float) -> dict[str, float]:
     return base
 
 
+def _metrics(**over: float) -> dict[str, float]:
+    base = {
+        "sharpe": 1.23,
+        "sortino": 1.95,
+        "calmar": 0.88,
+        "cagr": 0.1430,
+        "total_return": 0.9200,
+        "max_drawdown": -0.1234,
+        "max_drawdown_duration": 47.0,
+        "best_day": 0.0500,
+        "worst_day": -0.0300,
+        "avg_daily_return": 0.0006,
+        "win_day_pct": 0.54,
+    }
+    base.update(over)
+    return base
+
+
 def _result(
     *,
     verdict: str = "PASS",
@@ -29,11 +47,16 @@ def _result(
     exp_id: str = "abc123def456",
     trades: dict[str, float] | None = None,
     gates: list[GateResult] | None = None,
+    family: str | None = "xs_momentum",
+    metrics: dict[str, float] | None = None,
 ) -> ExperimentResult:
     detail: dict[str, Any] = {
         "max_dd": -0.1234,
         "trades": _trades() if trades is None else trades,
     }
+    if family is not None:
+        detail["family"] = family
+    detail["metrics"] = _metrics() if metrics is None else metrics
     if gates is None:
         gates = [
             GateResult("truncation_invariance", Severity.OK, "no lookahead"),
@@ -63,6 +86,33 @@ def test_report_contains_headline_and_one_gate_line() -> None:
 def test_max_drawdown_rendered_as_percent() -> None:
     out = format_report(_result())
     assert "-12.34%" in out
+
+
+def test_report_shows_family_and_risk_adjusted_block() -> None:
+    out = format_report(_result())
+    # the family tag is surfaced (no longer an em-dash)
+    assert "xs_momentum" in out
+    # the previously-discarded risk-adjusted ratios now render
+    assert "Sortino" in out
+    assert "1.95" in out  # sortino value
+    assert "Calmar" in out
+    assert "0.88" in out  # calmar value
+    # CAGR / total return percentages
+    assert "14.30%" in out
+    assert "92.00%" in out
+
+
+def test_report_shows_maxdd_duration_line() -> None:
+    out = format_report(_result())
+    assert "MaxDD Duration" in out
+    assert "47" in out  # the underwater-bar count
+
+
+def test_missing_metrics_render_dash_not_crash() -> None:
+    # an old-style result with no metrics dict must still render (degrades to em-dash)
+    out = format_report(_result(metrics={}))
+    assert "Sortino" in out
+    assert "—" in out
 
 
 def test_gate_severities_uppercased() -> None:
