@@ -43,7 +43,7 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。（残差动量已于 2026-06-26 试过 → REJECTED，见下。）
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
@@ -87,6 +87,13 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Residual / idiosyncratic momentum（Blitz-Huij-Martens 2011，2026-06-26，分支 `agent/strategy-2026-06-26-residual-momentum`，无 PR）**
+  机制实现干净（252d 滚动市场模型剥 beta → 12-1 标准化残差动量，严格因果、有截断不变性测试），数据干净（74 只流动美股大盘 + SPY，2004-2026，audit 全 OK，仅 survivorship WARN）。但在**可交易的大盘 survivor universe 上无 edge**：
+  - **long-short 残差价差**（真正的特质 alpha，beta 中性）full Sharpe **0.03**，5-fold 最差 -0.34、仅 2/5 正；低相关（vs cs_momentum 0.25、vs SPY 0.02）纯属 dollar-neutral 机械结果 = 被明确排除的"低相关 + Sharpe≈0"。
+  - **long-only tilt** 就是 closet equity beta：corr **0.88**（对 SPY *和* cs_momentum 都是），MaxDD **-56%**，full Sharpe 0.68 < 1.0。OOS 0.94 是牛市 beta 不是 alpha。
+  - 判 **(I).1 fail**（Sharpe<1 & MaxDD>30%）、**(I).2 fail**（long-only corr 太高；long-short Sharpe≈0）。
+  裁决：**data-gated 而非机制死**。残差动量的 edge 来自横截面**广度**（Blitz 用全 CRSP 含小盘+退市），74 只大盘 survivor 离散度不足、survivorship 只会高估却仍≈0。**重试条件**：Russell-1000/3000 含退市名（CRSP/无 survivorship 源）+ 行业中性化 + 真 long-short 引擎。代码/测试留在分支可复用 `residual_panel`。详见 `research/rejected/residual_momentum.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（residual momentum 试做 → REJECTED；74 只美股大盘 universe 已落 `market_data/`）。_
