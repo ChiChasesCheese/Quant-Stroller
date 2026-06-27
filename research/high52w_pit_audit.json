@@ -1,0 +1,38 @@
+{
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "53 symbols",
+      "n_symbols": 53
+    },
+    {
+      "name": "survivorship",
+      "severity": "ok",
+      "message": "10 series terminate early (delistings present)",
+      "early_enders": [
+        "us.stock.AAL",
+        "us.stock.AAP",
+        "us.stock.AET",
+        "us.stock.AIV",
+        "us.stock.ALK",
+        "us.stock.AMG",
+        "us.stock.AMTM",
+        "us.stock.AN",
+        "us.stock.ANDV",
+        "us.stock.ANF"
+      ]
+    }
+  ],
+  "panel_receipt": {
+    "n_tickers_panel": 733,
+    "n_bars": 5637,
+    "date_start": "2004-01-02",
+    "date_end": "2026-05-29",
+    "valid_names_per_day_mean": 389.0,
+    "member_names_per_day_mean": 413.6,
+    "names_ever_present": 664,
+    "names_terminated_before_end": 155,
+    "panel_coverage_note": "252 true members purged (no price) -> ~80% of membership"
+  }
+}

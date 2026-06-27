@@ -43,7 +43,7 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [ ] **C7 · Betting-Against-Beta** + ~~**C8 · 横截面 52周高点**~~ + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。**C8 横截面 52周高点已在 PIT universe 终判 REJECTED（见下方 REJECTED 段，2026-06-26）—— 别再做。** BAB / 残差动量仍待在 PIT 上重跑。
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
@@ -54,7 +54,7 @@
 ### 基础设施 TODO（非策略，但卡着上面几个题）
 - [ ] **long-short 引擎**：VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 算。#57 有 `LongShortEngine` 雏形可正式化。FX carry/value/reversal、BAB 都需要做空。
 - [x] **~~扩 sandbox allowlist~~ → 已解决（2026-06-26 维护轮）**：网络已全放行；新增 `quant.data.sources.yahoo_chart_src.YahooChartSource`（Yahoo v8 chart endpoint，多只个股/ETF 日线 OHLC 现成可取）。基本面/期权源仍需找镜像（Stooq 已上 JS PoW 墙、裸 HTTP 不可用）。
-- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。
+- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数（**52wh 已重跑完 → REJECTED，2026-06-26，见 REJECTED 段；BAB / 残差动量待跑**）。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。
 - [ ] **跨轮数据持久化·低频（进行中 2026-06-26）**：云端每轮沙箱即焚、本地 DuckDB 跑完即失 → 用 git `data-cache` 分支存 per-symbol **CSV**（`CsvBarStore`，append-only + 去重；git packfile 对文本增量压缩极好，日线全 universe 才 ~2-3MB 打包）。`load_bars(store=...)` 走增量取数；routine 开头 `git fetch origin data-cache`、结尾 commit+push。**parquet 不进 git**（二进制无法 delta，会膨胀）。
 - [ ] **跨轮数据持久化·intraday（未来，R2）**：上 1min/5min 时改用 **Cloudflare R2**（10GB 免费 + **出站永久免费** —— 对每 12h 拉数的 routine，出站费才是主成本）。存**分区 parquet**（`symbol/timeframe/year`），**DuckDB httpfs 直接远程查**（谓词下推/分区裁剪，不整份下载）。实测体量：中等 universe（50 美股+10 FX+10 crypto，1min+5min）~0.5GB/年 → 10GB 够数年；真正瓶颈是免费源 intraday 历史深度（Yahoo 1min 仅近 7 天、5min 近 60 天）→ 只能前向累积。需 R2 S3-兼容 creds 注入云端 secret 才动手；同一 `load_bars` 抽象换后端即可（加 `R2ParquetStore`）。
 
@@ -88,6 +88,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Cross-sectional 52-week-high momentum / George-Hwang（branch `agent/strategy-2026-06-26-high52w-pit`，2026-06-26 PIT 重跑，取代早前 survivorship-biased reject）**
+  裁决：**GH 论点在去偏差 PIT S&P 500 上被证伪。** 早前窄 universe（当前幸存者 ~60 票）拒过一次（long-only Sharpe 0.59、与 plain mom corr 0.82、"momentum in disguise"）；本轮在 `data/pit/`（733 票、2004-2026、PIT 掩码、~389 valid/day、253 票 purged ~80% 覆盖、`audit_universe` survivorship 已翻成 OK「series terminate early / delistings present」，WARN 消失）重跑。结果：long-only top-50 月度 full Sharpe **0.42**（< plain mom 0.80、< cs_mom 0.48、< EW market 1.13）、70/30 OOS 0.31、5-fold worst +0.24、MaxDD −44%、2022 −1.19。**真正的 GH thesis（L/S anchor 主宰 momentum）：30/30 L/S Sharpe −0.26（per-name daily ret winsor ±30% 去 unadjusted-split 伪迹后）、worst fold −0.75、每个 regime ≤ +0.04、与 plain mom L/S corr 0.81、incremental Sharpe-of-diff −0.37 —— 不主宰、是更差的换皮。** 去偏差只改了一件事：long-only 对 plain mom 的 corr 从 0.82 掉到 0.15（top-50 near-high 偏向低波稳健票而非最高收益赢家），但 standalone Sharpe 反而更低（0.59→0.42），breadth 没救它。**(I).1 fail（OOS<1.0）、(I).2 fail（corr<0.4 但 Sharpe 0.42<0.5，正是新规排除的 low-corr-near-zero-Sharpe）、topic gate fail（没跑赢 plain mom）。** note：`research/rejected/high52w_pit.md`、harness：`research/high52w_pit.py`。值得重试的唯一条件：within-industry 中性化（GH 原文）+ split-adjusted panel + 真实 short-borrow 成本；raw L/S 这么负，先验很低。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（high52w PIT 重跑 → REJECTED，取代 survivorship-biased 版本）。早前 2026-06-23 首次建立。_
