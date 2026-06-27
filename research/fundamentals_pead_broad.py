@@ -26,8 +26,8 @@ from quant.experiment.harness import run_experiment
 
 # reuse the universe/mask + SUE helpers from sibling research scripts
 sys.path.insert(0, str(Path(__file__).parent))
-from fundamentals_broad import END, START, membership_mask, pick_universe  # noqa: E402
-from fundamentals_pead import sue_panel  # noqa: E402
+from fundamentals_broad import END, START, membership_mask, pick_universe
+from fundamentals_pead import sue_panel
 
 
 def pead_signal(bundle: dict[str, pd.DataFrame], *, k: int = 25) -> pd.DataFrame:
