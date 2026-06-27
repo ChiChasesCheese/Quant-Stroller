@@ -43,7 +43,8 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [x] ~~**C8 · 横截面 52周高点**~~ → **REJECTED**（2026-06-26，branch `agent/strategy-2026-06-26-high52w`，无 PR）。60 只 US 大/中盘单票、2004-2026、数据全过审（58 OK / 2 WARN / 0 FAIL）。long-only top-10 月调仓 full-sample Sharpe **0.59 / MaxDD −44%**（破 30% 上限）、5-fold OOS 均值 0.69 最差 fold 0.14 < 1.0 → 过不了 (I).1；与 SPY/plain-mom/cs_momentum 相关 **0.82~0.83** → 过不了 (I).2。**关键否决点**：52wh **打不过 plain 12-1 动量**（0.59 vs 0.82）且 0.82 相关 = "更差版的动量换皮"。beta 中性 long-short spread Sharpe **−0.40**（每个 fold 都负），纯锚点 alpha 在大盘股上是负的。详见 `research/rejected/high52w.md`。**重试条件**：需小/中盘宽 universe（含退市 tape，免 survivorship）+ 行业中性化 + 真 long-short 引擎，否则别在大盘篮子上重做。
+- [ ] **C7 · Betting-Against-Beta** + 残差动量 —— 顶级机制，现 data 已解锁（YahooChartSource 多票 OHLC）。**C8 经验**：大盘股 universe 上横截面股票因子（动量族）信号弱、与 beta 高相关；BAB/残差动量做之前先想清楚怎么剥离 beta + 行业，并准备 long-short 引擎，否则大概率重蹈 C8。
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。

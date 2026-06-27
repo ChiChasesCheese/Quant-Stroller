@@ -1,0 +1,4103 @@
+{
+  "per_symbol_fails": [],
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "60 symbols",
+      "n_symbols": 60
+    },
+    {
+      "name": "survivorship",
+      "severity": "warn",
+      "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward",
+      "all_survive_to": "2026-06-26"
+    }
+  ],
+  "receipts": {
+    "us.stock.AAPL": {
+      "symbol": "us.stock.AAPL",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MSFT": {
+      "symbol": "us.stock.MSFT",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.NVDA": {
+      "symbol": "us.stock.NVDA",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.GOOGL": {
+      "symbol": "us.stock.GOOGL",
+      "timeframe": "1d",
+      "n_bars": 5498,
+      "span_years": 21.85,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "21.9y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5498,
+          "span_years": 21.85,
+          "min_detectable_sharpe": 0.42
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-08-19",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.AMZN": {
+      "symbol": "us.stock.AMZN",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.META": {
+      "symbol": "us.stock.META",
+      "timeframe": "1d",
+      "n_bars": 3546,
+      "span_years": 14.11,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "14.1y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 3546,
+          "span_years": 14.11,
+          "min_detectable_sharpe": 0.52
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2012-05-18",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 3546,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.ORCL": {
+      "symbol": "us.stock.ORCL",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.CSCO": {
+      "symbol": "us.stock.CSCO",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.INTC": {
+      "symbol": "us.stock.INTC",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.IBM": {
+      "symbol": "us.stock.IBM",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.QCOM": {
+      "symbol": "us.stock.QCOM",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.TXN": {
+      "symbol": "us.stock.TXN",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.ADBE": {
+      "symbol": "us.stock.ADBE",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.CRM": {
+      "symbol": "us.stock.CRM",
+      "timeframe": "1d",
+      "n_bars": 5537,
+      "span_years": 22.0,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.0y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5537,
+          "span_years": 22.0,
+          "min_detectable_sharpe": 0.42
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-06-23",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.AMD": {
+      "symbol": "us.stock.AMD",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 1
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.AVGO": {
+      "symbol": "us.stock.AVGO",
+      "timeframe": "1d",
+      "n_bars": 4247,
+      "span_years": 16.88,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "16.9y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 4247,
+          "span_years": 16.88,
+          "min_detectable_sharpe": 0.48
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2009-08-06",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 4247,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.JPM": {
+      "symbol": "us.stock.JPM",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.BAC": {
+      "symbol": "us.stock.BAC",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.WFC": {
+      "symbol": "us.stock.WFC",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.C": {
+      "symbol": "us.stock.C",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.GS": {
+      "symbol": "us.stock.GS",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MS": {
+      "symbol": "us.stock.MS",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "1 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2008-10-13']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 1,
+          "sample_dates": [
+            "2008-10-13"
+          ]
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.AXP": {
+      "symbol": "us.stock.AXP",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.BLK": {
+      "symbol": "us.stock.BLK",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.USB": {
+      "symbol": "us.stock.USB",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.SCHW": {
+      "symbol": "us.stock.SCHW",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MA": {
+      "symbol": "us.stock.MA",
+      "timeframe": "1d",
+      "n_bars": 5052,
+      "span_years": 20.08,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "20.1y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5052,
+          "span_years": 20.08,
+          "min_detectable_sharpe": 0.44
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2006-05-25",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.V": {
+      "symbol": "us.stock.V",
+      "timeframe": "1d",
+      "n_bars": 4597,
+      "span_years": 18.27,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "18.3y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 4597,
+          "span_years": 18.27,
+          "min_detectable_sharpe": 0.46
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2008-03-19",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 4597,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.JNJ": {
+      "symbol": "us.stock.JNJ",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.PFE": {
+      "symbol": "us.stock.PFE",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MRK": {
+      "symbol": "us.stock.MRK",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.ABT": {
+      "symbol": "us.stock.ABT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.TMO": {
+      "symbol": "us.stock.TMO",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.UNH": {
+      "symbol": "us.stock.UNH",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.LLY": {
+      "symbol": "us.stock.LLY",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.BMY": {
+      "symbol": "us.stock.BMY",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.AMGN": {
+      "symbol": "us.stock.AMGN",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.GILD": {
+      "symbol": "us.stock.GILD",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MDT": {
+      "symbol": "us.stock.MDT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.PG": {
+      "symbol": "us.stock.PG",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.KO": {
+      "symbol": "us.stock.KO",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.PEP": {
+      "symbol": "us.stock.PEP",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.WMT": {
+      "symbol": "us.stock.WMT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.COST": {
+      "symbol": "us.stock.COST",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MO": {
+      "symbol": "us.stock.MO",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "1 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2008-03-31']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 1,
+          "sample_dates": [
+            "2008-03-31"
+          ]
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.HD": {
+      "symbol": "us.stock.HD",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.MCD": {
+      "symbol": "us.stock.MCD",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.NKE": {
+      "symbol": "us.stock.NKE",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.SBUX": {
+      "symbol": "us.stock.SBUX",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.LOW": {
+      "symbol": "us.stock.LOW",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.TGT": {
+      "symbol": "us.stock.TGT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.DIS": {
+      "symbol": "us.stock.DIS",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.BA": {
+      "symbol": "us.stock.BA",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.CAT": {
+      "symbol": "us.stock.CAT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.HON": {
+      "symbol": "us.stock.HON",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.UPS": {
+      "symbol": "us.stock.UPS",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.LMT": {
+      "symbol": "us.stock.LMT",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.DE": {
+      "symbol": "us.stock.DE",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.XOM": {
+      "symbol": "us.stock.XOM",
+      "timeframe": "1d",
+      "n_bars": 5656,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5656,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-26",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5032,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    },
+    "us.stock.CVX": {
+      "symbol": "us.stock.CVX",
+      "timeframe": "1d",
+      "n_bars": 5655,
+      "span_years": 22.48,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "22.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 5655,
+          "span_years": 22.48,
+          "min_detectable_sharpe": 0.41
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-06-25, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2004-01-02",
+          "end": "2026-06-25",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "ok",
+          "message": "aligned to XNYS sessions",
+          "calendar": "XNYS",
+          "expected_sessions": 5031,
+          "missing": 0,
+          "extra_nonsession_bars": 0
+        }
+      ]
+    }
+  }
+}
