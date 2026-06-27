@@ -1,0 +1,114 @@
+"""Per-regime decomposition of a daily-return series.
+
+``docs/reference/validation-methodology.md`` (section 6, "Regime 分解") mandates
+reporting strategy performance *separately* over historical stress windows —
+2008 GFC, 2020 COVID crash, 2022 rate-hike bear — alongside the full-sample
+number. The rule: a strategy whose pitch is "crisis alpha" is only credible if
+2008/2022 are *measured* positive contributors, not honestly-reported negatives.
+This is the freqtrade-style breakdown: slice the returns into named windows and
+report each window's total return, Sharpe and max drawdown next to the whole.
+
+Pure functions on a daily-return :class:`pandas.Series`; no I/O, no engine
+coupling. Sharpe / max-drawdown reuse :func:`quant.backtest.metrics.compute_metrics`
+so the numbers line up with the rest of the backtest stack.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.backtest.metrics import BacktestResult, compute_metrics
+
+# Named (start, end) stress windows as inclusive ISO date strings.
+#   gfc_2008   — Global Financial Crisis: the slide from the 2007 top through the
+#                March-2009 bottom (Bear Stearns / Lehman / TARP).
+#   covid_2020 — the COVID crash and V-shaped snap-back (Feb peak -> Apr recovery).
+#   hike_2022  — the 2022 Fed rate-hike bear market (full calendar year).
+DEFAULT_REGIMES: dict[str, tuple[str, str]] = {
+    "gfc_2008": ("2007-10-01", "2009-03-31"),
+    "covid_2020": ("2020-02-01", "2020-04-30"),
+    "hike_2022": ("2022-01-01", "2022-12-31"),
+}
+
+_COLUMNS = ["start", "end", "n_days", "total_return", "sharpe", "max_drawdown"]
+
+
+def regime_breakdown(
+    returns: pd.Series,
+    regimes: dict[str, tuple[str, str]] = DEFAULT_REGIMES,
+) -> pd.DataFrame:
+    """One row per regime (plus a ``"full"`` row) of per-window performance.
+
+    ``returns`` is a daily-return Series indexed by date (tz-aware or naive).
+    Each regime's window is sliced inclusively; a window that does not overlap
+    the data yields a NaN row (``n_days == 0``, metrics ``NaN``) rather than a
+    crash. The ``"full"`` row covers the entire series.
+
+    Columns: ``start, end, n_days, total_return, sharpe, max_drawdown`` — where
+    ``start``/``end`` are the *realized* first/last dates inside the window.
+    """
+    returns = returns.dropna()
+    rows = {name: _row(_slice(returns, start, end)) for name, (start, end) in regimes.items()}
+    rows["full"] = _row(returns)
+    return pd.DataFrame.from_dict(rows, orient="index").reindex(columns=_COLUMNS)
+
+
+def worst_regime(breakdown: pd.DataFrame) -> str:
+    """Name of the regime with the lowest Sharpe, excluding the ``"full"`` row.
+
+    Raises :class:`ValueError` if no regime has a defined (non-NaN) Sharpe.
+    """
+    sharpe = breakdown.drop(index="full", errors="ignore")["sharpe"].dropna()
+    if sharpe.empty:
+        raise ValueError("no regime with a defined sharpe to rank")
+    return str(sharpe.idxmin())
+
+
+def _slice(returns: pd.Series, start: str, end: str) -> pd.Series:
+    """Inclusively slice ``returns`` to ``[start, end]``, honoring index tz."""
+    idx = returns.index
+    lo = _align(pd.Timestamp(start), idx)
+    hi = _align(pd.Timestamp(end), idx)
+    return returns[(idx >= lo) & (idx <= hi)]
+
+
+def _align(ts: pd.Timestamp, idx: pd.Index) -> pd.Timestamp:
+    """Match a naive boundary timestamp to the tz of a (possibly tz-aware) index."""
+    tz = getattr(idx, "tz", None)
+    if tz is None:
+        return ts
+    return ts.tz_localize(tz) if ts.tzinfo is None else ts.tz_convert(tz)
+
+
+def _row(window: pd.Series) -> dict[str, object]:
+    """Performance row for one window; an empty window is a NaN row."""
+    if window.empty:
+        return {
+            "start": pd.NaT,
+            "end": pd.NaT,
+            "n_days": 0,
+            "total_return": np.nan,
+            "sharpe": np.nan,
+            "max_drawdown": np.nan,
+        }
+    metrics = _window_metrics(window)
+    return {
+        "start": window.index[0],
+        "end": window.index[-1],
+        "n_days": len(window),
+        "total_return": metrics.total_return,
+        "sharpe": metrics.sharpe,
+        "max_drawdown": metrics.max_drawdown,
+    }
+
+
+def _window_metrics(returns: pd.Series) -> BacktestResult:
+    """Compound a return slice into a base-1.0 equity curve and metric it.
+
+    Prepending the 1.0 base means ``compute_metrics`` recovers the *full* return
+    slice via ``pct_change`` (so ``total_return`` reflects every day, including
+    the first) and measures drawdown from the start of capital.
+    """
+    equity = np.concatenate([[1.0], (1.0 + returns.to_numpy()).cumprod()])
+    return compute_metrics(pd.Series(equity))
