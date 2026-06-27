@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
+from quant.backtest.engine import VectorEngine
 from quant.experiment.harness import run_experiment
 
 
@@ -37,6 +39,54 @@ def _ey(close: pd.DataFrame) -> pd.DataFrame:
         index=close.index,
         columns=close.columns,
     )
+
+
+def test_default_engine_pins_verdict_and_sharpe(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # Snapshot of the default VectorEngine simulation on a fixed-seed bundle. This
+    # pins the byte-for-byte result so extracting the OOS sim behind the
+    # BacktestEngine seam cannot silently change the numbers.
+    close = _panel()
+    res = run_experiment(
+        value_signal,
+        {"close": close, "earnings_yield": _ey(close)},
+        family="value",
+        lookback=1,
+        holding=21,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    assert res.verdict == "REJECT"
+    assert res.sharpe == pytest.approx(-1.5206790949421223)
+    assert res.detail["trades"]["n_trades"] == 391.0
+
+
+def test_explicit_vector_engine_matches_implicit_default(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # Passing engine=VectorEngine() must reproduce the implicit default exactly,
+    # proving the moved-verbatim adapter is the default's identity.
+    close = _panel()
+    bundle = {"close": close, "earnings_yield": _ey(close)}
+    base = run_experiment(
+        value_signal,
+        bundle,
+        family="value",
+        lookback=1,
+        holding=21,
+        n_trials=3,
+        ledger_root=tmp_path / "a",
+    )
+    same = run_experiment(
+        value_signal,
+        bundle,
+        family="value",
+        lookback=1,
+        holding=21,
+        n_trials=3,
+        ledger_root=tmp_path / "b",
+        engine=VectorEngine(),
+    )
+    assert same.verdict == base.verdict
+    assert same.sharpe == base.sharpe
+    assert same.detail["trades"] == base.detail["trades"]
 
 
 def test_bundle_with_fundamentals_runs(tmp_path) -> None:  # type: ignore[no-untyped-def]
