@@ -1,0 +1,424 @@
+"""Data-quality / bias audit for OHLCV bars before they feed a backtest.
+
+A lot of apparent "alpha" is really a data artifact — survivorship, look-ahead
+(unadjusted splits), stale forward-filled prints, too-short samples, truncated
+sources. This module runs an industrial-grade battery of checks over a bars
+DataFrame and returns a structured report so every research note / experiment can
+state, on the record, that its data cleared the bar.
+
+Usage:
+    rep = audit_bars(df, symbol=Symbol.parse("us.stock.SPY"))
+    print(rep.format())
+    rep.raise_if_failed()          # gate a pipeline on FAIL-level issues
+
+Checks (per-series): schema/UTC/dedup, OHLC sanity, sample-size sufficiency
+(min Sharpe distinguishable from 0), calendar gaps vs the market's trading
+calendar, staleness (forward-fill / zero-volume runs), outlier returns (bad
+ticks / unadjusted corporate actions), degenerate (constant) series, and
+freshness / stress-regime coverage. ``audit_universe`` adds survivorship and
+universe-size flags across a basket."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any
+
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+
+from quant.config import market_config
+from quant.core.symbols import Symbol
+
+_REQUIRED = ["ts", "open", "high", "low", "close", "volume"]
+# Major stress regimes a long backtest should be able to point at.
+_STRESS = {
+    "GFC-2008": ("2007-10-01", "2009-06-30"),
+    "COVID-2020": ("2020-02-01", "2020-06-30"),
+    "Hike-2022": ("2022-01-01", "2022-12-31"),
+}
+
+
+class Severity(StrEnum):
+    OK = "ok"
+    WARN = "warn"
+    FAIL = "fail"
+
+
+@dataclass
+class Check:
+    name: str
+    severity: Severity
+    message: str
+    detail: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class DataQualityReport:
+    symbol: str | None
+    timeframe: str
+    n_bars: int
+    span_years: float
+    checks: list[Check]
+
+    @property
+    def ok(self) -> bool:
+        """True if no FAIL-level issues (WARNs are allowed but should be read)."""
+        return all(c.severity is not Severity.FAIL for c in self.checks)
+
+    @property
+    def worst(self) -> Severity:
+        if any(c.severity is Severity.FAIL for c in self.checks):
+            return Severity.FAIL
+        if any(c.severity is Severity.WARN for c in self.checks):
+            return Severity.WARN
+        return Severity.OK
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "symbol": self.symbol,
+            "timeframe": self.timeframe,
+            "n_bars": self.n_bars,
+            "span_years": round(self.span_years, 2),
+            "worst": self.worst.value,
+            "ok": self.ok,
+            "checks": [
+                {"name": c.name, "severity": c.severity.value, "message": c.message, **c.detail}
+                for c in self.checks
+            ],
+        }
+
+    def format(self) -> str:
+        glyph = {Severity.OK: "✓", Severity.WARN: "⚠", Severity.FAIL: "✗"}
+        head = (
+            f"DataQualityReport[{self.symbol or '?'} {self.timeframe}] "
+            f"{self.worst.value.upper()} — {self.n_bars} bars / {self.span_years:.1f}y"
+        )
+        lines = [head] + [f"  {glyph[c.severity]} {c.name}: {c.message}" for c in self.checks]
+        return "\n".join(lines)
+
+    def raise_if_failed(self) -> None:
+        fails = [c for c in self.checks if c.severity is Severity.FAIL]
+        if fails:
+            joined = "; ".join(f"{c.name}: {c.message}" for c in fails)
+            raise DataQualityError(f"data quality FAIL for {self.symbol}: {joined}")
+
+
+class DataQualityError(ValueError):
+    """Raised by raise_if_failed when a bars series has FAIL-level issues."""
+
+
+def min_detectable_sharpe(span_years: float, confidence: float = 0.95) -> float:
+    """Smallest annualized Sharpe distinguishable from 0 over this span.
+
+    Under iid returns the annualized Sharpe's t-stat ≈ SR·√years, so the minimum
+    SR rejecting SR=0 is z(conf)/√years. A 2-year sample needs SR≈1.4 just to be
+    significant — which is why short backtests over-claim."""
+    if span_years <= 0:
+        return float("inf")
+    z = {0.90: 1.645, 0.95: 1.96, 0.99: 2.576}.get(confidence, 1.96)
+    return float(z / np.sqrt(span_years))
+
+
+def audit_bars(
+    df: pd.DataFrame,
+    symbol: Symbol | None = None,
+    timeframe: str = "1d",
+    *,
+    min_years_warn: float = 5.0,
+    min_years_fail: float = 2.0,
+    max_flat_run: int = 5,
+    max_abs_logret: float = 0.5,
+) -> DataQualityReport:
+    """Audit one OHLCV series. Thresholds are daily-equity defaults; tune per market."""
+    checks: list[Check] = []
+    sym_str = str(symbol) if symbol else None
+
+    schema = _check_schema(df)
+    checks.append(schema)
+    if schema.severity is Severity.FAIL:
+        return DataQualityReport(sym_str, timeframe, len(df), 0.0, checks)
+
+    span_years = _span_years(df)
+    checks.append(_check_sample_size(df, span_years, min_years_warn, min_years_fail))
+    checks.append(_check_ohlc(df))
+    checks.append(_check_constant(df))
+    checks.append(_check_staleness(df, max_flat_run))
+    checks.append(_check_outliers(df, max_abs_logret))
+    checks.append(_check_freshness_and_regimes(df, span_years))
+    if symbol is not None:
+        checks.append(_check_calendar_gaps(df, symbol))
+
+    return DataQualityReport(sym_str, timeframe, len(df), span_years, checks)
+
+
+def audit_universe(
+    frames: dict[str, pd.DataFrame], timeframe: str = "1d"
+) -> tuple[list[DataQualityReport], list[Check]]:
+    """Per-symbol audits plus basket-level survivorship / universe-size flags."""
+    reports = [
+        audit_bars(df, symbol=Symbol.parse(s) if "." in s else None, timeframe=timeframe)
+        for s, df in frames.items()
+    ]
+    universe: list[Check] = []
+
+    n = len(frames)
+    if n < 5:
+        universe.append(
+            Check(
+                "universe_size",
+                Severity.WARN,
+                f"only {n} symbols — headline must be the basket, not a hand-picked name "
+                "(single-name OOS Sharpe is selection bias)",
+                {"n_symbols": n},
+            )
+        )
+    else:
+        universe.append(Check("universe_size", Severity.OK, f"{n} symbols", {"n_symbols": n}))
+
+    # Survivorship hint: a basket where every series ends at ~the same recent date and
+    # none terminate early can't include delisted names — flag the blind spot.
+    ends = {s: pd.to_datetime(df["ts"]).max() for s, df in frames.items() if not df.empty}
+    if ends:
+        latest = max(ends.values())
+        early_enders = [s for s, e in ends.items() if (latest - e).days > 365]
+        if not early_enders:
+            universe.append(
+                Check(
+                    "survivorship",
+                    Severity.WARN,
+                    "no series ends early → universe likely excludes delisted/dead names; "
+                    "results may be survivorship-biased upward",
+                    {"all_survive_to": str(latest.date())},
+                )
+            )
+        else:
+            universe.append(
+                Check(
+                    "survivorship",
+                    Severity.OK,
+                    f"{len(early_enders)} series terminate early (delistings present)",
+                    {"early_enders": early_enders},
+                )
+            )
+    return reports, universe
+
+
+# --------------------------------------------------------------------------- checks
+
+
+def _span_years(df: pd.DataFrame) -> float:
+    ts = df["ts"]
+    return float((ts.max() - ts.min()).days / 365.25)
+
+
+def _check_schema(df: pd.DataFrame) -> Check:
+    if df.empty:
+        return Check("schema", Severity.FAIL, "empty DataFrame — no bars")
+    missing = [c for c in _REQUIRED if c not in df.columns]
+    if missing:
+        return Check("schema", Severity.FAIL, f"missing columns: {missing}")
+    ts = df["ts"]
+    if not pd.api.types.is_datetime64_any_dtype(ts) or ts.dt.tz is None:
+        return Check("schema", Severity.FAIL, "ts is not tz-aware datetime")
+    if not ts.is_monotonic_increasing:
+        return Check("schema", Severity.FAIL, "ts not sorted ascending")
+    dups = int(ts.duplicated().sum())
+    if dups:
+        return Check("schema", Severity.FAIL, f"{dups} duplicate timestamps", {"duplicates": dups})
+    return Check("schema", Severity.OK, "columns/UTC/sorted/unique ok")
+
+
+def _check_sample_size(df: pd.DataFrame, span_years: float, warn: float, fail: float) -> Check:
+    mds = min_detectable_sharpe(span_years)
+    detail = {
+        "n_bars": len(df),
+        "span_years": round(span_years, 2),
+        "min_detectable_sharpe": round(mds, 2),
+    }
+    if span_years < fail:
+        return Check(
+            "sample_size",
+            Severity.FAIL,
+            f"only {span_years:.1f}y — need Sharpe>{mds:.1f} just to clear noise; too short to claim alpha",
+            detail,
+        )
+    if span_years < warn:
+        return Check(
+            "sample_size",
+            Severity.WARN,
+            f"{span_years:.1f}y is thin (min detectable Sharpe ≈ {mds:.1f}); widen history",
+            detail,
+        )
+    return Check(
+        "sample_size", Severity.OK, f"{span_years:.1f}y, min detectable Sharpe ≈ {mds:.1f}", detail
+    )
+
+
+def _check_ohlc(df: pd.DataFrame) -> Check:
+    o, h, low, c = df["open"], df["high"], df["low"], df["close"]
+    nonpos = int((df[["open", "high", "low", "close"]] <= 0).any(axis=1).sum())
+    hl = int((h < low).sum())
+    hi_viol = int((h < o).sum() + (h < c).sum())
+    lo_viol = int((low > o).sum() + (low > c).sum())
+    bad = nonpos + hl + hi_viol + lo_viol
+    detail = {
+        "nonpositive": nonpos,
+        "high_lt_low": hl,
+        "high_violations": hi_viol,
+        "low_violations": lo_viol,
+    }
+    if bad:
+        return Check("ohlc_sanity", Severity.FAIL, f"{bad} OHLC integrity violations", detail)
+    return Check("ohlc_sanity", Severity.OK, "high≥{open,close,low}, low≤all, prices>0")
+
+
+def _check_constant(df: pd.DataFrame) -> Check:
+    if float(df["close"].std(ddof=0)) == 0.0:
+        return Check(
+            "constant_series", Severity.FAIL, "close never moves — degenerate / placeholder data"
+        )
+    return Check("constant_series", Severity.OK, "close has variance")
+
+
+def _check_staleness(df: pd.DataFrame, max_run: int) -> Check:
+    close = df["close"].to_numpy()
+    # longest run of identical consecutive closes
+    longest = _longest_equal_run(close)
+    zero_vol = int((df["volume"] == 0).sum())
+    detail = {"longest_flat_close_run": longest, "zero_volume_bars": zero_vol}
+    if longest > max_run:
+        return Check(
+            "staleness",
+            Severity.WARN,
+            f"{longest} identical consecutive closes — likely forward-filled / stale prints",
+            detail,
+        )
+    if zero_vol > 0.05 * len(df):
+        return Check(
+            "staleness",
+            Severity.WARN,
+            f"{zero_vol} zero-volume bars ({zero_vol / len(df):.0%}) — non-trading days leaking in?",
+            detail,
+        )
+    return Check("staleness", Severity.OK, "no long flat runs / excess zero-volume", detail)
+
+
+def _check_outliers(df: pd.DataFrame, max_abs: float) -> Check:
+    logret = np.log(df["close"].to_numpy()[1:] / df["close"].to_numpy()[:-1])
+    mask = np.abs(logret) > max_abs
+    n = int(mask.sum())
+    detail: dict[str, Any] = {"threshold_abs_logret": max_abs, "n_outliers": n}
+    if n:
+        idx = np.where(mask)[0] + 1
+        dates = [str(pd.Timestamp(df["ts"].iloc[int(i)]).date()) for i in idx[:5]]
+        detail["sample_dates"] = dates
+        return Check(
+            "outliers",
+            Severity.WARN,
+            f"{n} bars with |log-return|>{max_abs:.0%} — bad ticks or unadjusted splits? e.g. {dates}",
+            detail,
+        )
+    return Check("outliers", Severity.OK, f"no |log-return|>{max_abs:.0%} jumps", detail)
+
+
+def _check_freshness_and_regimes(df: pd.DataFrame, span_years: float) -> Check:
+    lo, hi = df["ts"].min(), df["ts"].max()
+    covered = [
+        name
+        for name, (s, e) in _STRESS.items()
+        if lo <= pd.Timestamp(e, tz="UTC") and hi >= pd.Timestamp(s, tz="UTC")
+    ]
+    detail = {"start": str(lo.date()), "end": str(hi.date()), "stress_regimes_covered": covered}
+    stale_days = (datetime.now(tz=UTC) - hi).days
+    # A long history that stops well short of today is a truncated source (e.g. a
+    # mirror frozen in 2018) — exactly the kind of dataset that hides 2020/2022.
+    if span_years > 8 and stale_days > 540:
+        return Check(
+            "freshness_regimes",
+            Severity.WARN,
+            f"{span_years:.0f}y history but ends {hi.date()} ({stale_days // 365}y stale) — "
+            f"truncated source, missing recent regimes. covered: {covered}",
+            detail,
+        )
+    if span_years > 5 and not covered:
+        return Check(
+            "freshness_regimes",
+            Severity.WARN,
+            "5y+ span covers none of GFC/COVID/Hike stress windows — weak regime test",
+            detail,
+        )
+    return Check(
+        "freshness_regimes",
+        Severity.OK,
+        f"ends {hi.date()}, stress covered: {covered or 'none'}",
+        detail,
+    )
+
+
+def _check_calendar_gaps(df: pd.DataFrame, symbol: Symbol) -> Check:
+    cal_code = _calendar_code(symbol)
+    if cal_code is None:
+        return Check("calendar_gaps", Severity.OK, "no exchange calendar for market — skipped")
+    try:
+        import exchange_calendars as ec
+
+        cal = ec.get_calendar(cal_code)
+        present = set(df["ts"].dt.tz_convert("UTC").dt.date)
+        # Clamp to the calendar's own coverage so history older than the calendar
+        # (e.g. a 1950-start series vs XNYS from 2006) still checks the overlap
+        # instead of skipping wholesale.
+        lo = max(min(present), cal.first_session.date())
+        hi = min(max(present), cal.last_session.date())
+        if lo > hi:
+            return Check("calendar_gaps", Severity.OK, "no overlap with calendar range — skipped")
+        sessions = cal.sessions_in_range(lo, hi)
+        expected = {s.date() for s in sessions}
+        present = {d for d in present if lo <= d <= hi}
+    except Exception as exc:  # calendar lookup is best-effort
+        return Check("calendar_gaps", Severity.OK, f"calendar check skipped ({exc})")
+
+    missing = expected - present
+    extra = present - expected  # bars on non-session days (weekend/holiday)
+    detail = {
+        "calendar": cal_code,
+        "expected_sessions": len(expected),
+        "missing": len(missing),
+        "extra_nonsession_bars": len(extra),
+    }
+    if expected and len(missing) > 0.02 * len(expected):
+        return Check(
+            "calendar_gaps",
+            Severity.WARN,
+            f"{len(missing)} missing sessions ({len(missing) / len(expected):.1%} of {cal_code}) — holes in series",
+            detail,
+        )
+    if extra:
+        return Check(
+            "calendar_gaps",
+            Severity.WARN,
+            f"{len(extra)} bars on non-trading days — bad timestamps / wrong calendar",
+            detail,
+        )
+    return Check("calendar_gaps", Severity.OK, f"aligned to {cal_code} sessions", detail)
+
+
+def _calendar_code(symbol: Symbol) -> str | None:
+    try:
+        cfg = market_config(symbol.market_full)
+    except Exception:
+        return None
+    code = cfg.get("calendar")
+    return str(code) if code else None
+
+
+def _longest_equal_run(arr: npt.NDArray[Any]) -> int:
+    if len(arr) == 0:
+        return 0
+    longest = run = 1
+    for i in range(1, len(arr)):
+        run = run + 1 if arr[i] == arr[i - 1] else 1
+        longest = max(longest, run)
+    return longest

@@ -1,0 +1,138 @@
+"""Verify YahooChartSource parses the v8 chart JSON correctly. No network — patches requests.get."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from unittest.mock import Mock, patch
+
+import pandas as pd
+import pytest
+import requests
+
+from quant.core.symbols import Symbol
+from quant.data.sources.yahoo_chart_src import YahooChartSource
+
+_START = datetime(2024, 1, 1, tzinfo=UTC)
+_END = datetime(2024, 1, 10, tzinfo=UTC)
+
+
+def _payload(timestamp, o, h, low, c, v) -> dict:  # type: ignore[no-untyped-def]
+    return {
+        "chart": {
+            "result": [
+                {
+                    "meta": {"symbol": "AAPL", "currency": "USD"},
+                    "timestamp": timestamp,
+                    "indicators": {
+                        "quote": [{"open": o, "high": h, "low": low, "close": c, "volume": v}]
+                    },
+                }
+            ],
+            "error": None,
+        }
+    }
+
+
+def _resp(payload: dict) -> Mock:
+    m = Mock()
+    m.json.return_value = payload
+    m.raise_for_status.return_value = None
+    return m
+
+
+def _ts(*days: int) -> list[int]:
+    return [int(datetime(2024, 1, d, tzinfo=UTC).timestamp()) for d in days]
+
+
+def test_fetch_bars_normalizes_shape() -> None:
+    payload = _payload(
+        _ts(2, 3, 4),
+        o=[185.0, 186.0, 187.0],
+        h=[186.0, 187.0, 188.0],
+        low=[184.0, 185.0, 186.0],
+        c=[185.5, 186.5, 187.5],
+        v=[1_000_000, 1_100_000, 1_200_000],
+    )
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
+    assert len(df) == 3
+    assert df["ts"].dt.tz is not None
+    assert df["close"].iloc[0] == 185.5
+
+
+def test_fetch_bars_drops_null_bars() -> None:
+    payload = _payload(
+        _ts(2, 3, 4, 5),
+        o=[185.0, None, 187.0, 188.0],
+        h=[186.0, None, 188.0, 189.0],
+        low=[184.0, None, 186.0, 187.0],
+        c=[185.5, None, 187.5, 188.5],
+        v=[1_000_000, None, 1_200_000, 1_300_000],
+    )
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert len(df) == 3  # the all-null halted bar is gone
+    assert df["close"].tolist() == [185.5, 187.5, 188.5]
+
+
+def test_fetch_bars_empty_result() -> None:
+    payload = {"chart": {"result": None, "error": None}}
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert df.empty
+    assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
+
+
+def test_falls_back_from_query1_to_query2() -> None:
+    payload = _payload(_ts(2), o=[185.0], h=[186.0], low=[184.0], c=[185.5], v=[1_000_000])
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get",
+        side_effect=[requests.RequestException("query1 down"), _resp(payload)],
+    ) as g:
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert g.call_count == 2
+    assert len(df) == 1
+
+
+def test_raises_when_all_hosts_fail() -> None:
+    with (
+        patch(
+            "quant.data.sources.yahoo_chart_src.requests.get",
+            side_effect=requests.RequestException("down"),
+        ),
+        pytest.raises(RuntimeError),
+    ):
+        YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+
+
+def test_daily_ts_floored_to_session_date() -> None:
+    # v8 stamps daily bars at the session open (14:30 UTC for US equities); the
+    # source must floor them to midnight so they key like YFinanceSource in DuckDB.
+    open_ts = int(datetime(2024, 1, 2, 14, 30, tzinfo=UTC).timestamp())
+    payload = _payload([open_ts], o=[185.0], h=[186.0], low=[184.0], c=[185.5], v=[1_000_000])
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02", tz="UTC")
+
+
+def test_intraday_ts_not_floored() -> None:
+    bar_ts = int(datetime(2024, 1, 2, 14, 30, tzinfo=UTC).timestamp())
+    payload = _payload([bar_ts], o=[185.0], h=[186.0], low=[184.0], c=[185.5], v=[1_000_000])
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(
+            Symbol.parse("us.stock.AAPL"), start=_START, end=_END, timeframe="1h"
+        )
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02 14:30", tz="UTC")
+
+
+def test_fetch_bars_rejects_unsupported_market() -> None:
+    with pytest.raises(ValueError):
+        YahooChartSource().fetch_bars(Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END)
+
+
+def test_fetch_bars_invalid_timeframe() -> None:
+    with pytest.raises(ValueError):
+        YahooChartSource().fetch_bars(
+            Symbol.parse("us.stock.AAPL"), start=_START, end=_END, timeframe="tick"
+        )

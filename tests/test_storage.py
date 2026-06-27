@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import pandas as pd
 
 from quant.core.symbols import Symbol
+from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.data.storage.parquet_store import ParquetStore
 
@@ -55,3 +56,29 @@ def test_parquet_roundtrip(tmp_path) -> None:  # type: ignore[no-untyped-def]
     store.write_bars(sym, "1d", _sample_df())
     df = store.read_bars(sym, "1d")
     assert len(df) == 3
+
+
+def test_csv_roundtrip_and_dedup(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = CsvBarStore(root=tmp_path)
+    sym = Symbol.parse("us.stock.AAPL")
+    n = store.write_bars(sym, "1d", _sample_df())
+    assert n == 3
+    df = store.read_bars(sym, "1d")
+    assert len(df) == 3
+    assert df["ts"].dt.tz is not None  # parsed back as tz-aware UTC
+    assert df["close"].tolist() == [100.5, 101.5, 102.5]
+    # append-only dedup on ts (idempotent re-write)
+    store.write_bars(sym, "1d", _sample_df())
+    assert len(store.read_bars(sym, "1d")) == 3
+
+
+def test_csv_time_window_and_coverage(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = CsvBarStore(root=tmp_path)
+    sym = Symbol.parse("us.stock.AAPL")
+    assert store.coverage(sym, "1d") == (None, None)  # empty
+    store.write_bars(sym, "1d", _sample_df())
+    lo, hi = store.coverage(sym, "1d")
+    assert lo == datetime(2024, 1, 2, tzinfo=UTC)
+    assert hi == datetime(2024, 1, 4, tzinfo=UTC)
+    windowed = store.read_bars(sym, "1d", start=datetime(2024, 1, 3, tzinfo=UTC))
+    assert len(windowed) == 2

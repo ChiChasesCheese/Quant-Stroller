@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 from loguru import logger
@@ -11,9 +11,9 @@ from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.yfinance_src import YFinanceSource
+from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.data.storage.parquet_store import ParquetStore
-
 
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
@@ -36,9 +36,11 @@ def ingest(
     parquet: ParquetStore | None = None,
     crypto_exchange: str | None = None,
 ) -> pd.DataFrame:
-    end = end or datetime.now(tz=timezone.utc)
+    end = end or datetime.now(tz=UTC)
     source = source or default_source_for(symbol, crypto_exchange=crypto_exchange)
-    logger.info("Fetching {} {} {} via {}", symbol, timeframe, f"{start.date()}→{end.date()}", source.name)
+    logger.info(
+        "Fetching {} {} {} via {}", symbol, timeframe, f"{start.date()}→{end.date()}", source.name
+    )
     df = source.fetch_bars(symbol, start=start, end=end, timeframe=timeframe)
     if df.empty:
         logger.warning("No bars returned for {}", symbol)
@@ -52,3 +54,62 @@ def ingest(
         parquet.write_bars(symbol, timeframe, df)
 
     return df
+
+
+def load_bars(
+    symbol: Symbol,
+    start: datetime,
+    end: datetime | None = None,
+    timeframe: str = "1d",
+    source: DataSource | None = None,
+    store: BarStore | None = None,
+    crypto_exchange: str | None = None,
+) -> pd.DataFrame:
+    """Return bars for [start, end], fetching only the ranges not already in ``store``.
+
+    Incremental cache: looks at what's already stored for (symbol, timeframe) and
+    fetches just the *head* gap (before the earliest stored bar) and the *tail* gap
+    (after the latest), then reads the full window back from the store. A second
+    call over an already-covered range hits zero network — this is what lets repeated
+    backtests / 12h agent runs reuse persisted data instead of re-requesting it.
+
+    ``store`` is any :class:`~quant.data.storage.base.BarStore` — DuckDBStore (default,
+    local query) or CsvBarStore (git-persisted ``data-cache`` branch for cross-run reuse
+    in ephemeral cloud sandboxes).
+
+    Coverage is tracked as a single [min, max] span of *stored bars*, so it assumes the
+    stored series is contiguous. That holds when callers extend monotonically outward
+    (same/earlier ``start``, only-advancing ``end`` — the usual "fixed history, append
+    new days" pattern). Loading two disjoint windows then a spanning one would leave an
+    internal hole unfetched; re-ingest that range explicitly via :func:`ingest`.
+
+    Edge dead-zones: because coverage is the data span, a requested ``start`` that
+    predates the first available bar (or an ``end`` past the last) re-issues a small
+    boundary fetch every call — it returns empty on non-trading edges, so the cache stays
+    correct, but it isn't strictly zero-network. Pass edges on real trading days to avoid
+    it, or add request-envelope tracking to the store for true zero-network reuse.
+    """
+    end = end or datetime.now(tz=UTC)
+    store = store or DuckDBStore()
+    have_min, have_max = store.coverage(symbol, timeframe)
+
+    gaps: list[tuple[datetime, datetime]] = []
+    if have_min is None or have_max is None:
+        gaps.append((start, end))
+    else:
+        if start < have_min:
+            gaps.append((start, have_min))
+        if end > have_max:
+            gaps.append((have_max, end))
+
+    if gaps:
+        source = source or default_source_for(symbol, crypto_exchange=crypto_exchange)
+        for lo, hi in gaps:
+            logger.info("Cache miss {} {}: fetching {}→{}", symbol, timeframe, lo.date(), hi.date())
+            fetched = source.fetch_bars(symbol, start=lo, end=hi, timeframe=timeframe)
+            if not fetched.empty:
+                store.write_bars(symbol, timeframe, fetched)
+    else:
+        logger.debug("Cache hit {} {} {}→{}", symbol, timeframe, start.date(), end.date())
+
+    return store.read_bars(symbol, timeframe, start=start, end=end)

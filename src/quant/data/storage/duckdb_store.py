@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -60,7 +60,9 @@ class DuckDBStore:
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> pd.DataFrame:
-        query = "SELECT ts, open, high, low, close, volume FROM bars WHERE symbol = ? AND timeframe = ?"
+        query = (
+            "SELECT ts, open, high, low, close, volume FROM bars WHERE symbol = ? AND timeframe = ?"
+        )
         params: list[object] = [str(symbol), timeframe]
         if start is not None:
             query += " AND ts >= ?"
@@ -71,6 +73,20 @@ class DuckDBStore:
         query += " ORDER BY ts"
         return self._con.execute(query, params).df()
 
+    def coverage(self, symbol: Symbol, timeframe: str) -> tuple[datetime | None, datetime | None]:
+        """Earliest and latest stored ts for (symbol, timeframe); (None, None) if empty.
+
+        Used by incremental ingest to decide which date ranges still need fetching."""
+        row = self._con.execute(
+            "SELECT min(ts), max(ts) FROM bars WHERE symbol = ? AND timeframe = ?",
+            [str(symbol), timeframe],
+        ).fetchone()
+        if row is None or row[0] is None:
+            return (None, None)
+        # DuckDB returns TIMESTAMPTZ in the local session tz; normalize to UTC so
+        # callers can mix these bounds with UTC datetimes (the repo-wide convention).
+        return (row[0].astimezone(UTC), row[1].astimezone(UTC))
+
     def symbols(self) -> list[str]:
         rows = self._con.execute("SELECT DISTINCT symbol FROM bars ORDER BY symbol").fetchall()
         return [r[0] for r in rows]
@@ -78,7 +94,7 @@ class DuckDBStore:
     def close(self) -> None:
         self._con.close()
 
-    def __enter__(self) -> "DuckDBStore":
+    def __enter__(self) -> DuckDBStore:
         return self
 
     def __exit__(self, *exc: object) -> None:

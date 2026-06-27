@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
-from quant.data.ingest import default_source_for, ingest
+from quant.data.ingest import default_source_for, ingest, load_bars
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.yfinance_src import YFinanceSource
+from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 
 
@@ -30,7 +31,11 @@ class _StubSource(DataSource):
         return pd.DataFrame(
             {
                 "ts": idx,
-                "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.5, "volume": 1000,
+                "open": 100.0,
+                "high": 101.0,
+                "low": 99.0,
+                "close": 100.5,
+                "volume": 1000,
             }
         )
 
@@ -55,8 +60,8 @@ def test_ingest_persists_to_duckdb(tmp_path) -> None:  # type: ignore[no-untyped
     sym = Symbol.parse("us.stock.AAPL")
     df = ingest(
         sym,
-        start=datetime(2024, 1, 2, tzinfo=timezone.utc),
-        end=datetime(2024, 1, 10, tzinfo=timezone.utc),
+        start=datetime(2024, 1, 2, tzinfo=UTC),
+        end=datetime(2024, 1, 10, tzinfo=UTC),
         source=_StubSource(),
         duck=store,
     )
@@ -64,3 +69,81 @@ def test_ingest_persists_to_duckdb(tmp_path) -> None:  # type: ignore[no-untyped
     read = store.read_bars(sym, "1d")
     assert len(read) == len(df)
     store.close()
+
+
+class _RecordingSource(DataSource):
+    """Returns one midnight-UTC daily bar per calendar day in [start, end] and
+    records every range it was asked to fetch, so tests can assert cache behavior."""
+
+    name = "recording"
+    supported_markets = ("us.stock",)
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[datetime, datetime]] = []
+
+    def fetch_bars(
+        self,
+        symbol: Symbol,
+        start: datetime,
+        end: datetime,
+        timeframe: str = "1d",
+    ) -> pd.DataFrame:
+        self.calls.append((start, end))
+        idx = pd.date_range(start, end, freq="D", tz="UTC").normalize()
+        return pd.DataFrame(
+            {"ts": idx, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}
+        )
+
+
+def test_load_bars_is_incremental(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = DuckDBStore(path=tmp_path / "cache.duckdb")
+    sym = Symbol.parse("us.stock.AAPL")
+    src = _RecordingSource()
+    jan = lambda d: datetime(2024, 1, d, tzinfo=UTC)  # noqa: E731
+
+    # 1) cold cache → one fetch for the whole window
+    df1 = load_bars(sym, start=jan(1), end=jan(10), source=src, store=store)
+    assert len(src.calls) == 1
+    assert len(df1) == 10
+
+    # 2) identical window → cache hit, zero new fetches
+    df2 = load_bars(sym, start=jan(1), end=jan(10), source=src, store=store)
+    assert len(src.calls) == 1
+    assert len(df2) == 10
+
+    # 3) extend the tail → only the tail gap is fetched, not the whole window
+    df3 = load_bars(sym, start=jan(1), end=jan(20), source=src, store=store)
+    assert len(src.calls) == 2
+    tail_lo, tail_hi = src.calls[1]
+    assert tail_lo == jan(10)  # gap starts at prior max, not at jan(1)
+    assert tail_hi == jan(20)
+    assert len(df3) == 20
+    store.close()
+
+
+def test_load_bars_persists_across_store_instances(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # Proves the cross-run cache property: a fresh CsvBarStore on the same on-disk
+    # root (as a new cloud run would see after checking out the data-cache branch)
+    # reuses persisted bars instead of re-fetching.
+    root = tmp_path / "market_data"
+    sym = Symbol.parse("us.stock.AAPL")
+    jan = lambda d: datetime(2024, 1, d, tzinfo=UTC)  # noqa: E731
+
+    src1 = _RecordingSource()
+    df1 = load_bars(sym, start=jan(1), end=jan(10), source=src1, store=CsvBarStore(root=root))
+    assert len(src1.calls) == 1
+    assert len(df1) == 10
+    assert (root / "us" / "stock" / "AAPL" / "1d" / "bars.csv").exists()
+
+    # new run, fresh store instance, same root → cache hit, zero network
+    src2 = _RecordingSource()
+    df2 = load_bars(sym, start=jan(1), end=jan(10), source=src2, store=CsvBarStore(root=root))
+    assert len(src2.calls) == 0
+    assert len(df2) == 10
+
+    # new run, extend tail → only the gap is fetched
+    src3 = _RecordingSource()
+    df3 = load_bars(sym, start=jan(1), end=jan(20), source=src3, store=CsvBarStore(root=root))
+    assert len(src3.calls) == 1
+    assert src3.calls[0][0] == jan(10)
+    assert len(df3) == 20

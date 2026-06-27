@@ -1,0 +1,155 @@
+"""Tests for the data-quality / bias audit module."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.core.symbols import Symbol
+from quant.data.quality import (
+    DataQualityError,
+    Severity,
+    audit_bars,
+    audit_universe,
+    min_detectable_sharpe,
+)
+
+
+def _bars_from_close(idx: pd.DatetimeIndex, close: np.ndarray) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "ts": idx,
+            "open": close,
+            "high": close * 1.005,
+            "low": close * 0.995,
+            "close": close,
+            "volume": np.full(len(close), 1e6),
+        }
+    )
+
+
+def _clean(years: float = 6.0, start: str = "2018-01-01", seed: int = 0) -> pd.DataFrame:
+    n = int(years * 252)
+    idx = pd.bdate_range(start, periods=n, tz="UTC")
+    rng = np.random.default_rng(seed)
+    close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, n))
+    return _bars_from_close(idx, close)
+
+
+def test_clean_bars_all_ok() -> None:
+    rep = audit_bars(_clean(6))  # symbol=None → calendar check skipped
+    assert rep.ok
+    assert rep.worst is Severity.OK
+
+
+def test_empty_fails() -> None:
+    rep = audit_bars(pd.DataFrame())
+    assert not rep.ok
+    assert rep.checks[0].name == "schema"
+
+
+def test_missing_column_fails() -> None:
+    df = _clean(6).drop(columns=["volume"])
+    rep = audit_bars(df)
+    assert not rep.ok
+
+
+def test_ohlc_violation_fails() -> None:
+    df = _clean(6)
+    df.loc[df.index[10], "high"] = df.loc[df.index[10], "low"] - 1.0  # high < low
+    rep = audit_bars(df)
+    assert not rep.ok
+    ohlc = next(c for c in rep.checks if c.name == "ohlc_sanity")
+    assert ohlc.severity is Severity.FAIL
+
+
+def test_constant_series_fails() -> None:
+    idx = pd.bdate_range("2018-01-01", periods=1000, tz="UTC")
+    rep = audit_bars(_bars_from_close(idx, np.full(1000, 100.0)))
+    assert not rep.ok
+    assert any(c.name == "constant_series" and c.severity is Severity.FAIL for c in rep.checks)
+
+
+def test_short_sample_fails_and_raises() -> None:
+    rep = audit_bars(_clean(1.0))  # ~1 year
+    sample = next(c for c in rep.checks if c.name == "sample_size")
+    assert sample.severity is Severity.FAIL
+    assert not rep.ok
+    with pytest.raises(DataQualityError):
+        rep.raise_if_failed()
+
+
+def test_outlier_returns_warn() -> None:
+    df = _clean(6)
+    # double one close vs its neighbor → |log-return| ≈ 0.69 > 0.5
+    df.loc[df.index[500], ["open", "close"]] = df.loc[df.index[499], "close"] * 2.0
+    df.loc[df.index[500], "high"] = df.loc[df.index[500], "close"] * 1.005
+    df.loc[df.index[500], "low"] = df.loc[df.index[500], "close"] * 0.995
+    rep = audit_bars(df)
+    out = next(c for c in rep.checks if c.name == "outliers")
+    assert out.severity is Severity.WARN
+    assert out.detail["n_outliers"] >= 1
+
+
+def test_staleness_warn() -> None:
+    idx = pd.bdate_range("2018-01-01", periods=1500, tz="UTC")
+    rng = np.random.default_rng(1)
+    close = 100 * np.cumprod(1 + rng.normal(0, 0.01, 1500))
+    close[200:210] = close[199]  # 11 identical consecutive closes
+    rep = audit_bars(_bars_from_close(idx, close))
+    stale = next(c for c in rep.checks if c.name == "staleness")
+    assert stale.severity is Severity.WARN
+
+
+def test_truncated_source_warn() -> None:
+    # 13y history that stops in ~2017 — the vijinho/sp500-ends-2018 failure mode
+    rep = audit_bars(_clean(years=13, start="2005-01-01"))
+    fresh = next(c for c in rep.checks if c.name == "freshness_regimes")
+    assert fresh.severity is Severity.WARN
+    assert "GFC-2008" in fresh.detail["stress_regimes_covered"]
+
+
+def test_min_detectable_sharpe() -> None:
+    assert min_detectable_sharpe(4.0) == pytest.approx(1.96 / 2.0, rel=1e-6)
+    assert min_detectable_sharpe(0.0) == float("inf")
+
+
+def test_report_to_dict_and_format() -> None:
+    rep = audit_bars(_clean(6), symbol=Symbol.parse("us.stock.SPY"))
+    d = rep.to_dict()
+    assert d["symbol"] == "us.stock.SPY"
+    assert d["ok"] is True
+    assert isinstance(d["checks"], list)
+    assert "SPY" in rep.format()
+
+
+def test_calendar_gaps_detects_missing_session() -> None:
+    import exchange_calendars as ec
+
+    cal = ec.get_calendar("XNYS")
+    sessions = cal.sessions_in_range("2020-01-01", "2022-01-01")
+    idx = pd.DatetimeIndex(sessions).tz_localize("UTC")
+    close = 100 + np.arange(len(idx), dtype=float)
+    df = _bars_from_close(idx, close)
+    sym = Symbol.parse("us.stock.AAPL")
+
+    clean = next(c for c in audit_bars(df, symbol=sym).checks if c.name == "calendar_gaps")
+    assert clean.severity is Severity.OK
+
+    # punch out 30 sessions → missing-session WARN
+    holed = df.iloc[:-30]
+    holed = pd.concat([df.iloc[:100], df.iloc[130:]]).reset_index(drop=True)
+    rep = next(c for c in audit_bars(holed, symbol=sym).checks if c.name == "calendar_gaps")
+    assert rep.severity is Severity.WARN
+
+
+def test_audit_universe_flags_small_and_survivorship() -> None:
+    frames = {
+        "us.stock.AAPL": _clean(6, seed=1),
+        "us.stock.MSFT": _clean(6, seed=2),
+    }
+    reports, universe = audit_universe(frames)
+    assert len(reports) == 2
+    assert any(c.name == "universe_size" and c.severity is Severity.WARN for c in universe)
+    assert any(c.name == "survivorship" and c.severity is Severity.WARN for c in universe)

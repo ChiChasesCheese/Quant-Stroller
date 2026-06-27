@@ -1,0 +1,123 @@
+"""Yahoo Finance v8 chart endpoint data source for US equities.
+
+Talks to ``query{1,2}.finance.yahoo.com/v8/finance/chart`` directly over plain
+``requests`` instead of going through the ``yfinance`` library. yfinance's
+crumb/cookie handshake gets HTTP 429'd under light load; the raw v8 JSON
+endpoint only needs a browser ``User-Agent`` and is not rate-limited the same
+way. Single JSON host, no API key — easy to allowlist in a locked-down sandbox."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import pandas as pd
+import requests  # type: ignore[import-untyped]
+
+from quant.core.symbols import Symbol
+from quant.data.base import DataSource
+
+# Yahoo v8 interval tokens. Mirrors YFinanceSource so timeframes are swappable.
+_TF_MAP = {
+    "1m": "1m",
+    "5m": "5m",
+    "15m": "15m",
+    "1h": "60m",
+    "1d": "1d",
+    "1w": "1wk",
+}
+
+_HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
+_COLS = ["ts", "open", "high", "low", "close", "volume"]
+
+
+class YahooChartSource(DataSource):
+    name = "yahoo_chart"
+    supported_markets = ("us.stock",)
+
+    def __init__(self, timeout: float = 15.0) -> None:
+        self.timeout = timeout
+
+    def fetch_bars(
+        self,
+        symbol: Symbol,
+        start: datetime,
+        end: datetime,
+        timeframe: str = "1d",
+    ) -> pd.DataFrame:
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full}")
+        interval = _TF_MAP.get(timeframe)
+        if interval is None:
+            raise ValueError(f"Unsupported timeframe: {timeframe}")
+
+        params = {
+            "period1": _epoch(start),
+            "period2": _epoch(end),
+            "interval": interval,
+            "events": "div,splits",
+        }
+        payload = self._get(symbol.code, params)
+        df = self._parse(payload)
+        # Daily/weekly v8 bars are stamped at the session open (e.g. 14:30 UTC for
+        # US equities). Floor to the trading-date midnight (UTC) so they key
+        # identically to YFinanceSource in DuckDB — otherwise the same bar from the
+        # two sources double-writes under different ts. Intraday bars keep their time.
+        if timeframe in {"1d", "1w"} and not df.empty:
+            df["ts"] = df["ts"].dt.normalize()
+        return df
+
+    def _get(self, code: str, params: dict[str, object]) -> dict[str, Any]:
+        """Hit v8 chart; fall back from query1 to query2 on transport error."""
+        last_err: Exception | None = None
+        for host in _HOSTS:
+            url = f"https://{host}/v8/finance/chart/{code}"
+            try:
+                resp = requests.get(
+                    url, params=params, headers={"User-Agent": _UA}, timeout=self.timeout
+                )
+                resp.raise_for_status()
+                data: dict[str, Any] = resp.json()
+                return data
+            except requests.RequestException as exc:  # network / 4xx / 5xx
+                last_err = exc
+        raise RuntimeError(f"Yahoo v8 chart unreachable for {code}: {last_err}")
+
+    @staticmethod
+    def _parse(payload: dict[str, Any]) -> pd.DataFrame:
+        chart = payload.get("chart") or {}
+        if chart.get("error"):
+            raise ValueError(f"Yahoo v8 chart error: {chart['error']}")
+        results = chart.get("result")
+        if not results:
+            return _empty()
+        result = results[0]
+        timestamps = result.get("timestamp") or []
+        if not timestamps:
+            return _empty()
+        quote = result["indicators"]["quote"][0]
+
+        df = pd.DataFrame(
+            {
+                "ts": pd.to_datetime(timestamps, unit="s", utc=True),
+                "open": quote.get("open"),
+                "high": quote.get("high"),
+                "low": quote.get("low"),
+                "close": quote.get("close"),
+                "volume": quote.get("volume"),
+            }
+        )
+        # Yahoo emits null OHLC for halted/non-trading bars — drop them.
+        df = df.dropna(subset=["open", "high", "low", "close"])
+        return df[_COLS].sort_values("ts").reset_index(drop=True)
+
+
+def _epoch(dt: datetime) -> int:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return int(dt.timestamp())
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=_COLS)
