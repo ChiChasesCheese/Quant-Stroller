@@ -33,7 +33,6 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -88,6 +87,8 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **VRP timing on US equity basket, long-only（2026-06-27 routine, branch `agent/research-2026-06-27-vrp-timing`）** —— 实测 basket SPY/QQQ/IWM 1995→2026 5-fold OOS Sharpe **mean 0.553 / worst 0.180**，远未及 ≥1.0；与 buy-and-hold **相关 0.855**，与 SMA crossover 0.66~0.69，不是 diversifier；2008 GFC 防御性是真的（VRP +0.40 vs BH −0.44）但 2022 仍负（−0.39 vs −0.86），不满足"防御 headline → 2022 实测正贡献"的硬门。本质同 vol-managed 失败族 —— long-only 单边市场择时 overlay 与多头书机械相关。**Factor + Strategy 代码已落地、176 测试全绿、可作下游 sleeve/regime 信号复用**。**重做的唯一前置**：(a) long-short 引擎落地后跑 long-short 变体（BTZ 2009 原文做法），或 (b) 多 sleeve 组合层级验证。详见 `research/rejected/vrp_timing.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-27（C2 VRP timing 探索后 REJECT，落地了可复用 Factor/Strategy 代码作下游研究的 primitives）。_
