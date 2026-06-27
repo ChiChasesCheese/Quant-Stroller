@@ -34,11 +34,11 @@ class BTEngine:
         df["entry"] = sig.long_entries.astype(int).values
         df["exit"] = sig.long_exits.astype(int).values
 
-        class SignalFeed(bt.feeds.PandasData):
+        class SignalFeed(bt.feeds.PandasData):  # type: ignore[misc]  # backtrader untyped
             lines = ("entry", "exit")
             params = (("entry", -1), ("exit", -1))
 
-        class _Strat(bt.Strategy):
+        class _Strat(bt.Strategy):  # type: ignore[misc]  # backtrader untyped
             def __init__(self) -> None:
                 self.order: bt.Order | None = None
                 self.equity: list[tuple[pd.Timestamp, float]] = []
@@ -59,8 +59,8 @@ class BTEngine:
         result = cerebro.run()
         strat = result[0]
 
-        if not strat.equity:  # type: ignore[attr-defined]
+        if not strat.equity:
             return BacktestResult(equity=pd.Series(dtype=float), returns=pd.Series(dtype=float))
-        ts_list, vals = zip(*strat.equity, strict=False)  # type: ignore[attr-defined]
+        ts_list, vals = zip(*strat.equity, strict=False)
         equity = pd.Series(vals, index=pd.DatetimeIndex(ts_list), name="equity")
         return compute_metrics(equity, periods_per_year=periods_per_year)

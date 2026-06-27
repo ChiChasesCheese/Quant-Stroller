@@ -24,6 +24,7 @@ entries/exits — the ``GridEngine`` consumes it directly.
 from __future__ import annotations
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from quant.strategy.base import Signal, Strategy
@@ -52,11 +53,11 @@ class GridStrategy(Strategy):
         self.trend_period = int(trend_period)
         self.below_trend_scale = float(below_trend_scale)
 
-    def levels(self) -> np.ndarray:
+    def levels(self) -> npt.NDArray[np.float64]:
         """Geometric levels from lower to upper inclusive, length = num_grids + 1."""
         return np.geomspace(self.lower, self.upper, self.num_grids + 1)
 
-    def _grids_held(self, close: np.ndarray) -> np.ndarray:
+    def _grids_held(self, close: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """How many grid 'slots' are held at each bar, in [0, num_grids]."""
         levels = self.levels()
         idx = np.searchsorted(levels, close, side="right") - 1

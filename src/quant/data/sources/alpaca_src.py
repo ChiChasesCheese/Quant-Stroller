@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import cast
 
 import pandas as pd
 
@@ -42,6 +43,7 @@ class AlpacaDataSource(DataSource):
     ) -> pd.DataFrame:
         if not self.supports(symbol):
             raise ValueError(f"{self.name} does not support {symbol.market_full}")
+        from alpaca.data.models import BarSet
         from alpaca.data.requests import CryptoBarsRequest, StockBarsRequest
         from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
 
@@ -59,17 +61,17 @@ class AlpacaDataSource(DataSource):
         tf = TimeFrame(amt, unit)
 
         if symbol.market_full == "us.stock":
-            req = StockBarsRequest(
+            stock_req = StockBarsRequest(
                 symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
             )
-            resp = self._stock.get_stock_bars(req)
+            resp = self._stock.get_stock_bars(stock_req)
         else:
-            req = CryptoBarsRequest(
+            crypto_req = CryptoBarsRequest(
                 symbol_or_symbols=symbol.code, timeframe=tf, start=start, end=end
             )
-            resp = self._crypto.get_crypto_bars(req)
+            resp = self._crypto.get_crypto_bars(crypto_req)
 
-        df = resp.df
+        df = cast(BarSet, resp).df
         if df is None or df.empty:
             return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
         df = df.reset_index()
