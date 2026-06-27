@@ -10,6 +10,19 @@ from __future__ import annotations
 import pandas as pd
 
 
+def first_announced(records: pd.DataFrame) -> pd.DataFrame:
+    """Collapse each period to its FIRST public report (earliest filed_date).
+
+    Event-driven signals like PEAD trade the *surprise* in the initial print, not
+    later 10-K/10-K-A restatements of the same period — so keep the earliest filing
+    per (ticker, concept, period_start, period_end)."""
+    return (
+        records.sort_values("filed_date")
+        .drop_duplicates(subset=["ticker", "concept", "period_start", "period_end"], keep="first")
+        .reset_index(drop=True)
+    )
+
+
 def select_duration(records: pd.DataFrame, *, min_days: int, max_days: int) -> pd.DataFrame:
     """Keep flow facts whose period length (period_end - period_start) falls in
     [min_days, max_days], plus all instant facts (no period_start, e.g. balance-sheet

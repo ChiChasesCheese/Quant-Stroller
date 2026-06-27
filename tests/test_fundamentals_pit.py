@@ -52,6 +52,19 @@ def test_select_duration_keeps_annual_and_instant() -> None:
     assert set(out["value"]) == {20.0, 100.0}  # annual flow + instant kept; quarterly dropped
 
 
+def test_first_announced_keeps_earliest_filing() -> None:
+    from quant.data.fundamentals.pit import first_announced
+
+    recs = pd.DataFrame([
+        _rec("AAA", "2024-03-31", "2024-05-01", 110),  # first print (10-Q)
+        _rec("AAA", "2024-03-31", "2024-10-31", 115),  # later restatement (10-K) — drop
+    ])
+    out = first_announced(recs)
+    assert len(out) == 1
+    assert out["value"].iloc[0] == 110.0  # surprise lives in the first print
+    assert str(out["filed_date"].iloc[0])[:10] == "2024-05-01"
+
+
 def test_unknown_mode_raises() -> None:
     with pytest.raises(ValueError):
         as_of_panel(
