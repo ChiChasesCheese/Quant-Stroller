@@ -32,18 +32,54 @@ def leaky_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
-        momentum_weights, {"close": _panel()}, family="mom", lookback=20, holding=5,
-        n_trials=3, ledger_root=tmp_path,
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
     )
     assert isinstance(res, ExperimentResult)
     assert res.verdict in {"PASS", "REJECT"}
     assert (tmp_path / f"{res.exp_id}.parquet").exists()  # ledgered
 
 
+def test_harness_exposes_trade_stats_from_oos_weights(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    stats = res.detail["trades"]  # trade-quality stats derived from realized OOS weights
+    assert set(stats) >= {
+        "n_trades",
+        "win_rate",
+        "profit_factor",
+        "expectancy",
+        "avg_bars",
+        "best",
+        "worst",
+    }
+    assert stats["n_trades"] > 0  # momentum holds names => some trades exist
+    assert 0.0 <= stats["win_rate"] <= 1.0
+    # gates/verdict are unchanged by the added derivation
+    assert res.detail["max_dd"] <= 0.0
+
+
 def test_harness_rejects_lookahead(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
-        leaky_weights, {"close": _panel()}, family="mom", lookback=20, holding=5,
-        n_trials=3, ledger_root=tmp_path,
+        leaky_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"
     assert any(g.name == "truncation_invariance" and g.severity.value == "fail" for g in res.gates)
@@ -53,8 +89,13 @@ def test_harness_rejects_corrupt_data(tmp_path) -> None:  # type: ignore[no-unty
     p = _panel()
     p.iloc[400, 0] = p.iloc[399, 0] * 6.0  # uncleaned spike reaching the harness
     res = run_experiment(
-        momentum_weights, {"close": p}, family="mom", lookback=20, holding=5,
-        n_trials=3, ledger_root=tmp_path,
+        momentum_weights,
+        {"close": p},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"
     assert any(g.name == "data_quality" and g.severity.value == "fail" for g in res.gates)

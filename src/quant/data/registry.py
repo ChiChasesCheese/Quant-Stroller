@@ -20,5 +20,9 @@ def source_for(market_full: str, mode: str) -> object:
     return _REGISTRY[key]()
 
 
+def is_registered(market_full: str, mode: str) -> bool:
+    return (market_full, mode) in _REGISTRY
+
+
 def clear() -> None:
     _REGISTRY.clear()

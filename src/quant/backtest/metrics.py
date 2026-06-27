@@ -19,6 +19,11 @@ class BacktestResult:
     sortino: float = 0.0
     max_drawdown: float = 0.0
     calmar: float = 0.0
+    max_drawdown_duration: int = 0
+    best_day: float = 0.0
+    worst_day: float = 0.0
+    avg_daily_return: float = 0.0
+    win_day_pct: float = 0.0
 
     def summary(self) -> dict[str, float]:
         return {
@@ -54,6 +59,16 @@ def compute_metrics(equity: pd.Series, periods_per_year: int = 252) -> BacktestR
     max_dd = float(dd.min())
     calmar = float(cagr / abs(max_dd)) if max_dd < 0 else 0.0
 
+    # Equity-curve metrics (no trade list needed — pure geometry on the curve).
+    max_dd_duration = _max_underwater_bars(equity)
+    if len(returns) > 0:
+        best_day = float(returns.max())
+        worst_day = float(returns.min())
+        avg_daily_return = float(returns.mean())
+        win_day_pct = float((returns > 0).mean())
+    else:
+        best_day = worst_day = avg_daily_return = win_day_pct = 0.0
+
     return BacktestResult(
         equity=equity,
         returns=returns,
@@ -63,4 +78,28 @@ def compute_metrics(equity: pd.Series, periods_per_year: int = 252) -> BacktestR
         sortino=sortino,
         max_drawdown=max_dd,
         calmar=calmar,
+        max_drawdown_duration=max_dd_duration,
+        best_day=best_day,
+        worst_day=worst_day,
+        avg_daily_return=avg_daily_return,
+        win_day_pct=win_day_pct,
     )
+
+
+def _max_underwater_bars(equity: pd.Series) -> int:
+    """Longest run of consecutive bars spent strictly below a prior peak.
+
+    A bar is "underwater" when equity is below the running maximum. The metric
+    is the length (in bars) of the longest such run; a trailing run that never
+    recovers by the end of the series counts as a truncated lower bound.
+    """
+    underwater = equity < equity.cummax()
+    longest = 0
+    current = 0
+    for flag in underwater.to_numpy():
+        if flag:
+            current += 1
+            longest = max(longest, current)
+        else:
+            current = 0
+    return int(longest)

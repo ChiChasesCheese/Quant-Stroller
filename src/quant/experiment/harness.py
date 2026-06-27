@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
+from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.data.quality import Severity
 from quant.experiment import ledger
 from quant.experiment.gates import (
@@ -40,9 +41,17 @@ def _oos_returns(
     embargo: int,
     n_folds: int,
     fee: float | pd.DataFrame,
-) -> pd.Series:
+) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]:
+    """Out-of-sample portfolio returns plus the realized OOS weight/return panels.
+
+    The weight panel is each fold's held positions (``w_test``) and the return
+    panel the same-day asset returns aligned to those weights; concatenated over
+    folds they feed ``trades_from_weights`` for trade-quality stats. No lookahead.
+    """
     close = bundle["close"]
     pieces: list[pd.Series] = []
+    weight_pieces: list[pd.DataFrame] = []
+    return_pieces: list[pd.DataFrame] = []
     rets = close.pct_change(fill_method=None)
     for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
         win = {k: v.loc[: test.max()] for k, v in bundle.items()}
@@ -54,9 +63,17 @@ def _oos_returns(
             cost = (dw * fee.reindex(index=dw.index, columns=dw.columns).fillna(0.0)).sum(axis=1)
         else:
             cost = dw.sum(axis=1) * fee
-        port = (w_test * rets.loc[test]).sum(axis=1) - cost
+        rets_test = rets.loc[test]
+        port = (w_test * rets_test).sum(axis=1) - cost
         pieces.append(port)
-    return pd.concat(pieces) if pieces else pd.Series(dtype=float)
+        weight_pieces.append(w_test)
+        return_pieces.append(rets_test)
+    if not pieces:
+        empty = pd.DataFrame()
+        return pd.Series(dtype=float), empty, empty
+    weights = pd.concat(weight_pieces).sort_index().fillna(0.0)
+    returns = pd.concat(return_pieces).reindex_like(weights).fillna(0.0)
+    return pd.concat(pieces), weights, returns
 
 
 def run_experiment(
@@ -82,9 +99,11 @@ def run_experiment(
         truncation_invariance_gate(signal_fn, bundle),
     ]
 
-    oos = _oos_returns(signal_fn, bundle, embargo, n_folds, fee)
+    oos, oos_weights, oos_asset_rets = _oos_returns(signal_fn, bundle, embargo, n_folds, fee)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
+    trades = trades_from_weights(oos_weights, oos_asset_rets)
+    trade_summary = trade_stats(trades)
     gates.append(deflated_sharpe_gate(oos, n_trials, periods_per_year=periods_per_year))
     gates.append(crowding_warn(family, root=ledger_root))
 
@@ -104,4 +123,10 @@ def run_experiment(
         },
         root=ledger_root,
     )
-    return ExperimentResult(exp_id, verdict, float(sharpe), gates, {"max_dd": metrics.max_drawdown})
+    return ExperimentResult(
+        exp_id,
+        verdict,
+        float(sharpe),
+        gates,
+        {"max_dd": metrics.max_drawdown, "trades": trade_summary},
+    )

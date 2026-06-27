@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import cast
 
 import pandas as pd
 from loguru import logger
 
 from quant.core.symbols import Symbol
+from quant.data import registry
 from quant.data.base import DataSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.yahoo_chart_src import YahooChartSource
@@ -18,15 +21,39 @@ from quant.data.storage.parquet_store import ParquetStore
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
 
+def register_default_sources() -> None:
+    """Install the builtin bar sources into the registry keyed by ``(market, "bars")``.
+
+    Idempotent and non-clobbering: an explicit prior registration for a market is left
+    in place, and the defaults are re-installed if the registry was cleared, so this
+    can be called lazily on every ``default_source_for`` without surprises.
+
+    YahooChartSource (v8 endpoint) over the yfinance lib for ``us.stock``: no 429s and it
+    keys identically to the committed ``market_data/`` baseline, so gap-fills don't mix
+    vendors into the cache. YFinanceSource stays available as an explicit choice. Crypto
+    markets resolve to a CCXTSource on the globally-reachable default exchange; the
+    per-call exchange override is applied in :func:`default_source_for`.
+    """
+    defaults: dict[str, Callable[[], object]] = {
+        "us.stock": YahooChartSource,
+        "crypto.spot": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
+        "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
+    }
+    for market, factory in defaults.items():
+        if not registry.is_registered(market, "bars"):
+            registry.register(market, "bars", factory)
+
+
 def default_source_for(symbol: Symbol, crypto_exchange: str | None = None) -> DataSource:
-    if symbol.market_full == "us.stock":
-        # YahooChartSource (v8 endpoint) over the yfinance lib: no 429s and it keys
-        # identically to the committed market_data/ baseline, so gap-fills don't mix
-        # vendors into the cache. YFinanceSource stays available as an explicit choice.
-        return YahooChartSource()
-    if symbol.market_full in {"crypto.spot", "crypto.perp"}:
-        return CCXTSource(exchange=crypto_exchange or DEFAULT_CRYPTO_EXCHANGE)
-    raise ValueError(f"No default data source for {symbol.market_full}")
+    register_default_sources()
+    if not registry.is_registered(symbol.market_full, "bars"):
+        raise ValueError(f"No default data source for {symbol.market_full}")
+    source = cast(DataSource, registry.source_for(symbol.market_full, "bars"))
+    # The crypto-exchange override only makes sense for exchange-backed sources; rebuild
+    # on the requested venue rather than the registered default.
+    if crypto_exchange is not None and isinstance(source, CCXTSource):
+        source = CCXTSource(exchange=crypto_exchange)
+    return source
 
 
 def ingest(

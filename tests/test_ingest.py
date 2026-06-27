@@ -50,6 +50,32 @@ def test_default_source_crypto() -> None:
     assert isinstance(s, CCXTSource)
 
 
+def test_default_source_crypto_exchange_override() -> None:
+    s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"), crypto_exchange="kraken")
+    assert isinstance(s, CCXTSource)
+    assert s.exchange == "kraken"
+
+
+def test_default_source_crypto_defaults_to_okx() -> None:
+    s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"))
+    assert isinstance(s, CCXTSource)
+    assert s.exchange == "okx"
+
+
+def test_default_source_routes_through_registry() -> None:
+    # Prove default_source_for is on the registry dispatch path (not a hardcoded
+    # if/else): an explicit registration for a market wins over the builtin default.
+    from quant.data import registry
+
+    sentinel = _StubSource()
+    registry.clear()
+    registry.register("us.stock", "bars", lambda: sentinel)
+    try:
+        assert default_source_for(Symbol.parse("us.stock.AAPL")) is sentinel
+    finally:
+        registry.clear()
+
+
 def test_default_source_unknown_market() -> None:
     with pytest.raises(ValueError):
         default_source_for(Symbol(market="mars", kind="stock", code="X"))
