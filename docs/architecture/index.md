@@ -60,20 +60,27 @@ flowchart TD
 
 ## seam 健康地图(本剖析的核心结论)
 
+> **更新(自主迭代后)**:下表的几条摩擦缝已被一轮 TDD 实现修掉,标 🔧 的是后来补上的。详见 [优化/高级架构](advanced.md) 的"已实现"标注。
+
 | 缝 | 文件 | 适配器数 | 深度 | 删除测试 | 诊断 |
 |---|---|---|---|---|---|
 | `DataSource` | `data/base.py` | 4(yf/yahoo/ccxt/alpaca) | 深 | 集中 | ✅ 真缝,健康 |
 | `BarStore` (Protocol) | `data/storage/base.py` | 3(duckdb/csv/parquet) | 深 | 集中 | ✅ 真缝,结构化类型用得漂亮 |
 | `FundamentalSource` | `data/fundamentals/base.py` | 1(EDGAR) | 深 | 集中 | 🟡 假想缝(就 1 个适配器),但底座对 |
-| `CostModel`(隐式) | `backtest/costs.py` | 2(flat/realistic) | 深 | 集中 | 🟡 是真缝,但还没抽成 ABC(藏在 `fee_bps: float\|DataFrame`) |
-| `Strategy` | `strategy/base.py` | 多(12 个策略) | 中 | 集中 | ⚠️ 健康,**但研究层完全不走它** |
-| `Factor` | `alpha/base.py` | ~1 | **浅** | **只是挪走** | ❌ 几乎没用,研究脚本各自手搓 zscore/rank |
-| `registry` | `data/registry.py` | 0 用户 | — | — | ❌ **孤儿**:建了但没接进 `ingest`,删了不影响任何东西 |
+| `BacktestEngine` 🔧 | `backtest/engine.py` | 2(VectorEngine + 注入式) | 深 | 集中 | ✅ **已抽出**:`_oos_returns` → `VectorEngine`,run_experiment 可换引擎 |
+| `PortfolioConstructor` 🔧 | `experiment/harness.py` `construct` 钩子 | 多(vol_target/turnover_blend/sizing…) | 深 | 集中 | ✅ **已接线**:构造器与 signal 复合,截断闸门自动验因果 |
+| `Feature` 🔧 | `alpha/features.py` | 多(cs_zscore/rank/neutralize/winsorize/lag) | 深 | 集中 | ✅ **已建**:把手搓的横截面特征工程集中,取代浅 `Factor` |
+| `CostModel`(隐式) | `backtest/costs.py` | 2(flat/realistic) | 深 | 集中 | 🟡 是真缝,但仍藏在 `fee_bps: float\|DataFrame`(故意不提拔,见 advanced 候选 3) |
+| `registry` 🔧 | `data/registry.py` | 已接入 `ingest` | — | 集中 | ✅ **已接线**:`default_source_for` 走注册表,孤儿消除 |
+| `Strategy` | `strategy/base.py` | 多(12 个策略) | 中 | 集中 | ⚠️ 单标的择时仍健康;研究层走横截面 chokepoint(两条线经引擎缝开始收敛) |
+| `Factor` | `alpha/base.py` | ~1 | **浅** | **只是挪走** | ⏳ 仍在,但新研究改用深 `Feature` 模块;`Factor` 可后续退役 |
 
 ## 三个最大的摩擦(详见 [优化/高级架构](advanced.md))
 
 1. **两个互不相通的世界**:`Strategy.signals→引擎`(单标的、entries/exits)和 `run_experiment(signal_fn: 面板→权重)`(横截面、闸门)**不共享任何东西** —— harness 只 import 了 `compute_metrics`,自己写了个 `_oos_returns` mini 回测,绕过了 Strategy/Factor/引擎。**本会话 10 个实验全走研究层,官方的 Strategy/引擎缝在研究里是死的。**
 2. **`Factor` 是浅模块**:研究信号在脚本里反复手搓 z-score/rank/中性化 —— 真正该有一个深的 **Feature/Signal** 模块把这块复杂度集中,却没有。
 3. **`registry` 孤儿 + `default_source_for` 硬编码**:缝建了一半没接上。
+
+> **进展(自主迭代后)**:#2 的 `Factor` 浅模块已由深 `Feature` 模块(`alpha/features.py`)解决;#3 的 `registry` 孤儿已接进 `ingest`;#1 的"两个世界"开始收敛 —— `_oos_returns` 已抽成 `BacktestEngine` 缝(`backtest/engine.py`),回测逻辑只剩一处、可换引擎。新增能力还包括 `portfolio/`(协方差/构造/sizing)、`model/`(IC 加权/ridge 组合)、`backtest/report.py`(freqtrade 风格报表)、`experiment/search.py`(带 DSR 纪律的参数搜索)。全程 TDD,mypy/ruff 0。
 
 下一页:[当前架构与数据流](data-flow.md) —— 把这两个世界的真实数据流画清楚。

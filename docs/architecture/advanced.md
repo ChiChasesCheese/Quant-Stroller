@@ -1,6 +1,15 @@
 # 优化/高级架构
 
-> 这页是"高级版本"的设计 —— 把 [seam 剖析](seams.md) 找到的摩擦,变成具体的**加深(deepening)提案**:每个都给 before/after + 可落地的实现草图 + 删除测试论证。⚠️ 这些是**提案**,不是已实现;代码草图是设计示意,供你检验和讨论,不是现有代码。
+> 这页是"高级版本"的设计 —— 把 [seam 剖析](seams.md) 找到的摩擦,变成具体的**加深(deepening)提案**:每个都给 before/after + 可落地的实现草图 + 删除测试论证。
+
+> **状态更新(自主迭代后):候选 1/2/4/5 已 TDD 实现并合入 main**(全程 mypy/ruff 0)。
+> - ✅ **候选 1**(BacktestEngine 缝):`_oos_returns` → `backtest/engine.py` 的 `VectorEngine`,`run_experiment(..., engine=)` 可换引擎,默认字节级不变。
+> - ✅ **候选 2**(深 Feature 模块):`alpha/features.py`(cs_zscore/cs_rank/neutralize/winsorize/lag),取代手搓。
+> - ✅ **候选 4**(接 registry):`default_source_for` 走注册表。
+> - ✅ **候选 5**(PortfolioConstructor):`run_experiment(..., construct=)` 钩子,与 signal 复合 → 截断闸门自动验因果;构造器有 `portfolio/construction.py`(vol_target/turnover_blend/risk_parity/MV)+ `portfolio/sizing.py`(cap_position/max_positions…)多个真适配器。
+> - ⏳ **候选 3**(显式 CostModel):**故意未做** —— 缝已是真的但显式化收益还不够痛,符合"过早抽象和不抽象一样坏"的纪律,等成本模型变复杂再提拔。
+>
+> 下面的提案文字保留原貌(含"提案/未实现"措辞)作为设计推理的记录;实际状态以本横幅为准。
 
 设计原则始终一条:**把浅模块加深(把分散的复杂度集中到一个窄接口背后),把孤儿缝接上或删掉。**
 
