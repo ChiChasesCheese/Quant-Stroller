@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from unittest.mock import patch
 
+import numpy as np
 import pandas as pd
 from click.testing import CliRunner
 
@@ -88,6 +89,44 @@ def test_backtest_end_to_end(tmp_path, monkeypatch) -> None:  # type: ignore[no-
     assert result.exit_code == 0, result.output
     assert "Backtest" in result.output
     assert "sharpe" in result.output
+
+
+def _fake_panels() -> dict[str, pd.DataFrame]:
+    # A tiny synthetic (date x ticker) panel so the experiment command can be
+    # exercised without touching the full committed baseline — fast + deterministic.
+    idx = pd.date_range("2018-01-01", periods=300, freq="B", tz="UTC")
+    rng = np.random.default_rng(0)
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (300, 6)), axis=0),
+        index=idx,
+        columns=[f"S{i}" for i in range(6)],
+    )
+    return {"close": close, "open": close}
+
+
+def test_experiment_end_to_end_on_committed_data() -> None:
+    # Runs the built-in 12-1 momentum signal through run_experiment on the committed
+    # market_data/ baseline (no network — committed CSVs only) and renders the report.
+    runner = CliRunner()
+    result = runner.invoke(cli, ["experiment"])
+    assert result.exit_code == 0, result.output
+    assert "Verdict" in result.output
+    assert "OOS Sharpe" in result.output
+    assert "cli_momentum" in result.output
+
+
+def test_experiment_with_synthetic_panel_and_flags() -> None:
+    # Patch the panel loader to a tiny synthetic panel: exercises the flags and the
+    # full render path quickly, independent of the committed data's magnitude.
+    runner = CliRunner()
+    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels()):
+        result = runner.invoke(
+            cli,
+            ["experiment", "--lookback", "20", "--holding", "5", "--top-frac", "0.5"],
+        )
+    assert result.exit_code == 0, result.output
+    assert "Verdict" in result.output
+    assert "OOS Sharpe" in result.output
 
 
 def test_parse_date_is_utc() -> None:

@@ -10,11 +10,54 @@ from __future__ import annotations
 
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import click
 from loguru import logger
 
 from quant.core.symbols import Symbol
+
+if TYPE_CHECKING:
+    import pandas as pd
+
+# The "1" in the 12-1 momentum: skip the most recent month so the formation
+# return excludes the short-term reversal window.
+_MOM_SKIP = 21
+
+
+def _load_us_stock_panels(
+    root: Path | str | None = None, timeframe: str = "1d"
+) -> dict[str, pd.DataFrame]:
+    """Assemble close/open panels from the committed CsvBarStore baseline (no network).
+
+    Reads every ``us/stock/<code>`` series already persisted under ``market_data/``
+    and pivots them into ``(date x ticker)`` close and open panels. This only touches
+    committed CSVs — it never fetches — so the ``experiment`` command is fully offline.
+    """
+    import pandas as pd
+
+    from quant.data.storage.csv_store import CsvBarStore
+
+    store = CsvBarStore(root=root)
+    stock_dir = Path(store.root) / "us" / "stock"
+    closes: dict[str, pd.Series] = {}
+    opens: dict[str, pd.Series] = {}
+    if stock_dir.is_dir():
+        for code_dir in sorted(p for p in stock_dir.iterdir() if p.is_dir()):
+            sym = Symbol(market="us", kind="stock", code=code_dir.name)
+            bars = store.read_bars(sym, timeframe)
+            if bars.empty:
+                continue
+            indexed = bars.set_index("ts")
+            closes[code_dir.name] = indexed["close"]
+            opens[code_dir.name] = indexed["open"]
+    if not closes:
+        raise click.ClickException(f"No committed us.stock bars under {stock_dir}")
+    return {
+        "close": pd.concat(closes, axis=1).sort_index(),
+        "open": pd.concat(opens, axis=1).sort_index(),
+    }
 
 
 def _parse_date(s: str) -> datetime:
@@ -175,6 +218,52 @@ def scout_cmd(
             f"[gh] ★{r['stars']:>6} {str(r['pushed_at'])[:10]} "
             f"{r['full_name']}  {str(r['description'])[:80]}"
         )
+
+
+@cli.command("experiment")
+@click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
+@click.option("--holding", default=21, show_default=True, help="Holding period (bars); sets embargo")
+@click.option(
+    "--top-frac", default=0.25, show_default=True, help="Long the top fraction by momentum"
+)
+def experiment(lookback: int, holding: int, top_frac: float) -> None:
+    """Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
+
+    Loads the committed ``market_data/`` us.stock baseline (no network), builds a causal
+    long-only top-fraction momentum book, runs it through ``run_experiment`` (gates +
+    purged/embargo OOS), and prints the freqtrade-style report.
+    """
+    import tempfile
+
+    import numpy as np
+
+    from quant.backtest.report import format_report
+    from quant.experiment.harness import run_experiment
+
+    panels = _load_us_stock_panels()
+    close = panels["close"]
+    # Keep the skip strictly inside the formation window for tiny lookbacks.
+    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
+
+    def signal_fn(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        c = b["close"]
+        mom = c.shift(skip) / c.shift(int(lookback)) - 1.0  # causal 12-1 formation return
+        rank = mom.rank(axis=1, ascending=False)
+        k = (mom.notna().sum(axis=1) * top_frac).round().clip(lower=1)
+        sel = rank.le(k, axis=0).astype(float)
+        return sel.div(sel.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+    ledger_root = Path(tempfile.mkdtemp(prefix="quant_experiment_"))
+    result = run_experiment(
+        signal_fn,
+        {"close": close},
+        family="cli_momentum",
+        lookback=int(lookback),
+        holding=int(holding),
+        n_trials=1,
+        ledger_root=ledger_root,
+    )
+    click.echo(format_report(result))
 
 
 def main() -> None:
