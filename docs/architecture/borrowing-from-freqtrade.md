@@ -3,6 +3,8 @@
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >
 > ⚠️ 第 3 节里的代码是**设计草图(提案)**,不是现有代码。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
+>
+> 📎 这页只深挖**回测范式**这一个点。想看 freqtrade **全部子系统**(实盘环 / 策略回调 / 动态加载 / 交易所 / pairlist / protections / hyperopt / FreqAI / Edge / 持久化 / 钱包 / RPC)的逐一对照与功能优化建议,见 → **[freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md)**。
 
 ---
 
