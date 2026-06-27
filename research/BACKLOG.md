@@ -43,7 +43,7 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** —— 顶级机制，PIT universe 已解锁（见下）。**残差动量已在 PIT 上终判 REJECT**（见 REJECTED），BAB/52wh 仍待在 PIT 上重跑。
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
@@ -54,7 +54,7 @@
 ### 基础设施 TODO（非策略，但卡着上面几个题）
 - [ ] **long-short 引擎**：VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 算。#57 有 `LongShortEngine` 雏形可正式化。FX carry/value/reversal、BAB 都需要做空。
 - [x] **~~扩 sandbox allowlist~~ → 已解决（2026-06-26 维护轮）**：网络已全放行；新增 `quant.data.sources.yahoo_chart_src.YahooChartSource`（Yahoo v8 chart endpoint，多只个股/ETF 日线 OHLC 现成可取）。基本面/期权源仍需找镜像（Stooq 已上 JS PoW 墙、裸 HTTP 不可用）。
-- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。
+- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。**进度（2026-06-26）：残差动量已在 PIT 上重跑并终判 REJECT**（branch `agent/strategy-2026-06-26-residual-momentum-pit`，见 REJECTED）；BAB / 52wh 仍待重跑。**第三个坑（新发现）：免费 Yahoo PIT 面板有未复权 split 毛刺**（TIE +721229%/日、CFC +449900%/日 等 ~645 个 name-day），裸用会在多空价差里造出假 +0.67 Sharpe；必须按 ±50% 日收益阈值清洗（见 `research/residual_momentum_pit.py:clean_panel`）。
 - [ ] **跨轮数据持久化·低频（进行中 2026-06-26）**：云端每轮沙箱即焚、本地 DuckDB 跑完即失 → 用 git `data-cache` 分支存 per-symbol **CSV**（`CsvBarStore`，append-only + 去重；git packfile 对文本增量压缩极好，日线全 universe 才 ~2-3MB 打包）。`load_bars(store=...)` 走增量取数；routine 开头 `git fetch origin data-cache`、结尾 commit+push。**parquet 不进 git**（二进制无法 delta，会膨胀）。
 - [ ] **跨轮数据持久化·intraday（未来，R2）**：上 1min/5min 时改用 **Cloudflare R2**（10GB 免费 + **出站永久免费** —— 对每 12h 拉数的 routine，出站费才是主成本）。存**分区 parquet**（`symbol/timeframe/year`），**DuckDB httpfs 直接远程查**（谓词下推/分区裁剪，不整份下载）。实测体量：中等 universe（50 美股+10 FX+10 crypto，1min+5min）~0.5GB/年 → 10GB 够数年；真正瓶颈是免费源 intraday 历史深度（Yahoo 1min 仅近 7 天、5min 近 60 天）→ 只能前向累积。需 R2 S3-兼容 creds 注入云端 secret 才动手；同一 `load_bars` 抽象换后端即可（加 `R2ParquetStore`）。
 
@@ -88,6 +88,14 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **残差/特异动量 Residual momentum（Blitz-Huij-Martens）—— 终判 REJECT（2026-06-26，PIT universe）**
+  分支 `agent/strategy-2026-06-26-residual-momentum-pit`（无 PR）。先前在 74 只大盘幸存者上被拒（多空 0.03、多头 0.68 corr 0.88 SPY），那不算数；本轮在**去 survivorship 的 point-in-time S&P 500**（664 票/轮、~389 活成员/日、含退市，`data/pit/` 预置面板）上重跑——这正是上一轮 note 说"缺横截面广度"要补的条件。给了广度，**边际仍不存在**：
+  - 多空残差价差（β-中性、真特异 alpha，按 ±50% 清洗后）：full Sharpe **−0.11**、worst fold −1.06、3/5 fold 正、27 组邻近参数 LS_full ∈ [−0.20, **+0.05**]。**2008 GFC −1.87、2020 −0.52**（与"抗跌"卖点相反），只有 2022 加息熊 +0.86。
+  - 多头 top-20% tilt：closet beta —— corr **0.53** 等权大盘、**0.44** cs_momentum，MaxDD −61%，2008 −0.62，OOS Sharpe 0.63（<1.0）。
+  - 与 cs_momentum corr 0.44；残差多空 vs 纯 12-1 价格动量多空 corr 0.54（**确实是低相关的 cousin，但 cousin 也是空的**：纯价格动量多空 Sharpe −0.12 ≈ 残差 −0.11）。
+  - **关键数据教训**：裸面板的未复权毛刺会造出假 +0.67 Sharpe（做空"假 +7000x 后 −99.99% 回吐"的票）；清洗后归零。免费 PIT 数据判横截面因子前**必须**按日收益阈值清洗。
+  裁决：survivor 与 survivorship-free 两个 universe 都拒。**除非有(a) split/分红已复权的干净 PIT feed 或(b) 加行业中性化（Blitz 原文还剔行业 β，本轮只剔市场），否则不再做。**
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（残差动量在 PIT universe 上终判 REJECT；新增免费 PIT 面板未复权毛刺清洗教训）。_
