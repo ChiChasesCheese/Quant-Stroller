@@ -1,0 +1,70 @@
+# 验证方法论
+
+> 一个 quant intern 必须内化的:**怎么验证一个策略才不算自欺**。这是本框架 `run_experiment` 强制执行的那套协议,也是区分"玩具回测"和"工业级研究"的分水岭。配合[为什么回测会撒谎](../concepts/why-backtests-lie.md)看。
+
+## 黄金法则:样本内调参,样本外检验
+
+任何在 in-sample(训练集)上调过的参数,**必须**有一段没碰过的 out-of-sample(OOS)来检验。否则你只是在拟合历史噪音。
+
+## 1. Walk-Forward(滚动前向验证)
+
+不只是一次切 70/30,而是**多次滚动**,模拟"随时间推移、用过去训练、在未来检验":
+
+- **70/30**:前 70% 训练、后 30% OOS。报一次。
+- **5-fold expanding window**:训练窗口逐步扩张,每次在紧接的下一段 OOS。报**每个 fold 的 Sharpe**,并**单独标出最差 fold**。
+- **为什么报最差 fold**:均值/中位数会掩盖离散。一个策略 5 fold 是 `[2.0, -0.5, 1.8, -0.3, 1.5]` 均值 0.9 看着好,但最差 -0.5 说明它在某些时期会爆 → 不可信。本框架要求**最差 fold ≥ 0**。
+
+## 2. Purged + Embargoed CV(防边界泄漏)
+
+普通 walk-forward 在训练/测试**边界**有泄漏:特征用 trailing 窗口(如 252 日),会跨过边界偷看测试集的数据。修法(López de Prado):
+
+- **Purge(清除)**:剔除训练集里"标签窗口与测试集重叠"的样本。
+- **Embargo(禁运)**:在每个测试 fold **前**留一段间隔,大小 = 策略声明的 $\max(\text{lookback}, \text{holding})$。
+
+代码:`quant.experiment.splits.purged_embargo_split`。策略要声明自己的回看/持有期,框架据此自动算 embargo。
+
+## 3. 防前瞻:截断不变性(机制,不靠信任)
+
+`run_experiment` 自己把数据截断到 $t$、重算你的信号,跟全样本版对拍。**一旦信号因为"未来 bar 被删"而变化 → FAIL。** 这把 lookahead 用机制抓死。代码:`truncation_invariance_gate`。
+
+## 4. 成本稳健性:2× 成本下重跑
+
+交易成本:**US 股 5bps、外汇 2bps、crypto 10bps,双边**。然后在 **2× 成本**下重跑,边际必须仍存活 —— 不能成本一翻倍就归零。短周期/高换手策略(反转)对此尤其脆弱。
+
+## 5. 参数稳定性
+
+试 **≥3 组邻近参数**,最优 vs 邻近的 Sharpe 偏离 **≤ 30%**。如果 lookback 从 20 改到 25 Sharpe 就腰斩,说明你挑了个运气尖峰,样本外必崩。
+
+## 6. Regime 分解(分时期看)
+
+分别报这些压力/不同时期的表现:
+- **2008 GFC**(金融危机)
+- **2020 COVID**
+- **2022 加息熊**
+- 平稳上涨期
+
+如果你的卖点是"抗跌/危机 alpha",那 2008/2022 **必须是实测正贡献**,而不是"如实报告其为负"。本仓库的 BAB/VRP 都死在这一条(三压力 regime 全负)。
+
+## 7. 多重检验自查(最容易被忽略的)
+
+报告你**大概试了多少个标的/参数组合**。如果 headline 是从 N 个里挑出最好那个,明确说,并对 Sharpe 打 haircut(或报 [Deflated Sharpe](metrics.md))。试 50 个策略挑最优 = 那个"最优"有一大半是运气。这是本框架 `deflated_sharpe_gate` 强制的。
+
+## 8. 反选择偏差的硬性纪律
+
+- **headline 用 basket / 全 universe 的 OOS**,绝不用单标的精选值(NVDA OOS Sharpe 1.3 是事后赢家偏差)。
+- **横截面股票因子必须用 [point-in-time 成分股](../concepts/why-backtests-lie.md)**(含退市死票),不用今天的名单跑历史。
+- **黑名单标的**:EUR/CHF 2011-2015(SNB 硬顶)、任何盯住/重定基货币、有结构性断裂的序列。
+
+## 接受标准(收紧版)
+
+在**传统市场标的**上,满足 **(I) 之一** 且 **(II) 全部**:
+
+**(I)** ① 独立 alpha:basket 5-fold OOS Sharpe ≥ 1.0 **且**最差 fold ≥ 0,MaxDD ≤ 30%,参数稳定;**或** ② 真分散器:basket OOS Sharpe ≥ 0.5(net)**且** corr < 0.4。
+
+**(II) 守门(全过)**:不靠单标的精选;2× 成本存活;若卖点是危机 alpha 则 2008/2022 实测正贡献;没用黑名单标的;最差 fold 不灾难性负值;Deflated Sharpe 显著。
+
+> **没到 (I)+(II) 就判 fail。诚实判 fail 比硬凑一个"分散器"PR 更有价值。**
+
+---
+
+这套协议在 `run_experiment` 里是**自动强制**的 —— 你只写信号函数,框架替你跑完上面这些。详见 [跑一个实验](../guides/run-an-experiment.md) 和 [实验框架 API](experiment-framework.md)。

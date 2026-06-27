@@ -38,7 +38,12 @@ nav:
   - 策略思路库:
       - 总览(随研究增长): ideas/index.md
       - Betting Against Beta: ideas/betting-against-beta.md
+      - 残差动量: ideas/residual-momentum.md
+      - 52 周高点: ideas/high52w.md
   - 参考:
+      - 策略家族图谱: reference/strategy-families.md
+      - 指标(公式+怎么读): reference/metrics.md
+      - 验证方法论: reference/validation-methodology.md
       - 术语表: reference/glossary.md
       - 实验框架 API: reference/experiment-framework.md
   - 给 AI Agent: for-agents.md

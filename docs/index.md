@@ -22,8 +22,21 @@
 | 🛠️ **会写代码,想快速上手** | [快速开始](getting-started.md) —— 5 分钟跑通第一个命令 |
 | 🏗️ **想理解系统怎么搭的** | [架构与数据流](concepts/architecture-and-data-flow.md) —— 数据从哪来、流到哪去、四大扩展点 |
 | 🔬 **想知道为什么回测会骗人** | [为什么回测会撒谎](concepts/why-backtests-lie.md) —— 幸存者偏差、前瞻、多重检验、腐坏数据 |
+| 🎓 **想从零到能当 quant intern** | 见下方[「成为 quant intern 的阅读路径」](#成为-quant-intern-的阅读路径) |
 | 🤖 **你是个 AI agent** | [给 Agent 的参考](for-agents.md) —— 纪律、强制闸门、怎么不踩坑 |
 | ❓ **看到看不懂的词** | [术语表](reference/glossary.md) —— 每个名词都有大白话解释 |
+
+## 成为 quant intern 的阅读路径
+
+按这个顺序读完,你就具备一个 associate quant dev intern 的核心知识(每页密度都不低,慢慢啃):
+
+1. [交易 101](concepts/trading-101.md) —— 策略/信号/回测/Sharpe 的大白话地基
+2. [指标(公式+怎么读)](reference/metrics.md) —— Sharpe/Sortino/Calmar/MaxDD/Deflated Sharpe/IC/换手 的公式与直觉
+3. [为什么回测会撒谎](concepts/why-backtests-lie.md) —— 四大陷阱(幸存者/前瞻/多重检验/腐坏数据),quant 真正的难点
+4. [验证方法论](reference/validation-methodology.md) —— walk-forward / purged CV / 成本稳健 / regime / 接受标准
+5. [策略家族图谱](reference/strategy-families.md) —— 50+ 实验提炼的策略地图(机制+数学+谁在另一边亏+实测判决)
+6. [架构与数据流](concepts/architecture-and-data-flow.md) + [跑一个实验](guides/run-an-experiment.md) —— 系统怎么搭、怎么动手
+7. [策略思路库](ideas/index.md) —— 每个具体思路的从零讲解(随研究增长)
 
 ## 文档地图
 
