@@ -18,24 +18,24 @@ def _panel(n: int = 120, cols: int = 4, seed: int = 0) -> pd.DataFrame:
     return pd.DataFrame(data, index=idx, columns=[f"S{i}" for i in range(cols)])
 
 
-def causal_signal(close: pd.DataFrame) -> pd.DataFrame:
+def causal_signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     # rank by trailing 20d return — strictly backward-looking
-    return close.pct_change(20).rank(axis=1)
+    return bundle["close"].pct_change(20, fill_method=None).rank(axis=1)
 
 
-def leaky_signal(close: pd.DataFrame) -> pd.DataFrame:
+def leaky_signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     # peeks one bar ahead — must be caught
-    return close.shift(-1).rank(axis=1)
+    return bundle["close"].shift(-1).rank(axis=1)
 
 
 def test_truncation_gate_passes_causal_signal() -> None:
-    res = truncation_invariance_gate(causal_signal, _panel())
+    res = truncation_invariance_gate(causal_signal, {"close": _panel()})
     assert isinstance(res, GateResult)
     assert res.severity is Severity.OK
 
 
 def test_truncation_gate_fails_leaky_signal() -> None:
-    res = truncation_invariance_gate(leaky_signal, _panel())
+    res = truncation_invariance_gate(leaky_signal, {"close": _panel()})
     assert res.severity is Severity.FAIL
 
 

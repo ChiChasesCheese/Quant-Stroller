@@ -16,22 +16,23 @@ def _panel(n: int = 800, cols: int = 6, seed: int = 0) -> pd.DataFrame:
     )
 
 
-def momentum_weights(close: pd.DataFrame) -> pd.DataFrame:
-    r = close.pct_change(20)
+def momentum_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    close = bundle["close"]
+    r = close.pct_change(20, fill_method=None)
     top = r.rank(axis=1, ascending=False) <= 2
     w = top.astype(float)
     return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
 
-def leaky_weights(close: pd.DataFrame) -> pd.DataFrame:
-    top = close.shift(-1).rank(axis=1, ascending=False) <= 2  # peeks ahead
+def leaky_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    top = bundle["close"].shift(-1).rank(axis=1, ascending=False) <= 2  # peeks ahead
     w = top.astype(float)
     return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
 
 def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
-        momentum_weights, _panel(), family="mom", lookback=20, holding=5,
+        momentum_weights, {"close": _panel()}, family="mom", lookback=20, holding=5,
         n_trials=3, ledger_root=tmp_path,
     )
     assert isinstance(res, ExperimentResult)
@@ -41,7 +42,7 @@ def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-
 
 def test_harness_rejects_lookahead(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
-        leaky_weights, _panel(), family="mom", lookback=20, holding=5,
+        leaky_weights, {"close": _panel()}, family="mom", lookback=20, holding=5,
         n_trials=3, ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"
@@ -52,7 +53,7 @@ def test_harness_rejects_corrupt_data(tmp_path) -> None:  # type: ignore[no-unty
     p = _panel()
     p.iloc[400, 0] = p.iloc[399, 0] * 6.0  # uncleaned spike reaching the harness
     res = run_experiment(
-        momentum_weights, p, family="mom", lookback=20, holding=5,
+        momentum_weights, {"close": p}, family="mom", lookback=20, holding=5,
         n_trials=3, ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"

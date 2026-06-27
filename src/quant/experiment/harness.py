@@ -22,7 +22,7 @@ from quant.experiment.gates import (
 )
 from quant.experiment.splits import purged_embargo_split
 
-SignalFn = Callable[[pd.DataFrame], pd.DataFrame]
+SignalFn = Callable[[dict[str, pd.DataFrame]], pd.DataFrame]
 
 
 @dataclass
@@ -35,13 +35,14 @@ class ExperimentResult:
 
 
 def _oos_returns(
-    signal_fn: SignalFn, close: pd.DataFrame, embargo: int, n_folds: int, fee: float
+    signal_fn: SignalFn, bundle: dict[str, pd.DataFrame], embargo: int, n_folds: int, fee: float
 ) -> pd.Series:
+    close = bundle["close"]
     pieces: list[pd.Series] = []
     rets = close.pct_change(fill_method=None)
     for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
-        window = close.loc[: test.max()]
-        w = signal_fn(window).shift(1).reindex(window.index).fillna(0.0)
+        win = {k: v.loc[: test.max()] for k, v in bundle.items()}
+        w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)
         w_test = w.loc[test]
         turnover = w_test.diff().abs().sum(axis=1).fillna(0.0)
         port = (w_test * rets.loc[test]).sum(axis=1) - turnover * fee
@@ -51,7 +52,7 @@ def _oos_returns(
 
 def run_experiment(
     signal_fn: SignalFn,
-    close: pd.DataFrame,
+    bundle: dict[str, pd.DataFrame],
     *,
     family: str,
     lookback: int,
@@ -66,12 +67,13 @@ def run_experiment(
     exp_id = exp_id or uuid.uuid4().hex[:12]
     embargo = max(int(lookback), int(holding))
     fee = fee_bps / 10_000.0
+    close = bundle["close"]
     gates: list[GateResult] = [
         data_quality_gate(close),
-        truncation_invariance_gate(signal_fn, close),
+        truncation_invariance_gate(signal_fn, bundle),
     ]
 
-    oos = _oos_returns(signal_fn, close, embargo, n_folds, fee)
+    oos = _oos_returns(signal_fn, bundle, embargo, n_folds, fee)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
     gates.append(deflated_sharpe_gate(oos, n_trials, periods_per_year=periods_per_year))

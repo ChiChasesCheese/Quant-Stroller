@@ -25,19 +25,22 @@ def _equal_weight(sel: pd.DataFrame) -> pd.DataFrame:
     return sel.div(sel.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
 
-def low_beta_tilt(close: pd.DataFrame, *, lookback: int = 252, top_k: int = TOP_K) -> pd.DataFrame:
+def low_beta_tilt(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 252, top_k: int = TOP_K
+) -> pd.DataFrame:
     """BAB (long-only): long the lowest-beta names vs the equal-weight market. Causal."""
-    rets = close.pct_change(fill_method=None)
+    rets = bundle["close"].pct_change(fill_method=None)
     mkt = rets.mean(axis=1)
     beta = rets.rolling(lookback).cov(mkt).div(mkt.rolling(lookback).var(), axis=0)
     return _equal_weight((beta.rank(axis=1, ascending=True) <= top_k).astype(float))
 
 
 def residual_momentum(
-    close: pd.DataFrame, *, reg: int = 252, mom: int = 252, gap: int = 21, top_k: int = TOP_K
+    bundle: dict[str, pd.DataFrame], *, reg: int = 252, mom: int = 252, gap: int = 21,
+    top_k: int = TOP_K,
 ) -> pd.DataFrame:
     """Idiosyncratic momentum: 12-1 cumulative market-residual return. Causal."""
-    rets = close.pct_change(fill_method=None)
+    rets = bundle["close"].pct_change(fill_method=None)
     mkt = rets.mean(axis=1)
     beta = rets.rolling(reg).cov(mkt).div(mkt.rolling(reg).var(), axis=0)
     resid = rets.sub(beta.mul(mkt, axis=0))
@@ -45,8 +48,11 @@ def residual_momentum(
     return _equal_weight((cum.rank(axis=1, ascending=False) <= top_k).astype(float))
 
 
-def high_52w(close: pd.DataFrame, *, window: int = 252, top_k: int = TOP_K) -> pd.DataFrame:
+def high_52w(
+    bundle: dict[str, pd.DataFrame], *, window: int = 252, top_k: int = TOP_K
+) -> pd.DataFrame:
     """George-Hwang: long names nearest their trailing 252-day high. Causal."""
+    close = bundle["close"]
     ratio = close / close.rolling(window).max()
     return _equal_weight((ratio.rank(axis=1, ascending=False) <= top_k).astype(float))
 
@@ -63,7 +69,7 @@ def main() -> None:
     print(f"{'strategy':18} {'verdict':8} {'sharpe':>7}  failing gates")
     for family, fn, lookback, holding, n_trials in runs:
         res = run_experiment(
-            fn, close, family=family, lookback=lookback, holding=holding,
+            fn, {"close": close}, family=family, lookback=lookback, holding=holding,
             n_trials=n_trials, ledger_root=LEDGER, exp_id=f"clean_{family}",
         )
         fails = [g.name for g in res.gates if g.severity.value == "fail"]

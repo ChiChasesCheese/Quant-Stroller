@@ -22,10 +22,10 @@ from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger
 
 
-def xs_momentum(close: pd.DataFrame, *, lookback: int = 126, top_k: int = 40) -> pd.DataFrame:
+def xs_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 126, top_k: int = 40) -> pd.DataFrame:
     """Causal cross-sectional 6-month momentum: long the top_k by trailing return,
     equal weight. pct_change(lookback) at t uses only close[t-lookback..t]."""
-    r = close.pct_change(lookback, fill_method=None)
+    r = bundle["close"].pct_change(lookback, fill_method=None)
     rank = r.rank(axis=1, ascending=False)
     sel = (rank <= top_k).astype(float)
     return sel.div(sel.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
@@ -46,7 +46,7 @@ def main() -> None:
     ledger_root = Path("research/ledger")
     res = run_experiment(
         xs_momentum,
-        clean,
+        {"close": clean},
         family="xs_momentum",
         lookback=126,
         holding=21,

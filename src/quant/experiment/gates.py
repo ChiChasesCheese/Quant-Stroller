@@ -24,16 +24,17 @@ class GateResult:
 
 
 def truncation_invariance_gate(
-    signal_fn: Callable[[pd.DataFrame], pd.DataFrame],
-    close: pd.DataFrame,
+    signal_fn: Callable[[dict[str, pd.DataFrame]], pd.DataFrame],
+    bundle: dict[str, pd.DataFrame],
     *,
     truncate: int = 20,
     tol: float = 1e-9,
 ) -> GateResult:
-    """Recompute the signal on a future-truncated panel; if values on the shared
-    earlier dates change, the signal peeks ahead → FAIL (mechanical lookahead catch)."""
-    trunc = signal_fn(close.iloc[:-truncate])
-    full = signal_fn(close).loc[trunc.index]
+    """Recompute the signal on a future-truncated bundle (every panel cut to the same
+    earlier dates); if values on shared dates change, the signal peeks ahead → FAIL."""
+    trunc_bundle = {k: v.iloc[:-truncate] for k, v in bundle.items()}
+    trunc = signal_fn(trunc_bundle)
+    full = signal_fn(bundle).loc[trunc.index]
     # A 1-bar lookahead only shows up at the truncation boundary, where the leaky
     # value is finite in `full` but NaN in `trunc` (the future bar it needed was
     # removed). So a flip in NaN-pattern on shared dates is itself a lookahead tell;
