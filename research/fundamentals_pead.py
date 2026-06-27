@@ -36,9 +36,45 @@ from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
 
 SECTORS = {
-    "semis": ["NVDA", "AMD", "AVGO", "INTC", "QCOM", "TXN", "MU", "AMAT", "LRCX", "KLAC", "ADI", "MRVL", "NXPI", "MCHP", "ON", "SWKS", "QRVO"],
+    "semis": [
+        "NVDA",
+        "AMD",
+        "AVGO",
+        "INTC",
+        "QCOM",
+        "TXN",
+        "MU",
+        "AMAT",
+        "LRCX",
+        "KLAC",
+        "ADI",
+        "MRVL",
+        "NXPI",
+        "MCHP",
+        "ON",
+        "SWKS",
+        "QRVO",
+    ],
     "gold": ["NEM", "GOLD", "AEM", "FNV", "WPM", "KGC", "AU", "RGLD"],
-    "energy": ["XOM", "CVX", "COP", "OXY", "SLB", "EOG", "PSX", "MPC", "VLO", "HAL", "DVN", "FANG", "HES", "BKR", "WMB", "KMI", "APA"],
+    "energy": [
+        "XOM",
+        "CVX",
+        "COP",
+        "OXY",
+        "SLB",
+        "EOG",
+        "PSX",
+        "MPC",
+        "VLO",
+        "HAL",
+        "DVN",
+        "FANG",
+        "HES",
+        "BKR",
+        "WMB",
+        "KMI",
+        "APA",
+    ],
 }
 START, END = datetime(2012, 1, 1, tzinfo=UTC), datetime(2026, 6, 27, tzinfo=UTC)
 
@@ -51,9 +87,12 @@ def sue_panel(events: pd.DataFrame, dates: pd.DatetimeIndex) -> pd.DataFrame:
         prior = g[["period_end", "value"]].rename(columns={"period_end": "pe", "value": "v_prior"})
         prior["key"] = prior["pe"] + pd.Timedelta(days=365)
         m = pd.merge_asof(
-            g, prior.sort_values("key")[["key", "v_prior"]],
-            left_on="period_end", right_on="key",
-            direction="nearest", tolerance=pd.Timedelta(days=50),
+            g,
+            prior.sort_values("key")[["key", "v_prior"]],
+            left_on="period_end",
+            right_on="key",
+            direction="nearest",
+            tolerance=pd.Timedelta(days=50),
         )
         surprise = m["value"] - m["v_prior"]
         sue = surprise / surprise.rolling(8, min_periods=4).std()
@@ -91,7 +130,8 @@ def main() -> None:
 
     print("loading EDGAR fundamentals (incremental)...", flush=True)
     recs = load_fundamentals(
-        list(cols), ["NetIncomeLoss"],
+        list(cols),
+        ["NetIncomeLoss"],
         source=EdgarFundamentalSource(),
         store=FundamentalStore(root="data/fundamentals_pead"),
     )
@@ -101,11 +141,18 @@ def main() -> None:
 
     sue = sue_panel(quarterly, close.index).reindex(columns=close.columns)
     res = run_experiment(
-        pead_signal, {"close": close, "sue": sue},
-        family="sue_pead", lookback=1, holding=63, n_trials=5,
-        ledger_root=Path("research/ledger"), exp_id=f"pead_{which or 'all'}",
+        pead_signal,
+        {"close": close, "sue": sue},
+        family="sue_pead",
+        lookback=1,
+        holding=63,
+        n_trials=5,
+        ledger_root=Path("research/ledger"),
+        exp_id=f"pead_{which or 'all'}",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 

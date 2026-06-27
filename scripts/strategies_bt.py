@@ -18,7 +18,7 @@ What this script reports (per strategy, per variant):
      is really just BTC beta. We want low corr to justify holding it
      alongside spot BTC.
 
-  4. **Turnover + implied cost** — annualized L1 weight turnover × fee_bps
+  4. **Turnover + implied cost** — annualized L1 weight turnover x fee_bps
      tells us how much of the Sharpe is fragile to fee assumptions.
 
 v1 vs v2 diff:
@@ -31,7 +31,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import numpy as np
 import pandas as pd
 
 from quant.backtest.evaluation import walk_forward_wide
@@ -50,10 +49,25 @@ from quant.strategy.trend_following import TrendFollowing
 # simply have NaN returns before their listing date, which CSMomentum's
 # `min_valid_history` filter handles.
 CRYPTO_UNIVERSE = [
-    "BTC/USDT", "ETH/USDT", "XRP/USDT", "ADA/USDT", "DOGE/USDT",
-    "DOT/USDT", "AVAX/USDT", "LINK/USDT", "LTC/USDT", "SOL/USDT",
-    "ATOM/USDT", "UNI/USDT", "NEAR/USDT", "AAVE/USDT", "FIL/USDT",
-    "APT/USDT", "ARB/USDT", "OP/USDT", "SUI/USDT",
+    "BTC/USDT",
+    "ETH/USDT",
+    "XRP/USDT",
+    "ADA/USDT",
+    "DOGE/USDT",
+    "DOT/USDT",
+    "AVAX/USDT",
+    "LINK/USDT",
+    "LTC/USDT",
+    "SOL/USDT",
+    "ATOM/USDT",
+    "UNI/USDT",
+    "NEAR/USDT",
+    "AAVE/USDT",
+    "FIL/USDT",
+    "APT/USDT",
+    "ARB/USDT",
+    "OP/USDT",
+    "SUI/USDT",
 ]
 
 # Cross-asset hedge: US equity broad ETF + gold ETF. These trade only on
@@ -152,9 +166,15 @@ def baseline_btc_hold(close: pd.DataFrame, init_cash: float) -> tuple[RunStats, 
     m = compute_metrics(eq, periods_per_year=365)
     stats = RunStats(
         name="BUY-HOLD BTC",
-        sharpe=m.sharpe, sortino=m.sortino, cagr=m.cagr,
-        total_return=m.total_return, max_dd=m.max_drawdown, calmar=m.calmar,
-        turnover_ann=0.0, corr_btc=1.0, fee_cost_ann=0.0,
+        sharpe=m.sharpe,
+        sortino=m.sortino,
+        cagr=m.cagr,
+        total_return=m.total_return,
+        max_dd=m.max_drawdown,
+        calmar=m.calmar,
+        turnover_ann=0.0,
+        corr_btc=1.0,
+        fee_cost_ann=0.0,
     )
     return stats, eq
 
@@ -172,9 +192,15 @@ def baseline_equal_weight(close: pd.DataFrame, init_cash: float) -> tuple[RunSta
     corr = float(eq.pct_change().corr(btc_eq.pct_change()))
     stats = RunStats(
         name=f"BUY-HOLD EW crypto-{len(crypto_cols)}",
-        sharpe=m.sharpe, sortino=m.sortino, cagr=m.cagr,
-        total_return=m.total_return, max_dd=m.max_drawdown, calmar=m.calmar,
-        turnover_ann=0.0, corr_btc=corr, fee_cost_ann=0.0,
+        sharpe=m.sharpe,
+        sortino=m.sortino,
+        cagr=m.cagr,
+        total_return=m.total_return,
+        max_dd=m.max_drawdown,
+        calmar=m.calmar,
+        turnover_ann=0.0,
+        corr_btc=corr,
+        fee_cost_ann=0.0,
     )
     return stats, eq
 
@@ -211,17 +237,19 @@ def walk_forward_stats(
         w = strat.target_weights(window)
         test_w = w.loc[test.index]
         res = eng.run(test.copy(), test_w)
-        rows.append({
-            "window": i,
-            "train_start": train.index[0].date(),
-            "test_start": test.index[0].date(),
-            "test_end": test.index[-1].date(),
-            "test_bars": len(test),
-            "sharpe": res.sharpe,
-            "cagr": res.cagr,
-            "max_dd": res.max_drawdown,
-            "total_return": res.total_return,
-        })
+        rows.append(
+            {
+                "window": i,
+                "train_start": train.index[0].date(),
+                "test_start": test.index[0].date(),
+                "test_end": test.index[-1].date(),
+                "test_bars": len(test),
+                "sharpe": res.sharpe,
+                "cagr": res.cagr,
+                "max_dd": res.max_drawdown,
+                "total_return": res.total_return,
+            }
+        )
         oos_equity_segments.append(res.equity)
 
     df = pd.DataFrame(rows)
@@ -233,9 +261,7 @@ def stitch_oos(oos_eq: pd.Series, init_cash: float) -> pd.Series:
     """Rebase each OOS window so each starts where the previous ended."""
     prior_end = init_cash
     rebased = []
-    for _, grp in oos_eq.groupby(
-        (oos_eq.index.to_series().diff() > pd.Timedelta(days=5)).cumsum()
-    ):
+    for _, grp in oos_eq.groupby((oos_eq.index.to_series().diff() > pd.Timedelta(days=5)).cumsum()):
         scale = prior_end / grp.iloc[0]
         seg = grp * scale
         rebased.append(seg)
@@ -253,10 +279,12 @@ def make_v1_and_v2_strategies(
     hedge + vol-target overlay.
     """
     core_csm = CSMomentum(lookback=28, top_k=3, holding_period=7, min_valid_history=60)
-    core_trend = TrendFollowing(entry_lookback=20, exit_lookback=10,
-                                regime_filter=True, trend_period=100)
-    core_rp = RiskParity(vol_window=60, rebalance_days=30,
-                         assets=["BTC/USDT", "ETH/USDT", "SOL/USDT"])
+    core_trend = TrendFollowing(
+        entry_lookback=20, exit_lookback=10, regime_filter=True, trend_period=100
+    )
+    core_rp = RiskParity(
+        vol_window=60, rebalance_days=30, assets=["BTC/USDT", "ETH/USDT", "SOL/USDT"]
+    )
 
     def wrap(core: PortfolioStrategy) -> HedgedStrategy:
         return HedgedStrategy(
@@ -272,12 +300,12 @@ def make_v1_and_v2_strategies(
         )
 
     return [
-        ("v1-csm",    core_csm),
-        ("v2-csm",    wrap(core_csm)),
-        ("v1-trend",  core_trend),
-        ("v2-trend",  wrap(core_trend)),
-        ("v1-rp",     core_rp),
-        ("v2-rp",     wrap(core_rp)),
+        ("v1-csm", core_csm),
+        ("v2-csm", wrap(core_csm)),
+        ("v1-trend", core_trend),
+        ("v2-trend", wrap(core_trend)),
+        ("v1-rp", core_rp),
+        ("v2-rp", wrap(core_rp)),
     ]
 
 
@@ -329,22 +357,24 @@ def main() -> None:
         print(f"\n--- {label} ---")
         print(wf_df.to_string(index=False))
         if len(wf_df) > 0:
-            print(f"  OOS Sharpe stats:  mean={wf_df['sharpe'].mean():+.2f}  "
-                  f"median={wf_df['sharpe'].median():+.2f}  "
-                  f"min={wf_df['sharpe'].min():+.2f}  "
-                  f"max={wf_df['sharpe'].max():+.2f}  "
-                  f"pos_windows={int((wf_df['sharpe'] > 0).sum())}/{len(wf_df)}")
+            print(
+                f"  OOS Sharpe stats:  mean={wf_df['sharpe'].mean():+.2f}  "
+                f"median={wf_df['sharpe'].median():+.2f}  "
+                f"min={wf_df['sharpe'].min():+.2f}  "
+                f"max={wf_df['sharpe'].max():+.2f}  "
+                f"pos_windows={int((wf_df['sharpe'] > 0).sum())}/{len(wf_df)}"
+            )
             stitched = stitch_oos(oos_eq, init_cash)
             if len(stitched) > 0:
                 m = compute_metrics(stitched, periods_per_year=365)
-                print(f"  Stitched OOS:      total={m.total_return:+.1%}  "
-                      f"sharpe={m.sharpe:+.2f}  maxDD={m.max_drawdown:+.1%}  "
-                      f"calmar={m.calmar:+.2f}")
+                print(
+                    f"  Stitched OOS:      total={m.total_return:+.1%}  "
+                    f"sharpe={m.sharpe:+.2f}  maxDD={m.max_drawdown:+.1%}  "
+                    f"calmar={m.calmar:+.2f}"
+                )
 
     # ========== 3. Save curves ==========
-    out_df = pd.DataFrame(
-        {stats.name.strip(): eq for stats, eq in full_runs if eq is not None}
-    )
+    out_df = pd.DataFrame({stats.name.strip(): eq for stats, eq in full_runs if eq is not None})
     out_df.to_csv("data/strategy_equity.csv")
     print("\nSaved full-sample equity curves to data/strategy_equity.csv")
 

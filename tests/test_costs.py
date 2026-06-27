@@ -15,7 +15,8 @@ def _bars(n: int = 60, cols: int = 3, hl: float = 0.01, seed: int = 0):  # type:
     rng = np.random.default_rng(seed)
     close = pd.DataFrame(
         100 * np.cumprod(1 + rng.normal(0, 0.01, (n, cols)), axis=0),
-        index=idx, columns=[f"S{i}" for i in range(cols)],
+        index=idx,
+        columns=[f"S{i}" for i in range(cols)],
     )
     high = close * (1 + hl)
     low = close * (1 - hl)
@@ -57,8 +58,14 @@ def test_run_experiment_accepts_cost_panel(tmp_path) -> None:  # type: ignore[no
         return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
     res = run_experiment(
-        sig, {"close": close}, family="cost_panel", lookback=20, holding=5,
-        n_trials=3, ledger_root=tmp_path, fee_bps=panel,
+        sig,
+        {"close": close},
+        family="cost_panel",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+        fee_bps=panel,
     )
     assert res.verdict in {"PASS", "REJECT"}  # per-name cost panel drives the harness
 

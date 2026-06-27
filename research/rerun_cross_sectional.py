@@ -36,7 +36,11 @@ def low_beta_tilt(
 
 
 def residual_momentum(
-    bundle: dict[str, pd.DataFrame], *, reg: int = 252, mom: int = 252, gap: int = 21,
+    bundle: dict[str, pd.DataFrame],
+    *,
+    reg: int = 252,
+    mom: int = 252,
+    gap: int = 21,
     top_k: int = TOP_K,
 ) -> pd.DataFrame:
     """Idiosyncratic momentum: 12-1 cumulative market-residual return. Causal."""
@@ -69,8 +73,14 @@ def main() -> None:
     print(f"{'strategy':18} {'verdict':8} {'sharpe':>7}  failing gates")
     for family, fn, lookback, holding, n_trials in runs:
         res = run_experiment(
-            fn, {"close": close}, family=family, lookback=lookback, holding=holding,
-            n_trials=n_trials, ledger_root=LEDGER, exp_id=f"clean_{family}",
+            fn,
+            {"close": close},
+            family=family,
+            lookback=lookback,
+            holding=holding,
+            n_trials=n_trials,
+            ledger_root=LEDGER,
+            exp_id=f"clean_{family}",
         )
         fails = [g.name for g in res.gates if g.severity.value == "fail"]
         print(f"{family:18} {res.verdict:8} {res.sharpe:>7.2f}  {fails}")

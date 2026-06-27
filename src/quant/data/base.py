@@ -5,8 +5,8 @@ All vendor adapters (yfinance, alpaca, ccxt, polygon, tushare, ...) implement th
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import AsyncIterator
 
 import pandas as pd
 

@@ -56,7 +56,8 @@ def main() -> None:
 
     print("loading EDGAR fundamentals (incremental: skips already-cached)...", flush=True)
     recs = load_fundamentals(
-        tickers, CONCEPTS,
+        tickers,
+        CONCEPTS,
         source=EdgarFundamentalSource(),
         store=FundamentalStore(root="data/fundamentals_e2e"),
     )
@@ -86,7 +87,9 @@ def main() -> None:
         ledger_root=Path("research/ledger"),
         exp_id="e2e_quality_roe",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 

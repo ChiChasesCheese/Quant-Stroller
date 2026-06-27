@@ -6,6 +6,8 @@ Default base URL points at paper trading.
 
 from __future__ import annotations
 
+from typing import cast
+
 from quant.broker.base import BaseBroker
 from quant.config import settings
 from quant.core.symbols import Symbol
@@ -37,11 +39,13 @@ class AlpacaBroker(BaseBroker):
     def submit(self, order: Order) -> Order:
         from alpaca.trading.enums import OrderSide as AlpacaSide
         from alpaca.trading.enums import TimeInForce
+        from alpaca.trading.models import Order as AlpacaOrder
         from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest
 
         side = AlpacaSide.BUY if order.side == OrderSide.BUY else AlpacaSide.SELL
         sym = _to_alpaca_symbol(order.symbol)
         tif = TimeInForce.DAY if order.symbol.market_full == "us.stock" else TimeInForce.GTC
+        req: MarketOrderRequest | LimitOrderRequest
         if order.type == OrderType.MARKET:
             req = MarketOrderRequest(symbol=sym, qty=order.qty, side=side, time_in_force=tif)
         else:
@@ -54,7 +58,9 @@ class AlpacaBroker(BaseBroker):
                 time_in_force=tif,
                 limit_price=order.limit_price,
             )
-        resp = self._client.submit_order(req)
+        # submit_order returns Order | RawData(dict); we always call with the
+        # default raw_data=False, so it is an Order model.
+        resp = cast(AlpacaOrder, self._client.submit_order(req))
         order.id = str(resp.id)
         order.status = (
             OrderStatus(str(resp.status).split(".")[-1].lower())
@@ -69,8 +75,12 @@ class AlpacaBroker(BaseBroker):
         self._client.cancel_order_by_id(order_id)
 
     def positions(self) -> list[Position]:
+        from alpaca.trading.models import Position as AlpacaPosition
+
         out: list[Position] = []
-        for p in self._client.get_all_positions():
+        # get_all_positions returns list[Position] | RawData(dict) with the
+        # default raw_data=False, so it is a list of Position models.
+        for p in cast("list[AlpacaPosition]", self._client.get_all_positions()):
             code = p.symbol
             # Heuristic: Alpaca crypto codes contain '/'
             if "/" in code:
@@ -88,10 +98,14 @@ class AlpacaBroker(BaseBroker):
         return out
 
     def account(self) -> Account:
-        a = self._client.get_account()
+        from alpaca.trading.models import TradeAccount
+
+        a = cast(TradeAccount, self._client.get_account())
+        # cash/equity are Optional[str] in the model but always present for a
+        # funded account; preserve the original float() coercion semantics.
         return Account(
-            cash=float(a.cash),
-            equity=float(a.equity),
+            cash=float(a.cash),  # type: ignore[arg-type]
+            equity=float(a.equity),  # type: ignore[arg-type]
             currency=str(a.currency),
             positions=self.positions(),
         )

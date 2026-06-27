@@ -5,8 +5,15 @@ from quant.data.fundamentals.base import RECORD_COLS, FundamentalSource, empty_r
 
 def test_record_cols_and_empty() -> None:
     assert RECORD_COLS == [
-        "ticker", "cik", "concept", "period_start", "period_end", "filed_date",
-        "value", "form", "unit",
+        "ticker",
+        "cik",
+        "concept",
+        "period_start",
+        "period_end",
+        "filed_date",
+        "value",
+        "form",
+        "unit",
     ]
     df = empty_records()
     assert list(df.columns) == RECORD_COLS

@@ -91,9 +91,7 @@ def walk_forward(
     step = step or test_size
     n = len(bars)
     if train_size + embargo + test_size > n:
-        raise ValueError(
-            f"bars too short: need {train_size + embargo + test_size} rows, got {n}"
-        )
+        raise ValueError(f"bars too short: need {train_size + embargo + test_size} rows, got {n}")
     start = 0
     while start + train_size + embargo + test_size <= n:
         train = bars.iloc[start : start + train_size].reset_index(drop=True)
@@ -120,14 +118,10 @@ def walk_forward_wide(
     step = step or test_size
     n = len(close)
     if train_size + embargo + test_size > n:
-        raise ValueError(
-            f"panel too short: need {train_size + embargo + test_size} rows, got {n}"
-        )
+        raise ValueError(f"panel too short: need {train_size + embargo + test_size} rows, got {n}")
     start = 0
     while start + train_size + embargo + test_size <= n:
         train = close.iloc[start : start + train_size]
-        test = close.iloc[
-            start + train_size + embargo : start + train_size + embargo + test_size
-        ]
+        test = close.iloc[start + train_size + embargo : start + train_size + embargo + test_size]
         yield train, test
         start += step

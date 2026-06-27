@@ -11,9 +11,9 @@ Layers (all strictly causal via ``shift(1)`` on every rolling stat):
        w_i *= (1 + z_i).clip(0, 2)
        where z_i is the cross-sectional z-score of 6-1 momentum.
        The clip means:
-         - z ≥ +1  →  2× weight (cap)
+         - z ≥ +1  →  2x weight (cap)
          - z =  0  →  unchanged
-         - z ≤ -1  →  0× weight  (effectively kicks out weak names)
+         - z ≤ -1  →  0x weight  (effectively kicks out weak names)
     3. Per-asset regime filter (MA 50/200)      — classic trend overlay
        Independent safety net; guards against the momentum-high-on-a-
        collapsing-asset case.
@@ -30,7 +30,7 @@ Why this is defensible against overfitting:
     OOS Sharpe will degrade vs UniversalRP.
 
 Expected behavior vs UniversalRP:
-  - Turnover ↑ (2-4×) because tilt changes monthly with momentum
+  - Turnover ↑ (2-4x) because tilt changes monthly with momentum
   - CAGR ↑ in diverging universes (sector-rotation, crypto with alt-cycles)
   - MaxDD ≈ same (regime + vol-target still own the drawdown floor)
   - Sharpe ↑ if momentum's positive Sharpe contribution exceeds fee drag
@@ -144,7 +144,6 @@ class MomentumTiltedRP(PortfolioStrategy):
         # deploy when universe is half-bearish" semantics by NOT forcing
         # the row sum to 1 — but we DO cap at 1 to avoid overshoot from
         # tilt blowing past 1.0.
-        row_sum = raw.sum(axis=1).replace(0, np.nan)
         # The key: divide by max(row_sum, N_bull) where N_bull is the number
         # of currently-bull assets. This means:
         #   - All bull with z=0 everywhere → row_sum = sum(inv_vol), divide

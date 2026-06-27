@@ -8,7 +8,7 @@ Three modular layers that any base strategy can opt into:
 
   2. **VolatilityTarget** — rescales portfolio weights so the realized
      portfolio volatility (rolling estimate) matches a target (e.g. 25% ann).
-     Cap at 1.0× (no leverage, spot-only). When realized vol is high, shrink
+     Cap at 1.0x (no leverage, spot-only). When realized vol is high, shrink
      to cash; when low, lever up to the cap. This alone typically halves
      MaxDD at a modest CAGR cost.
 
@@ -66,9 +66,7 @@ def realized_vol(
     w_lag = weights.shift(1).fillna(0.0)
     rets = close.pct_change().fillna(0.0)
     port_ret = (w_lag * rets).sum(axis=1)
-    return port_ret.rolling(window, min_periods=window // 2).std() * np.sqrt(
-        periods_per_year
-    )
+    return port_ret.rolling(window, min_periods=window // 2).std() * np.sqrt(periods_per_year)
 
 
 def apply_vol_target(
@@ -147,9 +145,7 @@ class HedgedStrategy(PortfolioStrategy):
 
     def target_weights(self, close: pd.DataFrame) -> pd.DataFrame:
         # Sanity: required columns present
-        missing = [
-            c for c in [self.btc_col, self.spy_col, self.gld_col] if c not in close.columns
-        ]
+        missing = [c for c in [self.btc_col, self.spy_col, self.gld_col] if c not in close.columns]
         if missing:
             raise ValueError(f"panel missing required hedge columns: {missing}")
 

@@ -57,11 +57,18 @@ def main() -> None:
     print(f"OHLCV panel: {c.shape}")
 
     res = run_experiment(
-        model_signal, {"close": c, "open": o},
-        family="model_ic_combine", lookback=21, holding=5, n_trials=5,
-        ledger_root=Path("research/ledger"), exp_id="e2e_model_ic_combine",
+        model_signal,
+        {"close": c, "open": o},
+        family="model_ic_combine",
+        lookback=21,
+        holding=5,
+        n_trials=5,
+        ledger_root=Path("research/ledger"),
+        exp_id="e2e_model_ic_combine",
     )
-    print(f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"\n[verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"  {g.severity.value.upper():4} {g.name}: {g.message}")
 
@@ -69,7 +76,11 @@ def main() -> None:
     print("\n[trade-quality metrics (new)]")
     for k in ("n_trades", "win_rate", "profit_factor", "expectancy", "avg_bars", "best", "worst"):
         v = t.get(k)
-        print(f"  {k:14} {v:.4f}" if isinstance(v, (int, float)) and np.isfinite(v) else f"  {k:14} {v}")
+        print(
+            f"  {k:14} {v:.4f}"
+            if isinstance(v, (int, float)) and np.isfinite(v)
+            else f"  {k:14} {v}"
+        )
 
 
 if __name__ == "__main__":

@@ -17,10 +17,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pandas as pd
-
 from quant.data.artifacts import build_artifact, load_artifact
-from quant.data.quality import audit_universe
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.data.universe import sp500_close_panel

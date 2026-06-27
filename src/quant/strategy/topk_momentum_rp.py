@@ -11,7 +11,7 @@ dominated signal — we do the hard version:
   2. Keep only the **top K** (default: N // 3, a classic quintile-ish
      cutoff).
   3. Inside the kept set, apply the same UniversalRP stack: inverse-vol
-     weights × per-asset regime filter × portfolio vol target.
+     weights x per-asset regime filter x portfolio vol target.
 
 Why top-K over z-score tilt:
   - With N=11 the z-score distribution has only 11 points — its mean and
@@ -44,7 +44,6 @@ import math
 import numpy as np
 import pandas as pd
 
-from quant.strategy.momentum_tilted_rp import cross_sectional_momentum_zscore
 from quant.strategy.portfolio_base import PortfolioStrategy
 from quant.strategy.regime import apply_vol_target
 from quant.strategy.universal_rp import per_asset_regime_mask
@@ -140,7 +139,7 @@ class TopKMomentumRP(PortfolioStrategy):
             return selected.reindex(row.index, fill_value=0.0)
 
         # Apply row-wise. For long panels this is the hot loop but N is
-        # tiny (rows × columns) and once-per-date, so it's fine.
+        # tiny (rows x columns) and once-per-date, so it's fine.
         selection = mom.apply(select_topk, axis=1)
 
         # -------- Inverse-vol weights (on the kept set) --------

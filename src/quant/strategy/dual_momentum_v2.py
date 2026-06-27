@@ -137,8 +137,8 @@ class DualMomentumV2(PortfolioStrategy):
         """
         rank_accum = None
         horizon_count = 0
-        for L in self.lookbacks:
-            mom = close_sub.pct_change(L)
+        for lookback in self.lookbacks:
+            mom = close_sub.pct_change(lookback)
             # Rank ascending=False so higher return → lower rank number (1 = best)
             # method='min' for rank ties; we'll average so it's symmetric.
             r = mom.rank(axis=1, ascending=False, method="min")
@@ -153,13 +153,13 @@ class DualMomentumV2(PortfolioStrategy):
         if self.safe_asset not in close.columns:
             raise ValueError(f"safe_asset {self.safe_asset!r} not in columns")
 
-        risk_assets = self.assets if self.assets else [
-            c for c in close.columns if c != self.safe_asset
-        ]
+        risk_assets = (
+            self.assets if self.assets else [c for c in close.columns if c != self.safe_asset]
+        )
         risk_assets = [c for c in risk_assets if c in close.columns]
 
         # Include the safe asset in ranking so we can compare directly.
-        rank_cols = risk_assets + [self.safe_asset]
+        rank_cols = [*risk_assets, self.safe_asset]
         avg_rank = self._ensemble_rank(close[rank_cols])
 
         # -------- Selection: top-K risk assets by avg rank --------
@@ -189,9 +189,7 @@ class DualMomentumV2(PortfolioStrategy):
                     safe_slots += 1
             empty_slots = (self.top_k - len(top_labels)) + safe_slots
             if empty_slots > 0:
-                w.at[t, self.safe_asset] = (
-                    w.at[t, self.safe_asset] + empty_slots * per_slot
-                )
+                w.at[t, self.safe_asset] = w.at[t, self.safe_asset] + empty_slots * per_slot
 
         # -------- Rebalance cadence --------
         if self.rebalance_days > 1:
@@ -202,8 +200,7 @@ class DualMomentumV2(PortfolioStrategy):
         # -------- Vol target with controlled leverage --------
         # We can't use apply_vol_target directly because it caps at 1.0 by
         # default; here we need up to max_leverage. Inline the logic.
-        vol = realized_vol(w, close, window=self.vol_window,
-                           periods_per_year=self.periods_per_year)
+        vol = realized_vol(w, close, window=self.vol_window, periods_per_year=self.periods_per_year)
         scale = (self.target_vol / vol).clip(lower=0.0, upper=self.max_leverage).fillna(0.0)
         w = w.multiply(scale, axis=0)
 

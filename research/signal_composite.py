@@ -47,12 +47,12 @@ def build_signals(o, h, low, c, v):  # type: ignore[no-untyped-def]
     overnight = o / c.shift(1) - 1.0
     intraday = c / o - 1.0
     return {
-        "overnight_mom": overnight.rolling(21).sum(),            # overnight returns persist
-        "intraday_rev": -intraday.rolling(5).sum(),              # intraday returns reverse
-        "st_reversal": -(c / c.shift(5) - 1.0),                  # short-term reversal
-        "mom_12_1": c.shift(21) / c.shift(252) - 1.0,            # 12-1 momentum
-        "low_range": -((h - low) / c).rolling(21).mean(),        # low-volatility premium
-        "illiq": (ret.abs() / (c * v)).rolling(21).mean(),       # Amihud illiquidity premium
+        "overnight_mom": overnight.rolling(21).sum(),  # overnight returns persist
+        "intraday_rev": -intraday.rolling(5).sum(),  # intraday returns reverse
+        "st_reversal": -(c / c.shift(5) - 1.0),  # short-term reversal
+        "mom_12_1": c.shift(21) / c.shift(252) - 1.0,  # 12-1 momentum
+        "low_range": -((h - low) / c).rolling(21).mean(),  # low-volatility premium
+        "illiq": (ret.abs() / (c * v)).rolling(21).mean(),  # Amihud illiquidity premium
     }
 
 
@@ -91,11 +91,18 @@ def main() -> None:
 
     print("\n[gated] composite via run_experiment:")
     res = run_experiment(
-        composite_signal, {"close": c, "composite": composite},
-        family="ohlcv_composite", lookback=21, holding=5, n_trials=7,
-        ledger_root=Path("research/ledger"), exp_id="ohlcv_composite",
+        composite_signal,
+        {"close": c, "composite": composite},
+        family="ohlcv_composite",
+        lookback=21,
+        holding=5,
+        n_trials=7,
+        ledger_root=Path("research/ledger"),
+        exp_id="ohlcv_composite",
     )
-    print(f"  [verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}")
+    print(
+        f"  [verdict] {res.verdict}  OOS Sharpe {res.sharpe:+.2f}  MaxDD {res.detail['max_dd']:.1%}"
+    )
     for g in res.gates:
         print(f"    {g.severity.value.upper():4} {g.name}: {g.message}")
 

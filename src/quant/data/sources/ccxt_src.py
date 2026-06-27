@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -35,8 +35,8 @@ class CCXTSource(DataSource):
         if not self.supports(symbol):
             raise ValueError(f"{self.name} does not support {symbol.market_full}")
         pair = symbol.code  # e.g. 'BTC/USDT'
-        since = int(start.replace(tzinfo=timezone.utc).timestamp() * 1000)
-        end_ms = int(end.replace(tzinfo=timezone.utc).timestamp() * 1000)
+        since = int(start.replace(tzinfo=UTC).timestamp() * 1000)
+        end_ms = int(end.replace(tzinfo=UTC).timestamp() * 1000)
 
         rows: list[list[float]] = []
         cursor = since

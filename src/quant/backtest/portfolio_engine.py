@@ -1,7 +1,7 @@
 """Multi-asset portfolio backtester.
 
 Single-asset engines (VBTEngine, BTEngine) can't express cross-sectional or
-basket strategies. This engine accepts a *wide* close panel (ts × asset) and
+basket strategies. This engine accepts a *wide* close panel (ts x asset) and
 a target-weights panel of the same shape, and runs a single cash-shared
 portfolio.
 
@@ -142,15 +142,13 @@ class PortfolioEngine:
             asset_val = pf.asset_value(group_by=False)
         except Exception:
             asset_val = None
-        realized_w = (
-            asset_val.div(equity, axis=0).fillna(0.0) if asset_val is not None else None
-        )
+        realized_w = asset_val.div(equity, axis=0).fillna(0.0) if asset_val is not None else None
 
         # Daily L1 turnover of target weights (rough; realized turnover is
         # slightly less because vectorbt won't trade below min_size).
         turnover = (weights_exec.diff().abs().sum(axis=1)).fillna(0.0)
 
-        # Per-asset contribution: sum of (realized position change × next-bar
+        # Per-asset contribution: sum of (realized position change x next-bar
         # return) — a rough attribution. Useful for "which coin made me money".
         rets = close_filled.pct_change().fillna(0.0)
         contrib = (weights_exec * rets).sum(axis=0)

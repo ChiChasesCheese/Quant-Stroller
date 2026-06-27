@@ -54,7 +54,10 @@ def push_artifact(name: str, version: str, *, local_root: Path | str) -> list[st
     art_dir = Path(local_root) / name
     parquet_key, manifest_key = _keys(name, version)
     uploaded: list[str] = []
-    for fname, key in ((f"{version}.parquet", parquet_key), (f"{version}.manifest.json", manifest_key)):
+    for fname, key in (
+        (f"{version}.parquet", parquet_key),
+        (f"{version}.manifest.json", manifest_key),
+    ):
         path = art_dir / fname
         if path.exists():
             client.upload_file(str(path), bucket, key)

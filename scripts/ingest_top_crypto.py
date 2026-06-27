@@ -17,6 +17,7 @@ Missing-data policy:
 from __future__ import annotations
 
 import time
+from datetime import UTC
 
 from loguru import logger
 
@@ -53,14 +54,16 @@ UNIVERSE = [
 
 
 def main() -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    start_dt = datetime.fromisoformat(START).replace(tzinfo=timezone.utc)
+    start_dt = datetime.fromisoformat(START).replace(tzinfo=UTC)
     for code in UNIVERSE:
         sym = Symbol(market="crypto", kind="spot", code=code)
         try:
             df = ingest(sym, start=start_dt, timeframe="1d", crypto_exchange="okx")
-            logger.info(f"  {code}: {len(df)} rows, {df['ts'].min().date()} → {df['ts'].max().date()}")
+            logger.info(
+                f"  {code}: {len(df)} rows, {df['ts'].min().date()} → {df['ts'].max().date()}"
+            )
         except Exception as e:
             logger.warning(f"  {code}: failed ({e})")
         time.sleep(0.2)  # be polite to OKX's rate limiter
