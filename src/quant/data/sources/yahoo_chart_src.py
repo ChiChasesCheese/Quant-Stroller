@@ -36,8 +36,11 @@ class YahooChartSource(DataSource):
     name = "yahoo_chart"
     supported_markets = ("us.stock",)
 
-    def __init__(self, timeout: float = 15.0) -> None:
+    def __init__(self, timeout: float = 15.0, adjusted: bool = False) -> None:
         self.timeout = timeout
+        # adjusted=True scales OHLC by adjclose/close (Yahoo's close is already
+        # split-adjusted; this adds dividend adjustment → total-return prices).
+        self.adjusted = adjusted
 
     def fetch_bars(
         self,
@@ -59,7 +62,7 @@ class YahooChartSource(DataSource):
             "events": "div,splits",
         }
         payload = self._get(symbol.code, params)
-        df = self._parse(payload)
+        df = self._parse(payload, adjusted=self.adjusted)
         # Daily/weekly v8 bars are stamped at the session open (e.g. 14:30 UTC for
         # US equities). Floor to the trading-date midnight (UTC) so they key
         # identically to YFinanceSource in DuckDB — otherwise the same bar from the
@@ -94,7 +97,7 @@ class YahooChartSource(DataSource):
         raise RuntimeError(f"Yahoo v8 chart unreachable for {code}: {last_err}")
 
     @staticmethod
-    def _parse(payload: dict[str, Any]) -> pd.DataFrame:
+    def _parse(payload: dict[str, Any], *, adjusted: bool = False) -> pd.DataFrame:
         chart = payload.get("chart") or {}
         if chart.get("error"):
             raise ValueError(f"Yahoo v8 chart error: {chart['error']}")
@@ -117,6 +120,12 @@ class YahooChartSource(DataSource):
                 "volume": quote.get("volume"),
             }
         )
+        if adjusted:
+            adj = (result["indicators"].get("adjclose") or [{}])[0].get("adjclose")
+            if adj is not None:
+                ratio = pd.Series(adj, index=df.index) / df["close"]
+                for col in ("open", "high", "low", "close"):
+                    df[col] = df[col] * ratio
         # Yahoo emits null OHLC for halted/non-trading bars — drop them.
         df = df.dropna(subset=["open", "high", "low", "close"])
         return df[_COLS].sort_values("ts").reset_index(drop=True)

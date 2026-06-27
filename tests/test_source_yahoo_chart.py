@@ -96,6 +96,51 @@ def test_falls_back_from_query1_to_query2() -> None:
     assert len(df) == 1
 
 
+def _adj_payload() -> dict:
+    return {
+        "chart": {
+            "result": [
+                {
+                    "meta": {"symbol": "AAPL"},
+                    "timestamp": _ts(2, 3),
+                    "indicators": {
+                        "quote": [
+                            {
+                                "open": [100.0, 110.0],
+                                "high": [101.0, 111.0],
+                                "low": [99.0, 109.0],
+                                "close": [100.0, 110.0],
+                                "volume": [1000, 1100],
+                            }
+                        ],
+                        "adjclose": [{"adjclose": [90.0, 110.0]}],  # ratio 0.9, then 1.0
+                    },
+                }
+            ],
+            "error": None,
+        }
+    }
+
+
+def test_adjusted_scales_ohlc_by_adjclose() -> None:
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
+    ):
+        df = YahooChartSource(adjusted=True).fetch_bars(
+            Symbol.parse("us.stock.AAPL"), start=_START, end=_END
+        )
+    assert df["close"].tolist() == [90.0, 110.0]  # close := adjclose
+    assert df["open"].tolist() == [90.0, 110.0]  # open scaled by same daily ratio
+
+
+def test_unadjusted_keeps_raw_close() -> None:
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
+    ):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert df["close"].tolist() == [100.0, 110.0]  # raw close unchanged
+
+
 def test_no_data_4xx_returns_empty() -> None:
     # Yahoo answers 4xx with a no-data error for a pre-listing range — that's empty,
     # not a failure (the head gap of a late-listing symbol legitimately hits this).
