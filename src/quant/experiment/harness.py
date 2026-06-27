@@ -24,6 +24,10 @@ from quant.experiment.gates import (
 from quant.experiment.splits import purged_embargo_split
 
 SignalFn = Callable[[dict[str, pd.DataFrame]], pd.DataFrame]
+# A portfolio-construction hook: post-process a signal's raw weight panel into the
+# weights actually traded (vol-target / turnover-reduction). It takes the raw weights
+# AND the bundle, so it can read prices/returns for risk scaling.
+ConstructFn = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
 
 
 @dataclass
@@ -89,17 +93,31 @@ def run_experiment(
     fee_bps: float | pd.DataFrame = 5.0,
     n_folds: int = 5,
     exp_id: str | None = None,
+    construct: ConstructFn | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     embargo = max(int(lookback), int(holding))
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]
+
+    # The constructor (vol-target / turnover-reduction) is composed with the raw signal
+    # into a single effective_signal used EVERYWHERE the raw signal would be — both the
+    # truncation gate and the OOS engine — so the whole signal+construct pipeline is
+    # gated for causality: a leaky constructor (e.g. one that peeks ahead) fails the
+    # truncation gate just as a leaky signal does. construct=None is the identity, so
+    # behavior is byte-for-byte unchanged from before the hook existed.
+    effective_signal: SignalFn = signal_fn
+    if construct is not None:
+
+        def effective_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+            return construct(signal_fn(b), b)
+
     gates: list[GateResult] = [
         data_quality_gate(close),
-        truncation_invariance_gate(signal_fn, bundle),
+        truncation_invariance_gate(effective_signal, bundle),
     ]
 
-    oos, oos_weights, oos_asset_rets = _oos_returns(signal_fn, bundle, embargo, n_folds, fee)
+    oos, oos_weights, oos_asset_rets = _oos_returns(effective_signal, bundle, embargo, n_folds, fee)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
