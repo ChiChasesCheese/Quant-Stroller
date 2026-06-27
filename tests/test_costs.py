@@ -70,3 +70,11 @@ def test_realistic_cost_combines_and_floors() -> None:
     common = cost.index.intersection(spread.index)
     assert (cost.loc[common] >= spread.loc[common] - 1e-9).all().all()  # cost >= spread alone
     assert list(cost.columns) == list(close.columns)
+
+
+def test_fixed_spread_overrides_corwin_schultz() -> None:
+    h, low, close, volume = _bars(hl=0.03)  # wide range -> CS would be large
+    cs = realistic_cost_bps(h, low, close, volume, aum=1e6).dropna()
+    fixed = realistic_cost_bps(h, low, close, volume, aum=1e6, spread_bps=1.5).dropna()
+    assert fixed.mean().mean() < cs.mean().mean()  # calibrated 1.5bps << CS on volatile names
+    assert (fixed >= 1.5 - 1e-9).all().all()  # at least the fixed half-spread

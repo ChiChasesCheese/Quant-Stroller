@@ -70,12 +70,24 @@ def realistic_cost_bps(
     aum: float = 1e7,
     min_bps: float = 0.5,
     impact_coef: float = 0.1,
+    spread_bps: float | None = None,
 ) -> pd.DataFrame:
     """Per-(date, asset) one-way cost in bps = half-spread + square-root impact.
 
-    Defaults encode a ~$10M book on US equities; for that AUM on mega-liquid large-caps
-    this lands around 1-2bps, vs the blunt flat 5bps. Reusable as the `fee_bps` panel
-    passed to run_experiment."""
-    spread = corwin_schultz_spread_bps(high, low, min_bps=min_bps)
+    Spread source:
+    - `spread_bps=None` (default): Corwin-Schultz, data-driven and time-varying. Good
+      cross-sectionally and for less-liquid names, BUT it OVERESTIMATES for very liquid
+      large-caps — their daily high-low range is mostly genuine volatility, not the
+      ~1bp bid-ask bounce, and CS's vol-correction is imperfect (CS ~10-30bps vs TAQ
+      effective ~1-5bps for mega-caps).
+    - `spread_bps=<float>`: a fixed half-spread (bps) from a calibration you trust (e.g.
+      ~1-2bps for US mega-caps from TAQ studies). Use this for liquid large-cap universes.
+
+    Impact is the square-root law at `aum`. Reusable as the `fee_bps` panel for
+    run_experiment."""
+    if spread_bps is None:
+        spread = corwin_schultz_spread_bps(high, low, min_bps=min_bps)
+    else:
+        spread = pd.DataFrame(spread_bps, index=close.index, columns=close.columns)
     impact = sqrt_impact_bps(close, volume, aum=aum, coef=impact_coef).fillna(0.0)
     return (spread + impact).clip(lower=min_bps)
