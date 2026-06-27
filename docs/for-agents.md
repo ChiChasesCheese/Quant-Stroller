@@ -20,7 +20,16 @@
 5. run_experiment(...) → 自动跑四道闸门 → verdict
 6. 达标 → 开 PR + 写 research note;不达标 → research/rejected/ + 不开 PR
 7. 回写 BACKLOG;结果进 ledger
+8. **写一篇大白话思路讲解**(见下,硬性交付)
 ```
+
+## 硬性交付:每个思路一篇大白话讲解
+
+只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板:
+
+> 这是什么(一句话)→ 背后的知识点(从零讲、配生活类比、术语点[术语表](reference/glossary.md))→ 为什么可能有效 / 谁在另一边亏 → 怎么变成信号 → 有什么坑 → **我们实测的结果**(链 research note + ledger,诚实写结论)。
+
+然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行。**被拒的思路同样要写** —— 范例见 [Betting Against Beta](ideas/betting-against-beta.md)(它被拒了,但讲清"为什么不行"同样有价值)。目的:文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
 
 ## 四道闸门 = 你的验收标准
 

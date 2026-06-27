@@ -145,4 +145,6 @@
 - **绝不**因 crypto 数据好拿就当主验证
 - 工作时长有上限，做不完先 push WIP 并在 commit 注明，且在 BACKLOG 记下进度
 
+**【硬性交付】给每个思路写一篇大白话讲解篇章**：只要你用了一个新思路（无论最终 PASS 还是 REJECT），就**必须**在 `docs/ideas/<思路名>.md` 写一篇面向"完全不懂金融的人"的讲解 —— 套 `docs/ideas/_template.md` 模板:这是什么(一句话)→ 背后的知识点(从零讲、配生活类比、术语点 docs/reference/glossary.md)→ 为什么可能有效/谁在另一边亏 → 怎么变成信号 → 有什么坑 → **我们实测的结果**(链到你的 research note + ledger,诚实写结论)。然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行。**被拒的思路同样要写**(像 `docs/ideas/betting-against-beta.md` 那样)——一个讲清楚"为什么不行"的篇章和一个成功篇章同样有价值。目的:让文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
+
 开始。
