@@ -26,6 +26,12 @@ uv run quant symbols
 uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
 uv run quant show -s us.stock.AAPL -n 20
 
+# Data: cache-first load, committed baseline, quality audit
+uv run python -m scripts.seed_market_data            # refresh market_data/ baseline (incremental + re-audited)
+uv run python -m scripts.seed_market_data AAPL MSFT  # specific tickers
+# in code: load_bars(sym, start, end, store=CsvBarStore()) reads market_data/ first, fetches only the gap
+# in code: audit_bars(df, symbol=sym).raise_if_failed()   # gate on a data-quality FAIL
+
 # Apps
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
@@ -82,13 +88,21 @@ Two backtest engines coexist with the same `Strategy`: **VBTEngine** (`vectorbt`
 
 Adding a new market = add a yaml file + a `Symbol` prefix. No code change in Strategy/Alpha/Backtest.
 
-### Storage
+### Storage & data access
 
-`DuckDBStore` is the canonical store. Bars are keyed by `(market, kind, code, timeframe, ts)`. `ParquetStore` is an optional archive (pass `--parquet` to `quant ingest`). Redis is declared as an optional dep for future real-time caching but not yet wired.
+`DuckDBStore` is the canonical local store (bars keyed by `(market, kind, code, timeframe, ts)`); `CsvBarStore` is the git-friendly append-only CSV backend; `ParquetStore` is an optional binary archive (`--parquet` to `quant ingest`). All three satisfy the `BarStore` protocol (`storage/base.py`: `coverage` / `read_bars` / `write_bars`). Redis is an optional dep for future real-time caching, not yet wired.
+
+**`load_bars(symbol, start, end, source=, store=)`** (`data/ingest.py`) is the cache-first entry point: it reads what the store already has and fetches only the missing head/tail gaps, so repeated backtests reuse persisted data instead of re-pulling. Default `store` is DuckDBStore; pass `CsvBarStore()` for the git-tracked baseline.
+
+**`market_data/`** holds a committed daily baseline (25 US equity/ETF symbols, 2004→present, real listing dates) that every agent inherits from `main` — **read it first via `load_bars`, only fetch what a task needs**. Refresh with `scripts/seed_market_data.py`. Never commit parquet/duckdb here (binary doesn't delta-compress in git); intraday goes to R2 (see `research/BACKLOG.md`).
+
+**`us.stock` sources:** `YFinanceSource` (yfinance lib) and `YahooChartSource` (hits the Yahoo v8 chart endpoint directly over `requests` — no yfinance 429s; daily ts floored to UTC midnight so it keys identically to YFinanceSource). `CCXTSource` for crypto.
+
+**Audit before backtesting:** `quant.data.quality.audit_bars(df, symbol=...)` / `audit_universe(frames)` return a structured pass/warn/fail report (schema, OHLC sanity, sample-size / min-detectable-Sharpe, calendar gaps, staleness, outliers, truncated-source & regime coverage, survivorship). A FAIL means the data is unusable — much apparent alpha is really a data artifact.
 
 ### Tests as the spec for glue behavior
 
-The 52 tests under `tests/` are intentionally the source of truth for every adapter's contract — including column order, tz-awareness, dedup on pagination overlap, unsupported-market rejection, and sell-side bypass of the exposure check. When changing an adapter, read its test first; when adding one, mirror an existing test file.
+The 100 tests under `tests/` are intentionally the source of truth for every adapter's contract — including column order, tz-awareness, dedup on pagination overlap, unsupported-market rejection, and sell-side bypass of the exposure check. When changing an adapter, read its test first; when adding one, mirror an existing test file.
 
 Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`; Alpaca adapter tests use the constructor without touching the network.
 
