@@ -35,7 +35,11 @@ class ExperimentResult:
 
 
 def _oos_returns(
-    signal_fn: SignalFn, bundle: dict[str, pd.DataFrame], embargo: int, n_folds: int, fee: float
+    signal_fn: SignalFn,
+    bundle: dict[str, pd.DataFrame],
+    embargo: int,
+    n_folds: int,
+    fee: float | pd.DataFrame,
 ) -> pd.Series:
     close = bundle["close"]
     pieces: list[pd.Series] = []
@@ -44,8 +48,13 @@ def _oos_returns(
         win = {k: v.loc[: test.max()] for k, v in bundle.items()}
         w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)
         w_test = w.loc[test]
-        turnover = w_test.diff().abs().sum(axis=1).fillna(0.0)
-        port = (w_test * rets.loc[test]).sum(axis=1) - turnover * fee
+        dw = w_test.diff().abs().fillna(0.0)
+        if isinstance(fee, pd.DataFrame):
+            # per-(date, asset) cost fraction — realistic, name-specific
+            cost = (dw * fee.reindex(index=dw.index, columns=dw.columns).fillna(0.0)).sum(axis=1)
+        else:
+            cost = dw.sum(axis=1) * fee
+        port = (w_test * rets.loc[test]).sum(axis=1) - cost
         pieces.append(port)
     return pd.concat(pieces) if pieces else pd.Series(dtype=float)
 
@@ -60,13 +69,13 @@ def run_experiment(
     n_trials: int,
     ledger_root: Path,
     periods_per_year: int = 252,
-    fee_bps: float = 5.0,
+    fee_bps: float | pd.DataFrame = 5.0,
     n_folds: int = 5,
     exp_id: str | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     embargo = max(int(lookback), int(holding))
-    fee = fee_bps / 10_000.0
+    fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]
     gates: list[GateResult] = [
         data_quality_gate(close),
