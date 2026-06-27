@@ -43,7 +43,8 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- ~~**C7 · Betting-Against-Beta**~~ → **REJECTED 2026-06-26**（见下方 REJECTED + `research/rejected/bab.md`）。
+- [ ] **C8 · 横截面 52周高点** + 残差动量 —— data-gated 已解锁（YahooChartSource）。残差动量可复用 C7 留下的 `RollingBeta` causal 估计器 + long-short harness（剔 market beta 后做动量，与 BAB 不同机制、更有希望）。
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
@@ -87,6 +88,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Betting-Against-Beta / BAB（C7，分支 `agent/strategy-2026-06-26-bab`，无 PR）**
+  裁决：在 70 只美股大/中盘（2004-2026、SPY 为 beta 锚、71/71 过 audit、5bps、月度再平衡）上**结构性为负**。basket 全样本 Sharpe **−0.33**，5 折 walk-forward **每折都负**（worst **−0.61**），MaxDD −84%；2× 成本不变（信号本身就负，与成本无关）；beta 窗口 126-504 稳定在 −0.28~−0.38；dollar-neutral 三分位 spread 也为负（−0.68）→ 负号是结构性的，非 inverse-beta 杠杆假象。regime：仅 2022（高 beta 科技抛售）+0.62，**2008 GFC −0.46、COVID −0.46**，"防御/危机 alpha"卖点实测证伪。与现有书相关仅 −0.29 但 standalone Sharpe 为负 → 正是收紧标准明确拒绝的"低相关+负 Sharpe"情形。机制原因：零利率宽松了 BAB 赖以盈利的杠杆约束，叠加 2020-2025 mega-cap 高 beta 成长/AI 行情，高 beta 在 beta 调整后持续跑赢低 beta（与文献 post-GFC 衰减一致）。**除非进入持续高利率+成长股领导力瓦解、或换 small/micro-cap + point-in-time 退市 universe，否则不再做。** 留下的 `RollingBeta` causal 估计器可复用于残差动量。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-26（C7 BAB 判 REJECTED：US 大/中盘 70 名 basket 全样本 Sharpe −0.33、每折负、worst −0.61，post-GFC 结构性失效；新增 60 只个股日线进 market_data 基线）。_
