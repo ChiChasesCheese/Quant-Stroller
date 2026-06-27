@@ -1,0 +1,22 @@
+{
+  "name": "sp500_pit_adjusted",
+  "version": "9bea68f524e0ce91",
+  "built": "2026-06-27T06:20:20.561760+00:00",
+  "rows": 5637,
+  "cols": 733,
+  "n_removed": 6744,
+  "dropped_tickers": [
+    "BOL",
+    "CBE",
+    "CFC",
+    "CPWR",
+    "MEE",
+    "TIE"
+  ],
+  "cleaner": "robust_v2",
+  "adjusted": true,
+  "start": "2004-01-01",
+  "end": "2026-06-01",
+  "members_with_price": 733,
+  "missing_price_tickers": 253
+}

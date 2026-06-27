@@ -56,7 +56,8 @@
 
 - 三个经典横截面因子(BAB / 残差动量 / 52周高点)在去偏差 PIT universe 上**已被诚实拒绝**(不是数据偏差,是真没 edge)。别再做,除非有新机制。
 - 拥挤家族:pairs(30+)、tsmom(16+)、turn-of-month(11+)。别再碰。
-- 数据清洗:`clean_panel` v2(`robust_v2`)已落地 —— 整列丢掉"反复 >100% 单日"的垃圾票(Yahoo 对退市股返回的垃圾,如 TIE/CFC),`data_quality` 闸门按 >100% 卡"不可能"数据。**注:腐坏不是未复权拆股**(Yahoo close 已拆股复权);分红复权(adjclose)是另一件正交的好事,未做。
+- **横截面研究用 canonical 数据集**:`load_artifact("sp500_pit_adjusted", "<version>", root="data/artifacts")` —— point-in-time 成分 + **分红复权** + robust_v2 清洗 + 版本化。版本号/覆盖/丢弃的垃圾票/缺口见 `research/pit_data_quality.md`,重建用 `scripts/build_pit_artifact.py`。bulk parquet gitignored(从 manifest 可复现)。
+- 数据清洗:`clean_panel` v2(`robust_v2`)—— 整列丢掉"反复 >100% 单日"的垃圾票(Yahoo 对退市股的垃圾,如 TIE/CFC),`data_quality` 闸门按 >100% 卡"不可能"数据。**腐坏不是未复权拆股**(Yahoo close 已拆股复权,是退市股的垃圾 feed)。
 
 ---
 
