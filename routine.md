@@ -56,6 +56,7 @@
 3. **绝不把 parquet/duckdb 提进 git**（二进制无法 delta 会膨胀；CSV append-only 才 git 友好）。intraday 走 R2，见 BACKLOG 基础设施 TODO。
 4. 刷新基线日线：`uv run python -m scripts.seed_market_data`（或重跑 load_bars 到今天，增量只补新交易日）。
 
+**横截面股票因子必须用去偏差 universe（否则 survivorship 直接判废）**：任何给股票排序赌价差的策略（BAB / 残差动量 / 52周高点 / 横截面反转）**不许用当前指数名单套到历史** —— 那会漏掉所有破产/退市的死票（雷曼、SVB…），"输家"那一头全是事后幸存者，结论作废。用 `from quant.data.universe import sp500_close_panel`：它读 point-in-time 成分股（`market_data/reference/sp500_constituents.csv`，含已剔除的票），按每天**实际**成分掩码，跌出指数自动清仓（非成员置 NaN）。成员价格按需 `load_bars` 拉（~1200 票不进 git）；拿不到的破产票进 `missing`，退出日用保守亏损标记并在 note 里说明数量。`audit_universe` 的 survivorship WARN 在这个 universe 上应消失（有票会中途终止）。
 ========== 选题库（仅当 BACKLOG TODO 用尽时回退） ==========
 
 优先挑**机制清晰、在传统市场上有非 beta alpha 来源、且与现有书低相关但本身正 Sharpe** 的方向（避开上面三类拥挤题）：

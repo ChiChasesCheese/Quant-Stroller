@@ -100,6 +100,8 @@ Adding a new market = add a yaml file + a `Symbol` prefix. No code change in Str
 
 **Audit before backtesting:** `quant.data.quality.audit_bars(df, symbol=...)` / `audit_universe(frames)` return a structured pass/warn/fail report (schema, OHLC sanity, sample-size / min-detectable-Sharpe, calendar gaps, staleness, outliers, truncated-source & regime coverage, survivorship). A FAIL means the data is unusable — much apparent alpha is really a data artifact.
 
+**Survivorship-free universe for cross-sectional equity:** `quant.data.universe.SP500Universe` answers "who was in the S&P 500 on date X" from the committed point-in-time constituents file (`market_data/reference/sp500_constituents.csv`, including names later dropped/bankrupt). `sp500_close_panel(start, end, ...)` builds a PIT-masked close panel — non-member cells are NaN'd, so a strategy holds only true members and liquidates on index exit. **Use this, not today's index list, for any cross-sectional equity factor** (BAB / residual momentum / 52w-high) — picking from current members applied to the past is survivorship bias. Member price data is fetched on demand via `load_bars` (not committed — ~1200 names is large; bulk archive belongs in R2); purged bankruptcies (e.g. LEH) return empty and are reported as `missing`, handled with a conservative exit mark.
+
 ### Tests as the spec for glue behavior
 
 The 100 tests under `tests/` are intentionally the source of truth for every adapter's contract — including column order, tz-awareness, dedup on pagination overlap, unsupported-market rejection, and sell-side bypass of the exposure check. When changing an adapter, read its test first; when adding one, mirror an existing test file.
