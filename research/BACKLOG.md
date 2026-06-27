@@ -43,7 +43,7 @@
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
-- [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
+- [x] ~~**C7 · Betting-Against-Beta**~~ → **REJECTED（2026-06-26，PIT 终判，见下方 REJECTED）**。C8 横截面 52周高点 + 残差动量仍待在 PIT universe 上重跑。
 - [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
@@ -54,7 +54,7 @@
 ### 基础设施 TODO（非策略，但卡着上面几个题）
 - [ ] **long-short 引擎**：VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 算。#57 有 `LongShortEngine` 雏形可正式化。FX carry/value/reversal、BAB 都需要做空。
 - [x] **~~扩 sandbox allowlist~~ → 已解决（2026-06-26 维护轮）**：网络已全放行；新增 `quant.data.sources.yahoo_chart_src.YahooChartSource`（Yahoo v8 chart endpoint，多只个股/ETF 日线 OHLC 现成可取）。基本面/期权源仍需找镜像（Stooq 已上 JS PoW 墙、裸 HTTP 不可用）。
-- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。
+- [x] **point-in-time S&P 500 universe（去 survivorship，2026-06-26 落地）**：`quant.data.universe.SP500Universe` + `sp500_close_panel`，读 committed `market_data/reference/sp500_constituents.csv`（fja05680，含已剔除的票，27KB）。按历史时点成分掩码、跌出指数自动清仓。**这才是 C7/C8/残差动量的真正解锁** —— 它们各被一轮 agent 在"当前大盘幸存者"窄 universe 上跑过（branches `agent/strategy-2026-06-26-{bab,residual-momentum,high52w}`），**全因 survivorship + 缺横截面广度被拒**（BAB −0.33、残差多空 0.03、52wh 是动量换皮），但那不是终判。**下一步必须在 PIT universe 上重跑这三个**才算数。**进度：BAB 已在 PIT 上重跑 → 终判 REJECT（2026-06-26，branch `agent/strategy-2026-06-26-bab-pit`，见 REJECTED 段；危机 alpha 被 2008 in-sample 实测 −0.38 证伪）；残差动量 / 52wh 仍待重跑。** 再坑：免费 Yahoo PIT 面板含坏 tick（283 个日收益 >+100%，TIE/CFC 等），重跑前必须 winsorize 日收益（±50%）否则 market proxy + beta 被污染。注意免费数据两个坑：① 深历史（~2008 前）成分有缺漏（如 LEH 缺）；② 破产票价格 Yahoo 已清空 → 进 `missing`，退出日用保守亏损标记。成员价格不进 git（~1200 票太大 → 归 R2）。
 - [ ] **跨轮数据持久化·低频（进行中 2026-06-26）**：云端每轮沙箱即焚、本地 DuckDB 跑完即失 → 用 git `data-cache` 分支存 per-symbol **CSV**（`CsvBarStore`，append-only + 去重；git packfile 对文本增量压缩极好，日线全 universe 才 ~2-3MB 打包）。`load_bars(store=...)` 走增量取数；routine 开头 `git fetch origin data-cache`、结尾 commit+push。**parquet 不进 git**（二进制无法 delta，会膨胀）。
 - [ ] **跨轮数据持久化·intraday（未来，R2）**：上 1min/5min 时改用 **Cloudflare R2**（10GB 免费 + **出站永久免费** —— 对每 12h 拉数的 routine，出站费才是主成本）。存**分区 parquet**（`symbol/timeframe/year`），**DuckDB httpfs 直接远程查**（谓词下推/分区裁剪，不整份下载）。实测体量：中等 universe（50 美股+10 FX+10 crypto，1min+5min）~0.5GB/年 → 10GB 够数年；真正瓶颈是免费源 intraday 历史深度（Yahoo 1min 仅近 7 天、5min 近 60 天）→ 只能前向累积。需 R2 S3-兼容 creds 注入云端 secret 才动手；同一 `load_bars` 抽象换后端即可（加 `R2ParquetStore`）。
 
@@ -87,6 +87,14 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **Betting-Against-Beta / BAB（C7；branch `agent/strategy-2026-06-26-bab-pit`）**
+  裁决：**在去 survivorship 的 point-in-time S&P 500 上终判 REJECT**，supersede 早先窄幸存者 universe 的 −0.33（branch `agent/strategy-2026-06-26-bab`，那次不算数）。
+  PIT 面板：733 票 × 5637 日（2004→2026），每日 ~389 真实成员，含退市票（`audit_universe` survivorship 由 WARN→OK「146 series terminate early」=去偏差生效）；覆盖 ~80% 真历史成分，252 个破产/被并购票无价进 `missing`，losers 腿被低估（偏 BAB 有利，仍被拒）。
+  **必做数据卫生**：免费 Yahoo 面板有坏 tick（TIE 10100 vs 前 1.4，CFC 126 vs 0.028，283 个 ticker-day 日收益 >+100%），单个 7213× 把等权 market proxy 打到 +1500% 并炸掉所有 rolling beta → 日收益须 winsorize 到 ±50% 再算 proxy/beta；裁决对该阈值不敏感（clip 0.3~1.0 全负）。
+  数字：basket 全样本 Sharpe **−0.06**（5bps，2× cost 不变=信号本就≈0），70/30 OOS −0.37，5-fold mean +0.05 / **worst −0.54**，MaxDD −52%；beta window 126-504 全负；dollar-neutral tertile spread −0.33（同号→负是结构性非杠杆假象）。
+  **危机 alpha 证伪**：现在 2008 GFC 横截面首次 in-sample，BAB **−0.38**；COVID 2020 −0.22、2022 −0.14，三个危机 regime 全负 → "BAB 抗跌"在干净数据上被实测推翻。corr vs 书 max |0.34|（真低相关）但 standalone Sharpe≈0 = 被明令禁止的 low-corr/≈0-Sharpe 逃生口。
+  fail (I)-1（worst fold −0.54）、(I)-2（Sharpe ≪0.5）、(II)（2008/2022 负、MaxDD>30%）。机制：零利率放松了 BAB 套利的 funding 约束 + mega-cap 高 beta 成长（2020-21 meltup、2023-25 AI）beta 调整后跑赢低 beta，吻合论文记载的 post-GFC BAB 衰减。**vanilla BAB 在去偏差美股大盘上 dead on arrival，除非：补全 252 个 missing 破产票 / 行业内 beta 中性化 / funding-liquidity 条件化，否则别再做。** 详见 `research/rejected/bab_pit.md`。无 PR。
 
 ---
 
