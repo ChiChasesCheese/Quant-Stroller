@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.experiment.harness import ExperimentResult, run_experiment
+
+
+def _panel(n: int = 800, cols: int = 6, seed: int = 0) -> pd.DataFrame:
+    idx = pd.date_range("2018-01-01", periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (n, cols)), axis=0),
+        index=idx,
+        columns=[f"S{i}" for i in range(cols)],
+    )
+
+
+def momentum_weights(close: pd.DataFrame) -> pd.DataFrame:
+    r = close.pct_change(20)
+    top = r.rank(axis=1, ascending=False) <= 2
+    w = top.astype(float)
+    return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def leaky_weights(close: pd.DataFrame) -> pd.DataFrame:
+    top = close.shift(-1).rank(axis=1, ascending=False) <= 2  # peeks ahead
+    w = top.astype(float)
+    return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = run_experiment(
+        momentum_weights, _panel(), family="mom", lookback=20, holding=5,
+        n_trials=3, ledger_root=tmp_path,
+    )
+    assert isinstance(res, ExperimentResult)
+    assert res.verdict in {"PASS", "REJECT"}
+    assert (tmp_path / f"{res.exp_id}.parquet").exists()  # ledgered
+
+
+def test_harness_rejects_lookahead(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = run_experiment(
+        leaky_weights, _panel(), family="mom", lookback=20, holding=5,
+        n_trials=3, ledger_root=tmp_path,
+    )
+    assert res.verdict == "REJECT"
+    assert any(g.name == "truncation_invariance" and g.severity.value == "fail" for g in res.gates)
+
+
+def test_harness_rejects_corrupt_data(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    p = _panel()
+    p.iloc[400, 0] = p.iloc[399, 0] * 6.0  # uncleaned spike reaching the harness
+    res = run_experiment(
+        momentum_weights, p, family="mom", lookback=20, holding=5,
+        n_trials=3, ledger_root=tmp_path,
+    )
+    assert res.verdict == "REJECT"
+    assert any(g.name == "data_quality" and g.severity.value == "fail" for g in res.gates)
