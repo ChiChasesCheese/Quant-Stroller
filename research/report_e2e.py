@@ -1,0 +1,91 @@
+"""End-to-end: render the freqtrade-style summary on real committed OHLCV.
+
+Loads the committed daily close panel (``CsvBarStore(root="market_data")`` —
+no network), runs a simple cross-sectional momentum signal through the mandatory
+``run_experiment`` chokepoint, then prints the rich tabular summary with
+``format_report``. The point is to see the report render on *real* data, with
+real gates and real trade stats.
+
+    uv run python research/report_e2e.py
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from quant.backtest.report import format_report
+from quant.core.symbols import Symbol
+from quant.data.storage.csv_store import CsvBarStore
+from quant.experiment.harness import run_experiment
+
+UNIVERSE = [
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "GOOGL",
+    "JPM",
+    "XOM",
+    "JNJ",
+    "PG",
+    "CVX",
+    "KO",
+    "AXP",
+    "BAC",
+    "CAT",
+    "CSCO",
+    "DIS",
+]
+START = datetime(2010, 1, 1, tzinfo=UTC)
+END = datetime(2024, 12, 31, tzinfo=UTC)
+LEDGER = Path("research/ledger")
+
+
+def load_close_panel(symbols: list[str]) -> pd.DataFrame:
+    """(dates x tickers) close panel from the committed CSV baseline — no network."""
+    store = CsvBarStore(root="market_data")
+    series: dict[str, pd.Series] = {}
+    for code in symbols:
+        bars = store.read_bars(Symbol("us", "stock", code), "1d", start=START, end=END)
+        if bars.empty:
+            continue
+        series[code] = bars.set_index("ts")["close"]
+    return pd.DataFrame(series).sort_index().dropna(how="any")
+
+
+def momentum_signal(bundle: dict[str, pd.DataFrame], *, window: int = 60) -> pd.DataFrame:
+    """Cross-sectional momentum: long the top-half 60-day winners, equal weight.
+
+    Causal (only past closes); rebalanced daily."""
+    close = bundle["close"]
+    past_ret = close.pct_change(window, fill_method=None)
+    winners = past_ret.rank(axis=1, ascending=False) <= (close.shape[1] // 2)
+    w = winners.astype(float)
+    return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def main() -> None:
+    close = load_close_panel(UNIVERSE)
+    print(
+        f"committed close panel {close.shape}  "
+        f"{close.index[0].date()} .. {close.index[-1].date()}\n"
+    )
+    res = run_experiment(
+        momentum_signal,
+        {"close": close},
+        family="xs_momentum",
+        lookback=60,
+        holding=20,
+        n_trials=4,
+        ledger_root=LEDGER,
+        periods_per_year=252,
+        exp_id="report_e2e",
+    )
+    print(format_report(res))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,128 @@
+"""A freqtrade-style tabular summary of an ``ExperimentResult``.
+
+``format_report`` renders a clean, aligned, multi-line ASCII table grouped into
+three blocks — a headline (exp_id / verdict / OOS Sharpe / MaxDD), a *trades*
+section (the trade-quality stats), and a *gates* section (each robustness gate's
+OK/WARN/FAIL verdict and message). It is a pure function: it only reads the
+public fields of the result and returns a string. ``print_report`` is a thin
+convenience that prints it.
+
+Degenerate values are handled gracefully so the table never crashes on a real
+result: ``inf`` (e.g. a profit factor with no losing trade) renders ``"inf"``,
+``NaN`` renders the em-dash ``"—"``, and an empty trade list renders ``"—"`` for
+every derived stat rather than a misleading ``0``.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from quant.experiment.harness import ExperimentResult
+
+_DASH = "—"
+_RULE_W = 64
+_LABEL_W = 16
+_SEV_LABEL = {"ok": "OK", "warn": "WARN", "fail": "FAIL"}
+
+
+def format_report(result: ExperimentResult) -> str:
+    """Render ``result`` as a freqtrade-style aligned ASCII table (pure)."""
+    detail: dict[str, Any] = result.detail
+    trades: dict[str, Any] = detail.get("trades") or {}
+
+    lines: list[str] = []
+    lines.append("=" * _RULE_W)
+    lines.append(f"  EXPERIMENT REPORT  ·  {result.exp_id}")
+    lines.append("=" * _RULE_W)
+
+    # --- headline ---------------------------------------------------------
+    lines.append(_kv("Verdict", str(result.verdict)))
+    lines.append(_kv("Family", str(detail.get("family") or _DASH)))
+    lines.append(_kv("OOS Sharpe", _num(result.sharpe, "{:.2f}")))
+    lines.append(_kv("Max Drawdown", _pct(detail.get("max_dd"), 2)))
+
+    # --- trades -----------------------------------------------------------
+    lines.append("-" * _RULE_W)
+    lines.append("  TRADES")
+    lines.append("-" * _RULE_W)
+    has_trades = _as_float(trades.get("n_trades")) >= 1.0
+    lines.append(_kv("# Trades", _int(trades.get("n_trades")) if has_trades else "0"))
+    lines.append(_kv("Win Rate", _pct(trades.get("win_rate"), 1) if has_trades else _DASH))
+    lines.append(
+        _kv("Profit Factor", _num(trades.get("profit_factor"), "{:.2f}") if has_trades else _DASH)
+    )
+    lines.append(
+        _kv("Expectancy", _num(trades.get("expectancy"), "{:.4f}") if has_trades else _DASH)
+    )
+    lines.append(
+        _kv("Avg Bars Held", _num(trades.get("avg_bars"), "{:.2f}") if has_trades else _DASH)
+    )
+    lines.append(_kv("Best Trade", _num(trades.get("best"), "{:.4f}") if has_trades else _DASH))
+    lines.append(_kv("Worst Trade", _num(trades.get("worst"), "{:.4f}") if has_trades else _DASH))
+
+    # --- gates ------------------------------------------------------------
+    lines.append("-" * _RULE_W)
+    lines.append("  GATES")
+    lines.append("-" * _RULE_W)
+    if result.gates:
+        name_w = max(len(g.name) for g in result.gates)
+        for g in result.gates:
+            status = _SEV_LABEL.get(g.severity.value, g.severity.value.upper())
+            lines.append(f"  {g.name:<{name_w}}  {status:<4}  {g.message}")
+    else:
+        lines.append(f"  {_DASH} no gates")
+
+    lines.append("=" * _RULE_W)
+    return "\n".join(lines)
+
+
+def print_report(result: ExperimentResult) -> None:
+    """Print ``format_report(result)`` — a thin I/O convenience."""
+    print(format_report(result))
+
+
+def _kv(label: str, value: str) -> str:
+    return f"  {label:<{_LABEL_W}}{value}"
+
+
+def _as_float(x: object) -> float:
+    """Coerce a possibly-``None``/``Any`` value to float; non-numerics -> NaN."""
+    if isinstance(x, bool):
+        return float(x)
+    if isinstance(x, (int, float)):
+        return float(x)
+    if isinstance(x, str):
+        try:
+            return float(x)
+        except ValueError:
+            return float("nan")
+    return float("nan")
+
+
+def _num(x: object, spec: str = "{:.4f}") -> str:
+    """Format a scalar, rendering NaN as ``—`` and ±inf as ``inf``/``-inf``."""
+    v = _as_float(x)
+    if math.isnan(v):
+        return _DASH
+    if math.isinf(v):
+        return "inf" if v > 0 else "-inf"
+    return spec.format(v)
+
+
+def _pct(x: object, decimals: int) -> str:
+    """Format a fraction as a percentage (``0.6`` -> ``60.0%``), NaN/inf-safe."""
+    v = _as_float(x)
+    if math.isnan(v):
+        return _DASH
+    if math.isinf(v):
+        return "inf" if v > 0 else "-inf"
+    return f"{v * 100:.{decimals}f}%"
+
+
+def _int(x: object) -> str:
+    v = _as_float(x)
+    if math.isnan(v) or math.isinf(v):
+        return _DASH
+    return str(round(v))
