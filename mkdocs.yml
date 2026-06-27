@@ -46,15 +46,18 @@ nav:
       - 策略风格的光谱: deep/strategy-styles.md
       - 从想法到信号: deep/signal-engineering.md
       - 交易成本与价格的真相: deep/costs-and-prices.md
+      - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
   - 架构剖析(给程序员):
       - 设计哲学与 seam 地图: architecture/index.md
       - 当前架构与数据流: architecture/data-flow.md
       - 扩展点逐个剖析: architecture/seams.md
       - 和主流框架的差异: architecture/vs-mainstream.md
+      - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
       - 优化/高级架构: architecture/advanced.md
   - 参考:
       - 策略家族图谱: reference/strategy-families.md
       - 指标(公式+怎么读): reference/metrics.md
+      - 回测与绩效指标大全: reference/backtest-metrics.md
       - 验证方法论: reference/validation-methodology.md
       - 术语表: reference/glossary.md
       - 实验框架 API: reference/experiment-framework.md
