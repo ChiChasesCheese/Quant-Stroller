@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from quant.data.quality import Severity
+from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
 
 
 @dataclass
@@ -62,3 +63,33 @@ def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 0.5) -> Ga
             {"n_bad": bad},
         )
     return GateResult("data_quality", Severity.OK, "no extreme returns", {"n_bad": 0})
+
+
+def deflated_sharpe_gate(
+    returns: pd.Series,
+    n_trials: int,
+    *,
+    min_prob: float = 0.95,
+    periods_per_year: int = 252,
+) -> GateResult:
+    """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
+
+    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws,
+    using the analytic null SD of an annualized Sharpe over this many observations
+    (sqrt(periods_per_year / n_obs)). The harness passes the true sweep size as n_trials."""
+    r = returns.dropna()
+    if r.std() == 0 or len(r) < 30:
+        return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
+    sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
+    skew = float(r.skew())
+    kurt = float(r.kurt() + 3.0)
+    trials_sr_std = float(np.sqrt(periods_per_year / len(r)))
+    benchmark = expected_max_sharpe(n_trials, trials_sr_std)
+    prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
+    sev = Severity.OK if prob >= min_prob else Severity.FAIL
+    return GateResult(
+        "deflated_sharpe",
+        sev,
+        f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
+        {"sharpe": sr, "prob": prob, "n_trials": n_trials, "benchmark_sr": benchmark},
+    )
