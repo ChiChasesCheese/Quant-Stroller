@@ -40,6 +40,12 @@ nav:
       - Betting Against Beta: ideas/betting-against-beta.md
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md
+  - 深入理解 quant:
+      - 总览(学习路径): deep/index.md
+      - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
+      - 策略风格的光谱: deep/strategy-styles.md
+      - 从想法到信号: deep/signal-engineering.md
+      - 交易成本与价格的真相: deep/costs-and-prices.md
   - 参考:
       - 策略家族图谱: reference/strategy-families.md
       - 指标(公式+怎么读): reference/metrics.md
@@ -61,6 +67,12 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
+  - pymdownx.arithmatex:
+      generic: true
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 plugins:
   - search:
