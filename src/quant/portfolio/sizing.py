@@ -1,0 +1,75 @@
+"""Position-sizing / exposure constraints on a (dates x tickers) weight panel.
+
+These are the cross-sectional analogue of freqtrade's stake sizing and
+``max_open_trades``: pure, *causal* weight -> weight transforms that clip per-name
+exposure (``cap_position``), bound or fix a date's gross book (``cap_gross`` /
+``scale_to_gross``), and cap the number of concurrent positions (``max_positions``).
+
+Each acts independently per date (no cross-time leakage, so they never look ahead),
+is NaN-safe (a missing name is treated as a flat 0 position), and is idempotent where
+that makes sense (re-applying the same constraint is a no-op). They take only the
+weight panel plus keyword knobs, so they drop straight into ``run_experiment``'s
+``construct`` hook, which has signature ``(weights, bundle) -> weights`` — wrap with a
+lambda that ignores the bundle::
+
+    construct=lambda w, b: cap_gross(w, max_gross=1.0)
+    construct=lambda w, b: cap_position(max_positions(w, k=10), max_weight=0.15)
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+
+def cap_position(weights: pd.DataFrame, *, max_weight: float = 0.1) -> pd.DataFrame:
+    """Clip each name's |weight| to ``max_weight`` (per-name exposure cap), keeping sign.
+
+    A 0.4 weight with ``max_weight=0.1`` becomes 0.1, a -0.4 becomes -0.1, and anything
+    already inside the band is untouched. Operates element-wise so it is trivially causal
+    and idempotent; NaN (a name absent from the universe) is read as a flat 0.
+    """
+    return weights.fillna(0.0).clip(lower=-max_weight, upper=max_weight)
+
+
+def cap_gross(weights: pd.DataFrame, *, max_gross: float = 1.0) -> pd.DataFrame:
+    """Scale a date's weights down pro-rata when its gross (Σ|w|) exceeds ``max_gross``.
+
+    Dates already within budget pass through unchanged; an over-budget date is multiplied
+    by ``max_gross / gross`` (< 1), so every name on that date shrinks by the same factor
+    and the gross lands exactly on ``max_gross``. All-zero dates stay zero. Per-date, so
+    no look-ahead, and idempotent (a capped book is already within budget). Usable as
+    ``construct=lambda w, b: cap_gross(w, max_gross=1.0)``.
+    """
+    w = weights.fillna(0.0)
+    gross = w.abs().sum(axis=1)
+    scale = (max_gross / gross.where(gross > 0.0)).clip(upper=1.0).fillna(1.0)
+    return w.mul(scale, axis=0)
+
+
+def scale_to_gross(weights: pd.DataFrame, *, gross: float = 1.0) -> pd.DataFrame:
+    """Scale each date to exactly ``gross`` L1 exposure; all-zero rows stay zero.
+
+    Unlike :func:`cap_gross` this both levers up and trims down — every non-zero date ends
+    with Σ|w| == ``gross``, preserving the relative weights (direction) within the date.
+    A date with no position (all zeros) has no exposure to normalise and is left at zero.
+    Per-date (causal) and idempotent. Usable as ``construct=lambda w, b: scale_to_gross(w)``.
+    """
+    w = weights.fillna(0.0)
+    l1 = w.abs().sum(axis=1)
+    scale = (gross / l1.where(l1 > 0.0)).fillna(0.0)
+    return w.mul(scale, axis=0)
+
+
+def max_positions(weights: pd.DataFrame, *, k: int = 10) -> pd.DataFrame:
+    """Keep only the ``k`` largest-|weight| names per date, zero the rest (max_open_trades).
+
+    The cross-sectional take on freqtrade's ``max_open_trades``: on each date the names are
+    ranked by |weight| and all but the top ``k`` are set to 0. Ties are broken
+    deterministically by column order (``rank(method="first")``), so the result is stable
+    and reproducible. Dates holding fewer than ``k`` names are unchanged. Per-date (causal),
+    NaN-safe (missing -> 0), and idempotent. Usable as
+    ``construct=lambda w, b: max_positions(w, k=10)``.
+    """
+    w = weights.fillna(0.0)
+    keep = w.abs().rank(axis=1, ascending=False, method="first") <= k
+    return w.where(keep, 0.0)
