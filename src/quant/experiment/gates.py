@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from quant.data.quality import Severity
+from quant.experiment.ledger import load_ledger
 from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
 
 
@@ -93,3 +95,17 @@ def deflated_sharpe_gate(
         f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
         {"sharpe": sr, "prob": prob, "n_trials": n_trials, "benchmark_sr": benchmark},
     )
+
+
+def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateResult:
+    """Advisory: many prior attempts in the same family dilute a 'winner' (program-level)."""
+    df = load_ledger(root)
+    n = int((df["family"] == family_tag).sum()) if not df.empty and "family" in df else 0
+    if n >= threshold:
+        return GateResult(
+            "crowding",
+            Severity.WARN,
+            f"{n} prior '{family_tag}' experiments — apply multiple-testing haircut",
+            {"family_count": n},
+        )
+    return GateResult("crowding", Severity.OK, f"{n} prior '{family_tag}'", {"family_count": n})
