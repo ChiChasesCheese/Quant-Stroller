@@ -82,3 +82,41 @@ def test_csv_time_window_and_coverage(tmp_path) -> None:  # type: ignore[no-unty
     assert hi == datetime(2024, 1, 4, tzinfo=UTC)
     windowed = store.read_bars(sym, "1d", start=datetime(2024, 1, 3, tzinfo=UTC))
     assert len(windowed) == 2
+
+
+def _envelope_roundtrip(store) -> None:  # type: ignore[no-untyped-def]
+    sym = Symbol.parse("us.stock.AAPL")
+    # no record + no data → (None, None)
+    assert store.fetched_envelope(sym, "1d") == (None, None)
+    # falls back to data coverage when data exists but nothing recorded
+    store.write_bars(sym, "1d", _sample_df())
+    assert store.fetched_envelope(sym, "1d") == (
+        datetime(2024, 1, 2, tzinfo=UTC),
+        datetime(2024, 1, 4, tzinfo=UTC),
+    )
+    # record extends the envelope outward beyond the data span
+    store.record_fetch(
+        sym, "1d", datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 1, 31, tzinfo=UTC)
+    )
+    assert store.fetched_envelope(sym, "1d") == (
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 31, tzinfo=UTC),
+    )
+    # a narrower record does not shrink it
+    store.record_fetch(
+        sym, "1d", datetime(2024, 1, 10, tzinfo=UTC), datetime(2024, 1, 20, tzinfo=UTC)
+    )
+    assert store.fetched_envelope(sym, "1d") == (
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 31, tzinfo=UTC),
+    )
+
+
+def test_duckdb_fetch_envelope(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = DuckDBStore(path=tmp_path / "e.duckdb")
+    _envelope_roundtrip(store)
+    store.close()
+
+
+def test_csv_fetch_envelope(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    _envelope_roundtrip(CsvBarStore(root=tmp_path))

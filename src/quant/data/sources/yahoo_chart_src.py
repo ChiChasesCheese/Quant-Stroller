@@ -69,7 +69,12 @@ class YahooChartSource(DataSource):
         return df
 
     def _get(self, code: str, params: dict[str, object]) -> dict[str, Any]:
-        """Hit v8 chart; fall back from query1 to query2 on transport error."""
+        """Hit v8 chart; fall back from query1 to query2 on transport error.
+
+        Yahoo answers a 4xx with a JSON error body when the *symbol is valid but has
+        no data in the requested range* (e.g. a pre-listing head gap) — that's an empty
+        result, not a failure, so it returns an empty payload instead of raising.
+        Only genuine transport/server errors propagate as RuntimeError."""
         last_err: Exception | None = None
         for host in _HOSTS:
             url = f"https://{host}/v8/finance/chart/{code}"
@@ -77,11 +82,15 @@ class YahooChartSource(DataSource):
                 resp = requests.get(
                     url, params=params, headers={"User-Agent": _UA}, timeout=self.timeout
                 )
-                resp.raise_for_status()
+            except requests.RequestException as exc:  # network/transport — try next host
+                last_err = exc
+                continue
+            if resp.status_code == 200:
                 data: dict[str, Any] = resp.json()
                 return data
-            except requests.RequestException as exc:  # network / 4xx / 5xx
-                last_err = exc
+            if resp.status_code in (400, 404) and _is_no_data(resp):
+                return {"chart": {"result": None, "error": None}}  # → empty bars
+            last_err = requests.HTTPError(f"{resp.status_code} for {url}")
         raise RuntimeError(f"Yahoo v8 chart unreachable for {code}: {last_err}")
 
     @staticmethod
@@ -111,6 +120,16 @@ class YahooChartSource(DataSource):
         # Yahoo emits null OHLC for halted/non-trading bars — drop them.
         df = df.dropna(subset=["open", "high", "low", "close"])
         return df[_COLS].sort_values("ts").reset_index(drop=True)
+
+
+def _is_no_data(resp: requests.Response) -> bool:
+    """True if a 4xx response is Yahoo's 'no data in range / not found' error."""
+    try:
+        err = (resp.json().get("chart") or {}).get("error") or {}
+    except ValueError:
+        return False
+    blob = f"{err.get('code', '')} {err.get('description', '')}".lower()
+    return any(k in blob for k in ("no data", "not found", "doesn't exist", "does not exist"))
 
 
 def _epoch(dt: datetime) -> int:

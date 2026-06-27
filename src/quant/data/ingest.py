@@ -10,7 +10,7 @@ from loguru import logger
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.sources.ccxt_src import CCXTSource
-from quant.data.sources.yfinance_src import YFinanceSource
+from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.data.storage.parquet_store import ParquetStore
@@ -20,7 +20,10 @@ DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
 def default_source_for(symbol: Symbol, crypto_exchange: str | None = None) -> DataSource:
     if symbol.market_full == "us.stock":
-        return YFinanceSource()
+        # YahooChartSource (v8 endpoint) over the yfinance lib: no 429s and it keys
+        # identically to the committed market_data/ baseline, so gap-fills don't mix
+        # vendors into the cache. YFinanceSource stays available as an explicit choice.
+        return YahooChartSource()
     if symbol.market_full in {"crypto.spot", "crypto.perp"}:
         return CCXTSource(exchange=crypto_exchange or DEFAULT_CRYPTO_EXCHANGE)
     raise ValueError(f"No default data source for {symbol.market_full}")
@@ -83,15 +86,14 @@ def load_bars(
     new days" pattern). Loading two disjoint windows then a spanning one would leave an
     internal hole unfetched; re-ingest that range explicitly via :func:`ingest`.
 
-    Edge dead-zones: because coverage is the data span, a requested ``start`` that
-    predates the first available bar (or an ``end`` past the last) re-issues a small
-    boundary fetch every call — it returns empty on non-trading edges, so the cache stays
-    correct, but it isn't strictly zero-network. Pass edges on real trading days to avoid
-    it, or add request-envelope tracking to the store for true zero-network reuse.
+    Gap detection uses the store's recorded *requested* envelope (``fetched_envelope``),
+    not the data span, so a window whose edges fall on non-trading days — before the first
+    bar or after the last — is fetched once and then served zero-network. ``record_fetch``
+    extends that envelope after each call.
     """
     end = end or datetime.now(tz=UTC)
     store = store or DuckDBStore()
-    have_min, have_max = store.coverage(symbol, timeframe)
+    have_min, have_max = store.fetched_envelope(symbol, timeframe)
 
     gaps: list[tuple[datetime, datetime]] = []
     if have_min is None or have_max is None:
@@ -109,6 +111,7 @@ def load_bars(
             fetched = source.fetch_bars(symbol, start=lo, end=hi, timeframe=timeframe)
             if not fetched.empty:
                 store.write_bars(symbol, timeframe, fetched)
+        store.record_fetch(symbol, timeframe, start, end)
     else:
         logger.debug("Cache hit {} {} {}→{}", symbol, timeframe, start.date(), end.date())
 

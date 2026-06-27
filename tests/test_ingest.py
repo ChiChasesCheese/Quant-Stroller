@@ -11,7 +11,7 @@ from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.ingest import default_source_for, ingest, load_bars
 from quant.data.sources.ccxt_src import CCXTSource
-from quant.data.sources.yfinance_src import YFinanceSource
+from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 
@@ -42,7 +42,7 @@ class _StubSource(DataSource):
 
 def test_default_source_us_stock() -> None:
     s = default_source_for(Symbol.parse("us.stock.AAPL"))
-    assert isinstance(s, YFinanceSource)
+    assert isinstance(s, YahooChartSource)
 
 
 def test_default_source_crypto() -> None:
@@ -147,3 +147,41 @@ def test_load_bars_persists_across_store_instances(tmp_path) -> None:  # type: i
     assert len(src3.calls) == 1
     assert src3.calls[0][0] == jan(10)
     assert len(df3) == 20
+
+
+class _LateListingSource(DataSource):
+    """Returns bars only from 2024-01-05 onward, whatever ``start`` is requested —
+    simulates a window whose start predates the first available bar (weekend/pre-listing)."""
+
+    name = "late"
+    supported_markets = ("us.stock",)
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[datetime, datetime]] = []
+
+    def fetch_bars(
+        self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
+    ) -> pd.DataFrame:
+        self.calls.append((start, end))
+        first = datetime(2024, 1, 5, tzinfo=UTC)
+        idx = pd.date_range(max(start, first), end, freq="D", tz="UTC").normalize()
+        if len(idx) == 0:
+            return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
+        return pd.DataFrame(
+            {"ts": idx, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}
+        )
+
+
+def test_load_bars_no_deadzone_refetch(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # start (jan 1) predates the first available bar (jan 5). With data-span gap logic
+    # the head [jan1, jan5] looks unfetched forever; envelope tracking fetches it once.
+    store = DuckDBStore(path=tmp_path / "dz.duckdb")
+    sym = Symbol.parse("us.stock.AAPL")
+    jan = lambda d: datetime(2024, 1, d, tzinfo=UTC)  # noqa: E731
+
+    src = _LateListingSource()
+    load_bars(sym, start=jan(1), end=jan(10), source=src, store=store)
+    assert len(src.calls) == 1
+    load_bars(sym, start=jan(1), end=jan(10), source=src, store=store)
+    assert len(src.calls) == 1  # no dead-zone re-fetch despite data starting at jan 5
+    store.close()

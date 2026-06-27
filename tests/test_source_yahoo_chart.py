@@ -33,8 +33,9 @@ def _payload(timestamp, o, h, low, c, v) -> dict:  # type: ignore[no-untyped-def
     }
 
 
-def _resp(payload: dict) -> Mock:
+def _resp(payload: dict, status: int = 200) -> Mock:
     m = Mock()
+    m.status_code = status
     m.json.return_value = payload
     m.raise_for_status.return_value = None
     return m
@@ -93,6 +94,22 @@ def test_falls_back_from_query1_to_query2() -> None:
         df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
     assert g.call_count == 2
     assert len(df) == 1
+
+
+def test_no_data_4xx_returns_empty() -> None:
+    # Yahoo answers 4xx with a no-data error for a pre-listing range — that's empty,
+    # not a failure (the head gap of a late-listing symbol legitimately hits this).
+    payload = {
+        "chart": {
+            "result": None,
+            "error": {"code": "Not Found", "description": "No data found, symbol may be delisted"},
+        }
+    }
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload, status=404)
+    ):
+        df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
+    assert df.empty
 
 
 def test_raises_when_all_hosts_fail() -> None:

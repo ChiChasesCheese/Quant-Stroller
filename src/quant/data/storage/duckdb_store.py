@@ -35,6 +35,17 @@ class DuckDBStore:
             )
             """
         )
+        self._con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fetch_log (
+                symbol         VARCHAR NOT NULL,
+                timeframe      VARCHAR NOT NULL,
+                fetched_start  TIMESTAMPTZ NOT NULL,
+                fetched_end    TIMESTAMPTZ NOT NULL,
+                PRIMARY KEY (symbol, timeframe)
+            )
+            """
+        )
 
     def write_bars(self, symbol: Symbol, timeframe: str, df: pd.DataFrame) -> int:
         if df.empty:
@@ -86,6 +97,28 @@ class DuckDBStore:
         # DuckDB returns TIMESTAMPTZ in the local session tz; normalize to UTC so
         # callers can mix these bounds with UTC datetimes (the repo-wide convention).
         return (row[0].astimezone(UTC), row[1].astimezone(UTC))
+
+    def fetched_envelope(
+        self, symbol: Symbol, timeframe: str
+    ) -> tuple[datetime | None, datetime | None]:
+        """The recorded *requested* span; falls back to data coverage if none logged."""
+        row = self._con.execute(
+            "SELECT fetched_start, fetched_end FROM fetch_log WHERE symbol = ? AND timeframe = ?",
+            [str(symbol), timeframe],
+        ).fetchone()
+        if row is None or row[0] is None:
+            return self.coverage(symbol, timeframe)
+        return (row[0].astimezone(UTC), row[1].astimezone(UTC))
+
+    def record_fetch(self, symbol: Symbol, timeframe: str, start: datetime, end: datetime) -> None:
+        """Extend the recorded requested envelope to cover [start, end]."""
+        lo, hi = self.fetched_envelope(symbol, timeframe)
+        lo = start if lo is None else min(lo, start)
+        hi = end if hi is None else max(hi, end)
+        self._con.execute(
+            "INSERT OR REPLACE INTO fetch_log VALUES (?, ?, ?, ?)",
+            [str(symbol), timeframe, lo, hi],
+        )
 
     def symbols(self) -> list[str]:
         rows = self._con.execute("SELECT DISTINCT symbol FROM bars ORDER BY symbol").fetchall()

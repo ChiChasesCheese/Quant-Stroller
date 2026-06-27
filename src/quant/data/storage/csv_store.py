@@ -10,6 +10,7 @@ it as a drop-in incremental backend."""
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +30,9 @@ class CsvBarStore:
     def _path(self, symbol: Symbol, timeframe: str) -> Path:
         safe_code = symbol.code.replace("/", "_")
         return self.root / symbol.market / symbol.kind / safe_code / timeframe / "bars.csv"
+
+    def _meta_path(self, symbol: Symbol, timeframe: str) -> Path:
+        return self._path(symbol, timeframe).with_name("meta.json")
 
     def _read_raw(self, path: Path) -> pd.DataFrame:
         df = pd.read_csv(path)
@@ -70,9 +74,7 @@ class CsvBarStore:
             df = df[df["ts"] <= end]
         return df[_COLS].sort_values("ts").reset_index(drop=True)
 
-    def coverage(
-        self, symbol: Symbol, timeframe: str
-    ) -> tuple[datetime | None, datetime | None]:
+    def coverage(self, symbol: Symbol, timeframe: str) -> tuple[datetime | None, datetime | None]:
         path = self._path(symbol, timeframe)
         if not path.exists():
             return (None, None)
@@ -80,3 +82,27 @@ class CsvBarStore:
         if df.empty:
             return (None, None)
         return (df["ts"].min().to_pydatetime(), df["ts"].max().to_pydatetime())
+
+    def fetched_envelope(
+        self, symbol: Symbol, timeframe: str
+    ) -> tuple[datetime | None, datetime | None]:
+        """The recorded *requested* span; falls back to data coverage if none logged."""
+        meta = self._meta_path(symbol, timeframe)
+        if not meta.exists():
+            return self.coverage(symbol, timeframe)
+        rec = json.loads(meta.read_text())
+        return (
+            datetime.fromisoformat(rec["fetched_start"]),
+            datetime.fromisoformat(rec["fetched_end"]),
+        )
+
+    def record_fetch(self, symbol: Symbol, timeframe: str, start: datetime, end: datetime) -> None:
+        """Extend the recorded requested envelope to cover [start, end]."""
+        lo, hi = self.fetched_envelope(symbol, timeframe)
+        lo = start if lo is None else min(lo, start)
+        hi = end if hi is None else max(hi, end)
+        meta = self._meta_path(symbol, timeframe)
+        meta.parent.mkdir(parents=True, exist_ok=True)
+        meta.write_text(
+            json.dumps({"fetched_start": lo.isoformat(), "fetched_end": hi.isoformat()})
+        )

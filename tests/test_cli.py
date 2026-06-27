@@ -23,10 +23,13 @@ def test_ingest_invokes_source(tmp_path, monkeypatch) -> None:  # type: ignore[n
     monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli.duckdb"))
     # settings() is lru_cached — clear so the env override takes effect
     from quant.config import settings as get_settings
+
     get_settings.cache_clear()
 
     runner = CliRunner()
-    with patch("quant.data.sources.yfinance_src.YFinanceSource.fetch_bars", return_value=_fake_bars()):
+    with patch(
+        "quant.data.sources.yahoo_chart_src.YahooChartSource.fetch_bars", return_value=_fake_bars()
+    ):
         result = runner.invoke(
             cli, ["ingest", "-s", "us.stock.AAPL", "--start", "2024-01-01", "--end", "2024-03-01"]
         )
@@ -37,6 +40,7 @@ def test_ingest_invokes_source(tmp_path, monkeypatch) -> None:  # type: ignore[n
 def test_symbols_command(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli2.duckdb"))
     from quant.config import settings as get_settings
+
     get_settings.cache_clear()
 
     # Seed one symbol
@@ -56,6 +60,7 @@ def test_symbols_command(tmp_path, monkeypatch) -> None:  # type: ignore[no-unty
 def test_backtest_missing_data_exits_nonzero(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli3.duckdb"))
     from quant.config import settings as get_settings
+
     get_settings.cache_clear()
 
     runner = CliRunner()
@@ -68,6 +73,7 @@ def test_backtest_end_to_end(tmp_path, monkeypatch) -> None:  # type: ignore[no-
     db = tmp_path / "cli4.duckdb"
     monkeypatch.setenv("QUANT_DUCKDB_PATH", str(db))
     from quant.config import settings as get_settings
+
     get_settings.cache_clear()
 
     from quant.core.symbols import Symbol
@@ -78,9 +84,7 @@ def test_backtest_end_to_end(tmp_path, monkeypatch) -> None:  # type: ignore[no-
     store.close()
 
     runner = CliRunner()
-    result = runner.invoke(
-        cli, ["backtest", "-s", "us.stock.AAPL", "--fast", "5", "--slow", "20"]
-    )
+    result = runner.invoke(cli, ["backtest", "-s", "us.stock.AAPL", "--fast", "5", "--slow", "20"])
     assert result.exit_code == 0, result.output
     assert "Backtest" in result.output
     assert "sharpe" in result.output
