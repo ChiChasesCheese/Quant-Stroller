@@ -1,19 +1,24 @@
-# 部署文档站(GitHub Pages,公开)
+# 部署文档站(Cloudflare,私有仓库,无需 secret)
 
-文档用 MkDocs Material 构建,经 GitHub Actions(`.github/workflows/docs.yml`)自动部署到 **GitHub Pages**。
+文档用 MkDocs Material 构建,经你**已经连上的 Cloudflare 构建**部署。仓库里的 `wrangler.jsonc` 告诉 Cloudflare 把 `./site`(MkDocs 的产物)作为静态站部署。
 
-## 你要做的(只有一个开关)
+## 你要做的(就一步:在 CF 后台设 Build command)
 
-GitHub repo → **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
+Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → Settings → Build**:
 
-就这样。下次推 `docs/` 或手动在 Actions 页 **Run workflow**,就会部署到:
+- **Build command** 设为:
+  ```
+  pip install mkdocs-material && mkdocs build
+  ```
+  (如果 `pip` 不在 PATH,用 `python -m pip install mkdocs-material && mkdocs build`;或用项目自带的:`uv sync --extra docs && uv run mkdocs build`)
+- **Deploy command** 保持:`npx wrangler deploy`(已是)
+- 保存后 **Retry / Create deployment** 重跑一次。
 
-```
-https://chichasescheese.github.io/Quant-Stroller/
-```
+构建会:① 装 mkdocs → ② `mkdocs build` 生成 `./site` → ③ `npx wrangler deploy` 读 `wrangler.jsonc`,把 `./site` 当静态资源发布。成功后给你一个 `*.workers.dev` 地址。
 
-## 清理 Cloudflare(可选)
-之前在 Cloudflare 连的那个 `quant-stroller-2-the-moon` 构建是误判成 Worker 的(没设 build command,跑不出文档站)。可以去 Cloudflare 仪表盘把那个项目删了,免得一直失败。
+## 想要私有(只给指定人看)?
+发布出来的 `*.workers.dev` 默认公网可达。要按身份放行,加 **Cloudflare Access**:
+仪表盘 → **Zero Trust → Access → Applications → Add → Self-hosted**,domain 填那个 workers.dev 地址,Policy = Allow + 你的邮箱。这样打开要先邮箱登录。
 
 ## 本地预览(不部署也能看)
 ```bash
@@ -21,5 +26,6 @@ uv sync --extra docs
 uv run mkdocs serve     # http://127.0.0.1:8000
 ```
 
-## 想要私有?
-GitHub Pages 在普通仓库上是公开的。要"只给指定人看"得回到 Cloudflare Pages + Access(见 git 历史里的旧版本),或升级 GitHub Enterprise。当前选择:公开。
+## 备注
+- 不再用 GitHub Pages(私有仓 + 免费 plan 不支持),也不用 GitHub Action 部署 —— CF 原生构建直接搞定,零 secret。
+- `site/`(构建产物)已 gitignore,不进仓库。

@@ -1,0 +1,10 @@
+{
+  // Cloudflare 部署配置:把 MkDocs 构建出的静态站(./site)作为静态资源部署。
+  // 配合 CF 后台的 Build command = `pip install mkdocs-material && mkdocs build`,
+  // 以及已有的 Deploy command = `npx wrangler deploy`。无需 API secret。
+  "name": "quant-stroller-2-the-moon",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
