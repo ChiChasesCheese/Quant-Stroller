@@ -1,0 +1,58 @@
+site_name: Quant 框架手册
+site_description: 从零开始的量化交易研究框架 —— 给完全不懂金融的人,也给 AI agent
+docs_dir: docs
+
+theme:
+  name: material
+  language: zh
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: 切换到暗色
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: 切换到亮色
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+nav:
+  - 首页: index.md
+  - 快速开始: getting-started.md
+  - 概念:
+      - 交易 101(零基础): concepts/trading-101.md
+      - 架构与数据流: concepts/architecture-and-data-flow.md
+      - 为什么回测会撒谎: concepts/why-backtests-lie.md
+  - 指南:
+      - 跑一个实验: guides/run-an-experiment.md
+  - 参考:
+      - 术语表: reference/glossary.md
+      - 实验框架 API: reference/experiment-framework.md
+  - 给 AI Agent: for-agents.md
+
+exclude_docs: |
+  superpowers/
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+
+plugins:
+  - search:
+      lang: [zh, en]

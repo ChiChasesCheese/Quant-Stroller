@@ -47,3 +47,6 @@ htmlcov/
 # experiment ledger (committed despite *.parquet rule)
 !research/ledger/
 !research/ledger/*.parquet
+
+# MkDocs build output
+/site/

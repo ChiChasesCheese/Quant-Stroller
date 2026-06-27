@@ -1,0 +1,59 @@
+# 参考:实验框架 API
+
+> `quant.experiment` 包的接口速查。语义/动机见 [为什么回测会撒谎](../concepts/why-backtests-lie.md),用法见 [跑一个实验](../guides/run-an-experiment.md)。
+
+## `quant.experiment.harness`
+
+```python
+run_experiment(
+    signal_fn,           # Callable[[DataFrame], DataFrame]:价格面板 → 权重面板(严格因果)
+    close,               # DataFrame:(日期 × 标的)收盘价
+    *, family: str,      # 家族标签(查重/拥挤)
+    lookback: int,       # 回看窗口(决定 embargo 大小)
+    holding: int,        # 持有期
+    n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
+    ledger_root: Path,
+    periods_per_year=252, fee_bps=5.0, n_folds=5, exp_id=None,
+) -> ExperimentResult
+```
+
+`ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
+
+## `quant.experiment.gates`
+
+```python
+GateResult(name, severity, message, detail)              # severity: quant.data.quality.Severity
+truncation_invariance_gate(signal_fn, close, *, truncate=20, tol=1e-9)  # blocking:抓前瞻
+data_quality_gate(close, *, max_abs_return=0.5)          # blocking:抓残留腐坏 tick
+deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
+crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
+```
+
+## `quant.experiment.stats`
+
+```python
+probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0.0, skew=0.0, kurt=3.0) -> float
+expected_max_sharpe(n_trials, trials_sr_std) -> float
+```
+
+## `quant.experiment.splits`
+
+```python
+purged_embargo_split(index, *, n_folds=5, embargo) -> list[tuple[DatetimeIndex, DatetimeIndex]]
+# 扩张窗口 + 每个测试段前留 embargo 禁运间隔(防特征跨界偷看)
+```
+
+## `quant.experiment.ledger`
+
+```python
+record(row: dict, *, root: Path) -> Path        # 写 root/<exp_id>.parquet(一条一文件)
+load_ledger(root: Path) -> DataFrame            # DuckDB 只读 glob,可查询
+```
+
+## `quant.data.artifacts`
+
+```python
+clean_panel(close, *, max_abs_return=0.5, reversal_tol=0.5) -> (DataFrame, int)  # spike-reversal 清洗
+build_artifact(close, *, name, root, extra=None) -> dict   # 清洗 + 内容哈希 + 写 manifest
+load_artifact(name, version, *, root) -> DataFrame
+```
