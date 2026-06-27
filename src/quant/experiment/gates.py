@@ -53,8 +53,10 @@ def truncation_invariance_gate(
     return GateResult("truncation_invariance", Severity.OK, "no lookahead", {"max_diff": max_diff})
 
 
-def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 0.5) -> GateResult:
-    """Post-clean safety net: any remaining |daily return| > threshold is corrupt data."""
+def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 1.0) -> GateResult:
+    """Post-clean safety net for *impossible* data. A real stock can move 50-90% in a crisis
+    day (kept), but a single-day return > 100% (price more than doubles) is essentially always
+    a garbage tick — that's the line the cleaner should have removed."""
     rets = close.pct_change(fill_method=None)
     bad = int((rets.abs() > max_abs_return).to_numpy().sum())
     if bad:
@@ -64,7 +66,7 @@ def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 0.5) -> Ga
             f"{bad} bars with |return|>{max_abs_return:.0%} — uncleaned corrupt ticks",
             {"n_bad": bad},
         )
-    return GateResult("data_quality", Severity.OK, "no extreme returns", {"n_bad": 0})
+    return GateResult("data_quality", Severity.OK, "no impossible returns", {"n_bad": 0})
 
 
 def deflated_sharpe_gate(

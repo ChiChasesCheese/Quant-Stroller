@@ -56,7 +56,7 @@
 
 - 三个经典横截面因子(BAB / 残差动量 / 52周高点)在去偏差 PIT universe 上**已被诚实拒绝**(不是数据偏差,是真没 edge)。别再做,除非有新机制。
 - 拥挤家族:pairs(30+)、tsmom(16+)、turn-of-month(11+)。别再碰。
-- 数据下一步:复权价清洗(v2)—— 现在 v1 spike-reversal 清洗够不着单向拆股,真实实验会被 `data_quality` 拦。
+- 数据清洗:`clean_panel` v2(`robust_v2`)已落地 —— 整列丢掉"反复 >100% 单日"的垃圾票(Yahoo 对退市股返回的垃圾,如 TIE/CFC),`data_quality` 闸门按 >100% 卡"不可能"数据。**注:腐坏不是未复权拆股**(Yahoo close 已拆股复权);分红复权(adjclose)是另一件正交的好事,未做。
 
 ---
 

@@ -17,22 +17,56 @@ import pandas as pd
 
 
 def clean_panel(
-    close: pd.DataFrame, *, max_abs_return: float = 0.5, reversal_tol: float = 0.5
-) -> tuple[pd.DataFrame, int]:
-    """NaN out cells whose daily return spikes > max_abs_return AND reverses next bar
-    (data glitch signature). One-way jumps of the same size (real earnings gaps) are kept."""
+    close: pd.DataFrame,
+    *,
+    hard_return: float = 1.0,
+    max_hard_per_ticker: int = 2,
+    max_abs_return: float = 0.5,
+    reversal_tol: float = 0.5,
+) -> tuple[pd.DataFrame, int, list[str]]:
+    """Remove corrupt data from a wide close panel. Three mechanisms, evidence-driven:
+
+    1. **Drop a whole ticker** if it has >= ``max_hard_per_ticker`` bars with |daily return|
+       > ``hard_return`` (default 100%). A real stock essentially never doubles in a day, let
+       alone repeatedly — that's the signature of a garbage feed (Yahoo returns junk for some
+       delisted names: a "stock" at $30,000, or 1.4 -> 10100 -> 9900). NOT unadjusted splits —
+       Yahoo's close is already split-adjusted.
+    2. **NaN isolated impossible bars** (a single |ret| > ``hard_return``) on otherwise-clean
+       tickers — a one-off bad tick.
+    3. **NaN spike-and-reversal** transient ticks (|ret| > ``max_abs_return`` that reverses next
+       bar). Real one-way crisis moves (50-90%, no reversal) are KEPT — they're not corruption.
+
+    Returns ``(cleaned, n_cells_nan'd, dropped_tickers)``."""
     rets = close.pct_change(fill_method=None)
+    hard = rets.abs() > hard_return
+    per_ticker = hard.sum()
+    dropped = sorted(str(t) for t in per_ticker[per_ticker >= max_hard_per_ticker].index)
+
+    out = close.copy()
+    if dropped:
+        out[dropped] = np.nan  # 1. whole-ticker garbage
+
+    isolated = hard.copy()
+    if dropped:
+        isolated[dropped] = False
+    out = out.mask(isolated)  # 2. isolated impossible bar
+
     fwd = close.shift(-1) / close - 1.0
     spike = rets.abs() > max_abs_return
     reversal = (np.sign(rets) != np.sign(fwd)) & (fwd.abs() > reversal_tol)
-    bad = spike & reversal
-    return close.mask(bad), int(bad.to_numpy().sum())
+    sr = spike & reversal
+    if dropped:
+        sr[dropped] = False
+    out = out.mask(sr)  # 3. spike-and-reversal transient
+
+    n_removed = int(out.isna().to_numpy().sum() - close.isna().to_numpy().sum())
+    return out, n_removed, dropped
 
 
 def build_artifact(
     close: pd.DataFrame, *, name: str, root: Path, extra: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    cleaned, n_removed = clean_panel(close)
+    cleaned, n_removed, dropped = clean_panel(close)
     digest = hashlib.sha256(
         pd.util.hash_pandas_object(cleaned.fillna(0.0), index=True).to_numpy().tobytes()
     ).hexdigest()[:16]
@@ -46,7 +80,8 @@ def build_artifact(
         "rows": int(cleaned.shape[0]),
         "cols": int(cleaned.shape[1]),
         "n_removed": n_removed,
-        "cleaner": "spike_and_reversal_v1",
+        "dropped_tickers": dropped,
+        "cleaner": "robust_v2",
         **(extra or {}),
     }
     (out_dir / f"{digest}.manifest.json").write_text(json.dumps(manifest, indent=2))
