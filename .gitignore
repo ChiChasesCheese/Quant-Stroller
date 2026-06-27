@@ -43,3 +43,7 @@ notebooks/_scratch/
 # Coverage
 .coverage
 htmlcov/
+
+# experiment ledger (committed despite *.parquet rule)
+!research/ledger/
+!research/ledger/*.parquet

@@ -38,7 +38,7 @@ def _oos_returns(
     signal_fn: SignalFn, close: pd.DataFrame, embargo: int, n_folds: int, fee: float
 ) -> pd.Series:
     pieces: list[pd.Series] = []
-    rets = close.pct_change()
+    rets = close.pct_change(fill_method=None)
     for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
         window = close.loc[: test.max()]
         w = signal_fn(window).shift(1).reindex(window.index).fillna(0.0)

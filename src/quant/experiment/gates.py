@@ -55,7 +55,7 @@ def truncation_invariance_gate(
 
 def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 0.5) -> GateResult:
     """Post-clean safety net: any remaining |daily return| > threshold is corrupt data."""
-    rets = close.pct_change()
+    rets = close.pct_change(fill_method=None)
     bad = int((rets.abs() > max_abs_return).to_numpy().sum())
     if bad:
         return GateResult(

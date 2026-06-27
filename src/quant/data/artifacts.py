@@ -21,7 +21,7 @@ def clean_panel(
 ) -> tuple[pd.DataFrame, int]:
     """NaN out cells whose daily return spikes > max_abs_return AND reverses next bar
     (data glitch signature). One-way jumps of the same size (real earnings gaps) are kept."""
-    rets = close.pct_change()
+    rets = close.pct_change(fill_method=None)
     fwd = close.shift(-1) / close - 1.0
     spike = rets.abs() > max_abs_return
     reversal = (np.sign(rets) != np.sign(fwd)) & (fwd.abs() > reversal_tol)
