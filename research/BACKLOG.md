@@ -33,7 +33,6 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -85,6 +84,9 @@
 
 - **Volatility-managed / vol-regime timing（2 个：#28,45）**
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
+
+- **Variance Risk Premium 择时 / VRP timing (2026-06-28, branch `agent/research-2026-06-28-vrp-timing`)**
+  做了 BACKLOG 原 P0 C2。基础 = Bollerslev-Tauchen-Zhou (RFS 2009) VRP = IV² − RV²，VIX + SPY/QQQ/IWM/DIA basket、2005-2026、5bps/10bps、5-fold expanding WF + 70/30。**裁决：FAIL on (I)+(II)。** basket 70/30 OOS Sharpe 0.33（< 1.0 远）、5-fold 均值 0.63 / worst-fold 0.17、full-sample MaxDD -34.7%（破 30% 闸门）。与 SPY 买入持有相关 **0.85**、与 SmaCrossover 0.63、与 BBReversion 0.51 —— 它在结构上就是"长权益 + 偶尔空仓"的弱化 beta 书，不是分散器。**关键失败：crisis defense 是反的** —— 2008 Sharpe -1.05、2020 COVID -0.41、2022 -0.45。机理是 VIX 在危机起点先于 RV 暴涨 → IV²-RV² 印出"大正 VRP"假信号 → 策略读成"做多"骑滑梯。这与 PR #45 vol-managed 同因同果（vol 信号 21d 滞后→危机起点反向）。2× 成本下不变（成本不是约束，信号本身不够强）。**结论：单资产 VRP overlay 与已 REJECTED 的 vol-managed 同 family，不再做同类。** 若未来重做需带新机制：① VIX/VXV 期限结构 tilt（C9 sibling），② 显式 long-VXX 对冲腿（需 long-short engine + VIX futures asset），③ 双状态信号区分"calm-regime wide VRP" vs "crisis-onset wide VRP"。详见 `research/rejected/vrp_timing.md`。
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
