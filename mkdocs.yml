@@ -40,6 +40,7 @@ nav:
       - Betting Against Beta: ideas/betting-against-beta.md
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md
+      - G10 FX value: ideas/fx-value.md
   - 深入理解 quant:
       - 总览(学习路径): deep/index.md
       - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
