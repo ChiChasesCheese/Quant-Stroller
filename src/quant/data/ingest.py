@@ -18,6 +18,9 @@ from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.data.storage.parquet_store import ParquetStore
 
+# NOTE: okx currently crashes in this ccxt version (keysort None<str in load_markets).
+# Until ccxt is upgraded, pass --exchange coinbase / kucoin (verified working, /USD pairs)
+# for crypto fetches; see research/crypto_xs_e2e.py.
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
 
