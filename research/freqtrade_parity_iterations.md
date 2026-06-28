@@ -41,7 +41,7 @@
 
 | # | 特性 | freqtrade 对应 | 实现 | 测试 | agent 端到端 | commit |
 |---|---|---|---|---|---|---|
-| 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线) | `aa2b82f` (feat) + 待 agent demo commit |
+| 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 
 ### 迭代 1 详情
 
@@ -51,4 +51,9 @@
 
 **TDD**:先写 `tests/test_universe_pipeline.py`(10 例:单调收紧、PIT 成员 AND、价格/年龄/流动性/top-N/波动带、管线组合为子集、空管线返回基线、摘要宽度与换手),再实现到全绿。ruff + mypy strict 0 问题。
 
-**agent 端到端**:(待 background agent 回填)在离线提交基线上跑 `PriceFilter+AgeFilter+LiquidityFilter` → 横截面动量 → `run_experiment`,打印 verdict / Sharpe / 票池宽度 / 逐笔统计。
+**agent 端到端**(`research/universe_pipeline_demo.py`,commit `b08b014`,全程离线 cache-hit):74 只美股大盘(2010-01→2023-12)→ `build_universe([PriceFilter(5.0), AgeFilter(252), LiquidityFilter(5e7, window=21)])` → 12-1 横截面动量(`pct_change(231).shift(21)`,票池内 rank、dollar-neutral 十分位多空)→ `run_experiment`。**mask 在 signal_fn 内按每折 bundle 重算(不闭包),所以 walk-forward 截断闸门仍然诚实。**
+
+- 票池:74 只曾可交易,日均 67.5 只,min/max 0/74,日均换手 0.04。
+- verdict:**REJECT** —— OOS Sharpe **+0.21**,MaxDD -31.1%。闸门:data_quality OK · truncation_invariance OK(无前瞻)· **deflated_sharpe FAIL**(P(real|10 trials)=0.16,需 0.95)· crowding OK。
+- 逐笔:n_trades 1743,win_rate 50.7%,profit_factor 1.16,expectancy +0.0002,avg_bars 14.1。
+- 解读:REJECT 是**预期且正确**的结果 —— 这一轮的目的是端到端跑通管线(因果信号过前瞻闸门、无法折后存活的 Sharpe 被正确拒绝),不是找 alpha。它同时验证了 A1 逐笔统计 + A2 票池管线 + chokepoint 四道闸门串起来能用。
