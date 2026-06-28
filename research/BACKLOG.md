@@ -40,7 +40,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- ~~**C4 · 隔夜 vs 日内分解**~~ → **REJECTED 2026-06-28** (`agent/research-2026-06-28-overnight-drift`)。9 个 ETF (SPY/QQQ/IWM/DIA/XLE/XLF/XLK/XLV/XLY) 2004-2026 真 OHLC（committed `market_data/`，YahooChartSource 喂的）真测两种实现：(a) time-series 状态机 `OvernightDrift` basket Sharpe 0.44, 5-fold mean 0.65, worst -0.03, corr-vs-buy-hold 0.82；(b) cross-sectional rotation `OvernightTugRotation` (Lou-Polk-Skouras 2019, top-2 of 9, 月调仓) basket Sharpe 0.32, 5-fold mean 0.61, worst -0.05, corr 0.91, MaxDD 56.6%。两版均 fail (I)-1 (Sharpe<1.0, MaxDD>30%) 和 (I)-2 (corr>0.4)。信号有真预测力（fold5 Sharpe 0.97-1.45, 2020-25 regime Sharpe 1.4+），但 long-only ETF 表达机械性被股票 beta 主导。**重试条件**：long-short 引擎完工 + 在 PIT S&P 500 universe 上做 decile L/S；或 intraday-short 腿 + MOC/MOO 订单类型 + 1-2bp 执行成本。无 PR。code (`src/quant/alpha/overnight.py`、`src/quant/strategy/overnight_drift.py`、`src/quant/strategy/overnight_tug_rotation.py`、24 个单测) **留在 src/ 作 future composition 的 building blocks**（factor + 单测仍是新加资产）。详 `research/rejected/overnight_drift.md`。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -88,6 +88,15 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **VRP / Variance-Risk-Premium 各种变体（4 轮：vrp-harvester #06-10、vrp-fade #06-19、vrp-timing #06-24/06-26）**
+  裁决：四轮独立 attempt 全部 reject。共同失败模式：long/flat 状态机一旦把 VIX 平方 vs RV 离散化，IV² 这条腿就主导 wedge，规则坍缩成 vol-managed regime tracker（同已 REJECT 的 #28/#45）。最新一轮 (vrp-timing 2026-06-26) basket 5-fold Sharpe 0.27 worst -0.15，3/5 fold 负。**除非：(a) 用连续 sizing 而非状态机，且 (b) 显式拆开 IV² 与 RV 两条腿不再合并，否则不再做。**
+
+- **Cross-sectional residual / BAB / 52w-high on PIT S&P 500（2026-06-26 三连 reject）** —— PIT universe 解锁后立刻再测：BAB (long-short, returns-clipped) full Sharpe **negative**、residual momentum spread Sharpe -0.11/worst-fold -1.06、52w-high long-short Sharpe -0.26（incremental over 12-1 mom -0.37 → 是动量换皮）。三个机制都被 PIT-universe 上的真测落锤。**重试条件**：要么单名 OHLC 数据质量大幅改善（消除 split glitch / 含 OTC tail）让 cross-section 厚一截，要么换 universe（罗素 2000 / 国际）找新结构。
+
+- **FX value (C6 PPP-proxy)（agent/research-2026-06-27-fx-value）** —— G9 自由浮动 + SNB 带剔除后 138 组扫到 best Sharpe 0.28（headline 72m AMP value），5-fold worst -0.27，参数邻域偏离 40%，best-of-N null expectation 0.22 → headline 与 selection noise 统计不可分。**重试条件**：真利率数据（FRED CPI/policy rate）→ 真 PPP/carry；EM-inclusive universe；long-short 引擎；预先设计的回撤 overlay。
+
+- **Overnight vs Intraday decomposition (C4)（agent/research-2026-06-28-overnight-drift）** —— 见上方 TODO 表内已折叠的详细裁决。两种 long-only 表达均被股票 beta 主导，无法逃 corr > 0.4 / Sharpe < 1.0 双轨。重试条件：long-short 引擎 + decile L/S，或 intraday-short 腿 + 1-2bp 真执行成本。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-28（C4 overnight drift 入 REJECTED；C2 VRP 四轮失败汇总入 REJECTED；C6 FX value 入 REJECTED；2026-06-26 PIT-universe BAB/residual/52wh 三连入 REJECTED）。原始建立 2026-06-23。_
