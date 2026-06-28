@@ -42,7 +42,7 @@
 | # | 特性 | freqtrade 对应 | 实现 | 测试 | agent 端到端 | commit |
 |---|---|---|---|---|---|---|
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
-| 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量(离线基线) | `1b71797` feat · demo 待回填 |
+| 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
 
 ### 迭代 1 详情
 
@@ -67,4 +67,8 @@
 
 **TDD**:先写 `tests/test_live_engine.py`(8 例:开仓 / 减仓再平衡 / 清仓 / 风控拦截 / 再平衡带跳过 / 零目标 no-op / 多标的确定性排序 / 无 mark 跳过),再实现到全绿。ruff + mypy strict 0。
 
-**agent 端到端**:(待 background agent 回填)`research/live_engine_dryrun.py` —— 在离线基线上逐日驱动 `LiveEngine.tick`,monthly 再平衡的横截面动量,产出 dry-run 权益曲线 + 下单/拦截统计 + Sharpe。
+**agent 端到端**(`research/live_engine_dryrun.py`,commit `be6efda`,全程离线):12 只大盘(2015→2022,2014 个交易日),`PaperBroker`+`BrokerRouter`+`RiskManager`+`LiveEngine(dry_run=True)`,逐日喂当日收盘当 marks,月初按因果 6 月动量(top-half 等权、90% gross)重算目标权重,调 `engine.tick`,逐日记 account equity 成权益曲线。
+
+- ticks 2014,下单 8751,**拦截 100**(真实的 "gross exposure would exceed limit" 上限钳制,非错误)。
+- 初始 100w → 终值 246.9w,**总收益 +146.89%**,CAGR +11.97%,**Sharpe 0.77**,MaxDD -29.06%。
+- 诚实校验:目标只用到再平衡日及之前的收盘(无前瞻);warmup 期(约 126 日)目标为空、权益持平、不下单。简单动量规则,目的是端到端验证引擎执行(订单经 router+risk+broker 流转、持仓 reconcile、权益曲线生成),不是找 alpha。`max_position_pct=0.20`/`max_gross_exposure=0.95` 让合法 ~0.15 槽位不被误拦,同时 gross 上限偶尔咬合(那 100 次拦截是真实的)。
