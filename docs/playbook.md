@@ -90,6 +90,7 @@ $$ S_\text{组合} = \sqrt{\textstyle\sum_i S_i^2} $$
 - OOS Sharpe **0.61**,CAGR ~6.6%,最大回撤 **-17%**(远比股票温和),**和股市≈0 相关、危机里反赚**(2020-03 那把多空组合 3 个月 +15%,同期股票 -30%)。
 - 它"好"不在收益高(不高),在**独立 + 抗跌** —— 是组合里那块危机时顶上来的拼图。
 - 诚实边界:刚好过线(n_trials=2 时 P=0.98,加一个因子就被推回 REJECT),需 **forward 样本外**确认,**不能再挖变体凑干净**(那正是 Deflated Sharpe 闸门要防的自欺)。
+- **稳健性(强化点)**:lookback(1.5~5 年)× frac(20~40%)的参数曲面上,**87% 的格子 Sharpe > 0.4、均值 0.52、std 仅 0.11** —— **是宽平台不是参数孤峰**,选定的 (756/30%) 还不是最高的。edge 对参数不敏感 = 不是过拟合的侥幸,值得 forward 验证。见 `research/fx_value_robustness_e2e.py`。
 
 > 从零讲解见 [G10 FX value](ideas/fx-value.md);多空/中性/自融资的概念见 [多空·中性·自融资](concepts/long-short-and-neutral.md)。
 
