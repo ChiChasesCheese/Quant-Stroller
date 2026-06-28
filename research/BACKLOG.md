@@ -107,6 +107,9 @@ _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent P
 
 - **FX carry / value+carry(P0 已做,2026-06)**:用 FRED 真利率(IR3TIB01,免费)做了 carry。裁决:**carry 单独弱(Sharpe 0.28)且危机崩**(COVID -0.01、2022 -0.22,经典"压路机前捡钢镚"),REJECT;**value+carry 等权组合反而稀释(0.31 < value 0.61)** —— 强弱信号等权拼被拖向均值,且 value 加权=拟合。**FX 结论:value 单独(0.61 borderline PASS)就是答案,carry/组合不加分。** 数据瓶颈(利率表)已解决:`research/fx_carry_e2e.py` 的 FRED 拉取可复用。
 
+
+- **Directional Change (DC) / intrinsic-time(2026-06,fan-out 3 市场)**:验证 Olsen 的 DC 方法论(事件采样 + overshoot≈θ scaling law + multi-threshold)。core 已模块化(`alpha/directional_change.py`,因果信号过截断闸门)。三市场全 **REJECT**:FX multi-Sharpe **-1.21**(日频把 tick 级规律抹平,edge 反转)、美股 **-0.70**(scaling law 崩、whipsaw+成本打死)、crypto **0.31**(最不差,crypto 够 trendy 但 -66% 回撤、DSR P=0.37 与运气无异)。scaling law 形状到处都在、量级只在 FX tick 级才 ~1.0(crypto 1.7-2.6×θ)。multi 处处 ≤ best single(跨尺度分散没兑现)。**结论:Olsen 的 overshoot edge 是 tick/HFT 级事实,日频 + 成本墙下死透 —— 再次印证项目"微结构 alpha 死在分辨率+成本"的长期发现。** e2e:`research/dc_{fx,equity,crypto}_e2e.py`。
+
 ## 框架基建升级（2026-06,自主迭代轮)
 
 研究工具大幅扩容 —— 选题/做研究前先看 [`docs/reference/capabilities.md`](../docs/reference/capabilities.md)。新增可直接用的:
