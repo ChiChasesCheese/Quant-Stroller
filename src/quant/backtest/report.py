@@ -20,6 +20,11 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+import pandas as pd
+
+from quant.backtest.benchmark import relative_summary
+from quant.backtest.regime import regime_breakdown
+
 if TYPE_CHECKING:
     from quant.experiment.harness import ExperimentResult
 
@@ -29,11 +34,23 @@ _LABEL_W = 16
 _SEV_LABEL = {"ok": "OK", "warn": "WARN", "fail": "FAIL"}
 
 
-def format_report(result: ExperimentResult) -> str:
-    """Render ``result`` as a freqtrade-style aligned ASCII table (pure)."""
+def format_report(result: ExperimentResult, *, benchmark: pd.Series | None = None) -> str:
+    """Render ``result`` as a freqtrade-style aligned ASCII table (pure).
+
+    Backward-compatible: ``format_report(result)`` renders the original
+    headline / performance / trades / gates blocks unchanged. When
+    ``result.detail`` carries a non-empty ``"oos_returns"`` Series an extra
+    **REGIME** block (per-stress-window Sharpe / return / drawdown via
+    :func:`regime_breakdown`) is inserted before the gates; when a
+    ``benchmark`` return Series is also supplied a **BENCHMARK** block
+    (beta / alpha / IR / market-change via :func:`relative_summary`) follows
+    it. A result lacking ``"oos_returns"`` silently omits both new blocks.
+    """
     detail: dict[str, Any] = result.detail
     trades: dict[str, Any] = detail.get("trades") or {}
     metrics: dict[str, Any] = detail.get("metrics") or {}
+    oos = detail.get("oos_returns")
+    oos = oos if isinstance(oos, pd.Series) and not oos.empty else None
 
     lines: list[str] = []
     lines.append("=" * _RULE_W)
@@ -77,6 +94,12 @@ def format_report(result: ExperimentResult) -> str:
     lines.append(_kv("Best Trade", _num(trades.get("best"), "{:.4f}") if has_trades else _DASH))
     lines.append(_kv("Worst Trade", _num(trades.get("worst"), "{:.4f}") if has_trades else _DASH))
 
+    # --- regime + benchmark (only when gated OOS returns are present) ------
+    if oos is not None:
+        lines.extend(_regime_block(oos))
+        if benchmark is not None:
+            lines.extend(_benchmark_block(oos, benchmark))
+
     # --- gates ------------------------------------------------------------
     lines.append("-" * _RULE_W)
     lines.append("  GATES")
@@ -93,9 +116,36 @@ def format_report(result: ExperimentResult) -> str:
     return "\n".join(lines)
 
 
-def print_report(result: ExperimentResult) -> None:
+def print_report(result: ExperimentResult, *, benchmark: pd.Series | None = None) -> None:
     """Print ``format_report(result)`` — a thin I/O convenience."""
-    print(format_report(result))
+    print(format_report(result, benchmark=benchmark))
+
+
+def _regime_block(returns: pd.Series) -> list[str]:
+    """Per-regime rows (Sharpe / total return / max drawdown) from the gated OOS
+    returns. Empty/NaN regime windows render ``—`` rather than being dropped."""
+    breakdown = regime_breakdown(returns)
+    lines = ["-" * _RULE_W, "  REGIME", "-" * _RULE_W]
+    name_w = max((len(str(name)) for name in breakdown.index), default=1)
+    for name, row in breakdown.iterrows():
+        sharpe = _num(row.get("sharpe"), "{:.2f}")
+        ret = _pct(row.get("total_return"), 2)
+        dd = _pct(row.get("max_drawdown"), 2)
+        lines.append(f"  {name!s:<{name_w}}  Sharpe {sharpe:>7}  Ret {ret:>9}  MaxDD {dd:>9}")
+    return lines
+
+
+def _benchmark_block(returns: pd.Series, benchmark: pd.Series) -> list[str]:
+    """Benchmark-relative stats (beta / alpha / IR / market change / total
+    return) of the gated OOS returns against ``benchmark`` daily returns."""
+    rel = relative_summary(returns, benchmark)
+    lines = ["-" * _RULE_W, "  BENCHMARK", "-" * _RULE_W]
+    lines.append(_kv("Beta", _num(rel.get("beta"), "{:.2f}")))
+    lines.append(_kv("Alpha (ann.)", _pct(rel.get("alpha"), 2)))
+    lines.append(_kv("Info Ratio", _num(rel.get("information_ratio"), "{:.2f}")))
+    lines.append(_kv("Market Change", _pct(rel.get("market_change"), 2)))
+    lines.append(_kv("Total Return", _pct(rel.get("total_return"), 2)))
+    return lines
 
 
 def _kv(label: str, value: str) -> str:

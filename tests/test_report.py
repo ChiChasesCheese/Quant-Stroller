@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+import pandas as pd
+
 from quant.backtest.report import format_report, print_report
 from quant.data.quality import Severity
 from quant.experiment.gates import GateResult
@@ -49,6 +52,7 @@ def _result(
     gates: list[GateResult] | None = None,
     family: str | None = "xs_momentum",
     metrics: dict[str, float] | None = None,
+    oos_returns: pd.Series | None = None,
 ) -> ExperimentResult:
     detail: dict[str, Any] = {
         "max_dd": -0.1234,
@@ -57,6 +61,8 @@ def _result(
     if family is not None:
         detail["family"] = family
     detail["metrics"] = _metrics() if metrics is None else metrics
+    if oos_returns is not None:
+        detail["oos_returns"] = oos_returns
     if gates is None:
         gates = [
             GateResult("truncation_invariance", Severity.OK, "no lookahead"),
@@ -149,3 +155,54 @@ def test_nan_sharpe_renders_dash() -> None:
 def test_print_report_smoke(capsys: Any) -> None:
     print_report(_result())
     assert "PASS" in capsys.readouterr().out
+
+
+def _oos_series(start: str = "2019-01-01", end: str = "2022-12-31", seed: int = 0) -> pd.Series:
+    """A daily OOS-return series spanning the covid_2020 / hike_2022 windows."""
+    idx = pd.date_range(start, end, freq="B", tz="UTC")
+    rng = np.random.default_rng(seed)
+    return pd.Series(rng.normal(0.0005, 0.01, len(idx)), index=idx)
+
+
+def test_oos_returns_render_regime_block() -> None:
+    out = format_report(_result(oos_returns=_oos_series()))
+    assert "REGIME" in out
+    # the full-sample row is always present, and a stress window that overlaps
+    # the data (covid_2020) renders too — at least one regime line.
+    assert "full" in out
+    assert "covid_2020" in out
+
+
+def test_no_oos_returns_omits_regime_block() -> None:
+    # an old-style result without the key still formats (backward-compat).
+    out = format_report(_result())
+    assert "REGIME" not in out
+    assert "BENCHMARK" not in out
+    # the original blocks are intact
+    assert "PERFORMANCE" in out
+    assert "GATES" in out
+
+
+def test_benchmark_arg_renders_benchmark_block() -> None:
+    oos = _oos_series()
+    bench = pd.Series(np.random.default_rng(7).normal(0.0003, 0.008, len(oos)), index=oos.index)
+    out = format_report(_result(oos_returns=oos), benchmark=bench)
+    assert "BENCHMARK" in out
+    assert "beta" in out.lower()
+    assert "alpha" in out.lower()
+    # regime block is still present alongside the benchmark block
+    assert "REGIME" in out
+
+
+def test_benchmark_without_oos_returns_is_silent() -> None:
+    # benchmark supplied but no gated returns to compare -> no new blocks, no crash.
+    bench = pd.Series(np.random.default_rng(1).normal(0.0, 0.01, 50))
+    out = format_report(_result(), benchmark=bench)
+    assert "BENCHMARK" not in out
+    assert "REGIME" not in out
+
+
+def test_empty_oos_returns_omits_blocks() -> None:
+    out = format_report(_result(oos_returns=pd.Series(dtype=float)))
+    assert "REGIME" not in out
+    assert "BENCHMARK" not in out
