@@ -33,7 +33,17 @@ class BacktestResult:
         }
 
 
-def compute_metrics(equity: pd.Series, periods_per_year: int = 252) -> BacktestResult:
+def compute_metrics(
+    equity: pd.Series, periods_per_year: int = 252, risk_free: float = 0.0
+) -> BacktestResult:
+    """Performance metrics from an equity curve.
+
+    `risk_free` is an ANNUAL risk-free rate. It is subtracted (per period) from returns
+    only for the risk-adjusted ratios (Sharpe, Sortino) — those measure *excess* return.
+    Default 0.0 is correct for a self-financing market-neutral long/short book (it ties up
+    no net cash, so its return is already excess); pass e.g. 0.04 for a net-long strategy
+    whose capital could otherwise earn the risk-free rate. Absolute metrics (CAGR, total
+    return, drawdown) are unaffected."""
     equity = equity.dropna()
     if equity.empty:
         return BacktestResult(equity=equity, returns=pd.Series(dtype=float))
@@ -43,14 +53,15 @@ def compute_metrics(equity: pd.Series, periods_per_year: int = 252) -> BacktestR
     years = max(len(equity) / periods_per_year, 1e-9)
     cagr = float((equity.iloc[-1] / equity.iloc[0]) ** (1 / years) - 1.0)
 
+    excess = returns - risk_free / periods_per_year  # excess over the per-period risk-free
     if returns.std() > 0:
-        sharpe = float(returns.mean() / returns.std() * np.sqrt(periods_per_year))
+        sharpe = float(excess.mean() / returns.std() * np.sqrt(periods_per_year))
     else:
         sharpe = 0.0
 
-    downside = returns[returns < 0]
+    downside = excess[excess < 0]
     if len(downside) > 0 and downside.std() > 0:
-        sortino = float(returns.mean() / downside.std() * np.sqrt(periods_per_year))
+        sortino = float(excess.mean() / downside.std() * np.sqrt(periods_per_year))
     else:
         sortino = 0.0
 
