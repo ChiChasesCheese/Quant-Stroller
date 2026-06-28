@@ -46,7 +46,7 @@
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
 | 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `d929967` demo |
-| 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized(现金缓冲+持仓数上限)对照 | `2c8714b` feat · demo 待回填 |
+| 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized:持仓 6→5,gross 0.90→0.75,缓冲 17%→26%,MaxDD -29.1%→-25.2% | `2c8714b` feat · `<demo>` |
 
 ### 迭代 1 详情
 
@@ -103,4 +103,16 @@
 
 **TDD**:`tests/test_wallets.py`(10 例:会计、超额缩 gross、不足不放大、空头保号、top-N、单仓上限、dust 地板、组合 cap+topN+scale、空、零权重)。364 全绿,ruff + mypy strict 0。
 
-**agent 端到端**:(待 background agent 回填)`research/wallets_dryrun.py` —— 同策略数据跑两遍(unsized vs `Wallets(tradable_balance_ratio=0.80, max_open_trades=5, max_stake_ratio=0.20, min_stake_ratio=0.02)`),对照终值/收益/Sharpe/MaxDD,并报告 sized 的平均持仓数(≤5)、平均 gross 部署(≤0.80)、平均现金缓冲%,展示资金政策"卡持仓数 + 留缓冲"。
+**agent 端到端**(`research/wallets_dryrun.py`,离线,2016-2022,12 标的 1762 交易日):同策略跑两遍,唯一差别是 sized 在 `engine.tick` 前过 `Wallets(tradable_balance_ratio=0.80, max_open_trades=5, max_stake_ratio=0.20, min_stake_ratio=0.02)`。
+
+| 指标 | UNSIZED | SIZED |
+|---|---|---|
+| 终值 | 2,236,679 | 1,951,456 |
+| 总收益 | +123.67% | +95.15% |
+| Sharpe | 0.77 | 0.73 |
+| MaxDD | -29.06% | **-25.15%** |
+| 平均持仓数 | 6.00 | **5.00**(≤5) |
+| 平均 gross 部署 | 0.900 | **0.750**(≤0.80) |
+| 平均现金缓冲 | 17.01% | **25.77%** |
+
+- 结论:资金政策明确生效 —— 原策略持 6 仓、gross 0.90,Wallets 卡到 5 仓、gross 0.75,缓冲 17%→26%。诚实的权衡:收益与 Sharpe 略降,换来更浅的回撤(-29.1%→-25.2%)。验证了 Wallets 在 LiveEngine 前作为纯定仓层端到端生效。
