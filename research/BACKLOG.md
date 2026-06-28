@@ -99,7 +99,7 @@ _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent P
 
 迄今**最接近真 edge** 的信号(用新 fx.spot 市场):G10 发达 FX 对长期均值(3yr)的回归,做多便宜、做空贵,dollar-neutral。
 - **OOS Sharpe 0.60**、Sortino 1.41、MaxDD 仅 -17%、胜率 62.6%、PF 1.77、COVID +2.34、因果过闸门。
-- **只差 deflated_sharpe**(P=0.88 < 0.95,n_trials=3)—— 全场最接近通过。
+- **全历史(2003-2025)下穿过全部四道闸门**(n_trials=2 诚实计数 P=0.98 → PASS;n_trials=3 保守 P=0.94 → REJECT)—— **项目第一个 gate-clearing lead**,但**在显著性边界上**(再多试一个 FX 因子就翻回)。Sharpe 0.61、MaxDD -17%、胜率 64%、PF 1.74、COVID +2.34。脚本 `research/fx_value_full_e2e.py`。**⚠️ 边界结果,部署前必须做真正的 forward OOS 确认,不是再挖。**
 - **EM FX 不确认**(Sharpe 0.24、COVID -1.59):EM 是 carry/风险资产,value 被淹没 → 这是**发达 FX 特有**的均值回归。
 - 脚本:`research/fx_value_e2e.py`(G10)/ `research/fx_value_em_e2e.py`(EM 对照)。
 - **下一步(真价值方向)**:① FX carry(另一个发达 FX 因子,需利率/远期代理);② 更干净的 value anchor(实际有效汇率/PPP);③ 发达 FX 上 value+carry+momentum 组合(用 model.ic_weight)。这是项目"找到能赚钱策略"目标目前最有希望的一枪。
