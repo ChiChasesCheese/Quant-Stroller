@@ -60,6 +60,24 @@ def test_combining_two_uncorrelated_equal_sleeves_lifts_sharpe_by_sqrt2() -> Non
     assert 1.25 < s_combined / s_single < 1.55
 
 
+def test_combine_window_weights_are_causal() -> None:
+    # rolling-window inverse-vol weights must use only past data (no full-sample lookahead)
+    a = _sleeve(0.0003, 0.01, n=600, seed=1)
+    b = _sleeve(0.0003, 0.02, n=600, seed=2)
+    full = combine_sleeves({"a": a, "b": b}, scheme="inverse_vol", window=63)
+    trunc = combine_sleeves({"a": a.iloc[:400], "b": b.iloc[:400]}, scheme="inverse_vol", window=63)
+    shared = full.iloc[:400].dropna()
+    pd.testing.assert_series_equal(full.loc[shared.index], trunc.loc[shared.index])
+
+
+def test_combine_window_none_is_static_full_sample() -> None:
+    a = _sleeve(0.0004, 0.01, seed=1)
+    b = _sleeve(0.0004, 0.01, seed=2)
+    # window=None keeps the original static-weight behavior (unchanged)
+    static = combine_sleeves({"a": a, "b": b}, scheme="equal")
+    assert combine_sleeves({"a": a, "b": b}, scheme="equal", window=None).equals(static)
+
+
 def test_inverse_vol_downweights_the_noisier_sleeve() -> None:
     calm = _sleeve(0.0003, 0.005, seed=1)
     wild = _sleeve(0.0003, 0.02, seed=2)  # 4x the vol

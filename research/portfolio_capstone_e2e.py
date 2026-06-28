@@ -75,9 +75,16 @@ def main() -> None:
 
     rep = diversification_report(sleeves, scheme="inverse_vol")
     print("[sleeves]  " + "  ".join(f"{k} {v:+.2f}" for k, v in rep["per_sleeve_sharpe"].items()))  # type: ignore[union-attr]
-    print(f"  inverse-vol combined Sharpe {rep['combined_sharpe']:+.2f}  (mean corr {rep['mean_correlation']:+.2f})")
 
-    combined = combine_sleeves(sleeves, scheme="inverse_vol").dropna()
+    # honesty audit: full-sample inverse-vol weights peek at each sleeve's whole-period vol;
+    # the deployable number uses CAUSAL trailing-window weights (no lookahead)
+    static = combine_sleeves(sleeves, scheme="inverse_vol").dropna()
+    causal = combine_sleeves(sleeves, scheme="inverse_vol", window=252).dropna()
+    print(f"  combined Sharpe: static {compute_metrics((1 + static).cumprod()).sharpe:+.2f} (lookahead)"
+          f"  vs causal {compute_metrics((1 + causal).cumprod()).sharpe:+.2f} (deployable)"
+          f"  | mean corr {rep['mean_correlation']:+.2f}")
+
+    combined = causal  # use the honest, causal-weighted book for the rest
     targeted = _vol_target(combined, target=0.10).dropna()
     guarded = apply_drawdown_guard(targeted, threshold=0.20).dropna()
 

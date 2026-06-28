@@ -33,16 +33,31 @@ def _weights(panel: pd.DataFrame, scheme: str) -> pd.Series:
     return w / total if total > 0 else w
 
 
-def combine_sleeves(returns: dict[str, pd.Series], *, scheme: str = "inverse_vol") -> pd.Series:
+def combine_sleeves(
+    returns: dict[str, pd.Series], *, scheme: str = "inverse_vol", window: int | None = None
+) -> pd.Series:
     """Portfolio daily return series from weighting the aligned sleeves.
 
     `inverse_vol` weights each sleeve by 1/its-vol (risk parity-ish — the noisier leg gets
-    less); `equal` weights them equally. Weights are static (computed over the full sample)."""
+    less); `equal` weights them equally. With `window=None` the weights are static over the
+    full sample (a mild lookahead — fine for a quick diagnostic). Pass `window` (e.g. 252) for
+    CAUSAL, deployable weights: inverse-vol from a trailing `window` and lagged one day, so
+    the weight on date t uses only returns before t. Use the windowed form for any number you
+    would act on."""
     panel = align_returns(returns)
     if panel.empty:
         return pd.Series(dtype=float)
-    w = _weights(panel, scheme)
-    return (panel * w).sum(axis=1)
+    if window is None:
+        w = _weights(panel, scheme)
+        return (panel * w).sum(axis=1)
+    if scheme == "equal":
+        wcols = pd.DataFrame(1.0 / len(panel.columns), index=panel.index, columns=panel.columns)
+    elif scheme == "inverse_vol":
+        inv = 1.0 / panel.rolling(window).std().replace(0.0, np.nan)
+        wcols = inv.div(inv.sum(axis=1), axis=0)
+    else:
+        raise ValueError(f"unknown scheme {scheme!r} (use 'equal' or 'inverse_vol')")
+    return (panel * wcols.shift(1)).sum(axis=1, min_count=1)  # lag -> causal
 
 
 def _mean_off_diagonal(corr: pd.DataFrame) -> float:
