@@ -33,7 +33,7 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
+- [x] **~~C2 · 方差风险溢价(VRP)择时~~ → 已做（2026-06-28，宏观数据层落地轮）**：VRP = (VIX/100)² − 标普 trailing 已实现方差，持有 SPX while VRP>0 否则现金。结果:**VRP>0 ≈ 买入持有 Sharpe(0.82 vs 0.81)但 MaxDD −24% vs −34%、2022 −11% vs −18%** —— 不像已 REJECT 的朴素 vol-managed(#45 让 2008/2022 更差),VRP 是**智能降险** overlay(读保险费而非纯波动水平)。**edge 是降回撤,不是提收益。** 全样本+regime 实测、过 DSR/截断闸门。脚本 `research/vrp_timing_e2e.py`,note `research/macro_indicators.md`。**repo 第一笔 VIX 交易。**
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -122,3 +122,16 @@ _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent P
 - **硬化**:全仓库 `mypy --strict` 0 + `ruff` 0;299 tests。保持绿。
 
 _2026-06 更新。_
+
+## 宏观数据层（2026-06-28 落地，新品类）
+
+第一个**宏观数据层** + 指标 + 仓位叠加层 —— 给"指导仓位/牛熊管理"铺好地基。
+
+- **数据**:`quant.data.macro` —— 源无关(`MacroSource`),EODHD 现用 + Yahoo 免费兜底(`CompositeMacroSource`),git-friendly CSV `MacroStore`,cache-first `load_macro`/`macro_panel`。committed 基线 `market_data/macro/` 2004→今:收益率曲线(UST3M/2Y/5Y/10Y/30Y)、VIX、DXY、HYG/LQD、跨市场参照 SPX/EEM/EURUSD/BTC。CLI `quant macro` / `quant macro-ingest`。seed:`scripts/seed_macro_data.py`。
+- **指标**:`quant.macro.indicators` —— term_spread、realized_var、VRP、credit_spread_proxy(代理,真 OAS 需未来 macro API)、`macro_risk_off_score`/`macro_risk_state`。全部 shift(1) 因果。可作 model feature 复用。
+- **叠加层**:`quant.macro.overlay.MacroRegimeOverlay` —— risk-off 降险,ConstructFn 兼容(进 run_experiment),可链 vol_target。
+- **EODHD 权限边界(2026-06-28 实测,付费月订阅,10万/日)**:✅EOD `*.GBOND`/`VIX.INDX`/`DXY.INDX`/`*.US`/`*.FOREX`/`*.CC` + sentiments;❌`macro-indicator`(GDP/失业率)、`economic-events`(日历)被 403 —— 已用 `EODHDIndicatorSource` 桩铺路,开通后删一行 skip 即用。
+- **核心发现(`research/macro_indicators.md`)**:宏观状态是**跨市场一致的*波动率*定律**(risk-off → 更高前向波动,SPX/EEM/EURUSD/BTC 4/4 同号),**不是股票收益择时信号**(1/4)。→ **用于仓位 sizing,不用于牛熊收益择时**。VRP>0 是少数能用的降险 overlay(清 C2)。朴素 "risk-off 清仓" gate 在 V 型危机会误时(再证 #28/#45 裁决)。
+- **下一步**:把 `macro_risk_off_score`/前向波动作为**前瞻式 vol target** 喂进组合构造(先于已实现波动降险);开通后接 GDP/失业率/PMI 增长轴(与本轮的风险轴正交)。
+
+_2026-06-28 更新。_

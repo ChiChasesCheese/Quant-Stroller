@@ -51,7 +51,9 @@ def main() -> int:
         hi = df["date"].max().date()
         print(f"{sid:8} {n:6d} rows  {lo} -> {hi}")
 
-    print(f"\n{len(series) - len(empty)} seeded, {len(empty)} empty{': ' + ', '.join(empty) if empty else ''}")
+    print(
+        f"\n{len(series) - len(empty)} seeded, {len(empty)} empty{': ' + ', '.join(empty) if empty else ''}"
+    )
     return 1 if empty else 0
 
 

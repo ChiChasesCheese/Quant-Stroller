@@ -17,6 +17,7 @@ import click
 from loguru import logger
 
 from quant.core.symbols import Symbol
+from quant.data.macro.ingest import load_macro
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -242,7 +243,9 @@ def scout_cmd(
 
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
-@click.option("--holding", default=21, show_default=True, help="Holding period (bars); sets embargo")
+@click.option(
+    "--holding", default=21, show_default=True, help="Holding period (bars); sets embargo"
+)
 @click.option(
     "--top-frac", default=0.25, show_default=True, help="Long the top fraction by momentum"
 )
@@ -284,6 +287,47 @@ def experiment(lookback: int, holding: int, top_frac: float) -> None:
         ledger_root=ledger_root,
     )
     click.echo(format_report(result))
+
+
+@cli.command("macro")
+@click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
+def macro_cmd(root: str) -> None:
+    """List the macro-series catalog and the committed local coverage of each."""
+    from quant.data.macro.catalog import SERIES
+    from quant.data.macro.store import MacroStore
+
+    store = MacroStore(root=root)
+    click.echo(f"{'series':9} {'kind':6} {'eodhd':16} {'coverage':25} description")
+    for sid, meta in SERIES.items():
+        lo, hi = store.coverage(sid)
+        span = f"{lo.date()} -> {hi.date()}" if lo is not None and hi is not None else "(none)"
+        click.echo(f"{sid:9} {meta.kind:6} {meta.eodhd!s:16} {span:25} {meta.description}")
+
+
+@cli.command("macro-ingest")
+@click.option("--symbol", "-s", "series_id", required=True, help="canonical series id, e.g. UST10Y")
+@click.option("--start", required=True, help="YYYY-MM-DD")
+@click.option("--end", default=None, help="YYYY-MM-DD (default: now)")
+@click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
+def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> None:
+    """Cache-first fetch of one macro series (EODHD primary, Yahoo fallback) into the store."""
+    from quant.data.macro.catalog import SERIES
+    from quant.data.macro.store import MacroStore
+
+    if series_id not in SERIES:
+        raise click.ClickException(f"unknown series {series_id!r}; known: {sorted(SERIES)}")
+    df = load_macro(
+        [series_id],
+        _parse_date(start),
+        _parse_date(end) if end else None,
+        store=MacroStore(root=root),
+    )
+    if df.empty:
+        click.echo(f"{series_id}: no data (check EODHD_API_KEY / connectivity)")
+        return
+    click.echo(
+        f"{series_id}: {len(df)} rows {df['date'].min().date()} -> {df['date'].max().date()}"
+    )
 
 
 def main() -> None:
