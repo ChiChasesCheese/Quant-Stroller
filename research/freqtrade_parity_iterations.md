@@ -8,8 +8,8 @@
 
 ## 进度计数器
 
-- **当前迭代数:1**
-- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **335 passed**(本轮前 325,+10)
+- **当前迭代数:2**
+- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **343 passed**(迭代 1 后 335,+8)
 - 工具链纪律:每轮 TDD(测试先行)+ ruff format/check + mypy strict 全绿才 commit。
 
 ## 特性路线图(参照 freqtrade,勾选 = 已落地)
@@ -32,7 +32,7 @@
 
 ### 档 B — 实盘侧(后续)
 
-- [ ] **B1 LiveEngine**(实盘环 / Worker)— 把 `daily flow`+router+risk 接成可重复 tick,dry/live 共用
+- [x] **B1 LiveEngine**(实盘环 / Worker)— `execution/engine.py` `tick(marks, target_weights)` 把 router+risk+broker 接成一拍,dry/live 共用 ← **迭代 2**
 - [ ] **B2 Protection 状态机**(Protections)— 冷却 / 止损守卫 / 最大回撤锁仓
 - [ ] **B3 Wallets + 成交持久化**(Wallets / Persistence)
 - [ ] **B4 CCXTBroker 精度/最小下单量/限频**(Exchange)
@@ -42,6 +42,7 @@
 | # | 特性 | freqtrade 对应 | 实现 | 测试 | agent 端到端 | commit |
 |---|---|---|---|---|---|---|
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
+| 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量(离线基线) | `1b71797` feat · demo 待回填 |
 
 ### 迭代 1 详情
 
@@ -57,3 +58,13 @@
 - verdict:**REJECT** —— OOS Sharpe **+0.21**,MaxDD -31.1%。闸门:data_quality OK · truncation_invariance OK(无前瞻)· **deflated_sharpe FAIL**(P(real|10 trials)=0.16,需 0.95)· crowding OK。
 - 逐笔:n_trades 1743,win_rate 50.7%,profit_factor 1.16,expectancy +0.0002,avg_bars 14.1。
 - 解读:REJECT 是**预期且正确**的结果 —— 这一轮的目的是端到端跑通管线(因果信号过前瞻闸门、无法折后存活的 Sharpe 被正确拒绝),不是找 alpha。它同时验证了 A1 逐笔统计 + A2 票池管线 + chokepoint 四道闸门串起来能用。
+
+### 迭代 2 详情
+
+**特性**:`execution/engine.py` —— `LiveEngine`,freqtrade `FreqtradeBot.process()` 的横截面版"一拍"。`tick(marks, target_weights)`:① 推 marks 给 broker(估值/成交)② 快照 account+持仓 ③ 计划 = 目标权重 ∪ 当前持仓(持有但无目标 → 清仓)④ 每个标的按 `weight×equity/mark` 算目标股数、与现仓做差 ⑤ 过 `RiskManager`(与 daily flow 同一道 pre-trade 检查)⑥ 经 `BrokerRouter` 下单。带 `min_trade_notional` 再平衡带抑制无谓换手;无 mark 的标的跳过;按 symbol 排序保证可复现。**dry/live 之分只在 router 后面挂的是 `PaperBroker` 还是真 broker —— reconcile 逻辑完全一致,所以纸面验证 = 实盘逻辑。** 节流/调度交给调用方(Prefect/cron),这个类只负责"一拍"。
+
+**意义**:这闭合了 `vs-mainstream.md` 列的**缺口 #1(实盘执行环)** —— 此前 `execution/` 只有 router+risk 零件、没接成环。
+
+**TDD**:先写 `tests/test_live_engine.py`(8 例:开仓 / 减仓再平衡 / 清仓 / 风控拦截 / 再平衡带跳过 / 零目标 no-op / 多标的确定性排序 / 无 mark 跳过),再实现到全绿。ruff + mypy strict 0。
+
+**agent 端到端**:(待 background agent 回填)`research/live_engine_dryrun.py` —— 在离线基线上逐日驱动 `LiveEngine.tick`,monthly 再平衡的横截面动量,产出 dry-run 权益曲线 + 下单/拦截统计 + Sharpe。
