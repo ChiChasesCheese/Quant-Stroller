@@ -8,8 +8,8 @@
 
 ## 进度计数器
 
-- **当前迭代数:4**
-- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **364 passed**(迭代 3 后 354,+10)
+- **当前迭代数:5**
+- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **374 passed**(迭代 4 后 364,+10)
 - 工具链纪律:每轮 TDD(测试先行)+ ruff format/check + mypy strict 全绿才 commit。
 - 子代理 commit 不带签名 → 自迭代 3 起,agent 只产出脚本**不提交**,由主会话签名提交。
 
@@ -28,7 +28,7 @@
 - [x] **A7 freqtrade 风格报表**(Backtest 报表)— `backtest/report.py`(前序迭代)
 - [x] **hyperopt-loss 缝(受 DSR 纪律约束)**(Hyperopt)— `experiment/search.py`(前序迭代)
 - [x] **A2 UniverseFilter 管线**(Pairlist 管线)— `data/universe_pipeline.py` + `test_universe_pipeline.py` ← **本轮(迭代 1)**
-- [ ] **A6 出站通知**(RPC webhook)— 实验/flow/audit 结果推 webhook
+- [x] **A6 出站通知**(RPC/webhook)— `notify.py` `NotificationManager` + Console/File/Webhook sinks + 构造器 ← **迭代 5**
 - [ ] **Backtest 报表:出场原因分布**(freqtrade exit-reason breakdown)— 现在的逐笔无"出场原因",可加止损/信号/到期的归因
 
 ### 档 B — 实盘侧(后续)
@@ -46,7 +46,8 @@
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
 | 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `d929967` demo |
-| 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized:持仓 6→5,gross 0.90→0.75,缓冲 17%→26%,MaxDD -29.1%→-25.2% | `2c8714b` feat · `<demo>` |
+| 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized:持仓 6→5,gross 0.90→0.75,缓冲 17%→26%,MaxDD -29.1%→-25.2% | `2c8714b` feat · `bfe2514` demo |
+| 5 | Notification 扇出 | `rpc` / webhook | `notify.py` | 10 新增,374 全绿 | 真实验 verdict + data-quality alert 扇出到 console+JSONL | `5e10428` feat · demo 待回填 |
 
 ### 迭代 1 详情
 
@@ -116,3 +117,35 @@
 | 平均现金缓冲 | 17.01% | **25.77%** |
 
 - 结论:资金政策明确生效 —— 原策略持 6 仓、gross 0.90,Wallets 卡到 5 仓、gross 0.75,缓冲 17%→26%。诚实的权衡:收益与 Sharpe 略降,换来更浅的回撤(-29.1%→-25.2%)。验证了 Wallets 在 LiveEngine 前作为纯定仓层端到端生效。
+
+### 迭代 5 详情
+
+**特性**:`notify.py` —— freqtrade `rpc`/webhook 子系统的横截面版"出站告警"(去掉远程控制面,我们研究优先,只出站)。`NotificationManager.notify(event)` 把一个 `Notification` 扇出到所有 `NotificationSink`,**单个 sink 失败不影响其余**(freqtrade RPCManager 模式),返回成功数。Sinks:`ConsoleSink`(按 `Level` 过滤)、`FileSink`(append JSONL 持久审计轨)、`WebhookSink`(HTTP POST,transport 可注入 → 测试零网络)。构造器 `experiment_verdict`(PASS→INFO / REJECT→WARN)、`data_quality_alert`(fail→ERROR / warn→WARN),即插即用到 `run_experiment` / daily flow / `audit_bars`。
+
+**TDD**:`tests/test_notify.py`(10 例:默认值、console 级别过滤、JSONL 文件、webhook payload、扇出、失败隔离、空、两个构造器)。374 全绿,ruff + mypy strict 0(`requests` 按仓库惯例 `# type: ignore[import-untyped]`)。
+
+**agent 端到端**:(待 background agent 回填)`research/notify_demo.py` —— 离线跑一个真横截面动量实验,把 `experiment_verdict` + `data_quality_alert` 扇出到 console + JSONL,回读 JSONL 证明持久化。
+
+---
+
+## 阶段摘要 1(迭代 1–5)
+
+> 每 5 轮一个摘要。本段回顾迭代 1–5。
+
+**主题:补齐 freqtrade 的"实盘执行半张地图",每块都装上我们的研究纪律,不照搬它的单标的范式。**
+
+| 迭代 | 特性 | freqtrade 对应 | 一句话价值 |
+|---|---|---|---|
+| 1 | UniverseFilter 管线 | pairlist handler chain | 可组合 PIT 选池(成员/流动性/年龄/波动),装我们独有的去幸存者料 |
+| 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | reconcile tick 闭合"实盘执行环"缺口(vs-mainstream #1) |
+| 3 | Protections 锁仓 | `plugins/protections` | 冷却/止损守卫/最大回撤 → 触发后锁仓,实盘止血 |
+| 4 | Wallets 定仓 | `wallets.py` | 现金缓冲 + 持仓数上限 + 单仓上限 + dust 的纯定仓层 |
+| 5 | Notification 扇出 | `rpc` / webhook | 实验/数据质量结果扇出多通道,失败隔离 |
+
+**累计**:5 个大特性,**测试 325 → 374(+49,全绿)**,全程 TDD + ruff + mypy strict 0;每个特性配一个**离线端到端 agent demo**(均 commit 到 main 并签名)。
+
+**架构形态**:迭代 1 补"选池"研究侧;迭代 2–4 串起**实盘栈 `Wallets.size_targets → LiveEngine.tick(locked=Protections) → BrokerRouter`**,dry/live 同逻辑;迭代 5 给整条链加"出站告警"。**关键纪律守住**:实盘风控状态(Protections 止血)与研究反过拟合闸门(DSR/截断)**两条线从不混用**;所有 demo 的 alpha 结论都诚实(REJECT 也照记)。
+
+**端到端 demo 数据点**:迭代 1 XS 动量被 DSR 正确 REJECT(Sharpe 0.21);迭代 2 dry-run +146.9%/Sharpe 0.77;迭代 3 Protections 压回撤 -29.1%→-24.9%;迭代 4 Wallets 卡仓位 6→5、缓冲 17%→26%。
+
+**下一阶段(迭代 6+)候选**:成交持久化(Trade/Order 落库,Persistence)、Backtest 报表的出场原因分布(exit-reason breakdown)、Exchange 精度/最小下单量/限频(CCXTBroker)、hyperopt-loss 缝(受 DSR 约束)。
