@@ -56,6 +56,7 @@ nav:
       - 扩展点逐个剖析: architecture/seams.md
       - 和主流框架的差异: architecture/vs-mainstream.md
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
+      - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
       - 优化/高级架构: architecture/advanced.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
