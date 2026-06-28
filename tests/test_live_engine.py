@@ -104,3 +104,33 @@ def test_skips_symbol_without_a_mark() -> None:
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.10, MSFT: 0.10})
     assert len(res.submitted) == 1
     assert str(MSFT) in res.skipped
+
+
+def test_locked_symbol_blocks_new_entry() -> None:
+    engine, broker = _engine()
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, locked={str(AAPL)})
+    assert res.submitted == []
+    assert str(AAPL) in res.locked
+    assert broker.positions() == []
+
+
+def test_locked_symbol_still_allows_reduction_and_exit() -> None:
+    engine, broker = _engine()
+    engine.tick({AAPL: 100.0}, {AAPL: 0.10})  # open 100 shares (not locked yet)
+    # now locked: a reduction to 0.05 is still allowed (exit path), not blocked
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.05}, locked={str(AAPL)})
+    assert len(res.submitted) == 1
+    assert res.submitted[0].side == OrderSide.SELL
+    assert str(AAPL) not in res.locked
+    # and a full liquidation is allowed too
+    res2 = engine.tick({AAPL: 100.0}, {}, locked={str(AAPL)})
+    assert len(res2.submitted) == 1
+    assert broker.positions() == []
+
+
+def test_locked_symbol_cannot_increase_existing_position() -> None:
+    engine, _broker = _engine()
+    engine.tick({AAPL: 100.0}, {AAPL: 0.10})  # 100 shares
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.20}, locked={str(AAPL)})  # would add -> blocked
+    assert res.submitted == []
+    assert str(AAPL) in res.locked

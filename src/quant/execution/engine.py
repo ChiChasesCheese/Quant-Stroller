@@ -33,6 +33,7 @@ class TickResult:
     submitted: list[Order] = field(default_factory=list)
     blocked: list[tuple[Order, str]] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    locked: list[str] = field(default_factory=list)
     equity: float = 0.0
 
 
@@ -53,6 +54,7 @@ class LiveEngine:
         self,
         marks: dict[Symbol, float],
         target_weights: dict[Symbol, float],
+        locked: set[str] | None = None,
     ) -> TickResult:
         # 1. Push marks so positions are valued and (paper) fills have a price.
         marks_by_key = {str(s): px for s, px in marks.items()}
@@ -83,12 +85,23 @@ class LiveEngine:
                 result.skipped.append(key)
                 continue
 
+            cur = current_qty.get(key, 0.0)
             target_qty = weight * equity / mark
-            delta = target_qty - current_qty.get(key, 0.0)
+            delta = target_qty - cur
             notional = abs(delta) * mark
             if abs(delta) < _QTY_EPS or notional < self.min_trade_notional:
                 result.skipped.append(key)
                 continue
+
+            # Protections: while locked, forbid opening/increasing exposure but
+            # still allow reductions and exits (freqtrade's lock semantics).
+            if locked and key in locked:
+                reducing = target_qty == 0.0 or (
+                    abs(target_qty) < abs(cur) and target_qty * cur >= 0
+                )
+                if not reducing:
+                    result.locked.append(key)
+                    continue
 
             order = Order(
                 client_id=f"live-{key}",
