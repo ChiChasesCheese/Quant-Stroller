@@ -45,7 +45,7 @@
 - **`pct_change` 默认前向填充 NaN** → 在掩码面板上跨退市缺口造假收益。永远 `fill_method=None`。
 - **腐坏 tick 制造假 alpha**:一个未复权拆股的 7213× tick 曾凭空造出 +0.67 Sharpe。用框架的 artifact 清洗,别信原始价。
 - **worktree + editable install 的数据泄漏**:本地并行 agent 用 `CsvBarStore()` 默认路径会写进主仓库。生产 cloud 沙箱独立则无此问题。大批量取数用默认 `DuckDBStore`(gitignored),别灌 git。
-- **绿灯门**:收工前 `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src`。新文件必须 clean(仓库有 ~26 个 pre-existing alpaca/grid/config mypy 错误,不是你的)。
+- **绿灯门**:收工前 `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src`。**整个仓库现在 mypy-strict 0 错 + ruff 0 错**(已硬化),你的改动必须保持它 0 —— 别引入新错误。
 
 ## 跨轮记忆在哪
 
@@ -58,6 +58,17 @@
 - 拥挤家族:pairs(30+)、tsmom(16+)、turn-of-month(11+)。别再碰。
 - **横截面研究用 canonical 数据集**:`load_artifact("sp500_pit_adjusted", "<version>", root="data/artifacts")` —— point-in-time 成分 + **分红复权** + robust_v2 清洗 + 版本化。版本号/覆盖/丢弃的垃圾票/缺口见 `research/pit_data_quality.md`,重建用 `scripts/build_pit_artifact.py`。bulk parquet gitignored(从 manifest 可复现)。
 - 数据清洗:`clean_panel` v2(`robust_v2`)—— 整列丢掉"反复 >100% 单日"的垃圾票(Yahoo 对退市股的垃圾,如 TIE/CFC),`data_quality` 闸门按 >100% 卡"不可能"数据。**腐坏不是未复权拆股**(Yahoo close 已拆股复权,是退市股的垃圾 feed)。
+
+## 可用的新能力(自主迭代后,2026-06)
+
+框架已大幅扩容 —— 完整清单见 [能力速查](reference/capabilities.md)。研究时常用的:
+
+- **`run_experiment` 现在更强**:① `construct=` 钩子 —— 在信号后插组合构造/风控(`portfolio.construction.vol_target` / `turnover_blend`、`portfolio.sizing.cap_position` / `max_positions`),与信号复合后**截断闸门自动验因果**;② `engine=` 可换回测引擎(默认 `VectorEngine`);③ 结果 `detail` 现含 `metrics`(完整指标)/ `trades`(交易质量)/ `oos_returns`(门控 OOS 收益序列)。
+- **特征别再手搓**:用 `alpha.features`(`cs_zscore` / `neutralize` / `winsorize` / `lag`);多信号组合用 `model.combine`(`ic_weight` / `rolling_ridge`,OOS 因果)。
+- **参数搜索走 `experiment.search.sweep`** —— 它机械地把 `n_trials = 网格大小`,DSR 门槛随搜索次数自动升高(你无法绕过 haircut)。`best()` 只返回真 PASS 的那行。
+- **诊断**:`backtest.report.format_report(res, benchmark=spy_ret)` 打印 freqtrade 级报表(含 regime + 基准 alpha);`backtest.regime.regime_breakdown` 看危机暴露;`backtest.benchmark.relative_summary` 看 alpha/beta/IR;`backtest.costs.realistic_cost_bps` 给真实成本(大盘别用 Corwin-Schultz,会高估,传 `spread_bps`)。
+- **CLI**:`uv run quant experiment` 直接跑 chokepoint + 打印报表。
+- **e2e 范式**:每个能力都有 `research/*_e2e.py` 示范(在 committed 数据上跑通 + 因果过闸门),照着写新研究脚本。
 
 ---
 
