@@ -55,6 +55,7 @@ nav:
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
       - 优化/高级架构: architecture/advanced.md
   - 参考:
+      - 能力速查(框架能做什么): reference/capabilities.md
       - 策略家族图谱: reference/strategy-families.md
       - 指标(公式+怎么读): reference/metrics.md
       - 回测与绩效指标大全: reference/backtest-metrics.md

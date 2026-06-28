@@ -1,0 +1,70 @@
+# 能力速查:框架现在能做什么
+
+> 一页看全框架的全部能力(自主迭代后)。每个模块给一句话用途 + 关键公共函数 + 深入链接。全部 TDD、`mypy --strict` / `ruff` 0 错。这页是"成熟版"的地图 —— 和 [架构剖析](../architecture/index.md) 配合看。
+
+## 数据层(`quant.data`)
+
+| 模块 | 用途 | 关键入口 |
+|---|---|---|
+| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/alpaca) | `DataSource.fetch_bars` |
+| `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
+| `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
+| `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
+| `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
+| `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
+| `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
+| `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
+
+## 信号工程(`quant.alpha` / `quant.model`)
+
+| 模块 | 用途 | 关键入口 |
+|---|---|---|
+| `alpha.features` | **深 Feature 模块** —— 横截面变换,因果内建 | `cs_zscore` / `cs_rank` / `neutralize` / `winsorize` / `lag` |
+| `model.combine` | 把多个特征 OOS-因果组合成一个分数 | `equal_weight` / `ic_weight` / `rolling_ridge` |
+
+## 组合与风险(`quant.portfolio`)
+
+| 模块 | 用途 | 关键入口 |
+|---|---|---|
+| `portfolio.covariance` | 协方差估计(含 **Ledoit-Wolf 收缩**) | `sample_cov` / `ledoit_wolf_cov` / `portfolio_vol` |
+| `portfolio.construction` | 权重构造 | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` |
+| `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
+
+> 上面的构造器/sizing 都可直接作为 `run_experiment(..., construct=...)` 钩子使用,与 signal 复合后**截断闸门自动验因果**。
+
+## 回测与评估(`quant.backtest`)
+
+| 模块 | 用途 | 关键入口 |
+|---|---|---|
+| `backtest.engine` | **可换回测引擎缝**(`_oos_returns` → 适配器) | `BacktestEngine` Protocol / `VectorEngine` |
+| `backtest.metrics` | 收益/风险/回撤指标 | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day) |
+| `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 | `trades_from_weights` / `trade_stats`(win rate/profit factor/expectancy) |
+| `backtest.costs` | **真实成本**(Corwin-Schultz 价差 + 平方根冲击) | `realistic_cost_bps` |
+| `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike) | `regime_breakdown` / `worst_regime` |
+| `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
+| `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
+| `backtest.vbt_engine` / `bt_engine` | 单标的引擎(vectorbt / backtrader) | `VBTEngine.run` / `BTEngine.run` |
+
+## 实验框架 —— 反自欺的核心(`quant.experiment`)
+
+| 模块 | 用途 | 关键入口 |
+|---|---|---|
+| `experiment.harness` | **强制 chokepoint** + 4 道闸门 + construct 钩子 + 可换引擎 | `run_experiment` |
+| `experiment.gates` | 截断(前瞻)/ 数据质量 / **Deflated Sharpe** / 拥挤 | `truncation_invariance_gate` / `deflated_sharpe_gate` |
+| `experiment.splits` | purged + embargo 交叉验证 | `purged_embargo_split` |
+| `experiment.search` | 带 DSR 纪律的参数搜索(`n_trials = 网格大小`,机械计入多重检验) | `sweep` / `best` |
+| `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
+
+`run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
+
+## 接口
+
+| 入口 | 用途 |
+|---|---|
+| `quant ingest / backtest / symbols / scout / experiment` | CLI(`quant experiment` 跑 chokepoint + 打印报表) |
+| `streamlit run src/quant/app/dashboard.py` | 仪表盘 |
+| `quant.scout` | 实时 arXiv/GitHub 思路采集 |
+
+## 一句话定位
+
+**和 freqtrade 等主流相比**:我们在执行成熟度上更薄,但在**研究纪律**(反前瞻闸门、Deflated Sharpe 多重检验、PIT 基本面、purged OOS、跨运行 ledger、纪律化参数搜索)上更强 —— 详见 [和主流框架的差异](../architecture/vs-mainstream.md)。**一个让你没法骗自己的研究框架。**
