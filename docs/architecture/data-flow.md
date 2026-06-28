@@ -105,4 +105,6 @@ flowchart TB
 - **回测不同**:A 用 VBT/BT 引擎;B 用 harness 自带的 `_oos_returns`。
 - **闸门只在 B**:反前瞻 / DSR / ledger 全在研究层;择时引擎裸奔。
 
-这正是下一步优化的靶心 —— 见 [优化/高级架构](advanced.md)。先看 [扩展点逐个剖析](seams.md) 把每条缝的深浅讲透。
+> **更新(自主迭代后):两个世界已桥接。** `backtest/engine.py` 把世界 B 的 `_oos_returns` 抽成可换的 `BacktestEngine` 缝;`strategy/adapter.py` 的 `strategy_signal_fn(strategy, bars, code=...)` 把世界 A 的单标的 `Strategy`(entries/exits)编译成世界 B 的横截面 `SignalFn`(1 列权重面板,截断时因果重算)—— 于是 legacy 单标的策略也能穿过 chokepoint 的 4 道闸门。上面"不相交"的图是改造前的诊断,保留作为推理记录。
+
+这曾是下一步优化的靶心 —— 见 [优化/高级架构](advanced.md)(候选 1 已实现)。先看 [扩展点逐个剖析](seams.md) 把每条缝的深浅讲透。

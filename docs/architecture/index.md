@@ -72,7 +72,7 @@ flowchart TD
 | `Feature` 🔧 | `alpha/features.py` | 多(cs_zscore/rank/neutralize/winsorize/lag) | 深 | 集中 | ✅ **已建**:把手搓的横截面特征工程集中,取代浅 `Factor` |
 | `CostModel`(隐式) | `backtest/costs.py` | 2(flat/realistic) | 深 | 集中 | 🟡 是真缝,但仍藏在 `fee_bps: float\|DataFrame`(故意不提拔,见 advanced 候选 3) |
 | `registry` 🔧 | `data/registry.py` | 已接入 `ingest` | — | 集中 | ✅ **已接线**:`default_source_for` 走注册表,孤儿消除 |
-| `Strategy` | `strategy/base.py` | 多(12 个策略) | 中 | 集中 | ⚠️ 单标的择时仍健康;研究层走横截面 chokepoint(两条线经引擎缝开始收敛) |
+| `Strategy` | `strategy/base.py` + `strategy/adapter.py` 🔧 | 多(12 个策略) | 中 | 集中 | ✅ **两个世界已桥接**:`strategy_signal_fn` 把单标的策略编译成横截面 SignalFn,legacy 策略也能过 4 道闸门 |
 | `Factor` | `alpha/base.py` | ~1 | **浅** | **只是挪走** | ⏳ 仍在,但新研究改用深 `Feature` 模块;`Factor` 可后续退役 |
 
 ## 三个最大的摩擦(详见 [优化/高级架构](advanced.md))
@@ -81,6 +81,6 @@ flowchart TD
 2. **`Factor` 是浅模块**:研究信号在脚本里反复手搓 z-score/rank/中性化 —— 真正该有一个深的 **Feature/Signal** 模块把这块复杂度集中,却没有。
 3. **`registry` 孤儿 + `default_source_for` 硬编码**:缝建了一半没接上。
 
-> **进展(自主迭代后)**:#2 的 `Factor` 浅模块已由深 `Feature` 模块(`alpha/features.py`)解决;#3 的 `registry` 孤儿已接进 `ingest`;#1 的"两个世界"开始收敛 —— `_oos_returns` 已抽成 `BacktestEngine` 缝(`backtest/engine.py`),回测逻辑只剩一处、可换引擎。新增能力还包括 `portfolio/`(协方差/构造/sizing)、`model/`(IC 加权/ridge 组合)、`backtest/report.py`(freqtrade 风格报表)、`experiment/search.py`(带 DSR 纪律的参数搜索)。全程 TDD,mypy/ruff 0。
+> **进展(自主迭代后)**:#2 的 `Factor` 浅模块已由深 `Feature` 模块(`alpha/features.py`)解决;#3 的 `registry` 孤儿已接进 `ingest`;**#1 的"两个世界"已桥接** —— `_oos_returns` 抽成 `BacktestEngine` 缝(`backtest/engine.py`),且 `strategy/adapter.py` 的 `strategy_signal_fn` 把单标的 `Strategy` 编译成横截面 `SignalFn`,legacy 策略(如 bb_reversion)也能穿过 chokepoint 的 4 道闸门。新增能力还包括 `portfolio/`(协方差/构造/sizing)、`model/`(IC 加权/ridge 组合)、`backtest/report.py`(freqtrade 风格报表)、`experiment/search.py`(带 DSR 纪律的参数搜索)。全程 TDD,mypy/ruff 0。
 
 下一页:[当前架构与数据流](data-flow.md) —— 把这两个世界的真实数据流画清楚。
