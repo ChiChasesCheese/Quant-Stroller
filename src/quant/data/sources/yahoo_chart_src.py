@@ -34,7 +34,7 @@ _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 class YahooChartSource(DataSource):
     name = "yahoo_chart"
-    supported_markets = ("us.stock",)
+    supported_markets = ("us.stock", "fx.spot")
 
     def __init__(self, timeout: float = 15.0, adjusted: bool = False) -> None:
         self.timeout = timeout

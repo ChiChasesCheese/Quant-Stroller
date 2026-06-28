@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import pytest
 
+from quant.config import market_config
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.ingest import default_source_for, ingest, load_bars
@@ -43,6 +44,19 @@ class _StubSource(DataSource):
 def test_default_source_us_stock() -> None:
     s = default_source_for(Symbol.parse("us.stock.AAPL"))
     assert isinstance(s, YahooChartSource)
+
+
+def test_default_source_fx_spot() -> None:
+    # FX routes through the same Yahoo v8 chart source as us.stock.
+    s = default_source_for(Symbol.parse("fx.spot.EURUSD=X"))
+    assert isinstance(s, YahooChartSource)
+
+
+def test_market_config_fx_spot_loads() -> None:
+    # The new fx market resolves via the `.`→`_` rule to config/markets/fx_spot.yaml.
+    cfg = market_config("fx.spot")
+    assert cfg["market"] == "fx.spot"
+    assert cfg["calendar"] == "24x5"
 
 
 def test_default_source_crypto() -> None:

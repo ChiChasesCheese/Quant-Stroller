@@ -36,6 +36,7 @@ def register_default_sources() -> None:
     """
     defaults: dict[str, Callable[[], object]] = {
         "us.stock": YahooChartSource,
+        "fx.spot": YahooChartSource,  # same Yahoo v8 chart endpoint (EURUSD=X etc.)
         "crypto.spot": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
         "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
     }

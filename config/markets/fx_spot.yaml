@@ -1,0 +1,12 @@
+market: fx.spot
+calendar: 24x5                    # FX trades ~24h Mon–Fri (Sun 21:00 → Fri 21:00 UTC)
+session:
+  timezone: UTC
+trading:
+  settlement: T+2                 # spot FX standard value date
+  lot_size: 0.0                   # fractional allowed
+  tick_size: 0.0001               # 1 pip for majors (JPY pairs quote to 0.01)
+fees:
+  taker_bps: 2                    # 0.02% — typical G10 majors spot spread
+  maker_bps: 2
+  slippage_bps: 1                 # 0.01%

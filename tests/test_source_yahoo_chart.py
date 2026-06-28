@@ -188,6 +188,30 @@ def test_intraday_ts_not_floored() -> None:
     assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02 14:30", tz="UTC")
 
 
+def test_supports_fx_spot() -> None:
+    # FX is the same v8 chart endpoint; the source just has to accept the market.
+    assert YahooChartSource().supports(Symbol.parse("fx.spot.EURUSD=X"))
+
+
+def test_fetch_bars_fx_spot() -> None:
+    # Yahoo returns FX bars natively for tickers like EURUSD=X (code is used
+    # verbatim in the URL). Daily ts still floored to UTC midnight.
+    payload = _payload(
+        _ts(2, 3, 4),
+        o=[1.10, 1.11, 1.12],
+        h=[1.11, 1.12, 1.13],
+        low=[1.09, 1.10, 1.11],
+        c=[1.105, 1.115, 1.125],
+        v=[0, 0, 0],
+    )
+    with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)):
+        df = YahooChartSource().fetch_bars(Symbol.parse("fx.spot.EURUSD=X"), start=_START, end=_END)
+    assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
+    assert len(df) == 3
+    assert df["close"].iloc[0] == 1.105
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02", tz="UTC")
+
+
 def test_fetch_bars_rejects_unsupported_market() -> None:
     with pytest.raises(ValueError):
         YahooChartSource().fetch_bars(Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END)
