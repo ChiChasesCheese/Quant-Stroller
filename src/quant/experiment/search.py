@@ -24,6 +24,7 @@ import pandas as pd
 from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
 from quant.experiment.harness import run_experiment
+from quant.experiment.overfitting import probability_of_backtest_overfitting
 
 
 def sweep(
@@ -48,6 +49,26 @@ def sweep(
     ``periods_per_year``, ``construct``); ``n_trials`` and ``exp_id`` are set by the sweep and
     must not be supplied.
     """
+    frame, _ = _run_grid(
+        signal_factory, bundle, grid=grid, family=family, lookback=lookback,
+        holding=holding, ledger_root=ledger_root, **run_kwargs,
+    )
+    return frame
+
+
+def _run_grid(
+    signal_factory: Callable[..., SignalFn],
+    bundle: dict[str, pd.DataFrame],
+    *,
+    grid: dict[str, list[Any]],
+    family: str,
+    lookback: int,
+    holding: int,
+    ledger_root: Path,
+    **run_kwargs: Any,
+) -> tuple[pd.DataFrame, dict[str, pd.Series]]:
+    """Run the grid once; return the ranked frame AND each config's OOS return stream
+    (keyed by exp_id) so callers can compute sweep-level diagnostics like PBO."""
     keys = list(grid)
     combos = [
         dict(zip(keys, values, strict=True)) for values in itertools.product(*(grid[k] for k in keys))
@@ -55,6 +76,7 @@ def sweep(
     grid_size = len(combos)
 
     rows: list[dict[str, Any]] = []
+    returns: dict[str, pd.Series] = {}
     for i, params in enumerate(combos):
         signal_fn = signal_factory(**params)
         result = run_experiment(
@@ -69,6 +91,7 @@ def sweep(
             **run_kwargs,
         )
         failing = [g.name for g in result.gates if g.severity is Severity.FAIL]
+        returns[result.exp_id] = result.detail["oos_returns"]
         rows.append(
             {
                 **params,
@@ -80,8 +103,35 @@ def sweep(
             }
         )
 
-    frame = pd.DataFrame(rows)
-    return frame.sort_values("sharpe", ascending=False).reset_index(drop=True)
+    frame = pd.DataFrame(rows).sort_values("sharpe", ascending=False).reset_index(drop=True)
+    return frame, returns
+
+
+def sweep_and_pbo(
+    signal_factory: Callable[..., SignalFn],
+    bundle: dict[str, pd.DataFrame],
+    *,
+    grid: dict[str, list[Any]],
+    family: str,
+    lookback: int,
+    holding: int,
+    ledger_root: Path,
+    n_splits: int = 16,
+    **run_kwargs: Any,
+) -> tuple[pd.DataFrame, dict[str, object]]:
+    """Like :func:`sweep`, but also returns the sweep's **Probability of Backtest Overfitting**.
+
+    DSR (charged per run inside the sweep) discounts the single best Sharpe by the grid size;
+    PBO asks the complementary question of the whole grid — how often the in-sample-best combo
+    lands below the median out-of-sample. Returns ``(ranked_frame, pbo_report)``."""
+    frame, returns = _run_grid(
+        signal_factory, bundle, grid=grid, family=family, lookback=lookback,
+        holding=holding, ledger_root=ledger_root, **run_kwargs,
+    )
+    matrix = pd.DataFrame(returns).dropna(how="any")
+    if matrix.shape[1] < 2:
+        return frame, {"pbo": float("nan"), "n_splits": 0, "n_configs": int(matrix.shape[1])}
+    return frame, probability_of_backtest_overfitting(matrix, n_splits=n_splits)
 
 
 def best(results: pd.DataFrame) -> pd.Series | None:

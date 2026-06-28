@@ -131,3 +131,21 @@ def test_best_surfaces_the_survivor_on_a_strong_edge(tmp_path) -> None:  # type:
     winner = best(res)
     assert winner is not None
     assert winner["verdict"] == "PASS"
+
+
+def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from quant.experiment.search import sweep_and_pbo
+
+    frame, report = sweep_and_pbo(
+        make_momentum,
+        {"close": _trending_panel()},
+        grid={"lookback": [20, 40, 60], "top": [1, 2]},
+        family="mom_pbo",
+        lookback=60,
+        holding=21,
+        ledger_root=tmp_path,
+        n_splits=8,
+    )
+    assert len(frame) == 6 and "sharpe" in frame.columns  # same ranked frame as sweep
+    assert set(report) >= {"pbo", "n_splits", "n_configs"}
+    assert report["n_configs"] == 6 and 0.0 <= report["pbo"] <= 1.0
