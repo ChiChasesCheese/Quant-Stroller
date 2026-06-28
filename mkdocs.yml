@@ -28,6 +28,7 @@ theme:
 
 nav:
   - 首页: index.md
+  - 策略与组合思路(总纲): playbook.md
   - 快速开始: getting-started.md
   - 概念:
       - 交易 101(零基础): concepts/trading-101.md
