@@ -244,3 +244,23 @@ def test_leaky_constructor_fails_truncation_gate(tmp_path) -> None:  # type: ign
     )
     assert res.verdict == "REJECT"
     assert any(g.name == "truncation_invariance" and g.severity.value == "fail" for g in res.gates)
+
+
+def test_detail_exposes_oos_returns(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    close = _panel()
+
+    def mom(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        r = bundle["close"].pct_change(20, fill_method=None)
+        w = (r.rank(axis=1, ascending=False) <= 2).astype(float)
+        return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+    res = run_experiment(
+        mom, {"close": close}, family="oos_ret", lookback=20, holding=5,
+        n_trials=3, ledger_root=tmp_path,
+    )
+    oos = res.detail["oos_returns"]
+    assert isinstance(oos, pd.Series) and len(oos) > 0  # the gated OOS return series is exposed
+    # its compounded Sharpe matches the headline sharpe (same series the verdict came from)
+    from quant.backtest.metrics import compute_metrics
+
+    assert compute_metrics((1 + oos).cumprod()).sharpe == pytest.approx(res.sharpe)

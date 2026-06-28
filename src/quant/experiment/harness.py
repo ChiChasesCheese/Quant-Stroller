@@ -118,5 +118,8 @@ def run_experiment(
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
             "metrics": metrics.summary(),
+            # the concatenated OOS portfolio return series — lets regime/benchmark analysis
+            # run on the experiment's actual gated returns (quant.backtest.regime/benchmark)
+            "oos_returns": oos,
         },
     )
