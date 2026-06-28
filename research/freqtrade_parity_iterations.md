@@ -47,7 +47,7 @@
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
 | 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `d929967` demo |
 | 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized:持仓 6→5,gross 0.90→0.75,缓冲 17%→26%,MaxDD -29.1%→-25.2% | `2c8714b` feat · `bfe2514` demo |
-| 5 | Notification 扇出 | `rpc` / webhook | `notify.py` | 10 新增,374 全绿 | 真实验 verdict + data-quality alert 扇出到 console+JSONL | `5e10428` feat · demo 待回填 |
+| 5 | Notification 扇出 | `rpc` / webhook | `notify.py` | 10 新增,374 全绿 | 真实验 verdict(REJECT/Sharpe 0.19)+ DQ alert 扇出 2/2 sinks,JSONL 2 行 | `5e10428` feat · `<demo>` |
 
 ### 迭代 1 详情
 
@@ -124,7 +124,7 @@
 
 **TDD**:`tests/test_notify.py`(10 例:默认值、console 级别过滤、JSONL 文件、webhook payload、扇出、失败隔离、空、两个构造器)。374 全绿,ruff + mypy strict 0(`requests` 按仓库惯例 `# type: ignore[import-untyped]`)。
 
-**agent 端到端**:(待 background agent 回填)`research/notify_demo.py` —— 离线跑一个真横截面动量实验,把 `experiment_verdict` + `data_quality_alert` 扇出到 console + JSONL,回读 JSONL 证明持久化。
+**agent 端到端**(`research/notify_demo.py`,离线,20 标的):跑真横截面 12-1 动量实验过 `run_experiment` → **REJECT**(Sharpe +0.19,MaxDD -22.6%,诚实结果),再 `audit_bars(AAPL)`;把 `experiment_verdict` + `data_quality_alert` 扇出到 `NotificationManager([ConsoleSink(), FileSink(...)])`。两条都 **2/2 sinks** 成功;回读 JSONL 两行:`kind=experiment level=warn`(REJECT→WARN)、`kind=data_quality level=warn`。证明 RPC/webhook 模拟把真实验 verdict + 数据质量告警端到端扇出多通道并持久化。(注:`data_quality_alert` 把非 FAIL 统一映射为 WARN,故 AAPL 的 OK 审计也显示 WARN —— 该构造器设计用于"告警"语境,正常应只在 warn/fail 时调用。)
 
 ---
 
