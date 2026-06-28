@@ -1,0 +1,54 @@
+# freqtrade Parity — 自主迭代日志
+
+> 本文件是 `/loop` 自主迭代的**单一进度档**。每一轮(iteration)挑一个参照 freqtrade 的缺口、用 TDD 补上、跑一次 agent 端到端策略生成、commit 到 main,然后在这里记一行。**每 5 轮**追加一个阶段摘要。
+>
+> 触发指令:"逐步参照 freqtrade 的特性,补全当前框架缺失的内容,直到手动叫停。每完成一个大特性,用 agent 做端到端策略生成并 commit to main;每迭代 5 次生成一个摘要。"
+>
+> 对照蓝图见 `docs/architecture/freqtrade-full-comparison.md`(在 PR #60 分支)的档 A / B / C 清单。
+
+## 进度计数器
+
+- **当前迭代数:1**
+- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **335 passed**(本轮前 325,+10)
+- 工具链纪律:每轮 TDD(测试先行)+ ruff format/check + mypy strict 全绿才 commit。
+
+## 特性路线图(参照 freqtrade,勾选 = 已落地)
+
+来自 `freqtrade-full-comparison.md` 的档 A(真该补)/档 B(实盘才需要)。括号内是 freqtrade 的对应子系统。
+
+### 档 A — 研究侧(优先)
+
+- [x] **A1 trades_from_weights**(Backtest 逐笔清单)— `backtest/trades.py` + `test_trades.py`(前序迭代)
+- [x] **A3 深 Feature 模块**(FreqAI 特征层)— `alpha/features.py`(前序迭代)
+- [x] **A4 接上 registry**(Resolver 动态加载)— `data/registry.py` 接进 `ingest`(前序迭代)
+- [x] **A5 Model 缝**(FreqAI 模型层)— `model/combine.py`(IC 加权/ridge,前序迭代)
+- [x] **BacktestEngine 缝**(候选 1,统一两个世界)— `backtest/engine.py` + `strategy/adapter.py`(前序迭代)
+- [x] **PortfolioConstructor / sizing**(候选 5 / Edge)— `portfolio/{construction,covariance,sizing,sleeves}.py`(前序迭代)
+- [x] **A7 freqtrade 风格报表**(Backtest 报表)— `backtest/report.py`(前序迭代)
+- [x] **hyperopt-loss 缝(受 DSR 纪律约束)**(Hyperopt)— `experiment/search.py`(前序迭代)
+- [x] **A2 UniverseFilter 管线**(Pairlist 管线)— `data/universe_pipeline.py` + `test_universe_pipeline.py` ← **本轮(迭代 1)**
+- [ ] **A6 出站通知**(RPC webhook)— 实验/flow/audit 结果推 webhook
+- [ ] **Backtest 报表:出场原因分布**(freqtrade exit-reason breakdown)— 现在的逐笔无"出场原因",可加止损/信号/到期的归因
+
+### 档 B — 实盘侧(后续)
+
+- [ ] **B1 LiveEngine**(实盘环 / Worker)— 把 `daily flow`+router+risk 接成可重复 tick,dry/live 共用
+- [ ] **B2 Protection 状态机**(Protections)— 冷却 / 止损守卫 / 最大回撤锁仓
+- [ ] **B3 Wallets + 成交持久化**(Wallets / Persistence)
+- [ ] **B4 CCXTBroker 精度/最小下单量/限频**(Exchange)
+
+## 迭代记录
+
+| # | 特性 | freqtrade 对应 | 实现 | 测试 | agent 端到端 | commit |
+|---|---|---|---|---|---|---|
+| 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线) | `aa2b82f` (feat) + 待 agent demo commit |
+
+### 迭代 1 详情
+
+**特性**:`data/universe_pipeline.py` —— freqtrade pairlist 管线的横截面 / PIT 版本。每个 filter 接 `(mask, bundle)` 返回更紧的 mask(单调:只 True→False)。Filters:`MembershipFilter`(PIT 指数成员,**我们独有,freqtrade 没有**)、`LiquidityFilter`/`TopNLiquidity`(VolumePairList 对应)、`PriceFilter`、`AgeFilter`(防 IPO 噪音)、`VolatilityFilter`(波动带)。`build_universe()` 跑链,`summarize_universe()` 报票池宽度与换手。把 mask 乘进权重面板,策略就自动只持有"当日可交易"的票。
+
+**为什么是好缝(删除测试)**:删掉它,选池逻辑散回每个 `research/*.py` 手搓 → 它把"谁能进票池"集中到一条窄管线后。用 freqtrade 的好结构,装我们更强的料(PIT / 去幸存者 / 流动性约束)。
+
+**TDD**:先写 `tests/test_universe_pipeline.py`(10 例:单调收紧、PIT 成员 AND、价格/年龄/流动性/top-N/波动带、管线组合为子集、空管线返回基线、摘要宽度与换手),再实现到全绿。ruff + mypy strict 0 问题。
+
+**agent 端到端**:(待 background agent 回填)在离线提交基线上跑 `PriceFilter+AgeFilter+LiquidityFilter` → 横截面动量 → `run_experiment`,打印 verdict / Sharpe / 票池宽度 / 逐笔统计。
