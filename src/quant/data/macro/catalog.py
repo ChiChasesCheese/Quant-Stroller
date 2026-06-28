@@ -38,6 +38,12 @@ _SERIES = [
         "HYG", "price", "HYG.US", "HYG", 1.0, "iShares high-yield credit ETF (total return)"
     ),
     MacroSeries("LQD", "price", "LQD.US", "LQD", 1.0, "iShares IG credit ETF (total return)"),
+    # Cross-market risk-asset references — different markets sharing one global
+    # risk-on/off pulse, used to test the indicators' cross-market consistency.
+    MacroSeries("SPX", "price", "SPY.US", "SPY", 1.0, "US equity (SPY total return)"),
+    MacroSeries("EEM", "price", "EEM.US", "EEM", 1.0, "Emerging-market equity (total return)"),
+    MacroSeries("EURUSD", "price", "EURUSD.FOREX", "EURUSD=X", 1.0, "EUR/USD spot"),
+    MacroSeries("BTC", "price", "BTC-USD.CC", "BTC-USD", 1.0, "Bitcoin / USD"),
 ]
 
 SERIES: dict[str, MacroSeries] = {s.id: s for s in _SERIES}

@@ -34,6 +34,16 @@ def test_rate_series_yahoo_scale_is_tenth() -> None:
     assert SERIES["UST3M"].yahoo_scale == pytest.approx(0.1)
 
 
+def test_cross_market_risk_reference_series() -> None:
+    # Global risk-asset references for the cross-market consistency study:
+    # different markets (US equity / EM equity / FX / crypto), all priced.
+    for sid in ("SPX", "EEM", "EURUSD", "BTC"):
+        assert sid in SERIES, sid
+        assert SERIES[sid].kind == "price"
+    assert SERIES["BTC"].eodhd == "BTC-USD.CC"
+    assert SERIES["EURUSD"].eodhd == "EURUSD.FOREX"
+
+
 def test_index_and_price_kinds() -> None:
     assert SERIES["VIX"].kind == "index"
     assert SERIES["DXY"].kind == "index"
