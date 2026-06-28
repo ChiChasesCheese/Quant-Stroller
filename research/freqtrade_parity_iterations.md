@@ -8,8 +8,8 @@
 
 ## 进度计数器
 
-- **当前迭代数:3**
-- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **354 passed**(迭代 2 后 343,+11)
+- **当前迭代数:4**
+- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **364 passed**(迭代 3 后 354,+10)
 - 工具链纪律:每轮 TDD(测试先行)+ ruff format/check + mypy strict 全绿才 commit。
 - 子代理 commit 不带签名 → 自迭代 3 起,agent 只产出脚本**不提交**,由主会话签名提交。
 
@@ -35,7 +35,8 @@
 
 - [x] **B1 LiveEngine**(实盘环 / Worker)— `execution/engine.py` `tick(marks, target_weights)` 把 router+risk+broker 接成一拍,dry/live 共用 ← **迭代 2**
 - [x] **B2 Protection 状态机**(Protections)— `execution/protections.py` 冷却/止损守卫/最大回撤锁仓 + LiveEngine `locked` 钩子 ← **迭代 3**
-- [ ] **B3 Wallets + 成交持久化**(Wallets / Persistence)
+- [x] **B3 Wallets(资金会计 + 定仓)**(Wallets)— `execution/wallets.py` free/used/total + `size_targets`(现金缓冲/最大持仓数/单仓上限/dust)← **迭代 4**(成交持久化另列)
+- [ ] **成交持久化**(Persistence)— Trade/Order 落库、断电恢复(实盘前)
 - [ ] **B4 CCXTBroker 精度/最小下单量/限频**(Exchange)
 
 ## 迭代记录
@@ -44,7 +45,8 @@
 |---|---|---|---|---|---|---|
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
-| 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `<demo>` |
+| 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `d929967` demo |
+| 4 | Wallets 资金会计+定仓 | `wallets.py` | `execution/wallets.py` | 10 新增,364 全绿 | unsized vs sized(现金缓冲+持仓数上限)对照 | `2c8714b` feat · demo 待回填 |
 
 ### 迭代 1 详情
 
@@ -94,3 +96,11 @@
 
 - 保护活动:1259 ticks,**68 锁定 tick**,**338 次拦开仓**,识别 61 笔平仓。
 - 结论:保护把 MaxDD 压低 4.16 个百分点(-29.06%→-24.90%),本轮还顺带略微提升了收益/Sharpe(无收益代价 —— 脚本两种情况都如实报告)。验证了 Protections + LiveEngine `locked` 在真实回撤期端到端生效。
+
+### 迭代 4 详情
+
+**特性**:`execution/wallets.py` —— freqtrade `wallets.py` 的横截面版"资金会计 + 定仓"。会计:`total`(equity)/`used`(持仓市值绝对值和)/`free`(现金)。核心是纯函数 `size_targets(raw_weights, account) -> sized_weights`,把信号原始权重过一遍资金政策:① 去 dust(`min_stake_ratio`)② 单仓上限(`max_stake_ratio`,保号)③ 取 conviction 前 N(`max_open_trades`)④ gross 缩到 `tradable_balance_ratio`(留现金缓冲)。**只缩不放**(从不加杠杆)。在 `LiveEngine.tick` 前一行复合:`engine.tick(marks, wallets.size_targets(raw, account), locked=...)`,补齐实盘栈 LiveEngine → Protections → Wallets。
+
+**TDD**:`tests/test_wallets.py`(10 例:会计、超额缩 gross、不足不放大、空头保号、top-N、单仓上限、dust 地板、组合 cap+topN+scale、空、零权重)。364 全绿,ruff + mypy strict 0。
+
+**agent 端到端**:(待 background agent 回填)`research/wallets_dryrun.py` —— 同策略数据跑两遍(unsized vs `Wallets(tradable_balance_ratio=0.80, max_open_trades=5, max_stake_ratio=0.20, min_stake_ratio=0.02)`),对照终值/收益/Sharpe/MaxDD,并报告 sized 的平均持仓数(≤5)、平均 gross 部署(≤0.80)、平均现金缓冲%,展示资金政策"卡持仓数 + 留缓冲"。
