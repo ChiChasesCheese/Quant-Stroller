@@ -1,0 +1,115 @@
+"""Macro indicators — pure, strictly-causal functions on aligned pandas Series.
+
+Every function that produces a *decision input* (the risk score / state) lags
+its inputs by one bar (``shift(1)``) and uses only trailing windows, so a value
+at ``t`` is knowable at the close of ``t-1`` and acted on no earlier than ``t``.
+The raw transforms (``term_spread``, ``variance_risk_premium``, ...) return the
+contemporaneous level; the caller (or ``macro_risk_state``) applies the lag.
+
+These are the building blocks for both the cross-market consistency study and
+the position overlay, and are meant to be reused as features in larger models."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+
+def term_spread(long_yield: pd.Series, short_yield: pd.Series) -> pd.Series:
+    """Yield-curve term spread ``long - short`` (e.g. UST10Y - UST3M).
+
+    Negative = inverted curve, the classic recession lead indicator."""
+    return long_yield - short_yield
+
+
+def realized_volatility(
+    returns: pd.Series, window: int = 21, periods_per_year: int = 252
+) -> pd.Series:
+    """Trailing annualized realized volatility from a daily-return series."""
+    return returns.rolling(window, min_periods=window // 2).std(ddof=0) * np.sqrt(periods_per_year)
+
+
+def realized_variance(
+    returns: pd.Series, window: int = 21, periods_per_year: int = 252
+) -> pd.Series:
+    """Trailing annualized realized variance (= realized vol squared)."""
+    return realized_volatility(returns, window, periods_per_year) ** 2
+
+
+def variance_risk_premium(vix: pd.Series, realized_var: pd.Series) -> pd.Series:
+    """VRP = implied variance - realized variance.
+
+    ``vix`` is annualized implied vol in percent, so implied variance is
+    ``(vix/100)**2``. A large positive VRP means option sellers are paid more
+    than subsequently-realized risk — historically a bullish forward signal for
+    equities (you are collecting the insurance premium)."""
+    implied_var = (vix / 100.0) ** 2
+    return implied_var - realized_var
+
+
+def credit_spread_proxy(hyg: pd.Series, lqd: pd.Series) -> pd.Series:
+    """HY-credit stress proxy = ``log(LQD / HYG)`` on total-return prices.
+
+    Rises when high-yield (HYG) underperforms investment-grade (LQD) — i.e. when
+    credit spreads widen. A *proxy*: the true HY option-adjusted spread needs the
+    (future) EODHD macro API; this is the tradeable-ETF stand-in, flagged as such
+    in the same spirit as the FX realized-carry proxy."""
+    return np.log(lqd / hyg)
+
+
+def rolling_z(series: pd.Series, window: int = 252) -> pd.Series:
+    """Trailing z-score: ``(x - rolling_mean) / rolling_std``, leading window NaN."""
+    mean = series.rolling(window, min_periods=window // 2).mean()
+    std = series.rolling(window, min_periods=window // 2).std(ddof=0)
+    return (series - mean) / std.replace(0.0, np.nan)
+
+
+def macro_risk_off_score(
+    term_spread_level: pd.Series,
+    vix: pd.Series,
+    credit_proxy: pd.Series,
+    *,
+    vix_window: int = 252,
+    credit_window: int = 63,
+    vix_z_threshold: float = 1.0,
+    credit_z_threshold: float = 1.0,
+) -> pd.Series:
+    """Composite risk-off score in [0, 1] = mean of three causal risk-off flags.
+
+    All three sub-signals are lagged one bar before being combined:
+
+    1. **curve inverted** — ``term_spread < 0``
+    2. **VIX elevated** — trailing z-score of VIX above ``vix_z_threshold``
+    3. **credit widening** — trailing z-score of the credit proxy above
+       ``credit_z_threshold``
+
+    0 = full risk-on (none firing), 1 = full risk-off (all three firing)."""
+    spread_lag = term_spread_level.shift(1)
+    vix_lag = vix.shift(1)
+    credit_lag = credit_proxy.shift(1)
+
+    inverted = (spread_lag < 0).astype(float)
+    vix_hot = (rolling_z(vix_lag, vix_window) > vix_z_threshold).astype(float)
+    credit_wide = (rolling_z(credit_lag, credit_window) > credit_z_threshold).astype(float)
+
+    flags = pd.concat([inverted, vix_hot, credit_wide], axis=1)
+    # Require the adaptive z-scores to have warmed up before scoring.
+    warm = rolling_z(vix_lag, vix_window).notna()
+    score = flags.mean(axis=1)
+    return score.where(warm)
+
+
+def macro_risk_state(
+    term_spread_level: pd.Series,
+    vix: pd.Series,
+    credit_proxy: pd.Series,
+    *,
+    threshold: float = 0.5,
+    **kwargs: float | int,
+) -> pd.Series:
+    """Boolean risk-on state: ``True`` when the risk-off score is below ``threshold``.
+
+    Extra kwargs pass through to :func:`macro_risk_off_score`. Causal by
+    construction (the score lags all inputs)."""
+    score = macro_risk_off_score(term_spread_level, vix, credit_proxy, **kwargs)  # type: ignore[arg-type]
+    return (score < threshold).where(score.notna())
