@@ -8,9 +8,10 @@
 
 ## 进度计数器
 
-- **当前迭代数:2**
-- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **343 passed**(迭代 1 后 335,+8)
+- **当前迭代数:3**
+- 测试基线:`uv run --extra dev --extra backtest --extra app pytest` → **354 passed**(迭代 2 后 343,+11)
 - 工具链纪律:每轮 TDD(测试先行)+ ruff format/check + mypy strict 全绿才 commit。
+- 子代理 commit 不带签名 → 自迭代 3 起,agent 只产出脚本**不提交**,由主会话签名提交。
 
 ## 特性路线图(参照 freqtrade,勾选 = 已落地)
 
@@ -33,7 +34,7 @@
 ### 档 B — 实盘侧(后续)
 
 - [x] **B1 LiveEngine**(实盘环 / Worker)— `execution/engine.py` `tick(marks, target_weights)` 把 router+risk+broker 接成一拍,dry/live 共用 ← **迭代 2**
-- [ ] **B2 Protection 状态机**(Protections)— 冷却 / 止损守卫 / 最大回撤锁仓
+- [x] **B2 Protection 状态机**(Protections)— `execution/protections.py` 冷却/止损守卫/最大回撤锁仓 + LiveEngine `locked` 钩子 ← **迭代 3**
 - [ ] **B3 Wallets + 成交持久化**(Wallets / Persistence)
 - [ ] **B4 CCXTBroker 精度/最小下单量/限频**(Exchange)
 
@@ -43,6 +44,7 @@
 |---|---|---|---|---|---|---|
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
+| 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(含 2020/2022 回撤期),看 MaxDD 是否下降 | `b8daf7a` feat · demo 待回填 |
 
 ### 迭代 1 详情
 
@@ -72,3 +74,13 @@
 - ticks 2014,下单 8751,**拦截 100**(真实的 "gross exposure would exceed limit" 上限钳制,非错误)。
 - 初始 100w → 终值 246.9w,**总收益 +146.89%**,CAGR +11.97%,**Sharpe 0.77**,MaxDD -29.06%。
 - 诚实校验:目标只用到再平衡日及之前的收盘(无前瞻);warmup 期(约 126 日)目标为空、权益持平、不下单。简单动量规则,目的是端到端验证引擎执行(订单经 router+risk+broker 流转、持仓 reconcile、权益曲线生成),不是找 alpha。`max_position_pct=0.20`/`max_gross_exposure=0.95` 让合法 ~0.15 槽位不被误拦,同时 gross 上限偶尔咬合(那 100 次拦截是真实的)。
+
+### 迭代 3 详情
+
+**特性**:`execution/protections.py` —— freqtrade `plugins/protections` 的横截面版"触发后锁仓"状态机。`Protection` Protocol(`evaluate(ctx) -> list[PairLock]`)+ 三个适配器:`CooldownPeriod`(一笔平仓后冷却该标的)、`StoplossGuard`(窗口内止损 N 次 → 全局/单标的锁)、`MaxDrawdownStop`(回溯窗内回撤超阈 → 全局锁)。`PairLock`(symbol=None 为全局,until 独占)。`ProtectionManager` 累积活跃锁、答 `is_locked`/`locked_symbols`。`LiveEngine.tick` 新增 `locked: set[str]` 钩子:锁定标的**禁止开/加仓、仍允许减/平仓**(完全对齐 freqtrade "no new entries, exits allowed")。
+
+**关键区分**:这是**实盘风控状态(止血)**,与研究侧**反过拟合闸门(防自欺)**两条线**绝不混用** —— 文档里反复强调的差异化护城河不被污染。
+
+**TDD**:`tests/test_protections.py`(8 例:PairLock 覆盖/过期、全局锁、冷却、止损守卫触发/不触发、最大回撤触发/不触发、Manager 合并与过期)+ `tests/test_live_engine.py` 新增 3 例(锁定禁新仓、锁定仍可减仓/平仓、锁定不可加仓)。354 全绿,ruff + mypy strict 0。
+
+**agent 端到端**:(待 background agent 回填)`research/protections_dryrun.py` —— 同一段含 2020/2022 回撤的数据跑两遍(无保护 vs MaxDrawdownStop+StoplossGuard),对照 final equity / 总收益 / Sharpe / **MaxDD**,并报告锁定 tick 数与被拦开仓数,验证保护是否压低回撤(代价可能是收益,如实报告)。
