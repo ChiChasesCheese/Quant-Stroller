@@ -34,6 +34,7 @@ class Settings(BaseSettings):
 
     polygon_api_key: str = ""
     tushare_token: str = ""
+    eodhd_api_key: str = ""
 
     quant_data_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "data")
     quant_log_level: str = "INFO"

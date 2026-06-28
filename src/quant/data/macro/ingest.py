@@ -1,0 +1,89 @@
+"""Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`.
+
+``load_macro`` reads what the store already has for each series and fetches only
+the head/tail gap, so repeated research runs reuse the committed
+``market_data/macro`` baseline instead of re-pulling. The default source is
+EODHD primary with a free Yahoo fallback (:class:`CompositeMacroSource`)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import pandas as pd
+from loguru import logger
+
+from quant.data.macro.base import MacroSource
+from quant.data.macro.sources.composite import CompositeMacroSource
+from quant.data.macro.sources.eodhd_src import EODHDMacroSource
+from quant.data.macro.sources.yahoo_src import YahooMacroSource
+from quant.data.macro.store import MacroStore
+
+
+def default_macro_source() -> MacroSource:
+    """EODHD (paid, better yields) with a free Yahoo fallback for anything it can't serve."""
+    return CompositeMacroSource(EODHDMacroSource(), YahooMacroSource())
+
+
+def load_macro(
+    series_ids: list[str],
+    start: datetime,
+    end: datetime | None = None,
+    source: MacroSource | None = None,
+    store: MacroStore | None = None,
+) -> pd.DataFrame:
+    """Return long-format macro records for [start, end], fetching only the gaps.
+
+    Coverage is tracked per series via the store's *requested* envelope, so a
+    window whose edges fall on weekends/holidays is fetched once then served
+    zero-network. Assumes each series is extended monotonically outward (the
+    usual "fixed history, append new days" pattern)."""
+    end = end or datetime.now(tz=UTC)
+    store = store or MacroStore()
+    source = source or default_macro_source()
+    start_ts = pd.Timestamp(start)
+    end_ts = pd.Timestamp(end)
+
+    for series_id in series_ids:
+        gaps = _gaps(store.fetched_envelope(series_id), start_ts, end_ts)
+        if not gaps:
+            logger.debug("macro cache hit {} {}->{}", series_id, start.date(), end.date())
+            continue
+        for lo, hi in gaps:
+            logger.info("macro cache miss {}: fetching {}->{}", series_id, lo.date(), hi.date())
+            fetched = source.fetch([series_id], lo.to_pydatetime(), hi.to_pydatetime())
+            if not fetched.empty:
+                store.write(fetched)
+        store.record_fetch(series_id, start_ts, end_ts)
+
+    return store.read(series_ids, start=start_ts, end=end_ts)
+
+
+def _gaps(
+    envelope: tuple[pd.Timestamp | None, pd.Timestamp | None],
+    start: pd.Timestamp,
+    end: pd.Timestamp,
+) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    have_min, have_max = envelope
+    if have_min is None or have_max is None:
+        return [(start, end)]
+    gaps: list[tuple[pd.Timestamp, pd.Timestamp]] = []
+    if start < have_min:
+        gaps.append((start, have_min))
+    if end > have_max:
+        gaps.append((have_max, end))
+    return gaps
+
+
+def macro_panel(
+    series_ids: list[str],
+    start: datetime,
+    end: datetime | None = None,
+    source: MacroSource | None = None,
+    store: MacroStore | None = None,
+) -> pd.DataFrame:
+    """Convenience: load and pivot to a wide ``date x series_id`` value panel."""
+    long = load_macro(series_ids, start, end, source=source, store=store)
+    if long.empty:
+        return pd.DataFrame(columns=series_ids)
+    wide = long.pivot(index="date", columns="series_id", values="value").sort_index()
+    return wide.reindex(columns=series_ids)

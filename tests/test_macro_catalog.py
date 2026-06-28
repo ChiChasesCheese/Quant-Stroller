@@ -1,0 +1,50 @@
+"""Macro series catalog + base contract. No network."""
+
+from __future__ import annotations
+
+import pytest
+
+from quant.data.macro.base import MACRO_COLS, MacroAccessError, empty_series
+from quant.data.macro.catalog import SERIES, MacroSeries, get_series
+
+
+def test_macro_cols_and_empty() -> None:
+    assert MACRO_COLS == ["series_id", "date", "value"]
+    df = empty_series()
+    assert df.empty
+    assert list(df.columns) == MACRO_COLS
+
+
+def test_catalog_has_core_series() -> None:
+    for sid in ("UST3M", "UST2Y", "UST5Y", "UST10Y", "UST30Y", "VIX", "DXY", "HYG", "LQD"):
+        assert sid in SERIES, sid
+
+
+def test_ust10y_mapping() -> None:
+    s = SERIES["UST10Y"]
+    assert isinstance(s, MacroSeries)
+    assert s.kind == "rate"
+    assert s.eodhd == "US10Y.GBOND"
+    assert s.yahoo == "^TNX"
+
+
+def test_rate_series_yahoo_scale_is_tenth() -> None:
+    # ^TNX / ^IRX quote yield x10 (43.9 means 4.39%); EODHD GBOND is the plain yield.
+    assert SERIES["UST10Y"].yahoo_scale == pytest.approx(0.1)
+    assert SERIES["UST3M"].yahoo_scale == pytest.approx(0.1)
+
+
+def test_index_and_price_kinds() -> None:
+    assert SERIES["VIX"].kind == "index"
+    assert SERIES["DXY"].kind == "index"
+    assert SERIES["HYG"].kind == "price"
+    assert SERIES["LQD"].kind == "price"
+
+
+def test_get_series_unknown_raises() -> None:
+    with pytest.raises(KeyError):
+        get_series("NOPE")
+
+
+def test_macro_access_error_is_exception() -> None:
+    assert issubclass(MacroAccessError, Exception)
