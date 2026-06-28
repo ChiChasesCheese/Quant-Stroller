@@ -33,6 +33,7 @@ nav:
       - 交易 101(零基础): concepts/trading-101.md
       - 架构与数据流: concepts/architecture-and-data-flow.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
+      - 多空·中性·自融资(新人): concepts/long-short-and-neutral.md
   - 指南:
       - 跑一个实验: guides/run-an-experiment.md
   - 策略思路库:
