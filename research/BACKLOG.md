@@ -91,3 +91,18 @@
 ---
 
 _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+
+---
+
+## 框架基建升级（2026-06,自主迭代轮)
+
+研究工具大幅扩容 —— 选题/做研究前先看 [`docs/reference/capabilities.md`](../docs/reference/capabilities.md)。新增可直接用的:
+
+- **`run_experiment` 增强**:`construct=` 钩子(组合构造/风控:`portfolio.construction` 的 vol_target/turnover_blend/risk_parity/MV、`portfolio.sizing` 的 cap_position/max_positions)、`engine=` 可换回测引擎、结果 `detail` 含 `metrics`/`trades`/`oos_returns`。构造器与信号复合后**截断闸门自动验因果**。
+- **特征/模型**:`alpha.features`(cs_zscore/neutralize/winsorize/lag,别再手搓);`model.combine`(ic_weight/rolling_ridge,OOS 因果组合)。
+- **纪律搜索**:`experiment.search.sweep` —— `n_trials = 网格大小`机械计入多重检验,`best()` 只返真 PASS。
+- **评估**:`backtest.report.format_report`(freqtrade 级,含 regime+benchmark)、`backtest.regime`、`backtest.benchmark`、`backtest.costs.realistic_cost_bps`、`backtest.trades`(交易质量指标)。
+- **范本**:`research/*_e2e.py` 每个能力都有 committed-数据 e2e;`research/capstone_e2e.py` 串全栈。
+- **硬化**:全仓库 `mypy --strict` 0 + `ruff` 0;299 tests。保持绿。
+
+_2026-06 更新。_
