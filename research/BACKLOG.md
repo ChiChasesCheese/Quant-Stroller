@@ -94,6 +94,16 @@ _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent P
 
 ---
 
+
+## 当前最强 lead:G10 FX value(2026-06)
+
+迄今**最接近真 edge** 的信号(用新 fx.spot 市场):G10 发达 FX 对长期均值(3yr)的回归,做多便宜、做空贵,dollar-neutral。
+- **OOS Sharpe 0.60**、Sortino 1.41、MaxDD 仅 -17%、胜率 62.6%、PF 1.77、COVID +2.34、因果过闸门。
+- **只差 deflated_sharpe**(P=0.88 < 0.95,n_trials=3)—— 全场最接近通过。
+- **EM FX 不确认**(Sharpe 0.24、COVID -1.59):EM 是 carry/风险资产,value 被淹没 → 这是**发达 FX 特有**的均值回归。
+- 脚本:`research/fx_value_e2e.py`(G10)/ `research/fx_value_em_e2e.py`(EM 对照)。
+- **下一步(真价值方向)**:① FX carry(另一个发达 FX 因子,需利率/远期代理);② 更干净的 value anchor(实际有效汇率/PPP);③ 发达 FX 上 value+carry+momentum 组合(用 model.ic_weight)。这是项目"找到能赚钱策略"目标目前最有希望的一枪。
+
 ## 框架基建升级（2026-06,自主迭代轮)
 
 研究工具大幅扩容 —— 选题/做研究前先看 [`docs/reference/capabilities.md`](../docs/reference/capabilities.md)。新增可直接用的:
