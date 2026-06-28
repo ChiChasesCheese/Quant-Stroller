@@ -25,6 +25,7 @@ uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01 --exchange okx
 uv run quant symbols
 uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
 uv run quant show -s us.stock.AAPL -n 20
+uv run quant scoreboard                    # honest research record from the experiment ledger
 
 # Data: cache-first load, committed baseline, quality audit
 uv run python -m scripts.seed_market_data            # refresh market_data/ baseline (incremental + re-audited)

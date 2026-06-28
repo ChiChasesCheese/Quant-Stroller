@@ -176,6 +176,26 @@ def show(symbol: str, timeframe: str, limit: int) -> None:
     click.echo(df.tail(limit).to_string(index=False))
 
 
+@cli.command("scoreboard")
+@click.option("--ledger", default="research/ledger", show_default=True, help="Ledger root dir")
+def scoreboard_cmd(ledger: str) -> None:
+    """Print the honest research scoreboard: best Sharpe per family, what gate blocked it,
+    and how few of all the families tried cleared every gate (the multiple-testing reality)."""
+    from quant.experiment.ledger import load_ledger, scoreboard
+
+    df = load_ledger(Path(ledger))
+    if df.empty:
+        click.echo(f"No experiments in {ledger}")
+        return
+    sb = scoreboard(df)
+    click.echo(sb.to_string(index=False, float_format=lambda x: f"{x:+.2f}"))
+    n_pass = int((sb["verdict"] == "PASS").sum())
+    click.echo(
+        f"\n{int(sb['n_runs'].sum())} runs / {len(sb)} families -> "
+        f"{n_pass} cleared all four gates ({n_pass / len(sb):.0%})."
+    )
+
+
 @cli.command("scout")
 @click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
 @click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")

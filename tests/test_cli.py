@@ -135,3 +135,21 @@ def test_parse_date_is_utc() -> None:
     dt = _parse_date("2024-06-01")
     assert dt.tzinfo is not None
     assert dt == datetime.fromisoformat("2024-06-01T00:00:00+00:00")
+
+
+def test_scoreboard_command(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from quant.experiment.ledger import record
+
+    base = {
+        "lookback": 252, "holding": 21, "n_trials": 2,
+        "gate_data_quality": "ok", "gate_truncation_invariance": "ok", "gate_crowding": "ok",
+    }
+    record({**base, "exp_id": "win", "family": "fx_value", "verdict": "PASS",
+            "sharpe": 0.61, "gate_deflated_sharpe": "ok"}, root=tmp_path)
+    record({**base, "exp_id": "lose", "family": "fx_carry", "verdict": "REJECT",
+            "sharpe": 0.28, "gate_deflated_sharpe": "fail"}, root=tmp_path)
+
+    result = CliRunner().invoke(cli, ["scoreboard", "--ledger", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "fx_value" in result.output and "deflated_sharpe" in result.output
+    assert "1 cleared all four gates" in result.output  # the multiple-testing summary line
