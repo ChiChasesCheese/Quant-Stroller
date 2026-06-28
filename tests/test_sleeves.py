@@ -7,12 +7,38 @@ from quant.portfolio.sleeves import (
     combine_sleeves,
     correlation_matrix,
     diversification_report,
+    stress_correlation,
 )
 
 
 def _sleeve(mu: float, sigma: float, n: int = 2520, seed: int = 0) -> pd.Series:
     idx = pd.date_range("2015-01-01", periods=n, freq="B", tz="UTC")
     return pd.Series(np.random.default_rng(seed).normal(mu, sigma, n), index=idx)
+
+
+def test_stress_correlation_detects_breakdown() -> None:
+    # a sleeve that is independent in calm but tanks WITH the benchmark on its worst days
+    rng = np.random.default_rng(7)
+    n = 4000
+    idx = pd.date_range("2010-01-01", periods=n, freq="B", tz="UTC")
+    bench = pd.Series(rng.normal(0, 0.01, n), index=idx)
+    crash = bench <= bench.quantile(0.05)
+    a = pd.Series(rng.normal(0, 0.01, n), index=idx)
+    a[crash] = bench[crash] * 0.8 + rng.normal(0, 0.002, crash.sum())  # correlated only in stress
+    rep = stress_correlation({"bench": bench, "a": a}, benchmark="bench", q=0.05)
+    assert rep["calm_mean_corr"] < 0.15  # ~uncorrelated normally
+    assert rep["stress_mean_corr"] > 0.5  # but together in the crash
+    assert rep["breakdown"] > 0.4  # diversification degrades in stress
+
+
+def test_stress_correlation_no_breakdown_for_independent() -> None:
+    rng = np.random.default_rng(8)
+    n = 4000
+    idx = pd.date_range("2010-01-01", periods=n, freq="B", tz="UTC")
+    bench = pd.Series(rng.normal(0, 0.01, n), index=idx)
+    a = pd.Series(rng.normal(0, 0.01, n), index=idx)  # genuinely independent
+    rep = stress_correlation({"bench": bench, "a": a}, benchmark="bench", q=0.05)
+    assert abs(rep["breakdown"]) < 0.2  # no meaningful breakdown
 
 
 def test_correlation_matrix_of_independent_sleeves_is_near_identity() -> None:

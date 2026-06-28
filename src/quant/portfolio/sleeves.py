@@ -45,6 +45,39 @@ def combine_sleeves(returns: dict[str, pd.Series], *, scheme: str = "inverse_vol
     return (panel * w).sum(axis=1)
 
 
+def _mean_off_diagonal(corr: pd.DataFrame) -> float:
+    if len(corr) < 2:
+        return 0.0
+    off = corr.where(~np.eye(len(corr), dtype=bool))
+    return float(np.nanmean(off.to_numpy()))
+
+
+def stress_correlation(
+    returns: dict[str, pd.Series], *, benchmark: str, q: float = 0.05
+) -> dict[str, object]:
+    """Correlation conditional on stress vs calm — the defense against correlation breakdown.
+
+    Average correlation lies: sleeves that look ~0-correlated in normal times can spike toward
+    +1 in a crisis (forced deleveraging, risk-off), exactly when diversification is needed.
+    This splits the days by the `benchmark` sleeve's worst `q` quantile (stress) vs the rest
+    (calm) and reports both correlation matrices plus `breakdown` = stress mean corr - calm
+    mean corr (positive = diversification degrades under stress). Measure THIS, not the average."""
+    panel = align_returns(returns)
+    if benchmark not in panel.columns:
+        raise ValueError(f"benchmark {benchmark!r} not among sleeves {list(panel.columns)}")
+    bench = panel[benchmark]
+    is_stress = bench <= bench.quantile(q)
+    calm_corr, stress_corr = panel[~is_stress].corr(), panel[is_stress].corr()
+    calm_mc, stress_mc = _mean_off_diagonal(calm_corr), _mean_off_diagonal(stress_corr)
+    return {
+        "calm_corr": calm_corr,
+        "stress_corr": stress_corr,
+        "calm_mean_corr": calm_mc,
+        "stress_mean_corr": stress_mc,
+        "breakdown": stress_mc - calm_mc,
+    }
+
+
 def diversification_report(
     returns: dict[str, pd.Series], *, scheme: str = "inverse_vol", periods_per_year: int = 252
 ) -> dict[str, object]:
@@ -56,9 +89,7 @@ def diversification_report(
         return float(r.mean() / r.std() * np.sqrt(periods_per_year)) if r.std() > 0 else 0.0
 
     per = {c: _sharpe(panel[c]) for c in panel.columns}
-    corr = panel.corr()
-    off = corr.where(~np.eye(len(corr), dtype=bool))
-    mean_corr = float(np.nanmean(off.to_numpy())) if len(corr) > 1 else 0.0
+    mean_corr = _mean_off_diagonal(panel.corr())
     combined = _sharpe(combine_sleeves(returns, scheme=scheme))
     best = max(per.values()) if per else 0.0
     return {
