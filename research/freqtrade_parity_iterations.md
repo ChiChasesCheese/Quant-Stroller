@@ -44,7 +44,7 @@
 |---|---|---|---|---|---|---|
 | 1 | UniverseFilter 管线 | Pairlist handler chain | `data/universe_pipeline.py` | 10 新增,335 全绿 | XS 动量 × PIT 票池(离线基线)→ REJECT(Sharpe +0.21,被 DSR 正确折杀) | `aa2b82f` feat · `b08b014` demo · `6034e73` log |
 | 2 | LiveEngine 一拍 | `FreqtradeBot.process()` | `execution/engine.py` | 8 新增,343 全绿 | dry-run 逐日驱动 LiveEngine 跑动量 → +146.9%/Sharpe 0.77,8751 单/100 拦 | `1b71797` feat · `be6efda` demo |
-| 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(含 2020/2022 回撤期),看 MaxDD 是否下降 | `b8daf7a` feat · demo 待回填 |
+| 3 | Protections 锁仓 | `plugins/protections` | `execution/protections.py` + LiveEngine `locked` | 11 新增,354 全绿 | 有/无保护对照(2018-2022):MaxDD -29.06%→**-24.90%**,68 锁 tick/338 拦开仓 | `b8daf7a` feat · `<demo>` |
 
 ### 迭代 1 详情
 
@@ -83,4 +83,14 @@
 
 **TDD**:`tests/test_protections.py`(8 例:PairLock 覆盖/过期、全局锁、冷却、止损守卫触发/不触发、最大回撤触发/不触发、Manager 合并与过期)+ `tests/test_live_engine.py` 新增 3 例(锁定禁新仓、锁定仍可减仓/平仓、锁定不可加仓)。354 全绿,ruff + mypy strict 0。
 
-**agent 端到端**:(待 background agent 回填)`research/protections_dryrun.py` —— 同一段含 2020/2022 回撤的数据跑两遍(无保护 vs MaxDrawdownStop+StoplossGuard),对照 final equity / 总收益 / Sharpe / **MaxDD**,并报告锁定 tick 数与被拦开仓数,验证保护是否压低回撤(代价可能是收益,如实报告)。
+**agent 端到端**(`research/protections_dryrun.py`,全程离线):同一段 2018-01→2022-12(跨 2020 COVID 崩盘 + 2022 熊市)跑两遍 —— baseline(`locked=None`)vs protected(`ProtectionManager([MaxDrawdownStop(0.12, 60d, 20d), StoplossGuard(10d, 3, 10d)])`)。每 tick 用 `ProtectionContext`(equity-so-far + closed_trades)更新 manager,取 `locked_symbols` 喂 `engine.tick(..., locked=...)`;平仓通过 tick 前后 `(qty, avg_price)` 快照检测。
+
+| 指标 | baseline | protected |
+|---|---|---|
+| 终值 | 1,578,485 | 1,613,701 |
+| 总收益 | +57.85% | +61.37% |
+| Sharpe | 0.59 | 0.65 |
+| **MaxDD** | **-29.06%** | **-24.90%** |
+
+- 保护活动:1259 ticks,**68 锁定 tick**,**338 次拦开仓**,识别 61 笔平仓。
+- 结论:保护把 MaxDD 压低 4.16 个百分点(-29.06%→-24.90%),本轮还顺带略微提升了收益/Sharpe(无收益代价 —— 脚本两种情况都如实报告)。验证了 Protections + LiveEngine `locked` 在真实回撤期端到端生效。
