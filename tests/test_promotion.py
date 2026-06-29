@@ -1,0 +1,98 @@
+"""Dual-gate promotion: confirmed only if research (vectorized) AND execution (e2e) pass."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+pytest.importorskip("nautilus_trader")
+
+from quant.experiment.promotion import Candidate, confirmed, promote
+from quant.strategy.base import Signal, Strategy
+
+
+def _uptrend_bars(n: int = 300, lo: float = 100.0, hi: float = 200.0) -> pd.DataFrame:
+    idx = pd.date_range("2021-01-01", periods=n, freq="D", tz="UTC")
+    px = np.linspace(lo, hi, n)
+    return pd.DataFrame(
+        {"ts": idx, "open": px, "high": px * 1.001, "low": px * 0.999, "close": px, "volume": 1e6}
+    )
+
+
+class _BuyHold(Strategy):
+    name = "buyhold"
+
+    def signals(self, bars: pd.DataFrame) -> Signal:
+        entries = pd.Series(False, index=bars.index)
+        entries.iloc[1] = True
+        return Signal(long_entries=entries, long_exits=pd.Series(False, index=bars.index))
+
+
+def _always_long(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    c = bundle["close"]
+    return pd.DataFrame(1.0, index=c.index, columns=c.columns)
+
+
+def _leaky(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    # peeks one bar ahead -> fails the truncation-invariance gate (deterministic REJECT)
+    c = bundle["close"]
+    return (c.shift(-1) > c).astype(float)
+
+
+def _candidate(name: str, signal_fn) -> Candidate:  # type: ignore[no-untyped-def]
+    bars = _uptrend_bars()
+    close = bars.set_index("ts")[["close"]].rename(columns={"close": "X"})
+    return Candidate(
+        name=name,
+        signal_fn=signal_fn,
+        strategy=_BuyHold(),
+        bundle={"close": close},
+        bars=bars,
+        symbol="us.stock.X",
+    )
+
+
+def test_confirms_when_both_gates_pass(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = promote(
+        [_candidate("good", _always_long)],
+        ledger_root=tmp_path,
+        n_trials=1,
+        commission_bps=1.0,
+    )
+    assert len(res) == 1
+    r = res[0]
+    assert r.research.passed is True
+    assert r.execution is not None and r.execution.passed is True
+    assert r.confirmed is True
+    assert confirmed(res) == [r]
+
+
+def test_skips_execution_when_research_rejects(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = promote(
+        [_candidate("leaky", _leaky)],
+        ledger_root=tmp_path,
+        n_trials=1,
+        commission_bps=1.0,
+    )
+    r = res[0]
+    assert r.research.passed is False  # truncation gate fails on lookahead
+    assert r.execution is None  # e2e gate skipped — no point paying for it
+    assert r.confirmed is False
+    assert confirmed(res) == []
+
+
+def test_rejects_when_execution_below_threshold(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # research passes, but the execution gate's Sharpe bar is set impossibly high
+    # -> execution fails independently -> not confirmed (true AND false).
+    res = promote(
+        [_candidate("good", _always_long)],
+        ledger_root=tmp_path,
+        n_trials=1,
+        commission_bps=1.0,
+        execution_min_sharpe=1e9,
+    )
+    r = res[0]
+    assert r.research.passed is True
+    assert r.execution is not None and r.execution.passed is False
+    assert r.confirmed is False

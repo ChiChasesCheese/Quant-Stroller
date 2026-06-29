@@ -15,6 +15,8 @@ One import for the whole gated-research workflow:
   take to pass / how much searching can this Sharpe afford").
 - ``probability_of_backtest_overfitting`` — CSCV/PBO for a whole sweep.
 - ``probabilistic_sharpe_ratio`` / ``expected_max_sharpe`` — the underlying DSR statistics.
+- ``promote`` / ``Candidate`` / ``confirmed`` — the dual-gate funnel: research survivors
+  (this toolkit) are re-tested through the NautilusEngine execution gate; ``true AND true``.
 
 These implement the Bailey/Borwein/López de Prado/Zhu and Harvey-Liu multiple-testing line;
 see ``docs/concepts/multiple-testing.md``.
@@ -25,6 +27,13 @@ from __future__ import annotations
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
+from quant.experiment.promotion import (
+    Candidate,
+    GateOutcome,
+    PromotionResult,
+    confirmed,
+    promote,
+)
 from quant.experiment.search import best, sweep, sweep_and_pbo
 from quant.experiment.stats import (
     breakeven_sharpe,
@@ -34,13 +43,18 @@ from quant.experiment.stats import (
 )
 
 __all__ = [
+    "Candidate",
+    "GateOutcome",
+    "PromotionResult",
     "best",
     "breakeven_sharpe",
+    "confirmed",
     "expected_max_sharpe",
     "load_ledger",
     "max_trials",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",
+    "promote",
     "record",
     "run_experiment",
     "scoreboard",
