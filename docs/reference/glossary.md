@@ -26,6 +26,38 @@
 
 **复权 (Adjusted)** —— 把拆股、分红的影响抹平后的价格。不复权的原始价在拆股那天会突然 ×N 或 ÷N,制造假的"巨幅波动"。
 
+## 跨资产因子 / 多策略配置
+
+> 详解见 [危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)、[策略风格的光谱](../deep/strategy-styles.md)、[慢定方向+快做日内](../deep/slow-fast-layering.md)。
+
+**四大宏观因子** —— 因子投资的基石(Asness "Value and Momentum Everywhere" 2013):**Value(价值)** 买便宜卖贵、赌均值回归;**Momentum/Trend(动量/趋势)** 买涨卖跌、赌趋势延续;**Carry** 买高 carry 卖低 carry、赚"什么都不变时的持有收益";**Quality(质量)** 买高 ROE、低杠杆、盈利稳。妙处:四个在股/债/汇/商品里都成立且彼此低相关。
+
+**TSMOM(时间序列动量,Time-Series Momentum)** —— 每个资产只跟自己历史比:过去 N 个月(经典 12 月)累计收益为正就做多、为负做空,资产间不互比(**绝对**信号)。区别于**横截面动量**(一篮子里比相对强弱、买赢家卖输家)。源头 Moskowitz-Ooi-Pedersen 2012。
+
+**CTA(Commodity Trading Advisor,商品交易顾问)** —— 历史遗留名,今义≈"做期货/衍生品的系统化趋势跟踪基金"(AHL/Winton/AQR managed futures)。底层引擎就是多资产、多周期 TSMOM + vol-targeting + 风险平价。卖点是**危机 alpha**(趋势顺势做空、危机里正收益)。
+
+**Carry(套息 / 持有收益 / 展期收益)** —— 价格完全不动时,单纯因为持有头寸自然产生的收益("what you earn if nothing changes")。**FX carry**=借低息币买高息币吃利差;**债券 carry**=票息 + roll-down;**商品 carry**=展期收益(roll yield)。
+
+**Roll-down(骑乘收益)** —— 收益率曲线向上倾斜时,债券随时间"剩余期限变短",沿曲线滑到更低收益率(更高价格)的点,即便整条曲线没动也赚价差。债券 carry 的重要组成。
+
+**Contango / Backwardation(期货升水 / 贴水)** —— contango:远月 > 近月,做多并换月"买贵卖便宜"→ roll yield 为负,故**做空 contango**。backwardation:近月 > 远月,换月"买便宜卖贵"→ roll yield 为正,故**做多 backwardation**。商品 carry 的来源,和现货涨跌相对独立 → 和股/债低相关。
+
+**Term premium(期限溢价)** —— 持有长久期债券、相对滚动持有短债,投资者要求的额外补偿(锁钱久、利率/通胀不确定、久期风险)。= 长端收益率里扣掉"对未来短期利率路径的预期"剩下那块。曲线陡时较厚,做多长久期吃它 + roll-down。
+
+**久期(Duration)/ 久期风险** —— 债券价格对利率的敏感度系数:利率变 1%,价格≈变 `久期×1%`(反向)。久期 17 年的 TLT,利率 +1% → 价格≈ -17%(2022 TLT 跌 30%+ 就是久期风险活教材)。久期 = 所有现金流的加权平均回收时间(票息越低、到期越远越长)。
+
+**凸性(Convexity,债券)** —— 久期是一阶线性近似,真实价格-利率是曲线;二阶修正项 = 凸性。利率大跌时价格涨得比久期预测**更多**、大涨时跌得**更少** → 正凸性对持有者**有利**,波动越大越明显。`ΔP ≈ -久期×Δr + ½×凸性×(Δr)²`。
+
+**PPP(Purchasing Power Parity,购买力平价)** —— FX value 的锚:长期看同一篮子商品在两国应卖同价(汇率换算后),据此判断货币高估/低估。通俗版 = Big Mac 指数。回归很慢(半衰期 3~5 年)。实务常用**实际有效汇率**偏离而非名义 PPP,以控制和 carry 的相关性。
+
+**EM / DM(新兴市场 / 发达市场)** —— EM=中印巴西南非韩墨等(MSCI/FTSE 按市场准入/流动性/监管分类);DM=美欧日。EM 增长高但波动大、risk-off 时被最先抛售。实测:FX value 在 G10(DM)确认、在 EM 不确认(EM 是 carry/风险资产,value 被淹没)。
+
+**做空溢价(Short Premium / 卖风险溢价)** —— 收益本质是向市场卖保险:平时稳定收租、崩盘一次吐回(**负偏**)。carry/credit/short vol 是典型。平静期低相关是**状态依赖的幻觉**,危机里隐含空头同时引爆、相关性冲到 1。→ 只配当严格限权的卫星仓。
+
+**危机凸性(Crisis Convexity)** —— 收益**正偏**:平时小亏小赚、危机里凸性爆发(趋势顺势做空、value 抄更深的便宜)。TSMOM / value 是典型,等价于做多期权。→ 配当核心仓(lead)。
+
+**慢策略 / 快策略** —— 慢:低频、长持有、低换手(value/TSMOM,Sharpe 天花板低,0.4~0.8/sleeve)。快:高频、日内进出。`Sharpe ≈ 胜率优势 × √(每年独立下注次数)`,所以慢策略冒出 Sharpe 2-3 ≈ 一定是 lookahead bug。分层用法见 [慢定方向+快做日内](../deep/slow-fast-layering.md)。
+
 ## 严谨性/统计
 
 **幸存者偏差 (Survivorship Bias)** —— 用"今天还存在的标的"名单跑历史,漏掉了破产退市的,等于偷用未来信息。本框架用 PIT 成分股(见下方)防它。
