@@ -136,3 +136,15 @@ _2026-06 更新。_
 - **下一步**:把 `MacroVolTarget` 接进多资产组合构造器作默认风险层;开通后接 GDP/失业率/PMI 增长轴(与本轮的风险轴正交)。
 
 _2026-06-28 更新。_
+
+## 日内(1min)能力(2026-06-28 落地,3 阶段)
+
+框架现在**能处理日内**了(数据→存储→回测→滑点),不再结构性无能。3 阶段全落地(spec 在 `docs/superpowers/specs/2026-06-28-intraday-*`):
+
+- **P1 数据层**:`EODHDIntradaySource`(1m/5m/1h,`/api/intraday`,分块)+ `IntradayStore`(分区 parquet,`data/intraday/` **gitignored**,完整 BarStore→cache-first;R2-ready)+ `core/clock` 的 `bars_per_year`/`session_mask`。CLI `quant ingest -t 1m` 经 `is_intraday` 路由。**EODHD 日内深度:1m≈120天、5m≈600天、1h≈数年**(免费 Yahoo 1m 仅 7 天)。
+- **P2 回测+滑点**:`IntradaySessionEngine`(镜像 VectorEngine,但 `session_returns` 把跨 >1.5× 模态间隔的收益置零→不吃隔夜跳空;市场无关)+ `backtest.slippage.intraday_cost_bps`(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`)+ `BTEngine(slippage_perc=)` 事件驱动校验。`engine.py` 改惰性导入修了潜在循环。
+- **P3 第一个日内 alpha**:**日内动量(Gao-Han-Li-Zhou)REJECT**——SPY 5m 净 Sharpe −0.85(0.5× 成本仍 −0.46,样本里偏反转)、DSR FAIL、跨市场全负(AAPL/MSFT/BTC)。能力端到端跑通,信号诚实失败,印证"日内 alpha 难"。`research/intraday_momentum_e2e.py` / note `research/intraday_momentum.md`。
+
+**日内的两道墙(给后续)**:① 数据深度——1m≈120天/5m≈10个月,样本饥饿,需前向累积(`load_bars` cache-first 已支持,routine 每轮累积)或 R2;② 成本墙——per-minute 信号必死(smoke −188 Sharpe),只有低换手(≤1 trade/day)有戏,且防偷看要比日线严三倍(fill/点差/延迟)。**别再做 per-minute 微结构变体**,除非有 tick 级数据 + 真实撮合。
+
+_2026-06-28 更新。_
