@@ -4,6 +4,9 @@ session:
   timezone: UTC
 trading:
   settlement: T+0
+  same_day_resell: true            # 24/7, settles instantly
+  allow_short: true                # L/S research assumes perps/margin; true spot can't be shorted
+  price_limit_pct: null            # no exchange price limit
   lot_size: 0.0                    # fractional allowed
   tick_size: 0.01                  # varies per symbol; override at symbol level
 fees:

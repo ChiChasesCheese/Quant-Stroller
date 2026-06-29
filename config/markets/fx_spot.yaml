@@ -4,6 +4,9 @@ session:
   timezone: UTC
 trading:
   settlement: T+2                 # spot FX standard value date
+  same_day_resell: true           # intraday round-trips fine
+  allow_short: true               # selling a pair is shorting the base — always available
+  price_limit_pct: null           # no price limit
   lot_size: 0.0                   # fractional allowed
   tick_size: 0.0001               # 1 pip for majors (JPY pairs quote to 0.01)
 fees:

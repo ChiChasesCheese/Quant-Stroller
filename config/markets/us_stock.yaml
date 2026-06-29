@@ -4,8 +4,11 @@ session:
   regular_open: "09:30"
   regular_close: "16:00"
   timezone: America/New_York
-trading:
+trading:                          # MarketStructure reads this block; only cn.stock is non-trivial today
   settlement: T+1
+  same_day_resell: true           # day-trading allowed (no T+1 resale ban)
+  allow_short: true               # shortable with a margin account
+  price_limit_pct: null           # no per-stock daily limit (US uses market-wide circuit breakers)
   lot_size: 1
   tick_size: 0.01
 fees:
