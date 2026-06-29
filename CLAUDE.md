@@ -135,7 +135,7 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 - **Ruff is also the formatter** (not black). `uv run ruff format .` reformats; ruff's auto-formatting on long argument lists / imports is intentional — don't revert it.
 - **mypy is strict** (`disallow_untyped_defs = true`). All public functions need annotations.
 - **Don't hardcode market rules** (sessions, fees, calendars). Put them in `config/markets/*.yaml` and read via `market_config()`. *Structural* trading constraints (no-short, ±price-limit, T+1) live in the yaml `trading:` block and are applied causally by `quant.core.market_structure.MarketStructure` — pass `construct=MarketStructure.from_market("cn.stock").as_construct()` to `run_experiment` so A-share factors are gated *and* constrained (US is a no-op). See `docs/superpowers/specs/2026-06-29-market-structure-layer-design.md`.
-- **`pandas < 2.x` is not supported**; `numpy < 2.0` is pinned (conservative; vectorbt/backtrader that originally required it are retired, but NautilusTrader/others are validated on 1.26 — revisit unpinning under a numpy-2 test pass).
+- **`pandas < 2.x` is not supported**; `numpy` is now `>=1.26` (**numpy 2 unpinned** — the `<2.0` pin was only for the retired vectorbt/backtrader; the full suite + mypy + ruff are green on numpy 2.4, no deprecated-alias usage, nautilus/ta-lib/scipy all accept it).
 - **Python 3.11+** for `datetime.UTC` and PEP 604 unions.
 
 ## 文档知识维护轮(doc-knowledge rounds)
