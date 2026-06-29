@@ -100,6 +100,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **MAX-effect / lottery anomaly on US large-cap basket（2026-06-29，`agent/research-2026-06-29-lottery-max`）**
+  裁决：在我们 74 只大盘单票 universe 上**直接 REJECT**。Bali-Cakici-Whitelaw 2011 的 lottery 溢价存活在**小盘/低价股/散户主导**的票，我们的 universe 全是 mega-cap，里面的"高 MAX"其实是 NVDA/META 这类**财报后真动量赢家**——所以"剔除 top-MAX 篮子"等于**系统性剔除赢家**，excess vs equal-weight Sharpe **−0.68**、年化 −2.31%。Headline Sharpe 0.74 看着不差，但与 SPY corr 0.94 / 与 12-1 mom 0.87 = 纯 beta，不过 (I)-2 分散器闸；MaxDD −33.6% > 30% 上限 = 不过 (I)-1。L/S 诊断 OOS Sharpe **−0.64**（短高 MAX 在大盘 universe 上是反向赌注）。**参数全 9 组（mw×keep）落 0.69-0.76 范围 = 信号不是脆而是真没有。**保留 `MaxReturn` factor + `MaxLotteryAvoid` strategy + 11 个单测——代码正确、通用，等 universe 扩到 small-cap 或 NYSE 全市场（需要新数据源）再值得重试。详见 `research/rejected/lottery_max_us_largecap.md`。
+
 ---
 
 _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
