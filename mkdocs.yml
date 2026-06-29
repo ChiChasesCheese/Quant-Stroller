@@ -37,6 +37,7 @@ nav:
       - 为什么测试集不够(多重检验): concepts/multiple-testing.md
       - 多空·中性·自融资(新人): concepts/long-short-and-neutral.md
       - 宏观状态与仓位管理: concepts/macro-regime-and-sizing.md
+      - 危机凸性 vs 做空溢价(lead/卫星): concepts/crisis-convexity-vs-short-premium.md
   - 指南:
       - 跑一个实验: guides/run-an-experiment.md
   - 策略思路库:
@@ -52,6 +53,7 @@ nav:
       - 从想法到信号: deep/signal-engineering.md
       - 交易成本与价格的真相: deep/costs-and-prices.md
       - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
+      - 慢定方向+快做日内(多时间尺度分层): deep/slow-fast-layering.md
   - 架构剖析(给程序员):
       - 设计哲学与 seam 地图: architecture/index.md
       - 当前架构与数据流: architecture/data-flow.md
