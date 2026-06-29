@@ -41,9 +41,10 @@ class NautilusEngine:
         self.prob_slippage = prob_slippage
         self.random_seed = random_seed
         # Per-fill commission (bps of notional) used in the reconstructed equity, so e2e
-        # cost is calibratable to your venue. ``None`` uses Nautilus's instrument-native
-        # fee (the test instruments charge ~10bps taker). The replay sizes off the
-        # constant starting balance, so this knob fully determines the cost in the result.
+        # cost is calibratable to your venue. ``None`` defaults to the market yaml's per-side
+        # fee (config/markets/<market>.yaml via instrument_spec) when a symbol is given — so
+        # the e2e cost is single-sourced with the vectorized path, not Nautilus's test-instrument
+        # default. The replay sizes off the constant starting balance, so this fully determines cost.
         self.commission_bps = commission_bps
 
     def run(
@@ -56,7 +57,18 @@ class NautilusEngine:
     ) -> BacktestResult:
         bars = _clean_ohlc(bars)
         fills = self._nautilus_fills(bars, strategy, symbol)
-        equity = self._reconstruct_equity(bars, fills)
+        # Single source of truth: an unset commission defaults to the market yaml's per-side fee
+        # (config/markets/<market>.yaml via instrument_spec), so the e2e cost matches the
+        # vectorized path instead of Nautilus's test-instrument default.
+        commission_bps = self.commission_bps
+        if commission_bps is None and symbol is not None:
+            from quant.core.instruments import instrument_spec
+
+            try:
+                commission_bps = instrument_spec(".".join(symbol.split(".")[:2])).fee_bps
+            except (KeyError, FileNotFoundError, ValueError):
+                commission_bps = None
+        equity = self._reconstruct_equity(bars, fills, commission_bps)
         return compute_metrics(equity, periods_per_year=periods_per_year)
 
     # ---- Nautilus run -> realistic fills -------------------------------------
@@ -134,7 +146,9 @@ class NautilusEngine:
         return fills
 
     # ---- fills + bar closes -> per-bar mark-to-market equity ------------------
-    def _reconstruct_equity(self, bars: pd.DataFrame, fills: pd.DataFrame) -> pd.Series:
+    def _reconstruct_equity(
+        self, bars: pd.DataFrame, fills: pd.DataFrame, commission_bps: float | None
+    ) -> pd.Series:
         df = bars.set_index("ts") if "ts" in bars.columns else bars
         close = df["close"].astype(float)
         cash = self.starting_balance
@@ -145,8 +159,8 @@ class NautilusEngine:
             side = str(f["side"])
             qty = float(f["filled_qty"]) if "filled_qty" in f else float(f["quantity"])
             px = float(f["avg_px"])
-            if self.commission_bps is not None:
-                comm = qty * px * self.commission_bps / 1e4
+            if commission_bps is not None:
+                comm = qty * px * commission_bps / 1e4
             else:
                 comm = _parse_commission(f.get("commissions", "0"))
             events.setdefault(ts, []).append((side, qty, px, comm))
