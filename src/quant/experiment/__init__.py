@@ -1,0 +1,49 @@
+"""Disciplined experiment toolkit — the project's anti-self-deception front door.
+
+One import for the whole gated-research workflow:
+
+    from quant.experiment import run_experiment, sweep, sweep_and_pbo, best, scoreboard
+
+- ``run_experiment`` — the mandatory chokepoint: a signal -> the four gates (data quality,
+  truncation/lookahead, deflated Sharpe, crowding) -> a ledgered verdict.
+- ``sweep`` / ``sweep_and_pbo`` / ``best`` — a parameter grid with the multiple-testing
+  haircut baked in (n_trials = grid size), optionally with the grid's Probability of Backtest
+  Overfitting alongside.
+- ``scoreboard`` / ``load_ledger`` — the honest cross-run record (every family tried, what
+  gate blocked it, how few cleared everything).
+- ``breakeven_sharpe`` / ``max_trials`` — invert the Deflated Sharpe gate ("what would it
+  take to pass / how much searching can this Sharpe afford").
+- ``probability_of_backtest_overfitting`` — CSCV/PBO for a whole sweep.
+- ``probabilistic_sharpe_ratio`` / ``expected_max_sharpe`` — the underlying DSR statistics.
+
+These implement the Bailey/Borwein/López de Prado/Zhu and Harvey-Liu multiple-testing line;
+see ``docs/concepts/multiple-testing.md``.
+"""
+
+from __future__ import annotations
+
+from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import load_ledger, record, scoreboard
+from quant.experiment.overfitting import probability_of_backtest_overfitting
+from quant.experiment.search import best, sweep, sweep_and_pbo
+from quant.experiment.stats import (
+    breakeven_sharpe,
+    expected_max_sharpe,
+    max_trials,
+    probabilistic_sharpe_ratio,
+)
+
+__all__ = [
+    "best",
+    "breakeven_sharpe",
+    "expected_max_sharpe",
+    "load_ledger",
+    "max_trials",
+    "probabilistic_sharpe_ratio",
+    "probability_of_backtest_overfitting",
+    "record",
+    "run_experiment",
+    "scoreboard",
+    "sweep",
+    "sweep_and_pbo",
+]
