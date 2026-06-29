@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 
-from quant.core.clock import is_24x7, is_session, sessions_in_range
+from quant.core.clock import daily_periods_per_year, is_24x7, is_session, sessions_in_range
 
 
 def test_is_24x7() -> None:
@@ -32,3 +32,11 @@ def test_sessions_in_range_nyse_skips_weekends() -> None:
     assert date(2024, 1, 7) not in days
     assert date(2024, 1, 5) in days  # Friday
     assert date(2024, 1, 8) in days  # Monday
+
+
+def test_daily_periods_per_year() -> None:
+    assert daily_periods_per_year("24x7") == 365  # crypto: every calendar day
+    assert daily_periods_per_year("24x5") == 252  # FX: weekday-continuous
+    assert daily_periods_per_year("XNYS") == 252  # NYSE 2024 had 252 sessions
+    assert 235 <= daily_periods_per_year("XSHG") <= 250  # Shanghai ~243 (lunar holidays)
+    assert daily_periods_per_year("not-a-real-calendar") == 252  # unknown -> safe fallback

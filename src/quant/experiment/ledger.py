@@ -22,12 +22,16 @@ def load_ledger(root: Path) -> pd.DataFrame:
     if not files:
         return pd.DataFrame()
     glob = str(Path(root) / "*.parquet")
-    return duckdb.sql(f"SELECT * FROM read_parquet('{glob}')").df()
+    # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
+    # optional trade_mode gate only exists when an experiment named a market), and a row
+    # missing a column reads as NULL instead of failing the whole load.
+    return duckdb.sql(f"SELECT * FROM read_parquet('{glob}', union_by_name=true)").df()
 
 
 _GATE_COLS = [
     "gate_data_quality",
     "gate_truncation_invariance",
+    "gate_trade_mode",
     "gate_deflated_sharpe",
     "gate_crowding",
 ]

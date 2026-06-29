@@ -142,8 +142,10 @@ def main() -> None:
     def run(label, score, bundle, n_trials, fee, exp):
         # market="cn.stock" turns on capability-awareness; hedge_cols exempts the index-futures
         # leg (a different, shortable market) from the single-stock no-short check.
+        # periods_per_year omitted on purpose: market="cn.stock" auto-annualizes by the XSHG
+        # calendar (~243 trading days/yr), not a hard-coded 252.
         res = run_experiment(make_signal(score), bundle, family="cn_pead_strategy", lookback=1,
-                             holding=21, n_trials=n_trials, fee_bps=fee, periods_per_year=252,
+                             holding=21, n_trials=n_trials, fee_bps=fee,
                              construct=construct, ledger_root=LEDGER, exp_id=exp,
                              market="cn.stock", hedge_cols=["INDEX"])
         m = res.detail["metrics"]

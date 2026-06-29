@@ -150,3 +150,15 @@ def test_harness_no_market_skips_trade_mode_gate(tmp_path) -> None:  # type: ign
         ledger_root=tmp_path,
     )
     assert not any(g.name == "trade_mode" for g in res.gates)  # opt-in: no market -> no check
+
+
+def test_harness_annualizes_from_market_calendar(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    bundle = {"close": _panel()}
+    common = dict(family="m", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
+    # crypto.spot calendar is 24x7 -> 365: auto-derived annualization == explicit 365
+    auto = run_experiment(momentum_weights, bundle, market="crypto.spot", **common)  # type: ignore[arg-type]
+    explicit = run_experiment(momentum_weights, bundle, periods_per_year=365, **common)  # type: ignore[arg-type]
+    assert abs(auto.sharpe - explicit.sharpe) < 1e-9
+    # ... and that differs from the 252 default (no market)
+    default = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
+    assert abs(auto.sharpe - default.sharpe) > 1e-6

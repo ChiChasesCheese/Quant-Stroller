@@ -388,6 +388,14 @@ def _check_calendar_gaps(df: pd.DataFrame, symbol: Symbol) -> Check:
         "missing": len(missing),
         "extra_nonsession_bars": len(extra),
     }
+    if expected and len(missing) > 0.25 * len(expected):
+        return Check(
+            "calendar_gaps",
+            Severity.FAIL,
+            f"{len(missing)} missing sessions ({len(missing) / len(expected):.0%} of {cal_code}) — "
+            "series fundamentally broken / wrong calendar",
+            detail,
+        )
     if expected and len(missing) > 0.02 * len(expected):
         return Check(
             "calendar_gaps",

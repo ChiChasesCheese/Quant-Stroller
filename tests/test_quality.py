@@ -143,6 +143,11 @@ def test_calendar_gaps_detects_missing_session() -> None:
     rep = next(c for c in audit_bars(holed, symbol=sym).checks if c.name == "calendar_gaps")
     assert rep.severity is Severity.WARN
 
+    # keep only every other session → ~50% missing → egregiously broken → FAIL
+    egregious = df.iloc[::2].reset_index(drop=True)
+    bad = next(c for c in audit_bars(egregious, symbol=sym).checks if c.name == "calendar_gaps")
+    assert bad.severity is Severity.FAIL
+
 
 def test_audit_universe_flags_small_and_survivorship() -> None:
     frames = {

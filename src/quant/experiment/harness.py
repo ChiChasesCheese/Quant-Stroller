@@ -13,6 +13,8 @@ import pandas as pd
 from quant.backtest.engine import BacktestEngine, SignalFn, VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
+from quant.config import market_config
+from quant.core.clock import daily_periods_per_year
 from quant.core.market_structure import MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
@@ -53,7 +55,7 @@ def run_experiment(
     holding: int,
     n_trials: int,
     ledger_root: Path,
-    periods_per_year: int = 252,
+    periods_per_year: int | None = None,
     fee_bps: float | pd.DataFrame = 5.0,
     n_folds: int = 5,
     exp_id: str | None = None,
@@ -64,6 +66,17 @@ def run_experiment(
     hedge_cols: Sequence[str] = (),
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
+    # annualization: an explicit periods_per_year wins; else derive it from the named market's
+    # trading calendar (crypto 365 / FX 252 / A-share ≈243 / US ≈252); else fall back to 252.
+    if periods_per_year is None:
+        periods_per_year = 252
+        if market is not None:
+            try:
+                periods_per_year = daily_periods_per_year(
+                    str(market_config(market).get("calendar", ""))
+                )
+            except Exception:
+                periods_per_year = 252
     embargo = max(int(lookback), int(holding))
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]

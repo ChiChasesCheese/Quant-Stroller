@@ -70,6 +70,23 @@ def bars_per_year(calendar: str, timeframe: str) -> int:
     return per_session * _sessions_per_year(calendar)
 
 
+def daily_periods_per_year(calendar: str) -> int:
+    """Annualization constant for **daily** bars, from the market's trading calendar.
+
+    ``24x7`` (crypto) → 365; ``24x5`` (FX, weekday-continuous) → 252; an exchange-calendar
+    code → its real sessions/year (XSHG ≈ 243, XNYS ≈ 252). Unknown / unparseable codes fall
+    back to 252. The right constant to annualize a daily Sharpe — 252 for crypto badly
+    under-states it; 252 for A-shares slightly over-states it."""
+    if is_24x7(calendar):
+        return 365
+    if calendar.lower() in {"24x5", "24/5"}:
+        return 252
+    try:
+        return _sessions_per_year(calendar)
+    except Exception:
+        return 252
+
+
 def session_mask(index: pd.DatetimeIndex, calendar: str) -> pd.Series:
     """Boolean Series over ``index``: True where the bar falls inside a trading session.
 
