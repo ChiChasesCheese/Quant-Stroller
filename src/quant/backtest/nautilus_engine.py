@@ -41,26 +41,34 @@ class NautilusEngine:
         self.random_seed = random_seed
 
     def run(
-        self, bars: pd.DataFrame, strategy: Strategy, *, periods_per_year: int = 525_600
+        self,
+        bars: pd.DataFrame,
+        strategy: Strategy,
+        *,
+        symbol: str | None = None,
+        periods_per_year: int = 525_600,
     ) -> BacktestResult:
-        fills = self._nautilus_fills(bars, strategy)
+        fills = self._nautilus_fills(bars, strategy, symbol)
         equity = self._reconstruct_equity(bars, fills)
         return compute_metrics(equity, periods_per_year=periods_per_year)
 
     # ---- Nautilus run -> realistic fills -------------------------------------
-    def _nautilus_fills(self, bars: pd.DataFrame, strategy: Strategy) -> pd.DataFrame:
+    def _nautilus_fills(
+        self, bars: pd.DataFrame, strategy: Strategy, symbol: str | None
+    ) -> pd.DataFrame:
         from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
         from nautilus_trader.backtest.models import FillModel
         from nautilus_trader.config import LoggingConfig
-        from nautilus_trader.model.currencies import USDT
         from nautilus_trader.model.data import BarType
         from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
-        from nautilus_trader.model.identifiers import Venue
         from nautilus_trader.model.objects import Money
         from nautilus_trader.persistence.wranglers import BarDataWrangler
-        from nautilus_trader.test_kit.providers import TestInstrumentProvider
         from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
         from nautilus_trader.trading.strategy import StrategyConfig
+
+        instrument = _instrument_for(symbol)
+        venue = instrument.id.venue
+        currency = instrument.quote_currency
 
         sig = strategy.signals(bars)
         df = bars.set_index("ts") if "ts" in bars.columns else bars
@@ -73,7 +81,6 @@ class NautilusEngine:
         frac = self.trade_fraction
         bal = self.starting_balance
 
-        instrument = TestInstrumentProvider.btcusdt_binance()
         bar_type = BarType.from_str(f"{instrument.id}-1-MINUTE-LAST-EXTERNAL")
 
         class _ReplayConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
@@ -104,11 +111,11 @@ class NautilusEngine:
             else None
         )
         engine.add_venue(
-            venue=Venue("BINANCE"),
+            venue=venue,
             oms_type=OmsType.NETTING,
             account_type=AccountType.MARGIN,
-            base_currency=USDT,
-            starting_balances=[Money(self.starting_balance, USDT)],
+            base_currency=currency,
+            starting_balances=[Money(self.starting_balance, currency)],
             fill_model=fill_model,
         )
         engine.add_instrument(instrument)
@@ -150,3 +157,38 @@ class NautilusEngine:
 def _parse_commission(cell: object) -> float:
     m = _COMMISSION_RE.search(str(cell))
     return float(m.group(1)) if m else 0.0
+
+
+# Known crypto bases -> Nautilus test instruments (USDT-quoted Binance pairs).
+_CRYPTO_PROVIDERS = {"BTC": "btcusdt_binance", "ETH": "ethusdt_binance", "ADA": "adausdt_binance"}
+
+
+def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
+    """Map a ``<market>.<kind>.<code>`` symbol to a Nautilus instrument.
+
+    ``None`` defaults to BTC/USDT (back-compat). crypto.spot uses the known
+    USDT-quoted test pairs; us.stock builds an Equity (USD, whole shares); fx.spot
+    a CurrencyPair. Venue and quote currency are read off the returned instrument."""
+    from nautilus_trader.test_kit.providers import TestInstrumentProvider
+
+    if symbol is None:
+        return TestInstrumentProvider.btcusdt_binance()
+    parts = symbol.split(".")
+    if len(parts) != 3:
+        raise ValueError(f"NautilusEngine: cannot parse symbol {symbol!r}")
+    market, kind, code = parts
+    market_full = f"{market}.{kind}"
+    if market_full == "crypto.spot":
+        base = code.split("/")[0].upper()
+        if base not in _CRYPTO_PROVIDERS:
+            raise ValueError(
+                f"NautilusEngine: crypto {base} not in {sorted(_CRYPTO_PROVIDERS)} "
+                "(extend _CRYPTO_PROVIDERS or build a CurrencyPair)"
+            )
+        return getattr(TestInstrumentProvider, _CRYPTO_PROVIDERS[base])()
+    if market_full == "us.stock":
+        return TestInstrumentProvider.equity(symbol=code, venue="XNAS")
+    if market_full == "fx.spot":
+        pair = code if "/" in code else f"{code[:3]}/{code[3:]}"
+        return TestInstrumentProvider.default_fx_ccy(pair)
+    raise ValueError(f"NautilusEngine: no instrument mapping for {market_full!r}")

@@ -11,26 +11,26 @@ import pytest
 
 pytest.importorskip("nautilus_trader")
 
-from quant.backtest.nautilus_engine import NautilusEngine  # noqa: E402
-from quant.strategy.base import Signal, Strategy  # noqa: E402
+from quant.backtest.nautilus_engine import NautilusEngine
+from quant.strategy.base import Signal, Strategy
 
 
 class _BuyHold(Strategy):
     name = "buyhold"
 
     def signals(self, bars: pd.DataFrame) -> Signal:
-        n = len(bars)
         entries = pd.Series(False, index=bars.index)
         entries.iloc[1] = True  # enter on the 2nd bar, never exit
         exits = pd.Series(False, index=bars.index)
         return Signal(long_entries=entries, long_exits=exits)
 
 
-def _rising_bars(n: int = 30) -> pd.DataFrame:
+def _rising_bars(n: int = 30, lo: float = 40000.0, hi: float = 44000.0) -> pd.DataFrame:
     idx = pd.date_range("2024-01-01", periods=n, freq="1min", tz="UTC")
-    px = np.linspace(40000.0, 44000.0, n)
+    px = np.linspace(lo, hi, n)
+    eps = (hi - lo) / n * 0.1
     return pd.DataFrame(
-        {"ts": idx, "open": px, "high": px + 5, "low": px - 5, "close": px, "volume": 10.0}
+        {"ts": idx, "open": px, "high": px + eps, "low": px - eps, "close": px, "volume": 10.0}
     )
 
 
@@ -39,6 +39,27 @@ def test_runs_and_reflects_the_trade() -> None:
     assert len(res.equity) > 0
     # bought near 40k and held into 44k -> equity must rise
     assert res.equity.iloc[-1] > res.equity.iloc[0]
+
+
+def test_equity_symbol_runs() -> None:
+    # us.stock maps to a Nautilus Equity (USD, whole shares); buy-hold into a rise.
+    res = NautilusEngine().run(
+        _rising_bars(lo=100.0, hi=120.0), _BuyHold(), symbol="us.stock.AAPL", periods_per_year=252
+    )
+    assert res.equity.iloc[-1] > res.equity.iloc[0]
+
+
+def test_fx_symbol_runs() -> None:
+    # fx.spot maps to a Nautilus CurrencyPair; fx-scale prices.
+    res = NautilusEngine().run(
+        _rising_bars(lo=1.10, hi=1.16), _BuyHold(), symbol="fx.spot.EURUSD", periods_per_year=252
+    )
+    assert res.equity.iloc[-1] > res.equity.iloc[0]
+
+
+def test_unknown_market_raises() -> None:
+    with pytest.raises(ValueError):
+        NautilusEngine().run(_rising_bars(), _BuyHold(), symbol="foo.bar.BAZ")
 
 
 def test_slippage_reduces_equity() -> None:
