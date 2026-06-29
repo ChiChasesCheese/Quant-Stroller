@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from quant.macro.indicators import macro_risk_state, macro_vol_forecast
+from quant.macro.indicators import macro_risk_off_score, macro_risk_state, macro_vol_forecast
 from quant.portfolio.construction import vol_target
 
 
@@ -98,6 +98,35 @@ class MacroVolTarget:
         self.boost = float(boost)
         self.periods_per_year = int(periods_per_year)
         self.max_leverage = max_leverage
+
+    @classmethod
+    def from_macro(
+        cls,
+        term_spread_level: pd.Series,
+        vix: pd.Series,
+        credit_proxy: pd.Series,
+        *,
+        score_threshold: float = 0.5,
+        target_vol: float = 0.10,
+        window: int = 63,
+        boost: float = 0.5,
+        periods_per_year: int = 252,
+        max_leverage: float | None = None,
+    ) -> MacroVolTarget:
+        """Build straight from the macro inputs (mirrors `MacroRegimeOverlay.from_macro`).
+
+        The composite `macro_risk_off_score` in [0, 1] is thresholded into the boolean
+        risk-off state the forward forecast boosts on (unknown/NaN -> risk-on)."""
+        score = macro_risk_off_score(term_spread_level, vix, credit_proxy)
+        risk_off = (score >= score_threshold).fillna(False)
+        return cls(
+            risk_off,
+            target_vol=target_vol,
+            window=window,
+            boost=boost,
+            periods_per_year=periods_per_year,
+            max_leverage=max_leverage,
+        )
 
     def __call__(self, weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
         return self.apply(weights, bundle)
