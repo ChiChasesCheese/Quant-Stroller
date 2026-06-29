@@ -356,6 +356,31 @@ def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> 
     )
 
 
+@cli.command("intraday-accumulate")
+@click.option(
+    "--symbol",
+    "-s",
+    "symbols",
+    multiple=True,
+    required=True,
+    help="repeatable, e.g. -s crypto.spot.BTC/USDT",
+)
+@click.option("--timeframe", "-t", "timeframes", multiple=True, default=("5m",), show_default=True)
+@click.option(
+    "--lookback-days", default=None, type=int, help="override the per-timeframe request window"
+)
+def intraday_accumulate_cmd(
+    symbols: tuple[str, ...], timeframes: tuple[str, ...], lookback_days: int | None
+) -> None:
+    """Forward-accumulate intraday depth into the local IntradayStore (run on a schedule)."""
+    from quant.data.intraday_accumulate import accumulate
+
+    cov = accumulate(list(symbols), list(timeframes), lookback_days=lookback_days)
+    for c in cov:
+        span = f"{c.start.date()} -> {c.end.date()}" if c.start and c.end else "(empty)"
+        click.echo(f"  {c.symbol:24s} {c.timeframe:4s} {c.rows:>8d} bars  {span}")
+
+
 def main() -> None:
     cli(standalone_mode=True)
 

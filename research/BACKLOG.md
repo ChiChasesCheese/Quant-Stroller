@@ -159,6 +159,8 @@ _2026-06-28 更新。_
 
 **日内的两道墙(给后续)**:① 数据深度——1m≈120天/5m≈10个月,样本饥饿,需前向累积(`load_bars` cache-first 已支持,routine 每轮累积)或 R2;② 成本墙——per-minute 信号必死(smoke −188 Sharpe),只有低换手(≤1 trade/day)有戏,且防偷看要比日线严三倍(fill/点差/延迟)。**别再做 per-minute 微结构变体**,除非有 tick 级数据 + 真实撮合。
 
+- [x] **前向累积 routine(2026-06-29,DONE)**:`quant.data.intraday_accumulate.accumulate(symbols, timeframes)` + CLI `quant intraday-accumulate -s crypto.spot.BTC/USDT -t 5m`。薄封装 cache-first `load_bars` 入 `IntradayStore`,每次跑把最新 bar 追加、coverage 向前棘轮。已实测:本地已累积 **82,727 根 5m BTC(2025-09→今)**。**低换手候选(≤1 trade/day)现已解锁**——但 10 个月深度仍不够过 DSR(墙①未消),真·候选研究等深度继续累积/上 R2 后再做,别用 10mo 出"确认"结论。
+
 _2026-06-28 更新。_
 
 ## A股数据层 + 远程 fornax 架构(2026-06-29 落地,重大新品类)
