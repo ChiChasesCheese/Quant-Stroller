@@ -187,4 +187,9 @@ _2026-06-28 更新。_
 - **裁决**:5 个全 REJECT 严格验收(无一 Sharpe≥1.0)。但 **PEAD 是真 lead**:0.74、扛 2× 成本、低 DD,DSR P=0.88(差 0.07,且是"试5个"的诚实 haircut——PEAD 是强先验异象,confirmatory 而非 data-mined,焦点化后大概率过)。**下一步聚焦 PEAD**:① 用标准 SUE(标准化超预期)替代裸 YoY;② event-time 持仓(pubDate 起 60d);③ long-only 可部署版(A股难融券做空);④ forward OOS。这是 5 个里唯一值得做成 PR 的。
 - **教训**:A股低换手基本面(PEAD/质量)> 量价因子(反转/换手/低波 L/S 在此 universe 全负或弱)。量价 L/S 的巨大 DD(-60%)源于 A股风格剧烈轮动(2015 小盘泡沫 / 2017 / 2021 切换)的因子崩溃。**A股真机会在基本面 + 事件驱动,不在量价 L/S。**
 
+**工程化/风控消融(`cn_factors_refined_e2e.py` + `cn_pead_variants_e2e.py`,2026-06-29)** —— 回答"为啥 DD 高 / 工程化是否更好":
+- **DD 高的三因**:① 裸因子是隐含**行业赌注**(行业中性化把换手率 DD 从 -62%→-39%);② **naive vol-target 加杠杆**会撬高 DD(低波组合被 lever 到 3x 够目标波动→崩,这是第一版 refined 反而更差的元凶);③ 20 年穿越 2008/2015 巨震,单因子 L/S 本就吃 -30%+。
+- **工程化是因子相关的,不能无脑套**(PEAD 5 变体消融):**只降杠杆**(vol-target 仅缩不撬)PEAD 0.74→**0.79**、DD -29%→**-26%**(双改善 ✓);winsor 无效(盈余同比不靠异常值);**行业中性对 PEAD 倒退**(0.74→0.52,剥真信号);**纯多头崩**(0.11,A股长期 beta≈0 但巨震,多头被淹没→L/S 才对)。
+- **refined lead = PEAD「裸 L/S + 只降杠杆」:OOS Sharpe 0.79、MaxDD -25.6%、Sortino 1.17、扛 2× 成本、20y +127%、72d 持仓。** DSR P=0.90(5-trial haircut;PEAD 是 confirmatory 强先验异象,若作 pre-registered 单假设 n_trials=1 大概率过)。**这是 repo 目前最强的 A股 lead,值得做成 PR**:下一步用标准 SUE(标准化超预期)替裸 YoY + event-time 持仓 + forward OOS。
+
 _2026-06-29 更新。_
