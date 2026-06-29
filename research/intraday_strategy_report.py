@@ -78,7 +78,9 @@ def _rows() -> list[dict[str, object]]:
             _signal_fn, bundle, n_folds=5, embargo=SLOW, fee=TAKER_BPS / 1e4
         )
         vec_equity = (1.0 + vec).cumprod()
-        e2e = NautilusEngine(starting_balance=1_000_000).run(
+        # commission_bps pins the e2e fee to EXACTLY the vec taker (no reliance on the
+        # instrument-native fee) — both gates now use an identical cost basis.
+        e2e = NautilusEngine(starting_balance=1_000_000, commission_bps=TAKER_BPS).run(
             bars, SmaCrossover(fast=FAST, slow=SLOW), symbol=sym, periods_per_year=ppy
         )
         rows.append(

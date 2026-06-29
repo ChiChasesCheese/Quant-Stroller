@@ -34,11 +34,17 @@ class NautilusEngine:
         trade_fraction: float = 0.95,
         prob_slippage: float = 0.0,
         random_seed: int | None = None,
+        commission_bps: float | None = None,
     ) -> None:
         self.starting_balance = starting_balance
         self.trade_fraction = trade_fraction
         self.prob_slippage = prob_slippage
         self.random_seed = random_seed
+        # Per-fill commission (bps of notional) used in the reconstructed equity, so e2e
+        # cost is calibratable to your venue. ``None`` uses Nautilus's instrument-native
+        # fee (the test instruments charge ~10bps taker). The replay sizes off the
+        # constant starting balance, so this knob fully determines the cost in the result.
+        self.commission_bps = commission_bps
 
     def run(
         self,
@@ -139,7 +145,10 @@ class NautilusEngine:
             side = str(f["side"])
             qty = float(f["filled_qty"]) if "filled_qty" in f else float(f["quantity"])
             px = float(f["avg_px"])
-            comm = _parse_commission(f.get("commissions", "0"))
+            if self.commission_bps is not None:
+                comm = qty * px * self.commission_bps / 1e4
+            else:
+                comm = _parse_commission(f.get("commissions", "0"))
             events.setdefault(ts, []).append((side, qty, px, comm))
 
         equity = []

@@ -139,6 +139,12 @@ def symbols() -> None:
 @click.option("--fast", default=20, show_default=True)
 @click.option("--slow", default=50, show_default=True)
 @click.option("--cash", default=100_000.0, show_default=True)
+@click.option(
+    "--commission-bps",
+    default=None,
+    type=float,
+    help="Override per-fill commission (bps of notional); default uses the venue-native fee.",
+)
 def backtest(
     symbol: str,
     timeframe: str,
@@ -146,6 +152,7 @@ def backtest(
     fast: int,
     slow: int,
     cash: float,
+    commission_bps: float | None,
 ) -> None:
     """Run an execution-realistic backtest on stored bars (NautilusEngine)."""
     from quant.backtest.nautilus_engine import NautilusEngine
@@ -167,7 +174,7 @@ def backtest(
 
     ppy = 365 if sym.market == "crypto" else 252
     try:
-        result = NautilusEngine(starting_balance=cash).run(
+        result = NautilusEngine(starting_balance=cash, commission_bps=commission_bps).run(
             bars, strat, symbol=symbol, periods_per_year=ppy
         )
     except ModuleNotFoundError:

@@ -70,3 +70,24 @@ def test_slippage_reduces_equity() -> None:
     )
     # adverse slippage on the entry fill -> final equity no higher than the clean run
     assert slipped.equity.iloc[-1] <= clean.equity.iloc[-1]
+
+
+def test_commission_bps_reduces_equity() -> None:
+    # commission_bps overrides the per-fill fee used in the reconstructed equity;
+    # a higher fee must lower final equity (one buy fill in buy-hold).
+    bars = _rising_bars()
+    free = NautilusEngine(commission_bps=0.0).run(bars, _BuyHold(), periods_per_year=252)
+    charged = NautilusEngine(commission_bps=50.0).run(bars, _BuyHold(), periods_per_year=252)
+    assert charged.equity.iloc[-1] < free.equity.iloc[-1]
+
+
+def test_commission_bps_magnitude_matches_notional() -> None:
+    # the charged commission on the single buy ≈ notional * bps; 100bps costs ~2x 50bps.
+    bars = _rising_bars()
+    c50 = NautilusEngine(commission_bps=50.0).run(bars, _BuyHold(), periods_per_year=252)
+    c100 = NautilusEngine(commission_bps=100.0).run(bars, _BuyHold(), periods_per_year=252)
+    free = NautilusEngine(commission_bps=0.0).run(bars, _BuyHold(), periods_per_year=252)
+    # position size is independent of the fee, so the final-equity gap == commission charged
+    drag50 = free.equity.iloc[-1] - c50.equity.iloc[-1]
+    drag100 = free.equity.iloc[-1] - c100.equity.iloc[-1]
+    assert drag100 == pytest.approx(2 * drag50, rel=0.05)
