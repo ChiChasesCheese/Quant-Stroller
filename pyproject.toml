@@ -41,6 +41,13 @@ ml = [
 qlib = [
     "pyqlib>=0.9.3",
 ]
+# Indicator libraries for porting freqtrade-style strategies (Ichimoku, EMA, ATR, ...).
+# ta-lib needs the TA-Lib C library present at build time (`brew install ta-lib`);
+# kept as an optional extra so the core install stays C-lib-free.
+ta = [
+    "ta-lib>=0.6",
+    "technical>=1.5",
+]
 app = [
     "streamlit>=1.32",
     "plotly>=5.20",
