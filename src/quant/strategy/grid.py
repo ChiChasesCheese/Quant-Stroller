@@ -17,8 +17,8 @@ Boundary behavior:
   - price ≤ lower: target = full (buy the deepest dip)
   - price ≥ upper: target = 0 (cap drawdown on blow-off tops)
 
-The strategy exposes ``target_shares(bars, cash)`` rather than discrete
-entries/exits — the ``GridEngine`` consumes it directly.
+The strategy exposes ``target_shares(bars, cash)`` (a multi-tier target) as well as
+discrete ``signals()``; run it through a canonical engine via ``engine_for``.
 """
 
 from __future__ import annotations
@@ -84,8 +84,8 @@ class GridStrategy(Strategy):
     def signals(self, bars: pd.DataFrame) -> Signal:
         """Boolean projection — long when any grid is held, flat otherwise.
 
-        Loses the multi-tier nature of a grid, so prefer ``GridEngine`` for
-        accurate backtests. Provided only for Strategy ABC compliance / smoke tests.
+        Loses the multi-tier nature of a grid (use ``target_shares`` for the graded
+        position). Provided for Strategy ABC compliance / running through an engine.
         """
         tgt = self.target_shares(bars, cash=1.0)
         long = tgt > 0
