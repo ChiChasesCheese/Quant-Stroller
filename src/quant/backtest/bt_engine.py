@@ -20,9 +20,17 @@ class BTEngine:
     an extra data column, so strategies remain engine-agnostic.
     """
 
-    def __init__(self, init_cash: float = 100_000.0, commission_bps: float = 2.0) -> None:
+    def __init__(
+        self,
+        init_cash: float = 100_000.0,
+        commission_bps: float = 2.0,
+        slippage_perc: float = 0.0,
+    ) -> None:
         self.init_cash = init_cash
         self.commission = commission_bps / 10_000
+        # Percentage slippage applied to every fill (backtrader set_slippage_perc) —
+        # the event-driven fidelity cross-check for the vectorized intraday path.
+        self.slippage_perc = slippage_perc
 
     def run(
         self, bars: pd.DataFrame, strategy: Strategy, periods_per_year: int = 252
@@ -56,6 +64,8 @@ class BTEngine:
         cerebro.addstrategy(_Strat)
         cerebro.broker.set_cash(self.init_cash)
         cerebro.broker.setcommission(commission=self.commission)
+        if self.slippage_perc:
+            cerebro.broker.set_slippage_perc(perc=self.slippage_perc)
         result = cerebro.run()
         strat = result[0]
 

@@ -15,7 +15,11 @@ from typing import Protocol
 
 import pandas as pd
 
-from quant.experiment.splits import purged_embargo_split
+# NOTE: ``purged_embargo_split`` is imported lazily inside ``oos_returns`` rather than
+# at module level. ``quant.experiment`` eagerly imports ``harness`` (which imports this
+# module), so a top-level import here creates an order-dependent circular import when
+# ``quant.backtest.engine`` is the first module loaded. The lazy import keeps this
+# module standalone-importable (e.g. by ``intraday_engine``) without changing behavior.
 
 SignalFn = Callable[[dict[str, pd.DataFrame]], pd.DataFrame]
 
@@ -66,6 +70,8 @@ class VectorEngine:
         panel the same-day asset returns aligned to those weights; concatenated over
         folds they feed ``trades_from_weights`` for trade-quality stats. No lookahead.
         """
+        from quant.experiment.splits import purged_embargo_split
+
         close = bundle["close"]
         pieces: list[pd.Series] = []
         weight_pieces: list[pd.DataFrame] = []
