@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
+from quant.alpha.cross_section import low_vol_long as _low_vol_long
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.backtest.report import format_report
 from quant.core.clock import daily_periods_per_year
@@ -34,27 +34,9 @@ VOL_LB, FRAC = 60, 0.2
 
 
 def low_vol_long(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Long-only: hold the lowest-trailing-vol quintile, equal weight, rebalanced monthly."""
-    close = bundle["close"]
-    vol = close.pct_change(fill_method=None).rolling(VOL_LB).std()
-    idx = close.index
-    # Rebalance on the FIRST trading day of each month — detected from the prior bar's month
-    # (month change), so it's strictly causal and does not shift when future bars are truncated
-    # (a "last day of month" max would, and the truncation-invariance gate flags that).
-    per = pd.PeriodIndex(idx, freq="M")
-    is_reb = np.empty(len(idx), dtype=bool)
-    is_reb[0] = True
-    is_reb[1:] = per[1:] != per[:-1]
-    w = pd.DataFrame(np.nan, index=idx, columns=close.columns)
-    for i in np.flatnonzero(is_reb):
-        v = vol.iloc[i].dropna()
-        if len(v) < 20:
-            continue
-        k = max(1, int(len(v) * FRAC))
-        row = pd.Series(0.0, index=close.columns)
-        row[v.nsmallest(k).index] = 1.0 / k  # equal-weight the calmest names (100% long)
-        w.iloc[i] = row
-    return w.ffill().fillna(0.0)
+    """The market-agnostic low-vol factor (quant.alpha.cross_section) on this panel's close —
+    same code path a US run would take; only the panel builder differs."""
+    return _low_vol_long(bundle["close"], lookback=VOL_LB, frac=FRAC)
 
 
 def _bh(close: pd.DataFrame, ppy: int) -> BacktestResult:
@@ -71,19 +53,33 @@ def main() -> None:
     bh = _bh(close, ppy)
     print(f"\n{'strategy':<38}{'Sharpe':>8}{'CAGR':>8}{'MaxDD':>8}")
     print("-" * 62)
-    print(f"{'Buy&Hold equal-weight index':<38}{bh.sharpe:>8.2f}"
-          f"{100 * bh.summary().get('cagr', 0):>7.1f}%{100 * bh.max_drawdown:>7.1f}%")
+    print(
+        f"{'Buy&Hold equal-weight index':<38}{bh.sharpe:>8.2f}"
+        f"{100 * bh.summary().get('cagr', 0):>7.1f}%{100 * bh.max_drawdown:>7.1f}%"
+    )
 
     res = run_experiment(
-        low_vol_long, {"close": close}, family="cn_lowvol", lookback=VOL_LB, holding=21,
-        n_trials=2, fee_bps=FEE_BPS, ledger_root=LEDGER, market="cn.stock", exp_id="cn_lowvol",
+        low_vol_long,
+        {"close": close},
+        family="cn_lowvol",
+        lookback=VOL_LB,
+        holding=21,
+        n_trials=2,
+        fee_bps=FEE_BPS,
+        ledger_root=LEDGER,
+        market="cn.stock",
+        exp_id="cn_lowvol",
         construct=MarketStructure.from_market("cn.stock").as_construct(),
     )
     m = res.detail["metrics"]
-    print(f"{'Low-vol long-only':<38}{res.sharpe:>8.2f}"
-          f"{100 * m.get('cagr', 0):>7.1f}%{100 * res.detail['max_dd']:>7.1f}%  verdict={res.verdict}")
-    print(f"\nannualization (market=cn.stock): {ppy}/yr | trade_mode:",
-          next((g.message for g in res.gates if g.name == "trade_mode"), "n/a"))
+    print(
+        f"{'Low-vol long-only':<38}{res.sharpe:>8.2f}"
+        f"{100 * m.get('cagr', 0):>7.1f}%{100 * res.detail['max_dd']:>7.1f}%  verdict={res.verdict}"
+    )
+    print(
+        f"\nannualization (market=cn.stock): {ppy}/yr | trade_mode:",
+        next((g.message for g in res.gates if g.name == "trade_mode"), "n/a"),
+    )
     print("\n" + format_report(res))
 
 
