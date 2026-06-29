@@ -17,12 +17,46 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import StrEnum
 
 import pandas as pd
 
 from quant.config import market_config
 
 ConstructFn = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
+
+
+class TradeMode(StrEnum):
+    """The directionality a signal trades — the configurable knob (freqtrade's ``can_short``).
+
+    A strategy declares its intent; a market declares what it supports (``allow_short``). The
+    experiment layer checks the two *up front* (see ``trade_mode_gate``) instead of silently
+    dropping shorts and leaving you to discover the un-tradeable headline after the fact."""
+
+    LONG_ONLY = "long_only"
+    LONG_SHORT = "long_short"
+    SHORT_ONLY = "short_only"
+
+
+def weights_mode(weights: pd.DataFrame, *, tol: float = 1e-9) -> TradeMode:
+    """Classify the directionality a (date x asset) weight panel actually uses."""
+    arr = weights.to_numpy()
+    has_long = bool((arr > tol).any())
+    has_short = bool((arr < -tol).any())
+    if has_long and has_short:
+        return TradeMode.LONG_SHORT
+    if has_short:
+        return TradeMode.SHORT_ONLY
+    return TradeMode.LONG_ONLY
+
+
+def short_gross_fraction(weights: pd.DataFrame, *, tol: float = 1e-9) -> float:
+    """Fraction of gross exposure that is short — how much of the book a no-short market drops."""
+    gross = float(weights.abs().to_numpy().sum())
+    if gross <= tol:
+        return 0.0
+    short = float(weights.clip(upper=0.0).abs().to_numpy().sum())
+    return short / gross
 
 
 @dataclass(frozen=True)
@@ -42,6 +76,17 @@ class MarketStructure:
             price_limit_pct=trading.get("price_limit_pct"),
             same_day_resell=bool(trading.get("same_day_resell", True)),
         )
+
+    @property
+    def max_mode(self) -> TradeMode:
+        """The most permissive directionality this market allows."""
+        return TradeMode.LONG_SHORT if self.allow_short else TradeMode.LONG_ONLY
+
+    def supports(self, mode: TradeMode) -> bool:
+        """Whether a signal trading ``mode`` is achievable here (shorting needs ``allow_short``)."""
+        if mode in (TradeMode.LONG_SHORT, TradeMode.SHORT_ONLY):
+            return self.allow_short
+        return True
 
     def enforce(self, weights: pd.DataFrame, close: pd.DataFrame) -> pd.DataFrame:
         """Constrain a (date x asset) weight panel to what this market actually allows.

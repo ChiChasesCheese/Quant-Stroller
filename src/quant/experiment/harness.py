@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -13,6 +13,7 @@ import pandas as pd
 from quant.backtest.engine import BacktestEngine, SignalFn, VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
+from quant.core.market_structure import MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
 from quant.experiment.gates import (
@@ -20,6 +21,7 @@ from quant.experiment.gates import (
     crowding_warn,
     data_quality_gate,
     deflated_sharpe_gate,
+    trade_mode_gate,
     truncation_invariance_gate,
 )
 
@@ -57,6 +59,9 @@ def run_experiment(
     exp_id: str | None = None,
     construct: ConstructFn | None = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
+    market: str | None = None,
+    declared_mode: TradeMode | None = None,
+    hedge_cols: Sequence[str] = (),
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     embargo = max(int(lookback), int(holding))
@@ -79,6 +84,18 @@ def run_experiment(
         data_quality_gate(close),
         truncation_invariance_gate(effective_signal, bundle),
     ]
+    # capability awareness: if a market is named, sense up front whether the (post-construct)
+    # signal's direction is achievable there — shorting a no-short market FAILs instead of
+    # silently collapsing to long-only and leaving an un-tradeable L/S headline.
+    if market is not None:
+        gates.append(
+            trade_mode_gate(
+                effective_signal(bundle),
+                MarketStructure.from_market(market),
+                declared=declared_mode,
+                hedge_cols=hedge_cols,
+            )
+        )
 
     oos, oos_weights, oos_asset_rets = engine.oos_returns(
         effective_signal, bundle, n_folds=n_folds, embargo=embargo, fee=fee

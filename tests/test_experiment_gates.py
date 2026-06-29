@@ -3,12 +3,46 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from quant.core.market_structure import MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment.gates import (
     GateResult,
     data_quality_gate,
+    trade_mode_gate,
     truncation_invariance_gate,
 )
+
+
+def _w2(rows: list[list[float]], cols: list[str]) -> pd.DataFrame:
+    idx = pd.date_range("2024-01-01", periods=len(rows), freq="D", tz="UTC")
+    return pd.DataFrame(rows, index=idx, columns=cols)
+
+
+def test_trade_mode_gate_fails_short_on_no_short_market() -> None:
+    w = _w2([[1.0, -1.0], [1.0, -1.0]], ["A", "B"])
+    g = trade_mode_gate(w, MarketStructure(allow_short=False))
+    assert g.severity is Severity.FAIL
+    assert g.detail["short_gross_frac"] == 0.5
+
+
+def test_trade_mode_gate_ok_long_only_and_short_market() -> None:
+    long_only = _w2([[1.0, 0.0], [0.0, 1.0]], ["A", "B"])
+    assert trade_mode_gate(long_only, MarketStructure(allow_short=False)).severity is Severity.OK
+    ls = _w2([[1.0, -1.0]], ["A", "B"])
+    assert trade_mode_gate(ls, MarketStructure(allow_short=True)).severity is Severity.OK
+
+
+def test_trade_mode_gate_hedge_cols_exempt() -> None:
+    w = _w2([[1.0, -1.0]], ["A", "INDEX"])  # long stock A + short INDEX hedge
+    cn = MarketStructure(allow_short=False)
+    assert trade_mode_gate(w, cn).severity is Severity.FAIL  # INDEX short counted -> flagged
+    assert trade_mode_gate(w, cn, hedge_cols=["INDEX"]).severity is Severity.OK  # hedge exempt
+
+
+def test_trade_mode_gate_declared_mismatch_warns() -> None:
+    ls = _w2([[1.0, -1.0]], ["A", "B"])
+    g = trade_mode_gate(ls, MarketStructure(allow_short=True), declared=TradeMode.LONG_ONLY)
+    assert g.severity is Severity.WARN
 
 
 def _panel(n: int = 120, cols: int = 4, seed: int = 0) -> pd.DataFrame:

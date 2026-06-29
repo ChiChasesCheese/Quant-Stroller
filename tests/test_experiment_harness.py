@@ -30,6 +30,13 @@ def leaky_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
 
+def long_short_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    r = bundle["close"].pct_change(20, fill_method=None)
+    hi = (r.rank(axis=1, ascending=False) <= 2).astype(float)
+    lo = (r.rank(axis=1, ascending=True) <= 2).astype(float)
+    return (hi / 2 - lo / 2).fillna(0.0)  # long winners, short losers
+
+
 def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
         momentum_weights,
@@ -99,3 +106,47 @@ def test_harness_rejects_corrupt_data(tmp_path) -> None:  # type: ignore[no-unty
     )
     assert res.verdict == "REJECT"
     assert any(g.name == "data_quality" and g.severity.value == "fail" for g in res.gates)
+
+
+def test_harness_market_flags_unshortable_shorts(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # naming a no-short market makes the harness reject a long/short signal up front
+    res = run_experiment(
+        long_short_weights,
+        {"close": _panel()},
+        family="ls",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+        market="cn.stock",
+    )
+    assert res.verdict == "REJECT"
+    assert any(g.name == "trade_mode" and g.severity.value == "fail" for g in res.gates)
+
+
+def test_harness_market_ok_for_long_only(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+        market="cn.stock",
+    )
+    tm = [g for g in res.gates if g.name == "trade_mode"]
+    assert tm and tm[0].severity.value == "ok"
+
+
+def test_harness_no_market_skips_trade_mode_gate(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    res = run_experiment(
+        long_short_weights,
+        {"close": _panel()},
+        family="ls",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    assert not any(g.name == "trade_mode" for g in res.gates)  # opt-in: no market -> no check

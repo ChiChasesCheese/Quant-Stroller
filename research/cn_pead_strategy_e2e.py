@@ -11,7 +11,7 @@ Why this design (vs the earlier raw-L/S research):
     beta -> market-neutral. We model the hedge as a synthetic equal-weight INDEX column that
     is exempt from the single-stock no-short rule.
   - FRICTIONS: MarketStructure.from_market("cn.stock") enforces no-single-stock-short +
-    price-limit (limit-up/down = no fill) + T+1 on the STOCK leg, causally, inside the gate.
+    price-limit (limit-up/down = no fill) + T+1 on the stock_cols leg, causally, inside the gate.
   - de-lever only (vol-target that shrinks when hot, never levers a calm book up).
 
     scripts/fornax 'python research/cn_pead_strategy_e2e.py'
@@ -110,14 +110,14 @@ def main() -> None:
     index_px = 100 * (1 + ew_ret).cumprod()
     close_h = close.copy()
     close_h["INDEX"] = index_px
-    STOCK = cols  # stock columns (exclude INDEX)
+    stock_cols = cols  # stock columns (exclude INDEX)
 
     ms = MarketStructure.from_market("cn.stock")
     print(f"market-structure cn.stock: allow_short={ms.allow_short} price_limit={ms.price_limit_pct} same_day_resell={ms.same_day_resell}")
 
     def make_signal(score: pd.DataFrame):
         def sig(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            sc = score.reindex_like(b["close"][STOCK])
+            sc = score.reindex_like(b["close"][stock_cols])
             me = _month_end(b["close"].index)
             w = pd.DataFrame(np.nan, index=b["close"].index, columns=b["close"].columns)
             for i in np.flatnonzero(me):
@@ -134,15 +134,18 @@ def main() -> None:
 
     def construct(w: pd.DataFrame, b: dict[str, pd.DataFrame]) -> pd.DataFrame:
         w2 = w.copy()
-        w2[STOCK] = ms.enforce(w[STOCK], b["close"][STOCK])  # no single-stock short + price-limit + T+1
+        w2[stock_cols] = ms.enforce(w[stock_cols], b["close"][stock_cols])  # no single-stock short + price-limit + T+1
         out = vol_target(w2, b["close"].pct_change(fill_method=None), target_vol=0.12)
         g0, g1 = w2.abs().sum(axis=1), out.abs().sum(axis=1)
         return out.mul((g0 / g1).clip(upper=1.0).fillna(1.0), axis=0).fillna(0.0)  # de-lever only
 
     def run(label, score, bundle, n_trials, fee, exp):
+        # market="cn.stock" turns on capability-awareness; hedge_cols exempts the index-futures
+        # leg (a different, shortable market) from the single-stock no-short check.
         res = run_experiment(make_signal(score), bundle, family="cn_pead_strategy", lookback=1,
                              holding=21, n_trials=n_trials, fee_bps=fee, periods_per_year=252,
-                             construct=construct, ledger_root=LEDGER, exp_id=exp)
+                             construct=construct, ledger_root=LEDGER, exp_id=exp,
+                             market="cn.stock", hedge_cols=["INDEX"])
         m = res.detail["metrics"]
         print(f"  {label:<34}{res.sharpe:>7.2f}{100*m.get('cagr',0):>8.1f}%{100*res.detail['max_dd']:>8.1f}%"
               f"{m.get('sortino',0):>8.2f}  DSR={[g.detail for g in res.gates if g.name=='deflated_sharpe']}")
@@ -152,7 +155,7 @@ def main() -> None:
     sue = _sue_panel(idx, cols, standardize=True)
     bundle = {"close": close_h}
 
-    print("\n=== deployable market-neutral PEAD (long top-SUE basket − index hedge), cn.stock frictions ===")
+    print("\n=== deployable market-neutral PEAD (long top-SUE basket - index hedge), cn.stock frictions ===")
     print(f"  {'variant':<34}{'Sharpe':>7}{'CAGR':>8}{'MaxDD':>8}{'Sortino':>8}")
     run("raw YoY  @10bps  (n_trials=10)", yoy, bundle, 10, 10.0, "pead_yoy_full")
     run("firm SUE @10bps  (n_trials=10)", sue, bundle, 10, 10.0, "pead_sue_full")

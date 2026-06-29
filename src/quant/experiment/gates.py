@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -10,6 +10,12 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from quant.core.market_structure import (
+    MarketStructure,
+    TradeMode,
+    short_gross_fraction,
+    weights_mode,
+)
 from quant.data.quality import Severity
 from quant.experiment.ledger import load_ledger
 from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
@@ -98,6 +104,44 @@ def deflated_sharpe_gate(
         f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
         {"sharpe": sr, "prob": prob, "n_trials": n_trials, "benchmark_sr": benchmark},
     )
+
+
+def trade_mode_gate(
+    weights: pd.DataFrame,
+    market: MarketStructure,
+    *,
+    declared: TradeMode | None = None,
+    hedge_cols: Sequence[str] = (),
+    tol: float = 1e-9,
+) -> GateResult:
+    """Sense up front whether a signal's directionality is achievable in this market.
+
+    Single-name shorting is impossible in some markets (A-shares); a strategy that shorts there
+    silently collapses to long-only, so its backtested L/S headline is a fiction you only catch
+    after building it. This gate checks the (post-construct) weights against the market's
+    capability and FAILs if they short where the market can't — the harness flags it instead.
+    ``hedge_cols`` (e.g. an index-futures hedge leg traded in a *different*, shortable market)
+    are excluded from the single-name short check. If ``declared`` is given, a mismatch between
+    the declared and actually-traded direction is a WARN."""
+    w = weights.drop(columns=[c for c in hedge_cols if c in weights.columns], errors="ignore")
+    used = weights_mode(w, tol=tol)
+    if not market.supports(used):
+        frac = short_gross_fraction(w, tol=tol)
+        return GateResult(
+            "trade_mode",
+            Severity.FAIL,
+            f"signal is {used.value} but this market is {market.max_mode.value} only: "
+            f"{frac:.0%} of gross is short and not tradeable — L/S headline unachievable",
+            {"used": used.value, "market_max": market.max_mode.value, "short_gross_frac": frac},
+        )
+    if declared is not None and used != declared:
+        return GateResult(
+            "trade_mode",
+            Severity.WARN,
+            f"signal trades {used.value} but declared {declared.value}",
+            {"used": used.value, "declared": declared.value},
+        )
+    return GateResult("trade_mode", Severity.OK, f"{used.value}, supported", {"used": used.value})
 
 
 def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateResult:

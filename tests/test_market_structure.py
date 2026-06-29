@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pandas as pd
 
-from quant.core.market_structure import MarketStructure, enforce_t_plus_1_intraday
+from quant.core.market_structure import (
+    MarketStructure,
+    TradeMode,
+    enforce_t_plus_1_intraday,
+    short_gross_fraction,
+    weights_mode,
+)
 
 
 def _close(vals: list[float]) -> pd.DataFrame:
@@ -82,3 +88,31 @@ def test_t_plus_1_intraday_noop_on_daily() -> None:
     w = _w([1.0, 0.0, 1.0], close.index)  # daily: each bar its own day -> no constraint
     out = enforce_t_plus_1_intraday(w, close.index)
     assert out["A"].tolist() == [1.0, 0.0, 1.0]
+
+
+def _wide(rows: list[list[float]]) -> pd.DataFrame:
+    idx = pd.date_range("2024-01-01", periods=len(rows), freq="D", tz="UTC")
+    return pd.DataFrame(rows, index=idx, columns=["A", "B"])
+
+
+def test_weights_mode_classifies_direction() -> None:
+    assert weights_mode(_wide([[1.0, 0.0], [0.0, 1.0]])) is TradeMode.LONG_ONLY
+    assert weights_mode(_wide([[1.0, -1.0], [-1.0, 1.0]])) is TradeMode.LONG_SHORT
+    assert weights_mode(_wide([[-1.0, 0.0], [0.0, -1.0]])) is TradeMode.SHORT_ONLY
+    assert weights_mode(_wide([[0.0, 0.0]])) is TradeMode.LONG_ONLY  # flat = no shorts
+
+
+def test_market_supports_modes() -> None:
+    cn, us = MarketStructure(allow_short=False), MarketStructure(allow_short=True)
+    assert cn.max_mode is TradeMode.LONG_ONLY
+    assert us.max_mode is TradeMode.LONG_SHORT
+    assert cn.supports(TradeMode.LONG_ONLY)
+    assert not cn.supports(TradeMode.LONG_SHORT)
+    assert not cn.supports(TradeMode.SHORT_ONLY)
+    assert us.supports(TradeMode.LONG_SHORT)
+
+
+def test_short_gross_fraction() -> None:
+    assert short_gross_fraction(_wide([[1.0, -1.0]])) == 0.5  # gross 2, short 1
+    assert short_gross_fraction(_wide([[1.0, 1.0]])) == 0.0  # all long
+    assert short_gross_fraction(_wide([[0.0, 0.0]])) == 0.0  # flat (no div-by-zero)
