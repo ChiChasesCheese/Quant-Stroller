@@ -2,6 +2,18 @@
 
 本轮纪律的核心变化（相对早期版本）：**接受标准收紧**，**跨轮记忆走 `research/BACKLOG.md`**，**禁止靠"低相关分散器"或"单标的精选"刷过验收**。读完整份再动手。
 
+========== 执行环境（新架构：本地 Claude × 远程 fornax） ==========
+
+本 routine 现在跑在「本地编排 / 远程算力」混合模型上：Claude 在本机，**数据与计算在借来的 fornax 服务器**（SSH 别名 `chi-chenheng` = `152.136.38.232:10083`）。务必遵守隔离铁律（**借的机器，别污染别人**）。
+
+- **工作循环**：本地编辑 `~/Code/quant` → `git push fornax main`（代码秒同步到远程 `~/workspace/zc/quant`，`updateInstead` 自动检出）→ `scripts/fornax '<cmd>'` 远程执行（封装了同步+在 zc 环境/后4卡/框架目录跑）。
+- **环境**：远程用 **conda `zc`**，**不是 uv**（远程没装 uv）。所有 `uv run X` 在远程换成 `~/miniconda3/bin/conda run -n zc X` —— 非交互 SSH 不 source `.bashrc`、`conda` 不在 PATH，**必须用全路径**。
+- **GPU**：8× RTX 3090，**只用后 4 张** → `export CUDA_VISIBLE_DEVICES=4,5,6,7`。长任务走 tmux + 日志轮询，别占着 SSH（这台 SSH 偶发慢）。
+- **凭证（已配齐 = 本地权限）**：远程已有 `.env`（API keys）+ gh/git 鉴权 + 仓库 `origin` → routine 可在远程 `git push -u origin <branch>` + `gh pr create`。
+- **铁律**：只写 `~/workspace/zc`；`~/dataset`、`/mnt/alan`、别人目录、别的 conda 环境一律**只读/不碰**；不 sudo；不动全局 git/conda 配置。完整协议见全局 `~/.claude/CLAUDE.md`。
+
+**【新数据：A股 —— 重大解锁】** fornax `~/dataset/cn_stock`（jqdata，只读）含：**5511 股**日线 OHLC（2005→2026，带复权 `factor` / 停牌 `paused` / 涨跌停 `high_limit·low_limit` / 成交额 `money`）、**财务三表**（income/balance/cash_flow/indicator）、**PIT 指数成分**（HS300/ZZ500/ZZ1000/SZ50，date+code）、行业（SW L1）。这**直接解锁** BACKLOG 里一批 data-gated 题（**BAB、横截面 52周高点、残差动量、PEAD、Quality/Value**）—— A股同时具备横截面广度 + 基本面 + 去幸存者 universe，是比美股镜像更干净的横截面研究场。**A股是合格的传统市场主锚**（与 US stock / FX 并列，远优于 crypto）。读法见 `research/cn_ashare_smoke_e2e.py`（PIT 成分 + 复权范本）；完整 `cn.stock` DataSource/Symbol 接入仍是 TODO（见 BACKLOG 基建）。
+
 ========== 第 0 步：读 BACKLOG（最高优先级，先做） ==========
 
 打开 `research/BACKLOG.md`。这是跨轮的唯一事实来源（done / rejected / todo）。
@@ -18,7 +30,7 @@
 
 ========== 阅读项目背景 ==========
 
-读 `CLAUDE.md` 理解四个核心 ABC（DataSource / Factor / Strategy / BaseBroker）、Symbol 体系（market.kind.code）、目录结构、测试约定、回测引擎（VBTEngine + BTEngine + PortfolioEngine）。然后扫 `src/quant/strategy/`、`src/quant/alpha/`、`src/quant/backtest/`、`src/quant/data/`、`tests/`。
+读 `CLAUDE.md` 理解四个核心 ABC（DataSource / Factor / Strategy / BaseBroker）、Symbol 体系（market.kind.code）、目录结构、测试约定、回测引擎（**新架构：`VectorEngine` 核心向量化研究引擎 + `NautilusEngine` 事件驱动保真闸门；VBTEngine/BTEngine/PortfolioEngine/GridEngine 已退役** —— 注意 main 已变，`run_experiment` 默认走 VectorEngine）。然后扫 `src/quant/strategy/`、`src/quant/alpha/`、`src/quant/backtest/`、`src/quant/data/`、`tests/`。
 
 第一件事是 `uv run pytest -q --collect-only | tail -30` 确认测试可 collect；如果有 ModuleNotFoundError，先报告。
 
@@ -33,7 +45,7 @@
 
 过去十年加密整体涨幅极端，任何 long-bias 策略在 BTC/ETH 上 Sharpe 都好看，这是 survivorship-bias-on-a-rocketship 不是真信号。所以：
 
-- **主验证市场只能是传统市场**：US stock（SPY、QQQ、IWM、AAPL、MSFT、JPM、XLF、XLE、XLK 等）和/或外汇（EUR/USD、USD/JPY、GBP/USD）。**至少包含 2 个传统市场标的。**
+- **主验证市场只能是传统市场**：US stock（SPY、QQQ、IWM、AAPL、MSFT、JPM、XLF、XLE、XLK 等）、外汇（EUR/USD、USD/JPY、GBP/USD）、**A股（cn_stock，fornax `~/dataset`，5511 股 + PIT 指数成分 + 财务三表 —— 横截面因子的首选场）**。**至少包含 2 个传统市场标的。** A股横截面因子用 PIT 成分（HS300/ZZ500…）做去幸存者 universe，别用当前名单套历史。
 - **加密只允许作为交叉验证 / robustness 证据**，不进接受标准的主表。
 - **VIX 等波动率指数不算独立股票市场**，只能辅助。
 - 单纯 crypto-only 的策略本轮**不要做**。
