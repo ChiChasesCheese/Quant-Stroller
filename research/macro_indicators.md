@@ -84,6 +84,15 @@ realized-vol targeting. On SPX at a 12% vol target:
 The macro-aware sizer beats the reactive baseline: higher Sharpe, lower MaxDD, and
 **COVID −4.7% vs −10.2%** — the pre-emptive shrink caught the fast crash that
 trailing vol reacts to too late. (2022 ties: a slow grind, reactive catches up.)
+
+**It generalizes to the multi-asset 12-1 momentum book** (same e2e), so it is not
+an SPX artifact:
+
+| momentum book | Sharpe | MaxDD | COVID ret |
+|---|---|---|---|
+| reactive vol target | +0.85 | −18.5% | −7.0% |
+| **macro vol target** | **+0.88** | **−16.0%** | **−2.0%** |
+
 This is the resolution of the C-vs-VRP tension: **continuous macro vol *sizing*
 helps even fast crises; a binary risk-off *gate* mistimes them.** `MacroVolTarget`
 is a drop-in `construct=` hook.
