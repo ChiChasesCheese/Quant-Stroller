@@ -15,5 +15,5 @@ trading:
   tick_size: 0.01
 fees:
   commission_bps: 2.5             # brokerage commission (~0.025%), min varies
-  stamp_tax_bps: 50               # 0.05% stamp duty, charged on SELL only (2023 cut from 0.1%)
+  stamp_tax_bps: 5                # 0.05% stamp duty (= 5bps), charged on SELL only (2023 cut from 0.1%=10bps)
   slippage_bps: 5
