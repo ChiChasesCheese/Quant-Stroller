@@ -197,16 +197,19 @@ def test_bbreversion_trend_filter_off_more_signals() -> None:
     assert sig_off >= sig_on
 
 
-def test_bbreversion_runs_under_vbt_engine() -> None:
-    """Smoke test through the full backtest pipeline."""
-    from quant.backtest.vbt_engine import VBTEngine
+def test_bbreversion_runs_under_nautilus_engine() -> None:
+    """Smoke test through the canonical e2e engine (guarded by the [nautilus] extra)."""
+    pytest.importorskip("nautilus_trader")
+    from quant.backtest.nautilus_engine import NautilusEngine
 
     rng = np.random.default_rng(5)
     n = 500
     close = 100 + np.cumsum(rng.normal(0, 1, n))
     bars = _bars_from_close(close)
     strat = BBReversion(bb_window=20, trend_window=50, max_hold=5)
-    res = VBTEngine(init_cash=100_000.0, fees_bps=5.0).run(bars, strat)
+    res = NautilusEngine(starting_balance=100_000.0).run(
+        bars, strat, symbol="us.stock.TEST", periods_per_year=252
+    )
     assert len(res.equity) == n
     summary = res.summary()
     for key in ("sharpe", "sortino", "max_drawdown", "cagr"):

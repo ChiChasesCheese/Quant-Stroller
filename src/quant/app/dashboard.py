@@ -10,7 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from quant.backtest.vbt_engine import VBTEngine
+from quant.backtest.nautilus_engine import NautilusEngine
 from quant.core.symbols import Symbol
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.strategy.sma_crossover import SmaCrossover
@@ -35,7 +35,7 @@ with col2:
 with col3:
     slow = st.slider("SMA slow", 10, 200, 50)
 with col4:
-    engine = st.selectbox("Engine", ["vbt", "bt"])
+    st.caption("Engine: Nautilus (e2e)")
 
 sym = Symbol.parse(sym_str)
 bars = store.read_bars(sym, "1d")
@@ -64,12 +64,9 @@ if fast >= slow:
 
 strat = SmaCrossover(fast=fast, slow=slow)
 ppy = 365 if sym.market == "crypto" else 252
-if engine == "vbt":
-    res = VBTEngine(init_cash=100_000).run(bars, strat, periods_per_year=ppy)
-else:
-    from quant.backtest.bt_engine import BTEngine
-
-    res = BTEngine(init_cash=100_000).run(bars, strat, periods_per_year=ppy)
+res = NautilusEngine(starting_balance=100_000).run(
+    bars, strat, symbol=sym_str, periods_per_year=ppy
+)
 
 st.subheader(f"Backtest — SMA({fast},{slow})")
 m1, m2, m3, m4, m5 = st.columns(5)

@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.backtest.metrics import compute_metrics
 from quant.strategy.sma_crossover import SmaCrossover
@@ -29,12 +30,15 @@ def test_sma_crossover_produces_signals() -> None:
     assert sig.long_exits.any()
 
 
-def test_vbt_engine_runs() -> None:
-    from quant.backtest.vbt_engine import VBTEngine
+def test_sma_runs_under_nautilus_engine() -> None:
+    pytest.importorskip("nautilus_trader")
+    from quant.backtest.nautilus_engine import NautilusEngine
 
     bars = _trendy_bars()
     strat = SmaCrossover(fast=5, slow=20)
-    result = VBTEngine(init_cash=100_000).run(bars, strat)
+    result = NautilusEngine(starting_balance=100_000).run(
+        bars, strat, symbol="us.stock.TEST", periods_per_year=252
+    )
     assert len(result.equity) == len(bars)
     assert "sharpe" in result.summary()
 

@@ -136,7 +136,6 @@ def symbols() -> None:
 @click.option("--symbol", "-s", required=True)
 @click.option("--timeframe", "-t", default="1d", show_default=True)
 @click.option("--strategy", default="sma_crossover", show_default=True)
-@click.option("--engine", type=click.Choice(["vbt", "bt"]), default="vbt", show_default=True)
 @click.option("--fast", default=20, show_default=True)
 @click.option("--slow", default=50, show_default=True)
 @click.option("--cash", default=100_000.0, show_default=True)
@@ -144,14 +143,12 @@ def backtest(
     symbol: str,
     timeframe: str,
     strategy: str,
-    engine: str,
     fast: int,
     slow: int,
     cash: float,
 ) -> None:
-    """Run a backtest on stored bars."""
-    from quant.backtest.bt_engine import BTEngine
-    from quant.backtest.vbt_engine import VBTEngine
+    """Run an execution-realistic backtest on stored bars (NautilusEngine)."""
+    from quant.backtest.nautilus_engine import NautilusEngine
     from quant.data.storage.duckdb_store import DuckDBStore
     from quant.strategy.sma_crossover import SmaCrossover
 
@@ -169,11 +166,14 @@ def backtest(
         sys.exit(2)
 
     ppy = 365 if sym.market == "crypto" else 252
-    eng: VBTEngine | BTEngine = (
-        VBTEngine(init_cash=cash) if engine == "vbt" else BTEngine(init_cash=cash)
-    )
-    result = eng.run(bars, strat, periods_per_year=ppy)
-    click.echo(f"\nBacktest: {sym} / {strat.name} / engine={engine}")
+    try:
+        result = NautilusEngine(starting_balance=cash).run(
+            bars, strat, symbol=symbol, periods_per_year=ppy
+        )
+    except ModuleNotFoundError:
+        click.echo("NautilusEngine needs the [nautilus] extra: uv sync --extra nautilus")
+        sys.exit(2)
+    click.echo(f"\nBacktest: {sym} / {strat.name} / engine=nautilus")
     click.echo("-" * 50)
     for k, v in result.summary().items():
         click.echo(f"  {k:16s} {v: .4f}")

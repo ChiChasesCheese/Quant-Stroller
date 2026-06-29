@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.backtest.bt_engine import BTEngine
 from quant.backtest.engine import VectorEngine
+from quant.backtest.nautilus_engine import NautilusEngine
 from quant.backtest.slippage import intraday_cost_bps
 from quant.core.clock import bars_per_year
 from quant.data.ingest import load_bars
@@ -103,16 +103,16 @@ def main() -> None:
         f"sum|naive-session| = {float((naive - sess).abs().sum()):.2e}"
     )
 
-    # event-driven cross-check at 1m with percentage slippage
+    # event-driven cross-check at 1m via the NautilusEngine (real fills + slippage)
     bars = bundle["close"].rename(columns={"BTC": "close"}).reset_index()
     for col in ("open", "high", "low", "volume"):
         bars[col] = bundle[col]["BTC"].to_numpy()
-    bt = BTEngine(init_cash=100_000, commission_bps=1.0, slippage_perc=0.0005).run(
-        bars, SmaCrossover(fast=10, slow=30), periods_per_year=ppy
+    nb = NautilusEngine(prob_slippage=1.0, random_seed=1).run(
+        bars, SmaCrossover(fast=10, slow=30), symbol="crypto.spot.BTC/USDT", periods_per_year=ppy
     )
     print(
-        f"event-driven (BTEngine, 1m, 5bps slippage): {len(bt.equity)} steps, "
-        f"final equity {bt.equity.iloc[-1]:,.0f}"
+        f"event-driven (NautilusEngine, 1m, slippage): {len(nb.equity)} steps, "
+        f"final equity {nb.equity.iloc[-1]:,.0f}"
     )
     print(
         "\n(Capability smoke: 1m runs end-to-end through both paths with realistic "
