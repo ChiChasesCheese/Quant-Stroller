@@ -1,0 +1,99 @@
+"""cn_ashare.cn_panel — the deep A-share research-data module, driven by a fixture dataset."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pandas as pd
+
+from quant.data.cn_ashare import cn_panel
+
+_DATES = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]
+_START, _END = datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 1, 10, tzinfo=UTC)
+
+
+def _ts(d: str) -> pd.Timestamp:
+    return pd.Timestamp(d, tz="UTC")
+
+
+def _make_dataset(root: Path) -> None:
+    pdir = root / "daily" / "price"
+    pdir.mkdir(parents=True, exist_ok=True)
+    # A (000001): ex-dividend each day (pre_close < prior close) → true +20%/day, adj 10→12→14.4→17.28
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(_DATES),
+            "close": [10.0, 12.0, 13.2, 14.52],
+            "pre_close": [10.0, 10.0, 11.0, 12.1],
+            "paused": [0.0] * 4,
+        }
+    ).to_parquet(pdir / "000001.parquet")
+    # B (000002): plain, but dropped from the index at the 01-04 rebalance (survivorship test)
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(_DATES),
+            "close": [20.0, 21.0, 22.0, 23.0],
+            "pre_close": [20.0, 20.0, 21.0, 22.0],
+            "paused": [0.0] * 4,
+        }
+    ).to_parquet(pdir / "000002.parquet")
+    idir = root / "index"
+    idir.mkdir(parents=True, exist_ok=True)
+    # hs300: {A,B} at 01-02, then only {A} at the 01-04 rebalance (B leaves)
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2024-01-02", "2024-01-02", "2024-01-04"]),
+            "code": ["000001", "000002", "000001"],
+        }
+    ).to_parquet(idir / "components_hs300.parquet")
+    fdir = root / "financials"
+    fdir.mkdir(parents=True, exist_ok=True)
+    # A reports roe on pubDate 01-03 → unknown before then (lookahead test)
+    pd.DataFrame(
+        {"code": ["000001"], "pubDate": pd.to_datetime(["2024-01-03"]), "roe": [0.15]}
+    ).to_parquet(fdir / "indicator.parquet")
+    vdir = root / "daily" / "valuation"
+    vdir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        {
+            "code": ["000001"] * 4 + ["000002"] * 4,
+            "day": pd.to_datetime(_DATES * 2),
+            "turnover_ratio": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+        }
+    ).to_parquet(vdir / "valuation_2024.parquet")
+
+
+def test_cn_panel_adjusts_close_via_pre_close(tmp_path: Path) -> None:
+    _make_dataset(tmp_path)
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    a = p.close["000001"]
+    assert a.loc[_ts("2024-01-02")] == 10.0
+    assert round(a.loc[_ts("2024-01-04")], 4) == 14.4  # 10 * 1.2 * 1.2 (ex-div returns kept)
+
+
+def test_cn_panel_is_survivorship_free(tmp_path: Path) -> None:
+    _make_dataset(tmp_path)
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    b = p.close["000002"]
+    assert pd.notna(b.loc[_ts("2024-01-03")])  # still a member
+    assert pd.isna(b.loc[_ts("2024-01-04")])  # dropped at the 01-04 rebalance -> NaN (liquidated)
+    assert bool(p.members.loc[_ts("2024-01-03"), "000002"])
+    assert not bool(p.members.loc[_ts("2024-01-04"), "000002"])
+
+
+def test_cn_panel_fundamental_is_point_in_time(tmp_path: Path) -> None:
+    _make_dataset(tmp_path)
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    roe = p.fundamental("roe")["000001"]
+    assert pd.isna(roe.loc[_ts("2024-01-02")])  # not yet published -> no lookahead
+    assert roe.loc[_ts("2024-01-03")] == 0.15  # known from pubDate onward
+    assert roe.loc[_ts("2024-01-05")] == 0.15  # forward-filled
+
+
+def test_cn_panel_valuation_masked(tmp_path: Path) -> None:
+    _make_dataset(tmp_path)
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    t = p.valuation("turnover_ratio")
+    assert t.loc[_ts("2024-01-02"), "000001"] == 1.0
+    assert pd.isna(t.loc[_ts("2024-01-04"), "000002"])  # B not a member there -> masked

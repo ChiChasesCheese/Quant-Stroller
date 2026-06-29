@@ -18,6 +18,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from quant.core.symbols import Symbol
@@ -64,18 +65,42 @@ class CNStockSource(DataSource):
         df = pd.read_parquet(fp)
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
-        factor = df["factor"] if "factor" in df.columns else 1.0
-        close = df["close"] * factor
+        df = df.sort_values("date").reset_index(drop=True)
+        adj_close, scale = _adjust(df)
         out = pd.DataFrame(
             {
                 "ts": pd.to_datetime(df["date"], utc=True),
-                "open": (df["open"] * factor) if "open" in df.columns else close,
-                "high": (df["high"] * factor) if "high" in df.columns else close,
-                "low": (df["low"] * factor) if "low" in df.columns else close,
-                "close": close,
+                "open": (df["open"].to_numpy() * scale) if "open" in df.columns else adj_close,
+                "high": (df["high"].to_numpy() * scale) if "high" in df.columns else adj_close,
+                "low": (df["low"].to_numpy() * scale) if "low" in df.columns else adj_close,
+                "close": adj_close,
                 "volume": df["volume"] if "volume" in df.columns else 0.0,
             }
         )
-        out = out.sort_values("ts").reset_index(drop=True)
         mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
         return out.loc[mask, _COLUMNS].reset_index(drop=True)
+
+
+def _adjust(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Back-adjusted close (and the per-row scale to apply to OHLC), date-sorted input.
+
+    Corporate actions are carried by ``pre_close`` — jqdata's *adjusted* previous close — so
+    ``close/pre_close - 1`` is the true total return (an ex-div/split gap is removed instead of
+    being booked as a price move). In this data ``factor`` is 1.0 (a no-op), so pre_close, NOT
+    factor, is what actually adjusts; we back-cumulate it into a total-return index anchored at
+    the first raw close. Without pre_close we fall back to ``close*factor`` (the documented
+    intent for data where factor is populated)."""
+    raw = df["close"].to_numpy(dtype=float)
+    if len(raw) == 0:
+        return raw, np.ones(0)
+    if "pre_close" in df.columns:
+        ret = raw / df["pre_close"].to_numpy(dtype=float) - 1.0
+        ret[0] = 0.0
+        ret = np.where(np.isfinite(ret), ret, 0.0)
+        adj = raw[0] * np.cumprod(1.0 + ret)
+    elif "factor" in df.columns:
+        adj = raw * df["factor"].to_numpy(dtype=float)
+    else:
+        adj = raw
+    scale = np.divide(adj, raw, out=np.ones_like(adj), where=raw != 0.0)
+    return adj, scale

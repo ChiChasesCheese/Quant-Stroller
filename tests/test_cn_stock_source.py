@@ -44,6 +44,29 @@ def test_fetch_bars_backadjusts_and_drops_paused(tmp_path: Path) -> None:
     assert bars["ts"].is_monotonic_increasing
 
 
+def test_fetch_bars_adjusts_via_pre_close(tmp_path: Path) -> None:
+    pdir = tmp_path / "daily" / "price"
+    pdir.mkdir(parents=True, exist_ok=True)
+    # day3 is ex-dividend: pre_close (11) < prior close (12) — the 1.0 gap is a distribution, not
+    # a price drop. The true return is 13.2/11-1 = +20%, NOT the naive 13.2/12-1 = +10%.
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"]),
+            "open": [10.0, 12.0, 13.2],
+            "high": [10.0, 12.0, 13.2],
+            "low": [10.0, 12.0, 13.2],
+            "close": [10.0, 12.0, 13.2],
+            "pre_close": [10.0, 10.0, 11.0],
+            "paused": [0.0, 0.0, 0.0],
+        }
+    ).to_parquet(pdir / "000002.parquet")
+    bars = CNStockSource(root=tmp_path).fetch_bars(Symbol.parse("cn.stock.000002"), _START, _END)
+    # back-adjusted via pre_close: 10 -> 10*1.2=12 -> 12*1.2=14.4 (the ex-div day's true +20% kept)
+    assert bars["close"].round(4).tolist() == [10.0, 12.0, 14.4]
+    # the resulting returns are corporate-action-correct, not naive close-to-close (+20%, +20%)
+    assert bars["close"].pct_change().round(4).dropna().tolist() == [0.2, 0.2]
+
+
 def test_fetch_bars_filters_to_window(tmp_path: Path) -> None:
     _make_fixture(tmp_path)
     bars = CNStockSource(root=tmp_path).fetch_bars(
