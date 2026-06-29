@@ -26,9 +26,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Research/reporting conveniences. The backtest *engines* are now VectorEngine
+# (core, pure numpy/pandas) + NautilusEngine ([nautilus] extra) — vectorbt and
+# backtrader were retired in the engine consolidation, so they're gone from here.
 backtest = [
-    "backtrader>=1.9.78",
-    "vectorbt>=0.26",
     "quantstats>=0.0.62",
     "matplotlib>=3.8",
     "scikit-learn>=1.4",
