@@ -47,6 +47,28 @@ def variance_risk_premium(vix: pd.Series, realized_var: pd.Series) -> pd.Series:
     return implied_var - realized_var
 
 
+def macro_vol_forecast(
+    returns: pd.Series,
+    risk_off: pd.Series,
+    *,
+    window: int = 21,
+    boost: float = 0.5,
+    periods_per_year: int = 252,
+) -> pd.Series:
+    """Forward-aware volatility estimate: trailing realized vol scaled up in risk-off.
+
+    Plain realized-vol targeting is *reactive* — it only shrinks the book after vol
+    has already risen. The consistency study showed macro risk-off precedes ~1.5-1.8x
+    higher forward vol across markets, so multiplying the trailing estimate by
+    ``1 + boost`` while the (causal) macro state is risk-off pre-empts the spike.
+
+    ``risk_off`` is the boolean state (True=risk-off); unknown (NaN) applies no boost.
+    Causal: uses only returns up to ``t`` and the already-lagged macro state at ``t``."""
+    rv = realized_volatility(returns, window, periods_per_year)
+    off = (risk_off.reindex(rv.index) == True).astype(float)  # noqa: E712 — NaN -> 0 (no boost)
+    return rv * (1.0 + boost * off)
+
+
 def credit_spread_proxy(hyg: pd.Series, lqd: pd.Series) -> pd.Series:
     """HY-credit stress proxy = ``log(LQD / HYG)`` on total-return prices.
 

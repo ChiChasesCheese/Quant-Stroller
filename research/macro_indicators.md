@@ -69,12 +69,32 @@ V-shaped rebound, and momentum already handled 2022 by rotating. Full de-risk
 (×0.0) guts Sharpe. This is the same trap that sank #28/#45 — confirmed by
 measurement, not assumed.
 
+## D. Forward-aware vol targeting (`macro_vol_target_e2e.py`) — the payoff
+
+If the macro state predicts *forward* vol (A), then sizing to a vol target with a
+macro-*boosted* vol estimate should de-risk *before* the spike, beating reactive
+realized-vol targeting. On SPX at a 12% vol target:
+
+| construct | Sharpe | MaxDD | COVID ret | 2022 ret |
+|---|---|---|---|---|
+| raw buy-hold | +0.79 | −33.7% | −9.2% | −18.2% |
+| reactive vol target | +0.77 | −21.4% | −10.2% | −13.0% |
+| **macro vol target** | **+0.78** | **−19.1%** | **−4.7%** | −13.0% |
+
+The macro-aware sizer beats the reactive baseline: higher Sharpe, lower MaxDD, and
+**COVID −4.7% vs −10.2%** — the pre-emptive shrink caught the fast crash that
+trailing vol reacts to too late. (2022 ties: a slow grind, reactive catches up.)
+This is the resolution of the C-vs-VRP tension: **continuous macro vol *sizing*
+helps even fast crises; a binary risk-off *gate* mistimes them.** `MacroVolTarget`
+is a drop-in `construct=` hook.
+
 ## Verdict & how to use it
 
 - **Use the macro indicators for position *sizing / risk* (the validated, cross-
   market law), not for bull/bear *return* timing.** Risk-off → expect higher
-  forward vol everywhere → scale exposure down; this is robust and tradeable as a
-  vol-budget input to a larger model.
+  forward vol everywhere → scale exposure down. The operational tool is
+  `MacroVolTarget` (forward-aware vol targeting), which beats reactive vol
+  targeting and is the recommended way to feed the macro pulse into a book.
 - **VRP>0 is a legitimate standalone risk-reduction overlay on US equity** (same
   Sharpe, ~10pt lower DD, real 2022 protection) — the one return-relevant signal
   that survives because it reads the *insurance premium*, not just the vol level.

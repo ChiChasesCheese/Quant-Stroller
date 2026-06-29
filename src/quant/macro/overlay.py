@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from quant.macro.indicators import macro_risk_state
+from quant.macro.indicators import macro_risk_state, macro_vol_forecast
 from quant.portfolio.construction import vol_target
 
 
@@ -67,3 +67,58 @@ class MacroRegimeOverlay:
             returns = bundle["close"].pct_change(fill_method=None)
             gated = vol_target(gated, returns, target_vol=self.vol_target_annual)
         return gated
+
+
+class MacroVolTarget:
+    """Forward-aware volatility targeting — the validated use of the macro pulse.
+
+    The consistency study found the macro state predicts *forward* volatility across
+    markets, so this sizes the book to a target vol using a macro-boosted estimate
+    (``macro_vol_forecast``): in risk-off the vol estimate is scaled up by ``boost``,
+    shrinking positions *before* the spike shows up in trailing realized vol — unlike
+    plain :func:`quant.portfolio.construction.vol_target`, which only reacts after.
+
+    Drop-in ``ConstructFn`` (``(weights, bundle) -> weights``). Causal: the scale at
+    ``t`` is lagged one bar (uses the forecast through ``t-1``), exactly like the
+    reactive vol_target, so it is comparable and passes the truncation gate."""
+
+    def __init__(
+        self,
+        risk_off: pd.Series,
+        *,
+        target_vol: float = 0.10,
+        window: int = 63,
+        boost: float = 0.5,
+        periods_per_year: int = 252,
+        max_leverage: float | None = None,
+    ) -> None:
+        self.risk_off = risk_off
+        self.target_vol = float(target_vol)
+        self.window = int(window)
+        self.boost = float(boost)
+        self.periods_per_year = int(periods_per_year)
+        self.max_leverage = max_leverage
+
+    def __call__(self, weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        return self.apply(weights, bundle)
+
+    def apply(self, weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        returns = (
+            bundle["close"]
+            .pct_change(fill_method=None)
+            .reindex(index=weights.index, columns=weights.columns)
+        )
+        # unscaled book return: yesterday's weights earn today's return (causal)
+        port_ret = (weights.shift(1) * returns).sum(axis=1, min_count=1)
+        fc = macro_vol_forecast(
+            port_ret,
+            self.risk_off.reindex(weights.index).ffill(),
+            window=self.window,
+            boost=self.boost,
+            periods_per_year=self.periods_per_year,
+        )
+        # scale known at t uses the forecast through t-1 (lagged a day), like vol_target
+        scale = (self.target_vol / fc).shift(1)
+        if self.max_leverage is not None:
+            scale = scale.clip(upper=self.max_leverage)
+        return weights.mul(scale, axis=0)

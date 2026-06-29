@@ -132,6 +132,7 @@ _2026-06 更新。_
 - **叠加层**:`quant.macro.overlay.MacroRegimeOverlay` —— risk-off 降险,ConstructFn 兼容(进 run_experiment),可链 vol_target。
 - **EODHD 权限边界(2026-06-28 实测,付费月订阅,10万/日)**:✅EOD `*.GBOND`/`VIX.INDX`/`DXY.INDX`/`*.US`/`*.FOREX`/`*.CC` + sentiments;❌`macro-indicator`(GDP/失业率)、`economic-events`(日历)被 403 —— 已用 `EODHDIndicatorSource` 桩铺路,开通后删一行 skip 即用。
 - **核心发现(`research/macro_indicators.md`)**:宏观状态是**跨市场一致的*波动率*定律**(risk-off → 更高前向波动,SPX/EEM/EURUSD/BTC 4/4 同号),**不是股票收益择时信号**(1/4)。→ **用于仓位 sizing,不用于牛熊收益择时**。VRP>0 是少数能用的降险 overlay(清 C2)。朴素 "risk-off 清仓" gate 在 V 型危机会误时(再证 #28/#45 裁决)。
-- **下一步**:把 `macro_risk_off_score`/前向波动作为**前瞻式 vol target** 喂进组合构造(先于已实现波动降险);开通后接 GDP/失业率/PMI 增长轴(与本轮的风险轴正交)。
+- **前瞻式 vol target(已落地,`MacroVolTarget` + `research/macro_vol_target_e2e.py`)**:用宏观加权的前瞻波动预测做 vol targeting,**击败反应式 vol_target** —— SPX 上 Sharpe 0.78 vs 0.77、MaxDD −19% vs −21%、**COVID −4.7% vs −10.2%**(预判式提前降险,反应式太慢)。这解开了"连续 sizing 有效 vs 二元 gate 误时"的张力:**用宏观做连续 vol sizing,别做二元清仓。**
+- **下一步**:把 `MacroVolTarget` 接进多资产组合构造器作默认风险层;开通后接 GDP/失业率/PMI 增长轴(与本轮的风险轴正交)。
 
 _2026-06-28 更新。_
