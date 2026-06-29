@@ -1,0 +1,152 @@
+"""NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader.
+
+The *fidelity* gate to the vectorized research engine: it runs our `Strategy`'s
+entry/exit signal through NautilusTrader's matching engine (real fills, slippage,
+commissions) and returns a `BacktestResult` like the other engines, so reports /
+regime / benchmark all work unchanged.
+
+We don't rewrite strategies for Nautilus. We precompute `strategy.signals(bars)`
+(our existing contract, causality preserved) and a generic replay strategy submits
+market orders on those entry/exit bars. Nautilus produces the realistic *fills*;
+we reconstruct a per-bar mark-to-market equity curve from those fills + bar closes
+(Nautilus's account report is event-indexed, so it doesn't track per-bar unrealized
+PnL — but reconstructing NAV from real fills keeps the slippage/commission effect).
+
+Requires the optional `[nautilus]` extra (`nautilus_trader`)."""
+
+from __future__ import annotations
+
+import re
+
+import pandas as pd
+
+from quant.backtest.metrics import BacktestResult, compute_metrics
+from quant.strategy.base import Strategy
+
+_COMMISSION_RE = re.compile(r"([-+]?\d*\.?\d+)")
+
+
+class NautilusEngine:
+    def __init__(
+        self,
+        *,
+        starting_balance: float = 1_000_000.0,
+        trade_fraction: float = 0.95,
+        prob_slippage: float = 0.0,
+        random_seed: int | None = None,
+    ) -> None:
+        self.starting_balance = starting_balance
+        self.trade_fraction = trade_fraction
+        self.prob_slippage = prob_slippage
+        self.random_seed = random_seed
+
+    def run(
+        self, bars: pd.DataFrame, strategy: Strategy, *, periods_per_year: int = 525_600
+    ) -> BacktestResult:
+        fills = self._nautilus_fills(bars, strategy)
+        equity = self._reconstruct_equity(bars, fills)
+        return compute_metrics(equity, periods_per_year=periods_per_year)
+
+    # ---- Nautilus run -> realistic fills -------------------------------------
+    def _nautilus_fills(self, bars: pd.DataFrame, strategy: Strategy) -> pd.DataFrame:
+        from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
+        from nautilus_trader.backtest.models import FillModel
+        from nautilus_trader.config import LoggingConfig
+        from nautilus_trader.model.currencies import USDT
+        from nautilus_trader.model.data import BarType
+        from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
+        from nautilus_trader.model.identifiers import Venue
+        from nautilus_trader.model.objects import Money
+        from nautilus_trader.persistence.wranglers import BarDataWrangler
+        from nautilus_trader.test_kit.providers import TestInstrumentProvider
+        from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
+        from nautilus_trader.trading.strategy import StrategyConfig
+
+        sig = strategy.signals(bars)
+        df = bars.set_index("ts") if "ts" in bars.columns else bars
+        entry_ns = frozenset(
+            int(ts.value) for ts, v in zip(df.index, sig.long_entries.to_numpy(), strict=False) if v
+        )
+        exit_ns = frozenset(
+            int(ts.value) for ts, v in zip(df.index, sig.long_exits.to_numpy(), strict=False) if v
+        )
+        frac = self.trade_fraction
+        bal = self.starting_balance
+
+        instrument = TestInstrumentProvider.btcusdt_binance()
+        bar_type = BarType.from_str(f"{instrument.id}-1-MINUTE-LAST-EXTERNAL")
+
+        class _ReplayConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
+            bar_type: BarType
+
+        class _Replay(NautilusStrategy):  # type: ignore[misc]
+            def on_start(self) -> None:
+                self.instrument = self.cache.instrument(self.config.bar_type.instrument_id)
+                self.subscribe_bars(self.config.bar_type)
+
+            def on_bar(self, bar) -> None:  # type: ignore[no-untyped-def]
+                ts = bar.ts_event
+                flat = self.portfolio.is_flat(self.instrument.id)
+                if ts in entry_ns and flat:
+                    qty = self.instrument.make_qty(bal * frac / float(bar.close))
+                    self.submit_order(
+                        self.order_factory.market(self.instrument.id, OrderSide.BUY, qty)
+                    )
+                elif ts in exit_ns and not flat:
+                    self.close_all_positions(self.instrument.id)
+
+        engine = BacktestEngine(
+            config=BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True))
+        )
+        fill_model = (
+            FillModel(prob_slippage=self.prob_slippage, random_seed=self.random_seed)
+            if self.prob_slippage > 0
+            else None
+        )
+        engine.add_venue(
+            venue=Venue("BINANCE"),
+            oms_type=OmsType.NETTING,
+            account_type=AccountType.MARGIN,
+            base_currency=USDT,
+            starting_balances=[Money(self.starting_balance, USDT)],
+            fill_model=fill_model,
+        )
+        engine.add_instrument(instrument)
+        engine.add_data(BarDataWrangler(bar_type=bar_type, instrument=instrument).process(df))
+        engine.add_strategy(_Replay(config=_ReplayConfig(bar_type=bar_type)))
+        engine.run()
+        fills = engine.trader.generate_order_fills_report()
+        engine.dispose()
+        return fills
+
+    # ---- fills + bar closes -> per-bar mark-to-market equity ------------------
+    def _reconstruct_equity(self, bars: pd.DataFrame, fills: pd.DataFrame) -> pd.Series:
+        df = bars.set_index("ts") if "ts" in bars.columns else bars
+        close = df["close"].astype(float)
+        cash = self.starting_balance
+        position = 0.0
+        events: dict[pd.Timestamp, list[tuple[str, float, float, float]]] = {}
+        for _, f in fills.iterrows():
+            ts = pd.Timestamp(f["ts_last"]) if "ts_last" in f else pd.Timestamp(f["ts_init"])
+            side = str(f["side"])
+            qty = float(f["filled_qty"]) if "filled_qty" in f else float(f["quantity"])
+            px = float(f["avg_px"])
+            comm = _parse_commission(f.get("commissions", "0"))
+            events.setdefault(ts, []).append((side, qty, px, comm))
+
+        equity = []
+        for ts, px_t in close.items():
+            for side, qty, fpx, comm in events.get(ts, []):
+                if side == "BUY":
+                    cash -= qty * fpx + comm
+                    position += qty
+                else:
+                    cash += qty * fpx - comm
+                    position -= qty
+            equity.append(cash + position * px_t)
+        return pd.Series(equity, index=close.index, name="equity")
+
+
+def _parse_commission(cell: object) -> float:
+    m = _COMMISSION_RE.search(str(cell))
+    return float(m.group(1)) if m else 0.0
