@@ -51,6 +51,9 @@
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
 | `backtest.vbt_engine` / `bt_engine` | 单标的引擎(vectorbt / backtrader);`BTEngine(slippage_perc=)` 事件驱动滑点校验 | `VBTEngine.run` / `BTEngine.run` |
+| `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |
+| `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
+| `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
 
 ## 实验框架 —— 反自欺的核心(`quant.experiment`)
 
