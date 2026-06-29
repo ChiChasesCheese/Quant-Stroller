@@ -124,3 +124,12 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 - **Don't hardcode market rules** (sessions, fees, calendars). Put them in `config/markets/*.yaml` and read via `market_config()`.
 - **`pandas < 2.x` is not supported**; `numpy < 2.0` is pinned for vectorbt/backtrader compatibility.
 - **Python 3.11+** for `datetime.UTC` and PEP 604 unions.
+
+## 文档知识维护轮(doc-knowledge rounds)
+
+把交流中产生的知识点归档进文档树、把候选 feature 写进 backlog 的专门流程。和**策略实验轮**正相反:实验分支带 parquet ledger / per-round note,故意**不**落 main;doc-knowledge 是 canonical 共享知识,**必须**落 main(文档站从 main 构建发布;`research/BACKLOG.md` 本身就是 main 上的跨轮记忆)。
+
+- **Concept + backlog split**:settled 知识点 → `docs/concepts/`(零基础)或 `docs/deep/`(深度),按 `docs/ideas/_template.md` 的精神(假设读者完全不懂金融、链已有页而非重复、woven with 本仓库真实实测数据);possible next-step features → `research/BACKLOG.md`(按"危机凸性 lead/卫星"等已有框架定位,标注数据瓶颈 + 验收标准 OOS Sharpe ≥ 0.5 net)。
+- **登记**:新页加进 `mkdocs.yml` 的 nav(和对应 index 的阅读路径/表格)。
+- **关卡**:`uv run --extra docs mkdocs build --strict` 必须过(站内链接零 broken;research 文件以代码路径形式引用,不作站内链接)。
+- **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
