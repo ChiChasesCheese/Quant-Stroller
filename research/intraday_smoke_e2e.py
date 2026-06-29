@@ -21,7 +21,6 @@ import pandas as pd
 
 from quant.backtest.bt_engine import BTEngine
 from quant.backtest.engine import VectorEngine
-from quant.backtest.intraday_engine import IntradaySessionEngine
 from quant.backtest.slippage import intraday_cost_bps
 from quant.core.clock import bars_per_year
 from quant.data.ingest import load_bars
@@ -82,13 +81,13 @@ def main() -> None:
         n_trials=1,
         ledger_root=LEDGER,
         exp_id="e2e_intraday_smoke",
-        engine=IntradaySessionEngine(),
+        engine=VectorEngine(session_aware=True),
         fee_bps=cost,
         periods_per_year=ppy,
     )
     trunc = next(g.severity.value for g in res.gates if g.name == "truncation_invariance")
     print(
-        f"vectorized (IntradaySessionEngine): {res.verdict}  Sharpe {res.sharpe:+.2f}  "
+        f"vectorized (session-aware): {res.verdict}  Sharpe {res.sharpe:+.2f}  "
         f"MaxDD {res.detail['max_dd']:+.1%}  truncation:{trunc}"
     )
 
@@ -96,7 +95,7 @@ def main() -> None:
     naive, _, _ = VectorEngine().oos_returns(
         reversal, bundle, n_folds=5, embargo=5, fee=cost / 10_000.0
     )
-    sess, _, _ = IntradaySessionEngine().oos_returns(
+    sess, _, _ = VectorEngine(session_aware=True).oos_returns(
         reversal, bundle, n_folds=5, embargo=5, fee=cost / 10_000.0
     )
     print(

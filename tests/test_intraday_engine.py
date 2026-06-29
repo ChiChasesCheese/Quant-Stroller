@@ -5,8 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.backtest.engine import VectorEngine
-from quant.backtest.intraday_engine import IntradaySessionEngine, session_returns
+from quant.backtest.engine import VectorEngine, session_returns
 
 
 def test_session_returns_masks_overnight_gap() -> None:
@@ -56,7 +55,7 @@ def test_engine_matches_vector_when_no_gaps() -> None:
     )
     bundle = {"close": close}
     vec, _, _ = VectorEngine().oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
-    intr, _, _ = IntradaySessionEngine().oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
+    intr, _, _ = VectorEngine(session_aware=True).oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
     pd.testing.assert_series_equal(vec, intr)
 
 
@@ -74,5 +73,5 @@ def test_engine_differs_from_vector_across_gap() -> None:
     close = pd.DataFrame({"A": base, "B": base[::-1].copy()}, index=idx)
     bundle = {"close": close}
     vec, _, _ = VectorEngine().oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
-    intr, _, _ = IntradaySessionEngine().oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
+    intr, _, _ = VectorEngine(session_aware=True).oos_returns(_signal, bundle, n_folds=4, embargo=5, fee=0.0)
     assert not np.allclose(vec.to_numpy(), intr.to_numpy())

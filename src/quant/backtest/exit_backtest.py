@@ -24,12 +24,13 @@ class ExitBacktest:
     stats: dict[str, float]
 
 
-def _equity_from_net(net: pd.Series) -> pd.Series:
-    """Trade-compounded equity indexed by exit_ts, with a leading 1.0."""
+def _equity_from_net(net: pd.Series, start_ts: pd.Timestamp) -> pd.Series:
+    """Trade-compounded equity indexed by exit_ts, with a leading 1.0 at ``start_ts``
+    (the first trade's entry, which precedes every exit so the index stays unique)."""
     if net.empty:
         return pd.Series([1.0])
     eq = (1.0 + net).cumprod()
-    return pd.concat([pd.Series([1.0], index=[net.index[0]]), eq])
+    return pd.concat([pd.Series([1.0], index=[start_ts]), eq])
 
 
 def _stats(net: pd.Series, equity: pd.Series) -> dict[str, float]:
@@ -71,7 +72,7 @@ def backtest_with_exits(
         )
     net = (trades["ret"] - 2.0 * cost_bps / 1e4).astype(float)
     net.index = pd.DatetimeIndex(trades["exit_ts"])
-    equity = _equity_from_net(net)
+    equity = _equity_from_net(net, pd.Timestamp(trades["entry_ts"].iloc[0]))
     return ExitBacktest(trades, equity, _stats(net, equity))
 
 

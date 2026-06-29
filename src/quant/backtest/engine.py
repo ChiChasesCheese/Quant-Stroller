@@ -44,16 +44,35 @@ class BacktestEngine(Protocol):
     ) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]: ...
 
 
+def session_returns(close: pd.DataFrame) -> pd.DataFrame:
+    """Bar-to-bar returns with cross-session (non-trading-gap) returns masked to 0.
+
+    For intraday data, a return at bar ``t`` is kept only when the gap from ``t-1``
+    is within 1.5x the modal bar interval; otherwise it spans a session boundary
+    (overnight/weekend) and is zeroed — so an intraday-flat strategy never books a
+    jump it could not have traded. Market-agnostic: a no-op for 24/7 series."""
+    rets = close.pct_change(fill_method=None)
+    gaps = close.index.to_series().diff()
+    modal = gaps.median()
+    valid = pd.Series((gaps <= 1.5 * modal).to_numpy(), index=close.index)
+    return rets.where(valid, 0.0).fillna(0.0)
+
+
 class VectorEngine:
     """Default adapter: a vectorized purged/embargo walk-forward simulation.
 
     For each fold the signal is computed on data up to the test window, shifted
     one bar (causal), then ``weights x returns - turnover x cost`` gives the fold
     return. ``fee`` is a flat fraction (``float``) or a per-(date, asset) fraction
-    panel (``DataFrame``). Folds are concatenated into the returned panels. This
-    is the simulation that lived inline in ``harness._oos_returns``, moved verbatim
-    behind the seam.
+    panel (``DataFrame``). Folds are concatenated into the returned panels.
+
+    ``session_aware=True`` masks cross-session (overnight/weekend) returns via
+    :func:`session_returns` — the intraday mode (this absorbed the former
+    ``IntradaySessionEngine``); the default is daily close-to-close.
     """
+
+    def __init__(self, *, session_aware: bool = False) -> None:
+        self.session_aware = session_aware
 
     def oos_returns(
         self,
@@ -76,7 +95,7 @@ class VectorEngine:
         pieces: list[pd.Series] = []
         weight_pieces: list[pd.DataFrame] = []
         return_pieces: list[pd.DataFrame] = []
-        rets = close.pct_change(fill_method=None)
+        rets = session_returns(close) if self.session_aware else close.pct_change(fill_method=None)
         for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
             win = {k: v.loc[: test.max()] for k, v in bundle.items()}
             w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)
