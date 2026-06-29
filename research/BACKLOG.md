@@ -160,3 +160,18 @@ _2026-06-28 更新。_
 **日内的两道墙(给后续)**:① 数据深度——1m≈120天/5m≈10个月,样本饥饿,需前向累积(`load_bars` cache-first 已支持,routine 每轮累积)或 R2;② 成本墙——per-minute 信号必死(smoke −188 Sharpe),只有低换手(≤1 trade/day)有戏,且防偷看要比日线严三倍(fill/点差/延迟)。**别再做 per-minute 微结构变体**,除非有 tick 级数据 + 真实撮合。
 
 _2026-06-28 更新。_
+
+## A股数据层 + 远程 fornax 架构(2026-06-29 落地,重大新品类)
+
+**本地 Claude × 远程算力** 架构落地:借用服务器 **fornax**(SSH `chi-chenheng`,104核/377G/8×3090)。框架装进远程 conda `zc` 环境,凭证(`.env` + gh/git)= 本地。执行循环:本地编辑 → `git push fornax main` → `scripts/fornax '<cmd>'` 远程跑。完整协议见全局 `~/.claude/CLAUDE.md` 与 routine.md「执行环境」节。**注意远程用 `conda run -n zc`,不是 uv;只用后 4 卡 GPU。**
+
+**A股数据(`~/dataset/cn_stock`,jqdata,只读)解锁了之前全部 data-gated 的横截面/基本面题**:5511 股日线 OHLC(2005→2026)、财务三表、**PIT 指数成分**(HS300/ZZ500/ZZ1000/SZ50)、行业。A股同时具备横截面广度 + 基本面 + 去幸存者 universe → **C7 BAB、C8 横截面52周高点、残差动量、PEAD、Quality/Value 现可在 A股 PIT universe 上做(升 P0)**,不再 data-gated。
+
+**架构 smoke(`research/cn_ashare_smoke_e2e.py`)**:远程跑通框架 gated harness(HS300 PIT 939 名 ever-member,2005→2026)。两个快测因子**都 REJECT**(仅验管线):
+- `cn_xs_reversal`(5日横截面反转):full Sharpe **−2.58**、−99% 回撤 —— 高换手 × 成本墙打死(再证项目"高换手微结构 alpha 死于成本")。
+- `cn_xs_momentum`(12-1):full Sharpe **0.20**(弱)、COVID +1.23 / 2022 −0.62、DSR FAIL。
+- **教训**:A股横截面**别做朴素高换手反转**;朴素动量弱。真机会在**基本面题**(PEAD/Quality/Value)和**低换手 BAB/残差动量**,且必须扣 A股真实成本(印花税 5bps 卖方 + 佣金 + 涨跌停不可成交 + T+1)。
+
+**caveat / 基建 TODO(A股)**:① cn_stock 价格 `factor` 全为 1.0 → 未做分红复权(或已前复权),长持因子需向 chenheng 确认下载口径;② smoke 只过滤了停牌(`paused`),完整版要建模涨跌停(`high_limit/low_limit`)+ T+1 + 卖方印花税;③ 完整接入仍 TODO:[ ] `cn.stock` DataSource + market yaml + Symbol 解析;[ ] A股 PIT universe helper(仿 `SP500Universe`);[ ] A股成本模型;[ ] 财务三表→基本面因子 loader。
+
+_2026-06-29 更新。_
