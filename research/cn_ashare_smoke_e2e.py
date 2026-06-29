@@ -37,6 +37,7 @@ def _pit_membership() -> pd.DataFrame:
         comp.assign(member=True)
         .pivot_table(index="date", columns="code", values="member", fill_value=False)
         .sort_index()
+        .astype(bool)
     )
     return wide
 
@@ -91,7 +92,12 @@ def main() -> None:
 
     close = _adjusted_close_panel(ever)
     # align PIT membership to the daily price grid (forward-fill between rebalances) and mask
-    mask = member.reindex(close.index, method="ffill").reindex(columns=close.columns, fill_value=False)
+    mask = (
+        member.reindex(close.index, method="ffill")
+        .reindex(columns=close.columns, fill_value=False)
+        .fillna(False)
+        .astype(bool)
+    )
     close = close.where(mask)  # non-member cells -> NaN (survivorship-free, liquidate on exit)
     close = close.dropna(how="all", axis=1).dropna(how="all", axis=0)
     print(f"PIT-masked close panel: {close.shape}  {close.index.min().date()} -> {close.index.max().date()}")
