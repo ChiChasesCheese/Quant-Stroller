@@ -41,8 +41,8 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `backtest.engine` | **可换回测引擎缝**(`_oos_returns` → 适配器) | `BacktestEngine` Protocol / `VectorEngine` |
-| `backtest.intraday_engine` | **会话感知日内引擎**:不跨隔夜跳空(>1.5× 模态间隔的收益置零),走 `engine=` 缝 | `IntradaySessionEngine` / `session_returns` |
+| `backtest`(包) | **正典两引擎的统一入口**:`engine_for("research")`→VectorEngine、`engine_for("e2e")`→NautilusEngine | `engine_for` / `BacktestEngine` Protocol |
+| `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day) |
 | `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 | `trades_from_weights` / `trade_stats`(win rate/profit factor/expectancy) |
 | `backtest.costs` | **真实成本**(Corwin-Schultz 价差 + 平方根冲击) | `realistic_cost_bps` |
@@ -50,7 +50,7 @@
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike) | `regime_breakdown` / `worst_regime` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
-| `backtest.vbt_engine` / `bt_engine` | 单标的引擎(vectorbt / backtrader);`BTEngine(slippage_perc=)` 事件驱动滑点校验 | `VBTEngine.run` / `BTEngine.run` |
+| `backtest.vbt_engine` / `bt_engine` | **遗留单标的适配器**(vectorbt / backtrader),待退役 → 用 `engine_for("e2e")`(Nautilus)。不再从 `quant.backtest` 顶层导出。 | `VBTEngine.run` / `BTEngine.run` |
 | `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |
 | `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
