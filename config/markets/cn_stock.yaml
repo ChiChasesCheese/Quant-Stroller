@@ -1,0 +1,19 @@
+market: cn.stock
+calendar: XSHG                     # exchange_calendars code (Shanghai Stock Exchange)
+session:
+  regular_open: "09:30"
+  lunch_start: "11:30"            # A-share midday break
+  lunch_end: "13:00"
+  regular_close: "15:00"
+  timezone: Asia/Shanghai
+trading:
+  settlement: T+1
+  same_day_resell: false          # T+1: shares bought today can't be sold until the next day
+  allow_short: false              # retail A-shares cannot short
+  price_limit_pct: 0.10           # ±10% daily price limit (main board); can't fill beyond it
+  lot_size: 100                   # board lot is 100 shares
+  tick_size: 0.01
+fees:
+  commission_bps: 2.5             # brokerage commission (~0.025%), min varies
+  stamp_tax_bps: 50               # 0.05% stamp duty, charged on SELL only (2023 cut from 0.1%)
+  slippage_bps: 5
