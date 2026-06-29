@@ -1,0 +1,135 @@
+"""EODHD intraday source — 1m/5m/1h bars off the ``/api/intraday`` endpoint.
+
+Same ``DataSource`` contract as the daily sources (``fetch_bars -> [ts, open,
+high, low, close, volume]`` tz-aware UTC), but talks to EODHD's intraday route,
+which takes a unix ``from``/``to`` window and an ``interval``. The endpoint caps
+the span per request, so a long range is split into chunks and concatenated +
+deduped on ``ts``. Depth is finite (1m ~120 days, 5m ~600, 1h years): a window
+older than the vendor keeps simply returns empty for that chunk (logged, not an
+error) — deeper history comes from forward-accumulation or a coarser timeframe.
+
+Symbol → EODHD code: ``us.stock.AAPL -> AAPL.US``, ``crypto.spot.BTC/USDT ->
+BTC-USD.CC`` (EODHD prices crypto in USD), ``fx.spot.EURUSD -> EURUSD.FOREX``.
+Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pandas as pd
+import requests  # type: ignore[import-untyped]
+from loguru import logger
+
+from quant.config import settings
+from quant.core.symbols import Symbol
+from quant.data.base import DataSource
+
+_BASE = "https://eodhd.com/api/intraday"
+_TF_MAP = {"1m": "1m", "5m": "5m", "1h": "1h"}
+# max days per request, per timeframe — keeps each response within the endpoint cap
+_CHUNK_DAYS = {"1m": 7, "5m": 30, "1h": 120}
+_COLS = ["ts", "open", "high", "low", "close", "volume"]
+
+
+def eodhd_code(symbol: Symbol) -> str:
+    """Translate a Symbol to the EODHD intraday ticker for its market."""
+    if symbol.market_full == "us.stock":
+        return f"{symbol.code}.US"
+    if symbol.market_full == "crypto.spot":
+        base = symbol.code.split("/")[0]
+        return f"{base}-USD.CC"
+    if symbol.market_full == "fx.spot":
+        return f"{symbol.code.replace('/', '')}.FOREX"
+    raise ValueError(f"no EODHD intraday code mapping for {symbol.market_full}")
+
+
+class EODHDIntradaySource(DataSource):
+    name = "eodhd_intraday"
+    supported_markets = ("us.stock", "crypto.spot", "fx.spot")
+
+    def __init__(self, api_key: str | None = None, timeout: float = 30.0) -> None:
+        self.api_key = api_key if api_key is not None else settings().eodhd_api_key
+        self.timeout = timeout
+
+    def fetch_bars(
+        self,
+        symbol: Symbol,
+        start: datetime,
+        end: datetime,
+        timeframe: str = "1m",
+    ) -> pd.DataFrame:
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full}")
+        interval = _TF_MAP.get(timeframe)
+        if interval is None:
+            raise ValueError(f"Unsupported intraday timeframe: {timeframe}")
+        if not self.api_key:
+            logger.debug("EODHDIntradaySource: no api key, skipping {}", symbol)
+            return _empty()
+
+        code = eodhd_code(symbol)
+        chunk = timedelta(days=_CHUNK_DAYS[timeframe])
+        frames: list[pd.DataFrame] = []
+        lo = start
+        while lo < end:
+            hi = min(lo + chunk, end)
+            rows = self._get(code, interval, lo, hi)
+            if rows:
+                frames.append(_parse(rows))
+            lo = hi
+        if not frames:
+            return _empty()
+        return (
+            pd.concat(frames)
+            .drop_duplicates(subset=["ts"], keep="last")
+            .sort_values("ts")
+            .reset_index(drop=True)[_COLS]
+        )
+
+    def _get(self, code: str, interval: str, lo: datetime, hi: datetime) -> list[dict[str, Any]]:
+        params = {
+            "api_token": self.api_key,
+            "interval": interval,
+            "from": _epoch(lo),
+            "to": _epoch(hi),
+            "fmt": "json",
+        }
+        try:
+            resp = requests.get(f"{_BASE}/{code}", params=params, timeout=self.timeout)
+        except requests.RequestException as exc:
+            logger.warning("EODHD intraday {} unreachable: {}", code, exc)
+            return []
+        if resp.status_code != 200:
+            logger.warning("EODHD intraday {} -> HTTP {} (skipped)", code, resp.status_code)
+            return []
+        try:
+            rows: list[dict[str, Any]] = resp.json()
+        except ValueError:
+            return []
+        return rows or []
+
+
+def _parse(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    df = pd.DataFrame(rows)
+    out = pd.DataFrame(
+        {
+            "ts": pd.to_datetime(df["timestamp"], unit="s", utc=True),
+            "open": pd.to_numeric(df["open"], errors="coerce"),
+            "high": pd.to_numeric(df["high"], errors="coerce"),
+            "low": pd.to_numeric(df["low"], errors="coerce"),
+            "close": pd.to_numeric(df["close"], errors="coerce"),
+            "volume": pd.to_numeric(df["volume"], errors="coerce"),
+        }
+    )
+    return out.dropna(subset=["open", "high", "low", "close"])[_COLS]
+
+
+def _epoch(dt: datetime) -> int:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return int(dt.timestamp())
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=_COLS)

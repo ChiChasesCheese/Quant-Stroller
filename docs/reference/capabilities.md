@@ -15,6 +15,8 @@
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
 | `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) |
+| `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
+| `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码** | `bars_per_year` / `session_mask`(切隔夜跳空) |
 
 ## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
 

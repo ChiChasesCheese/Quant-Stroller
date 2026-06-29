@@ -17,6 +17,7 @@ import click
 from loguru import logger
 
 from quant.core.symbols import Symbol
+from quant.data.ingest import is_intraday, load_bars
 from quant.data.macro.ingest import load_macro
 
 if TYPE_CHECKING:
@@ -89,12 +90,30 @@ def ingest(
     symbol: str, start: str, end: str | None, timeframe: str, parquet: bool, exchange: str | None
 ) -> None:
     """Fetch and persist historical bars."""
-    from quant.data.ingest import ingest as do_ingest
-    from quant.data.storage.parquet_store import ParquetStore
-
     sym = Symbol.parse(symbol)
     start_dt = _parse_date(start)
     end_dt = _parse_date(end) if end else None
+
+    if is_intraday(timeframe):
+        # Intraday routes to EODHD's intraday endpoint + the local (gitignored)
+        # parquet IntradayStore, cache-first; the daily EOD path doesn't apply.
+        from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
+        from quant.data.storage.intraday_store import IntradayStore
+
+        df = load_bars(
+            sym,
+            start=start_dt,
+            end=end_dt,
+            timeframe=timeframe,
+            source=EODHDIntradaySource(),
+            store=IntradayStore(),
+        )
+        click.echo(f"Wrote {len(df)} intraday rows for {sym} @ {timeframe} (data/intraday/)")
+        return
+
+    from quant.data.ingest import ingest as do_ingest
+    from quant.data.storage.parquet_store import ParquetStore
+
     pq = ParquetStore() if parquet else None
     df = do_ingest(
         sym, start=start_dt, end=end_dt, timeframe=timeframe, parquet=pq, crypto_exchange=exchange

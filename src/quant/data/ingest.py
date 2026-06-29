@@ -23,6 +23,14 @@ from quant.data.storage.parquet_store import ParquetStore
 # for crypto fetches; see research/crypto_xs_e2e.py.
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
+# Intraday timeframes route to the EODHD intraday source + IntradayStore (parquet,
+# gitignored) rather than the daily EOD/Yahoo path and committed CsvBarStore.
+_INTRADAY_TIMEFRAMES = frozenset({"1m", "5m", "15m", "30m", "1h"})
+
+
+def is_intraday(timeframe: str) -> bool:
+    return timeframe in _INTRADAY_TIMEFRAMES
+
 
 def register_default_sources() -> None:
     """Install the builtin bar sources into the registry keyed by ``(market, "bars")``.

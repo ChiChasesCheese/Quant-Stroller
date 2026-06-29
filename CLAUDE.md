@@ -39,6 +39,11 @@ uv run quant macro-ingest -s UST10Y --start 2004-01-01
 uv run python -m scripts.seed_macro_data             # refresh market_data/macro/ baseline
 # in code: macro_panel(["UST10Y","UST3M","VIX"], start, end, store=MacroStore(root="market_data/macro"))
 
+# Intraday bars (1m/5m/1h via EODHD /api/intraday -> local gitignored parquet)
+uv run quant ingest -s crypto.spot.BTC/USDT -t 1m --start 2026-06-24   # routes to IntradayStore
+uv run quant ingest -s us.stock.AAPL -t 1m --start 2026-06-24
+# 1m depth ~120d (forward-accumulate / use 5m/1h for deeper); intraday is NOT committed to git
+
 # Apps
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
@@ -110,6 +115,8 @@ Adding a new market = add a yaml file + a `Symbol` prefix. No code change in Str
 **Survivorship-free universe for cross-sectional equity:** `quant.data.universe.SP500Universe` answers "who was in the S&P 500 on date X" from the committed point-in-time constituents file (`market_data/reference/sp500_constituents.csv`, including names later dropped/bankrupt). `sp500_close_panel(start, end, ...)` builds a PIT-masked close panel — non-member cells are NaN'd, so a strategy holds only true members and liquidates on index exit. **Use this, not today's index list, for any cross-sectional equity factor** (BAB / residual momentum / 52w-high) — picking from current members applied to the past is survivorship bias. Member price data is fetched on demand via `load_bars` (not committed — ~1200 names is large; bulk archive belongs in R2); purged bankruptcies (e.g. LEH) return empty and are reported as `missing`, handled with a conservative exit mark.
 
 **Macro data layer (regime / position sizing):** `quant.data.macro` is a source-agnostic family for *macro level series* — the cleanest time series in the repo: `(series_id, date) -> value`. `MacroSource` adapters: `EODHDMacroSource` (live, paid key in `EODHD_API_KEY`) and `YahooMacroSource` (free), wired as `CompositeMacroSource(eodhd, yahoo)` (primary then per-series fallback). `load_macro` / `macro_panel` are cache-first over a git-friendly `MacroStore` (CSV under `market_data/macro/`, committed 2004→present: yield curve `UST3M/2Y/5Y/10Y/30Y`, `VIX`, `DXY`, `HYG`/`LQD`, cross-market refs `SPX/EEM/EURUSD/BTC`). The canonical-id→vendor-symbol map (with per-vendor scaling, e.g. `^TNX` is yield×10) lives in `catalog.py`. `EODHDIndicatorSource` is a **paved stub** for GDP/unemployment/economic-calendar — those endpoints 403 on the current plan and raise `MacroAccessError`; flipping them on later is a one-line change. Derived signals live in `quant.macro.indicators` (term_spread, VRP, credit proxy, `macro_risk_state` — all strictly causal, reusable as model features) and `quant.macro.overlay.MacroRegimeOverlay` (a `construct=`-compatible position de-risk). **Key finding (`research/macro_indicators.md`): the macro state is a cross-market *volatility* law, not an equity return-timing signal — use it for sizing, not bull/bear timing.**
+
+**Intraday bars (Phase 1 of the 1min capability):** `EODHDIntradaySource` (`data/sources/eodhd_intraday_src.py`) fetches 1m/5m/1h off EODHD's `/api/intraday` (chunked windows; 1m depth ~120 days), and `IntradayStore` (`data/storage/intraday_store.py`) persists them as partitioned parquet under `data/intraday/` — **gitignored**, so intraday is local-only / forward-accumulated, *not* inherited across sessions like `market_data/` (the BACKLOG "intraday → R2" plan; a future `R2ParquetStore` swaps in behind the same `BarStore` protocol). `is_intraday(timeframe)` routes `quant ingest -t 1m` to this path; daily stays on the EOD/Yahoo + `CsvBarStore` path. `core/clock.py` adds `bars_per_year` / `session_mask` for intraday annualization and overnight-gap masking. See `docs/superpowers/specs/2026-06-28-intraday-data-layer-design.md` — backtest/slippage (Phase 2) and a first intraday alpha (Phase 3) are separate, not yet built; **daily engines hardcode `freq="1D"` so 1m is data-only until Phase 2.**
 
 ### Tests as the spec for glue behavior
 

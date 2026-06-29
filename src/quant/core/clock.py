@@ -6,6 +6,11 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from functools import lru_cache
 
+import pandas as pd
+
+# timeframe token -> minutes per bar (1d handled specially: one bar per session)
+_TF_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60}
+
 
 @lru_cache(maxsize=8)
 def _xcal(code: str):  # type: ignore[no-untyped-def]
@@ -32,3 +37,47 @@ def sessions_in_range(calendar: str, start: date, end: date) -> list[date]:
         return [d.date() for d in pd.date_range(start=start, end=end, freq="D")]
     cal = _xcal(calendar)
     return [s.date() for s in cal.sessions_in_range(start, end)]
+
+
+@lru_cache(maxsize=16)
+def _equity_session_minutes(calendar: str) -> int:
+    """Length of a regular trading session in minutes, from a representative session."""
+    cal = _xcal(calendar)
+    sess = cal.sessions_in_range("2024-01-02", "2024-01-10")[0]
+    delta = cal.session_close(sess) - cal.session_open(sess)
+    return int(delta.total_seconds() // 60)
+
+
+@lru_cache(maxsize=16)
+def _sessions_per_year(calendar: str) -> int:
+    """Trading sessions in a representative recent full year."""
+    return len(_xcal(calendar).sessions_in_range("2024-01-01", "2024-12-31"))
+
+
+def bars_per_year(calendar: str, timeframe: str) -> int:
+    """Number of bars of ``timeframe`` in a year, for annualizing intraday metrics.
+
+    24x7 markets run 1440 min/day x 365; an exchange calendar uses its regular
+    session length x sessions/year. ``1d`` returns one bar per session (365 for
+    24x7)."""
+    if is_24x7(calendar):
+        if timeframe == "1d":
+            return 365
+        return (1440 // _TF_MINUTES[timeframe]) * 365
+    if timeframe == "1d":
+        return _sessions_per_year(calendar)
+    per_session = _equity_session_minutes(calendar) // _TF_MINUTES[timeframe]
+    return per_session * _sessions_per_year(calendar)
+
+
+def session_mask(index: pd.DatetimeIndex, calendar: str) -> pd.Series:
+    """Boolean Series over ``index``: True where the bar falls inside a trading session.
+
+    Always True for 24x7. For an exchange calendar a bar is in-session when its
+    timestamp is an open trading minute — this drops overnight / weekend gaps so
+    that downstream return calculations never bridge a non-trading span."""
+    if is_24x7(calendar):
+        return pd.Series(True, index=index)
+    cal = _xcal(calendar)
+    flags = [bool(cal.is_open_on_minute(ts)) for ts in index]
+    return pd.Series(flags, index=index)
