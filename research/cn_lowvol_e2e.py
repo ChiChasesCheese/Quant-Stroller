@@ -4,10 +4,10 @@ Data correctness is the whole point of this script:
   1. RETURNS use ``close/pre_close - 1`` (jqdata's corporate-action-adjusted prev close), NOT
      ``close.pct_change()``. The data's ``factor`` is 1.0 (raw, unadjusted prices) and ex-div /
      split days have ``pre_close != prior close`` — 841 such events / 335k days here, max single
-     gap 75%. Naive close-to-close returns book a spurious −X% on every distribution, which
+     gap 75%. Naive close-to-close returns book a spurious -X% on every distribution, which
      especially pollutes a VOLATILITY factor. We rebuild a clean back-adjusted total-return index.
   2. ``paused`` (suspended) days dropped.
-  3. Survivorship-free PIT HS300∪ZZ500 universe (members as of each date; dropped names included).
+  3. Survivorship-free PIT HS300+ZZ500 universe (members as of each date; dropped names included).
   4. A-share frictions via ``MarketStructure.from_market("cn.stock")``: no single-stock short
      (long-only here, so the trade_mode gate passes), ±10% price-limit (limit days don't fill), T+1.
   5. Annualization from the XSHG trading calendar (≈242/yr) via ``market="cn.stock"``, not 252.
@@ -87,10 +87,15 @@ def low_vol_long(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     close = bundle["close"]
     vol = close.pct_change(fill_method=None).rolling(VOL_LB).std()
     idx = close.index
-    s = pd.Series(np.arange(len(idx)), index=idx)
-    is_me = s.to_numpy() == s.groupby([idx.year, idx.month]).transform("max").to_numpy()
+    # Rebalance on the FIRST trading day of each month — detected from the *prior* bar's month
+    # (month change), so it's strictly causal and, unlike a "last day of month" max, does not
+    # shift when future bars are truncated (which is what the truncation-invariance gate checks).
+    per = pd.PeriodIndex(idx, freq="M")
+    is_reb = np.empty(len(idx), dtype=bool)
+    is_reb[0] = True
+    is_reb[1:] = per[1:] != per[:-1]
     w = pd.DataFrame(np.nan, index=idx, columns=close.columns)
-    for i in np.flatnonzero(is_me):
+    for i in np.flatnonzero(is_reb):
         v = vol.iloc[i].dropna()
         if len(v) < 20:
             continue
