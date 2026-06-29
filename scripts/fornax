@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# fornax — run a command on the borrowed fornax server in the zc conda env.
+#
+# Loop: sync committed local code -> fornax, then execute remotely.
+# Reads ~/dataset (remote-local, fast) and uses the LAST 4 GPUs only.
+#
+#   scripts/fornax 'python -c "import pandas; print(pandas.__version__)"'
+#   scripts/fornax 'python -m quant backtest -s us.stock.AAPL'
+#
+# Only COMMITTED code on the pushed branch syncs. fornax has `main` checked out,
+# so work on main for its tree to auto-update. For long jobs use tmux directly
+# (see ~/.claude/CLAUDE.md) — this helper is for foreground commands.
+set -euo pipefail
+
+HOST="${FORNAX_HOST:-chi-chenheng}"
+GPUS="${FORNAX_GPUS:-4,5,6,7}"
+cmd="$*"
+[ -z "$cmd" ] && { echo "usage: scripts/fornax '<command>'" >&2; exit 2; }
+
+# 1) sync code to fornax (only when run from the repo that has the fornax remote)
+if git rev-parse --git-dir >/dev/null 2>&1 && git remote 2>/dev/null | grep -qx fornax; then
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "fornax: ⚠ uncommitted changes are NOT synced — commit first" >&2
+  fi
+  branch="$(git branch --show-current)"
+  GIT_SSH_COMMAND='ssh -o ServerAliveInterval=10 -o ServerAliveCountMax=6' \
+    git push -q fornax "$branch" 2>/dev/null \
+    || echo "fornax: push skipped/failed (branch=$branch)" >&2
+fi
+
+# 2) run remotely in the zc env.
+#    Full conda path on purpose: non-interactive SSH doesn't source ~/.bashrc,
+#    so `conda` is not on PATH.
+exec ssh -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "$HOST" \
+  "cd ~/workspace/zc/quant && CUDA_VISIBLE_DEVICES=$GPUS \
+   ~/miniconda3/bin/conda run --no-capture-output -n zc bash -c '$cmd'"
