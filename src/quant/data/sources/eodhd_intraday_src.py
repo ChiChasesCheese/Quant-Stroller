@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pandas as pd
-import requests  # type: ignore[import-untyped]
+import requests
 from loguru import logger
 
 from quant.config import settings
@@ -88,7 +88,7 @@ class EODHDIntradaySource(DataSource):
         )
 
     def _get(self, code: str, interval: str, lo: datetime, hi: datetime) -> list[dict[str, Any]]:
-        params = {
+        params: dict[str, str | int] = {
             "api_token": self.api_key,
             "interval": interval,
             "from": _epoch(lo),

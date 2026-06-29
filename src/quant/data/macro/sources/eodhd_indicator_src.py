@@ -13,7 +13,7 @@ Returned shape: ``gdp``/``unemployment`` -> DataFrame[date, value] (tz-aware UTC
 from __future__ import annotations
 
 import pandas as pd
-import requests  # type: ignore[import-untyped]
+import requests
 
 from quant.config import settings
 from quant.data.macro.base import MacroAccessError

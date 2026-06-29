@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any
 
 import pandas as pd
-import requests  # type: ignore[import-untyped]
+import requests
 
 from quant.data.fundamentals.base import RECORD_COLS, FundamentalSource, empty_records
 

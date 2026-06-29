@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
-import requests  # type: ignore[import-untyped]
+import requests
 from loguru import logger
 
 from quant.data.macro.base import MACRO_COLS, MacroSource, empty_series
@@ -43,7 +43,7 @@ class YahooMacroSource(MacroSource):
 
     def _fetch_one(self, series_id: str, start: datetime, end: datetime) -> pd.DataFrame:
         meta = SERIES[series_id]
-        params = {
+        params: dict[str, str | int] = {
             "period1": _epoch(start),
             "period2": _epoch(end),
             "interval": "1d",
@@ -73,7 +73,7 @@ class YahooMacroSource(MacroSource):
         )
         return out.dropna(subset=["value"])[MACRO_COLS]
 
-    def _get(self, code: str, params: dict[str, object]) -> dict[str, Any]:
+    def _get(self, code: str, params: dict[str, str | int]) -> dict[str, Any]:
         last_err: Exception | None = None
         for host in _HOSTS:
             url = f"https://{host}/v8/finance/chart/{code}"

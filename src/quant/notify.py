@@ -89,7 +89,7 @@ class FileSink:
 
 
 def _default_transport(url: str, payload: dict[str, Any]) -> None:
-    import requests  # type: ignore[import-untyped]
+    import requests
 
     requests.post(url, json=payload, timeout=10)
 

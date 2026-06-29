@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
-import requests  # type: ignore[import-untyped]
+import requests
 
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
@@ -55,7 +55,7 @@ class YahooChartSource(DataSource):
         if interval is None:
             raise ValueError(f"Unsupported timeframe: {timeframe}")
 
-        params = {
+        params: dict[str, str | int] = {
             "period1": _epoch(start),
             "period2": _epoch(end),
             "interval": interval,
@@ -71,7 +71,7 @@ class YahooChartSource(DataSource):
             df["ts"] = df["ts"].dt.normalize()
         return df
 
-    def _get(self, code: str, params: dict[str, object]) -> dict[str, Any]:
+    def _get(self, code: str, params: dict[str, str | int]) -> dict[str, Any]:
         """Hit v8 chart; fall back from query1 to query2 on transport error.
 
         Yahoo answers a 4xx with a JSON error body when the *symbol is valid but has
