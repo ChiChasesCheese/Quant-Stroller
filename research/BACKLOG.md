@@ -68,7 +68,7 @@
 - [ ] **慢定方向 + 快日内分层 overlay(选项 3,中长期 / data-gated)** —— 在现有 TSMOM / FX value sleeve 上挂一个**日内层**:慢层每日输出 `{方向 sign, 风险预算 budget}`,快层只在 `budget` 内、`sign` 方向上做日内信号(**方向围栏**:不准净反向)。机制/文献/落地骨架见 [`docs/deep/slow-fast-layering.md`](../docs/deep/slow-fast-layering.md)(arXiv 2502.04284 / 2112.02944 / 2508.02356;小资金时快信号值得当独立 alpha)。**两个硬约束**:① 日内回测扣真实点差+滑点+2×成本仍为正、过 DSR、fill 不许用未来 tick(日内 lookahead 能让伪策略看起来 Sharpe 5);② intraday 历史深度是真瓶颈(Yahoo 1min 仅近 7 天)→ 依赖下方 R2 intraday 持久化落地后才能前向累积。**先做 R2,再做这个。**
 
 ### FX value forward 确认(P0,不增 n_trials)
-- [ ] **G10 FX value 真·forward OOS 确认** —— 不是新因子,是给现有唯一 lead 做**时间外**验证(borderline PASS,n_trials=3 就翻 REJECT)。部署前必做,**不增多重检验计数**,纯提升对 FX value 的置信。见下方"当前最强 lead"条。
+- [x] **G10 FX value 真·forward OOS 确认(2026-06-29,DONE)** —— `research/fx_value_forward_oos_e2e.py`(锁参、n_trials=1、不增多重检验)。**裁决:不部署。** 毛 Sharpe 跨期稳定(2004-12 +0.58 / 2013-19 +0.59 / 2020-25 +0.70,**无发表后衰减**),但**后发表窗口(2013-2025)单独过闸 = REJECT**(deflated_sharpe FAIL;Sharpe +0.56 over 13y 太短不够显著)。即边界 full-sample PASS 是靠 2013 前长历史撑的 → forward 单独无法确认。**真·premium 但弱,不是可部署 edge。** 详见 `research/fx_value_forward_oos.md`。
 
 ---
 
