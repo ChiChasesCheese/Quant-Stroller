@@ -14,13 +14,15 @@
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
+| `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) |
 
-## 信号工程(`quant.alpha` / `quant.model`)
+## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `alpha.features` | **深 Feature 模块** —— 横截面变换,因果内建 | `cs_zscore` / `cs_rank` / `neutralize` / `winsorize` / `lag` |
-| `model.combine` | 把多个特征 OOS-因果组合成一个分数 | `equal_weight` / `ic_weight` / `rolling_ridge` |
+| `model.combine` | 把多个特征 OOS-因果组合成一个分数(横截面) | `equal_weight` / `ic_weight` / `rolling_ridge` |
+| `macro.indicators` | **宏观指标**(时序、因果),可复用为风险/条件 feature | `term_spread` / `variance_risk_premium` / `credit_spread_proxy` / `macro_risk_state` / `macro_vol_forecast` |
 
 ## 组合与风险(`quant.portfolio`)
 
@@ -29,8 +31,9 @@
 | `portfolio.covariance` | 协方差估计(含 **Ledoit-Wolf 收缩**) | `sample_cov` / `ledoit_wolf_cov` / `portfolio_vol` |
 | `portfolio.construction` | 权重构造 | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
+| `macro.overlay` | **宏观仓位层**:risk-off 降险 gate / **前瞻式 vol target**(实测胜反应式) | `MacroRegimeOverlay` / `MacroVolTarget` |
 
-> 上面的构造器/sizing 都可直接作为 `run_experiment(..., construct=...)` 钩子使用,与 signal 复合后**截断闸门自动验因果**。
+> 上面的构造器/sizing(含 `macro.overlay`)都可直接作为 `run_experiment(..., construct=...)` 钩子使用,与 signal 复合后**截断闸门自动验因果**。宏观结论:**用于仓位 sizing(`MacroVolTarget`),不用于牛熊收益择时** —— 见 `research/macro_indicators.md`。
 
 ## 回测与评估(`quant.backtest`)
 
