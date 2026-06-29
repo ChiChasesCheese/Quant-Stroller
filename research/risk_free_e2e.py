@@ -41,7 +41,9 @@ def main() -> None:
         m = compute_metrics(equity, risk_free=rf)
         print(f"{rf:>10.0%}  {m.sharpe:>7.2f}  {m.sortino:>7.2f}")
     base = compute_metrics(equity)
-    print(f"\n  CAGR {base.cagr:+.1%}  MaxDD {base.max_drawdown:.1%}  (absolute — risk-free doesn't touch them)")
+    print(
+        f"\n  CAGR {base.cagr:+.1%}  MaxDD {base.max_drawdown:.1%}  (absolute — risk-free doesn't touch them)"
+    )
     print(
         "\n  净多头策略占用现金 → 公平的 Sharpe 要减无风险利率(rf=4% 那行)。\n"
         "  自融资的市场中性策略不占净现金 → rf=0 才是对的(如 G10 FX value)。"

@@ -126,9 +126,7 @@ def main() -> None:
         periods_per_year=252,
     )
 
-    raw = run_experiment(
-        momentum_signal, bundle, ledger_root=LEDGER, exp_id="sizing_raw", **common
-    )
+    raw = run_experiment(momentum_signal, bundle, ledger_root=LEDGER, exp_id="sizing_raw", **common)
     sized = run_experiment(
         momentum_signal,
         bundle,

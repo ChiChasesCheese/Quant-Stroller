@@ -38,8 +38,13 @@ def dc_events(prices: pd.Series, theta: float) -> pd.DataFrame:
                 ext_t, ext_p = t, price
             elif price <= ext_p * (1.0 - theta):
                 events.append(
-                    {"confirm_time": t, "extreme_time": ext_t, "extreme_price": ext_p,
-                     "confirm_price": price, "new_trend": -1}
+                    {
+                        "confirm_time": t,
+                        "extreme_time": ext_t,
+                        "extreme_price": ext_p,
+                        "confirm_price": price,
+                        "new_trend": -1,
+                    }
                 )
                 mode, ext_t, ext_p = "down", t, price
         else:
@@ -47,8 +52,13 @@ def dc_events(prices: pd.Series, theta: float) -> pd.DataFrame:
                 ext_t, ext_p = t, price
             elif price >= ext_p * (1.0 + theta):
                 events.append(
-                    {"confirm_time": t, "extreme_time": ext_t, "extreme_price": ext_p,
-                     "confirm_price": price, "new_trend": 1}
+                    {
+                        "confirm_time": t,
+                        "extreme_time": ext_t,
+                        "extreme_price": ext_p,
+                        "confirm_price": price,
+                        "new_trend": 1,
+                    }
                 )
                 mode, ext_t, ext_p = "up", t, price
     return pd.DataFrame(events, columns=_COLS)

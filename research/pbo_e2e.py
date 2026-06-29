@@ -39,7 +39,9 @@ def main() -> None:
     src = YahooChartSource()
     cols = {}
     for c in DIRECT + INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in INVERT else s
     px = pd.DataFrame(cols).sort_index()
     ret = px.pct_change(fill_method=None)
@@ -47,7 +49,8 @@ def main() -> None:
     # (1) real FX value parameter grid
     real = {
         f"lb{lb}_fr{int(fr * 100)}": _value_ret(px, lb, fr)
-        for lb in (504, 756, 1008) for fr in (0.2, 0.3, 0.4)
+        for lb in (504, 756, 1008)
+        for fr in (0.2, 0.3, 0.4)
     }
     real_pbo = pbo(pd.DataFrame(real).dropna(), n_splits=12)
 
@@ -55,7 +58,10 @@ def main() -> None:
     # IS-best of pure noise reverses OOS)
     rng = np.random.default_rng(0)
     daily_vol = float(ret.stack().std())
-    noise = {f"noise{i}": pd.Series(rng.normal(0, daily_vol, len(ret)), index=ret.index) for i in range(12)}
+    noise = {
+        f"noise{i}": pd.Series(rng.normal(0, daily_vol, len(ret)), index=ret.index)
+        for i in range(12)
+    }
     noise_pbo = pbo(pd.DataFrame(noise).dropna(), n_splits=12)
 
     print(f"{'sweep':<30}{'configs':>9}{'PBO':>8}")

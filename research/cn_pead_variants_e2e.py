@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cn_factors_e2e as base  # noqa: E402
+import cn_factors_e2e as base
 
-from quant.alpha.features import winsorize  # noqa: E402
-from quant.experiment.harness import run_experiment  # noqa: E402
-from quant.portfolio.construction import vol_target  # noqa: E402
+from quant.alpha.features import winsorize
+from quant.experiment.harness import run_experiment
+from quant.portfolio.construction import vol_target
 
 
 def monthly_long(score: pd.DataFrame, *, frac: float = 0.2) -> pd.DataFrame:
@@ -44,11 +44,20 @@ def monthly_long(score: pd.DataFrame, *, frac: float = 0.2) -> pd.DataFrame:
 def main() -> None:
     member = base._pit_membership()
     close = base._close_panel(list(member.columns))
-    mask = member.reindex(close.index, method="ffill").reindex(columns=close.columns, fill_value=False).fillna(False).astype(bool)
+    mask = (
+        member.reindex(close.index, method="ffill")
+        .reindex(columns=close.columns, fill_value=False)
+        .fillna(False)
+        .astype(bool)
+    )
     close = close.where(mask).dropna(how="all", axis=1).dropna(how="all", axis=0)
     idx, cols = close.index, list(close.columns)
     earn = base._fundamental_panel("inc_net_profit_year_on_year", idx, cols).where(mask)
-    ind = pd.read_parquet(base.DATASET / "meta" / "industry_membership_sw_l1_current.parquet").set_index("code")["industry_code"].reindex(cols)
+    ind = (
+        pd.read_parquet(base.DATASET / "meta" / "industry_membership_sw_l1_current.parquet")
+        .set_index("code")["industry_code"]
+        .reindex(cols)
+    )
     print(f"universe {close.shape}  {idx.min().date()} -> {idx.max().date()}\n")
 
     def ind_demean(s):
@@ -63,9 +72,21 @@ def main() -> None:
 
     variants = [
         ("A raw L/S (baseline)", lambda b: base.monthly_ls(earn.reindex_like(b["close"])), None),
-        ("B winsor only", lambda b: base.monthly_ls(winsorize(earn.reindex_like(b["close"]), 0.02)), None),
-        ("C winsor+ind-neutral", lambda b: base.monthly_ls(ind_demean(winsorize(earn.reindex_like(b["close"]), 0.02))), None),
-        ("D raw L/S + de-lever", lambda b: base.monthly_ls(earn.reindex_like(b["close"])), delever_only),
+        (
+            "B winsor only",
+            lambda b: base.monthly_ls(winsorize(earn.reindex_like(b["close"]), 0.02)),
+            None,
+        ),
+        (
+            "C winsor+ind-neutral",
+            lambda b: base.monthly_ls(ind_demean(winsorize(earn.reindex_like(b["close"]), 0.02))),
+            None,
+        ),
+        (
+            "D raw L/S + de-lever",
+            lambda b: base.monthly_ls(earn.reindex_like(b["close"])),
+            delever_only,
+        ),
         ("E long-only top-Q", lambda b: monthly_long(earn.reindex_like(b["close"])), None),
     ]
 
@@ -74,17 +95,28 @@ def main() -> None:
     res_all = {}
     for label, fn, ctor in variants:
         res = run_experiment(
-            fn, {"close": close}, family="cn_pead_var", lookback=1, holding=21,
-            n_trials=5, fee_bps=10.0, periods_per_year=252,
-            construct=ctor, ledger_root=base.LEDGER, exp_id=f"pead_{label[0]}",
+            fn,
+            {"close": close},
+            family="cn_pead_var",
+            lookback=1,
+            holding=21,
+            n_trials=5,
+            fee_bps=10.0,
+            periods_per_year=252,
+            construct=ctor,
+            ledger_root=base.LEDGER,
+            exp_id=f"pead_{label[0]}",
         )
         m = res.detail["metrics"]
-        print(f"{label:<26}{res.sharpe:>8.2f}{100 * res.detail['max_dd']:>8.1f}%"
-              f"{m.get('sortino', float('nan')):>9.2f}{100 * m.get('cagr', float('nan')):>7.1f}%{m.get('calmar', float('nan')):>8.2f}")
+        print(
+            f"{label:<26}{res.sharpe:>8.2f}{100 * res.detail['max_dd']:>8.1f}%"
+            f"{m.get('sortino', float('nan')):>9.2f}{100 * m.get('cagr', float('nan')):>7.1f}%{m.get('calmar', float('nan')):>8.2f}"
+        )
         res_all[label] = res
 
     best = max(res_all, key=lambda k: res_all[k].sharpe)
     from quant.backtest.report import format_report
+
     print(f"\n=== best variant: {best} ===")
     print(format_report(res_all[best]))
 

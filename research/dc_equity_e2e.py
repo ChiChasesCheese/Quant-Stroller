@@ -137,8 +137,14 @@ def main() -> None:
 
     # 2. headline: multi-threshold DC blend across all thetas
     multi = run_experiment(
-        _make_signal(THETAS), {"close": close}, family="dc_equity", lookback=252, holding=5,
-        n_trials=5, ledger_root=LEDGER, exp_id="dc_equity",
+        _make_signal(THETAS),
+        {"close": close},
+        family="dc_equity",
+        lookback=252,
+        holding=5,
+        n_trials=5,
+        ledger_root=LEDGER,
+        exp_id="dc_equity",
     )
     print("\n" + format_report(multi))
 
@@ -147,8 +153,14 @@ def main() -> None:
     singles: dict[float, float] = {}
     for th in THETAS:
         res = run_experiment(
-            _make_signal((th,)), {"close": close}, family="dc_equity", lookback=252, holding=5,
-            n_trials=5, ledger_root=LEDGER, exp_id=f"dc_equity_single_t{int(th * 100):02d}",
+            _make_signal((th,)),
+            {"close": close},
+            family="dc_equity",
+            lookback=252,
+            holding=5,
+            n_trials=5,
+            ledger_root=LEDGER,
+            exp_id=f"dc_equity_single_t{int(th * 100):02d}",
         )
         singles[th] = res.sharpe
         print(f"  single theta={th:.2f}  Sharpe {res.sharpe:+.2f}  [{res.verdict}]")

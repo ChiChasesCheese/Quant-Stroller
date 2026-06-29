@@ -255,8 +255,13 @@ def test_detail_exposes_oos_returns(tmp_path) -> None:  # type: ignore[no-untype
         return w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
 
     res = run_experiment(
-        mom, {"close": close}, family="oos_ret", lookback=20, holding=5,
-        n_trials=3, ledger_root=tmp_path,
+        mom,
+        {"close": close},
+        family="oos_ret",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
     )
     oos = res.detail["oos_returns"]
     assert isinstance(oos, pd.Series) and len(oos) > 0  # the gated OOS return series is exposed

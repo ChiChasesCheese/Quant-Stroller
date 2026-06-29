@@ -45,7 +45,12 @@ def breakeven_sharpe(
 
 
 def max_trials(
-    sr: float, n_obs: int, *, min_prob: float = 0.95, periods_per_year: int = 252, cap: int = 100_000
+    sr: float,
+    n_obs: int,
+    *,
+    min_prob: float = 0.95,
+    periods_per_year: int = 252,
+    cap: int = 100_000,
 ) -> int:
     """The most trials a Sharpe of `sr` can survive and still clear the gate — i.e. how much
     searching this signal can afford. 0 means it fails even one honest look."""

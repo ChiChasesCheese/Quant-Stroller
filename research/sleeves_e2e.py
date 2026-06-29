@@ -29,10 +29,14 @@ from quant.portfolio.sleeves import correlation_matrix, diversification_report
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
 INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
 RATE = {
-    "EURUSD=X": "IR3TIB01EZM156N", "GBPUSD=X": "IR3TIB01GBM156N",
-    "AUDUSD=X": "IR3TIB01AUM156N", "NZDUSD=X": "IR3TIB01NZM156N",
-    "USDJPY=X": "IR3TIB01JPM156N", "USDCAD=X": "IR3TIB01CAM156N",
-    "USDCHF=X": "IR3TIB01CHM156N", "USDSEK=X": "IR3TIB01SEM156N",
+    "EURUSD=X": "IR3TIB01EZM156N",
+    "GBPUSD=X": "IR3TIB01GBM156N",
+    "AUDUSD=X": "IR3TIB01AUM156N",
+    "NZDUSD=X": "IR3TIB01NZM156N",
+    "USDJPY=X": "IR3TIB01JPM156N",
+    "USDCAD=X": "IR3TIB01CAM156N",
+    "USDCHF=X": "IR3TIB01CHM156N",
+    "USDSEK=X": "IR3TIB01SEM156N",
     "USDNOK=X": "IR3TIB01NOM156N",
 }
 START, END = datetime(2003, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
@@ -57,8 +61,14 @@ def _fred(sid: str) -> pd.Series:
 
 def _oos(signal, bundle, family) -> pd.Series:  # type: ignore[no-untyped-def]
     res = run_experiment(
-        signal, bundle, family=family, lookback=252, holding=21, n_trials=4,
-        ledger_root=LED, exp_id=f"sleeve_{family}",
+        signal,
+        bundle,
+        family=family,
+        lookback=252,
+        holding=21,
+        n_trials=4,
+        ledger_root=LED,
+        exp_id=f"sleeve_{family}",
     )
     return res.detail["oos_returns"]
 
@@ -68,7 +78,9 @@ def main() -> None:
     spot = {}
     for c in DIRECT + INVERT:
         df = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END)
-        spot[c] = (1.0 / df.set_index("ts")["close"]) if c in INVERT else df.set_index("ts")["close"]
+        spot[c] = (
+            (1.0 / df.set_index("ts")["close"]) if c in INVERT else df.set_index("ts")["close"]
+        )
     px = pd.DataFrame(spot).sort_index()
     rate = pd.DataFrame(
         {c: _fred(RATE[c]).reindex(px.index, method="ffill") for c in px.columns}, index=px.index
@@ -82,10 +94,17 @@ def main() -> None:
     store = CsvBarStore(root="market_data")
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
     eq = pd.DataFrame(
-        {t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")["close"]
-         for t in names if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty}
+        {
+            t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[
+                "close"
+            ]
+            for t in names
+            if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty
+        }
     ).sort_index()
-    eq_mom = _oos(lambda b: _ls(b["close"].shift(21) / b["close"].shift(252) - 1), {"close": eq}, "eq_mom")
+    eq_mom = _oos(
+        lambda b: _ls(b["close"].shift(21) / b["close"].shift(252) - 1), {"close": eq}, "eq_mom"
+    )
 
     sleeves = {"fx_value": fx_value, "fx_carry": fx_carry, "eq_momentum": eq_mom}
     print("\n[correlation matrix of the gated OOS returns]")

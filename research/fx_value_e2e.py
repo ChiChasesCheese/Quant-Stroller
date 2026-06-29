@@ -40,7 +40,9 @@ def _foreign_in_usd() -> pd.DataFrame:
     return pd.DataFrame(cols).sort_index()
 
 
-def fx_value(bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3) -> pd.DataFrame:
+def fx_value(
+    bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3
+) -> pd.DataFrame:
     log_p = np.log(bundle["close"])
     # below long-run mean → cheap → positive score → long
     score = -(log_p - log_p.rolling(window, min_periods=252).mean())
@@ -54,8 +56,14 @@ def main() -> None:
     panel = _foreign_in_usd()
     print(f"FX panel: {panel.shape}  ({list(panel.columns)})")
     res = run_experiment(
-        fx_value, {"close": panel}, family="fx_value", lookback=756, holding=21,
-        n_trials=3, ledger_root=Path("research/ledger"), exp_id="fx_value_g10",
+        fx_value,
+        {"close": panel},
+        family="fx_value",
+        lookback=756,
+        holding=21,
+        n_trials=3,
+        ledger_root=Path("research/ledger"),
+        exp_id="fx_value_g10",
     )
     print("\n" + format_report(res))
 

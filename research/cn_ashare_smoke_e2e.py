@@ -57,13 +57,18 @@ def _adjusted_close_panel(codes: list[str]) -> pd.DataFrame:
         ts = pd.to_datetime(df["date"], utc=True)
         adj = (df["close"] * df["factor"]).to_numpy()
         cols[code] = pd.Series(adj, index=ts)
-        fac_lo, fac_hi = min(fac_lo, float(df["factor"].min())), max(fac_hi, float(df["factor"].max()))
+        fac_lo, fac_hi = (
+            min(fac_lo, float(df["factor"].min())),
+            max(fac_hi, float(df["factor"].max())),
+        )
     panel = pd.DataFrame(cols).sort_index()
     print(f"  adj factor range across names: [{fac_lo:.3f}, {fac_hi:.3f}]  (1.0 == raw/unadjusted)")
     return panel
 
 
-def xs_reversal(bundle: dict[str, pd.DataFrame], *, lookback: int = 5, frac: float = 0.2) -> pd.DataFrame:
+def xs_reversal(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 5, frac: float = 0.2
+) -> pd.DataFrame:
     """Short-term cross-sectional reversal: short recent winners, long recent losers."""
     score = bundle["close"].pct_change(lookback, fill_method=None)  # causal trailing return
     valid = score.notna()
@@ -73,7 +78,9 @@ def xs_reversal(bundle: dict[str, pd.DataFrame], *, lookback: int = 5, frac: flo
     return (los / k - win / k).where(valid.any(axis=1), 0.0).fillna(0.0)
 
 
-def xs_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 240, frac: float = 0.2) -> pd.DataFrame:
+def xs_momentum(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 240, frac: float = 0.2
+) -> pd.DataFrame:
     """12-1 cross-sectional momentum (skip the most recent month to avoid 1m reversal)."""
     px = bundle["close"]
     score = px.shift(20).pct_change(lookback - 20, fill_method=None)  # 12m return skipping last 1m
@@ -88,7 +95,9 @@ def main() -> None:
     print(f"dataset: {DATASET}  (price files: {len(list(PRICE_DIR.glob('*.parquet')))})")
     member = _pit_membership()
     ever = list(member.columns)
-    print(f"HS300 PIT: {len(ever)} names ever-member, {member.index.min().date()} -> {member.index.max().date()}")
+    print(
+        f"HS300 PIT: {len(ever)} names ever-member, {member.index.min().date()} -> {member.index.max().date()}"
+    )
 
     close = _adjusted_close_panel(ever)
     # align PIT membership to the daily price grid (forward-fill between rebalances) and mask
@@ -100,7 +109,9 @@ def main() -> None:
     )
     close = close.where(mask)  # non-member cells -> NaN (survivorship-free, liquidate on exit)
     close = close.dropna(how="all", axis=1).dropna(how="all", axis=0)
-    print(f"PIT-masked close panel: {close.shape}  {close.index.min().date()} -> {close.index.max().date()}")
+    print(
+        f"PIT-masked close panel: {close.shape}  {close.index.min().date()} -> {close.index.max().date()}"
+    )
 
     for name, fn, lb, hold in [
         ("cn_xs_reversal", xs_reversal, 5, 5),
@@ -108,9 +119,16 @@ def main() -> None:
     ]:
         print(f"\n{'=' * 70}\n[{name}]  lookback={lb} holding={hold} fee={FEE_BPS}bps")
         res = run_experiment(
-            fn, {"close": close}, family=name, lookback=lb, holding=hold,
-            n_trials=2, fee_bps=FEE_BPS, periods_per_year=252,
-            ledger_root=LEDGER, exp_id=name,
+            fn,
+            {"close": close},
+            family=name,
+            lookback=lb,
+            holding=hold,
+            n_trials=2,
+            fee_bps=FEE_BPS,
+            periods_per_year=252,
+            ledger_root=LEDGER,
+            exp_id=name,
         )
         print(format_report(res))
 

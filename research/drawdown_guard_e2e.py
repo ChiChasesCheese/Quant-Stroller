@@ -35,7 +35,9 @@ def main() -> None:
     for thr in (0.25, 0.20, 0.15):
         g = apply_drawdown_guard(raw, threshold=thr)
         mg = compute_metrics((1 + g).cumprod())
-        print(f"{'guard @ ' + f'{thr:.0%}':<22}{mg.sharpe:>8.2f}{mg.cagr:>8.1%}{mg.max_drawdown:>9.1%}")
+        print(
+            f"{'guard @ ' + f'{thr:.0%}':<22}{mg.sharpe:>8.2f}{mg.cagr:>8.1%}{mg.max_drawdown:>9.1%}"
+        )
     print("\n  The guard caps MaxDD (stands aside past the threshold) at some CAGR cost —")
     print("  a risk overlay, not alpha. It composes with vol_target (multiply the scales).")
 

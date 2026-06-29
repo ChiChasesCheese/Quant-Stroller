@@ -25,7 +25,16 @@ from quant.experiment.harness import run_experiment
 
 # Liquid, floating EM vs USD (all quoted USDxxx → invert to foreign-in-USD).
 # Excluded: CNY/HKD (pegs/managed), TRY/ARS (hyper-devaluation = permanent "cheap" trap).
-EM = ["USDMXN=X", "USDZAR=X", "USDBRL=X", "USDINR=X", "USDPLN=X", "USDHUF=X", "USDCLP=X", "USDCOP=X"]
+EM = [
+    "USDMXN=X",
+    "USDZAR=X",
+    "USDBRL=X",
+    "USDINR=X",
+    "USDPLN=X",
+    "USDHUF=X",
+    "USDCLP=X",
+    "USDCOP=X",
+]
 START, END = datetime(2010, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
 
 
@@ -42,7 +51,9 @@ def _foreign_in_usd() -> pd.DataFrame:
     return pd.DataFrame(cols).sort_index()
 
 
-def fx_value(bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3) -> pd.DataFrame:
+def fx_value(
+    bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3
+) -> pd.DataFrame:
     log_p = np.log(bundle["close"])
     score = -(log_p - log_p.rolling(window, min_periods=252).mean())  # below mean → cheap → long
     k = max(1, int(score.notna().any().sum() * frac))
@@ -58,8 +69,14 @@ def main() -> None:
     panel = panel.loc[:, ~bad]
     print(f"EM FX panel: {panel.shape}  ({list(panel.columns)})  dropped {int(bad.sum())} jumpy")
     res = run_experiment(
-        fx_value, {"close": panel}, family="fx_value_em", lookback=756, holding=21,
-        n_trials=2, ledger_root=Path("research/ledger"), exp_id="fx_value_em",
+        fx_value,
+        {"close": panel},
+        family="fx_value_em",
+        lookback=756,
+        holding=21,
+        n_trials=2,
+        ledger_root=Path("research/ledger"),
+        exp_id="fx_value_em",
     )
     print("\n" + format_report(res))
     print("\n(独立确认:若 EM 也正,则 G10 FX value 不是单一 universe 的运气。)")

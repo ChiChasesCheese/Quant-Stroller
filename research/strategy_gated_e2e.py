@@ -31,7 +31,9 @@ def main() -> None:
     code = "AAPL"
     store = CsvBarStore(root="market_data")
     bars = store.read_bars(Symbol(market="us", kind="stock", code=code), "1d")
-    print(f"bars: {len(bars)} daily {code} rows, {bars['ts'].min().date()} -> {bars['ts'].max().date()}")
+    print(
+        f"bars: {len(bars)} daily {code} rows, {bars['ts'].min().date()} -> {bars['ts'].max().date()}"
+    )
 
     # One-column close panel keyed by the same ts the adapter truncates on.
     close = bars.set_index("ts")[["close"]].rename(columns={"close": code})

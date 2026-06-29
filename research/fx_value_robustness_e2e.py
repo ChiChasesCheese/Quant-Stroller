@@ -44,7 +44,9 @@ def main() -> None:
     src = YahooChartSource()
     cols = {}
     for c in DIRECT + INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in INVERT else s
     px = pd.DataFrame(cols).sort_index()
 
@@ -57,11 +59,18 @@ def main() -> None:
 
     flat = surface.flatten()
     plateau = float((flat > 0.40).mean())
-    print(f"\n  surface: mean {flat.mean():.2f}  std {flat.std():.2f}  min {flat.min():.2f}  max {flat.max():.2f}")
+    print(
+        f"\n  surface: mean {flat.mean():.2f}  std {flat.std():.2f}  min {flat.min():.2f}  max {flat.max():.2f}"
+    )
     print(f"  fraction of cells with Sharpe > 0.40: {plateau:.0%}")
-    verdict = "PLATEAU (robust)" if plateau >= 0.7 and flat.std() < 0.20 else (
-        "FRAGILE (knife-edge)" if plateau < 0.4 else "MIXED")
-    print(f"  robustness verdict: {verdict} — the lead is {'broad, not a lucky point' if plateau >= 0.7 else 'parameter-sensitive, treat with care'}.")
+    verdict = (
+        "PLATEAU (robust)"
+        if plateau >= 0.7 and flat.std() < 0.20
+        else ("FRAGILE (knife-edge)" if plateau < 0.4 else "MIXED")
+    )
+    print(
+        f"  robustness verdict: {verdict} — the lead is {'broad, not a lucky point' if plateau >= 0.7 else 'parameter-sensitive, treat with care'}."
+    )
 
 
 if __name__ == "__main__":

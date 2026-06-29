@@ -52,16 +52,27 @@ def main() -> None:
 
     for tag, construct in [("raw", None), ("vol_target 10%", vt_construct)]:
         res = run_experiment(
-            momentum_signal, {"close": c},
-            family="xs_momentum_vt", lookback=252, holding=21, n_trials=3,
-            ledger_root=Path("research/ledger"), exp_id=f"e2e_vt_{tag.split()[0]}",
+            momentum_signal,
+            {"close": c},
+            family="xs_momentum_vt",
+            lookback=252,
+            holding=21,
+            n_trials=3,
+            ledger_root=Path("research/ledger"),
+            exp_id=f"e2e_vt_{tag.split()[0]}",
             construct=construct,
         )
-        trunc = next((g.severity.value for g in res.gates if g.name == "truncation_invariance"), "?")
-        print(f"  {tag:16} {res.verdict:7} Sharpe {res.sharpe:+.2f}  "
-              f"MaxDD {res.detail['max_dd']:+.1%}  truncation:{trunc}")
-    print("\n(vol_target should tame MaxDD by scaling down in high-vol regimes; both REJECT "
-          "is fine — this validates the risk-scaling machinery, not alpha.)")
+        trunc = next(
+            (g.severity.value for g in res.gates if g.name == "truncation_invariance"), "?"
+        )
+        print(
+            f"  {tag:16} {res.verdict:7} Sharpe {res.sharpe:+.2f}  "
+            f"MaxDD {res.detail['max_dd']:+.1%}  truncation:{trunc}"
+        )
+    print(
+        "\n(vol_target should tame MaxDD by scaling down in high-vol regimes; both REJECT "
+        "is fine — this validates the risk-scaling machinery, not alpha.)"
+    )
 
 
 if __name__ == "__main__":

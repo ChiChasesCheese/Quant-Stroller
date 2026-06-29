@@ -112,8 +112,14 @@ def main() -> None:
 
     # 2) headline -- multi-threshold DC through the gated chokepoint
     multi = run_experiment(
-        _signal(THETAS), {"close": panel}, family="dc_fx", lookback=252, holding=5,
-        n_trials=5, ledger_root=LEDGER, exp_id="dc_fx",
+        _signal(THETAS),
+        {"close": panel},
+        family="dc_fx",
+        lookback=252,
+        holding=5,
+        n_trials=5,
+        ledger_root=LEDGER,
+        exp_id="dc_fx",
     )
     print("\n" + format_report(multi))
 
@@ -122,14 +128,22 @@ def main() -> None:
     singles: dict[float, float] = {}
     for th in THETAS:
         r = run_experiment(
-            _signal((th,)), {"close": panel}, family="dc_fx", lookback=252, holding=5,
-            n_trials=5, ledger_root=LEDGER, exp_id=f"dc_fx_th{th}",
+            _signal((th,)),
+            {"close": panel},
+            family="dc_fx",
+            lookback=252,
+            holding=5,
+            n_trials=5,
+            ledger_root=LEDGER,
+            exp_id=f"dc_fx_th{th}",
         )
         singles[th] = r.sharpe
         print(f"  theta={th:<6} Sharpe {r.sharpe:+.2f}  {r.verdict}")
     best_th = max(singles, key=lambda k: singles[k])
-    print(f"  best single = theta {best_th} (Sharpe {singles[best_th]:+.2f})  "
-          f"vs multi Sharpe {multi.sharpe:+.2f}")
+    print(
+        f"  best single = theta {best_th} (Sharpe {singles[best_th]:+.2f})  "
+        f"vs multi Sharpe {multi.sharpe:+.2f}"
+    )
 
     # 4) is DC-FX a genuinely NEW sleeve, or repackaged FX?
     sleeves = {
@@ -143,8 +157,10 @@ def main() -> None:
     print("\n[per-sleeve Sharpe]")
     for k, v in rep["per_sleeve_sharpe"].items():  # type: ignore[union-attr]
         print(f"  {k:10} {v:+.2f}")
-    print(f"  combined {rep['combined_sharpe']:+.2f}  | mean corr {rep['mean_correlation']:+.2f}"
-          f"  | div ratio {rep['div_ratio']:.2f}")
+    print(
+        f"  combined {rep['combined_sharpe']:+.2f}  | mean corr {rep['mean_correlation']:+.2f}"
+        f"  | div ratio {rep['div_ratio']:.2f}"
+    )
 
 
 if __name__ == "__main__":

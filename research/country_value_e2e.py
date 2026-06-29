@@ -43,7 +43,9 @@ def country_value(bundle: dict[str, pd.DataFrame], *, frac: float = 0.3) -> pd.D
 def _fx_value(src: YahooChartSource) -> pd.Series:
     cols = {}
     for c in FX_DIRECT + FX_INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in FX_INVERT else s
     px = pd.DataFrame(cols).sort_index()
     lp = np.log(px)
@@ -64,23 +66,40 @@ def main() -> None:
     print(f"country universe: {close.shape} ({list(close.columns)})")
 
     res = run_experiment(
-        country_value, {"close": close}, family="country_value", lookback=756, holding=21,
-        n_trials=3, ledger_root=Path("research/ledger"), exp_id="country_value",
+        country_value,
+        {"close": close},
+        family="country_value",
+        lookback=756,
+        holding=21,
+        n_trials=3,
+        ledger_root=Path("research/ledger"),
+        exp_id="country_value",
     )
     print("\n" + format_report(res))
 
     store = CsvBarStore(root="market_data")
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
-    eq = pd.DataFrame(
-        {t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")["close"]
-         for t in names if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty}
-    ).pct_change(fill_method=None).mean(axis=1)
+    eq = (
+        pd.DataFrame(
+            {
+                t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[
+                    "close"
+                ]
+                for t in names
+                if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty
+            }
+        )
+        .pct_change(fill_method=None)
+        .mean(axis=1)
+    )
     sleeves = {"equity": eq, "fx_value": _fx_value(src), "country_value": res.detail["oos_returns"]}
     print("\n[correlation with existing sleeves]")
     print(correlation_matrix(sleeves).round(2).to_string())
     st = stress_correlation(sleeves, benchmark="equity", q=0.05)
-    print(f"  stress mean corr {st['stress_mean_corr']:+.2f} (calm {st['calm_mean_corr']:+.2f},"
-          f" breakdown {st['breakdown']:+.2f})")
+    print(
+        f"  stress mean corr {st['stress_mean_corr']:+.2f} (calm {st['calm_mean_corr']:+.2f},"
+        f" breakdown {st['breakdown']:+.2f})"
+    )
 
 
 if __name__ == "__main__":

@@ -40,15 +40,21 @@ def _foreign_in_usd() -> pd.DataFrame:
     for code in DIRECT + INVERT:
         df = src.fetch_bars(Symbol(market="fx", kind="spot", code=code), START, END)
         if not df.empty:
-            cols[code] = (1.0 / df.set_index("ts")["close"]) if code in INVERT else df.set_index(
-                "ts"
-            )["close"]
+            cols[code] = (
+                (1.0 / df.set_index("ts")["close"])
+                if code in INVERT
+                else df.set_index("ts")["close"]
+            )
     return pd.DataFrame(cols).sort_index()
 
 
-def fx_value(bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3) -> pd.DataFrame:
+def fx_value(
+    bundle: dict[str, pd.DataFrame], *, window: int = 756, frac: float = 0.3
+) -> pd.DataFrame:
     log_p = np.log(bundle["close"])
-    score = -(log_p - log_p.rolling(window, min_periods=252).mean())  # below 3yr mean → cheap → long
+    score = -(
+        log_p - log_p.rolling(window, min_periods=252).mean()
+    )  # below 3yr mean → cheap → long
     k = max(1, int(score.notna().any().sum() * frac))
     top = (score.rank(axis=1, ascending=False) <= k).astype(float)
     bot = (score.rank(axis=1, ascending=True) <= k).astype(float)
@@ -61,8 +67,14 @@ def main() -> None:
     # honest trial count on G10 FX = momentum + value = 2; report the conservative 3 too
     for nt in (2, 3):
         res = run_experiment(
-            fx_value, {"close": panel}, family="fx_value_full", lookback=756, holding=21,
-            n_trials=nt, ledger_root=Path("research/ledger"), exp_id=f"fx_value_full_nt{nt}",
+            fx_value,
+            {"close": panel},
+            family="fx_value_full",
+            lookback=756,
+            holding=21,
+            n_trials=nt,
+            ledger_root=Path("research/ledger"),
+            exp_id=f"fx_value_full_nt{nt}",
         )
         dsr = next((g.message for g in res.gates if g.name == "deflated_sharpe"), "")
         print(f"  n_trials={nt}: {res.verdict}  ({dsr})")

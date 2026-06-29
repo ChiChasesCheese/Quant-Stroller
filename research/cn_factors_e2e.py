@@ -6,7 +6,7 @@ the cost wall that killed the daily-reversal smoke (140%/day turnover -> -99%).
     scripts/fornax 'python research/cn_factors_e2e.py'        # from local
     ~/miniconda3/envs/zc/bin/python research/cn_factors_e2e.py # on fornax
 
-Universe: HS300 ∪ ZZ500 point-in-time members (large/mid cap, liquid, T+1-tradeable, no
+Universe: HS300+ZZ500 point-in-time members (large/mid cap, liquid, T+1-tradeable, no
 survivorship). Fundamentals aligned to price dates by `pubDate` (point-in-time, no lookahead).
 Cost: A-share round-trip ~10bps (5bps sell-side stamp duty + ~2.5bps/side commission); a 2x
 (20bps) robustness column is reported alongside. Long/short is the academic factor premium —
@@ -35,14 +35,16 @@ N_TRIALS = 5  # we test 5 distinct factors -> honest multiple-testing count for 
 
 # ----------------------------- data loaders -----------------------------
 def _pit_membership() -> pd.DataFrame:
-    """Daily HS300 ∪ ZZ500 membership mask (rebalances forward-filled) -> date x code bool."""
+    """Daily HS300+ZZ500 membership mask (rebalances forward-filled) -> date x code bool."""
     frames = []
     for idx in ("hs300", "zz500"):
         c = pd.read_parquet(DATASET / "index" / f"components_{idx}.parquet")
         c["date"] = pd.to_datetime(c["date"], utc=True)
         frames.append(c)
     comp = pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
-    wide = comp.assign(m=True).pivot_table(index="date", columns="code", values="m", fill_value=False)
+    wide = comp.assign(m=True).pivot_table(
+        index="date", columns="code", values="m", fill_value=False
+    )
     return wide.sort_index().astype(bool)
 
 
@@ -77,7 +79,9 @@ def _fundamental_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> 
     f = pd.read_parquet(IND, columns=["code", "pubDate", field])
     f["pubDate"] = pd.to_datetime(f["pubDate"], utc=True)
     f = f.dropna(subset=["pubDate"]).sort_values("pubDate")
-    panel = f.pivot_table(index="pubDate", columns="code", values=field, aggfunc="last").sort_index()
+    panel = f.pivot_table(
+        index="pubDate", columns="code", values=field, aggfunc="last"
+    ).sort_index()
     return panel.reindex(index, method="ffill").reindex(columns=cols)
 
 
@@ -85,7 +89,7 @@ def _fundamental_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> 
 def _month_end_mask(idx: pd.DatetimeIndex) -> np.ndarray:
     s = pd.Series(np.arange(len(idx)), index=idx)
     last = s.groupby([idx.year, idx.month]).transform("max")
-    return (s.to_numpy() == last.to_numpy())
+    return s.to_numpy() == last.to_numpy()
 
 
 def monthly_ls(score: pd.DataFrame, *, frac: float = FRAC, ascending: bool = False) -> pd.DataFrame:
@@ -113,12 +117,16 @@ def monthly_ls(score: pd.DataFrame, *, frac: float = FRAC, ascending: bool = Fal
 def main() -> None:
     member = _pit_membership()
     ever = list(member.columns)
-    print(f"universe: HS300 ∪ ZZ500 PIT, {len(ever)} ever-members")
+    print(f"universe: HS300+ZZ500 PIT, {len(ever)} ever-members")
     close = _close_panel(ever)
-    mask = member.reindex(close.index, method="ffill").reindex(columns=close.columns, fill_value=False).fillna(False).astype(bool)
+    mask = (
+        member.reindex(close.index, method="ffill")
+        .reindex(columns=close.columns, fill_value=False)
+        .fillna(False)
+        .astype(bool)
+    )
     close = close.where(mask).dropna(how="all", axis=1).dropna(how="all", axis=0)
     idx, cols = close.index, list(close.columns)
-    ret = close.pct_change(fill_method=None)
     print(f"close panel: {close.shape}  {idx.min().date()} -> {idx.max().date()}")
 
     turnover = _valuation_panel("turnover_ratio", idx, cols).where(mask)
@@ -153,21 +161,32 @@ def main() -> None:
         ("cn_pead_yoy", f_pead, 1),
     ]
 
-    print(f"{'factor':<22}{'fee':>5}{'OOSsharpe':>11}{'MaxDD':>9}{'CAGR':>8}{'worst-fold':>12}{'verdict':>9}")
+    print(
+        f"{'factor':<22}{'fee':>5}{'OOSsharpe':>11}{'MaxDD':>9}{'CAGR':>8}{'worst-fold':>12}{'verdict':>9}"
+    )
     print("-" * 80)
     results = {}
     for name, fn, lb in factors:
         for fee in (10.0, 20.0):
             res = run_experiment(
-                fn, {"close": close}, family=name, lookback=lb, holding=21,
-                n_trials=N_TRIALS, fee_bps=fee, periods_per_year=252,
-                ledger_root=LEDGER, exp_id=f"{name}_fee{int(fee)}",
+                fn,
+                {"close": close},
+                family=name,
+                lookback=lb,
+                holding=21,
+                n_trials=N_TRIALS,
+                fee_bps=fee,
+                periods_per_year=252,
+                ledger_root=LEDGER,
+                exp_id=f"{name}_fee{int(fee)}",
             )
             m = res.detail["metrics"]
             folds = res.detail.get("fold_sharpes") or res.detail.get("oos_fold_sharpes") or []
             worst = min(folds) if folds else float("nan")
-            print(f"{name:<22}{int(fee):>5}{res.sharpe:>11.2f}{100 * res.detail['max_dd']:>8.1f}%"
-                  f"{100 * m.get('cagr', float('nan')):>7.1f}%{worst:>12.2f}{res.verdict:>9}")
+            print(
+                f"{name:<22}{int(fee):>5}{res.sharpe:>11.2f}{100 * res.detail['max_dd']:>8.1f}%"
+                f"{100 * m.get('cagr', float('nan')):>7.1f}%{worst:>12.2f}{res.verdict:>9}"
+            )
             results[(name, fee)] = res
         print("-" * 80)
 
@@ -175,6 +194,7 @@ def main() -> None:
     best = max((k for k in results if k[1] == 10.0), key=lambda k: results[k].sharpe)
     print(f"\n=== regime detail: {best[0]} @ 10bps ===")
     from quant.backtest.report import format_report
+
     print(format_report(results[best]))
 
 

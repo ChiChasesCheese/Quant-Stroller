@@ -31,7 +31,9 @@ FX_INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
 START, END = datetime(2007, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
 
 
-def tsmom(bundle: dict[str, pd.DataFrame], *, lookback: int = 252, vol_win: int = 63) -> pd.DataFrame:
+def tsmom(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 252, vol_win: int = 63
+) -> pd.DataFrame:
     c = bundle["close"]
     trend = np.sign(c.shift(1) / c.shift(lookback) - 1.0)  # 12-month trend sign, causal
     vol = c.pct_change(fill_method=None).rolling(vol_win).std()
@@ -65,18 +67,33 @@ def main() -> None:
     print(f"ETF universe: {close.shape} ({list(close.columns)})")
 
     res = run_experiment(
-        tsmom, {"close": close}, family="multiasset_tsmom", lookback=252, holding=21,
-        n_trials=2, ledger_root=Path("research/ledger"), exp_id="multiasset_tsmom",
+        tsmom,
+        {"close": close},
+        family="multiasset_tsmom",
+        lookback=252,
+        holding=21,
+        n_trials=2,
+        ledger_root=Path("research/ledger"),
+        exp_id="multiasset_tsmom",
     )
     print("\n" + format_report(res))
 
     # is it a NEW uncorrelated sleeve?
     store = CsvBarStore(root="market_data")
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
-    eq = pd.DataFrame(
-        {t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")["close"]
-         for t in names if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty}
-    ).pct_change(fill_method=None).mean(axis=1)
+    eq = (
+        pd.DataFrame(
+            {
+                t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[
+                    "close"
+                ]
+                for t in names
+                if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty
+            }
+        )
+        .pct_change(fill_method=None)
+        .mean(axis=1)
+    )
     sleeves = {"tsmom": res.detail["oos_returns"], "fx_value": _fx_value_returns(), "equity": eq}
     print("\n[correlation with existing sleeves]")
     print(correlation_matrix(sleeves).round(2).to_string())
@@ -84,8 +101,10 @@ def main() -> None:
     print("\n[per-sleeve Sharpe]")
     for k, v in rep["per_sleeve_sharpe"].items():  # type: ignore[union-attr]
         print(f"  {k:10} {v:+.2f}")
-    print(f"  combined {rep['combined_sharpe']:+.2f}  | mean corr {rep['mean_correlation']:+.2f}"
-          f"  | div ratio {rep['div_ratio']:.2f}")
+    print(
+        f"  combined {rep['combined_sharpe']:+.2f}  | mean corr {rep['mean_correlation']:+.2f}"
+        f"  | div ratio {rep['div_ratio']:.2f}"
+    )
 
 
 if __name__ == "__main__":

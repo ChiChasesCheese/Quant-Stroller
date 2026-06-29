@@ -50,8 +50,14 @@ def sweep(
     must not be supplied.
     """
     frame, _ = _run_grid(
-        signal_factory, bundle, grid=grid, family=family, lookback=lookback,
-        holding=holding, ledger_root=ledger_root, **run_kwargs,
+        signal_factory,
+        bundle,
+        grid=grid,
+        family=family,
+        lookback=lookback,
+        holding=holding,
+        ledger_root=ledger_root,
+        **run_kwargs,
     )
     return frame
 
@@ -71,7 +77,8 @@ def _run_grid(
     (keyed by exp_id) so callers can compute sweep-level diagnostics like PBO."""
     keys = list(grid)
     combos = [
-        dict(zip(keys, values, strict=True)) for values in itertools.product(*(grid[k] for k in keys))
+        dict(zip(keys, values, strict=True))
+        for values in itertools.product(*(grid[k] for k in keys))
     ]
     grid_size = len(combos)
 
@@ -125,8 +132,14 @@ def sweep_and_pbo(
     PBO asks the complementary question of the whole grid — how often the in-sample-best combo
     lands below the median out-of-sample. Returns ``(ranked_frame, pbo_report)``."""
     frame, returns = _run_grid(
-        signal_factory, bundle, grid=grid, family=family, lookback=lookback,
-        holding=holding, ledger_root=ledger_root, **run_kwargs,
+        signal_factory,
+        bundle,
+        grid=grid,
+        family=family,
+        lookback=lookback,
+        holding=holding,
+        ledger_root=ledger_root,
+        **run_kwargs,
     )
     matrix = pd.DataFrame(returns).dropna(how="any")
     if matrix.shape[1] < 2:

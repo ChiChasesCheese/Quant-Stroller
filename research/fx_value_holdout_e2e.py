@@ -36,7 +36,9 @@ def main() -> None:
     src = YahooChartSource()
     cols = {}
     for c in DIRECT + INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in INVERT else s
     px = pd.DataFrame(cols).sort_index()
     lp = np.log(px)
@@ -57,8 +59,13 @@ def main() -> None:
     print(f"\n  design era (<=2012)   Sharpe {sd:+.2f}")
     print(f"  holdout  (>=2013)     Sharpe {sh:+.2f}")
     ratio = sh / sd if sd and not np.isnan(sd) else float("nan")
-    verdict = ("SURVIVED — no decay" if ratio > 0.7 else
-               "DECAYED — weaker post-publication" if ratio > 0.2 else "COLLAPSED post-publication")
+    verdict = (
+        "SURVIVED — no decay"
+        if ratio > 0.7
+        else "DECAYED — weaker post-publication"
+        if ratio > 0.2
+        else "COLLAPSED post-publication"
+    )
     print(f"  holdout / design = {ratio:.0%}  -> {verdict}")
     print("\n  A published factor that holds out-of-design-period is far harder to dismiss as")
     print("  in-sample fitting; a collapse would flag crowding / arbitrage. This is the best")

@@ -7,9 +7,18 @@ import quant.experiment as exp
 
 def test_public_api_exports_the_full_disciplined_toolkit() -> None:
     expected = {
-        "run_experiment", "sweep", "sweep_and_pbo", "best", "scoreboard", "load_ledger",
-        "record", "breakeven_sharpe", "max_trials", "probability_of_backtest_overfitting",
-        "probabilistic_sharpe_ratio", "expected_max_sharpe",
+        "run_experiment",
+        "sweep",
+        "sweep_and_pbo",
+        "best",
+        "scoreboard",
+        "load_ledger",
+        "record",
+        "breakeven_sharpe",
+        "max_trials",
+        "probability_of_backtest_overfitting",
+        "probabilistic_sharpe_ratio",
+        "expected_max_sharpe",
     }
     assert expected <= set(exp.__all__)
     for name in expected:

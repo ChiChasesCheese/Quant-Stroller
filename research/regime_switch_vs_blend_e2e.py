@@ -37,7 +37,8 @@ def _fx_value_returns() -> pd.Series:
     for c in DIRECT + INVERT:
         df = src.fetch_bars(
             Symbol(market="fx", kind="spot", code=c),
-            datetime(2003, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC),
+            datetime(2003, 1, 1, tzinfo=UTC),
+            datetime(2025, 12, 31, tzinfo=UTC),
         )
         s = df.set_index("ts")["close"]
         cols[c] = (1.0 / s) if c in INVERT else s
@@ -54,11 +55,17 @@ def main() -> None:
     store = CsvBarStore(root="market_data")
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
     eq = pd.DataFrame(
-        {t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")["close"]
-         for t in names if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty}
+        {
+            t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[
+                "close"
+            ]
+            for t in names
+            if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty
+        }
     ).sort_index()
-    d = pd.concat({"eq": eq.pct_change(fill_method=None).mean(axis=1), "fx": _fx_value_returns()},
-                  axis=1).dropna()
+    d = pd.concat(
+        {"eq": eq.pct_change(fill_method=None).mean(axis=1), "fx": _fx_value_returns()}, axis=1
+    ).dropna()
 
     eqc = (1 + d["eq"]).cumprod()
     bull = (eqc > eqc.rolling(200).mean()).shift(1).fillna(True)  # above 200d MA = "bull"
@@ -72,8 +79,10 @@ def main() -> None:
     for nm, r in ports.items():
         m = compute_metrics((1 + r).cumprod())
         rb = regime_breakdown(r)
-        print(f"{nm:<24}{m.sharpe:>7.2f}{m.max_drawdown:>8.1%}"
-              f"{rb.loc['gfc_2008', 'total_return']:>8.1%}{rb.loc['covid_2020', 'total_return']:>8.1%}")
+        print(
+            f"{nm:<24}{m.sharpe:>7.2f}{m.max_drawdown:>8.1%}"
+            f"{rb.loc['gfc_2008', 'total_return']:>8.1%}{rb.loc['covid_2020', 'total_return']:>8.1%}"
+        )
     print("\n  Takeaway: switching beats plain equity, but the static blend beats the switch on")
     print("  Sharpe with NO market timing — diversification gives the bear cushion for free.")
 

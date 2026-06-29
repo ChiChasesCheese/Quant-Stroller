@@ -49,7 +49,9 @@ def _fred(sid: str) -> pd.Series:
 def _fx_value_returns(src: YahooChartSource) -> pd.Series:
     cols = {}
     for c in DIRECT + INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in INVERT else s
     px = pd.DataFrame(cols).sort_index()
     lp = np.log(px)
@@ -61,18 +63,28 @@ def _fx_value_returns(src: YahooChartSource) -> pd.Series:
 
 def main() -> None:
     src = YahooChartSource()
-    tlt = src.fetch_bars(Symbol(market="us", kind="stock", code="TLT"), START, END).set_index("ts")["close"]
+    tlt = src.fetch_bars(Symbol(market="us", kind="stock", code="TLT"), START, END).set_index("ts")[
+        "close"
+    ]
     close = tlt.to_frame("TLT")
     spread = _fred("T10Y3M").reindex(close.index, method="ffill")
-    z = ((spread - spread.rolling(756, min_periods=252).mean()) / spread.rolling(756, min_periods=252).std())
+    z = (spread - spread.rolling(756, min_periods=252).mean()) / spread.rolling(
+        756, min_periods=252
+    ).std()
     signal = z.clip(-1.0, 1.0).shift(1).to_frame("TLT")  # long duration when curve steep, causal
 
     def term_premium(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
         return bundle["signal"].reindex(bundle["close"].index).fillna(0.0)
 
     res = run_experiment(
-        term_premium, {"close": close, "signal": signal}, family="bond_carry",
-        lookback=756, holding=21, n_trials=2, ledger_root=Path("research/ledger"), exp_id="bond_carry",
+        term_premium,
+        {"close": close, "signal": signal},
+        family="bond_carry",
+        lookback=756,
+        holding=21,
+        n_trials=2,
+        ledger_root=Path("research/ledger"),
+        exp_id="bond_carry",
     )
     print("\n" + format_report(res))
 
@@ -86,19 +98,32 @@ def main() -> None:
     # (2) sleeve check vs FX value + equity, plus crisis behaviour
     store = CsvBarStore(root="market_data")
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
-    eq = pd.DataFrame(
-        {t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")["close"]
-         for t in names if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty}
-    ).pct_change(fill_method=None).mean(axis=1)
+    eq = (
+        pd.DataFrame(
+            {
+                t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[
+                    "close"
+                ]
+                for t in names
+                if not store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").empty
+            }
+        )
+        .pct_change(fill_method=None)
+        .mean(axis=1)
+    )
     sleeves = {"equity": eq, "fx_value": _fx_value_returns(src), "bond_carry": timed}
     print("\n[correlation with existing sleeves]")
     print(correlation_matrix(sleeves).round(2).to_string())
     st = stress_correlation(sleeves, benchmark="equity", q=0.05)
-    print(f"  calm mean corr {st['calm_mean_corr']:+.2f} -> stress {st['stress_mean_corr']:+.2f}"
-          f"  (breakdown {st['breakdown']:+.2f})")
+    print(
+        f"  calm mean corr {st['calm_mean_corr']:+.2f} -> stress {st['stress_mean_corr']:+.2f}"
+        f"  (breakdown {st['breakdown']:+.2f})"
+    )
     rb = regime_breakdown(timed)
-    print(f"\n[crisis behaviour]  2008 {rb.loc['gfc_2008', 'total_return']:+.1%}"
-          f"  COVID {rb.loc['covid_2020', 'total_return']:+.1%}")
+    print(
+        f"\n[crisis behaviour]  2008 {rb.loc['gfc_2008', 'total_return']:+.1%}"
+        f"  COVID {rb.loc['covid_2020', 'total_return']:+.1%}"
+    )
 
 
 if __name__ == "__main__":

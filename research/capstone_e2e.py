@@ -68,9 +68,13 @@ def main() -> None:
 
     print("[1] disciplined sweep (features → ic_weight → vol_target construct):")
     results = sweep(
-        make_signal, bundle,
+        make_signal,
+        bundle,
         grid={"lookback": [189, 252], "frac": [0.2, 0.3]},
-        family="capstone", lookback=252, holding=21, ledger_root=LEDGER,
+        family="capstone",
+        lookback=252,
+        holding=21,
+        ledger_root=LEDGER,
         construct=construct,
     )
     print(results.to_string(index=False))
@@ -83,8 +87,15 @@ def main() -> None:
         else {"lookback": 252, "frac": 0.2}  # nothing survived the haircut → inspect the top config
     )
     res = run_experiment(
-        make_signal(**params), bundle, family="capstone_best", lookback=252, holding=21,
-        n_trials=4, ledger_root=LEDGER, exp_id="capstone_best", construct=construct,
+        make_signal(**params),
+        bundle,
+        family="capstone_best",
+        lookback=252,
+        holding=21,
+        n_trials=4,
+        ledger_root=LEDGER,
+        exp_id="capstone_best",
+        construct=construct,
     )
     spy = STORE.read_bars(Symbol(market="us", kind="stock", code="SPY"), "1d")
     bench = spy.set_index("ts")["close"].pct_change(fill_method=None) if not spy.empty else None

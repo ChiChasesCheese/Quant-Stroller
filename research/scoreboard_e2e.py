@@ -27,12 +27,15 @@ def main() -> None:
     n_fam = len(sb)
     n_pass = int((sb["verdict"] == "PASS").sum())
     n_runs = int(sb["n_runs"].sum())
-    print(f"\n  {n_runs} runs across {n_fam} families -> {n_pass} cleared all four gates"
-          f"  ({n_pass / n_fam:.0%} of families).")
+    print(
+        f"\n  {n_runs} runs across {n_fam} families -> {n_pass} cleared all four gates"
+        f"  ({n_pass / n_fam:.0%} of families)."
+    )
     blocked = sb.loc[sb["blocked_by"] != "-", "blocked_by"].value_counts()
     if not blocked.empty:
-        print("  rejected families blocked by: "
-              + ", ".join(f"{g} x{c}" for g, c in blocked.items()))
+        print(
+            "  rejected families blocked by: " + ", ".join(f"{g} x{c}" for g, c in blocked.items())
+        )
     print("\n  That denominator is the point: most things fail. The Deflated Sharpe gate")
     print("  discounts every shot taken, so the few survivors aren't just the luckiest draws.")
 

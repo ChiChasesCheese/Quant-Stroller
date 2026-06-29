@@ -72,8 +72,12 @@ def main() -> None:
     )
 
     n_combos = len(results)
-    print(f"swept {n_combos} combos — every run charged n_trials == {n_combos} (the honest haircut)")
-    print(f"\n{'lookback':>9} {'frac':>5} {'verdict':>8} {'sharpe':>7} {'n_trials':>9}  failing_gate")
+    print(
+        f"swept {n_combos} combos — every run charged n_trials == {n_combos} (the honest haircut)"
+    )
+    print(
+        f"\n{'lookback':>9} {'frac':>5} {'verdict':>8} {'sharpe':>7} {'n_trials':>9}  failing_gate"
+    )
     for _, row in results.iterrows():
         print(
             f"{int(row['lookback']):>9} {row['frac']:>5} {row['verdict']:>8} "

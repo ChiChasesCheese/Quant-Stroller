@@ -63,7 +63,12 @@ def test_sweep_runs_grid_and_bakes_in_the_haircut(tmp_path) -> None:  # type: ig
     assert (res["n_trials"] == 4).all()
     # each row carries its own params + verdict + sharpe + the failing gate
     assert {"lookback", "top", "verdict", "sharpe", "n_trials", "failing_gate"} <= set(res.columns)
-    assert set(zip(res["lookback"], res["top"], strict=True)) == {(20, 1), (20, 2), (40, 1), (40, 2)}
+    assert set(zip(res["lookback"], res["top"], strict=True)) == {
+        (20, 1),
+        (20, 2),
+        (40, 1),
+        (40, 2),
+    }
 
     # cross-check the honest haircut at the source of truth: the ledger parquet
     led = load_ledger(tmp_path)

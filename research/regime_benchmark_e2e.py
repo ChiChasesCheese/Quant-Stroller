@@ -47,8 +47,13 @@ def main() -> None:
     names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
     close = _close(names)
     res = run_experiment(
-        momentum, {"close": close}, family="xs_momentum",
-        lookback=252, holding=21, n_trials=1, ledger_root=Path("research/ledger"),
+        momentum,
+        {"close": close},
+        family="xs_momentum",
+        lookback=252,
+        holding=21,
+        n_trials=1,
+        ledger_root=Path("research/ledger"),
         exp_id="e2e_regime_benchmark",
     )
     oos = res.detail["oos_returns"]

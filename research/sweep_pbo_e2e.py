@@ -42,7 +42,9 @@ def main() -> None:
     src = YahooChartSource()
     cols = {}
     for c in DIRECT + INVERT:
-        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")["close"]
+        s = src.fetch_bars(Symbol(market="fx", kind="spot", code=c), START, END).set_index("ts")[
+            "close"
+        ]
         cols[c] = (1.0 / s) if c in INVERT else s
     px = pd.DataFrame(cols).sort_index()
 
@@ -59,9 +61,15 @@ def main() -> None:
     print("[FX value sweep — ranked by Sharpe, each charged n_trials = grid size (9)]")
     print(frame[["lookback", "frac", "sharpe", "verdict", "failing_gate"]].to_string(index=False))
     win = best(frame)
-    survivor = "none (nothing cleared the haircut)" if win is None else f"lookback={win['lookback']} frac={win['frac']}"
+    survivor = (
+        "none (nothing cleared the haircut)"
+        if win is None
+        else f"lookback={win['lookback']} frac={win['frac']}"
+    )
     print(f"\n  best() survivor: {survivor}")
-    print(f"  sweep PBO: {report['pbo']:.2f}  ({report['n_configs']} configs, {report['n_splits']} splits)")
+    print(
+        f"  sweep PBO: {report['pbo']:.2f}  ({report['n_configs']} configs, {report['n_splits']} splits)"
+    )
     print("\n  DSR (per-run, n_trials=9) guards the single reported Sharpe; PBO audits whether the")
     print("  grid's in-sample winner persists OOS. Both together = the disciplined hyperopt.")
 

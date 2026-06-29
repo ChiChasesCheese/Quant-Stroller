@@ -34,10 +34,14 @@ from quant.experiment.harness import run_experiment
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
 INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
 RATE = {
-    "EURUSD=X": "IR3TIB01EZM156N", "GBPUSD=X": "IR3TIB01GBM156N",
-    "AUDUSD=X": "IR3TIB01AUM156N", "NZDUSD=X": "IR3TIB01NZM156N",
-    "USDJPY=X": "IR3TIB01JPM156N", "USDCAD=X": "IR3TIB01CAM156N",
-    "USDCHF=X": "IR3TIB01CHM156N", "USDSEK=X": "IR3TIB01SEM156N",
+    "EURUSD=X": "IR3TIB01EZM156N",
+    "GBPUSD=X": "IR3TIB01GBM156N",
+    "AUDUSD=X": "IR3TIB01AUM156N",
+    "NZDUSD=X": "IR3TIB01NZM156N",
+    "USDJPY=X": "IR3TIB01JPM156N",
+    "USDCAD=X": "IR3TIB01CAM156N",
+    "USDCHF=X": "IR3TIB01CHM156N",
+    "USDSEK=X": "IR3TIB01SEM156N",
     "USDNOK=X": "IR3TIB01NOM156N",
 }
 START, END = datetime(2003, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
@@ -90,8 +94,14 @@ def main() -> None:
         return (top / k - bot / k).where(r.notna().any(axis=1), 0.0).fillna(0.0)
 
     res = run_experiment(
-        carry, {"close": tr, "rate": rate}, family="fx_carry", lookback=21, holding=21,
-        n_trials=3, ledger_root=Path("research/ledger"), exp_id="fx_carry_g10",
+        carry,
+        {"close": tr, "rate": rate},
+        family="fx_carry",
+        lookback=21,
+        holding=21,
+        n_trials=3,
+        ledger_root=Path("research/ledger"),
+        exp_id="fx_carry_g10",
     )
     print("\n" + format_report(res))
 

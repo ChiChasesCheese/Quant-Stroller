@@ -88,9 +88,7 @@ def load_fx_panel(src: YahooChartSource) -> pd.DataFrame:
     return pd.DataFrame(series).sort_index().dropna(how="any")
 
 
-def fx_momentum(
-    bundle: dict[str, pd.DataFrame], *, lookback: int = 63, k: int = 3
-) -> pd.DataFrame:
+def fx_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 63, k: int = 3) -> pd.DataFrame:
     """Dollar-neutral cross-sectional FX momentum: long top-k / short bottom-k by
     trailing ``lookback``-day return, equal-weight within each leg, gross 1.0.
 

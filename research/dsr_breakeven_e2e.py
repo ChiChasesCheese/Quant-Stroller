@@ -37,12 +37,18 @@ def main() -> None:
     sb = scoreboard(led)
     bar1 = breakeven_sharpe(1, N_OBS_REF)  # the most generous bar: a single honest look
     would_pass = sb[sb["sharpe"] >= bar1]
-    print(f"\n  At n_trials=1 (most generous) and ~{N_OBS_REF // 250}y data the bar is "
-          f"Sharpe {bar1:.2f}.")
-    print(f"  Families clearing even THAT: {len(would_pass)} of {len(sb)} "
-          f"({', '.join(would_pass['family'].head(6)) or 'none'}).")
-    print(f"  And the strongest, {sb.iloc[0]['family']} ({sb.iloc[0]['sharpe']:+.2f}), could "
-          f"afford at most {max_trials(float(sb.iloc[0]['sharpe']), N_OBS_REF)} trials.")
+    print(
+        f"\n  At n_trials=1 (most generous) and ~{N_OBS_REF // 250}y data the bar is "
+        f"Sharpe {bar1:.2f}."
+    )
+    print(
+        f"  Families clearing even THAT: {len(would_pass)} of {len(sb)} "
+        f"({', '.join(would_pass['family'].head(6)) or 'none'})."
+    )
+    print(
+        f"  And the strongest, {sb.iloc[0]['family']} ({sb.iloc[0]['sharpe']:+.2f}), could "
+        f"afford at most {max_trials(float(sb.iloc[0]['sharpe']), N_OBS_REF)} trials."
+    )
 
 
 if __name__ == "__main__":

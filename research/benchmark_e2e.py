@@ -85,8 +85,7 @@ def main() -> None:
     store = CsvBarStore(root="market_data")
     close = load_close_panel(store, UNIVERSE)
     print(
-        f"committed close panel {close.shape}  "
-        f"{close.index[0].date()} .. {close.index[-1].date()}"
+        f"committed close panel {close.shape}  {close.index[0].date()} .. {close.index[-1].date()}"
     )
 
     strat = momentum_basket_return(close).dropna()

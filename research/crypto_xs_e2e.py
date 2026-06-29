@@ -21,8 +21,18 @@ from quant.data.sources.ccxt_src import CCXTSource
 from quant.experiment.harness import run_experiment
 
 PAIRS = [
-    "BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "ADA/USD", "DOGE/USD",
-    "AVAX/USD", "LINK/USD", "LTC/USD", "DOT/USD", "ATOM/USD", "ETC/USD",
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "XRP/USD",
+    "ADA/USD",
+    "DOGE/USD",
+    "AVAX/USD",
+    "LINK/USD",
+    "LTC/USD",
+    "DOT/USD",
+    "ATOM/USD",
+    "ETC/USD",
 ]
 START, END = datetime(2021, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
 
@@ -40,8 +50,9 @@ def _close_panel() -> pd.DataFrame:
     return pd.DataFrame(cols).sort_index()
 
 
-def xs_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 30, frac: float = 0.3
-                ) -> pd.DataFrame:
+def xs_momentum(
+    bundle: dict[str, pd.DataFrame], *, lookback: int = 30, frac: float = 0.3
+) -> pd.DataFrame:
     score = bundle["close"].pct_change(lookback, fill_method=None)  # trailing 30d return, causal
     k = max(1, int(score.notna().any().sum() * frac))
     top = (score.rank(axis=1, ascending=False) <= k).astype(float)
@@ -56,8 +67,14 @@ def main() -> None:
     close = close.loc[:, ~bad]
     print(f"crypto panel: {close.shape}  ({list(close.columns)})  dropped {int(bad.sum())}")
     res = run_experiment(
-        xs_momentum, {"close": close}, family="crypto_xs_momentum", lookback=30, holding=7,
-        n_trials=2, ledger_root=Path("research/ledger"), exp_id="crypto_xs_momentum",
+        xs_momentum,
+        {"close": close},
+        family="crypto_xs_momentum",
+        lookback=30,
+        holding=7,
+        n_trials=2,
+        ledger_root=Path("research/ledger"),
+        exp_id="crypto_xs_momentum",
     )
     print("\n" + format_report(res))
 

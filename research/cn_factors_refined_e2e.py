@@ -17,18 +17,17 @@ fine for de-risking). Compares raw vs refined side by side.
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cn_factors_e2e as base  # noqa: E402  (sibling research module: data loaders + monthly_ls)
+import cn_factors_e2e as base
 
-from quant.alpha.features import cs_zscore, winsorize  # noqa: E402
-from quant.experiment.harness import run_experiment  # noqa: E402
-from quant.portfolio.construction import vol_target  # noqa: E402
+from quant.alpha.features import cs_zscore, winsorize
+from quant.experiment.harness import run_experiment
+from quant.portfolio.construction import vol_target
 
 DATASET = base.DATASET
 LEDGER = base.LEDGER
@@ -43,7 +42,12 @@ def _industry_map(cols: list[str]) -> pd.Series:
 def main() -> None:
     member = base._pit_membership()
     close = base._close_panel(list(member.columns))
-    mask = member.reindex(close.index, method="ffill").reindex(columns=close.columns, fill_value=False).fillna(False).astype(bool)
+    mask = (
+        member.reindex(close.index, method="ffill")
+        .reindex(columns=close.columns, fill_value=False)
+        .fillna(False)
+        .astype(bool)
+    )
     close = close.where(mask).dropna(how="all", axis=1).dropna(how="all", axis=0)
     idx, cols = close.index, list(close.columns)
     print(f"universe {close.shape}  {idx.min().date()} -> {idx.max().date()}")
@@ -91,24 +95,37 @@ def main() -> None:
         ("cn_quality_ref", f_quality, 1),
         ("cn_pead_ref", f_pead, 1),
     ]
-    print(f"\n{'factor':<20}{'fee':>5}{'Sharpe':>9}{'MaxDD':>9}{'CAGR':>8}{'Sortino':>9}{'verdict':>9}")
+    print(
+        f"\n{'factor':<20}{'fee':>5}{'Sharpe':>9}{'MaxDD':>9}{'CAGR':>8}{'Sortino':>9}{'verdict':>9}"
+    )
     print("-" * 72)
     results = {}
     for name, fn, lb in factors:
         for fee in (10.0, 20.0):
             res = run_experiment(
-                fn, {"close": close}, family=name, lookback=lb, holding=21,
-                n_trials=N_TRIALS, fee_bps=fee, periods_per_year=252,
-                construct=vt, ledger_root=LEDGER, exp_id=f"{name}_fee{int(fee)}",
+                fn,
+                {"close": close},
+                family=name,
+                lookback=lb,
+                holding=21,
+                n_trials=N_TRIALS,
+                fee_bps=fee,
+                periods_per_year=252,
+                construct=vt,
+                ledger_root=LEDGER,
+                exp_id=f"{name}_fee{int(fee)}",
             )
             m = res.detail["metrics"]
-            print(f"{name:<20}{int(fee):>5}{res.sharpe:>9.2f}{100 * res.detail['max_dd']:>8.1f}%"
-                  f"{100 * m.get('cagr', float('nan')):>7.1f}%{m.get('sortino', float('nan')):>9.2f}{res.verdict:>9}")
+            print(
+                f"{name:<20}{int(fee):>5}{res.sharpe:>9.2f}{100 * res.detail['max_dd']:>8.1f}%"
+                f"{100 * m.get('cagr', float('nan')):>7.1f}%{m.get('sortino', float('nan')):>9.2f}{res.verdict:>9}"
+            )
             results[(name, fee)] = res
         print("-" * 72)
 
     best = max((k for k in results if k[1] == 10.0), key=lambda k: results[k].sharpe)
     from quant.backtest.report import format_report
+
     print(f"\n=== regime detail: {best[0]} @ 10bps (vol-targeted, industry-neutral) ===")
     print(format_report(results[best]))
 
