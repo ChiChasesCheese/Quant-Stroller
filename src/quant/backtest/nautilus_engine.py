@@ -48,6 +48,7 @@ class NautilusEngine:
         symbol: str | None = None,
         periods_per_year: int = 525_600,
     ) -> BacktestResult:
+        bars = _clean_ohlc(bars)
         fills = self._nautilus_fills(bars, strategy, symbol)
         equity = self._reconstruct_equity(bars, fills)
         return compute_metrics(equity, periods_per_year=periods_per_year)
@@ -71,7 +72,7 @@ class NautilusEngine:
         currency = instrument.quote_currency
 
         sig = strategy.signals(bars)
-        df = bars.set_index("ts") if "ts" in bars.columns else bars
+        df = bars  # already cleaned + ts-indexed by run()
         entry_ns = frozenset(
             int(ts.value) for ts, v in zip(df.index, sig.long_entries.to_numpy(), strict=False) if v
         )
@@ -157,6 +158,22 @@ class NautilusEngine:
 def _parse_commission(cell: object) -> float:
     m = _COMMISSION_RE.search(str(cell))
     return float(m.group(1)) if m else 0.0
+
+
+def _clean_ohlc(bars: pd.DataFrame) -> pd.DataFrame:
+    """ts-indexed bars with OHLC clamped (high=max, low=min) and NaN-OHLC rows dropped.
+
+    Nautilus validates ``high >= low`` strictly and rejects NaN bars; real intraday
+    vendor data occasionally has a glitched/empty print, so we sanitize once up front
+    (the same frame feeds both the matching engine and the equity reconstruction)."""
+    df = (bars.set_index("ts") if "ts" in bars.columns else bars).copy()
+    ohlc = ["open", "high", "low", "close"]
+    df = df.dropna(subset=ohlc)
+    df["high"] = df[ohlc].max(axis=1)
+    df["low"] = df[ohlc].min(axis=1)
+    if "volume" in df.columns:  # Nautilus rejects NaN volume (Quantity)
+        df["volume"] = df["volume"].fillna(0.0).clip(lower=0.0)
+    return df
 
 
 # Known crypto bases -> Nautilus test instruments (USDT-quoted Binance pairs).
