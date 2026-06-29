@@ -174,4 +174,17 @@ _2026-06-28 更新。_
 
 **caveat / 基建 TODO(A股)**:① cn_stock 价格 `factor` 全为 1.0 → 未做分红复权(或已前复权),长持因子需向 chenheng 确认下载口径;② smoke 只过滤了停牌(`paused`),完整版要建模涨跌停(`high_limit/low_limit`)+ T+1 + 卖方印花税;③ 完整接入仍 TODO:[ ] `cn.stock` DataSource + market yaml + Symbol 解析;[ ] A股 PIT universe helper(仿 `SP500Universe`);[ ] A股成本模型;[ ] 财务三表→基本面因子 loader。
 
+**5 因子 e2e 扫描(`research/cn_factors_e2e.py`,2026-06-29,HS300∪ZZ500 PIT,月度调仓,基本面按 pubDate 无前视)**:
+
+| 因子 | Sharpe@10bps | MaxDD | @20bps | 机制 |
+|---|---|---|---|---|
+| **PEAD(净利同比) ★lead** | **0.74** | -29% | **0.60** | 盈余漂移,零售反应不足。**扛 2× 成本**、72d 持仓、20y +132%。**最强 A股 lead** |
+| 质量·ROE | 0.19 | -48% | 0.08 | 弱 |
+| 换手率(低换手) | 0.10 | -62% | 0.03 | 弱,DD 巨大 |
+| 低波动(20d) | -0.20 | -60% | -0.32 | **L/S 形式在大盘股上竟为负**(文献是 long-only tilt 强;短高波腿在牛市被打) |
+| 月度反转 | -0.31 | -63% | -0.52 | 即便降到月度仍弱(日频版 smoke -2.58 死于成本) |
+
+- **裁决**:5 个全 REJECT 严格验收(无一 Sharpe≥1.0)。但 **PEAD 是真 lead**:0.74、扛 2× 成本、低 DD,DSR P=0.88(差 0.07,且是"试5个"的诚实 haircut——PEAD 是强先验异象,confirmatory 而非 data-mined,焦点化后大概率过)。**下一步聚焦 PEAD**:① 用标准 SUE(标准化超预期)替代裸 YoY;② event-time 持仓(pubDate 起 60d);③ long-only 可部署版(A股难融券做空);④ forward OOS。这是 5 个里唯一值得做成 PR 的。
+- **教训**:A股低换手基本面(PEAD/质量)> 量价因子(反转/换手/低波 L/S 在此 universe 全负或弱)。量价 L/S 的巨大 DD(-60%)源于 A股风格剧烈轮动(2015 小盘泡沫 / 2017 / 2021 切换)的因子崩溃。**A股真机会在基本面 + 事件驱动,不在量价 L/S。**
+
 _2026-06-29 更新。_
