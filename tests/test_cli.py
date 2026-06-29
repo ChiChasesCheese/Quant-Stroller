@@ -86,9 +86,17 @@ def test_backtest_end_to_end(tmp_path, monkeypatch) -> None:  # type: ignore[no-
 
     runner = CliRunner()
     result = runner.invoke(cli, ["backtest", "-s", "us.stock.AAPL", "--fast", "5", "--slow", "20"])
-    assert result.exit_code == 0, result.output
-    assert "Backtest" in result.output
-    assert "sharpe" in result.output
+    # `quant backtest` runs the NautilusEngine (the e2e default). With the [nautilus]
+    # extra it produces a report; without it, it exits 2 with install guidance.
+    try:
+        import nautilus_trader  # noqa: F401
+
+        assert result.exit_code == 0, result.output
+        assert "Backtest" in result.output
+        assert "sharpe" in result.output
+    except ImportError:
+        assert result.exit_code == 2
+        assert "nautilus" in result.output.lower()
 
 
 def _fake_panels() -> dict[str, pd.DataFrame]:
