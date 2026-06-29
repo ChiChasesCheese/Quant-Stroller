@@ -33,7 +33,7 @@
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
-- [ ] **C2 · 方差风险溢价(VRP)择时** —— 信号 = VIX² − 标普已实现方差；大正 VRP 预示前向正收益（你在收保险费），VRP 坍塌预示回撤。单资产 timing overlay。"谁在另一边亏钱"最清晰（买保险者长期高估波动）。数据 100% 现成（VIX + vijinho/sp500）。**repo 从未在 VIX 上交易过，是真新品类。** 注意：RV 必须 trailing、预测收益必须严格前向，别只 fit 2008 spike。
+- ~~C2 · 方差风险溢价(VRP)择时~~ → 移到 REJECTED（2026-06-29，agent/research-2026-06-29-vrp-timing，详见 `research/rejected/vrp_timing.md`）
 - [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
@@ -87,6 +87,17 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **Variance Risk Premium 单资产择时（C2，agent/research-2026-06-29-vrp-timing）** ——
+  实测 SPY+QQQ 2007-2026 basket：5-fold OOS Sharpe **0.76**（worst 0.59，全 fold 正）；
+  2× 成本下 0.74；MaxDD −23.6%（vs B&H −53.7%，**减半**）；2008 GFC +0.18 vs B&H −0.34
+  （绝对正贡献，强相对救援）；2022 −0.07 vs B&H −0.19（less bad，绝对仍负）。
+  机制是真的、参数稳定，但**绝对 Sharpe 在严格 1.0 门下**；又因为大部分时间多头（exposure 73%）
+  与 B&H 相关 0.84 → criterion 1 和 2 都不过。
+  **代码不删**：`src/quant/alpha/vrp.py` + `src/quant/strategy/vrp_timing.py` + 12 tests 留作原语；
+  下次有意义的重试需要 **连续 exposure**（不再 binary）/ **直接 VIX 期货空头**（绕开 equity beta）/
+  **per-sector IV 横截面 VRP**（需 per-sector IV 数据源）—— 简单参数重扫无意义。
+  详 `research/rejected/vrp_timing.md`。
 
 ---
 
