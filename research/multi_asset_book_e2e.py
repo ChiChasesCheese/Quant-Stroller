@@ -142,6 +142,24 @@ def _vol_target(port: pd.Series, target_annual: float = 0.10) -> pd.Series:
     return port * lev
 
 
+def _macro_derisk_scale(risk_off_scale: float = 0.5) -> pd.Series:
+    """Causal monthly de-risk multiplier from the macro regime (term-spread / VIX / credit): 1.0 in
+    risk-on, ``risk_off_scale`` in risk-off (the proven 'de-risk when the cross-market vol law turns
+    stressed' overlay). Shrinks the book's exposure going INTO stress -> cuts the left tail / skew."""
+    from quant.data.macro.ingest import macro_panel
+    from quant.data.macro.store import MacroStore
+    from quant.macro.indicators import credit_spread_proxy, macro_risk_state, term_spread
+
+    p = macro_panel(["UST10Y", "UST3M", "VIX", "HYG", "LQD"], START, END, store=MacroStore(root="market_data/macro"))
+    ts = term_spread(p["UST10Y"], p["UST3M"])
+    credit = credit_spread_proxy(p["HYG"], p["LQD"])
+    risk_on = macro_risk_state(ts, p["VIX"], credit)  # daily bool: True risk-on, False risk-off, NaN unknown
+    m = risk_on.resample("ME").last()
+    scale = pd.Series(1.0, index=m.index)
+    scale[m.eq(False)] = risk_off_scale  # risk-off -> de-risk; unknown (NaN) stays fully invested
+    return _to_month(scale).shift(1).fillna(1.0)  # decided at prior month-end, applied this month
+
+
 def main() -> None:
     us, commod = _us_close(), _commodity_close()
     builders = {
@@ -176,10 +194,19 @@ def main() -> None:
         return (sub * w).sum(axis=1).iloc[min_obs:]
 
     n = len(sub.columns)
+    roll = _rolling_rp()
+    macro_scale = _macro_derisk_scale(0.5)
+
+    others = [c for c in sub.columns if c != "tsmom_trend"]  # skew lever: tilt to the positive-skew,
+    rp_oth = risk_parity(sub[others].cov()).reindex(others)  # crisis-convex trend sleeve (economically
+    tilt_w = pd.Series(0.0, index=sub.columns)  # motivated — trend already IS the crisis hedge)
+    tilt_w["tsmom_trend"], tilt_w[others] = 0.45, (0.55 * rp_oth).to_numpy()
     variants = {
         "equal-weight": (sub.mean(axis=1), n),
         "risk-parity (full-sample wts)": ((sub * risk_parity(sub.cov())).sum(axis=1), n),
-        "risk-parity (ROLLING OOS wts)": (_rolling_rp(), n),
+        "risk-parity (ROLLING OOS wts)": (roll, n),
+        "rolling OOS + macro de-risk overlay": ((roll * macro_scale).dropna(), n),
+        "trend-tilted (45% trend, rest RP)": ((sub * tilt_w).sum(axis=1), n),
     }
     best_single = max(compute_metrics((1 + sub[c]).cumprod(), periods_per_year=12).sharpe for c in sub.columns)
     print(f"\n=== THE BOOK — {sub.index.min()} -> {sub.index.max()} ({len(sub)} months), best single sleeve {best_single:.2f} ===")
@@ -194,8 +221,8 @@ def main() -> None:
               f"| Sortino {m.summary().get('sortino',0):.2f} | skew {sk:+.2f} kurt {ku:+.1f}")
         print(f"    DSR @ n_trials=1: {g1.severity} (P={g1.message.split('=')[-1]}  |  @ n_trials={nt}: {g5.severity})")
 
-    book = _vol_target(_rolling_rp().dropna(), 0.10).dropna()  # the honest OOS book for the crisis table
-    print("\n=== crisis / stress years (ROLLING-OOS book annual return — trend should cushion) ===")
+    book = _vol_target((roll * macro_scale).dropna(), 0.10).dropna()  # deployable book: OOS wts + macro overlay
+    print("\n=== crisis / stress years (rolling-OOS + macro-overlay book vs SPY) ===")
     yr = (1 + book).groupby(book.index.year).prod() - 1
     spy_m = _to_month(us["SPY"]).pct_change()
     spy_yr = (1 + spy_m).groupby(spy_m.index.year).prod() - 1
