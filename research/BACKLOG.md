@@ -199,4 +199,10 @@ _2026-06-28 更新。_
 - **⛔ 改判 REJECT(2026-06-29,可部署形态)** —— `cn_pead_strategy_e2e.py` 在**真实管线**(CNStockSource + `MarketStructure(cn.stock)`:单票禁空/涨跌停/T+1)+ SUE 信号 + 多篮子−股指期货对冲上重跑:**塌到 Sharpe 0.08(full)、forward OOS(2023-06→)= −0.92、DSR P=0.40**。**根因:之前 0.74-0.79 的 alpha 几乎全在"做空底部分位单股"那条腿,而 A股单票不能做空**;可交易的多腿对市场超额仅 0.08。**这正是 MarketStructure 层的价值——抓出"学术溢价=做空假象、落地即死"。别再把 0.79 当结果引用。** 详见 `research/rejected/cn_pead.md`。重启条件:有真实融券 borrow universe(可空底部 SUE 票)或更强的纯多头增强。
 - **A股总教训(更新)**:量价 L/S 全负、PEAD 落地死于禁空 → **A股对"需要做空的横截面因子"系统性不友好**。下一枪应找**纯多头就有超额**的机制(指数增强 tilt)或**真能空的标的**(股指期货择时/期限结构,不依赖单票空头)。
 
+**⚠️ A股数据处理铁律(2026-06-29,`cn_lowvol_e2e.py` 踩出来,以后所有 A股研究必守)**:
+- **收益必须用 `close/pre_close - 1`,不是 `close.pct_change()`**。jqdata 价格 `factor` 全 1.0(**未复权**),有 841 起/335k 日的分红送转(**单日最大除权跳空 75%**),朴素收益把除息当暴跌、**剧毒于波动率因子**。实测同一低波策略:朴素 Sharpe **0.09** → 正确复权 **0.32**(3.5×)。`pre_close` 是分红送转调整后的前收,`close/pre_close` 才是真实总收益;回测把 `adj = cumprod(close/pre_close)` 当 close 传进去即可。
+- **修了 `cn_stock.yaml` 印花税 `stamp_tax_bps: 50→5`**(注释写 0.05%=5bps,50 是 10× 错、2008 前老税率)。
+- **低波 long-only(正确数据)= REJECT**:Sharpe 0.32 / CAGR 4% / MaxDD -32%,**跑不赢等权 B&H 的 0.56**(B&H CAGR 12.6% 但 MaxDD -72%)。低波只是"回撤减半"的防御版,不是风险调整的超额。详见 `research/cn_lowvol.md`。
+- 已验证可复用管线:PIT universe + `MarketStructure(cn.stock)` + `market=`(242 年化 + trade_mode 闸)+ **月初(因果)调仓过 truncation 闸**。
+
 _2026-06-29 更新。_
