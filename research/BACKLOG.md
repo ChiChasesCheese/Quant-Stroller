@@ -205,4 +205,22 @@ _2026-06-28 更新。_
 - **低波 long-only(正确数据)= REJECT**:Sharpe 0.32 / CAGR 4% / MaxDD -32%,**跑不赢等权 B&H 的 0.56**(B&H CAGR 12.6% 但 MaxDD -72%)。低波只是"回撤减半"的防御版,不是风险调整的超额。详见 `research/cn_lowvol.md`。
 - 已验证可复用管线:PIT universe + `MarketStructure(cn.stock)` + `market=`(242 年化 + trade_mode 闸)+ **月初(因果)调仓过 truncation 闸**。
 
+## 5 市场 fan-out(2026-06-29,5 个并行 agent,新架构 + fornax 数据)
+
+每个 agent 用新架构(`market=` 自动年化+trade_mode、`MarketStructure`、市场无关 `cross_section` 因子、`cn_panel`/`sp500_panel`/`UniversePanel`)在一个市场跑一个朴素单因子,过同一套闸门。**5/5 全 REJECT(都 DSR FAIL)**:
+
+| 市场 | 因子 | 头条 Sharpe | vs 基准 | DSR P | 判定 |
+|---|---|---|---|---|---|
+| 美股 | 低波(long-only,25票基线) | 0.79 | ≈SPY 0.80,但 DD -24% vs -34% | 0.94 | REJECT(差一点) |
+| crypto | 横截面动量(L/S,coinbase 9对) | 0.72 | > BTC 0.63 | 0.76 | REJECT |
+| A股 | 12-1 动量(long-only) | 0.47 | < EW B&H 0.56 | 0.81 | REJECT |
+| 商品 | 12月动量(L/S,12 个月频) | 0.30 | < 篮子 0.59 | 0.55 | REJECT |
+| FX | G10 value(L/S,Fed H.10) | 0.08 | < B&H 0.15 | 0.45 | REJECT |
+
+- **重要纠正:G10 FX value 旧 lead(~0.61)被证伪** —— 在更长更权威的 Fed H.10 面板(1975→,OOS 2000-2026)上重测,两种构造 gross 都 ≤0.12、net ~0.07,**那个 0.61 是旧 Yahoo 2003-2025 短窗口 + 有利的 2010s OOS 半段的 artifact,不复现**。FX value 是真·premium 但太弱,非可部署。
+- **元结论(50+ 历史 PR + 本轮 5 市场共同指向)**:**任何朴素、公开数据、单因子,在任何市场都不是可部署 edge** —— 几乎都 Sharpe 0.3-0.8、过不了 DSR、且常输给买入持有。低波是唯一"真但弱"的(美股/A股都跑赢 B&H 的回撤,Sharpe 持平)。
+- **下一步:停止单因子挖掘,转多因子/多资产组合**。这几个 sleeve 是**不同资产类别 → 结构低相关**,正统答案是用 `model.combine`(OOS IC 加权)+ `portfolio.construction`(risk_parity/vol_target)拼成多资产组合、测组合(alpha 在分散里)。候选:美股低波 + crypto/A股/商品动量(FX value 太弱踢掉)。若组合也过不了 → pivot 到"风险管理 beta"(低波+vol_target,卖回撤减半而非超额)。
+
+_2026-06-29 更新。_
+
 _2026-06-29 更新。_
