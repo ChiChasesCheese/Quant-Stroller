@@ -31,7 +31,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `portfolio.covariance` | 协方差估计(含 **Ledoit-Wolf 收缩**) | `sample_cov` / `ledoit_wolf_cov` / `portfolio_vol` |
-| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend**(多 alpha 合成,加权上限 + 因果滚动) | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
+| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP**(层次风险平价,不求逆、对奇异协方差稳健) | `vol_target` / `risk_parity` / `mean_variance` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
 | `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露)+ **多因子风险分解**(把一本书的风险拆成系统性因子暴露 vs 特异性) | `rolling_beta` / `beta_hedge` / `factor_exposures`(loadings + R² + idio_vol) |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |

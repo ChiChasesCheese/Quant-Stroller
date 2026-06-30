@@ -26,6 +26,7 @@ from quant.portfolio.allocation import (
 from quant.portfolio.construction import (
     bounded_max_sharpe,
     cap_weights,
+    hierarchical_risk_parity,
     mean_variance,
     risk_parity,
     rolling_alpha_blend,
@@ -54,6 +55,7 @@ __all__ = [
     "expected_shortfall",
     "factor_exposures",
     "gross_exposure",
+    "hierarchical_risk_parity",
     "ledoit_wolf_cov",
     "mean_variance",
     "net_exposure",
