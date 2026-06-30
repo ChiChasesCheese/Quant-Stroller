@@ -55,12 +55,17 @@ def optimal_execution_trajectory(
         raise ValueError("temporary_impact and horizon must be positive")
 
     total_time = horizon
-    grid = np.arange(n_periods + 1, dtype=float) * (total_time / n_periods)  # t_0 .. t_N
+    tau = total_time / n_periods
+    grid = np.arange(n_periods + 1, dtype=float) * tau  # t_0 .. t_N
     kappa_sq = risk_aversion * volatility**2 / temporary_impact
     if kappa_sq <= 0.0:
         holdings = total_shares * (1.0 - grid / total_time)  # risk-neutral -> TWAP (linear)
     else:
-        kappa = float(np.sqrt(kappa_sq))
+        # The *discrete* Almgren-Chriss dispersion relation, cosh(kappa*tau) = 1 +
+        # lambda*sigma^2*tau^2 / (2*eta), makes the trajectory the EXACT minimizer of the
+        # discrete cost (impact + risk_aversion*holding-variance); the continuous limit
+        # sqrt(lambda*sigma^2/eta) is only approximately optimal on a coarse grid.
+        kappa = float(np.arccosh(1.0 + kappa_sq * tau**2 / 2.0) / tau)
         # past kappa*T ~ 50 the schedule is already fully front-loaded (sell everything in the
         # first interval); clip to keep sinh in float range so extreme risk aversion can't
         # overflow to NaN — this changes nothing behaviorally.
