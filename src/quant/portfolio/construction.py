@@ -133,6 +133,26 @@ def risk_parity(cov: pd.DataFrame, *, max_iter: int = 1000, tol: float = 1e-12) 
     return weights.reindex(cov.index).fillna(0.0)
 
 
+def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.Series:
+    """Percent contribution of each position to total portfolio variance (sums to 1).
+
+    The central-risk decomposition — which positions actually drive the book's risk. The risk
+    contribution of asset i is ``w_i · (Σw)_i``; normalized by the portfolio variance ``wᵀΣw``
+    it gives the share each name contributes, and the shares sum to 1. A risk-parity book has
+    equal contributions by construction; a concentrated or high-vol position shows up as a
+    large share. ``weights`` is aligned to ``cov``'s columns by label (missing → 0); a
+    zero-variance (degenerate) book returns all zeros rather than dividing by zero.
+    """
+    cols = cov.columns
+    w = weights.reindex(cols).fillna(0.0).to_numpy(dtype=float)
+    sigma = cov.to_numpy(dtype=float)
+    portfolio_var = float(w @ sigma @ w)
+    if portfolio_var <= 0.0:
+        return pd.Series(0.0, index=cols)
+    contrib = w * (sigma @ w)  # risk contribution per asset (sums to the portfolio variance)
+    return pd.Series(contrib / portfolio_var, index=cols)
+
+
 def mean_variance(
     expected_returns: pd.Series, cov: pd.DataFrame, *, gross: float = 1.0
 ) -> pd.Series:
