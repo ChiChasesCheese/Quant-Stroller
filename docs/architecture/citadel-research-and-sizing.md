@@ -171,6 +171,15 @@ flowchart LR
 
 > `PodRiskLimits` / `AllocationResult` / `BookResult` 的类定义见 [Pod book 页](citadel-pod-book.md)。
 
+## 真实数据实证(research 脚本)
+
+`research/grinold_pipeline_e2e.py`(`uv run python -m research.grinold_pipeline_e2e`)在 committed
+`market_data/` 上跑完整 alpha 流水线:横截面动量 score → `information_coefficient` →
+`grinold_forecast` → 因果多空书 → `fit_factor_risk_model`/`factor_risk_decomposition` →
+诚实闸门(`lo_annualized_sharpe` / PSR / `minimum_track_record_length` / `haircut_sharpe` /
+ulcer·martin)→ `amihud_illiquidity`。**结论:一个看着合理的真实动量策略被诚实地判为"证据不足"**
+(IC +0.014、PSR 0.74、MinTRL 需 95 年仅有 15 年、20 次试错折价 100%)——这正是框架该有的样子。
+
 ## 一条线跑通(组合证明)
 
 `tests/test_alpha_to_book_integration.py` 把上面这些拼成一条因果链单测:
