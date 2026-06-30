@@ -156,6 +156,76 @@ def mean_variance(
     return weights.reindex(expected_returns.index).fillna(0.0)
 
 
+def _cluster_var(cov: pd.DataFrame, items: list[str]) -> float:
+    """Variance of an inverse-variance-weighted sub-portfolio (the HRP cluster proxy)."""
+    sub = cov.loc[items, items].to_numpy(dtype=float)
+    ivp = 1.0 / np.diag(sub)
+    ivp = ivp / ivp.sum()
+    return float(ivp @ sub @ ivp)
+
+
+def hierarchical_risk_parity(cov: pd.DataFrame) -> pd.Series:
+    """Hierarchical Risk Parity weights (Lopez de Prado 2016).
+
+    A graph-based alternative to Markowitz mean-variance that does NOT invert the covariance,
+    so it is stable on ill-conditioned or singular matrices where the quadratic optimizer
+    blows up. Three steps: (1) tree-cluster the correlation matrix on the distance
+    ``sqrt((1 - corr) / 2)``; (2) quasi-diagonalize — reorder so similar assets sit adjacent;
+    (3) recursive bisection — split the ordered list and split capital between the two halves
+    inversely to each half's cluster variance, recursing down to single names. Weights are
+    long-only and sum to 1. NaN rows/cols are dropped; a single name gets weight 1.
+    """
+    from scipy.cluster.hierarchy import linkage
+    from scipy.spatial.distance import squareform
+
+    clean = cov.dropna(axis=1, how="all").dropna(axis=0, how="all")
+    names = list(clean.index.intersection(clean.columns))
+    n = len(names)
+    if n == 0:
+        return pd.Series(0.0, index=cov.index)
+    if n == 1:
+        return pd.Series([1.0], index=names).reindex(cov.index).fillna(0.0)
+
+    sigma = clean.loc[names, names]
+    std = np.sqrt(np.diag(sigma.to_numpy(dtype=float)))
+    corr = sigma.to_numpy(dtype=float) / np.outer(std, std)
+    corr = np.clip(corr, -1.0, 1.0)
+    dist = np.sqrt((1.0 - corr) / 2.0)
+    np.fill_diagonal(dist, 0.0)
+
+    link = linkage(squareform(dist, checks=False), method="single").astype(int)
+    # quasi-diagonal leaf order: expand each merged cluster id (>= n) into its two children
+    order = pd.Series([link[-1, 0], link[-1, 1]])
+    while order.max() >= n:
+        order.index = range(0, order.shape[0] * 2, 2)  # make room between items
+        clusters = order[order >= n]
+        rows = clusters.index
+        merged = clusters.to_numpy() - n
+        order[rows] = link[merged, 0]
+        order = pd.concat([order, pd.Series(link[merged, 1], index=rows + 1)]).sort_index()
+        order = order.reset_index(drop=True)
+    sorted_names = [names[i] for i in order.tolist()]
+
+    # recursive bisection
+    weights = pd.Series(1.0, index=sorted_names)
+    clusters_list: list[list[str]] = [sorted_names]
+    while clusters_list:
+        nxt: list[list[str]] = []
+        for c in clusters_list:
+            if len(c) <= 1:
+                continue
+            half = len(c) // 2
+            left, right = c[:half], c[half:]
+            v_left, v_right = _cluster_var(sigma, left), _cluster_var(sigma, right)
+            alpha = 1.0 - v_left / (v_left + v_right)
+            weights[left] *= alpha
+            weights[right] *= 1.0 - alpha
+            nxt.append(left)
+            nxt.append(right)
+        clusters_list = nxt
+    return weights.reindex(cov.index).fillna(0.0)
+
+
 def bounded_max_sharpe(
     expected_returns: pd.Series,
     cov: pd.DataFrame,

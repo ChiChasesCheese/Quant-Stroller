@@ -22,6 +22,7 @@ def test_portfolio_public_api() -> None:
         "cap_weights",
         "bounded_max_sharpe",
         "rolling_alpha_blend",
+        "hierarchical_risk_parity",
         "beta_hedge",
         "rolling_beta",
         "factor_exposures",
