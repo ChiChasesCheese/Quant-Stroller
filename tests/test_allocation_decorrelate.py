@@ -78,6 +78,22 @@ def test_correlation_penalty_handles_a_zero_variance_peer() -> None:
     assert np.isnan(pen.iloc[t]["flat"])  # an all-undefined pod -> NaN (dropped downstream)
 
 
+def test_max_weight_cap_holds_when_a_zero_variance_pod_is_dropped() -> None:
+    # decorrelate drops a zero-variance pod to a NaN weight; the per-pod cap must still bind on
+    # the surviving pods, not be skipped because the row contains a NaN (a risk-control bypass)
+    n = 400
+    idx = pd.date_range("2014-01-01", periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(1)
+    pods = {
+        "a": pd.Series(rng.normal(0.001, 0.01, n), index=idx),
+        "b": pd.Series(rng.normal(0.001, 0.01, n), index=idx),
+        "flat": pd.Series(0.0, index=idx),  # zero-variance -> NaN correlation penalty -> dropped
+    }
+    res = allocate(pods, window=60, limits=_NO_KILL, decorrelate=True, max_weight=0.5)
+    mx = res.weights.max(axis=1).dropna()  # max over the surviving pods per row
+    assert (mx <= 0.5 + 1e-9).all()  # the cap binds even on the partial-NaN rows
+
+
 def test_decorrelate_off_is_unchanged_default() -> None:
     pods = {"a": _stream(0.0006, 0.01, seed=1), "b": _stream(0.0006, 0.01, seed=2)}
     a = allocate(pods, window=126).weights

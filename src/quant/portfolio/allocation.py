@@ -249,9 +249,16 @@ def allocate(
         base = weighted.div(rs, axis=0)
         base[rs == 0.0] = 0.0
     if max_weight is not None:
-        # per-pod concentration cap: no pod owns more than max_weight of the capital
+        # per-pod concentration cap: no pod owns more than max_weight of the capital. Cap the
+        # *valid* (non-NaN) weights per row — a partial-NaN row (e.g. a dropped zero-variance
+        # pod under decorrelate) must still cap its surviving pods, not skip the cap entirely.
         base = base.apply(
-            lambda r: r if r.isna().any() else cap_weights(r, bound=max_weight), axis=1
+            lambda r: (
+                cap_weights(r.dropna(), bound=max_weight).reindex(r.index)
+                if r.notna().any()
+                else r
+            ),
+            axis=1,
         )
     effective = base * stop
     # tier 2 — firm-aggregate gross cap (only ever de-levers)
