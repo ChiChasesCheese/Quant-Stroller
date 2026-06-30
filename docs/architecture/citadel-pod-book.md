@@ -115,7 +115,8 @@ Validates `0 < derisk_drawdown < kill_drawdown`, `derisk_scale ∈ [0, 1)`, and 
 | `cap_gross(weights, *, max_gross=1.0)` | `pd.DataFrame` | scales each date's book **down** so gross ≤ `max_gross`; a book already inside the cap is untouched (never levers up) |
 | `rolling_sharpe_weights(returns, *, window, periods_per_year=252)` | `pd.DataFrame` | causal, lag-1 capital weights ∝ trailing Sharpe (≤0 Sharpe → 0 capital); each row's positive weights sum to 1, or 0 if all pods are non-positive |
 | `correlation_penalty(returns, *, window)` | `pd.DataFrame` | causal, lag-1 per-pod multiplier in `[0, 1]` = `1 − mean‖corr‖` with the other pods; an independent pod keeps full weight, a redundant one is pushed toward 0 (*de-correlation is the product*) |
-| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights (× correlation penalty if `decorrelate=True`) → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
+| `cap_weights(weights, *, bound)` | `pd.Series` | enforce a per-name weight cap, redistributing the excess equally and preserving the total (Kakushadze's bound-each-alpha step / a single-pod concentration limit); infeasible bound → equal weights |
+| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights (× correlation penalty if `decorrelate=True`, capped per-pod at `max_weight` if set) → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
 
 ## Gating the book — the statistical kill, one level up
 
