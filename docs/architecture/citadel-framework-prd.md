@@ -189,31 +189,59 @@ explicit "future bar cannot move today's decision" test.
 
 All core PRD epics (A, B, B2, C, A5, D) are implemented, test-first — and the framework was
 then extended until it covers **every Citadel practice the research brief documents, across all
-five separated concerns**. Delivered on this branch beyond the core epics:
+five separated concerns**. Delivered on this branch beyond the core epics, grouped by concern:
 
-- **Alpha (breadth)** — `construction.bounded_max_sharpe` (shrinkage covariance → max-Sharpe →
-  bounded, long-by-default — the bound-each-alpha blend) + its causal deployable wrapper
-  `construction.rolling_alpha_blend`.
+- **Alpha generation & breadth** — the bound-each-alpha blend `construction.bounded_max_sharpe`
+  + its causal wrapper `construction.rolling_alpha_blend`; and the **Fundamental Law of Active
+  Management made explicit** (`quant.alpha.breadth`): `information_coefficient` (skill),
+  `transfer_coefficient` (implementation efficiency — alpha lost to constraints), and
+  `fundamental_law` (`IR = TC·IC·√Breadth`). **This closes gap G5 / item B4** — breadth is now
+  *computed*, not merely asserted.
+- **Portfolio construction** — **Hierarchical Risk Parity** `construction.hierarchical_risk_parity`
+  (López de Prado: tree-cluster → quasi-diagonalize → recursive bisection, no covariance
+  inversion); **diversification accounting** `construction.risk_contributions` /
+  `effective_number_of_bets` / `diversification_ratio` ("diversification is the product",
+  quantified).
+- **Capital allocation (leverage)** — **growth-optimal Kelly sizing** `quant.portfolio.kelly`
+  (`kelly_fraction`, `kelly_weights` = `Σ⁻¹μ`, `kelly_growth_rate`); the heuristic
+  Sharpe-proportional pod weighting in `allocate` gains its growth-rate-optimal sibling.
 - **Risk** — pod-replacement lifecycle `PodRiskLimits(relock=N)`; bounded-weight concentration
   cap `construction.cap_weights` + `allocate(max_weight=…)`; **VaR / Expected Shortfall**
   `portfolio.risk_metrics` (surfaced in `BookResult.detail` as `var_95`/`es_95`); the **stress
-  battery** `backtest.regime.stress_report` (per-crisis VaR/ES).
-- **Execution** — **Almgren-Chriss optimal execution** `execution.optimal_execution`
-  (`optimal_execution_trajectory` → `ExecutionSchedule`), composing with the cost/slippage models.
-- **Validation/data** — `gate_book` records its verdict to the honest ledger (shows in `scoreboard`).
-- **Operability** — exposed through the package front doors (`quant.portfolio` / `quant.experiment`)
-  and a `quant book` CLI; **empirically proven on real committed data in both directions**
-  (`research/citadel_book_e2e.py`: 3 correlated equity sleeves REJECT; adding one uncorrelated
-  gold-trend sleeve flips it to PASS — the breadth law measured by the framework's own gates).
+  battery** `backtest.regime.stress_report` (per-crisis VaR/ES); **multi-factor risk
+  decomposition** `factor_risk.factor_exposures` → `FactorExposure` (betas / alpha / R² /
+  idiosyncratic vol — the central-risk exposure view, beyond A5's `rolling_beta`/`beta_hedge`).
+- **Execution (cost-aware trading)** — **Almgren-Chriss optimal execution**
+  `execution.optimal_execution` (`optimal_execution_trajectory` → `ExecutionSchedule`) for a
+  single large order, and **Gârleanu-Pedersen dynamic trading** `portfolio.dynamic_trading`
+  (`gp_trade_rate`, `gp_aim_scale`, `gp_position_path`) for multi-period portfolio trading —
+  the principled, cost-derived cousin of `turnover_blend`, constants verified against the paper.
+- **Validation / anti-overfitting** — the multiple-testing line is now complete: **Combinatorial
+  Purged CV** `splits.combinatorial_purged_split` + `n_backtest_paths` (OOS as a distribution of
+  `C(N-1,k-1)` paths); all three inversion legs `stats.breakeven_sharpe` / `max_trials` /
+  **`minimum_backtest_length`**; and the **Harvey-Liu per-test haircut** `stats.haircut_sharpe`
+  → `HaircutResult` (alongside the Deflated-Sharpe order-statistic view). `gate_book` records its
+  verdict to the honest ledger (shows in `scoreboard`).
+- **Operability & proof** — exposed through the package front doors (`quant.alpha` /
+  `quant.portfolio` / `quant.experiment`) and a `quant book` CLI; **empirically proven on real
+  committed data** (`research/citadel_book_e2e.py`: 3 correlated equity sleeves REJECT; adding
+  one uncorrelated gold-trend sleeve flips it to PASS); and the additions are proven to
+  **interoperate end-to-end** (`tests/test_alpha_to_book_integration.py`: IC → law → Kelly →
+  diversification → CPCV → minBTL/haircut). All survived an **adversarial multi-agent review**
+  (four edge-case bugs found and fixed test-first; the older core layers re-reviewed clean).
 
 Remaining open item in `research/BACKLOG.md`: wiring reconciliation into the ledger once a live
 feed exists (genuinely blocked on live execution, not buildable from the research core).
 
 Implemented modules (all test-first; full suite green; mypy-strict + ruff + mkdocs-strict clean):
-`quant.portfolio.allocation` · `quant.portfolio.construction` (cap/blend) · `quant.portfolio.factor_risk`
-· `quant.portfolio.risk_metrics` · `quant.experiment.book` · `quant.experiment.reconcile` ·
-`quant.backtest.regime.stress_report` · `quant.execution.optimal_execution`. See the
-[Pod book](citadel-pod-book.md) page for the per-function API + class-definition reference.
+`quant.alpha.breadth` · `quant.portfolio.allocation` · `quant.portfolio.construction`
+(cap/blend/HRP/diversification) · `quant.portfolio.kelly` · `quant.portfolio.dynamic_trading` ·
+`quant.portfolio.factor_risk` · `quant.portfolio.risk_metrics` · `quant.experiment.book` ·
+`quant.experiment.reconcile` · `quant.experiment.stats` (inversions + haircut) ·
+`quant.experiment.splits` (CPCV) · `quant.backtest.regime.stress_report` ·
+`quant.execution.optimal_execution`. See the [Pod book](citadel-pod-book.md) page for the
+allocation-layer API + class reference, and [Research discipline + sizing](citadel-research-and-sizing.md)
+for the design graph + API + class definitions of the signal → validation → sizing → execution chain.
 
 ## 7. Non-goals
 
