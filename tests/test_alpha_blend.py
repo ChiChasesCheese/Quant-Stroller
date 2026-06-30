@@ -47,6 +47,16 @@ def test_long_only_floors_a_negative_alpha() -> None:
     assert w_ls["bad"] < 0.0
 
 
+def test_singular_covariance_does_not_crash() -> None:
+    # perfectly redundant alphas -> singular covariance (exactly when raw mean-variance blows
+    # up; the whole reason to pair with shrinkage). bounded_max_sharpe must degrade, not crash.
+    names = ["a", "b"]
+    cov = pd.DataFrame([[1e-4, 1e-4], [1e-4, 1e-4]], index=names, columns=names)
+    w = bounded_max_sharpe(pd.Series([0.001, 0.001], index=names), cov)
+    assert np.isfinite(w.to_numpy()).all()
+    assert abs(w.sum() - 1.0) < 1e-9
+
+
 def test_tilts_toward_the_higher_sharpe_alpha() -> None:
     names = ["a", "b"]
     mu = pd.Series([0.002, 0.001], index=names)  # a has twice the mean, same vol

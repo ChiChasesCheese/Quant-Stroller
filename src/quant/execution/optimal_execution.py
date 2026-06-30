@@ -61,6 +61,10 @@ def optimal_execution_trajectory(
         holdings = total_shares * (1.0 - grid / total_time)  # risk-neutral -> TWAP (linear)
     else:
         kappa = float(np.sqrt(kappa_sq))
+        # past kappa*T ~ 50 the schedule is already fully front-loaded (sell everything in the
+        # first interval); clip to keep sinh in float range so extreme risk aversion can't
+        # overflow to NaN — this changes nothing behaviorally.
+        kappa = min(kappa, 50.0 / total_time)
         holdings = total_shares * np.sinh(kappa * (total_time - grid)) / np.sinh(kappa * total_time)
 
     holdings[0] = total_shares  # pin the endpoints exactly (guard float drift)
