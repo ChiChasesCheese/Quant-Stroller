@@ -68,6 +68,8 @@ flowchart LR
 |---|---|---|
 | `information_coefficient(forecasts, realized, *, method="pearson")` | `float` | 逐日横截面相关(`method="spearman"` 用秩 IC)的均值;退化/常数行跳过;无可用日 → `NaN` |
 | `grinold_forecast(scores, *, ic, vol)` | `pd.DataFrame` | Grinold 精化:`alpha = vol · IC · zscore(scores)` —— 原始信号 → 可喂优化器的预期收益;`ic=0` → 平;`vol` 支持 Series 或时变面板 |
+| `implied_equilibrium_returns(cov, weights, *, risk_aversion=2.5)` | `pd.Series` | 反向优化先验 `Π=δ·Σ·w`(市场隐含观点);喂回 `mean_variance` 还原市场权重 |
+| `black_litterman(prior, cov, views, view_values, *, tau=0.05, omega=None)` | `BlackLittermanResult` | 先验 Π + 观点 `P/Q/Ω` 贝叶斯融合 → 后验预期收益(喂优化器);无观点→先验,确定观点→`P·μ=Q` |
 | `transfer_coefficient(actual, ideal, cov)` | `float` | 实际持仓与理想无约束持仓在 `Σ` 内积下的余弦 ∈ `[-1,1]`;只缩放方向 → 1,风险正交 → 0;按列名对齐 |
 | `fundamental_law(ic, breadth, *, transfer_coefficient=1.0)` | `float` | `TC · IC · √Breadth`(Grinold-Kahn);`breadth<0` 抛错 |
 | `symmetric_orthogonalize(signals)` | `pd.DataFrame` | Löwdin/ZCA 对称正交化:`Σ⁻¹/²` 白化,输出协方差=I,顺序无关、最贴近原信号;退化方向归零不放大 |
