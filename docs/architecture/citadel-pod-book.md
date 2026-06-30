@@ -142,6 +142,25 @@ flowchart LR
 | `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | WARN when `div_ratio ≤ 1` (combining doesn't beat the best single sleeve — diversification illusory); else OK |
 | `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `BookResult` | allocate → deflated-Sharpe gate on the firm return + diversification gate → `PASS`/`REJECT`, carrying the full `AllocationResult` audit trail |
 
+## Factor neutralization — keep the idiosyncratic
+
+Citadel's construction goal is to *maximize idiosyncratic risk and neutralize broad
+factor exposure* (market beta, size, momentum), beta-hedged via an index/futures overlay.
+[`quant.portfolio.factor_risk`](citadel-framework-prd.md) does the return-stream version:
+estimate a stream's trailing beta to a factor and subtract the factor-mimicking component,
+leaving the residual (idiosyncratic) return. Both are causal (the beta is lagged one day).
+
+| signature | returns | contract |
+|---|---|---|
+| `rolling_beta(returns, factor, *, window)` | `pd.Series` | causal, lag-1 trailing beta `Cov/Var` of the stream on the factor; NaN when the factor has no variance in the window |
+| `beta_hedge(returns, factor, *, window)` | `pd.Series` | the neutralized residual `returns − beta_{t−1}·factor_t` — net factor exposure ≈ 0, isolating the idiosyncratic return |
+
+```python
+from quant.portfolio.factor_risk import beta_hedge
+# market-neutralize the book against a market factor (e.g. SPY returns)
+neutral_book = beta_hedge(book.firm_return, spy_returns, window=252)
+```
+
 ## Worked example
 
 ```python
