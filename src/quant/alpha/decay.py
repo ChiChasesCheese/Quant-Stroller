@@ -19,8 +19,12 @@ Both are defined for a persistent signal (``0 < rho < 1``); a non-mean-reverting
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 import pandas as pd
+
+from quant.alpha.breadth import information_coefficient
 
 _EPS = 1e-12
 
@@ -60,3 +64,31 @@ def half_life(signal: pd.Series) -> float:
     speed: ``half_life == ln(2) / mean_reversion_speed``."""
     phi = mean_reversion_speed(signal)
     return float(np.log(2.0) / phi) if phi > 0.0 else float("inf")
+
+
+def ic_decay_profile(
+    forecasts: pd.DataFrame,
+    returns: pd.DataFrame,
+    horizons: Sequence[int],
+    *,
+    method: str = "pearson",
+) -> pd.Series:
+    """Information coefficient as a function of holding horizon (the alpha's predictive decay).
+
+    For each ``h`` in ``horizons``, the cross-sectional IC of the forecast at date ``t`` against
+    the per-period return realized ``h`` steps later (:func:`information_coefficient` on the
+    forecast vs the ``h``-shifted returns). The profile typically decays as ``h`` grows; where it
+    falls off is the signal's natural holding horizon. Complements :func:`half_life` (the signal's
+    own AR(1) persistence) by measuring decay against *returns*, not the signal's autocorrelation.
+
+    ``forecasts`` and ``returns`` are ``(dates x names)`` panels on the same axes. Non-positive
+    horizons are ignored; an empty ``horizons`` returns an empty Series. Returns a Series indexed
+    by horizon."""
+    profile: dict[int, float] = {}
+    for h in horizons:
+        if h <= 0:
+            continue
+        f = forecasts.iloc[:-h]
+        r = returns.iloc[h:].set_axis(f.index)  # return h bars later, aligned to the forecast date
+        profile[h] = information_coefficient(f, r, method=method)
+    return pd.Series(profile, dtype=float)

@@ -97,6 +97,7 @@ flowchart LR
 | `gp_trade_rate(gamma, lam, rho)` | `float` | G-P Prop.2 eq.9 的成交速率 `a/λ ∈ (0,1)`;成本↑变慢、风险厌恶↑变快、无摩擦→1 |
 | `mean_reversion_speed(signal)` | `float` | 信号的 OU/AR(1) 衰减率 `phi = -ln(rho)`;直接喂给 `gp_aim_scale(phi=…)`(估计 → 应用闭环) |
 | `half_life(signal)` | `float` | 衰减半衰期(周期数)`ln2/phi`;非均值回复/常数 → `inf` |
+| `ic_decay_profile(forecasts, returns, horizons, *, method="pearson")` | `pd.Series` | IC 随持有期 h 的衰减曲线(forecast vs h 步后收益的横截面 IC)→ 信号的自然持有期;按 horizon 索引 |
 | `gp_aim_scale(phi, gamma, lam, rho)` | `float` | G-P Prop.4 eq.15 的 alpha 衰减权重 `1/(1+φ·a/γ)`;持久信号权重更大 |
 | `gp_position_path(markowitz, *, gamma, lam, rho, decay=None)` | `pd.DataFrame` | 因果递归 `x_t=(1-rate)x_{t-1}+rate·aim_t` 向(可选衰减缩放的)目标部分成交 |
 | `optimal_execution_trajectory(total_shares, *, n_periods, volatility, temporary_impact, risk_aversion=0.0, horizon=1.0)` | `ExecutionSchedule` | Almgren-Chriss 单大单最优拆分;风险中性→TWAP、风险厌恶→前置;各 slice 之和 = `total_shares` |

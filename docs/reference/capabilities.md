@@ -25,7 +25,7 @@
 | `alpha.features` | **深 Feature 模块** —— 横截面变换,因果内建 | `cs_zscore` / `cs_rank` / `neutralize` / `winsorize` / `lag` |
 | `alpha.breadth` | **主动管理基本定律**(Grinold-Kahn `IR = TC·IC·√Breadth`)—— 把"多个弱、低相关信号"的广度哲学量化:IC=预测力、Breadth=独立下注数、TC=约束后还剩多少 ideal 组合(实现效率) | `information_coefficient` / `transfer_coefficient` / `fundamental_law` |
 | `alpha.orthogonalize` | **信号正交化**(组合前去相关,免重复下注同一笔):对称(Löwdin/ZCA,顺序无关、最贴近原信号)+ Gram-Schmidt(逐个残差化,顺序相关)。区别于 `correlation_penalty`(只降权,不变换信号本身) | `symmetric_orthogonalize` / `gram_schmidt_orthogonalize` |
-| `alpha.decay` | **alpha 衰减估计**(OU/AR(1) 半衰期):信号多快失去预测力 → 决定持有期,且**正是 G-P 交易器要的 `phi`**(持久信号给更多 aim 权重)。`mean_reversion_speed`=`-ln(rho)`、`half_life`=`ln2/phi` | `half_life` / `mean_reversion_speed` |
+| `alpha.decay` | **alpha 衰减估计**:OU/AR(1) 半衰期(信号自身持久度,`mean_reversion_speed`=`-ln(rho)` 正是 G-P 要的 `phi`)+ **IC 衰减曲线**(预测力随持有期 h 的衰减 → 自然持有期),区别于信号自相关 | `half_life` / `mean_reversion_speed` / `ic_decay_profile` |
 | `model.combine` | 把多个特征 OOS-因果组合成一个分数(横截面) | `equal_weight` / `ic_weight` / `rolling_ridge` |
 | `macro.indicators` | **宏观指标**(时序、因果),可复用为风险/条件 feature | `term_spread` / `variance_risk_premium` / `credit_spread_proxy` / `macro_risk_state` / `macro_vol_forecast` |
 
