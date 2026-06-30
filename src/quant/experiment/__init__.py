@@ -38,6 +38,12 @@ from quant.experiment.promotion import (
 )
 from quant.experiment.reconcile import ReconcileResult, reconcile
 from quant.experiment.search import best, sweep, sweep_and_pbo
+from quant.experiment.splits import (
+    CombinatorialSplit,
+    combinatorial_purged_split,
+    n_backtest_paths,
+    purged_embargo_split,
+)
 from quant.experiment.stats import (
     breakeven_sharpe,
     expected_max_sharpe,
@@ -49,21 +55,25 @@ from quant.experiment.stats import (
 __all__ = [
     "BookResult",
     "Candidate",
+    "CombinatorialSplit",
     "GateOutcome",
     "PromotionResult",
     "ReconcileResult",
     "best",
     "book_diversification_gate",
     "breakeven_sharpe",
+    "combinatorial_purged_split",
     "confirmed",
     "expected_max_sharpe",
     "gate_book",
     "load_ledger",
     "max_trials",
     "minimum_backtest_length",
+    "n_backtest_paths",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",
     "promote",
+    "purged_embargo_split",
     "reconcile",
     "record",
     "run_experiment",

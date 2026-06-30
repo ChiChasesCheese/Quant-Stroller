@@ -57,7 +57,8 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 | 文献机制 | 我们的实现 |
 |---|---|
 | Deflated Sharpe(按 N 折扣)| `experiment/gates.py::deflated_sharpe_gate` + `experiment/stats.py::expected_max_sharpe`(就是上面的公式)|
-| Purged + embargo CV | `experiment/splits.py`(防时序泄漏的 OOS 折)|
+| Purged + embargo CV | `experiment/splits.py::purged_embargo_split`(防时序泄漏的单条 walk-forward OOS 折)|
+| **Combinatorial Purged CV(CPCV,AFML ch.12)** | `experiment/splits.py::combinatorial_purged_split` —— N 组里每选 k 组当测试集(`C(N,k)` 种),各自 purge+embargo;把单条 OOS 估计变成 `C(N-1,k-1)` 条回测路径的**分布**(PBO/DSR 想要的就是这个分布,而不是一个脆弱的点估计)。`n_backtest_paths(N,k)` 给路径数。|
 | PBO / CSCV(回测过拟合概率)| `experiment/overfitting.py::probability_of_backtest_overfitting`(对整个 sweep 测"IS 最优在 OOS 是否反转")|
 | 可见的分母(试了多少)| `experiment/ledger.py::scoreboard`(`quant scoreboard`)—— 把"开了几枪"摊开 |
 | 反推门槛(三条腿)| `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)/ `stats.minimum_backtest_length`(试了 N 次后,这个 Sharpe 需要多少年回测才不算 N 次试错的期望最大值,Bailey & López de Prado minBTL)|
