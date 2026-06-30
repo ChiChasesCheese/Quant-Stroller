@@ -73,6 +73,7 @@ nav:
   - 架构剖析(给程序员):
       - Citadel 式框架 PRD(蓝图与路线图): architecture/citadel-framework-prd.md
       - Pod book(中央风控+资金分配): architecture/citadel-pod-book.md
+      - 研究纪律+资金分配(设计图/API/类定义): architecture/citadel-research-and-sizing.md
       - 设计哲学与 seam 地图: architecture/index.md
       - 当前架构与数据流: architecture/data-flow.md
       - 扩展点逐个剖析: architecture/seams.md
