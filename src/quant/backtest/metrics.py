@@ -97,6 +97,40 @@ def compute_metrics(
     )
 
 
+def ulcer_index(equity: pd.Series) -> float:
+    """Ulcer Index (Martin) — drawdown risk that penalizes *depth and duration*.
+
+    ``sqrt(mean(dd_t^2))`` over the whole equity curve, where ``dd_t = equity_t / peak_t - 1`` is
+    the running (fractional) drawdown. Unlike ``max_drawdown`` (a single worst point), a drawdown
+    that is *deeper* or *longer* both raise the index — the right risk measure for a book whose
+    risk is managed by drawdown stop-outs. A monotonically rising (or constant) curve scores 0;
+    an empty / single-point series is 0."""
+    eq = equity.dropna()
+    if len(eq) < 2:
+        return 0.0
+    dd = (eq / eq.cummax() - 1.0).to_numpy(dtype=float)
+    return float(np.sqrt(np.mean(dd**2)))
+
+
+def martin_ratio(equity: pd.Series, periods_per_year: int = 252) -> float:
+    """Martin ratio (Ulcer Performance Index) — CAGR per unit of Ulcer Index.
+
+    The drawdown-path analog of Calmar: ``CAGR / ulcer_index``. Where Calmar divides by the single
+    worst drawdown, this divides by the RMS of the whole underwater path, so it rewards growth that
+    stays close to its high-water mark. A book that never drops below its high-water mark (Ulcer 0)
+    has infinitely good drawdown-adjusted growth, so a profitable one returns ``inf`` (a flat one
+    returns 0)."""
+    eq = equity.dropna()
+    if len(eq) < 2:
+        return 0.0
+    years = max(len(eq) / periods_per_year, 1e-9)
+    cagr = float((eq.iloc[-1] / eq.iloc[0]) ** (1.0 / years) - 1.0)
+    ui = ulcer_index(eq)
+    if ui <= 0.0:  # no drawdown: undefined denominator -> infinitely good if it grew, else flat
+        return float("inf") if cagr > 0.0 else 0.0
+    return cagr / ui
+
+
 def _max_underwater_bars(equity: pd.Series) -> int:
     """Longest run of consecutive bars spent strictly below a prior peak.
 
