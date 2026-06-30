@@ -72,6 +72,7 @@ nav:
       - 慢定方向+快做日内(多时间尺度分层): deep/slow-fast-layering.md
   - 架构剖析(给程序员):
       - Citadel 式框架 PRD(蓝图与路线图): architecture/citadel-framework-prd.md
+      - Citadel 框架 —— 未来接续清单(TODO): architecture/citadel-framework-todo.md
       - Pod book(中央风控+资金分配): architecture/citadel-pod-book.md
       - 研究纪律+资金分配(设计图/API/类定义): architecture/citadel-research-and-sizing.md
       - 设计哲学与 seam 地图: architecture/index.md
