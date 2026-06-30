@@ -25,11 +25,15 @@ from quant.experiment.splits import (
     n_backtest_paths,
     reconstruct_cpcv_paths,
 )
+from quant.portfolio.black_litterman import black_litterman, implied_equilibrium_returns
 from quant.portfolio.construction import (
     diversification_ratio,
     effective_number_of_bets,
     hierarchical_risk_parity,
+    maximum_diversification,
     mean_variance,
+    minimum_variance,
+    risk_budget,
     risk_contributions,
     risk_parity,
 )
@@ -112,3 +116,44 @@ def test_orthogonalize_decay_turnover_and_cpcv_paths_compose() -> None:
     assert len(paths) == n_backtest_paths(6, 2) == math.comb(5, 1)
     for p in paths:
         assert list(p.index) == list(rets.index)
+
+
+def test_newest_constructors_compose_with_the_structured_covariance() -> None:
+    rets, fac, _ = _factor_world()
+    cov = factor_model_covariance(rets, fac)
+    names = list(rets.columns)
+
+    # the forecast-free frontier constructors all consume the structured covariance
+    gmv = minimum_variance(cov)
+    mdp = maximum_diversification(cov)
+    rb = risk_budget(cov, pd.Series([0.4, 0.2, 0.15, 0.1, 0.1, 0.05], index=names))
+    for w in (gmv, mdp, rb):
+        assert np.isfinite(w.to_numpy()).all()
+        assert abs(w.sum() - 1.0) < 1e-9
+    # global min-variance really is the lowest-variance fully-invested book here
+    eq = pd.Series(1.0 / len(names), index=names)
+    assert portfolio_vol(gmv, cov) <= portfolio_vol(eq, cov) + 1e-12
+    # a risk-budgeted book reproduces its target shares — s0 (0.4) carries the most risk
+    rc = risk_contributions(rb, cov)
+    assert rc.idxmax() == "s0"
+
+
+def test_black_litterman_posterior_feeds_the_optimizers() -> None:
+    rets, fac, _ = _factor_world()
+    cov = factor_model_covariance(rets, fac)
+    names = list(rets.columns)
+
+    # market-implied prior from a cap-weighted book, then a bullish view on 's0'
+    w_mkt = pd.Series(1.0 / len(names), index=names)
+    pi = implied_equilibrium_returns(cov, w_mkt)
+    views = pd.DataFrame([[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]], columns=names)
+    q = pd.Series([float(pi["s0"]) + 0.05])  # above the prior
+    res = black_litterman(pi, cov, views, q)
+    assert pi["s0"] < res.posterior_mean["s0"]  # the view tilts the posterior up
+
+    # the posterior expected returns size cleanly through the optimizers
+    mv = mean_variance(res.posterior_mean, cov)
+    kw = kelly_weights(res.posterior_mean, cov)
+    assert np.isfinite(mv.to_numpy()).all() and np.isfinite(kw.to_numpy()).all()
+    # the bullish view raises s0's mean-variance weight vs the no-view prior book
+    assert mean_variance(res.posterior_mean, cov)["s0"] > mean_variance(pi, cov)["s0"]
