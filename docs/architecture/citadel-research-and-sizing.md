@@ -21,7 +21,7 @@ flowchart TD
   IC --> LAW["fundamental_law<br/>IR = TC · IC · √Breadth"]
   TC["transfer_coefficient<br/>约束吃掉多少 alpha"] --> LAW
 
-  SIG --> COV["covariance<br/>(sample / Ledoit-Wolf)"]
+  SIG --> COV["covariance<br/>(sample / Ledoit-Wolf / 因子模型)"]
   COV --> KELLY["kelly_weights<br/>f* = Σ⁻¹μ(增长最优杠杆)"]
   COV --> HRP["hierarchical_risk_parity<br/>不求逆、抗奇异"]
   COV --> BLEND["rolling_alpha_blend<br/>bounded max-Sharpe"]
@@ -85,6 +85,7 @@ flowchart LR
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
+| `factor_model_covariance(asset_returns, factor_returns)` | `pd.DataFrame` | Barra 式结构化协方差 `Σ=B·Σ_F·B'+D`(低秩因子+对角特异风险);PSD,name≈obs 时远比样本协方差良态,喂任意优化器 |
 | `hierarchical_risk_parity(cov)` | `pd.Series` | HRP(López de Prado):树聚类→拟对角→递归二分,不求逆;退化(零/非有限方差)名降权为 0 |
 | `risk_contributions(weights, cov)` | `pd.Series` | 每仓位占组合方差的份额,加总 = 1(凸划分仅对同号/纯多头成立) |
 | `effective_number_of_bets(weights, cov)` | `float` | 风险贡献的逆赫芬达尔(同号书 ∈ `1..N`) |

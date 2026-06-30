@@ -98,6 +98,34 @@ def ledoit_wolf_cov(returns: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(sigma, index=cols, columns=cols)
 
 
+def factor_model_covariance(
+    asset_returns: pd.DataFrame, factor_returns: pd.DataFrame
+) -> pd.DataFrame:
+    """Structured (Barra/Axioma-style) factor-model covariance ``Sigma = B Sigma_F B' + D``.
+
+    The third estimator next to :func:`sample_cov` and :func:`ledoit_wolf_cov`, and the one a
+    central-risk desk runs: regress each asset on the ``factor_returns`` to get loadings ``B`` and
+    a per-asset *specific* (idiosyncratic) variance, then rebuild the covariance as a low-rank
+    factor part ``B Sigma_F B'`` plus a diagonal ``D`` of specific risk. Because it keeps only the
+    diagonal of the residual covariance (the factors are assumed to explain all cross-asset
+    co-movement), it is far better conditioned than the raw sample covariance when names approach
+    observations — exactly the regime an optimizer inverts badly in. Returns a ``(names x names)``
+    matrix; PSD by construction. Rows with NaNs are dropped pairwise via an inner date join."""
+    aligned = pd.concat([asset_returns, factor_returns], axis=1, join="inner").dropna()
+    a = aligned[asset_returns.columns].to_numpy(dtype=float)  # T x N
+    f = aligned[factor_returns.columns].to_numpy(dtype=float)  # T x K
+    t, k = f.shape
+    x = np.column_stack([np.ones(t), f])  # intercept + factors
+    coef, *_ = np.linalg.lstsq(x, a, rcond=None)  # (K+1) x N
+    loadings = coef[1:].T  # N x K
+    resid = a - x @ coef
+    dof = max(t - (k + 1), 1)
+    specific_var = (resid**2).sum(axis=0) / dof  # N, the diagonal of D
+    factor_cov = np.atleast_2d(np.cov(f, rowvar=False, ddof=1))  # K x K
+    sigma = loadings @ factor_cov @ loadings.T + np.diag(specific_var)
+    return pd.DataFrame(sigma, index=asset_returns.columns, columns=asset_returns.columns)
+
+
 def portfolio_vol(weights: pd.Series, cov: pd.DataFrame, *, periods_per_year: int = 1) -> float:
     """Portfolio volatility sqrt(wᵀ Σ w), optionally annualized.
 
