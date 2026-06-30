@@ -1,0 +1,55 @@
+"""Tests-as-spec for the bounded-regression alpha blend (bounded_max_sharpe).
+
+Kakushadze's 'combining alphas via bounded regression': the unconstrained max-Sharpe
+combination w ∝ Σ⁻¹μ is unstable/concentrated over many alphas, so bound each alpha's
+weight and (by default) keep only the long side — each alpha is a standalone positive edge.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.portfolio.construction import bounded_max_sharpe
+
+
+def _cov(diag: list[float], names: list[str]) -> pd.DataFrame:
+    return pd.DataFrame(np.diag(diag), index=names, columns=names)
+
+
+def test_equal_uncorrelated_alphas_get_equal_weight() -> None:
+    names = ["a", "b", "c"]
+    mu = pd.Series([0.001, 0.001, 0.001], index=names)
+    cov = _cov([1e-4, 1e-4, 1e-4], names)
+    w = bounded_max_sharpe(mu, cov)
+    assert np.allclose(w.to_numpy(), 1 / 3, atol=1e-9)
+    assert abs(w.sum() - 1.0) < 1e-9
+
+
+def test_bounded_max_sharpe_respects_the_weight_cap() -> None:
+    names = ["star", "b", "c"]
+    mu = pd.Series([0.01, 0.001, 0.001], index=names)  # one alpha would dominate
+    cov = _cov([1e-4, 1e-4, 1e-4], names)
+    w = bounded_max_sharpe(mu, cov, max_weight=0.5)
+    assert w["star"] <= 0.5 + 1e-9  # capped
+    assert abs(w.sum() - 1.0) < 1e-9  # still fully invested across alphas
+
+
+def test_long_only_floors_a_negative_alpha() -> None:
+    names = ["good", "bad", "ok"]
+    mu = pd.Series([0.01, -0.005, 0.003], index=names)
+    cov = _cov([1e-4, 1e-4, 1e-4], names)
+    w_long = bounded_max_sharpe(mu, cov, long_only=True)
+    assert w_long["bad"] == 0.0  # a negative-mean alpha is dropped, not shorted
+    assert (w_long >= -1e-12).all()
+    # with long_only off, the L/S tangency can take the short side
+    w_ls = bounded_max_sharpe(mu, cov, long_only=False, max_weight=1.0)
+    assert w_ls["bad"] < 0.0
+
+
+def test_tilts_toward_the_higher_sharpe_alpha() -> None:
+    names = ["a", "b"]
+    mu = pd.Series([0.002, 0.001], index=names)  # a has twice the mean, same vol
+    cov = _cov([1e-4, 1e-4], names)
+    w = bounded_max_sharpe(mu, cov)
+    assert w["a"] > w["b"]
