@@ -153,6 +153,35 @@ def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.Series:
     return pd.Series(contrib / portfolio_var, index=cols)
 
 
+def effective_number_of_bets(weights: pd.Series, cov: pd.DataFrame) -> float:
+    """Effective number of independent risk bets = ``1 / Σ (risk_contribution_i)²``.
+
+    The inverse-Herfindahl of the risk contributions: a perfectly risk-balanced N-asset book
+    scores ~N, a book whose risk is concentrated in one position scores ~1. This is
+    'diversification is the product' as a single number — how many genuinely independent bets
+    the book is really making. A degenerate (zero-variance) book scores 0.
+    """
+    rc = risk_contributions(weights, cov)
+    denom = float((rc**2).sum())
+    return 1.0 / denom if denom > 0.0 else 0.0
+
+
+def diversification_ratio(weights: pd.Series, cov: pd.DataFrame) -> float:
+    """Weighted-average standalone vol / portfolio vol (>= 1; higher = more diversification).
+
+    When the names are uncorrelated the portfolio vol falls well below the weighted average of
+    the standalone vols, so the ratio is large; for perfectly correlated names it collapses to
+    1 (no diversification benefit). Choueifaty-Coignard's 'most-diversified portfolio' is the
+    one that maximizes this. ``weights`` is aligned to ``cov`` by label; a zero-vol book → 0.
+    """
+    cols = cov.columns
+    w = weights.reindex(cols).fillna(0.0).to_numpy(dtype=float)
+    sigma = cov.to_numpy(dtype=float)
+    weighted_avg_vol = float(np.abs(w) @ np.sqrt(np.diag(sigma)))
+    port_vol = float(np.sqrt(max(w @ sigma @ w, 0.0)))
+    return weighted_avg_vol / port_vol if port_vol > 0.0 else 0.0
+
+
 def mean_variance(
     expected_returns: pd.Series, cov: pd.DataFrame, *, gross: float = 1.0
 ) -> pd.Series:

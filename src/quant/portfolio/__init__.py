@@ -26,6 +26,8 @@ from quant.portfolio.allocation import (
 from quant.portfolio.construction import (
     bounded_max_sharpe,
     cap_weights,
+    diversification_ratio,
+    effective_number_of_bets,
     hierarchical_risk_parity,
     mean_variance,
     risk_contributions,
@@ -53,6 +55,8 @@ __all__ = [
     "cap_gross",
     "cap_weights",
     "correlation_penalty",
+    "diversification_ratio",
+    "effective_number_of_bets",
     "expected_shortfall",
     "factor_exposures",
     "gross_exposure",
