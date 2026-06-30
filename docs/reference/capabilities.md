@@ -38,7 +38,7 @@
 | `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP**(层次风险平价,不求逆、对奇异协方差稳健) | `vol_target` / `risk_parity` / `mean_variance` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
 | `portfolio.kelly` | **增长最优(Kelly)杠杆**:`f* = Σ⁻¹μ`,最大化对数增长;分数 Kelly 用增长换回撤(半 Kelly 保 75% 增长、1/4 方差),过度下注反而降增长——满 Kelly 是峰不是底。还报可达对数增长率本身 | `kelly_fraction` / `kelly_weights` / `kelly_growth_rate` |
-| `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露)+ **多因子风险分解**(单流 loadings + R² + idio_vol)+ **因子风险模型 + 整本书风险归因**(拟合 `B/Σ_F/D` → 把组合方差拆成每因子贡献 vs 特异性,中央风控视角) | `rolling_beta` / `beta_hedge` / `factor_exposures` / `fit_factor_risk_model` / `factor_risk_decomposition` |
+| `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露)+ **多因子风险分解**(单流 loadings + R² + idio_vol)+ **因子风险模型 + 整本书风险归因**(拟合 `B/Σ_F/D` → 把组合方差拆成每因子贡献 vs 特异性)+ **整本书多因子中和**(把权重正交到全部 loadings,`B'w=0`,构造侧) | `rolling_beta` / `beta_hedge` / `factor_exposures` / `fit_factor_risk_model` / `factor_risk_decomposition` / `factor_neutralize` |
 | `portfolio.construction`(风险分解+分散度) | **风险贡献分解**(每仓位占组合方差%,加总=1)+ **分散度量化**("分散才是产品":有效独立下注数 + 分散比率) | `risk_contributions` / `effective_number_of_bets` / `diversification_ratio` |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |

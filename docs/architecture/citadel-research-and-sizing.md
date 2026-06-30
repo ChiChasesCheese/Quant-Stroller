@@ -88,6 +88,7 @@ flowchart LR
 | `factor_model_covariance(asset_returns, factor_returns)` | `pd.DataFrame` | Barra 式结构化协方差 `Σ=B·Σ_F·B'+D`(低秩因子+对角特异风险);PSD,name≈obs 时远比样本协方差良态,喂任意优化器 |
 | `fit_factor_risk_model(asset_returns, factor_returns)` | `FactorRiskModel` | 拟合因子风险模型(loadings `B` / `factor_cov` / `specific_var`);`.covariance()` 等于上面的结构化 Σ |
 | `factor_risk_decomposition(weights, model)` | `FactorRiskDecomposition` | 整本书风险归因:总方差 = 各因子贡献(`B'w` 经 `Σ_F`)+ 特异性;`factor_fraction`=系统性占比(中央风控"风险来自哪"视角) |
+| `factor_neutralize(weights, loadings)` | `pd.Series` | 把权重正交到全部因子 loadings(`w - B(B'B)⁻¹B'w`),`B'w=0` 同时对所有因子;分解的构造对偶,奇异走伪逆 |
 | `hierarchical_risk_parity(cov)` | `pd.Series` | HRP(López de Prado):树聚类→拟对角→递归二分,不求逆;退化(零/非有限方差)名降权为 0 |
 | `risk_contributions(weights, cov)` | `pd.Series` | 每仓位占组合方差的份额,加总 = 1(凸划分仅对同号/纯多头成立) |
 | `effective_number_of_bets(weights, cov)` | `float` | 风险贡献的逆赫芬达尔(同号书 ∈ `1..N`) |
