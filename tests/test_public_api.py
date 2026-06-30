@@ -24,6 +24,8 @@ def test_portfolio_public_api() -> None:
         "rolling_alpha_blend",
         "beta_hedge",
         "rolling_beta",
+        "value_at_risk",
+        "expected_shortfall",
     }
     assert expected <= set(pkg.__all__)
     for name in expected:
