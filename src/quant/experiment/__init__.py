@@ -47,9 +47,11 @@ from quant.experiment.splits import (
 )
 from quant.experiment.stats import (
     HaircutResult,
+    HonestyReport,
     breakeven_sharpe,
     expected_max_sharpe,
     haircut_sharpe,
+    honesty_report,
     lo_annualized_sharpe,
     max_trials,
     minimum_backtest_length,
@@ -64,6 +66,7 @@ __all__ = [
     "CombinatorialSplit",
     "GateOutcome",
     "HaircutResult",
+    "HonestyReport",
     "PromotionResult",
     "ReconcileResult",
     "best",
@@ -74,6 +77,7 @@ __all__ = [
     "expected_max_sharpe",
     "gate_book",
     "haircut_sharpe",
+    "honesty_report",
     "lo_annualized_sharpe",
     "load_ledger",
     "max_trials",

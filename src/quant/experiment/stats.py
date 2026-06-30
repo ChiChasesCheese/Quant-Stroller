@@ -75,6 +75,68 @@ def haircut_sharpe(
     return HaircutResult(float(surviving), float(ratio), p_adj, t_adj)
 
 
+@dataclass(frozen=True)
+class HonestyReport:
+    """The anti-self-deception battery as one verdict on a return stream.
+
+    ``naive_sharpe`` is the textbook annualized Sharpe; ``lo_sharpe`` corrects it for serial
+    correlation (a trending strategy's naive number is inflated). ``psr`` is the Probabilistic
+    Sharpe (P(true Sharpe > 0)); ``required_years`` is the Minimum Track Record Length for
+    significance vs ``observed_years``. ``haircut_ratio`` / ``surviving_sharpe`` apply the
+    Harvey-Liu haircut for the trial count. ``significant`` is True only when the Sharpe clears
+    the confidence bar AND survives the multiple-testing haircut."""
+
+    n_obs: int
+    observed_years: float
+    naive_sharpe: float
+    lo_sharpe: float
+    psr: float
+    required_years: float
+    haircut_ratio: float
+    surviving_sharpe: float
+    significant: bool
+
+
+def honesty_report(
+    returns: pd.Series,
+    *,
+    n_trials: int = 1,
+    periods_per_year: int = 252,
+    prob: float = 0.95,
+) -> HonestyReport:
+    """Run the whole "is this edge real?" battery on a return stream and return one verdict.
+
+    Bundles :func:`lo_annualized_sharpe`, :func:`probabilistic_sharpe_ratio`,
+    :func:`minimum_track_record_length` and :func:`haircut_sharpe` (the workflow
+    ``research/grinold_pipeline_e2e.py`` runs by hand) into a :class:`HonestyReport`. ``n_trials``
+    is how many configurations were tried (the multiple-testing count); ``prob`` is the confidence
+    bar. ``significant`` requires the Probabilistic Sharpe to clear ``prob`` *and* the Sharpe to
+    survive the Harvey-Liu haircut at ``n_trials``. A degenerate / constant series is reported as
+    not significant rather than raising."""
+    r = returns.dropna()
+    n = len(r)
+    sd = float(r.std(ddof=1)) if n >= 2 else 0.0
+    years = n / periods_per_year
+    if n < 2 or sd <= 0.0 or r.nunique() <= 1:
+        return HonestyReport(n, years, 0.0, 0.0, 0.0, float("inf"), 1.0, 0.0, False)
+    naive = float(r.mean()) / sd * np.sqrt(periods_per_year)
+    psr = probabilistic_sharpe_ratio(naive, n)
+    required = minimum_track_record_length(naive, prob=prob) / periods_per_year
+    hc = haircut_sharpe(naive, n_obs=n, n_tests=n_trials, periods_per_year=periods_per_year)
+    significant = bool(psr >= prob and hc.haircut_sharpe > 0.0)
+    return HonestyReport(
+        n_obs=n,
+        observed_years=years,
+        naive_sharpe=naive,
+        lo_sharpe=lo_annualized_sharpe(r, periods_per_year),
+        psr=psr,
+        required_years=required,
+        haircut_ratio=hc.haircut_ratio,
+        surviving_sharpe=hc.haircut_sharpe,
+        significant=significant,
+    )
+
+
 def minimum_track_record_length(
     sr: float, sr_benchmark: float = 0.0, *, prob: float = 0.95, skew: float = 0.0, kurt: float = 3.0
 ) -> float:

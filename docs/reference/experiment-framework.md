@@ -47,6 +47,10 @@ max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000) -> int
 minimum_backtest_length(n_trials, sr, *, periods_per_year=1.0) -> float              # 解 T(年);sr<=0→inf
 # PSR 的样本长度反演(单策略对基准显著需多少观测,考虑 skew/kurt;≠ minBTL 的多重检验角度):
 minimum_track_record_length(sr, sr_benchmark=0.0, *, prob=0.95, skew=0.0, kurt=3.0) -> float
+# 一站式诚实总报告(把上面这些跑成一个判决):
+honesty_report(returns, *, n_trials=1, periods_per_year=252, prob=0.95) -> HonestyReport
+# HonestyReport(n_obs, observed_years, naive_sharpe, lo_sharpe, psr, required_years,
+#               haircut_ratio, surviving_sharpe, significant)
 # Harvey-Liu 逐检验 Bonferroni 折价(非线性):
 haircut_sharpe(observed_sr, n_obs, n_tests, *, periods_per_year=252) -> HaircutResult
 # HaircutResult(haircut_sharpe, haircut_ratio, adjusted_pvalue, adjusted_tstat)
