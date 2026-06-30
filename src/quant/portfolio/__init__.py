@@ -27,6 +27,11 @@ from quant.portfolio.allocation import (
     pod_stopout,
     rolling_sharpe_weights,
 )
+from quant.portfolio.black_litterman import (
+    BlackLittermanResult,
+    black_litterman,
+    implied_equilibrium_returns,
+)
 from quant.portfolio.construction import (
     bounded_max_sharpe,
     cap_weights,
@@ -67,12 +72,14 @@ from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 
 __all__ = [
     "AllocationResult",
+    "BlackLittermanResult",
     "FactorExposure",
     "FactorRiskDecomposition",
     "FactorRiskModel",
     "PodRiskLimits",
     "allocate",
     "beta_hedge",
+    "black_litterman",
     "bounded_max_sharpe",
     "cap_gross",
     "cap_weights",
@@ -90,6 +97,7 @@ __all__ = [
     "gp_trade_rate",
     "gross_exposure",
     "hierarchical_risk_parity",
+    "implied_equilibrium_returns",
     "kelly_fraction",
     "kelly_growth_rate",
     "kelly_weights",
