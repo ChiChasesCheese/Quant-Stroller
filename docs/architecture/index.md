@@ -34,8 +34,8 @@ flowchart TD
         STR["Strategy ABC(单标的:signals→entries/exits)"]
         FAC["Factor ABC(浅,几乎没人用)"]
     end
-    subgraph BT["回测层"]
-        VBT["VBTEngine"]; BTE["BTEngine"]; OOS["_oos_returns(harness 自带)"]
+    subgraph BT["回测层(双闸:true AND true)"]
+        VE["VectorEngine(研究闸:oos_returns)"]; NE["NautilusEngine(e2e 闸)"]
     end
     subgraph DATA["数据层(最深、最健康)"]
         DS["DataSource(yf/ccxt/alpaca/yahoo)"]
@@ -49,9 +49,10 @@ flowchart TD
     end
 
     CLI --> EXP & STR
-    EXP --> OOS --> BS
+    EXP --> VE --> BS
     EXP --> COST
-    STR --> VBT & BTE --> BS
+    STR --> NE --> BS
+    STR -.strategy_signal_fn / portfolio_signal_fn.-> EXP
     FAC -.极少用.-> STR
     DS --> BS
     FUN --> Q

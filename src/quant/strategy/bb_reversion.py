@@ -189,8 +189,8 @@ class BBReversion(Strategy):
             state = state_no_timeout
 
         # ---- Translate state-changes back into entry / exit booleans.
-        # The Strategy ABC promises booleans aligned with the input bars,
-        # which is what the VBT engine consumes.
+        # The Strategy ABC promises booleans aligned with the input bars, which is what the
+        # engines (NautilusEngine e2e) and the strategy_signal_fn adapter into run_experiment consume.
         prev = state.shift(1, fill_value=0.0)
         entries = (state >= 0.5) & (prev < 0.5)
         exits = (state < 0.5) & (prev >= 0.5)

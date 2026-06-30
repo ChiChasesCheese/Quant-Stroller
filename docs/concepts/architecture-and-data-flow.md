@@ -89,12 +89,12 @@ print(result.verdict)      # PASS 或 REJECT
 
 它自动跑四道闸门(防泄漏 / 数据质量 / Deflated Sharpe / 拥挤),任何一道 blocking 闸门没过就 REJECT,并把这次运行写进 ledger。**为什么需要这些闸门** → [为什么回测会撒谎](why-backtests-lie.md);**怎么动手用** → [跑一个实验](../guides/run-an-experiment.md)。
 
-## 两个回测引擎(给同一个 Strategy 用)
+## 两个回测引擎(双闸:`true AND true`)
 
-- **VBTEngine**(基于 vectorbt):向量化、快,适合参数扫描
-- **BTEngine**(基于 backtrader):事件驱动、真实成交模拟
+- **VectorEngine**(向量化研究引擎):purged/embargo OOS + 四道闸门(防泄漏 / Deflated Sharpe / 拥挤),答"edge 统计上真不真";`session_aware=True` 跑日内。
+- **NautilusEngine**(基于 NautilusTrader,可选 `[nautilus]` extra):事件驱动、真实撮合/滑点/佣金,答"扛不扛得住真实成交"。
 
-两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的结果。
+策略只有**两闸都过**才算 confirmed(`quant.experiment.promote`)。两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的 `BacktestResult`。(早期的 `VBTEngine`/`BTEngine` 已在引擎收敛中退役。)
 
 ## 配置是文件驱动的
 

@@ -4,8 +4,10 @@
 *simulation* behind it — turning a weight panel into out-of-sample portfolio
 returns — is one swappable adapter behind this narrow interface. ``VectorEngine``
 is the default: a vectorized purged/embargo walk-forward (weights x returns minus
-turnover x cost). Future adapters (a vectorbt sweep, an event-driven backtrader
-fill model) implement the same ``oos_returns`` contract and drop in unchanged.
+turnover x cost). Any alternative simulation implementing the same ``oos_returns``
+contract drops in behind this interface unchanged; execution-fidelity backtests
+(real fills / slippage / commissions) live behind the separate ``NautilusEngine``,
+the e2e gate.
 """
 
 from __future__ import annotations
