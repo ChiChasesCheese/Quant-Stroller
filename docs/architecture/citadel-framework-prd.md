@@ -177,13 +177,15 @@ explicit "future bar cannot move today's decision" test.
    *(B2 correlation penalty + A5 factor budget still open.)*
 4. ✅ **EPIC E2/E3** (partial) — design graphs + API/class reference for the pod book on the
    site ([the pod book](citadel-pod-book.md)); stale engine names in the data-flow concept fixed.
-5. **EPIC C** — wire a real multi-sleeve book through the gates end-to-end. *(next)*
-6. **EPIC B2 / A5** — correlation-penalty allocation + factor-exposure budgeting.
+5. ✅ **EPIC C** — `gate_book` runs a book's combined firm return through the deflated-Sharpe
+   gate + a real-diversification check (the statistical kill applied to the book).
+6. **EPIC B2 / A5** — correlation-penalty allocation + factor-exposure budgeting. *(next)*
 7. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
 
-Implemented module: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
+Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,
-`allocate` → `AllocationResult`). 14 tests-as-spec; full suite green; mypy-strict + ruff clean.
+`allocate` → `AllocationResult`) and `quant.experiment.book` (`gate_book` → `BookResult`,
+`book_diversification_gate`). 19 tests-as-spec; full suite green; mypy-strict + ruff clean.
 
 ## 7. Non-goals
 
