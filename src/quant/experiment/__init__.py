@@ -45,8 +45,10 @@ from quant.experiment.splits import (
     purged_embargo_split,
 )
 from quant.experiment.stats import (
+    HaircutResult,
     breakeven_sharpe,
     expected_max_sharpe,
+    haircut_sharpe,
     max_trials,
     minimum_backtest_length,
     probabilistic_sharpe_ratio,
@@ -57,6 +59,7 @@ __all__ = [
     "Candidate",
     "CombinatorialSplit",
     "GateOutcome",
+    "HaircutResult",
     "PromotionResult",
     "ReconcileResult",
     "best",
@@ -66,6 +69,7 @@ __all__ = [
     "confirmed",
     "expected_max_sharpe",
     "gate_book",
+    "haircut_sharpe",
     "load_ledger",
     "max_trials",
     "minimum_backtest_length",
