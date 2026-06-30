@@ -187,21 +187,33 @@ explicit "future bar cannot move today's decision" test.
    tracking-error / mean-drift / Sharpe-decay / hit-rate, so a deployed edge is monitored
    against the paper stream it was promoted on (pure function — no live feed needed to test).
 
-All core PRD epics (A, B, B2, C, A5, D) are now implemented, test-first. Post-core refinements
-shipped on the same branch: the **pod-replacement lifecycle** (`PodRiskLimits(relock=N)`), an
-**end-to-end composition test**, and a **bounded-weight concentration cap**
-(`construction.cap_weights` + `allocate(max_weight=…)`) — the single-pod limit a central risk
-desk imposes (Kakushadze's bound-each-alpha step), and the **bounded-regression alpha blend**
-(`construction.bounded_max_sharpe`: shrinkage covariance → max-Sharpe → bounded, long-by-default
-weights — the WorldQuant breadth layer at the signal level) and its **deployable causal
-wrapper** (`construction.rolling_alpha_blend`: re-estimates the bounded blend every
-`rebalance` bars from a trailing window, lagged so it never looks ahead). Remaining open item
-in `research/BACKLOG.md`: wiring reconciliation into the ledger once a live feed exists.
+All core PRD epics (A, B, B2, C, A5, D) are implemented, test-first — and the framework was
+then extended until it covers **every Citadel practice the research brief documents, across all
+five separated concerns**. Delivered on this branch beyond the core epics:
 
-Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
-`pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,
-`allocate` → `AllocationResult`) and `quant.experiment.book` (`gate_book` → `BookResult`,
-`book_diversification_gate`). 19 tests-as-spec; full suite green; mypy-strict + ruff clean.
+- **Alpha (breadth)** — `construction.bounded_max_sharpe` (shrinkage covariance → max-Sharpe →
+  bounded, long-by-default — the bound-each-alpha blend) + its causal deployable wrapper
+  `construction.rolling_alpha_blend`.
+- **Risk** — pod-replacement lifecycle `PodRiskLimits(relock=N)`; bounded-weight concentration
+  cap `construction.cap_weights` + `allocate(max_weight=…)`; **VaR / Expected Shortfall**
+  `portfolio.risk_metrics` (surfaced in `BookResult.detail` as `var_95`/`es_95`); the **stress
+  battery** `backtest.regime.stress_report` (per-crisis VaR/ES).
+- **Execution** — **Almgren-Chriss optimal execution** `execution.optimal_execution`
+  (`optimal_execution_trajectory` → `ExecutionSchedule`), composing with the cost/slippage models.
+- **Validation/data** — `gate_book` records its verdict to the honest ledger (shows in `scoreboard`).
+- **Operability** — exposed through the package front doors (`quant.portfolio` / `quant.experiment`)
+  and a `quant book` CLI; **empirically proven on real committed data in both directions**
+  (`research/citadel_book_e2e.py`: 3 correlated equity sleeves REJECT; adding one uncorrelated
+  gold-trend sleeve flips it to PASS — the breadth law measured by the framework's own gates).
+
+Remaining open item in `research/BACKLOG.md`: wiring reconciliation into the ledger once a live
+feed exists (genuinely blocked on live execution, not buildable from the research core).
+
+Implemented modules (all test-first; full suite green; mypy-strict + ruff + mkdocs-strict clean):
+`quant.portfolio.allocation` · `quant.portfolio.construction` (cap/blend) · `quant.portfolio.factor_risk`
+· `quant.portfolio.risk_metrics` · `quant.experiment.book` · `quant.experiment.reconcile` ·
+`quant.backtest.regime.stress_report` · `quant.execution.optimal_execution`. See the
+[Pod book](citadel-pod-book.md) page for the per-function API + class-definition reference.
 
 ## 7. Non-goals
 
