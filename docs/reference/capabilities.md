@@ -35,7 +35,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `portfolio.covariance` | 协方差估计:样本 / **Ledoit-Wolf 收缩** / **因子模型结构化**(Barra 式 `Σ=B·Σ_F·B'+D`,低秩因子+对角特异风险,name≈obs 时远比样本协方差良态) | `sample_cov` / `ledoit_wolf_cov` / `factor_model_covariance` / `portfolio_vol` |
-| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP**(层次风险平价,不求逆、对奇异协方差稳健) | `vol_target` / `risk_parity` / `mean_variance` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
+| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP** + **前沿组合**(全局最小方差 `Σ⁻¹1`、最大分散 `Σ⁻¹σ`,均不需收益预测) | `vol_target` / `risk_parity` / `mean_variance` / `minimum_variance` / `maximum_diversification` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
 | `portfolio.black_litterman` | **Black-Litterman**:用市场均衡先验(反向优化 `Π=δΣw`)+ 主动观点(`P/Q/Ω`)贝叶斯融合出后验预期收益,再喂优化器。无观点→先验;确定观点→观点精确成立 | `implied_equilibrium_returns` / `black_litterman` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
 | `portfolio.kelly` | **增长最优(Kelly)杠杆**:`f* = Σ⁻¹μ`,最大化对数增长;分数 Kelly 用增长换回撤(半 Kelly 保 75% 增长、1/4 方差),过度下注反而降增长——满 Kelly 是峰不是底。还报可达对数增长率本身 | `kelly_fraction` / `kelly_weights` / `kelly_growth_rate` |

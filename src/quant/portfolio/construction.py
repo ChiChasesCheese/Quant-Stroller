@@ -215,6 +215,50 @@ def mean_variance(
     return weights.reindex(expected_returns.index).fillna(0.0)
 
 
+def minimum_variance(cov: pd.DataFrame) -> pd.Series:
+    """Global minimum-variance portfolio ``w ∝ Σ⁻¹ 1``, normalized to sum to 1.
+
+    The leftmost point of the efficient frontier — the fully-invested book with the lowest
+    possible variance. It needs *no* expected-return forecast (only the covariance), which is
+    why it is the robust default: expected returns are the hardest thing to estimate, and a
+    mean-variance optimizer amplifies their error. For uncorrelated assets it reduces to
+    inverse-variance weights. Falls back to the pseudo-inverse on a singular covariance."""
+    cols = cov.columns
+    sigma = cov.to_numpy(dtype=float)
+    ones = np.ones(len(cols))
+    raw = _solve(sigma, ones)
+    total = float(raw.sum())
+    w = raw / total if abs(total) > 1e-12 else ones / len(cols)
+    return pd.Series(w, index=cols)
+
+
+def maximum_diversification(cov: pd.DataFrame) -> pd.Series:
+    """Maximum-diversification portfolio ``w ∝ Σ⁻¹ sigma`` (Choueifaty-Coignard), normalized to 1.
+
+    The fully-invested book that maximizes the (signed) diversification ratio ``w'sigma /
+    sqrt(w'Σw)`` — the construction counterpart to :func:`diversification_ratio`. ``sigma`` is the
+    vector of asset volatilities; for uncorrelated assets it reduces to inverse-*volatility*
+    weights (vs minimum-variance's inverse-*variance*). The analytical solution can carry small
+    shorts; the :func:`diversification_ratio` *metric* uses ``|w|`` (so it matches this objective
+    only for a long-only book — add a long-only constraint for the classic long-only MDP). Falls
+    back to the pseudo-inverse on a singular covariance."""
+    cols = cov.columns
+    sigma = cov.to_numpy(dtype=float)
+    vols = np.sqrt(np.diag(sigma))
+    raw = _solve(sigma, vols)
+    total = float(raw.sum())
+    w = raw / total if abs(total) > 1e-12 else np.ones(len(cols)) / len(cols)
+    return pd.Series(w, index=cols)
+
+
+def _solve(sigma: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Solve ``sigma x = b``, falling back to the pseudo-inverse on a singular matrix."""
+    try:
+        return np.asarray(np.linalg.solve(sigma, b), dtype=float)
+    except np.linalg.LinAlgError:
+        return np.asarray(np.linalg.pinv(sigma) @ b, dtype=float)
+
+
 def _cluster_var(cov: pd.DataFrame, items: list[str]) -> float:
     """Variance of an inverse-variance-weighted sub-portfolio (the HRP cluster proxy)."""
     sub = cov.loc[items, items].to_numpy(dtype=float)
