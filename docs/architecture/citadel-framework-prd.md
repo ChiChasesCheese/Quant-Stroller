@@ -171,12 +171,19 @@ explicit "future bar cannot move today's decision" test.
 
 ## 6. Roadmap (loop-friendly, each step independently shippable)
 
-1. **PRD + research brief committed** *(this change)* — the durable plan + sources.
-2. **EPIC A** (`RiskEngine`, TDD) — the central two-tier risk layer. *highest leverage.*
-3. **EPIC B** (`CapitalAllocator`, TDD) — dynamic Sharpe/correlation allocation.
-4. **EPIC E2/E3** — design graphs + API/class reference on the site (parallel to code).
-5. **EPIC C** — wire a real multi-sleeve book through the gates end-to-end.
-6. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
+1. ✅ **PRD + research brief committed** — the durable plan + sources.
+2. ✅ **EPIC A** (`pod_stopout` + two-tier gross cap, TDD) — the central per-pod/firm risk layer.
+3. ✅ **EPIC B1/B3** (`rolling_sharpe_weights` + `allocate`, TDD) — dynamic Sharpe-keyed allocation.
+   *(B2 correlation penalty + A5 factor budget still open.)*
+4. ✅ **EPIC E2/E3** (partial) — design graphs + API/class reference for the pod book on the
+   site ([the pod book](citadel-pod-book.md)); stale engine names in the data-flow concept fixed.
+5. **EPIC C** — wire a real multi-sleeve book through the gates end-to-end. *(next)*
+6. **EPIC B2 / A5** — correlation-penalty allocation + factor-exposure budgeting.
+7. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
+
+Implemented module: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
+`pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,
+`allocate` → `AllocationResult`). 14 tests-as-spec; full suite green; mypy-strict + ruff clean.
 
 ## 7. Non-goals
 

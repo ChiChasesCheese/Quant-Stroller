@@ -1,0 +1,152 @@
+# The pod book — central risk + capital allocation
+
+> The layer that turns a pile of independent alpha **pods** (return streams) into a
+> Citadel-style **book**. It is *superordinate* to any single pod: it runs two tiers
+> of risk control at once and decides how much capital each pod gets — while staying
+> strictly causal so the whole book can be re-gated by `run_experiment`. Module:
+> [`quant.portfolio.allocation`](#api-and-class-reference). Rationale & sourcing:
+> [Citadel-style framework PRD](citadel-framework-prd.md).
+
+## Why this layer exists
+
+A single Sharpe-0.6 sleeve is unremarkable. The platform's edge is the *machine* that
+combines many low-correlation pods, budgets their risk centrally, and pulls capital from
+losers fast. Across every elite multi-manager fund the organizing principle is the same:
+
+> *"The firm provides infrastructure, capital, and risk oversight. The pod provides the
+> alpha. Everything flows from that division."*
+
+This repo already had the alpha seams (`Factor`/`Strategy`), the statistical kill-switch
+(`run_experiment` gates), and risk *primitives* (`vol_target`, `drawdown_guard`,
+`risk_parity`, `combine_sleeves`). What was missing is the **central two-tier risk +
+dynamic capital-allocation engine** that composes them into a book. That is this module.
+
+## Design graph — the two-tier pipeline
+
+```mermaid
+flowchart LR
+  subgraph Pods["Pods — independent alpha units"]
+    P1["pod A returns"]
+    P2["pod B returns"]
+    P3["pod … returns"]
+  end
+
+  subgraph Tier1["Tier 1 · per-pod risk"]
+    SO["pod_stopout<br/>5% → de-risk (½)<br/>7.5% → kill (latched)"]
+  end
+
+  subgraph Capital["Dynamic capital"]
+    RW["rolling_sharpe_weights<br/>capital → high-Sharpe pods"]
+  end
+
+  subgraph Tier2["Tier 2 · firm risk"]
+    CG["cap_gross<br/>de-lever to max_gross"]
+  end
+
+  P1 & P2 & P3 --> SO
+  P1 & P2 & P3 --> RW
+  SO --> MUL(("× "))
+  RW --> MUL
+  MUL --> CG --> BOOK["firm_return<br/>+ per-pod weights<br/>(AllocationResult)"]
+  BOOK --> GATE["run_experiment<br/>purged-CV · DSR · PBO"]
+```
+
+Two tiers run **simultaneously**, exactly like a central risk desk: a pod can be inside
+its own limits yet still trimmed by the firm-aggregate gross cap. The output is a plain
+return/weight panel, so a leaky allocator fails the truncation gate just like a leaky
+signal does — the book is held to the same honesty bar as any idea.
+
+## How `allocate()` flows
+
+```mermaid
+sequenceDiagram
+  participant U as caller
+  participant A as allocate()
+  participant S as pod_stopout (per pod)
+  participant W as rolling_sharpe_weights
+  participant C as cap_gross
+  U->>A: pod_returns, window, limits, max_gross
+  A->>A: align returns into a panel (inner-join on dates)
+  A->>S: drawdown stop-out per pod (causal, latched kill)
+  A->>W: trailing-Sharpe capital weights (causal, lag-1)
+  A->>A: effective = base_weights × stopout
+  A->>C: firm gross cap (de-lever only)
+  A->>U: AllocationResult(firm_return, weights, stopout)
+```
+
+### The one invariant: causality
+
+Every decision on day *t* uses information only through *t−1* (mirrors `vol_target` /
+`drawdown_guard`): trailing-Sharpe weights and the drawdown stop-out are both lagged one
+day. A return printed on day *t* can never move day *t*'s own capital or risk. This is
+enforced by an explicit "future bar cannot move today's decision" test for each function
+(`tests/test_allocation.py`).
+
+## API and class reference
+
+### `PodRiskLimits` (frozen dataclass)
+
+The per-pod risk budget. Defaults follow the documented Millennium stop-out pattern.
+
+| field | type | default | meaning |
+|---|---|---|---|
+| `derisk_drawdown` | `float` | `0.05` | drawdown past this → capital cut to `derisk_scale` (recoverable) |
+| `kill_drawdown` | `float` | `0.075` | drawdown past this → pod terminated (permanent latch) |
+| `derisk_scale` | `float` | `0.5` | capital multiplier while in the de-risk band |
+
+Validates `0 < derisk_drawdown < kill_drawdown` and `derisk_scale ∈ [0, 1)`.
+
+### `AllocationResult` (dataclass)
+
+| field | type | meaning |
+|---|---|---|
+| `firm_return` | `pd.Series` | aggregate book return stream — a valid `run_experiment` input |
+| `weights` | `pd.DataFrame` | per-pod *effective* capital actually held (post stop-out & gross cap) |
+| `stopout` | `pd.DataFrame` | per-pod risk multiplier, for audit |
+
+### Functions
+
+| signature | returns | contract |
+|---|---|---|
+| `pod_stopout(returns, limits=PodRiskLimits())` | `pd.Series` | causal exposure multiplier: `1.0` / `derisk_scale` / `0.0`. The kill is **latched** (permanent for the rest of the sample); the de-risk band is recoverable. |
+| `gross_exposure(weights)` | `pd.Series` | per-date gross (L1, `Σ|w|`) — the leverage |
+| `net_exposure(weights)` | `pd.Series` | per-date net (`Σw`) — the directional tilt |
+| `cap_gross(weights, *, max_gross=1.0)` | `pd.DataFrame` | scales each date's book **down** so gross ≤ `max_gross`; a book already inside the cap is untouched (never levers up) |
+| `rolling_sharpe_weights(returns, *, window, periods_per_year=252)` | `pd.DataFrame` | causal, lag-1 capital weights ∝ trailing Sharpe (≤0 Sharpe → 0 capital); each row's positive weights sum to 1, or 0 if all pods are non-positive |
+| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
+
+## Worked example
+
+```python
+from quant.portfolio.allocation import PodRiskLimits, allocate
+
+# three independent, market-neutral sleeves (FX value, PEAD, low-vol), each a return Series
+book = allocate(
+    {"fx_value": fx_value_ret, "pead": pead_ret, "low_vol": low_vol_ret},
+    window=252,                                   # trailing window for capital weights
+    limits=PodRiskLimits(derisk_drawdown=0.05, kill_drawdown=0.075),
+    max_gross=1.0,                                # firm gross cap (1.0 = fully invested, no leverage)
+)
+
+book.firm_return       # the book's daily return stream
+book.weights           # per-pod capital actually held each day (the audit trail)
+book.stopout           # per-pod risk multiplier (1.0 / 0.5 / 0.0)
+
+# the book is just another return stream → re-gate it like any signal
+from quant.backtest.metrics import compute_metrics
+print(compute_metrics((1 + book.firm_return.dropna()).cumprod()).summary())
+```
+
+## Known limitation — pod replacement
+
+The kill is a **permanent latch** (a terminated pod never returns), matching the documented
+"pod terminated" behaviour. Over a long sample a book of volatile pods steadily loses
+members — the real platform continuously onboards fresh pods to replace killed ones. That
+pod-replacement lifecycle is future work (tracked in `research/BACKLOG.md`). For a research
+book, raise `kill_drawdown` or cap the sample length to study allocation in isolation.
+
+## See also
+
+- [Citadel-style framework PRD](citadel-framework-prd.md) — the blueprint, gap analysis, and roadmap
+- [设计哲学与 seam 地图](index.md) — the four extension points this layer sits above
+- [当前架构与数据流](data-flow.md) — where the book plugs into the gates

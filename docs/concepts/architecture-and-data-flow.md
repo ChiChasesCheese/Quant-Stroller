@@ -91,10 +91,10 @@ print(result.verdict)      # PASS 或 REJECT
 
 ## 两个回测引擎(给同一个 Strategy 用)
 
-- **VBTEngine**(基于 vectorbt):向量化、快,适合参数扫描
-- **BTEngine**(基于 backtrader):事件驱动、真实成交模拟
+- **`VectorEngine`**:向量化的 purged/embargo 研究引擎,所有统计闸门的家(DSR/PBO/防泄漏);`session_aware=True` 跑日内
+- **`NautilusEngine`**(基于 NautilusTrader):事件驱动、execution-realistic,真实成交/滑点/手续费
 
-两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的结果。
+两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的结果。一个策略只有**同时**过研究闸门(边际是否统计显著)和执行闸门(是否扛得住真实成交)才算 confirmed —— 见 [Citadel 式框架 PRD](../architecture/citadel-framework-prd.md) 的两闸门 funnel。
 
 ## 配置是文件驱动的
 
