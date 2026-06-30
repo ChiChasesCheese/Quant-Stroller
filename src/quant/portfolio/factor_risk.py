@@ -188,3 +188,19 @@ def factor_risk_decomposition(
         factor_fraction=factor_var / total if total > 0.0 else 0.0,
         factor_contributions=pd.Series(per_factor, index=model.factor_cov.index),
     )
+
+
+def factor_neutralize(weights: pd.Series, loadings: pd.DataFrame) -> pd.Series:
+    """Project a book orthogonal to every factor loading at once — zero net factor exposure.
+
+    Returns ``w - B (B'B)^-1 B' w``, the part of ``weights`` orthogonal to the column space of the
+    ``loadings`` ``B`` (assets x factors), so ``B' w_neutral = 0`` for *every* factor at once. This
+    is the construction counterpart to :func:`factor_risk_decomposition` (which measures factor
+    risk) and the multi-factor, simultaneous version of ``alpha.features.neutralize`` (one factor,
+    sequential — which leaves residual exposure when factors are correlated). ``weights`` is aligned
+    to ``loadings`` by label (missing → 0); a singular ``B'B`` (collinear factors) falls back to the
+    pseudo-inverse, so neutralization never blows up."""
+    w = weights.reindex(loadings.index).fillna(0.0).to_numpy(dtype=float)
+    b = loadings.to_numpy(dtype=float)
+    projection = b @ np.linalg.pinv(b.T @ b) @ (b.T @ w)
+    return pd.Series(w - projection, index=loadings.index)
