@@ -19,6 +19,27 @@ def _stream(mu: float, sigma: float, n: int = 3024, seed: int = 0) -> pd.Series:
     return pd.Series(np.random.default_rng(seed).normal(mu, sigma, n), index=idx)
 
 
+def test_gate_book_records_the_verdict_to_the_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from quant.experiment.ledger import load_ledger
+
+    pods = {f"p{i}": _stream(0.0012, 0.008, seed=i) for i in range(3)}
+    res = gate_book(
+        pods, n_trials=1, window=252, limits=_NO_KILL, family="mybook", ledger_root=tmp_path
+    )
+    led = load_ledger(tmp_path)
+    assert len(led) == 1  # the book's verdict is persisted like any experiment
+    row = led.iloc[0]
+    assert row["family"] == "mybook"
+    assert row["verdict"] == res.verdict
+    assert "gate_deflated_sharpe" in led.columns  # the book gate severities are recorded
+
+
+def test_gate_book_without_ledger_root_does_not_persist(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    pods = {"a": _stream(0.001, 0.01, seed=1), "b": _stream(0.001, 0.01, seed=2)}
+    gate_book(pods, n_trials=1, window=126, limits=_NO_KILL)  # ledger_root omitted
+    assert not any(tmp_path.iterdir())  # nothing written
+
+
 def test_gate_book_passes_a_real_book() -> None:
     # three strong, independent sleeves -> the blended book is a real edge
     pods = {f"p{i}": _stream(0.0012, 0.008, seed=i) for i in range(3)}

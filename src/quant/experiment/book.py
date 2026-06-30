@@ -13,7 +13,9 @@ through just because its parts looked good apart.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -21,6 +23,7 @@ import pandas as pd
 from quant.backtest.metrics import compute_metrics
 from quant.data.quality import Severity
 from quant.experiment.gates import GateResult, deflated_sharpe_gate
+from quant.experiment.ledger import record as ledger_record
 from quant.portfolio.allocation import (
     _DEFAULT_LIMITS,
     AllocationResult,
@@ -84,6 +87,9 @@ def gate_book(
     limits: PodRiskLimits = _DEFAULT_LIMITS,
     max_gross: float = 1.0,
     periods_per_year: int = 252,
+    family: str = "book",
+    ledger_root: Path | None = None,
+    exp_id: str | None = None,
 ) -> BookResult:
     """Allocate a set of pods into a book and gate the combined firm return.
 
@@ -91,7 +97,11 @@ def gate_book(
     the book's firm return (``n_trials`` = how many book configurations you tried — pass
     the true count or the DSR is too lenient) + a real-diversification check. A FAIL on
     any blocking gate => ``REJECT``. Returns the verdict alongside the full allocation
-    audit trail."""
+    audit trail.
+
+    When ``ledger_root`` is given, the book's verdict / Sharpe / gate severities are recorded
+    to the honest research ledger under ``family`` (schema-tolerant, so book rows sit beside
+    single-signal ``run_experiment`` rows and show up in the scoreboard)."""
     alloc = allocate(
         pod_returns,
         window=window,
@@ -107,6 +117,17 @@ def gate_book(
     ]
     blocked = any(g.severity is Severity.FAIL for g in gates)
     verdict = "REJECT" if blocked else "PASS"
+    if ledger_root is not None:
+        ledger_record(
+            {
+                "exp_id": exp_id or f"book_{uuid.uuid4().hex[:12]}",
+                "family": family,
+                "verdict": verdict,
+                "sharpe": float(metrics.sharpe),
+                **{f"gate_{g.name}": g.severity.value for g in gates},
+            },
+            root=ledger_root,
+        )
     return BookResult(
         verdict=verdict,
         sharpe=float(metrics.sharpe),
