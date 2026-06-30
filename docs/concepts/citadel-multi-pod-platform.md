@@ -17,6 +17,13 @@
 
 所以 Citadel 会刻意**制造去相关**(甚至把股票部门拆成 Surveyor / Ashler 等几个半独立小单元,就是为了降相关)。本仓库把这条做成了代码:[`correlation_penalty`](../architecture/citadel-pod-book.md)——一个和大盘书雷同的 pod 会被**降低资金权重**,资金流向真正能分散风险的 pod。
 
+> **实测(`research/citadel_book_e2e.py`,committed 美股数据 2008–2022,过框架自己的闸门):**
+> 3 个**互相相关**的股票 sleeve(低波/动量/反转)拼成的书 → `div_ratio` 1.01、Sharpe 0.55 →
+> **REJECT**(Deflated-Sharpe 没过)。**只加一个和股票几乎零相关的黄金趋势 sleeve**(单看最弱,
+> Sharpe 才 0.34、回撤 −34%)→ `div_ratio` 1.10、Sharpe 0.70 → **PASS**。最弱的 sleeve 反而把书
+> 救活了——因为它**不相关**。这就是"分散才是产品"`IR = IC·√Breadth`,在真实数据上被框架自己证出来。
+> (PASS 是**擦边**的,见脚本同名 note 的诚实警告——重点是判决**朝对的方向动**,不是说这本书可部署。)
+
 > ⚠️ **陷阱:平时不相关 ≠ 危机时不相关。** 很多策略平时像是独立的,一到崩盘(强制去杠杆、risk-off)集体奔向 +1 相关——恰恰在最需要分散时失效。本仓库 `quant.portfolio.sleeves.stress_correlation` 专门测这个"相关性崩溃"。详见[危机凸性 vs 做空溢价](crisis-convexity-vs-short-premium.md)。
 
 ## 中央风控:独立、两层、自动止损
