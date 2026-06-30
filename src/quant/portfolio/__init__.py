@@ -40,7 +40,12 @@ from quant.portfolio.construction import (
     turnover_blend,
     vol_target,
 )
-from quant.portfolio.covariance import ledoit_wolf_cov, portfolio_vol, sample_cov
+from quant.portfolio.covariance import (
+    factor_model_covariance,
+    ledoit_wolf_cov,
+    portfolio_vol,
+    sample_cov,
+)
 from quant.portfolio.dynamic_trading import (
     gp_aim_scale,
     gp_position_path,
@@ -69,6 +74,7 @@ __all__ = [
     "effective_number_of_bets",
     "expected_shortfall",
     "factor_exposures",
+    "factor_model_covariance",
     "gp_aim_scale",
     "gp_position_path",
     "gp_trade_rate",
