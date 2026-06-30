@@ -50,6 +50,7 @@
 | `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 | `trades_from_weights` / `trade_stats`(win rate/profit factor/expectancy) |
 | `backtest.costs` | **真实成本**(Corwin-Schultz 价差 + 平方根冲击) | `realistic_cost_bps` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
+| `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
