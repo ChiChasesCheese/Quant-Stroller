@@ -16,7 +16,8 @@ Citadel/Millennium 这类多 pod 平台的护城河不是某个 alpha,而是**�
 
 ```mermaid
 flowchart TD
-  SIG["原始信号 / 多个 alpha"] --> IC["information_coefficient<br/>横截面预测力 IC"]
+  SIG["原始信号 / 多个 alpha"] --> ORTH["orthogonalize<br/>组合前去相关(对称/GS)"]
+  ORTH --> IC["information_coefficient<br/>横截面预测力 IC"]
   IC --> LAW["fundamental_law<br/>IR = TC · IC · √Breadth"]
   TC["transfer_coefficient<br/>约束吃掉多少 alpha"] --> LAW
 
@@ -68,6 +69,8 @@ flowchart LR
 | `information_coefficient(forecasts, realized, *, method="pearson")` | `float` | 逐日横截面相关(`method="spearman"` 用秩 IC)的均值;退化/常数行跳过;无可用日 → `NaN` |
 | `transfer_coefficient(actual, ideal, cov)` | `float` | 实际持仓与理想无约束持仓在 `Σ` 内积下的余弦 ∈ `[-1,1]`;只缩放方向 → 1,风险正交 → 0;按列名对齐 |
 | `fundamental_law(ic, breadth, *, transfer_coefficient=1.0)` | `float` | `TC · IC · √Breadth`(Grinold-Kahn);`breadth<0` 抛错 |
+| `symmetric_orthogonalize(signals)` | `pd.DataFrame` | Löwdin/ZCA 对称正交化:`Σ⁻¹/²` 白化,输出协方差=I,顺序无关、最贴近原信号;退化方向归零不放大 |
+| `gram_schmidt_orthogonalize(signals)` | `pd.DataFrame` | Gram-Schmidt 逐列残差化:留第一个信号、把它从后续投影掉,列间正交;顺序相关 |
 
 ### 增长最优定杠杆(`quant.portfolio.kelly`)
 
