@@ -1,0 +1,163 @@
+# 研究纪律 + 资金分配:设计图 / API / 类定义(一页)
+
+> 本页把本仓库「信号 → 检验真伪 → 增长最优定杠杆 → 成本感知交易」这条 Citadel 式研究纪律链
+> 的**设计图 + API 签名 + 类定义**集中到一处。它和 [Pod book(中央风控+资金分配)](citadel-pod-book.md)
+> 是一对:那页讲*一本书怎么拼起来*,这页讲*一个 edge 怎么被证明为真、怎么定杠杆、怎么以最小成本交易*。
+> 全部纯函数、因果(`t` 的决策只用 `t-1` 及以前)、`mypy --strict` / `ruff` / TDD 绿。
+
+## 为什么这层存在
+
+Citadel/Millennium 这类多 pod 平台的护城河不是某个 alpha,而是**一套不让你骗自己的研究流程**:
+先用多重检验把"看着像 alpha 的数据假象"筛掉,再用主动管理基本定律量化"拼很多弱信号"的收益,
+再用增长最优(Kelly)把信号翻译成杠杆,最后用 Almgren-Chriss / Gârleanu-Pedersen 把目标仓位以
+最小冲击成本兑现。这层就是把这条链的每一环做成可单测的纯函数。
+
+## 设计图 —— 从信号到落地的漏斗
+
+```mermaid
+flowchart TD
+  SIG["原始信号 / 多个 alpha"] --> IC["information_coefficient<br/>横截面预测力 IC"]
+  IC --> LAW["fundamental_law<br/>IR = TC · IC · √Breadth"]
+  TC["transfer_coefficient<br/>约束吃掉多少 alpha"] --> LAW
+
+  SIG --> COV["covariance<br/>(sample / Ledoit-Wolf)"]
+  COV --> KELLY["kelly_weights<br/>f* = Σ⁻¹μ(增长最优杠杆)"]
+  COV --> HRP["hierarchical_risk_parity<br/>不求逆、抗奇异"]
+  COV --> BLEND["rolling_alpha_blend<br/>bounded max-Sharpe"]
+
+  KELLY & HRP & BLEND --> DIV["分散度账本<br/>risk_contributions · ENB · diversification_ratio"]
+  DIV --> BOOK["allocate() → pod book<br/>(见 Pod book 页)"]
+
+  BOOK --> VAL{"统计闸门:edge 真的吗?"}
+  VAL --> DSR["deflated_sharpe_gate"]
+  VAL --> CPCV["combinatorial_purged_split<br/>C(N,k) → C(N-1,k-1) 条路径"]
+  VAL --> HC["haircut_sharpe<br/>逐检验 Bonferroni 折价"]
+  VAL --> MBT["minimum_backtest_length<br/>需要多少年回测"]
+
+  VAL -->|存活| EXEC["落地交易"]
+  EXEC --> AC["optimal_execution_trajectory<br/>Almgren-Chriss(单大单)"]
+  EXEC --> GP["gp_position_path<br/>Gârleanu-Pedersen(多期组合)"]
+```
+
+三段一以贯之:**信号工程**(IC / 基本定律)→ **构造与定杠杆**(Kelly / HRP / blend / 分散度)→
+**检验真伪**(DSR / CPCV / 折价 / minBTL)→ **成本感知落地**(AC / GP)。每一环都吃上一环的输出,
+且都对"未来 bar 不能动今天的决策"有显式单测。
+
+## 多重检验:同一件事的三个角度 + 三条反推腿
+
+```mermaid
+flowchart LR
+  OBS["观测 Sharpe + 试了 N 次 + 样本 T"] --> A["expected_max_sharpe<br/>N 次零假设的期望最大值"]
+  A --> DSR2["deflated_sharpe_gate<br/>(序统计折扣)"]
+  OBS --> HC2["haircut_sharpe<br/>(逐检验 p 校正)"]
+  OBS --> CPCV2["combinatorial_purged_split<br/>(OOS 变成分布)"]
+  subgraph INV["反推门槛:固定两轴解第三轴"]
+    BE["breakeven_sharpe<br/>解 Sharpe"]
+    MT["max_trials<br/>解 N"]
+    MBT2["minimum_backtest_length<br/>解 T(年)"]
+  end
+  OBS --> INV
+```
+
+## API 参考
+
+### 信号工程(`quant.alpha.breadth`)
+
+| 签名 | 返回 | 契约 |
+|---|---|---|
+| `information_coefficient(forecasts, realized, *, method="pearson")` | `float` | 逐日横截面相关(`method="spearman"` 用秩 IC)的均值;退化/常数行跳过;无可用日 → `NaN` |
+| `transfer_coefficient(actual, ideal, cov)` | `float` | 实际持仓与理想无约束持仓在 `Σ` 内积下的余弦 ∈ `[-1,1]`;只缩放方向 → 1,风险正交 → 0;按列名对齐 |
+| `fundamental_law(ic, breadth, *, transfer_coefficient=1.0)` | `float` | `TC · IC · √Breadth`(Grinold-Kahn);`breadth<0` 抛错 |
+
+### 增长最优定杠杆(`quant.portfolio.kelly`)
+
+| 签名 | 返回 | 契约 |
+|---|---|---|
+| `kelly_fraction(mean, variance)` | `float` | 标量 `μ/σ²`;无 edge / 退化方差 → 0 |
+| `kelly_weights(mean, cov, *, fraction=1.0)` | `pd.Series` | `fraction · Σ⁻¹μ`;奇异协方差走伪逆;按列名对齐 |
+| `kelly_growth_rate(mean, cov, *, fraction=1.0)` | `float` | `(c − c²/2)·μᵀΣ⁻¹μ`;满 Kelly 为峰,半 Kelly 保 75% 增长 |
+
+### 构造与分散度(`quant.portfolio.construction`)
+
+| 签名 | 返回 | 契约 |
+|---|---|---|
+| `hierarchical_risk_parity(cov)` | `pd.Series` | HRP(López de Prado):树聚类→拟对角→递归二分,不求逆;退化(零/非有限方差)名降权为 0 |
+| `risk_contributions(weights, cov)` | `pd.Series` | 每仓位占组合方差的份额,加总 = 1(凸划分仅对同号/纯多头成立) |
+| `effective_number_of_bets(weights, cov)` | `float` | 风险贡献的逆赫芬达尔(同号书 ∈ `1..N`) |
+| `diversification_ratio(weights, cov)` | `float` | 加权平均波动 / 组合波动(≥1,越高越分散) |
+| `rolling_alpha_blend(returns, *, window, max_weight=1.0, long_only=True, shrinkage=True, rebalance=21)` | `pd.Series` | 因果 bounded max-Sharpe alpha 融合 |
+
+### 成本感知交易(`quant.portfolio.dynamic_trading` / `quant.execution.optimal_execution`)
+
+| 签名 | 返回 | 契约 |
+|---|---|---|
+| `gp_trade_rate(gamma, lam, rho)` | `float` | G-P Prop.2 eq.9 的成交速率 `a/λ ∈ (0,1)`;成本↑变慢、风险厌恶↑变快、无摩擦→1 |
+| `gp_aim_scale(phi, gamma, lam, rho)` | `float` | G-P Prop.4 eq.15 的 alpha 衰减权重 `1/(1+φ·a/γ)`;持久信号权重更大 |
+| `gp_position_path(markowitz, *, gamma, lam, rho, decay=None)` | `pd.DataFrame` | 因果递归 `x_t=(1-rate)x_{t-1}+rate·aim_t` 向(可选衰减缩放的)目标部分成交 |
+| `optimal_execution_trajectory(total_shares, *, n_periods, volatility, temporary_impact, risk_aversion=0.0, horizon=1.0)` | `ExecutionSchedule` | Almgren-Chriss 单大单最优拆分;风险中性→TWAP、风险厌恶→前置;各 slice 之和 = `total_shares` |
+
+### 反自欺统计(`quant.experiment.stats` / `quant.experiment.splits`)
+
+| 签名 | 返回 | 契约 |
+|---|---|---|
+| `probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0, skew=0, kurt=3)` | `float` | `P(真 Sharpe > 基准)` |
+| `expected_max_sharpe(n_trials, trials_sr_std)` | `float` | N 次零假设试验的期望最大 Sharpe |
+| `breakeven_sharpe(n_trials, n_obs, *, min_prob=0.95, periods_per_year=252)` | `float` | 过 DSR 闸门需要的原始 Sharpe;小样本不可达 → `inf` |
+| `max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000)` | `int` | 一个 Sharpe 能扛几次试错 |
+| `minimum_backtest_length(n_trials, sr, *, periods_per_year=1.0)` | `float` | 试 N 次后,这个 Sharpe 需多少年回测才非偶然;`sr≤0 → inf` |
+| `haircut_sharpe(observed_sr, n_obs, n_tests, *, periods_per_year=252)` | `HaircutResult` | Harvey-Liu Bonferroni 折价(非线性) |
+| `n_backtest_paths(n_groups, n_test_groups)` | `int` | CPCV 重建的 OOS 路径数 `C(N-1,k-1)` |
+| `combinatorial_purged_split(index, *, n_groups=6, n_test_groups=2, embargo)` | `list[CombinatorialSplit]` | 组合式 purged/embargo 切分,把 OOS 变成路径分布 |
+
+## 类 / 数据类定义
+
+### `HaircutResult`(frozen dataclass,`quant.experiment.stats`)
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `haircut_sharpe` | `float` | 经多重检验校正后"幸存"的 Sharpe |
+| `haircut_ratio` | `float` | 被折掉的比例 ∈ `[0,1]`(0=没动,1=完全不存活) |
+| `adjusted_pvalue` | `float` | Bonferroni 校正后的 p 值 |
+| `adjusted_tstat` | `float` | 校正后的 t 值(`p_adj=1` 时为 `-inf`) |
+
+### `CombinatorialSplit`(frozen dataclass,`quant.experiment.splits`)
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `train` | `pd.DatetimeIndex` | purged + embargo 后的训练集 |
+| `test` | `pd.DatetimeIndex` | 本切分的测试集(选中各组之并) |
+| `test_groups` | `tuple[int, ...]` | 测试集所含的连续组下标(用于把各切分的 OOS 拼回路径) |
+
+### `FactorExposure`(dataclass,`quant.portfolio.factor_risk`)
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `betas` | `pd.Series` | 各因子载荷(OLS 斜率) |
+| `alpha` | `float` | 截距(因子无法解释的超额) |
+| `r_squared` | `float` | 系统性因子解释的方差占比 ∈ `[0,1]` |
+| `idio_vol` | `float` | 特异性(残差)波动 —— 真正的选股 edge |
+| `total_vol` | `float` | 总波动 |
+
+### `ExecutionSchedule`(dataclass,`quant.execution.optimal_execution`)
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `holdings` | `np.ndarray` | `n_periods+1` 个网格点上的剩余持仓(`holdings[0]`=满仓,`holdings[-1]`=0) |
+| `trades` | `np.ndarray` | 每个区间要成交的股数(`trades[j]=holdings[j]-holdings[j+1]`,之和=总量) |
+
+> `PodRiskLimits` / `AllocationResult` / `BookResult` 的类定义见 [Pod book 页](citadel-pod-book.md)。
+
+## 一条线跑通(组合证明)
+
+`tests/test_alpha_to_book_integration.py` 把上面这些拼成一条因果链单测:
+`information_coefficient → fundamental_law(× transfer_coefficient) → kelly_weights →
+risk_contributions / ENB / diversification_ratio / HRP → combinatorial_purged_split →
+minimum_backtest_length / haircut_sharpe`。该测还钉住一个实测发现:对市场中性的 Kelly 理想组合,
+**只做多约束能把 transfer_coefficient 压到负值**(留下的多头书与理想反相关),而保号限仓只把它从 1 略降。
+
+## See also
+
+- [Pod book(中央风控+资金分配)](citadel-pod-book.md) —— 这些构造器/闸门作用其上的那本书。
+- [为什么测试集不够(多重检验)](../concepts/multiple-testing.md) —— DSR / PBO / CPCV / 折价的零基础解释。
+- [能力速查](../reference/capabilities.md) —— 全框架一页表。
+- [Citadel 式框架 PRD](citadel-framework-prd.md) —— 蓝图与交付范围。
