@@ -191,9 +191,11 @@ All core PRD epics (A, B, B2, C, A5, D) are now implemented, test-first. Post-co
 shipped on the same branch: the **pod-replacement lifecycle** (`PodRiskLimits(relock=N)`), an
 **end-to-end composition test**, and a **bounded-weight concentration cap**
 (`construction.cap_weights` + `allocate(max_weight=…)`) — the single-pod limit a central risk
-desk imposes (Kakushadze's bound-each-alpha step). Remaining open items in `research/BACKLOG.md`:
-a true multi-alpha bounded-regression blend over a shared covariance, and wiring reconciliation
-into the ledger once a live feed exists.
+desk imposes (Kakushadze's bound-each-alpha step), and the **bounded-regression alpha blend**
+(`construction.bounded_max_sharpe`: shrinkage covariance → max-Sharpe → bounded, long-by-default
+weights — the WorldQuant breadth layer at the signal level). Remaining open items in
+`research/BACKLOG.md`: a causal rolling wrapper around the static blend, and wiring
+reconciliation into the ledger once a live feed exists.
 
 Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,

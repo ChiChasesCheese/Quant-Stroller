@@ -151,3 +151,33 @@ def mean_variance(
 
     weights = pd.Series(scaled, index=valid)
     return weights.reindex(expected_returns.index).fillna(0.0)
+
+
+def bounded_max_sharpe(
+    expected_returns: pd.Series,
+    cov: pd.DataFrame,
+    *,
+    max_weight: float = 1.0,
+    long_only: bool = True,
+) -> pd.Series:
+    """Bounded-regression alpha blend: max-Sharpe alpha weights with a per-alpha cap.
+
+    Combines many alpha signals into one. The unconstrained max-Sharpe direction is
+    w ∝ Σ⁻¹μ (`mean_variance`), but over many alphas that is unstable and concentrated, so
+    this bounds each alpha's weight (`cap_weights`) and — by default — floors negative
+    weights to zero: each alpha is a standalone positive edge, so we hold the long side
+    rather than shorting a low-mean one (`long_only=False` keeps the full long/short
+    tangency). The result is normalized to sum to 1 (a fully-invested blend across alphas).
+
+    Pair the covariance with `ledoit_wolf_cov`: there is rarely enough history to estimate a
+    raw sample covariance over many alphas, which is exactly when the unconstrained optimizer
+    blows up. Pure and cross-sectional like `mean_variance`/`risk_parity` — pass a trailing
+    slice of the alpha returns to keep a backtest causal. A degenerate input returns zeros.
+    """
+    w = mean_variance(expected_returns, cov, gross=1.0)
+    if long_only:
+        w = w.clip(lower=0.0)
+    total = float(w.sum())
+    if total <= 0.0:
+        return pd.Series(0.0, index=expected_returns.index)
+    return cap_weights(w / total, bound=max_weight)
