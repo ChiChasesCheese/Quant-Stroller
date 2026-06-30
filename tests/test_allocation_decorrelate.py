@@ -60,6 +60,24 @@ def test_decorrelate_tilts_capital_to_the_independent_pod() -> None:
     assert deco["p1"] < plain["p1"]  # redundant pod loses capital
 
 
+def test_correlation_penalty_handles_a_zero_variance_peer() -> None:
+    # a constant (zero-variance) pod makes its pairwise correlations NaN; the OTHER pods'
+    # penalties must average over their *valid* peers only, not be diluted by the NaN term
+    n, window = 300, 100
+    idx = pd.date_range("2020-01-01", periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(0)
+    base = rng.normal(0, 0.01, n)
+    a = base + rng.normal(0, 0.003, n)
+    b = base + rng.normal(0, 0.003, n)  # correlated with a via the shared base
+    df = pd.DataFrame({"a": a, "b": b, "flat": np.zeros(n)}, index=idx)
+    pen = correlation_penalty(df, window=window)
+    t = 250
+    trailing = df.iloc[t - window : t]
+    cab = abs(trailing["a"].corr(trailing["b"]))  # a's only valid peer correlation
+    assert abs(pen.iloc[t]["a"] - (1.0 - cab)) < 1e-9  # uses the valid peer only, not /2
+    assert np.isnan(pen.iloc[t]["flat"])  # an all-undefined pod -> NaN (dropped downstream)
+
+
 def test_decorrelate_off_is_unchanged_default() -> None:
     pods = {"a": _stream(0.0006, 0.01, seed=1), "b": _stream(0.0006, 0.01, seed=2)}
     a = allocate(pods, window=126).weights

@@ -186,10 +186,18 @@ def bounded_max_sharpe(
         w = (1.0 / diag.replace(0.0, np.nan)).reindex(expected_returns.index).fillna(0.0)
     if long_only:
         w = w.clip(lower=0.0)
-    total = float(w.sum())
-    if total <= 0.0:
+        total = float(w.sum())
+        if total <= 0.0:
+            return pd.Series(0.0, index=expected_returns.index)
+        return cap_weights(w / total, bound=max_weight)
+    # long/short: cap_weights assumes non-negative weights, so cap the *magnitudes* (gross-1
+    # normalized) and re-apply the sign — this bounds each |weight| at max_weight without
+    # redistributing the cap excess into (and destroying) a short leg.
+    gross = float(w.abs().sum())
+    if gross <= 0.0:
         return pd.Series(0.0, index=expected_returns.index)
-    return cap_weights(w / total, bound=max_weight)
+    capped = cap_weights(w.abs() / gross, bound=max_weight)
+    return capped * np.sign(w)
 
 
 def rolling_alpha_blend(
