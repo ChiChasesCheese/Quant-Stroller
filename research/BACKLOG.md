@@ -40,7 +40,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解~~ → REJECT(2026-06-30,可交易形态)**:在 SPY/QQQ/IWM/DIA committed baseline(2004→2026)basket 上实测。**毛溢价确实存在**(decomposition:overnight Sharpe 0.49-0.90 vs intraday -0.04-0.25,literature 完全复现;gated harness gross Sharpe 0.80 全闸 ok)。**但每晚一 round-trip 的成本墙打死**:4bps round-trip × 4 ETFs × 0.25 weight = 4bps/天 = 年化 ~10% drag;net Sharpe **+0.01**、CAGR -0.3%、MaxDD -36%。2× 成本(8bps)→ Sharpe -1.00,worst fold -0.49,COVID -1.72 / 2022 -2.22 实测崩(trend filter 太慢)。OOS ρ vs equity book +0.47 也过 diversifier 阈值。**(I)/(II) 全 FAIL → REJECT。** 重启条件:(a) HFT 级成本(≤1bp round-trip)、(b) 条件化 gating(只在期望 gap>>4bps 时持有)、(c) 横截面 L/S 形态(需 long-short 引擎,与#9/25/51/56 单股反转家族隔开)。`OvernightDrift` class + `overnight_returns/intraday_returns` helpers 留在 `src/quant/strategy/overnight_drift.py` 作 primitive(12 tests,truncation 反射 + 分解恒等式)。详见 `research/rejected/overnight_drift.md`。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -99,6 +99,8 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **Overnight-drift basket on US ETFs(2026-06-30,C4)** —— SPY/QQQ/IWM/DIA basket,trend-gated overnight hold。**毛溢价真**(harness gross Sharpe 0.80,全闸 ok,decomp Sharpe 0.49-0.90 overnight vs -0.04-0.25 intraday)、**净溢价死**(4bps round-trip × 每晚一次 = 年化 10% drag,net Sharpe +0.01;2× 成本 -1.00)。COVID/2022 实测崩 trend filter 太慢、OOS ρ vs long-equity-book +0.47 也过 diversifier 阈值。**除非:(a) HFT 级成本 ≤1bp round-trip、(b) 条件化 gating 大幅减交易、(c) 横截面 L/S 形态(需 long-short 引擎)否则不再做。** 详 `research/rejected/overnight_drift.md`。
 
 ---
 
