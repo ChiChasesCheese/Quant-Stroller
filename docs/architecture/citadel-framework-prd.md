@@ -121,17 +121,21 @@ format --check` + `mypy src`**, tests written first (TDD), causality covered by 
 explicit "future bar cannot move today's decision" test.
 
 ### EPIC A — Central two-tier `RiskEngine` (G1, G3, G4)  ·  *priority 1*
-- **A1 `PodRiskLimits`** dataclass: `max_drawdown_derisk` (e.g. 0.05),
-  `max_drawdown_kill` (e.g. 0.075), `max_gross`, optional `factor_budget`.
+- **A1 `PodRiskLimits`** dataclass: a de-risk threshold (e.g. 0.05), a kill threshold
+  (e.g. 0.075), a de-risk scale, and a gross cap. *(As built:* `derisk_drawdown` /
+  `kill_drawdown` / `derisk_scale` / `relock`*; the firm gross cap is a separate
+  `cap_gross(..., max_gross=…)` argument, not a `PodRiskLimits` field.)*
 - **A2 `pod_stopout(returns, limits)`** → causal exposure multiplier per pod:
   `1.0` normally, scaled toward `0.5` past the de-risk threshold, `0.0` (and
   *latched* — terminated for the rest of the sample) past the kill threshold.
   - *Test:* a pod breaching 7.5% peak-to-trough never re-enters; one breaching 5%
     is halved; a future return cannot un-trigger a past kill (causality).
-- **A3 `firm_exposure(weights)`** → gross/net series; **A4 `cap_gross(weights, max_gross)`**
-  scales the whole book down (never up) when aggregate gross exceeds the cap.
-- **A5 (factor budget, optional)** `factor_exposure(weights, factors)` and a cap that
-  trims book exposure to a supplied factor panel (beta/size/momentum).
+- **A3** gross/net exposure series *(as built:* `gross_exposure(weights)` / `net_exposure(weights)`*)*;
+  **A4 `cap_gross(weights, *, max_gross)`** scales the whole book down (never up) when
+  aggregate gross exceeds the cap.
+- **A5 (factor budget, optional)** the measurement shipped as `factor_risk.factor_exposures`
+  (betas / alpha / R² / idiosyncratic vol — `FactorExposure`); the *cap* that trims book
+  exposure to a supplied factor panel remains an optional, not-yet-built plan item.
 
 ### EPIC B — Dynamic `CapitalAllocator` (G2, G5)  ·  *priority 1*
 - **B1 `rolling_sharpe_weights(returns, window)`** — causal, lag-one capital weights

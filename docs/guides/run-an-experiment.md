@@ -20,9 +20,11 @@ import pandas as pd
 from quant.experiment.harness import run_experiment
 
 
-def xs_momentum(close: pd.DataFrame, *, lookback: int = 126, top_k: int = 40) -> pd.DataFrame:
+def xs_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 126, top_k: int = 40) -> pd.DataFrame:
     """买过去 6 个月涨最多的 top_k 只,等权。
+    signal_fn 收到的是数据 bundle(一个 dict),从里面取 "close" 面板。
     pct_change(lookback) 在 t 时刻只用 close[t-lookback..t] —— 严格因果。"""
+    close = bundle["close"]
     r = close.pct_change(lookback, fill_method=None)   # fill_method=None 很重要,见下方"坑"
     rank = r.rank(axis=1, ascending=False)
     sel = (rank <= top_k).astype(float)
@@ -31,7 +33,7 @@ def xs_momentum(close: pd.DataFrame, *, lookback: int = 126, top_k: int = 40) ->
 
 result = run_experiment(
     xs_momentum,
-    close,                  # 你的价格面板(见下方"拿数据")
+    {"close": close},       # 数据 bundle(键控面板);你的价格面板见下方"拿数据"
     family="xs_momentum",   # 家族标签,用于查重/拥挤检测
     lookback=126,           # 回看窗口(框架据此算 embargo)
     holding=21,             # 持有期

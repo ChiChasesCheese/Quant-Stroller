@@ -77,8 +77,8 @@ close, membership, missing = sp500_close_panel(start, end)
 from quant.experiment.harness import run_experiment
 
 result = run_experiment(
-    my_signal_fn,          # 输入价格表 → 输出权重表
-    close,                 # 价格面板
+    my_signal_fn,          # 输入数据 bundle(dict)→ 输出权重表;函数内 close = bundle["close"]
+    {"close": close},      # 键控数据 bundle(至少含 "close" 价格面板)
     family="my_idea",      # 家族标签(用于查重/拥挤检测)
     lookback=126, holding=21,
     n_trials=10,           # 你扫了多少组参数(用于多重检验校正)
