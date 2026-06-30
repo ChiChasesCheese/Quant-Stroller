@@ -11,8 +11,9 @@ One import for the whole gated-research workflow:
   Overfitting alongside.
 - ``scoreboard`` / ``load_ledger`` — the honest cross-run record (every family tried, what
   gate blocked it, how few cleared everything).
-- ``breakeven_sharpe`` / ``max_trials`` — invert the Deflated Sharpe gate ("what would it
-  take to pass / how much searching can this Sharpe afford").
+- ``breakeven_sharpe`` / ``max_trials`` / ``minimum_backtest_length`` — invert the Deflated
+  Sharpe gate from each axis ("what Sharpe would it take / how much searching can this Sharpe
+  afford / how many years of record does this Sharpe-after-N-trials need").
 - ``probability_of_backtest_overfitting`` — CSCV/PBO for a whole sweep.
 - ``probabilistic_sharpe_ratio`` / ``expected_max_sharpe`` — the underlying DSR statistics.
 - ``promote`` / ``Candidate`` / ``confirmed`` — the dual-gate funnel: research survivors
@@ -41,6 +42,7 @@ from quant.experiment.stats import (
     breakeven_sharpe,
     expected_max_sharpe,
     max_trials,
+    minimum_backtest_length,
     probabilistic_sharpe_ratio,
 )
 
@@ -58,6 +60,7 @@ __all__ = [
     "gate_book",
     "load_ledger",
     "max_trials",
+    "minimum_backtest_length",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",
     "promote",

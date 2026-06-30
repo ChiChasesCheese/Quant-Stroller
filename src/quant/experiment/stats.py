@@ -30,6 +30,28 @@ def expected_max_sharpe(n_trials: int, trials_sr_std: float) -> float:
     return float(trials_sr_std * (a + b))
 
 
+def minimum_backtest_length(n_trials: int, sr: float, *, periods_per_year: float = 1.0) -> float:
+    """Minimum backtest length (Bailey & López de Prado, "Pseudo-Mathematics…", 2014).
+
+    Given you ran ``n_trials`` configurations and the best shows annualized Sharpe ``sr``,
+    the minimum record length (in years by default) before that Sharpe stops being merely
+    the *expected maximum* of ``n_trials`` null strategies. Shorter than this and an
+    in-sample Sharpe of ``sr`` is exactly what overfitting ``n_trials`` looks like — even
+    when the true Sharpe is zero.
+
+    Closed form: ``minBTL = (E[max SR_N] / sr)**2`` where ``E[max SR_N]`` is the expected
+    maximum annualized Sharpe of ``n_trials`` unit-std null trials (:func:`expected_max_sharpe`
+    with ``trials_sr_std=1``). The third leg of the triangle: :func:`max_trials` solves for
+    N, :func:`breakeven_sharpe` for SR, this one for the length T. Returns ``inf`` for a
+    non-positive Sharpe (no finite record makes it non-spurious). Pass ``periods_per_year``
+    to get the answer in observations (e.g. 252) instead of years.
+    """
+    if sr <= 0.0:
+        return float("inf")
+    benchmark = expected_max_sharpe(n_trials, 1.0)
+    return float((benchmark / sr) ** 2 * periods_per_year)
+
+
 def breakeven_sharpe(
     n_trials: int, n_obs: int, *, min_prob: float = 0.95, periods_per_year: int = 252
 ) -> float:

@@ -60,7 +60,7 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 | Purged + embargo CV | `experiment/splits.py`(防时序泄漏的 OOS 折)|
 | PBO / CSCV(回测过拟合概率)| `experiment/overfitting.py::probability_of_backtest_overfitting`(对整个 sweep 测"IS 最优在 OOS 是否反转")|
 | 可见的分母(试了多少)| `experiment/ledger.py::scoreboard`(`quant scoreboard`)—— 把"开了几枪"摊开 |
-| 反推门槛 | `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)|
+| 反推门槛(三条腿)| `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)/ `stats.minimum_backtest_length`(试了 N 次后,这个 Sharpe 需要多少年回测才不算 N 次试错的期望最大值,Bailey & López de Prado minBTL)|
 | 真正的样本外 | 强调 forward / 出设计期验证(见 [FX value](../ideas/fx-value.md) 的 holdout)|
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。
