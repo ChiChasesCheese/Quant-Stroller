@@ -87,6 +87,8 @@ def gate_book(
     limits: PodRiskLimits = _DEFAULT_LIMITS,
     max_gross: float = 1.0,
     periods_per_year: int = 252,
+    decorrelate: bool = False,
+    max_weight: float | None = None,
     family: str = "book",
     ledger_root: Path | None = None,
     exp_id: str | None = None,
@@ -108,6 +110,8 @@ def gate_book(
         limits=limits,
         max_gross=max_gross,
         periods_per_year=periods_per_year,
+        decorrelate=decorrelate,
+        max_weight=max_weight,
     )
     firm = alloc.firm_return.dropna()
     metrics = compute_metrics((1.0 + firm).cumprod(), periods_per_year=periods_per_year)

@@ -315,6 +315,57 @@ def experiment(lookback: int, holding: int, top_frac: float) -> None:
     click.echo(format_report(result))
 
 
+@cli.command("book")
+@click.option("--window", default=252, show_default=True, help="Trailing window for allocation")
+@click.option(
+    "--max-weight", default=0.5, show_default=True, help="Per-pod capital concentration cap"
+)
+@click.option("--ledger", default=None, help="Optional ledger root to record the book's verdict")
+def book(window: int, max_weight: float, ledger: str | None) -> None:
+    """Run a Citadel-style pod book on the committed ``market_data/`` baseline (no network).
+
+    Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel,
+    market-neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a
+    book (two-tier risk + dynamic + de-correlated + concentration-capped capital), and gates the
+    combined book (deflated-Sharpe + diversification). Prints the verdict and each gate.
+    """
+    from quant.experiment import gate_book
+    from quant.portfolio import beta_hedge
+
+    close = _load_us_stock_panels()["close"]
+    rets = close.pct_change(fill_method=None)
+    market = rets.mean(axis=1)  # equal-weight market proxy to neutralize against
+
+    def _sleeve(weights: pd.DataFrame) -> pd.Series:
+        w = weights.div(weights.abs().sum(axis=1), axis=0).fillna(0.0)
+        return (w.shift(1) * rets).sum(axis=1, min_count=1)
+
+    inv_vol = 1.0 / rets.rolling(63, min_periods=63).std()
+    mom = (close.shift(21) / close.shift(252) - 1.0).rank(axis=1, pct=True)
+    rev = (-rets.rolling(5, min_periods=5).sum()).rank(axis=1, pct=True)
+    raw = {
+        "low_vol": _sleeve(inv_vol),
+        "momentum": _sleeve((mom >= 0.5).astype(float)),
+        "reversal": _sleeve((rev >= 0.5).astype(float)),
+    }
+    hedged = {k: beta_hedge(v, market, window=252) for k, v in raw.items()}
+    res = gate_book(
+        hedged,
+        n_trials=3,
+        window=int(window),
+        decorrelate=True,
+        max_weight=float(max_weight),
+        family="cli_book",
+        ledger_root=Path(ledger) if ledger else None,
+    )
+    click.echo(
+        f"BOOK verdict: {res.verdict}  (Sharpe {res.sharpe:+.2f}, "
+        f"div_ratio {res.detail['div_ratio']:.2f})"
+    )
+    for g in res.gates:
+        click.echo(f"  gate {g.name:16s}: {g.severity.value:4s} - {g.message}")
+
+
 @cli.command("macro")
 @click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
 def macro_cmd(root: str) -> None:

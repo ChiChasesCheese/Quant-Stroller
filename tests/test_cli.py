@@ -123,6 +123,17 @@ def test_experiment_end_to_end_on_committed_data() -> None:
     assert "cli_momentum" in result.output
 
 
+def test_book_end_to_end_on_committed_data() -> None:
+    # Runs the Citadel-style pod book (3 hedged sleeves -> allocate -> gate_book) on the
+    # committed market_data/ baseline (no network) and prints a verdict + each gate.
+    runner = CliRunner()
+    result = runner.invoke(cli, ["book"])
+    assert result.exit_code == 0, result.output
+    assert "BOOK verdict:" in result.output
+    assert "deflated_sharpe" in result.output
+    assert "diversification" in result.output
+
+
 def test_experiment_with_synthetic_panel_and_flags() -> None:
     # Patch the panel loader to a tiny synthetic panel: exercises the flags and the
     # full render path quickly, independent of the committed data's magnitude.
