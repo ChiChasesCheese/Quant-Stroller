@@ -45,6 +45,8 @@ lo_annualized_sharpe(returns, q) -> float          # 周期 Sharpe × η(q)
 breakeven_sharpe(n_trials, n_obs, *, min_prob=0.95, periods_per_year=252) -> float   # 解 Sharpe(不可达→inf)
 max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000) -> int     # 解 N
 minimum_backtest_length(n_trials, sr, *, periods_per_year=1.0) -> float              # 解 T(年);sr<=0→inf
+# PSR 的样本长度反演(单策略对基准显著需多少观测,考虑 skew/kurt;≠ minBTL 的多重检验角度):
+minimum_track_record_length(sr, sr_benchmark=0.0, *, prob=0.95, skew=0.0, kurt=3.0) -> float
 # Harvey-Liu 逐检验 Bonferroni 折价(非线性):
 haircut_sharpe(observed_sr, n_obs, n_tests, *, periods_per_year=252) -> HaircutResult
 # HaircutResult(haircut_sharpe, haircut_ratio, adjusted_pvalue, adjusted_tstat)

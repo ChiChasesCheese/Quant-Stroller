@@ -53,6 +53,7 @@ from quant.experiment.stats import (
     lo_annualized_sharpe,
     max_trials,
     minimum_backtest_length,
+    minimum_track_record_length,
     probabilistic_sharpe_ratio,
     sharpe_annualization_factor,
 )
@@ -77,6 +78,7 @@ __all__ = [
     "load_ledger",
     "max_trials",
     "minimum_backtest_length",
+    "minimum_track_record_length",
     "n_backtest_paths",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",

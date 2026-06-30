@@ -75,6 +75,28 @@ def haircut_sharpe(
     return HaircutResult(float(surviving), float(ratio), p_adj, t_adj)
 
 
+def minimum_track_record_length(
+    sr: float, sr_benchmark: float = 0.0, *, prob: float = 0.95, skew: float = 0.0, kurt: float = 3.0
+) -> float:
+    """Minimum Track Record Length (Bailey & López de Prado) — the PSR inverted for sample length.
+
+    The number of observations a track record needs before its (annualized) Sharpe ``sr`` is
+    statistically above ``sr_benchmark`` at confidence ``prob``, given the returns' ``skew`` and
+    ``kurt``. The inverse of :func:`probabilistic_sharpe_ratio`: plug this length back in and the
+    PSR equals ``prob`` exactly. ``sr <= sr_benchmark`` returns ``inf`` (never significant); a
+    higher Sharpe needs a shorter record, while negative skew or fatter tails need a longer one.
+
+    Distinct from :func:`minimum_backtest_length`, which is driven by the *number of trials* (a
+    multiple-testing hurdle); this is single-strategy significance against a benchmark."""
+    if sr <= sr_benchmark:
+        return float("inf")
+    srp = sr / np.sqrt(252)  # de-annualize to per-observation, matching probabilistic_sharpe_ratio
+    bp = sr_benchmark / np.sqrt(252)
+    z = float(norm.ppf(prob))
+    variance_term = 1.0 - skew * srp + (kurt - 1.0) / 4.0 * srp**2
+    return float(1.0 + variance_term * (z / (srp - bp)) ** 2)
+
+
 def sharpe_annualization_factor(returns: pd.Series, q: int) -> float:
     """Lo's (2002) serial-correlation-aware Sharpe annualization factor ``eta(q)``.
 
