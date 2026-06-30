@@ -68,6 +68,7 @@
 | `experiment.harness` | **强制 chokepoint** + 4 道闸门 + construct 钩子 + 可换引擎 | `run_experiment` |
 | `experiment.gates` | 截断(前瞻)/ 数据质量 / **Deflated Sharpe** / 拥挤 | `truncation_invariance_gate` / `deflated_sharpe_gate` |
 | `experiment.splits` | purged + embargo 交叉验证 | `purged_embargo_split` |
+| `experiment.stats` | DSR 底层统计 + **反推门槛三条腿**(给定其余两轴反解第三轴:过闸需多少 Sharpe / 一个 Sharpe 能扛几次试错 / 试 N 次后需多少年回测) | `probabilistic_sharpe_ratio` / `expected_max_sharpe` / `breakeven_sharpe` / `max_trials` / `minimum_backtest_length` |
 | `experiment.search` | 带 DSR 纪律的参数搜索(`n_trials = 网格大小`,机械计入多重检验) | `sweep` / `best` |
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
 | `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`) | `promote` / `Candidate` / `confirmed` |
