@@ -77,7 +77,7 @@
 
 | 入口 | 用途 |
 |---|---|
-| `quant ingest / backtest / symbols / scout / experiment` | CLI(`quant experiment` 跑 chokepoint + 打印报表) |
+| `quant ingest / backtest / symbols / scout / experiment / book` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决) |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘 |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |
 
