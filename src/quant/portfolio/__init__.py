@@ -10,6 +10,8 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
   (`allocate`) — per-pod drawdown stop-out (with `relock` replacement), Sharpe-keyed +
   de-correlated capital, per-pod + firm-gross caps. See `docs/architecture/citadel-pod-book.md`.
 - `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return.
+- `kelly`: growth-optimal (Kelly) leverage — `f* = Σ⁻¹μ`, fractional Kelly for drawdown
+  control, and the achievable log-growth rate itself.
 """
 
 from quant.portfolio.allocation import (
@@ -43,6 +45,7 @@ from quant.portfolio.factor_risk import (
     factor_exposures,
     rolling_beta,
 )
+from quant.portfolio.kelly import kelly_fraction, kelly_growth_rate, kelly_weights
 from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 
 __all__ = [
@@ -61,6 +64,9 @@ __all__ = [
     "factor_exposures",
     "gross_exposure",
     "hierarchical_risk_parity",
+    "kelly_fraction",
+    "kelly_growth_rate",
+    "kelly_weights",
     "ledoit_wolf_cov",
     "mean_variance",
     "net_exposure",
