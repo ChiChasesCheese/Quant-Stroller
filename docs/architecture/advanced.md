@@ -17,7 +17,9 @@
 
 ## 候选 1:把"横截面 chokepoint"做成唯一深核,引擎降为适配器 —— Strong ⭐
 
-**问题**:[两个世界](data-flow.md) —— `Strategy.signals→VBT/BT 引擎`(单标的)和 `run_experiment` 自带的 `_oos_returns`(横截面)并行,不共享。研究全在后者,前者的引擎在研究里是死的;而 `_oos_returns` 自己重写了一遍回测(和引擎重复)。
+> **状态:大部分已落地。** `BacktestEngine` Protocol + `VectorEngine`(默认研究引擎,即原 `_oos_returns`)+ `engine_for("research"|"e2e")` 入口都已实现;e2e 适配器是 `NautilusEngine`(事件驱动真实成交),而非下文草图里的 VBT/BT 适配器 —— `vectorbt`/`backtrader` 已退役并移出依赖。下文保留作设计思路记录。
+
+**问题**:[两个世界](data-flow.md) —— `Strategy.signals→NautilusEngine`(单标的)和 `run_experiment` 自带的 `_oos_returns`(横截面)并行,不共享。研究全在后者;而 `_oos_returns` 自己写了一遍回测。
 
 **方案**:让 `run_experiment` 成为唯一入口;把"怎么把权重变成 OOS 收益"抽成一条**新缝 `BacktestEngine`**,`_oos_returns` 降为它的默认适配器,VBT/BT 作为可选适配器接到同一条缝后面。
 
@@ -33,8 +35,7 @@ flowchart LR
         SB2["signal_fn(bundle)→权重"] --> CH["run_experiment"]
         CH --> ENG["BacktestEngine(缝)"]
         ENG --> A1["VectorEngine(默认=原 _oos_returns)"]
-        ENG --> A2["VBTAdapter"]
-        ENG --> A3["EventAdapter(backtrader,真实成交)"]
+        ENG --> A3["NautilusEngine(事件驱动,真实成交)"]
     end
 ```
 
