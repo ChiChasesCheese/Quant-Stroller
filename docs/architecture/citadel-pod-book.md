@@ -115,6 +115,32 @@ Validates `0 < derisk_drawdown < kill_drawdown` and `derisk_scale ∈ [0, 1)`.
 | `rolling_sharpe_weights(returns, *, window, periods_per_year=252)` | `pd.DataFrame` | causal, lag-1 capital weights ∝ trailing Sharpe (≤0 Sharpe → 0 capital); each row's positive weights sum to 1, or 0 if all pods are non-positive |
 | `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
 
+## Gating the book — the statistical kill, one level up
+
+A book is held to the same honesty bar as any single signal. `gate_book`
+([`quant.experiment.book`](citadel-framework-prd.md)) allocates the pods, then runs the
+combined firm return through a **deflated-Sharpe** gate (is the blended edge real after
+the multiple testing that produced it) plus a **real-diversification** check (does
+combining the sleeves actually beat the best single one). A flattering blend can't slip
+through just because its parts looked good apart.
+
+```mermaid
+flowchart LR
+  PODS["pod returns"] --> ALLOC["allocate()"]
+  ALLOC --> FIRM["firm_return"]
+  FIRM --> DSR["deflated_sharpe_gate<br/>(n_trials)"]
+  PODS --> DIV["book_diversification_gate<br/>(div_ratio > 1?)"]
+  DSR --> V{"any FAIL?"}
+  DIV --> V
+  V -->|no| PASS["BookResult: PASS"]
+  V -->|yes| REJ["BookResult: REJECT"]
+```
+
+| signature | returns | contract |
+|---|---|---|
+| `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | WARN when `div_ratio ≤ 1` (combining doesn't beat the best single sleeve — diversification illusory); else OK |
+| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `BookResult` | allocate → deflated-Sharpe gate on the firm return + diversification gate → `PASS`/`REJECT`, carrying the full `AllocationResult` audit trail |
+
 ## Worked example
 
 ```python
