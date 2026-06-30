@@ -142,6 +142,11 @@ def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.Series:
     equal contributions by construction; a concentrated or high-vol position shows up as a
     large share. ``weights`` is aligned to ``cov``'s columns by label (missing → 0); a
     zero-variance (degenerate) book returns all zeros rather than dividing by zero.
+
+    The shares are a convex partition (each in ``[0, 1]``) only for a same-sign (e.g. long-only)
+    book. For a long/short book a marginal contribution can be negative and individual shares
+    can fall outside ``[0, 1]`` — they still sum to 1, but the "share of risk" reading no longer
+    holds, since a hedge leg can *reduce* total variance.
     """
     cols = cov.columns
     w = weights.reindex(cols).fillna(0.0).to_numpy(dtype=float)
@@ -160,6 +165,11 @@ def effective_number_of_bets(weights: pd.Series, cov: pd.DataFrame) -> float:
     scores ~N, a book whose risk is concentrated in one position scores ~1. This is
     'diversification is the product' as a single number — how many genuinely independent bets
     the book is really making. A degenerate (zero-variance) book scores 0.
+
+    The ``1..N`` reading assumes a same-sign (e.g. long-only) book, where the risk
+    contributions form a convex partition. For a long/short book the squared contributions can
+    sum to more than 1 (negative shares squared still add), so the score can dip below 1 —
+    a signal that hedging has made the book's risk *less*, not more, independent.
     """
     rc = risk_contributions(weights, cov)
     denom = float((rc**2).sum())
@@ -208,8 +218,14 @@ def mean_variance(
 def _cluster_var(cov: pd.DataFrame, items: list[str]) -> float:
     """Variance of an inverse-variance-weighted sub-portfolio (the HRP cluster proxy)."""
     sub = cov.loc[items, items].to_numpy(dtype=float)
-    ivp = 1.0 / np.diag(sub)
-    ivp = ivp / ivp.sum()
+    diag = np.diag(sub)
+    # inverse-variance weights, but a zero/non-finite-variance name gets no weight rather than
+    # an infinite one (it would otherwise dominate and NaN the cluster variance).
+    ivp = np.where(diag > 0.0, 1.0 / np.where(diag > 0.0, diag, 1.0), 0.0)
+    total = ivp.sum()
+    if total <= 0.0:
+        return 0.0
+    ivp = ivp / total
     return float(ivp @ sub @ ivp)
 
 
@@ -222,13 +238,19 @@ def hierarchical_risk_parity(cov: pd.DataFrame) -> pd.Series:
     ``sqrt((1 - corr) / 2)``; (2) quasi-diagonalize — reorder so similar assets sit adjacent;
     (3) recursive bisection — split the ordered list and split capital between the two halves
     inversely to each half's cluster variance, recursing down to single names. Weights are
-    long-only and sum to 1. NaN rows/cols are dropped; a single name gets weight 1.
+    long-only and sum to 1. NaN rows/cols and degenerate (zero / non-finite variance, e.g. a
+    halted or constant name) columns are dropped to zero weight; a single name gets weight 1.
     """
     from scipy.cluster.hierarchy import linkage
     from scipy.spatial.distance import squareform
 
     clean = cov.dropna(axis=1, how="all").dropna(axis=0, how="all")
     names = list(clean.index.intersection(clean.columns))
+    if names:
+        # a zero / non-finite-variance name has no risk to parity-weight and would divide-by-zero
+        # in the correlation / inverse-variance steps — drop it (it returns weight 0 via reindex).
+        var = pd.Series(np.diag(clean.loc[names, names].to_numpy(dtype=float)), index=names)
+        names = [m for m in names if np.isfinite(var[m]) and var[m] > 0.0]
     n = len(names)
     if n == 0:
         return pd.Series(0.0, index=cov.index)
