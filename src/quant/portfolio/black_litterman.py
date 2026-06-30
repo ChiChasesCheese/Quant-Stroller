@@ -64,7 +64,9 @@ def black_litterman(
     ``prior_returns`` is ``Pi`` (e.g. from :func:`implied_equilibrium_returns`); ``cov`` is the
     asset covariance ``Sigma``. Each row of ``views`` (``k x N``, a pick matrix ``P``) with its
     ``view_values`` (``Q``) expresses a view: an absolute view (one 1) or a relative view (e.g.
-    ``+1``/``-1``). ``tau`` scales the prior's uncertainty ``tau*Sigma``; ``omega`` is the view
+    ``+1``/``-1``). ``views`` columns align to ``cov`` by label; ``view_values`` is paired with the
+    ``views`` rows *positionally* (row i ↔ ``Q[i]``), so order the two consistently. ``tau`` scales
+    the prior's uncertainty ``tau*Sigma``; ``omega`` is the view
     uncertainty (diagonal — a matrix, a vector, or ``None`` for the He-Litterman default
     ``diag(P tau*Sigma P')``, where a view's uncertainty matches the prior variance of its
     portfolio). The posterior mean is the precision-weighted blend
