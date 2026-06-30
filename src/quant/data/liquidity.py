@@ -15,6 +15,23 @@ def dollar_volume(close: pd.DataFrame, volume: pd.DataFrame) -> pd.DataFrame:
     return close * volume.reindex(index=close.index, columns=close.columns)
 
 
+def amihud_illiquidity(
+    close: pd.DataFrame, volume: pd.DataFrame, *, scale: float = 1e6
+) -> pd.Series:
+    """Amihud (2002) illiquidity: average absolute return per dollar traded, per name.
+
+    ``ILLIQ_i = mean_t( |return_{i,t}| / (close x volume)_{i,t} )`` — high when a name's price
+    moves a lot on little volume (illiquid, expensive to trade at size), low for a deep name. The
+    canonical price-impact-per-dollar measure, the capacity/impact companion to the
+    Corwin-Schultz + sqrt-impact cost model (:mod:`quant.backtest.costs`) and the
+    turnover/cost-drag tools. Scaled by ``scale`` (Amihud's ``1e6`` convention -> impact per $1M).
+    Bars with zero/NaN dollar volume are skipped (no divide-by-zero); returns one value per name."""
+    rets = close.pct_change(fill_method=None).abs()
+    dvol = dollar_volume(close, volume)
+    daily = rets / dvol.where(dvol > 0.0)
+    return daily.mean(axis=0, skipna=True) * scale
+
+
 def liquidity_mask(
     close: pd.DataFrame, volume: pd.DataFrame, *, min_dollar_volume: float, window: int = 21
 ) -> pd.DataFrame:
