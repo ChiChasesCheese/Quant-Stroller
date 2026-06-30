@@ -51,6 +51,14 @@ def test_rolling_var_tracks_a_vol_regime_shift() -> None:
     assert var.iloc[-1] > 3.0 * var.iloc[0]
 
 
+def test_empty_or_all_nan_input_is_nan_not_a_crash() -> None:
+    # a degenerate stream must yield NaN, never raise (VaR already did; ES must match)
+    assert np.isnan(value_at_risk(pd.Series([], dtype=float)))
+    assert np.isnan(expected_shortfall(pd.Series([], dtype=float)))
+    assert np.isnan(value_at_risk(_series(np.array([np.nan, np.nan]))))
+    assert np.isnan(expected_shortfall(_series(np.array([np.nan, np.nan]))))
+
+
 def test_full_sample_var_is_a_scalar_rolling_is_a_series() -> None:
     r = _series(np.random.default_rng(6).normal(0.0, 0.01, 500))
     assert isinstance(value_at_risk(r, level=0.05), float)

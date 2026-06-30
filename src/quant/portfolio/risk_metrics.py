@@ -47,6 +47,8 @@ def expected_shortfall(
     _check_level(level)
 
     def _es(x: np.ndarray) -> float:
+        if x.size == 0:
+            return float("nan")  # no data -> undefined (match value_at_risk, never crash)
         thr = np.quantile(x, level)
         tail = x[x <= thr]
         return float(-tail.mean()) if tail.size else 0.0
