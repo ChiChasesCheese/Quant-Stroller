@@ -70,6 +70,7 @@ nav:
       - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
       - 慢定方向+快做日内(多时间尺度分层): deep/slow-fast-layering.md
   - 架构剖析(给程序员):
+      - Citadel 式框架 PRD(蓝图与路线图): architecture/citadel-framework-prd.md
       - 设计哲学与 seam 地图: architecture/index.md
       - 当前架构与数据流: architecture/data-flow.md
       - 扩展点逐个剖析: architecture/seams.md
