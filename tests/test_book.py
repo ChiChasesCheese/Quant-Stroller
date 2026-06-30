@@ -76,8 +76,11 @@ def test_book_diversification_gate_ok_for_independent_sleeves() -> None:
 
 def test_gate_book_carries_the_allocation_audit() -> None:
     pods = {"a": _stream(0.0010, 0.008, seed=1), "b": _stream(0.0010, 0.008, seed=2)}
-    res = gate_book(pods, n_trials=1, window=126)
+    res = gate_book(pods, n_trials=1, window=126, limits=_NO_KILL)
     # the book result exposes the per-pod weights + stop-out, not just a verdict
     assert set(res.allocation.weights.columns) == {"a", "b"}
     assert "div_ratio" in res.detail
     assert "metrics" in res.detail
+    # and the book-level tail risk a central desk reads alongside the verdict
+    assert res.detail["var_95"] > 0.0  # a positive loss magnitude
+    assert res.detail["es_95"] >= res.detail["var_95"]  # ES is at least as deep as VaR

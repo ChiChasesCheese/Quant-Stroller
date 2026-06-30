@@ -30,6 +30,7 @@ from quant.portfolio.allocation import (
     PodRiskLimits,
     allocate,
 )
+from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 from quant.portfolio.sleeves import diversification_report
 
 
@@ -137,5 +138,11 @@ def gate_book(
         sharpe=float(metrics.sharpe),
         allocation=alloc,
         gates=gates,
-        detail={"div_ratio": gates[1].detail["div_ratio"], "metrics": metrics.summary()},
+        detail={
+            "div_ratio": gates[1].detail["div_ratio"],
+            "metrics": metrics.summary(),
+            # tail risk a central risk desk always reads alongside the verdict (book-level VaR)
+            "var_95": value_at_risk(firm, level=0.05),
+            "es_95": expected_shortfall(firm, level=0.05),
+        },
     )
