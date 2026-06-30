@@ -146,7 +146,7 @@ flowchart LR
 | signature | returns | contract |
 |---|---|---|
 | `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | WARN when `div_ratio ≤ 1` (combining doesn't beat the best single sleeve — diversification illusory); else OK |
-| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, family="book", ledger_root=None)` | `BookResult` | allocate → deflated-Sharpe gate on the firm return + diversification gate → `PASS`/`REJECT`, carrying the full `AllocationResult` audit trail; with `ledger_root` the verdict is recorded to the honest research ledger (shows up in `scoreboard`) |
+| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, family="book", ledger_root=None)` | `BookResult` | allocate (forwarding `decorrelate`/`max_weight`/`max_gross`) → deflated-Sharpe gate on the firm return + diversification gate → `PASS`/`REJECT`, carrying the full `AllocationResult` audit trail (plus `var_95`/`es_95` tail risk in `.detail`); with `ledger_root` the verdict is recorded to the honest research ledger (shows up in `scoreboard`) |
 
 ### After deployment — sim-vs-live reconciliation
 
