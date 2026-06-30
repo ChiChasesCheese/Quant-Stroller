@@ -50,7 +50,7 @@
 | `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 | `trades_from_weights` / `trade_stats`(win rate/profit factor/expectancy) |
 | `backtest.costs` | **真实成本**(Corwin-Schultz 价差 + 平方根冲击) | `realistic_cost_bps` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
-| `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike) | `regime_breakdown` / `worst_regime` |
+| `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
 | `backtest.vbt_engine` / `bt_engine` | **遗留单标的适配器**(vectorbt / backtrader),待退役 → 用 `engine_for("e2e")`(Nautilus)。不再从 `quant.backtest` 顶层导出。 | `VBTEngine.run` / `BTEngine.run` |

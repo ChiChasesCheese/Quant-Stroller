@@ -54,6 +54,38 @@ def regime_breakdown(
     return pd.DataFrame.from_dict(rows, orient="index").reindex(columns=_COLUMNS)
 
 
+def stress_report(
+    returns: pd.Series,
+    regimes: dict[str, tuple[str, str]] = DEFAULT_REGIMES,
+    *,
+    level: float = 0.05,
+) -> pd.DataFrame:
+    """The book stress battery: :func:`regime_breakdown` augmented with per-crisis tail risk.
+
+    Adds ``var`` (Value-at-Risk) and ``es`` (Expected Shortfall) columns at ``level`` for each
+    crisis window (and the ``"full"`` row) — the view a central risk desk reads: not just *how
+    a book returned* in 2008 / COVID / 2022, but *how deep its losses ran* there. A window with
+    no overlapping data yields NaN tail-risk rather than crashing.
+    """
+    from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
+
+    base = regime_breakdown(returns, regimes)
+    clean = returns.dropna()
+    windows = {name: _slice(clean, start, end) for name, (start, end) in regimes.items()}
+    windows["full"] = clean
+    var = {
+        n: (value_at_risk(w, level=level) if not w.empty else np.nan) for n, w in windows.items()
+    }
+    es = {
+        n: (expected_shortfall(w, level=level) if not w.empty else np.nan)
+        for n, w in windows.items()
+    }
+    out = base.copy()
+    out["var"] = pd.Series(var)
+    out["es"] = pd.Series(es)
+    return out
+
+
 def worst_regime(breakdown: pd.DataFrame) -> str:
     """Name of the regime with the lowest Sharpe, excluding the ``"full"`` row.
 
