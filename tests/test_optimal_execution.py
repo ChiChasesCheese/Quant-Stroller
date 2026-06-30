@@ -56,6 +56,29 @@ def test_single_period_dumps_everything() -> None:
     assert abs(sched.trades[0] - 300.0) < 1e-9
 
 
+def test_trajectory_minimizes_the_discrete_almgren_chriss_objective() -> None:
+    # the schedule must be the *exact* minimizer of the discrete A-C cost
+    # (impact cost + risk_aversion * holding variance), not just the right shape
+    x, n, sigma, eta, lam, horizon = 1000.0, 12, 0.02, 1e-6, 1.0, 1.0
+    tau = horizon / n
+    sched = optimal_execution_trajectory(
+        x, n_periods=n, volatility=sigma, temporary_impact=eta, risk_aversion=lam, horizon=horizon
+    )
+
+    def cost(holdings: np.ndarray) -> float:
+        trades = -np.diff(holdings)
+        impact = (eta / tau) * float(np.sum(trades**2))
+        risk = lam * sigma**2 * tau * float(np.sum(holdings[1:-1] ** 2))
+        return impact + risk
+
+    opt = cost(sched.holdings)
+    rng = np.random.default_rng(0)
+    for _ in range(3000):  # no endpoint-preserving perturbation beats it
+        h = sched.holdings.copy()
+        h[1:-1] += rng.normal(0, 5.0, n - 1)
+        assert cost(h) >= opt - 1e-9
+
+
 def test_invalid_arguments_raise() -> None:
     import pytest
 
