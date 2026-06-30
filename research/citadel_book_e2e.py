@@ -89,8 +89,18 @@ def _reversal(rets: pd.DataFrame) -> pd.Series:
     return _sleeve(weights, rets)
 
 
+def _gold_trend(gold_close: pd.Series) -> pd.Series:
+    """A genuinely cross-asset sleeve: long gold (GLD) only while it trends up (>200d MA).
+
+    Commodity trend has near-zero equity beta, so it is the kind of *uncorrelated* sleeve the
+    breadth law actually rewards — unlike three flavors of long-equity idiosyncratic risk."""
+    ret = gold_close.pct_change(fill_method=None)
+    long_when = (gold_close > gold_close.rolling(200, min_periods=200).mean()).astype(float)
+    return long_when.shift(1) * ret  # causal: yesterday's trend state earns today's return
+
+
 def main() -> None:
-    close = _close_panel([*UNIVERSE, MARKET])
+    close = _close_panel([*UNIVERSE, MARKET, "GLD"])
     print(
         f"loaded {close.shape[1]} symbols, {close.shape[0]} days "
         f"({close.index[0].date()} -> {close.index[-1].date()})"
@@ -98,7 +108,12 @@ def main() -> None:
     rets = close[UNIVERSE].pct_change(fill_method=None)
     market = close[MARKET].pct_change(fill_method=None)
 
-    raw = {"low_vol": _low_vol(rets), "momentum": _momentum(rets), "reversal": _reversal(rets)}
+    raw = {
+        "low_vol": _low_vol(rets),
+        "momentum": _momentum(rets),
+        "reversal": _reversal(rets),
+        "gold_trend": _gold_trend(close["GLD"]),  # the uncorrelated cross-asset sleeve
+    }
     # factor-neutralize each sleeve against the market (keep the idiosyncratic edge)
     hedged = {k: beta_hedge(v, market, window=252) for k, v in raw.items()}
 
