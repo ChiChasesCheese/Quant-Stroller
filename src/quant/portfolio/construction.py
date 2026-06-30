@@ -143,7 +143,10 @@ def risk_budget(
     normalized to shares, so its scale doesn't matter). An equal budget reproduces risk parity;
     a doubled budget gives a name ~twice the share of portfolio variance. Solved by the same
     Spinu cyclical descent with ``b_i`` in the per-asset budget term. Weights are positive and
-    sum to 1; names with a NaN row/column are dropped and returned as 0 weight."""
+    sum to 1; names with a NaN row/column are dropped and returned as 0 weight. ``budget`` entries
+    must be non-negative (a negative risk share is undefined) — a negative entry raises."""
+    if (budget.dropna() < 0.0).any():
+        raise ValueError("risk budget entries must be non-negative")
     clean = cov.dropna(axis=1, how="all").dropna(axis=0, how="all")
     names = clean.index.intersection(clean.columns)
     sigma = clean.loc[names, names].to_numpy(dtype=float)
@@ -256,14 +259,18 @@ def minimum_variance(cov: pd.DataFrame) -> pd.Series:
     possible variance. It needs *no* expected-return forecast (only the covariance), which is
     why it is the robust default: expected returns are the hardest thing to estimate, and a
     mean-variance optimizer amplifies their error. For uncorrelated assets it reduces to
-    inverse-variance weights. Falls back to the pseudo-inverse on a singular covariance."""
-    cols = cov.columns
-    sigma = cov.to_numpy(dtype=float)
-    ones = np.ones(len(cols))
+    inverse-variance weights. Names with a NaN row/column are dropped and returned as 0 weight;
+    falls back to the pseudo-inverse on a singular covariance."""
+    names = cov.dropna(axis=1, how="all").dropna(axis=0, how="all").index.intersection(cov.columns)
+    n = len(names)
+    if n == 0:
+        return pd.Series(0.0, index=cov.index)
+    sigma = cov.loc[names, names].to_numpy(dtype=float)
+    ones = np.ones(n)
     raw = _solve(sigma, ones)
     total = float(raw.sum())
-    w = raw / total if abs(total) > 1e-12 else ones / len(cols)
-    return pd.Series(w, index=cols)
+    w = raw / total if abs(total) > 1e-12 else ones / n
+    return pd.Series(w, index=names).reindex(cov.index).fillna(0.0)
 
 
 def maximum_diversification(cov: pd.DataFrame) -> pd.Series:
@@ -274,15 +281,19 @@ def maximum_diversification(cov: pd.DataFrame) -> pd.Series:
     vector of asset volatilities; for uncorrelated assets it reduces to inverse-*volatility*
     weights (vs minimum-variance's inverse-*variance*). The analytical solution can carry small
     shorts; the :func:`diversification_ratio` *metric* uses ``|w|`` (so it matches this objective
-    only for a long-only book — add a long-only constraint for the classic long-only MDP). Falls
-    back to the pseudo-inverse on a singular covariance."""
-    cols = cov.columns
-    sigma = cov.to_numpy(dtype=float)
+    only for a long-only book — add a long-only constraint for the classic long-only MDP). Names
+    with a NaN row/column are dropped and returned as 0 weight; falls back to the pseudo-inverse
+    on a singular covariance."""
+    names = cov.dropna(axis=1, how="all").dropna(axis=0, how="all").index.intersection(cov.columns)
+    n = len(names)
+    if n == 0:
+        return pd.Series(0.0, index=cov.index)
+    sigma = cov.loc[names, names].to_numpy(dtype=float)
     vols = np.sqrt(np.diag(sigma))
     raw = _solve(sigma, vols)
     total = float(raw.sum())
-    w = raw / total if abs(total) > 1e-12 else np.ones(len(cols)) / len(cols)
-    return pd.Series(w, index=cols)
+    w = raw / total if abs(total) > 1e-12 else np.ones(n) / n
+    return pd.Series(w, index=names).reindex(cov.index).fillna(0.0)
 
 
 def _solve(sigma: np.ndarray, b: np.ndarray) -> np.ndarray:

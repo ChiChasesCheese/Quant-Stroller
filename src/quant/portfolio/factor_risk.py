@@ -114,11 +114,13 @@ class FactorRiskModel:
     specific_var: pd.Series  # N
 
     def covariance(self) -> pd.DataFrame:
-        b = self.loadings.to_numpy(dtype=float)
-        sigma = b @ self.factor_cov.to_numpy(dtype=float) @ b.T + np.diag(
-            self.specific_var.to_numpy(dtype=float)
-        )
         names = self.loadings.index
+        factors = self.loadings.columns
+        b = self.loadings.to_numpy(dtype=float)
+        # align the model's fields to the loadings by label (not position)
+        fcov = self.factor_cov.reindex(index=factors, columns=factors).to_numpy(dtype=float)
+        spec = self.specific_var.reindex(names).to_numpy(dtype=float)
+        sigma = b @ fcov @ b.T + np.diag(spec)
         return pd.DataFrame(sigma, index=names, columns=names)
 
 
@@ -172,21 +174,24 @@ def factor_risk_decomposition(
     ``Sigma_F`` (decomposed per factor by the marginal contributions ``exposure_i · (Sigma_F·exposure)_i``),
     and its specific variance is ``Σ_i w_i² · specific_var_i``. ``weights`` is aligned to the model's
     assets by label (missing → 0). A factor-neutral book (``B' w = 0``) carries ~zero factor risk."""
-    w = weights.reindex(model.loadings.index).fillna(0.0).to_numpy(dtype=float)
+    names = model.loadings.index
+    factors = model.loadings.columns
+    w = weights.reindex(names).fillna(0.0).to_numpy(dtype=float)
     b = model.loadings.to_numpy(dtype=float)
-    fcov = model.factor_cov.to_numpy(dtype=float)
+    # align the model's fields to the loadings by label (not position)
+    fcov = model.factor_cov.reindex(index=factors, columns=factors).to_numpy(dtype=float)
     exposure = b.T @ w  # K factor exposures
     weighted = fcov @ exposure
     per_factor = exposure * weighted  # marginal factor contributions (sum to factor variance)
     factor_var = float(exposure @ weighted)
-    specific_var = float((w**2) @ model.specific_var.to_numpy(dtype=float))
+    specific_var = float((w**2) @ model.specific_var.reindex(names).to_numpy(dtype=float))
     total = factor_var + specific_var
     return FactorRiskDecomposition(
         total_variance=total,
         factor_variance=factor_var,
         specific_variance=specific_var,
         factor_fraction=factor_var / total if total > 0.0 else 0.0,
-        factor_contributions=pd.Series(per_factor, index=model.factor_cov.index),
+        factor_contributions=pd.Series(per_factor, index=factors),
     )
 
 
