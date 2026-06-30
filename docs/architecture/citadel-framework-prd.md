@@ -183,7 +183,13 @@ explicit "future bar cannot move today's decision" test.
    pods that diversify the book, away from redundant ones (de-correlation as the product).
 7. ✅ **EPIC A5** — `quant.portfolio.factor_risk` (`rolling_beta`, `beta_hedge`): neutralize a
    book's broad factor exposure, keeping the idiosyncratic return (Citadel's construction goal).
-8. **EPIC D** — sim-vs-live reconciliation / drift (deferred until a live feed exists). *(next)*
+8. ✅ **EPIC D** — `quant.experiment.reconcile` (`reconcile` → `ReconcileResult`): sim-vs-live
+   tracking-error / mean-drift / Sharpe-decay / hit-rate, so a deployed edge is monitored
+   against the paper stream it was promoted on (pure function — no live feed needed to test).
+
+All core PRD epics (A, B, B2, C, A5, D) are now implemented, test-first. Remaining open items
+are deeper extensions tracked in `research/BACKLOG.md`: the pod-replacement lifecycle, a
+bounded-regression alpha blend, and wiring reconciliation into the ledger once a live feed exists.
 
 Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,

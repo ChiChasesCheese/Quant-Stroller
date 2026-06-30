@@ -142,6 +142,18 @@ flowchart LR
 | `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | WARN when `div_ratio ≤ 1` (combining doesn't beat the best single sleeve — diversification illusory); else OK |
 | `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `BookResult` | allocate → deflated-Sharpe gate on the firm return + diversification gate → `PASS`/`REJECT`, carrying the full `AllocationResult` audit trail |
 
+### After deployment — sim-vs-live reconciliation
+
+The gates answer *is the edge real* and *does it survive realistic execution*. Once a book
+is live, `reconcile` ([`quant.experiment.reconcile`](citadel-framework-prd.md)) closes the
+loop: it compares the realized stream against the paper stream it was promoted on and
+surfaces unmodeled cost (a negative **mean drift**), edge erosion (negative **Sharpe
+decay**), and execution noise (rising **tracking error**) — the alpha-decay monitor.
+
+| signature | returns | contract |
+|---|---|---|
+| `reconcile(live_returns, paper_returns, *, periods_per_year=252)` | `ReconcileResult` | aligns the streams and reports `correlation`, `tracking_error`, `mean_drift`, `paper_sharpe`/`live_sharpe`, `sharpe_decay`, `hit_rate` (pure function — no live feed needed) |
+
 ## Factor neutralization — keep the idiosyncratic
 
 Citadel's construction goal is to *maximize idiosyncratic risk and neutralize broad
