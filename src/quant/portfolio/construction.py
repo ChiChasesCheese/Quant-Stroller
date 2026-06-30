@@ -133,6 +133,40 @@ def risk_parity(cov: pd.DataFrame, *, max_iter: int = 1000, tol: float = 1e-12) 
     return weights.reindex(cov.index).fillna(0.0)
 
 
+def risk_budget(
+    cov: pd.DataFrame, budget: pd.Series, *, max_iter: int = 1000, tol: float = 1e-12
+) -> pd.Series:
+    """Risk-budgeting long-only weights — each name carries a *chosen* share of portfolio risk.
+
+    The general case of :func:`risk_parity` (Roncalli): instead of equal risk contributions, the
+    risk contribution of asset i is made proportional to its ``budget`` ``b_i`` (the budget is
+    normalized to shares, so its scale doesn't matter). An equal budget reproduces risk parity;
+    a doubled budget gives a name ~twice the share of portfolio variance. Solved by the same
+    Spinu cyclical descent with ``b_i`` in the per-asset budget term. Weights are positive and
+    sum to 1; names with a NaN row/column are dropped and returned as 0 weight."""
+    clean = cov.dropna(axis=1, how="all").dropna(axis=0, how="all")
+    names = clean.index.intersection(clean.columns)
+    sigma = clean.loc[names, names].to_numpy(dtype=float)
+    n = sigma.shape[0]
+    if n == 0:
+        return pd.Series(0.0, index=cov.index)
+
+    b = budget.reindex(names).fillna(0.0).to_numpy(dtype=float)
+    b = b / b.sum() if b.sum() > 0.0 else np.full(n, 1.0 / n)
+    x = 1.0 / np.sqrt(np.diag(sigma))  # inverse-vol warm start
+    for _ in range(max_iter):
+        x_prev = x.copy()
+        for i in range(n):
+            a = sigma[i, i]
+            off = float(sigma[i, :] @ x) - a * x[i]  # sum_{j != i} sigma_ij x_j
+            x[i] = (-off + np.sqrt(off * off + 4.0 * a * b[i])) / (2.0 * a)  # RC_i ∝ b_i
+        if np.abs(x - x_prev).max() < tol:
+            break
+
+    weights = pd.Series(x / x.sum(), index=names)
+    return weights.reindex(cov.index).fillna(0.0)
+
+
 def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.Series:
     """Percent contribution of each position to total portfolio variance (sums to 1).
 

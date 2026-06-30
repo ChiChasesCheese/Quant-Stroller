@@ -89,6 +89,7 @@ flowchart LR
 |---|---|---|
 | `minimum_variance(cov)` | `pd.Series` | 全局最小方差组合 `w∝Σ⁻¹1`(前沿最左点);不需收益预测,最稳健;无关→逆方差权重 |
 | `maximum_diversification(cov)` | `pd.Series` | 最大分散组合 `w∝Σ⁻¹σ`(Choueifaty);最大化(带符号)分散比率;无关→逆波动权重 |
+| `risk_budget(cov, budget, *, max_iter=1000, tol=1e-12)` | `pd.Series` | 风险预算(Roncalli):RC_i ∝ `budget_i`(risk parity 的一般化);等预算=risk_parity;Spinu 循环下降 |
 | `factor_model_covariance(asset_returns, factor_returns)` | `pd.DataFrame` | Barra 式结构化协方差 `Σ=B·Σ_F·B'+D`(低秩因子+对角特异风险);PSD,name≈obs 时远比样本协方差良态,喂任意优化器 |
 | `fit_factor_risk_model(asset_returns, factor_returns)` | `FactorRiskModel` | 拟合因子风险模型(loadings `B` / `factor_cov` / `specific_var`);`.covariance()` 等于上面的结构化 Σ |
 | `factor_risk_decomposition(weights, model)` | `FactorRiskDecomposition` | 整本书风险归因:总方差 = 各因子贡献(`B'w` 经 `Σ_F`)+ 特异性;`factor_fraction`=系统性占比(中央风控"风险来自哪"视角) |
