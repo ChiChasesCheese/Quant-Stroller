@@ -1,0 +1,170 @@
+"""Central two-tier risk + dynamic capital allocation — the "pod book".
+
+This is the missing pillar identified in ``docs/architecture/citadel-framework-prd.md``:
+the layer that turns a pile of independent alpha *pods* (return streams) into a
+Citadel-style book. It is *superordinate* to any single pod and runs two tiers of
+control at once — per-pod drawdown stop-outs (the documented Millennium
+5%->de-risk / 7.5%->kill pattern) and a firm-aggregate gross cap — on top of
+dynamic, Sharpe-keyed capital allocation (capital flows to the high-Sharpe
+survivors, away from the limit-breachers).
+
+Every decision is strictly CAUSAL: the capital/risk applied on day t is a function
+of returns observed only through t-1 (mirrors ``portfolio.construction.vol_target``
+and ``portfolio.risk_overlay.drawdown_guard``). The output is a plain return/weight
+panel, so a book composed here flows straight into ``experiment.run_experiment``'s
+gates — a leaky allocator fails the truncation gate exactly like a leaky signal does.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from quant.portfolio.risk_overlay import drawdown_series
+from quant.portfolio.sleeves import align_returns
+
+
+@dataclass(frozen=True)
+class PodRiskLimits:
+    """Per-pod risk budget.
+
+    Defaults follow the documented Millennium stop-out pattern: a drawdown past
+    ``derisk_drawdown`` (≈5%) cuts the pod's capital to ``derisk_scale`` (≈half);
+    a drawdown past ``kill_drawdown`` (≈7.5%) terminates the pod. The de-risk band
+    is recoverable; the kill is permanent (latched) for the rest of the sample —
+    the automatic, conviction-free stop-out that removes a human's reluctance to
+    cut a losing book.
+    """
+
+    derisk_drawdown: float = 0.05
+    kill_drawdown: float = 0.075
+    derisk_scale: float = 0.5
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.derisk_drawdown < self.kill_drawdown:
+            raise ValueError("require 0 < derisk_drawdown < kill_drawdown")
+        if not 0.0 <= self.derisk_scale < 1.0:
+            raise ValueError("derisk_scale must be in [0, 1)")
+
+
+# A shared default-limits singleton (avoids a function call in argument defaults).
+_DEFAULT_LIMITS = PodRiskLimits()
+
+
+@dataclass
+class AllocationResult:
+    """The book and its audit trail.
+
+    ``firm_return`` is the aggregate book return stream (a valid ``run_experiment``
+    input); ``weights`` is the per-pod effective capital actually held after the
+    stop-out and gross cap; ``stopout`` is the per-pod risk multiplier (for audit).
+    """
+
+    firm_return: pd.Series
+    weights: pd.DataFrame
+    stopout: pd.DataFrame
+
+
+def pod_stopout(returns: pd.Series, limits: PodRiskLimits = _DEFAULT_LIMITS) -> pd.Series:
+    """Causal exposure multiplier for one pod.
+
+    Returns ``1.0`` normally, ``limits.derisk_scale`` while the pod's drawdown sits in
+    the de-risk band, and ``0.0`` once the kill threshold is breached. The kill is
+    LATCHED — permanent for the rest of the sample (unlike the recoverable de-risk
+    band), via a cumulative-max on the breach flag. The decision on day t uses the
+    drawdown observed through t-1 (shift one day), so a loss printed on day t cannot
+    move day t's own exposure.
+    """
+    dd = drawdown_series(returns)
+    killed = (dd <= -limits.kill_drawdown).cummax()  # True from the first kill onward
+    derisked = dd <= -limits.derisk_drawdown
+    scale = pd.Series(1.0, index=returns.index)
+    scale = scale.where(~derisked, limits.derisk_scale)  # de-risk band -> half (recoverable)
+    scale = scale.where(~killed, 0.0)  # kill latch overrides -> flat (permanent)
+    return scale.shift(1).fillna(1.0)
+
+
+def gross_exposure(weights: pd.DataFrame) -> pd.Series:
+    """Per-date gross exposure (sum of absolute weights, the L1 leverage)."""
+    return weights.abs().sum(axis=1)
+
+
+def net_exposure(weights: pd.DataFrame) -> pd.Series:
+    """Per-date net exposure (signed sum of weights — directional tilt)."""
+    return weights.sum(axis=1)
+
+
+def cap_gross(weights: pd.DataFrame, *, max_gross: float = 1.0) -> pd.DataFrame:
+    """Scale each date's book DOWN so its gross exposure never exceeds ``max_gross``.
+
+    Only ever de-levers: a book already inside the cap is returned untouched (the
+    firm pulls risk from over-extended dates, it never forces leverage up). This is
+    the firm-aggregate tier sitting above the per-pod stop-outs.
+    """
+    if max_gross <= 0.0:
+        raise ValueError("max_gross must be positive")
+    gross = gross_exposure(weights)
+    factor = (max_gross / gross.replace(0.0, np.nan)).clip(upper=1.0).fillna(1.0)
+    return weights.mul(factor, axis=0)
+
+
+def rolling_sharpe_weights(
+    returns: pd.DataFrame, *, window: int, periods_per_year: int = 252
+) -> pd.DataFrame:
+    """Causal capital weights proportional to each pod's trailing Sharpe.
+
+    Capital flows to the pods with the strongest recent risk-adjusted return; a pod
+    whose trailing Sharpe is <= 0 receives zero capital (no negative allocation). The
+    Sharpe at date t is estimated from a trailing ``window`` and lagged one day, so the
+    weight on date t uses only returns observed before t. Each row's positive weights
+    are normalized to sum to 1 (a fully-invested, long-only allocation across pods);
+    a row where every pod has non-positive Sharpe allocates nothing (sums to 0).
+    """
+    mean = returns.rolling(window, min_periods=window).mean()
+    std = returns.rolling(window, min_periods=window).std(ddof=0)
+    sharpe = (mean / std.replace(0.0, np.nan)) * np.sqrt(periods_per_year)
+    pos = sharpe.clip(lower=0.0)
+    total = pos.sum(axis=1, min_count=1)  # NaN during warmup; 0.0 when all Sharpes <= 0
+    weights = pos.div(total, axis=0)
+    weights[total == 0.0] = 0.0  # valid-but-flat rows -> no allocation (not NaN)
+    return weights.shift(1)
+
+
+def allocate(
+    pod_returns: dict[str, pd.Series] | pd.DataFrame,
+    *,
+    window: int,
+    limits: PodRiskLimits = _DEFAULT_LIMITS,
+    max_gross: float = 1.0,
+    periods_per_year: int = 252,
+) -> AllocationResult:
+    """Run a set of pod return streams through the full two-tier book.
+
+    Pipeline (all causal): per-pod drawdown stop-out (tier 1) -> dynamic
+    Sharpe-keyed capital weights -> firm-aggregate gross cap (tier 2) -> aggregate
+    book return. ``pod_returns`` may be a ``{name: return_series}`` mapping (inner-joined
+    on common dates) or an aligned return DataFrame.
+
+    Note: the kill is a permanent latch (a terminated pod never returns), so over a
+    long sample a book of volatile pods will steadily lose members — the real platform
+    continuously onboards fresh pods to replace killed ones. That pod-replacement
+    lifecycle is future work (tracked in ``research/BACKLOG.md``); for a research book,
+    raise ``kill_drawdown`` or cap the sample length to study allocation in isolation.
+    """
+    panel = pod_returns if isinstance(pod_returns, pd.DataFrame) else align_returns(pod_returns)
+    panel = panel.sort_index()
+
+    # tier 1 — per-pod drawdown stop-out (causal, latched kill)
+    stop = pd.DataFrame(
+        {c: pod_stopout(panel[c], limits) for c in panel.columns}, index=panel.index
+    )
+    # dynamic capital by trailing Sharpe (causal), then cut by the stop-out
+    base = rolling_sharpe_weights(panel, window=window, periods_per_year=periods_per_year)
+    effective = base * stop
+    # tier 2 — firm-aggregate gross cap (only ever de-levers)
+    effective = cap_gross(effective, max_gross=max_gross)
+
+    firm_return = (effective * panel).sum(axis=1, min_count=1)
+    return AllocationResult(firm_return=firm_return, weights=effective, stopout=stop)
