@@ -12,6 +12,8 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
 - `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return.
 - `kelly`: growth-optimal (Kelly) leverage — `f* = Σ⁻¹μ`, fractional Kelly for drawdown
   control, and the achievable log-growth rate itself.
+- `dynamic_trading`: Garleanu-Pedersen cost-aware trading — the derived trade rate, the
+  alpha-decay aim scaling, and the "aim in front, trade partially" position recursion.
 """
 
 from quant.portfolio.allocation import (
@@ -39,6 +41,11 @@ from quant.portfolio.construction import (
     vol_target,
 )
 from quant.portfolio.covariance import ledoit_wolf_cov, portfolio_vol, sample_cov
+from quant.portfolio.dynamic_trading import (
+    gp_aim_scale,
+    gp_position_path,
+    gp_trade_rate,
+)
 from quant.portfolio.factor_risk import (
     FactorExposure,
     beta_hedge,
@@ -62,6 +69,9 @@ __all__ = [
     "effective_number_of_bets",
     "expected_shortfall",
     "factor_exposures",
+    "gp_aim_scale",
+    "gp_position_path",
+    "gp_trade_rate",
     "gross_exposure",
     "hierarchical_risk_parity",
     "kelly_fraction",
