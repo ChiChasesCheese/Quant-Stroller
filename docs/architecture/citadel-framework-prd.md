@@ -193,9 +193,10 @@ shipped on the same branch: the **pod-replacement lifecycle** (`PodRiskLimits(re
 (`construction.cap_weights` + `allocate(max_weight=…)`) — the single-pod limit a central risk
 desk imposes (Kakushadze's bound-each-alpha step), and the **bounded-regression alpha blend**
 (`construction.bounded_max_sharpe`: shrinkage covariance → max-Sharpe → bounded, long-by-default
-weights — the WorldQuant breadth layer at the signal level). Remaining open items in
-`research/BACKLOG.md`: a causal rolling wrapper around the static blend, and wiring
-reconciliation into the ledger once a live feed exists.
+weights — the WorldQuant breadth layer at the signal level) and its **deployable causal
+wrapper** (`construction.rolling_alpha_blend`: re-estimates the bounded blend every
+`rebalance` bars from a trailing window, lagged so it never looks ahead). Remaining open item
+in `research/BACKLOG.md`: wiring reconciliation into the ledger once a live feed exists.
 
 Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,

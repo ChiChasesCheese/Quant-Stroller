@@ -11,6 +11,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from quant.portfolio.covariance import ledoit_wolf_cov, sample_cov
+from quant.portfolio.sleeves import align_returns
+
 
 def turnover_blend(target: pd.DataFrame, *, lam: float = 0.5) -> pd.DataFrame:
     """Blend each date's target weights toward the previously held book to cut turnover.
@@ -181,3 +184,37 @@ def bounded_max_sharpe(
     if total <= 0.0:
         return pd.Series(0.0, index=expected_returns.index)
     return cap_weights(w / total, bound=max_weight)
+
+
+def rolling_alpha_blend(
+    returns: dict[str, pd.Series],
+    *,
+    window: int,
+    max_weight: float = 1.0,
+    long_only: bool = True,
+    shrinkage: bool = True,
+    rebalance: int = 21,
+) -> pd.Series:
+    """Deployable (causal) bounded-regression alpha blend on a trailing window.
+
+    The causal counterpart to :func:`bounded_max_sharpe`: every ``rebalance`` bars it
+    re-estimates the bounded max-Sharpe weights from the trailing ``window`` of alpha returns
+    (excluding the current bar) and holds them between rebalances, so the weight applied on
+    date t uses only returns observed before t — no look-ahead, no hand-slicing. ``shrinkage``
+    picks Ledoit-Wolf vs the raw sample covariance (shrinkage is the right default over many
+    alphas with limited history). Returns the blended daily return series; the warmup before
+    the first full ``window`` is flat (no weights estimated yet).
+    """
+    panel = align_returns(returns)
+    cols = panel.columns
+    weights = np.zeros((len(panel), len(cols)), dtype=float)
+    last_w = np.zeros(len(cols), dtype=float)
+    for i in range(len(panel)):
+        if i >= window and (i - window) % rebalance == 0:
+            trailing = panel.iloc[i - window : i]  # rows i-window..i-1 -> excludes today
+            cov = ledoit_wolf_cov(trailing) if shrinkage else sample_cov(trailing)
+            w = bounded_max_sharpe(trailing.mean(), cov, max_weight=max_weight, long_only=long_only)
+            last_w = w.reindex(cols).fillna(0.0).to_numpy(dtype=float)
+        weights[i] = last_w
+    blended = (panel.to_numpy(dtype=float) * weights).sum(axis=1)
+    return pd.Series(blended, index=panel.index)
