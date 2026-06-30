@@ -89,12 +89,12 @@ print(result.verdict)      # PASS 或 REJECT
 
 它自动跑四道闸门(防泄漏 / 数据质量 / Deflated Sharpe / 拥挤),任何一道 blocking 闸门没过就 REJECT,并把这次运行写进 ledger。**为什么需要这些闸门** → [为什么回测会撒谎](why-backtests-lie.md);**怎么动手用** → [跑一个实验](../guides/run-an-experiment.md)。
 
-## 两个回测引擎(给同一个 Strategy 用)
+## 两个回测引擎(双闸:`true AND true`)
 
-- **`VectorEngine`**:向量化的 purged/embargo 研究引擎,所有统计闸门的家(DSR/PBO/防泄漏);`session_aware=True` 跑日内
-- **`NautilusEngine`**(基于 NautilusTrader):事件驱动、execution-realistic,真实成交/滑点/手续费
+- **`VectorEngine`**(向量化研究引擎):purged/embargo OOS + 所有统计闸门的家(防泄漏 / Deflated Sharpe / 拥挤 / DSR·PBO),答"edge 统计上真不真";`session_aware=True` 跑日内。
+- **`NautilusEngine`**(基于 NautilusTrader,可选 `[nautilus]` extra):事件驱动、execution-realistic,真实撮合/滑点/佣金,答"扛不扛得住真实成交"。
 
-两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的结果。一个策略只有**同时**过研究闸门(边际是否统计显著)和执行闸门(是否扛得住真实成交)才算 confirmed —— 见 [Citadel 式框架 PRD](../architecture/citadel-framework-prd.md) 的两闸门 funnel。
+策略只有**同时**过研究闸门和执行闸门(即 `quant.experiment.promote` 的两闸 funnel)才算 confirmed —— 见 [Citadel 式框架 PRD](../architecture/citadel-framework-prd.md)。两者都返回带 `.equity`(权益曲线)和 `.summary()`(sharpe/回撤等)的 `BacktestResult`。(早期的 `VBTEngine`/`BTEngine` 已在引擎收敛中退役。)
 
 ## 配置是文件驱动的
 

@@ -37,7 +37,7 @@ Implementation details:
     ``lookback_days=365`` in that case.
   - The rank/selection happens at each rebalance date; between
     rebalances, weights don't change (drift ignored for simplicity —
-    vectorbt's cash_sharing handles the re-balancing execution).
+    the backtest engine handles the re-balancing execution).
   - ``safe_asset`` must be one of the columns in the close panel.
   - No vol targeting or per-asset regime filter here — simplicity is the
     point. The absolute-momentum gate is the only risk control.

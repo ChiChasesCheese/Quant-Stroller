@@ -53,9 +53,10 @@ flowchart TD
     end
 
     CLI --> EXP & STR
-    EXP --> OOS --> BS
+    EXP --> VEC --> BS
     EXP --> COST
     STR --> VEC & NAU --> BS
+    STR -.strategy_signal_fn / portfolio_signal_fn.-> EXP
     FAC -.极少用.-> STR
     DS --> BS
     FUN --> Q
