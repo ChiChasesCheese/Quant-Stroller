@@ -96,3 +96,29 @@ def combinatorial_purged_split(
             )
         )
     return splits
+
+
+def reconstruct_cpcv_paths(
+    index: pd.DatetimeIndex,
+    splits: list[CombinatorialSplit],
+    oos_by_split: list[pd.Series],
+) -> list[pd.Series]:
+    """Stitch per-split OOS pieces into the ``C(N-1, k-1)`` CPCV backtest paths (AFML ch.12).
+
+    ``combinatorial_purged_split`` returns the splits; running a strategy through each gives one
+    out-of-sample series per split (``oos_by_split``, parallel to ``splits``, each indexed by that
+    split's ``test`` dates). Each contiguous group is tested in exactly ``C(N-1, k-1)`` splits, so
+    assigning the j-th of those splits to path j — for every group — yields that many distinct
+    full-timeline paths, each covering the whole sample exactly once. The spread of a metric (e.g.
+    Sharpe) across the returned paths is the distribution a robust PBO / Deflated Sharpe wants,
+    instead of a single fragile number."""
+    n_groups = 1 + max(g for s in splits for g in s.test_groups)
+    group_dates = [index[pos] for pos in np.array_split(np.arange(len(index)), n_groups)]
+    # for each group, the splits that tested it (in split order) — each list has length C(N-1,k-1)
+    splits_of = [[i for i, s in enumerate(splits) if g in s.test_groups] for g in range(n_groups)]
+    n_paths = len(splits_of[0])
+    paths: list[pd.Series] = []
+    for j in range(n_paths):
+        pieces = [oos_by_split[splits_of[g][j]].reindex(group_dates[g]) for g in range(n_groups)]
+        paths.append(pd.concat(pieces).sort_index())
+    return paths

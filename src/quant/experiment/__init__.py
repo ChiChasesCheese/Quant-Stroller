@@ -43,6 +43,7 @@ from quant.experiment.splits import (
     combinatorial_purged_split,
     n_backtest_paths,
     purged_embargo_split,
+    reconstruct_cpcv_paths,
 )
 from quant.experiment.stats import (
     HaircutResult,
@@ -79,6 +80,7 @@ __all__ = [
     "promote",
     "purged_embargo_split",
     "reconcile",
+    "reconstruct_cpcv_paths",
     "record",
     "run_experiment",
     "scoreboard",

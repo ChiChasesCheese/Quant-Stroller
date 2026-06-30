@@ -56,6 +56,8 @@ combinatorial_purged_split(index, *, n_groups=6, n_test_groups=2, embargo) -> li
 # CPCV(AFML ch.12):C(N,k) 切分,把 OOS 变成 C(N-1,k-1) 条路径分布
 # CombinatorialSplit(train, test, test_groups)
 n_backtest_paths(n_groups, n_test_groups) -> int   # = C(N-1, k-1),CPCV 重建的路径数
+reconstruct_cpcv_paths(index, splits, oos_by_split) -> list[pd.Series]
+# 把每个切分的 OOS 片段拼回 C(N-1,k-1) 条全样本路径(每条覆盖全样本一次)→ 指标分布喂 PBO/DSR
 ```
 
 ## `quant.experiment.ledger`
