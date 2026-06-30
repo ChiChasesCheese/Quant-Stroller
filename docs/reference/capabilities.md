@@ -24,6 +24,7 @@
 |---|---|---|
 | `alpha.features` | **深 Feature 模块** —— 横截面变换,因果内建 | `cs_zscore` / `cs_rank` / `neutralize` / `winsorize` / `lag` |
 | `alpha.breadth` | **主动管理基本定律**(Grinold-Kahn `IR = TC·IC·√Breadth`)—— 把"多个弱、低相关信号"的广度哲学量化:IC=预测力、Breadth=独立下注数、TC=约束后还剩多少 ideal 组合(实现效率) | `information_coefficient` / `transfer_coefficient` / `fundamental_law` |
+| `alpha.forecast` | **Grinold 预测精化**("alpha = vol · IC · score"):把原始信号变成可喂给优化器的预期收益 —— 信号→预测→组合的桥(IC=0 则视图为平) | `grinold_forecast` |
 | `alpha.orthogonalize` | **信号正交化**(组合前去相关,免重复下注同一笔):对称(Löwdin/ZCA,顺序无关、最贴近原信号)+ Gram-Schmidt(逐个残差化,顺序相关)。区别于 `correlation_penalty`(只降权,不变换信号本身) | `symmetric_orthogonalize` / `gram_schmidt_orthogonalize` |
 | `alpha.decay` | **alpha 衰减估计**:OU/AR(1) 半衰期(信号自身持久度,`mean_reversion_speed`=`-ln(rho)` 正是 G-P 要的 `phi`)+ **IC 衰减曲线**(预测力随持有期 h 的衰减 → 自然持有期),区别于信号自相关 | `half_life` / `mean_reversion_speed` / `ic_decay_profile` |
 | `model.combine` | 把多个特征 OOS-因果组合成一个分数(横截面) | `equal_weight` / `ic_weight` / `rolling_ridge` |

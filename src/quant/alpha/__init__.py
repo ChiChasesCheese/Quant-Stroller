@@ -6,6 +6,7 @@ from quant.alpha.breadth import (
 )
 from quant.alpha.decay import half_life, ic_decay_profile, mean_reversion_speed
 from quant.alpha.features import cs_rank, cs_zscore, lag, neutralize, winsorize
+from quant.alpha.forecast import grinold_forecast
 from quant.alpha.orthogonalize import (
     gram_schmidt_orthogonalize,
     symmetric_orthogonalize,
@@ -21,6 +22,7 @@ __all__ = [
     "cs_zscore",
     "fundamental_law",
     "gram_schmidt_orthogonalize",
+    "grinold_forecast",
     "half_life",
     "ic_decay_profile",
     "information_coefficient",
