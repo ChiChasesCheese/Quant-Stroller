@@ -34,8 +34,12 @@ flowchart TD
         STR["Strategy ABC(单标的:signals→entries/exits)"]
         FAC["Factor ABC(浅,几乎没人用)"]
     end
-    subgraph BT["回测层"]
-        VBT["VBTEngine"]; BTE["BTEngine"]; OOS["_oos_returns(harness 自带)"]
+    subgraph BT["回测层(正典两引擎)"]
+        VEC["VectorEngine(研究+闸门)"]; NAU["NautilusEngine(执行保真)"]; OOS["oos_returns(VectorEngine)"]
+    end
+    subgraph PORT["组合/风控层(Citadel 式 pod book)"]
+        ALLOC["allocate:两层风控(回撤止损+relock)+按夏普分配+去相关+每pod/全书封顶"]
+        FR["beta_hedge:因子中和"]; GB["gate_book:整书过统计闸门"]; RC["reconcile:实盘对账"]
     end
     subgraph DATA["数据层(最深、最健康)"]
         DS["DataSource(yf/ccxt/alpaca/yahoo)"]
@@ -51,12 +55,17 @@ flowchart TD
     CLI --> EXP & STR
     EXP --> OOS --> BS
     EXP --> COST
-    STR --> VBT & BTE --> BS
+    STR --> VEC & NAU --> BS
     FAC -.极少用.-> STR
     DS --> BS
     FUN --> Q
     CLI --> ROUT --> RISK
+    CLI --> ALLOC
+    FR --> ALLOC --> GB --> EXP
+    ALLOC -.上线后.-> RC
 ```
+
+> **组合/风控层**(`quant.portfolio.allocation` / `factor_risk` + `quant.experiment.book` / `reconcile`)是后来按 Citadel 多 pod 平台方法论补的一整层:把很多独立 sleeve 拼成一本书(中央两层风控 + 动态资金 + 去相关 + 封顶),再让**整本书**过同一套统计闸门,上线后用 `reconcile` 盯 alpha 衰减。零基础讲解见 [多策略平台(pod 机制)](../concepts/citadel-multi-pod-platform.md);工程细节 + 设计图 + API/类定义见 [Pod book](citadel-pod-book.md);蓝图见 [Citadel 式框架 PRD](citadel-framework-prd.md)。
 
 ## seam 健康地图(本剖析的核心结论)
 
@@ -74,6 +83,8 @@ flowchart TD
 | `registry` 🔧 | `data/registry.py` | 已接入 `ingest` | — | 集中 | ✅ **已接线**:`default_source_for` 走注册表,孤儿消除 |
 | `Strategy` | `strategy/base.py` + `strategy/adapter.py` 🔧 | 多(12 个策略) | 中 | 集中 | ✅ **两个世界已桥接**:`strategy_signal_fn` 把单标的策略编译成横截面 SignalFn,legacy 策略也能过 4 道闸门 |
 | `Factor` | `alpha/base.py` | ~1 | **浅** | **只是挪走** | ⏳ 仍在,但新研究改用深 `Feature` 模块;`Factor` 可后续退役 |
+| 中央风控/资金分配 🔧 | `portfolio/allocation.py` | 1 层(pod book) | 深 | 集中 | ✅ **新增一层**:每 pod 回撤止损(relock 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶,纯因果、输出可直接过闸门 |
+| 书级闸门 + 对账 🔧 | `experiment/book.py` `experiment/reconcile.py` | — | 深 | 集中 | ✅ **新增**:`gate_book` 把统计闸门用在整本书、落 ledger;`reconcile` 盯实盘 vs 纸面 alpha 衰减 |
 
 ## 三个最大的摩擦(详见 [优化/高级架构](advanced.md))
 
