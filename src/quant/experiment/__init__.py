@@ -50,9 +50,11 @@ from quant.experiment.stats import (
     breakeven_sharpe,
     expected_max_sharpe,
     haircut_sharpe,
+    lo_annualized_sharpe,
     max_trials,
     minimum_backtest_length,
     probabilistic_sharpe_ratio,
+    sharpe_annualization_factor,
 )
 
 __all__ = [
@@ -71,6 +73,7 @@ __all__ = [
     "expected_max_sharpe",
     "gate_book",
     "haircut_sharpe",
+    "lo_annualized_sharpe",
     "load_ledger",
     "max_trials",
     "minimum_backtest_length",
@@ -84,6 +87,7 @@ __all__ = [
     "record",
     "run_experiment",
     "scoreboard",
+    "sharpe_annualization_factor",
     "sweep",
     "sweep_and_pbo",
 ]

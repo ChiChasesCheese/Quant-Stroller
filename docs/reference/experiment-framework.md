@@ -38,6 +38,9 @@ crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
 ```python
 probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0.0, skew=0.0, kurt=3.0) -> float
 expected_max_sharpe(n_trials, trials_sr_std) -> float
+# Lo(2002)序列相关修正的年化(naive √q 假设 iid;正自相关→真年化 Sharpe 更低):
+sharpe_annualization_factor(returns, q) -> float   # η(q)=q/√(q+2Σ(q-k)ρ_k);iid→√q
+lo_annualized_sharpe(returns, q) -> float          # 周期 Sharpe × η(q)
 # 反推门槛三条腿(固定两轴解第三轴):
 breakeven_sharpe(n_trials, n_obs, *, min_prob=0.95, periods_per_year=252) -> float   # 解 Sharpe(不可达→inf)
 max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000) -> int     # 解 N

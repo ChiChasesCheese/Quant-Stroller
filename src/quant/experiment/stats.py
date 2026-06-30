@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 from scipy.optimize import brentq
 from scipy.stats import norm
 
@@ -72,6 +73,49 @@ def haircut_sharpe(
         return HaircutResult(0.0, 1.0, p_adj, t_adj)
     ratio = min(max(1.0 - surviving / observed_sr, 0.0), 1.0)
     return HaircutResult(float(surviving), float(ratio), p_adj, t_adj)
+
+
+def sharpe_annualization_factor(returns: pd.Series, q: int) -> float:
+    """Lo's (2002) serial-correlation-aware Sharpe annualization factor ``eta(q)``.
+
+    ``eta(q) = q / sqrt(q + 2 * sum_{k=1}^{q-1} (q-k) rho_k)``, where ``rho_k`` are the sample
+    autocorrelations of ``returns``. Multiplying a per-period Sharpe by ``eta(q)`` gives the
+    annualized Sharpe *correctly* under autocorrelation — unlike the naive ``sqrt(q)``, which
+    assumes i.i.d. returns. Positive autocorrelation (a persistent/trending strategy) makes
+    ``eta(q) < sqrt(q)`` (the q-period variance exceeds ``q`` times the single-period variance, so
+    the naive number overstates the Sharpe); negative autocorrelation makes it larger. Reduces to
+    ``sqrt(q)`` for i.i.d. returns and to ``1`` at ``q = 1``. (It estimates ``q-1`` autocorrelations,
+    so use a sample with ``n >> q``; for large ``q`` on a short sample the estimate is noisy.)"""
+    x = returns.dropna().to_numpy(dtype=float)
+    n = x.size
+    if n < 2 or q < 1:
+        return float("nan")
+    xc = x - x.mean()
+    c0 = float(xc @ xc)
+    if c0 <= 0.0:
+        return float("nan")
+    acc = 0.0
+    for k in range(1, q):
+        if k >= n:
+            break
+        rho_k = float(xc[:-k] @ xc[k:]) / c0
+        acc += (q - k) * rho_k
+    denom = max(q + 2.0 * acc, 1e-12)  # = Var(q-sum)/Var(single); guard sample negativity
+    return float(q / np.sqrt(denom))
+
+
+def lo_annualized_sharpe(returns: pd.Series, q: int) -> float:
+    """Annualized Sharpe corrected for serial correlation (Lo 2002): per-period Sharpe times
+    :func:`sharpe_annualization_factor`. ``q`` is the number of periods per year (e.g. 252 for
+    daily, 12 for monthly). ``NaN`` for a constant / degenerate return series."""
+    x = returns.dropna()
+    if len(x) < 2 or x.nunique() <= 1:  # constant series -> undefined Sharpe
+        return float("nan")
+    sd = float(x.std(ddof=1))
+    if sd <= 0.0:
+        return float("nan")
+    periodic = float(x.mean()) / sd
+    return periodic * sharpe_annualization_factor(x, q)
 
 
 def minimum_backtest_length(n_trials: int, sr: float, *, periods_per_year: float = 1.0) -> float:
