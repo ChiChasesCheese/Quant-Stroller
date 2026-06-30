@@ -62,7 +62,7 @@
 
 > 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](#给执行-agent-的关键教训读题前先内化)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
 
-- [ ] **债券 carry / term premium sleeve(新资产类别,P1)** —— 曲线陡时做多长久期吃 term premium + roll-down。代理:TLT/IEF(或 FRED 收益率曲线斜率,免费,`research/fx_carry_e2e.py` 的 FRED 拉取可复用)。**配置价值在危机响应**:和股票部分相关、危机里通常**正**(避险资金涌入国债 → 利率下行 → 长久期价格大涨)。**但 2022 是反面教材**(利率暴力上行,久期把你割惨,TLT -30%+)→ 必须实测 2022,别只看 2008/2020。属危机里"有时凸有时崩"的中间型,定位卫星。
+- [x] **~~债券 carry / term premium sleeve~~ → 部分实现为 `defensive_rp` (2026-06-30 DONE, branch `agent/strategy-2026-06-30-defensive-rp`)**：单独的"长 TLT when curve steep"在 22 年里只 Sharpe 0.10/CAGR 0%、2022 -33%（TLT 本身被 8% Sharpe 拉死），无法 standalone。**但把 TLT 装进 3-腿 inverse-vol 篮子（GLD+TLT+XLU = 黄金/久期/防守股，三个宏观正交的对冲）就过线**：OOS Sharpe 0.65 / MaxDD -23% / corr(SPY) 0.22 / 2008 +7.9% / 2022 -11.5%（< SPY -19.5%）、5bps→20bps cost 几乎不掉（0.65→0.64）、5-fold worst -0.11（轻度负）。通过 (I)2+(II)，DSR P=0.76 FAIL（n_trials=6 诚实折扣，与多资产 book 同档）。详见 `research/defensive_rp.md`。**这是 repo 首个"基本面/宏观正交"的 ship-able 分散卫星**，下一步丢进 multi_asset_book 作第 6 个 sleeve，预计能拉 book 的负偏 + DSR。
 - [ ] **商品 carry sleeve(新资产类别,P2 / data-gated)** —— 做多 backwardation、做空 contango,吃展期收益(roll yield),和现货涨跌相对独立 → **和股/债低相关**(真分散,不是 dollar-neutral 机械低相关)。**数据瓶颈**:需期货曲线(近月/远月或连续合约),raw.githubusercontent 无现成镜像 → data-gated,先解决数据源(或商品 ETF 代理 + 标注代理误差)。
 - [ ] **国际 / EM 股票质量(P2 / data-gated)** —— 高 ROE、低杠杆、稳盈利,但**用 Novy-Marx 毛利润率(毛利/总资产)而非 ROE**(ROE 易被杠杆污染,小盘上实测赌反了,见 `fundamentals_smallcap.py`)。逻辑:美股质量被套利干净,海外/EM 覆盖薄、可能还有残值。需更广 universe(海外股票 EOD)→ data-gated,等多名股票 OHLC 源(类似 C7/C8 解锁路径)。EM 注意 risk-off 里整体被抛售。
 - [ ] **慢定方向 + 快日内分层 overlay(选项 3,中长期 / data-gated)** —— 在现有 TSMOM / FX value sleeve 上挂一个**日内层**:慢层每日输出 `{方向 sign, 风险预算 budget}`,快层只在 `budget` 内、`sign` 方向上做日内信号(**方向围栏**:不准净反向)。机制/文献/落地骨架见 [`docs/deep/slow-fast-layering.md`](../docs/deep/slow-fast-layering.md)(arXiv 2502.04284 / 2112.02944 / 2508.02356;小资金时快信号值得当独立 alpha)。**两个硬约束**:① 日内回测扣真实点差+滑点+2×成本仍为正、过 DSR、fill 不许用未来 tick(日内 lookahead 能让伪策略看起来 Sharpe 5);② intraday 历史深度是真瓶颈(Yahoo 1min 仅近 7 天)→ 依赖下方 R2 intraday 持久化落地后才能前向累积。**先做 R2,再做这个。**
@@ -75,6 +75,7 @@
 ## DONE（已落地到 main，shippable）
 
 - **bb_reversion**（PR #1，已 merge）—— regime-conditioned Bollinger 均值回归。目前唯一真正进 main 的新策略。
+- **defensive_rp** (2026-06-30, PR pending on branch `agent/strategy-2026-06-30-defensive-rp`) —— inverse-vol on GLD+TLT+XLU (gold/duration/utilities,3 个宏观正交的对冲)。**通过 (I)2+(II)**: basket OOS Sharpe 0.65 net @ 5bps,MaxDD -23%,corr(SPY) 0.22,2008 +7.9% / 2020 +15.3% / 2022 -11.5% (报告,不掩盖),5bps→20bps cost 几乎不掉 (0.65→0.64),5-fold worst -0.11 (轻度,非灾难)。22 年样本 + 12 单元测试 + e2e。DSR P=0.76 (n_trials=6 诚实折扣) ——与 multi-asset book 同档,补 book 缺的"零股票 beta 防守腿"。
 - （main 上原有 12 个：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, sma_crossover, grid）
 
 ---
