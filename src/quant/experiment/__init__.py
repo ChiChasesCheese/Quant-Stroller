@@ -24,6 +24,7 @@ see ``docs/concepts/multiple-testing.md``.
 
 from __future__ import annotations
 
+from quant.experiment.book import BookResult, book_diversification_gate, gate_book
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
@@ -34,6 +35,7 @@ from quant.experiment.promotion import (
     confirmed,
     promote,
 )
+from quant.experiment.reconcile import ReconcileResult, reconcile
 from quant.experiment.search import best, sweep, sweep_and_pbo
 from quant.experiment.stats import (
     breakeven_sharpe,
@@ -43,18 +45,23 @@ from quant.experiment.stats import (
 )
 
 __all__ = [
+    "BookResult",
     "Candidate",
     "GateOutcome",
     "PromotionResult",
+    "ReconcileResult",
     "best",
+    "book_diversification_gate",
     "breakeven_sharpe",
     "confirmed",
     "expected_max_sharpe",
+    "gate_book",
     "load_ledger",
     "max_trials",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",
     "promote",
+    "reconcile",
     "record",
     "run_experiment",
     "scoreboard",

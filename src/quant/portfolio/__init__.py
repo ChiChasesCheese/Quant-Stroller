@@ -1,25 +1,59 @@
-"""Portfolio construction + market-risk models.
+"""Portfolio construction + market-risk models + the Citadel-style pod book.
 
 Pure, causal functions on (dates x tickers) return panels and (tickers x tickers)
 covariance matrices. No look-ahead: every estimate at date t uses only data <= t.
 
 - `covariance`: sample / Ledoit-Wolf shrinkage covariance, portfolio volatility.
-- `construction`: vol-targeting, risk parity, mean-variance, turnover blending.
+- `construction`: vol-targeting, risk parity, mean-variance, turnover blending, the
+  bounded-weight concentration cap + the bounded-regression alpha blend (static & rolling).
+- `allocation`: the central two-tier risk + dynamic capital-allocation "pod book"
+  (`allocate`) — per-pod drawdown stop-out (with `relock` replacement), Sharpe-keyed +
+  de-correlated capital, per-pod + firm-gross caps. See `docs/architecture/citadel-pod-book.md`.
+- `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return.
 """
 
+from quant.portfolio.allocation import (
+    AllocationResult,
+    PodRiskLimits,
+    allocate,
+    cap_gross,
+    correlation_penalty,
+    gross_exposure,
+    net_exposure,
+    pod_stopout,
+    rolling_sharpe_weights,
+)
 from quant.portfolio.construction import (
+    bounded_max_sharpe,
+    cap_weights,
     mean_variance,
     risk_parity,
+    rolling_alpha_blend,
     turnover_blend,
     vol_target,
 )
 from quant.portfolio.covariance import ledoit_wolf_cov, portfolio_vol, sample_cov
+from quant.portfolio.factor_risk import beta_hedge, rolling_beta
 
 __all__ = [
+    "AllocationResult",
+    "PodRiskLimits",
+    "allocate",
+    "beta_hedge",
+    "bounded_max_sharpe",
+    "cap_gross",
+    "cap_weights",
+    "correlation_penalty",
+    "gross_exposure",
     "ledoit_wolf_cov",
     "mean_variance",
+    "net_exposure",
+    "pod_stopout",
     "portfolio_vol",
     "risk_parity",
+    "rolling_alpha_blend",
+    "rolling_beta",
+    "rolling_sharpe_weights",
     "sample_cov",
     "turnover_blend",
     "vol_target",
