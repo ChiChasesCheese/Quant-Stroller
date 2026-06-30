@@ -47,6 +47,20 @@ nav:
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md
       - G10 FX value: ideas/fx-value.md
+  - 100 个量化方向(学习目录):
+      - 总览(方法论 + 怎么读): catalog/index.md
+      - "1 · 趋势与动量": catalog/01-momentum-trend.md
+      - "2 · 价值与均值回归": catalog/02-value-reversion.md
+      - "3 · Carry(套息)": catalog/03-carry.md
+      - "4 · 低风险与质量": catalog/04-lowrisk-quality.md
+      - "5 · 规模与流动性": catalog/05-size-liquidity.md
+      - "6 · 波动率与期权": catalog/06-volatility-options.md
+      - "7 · 事件驱动与基本面": catalog/07-event-fundamental.md
+      - "8 · 微观结构与日内": catalog/08-microstructure-intraday.md
+      - "9 · 宏观与跨资产": catalog/09-macro-crossasset.md
+      - "10 · 另类数据与机器学习": catalog/10-altdata-ml.md
+      - "11 · 组合构造与风险管理": catalog/11-portfolio-risk.md
+      - "12 · 加密与 DeFi": catalog/12-crypto-defi.md
   - 深入理解 quant:
       - 总览(学习路径): deep/index.md
       - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
