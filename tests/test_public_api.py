@@ -32,6 +32,14 @@ def test_portfolio_public_api() -> None:
         assert callable(getattr(pkg, name))  # actually importable, not just listed
 
 
+def test_execution_public_api() -> None:
+    pkg = importlib.import_module("quant.execution")
+    expected = {"optimal_execution_trajectory", "ExecutionSchedule"}
+    assert expected <= set(pkg.__all__)
+    for name in expected:
+        assert getattr(pkg, name) is not None
+
+
 def test_experiment_public_api() -> None:
     pkg = importlib.import_module("quant.experiment")
     expected = {
