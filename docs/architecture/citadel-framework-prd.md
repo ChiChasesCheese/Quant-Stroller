@@ -181,8 +181,9 @@ explicit "future bar cannot move today's decision" test.
    gate + a real-diversification check (the statistical kill applied to the book).
 6. ✅ **EPIC B2** — `correlation_penalty` + `allocate(decorrelate=True)`: capital tilts toward
    pods that diversify the book, away from redundant ones (de-correlation as the product).
-7. **EPIC A5** — factor-exposure budgeting (trim book exposure to a supplied factor panel). *(next)*
-8. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
+7. ✅ **EPIC A5** — `quant.portfolio.factor_risk` (`rolling_beta`, `beta_hedge`): neutralize a
+   book's broad factor exposure, keeping the idiosyncratic return (Citadel's construction goal).
+8. **EPIC D** — sim-vs-live reconciliation / drift (deferred until a live feed exists). *(next)*
 
 Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,
