@@ -179,8 +179,10 @@ explicit "future bar cannot move today's decision" test.
    site ([the pod book](citadel-pod-book.md)); stale engine names in the data-flow concept fixed.
 5. ✅ **EPIC C** — `gate_book` runs a book's combined firm return through the deflated-Sharpe
    gate + a real-diversification check (the statistical kill applied to the book).
-6. **EPIC B2 / A5** — correlation-penalty allocation + factor-exposure budgeting. *(next)*
-7. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
+6. ✅ **EPIC B2** — `correlation_penalty` + `allocate(decorrelate=True)`: capital tilts toward
+   pods that diversify the book, away from redundant ones (de-correlation as the product).
+7. **EPIC A5** — factor-exposure budgeting (trim book exposure to a supplied factor panel). *(next)*
+8. **EPIC D** — reconciliation/drift (deferred until a live feed exists).
 
 Implemented modules: [`quant.portfolio.allocation`](citadel-pod-book.md) (`PodRiskLimits`,
 `pod_stopout`, `gross_exposure`/`net_exposure`/`cap_gross`, `rolling_sharpe_weights`,

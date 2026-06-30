@@ -132,6 +132,28 @@ def rolling_sharpe_weights(
     return weights.shift(1)
 
 
+def correlation_penalty(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
+    """Causal per-pod multiplier in [0, 1] that down-weights a pod redundant with the book.
+
+    De-correlation is the product: a pod whose returns mirror the rest of the book adds no
+    diversification and is penalized toward 0; an independent pod keeps its full weight (1).
+    The penalty on date t is ``1 - mean_j |corr(i, j)|`` over the other pods j, estimated
+    from a trailing ``window`` and lagged one day, so it never looks ahead. With fewer than
+    two pods there is nothing to de-correlate against and the multiplier is a constant 1.
+    """
+    cols = returns.columns
+    n = len(cols)
+    if n < 2:
+        return pd.DataFrame(1.0, index=returns.index, columns=cols)
+    rc = returns.rolling(window, min_periods=window).corr()
+    absc = rc.abs()
+    # each (date, pod) row sums |corr| over all pods incl. self (=1); drop the self term
+    mean_abs = (absc.sum(axis=1) - 1.0) / (n - 1)
+    panel = mean_abs.unstack().reindex(columns=cols)  # (date x pod) mean abs correlation
+    penalty = (1.0 - panel).clip(lower=0.0, upper=1.0)
+    return penalty.shift(1)
+
+
 def allocate(
     pod_returns: dict[str, pd.Series] | pd.DataFrame,
     *,
@@ -139,13 +161,16 @@ def allocate(
     limits: PodRiskLimits = _DEFAULT_LIMITS,
     max_gross: float = 1.0,
     periods_per_year: int = 252,
+    decorrelate: bool = False,
 ) -> AllocationResult:
     """Run a set of pod return streams through the full two-tier book.
 
     Pipeline (all causal): per-pod drawdown stop-out (tier 1) -> dynamic
     Sharpe-keyed capital weights -> firm-aggregate gross cap (tier 2) -> aggregate
     book return. ``pod_returns`` may be a ``{name: return_series}`` mapping (inner-joined
-    on common dates) or an aligned return DataFrame.
+    on common dates) or an aligned return DataFrame. With ``decorrelate=True`` the capital
+    weights are additionally tilted by :func:`correlation_penalty` (capital flows to pods
+    that diversify the book, away from redundant ones) before the stop-out and gross cap.
 
     Note: the kill is a permanent latch (a terminated pod never returns), so over a
     long sample a book of volatile pods will steadily lose members — the real platform
@@ -162,6 +187,12 @@ def allocate(
     )
     # dynamic capital by trailing Sharpe (causal), then cut by the stop-out
     base = rolling_sharpe_weights(panel, window=window, periods_per_year=periods_per_year)
+    if decorrelate:
+        # tilt capital toward pods that genuinely diversify the book, then renormalize
+        weighted = base * correlation_penalty(panel, window=window)
+        rs = weighted.sum(axis=1, min_count=1)  # NaN during warmup; 0.0 when nothing scores
+        base = weighted.div(rs, axis=0)
+        base[rs == 0.0] = 0.0
     effective = base * stop
     # tier 2 — firm-aggregate gross cap (only ever de-levers)
     effective = cap_gross(effective, max_gross=max_gross)
