@@ -106,6 +106,10 @@ def breakeven_sharpe(
     trials_sr_std = float(np.sqrt(periods_per_year / n_obs))
     benchmark = expected_max_sharpe(n_trials, trials_sr_std)
     # PSR is monotonic in sr: 0.5 at sr==benchmark, -> 1 above. Bracket and solve.
+    if probabilistic_sharpe_ratio(benchmark + 10.0, n_obs, benchmark) < min_prob:
+        # PSR saturates below min_prob at this sample length (e.g. n_obs == 2): no finite
+        # Sharpe clears the gate, so the breakeven is unreachable rather than a bracket error.
+        return float("inf")
     f = lambda sr: probabilistic_sharpe_ratio(sr, n_obs, benchmark) - min_prob  # noqa: E731
     return float(brentq(f, benchmark, benchmark + 10.0))
 

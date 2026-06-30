@@ -67,6 +67,9 @@ def factor_exposures(returns: pd.Series, factors: pd.DataFrame) -> FactorExposur
     ss_res = float(residual @ residual)
     ss_tot = float(((y - y.mean()) ** 2).sum())
     r_squared = 1.0 - ss_res / ss_tot if ss_tot > 0.0 else 0.0
+    # in-sample OLS with an intercept has R^2 in [0, 1]; clamp away float-noise excursions
+    # (a near-constant return stream makes ss_tot ~ 1e-35 and the ratio blow past the bounds).
+    r_squared = min(max(r_squared, 0.0), 1.0)
     return FactorExposure(
         betas=pd.Series(coef[1:], index=f.columns),
         alpha=float(coef[0]),
