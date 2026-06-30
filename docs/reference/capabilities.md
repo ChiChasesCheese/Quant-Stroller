@@ -31,7 +31,9 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `portfolio.covariance` | 协方差估计(含 **Ledoit-Wolf 收缩**) | `sample_cov` / `ledoit_wolf_cov` / `portfolio_vol` |
-| `portfolio.construction` | 权重构造 | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` |
+| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend**(多 alpha 合成,加权上限 + 因果滚动) | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
+| `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
+| `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露) | `rolling_beta` / `beta_hedge` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
 | `macro.overlay` | **宏观仓位层**:risk-off 降险 gate / **前瞻式 vol target**(实测胜反应式) | `MacroRegimeOverlay` / `MacroVolTarget` |
 
@@ -65,6 +67,9 @@
 | `experiment.splits` | purged + embargo 交叉验证 | `purged_embargo_split` |
 | `experiment.search` | 带 DSR 纪律的参数搜索(`n_trials = 网格大小`,机械计入多重检验) | `sweep` / `best` |
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
+| `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`) | `promote` / `Candidate` / `confirmed` |
+| `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
+| `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率)—— alpha 衰减监控 | `reconcile` / `ReconcileResult` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
 
