@@ -53,8 +53,12 @@ from quant.portfolio.dynamic_trading import (
 )
 from quant.portfolio.factor_risk import (
     FactorExposure,
+    FactorRiskDecomposition,
+    FactorRiskModel,
     beta_hedge,
     factor_exposures,
+    factor_risk_decomposition,
+    fit_factor_risk_model,
     rolling_beta,
 )
 from quant.portfolio.kelly import kelly_fraction, kelly_growth_rate, kelly_weights
@@ -63,6 +67,8 @@ from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 __all__ = [
     "AllocationResult",
     "FactorExposure",
+    "FactorRiskDecomposition",
+    "FactorRiskModel",
     "PodRiskLimits",
     "allocate",
     "beta_hedge",
@@ -75,6 +81,8 @@ __all__ = [
     "expected_shortfall",
     "factor_exposures",
     "factor_model_covariance",
+    "factor_risk_decomposition",
+    "fit_factor_risk_model",
     "gp_aim_scale",
     "gp_position_path",
     "gp_trade_rate",
