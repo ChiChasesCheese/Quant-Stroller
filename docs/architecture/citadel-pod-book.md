@@ -105,6 +105,10 @@ Validates `0 < derisk_drawdown < kill_drawdown`, `derisk_scale ∈ [0, 1)`, and 
 | `weights` | `pd.DataFrame` | per-pod *effective* capital actually held (post stop-out & gross cap) |
 | `stopout` | `pd.DataFrame` | per-pod risk multiplier, for audit |
 
+`gate_book`'s `BookResult.detail` also carries the book-level **tail risk** a central risk
+desk reads alongside the verdict: `var_95` (5% Value-at-Risk) and `es_95` (Expected Shortfall),
+via [`quant.portfolio.risk_metrics`](citadel-framework-prd.md) (`value_at_risk` / `expected_shortfall`).
+
 ### Functions
 
 | signature | returns | contract |
