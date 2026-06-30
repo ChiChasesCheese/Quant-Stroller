@@ -4,7 +4,7 @@ from quant.alpha.breadth import (
     information_coefficient,
     transfer_coefficient,
 )
-from quant.alpha.decay import half_life, mean_reversion_speed
+from quant.alpha.decay import half_life, ic_decay_profile, mean_reversion_speed
 from quant.alpha.features import cs_rank, cs_zscore, lag, neutralize, winsorize
 from quant.alpha.orthogonalize import (
     gram_schmidt_orthogonalize,
@@ -22,6 +22,7 @@ __all__ = [
     "fundamental_law",
     "gram_schmidt_orthogonalize",
     "half_life",
+    "ic_decay_profile",
     "information_coefficient",
     "lag",
     "mean_reversion_speed",
