@@ -14,7 +14,12 @@ Two canonical engines behind the `BacktestEngine` seam:
 gates (`true AND true`)."""
 
 from quant.backtest.engine import BacktestEngine, VectorEngine, session_returns
-from quant.backtest.metrics import BacktestResult, compute_metrics
+from quant.backtest.metrics import (
+    BacktestResult,
+    compute_metrics,
+    martin_ratio,
+    ulcer_index,
+)
 
 
 def engine_for(mode: str = "research", **kwargs: object) -> object:
@@ -37,5 +42,7 @@ __all__ = [
     "VectorEngine",
     "compute_metrics",
     "engine_for",
+    "martin_ratio",
     "session_returns",
+    "ulcer_index",
 ]
