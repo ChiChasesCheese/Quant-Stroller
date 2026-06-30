@@ -113,7 +113,8 @@ Validates `0 < derisk_drawdown < kill_drawdown` and `derisk_scale ∈ [0, 1)`.
 | `net_exposure(weights)` | `pd.Series` | per-date net (`Σw`) — the directional tilt |
 | `cap_gross(weights, *, max_gross=1.0)` | `pd.DataFrame` | scales each date's book **down** so gross ≤ `max_gross`; a book already inside the cap is untouched (never levers up) |
 | `rolling_sharpe_weights(returns, *, window, periods_per_year=252)` | `pd.DataFrame` | causal, lag-1 capital weights ∝ trailing Sharpe (≤0 Sharpe → 0 capital); each row's positive weights sum to 1, or 0 if all pods are non-positive |
-| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
+| `correlation_penalty(returns, *, window)` | `pd.DataFrame` | causal, lag-1 per-pod multiplier in `[0, 1]` = `1 − mean‖corr‖` with the other pods; an independent pod keeps full weight, a redundant one is pushed toward 0 (*de-correlation is the product*) |
+| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False)` | `AllocationResult` | the full pipeline: stop-out → Sharpe weights (× correlation penalty if `decorrelate=True`) → gross cap → book return. `pod_returns` is a `{name: series}` mapping or an aligned DataFrame. |
 
 ## Gating the book — the statistical kill, one level up
 
