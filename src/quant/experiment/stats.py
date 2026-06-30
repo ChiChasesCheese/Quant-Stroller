@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.optimize import brentq
 from scipy.stats import norm
@@ -28,6 +30,48 @@ def expected_max_sharpe(n_trials: int, trials_sr_std: float) -> float:
     a = (1 - _EULER) * norm.ppf(1 - 1.0 / n)
     b = _EULER * norm.ppf(1 - 1.0 / (n * np.e))
     return float(trials_sr_std * (a + b))
+
+
+@dataclass(frozen=True)
+class HaircutResult:
+    """The outcome of a Harvey-Liu multiple-testing haircut: the Sharpe that survives the
+    correction, the fraction of the observed Sharpe it removes (``haircut_ratio`` in [0, 1]),
+    and the Bonferroni-adjusted p-value / t-stat behind it."""
+
+    haircut_sharpe: float
+    haircut_ratio: float
+    adjusted_pvalue: float
+    adjusted_tstat: float
+
+
+def haircut_sharpe(
+    observed_sr: float, n_obs: int, n_tests: int, *, periods_per_year: float = 252.0
+) -> HaircutResult:
+    """Harvey-Liu multiple-testing Sharpe haircut (Bonferroni adjustment).
+
+    Take the observed annualized Sharpe's single-test t-stat (``t = SR·√years``), turn it into
+    a one-sided p-value, Bonferroni-inflate it for ``n_tests`` simultaneous tries, and back the
+    *surviving* Sharpe out of the adjusted t-stat. Unlike the Deflated Sharpe (which deflates by
+    the expected maximum of ``n_tests`` null trials — an order statistic), this is the per-test
+    p-value-correction view from Harvey & Liu, "…and the Cross-Section of Expected Returns".
+
+    The headline both share: the haircut is *nonlinear* — a strong signal keeps most of its
+    Sharpe, a marginal one is cut to nearly zero at the same trial count, so the folk "halve the
+    Sharpe" rule is wrong. ``haircut_ratio`` is the fraction removed (0 = untouched, 1 = the
+    signal does not survive the correction at all). A non-positive observed Sharpe is reported as
+    fully cut. ``periods_per_year`` annualizes the t-stat by the market's real calendar."""
+    if n_obs < 2:
+        return HaircutResult(0.0, 1.0, 1.0, float("-inf"))
+    years = n_obs / periods_per_year
+    tstat = observed_sr * np.sqrt(years)
+    p_single = float(norm.sf(tstat))  # one-sided P(Z > t)
+    p_adj = min(max(int(n_tests), 1) * p_single, 1.0)
+    t_adj = float(norm.isf(p_adj))  # back out the adjusted t-stat (-inf when p_adj == 1)
+    surviving = max(t_adj / np.sqrt(years), 0.0)
+    if observed_sr <= 0.0:
+        return HaircutResult(0.0, 1.0, p_adj, t_adj)
+    ratio = min(max(1.0 - surviving / observed_sr, 0.0), 1.0)
+    return HaircutResult(float(surviving), float(ratio), p_adj, t_adj)
 
 
 def minimum_backtest_length(n_trials: int, sr: float, *, periods_per_year: float = 1.0) -> float:
