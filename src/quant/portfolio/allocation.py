@@ -194,8 +194,12 @@ def correlation_penalty(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
         return pd.DataFrame(1.0, index=returns.index, columns=cols)
     rc = returns.rolling(window, min_periods=window).corr()
     absc = rc.abs()
-    # each (date, pod) row sums |corr| over all pods incl. self (=1); drop the self term
-    mean_abs = (absc.sum(axis=1) - 1.0) / (n - 1)
+    # each (date, pod) row sums |corr| over all pods incl. self (=1); drop the self term and
+    # divide by the number of *valid* (non-NaN) peers — a peer whose correlation is undefined
+    # (e.g. a zero-variance pod over the window) must not dilute the average. A pod with no
+    # valid peers at all yields NaN (it has no measurable redundancy; dropped downstream).
+    valid_peers = absc.notna().sum(axis=1) - 1.0  # non-NaN off-diagonal count (self is notna)
+    mean_abs = (absc.sum(axis=1) - 1.0) / valid_peers.where(valid_peers > 0)
     panel = mean_abs.unstack().reindex(columns=cols)  # (date x pod) mean abs correlation
     penalty = (1.0 - panel).clip(lower=0.0, upper=1.0)
     return penalty.shift(1)
