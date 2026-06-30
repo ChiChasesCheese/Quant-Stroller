@@ -152,6 +152,46 @@ def test_harness_no_market_skips_trade_mode_gate(tmp_path) -> None:  # type: ign
     assert not any(g.name == "trade_mode" for g in res.gates)  # opt-in: no market -> no check
 
 
+def test_harness_market_auto_applies_structure_enforcement(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # Naming a no-short market is the single source: run_experiment auto-applies the same
+    # MarketStructure.enforce on the traded book that you'd otherwise have to pass a second
+    # time as construct=MarketStructure.from_market(...).as_construct(). The realized OOS
+    # returns must be identical to the explicit-construct path (locality: market named once).
+    from quant.core.market_structure import MarketStructure
+
+    bundle = {"close": _panel()}
+    common = dict(family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243)
+    auto = run_experiment(
+        long_short_weights, bundle, market="cn.stock", ledger_root=tmp_path, **common  # type: ignore[arg-type]
+    )
+    explicit = run_experiment(
+        long_short_weights,
+        bundle,
+        ledger_root=tmp_path,
+        construct=MarketStructure.from_market("cn.stock").as_construct(),
+        **common,  # type: ignore[arg-type]
+    )
+    pd.testing.assert_series_equal(auto.detail["oos_returns"], explicit.detail["oos_returns"])
+
+
+def test_harness_market_auto_enforce_keeps_gate_on_intended_direction(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # The auto-enforce must NOT defang the trade_mode guardrail: even though the engine now
+    # trades the enforced (long-only) book, the gate still judges the *intended* L/S direction
+    # and FAILs — otherwise a short-the-bottom A-share factor would silently pass as long-only.
+    res = run_experiment(
+        long_short_weights,
+        {"close": _panel()},
+        family="ls",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+        market="cn.stock",
+    )
+    assert res.verdict == "REJECT"
+    assert any(g.name == "trade_mode" and g.severity.value == "fail" for g in res.gates)
+
+
 def test_harness_annualizes_from_market_calendar(tmp_path) -> None:  # type: ignore[no-untyped-def]
     bundle = {"close": _panel()}
     common = dict(family="m", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
