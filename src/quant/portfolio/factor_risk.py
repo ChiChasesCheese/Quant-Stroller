@@ -101,3 +101,90 @@ def beta_hedge(returns: pd.Series, factor: pd.Series, *, window: int) -> pd.Seri
     the idiosyncratic return. Causal (the beta is lagged one day)."""
     f = factor.reindex(returns.index)
     return returns - rolling_beta(returns, factor, window=window) * f
+
+
+@dataclass(frozen=True)
+class FactorRiskModel:
+    """A fitted structured risk model: asset factor ``loadings`` (B), the ``factor_cov`` (Sigma_F),
+    and per-asset ``specific_var`` (the diagonal D). ``covariance()`` assembles the Barra-style
+    ``Sigma = B Sigma_F B' + D`` (identical to :func:`quant.portfolio.covariance.factor_model_covariance`)."""
+
+    loadings: pd.DataFrame  # N x K
+    factor_cov: pd.DataFrame  # K x K
+    specific_var: pd.Series  # N
+
+    def covariance(self) -> pd.DataFrame:
+        b = self.loadings.to_numpy(dtype=float)
+        sigma = b @ self.factor_cov.to_numpy(dtype=float) @ b.T + np.diag(
+            self.specific_var.to_numpy(dtype=float)
+        )
+        names = self.loadings.index
+        return pd.DataFrame(sigma, index=names, columns=names)
+
+
+def fit_factor_risk_model(
+    asset_returns: pd.DataFrame, factor_returns: pd.DataFrame
+) -> FactorRiskModel:
+    """Fit a :class:`FactorRiskModel` by regressing each asset on the factors (OLS with an
+    intercept): the slopes are the loadings, the residual variance is the specific risk, and the
+    sample factor covariance is ``Sigma_F``. Rows with NaNs are dropped via an inner date join."""
+    aligned = pd.concat([asset_returns, factor_returns], axis=1, join="inner").dropna()
+    a = aligned[asset_returns.columns].to_numpy(dtype=float)
+    f = aligned[factor_returns.columns].to_numpy(dtype=float)
+    t, k = f.shape
+    x = np.column_stack([np.ones(t), f])
+    coef, *_ = np.linalg.lstsq(x, a, rcond=None)
+    resid = a - x @ coef
+    dof = max(t - (k + 1), 1)
+    return FactorRiskModel(
+        loadings=pd.DataFrame(
+            coef[1:].T, index=asset_returns.columns, columns=factor_returns.columns
+        ),
+        factor_cov=pd.DataFrame(
+            np.atleast_2d(np.cov(f, rowvar=False, ddof=1)),
+            index=factor_returns.columns,
+            columns=factor_returns.columns,
+        ),
+        specific_var=pd.Series((resid**2).sum(axis=0) / dof, index=asset_returns.columns),
+    )
+
+
+@dataclass(frozen=True)
+class FactorRiskDecomposition:
+    """A book's variance split into systematic (per-factor) and idiosyncratic risk.
+
+    ``total_variance = factor_variance + specific_variance``; ``factor_fraction`` is the systematic
+    share; ``factor_contributions`` decomposes ``factor_variance`` across the factors (sums to it)."""
+
+    total_variance: float
+    factor_variance: float
+    specific_variance: float
+    factor_fraction: float
+    factor_contributions: pd.Series
+
+
+def factor_risk_decomposition(
+    weights: pd.Series, model: FactorRiskModel
+) -> FactorRiskDecomposition:
+    """Attribute a book's variance to factors vs stock selection (the central-risk view).
+
+    The book's factor exposure is ``B' w``; its systematic variance is the quadratic form through
+    ``Sigma_F`` (decomposed per factor by the marginal contributions ``exposure_i · (Sigma_F·exposure)_i``),
+    and its specific variance is ``Σ_i w_i² · specific_var_i``. ``weights`` is aligned to the model's
+    assets by label (missing → 0). A factor-neutral book (``B' w = 0``) carries ~zero factor risk."""
+    w = weights.reindex(model.loadings.index).fillna(0.0).to_numpy(dtype=float)
+    b = model.loadings.to_numpy(dtype=float)
+    fcov = model.factor_cov.to_numpy(dtype=float)
+    exposure = b.T @ w  # K factor exposures
+    weighted = fcov @ exposure
+    per_factor = exposure * weighted  # marginal factor contributions (sum to factor variance)
+    factor_var = float(exposure @ weighted)
+    specific_var = float((w**2) @ model.specific_var.to_numpy(dtype=float))
+    total = factor_var + specific_var
+    return FactorRiskDecomposition(
+        total_variance=total,
+        factor_variance=factor_var,
+        specific_variance=specific_var,
+        factor_fraction=factor_var / total if total > 0.0 else 0.0,
+        factor_contributions=pd.Series(per_factor, index=model.factor_cov.index),
+    )

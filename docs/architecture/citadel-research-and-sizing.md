@@ -86,6 +86,8 @@ flowchart LR
 | 签名 | 返回 | 契约 |
 |---|---|---|
 | `factor_model_covariance(asset_returns, factor_returns)` | `pd.DataFrame` | Barra 式结构化协方差 `Σ=B·Σ_F·B'+D`(低秩因子+对角特异风险);PSD,name≈obs 时远比样本协方差良态,喂任意优化器 |
+| `fit_factor_risk_model(asset_returns, factor_returns)` | `FactorRiskModel` | 拟合因子风险模型(loadings `B` / `factor_cov` / `specific_var`);`.covariance()` 等于上面的结构化 Σ |
+| `factor_risk_decomposition(weights, model)` | `FactorRiskDecomposition` | 整本书风险归因:总方差 = 各因子贡献(`B'w` 经 `Σ_F`)+ 特异性;`factor_fraction`=系统性占比(中央风控"风险来自哪"视角) |
 | `hierarchical_risk_parity(cov)` | `pd.Series` | HRP(López de Prado):树聚类→拟对角→递归二分,不求逆;退化(零/非有限方差)名降权为 0 |
 | `risk_contributions(weights, cov)` | `pd.Series` | 每仓位占组合方差的份额,加总 = 1(凸划分仅对同号/纯多头成立) |
 | `effective_number_of_bets(weights, cov)` | `float` | 风险贡献的逆赫芬达尔(同号书 ∈ `1..N`) |
@@ -148,6 +150,11 @@ flowchart LR
 | `r_squared` | `float` | 系统性因子解释的方差占比 ∈ `[0,1]` |
 | `idio_vol` | `float` | 特异性(残差)波动 —— 真正的选股 edge |
 | `total_vol` | `float` | 总波动 |
+
+### `FactorRiskModel` / `FactorRiskDecomposition`(frozen dataclass,`quant.portfolio.factor_risk`)
+
+`FactorRiskModel`:`loadings`(B,资产×因子)/ `factor_cov`(Σ_F)/ `specific_var`(对角 D);`.covariance()` 拼出结构化 Σ。
+`FactorRiskDecomposition`:`total_variance`=`factor_variance`+`specific_variance`;`factor_fraction`=系统性占比;`factor_contributions`(每因子贡献,和=`factor_variance`)。
 
 ### `ExecutionSchedule`(dataclass,`quant.execution.optimal_execution`)
 
