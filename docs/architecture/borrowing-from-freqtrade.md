@@ -88,7 +88,7 @@ freqtrade 在 "Assumptions made by backtesting" 里把成交规则写得很显�
 
 - 我们的成本是 `turnover × cost`,其中 `cost` 可以是 flat float 也可以是 **realistic 面板**(`backtest/costs.py`,verified):Corwin-Schultz 高低价差(`corwin_schultz_spread_bps`)+ 平方根冲击(`sqrt_impact_bps`,随 AUM/参与率变化)。**这一块我们其实比 freqtrade 更细**:freqtrade 默认零滑点 + 固定 fee,我们已经有 per-(date,asset) 的价差 + 冲击估计。
 - 我们**已经有 fill-on-next-candle 的等价物**:`signal_fn(...).shift(1)`(verified)—— 权重滞后一天再吃收益,等价于"今天的信号明天才生效"。
-- 我们**缺的是 freqtrade 那种"K 线内路径"假设**:止损/ROI 在当根高低区间内触发、出场原因区分。因为我们是日频权重、没有"一笔"的生命周期,所以止损这种**路径依赖(intrabar)**的事件我们现在表达不了。这是范式差异,不是 bug —— 但如果要支持单标的择时的真实止损,得靠事件式引擎(见 [advanced.md 候选 1 的 EventAdapter](advanced.md))。
+- 我们**缺的是 freqtrade 那种"K 线内路径"假设**:止损/ROI 在当根高低区间内触发、出场原因区分。因为我们是日频权重、没有"一笔"的生命周期,所以止损这种**路径依赖(intrabar)**的事件我们现在表达不了。这是范式差异,不是 bug —— 但如果要支持单标的择时的真实止损,得靠事件式引擎 `NautilusEngine`(`engine_for("e2e")`,见 [advanced.md 候选 1](advanced.md));声明式出场规则的纯模拟器已在 `strategy.exits`。
 
 **小结**:成本真实度上我们不输甚至更强;我们缺的是**逐笔出场逻辑(止损/ROI/trailing)和它带来的路径依赖**,以及 freqtrade 把假设写成一张显式清单的那种**文档纪律**。
 
@@ -172,7 +172,7 @@ flowchart TB
 
 - **显式化 fill-on-next-candle**:把 `signal_fn(...).shift(1)` 这条"今天信号明天成交"写进文档和测试,说明它就是我们的 next-candle 假设。
 - **把 [advanced.md 候选 3](advanced.md) 的 `CostModel` Protocol 提拔为显式缝**,让"成本假设"成为一等公民:`CostModel.cost(weight_change, bars) -> Series`,flat / realistic 是两个适配器。freqtrade 把 fee/slippage 写在 assumptions 页,我们应把成本假设写在 `CostModel` 接口旁。
-- **可选**:对单标的择时(世界 A),若要 freqtrade 式的真实止损,必须走事件式 `EventAdapter`(backtrader),因为止损是 intrabar 路径依赖,向量化权重表达不了。**不要**在横截面路径里硬塞止损 —— 那会污染 chokepoint。
+- **可选**:对单标的择时(世界 A),若要 freqtrade 式的真实止损,必须走事件式引擎 `NautilusEngine`(`engine_for("e2e")`),因为止损是 intrabar 路径依赖,向量化权重表达不了;声明式出场(ROI/止损/移动止损)的纯模拟器是 `strategy.exits.simulate_exits`。**不要**在横截面路径里硬塞止损 —— 那会污染 chokepoint。
 
 ### 提案 ③:更丰富的 summary 报表
 

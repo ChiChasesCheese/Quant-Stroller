@@ -6,7 +6,7 @@
 
 ## 一句话哲学
 
-**这个仓库是一层"薄胶水",把主流库(yfinance/ccxt/vectorbt/backtrader/DuckDB/Prefect)粘在几个稳定的缝上;换掉任何一个实现,上层都不用动。** 价值不在重造轮子,而在两件事:① 用 **ABC/Protocol** 定义少数几条干净的缝;② 加一层主流库**都没有**的"反自欺"研究纪律(`run_experiment` 闸门 + PIT 基本面 + 跨运行 ledger)。
+**这个仓库是一层"薄胶水",把主流库(yfinance/ccxt/NautilusTrader/DuckDB/Prefect)粘在几个稳定的缝上;换掉任何一个实现,上层都不用动。** 价值不在重造轮子,而在两件事:① 用 **ABC/Protocol** 定义少数几条干净的缝;② 加一层主流库**都没有**的"反自欺"研究纪律(`run_experiment` 闸门 + PIT 基本面 + 跨运行 ledger)。
 
 ## 设计词汇(先对齐,后面一直用)
 

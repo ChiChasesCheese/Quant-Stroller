@@ -18,7 +18,7 @@
 
 **大盘 (Benchmark)** —— 市场平均表现,如 S&P 500(可买 `SPY` ETF 一键拥有)。"跑赢大盘"= 风险调整后比"买入持有"更好,极难。
 
-**多空 / Long-Short** —— 同时做多(买涨)看好的、做空(借来卖,赌跌)看坏的。本框架的 `PortfolioEngine` 只支持多头;多空在 research harness 里算。
+**多空 / Long-Short** —— 同时做多(买涨)看好的、做空(借来卖,赌跌)看坏的。本框架的横截面多空在 research harness(`run_experiment` 的权重信号,正多负空)里表达;能否做空由 `core.market_structure.MarketStructure`(按市场 yaml 的 `trading:` 约束)裁决,`trade_mode` 闸门会拦下在不可做空的市场里硬塞单股做空的信号。
 
 **横截面 (Cross-sectional)** —— 在同一时刻**给一堆标的排序**做决策(谁强买谁),区别于"时间序列"(看单个标的自己的历史)。
 

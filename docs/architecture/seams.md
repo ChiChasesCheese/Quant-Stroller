@@ -55,7 +55,7 @@ class Strategy(ABC):
     def signals(self, bars: pd.DataFrame) -> Signal   # 单标的 → entries/exits
 ```
 
-- 本身没问题:12 个策略实现,VBT/BT 引擎都消费它。**单标的择时这条线是健康的。**
+- 本身没问题:12 个策略实现,`NautilusEngine`(`engine_for("e2e")`)消费它。**单标的择时这条线是健康的。**
 - **问题在生态位**:本会话所有真实研究(横截面因子、OHLCV 信号、基本面)**没有一个走 `Strategy`** —— 它们走 `run_experiment(signal_fn)`。所以官方的"策略缝"在最活跃的研究流里是**死的**。一个框架有两个"策略契约",其中一个不被主战场使用,是结构性摩擦。
 
 ## ❌ `Factor` —— 浅模块,删除测试不通过

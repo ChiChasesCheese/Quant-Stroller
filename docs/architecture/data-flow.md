@@ -37,15 +37,14 @@ class BaseBroker(ABC):
 ```mermaid
 flowchart LR
     BARS["bars(单标的 OHLCV)"] --> STR["Strategy.signals(bars)<br/>→ long_entries/long_exits"]
-    STR --> VBT["VBTEngine.run(bars, strategy)"]
-    STR --> BTE["BTEngine.run(bars, strategy)"]
-    VBT & BTE --> RES["BacktestResult<br/>.equity / .summary()"]
+    STR --> NE["NautilusEngine.run(bars, strategy, symbol=…)<br/>(engine_for('e2e'))"]
+    NE --> RES["BacktestResult<br/>.equity / .summary()"]
     BS["BarStore.read_bars"] --> BARS
 ```
 
-- `VBTEngine.run(self, bars, strategy: Strategy, periods_per_year=252)` —— 向量化(vectorbt),快参数扫。
-- `BTEngine.run(...)` —— 事件驱动(backtrader),真实成交。
-- 两个引擎**都消费 `Strategy` ABC**(`grep` 确认 `backtest/{vbt,bt,grid}_engine.py` 都 import strategy)。
+- `NautilusEngine.run(self, bars, strategy: Strategy, *, symbol=…)` —— 事件驱动(NautilusTrader),把信号过真实撮合/滑点/佣金,逐笔 fills 重建 MTM 权益。`quant backtest` 与仪表盘默认走它(缺 `[nautilus]` extra 时报安装指引)。
+- 引擎选择只有一个入口:`engine_for("e2e")` → `NautilusEngine`(执行保真);`engine_for("research")` → `VectorEngine`(向量化 + 闸门,见世界 B)。
+- **正典只剩两个引擎**:`VectorEngine` 与 `NautilusEngine`。VBTEngine / BTEngine / GridEngine / PortfolioEngine / IntradaySessionEngine **已退役**,`vectorbt` / `backtrader` 也从依赖里移除(见 `engine-consolidation-design.md`)。
 - 适用:单标的择时策略(如 `bb_reversion`、`dual_momentum`)。
 
 ## 世界 B:run_experiment 闸门(横截面,研究路径)
@@ -64,7 +63,7 @@ flowchart TD
 
 - 入口:`run_experiment(signal_fn, bundle, *, family, lookback, holding, n_trials, ledger_root, fee_bps=5.0, n_folds=5)`。
 - `signal_fn: Callable[[dict[str,DataFrame]], DataFrame]` —— **横截面、权重**(多正空负)。
-- **关键事实**:`harness.py` 只 `from quant.backtest.metrics import compute_metrics`。它**不 import** `Strategy`、`Factor`、`VBTEngine`、`BTEngine`。它自己写了 `_oos_returns`(一个内嵌的、按权重×收益−换手×成本 的 mini 回测)。
+- **关键事实**:`harness.py` 只 `from quant.backtest.metrics import compute_metrics`。它**不 import** `Strategy`、`Factor`、`NautilusEngine`。它自己写了 `_oos_returns`(一个内嵌的、按权重×收益−换手×成本 的 mini 回测,即 `VectorEngine` 的研究路径)。
 - 四道闸门:`truncation_invariance` / `data_quality` / `deflated_sharpe` / `crowding_warn`(`gates.py` verified)。
 
 ## 数据层:cache-first(两个世界共享的唯一地基)
@@ -92,7 +91,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph A["世界 A:择时(单标的)"]
-        SA["Strategy.signals(bars)"] --> EA["VBT/BT 引擎"] --> RA["BacktestResult"]
+        SA["Strategy.signals(bars)"] --> EA["NautilusEngine(e2e)"] --> RA["BacktestResult"]
     end
     subgraph B["世界 B:研究(横截面)"]
         SB["signal_fn(bundle)→权重"] --> EB["_oos_returns + 4 闸门"] --> RB["verdict + ledger"]
@@ -102,7 +101,7 @@ flowchart TB
 ```
 
 - **契约形状不同**:A 是 `bars→entries/exits`(单标的),B 是 `面板→权重`(横截面)。
-- **回测不同**:A 用 VBT/BT 引擎;B 用 harness 自带的 `_oos_returns`。
+- **回测不同**:A 用 `NautilusEngine`(执行保真,`engine_for("e2e")`);B 用 harness 自带的 `_oos_returns`(即 `VectorEngine` 的研究路径)。
 - **闸门只在 B**:反前瞻 / DSR / ledger 全在研究层;择时引擎裸奔。
 
 > **更新(自主迭代后):两个世界已桥接。** `backtest/engine.py` 把世界 B 的 `_oos_returns` 抽成可换的 `BacktestEngine` 缝;`strategy/adapter.py` 的 `strategy_signal_fn(strategy, bars, code=...)` 把世界 A 的单标的 `Strategy`(entries/exits)编译成世界 B 的横截面 `SignalFn`(1 列权重面板,截断时因果重算)—— 于是 legacy 单标的策略也能穿过 chokepoint 的 4 道闸门。上面"不相交"的图是改造前的诊断,保留作为推理记录。

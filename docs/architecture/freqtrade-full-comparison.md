@@ -132,7 +132,7 @@ class LiveEngine:
 
 **建议(C,守住):不要照搬回调全家桶。** [borrowing 第 4 节](borrowing-from-freqtrade.md) 已论证:`custom_stoploss`/`adjust_trade_position`/DCA/部分平仓是单标的实盘专属,对横截面因子研究是过度工程,照抄会重蹈 `Factor` "占了生态位却没干活"的覆辙。**组合构造该走 [PortfolioConstructor 缝](advanced.md)**(vol-target/换手带),而不是 per-trade 回调。
 
-**唯一值得借的一点(A)**:freqtrade 把 `minimal_roi`/`stoploss`/`trailing` 做成**声明式配置**而非命令式代码——这个"出场规则数据化"的思路,如果将来做世界 A 的真实择时,值得用在 `EventAdapter`([候选 1](advanced.md))上,而不是散在策略代码里。
+**唯一值得借的一点(A)**:freqtrade 把 `minimal_roi`/`stoploss`/`trailing` 做成**声明式配置**而非命令式代码——这个"出场规则数据化"的思路已落地为 `strategy.exits`(`ExitPolicy`/`simulate_exits`,纯因果模拟器);世界 A 的 intrabar 真实止损则走事件式 `NautilusEngine`(`engine_for("e2e")`),而不是散在策略代码里。
 
 ---
 
