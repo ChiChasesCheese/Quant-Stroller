@@ -162,7 +162,11 @@ def test_harness_market_auto_applies_structure_enforcement(tmp_path) -> None:  #
     bundle = {"close": _panel()}
     common = dict(family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243)
     auto = run_experiment(
-        long_short_weights, bundle, market="cn.stock", ledger_root=tmp_path, **common  # type: ignore[arg-type]
+        long_short_weights,
+        bundle,
+        market="cn.stock",
+        ledger_root=tmp_path,
+        **common,  # type: ignore[arg-type]
     )
     explicit = run_experiment(
         long_short_weights,
@@ -172,6 +176,53 @@ def test_harness_market_auto_applies_structure_enforcement(tmp_path) -> None:  #
         **common,  # type: ignore[arg-type]
     )
     pd.testing.assert_series_equal(auto.detail["oos_returns"], explicit.detail["oos_returns"])
+
+
+def test_harness_permissive_market_enforce_is_noop(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # A permissive market (US: allow_short + no price limit) makes the auto-enforce a no-op, so
+    # market="us.stock" produces byte-identical realized OOS returns to passing no market at all.
+    bundle = {"close": _panel()}
+    common = dict(family="mom", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
+    mkt = run_experiment(momentum_weights, bundle, market="us.stock", **common)  # type: ignore[arg-type]
+    nomkt = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
+    pd.testing.assert_series_equal(mkt.detail["oos_returns"], nomkt.detail["oos_returns"])
+
+
+def test_harness_auto_enforce_exempts_hedge_cols(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # A long basket + a short *declared hedge* leg in a no-short market: the auto-enforce must
+    # leave the hedge short (a futures hedge in a shortable venue), so its short P&L survives —
+    # the realized OOS returns differ from the un-exempt run where the hedge short is clipped.
+    def long_with_short_hedge(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        c = b["close"]
+        w = pd.DataFrame(0.0, index=c.index, columns=c.columns)
+        nonhedge = [col for col in c.columns if col != "S0"]
+        w[nonhedge] = 1.0 / len(nonhedge)
+        w["S0"] = -1.0  # short the declared hedge leg
+        return w
+
+    common = dict(
+        family="h", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path, periods_per_year=243
+    )
+    exempt = run_experiment(
+        long_with_short_hedge,
+        {"close": _panel()},
+        market="cn.stock",
+        hedge_cols=["S0"],
+        **common,  # type: ignore[arg-type]
+    )
+    clipped = run_experiment(
+        long_with_short_hedge,
+        {"close": _panel()},
+        market="cn.stock",
+        **common,  # type: ignore[arg-type]
+    )
+    # hedge exempt -> its short survives auto no-short enforce -> different realized OOS returns
+    assert not np.allclose(
+        exempt.detail["oos_returns"].to_numpy(), clipped.detail["oos_returns"].to_numpy()
+    )
+    # and the gate passes when the only short is the declared hedge
+    tm = next(g for g in exempt.gates if g.name == "trade_mode")
+    assert tm.severity.value == "ok"
 
 
 def test_harness_market_auto_enforce_keeps_gate_on_intended_direction(tmp_path) -> None:  # type: ignore[no-untyped-def]

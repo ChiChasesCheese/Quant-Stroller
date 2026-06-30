@@ -171,23 +171,19 @@ def test_portfolio_signal_fn_passes_truncation_gate() -> None:
     assert gate.severity is Severity.OK
 
 
-def test_portfolio_signal_fn_flows_through_run_experiment() -> None:
+def test_portfolio_signal_fn_flows_through_run_experiment(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # The whole point: a multi-asset PortfolioStrategy now reaches the four robustness gates,
     # the same way a single-asset Strategy does via strategy_signal_fn.
-    import tempfile
-    from pathlib import Path
-
     from quant.experiment.harness import ExperimentResult, run_experiment
 
-    with tempfile.TemporaryDirectory() as d:
-        res = run_experiment(
-            portfolio_signal_fn(_TopReturnPortfolio()),
-            {"close": _close_panel(n=400)},
-            family="port",
-            lookback=5,
-            holding=5,
-            n_trials=3,
-            ledger_root=Path(d),
-        )
+    res = run_experiment(
+        portfolio_signal_fn(_TopReturnPortfolio()),
+        {"close": _close_panel(n=400)},
+        family="port",
+        lookback=5,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
     assert isinstance(res, ExperimentResult)
     assert res.verdict in {"PASS", "REJECT"}
