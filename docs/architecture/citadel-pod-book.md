@@ -91,10 +91,11 @@ The per-pod risk budget. Defaults follow the documented Millennium stop-out patt
 | field | type | default | meaning |
 |---|---|---|---|
 | `derisk_drawdown` | `float` | `0.05` | drawdown past this → capital cut to `derisk_scale` (recoverable) |
-| `kill_drawdown` | `float` | `0.075` | drawdown past this → pod terminated (permanent latch) |
+| `kill_drawdown` | `float` | `0.075` | drawdown past this → pod terminated |
 | `derisk_scale` | `float` | `0.5` | capital multiplier while in the de-risk band |
+| `relock` | `int` | `0` | kill cooldown in bars: `0` = permanent latch; `>0` = the slot reopens after the cooldown with a reset high-water mark (a fresh replacement pod) |
 
-Validates `0 < derisk_drawdown < kill_drawdown` and `derisk_scale ∈ [0, 1)`.
+Validates `0 < derisk_drawdown < kill_drawdown`, `derisk_scale ∈ [0, 1)`, and `relock ≥ 0`.
 
 ### `AllocationResult` (dataclass)
 
@@ -195,13 +196,16 @@ from quant.backtest.metrics import compute_metrics
 print(compute_metrics((1 + book.firm_return.dropna()).cumprod()).summary())
 ```
 
-## Known limitation — pod replacement
+## Pod replacement (the `relock` lifecycle)
 
-The kill is a **permanent latch** (a terminated pod never returns), matching the documented
-"pod terminated" behaviour. Over a long sample a book of volatile pods steadily loses
-members — the real platform continuously onboards fresh pods to replace killed ones. That
-pod-replacement lifecycle is future work (tracked in `research/BACKLOG.md`). For a research
-book, raise `kill_drawdown` or cap the sample length to study allocation in isolation.
+By default the kill is a **permanent latch** (`relock=0`), matching the documented "pod
+terminated" behaviour — but over a long sample a book of volatile pods then steadily loses
+members. The real platform continuously onboards fresh pods to replace killed ones, so
+`PodRiskLimits(relock=N)` models that: a kill locks the slot flat for `N` bars, then reopens
+it with the high-water mark reset — a fresh replacement pod taking over the slot. This keeps
+a long-running book invested instead of bleeding to zero (`tests/test_allocation_relock.py`
+asserts the book stays deployed at the tail with `relock` on). `relock=0` keeps the fast
+vectorized permanent-latch path byte-for-byte unchanged.
 
 ## See also
 

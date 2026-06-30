@@ -41,12 +41,15 @@ class PodRiskLimits:
     derisk_drawdown: float = 0.05
     kill_drawdown: float = 0.075
     derisk_scale: float = 0.5
+    relock: int = 0
 
     def __post_init__(self) -> None:
         if not 0.0 < self.derisk_drawdown < self.kill_drawdown:
             raise ValueError("require 0 < derisk_drawdown < kill_drawdown")
         if not 0.0 <= self.derisk_scale < 1.0:
             raise ValueError("derisk_scale must be in [0, 1)")
+        if self.relock < 0:
+            raise ValueError("relock must be >= 0 (0 = permanent kill latch)")
 
 
 # A shared default-limits singleton (avoids a function call in argument defaults).
@@ -76,14 +79,57 @@ def pod_stopout(returns: pd.Series, limits: PodRiskLimits = _DEFAULT_LIMITS) -> 
     band), via a cumulative-max on the breach flag. The decision on day t uses the
     drawdown observed through t-1 (shift one day), so a loss printed on day t cannot
     move day t's own exposure.
+
+    With ``limits.relock > 0`` the kill is no longer permanent: the slot reopens after a
+    ``relock``-bar cooldown with the high-water mark reset — a fresh replacement pod taking
+    over a terminated one's slot (the pod-replacement lifecycle). ``relock = 0`` (default)
+    keeps the permanent latch and the fast vectorized path below, byte-for-byte unchanged.
     """
-    dd = drawdown_series(returns)
-    killed = (dd <= -limits.kill_drawdown).cummax()  # True from the first kill onward
-    derisked = dd <= -limits.derisk_drawdown
-    scale = pd.Series(1.0, index=returns.index)
-    scale = scale.where(~derisked, limits.derisk_scale)  # de-risk band -> half (recoverable)
-    scale = scale.where(~killed, 0.0)  # kill latch overrides -> flat (permanent)
-    return scale.shift(1).fillna(1.0)
+    if limits.relock == 0:
+        dd = drawdown_series(returns)
+        killed = (dd <= -limits.kill_drawdown).cummax()  # True from the first kill onward
+        derisked = dd <= -limits.derisk_drawdown
+        scale = pd.Series(1.0, index=returns.index)
+        scale = scale.where(~derisked, limits.derisk_scale)  # de-risk band -> half (recoverable)
+        scale = scale.where(~killed, 0.0)  # kill latch overrides -> flat (permanent)
+        return scale.shift(1).fillna(1.0)
+    return _pod_stopout_relock(returns, limits)
+
+
+def _pod_stopout_relock(returns: pd.Series, limits: PodRiskLimits) -> pd.Series:
+    """Stateful pod stop-out with a finite kill cooldown (the relock>0 path).
+
+    A causal event loop: the multiplier for day t is decided from the pod's drawdown through
+    t-1; a kill locks the slot flat for ``limits.relock`` bars, after which the high-water
+    mark is reset and a fresh pod resumes from there. Equivalent to the vectorized path up to
+    the first kill; only the post-kill behavior (cooldown + replacement vs permanent) differs.
+    """
+    rets = returns.fillna(0.0).to_numpy(dtype=float)
+    n = len(rets)
+    mult = np.ones(n, dtype=float)
+    equity = 1.0
+    peak = 1.0
+    locked = 0
+    for t in range(n):
+        if t > 0:
+            if locked > 0:
+                mult[t] = 0.0
+                locked -= 1
+                if locked == 0:
+                    peak = equity  # fresh replacement pod: reset the high-water mark
+            else:
+                dd = equity / peak - 1.0
+                if dd <= -limits.kill_drawdown:
+                    mult[t] = 0.0
+                    locked = limits.relock
+                elif dd <= -limits.derisk_drawdown:
+                    mult[t] = limits.derisk_scale
+        equity *= 1.0 + rets[t]
+        if t == 0:
+            peak = equity  # seed the high-water mark on the first bar (matches drawdown_series)
+        elif locked == 0 and equity > peak:
+            peak = equity
+    return pd.Series(mult, index=returns.index)
 
 
 def gross_exposure(weights: pd.DataFrame) -> pd.Series:
