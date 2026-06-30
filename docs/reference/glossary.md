@@ -58,6 +58,18 @@
 
 **慢策略 / 快策略** —— 慢:低频、长持有、低换手(value/TSMOM,Sharpe 天花板低,0.4~0.8/sleeve)。快:高频、日内进出。`Sharpe ≈ 胜率优势 × √(每年独立下注次数)`,所以慢策略冒出 Sharpe 2-3 ≈ 一定是 lookahead bug。分层用法见 [慢定方向+快做日内](../deep/slow-fast-layering.md)。
 
+**pod(策略小组)** —— 多策略平台(Citadel/Millennium)的基本单元:一个基金经理 + 几个分析师,独立跑一个策略。平台养几十上百个 pod,总部给资金 + 风控,pod 出 alpha。本仓库把一个 pod 抽象成一条**收益流**。详见 [多策略平台(pod 机制)](../concepts/citadel-multi-pod-platform.md)。
+
+**pod book(书)** —— 把很多 pod 的收益流拼成的一本组合。本仓库 `quant.portfolio.allocation.allocate` 做这件事:每 pod 回撤止损 + 按夏普分配资金 + 去相关 + 每 pod/全书封顶。工程细节见 [Pod book](../architecture/citadel-pod-book.md)。
+
+**Breadth(广度)/ 主动管理基本定律** —— `IR = IC × √Breadth`:信息比率 = 技能(预测相关性 IC)× √(每年独立下注数)。把 N 个**等质量、互不相关**的策略拼起来,组合夏普 ≈ 单个 × √N。这是"为什么要拼很多互不相关的 pod"的数学依据(Grinold-Kahn)。
+
+**去相关(De-correlation)** —— 刻意让 pod 之间不相关,因为只有不相关才吃到 √N 红利。本仓库 `correlation_penalty` + `allocate(decorrelate=True)`:和大盘书雷同的 pod 被降权。实测:加一个**不相关**但单看最弱的 sleeve 反而把书从 REJECT 救成 PASS(`research/citadel_book_e2e.py`)。
+
+**回撤止损 / relock(drawdown stop-out)** —— 中央风控的自动割肉:pod 回撤过线就砍资金(本仓库 ~5%),再深就关停(~7.5%,对齐 Millennium)。`PodRiskLimits(relock=N)` 让关停 N 个 bar 后重开槽位、由新 pod 顶替(pod 替换生命周期),避免长样本把书跑空。
+
+**中央风控(两层)** —— Citadel 的 PCG 直接向 CEO 汇报、独立于交易台,同时跑**每 pod** 和**全公司** 两层限额(回撤止损 + 总杠杆/净敞口/因子暴露)。本仓库 `pod_stopout`(每 pod)+ `cap_gross`/`cap_weights`(全书/每 pod 封顶)+ `beta_hedge`(中和因子)。
+
 ## 严谨性/统计
 
 **幸存者偏差 (Survivorship Bias)** —— 用"今天还存在的标的"名单跑历史,漏掉了破产退市的,等于偷用未来信息。本框架用 PIT 成分股(见下方)防它。
