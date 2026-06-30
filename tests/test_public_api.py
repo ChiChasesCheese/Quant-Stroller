@@ -24,6 +24,7 @@ def test_portfolio_public_api() -> None:
         "rolling_alpha_blend",
         "beta_hedge",
         "rolling_beta",
+        "factor_exposures",
         "value_at_risk",
         "expected_shortfall",
     }

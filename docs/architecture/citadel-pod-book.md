@@ -172,6 +172,7 @@ leaving the residual (idiosyncratic) return. Both are causal (the beta is lagged
 |---|---|---|
 | `rolling_beta(returns, factor, *, window)` | `pd.Series` | causal, lag-1 trailing beta `Cov/Var` of the stream on the factor; NaN when the factor has no variance in the window |
 | `beta_hedge(returns, factor, *, window)` | `pd.Series` | the neutralized residual `returns − beta_{t−1}·factor_t` — net factor exposure ≈ 0, isolating the idiosyncratic return |
+| `factor_exposures(returns, factors)` | `FactorExposure` | multi-factor risk decomposition: OLS loadings (betas) on a factor panel + `alpha`, systematic fraction `r_squared`, and `idio_vol` vs `total_vol` — the central-risk view (maximize idiosyncratic, minimize factor risk) |
 
 ```python
 from quant.portfolio.factor_risk import beta_hedge

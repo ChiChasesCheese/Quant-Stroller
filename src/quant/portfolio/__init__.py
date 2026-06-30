@@ -33,11 +33,17 @@ from quant.portfolio.construction import (
     vol_target,
 )
 from quant.portfolio.covariance import ledoit_wolf_cov, portfolio_vol, sample_cov
-from quant.portfolio.factor_risk import beta_hedge, rolling_beta
+from quant.portfolio.factor_risk import (
+    FactorExposure,
+    beta_hedge,
+    factor_exposures,
+    rolling_beta,
+)
 from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 
 __all__ = [
     "AllocationResult",
+    "FactorExposure",
     "PodRiskLimits",
     "allocate",
     "beta_hedge",
@@ -46,6 +52,7 @@ __all__ = [
     "cap_weights",
     "correlation_penalty",
     "expected_shortfall",
+    "factor_exposures",
     "gross_exposure",
     "ledoit_wolf_cov",
     "mean_variance",
