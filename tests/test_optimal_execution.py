@@ -37,6 +37,17 @@ def test_trajectory_endpoints_and_conservation() -> None:
     assert (sched.trades >= -1e-12).all()  # monotone liquidation (no buying back)
 
 
+def test_extreme_risk_aversion_stays_finite_and_front_loaded() -> None:
+    # very high kappa would overflow sinh -> NaN; the schedule must stay finite and saturate
+    # to "sell almost everything immediately"
+    sched = optimal_execution_trajectory(
+        1000.0, n_periods=20, volatility=5.0, temporary_impact=1e-12, risk_aversion=1e6
+    )
+    assert np.isfinite(sched.trades).all()
+    assert abs(sched.trades.sum() - 1000.0) < 1e-6  # still conserves the position
+    assert sched.trades[0] > 900.0  # fully front-loaded
+
+
 def test_single_period_dumps_everything() -> None:
     sched = optimal_execution_trajectory(
         300.0, n_periods=1, volatility=0.02, temporary_impact=1e-6, risk_aversion=1.0

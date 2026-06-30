@@ -177,7 +177,13 @@ def bounded_max_sharpe(
     blows up. Pure and cross-sectional like `mean_variance`/`risk_parity` — pass a trailing
     slice of the alpha returns to keep a backtest causal. A degenerate input returns zeros.
     """
-    w = mean_variance(expected_returns, cov, gross=1.0)
+    try:
+        w = mean_variance(expected_returns, cov, gross=1.0)
+    except np.linalg.LinAlgError:
+        # singular covariance (perfectly redundant alphas) — the case shrinkage exists to
+        # avoid. Degrade to inverse-variance weights instead of crashing.
+        diag = pd.Series(np.diag(cov.to_numpy(dtype=float)), index=cov.columns)
+        w = (1.0 / diag.replace(0.0, np.nan)).reindex(expected_returns.index).fillna(0.0)
     if long_only:
         w = w.clip(lower=0.0)
     total = float(w.sum())
