@@ -29,6 +29,42 @@ def turnover_blend(target: pd.DataFrame, *, lam: float = 0.5) -> pd.DataFrame:
     return pd.DataFrame(out, index=target.index, columns=target.columns)
 
 
+def cap_weights(weights: pd.Series, *, bound: float) -> pd.Series:
+    """Enforce a per-name weight cap, redistributing the excess and preserving the total.
+
+    Caps any weight above `bound` and spreads the removed mass *equally* across the names
+    still below the cap, iterating until every weight is within `bound` (so a name that was
+    pushed over by a redistribution is capped on the next pass). The sum of the weights is
+    preserved. This is the 'bound each alpha's contribution' step from combining alphas via
+    bounded regression, and the single-name/single-pod concentration limit a central risk
+    desk imposes — it stops one dominant alpha or pod from owning the book.
+
+    Assumes non-negative weights. If the cap is infeasible (`bound * n < total`, i.e. you
+    cannot keep every name within `bound` at this total), it returns the closest feasible
+    vector: equal weights. An all-zero (or empty) input is returned unchanged.
+    """
+    if bound <= 0.0:
+        raise ValueError("bound must be positive")
+    w = weights.astype(float).copy()
+    total = float(w.sum())
+    n = len(w)
+    if n == 0 or total <= 0.0:
+        return w
+    if bound * n < total:  # cannot keep all <= bound at this total -> equal is the closest
+        return pd.Series(total / n, index=w.index)
+    for _ in range(1000):
+        over = w > bound + 1e-12
+        if not over.any():
+            break
+        excess = float((w[over] - bound).sum())
+        w[over] = bound
+        under_idx = w.index[w < bound - 1e-12]
+        if len(under_idx) == 0:
+            break
+        w.loc[under_idx] = w.loc[under_idx] + excess / len(under_idx)
+    return w
+
+
 def vol_target(
     weights: pd.DataFrame,
     returns: pd.DataFrame,

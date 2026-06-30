@@ -22,6 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from quant.portfolio.construction import cap_weights
 from quant.portfolio.risk_overlay import drawdown_series
 from quant.portfolio.sleeves import align_returns
 
@@ -208,6 +209,7 @@ def allocate(
     max_gross: float = 1.0,
     periods_per_year: int = 252,
     decorrelate: bool = False,
+    max_weight: float | None = None,
 ) -> AllocationResult:
     """Run a set of pod return streams through the full two-tier book.
 
@@ -217,6 +219,9 @@ def allocate(
     on common dates) or an aligned return DataFrame. With ``decorrelate=True`` the capital
     weights are additionally tilted by :func:`correlation_penalty` (capital flows to pods
     that diversify the book, away from redundant ones) before the stop-out and gross cap.
+    ``max_weight`` (if set) caps each pod's share of capital via
+    :func:`quant.portfolio.construction.cap_weights` — the single-pod concentration limit a
+    central risk desk imposes so no one pod owns the book.
 
     Note: the kill is a permanent latch (a terminated pod never returns), so over a
     long sample a book of volatile pods will steadily lose members — the real platform
@@ -239,6 +244,11 @@ def allocate(
         rs = weighted.sum(axis=1, min_count=1)  # NaN during warmup; 0.0 when nothing scores
         base = weighted.div(rs, axis=0)
         base[rs == 0.0] = 0.0
+    if max_weight is not None:
+        # per-pod concentration cap: no pod owns more than max_weight of the capital
+        base = base.apply(
+            lambda r: r if r.isna().any() else cap_weights(r, bound=max_weight), axis=1
+        )
     effective = base * stop
     # tier 2 — firm-aggregate gross cap (only ever de-levers)
     effective = cap_gross(effective, max_gross=max_gross)
