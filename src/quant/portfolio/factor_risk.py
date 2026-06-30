@@ -129,7 +129,11 @@ def fit_factor_risk_model(
 ) -> FactorRiskModel:
     """Fit a :class:`FactorRiskModel` by regressing each asset on the factors (OLS with an
     intercept): the slopes are the loadings, the residual variance is the specific risk, and the
-    sample factor covariance is ``Sigma_F``. Rows with NaNs are dropped via an inner date join."""
+    sample factor covariance is ``Sigma_F``. Rows with NaNs are dropped via an inner date join.
+    Asset and factor column names must be disjoint (a tradable can't be its own factor)."""
+    shared = asset_returns.columns.intersection(factor_returns.columns)
+    if len(shared):
+        raise ValueError(f"asset and factor columns must be disjoint; shared: {list(shared)}")
     aligned = pd.concat([asset_returns, factor_returns], axis=1, join="inner").dropna()
     a = aligned[asset_returns.columns].to_numpy(dtype=float)
     f = aligned[factor_returns.columns].to_numpy(dtype=float)

@@ -111,6 +111,9 @@ def factor_model_covariance(
     co-movement), it is far better conditioned than the raw sample covariance when names approach
     observations — exactly the regime an optimizer inverts badly in. Returns a ``(names x names)``
     matrix; PSD by construction. Rows with NaNs are dropped pairwise via an inner date join."""
+    shared = asset_returns.columns.intersection(factor_returns.columns)
+    if len(shared):
+        raise ValueError(f"asset and factor columns must be disjoint; shared: {list(shared)}")
     aligned = pd.concat([asset_returns, factor_returns], axis=1, join="inner").dropna()
     a = aligned[asset_returns.columns].to_numpy(dtype=float)  # T x N
     f = aligned[factor_returns.columns].to_numpy(dtype=float)  # T x K
