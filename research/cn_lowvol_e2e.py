@@ -8,8 +8,10 @@ so this script just asks for the panel and runs the strategy.
 
 Strategy: hold the lowest-60d-vol quintile (the robust, long-side-effective A-share anomaly), equal
 weight, monthly rebalance, long-only (retail can't short single A-shares — the trade_mode gate
-confirms it). `market="cn.stock"` annualizes by the XSHG calendar (~242) and gates direction;
-`MarketStructure` applies ±10% price-limit / T+1. Benchmarked vs buy-and-hold equal-weight index.
+confirms it). `market="cn.stock"` is the single source of market structure: it annualizes by the
+XSHG calendar (~242), gates direction, AND auto-applies the ±10% price-limit / T+1 enforcement —
+no second `construct=MarketStructure.from_market(...)` to keep in sync. Benchmarked vs buy-and-hold
+equal-weight index.
 
     scripts/fornax 'python research/cn_lowvol_e2e.py'
 """
@@ -24,7 +26,6 @@ from quant.alpha.cross_section import low_vol_long as _low_vol_long
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.backtest.report import format_report
 from quant.core.clock import daily_periods_per_year
-from quant.core.market_structure import MarketStructure
 from quant.data.cn_ashare import cn_panel
 from quant.experiment.harness import run_experiment
 
@@ -67,9 +68,8 @@ def main() -> None:
         n_trials=2,
         fee_bps=FEE_BPS,
         ledger_root=LEDGER,
-        market="cn.stock",
+        market="cn.stock",  # single source: annualize + gate + auto price-limit/T+1 enforcement
         exp_id="cn_lowvol",
-        construct=MarketStructure.from_market("cn.stock").as_construct(),
     )
     m = res.detail["metrics"]
     print(

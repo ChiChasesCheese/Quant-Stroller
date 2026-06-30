@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,7 @@ from quant.backtest.metrics import compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
-from quant.core.market_structure import MarketStructure, TradeMode
+from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
 from quant.experiment.gates import (
@@ -31,10 +31,10 @@ from quant.experiment.gates import (
 # purged/embargo simulation that used to live inline as ``_oos_returns``).
 _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 
-# A portfolio-construction hook: post-process a signal's raw weight panel into the
-# weights actually traded (vol-target / turnover-reduction). It takes the raw weights
-# AND the bundle, so it can read prices/returns for risk scaling.
-ConstructFn = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
+# ``ConstructFn`` (the post-signal portfolio-shaping hook: vol-target / turnover-reduction,
+# taking the raw weights AND the bundle so it can read prices for risk scaling) is defined once
+# in ``quant.core.market_structure`` — the same module that produces one via ``as_construct`` —
+# and imported here, so the seam contract has a single home.
 
 
 @dataclass
@@ -81,29 +81,45 @@ def run_experiment(
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]
 
-    # The constructor (vol-target / turnover-reduction) is composed with the raw signal
-    # into a single effective_signal used EVERYWHERE the raw signal would be — both the
-    # truncation gate and the OOS engine — so the whole signal+construct pipeline is
-    # gated for causality: a leaky constructor (e.g. one that peeks ahead) fails the
-    # truncation gate just as a leaky signal does. construct=None is the identity, so
-    # behavior is byte-for-byte unchanged from before the hook existed.
-    effective_signal: SignalFn = signal_fn
+    # The constructor (vol-target / turnover-reduction) is composed with the raw signal into the
+    # `intended_signal`: the book you MEANT to trade, before market physics constrain it. A leaky
+    # constructor fails the truncation gate just as a leaky signal does. construct=None is the
+    # identity, so behavior is byte-for-byte unchanged from before the hook existed.
+    intended_signal: SignalFn = signal_fn
     if construct is not None:
 
-        def effective_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        def intended_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
             return construct(signal_fn(b), b)
+
+    # `market=` is the single source of market structure. When named (and no custom construct
+    # already owns enforcement), the no-short / price-limit rules are auto-applied to the traded
+    # book as the LAST step — so a caller names the market once for annualization, the trade_mode
+    # gate, AND enforcement, instead of also re-passing MarketStructure.from_market(market) as a
+    # construct (the two could silently disagree). Permissive markets (US / crypto / FX:
+    # allow_short, no price limit) make enforce a no-op, so only A-shares are affected. Declared
+    # hedge legs (a futures short in a shortable venue) are exempt from the single-name no-short.
+    effective_signal: SignalFn = intended_signal
+    if market is not None and construct is None:
+        _ms = MarketStructure.from_market(market)
+        _hedges = tuple(hedge_cols)
+
+        def effective_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+            w = intended_signal(b).copy()
+            free = [c for c in w.columns if c not in _hedges]
+            w[free] = _ms.enforce(w[free], b["close"][free])
+            return w
 
     gates: list[GateResult] = [
         data_quality_gate(close),
         truncation_invariance_gate(effective_signal, bundle),
     ]
-    # capability awareness: if a market is named, sense up front whether the (post-construct)
-    # signal's direction is achievable there — shorting a no-short market FAILs instead of
-    # silently collapsing to long-only and leaving an un-tradeable L/S headline.
+    # capability awareness runs on the INTENDED (pre-enforce) book: shorting a no-short market
+    # FAILs here even though `effective_signal` would trade it long-only — so an un-achievable
+    # L/S headline surfaces instead of being silently enforced away.
     if market is not None:
         gates.append(
             trade_mode_gate(
-                effective_signal(bundle),
+                intended_signal(bundle),
                 MarketStructure.from_market(market),
                 declared=declared_mode,
                 hedge_cols=hedge_cols,
