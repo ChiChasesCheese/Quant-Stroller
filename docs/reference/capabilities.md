@@ -34,6 +34,7 @@
 | `portfolio.construction` | 权重构造 + **bounded-regression alpha blend**(多 alpha 合成,加权上限 + 因果滚动) | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
 | `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露) | `rolling_beta` / `beta_hedge` |
+| `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
 | `macro.overlay` | **宏观仓位层**:risk-off 降险 gate / **前瞻式 vol target**(实测胜反应式) | `MacroRegimeOverlay` / `MacroVolTarget` |
 
