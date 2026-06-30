@@ -62,7 +62,7 @@
 
 **pod book(书)** —— 把很多 pod 的收益流拼成的一本组合。本仓库 `quant.portfolio.allocation.allocate` 做这件事:每 pod 回撤止损 + 按夏普分配资金 + 去相关 + 每 pod/全书封顶。工程细节见 [Pod book](../architecture/citadel-pod-book.md)。
 
-**Breadth(广度)/ 主动管理基本定律** —— `IR = IC × √Breadth`:信息比率 = 技能(预测相关性 IC)× √(每年独立下注数)。把 N 个**等质量、互不相关**的策略拼起来,组合夏普 ≈ 单个 × √N。这是"为什么要拼很多互不相关的 pod"的数学依据(Grinold-Kahn)。
+**Breadth(广度)/ 主动管理基本定律** —— 全式 `IR = TC × IC × √Breadth`:信息比率 = 实现效率(转移系数 TC)× 技能(预测相关性 IC)× √(每年独立下注数)。把 N 个**等质量、互不相关**的策略拼起来,组合夏普 ≈ 单个 × √N;而 **TC<1** 量化了约束(只能做多、换手上限、单仓封顶)吃掉的那部分 alpha —— TC 是"实际持仓 vs 理想无约束持仓"在风险度量下的相关性。这是"为什么要拼很多互不相关的 pod"的数学依据(Grinold-Kahn)。仓库实现:`quant.alpha.breadth`(`information_coefficient` / `transfer_coefficient` / `fundamental_law`),实测口径的 tracking-error IR 则在 `backtest.benchmark.information_ratio`。
 
 **去相关(De-correlation)** —— 刻意让 pod 之间不相关,因为只有不相关才吃到 √N 红利。本仓库 `correlation_penalty` + `allocate(decorrelate=True)`:和大盘书雷同的 pod 被降权。实测:加一个**不相关**但单看最弱的 sleeve 反而把书从 REJECT 救成 PASS(`research/citadel_book_e2e.py`)。
 
