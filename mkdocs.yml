@@ -42,6 +42,7 @@ nav:
       - 跑一个实验: guides/run-an-experiment.md
   - 策略思路库:
       - 总览(随研究增长): ideas/index.md
+      - 多资产组合 book(最强结果): ideas/multi-asset-book.md
       - Betting Against Beta: ideas/betting-against-beta.md
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md

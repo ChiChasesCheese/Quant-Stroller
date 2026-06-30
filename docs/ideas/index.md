@@ -19,10 +19,11 @@
 
 | 思路 | 一句话 | 我们的结论 |
 |---|---|---|
+| [**多资产组合 book**](multi-asset-book.md) | 把多条不相关的弱因子+趋势按风险拼成一个 book | ⭐ **本项目最强结果**:样本外夏普 ~1.0、危机稳健;DSR 0.85 未认证(待新证据) |
 | [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | ❌ 干净数据上证伪(危机里也不灵) |
 | [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | ❌ 裹糖衣的 beta,DSR 不显著 |
 | [52 周高点](high52w.md) | 买接近年内高点的 | ❌ 动量换皮,不胜普通动量 |
-| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ✅ **项目唯一过闸门的 lead**(borderline,需 forward 确认) |
+| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact) |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
