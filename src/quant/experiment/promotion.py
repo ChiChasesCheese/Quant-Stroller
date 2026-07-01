@@ -23,6 +23,7 @@ import pandas as pd
 
 from quant.backtest.engine import SignalFn
 from quant.experiment.harness import run_experiment
+from quant.experiment.stats import honesty_report
 from quant.strategy.base import Strategy
 
 
@@ -69,13 +70,24 @@ def promote(
     commission_bps: float | None = None,
     execution_min_sharpe: float = 0.0,
     family: str = "promotion",
+    require_honesty: bool = False,
+    honesty_prob: float = 0.95,
 ) -> list[PromotionResult]:
     """Run each candidate through research → (if it survives) execution; confirm on both.
 
     ``n_trials`` is the multiple-testing count for the research gate's deflated Sharpe —
     pass the true number of configurations you tried, not 1, or DSR is too lenient.
     ``commission_bps`` pins the e2e fee (see `NautilusEngine`); ``execution_min_sharpe``
-    is the e2e Sharpe a survivor must beat to be confirmed."""
+    is the e2e Sharpe a survivor must beat to be confirmed.
+
+    ``require_honesty`` (off by default — byte-for-byte unchanged) inserts the
+    anti-self-deception battery (:func:`honesty_report`: Lo-corrected Sharpe / PSR /
+    MinTRL / Harvey-Liu haircut) as a pre-gate between research and execution: a research
+    survivor whose OOS return stream is not ``significant`` at ``honesty_prob`` is rejected
+    *before* the expensive e2e gate runs (its :class:`~quant.experiment.stats.HonestyReport`
+    is stored under ``research.detail["honesty"]`` for inspection). This catches the failure
+    mode a single Deflated-Sharpe pass on a short sample misses — an edge that can't clear
+    its Minimum Track Record Length (our own residual-momentum study is exactly this case)."""
     from quant.backtest.nautilus_engine import NautilusEngine
 
     results: list[PromotionResult] = []
@@ -96,6 +108,23 @@ def promote(
         if not research.passed:
             results.append(PromotionResult(c.name, research, None, False))
             continue
+
+        # Honesty pre-gate: a research survivor must also clear the anti-self-deception
+        # battery on its own OOS return stream before we pay for the (expensive) execution
+        # gate. Off by default (require_honesty=False) so behavior is unchanged; when on, an
+        # edge that passes Deflated Sharpe on a short sample but can't clear its Minimum
+        # Track Record Length is stopped here, with the full report kept for inspection.
+        if require_honesty:
+            report = honesty_report(
+                res.detail["oos_returns"],
+                n_trials=n_trials,
+                periods_per_year=periods_per_year,
+                prob=honesty_prob,
+            )
+            research.detail["honesty"] = report
+            if not report.significant:
+                results.append(PromotionResult(c.name, research, None, False))
+                continue
 
         e2e = NautilusEngine(commission_bps=commission_bps).run(
             c.bars, c.strategy, symbol=c.symbol, periods_per_year=periods_per_year

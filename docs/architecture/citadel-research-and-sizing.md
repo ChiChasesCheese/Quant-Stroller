@@ -128,6 +128,22 @@ flowchart LR
 | `combinatorial_purged_split(index, *, n_groups=6, n_test_groups=2, embargo)` | `list[CombinatorialSplit]` | 组合式 purged/embargo 切分,把 OOS 变成路径分布 |
 | `reconstruct_cpcv_paths(index, splits, oos_by_split)` | `list[pd.Series]` | 把每切分的 OOS 片段拼回 `C(N-1,k-1)` 条全样本路径(每条覆盖全样本一次)→ 指标分布 |
 
+### 诚实闸门接入晋级漏斗(`quant.experiment.promote`)
+
+`promote(candidates, *, require_honesty=False, honesty_prob=0.95, …)` 在**研究闸门**与**执行闸门**之间插一道
+**诚实前置闸**。研究幸存者的 OOS 收益流先过 `honesty_report`(Lo 年化 Sharpe / PSR / MinTRL / Harvey-Liu 折价的
+一站式判决);`significant=False` 就在**掏钱跑昂贵的 e2e 执行闸之前**直接拒掉,并把整份 `HonestyReport` 存进
+`research.detail["honesty"]` 供复盘。默认 `require_honesty=False`,行为逐字节不变。
+
+| 参数 | 语义 |
+|---|---|
+| `require_honesty` | `True` 时启用诚实前置闸(默认关) |
+| `honesty_prob` | 诚实判决的置信门槛(默认 0.95) |
+| 拒掉时 | `execution=None`(e2e 未跑)、`confirmed=False`、`research.detail["honesty"]` 带报告 |
+
+它专抓**单次 Deflated Sharpe 在短样本上放过、但过不了 MinTRL**的失败模式——我们自己的残差动量研究(Sharpe +0.39、
+PSR 0.936,却需 17.5 年 track record 而只有 15 年)正是这一类:研究闸看着像过,诚实闸才拦下。
+
 ## 类 / 数据类定义
 
 ### `HaircutResult`(frozen dataclass,`quant.experiment.stats`)

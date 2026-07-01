@@ -20,7 +20,10 @@
 ## 可选完善(锦上添花,非空白)
 
 - **更多微结构指标**:VPIN(流毒性)、Kyle's lambda、Roll 有效价差 —— 需分笔/带符号流,或是第二个价差估计器(Amihud 已交付)。
-- **诚实闸门接入 promote**:`honesty_report` 可作为 `promote` 的一道前置判决,把 MinTRL/Lo/PSR/haircut 总判决纳入晋级漏斗。
+
+## 已交付(从本清单落地)
+
+- ~~**诚实闸门接入 promote**~~ ✅ —— `promote(…, require_honesty=True, honesty_prob=0.95)` 在研究闸与执行闸之间插一道诚实前置闸:研究幸存者的 OOS 收益流先过 `honesty_report`(MinTRL/Lo/PSR/haircut 总判决),`significant=False` 就在跑昂贵的 e2e 之前拒掉,报告存进 `research.detail["honesty"]`。默认关、行为不变;`tests/test_promotion_honesty.py` 钉住(nautilus-free)。见 [研究纪律+资金分配](citadel-research-and-sizing.md)。
 
 ## 接续怎么开始
 
