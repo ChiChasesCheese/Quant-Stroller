@@ -101,6 +101,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Idiosyncratic-vol anomaly (AHXZ 2006) LONG-ONLY on committed US mega-caps（2026-07-01 分支 `agent/research-2026-07-01-ivol`）**
+  裁决：REJECT。在 74 只 committed 大盘美股 2015-2026 OOS 窗口上跑 `low_ivol_long`（pre-registered 60d/20%），basket OOS Sharpe **0.57**，输给同一 universe 的 EW-74 (0.82) 和 SPY (0.73)，MaxDD **-37.6% > 30% 上限**，与 SPY corr **0.86**、与 lvol corr **0.90**——不是 alpha、不是分散器，是穿 idio-vol 外衣的 beta 交易。原因：这 74 名是 post-2004 mega-cap survivors，"低 idio vol"分位实际被 PG/KO/JNJ/PEP/WMT 等低 beta 防御股包揽，anomaly 需要 AHXZ 原始的全 NYSE 小盘广度。参数 sweep 最好格 (120d/0.2) 也才 0.69，选 max 也过不了线。**新增的 `idio_vol` + `low_ivol_long` 因子模块 + 测试保留**（factor 本身写得对，测试证明 idio 排序能翻转 total-vol 排序；只是在这个 universe 上的 anomaly 不在），日后接入 `sp500_close_panel` 的 PIT universe 或 A股小/中盘时可复用。见 `research/rejected/ivol.md`。
+
 ---
 
 _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
