@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import importlib.util
+
 import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("nautilus_trader")
-
 from quant.experiment.promotion import Candidate, confirmed, promote
 from quant.strategy.base import Signal, Strategy
+
+# Only the e2e-gate tests need NautilusTrader; the research-reject path must run without it
+# (promote() must not import nautilus until a candidate actually survives the research gate).
+requires_nautilus = pytest.mark.skipif(
+    importlib.util.find_spec("nautilus_trader") is None, reason="nautilus_trader not installed"
+)
 
 
 def _uptrend_bars(n: int = 300, lo: float = 100.0, hi: float = 200.0) -> pd.DataFrame:
@@ -53,6 +59,7 @@ def _candidate(name: str, signal_fn) -> Candidate:  # type: ignore[no-untyped-de
     )
 
 
+@requires_nautilus
 def test_confirms_when_both_gates_pass(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = promote(
         [_candidate("good", _always_long)],
@@ -82,6 +89,7 @@ def test_skips_execution_when_research_rejects(tmp_path) -> None:  # type: ignor
     assert confirmed(res) == []
 
 
+@requires_nautilus
 def test_rejects_when_execution_below_threshold(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # research passes, but the execution gate's Sharpe bar is set impossibly high
     # -> execution fails independently -> not confirmed (true AND false).
