@@ -55,6 +55,7 @@ nav:
       - 公开 alpha 因子库(归档): reference/public-alpha-libraries.md
       - 多空·中性·自融资: concepts/long-short-and-neutral.md
       - 宏观状态与仓位管理: concepts/macro-regime-and-sizing.md
+      - 市场情绪的因子化框架(2026 调研): concepts/market-sentiment-factors.md
       - 危机凸性 vs 做空溢价: concepts/crisis-convexity-vs-short-premium.md
       - 多策略平台(pod 机制): concepts/citadel-multi-pod-platform.md
       - 深入理解:
