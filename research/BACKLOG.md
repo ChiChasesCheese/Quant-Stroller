@@ -84,6 +84,9 @@
 
 > 下面按 family 汇总。括号内是历史 PR 号。这些在**旧的松散验收**下大多"通过"了，但在收紧标准下都不达标 —— 主要靠 criterion-2 逃生口或单标的精选。**不要再产出同类变体。**
 
+- **五高级 premia 多策略 book（`research/multistrat5_book_e2e.py` / `.md`，2026-07-01，fornax 宽 universe）**
+  裁决：**REJECT / 不显著**。残差动量 +0.36、TSMOM +0.45、FX value +0.20 稳健为正；**BAB −0.30、特质低波 −0.14 为负**（印证 2018 后因子衰减）。危机凸性核心三腿（残差动量+FX value+TSMOM）**真正去相关**（ρ≈0.02/0.13/−0.03）、正偏（+0.78）、Sharpe 0.61、MaxDD −4.4% —— 但 DSR FAIL、MinTRL 157y ≫ 观测 25y、PSR 0.75<0.95 → 统计上不可分辨于 0。**教训：多因子 book 在干净宽 universe 上极少过 properly-adjusted 闸门；要过闸门需新证据（更高 breadth / 真正正交的新收益源），不是叠更多已衰减因子。** 数据坑：`us_close` 生存者无偏含微盘，必须价格≥$5 + winsorize 月收益，否则 artifact 炸书。
+
 - **Pairs trading / Cointegration（~30 个 PR：#8,10,11,13,15,19,20,21,22,23,29,30,32,33,34,39,42,43,47,48,50,52）**
   裁决：探索到饱和。独立边际薄、低相关是 dollar-neutral 的机械结果、数据窗口短（股票多半只有 2013-2018，缺 2020/2022）、交易笔数少。多个最佳数字（#47 EUR/CHF 1.15、#29 EUR/CHF 等）**依赖 EUR/CHF 2011-2015 SNB 硬顶假象**。**除非：(a) 有 long-short 引擎做出真实可执行 PnL，且 (b) basket 级别 5-fold 全 fold ≥0 且 net-of-2×-cost Sharpe ≥0.5，否则不再做。**
 
