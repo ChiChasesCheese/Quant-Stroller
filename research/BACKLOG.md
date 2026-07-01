@@ -40,7 +40,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解~~ → REJECTED（2026-07-01，74-stock 大盘幸存者 universe 上做透）**：Lou-Polk-Skouras "tug of war"（overnight 有持续、intraday 反转）在 committed 89 - 15 ETF = 74 只美股上不成立。7 个变体过 `run_experiment` 门控：所有 L/S 变体 + `ON − ID` 组合都 Sharpe ≤ 0.34 REJECT；overnight-LO 各 lb 全都 fail DSR；表面上唯一 PASS 的是 **intraday-LO lb=126（Sharpe 1.07、worst-fold 0.80、2× cost robust 1.05、参数稳）** —— 但（i）诚实 n_trials=30 时 DSR P=0.92 fail；（ii）与 EW basket 相关 ρ=0.86 不是分散器；（iii）它本质是 close-to-close momentum 的近亲（每个 lb 上和 total-LO 差 ≤5% Sharpe），BACKLOG 的"不做 momentum 变体"规则捕获。**overnight 持续假说本身**（primary claim）**在这个 universe 上完全没成立** —— 唯一 PASS 是 intraday 动量,方向和 paper 反过来。重启条件:PIT SP500 universe（~1200 名含退市，需 YahooChartSource fetch）或 IWM 小盘成分——这才是 paper 检验的对象。详见 `research/rejected/overnight_drift.md`，e2e `research/overnight_intraday_e2e.py`（覆盖原 `overnight_intraday.py` 一次性 sketch）。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -101,9 +101,11 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Overnight/intraday tug-of-war（Lou-Polk-Skouras 2019），committed 74-stock 大盘 universe（2026-07-01，agent/claude-stoic-carson-t2lt6p）** —— 7 个变体 gated（overnight-LS/LO、intraday-LO/LS、ON−ID、close-to-close 对照）：**所有 L/S 和 ON−ID 全 REJECT**（Sharpe ≤ 0.34、多数 negative），overnight-LO 全 DSR fail。唯一表面 PASS 是 intraday-LO lb=126（basket 5-fold OOS Sharpe 1.07、worst-fold 0.80、2× cost 1.05）但（i）诚实 n_trials=30 DSR 0.92 fail；（ii）ρ 0.86 与 EW basket 不是分散器；（iii）本质是 close-to-close momentum 换个信号名（与 total-LO 各 lb Sharpe 差 ≤5%）,BACKLOG "不做 momentum 变体"规则拦下。**paper 主张的 overnight 持续假说在这个 universe 上完全没成立** —— 唯一表面 pass 是 intraday 动量,方向和 paper 反过来。重启条件:PIT SP500 universe（需 fetch）或 IWM 小盘成分。详见 `research/rejected/overnight_drift.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。2026-07-01 追加 overnight/intraday 裁决。_
 
 ---
 
