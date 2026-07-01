@@ -1,6 +1,6 @@
 # 多策略平台:很多小团队拼成一台机器(Citadel 式)
 
-> 这一页讲一个顶级量化基金(以 Citadel 为原型)是怎么组织的——为什么它不押一个大策略,而是养**很多互不相关的小策略**,再用一层**中央风控**和**动态分配资金**把它们拼成一台机器。读完你能看懂本仓库 `quant.portfolio.allocation` / `factor_risk` / `experiment.book` 这几块在整张图里干什么。完全不懂金融也能读;名词点[术语表](../reference/glossary.md)。
+顶级量化基金(以 Citadel 为原型)怎么组织:为什么不押一个大策略,而是养**很多互不相关的小策略**,再用**中央风控** + **动态分配资金**拼成一台机器。对应本仓库 `quant.portfolio.allocation` / `factor_risk` / `experiment.book`。
 
 ## 一个比喻:不是一个明星厨师,而是一个美食广场
 

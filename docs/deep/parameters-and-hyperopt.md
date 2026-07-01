@@ -1,6 +1,6 @@
 # 参数、超参优化,与过拟合的边界
 
-> 这一页讲一件几乎所有 retail 量化框架都鼓励、而我们**刻意不做到底**的事:**把策略参数扫到峰值**。我们拿 freqtrade 的 `hyperopt` 当靶子——它是一台设计精良的参数优化机,也是**最标准的过拟合机器**。理解它怎么工作、为什么危险,你才能理解本仓库的差异化纪律:**单因子不扫参数到峰值,把试过的次数诚实记进 `n_trials`,让 [Deflated Sharpe](../reference/metrics.md) 自动折掉那份运气,宁可诚实 REJECT。** 配合[为什么回测会撒谎](../concepts/why-backtests-lie.md)的"陷阱 3:多重检验"和[验证方法论](../reference/validation-methodology.md)第 7 条一起看。
+几乎所有 retail 框架都鼓励、而本仓库**刻意不做到底**的事:把参数扫到峰值。拿 freqtrade 的 `hyperopt` 当靶子(设计精良的参数优化机 = 最标准的过拟合机器),理解它为何危险,才理解本仓库的纪律:**单因子不扫到峰值,把试过次数诚实记进 `n_trials`,让 [Deflated Sharpe](../reference/metrics.md) 折掉运气,宁可诚实 REJECT。** 配合 [多重检验](../concepts/multiple-testing.md) · [验证方法论](../reference/validation-methodology.md)。
 
 ---
 

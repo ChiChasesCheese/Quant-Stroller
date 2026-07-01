@@ -1,6 +1,6 @@
 # 验证方法论
 
-> 一个 quant intern 必须内化的:**怎么验证一个策略才不算自欺**。这是本框架 `run_experiment` 强制执行的那套协议,也是区分"玩具回测"和"工业级研究"的分水岭。配合[为什么回测会撒谎](../concepts/why-backtests-lie.md)看。
+**怎么验证一个策略才不算自欺**——`run_experiment` 强制执行的那套协议,区分"玩具回测"和"工业级研究"。配合 [为什么回测会撒谎](../concepts/why-backtests-lie.md)。
 
 ## 黄金法则:样本内调参,样本外检验
 

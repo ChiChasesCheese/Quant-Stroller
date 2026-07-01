@@ -1,6 +1,6 @@
 # 交易成本与价格的真相
 
-> 这是一篇"价格相关知识"的学习模块。读完你会明白:**价格不只是收盘价;交易要付的成本远比想象复杂;而成本常常是一个策略生死的真正分界线。** 配合 [为什么回测会撒谎](../concepts/why-backtests-lie.md) 和 [验证方法论](../reference/validation-methodology.md) 看。密度较大,慢慢啃。
+**价格不只是收盘价;交易成本远比想象复杂,常常是一个策略生死的真正分界线。** 配合 [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [验证方法论](../reference/validation-methodology.md)。
 
 ## 0. 先记住一句话:成本是 quant 的生死线
 

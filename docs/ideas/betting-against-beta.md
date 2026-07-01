@@ -1,6 +1,6 @@
 # Betting Against Beta(押注低 Beta)
 
-> Frazzini-Pedersen (2014)。这一页假设你完全不懂金融,从零讲清这个思路、它背后的知识点、以及我们实测的结果。
+Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结果。
 
 ## 一句话
 

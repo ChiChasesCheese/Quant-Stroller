@@ -78,5 +78,3 @@
 ---
 
 **延伸**:[策略风格的光谱](../deep/strategy-styles.md)(每种风格在赌什么、怎么死)· [alpha 从哪来](../deep/where-alpha-comes-from.md)(三类来源 / 风险溢价的尾部)· [G10 FX value 思路](../ideas/fx-value.md)(我们的 lead 活例)· [慢定方向 + 快做日内](../deep/slow-fast-layering.md)。
-
-> _知识来源:与 Chi 关于"多资产 TSMOM(CTA)"的讨论(2026-06,doc-knowledge-maintenance 轮归档)。_

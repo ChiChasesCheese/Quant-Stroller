@@ -1,6 +1,6 @@
 # alpha 从哪来,又为什么消失
 
-> 这是给"已经知道回测会撒谎、也知道怎么验证"的人写的下一层。[为什么回测会撒谎](../concepts/why-backtests-lie.md) 教你**别骗自己**,[验证方法论](../reference/validation-methodology.md) 给你**闸门**,[策略家族图谱](../reference/strategy-families.md) 给你**地图**。这一页问一个更根本的问题:**当一个策略真的能赚钱,这钱到底是谁付的?为什么这扇窗会关上?** 想清楚这一件事,比记住 50 个因子名字都管用。
+[为什么回测会撒谎](../concepts/why-backtests-lie.md) 教你别骗自己,[验证方法论](../reference/validation-methodology.md) 给你闸门,[策略家族图谱](../reference/strategy-families.md) 给你地图。这一页问更根本的:**一个策略真能赚钱时,这钱到底是谁付的?为什么这扇窗会关上?**
 
 ## 一句话先行
 
