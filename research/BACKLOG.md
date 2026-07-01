@@ -47,6 +47,7 @@
 - [x] **~~C9 · VRP/VIX 期限结构数据~~ → 数据已落地（2026-07-02，期权/波动数据层轮）**：不用等——**VIX 期限结构现在就有**（见下 infra DONE）。`VIX3M/VIX` 比值(`macro.indicators.vol_term_structure`)= VXX/SVXY roll 信号，`VIX9D/VIX/VIX3M/VIX6M/VVIX` committed 2006→今。**下一步策略**：把 VRP overlay 升级成期限结构感知(contango 持有/backwardation 离场)，或做 vol-carry。仍要过双闸门。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
+- [ ] **情绪因子层(`SentimentSource` 家族，2026-07 知识轮新增，框架见 [`docs/concepts/market-sentiment-factors.md`](../docs/concepts/market-sentiment-factors.md))** —— `MacroSource` 的孪生兄弟:`(series_id, date) -> value` 的最干净时序,cache-first + `SentimentStore(CSV)` + PIT。**采集**按五族(调查/持仓、期权隐含、广度、资金/杠杆、新闻NLP)+复合指数(CNN F&G / Crypto F&G / Baker-Wurgler PCA / Huang PLS)。**关键洞察**:macro 层已携带风险偏好半边(VIX/VRP/HYG-LQD/股债回报差/DXY)→ **CNN Fear&Greed 七分量里五个可直接从 `macro_panel` 重建**,缺 put/call + 52周新高广度是下一步数据活。**两条落地路径**:① TS 情绪 → **降险 overlay**(和 VRP 同类,少数独立周期,DSR 难过 → 别做市场择时);② **横截面新闻情绪**(FinBERT/LLM 打分)→ `alpha/cross_section` 因子,`√Breadth` 救统计,是优先项。**数据**:EODHD `sentiments` 端点当前付费套餐可用(见上方权限实测),AAII/COT/Crypto F&G 有免费源;个股新闻 NLP data-gated(需新闻源镜像或扩 allowlist)。**验收**:横截面版 OOS Sharpe ≥ 0.5(net of cost)且过双闸门;**默认假设**(本仓库 macro 跨市场实测预言):情绪是波动/风险信号 + 极端反向,**不是**牛熊择时 —— 除非双闸门下证明了别的。
 
 ### ⚠️ 不要把这两个当 P0（scout 因冷启动误标）
 - **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
