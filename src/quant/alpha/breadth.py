@@ -54,9 +54,7 @@ def information_coefficient(
     return float(np.mean(ics)) if ics else float("nan")
 
 
-def transfer_coefficient(
-    actual: pd.Series, ideal: pd.Series, cov: pd.DataFrame
-) -> float:
+def transfer_coefficient(actual: pd.Series, ideal: pd.Series, cov: pd.DataFrame) -> float:
     """Transfer coefficient: the risk-space correlation between the held and ideal active books.
 
     ``TC = (aᵀΣw) / (√(aᵀΣa)·√(wᵀΣw))`` — the cosine of the held weights ``a`` and the ideal

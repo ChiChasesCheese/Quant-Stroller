@@ -39,7 +39,9 @@ def _monthly(daily_ret: pd.Series) -> pd.Series:
 
 def _ls_weights(score: pd.DataFrame, frac: float = 0.3) -> pd.DataFrame:
     """Dollar-neutral L/S monthly weights (long top, short bottom quantile)."""
-    return monthly_long(score, frac=frac, ascending=False) - monthly_long(score, frac=frac, ascending=True)
+    return monthly_long(score, frac=frac, ascending=False) - monthly_long(
+        score, frac=frac, ascending=True
+    )
 
 
 def _ret(weights: pd.DataFrame, close: pd.DataFrame, fee_bps: float) -> pd.Series:
@@ -53,8 +55,33 @@ def sleeve_us_lowvol() -> pd.Series:
     from quant.data.ingest import load_bars
     from quant.data.storage.csv_store import CsvBarStore
 
-    syms = ["SPY", "QQQ", "IWM", "DIA", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV",
-            "XLY", "AAPL", "MSFT", "JPM", "NVDA", "GOOGL", "AMZN", "META", "XOM", "JNJ", "V", "TLT", "GLD"]
+    syms = [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "XLB",
+        "XLE",
+        "XLF",
+        "XLI",
+        "XLK",
+        "XLP",
+        "XLU",
+        "XLV",
+        "XLY",
+        "AAPL",
+        "MSFT",
+        "JPM",
+        "NVDA",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "XOM",
+        "JNJ",
+        "V",
+        "TLT",
+        "GLD",
+    ]
     store = CsvBarStore()
     cols = {}
     for s in syms:
@@ -72,7 +99,9 @@ def sleeve_cn_momentum() -> pd.Series:
 
     close = cn_panel("hs300+zz500").close
     score = close.shift(20).pct_change(220, fill_method=None)  # 12-1 momentum
-    w = MarketStructure.from_market("cn.stock").enforce(monthly_long(score, frac=0.2, ascending=False), close)
+    w = MarketStructure.from_market("cn.stock").enforce(
+        monthly_long(score, frac=0.2, ascending=False), close
+    )
     return _monthly(_ret(w, close, fee_bps=10.0))
 
 
@@ -81,9 +110,23 @@ def sleeve_crypto_momentum() -> pd.Series:
 
     src = CCXTSource(exchange="coinbase")
     cols = {}
-    for code in ["BTC/USD", "ETH/USD", "SOL/USD", "ADA/USD", "DOGE/USD", "AVAX/USD", "LINK/USD", "LTC/USD", "DOT/USD"]:
+    for code in [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "ADA/USD",
+        "DOGE/USD",
+        "AVAX/USD",
+        "LINK/USD",
+        "LTC/USD",
+        "DOT/USD",
+    ]:
         try:
-            df = src.fetch_bars(Symbol(market="crypto", kind="spot", code=code), datetime(2021, 1, 1, tzinfo=UTC), END)
+            df = src.fetch_bars(
+                Symbol(market="crypto", kind="spot", code=code),
+                datetime(2021, 1, 1, tzinfo=UTC),
+                END,
+            )
         except Exception:
             continue
         if len(df) > 60:
@@ -94,9 +137,24 @@ def sleeve_crypto_momentum() -> pd.Series:
 
 
 def sleeve_commodity_momentum() -> pd.Series:
-    base = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent / "commodities"
-    keep = ["ALUMINUM", "COPPER", "COAL_AU", "LNG_ASIA", "NATGAS_EU", "URANIUM", "CORN", "WHEAT",
-            "COFFEE_MILD_ARABICA", "COFFEE_ROBUSTAS", "COTTON", "SUGAR"]
+    base = (
+        Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent
+        / "commodities"
+    )
+    keep = [
+        "ALUMINUM",
+        "COPPER",
+        "COAL_AU",
+        "LNG_ASIA",
+        "NATGAS_EU",
+        "URANIUM",
+        "CORN",
+        "WHEAT",
+        "COFFEE_MILD_ARABICA",
+        "COFFEE_ROBUSTAS",
+        "COTTON",
+        "SUGAR",
+    ]
     cols = {}
     for name in keep:
         fp = base / f"{name}.parquet"
@@ -123,12 +181,18 @@ def _combo(rmat: pd.DataFrame, names: list[str], label: str) -> None:
     port = (sub * w).sum(axis=1)
     m = compute_metrics((1 + port).cumprod(), periods_per_year=12)
     g = deflated_sharpe_gate(port, n_trials=len(names), periods_per_year=12)
-    best = max(names, key=lambda n: compute_metrics((1 + sub[n]).cumprod(), periods_per_year=12).sharpe)
+    best = max(
+        names, key=lambda n: compute_metrics((1 + sub[n]).cumprod(), periods_per_year=12).sharpe
+    )
     bm = compute_metrics((1 + sub[best]).cumprod(), periods_per_year=12).sharpe
-    print(f"\n[{label}] {sub.index.min()} -> {sub.index.max()} ({len(sub)} months), sleeves={names}")
+    print(
+        f"\n[{label}] {sub.index.min()} -> {sub.index.max()} ({len(sub)} months), sleeves={names}"
+    )
     print(f"  risk-parity weights: {dict(zip(names, w.round(2), strict=False))}")
-    print(f"  COMBINED  Sharpe {m.sharpe:.2f} | CAGR {100*m.summary().get('cagr',0):.1f}% | MaxDD {100*m.max_drawdown:.1f}% "
-          f"| best single sleeve {bm:.2f}")
+    print(
+        f"  COMBINED  Sharpe {m.sharpe:.2f} | CAGR {100 * m.summary().get('cagr', 0):.1f}% | MaxDD {100 * m.max_drawdown:.1f}% "
+        f"| best single sleeve {bm:.2f}"
+    )
     print(f"  DSR gate: {g.severity} ({g.message})")
 
 
@@ -159,7 +223,9 @@ def main() -> None:
     print(rmat.corr().round(2).to_string())
 
     _combo(rmat, list(rmat.columns), "ALL sleeves (overlap)")
-    long_window = [c for c in rmat.columns if c != "crypto_momentum"]  # crypto = short-window binder
+    long_window = [
+        c for c in rmat.columns if c != "crypto_momentum"
+    ]  # crypto = short-window binder
     _combo(rmat, long_window, "ex-crypto (longer window)")
 
 

@@ -24,8 +24,8 @@ def _forecast_and_returns() -> tuple[pd.DataFrame, pd.DataFrame]:
     fv = f.to_numpy()
     noise = rng.normal(0, 0.5, (t, n))
     r = np.zeros((t, n))
-    r[1:] += 0.8 * fv[:-1]   # forecast at t predicts return at t+1 strongly
-    r[2:] += 0.3 * fv[:-2]   # ...and t+2 weakly
+    r[1:] += 0.8 * fv[:-1]  # forecast at t predicts return at t+1 strongly
+    r[2:] += 0.3 * fv[:-2]  # ...and t+2 weakly
     r += noise
     return f, pd.DataFrame(r, index=idx, columns=names)
 
@@ -40,9 +40,9 @@ def test_profile_is_indexed_by_horizon() -> None:
 def test_ic_decays_with_horizon() -> None:
     f, r = _forecast_and_returns()
     prof = ic_decay_profile(f, r, [1, 2, 3])
-    assert prof[1] > prof[2] > prof[3]          # predictive power fades with horizon
-    assert prof[1] > 0.2                          # strong at h=1
-    assert abs(prof[3]) < 0.1                     # essentially gone by h=3
+    assert prof[1] > prof[2] > prof[3]  # predictive power fades with horizon
+    assert prof[1] > 0.2  # strong at h=1
+    assert abs(prof[3]) < 0.1  # essentially gone by h=3
 
 
 def test_horizon_one_matches_a_direct_lagged_ic() -> None:

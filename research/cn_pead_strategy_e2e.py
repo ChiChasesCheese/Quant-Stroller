@@ -59,8 +59,18 @@ def _pit_mask(codes: list[str], index: pd.DatetimeIndex) -> pd.DataFrame:
         c["date"] = pd.to_datetime(c["date"], utc=True)
         frames.append(c)
     comp = pd.concat(frames).drop_duplicates(["date", "code"])
-    wide = comp.assign(m=True).pivot_table(index="date", columns="code", values="m", fill_value=False).sort_index().astype(bool)
-    return wide.reindex(index, method="ffill").reindex(columns=codes, fill_value=False).fillna(False).astype(bool)
+    wide = (
+        comp.assign(m=True)
+        .pivot_table(index="date", columns="code", values="m", fill_value=False)
+        .sort_index()
+        .astype(bool)
+    )
+    return (
+        wide.reindex(index, method="ffill")
+        .reindex(columns=codes, fill_value=False)
+        .fillna(False)
+        .astype(bool)
+    )
 
 
 def _close_panel(codes: list[str]) -> pd.DataFrame:
@@ -88,7 +98,9 @@ def _sue_panel(index: pd.DatetimeIndex, cols: list[str], *, standardize: bool) -
         f["score"] = (f["yoy"] - mu) / sd
     else:
         f["score"] = f["yoy"]
-    panel = f.pivot_table(index="pubDate", columns="code", values="score", aggfunc="last").sort_index()
+    panel = f.pivot_table(
+        index="pubDate", columns="code", values="score", aggfunc="last"
+    ).sort_index()
     return panel.reindex(index, method="ffill").reindex(columns=cols)
 
 
@@ -113,7 +125,9 @@ def main() -> None:
     stock_cols = cols  # stock columns (exclude INDEX)
 
     ms = MarketStructure.from_market("cn.stock")
-    print(f"market-structure cn.stock: allow_short={ms.allow_short} price_limit={ms.price_limit_pct} same_day_resell={ms.same_day_resell}")
+    print(
+        f"market-structure cn.stock: allow_short={ms.allow_short} price_limit={ms.price_limit_pct} same_day_resell={ms.same_day_resell}"
+    )
 
     def make_signal(score: pd.DataFrame):
         def sig(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -130,11 +144,14 @@ def main() -> None:
                 row["INDEX"] = -1.0  # short the index = beta hedge (futures, shortable)
                 w.iloc[i] = row
             return w.ffill().fillna(0.0)
+
         return sig
 
     def construct(w: pd.DataFrame, b: dict[str, pd.DataFrame]) -> pd.DataFrame:
         w2 = w.copy()
-        w2[stock_cols] = ms.enforce(w[stock_cols], b["close"][stock_cols])  # no single-stock short + price-limit + T+1
+        w2[stock_cols] = ms.enforce(
+            w[stock_cols], b["close"][stock_cols]
+        )  # no single-stock short + price-limit + T+1
         out = vol_target(w2, b["close"].pct_change(fill_method=None), target_vol=0.12)
         g0, g1 = w2.abs().sum(axis=1), out.abs().sum(axis=1)
         return out.mul((g0 / g1).clip(upper=1.0).fillna(1.0), axis=0).fillna(0.0)  # de-lever only
@@ -144,20 +161,34 @@ def main() -> None:
         # leg (a different, shortable market) from the single-stock no-short check.
         # periods_per_year omitted on purpose: market="cn.stock" auto-annualizes by the XSHG
         # calendar (~243 trading days/yr), not a hard-coded 252.
-        res = run_experiment(make_signal(score), bundle, family="cn_pead_strategy", lookback=1,
-                             holding=21, n_trials=n_trials, fee_bps=fee,
-                             construct=construct, ledger_root=LEDGER, exp_id=exp,
-                             market="cn.stock", hedge_cols=["INDEX"])
+        res = run_experiment(
+            make_signal(score),
+            bundle,
+            family="cn_pead_strategy",
+            lookback=1,
+            holding=21,
+            n_trials=n_trials,
+            fee_bps=fee,
+            construct=construct,
+            ledger_root=LEDGER,
+            exp_id=exp,
+            market="cn.stock",
+            hedge_cols=["INDEX"],
+        )
         m = res.detail["metrics"]
-        print(f"  {label:<34}{res.sharpe:>7.2f}{100*m.get('cagr',0):>8.1f}%{100*res.detail['max_dd']:>8.1f}%"
-              f"{m.get('sortino',0):>8.2f}  DSR={[g.detail for g in res.gates if g.name=='deflated_sharpe']}")
+        print(
+            f"  {label:<34}{res.sharpe:>7.2f}{100 * m.get('cagr', 0):>8.1f}%{100 * res.detail['max_dd']:>8.1f}%"
+            f"{m.get('sortino', 0):>8.2f}  DSR={[g.detail for g in res.gates if g.name == 'deflated_sharpe']}"
+        )
         return res
 
     yoy = _sue_panel(idx, cols, standardize=False)
     sue = _sue_panel(idx, cols, standardize=True)
     bundle = {"close": close_h}
 
-    print("\n=== deployable market-neutral PEAD (long top-SUE basket - index hedge), cn.stock frictions ===")
+    print(
+        "\n=== deployable market-neutral PEAD (long top-SUE basket - index hedge), cn.stock frictions ==="
+    )
     print(f"  {'variant':<34}{'Sharpe':>7}{'CAGR':>8}{'MaxDD':>8}{'Sortino':>8}")
     run("raw YoY  @10bps  (n_trials=10)", yoy, bundle, 10, 10.0, "pead_yoy_full")
     run("firm SUE @10bps  (n_trials=10)", sue, bundle, 10, 10.0, "pead_sue_full")
@@ -166,7 +197,9 @@ def main() -> None:
     # forward holdout: last 3y untouched (params fixed above, not tuned on this window)
     cut = pd.Timestamp("2023-06-01", tz="UTC")
     bundle_fwd = {"close": close_h[close_h.index >= cut]}
-    print(f"\n=== forward OOS holdout {cut.date()} -> {idx.max().date()} (params NOT tuned here) ===")
+    print(
+        f"\n=== forward OOS holdout {cut.date()} -> {idx.max().date()} (params NOT tuned here) ==="
+    )
     print(f"  {'variant':<34}{'Sharpe':>7}{'CAGR':>8}{'MaxDD':>8}{'Sortino':>8}")
     run("firm SUE @10bps  fwd  (n_trials=1)", sue, bundle_fwd, 1, 10.0, "pead_sue_fwd")
 
@@ -176,6 +209,7 @@ def main() -> None:
     best = run("firm SUE @10bps  (n_trials=1)", sue, bundle, 1, 10.0, "pead_sue_prereg")
 
     from quant.backtest.report import format_report
+
     print("\n" + format_report(best))
 
 

@@ -17,7 +17,6 @@ from quant.portfolio.dynamic_trading import (
     gp_trade_rate,
 )
 
-
 # ---- trade rate (Proposition 2, eq. 9) --------------------------------------
 
 

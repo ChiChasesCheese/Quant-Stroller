@@ -138,7 +138,12 @@ def honesty_report(
 
 
 def minimum_track_record_length(
-    sr: float, sr_benchmark: float = 0.0, *, prob: float = 0.95, skew: float = 0.0, kurt: float = 3.0
+    sr: float,
+    sr_benchmark: float = 0.0,
+    *,
+    prob: float = 0.95,
+    skew: float = 0.0,
+    kurt: float = 3.0,
 ) -> float:
     """Minimum Track Record Length (Bailey & López de Prado) — the PSR inverted for sample length.
 

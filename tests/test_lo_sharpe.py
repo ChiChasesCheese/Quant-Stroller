@@ -61,9 +61,11 @@ def test_iid_annualized_matches_the_naive_rule() -> None:
     rng = np.random.default_rng(2)
     iid = pd.Series(rng.normal(0.001, 0.01, 200000))
     periodic = float(iid.mean() / iid.std(ddof=1))
-    assert abs(lo_annualized_sharpe(iid, 252) - periodic * math.sqrt(252)) / (
-        abs(periodic) * math.sqrt(252)
-    ) < 0.05
+    assert (
+        abs(lo_annualized_sharpe(iid, 252) - periodic * math.sqrt(252))
+        / (abs(periodic) * math.sqrt(252))
+        < 0.05
+    )
 
 
 def test_constant_returns_are_nan() -> None:

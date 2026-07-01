@@ -59,7 +59,9 @@ def test_static_book_has_zero_cost_drag() -> None:
 
 def test_nans_are_treated_as_flat_positions() -> None:
     idx = pd.date_range("2020-01-01", periods=3, freq="B")
-    w = pd.DataFrame([[np.nan, 1.0], [1.0, np.nan], [np.nan, np.nan]], index=idx, columns=["a", "b"])
+    w = pd.DataFrame(
+        [[np.nan, 1.0], [1.0, np.nan], [np.nan, np.nan]], index=idx, columns=["a", "b"]
+    )
     # NaN -> 0; row1: (1,0) vs (0,1) flip = 1.0; row2: (0,0) vs (1,0) = 0.5; mean = 0.75
     assert abs(portfolio_turnover(w) - 0.75) < 1e-12
 

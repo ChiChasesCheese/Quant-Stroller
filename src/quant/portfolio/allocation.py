@@ -254,9 +254,7 @@ def allocate(
         # pod under decorrelate) must still cap its surviving pods, not skip the cap entirely.
         base = base.apply(
             lambda r: (
-                cap_weights(r.dropna(), bound=max_weight).reindex(r.index)
-                if r.notna().any()
-                else r
+                cap_weights(r.dropna(), bound=max_weight).reindex(r.index) if r.notna().any() else r
             ),
             axis=1,
         )

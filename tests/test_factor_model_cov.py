@@ -73,7 +73,10 @@ def test_specific_risk_is_diagonal_only() -> None:
     assert bumped.loc["s0", "s0"] > base.loc["s0", "s0"] + 1e-5  # own variance rises
     others = [c for c in a.columns if c != "s0"]
     # covariances of s0 with the rest are driven by factor loadings, ~unchanged by its own noise
-    assert np.max(np.abs(bumped.loc["s0", others].to_numpy() - base.loc["s0", others].to_numpy())) < 5e-4
+    assert (
+        np.max(np.abs(bumped.loc["s0", others].to_numpy() - base.loc["s0", others].to_numpy()))
+        < 5e-4
+    )
 
 
 def test_single_factor_model_works() -> None:

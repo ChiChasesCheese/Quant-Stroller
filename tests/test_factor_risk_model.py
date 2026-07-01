@@ -28,7 +28,9 @@ def _world(noise: float = 0.01, seed: int = 0) -> tuple[pd.DataFrame, pd.DataFra
     fac = pd.DataFrame(rng.normal(0, 0.02, (t, k)), index=idx, columns=["f0", "f1"])
     loadings = rng.normal(0, 1, (n, k))
     eps = rng.normal(0, noise, (t, n))
-    rets = pd.DataFrame(fac.to_numpy() @ loadings.T + eps, index=idx, columns=[f"s{i}" for i in range(n)])
+    rets = pd.DataFrame(
+        fac.to_numpy() @ loadings.T + eps, index=idx, columns=[f"s{i}" for i in range(n)]
+    )
     return rets, fac, loadings
 
 

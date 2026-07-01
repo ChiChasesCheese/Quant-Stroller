@@ -31,11 +31,50 @@ from quant.experiment.gates import deflated_sharpe_gate
 from quant.portfolio.construction import risk_parity
 
 START = datetime(2005, 1, 1, tzinfo=UTC)
-END = datetime(2026, 6, 25, tzinfo=UTC)  # inside the committed baseline -> no cache-fill, no market_data churn
-US_SYMS = ["SPY", "QQQ", "IWM", "DIA", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV",
-           "XLY", "AAPL", "MSFT", "JPM", "NVDA", "GOOGL", "AMZN", "META", "XOM", "JNJ", "V", "TLT", "GLD"]
-COMMODS = ["ALUMINUM", "COPPER", "COAL_AU", "LNG_ASIA", "NATGAS_EU", "URANIUM", "CORN", "WHEAT",
-           "COFFEE_MILD_ARABICA", "COFFEE_ROBUSTAS", "COTTON", "SUGAR"]
+END = datetime(
+    2026, 6, 25, tzinfo=UTC
+)  # inside the committed baseline -> no cache-fill, no market_data churn
+US_SYMS = [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "XLB",
+    "XLE",
+    "XLF",
+    "XLI",
+    "XLK",
+    "XLP",
+    "XLU",
+    "XLV",
+    "XLY",
+    "AAPL",
+    "MSFT",
+    "JPM",
+    "NVDA",
+    "GOOGL",
+    "AMZN",
+    "META",
+    "XOM",
+    "JNJ",
+    "V",
+    "TLT",
+    "GLD",
+]
+COMMODS = [
+    "ALUMINUM",
+    "COPPER",
+    "COAL_AU",
+    "LNG_ASIA",
+    "NATGAS_EU",
+    "URANIUM",
+    "CORN",
+    "WHEAT",
+    "COFFEE_MILD_ARABICA",
+    "COFFEE_ROBUSTAS",
+    "COTTON",
+    "SUGAR",
+]
 
 
 def _to_month(s: pd.Series) -> pd.Series:
@@ -72,7 +111,10 @@ def _us_close() -> pd.DataFrame:
 
 
 def _commodity_close() -> pd.DataFrame:
-    base = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent / "commodities"
+    base = (
+        Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent
+        / "commodities"
+    )
     cols = {}
     for name in COMMODS:
         fp = base / f"{name}.parquet"
@@ -92,7 +134,9 @@ def sleeve_us_lowvol(us: pd.DataFrame) -> pd.Series:
 
 def sleeve_us_momentum(us: pd.DataFrame) -> pd.Series:
     score = us.shift(20).pct_change(220, fill_method=None)  # 12-1 momentum
-    return _to_month(_monthly(_ret(monthly_long(score, frac=0.3, ascending=False), us, fee_bps=5.0)))
+    return _to_month(
+        _monthly(_ret(monthly_long(score, frac=0.3, ascending=False), us, fee_bps=5.0))
+    )
 
 
 def sleeve_cn_momentum() -> pd.Series:
@@ -101,13 +145,17 @@ def sleeve_cn_momentum() -> pd.Series:
 
     close = cn_panel("hs300+zz500").close
     score = close.shift(20).pct_change(220, fill_method=None)
-    w = MarketStructure.from_market("cn.stock").enforce(monthly_long(score, frac=0.2, ascending=False), close)
+    w = MarketStructure.from_market("cn.stock").enforce(
+        monthly_long(score, frac=0.2, ascending=False), close
+    )
     return _to_month(_monthly(_ret(w, close, fee_bps=10.0)))
 
 
 def sleeve_commodity_momentum(commod: pd.DataFrame) -> pd.Series:
     score = commod.pct_change(12, fill_method=None)
-    w = monthly_long(score, frac=0.33, ascending=False) - monthly_long(score, frac=0.33, ascending=True)
+    w = monthly_long(score, frac=0.33, ascending=False) - monthly_long(
+        score, frac=0.33, ascending=True
+    )
     rets = commod.pct_change(fill_method=None)
     ret = (w.shift(1) * rets).sum(axis=1) - w.diff().abs().sum(axis=1) * 10 / 1e4
     return _to_month(ret.dropna())
@@ -130,7 +178,9 @@ def sleeve_tsmom(us: pd.DataFrame, commod: pd.DataFrame) -> pd.Series:
     vol = mret.rolling(12).std()
     pos = (sig / vol).clip(-5, 5)  # inverse-vol risk-scaling, capped leverage per asset
     gross = pos.abs().sum(axis=1).replace(0.0, np.nan)
-    ret = (pos.shift(1) * mret).sum(axis=1) / gross.shift(1)  # equal-risk weighted average trend return
+    ret = (pos.shift(1) * mret).sum(axis=1) / gross.shift(
+        1
+    )  # equal-risk weighted average trend return
     cost = pos.div(gross, axis=0).diff().abs().sum(axis=1) * 10 / 1e4
     return (ret - cost).dropna()
 
@@ -150,10 +200,17 @@ def _macro_derisk_scale(risk_off_scale: float = 0.5) -> pd.Series:
     from quant.data.macro.store import MacroStore
     from quant.macro.indicators import credit_spread_proxy, macro_risk_state, term_spread
 
-    p = macro_panel(["UST10Y", "UST3M", "VIX", "HYG", "LQD"], START, END, store=MacroStore(root="market_data/macro"))
+    p = macro_panel(
+        ["UST10Y", "UST3M", "VIX", "HYG", "LQD"],
+        START,
+        END,
+        store=MacroStore(root="market_data/macro"),
+    )
     ts = term_spread(p["UST10Y"], p["UST3M"])
     credit = credit_spread_proxy(p["HYG"], p["LQD"])
-    risk_on = macro_risk_state(ts, p["VIX"], credit)  # daily bool: True risk-on, False risk-off, NaN unknown
+    risk_on = macro_risk_state(
+        ts, p["VIX"], credit
+    )  # daily bool: True risk-on, False risk-off, NaN unknown
     m = risk_on.resample("ME").last()
     scale = pd.Series(1.0, index=m.index)
     scale[m.eq(False)] = risk_off_scale  # risk-off -> de-risk; unknown (NaN) stays fully invested
@@ -197,8 +254,12 @@ def main() -> None:
     roll = _rolling_rp()
     macro_scale = _macro_derisk_scale(0.5)
 
-    others = [c for c in sub.columns if c != "tsmom_trend"]  # skew lever: tilt to the positive-skew,
-    rp_oth = risk_parity(sub[others].cov()).reindex(others)  # crisis-convex trend sleeve (economically
+    others = [
+        c for c in sub.columns if c != "tsmom_trend"
+    ]  # skew lever: tilt to the positive-skew,
+    rp_oth = risk_parity(sub[others].cov()).reindex(
+        others
+    )  # crisis-convex trend sleeve (economically
     tilt_w = pd.Series(0.0, index=sub.columns)  # motivated — trend already IS the crisis hedge)
     tilt_w["tsmom_trend"], tilt_w[others] = 0.45, (0.55 * rp_oth).to_numpy()
     variants = {
@@ -208,8 +269,12 @@ def main() -> None:
         "rolling OOS + macro de-risk overlay": ((roll * macro_scale).dropna(), n),
         "trend-tilted (45% trend, rest RP)": ((sub * tilt_w).sum(axis=1), n),
     }
-    best_single = max(compute_metrics((1 + sub[c]).cumprod(), periods_per_year=12).sharpe for c in sub.columns)
-    print(f"\n=== THE BOOK — {sub.index.min()} -> {sub.index.max()} ({len(sub)} months), best single sleeve {best_single:.2f} ===")
+    best_single = max(
+        compute_metrics((1 + sub[c]).cumprod(), periods_per_year=12).sharpe for c in sub.columns
+    )
+    print(
+        f"\n=== THE BOOK — {sub.index.min()} -> {sub.index.max()} ({len(sub)} months), best single sleeve {best_single:.2f} ==="
+    )
     for label, (raw, nt) in variants.items():
         book = _vol_target(raw.dropna(), 0.10).dropna()
         m = compute_metrics((1 + book).cumprod(), periods_per_year=12)
@@ -217,18 +282,26 @@ def main() -> None:
         g1 = deflated_sharpe_gate(book, n_trials=1, periods_per_year=12)
         g5 = deflated_sharpe_gate(book, n_trials=nt, periods_per_year=12)
         print(f"\n  [{label}]  (10% vol-target)")
-        print(f"    Sharpe {m.sharpe:.2f} | CAGR {100*m.summary().get('cagr',0):.1f}% | MaxDD {100*m.max_drawdown:.1f}% "
-              f"| Sortino {m.summary().get('sortino',0):.2f} | skew {sk:+.2f} kurt {ku:+.1f}")
-        print(f"    DSR @ n_trials=1: {g1.severity} (P={g1.message.split('=')[-1]}  |  @ n_trials={nt}: {g5.severity})")
+        print(
+            f"    Sharpe {m.sharpe:.2f} | CAGR {100 * m.summary().get('cagr', 0):.1f}% | MaxDD {100 * m.max_drawdown:.1f}% "
+            f"| Sortino {m.summary().get('sortino', 0):.2f} | skew {sk:+.2f} kurt {ku:+.1f}"
+        )
+        print(
+            f"    DSR @ n_trials=1: {g1.severity} (P={g1.message.split('=')[-1]}  |  @ n_trials={nt}: {g5.severity})"
+        )
 
-    book = _vol_target((roll * macro_scale).dropna(), 0.10).dropna()  # deployable book: OOS wts + macro overlay
+    book = _vol_target(
+        (roll * macro_scale).dropna(), 0.10
+    ).dropna()  # deployable book: OOS wts + macro overlay
     print("\n=== crisis / stress years (rolling-OOS + macro-overlay book vs SPY) ===")
     yr = (1 + book).groupby(book.index.year).prod() - 1
     spy_m = _to_month(us["SPY"]).pct_change()
     spy_yr = (1 + spy_m).groupby(spy_m.index.year).prod() - 1
     for y in [2008, 2011, 2015, 2018, 2020, 2022]:
         if y in yr.index:
-            print(f"  {y}: book {100*yr[y]:+6.1f}%   |  SPY {100*spy_yr.get(y, float('nan')):+6.1f}%")
+            print(
+                f"  {y}: book {100 * yr[y]:+6.1f}%   |  SPY {100 * spy_yr.get(y, float('nan')):+6.1f}%"
+            )
 
 
 if __name__ == "__main__":
