@@ -2,7 +2,7 @@
 
 > 这页是"高级版本"的设计 —— 把 [seam 剖析](seams.md) 找到的摩擦,变成具体的**加深(deepening)提案**:每个都给 before/after + 可落地的实现草图 + 删除测试论证。
 
-> **状态更新(自主迭代后):候选 1/2/4/5 已 TDD 实现并合入 main**(全程 mypy/ruff 0)。
+> 候选 1 / 2 / 4 / 5 已实现并合入 main;下文各候选标注落地状态。
 > - ✅ **候选 1**(BacktestEngine 缝):`_oos_returns` → `backtest/engine.py` 的 `VectorEngine`,`run_experiment(..., engine=)` 可换引擎,默认字节级不变。
 > - ✅ **候选 2**(深 Feature 模块):`alpha/features.py`(cs_zscore/cs_rank/neutralize/winsorize/lag),取代手搓。
 > - ✅ **候选 4**(接 registry):`default_source_for` 走注册表。

@@ -1,65 +1,54 @@
 # 快速开始
 
-> 目标:5 分钟内装好环境、拉一份数据、跑一个回测。假设你会用命令行。不会金融没关系,先跑起来。
+装环境 → 跑测试 → 拉数据 → 回测 → 跑一个带闸门的实验。全程 `uv`,不用 `pip`、不用手建 venv。
 
-## 1. 装环境(一次性)
-
-本项目用 [`uv`](https://github.com/astral-sh/uv) 管理依赖,**不用** `pip install`、不用手动建虚拟环境。
+## 1. 装 + 自检
 
 ```bash
-uv sync --extra dev --extra backtest --extra app
+uv sync --extra dev --extra backtest --extra app --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
+uv run pytest -q          # ~30s,看到 "xxx passed"
+uv run ruff check . && uv run mypy src                              # 规范 + 严格类型
 ```
 
-## 2. 跑通测试(确认环境 OK)
+## 2. 数据(cache-first)
 
 ```bash
-uv run pytest -q          # 全套测试,~8 秒
+uv run quant ingest -s us.stock.AAPL --start 2020-01-01            # 美股
+uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01     # 加密(默认 okx)
+uv run quant symbols                                               # 本地有哪些
+uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-看到 `xxx passed` 就对了。
+仓库已预置一批清洗过的美股/ETF 日线(`market_data/`,2004→今),`load_bars` 会先读它、只补缺口——多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
 
-## 3. 拉一份数据
+## 3. 回测(执行保真闸)
 
 ```bash
-uv run quant ingest -s us.stock.AAPL --start 2020-01-01   # 美股苹果
-uv run quant symbols                                       # 看本地有哪些数据
-uv run quant show -s us.stock.AAPL -n 20                   # 看最近 20 根 K 线
+uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线,走 NautilusEngine
 ```
 
-> 仓库其实**已经预置**了一批清洗过的美股/ETF 日线(`market_data/`),很多时候你不用自己 ingest,直接读就行 —— 见[架构与数据流](concepts/architecture-and-data-flow.md)。
+打印 Sharpe / 回撤 / CAGR。默认走 `NautilusEngine`(真实撮合/滑点/佣金),缺 `[nautilus]` extra 会报安装指引。指标读不懂 → [绩效指标大全](reference/backtest-metrics.md)。
 
-## 4. 跑一个回测
+## 4. 带闸门的实验(正经研究入口)
+
+`quant backtest` 是简单入口。**严谨研究走 `run_experiment`**——自动跑前瞻检测 / 数据质量 / Deflated Sharpe / 拥挤度,给 PASS/REJECT 判决并落 ledger:
 
 ```bash
-uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
+uv run quant scoreboard                        # 看历史实验的诚实判决记录
+uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 ```
 
-这跑了一个最简单的"快慢均线交叉"策略,会打印 Sharpe、回撤等指标。不懂这些数字 → [交易 101](concepts/trading-101.md)。
+怎么写自己的实验 → [跑一个实验](guides/run-an-experiment.md);为什么需要这些闸门 → [为什么回测会撒谎](concepts/why-backtests-lie.md)。
 
-## 5. 跑一个"框架级"实验(推荐的正经做法)
-
-上面的 `quant backtest` 是个简单入口。**真正严谨的研究**要走强制关卡 `run_experiment`,它会自动检查数据干不干净、有没有偷看未来、Sharpe 经不经得起统计检验:
+## 命令速查
 
 ```bash
-uv run python research/framework_demo.py
+uv run pytest -k ingest              # 关键字过滤
+uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
+uv run python -m scripts.seed_market_data   # 刷新基线日线
+uv run quant macro                   # 宏观数据目录 + 覆盖
+uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
+uv run streamlit run src/quant/app/dashboard.py   # 仪表盘
 ```
 
-它会打印每道闸门的结果和最终判决(PASS/REJECT)。**为什么要这些闸门** → [为什么回测会撒谎](concepts/why-backtests-lie.md);**怎么写自己的实验** → [跑一个实验](guides/run-an-experiment.md)。
-
-## 常用命令速查
-
-```bash
-# 测试 / 代码检查 / 类型检查
-uv run pytest                  # 全套
-uv run ruff check .            # 代码规范
-uv run ruff format .           # 自动格式化(本项目用 ruff 当格式化器,不是 black)
-uv run mypy src                # 严格类型检查
-
-# 数据
-uv run python -m scripts.seed_market_data   # 刷新基线日线数据
-uv run quant scout --json                   # 实时抓研究/repo 灵感(arXiv + GitHub)
-```
-
----
-
-**下一步**:零基础先读 [交易 101](concepts/trading-101.md);想理解系统读 [架构与数据流](concepts/architecture-and-data-flow.md)。
+下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。

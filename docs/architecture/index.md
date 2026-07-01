@@ -70,7 +70,7 @@ flowchart TD
 
 ## seam 健康地图(本剖析的核心结论)
 
-> **更新(自主迭代后)**:下表的几条摩擦缝已被一轮 TDD 实现修掉,标 🔧 的是后来补上的。详见 [优化/高级架构](advanced.md) 的"已实现"标注。
+> 标 🔧 的缝已实现;详见 [优化/高级架构](advanced.md)。
 
 | 缝 | 文件 | 适配器数 | 深度 | 删除测试 | 诊断 |
 |---|---|---|---|---|---|
@@ -93,6 +93,6 @@ flowchart TD
 2. **`Factor` 是浅模块**:研究信号在脚本里反复手搓 z-score/rank/中性化 —— 真正该有一个深的 **Feature/Signal** 模块把这块复杂度集中,却没有。
 3. **`registry` 孤儿 + `default_source_for` 硬编码**:缝建了一半没接上。
 
-> **进展(自主迭代后)**:#2 的 `Factor` 浅模块已由深 `Feature` 模块(`alpha/features.py`)解决;#3 的 `registry` 孤儿已接进 `ingest`;**#1 的"两个世界"已桥接** —— `_oos_returns` 抽成 `BacktestEngine` 缝(`backtest/engine.py`),且 `strategy/adapter.py` 的 `strategy_signal_fn` 把单标的 `Strategy` 编译成横截面 `SignalFn`,legacy 策略(如 bb_reversion)也能穿过 chokepoint 的 4 道闸门。新增能力还包括 `portfolio/`(协方差/构造/sizing)、`model/`(IC 加权/ridge 组合)、`backtest/report.py`(freqtrade 风格报表)、`experiment/search.py`(带 DSR 纪律的参数搜索)。全程 TDD,mypy/ruff 0。
+> 上面三个摩擦已解决:`Factor` 浅模块 → 深 `alpha/features.py`;`registry` 孤儿已接进 `ingest`;两个世界经 `strategy/adapter.py`(`strategy_signal_fn` 把单标的 `Strategy` 编译成横截面 `SignalFn`)桥接进 4 道闸门。另有 `portfolio/`(协方差/构造/sizing)、`model/`(IC 加权/ridge)、`backtest/report.py`、`experiment/search.py`。
 
 下一页:[当前架构与数据流](data-flow.md) —— 把这两个世界的真实数据流画清楚。

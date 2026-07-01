@@ -50,3 +50,9 @@ htmlcov/
 
 # MkDocs build output
 /site/
+
+# repomix generated pack (local artifact, not committed)
+repomix-repo.xml
+
+# repomix generated pack (local artifact, not committed)
+repomix-*.xml

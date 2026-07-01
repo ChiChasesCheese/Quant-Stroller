@@ -106,6 +106,6 @@ flowchart TB
 - **回测分工不同(不冗余)**:A 用 `NautilusEngine`(e2e 执行保真,真实成交);B 用 `VectorEngine.oos_returns`(向量化研究闸,purged-CV / DSR)。一个策略"两闸都过"才算 confirmed(`quant.experiment.promote`)。
 - **桥接**:`strategy/adapter.py` 的 `strategy_signal_fn`(单标的 `Strategy`)和 `portfolio_signal_fn`(多资产 `PortfolioStrategy`)都把策略编译成世界 B 的 `SignalFn`,截断时因果重算 —— 于是两类 legacy 策略都能穿过 chokepoint 的闸门。
 
-> **沿革**:`backtest/engine.py` 把世界 B 的回测力学抽成可换的 `BacktestEngine` 缝(`VectorEngine` 是默认实现,原 `_oos_returns`);`strategy/adapter.py` 把世界 A 的两种策略契约编译进世界 B。引擎也已收敛 —— VBT/BT/Grid/Portfolio/IntradaySession 等退役,只剩 `VectorEngine`(研究闸,`session_aware=True` 日内)+ `NautilusEngine`(e2e 闸)。
+> `backtest/engine.py`(`BacktestEngine` 缝)与 `strategy/adapter.py` 把两个世界桥接;引擎已收敛到 `VectorEngine`(研究闸,`session_aware=True` 日内)+ `NautilusEngine`(e2e 闸),旧 VBT/BT/Grid/Portfolio/IntradaySession 退役。
 
 先看 [扩展点逐个剖析](seams.md) 把每条缝的深浅讲透,或 [优化/高级架构](advanced.md)。
