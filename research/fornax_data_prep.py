@@ -3,13 +3,12 @@
 Read-only over ``~/dataset``; writes cleaned parquet + a MANIFEST to
 ``research/data_cache/`` under the repo working tree (never committed — parquet).
 
-Design:
-* ``.npz`` markets (12 equity countries, FX, crypto) have no framework reader, so we
-  load the (tickers x times) matrices in numpy, select a clean/liquid subset *before*
-  building any DataFrame (memory-bounded), then cache columns=tickers, index=dates.
-* parquet markets (CN A-share via ``cn_panel``, commodities) reuse the existing readers.
-* Each cached panel gets a light audit (random sample through ``audit_bars`` + universe
-  stats) recorded in the manifest. Restartable: an existing cache file is skipped.
+The ``.npz`` markets (12 equity countries, FX, crypto) go through
+:class:`quant.data.sources.npz_matrix_src.NpzMatrixSource` — the tested adapter that turns
+the raw ``(tickers x times)`` matrices into a cleaned, survivorship-free close panel
+(``.close_panel``). CN A-share (via ``cn_panel``) and commodities (World-Bank parquet)
+reuse their existing readers. Each cached panel gets a light audit (random sample through
+``audit_bars``). Restartable: an existing cache file is skipped.
 
 Run on fornax:
     conda run -n zc python research/fornax_data_prep.py            # everything
@@ -23,8 +22,9 @@ import sys
 import traceback
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
+
+from quant.data.sources.npz_matrix_src import NpzMatrixSource
 
 DS = Path(os.path.expanduser("~/dataset"))
 OUT = Path(__file__).resolve().parent / "data_cache"
@@ -52,92 +52,6 @@ def note(m: str) -> None:
     _manifest.append(m)
 
 
-# --------------------------------------------------------------------------- npz
-def _load_matrix(d: Path, field: str) -> np.ndarray | None:
-    fp = d / f"{field}.npz"
-    if not fp.exists():
-        return None
-    return np.load(fp, allow_pickle=True)["data"]  # (tickers, times)
-
-
-def _dates(d: Path) -> pd.DatetimeIndex:
-    t = np.load(d / "timestamps.npy", allow_pickle=True)
-    return pd.to_datetime(pd.Index(t), utc=True)
-
-
-def _tickers(d: Path) -> list[str]:
-    return [x.strip() for x in open(d / "pairs.txt") if x.strip()]
-
-
-def _clean_npz_equity(d: Path, topn: int, min_days: int) -> pd.DataFrame:
-    """adjusted_close (tickers x times) -> cleaned (dates x tickers) close panel.
-
-    Selection is done in numpy before any DataFrame is built (US is 51k x 16k)."""
-    close = _load_matrix(d, "adjusted_close")
-    if close is None:
-        raise FileNotFoundError(f"{d}/adjusted_close.npz")
-    close = close.astype("float64")
-    vol = _load_matrix(d, "volume")
-    tickers = np.array(_tickers(d))
-    dates = _dates(d)
-    # align defensive: matrix rows == tickers, cols == dates
-    n_t, n_d = close.shape
-    tickers = tickers[:n_t]
-    dates = dates[:n_d]
-    close = close[:, : len(dates)]
-
-    with np.errstate(invalid="ignore"):
-        obs = np.sum(np.isfinite(close) & (close > 0), axis=1)
-        # dollar volume proxy for liquidity ranking
-        if vol is not None:
-            vol = vol.astype("float64")[:n_t, : len(dates)]
-            dv = np.nanmedian(np.where(np.isfinite(close), close, np.nan) * vol, axis=1)
-        else:
-            dv = np.nanmedian(np.where(np.isfinite(close), close, np.nan), axis=1)
-    ok = obs >= min_days
-    dv = np.where(ok, dv, -np.inf)
-    keep = np.argsort(dv)[::-1][:topn]
-    keep = keep[np.isfinite(dv[keep])]
-
-    sub = close[keep, :].T  # (dates x kept)
-    panel = pd.DataFrame(sub, index=dates, columns=tickers[keep])
-    panel = panel.replace(0.0, np.nan).dropna(how="all", axis=0).dropna(how="all", axis=1)
-    return panel.sort_index()
-
-
-def _clean_npz_generic(d: Path, topn: int, min_days: int, suffix_strip: str = "") -> pd.DataFrame:
-    close = _load_matrix(d, "adjusted_close")
-    if close is None:
-        close = _load_matrix(d, "close")
-    if close is None:
-        raise FileNotFoundError(f"{d}/(adjusted_)close.npz")
-    close = close.astype("float64")
-    vol = _load_matrix(d, "volume")
-    tickers = np.array(_tickers(d))
-    dates = _dates(d)
-    n_t = close.shape[0]
-    tickers = tickers[:n_t]
-    dates = dates[: close.shape[1]]
-    with np.errstate(invalid="ignore"):
-        obs = np.sum(np.isfinite(close) & (close > 0), axis=1)
-        base = np.where(np.isfinite(close), close, np.nan)
-        dv = (
-            np.nanmedian(base * vol.astype("float64")[:n_t], axis=1)
-            if vol is not None
-            else np.nanmedian(base, axis=1)
-        )
-    ok = obs >= min_days
-    dv = np.where(ok, dv, -np.inf)
-    keep = np.argsort(dv)[::-1][:topn]
-    keep = keep[np.isfinite(dv[keep])]
-    names = [t.replace(suffix_strip, "") for t in tickers[keep]]
-    panel = pd.DataFrame(close[keep, : len(dates)].T, index=dates, columns=names)
-    return (
-        panel.replace(0.0, np.nan).dropna(how="all", axis=0).dropna(how="all", axis=1).sort_index()
-    )
-
-
-# ----------------------------------------------------------------------- readers
 def _audit_sample(panel: pd.DataFrame, k: int = 24) -> str:
     """Random-sample columns through audit_bars; summarize pass/warn/fail."""
     from quant.data.quality import Severity, audit_bars
@@ -169,11 +83,13 @@ def _audit_sample(panel: pd.DataFrame, k: int = 24) -> str:
 def _cache(name: str, panel: pd.DataFrame) -> None:
     fp = OUT / f"{name}.parquet"
     panel.to_parquet(fp)
-    span = f"{panel.index.min().date()}..{panel.index.max().date()}" if len(panel.index) else "empty"
+    span = (
+        f"{panel.index.min().date()}..{panel.index.max().date()}" if len(panel.index) else "empty"
+    )
     density = float(panel.notna().to_numpy().mean()) if panel.size else 0.0
     note(
         f"- **{name}**: {panel.shape[1]} tickers x {panel.shape[0]} days "
-        f"({span}), density={density:.1%}, {_audit_sample(panel)} → `{fp.name}`"
+        f"({span}), density={density:.1%}, {_audit_sample(panel)} -> `{fp.name}`"
     )
 
 
@@ -181,7 +97,8 @@ def do_us() -> None:
     if (OUT / "us_close.parquet").exists():
         note("- **us_close**: cached, skipped")
         return
-    _cache("us_close", _clean_npz_equity(DS / "stock_data" / "us", EQUITY_TOPN_US, EQUITY_MIN_DAYS))
+    src = NpzMatrixSource(DS / "stock_data" / "us", market_full="us.stock")
+    _cache("us_close", src.close_panel(top_n=EQUITY_TOPN_US, min_days=EQUITY_MIN_DAYS))
 
 
 def do_intl() -> None:
@@ -191,9 +108,8 @@ def do_intl() -> None:
             note(f"- **{name}**: cached, skipped")
             continue
         try:
-            _cache(
-                name, _clean_npz_equity(DS / "stock_data" / code, EQUITY_TOPN_INTL, EQUITY_MIN_DAYS)
-            )
+            src = NpzMatrixSource(DS / "stock_data" / code, market_full=f"{code}.stock")
+            _cache(name, src.close_panel(top_n=EQUITY_TOPN_INTL, min_days=EQUITY_MIN_DAYS))
         except Exception as e:
             note(f"- **{name}**: FAILED — {e}")
 
@@ -202,35 +118,19 @@ def do_fx() -> None:
     if (OUT / "fx_g10_close.parquet").exists():
         note("- **fx_g10_close**: cached, skipped")
         return
-    d = DS / "fx_data"
-    close = _load_matrix(d, "close").astype("float64")
-    tickers = np.array(_tickers(d))
-    dates = _dates(d)[: close.shape[1]]
-    g10_idx = [
-        i
-        for i, p in enumerate(tickers[: close.shape[0]])
-        if len(p) == 6 and p[:3] in G10 and p[3:] in G10
-    ]
-    with np.errstate(invalid="ignore"):
-        obs = np.sum(np.isfinite(close), axis=1)
-    g10_idx = [i for i in g10_idx if obs[i] >= FX_MIN_DAYS]
-    panel = pd.DataFrame(close[g10_idx, : len(dates)].T, index=dates, columns=tickers[g10_idx])
-    panel = (
-        panel.replace(0.0, np.nan).dropna(how="all", axis=0).dropna(how="all", axis=1).sort_index()
-    )
-    _cache("fx_g10_close", panel)
+    src = NpzMatrixSource(DS / "fx_data", market_full="fx.spot")
+    g10 = [p for p in src.available_tickers() if len(p) == 6 and p[:3] in G10 and p[3:] in G10]
+    _cache("fx_g10_close", src.close_panel(tickers=g10, min_days=FX_MIN_DAYS))
 
 
 def do_crypto() -> None:
     if (OUT / "crypto_liquid_close.parquet").exists():
         note("- **crypto_liquid_close**: cached, skipped")
         return
-    _cache(
-        "crypto_liquid_close",
-        _clean_npz_generic(
-            DS / "crypto_data", CRYPTO_TOPN, CRYPTO_MIN_DAYS, suffix_strip="-USD.CC"
-        ),
-    )
+    src = NpzMatrixSource(DS / "crypto_data", market_full="crypto.spot")
+    panel = src.close_panel(top_n=CRYPTO_TOPN, min_days=CRYPTO_MIN_DAYS)
+    panel.columns = [c.replace("-USD.CC", "") for c in panel.columns]
+    _cache("crypto_liquid_close", panel)
 
 
 def do_commodities() -> None:
@@ -262,8 +162,7 @@ def do_cn() -> None:
             note(f"- **{tag}_close**: cached, skipped")
             continue
         try:
-            panel = cn_panel(uni).close
-            _cache(f"{tag}_close", panel)
+            _cache(f"{tag}_close", cn_panel(uni).close)
         except Exception as e:
             note(f"- **{tag}_close**: FAILED — {e}\n{traceback.format_exc(limit=2)}")
 
