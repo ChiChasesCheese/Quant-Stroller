@@ -23,12 +23,16 @@ def _make_market(
     close: list[list[float]],
     *,
     fields: dict[str, list[list[float]]] | None = None,
+    price_field: str = "adjusted_close",
 ) -> None:
-    """Write a synthetic npz market dir: pairs.txt + timestamps.npy + <field>.npz (tickers x times)."""
+    """Write a synthetic npz market dir: pairs.txt + timestamps.npy + <field>.npz (tickers x times).
+
+    ``price_field`` is where the close matrix lands — ``adjusted_close`` for equities, ``close``
+    for the FX dir which ships no adjusted_close.npz."""
     root.mkdir(parents=True, exist_ok=True)
     (root / "pairs.txt").write_text("\n".join(tickers) + "\n")
     np.save(root / "timestamps.npy", np.array(dates, dtype="datetime64[ns]"))
-    np.savez(root / "adjusted_close.npz", data=np.array(close, dtype=float))
+    np.savez(root / f"{price_field}.npz", data=np.array(close, dtype=float))
     for name, mat in (fields or {}).items():
         np.savez(root / f"{name}.npz", data=np.array(mat, dtype=float))
 
@@ -93,6 +97,23 @@ def test_rejects_non_daily(tmp_path: Path) -> None:
         NpzMatrixSource(tmp_path).fetch_bars(
             Symbol.parse("us.stock.AAA"), _START, _END, timeframe="1m"
         )
+
+
+def test_falls_back_to_close_npz_when_no_adjusted_close(tmp_path: Path) -> None:
+    # the FX dir ships only close.npz (no adjusted_close.npz) — both accessors must still work
+    _make_market(
+        tmp_path,
+        ["EURUSD", "GBPUSD"],
+        _DATES,
+        [[1.1, 1.2, 1.3], [1.3, 1.4, 1.5]],
+        price_field="close",
+    )
+    src = NpzMatrixSource(tmp_path, market_full="fx.spot")
+    bars = src.fetch_bars(Symbol.parse("fx.spot.EURUSD"), _START, _END)
+    assert bars["close"].tolist() == [1.1, 1.2, 1.3]
+    panel = src.close_panel(tickers=["EURUSD", "GBPUSD"])
+    assert set(panel.columns) == {"EURUSD", "GBPUSD"}
+    assert panel["GBPUSD"].tolist() == [1.3, 1.4, 1.5]
 
 
 def test_available_tickers_lists_pairs(tmp_path: Path) -> None:

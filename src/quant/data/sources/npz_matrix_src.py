@@ -58,6 +58,15 @@ class NpzMatrixSource(DataSource):
         mat = self._matrix(field)
         return None if mat is None else mat[i].astype(float)
 
+    def _price_matrix(self) -> np.ndarray | None:
+        """Adjusted close, falling back to raw close (the FX dir ships only ``close.npz``)."""
+        m = self._matrix("adjusted_close")
+        return m if m is not None else self._matrix("close")
+
+    def _price_row(self, i: int) -> np.ndarray | None:
+        r = self._row("adjusted_close", i)
+        return r if r is not None else self._row("close", i)
+
     def close_panel(
         self,
         *,
@@ -77,7 +86,7 @@ class NpzMatrixSource(DataSource):
         cells before listing / after delisting are preserved, not filled — the panel is
         survivorship-free by construction.
         """
-        close = self._matrix("adjusted_close")
+        close = self._price_matrix()
         if close is None:
             return pd.DataFrame()
         close = close.astype(float)
@@ -126,7 +135,7 @@ class NpzMatrixSource(DataSource):
         except ValueError:
             return pd.DataFrame(columns=_COLUMNS)
 
-        close = self._row("adjusted_close", i)
+        close = self._price_row(i)
         if close is None:
             return pd.DataFrame(columns=_COLUMNS)
         n = min(len(close), len(self._dates))
