@@ -54,7 +54,7 @@ uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
 ```
 
-它返回**真·最新**的论文/仓库活动(例如最近一次拉到了 rough volatility 检测、crypto 时序预测的有效性质疑等前沿)。**纪律:用到一个新方向,就回到对应家族页加一行,并在 [策略思路库](../ideas/index.md) 写一篇大白话讲解页。** 这样目录越长越厚,成为一本活的量化思路百科。
+它返回**真·最新**的论文/仓库活动(例如最近一次拉到了 rough volatility 检测、crypto 时序预测的有效性质疑等前沿)。**纪律:用到一个新方向,就回到对应家族页加一行,并在 [策略思路库](../ideas/index.md) 写一篇讲解页。** 目录越长越厚,成为一本活的量化思路百科。
 
 ## 重要的现实主义(别被 100 个冲昏头)
 

@@ -20,10 +20,10 @@
 5. run_experiment(...) → 自动跑四道闸门 → verdict
 6. 达标 → 开 PR + 写 research note;不达标 → research/rejected/ + 不开 PR
 7. 回写 BACKLOG;结果进 ledger
-8. **写一篇大白话思路讲解**(见下,硬性交付)
+8. **写一篇高密度思路讲解**(见下,硬性交付)
 ```
 
-## 硬性交付:每个思路一篇大白话讲解
+## 硬性交付:每个思路一篇高密度讲解
 
 只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板:
 
