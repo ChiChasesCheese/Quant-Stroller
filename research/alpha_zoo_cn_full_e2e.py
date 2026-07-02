@@ -20,17 +20,40 @@ import numpy as np
 import pandas as pd
 
 from quant.alpha import systematic
+from quant.alpha.features import cs_zscore
 from quant.alpha.library import compute_library, load_alpha101, load_alpha191
 from quant.backtest.metrics import compute_metrics
 from quant.core.market_structure import MarketStructure
 from quant.data.cn_ashare import cn_ohlcv_panels
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.stats import honesty_report
-from quant.model.combine import rank_ic, rolling_ridge, rolling_ridge_betas
+from quant.model.combine import rank_ic, rolling_ridge_betas
 
 HOLD = 5  # weekly holding; the ridge target is the matching 5-day forward return
 FEE_BPS = 10.0
 N_TRIALS = 40  # honest: libraries + target-horizon + book-construction choices to date
+
+
+def _clean_features(
+    feats: dict[str, pd.DataFrame], min_coverage: float = 0.4
+) -> tuple[dict[str, pd.DataFrame], list[str]]:
+    """Coverage-prefilter + neutral-fill so one pathological feature can't empty the ridge.
+
+    rolling_ridge trains only on rows where EVERY feature is finite; a single ~all-NaN zoo
+    formula (long warmup / silent failure) empties that intersection and NaNs the whole
+    score. Fix at the data level: drop features whose post-warmup coverage < ``min_coverage``,
+    cross-sectionally z-score the rest and fill remaining NaN with 0 (= the cross-sectional
+    mean, an information-free neutral). Methodological cleaning, not tuning."""
+    out: dict[str, pd.DataFrame] = {}
+    dropped: list[str] = []
+    for k, v in feats.items():
+        live = v.loc[v.notna().any(axis=1)]
+        cov = float(live.notna().to_numpy().mean()) if len(live) else 0.0
+        if cov < min_coverage:
+            dropped.append(k)
+            continue
+        out[k] = cs_zscore(v).fillna(0.0)
+    return out, dropped
 
 
 def _hold_weights(w: pd.DataFrame, h: int) -> pd.DataFrame:
@@ -78,15 +101,23 @@ def main() -> None:
 
     lib_feats, skipped = compute_library({**load_alpha101(), **load_alpha191()}, b)
     sys_feats = systematic.systematic_features(b, (10, 20, 60))
-    feats = {**lib_feats, **sys_feats}
+    raw = {**lib_feats, **sys_feats}
+    feats, dropped = _clean_features(raw)
     print(
-        f"features: {len(feats)} total ({len(lib_feats)} library + {len(sys_feats)} systematic); "
-        f"{len(skipped)} specs skipped (missing inputs / formula errors)"
+        f"features: {len(raw)} computed ({len(lib_feats)} library + {len(sys_feats)} systematic); "
+        f"{len(skipped)} specs skipped; {len(dropped)} dropped by coverage<40% -> {len(feats)} used"
     )
 
     # horizon-matched target: 5-day forward return, observable only at t+5
     fwd = close.pct_change(HOLD, fill_method=None).shift(-HOLD)
-    score = rolling_ridge(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
+    # one ridge pass: betas once, score assembled from them (features are pre-z-scored + 0-filled)
+    betas = rolling_ridge_betas(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
+    score = None
+    for k in feats:
+        contrib = feats[k].reindex(index=betas.index).mul(betas[k], axis=0)
+        score = contrib if score is None else score.add(contrib, fill_value=0.0)
+    assert score is not None
+    score = score.where(betas.notna().any(axis=1), other=np.nan)
     start = score.dropna(how="all").index.min()
 
     for h_ic, lbl in [(1, "1d"), (HOLD, f"{HOLD}d"), (21, "21d")]:
@@ -118,7 +149,6 @@ def main() -> None:
     bench = ret.mean(axis=1).reindex(pnl_lo.index).fillna(0.0)
     _book(pnl_lo - bench, "LONG-ONLY excess vs EW univ")
 
-    betas = rolling_ridge_betas(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
     imp = betas.abs().mean().sort_values(ascending=False)
     print("\n  top-15 features by mean|beta| (interpretability):")
     for name, val in imp.head(15).items():
