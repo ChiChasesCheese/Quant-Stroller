@@ -6,8 +6,8 @@
 
 | 库 | 数量 | 输入 | 我们能算? | 开源出处 / 许可 |
 |---|--:|---|---|---|
-| **WorldQuant Alpha101** | 101 | O/H/L/C/V/vwap/returns/cap | ✅ CN 全算 · US npz 大部分(vwap 近似) | Kakushadze 2016, **arXiv:1601.00991**(论文公开,公式可自由实现) |
-| **国泰君安 Alpha191** | 191 | OHLCV + vwap + amount + benchmark | ✅ **CN 原生全算**(为 A 股设计) | GTJA 2017 研报《基于短周期价量特征的多因子选股体系》(公开研报;GitHub/qlib 有复现) |
+| **WorldQuant Alpha101** | 101 | O/H/L/C/V/vwap/returns/cap | ✅ **已接入**:`quant.alpha.library.load_alpha101()`(via ta_cn,`--extra alphas`);~86 个可算,industry/cap 依赖的跳过有因 | 实现:**ta_cn(wukan1986, MIT, pip)**;公式:Kakushadze 2016, **arXiv:1601.00991** |
+| **国泰君安 Alpha191** | 191 | OHLCV + vwap + amount + benchmark | ✅ **已接入**:`load_alpha191()`(同上);~180 个可算,benchmark 依赖的跳过有因 | 实现:**ta_cn(MIT)**;公式:GTJA 2017 研报《基于短周期价量特征的多因子选股体系》 |
 | **Chen-Zimmermann OSAP** | ~212 已发表异象 | 价量 + 基本面(PIT) | 🟡 CN 部分(有 PIT 财务)· US 需 EDGAR | **openassetpricing.com**,含复现代码 + 数据;引用 Chen & Zimmermann 2022, *Critical Finance Review* |
 | **Microsoft qlib Alpha158 / Alpha360** | 158 / 360 | 滚动价量特征 | ✅ CN/US 都能算(纯价量) | github.com/microsoft/qlib,**MIT** |
 | **学术因子集**(FF5+mom / AQR / Hou-Xue-Zhang q5) | 5–10 | 基本面 + 价量 | ✅ 少而强(BAB/value/mom 已部分在仓) | Ken French Data Library · AQR Datasets · global-q.org(均公开,注明引用) |

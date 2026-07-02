@@ -1,0 +1,166 @@
+"""Unified factor library — the full public alpha zoos behind ONE spec/registry format.
+
+量大管饱, reuse-first: the 101 WorldQuant formulas (Kakushadze 2016, arXiv:1601.00991) and the
+191 GTJA formulas (Guotai Junan 2017) come from the community **ta_cn** package (wukan1986,
+MIT, pip-installable) — we do NOT re-transcribe them. This module wraps every formula in a
+:class:`FactorSpec` carrying its attribution tag (source library + paper + license), required
+inputs and family, plus a bulk ``compute_library`` that runs any subset on our wide OHLCV
+bundle (ta_cn's formulas bind to long format; the wide<->long shim lives here).
+
+Specs whose inputs we cannot supply (industry / cap / benchmark / FF factors) are skipped and
+reported, not silently dropped. Install: ``uv sync --extra alphas`` (needs TA-Lib, numba).
+"""
+
+from __future__ import annotations
+
+import inspect
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from typing import TypeAlias
+
+import numpy as np
+import pandas as pd
+
+Panel: TypeAlias = pd.DataFrame
+Bundle: TypeAlias = dict[str, pd.DataFrame]
+
+_TA_CN_TAG = "ta_cn 0.5.x (wukan1986, MIT)"
+_A101_SRC = f"{_TA_CN_TAG} / Kakushadze 2016 arXiv:1601.00991"
+_A191_SRC = f"{_TA_CN_TAG} / GTJA 2017《基于短周期价量特征的多因子选股》"
+
+
+@dataclass(frozen=True)
+class FactorSpec:
+    """One public alpha formula + its provenance tag — the unified format."""
+
+    name: str  # e.g. "wq101_alpha_003"
+    fn: Callable[..., pd.Series]
+    inputs: tuple[str, ...]  # raw parameter names the formula asks for
+    family: str  # "alpha101" | "alpha191"
+    source: str  # attribution: implementation + paper
+    license: str  # implementation license
+    formula: str  # human-readable formula from the docstring
+
+
+def _specs_from(mod: object, prefix: str, family: str, source: str) -> dict[str, FactorSpec]:
+    out: dict[str, FactorSpec] = {}
+    for n in sorted(dir(mod)):
+        if not n.startswith("alpha_"):
+            continue
+        fn = getattr(mod, n)
+        params = tuple(
+            p.name for p in inspect.signature(fn).parameters.values() if p.kind is not p.VAR_KEYWORD
+        )
+        doc = (inspect.getdoc(fn) or "").splitlines()
+        out[f"{prefix}_{n}"] = FactorSpec(
+            name=f"{prefix}_{n}",
+            fn=fn,
+            inputs=params,
+            family=family,
+            source=source,
+            license="MIT",
+            formula=doc[0] if doc else "",
+        )
+    return out
+
+
+def load_alpha101() -> dict[str, FactorSpec]:
+    """All 101 WorldQuant formulas as tagged specs (via ta_cn; needs the ``alphas`` extra)."""
+    try:
+        import ta_cn.alphas.alpha101 as a101
+    except ImportError as e:  # pragma: no cover - env guard
+        raise ImportError(
+            "Alpha101 needs the community ta_cn package: uv sync --extra alphas"
+        ) from e
+    return _specs_from(a101, "wq101", "alpha101", _A101_SRC)
+
+
+def load_alpha191() -> dict[str, FactorSpec]:
+    """All 191 GTJA formulas as tagged specs (via ta_cn; needs the ``alphas`` extra)."""
+    try:
+        import ta_cn.alphas.alpha191 as a191
+    except ImportError as e:  # pragma: no cover - env guard
+        raise ImportError(
+            "Alpha191 needs the community ta_cn package: uv sync --extra alphas"
+        ) from e
+    return _specs_from(a191, "gtja191", "alpha191", _A191_SRC)
+
+
+# ------------------------------------------------------------------ input plumbing
+def _to_long(df: Panel) -> pd.Series:
+    s = df.stack()
+    s.index.names = ["date", "asset"]
+    return s
+
+
+def _derived(bundle: Bundle) -> dict[str, Panel]:
+    """Wide inputs we can supply: OHLCV + vwap + returns + amount + adv{N}."""
+    close, volume = bundle["close"], bundle["volume"]
+    out: dict[str, Panel] = {k: v for k, v in bundle.items()}
+    out.setdefault("vwap", (bundle["high"] + bundle["low"] + close) / 3.0)
+    out.setdefault("returns", close.pct_change(fill_method=None))
+    out.setdefault("amount", close * volume)
+    return out
+
+
+def _resolve(param: str, wide: dict[str, Panel]) -> Panel | None:
+    """Map a formula parameter name to a wide panel (case-insensitive + aliases + adv{N})."""
+    p = param.lower()
+    if p in wide:
+        return wide[p]
+    if p == "ret":
+        return wide["returns"]
+    if p.startswith("adv") and p[3:].isdigit():
+        return wide["amount"].rolling(int(p[3:])).mean()
+    return None  # industry / cap / benchmark / MKT / SMB / HML / DTM / DBM — unavailable
+
+
+def compute_library(
+    specs: Iterable[FactorSpec] | dict[str, FactorSpec],
+    bundle: Bundle,
+    *,
+    skip_errors: bool = True,
+) -> tuple[dict[str, Panel], dict[str, str]]:
+    """Run every computable spec on a wide OHLCV bundle.
+
+    Returns ``(features, skipped)``: feature panels keyed by spec name, and the specs that
+    could not run mapped to the reason (missing input / formula error) — reported, never
+    silently dropped. Inputs are stacked to ta_cn's long format once per distinct key and
+    reused across formulas."""
+    if isinstance(specs, dict):
+        specs = list(specs.values())
+    wide = _derived(bundle)
+    long_cache: dict[str, pd.Series] = {}
+    feats: dict[str, Panel] = {}
+    skipped: dict[str, str] = {}
+
+    def _long(param: str) -> pd.Series | None:
+        if param in long_cache:
+            return long_cache[param]
+        panel = _resolve(param, wide)
+        if panel is None:
+            return None
+        long_cache[param] = _to_long(panel)
+        return long_cache[param]
+
+    for spec in specs:
+        kwargs: dict[str, pd.Series] = {}
+        missing = None
+        for p in spec.inputs:
+            s = _long(p)
+            if s is None:
+                missing = p
+                break
+            kwargs[p] = s
+        if missing is not None:
+            skipped[spec.name] = f"missing input: {missing}"
+            continue
+        try:
+            res = spec.fn(**kwargs)
+            panel = res.unstack() if isinstance(res, pd.Series) else pd.DataFrame(res)
+            feats[spec.name] = panel.replace([np.inf, -np.inf], np.nan)
+        except Exception as e:
+            if not skip_errors:
+                raise
+            skipped[spec.name] = f"{type(e).__name__}: {e}"
+    return feats, skipped

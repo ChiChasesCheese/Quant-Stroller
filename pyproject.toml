@@ -50,6 +50,15 @@ ta = [
     "ta-lib>=0.6",
     "technical>=1.5",
 ]
+# The full public alpha zoos (WorldQuant Alpha101 + GTJA Alpha191) via the community
+# ta_cn package (wukan1986, MIT) — see quant.alpha.library. Needs the TA-Lib C lib
+# (`brew install ta-lib` / `conda install -c conda-forge ta-lib` on fornax).
+alphas = [
+    "ta_cn>=0.5.2",
+    "numba>=0.59",
+    "bottleneck>=1.3",
+    "ta-lib>=0.6",
+]
 # Event-driven, execution-realistic backtest engine (also a live path). Used as the
 # fidelity gate alongside the vectorized gated research engine. Optional extra.
 nautilus = [
