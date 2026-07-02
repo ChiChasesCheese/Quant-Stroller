@@ -1,0 +1,40 @@
+# CN alpha-zoo 集成 —— 本项目第一个过闸门的宽 breadth sleeve
+
+`research/alpha_zoo_cn_full_e2e.py`(v4,purged)。301 个公开因子(Alpha101+GTJA191 via ta_cn MIT,
+`quant.alpha.library` 统一 tag + `systematic` 42)→ rolling-ridge 因果集成(5 日 horizon 对齐目标,
+**embargo=4 purge 未实现目标**)→ 可交易 long-only book(`MarketStructure` enforce:无做空/涨跌停/T+1),
+超额基准 = 等权全场。Universe:hs300+zz500 全历史成员(2006 名,生存者无偏,PIT 掩码),2005–2026。
+
+## 结果(n_trials=40 诚实计)
+
+| | Sharpe | CAGR | MaxDD | skew | DSR | 显著? |
+|---|--:|--:|--:|--:|---|---|
+| LS 学术(诊断,A 股不可做空) | +3.10 | +37% | −21% | +0.5 | ok | ✓ |
+| Long-only 绝对 | +0.87 | +23% | −49% | −0.5 | fail | β 主导 |
+| **Long-only 超额 @10bps** | **+2.15** | +14.5% | **−16.3%** | **+2.3** | **ok** | **✓** |
+| **Long-only 超额 @20bps(现实)** | **+1.04** | +6.9% | −40% | +2.0 | **ok** | **✓** |
+| Long-only 超额 @30bps | −0.00 | — | — | — | fail | ✗(成本墙) |
+
+rank-IC:1d 0.068 / **5d 0.079(IR 0.73)** / 21d 0.063 —— 信号在周频尺度最强,与 holding 匹配。
+
+## 可解释性(mean|beta| top)
+
+**K线实体反转族**:KMID2(实体/振幅)、wq101_alpha_101(同族)、GTJA 173/153/161/144/071 ——
+经济含义 = **A 股散户日内过度反应的次周回归**,文献已记录、机制清楚,不是黑箱。
+
+## 多市场对照(为什么是 CN)
+
+同一管线在 US top-300:IC 0.009、全频率 REJECT。**CN IC 是 US 的 6-8 倍** —— 价量 zoo 的
+edge 只存在于散户驱动市场;美股大盘该信号已被套利干净。
+
+## 诚实边界(未 claim 的)
+
+- **成本即命门**:20bps 存活、30bps 死。CN 机构全成本(佣金+印花+冲击)≈15–25bps → 现实净 Sharpe ≈1–2 区间,不是 2.15。
+- 双重泄漏排查:embargo purge 前后结果几乎不变(3.17→3.10),但只有 purged 版作数;特征/ridge 全截断不变测试钉死。
+- 未跑 PBO/CPCV 全 battery、未分子样本看衰减(2017 后 A 股散户 alpha 公认变弱)、未过 NautilusEngine e2e 闸。
+- n_trials=40 覆盖本轮全部设计选择,但跨轮累计试验更多——按 scoreboard 纪律,复现要重新计数。
+
+## 下一步(BACKLOG)
+
+①子样本衰减检验(2017 前/后)②CPCV/PBO 全 battery ③LightGBM 非线性对照 ④当 breadth sleeve
+进 Pod book 与 TSMOM/FX value 拼(真正的多策略结构)⑤NautilusEngine e2e 闸。
