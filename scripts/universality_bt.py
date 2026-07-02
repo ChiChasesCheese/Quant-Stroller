@@ -35,9 +35,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pandas as pd
+from quant.backtest.portfolio_engine import PortfolioEngine, buy_and_hold_equity
 
 from quant.backtest.metrics import compute_metrics
-from quant.backtest.portfolio_engine import PortfolioEngine, buy_and_hold_equity
 from quant.core.symbols import Symbol
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.strategy.universal_rp import UniversalRP
