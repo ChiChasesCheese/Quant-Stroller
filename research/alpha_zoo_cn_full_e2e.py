@@ -1,0 +1,129 @@
+"""CN full-zoo ensemble: 292 public alphas + systematic features, horizon-matched, tradeable.
+
+The CN-vs-US comparison showed the zoo's IC is real on A-shares (0.058, 6x US) but leaks in
+execution. This run attacks each leak, honestly:
+  * FULL library — all computable Alpha101 + GTJA191 (quant.alpha.library via ta_cn) plus the
+    systematic set; skipped specs reported.
+  * HORIZON-MATCHED target — train the ridge on 5-day forward returns (weekly holding), not
+    next-day (the mismatch that threw away the fast IC).
+  * TRADEABLE books — long-short (academic) AND long-only top-quintile with
+    MarketStructure.from_market("cn.stock") enforcement (no-short / price-limit / T+1); the
+    long-only book is benchmarked as EXCESS over the equal-weight universe.
+  * Gates + honesty_report on every book; mean|beta| feature importance for interpretability.
+
+    scripts/fornax 'python research/alpha_zoo_cn_full_e2e.py'   (tmux; ~30-60 min)
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.alpha import systematic
+from quant.alpha.library import compute_library, load_alpha101, load_alpha191
+from quant.backtest.metrics import compute_metrics
+from quant.core.market_structure import MarketStructure
+from quant.data.cn_ashare import cn_ohlcv_panels
+from quant.experiment.gates import deflated_sharpe_gate
+from quant.experiment.stats import honesty_report
+from quant.model.combine import rank_ic, rolling_ridge, rolling_ridge_betas
+
+HOLD = 5  # weekly holding; the ridge target is the matching 5-day forward return
+FEE_BPS = 10.0
+N_TRIALS = 40  # honest: libraries + target-horizon + book-construction choices to date
+
+
+def _hold_weights(w: pd.DataFrame, h: int) -> pd.DataFrame:
+    keep = pd.Series(np.arange(len(w)) % h == 0, index=w.index)
+    return w.where(keep, np.nan).ffill().fillna(0.0)
+
+
+def _ls_weights(score: pd.DataFrame, frac: float = 0.2) -> pd.DataFrame:
+    n = score.notna().sum(axis=1)
+    k = (n * frac).clip(lower=1).astype(int)
+    long = score.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+    short = score.rank(axis=1, ascending=True).le(k, axis=0).astype(float)
+    return (
+        long.div(long.sum(axis=1).replace(0, np.nan), axis=0)
+        - short.div(short.sum(axis=1).replace(0, np.nan), axis=0)
+    ).fillna(0.0)
+
+
+def _long_weights(score: pd.DataFrame, frac: float = 0.2) -> pd.DataFrame:
+    n = score.notna().sum(axis=1)
+    k = (n * frac).clip(lower=1).astype(int)
+    long = score.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+    return long.div(long.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def _book(pnl: pd.Series, label: str) -> None:
+    m = compute_metrics((1 + pnl).cumprod(), periods_per_year=252)
+    g = deflated_sharpe_gate(pnl, n_trials=N_TRIALS, periods_per_year=252)
+    hr = honesty_report(pnl, n_trials=N_TRIALS, periods_per_year=252)
+    print(
+        f"    [{label:<28}] Sharpe {m.sharpe:+.2f} | CAGR {100 * m.summary().get('cagr', 0):+.1f}% "
+        f"| MaxDD {100 * m.max_drawdown:.1f}% | skew {pnl.skew():+.1f} | DSR {g.severity.value} "
+        f"| PSR {hr.psr:.2f} | signif {hr.significant}"
+    )
+
+
+def main() -> None:
+    b = cn_ohlcv_panels("hs300+zz500")
+    close = b["close"]
+    ret = close.pct_change(fill_method=None)  # pre_close-adjusted; price limits bound daily moves
+    print(
+        f"CN universe: {close.shape[1]} names x {close.shape[0]} days "
+        f"({close.index.min().date()}..{close.index.max().date()})"
+    )
+
+    lib_feats, skipped = compute_library({**load_alpha101(), **load_alpha191()}, b)
+    sys_feats = systematic.systematic_features(b, (10, 20, 60))
+    feats = {**lib_feats, **sys_feats}
+    print(
+        f"features: {len(feats)} total ({len(lib_feats)} library + {len(sys_feats)} systematic); "
+        f"{len(skipped)} specs skipped (missing inputs / formula errors)"
+    )
+
+    # horizon-matched target: 5-day forward return, observable only at t+5
+    fwd = close.pct_change(HOLD, fill_method=None).shift(-HOLD)
+    score = rolling_ridge(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
+    start = score.dropna(how="all").index.min()
+
+    for h_ic, lbl in [(1, "1d"), (HOLD, f"{HOLD}d"), (21, "21d")]:
+        f_h = close.pct_change(h_ic, fill_method=None).shift(-h_ic)
+        ic = rank_ic(score, f_h)
+        print(
+            f"  rank-IC @ {lbl:>3} horizon: {ic.mean():.4f} (IR {ic.mean() / (ic.std() + 1e-12):.2f})"
+        )
+
+    print(f"\n  books (weekly rebalance h={HOLD}, fee {FEE_BPS:.0f}bps):")
+    ms = MarketStructure.from_market("cn.stock")
+
+    # academic long-short (short leg untradeable in CN — kept for signal diagnosis only)
+    w_ls = _hold_weights(_ls_weights(score), HOLD)
+    pnl_ls = (
+        (w_ls.shift(1) * ret).sum(axis=1) - w_ls.diff().abs().sum(axis=1) * FEE_BPS / 1e4
+    ).dropna()
+    _book(pnl_ls[pnl_ls.index >= start], "LS academic (diagnosis)")
+
+    # tradeable: long-only top quintile, MarketStructure-enforced (no-short/price-limit/T+1)
+    w_lo = ms.enforce(_hold_weights(_long_weights(score), HOLD), close)
+    pnl_lo = (
+        (w_lo.shift(1) * ret).sum(axis=1) - w_lo.diff().abs().sum(axis=1) * FEE_BPS / 1e4
+    ).dropna()
+    pnl_lo = pnl_lo[pnl_lo.index >= start]
+    _book(pnl_lo, "LONG-ONLY enforced (absolute)")
+
+    # the honest benchmark for a long-only book: excess over the equal-weight universe
+    bench = ret.mean(axis=1).reindex(pnl_lo.index).fillna(0.0)
+    _book(pnl_lo - bench, "LONG-ONLY excess vs EW univ")
+
+    betas = rolling_ridge_betas(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
+    imp = betas.abs().mean().sort_values(ascending=False)
+    print("\n  top-15 features by mean|beta| (interpretability):")
+    for name, val in imp.head(15).items():
+        print(f"    {name:<22} {val:.4f}")
+
+
+if __name__ == "__main__":
+    main()
