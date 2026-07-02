@@ -91,3 +91,12 @@ def test_commission_bps_magnitude_matches_notional() -> None:
     drag50 = free.equity.iloc[-1] - c50.equity.iloc[-1]
     drag100 = free.equity.iloc[-1] - c100.equity.iloc[-1]
     assert drag100 == pytest.approx(2 * drag50, rel=0.05)
+
+
+def test_instrument_for_cn_stock_with_exchange_suffix() -> None:
+    from quant.backtest.nautilus_engine import _instrument_for
+
+    ins = _instrument_for("cn.stock.001309.XSHE")
+    assert ins.id.symbol.value == "001309"
+    assert ins.id.venue.value == "XSHE"
+    assert _instrument_for("cn.stock.600000.XSHG").id.venue.value == "XSHG"

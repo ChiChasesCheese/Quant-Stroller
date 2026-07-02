@@ -213,7 +213,7 @@ def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
 
     if symbol is None:
         return TestInstrumentProvider.btcusdt_binance()
-    parts = symbol.split(".")
+    parts = symbol.split(".", 2)  # code may itself contain dots (cn "001309.XSHE")
     if len(parts) != 3:
         raise ValueError(f"NautilusEngine: cannot parse symbol {symbol!r}")
     market, kind, code = parts
@@ -228,6 +228,12 @@ def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
         return getattr(TestInstrumentProvider, _CRYPTO_PROVIDERS[base])()
     if market_full == "us.stock":
         return TestInstrumentProvider.equity(symbol=code, venue="XNAS")
+    if market_full == "cn.stock":
+        # A-share equity: exchange suffix (.XSHE/.XSHG) becomes the venue; board-lot realism
+        # (100-share lots) is approximated by whole shares, same as the us.stock mapping.
+        base, _, suffix = code.partition(".")
+        venue = "XSHG" if suffix == "XSHG" else "XSHE"
+        return TestInstrumentProvider.equity(symbol=base, venue=venue)
     if market_full == "fx.spot":
         pair = code if "/" in code else f"{code[:3]}/{code[3:]}"
         return TestInstrumentProvider.default_fx_ccy(pair)
