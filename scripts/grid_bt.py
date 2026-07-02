@@ -6,8 +6,8 @@ uv run python scripts/grid_bt.py
 from __future__ import annotations
 
 import pandas as pd
-
 from quant.backtest.grid_engine import GridEngine
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
 from quant.data.storage.duckdb_store import DuckDBStore

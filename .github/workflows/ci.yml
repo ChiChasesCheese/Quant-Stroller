@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same ref (new push to a PR stops the old run).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pin uv for reproducible CI; bump deliberately.
+  UV_VERSION: "0.8.17"
+  # Network is never hit in tests (yfinance/ccxt/requests are mocked), so fetches
+  # here should only be package installs — fail fast if a test reaches out.
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  quality:
+    name: lint · type · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync dependencies
+        # ta extra is skipped on purpose (needs the system TA-Lib C lib; its one
+        # smoke test skips gracefully). backtest/app/nautilus are required for the
+        # full suite to import (scipy, streamlit, NautilusTrader).
+        run: uv sync --extra dev --extra backtest --extra app --extra nautilus
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Mypy (strict)
+        run: uv run mypy src
+
+      - name: Pytest
+        run: uv run pytest -q
+
+  docs:
+    name: docs build (strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Build docs (strict — zero broken internal links)
+        run: uv run --extra docs mkdocs build --strict
