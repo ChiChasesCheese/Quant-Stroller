@@ -63,7 +63,7 @@
 
 > 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](#给执行-agent-的关键教训读题前先内化)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
 
-- [ ] **债券 carry / term premium sleeve(新资产类别,P1)** —— 曲线陡时做多长久期吃 term premium + roll-down。代理:TLT/IEF(或 FRED 收益率曲线斜率,免费,`research/fx_carry_e2e.py` 的 FRED 拉取可复用)。**配置价值在危机响应**:和股票部分相关、危机里通常**正**(避险资金涌入国债 → 利率下行 → 长久期价格大涨)。**但 2022 是反面教材**(利率暴力上行,久期把你割惨,TLT -30%+)→ 必须实测 2022,别只看 2008/2020。属危机里"有时凸有时崩"的中间型,定位卫星。
+- [x] **~~债券 carry / term premium sleeve~~ → REJECT(2026-07-02,branch `claude/stoic-carson-xw63uy`,详见 `research/rejected/bond_carry.md`)**:TLT+LQD+HYG basket + `UST10Y-UST3M` slope z(3y 窗口)+ 3m 动量滤波,committed macro 数据零网络。**basket 5-fold OOS Sharpe -0.07、worst fold -0.28、2× cost -0.20、参数偏离 494%**。fold 分解显示 post-QE 衰减(fold1 +1.09 → fold5 -0.28)—— Fama-Bliss/Cochrane-Piazzesi 的 term-premium alpha 在 QE/QT 主导的现代 rate 曲线上被抹平。**2022 抗跌属性是真的**(-1.8% vs TLT -32.8%),但没有正 expected return 就没法作为独立 book。Factor/Strategy 类保留可复用(`quant.alpha.bond_carry.TermSlopeCarry` / `quant.strategy.bond_carry.BondCarryTiming`,14 tests 全绿)。重启条件:与更强 driver 组合(real-yield 均值回归 / 60/40 时序 rotation)、期货代替 ETF(去除 15bps/yr 管理费拖累)、或加 regime-switch dis-arming central-bank-anchored 时段。
 - [ ] **商品 carry sleeve(新资产类别,P2 / data-gated)** —— 做多 backwardation、做空 contango,吃展期收益(roll yield),和现货涨跌相对独立 → **和股/债低相关**(真分散,不是 dollar-neutral 机械低相关)。**数据瓶颈**:需期货曲线(近月/远月或连续合约),raw.githubusercontent 无现成镜像 → data-gated,先解决数据源(或商品 ETF 代理 + 标注代理误差)。
 - [ ] **国际 / EM 股票质量(P2 / data-gated)** —— 高 ROE、低杠杆、稳盈利,但**用 Novy-Marx 毛利润率(毛利/总资产)而非 ROE**(ROE 易被杠杆污染,小盘上实测赌反了,见 `fundamentals_smallcap.py`)。逻辑:美股质量被套利干净,海外/EM 覆盖薄、可能还有残值。需更广 universe(海外股票 EOD)→ data-gated,等多名股票 OHLC 源(类似 C7/C8 解锁路径)。EM 注意 risk-off 里整体被抛售。
 - [ ] **慢定方向 + 快日内分层 overlay(选项 3,中长期 / data-gated)** —— 在现有 TSMOM / FX value sleeve 上挂一个**日内层**:慢层每日输出 `{方向 sign, 风险预算 budget}`,快层只在 `budget` 内、`sign` 方向上做日内信号(**方向围栏**:不准净反向)。机制/文献/落地骨架见 [`docs/deep/slow-fast-layering.md`](../docs/deep/slow-fast-layering.md)(arXiv 2502.04284 / 2112.02944 / 2508.02356;小资金时快信号值得当独立 alpha)。**两个硬约束**:① 日内回测扣真实点差+滑点+2×成本仍为正、过 DSR、fill 不许用未来 tick(日内 lookahead 能让伪策略看起来 Sharpe 5);② intraday 历史深度是真瓶颈(Yahoo 1min 仅近 7 天)→ 依赖下方 R2 intraday 持久化落地后才能前向累积。**先做 R2,再做这个。**
@@ -103,6 +103,9 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **Bond term-premium carry（2026-07-02,branch `claude/stoic-carson-xw63uy`,详见 `research/rejected/bond_carry.md`）**
+  裁决：**REJECT**。TLT+LQD+HYG basket + `UST10Y-UST3M` slope z-score(3y 窗口)+ 3m 动量滤波。basket 5-fold OOS Sharpe **-0.07**(worst fold -0.28)、2× cost 崩到 **-0.20**、参数 **494%** deviation。5 fold 序列 +1.09 / +0.18 / -0.14 / +0.00 / -0.28 展示 post-QE 单调衰减 —— Fama-Bliss/Cochrane-Piazzesi term-premium 在 QE/QT 主导的现代曲线上被抹平。**2022 抗跌是真的**(-1.8% vs TLT -32.8%)但没有正 expected return 无法作为独立 book。教训:项目现在有 30+ 个"defensive but flat"的 REJECT,再次印证"低相关不是免费过关券"。Factor + Strategy 保留可复用(`quant.alpha.bond_carry` / `quant.strategy.bond_carry`,14 tests)。重启条件见 rejected note。
 
 ---
 
