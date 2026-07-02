@@ -16,6 +16,8 @@ execution. This run attacks each leak, honestly:
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -155,12 +157,38 @@ def main() -> None:
     _book(pnl_lo - bench, "LONG-ONLY excess vs EW univ")
 
     # cost sensitivity: CN real all-in cost is above 10bps (stamp 10bps sell-side + slippage)
+    pnl20 = None
     for fee in (20.0, 30.0):
         pnl_f = (
             (w_lo.shift(1) * ret).sum(axis=1) - w_lo.diff().abs().sum(axis=1) * fee / 1e4
         ).dropna()
         pnl_f = pnl_f[pnl_f.index >= start]
-        _book(pnl_f - bench.reindex(pnl_f.index).fillna(0.0), f"LO excess @ {fee:.0f}bps")
+        ex = pnl_f - bench.reindex(pnl_f.index).fillna(0.0)
+        _book(ex, f"LO excess @ {fee:.0f}bps")
+        if fee == 20.0:
+            pnl20 = ex
+
+    # sub-period decay (the credibility question: is the edge all pre-2017 retail era?)
+    assert pnl20 is not None
+    print("\n  sub-period decay (LO excess @ 20bps — the realistic book):")
+    for lo, hi, lbl in [(None, "2016-12-31", "pre-2017"), ("2017-01-01", None, "2017+")]:
+        seg = pnl20.loc[lo:hi]
+        if len(seg) > 252:
+            m = compute_metrics((1 + seg).cumprod(), periods_per_year=252)
+            print(
+                f"    [{lbl:<9}] Sharpe {m.sharpe:+.2f} | CAGR {100 * m.summary().get('cagr', 0):+.1f}% | {len(seg)}d"
+            )
+    yr = (1 + pnl20).groupby(pnl20.index.year).prod() - 1
+    print("    yearly:", "  ".join(f"{y}:{100 * v:+.0f}%" for y, v in yr.items()))
+
+    # persist artifacts so CPCV / LightGBM / pod-book runs don't recompute 1.5h
+    out = Path("research/data_cache")
+    out.mkdir(exist_ok=True)
+    score.to_parquet(out / "cn_zoo_score.parquet")
+    pd.DataFrame({"lo_excess_20bps": pnl20, "lo_abs_10bps": pnl_lo, "bench_ew": bench}).to_parquet(
+        out / "cn_zoo_books.parquet"
+    )
+    print(f"\n  artifacts saved -> {out}/cn_zoo_score.parquet, cn_zoo_books.parquet")
 
     imp = betas.abs().mean().sort_values(ascending=False)
     print("\n  top-15 features by mean|beta| (interpretability):")
