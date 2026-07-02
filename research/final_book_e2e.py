@@ -18,6 +18,7 @@ import pandas as pd
 from quant.backtest.metrics import compute_metrics
 from quant.experiment.book import gate_book
 from quant.experiment.stats import honesty_report
+from quant.portfolio.allocation import PodRiskLimits
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from multistrat5_book_e2e import (  # type: ignore[import-not-found]
@@ -59,6 +60,9 @@ def main() -> None:
         sleeves,
         n_trials=50,
         window=24,
+        # monthly sleeves swing >5%/mo — the daily-tuned 5%/7.5% latch kills the book (documented
+        # limitation); monthly-appropriate budget + relock so killed pods re-enter after 12m
+        limits=PodRiskLimits(derisk_drawdown=0.15, kill_drawdown=0.30, relock=12),
         decorrelate=True,
         max_weight=0.5,
         periods_per_year=12,
