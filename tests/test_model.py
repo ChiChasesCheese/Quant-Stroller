@@ -170,3 +170,27 @@ def test_rolling_ridge_ignores_future_forward_returns() -> None:
 
     # the forward return at row t (observable only at t+1) must not enter the fit used at t
     pd.testing.assert_frame_equal(full.loc[:cut], corrupted.loc[:cut])
+
+
+def test_rolling_ridge_embargo_excludes_unrealized_targets() -> None:
+    """With an h-day forward target, the last h-1 pre-fit rows' targets are unrealized at the
+    fit date; embargo=h-1 must exclude them (scrambling those targets changes nothing)."""
+    from quant.model import rolling_ridge_betas
+
+    cols = [f"S{i}" for i in range(12)]
+    fwd = _rng_panel(220, cols, seed=31)
+    feats = {"A": _rng_panel(220, cols, seed=32), "B": _rng_panel(220, cols, seed=33)}
+    h = 5
+
+    base = rolling_ridge_betas(feats, fwd, train=60, refit=20, alpha=1.0, embargo=h - 1)
+    fwd2 = fwd.copy()
+    # scramble ONLY the embargoed band before a refit boundary t=100: rows 96..99
+    fwd2.iloc[100 - (h - 1) : 100] = fwd2.iloc[100 - (h - 1) : 100] * -9.0 + 5.0
+    scrambled = rolling_ridge_betas(feats, fwd2, train=60, refit=20, alpha=1.0, embargo=h - 1)
+    cut = base.index[119]  # betas from the t=100 fit, before the next refit at 120
+    pd.testing.assert_frame_equal(base.loc[:cut], scrambled.loc[:cut])
+
+    # sanity: WITHOUT the embargo the same scramble does leak into the t=100 fit
+    leaky = rolling_ridge_betas(feats, fwd2, train=60, refit=20, alpha=1.0, embargo=0)
+    clean = rolling_ridge_betas(feats, fwd, train=60, refit=20, alpha=1.0, embargo=0)
+    assert not leaky.loc[:cut].equals(clean.loc[:cut])

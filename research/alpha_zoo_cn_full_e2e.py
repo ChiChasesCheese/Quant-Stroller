@@ -110,10 +110,11 @@ def main() -> None:
         f"{len(skipped)} specs skipped; {len(dropped)} dropped by coverage<40% -> {len(feats)} used"
     )
 
-    # horizon-matched target: 5-day forward return, observable only at t+5
+    # horizon-matched target: 5-day forward return, observable only at t+5.
+    # embargo=HOLD-1 purges the last 4 pre-fit rows whose targets are NOT yet realised at the
+    # fit date (without it their post-fit prices leak into the beta — the purge problem).
     fwd = close.pct_change(HOLD, fill_method=None).shift(-HOLD)
-    # one ridge pass: betas once, score assembled from them (features are pre-z-scored + 0-filled)
-    betas = rolling_ridge_betas(feats, fwd, train=252 * 3, refit=21, alpha=10.0)
+    betas = rolling_ridge_betas(feats, fwd, train=252 * 3, refit=21, alpha=10.0, embargo=HOLD - 1)
     score = None
     for k in feats:
         contrib = feats[k].reindex(index=betas.index).mul(betas[k], axis=0)
@@ -152,6 +153,14 @@ def main() -> None:
     # the honest benchmark for a long-only book: excess over the equal-weight universe
     bench = ret.mean(axis=1).reindex(pnl_lo.index).fillna(0.0)
     _book(pnl_lo - bench, "LONG-ONLY excess vs EW univ")
+
+    # cost sensitivity: CN real all-in cost is above 10bps (stamp 10bps sell-side + slippage)
+    for fee in (20.0, 30.0):
+        pnl_f = (
+            (w_lo.shift(1) * ret).sum(axis=1) - w_lo.diff().abs().sum(axis=1) * fee / 1e4
+        ).dropna()
+        pnl_f = pnl_f[pnl_f.index >= start]
+        _book(pnl_f - bench.reindex(pnl_f.index).fillna(0.0), f"LO excess @ {fee:.0f}bps")
 
     imp = betas.abs().mean().sort_values(ascending=False)
     print("\n  top-15 features by mean|beta| (interpretability):")

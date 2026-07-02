@@ -147,6 +147,7 @@ def rolling_ridge_betas(
     train: int = 756,
     refit: int = 21,
     alpha: float = 10.0,
+    embargo: int = 0,
 ) -> pd.DataFrame:
     """Coefficients of a rolling cross-sectional ridge (``dates x feature-name``).
 
@@ -154,10 +155,15 @@ def rolling_ridge_betas(
     numpy normal equations ``beta = (XᵀX + alpha*I)⁻¹ Xᵀy``. It is refit every
     ``refit`` days on a schedule **anchored at the start** (so truncating the input
     never shifts the refit grid), training only on rows whose forward return is
-    already realised by the fit date (row ``r`` is eligible iff ``r + 1 <= t``).
-    The fitted ``beta`` is then carried forward and applied at later dates. Rows
-    before the first fit (``< train``) are NaN.
+    already realised by the fit date (row ``r`` is eligible iff ``r + 1 + embargo <= t``).
+    **Set ``embargo = horizon - 1`` when the target is an h-day forward return** — with
+    the default 0, the last ``h - 1`` training rows' targets are not yet realised at the
+    fit date and leak post-fit prices into the beta (the purge problem). The fitted
+    ``beta`` is then carried forward and applied at later dates. Rows before the first
+    fit (``< train``) are NaN.
     """
+    if embargo < 0:
+        raise ValueError("embargo must be >= 0")
     names, index, columns = _grid(features)
     n_f = len(names)
     feats = _feature_cube(features, index, columns, names)
@@ -169,13 +175,15 @@ def rolling_ridge_betas(
     next_refit = train
     for t in range(n_t):
         if t >= next_refit:
-            # only rows whose forward return is realised by date t (r + 1 <= t -> r <= t-1)
-            x = feats[:t].reshape(-1, n_f)
-            y = fwd[:t].reshape(-1)
-            ok = np.isfinite(y) & np.isfinite(x).all(axis=1)
-            if int(ok.sum()) > n_f * 5:
-                xo, yo = x[ok], y[ok]
-                beta = np.linalg.solve(xo.T @ xo + ridge, xo.T @ yo)
+            # only rows whose forward return is realised by date t (r + 1 + embargo <= t)
+            cut = t - embargo
+            if cut > 0:
+                x = feats[:cut].reshape(-1, n_f)
+                y = fwd[:cut].reshape(-1)
+                ok = np.isfinite(y) & np.isfinite(x).all(axis=1)
+                if int(ok.sum()) > n_f * 5:
+                    xo, yo = x[ok], y[ok]
+                    beta = np.linalg.solve(xo.T @ xo + ridge, xo.T @ yo)
             next_refit += refit
         if beta is not None:
             betas[t] = beta
@@ -189,18 +197,19 @@ def rolling_ridge(
     train: int = 756,
     refit: int = 21,
     alpha: float = 10.0,
+    embargo: int = 0,
 ) -> pd.DataFrame:
     """Score from a rolling cross-sectional ridge: ``feature_f(t) . beta_f(t)``.
 
-    ``beta`` is the causal fit of :func:`rolling_ridge_betas`, applied to the same
-    date's z-scored features, so the score at date ``t`` uses only data observable by
-    ``t`` (truncation-invariant). Rows before the first fit are NaN. Higher = more
-    attractive.
+    ``beta`` is the causal fit of :func:`rolling_ridge_betas` (pass ``embargo = h - 1``
+    for an h-day forward-return target), applied to the same date's z-scored features,
+    so the score at date ``t`` uses only data observable by ``t`` (truncation-invariant).
+    Rows before the first fit are NaN. Higher = more attractive.
     """
     names, index, columns = _grid(features)
     feats = _feature_cube(features, index, columns, names)
     betas = rolling_ridge_betas(
-        features, forward_returns, train=train, refit=refit, alpha=alpha
+        features, forward_returns, train=train, refit=refit, alpha=alpha, embargo=embargo
     ).to_numpy()
     score: npt.NDArray[np.float64] = np.einsum("tnf,tf->tn", feats, betas)
     return pd.DataFrame(score, index=index, columns=columns)
