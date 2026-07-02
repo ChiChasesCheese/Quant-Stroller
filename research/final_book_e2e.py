@@ -9,6 +9,8 @@ honesty_report — the goal-#4 endgame: CN micro-cap breadth (zoo ensemble, mont
 
 from __future__ import annotations
 
+# reuse the multistrat5 sleeve builders (already validated causal; research/ is not a package)
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -17,8 +19,8 @@ from quant.backtest.metrics import compute_metrics
 from quant.experiment.book import gate_book
 from quant.experiment.stats import honesty_report
 
-# reuse the multistrat5 sleeve builders (already validated causal)
-from research.multistrat5_book_e2e import (  # type: ignore[import-not-found]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from multistrat5_book_e2e import (  # type: ignore[import-not-found]
     _monthly_px,
     _panel,
     _tsmom_basket,
