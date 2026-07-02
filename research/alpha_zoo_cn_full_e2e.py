@@ -35,20 +35,21 @@ N_TRIALS = 40  # honest: libraries + target-horizon + book-construction choices 
 
 
 def _clean_features(
-    feats: dict[str, pd.DataFrame], min_coverage: float = 0.4
+    feats: dict[str, pd.DataFrame], member: pd.DataFrame, min_coverage: float = 0.4
 ) -> tuple[dict[str, pd.DataFrame], list[str]]:
     """Coverage-prefilter + neutral-fill so one pathological feature can't empty the ridge.
 
     rolling_ridge trains only on rows where EVERY feature is finite; a single ~all-NaN zoo
-    formula (long warmup / silent failure) empties that intersection and NaNs the whole
-    score. Fix at the data level: drop features whose post-warmup coverage < ``min_coverage``,
-    cross-sectionally z-score the rest and fill remaining NaN with 0 (= the cross-sectional
-    mean, an information-free neutral). Methodological cleaning, not tuning."""
+    formula (long warmup / silent failure) empties that intersection and NaNs the whole score.
+    Coverage is measured **relative to the PIT membership mask** (the CN panels are NaN for
+    non-members by construction — full-grid coverage would misjudge every feature as ~40%).
+    Survivors are cross-sectionally z-scored and neutral-filled with 0 (= the cross-sectional
+    mean). Methodological cleaning, not tuning."""
+    denom = float(member.to_numpy().sum())
     out: dict[str, pd.DataFrame] = {}
     dropped: list[str] = []
     for k, v in feats.items():
-        live = v.loc[v.notna().any(axis=1)]
-        cov = float(live.notna().to_numpy().mean()) if len(live) else 0.0
+        cov = float((v.notna() & member).to_numpy().sum()) / denom if denom else 0.0
         if cov < min_coverage:
             dropped.append(k)
             continue
@@ -99,10 +100,11 @@ def main() -> None:
         f"({close.index.min().date()}..{close.index.max().date()})"
     )
 
+    member = close.notna()  # PIT membership mask — the honest denominator and selection filter
     lib_feats, skipped = compute_library({**load_alpha101(), **load_alpha191()}, b)
     sys_feats = systematic.systematic_features(b, (10, 20, 60))
     raw = {**lib_feats, **sys_feats}
-    feats, dropped = _clean_features(raw)
+    feats, dropped = _clean_features(raw, member)
     print(
         f"features: {len(raw)} computed ({len(lib_feats)} library + {len(sys_feats)} systematic); "
         f"{len(skipped)} specs skipped; {len(dropped)} dropped by coverage<40% -> {len(feats)} used"
@@ -118,6 +120,8 @@ def main() -> None:
         score = contrib if score is None else score.add(contrib, fill_value=0.0)
     assert score is not None
     score = score.where(betas.notna().any(axis=1), other=np.nan)
+    # rank ONLY true members: the 0-filled non-member cells must not enter the long/short legs
+    score = score.where(member)
     start = score.dropna(how="all").index.min()
 
     for h_ic, lbl in [(1, "1d"), (HOLD, f"{HOLD}d"), (21, "21d")]:
