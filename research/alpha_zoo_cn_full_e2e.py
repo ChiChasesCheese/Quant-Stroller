@@ -97,6 +97,9 @@ def main() -> None:
     import sys
 
     universe = sys.argv[1] if len(sys.argv) > 1 else "hs300+zz500"
+    global HOLD
+    if len(sys.argv) > 2:
+        HOLD = int(sys.argv[2])  # e.g. 21: monthly holding — cuts turnover/cost ~4x vs weekly
     b = cn_ohlcv_panels(universe)
     close = b["close"]
     ret = close.pct_change(fill_method=None)  # pre_close-adjusted; price limits bound daily moves
