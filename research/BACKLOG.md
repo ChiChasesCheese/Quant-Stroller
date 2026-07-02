@@ -84,6 +84,9 @@
 
 > 下面按 family 汇总。括号内是历史 PR 号。这些在**旧的松散验收**下大多"通过"了，但在收紧标准下都不达标 —— 主要靠 criterion-2 逃生口或单标的精选。**不要再产出同类变体。**
 
+- **alpha-zoo 集成(Alpha101 + Alpha158 式 49 特征 → rolling-ridge,`research/alpha_zoo_e2e.py`,2026-07-02,US 300 名 2008-2026)**
+  裁决(**US 部分**):**REJECT / IC≈0**。rank-IC 0.0094(IR 0.06);LS Sharpe 日 −0.33 / 周 −0.86 / 月 +0.03,全 DSR FAIL、不显著;skew −13(日频红旗,月频 −4.4)。**教训:纯价量 ensemble 在美股大盘(相对有效 + 拥挤)预测力≈0** —— 和文献一致。top 特征 = 日内反转(alpha101)+ K线形态 + RSV。**下一步不是调参,是换战场**:①CN A-share(散户驱动、GTJA191 的原生市场)②预测 horizon 对齐 holding(H 日前向收益训练)③LightGBM 非线性 vs ridge。管线本身已验证跑通。
+
 - **五高级 premia 多策略 book（`research/multistrat5_book_e2e.py` / `.md`，2026-07-01，fornax 宽 universe）**
   裁决：**REJECT / 不显著**。残差动量 +0.36、TSMOM +0.45、FX value +0.20 稳健为正；**BAB −0.30、特质低波 −0.14 为负**（印证 2018 后因子衰减）。危机凸性核心三腿（残差动量+FX value+TSMOM）**真正去相关**（ρ≈0.02/0.13/−0.03）、正偏（+0.78）、Sharpe 0.61、MaxDD −4.4% —— 但 DSR FAIL、MinTRL 157y ≫ 观测 25y、PSR 0.75<0.95 → 统计上不可分辨于 0。**教训：多因子 book 在干净宽 universe 上极少过 properly-adjusted 闸门；要过闸门需新证据（更高 breadth / 真正正交的新收益源），不是叠更多已衰减因子。** 数据坑：`us_close` 生存者无偏含微盘，必须价格≥$5 + winsorize 月收益，否则 artifact 炸书。
 
