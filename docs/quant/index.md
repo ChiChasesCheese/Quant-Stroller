@@ -37,6 +37,8 @@ purged/embargo CV → 成本稳健 → regime 覆盖 → OOS 分布。**接受�
 
 | 环节 | 在哪 | 要点 |
 |---|---|---|
+| 公开因子库 | `alpha/library.py` | **全量 Alpha101 + GTJA191**(via ta_cn, MIT),FactorSpec 带来源 tag,`compute_library` 批算;归档见 [公开 alpha 因子库](../reference/public-alpha-libraries.md) |
+| 系统化特征 | `alpha/systematic.py` + `alpha/operators.py` | Alpha158 式模板×窗口 64 特征;因果算子原语 |
 | 特征工程 | `alpha/features.py` | cs_zscore / rank / neutralize / winsorize / lag,全因果 |
 | 信号组合 | `model/combine.py` | IC 加权 / 滚动 ridge(截断不变) |
 | 组合构建 | `portfolio/construction.py` | vol-target / 风险平价 / 均值方差 / 换手混合 |

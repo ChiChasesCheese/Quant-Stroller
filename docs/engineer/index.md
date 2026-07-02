@@ -41,7 +41,7 @@ flowchart TD
 | 包 | 职责 | 入口 |
 |---|---|---|
 | `data/` | 取数 + 存储 + 质量 + 面板 | `load_bars` · `audit_bars` · `UniversePanel` · `cn_panel` · `NpzMatrixSource` |
-| `alpha/` | 因子 + 特征工程 | `alpha/features.py`(cs_zscore/rank/neutralize)· `alpha/cross_section.py` |
+| `alpha/` | 因子 + 特征工程 + **公开因子库** | `features.py`(cs_zscore/rank/neutralize)· `operators.py`(ts_rank/decay_linear 等因果原语)· `systematic.py`(Alpha158 式 64 特征)· `library.py`(**全量 Alpha101+GTJA191 via ta_cn,FactorSpec 带来源/许可 tag**)· `cross_section.py` |
 | `strategy/` | 两族策略 + 出场管理 | `Strategy` / `PortfolioStrategy` · `strategy/exits.py`(ROI/止损/移动)· `strategy/adapter.py`(编译进研究闸) |
 | `backtest/` | 引擎 + 成本 + 指标 | `VectorEngine` · `NautilusEngine` · `costs.py` · `metrics.py` · `report.py` |
 | `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py` · `promote()` |
