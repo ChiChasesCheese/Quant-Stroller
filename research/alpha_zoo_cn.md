@@ -65,3 +65,11 @@ IC@21d 0.0898(IR 0.86)指向月频;换手砍 4 倍后**翻过成本墙**:超额 
 **诚实边界**:DSR 差在样本仅 8.5y(MinTRL 视角);微盘容量有限;未过 NautilusEngine e2e;
 微盘 20bps 假设仅适于小资金。**定位:小资金 CN 微盘月频 breadth sleeve(lead),下一步 = e2e 闸 +
 容量估算 + 与 TSMOM/FX value 拼 Pod book。**
+
+## 终版三腿 book(`research/final_book_e2e.py`)
+
+zz1000 月频 zoo + TSMOM + FX value,ρ ∈ {−0.11, 0.10, −0.15}(真分散),月频限额+relock 后
+Sharpe +0.72 / MaxDD −6.6% / div 1.09,2021 +24%、2022 +7%。**判决 REJECT——联合样本仅 77 个月
+(cn sleeve 2017 起 + 24m burn-in)撑不起 n_trials=50 显著性;是样本长度判决,非无 edge。**
+随 cn sleeve 前向累积、样本变长可复检。另:日频调的 Pod 止损(5%/7.5%)会把月频书跑空,
+月频要配 15%/30% + relock=12(已在脚本示范)。
