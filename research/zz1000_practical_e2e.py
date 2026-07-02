@@ -18,6 +18,7 @@ from quant.experiment.stats import honesty_report
 
 HOLD = 21
 score = pd.read_parquet(Path("research/data_cache") / "cn_zoo_score_zz1000.parquet")
+score.index = pd.DatetimeIndex(score.index).tz_localize(None)
 close = cn_panel("zz1000").close
 close.index = pd.DatetimeIndex(close.index).tz_localize(None)
 score = score.reindex(index=close.index, columns=close.columns).where(close.notna())
