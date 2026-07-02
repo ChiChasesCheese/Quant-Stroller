@@ -86,7 +86,10 @@
 
 > 下面按 family 汇总。括号内是历史 PR 号。这些在**旧的松散验收**下大多"通过"了，但在收紧标准下都不达标 —— 主要靠 criterion-2 逃生口或单标的精选。**不要再产出同类变体。**
 
-- **CN alpha-zoo 集成 —— 终判 REJECT:alpha 死于 2017(`research/alpha_zoo_cn.md`,v5 衰减检验)**
+- **✅ CN alpha-zoo @ zz1000 月频 = 存活 lead(`research/alpha_zoo_cn.md`,2026-07-03)**
+  中大盘死于 2017(pre +2.27/后 −0.38);**微盘 zz1000 + h=21 月频(IC@21d 0.09 预注册)翻过成本墙:超额 @20bps Sharpe +0.92(PSR 1.00 显著)、@30bps +0.61,2022+12%/2025+9% 无衰减模式**。可解释=K线反转族。边界:样本 8.5y(DSR 差)、微盘容量、未过 e2e。**下一步:e2e 闸+容量+进 Pod book。**
+
+- **CN alpha-zoo 中大盘 —— REJECT:alpha 死于 2017(同 note,v5 衰减检验)**
   全样本过闸门(@20bps 超额 Sharpe 1.04 DSR-ok)**但分段 pre-2017 +2.27 / 2017+ −0.38**,2019 起年年为负 —— 量化私募爆发套利掉了中大盘价量反转。DSR 测不出"还活着吗",**子样本衰减是必须的最后一道闸**(教训入列)。管线本身完全验证可复现(score/books 已缓存 fornax data_cache)。**接棒课题**:zz1000/微盘(机构化浅)、日内、PIT 基本面(PEAD lead)、另类数据。
   301 公开因子(101+191 via ta_cn MIT + systematic)→ ridge(5d horizon 对齐目标,**embargo=4 purge**)→ long-only + MarketStructure(无做空/涨跌停/T+1)。**超额 vs 等权全场:@10bps Sharpe 2.15 / @20bps 1.04,DSR ok(n_trials=40)、显著、skew +2.3;@30bps 死(成本即命门)**。IC@5d 0.079(IR 0.73)。可解释 = K线实体反转族(KMID2/wq101#101/GTJA173 —— 散户日内过度反应回归)。**待做**:子样本衰减(2017 前/后)、CPCV/PBO 全 battery、LightGBM 对照、当 breadth sleeve 进 Pod book 拼 TSMOM/FX value、NautilusEngine e2e 闸。
 
