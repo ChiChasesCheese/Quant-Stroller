@@ -20,7 +20,23 @@ from quant.data.macro.store import MacroStore
 
 # The committed core: full yield curve (term spread / inversion), the fear gauge
 # (VIX), the dollar (DXY) and the credit pair (HYG/LQD) for the stress proxy.
-DEFAULT_SERIES = ["UST3M", "UST2Y", "UST5Y", "UST10Y", "UST30Y", "VIX", "DXY", "HYG", "LQD"]
+DEFAULT_SERIES = [
+    "UST3M",
+    "UST2Y",
+    "UST5Y",
+    "UST10Y",
+    "UST30Y",
+    "VIX",
+    "VIX9D",
+    "VIX3M",
+    "VIX6M",
+    "VVIX",  # vol term structure + vol-of-vol (CBOE)
+    "DVOL_BTC",
+    "DVOL_ETH",  # crypto implied-vol indices (Deribit)
+    "DXY",
+    "HYG",
+    "LQD",
+]
 
 
 def main() -> int:

@@ -51,6 +51,16 @@ def test_index_and_price_kinds() -> None:
     assert SERIES["LQD"].kind == "price"
 
 
+def test_vol_term_structure_series_are_cboe_backed() -> None:
+    for sid in ("VIX9D", "VIX3M", "VIX6M", "VVIX"):
+        assert sid in SERIES, sid
+        assert SERIES[sid].kind == "index"
+        assert SERIES[sid].cboe == sid  # file stem == canonical id
+    # Non-vol series carry no CBOE stem (composite falls through to Yahoo).
+    assert SERIES["SPX"].cboe is None
+    assert SERIES["VIX"].cboe is None
+
+
 def test_get_series_unknown_raises() -> None:
     with pytest.raises(KeyError):
         get_series("NOPE")
