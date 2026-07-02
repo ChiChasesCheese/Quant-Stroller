@@ -21,12 +21,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+# rolling_z already lives in the macro indicator layer (the canonical home for
+# causal Series stats); re-export it here so sentiment code and tests get it from
+# one definition instead of a duplicate.
+from quant.macro.indicators import rolling_z
 
-def rolling_z(series: pd.Series, window: int = 252) -> pd.Series:
-    """Trailing z-score ``(x - rolling_mean) / rolling_std``; leading window NaN."""
-    mean = series.rolling(window, min_periods=window // 2).mean()
-    std = series.rolling(window, min_periods=window // 2).std(ddof=0)
-    return (series - mean) / std.replace(0.0, np.nan)
+__all__ = [
+    "composite_index",
+    "contrarian_signal",
+    "fear_greed_from_macro",
+    "rolling_percentile",
+    "rolling_z",
+]
 
 
 def rolling_percentile(series: pd.Series, window: int = 252) -> pd.Series:
