@@ -112,6 +112,24 @@ def main() -> None:
     lib_feats, skipped = compute_library({**load_alpha101(), **load_alpha191()}, b)
     sys_feats = systematic.systematic_features(b, (10, 20, 60))
     raw = {**lib_feats, **sys_feats}
+    if "fund" in sys.argv[3:]:
+        # PIT fundamentals (pubDate-aligned, no lookahead) — the slow-information augmentation
+        from quant.data.cn_ashare import cn_panel as _cnp
+
+        _p = _cnp(universe)
+        for _f in ("roe", "inc_net_profit_year_on_year"):
+            try:
+                v = _p.fundamental(_f)
+                v.index = pd.DatetimeIndex(v.index).tz_localize(None)
+                raw[f"fund_{_f}"] = v.reindex(index=close.index, columns=close.columns)
+            except Exception as e:
+                print(f"  fund {_f} unavailable: {e}")
+        try:
+            v = _p.valuation("turnover_ratio")
+            v.index = pd.DatetimeIndex(v.index).tz_localize(None)
+            raw["val_turnover"] = v.reindex(index=close.index, columns=close.columns)
+        except Exception as e:
+            print(f"  val turnover unavailable: {e}")
     feats, dropped = _clean_features(raw, member)
     print(
         f"features: {len(raw)} computed ({len(lib_feats)} library + {len(sys_feats)} systematic); "
