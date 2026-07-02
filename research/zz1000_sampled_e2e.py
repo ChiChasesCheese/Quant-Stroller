@@ -28,7 +28,9 @@ class _Replay(Strategy):
 
     def signals(self, bars: pd.DataFrame) -> Signal:
         idx = bars.index
-        ts = pd.DatetimeIndex(bars["ts"]).tz_localize(None)
+        raw = bars["ts"] if "ts" in bars.columns else bars.index
+        ts = pd.DatetimeIndex(raw)
+        ts = ts.tz_localize(None) if ts.tz is not None else ts
         e = pd.Series(self._e.reindex(ts).fillna(False).to_numpy(), index=idx)
         x = pd.Series(self._x.reindex(ts).fillna(False).to_numpy(), index=idx)
         return Signal(long_entries=e, long_exits=x)
