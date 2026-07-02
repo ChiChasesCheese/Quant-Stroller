@@ -85,6 +85,9 @@
 
 > 下面按 family 汇总。括号内是历史 PR 号。这些在**旧的松散验收**下大多"通过"了，但在收紧标准下都不达标 —— 主要靠 criterion-2 逃生口或单标的精选。**不要再产出同类变体。**
 
+- **alpha-zoo CN vs US 对照(同 49 特征 + rolling-ridge,2026-07-02)——本方向最重要的发现**
+  **CN hs300+zz500(2006 名,2005-2026):rank-IC 0.0582(IR 0.43)= US 的 6 倍**,t-stat 超显著 → **价量 alpha zoo 在 A 股有真实预测力,在美股≈0**,"战场在散户驱动市场"被数据证实。但 LS Sharpe 只 +0.29~0.33(日/周/月全 DSR fail):**信号在执行层漏掉**——①次日 horizon 训练 vs 慢持有错配 ②日频换手 @10bps 成本墙 ③A 股空腿不可交易(需 long-only + MarketStructure)。下一步(不是调参):horizon 对齐训练(预测 5d/21d)、long-only 化 + T+1/涨跌停 enforce、292 全量因子(quant.alpha.library 已接入 ta_cn)、LightGBM 非线性。top 特征:KMID/KSFT(K线形态)+ alpha101(日内反转)。
+
 - **alpha-zoo 集成(Alpha101 + Alpha158 式 49 特征 → rolling-ridge,`research/alpha_zoo_e2e.py`,2026-07-02,US 300 名 2008-2026)**
   裁决(**US 部分**):**REJECT / IC≈0**。rank-IC 0.0094(IR 0.06);LS Sharpe 日 −0.33 / 周 −0.86 / 月 +0.03,全 DSR FAIL、不显著;skew −13(日频红旗,月频 −4.4)。**教训:纯价量 ensemble 在美股大盘(相对有效 + 拥挤)预测力≈0** —— 和文献一致。top 特征 = 日内反转(alpha101)+ K线形态 + RSV。**下一步不是调参,是换战场**:①CN A-share(散户驱动、GTJA191 的原生市场)②预测 horizon 对齐 holding(H 日前向收益训练)③LightGBM 非线性 vs ridge。管线本身已验证跑通。
 
