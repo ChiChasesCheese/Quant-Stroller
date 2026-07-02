@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.data.cn_ashare import cn_panel
+from quant.data.cn_ashare import cn_ohlcv_panels, cn_panel
 
 _DATES = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]
 _START, _END = datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 1, 10, tzinfo=UTC)
@@ -97,3 +97,35 @@ def test_cn_panel_valuation_masked(tmp_path: Path) -> None:
     t = p.valuation("turnover_ratio")
     assert t.loc[_ts("2024-01-02"), "000001"] == 1.0
     assert pd.isna(t.loc[_ts("2024-01-04"), "000002"])  # B not a member there -> masked
+
+
+def test_cn_ohlcv_panels_aligned_with_vwap(tmp_path: Path) -> None:
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"])
+    pdir = tmp_path / "daily" / "price"
+    pdir.mkdir(parents=True, exist_ok=True)
+    for code, base in [("000001", 10.0), ("000002", 20.0)]:
+        pd.DataFrame(
+            {
+                "date": dates,
+                "open": [base, base, base],
+                "high": [base + 1, base + 1, base + 1],
+                "low": [base - 1, base - 1, base - 1],
+                "close": [base, base + 0.5, base + 1.0],
+                "volume": [1000.0, 2000.0, 3000.0],
+                "pre_close": [base, base, base],
+                "paused": [0.0, 0.0, 0.0],
+            }
+        ).to_parquet(pdir / f"{code}.parquet")
+    idir = tmp_path / "index"
+    idir.mkdir(exist_ok=True)
+    pd.DataFrame(
+        {"date": pd.to_datetime(["2024-01-02", "2024-01-02"]), "code": ["000001", "000002"]}
+    ).to_parquet(idir / "components_hs300.parquet")
+
+    p = cn_ohlcv_panels("hs300", root=tmp_path, start=_START, end=_END)
+    assert {"open", "high", "low", "close", "volume", "vwap"} <= set(p)
+    assert p["close"].shape[1] == 2  # both index members
+    for f in ("open", "high", "low", "volume", "vwap"):
+        assert list(p[f].columns) == list(p["close"].columns)  # aligned grid
+        assert p[f].index.equals(p["close"].index)
+    pd.testing.assert_frame_equal(p["vwap"], (p["high"] + p["low"] + p["close"]) / 3.0)

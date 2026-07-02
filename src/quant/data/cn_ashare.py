@@ -138,3 +138,46 @@ def cn_panel(
     close = close.where(members).dropna(how="all", axis=1).dropna(how="all", axis=0)
     members = members.reindex(index=close.index, columns=close.columns)
     return CnPanel(close=close, members=members, root=r)
+
+
+def cn_ohlcv_panels(
+    universe: str = "hs300+zz500",
+    *,
+    root: str | Path | None = None,
+    start: datetime = _START,
+    end: datetime = _END,
+) -> dict[str, pd.DataFrame]:
+    """Aligned ``{open,high,low,close,volume,vwap}`` A-share panels for the formulaic-alpha zoo.
+
+    Same survivorship-free, ``pre_close``-adjusted, PIT-masked universe as :func:`cn_panel`, but
+    every OHLCV field (one fetch per code). ``vwap`` falls back to typical price (H+L+C)/3. All
+    panels share the (date x code) grid so ``correlation(open, close)`` aligns — the CN substrate
+    for Alpha101 / GTJA191 (the market these price-volume alphas were designed for)."""
+    r = _root(root)
+    indices = universe.split("+")
+    codes = sorted(
+        {
+            str(c)
+            for idx in indices
+            for c in pd.read_parquet(r / "index" / f"components_{idx}.parquet")["code"]
+        }
+    )
+    src = CNStockSource(root=str(r))
+    fields = ["open", "high", "low", "close", "volume"]
+    cols: dict[str, dict[str, pd.Series]] = {f: {} for f in fields}
+    for code in codes:
+        bars = src.fetch_bars(Symbol(market="cn", kind="stock", code=code), start, end)
+        if bars.empty:
+            continue
+        b = bars.set_index("ts")
+        for f in fields:
+            cols[f][code] = b[f]
+    panels = {f: pd.DataFrame(cols[f]).sort_index() for f in fields}
+    members = _membership(r, indices, panels["close"].index, list(panels["close"].columns))
+    masked = panels["close"].where(members).dropna(how="all", axis=1).dropna(how="all", axis=0)
+    out = {
+        f: panels[f].where(members).reindex(index=masked.index, columns=masked.columns)
+        for f in fields
+    }
+    out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
+    return out
