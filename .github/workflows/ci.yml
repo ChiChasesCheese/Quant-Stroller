@@ -36,10 +36,12 @@ jobs:
           enable-cache: true
 
       - name: Sync dependencies
-        # ta extra is skipped on purpose (needs the system TA-Lib C lib; its one
-        # smoke test skips gracefully). backtest/app/nautilus are required for the
-        # full suite to import (scipy, streamlit, NautilusTrader).
-        run: uv sync --extra dev --extra backtest --extra app --extra nautilus
+        # All extras that ship pip wheels (no system libs): backtest/app/nautilus
+        # for the core suite (scipy/streamlit/NautilusTrader); alphas (ta_cn +
+        # ta-lib 0.6, which bundles its C lib) and ta (freqtrade `technical`) so the
+        # alpha-library and freqtrade-parity tests RUN instead of skipping — full
+        # coverage, zero skips.
+        run: uv sync --extra dev --extra backtest --extra app --extra nautilus --extra alphas --extra ta
 
       - name: Ruff lint
         run: uv run ruff check .
