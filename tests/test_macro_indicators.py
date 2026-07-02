@@ -15,6 +15,7 @@ from quant.macro.indicators import (
     rolling_z,
     term_spread,
     variance_risk_premium,
+    vol_term_structure,
 )
 
 
@@ -27,6 +28,14 @@ def test_term_spread_subtracts() -> None:
     short = pd.Series([4.0, 4.7], index=_idx(2))
     s = term_spread(long, short)
     assert s.tolist() == pytest.approx([0.4, -0.2])  # second day inverted
+
+
+def test_vol_term_structure_ratio_contango_vs_backwardation() -> None:
+    vix = pd.Series([15.0, 30.0], index=_idx(2))  # near
+    vix3m = pd.Series([18.0, 24.0], index=_idx(2))  # far
+    ts = vol_term_structure(vix, vix3m)
+    assert ts.iloc[0] == pytest.approx(1.2)  # far > near -> contango (calm)
+    assert ts.iloc[1] == pytest.approx(0.8)  # near spikes over far -> backwardation (stress)
 
 
 def test_realized_volatility_of_constant_return_is_zero() -> None:

@@ -79,6 +79,17 @@ def credit_spread_proxy(hyg: pd.Series, lqd: pd.Series) -> pd.Series:
     return np.log(lqd / hyg)
 
 
+def vol_term_structure(vix_near: pd.Series, vix_far: pd.Series) -> pd.Series:
+    """Volatility term-structure ratio ``far / near`` (e.g. VIX3M / VIX).
+
+    ``> 1`` = contango (the normal, calm state — far-dated implied vol richer than
+    near); ``< 1`` = backwardation (near vol spikes above far, a stress tell). This
+    is the signal behind VXX/SVXY roll trades. Contemporaneous level; a caller
+    lags it (``shift(1)``) before using it as a decision input, same discipline as
+    :func:`variance_risk_premium`."""
+    return vix_far / vix_near
+
+
 def rolling_z(series: pd.Series, window: int = 252) -> pd.Series:
     """Trailing z-score: ``(x - rolling_mean) / rolling_std``, leading window NaN."""
     mean = series.rolling(window, min_periods=window // 2).mean()

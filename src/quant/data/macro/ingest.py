@@ -13,15 +13,27 @@ import pandas as pd
 from loguru import logger
 
 from quant.data.macro.base import MacroSource
+from quant.data.macro.sources.cboe_src import CBOEIndexSource
 from quant.data.macro.sources.composite import CompositeMacroSource
+from quant.data.macro.sources.deribit_src import DeribitVolSource
 from quant.data.macro.sources.eodhd_src import EODHDMacroSource
 from quant.data.macro.sources.yahoo_src import YahooMacroSource
 from quant.data.macro.store import MacroStore
 
 
 def default_macro_source() -> MacroSource:
-    """EODHD (paid, better yields) with a free Yahoo fallback for anything it can't serve."""
-    return CompositeMacroSource(EODHDMacroSource(), YahooMacroSource())
+    """Free-vendor chain: EODHD -> CBOE -> Deribit -> Yahoo, each filling only the gap.
+
+    CBOE serves the equity vol indices (VIX9D/VIX3M/VIX6M/VVIX), Deribit the crypto
+    implied-vol indices (DVOL_BTC/ETH); Yahoo fills everything none of them can
+    (prices, DXY, FX). Each source skips ids it doesn't own, so the composite walks
+    down the chain per series."""
+    return CompositeMacroSource(
+        EODHDMacroSource(),
+        CompositeMacroSource(
+            CBOEIndexSource(), CompositeMacroSource(DeribitVolSource(), YahooMacroSource())
+        ),
+    )
 
 
 def load_macro(

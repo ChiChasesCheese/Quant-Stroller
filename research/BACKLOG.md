@@ -44,7 +44,7 @@
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
-- [ ] **C9 · VRP/VIX 期限结构对冲 overlay** —— 概念上与 C2 重叠，先做 C2 再做这个 hedge sibling。
+- [x] **~~C9 · VRP/VIX 期限结构数据~~ → 数据已落地（2026-07-02，期权/波动数据层轮）**：不用等——**VIX 期限结构现在就有**（见下 infra DONE）。`VIX3M/VIX` 比值(`macro.indicators.vol_term_structure`)= VXX/SVXY roll 信号，`VIX9D/VIX/VIX3M/VIX6M/VVIX` committed 2006→今。**下一步策略**：把 VRP overlay 升级成期限结构感知(contango 持有/backwardation 离场)，或做 vol-carry。仍要过双闸门。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
 
@@ -52,6 +52,7 @@
 - **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
 
 ### 基础设施 TODO（非策略，但卡着上面几个题）
+- [x] **~~期权/波动率数据层~~ → 已落地（2026-07-02，免费源）**：repo 之前**零期权数据**（只有 VIX 单点）。现在加了**波动率期限结构 + 隐含波动指数**，全免费无 key，都进 macro 层(`macro_panel` 直接读)：**① CBOE**(`CBOEIndexSource`,CDN)—— `VIX9D/VIX3M/VIX6M/VVIX`,committed **2006→今**;`macro.indicators.vol_term_structure(vix, vix3m)` = far/near 比(>1 contango / <1 backwardation,VXX roll 信号)。**② Deribit**(`DeribitVolSource`,公共 API 无 key)—— 加密 `DVOL_BTC/ETH`("crypto VIX"),chunked 全历史 **2021-03→今**,committed。默认源链现为 `EODHD→CBOE→Deribit→Yahoo`,各源 skip 不属于自己的 id。**数据够做**:期限结构感知 VRP、vol-carry、加密 VRP 择时(BTC 现有价格 + DVOL)。**还缺(gated)**:① US 股票**逐行权价 IV 历史**(真做美股 VRP 收割回测)—— 免费源只有快照(Yahoo v7 要 crumb),需付费(Polygon/ORATS/CBOE DataShop)或学术(OptionMetrics/IvyDB);② **Deribit 完整期权链**(逐行权价 IV/greeks,做加密 VRP 收割)—— 公共 API 有(`get_instruments`+`ticker`),但要独立 `DeribitOptionChain` 适配器(shape 不是 `(date,value)`),是更大一块,单开 spec。
 - [x] **~~pod 替换/重启生命周期~~ → 已做（Citadel 框架轮）**：`PodRiskLimits(relock=N)` 把 kill 从永久 latch 改成"锁 N 个 bar 后重开槽位、重置 high-water mark"——一个新 pod 顶替被终止的旧 pod。`relock=0`(默认)保持永久 latch 的快速向量化路径 byte-for-byte 不变。`tests/test_allocation_relock.py` 实测:开 relock 后长样本书尾部仍有资金部署、不再跑空。**更深一步**(未做):被 kill 资金按相关性显式定向流给存活 pod、以及真·新增独立收益流(而非同一流重置)——需要 onboarding 接口。
 - [ ] **long-short 引擎**：VBTEngine 只吃多头，市场中性 PnL 只能在 research harness 算。#57 有 `LongShortEngine` 雏形可正式化。FX carry/value/reversal、BAB 都需要做空。
 - [x] **~~扩 sandbox allowlist~~ → 已解决（2026-06-26 维护轮）**：网络已全放行；新增 `quant.data.sources.yahoo_chart_src.YahooChartSource`（Yahoo v8 chart endpoint，多只个股/ETF 日线 OHLC 现成可取）。基本面/期权源仍需找镜像（Stooq 已上 JS PoW 墙、裸 HTTP 不可用）。

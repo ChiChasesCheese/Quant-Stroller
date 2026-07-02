@@ -24,6 +24,10 @@ class MacroSeries:
     yahoo: str | None
     yahoo_scale: float = 1.0
     description: str = ""
+    cboe: str | None = None  # CBOE CDN file stem (vol indices), served by CBOEIndexSource
+    deribit: str | None = (
+        None  # Deribit currency (DVOL implied-vol index), served by DeribitVolSource
+    )
 
 
 _SERIES = [
@@ -33,6 +37,22 @@ _SERIES = [
     MacroSeries("UST10Y", "rate", "US10Y.GBOND", "^TNX", 0.1, "US 10-year Treasury yield (%)"),
     MacroSeries("UST30Y", "rate", "US30Y.GBOND", "^TYX", 0.1, "US 30-year Treasury yield (%)"),
     MacroSeries("VIX", "index", "VIX.INDX", "^VIX", 1.0, "CBOE volatility index"),
+    # Volatility term structure + vol-of-vol (options-implied). Served free by the
+    # CBOE CDN (deep history: VVIX 2006, VIX3M 2009); enables vol-carry / a
+    # term-structure-aware VRP. VIX3M/VIX ratio is the classic VXX/SVXY roll signal.
+    MacroSeries("VIX9D", "index", None, None, 1.0, "CBOE 9-day VIX (short-end)", cboe="VIX9D"),
+    MacroSeries("VIX3M", "index", None, None, 1.0, "CBOE 3-month VIX (ex-VXV)", cboe="VIX3M"),
+    MacroSeries("VIX6M", "index", None, None, 1.0, "CBOE 6-month VIX", cboe="VIX6M"),
+    MacroSeries("VVIX", "index", None, None, 1.0, "CBOE VVIX (vol-of-vol)", cboe="VVIX"),
+    # Crypto implied-vol indices - the "crypto VIX". Deribit public API, free/keyless
+    # (BTC DVOL from 2021). Same annualized-percent convention as VIX, so the VRP /
+    # vol-target machinery reads it via macro_panel just like the equity leg.
+    MacroSeries(
+        "DVOL_BTC", "index", None, None, 1.0, "Deribit BTC DVOL (implied vol)", deribit="BTC"
+    ),
+    MacroSeries(
+        "DVOL_ETH", "index", None, None, 1.0, "Deribit ETH DVOL (implied vol)", deribit="ETH"
+    ),
     MacroSeries("DXY", "index", "DXY.INDX", "DX-Y.NYB", 1.0, "US dollar index"),
     MacroSeries(
         "HYG", "price", "HYG.US", "HYG", 1.0, "iShares high-yield credit ETF (total return)"
