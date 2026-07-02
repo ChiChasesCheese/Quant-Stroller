@@ -46,9 +46,7 @@ def _macro() -> pd.DataFrame:
 
 
 def _crypto_fng() -> pd.Series:
-    df = load_sentiment(
-        ["CRYPTO_FNG"], datetime(2018, 1, 1, tzinfo=UTC), store=SentimentStore()
-    )
+    df = load_sentiment(["CRYPTO_FNG"], datetime(2018, 1, 1, tzinfo=UTC), store=SentimentStore())
     return df.set_index("date")["value"].astype(float)
 
 
@@ -86,8 +84,10 @@ def _run_market(
         "contrarian_tilt": _contrarian_tilt(fng),
         "buy_hold": pd.Series(1.0, index=close.index),
     }
-    print(f"\n=== {name} [{asset}] {close.index[0].date()}->{close.index[-1].date()} "
-          f"({len(close)}d, ppy={ppy}) ===")
+    print(
+        f"\n=== {name} [{asset}] {close.index[0].date()}->{close.index[-1].date()} "
+        f"({len(close)}d, ppy={ppy}) ==="
+    )
     results = {}
     for tag, sig in variants.items():
         res = run_experiment(
@@ -125,8 +125,10 @@ def main() -> None:
     fng_btc = _crypto_fng()
 
     print("Sentiment contrarian signal — cross-market gated test")
-    print(f"derived equity F&G coverage: {fng_eq.dropna().index[0].date()}"
-          f"->{fng_eq.dropna().index[-1].date()}")
+    print(
+        f"derived equity F&G coverage: {fng_eq.dropna().index[0].date()}"
+        f"->{fng_eq.dropna().index[-1].date()}"
+    )
     print(f"crypto F&G coverage:         {fng_btc.index[0].date()}->{fng_btc.index[-1].date()}")
 
     _run_market("BTC", "BTC", m["BTC"], fng_btc, ppy=365)
@@ -134,8 +136,10 @@ def main() -> None:
     _run_market("EEM", "EEM", m["EEM"], fng_eq, ppy=252)
     _run_market("EURUSD", "EURUSD", m["EURUSD"], fng_eq, ppy=252)
 
-    print("\n(Contrarian sentiment earns its keep only if it beats buy-hold risk-adjusted "
-          "or cuts crisis drawdown without killing return. Verdict = gates.)")
+    print(
+        "\n(Contrarian sentiment earns its keep only if it beats buy-hold risk-adjusted "
+        "or cuts crisis drawdown without killing return. Verdict = gates.)"
+    )
 
 
 if __name__ == "__main__":
