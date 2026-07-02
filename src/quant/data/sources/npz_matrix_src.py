@@ -67,35 +67,21 @@ class NpzMatrixSource(DataSource):
         r = self._row("adjusted_close", i)
         return r if r is not None else self._row("close", i)
 
-    def close_panel(
-        self,
-        *,
-        top_n: int | None = None,
-        min_days: int = 1,
-        tickers: list[str] | None = None,
-        start: datetime | None = None,
-        end: datetime | None = None,
-    ) -> pd.DataFrame:
-        """Cleaned, survivorship-free ``(dates x tickers)`` adjusted-close panel.
+    def _select(
+        self, top_n: int | None, min_days: int, tickers: list[str] | None
+    ) -> tuple[np.ndarray, np.ndarray, pd.DatetimeIndex]:
+        """Liquidity/history selection in numpy (shared by close_panel + ohlcv_panels).
 
-        Selection happens in numpy *before* any DataFrame is built (a raw market can be
-        51 687 x 16 778): keep tickers with >= ``min_days`` valid observations, then the
-        ``top_n`` most liquid by median dollar volume (``close * volume``; falls back to
-        median price when no volume matrix exists). Pass ``tickers`` to restrict to an
-        explicit whitelist (e.g. the G10 FX crosses) instead of ranking by liquidity. NaN
-        cells before listing / after delisting are preserved, not filled — the panel is
-        survivorship-free by construction.
-        """
+        Returns (kept row indices, all codes, dates) — a raw market can be 51 687 x 16 778,
+        so the keep-set is decided *before* any DataFrame is built."""
         close = self._price_matrix()
         if close is None:
-            return pd.DataFrame()
+            return np.array([], dtype=int), np.array([]), pd.DatetimeIndex([])
         close = close.astype(float)
         codes = np.array(self._tickers)[: close.shape[0]]
-        dates = self._dates
-        n_d = min(close.shape[1], len(dates))
-        close, dates = close[: len(codes), :n_d], dates[:n_d]
+        n_d = min(close.shape[1], len(self._dates))
+        close, dates = close[: len(codes), :n_d], self._dates[:n_d]
         vol = self._matrix("volume")
-
         with np.errstate(invalid="ignore"):
             valid = np.isfinite(close) & (close > 0)
             obs = valid.sum(axis=1)
@@ -111,15 +97,77 @@ class NpzMatrixSource(DataSource):
         order = np.argsort(dv)[::-1]
         if top_n is not None:
             order = order[:top_n]
-        keep = order[np.isfinite(dv[order])]
+        return order[np.isfinite(dv[order])], codes, dates
 
-        panel = pd.DataFrame(close[keep].T, index=dates, columns=codes[keep])
-        panel = panel.where(np.isfinite(panel) & (panel > 0))
+    def _window(
+        self, panel: pd.DataFrame, start: datetime | None, end: datetime | None
+    ) -> pd.DataFrame:
         if start is not None:
             panel = panel[panel.index >= pd.Timestamp(start)]
         if end is not None:
             panel = panel[panel.index <= pd.Timestamp(end)]
+        return panel
+
+    def close_panel(
+        self,
+        *,
+        top_n: int | None = None,
+        min_days: int = 1,
+        tickers: list[str] | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> pd.DataFrame:
+        """Cleaned, survivorship-free ``(dates x tickers)`` adjusted-close panel.
+
+        Keep tickers with >= ``min_days`` valid obs, then the ``top_n`` most liquid by median
+        dollar volume (or an explicit ``tickers`` whitelist). NaN cells before listing / after
+        delisting are preserved, not filled — survivorship-free by construction.
+        """
+        keep, codes, dates = self._select(top_n, min_days, tickers)
+        if len(keep) == 0:
+            return pd.DataFrame()
+        close = self._price_matrix().astype(float)[keep, : len(dates)]  # type: ignore[union-attr]
+        panel = pd.DataFrame(close.T, index=dates, columns=codes[keep])
+        panel = panel.where(np.isfinite(panel) & (panel > 0))
+        panel = self._window(panel, start, end)
         return panel.dropna(how="all", axis=1).dropna(how="all", axis=0).sort_index()
+
+    def ohlcv_panels(
+        self,
+        *,
+        top_n: int | None = None,
+        min_days: int = 1,
+        tickers: list[str] | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> dict[str, pd.DataFrame]:
+        """Aligned ``{open,high,low,close,volume,vwap}`` wide panels for one liquidity-selected,
+        survivorship-free universe — the OHLCV bundle a formulaic-alpha zoo (Alpha101/GTJA191)
+        consumes. All panels share the same (dates x tickers) grid so ``correlation(open, close)``
+        aligns. ``close`` is adjusted; ``vwap`` falls back to typical price (H+L+C)/3 (the npz
+        markets ship no turnover). NaN cells are kept (survivorship-free)."""
+        keep, codes, dates = self._select(top_n, min_days, tickers)
+        out: dict[str, pd.DataFrame] = {}
+        if len(keep) == 0:
+            return out
+        cols = codes[keep]
+        sources = {"open": "open", "high": "high", "low": "low", "volume": "volume"}
+        close_mat = self._price_matrix()
+        panels: dict[str, np.ndarray] = {}
+        if close_mat is not None:
+            panels["close"] = close_mat.astype(float)[keep, : len(dates)]
+        for name, field in sources.items():
+            mat = self._matrix(field)
+            if mat is not None:
+                panels[name] = mat.astype(float)[keep, : len(dates)]
+        for name, sub in panels.items():
+            panel = pd.DataFrame(sub.T, index=dates, columns=cols)
+            if name != "volume":
+                panel = panel.where(np.isfinite(panel) & (panel > 0))
+            out[name] = self._window(panel, start, end).sort_index()
+        if {"high", "low", "close"} <= out.keys():
+            out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
+        return out
 
     def fetch_bars(
         self,

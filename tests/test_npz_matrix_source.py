@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.core.symbols import Symbol
 from quant.data.sources.npz_matrix_src import NpzMatrixSource
@@ -189,3 +190,28 @@ def test_supports_configured_market_only(tmp_path: Path) -> None:
     assert NpzMatrixSource(tmp_path, market_full="crypto.spot").supports(
         Symbol.parse("crypto.spot.BTC")
     )
+
+
+def test_ohlcv_panels_are_aligned_with_vwap(tmp_path: Path) -> None:
+    _make_market(
+        tmp_path,
+        ["AAA", "BBB"],
+        _DATES,
+        [[10.0, 11.0, 12.0], [20.0, 21.0, 22.0]],
+        fields={
+            "open": [[9.0, 10.0, 11.0], [19.0, 20.0, 21.0]],
+            "high": [[11.0, 12.0, 13.0], [21.0, 22.0, 23.0]],
+            "low": [[8.0, 9.0, 10.0], [18.0, 19.0, 20.0]],
+            "volume": [[100.0, 200.0, 300.0], [400.0, 500.0, 600.0]],
+        },
+    )
+    p = NpzMatrixSource(tmp_path).ohlcv_panels()
+    assert {"open", "high", "low", "close", "volume", "vwap"} <= set(p)
+    # every field shares the same (dates x tickers) grid so correlation(open, close) aligns
+    for f in ("open", "high", "low", "close", "volume", "vwap"):
+        assert set(p[f].columns) == {"AAA", "BBB"}
+        assert list(p[f].columns) == list(p["close"].columns)  # identical column order
+        assert p[f].index.equals(p["close"].index)
+    assert p["close"]["AAA"].tolist() == [10.0, 11.0, 12.0]
+    # vwap falls back to typical price (H+L+C)/3 when no turnover matrix exists
+    assert p["vwap"]["AAA"].iloc[0] == pytest.approx((11.0 + 8.0 + 10.0) / 3)
