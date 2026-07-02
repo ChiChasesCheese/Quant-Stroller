@@ -94,11 +94,14 @@ def _book(pnl: pd.Series, label: str) -> None:
 
 
 def main() -> None:
-    b = cn_ohlcv_panels("hs300+zz500")
+    import sys
+
+    universe = sys.argv[1] if len(sys.argv) > 1 else "hs300+zz500"
+    b = cn_ohlcv_panels(universe)
     close = b["close"]
     ret = close.pct_change(fill_method=None)  # pre_close-adjusted; price limits bound daily moves
     print(
-        f"CN universe: {close.shape[1]} names x {close.shape[0]} days "
+        f"CN {universe}: {close.shape[1]} names x {close.shape[0]} days "
         f"({close.index.min().date()}..{close.index.max().date()})"
     )
 
@@ -184,9 +187,9 @@ def main() -> None:
     # persist artifacts so CPCV / LightGBM / pod-book runs don't recompute 1.5h
     out = Path("research/data_cache")
     out.mkdir(exist_ok=True)
-    score.to_parquet(out / "cn_zoo_score.parquet")
+    score.to_parquet(out / f"cn_zoo_score_{universe.replace(chr(43), chr(95))}.parquet")
     pd.DataFrame({"lo_excess_20bps": pnl20, "lo_abs_10bps": pnl_lo, "bench_ew": bench}).to_parquet(
-        out / "cn_zoo_books.parquet"
+        out / f"cn_zoo_books_{universe.replace(chr(43), chr(95))}.parquet"
     )
     print(f"\n  artifacts saved -> {out}/cn_zoo_score.parquet, cn_zoo_books.parquet")
 
