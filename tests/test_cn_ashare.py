@@ -147,3 +147,53 @@ def test_fundamental_carries_earlier_announcers_forward(tmp_path: Path) -> None:
     roe = p.fundamental("roe")
     # on 01-04 (B's announcement day) A's earlier announcement must STILL be visible
     assert roe.loc[_ts("2024-01-04"), "000001"] == 0.15
+
+
+def test_fundamental_restatement_latest_wins(tmp_path: Path) -> None:
+    """Corner: the same code announces twice (restatement) — after the second pubDate the
+    LATEST value must win; between the two, the first value holds."""
+    _make_dataset(tmp_path)
+    pd.DataFrame(
+        {
+            "code": ["000001", "000001"],
+            "pubDate": pd.to_datetime(["2024-01-02", "2024-01-04"]),
+            "roe": [0.10, 0.99],
+        }
+    ).to_parquet(tmp_path / "financials" / "indicator.parquet")
+    roe = cn_panel("hs300", root=tmp_path, start=_START, end=_END).fundamental("roe")
+    assert roe.loc[_ts("2024-01-03"), "000001"] == 0.10  # between announcements
+    assert roe.loc[_ts("2024-01-04"), "000001"] == 0.99  # restatement wins from its pubDate
+
+
+def test_membership_join_at_later_rebalance(tmp_path: Path) -> None:
+    """Corner: a code joining at the SECOND rebalance is masked before it and live after."""
+    _make_dataset(tmp_path)
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2024-01-02", "2024-01-04", "2024-01-04"]),
+            "code": ["000001", "000001", "000002"],  # B joins at 01-04
+        }
+    ).to_parquet(tmp_path / "index" / "components_hs300.parquet")
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    assert pd.isna(p.close.loc[_ts("2024-01-03"), "000002"])  # not yet a member
+    assert not pd.isna(p.close.loc[_ts("2024-01-04"), "000002"])  # live from the rebalance
+
+
+def test_valuation_missing_day_stays_nan(tmp_path: Path) -> None:
+    """Pin: a valuation gap (e.g. suspension) stays NaN — reindex must NOT forward-fill
+    daily valuation (unlike fundamentals, a missing day means no data that day)."""
+    _make_dataset(tmp_path)
+    vdir = tmp_path / "daily" / "valuation"
+    for old in vdir.glob("*.parquet"):  # _make_dataset seeds valuation; reader globs ALL files
+        old.unlink()
+    pd.DataFrame(
+        {
+            "code": ["000001", "000001"],
+            "day": pd.to_datetime(["2024-01-02", "2024-01-04"]),  # 01-03 gap
+            "turnover_ratio": [1.0, 3.0],
+        }
+    ).to_parquet(vdir / "v.parquet")
+    t = cn_panel("hs300", root=tmp_path, start=_START, end=_END).valuation("turnover_ratio")
+    assert t.loc[_ts("2024-01-02"), "000001"] == 1.0
+    assert pd.isna(t.loc[_ts("2024-01-03"), "000001"])  # gap stays NaN, no silent ffill
+    assert t.loc[_ts("2024-01-04"), "000001"] == 3.0
