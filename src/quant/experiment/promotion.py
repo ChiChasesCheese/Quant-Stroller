@@ -22,6 +22,7 @@ from typing import Any
 import pandas as pd
 
 from quant.backtest.engine import SignalFn
+from quant.experiment.capacity import deployability_metrics
 from quant.experiment.harness import run_experiment
 from quant.strategy.base import Strategy
 
@@ -55,6 +56,7 @@ class PromotionResult:
     research: GateOutcome
     execution: GateOutcome | None  # None when the research gate rejected (e2e skipped)
     confirmed: bool
+    deployability: dict[str, Any] = field(default_factory=dict)  # F4: turnover / capacity / decay
 
 
 def promote(
@@ -93,8 +95,13 @@ def promote(
             exp_id=f"{family}_{c.name}_research",
         )
         research = GateOutcome(res.verdict == "PASS", res.sharpe, {"verdict": res.verdict})
+        # F4: capital-allocator metrics (turnover / capacity / decay) on the candidate's book,
+        # so promotion can rank on "capacity x net edge x no-decay", not raw Sharpe alone.
+        dep = deployability_metrics(
+            c.signal_fn(c.bundle), c.bundle, periods_per_year=periods_per_year
+        )
         if not research.passed:
-            results.append(PromotionResult(c.name, research, None, False))
+            results.append(PromotionResult(c.name, research, None, False, dep))
             continue
 
         e2e = NautilusEngine(commission_bps=commission_bps).run(
@@ -104,7 +111,7 @@ def promote(
         e2e_sharpe = float(summary["sharpe"])
         execution = GateOutcome(e2e_sharpe >= execution_min_sharpe, e2e_sharpe, summary)
         results.append(
-            PromotionResult(c.name, research, execution, research.passed and execution.passed)
+            PromotionResult(c.name, research, execution, research.passed and execution.passed, dep)
         )
     return results
 

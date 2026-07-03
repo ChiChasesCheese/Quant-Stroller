@@ -15,6 +15,8 @@ DSR/PBO in the funnel (advisory by default; ``blocking=True`` makes a faded edge
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import numpy as np
 import pandas as pd
 
@@ -87,6 +89,35 @@ def sharpe_decay(
         "decay_ratio": ratio,
         "is_decaying": is_decaying,
     }
+
+
+def deployability_metrics(
+    weights: pd.DataFrame,
+    bundle: Mapping[str, pd.DataFrame],
+    *,
+    periods_per_year: int = 252,
+) -> dict[str, object]:
+    """Bundle the F4 deployability numbers for a weight book — for the promotion funnel.
+
+    Returns ``annual_turnover`` and a ``decay`` dict always; adds ``capacity_usd`` when the
+    bundle carries a ``volume`` panel (ADV = close x volume). Lazy imports avoid an import cycle
+    through the model/data layers.
+    """
+    from quant.data.liquidity import dollar_volume
+    from quant.model.ensemble import signal_returns
+
+    close = bundle["close"]
+    returns = close.pct_change(fill_method=None)
+    book_ret = signal_returns({"b": weights}, returns)["b"]
+    out: dict[str, object] = {
+        "annual_turnover": annual_turnover(weights, periods_per_year=periods_per_year),
+        "decay": sharpe_decay(book_ret, periods_per_year=periods_per_year),
+    }
+    volume = bundle.get("volume")
+    if volume is not None:
+        adv = dollar_volume(close, volume).rolling(21).mean()
+        out["capacity_usd"] = capacity_usd(weights, adv)
+    return out
 
 
 def decay_gate(

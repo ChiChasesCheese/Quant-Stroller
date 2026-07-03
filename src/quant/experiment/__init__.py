@@ -28,6 +28,7 @@ from quant.experiment.capacity import (
     annual_turnover,
     capacity_usd,
     decay_gate,
+    deployability_metrics,
     rolling_sharpe,
     sharpe_decay,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "capacity_usd",
     "confirmed",
     "decay_gate",
+    "deployability_metrics",
     "expected_max_sharpe",
     "load_ledger",
     "max_trials",

@@ -18,6 +18,7 @@ from quant.experiment.capacity import (
     annual_turnover,
     capacity_usd,
     decay_gate,
+    deployability_metrics,
     sharpe_decay,
 )
 
@@ -99,6 +100,28 @@ def test_decay_gate_warns_on_decay_ok_on_stable() -> None:
     assert decay_gate(stable).severity is Severity.OK
     # blocking=True escalates a decayed edge to FAIL.
     assert decay_gate(decaying, blocking=True).severity is Severity.FAIL
+
+
+def test_deployability_metrics_bundles_turnover_decay_capacity() -> None:
+    dates = _dates(400)
+    names = ["A", "B", "C", "D"]
+    rng = np.random.default_rng(7)
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0, 0.01, (400, 4)), axis=0), index=dates, columns=names
+    )
+    volume = pd.DataFrame(rng.uniform(1e5, 1e6, (400, 4)), index=dates, columns=names)
+    # a book that rotates so turnover > 0.
+    rows = [[0.5, -0.5, 0.0, 0.0] if i % 2 else [0.0, 0.0, 0.5, -0.5] for i in range(400)]
+    weights = pd.DataFrame(rows, index=dates, columns=names)
+
+    m = deployability_metrics(weights, {"close": close, "volume": volume})
+    assert m["annual_turnover"] > 0
+    assert "is_decaying" in m["decay"]
+    assert m["capacity_usd"] > 0
+    # without a volume panel, capacity is simply omitted (not a crash).
+    m2 = deployability_metrics(weights, {"close": close})
+    assert "capacity_usd" not in m2
+    assert "annual_turnover" in m2
 
 
 def test_fast_decayer_distinguished_from_durable_at_equal_overall_sharpe() -> None:
