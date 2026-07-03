@@ -74,6 +74,7 @@ nav:
       - 当前架构与数据流: architecture/data-flow.md
       - 扩展点逐个剖析: architecture/seams.md
       - 和主流框架的差异: architecture/vs-mainstream.md
+      - Citadel 风险层(F1–F5)接缝: architecture/risk-layer.md
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
       - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
       - 优化/高级架构: architecture/advanced.md
