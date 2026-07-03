@@ -69,6 +69,7 @@ nav:
       - 交易成本与价格的真相: deep/costs-and-prices.md
       - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
       - 慢定方向+快做日内(多时间尺度分层): deep/slow-fast-layering.md
+      - 因子、风险,与只押特异赌注: deep/factor-risk-and-idiosyncratic-alpha.md
   - 架构剖析(给程序员):
       - 设计哲学与 seam 地图: architecture/index.md
       - 当前架构与数据流: architecture/data-flow.md
