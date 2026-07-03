@@ -87,6 +87,9 @@ def propose_transient_factor(
         A :class:`TransientFactor` if a persistent driver is found, else ``None``.
     """
     resid = residual_returns(returns, model)
+    # Drop names with no residual at all (never had exposure): otherwise a single all-NaN
+    # column would wipe every row under the `how="any"` row-drop below and kill detection.
+    resid = resid.dropna(axis=1, how="all")
     names = list(resid.columns)
     n = len(names)
     if n == 0:
@@ -109,9 +112,13 @@ def propose_transient_factor(
     if oos < min_oos or oos < min_oos_ratio * baseline:
         return None
 
-    load_s = pd.Series(loadings, index=names)
+    # Report loadings/exposures over ALL returns columns (dropped names get 0 loading), so the
+    # exposure panel stays shape-compatible with the returns and drops straight into FactorModel.
+    load_s = pd.Series(loadings, index=names).reindex(returns.columns).fillna(0.0)
     exposures = pd.DataFrame(
-        np.tile(loadings, (len(returns), 1)), index=returns.index, columns=names
+        np.tile(load_s.to_numpy(), (len(returns), 1)),
+        index=returns.index,
+        columns=returns.columns,
     )
     return TransientFactor(
         name=name,
