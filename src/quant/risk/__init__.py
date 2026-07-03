@@ -6,7 +6,14 @@ against factors, and attribute realized PnL. See
 ``docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md``.
 """
 
+from quant.risk.exposures import sector_dummies, style_exposures
 from quant.risk.factor_model import FactorModel
 from quant.risk.neutralize import factor_neutralize, neutralize_panel
 
-__all__ = ["FactorModel", "factor_neutralize", "neutralize_panel"]
+__all__ = [
+    "FactorModel",
+    "factor_neutralize",
+    "neutralize_panel",
+    "sector_dummies",
+    "style_exposures",
+]
