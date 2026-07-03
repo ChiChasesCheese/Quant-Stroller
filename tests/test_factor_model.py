@@ -137,3 +137,18 @@ def test_risk_is_zero_for_empty_book() -> None:
     fm = FactorModel.fit(returns, exposures)
     w = pd.Series(0.0, index=returns.columns)
     assert fm.risk(w) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_covariance_reconstructs_and_matches_risk() -> None:
+    returns, exposures, _, _, _ = _synthetic(seed=11)
+    fm = FactorModel.fit(returns, exposures)
+    names = list(returns.columns)
+    cov = fm.covariance(names)
+    assert list(cov.index) == names and list(cov.columns) == names
+    # symmetric.
+    assert np.allclose(cov.to_numpy(), cov.to_numpy().T, atol=1e-12)
+    # risk(w) is exactly sqrt(w' Σ w) for the same Σ.
+    w = pd.Series(np.random.default_rng(1).standard_normal(len(names)), index=names)
+    w = w / w.abs().sum()
+    quad = float(w.to_numpy() @ cov.to_numpy() @ w.to_numpy())
+    assert fm.risk(w) == pytest.approx(np.sqrt(quad), rel=1e-9)

@@ -9,11 +9,13 @@ against factors, and attribute realized PnL. See
 from quant.risk.exposures import sector_dummies, style_exposures
 from quant.risk.factor_model import FactorModel
 from quant.risk.neutralize import factor_neutralize, neutralize_panel
+from quant.risk.optimize import optimize_portfolio
 
 __all__ = [
     "FactorModel",
     "factor_neutralize",
     "neutralize_panel",
+    "optimize_portfolio",
     "sector_dummies",
     "style_exposures",
 ]

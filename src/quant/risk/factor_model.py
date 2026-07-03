@@ -161,3 +161,19 @@ class FactorModel:
             "total_var": factor_var + specific_var,
             "by_factor": by_factor,
         }
+
+    def covariance(
+        self, names: pd.Index | list[str] | None = None, date: pd.Timestamp | None = None
+    ) -> pd.DataFrame:
+        """The full asset covariance ``Σ = B F B' + D`` on ``date`` for ``names``.
+
+        ``names`` defaults to the specific-variance index. Consistent with :meth:`risk`:
+        ``risk(w) == sqrt(w' Σ w)``. This is what a mean-variance optimizer needs.
+        """
+        idx = self.specific_var.index if names is None else pd.Index(names)
+        when = self._default_date() if date is None else date
+        b = self._b_at(when, idx)  # N x K
+        fcov = self.factor_cov.to_numpy(dtype=float)  # K x K
+        spec = self.specific_var.reindex(idx).fillna(0.0).to_numpy(dtype=float)
+        cov = b @ fcov @ b.T + np.diag(spec)
+        return pd.DataFrame(cov, index=idx, columns=idx)
