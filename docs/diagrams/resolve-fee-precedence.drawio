@@ -1,0 +1,47 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="resolve-fee-precedence" name="resolve-fee-precedence">
+    <mxGraphModel dx="1000" dy="620" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="630" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="resolve_fee_bps 优先级:显式赢 → 场景 → 命名市场默认 → 学术 5.0" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="820" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="entry" value="resolve_fee_bps(fee_bps, *, market, scenario)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="250" y="46" width="380" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d1" value="fee_bps 显式给了?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="290" y="118" width="200" height="86" as="geometry"/>
+        </mxCell>
+        <mxCell id="o1" value="用 fee_bps(float 或 面板)&#10;—— 显式永远赢" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="580" y="134" width="320" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="cost_scenario 显式&#10;且 market 命名?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="290" y="230" width="200" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="o2" value="cost_bps(market, scenario)&#10;—— 显式场景用实测成本" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="580" y="248" width="320" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="market 命名?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="290" y="346" width="200" height="86" as="geometry"/>
+        </mxCell>
+        <mxCell id="o3" value="cost_bps(market, 配置默认档)&#10;默认 central(config 定,可按市场覆盖)&#10;→「全聚德」:命名市场即自动吃真实成本" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="356" width="340" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="o4" value="学术默认 5.0 bps&#10;(不命名 market = market-agnostic,老实验字节不变)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="270" y="470" width="360" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="cfg" value="配置来源:config/base.yaml 的 cost.default_scenario(全局兜底) + config/markets/&lt;m&gt;.yaml 的 cost: 块(每市场覆盖)。四市场当前都 = central。" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="556" width="880" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="e0" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="entry" target="d1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" value="是" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="d1" target="o1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="否" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="d1" target="d2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="是" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="d2" target="o2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="否" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="d2" target="d3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="是" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#d79b00;" edge="1" parent="1" source="d3" target="o3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="否" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="d3" target="o4"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

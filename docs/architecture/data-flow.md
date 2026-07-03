@@ -72,18 +72,11 @@ flowchart TD
 
 ## 数据层:cache-first(两个世界共享的唯一地基)
 
-```mermaid
-flowchart LR
-    REQ["load_bars(sym, start, end)"] --> COV["store.coverage()<br/>已有哪段?"]
-    COV -->|缺头/尾| FETCH["DataSource.fetch_bars(缺口)"]
-    FETCH --> WRITE["store.write_bars"]
-    COV -->|命中| READ["store.read_bars"]
-    WRITE --> READ --> OUT["完整 bars"]
-    AUDIT["audit_bars(df)<br/>schema/OHLC/PIT/staleness"] -.gate.- OUT
-```
+![cache-first-load-bars](../diagrams/cache-first-load-bars.drawio)
 
 - `load_bars`(`data/ingest.py`)只补缺口,重复回测复用持久化数据。
 - `BarStore` 是 **Protocol(结构化类型)**:`coverage / read_bars / write_bars`,3 个后端(DuckDB/CSV/Parquet)都满足,无需继承。
+- 返回前用 `audit_bars(df)` 做数据质量闸(schema / OHLC 合理性 / PIT / staleness),FAIL 即数据不可用。
 - 基本面是并行的 typed family:`FundamentalSource`(EDGAR)→ `FundamentalStore` → `pit.as_of_panel`(filed_date 对齐)→ 进 bundle。
 
 ## 执行层(存在但未接成实盘环)

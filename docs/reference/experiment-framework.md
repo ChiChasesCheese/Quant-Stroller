@@ -25,6 +25,10 @@ run_experiment(
 
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
+内部流程(每个回测都必过这条关卡链):
+
+![run-experiment-flow](../diagrams/run-experiment-flow.drawio)
+
 ## `quant.experiment.gates`
 
 ```python

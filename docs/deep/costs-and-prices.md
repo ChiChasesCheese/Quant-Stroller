@@ -173,6 +173,8 @@ run_experiment(signal, bundle, ..., market="cn.stock", cost_scenario="conservati
 
 **优先级(`resolve_fee_bps`,least-surprising):** 显式 `fee_bps` 永远赢 > 显式 `cost_scenario` 用实测 > **命名 `market` 用它 config 默认档的实测成本** > 不命名市场 = 学术默认 5.0。所以:命名市场的回测**自动**按真实成本跑;要旧的 flat-5 就显式传 `fee_bps=5.0`;完全 market-agnostic(不传 market)字节不变。
 
+![resolve-fee-precedence](../diagrams/resolve-fee-precedence.drawio)
+
 > **这是一次有意的语义变更**:以前 `market=` 对成本中性(只管年化/结构/闸门),现在命名市场就等于「按这个市场的真实成本收费」。更诚实 —— A股旧的 flat 5bps 是严重低估(真实 ~21bps),US 旧的 5bps 是高估(真实 ~2.8bps)。
 
 一句话:**把「真实成本」从散落在脚本里的 `fee_bps=5.0` 猜测,升级成一份测出来、记下来、能审计、config 定义默认档、命名市场即自动生效的三档档案。**

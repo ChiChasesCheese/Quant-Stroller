@@ -1,0 +1,56 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="run-experiment-flow" name="run-experiment-flow">
+    <mxGraphModel dx="1000" dy="700" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="720" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="run_experiment 流程:每个回测都必过的关卡链" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="700" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="in" value="输入:signal_fn + bundle（+ market / n_trials / fee_bps / cost_scenario）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="270" y="48" width="420" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="prep" value="年化:market 日历 → periods_per_year（否则 252）&#10;成本:resolve_fee_bps（命名 market → 默认 central 实测成本）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="270" y="116" width="420" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="compose" value="组装信号:intended_signal（construct 仓位整形）&#10;→ effective_signal（market 结构 enforce:T+1/涨跌停/无做空）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="270" y="192" width="420" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="g1" value="闸 ①②③:data_quality · truncation_invariance · trade_mode（命名 market 时,判 intended 方向）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="270" y="268" width="420" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="oos" value="engine.oos_returns:purged K 折 + embargo,扣 fee → oos 收益 / 权重 / 标的收益" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="270" y="344" width="420" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="metrics" value="compute_metrics → Sharpe（按 market 日历年化） + trade_stats" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="270" y="412" width="420" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="g2" value="闸 ④⑤:deflated_sharpe（oos, n_trials 多重检验） · crowding_warn（family 拥挤）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="270" y="480" width="420" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec" value="任一闸 FAIL?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="390" y="548" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="rej" value="REJECT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="566" width="150" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="pass" value="PASS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="566" width="150" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="out" value="ledger.record(verdict + 各闸 severity) → ExperimentResult" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="270" y="656" width="420" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="in" target="prep"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="prep" target="compose"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="compose" target="g1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="g1" target="oos"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="oos" target="metrics"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="metrics" target="g2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="g2" target="dec"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="是" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#b85450;" edge="1" parent="1" source="dec" target="rej"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="否" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="dec" target="pass"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="dec" target="out"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

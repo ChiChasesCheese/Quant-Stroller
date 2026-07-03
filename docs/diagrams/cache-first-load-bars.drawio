@@ -1,0 +1,47 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="cache-first-load-bars" name="cache-first-load-bars">
+    <mxGraphModel dx="1000" dy="650" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="660" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="load_bars 缓存优先:只取缺口,重复回测复用已落库数据" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="760" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="entry" value="load_bars(symbol, start, end, source=, store=)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="46" width="380" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="cov" value="store.coverage(symbol, timeframe) → 已覆盖区间 [c0, c1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="280" y="112" width="380" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec" value="[start, end] 已被完全覆盖?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="360" y="184" width="220" height="94" as="geometry"/>
+        </mxCell>
+        <mxCell id="hit" value="缓存命中&#10;store.read_bars → 返回&#10;(不触网)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="196" width="230" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="gap" value="算 head / tail 缺口(缺哪段取哪段)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="320" y="306" width="300" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="fetch" value="source.fetch_bars(只取缺口)—— 唯一触网处" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="320" y="374" width="300" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="write" value="store.write_bars(新数据落库)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="320" y="442" width="300" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="merge" value="合并 已有 + 新取 → 返回 bars" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="510" width="300" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="market_data/ = committed 日线 baseline(25 美股+ETF,真实上市日),每个 agent 从 main 继承 —— 先读它,只取任务需要的缺口。默认 store=DuckDBStore;CsvBarStore=git 友好基线。" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="586" width="890" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="e0" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="entry" target="cov"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="cov" target="dec"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="是" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="dec" target="hit"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="否(有缺口)" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="dec" target="gap"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gap" target="fetch"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="fetch" target="write"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="write" target="merge"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
