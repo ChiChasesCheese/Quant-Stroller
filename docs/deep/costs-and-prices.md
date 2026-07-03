@@ -133,6 +133,8 @@ run_experiment(signal, bundle, ..., fee_bps=cost)   # fee_bps 同时吃 float �
 
 上面的 `realistic_cost_bps` 是**每个名字**的成本面板;但很多时候你只想要一个问题的答案:「**这个市场,一笔交易到底大概花多少?**」而且要一个**确定值、保守值、激进值**,让回测、实盘、dryrun 用**同一套**数字。这就是 `quant.core.cost_model` 这个单一 seam 干的事。
 
+![cost-model-dataflow](../diagrams/cost-model-dataflow.drawio)
+
 **最佳实践三原则**(为什么这样设计):
 
 1. **绝不揉成一个数。** 成本 = `手续费 + 价差 + 冲击`,三部分**真值来源不同**:手续费是**确定的费率表**;价差要**从数据实测**(且随行情变);冲击**取决于你的下单量**。揉成一个「5bps」,你就不知道是哪一部分杀死了策略(日内动量死于价差墙,不是手续费)。

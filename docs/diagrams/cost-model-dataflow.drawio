@@ -1,0 +1,45 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="cost-dataflow" name="cost-model-dataflow">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="480" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="成本模型数据流:测出来 → 记下来 → 驱动回测" style="text;html=1;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="16" width="600" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="bars" value="日线 bars&#10;High · Low · Close · Volume" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="150" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="cs" value="Corwin–Schultz 半价差&#10;实测;流动品种=上界&#10;(日线 H/L 混入波动率)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="230" y="118" width="200" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="imp" value="√冲击 sqrt-impact&#10;随下单量 / ADV(size 旋钮)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="230" y="228" width="200" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="fee" value="费率表 config/markets/*.yaml&#10;cn:佣金 + 摊销卖出印花税" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="230" y="338" width="200" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="csv" value="cost_profiles.csv  ⟨committed⟩&#10;aggressive / central / conservative&#10;每档 = fee + spread + impact" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="490" y="208" width="220" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="seam" value="cost_profile() · cost_bps()&#10;resolve_fee_bps()&#10;(单一 seam)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="770" y="225" width="200" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="run" value="run_experiment(market=)&#10;默认 central&#10;━━━━━━&#10;DSR 闸 = conservative&#10;P&amp;L 预期 = central" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="200" width="150" height="116" as="geometry"/>
+        </mxCell>
+        <mxCell id="seed" value="seed_cost_profiles.py&#10;重测 + 审计漂移(不盲目覆盖)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="490" y="360" width="220" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="bars" target="cs"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="bars" target="imp"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="cs" target="csv"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="imp" target="csv"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="fee" target="csv"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="csv" target="seam"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="seam" target="run"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="审计" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;" edge="1" parent="1" source="seed" target="csv"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -123,3 +123,4 @@ extra_javascript:
 plugins:
   - search:
       lang: [zh, en]
+  - drawio   # render committed .drawio sources natively: ![alt](path.drawio)

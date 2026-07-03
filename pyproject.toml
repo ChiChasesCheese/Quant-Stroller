@@ -83,6 +83,7 @@ dev = [
 ]
 docs = [
     "mkdocs-material>=9.5",
+    "mkdocs-drawio>=1.9",  # render committed .drawio sources natively (client-side viewer, no CLI)
 ]
 cloud = [
     "boto3>=1.34",
