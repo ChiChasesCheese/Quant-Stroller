@@ -24,6 +24,13 @@ see ``docs/concepts/multiple-testing.md``.
 
 from __future__ import annotations
 
+from quant.experiment.capacity import (
+    annual_turnover,
+    capacity_usd,
+    decay_gate,
+    rolling_sharpe,
+    sharpe_decay,
+)
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
@@ -46,9 +53,12 @@ __all__ = [
     "Candidate",
     "GateOutcome",
     "PromotionResult",
+    "annual_turnover",
     "best",
     "breakeven_sharpe",
+    "capacity_usd",
     "confirmed",
+    "decay_gate",
     "expected_max_sharpe",
     "load_ledger",
     "max_trials",
@@ -56,8 +66,10 @@ __all__ = [
     "probability_of_backtest_overfitting",
     "promote",
     "record",
+    "rolling_sharpe",
     "run_experiment",
     "scoreboard",
+    "sharpe_decay",
     "sweep",
     "sweep_and_pbo",
 ]
