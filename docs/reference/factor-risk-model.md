@@ -120,9 +120,31 @@ result = run_experiment(signal_fn, bundle, ..., construct=construct)
 - `neutralize_panel(panel, exposures, *, add_intercept=True)`:逐日多因子横截面残差;缺失名字/退化日期被丢弃(NaN),不崩溃。
 - `factor_neutralize(exposures, *, add_intercept=True) -> ConstructFn`:`(weights, bundle) -> weights`。非持仓名(NaN 权重)按 0 计入投影;退化日期塌成空 book(全 0)。`add_intercept=False` 只做因子中性、不强制美元中性。
 
+## 暴露构造器(设计矩阵从哪来)
+
+`FactorModel` 和 `factor_neutralize` 都要吃"暴露"`B`。`quant.risk.style_exposures` 从我们已有的数据(收盘价、可选成交量)**因果**造出常用风格因子;`sector_dummies` 把 `{代码: 行业}` 映射成 one-hot 行业暴露。
+
+```python
+from quant.risk import style_exposures, sector_dummies, FactorModel, factor_neutralize
+
+ex = style_exposures(close, volume=volume)   # {momentum, short_reversal, volatility, beta, liquidity}
+ex |= sector_dummies({"AAPL": "tech", "XOM": "energy", ...}, close.index, close.columns)
+
+fm = FactorModel.fit(close.pct_change(fill_method=None), ex)     # 用这些暴露拟合风险模型
+construct = factor_neutralize(ex)                                # 或直接拿去中性化
+```
+
+- `style_exposures(close, *, volume=None, market=None, standardize=True, mom_lookback=252, mom_gap=21, reversal_window=21, vol_window=60, beta_window=252, liquidity_window=60)`:
+  - `momentum` = 12-1(`close.shift(21)/close.shift(252)-1`);`short_reversal` = 近 1 月反向;`volatility` = 收益滚动 std;`beta` = 对等权市场的滚动 beta;`liquidity` = log 滚动美元成交额(**给了 `volume` 才有**)。
+  - 每个因子按日做横截面 z-score(`standardize=True`,复用 `alpha.features.cs_zscore`),便于比较、回归不失衡;`standardize=False` 拿原始值(便于检查)。
+  - 全部只用 `t` 及之前的数据(滚动窗 + shift)⇒ **严格因果**,截断不变(有测试保证)。
+- `sector_dummies(sector_map, index, columns)`:每个行业一个 `(日期 × 名字)` 的 0/1 面板;无行业的名字全 0。
+- **`value` / `size`**:需要基本面 / 市值,不在价格数据里——由持有这些数据的调用方自己造好、和上面的暴露一起塞给 `FactorModel` / `factor_neutralize` 即可(接口就是 `{因子名: 面板}`)。
+
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
 - **已知偏差**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)——在 40 只票时可见,在真实 200+ 只票的截面上可忽略,估计量对 N 一致。BARRA 用 GLS(按 1/特异方差加权)会更有效、偏差更小,留作后续两遍拟合。
-- **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上一节),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
-- **规划中(PRD F1 的后续片)**:喂给它的**行业/风格暴露构造器**(size/value/momentum/low-vol/beta/liquidity + 行业哑变量,从已有 PIT 数据因果构造)、以及**带因子暴露约束的组合优化器**(约束下最大化 alpha)。风险归因(F3)会复用这里的 `B`。
+- **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
+- **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上一节),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
+- **规划中(PRD F1 最后一片)**:**带因子暴露约束的组合优化器**(约束下最大化 alpha,复用这里的 `B`/`F`/`D`)。之后进入 F2 集成层、F3 风险归因(复用 `B`)、F4 容量·衰减 promotion、F5 瞬态因子。
