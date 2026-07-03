@@ -93,7 +93,9 @@ nav:
       - 术语表: reference/glossary.md
       - 交易 101(零基础): concepts/trading-101.md
       - 架构与数据流(概念版): concepts/architecture-and-data-flow.md
-  - 给 AI Agent: for-agents.md
+  - 给 AI Agent:
+      - 总览: for-agents.md
+      - 在飞的工作(session/worktree/PR): work-in-flight.md
 
 exclude_docs: |
   superpowers/
