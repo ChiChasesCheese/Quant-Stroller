@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="fornax-remote-loop" name="fornax-remote-loop">
+    <mxGraphModel dx="1000" dy="520" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="520" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="fornax 远程执行环路:本地编辑 → 推送 → 远程跑 → 回传" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="760" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="local" value="本地 ~/Code/quant
+编辑代码 → commit
+(Claude Code 只在本地)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="fornax" value="fornax 借用服务器
+receive.denyCurrentBranch=updateInstead
+→ 工作树自动 checkout main" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="560" y="96" width="290" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="run" value="scripts/fornax '命令'
+conda zc（py3.12）· 后 4 卡 CUDA_VISIBLE_DEVICES=4,5,6,7
+读 ~/dataset（只读）· 跑 research/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="560" y="266" width="290" height="104" as="geometry" /></mxCell>
+        <mxCell id="results" value="结果回传
+stdout over SSH · 小 artifact rsync 拉回
+大的留 ~/workspace/zc/quant/research/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="60" y="268" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="rules" value="铁律(借来的机器,别污染 host):只碰 ~/workspace/zc · 不在 fornax commit(它是 push/deploy 目标)· ~/dataset 只读 · 无 sudo · 只用后 4 卡 GPU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="60" y="416" width="790" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="git push fornax main（只同步 main 已提交)" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="local" target="fornax"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="在 zc 环境运行" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="fornax" target="run"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="回传" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="run" target="results"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="复用 → 下一轮编辑" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="results" target="local"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

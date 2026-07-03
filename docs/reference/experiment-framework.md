@@ -29,6 +29,10 @@ run_experiment(
 
 ![run-experiment-flow](../diagrams/run-experiment-flow.drawio)
 
+命名 `market=` 时,上图「组装信号」这一步会因果地施加该市场的结构约束(A股 T+1 / ±涨跌停 / 无做空;US/crypto/FX 为 no-op),而 `trade_mode` 闸判的是**约束前**的意图方向:
+
+![market-structure-enforce](../diagrams/market-structure-enforce.drawio)
+
 ## `quant.experiment.gates`
 
 ```python

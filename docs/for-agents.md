@@ -23,6 +23,10 @@
 8. **写一篇高密度思路讲解**(见下,硬性交付)
 ```
 
+重活(A股数据、GPU、大计算)在借用服务器 **fornax** 上跑,Claude Code 只在本地:本地编辑 → `git push fornax main`(工作树自动 checkout)→ `scripts/fornax '命令'` 在 zc 环境后 4 卡跑 → stdout/rsync 回传。铁律见图中红框(别污染借来的机器)。
+
+![fornax-remote-loop](diagrams/fornax-remote-loop.drawio)
+
 ## 硬性交付:每个思路一篇高密度讲解
 
 只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板:

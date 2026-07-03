@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="market-structure-enforce" name="market-structure-enforce">
+    <mxGraphModel dx="1000" dy="420" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="990" pageHeight="420" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="MarketStructure.enforce:A股结构约束因果地作用在 book 上" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="760" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="intended" value="intended 权重&#10;(你想交易的 book)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="150" width="150" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="① 无做空&#10;负权重 → 0&#10;(散户 A股不能空)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="220" y="150" width="160" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="② ±10% 涨跌停&#10;触停不能成交&#10;→ 维持前一日权重" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="420" y="150" width="170" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="③ T+1&#10;今日买入次日才可卖&#10;→ 约束卖出" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="630" y="150" width="160" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="eff" value="effective 权重&#10;(真实可成交 book)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="150" width="150" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="gate" value="trade_mode 闸判 INTENDED(约束前)方向:一个单股做空的 A股 L/S,即使 enforce 后变 long-only,闸门仍 FAIL —— 让「做不到的 L/S headline」提前暴露,而不是被悄悄 enforce 掉。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="264" width="950" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="noop" value="US / crypto / FX:allow_short + 无价格限制 → enforce 是 no-op(只有 A股受影响)。接法:run_experiment(market=&quot;cn.stock&quot;) 或 construct=MarketStructure.from_market(...).as_construct(),严格因果、不看未来。" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="336" width="950" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="intended" target="c1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c1" target="c2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c3" target="eff"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
