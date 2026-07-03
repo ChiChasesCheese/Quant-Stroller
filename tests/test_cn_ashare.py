@@ -129,3 +129,21 @@ def test_cn_ohlcv_panels_aligned_with_vwap(tmp_path: Path) -> None:
         assert list(p[f].columns) == list(p["close"].columns)  # aligned grid
         assert p[f].index.equals(p["close"].index)
     pd.testing.assert_frame_equal(p["vwap"], (p["high"] + p["low"] + p["close"]) / 3.0)
+
+
+def test_fundamental_carries_earlier_announcers_forward(tmp_path: Path) -> None:
+    """Regression: two codes announcing on DIFFERENT dates must both be visible afterwards
+    (reindex(method='ffill') alone picks whole rows and drops earlier announcers)."""
+    _make_dataset(tmp_path)
+    fdir = tmp_path / "financials"
+    pd.DataFrame(
+        {
+            "code": ["000001", "000002"],
+            "pubDate": pd.to_datetime(["2024-01-02", "2024-01-04"]),
+            "roe": [0.15, 0.30],
+        }
+    ).to_parquet(fdir / "indicator.parquet")
+    p = cn_panel("hs300", root=tmp_path, start=_START, end=_END)
+    roe = p.fundamental("roe")
+    # on 01-04 (B's announcement day) A's earlier announcement must STILL be visible
+    assert roe.loc[_ts("2024-01-04"), "000001"] == 0.15

@@ -96,9 +96,13 @@ class CnPanel:
         f = f.dropna(subset=["pubDate"])
         f["pubDate"] = pd.to_datetime(f["pubDate"], utc=True)
         f = f.sort_values("pubDate")
-        panel = f.pivot_table(
-            index="pubDate", columns="code", values=field, aggfunc="last"
-        ).sort_index()
+        panel = (
+            f.pivot_table(index="pubDate", columns="code", values=field, aggfunc="last")
+            .sort_index()
+            .ffill()  # carry each code's last announcement forward FIRST — reindex(method=
+            # "ffill") alone picks whole source ROWS (only the codes announcing on that
+            # exact date survive), silently dropping every earlier announcement (~3% coverage)
+        )
         aligned = panel.reindex(self.close.index, method="ffill").reindex(
             columns=self.close.columns
         )
