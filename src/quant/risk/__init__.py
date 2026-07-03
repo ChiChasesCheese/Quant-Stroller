@@ -7,5 +7,6 @@ against factors, and attribute realized PnL. See
 """
 
 from quant.risk.factor_model import FactorModel
+from quant.risk.neutralize import factor_neutralize, neutralize_panel
 
-__all__ = ["FactorModel"]
+__all__ = ["FactorModel", "factor_neutralize", "neutralize_panel"]
