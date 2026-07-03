@@ -15,3 +15,6 @@ fees:
   commission_per_share: 0.0       # Alpaca commission-free
   commission_min: 0.0
   slippage_bps: 2                 # 0.02%
+
+cost:
+  default_scenario: central   # central = ~3bps one-way (measured; US is near-free); mega-liquid

@@ -8,7 +8,13 @@ from __future__ import annotations
 
 import pytest
 
-from quant.core.cost_model import CostProfile, cost_bps, cost_profile, resolve_fee_bps
+from quant.core.cost_model import (
+    CostProfile,
+    cost_bps,
+    cost_profile,
+    default_cost_scenario,
+    resolve_fee_bps,
+)
 
 
 def test_cost_profile_scenarios_are_ordered() -> None:
@@ -49,5 +55,20 @@ def test_resolve_fee_bps_uses_scenario_when_unset() -> None:
 
 
 def test_resolve_fee_bps_academic_default_without_market() -> None:
-    # no explicit fee, no scenario -> the preserved academic 5.0 default (behavior unchanged).
+    # no explicit fee, no scenario, NO market -> the preserved academic 5.0 default. A
+    # market-agnostic experiment (no market=) is byte-for-byte unchanged.
     assert resolve_fee_bps(None, market=None, scenario=None) == 5.0
+
+
+def test_default_cost_scenario_from_config() -> None:
+    # the per-market default scenario is defined in config (yaml), not code.
+    assert default_cost_scenario("cn.stock") == "central"
+    assert default_cost_scenario("us.stock") == "central"
+
+
+def test_resolve_fee_bps_named_market_uses_config_default() -> None:
+    # naming a market (no explicit fee, no explicit scenario) now applies that market's MEASURED
+    # cost at the config default scenario — not the academic 5.0. This is the "全聚德" global default.
+    got = resolve_fee_bps(None, market="cn.stock", scenario=None)
+    assert got == cost_bps("cn.stock", "central")
+    assert got != 5.0

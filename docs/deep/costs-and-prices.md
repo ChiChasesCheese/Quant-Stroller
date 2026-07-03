@@ -152,6 +152,8 @@ run_experiment(signal, bundle, ..., fee_bps=cost)   # fee_bps 同时吃 float �
 
 **产物是 committed + 可重测的:** 三元组存在 `market_data/reference/cost_profiles.csv`(每市场 3 行,含 provenance 和测量日期),随 main 被每个 session 继承。`scripts/seed_cost_profiles.py` 重新测量并**和记录值并排对比、标记漂移**(不盲目覆盖,因为价差 level 需要判断)。
 
+**默认档在 config 里定(不是硬编码):** `config/base.yaml` 的 `cost.default_scenario`(全局)+ 每个 `config/markets/<m>.yaml` 的 `cost:` 块(可单独覆盖)。当前四个市场都定为 `central`。
+
 **怎么用(全局同一套):**
 
 ```python
@@ -162,12 +164,16 @@ p = cost_profile("cn.stock")
 p.central.fee_bps, p.central.spread_bps, p.central.impact_bps   # 分解:5.0 / 12.0 / 4.1
 p.round_trip_bps("central")                 # 42.2 —— 往返
 
-# 回测里(opt-in,不改历史):命名市场 + 场景,自动用实测成本
-run_experiment(signal, bundle, ..., market="cn.stock", cost_scenario="conservative")
-# 优先级:显式 fee_bps 永远赢 > 命名 cost_scenario 用实测 > 都不给 = 学术默认 5.0(老实验字节不变)
+# 回测里:命名市场 = 自动吃该市场 config 默认档的实测成本(cn.stock -> 21bps,不是旧的 flat 5)
+run_experiment(signal, bundle, ..., market="cn.stock")                       # 默认 central
+run_experiment(signal, bundle, ..., market="cn.stock", cost_scenario="conservative")  # 压测用尾
 ```
 
-一句话:**把「真实成本」从散落在脚本里的 `fee_bps=5.0` 猜测,升级成一份测出来、记下来、能审计、驱动回测/实盘/dryrun 的三档档案。**
+**优先级(`resolve_fee_bps`,least-surprising):** 显式 `fee_bps` 永远赢 > 显式 `cost_scenario` 用实测 > **命名 `market` 用它 config 默认档的实测成本** > 不命名市场 = 学术默认 5.0。所以:命名市场的回测**自动**按真实成本跑;要旧的 flat-5 就显式传 `fee_bps=5.0`;完全 market-agnostic(不传 market)字节不变。
+
+> **这是一次有意的语义变更**:以前 `market=` 对成本中性(只管年化/结构/闸门),现在命名市场就等于「按这个市场的真实成本收费」。更诚实 —— A股旧的 flat 5bps 是严重低估(真实 ~21bps),US 旧的 5bps 是高估(真实 ~2.8bps)。
+
+一句话:**把「真实成本」从散落在脚本里的 `fee_bps=5.0` 猜测,升级成一份测出来、记下来、能审计、config 定义默认档、命名市场即自动生效的三档档案。**
 
 ---
 

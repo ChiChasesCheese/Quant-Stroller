@@ -160,7 +160,10 @@ def test_harness_market_auto_applies_structure_enforcement(tmp_path) -> None:  #
     from quant.core.market_structure import MarketStructure
 
     bundle = {"close": _panel()}
-    common = dict(family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243)
+    # fee_bps pinned so this isolates ENFORCEMENT: naming a market now also applies that market's
+    # measured cost by default, which the explicit-construct path (no market=) would not — so we
+    # fix the cost on both sides to compare only the enforced book.
+    common = dict(family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243, fee_bps=5.0)
     auto = run_experiment(
         long_short_weights,
         bundle,
@@ -182,7 +185,11 @@ def test_harness_permissive_market_enforce_is_noop(tmp_path) -> None:  # type: i
     # A permissive market (US: allow_short + no price limit) makes the auto-enforce a no-op, so
     # market="us.stock" produces byte-identical realized OOS returns to passing no market at all.
     bundle = {"close": _panel()}
-    common = dict(family="mom", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
+    # fee_bps pinned so the comparison isolates ENFORCEMENT (a no-op for permissive US), not the
+    # per-market default cost that naming us.stock would otherwise apply.
+    common = dict(
+        family="mom", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path, fee_bps=5.0
+    )
     mkt = run_experiment(momentum_weights, bundle, market="us.stock", **common)  # type: ignore[arg-type]
     nomkt = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
     pd.testing.assert_series_equal(mkt.detail["oos_returns"], nomkt.detail["oos_returns"])
@@ -245,7 +252,9 @@ def test_harness_market_auto_enforce_keeps_gate_on_intended_direction(tmp_path) 
 
 def test_harness_annualizes_from_market_calendar(tmp_path) -> None:  # type: ignore[no-untyped-def]
     bundle = {"close": _panel()}
-    common = dict(family="m", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
+    # fee_bps pinned so this isolates ANNUALIZATION only: naming crypto.spot would otherwise also
+    # swap in that market's measured default cost, changing the returns before annualization.
+    common = dict(family="m", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path, fee_bps=5.0)
     # crypto.spot calendar is 24x7 -> 365: auto-derived annualization == explicit 365
     auto = run_experiment(momentum_weights, bundle, market="crypto.spot", **common)  # type: ignore[arg-type]
     explicit = run_experiment(momentum_weights, bundle, periods_per_year=365, **common)  # type: ignore[arg-type]
@@ -253,3 +262,25 @@ def test_harness_annualizes_from_market_calendar(tmp_path) -> None:  # type: ign
     # ... and that differs from the 252 default (no market)
     default = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
     assert abs(auto.sharpe - default.sharpe) > 1e-6
+
+
+def test_harness_named_market_applies_measured_cost_by_default(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # The "全聚德" global default: naming a market with no explicit fee_bps charges that market's
+    # config-default measured cost (cn.stock central ~21bps), NOT the academic 5.0 — so the realized
+    # OOS returns differ from an explicit fee_bps=5.0 run. Making a market's real cost the default
+    # is the whole point; the escape hatch is passing fee_bps explicitly.
+    from quant.core.cost_model import cost_bps
+
+    bundle = {"close": _panel()}
+    common = dict(family="m", lookback=20, holding=5, n_trials=3, ledger_root=tmp_path)
+    auto = run_experiment(momentum_weights, bundle, market="cn.stock", **common)  # type: ignore[arg-type]
+    flat5 = run_experiment(momentum_weights, bundle, market="cn.stock", fee_bps=5.0, **common)  # type: ignore[arg-type]
+    scen = run_experiment(
+        momentum_weights, bundle, market="cn.stock", fee_bps=cost_bps("cn.stock", "central"), **common
+    )  # type: ignore[arg-type]
+    # measured cn central (~21bps) != 5bps -> auto differs from flat-5 ...
+    assert not np.allclose(
+        auto.detail["oos_returns"].to_numpy(), flat5.detail["oos_returns"].to_numpy()
+    )
+    # ... and equals an explicit central-cost run (the config default IS central)
+    pd.testing.assert_series_equal(auto.detail["oos_returns"], scen.detail["oos_returns"])

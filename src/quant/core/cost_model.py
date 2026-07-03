@@ -140,6 +140,19 @@ def cost_bps(market: str, scenario: str = "central", *, artifact: str | Path | N
     return cost_profile(market, artifact=artifact).one_way_bps(scenario)
 
 
+def default_cost_scenario(market: str) -> str:
+    """The cost scenario applied when ``market`` is named but no scenario is passed — defined in
+    config, not code: the market yaml's ``cost.default_scenario`` overrides ``config/base.yaml``'s,
+    which falls back to ``"central"``."""
+    from quant.config import load_yaml, market_config
+
+    mc = market_config(market).get("cost", {})
+    if isinstance(mc, dict) and "default_scenario" in mc:
+        return str(mc["default_scenario"])
+    base = load_yaml("base").get("cost", {})
+    return str(base.get("default_scenario", "central")) if isinstance(base, dict) else "central"
+
+
 def resolve_fee_bps(
     fee_bps: float | pd.DataFrame | None,
     *,
@@ -149,8 +162,10 @@ def resolve_fee_bps(
     """Resolve the effective ``fee_bps`` for a backtest, least-surprising precedence:
 
     1. an explicit ``fee_bps`` (float or panel) always wins — the caller was specific;
-    2. else, if a ``scenario`` and ``market`` are named, the measured cost for that market;
-    3. else the preserved academic default of 5.0 bps (so existing experiments are unchanged).
+    2. else, an explicit ``scenario`` uses that market's measured cost;
+    3. else a NAMED ``market`` uses its config-defined default scenario's measured cost — so
+       naming a market means "charge that market's real cost" without repeating it everywhere;
+    4. else (market-agnostic, no market) the academic 5.0 bps default — unchanged.
 
     Kept a pure function so ``run_experiment`` stays a thin caller and the precedence is testable
     on its own."""
@@ -158,4 +173,6 @@ def resolve_fee_bps(
         return fee_bps
     if scenario is not None and market is not None:
         return cost_bps(market, scenario)
+    if market is not None:
+        return cost_bps(market, default_cost_scenario(market))
     return 5.0

@@ -13,3 +13,6 @@ fees:
   taker_bps: 2                    # 0.02% — typical G10 majors spot spread
   maker_bps: 2
   slippage_bps: 1                 # 0.01%
+
+cost:
+  default_scenario: central   # central = ~2bps one-way (G10 major dealer spread)

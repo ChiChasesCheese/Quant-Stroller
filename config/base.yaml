@@ -8,6 +8,13 @@ defaults:
   bar_timeframe: 1d
   history_lookback_days: 365
 
+cost:
+  # Which measured cost scenario (quant.core.cost_model / market_data/reference/cost_profiles.csv)
+  # run_experiment applies when a market is named but no explicit fee_bps/cost_scenario is passed.
+  # Global fallback; each config/markets/<m>.yaml may override under its own `cost:` block.
+  # aggressive = optimistic floor | central = realistic expected | conservative = stress (gate).
+  default_scenario: central
+
 risk:
   max_position_pct: 0.10       # single position <= 10% of equity
   max_gross_exposure: 1.0      # long-only default
