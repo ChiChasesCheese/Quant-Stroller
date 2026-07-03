@@ -101,7 +101,9 @@ def _sue_panel(index: pd.DatetimeIndex, cols: list[str], *, standardize: bool) -
     panel = f.pivot_table(
         index="pubDate", columns="code", values="score", aggfunc="last"
     ).sort_index()
-    panel = panel.ffill()  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
+    panel = (
+        panel.ffill()
+    )  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
     return panel.reindex(index, method="ffill").reindex(columns=cols)
 
 

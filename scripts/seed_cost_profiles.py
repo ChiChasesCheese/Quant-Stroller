@@ -38,17 +38,27 @@ def audit(market: str, high, low, close, volume) -> None:
     im = impact_at_clip(close, volume, clip_usd=1e7)
     fee = amortized_fee_bps(market)
     print(f"\n===== {market} — recorded vs freshly measured =====")
-    print(f"  recorded central: fee={p.central.fee_bps}  spread={p.central.spread_bps}  "
-          f"impact={p.central.impact_bps}  total={p.central.total_bps:.1f} bps")
-    print(f"  recorded band:    aggressive={p.aggressive.total_bps:.1f}  "
-          f"conservative={p.conservative.total_bps:.1f} bps")
-    print(f"  measured fee (yaml schedule, amortized): {fee:.2f} bps"
-          f"{'  ⚠ DRIFT' if abs(fee - p.central.fee_bps) > 0.5 else ''}")
+    print(
+        f"  recorded central: fee={p.central.fee_bps}  spread={p.central.spread_bps}  "
+        f"impact={p.central.impact_bps}  total={p.central.total_bps:.1f} bps"
+    )
+    print(
+        f"  recorded band:    aggressive={p.aggressive.total_bps:.1f}  "
+        f"conservative={p.conservative.total_bps:.1f} bps"
+    )
+    print(
+        f"  measured fee (yaml schedule, amortized): {fee:.2f} bps"
+        f"{'  ⚠ DRIFT' if abs(fee - p.central.fee_bps) > 0.5 else ''}"
+    )
     if sp:
-        print(f"  measured CS half-spread p10/p50/p90: {sp['p10']:.1f}/{sp['p50']:.1f}/{sp['p90']:.1f} bps "
-              f"(n={sp['n_names']}) — UPPER BOUND (vol-contaminated for liquid names)")
+        print(
+            f"  measured CS half-spread p10/p50/p90: {sp['p10']:.1f}/{sp['p50']:.1f}/{sp['p90']:.1f} bps "
+            f"(n={sp['n_names']}) — UPPER BOUND (vol-contaminated for liquid names)"
+        )
         if p.conservative.spread_bps > sp["p90"] * 1.5:
-            print("    ⚠ recorded conservative spread exceeds measured CS p90 — likely too pessimistic")
+            print(
+                "    ⚠ recorded conservative spread exceeds measured CS p90 — likely too pessimistic"
+            )
     if im:
         print(f"  measured sqrt-impact @$10M p50/p90: {im['p50']:.1f}/{im['p90']:.1f} bps")
 

@@ -68,8 +68,10 @@ def report(label: str, high, low, close, volume, *, clip_small, clip_large) -> N
         return
     print(f"  names={sp['n_names']}  measured half-spread (Corwin-Schultz), bps:")
     print(f"    p10={sp['p10']:.2f}  p50={sp['p50']:.2f}  p90={sp['p90']:.2f}  max={sp['max']:.1f}")
-    print(f"  sqrt-impact bps: clip ${clip_small:,.0f} p50={im_s.get('p50', 0):.2f} | "
-          f"clip ${clip_large:,.0f} p50={im_l.get('p50', 0):.2f} p90={im_l.get('p90', 0):.2f}")
+    print(
+        f"  sqrt-impact bps: clip ${clip_small:,.0f} p50={im_s.get('p50', 0):.2f} | "
+        f"clip ${clip_large:,.0f} p50={im_l.get('p50', 0):.2f} p90={im_l.get('p90', 0):.2f}"
+    )
 
 
 def load_us() -> tuple:
@@ -79,9 +81,33 @@ def load_us() -> tuple:
     from quant.data.ingest import load_bars
     from quant.data.storage.csv_store import CsvBarStore
 
-    syms = ["SPY", "QQQ", "IWM", "DIA", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU",
-            "XLV", "XLY", "AAPL", "MSFT", "JPM", "NVDA", "GOOGL", "AMZN", "META", "XOM",
-            "JNJ", "V", "TLT", "GLD"]
+    syms = [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "XLB",
+        "XLE",
+        "XLF",
+        "XLI",
+        "XLK",
+        "XLP",
+        "XLU",
+        "XLV",
+        "XLY",
+        "AAPL",
+        "MSFT",
+        "JPM",
+        "NVDA",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "XOM",
+        "JNJ",
+        "V",
+        "TLT",
+        "GLD",
+    ]
     store = CsvBarStore()
     start, end = datetime(2010, 1, 1, tzinfo=UTC), datetime(2026, 6, 25, tzinfo=UTC)
     h, lo, c, v = {}, {}, {}, {}
@@ -107,12 +133,10 @@ def main() -> None:
     which = sys.argv[1] if len(sys.argv) > 1 else "us"
     if which == "us":
         h, lo, c, v = load_us()
-        report("US equity/ETF (market_data baseline)", h, lo, c, v,
-               clip_small=1e5, clip_large=1e7)
+        report("US equity/ETF (market_data baseline)", h, lo, c, v, clip_small=1e5, clip_large=1e7)
     elif which == "cn":
         h, lo, c, v = load_cn()
-        report("A-share HS300+ZZ500 (fornax jqdata)", h, lo, c, v,
-               clip_small=1e5, clip_large=1e7)
+        report("A-share HS300+ZZ500 (fornax jqdata)", h, lo, c, v, clip_small=1e5, clip_large=1e7)
 
 
 if __name__ == "__main__":

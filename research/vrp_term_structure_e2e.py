@@ -40,6 +40,8 @@ for name, mask in variants.items():
     m = compute_metrics((1 + pnl).cumprod(), periods_per_year=252)
     hr = honesty_report(pnl, n_trials=70, periods_per_year=252)
     yr = (1 + pnl).groupby(pnl.index.year).prod() - 1
-    print(f"[{name:<18}] Sharpe {m.sharpe:+.2f} CAGR {100 * m.summary().get('cagr', 0):+.1f}% "
-          f"MaxDD {100 * m.max_drawdown:.0f}% signif {hr.significant} "
-          f"| 2008:{100 * yr.get(2008, np.nan):+.0f}% 2020:{100 * yr.get(2020, np.nan):+.0f}% 2022:{100 * yr.get(2022, np.nan):+.0f}%")
+    print(
+        f"[{name:<18}] Sharpe {m.sharpe:+.2f} CAGR {100 * m.summary().get('cagr', 0):+.1f}% "
+        f"MaxDD {100 * m.max_drawdown:.0f}% signif {hr.significant} "
+        f"| 2008:{100 * yr.get(2008, np.nan):+.0f}% 2020:{100 * yr.get(2020, np.nan):+.0f}% 2022:{100 * yr.get(2022, np.nan):+.0f}%"
+    )

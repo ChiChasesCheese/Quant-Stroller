@@ -72,8 +72,10 @@ def main() -> None:
             blend = 0.5 * both["pead"] + 0.5 * both["zoo"]
             bm = compute_metrics((1 + blend).cumprod(), periods_per_year=252)
             zm = compute_metrics((1 + both["zoo"]).cumprod(), periods_per_year=252)
-            print(f"    rho(pead, zoo) = {rho:+.2f} | zoo-alone Sharpe {zm.sharpe:+.2f} "
-                  f"| 50/50 blend Sharpe {bm.sharpe:+.2f} ({len(both)}d)")
+            print(
+                f"    rho(pead, zoo) = {rho:+.2f} | zoo-alone Sharpe {zm.sharpe:+.2f} "
+                f"| 50/50 blend Sharpe {bm.sharpe:+.2f} ({len(both)}d)"
+            )
 
 
 if __name__ == "__main__":

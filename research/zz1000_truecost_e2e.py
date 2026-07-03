@@ -44,9 +44,13 @@ turnover = w.diff().abs().sum(axis=1)  # realized per-day turnover (already < 10
 bench = ret.mean(axis=1)
 
 p = cost_profile("cn.stock")
-print(f"cost_profile(cn.stock): aggr={p.aggressive.total_bps:.0f} central={p.central.total_bps:.0f} "
-      f"conserv={p.conservative.total_bps:.0f} bps one-way  |  avg daily turnover {turnover.mean():.4f}")
-print(f"{'fee':>6} | {'EXC Sharpe':>10} {'EXC CAGR':>9} {'signif':>7} | {'ABS Sharpe':>10} {'ABS CAGR':>9}")
+print(
+    f"cost_profile(cn.stock): aggr={p.aggressive.total_bps:.0f} central={p.central.total_bps:.0f} "
+    f"conserv={p.conservative.total_bps:.0f} bps one-way  |  avg daily turnover {turnover.mean():.4f}"
+)
+print(
+    f"{'fee':>6} | {'EXC Sharpe':>10} {'EXC CAGR':>9} {'signif':>7} | {'ABS Sharpe':>10} {'ABS CAGR':>9}"
+)
 print("-" * 62)
 for fee in (10.0, 20.0, 30.0, 45.0):
     pnl = (gross - turnover * fee / 1e4).dropna()
@@ -56,5 +60,7 @@ for fee in (10.0, 20.0, 30.0, 45.0):
     me = compute_metrics((1 + exc).cumprod(), periods_per_year=252)
     hr = honesty_report(exc, n_trials=50, periods_per_year=252)
     tag = {10: "(as-reported)", 20: "(central)", 45: "(conservative)"}.get(int(fee), "")
-    print(f"{fee:>5.0f}b | {me.sharpe:>+10.2f} {100 * me.summary().get('cagr', 0):>+8.1f}% "
-          f"{hr.significant!s:>7} | {ma.sharpe:>+10.2f} {100 * ma.summary().get('cagr', 0):>+8.1f}%  {tag}")
+    print(
+        f"{fee:>5.0f}b | {me.sharpe:>+10.2f} {100 * me.summary().get('cagr', 0):>+8.1f}% "
+        f"{hr.significant!s:>7} | {ma.sharpe:>+10.2f} {100 * ma.summary().get('cagr', 0):>+8.1f}%  {tag}"
+    )

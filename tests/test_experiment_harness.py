@@ -163,7 +163,9 @@ def test_harness_market_auto_applies_structure_enforcement(tmp_path) -> None:  #
     # fee_bps pinned so this isolates ENFORCEMENT: naming a market now also applies that market's
     # measured cost by default, which the explicit-construct path (no market=) would not — so we
     # fix the cost on both sides to compare only the enforced book.
-    common = dict(family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243, fee_bps=5.0)
+    common = dict(
+        family="ls", lookback=20, holding=5, n_trials=3, periods_per_year=243, fee_bps=5.0
+    )
     auto = run_experiment(
         long_short_weights,
         bundle,
@@ -276,7 +278,11 @@ def test_harness_named_market_applies_measured_cost_by_default(tmp_path) -> None
     auto = run_experiment(momentum_weights, bundle, market="cn.stock", **common)  # type: ignore[arg-type]
     flat5 = run_experiment(momentum_weights, bundle, market="cn.stock", fee_bps=5.0, **common)  # type: ignore[arg-type]
     scen = run_experiment(
-        momentum_weights, bundle, market="cn.stock", fee_bps=cost_bps("cn.stock", "central"), **common
+        momentum_weights,
+        bundle,
+        market="cn.stock",
+        fee_bps=cost_bps("cn.stock", "central"),
+        **common,
     )  # type: ignore[arg-type]
     # measured cn central (~21bps) != 5bps -> auto differs from flat-5 ...
     assert not np.allclose(

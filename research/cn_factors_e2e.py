@@ -71,7 +71,9 @@ def _valuation_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> pd
     v = pd.concat(frames, ignore_index=True)
     v["day"] = pd.to_datetime(v["day"], utc=True)
     panel = v.pivot_table(index="day", columns="code", values=field, aggfunc="last").sort_index()
-    panel = panel.ffill()  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
+    panel = (
+        panel.ffill()
+    )  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
     return panel.reindex(index).reindex(columns=cols)
 
 
@@ -83,7 +85,9 @@ def _fundamental_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> 
     panel = f.pivot_table(
         index="pubDate", columns="code", values=field, aggfunc="last"
     ).sort_index()
-    panel = panel.ffill()  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
+    panel = (
+        panel.ffill()
+    )  # BUGFIX: reindex(method="ffill") row-picks; carry announcements forward first
     return panel.reindex(index, method="ffill").reindex(columns=cols)
 
 

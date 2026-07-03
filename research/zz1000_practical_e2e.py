@@ -62,5 +62,7 @@ for lev in (1.5, 2.0):
     p_l = (lev * base - (lev - 1) * 0.06 / 252).dropna()
     m = compute_metrics((1 + p_l).cumprod(), periods_per_year=252)
     yr = (1 + p_l).groupby(p_l.index.year).prod() - 1
-    print(f"LEV {lev}x @10bps [ABS] Sharpe {m.sharpe:+.2f} CAGR {100 * m.summary().get('cagr', 0):+.1f}% MaxDD {100 * m.max_drawdown:.0f}%")
+    print(
+        f"LEV {lev}x @10bps [ABS] Sharpe {m.sharpe:+.2f} CAGR {100 * m.summary().get('cagr', 0):+.1f}% MaxDD {100 * m.max_drawdown:.0f}%"
+    )
     print("   ", "  ".join(f"{y}:{100 * v:+.0f}%" for y, v in yr.items()))

@@ -135,7 +135,9 @@ def cost_profile(market: str, *, artifact: str | Path | None = None) -> CostProf
     return profiles.get(market) or _fallback_profile(market)
 
 
-def cost_bps(market: str, scenario: str = "central", *, artifact: str | Path | None = None) -> float:
+def cost_bps(
+    market: str, scenario: str = "central", *, artifact: str | Path | None = None
+) -> float:
     """One-way all-in cost (bps) for ``market`` under ``scenario`` — the scalar most callers want."""
     return cost_profile(market, artifact=artifact).one_way_bps(scenario)
 
