@@ -60,6 +60,6 @@ flowchart TD
 
 ## 后续加深(留痕)
 
-- **GLS 两遍拟合**:`FactorModel.fit` 现在是横截面 OLS,`cov(f_hat)` 带 O(1/N) 的 EIV 上偏;BARRA 用按 1/特异方差加权的 GLS 更有效。是"加深"而非改接口。
+- ✅ **GLS 两遍拟合(已落地)**:`FactorModel.fit(method="gls")` 先 OLS 估特异方差、再按 1/特异方差 WLS 重拟合,异方差下把 `cov(f_hat)` 的 O(1/N) EIV 上偏显著压下(同方差下退化为 OLS)。是"加深"而非改接口(默认仍 OLS)。
 - **约束优化器的 cvxpy QP 版**:`optimize_portfolio` 现在中性化是精确等式约束、gross/单票上限是最后投影(开上限时中性化近似);完整联合不等式 QP 挂在 `[opt]` 开关后是精确版。
 - 端到端示例:`research/citadel_pipeline_demo.py`(committed 数据把 F1–F5 串起来跑)。

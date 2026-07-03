@@ -35,7 +35,7 @@ Var(w) = w' (B F B' + D) w
 flowchart TD
     R["收益面板 r<br/>(日期 × 名字)"] --> FIT
     E["暴露面板 B<br/>{因子: (日期 × 名字)}<br/>(调用方已因果对齐)"] --> FIT
-    subgraph FIT["FactorModel.fit — 逐日横截面 OLS"]
+    subgraph FIT["FactorModel.fit — 逐日横截面回归 (OLS / GLS)"]
         direction TB
         LOOP["对每个日期 t:<br/>丢掉当天缺失的名字<br/>r_t ≈ B_t · f_t 解最小二乘"] --> FR["因子收益 f<br/>(日期 × 因子)"]
         LOOP --> RES["残差 e<br/>(日期 × 名字)"]
@@ -59,6 +59,7 @@ fm = FactorModel.fit(
     exposures,    # Mapping[str, DataFrame]:{因子名: (日期 × 名字) 暴露面板},内部会 reindex 对齐到 returns
     *,
     min_names=None,   # 某天参与回归的最少有效名字数;默认 = 因子数 + 1(留一个残差自由度)
+    method="ols",     # "ols"(默认)| "gls":两遍拟合,第二遍按 1/特异方差加权(降 EIV 偏差)
 )  # -> FactorModel
 ```
 
@@ -210,11 +211,11 @@ if tf is not None:                                     # 噪声 → None(样本�
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
-- **已知偏差**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)——在 40 只票时可见,在真实 200+ 只票的截面上可忽略,估计量对 N 一致。BARRA 用 GLS(按 1/特异方差加权)会更有效、偏差更小,留作后续两遍拟合。
+- **EIV 偏差与 GLS(已落地)**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)。`fit(..., method="gls")` 是 BARRA 的两遍拟合——先 OLS 估特异方差,再按 `1/特异方差` 加权重拟合(WLS),对**异方差**特异风险能显著降这个偏差(同方差下与 OLS 等价);已 TDD(`tests/test_factor_model.py`:默认==OLS、同方差下等价、异方差下 GLS 的因子协方差更接近真值)。
 - **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
 - **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上面),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
 - **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
 - **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
 - **瞬态因子已落地(F5)**:`propose_transient_factor` / `residual_returns`(上一节),样本内 PCA + 样本外确认,已 TDD(还原植入驱动、纯噪声不误报)。
-- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。GLS 两遍拟合、约束优化器的 cvxpy QP 版是后续精修。
+- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。GLS 两遍拟合已落地(见上);约束优化器的 cvxpy QP 版是剩下的后续精修。
 - **端到端示例**:`research/citadel_pipeline_demo.py`(committed US 数据、零网络)把 F1–F5 串起来跑——原始信号 → F2 集成 → F1 中性化(各过闸)→ F3 归因 → F4 容量/衰减 → F5 瞬态因子。诚实结论:大盘 L/S 原始信号净成本后很弱,但机器被验证(中性化后 book 的**因子 PnL≈0**,F5 admit 了一个 OOS 解释 47% 的残差 regime 驱动)。
