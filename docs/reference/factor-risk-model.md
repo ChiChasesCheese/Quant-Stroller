@@ -141,10 +141,33 @@ construct = factor_neutralize(ex)                                # 或直接拿�
 - `sector_dummies(sector_map, index, columns)`:每个行业一个 `(日期 × 名字)` 的 0/1 面板;无行业的名字全 0。
 - **`value` / `size`**:需要基本面 / 市值,不在价格数据里——由持有这些数据的调用方自己造好、和上面的暴露一起塞给 `FactorModel` / `factor_neutralize` 即可(接口就是 `{因子名: 面板}`)。
 
+## 约束优化器(把 alpha 变成一个 book)
+
+有了 alpha(每只票的预期收益 / 打分)和风险模型,`quant.risk.optimize_portfolio` 在**约束下最大化风险调整后的 alpha**:方向是解析最大夏普 `inv(Σ)·alpha`,再投影到"因子/美元中性"子空间(等式约束用 Lagrange,`B'w=0`、`Σw=0` 精确成立),最后缩放到目标 gross、按上限截断。
+
+```python
+from quant.risk import FactorModel, style_exposures, optimize_portfolio
+
+fm = FactorModel.fit(close.pct_change(fill_method=None), style_exposures(close, volume=volume))
+alpha = my_signal.iloc[-1]                    # (名字 → 打分),某一天的横截面
+w = optimize_portfolio(
+    alpha, fm,
+    factor_neutral=True,    # B'w = 0:不压任何风格/行业净暴露
+    dollar_neutral=True,    # Σw = 0:多空、现金中性
+    gross=1.0,              # 目标 Σ|w|
+    max_position=0.05,      # 单票上限 |w_i|
+)
+```
+
+- `FactorModel.covariance(names=None, date=None)`:整条资产协方差 `Σ = B F B' + D`(和 `risk` 一致:`risk(w) == √(w'Σw)`)—— 优化器就吃它。
+- `optimize_portfolio(alpha, model, *, date=None, factor_neutral=True, dollar_neutral=True, gross=1.0, max_position=None)`:缺失 alpha / 无风险模型覆盖的名字权重记 0;空 alpha → 平 book。
+- **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影,所以**开了单票上限时中性化是近似的**——完整的联合不等式 QP(如 `cvxpy` 挂在开关后)是精确版,留作后续。
+
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
 - **已知偏差**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)——在 40 只票时可见,在真实 200+ 只票的截面上可忽略,估计量对 N 一致。BARRA 用 GLS(按 1/特异方差加权)会更有效、偏差更小,留作后续两遍拟合。
 - **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
-- **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上一节),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
-- **规划中(PRD F1 最后一片)**:**带因子暴露约束的组合优化器**(约束下最大化 alpha,复用这里的 `B`/`F`/`D`)。之后进入 F2 集成层、F3 风险归因(复用 `B`)、F4 容量·衰减 promotion、F5 瞬态因子。
+- **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上面),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
+- **约束优化器已落地**:`covariance` / `optimize_portfolio`(上一节),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
+- **后续(PRD)**:F3 风险/PnL 归因(复用这里的 `B`)、F2 弱信号集成层、F4 容量·换手·衰减 promotion、F5 瞬态因子。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。
