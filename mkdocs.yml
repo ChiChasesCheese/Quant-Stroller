@@ -85,6 +85,7 @@ nav:
       - 验证方法论: reference/validation-methodology.md
       - 术语表: reference/glossary.md
       - 实验框架 API: reference/experiment-framework.md
+      - 因子风险模型 API: reference/factor-risk-model.md
   - 给 AI Agent: for-agents.md
 
 exclude_docs: |
