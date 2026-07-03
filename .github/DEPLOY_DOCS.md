@@ -8,9 +8,11 @@ Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → S
 
 - **Build command** 设为:
   ```
-  pip install mkdocs-material && mkdocs build
+  pip install mkdocs-material mkdocs-drawio && mkdocs build
   ```
-  (如果 `pip` 不在 PATH,用 `python -m pip install mkdocs-material && mkdocs build`;或用项目自带的:`uv sync --extra docs && uv run mkdocs build`)
+  (如果 `pip` 不在 PATH,用 `python -m pip install mkdocs-material mkdocs-drawio && mkdocs build`;或用项目自带的、会自动装全部 docs 依赖的:`uv sync --extra docs && uv run mkdocs build`)
+
+  > ⚠ **每给 `mkdocs.yml` 加一个 plugin,就要在这条 Build command 里同步加对应的 pip 包**(如 `mkdocs-drawio`),否则 CF 构建会因"未知插件"失败、**整站部署挂掉**。想一劳永逸就改用上面 `uv sync --extra docs` 那条 —— 依赖只维护在 `pyproject.toml` 的 `docs` extra,后台命令不用再动。
 - **Deploy command** 保持:`npx wrangler deploy`(已是)
 - 保存后 **Retry / Create deployment** 重跑一次。
 
