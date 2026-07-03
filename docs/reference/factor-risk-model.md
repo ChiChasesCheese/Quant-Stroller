@@ -162,7 +162,7 @@ w = optimize_portfolio(
 
 - `FactorModel.covariance(names=None, date=None)`:整条资产协方差 `Σ = B F B' + D`(和 `risk` 一致:`risk(w) == √(w'Σw)`)—— 优化器就吃它。
 - `optimize_portfolio(alpha, model, *, date=None, factor_neutral=True, dollar_neutral=True, gross=1.0, max_position=None)`:缺失 alpha / 无风险模型覆盖的名字权重记 0;空 alpha → 平 book。
-- **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影,所以**开了单票上限时中性化是近似的**——完整的联合不等式 QP(如 `cvxpy` 挂在开关后)是精确版,留作后续。
+- **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影。`iters=0`(默认)只在中性投影后 clip 一次,**开了单票上限时中性化会被这次 clip 破坏**;传 `iters>0`(如 200)则跑 POCS 交替投影(投到中性子空间 → clip 到 box,反复),让**单票上限 ∩ 中性同时成立**(有 TDD)。真正的联合不等式 QP(`cvxpy` 挂 `[opt]` 开关)是可选的未来精确版。
 
 ## PnL 归因(factor vs specific)
 
@@ -217,5 +217,5 @@ if tf is not None:                                     # 噪声 → None(样本�
 - **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
 - **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
 - **瞬态因子已落地(F5)**:`propose_transient_factor` / `residual_returns`(上一节),样本内 PCA + 样本外确认,已 TDD(还原植入驱动、纯噪声不误报)。
-- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。GLS 两遍拟合已落地(见上);约束优化器的 cvxpy QP 版是剩下的后续精修。
+- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。两项后续精修都已处理:GLS 两遍拟合已落地;约束优化器的联合约束用依赖轻的 POCS(`iters=`)解决,真正的 cvxpy QP 是可选未来项。
 - **端到端示例**:`research/citadel_pipeline_demo.py`(committed US 数据、零网络)把 F1–F5 串起来跑——原始信号 → F2 集成 → F1 中性化(各过闸)→ F3 归因 → F4 容量/衰减 → F5 瞬态因子。诚实结论:大盘 L/S 原始信号净成本后很弱,但机器被验证(中性化后 book 的**因子 PnL≈0**,F5 admit 了一个 OOS 解释 47% 的残差 regime 驱动)。
