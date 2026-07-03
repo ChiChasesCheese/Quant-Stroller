@@ -1,7 +1,11 @@
 # Citadel-methodology PRD — from "a signal that passes DSR" to "a book you'd run"
 
 **Date:** 2026-07-02
-**Status:** proposed (roadmap; each feature gets its own design spec + TDD build)
+**Status:** DELIVERED — all five features (F1–F5) built, TDD'd, documented, shipped on branch
+`execution-models` (PR #77). F1 `quant.risk` (factor_model/neutralize/exposures/optimize),
+F2 `quant.model.ensemble`, F3 `quant.risk.attribution`, F4 `quant.experiment.capacity`, F5
+`quant.risk.transient`; end-to-end capstone `research/citadel_pipeline_demo.py`. Deferred
+refinements: GLS two-pass factor fit, a cvxpy inequality-QP optimizer.
 **Owner loop:** autonomous architecture-refinement loop
 
 ## Why this document
