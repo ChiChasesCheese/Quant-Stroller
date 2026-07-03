@@ -34,7 +34,7 @@
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
 - [x] **~~C2 · 方差风险溢价(VRP)择时~~ → 已做（2026-06-28，宏观数据层落地轮）**：VRP = (VIX/100)² − 标普 trailing 已实现方差，持有 SPX while VRP>0 否则现金。结果:**VRP>0 ≈ 买入持有 Sharpe(0.82 vs 0.81)但 MaxDD −24% vs −34%、2022 −11% vs −18%** —— 不像已 REJECT 的朴素 vol-managed(#45 让 2008/2022 更差),VRP 是**智能降险** overlay(读保险费而非纯波动水平)。**edge 是降回撤,不是提收益。** 全样本+regime 实测、过 DSR/截断闸门。脚本 `research/vrp_timing_e2e.py`,note `research/macro_indicators.md`。**repo 第一笔 VIX 交易。**
-- [ ] **C1 · FX 横截面 carry** —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
+- [x] **~~C1 · FX 横截面 carry~~ → 已试(2026-07-03,`research/fx_carry_xs_e2e.py`):代理版 REJECT(Sharpe −0.07;2008 +34% 暴露 12m 漂移代理量的是趋势不是利差)。真 carry 需利率表(FRED/EODHD),data-gated。** 原题: —— 跨币种排序做多高息/做空低息。premium-harvest，与现有顺周期书正交，repo 几乎零 FX 暴露。**数据瑕疵**：没有利率表 → 只能用 realized-carry 代理（trailing drift + vol penalty），research note 必须显式标注是代理。**必剔 EUR/CHF 2011-2015 SNB 硬顶 + 所有盯住/管理货币（CNY/HKD 等）。**
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
