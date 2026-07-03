@@ -30,6 +30,12 @@
 
 ## TODO（待做，按优先级。来源：scout 候选 C1-C10，已由维护轮甄别）
 
+### 🚀 部署线(2026-07-03 开线,confirmed sleeve 上真钱的收尾)
+- [x] 目标持仓单 emitter:`research/zz1000_positions.py`(top-10% 等权 + 每票手数,CSV 到 data_cache)。首单 as-of 2026-06-26 已出。
+- [ ] **手数-aware 权重**:股价>100 元的票在 1万/票配额下 0 手(~两成名字)——emitter 需加"跳过重分配"或现金 buffer 逻辑。
+- [ ] **纸面对账**:月度换仓后用 `experiment/reconcile` 对(实际成交 vs emitter 单),跑 3-6 个月看成本拖累/衰减。数据依赖:jqdata 快照止于 2026-06-26,续期需刷新 fornax ~/dataset 或接实时源。
+- [ ] 三腿 book 前向复检(样本每长一年复跑 `research/final_book_e2e.py`)。
+
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）
