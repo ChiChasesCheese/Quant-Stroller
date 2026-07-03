@@ -84,14 +84,14 @@ def load_us() -> tuple:
             "JNJ", "V", "TLT", "GLD"]
     store = CsvBarStore()
     start, end = datetime(2010, 1, 1, tzinfo=UTC), datetime(2026, 6, 25, tzinfo=UTC)
-    h, l, c, v = {}, {}, {}, {}
+    h, lo, c, v = {}, {}, {}, {}
     for s in syms:
         df = load_bars(Symbol.parse(f"us.stock.{s}"), start, end, store=store)
         if df.empty:
             continue
         df = df.set_index("ts")
-        h[s], l[s], c[s], v[s] = df["high"], df["low"], df["close"], df["volume"]
-    return (pd.DataFrame(h), pd.DataFrame(l), pd.DataFrame(c), pd.DataFrame(v))
+        h[s], lo[s], c[s], v[s] = df["high"], df["low"], df["close"], df["volume"]
+    return (pd.DataFrame(h), pd.DataFrame(lo), pd.DataFrame(c), pd.DataFrame(v))
 
 
 def load_cn() -> tuple:
@@ -106,16 +106,13 @@ def main() -> None:
 
     which = sys.argv[1] if len(sys.argv) > 1 else "us"
     if which == "us":
-        h, l, c, v = load_us()
-        report("US equity/ETF (market_data baseline)", h, l, c, v,
+        h, lo, c, v = load_us()
+        report("US equity/ETF (market_data baseline)", h, lo, c, v,
                clip_small=1e5, clip_large=1e7)
     elif which == "cn":
-        h, l, c, v = load_cn()
-        if h is None:
-            print("cn_panel has no high/low — need raw OHLC; falling back to source read")
-        else:
-            report("A-share HS300+ZZ500 (fornax jqdata)", h, l, c, v,
-                   clip_small=1e5, clip_large=1e7)
+        h, lo, c, v = load_cn()
+        report("A-share HS300+ZZ500 (fornax jqdata)", h, lo, c, v,
+               clip_small=1e5, clip_large=1e7)
 
 
 if __name__ == "__main__":

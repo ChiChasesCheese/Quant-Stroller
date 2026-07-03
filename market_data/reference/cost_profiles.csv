@@ -1,0 +1,13 @@
+market,scenario,fee_bps,spread_bps,impact_bps,measured_on,source
+us.stock,aggressive,0.0,0.5,0.1,2026-07-02,SPY/mega-cap TAQ effective-spread floor; Alpaca commission-free; impact @ $100k clip
+us.stock,central,0.2,2.0,0.6,2026-07-02,typical liquid effective half-spread; SEC/TAF amortized; impact @ $1M clip (CS p50=14.9 vol-contaminated=upper bound only)
+us.stock,conservative,0.2,8.0,1.5,2026-07-02,less-liquid/stress half-spread below vol-inflated CS p90=22.4; impact @ $10M clip p90
+cn.stock,aggressive,5.0,5.0,0.4,2026-07-02,fee=commission 2.5 + amortized 5bps sell-stamp; liquid HS300 spread floor; impact @ $100k p50
+cn.stock,central,5.0,12.0,4.1,2026-07-02,measured CS p10=31.7 de-biased to liquid effective; impact @ $10M p50=4.1 (HS300+ZZ500 2006 names)
+cn.stock,conservative,5.0,30.0,11.3,2026-07-02,thin ZZ500 approaching CS p50=41.5; impact @ $10M p90=11.3
+crypto.spot,aggressive,2.0,1.0,0.0,2026-07-02,maker/VIP fee; BTC/ETH effective spread ~1bp
+crypto.spot,central,10.0,2.0,0.0,2026-07-02,Binance spot taker 10bps; major-pair spread ~2bps
+crypto.spot,conservative,10.0,5.0,5.0,2026-07-02,taker + alt-coin spread + size impact
+fx.spot,aggressive,0.0,1.0,0.0,2026-07-02,G10 major dealer spread floor (bar-untestable; CS meaningless for FX)
+fx.spot,central,0.0,2.0,0.0,2026-07-02,typical G10 major spot spread ~2bps
+fx.spot,conservative,0.0,5.0,0.0,2026-07-02,crosses/stress-regime spread

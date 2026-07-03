@@ -15,6 +15,7 @@ from quant.backtest.metrics import compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
+from quant.core.cost_model import resolve_fee_bps
 from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
@@ -56,7 +57,8 @@ def run_experiment(
     n_trials: int,
     ledger_root: Path,
     periods_per_year: int | None = None,
-    fee_bps: float | pd.DataFrame = 5.0,
+    fee_bps: float | pd.DataFrame | None = None,
+    cost_scenario: str | None = None,
     n_folds: int = 5,
     exp_id: str | None = None,
     construct: ConstructFn | None = None,
@@ -78,6 +80,10 @@ def run_experiment(
             except Exception:
                 periods_per_year = 252
     embargo = max(int(lookback), int(holding))
+    # Cost basis: an explicit fee_bps wins; else a named cost_scenario resolves to that market's
+    # MEASURED cost (market_data/reference/cost_profiles.csv); else the academic 5.0 default —
+    # so existing experiments (no fee_bps, no cost_scenario) are byte-for-byte unchanged.
+    fee_bps = resolve_fee_bps(fee_bps, market=market, scenario=cost_scenario)
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]
 
