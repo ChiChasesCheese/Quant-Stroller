@@ -163,11 +163,39 @@ w = optimize_portfolio(
 - `optimize_portfolio(alpha, model, *, date=None, factor_neutral=True, dollar_neutral=True, gross=1.0, max_position=None)`:缺失 alpha / 无风险模型覆盖的名字权重记 0;空 alpha → 平 book。
 - **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影,所以**开了单票上限时中性化是近似的**——完整的联合不等式 QP(如 `cvxpy` 挂在开关后)是精确版,留作后续。
 
+## PnL 归因(factor vs specific)
+
+回测跑完只知道"赚没赚";`quant.risk.attribute_pnl` 告诉你**赚的钱是"因子赌注"还是"选股(特异)"**——闭合 ledger 打开的那个环("到底在赌什么、为什么 work")。复用同一个 `FactorModel`:
+
+```mermaid
+flowchart LR
+    W["持仓 held = weights.shift(1)"] --> TOT["总 PnL_t = Σ held·r"]
+    W --> P["carried 因子暴露<br/>p = B'·held"]
+    FR["realized 因子收益 f<br/>(FactorModel.factor_returns)"] --> FAC
+    P --> FAC["factor PnL_t = Σ_k p_k·f_k<br/>(每因子一条)"]
+    TOT --> SPE["specific PnL_t = 总 − factor"]
+    FAC --> SPE
+```
+
+```python
+from quant.risk import attribute_pnl
+
+attr = attribute_pnl(weights, returns, fm)   # weights 在 t-1 形成、吃 t 的收益(和引擎一致)
+attr.total; attr.factor; attr.specific        # 每日 PnL 序列
+attr.by_factor                                # (日期 × 因子) 每因子 PnL
+s = attr.summary()                            # 累计:total/factor/specific/by_factor/factor_share
+print(s["factor_share"])                      # 有多少收益来自因子暴露(越低越是纯选股 alpha)
+```
+
+- 约定:`held = weights.shift(1)`,所以 `factor + specific == total` **按构造精确成立**;首日 PnL = 0(此前无持仓,无前瞻)。
+- `PnlAttribution(total, factor, specific, by_factor)`;`summary()` 给累计与 `factor_share`。
+
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
 - **已知偏差**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)——在 40 只票时可见,在真实 200+ 只票的截面上可忽略,估计量对 N 一致。BARRA 用 GLS(按 1/特异方差加权)会更有效、偏差更小,留作后续两遍拟合。
 - **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
 - **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上面),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
-- **约束优化器已落地**:`covariance` / `optimize_portfolio`(上一节),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
-- **后续(PRD)**:F3 风险/PnL 归因(复用这里的 `B`)、F2 弱信号集成层、F4 容量·换手·衰减 promotion、F5 瞬态因子。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。
+- **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
+- **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上一节),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
+- **后续(PRD)**:F2 弱信号集成层、F4 容量·换手·衰减 promotion、F5 瞬态因子。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。
