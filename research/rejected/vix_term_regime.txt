@@ -1,0 +1,63 @@
+sample: 2009-09-18 → 2026-06-26  (4218 days)
+
+============================================================================================
+Table 1 — full-sample 5-fold OOS through the harness, per variant, 5bps and 10bps
+============================================================================================
+variant                 5bps S     MDD  verdict  10bps S     MDD  verdict
+base_0.95_200_s5         +0.77  -30.0%   REJECT    +0.76  -30.4%   REJECT
+vix_0.97_200_s5          +0.78  -30.0%   REJECT    +0.77  -30.4%   REJECT
+vix_0.93_200_s5          +0.84  -30.0%   REJECT    +0.83  -30.4%   REJECT
+trend_100_s5             +0.85  -29.8%   REJECT    +0.85  -29.8%   REJECT
+trend_300_s5             +0.80  -29.8%   REJECT    +0.79  -29.8%   REJECT
+
+Baselines (not trials):
+60/40                    +0.98  -23.6%
+SPY                      +0.73  -34.1%
+
+============================================================================================
+Table 2 — Per-fold Sharpe (5bps), variant = base_0.95_200_s5
+============================================================================================
+  fold1 [2018-02-05..2019-10-07]         n= 421 Sharpe=-0.00
+  fold2 [2019-10-08..2021-06-10]         n= 422 Sharpe=+1.45
+  fold3 [2021-06-11..2023-02-13]         n= 422 Sharpe=-0.14
+  fold4 [2023-02-14..2024-10-17]         n= 422 Sharpe=+1.39
+  fold5 [2024-10-18..2026-06-26]         n= 422 Sharpe=+1.22
+  mean OOS Sharpe +0.78  worst-fold -0.14
+
+70/30 hold-out (5bps):
+  IS +0.87   OOS +0.69
+
+============================================================================================
+Table 3 — Regime slice (5bps) — base_0.95_200_s5
+============================================================================================
+regime        strat ret  strat S  strat MDD |  SPY ret   SPY S
+gfc_2008          +nan%     +nan      +nan% |    +nan%    +nan
+covid_2020        -9.4%    -1.05     -30.0% |    -9.7%   -0.40
+hike_2022        -24.8%    -0.90     -28.7% |   -19.5%   -0.78
+full            +179.3%    +0.74     -30.0% |  +164.7%   +0.70
+2020_reflate     +97.1%    +2.12     -10.5% |   +84.3%   +2.05
+2023_2025       +117.7%    +1.42     -22.1% |   +90.6%   +1.30
+
+============================================================================================
+Table 4 — Diversification stats — base_0.95_200_s5 vs SPY (existing-book proxy)
+============================================================================================
+  alpha (ann) +0.031   beta 0.81   IR +0.05   corr +0.82
+
+============================================================================================
+Table 5 — Parameter stability (Sharpe at 5bps, 5 close variants)
+============================================================================================
+  base_0.95_200_s5       Sharpe +0.77   deviation vs median -3.8%
+  vix_0.97_200_s5        Sharpe +0.78   deviation vs median -1.8%
+  vix_0.93_200_s5        Sharpe +0.84   deviation vs median +5.8%
+  trend_100_s5           Sharpe +0.85   deviation vs median +7.3%
+  trend_300_s5           Sharpe +0.80   deviation vs median +0.0%
+
+============================================================================================
+Gates summary — base variant, 5bps
+============================================================================================
+  data_quality                         ok     no impossible returns
+  truncation_invariance                ok     no lookahead
+  deflated_sharpe                      fail   Sharpe 0.74, P(real|5 trials)=0.83 (need 0.95)
+  crowding                             warn   10 prior 'vix_term_regime' experiments — apply multiple-testing haircut
+
+(Verdict is whatever the gates say + your read of Tables 1-4.)

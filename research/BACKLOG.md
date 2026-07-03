@@ -44,7 +44,7 @@
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
-- [x] **~~C9 · VRP/VIX 期限结构数据~~ → 数据已落地（2026-07-02，期权/波动数据层轮）**：不用等——**VIX 期限结构现在就有**（见下 infra DONE）。`VIX3M/VIX` 比值(`macro.indicators.vol_term_structure`)= VXX/SVXY roll 信号，`VIX9D/VIX/VIX3M/VIX6M/VVIX` committed 2006→今。**下一步策略**：把 VRP overlay 升级成期限结构感知(contango 持有/backwardation 离场)，或做 vol-carry。仍要过双闸门。
+- [x] **~~C9 · VRP/VIX 期限结构数据~~ → 数据已落地（2026-07-02，期权/波动数据层轮）**：不用等——**VIX 期限结构现在就有**（见下 infra DONE）。`VIX3M/VIX` 比值(`macro.indicators.vol_term_structure`)= VXX/SVXY roll 信号，`VIX9D/VIX/VIX3M/VIX6M/VVIX` committed 2006→今。**首个策略尝试(2026-07-03,`research/rejected/vix_term_regime.md`)**:`(VIX3M/VIX<0.95) AND (SPY<200EMA)` 切 GLD 防御篮,daily 5-fold OOS Sharpe 0.77、corr(SPY)=0.82、DSR FAIL → **REJECT**,进 REJECTED。重试路径见 note 底部(周频 / DXY 防御 / yield-change 硬 gate / VIX-call overlay)。基线尝试完毕,下一轮做 vol-carry 或期限结构感知的 VRP 需要**新机制**,不是本 note 的变体。
 - [ ] **C10 · 效率比(KAMA)趋势** —— 只在能证明与现有 trend 书去相关时才 ship，否则就是第 17 个 TSMOM。
 - [ ] **PEAD / Quality / Value composite** —— 需基本面/财报日数据，**需扩 allowlist 或找镜像**。
 - [ ] **情绪因子层(`SentimentSource` 家族，2026-07 知识轮新增，框架见 [`docs/concepts/market-sentiment-factors.md`](../docs/concepts/market-sentiment-factors.md))** —— `MacroSource` 的孪生兄弟:`(series_id, date) -> value` 的最干净时序,cache-first + `SentimentStore(CSV)` + PIT。**采集**按五族(调查/持仓、期权隐含、广度、资金/杠杆、新闻NLP)+复合指数(CNN F&G / Crypto F&G / Baker-Wurgler PCA / Huang PLS)。**关键洞察**:macro 层已携带风险偏好半边(VIX/VRP/HYG-LQD/股债回报差/DXY)→ **CNN Fear&Greed 七分量里五个可直接从 `macro_panel` 重建**,缺 put/call + 52周新高广度是下一步数据活。**两条落地路径**:① TS 情绪 → **降险 overlay**(和 VRP 同类,少数独立周期,DSR 难过 → 别做市场择时);② **横截面新闻情绪**(FinBERT/LLM 打分)→ `alpha/cross_section` 因子,`√Breadth` 救统计,是优先项。**数据**:EODHD `sentiments` 端点当前付费套餐可用(见上方权限实测),AAII/COT/Crypto F&G 有免费源;个股新闻 NLP data-gated(需新闻源镜像或扩 allowlist)。**验收**:横截面版 OOS Sharpe ≥ 0.5(net of cost)且过双闸门;**默认假设**(本仓库 macro 跨市场实测预言):情绪是波动/风险信号 + 极端反向,**不是**牛熊择时 —— 除非双闸门下证明了别的。
@@ -66,7 +66,7 @@
 
 > 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](#给执行-agent-的关键教训读题前先内化)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
 
-- [ ] **债券 carry / term premium sleeve(新资产类别,P1)** —— 曲线陡时做多长久期吃 term premium + roll-down。代理:TLT/IEF(或 FRED 收益率曲线斜率,免费,`research/fx_carry_e2e.py` 的 FRED 拉取可复用)。**配置价值在危机响应**:和股票部分相关、危机里通常**正**(避险资金涌入国债 → 利率下行 → 长久期价格大涨)。**但 2022 是反面教材**(利率暴力上行,久期把你割惨,TLT -30%+)→ 必须实测 2022,别只看 2008/2020。属危机里"有时凸有时崩"的中间型,定位卫星。
+- [x] **~~债券 carry / term premium sleeve~~ → REJECT 尝试 1(2026-07-03,scratchpad 内部,未存 research/rejected)** —— 试了三族 daily 信号:①`(spread>0) AND (yield_change_63d < K)` long-only TLT+IEF+LQD 篮;②L/S sign(spread) / yield_mom;③5y-z(UST10Y) 均值回归 + carry z + bond-mom z 复合。**全族 Sharpe 0.08 ± 0.12 across 15+ 变体**(最好 comp_base 0.08 @ 5bps,zeros @ 10bps)。原因诊断:2004-2026 篮子 buy-hold 本身 Sharpe 仅 0.09(2022 -30% 打死),而 daily 信号在 US 大 ETF 上没有可提取的方向 alpha,只有降 MDD(-37→-30%)。**新证据/重试条件**:① 月频重采样 + 更长(1985+)FRED 数据;② 真实融券做外币债 carry;③ 从 sleeve alpha 转到多资产 book 组件(但那正是已 REJECT 的 multi-asset book 教训 —— 加低 Sharpe sleeve 不救 DSR)。**不再做同族 daily ETF 债券方向 timing。**
 - [ ] **商品 carry sleeve(新资产类别,P2 / data-gated)** —— 做多 backwardation、做空 contango,吃展期收益(roll yield),和现货涨跌相对独立 → **和股/债低相关**(真分散,不是 dollar-neutral 机械低相关)。**数据瓶颈**:需期货曲线(近月/远月或连续合约),raw.githubusercontent 无现成镜像 → data-gated,先解决数据源(或商品 ETF 代理 + 标注代理误差)。
 - [ ] **国际 / EM 股票质量(P2 / data-gated)** —— 高 ROE、低杠杆、稳盈利,但**用 Novy-Marx 毛利润率(毛利/总资产)而非 ROE**(ROE 易被杠杆污染,小盘上实测赌反了,见 `fundamentals_smallcap.py`)。逻辑:美股质量被套利干净,海外/EM 覆盖薄、可能还有残值。需更广 universe(海外股票 EOD)→ data-gated,等多名股票 OHLC 源(类似 C7/C8 解锁路径)。EM 注意 risk-off 里整体被抛售。
 - [ ] **慢定方向 + 快日内分层 overlay(选项 3,中长期 / data-gated)** —— 在现有 TSMOM / FX value sleeve 上挂一个**日内层**:慢层每日输出 `{方向 sign, 风险预算 budget}`,快层只在 `budget` 内、`sign` 方向上做日内信号(**方向围栏**:不准净反向)。机制/文献/落地骨架见 [`docs/deep/slow-fast-layering.md`](../docs/deep/slow-fast-layering.md)(arXiv 2502.04284 / 2112.02944 / 2508.02356;小资金时快信号值得当独立 alpha)。**两个硬约束**:① 日内回测扣真实点差+滑点+2×成本仍为正、过 DSR、fill 不许用未来 tick(日内 lookahead 能让伪策略看起来 Sharpe 5);② intraday 历史深度是真瓶颈(Yahoo 1min 仅近 7 天)→ 依赖下方 R2 intraday 持久化落地后才能前向累积。**先做 R2,再做这个。**
@@ -118,6 +118,8 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **VIX 期限结构 × 趋势 regime switch(`research/rejected/vix_term_regime.md`,2026-07-03,分支 `claude/stoic-carson-isynjn`)** —— C9 数据(`VIX3M/VIX` 比值)落地后的第一次利用尝试。信号 = `(VIX3M/VIX < 0.95) AND (SPY < 200-EMA)` 才切换到 GLD 防御篮,否则 SPY+QQQ+IWM。2009-09→2026-06 4218 天 5-fold 严格 OOS。**REJECT on (I)**:头条 Sharpe 0.77(5bps)、worst-fold −0.14、MDD **恰在 −30% 上限**、DSR gate FAIL (P=0.83);备胎 (I.2) 也死:corr(SPY)=0.82、beta 0.81(是修改过的 SPY 不是分散器)。2× 成本稳(0.77→0.76,turnover 仅 2.6/年)、2022 hike **反而 -24.8% 比 SPY -19.5% 更差**(VIX 比值和 200EMA 在震荡熊里各自 whipsaw,AND-gate 没能救)。alpha 在 fold2/4/5 三个大赢集中(2020 反弹 / 2023-2024 / 2024-2025 GLD 反弹),两次事件不足以过 DSR。**新证据/重试条件**:① 周频重采样把 whipsaw 砍掉 5×;② 换 UUP/DXY 替 GLD 做防御(2022 GLD 平、美元强,机制上更对);③ "63d 10Y yield change > +75bps → 强制离场"硬 gate 直接对准 2022;④ 转成"两信号同时触发时挂 VIX call overlay"变成正偏 tail-hedge(不是 alpha 而是保险,重新设定目标)。**当前 daily ETF 架构对这个机制太粗,不再做同族。** 附带副产品:committed `market_data/us/stock/IEF/1d/bars.csv` (2004-2026, 5655 rows)。
 
 ---
 
@@ -276,3 +278,15 @@ risk-parity 拼 4 个跨市场 sleeve 的月度收益。**相关性矩阵证实�
 _2026-06-29 多资产组合 + 趋势 book + 尾部管理实测(诚实终点)。_
 
 _2026-06-29 更新。_
+
+## VIX 期限结构首个策略尝试 → REJECT(2026-07-03)
+
+C9 期限结构数据落地后的第一次策略利用尝试。信号 = `(VIX3M/VIX < 0.95) AND (SPY < 200EMA)` 两个 macro/price 门 AND 后切换风险篮 {SPY,QQQ,IWM} → 防御篮 {GLD}。理由:纯 VIX 比值在震荡熊里 whipsaw,加价格趋势确认减少假信号。2009-09→2026-06 4218 天,严格 5-fold OOS + DSR。
+
+裁决:**REJECT**(路径 (I))。头条 Sharpe 0.77 @ 5bps / 0.76 @ 10bps(2× 成本稳)、worst-fold −0.14(2021-06→2023-02 的 2022 hike)、MDD −30.0%(恰在上限)、DSR gate FAIL P=0.83(需 0.95)。备胎 (I.2) 也死:corr(SPY)=0.82、beta 0.81 —— 这是"修改过的 SPY"不是分散器。2022 hike **strat −24.8% vs SPY −19.5%,反而更差**(AND-gate 没救 whipsaw,GLD 在 2022 也没兜住)。三次事件(2020 反弹 / 2023-24 / 2024-25)撑起 alpha 但不足以过 DSR。
+
+**副产品**:committed `market_data/us/stock/IEF/1d/bars.csv`(2004-2026, 5655 rows,7-10Y Treasury,后来的债券 sleeve 直接受益)。ledger 加了 10 条 `vix_term_regime` 实验(下轮同族先看 crowding warning)。
+
+**重试路径(详见 `research/rejected/vix_term_regime.md`)**:周频 / DXY 替 GLD / 63d 10Y-yield-change 硬 gate / VIX-call overlay 变正偏 tail-hedge(不当 alpha)。当前 daily-ETF 架构对该机制**太粗**,不再做同族。
+
+_2026-07-03 更新。_
