@@ -23,10 +23,10 @@ N_TRIALS = 55
 
 def main() -> None:
     p = cn_panel("zz1000")
-    close = p.close
+    yoy = p.fundamental("inc_net_profit_year_on_year")  # BEFORE tz-strip (shares p.close's index)
+    close = p.close.copy()
     close.index = pd.DatetimeIndex(close.index).tz_localize(None)
     ret = close.pct_change(fill_method=None)
-    yoy = p.fundamental("inc_net_profit_year_on_year")
     yoy.index = close.index
     cov = float((yoy.notna() & close.notna()).to_numpy().sum()) / float(
         close.notna().to_numpy().sum()
