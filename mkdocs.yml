@@ -86,6 +86,7 @@ nav:
       - 术语表: reference/glossary.md
       - 实验框架 API: reference/experiment-framework.md
       - 因子风险模型 API: reference/factor-risk-model.md
+      - 弱信号集成 API: reference/signal-ensembling.md
   - 给 AI Agent: for-agents.md
 
 exclude_docs: |
