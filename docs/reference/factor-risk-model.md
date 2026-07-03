@@ -99,8 +99,30 @@ print(d["factor_var"] / d["total_var"])    # 有多少风险是"因子赌注"(�
 print(d["by_factor"])                      # 具体压在 size 上还是 momentum 上
 ```
 
+## 因子中性化(`construct=` 钩子)
+
+想"只留特异赌注"?把 book 对因子做横截面残差化即可。数学上 OLS 残差 `e = y − X(X'X)⁻¹X'y` 与设计矩阵 `X` 的每一列都正交,所以中性化后 **每个因子的净暴露 `B'w` 精确为 0**(带截距时净额 `Σw` 也为 0,即美元中性)。
+
+```python
+from quant.risk import factor_neutralize, neutralize_panel
+
+# 1) 直接对一个信号/权重面板做多因子残差化:
+resid = neutralize_panel(signal, {"size": size_expo, "momentum": mom_expo})  # (日期 × 名字)
+
+# 2) 或包成 construct= 钩子,直接接进 gated 回测:
+from quant.experiment.harness import run_experiment
+construct = factor_neutralize({"size": size_expo, "momentum": mom_expo})   # -> ConstructFn
+result = run_experiment(signal_fn, bundle, ..., construct=construct)
+#   run_experiment 会把 construct 和信号组合成 intended_signal 一起送进 truncation 闸做前瞻检查
+#   —— 和市场结构 construct 完全一样的接法(见 tests/test_risk_neutralize.py 的 e2e 用例)。
+```
+
+- `neutralize_panel(panel, exposures, *, add_intercept=True)`:逐日多因子横截面残差;缺失名字/退化日期被丢弃(NaN),不崩溃。
+- `factor_neutralize(exposures, *, add_intercept=True) -> ConstructFn`:`(weights, bundle) -> weights`。非持仓名(NaN 权重)按 0 计入投影;退化日期塌成空 book(全 0)。`add_intercept=False` 只做因子中性、不强制美元中性。
+
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
 - **已知偏差**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)——在 40 只票时可见,在真实 200+ 只票的截面上可忽略,估计量对 N 一致。BARRA 用 GLS(按 1/特异方差加权)会更有效、偏差更小,留作后续两遍拟合。
-- **规划中(PRD F1 的后续片)**:喂给它的**行业/风格暴露构造器**(size/value/momentum/low-vol/beta/liquidity + 行业哑变量)、`neutralize_signal`(一个 `construct=` 钩子,把原始信号按因子做横截面残差化,直接接进 `run_experiment`)、以及**带因子暴露约束的组合优化器**。风险归因(F3)会复用这里的 `B`。
+- **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上一节),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
+- **规划中(PRD F1 的后续片)**:喂给它的**行业/风格暴露构造器**(size/value/momentum/low-vol/beta/liquidity + 行业哑变量,从已有 PIT 数据因果构造)、以及**带因子暴露约束的组合优化器**(约束下最大化 alpha)。风险归因(F3)会复用这里的 `B`。
