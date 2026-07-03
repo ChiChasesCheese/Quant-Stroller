@@ -129,6 +129,48 @@ run_experiment(signal, bundle, ..., fee_bps=cost)   # fee_bps 同时吃 float �
 
 ---
 
+## 9. 三档成本档案(cost_profile):测出来、记下来、驱动全局
+
+上面的 `realistic_cost_bps` 是**每个名字**的成本面板;但很多时候你只想要一个问题的答案:「**这个市场,一笔交易到底大概花多少?**」而且要一个**确定值、保守值、激进值**,让回测、实盘、dryrun 用**同一套**数字。这就是 `quant.core.cost_model` 这个单一 seam 干的事。
+
+**最佳实践三原则**(为什么这样设计):
+
+1. **绝不揉成一个数。** 成本 = `手续费 + 价差 + 冲击`,三部分**真值来源不同**:手续费是**确定的费率表**;价差要**从数据实测**(且随行情变);冲击**取决于你的下单量**。揉成一个「5bps」,你就不知道是哪一部分杀死了策略(日内动量死于价差墙,不是手续费)。
+2. **价差只能从日线得到上界。** 日线 H/L 区间对流动品种主要是**波动率**,不是买卖价差 —— 所以 Corwin-Schultz 对 SPY 报 15bps 是荒谬高估(真实 ~1bps)。真值 floor 来自公开 effective-spread 研究或日内数据。审计脚本会把这一点显式标出来,**绝不盲目拿 CS 覆盖记录值**。
+3. **三档而非一档。** aggressive(地板:最流动+小单+平静)/ central(现实中位)/ conservative(thin+大单+压力)。**DSR 闸用 conservative** 判生死,别让乐观成本把死策略放行;P&L 预期用 central;aggressive 只做「理论地板上还有没有 edge」的 sanity。
+
+**实测记录的三元组**(单边 bps,已含费率表;数字来自真实数据 —— US 用 `market_data` 25 名、A股用 fornax jqdata HS300+ZZ500 共 2006 名):
+
+| 市场 | aggressive | central | conservative | 说明 |
+|---|---|---|---|---|
+| `us.stock` | ~1 | ~3 | ~10 | 费≈0;价差 floor 0.5bps → CS 上界 |
+| `cn.stock` | ~10 | ~20 | ~45 | 费 5(佣金 2.5 + **摊销卖出印花 2.5**);价差实测主导 |
+| `crypto.spot` | ~3 | ~12 | ~20 | maker/VIP → Binance taker 10bps |
+| `fx.spot` | ~1 | ~2 | ~5 | 纯做市商价差(日线测不了,CS 对 FX 无意义) |
+
+> **cn 的费率坑**:裸 `instrument_spec("cn.stock").fee_bps` 只读到佣金 2.5bps,**漏掉了 5bps 卖出印花税**。cost_profile 把印花按往返摊销进单边(2.5 + 5/2 = **5.0**),重测脚本已用真实数据验证这个 5.0。这就是「单一 seam」的价值 —— 一处改对,处处用对。
+
+**产物是 committed + 可重测的:** 三元组存在 `market_data/reference/cost_profiles.csv`(每市场 3 行,含 provenance 和测量日期),随 main 被每个 session 继承。`scripts/seed_cost_profiles.py` 重新测量并**和记录值并排对比、标记漂移**(不盲目覆盖,因为价差 level 需要判断)。
+
+**怎么用(全局同一套):**
+
+```python
+from quant.core.cost_model import cost_profile, cost_bps
+
+cost_bps("cn.stock", "conservative")        # 46.3 —— 一个标量,给闸门/预期用
+p = cost_profile("cn.stock")
+p.central.fee_bps, p.central.spread_bps, p.central.impact_bps   # 分解:5.0 / 12.0 / 4.1
+p.round_trip_bps("central")                 # 42.2 —— 往返
+
+# 回测里(opt-in,不改历史):命名市场 + 场景,自动用实测成本
+run_experiment(signal, bundle, ..., market="cn.stock", cost_scenario="conservative")
+# 优先级:显式 fee_bps 永远赢 > 命名 cost_scenario 用实测 > 都不给 = 学术默认 5.0(老实验字节不变)
+```
+
+一句话:**把「真实成本」从散落在脚本里的 `fee_bps=5.0` 猜测,升级成一份测出来、记下来、能审计、驱动回测/实盘/dryrun 的三档档案。**
+
+---
+
 ## 一句话总览
 
 | 概念 | 全称 / 含义 | 量级(美股大盘) |
