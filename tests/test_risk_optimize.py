@@ -63,6 +63,29 @@ def test_position_cap_respected() -> None:
     assert float(w.abs().max()) <= 0.05 + 1e-9
 
 
+def test_iters_jointly_enforces_caps_and_neutrality() -> None:
+    fm, ex, alpha, _ = _model(seed=41)
+    cap = 0.03  # small enough to bind after the neutral projection is scaled to gross=1
+
+    def worst_factor_exposure(w: pd.Series) -> float:
+        last = w.index
+        return max(
+            abs(float((w * panel.iloc[-1].reindex(last).fillna(0.0)).sum()))
+            for panel in ex.values()
+        )
+
+    once = optimize_portfolio(alpha, fm, gross=1.0, max_position=cap, iters=0)
+    pocs = optimize_portfolio(alpha, fm, gross=1.0, max_position=cap, iters=200)
+
+    # both respect the cap ...
+    assert float(once.abs().max()) <= cap + 1e-9
+    assert float(pocs.abs().max()) <= cap + 1e-9
+    # ... but a single clip breaks neutrality, while POCS restores it to tolerance.
+    assert worst_factor_exposure(once) > 1e-3  # the documented gap
+    assert worst_factor_exposure(pocs) < 1e-3
+    assert abs(float(pocs.sum())) < 1e-3  # dollar-neutral too
+
+
 def test_tilts_toward_boosted_alpha() -> None:
     fm, _, alpha, names = _model(seed=5)
     base = optimize_portfolio(alpha, fm, factor_neutral=False, dollar_neutral=False, gross=1.0)

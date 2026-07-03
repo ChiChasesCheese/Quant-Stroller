@@ -32,6 +32,7 @@ def optimize_portfolio(
     dollar_neutral: bool = True,
     gross: float = 1.0,
     max_position: float | None = None,
+    iters: int = 0,
 ) -> pd.Series:
     """Maximize risk-adjusted alpha under neutrality + caps for a single date.
 
@@ -44,6 +45,11 @@ def optimize_portfolio(
         dollar_neutral: enforce ``Σ wᵢ = 0`` (long-short, cash-neutral).
         gross: target gross exposure ``Σ|wᵢ|`` after scaling.
         max_position: optional per-name cap ``|wᵢ| ≤ max_position`` (final clip).
+        iters: with a per-name cap, ``iters=0`` (default) clips ONCE after the exact neutral
+            projection — so caps hold but the clip perturbs neutrality. ``iters>0`` runs that
+            many rounds of alternating projection (project to the neutral subspace, then clip),
+            i.e. POCS, so caps AND neutrality both hold to tolerance — a dependency-free stand-in
+            for a joint inequality-QP. No effect without a cap.
 
     Returns:
         Target weights as a Series over ``alpha``'s index (0 for excluded names).
@@ -77,6 +83,13 @@ def optimize_portfolio(
         x = x / gross_now * gross
     if max_position is not None:
         x = np.clip(x, -max_position, max_position)
+        # POCS: alternate projecting onto the neutral subspace {C'w=0} and the box {|w|<=cap}
+        # so both hold to tolerance (a single clip above breaks neutrality when the cap binds).
+        if iters > 0 and cols:
+            ctc_inv_ct = np.linalg.solve(c.T @ c, c.T)  # Euclidean projector onto {C'w=0}
+            for _ in range(iters):
+                x = x - c @ (ctc_inv_ct @ x)
+                x = np.clip(x, -max_position, max_position)
 
     out.loc[names] = x
     return out
