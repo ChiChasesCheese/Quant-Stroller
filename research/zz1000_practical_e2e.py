@@ -47,6 +47,20 @@ def run(frac: float, fee: float) -> None:
         print("   ", "  ".join(f"{y}:{100 * v:+.0f}%" for y, v in yr.items()))
 
 
-for frac in (0.2, 0.1):
+for frac in (0.1, 0.05):
     for fee in (10.0, 20.0):
         run(frac, fee)
+
+# levered variant: 1.5x margin on the frac=0.1 abs book, 6%/yr financing (融资融券现实参数)
+n = score.notna().sum(axis=1)
+k = (n * 0.1).clip(lower=1).astype(int)
+w = score.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+w = w.div(w.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+w = ms.enforce(w.where(keep, np.nan).ffill().fillna(0.0), close)
+base = ((w.shift(1) * ret).sum(axis=1) - w.diff().abs().sum(axis=1) * 10 / 1e4).dropna()
+for lev in (1.5, 2.0):
+    p_l = (lev * base - (lev - 1) * 0.06 / 252).dropna()
+    m = compute_metrics((1 + p_l).cumprod(), periods_per_year=252)
+    yr = (1 + p_l).groupby(p_l.index.year).prod() - 1
+    print(f"LEV {lev}x @10bps [ABS] Sharpe {m.sharpe:+.2f} CAGR {100 * m.summary().get('cagr', 0):+.1f}% MaxDD {100 * m.max_drawdown:.0f}%")
+    print("   ", "  ".join(f"{y}:{100 * v:+.0f}%" for y, v in yr.items()))
