@@ -1,0 +1,51 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="alpha-lifecycle" name="alpha-lifecycle">
+    <mxGraphModel dx="1000" dy="560" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="970" pageHeight="570" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="alpha 生死周期:一个信号要活,得连过三道闸" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="700" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="idea" value="想法(scout / BACKLOG / 理论)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="330" y="46" width="300" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="gross" value="毛信号:全样本回测,好看" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="330" y="110" width="300" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="g1" value="① purged-CV:样本外还活着吗?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="330" y="176" width="300" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="g2" value="② 成本墙:扣真实成本后还正吗?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="330" y="256" width="300" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="g3" value="③ 衰减检验:子样本里还没被套利掉?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="330" y="336" width="300" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="conf" value="confirmed ✓(再过 e2e 执行闸)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="416" width="300" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="d1" value="die:毛 Sharpe 样本外衰减为零&#10;(好看 ≠ 能赚钱 —— 多数死这里)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="680" y="175" width="270" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="die:换手 × 成本 吃光&#10;(日内/周内死这里)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="680" y="255" width="270" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="die:2017+ 被量化套利掉&#10;(A股中大盘;DSR 测不出,子样本才现形)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="680" y="335" width="270" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="这条链就是本项目的「死亡地图」:静态价量因子多死在①,日内/周内死在②,A股中大盘死在③。活下来的极少 —— zz1000 微盘月频 sleeve(且真实成本下超额从 1.39 下修到 ~1.1)。" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="484" width="920" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="idea" target="gross"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gross" target="g1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="活" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="g1" target="g2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="活" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="g2" target="g3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="活" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;" edge="1" parent="1" source="g3" target="conf"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="x1" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="g1" target="d1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="x2" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="g2" target="d2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="x3" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="g3" target="d3"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

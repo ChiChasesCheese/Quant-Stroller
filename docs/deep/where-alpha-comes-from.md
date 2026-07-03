@@ -2,6 +2,10 @@
 
 [为什么回测会撒谎](../concepts/why-backtests-lie.md) 教你别骗自己,[验证方法论](../reference/validation-methodology.md) 给你闸门,[策略家族图谱](../reference/strategy-families.md) 给你地图。这一页问更根本的:**一个策略真能赚钱时,这钱到底是谁付的?为什么这扇窗会关上?**
 
+一个想法要活到 confirmed,得连过三道闸;本项目大量因子分别死在这三处 —— 这就是「死亡地图」:
+
+![alpha-lifecycle](../diagrams/alpha-lifecycle.drawio)
+
 ## 一句话先行
 
 > **市场上没有"白捡的钱"。任何持续的收益,要么是你替别人承担了他不想要的风险(他付你保费),要么是有人系统性犯错把钱送给你(他自己没意识到),要么是有人被规则/流动性所迫不得不在差价上交易(他知道吃亏但没得选)。**

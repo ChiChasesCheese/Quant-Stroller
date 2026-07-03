@@ -6,6 +6,8 @@
 
 下面解释这条结论怎么来的、怎么用。
 
+![macro-regime-sizing](../diagrams/macro-regime-sizing.drawio)
+
 ## 三层架构
 
 ```
