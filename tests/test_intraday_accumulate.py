@@ -56,7 +56,9 @@ def test_accumulate_extends_forward_on_rerun(tmp_path) -> None:  # type: ignore[
     accumulate([sym], [tf], now=day1, lookback_days=2, store=store, source=src)
     rows1 = store.read_bars(Symbol.parse(sym), tf).shape[0]
 
-    cov2 = accumulate([sym], [tf], now=day1 + timedelta(days=2), lookback_days=2, store=store, source=src)
+    cov2 = accumulate(
+        [sym], [tf], now=day1 + timedelta(days=2), lookback_days=2, store=store, source=src
+    )
     rows2 = cov2[0].rows
     # forward accumulation: a later run extends coverage and adds rows
     assert rows2 > rows1

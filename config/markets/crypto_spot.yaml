@@ -9,7 +9,7 @@ trading:
   price_limit_pct: null            # no exchange price limit
   lot_size: 0.0                    # fractional allowed
   tick_size: 0.01                  # varies per symbol; override at symbol level
-fees:
-  taker_bps: 10                    # 0.10% (Binance spot taker)
-  maker_bps: 10
+fees:                              # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
+  taker_bps: 10                    # 0.10% (Binance/OKX spot taker)
+  maker_bps: 10                    # 0.10% maker (no rebate at the default tier; can go negative for VIP makers)
   slippage_bps: 5

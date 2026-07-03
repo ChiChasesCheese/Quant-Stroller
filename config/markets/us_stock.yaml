@@ -11,7 +11,9 @@ trading:                          # MarketStructure reads this block; only cn.st
   price_limit_pct: null           # no per-stock daily limit (US uses market-wide circuit breakers)
   lot_size: 1
   tick_size: 0.01
-fees:
-  commission_per_share: 0.0       # Alpaca commission-free
-  commission_min: 0.0
+fees:                             # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
+  taker_bps: 1                    # commission-free, but ~1bp effective half-spread paid when crossing liquid names
+  maker_bps: 0                    # can rest passively at no fee (no retail exchange rebate)
   slippage_bps: 2                 # 0.02%
+  commission_per_share: 0.0       # Alpaca commission-free (market-specific, kept)
+  commission_min: 0.0
