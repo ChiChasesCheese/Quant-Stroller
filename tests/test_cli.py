@@ -112,6 +112,37 @@ def _fake_panels() -> dict[str, pd.DataFrame]:
     return {"close": close, "open": close}
 
 
+def _fake_panels_with_volume() -> dict[str, pd.DataFrame]:
+    # 20-name synthetic with volume so the factor-report command (needs a real cross-section
+    # for the risk model + a liquidity/ADV factor) runs fast and offline.
+    idx = pd.date_range("2018-01-01", periods=600, freq="B", tz="UTC")
+    rng = np.random.default_rng(1)
+    cols = [f"S{i:02d}" for i in range(20)]
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (600, 20)), axis=0), index=idx, columns=cols
+    )
+    volume = pd.DataFrame(rng.uniform(1e5, 1e6, (600, 20)), index=idx, columns=cols)
+    return {"close": close, "open": close, "volume": volume}
+
+
+def test_factor_report_command() -> None:
+    # The Citadel risk layer (F1-F5) surfaced through the CLI on a synthetic panel.
+    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels_with_volume()):
+        result = CliRunner().invoke(cli, ["factor-report"])
+    assert result.exit_code == 0, result.output
+    assert "risk model (ols)" in result.output
+    assert "factor share" in result.output
+    assert "capacity @10% ADV" in result.output
+    assert "transient factor" in result.output
+
+
+def test_factor_report_gls_flag() -> None:
+    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels_with_volume()):
+        result = CliRunner().invoke(cli, ["factor-report", "--fit", "gls", "--lookback", "120"])
+    assert result.exit_code == 0, result.output
+    assert "risk model (gls)" in result.output
+
+
 def test_experiment_end_to_end_on_committed_data() -> None:
     # Runs the built-in 12-1 momentum signal through run_experiment on the committed
     # market_data/ baseline (no network — committed CSVs only) and renders the report.
