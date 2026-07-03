@@ -152,3 +152,52 @@ def test_covariance_reconstructs_and_matches_risk() -> None:
     w = w / w.abs().sum()
     quad = float(w.to_numpy() @ cov.to_numpy() @ w.to_numpy())
     assert fm.risk(w) == pytest.approx(np.sqrt(quad), rel=1e-9)
+
+
+def _hetero_synthetic(seed: int = 0, n_names: int = 150, n_dates: int = 3000):
+    """Like _synthetic but with HETEROSKEDASTIC specific vol: half the names are 10x noisier.
+
+    OLS treats every name equally, so the noisy half inflates the factor-return estimation
+    error (and thus cov(f_hat)); GLS down-weights them by 1/specific-var.
+    """
+    rng = np.random.default_rng(seed)
+    names = [f"N{i:03d}" for i in range(n_names)]
+    dates = pd.date_range("2010-01-01", periods=n_dates, freq="B", tz="UTC")
+    true_fcov = np.array([[0.010**2, 0.3 * 0.010 * 0.006], [0.3 * 0.010 * 0.006, 0.006**2]])
+    f = rng.standard_normal((n_dates, 2)) @ np.linalg.cholesky(true_fcov).T
+    b = np.column_stack([rng.uniform(0.5, 1.5, n_names), rng.uniform(-1, 1, n_names)])
+    spec_vol = np.where(np.arange(n_names) < n_names // 2, 0.005, 0.05)  # half are 10x noisier
+    e = rng.standard_normal((n_dates, n_names)) * spec_vol
+    returns = pd.DataFrame(f @ b.T + e, index=dates, columns=names)
+    exposures = {
+        "f0": pd.DataFrame(np.tile(b[:, 0], (n_dates, 1)), index=dates, columns=names),
+        "f1": pd.DataFrame(np.tile(b[:, 1], (n_dates, 1)), index=dates, columns=names),
+    }
+    return returns, exposures, pd.DataFrame(true_fcov, index=["f0", "f1"], columns=["f0", "f1"])
+
+
+def test_gls_default_is_ols() -> None:
+    returns, exposures, _, _, _ = _synthetic(seed=12)
+    default = FactorModel.fit(returns, exposures)
+    ols = FactorModel.fit(returns, exposures, method="ols")
+    pd.testing.assert_frame_equal(default.factor_returns, ols.factor_returns)
+    pd.testing.assert_frame_equal(default.factor_cov, ols.factor_cov)
+
+
+def test_gls_equals_ols_under_homoskedastic() -> None:
+    # equal specific variance -> GLS weights are uniform -> GLS == OLS.
+    returns, exposures, _, _, _ = _synthetic(seed=13)  # homoskedastic by construction
+    ols = FactorModel.fit(returns, exposures, method="ols")
+    gls = FactorModel.fit(returns, exposures, method="gls")
+    assert np.allclose(gls.factor_cov.to_numpy(), ols.factor_cov.to_numpy(), rtol=0.05, atol=1e-7)
+
+
+def test_gls_reduces_eiv_bias_under_heteroskedasticity() -> None:
+    returns, exposures, true_fcov = _hetero_synthetic(seed=14)
+    ols = FactorModel.fit(returns, exposures, method="ols")
+    gls = FactorModel.fit(returns, exposures, method="gls")
+    tru = true_fcov.to_numpy()
+    ols_err = np.linalg.norm(ols.factor_cov.to_numpy() - tru) / np.linalg.norm(tru)
+    gls_err = np.linalg.norm(gls.factor_cov.to_numpy() - tru) / np.linalg.norm(tru)
+    # GLS down-weights the noisy half -> its factor covariance is closer to the truth.
+    assert gls_err < ols_err

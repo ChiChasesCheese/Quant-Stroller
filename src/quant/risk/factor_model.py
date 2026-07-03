@@ -51,8 +51,9 @@ class FactorModel:
         exposures: Mapping[str, pd.DataFrame],
         *,
         min_names: int | None = None,
+        method: str = "ols",
     ) -> FactorModel:
-        """Estimate factor returns (per-date cross-sectional OLS), ``F`` and ``D``.
+        """Estimate factor returns (per-date cross-sectional regression), ``F`` and ``D``.
 
         Args:
             returns: ``(dates x names)`` period returns.
@@ -60,7 +61,14 @@ class FactorModel:
                 ``returns``'s axes internally.
             min_names: minimum valid names required to run a date's regression; defaults to
                 ``n_factors + 1`` (enough for a residual degree of freedom).
+            method: ``"ols"`` (default) or ``"gls"``. GLS is a two-pass fit — an OLS pass to
+                estimate specific variance, then a WLS pass weighting each name by
+                ``1/specific-var``. GLS is more efficient and cuts the O(1/N) errors-in-variables
+                upward bias in ``cov(f_hat)`` when specific risk is heteroskedastic (the BARRA
+                approach). Under homoskedastic specific risk the two coincide.
         """
+        if method not in ("ols", "gls"):
+            raise ValueError(f"method must be 'ols' or 'gls', got {method!r}")
         factor_names = list(exposures)
         n_factors = len(factor_names)
         if n_factors == 0:
@@ -74,33 +82,43 @@ class FactorModel:
         cube = np.stack([a.to_numpy(dtype=float) for a in aligned], axis=-1)  # T x N x K
         r_mat = returns.to_numpy(dtype=float)  # T x N
 
-        f_rows: dict[pd.Timestamp, np.ndarray] = {}
-        resid = np.full_like(r_mat, np.nan)  # T x N specific returns
-        for t in range(len(dates)):
-            r_t = r_mat[t]
-            b_t = cube[t]  # N x K
-            valid = np.isfinite(r_t) & np.isfinite(b_t).all(axis=1)
-            if int(valid.sum()) < floor:
-                continue
-            b_valid = b_t[valid]
-            r_valid = r_t[valid]
-            # Cross-sectional OLS. (BARRA fits GLS weighted by 1/specific-var — more
-            # efficient and slightly less EIV-biased; a two-pass refinement for later.
-            # cov(f_hat) carries an O(1/N) errors-in-variables upward bias, negligible on
-            # a real 200+ name cross-section.)
-            f_t, *_ = np.linalg.lstsq(b_valid, r_valid, rcond=None)  # K
-            f_rows[dates[t]] = f_t
-            resid[t, valid] = r_valid - b_valid @ f_t
+        def estimate(
+            weights: np.ndarray | None,
+        ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
+            """One pass of per-date cross-sectional regression. ``weights`` (per-name) → WLS."""
+            f_rows: dict[pd.Timestamp, np.ndarray] = {}
+            resid = np.full_like(r_mat, np.nan)  # T x N specific returns
+            for t in range(len(dates)):
+                r_t = r_mat[t]
+                b_t = cube[t]  # N x K
+                valid = np.isfinite(r_t) & np.isfinite(b_t).all(axis=1)
+                if int(valid.sum()) < floor:
+                    continue
+                b_valid = b_t[valid]
+                r_valid = r_t[valid]
+                if weights is None:
+                    f_t, *_ = np.linalg.lstsq(b_valid, r_valid, rcond=None)
+                else:
+                    sw = np.sqrt(weights[valid])  # row-scale => WLS by 1/specific-var
+                    f_t, *_ = np.linalg.lstsq(b_valid * sw[:, None], r_valid * sw, rcond=None)
+                f_rows[dates[t]] = f_t
+                resid[t, valid] = r_valid - b_valid @ f_t  # unweighted residual, for D
+            fr = pd.DataFrame(
+                list(f_rows.values()),
+                index=pd.Index(list(f_rows), name=dates.name),
+                columns=factor_names,
+            )
+            fcov = fr.cov().loc[factor_names, factor_names]
+            spec = pd.DataFrame(resid, index=dates, columns=names).var(ddof=1)
+            return fr, fcov, spec
 
-        factor_returns = pd.DataFrame(
-            list(f_rows.values()),
-            index=pd.Index(list(f_rows), name=dates.name),
-            columns=factor_names,
-        )
-        factor_cov = factor_returns.cov()
-        # Guard the column order (cov preserves it, but be explicit for the numpy path).
-        factor_cov = factor_cov.loc[factor_names, factor_names]
-        specific_var = pd.DataFrame(resid, index=dates, columns=names).var(ddof=1)
+        factor_returns, factor_cov, specific_var = estimate(None)  # OLS pass
+        if method == "gls":
+            # weight each name by 1/specific-var from the OLS pass, then refit (WLS).
+            floor_var = specific_var.replace(0.0, np.nan)
+            floor_var = floor_var.fillna(floor_var.median())
+            w = (1.0 / floor_var).reindex(names).to_numpy(dtype=float)
+            factor_returns, factor_cov, specific_var = estimate(np.nan_to_num(w, nan=0.0))
 
         return cls(
             factor_returns=factor_returns,
