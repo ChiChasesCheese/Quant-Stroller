@@ -1,0 +1,11 @@
+"""Factor risk model, neutralization, attribution — the Citadel-PRD F1/F3 layers.
+
+The machinery between "a signal passed the Deflated-Sharpe gate" and "a book you would
+actually run": decompose returns/risk into factor vs. idiosyncratic, neutralize a signal
+against factors, and attribute realized PnL. See
+``docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md``.
+"""
+
+from quant.risk.factor_model import FactorModel
+
+__all__ = ["FactorModel"]
