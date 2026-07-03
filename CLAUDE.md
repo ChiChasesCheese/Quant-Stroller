@@ -26,6 +26,7 @@ uv run quant symbols
 uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
 uv run quant show -s us.stock.AAPL -n 20
 uv run quant scoreboard                    # honest research record from the experiment ledger
+uv run quant factor-report --fit gls       # Citadel risk layer (F1-F5): risk model + attribution + capacity/decay + transient
 
 # Data: cache-first load, committed baseline, quality audit
 uv run python -m scripts.seed_market_data            # refresh market_data/ baseline (incremental + re-audited)
