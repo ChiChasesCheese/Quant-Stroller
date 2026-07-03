@@ -217,3 +217,4 @@ if tf is not None:                                     # 噪声 → None(样本�
 - **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
 - **瞬态因子已落地(F5)**:`propose_transient_factor` / `residual_returns`(上一节),样本内 PCA + 样本外确认,已 TDD(还原植入驱动、纯噪声不误报)。
 - **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。GLS 两遍拟合、约束优化器的 cvxpy QP 版是后续精修。
+- **端到端示例**:`research/citadel_pipeline_demo.py`(committed US 数据、零网络)把 F1–F5 串起来跑——原始信号 → F2 集成 → F1 中性化(各过闸)→ F3 归因 → F4 容量/衰减 → F5 瞬态因子。诚实结论:大盘 L/S 原始信号净成本后很弱,但机器被验证(中性化后 book 的**因子 PnL≈0**,F5 admit 了一个 OOS 解释 47% 的残差 regime 驱动)。
