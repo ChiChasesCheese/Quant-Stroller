@@ -13,12 +13,16 @@ from quant.model.combine import (
     rolling_ridge,
     rolling_ridge_betas,
 )
+from quant.model.ensemble import combo_weights, ensemble_signals, signal_returns
 
 __all__ = [
+    "combo_weights",
+    "ensemble_signals",
     "equal_weight",
     "ic_weight",
     "ic_weights",
     "rank_ic",
     "rolling_ridge",
     "rolling_ridge_betas",
+    "signal_returns",
 ]
