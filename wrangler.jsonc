@@ -1,11 +1,30 @@
 {
   // Cloudflare 部署配置:把 MkDocs 构建出的静态站(./site)作为静态资源部署。
-  // 配合 CF 后台的 Build command = `pip install mkdocs-material mkdocs-drawio && mkdocs build`,
+  // 配合 CF 后台的 Build command = `uv run --extra docs mkdocs build`(CF 已自带 uv),
   // 以及已有的 Deploy command = `npx wrangler deploy`。无需 API secret。
-  // ⚠ mkdocs.yml 每加一个 plugin,这里的 Build command 就要同步加对应 pip 包,否则 CF 构建报未知插件、全站部署失败。
+  // ✅ 文档依赖(mkdocs-material / mkdocs-drawio / 未来插件)只维护在 pyproject.toml 的 [docs] extra,
+  //    `--extra docs` 会自动装齐 —— 加插件不用再动 CF 后台命令(和 CI 的 docs job 同款命令)。
   "name": "quant-stroller-2-the-moon",
   "compatibility_date": "2025-01-01",
   "assets": {
     "directory": "./site"
+  },
+  // Observability:把 CF 后台配置固化进文件,跨部署一致、消掉"update your config"提示。
+  // 本 Worker 是纯静态资源站(无自定义代码),observability 价值有限;此处仅开 logs(记录资源请求)、
+  // 关 traces。要完全关掉就把 logs.enabled 也设为 false。
+  "observability": {
+    "enabled": false,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": false,
+      "persist": true,
+      "head_sampling_rate": 1
+    }
   }
 }

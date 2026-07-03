@@ -6,13 +6,12 @@
 
 Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → Settings → Build**:
 
-- **Build command** 设为:
+- **Build command** 设为(**一劳永逸版**,CF 构建环境已自带 `uv`):
   ```
-  pip install mkdocs-material mkdocs-drawio && mkdocs build
+  uv run --extra docs mkdocs build
   ```
-  (如果 `pip` 不在 PATH,用 `python -m pip install mkdocs-material mkdocs-drawio && mkdocs build`;或用项目自带的、会自动装全部 docs 依赖的:`uv sync --extra docs && uv run mkdocs build`)
-
-  > ⚠ **每给 `mkdocs.yml` 加一个 plugin,就要在这条 Build command 里同步加对应的 pip 包**(如 `mkdocs-drawio`),否则 CF 构建会因"未知插件"失败、**整站部署挂掉**。想一劳永逸就改用上面 `uv sync --extra docs` 那条 —— 依赖只维护在 `pyproject.toml` 的 `docs` extra,后台命令不用再动。
+  这条会从 `pyproject.toml` 的 `[docs]` extra 自动装齐 `mkdocs-material` + `mkdocs-drawio` + 未来任何插件 —— **加插件只改 `pyproject.toml`,永远不用再动 CF 后台命令**。和 CI 的 docs job 同款命令,CI 绿就等于这条能构建。
+  (退路:若哪天 CF 环境没有 uv,用 `pip install mkdocs-material mkdocs-drawio && mkdocs build`,但那样每加一个 plugin 就得在这条命令里同步加对应 pip 包,否则 mkdocs 报"未知插件"、**整站部署挂掉**。)
 - **Deploy command** 保持:`npx wrangler deploy`(已是)
 - 保存后 **Retry / Create deployment** 重跑一次。
 
@@ -24,9 +23,9 @@ Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → S
 
 ## 本地预览(不部署也能看)
 ```bash
-uv sync --extra docs
-uv run mkdocs serve     # http://127.0.0.1:8000
+uv run --extra docs mkdocs serve     # http://127.0.0.1:8000
 ```
+> ⚠ `--extra docs` 会把本地 `.venv` 同步成"base + docs"、**卸掉 dev/backtest/app 等 extra**。预览完想跑测试,记得恢复:`uv sync --extra dev --extra backtest --extra app`。
 
 ## 备注
 - 不再用 GitHub Pages(私有仓 + 免费 plan 不支持),也不用 GitHub Action 部署 —— CF 原生构建直接搞定,零 secret。
