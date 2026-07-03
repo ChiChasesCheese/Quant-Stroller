@@ -59,6 +59,21 @@ def main() -> None:
             f"MaxDD {100 * m.max_drawdown:.0f}% DSR {g.severity.value} signif {hr.significant}"
         )
         print("   ", "  ".join(f"{y}:{100 * v:+.0f}%" for y, v in yr.items()))
+        if name == "LEVEL":
+            # 4th-leg check: correlation with the confirmed zoo sleeve + 50/50 blend
+            from pathlib import Path
+
+            zoo = pd.read_parquet(Path("research/data_cache") / "cn_zoo_books_zz1000.parquet")[
+                "lo_excess_20bps"
+            ].dropna()
+            zoo.index = pd.DatetimeIndex(zoo.index).tz_localize(None)
+            both = pd.DataFrame({"pead": ex, "zoo": zoo}).dropna()
+            rho = both.corr().iloc[0, 1]
+            blend = 0.5 * both["pead"] + 0.5 * both["zoo"]
+            bm = compute_metrics((1 + blend).cumprod(), periods_per_year=252)
+            zm = compute_metrics((1 + both["zoo"]).cumprod(), periods_per_year=252)
+            print(f"    rho(pead, zoo) = {rho:+.2f} | zoo-alone Sharpe {zm.sharpe:+.2f} "
+                  f"| 50/50 blend Sharpe {bm.sharpe:+.2f} ({len(both)}d)")
 
 
 if __name__ == "__main__":
