@@ -1,0 +1,60 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="four-seams" name="four-seams">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="四大 seam(扩展点):换一个实现,永不触碰上层" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="14" width="700" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="upper" value="上层:CLI · Streamlit · Prefect flow · 回测引擎(只依赖下面四个 ABC 接口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="930" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="ds" value="DataSource&#10;data/base.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="140" width="215" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="fa" value="Factor&#10;alpha/base.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="268" y="140" width="215" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="st" value="Strategy&#10;strategy/base.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="506" y="140" width="215" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="br" value="BaseBroker&#10;broker/base.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="744" y="140" width="215" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="dsr" value="fetch_bars() → DataFrame&#10;[ts,open,high,low,close,volume]" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="198" width="215" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="far" value="从 bars 算出一列信号" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="268" y="198" width="215" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="str" value="发出进/出场信号(引擎无关)" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="506" y="198" width="215" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="brr" value="submit / cancel / positions / account" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="744" y="198" width="215" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="ds1" value="YFinanceSource · YahooChartSource&#10;CCXTSource · CNStockSource" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="250" width="215" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="fa1" value="low_vol_long · residual_momentum&#10;52w-high · PEAD · Alpha101/GTJA191" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="268" y="250" width="215" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="st1" value="MA-cross · ichiV1(freqtrade 移植)&#10;cross-section L/S · ExitPolicy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="506" y="250" width="215" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="br1" value="PaperBroker · AlpacaBroker&#10;CCXTBroker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="744" y="250" width="215" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="key" value="Symbol(market · kind · code) 是通用键&#10;例:us.stock.AAPL · crypto.spot.BTC/USDT · cn.stock.000001.XSHE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="360" width="930" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="disp" value="按 market 前缀分发:ingest.default_source_for() 选 DataSource · BrokerRouter.for_symbol() 选 Broker&#10;加一个市场 = 加一个 yaml + 一个 Symbol 前缀,Strategy/Alpha/Backtest 零改动" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="440" width="930" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="key" target="ds1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="eb" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=none;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="key" target="br1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

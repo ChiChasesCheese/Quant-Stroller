@@ -2,6 +2,8 @@
 
 > 精确版。每个箭头都对应真实代码;签名直接抄自源文件。重点:**这个仓库曾有两套并行的数据流;它们现在已被 adapter 桥接成同一条研究主干。** 看清这一点是理解后面所有优化的前提。
 
+![layer-dataflow](../diagrams/layer-dataflow.drawio)
+
 ## 通用键:Symbol
 
 一切以 `Symbol(market, kind, code)` 为键(`core/symbols.py`),从 `<market>.<kind>.<code>` 字符串解析:`us.stock.AAPL`、`crypto.spot.BTC/USDT`。每一层都按 `symbol.market` 前缀分派 —— `BrokerRouter.for_symbol()` 选 broker,`ingest.default_source_for()` 选 DataSource。**这是整个系统的"主键",是少数贯穿所有层的好抽象。**

@@ -1,0 +1,48 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="layer-dataflow" name="layer-dataflow">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="990" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="分层数据流:上层按 market 分发,底层实现可换" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="700" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="entry" value="CLI · Streamlit 仪表盘 · Prefect flow(入口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="30" y="50" width="910" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="strat" value="Strategy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="140" width="170" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="fac" value="Factor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="140" width="150" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="dsrc" value="DataSource" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="140" width="170" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="store" value="DuckDBStore / CsvBarStore / ParquetStore&#10;(BarStore 协议:coverage/read/write)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="740" y="135" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="engines" value="回测引擎(从 store 读)&#10;VectorEngine(闸门) · NautilusEngine(e2e)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="740" y="270" width="220" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="router" value="BrokerRouter&#10;按 symbol.market 路由" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="290" width="170" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="risk" value="RiskManager&#10;黑名单 + 仅 BUY 的总敞口上限" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="30" y="400" width="240" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="brokers" value="PaperBroker · AlpacaBroker · CCXTBroker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="300" y="292" width="380" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="entry" target="strat"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="strat" target="fac"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="reads" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="fac" target="dsrc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="writes" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="dsrc" target="store"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="读" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="store" target="engines"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="strat" target="router"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="按 market 路由" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="router" target="brokers"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="BUY 前拦截" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="risk" target="router"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

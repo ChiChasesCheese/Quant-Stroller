@@ -1,0 +1,39 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="two-gate-funnel" name="two-gate-funnel">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="440" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="双闸漏斗:confirmed = 统计真 AND 执行活(true AND true)" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="12" width="760" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="cands" value="候选策略&#10;(N 个想法)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="30" y="120" width="150" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="gate1" value="① 研究闸 · VectorEngine&#10;「统计上是真的吗?」&#10;purged-CV · DSR · PBO · 反截断&#10;(本仓库差异化,别家没有)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="110" width="220" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="gate2" value="② e2e 闸 · NautilusEngine&#10;「扛得住真实执行吗?」&#10;真实成交 · 滑点 · 佣金" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="110" width="220" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="conf" value="confirmed ✓&#10;= research AND execution" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="130" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="rej1" value="REJECT&#10;统计不显著 / PBO 高" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="225" y="290" width="210" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="rej2" value="REJECT&#10;扣真实成本后死" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="485" y="290" width="210" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="quant.experiment.promote([Candidate(...)]) 把这条漏斗写成代码:研究幸存者再过 e2e 闸,两闸都过才算 confirmed。Nautilus 没有 purged-CV/DSR/PBO — 那是我们独有的。" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=12;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="370" width="910" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="cands" target="gate1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="幸存者" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gate1" target="gate2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="两闸都过" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gate2" target="conf"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="gate1" target="rej1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="gate2" target="rej2"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

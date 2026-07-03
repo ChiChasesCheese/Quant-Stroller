@@ -2,6 +2,8 @@
 
 > `quant.experiment` 包的接口速查。语义/动机见 [为什么回测会撒谎](../concepts/why-backtests-lie.md),用法见 [跑一个实验](../guides/run-an-experiment.md)。
 
+![two-gate-funnel](../diagrams/two-gate-funnel.drawio)
+
 ## `quant.experiment.harness`
 
 ```python
