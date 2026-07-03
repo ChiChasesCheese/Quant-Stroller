@@ -190,6 +190,23 @@ print(s["factor_share"])                      # 有多少收益来自因子暴�
 - 约定:`held = weights.shift(1)`,所以 `factor + specific == total` **按构造精确成立**;首日 PnL = 0(此前无持仓,无前瞻)。
 - `PnlAttribution(total, factor, specific, by_factor)`;`summary()` 给累计与 `factor_share`。
 
+## 瞬态因子探测(regime driver,F5)
+
+因子集不该是静态的。当一个**新的共同驱动**冒出来(如某次 regime 切换),`quant.risk.propose_transient_factor` 在**残差(特异收益)**里找它:取样本内残差的**主成分**作为候选方向(现有因子没抓到的共同驱动),但**只在它于样本外解释的方差显著高于随机方向(`1/n` 基准)时才纳入**——"样本内拟合方向、样本外确认"正是防止 PCA 在噪声里"发现"结构的关键。
+
+```python
+from quant.risk import propose_transient_factor, residual_returns
+
+resid = residual_returns(returns, fm)                 # 特异收益(复用 neutralize_panel,无截距)
+tf = propose_transient_factor(returns, fm, name="regime", split=0.6, min_oos_ratio=2.5)
+if tf is not None:                                     # 噪声 → None(样本外没顶住)
+    fm2 = FactorModel.fit(returns, {**dict(fm.exposures), tf.name: tf.exposures})  # 扩进风险模型
+    print(tf.oos_explained, tf.baseline)              # 样本外解释比例 vs 随机基准
+```
+
+- `residual_returns(returns, model)`:把模型已知因子投影掉的特异收益。
+- `propose_transient_factor(...) -> TransientFactor | None`:`TransientFactor(name, exposures, loadings, oos_explained, baseline)`;`exposures` 直接可喂 `FactorModel`/`factor_neutralize`。已 TDD(能还原植入的驱动 cosine>0.8、**纯噪声返回 None**、可再拟合)。
+
 ## 边界与后续
 
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
@@ -197,5 +214,6 @@ print(s["factor_share"])                      # 有多少收益来自因子暴�
 - **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
 - **暴露构造器已落地**:`style_exposures` / `sector_dummies`(上面),因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。
 - **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
-- **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上一节),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
-- **后续(PRD)**:F2 弱信号集成层、F4 容量·换手·衰减 promotion、F5 瞬态因子。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。
+- **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
+- **瞬态因子已落地(F5)**:`propose_transient_factor` / `residual_returns`(上一节),样本内 PCA + 样本外确认,已 TDD(还原植入驱动、纯噪声不误报)。
+- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。GLS 两遍拟合、约束优化器的 cvxpy QP 版是后续精修。
