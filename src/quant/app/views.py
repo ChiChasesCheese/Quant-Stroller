@@ -1,0 +1,153 @@
+"""Pure computation behind the Streamlit dashboard — testable without a browser.
+
+The dashboard is a THIN rendering shell; every number/series it shows is produced here so the
+logic is unit-tested (``tests/test_app_views.py``) and reusable from notebooks. Two labs:
+
+* :func:`factor_lab` — the F1/F3/F4/F5 story on one panel: risk model -> factor-neutralized
+  momentum book -> PnL attribution (factor vs specific) -> deployability -> transient factor.
+* :func:`ensemble_lab` — F2 + the constrained optimizer: raw signals -> causal min-variance
+  blend -> equity curves -> a factor/dollar-neutral target book for the latest date.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.experiment.capacity import decay_gate, deployability_metrics
+from quant.model.ensemble import blend_weights, ensemble_signals, signal_returns
+from quant.risk import (
+    FactorModel,
+    attribute_pnl,
+    factor_neutralize,
+    optimize_portfolio,
+    propose_transient_factor,
+    style_exposures,
+)
+
+_MOM_SKIP = 21  # the "1" in 12-1 momentum: skip the reversal month
+
+
+def momentum_ls_book(
+    close: pd.DataFrame, *, lookback: int = 252, frac: float = 0.2
+) -> pd.DataFrame:
+    """Dollar-neutral 12-1 momentum: long top / short bottom ``frac``, gross-normalized."""
+    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
+    mom = close.shift(skip) / close.shift(int(lookback)) - 1.0
+    k = (mom.notna().sum(axis=1) * frac).round().clip(lower=1)
+    hi = mom.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+    lo = mom.rank(axis=1, ascending=True).le(k, axis=0).astype(float)
+    book = (hi - lo) / 2.0
+    return book.div(book.abs().sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def reversal_ls_book(close: pd.DataFrame, *, window: int = 21, frac: float = 0.2) -> pd.DataFrame:
+    """Dollar-neutral 1-month reversal: long losers / short winners."""
+    rev = -(close / close.shift(window) - 1.0)
+    k = (rev.notna().sum(axis=1) * frac).round().clip(lower=1)
+    hi = rev.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+    lo = rev.rank(axis=1, ascending=True).le(k, axis=0).astype(float)
+    book = (hi - lo) / 2.0
+    return book.div(book.abs().sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+
+def factor_lab(
+    close: pd.DataFrame,
+    *,
+    volume: pd.DataFrame | None = None,
+    fit: str = "ols",
+    lookback: int = 252,
+) -> dict[str, object]:
+    """The F1/F3/F4/F5 story on one close panel, packaged for rendering.
+
+    Returns ``factor_names``, ``factor_cov`` (for a heatmap), ``attribution_cum`` (cumulative
+    total/factor/specific PnL series), ``summary`` (incl. ``factor_share``), ``by_factor``
+    (cumulative per-factor PnL), ``deployability`` + ``decay_gate``, and ``transient``.
+    """
+    returns = close.pct_change(fill_method=None)
+    exposures = style_exposures(close, volume=volume)
+    fm = FactorModel.fit(returns, exposures, method=fit)
+
+    book = momentum_ls_book(close, lookback=lookback)
+    neutral = factor_neutralize(exposures)(book, {"close": close})
+
+    attr = attribute_pnl(neutral, returns, fm)
+    attribution_cum = pd.DataFrame(
+        {
+            "total": attr.total.cumsum(),
+            "factor": attr.factor.cumsum(),
+            "specific": attr.specific.cumsum(),
+        }
+    )
+
+    bundle: dict[str, pd.DataFrame] = {"close": close}
+    if volume is not None:
+        bundle["volume"] = volume
+    dep = deployability_metrics(neutral, bundle)
+    book_ret = signal_returns({"b": neutral}, returns)["b"]
+
+    tf = propose_transient_factor(returns, fm, name="regime")
+    transient = (
+        None
+        if tf is None
+        else {"name": tf.name, "oos_explained": tf.oos_explained, "baseline": tf.baseline}
+    )
+
+    return {
+        "factor_names": fm.factor_names,
+        "factor_cov": fm.factor_cov,
+        "attribution_cum": attribution_cum,
+        "by_factor": attr.by_factor.cumsum(),
+        "summary": attr.summary(),
+        "deployability": dep,
+        "decay_gate": decay_gate(book_ret).severity.value,
+        "transient": transient,
+        "neutral_book": neutral,
+        "n_names": close.shape[1],
+        "start": close.index[0],
+        "end": close.index[-1],
+    }
+
+
+def ensemble_lab(
+    close: pd.DataFrame,
+    *,
+    volume: pd.DataFrame | None = None,
+    lookback: int = 252,
+    window: int = 252,
+    max_position: float = 0.05,
+) -> dict[str, object]:
+    """F2 + optimizer: blend raw signals into one book, then a neutral target for "today".
+
+    Returns ``equity`` (cumulative-return curves per signal + combo), ``blend_weights`` (the
+    causal cross-signal weights), ``book`` (the blended weight panel), and ``target_weights``
+    (the optimizer's factor/dollar-neutral book for the latest date, capped per name).
+    """
+    returns = close.pct_change(fill_method=None)
+    signals = {
+        "mom_12_1": momentum_ls_book(close, lookback=lookback),
+        "reversal_1m": reversal_ls_book(close),
+    }
+    min_periods = max(20, window // 4)
+    book = ensemble_signals(
+        signals, returns, method="min_variance", window=window, min_periods=min_periods
+    )
+    cw = blend_weights(
+        signals, returns, method="min_variance", window=window, min_periods=min_periods
+    )
+
+    sr = signal_returns({**signals, "combo": book}, returns)
+    equity = (1.0 + sr.fillna(0.0)).cumprod()
+
+    fm = FactorModel.fit(returns, style_exposures(close, volume=volume))
+    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
+    alpha = (close.shift(skip) / close.shift(int(lookback)) - 1.0).iloc[-1]
+    target = optimize_portfolio(alpha, fm, gross=1.0, max_position=max_position, iters=200)
+
+    return {
+        "equity": equity,
+        "blend_weights": cw,
+        "book": book,
+        "target_weights": target,
+        "max_position": max_position,
+    }

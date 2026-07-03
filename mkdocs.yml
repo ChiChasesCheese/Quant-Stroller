@@ -38,6 +38,7 @@ nav:
       - 研究纪律+资金分配(API/类定义): architecture/citadel-research-and-sizing.md
       - 框架蓝图 PRD: architecture/citadel-framework-prd.md
       - TODO 接续清单: architecture/citadel-framework-todo.md
+      - Citadel 风险层(F1–F5)接缝: architecture/risk-layer.md
       - 和主流框架的差异: architecture/vs-mainstream.md
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
       - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
@@ -51,6 +52,8 @@ nav:
       - 指标(公式+怎么读): reference/metrics.md
       - 回测与绩效指标大全: reference/backtest-metrics.md
       - 实验框架 API: reference/experiment-framework.md
+      - 因子风险模型 API: reference/factor-risk-model.md
+      - 弱信号集成 API: reference/signal-ensembling.md
       - 策略家族图谱: reference/strategy-families.md
       - 公开 alpha 因子库(归档): reference/public-alpha-libraries.md
       - 多空·中性·自融资: concepts/long-short-and-neutral.md
@@ -66,6 +69,7 @@ nav:
           - 交易成本与价格的真相: deep/costs-and-prices.md
           - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
           - 慢定方向+快做日内: deep/slow-fast-layering.md
+          - 因子、风险,与只押特异赌注: deep/factor-risk-and-idiosyncratic-alpha.md
       - 100 个量化方向:
           - 总览: catalog/index.md
           - "1 · 趋势与动量": catalog/01-momentum-trend.md

@@ -1,0 +1,128 @@
+"""Spec for causal style/sector factor-exposure builders (Citadel-PRD F1).
+
+The factor risk model (:class:`quant.risk.FactorModel`) and the neutralizer
+(:func:`quant.risk.factor_neutralize`) both need a design matrix of *exposures* — how much
+each name loads on each style/sector factor. These builders produce that from data we already
+have (close, optionally volume, a sector map), strictly causally: an exposure on date ``t``
+uses only information available at ``t`` (backward rolling windows + shifts), so it composes
+with the truncation gate. Style exposures are cross-sectionally z-scored so they are
+comparable and the regression is well-scaled.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.risk.exposures import sector_dummies, style_exposures
+
+
+def _prices(seed: int = 0, n_names: int = 50, n_dates: int = 800):
+    rng = np.random.default_rng(seed)
+    names = [f"N{i:02d}" for i in range(n_names)]
+    dates = pd.date_range("2015-01-01", periods=n_dates, freq="B", tz="UTC")
+    steps = rng.standard_normal((n_dates, n_names)) * 0.012
+    close = pd.DataFrame(100.0 * np.exp(np.cumsum(steps, axis=0)), index=dates, columns=names)
+    volume = pd.DataFrame(rng.uniform(1e5, 1e6, (n_dates, n_names)), index=dates, columns=names)
+    return close, volume
+
+
+def test_raw_momentum_is_12_1_and_causal() -> None:
+    close, _ = _prices()
+    ex = style_exposures(close, standardize=False)
+    expected = close.shift(21) / close.shift(252) - 1.0
+    pd.testing.assert_frame_equal(ex["momentum"], expected, check_names=False)
+
+
+def test_raw_volatility_matches_trailing_std() -> None:
+    close, _ = _prices(seed=1)
+    ex = style_exposures(close, standardize=False, vol_window=60)
+    expected = close.pct_change(fill_method=None).rolling(60).std()
+    pd.testing.assert_frame_equal(ex["volatility"], expected, check_names=False)
+
+
+def test_beta_recovers_a_known_loading() -> None:
+    # Build returns with a controlled market beta: name k has r = k-th loading * market + noise.
+    rng = np.random.default_rng(3)
+    n_dates = 900
+    dates = pd.date_range("2015-01-01", periods=n_dates, freq="B", tz="UTC")
+    mkt = rng.standard_normal(n_dates) * 0.01
+    betas = np.array([0.5, 1.0, 2.0])
+    names = ["LO", "MID", "HI"]
+    noise = rng.standard_normal((n_dates, 3)) * 0.002
+    r = betas[None, :] * mkt[:, None] + noise
+    close = pd.DataFrame(100.0 * np.exp(np.cumsum(r, axis=0)), index=dates, columns=names)
+    ex = style_exposures(close, standardize=False, beta_window=252)
+    # last-date beta exposure should be close to the true loadings.
+    last = ex["beta"].iloc[-1]
+    assert last["HI"] > last["MID"] > last["LO"]
+    assert abs(last["HI"] - 2.0) < 0.4
+    assert abs(last["LO"] - 0.5) < 0.4
+
+
+def test_standardized_exposures_are_zscored_per_date() -> None:
+    close, _ = _prices(seed=2)
+    ex = style_exposures(close)  # standardize=True by default
+    mom = ex["momentum"]
+    # on a fully-populated late date, the cross-section is ~ mean 0, std 1.
+    row = mom.iloc[-1].dropna()
+    assert abs(float(row.mean())) < 1e-6
+    assert abs(float(row.std(ddof=0)) - 1.0) < 0.2
+
+
+def test_liquidity_present_only_with_volume() -> None:
+    close, volume = _prices(seed=4)
+    assert "liquidity" not in style_exposures(close, standardize=False)
+    ex = style_exposures(close, volume=volume, standardize=False)
+    assert "liquidity" in ex
+    # log dollar-volume is finite on late dates.
+    assert np.isfinite(ex["liquidity"].iloc[-1].to_numpy()).all()
+
+
+def test_exposures_are_truncation_causal() -> None:
+    close, volume = _prices(seed=5)
+    full = style_exposures(close, volume=volume)
+    trunc = style_exposures(close.iloc[:-40], volume=volume.iloc[:-40])
+    # every exposure's early rows are byte-identical whether or not the future exists.
+    for key, panel in trunc.items():
+        pd.testing.assert_frame_equal(panel, full[key].iloc[: len(panel)], check_names=False)
+
+
+def test_sector_dummies_are_one_hot() -> None:
+    close, _ = _prices(seed=6, n_names=6, n_dates=10)
+    sector_map = {
+        "N00": "tech",
+        "N01": "tech",
+        "N02": "energy",
+        "N03": "energy",
+        "N04": "health",
+        "N05": "health",
+    }
+    dummies = sector_dummies(sector_map, close.index, close.columns)
+    assert set(dummies) == {"sector_tech", "sector_energy", "sector_health"}
+    # exactly one sector is 1 for each name on each date.
+    stacked = sum(d for d in dummies.values())
+    assert np.allclose(stacked.to_numpy(), 1.0)
+    assert dummies["sector_tech"]["N00"].iloc[0] == 1.0
+    assert dummies["sector_tech"]["N02"].iloc[0] == 0.0
+
+
+def test_style_exposures_feed_factor_model_and_neutralize() -> None:
+    from quant.risk import FactorModel, factor_neutralize
+
+    close, volume = _prices(seed=7)
+    ex = style_exposures(close, volume=volume)
+    returns = close.pct_change(fill_method=None)
+    fm = FactorModel.fit(returns, ex)
+    assert list(fm.factor_cov.index) == list(ex)
+    # a book neutralized against these real exposures has ~zero net exposure to each.
+    w = pd.DataFrame(
+        np.random.default_rng(8).standard_normal(close.shape),
+        index=close.index,
+        columns=close.columns,
+    )
+    book = factor_neutralize(ex)(w, {"close": close})
+    late = book.index[-1]
+    for panel in ex.values():
+        net = float((book.loc[late] * panel.loc[late].fillna(0.0)).sum())
+        assert abs(net) < 1e-6

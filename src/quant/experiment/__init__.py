@@ -18,6 +18,9 @@ One import for the whole gated-research workflow:
 - ``probabilistic_sharpe_ratio`` / ``expected_max_sharpe`` — the underlying DSR statistics.
 - ``promote`` / ``Candidate`` / ``confirmed`` — the dual-gate funnel: research survivors
   (this toolkit) are re-tested through the NautilusEngine execution gate; ``true AND true``.
+- ``annual_turnover`` / ``capacity_usd`` / ``sharpe_decay`` / ``decay_gate`` /
+  ``deployability_metrics`` — the capital-allocator axis (turnover / capacity / OOS decay)
+  attached to every ``PromotionResult``.
 
 These implement the Bailey/Borwein/López de Prado/Zhu and Harvey-Liu multiple-testing line;
 see ``docs/concepts/multiple-testing.md``.
@@ -26,6 +29,14 @@ see ``docs/concepts/multiple-testing.md``.
 from __future__ import annotations
 
 from quant.experiment.book import BookResult, book_diversification_gate, gate_book
+from quant.experiment.capacity import (
+    annual_turnover,
+    capacity_usd,
+    decay_gate,
+    deployability_metrics,
+    rolling_sharpe,
+    sharpe_decay,
+)
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
@@ -69,11 +80,15 @@ __all__ = [
     "HonestyReport",
     "PromotionResult",
     "ReconcileResult",
+    "annual_turnover",
     "best",
     "book_diversification_gate",
     "breakeven_sharpe",
+    "capacity_usd",
     "combinatorial_purged_split",
     "confirmed",
+    "decay_gate",
+    "deployability_metrics",
     "expected_max_sharpe",
     "gate_book",
     "haircut_sharpe",
@@ -91,9 +106,11 @@ __all__ = [
     "reconcile",
     "reconstruct_cpcv_paths",
     "record",
+    "rolling_sharpe",
     "run_experiment",
     "scoreboard",
     "sharpe_annualization_factor",
+    "sharpe_decay",
     "sweep",
     "sweep_and_pbo",
 ]

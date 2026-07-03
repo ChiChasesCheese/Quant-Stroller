@@ -26,6 +26,8 @@ uv run quant symbols
 uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
 uv run quant show -s us.stock.AAPL -n 20
 uv run quant scoreboard                    # honest research record from the experiment ledger
+uv run quant factor-report --fit gls       # Citadel risk layer (F1-F5): risk model + attribution + capacity/decay + transient
+uv run quant factor-report --ensemble      # + F2 blend (mom+reversal) and the optimizer's neutral target book
 
 # Data: cache-first load, committed baseline, quality audit
 uv run python -m scripts.seed_market_data            # refresh market_data/ baseline (incremental + re-audited)
@@ -44,7 +46,8 @@ uv run quant ingest -s crypto.spot.BTC/USDT -t 1m --start 2026-06-24   # routes 
 uv run quant ingest -s us.stock.AAPL -t 1m --start 2026-06-24
 # 1m depth ~120d (forward-accumulate / use 5m/1h for deeper); intraday is NOT committed to git
 
-# Apps
+# Apps — the dashboard is a six-tab research console (行情/因子风险实验室/集成+优化器/记分板/宏观/研究结论);
+# all research tabs run offline on the committed baseline via the TESTED pure layer quant.app.views
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
 

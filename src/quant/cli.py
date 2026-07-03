@@ -31,35 +31,18 @@ _MOM_SKIP = 21
 def _load_us_stock_panels(
     root: Path | str | None = None, timeframe: str = "1d"
 ) -> dict[str, pd.DataFrame]:
-    """Assemble close/open panels from the committed CsvBarStore baseline (no network).
+    """Committed-baseline panels for the offline commands (shared with the dashboard).
 
-    Reads every ``us/stock/<code>`` series already persisted under ``market_data/``
-    and pivots them into ``(date x ticker)`` close and open panels. This only touches
-    committed CSVs — it never fetches — so the ``experiment`` command is fully offline.
+    Thin wrapper over :func:`quant.data.baseline.load_us_stock_panels` that keeps the
+    missing-data failure a ClickException. (Kept as a module-level name so tests can patch
+    ``quant.cli._load_us_stock_panels``.)
     """
-    import pandas as pd
+    from quant.data.baseline import load_us_stock_panels
 
-    from quant.data.storage.csv_store import CsvBarStore
-
-    store = CsvBarStore(root=root)
-    stock_dir = Path(store.root) / "us" / "stock"
-    closes: dict[str, pd.Series] = {}
-    opens: dict[str, pd.Series] = {}
-    if stock_dir.is_dir():
-        for code_dir in sorted(p for p in stock_dir.iterdir() if p.is_dir()):
-            sym = Symbol(market="us", kind="stock", code=code_dir.name)
-            bars = store.read_bars(sym, timeframe)
-            if bars.empty:
-                continue
-            indexed = bars.set_index("ts")
-            closes[code_dir.name] = indexed["close"]
-            opens[code_dir.name] = indexed["open"]
-    if not closes:
-        raise click.ClickException(f"No committed us.stock bars under {stock_dir}")
-    return {
-        "close": pd.concat(closes, axis=1).sort_index(),
-        "open": pd.concat(opens, axis=1).sort_index(),
-    }
+    try:
+        return load_us_stock_panels(root=root, timeframe=timeframe)
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 def _parse_date(s: str) -> datetime:
@@ -364,6 +347,111 @@ def book(window: int, max_weight: float, ledger: str | None) -> None:
     )
     for g in res.gates:
         click.echo(f"  gate {g.name:16s}: {g.severity.value:4s} - {g.message}")
+
+
+@cli.command("factor-report")
+@click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
+@click.option(
+    "--fit",
+    type=click.Choice(["ols", "gls"]),
+    default="ols",
+    show_default=True,
+    help="Risk-model fit",
+)
+@click.option(
+    "--ensemble/--no-ensemble",
+    default=False,
+    show_default=True,
+    help="Also blend momentum+reversal (F2) and print the optimizer's neutral target book",
+)
+def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
+    """The Citadel risk layer (F1-F5) on the committed us.stock baseline (no network).
+
+    Builds style/sector exposures + a factor risk model, factor-neutralizes a 12-1 momentum
+    L/S book, and reports: PnL attribution (factor vs specific), deployability (capacity /
+    turnover / decay), and whether a transient factor is hiding in the residuals. With
+    ``--ensemble``, additionally blends momentum+reversal into one book (F2, causal
+    min-variance) and prints the constrained optimizer's factor/dollar-neutral target weights.
+    """
+    import numpy as np
+
+    from quant.data.liquidity import dollar_volume
+    from quant.experiment.capacity import annual_turnover, capacity_usd, decay_gate, sharpe_decay
+    from quant.model.ensemble import signal_returns
+    from quant.risk import (
+        FactorModel,
+        attribute_pnl,
+        factor_neutralize,
+        propose_transient_factor,
+        style_exposures,
+    )
+
+    panels = _load_us_stock_panels()
+    close = panels["close"]
+    volume = panels.get("volume")
+    returns = close.pct_change(fill_method=None)
+    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
+
+    exposures = style_exposures(close, volume=volume)
+    fm = FactorModel.fit(returns, exposures, method=fit)
+    click.echo(
+        f"universe {close.shape[1]} names, {close.index[0].date()} -> {close.index[-1].date()}"
+    )
+    click.echo(f"risk model ({fit}): factors = {fm.factor_names}\n")
+
+    # 12-1 momentum, dollar-neutral top/bottom quintile L/S.
+    mom = close.shift(skip) / close.shift(int(lookback)) - 1.0
+    k = (mom.notna().sum(axis=1) * 0.2).round().clip(lower=1)
+    hi = mom.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
+    lo = mom.rank(axis=1, ascending=True).le(k, axis=0).astype(float)
+    book = (hi - lo) / 2.0
+    book = book.div(book.abs().sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+    neutral = factor_neutralize(exposures)(book, {"close": close})
+
+    attr = attribute_pnl(neutral, returns, fm).summary()
+    click.echo("PnL attribution (factor-neutral momentum book):")
+    click.echo(
+        f"  factor {attr['factor']:+.3f} | specific {attr['specific']:+.3f} | total {attr['total']:+.3f}"
+    )
+    click.echo(f"  factor share = {attr['factor_share']:.1%} (lower = purer stock-picking)\n")
+
+    r = signal_returns({"b": neutral}, returns)["b"]
+    dk = sharpe_decay(r)
+    click.echo("deployability:")
+    click.echo(f"  annual one-way turnover = {annual_turnover(neutral):.1f}x")
+    if volume is not None:
+        adv = dollar_volume(close, volume).rolling(60).mean()
+        click.echo(f"  capacity @10% ADV       = ${capacity_usd(neutral, adv):,.0f}")
+    click.echo(
+        f"  Sharpe decay {dk['first_half_sharpe']:+.2f} -> {dk['second_half_sharpe']:+.2f}"
+        f"  gate={decay_gate(r).severity.value}\n"
+    )
+
+    tf = propose_transient_factor(returns, fm, name="regime")
+    if tf is None:
+        click.echo("transient factor: none admitted (no persistent residual driver OOS)")
+    else:
+        click.echo(
+            f"transient factor 'regime': OOS explained {tf.oos_explained:.1%} "
+            f"vs baseline {tf.baseline:.1%}"
+        )
+
+    if ensemble:
+        from typing import cast
+
+        from quant.app.views import ensemble_lab
+
+        ens = ensemble_lab(close, volume=volume, lookback=int(lookback))
+        eq = cast("pd.DataFrame", ens["equity"])
+        click.echo("\nF2 ensemble (momentum + reversal, causal min-variance blend):")
+        for col in eq.columns:
+            click.echo(f"  {col:<14} cumulative return {eq[col].iloc[-1] - 1.0:+.1%}")
+        tw = cast("pd.Series", ens["target_weights"])
+        top = tw.reindex(tw.abs().sort_values(ascending=False).head(10).index)
+        click.echo("\noptimizer target book (latest date, factor+dollar neutral, |w|<=5%):")
+        for name_, w_ in top.items():
+            click.echo(f"  {name_:<8} {w_:+.3f}")
+        click.echo(f"  sum(w) = {tw.sum():+.4f}   gross = {tw.abs().sum():.2f}")
 
 
 @cli.command("macro")
