@@ -18,20 +18,27 @@ class InstrumentSpec:
 
     tick_size: float
     lot_size: float  # board lot; 0.0 means fractional sizing (crypto / FX)
-    fee_bps: float  # per-side trading fee in basis points (taker / commission)
+    fee_bps: float  # per-side aggressive (taker / commission) fee in basis points
+    maker_bps: float  # per-side passive fee in basis points; may be negative (rebate)
 
 
 def instrument_spec(market_full: str) -> InstrumentSpec:
     """Read ``config/markets/<market>.yaml`` into an :class:`InstrumentSpec`.
 
     ``fee_bps`` prefers an explicit bps rate (``taker_bps`` then ``commission_bps``); a per-share
-    or absent commission (US is commission-free) yields 0. Missing tick/lot fall back to 0.01 / 1.0."""
+    or absent commission (US is commission-free) yields 0. ``maker_bps`` is the passive-side fee,
+    falling back to ``fee_bps`` when the yaml omits it (and may be negative = rebate). Missing
+    tick/lot fall back to 0.01 / 1.0. The standardized fee block keys mirror
+    :class:`quant.backtest.execution.FeeSpec`."""
     cfg = market_config(market_full)
     trading = cfg.get("trading", {})
     fees = cfg.get("fees", {})
-    fee_bps = fees.get("taker_bps", fees.get("commission_bps", 0.0))
+    fee_bps = float(fees.get("taker_bps", fees.get("commission_bps", 0.0)) or 0.0)
+    maker_raw = fees.get("maker_bps")
+    maker_bps = fee_bps if maker_raw is None else float(maker_raw)
     return InstrumentSpec(
         tick_size=float(trading.get("tick_size", 0.01)),
         lot_size=float(trading.get("lot_size", 1.0)),
-        fee_bps=float(fee_bps or 0.0),
+        fee_bps=fee_bps,
+        maker_bps=maker_bps,
     )

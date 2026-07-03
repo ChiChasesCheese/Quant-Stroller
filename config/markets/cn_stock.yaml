@@ -13,10 +13,12 @@ trading:
   price_limit_pct: 0.10           # ±10% daily price limit (main board); can't fill beyond it
   lot_size: 100                   # board lot is 100 shares
   tick_size: 0.01
-fees:
-  commission_bps: 2.5             # brokerage commission (~0.025%), min varies
-  stamp_tax_bps: 5                # 0.05% stamp duty (= 5bps), charged on SELL only (2023 cut from 0.1%=10bps)
+fees:                             # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
+  taker_bps: 2.5                  # = commission_bps; A-share brokerage commission (~0.025%) is paid both sides
+  maker_bps: 2.5                  # no maker rebate on A-shares — same commission whether passive or aggressive
   slippage_bps: 5
+  commission_bps: 2.5             # brokerage commission (~0.025%), min varies (market-specific, kept)
+  stamp_tax_bps: 5                # 0.05% stamp duty (= 5bps), charged on SELL only (2023 cut from 0.1%=10bps)
 
 cost:
   default_scenario: central   # central = ~21bps one-way (measured HS300+ZZ500); the realistic A-share expected cost

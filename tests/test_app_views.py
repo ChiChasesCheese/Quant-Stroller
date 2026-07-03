@@ -1,0 +1,80 @@
+"""Spec for the dashboard's pure computation layer (quant.app.views).
+
+The Streamlit dashboard must be a THIN rendering shell: every number/series it shows comes
+from these pure functions, so the dashboard's correctness is testable without a browser.
+``factor_lab`` packages the F1/F3/F4/F5 story (risk model -> neutralized book -> attribution ->
+deployability -> transient); ``ensemble_lab`` packages F2 + the constrained optimizer
+(signals -> blended book -> equity curves -> target weights).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.app.views import ensemble_lab, factor_lab
+
+
+def _panels(seed: int = 0, n_names: int = 20, n_dates: int = 600):
+    rng = np.random.default_rng(seed)
+    names = [f"S{i:02d}" for i in range(n_names)]
+    dates = pd.date_range("2018-01-01", periods=n_dates, freq="B", tz="UTC")
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (n_dates, n_names)), axis=0),
+        index=dates,
+        columns=names,
+    )
+    volume = pd.DataFrame(rng.uniform(1e5, 1e6, (n_dates, n_names)), index=dates, columns=names)
+    return close, volume
+
+
+def test_factor_lab_bundles_the_f1_f3_f4_f5_story() -> None:
+    close, volume = _panels()
+    out = factor_lab(close, volume=volume, lookback=120)
+
+    assert out["factor_names"] == ["momentum", "short_reversal", "volatility", "beta", "liquidity"]
+    # attribution: cumulative series over the panel dates, factor+specific==total at the end.
+    cum = out["attribution_cum"]  # DataFrame with total/factor/specific columns
+    assert list(cum.columns) == ["total", "factor", "specific"]
+    assert len(cum) == len(close)
+    last = cum.iloc[-1]
+    assert last["factor"] + last["specific"] == pytest.approx(last["total"], rel=1e-6, abs=1e-12)
+    # the neutralized book carries ~no factor PnL.
+    assert abs(out["summary"]["factor_share"]) < 0.2
+    # deployability numbers present.
+    dep = out["deployability"]
+    assert dep["annual_turnover"] > 0
+    assert dep["capacity_usd"] > 0
+    assert "is_decaying" in dep["decay"]
+    assert out["decay_gate"] in {"ok", "warn", "fail"}
+    # factor covariance is (K x K) for the heatmap.
+    assert out["factor_cov"].shape == (5, 5)
+    # transient slot exists (None or a dict with oos_explained).
+    assert "transient" in out
+
+
+def test_factor_lab_without_volume_omits_capacity_and_liquidity() -> None:
+    close, _ = _panels(seed=1)
+    out = factor_lab(close, volume=None, lookback=120)
+    assert "liquidity" not in out["factor_names"]
+    assert "capacity_usd" not in out["deployability"]
+
+
+def test_ensemble_lab_blends_and_optimizes() -> None:
+    close, volume = _panels(seed=2)
+    out = ensemble_lab(close, volume=volume, lookback=120, window=120)
+
+    # equity curves: one per signal + the combo, same index as the panel.
+    eq = out["equity"]
+    assert set(eq.columns) == {"mom_12_1", "reversal_1m", "combo"}
+    assert len(eq) == len(close)
+    assert np.isfinite(eq.iloc[-1].to_numpy()).all()
+    # the blended book is a (dates x names) weight panel.
+    assert out["book"].shape == close.shape
+    # optimizer target weights: dollar-neutral to tolerance, respects the cap.
+    w = out["target_weights"]
+    assert abs(float(w.sum())) < 1e-2
+    assert float(w.abs().max()) <= out["max_position"] + 1e-9
+    # blend weights time series for the chart (columns = signal names).
+    assert set(out["blend_weights"].columns) == {"mom_12_1", "reversal_1m"}

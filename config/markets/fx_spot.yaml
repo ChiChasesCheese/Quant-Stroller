@@ -9,9 +9,9 @@ trading:
   price_limit_pct: null           # no price limit
   lot_size: 0.0                   # fractional allowed
   tick_size: 0.0001               # 1 pip for majors (JPY pairs quote to 0.01)
-fees:
-  taker_bps: 2                    # 0.02% — typical G10 majors spot spread
-  maker_bps: 2
+fees:                             # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
+  taker_bps: 2                    # 0.02% — typical G10 majors spot spread crossed aggressively
+  maker_bps: 2                    # ~0.02% resting on an ECN (no structural rebate for spot FX)
   slippage_bps: 1                 # 0.01%
 
 cost:

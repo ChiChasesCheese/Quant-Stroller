@@ -73,6 +73,9 @@ def test_confirms_when_both_gates_pass(tmp_path) -> None:  # type: ignore[no-unt
     assert r.execution is not None and r.execution.passed is True
     assert r.confirmed is True
     assert confirmed(res) == [r]
+    # F4 deployability metrics are attached (turnover + decay always; capacity if volume present).
+    assert "annual_turnover" in r.deployability
+    assert "is_decaying" in r.deployability["decay"]
 
 
 def test_skips_execution_when_research_rejects(tmp_path) -> None:  # type: ignore[no-untyped-def]
