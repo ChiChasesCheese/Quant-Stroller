@@ -126,6 +126,8 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Idiosyncratic-vol (IVOL) low-vol on committed US mega-caps (2026-07-03,`research/ivol_lowvol_e2e.py` / `research/rejected/ivol_lowvol_us_megacap.md`)** —— Ang-Hodrick-Xing-Zhang 2006 长空低 IVOL / 空高 IVOL,在 committed 89 名 US 面板上首次 gated standalone 测试。裁决:两个头条同时死。**Long-only headline OOS Sharpe +0.70 但 corr(SPY)=+0.95**(criterion (I)/2 fail:0.5 门槛过了、但不是分散器,只是安静版 SPY);**Long-short OOS Sharpe −1.05 / MaxDD −80.7%**(印证 multistrat5 的 −0.14,在 daily/narrow 上更极端);hike_2022 −0.51 + covid_2020 −0.33 → 防御叙事被实测证伪。DSR P=0.86 fail。诊断:mega-cap 生存者面板 idio-vol 分散太窄 + 空高-IVOL 腿 = 空 tech 十年赢家。**接续条件**:等 PIT S&P500 universe(BACKLOG "C7/C8 data-gated" 那条)上线,IVOL 加入待重测清单(数据 unlock 时和 BAB/52wh/残差动量一起处理)。committed 89 名 megacap 上的 IVOL 关闭。
+
 ---
 
 _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
