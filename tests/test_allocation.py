@@ -15,6 +15,7 @@ from quant.portfolio.allocation import (
     PodRiskLimits,
     allocate,
     cap_gross,
+    erc_weights,
     gross_exposure,
     net_exposure,
     pod_stopout,
@@ -117,6 +118,83 @@ def test_rolling_sharpe_weights_are_causal() -> None:
     trunc = rolling_sharpe_weights(pd.DataFrame({"a": a.iloc[:400], "b": b.iloc[:400]}), window=63)
     shared = full.iloc[:400].dropna().index
     pd.testing.assert_frame_equal(full.loc[shared], trunc.loc[shared])
+
+
+# ---- erc_weights — equal-risk-contribution pod weights ---------------------
+
+
+def test_erc_weights_inverse_vol_for_uncorrelated_pods() -> None:
+    # two independent pods with vol 1:2 — ERC degenerates to inverse-vol, so the calm
+    # pod carries ~2/3 of the capital and each valid row is fully invested (sums to 1)
+    calm = _stream(0.0, 0.01, n=1500, seed=1)
+    wild = _stream(0.0, 0.02, n=1500, seed=2)
+    w = erc_weights(pd.DataFrame({"calm": calm, "wild": wild}), window=252).dropna()
+    assert np.allclose(w.sum(axis=1), 1.0)
+    assert abs(w["calm"].mean() - 2.0 / 3.0) < 0.03
+    assert abs(w["wild"].mean() - 1.0 / 3.0) < 0.03
+
+
+def test_erc_weights_warmup_rows_have_no_allocation() -> None:
+    # mirror rolling_sharpe_weights: the first full window is estimation-only and the
+    # estimate is lagged one day, so rows 0..window-1 are NaN and row `window` is the
+    # first allocated one (its covariance uses returns 0..window-1 — nothing from today)
+    panel = pd.DataFrame(
+        {"a": _stream(0.0, 0.01, n=300, seed=1), "b": _stream(0.0, 0.02, n=300, seed=2)}
+    )
+    w = erc_weights(panel, window=252)
+    assert w.iloc[:252].isna().all().all()
+    assert w.iloc[252].notna().all()
+
+
+def test_erc_weights_equal_vol_pods_get_equal_weights() -> None:
+    # N independent pods with identical vol — nobody carries more risk, so ERC = 1/N
+    pods = {f"p{i}": _stream(0.0, 0.01, n=800, seed=i) for i in range(4)}
+    w = erc_weights(pd.DataFrame(pods), window=252).dropna()
+    assert np.allclose(w.mean(), 0.25, atol=0.02)
+    assert np.allclose(w.sum(axis=1), 1.0)
+
+
+def test_erc_weights_downweight_a_correlated_cluster() -> None:
+    # what separates ERC from naive inverse-vol: two pods sharing one driver are jointly
+    # redundant, so the independent equal-vol pod must carry MORE capital than either twin
+    rng = np.random.default_rng(7)
+    idx = pd.date_range("2015-01-01", periods=1000, freq="B", tz="UTC")
+    driver = rng.normal(0.0, 0.01, 1000)
+    twin_a = pd.Series(driver + rng.normal(0.0, 0.002, 1000), index=idx)
+    twin_b = pd.Series(driver + rng.normal(0.0, 0.002, 1000), index=idx)
+    solo = pd.Series(rng.normal(0.0, 0.0102, 1000), index=idx)  # matches the twins' total vol
+    w = erc_weights(pd.DataFrame({"twin_a": twin_a, "twin_b": twin_b, "solo": solo}), window=252)
+    means = w.dropna().mean()
+    assert means["solo"] > means["twin_a"]
+    assert means["solo"] > means["twin_b"]
+
+
+def test_erc_weights_are_causal() -> None:
+    a, b = _stream(0.0, 0.01, n=600, seed=1), _stream(0.0, 0.02, n=600, seed=2)
+    panel = pd.DataFrame({"a": a, "b": b})
+    full = erc_weights(panel, window=63)
+    # truncating the tail must not change earlier weights (no dependence on the future)...
+    trunc = erc_weights(panel.iloc[:400], window=63)
+    pd.testing.assert_frame_equal(full.iloc[:400], trunc)
+    # ...and no weight may use the same day's return: perturbing the LAST row's returns
+    # can influence nothing (the final weight row is estimated through t-1 only)
+    bumped = panel.copy()
+    bumped.iloc[-1] = 0.25
+    pd.testing.assert_frame_equal(erc_weights(bumped, window=63), full)
+
+
+def test_erc_weights_zero_variance_pod_gets_no_capital() -> None:
+    # a dead pod (constant returns over the trailing window) has no risk to parity-weight:
+    # it gets 0 — never NaN/inf — and the live pods still normalize to a fully-invested row
+    live_a = _stream(0.0, 0.01, n=200, seed=1)
+    live_b = _stream(0.0, 0.01, n=200, seed=2)
+    dead = pd.Series(0.0, index=live_a.index)
+    w = erc_weights(pd.DataFrame({"a": live_a, "b": live_b, "dead": dead}), window=63).dropna(
+        how="all"
+    )
+    assert (w["dead"] == 0.0).all()
+    assert np.isfinite(w.to_numpy()).all()
+    assert np.allclose(w.sum(axis=1), 1.0)
 
 
 # ---- allocate (EPIC B3) — the top-level pod book ---------------------------

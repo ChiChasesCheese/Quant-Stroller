@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from quant.portfolio.construction import cap_weights
+from quant.portfolio.construction import cap_weights, risk_parity
 from quant.portfolio.risk_overlay import drawdown_series
 from quant.portfolio.sleeves import align_returns
 
@@ -177,6 +177,41 @@ def rolling_sharpe_weights(
     weights = pos.div(total, axis=0)
     weights[total == 0.0] = 0.0  # valid-but-flat rows -> no allocation (not NaN)
     return weights.shift(1)
+
+
+def erc_weights(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
+    """Causal equal-risk-contribution (risk-parity) capital weights across pods.
+
+    The Bridgewater-style sibling of :func:`rolling_sharpe_weights`: instead of chasing
+    trailing Sharpe, capital is set so every pod contributes the same share of book
+    variance — for uncorrelated pods that is inverse-vol; a cluster of pods sharing one
+    driver is jointly de-weighted. Each date's covariance is estimated over the trailing
+    ``window`` of returns *through t-1* (lagged one day, so a return printed on day t
+    cannot move day t's capital) and solved by
+    :func:`quant.portfolio.construction.risk_parity` (Spinu cyclical descent) — the
+    single-date primitive is reused, this wrapper only adds the causal rolling schedule.
+
+    Conventions mirror ``rolling_sharpe_weights``: warmup rows (before the first full
+    window) are NaN — no allocation; valid rows are long-only and normalized to sum to 1.
+    A pod with zero (or non-finite) variance over the trailing window has no risk to
+    parity-weight and receives 0 — the live pods still normalize to a fully-invested row;
+    a row where *every* pod is degenerate allocates nothing (all zeros, like an
+    all-non-positive-Sharpe row there).
+    """
+    cols = returns.columns
+    out = np.full((len(returns), len(cols)), np.nan)
+    for t in range(window, len(returns)):
+        trailing = returns.iloc[t - window : t]  # rows t-window..t-1 — lagged, causal
+        cov = trailing.cov()
+        # a zero/non-finite-variance pod has no risk to parity-weight and would divide-by-zero
+        # in the Spinu descent — NaN its row/column so risk_parity drops it to 0 weight.
+        var = np.diag(cov.to_numpy(dtype=float))
+        dead = ~np.isfinite(var) | (var <= 0.0)
+        if dead.any():
+            cov.iloc[dead, :] = np.nan
+            cov.iloc[:, dead] = np.nan
+        out[t] = risk_parity(cov).to_numpy(dtype=float)
+    return pd.DataFrame(out, index=returns.index, columns=cols)
 
 
 def correlation_penalty(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
