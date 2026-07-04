@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import yaml
@@ -26,19 +27,31 @@ DEFAULT_LABEL = "Ref($close,-2)/Ref($close,-1)-1"
 
 @dataclass
 class Recipe:
-    """One declarative mining run."""
+    """One declarative mining run.
+
+    Two modes, picked by which fields are set:
+
+    - **expression mining** — ``expressions`` maps factor names to qlib expressions;
+      each is IC-scored on the eval window (``run_mining``).
+    - **model mining** — ``handler`` names a preset feature set (``alpha158``) and
+      ``segments`` gives train/valid/test spans; a LightGBM model is trained and its
+      *test-segment prediction* is the mined factor (``run_model_mining``).
+    """
 
     name: str
     instruments: list[str]
     start: str
     end: str
-    expressions: dict[str, str]  # factor name -> qlib expression
+    expressions: dict[str, str] = field(default_factory=dict)  # factor name -> expression
     universe: str = ""  # label for provenance (e.g. "us_dev25")
     region: str = "us"
     label: str = DEFAULT_LABEL
     eval_start: str = ""  # IC scored from here on (else: full span)
     ic_threshold: float = 0.02  # |mean daily rank IC| needed to persist
     family: str = "qlib_expr"
+    handler: str = ""  # "alpha158" -> model mining
+    model: dict[str, Any] = field(default_factory=dict)  # LGBModel kwargs
+    segments: dict[str, list[str]] = field(default_factory=dict)  # train/valid/test [start,end]
     extra: dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -136,6 +149,9 @@ def run_mining(
                     end=recipe.end,
                     recipe=expr,
                     metrics=metrics,
+                    # honest multiple-testing provenance: the funnel's Deflated Sharpe
+                    # must pay for the whole candidate set, not just this survivor
+                    extra={"n_candidates": len(recipe.expressions)},
                 ),
                 root=vault_root,
                 overwrite=overwrite,
@@ -150,3 +166,91 @@ def run_mining(
             )
         )
     return results
+
+
+def run_model_mining(
+    recipe: Recipe,
+    qlib_dir: Path,
+    *,
+    vault_root: Path | None = None,
+    overwrite: bool = False,
+) -> MinedFactor:
+    """Train a model on a preset qlib feature set; the OOS prediction IS the mined factor.
+
+    qlib-native path (Alpha158 handler -> DatasetH -> LGBModel); the prediction on the
+    *test* segment only is scored and persisted, so the factor values in the vault are
+    strictly out-of-sample relative to training. Requires ``recipe.handler='alpha158'``
+    and ``recipe.segments`` with train/valid/test ``[start, end]`` spans.
+    """
+    if recipe.handler != "alpha158":
+        raise ValueError(f"unsupported handler {recipe.handler!r} (supported: 'alpha158')")
+    for seg in ("train", "valid", "test"):
+        if seg not in recipe.segments:
+            raise ValueError(f"recipe.segments missing {seg!r}")
+
+    init_qlib(qlib_dir, region=recipe.region)
+    from qlib.contrib.data.handler import Alpha158
+    from qlib.contrib.model.gbdt import LGBModel
+    from qlib.data.dataset import DatasetH
+
+    train = recipe.segments["train"]
+    handler = Alpha158(
+        instruments=recipe.instruments,
+        start_time=recipe.start,
+        end_time=recipe.end,
+        fit_start_time=train[0],
+        fit_end_time=train[1],
+    )
+    dataset = DatasetH(
+        handler=handler,
+        segments={k: (v[0], v[1]) for k, v in recipe.segments.items()},
+    )
+    params: dict[str, Any] = {"num_leaves": 31, "num_boost_round": 100, **recipe.model}
+    model = LGBModel(**params)
+    model.fit(dataset)
+    pred = model.predict(dataset, segment="test")
+
+    panel = pred.unstack(level="instrument")
+    panel.index = pd.to_datetime(panel.index)
+    test = recipe.segments["test"]
+    label_panel = _features_panel(recipe.instruments, recipe.label, test[0], test[1])
+    rank_ic = daily_ic(panel, label_panel, rank=True)
+    plain_ic = daily_ic(panel, label_panel, rank=False)
+    metrics = score(rank_ic)
+    metrics["rank_ic"] = metrics.pop("ic")
+    metrics["rank_icir"] = metrics.pop("icir")
+    metrics.update({k: v for k, v in score(plain_ic).items() if k in ("ic", "icir")})
+
+    factor_id = f"{recipe.name}__pred"
+    persisted = abs(metrics["rank_ic"]) >= recipe.ic_threshold
+    if persisted:
+        long = (
+            panel.rename_axis(index="datetime", columns="instrument")
+            .stack()
+            .rename("value")
+            .reset_index()
+        )
+        vault.save_factor(
+            long,
+            vault.FactorMeta(
+                factor_id=factor_id,
+                name=f"{recipe.name}_pred",
+                family="qlib_model",
+                source="qlib",
+                universe=recipe.universe,
+                start=test[0],
+                end=test[1],
+                recipe=f"{recipe.handler}+lgb {params}",
+                metrics=metrics,
+                extra={"n_candidates": 1, "segments": recipe.segments},
+            ),
+            root=vault_root,
+            overwrite=overwrite,
+        )
+    return MinedFactor(
+        factor_id=factor_id,
+        name=f"{recipe.name}_pred",
+        expression=f"{recipe.handler}+lgb",
+        metrics=metrics,
+        persisted=persisted,
+    )
