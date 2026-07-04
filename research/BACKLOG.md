@@ -90,7 +90,7 @@
 
 ## DONE（已落地到 main，shippable）
 
-- **qlib alpha lab + vault**（PR #87/#88,2026-07-04 merge）—— 隔离 qlib 环境(`qlib_lab/` 独立 uv 项目)+ 统一持久化 `quant.vault`(factor/strategy/book 三层)+ 挖矿→门禁闭环(`gate_vault_factor`,n_trials 取挖矿候选数,DSR 为整个搜索付费)。表达式挖矿 + Alpha158+LGB 模型挖矿双模式;`instruments: all` + `qlab stage-panel` 支持 fornax 千名面板。**下一步(P3,数据瓶颈:fornax 上跑)**:cn_hs300zz500_close recipe 在 fornax 全量跑 → 幸存者 `gate_vault_factor(market="cn.stock")` 过门禁;验收标准 OOS Sharpe ≥ 0.5 net。close-only 面板只能挖 close 系表达式,全 OHLCV bundle 要从 cn_panel 原始 parquet 出(待做)。
+- **qlib alpha lab + vault**（PR #87-#91,2026-07-04 merge）—— 隔离 qlib 环境(`qlib_lab/` 独立 uv 项目)+ 统一持久化 `quant.vault`(factor/strategy/book 三层)+ 挖矿→门禁闭环(`gate_vault_factor`,n_trials 取挖矿候选数,DSR 为整个搜索付费)。表达式挖矿 + Alpha158+LGB 模型挖矿双模式;`qlab pipeline --recipe X` 一条命令跑完整 campaign(stage→dump→mine,fornax 一行 tmux)。**首轮真实结果(committed:`research/vault/` + ledger + docs/deep/qlib-alpha-lab.md + Streamlit 记分板 vault 区)**:24 候选 5 日前瞻,vol 家族(20/60/120)全窗口存活(rank IC +0.020~+0.026,n=2011 OOS 天),L/S 净 Sharpe 0.71-0.82、家族集成 0.81,但 P(real|31 trials) 最高 0.74 < 0.95 → 74 只宽度上诚实 REJECT。**下一步(P3,数据瓶颈:fornax 上跑)**:同样的 vol 家族 + cn/us 千名面板(`configs/cn_hs300zz500_ohlcv.yaml` 已备好 bundle 块),IR = IC×√Breadth,IC 不变宽度 ×27 → DSR 可过;验收标准 OOS Sharpe ≥ 0.5 net 且 P(real) ≥ 0.95。
 - **bb_reversion**（PR #1，已 merge）—— regime-conditioned Bollinger 均值回归。目前唯一真正进 main 的新策略。
 - （main 上原有 12 个：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, sma_crossover, grid）
 

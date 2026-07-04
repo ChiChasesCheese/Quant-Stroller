@@ -1,0 +1,23 @@
+{
+  "factor_id": "ussweep24__mom252_21",
+  "name": "mom252_21",
+  "family": "qlib_expr",
+  "source": "qlib",
+  "universe": "us_dev_baseline",
+  "start": "2010-01-04",
+  "end": "2025-12-31",
+  "recipe": "Ref($close,252)/Ref($close,21)-1",
+  "metrics": {
+    "n_days": 2011.0,
+    "rank_ic": -0.019077706992552457,
+    "rank_icir": -0.06631232588031576,
+    "ic": -0.014791315421462059,
+    "icir": -0.05152775343755976
+  },
+  "qlib_recorder_id": "",
+  "git_sha": "9906b7c",
+  "created_at": "2026-07-04T12:01:26+00:00",
+  "extra": {
+    "n_candidates": 24
+  }
+}

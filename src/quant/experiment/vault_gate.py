@@ -82,6 +82,7 @@ def gate_vault_factor(
     ascending: bool = False,
     n_trials: int | None = None,
     persist_strategy: bool = True,
+    strategy_id: str | None = None,
     **experiment_kwargs: Any,
 ) -> ExperimentResult:
     """Load a vault factor, gate it via ``run_experiment``, persist the strategy level.
@@ -118,7 +119,7 @@ def gate_vault_factor(
         vault.save_strategy(
             equity,
             vault.StrategyMeta(
-                strategy_id=f"{factor_id}__gated",
+                strategy_id=strategy_id or f"{factor_id}__gated",
                 name=f"{meta.name} quantile book",
                 factor_ids=[factor_id],
                 exp_id=result.exp_id,

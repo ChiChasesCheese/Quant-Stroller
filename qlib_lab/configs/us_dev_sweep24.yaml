@@ -1,0 +1,46 @@
+# 24-candidate honest sweep on the committed baseline (74 US single names), scored
+# against a 5-DAY forward return label (weekly horizon — daily-horizon ICs on large
+# caps were ~0 in the first run). Every candidate counts toward n_candidates, so the
+# funnel's Deflated Sharpe pays for the whole sweep, not just the survivor.
+name: ussweep24
+universe: us_dev_baseline
+region: us
+instruments: [AAPL, ABT, ACN, ADBE, AMD, AMGN, AMZN, AXP, BA, BAC, BLK, BMY, C, CAT,
+  CL, CMCSA, COP, COST, CRM, CSCO, CVX, DE, DHR, DIS, DUK, GILD, GOOGL, GS, HD, HON,
+  IBM, INTC, JNJ, JPM, KO, LLY, LMT, LOW, MA, MCD, MDT, META, MO, MRK, MS, MSFT, NEE,
+  NFLX, NKE, NVDA, ORCL, PEP, PFE, PG, PNC, QCOM, RTX, SBUX, SCHW, SLB, SO, SPGI, T,
+  TMO, TXN, UNH, UNP, UPS, USB, V, VZ, WFC, WMT, XOM]
+start: "2010-01-04"
+end: "2025-12-31"
+eval_start: "2018-01-01"
+label: "Ref($close,-6)/Ref($close,-1)-1"
+ic_threshold: 0.015
+expressions:
+  mom20: "Ref($close,20)/$close-1"
+  mom60: "Ref($close,60)/$close-1"
+  mom120: "Ref($close,120)/$close-1"
+  mom252_21: "Ref($close,252)/Ref($close,21)-1"
+  rev5: "$close/Ref($close,5)-1"
+  rev10: "$close/Ref($close,10)-1"
+  rev21: "$close/Ref($close,21)-1"
+  vol20: "Std($close/Ref($close,1)-1,20)"
+  vol60: "Std($close/Ref($close,1)-1,60)"
+  vol120: "Std($close/Ref($close,1)-1,120)"
+  rsv10: "($close-Min($low,10))/(Max($high,10)-Min($low,10)+1e-12)"
+  rsv20: "($close-Min($low,20))/(Max($high,20)-Min($low,20)+1e-12)"
+  rsv60: "($close-Min($low,60))/(Max($high,60)-Min($low,60)+1e-12)"
+  maxdd60: "$close/Max($close,60)-1"
+  maxdd120: "$close/Max($close,120)-1"
+  corr_pv20: "Corr($close,Log($volume+1),20)"
+  corr_pv60: "Corr($close,Log($volume+1),60)"
+  vma10: "Mean($volume,10)/($volume+1e-12)"
+  vma20: "Mean($volume,20)/($volume+1e-12)"
+  vstd20: "Std($volume,20)/(Mean($volume,20)+1e-12)"
+  kmid: "($close-$open)/($open+1e-12)"
+  ksft: "(2*$close-$high-$low)/($open+1e-12)"
+  cntp20: "Mean(($close>Ref($close,1)), 20)"
+  wvma5: "Std($volume*($close/Ref($close,1)-1),5)/(Mean($volume*($close/Ref($close,1)-1),5)+1e-12)"
+bundle:
+  source: baseline
+  staging: .staging/us_dev
+  qlib_dir: .qlib_data/us_dev
