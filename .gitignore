@@ -56,3 +56,7 @@ repomix-repo.xml
 
 # repomix generated pack (local artifact, not committed)
 repomix-*.xml
+
+# paper-track: full equity curve is deterministically regenerable; keep only the dated
+# reconcile summary + broker-ready target holdings committed.
+research/paper_track/*/equity.csv
