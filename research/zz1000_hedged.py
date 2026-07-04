@@ -74,8 +74,10 @@ def rolling_beta(book: pd.Series, index: pd.Series, lb: int) -> pd.Series:
 def report(label: str, r: pd.Series) -> None:
     m = compute_metrics((1 + r).cumprod(), periods_per_year=PPY)
     g = deflated_sharpe_gate(r, n_trials=50, periods_per_year=PPY)
-    print(f"  {label:<34} Sharpe {m.sharpe:+.2f}  CAGR {100 * m.cagr:+.1f}%  "
-          f"MaxDD {100 * m.max_drawdown:+.1f}%  DSR {'PASS' if g.severity.value == 'ok' else g.severity.value}")
+    print(
+        f"  {label:<34} Sharpe {m.sharpe:+.2f}  CAGR {100 * m.cagr:+.1f}%  "
+        f"MaxDD {100 * m.max_drawdown:+.1f}%  DSR {'PASS' if g.severity.value == 'ok' else g.severity.value}"
+    )
 
 
 def main() -> None:
@@ -87,8 +89,10 @@ def main() -> None:
     gross_hedged = (book - beta * capidx).dropna()
     excess_eqwt = (book - eqidx).dropna()  # the idealized (untradeable) equal-weight excess
 
-    print(f"period {book.index[0].date()} -> {book.index[-1].date()}  "
-          f"median hedge beta {beta.median():.2f}  central cost {CENTRAL:.0f}bps")
+    print(
+        f"period {book.index[0].date()} -> {book.index[-1].date()}  "
+        f"median hedge beta {beta.median():.2f}  central cost {CENTRAL:.0f}bps"
+    )
     print("\n=== baselines ===")
     report("long-only microcap (@central)", book)
     report("excess vs EQUAL-weight (ideal)", excess_eqwt)
