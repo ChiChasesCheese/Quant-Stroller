@@ -8,7 +8,22 @@ import yaml
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
+    """Repo root for committed-data paths (``market_data/``, ``config/``, ledgers).
+
+    In a source checkout ``src/quant/config.py`` sits two parents below the repo root. When
+    the package is *pip-installed* (e.g. Streamlit Community Cloud installing ``.[app]``),
+    ``parents[2]`` lands in ``site-packages/../..`` where no repo markers exist — then fall
+    back to the process cwd, which on such hosts is the mounted repo checkout.
+    """
+    candidate = package_file.resolve().parents[2]
+    if (candidate / "pyproject.toml").is_file() or (candidate / "market_data").is_dir():
+        return candidate
+    return cwd
+
+
+PROJECT_ROOT = _resolve_project_root(Path(__file__), Path.cwd())
 CONFIG_DIR = PROJECT_ROOT / "config"
 
 
