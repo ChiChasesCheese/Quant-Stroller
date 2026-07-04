@@ -112,6 +112,13 @@ reconstruct_cpcv_paths(index, splits, oos_by_split) -> list[pd.Series]
 ```python
 record(row: dict, *, root: Path) -> Path        # 写 root/<exp_id>.parquet(一条一文件)
 load_ledger(root: Path) -> DataFrame            # DuckDB 只读 glob,可查询
+
+family_history(root, family, *, exclude_exp_id=None) -> (prior_trials, realized_sr_std)
+#   累计 DSR 的输入端:该方向历史累计试验数(取各行 n_trials_effective 的 max,幂等;
+#   老行回退 sum 局部 n_trials)+ 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
+#   run_experiment 默认调它:effective_n = 本次 + 历史;use_ledger_trials=False 关闭。
+#   sweep() 开跑前取一次 prior,整格统一计 grid+prior(格内不逐点重复计费)。
+#   scoreboard 新增 cum_trials + dsr_prob 列。见 docs/concepts/multiple-testing.md。
 ```
 
 ## `quant.data.artifacts`

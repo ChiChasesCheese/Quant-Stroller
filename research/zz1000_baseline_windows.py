@@ -56,7 +56,7 @@ def sr(r: pd.Series) -> float:
 
 def main() -> None:
     exc10 = excess_stream(10.0)
-    excC = excess_stream(CENTRAL)
+    exc_c = excess_stream(CENTRAL)
     print(
         f"full stream {exc10.index[0].date()} -> {exc10.index[-1].date()}  central={CENTRAL:.0f}bps"
     )
@@ -65,19 +65,19 @@ def main() -> None:
     print(f"  {'from':<8}{'@10bps':>9}{'@central':>10}{'n_days':>9}")
     for yr in range(2015, 2025):
         cut = pd.Timestamp(f"{yr}-01-01")
-        a, b = exc10[exc10.index >= cut], excC[excC.index >= cut]
+        a, b = exc10[exc10.index >= cut], exc_c[exc_c.index >= cut]
         print(f"  {yr}+   {sr(a):>+8.2f}{sr(b):>+9.2f}{len(b):>9}")
 
     print("\n=== per-CALENDAR-year Sharpe (@central) + annual excess return ===")
     print(f"  {'year':<6}{'Sharpe':>8}{'excess%':>9}{'n':>6}")
-    for yr, g in excC.groupby(excC.index.year):
+    for yr, g in exc_c.groupby(exc_c.index.year):
         ann = (1 + g).prod() - 1
         print(f"  {yr:<6}{sr(g):>+7.2f}{100 * ann:>+8.1f}%{len(g):>6}")
 
     # the two windows in question
-    p18 = excC[excC.index >= pd.Timestamp("2018-01-01")]
+    p18 = exc_c[exc_c.index >= pd.Timestamp("2018-01-01")]
     print("\n=== verdict ===")
-    print(f"  full 2015+ @central: Sharpe {sr(excC):+.2f}  (the honest all-in number)")
+    print(f"  full 2015+ @central: Sharpe {sr(exc_c):+.2f}  (the honest all-in number)")
     print(f"  2018+     @central: Sharpe {sr(p18):+.2f}  (the 'avoids 2015-2017' window)")
 
 
