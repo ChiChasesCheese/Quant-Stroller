@@ -82,27 +82,42 @@ def deflated_sharpe_gate(
     *,
     min_prob: float = 0.95,
     periods_per_year: int = 252,
+    trials_sr_std: float | None = None,
 ) -> GateResult:
     """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
 
-    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws,
-    using the analytic null SD of an annualized Sharpe over this many observations
-    (sqrt(periods_per_year / n_obs)). The harness passes the true sweep size as n_trials."""
+    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws.
+    ``trials_sr_std`` is the dispersion of those draws: pass the REALIZED std of the
+    direction's recorded Sharpes (the DSR paper's estimate; see ``ledger.family_history``)
+    when history is deep enough, or ``None`` for the analytic null SD of an annualized
+    Sharpe over this many observations (sqrt(periods_per_year / n_obs))."""
     r = returns.dropna()
     if r.std() == 0 or len(r) < 30:
         return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
     sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
     skew = float(r.skew())
     kurt = float(r.kurt() + 3.0)
-    trials_sr_std = float(np.sqrt(periods_per_year / len(r)))
-    benchmark = expected_max_sharpe(n_trials, trials_sr_std)
+    if trials_sr_std is None:
+        sr_std = float(np.sqrt(periods_per_year / len(r)))
+        sr_std_source = "analytic-null"
+    else:
+        sr_std = float(trials_sr_std)
+        sr_std_source = "realized"
+    benchmark = expected_max_sharpe(n_trials, sr_std)
     prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
     sev = Severity.OK if prob >= min_prob else Severity.FAIL
     return GateResult(
         "deflated_sharpe",
         sev,
         f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
-        {"sharpe": sr, "prob": prob, "n_trials": n_trials, "benchmark_sr": benchmark},
+        {
+            "sharpe": sr,
+            "prob": prob,
+            "n_trials": n_trials,
+            "benchmark_sr": benchmark,
+            "trials_sr_std": sr_std,
+            "trials_sr_std_source": sr_std_source,
+        },
     )
 
 
