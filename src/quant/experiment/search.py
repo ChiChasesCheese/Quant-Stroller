@@ -24,6 +24,7 @@ import pandas as pd
 from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import family_history
 from quant.experiment.overfitting import probability_of_backtest_overfitting
 
 
@@ -81,6 +82,12 @@ def _run_grid(
         for values in itertools.product(*(grid[k] for k in keys))
     ]
     grid_size = len(combos)
+    # Cross-round memory (cumulative DSR): prior trials this family already spent are added
+    # ONCE to the pre-registered grid budget, and per-run ledger accumulation is disabled so
+    # points inside this sweep don't double-charge each other (the grid budget already counts
+    # every point). Fresh ledgers → prior = 0 → behavior unchanged.
+    prior_trials, _ = family_history(ledger_root, family)
+    charged = grid_size + prior_trials
 
     rows: list[dict[str, Any]] = []
     returns: dict[str, pd.Series] = {}
@@ -92,9 +99,10 @@ def _run_grid(
             family=family,
             lookback=lookback,
             holding=holding,
-            n_trials=grid_size,  # the honest haircut: N == the size of the search
+            n_trials=charged,  # the honest haircut: N = search size + the family's history
             ledger_root=ledger_root,
             exp_id=f"{family}_{i}",
+            use_ledger_trials=False,
             **run_kwargs,
         )
         failing = [g.name for g in result.gates if g.severity is Severity.FAIL]
