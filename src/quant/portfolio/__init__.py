@@ -81,6 +81,7 @@ __all__ = [
     "FactorExposure",
     "FactorRiskDecomposition",
     "FactorRiskModel",
+    "LotAllocation",
     "PodRiskLimits",
     "allocate",
     "beta_hedge",

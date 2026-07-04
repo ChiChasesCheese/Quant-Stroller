@@ -34,7 +34,7 @@
 - [x] 目标持仓单 emitter:`research/zz1000_positions.py`(top-10% 等权 + 每票手数,CSV 到 data_cache)。
 - [x] **PaperTrack + reconcile 上线**:`research/paper_track.py`——promoted book 回放过完整执行环(`LiveEngine`→router→risk→`PaperBroker`)+ `reconcile` 量执行漂移;committed、带日期、可向前延伸。`us_diversified` 执行环**干净**(corr 0.999、drift −0.04%/年);`zz1000_microcap` 执行机制在成本外再吃 −0.5%/年。
 - [x] **⚠ zz1000 定性大变(2026-07-04)——"1.39 confirmed" 是窗口 artifact**:窗口诊断(`zz1000_baseline_windows.py`)逐年超额@central:2015 = **−67.5%**(微盘崩)→ **全样本 2015+ Sharpe ≈ −0.02**;2017+ = 0.92(=当初 confirm 的窗口),但有亏损年(2021 −0.95/2024 −0.20)。**中性版又被 IM 贴水杀**(`zz1000_hedged.py`):@0%贴水 0.75/DD −13%,现实 −6%/年**转负**。新定性:**regime 依赖的方向性微盘多头,全样本零、崩盘尾、不能干净对冲——不是稳健 alpha**。全部集中在 `docs/research-log.md`(研究总账)。
-- [ ] 手数-aware 权重(股价>100 元票在配额下 0 手,~两成名字)。
+- [x] ~~手数-aware 权重~~ → 已落地(2026-07-04):`portfolio.sizing.lot_allocate`(跳过不可负担票并重分配——预算单调增,一轮收敛;整手取整;贪心补齐把现金拖累压到最便宜一手以下;`tests/test_lot_allocate.py` 6 例)+ emitter `research/zz1000_positions.py` 已接线(CSV 增 lots/realized_weight,打印 dropped 与现金 buffer)。下次 fornax 换仓实跑生效。
 - [ ] 纸面对账续期:jqdata 止于 2026-06-26,续期需刷新 fornax `~/dataset`。
 - [ ] 三腿 book 前向复检(`research/final_book_e2e.py`)。
 - [ ] **重排优先级**:旗舰"唯一 confirmed edge"已证脆 → 研究重心转向**经济上不同的轴**:PEAD/PIT 基本面(信息扩散慢,和已死价量正交)、用 F1-F5 风险层剥 beta 找**特异 alpha**。见 research-log.md「Lead / 待验」。
