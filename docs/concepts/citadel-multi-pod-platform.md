@@ -38,6 +38,8 @@ Citadel 的风控组(PCG)**直接向 CEO 汇报**、独立于交易台——这�
 
 本仓库把这两层做成了[`pod_stopout`](../architecture/citadel-pod-book.md)(每 pod 回撤止损,5% 降档 / 7.5% 永久关停)+ `cap_gross`(全书总杠杆封顶)。"中和因子暴露"那条是 [`factor_risk.beta_hedge`](../architecture/citadel-pod-book.md):估出一个收益流对大盘的 beta,把这部分减掉,留下纯粹的特异性收益(就是"用指数/期货对冲掉 beta"的收益流版本)。**全部严格因果**(今天的决策只用昨天及以前的信息),所以整本书还能再过一遍[防过拟合闸门](why-backtests-lie.md)。
 
+**一个常见困惑:为什么因子研究没有回撤闸门?** 5%/7.5% 的止损作用在 **pod 收益流 → book 分配**这一层,不作用在因子研究上;`run_experiment` 的闸门(数据质量 / DSR / 拥挤 / trade_mode)确实没有 MaxDD——**这是故意的分层**。研究层问的是"边际是否统计上真实",回撤不是真实性的证据:一个 raw MaxDD 很大但与 book 低相关的因子,组合之后完全可能是好资产,在研究层就按回撤淘汰反而会漏掉它。回撤控制属于组合层的 sizing 工作(vol-target、止损),而且 `pod_stopout` 是**因果实现**的——回测 book 时止损规则的影响已经算进数字里,不是实盘才生效的纸面规则。
+
 ## 动态分配资金:钱流向表现好、又不相关的 pod
 
 资金不是固定的。中央会按**滚动夏普、回撤、相关性**不断重新分配——赚钱的高夏普 pod 加码,触限的减码或清盘。本仓库:[`rolling_sharpe_weights`](../architecture/citadel-pod-book.md) 按近期夏普给资金,叠加上面的去相关惩罚。
@@ -61,6 +63,10 @@ flowchart TB
 - **拼书**:[`allocate`](../architecture/citadel-pod-book.md)(两层风控 + 动态资金 + 去相关)
 - **质检这本书**:`gate_book`——把"边际是否真实"的统计关卡用在**整本书**上(一堆单看不错的策略拼起来不一定真有分散红利,这里用 `div_ratio` 把它证伪)
 - **上线后盯梢**:`reconcile`——实盘收益对照当初的纸面收益,负的 `mean_drift` = 没算到的成本,负的 `sharpe_decay` = 边际在衰减
+
+## 研究组织也可以 pod 化(方向军团)
+
+pod 不只是资金分配的单位,也可以是**研究组织**的单位:把自动化研究 routine 按方向分成小队(A 股微盘/PEAD、US 横截面、宏观 overlay、执行/成本各一个 direction),ledger 按 direction 记试验数。这和[多重检验](multiple-testing.md)的累计 DSR 是**同一个设计**:军团越大、试验累计 N 涨越快、闸门越严——扩张研究面的同时机械收紧标准,正是诚实研究该有的形状。落地上不必一步开满常驻小队:给现有 routine 加"方向轮换"、scoreboard 按 direction 分组即可;以小资金 book 而言 3–5 个低相关方向就足够把回撤压下来,pod 数量本身不是目标。
 
 ## 诚实的局限
 

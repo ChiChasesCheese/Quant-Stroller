@@ -47,6 +47,8 @@
 - **构建期清洗**(`quant.data.artifacts.clean_panel`):识别 spike-and-reversal(暴涨又暴跌 = 数据 glitch 的指纹)并置 NaN,真实单向跳空(财报)保留。清洗在 artifact 构建期做一次、版本化,不靠每个 agent 自觉。
 - **数据质量闸门**(`data_quality_gate`):兜底 —— 任何残留的 >100% 单日波动(基本不可能,真股票一天翻倍都罕见)直接 FAIL。我们 demo 里它一开始拦下一批,**诊断发现腐坏不是未复权拆股**(Yahoo 的 close 本就已拆股复权),而是**对退市股返回的垃圾数据**(把不同东西混在一个代码下,如 TIE 报 $30000、CFC 报 $126)。正解是稳健过滤:整列丢掉"反复 >100%"的垃圾票(`clean_panel` v2 的 `robust_v2`)。
 
+**已有一半,还缺一半**(2026-07-03 澄清):`audit_bars`/`audit_universe` 已覆盖单源单表的体检(schema / OHLC / 样本量与最小可检测 Sharpe / 日历缺口 / staleness / outlier / regime 覆盖 / survivorship),且 FAIL 会被 `run_experiment` 挡住;复权口径目前是逐源点解(A 股用 `pre_close` 总回报,`close.pct_change()` 会把除息缺口记成暴跌)。**缺的另一半**是全库级:跨源对账(同 symbol 双源收益 reconcile——发现复权口径不一致最直接的手段)、upstream schema drift 探测(字段单位/缩放悄悄变)、自动化 lookahead detector、以及对 `market_data/` + 本地缓存 + fornax dataset 的定期巡检报告。落地任务见 `research/BACKLOG.md` 的 "`quant data-health` 全库体检"项。
+
 ## 一张表:四个陷阱 → 四道闸门
 
 | 陷阱 | 自欺长这样 | 框架的闸门 |

@@ -33,6 +33,8 @@ run_experiment(
 
 ![market-structure-enforce](../diagrams/market-structure-enforce.drawio)
 
+> **约束会"压低表现"是 feature 不是 bug**(2026-07-03 澄清):`MarketStructure` 不是事后剔除非法成交的过滤器,而是因果地修正持仓路径——涨停日买不进就是买不进。所以加约束后数字下降,只说明**不加约束的数字本来就是假的**。设计期和评估期两层都要:设计期读 `MarketStructure.supports()` / 市场 yaml,不浪费搜索预算(`trade_mode` 闸的 "sense it up front" 就是这个思路——禁空市场的 L/S 开跑前就 FAIL),主动避开依赖涨停日建仓、当日回转的信号形式;评估期的 `construct=` 是兜底,保证漏想的约束不会漏算。
+
 ## `quant.experiment.gates`
 
 ```python

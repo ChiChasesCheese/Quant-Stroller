@@ -36,6 +36,12 @@
 - [ ] **纸面对账**:月度换仓后用 `experiment/reconcile` 对(实际成交 vs emitter 单),跑 3-6 个月看成本拖累/衰减。数据依赖:jqdata 快照止于 2026-06-26,续期需刷新 fornax ~/dataset 或接实时源。
 - [ ] 三腿 book 前向复检(样本每长一年复跑 `research/final_book_e2e.py`)。
 
+### ⚡ 框架高优先(2026-07-03 澄清轮:DSR 计数 / 数据体检 / 风险平价)
+
+- [ ] **累计 DSR —— ledger 驱动的 `n_trials`(高优先)**:现状 `n_trials` 是每次调用传入的局部值(sweep 传本次 grid size,`promotion`/`book` 靠调用者手传),跨多轮研究同一方向时历史试验被"遗忘",DSR 系统性偏松。业界实践(Bailey & López de Prado, DSR 原论文)= **记录每一次回测、N 取研究计划内该 family/direction 的累计数**——素材已在 append-only ledger 里,只差接回输入端。落地三件套:① ledger 按 `direction/family` 累计,`run_experiment` 默认 `n_trials = max(传入值, ledger 累计)`;② `trials_sr_std` 从 ledger 该方向历史 runs 的**实测 Sharpe 分布**估计(替代 `gates.py` 现在的 null 近似 `sqrt(ppy/n_obs)`);③ dashboard 记分板每 direction 显示「累计 N + 当前 DSR」。进阶(可后置):对试验收益相关矩阵聚类(ONC)估**有效独立 N**,避免同因子调参的相关格点过度惩罚。验收:用累计 N 复跑历史 ledger,scoreboard 出新列,gate 行为变化有 before/after 对照。背景见 `docs/concepts/multiple-testing.md` 的"已知缺口"节。**这也是 direction pod 军团的前置**:多方向并行研究时,per-direction 计数就是诚实的自我约束(军团越大 N 涨越快、gate 越严)。
+- [ ] **`quant data-health` 全库体检(高优先)**:`audit_bars/audit_universe` 已覆盖单源单表(schema/OHLC/样本量/日历缺口/staleness/outlier/regime/survivorship),缺的另一半:① **跨源对账**(同 symbol 双源收益序列 reconcile,如 YFinance vs YahooChart、jqdata vs 备源——发现复权口径不一致最直接的手段);② **upstream schema drift 探测**(字段单位/缩放变化,`^TNX` ×10 这类坑);③ **PIT/lookahead 专项 detector**(pubDate 对齐已有,但没有自动化前瞻检查);④ **定期巡检 flow**:对 `market_data/` + duckdb 缓存 + fornax dataset 批量跑 audit 出结构化报告,进 dashboard 一个 tab。形态:`quant data-health` CLI + scheduler flow,全部复用 `data/quality.py` 只加薄层。
+- [ ] **ERC 权重 + 跨资产风险平价 sleeve(高优先)**:(a) `portfolio/allocation.py` 加 **ERC(等风险贡献)pod 权重**选项,对照现有 rolling-Sharpe 权重——改动小,book 层直接受益;(b) 评估一个**跨资产 ETF 风险平价 sleeve**(股/长债/黄金/商品),定位是 propshop 闲置资本的 beta 底仓:容量无限、小资金可执行、与 alpha pods 低相关。**已知弱点必须实测**(教训 #3):依赖债券低波+杠杆,2022 式股债双杀是其痛点——2022/2008/2020 三段 regime 都要有数字。验收:sleeve 作为 beta 定位不强求 OOS Sharpe ≥ 0.5,但须给出与现有 book 的相关性 + 危机段实测,并过数据/截断闸。概念页:`docs/concepts/risk-parity-and-all-weather.md`。
+
 > 全部明细（机制/区别/陷阱/参考）在 `research/SCOUT_INBOX.md`。执行 routine 先挑 `数据 ready=Yes` 的 P0。
 
 ### P0（数据今天就能跑、机制清晰、开新品类）

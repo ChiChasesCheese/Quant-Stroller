@@ -70,6 +70,18 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。
 
+### 已知缺口:N 必须跨轮累计,而不是每轮从零数(2026-07-03 澄清)
+
+当前实现的 `n_trials` 是**每次调用传入的局部值**——`experiment/search.py` 传本次 sweep 的格点数,`promote()`/`book` 靠调用者手传。ledger 是 append-only、每 run 一行,`scoreboard` 也统计了每个 family 的 `n_runs`——**素材齐全,但 DSR 计算时并不回读它**。于是跨多轮研究同一个方向时,每轮只被本轮的试验数折扣,历史试验被"遗忘",闸门系统性偏松。
+
+业界实践(Bailey & López de Prado 的 DSR 原论文及后续)有三个要点,对应三处改法:
+
+1. **记录每一次回测,N 取研究计划内该方向的累计数**——不是"当前这批"。改法:`run_experiment` 默认 `n_trials = max(传入值, ledger 内该 direction 的累计数)`。
+2. **N 应是"有效独立试验数"**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵做聚类(ONC)估有效 N。
+3. **`trials_sr_std` 应从实测分布估计**:`expected_max_sharpe` 需要 trials 的 Sharpe 标准差,`gates.py` 现在用 null 近似(`sqrt(ppy/n_obs)`);有 ledger 累计后应直接用该方向历史 runs 的实测 Sharpe 分布。
+
+Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其因子研究的 t 值门槛 ≈3.0 就是这么来的);"自己试过的全算上"是底线。落地任务见 `research/BACKLOG.md` 的"累计 DSR"项(含 dashboard 按 direction 显示「累计 N + 当前 DSR」)。
+
 ## 5. 为什么高失败率是设计的一部分(不是方向错)
 
 这是关键的心态校正:**如果门槛正确地把 N 算进去了,那么大多数东西_必然_失败。**

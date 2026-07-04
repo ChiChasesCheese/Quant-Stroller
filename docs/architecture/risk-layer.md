@@ -63,3 +63,7 @@ flowchart TD
 - ✅ **GLS 两遍拟合(已落地)**:`FactorModel.fit(method="gls")` 先 OLS 估特异方差、再按 1/特异方差 WLS 重拟合,异方差下把 `cov(f_hat)` 的 O(1/N) EIV 上偏显著压下(同方差下退化为 OLS)。是"加深"而非改接口(默认仍 OLS)。
 - ✅ **约束优化器的联合约束(已落地,依赖轻)**:`optimize_portfolio(iters=N)` 用 POCS 交替投影让单票上限 ∩ 中性同时成立(`iters=0` 仍是原来的"中性精确 + 最后 clip")。真正的 cvxpy 联合不等式 QP(挂 `[opt]` 开关)留作可选未来项——刻意不引重依赖,符合本仓库"依赖轻"纪律。
 - 端到端示例:`research/citadel_pipeline_demo.py`(committed 数据把 F1–F5 串起来跑)。
+
+## 定位与测试(2026-07-03 澄清)
+
+F1–F5 **不只是实盘件,是研究+实盘两用**:研究期用它回答"这个 alpha 的收益里多少是风格暴露"(归因;中性化后 factor share≈0 就是验证)、容量上界、衰减速度;实盘期它出中性目标持仓。测试分三级:① 单元/合成数据(现有 tests 的契约测试);② 历史横截面上跑 `quant factor-report`,检查归因是否合理、优化器 book 是否真中性;③ **最真实的测试是 paper trading**——把风险层的 target book 接进 zz1000 emitter 同一条纸面流程,跑数月做 predicted vs realized 对账(`experiment/reconcile` 的方向)。**paper trading 就是风险层的 OOS**:promotion funnel 已是"研究→执行"两闸,风险层是第三层(组合),它的检验在部署线上。

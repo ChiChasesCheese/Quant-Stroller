@@ -135,6 +135,10 @@ The 100 tests under `tests/` are intentionally the source of truth for every ada
 
 Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`; Alpaca adapter tests use the constructor without touching the network.
 
+## 资金规模约束(propshop)
+
+本项目是自营 propshop,资金量 **< $0.5M USD**。策略筛选优先"小资金有效"的 alpha(微盘/月频/冷门横截面——如 zz1000 微盘 sleeve);**capacity (F4) 的输出当上界报告用,不作淘汰依据**;市场冲击和大盘 alpha 稀释可适当忽略。两个**不能**因资金小而放宽:① 成本模型(点差/印花税/佣金照付全额,`cost_profile` 三档仍是硬约束);② 最小交易粒度(A 股 100 股/手,$0.5M 摊到百只微盘上单票手数粒度会限制分散度——小资金特有约束,见 BACKLOG 部署线的"手数-aware 权重")。pod/book 层 3–5 个低相关方向即可,数量不是目标。
+
 ## Conventions that aren't obvious
 
 - **Ruff is also the formatter** (not black). `uv run ruff format .` reformats; ruff's auto-formatting on long argument lists / imports is intentional — don't revert it.
