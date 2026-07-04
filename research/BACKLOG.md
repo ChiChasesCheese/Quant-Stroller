@@ -52,7 +52,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解（ETF 横截面版）~~ → 已试(2026-07-04,`research/overnight_xs_e2e.py`,REJECT)**:13 个美股 ETF(SPY/QQQ/IWM/DIA + 9 sector,2004→2025,月频 top-5)分别用 `overnight_score(63)` 和 `overnight − intraday` 排序 —— Lou-Polk-Skouras 隔夜主导事实**在 ETF 上确实成立**(IWM/XLE/XLF 全部年化 drift 来自隔夜),但 ETF 层面 basket 化把日内噪声洗掉,隔夜排名 ≈ 全收益排名。**basket 5-fold OOS Sharpe 0.44(<1.0)/最差 fold −0.10 / 与等权 buy-and-hold ρ=0.95 / 2022 −14.8% / 输给 cs_momentum 同参数(0.55)/ DSR 12 格全 REJECT**。两个逃生口(alpha≥1.0 或 diversifier ≥0.5 且 ρ<0.4)都不成立。ETF 层封存;个股层版本需 PIT S&P 500 的 OHLC(不只 close),等基建。详见 `research/rejected/overnight_xs.md`。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -133,9 +133,12 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Overnight-vs-intraday cross-section on US equity ETFs（`claude/stoic-carson-1sym8w`,2026-07-04）**
+  Lou-Polk-Skouras 隔夜主导事实 committed OHLC 上完美复现(IWM/XLE/XLF 全部年化收益来自隔夜),但**ETF 层面 basket 化把日内噪声洗掉,隔夜排名≈全收益排名**。13 ETF 月频 top-5、63d 回看:basket 5-fold OOS Sharpe **0.44**(<1.0 alpha 门)、最差 fold **−0.10**、2022 **−14.8%**(不能声称抗跌)、与等权 buy-and-hold 相关 **+0.95**(<0.4 分散门失守)、并且**输给 cs_momentum 同参数**(0.55)。DSR 12 个近邻格全 REJECT,成本墙可通过纯粹因为 monthly 换手极低不是因为有边际。ETF 层封存;name-level 版本(个股横截面)需 PIT S&P 500 的 OHLC — 现在 repo 只有 close,加 open 到那个面板是独立基建任务。详见 `research/rejected/overnight_xs.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-04（overnight-xs 归入 REJECTED；C4 移至 DONE-with-rejection）。_
 
 ---
 
