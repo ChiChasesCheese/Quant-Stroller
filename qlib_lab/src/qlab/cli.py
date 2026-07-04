@@ -51,6 +51,23 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
     click.echo(f"staged {len(written)} symbols -> {staging}")
 
 
+@main.command("stage-cn")
+@click.option("--universe", default="hs300+zz500", help="'+'-joined index names (cn_ashare)")
+@click.option("--staging", type=click.Path(path_type=Path), required=True)
+@click.option("--start", default="2010-01-01")
+def stage_cn(universe: str, staging: Path, start: str) -> None:
+    """Stage the full-OHLCV A-share universe (fornax jqdata via cn_ohlcv_panels:
+    survivorship-free, pre_close-adjusted, PIT-masked) — candle/volume expressions work."""
+    import pandas as pd
+    from quant.data.cn_ashare import cn_ohlcv_panels
+
+    from qlab.data import stage_ohlcv_panels
+
+    panels = cn_ohlcv_panels(universe, start=pd.Timestamp(start, tz="UTC").to_pydatetime())
+    written = stage_ohlcv_panels(panels, staging)
+    click.echo(f"staged {len(written)} symbols ({universe}) -> {staging}")
+
+
 @main.command("stage-panel")
 @click.option("--parquet", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--staging", type=click.Path(path_type=Path), required=True)

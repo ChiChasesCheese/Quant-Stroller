@@ -67,6 +67,26 @@ def stage_close_panel(
     return stage_bars(frames, staging)
 
 
+def stage_ohlcv_panels(panels: dict[str, pd.DataFrame], staging: Path) -> list[Path]:
+    """Stage aligned OHLCV panels (``{open,high,low,close,volume}``, each dates x tickers)
+    into per-symbol CSVs — the full-fidelity path for e.g. ``cn_ohlcv_panels`` (candle-shape
+    and volume expressions all work, unlike close-only bundles)."""
+    required = ["open", "high", "low", "close", "volume"]
+    missing = [f for f in required if f not in panels]
+    if missing:
+        raise ValueError(f"panels missing fields {missing}")
+    close = panels["close"]
+    frames: dict[str, pd.DataFrame] = {}
+    for code in close.columns:
+        c = close[code].dropna()
+        if c.empty:
+            continue
+        frames[str(code)] = pd.DataFrame(
+            {"ts": c.index, **{f: panels[f][code].reindex(c.index) for f in required}}
+        ).reset_index(drop=True)
+    return stage_bars(frames, staging)
+
+
 def dump(staging: Path, qlib_dir: Path, *, max_workers: int = 4) -> Path:
     """Build the qlib bundle (calendars/instruments/features) from staged CSVs."""
     from qlab.vendored.dump_bin import DumpDataAll
