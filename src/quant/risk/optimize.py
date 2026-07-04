@@ -74,9 +74,15 @@ def optimize_portfolio(
             cols.append(np.nan_to_num(expo.to_numpy(dtype=float)))
     if cols:
         c = np.column_stack(cols)  # N x M
-        sinv_c = np.linalg.solve(sigma, c)  # Σ^-1 C
-        # w = x - Σ^-1 C (Cᵀ Σ^-1 C)^-1 Cᵀ x  → exactly satisfies Cᵀw = 0
-        x = x - sinv_c @ np.linalg.solve(c.T @ sinv_c, c.T @ x)
+        sinv_c = np.linalg.solve(sigma, c)  # Σ^-1 C (Σ is SPD, always solvable)
+        # w = x - Σ^-1 C (Cᵀ Σ^-1 C)^+ Cᵀ x  → exactly satisfies Cᵀw = 0.
+        # lstsq (minimum-norm), NOT solve: a COLLINEAR constraint set (e.g. a constant factor
+        # duplicating the dollar-neutral ones-column) makes CᵀΣ⁻¹C singular — whether solve
+        # then raises or returns garbage depends on the LAPACK backend (OpenBLAS raises,
+        # Accelerate happened not to). Redundant constraints span the same subspace, so the
+        # minimum-norm multiplier gives the identical, correct projection.
+        lam, *_ = np.linalg.lstsq(c.T @ sinv_c, c.T @ x, rcond=None)
+        x = x - sinv_c @ lam
 
     gross_now = float(np.abs(x).sum())
     if gross_now > 0:
@@ -86,7 +92,8 @@ def optimize_portfolio(
         # POCS: alternate projecting onto the neutral subspace {C'w=0} and the box {|w|<=cap}
         # so both hold to tolerance (a single clip above breaks neutrality when the cap binds).
         if iters > 0 and cols:
-            ctc_inv_ct = np.linalg.solve(c.T @ c, c.T)  # Euclidean projector onto {C'w=0}
+            # Euclidean projector onto {C'w=0}; lstsq for the same collinearity reason.
+            ctc_inv_ct, *_ = np.linalg.lstsq(c.T @ c, c.T, rcond=None)
             for _ in range(iters):
                 x = x - c @ (ctc_inv_ct @ x)
                 x = np.clip(x, -max_position, max_position)
