@@ -1,3 +1,5 @@
 # Streamlit Community Cloud install entry — the app itself lives in pyproject.toml.
 # Installs this package + the [app] extra (streamlit/plotly); heavy extras stay out.
+# NOTE: Cloud only rebuilds the env when THIS file changes — list direct needs explicitly.
 .[app]
+scipy>=1.11
