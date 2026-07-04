@@ -47,3 +47,7 @@ def test_dashboard_renders_every_tab() -> None:
     metric_labels = {m.label for m in at.metric}
     assert "因子 PnL 占比" in metric_labels
     assert "年化单边换手" in metric_labels
+    # with DuckDB empty the market tab falls back to the committed baseline (a real symbol
+    # picker renders instead of the old "no data" dead end) — this is the prod behavior.
+    assert len(at.selectbox) >= 1
+    assert any(str(v).startswith("us.stock.") for v in at.selectbox[0].options[:3])
