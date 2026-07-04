@@ -13,7 +13,55 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.app.views import ensemble_lab, factor_lab
+from quant.app.views import ensemble_lab, factor_lab, sma_backtest
+
+
+def _bars(prices: np.ndarray) -> pd.DataFrame:
+    idx = pd.date_range("2020-01-01", periods=len(prices), freq="B", tz="UTC")
+    return pd.DataFrame(
+        {
+            "ts": idx,
+            "open": prices,
+            "high": prices * 1.001,
+            "low": prices * 0.999,
+            "close": prices,
+            "volume": 1e6,
+        }
+    )
+
+
+def test_sma_backtest_rides_a_clean_uptrend() -> None:
+    # steadily rising price -> fast SMA stays above slow after warmup -> long throughout ->
+    # equity ends well above 1 and the position is 1 on the last bar.
+    bars = _bars(np.linspace(100.0, 200.0, 400))
+    out = sma_backtest(bars, fast=10, slow=30)
+    assert float(out["equity"].iloc[-1]) > 1.3
+    assert float(out["position"].iloc[-1]) == 1.0
+    assert {"sharpe", "max_drawdown", "total_return"} <= set(out["summary"])
+
+
+def test_sma_backtest_flat_price_flat_equity() -> None:
+    # constant price -> zero returns -> equity pinned at 1 regardless of position.
+    bars = _bars(np.full(300, 100.0))
+    out = sma_backtest(bars, fast=10, slow=30)
+    assert np.allclose(out["equity"].to_numpy(), 1.0)
+
+
+def test_sma_backtest_positions_are_lagged() -> None:
+    # the position earning bar t's return must be decided at t-1 (no lookahead): on the exact
+    # bar where fast first crosses above slow, that bar's return is NOT earned.
+    prices = np.concatenate([np.linspace(100, 80, 60), np.linspace(80, 140, 120)])
+    bars = _bars(prices)
+    out = sma_backtest(bars, fast=5, slow=20)
+    pos = out["position"]
+    cross = pos.diff().eq(1.0)
+    ret = pd.Series(prices, index=pos.index).pct_change()
+    strat = out["strategy_returns"]
+    # on every 0->1 crossing bar the strategy return is 0 (position entered for the NEXT bar).
+    assert np.allclose(strat[cross].to_numpy(), 0.0)
+    # and on the bar AFTER a crossing, the strategy earns that bar's underlying return.
+    after = cross.shift(1, fill_value=False) & pos.shift(1).eq(1.0)
+    assert np.allclose(strat[after].to_numpy(), ret[after].to_numpy())
 
 
 def _panels(seed: int = 0, n_names: int = 20, n_dates: int = 600):

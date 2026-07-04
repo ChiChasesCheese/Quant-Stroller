@@ -151,3 +151,31 @@ def ensemble_lab(
         "target_weights": target,
         "max_position": max_position,
     }
+
+
+def sma_backtest(
+    bars: pd.DataFrame, *, fast: int = 20, slow: int = 50, periods_per_year: int = 252
+) -> dict[str, object]:
+    """Vectorized long/flat SMA-crossover backtest — the market tab's cloud fallback.
+
+    Research-grade approximation only: next-bar close-to-close fills, no
+    commissions/slippage/partial fills — the execution-realistic verdict stays with
+    ``NautilusEngine`` (``[nautilus]`` extra), which cloud hosts don't install. Causal:
+    the position earning bar ``t``'s return is decided at ``t-1`` (``pos.shift(1)``).
+
+    Returns ``equity`` (cumprod, starts at 1), ``position`` (0/1 per bar),
+    ``strategy_returns`` and a metrics ``summary`` (sharpe / max_drawdown / ...).
+    """
+    from quant.backtest.metrics import compute_metrics
+
+    close = bars.set_index("ts")["close"].astype(float)
+    pos = (close.rolling(int(fast)).mean() > close.rolling(int(slow)).mean()).astype(float)
+    strat = (pos.shift(1) * close.pct_change(fill_method=None)).fillna(0.0)
+    equity = (1.0 + strat).cumprod()
+    metrics = compute_metrics(equity, periods_per_year=periods_per_year)
+    return {
+        "equity": equity,
+        "position": pos,
+        "strategy_returns": strat,
+        "summary": metrics.summary(),
+    }

@@ -63,17 +63,33 @@ def _ensemble(lookback: int, window: int) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- 行情与回测
 with tab_market:
+    from pathlib import Path as _Path
+
     from quant.core.symbols import Symbol
+    from quant.data.storage.csv_store import CsvBarStore
     from quant.data.storage.duckdb_store import DuckDBStore
 
     store = DuckDBStore()
     symbols = store.symbols()
+    use_duckdb = bool(symbols)
+    if not use_duckdb:
+        # cloud / fresh checkout: fall back to the committed daily baseline in the repo.
+        _cstore = CsvBarStore()
+        _stock_dir = _Path(_cstore.root) / "us" / "stock"
+        if _stock_dir.is_dir():
+            symbols = [f"us.stock.{p.name}" for p in sorted(_stock_dir.iterdir()) if p.is_dir()]
+
     if not symbols:
         st.info(
-            "DuckDB 还没有数据。先跑 `uv run quant ingest -s us.stock.AAPL --start 2023-01-01`;"
-            "其余 tab 用 committed 基线,不受影响。"
+            "本地 DuckDB 和 committed 基线都没有数据。先跑 "
+            "`uv run quant ingest -s us.stock.AAPL --start 2023-01-01`。"
         )
     else:
+        if not use_duckdb:
+            st.caption(
+                "数据源:committed 基线(`market_data/`,美股日线 2004→,随仓库发布)。"
+                "本地 ingest 到 DuckDB 后会优先显示 DuckDB。"
+            )
         c1, c2, c3 = st.columns(3)
         with c1:
             sym_str = st.selectbox("Symbol", symbols)
@@ -83,7 +99,8 @@ with tab_market:
             slow = st.slider("SMA slow", 10, 200, 50)
 
         sym = Symbol.parse(sym_str)
-        bars = store.read_bars(sym, "1d").sort_values("ts").reset_index(drop=True)
+        _src = store if use_duckdb else CsvBarStore()
+        bars = _src.read_bars(sym, "1d").sort_values("ts").reset_index(drop=True)
         bars["ts"] = pd.to_datetime(bars["ts"], utc=True)
         st.caption(f"{len(bars)} bars  {bars['ts'].min().date()} → {bars['ts'].max().date()}")
 
@@ -106,25 +123,49 @@ with tab_market:
 
         if fast >= slow:
             st.error("fast 必须 < slow")
-        elif st.button("跑 NautilusEngine 回测(执行现实闸)"):
+        elif st.button("跑 SMA 交叉回测"):
+            ppy = 365 if sym.market == "crypto" else 252
             try:
                 from quant.backtest.nautilus_engine import NautilusEngine
                 from quant.strategy.sma_crossover import SmaCrossover
 
-                ppy = 365 if sym.market == "crypto" else 252
                 res = NautilusEngine(starting_balance=100_000).run(
                     bars, SmaCrossover(fast=fast, slow=slow), symbol=sym_str, periods_per_year=ppy
                 )
-                m1, m2, m3, m4, m5 = st.columns(5)
-                m1.metric("Total return", f"{res.total_return:.2%}")
-                m2.metric("CAGR", f"{res.cagr:.2%}")
-                m3.metric("Sharpe", f"{res.sharpe:.2f}")
-                m4.metric("Sortino", f"{res.sortino:.2f}")
-                m5.metric("Max DD", f"{res.max_drawdown:.2%}")
-                if len(res.equity):
-                    st.line_chart(res.equity, height=260)
+                st.caption("引擎:NautilusEngine(执行现实口径:真实撮合/滑点/佣金)")
+                summary = {
+                    "Total return": f"{res.total_return:.2%}",
+                    "CAGR": f"{res.cagr:.2%}",
+                    "Sharpe": f"{res.sharpe:.2f}",
+                    "Sortino": f"{res.sortino:.2f}",
+                    "Max DD": f"{res.max_drawdown:.2%}",
+                }
+                equity = res.equity
             except ModuleNotFoundError:
-                st.warning("需要 [nautilus] extra:`uv sync --extra nautilus`")
+                # cloud installs only [app]; degrade to the vectorized research-grade backtest.
+                from typing import cast
+
+                from quant.app.views import sma_backtest
+
+                bt = sma_backtest(bars, fast=fast, slow=slow, periods_per_year=ppy)
+                s = cast("dict[str, float]", bt["summary"])
+                st.caption(
+                    "引擎:向量化研究口径(次日收盘成交、零成本近似)。执行现实口径需本地 "
+                    "`uv sync --extra nautilus` 后用 NautilusEngine / `quant backtest`。"
+                )
+                summary = {
+                    "Total return": f"{s['total_return']:.2%}",
+                    "CAGR": f"{s.get('cagr', float('nan')):.2%}",
+                    "Sharpe": f"{s['sharpe']:.2f}",
+                    "Sortino": f"{s.get('sortino', float('nan')):.2f}",
+                    "Max DD": f"{s['max_drawdown']:.2%}",
+                }
+                equity = cast("pd.Series", bt["equity"])
+            cols = st.columns(5)
+            for col, (k, v) in zip(cols, summary.items(), strict=True):
+                col.metric(k, v)
+            if len(equity):
+                st.line_chart(equity, height=260)
 
 # ---------------------------------------------------------- 因子风险实验室
 with tab_factor:
