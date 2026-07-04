@@ -66,6 +66,7 @@ def run_experiment(
     market: str | None = None,
     declared_mode: TradeMode | None = None,
     hedge_cols: Sequence[str] = (),
+    use_ledger_trials: bool = True,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # annualization: an explicit periods_per_year wins; else derive it from the named market's
@@ -139,7 +140,22 @@ def run_experiment(
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
     trade_summary = trade_stats(trades)
-    gates.append(deflated_sharpe_gate(oos, n_trials, periods_per_year=periods_per_year))
+    # Cumulative DSR (BACKLOG 框架高优先): charge the gate with EVERY trial this direction
+    # ever spent, not just this call's sweep — prior runs live in the append-only ledger.
+    # The realized Sharpe dispersion of those runs replaces the analytic null when deep
+    # enough (≥3 runs). Fresh ledgers (every test's tmp_path) have zero history, so the
+    # default is byte-identical there; use_ledger_trials=False restores the local count.
+    effective_trials = int(n_trials)
+    realized_sr_std: float | None = None
+    if use_ledger_trials:
+        prior_trials, realized_sr_std = ledger.family_history(
+            ledger_root, family, exclude_exp_id=exp_id
+        )
+        effective_trials = int(n_trials) + prior_trials
+    dsr = deflated_sharpe_gate(
+        oos, effective_trials, periods_per_year=periods_per_year, trials_sr_std=realized_sr_std
+    )
+    gates.append(dsr)
     gates.append(crowding_warn(family, root=ledger_root))
 
     blocked = any(g.severity is Severity.FAIL for g in gates)
@@ -153,7 +169,11 @@ def run_experiment(
             "sharpe": float(sharpe),
             "lookback": int(lookback),
             "holding": int(holding),
+            # local count on purpose: family_history SUMS this column across runs, so the
+            # stored value must be this run's own budget (the effective figure is derived).
             "n_trials": int(n_trials),
+            "n_trials_effective": effective_trials,
+            "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
             **{f"gate_{g.name}": g.severity.value for g in gates},
         },
         root=ledger_root,

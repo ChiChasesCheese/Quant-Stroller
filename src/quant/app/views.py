@@ -11,7 +11,7 @@ logic is unit-tested (``tests/test_app_views.py``) and reusable from notebooks. 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,9 +26,6 @@ from quant.risk import (
     propose_transient_factor,
     style_exposures,
 )
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 _MOM_SKIP = 21  # the "1" in 12-1 momentum: skip the reversal month
 
@@ -184,6 +181,51 @@ def sma_backtest(
         "strategy_returns": strat,
         "summary": metrics.summary(),
     }
+
+
+def vault_factor_table(root: Path) -> pd.DataFrame:
+    """Mined-factor overview for the vault section: one row per factor with the
+    headline IC metrics flattened out of ``meta.metrics``. Empty frame when the
+    vault root doesn't exist (cloud host without the committed showcase)."""
+    from quant.vault import list_factors
+
+    df = list_factors(root=root)
+    if df.empty:
+        return pd.DataFrame(
+            columns=["factor_id", "recipe", "universe", "rank_ic", "rank_icir", "n_days"]
+        )
+    metrics = pd.json_normalize(df["metrics"])
+    out = pd.concat([df[["factor_id", "recipe", "universe"]], metrics], axis=1)
+    cols = [
+        c for c in ("factor_id", "recipe", "universe", "rank_ic", "rank_icir", "n_days") if c in out
+    ]
+    return out[cols].sort_values("rank_ic", ascending=False, key=abs).reset_index(drop=True)
+
+
+def vault_strategy_table(root: Path) -> pd.DataFrame:
+    """Gated-book overview: sharpe + funnel verdict per strategy artifact."""
+    from quant.vault import list_strategies
+
+    df = list_strategies(root=root)
+    if df.empty:
+        return pd.DataFrame(columns=["strategy_id", "factor_ids", "sharpe", "verdict", "exp_id"])
+    out = df[["strategy_id", "factor_ids", "exp_id"]].copy()
+    out["sharpe"] = [m.get("sharpe", float("nan")) for m in df["metrics"]]
+    out["verdict"] = [e.get("verdict", "") for e in df["extra"]]
+    return (
+        out[["strategy_id", "factor_ids", "sharpe", "verdict", "exp_id"]]
+        .sort_values("sharpe", ascending=False)
+        .reset_index(drop=True)
+    )
+
+
+def vault_equity_curves(root: Path) -> pd.DataFrame:
+    """All strategy equity curves as one (dates x strategy_id) frame for charting."""
+    from quant.vault import list_strategies, load_strategy
+
+    df = list_strategies(root=root)
+    curves = {sid: load_strategy(sid, root=root)[0] for sid in df.get("strategy_id", pd.Series([]))}
+    return pd.DataFrame(curves)
 
 
 def data_health_table(

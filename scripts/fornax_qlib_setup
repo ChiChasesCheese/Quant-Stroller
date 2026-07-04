@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# fornax_qlib_setup — one-shot, idempotent setup of the isolated qlib lab ON fornax.
+#
+# Run it remotely via the existing helper (after pushing the branch fornax tracks):
+#   scripts/fornax 'bash scripts/fornax_qlib_setup'
+# or on fornax directly:
+#   cd ~/workspace/zc/quant && bash scripts/fornax_qlib_setup
+#
+# What it does (all idempotent):
+#   1. installs uv (standalone, ~/.local/bin) if absent — the lab env is uv-managed
+#      and fully separate from the conda `zc` env;
+#   2. `uv sync` inside qlib_lab/ (own lockfile; quant installed editable from the
+#      checkout, pyqlib + lightgbm in the lab venv only);
+#   3. creates the persistence roots: ~/workspace/zc/quant/artifacts (quant.vault:
+#      factors/strategies/books) and qlib_lab/.qlib_data (bin bundles);
+#   4. prints the smoke command.
+#
+# Long mining jobs: use tmux (see ~/.claude/CLAUDE.md) with scripts/fornax-qlab.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+LAB="qlib_lab"
+ARTIFACTS="${QUANT_ARTIFACTS_DIR:-$HOME/workspace/zc/quant/artifacts}"
+
+if ! command -v uv >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/uv" ]; then
+  echo "== installing uv (standalone) =="
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+export PATH="$HOME/.local/bin:$PATH"
+
+echo "== syncing $LAB env (uv $(uv --version | cut -d' ' -f2)) =="
+(cd "$LAB" && uv sync --extra dev)
+
+echo "== persistence roots =="
+mkdir -p "$ARTIFACTS" "$LAB/.qlib_data" "$LAB/.staging"
+echo "vault:   $ARTIFACTS  (factors/ strategies/ books/)"
+echo "bundles: $LAB/.qlib_data"
+
+echo "== smoke =="
+(cd "$LAB" && MLFLOW_ALLOW_FILE_STORE=true uv run python -c "
+import qlib, quant, qlab
+print('qlib', qlib.__version__, '| qlab', qlab.__version__, '- lab env OK')
+")
+
+cat <<'EOF'
+Done. Next steps on fornax — one command per mining campaign (stage->dump->mine
+from the recipe's bundle: block; use tmux for long runs):
+  scripts/fornax-qlab 'qlab pipeline --recipe configs/cn_hs300zz500_ohlcv.yaml'
+  scripts/fornax-qlab 'qlab pipeline --recipe configs/cn_hs300zz500_close.yaml'
+  scripts/fornax-qlab 'qlab list'
+Mined survivors land in the vault (QUANT_ARTIFACTS_DIR) for the gated funnel:
+main env  gate_vault_factor(factor_id, bundle, market="cn.stock", ...).
+EOF

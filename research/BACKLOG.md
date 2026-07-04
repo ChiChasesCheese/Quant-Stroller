@@ -30,15 +30,18 @@
 
 ## TODO（待做，按优先级。来源：scout 候选 C1-C10，已由维护轮甄别）
 
-### 🚀 部署线(2026-07-03 开线,confirmed sleeve 上真钱的收尾)
-- [x] 目标持仓单 emitter:`research/zz1000_positions.py`(top-10% 等权 + 每票手数,CSV 到 data_cache)。首单 as-of 2026-06-26 已出。
-- [ ] **手数-aware 权重**:股价>100 元的票在 1万/票配额下 0 手(~两成名字)——emitter 需加"跳过重分配"或现金 buffer 逻辑。
-- [ ] **纸面对账**:月度换仓后用 `experiment/reconcile` 对(实际成交 vs emitter 单),跑 3-6 个月看成本拖累/衰减。数据依赖:jqdata 快照止于 2026-06-26,续期需刷新 fornax ~/dataset 或接实时源。
-- [ ] 三腿 book 前向复检(样本每长一年复跑 `research/final_book_e2e.py`)。
+### 🚀 部署线(2026-07-03~04:PaperTrack 上线 + **zz1000 定性大变**)
+- [x] 目标持仓单 emitter:`research/zz1000_positions.py`(top-10% 等权 + 每票手数,CSV 到 data_cache)。
+- [x] **PaperTrack + reconcile 上线**:`research/paper_track.py`——promoted book 回放过完整执行环(`LiveEngine`→router→risk→`PaperBroker`)+ `reconcile` 量执行漂移;committed、带日期、可向前延伸。`us_diversified` 执行环**干净**(corr 0.999、drift −0.04%/年);`zz1000_microcap` 执行机制在成本外再吃 −0.5%/年。
+- [x] **⚠ zz1000 定性大变(2026-07-04)——"1.39 confirmed" 是窗口 artifact**:窗口诊断(`zz1000_baseline_windows.py`)逐年超额@central:2015 = **−67.5%**(微盘崩)→ **全样本 2015+ Sharpe ≈ −0.02**;2017+ = 0.92(=当初 confirm 的窗口),但有亏损年(2021 −0.95/2024 −0.20)。**中性版又被 IM 贴水杀**(`zz1000_hedged.py`):@0%贴水 0.75/DD −13%,现实 −6%/年**转负**。新定性:**regime 依赖的方向性微盘多头,全样本零、崩盘尾、不能干净对冲——不是稳健 alpha**。全部集中在 `docs/research-log.md`(研究总账)。
+- [ ] 手数-aware 权重(股价>100 元票在配额下 0 手,~两成名字)。
+- [ ] 纸面对账续期:jqdata 止于 2026-06-26,续期需刷新 fornax `~/dataset`。
+- [ ] 三腿 book 前向复检(`research/final_book_e2e.py`)。
+- [ ] **重排优先级**:旗舰"唯一 confirmed edge"已证脆 → 研究重心转向**经济上不同的轴**:PEAD/PIT 基本面(信息扩散慢,和已死价量正交)、用 F1-F5 风险层剥 beta 找**特异 alpha**。见 research-log.md「Lead / 待验」。
 
 ### ⚡ 框架高优先(2026-07-03 澄清轮:DSR 计数 / 数据体检 / 风险平价)
 
-- [ ] **累计 DSR —— ledger 驱动的 `n_trials`(高优先)**:现状 `n_trials` 是每次调用传入的局部值(sweep 传本次 grid size,`promotion`/`book` 靠调用者手传),跨多轮研究同一方向时历史试验被"遗忘",DSR 系统性偏松。业界实践(Bailey & López de Prado, DSR 原论文)= **记录每一次回测、N 取研究计划内该 family/direction 的累计数**——素材已在 append-only ledger 里,只差接回输入端。落地三件套:① ledger 按 `direction/family` 累计,`run_experiment` 默认 `n_trials = max(传入值, ledger 累计)`;② `trials_sr_std` 从 ledger 该方向历史 runs 的**实测 Sharpe 分布**估计(替代 `gates.py` 现在的 null 近似 `sqrt(ppy/n_obs)`);③ dashboard 记分板每 direction 显示「累计 N + 当前 DSR」。进阶(可后置):对试验收益相关矩阵聚类(ONC)估**有效独立 N**,避免同因子调参的相关格点过度惩罚。验收:用累计 N 复跑历史 ledger,scoreboard 出新列,gate 行为变化有 before/after 对照。背景见 `docs/concepts/multiple-testing.md` 的"已知缺口"节。**这也是 direction pod 军团的前置**:多方向并行研究时,per-direction 计数就是诚实的自我约束(军团越大 N 涨越快、gate 越严)。
+- [x] **~~累计 DSR —— ledger 驱动的 `n_trials`~~ → 已落地(2026-07-04)**:`ledger.family_history`(历史累计 = 各行 `n_trials_effective` 的 max,幂等;老行回退 sum)+ `run_experiment` 默认 `effective_n = 本次 + 历史`(`use_ledger_trials=False` 退回)+ `trials_sr_std` 历史≥3 次时用实测 Sharpe 离散度(gate detail 带 `trials_sr_std_source`)+ `sweep()` 整格 `grid+prior` 不逐点重复计费 + scoreboard 新列 `cum_trials`/`dsr_prob`(CLI+dashboard 共用)。测试 `tests/test_cumulative_dsr.py`;原理节 `docs/concepts/multiple-testing.md` 已改写。进阶 ONC(有效独立 N)仍留待后置。原任务::现状 `n_trials` 是每次调用传入的局部值(sweep 传本次 grid size,`promotion`/`book` 靠调用者手传),跨多轮研究同一方向时历史试验被"遗忘",DSR 系统性偏松。业界实践(Bailey & López de Prado, DSR 原论文)= **记录每一次回测、N 取研究计划内该 family/direction 的累计数**——素材已在 append-only ledger 里,只差接回输入端。落地三件套:① ledger 按 `direction/family` 累计,`run_experiment` 默认 `n_trials = max(传入值, ledger 累计)`;② `trials_sr_std` 从 ledger 该方向历史 runs 的**实测 Sharpe 分布**估计(替代 `gates.py` 现在的 null 近似 `sqrt(ppy/n_obs)`);③ dashboard 记分板每 direction 显示「累计 N + 当前 DSR」。进阶(可后置):对试验收益相关矩阵聚类(ONC)估**有效独立 N**,避免同因子调参的相关格点过度惩罚。验收:用累计 N 复跑历史 ledger,scoreboard 出新列,gate 行为变化有 before/after 对照。背景见 `docs/concepts/multiple-testing.md` 的"已知缺口"节。**这也是 direction pod 军团的前置**:多方向并行研究时,per-direction 计数就是诚实的自我约束(军团越大 N 涨越快、gate 越严)。
 - [ ] **`quant data-health` 全库体检(高优先)**:`audit_bars/audit_universe` 已覆盖单源单表(schema/OHLC/样本量/日历缺口/staleness/outlier/regime/survivorship),缺的另一半:① **跨源对账**(同 symbol 双源收益序列 reconcile,如 YFinance vs YahooChart、jqdata vs 备源——发现复权口径不一致最直接的手段);② **upstream schema drift 探测**(字段单位/缩放变化,`^TNX` ×10 这类坑);③ **PIT/lookahead 专项 detector**(pubDate 对齐已有,但没有自动化前瞻检查);④ **定期巡检 flow**:对 `market_data/` + duckdb 缓存 + fornax dataset 批量跑 audit 出结构化报告,进 dashboard 一个 tab。形态:`quant data-health` CLI + scheduler flow,全部复用 `data/quality.py` 只加薄层。
 - [ ] **ERC 权重 + 跨资产风险平价 sleeve(高优先)**:(a) `portfolio/allocation.py` 加 **ERC(等风险贡献)pod 权重**选项,对照现有 rolling-Sharpe 权重——改动小,book 层直接受益;(b) 评估一个**跨资产 ETF 风险平价 sleeve**(股/长债/黄金/商品),定位是 propshop 闲置资本的 beta 底仓:容量无限、小资金可执行、与 alpha pods 低相关。**已知弱点必须实测**(教训 #3):依赖债券低波+杠杆,2022 式股债双杀是其痛点——2022/2008/2020 三段 regime 都要有数字。验收:sleeve 作为 beta 定位不强求 OOS Sharpe ≥ 0.5,但须给出与现有 book 的相关性 + 危机段实测,并过数据/截断闸。概念页:`docs/concepts/risk-parity-and-all-weather.md`。
 
@@ -90,6 +93,7 @@
 
 ## DONE（已落地到 main，shippable）
 
+- **qlib alpha lab + vault**（PR #87-#91,2026-07-04 merge）—— 隔离 qlib 环境(`qlib_lab/` 独立 uv 项目)+ 统一持久化 `quant.vault`(factor/strategy/book 三层)+ 挖矿→门禁闭环(`gate_vault_factor`,n_trials 取挖矿候选数,DSR 为整个搜索付费)。表达式挖矿 + Alpha158+LGB 模型挖矿双模式;`qlab pipeline --recipe X` 一条命令跑完整 campaign(stage→dump→mine,fornax 一行 tmux)。**首轮真实结果(committed:`research/vault/` + ledger + docs/deep/qlib-alpha-lab.md + Streamlit 记分板 vault 区)**:24 候选 5 日前瞻,vol 家族(20/60/120)全窗口存活(rank IC +0.020~+0.026,n=2011 OOS 天),L/S 净 Sharpe 0.71-0.82、家族集成 0.81,但 P(real|31 trials) 最高 0.74 < 0.95 → 74 只宽度上诚实 REJECT。**下一步(P3,数据瓶颈:fornax 上跑)**:同样的 vol 家族 + cn/us 千名面板(`configs/cn_hs300zz500_ohlcv.yaml` 已备好 bundle 块),IR = IC×√Breadth,IC 不变宽度 ×27 → DSR 可过;验收标准 OOS Sharpe ≥ 0.5 net 且 P(real) ≥ 0.95。
 - **bb_reversion**（PR #1，已 merge）—— regime-conditioned Bollinger 均值回归。目前唯一真正进 main 的新策略。
 - （main 上原有 12 个：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, sma_crossover, grid）
 

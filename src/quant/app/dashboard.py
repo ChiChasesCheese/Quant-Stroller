@@ -264,6 +264,39 @@ with tab_scoreboard:
     except Exception as exc:  # a dashboard tab must not kill the app
         st.warning(f"读取 ledger 失败:{exc}")
 
+    st.divider()
+    st.markdown(
+        "### qlib 挖矿 vault(committed showcase)\n"
+        "`qlib_lab` 表达式扫描的幸存者 + 过闸后的策略级表现,源数据在 git"
+        "(`research/vault/`,`research/qlib_vault_showcase.py` 可复现)。"
+        "**2026-07-04 首轮结论:vol 家族(20/60/120 全窗口存活)是真信号,L/S 净 Sharpe"
+        " 0.71-0.82,但 P(real|31 trials) 最高 0.74 < 0.95 —— 74 只的宽度不够,"
+        "诚实 REJECT;同样的 IC 上 fornax 千名面板是设计好的下一步(IR = IC x sqrt(Breadth))。**"
+    )
+    try:
+        from pathlib import Path
+
+        from quant.app.views import vault_equity_curves, vault_factor_table, vault_strategy_table
+
+        vault_root = Path("research/vault")
+        factors_df = vault_factor_table(vault_root)
+        if factors_df.empty:
+            st.info("research/vault 为空——先跑 qlib_lab 扫描 + research/qlib_vault_showcase.py。")
+        else:
+            st.markdown("**因子层**(挖矿 eval 窗口的日频横截面 rank IC):")
+            st.dataframe(factors_df, width="stretch")
+            st.markdown("**策略层**(月度分位 book,purged/embargo OOS、net of cost):")
+            st.dataframe(vault_strategy_table(vault_root), width="stretch")
+            curves = vault_equity_curves(vault_root)
+            if not curves.empty:
+                picked_curves = st.multiselect(
+                    "OOS 净值曲线", list(curves.columns), default=list(curves.columns[:3])
+                )
+                if picked_curves:
+                    st.line_chart(curves[picked_curves])
+    except Exception as exc:  # a dashboard tab must not kill the app
+        st.warning(f"读取 vault 失败:{exc}")
+
 # ------------------------------------------------------------------ 宏观层
 with tab_macro:
     st.markdown(

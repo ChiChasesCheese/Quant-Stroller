@@ -1,0 +1,17 @@
+{
+  "strategy_id": "ussweep24__mom252_21__ls_rev",
+  "name": "mom252_21 quantile book",
+  "factor_ids": [
+    "ussweep24__mom252_21"
+  ],
+  "exp_id": "ussweep24__mom252_21__ls_rev",
+  "market": "us.stock",
+  "metrics": {
+    "sharpe": 0.0
+  },
+  "git_sha": "9906b7c",
+  "created_at": "2026-07-04T12:04:27+00:00",
+  "extra": {
+    "verdict": "REJECT"
+  }
+}

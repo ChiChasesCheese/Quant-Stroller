@@ -45,6 +45,7 @@ nav:
       - 优化/高级架构: architecture/advanced.md
   - 给量化研究:
       - 总览: quant/index.md
+      - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
@@ -71,6 +72,7 @@ nav:
           - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
           - 慢定方向+快做日内: deep/slow-fast-layering.md
           - 因子、风险,与只押特异赌注: deep/factor-risk-and-idiosyncratic-alpha.md
+          - qlib 挖矿实验室与首轮诚实结果: deep/qlib-alpha-lab.md
       - 100 个量化方向:
           - 总览: catalog/index.md
           - "1 · 趋势与动量": catalog/01-momentum-trend.md

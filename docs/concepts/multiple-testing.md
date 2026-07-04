@@ -70,17 +70,16 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。
 
-### 已知缺口:N 必须跨轮累计,而不是每轮从零数(2026-07-03 澄清)
+### N 跨轮累计:已落地(2026-07-04),原理与用法
 
-当前实现的 `n_trials` 是**每次调用传入的局部值**——`experiment/search.py` 传本次 sweep 的格点数,`promote()`/`book` 靠调用者手传。ledger 是 append-only、每 run 一行,`scoreboard` 也统计了每个 family 的 `n_runs`——**素材齐全,但 DSR 计算时并不回读它**。于是跨多轮研究同一个方向时,每轮只被本轮的试验数折扣,历史试验被"遗忘",闸门系统性偏松。
+跨多轮研究同一个方向时,如果每轮只被"本轮试验数"折扣,历史试验就被遗忘,闸门系统性偏松——像重考 10 次只报最好那次还声称"一考即过"。现在 **N 默认跨轮累计**,机制:
 
-业界实践(Bailey & López de Prado 的 DSR 原论文及后续)有三个要点,对应三处改法:
+1. **`run_experiment` 默认回读 ledger**:`effective_n = 本次 n_trials + ledger.family_history()` 里该 family 的历史累计(排除自身 exp_id,重跑不自我膨胀);`use_ledger_trials=False` 退回局部计数(学术对照用)。
+2. **存储语义**:每行记 `n_trials_effective`(写入时的全量计费),历史累计取该列 **max**(而非 sum)——对重跑、对共享同一预注册预算的 sweep 网格都幂等;老账本(无该列)回退为 sum(局部 `n_trials`)。`sweep()` 开跑前取一次 prior,每格点统一计 `grid + prior`。
+3. **`trials_sr_std` 用实测分布**:该方向历史 ≥3 次后,`deflated_sharpe_gate` 用历史 runs 的**实测 Sharpe 标准差**替代解析零假设(`sqrt(ppy/n_obs)`)——DSR 原论文的 trial-dispersion 口径;gate detail 的 `trials_sr_std_source` 标注用了哪个。
+4. **可见性**:`scoreboard`(CLI `quant scoreboard` / dashboard 记分板 tab)新增 `cum_trials` + `dsr_prob` 列——每个方向的累计 N 与最佳 run 的 P(real) 一眼可见。
 
-1. **记录每一次回测,N 取研究计划内该方向的累计数**——不是"当前这批"。改法:`run_experiment` 默认 `n_trials = max(传入值, ledger 内该 direction 的累计数)`。
-2. **N 应是"有效独立试验数"**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵做聚类(ONC)估有效 N。
-3. **`trials_sr_std` 应从实测分布估计**:`expected_max_sharpe` 需要 trials 的 Sharpe 标准差,`gates.py` 现在用 null 近似(`sqrt(ppy/n_obs)`);有 ledger 累计后应直接用该方向历史 runs 的实测 Sharpe 分布。
-
-Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其因子研究的 t 值门槛 ≈3.0 就是这么来的);"自己试过的全算上"是底线。落地任务见 `research/BACKLOG.md` 的"累计 DSR"项(含 dashboard 按 direction 显示「累计 N + 当前 DSR」)。
+**留待进阶(ONC)**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵聚类估**有效独立 N**。当前实现取保守侧(宁可多罚)。Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其 t 值门槛 ≈3.0 即由此来);"自己试过的全算上"是本仓库已实现的底线。
 
 ## 5. 为什么高失败率是设计的一部分(不是方向错)
 

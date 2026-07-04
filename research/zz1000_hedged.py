@@ -37,8 +37,13 @@ def sleeve_and_index() -> tuple[pd.Series, pd.Series, pd.Series]:
     from pathlib import Path
 
     p = cn_panel("zz1000")
-    close = p.close
+    mcap = p.valuation(
+        "market_cap"
+    )  # BEFORE mutating any index — valuation aligns on p's tz-aware grid
+    close = p.close.copy()
+    mcap = mcap.copy()
     close.index = pd.DatetimeIndex(close.index).tz_localize(None)
+    mcap.index = pd.DatetimeIndex(mcap.index).tz_localize(None)
     ret = close.pct_change(fill_method=None)
     score = pd.read_parquet(Path("research/data_cache") / "cn_zoo_score_zz1000.parquet")
     score.index = pd.DatetimeIndex(score.index).tz_localize(None)
@@ -55,8 +60,7 @@ def sleeve_and_index() -> tuple[pd.Series, pd.Series, pd.Series]:
     book = ((w.shift(1) * ret).sum(axis=1) - turn * CENTRAL / 1e4).dropna()
 
     # cap-weighted CSI1000 (what IM tracks): member returns weighted by lagged market cap
-    mcap = p.valuation("market_cap")
-    mcap.index = pd.DatetimeIndex(mcap.index).tz_localize(None)
+    mcap = mcap.reindex(index=close.index, columns=close.columns).where(close.notna())
     cw = mcap.div(mcap.sum(axis=1), axis=0)
     capidx = (cw.shift(1) * ret).sum(axis=1)
     eqidx = ret.mean(axis=1)
@@ -74,8 +78,10 @@ def rolling_beta(book: pd.Series, index: pd.Series, lb: int) -> pd.Series:
 def report(label: str, r: pd.Series) -> None:
     m = compute_metrics((1 + r).cumprod(), periods_per_year=PPY)
     g = deflated_sharpe_gate(r, n_trials=50, periods_per_year=PPY)
-    print(f"  {label:<34} Sharpe {m.sharpe:+.2f}  CAGR {100 * m.cagr:+.1f}%  "
-          f"MaxDD {100 * m.max_drawdown:+.1f}%  DSR {'PASS' if g.severity.value == 'ok' else g.severity.value}")
+    print(
+        f"  {label:<34} Sharpe {m.sharpe:+.2f}  CAGR {100 * m.cagr:+.1f}%  "
+        f"MaxDD {100 * m.max_drawdown:+.1f}%  DSR {'PASS' if g.severity.value == 'ok' else g.severity.value}"
+    )
 
 
 def main() -> None:
@@ -87,8 +93,10 @@ def main() -> None:
     gross_hedged = (book - beta * capidx).dropna()
     excess_eqwt = (book - eqidx).dropna()  # the idealized (untradeable) equal-weight excess
 
-    print(f"period {book.index[0].date()} -> {book.index[-1].date()}  "
-          f"median hedge beta {beta.median():.2f}  central cost {CENTRAL:.0f}bps")
+    print(
+        f"period {book.index[0].date()} -> {book.index[-1].date()}  "
+        f"median hedge beta {beta.median():.2f}  central cost {CENTRAL:.0f}bps"
+    )
     print("\n=== baselines ===")
     report("long-only microcap (@central)", book)
     report("excess vs EQUAL-weight (ideal)", excess_eqwt)

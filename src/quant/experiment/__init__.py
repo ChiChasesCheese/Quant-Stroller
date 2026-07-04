@@ -38,7 +38,7 @@ from quant.experiment.capacity import (
     sharpe_decay,
 )
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import load_ledger, record, scoreboard
+from quant.experiment.ledger import family_history, load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
 from quant.experiment.promotion import (
     Candidate,
@@ -90,6 +90,7 @@ __all__ = [
     "decay_gate",
     "deployability_metrics",
     "expected_max_sharpe",
+    "family_history",
     "gate_book",
     "haircut_sharpe",
     "honesty_report",

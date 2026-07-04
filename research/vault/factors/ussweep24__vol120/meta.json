@@ -1,0 +1,23 @@
+{
+  "factor_id": "ussweep24__vol120",
+  "name": "vol120",
+  "family": "qlib_expr",
+  "source": "qlib",
+  "universe": "us_dev_baseline",
+  "start": "2010-01-04",
+  "end": "2025-12-31",
+  "recipe": "Std($close/Ref($close,1)-1,120)",
+  "metrics": {
+    "n_days": 2011.0,
+    "rank_ic": 0.023881511967882723,
+    "rank_icir": 0.07854184458941706,
+    "ic": 0.03734539821743965,
+    "icir": 0.11688122733981204
+  },
+  "qlib_recorder_id": "",
+  "git_sha": "9906b7c",
+  "created_at": "2026-07-04T12:01:30+00:00",
+  "extra": {
+    "n_candidates": 24
+  }
+}

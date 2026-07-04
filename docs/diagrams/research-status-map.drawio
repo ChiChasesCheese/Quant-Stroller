@@ -10,7 +10,7 @@
         <mxCell id="h1" value="✅ Confirmed(两闸过)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="30" y="52" width="300" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="b1" value="• zz1000 微盘月频 sleeve&#10;   超额 ~1.1(真实成本;10bps 时 1.39)&#10;   cost-fragile,悲观尾失显著&#10;&#10;• 多资产组合 book&#10;   样本外 Sharpe ~1.0,危机稳健&#10;   DSR 0.85(未认证,待新证据)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eafaf1;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=12;spacing=8;" vertex="1" parent="1">
+        <mxCell id="b1" value="• zz1000 微盘 sleeve  ⚠下修&#10;   1.39 是 2017+ 窗口 artifact&#10;   全样本 Sharpe≈0(2015 崩 −67%)&#10;   中性版被 IM 贴水杀 → regime 赌注&#10;&#10;• 多资产组合 book&#10;   样本外 Sharpe ~1.0,危机稳健&#10;   DSR 0.85(未认证,待新证据)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eafaf1;strokeColor=#82b366;align=left;verticalAlign=top;fontSize=12;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="94" width="300" height="286" as="geometry"/>
         </mxCell>
         <mxCell id="h2" value="⏳ Lead / 待验" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
