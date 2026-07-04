@@ -52,6 +52,9 @@ class Recipe:
     handler: str = ""  # "alpha158" -> model mining
     model: dict[str, Any] = field(default_factory=dict)  # LGBModel kwargs
     segments: dict[str, list[str]] = field(default_factory=dict)  # train/valid/test [start,end]
+    # Optional self-contained data spec so `qlab pipeline` can stage+dump+mine from one
+    # yaml: {source: baseline|cn|panel, staging, qlib_dir, universe?/parquet?/symbols?}
+    bundle: dict[str, str] = field(default_factory=dict)
     extra: dict[str, str] = field(default_factory=dict)
 
     @classmethod

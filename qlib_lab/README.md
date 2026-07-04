@@ -19,6 +19,10 @@ uv run qlab stage-baseline --staging .staging/us_dev                     # our b
 uv run qlab dump --csv-dir .staging/us_dev --qlib-dir .qlib_data/us_dev  # -> qlib .bin bundle
 uv run qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev
 uv run qlab list                                                          # survivors in quant.vault
+
+# or all three steps in one command, driven by the recipe's `bundle:` block —
+# the remote-automation entry point (one tmux line on fornax = one campaign):
+uv run qlab pipeline --recipe configs/cn_hs300zz500_ohlcv.yaml
 ```
 
 Survivors are persisted via `quant.vault` (`QUANT_ARTIFACTS_DIR`, default

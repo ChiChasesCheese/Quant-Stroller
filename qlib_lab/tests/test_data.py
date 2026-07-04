@@ -97,3 +97,63 @@ def test_stage_ohlcv_panels_missing_field(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="volume"):
         stage_ohlcv_panels({"close": pd.DataFrame()}, tmp_path)
+
+
+def test_pipeline_cli_end_to_end(tmp_path: Path) -> None:
+    """One command: panel parquet -> staging -> bundle -> mining -> vault."""
+    from click.testing import CliRunner
+
+    from qlab.cli import main as qlab_main
+
+    idx = pd.bdate_range("2022-01-03", periods=300)
+    rng = __import__("numpy").random.default_rng(5)
+    close = pd.DataFrame(
+        100 * rng.lognormal(0.0002, 0.01, (300, 4)).cumprod(axis=0),
+        index=idx,
+        columns=["AA", "BB", "CC", "DD"],
+    )
+    pq = tmp_path / "close.parquet"
+    close.to_parquet(pq)
+
+    recipe = tmp_path / "r.yaml"
+    recipe.write_text(
+        f"""
+name: pipedemo
+universe: pipe4
+instruments: all
+start: "2022-01-03"
+end: "2023-02-28"
+ic_threshold: 0.0
+expressions:
+  mom5: "Ref($close,5)/$close-1"
+bundle:
+  source: panel
+  parquet: {pq}
+  staging: {tmp_path / "staging"}
+  qlib_dir: {tmp_path / "bundle"}
+""",
+        encoding="utf-8",
+    )
+    vault_root = tmp_path / "vault"
+    res = CliRunner().invoke(
+        qlab_main, ["pipeline", "--recipe", str(recipe), "--vault-root", str(vault_root)]
+    )
+    assert res.exit_code == 0, res.output
+    assert "1/1 persisted" in res.output
+    from quant import vault
+
+    assert vault.list_factors(root=vault_root).iloc[0]["factor_id"] == "pipedemo__mom5"
+
+
+def test_pipeline_cli_requires_bundle_block(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+
+    from qlab.cli import main as qlab_main
+
+    recipe = tmp_path / "r.yaml"
+    recipe.write_text(
+        'name: x\ninstruments: all\nstart: "2022-01-03"\nend: "2022-06-30"\n', encoding="utf-8"
+    )
+    res = CliRunner().invoke(qlab_main, ["pipeline", "--recipe", str(recipe)])
+    assert res.exit_code != 0
+    assert "bundle missing" in res.output

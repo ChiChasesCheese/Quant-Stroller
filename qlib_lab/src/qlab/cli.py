@@ -110,6 +110,70 @@ def mine(recipe_path: Path, qlib_dir: Path, vault_root: Path | None, overwrite: 
     click.echo(f"{sum(r.persisted for r in results)}/{len(results)} persisted")
 
 
+@main.command()
+@click.option(
+    "--recipe", "recipe_path", type=click.Path(exists=True, path_type=Path), required=True
+)
+@click.option("--vault-root", type=click.Path(path_type=Path), default=None)
+@click.option("--overwrite", is_flag=True, default=False)
+@click.option("--skip-stage", is_flag=True, default=False, help="reuse existing staging CSVs")
+@click.option("--skip-dump", is_flag=True, default=False, help="reuse the existing bundle")
+@click.pass_context
+def pipeline(
+    ctx: click.Context,
+    recipe_path: Path,
+    vault_root: Path | None,
+    overwrite: bool,
+    skip_stage: bool,
+    skip_dump: bool,
+) -> None:
+    """Stage -> dump -> mine in one command, driven by the recipe's `bundle:` block —
+    the remote-automation entry point (one tmux line on fornax runs a whole campaign)."""
+    from qlab.data import dump as _dump
+    from qlab.mine import Recipe
+
+    recipe = Recipe.from_yaml(recipe_path)
+    b = recipe.bundle
+    for key in ("source", "staging", "qlib_dir"):
+        if key not in b:
+            raise click.UsageError(f"recipe.bundle missing {key!r} (needed by pipeline)")
+    staging, qlib_dir = Path(b["staging"]), Path(b["qlib_dir"])
+
+    if not skip_stage:
+        source = b["source"]
+        if source == "baseline":
+            ctx.invoke(
+                stage_baseline,
+                staging=staging,
+                symbols=b.get("symbols", ""),
+                start=b.get("start", "2004-01-01"),
+            )
+        elif source == "cn":
+            ctx.invoke(
+                stage_cn,
+                universe=b.get("universe", "hs300+zz500"),
+                staging=staging,
+                start=b.get("start", "2010-01-01"),
+            )
+        elif source == "panel":
+            ctx.invoke(
+                stage_panel,
+                parquet=Path(b["parquet"]),
+                staging=staging,
+                volume_parquet=Path(b["volume_parquet"]) if b.get("volume_parquet") else None,
+            )
+        else:
+            raise click.UsageError(f"unknown bundle.source {source!r} (baseline|cn|panel)")
+
+    if not skip_dump:
+        _dump(staging, qlib_dir)
+        click.echo(f"bundle ready: {qlib_dir}")
+
+    ctx.invoke(
+        mine, recipe_path=recipe_path, qlib_dir=qlib_dir, vault_root=vault_root, overwrite=overwrite
+    )
+
+
 @main.command("list")
 @click.option("--vault-root", type=click.Path(path_type=Path), default=None)
 def list_(vault_root: Path | None) -> None:
