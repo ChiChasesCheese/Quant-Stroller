@@ -80,7 +80,9 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 2. **N 应是"有效独立试验数"**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵做聚类(ONC)估有效 N。
 3. **`trials_sr_std` 应从实测分布估计**:`expected_max_sharpe` 需要 trials 的 Sharpe 标准差,`gates.py` 现在用 null 近似(`sqrt(ppy/n_obs)`);有 ledger 累计后应直接用该方向历史 runs 的实测 Sharpe 分布。
 
-Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其因子研究的 t 值门槛 ≈3.0 就是这么来的);"自己试过的全算上"是底线。落地任务见 `research/BACKLOG.md` 的"累计 DSR"项(含 dashboard 按 direction 显示「累计 N + 当前 DSR」)。
+Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其因子研究的 t 值门槛 ≈3.0 就是这么来的);"自己试过的全算上"是底线。
+
+**2026-07-04 状态:①③ 已落地,② 仍开放。** `ledger.family_trials` 把 ledger 变成了多重检验记忆:`run_experiment` 现在按 `FamilyTrials.charge(declared) = max(声明值, 历史行数+1, 历史最大声明批量)` 收费——同一 sweep 内的格点保持按格点总数平坦收费(声明批量已覆盖同批格点),但跨轮复跑同一 family 会被强制按累计 N 折扣;family 累计 ≥5 行后,`trials_sr_std` 改用该 family 实测 Sharpe 分布的标准差(带 `max(解析 null, 实测)` 护栏,只会更严不会更松)。`scoreboard` 新增 `cum_trials` 列(dashboard 记分板同步可见)。仍未做的是 ②:对试验收益相关矩阵聚类(ONC)估**有效独立 N**——当前字面计数对高度相关的调参格点偏严,是保守方向的误差。
 
 ## 5. 为什么高失败率是设计的一部分(不是方向错)
 

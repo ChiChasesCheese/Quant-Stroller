@@ -82,20 +82,26 @@ def deflated_sharpe_gate(
     *,
     min_prob: float = 0.95,
     periods_per_year: int = 252,
+    trials_sr_std: float | None = None,
 ) -> GateResult:
     """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
 
-    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws,
-    using the analytic null SD of an annualized Sharpe over this many observations
-    (sqrt(periods_per_year / n_obs)). The harness passes the true sweep size as n_trials."""
+    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws.
+    The trials-SR spread defaults to the analytic null SD (sqrt(periods_per_year / n_obs));
+    when the caller has a *realized* spread (std of the family's recorded Sharpes in the
+    ledger — Bailey & López de Prado's estimate-from-the-trials-you-ran), pass it as
+    ``trials_sr_std``. The realized value can only RAISE the bar: a tiny realized spread
+    (near-identical parameter variants) must not loosen the gate below the null, so the
+    max of the two is used. The harness passes the true sweep size as n_trials."""
     r = returns.dropna()
     if r.std() == 0 or len(r) < 30:
         return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
     sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
     skew = float(r.skew())
     kurt = float(r.kurt() + 3.0)
-    trials_sr_std = float(np.sqrt(periods_per_year / len(r)))
-    benchmark = expected_max_sharpe(n_trials, trials_sr_std)
+    null_std = float(np.sqrt(periods_per_year / len(r)))
+    spread = null_std if trials_sr_std is None else max(null_std, float(trials_sr_std))
+    benchmark = expected_max_sharpe(n_trials, spread)
     prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
     sev = Severity.OK if prob >= min_prob else Severity.FAIL
     return GateResult(

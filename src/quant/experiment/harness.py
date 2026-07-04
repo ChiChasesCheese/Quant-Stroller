@@ -139,7 +139,20 @@ def run_experiment(
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
     trade_summary = trade_stats(trades)
-    gates.append(deflated_sharpe_gate(oos, n_trials, periods_per_year=periods_per_year))
+    # Cumulative DSR (BACKLOG "累计 DSR"): the ledger is the multiple-testing memory.
+    # This run is judged against max(what the caller declared, everything this family
+    # has already tried + this run) — repeated rounds on one direction keep paying for
+    # their history instead of resetting N each round. A fresh ledger root leaves
+    # behavior unchanged (prior=0 -> max(n_trials, 1)). The realized Sharpe spread of
+    # the family's history (>= 5 rows) replaces the analytic null spread, guarded in
+    # the gate to never loosen it.
+    history = ledger.family_trials(ledger_root, family)
+    n_trials = history.charge(n_trials)
+    gates.append(
+        deflated_sharpe_gate(
+            oos, n_trials, periods_per_year=periods_per_year, trials_sr_std=history.sr_std
+        )
+    )
     gates.append(crowding_warn(family, root=ledger_root))
 
     blocked = any(g.severity is Severity.FAIL for g in gates)
