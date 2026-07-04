@@ -45,6 +45,7 @@ nav:
       - 优化/高级架构: architecture/advanced.md
   - 给量化研究:
       - 总览: quant/index.md
+      - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
