@@ -495,6 +495,48 @@ def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> 
     )
 
 
+@cli.command("data-health")
+@click.option(
+    "--symbol",
+    "-s",
+    "symbols",
+    multiple=True,
+    help="filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)",
+)
+@click.option("--root", default=None, help="bar-store root (default: committed market_data/)")
+@click.option("--timeframe", "-t", default="1d", show_default=True)
+def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) -> None:
+    """Store-wide data health: audit_bars + schema/scale drift over the committed baseline.
+
+    Prints one line per symbol (verdict + first failing check) and exits 1 if any
+    symbol FAILs. Reads only what the store holds locally — no network.
+    """
+    from quant.data.health import health_report
+    from quant.data.storage.csv_store import CsvBarStore
+
+    store = CsvBarStore(root=root)
+    selected: list[str] | None = None
+    if symbols:
+        known = store.symbols()
+        selected = []
+        for f in symbols:
+            if "." in f:
+                selected.append(f)
+            else:
+                matches = [s for s in known if s.rsplit(".", 1)[-1].upper() == f.upper()]
+                if not matches:
+                    raise click.ClickException(
+                        f"no symbol matching {f!r} in store (known: {known})"
+                    )
+                selected.extend(matches)
+    rep = health_report(store, symbols=selected, timeframe=timeframe)
+    if not rep.results:
+        raise click.ClickException(f"no bars found under {store.root}")
+    click.echo(rep.format())
+    if not rep.ok:
+        sys.exit(1)
+
+
 @cli.command("intraday-accumulate")
 @click.option(
     "--symbol",

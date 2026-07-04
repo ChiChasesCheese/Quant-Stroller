@@ -11,6 +11,8 @@ logic is unit-tested (``tests/test_app_views.py``) and reusable from notebooks. 
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pandas as pd
 
@@ -24,6 +26,9 @@ from quant.risk import (
     propose_transient_factor,
     style_exposures,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _MOM_SKIP = 21  # the "1" in 12-1 momentum: skip the reversal month
 
@@ -179,3 +184,18 @@ def sma_backtest(
         "strategy_returns": strat,
         "summary": metrics.summary(),
     }
+
+
+def data_health_table(
+    root: str | Path | None = None, symbols: list[str] | None = None, timeframe: str = "1d"
+) -> pd.DataFrame:
+    """Store-wide data-health table for a future dashboard tab (pure, offline).
+
+    One row per symbol in the committed CsvBarStore baseline: verdict (ok/warn/fail),
+    bar count, span and the first failing check — ``health_report(...).to_frame()``
+    behind the same tested pure layer as the other views. No network.
+    """
+    from quant.data.health import health_report
+    from quant.data.storage.csv_store import CsvBarStore
+
+    return health_report(CsvBarStore(root=root), symbols=symbols, timeframe=timeframe).to_frame()

@@ -96,6 +96,19 @@ class CsvBarStore:
             datetime.fromisoformat(rec["fetched_end"]),
         )
 
+    def symbols(self) -> list[str]:
+        """All symbols with committed bars, as ``market.kind.code`` strings.
+
+        Mirrors ``DuckDBStore.symbols``. Codes are the on-disk directory names, so a
+        ``/`` in the original code (crypto pairs) round-trips as ``_`` — the returned
+        string still resolves to the same files via :meth:`read_bars`."""
+        out: set[str] = set()
+        for bars in self.root.glob("*/*/*/*/bars.csv"):
+            tf_dir = bars.parent
+            code_dir = tf_dir.parent
+            out.add(f"{code_dir.parent.parent.name}.{code_dir.parent.name}.{code_dir.name}")
+        return sorted(out)
+
     def record_fetch(self, symbol: Symbol, timeframe: str, start: datetime, end: datetime) -> None:
         """Extend the recorded requested envelope to cover [start, end]."""
         lo, hi = self.fetched_envelope(symbol, timeframe)
