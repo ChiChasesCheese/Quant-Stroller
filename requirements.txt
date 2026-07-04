@@ -1,0 +1,3 @@
+# Streamlit Community Cloud install entry — the app itself lives in pyproject.toml.
+# Installs this package + the [app] extra (streamlit/plotly); heavy extras stay out.
+.[app]
