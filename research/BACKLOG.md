@@ -46,7 +46,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解~~ → 已试 REJECT（2026-07-04，`research/overnight_momentum_e2e.py` + `research/rejected/overnight_momentum.md`）**：14 committed 美股 ETF（SPY/QQQ/IWM/TLT/GLD + 9 sector）L/S 全 22 年。三种预注册形式全 REJECT：① c2c 20d 动量 Sharpe **−0.28**（DSR P=0.00）；② 5d 反转 (Bogousslavsky) **−0.27**；③ 隔夜腿单捕（跳过日内噪声）**+0.37** —— 最靠近正的形式，但 worst fold −0.53、DSR P=0.50、**2× 成本从 0.37 塌到 0.15**，criterion II 的"2× 成本存活"闸门失守。参数扫（lb∈{10,20,40}×N∈{2,3,4}）全负，前后子样本 Sharpe 完全一致（−0.28 vs −0.29）—— **信号从未存在过，不是"衰减"**。日内动量对照组 Sharpe −0.13。机制解释：ETF 开盘拍卖已把隔夜信息定价干净，Kelly-Lustig/Bogousslavsky 的 alpha 只活在**单股票**层。`quant.alpha.overnight` 模块（Factor + panel helpers + 17 tests，含截断闸门测试）**保留可复用**，任何未来隔夜 hypothesis 不用重造轮子。重启条件：真做**单股票**版（需 PIT S&P500 universe + 短横（≤5d）rebal + 实测交易成本）。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
