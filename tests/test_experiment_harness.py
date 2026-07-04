@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.experiment.harness import ExperimentResult, run_experiment
 
@@ -50,6 +51,69 @@ def test_harness_runs_and_records(tmp_path) -> None:  # type: ignore[no-untyped-
     assert isinstance(res, ExperimentResult)
     assert res.verdict in {"PASS", "REJECT"}
     assert (tmp_path / f"{res.exp_id}.parquet").exists()  # ledgered
+
+
+def test_harness_charges_cumulative_trials_across_runs(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # The DSR gate must remember history: re-running the same family charges the ledger's
+    # cumulative trials on top of the passed n_trials, so the bar only ever rises. On a fresh
+    # ledger the first run is charged exactly what was passed (no-history => unchanged).
+    from quant.experiment.ledger import load_ledger
+
+    bundle = {"close": _panel()}
+    common = dict(family="mom", lookback=20, holding=5, n_trials=1, ledger_root=tmp_path)
+    first = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
+    second = run_experiment(momentum_weights, bundle, **common)  # type: ignore[arg-type]
+    led = load_ledger(tmp_path).set_index("exp_id")
+    assert led.loc[first.exp_id, "n_trials"] == 1  # fresh ledger: behavior unchanged
+    assert led.loc[second.exp_id, "n_trials"] == 2  # 1 prior run + this call's 1
+    dsr = next(g for g in second.gates if g.name == "deflated_sharpe")
+    assert dsr.detail["n_trials"] == 2  # the gate judged the cumulative N
+
+
+def test_harness_uses_measured_sr_std_once_family_has_history(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # With >= 5 prior runs of the family on the ledger, the DSR gate's trials_sr_std switches
+    # from the null approximation to the MEASURED dispersion of the family's recorded Sharpes,
+    # and the gate detail says so (auditable deflation).
+    from quant.experiment.ledger import record
+
+    sharpes = [0.1, 0.5, -0.2, 0.9, 0.3]
+    for i, s in enumerate(sharpes):
+        record({"exp_id": f"h{i}", "family": "mom", "sharpe": s, "n_trials": 1}, root=tmp_path)
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=1,
+        ledger_root=tmp_path,
+    )
+    dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
+    assert dsr.detail["trials_sr_std_source"] == "measured"
+    assert dsr.detail["trials_sr_std"] == pytest.approx(pd.Series(sharpes).std(ddof=1))
+    assert dsr.detail["n_trials"] == 6  # 5 prior + this run
+
+
+def test_harness_records_dsr_prob_for_the_scoreboard(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # the ledger row carries the run's DSR probability, so the scoreboard can show
+    # 「累计 N + 当前 DSR」 per family without re-running the experiment.
+    from quant.experiment.ledger import load_ledger, scoreboard
+
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
+    led = load_ledger(tmp_path)
+    assert float(led.loc[0, "dsr_prob"]) == pytest.approx(dsr.detail["prob"])
+    sb = scoreboard(led)
+    assert float(sb.loc[0, "dsr_prob"]) == pytest.approx(dsr.detail["prob"])
+    assert int(sb.loc[0, "cum_trials"]) == 3
 
 
 def test_harness_exposes_trade_stats_from_oos_weights(tmp_path) -> None:  # type: ignore[no-untyped-def]

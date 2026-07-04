@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.app.views import ensemble_lab, factor_lab, sma_backtest
+from quant.app.views import ensemble_lab, factor_lab, scoreboard_view, sma_backtest
 
 
 def _bars(prices: np.ndarray) -> pd.DataFrame:
@@ -126,3 +126,44 @@ def test_ensemble_lab_blends_and_optimizes() -> None:
     assert float(w.abs().max()) <= out["max_position"] + 1e-9
     # blend weights time series for the chart (columns = signal names).
     assert set(out["blend_weights"].columns) == {"mom_12_1", "reversal_1m"}
+
+
+def test_scoreboard_view_packages_the_ledger_for_the_dashboard(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # the 记分板 tab is a thin shell over this: the extended scoreboard (cum_trials + dsr_prob)
+    # plus the summary counts for the caption, computed pure from a ledger root.
+    from quant.experiment.ledger import record
+
+    base = {"n_trials": 2, "gate_deflated_sharpe": "ok"}
+    record(
+        {
+            **base,
+            "exp_id": "w",
+            "family": "fx_value",
+            "verdict": "PASS",
+            "sharpe": 0.61,
+            "dsr_prob": 0.97,
+        },
+        root=tmp_path,
+    )
+    record(
+        {
+            **base,
+            "exp_id": "l",
+            "family": "fx_carry",
+            "verdict": "REJECT",
+            "sharpe": 0.28,
+            "dsr_prob": 0.40,
+            "gate_deflated_sharpe": "fail",
+        },
+        root=tmp_path,
+    )
+    out = scoreboard_view(tmp_path)
+    sb = out["scoreboard"]
+    assert {"family", "sharpe", "verdict", "dsr_prob", "cum_trials", "n_runs"} <= set(sb.columns)
+    assert out["n_runs"] == 2 and out["n_families"] == 2 and out["n_pass"] == 1
+
+
+def test_scoreboard_view_empty_ledger_is_safe(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    out = scoreboard_view(tmp_path)
+    assert out["scoreboard"].empty
+    assert out["n_runs"] == 0 and out["n_families"] == 0 and out["n_pass"] == 0

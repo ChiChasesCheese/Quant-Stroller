@@ -82,19 +82,29 @@ def deflated_sharpe_gate(
     *,
     min_prob: float = 0.95,
     periods_per_year: int = 252,
+    trials_sr_std: float | None = None,
 ) -> GateResult:
     """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
 
-    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws,
-    using the analytic null SD of an annualized Sharpe over this many observations
-    (sqrt(periods_per_year / n_obs)). The harness passes the true sweep size as n_trials."""
+    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws.
+    ``trials_sr_std`` is the dispersion of the trials' Sharpes behind that maximum: pass the
+    MEASURED std of the family's historical Sharpes when the ledger has enough runs (the
+    harness does, via :func:`quant.experiment.ledger.family_sharpe_std`); the default ``None``
+    falls back to the analytic null SD of an annualized Sharpe over this many observations
+    (sqrt(periods_per_year / n_obs)). The detail dict records which source was used, the
+    effective N and the benchmark, so the deflation stays auditable."""
     r = returns.dropna()
     if r.std() == 0 or len(r) < 30:
         return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
     sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
     skew = float(r.skew())
     kurt = float(r.kurt() + 3.0)
-    trials_sr_std = float(np.sqrt(periods_per_year / len(r)))
+    if trials_sr_std is None:
+        trials_sr_std = float(np.sqrt(periods_per_year / len(r)))
+        source = "null_approx"
+    else:
+        trials_sr_std = float(trials_sr_std)
+        source = "measured"
     benchmark = expected_max_sharpe(n_trials, trials_sr_std)
     prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
     sev = Severity.OK if prob >= min_prob else Severity.FAIL
@@ -102,7 +112,14 @@ def deflated_sharpe_gate(
         "deflated_sharpe",
         sev,
         f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
-        {"sharpe": sr, "prob": prob, "n_trials": n_trials, "benchmark_sr": benchmark},
+        {
+            "sharpe": sr,
+            "prob": prob,
+            "n_trials": n_trials,
+            "benchmark_sr": benchmark,
+            "trials_sr_std": trials_sr_std,
+            "trials_sr_std_source": source,
+        },
     )
 
 

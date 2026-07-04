@@ -5,12 +5,16 @@ One import for the whole gated-research workflow:
     from quant.experiment import run_experiment, sweep, sweep_and_pbo, best, scoreboard
 
 - ``run_experiment`` — the mandatory chokepoint: a signal -> the four gates (data quality,
-  truncation/lookahead, deflated Sharpe, crowding) -> a ledgered verdict.
+  truncation/lookahead, deflated Sharpe, crowding) -> a ledgered verdict. The DSR gate's N
+  accumulates across rounds: the passed ``n_trials`` plus the family's cumulative prior
+  trials from the ledger (``cumulative_trials``), with the family's measured Sharpe
+  dispersion (``family_sharpe_std``) replacing the null approximation once history is deep
+  enough — history is never forgotten, the bar only rises.
 - ``sweep`` / ``sweep_and_pbo`` / ``best`` — a parameter grid with the multiple-testing
-  haircut baked in (n_trials = grid size), optionally with the grid's Probability of Backtest
-  Overfitting alongside.
+  haircut baked in (n_trials = grid size + the family's ledger history), optionally with the
+  grid's Probability of Backtest Overfitting alongside.
 - ``scoreboard`` / ``load_ledger`` — the honest cross-run record (every family tried, what
-  gate blocked it, how few cleared everything).
+  gate blocked it, how few cleared everything, 累计 N + 当前 DSR per family).
 - ``breakeven_sharpe`` / ``max_trials`` / ``minimum_backtest_length`` — invert the Deflated
   Sharpe gate from each axis ("what Sharpe would it take / how much searching can this Sharpe
   afford / how many years of record does this Sharpe-after-N-trials need").
@@ -38,7 +42,13 @@ from quant.experiment.capacity import (
     sharpe_decay,
 )
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import load_ledger, record, scoreboard
+from quant.experiment.ledger import (
+    cumulative_trials,
+    family_sharpe_std,
+    load_ledger,
+    record,
+    scoreboard,
+)
 from quant.experiment.overfitting import probability_of_backtest_overfitting
 from quant.experiment.promotion import (
     Candidate,
@@ -87,9 +97,11 @@ __all__ = [
     "capacity_usd",
     "combinatorial_purged_split",
     "confirmed",
+    "cumulative_trials",
     "decay_gate",
     "deployability_metrics",
     "expected_max_sharpe",
+    "family_sharpe_std",
     "gate_book",
     "haircut_sharpe",
     "honesty_report",

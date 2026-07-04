@@ -7,6 +7,8 @@ logic is unit-tested (``tests/test_app_views.py``) and reusable from notebooks. 
   momentum book -> PnL attribution (factor vs specific) -> deployability -> transient factor.
 * :func:`ensemble_lab` — F2 + the constrained optimizer: raw signals -> causal min-variance
   blend -> equity curves -> a factor/dollar-neutral target book for the latest date.
+* :func:`scoreboard_view` — the 记分板 tab's numbers: the extended experiment scoreboard
+  (per-family 累计 N + 当前 DSR) plus the pass-rate summary counts.
 """
 
 from __future__ import annotations
@@ -152,6 +154,27 @@ def ensemble_lab(
         "book": book,
         "target_weights": target,
         "max_position": max_position,
+    }
+
+
+def scoreboard_view(ledger_root: str | Path = "research/ledger") -> dict[str, object]:
+    """The 记分板 tab, computed pure: extended scoreboard + summary counts from a ledger root.
+
+    Returns ``scoreboard`` (the :func:`quant.experiment.ledger.scoreboard` frame — best run
+    per family with ``dsr_prob`` and the cumulative-trials column ``cum_trials``) and the
+    caption counts ``n_runs`` / ``n_families`` / ``n_pass``. An empty or missing ledger
+    yields an empty frame and zero counts instead of raising."""
+    from quant.experiment.ledger import load_ledger, scoreboard
+
+    df = load_ledger(Path(ledger_root))
+    if df.empty:
+        return {"scoreboard": pd.DataFrame(), "n_runs": 0, "n_families": 0, "n_pass": 0}
+    sb = scoreboard(df)
+    return {
+        "scoreboard": sb,
+        "n_runs": int(sb["n_runs"].sum()),
+        "n_families": len(sb),
+        "n_pass": int((sb["verdict"] == "PASS").sum()),
     }
 
 

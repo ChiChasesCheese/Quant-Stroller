@@ -66,8 +66,20 @@ def run_experiment(
     market: str | None = None,
     declared_mode: TradeMode | None = None,
     hedge_cols: Sequence[str] = (),
+    sweep_id: str | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
+    # Cumulative multiple-testing charge: the DSR gate's N is the passed n_trials PLUS the
+    # family's cumulative prior trials from the ledger (see ledger.cumulative_trials for the
+    # accumulation rule), so re-running a direction only ever raises the bar — history is
+    # never forgotten. A sweep passes its sweep_id so the rows it records mid-sweep don't
+    # double-charge its own later combos (the grid was already charged up front). An empty
+    # ledger charges exactly the passed n_trials — behavior unchanged. With enough history
+    # (>= 5 runs) the gate's trials_sr_std also upgrades from the null approximation to the
+    # family's MEASURED Sharpe dispersion (see docs/concepts/multiple-testing.md).
+    prior_trials = ledger.cumulative_trials(family, root=ledger_root, exclude_sweep=sweep_id)
+    n_trials = int(n_trials) + prior_trials
+    trials_sr_std = ledger.family_sharpe_std(family, root=ledger_root, exclude_sweep=sweep_id)
     # annualization: an explicit periods_per_year wins; else derive it from the named market's
     # trading calendar (crypto 365 / FX 252 / A-share ≈243 / US ≈252); else fall back to 252.
     if periods_per_year is None:
@@ -139,7 +151,10 @@ def run_experiment(
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
     trade_summary = trade_stats(trades)
-    gates.append(deflated_sharpe_gate(oos, n_trials, periods_per_year=periods_per_year))
+    dsr_gate = deflated_sharpe_gate(
+        oos, n_trials, periods_per_year=periods_per_year, trials_sr_std=trials_sr_std
+    )
+    gates.append(dsr_gate)
     gates.append(crowding_warn(family, root=ledger_root))
 
     blocked = any(g.severity is Severity.FAIL for g in gates)
@@ -153,7 +168,11 @@ def run_experiment(
             "sharpe": float(sharpe),
             "lookback": int(lookback),
             "holding": int(holding),
-            "n_trials": int(n_trials),
+            "n_trials": int(n_trials),  # the cumulative N this run was actually charged
+            # DSR probability at that N (NaN when the gate short-circuited on degenerate
+            # returns) — the scoreboard's 「当前 DSR」 column reads it back per family.
+            "dsr_prob": float(dsr_gate.detail.get("prob", float("nan"))),
+            **({"sweep_id": sweep_id} if sweep_id is not None else {}),
             **{f"gate_{g.name}": g.severity.value for g in gates},
         },
         root=ledger_root,
@@ -170,6 +189,8 @@ def run_experiment(
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
             "metrics": metrics.summary(),
+            # the cumulative N this run was actually charged (passed n_trials + ledger prior)
+            "n_trials": int(n_trials),
             # the concatenated OOS portfolio return series — lets regime/benchmark analysis
             # run on the experiment's actual gated returns (quant.backtest.regime/benchmark)
             "oos_returns": oos,

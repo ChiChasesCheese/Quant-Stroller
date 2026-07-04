@@ -76,6 +76,30 @@ def test_sweep_runs_grid_and_bakes_in_the_haircut(tmp_path) -> None:  # type: ig
     assert (led["n_trials"] == 4).all()
 
 
+def test_sweep_charges_family_history_without_intra_sweep_double_count(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # Cross-round accumulation: 3 earlier runs of the family are already on the ledger, so a
+    # 4-combo sweep charges EVERY combo 3 + 4 = 7 — the same N across the whole sweep. The
+    # rows the sweep itself records must not inflate its own later combos (the grid was
+    # charged up front), so the charge is flat at 7, not 7, 8, 9, 10.
+    from quant.experiment.ledger import record
+
+    for i in range(3):
+        record({"exp_id": f"old{i}", "family": "mom", "sharpe": 0.1, "n_trials": 1}, root=tmp_path)
+    res = sweep(
+        make_momentum,
+        {"close": _panel()},
+        grid={"lookback": [20, 40], "top": [1, 2]},
+        family="mom",
+        lookback=40,
+        holding=21,
+        ledger_root=tmp_path,
+    )
+    assert (res["n_trials"] == 7).all()
+    led = load_ledger(tmp_path)
+    swept = led[led["exp_id"].astype(str).str.startswith("mom_")]
+    assert len(swept) == 4 and (swept["n_trials"] == 7).all()
+
+
 def test_best_is_none_when_nothing_survives_the_haircut(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # Pure noise -> every combo REJECTs under the deflated-Sharpe gate -> best() is None.
     bundle = {"close": _panel()}

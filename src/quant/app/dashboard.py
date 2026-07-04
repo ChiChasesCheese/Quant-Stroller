@@ -11,7 +11,7 @@ Run:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 import streamlit as st
@@ -143,8 +143,6 @@ with tab_market:
                 equity = res.equity
             except ModuleNotFoundError:
                 # cloud installs only [app]; degrade to the vectorized research-grade backtest.
-                from typing import cast
-
                 from quant.app.views import sma_backtest
 
                 bt = sma_backtest(bars, fast=fast, slow=slow, periods_per_year=ppy)
@@ -243,23 +241,25 @@ with tab_ensemble:
 
 # ------------------------------------------------------------ 研究记分板
 with tab_scoreboard:
-    st.markdown("**experiment ledger 的诚实记录**:每个家族最好的 Sharpe、被哪道闸拦下。")
+    st.markdown(
+        "**experiment ledger 的诚实记录**:每个家族最好的 Sharpe、被哪道闸拦下、"
+        "累计试验数 `cum_trials` 与该家族最好 run 的 DSR 概率 `dsr_prob`(累计 N + 当前 DSR)。"
+    )
     ledger_root = st.text_input("Ledger 目录", "research/ledger")
     try:
-        from pathlib import Path
+        from quant.app.views import scoreboard_view
 
-        from quant.experiment.ledger import load_ledger, scoreboard
-
-        df = load_ledger(Path(ledger_root))
-        if df.empty:
+        board = scoreboard_view(ledger_root)
+        sb = cast(pd.DataFrame, board["scoreboard"])
+        if sb.empty:
             st.info(f"{ledger_root} 下没有实验记录。")
         else:
-            sb = scoreboard(df)
             st.dataframe(sb, width="stretch")
-            n_pass = int((sb["verdict"] == "PASS").sum())
+            n_pass = int(cast(int, board["n_pass"]))
+            n_families = int(cast(int, board["n_families"]))
             st.caption(
-                f"{int(sb['n_runs'].sum())} runs / {len(sb)} families →"
-                f" {n_pass} 全闸通过({n_pass / len(sb):.0%})——多重检验的现实。"
+                f"{board['n_runs']} runs / {n_families} families →"
+                f" {n_pass} 全闸通过({n_pass / n_families:.0%})——多重检验的现实。"
             )
     except Exception as exc:  # a dashboard tab must not kill the app
         st.warning(f"读取 ledger 失败:{exc}")

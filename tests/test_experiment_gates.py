@@ -8,9 +8,11 @@ from quant.data.quality import Severity
 from quant.experiment.gates import (
     GateResult,
     data_quality_gate,
+    deflated_sharpe_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.stats import expected_max_sharpe
 
 
 def _w2(rows: list[list[float]], cols: list[str]) -> pd.DataFrame:
@@ -83,3 +85,31 @@ def test_data_quality_gate_flags_uncleaned_spike() -> None:
 
 def test_data_quality_gate_ok_on_clean_panel() -> None:
     assert data_quality_gate(_panel()).severity is Severity.OK
+
+
+def _returns(n: int = 500, mu: float = 0.0008, seed: int = 3) -> pd.Series:
+    idx = pd.date_range("2020-01-01", periods=n, freq="B", tz="UTC")
+    return pd.Series(np.random.default_rng(seed).normal(mu, 0.01, n), index=idx)
+
+
+def test_deflated_sharpe_gate_defaults_to_the_null_approximation() -> None:
+    r = _returns()
+    g = deflated_sharpe_gate(r, n_trials=10)
+    assert g.detail["trials_sr_std_source"] == "null_approx"
+    assert g.detail["trials_sr_std"] == float(np.sqrt(252 / len(r)))
+    assert g.detail["benchmark_sr"] == expected_max_sharpe(10, g.detail["trials_sr_std"])
+    assert g.detail["n_trials"] == 10  # the effective N stays transparent
+
+
+def test_deflated_sharpe_gate_uses_a_measured_trials_sr_std() -> None:
+    # a measured dispersion of the family's historical Sharpes replaces the null
+    # approximation: the benchmark scales with it, so a wider spread raises the bar.
+    r = _returns()
+    measured = 1.5  # wider than the null approx sqrt(252/500) ~ 0.71
+    g = deflated_sharpe_gate(r, n_trials=10, trials_sr_std=measured)
+    assert g.detail["trials_sr_std_source"] == "measured"
+    assert g.detail["trials_sr_std"] == measured
+    assert g.detail["benchmark_sr"] == expected_max_sharpe(10, measured)
+    null = deflated_sharpe_gate(r, n_trials=10)
+    assert g.detail["benchmark_sr"] > null.detail["benchmark_sr"]
+    assert g.detail["prob"] < null.detail["prob"]  # higher bar -> lower P(real)

@@ -10,11 +10,17 @@ every combo must clear the ``n_trials=6`` deflation, a 600-point grid means ``n_
 You cannot quietly try 50 combinations and report the best one as if you had tried once —
 the haircut is wired into the call, not left on the honour system. ``best()`` then refuses
 to crown a "winner" unless the top-ranked combo actually survived that bar.
+
+The charge also accumulates ACROSS rounds: the harness adds the family's cumulative prior
+trials from the ledger on top of the grid size (``ledger.cumulative_trials``), while a shared
+``sweep_id`` keeps this sweep's own freshly-recorded rows from double-charging its later
+combos. Sweeping the same direction twice is twice the searching — the bar remembers.
 """
 
 from __future__ import annotations
 
 import itertools
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -39,15 +45,16 @@ def sweep(
     **run_kwargs: Any,
 ) -> pd.DataFrame:
     """Run ``run_experiment`` over the Cartesian product of ``grid``, charging every run
-    ``n_trials == grid size`` so multiple testing is accounted for mechanically.
+    ``n_trials == grid size`` (plus the family's cumulative ledger history — see the module
+    docstring) so multiple testing is accounted for mechanically.
 
     For each combo: build the signal via ``signal_factory(**params)``, run it through the
     mandatory gated chokepoint, and emit one row (the params + verdict + sharpe + the failing
     gate names + the ``n_trials`` it was charged). The frame is sorted by Sharpe descending.
 
     ``run_kwargs`` is forwarded to ``run_experiment`` (e.g. ``fee_bps``, ``n_folds``,
-    ``periods_per_year``, ``construct``); ``n_trials`` and ``exp_id`` are set by the sweep and
-    must not be supplied.
+    ``periods_per_year``, ``construct``); ``n_trials``, ``exp_id`` and ``sweep_id`` are set by
+    the sweep and must not be supplied.
     """
     frame, _ = _run_grid(
         signal_factory,
@@ -81,6 +88,10 @@ def _run_grid(
         for values in itertools.product(*(grid[k] for k in keys))
     ]
     grid_size = len(combos)
+    # One shared sweep_id: the harness adds the family's ledger history to the charge but
+    # excludes rows tagged with this id, so the grid — already charged in full to every
+    # combo — is not double-charged as the sweep records its own rows one by one.
+    sweep_id = uuid.uuid4().hex[:12]
 
     rows: list[dict[str, Any]] = []
     returns: dict[str, pd.Series] = {}
@@ -95,6 +106,7 @@ def _run_grid(
             n_trials=grid_size,  # the honest haircut: N == the size of the search
             ledger_root=ledger_root,
             exp_id=f"{family}_{i}",
+            sweep_id=sweep_id,
             **run_kwargs,
         )
         failing = [g.name for g in result.gates if g.severity is Severity.FAIL]
@@ -105,7 +117,7 @@ def _run_grid(
                 "exp_id": result.exp_id,
                 "verdict": result.verdict,
                 "sharpe": result.sharpe,
-                "n_trials": grid_size,
+                "n_trials": result.detail["n_trials"],  # grid size + the family's prior N
                 "failing_gate": ",".join(failing),
             }
         )
