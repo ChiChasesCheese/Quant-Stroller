@@ -28,3 +28,8 @@ expressions:
   klen: "($high-$low)/($open+1e-12)"
   ksft: "(2*$close-$high-$low)/($open+1e-12)"
   wvma5: "Std($volume*($close/Ref($close,1)-1),5)/(Mean($volume*($close/Ref($close,1)-1),5)+1e-12)"
+bundle:
+  source: cn
+  universe: hs300+zz500
+  staging: .staging/cn_ohlcv
+  qlib_dir: .qlib_data/cn_ohlcv

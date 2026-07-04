@@ -43,9 +43,11 @@ print('qlib', qlib.__version__, '| qlab', qlab.__version__, '- lab env OK')
 ")
 
 cat <<'EOF'
-Done. Next steps on fornax:
-  scripts/fornax-qlab 'qlab stage-baseline --staging .staging/us_dev'
-  scripts/fornax-qlab 'qlab dump --csv-dir .staging/us_dev --qlib-dir .qlib_data/us_dev'
-  scripts/fornax-qlab 'qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev'
-Mined survivors land in the vault (QUANT_ARTIFACTS_DIR) for the gated funnel.
+Done. Next steps on fornax — one command per mining campaign (stage->dump->mine
+from the recipe's bundle: block; use tmux for long runs):
+  scripts/fornax-qlab 'qlab pipeline --recipe configs/cn_hs300zz500_ohlcv.yaml'
+  scripts/fornax-qlab 'qlab pipeline --recipe configs/cn_hs300zz500_close.yaml'
+  scripts/fornax-qlab 'qlab list'
+Mined survivors land in the vault (QUANT_ARTIFACTS_DIR) for the gated funnel:
+main env  gate_vault_factor(factor_id, bundle, market="cn.stock", ...).
 EOF
