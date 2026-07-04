@@ -70,3 +70,4 @@ qlib_lab/.venv/
 qlib_lab/.staging/
 qlib_lab/.qlib_data/
 qlib_lab/mlruns/
+qlib_lab/home/

@@ -1,0 +1,24 @@
+# Model-mining demo: Alpha158 features -> LightGBM -> the TEST-segment prediction is
+# the mined factor (strictly OOS values in the vault). Same bundle as the expression demo:
+#   uv run qlab mine --recipe configs/us_dev_alpha158_lgb.yaml --qlib-dir .qlib_data/us_dev
+# Needs MLFLOW_ALLOW_FILE_STORE=true only when qlib recorder paths are used (not here).
+name: usdev158lgb
+universe: us_dev_baseline
+region: us
+handler: alpha158
+instruments: [AAPL, ABT, ACN, ADBE, AMD, AMGN, AMZN, AXP, BA, BAC, BLK, BMY, C, CAT,
+  CL, CMCSA, COP, COST, CRM, CSCO, CVX, DE, DHR, DIS, DUK, GILD, GOOGL, GS, HD, HON,
+  IBM, INTC, JNJ, JPM, KO, LLY, LMT, LOW, MA, MCD, MDT, META, MO, MRK, MS, MSFT, NEE,
+  NFLX, NKE, NVDA, ORCL, PEP, PFE, PG, PNC, QCOM, RTX, SBUX, SCHW, SLB, SO, SPGI, T,
+  TMO, TXN, UNH, UNP, UPS, USB, V, VZ, WFC, WMT, XOM]
+start: "2010-01-04"
+end: "2025-12-31"
+segments:
+  train: ["2010-01-04", "2019-12-31"]
+  valid: ["2020-01-01", "2021-12-31"]
+  test: ["2022-01-01", "2025-12-31"]
+model:
+  num_leaves: 31
+  num_boost_round: 200
+  early_stopping_rounds: 50
+ic_threshold: 0.01

@@ -104,3 +104,46 @@ def test_recipe_from_yaml(tmp_path: Path) -> None:
     assert r.name == "demo"
     assert r.expressions == {"mom5": "Ref($close,5)/$close-1"}
     assert r.ic_threshold == 0.02
+
+
+def test_run_mining_records_n_candidates(bundle: Path, tmp_path: Path) -> None:
+    run_mining(_recipe(ic_threshold=0.0), bundle, vault_root=tmp_path)
+    _, meta = vault.load_factor("smoke__mom20", root=tmp_path)
+    assert meta.extra["n_candidates"] == 2
+
+
+def test_run_model_mining(bundle: Path, tmp_path: Path) -> None:
+    from qlab.mine import run_model_mining
+
+    recipe = _recipe(
+        name="lgbdemo",
+        expressions={},
+        handler="alpha158",
+        model={"num_leaves": 7, "num_boost_round": 15, "early_stopping_rounds": 5},
+        segments={
+            "train": ["2022-01-03", "2023-03-31"],
+            "valid": ["2023-04-01", "2023-07-31"],
+            "test": ["2023-08-01", "2023-11-30"],
+        },
+        ic_threshold=0.0,  # synthetic data: persist regardless of IC
+    )
+    mined = run_model_mining(recipe, bundle, vault_root=tmp_path)
+    assert mined.factor_id == "lgbdemo__pred"
+    assert mined.persisted
+    assert set(mined.metrics) >= {"rank_ic", "rank_icir", "ic", "icir", "n_days"}
+
+    panel = vault.load_factor_panel("lgbdemo__pred", root=tmp_path)
+    assert panel.index.min() >= pd.Timestamp("2023-08-01")  # strictly OOS values only
+    assert panel.index.max() <= pd.Timestamp("2023-11-30")
+    _, meta = vault.load_factor("lgbdemo__pred", root=tmp_path)
+    assert meta.family == "qlib_model"
+    assert meta.extra["n_candidates"] == 1
+
+
+def test_run_model_mining_validates_recipe(bundle: Path, tmp_path: Path) -> None:
+    from qlab.mine import run_model_mining
+
+    with pytest.raises(ValueError, match="handler"):
+        run_model_mining(_recipe(handler="alpha999"), bundle, vault_root=tmp_path)
+    with pytest.raises(ValueError, match="segments"):
+        run_model_mining(_recipe(handler="alpha158"), bundle, vault_root=tmp_path)

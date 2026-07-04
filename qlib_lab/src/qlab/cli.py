@@ -59,12 +59,14 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
 @click.option("--vault-root", type=click.Path(path_type=Path), default=None)
 @click.option("--overwrite", is_flag=True, default=False)
 def mine(recipe_path: Path, qlib_dir: Path, vault_root: Path | None, overwrite: bool) -> None:
-    """Run a mining recipe and persist survivors into quant.vault."""
-    from qlab.mine import Recipe, run_mining
+    """Run a mining recipe (expression or model mode) and persist survivors into quant.vault."""
+    from qlab.mine import Recipe, run_mining, run_model_mining
 
-    results = run_mining(
-        Recipe.from_yaml(recipe_path), qlib_dir, vault_root=vault_root, overwrite=overwrite
-    )
+    recipe = Recipe.from_yaml(recipe_path)
+    if recipe.handler:
+        results = [run_model_mining(recipe, qlib_dir, vault_root=vault_root, overwrite=overwrite)]
+    else:
+        results = run_mining(recipe, qlib_dir, vault_root=vault_root, overwrite=overwrite)
     for r in results:
         mark = "SAVED" if r.persisted else "skip "
         click.echo(
