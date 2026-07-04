@@ -60,6 +60,7 @@ nav:
       - 宏观状态与仓位管理: concepts/macro-regime-and-sizing.md
       - 市场情绪的因子化框架(2026 调研): concepts/market-sentiment-factors.md
       - 危机凸性 vs 做空溢价: concepts/crisis-convexity-vs-short-premium.md
+      - 风险平价与全天候(桥水): concepts/risk-parity-and-all-weather.md
       - 多策略平台(pod 机制): concepts/citadel-multi-pod-platform.md
       - 深入理解:
           - 总览: deep/index.md

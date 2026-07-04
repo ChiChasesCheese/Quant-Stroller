@@ -51,7 +51,7 @@ purged/embargo CV → 成本稳健 → regime 覆盖 → OOS 分布。**接受�
 
 ## 仓位与宏观
 
-宏观状态是**跨市场波动率定律,不是牛熊择时**——用于 sizing 不用于择时(VRP>0 是唯一能用的降险 overlay)。[宏观状态与仓位管理](../concepts/macro-regime-and-sizing.md) · [危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)。
+宏观状态是**跨市场波动率定律,不是牛熊择时**——用于 sizing 不用于择时(VRP>0 是唯一能用的降险 overlay)。[宏观状态与仓位管理](../concepts/macro-regime-and-sizing.md) · [危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md) · [风险平价与全天候(桥水)](../concepts/risk-parity-and-all-weather.md)。
 
 ## 策略地图与结果
 
