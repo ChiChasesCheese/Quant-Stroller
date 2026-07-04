@@ -66,3 +66,34 @@ def test_stage_panel_cli(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0, res.output
     assert sorted(p.name for p in staging.glob("*.csv")) == ["XX.csv", "YY.csv"]
+
+
+def test_stage_ohlcv_panels(tmp_path: Path) -> None:
+    from qlab.data import stage_ohlcv_panels
+
+    idx = pd.bdate_range("2023-01-02", periods=20, tz="UTC")
+    mk = lambda base: pd.DataFrame(  # noqa: E731
+        {"000001.XSHE": range(base, base + 20), "600000.XSHG": range(base + 5, base + 25)},
+        index=idx,
+        dtype=float,
+    )
+    panels = {
+        "open": mk(10),
+        "high": mk(11),
+        "low": mk(9),
+        "close": mk(10),
+        "volume": mk(1000),
+    }
+    written = stage_ohlcv_panels(panels, tmp_path)
+    assert sorted(p.name for p in written) == ["000001.XSHE.csv", "600000.XSHG.csv"]
+    df = pd.read_csv(tmp_path / "000001.XSHE.csv")
+    assert list(df.columns) == STAGE_COLS
+    assert (df["high"] >= df["low"]).all()
+    assert df["volume"].iloc[0] == 1000.0
+
+
+def test_stage_ohlcv_panels_missing_field(tmp_path: Path) -> None:
+    from qlab.data import stage_ohlcv_panels
+
+    with pytest.raises(ValueError, match="volume"):
+        stage_ohlcv_panels({"close": pd.DataFrame()}, tmp_path)
