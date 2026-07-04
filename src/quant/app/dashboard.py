@@ -102,7 +102,7 @@ with tab_market:
         fig.update_layout(
             height=420, xaxis_rangeslider_visible=False, margin=dict(l=0, r=0, t=10, b=0)
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         if fast >= slow:
             st.error("fast 必须 < slow")
@@ -214,7 +214,7 @@ with tab_scoreboard:
             st.info(f"{ledger_root} 下没有实验记录。")
         else:
             sb = scoreboard(df)
-            st.dataframe(sb, use_container_width=True)
+            st.dataframe(sb, width="stretch")
             n_pass = int((sb["verdict"] == "PASS").sum())
             st.caption(
                 f"{int(sb['n_runs'].sum())} runs / {len(sb)} families →"
@@ -291,7 +291,7 @@ with tab_findings:
         ],
         columns=["方向", "结论", "状态", "关键数字"],
     )
-    st.dataframe(findings, use_container_width=True, hide_index=True)
+    st.dataframe(findings, width="stretch", hide_index=True)
     st.markdown(
         "延伸阅读:文档站 **深入理解 quant > 因子、风险,与只押特异赌注**、"
         "**架构剖析 > Citadel 风险层接缝**;端到端:`research/citadel_pipeline_demo.py`、"
