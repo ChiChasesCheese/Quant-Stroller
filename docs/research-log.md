@@ -34,8 +34,11 @@
 
 | 方向 | 为什么是 lead | 数据 |
 |---|---|---|
-| **PEAD / PIT 基本面** | 信息扩散慢是真 lead,和价量正交 | fornax 财务三表 + EDGAR PIT |
 | **特异 alpha via F1-F5** | 死亡地图反复显示"alpha"多是裹糖衣的 beta;用风险模型剥因子、只留 specific | `quant.risk`(已落地),见 [因子风险与特异 alpha](deep/factor-risk-and-idiosyncratic-alpha.md) |
+| **qlib alpha 挖矿实验室** | 隔离环境系统化挖因子(算子搜索/表达式),独立于手搓 | 见 [qlib 挖矿实验室](deep/qlib-alpha-lab.md)(2026-07-04 起) |
+| **CN 慢信息下一扇门** | 基本面假设已全灭(见下),唯一没试的慢信息是**分析师预期 / 更细粒度事件** | data-gated(fornax 暂无) |
+
+> **⚠️ PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
 ## ❌ Rejected / 证伪
 
@@ -52,6 +55,8 @@
 | bond carry(TLT/LQD/HYG) | 跨资产 | 篮子 OOS Sharpe −0.07 |
 | VRP timing | US | 篮子 OOS 0.25 / worst-fold −0.24 |
 | A股中大盘价量 | CN | pre-2017 +2.27 → 2017+ −0.38(被量化私募套利) |
+| **PEAD(净利同比)** | CN | yoy 是弱惊喜代理,LEVEL +0.35 / 事件窗 −0.08(老"0.74 lead"是覆盖率 bug artifact)→ 封存 |
+| **基本面 composite**(ROE/quality/value) | CN | bug 修后干净数据全 REJECT(0.06/−0.00) |
 | US 横截面价量 | US | IC≈0,从未有过 |
 | pairs / 协整(数十个变体) | US/FX | 多为单标的/低容量/未过衰减,研究痕迹 |
 | tsmom / turn-of-month(数十个) | US/FX | 同上,零散未 confirmed |
