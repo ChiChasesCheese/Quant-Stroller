@@ -1,5 +1,9 @@
-# Streamlit Community Cloud install entry — the app itself lives in pyproject.toml.
-# Installs this package + the [app] extra (streamlit/plotly); heavy extras stay out.
-# NOTE: Cloud only rebuilds the env when THIS file changes — list direct needs explicitly.
-.[app]
+# Streamlit Community Cloud install entry — canonical deps live in pyproject.toml.
+# LESSON: the platform's resolver silently DROPS extras on local paths (".[app]" installed
+# base deps but not plotly/streamlit), and only rebuilds the env when THIS file changes.
+# So: plain "." (universally supported) + the dashboard's direct third-party imports listed
+# explicitly. Heavy extras (nautilus/ta/ml) stay out on purpose — the app degrades honestly.
+.
+streamlit>=1.32
+plotly>=5.20
 scipy>=1.11
