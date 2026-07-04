@@ -37,7 +37,9 @@ def sleeve_and_index() -> tuple[pd.Series, pd.Series, pd.Series]:
     from pathlib import Path
 
     p = cn_panel("zz1000")
-    mcap = p.valuation("market_cap")  # BEFORE mutating any index — valuation aligns on p's tz-aware grid
+    mcap = p.valuation(
+        "market_cap"
+    )  # BEFORE mutating any index — valuation aligns on p's tz-aware grid
     close = p.close.copy()
     mcap = mcap.copy()
     close.index = pd.DatetimeIndex(close.index).tz_localize(None)
