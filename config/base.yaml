@@ -20,3 +20,13 @@ risk:
   max_gross_exposure: 1.0      # long-only default
   daily_loss_limit_pct: 0.05   # halt if equity drops 5% intraday
   symbol_blacklist: []
+
+alpha_lab:
+  # Which engine NEW factor-exploration flows should target. Existing native paths are
+  # never rerouted (additive-only rule) — this is the declared switch future flows
+  # consult. "qlib" = the isolated qlib_lab/ environment (see
+  # docs/superpowers/specs/2026-07-04-qlib-alpha-lab-design.md); "native" = quant.alpha.
+  engine: qlib
+  # Vault root override (else QUANT_ARTIFACTS_DIR / <repo>/artifacts). fornax:
+  # ~/workspace/zc/quant/artifacts
+  artifacts_dir: null

@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     quant_data_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "data")
     quant_log_level: str = "INFO"
     quant_duckdb_path: Path = Field(default_factory=lambda: PROJECT_ROOT / "data" / "quant.duckdb")
+    # Root of the research-artifact vault (quant.vault): factors/strategies/books.
+    # On fornax point QUANT_ARTIFACTS_DIR at ~/workspace/zc/quant/artifacts.
+    quant_artifacts_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "artifacts")
 
 
 @lru_cache(maxsize=1)

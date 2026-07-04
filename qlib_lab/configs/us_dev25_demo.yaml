@@ -1,0 +1,27 @@
+# Demo mining recipe on the committed market_data/ daily baseline (US single names;
+# ETFs like SPY/QQQ/sector XL* are excluded so the cross-section is stocks-only).
+# Run (inside qlib_lab/):
+#   uv run qlab stage-baseline --staging .staging/us_dev
+#   uv run qlab dump --csv-dir .staging/us_dev --qlib-dir .qlib_data/us_dev
+#   uv run qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev
+# NOTE: this breadth is a dev-loop check, not research — real runs use the fornax
+# panels (thousands of names, survivorship-free) via stage_close_panel bundles.
+name: usdev
+universe: us_dev_baseline
+region: us
+instruments: [AAPL, ABT, ACN, ADBE, AMD, AMGN, AMZN, AXP, BA, BAC, BLK, BMY, C, CAT,
+  CL, CMCSA, COP, COST, CRM, CSCO, CVX, DE, DHR, DIS, DUK, GILD, GOOGL, GS, HD, HON,
+  IBM, INTC, JNJ, JPM, KO, LLY, LMT, LOW, MA, MCD, MDT, META, MO, MRK, MS, MSFT, NEE,
+  NFLX, NKE, NVDA, ORCL, PEP, PFE, PG, PNC, QCOM, RTX, SBUX, SCHW, SLB, SO, SPGI, T,
+  TMO, TXN, UNH, UNP, UPS, USB, V, VZ, WFC, WMT, XOM]
+start: "2010-01-04"
+end: "2025-12-31"
+eval_start: "2018-01-01"
+ic_threshold: 0.01
+expressions:
+  mom20: "Ref($close,20)/$close-1"
+  rev5: "$close/Ref($close,5)-1"
+  vol20: "Std($close/Ref($close,1)-1,20)"
+  rsv10: "($close-Min($low,10))/(Max($high,10)-Min($low,10)+1e-12)"
+  corr_pv20: "Corr($close,Log($volume+1),20)"
+  vma10: "Mean($volume,10)/($volume+1e-12)"

@@ -55,11 +55,23 @@ uv run python -m quant.scheduler.flows.daily
 uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
+
+# qlib alpha lab — ISOLATED env (qlib_lab/ has its own pyproject + uv.lock; the main
+# env never installs pyqlib). qlib proposes factors at scale, our gates dispose.
+cd qlib_lab && uv sync --extra dev             # separate venv; quant installed editable
+uv run pytest                                  # lab suite (synthetic bundles, no network)
+uv run qlab stage-baseline --staging .staging/us_dev                      # bars -> staging CSVs
+uv run qlab dump --csv-dir .staging/us_dev --qlib-dir .qlib_data/us_dev   # -> qlib .bin bundle
+uv run qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev
+uv run qlab list                               # mined factors now in the vault
+# fornax: scripts/fornax_qlib_setup (one-shot env+roots), then scripts/fornax-qlab '<cmd>'
 ```
 
 `quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source).
 
 Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken has non-standard symbols). Override per-call with `--exchange`.
+
+**qlib alpha lab (`qlib_lab/`) + research-artifact vault (`quant.vault`):** the lab is a *separate uv project* (own lockfile) so pyqlib's heavy deps (mlflow/gym/cvxpy/pymongo) never touch the main env; coupling is one-way (lab imports `quant` editable; `src/quant` has zero qlib imports — removal = delete `qlib_lab/` + the `qlib-lab` CI job + the `alpha_lab:` yaml block). A mining *recipe* (yaml: instruments/span/expressions/label/threshold) is the automation unit; survivors persist through `quant.vault` — the unified factor/strategy/book store (`<root>/{factors,strategies,books}/<id>/` parquet+meta.json, root = `QUANT_ARTIFACTS_DIR`, default `<repo>/artifacts` gitignored, fornax `~/workspace/zc/quant/artifacts`) — then re-enter the main funnel via `vault.load_factor_panel(id)` → `run_experiment` gates → ledger → `promote`. The vault complements (not replaces) the experiment ledger: ledger = gate verdicts, vault = the objects (factor values / equity curves). Data contract: staging CSV `date,open,high,low,close,volume,factor` with adjusted prices and `factor=1.0`. Verified pyqlib 0.9.7 runs on py3.11+numpy2.4+pandas2.3; `dump_bin` is vendored (wheel doesn't ship it); MLflow 3.x needs `MLFLOW_ALLOW_FILE_STORE=true` (CI + fornax scripts preset it). Spec: `docs/superpowers/specs/2026-07-04-qlib-alpha-lab-design.md`.
 
 ## Architecture
 
