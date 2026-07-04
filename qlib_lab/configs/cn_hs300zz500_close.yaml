@@ -1,0 +1,27 @@
+# CN A-share expression mining on the fornax data-cache close panel (close-only bundle:
+# OHLC collapsed to close, volume=0 — so ONLY close-derived expressions belong here).
+# On fornax (after scripts/fornax_qlib_setup):
+#   qlab stage-panel --parquet ~/workspace/zc/quant/research/data_cache/cn_hs300_zz500_close.parquet --staging .staging/cn_hs300zz500
+#   qlab dump --csv-dir .staging/cn_hs300zz500 --qlib-dir .qlib_data/cn_hs300zz500
+#   qlab mine --recipe configs/cn_hs300zz500_close.yaml --qlib-dir .qlib_data/cn_hs300zz500
+# Survivors -> vault -> gate on the MAIN side with market="cn.stock" (T+1 / no-short /
+# price-limit enforced by run_experiment; use gate_vault_factor(..., market="cn.stock")).
+name: cnh3z5
+universe: cn_hs300_zz500
+region: cn
+instruments: all
+start: "2010-01-04"
+end: "2026-06-30"
+eval_start: "2018-01-01"
+ic_threshold: 0.02
+expressions:
+  mom20: "Ref($close,20)/$close-1"
+  mom60: "Ref($close,60)/$close-1"
+  rev5: "$close/Ref($close,5)-1"
+  rev10: "$close/Ref($close,10)-1"
+  vol20: "Std($close/Ref($close,1)-1,20)"
+  vol60: "Std($close/Ref($close,1)-1,60)"
+  ma_gap20: "Mean($close,20)/$close-1"
+  ma_gap60: "Mean($close,60)/$close-1"
+  rank20: "Rank($close,20)"
+  maxdd60: "$close/Max($close,60)-1"

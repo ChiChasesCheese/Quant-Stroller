@@ -147,3 +147,10 @@ def test_run_model_mining_validates_recipe(bundle: Path, tmp_path: Path) -> None
         run_model_mining(_recipe(handler="alpha999"), bundle, vault_root=tmp_path)
     with pytest.raises(ValueError, match="segments"):
         run_model_mining(_recipe(handler="alpha158"), bundle, vault_root=tmp_path)
+
+
+def test_run_mining_instruments_all(bundle: Path, tmp_path: Path) -> None:
+    results = run_mining(_recipe(instruments="all", ic_threshold=0.0), bundle, vault_root=tmp_path)
+    panel = vault.load_factor_panel("smoke__mom20", root=tmp_path)
+    assert list(panel.columns) == ["AAA", "BBB", "CCC", "DDD"]  # resolved from the bundle
+    assert len(results) == 2

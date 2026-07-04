@@ -90,6 +90,7 @@
 
 ## DONE（已落地到 main，shippable）
 
+- **qlib alpha lab + vault**（PR #87/#88,2026-07-04 merge）—— 隔离 qlib 环境(`qlib_lab/` 独立 uv 项目)+ 统一持久化 `quant.vault`(factor/strategy/book 三层)+ 挖矿→门禁闭环(`gate_vault_factor`,n_trials 取挖矿候选数,DSR 为整个搜索付费)。表达式挖矿 + Alpha158+LGB 模型挖矿双模式;`instruments: all` + `qlab stage-panel` 支持 fornax 千名面板。**下一步(P3,数据瓶颈:fornax 上跑)**:cn_hs300zz500_close recipe 在 fornax 全量跑 → 幸存者 `gate_vault_factor(market="cn.stock")` 过门禁;验收标准 OOS Sharpe ≥ 0.5 net。close-only 面板只能挖 close 系表达式,全 OHLCV bundle 要从 cn_panel 原始 parquet 出(待做)。
 - **bb_reversion**（PR #1，已 merge）—— regime-conditioned Bollinger 均值回归。目前唯一真正进 main 的新策略。
 - （main 上原有 12 个：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, sma_crossover, grid）
 

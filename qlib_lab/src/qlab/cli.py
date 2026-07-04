@@ -51,6 +51,23 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
     click.echo(f"staged {len(written)} symbols -> {staging}")
 
 
+@main.command("stage-panel")
+@click.option("--parquet", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--staging", type=click.Path(path_type=Path), required=True)
+@click.option("--volume-parquet", type=click.Path(exists=True, path_type=Path), default=None)
+def stage_panel(parquet: Path, staging: Path, volume_parquet: Path | None) -> None:
+    """Stage a close panel parquet (dates x tickers — e.g. fornax research/data_cache)
+    into qlib staging CSVs. Close-only bundles: use close/volume expressions only."""
+    import pandas as pd
+
+    from qlab.data import stage_close_panel
+
+    close = pd.read_parquet(parquet)
+    volume = pd.read_parquet(volume_parquet) if volume_parquet else None
+    written = stage_close_panel(close, staging, volume=volume)
+    click.echo(f"staged {len(written)} symbols -> {staging}")
+
+
 @main.command()
 @click.option(
     "--recipe", "recipe_path", type=click.Path(exists=True, path_type=Path), required=True

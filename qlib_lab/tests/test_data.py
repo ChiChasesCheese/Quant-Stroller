@@ -48,3 +48,21 @@ def test_expression_engine_roundtrip(bundle: Path) -> None:
     feat = D.features(["AAA", "BBB"], ["$close", "Ref($close,5)/$close-1"], start_time="2022-06-01")
     assert feat.shape[1] == 2
     assert not feat["$close"].isna().all()
+
+
+def test_stage_panel_cli(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+
+    from qlab.cli import main as qlab_main
+
+    idx = pd.bdate_range("2023-01-02", periods=40)
+    close = pd.DataFrame({"XX": range(10, 50), "YY": range(20, 60)}, index=idx, dtype=float)
+    pq = tmp_path / "close.parquet"
+    close.to_parquet(pq)
+
+    staging = tmp_path / "staging"
+    res = CliRunner().invoke(
+        qlab_main, ["stage-panel", "--parquet", str(pq), "--staging", str(staging)]
+    )
+    assert res.exit_code == 0, res.output
+    assert sorted(p.name for p in staging.glob("*.csv")) == ["XX.csv", "YY.csv"]

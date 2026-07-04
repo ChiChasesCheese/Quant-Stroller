@@ -1,6 +1,7 @@
 # qlib alpha lab — isolated qlib env for automated factor mining
 
-_2026-07-04. Status: approved, in implementation._
+_2026-07-04. Status: P1 shipped (PR #87), P2 shipped (PR #88 — model mining + vault_gate funnel);
+P3 (mass mining on fornax panels) pending fornax runtime._
 
 ## Why
 

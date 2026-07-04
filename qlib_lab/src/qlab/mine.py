@@ -39,7 +39,7 @@ class Recipe:
     """
 
     name: str
-    instruments: list[str]
+    instruments: list[str] | str  # explicit codes, or "all" = every name in the bundle
     start: str
     end: str
     expressions: dict[str, str] = field(default_factory=dict)  # factor name -> expression
@@ -96,6 +96,20 @@ def score(ic: pd.Series) -> dict[str, float]:
     return {"ic": mean, "icir": mean / std if std > 0 else 0.0, "n_days": float(len(ic))}
 
 
+def _resolve_instruments(instruments: list[str] | str) -> list[str]:
+    """Expand ``"all"`` to every instrument in the initialized bundle (fornax panels
+    carry thousands of names — enumerating them in a yaml recipe doesn't scale)."""
+    if isinstance(instruments, str):
+        if instruments != "all":
+            raise ValueError(f"instruments must be a list or 'all', got {instruments!r}")
+        from qlib.data import D
+
+        return sorted(
+            str(s).upper() for s in D.list_instruments(D.instruments("all"), as_list=True)
+        )
+    return instruments
+
+
 def _features_panel(instruments: list[str], expr: str, start: str, end: str) -> pd.DataFrame:
     from qlib.data import D
 
@@ -114,11 +128,12 @@ def run_mining(
 ) -> list[MinedFactor]:
     """Evaluate every candidate expression and persist survivors into quant.vault."""
     init_qlib(qlib_dir, region=recipe.region)
-    label_panel = _features_panel(recipe.instruments, recipe.label, recipe.start, recipe.end)
+    instruments = _resolve_instruments(recipe.instruments)
+    label_panel = _features_panel(instruments, recipe.label, recipe.start, recipe.end)
 
     results: list[MinedFactor] = []
     for fname, expr in recipe.expressions.items():
-        panel = _features_panel(recipe.instruments, expr, recipe.start, recipe.end)
+        panel = _features_panel(instruments, expr, recipe.start, recipe.end)
         eval_panel = panel.loc[recipe.eval_start :] if recipe.eval_start else panel
         eval_label = label_panel.loc[recipe.eval_start :] if recipe.eval_start else label_panel
         rank_ic = daily_ic(eval_panel, eval_label, rank=True)
@@ -189,13 +204,14 @@ def run_model_mining(
             raise ValueError(f"recipe.segments missing {seg!r}")
 
     init_qlib(qlib_dir, region=recipe.region)
+    instruments = _resolve_instruments(recipe.instruments)
     from qlib.contrib.data.handler import Alpha158
     from qlib.contrib.model.gbdt import LGBModel
     from qlib.data.dataset import DatasetH
 
     train = recipe.segments["train"]
     handler = Alpha158(
-        instruments=recipe.instruments,
+        instruments=instruments,
         start_time=recipe.start,
         end_time=recipe.end,
         fit_start_time=train[0],
@@ -213,7 +229,7 @@ def run_model_mining(
     panel = pred.unstack(level="instrument")
     panel.index = pd.to_datetime(panel.index)
     test = recipe.segments["test"]
-    label_panel = _features_panel(recipe.instruments, recipe.label, test[0], test[1])
+    label_panel = _features_panel(instruments, recipe.label, test[0], test[1])
     rank_ic = daily_ic(panel, label_panel, rank=True)
     plain_ic = daily_ic(panel, label_panel, rank=False)
     metrics = score(rank_ic)
