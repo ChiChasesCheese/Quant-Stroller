@@ -40,8 +40,10 @@ def test_optimize_survives_collinear_constraints() -> None:
     }
     fm = FactorModel.fit(returns, exposures)
     alpha = pd.Series(np.random.default_rng(2).standard_normal(len(names)), index=names)
-    # must not raise AND must still satisfy the (redundant) neutrality constraints — a plain
-    # solve on the singular normal matrix returns finite garbage that violates neutrality.
+    # must not raise AND must still satisfy the (redundant) neutrality constraints. With a
+    # plain np.linalg.solve on the singular C'Σ⁻¹C the outcome was LAPACK-backend-dependent
+    # (OpenBLAS raises LinAlgError — caught on Linux CI; macOS Accelerate returned a finite
+    # solution), which is why the projection uses minimum-norm lstsq.
     w = optimize_portfolio(alpha, fm, factor_neutral=True, dollar_neutral=True, gross=1.0)
     assert np.isfinite(w.to_numpy()).all()
     assert float(w.abs().sum()) > 0
