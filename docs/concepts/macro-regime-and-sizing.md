@@ -10,18 +10,7 @@
 
 ## 三层架构
 
-```
-data/macro/  收益率曲线 / VIX / DXY / 信用债 + 跨市场参照(SPX/EEM/EURUSD/BTC)
-   MacroSource(EODHD 现用 + Yahoo 免费兜底) → MacroStore(CSV) → load_macro / macro_panel
-        │
-        ▼
-macro/indicators.py  term_spread · variance_risk_premium · credit_spread_proxy · macro_risk_state
-   (纯函数,严格因果:shift(1) + 仅用历史窗口,可复用为更复杂模型的 feature)
-        │
-        ▼
-macro/overlay.py  MacroRegimeOverlay(regime gate) · MacroVolTarget(前瞻式 vol sizing)
-   (drop-in run_experiment construct 钩子,截断闸门自动验因果)
-```
+![macro-three-layer](../diagrams/macro-three-layer.drawio)
 
 数据基线已提交在 `market_data/macro/`(2004→今),像 `market_data/` 一样从 `main` 继承,研究脚本走 cache-first 取数。CLI:`quant macro`(列目录+覆盖)、`quant macro-ingest`。
 

@@ -1,0 +1,40 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="citadel-book-pipeline" name="citadel-book-pipeline">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="340" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Citadel 式书:每一层都因果、都过闸门" style="text;html=1;fontSize=15;fontStyle=1;align=left;" vertex="1" parent="1">
+          <mxGeometry x="20" y="12" width="700" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1" value="Pods — alpha units" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="52" width="210" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="Central risk &amp; capital" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="255" y="52" width="210" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" value="Firm book" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="490" y="52" width="210" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="t4" value="Validation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="725" y="52" width="210" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="Pod = Factor / Strategy&#10;→ return / weight stream&#10;(G10 FX value, PEAD, low-vol …)&#10;&#10;N independent, low-corr" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="20" y="104" width="210" height="176" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="allocate() — two-tier engine&#10;&#10;• per-pod drawdown stop-out&#10;  (5% de-risk, 7.5% kill)&#10;• Sharpe/DD/correlation-keyed&#10;  dynamic capital weights&#10;• firm gross cap (+ factor&#10;  neutralize / risk model)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="255" y="104" width="210" height="176" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="aggregate firm return /&#10;weight panel&#10;&#10;→ equity&#10;(AllocationResult)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="490" y="104" width="210" height="176" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="run_experiment gates&#10;(DSR / PBO / purged-CV)&#10;gate_book (book-level)&#10;&#10;NautilusEngine&#10;(realistic execution)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="725" y="104" width="210" height="176" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c1" target="c2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

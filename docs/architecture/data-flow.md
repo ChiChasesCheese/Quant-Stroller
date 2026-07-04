@@ -65,9 +65,9 @@ flowchart TD
     V --> LEDGER["ledger.record(parquet)<br/>跨运行记忆"]
 ```
 
-- 入口:`run_experiment(signal_fn, bundle, *, family, lookback, holding, n_trials, ledger_root, fee_bps=5.0, n_folds=5, market=None, construct=None, ...)`。
+- 入口:`run_experiment(signal_fn, bundle, *, family, lookback, holding, n_trials, ledger_root, fee_bps=None, cost_scenario=None, n_folds=5, market=None, construct=None, engine=VectorEngine(), ...)`。`fee_bps=None` 时由 `resolve_fee_bps` 按 `market`/`cost_scenario` 解析成本,不显式给则市场默认。
 - `signal_fn: Callable[[dict[str,DataFrame]], DataFrame]` —— **横截面、权重**(多正空负)。
-- **关键事实**:`harness.py` 只 `from quant.backtest.metrics import compute_metrics`,**不 import** `Strategy`、`Factor` 或任何执行引擎。回测力学由 `BacktestEngine` 缝后的 `VectorEngine.oos_returns`(原内嵌的 `_oos_returns` 抽出为可换 adapter)提供。
+- **关键事实**:`harness.py` **不 import** `Strategy`、`Factor` 或 `NautilusEngine`(执行 e2e 引擎);它只依赖 `compute_metrics` + `BacktestEngine` 缝后的 `VectorEngine`(默认引擎,`engine=` 可注入)。回测力学走 `VectorEngine.oos_returns`(原内嵌的 `_oos_returns` 已抽出为可换引擎)。
 - 闸门:`truncation_invariance` / `data_quality` / `deflated_sharpe` / `crowding_warn`,以及命名 `market=` 时的 `trade_mode`(禁空市场提前 FAIL 做空信号)。`market=` 还是市场结构的**单一真相**:它驱动年化、`trade_mode` 闸,并在无自定义 `construct` 时自动施加无做空 / 涨跌停 enforcement。
 
 ## 数据层:cache-first(两个世界共享的唯一地基)
@@ -81,7 +81,7 @@ flowchart TD
 
 ## 执行层(存在但未接成实盘环)
 
-`BrokerRouter.for_symbol(symbol) → BaseBroker`(按 market 分派 Paper/Alpaca/CCXT),`RiskManager.check(order, account, mark_price) → RiskCheck`(黑名单 + 仅 BUY 侧的总敞口上限)。**但没有 `while True` 实盘循环** —— `scheduler/flows/daily.py` 是个 Prefect flow,执行层目前是"搭好了零件,没接成实时引擎"。详见 [和主流框架的差异](vs-mainstream.md)。
+`BrokerRouter.for_symbol(symbol) → BaseBroker`(按 market 分派 Paper/Alpaca/CCXT),`RiskManager.check(order, account, mark_price) → RiskCheck`(黑名单 + 仅 BUY 侧的单笔仓位上限与总敞口封顶)。零件已被 `execution/engine.py` 的 **`LiveEngine.tick(target_weights, marks)`** 装成一次 reconcile:对账实际持仓 → 按 live 权益 sizing 每个 delta → 过同一个 `RiskManager` → 经 `BrokerRouter` 提单(dry-run 换 `PaperBroker`,live 换真 broker,逻辑一致)。**仍缺的是外层 `while True` 心跳/实时数据循环** —— 调度交给 caller(`scheduler/flows/daily.py` 那个 Prefect flow,或 cron)。详见 [和主流框架的差异](vs-mainstream.md)。
 
 ## 两个世界为什么曾不相交,以及如何被桥接
 

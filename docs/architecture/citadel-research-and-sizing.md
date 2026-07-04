@@ -1,5 +1,8 @@
 # 研究纪律 + 资金分配:设计图 / API / 类定义(一页)
 
+!!! note "落地状态(与当前分支代码核对)"
+    **本页所有函数/类均已落地**(纯函数、因果、`mypy --strict`/`ruff`/TDD 绿)。但下方 API 表按"研究纪律链"分段,**段标题里的模块名是概念归类、不是真实 import 路径** —— 已按代码逐一订正到真实模块(见每段标题的括注)。没有路线图/未落地项。
+
 > 本页把本仓库「信号 → 检验真伪 → 增长最优定杠杆 → 成本感知交易」这条 Citadel 式研究纪律链
 > 的**设计图 + API 签名 + 类定义**集中到一处。它和 [Pod book(中央风控+资金分配)](citadel-pod-book.md)
 > 是一对:那页讲*一本书怎么拼起来*,这页讲*一个 edge 怎么被证明为真、怎么定杠杆、怎么以最小成本交易*。
@@ -62,7 +65,7 @@ flowchart LR
 
 ## API 参考
 
-### 信号工程(`quant.alpha.breadth`)
+### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `quant.alpha.orthogonalize`;`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -83,7 +86,7 @@ flowchart LR
 | `kelly_weights(mean, cov, *, fraction=1.0)` | `pd.Series` | `fraction · Σ⁻¹μ`;奇异协方差走伪逆;按列名对齐 |
 | `kelly_growth_rate(mean, cov, *, fraction=1.0)` | `float` | `(c − c²/2)·μᵀΣ⁻¹μ`;满 Kelly 为峰,半 Kelly 保 75% 增长 |
 
-### 构造与分散度(`quant.portfolio.construction`)
+### 构造与分散度(多在 `quant.portfolio.construction`;`factor_model_covariance` 在 `quant.portfolio.covariance`;`fit_factor_risk_model`/`factor_risk_decomposition`/`factor_neutralize` 在 `quant.portfolio.factor_risk`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -100,7 +103,7 @@ flowchart LR
 | `diversification_ratio(weights, cov)` | `float` | 加权平均波动 / 组合波动(≥1,越高越分散) |
 | `rolling_alpha_blend(returns, *, window, max_weight=1.0, long_only=True, shrinkage=True, rebalance=21)` | `pd.Series` | 因果 bounded max-Sharpe alpha 融合 |
 
-### 成本感知交易(`quant.portfolio.dynamic_trading` / `quant.execution.optimal_execution`)
+### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`,`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`portfolio_turnover`/`cost_drag` 在 `quant.backtest.turnover`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|

@@ -14,18 +14,20 @@ flowchart LR
 
 一切从 `signal_fn: dict[str,DataFrame] -> 权重面板`(横截面,多正空负)出发。单标的 `Strategy` 用 `strategy/adapter.py` 编译进同一条管线。入口:[跑一个实验](../guides/run-an-experiment.md);API 全参:[实验框架 API](../reference/experiment-framework.md)。
 
-## 闸门(任一 blocking 没过 = REJECT)
+## 闸门与验证检验
 
-| 闸门 | 抓什么 | 数学 |
-|---|---|---|
-| **前瞻**(截断不变性) | 删掉 t 之后的数据,`signal.loc[t]` 若变 = 偷看未来 | 机械重算比对 |
-| **数据质量** | `\|return\| > 100%`、日历缺口 > 25%、腐坏源 | `audit_bars` |
-| **Deflated Sharpe** | 试了 N 个配置后,这个 Sharpe 还显著吗 | DSR:按试验次数 haircut |
-| **PBO** | 样本内最优在样本外还最优吗 | 组合对称交叉验证 |
-| **CPCV** | 把 purged 划分重构成 Sharpe 分布 | 路径重构 |
-| **MinTRL** | 要多长 track record 才能相信这个 Sharpe | PSR 反解样本长度 |
-| **拥挤度** | 这个 family 是不是人人都在做 | ledger 跨运行记忆 |
-| **trade_mode** | 在禁空市场做多空?提前 FAIL | `MarketStructure.supports` |
+`run_experiment` 内**强制执行**(任一 FAIL = REJECT):前瞻 · 数据质量 · Deflated Sharpe · trade_mode;拥挤度是 WARN(advisory)。PBO / CPCV / MinTRL 是过闸后在**验证阶段**单独跑的方法论工具(`experiment/overfitting.py` · `splits.py` · `stats.py`),不在 harness 里。
+
+| 检验 | 抓什么 | 数学 | 何时 |
+|---|---|---|---|
+| **前瞻**(截断不变性) | 删掉 t 之后的数据,`signal.loc[t]` 若变 = 偷看未来 | 机械重算比对 | run_experiment · FAIL |
+| **数据质量** | `\|return\| > 100%` 的不可能收益(更全的日历缺口>25%/腐坏源见回测前的 `audit_bars`) | `data_quality_gate` | run_experiment · FAIL |
+| **Deflated Sharpe** | 试了 N 个配置后,这个 Sharpe 还显著吗 | DSR:按试验次数 haircut | run_experiment · FAIL |
+| **trade_mode** | 在禁空市场做多空?提前 FAIL | `MarketStructure.supports` | run_experiment(`market=`)· FAIL |
+| **拥挤度** | 这个 family 是不是人人都在做 | ledger 跨运行记忆 | run_experiment · WARN |
+| **PBO** | 样本内最优在样本外还最优吗 | 组合对称交叉验证 | 验证阶段 |
+| **CPCV** | 把 purged 划分重构成 Sharpe 分布 | 路径重构 | 验证阶段 |
+| **MinTRL** | 要多长 track record 才能相信这个 Sharpe | PSR 反解样本长度 | 验证阶段 |
 
 为什么必须有这些:[为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md)。
 
@@ -43,6 +45,7 @@ purged/embargo CV → 成本稳健 → regime 覆盖 → OOS 分布。**接受�
 | 信号组合 | `model/combine.py` | IC 加权 / 滚动 ridge(截断不变) |
 | 组合构建 | `portfolio/construction.py` | vol-target / 风险平价 / 均值方差 / 换手混合 |
 | 中央风控 | `portfolio/allocation.py` | Pod book:回撤止损 + 按夏普分配 + 去相关 + 封顶 |
+| 风险模型/归因 | `risk/` + `experiment/capacity.py` | 因子风险模型 `r=Bf+e` · 多因子中性化(`construct=` 钩子)· factor-vs-specific PnL 归因 · 容量/换手/衰减 deployability;`quant factor-report` 在 baseline 无网络跑通 |
 
 零基础到组合的路径:[从想法到信号](../deep/signal-engineering.md) · [alpha 从哪来又为什么消失](../deep/where-alpha-comes-from.md) · [多空·中性·自融资](../concepts/long-short-and-neutral.md) · [多策略平台(pod 机制)](../concepts/citadel-multi-pod-platform.md)。
 

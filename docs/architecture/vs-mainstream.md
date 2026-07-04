@@ -15,15 +15,15 @@
 
 ## 我们**缺**什么(诚实清单)
 
-这些主流有、我们没有 —— 不是不能做,是还没做:
+这些主流有、我们仍薄 —— 不是不能做,是还没做重:
 
-1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `execution/` 只有 `BrokerRouter` + `RiskManager` 零件,**没接成实时引擎**。
-2. **组合优化器**:没有 cvxpy 式的均值-方差/风险预算优化。我们的"权重"是信号直接给的(等权/排序),不是优化出来的。
-3. **风险模型**:没有因子协方差 / Barra 式风险归因。多空中性是靠构造,不是靠风险模型约束。
-4. **真实成交模拟**:zipline/LEAN 有逐笔滑点+成交量份额模型。我们的成本是 turnover×bps(刚加了 realistic CostModel,但没有 fill 模拟)。
-5. **特征/因子库**:qlib 的 Alpha158、zipline 的 Pipeline factors 是现成几百个因子。我们没有 —— 研究脚本各自手搓(这正是 [Factor 浅模块](seams.md) 的病根)。
-6. **ML 模型集成**:qlib 有模型库 + 训练/推理 pipeline。我们的"拟合组合"(IC 加权/ridge)是研究脚本里临时写的,没有沉淀成模块。
-7. **多资产复杂度**:期权/期货/多腿、公司行动大规模处理、交易日历框架 —— LEAN/zipline 成熟,我们浅。
+1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `execution/engine.py` 的 `LiveEngine` 只做一次 reconcile tick(目标权重→对账→sizing→`RiskManager`→`BrokerRouter` 提单),**没有外层实时循环/心跳** —— 调度仍靠 Prefect flow / cron。
+2. **完整 QP 优化器**:有 dependency-light 优化(见下"我们有"),但**没有 cvxpy 式不等式约束联合 QP**;`risk/optimize.py` 用 POCS 交替投影近似"中性 + 仓位封顶"联解,代码里明说完整 QP 是 deferred。
+3. **逐笔成交微结构**:`NautilusEngine` 给事件驱动真实成交/滑点/佣金,向量引擎用 turnover×bps + Corwin-Schultz/sqrt-impact 成本;但都**没有 zipline/LEAN 的成交量份额 / 队列位置**撮合模型。
+4. **ML 模型库**:`model/combine.py` 有 IC 加权 / rolling ridge(CLI `factor-report` 驱动),但**没有 qlib 式 GBDT/NN 模型库 + 训练/推理 pipeline**。
+5. **多资产复杂度**:期权/期货/多腿、大规模公司行动、交易日历框架 —— LEAN/zipline 成熟,我们浅。
+
+> **近期已补齐**(曾在此清单):**风险模型层**(`risk/factor_model.py` BARRA 式因子协方差 Σ=BFB'+D、`risk/attribution.py` 因子/特异 PnL 归因、`risk/neutralize.py` 多因子中性作为 `construct=` 钩子);**组合优化器**(`portfolio/construction.py` 解析 mean-variance / min-variance / risk_parity / risk_budget + `risk/optimize.py` 风险模型感知优化);**因子库**(`alpha/library.py` 把 WorldQuant 101 + GTJA 191 收进一个 `FactorSpec` 注册表,`alpha/operators.py` 算子词汇,`alpha/features.py` 深 Feature 模块)。缺口从"完全没有"收窄为"不如 LEAN/qlib 重"。
 
 ## 我们**有**、主流大多**没有**的(差异化)
 
@@ -61,4 +61,4 @@ quadrantChart
 
 ## 这对"高级版本"意味着什么
 
-不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**高级版本应该加深我们已经独特的那条线**:把横截面研究路径做成唯一的深核(而不是和择时引擎两套并行),把特征工程沉淀成深 Feature 模块,把 CostModel/风险约束作为闸门旁边的一等公民。具体见 [优化/高级架构](advanced.md)。
+不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**高级版本应该继续加深我们已经独特的那条线**:横截面研究路径已是深核(择时引擎经 `strategy/adapter.py` 桥接、不再两套并行),特征工程已沉淀成深 `alpha/features.py`,风险模型/中性约束已是闸门旁的 `construct=` 一等公民;下一步是把这些拼成一本可上线的书(pod 分配 + 书级闸门 + `reconcile` 对账),把重型 QP / ML 模型库 / 实时执行环留到确有需要时再补。具体见 [优化/高级架构](advanced.md)。

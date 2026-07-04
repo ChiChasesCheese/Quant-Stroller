@@ -4,17 +4,7 @@
 
 ## 数据的旅程
 
-```
- 外部数据源                    缓存/清洗                      研究/验证
-┌──────────────┐   load_bars   ┌──────────────┐  artifact   ┌─────────────────┐
-│ YahooChart   │ ───────────▶  │ CsvBarStore  │ ─────────▶  │ run_experiment   │
-│ CCXT (crypto)│  只补缺口      │ DuckDBStore  │  清洗+版本化 │  ├ 防泄漏闸门      │
-│ PIT 成分股    │  缓存优先      │ market_data/ │             │  ├ 数据质量闸门    │
-│ cn.stock/npz │               │ (基线数据)    │             │  ├ Deflated Sharpe│
-└──────────────┘               └──────────────┘             │  └ 写 ledger      │
-                                                            └─────────────────┘
-                                                              verdict: PASS / REJECT
-```
+![data-journey](../diagrams/data-journey.drawio)
 
 数据从源头拉下 → 存本地缓存(下次不重拉)→ 清洗成带版本号 artifact → 喂给强制关卡 `run_experiment`,自动检验后给诚实判决并存档。
 
@@ -25,7 +15,7 @@
 | 插座 | 文件 | 干什么 | 加什么就实现它 |
 |---|---|---|---|
 | `DataSource` | `data/base.py` | 拉 K 线 | 新数据商(Polygon/Tushare) |
-| `Strategy` / `PortfolioStrategy` | `strategy/base.py` | 信号 → 决策 | 新交易逻辑 |
+| `Strategy` / `PortfolioStrategy` | `strategy/base.py`(+`portfolio_base.py`) | 信号 → 决策 | 新交易逻辑 |
 | `BaseBroker` | `broker/base.py` | 下单/查仓 | 新交易所(IBKR/DEX) |
 | `BarStore`(Protocol) | `data/storage/base.py` | 存/读 K 线 | 新存储后端 |
 

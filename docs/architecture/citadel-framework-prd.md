@@ -1,5 +1,10 @@
 # PRD — A Citadel-style quant trading framework
 
+!!! note "落地状态(与当前分支代码核对)"
+    **已落地(全部核心 epic + 扩展):** 中央风控/资金分配 `quant.portfolio.allocation`(`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`)、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、实盘对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.execution.optimal_execution` + `quant.portfolio.dynamic_trading`。
+    **此后新增(超出本 PRD 原始 epic,均已落地):** 完整因子风险层 `quant.risk`(`FactorModel` / `style_exposures` / `factor_neutralize` / `attribute_pnl` / `propose_transient_factor` / **无依赖约束优化器 `optimize_portfolio`**——POCS 实现因子+美元中性+仓位上限,替代 QP)、可部署性度量 `quant.experiment.capacity`、信号集成 `quant.model.ensemble`、CLI `quant factor-report`。
+    **仍是路线图/未落地:** 连续上新 pod 顶替被 kill 的闭环;`reconcile → ledger` 自动告警(需 live/paper feed);Phase-3 日内 alpha;因子暴露"预算上限"(区别于完全中和);G-P 多资产矩阵解。
+
 > **Status:** draft / living document · **Owner:** framework architecture ·
 > **Sourced from:** `research/citadel_framework_research.md` (six web-research
 > briefs on Citadel, Millennium, Two Sigma, D.E. Shaw, RenTech, Man Group, AQR,
@@ -82,19 +87,7 @@ Honest accounting first — the research validates large parts of the existing d
 
 The Citadel-style book as a layered pipeline, **every layer causal and gated**:
 
-```
-        Pods (alpha units)              Central risk & capital            Firm book          Validation
-  ┌──────────────────────────┐   ┌──────────────────────────────┐   ┌──────────────┐   ┌─────────────┐
-  │ Pod = Factor/Strategy     │   │  RiskEngine (two-tier)        │   │ aggregate     │   │ run_experiment│
-  │  → return / weight stream │──▶│   • per-pod drawdown stop-out │──▶│ firm return / │──▶│  gates       │
-  │  (G10 FX value, PEAD, …)   │   │     (5% de-risk, 7.5% kill)   │   │ weight panel  │   │ (DSR/PBO/    │
-  │                            │   │  CapitalAllocator             │   │               │   │  purged-CV)  │
-  │  N independent, low-corr   │   │   • Sharpe/DD/correlation-    │   │ → equity      │   │ NautilusEngine│
-  │                            │   │     keyed dynamic weights     │   │               │   │  (execution) │
-  └──────────────────────────┘   │   • firm gross/net + factor   │   └──────────────┘   └─────────────┘
-                                   │     budget caps              │
-                                   └──────────────────────────────┘
-```
+![citadel-book-pipeline](../diagrams/citadel-book-pipeline.drawio)
 
 New module: **`quant.portfolio.allocation`** — the central risk + capital layer
 (G1/G2/G3), composing the existing `risk_overlay`, `construction`, `sleeves`

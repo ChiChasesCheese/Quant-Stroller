@@ -1,5 +1,9 @@
 # The pod book — central risk + capital allocation
 
+!!! note "落地状态(与当前分支代码核对)"
+    **本页描述的一切均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate` 全在 [`quant.portfolio.allocation`](#api-and-class-reference);`gate_book` / `book_diversification_gate` / `BookResult`(含 `.detail` 的 `var_95`/`es_95`)在 `quant.experiment.book`;`reconcile` / `ReconcileResult` 在 `quant.experiment.reconcile`;`rolling_beta` / `beta_hedge` / `factor_exposures` 在 `quant.portfolio.factor_risk`(`cap_weights` 的实现在 `quant.portfolio.construction`,`allocate` 复用它)。
+    **唯一仍是路线图的**是"连续上新 pod 顶替被 kill 的"闭环(`relock` 只是单槽复活的近似,见页末),以及 `reconcile → ledger` 的自动告警(需 live/paper feed)。
+
 > The layer that turns a pile of independent alpha **pods** (return streams) into a
 > Citadel-style **book**. It is *superordinate* to any single pod: it runs two tiers
 > of risk control at once and decides how much capital each pod gets — while staying

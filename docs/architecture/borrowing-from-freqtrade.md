@@ -2,7 +2,7 @@
 
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >
-> ⚠️ 第 3 节里的代码是**设计草图(提案)**,不是现有代码。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
+> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/test_trades.py`。下文第 3 节 ① 的措辞已改写为现状;提案 ②(显式成交假设)、③(summary/ledger 多记列)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
 >
 > 📎 这页只深挖**回测范式**这一个点。想看 freqtrade **全部子系统**(实盘环 / 策略回调 / 动态加载 / 交易所 / pairlist / protections / hyperopt / FreqAI / Edge / 持久化 / 钱包 / RPC)的逐一对照与功能优化建议,见 → **[freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md)**。
 
@@ -10,7 +10,7 @@
 
 ## 0. 一句话结论
 
-freqtrade 是 **事件驱动、逐笔交易清单(trade list)** 的回测;我们是 **横截面、向量化权重(weights × returns − turnover×cost)** 的回测。两者算的东西本质不同:**逐笔清单解锁 win rate / profit factor / expectancy / trade duration —— 这批"交易质量"指标我们现在一个都没有**,而它们恰恰是从权重矩阵里可以低成本派生出来的。这是本页最该带走的提案。反过来,freqtrade 的单标的/单策略、无横截面、无反过拟合闸门,是我们**刻意不照搬**的部分。
+freqtrade 是 **事件驱动、逐笔交易清单(trade list)** 的回测;我们是 **横截面、向量化权重(weights × returns − turnover×cost)** 的回测。两者算的东西本质不同:**逐笔清单解锁 win rate / profit factor / expectancy / trade duration**,而它们恰恰是从权重矩阵里低成本派生出来的 —— 这正是本页原来的主推提案,**现已落地**为 `backtest/trades.py`(`trades_from_weights` 从权重面板纯函数派生逐笔,`trade_stats` group-by 出这批指标),并接进 `run_experiment`。反过来,freqtrade 的单标的/单策略、无横截面、无反过拟合闸门,是我们**刻意不照搬**的部分。
 
 ---
 
@@ -37,10 +37,10 @@ flowchart LR
 
 ### 1.2 我们:横截面 + 向量化权重
 
-我们的研究主路径是 `run_experiment` 里的 `_oos_returns`(`experiment/harness.py`,verified)。它不走逐笔,而是一步矩阵运算:
+我们的研究主路径是 `run_experiment` → `VectorEngine.oos_returns`(`backtest/engine.py`,verified;即原先内联在 harness 的 `_oos_returns`)。它不走逐笔,而是一步矩阵运算:
 
 ```python
-# experiment/harness.py — 现有代码
+# backtest/engine.py VectorEngine.oos_returns — 现有代码
 w = signal_fn(win).shift(1)...fillna(0.0)        # 权重面板 (dates × tickers)
 dw = w_test.diff().abs().fillna(0.0)             # 换手 = 权重变化
 cost = dw.sum(axis=1) * fee                       # 或 (dw * fee_panel).sum(axis=1)
@@ -54,7 +54,7 @@ flowchart LR
     PANEL["权重面板 (dates × tickers)"] --> RET["× returns − Δw × cost"]
     RET --> PORT["组合日收益序列"]
     PORT --> M["compute_metrics<br/>sharpe/sortino/dd/calmar"]
-    PORT -. "没有 trade list" .- X["✗ win rate / profit factor<br/>✗ expectancy / duration"]
+    PANEL -. "trades_from_weights<br/>(现已接入 run_experiment)" .-> TL2["逐笔清单 → trade_stats<br/>win rate / profit factor / expectancy / duration"]
 ```
 
 ### 1.3 各自能算什么 / 不能算什么
@@ -62,15 +62,15 @@ flowchart LR
 | 指标 | freqtrade(逐笔) | 我们(向量化权重) |
 |---|---|---|
 | equity curve / sharpe / sortino / max_dd / calmar | ✅ | ✅(`compute_metrics`) |
-| **win rate(胜率)** | ✅ | ❌ 没有"一笔"概念 |
-| **profit factor(盈亏比)** | ✅ | ❌ |
-| **expectancy(每笔期望盈亏)** | ✅ | ❌ |
-| **平均持仓时长 / 交易笔数 / 换手分布** | ✅ | ⚠️ 换手有(`dw`),但没"一笔"的时长 |
-| **出场原因分布**(止损 vs 信号 vs ROI) | ✅ | ❌ |
+| **win rate(胜率)** | ✅ | ✅ `trade_stats`(权重段派生) |
+| **profit factor(盈亏比)** | ✅ | ✅ `trade_stats` |
+| **expectancy(每笔期望盈亏)** | ✅ | ✅ `trade_stats` |
+| **平均持仓时长 / 交易笔数** | ✅ | ✅ `avg_bars` / `n_trades`(换手另有 `dw`) |
+| **出场原因分布**(止损 vs 信号 vs ROI) | ✅ | ❌ 权重段无 intrabar 出场原因(见 §2) |
 | 横截面 N 标的同时持仓、long/short 权重 | ⚠️ 靠多 pair 槽位拼 | ✅ 原生(权重面板) |
 | 反前瞻 / Deflated Sharpe / purged-embargo / crowding 闸门 | ❌ | ✅(4 道闸门) |
 
-两边各有一块对方没有的:freqtrade 强在**逐笔交易质量画像**,我们强在**横截面 + 研究纪律**。本页的提案就是把前者那块以最低成本搬过来,而不丢后者。
+两边曾各有一块对方没有的:freqtrade 强在**逐笔交易质量画像**,我们强在**横截面 + 研究纪律**。原来的提案(把前者以最低成本搬过来而不丢后者)**已落地**——`trades_from_weights` 补上了会计意义的逐笔与胜率/盈亏比/期望值;只有 intrabar 出场原因分布仍缺(那是范式差异,见 §2)。
 
 ---
 
@@ -96,73 +96,41 @@ freqtrade 在 "Assumptions made by backtesting" 里把成交规则写得很显�
 
 ## 3. 能借鉴 / 复刻的(具体提案)
 
-> ⚠️ 本节代码均为**提案草图**,非现有代码。
+> 提案 ① **已实现**(代码 = 现有代码);提案 ②③ 仍是设计草图。
 
-### 提案 ①(主推):从权重矩阵派生一张"交易清单",解锁交易质量指标
+### 提案 ①(主推,✅ 已落地):从权重矩阵派生一张"交易清单",解锁交易质量指标
 
-**这是本页最高杠杆、最该做的一件。** 我们不需要重写成事件驱动引擎,就能拿到 freqtrade 那批指标 —— 因为**一张交易清单可以从权重面板纯函数地派生出来**:某个标的权重从 0(或某值)变到另一个值,就是一笔隐含的买/卖;权重回到 0 或反向,就是平仓。把"建仓→平仓"之间连成一段,记下进出价、持仓天数、累计盈亏,就是一笔 trade。
-
-**接口形状**(一条新缝,窄接口、藏住派生逻辑):
+**这是本页最高杠杆的一件,已经做了。** 我们没有重写成事件驱动引擎,就拿到了 freqtrade 那批指标 —— 因为**一张交易清单可以从权重面板纯函数地派生出来**:某标的权重的**连续、同号、非零段 = 一笔隐含持仓**,变号或回零 = 平上一笔、可能开下一笔。落地为 `backtest/trades.py`:
 
 ```python
-# backtest/trades.py  —— 提案,非现有代码
-from dataclasses import dataclass
+# backtest/trades.py —— 现有代码(签名抄自源文件)
+def trades_from_weights(weights: pd.DataFrame, returns: pd.DataFrame) -> pd.DataFrame:
+    """把权重面板拆成逐笔:每 ticker 的连续同号非零段 = 一笔。
+    对齐约定(测试固定):weights = 第 t 日*持有*的权重(已 shift 为因果),
+    returns = 同日该持仓的收益,pnl = Σ_t weight_t·return_t(段内求和,无前瞻)。
+    列:ticker, entry_date, exit_date, direction(+1/-1), pnl, bars。"""
 
-@dataclass
-class Trade:
-    asset: str
-    open_date: pd.Timestamp
-    close_date: pd.Timestamp
-    open_price: float
-    close_price: float
-    side: str            # "long" / "short"(权重符号)
-    bars_held: int
-    gross_return: float  # (close/open - 1) * sign
-    cost: float          # 这笔进出的换手成本(从 dw × cost 归集到该段)
-    net_return: float
-
-def trades_from_weights(
-    weights: pd.DataFrame,        # dates × assets,已 shift(1) 后的实际持仓
-    close: pd.DataFrame,
-    cost: pd.Series | pd.DataFrame,
-) -> list[Trade]:
-    """把权重面板拆成逐笔交易:对每个 asset,权重的非零段 = 一笔持仓。
-    权重变号或回零 = 平上一笔、可能开下一笔。成本按段内 |Δw| 归集。"""
-    ...
-
-def trade_stats(trades: list[Trade]) -> dict[str, float]:
-    """freqtrade 那批派生统计 —— 纯 group-by。"""
-    wins = [t for t in trades if t.net_return > 0]
-    losses = [t for t in trades if t.net_return < 0]
-    gross_win = sum(t.net_return for t in wins)
-    gross_loss = -sum(t.net_return for t in losses)
-    n = len(trades) or 1
-    return {
-        "n_trades": len(trades),
-        "win_rate": len(wins) / n,
-        "profit_factor": gross_win / gross_loss if gross_loss else float("inf"),
-        "expectancy": sum(t.net_return for t in trades) / n,
-        "avg_bars_held": sum(t.bars_held for t in trades) / n,
-        "avg_win": gross_win / (len(wins) or 1),
-        "avg_loss": gross_loss / (len(losses) or 1),
-    }
+def trade_stats(trades: pd.DataFrame) -> dict[str, float]:
+    """freqtrade 那批派生统计 —— 纯 group-by。
+    返回 n_trades, win_rate, profit_factor, expectancy, avg_bars, best, worst。
+    边界:无交易 => 全 0.0;有交易但无亏损笔 => profit_factor = +inf(哨兵)。"""
 ```
 
-**接进哪里**:在 `_oos_returns` 已经算出 `w_test` 的地方顺手调一次 `trades_from_weights`,把 `list[Trade]` 挂进 `ExperimentResult.detail`(或 `BacktestResult.trades`,该字段已存在,见 `metrics.py:15`),`trade_stats` 进 summary。**不改任何回测逻辑、不改闸门** —— 纯增量派生。
+**接在哪里(已接)**:`experiment/harness.py` 在 OOS 权重/收益算出后调 `trades = trades_from_weights(oos_weights, oos_asset_rets); trade_summary = trade_stats(trades)`,每次 `run_experiment` 自动附带这批交易质量统计;`BacktestResult.trades` 字段承接(见 `metrics.py:15`)。**没改任何回测逻辑、没碰闸门** —— 纯增量派生。测试 `tests/test_trades.py` 把"权重段 = 一笔"钉成 spec。
 
 **为什么这是好缝(删除测试)**:删掉 `trades_from_weights`,胜率/盈亏比/期望就只能在每个研究脚本里手搓 group-by → 它把"权重→逐笔→质量指标"这段复杂度集中到一个窄接口背后。**locality 高、杠杆高。**
 
-**诚实标注边界**:权重派生的 trade 是**会计意义上的逐笔**(权重段),不是 freqtrade 那种带 intrabar 止损路径的逐笔。一个权重从 0.1 缓慢调到 0.05 算不算"一笔"?需要定义(建议:**符号不变的连续非零段 = 一笔**,段内加减仓只调整 amount/成本,不切笔)。这个定义要写进测试当 spec(对齐 seams.md 的"测试即契约")。
+**诚实标注边界**:权重派生的 trade 是**会计意义上的逐笔**(权重段:符号不变的连续非零段 = 一笔,段内加减仓不切笔),不是 freqtrade 那种带 intrabar 止损路径的逐笔;**pnl 是段内 `Σ weight·return`,不是单笔进出价差**,故没有 freqtrade 的出场原因分布。这条边界写进了 `test_trades.py`(对齐 seams.md 的"测试即契约")。
 
 ```mermaid
 flowchart TB
     subgraph BEF["Before:只有组合曲线"]
         W1["权重面板"] --> P1["组合日收益"] --> M1["sharpe / dd"]
     end
-    subgraph AFT["After:同一权重面板,多派生一张清单"]
+    subgraph AFT["Now(已落地):同一权重面板,多派生一张清单"]
         W2["权重面板"] --> P2["组合日收益"] --> M2["sharpe / dd"]
-        W2 --> TL["trades_from_weights<br/>→ list[Trade]"]
-        TL --> S2["win rate · profit factor<br/>expectancy · duration"]
+        W2 --> TL["trades_from_weights<br/>→ 逐笔 DataFrame"]
+        TL --> S2["trade_stats:win rate · profit factor<br/>expectancy · avg_bars"]
     end
 ```
 
@@ -174,11 +142,11 @@ flowchart TB
 - **把 [advanced.md 候选 3](advanced.md) 的 `CostModel` Protocol 提拔为显式缝**,让"成本假设"成为一等公民:`CostModel.cost(weight_change, bars) -> Series`,flat / realistic 是两个适配器。freqtrade 把 fee/slippage 写在 assumptions 页,我们应把成本假设写在 `CostModel` 接口旁。
 - **可选**:对单标的择时(世界 A),若要 freqtrade 式的真实止损,必须走事件式引擎 `NautilusEngine`(`engine_for("e2e")`),因为止损是 intrabar 路径依赖,向量化权重表达不了;声明式出场(ROI/止损/移动止损)的纯模拟器是 `strategy.exits.simulate_exits`。**不要**在横截面路径里硬塞止损 —— 那会污染 chokepoint。
 
-### 提案 ③:更丰富的 summary 报表
+### 提案 ③(半落地):把交易质量指标喂进 ledger
 
-freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。我们 `BacktestResult.summary()`(verified)现在只吐 equity 派生的 6 个标量。提案:有了 ① 之后,把 `trade_stats` 合并进 summary,并在 `run_experiment` 的 ledger 里多记几列(`win_rate`、`profit_factor`、`expectancy`、`n_trades`),让**跨运行记忆(ledger)**也能按这些维度回看历史实验。这是 ① 的自然延伸,几乎零额外成本。
+freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。① 落地后,`trade_stats` 已在每次 `run_experiment` 计算并挂在 `ExperimentResult.detail["trades"]`(`harness.py:169`)。**仍缺的一半**:`run_experiment` 落 ledger 的行现在只记 `sharpe / lookback / holding / n_trials / gate_*`,**没有** `win_rate`/`profit_factor`/`expectancy`/`n_trades` 列,所以**跨运行记忆(ledger)**还不能按这些维度回看历史实验。提案 = 把这几列加进 `record(...)` 的 row,几行拼装、几乎零成本。
 
-**工作量评估**:① 约 100~150 行 + 一个测试文件(以权重段定义为 spec),是**独立、增量、不碰闸门**的一刀,性价比最高;② 是文档纪律 + 复用已设计好的 `CostModel` 提案;③ 是 ① 落地后的几行拼装。建议顺序 ① → ③ → ②。
+**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);② 是文档纪律 + 复用 `CostModel` 提案(候选 3,故意未做);③ 只剩往 ledger row 多写几列。剩余顺序 ③ → ②。
 
 ---
 
@@ -195,6 +163,6 @@ freqtrade 是为**单标的 / 单策略 / 实盘 bot** 优化的,有几处我们
 
 ## 5. 一句话给程序员
 
-**该借的就一件大事:`trades_from_weights` —— 用一个纯函数把我们已有的权重面板拆成逐笔交易,白捡 win rate / profit factor / expectancy / 持仓时长,且不动回测逻辑、不动闸门。** 成交假设上我们已经更强(Corwin-Schultz + 平方根冲击 vs freqtrade 的零滑点固定 fee),只需把假设写成显式清单。**绝不照搬的是它的单标的范式和"无反过拟合闸门"** —— 那正是我们相对它的护城河。
+**那件大事已经做了:`trades_from_weights`(`backtest/trades.py`)—— 一个纯函数把权重面板拆成逐笔交易,白捡 win rate / profit factor / expectancy / 持仓时长,已接进 `run_experiment`,不动回测逻辑、不动闸门。** 成交假设上我们本就更强(Corwin-Schultz + 平方根冲击 vs freqtrade 的零滑点固定 fee),只欠把假设写成显式清单(提案 ②)。**绝不照搬的是它的单标的范式和"无反过拟合闸门"** —— 那正是我们相对它的护城河。
 
-下一步想落地提案 ①,就把"权重段 = 一笔"的定义敲成测试 spec,然后实现 `backtest/trades.py`。
+只剩的收尾是提案 ③:把已计算的 `trade_stats` 几列写进 ledger,让跨运行记忆也能按胜率/盈亏比回看。

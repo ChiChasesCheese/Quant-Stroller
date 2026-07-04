@@ -3,7 +3,7 @@
 > 这页是"高级版本"的设计 —— 把 [seam 剖析](seams.md) 找到的摩擦,变成具体的**加深(deepening)提案**:每个都给 before/after + 可落地的实现草图 + 删除测试论证。
 
 > 候选 1 / 2 / 4 / 5 已实现并合入 main;下文各候选标注落地状态。
-> - ✅ **候选 1**(BacktestEngine 缝):`_oos_returns` → `backtest/engine.py` 的 `VectorEngine`,`run_experiment(..., engine=)` 可换引擎,默认字节级不变。
+> - ✅ **候选 1**(BacktestEngine 缝):`_oos_returns` → `backtest/engine.py` 的 `VectorEngine.oos_returns`,`run_experiment(..., engine=)` 可换引擎,默认字节级不变;单标的择时的**薄适配器**也已落地(`strategy/adapter.py`:`strategy_signal_fn`/`portfolio_signal_fn`/`position_from_signal` 把 `Strategy.signals` 编译成 `signal_fn`,享同一套闸门)。
 > - ✅ **候选 2**(深 Feature 模块):`alpha/features.py`(cs_zscore/cs_rank/neutralize/winsorize/lag),取代手搓。
 > - ✅ **候选 4**(接 registry):`default_source_for` 走注册表。
 > - ✅ **候选 5**(PortfolioConstructor):`run_experiment(..., construct=)` 钩子,与 signal 复合 → 截断闸门自动验因果;构造器有 `portfolio/construction.py`(vol_target/turnover_blend/risk_parity/MV)+ `portfolio/sizing.py`(cap_position/max_positions…)多个真适配器。

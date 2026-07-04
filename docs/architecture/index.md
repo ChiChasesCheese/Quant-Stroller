@@ -89,7 +89,7 @@ flowchart TD
 
 ## 三个最大的摩擦(详见 [优化/高级架构](advanced.md))
 
-1. **两个互不相通的世界**:`Strategy.signals→引擎`(单标的、entries/exits)和 `run_experiment(signal_fn: 面板→权重)`(横截面、闸门)**不共享任何东西** —— harness 只 import 了 `compute_metrics`,自己写了个 `_oos_returns` mini 回测,绕过了 Strategy/Factor/引擎。**本会话 10 个实验全走研究层,官方的 Strategy/引擎缝在研究里是死的。**
+1. **两个互不相通的世界**:`Strategy.signals→引擎`(单标的、entries/exits)和 `run_experiment(signal_fn: 面板→权重)`(横截面、闸门)**不共享任何东西** —— harness 只 import 了 `compute_metrics` + `BacktestEngine` 缝(`VectorEngine`),自己跑向量化回测,绕过了 Strategy/Factor。**横截面研究全走研究层,官方的 Strategy 缝一度在研究里是死的。**
 2. **`Factor` 是浅模块**:研究信号在脚本里反复手搓 z-score/rank/中性化 —— 真正该有一个深的 **Feature/Signal** 模块把这块复杂度集中,却没有。
 3. **`registry` 孤儿 + `default_source_for` 硬编码**:缝建了一半没接上。
 

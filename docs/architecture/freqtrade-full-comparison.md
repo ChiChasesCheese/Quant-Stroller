@@ -19,7 +19,7 @@
 |---|---|---|
 | §3 实盘环 / LiveEngine("搭好零件没接环") | ✅ **已实现** | `execution/engine.py`(`LiveEngine` —— 一次 reconcile tick,dry-run=换 PaperBroker) |
 | §5 `registry` 孤儿(0 调用者) | ✅ 已接上 | `data/registry.py` 接进 `ingest.register_default_sources` |
-| §7 Pairlist 可组合管线 | ⚠️ 部分 | `data/liquidity.py`(因果 ADV 可交易过滤;首个 filter,尚非完整链) |
+| §7 Pairlist 可组合管线 | ✅ **已实现** | `data/universe_pipeline.py`(`UniverseFilter` Protocol + Membership/Price/Age/Liquidity/TopN/Volatility filters + `build_universe`;底层 ADV 在 `data/liquidity.py`) |
 | §8 Protections("触发后锁定"状态机) | ✅ **已实现** | `execution/protections.py`(CooldownPeriod / MaxDrawdown / StoplossGuard) |
 | §11 FreqAI / `Model` 缝(ML 沉淀) | ✅ 部分 | `model/combine.py`(IC 加权 / rolling ridge,OOS 因果) |
 | §12 Edge / PortfolioConstructor(按期望值定仓) | ✅ 部分 | `portfolio/construction.py` + `sizing.py` + `sleeves.py` |
@@ -28,7 +28,7 @@
 
 **本页写完后还新增了几块研究侧能力(freqtrade 没有、属我们差异化加厚)**:反自欺工具链 `experiment.scoreboard` + `stats.breakeven_sharpe`/`max_trials`(把 DSR 闸门正反向都做成工具),组合层 `portfolio.risk_overlay`(回撤断路器)、`sleeves.stress_correlation`(危机相关性 breakdown 度量)、`sleeves.combine_sleeves(window=)`(因果组合权重)。
 
-**仍真开口的**:§6 交易所精度/最小下单量/限频(实盘细节,B)、§10 Hyperopt 的"loss 可换"缝(我们靠 DSR 闸门设防而非自动扫参,C)、完整 pairlist 链(§7 只起了头)。
+**仍真开口的**:§6 交易所精度/最小下单量/限频(实盘细节,B)、§10 Hyperopt 的"loss 可换"缝(我们靠 DSR 闸门设防而非自动扫参,C)。
 
 ---
 
@@ -72,7 +72,7 @@ flowchart LR
 | **Exchange 抽象** | `exchange/exchange.py` | ccxt 包一层:精度/限频/市场/dry 钱包/下单 | `DataSource`(取价)+ `BaseBroker`/`CCXTBroker`(下单),**拆成两条缝** | 我们没有"精度/最小下单量/限频"这层实盘细节 | §6 —— 实盘前需补 precision/limits |
 | **Pairlist 管线** | `plugins/pairlist/*` | 可链式的选币过滤器(成交量/年龄/价差/波动…) | `data/universe.SP500Universe`(PIT 成员)+ `quality.audit_*` | 我们有**更强的 PIT/去幸存者**,但**不是可组合管线** | §7 —— 抽 `UniverseFilter` 管线缝 ⭐ |
 | **Protections** | `plugins/protections/*` | 触发后**锁仓**:止损守卫/最大回撤/低利对/冷却 | `RiskManager`(黑名单+敞口上限,**仅 pre-trade**) | 我们没有"触发后锁定一段时间"的状态机 | §8 —— `Protection` 缝(实盘相关)|
-| **Backtesting** | `optimize/backtesting.py` | 事件驱动逐笔清单 | `_oos_returns` 向量化权重 | 见专页 | →[借鉴 freqtrade 的回测设计](borrowing-from-freqtrade.md) |
+| **Backtesting** | `optimize/backtesting.py` | 事件驱动逐笔清单 | `VectorEngine.oos_returns` 向量化权重(+ `trades_from_weights` 逐笔派生) | 逐笔清单已补(见专页) | →[借鉴 freqtrade 的回测设计](borrowing-from-freqtrade.md) |
 | **Hyperopt** | `optimize/hyperopt.py` + `hyperopt_loss/*` | skopt 贝叶斯搜参,可换 loss 函数 | 我们**故意不内建自动扫参**;靠 `deflated_sharpe` 闸门折扣搜索运气 | 哲学相反:它优化、我们设防 | §10 —— 借鉴"loss 可换"缝,不借鉴无约束扫参 |
 | **FreqAI(ML)** | `freqai/*` | 特征工程→训练→预测→自适应重训,异常/漂移检测 | `research/ohlcv_fitted_composite.py` 等**脚本里临时拟合**(IC 加权/ridge) | **大**:ML 没沉淀成模块 | §11 —— `Model` 缝 + 深 `Feature` 模块([候选 2](advanced.md)) |
 | **Edge** | `edge/*` | 用历史胜率/期望值给每对**定仓位、筛对子** | 无直接对应(权重靠信号直接给) | 缺"按期望值定仓位" | §12 —— `PortfolioConstructor` 缝([候选 5](advanced.md)) |
@@ -160,27 +160,32 @@ class LiveEngine:
 
 **freqtrade**:Pairlist 是**可链式的过滤器管线**:第一个是 generator(`StaticPairList` 或 `VolumePairList` 按成交量排序选 top-N),后面接一串 filter——`AgeFilter`(上市够久)、`PriceFilter`(剔过低价)、`SpreadFilter`(剔买卖价差过大)、`VolatilityFilter`、`ShuffleFilter`、`PerformanceFilter`(按近期表现排序)、`RangeStabilityFilter`……配置里按顺序声明,数据**流过**这条链。这是一个**漂亮的管线抽象**:每个 filter 同一接口、可任意组合、可换序。
 
-**我们**:选 universe 走 `data/universe.SP500Universe`(PIT 成员,含退市死票,verified)+ `quality.audit_bars/audit_universe`(schema/OHLC/样本量/staleness/异常值,verified)。**我们的 PIT + 去幸存者比 freqtrade 强得多**(它没有 PIT 成员概念),但这些选择/过滤逻辑**不是一条可组合管线**——`SP500Universe` 给成员,`audit_*` 给质量报告,两者是分立的函数,且每个研究脚本自己决定怎么用。
+**我们**:选 universe 走 `data/universe.SP500Universe`(PIT 成员,含退市死票,verified)+ `quality.audit_bars/audit_universe`(schema/OHLC/样本量/staleness/异常值,verified)。**我们的 PIT + 去幸存者比 freqtrade 强得多**(它没有 PIT 成员概念)。原来这些选择/过滤逻辑**不是一条可组合管线**(成员/质量各自分立),**现已抽成** `data/universe_pipeline.py` 的可链式 `UniverseFilter`(见下)。
 
-**建议(A,Strong ⭐):抽一条 `UniverseFilter` 管线缝。** 这是 freqtrade 最值得我们学的结构,而且我们有更好的料喂进去:
+**已落地(A,Strong ⭐):`data/universe_pipeline.py` 的 `UniverseFilter` 管线缝。** 这是 freqtrade 最值得学的结构,我们装上了更好的料:
 
 ```python
-# data/universe_pipeline.py —— 提案,非现有代码
+# data/universe_pipeline.py —— 现有代码(签名抄自源文件)
+@runtime_checkable
 class UniverseFilter(Protocol):
-    def apply(self, candidates: pd.Index, asof: pd.Timestamp,
-              bundle: dict[str, pd.DataFrame]) -> pd.Index: ...
+    name: str
+    # 收到运行中的 eligibility mask + bundle,返回一个更紧的子集 mask(单调收窄)
+    def apply(self, mask: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame: ...
 
-# 适配器(我们已有的料,包成 filter):
-class PITMembership:   # 包 SP500Universe.members_asof —— 我们独有,freqtrade 没有
-class LiquidityFilter: # 用 ADV/Amihud illiq(research 里已验证过)剔不可交易
-class QualityGate:     # 包 audit_bars,FAIL 的票踢掉
-class AgeFilter:       # 上市够久(防 IPO 噪音)
-class PriceFilter:     # 剔 penny stock
+def eligible_mask(bundle, *, key="close")   # 基底:有价格的格 = eligible
+# 已实现的 filter(都是 dates×tickers mask 上的 AND):
+class MembershipFilter   # PIT 成员矩阵(含退市/破产票)—— 我们独有,freqtrade 没有
+class LiquidityFilter    # ADV 门槛剔不可交易(底层 data/liquidity.py)
+class TopNLiquidity      # 按 ADV 取 top-N(freqtrade VolumePairList 的对应物)
+class AgeFilter          # 上市够久(防 IPO 噪音)
+class PriceFilter        # 剔 penny stock
+class VolatilityFilter   # 波动率带
 
-def build_universe(pipeline: list[UniverseFilter], asof, bundle) -> pd.Index: ...
+def build_universe(filters: list[UniverseFilter], ...) -> pd.DataFrame   # 依次收窄
+def summarize_universe(mask) -> dict                                     # 覆盖度统计
 ```
 
-**为什么是好缝**:把"谁能进这次研究的票池"这件**现在散在每个脚本里手搓**的事,集中到一条窄管线后面;新增过滤规则=加一个 filter,不改调用点(开闭)。**删除测试**:删掉它,选池逻辑散回每个 `research/*.py` → 它集中复杂度。**locality 高、和我们的 PIT/去幸存者差异化完美契合**——这是"用 freqtrade 的好结构,装我们更好的料"。建议优先级仅次于 [候选 1/2](advanced.md)。
+**为什么是好缝**:把"谁能进这次研究的票池"这件**曾散在每个脚本里手搓**的事,集中到一条窄管线后面(数据流过 mask,单调收窄);新增过滤规则=加一个 filter,不改调用点(开闭)。**删除测试**(`test_universe_pipeline.py`):删掉它,选池逻辑散回每个 `research/*.py` → 它集中复杂度。**locality 高、和我们的 PIT/去幸存者差异化完美契合**——"用 freqtrade 的好结构,装我们更好的料"。(注:质量闸不做成 filter,`audit_bars` 仍单独调用。)
 
 ---
 
@@ -301,17 +306,19 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 
 把上面散落的建议收敛成一张**可执行清单**。分三档:
 
-### 档 A —— 真该补(符合我们方向,提升研究框架完整度)
+### 档 A —— 真该补(符合我们方向)—— **A1–A6 已全部落地,仅 A7 剩一半**
 
-| # | 建议 | 来源子系统 | 对应缝 | 成本 | 杠杆 |
-|---|---|---|---|---|---|
-| A1 | **`trades_from_weights`**:从权重派生逐笔→白捡胜率/盈亏比/期望值/持仓时长 | Backtest | [borrowing ①](borrowing-from-freqtrade.md) | ~150 行 | **最高** ⭐ |
-| A2 | **`UniverseFilter` 管线**:把 PIT 成员/流动性/质量/年龄做成可组合过滤链 | Pairlist | §7 新缝 | 中 | **高** ⭐(装我们更好的料) |
-| A3 | **深 `Feature` 模块**:集中 zscore/rank/neutralize/lag,因果内建 | FreqAI 特征层 | [候选 2](advanced.md) | 中 | **高** ⭐ |
-| A4 | **接上 `registry`**:加新源=注册一行,消除孤儿 | Resolver | [候选 4](advanced.md) | 几十行 | 中(清噪音) |
-| A5 | **`Model` 缝**:IC 加权/ridge/GBDT 做成适配器,预测仍过闸门 | FreqAI 模型层 | §11 | 中 | 中(依赖 A3) |
-| A6 | **出站通知**:实验/flow/audit 结果推 webhook | RPC webhook | §14 | 低 | 中(立刻有用) |
-| A7 | **summary/ledger 多记交易质量列** | Backtest 报表 | [borrowing ③](borrowing-from-freqtrade.md) | 低 | 中(依赖 A1) |
+> 状态以此列为准(和顶部对账表一致)。
+
+| # | 状态 | 建议 | 落地于 / 对应缝 |
+|---|---|---|---|
+| A1 | ✅ | **`trades_from_weights`**:从权重派生逐笔→胜率/盈亏比/期望值/持仓时长 | `backtest/trades.py`,接进 `run_experiment`([borrowing ①](borrowing-from-freqtrade.md)) |
+| A2 | ✅ | **`UniverseFilter` 管线**:PIT 成员/流动性/年龄/波动做成可组合过滤链 | `data/universe_pipeline.py`(§7) |
+| A3 | ✅ | **深 `Feature` 模块**:集中 zscore/rank/neutralize/lag,因果内建 | `alpha/features.py`([候选 2](advanced.md)) |
+| A4 | ✅ | **接上 `registry`**:加新源=注册一行 | `default_source_for` 走注册表([候选 4](advanced.md)) |
+| A5 | ✅ | **`Model` 缝**:IC 加权/ridge 做成适配器,预测仍过闸门 | `model/combine.py`(§11) |
+| A6 | ✅ | **出站通知**:实验/flow/audit 结果推 webhook | `notify.py`(NotificationManager + WebhookSink,§14) |
+| A7 | ⏳ | **ledger 多记交易质量列**(`trade_stats` 已算,只差写进 ledger row) | [borrowing ③](borrowing-from-freqtrade.md)(半落地) |
 
 ### 档 B —— 走向实盘才需要(现在不是研究痛点)
 
@@ -321,7 +328,7 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 | B2 | **`Protection` 状态机**:冷却/止损守卫/最大回撤锁仓 | Protections | §8 |
 | B3 | **`Wallets` + 成交持久化**:可用资金、定仓、Trade/Order 表(断电恢复) | Wallets/Persistence | §13 |
 | B4 | **`CCXTBroker` 精度/最小下单量/限频** | Exchange | §6 |
-| B5 | **`PortfolioConstructor`(含 Edge 式期望值定仓)** | Edge | [候选 5](advanced.md)(依赖 A1) |
+| B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`);仅剩 **Edge 式期望值定仓**这一适配器待补 | Edge | [候选 5](advanced.md) |
 
 ### 档 C —— 刻意不学(照搬会污染差异化)
 
@@ -331,19 +338,21 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 4. **完整 RPC 远程控制面** —— 无人值守实盘的需求,我们只需一条出站通知。
 5. **DataProvider"策略内随取"机制** —— 单标的 bot 的形态补丁,我们 bundle 多面板更优。
 
-### 落地顺序(建议)
+### 落地顺序(现状)
+
+档 A 的结构性缝**已全部接上**(下图实线 = 已落地),只剩 A7 的"ledger 多记列"这半步:
 
 ```mermaid
 flowchart LR
-    A4["A4 接 registry<br/>(清噪音,几十行)"] --> A1["A1 trades_from_weights<br/>(最高杠杆)"]
-    A1 --> A7["A7 summary/ledger 多记列"]
-    A1 --> B5["B5 PortfolioConstructor<br/>(+Edge 期望值定仓)"]
-    A3["A3 深 Feature 模块"] --> A5["A5 Model 缝"]
-    A2["A2 UniverseFilter 管线"]
-    A6["A6 出站通知(独立)"]
+    A4["A4 registry ✅"] --> A1["A1 trades_from_weights ✅"]
+    A1 --> A7["A7 ledger 多记列 ⏳"]
+    A1 --> B5["B5 PortfolioConstructor 缝 ✅<br/>(Edge 期望值定仓待补)"]
+    A3["A3 深 Feature ✅"] --> A5["A5 Model 缝 ✅"]
+    A2["A2 UniverseFilter 管线 ✅"]
+    A6["A6 出站通知 ✅"]
 ```
 
-**一句话**:先做 **A1(逐笔清单)**——它白捡 freqtrade 那批交易质量指标且不动闸门;并行推 **A2(UniverseFilter 管线)+ A3(深 Feature)**——这两条把"freqtrade 的好结构"装上"我们更好的料(PIT/去幸存者/因果内建)";**A4** 顺手清掉 registry 孤儿。档 B 整批等真要实盘再开。
+**一句话**:freqtrade 那批"好结构"该借的都借了——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)、出站通知(A6)、PortfolioConstructor(B5 缝)全已落地,且装上了我们独有的料(PIT/去幸存者/因果内建/闸门把关)。剩下的是 A7(ledger 列)+ 档 B 的实盘细节(§6 交易所精度、B2/B3 实盘 protections/wallets 的更实盘化打磨),等真要实盘再开。
 
 ---
 

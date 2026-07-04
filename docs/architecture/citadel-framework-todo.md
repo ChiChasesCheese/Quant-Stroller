@@ -1,5 +1,8 @@
 # Citadel 框架 —— 未来接续清单（TODO / future pickup）
 
+!!! note "落地状态(与当前分支代码核对)"
+    本清单写于框架初始化时,此后又落地了一批,**部分条目已过时**:完整因子风险层 `quant.risk`(`FactorModel` / `style_exposures` / `factor_neutralize` / `attribute_pnl` / `propose_transient_factor` / **约束优化器 `optimize_portfolio`**)、可部署性 `quant.experiment.capacity`、信号集成 `quant.model.ensemble`、CLI `quant factor-report` 都已在分支上。下方"带约束优化器"一项已按此订正。**仍真正未落地**的是:`reconcile → ledger` 自动化、实时执行环、Phase-3 日内 alpha、G-P 多资产矩阵解、CPCV-PBO、稳健/重采样组合、更多微结构指标。
+
 > 本初始化已交付完整的 Grinold-Kahn / 多经理流水线(见 [PRD](citadel-framework-prd.md) 的"已交付"段)。
 > 这里留下**有意延后或被外部条件阻塞**的接续项,供将来 pickup。每项标注阻塞原因 + 验收标准。
 
@@ -12,7 +15,7 @@
 ## 有意延后(方法学清晰,但需新依赖或更重的验证)
 
 - **Gârleanu-Pedersen 完整多资产 aim 组合**。已交付标量交易速率(`gp_trade_rate`)+ 单信号 alpha 衰减权重(`gp_aim_scale`)+ 部分成交递归(`gp_position_path`),常数对齐论文。**多资产矩阵形式**(矩阵 Riccati 解 `A_xx`、对多个 mean-reversion 速度的 aim 组合)延后。*验收:矩阵解在论文算例上复现,且退化为已交付的标量版。*
-- **带约束优化器(QP)**。`mean_variance` 是无约束 `Σ⁻¹μ`;只做多 / 换手约束的 MV 需要 QP 求解器(cvxpy/quadprog)——按"不加重依赖"原则**没加**。*验收:若可接受新依赖,加 `constrained_mean_variance(…, long_only=, max_turnover=)`,对照无约束解。*
+- **带约束优化器(QP)**。~~没加~~ **已部分交付**:`quant.risk.optimize.optimize_portfolio` 用 POCS(交替投影)做**因子中性 `Bᵀw=0` + 美元中性 `Σw=0` + 目标 gross + 单名上限**,是无依赖的不等式-QP 替身(`iters>0` 让中性与仓位上限同时成立到容差)。**仍缺**:一般的**换手约束** MV(需要真正的 QP 求解器 cvxpy/quadprog)。*验收:若可接受新依赖,加 `constrained_mean_variance(…, max_turnover=)`,对照 `optimize_portfolio` 的无换手约束解。*
 - **CPCV-PBO**。`reconstruct_cpcv_paths` 给单策略的路径分布;跨多个 config 的 **CPCV 版 PBO**(IS 最优在 OOS 是否反转)是自然下一步,可复用 `probability_of_backtest_overfitting` 的 CSCV 逻辑。*验收:多 config 路径矩阵 → PBO,和 sweep 版结果一致。*
 - **稳健 / 重采样组合**。Michaud 重采样有效前沿、mean-CVaR LP ——延后(求解器 + 验证偏统计性)。
 - **因子预算 cap**。A5 已交付*度量*(`factor_exposures`/`factor_risk_decomposition`)+ *构造*(`factor_neutralize`,`B'w=0`);把书的因子暴露**裁到一个预算上限**(而非完全中和)仍是 plan item。

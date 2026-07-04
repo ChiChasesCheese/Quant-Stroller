@@ -44,8 +44,9 @@ flowchart TD
 | `alpha/` | 因子 + 特征工程 + **公开因子库** | `features.py`(cs_zscore/rank/neutralize)· `operators.py`(ts_rank/decay_linear 等因果原语)· `systematic.py`(Alpha158 式 64 特征)· `library.py`(**全量 Alpha101+GTJA191 via ta_cn,FactorSpec 带来源/许可 tag**)· `cross_section.py` |
 | `strategy/` | 两族策略 + 出场管理 | `Strategy` / `PortfolioStrategy` · `strategy/exits.py`(ROI/止损/移动)· `strategy/adapter.py`(编译进研究闸) |
 | `backtest/` | 引擎 + 成本 + 指标 | `VectorEngine` · `NautilusEngine` · `costs.py` · `metrics.py` · `report.py` |
-| `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py` · `promote()` |
+| `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py`(CPCV)· `overfitting.py`(PBO)· `capacity.py`(容量/衰减)· `promote()` |
 | `portfolio/` | 协方差 + 构建 + 因子风险 | `covariance.py` · `construction.py` · `factor_risk.py` · `allocation.py` |
+| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在 committed baseline 无网络跑通 |
 | `macro/` | 宏观指标 + 降险 overlay | `indicators.py` · `overlay.py` |
 | `broker/` `execution/` | 券商路由 + 风控 | `BrokerRouter` · `RiskManager` · `protections.py` |
 | `core/` | Symbol / 类型 / 日历 / 市场结构 | `symbols.py` · `types.py` · `clock.py` · `market_structure.py` |
@@ -61,7 +62,7 @@ flowchart TD
 | 独有 | purged-CV / DSR / PBO(全仓差异化) | 真实 fills/commission |
 | 日内 | `session_aware=True` 掩盖隔夜跳空 | `prob_slippage` / `commission_bps` |
 
-`quant.experiment.promote()` 把漏斗写成代码:research 通过者才付费过 e2e,`confirmed = research AND execution`。选引擎:`engine_for("research"|"e2e")`。设计:[引擎收敛](../architecture/citadel-pod-book.md)。
+`quant.experiment.promote()` 把漏斗写成代码:research 通过者才付费过 e2e,`confirmed = research AND execution`。选引擎:`engine_for("research"|"e2e")`。设计:[引擎收敛(当前架构与数据流)](../architecture/data-flow.md)。
 
 ## Pod book(Citadel 式中央风控)
 
@@ -76,8 +77,8 @@ flowchart TD
 - `tests/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
 - `tests/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
 
-覆盖 91%、897 测试、mypy 严格、ruff 兼格式化器。加新策略/券商进 parametrize 列表即自动被覆盖,任一策略的前瞻 bug 当场挂测试。
+覆盖 91%、1000+ 测试、mypy 严格、ruff 兼格式化器。加新策略/券商进 parametrize 列表即自动被覆盖,任一策略的前瞻 bug 当场挂测试。
 
 ## 对照 & 高级
 
-[和主流框架的差异](../architecture/vs-mainstream.md) · [借鉴 freqtrade 的回测设计](../architecture/borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](../architecture/freqtrade-full-comparison.md) · [优化/高级架构](../architecture/advanced.md) · [TODO 接续清单](../architecture/citadel-framework-todo.md)
+[和主流框架的差异](../architecture/vs-mainstream.md) · [风险层(因子风险模型/中性化/归因)](../architecture/risk-layer.md) · [借鉴 freqtrade 的回测设计](../architecture/borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](../architecture/freqtrade-full-comparison.md) · [优化/高级架构](../architecture/advanced.md) · [TODO 接续清单](../architecture/citadel-framework-todo.md)

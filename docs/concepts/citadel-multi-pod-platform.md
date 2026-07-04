@@ -1,5 +1,8 @@
 # 多策略平台:很多小团队拼成一台机器(Citadel 式)
 
+!!! note "落地状态(与当前分支代码核对)"
+    **本页提到的代码都已落地:** `allocate` / `pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` 在 `quant.portfolio.allocation`;`beta_hedge` 在 `quant.portfolio.factor_risk`;`gate_book` 在 `quant.experiment.book`;`reconcile` 在 `quant.experiment.reconcile`;`stress_correlation` 在 `quant.portfolio.sleeves`。**唯一路线图项**是页末"诚实的局限"里点名的**换 pod 闭环**(被 kill 的 pod 目前永久 latch,连续上新 pod 顶替尚未做)。
+
 顶级量化基金(以 Citadel 为原型)怎么组织:为什么不押一个大策略,而是养**很多互不相关的小策略**,再用**中央风控** + **动态分配资金**拼成一台机器。对应本仓库 `quant.portfolio.allocation` / `factor_risk` / `experiment.book`。
 
 ## 一个比喻:不是一个明星厨师,而是一个美食广场
