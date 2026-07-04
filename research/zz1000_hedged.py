@@ -37,8 +37,11 @@ def sleeve_and_index() -> tuple[pd.Series, pd.Series, pd.Series]:
     from pathlib import Path
 
     p = cn_panel("zz1000")
-    close = p.close
+    mcap = p.valuation("market_cap")  # BEFORE mutating any index — valuation aligns on p's tz-aware grid
+    close = p.close.copy()
+    mcap = mcap.copy()
     close.index = pd.DatetimeIndex(close.index).tz_localize(None)
+    mcap.index = pd.DatetimeIndex(mcap.index).tz_localize(None)
     ret = close.pct_change(fill_method=None)
     score = pd.read_parquet(Path("research/data_cache") / "cn_zoo_score_zz1000.parquet")
     score.index = pd.DatetimeIndex(score.index).tz_localize(None)
@@ -55,8 +58,7 @@ def sleeve_and_index() -> tuple[pd.Series, pd.Series, pd.Series]:
     book = ((w.shift(1) * ret).sum(axis=1) - turn * CENTRAL / 1e4).dropna()
 
     # cap-weighted CSI1000 (what IM tracks): member returns weighted by lagged market cap
-    mcap = p.valuation("market_cap")
-    mcap.index = pd.DatetimeIndex(mcap.index).tz_localize(None)
+    mcap = mcap.reindex(index=close.index, columns=close.columns).where(close.notna())
     cw = mcap.div(mcap.sum(axis=1), axis=0)
     capidx = (cw.shift(1) * ret).sum(axis=1)
     eqidx = ret.mean(axis=1)
