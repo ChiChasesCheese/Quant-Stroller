@@ -48,6 +48,12 @@ htmlcov/
 !research/ledger/
 !research/ledger/*.parquet
 
+# showcase vault (committed despite *.parquet rule): the git-tracked slice of
+# quant.vault that docs + the Streamlit console display (factor values / equity
+# curves behind the honest record). Working artifacts stay in /artifacts/ (ignored).
+!research/vault/
+!research/vault/**
+
 # MkDocs build output
 /site/
 
