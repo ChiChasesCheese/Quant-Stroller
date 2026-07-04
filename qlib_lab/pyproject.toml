@@ -1,0 +1,56 @@
+[project]
+name = "qlab"
+version = "0.1.0"
+description = "Isolated qlib alpha-mining lab: qlib proposes candidates, quant's gates dispose"
+requires-python = ">=3.11"
+dependencies = [
+    "pyqlib>=0.9.7",
+    "lightgbm>=4.3",
+    # One-way coupling: the lab imports quant (data readers, quant.vault persistence);
+    # src/quant never imports qlib. Editable so fornax/CI track the checkout.
+    "quant",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.1",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+qlab = "qlab.cli:main"
+
+[tool.uv.sources]
+quant = { path = "..", editable = true }
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["src/qlab/vendored"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+exclude = ["vendored"]
+
+[[tool.mypy.overrides]]
+module = "qlab.vendored.*"
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
