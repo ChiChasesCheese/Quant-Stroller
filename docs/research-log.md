@@ -62,6 +62,7 @@
 | US 横截面价量 | US | IC≈0,从未有过 |
 | pairs / 协整(数十个变体) | US/FX | 多为单标的/低容量/未过衰减,研究痕迹 |
 | tsmom / turn-of-month(数十个) | US/FX | 同上,零散未 confirmed |
+| KAMA 效率比趋势 | US | 不如固定 MA200(0.46 vs 0.89),掺进去稀释书=更差的第 17 个 TSMOM |
 
 *(完整逐条见 `quant scoreboard` 和已关闭的 `[strategy]`/`[research]` DRAFT PR —— 分支即档案,见 [在飞的工作](work-in-flight.md)。)*
 
