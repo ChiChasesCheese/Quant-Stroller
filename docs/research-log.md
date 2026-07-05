@@ -47,6 +47,7 @@
 | BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵 |
 | 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著 |
 | 52 周高点 | US | 动量换皮,不胜普通动量 |
+| 52 周高点单资产择时 | US | 过闸但不胜 MA200(edge −0.05),就是慢趋势滤波;紧阈值降险快=overlay 非 alpha |
 | G10 FX value | FX | 旧 lead 在更长干净数据上证伪(短窗 artifact) |
 | FX carry proxy | FX | 测的是趋势非利差 |
 | CLV / 日内动量 | US/crypto | 成本墙(换手×成本),gross +1.18 也死 |

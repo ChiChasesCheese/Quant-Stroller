@@ -57,7 +57,7 @@
 ### P1（数据可达，但机制更弱或可交易性存疑）
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
-- [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
+- [x] **~~C8b · 52周高点指数择时~~ → 已做,守门 FAIL(2026-07-05,`research/high52w_timing_e2e.py`)**:SPX 距 252 日高点择时,过闸(near_high_5% Sharpe 0.83 PASS / 10% 0.77 PASS),**但预声明守门 FAIL——最好的 52wh(0.83)打不过纯 MA200 滤波(0.89),edge −0.05**。即距高点就是个(还略差的)慢趋势滤波,不是 distinct 收益 edge。**诚实 nuance**:紧阈值(5%)版**危机降险更快**(covid −2.8% vs MA200 −13.3%、hike2022 −9.6% vs −15.2%),全样本 Sharpe 略低是快速出场代价——**又一个"降险 overlay 而非 alpha"**(macro/VRP 反复出现的跨市场波动率定律)。research-log 已记。**这封闭了离线单信号前沿**:剩余 P0 全 data-gated(真 PEAD 需分析师预期 / 纸面对账续期需 fornax jqdata 刷新 / FX 横截面需 fornax)或已 park(book 尾部管理"need new evidence not tuning")。
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
