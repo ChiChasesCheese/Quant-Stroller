@@ -160,17 +160,25 @@ def test_market_hedge_survives_cn_no_short_construct() -> None:
 
     with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
         long_only = idiosyncratic_study(
-            close, volume, market="cn.stock", fee_bps=15.0, ledger_root=Path(d1),
-            long_only=True, construct=cn,
+            close,
+            volume,
+            market="cn.stock",
+            fee_bps=15.0,
+            ledger_root=Path(d1),
+            long_only=True,
+            construct=cn,
         )
         hedged = idiosyncratic_study(
-            close, volume, market="cn.stock", fee_bps=15.0, ledger_root=Path(d2),
-            market_hedge=True, construct=cn,
+            close,
+            volume,
+            market="cn.stock",
+            fee_bps=15.0,
+            ledger_root=Path(d2),
+            market_hedge=True,
+            construct=cn,
         )
     # the market-neutral hedge leg survives the no-short construct -> the books differ
-    assert not np.allclose(
-        long_only["sharpe"].to_numpy(), hedged["sharpe"].to_numpy(), atol=1e-6
-    )
+    assert not np.allclose(long_only["sharpe"].to_numpy(), hedged["sharpe"].to_numpy(), atol=1e-6)
 
 
 def test_idiosyncratic_study_market_hedge_runs_end_to_end() -> None:
