@@ -55,7 +55,7 @@
 
 ### P1（数据可达，但机制更弱或可交易性存疑）
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
-- [ ] **C5 · FX 横截面短周期反转** —— 5-10 日最大涨/跌币种部分回归。区别于 TSMOM（反转、横截面）。FX 价差小所以比股票反转更可信，但**必须给成本敏感性表**（reversal 对成本脆弱）才能升 P0。
+- [x] **~~C5 · FX 横截面短周期反转~~ → 已做（2026-07-05，`research/fx_xs_reversal_e2e.py`，`research/rejected/fx_xs_reversal.md`）**：G10 Fed H.10 面板 1971→2026，`xs_reversal_ls(lookback=5, frac=0.3, weekly)`，CHF 掩掉 SNB 带。**5 项接受关卡全 FAIL**：headline Sharpe **+0.12**（DSR P 0.16、gate FAIL）；5-fold **worst-fold −0.23**；70/30 train **−0.32**；**2× 成本一翻倍 → −0.02**；**2022 加息熊 −0.55**。SPY corr −0.07，但 standalone ≈ 0 → 明确不满足新验收 (I) 也不满足 (II)（"低相关 + Sharpe≈0 不再接受"直接命中）。机制方向对（4/5 fold 为正、COVID +0.56）但**信号弱到低于开发市场的实际成本壁**；1970s 长历史里 MaxDD −92% 也说明信号不稳。族级封案：横截面短周期反转（equity #9,25,51,56 + CN monthly + 现在开发 FX）**没有事件触发就是被成本吃掉的 null**。
 - [ ] **C8b · 52周高点指数择时** —— 单资产版（标普距 252 日高点）可在 vijinho/sp500 今天就做。**守门**：必须 vs 纯 MA 滤波对照、证明有增量价值，否则就是个慢趋势滤波。（横截面版 data-gated，见下。）
 - [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
 
