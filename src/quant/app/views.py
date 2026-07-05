@@ -226,3 +226,18 @@ def vault_equity_curves(root: Path) -> pd.DataFrame:
     df = list_strategies(root=root)
     curves = {sid: load_strategy(sid, root=root)[0] for sid in df.get("strategy_id", pd.Series([]))}
     return pd.DataFrame(curves)
+
+
+def data_health_table(
+    root: str | Path | None = None, symbols: list[str] | None = None, timeframe: str = "1d"
+) -> pd.DataFrame:
+    """Store-wide data-health table for a future dashboard tab (pure, offline).
+
+    One row per symbol in the committed CsvBarStore baseline: verdict (ok/warn/fail),
+    bar count, span and the first failing check — ``health_report(...).to_frame()``
+    behind the same tested pure layer as the other views. No network.
+    """
+    from quant.data.health import health_report
+    from quant.data.storage.csv_store import CsvBarStore
+
+    return health_report(CsvBarStore(root=root), symbols=symbols, timeframe=timeframe).to_frame()
