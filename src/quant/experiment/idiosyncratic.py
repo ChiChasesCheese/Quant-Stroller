@@ -20,6 +20,7 @@ Two book conventions, because the market decides which is tradeable:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -30,11 +31,19 @@ from quant.experiment.harness import run_experiment
 from quant.risk import FactorModel, neutralize_panel, style_exposures
 
 __all__ = [
+    "MARKET_HEDGE_COL",
     "factor_risk_share",
+    "hedge_book",
     "idiosyncratic_books",
     "idiosyncratic_study",
+    "market_index_close",
     "print_study_table",
 ]
+
+# Synthetic instrument standing in for the market-hedge leg (short the equal-weight universe
+# index as a proxy for an index-futures short). Declared a hedge_col so the cn.stock no-short
+# gate exempts it — a real IF/IC leg trades in a different, shortable market.
+MARKET_HEDGE_COL = "__MKT__"
 
 
 def print_study_table(table: pd.DataFrame) -> None:
@@ -87,6 +96,30 @@ def idiosyncratic_books(
     }
 
 
+def market_index_close(returns: pd.DataFrame) -> pd.Series:
+    """Synthetic equal-weight universe-index price — the thing the hedge leg shorts.
+
+    Its return is the cross-sectional mean return (the equal-weight index), compounded into a
+    price series so the backtest engine can mark the short-index leg to market. A real hedge
+    would short IF/IC futures; this is the data-free proxy (no futures panel needed), so it
+    omits basis / roll cost — a first look, not the final word.
+    """
+    idx = (1.0 + returns.mean(axis=1).fillna(0.0)).cumprod()
+    return idx.rename(MARKET_HEDGE_COL)
+
+
+def hedge_book(long_book: pd.DataFrame) -> pd.DataFrame:
+    """Add a dollar-neutralizing short-index column to a long-only book.
+
+    The :data:`MARKET_HEDGE_COL` weight is minus the book's total long weight each date, so the
+    hedged book is dollar-neutral (long specific names, short the market). Every real-name column
+    stays long-only, so the cn.stock no-short gate passes once the index column is a hedge_col.
+    """
+    hedged = long_book.copy()
+    hedged[MARKET_HEDGE_COL] = -long_book.clip(lower=0.0).sum(axis=1)
+    return hedged
+
+
 def factor_risk_share(book: pd.DataFrame, fm: FactorModel) -> float:
     """Mean ex-ante factor-risk fraction ``factor_var / total_var`` over the book's live dates.
 
@@ -116,6 +149,7 @@ def idiosyncratic_study(
     gap: int = 21,
     rev: int = 21,
     long_only: bool = False,
+    market_hedge: bool = False,
     n_trials: int = 4,
     construct: ConstructFn | None = None,
     use_ledger_trials: bool = False,
@@ -126,24 +160,42 @@ def idiosyncratic_study(
     ``use_ledger_trials=False`` isolates this study's multiple-testing count from any shared
     ledger; pass ``construct`` (from ``MarketStructure.as_construct()``) so a constrained market
     (A-share T+1 / no-short / price-limits) is enforced inside the gate.
+
+    ``market_hedge=True`` recovers the short leg a long-only tilt gives up where single-name
+    shorts are impossible (A-share): each long-only book is dollar-neutralized by shorting the
+    synthetic equal-weight index (:data:`MARKET_HEDGE_COL`), which is passed as a ``hedge_cols``
+    exemption so the no-short gate still holds. ``factor_risk_share`` is always measured on the
+    stock (long) leg, which the factor model knows.
     """
     returns = close.pct_change(fill_method=None)
     exposures = style_exposures(close, volume=volume)
     fm = FactorModel.fit(returns, exposures)
     resid = neutralize_panel(returns, exposures, add_intercept=False)
+    # market_hedge builds a long-specific leg, so force the long-only construction for it.
     books = idiosyncratic_books(
-        close, resid, frac=frac, form=form, gap=gap, rev=rev, long_only=long_only
+        close, resid, frac=frac, form=form, gap=gap, rev=rev, long_only=long_only or market_hedge
     )
+
+    if market_hedge:
+        bundle_close = close.copy()
+        bundle_close[MARKET_HEDGE_COL] = market_index_close(returns)
+        exec_books = {name: hedge_book(bk) for name, bk in books.items()}
+        hedges: Sequence[str] = [MARKET_HEDGE_COL]
+    else:
+        bundle_close = close
+        exec_books = dict(books)
+        hedges = ()
 
     rows: list[dict[str, object]] = []
     for name, book in books.items():
+        exec_book = exec_books[name]
 
-        def signal_fn(b: dict[str, pd.DataFrame], bk: pd.DataFrame = book) -> pd.DataFrame:
+        def signal_fn(b: dict[str, pd.DataFrame], bk: pd.DataFrame = exec_book) -> pd.DataFrame:
             return bk.reindex(b["close"].index)
 
         res = run_experiment(
             signal_fn,
-            {"close": close},
+            {"close": bundle_close},
             family=f"idio_{name.split()[0]}_{name.split()[1]}",
             lookback=form,
             holding=gap,
@@ -152,6 +204,7 @@ def idiosyncratic_study(
             fee_bps=fee_bps,
             market=market,
             construct=construct,
+            hedge_cols=hedges,
             use_ledger_trials=use_ledger_trials,
         )
         dsr = next(

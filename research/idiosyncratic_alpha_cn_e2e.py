@@ -47,23 +47,36 @@ def main() -> None:
         f"{close.index[0].date()} -> {close.index[-1].date()} (survivorship-free, PIT-masked)\n"
     )
     construct = MarketStructure.from_market("cn.stock").as_construct()
-    with tempfile.TemporaryDirectory() as d:
-        table = idiosyncratic_study(
-            close,
-            volume,
-            market="cn.stock",
-            fee_bps=FEE_BPS,
-            ledger_root=Path(d),
-            long_only=True,  # no single-stock shorts on A-share -> long-only top-quintile tilt
-            construct=construct,  # T+1 / price-limits / no-short enforced in the gate
-            n_trials=4,  # 2 signal families x 2 (raw/residual) tried
-        )
-    print_study_table(table)
+
+    def run(**kw: object) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            table = idiosyncratic_study(
+                close,
+                volume,
+                market="cn.stock",
+                fee_bps=FEE_BPS,
+                ledger_root=Path(d),
+                construct=construct,  # T+1 / price-limits / no-short enforced in the gate
+                n_trials=4,  # 2 signal families x 2 (raw/residual) tried
+                **kw,  # type: ignore[arg-type]
+            )
+        print_study_table(table)
+
+    print("[1] long-only top-quintile tilt (the tradeable A-share book — no single-stock shorts)")
+    run(long_only=True)
+
     print(
-        "\nbreadth check: this is the wide-universe verdict the mega-cap run pointed to. If the"
-        " residual books' factor-risk % drops AND a residual Sharpe finally clears the gate here,"
-        " the specific edge is real and was breadth-starved on the mega-caps; if they still die,"
-        " residual momentum/reversal has no idiosyncratic alpha even at A-share breadth."
+        "\n[2] market-hedged L/S (recover the short leg): long specific winners, short the"
+        " synthetic equal-weight index as an IF/IC-futures proxy (hedge_col-exempt from no-short)"
+    )
+    run(market_hedge=True)
+
+    print(
+        "\nverdict question: the long-only tilt topped out at residual reversal 0.31 / REJECT."
+        " Does hedging the market beta (recovering the short leg) push a residual Sharpe over the"
+        " DSR gate? If not — even wide breadth + a market-neutral hedge can't save residual"
+        " momentum/reversal, and the idiosyncratic axis is closed for A-share too. (Proxy hedge"
+        " omits IF/IC basis/roll cost, so a pass here would still need the real futures leg.)"
     )
 
 
