@@ -39,7 +39,7 @@
 - [ ] 三腿 book 前向复检(`research/final_book_e2e.py`)。
 - [ ] **重排优先级**:旗舰"唯一 confirmed edge"已证脆 → 研究重心转向**经济上不同的轴**:PEAD/PIT 基本面(信息扩散慢,和已死价量正交)、用 F1-F5 风险层剥 beta 找**特异 alpha**。见 research-log.md「Lead / 待验」。
   - [x] **~~剥 beta 找特异 alpha:大盘首验~~ → 已跑(2026-07-05,`research/idiosyncratic_alpha_e2e.py`)**:committed 90 只大盘,raw vs 残差(Blitz)动量/反转各过双闸 + 风险分解。**关键结论:raw 动量 OOS 0.34 但 74% 是因子赌注;残差化后因子风险 74%→20%、Sharpe 塌到 0.02——大盘动量 edge 基本就是被交易烂的动量因子,特异部分≈0**(与 Blitz 相反,因广度太小 `IR=IC√Breadth`)。全部 REJECT。归因把"是不是因子赌注"变成可证数字=风险层第一次真用途。**下一步:换宽截面**(下面 P0)。deep 页已记。
-  - [ ] **同法上宽截面(P0,承接上条)**:SP500 PIT panel(`sp500_close_panel`,成员价 on-demand 需网络)或 fornax A股 zz1000(`cn_panel`,1000+ 只,需 fornax)重跑 `idiosyncratic_alpha_e2e.py` —— 广度够了残差动量/反转才可能有特异 alpha 空间。脚本已参数化,换 universe loader 即可。
+  - [~] **同法上宽截面(P0,承接上条)—— 码已就绪,只差 fornax 一条命令**:研究体抽成 universe-无关的 `quant.experiment.idiosyncratic.idiosyncratic_study`(TDD `tests/test_idiosyncratic_study.py`),US driver 变薄壳(输出与 #106 逐字一致)。**A股宽截面 driver 已加**:`research/idiosyncratic_alpha_cn_e2e.py`——`cn_ohlcv_panels("zz1000")`(1000+ 只,去幸存者/PIT/pre_close 复权)+ `long_only=True`(**A股不能做空个股,dollar-neutral L/S 会被 `cn.stock` trade_mode 闸 FAIL** —— BACKLOG 原"换 loader 即可"漏了这个约束,已在引擎里处理)+ `MarketStructure.from_market("cn.stock").as_construct()`(T+1/涨跌停/无做空 gate 内 causal 约束)+ 15bps/side。**待跑**:`scripts/fornax 'python research/idiosyncratic_alpha_cn_e2e.py'`(数据在 fornax;1000+ 只用 tmux+log)。裁决问题不变:广度够了残差动量/反转的因子风险 % 是否降 + 残差 Sharpe 是否终于过闸。SP500 PIT 全成员版仍 data-gated(成员价 on-demand 需网络,sandbox allowlist 挡)。
 
 ### ⚡ 框架高优先(2026-07-03 澄清轮:DSR 计数 / 数据体检 / 风险平价)
 
