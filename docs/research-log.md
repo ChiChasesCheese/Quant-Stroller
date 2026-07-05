@@ -50,6 +50,7 @@
 | 52 周高点单资产择时 | US | 过闸但不胜 MA200(edge −0.05),就是慢趋势滤波;紧阈值降险快=overlay 非 alpha |
 | G10 FX value | FX | 旧 lead 在更长干净数据上证伪(短窗 artifact) |
 | FX carry proxy | FX | 测的是趋势非利差 |
+| FX 横截面反转(5-10日) | FX | 10日版 @1bp +0.53 但全 REJECT 闸;比股票反转耐成本(印证价差窄假设),仍不可部署 |
 | CLV / 日内动量 | US/crypto | 成本墙(换手×成本),gross +1.18 也死 |
 | 隔夜溢价 / overnight-drift | US | 净 Sharpe ≈0,2× 成本灾难 |
 | MAX 彩票效应 | US | 大盘篮子失效 |
