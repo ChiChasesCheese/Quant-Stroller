@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from quant.portfolio.construction import cap_weights, risk_parity
+from quant.portfolio.construction import cap_weights
 from quant.portfolio.risk_overlay import drawdown_series
 from quant.portfolio.sleeves import align_returns
 
@@ -179,39 +179,54 @@ def rolling_sharpe_weights(
     return weights.shift(1)
 
 
+def erc_from_cov(cov: pd.DataFrame, *, max_iter: int = 500, tol: float = 1e-10) -> pd.Series:
+    """Equal-risk-contribution weights for one covariance matrix (long-only, sum to 1).
+
+    ERC sizes each pod so its contribution to book risk ``RC_i = w_i * (Sw)_i`` is equal --
+    the risk-parity answer to "how much capital per pod" that needs no expected-return
+    estimate (Maillard-Roncalli 2010). Solved by cyclical coordinate descent
+    (Griveau-Billion et al. 2013): each pass minimizes the convex log-barrier objective
+    exactly in one coordinate, whose optimum is the positive root of a quadratic --
+    guaranteed to converge to the unique interior solution for a PD covariance (naive
+    fixed-point schemes oscillate or escape to the boundary on windows with negative
+    sampled cross-covariances). Uncorrelated assets => inverse-vol; symmetric => equal.
+    Any non-positive diagonal (a zero-variance pod) falls back to equal weight.
+    """
+    sigma = cov.to_numpy(dtype=float)
+    n = sigma.shape[0]
+    diag = np.diag(sigma)
+    if not np.all(diag > 0):
+        return pd.Series(np.full(n, 1.0 / n), index=cov.index)
+    w = (1.0 / np.sqrt(diag)) / (1.0 / np.sqrt(diag)).sum()  # inverse-vol start
+    for _ in range(max_iter):
+        prev = w.copy()
+        lam = float(w @ sigma @ w) / n  # current per-pod risk-contribution target
+        for i in range(n):
+            b = float(sigma[i] @ w) - sigma[i, i] * w[i]  # cross term sum_{j!=i} s_ij w_j
+            w[i] = (-b + np.sqrt(b * b + 4.0 * sigma[i, i] * lam)) / (2.0 * sigma[i, i])
+        w = w / w.sum()
+        if float(np.max(np.abs(w - prev))) < tol:
+            break
+    return pd.Series(w, index=cov.index)
+
+
 def erc_weights(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
-    """Causal equal-risk-contribution (risk-parity) capital weights across pods.
+    """Causal ERC capital weights per date from a trailing-``window`` covariance.
 
-    The Bridgewater-style sibling of :func:`rolling_sharpe_weights`: instead of chasing
-    trailing Sharpe, capital is set so every pod contributes the same share of book
-    variance — for uncorrelated pods that is inverse-vol; a cluster of pods sharing one
-    driver is jointly de-weighted. Each date's covariance is estimated over the trailing
-    ``window`` of returns *through t-1* (lagged one day, so a return printed on day t
-    cannot move day t's capital) and solved by
-    :func:`quant.portfolio.construction.risk_parity` (Spinu cyclical descent) — the
-    single-date primitive is reused, this wrapper only adds the causal rolling schedule.
-
-    Conventions mirror ``rolling_sharpe_weights``: warmup rows (before the first full
-    window) are NaN — no allocation; valid rows are long-only and normalized to sum to 1.
-    A pod with zero (or non-finite) variance over the trailing window has no risk to
-    parity-weight and receives 0 — the live pods still normalize to a fully-invested row;
-    a row where *every* pod is degenerate allocates nothing (all zeros, like an
-    all-non-positive-Sharpe row there).
+    The weight on date t solves ERC on the covariance of the previous ``window`` returns
+    and is lagged one day (uses only information before t), mirroring
+    :func:`rolling_sharpe_weights`'s causality contract. Warmup rows are NaN.
     """
     cols = returns.columns
-    out = np.full((len(returns), len(cols)), np.nan)
-    for t in range(window, len(returns)):
-        trailing = returns.iloc[t - window : t]  # rows t-window..t-1 — lagged, causal
-        cov = trailing.cov()
-        # a zero/non-finite-variance pod has no risk to parity-weight and would divide-by-zero
-        # in the Spinu descent — NaN its row/column so risk_parity drops it to 0 weight.
-        var = np.diag(cov.to_numpy(dtype=float))
-        dead = ~np.isfinite(var) | (var <= 0.0)
-        if dead.any():
-            cov.iloc[dead, :] = np.nan
-            cov.iloc[:, dead] = np.nan
-        out[t] = risk_parity(cov).to_numpy(dtype=float)
-    return pd.DataFrame(out, index=returns.index, columns=cols)
+    out = pd.DataFrame(np.nan, index=returns.index, columns=cols)
+    values = returns.to_numpy(dtype=float)
+    for i in range(window, len(returns) + 1):
+        chunk = values[i - window : i]
+        if not np.isfinite(chunk).all():
+            continue
+        cov = pd.DataFrame(np.cov(chunk, rowvar=False, ddof=0), index=cols, columns=cols)
+        out.iloc[i - 1] = erc_from_cov(cov).to_numpy()
+    return out.shift(1)
 
 
 def correlation_penalty(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
@@ -249,6 +264,7 @@ def allocate(
     periods_per_year: int = 252,
     decorrelate: bool = False,
     max_weight: float | None = None,
+    scheme: str = "rolling_sharpe",
 ) -> AllocationResult:
     """Run a set of pod return streams through the full two-tier book.
 
@@ -275,8 +291,16 @@ def allocate(
     stop = pd.DataFrame(
         {c: pod_stopout(panel[c], limits) for c in panel.columns}, index=panel.index
     )
-    # dynamic capital by trailing Sharpe (causal), then cut by the stop-out
-    base = rolling_sharpe_weights(panel, window=window, periods_per_year=periods_per_year)
+    # dynamic capital (causal), then cut by the stop-out. Two schemes:
+    #   rolling_sharpe — capital chases trailing risk-adjusted performance (the default);
+    #   erc            — equal risk contribution (risk parity across pods): robust to
+    #                    expected-return estimation error, needs only the covariance.
+    if scheme == "rolling_sharpe":
+        base = rolling_sharpe_weights(panel, window=window, periods_per_year=periods_per_year)
+    elif scheme == "erc":
+        base = erc_weights(panel, window=window)
+    else:
+        raise ValueError(f"unknown scheme {scheme!r} (use 'rolling_sharpe' or 'erc')")
     if decorrelate:
         # tilt capital toward pods that genuinely diversify the book, then renormalize
         weighted = base * correlation_penalty(panel, window=window)

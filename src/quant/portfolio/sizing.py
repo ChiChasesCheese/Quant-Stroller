@@ -18,6 +18,8 @@ lambda that ignores the bundle::
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import pandas as pd
 
 
@@ -73,3 +75,81 @@ def max_positions(weights: pd.DataFrame, *, k: int = 10) -> pd.DataFrame:
     w = weights.fillna(0.0)
     keep = w.abs().rank(axis=1, ascending=False, method="first") <= k
     return w.where(keep, 0.0)
+
+
+@dataclass(frozen=True)
+class LotAllocation:
+    """Result of :func:`lot_allocate` — whole-lot holdings for a small book.
+
+    Attributes:
+        lots: whole lots per name (0 for dropped names; index = input weights' index).
+        dropped: names whose per-name budget could not afford a single lot (plus names with
+            missing/non-positive prices) — their capital was redistributed to the survivors.
+        cash_left: capital not deployed after flooring and the greedy top-up.
+    """
+
+    lots: pd.Series
+    dropped: list[str]
+    cash_left: float
+
+
+def lot_allocate(
+    weights: pd.Series,
+    prices: pd.Series,
+    *,
+    capital: float,
+    lot_size: int = 100,
+) -> LotAllocation:
+    """Turn target weights into whole-lot holdings for a small book (手数-aware sizing).
+
+    A-shares trade in ``lot_size``-share board lots, so a per-name budget below one lot's
+    cost buys NOTHING — with a propshop-sized book (~1万 CNY per name) every stock above
+    ~100 CNY silently became cash under naive flooring. This makes the granularity explicit:
+
+    1. drop names with missing/non-positive prices or whose budget ``w_i/Σw · capital``
+       can't afford one lot, and redistribute their capital to the survivors (dropping only
+       ever RAISES survivors' budgets, so one round converges);
+    2. floor each survivor's budget to whole lots;
+    3. greedily top up with the leftover cash (largest affordable lot first) until no kept
+       name's lot fits, so the cash drag is below the cheapest kept lot.
+    """
+    px = prices.reindex(weights.index)
+    lot_cost = px * lot_size
+    valid = px.notna() & (px > 0)
+    w = weights.where(valid, 0.0).clip(lower=0.0)
+
+    # 1. skip-and-redistribute (monotone -> single round, loop kept as a guard)
+    for _ in range(len(w) + 1):
+        total = float(w.sum())
+        if total <= 0:
+            break
+        budget = w / total * capital
+        unaffordable = valid & (w > 0) & (budget < lot_cost)
+        if not bool(unaffordable.any()):
+            break
+        w = w.where(~unaffordable, 0.0)
+
+    dropped = [str(c) for c in weights.index[(weights > 0) & (w <= 0)]]
+    lots = pd.Series(0, index=weights.index, dtype=int)
+    total = float(w.sum())
+    if total <= 0:
+        return LotAllocation(lots=lots, dropped=dropped, cash_left=float(capital))
+
+    # 2. floor to whole lots
+    budget = w / total * capital
+    kept = w > 0
+    lots[kept] = (budget[kept] // lot_cost[kept]).astype(int)
+
+    # 3. greedy top-up: spend leftover cash one lot at a time, priciest affordable first,
+    #    so the residual cash ends below the cheapest kept name's lot.
+    cash = float(capital - (lots * lot_cost).fillna(0.0).sum())
+    kept_costs = lot_cost[kept & (lots > 0)].sort_values(ascending=False)
+    progressed = True
+    while progressed:
+        progressed = False
+        for name, cost in kept_costs.items():
+            if cost <= cash:
+                lots[name] += 1
+                cash -= float(cost)
+                progressed = True
+    return LotAllocation(lots=lots, dropped=dropped, cash_left=cash)
