@@ -97,12 +97,17 @@ def deflated_sharpe_gate(
     sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
     skew = float(r.skew())
     kurt = float(r.kurt() + 3.0)
+    null_std = float(np.sqrt(periods_per_year / len(r)))
     if trials_sr_std is None:
-        sr_std = float(np.sqrt(periods_per_year / len(r)))
+        sr_std = null_std
         sr_std_source = "analytic-null"
     else:
-        sr_std = float(trials_sr_std)
-        sr_std_source = "realized"
+        # Never-loosen guard: a family of near-identical parameter variants has a
+        # tiny REALIZED Sharpe spread, which would push the expected-max benchmark
+        # below the null and make the gate LOOSER than before the cumulative-DSR
+        # feature existed. The realized spread may only raise the bar.
+        sr_std = max(null_std, float(trials_sr_std))
+        sr_std_source = "realized" if sr_std > null_std else "analytic-null-floor"
     benchmark = expected_max_sharpe(n_trials, sr_std)
     prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
     sev = Severity.OK if prob >= min_prob else Severity.FAIL
