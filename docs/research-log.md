@@ -60,6 +60,7 @@
 | **PEAD(净利同比)** | CN | yoy 是弱惊喜代理,LEVEL +0.35 / 事件窗 −0.08(老"0.74 lead"是覆盖率 bug artifact)→ 封存 |
 | **基本面 composite**(ROE/quality/value) | CN | bug 修后干净数据全 REJECT(0.06/−0.00) |
 | US 横截面价量 | US | IC≈0,从未有过 |
+| 国际个股横截面(UK/DE/HK/KR) | 非美股 | 动量/低波 8 个全 REJECT、多为负(发达市场动量净成本后转负=拥挤);死亡地图扩到非美 |
 | pairs / 协整(数十个变体) | US/FX | 多为单标的/低容量/未过衰减,研究痕迹 |
 | tsmom / turn-of-month(数十个) | US/FX | 同上,零散未 confirmed |
 | KAMA 效率比趋势 | US | 不如固定 MA200(0.46 vs 0.89),掺进去稀释书=更差的第 17 个 TSMOM |
