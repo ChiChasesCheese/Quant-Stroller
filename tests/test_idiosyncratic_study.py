@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.experiment.idiosyncratic import idiosyncratic_books, idiosyncratic_study
 
@@ -86,5 +87,73 @@ def test_idiosyncratic_study_returns_gated_table() -> None:
     assert table["sharpe"].map(lambda x: isinstance(x, float)).all()
     assert table["verdict"].map(lambda v: isinstance(v, str) and v).all()
     # ex-ante factor-risk share is a bounded fraction (or NaN for a never-live book)
+    shares = table["factor_risk_share"].dropna()
+    assert ((shares >= -1e-9) & (shares <= 1.0 + 1e-9)).all()
+
+
+# ---- market-hedged L/S (recover the short leg long-only gives up) -------------
+
+
+def test_market_index_close_tracks_equal_weight_universe_return() -> None:
+    from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, market_index_close
+
+    close, _ = _panel()
+    returns = close.pct_change(fill_method=None)
+    idx = market_index_close(returns)
+    assert idx.name == MARKET_HEDGE_COL
+    # synthetic index price = cumulative equal-weight universe return
+    expected = float((1.0 + returns.mean(axis=1).fillna(0.0)).prod())
+    assert float(idx.iloc[-1]) == pytest.approx(expected, rel=1e-9)
+
+
+def test_hedge_book_is_dollar_neutral_and_shorts_only_the_index() -> None:
+    from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book, idiosyncratic_books
+
+    close, _ = _panel()
+    long_book = idiosyncratic_books(close, _resid(close), long_only=True)["residual reversal 1M"]
+    hb = hedge_book(long_book)
+    assert MARKET_HEDGE_COL in hb.columns
+    # dollar-neutral on every active date: long stock leg + short index net to ~0
+    active = hb.index[hb.abs().sum(axis=1) > 0]
+    assert np.allclose(hb.loc[active].sum(axis=1), 0.0, atol=1e-9)
+    # the ONLY short is the index hedge — every stock column stays long-only (A-share tradeable)
+    stock_cols = [c for c in hb.columns if c != MARKET_HEDGE_COL]
+    assert (hb[stock_cols].to_numpy() >= -1e-12).all()
+    assert (hb[MARKET_HEDGE_COL].loc[active] < 0).all()
+
+
+def test_hedged_book_clears_cn_no_short_gate_only_via_hedge_exemption() -> None:
+    from quant.core.market_structure import MarketStructure
+    from quant.experiment.gates import Severity, trade_mode_gate
+    from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book, idiosyncratic_books
+
+    close, _ = _panel()
+    long_book = idiosyncratic_books(close, _resid(close), long_only=True)["residual reversal 1M"]
+    hb = hedge_book(long_book)
+    cn = MarketStructure.from_market("cn.stock")
+    # with the index leg declared a hedge, the A-share no-short gate is satisfied...
+    ok = trade_mode_gate(hb, cn, hedge_cols=[MARKET_HEDGE_COL])
+    assert ok.severity == Severity.OK
+    # ...but WITHOUT the exemption the same short index leg trips the gate (proof the hedge_col
+    # is doing the work, not that the book was accidentally long-only).
+    tripped = trade_mode_gate(hb, cn)
+    assert tripped.severity == Severity.FAIL
+
+
+def test_idiosyncratic_study_market_hedge_runs_end_to_end() -> None:
+    close, volume = _panel()
+    with tempfile.TemporaryDirectory() as d:
+        table = idiosyncratic_study(
+            close,
+            volume,
+            market="us.stock",
+            fee_bps=3.0,
+            ledger_root=Path(d),
+            market_hedge=True,
+            n_trials=4,
+        )
+    assert len(table) == 4
+    assert table["sharpe"].map(lambda x: isinstance(x, float)).all()
+    # factor-risk share still measured on the stock (long) leg, so it stays a bounded fraction
     shares = table["factor_risk_share"].dropna()
     assert ((shares >= -1e-9) & (shares <= 1.0 + 1e-9)).all()
