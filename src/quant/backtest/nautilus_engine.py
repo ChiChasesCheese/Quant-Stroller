@@ -91,12 +91,18 @@ class NautilusEngine:
 
         sig = strategy.signals(bars)
         df = bars  # already cleaned + ts-indexed by run()
-        entry_ns = frozenset(
-            int(ts.value) for ts, v in zip(df.index, sig.long_entries.to_numpy(), strict=False) if v
-        )
-        exit_ns = frozenset(
-            int(ts.value) for ts, v in zip(df.index, sig.long_exits.to_numpy(), strict=False) if v
-        )
+
+        def _ns(flags: pd.Series | None) -> frozenset[int]:
+            if flags is None:
+                return frozenset()
+            return frozenset(
+                int(ts.value) for ts, v in zip(df.index, flags.to_numpy(), strict=False) if v
+            )
+
+        entry_ns = _ns(sig.long_entries)
+        exit_ns = _ns(sig.long_exits)
+        short_entry_ns = _ns(sig.short_entries)
+        short_exit_ns = _ns(sig.short_exits)
         frac = self.trade_fraction
         bal = self.starting_balance
 
@@ -118,7 +124,14 @@ class NautilusEngine:
                     self.submit_order(
                         self.order_factory.market(self.instrument.id, OrderSide.BUY, qty)
                     )
-                elif ts in exit_ns and not flat:
+                elif ts in short_entry_ns and flat:
+                    # SELL-to-open (the MARGIN/NETTING account allows a negative position);
+                    # equity reconstruction already marks a short to market.
+                    qty = self.instrument.make_qty(bal * frac / float(bar.close))
+                    self.submit_order(
+                        self.order_factory.market(self.instrument.id, OrderSide.SELL, qty)
+                    )
+                elif (ts in exit_ns or ts in short_exit_ns) and not flat:
                     self.close_all_positions(self.instrument.id)
 
         engine = BacktestEngine(
