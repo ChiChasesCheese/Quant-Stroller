@@ -32,6 +32,7 @@ uv run quant factor-report --ensemble      # + F2 blend (mom+reversal) and the o
 # Data: cache-first load, committed baseline, quality audit
 uv run python -m scripts.seed_market_data            # refresh market_data/ baseline (incremental + re-audited)
 uv run python -m scripts.seed_market_data AAPL MSFT  # specific tickers
+uv run quant data-health                             # batch-audit every committed symbol (exit 1 on FAIL)
 # in code: load_bars(sym, start, end, store=CsvBarStore()) reads market_data/ first, fetches only the gap
 # in code: audit_bars(df, symbol=sym).raise_if_failed()   # gate on a data-quality FAIL
 

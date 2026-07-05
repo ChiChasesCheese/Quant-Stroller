@@ -349,6 +349,31 @@ def book(window: int, max_weight: float, ledger: str | None) -> None:
         click.echo(f"  gate {g.name:16s}: {g.severity.value:4s} - {g.message}")
 
 
+@cli.command("data-health")
+@click.option("--root", default=None, help="CsvBarStore root (default: committed market_data/)")
+@click.option("--market", default="us", show_default=True)
+@click.option("--kind", default="stock", show_default=True)
+def data_health_cmd(root: str | None, market: str, kind: str) -> None:
+    """Batch-audit every committed symbol (schema/OHLC/staleness/outliers/gaps/regimes).
+
+    One row per symbol, worst first — the 定期巡检 core over ``market_data/``. Cross-source
+    reconciliation lives in ``quant.data.health.reconcile_series`` (adjustment-basis and
+    unit/scale drift fingerprints).
+    """
+    from quant.data.health import batch_audit
+
+    report = batch_audit(root=root, market=market, kind=kind)
+    if report.empty:
+        raise click.ClickException(f"no {market}.{kind} bars found under the store root")
+    click.echo(report.to_string(index=False))
+    counts = report["severity"].value_counts()
+    click.echo(
+        f"\n{len(report)} symbols: " + "  ".join(f"{sev}={int(n)}" for sev, n in counts.items())
+    )
+    if (report["severity"] == "fail").any():
+        raise SystemExit(1)  # scriptable: red data fails the pipeline
+
+
 @cli.command("factor-report")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(
