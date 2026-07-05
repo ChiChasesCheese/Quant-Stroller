@@ -177,20 +177,28 @@ def idiosyncratic_study(
     )
 
     if market_hedge:
+        # The long-only book is executed; the hedge is appended INSIDE the construct, AFTER the
+        # market's constraints — otherwise the cn.stock no-short construct clips the short-index
+        # leg to zero and the book silently collapses back to long-only. Hedging the *constrained*
+        # long book also keeps it dollar-neutral to what is actually held.
         bundle_close = close.copy()
         bundle_close[MARKET_HEDGE_COL] = market_index_close(returns)
-        exec_books = {name: hedge_book(bk) for name, bk in books.items()}
         hedges: Sequence[str] = [MARKET_HEDGE_COL]
+        base = construct
+
+        def run_construct(w: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+            constrained = base(w, bundle) if base is not None else w
+            return hedge_book(constrained)
+
     else:
         bundle_close = close
-        exec_books = dict(books)
         hedges = ()
+        run_construct = construct  # type: ignore[assignment]
 
     rows: list[dict[str, object]] = []
     for name, book in books.items():
-        exec_book = exec_books[name]
 
-        def signal_fn(b: dict[str, pd.DataFrame], bk: pd.DataFrame = exec_book) -> pd.DataFrame:
+        def signal_fn(b: dict[str, pd.DataFrame], bk: pd.DataFrame = book) -> pd.DataFrame:
             return bk.reindex(b["close"].index)
 
         res = run_experiment(
@@ -203,7 +211,7 @@ def idiosyncratic_study(
             ledger_root=ledger_root,
             fee_bps=fee_bps,
             market=market,
-            construct=construct,
+            construct=run_construct,
             hedge_cols=hedges,
             use_ledger_trials=use_ledger_trials,
         )

@@ -140,6 +140,39 @@ def test_hedged_book_clears_cn_no_short_gate_only_via_hedge_exemption() -> None:
     assert tripped.severity == Severity.FAIL
 
 
+def test_market_hedge_survives_cn_no_short_construct() -> None:
+    # regression: the cn.stock no-short construct clips ALL negative weights, so a PRE-hedged
+    # book has its index-short leg zeroed and collapses back to long-only (identical Sharpes).
+    # The hedge must be applied AFTER the construct's constraints so it survives. A strong common
+    # market factor makes the hedge materially change the book, so identical == the bug is back.
+    from quant.core.market_structure import MarketStructure
+
+    rng = np.random.default_rng(3)
+    idx = pd.date_range("2015-01-02", periods=380, freq="B", tz="UTC")
+    names = [f"N{i:02d}" for i in range(40)]
+    mkt = rng.normal(0.0010, 0.020, size=380)  # a strong common market return...
+    idio = rng.normal(0.0, 0.008, size=(380, 40))  # ...plus small idiosyncratic noise
+    close = pd.DataFrame(
+        100.0 * np.exp(np.cumsum(mkt[:, None] + idio, axis=0)), index=idx, columns=names
+    )
+    volume = pd.DataFrame(rng.uniform(1e6, 5e6, size=(380, 40)), index=idx, columns=names)
+    cn = MarketStructure.from_market("cn.stock").as_construct()
+
+    with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+        long_only = idiosyncratic_study(
+            close, volume, market="cn.stock", fee_bps=15.0, ledger_root=Path(d1),
+            long_only=True, construct=cn,
+        )
+        hedged = idiosyncratic_study(
+            close, volume, market="cn.stock", fee_bps=15.0, ledger_root=Path(d2),
+            market_hedge=True, construct=cn,
+        )
+    # the market-neutral hedge leg survives the no-short construct -> the books differ
+    assert not np.allclose(
+        long_only["sharpe"].to_numpy(), hedged["sharpe"].to_numpy(), atol=1e-6
+    )
+
+
 def test_idiosyncratic_study_market_hedge_runs_end_to_end() -> None:
     close, volume = _panel()
     with tempfile.TemporaryDirectory() as d:
