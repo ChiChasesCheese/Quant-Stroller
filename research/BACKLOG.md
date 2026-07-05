@@ -134,6 +134,9 @@
 - **Volatility-managed / vol-regime timing（2 个：#28,45）**
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
+- **Credit-conditioned defensive sector rotation（2026-07-05，`claude/stoic-carson-gy5uwr`）—— REJECT**
+  9 个 SPDR sector ETF 长期只做多，用 HYG/LQD credit z-score 做「压力→防御 universe / 无压力→周期 universe / 中性→全 9 名」的月频筛选。**headline Sharpe 0.43（<0.5 门槛）、corr(SPY) 0.87（>0.4 门槛）、MaxDD −50%（>30% 门槛）、DSR 全 fail（1 / 3 / 18 trials 都过不了）**。5 fold CV 全正稳（0.50~0.68，最差 0.50），2× 成本稳（0.39），参数邻域 ±30% 内——不脆，只是不显著。**唯一亮点：2022 加息熊 +1.8% vs SPY −20%（22 分逆差），credit 领先 equity 的机制真实存在**（Longstaff-Neis 2007 / Adrian-Boyarchenko-Giannone 2019），但在月频、long-only 全仓包装里没走到可交易门槛。L/S 变种（动量 L/S + credit 倾斜 / 纯 credit 长防守短周期）拿到低相关（−0.19 / −0.10）但 Sharpe 全负（−0.21 / −0.11）——**又一个「corr<0.4 但 Sharpe≈0」陷阱的实测样本**。三大失效根因：① 2008 GFC 期间 HYG（2007-04 上市）z-score warmup 未完成，防御票同跌 30-40%；② 每次 mid-cycle 温和 credit 波动都误把仓位倒向防御，错过 2016-19 / 2023-25 周期股大涨；③ long-only 全仓天然与 SPY 高相关，无路径走 (I.2)。**重启条件**：作为已过闸的多资产 book 的「负偏尾部覆盖」overlay 值得再看（可能救 multi_asset_book 的 DSR 0.85→0.95 那 skew gap）；或换更前瞻的 credit 源（HY-IG 隐含 spread 而非价格代理，需付费期权数据）。详见 `research/rejected/credit_sector_rotation.md`。
+
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
 ---

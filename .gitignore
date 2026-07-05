@@ -71,6 +71,10 @@ research/paper_track/*/equity.csv
 # regenerable, machine-local (fornax keeps its own under ~/workspace/zc/quant/artifacts)
 /artifacts/
 
+# per-strategy run outputs (returns/sensitivity CSVs) live here — regenerable from the
+# committed e2e script + committed baseline, so keep the tree clean.
+research/artifacts/
+
 # qlib lab (isolated env): local bundles, staging CSVs, MLflow runs — never committed
 qlib_lab/.venv/
 qlib_lab/.staging/
