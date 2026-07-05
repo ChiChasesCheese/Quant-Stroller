@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.data.health import batch_audit, reconcile_series
 
@@ -116,3 +117,30 @@ def test_cli_data_health_reports_and_exits_nonzero_on_fail(tmp_path) -> None:  #
     assert result.exit_code == 1  # a FAIL symbol reddens the pipeline
     assert "us.stock.EVIL" in result.output and "ohlc" in result.output
     assert "fail=1" in result.output
+
+
+def test_scale_drift_detects_a_sustained_x10_replatform() -> None:
+    from quant.data.health import scale_drift
+
+    rng = np.random.default_rng(6)
+    n = 400
+    idx = pd.date_range("2022-01-03", periods=n, freq="B", tz="UTC")
+    px = 100 * np.cumprod(1 + rng.normal(0.0, 0.005, n))
+    px[200:] *= 10.0  # vendor changed units mid-history: level re-platforms x10 and STAYS
+    drift = scale_drift(pd.Series(px, index=idx))
+    assert drift is not None
+    assert drift.date == idx[200]
+    assert drift.factor == pytest.approx(10.0, rel=0.05)
+
+
+def test_scale_drift_ignores_a_spike_reversal_and_clean_series() -> None:
+    from quant.data.health import scale_drift
+
+    rng = np.random.default_rng(7)
+    n = 400
+    idx = pd.date_range("2022-01-03", periods=n, freq="B", tz="UTC")
+    clean = 100 * np.cumprod(1 + rng.normal(0.0, 0.005, n))
+    assert scale_drift(pd.Series(clean, index=idx)) is None
+    spike = clean.copy()
+    spike[200] *= 10.0  # one bad print that REVERTS next day: outlier, not a unit change
+    assert scale_drift(pd.Series(spike, index=idx)) is None

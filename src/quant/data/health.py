@@ -137,3 +137,50 @@ def batch_audit(
         return frame
     frame["_ord"] = frame["severity"].map(order)
     return frame.sort_values(["_ord", "symbol"]).drop(columns="_ord").reset_index(drop=True)
+
+
+@dataclass(frozen=True)
+class ScaleDrift:
+    """A sustained unit/scale re-platform inside ONE source's history.
+
+    Attributes:
+        date: first bar at the new level.
+        factor: median(level after) / median(level before) — ~10 for a x10 unit change.
+    """
+
+    date: pd.Timestamp
+    factor: float
+
+
+def scale_drift(
+    prices: pd.Series,
+    *,
+    min_factor: float = 5.0,
+    confirm: int = 10,
+) -> ScaleDrift | None:
+    """Detect an upstream unit change WITHIN one series (the single-source ^TNX x10 form).
+
+    A vendor switching units mid-history shows up as one enormous "return" after which the
+    level STAYS on the new plateau; a bad print of the same size reverts next bar. So the
+    test is two-part: a single-day level jump of at least ``min_factor`` (either direction),
+    CONFIRMED by the median of the next ``confirm`` bars sitting on the new plateau relative
+    to the median of the ``confirm`` bars before. Returns the first such re-platform, or
+    ``None`` (clean series and spike-reversals both pass).
+    """
+    px = prices.dropna().astype(float)
+    if len(px) < 2 * confirm + 2:
+        return None
+    ratio = (px / px.shift(1)).to_numpy()
+    log_min = np.log(min_factor)
+    for i in range(confirm, len(px) - confirm):
+        r = ratio[i]
+        if not np.isfinite(r) or r <= 0 or abs(np.log(r)) < log_min:
+            continue
+        before = float(np.median(px.iloc[i - confirm : i]))
+        after = float(np.median(px.iloc[i : i + confirm]))
+        if before <= 0:
+            continue
+        factor = after / before
+        if abs(np.log(factor)) >= log_min:  # plateau confirmed, not a one-bar spike
+            return ScaleDrift(date=px.index[i], factor=float(factor))
+    return None
