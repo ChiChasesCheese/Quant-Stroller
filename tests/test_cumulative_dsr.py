@@ -134,3 +134,20 @@ def test_scoreboard_shows_cumulative_trials_and_dsr_prob(tmp_path: Path) -> None
     row = sb[sb["family"] == "cume_family"].iloc[0]
     assert int(row["cum_trials"]) == 15
     assert 0.0 <= float(row["dsr_prob"]) <= 1.0
+
+
+def test_tiny_realized_spread_cannot_loosen_the_gate() -> None:
+    """Never-loosen guard: correlated parameter variants produce a tiny realized
+    Sharpe spread; without a floor that would push the expected-max benchmark BELOW
+    the analytic null — a looser gate than before cumulative DSR existed."""
+    rng = np.random.default_rng(0)
+    r = pd.Series(rng.normal(0.0008, 0.01, 2000))
+    analytic = deflated_sharpe_gate(r, 10)
+    floored = deflated_sharpe_gate(r, 10, trials_sr_std=1e-6)
+    assert floored.detail["benchmark_sr"] >= analytic.detail["benchmark_sr"] - 1e-12
+    assert floored.detail["prob"] <= analytic.detail["prob"] + 1e-12
+    assert floored.detail["trials_sr_std_source"] == "analytic-null-floor"
+    # a genuinely wide realized spread still raises the bar and reports "realized"
+    wide = deflated_sharpe_gate(r, 10, trials_sr_std=1.0)
+    assert wide.detail["trials_sr_std_source"] == "realized"
+    assert wide.detail["benchmark_sr"] > analytic.detail["benchmark_sr"]
