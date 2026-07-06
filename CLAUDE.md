@@ -121,7 +121,7 @@ Adding a new market = add a yaml file + a `Symbol` prefix. No code change in Str
 
 **`load_bars(symbol, start, end, source=, store=)`** (`data/ingest.py`) is the cache-first entry point: it reads what the store already has and fetches only the missing head/tail gaps, so repeated backtests reuse persisted data instead of re-pulling. Default `store` is DuckDBStore; pass `CsvBarStore()` for the git-tracked baseline.
 
-**`market_data/`** holds a committed daily baseline (25 US equity/ETF symbols, 2004→present, real listing dates) that every agent inherits from `main` — **read it first via `load_bars`, only fetch what a task needs**. Refresh with `scripts/seed_market_data.py`. Never commit parquet/duckdb here (binary doesn't delta-compress in git); intraday goes to R2 (see `research/BACKLOG.md`).
+**`market_data/`** holds a committed daily baseline (~90 US equity/ETF symbols, 2004→present, real listing dates) that every agent inherits from `main` — **read it first via `load_bars`, only fetch what a task needs**. Refresh with `scripts/seed_market_data.py`. Never commit parquet/duckdb here (binary doesn't delta-compress in git); intraday goes to R2 (see `research/BACKLOG.md`). **Known issue (2026-07-05 体检实测): MO 的 close 未做 spinoff 复权**(2007 Kraft −22.3% / 2008 PMI −69.9% 均为幻影亏损,`clean_panel` 和 `data_quality_gate` 都放行)——US 横截面研究先剔除 MO;Yahoo 的 spinoff 复权不一致(ABT 已调),且 YFinance/YahooChart 同源、跨源对账抓不到,根治靠 spinoff 事件表检查器(BACKLOG)。
 
 **`us.stock` sources:** `YFinanceSource` (yfinance lib) and `YahooChartSource` (hits the Yahoo v8 chart endpoint directly over `requests` — no yfinance 429s; daily ts floored to UTC midnight so it keys identically to YFinanceSource). `CCXTSource` for crypto. **`cn.stock` source:** `CNStockSource` (`data/sources/cn_stock_src.py`) reads the fornax jqdata parquet (`$CN_DATASET` / `~/dataset/cn_stock/daily/price/<code>.parquet`, 5511 names 2005→2026) — **corporate-action-adjusted total-return close via `pre_close`** (`factor` is 1.0 here, a no-op, so `close/pre_close-1` is the true return — using raw `close.pct_change()` books ex-div gaps as crashes and poisons vol factors), `paused` days dropped, exchange-suffixed filenames (`000001.XSHE`) resolved; daily-only, runs on fornax where the data lives. Combine with `MarketStructure.from_market("cn.stock")` for no-short/price-limit/T+1.
 
@@ -167,3 +167,12 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 - **登记**:新页加进 `mkdocs.yml` 的 nav(和对应 index 的阅读路径/表格)。
 - **关卡**:`uv run --extra docs mkdocs build --strict` 必须过(站内链接零 broken;research 文件以代码路径形式引用,不作站内链接)。
 - **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
+
+## 多 agent / 多 session 协作纪律(2026-07-04 实战教训)
+
+一次三票并行实施撞了两票(累计 DSR 和 ERC 均被常驻 research routine 以等价实现抢先落 main),沉淀出的规矩:
+
+- **开工前查在飞工作**:常驻 routine 和按需 fan-out 的 agent 在同一 `research/BACKLOG.md` 上赛跑。动手前 `git fetch` + `gh pr list` + 重读 BACKLOG 条目最新状态;长任务给条目加「认领」尾注(claimed-by + 日期)。**合并任何分支前再查一次 main 有没有同功能实现**(grep 同名函数/同名测试)——撞了就关 superseded 或裁剪到只剩独有增量,绝不让同一功能两套 API 进 main。(撞车的意外收获:两份独立实现数字逐位一致可当交叉验证——但那是补偿,不是目标。)
+- **票据实现用 TDD 垂直切片**:每个行为先写一个失败测试、亲眼看它红,再写最小实现看它绿,然后才下一个行为;测试名就是 spec(「波动 1:2 的不相关 pod 得到逆波动率权重」「值在发布日前可见即违规」),合成数据构造到无歧义,零网络零 mock(与「Tests as the spec」一节同旨)。禁止先把测试全写完再统一实现。
+- **并行 fan-out 的前提是文件域不相交**:先划清每票要碰的文件再分发;每个 agent 一个隔离 worktree。会话额度中断后**用原 agent 续跑**(上下文和 worktree 都还在),不要重开新 agent 从头再来。
+- **两方评审**:agent 写的 `src/` 代码,发起者不得自行合并(权限守卫会拦;等人工授权)。只动 `docs/` + `research/BACKLOG.md` + 本文件这类说明文档的 PR 走上面的自动 rebase merge 惯例。交付标准是「解完冲突、全关卡绿、一键可合」。
