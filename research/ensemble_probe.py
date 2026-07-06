@@ -70,8 +70,11 @@ def main() -> None:
     led = load_ledger(args.ledger_root)
     led["mkt"] = _markets(led)
     sub = led[led["mkt"] == args.market].sort_values("sharpe", ascending=False)
+    # only factory (af_*) rows have vaulted factor panels; sweep (a26_*) rows are
+    # ledger-only, so they can't be reloaded to combine.
+    sub = sub[sub["exp_id"].astype(str).str.startswith("af_")]
     if sub.empty:
-        print(f"{args.market}: ledger 无该市场判决 — 先让 factory 跑完这市场")
+        print(f"{args.market}: ledger 无 factory(af_)判决 — 先让 factory 跑完这市场")
         return
     short = args.market.split(".")[0]
     picks: list[tuple[str, str, float]] = []
@@ -81,7 +84,7 @@ def main() -> None:
         if fam in seen:
             continue
         seen.add(fam)
-        picks.append((str(r["exp_id"]).replace(f"af_{short}_", "", 1), fam, float(r["sharpe"])))
+        picks.append((str(r["exp_id"]), fam, float(r["sharpe"])))  # exp_id IS the vault fid
         if len(picks) >= args.top:
             break
 

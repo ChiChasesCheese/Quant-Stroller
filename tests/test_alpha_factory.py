@@ -37,10 +37,14 @@ def test_pool_market_filters_scouted_seeds() -> None:
     assert len(cn) >= len(fx)
 
 
-def test_fid_is_stable_and_valid() -> None:
-    a = factory._fid("reversal", "-(close).rank(axis=1)")
-    b = factory._fid("reversal", "-(close).rank(axis=1)")
-    assert a == b and a.startswith("af_reversal_")  # deterministic, valid id shape
+def test_fid_is_stable_valid_and_market_specific() -> None:
+    a = factory._fid("cn.stock", "reversal", "-(close).rank(axis=1)")
+    b = factory._fid("cn.stock", "reversal", "-(close).rank(axis=1)")
+    assert a == b and a.startswith("af_cn_reversal_")  # deterministic, valid id shape
+    # SAME formula on a DIFFERENT market must be a DIFFERENT factor_id — a factor's
+    # values are market-specific, so they must not clobber each other in the vault.
+    c = factory._fid("crypto.spot", "reversal", "-(close).rank(axis=1)")
+    assert c != a and c.startswith("af_crypto_reversal_")
 
 
 def test_rank_ic_detects_a_planted_signal() -> None:

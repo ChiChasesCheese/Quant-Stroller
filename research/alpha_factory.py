@@ -52,9 +52,12 @@ FX_MAJORS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD
 CC_TOP = ["BTC-USD", "ETH-USD", "SOL-USD", "BNB-USD", "XRP-USD", "ADA-USD", "DOGE-USD", "LTC-USD"]
 
 
-def _fid(family: str, formula: str) -> str:
+def _fid(market: str, family: str, formula: str) -> str:
+    # market-specific: the SAME formula on different markets is a DIFFERENT factor
+    # (its values are market-specific), so vault panels must not clobber each other.
+    short = market.split(".")[0]
     slug = re.sub(r"[^a-z0-9]+", "_", family.lower()).strip("_")[:24]
-    return f"af_{slug}_{hashlib.sha1(formula.encode()).hexdigest()[:8]}"
+    return f"af_{short}_{slug}_{hashlib.sha1(formula.encode()).hexdigest()[:8]}"
 
 
 def build_pool(market: str) -> list[dict]:  # type: ignore[type-arg]
@@ -128,8 +131,8 @@ def main() -> None:
 
     screened = 0
     for spec in pool:
-        fid = _fid(spec["family"], spec["formula"])
-        exp_id = f"af_{args.market.split('.')[0]}_{fid}"
+        fid = _fid(args.market, spec["family"], spec["formula"])
+        exp_id = fid  # market-specific fid is already unique; it IS the vault id + exp_id
         if exp_id in done:
             continue
         try:
