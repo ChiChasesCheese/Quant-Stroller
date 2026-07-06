@@ -92,7 +92,8 @@ def build_panels(market: str, start: str) -> dict[str, pd.DataFrame]:
         members = sorted(uni.tickers_in_range(pd.Timestamp(since), pd.Timestamp.now(tz=UTC)))
         panels = _rename(lake_ohlcv_panels("US", members, start=since))
         idx = panels["close"].index
-        assert isinstance(idx, pd.DatetimeIndex)
+        if panels["close"].empty or not isinstance(idx, pd.DatetimeIndex):
+            return panels  # lake 未归档到位 — 主循环按数据不足 SKIP,下轮自动补
         mask = uni.membership_matrix(idx).reindex(columns=panels["close"].columns, fill_value=False)
         return {k: v.where(mask) for k, v in panels.items()}
     if market == "fx":
@@ -133,8 +134,14 @@ def main() -> None:
             continue
         if market not in panels_cache:
             print(f"== building {market} panels ==", flush=True)
-            panels_cache[market] = build_panels(market, args.start)
+            try:
+                panels_cache[market] = build_panels(market, args.start)
+            except Exception as exc:
+                print(f"MARKET {market} unavailable: {type(exc).__name__}: {exc}")
+                panels_cache[market] = None
         panels = panels_cache[market]
+        if panels is None:
+            continue
         close = panels["close"]
         if close.dropna(how="all").shape[0] < 500 or close.shape[1] < 5:
             print(f"SKIP {exp_id}: insufficient data ({close.shape}) — 数据未归档全,下轮再补")
