@@ -80,6 +80,15 @@ GOLDEN = {
     # engine layer (single-asset strategy path)
     "engine/sma_weights": "05f0a608af8dfaf8",
     "engine/sma_total_return": 0.00285275,
+    # gate layer — the verdict the researcher actually reads
+    "gates/verdict": "REJECT",
+    "gates/sharpe": 0.585771,
+    "gates/severities": [
+        ("data_quality", "ok"),
+        ("truncation_invariance", "ok"),
+        ("deflated_sharpe", "fail"),
+        ("crowding", "ok"),
+    ],
 }
 
 
@@ -144,6 +153,38 @@ def test_single_asset_strategy_golden() -> None:
     }
     want = {k: GOLDEN[k] for k in got}
     assert got == want, f"single-asset strategy result changed: {got}{REGOLD}"
+
+
+def test_gate_report_golden(tmp_path: Path) -> None:
+    """Pin the experiment chokepoint's verdict itself — THE strategy test report.
+
+    run_experiment on the fixture must keep returning the same verdict, Sharpe and
+    per-gate severities (n_trials pinned local via use_ledger_trials=False, ledger
+    to tmp). The honest REJECT (deflated_sharpe fails on a 3-name fixture) is part
+    of the golden: a change that suddenly "passes" the gate is as suspicious as one
+    that breaks it."""
+    from quant.experiment.harness import run_experiment
+
+    close = clean_panel(_close_panel())[0]
+    r = run_experiment(
+        lambda b: low_vol_long(b["close"]),
+        {"close": close},
+        family="golden_e2e",
+        lookback=60,
+        holding=21,
+        n_trials=1,
+        ledger_root=tmp_path,
+        fee_bps=10.0,
+        exp_id="golden",
+        use_ledger_trials=False,
+    )
+    got = {
+        "gates/verdict": r.verdict,
+        "gates/sharpe": round(r.sharpe, 6),
+        "gates/severities": [(g.name, g.severity.value) for g in r.gates],
+    }
+    want = {k: GOLDEN[k] for k in got}
+    assert got == want, f"gate report changed: {got}{REGOLD}"
 
 
 def test_store_backend_must_not_change_the_report(tmp_path: Path) -> None:

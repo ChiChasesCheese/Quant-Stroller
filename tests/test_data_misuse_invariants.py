@@ -78,6 +78,63 @@ def test_strategy_price_scale_invariance() -> None:
     )
 
 
+def test_factor_timezone_representation_invariance() -> None:
+    """The same instants labeled in another tz (a representation change, not a data
+    change) must produce the same weights — sensitivity means somewhere compares
+    naive/aware or wall-clock instead of instants."""
+    close = _close_panel()
+    relabeled = close.tz_convert("America/New_York")
+    w_utc = low_vol_long(close)
+    w_ny = low_vol_long(relabeled)
+    w_ny.index = w_ny.index.tz_convert("UTC")
+    pd.testing.assert_frame_equal(w_utc, w_ny)
+
+
+def test_factor_column_order_invariance() -> None:
+    """Shuffling panel column order must not change any name's weight — sensitivity
+    means positional (iloc-style) indexing is leaking into label-keyed logic."""
+    close = _close_panel()
+    shuffled = close[["SPY", "AAPL", "MSFT"]]
+    pd.testing.assert_frame_equal(low_vol_long(close), low_vol_long(shuffled)[close.columns])
+
+
+def test_future_nan_must_not_rewrite_the_past() -> None:
+    """Marking future cells NaN (a symbol halts / stops updating) must leave weights
+    before the cutoff untouched — the missing-data variant of truncation invariance
+    (catches centered fills and full-sample normalizations)."""
+    close = _close_panel()
+    cutoff = close.index[len(close) * 2 // 3]
+    damaged = close.copy()
+    damaged.loc[damaged.index > cutoff, "AAPL"] = float("nan")
+    pd.testing.assert_frame_equal(
+        low_vol_long(close).loc[:cutoff], low_vol_long(damaged).loc[:cutoff]
+    )
+
+
+def test_fee_increase_cannot_raise_the_report() -> None:
+    """Costs must only ever subtract: the same weights at a higher fee cannot yield
+    a higher total return. A violation is a sign error / double-negation in the
+    cost line of the engine. Uses the SMA path because it actually turns over —
+    the low-vol fixture book holds one name throughout (zero in-fold turnover, so
+    fees are a no-op there; the turnover precondition below keeps this test from
+    silently going vacuous)."""
+    from quant.backtest.engine import VectorEngine
+    from quant.strategy.adapter import strategy_signal_fn
+    from quant.strategy.sma_crossover import SmaCrossover
+
+    bars = _bars("SPY")
+    close = pd.DataFrame({"SPY": bars.set_index("ts")["close"]})
+    fn = strategy_signal_fn(SmaCrossover(20, 50), bars, code="SPY")
+    totals = []
+    for fee in (0.0, 0.002):
+        port, weights, _r = VectorEngine().oos_returns(
+            fn, {"close": close}, n_folds=5, embargo=5, fee=fee
+        )
+        assert float(weights.diff().abs().sum().sum()) > 0, "vacuous: no turnover"
+        totals.append(float((1.0 + port).prod() - 1.0))
+    assert totals[1] < totals[0], f"higher fee raised the report: {totals}"
+
+
 def test_store_normalizes_disordered_and_duplicated_rows(tmp_path: Path) -> None:
     """A vendor page that arrives shuffled and with an overlapping (duplicate) tail
     must normalize to the same stored bars — order/dedup is the store's contract,

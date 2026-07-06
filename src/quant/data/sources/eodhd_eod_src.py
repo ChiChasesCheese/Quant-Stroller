@@ -1,0 +1,100 @@
+"""EODHD daily EOD source — ``/api/eod``, including delisted tickers.
+
+Same ``DataSource`` contract as the other daily sources (``fetch_bars ->
+[ts, open, high, low, close, volume]`` tz-aware UTC, sorted, deduped), talking to
+EODHD's EOD route. Two properties make it the survivorship/audit workhorse
+(实测 2026-07-05, see ``DATA_SOURCES_REPORT.html`` §1):
+
+* **delisted coverage** — LEH/ENRNQ return full history, so the sp500 PIT wide
+  universe is fetchable (Yahoo purges bankrupt names);
+* **spinoff-correct adjustment** — MO's Kraft/PMI spinoff days are adjusted
+  (Yahoo books phantom -22%/-70% crashes), making this the independent second
+  source for ``health.cross_source_reconcile``.
+
+``close`` is the vendor ``close`` (split/spinoff-adjusted, not dividend-adjusted
+— the same basis as Yahoo's close, so the two sources reconcile apples-to-apples);
+``adjusted=True`` maps ``close`` to the vendor ``adjusted_close`` (split+dividend
+total-return basis) for research that wants dividends folded in, mirroring
+``YahooChartSource(adjusted=...)``.
+
+Symbol mapping reuses :func:`quant.data.sources.eodhd_intraday_src.eodhd_code`
+(``us.stock.AAPL -> AAPL.US`` etc.). Key from ``settings().eodhd_api_key``; an
+empty key short-circuits with no network call, like the intraday source."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+import pandas as pd
+import requests
+from loguru import logger
+
+from quant.config import settings
+from quant.core.symbols import Symbol
+from quant.data.base import DataSource
+from quant.data.sources.eodhd_intraday_src import eodhd_code
+
+_BASE = "https://eodhd.com/api/eod"
+_COLS = ["ts", "open", "high", "low", "close", "volume"]
+
+
+class EODHDEODSource(DataSource):
+    name = "eodhd_eod"
+    supported_markets = ("us.stock", "crypto.spot", "fx.spot")
+
+    def __init__(
+        self, api_key: str | None = None, timeout: float = 30.0, adjusted: bool = False
+    ) -> None:
+        self.api_key = api_key if api_key is not None else settings().eodhd_api_key
+        self.timeout = timeout
+        self.adjusted = adjusted
+
+    def fetch_bars(
+        self,
+        symbol: Symbol,
+        start: datetime,
+        end: datetime,
+        timeframe: str = "1d",
+    ) -> pd.DataFrame:
+        if timeframe != "1d":
+            raise ValueError(f"EODHDEODSource is daily-only (1d), got {timeframe!r}")
+        code = eodhd_code(symbol)  # raises for unsupported markets (e.g. cn.stock)
+        if not self.api_key:
+            logger.warning("EODHD_API_KEY empty — eodhd_eod returns no bars")
+            return _empty()
+        resp = requests.get(
+            f"{_BASE}/{code}",
+            params={
+                "api_token": self.api_key,
+                "fmt": "json",
+                "period": "d",
+                "from": f"{start:%Y-%m-%d}",
+                "to": f"{end:%Y-%m-%d}",
+            },
+            timeout=self.timeout,
+        )
+        if resp.status_code == 404:  # unknown symbol -> no data, not an error
+            return _empty()
+        resp.raise_for_status()
+        rows: list[dict[str, Any]] = resp.json()
+        if not rows:
+            return _empty()
+        df = pd.DataFrame(rows)
+        close = df["adjusted_close"] if self.adjusted else df["close"]
+        out = pd.DataFrame(
+            {
+                "ts": pd.to_datetime(df["date"], utc=True),
+                "open": pd.to_numeric(df["open"], errors="coerce"),
+                "high": pd.to_numeric(df["high"], errors="coerce"),
+                "low": pd.to_numeric(df["low"], errors="coerce"),
+                "close": pd.to_numeric(close, errors="coerce"),
+                "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64"),
+            }
+        )
+        out = out.dropna(subset=["open", "high", "low", "close"])
+        return out.drop_duplicates(subset=["ts"]).sort_values("ts").reset_index(drop=True)[_COLS]
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=_COLS)
