@@ -1,0 +1,146 @@
+# 数据层分层与 alpha 自动化流水线
+
+这一页是数据侧的 canonical 设计文档,面向未来的 AI agent 与人类读者:回答三个问题——
+**数据怎么分层(L0/L1/L2)、怎么全自动拉取并清洗、怎么把"测所有 alpha"变成一条可无人值守
+重跑的链路**。所有数字均为实测(2026-07 数据线建设轮),重跑可复现。
+
+## 一、为什么要分层:一次真实的数据污染
+
+2026-07-05 的全库体检发现:委托基线里 **MO(Altria)的收盘价没做 spinoff 复权**——2007-04-02
+Kraft 分拆、2008-03-31 PMI 分拆两天,Yahoo 的 close 记成了 **−22.3% / −69.9% 的幻影暴跌**
+(真实是 +3.5% / −2.5%)。`clean_panel` 和 `data_quality_gate` 两道现有闸都放行了它,因为
+单向跳空看起来像真实危机行情。**一个未复权的除权日,足以毒化任何波动率/反转因子。**
+
+根因是**没有分层、没有独立对账源**:YFinance 和 YahooChart 同源,互查抓不到同一个复权 bug。
+教训直接催生了下面的 L0/L1/L2 分层——**L0 永久留底,才能事后追查厂商口径;独立第二源(EODHD)
+才能对账出这类污染。**
+
+## 二、L0 / L1 / L2 三层契约
+
+| 层 | 是什么 | 谁在这层 | 铁律 |
+|---|---|---|---|
+| **L0 raw** | 厂商原样、不可变 | 数据湖 `data_lake/raw/eodhd/`(EODHD)、fornax `~/dataset`(jqdata) | 字段/类型/顺序照抄,只追加不修改;修数据永远在下游层修,**绝不回头改 L0** |
+| **L1 canonical** | 规范化后的逐票 bars | `quant.data.lake`(EODHD)、`CNStockSource`、Yahoo 源 | 统一 schema(`[ts,open,high,low,close,volume]`、UTC、排序、去重、复权口径) |
+| **L2 research panel** | universe 掩码 + 清洗 + 对齐的横截面面板 | `quant.data.panel.ohlcv_panels`、`cn_ohlcv_panels`、`artifacts.clean_panel` | 去幸存者、PIT 掩码、内容寻址;**研究/挖矿/部署只读 L2** |
+
+门禁(`quality.audit_bars` / `health.cross_source_reconcile` / `data_quality_gate`)是**检查器不是
+变换**,站在层与层的边界上,不改数据。
+
+**分层纪律由 CI 强制**,不靠约定:`tests/test_layer_discipline.py` 用 AST 扫描——L0 路径标记
+(`~/dataset`/`data_lake`/`CN_DATASET`/`raw/eodhd`)只允许出现在 `src/quant/data/` 内,
+`quant.data.sources` 越层 import 禁止;历史遗留脚本进显式 legacy 名单,只许缩不许长。
+绕层的代价已经真实付过一次:A 股 row-pick bug 家族(四个脚本基本面结论作废)正是老脚本内联读
+raw 的产物。
+
+### L2 统一入口:`ohlcv_panels(market, ...)`
+
+各市场的 L1 底料和 L2 处理都不同(jqdata pre_close vs 数据湖 adjusted;SP500 PIT 掩码 vs 固定
+篮子),但**调用方(sweep、qlib staging、dashboard)不应该按市场分叉**。一个分发器把脏活藏在身后:
+
+```python
+from quant.data.panel import ohlcv_panels
+panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vwap}
+```
+
+- `cn.stock` → `cn_ohlcv_panels`(jqdata pre_close、去幸存者、PIT 掩码);
+- `us.stock` → `us_ohlcv_panels` = **数据湖 L1(adjusted)+ SP500 PIT 掩码 + clean**;
+- `fx.spot` / `crypto.spot` → 数据湖固定篮子(L1 adjusted + clean;固定篮子无成分/幸存者概念,不做 PIT 掩码)。
+
+**这条 seam 保证挖矿的 universe = 门禁的 universe = 部署的 universe**,三者共享同一个去幸存者面板。
+(此前 US 的 PIT 掩码曾被内联在 sweep 脚本里 = 架构味道,已归位到 L2。)
+
+### EODHD close 的坑(务必用 adjusted)
+
+实测(2026-07-06,别信厂商文档):EODHD `eod` 的 **`close` 是原始 as-traded 打印、未做拆股复权**
+(WMT 2024-02-26 3:1 拆股日 close 有 −66% 假崩盘)。收益型研究**必须用 `adjusted_close`**
+(拆股+分红+spinoff 全复权)。`quant.data.lake` 默认就是 adjusted 基准,把这个教训钉死在了 L1 入口。
+
+## 三、L0 全自动拉取:数据湖归档器
+
+`scripts/eodhd_archive.py` 把 EODHD 全量灌进 fornax `~/workspace/zc/data_lake`(L0 raw)。
+四条设计让它可以无人值守:
+
+- **断点续跑**:每笔完成写 `_state/done.txt` + `_state/manifest.jsonl`(机器账本:每笔一行,
+  记 key/路径/行数/mode/时间),重跑跳过已完成。
+- **原生增量**(重跑即刷新,零人工判断):拉什么是数据自身状态的纯函数——文件缺→全史;符号在退市表
+  →首拉后**永久冻结**(3.2 万只退市票零后续开销);在市→从 `max(已存日期)−7天` 增量,并**校验重叠窗口**
+  ——EODHD 每逢新除权除息会回溯重述全历史,重叠行不一致就整票重拉,杜绝一个文件混两套复权基准。
+- **并发 + 限速**:归档实测**延迟受限**(串行 ~9.5 req/min vs EODHD 1000 req/min 上限,只用 1%)。
+  加线程池(`--workers 12`)+ 令牌桶限速(`--rate 600`)+ 线程安全 Budget,把 t1 全史 EOD 从
+  **~5 天压到 <1 天**(转为日配额受限,100k/天)。
+- **预算感知**:本地估算 + 每 250 请求向 `/api/user` 校准真实扣费(账户级,本地+fornax 多进程共享
+  同一视图,合计不超日配额)。`--loop` 跨 UTC 日自动续。
+
+分层(易腐优先):`lists`(符号表)→ `t0` 日内(1m 仅 120 天窗口,最易腐)→ `t1` 全史 EOD(US 含退市
+~6.1 万 + FX/CC/GBOND/INDX)→ `t2` div+splits 事件表 → `t3` 新闻情绪。库存快照一条命令:
+`python scripts/eodhd_archive.py --root <lake> --inventory`。
+
+### 跨源对账(独立第二源根治污染)
+
+`scripts/reconcile_eodhd_yahoo.py` 用 EODHD 作 Yahoo 的**真独立第二源**对账全基线(~90 credits/轮):
+统一拆股基准后 **71 ok / 10 warn / 9 fail**。MO 的 spinoff 污染被独立源正式抓到(corr 0.82、
+divergent 含两个分拆日),已用 `scripts/fix_spinoff_baseline.py`(从 EODHD adjusted 推导修正因子、
+OHLC 同步缩放、幂等)修复基线,修后 corr 0.9999。检测能力已用双源录制 fixture 钉进回归测试
+(`tests/test_source_swap_equivalence.py`)。
+
+## 四、alpha 自动化流水线:从数据到分阶段报告
+
+整条链路一条命令(`scripts/alpha_pipeline.py`),每个阶段幂等、cron 友好:
+
+```
+archive → stage(L2) → mine(qlib) → sweep(公式因子+双闸门) → report
+```
+
+- **stage**:`ohlcv_panels` 出 L2 面板 → qlib staging CSV → `.bin` bundle。
+- **mine**:qlib 表达式挖矿(rank IC 扫描)→ 幸存者进 `quant.vault`,`n_candidates` 记进元数据。
+- **sweep**:`research/alpha2026_sweep.py` 把网络搜集的 2026 新因子(`alpha2026_candidates.json`,
+  逐条带来源/机制)经 `quant.alpha.formulaic` 编译闸(AST 允许列表 + **负 shift 前视拒绝** + 安全内建)
+  → `panel_signal` 统一月度分位 book → `run_experiment` 标准门禁(成本三档 / 交易日历 / `cn.stock`
+  T+1·涨跌停·无做空)→ ledger。**幂等键 = `exp_id`**;数据未落齐记 SKIP 待下轮;
+  **DSR 的 `n_trials` = 整场计划尝试数**,为整个搜索付费而非只为幸存者。
+- **report**:`quant.experiment.report.staged_alpha_report`(纯函数,可测)把 ledger 渲染成中文
+  分阶段报告(覆盖概览 → 各族记分板 → 可部署 lead),`research/alpha_report.py` 是 CLI。
+
+### 幂等 = 自适应重跑的前提
+
+数据归档(一个 tmux 循环)与 alpha 扫描(另一个)速度不同、同时进行。扫描每轮只用"此刻已落地"的
+数据:判过的 `exp_id` 跳过、数据没到的 SKIP 不写账。所以一个**自适应循环**(数据还在落时短间隔、
+追平后退避)就能让扫描跟着归档进度分批自动补齐,无需人工盯数据。US 侧还有一道守卫:湖里 SP500 成员
+不足 400 只时整体 SKIP,**绝不在半拉子 universe 上锁死判决**。
+
+## 五、怎么在 fornax 上把它跑成常驻
+
+```bash
+# 一次性装环境
+bash scripts/fornax_qlib_setup
+
+# 归档器(L0 全自动拉取,并发,--loop 常驻)
+tmux new -d -s eodhd_archive \
+  "~/miniconda3/envs/zc/bin/python data_lake/eodhd_archive.py --root ~/workspace/zc/data_lake \
+   --env-file quant/.env --sp500-csv quant/market_data/reference/sp500_constituents.csv \
+   --workers 12 --rate 600 --loop"
+
+# alpha 流水线(自适应循环:跟着归档进度补齐,报告持续刷新)
+tmux new -d -s alpha_pipeline \
+  "cd qlib_lab && while true; do QUANT_LAKE_ROOT=~/workspace/zc/data_lake MLFLOW_ALLOW_FILE_STORE=true \
+   uv run python ../scripts/alpha_pipeline.py --phases stage,mine,sweep,report \
+   --ledger-root ~/workspace/zc/a26_ledger; sleep 3600; done"
+```
+
+铁律照旧(借用机):只写 `~/workspace/zc`、conda `zc` 环境、后 4 卡、`~/dataset` 只读、不在 fornax
+上 commit。
+
+## 六、离 hedge-fund / top indie quant 级还差什么
+
+已达到的:去幸存者 PIT universe、公司行为(spinoff)可对账可修复、独立第二源交叉验证、成本三档硬约束、
+purged-CV / Deflated Sharpe / PBO 统计闸、L0 永久留底 + 分层 CI 强制。仍在路上的(见
+`research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、intraday 深度累积
+到可过 DSR、组合级事件引擎整书过闸。
+
+---
+
+相关代码:`src/quant/data/panel.py`(L2 分发器)、`src/quant/data/lake.py`(L1 loader)、
+`scripts/eodhd_archive.py`(L0 归档器)、`scripts/alpha_pipeline.py`(编排器)、
+`src/quant/experiment/report.py`(报告)、`src/quant/data/DATA_SOURCES_REPORT.html`(数据源边界实测);
+分层纪律见 `tests/test_layer_discipline.py`。相关概念页:[qlib 挖矿实验室](qlib-alpha-lab.md)、
+[交易成本与价格的真相](costs-and-prices.md)、[因子、风险与特异 alpha](factor-risk-and-idiosyncratic-alpha.md)。
