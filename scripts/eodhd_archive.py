@@ -510,6 +510,37 @@ def _safe(code: str) -> str:
     return code.replace("/", "_")
 
 
+def inventory(root: Path, api_key: str) -> dict[str, Any]:
+    """One JSON snapshot answering "what have we banked, what did it cost today".
+
+    The machine ledger is ``_state/manifest.jsonl`` (one line per fetch); this
+    aggregates it with the filesystem so progress reporting is a command, not an
+    ad-hoc ssh/du session."""
+    raw = root / "raw" / "eodhd"
+    zones: dict[str, dict[str, float]] = {}
+    if raw.exists():
+        for zone in sorted(p for p in raw.iterdir() if p.is_dir()):
+            files = [f for f in zone.rglob("*") if f.is_file()]
+            zones[zone.name] = {
+                "files": len(files),
+                "mb": round(sum(f.stat().st_size for f in files) / 1e6, 1),
+            }
+    done_path = root / "_state" / "done.txt"
+    keys: dict[str, int] = {}
+    if done_path.exists():
+        for line in done_path.read_text().split():
+            prefix = line.split("/", 1)[0]
+            keys[prefix] = keys.get(prefix, 0) + 1
+    budget = Budget(api_key, cap=0)
+    budget.calibrate()
+    return {
+        "as_of": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+        "zones": zones,
+        "done_keys": keys,
+        "credits_spent_today": budget.spent,
+    }
+
+
 def _load_key(env_file: Path | None) -> str:
     import os
 
@@ -533,8 +564,15 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="cap symbols per job (smoke)")
     ap.add_argument("--only", default=None, help="comma-separated codes to restrict t1-t3 to")
     ap.add_argument("--loop", action="store_true", help="sleep past daily resets until done")
+    ap.add_argument(
+        "--inventory", action="store_true", help="print a JSON inventory of the lake and exit"
+    )
     args = ap.parse_args()
     only = {c.strip() for c in args.only.split(",")} if args.only else None
+
+    if args.inventory:
+        print(json.dumps(inventory(args.root, _load_key(args.env_file)), indent=1))
+        return
 
     budget = Budget(_load_key(args.env_file), cap=args.budget)
     budget.calibrate()  # start from the server's view of today's spend

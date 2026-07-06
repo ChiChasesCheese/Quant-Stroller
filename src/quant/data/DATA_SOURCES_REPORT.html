@@ -43,10 +43,13 @@ Stripe,账户 Tianqu He,10 万 credits/日) · 面向未来给 data module 引�
     <td>全球 71 交易所日线,含 <strong>退市股全历史</strong>(LEH、ENRNQ 实测返回全史)——
         US 生存者无偏宽 universe <strong>当前档已解锁</strong>,BACKLOG 里"Yahoo 清空破产票"的
         data-gated 判断对 EODHD 不成立。</td></tr>
-<tr><td><code>eod</code> 的 adjusted_close</td><td class="ok">正确</td>
-    <td><strong>spinoff 复权正确</strong>:MO 在 2007-04-02 Kraft 分拆日 +3.5%、2008-03-31 PMI
-        分拆日 −2.5%(Yahoo 分别为幻影 −22.3% / −69.9%)。EODHD 是能供
-        <code>health.cross_source_reconcile</code> 用的<strong>真独立第二源</strong>
+<tr><td><code>eod</code> 列语义</td><td class="ok">已实测定界</td>
+    <td><strong>⚠ <code>close</code> = 原始 as-traded 打印,未做拆股复权</strong>(实测 WMT 2024-02-26
+        3:1 拆股日 close 有 −66% 假崩盘;2026-07-06 定界,别信厂商文档)——研究用途必须
+        <code>adjusted_close</code>(拆股+分红+<strong>spinoff 全复权</strong>:MO 两个分拆日正常,
+        Yahoo 是幻影 −22.3%/−69.9%),或用 <code>/api/splits</code> 表折算(见
+        <code>scripts/reconcile_eodhd_yahoo.split_adjust</code>)。EODHD 是
+        <code>health.cross_source_reconcile</code> 的<strong>真独立第二源</strong>
         (YFinance/YahooChart 同源,互查抓不到复权病)。</td></tr>
 <tr><td><code>intraday/{sym}</code></td><td class="ok">200</td>
     <td>1m/5m/1h。深度实测:<strong>1m ≈ 120 天、5m ≈ 600 天、1h 自 2020-10 起</strong>
@@ -132,6 +135,10 @@ EOD/日内最多每日一次、事件表/情绪最多每月一次。<code>--only
 credits 消耗仅重叠窗口一笔。</p>
 <p>另一个实测性质:预算校准读 <code>/api/user</code> 的<strong>账户级</strong>计数,本地与 fornax
 两个进程共享同一预算视图,合计不会超日额度。日内(t0)每周重跑一次即可前向累积。</p>
+<p><strong>进度记账是命令不是巡检</strong>:<code>--inventory</code> 输出 JSON 快照(各 zone 文件数/体量、
+checkpoint key 计数、今日账户级 credits);机器账本 = <code>_state/manifest.jsonl</code>(每笔拉取一行:
+key/路径/行数/mode/时间)。快照 2026-07-06T07:00Z:intraday 503 keys / 508MB(t0 进行中,E 字头),
+lists 6 表 18.4MB,今日已花 5,452 credits。</p>
 
 <h2 id="s4">§4 raw → clean 分层:现状(as-is)与约定(to-be)</h2>
 <h3>现状梳理(读码结论,2026-07-05)</h3>
@@ -206,6 +213,21 @@ credits 消耗仅重叠窗口一笔。</p>
 <code>DuckDBStore.read_bars</code> 返回会话本地时区(违反 UTC 契约;<code>coverage()</code> 归一了、
 bars 没归一)、CSV/DuckDB 的 volume dtype 不一致(int64 vs float64,已统一 float64 为正典,
 crypto 分数成交量所需)。两修都走了"先红测试后修"并全量回归(1155 tests 零破坏)。</p>
+
+<h3>全基线跨源对账扫描(EODHD vs Yahoo,2026-07-06 首扫)</h3>
+<p><code>scripts/reconcile_eodhd_yahoo.py</code>(~90 credits 一轮):委托基线的 Yahoo close vs
+EODHD close(经 <code>/api/splits</code> 折算到同一拆股基准)。<strong>结果 71 ok / 10 warn / 9 fail</strong>:</p>
+<ul>
+<li><strong>MO 的 spinoff 污染被独立源正式抓到</strong>(corr 0.82,divergent 含 2007-04-02/2008-03-31)
+    ——此前"同源互查抓不到"的推断成立;检测能力已用双源录制 fixture 钉进回归
+    (<code>test_reconcile_catches_known_spinoff_pollution</code>)。</li>
+<li>其余 fail/warn 是一个<strong>新发现的信号类:半日/极端日收盘打印差</strong>——相邻两日成对出现
+    (感恩节半日 2010-11-26、2007-02-27 暴跌次日等),corr=1.0000、次日回归,集中在 ETF
+    (IWM 17 天/22 年、DBC 10 天)。是"官方收盘竞价 vs 最后成交"的厂商口径差,单日噪声、
+    不改研究结论,但做<strong>单日事件研究时要避开</strong>这些日期。</li>
+<li>首扫时未折算拆股基准曾给出 46 个假 fail——教训:<strong>跨源对账必须先统一复权基准</strong>,
+    工具已内置(<code>split_adjust</code>)。</li>
+</ul>
 
 <h3>给"引入新 source"的 agent 的检查单</h3>
 <ol>

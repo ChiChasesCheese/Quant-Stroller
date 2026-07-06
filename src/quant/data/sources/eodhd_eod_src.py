@@ -11,11 +11,14 @@ EODHD's EOD route. Two properties make it the survivorship/audit workhorse
   (Yahoo books phantom -22%/-70% crashes), making this the independent second
   source for ``health.cross_source_reconcile``.
 
-``close`` is the vendor ``close`` (split/spinoff-adjusted, not dividend-adjusted
-— the same basis as Yahoo's close, so the two sources reconcile apples-to-apples);
-``adjusted=True`` maps ``close`` to the vendor ``adjusted_close`` (split+dividend
-total-return basis) for research that wants dividends folded in, mirroring
-``YahooChartSource(adjusted=...)``.
+``close`` column semantics (实测 2026-07-06, don't trust vendor docs here):
+EODHD's ``close`` is the **raw as-traded print** — NOT split-adjusted (WMT shows a
+phantom -66% "return" across its 2024-02-26 3:1 split), while Yahoo's close is
+split-adjusted. **Research use must pass ``adjusted=True``** (vendor
+``adjusted_close``: splits + dividends + spinoffs folded, no phantom moves) or
+split-correct the raw close via ``/api/splits`` (see
+``scripts/reconcile_eodhd_yahoo.split_adjust``). The default stays the vendor-
+verbatim close because L1 adapters don't invent data — callers choose the basis.
 
 Symbol mapping reuses :func:`quant.data.sources.eodhd_intraday_src.eodhd_code`
 (``us.stock.AAPL -> AAPL.US`` etc.). Key from ``settings().eodhd_api_key``; an
