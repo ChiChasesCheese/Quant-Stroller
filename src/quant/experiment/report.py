@@ -22,6 +22,25 @@ def _fmt(v: object) -> str:
     return f"{float(v):+.2f}" if isinstance(v, int | float) and pd.notna(v) else "—"
 
 
+def _markets(ledger: pd.DataFrame) -> pd.Series:
+    """Market per row: the recorded ``market`` column, falling back to parsing the exp_id
+    (``af_<mkt>_...`` / ``a26_..._<mkt>``) for rows written before market was persisted."""
+    tokens = {"cn": "cn.stock", "us": "us.stock", "fx": "fx.spot", "crypto": "crypto.spot"}
+
+    def parse(exp_id: str) -> str:
+        parts = str(exp_id).split("_")
+        for p in (*parts[:2], parts[-1]):  # factory: 2nd token; sweep: last token
+            if p in tokens:
+                return tokens[p]
+        return ""
+
+    col = ledger.get("market")
+    ids = ledger.get("exp_id", pd.Series([""] * len(ledger)))
+    if col is None:
+        return ids.map(parse)
+    return col.where(col.astype(str).str.len() > 0, ids.map(parse))
+
+
 def staged_alpha_report(
     ledger: pd.DataFrame,
     *,
@@ -34,8 +53,10 @@ def staged_alpha_report(
         lines += ["_账本为空 —— 扫描尚未产出任何判决。数据落齐后重跑生成。_"]
         return "\n".join(lines) + "\n"
 
+    ledger = ledger.copy()
+    ledger["market"] = _markets(ledger)  # native column or exp_id fallback, everywhere
     n = len(ledger)
-    markets = sorted(str(m) for m in ledger.get("market", pd.Series(dtype=str)).dropna().unique())
+    markets = sorted(m for m in ledger["market"].unique() if m)
     families = ledger["family"].nunique() if "family" in ledger.columns else 0
     passes = (
         ledger[ledger.get("verdict") == "PASS"] if "verdict" in ledger.columns else ledger.iloc[:0]
@@ -58,15 +79,27 @@ def staged_alpha_report(
     board = scoreboard(ledger)
     cols = [
         c
-        for c in ("family", "market", "sharpe", "verdict", "blocked_by", "n_runs")
+        for c in ("family", "market", "sharpe", "verdict", "blocked_by", "cum_trials", "dsr_prob")
         if c in board.columns
     ]
-    board = board.sort_values("sharpe", ascending=False)
-    lines += ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
+    board = board.sort_values("sharpe", ascending=False).head(30)  # top 30 families by Sharpe
+    lines += [
+        "> `cum_trials` = 该方向累计多重检验计数(诚实的 N);`dsr_prob` = Deflated Sharpe 通过概率。",
+        "",
+        "| " + " | ".join(cols) + " |",
+        "|" + "|".join(["---"] * len(cols)) + "|",
+    ]
     for _, r in board.iterrows():
-        cells = [_fmt(r[c]) if c == "sharpe" else str(r.get(c, "—")) for c in cols]
+        cells = []
+        for c in cols:
+            if c == "sharpe":
+                cells.append(_fmt(r[c]))
+            elif c == "dsr_prob":
+                cells.append(f"{float(r[c]):.2f}" if pd.notna(r.get(c)) else "—")
+            else:
+                cells.append(str(r.get(c, "—")))
         lines.append("| " + " | ".join(cells) + " |")
-    lines.append("")
+    lines.append(f"\n_(共 {families} 个因子族,上表为 Sharpe 前 30)_")
 
     lines += ["## 阶段三 · 可部署 lead", ""]
     if leads.empty:

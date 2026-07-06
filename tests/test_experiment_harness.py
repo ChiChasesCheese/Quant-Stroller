@@ -139,6 +139,26 @@ def test_harness_market_ok_for_long_only(tmp_path) -> None:  # type: ignore[no-u
     assert tm and tm[0].severity.value == "ok"
 
 
+def test_harness_records_market_in_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The gated market must land in the ledger row so scoreboards/reports can group
+    by market without re-parsing exp_ids."""
+    import pandas as pd
+
+    run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+        market="cn.stock",
+        exp_id="mkt_test",
+    )
+    row = pd.read_parquet(tmp_path / "mkt_test.parquet").iloc[0]
+    assert row["market"] == "cn.stock"
+
+
 def test_harness_no_market_skips_trade_mode_gate(tmp_path) -> None:  # type: ignore[no-untyped-def]
     res = run_experiment(
         long_short_weights,

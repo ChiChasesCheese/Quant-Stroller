@@ -127,4 +127,6 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "dsr_prob",
         "n_runs",
     ]
+    if "market" in best.columns:  # carry market through when the ledger recorded it
+        cols.insert(1, "market")
     return best[cols].sort_values("sharpe", ascending=False).reset_index(drop=True)
