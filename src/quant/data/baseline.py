@@ -18,12 +18,19 @@ if TYPE_CHECKING:
 
 
 def load_us_stock_panels(
-    root: Path | str | None = None, timeframe: str = "1d"
+    root: Path | str | None = None, timeframe: str = "1d", *, clean: bool = True
 ) -> dict[str, pd.DataFrame]:
     """Assemble close/open/volume panels from the committed CsvBarStore baseline (no network).
 
     Reads every ``us/stock/<code>`` series already persisted under ``market_data/`` and pivots
     them into ``(date x ticker)`` panels. Only touches committed CSVs — never fetches.
+
+    ``clean=True`` (default) applies the same L2 treatment as the lake-backed
+    :func:`quant.data.panel.ohlcv_panels` — :func:`quant.data.artifacts.clean_panel` drops
+    garbage-feed tickers and NaNs impossible ticks, coherently across O/H/L/V — so the
+    offline dashboard/CLI baseline is L2-consistent with the research path. The committed
+    baseline is a fixed curated basket (no index membership), so there is no PIT mask, like
+    the FX/crypto L2 branch. ``clean=False`` returns the raw pivoted basket.
 
     Raises:
         FileNotFoundError: when no committed bars exist under the store root.
@@ -50,8 +57,19 @@ def load_us_stock_panels(
     if not closes:
         raise FileNotFoundError(f"No committed us.stock bars under {stock_dir}")
     close = pd.concat(closes, axis=1).sort_index()
-    return {
+    panels = {
         "close": close,
-        "open": pd.concat(opens, axis=1).sort_index(),
+        "open": pd.concat(opens, axis=1).sort_index().reindex_like(close),
         "volume": pd.concat(volumes, axis=1).reindex_like(close),
     }
+    if not clean:
+        return panels
+    from quant.data.artifacts import clean_panel
+
+    cleaned, _n, dropped = clean_panel(close)
+    keep = [c for c in cleaned.columns if c not in set(dropped)]
+    cleaned = cleaned[keep]
+    cell = cleaned.notna()
+    out = {f: panels[f][keep].where(cell) for f in ("open", "volume")}
+    out["close"] = cleaned
+    return {"close": out["close"], "open": out["open"], "volume": out["volume"]}
