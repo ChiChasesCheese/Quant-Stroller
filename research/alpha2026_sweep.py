@@ -30,9 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.alpha.formulaic import FormulaError, compile_formula
-from quant.data.cn_ashare import cn_ohlcv_panels
-from quant.data.lake import lake_ohlcv_panels
-from quant.data.panel import us_ohlcv_panels
+from quant.data.panel import ohlcv_panels
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger
 from quant.experiment.vault_gate import panel_signal
@@ -40,6 +38,7 @@ from quant.experiment.vault_gate import panel_signal
 # US verdict is only trustworthy once the lake holds enough of the PIT universe;
 # below this, the sweep waits (SKIP) rather than lock a verdict on a stub universe.
 US_MIN_MEMBERS = 400
+_MARKET_KEY = {"us": "us.stock", "cn": "cn.stock", "fx": "fx.spot", "crypto": "crypto.spot"}
 
 ROOT = Path(__file__).resolve().parent.parent
 CANDIDATES = ROOT / "research" / "alpha2026_candidates.json"
@@ -88,21 +87,13 @@ def _rename(panels: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
 
 
 def build_panels(market: str, start: str) -> dict[str, pd.DataFrame]:
+    """L2 panels for one market via the single dispatcher — no per-market branching."""
     since = datetime.fromisoformat(start).replace(tzinfo=UTC)
-    if market == "cn":
-        return _rename(cn_ohlcv_panels("hs300+zz500", start=since))
-    if market == "us":
-        # L2: lake (L1 adjusted) + SP500 PIT mask + clean, one shared universe.
-        # Guard on member coverage so a half-archived lake can't lock a stub verdict.
-        panels = us_ohlcv_panels(since, datetime.now(tz=UTC))
-        if panels["close"].shape[1] < US_MIN_MEMBERS:
-            return {"close": pd.DataFrame()}  # 成员未落齐 -> SKIP,下轮补
-        return _rename(panels)
-    if market == "fx":  # fixed baskets: no membership/survivorship, lake L1 direct
-        return _rename(lake_ohlcv_panels("FOREX", FX_MAJORS, start=since))
-    if market == "crypto":
-        return _rename(lake_ohlcv_panels("CC", CC_TOP, start=since))
-    raise SystemExit(f"unknown market {market}")
+    codes = {"fx": FX_MAJORS, "crypto": CC_TOP}.get(market)
+    panels = ohlcv_panels(_MARKET_KEY[market], since, datetime.now(tz=UTC), codes=codes)
+    if market == "us" and panels["close"].shape[1] < US_MIN_MEMBERS:
+        return {"close": pd.DataFrame()}  # 成员未落齐 -> SKIP,下轮补
+    return _rename(panels)
 
 
 def main() -> None:
@@ -161,9 +152,7 @@ def main() -> None:
             signal_fn = ts_signal_fn(factor, long_only=not long_short)
         else:
             signal_fn = panel_signal(factor, frac=0.2, long_short=long_short)
-        run_market = {"us": "us.stock", "cn": "cn.stock", "fx": "fx.spot", "crypto": "crypto.spot"}[
-            market
-        ]
+        run_market = _MARKET_KEY[market]
         try:
             res = run_experiment(
                 signal_fn,

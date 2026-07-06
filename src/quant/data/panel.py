@@ -64,6 +64,72 @@ def sp500_panel(
     return Panel(close=close, members=members)
 
 
+def ohlcv_panels(
+    market: str,
+    start: datetime,
+    end: datetime,
+    *,
+    lake_root: str | Path | None = None,
+    universe: SP500Universe | None = None,
+    codes: list[str] | None = None,
+    cn_universe: str = "hs300+zz500",
+) -> dict[str, pd.DataFrame]:
+    """One L2 OHLCV entry point across markets — callers stop branching per market.
+
+    Returns aligned ``{open,high,low,close,volume,vwap}`` for ``market`` with the
+    correct per-market layering behind the seam:
+
+    * ``cn.stock`` → :func:`quant.data.cn_ashare.cn_ohlcv_panels` (jqdata pre_close,
+      survivorship-free, PIT-masked);
+    * ``us.stock`` → :func:`us_ohlcv_panels` (lake L1 adjusted + SP500 PIT mask + clean);
+    * ``fx.spot`` / ``crypto.spot`` → the lake basket (adjusted L1 + clean; a fixed
+      basket has no index-membership/survivorship concept, so no PIT mask).
+
+    Mining, gating and deployment all call this, so they share one universe per market.
+    """
+    if market == "cn.stock":
+        from quant.data.cn_ashare import cn_ohlcv_panels
+
+        return cn_ohlcv_panels(cn_universe, start=start, end=end)
+    if market == "us.stock":
+        return us_ohlcv_panels(start, end, lake_root=lake_root, universe=universe)
+    if market in ("fx.spot", "crypto.spot"):
+        exchange = "FOREX" if market == "fx.spot" else "CC"
+        return _lake_basket_panels(exchange, codes or [], lake_root=lake_root, start=start, end=end)
+    raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
+
+
+def _lake_basket_panels(
+    exchange: str,
+    codes: list[str],
+    *,
+    lake_root: str | Path | None,
+    start: datetime,
+    end: datetime,
+) -> dict[str, pd.DataFrame]:
+    """L2 for a fixed basket (FX/crypto): lake L1 (adjusted) + clean, no PIT mask."""
+    from quant.data.artifacts import clean_panel
+    from quant.data.lake import lake_ohlcv_panels
+
+    panels = lake_ohlcv_panels(exchange, codes, root=lake_root, start=start, end=end)
+    empty = {f: pd.DataFrame() for f in [*_OHLCV, "vwap"]}
+    if panels["close"].empty:
+        return empty
+    cleaned, _n, dropped = clean_panel(panels["close"])
+    cleaned = cleaned[[c for c in cleaned.columns if c not in set(dropped)]]
+    cleaned = cleaned.dropna(how="all", axis=1).dropna(how="all", axis=0)
+    if cleaned.empty:
+        return empty
+    cell = cleaned.notna()
+    out = {
+        f: panels[f].reindex(index=cleaned.index, columns=cleaned.columns).where(cell)
+        for f in _OHLCV
+    }
+    out["close"] = cleaned
+    out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
+    return out
+
+
 def us_ohlcv_panels(
     start: datetime,
     end: datetime,
