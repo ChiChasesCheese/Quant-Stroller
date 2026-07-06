@@ -49,6 +49,17 @@ panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vw
 **这条 seam 保证挖矿的 universe = 门禁的 universe = 部署的 universe**,三者共享同一个去幸存者面板。
 (此前 US 的 PIT 掩码曾被内联在 sweep 脚本里 = 架构味道,已归位到 L2。)
 
+**全路径统一到同一 L2 处理**(2026-07):不止 sweep,dashboard 与 CLI 的离线基线也走同一 clean 处理——
+`quant.data.baseline.load_us_stock_panels(clean=True)`(默认)对 committed 基线套 `clean_panel`,
+把它定性为**L2-一致的固定篮子**(committed 是策展的固定名单、无成分概念,故无 PIT 掩码,同 FX/crypto 分支;
+实测真实基线为 no-op,因 MO 已修)。`run_experiment` 本身信号无关(吃 `{"close": ...}` bundle),
+所以"研究路径统一"= 面板构建收口到 `ohlcv_panels` / `load_us_stock_panels` 这一个 seam,三处
+(dashboard 离线 / sweep-fornax / 门禁)看到的都是同口径 L2 数据。
+
+**FX/crypto 的 L2 也被行为钉死**:`ohlcv_panels("fx.spot"/"crypto.spot")` 的固定篮子分支同样套
+`clean_panel`(垃圾源票被丢)、vwap=典型价——`tests/test_lake_basket_l2_golden.py` 注入垃圾源验证,
+不只 shape 测试。
+
 ### EODHD close 的坑(务必用 adjusted)
 
 实测(2026-07-06,别信厂商文档):EODHD `eod` 的 **`close` 是原始 as-traded 打印、未做拆股复权**
@@ -91,7 +102,7 @@ OHLC 同步缩放、幂等)修复基线,修后 corr 0.9999。检测能力已用�
 archive → stage(L2) → mine(qlib) → sweep(公式因子+双闸门) → report
 ```
 
-- **stage**:`ohlcv_panels` 出 L2 面板 → qlib staging CSV → `.bin` bundle。
+- **stage**:`ohlcv_panels` 出 L2 面板 → qlib staging CSV → `.bin` bundle(US 走 `qlab stage-lake` 的 L2 分支)。
 - **mine**:qlib 表达式挖矿(rank IC 扫描)→ 幸存者进 `quant.vault`,`n_candidates` 记进元数据。
 - **sweep**:`research/alpha2026_sweep.py` 把网络搜集的 2026 新因子(`alpha2026_candidates.json`,
   逐条带来源/机制)经 `quant.alpha.formulaic` 编译闸(AST 允许列表 + **负 shift 前视拒绝** + 安全内建)
@@ -133,9 +144,16 @@ tmux new -d -s alpha_pipeline \
 ## 六、离 hedge-fund / top indie quant 级还差什么
 
 已达到的:去幸存者 PIT universe、公司行为(spinoff)可对账可修复、独立第二源交叉验证、成本三档硬约束、
-purged-CV / Deflated Sharpe / PBO 统计闸、L0 永久留底 + 分层 CI 强制。仍在路上的(见
-`research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、intraday 深度累积
-到可过 DSR、组合级事件引擎整书过闸。
+purged-CV / Deflated Sharpe / PBO 统计闸、L0 永久留底 + 分层 CI 强制。
+
+**组合级执行闸(整书)的务实路径**:NautilusEngine 是单标的的,~100 名月频 book 无法整书过闸。
+`quant.experiment.sampled_e2e` 采样 book 最大的多/空腿逐个经 Nautilus 撮合重放,对比向量化假设;
+`book_weighted_gap` 再把各腿 gap **按 book gross 权重聚合成组合级漂移数**(median 会把 0.5% 和 5%
+仓位一视同仁 = 误导,组合真实漂移由最大仓位主导)。verdict 取 median 与 book 二者更差。**彻底解**
+(真·组合级事件引擎,整书一次过闸)仍是 TODO。
+
+仍在路上的(见 `research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、
+intraday 深度累积到可过 DSR、组合级事件引擎整书过闸。
 
 ---
 
