@@ -28,10 +28,22 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALL_PHASES = ["archive", "stage", "mine", "sweep", "report"]
+SHORT_S, LONG_S = 1200, 7200  # 20min while data still lands, back off to 2h when idle
+
+
+def next_interval(*, grew: bool, current: int, short: int, long_: int) -> int:
+    """Adaptive loop cadence: poll fast while the ledger is still growing (data is
+    landing from the archiver), exponentially back off to ``long_`` once caught up."""
+    return short if grew else min(current * 2, long_)
+
+
+def _ledger_count(ledger_root: Path) -> int:
+    return len(list(Path(ledger_root).glob("*.parquet"))) if Path(ledger_root).exists() else 0
 
 
 def _run(cmd: list[str], *, cwd: Path | None = None) -> int:
@@ -49,9 +61,25 @@ def main() -> None:
     ap.add_argument("--lab", type=Path, default=ROOT / "qlib_lab")
     ap.add_argument("--py", default=sys.executable, help="python running quant+qlab")
     ap.add_argument("--no-archive", action="store_true")
+    ap.add_argument("--loop", action="store_true", help="adaptive loop: fast while data lands")
     args = ap.parse_args()
     phases = [p.strip() for p in args.phases.split(",") if p.strip()]
 
+    if not args.loop:
+        _one_pass(args, phases)
+        return
+
+    interval, prev = SHORT_S, -1
+    while True:
+        _one_pass(args, phases)
+        n = _ledger_count(args.ledger_root)
+        interval = next_interval(grew=n > prev, current=interval, short=SHORT_S, long_=LONG_S)
+        prev = n
+        print(f"\n[loop] ledger={n} 条,下一轮 {interval}s 后(数据落齐则退避)", flush=True)
+        time.sleep(interval)
+
+
+def _one_pass(args: argparse.Namespace, phases: list[str]) -> None:
     if "archive" in phases and not args.no_archive:
         _run(
             [
