@@ -184,15 +184,23 @@ def test_stage_lake_cli(tmp_path: Path) -> None:
     ).to_parquet(eod / "SPLITCO.parquet", index=False)
     lists = tmp_path / "raw" / "eodhd" / "symbol_lists"
     lists.mkdir(parents=True)
-    lists.joinpath("US.json").write_text(
-        json.dumps([{"Code": "SPLITCO", "Type": "Common Stock"}])
-    )
+    lists.joinpath("US.json").write_text(json.dumps([{"Code": "SPLITCO", "Type": "Common Stock"}]))
     lists.joinpath("US_delisted.json").write_text("[]")
 
     staging = tmp_path / "staging"
+    # explicit --codes routes to the L1 lake_bars path (adjusted basis); the US no-codes
+    # path goes through the L2 SP500-PIT universe, which a synthetic ticker isn't part of.
     res = CliRunner().invoke(
         qlab_main,
-        ["stage-lake", "--staging", str(staging), "--lake-root", str(tmp_path)],
+        [
+            "stage-lake",
+            "--staging",
+            str(staging),
+            "--lake-root",
+            str(tmp_path),
+            "--codes",
+            "SPLITCO",
+        ],
     )
     assert res.exit_code == 0, res.output
     staged = pd.read_csv(staging / "SPLITCO.csv")

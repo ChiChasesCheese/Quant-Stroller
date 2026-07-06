@@ -93,8 +93,12 @@ def test_share_class_dot_falls_back_to_dash(tmp_path: Path) -> None:
     pd.DataFrame(
         {
             "date": ["2024-01-02", "2024-01-03"],
-            "open": [400.0, 401.0], "high": [402.0, 403.0], "low": [399.0, 400.0],
-            "close": [401.0, 402.0], "adjusted_close": [401.0, 402.0], "volume": [1e6, 1e6],
+            "open": [400.0, 401.0],
+            "high": [402.0, 403.0],
+            "low": [399.0, 400.0],
+            "close": [401.0, 402.0],
+            "adjusted_close": [401.0, 402.0],
+            "volume": [1e6, 1e6],
         }
     ).to_parquet(eod / "BRK-B.parquet", index=False)
     bars = lake_bars("US", "BRK.B", root=tmp_path)  # dotted query -> dashed file
