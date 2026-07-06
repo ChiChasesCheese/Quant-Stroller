@@ -72,7 +72,11 @@ class CsvBarStore:
             df = df[df["ts"] >= start]
         if end is not None:
             df = df[df["ts"] <= end]
-        return df[_COLS].sort_values("ts").reset_index(drop=True)
+        df = df[_COLS].sort_values("ts").reset_index(drop=True)
+        # Equity CSVs infer int64 volume while DuckDB/ccxt carry float64 (crypto
+        # volumes are fractional); float64 is the canonical so a store swap can
+        # never change the frame a backtest sees.
+        return df.astype({"volume": "float64"})
 
     def coverage(self, symbol: Symbol, timeframe: str) -> tuple[datetime | None, datetime | None]:
         path = self._path(symbol, timeframe)

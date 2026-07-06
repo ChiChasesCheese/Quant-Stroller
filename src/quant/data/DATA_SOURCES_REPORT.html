@@ -176,6 +176,30 @@ credits 消耗仅重叠窗口一笔。</p>
     禁止在下游就地打补丁(那是 MO 式混乱的来源)。</li>
 </ol>
 
+<h3>策略级 e2e 防回归(golden-master + 不变量,2026-07-06 落地)</h3>
+<p>分层约定之上还有一道<strong>行为闸</strong>,回答"改了数据/清洗/管线,策略报表会不会悄悄变":</p>
+<ul>
+<li><strong>golden-master</strong>(<code>tests/test_strategy_golden_e2e.py</code>):冻结 fixture
+    (2018-25 AAPL/MSFT/SPY,committed、digest 钉死)上跑真实管线,沿
+    <strong>bars → clean_panel → factor → VectorEngine</strong> 每层钉一个路标 digest——
+    任何行为变化在<strong>第一个移动的层</strong>红灯,自动定位归属;"数据变了"(fixture digest)和
+    "逻辑变了"(路标)是两个独立信号。<strong>regold 仪式</strong>:有意变更 → 同 PR 更新 GOLDEN
+    并在 commit message 说明——绝不为了 CI 绿而放松 digest;文件自带
+    <code>python tests/test_strategy_golden_e2e.py</code> 重生成器。</li>
+<li><strong>误用不变量</strong>(<code>tests/test_data_misuse_invariants.py</code>):golden 钉"数字是什么",
+    不变量钉"数字凭什么可信"——①<strong>截断不变性</strong>(删掉未来,过去必须逐字节不变=前视探测器,
+    <code>transform("max")</code> 类月末掩码前视单测漏得掉、这里漏不掉);②<strong>价格尺度不变性</strong>
+    (常数缩放=另一套复权基准,收益型逻辑必须无感,动了=在读价格水平=MO 类错误);
+    ③<strong>store 归一</strong>(乱序/重叠页写入读回必须同 bars)。</li>
+<li><strong>换 store 等价</strong>:同一 bars 经 CSV/DuckDB 后策略报表 digest 必须一致——这正是
+    "换 source 报表不许变"的机制,EODHD L1 adapter 落地后同一 harness 直接扩成
+    <strong>EODHD vs Yahoo 换源等价测试</strong>(既定扩展点)。</li>
+</ul>
+<p><strong>首日战绩(机制自证)</strong>:等价测试当天就抓出两个真 bug——
+<code>DuckDBStore.read_bars</code> 返回会话本地时区(违反 UTC 契约;<code>coverage()</code> 归一了、
+bars 没归一)、CSV/DuckDB 的 volume dtype 不一致(int64 vs float64,已统一 float64 为正典,
+crypto 分数成交量所需)。两修都走了"先红测试后修"并全量回归(1155 tests 零破坏)。</p>
+
 <h3>给"引入新 source"的 agent 的检查单</h3>
 <ol>
 <li>先探测权限边界(§1 的 curl 模式)并把结果写进本报告——403 边界是档位事实,别靠文档猜;</li>
