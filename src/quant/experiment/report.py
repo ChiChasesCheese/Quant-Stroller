@@ -34,11 +34,16 @@ def _markets(ledger: pd.DataFrame) -> pd.Series:
                 return tokens[p]
         return ""
 
-    col = ledger.get("market")
     ids = ledger.get("exp_id", pd.Series([""] * len(ledger)))
+    parsed = ids.map(parse)
+    col = ledger.get("market")
     if col is None:
-        return ids.map(parse)
-    return col.where(col.astype(str).str.len() > 0, ids.map(parse))
+        return parsed
+    # nullable string: NaN/None -> <NA> (notna False), so mixed native+NaN ledgers
+    # (union_by_name across old/new rows) fall back to exp_id parsing, never "nan".
+    col = col.astype("string")
+    use = col.notna() & (col.str.len() > 0)
+    return col.where(use, parsed)
 
 
 def staged_alpha_report(
