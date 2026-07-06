@@ -45,7 +45,16 @@ def panel_signal(
 
     def signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
         close = bundle["close"]
-        score = factor.reindex(index=close.index, columns=close.columns)
+        score = factor
+        # qlib-mined factors carry tz-naive dates while research panels are tz-aware
+        # UTC (and vice versa); same instants in a different representation must
+        # align — a silent all-NaN reindex zeroes the whole book.
+        if isinstance(score.index, pd.DatetimeIndex) and isinstance(close.index, pd.DatetimeIndex):
+            if score.index.tz is None and close.index.tz is not None:
+                score = score.tz_localize(close.index.tz)
+            elif score.index.tz is not None and close.index.tz is None:
+                score = score.tz_localize(None)
+        score = score.reindex(index=close.index, columns=close.columns)
         score = score.where(close.notna())
         idx = close.index
         w = pd.DataFrame(np.nan, index=idx, columns=close.columns)

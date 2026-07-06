@@ -49,6 +49,19 @@ def _save_mom_factor(close: pd.DataFrame, root: Path, n_candidates: int = 7) -> 
     return "t_mom20"
 
 
+def test_panel_signal_aligns_naive_factor_to_aware_close() -> None:
+    """qlib-mined vault factors carry tz-naive dates; CN/US research panels are
+    tz-aware UTC. The same instants in a different tz REPRESENTATION must still
+    align — a silent all-NaN reindex here zeroed the whole P3 book (sharpe=+0.000
+    for every factor, 2026-07-06 fornax run) before this was pinned."""
+    close = _close()
+    factor = close.pct_change(20, fill_method=None)  # naive index (qlib convention)
+    aware_close = close.copy()
+    aware_close.index = close.index.tz_localize("UTC")
+    weights = panel_signal(factor, frac=0.34, long_short=True)({"close": aware_close})
+    assert float(weights.abs().sum().sum()) > 0, "naive/aware mismatch zeroed the book"
+
+
 def test_panel_signal_long_short_is_dollar_neutral() -> None:
     close = _close()
     factor = close.pct_change(20, fill_method=None)
