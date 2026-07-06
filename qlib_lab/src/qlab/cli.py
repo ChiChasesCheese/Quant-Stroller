@@ -60,25 +60,41 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
 def stage_lake(
     exchange: str, codes: str | None, staging: Path, lake_root: Path | None, start: str
 ) -> None:
-    """Stage instruments from the EODHD L0 data lake (adjusted basis — splits,
-    dividends AND spinoffs folded; includes delisted names, so a lake-staged US
-    universe is survivorship-free). Lake root from --lake-root or $QUANT_LAKE_ROOT."""
-    import pandas as pd
-    from quant.data.lake import lake_bars, lake_universe
+    """Stage instruments from the EODHD data lake.
 
-    from qlab.data import stage_bars
+    For ``US`` (no explicit --codes) this stages the **L2** universe:
+    :func:`quant.data.panel.us_ohlcv_panels` = lake L1 (adjusted) + SP500 PIT mask +
+    clean, so qlib mines the exact survivorship-free universe run_experiment gates.
+    For other exchanges (or explicit --codes) it stages lake L1 bars directly (fixed
+    baskets have no index-membership/survivorship concept). Root from --lake-root or
+    $QUANT_LAKE_ROOT."""
+    import pandas as pd
+
+    from qlab.data import stage_bars, stage_ohlcv_panels
+
+    since = pd.Timestamp(start, tz="UTC").to_pydatetime()
+    if exchange == "US" and not codes:
+        from datetime import UTC, datetime
+
+        from quant.data.panel import us_ohlcv_panels
+
+        panels = us_ohlcv_panels(since, datetime.now(tz=UTC), lake_root=lake_root)
+        written = stage_ohlcv_panels(panels, staging)
+        click.echo(f"staged {len(written)} US L2 symbols (SP500 PIT, cleaned) -> {staging}")
+        return
+
+    from quant.data.lake import lake_bars, lake_universe
 
     universe = (
         [c.strip() for c in codes.split(",")] if codes else lake_universe(exchange, root=lake_root)
     )
-    since = pd.Timestamp(start, tz="UTC").to_pydatetime()
     frames = {}
     for code in universe:
         bars = lake_bars(exchange, code, root=lake_root, start=since)
         if not bars.empty:
             frames[code] = bars
     written = stage_bars(frames, staging)
-    click.echo(f"staged {len(written)}/{len(universe)} lake symbols ({exchange}) -> {staging}")
+    click.echo(f"staged {len(written)}/{len(universe)} lake L1 symbols ({exchange}) -> {staging}")
 
 
 @main.command("stage-cn")

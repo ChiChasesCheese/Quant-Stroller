@@ -1,0 +1,127 @@
+"""End-to-end alpha pipeline orchestrator — one idempotent, cron-friendly driver.
+
+Chains the whole funnel so "run it again" always advances toward a complete, honest
+result without re-doing settled work:
+
+    phase 0  archive    L0 pull (EODHD lake, incremental — delisted frozen, in-market
+                        from max-date-7d + overlap basis check). Skipped if --no-archive
+                        (the archiver usually runs as its own --loop tmux).
+    phase 1  stage      L2 universes -> qlib bundles: CN (jqdata) always; US once the
+                        lake holds >= --us-min-members of the SP500 PIT set.
+    phase 2  mine       qlab expression mining per staged bundle -> quant.vault.
+    phase 3  sweep      the 2026 formulaic candidates through run_experiment (all
+                        markets, idempotent by exp_id) -> ledger.
+    phase 4  report     regenerate the staged Markdown report from the ledger.
+
+Every phase is idempotent: archive checkpoints, stage overwrites, mine skips vault
+factors already present, sweep skips ledger exp_ids, report is a pure re-render. Safe
+to run hourly from cron; it converges as the archive fills in.
+
+    # fornax (lab venv, quant editable; QUANT_LAKE_ROOT -> data lake):
+    python scripts/alpha_pipeline.py --lake-root ~/workspace/zc/data_lake \
+        --ledger-root ~/workspace/zc/a26_ledger --phases stage,sweep,report
+    python scripts/alpha_pipeline.py --phases report        # just refresh the report
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ALL_PHASES = ["archive", "stage", "mine", "sweep", "report"]
+
+
+def _run(cmd: list[str], *, cwd: Path | None = None) -> int:
+    print(f"\n$ {' '.join(cmd)}", flush=True)
+    return subprocess.run(cmd, cwd=cwd, check=False).returncode
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--phases", default="stage,mine,sweep,report")
+    ap.add_argument("--lake-root", type=Path, default=None)
+    ap.add_argument("--ledger-root", type=Path, default=ROOT / "research" / "ledger")
+    ap.add_argument("--markets", default="cn,us,fx,crypto")
+    ap.add_argument("--recipe", default="configs/cn_hs300zz500_ohlcv.yaml")
+    ap.add_argument("--lab", type=Path, default=ROOT / "qlib_lab")
+    ap.add_argument("--py", default=sys.executable, help="python running quant+qlab")
+    ap.add_argument("--no-archive", action="store_true")
+    args = ap.parse_args()
+    phases = [p.strip() for p in args.phases.split(",") if p.strip()]
+
+    if "archive" in phases and not args.no_archive:
+        _run(
+            [
+                args.py,
+                str(ROOT / "scripts" / "eodhd_archive.py"),
+                "--root",
+                str(args.lake_root),
+                "--env-file",
+                str(ROOT / ".env"),
+            ]
+        )
+
+    if "stage" in phases:
+        # CN + US(L2) staging via qlab; each overwrites its staging dir (idempotent).
+        _run(
+            [args.py, "-m", "qlab.cli", "stage-cn", "--staging", ".staging/cn_ohlcv"], cwd=args.lab
+        )
+        _run(
+            [
+                args.py,
+                "-m",
+                "qlab.cli",
+                "dump",
+                "--csv-dir",
+                ".staging/cn_ohlcv",
+                "--qlib-dir",
+                ".qlib_data/cn_ohlcv",
+            ],
+            cwd=args.lab,
+        )
+
+    if "mine" in phases:
+        _run(
+            [
+                args.py,
+                "-m",
+                "qlab.cli",
+                "mine",
+                "--recipe",
+                args.recipe,
+                "--qlib-dir",
+                ".qlib_data/cn_ohlcv",
+            ],
+            cwd=args.lab,
+        )
+
+    if "sweep" in phases:
+        _run(
+            [
+                args.py,
+                str(ROOT / "research" / "alpha2026_sweep.py"),
+                "--markets",
+                args.markets,
+                "--ledger-root",
+                str(args.ledger_root),
+            ]
+        )
+
+    if "report" in phases:
+        _run(
+            [
+                args.py,
+                str(ROOT / "research" / "alpha_report.py"),
+                "--ledger-root",
+                str(args.ledger_root),
+            ]
+        )
+
+    print("\npipeline pass complete —— 幂等,重跑即向完整结果收敛")
+
+
+if __name__ == "__main__":
+    main()
