@@ -26,6 +26,7 @@ import hashlib
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from quant.alpha.cross_section import low_vol_long
 from quant.backtest.engine import VectorEngine
@@ -80,6 +81,18 @@ GOLDEN = {
     # engine layer (single-asset strategy path)
     "engine/sma_weights": "05f0a608af8dfaf8",
     "engine/sma_total_return": 0.00285275,
+    # audit layer — the data-quality report on the fixture
+    "audit/ok": True,
+    "audit/checks": [
+        ("schema", "ok"),
+        ("sample_size", "ok"),
+        ("ohlc_sanity", "ok"),
+        ("constant_series", "ok"),
+        ("staleness", "ok"),
+        ("outliers", "ok"),
+        ("freshness_regimes", "ok"),
+        ("calendar_gaps", "ok"),
+    ],
     # gate layer — the verdict the researcher actually reads
     "gates/verdict": "REJECT",
     "gates/sharpe": 0.585771,
@@ -155,6 +168,20 @@ def test_single_asset_strategy_golden() -> None:
     assert got == want, f"single-asset strategy result changed: {got}{REGOLD}"
 
 
+def test_audit_layer_golden() -> None:
+    """Pin the data-quality auditor's own report — a new check that starts flagging
+    (or stops flagging) the fixture is a behavior change to review like any other."""
+    from quant.data.quality import audit_bars
+
+    rep = audit_bars(_bars("SPY"), symbol=Symbol.parse("us.stock.SPY"))
+    got = {
+        "audit/ok": rep.ok,
+        "audit/checks": [(c.name, c.severity.value) for c in rep.checks],
+    }
+    want = {k: GOLDEN[k] for k in got}
+    assert got == want, f"audit_bars behavior changed: {got}{REGOLD}"
+
+
 def test_gate_report_golden(tmp_path: Path) -> None:
     """Pin the experiment chokepoint's verdict itself — THE strategy test report.
 
@@ -187,19 +214,25 @@ def test_gate_report_golden(tmp_path: Path) -> None:
     assert got == want, f"gate report changed: {got}{REGOLD}"
 
 
-def test_store_backend_must_not_change_the_report(tmp_path: Path) -> None:
-    """Swapping the storage backend (CSV -> DuckDB) must be invisible downstream:
-    same bars, same strategy report. Catches store-layer normalization drift; the
-    same harness is the extension point for source-swap equivalence (EODHD vs
-    Yahoo fixtures) once the EODHD L1 adapter lands."""
+@pytest.mark.parametrize("backend", ["duckdb", "parquet"])
+def test_store_backend_must_not_change_the_report(tmp_path: Path, backend: str) -> None:
+    """Round-tripping bars through any storage backend must be invisible downstream:
+    same bars frame, same strategy report. Catches store-layer normalization drift
+    (this matrix is what surfaced the DuckDB local-tz and volume-dtype bugs)."""
+    from quant.data.storage.parquet_store import ParquetStore
+
     sym = Symbol.parse("us.stock.SPY")
     csv_bars = _bars("SPY")
-    duck = DuckDBStore(path=tmp_path / "golden.duckdb")
-    duck.write_bars(sym, "1d", csv_bars)
-    duck_bars = duck.read_bars(sym, "1d")
-    pd.testing.assert_frame_equal(csv_bars.reset_index(drop=True), duck_bars.reset_index(drop=True))
+    store = (
+        DuckDBStore(path=tmp_path / "golden.duckdb")
+        if backend == "duckdb"
+        else ParquetStore(root=tmp_path / "pq")
+    )
+    store.write_bars(sym, "1d", csv_bars)
+    rt_bars = store.read_bars(sym, "1d")
+    pd.testing.assert_frame_equal(csv_bars.reset_index(drop=True), rt_bars.reset_index(drop=True))
     reports = []
-    for bars in (csv_bars, duck_bars):
+    for bars in (csv_bars, rt_bars):
         close = pd.DataFrame({"SPY": bars.set_index("ts")["close"]})
         fn = strategy_signal_fn(SmaCrossover(20, 50), bars, code="SPY")
         port, _w, _r = VectorEngine().oos_returns(
