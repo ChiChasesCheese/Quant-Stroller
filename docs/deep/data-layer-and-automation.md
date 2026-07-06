@@ -112,6 +112,21 @@ archive → stage(L2) → mine(qlib) → sweep(公式因子+双闸门) → repor
 - **report**:`quant.experiment.report.staged_alpha_report`(纯函数,可测)把 ledger 渲染成中文
   分阶段报告(覆盖概览 → 各族记分板 → 可部署 lead),`research/alpha_report.py` 是 CLI。
 
+### alpha 自动生成器(factory):把"测尽可能多的因子"变成诚实 routine
+
+`quant.alpha.generator.generate_formulas` 从 14 个文献机制族(反转/动量/低波/振幅/量能/
+彩票/偏度/非流动性/加速度/签名流…)× 窗口**模板化排列组合**出因子公式(默认 70 单窗口 +
+91 两两复合),全部经 `compile_formula` 保证 AST 安全、因果、higher=long,确定性(routine
+重跑同池)。`research/alpha_factory.py` 是两阶段漏斗:**生成池 ∪ 65 网络种子**(去重)→ rank-IC
+预筛 → 幸存者入 `quant.vault`(因子库,和 qlib 挖矿同一队列)→ `gate_vault_factor` 过双闸门 →
+ledger → 报告。
+
+**核心诚实设计**:生成 N 个因子测试是天然的 p-hacking 机器——所以 `n_trials` 记的是**整池 N**
+(生成 + 种子,预筛前),Deflated Sharpe 为整个搜索付费而非只为幸存者。实测(CN,limit=30):
+29/30 过 IC 预筛、全部入库过闸、**全 REJECT**——这正是框架该有的样子:海量提出、门禁诚实处决,
+vault 仍累积所有因子值供未来集成/元学习。幂等键 = 公式哈希,routine 重跑只补新增。作为编排器的
+`factory` phase 跑,或独立 `alpha_factory.py --market`。
+
 ### 幂等 = 自适应重跑的前提
 
 数据归档(一个 tmux 循环)与 alpha 扫描(另一个)速度不同、同时进行。扫描每轮只用"此刻已落地"的
@@ -131,11 +146,12 @@ tmux new -d -s eodhd_archive \
    --env-file quant/.env --sp500-csv quant/market_data/reference/sp500_constituents.csv \
    --workers 12 --rate 600 --loop"
 
-# alpha 流水线(自适应循环:跟着归档进度补齐,报告持续刷新)
+# alpha 流水线(自适应循环:跟着归档进度补齐,报告持续刷新;factory phase = 自动生成器)
 tmux new -d -s alpha_pipeline \
-  "cd qlib_lab && while true; do QUANT_LAKE_ROOT=~/workspace/zc/data_lake MLFLOW_ALLOW_FILE_STORE=true \
-   uv run python ../scripts/alpha_pipeline.py --phases stage,mine,sweep,report \
-   --ledger-root ~/workspace/zc/a26_ledger; sleep 3600; done"
+  "cd qlib_lab && QUANT_LAKE_ROOT=~/workspace/zc/data_lake QUANT_ARTIFACTS_DIR=~/workspace/zc/af_vault \
+   MLFLOW_ALLOW_FILE_STORE=true uv run python ../scripts/alpha_pipeline.py --loop \
+   --phases stage,mine,sweep,factory,report --vault-root ~/workspace/zc/af_vault \
+   --ledger-root ~/workspace/zc/a26_ledger"
 ```
 
 铁律照旧(借用机):只写 `~/workspace/zc`、conda `zc` 环境、后 4 卡、`~/dataset` 只读、不在 fornax

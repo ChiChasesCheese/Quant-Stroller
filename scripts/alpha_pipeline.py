@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ALL_PHASES = ["archive", "stage", "mine", "sweep", "report"]
+ALL_PHASES = ["archive", "stage", "mine", "sweep", "factory", "report"]
 SHORT_S, LONG_S = 1200, 7200  # 20min while data still lands, back off to 2h when idle
 
 
@@ -59,6 +59,7 @@ def main() -> None:
     ap.add_argument("--markets", default="cn,us,fx,crypto")
     ap.add_argument("--recipe", default="configs/cn_hs300zz500_ohlcv.yaml")
     ap.add_argument("--lab", type=Path, default=ROOT / "qlib_lab")
+    ap.add_argument("--vault-root", type=Path, default=None)
     ap.add_argument("--py", default=sys.executable, help="python running quant+qlab")
     ap.add_argument("--no-archive", action="store_true")
     ap.add_argument("--loop", action="store_true", help="adaptive loop: fast while data lands")
@@ -137,6 +138,22 @@ def _one_pass(args: argparse.Namespace, phases: list[str]) -> None:
                 str(args.ledger_root),
             ]
         )
+
+    if "factory" in phases:
+        # generate + web-seed a big pool, screen, gate honestly (DSR pays for the full
+        # pool), vault survivors — the auto alpha generator, one market per configured key.
+        for m in [p.strip() for p in args.markets.split(",") if p.strip()]:
+            cmd = [
+                args.py,
+                str(ROOT / "research" / "alpha_factory.py"),
+                "--market",
+                {"us": "us.stock", "cn": "cn.stock", "fx": "fx.spot", "crypto": "crypto.spot"}[m],
+                "--ledger-root",
+                str(args.ledger_root),
+            ]
+            if args.vault_root is not None:
+                cmd += ["--vault-root", str(args.vault_root)]
+            _run(cmd)
 
     if "report" in phases:
         _run(
