@@ -157,3 +157,45 @@ def test_pipeline_cli_requires_bundle_block(tmp_path: Path) -> None:
     res = CliRunner().invoke(qlab_main, ["pipeline", "--recipe", str(recipe)])
     assert res.exit_code != 0
     assert "bundle missing" in res.output
+
+
+def test_stage_lake_cli(tmp_path: Path) -> None:
+    """stage-lake pulls from the EODHD L0 lake on the ADJUSTED basis: a 2:1 split
+    that is a phantom -50% in the vendor's raw close must be smooth in the staged
+    CSV (the WMT lesson, pinned at the lab's data entrance too)."""
+    import json
+
+    from click.testing import CliRunner
+
+    from qlab.cli import main as qlab_main
+
+    eod = tmp_path / "raw" / "eodhd" / "eod" / "US"
+    eod.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "date": ["2024-01-02", "2024-01-03", "2024-01-04"],
+            "open": [99.0, 101.0, 50.5],
+            "high": [101.0, 103.0, 51.5],
+            "low": [98.0, 100.0, 50.0],
+            "close": [100.0, 102.0, 51.0],
+            "adjusted_close": [50.0, 51.0, 51.0],
+            "volume": [1000, 1100, 2400],
+        }
+    ).to_parquet(eod / "SPLITCO.parquet", index=False)
+    lists = tmp_path / "raw" / "eodhd" / "symbol_lists"
+    lists.mkdir(parents=True)
+    lists.joinpath("US.json").write_text(
+        json.dumps([{"Code": "SPLITCO", "Type": "Common Stock"}])
+    )
+    lists.joinpath("US_delisted.json").write_text("[]")
+
+    staging = tmp_path / "staging"
+    res = CliRunner().invoke(
+        qlab_main,
+        ["stage-lake", "--staging", str(staging), "--lake-root", str(tmp_path)],
+    )
+    assert res.exit_code == 0, res.output
+    staged = pd.read_csv(staging / "SPLITCO.csv")
+    assert list(staged.columns) == STAGE_COLS
+    rets = staged["close"].pct_change().dropna()
+    assert rets.abs().max() < 0.03, f"phantom split return leaked into staging: {rets.tolist()}"

@@ -51,6 +51,36 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
     click.echo(f"staged {len(written)} symbols -> {staging}")
 
 
+@main.command("stage-lake")
+@click.option("--exchange", default="US", help="lake exchange dir (US/FOREX/CC/GBOND/INDX)")
+@click.option("--codes", default=None, help="comma-separated codes; default = whole universe")
+@click.option("--staging", type=click.Path(path_type=Path), required=True)
+@click.option("--lake-root", type=click.Path(path_type=Path), default=None)
+@click.option("--start", default="2004-01-01")
+def stage_lake(
+    exchange: str, codes: str | None, staging: Path, lake_root: Path | None, start: str
+) -> None:
+    """Stage instruments from the EODHD L0 data lake (adjusted basis — splits,
+    dividends AND spinoffs folded; includes delisted names, so a lake-staged US
+    universe is survivorship-free). Lake root from --lake-root or $QUANT_LAKE_ROOT."""
+    import pandas as pd
+    from quant.data.lake import lake_bars, lake_universe
+
+    from qlab.data import stage_bars
+
+    universe = (
+        [c.strip() for c in codes.split(",")] if codes else lake_universe(exchange, root=lake_root)
+    )
+    since = pd.Timestamp(start, tz="UTC").to_pydatetime()
+    frames = {}
+    for code in universe:
+        bars = lake_bars(exchange, code, root=lake_root, start=since)
+        if not bars.empty:
+            frames[code] = bars
+    written = stage_bars(frames, staging)
+    click.echo(f"staged {len(written)}/{len(universe)} lake symbols ({exchange}) -> {staging}")
+
+
 @main.command("stage-cn")
 @click.option("--universe", default="hs300+zz500", help="'+'-joined index names (cn_ashare)")
 @click.option("--staging", type=click.Path(path_type=Path), required=True)
