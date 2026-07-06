@@ -85,6 +85,23 @@ def test_missing_symbol_returns_empty(lake: Path) -> None:
     assert bars.empty and list(bars.columns) == _COLS
 
 
+def test_share_class_dot_falls_back_to_dash(tmp_path: Path) -> None:
+    """Index files write share classes with a dot (BRK.B); EODHD archives them with a
+    dash (BRK-B). Querying the dotted ticker must recover the dashed file."""
+    eod = tmp_path / "raw" / "eodhd" / "eod" / "US"
+    eod.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "date": ["2024-01-02", "2024-01-03"],
+            "open": [400.0, 401.0], "high": [402.0, 403.0], "low": [399.0, 400.0],
+            "close": [401.0, 402.0], "adjusted_close": [401.0, 402.0], "volume": [1e6, 1e6],
+        }
+    ).to_parquet(eod / "BRK-B.parquet", index=False)
+    bars = lake_bars("US", "BRK.B", root=tmp_path)  # dotted query -> dashed file
+    assert not bars.empty
+    assert bars["close"].tolist() == [401.0, 402.0]
+
+
 def test_universe_filters_types_and_merges_delisted(lake: Path) -> None:
     assert lake_universe("US", root=lake) == ["DEADCO", "PLAIN", "SPLITCO"]
     assert lake_universe("US", root=lake, include_delisted=False) == ["PLAIN", "SPLITCO"]

@@ -69,7 +69,14 @@ def lake_bars(
     end: datetime | None = None,
 ) -> pd.DataFrame:
     """Canonical bars for one instrument from the lake (empty frame if not archived)."""
-    path = lake_root(root) / "raw" / "eodhd" / "eod" / exchange / f"{code}.parquet"
+    eod = lake_root(root) / "raw" / "eodhd" / "eod" / exchange
+    path = eod / f"{code}.parquet"
+    if not path.exists() and "." in code:
+        # share-class tickers: index files use a dot (BRK.B, BF.B) but EODHD archives
+        # them with a dash (BRK-B). Recovers large-caps like Berkshire from the universe.
+        alt = eod / f"{code.replace('.', '-')}.parquet"
+        if alt.exists():
+            path = alt
     if not path.exists():
         return pd.DataFrame(columns=_COLS)
     raw = pd.read_parquet(path)
