@@ -62,11 +62,26 @@ def _vector_leg_return(
     return float(total ** (1.0 / years) - 1.0) if years > 0 and total > 0 else float("nan")
 
 
+def book_weighted_gap(table: pd.DataFrame, weights: pd.DataFrame) -> float:
+    """Book-level execution drift: each sampled leg's ``gap_bps`` weighted by its share of
+    book gross exposure (mean |weight| over the panel), normalized by the sampled legs' total
+    gross. A book's realized drift is dominated by its LARGEST positions, not the median name,
+    so this is the honest 整书 number — the median treats a 0.5% and a 5% position alike."""
+    if table.empty:
+        return float("nan")
+    gross = weights.abs().mean()
+    w = np.array([float(gross.get(str(c), 0.0)) for c in table["code"]])
+    if w.sum() <= 0:
+        return float("nan")
+    return float(np.nansum(w * table["gap_bps"].to_numpy()) / w.sum())
+
+
 @dataclass
 class SampledE2E:
     table: pd.DataFrame  # per name: vector_cagr, e2e_cagr, gap_bps
     median_gap_bps: float
     verdict: str  # "ok" | "warn"
+    book_gap_bps: float = float("nan")  # book-gross-weighted aggregate (整书 drift)
 
 
 def sampled_e2e_check(
@@ -131,5 +146,11 @@ def sampled_e2e_check(
 
     table = pd.DataFrame(rows)
     median_gap = float(np.nanmedian(table["gap_bps"])) if len(table) else float("nan")
-    verdict = "ok" if np.isfinite(median_gap) and abs(median_gap) <= warn_gap_bps else "warn"
-    return SampledE2E(table=table, median_gap_bps=median_gap, verdict=verdict)
+    book_gap = book_weighted_gap(table, w) if len(table) else float("nan")
+    # the book-level (gross-weighted) drift is the deployment-relevant number; warn if
+    # EITHER the median name or the book aggregate drifts past the threshold.
+    worst = max((abs(g) for g in (median_gap, book_gap) if np.isfinite(g)), default=float("inf"))
+    verdict = "ok" if worst <= warn_gap_bps else "warn"
+    return SampledE2E(
+        table=table, median_gap_bps=median_gap, verdict=verdict, book_gap_bps=book_gap
+    )
