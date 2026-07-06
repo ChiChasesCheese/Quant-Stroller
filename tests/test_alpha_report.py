@@ -71,3 +71,20 @@ def test_report_annotates_with_candidate_sources() -> None:
 def test_empty_ledger_is_graceful() -> None:
     md = staged_alpha_report(pd.DataFrame())
     assert isinstance(md, str) and len(md) > 0
+
+
+def test_market_derivation_handles_mixed_native_and_nan() -> None:
+    """A ledger where new rows carry the market column but old rows have it as NaN
+    (union_by_name) must classify BOTH: NaN falls back to exp_id parsing, not the
+    literal string 'nan'. Regression for the mixed-ledger misclassification."""
+    from quant.experiment.report import _markets
+
+    led = pd.DataFrame(
+        [
+            {"exp_id": "af_cn_af_reversal_ab12", "market": None},  # NaN -> parse "cn"
+            {"exp_id": "af_us_af_skew_cd34", "market": "us.stock"},  # native
+            {"exp_id": "a26_momentum_12_1_crypto", "market": float("nan")},  # NaN suffix -> crypto
+        ]
+    )
+    got = list(_markets(led))
+    assert got == ["cn.stock", "us.stock", "crypto.spot"]
