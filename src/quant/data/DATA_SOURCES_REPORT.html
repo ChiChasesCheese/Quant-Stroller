@@ -191,9 +191,16 @@ credits 消耗仅重叠窗口一笔。</p>
     <code>transform("max")</code> 类月末掩码前视单测漏得掉、这里漏不掉);②<strong>价格尺度不变性</strong>
     (常数缩放=另一套复权基准,收益型逻辑必须无感,动了=在读价格水平=MO 类错误);
     ③<strong>store 归一</strong>(乱序/重叠页写入读回必须同 bars)。</li>
-<li><strong>换 store 等价</strong>:同一 bars 经 CSV/DuckDB 后策略报表 digest 必须一致——这正是
-    "换 source 报表不许变"的机制,EODHD L1 adapter 落地后同一 harness 直接扩成
-    <strong>EODHD vs Yahoo 换源等价测试</strong>(既定扩展点)。</li>
+<li><strong>换 store / 换 source 等价</strong>:同一 bars 经 CSV/DuckDB 后策略报表 digest 必须一致;
+    且 <strong>EODHD vs Yahoo 真实换源等价已落地</strong>(<code>tests/test_source_swap_equivalence.py</code>,
+    录制的真实 /api/eod 报文 vs 冻结 Yahoo fixture,同窗口同策略——实测 SPY/AAPL 2024-25 两源逐位一致,
+    容差只留浮点噪声;红了=厂商对历史有分歧,先跑 <code>cross_source_reconcile</code> 查明,禁止放宽容差)。
+    L1 adapter:<code>EODHDEODSource</code>(<code>data/sources/eodhd_eod_src.py</code>,daily,含退市票,
+    close=vendor close 与 Yahoo 同口径、<code>adjusted=True</code> 切 total-return;不设为 registry 默认,
+    防止基线混源)。</li>
+<li><strong>闸门判决 golden</strong>:<code>run_experiment</code> 的 verdict/Sharpe/各闸 severity 也钉进
+    golden(字面意义的 strategy test report;fixture 上 low-vol 诚实 REJECT@deflated_sharpe——
+    突然"过闸"和突然"挂闸"同样可疑)。</li>
 </ul>
 <p><strong>首日战绩(机制自证)</strong>:等价测试当天就抓出两个真 bug——
 <code>DuckDBStore.read_bars</code> 返回会话本地时区(违反 UTC 契约;<code>coverage()</code> 归一了、
