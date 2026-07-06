@@ -165,6 +165,7 @@ def run_experiment(
         {
             "exp_id": exp_id,
             "family": family,
+            "market": str(market) if market else "",
             "verdict": verdict,
             "sharpe": float(sharpe),
             "lookback": int(lookback),
