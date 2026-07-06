@@ -1,0 +1,99 @@
+"""Staged alpha report: the append-only ledger rendered as a phased Markdown narrative.
+
+The human-facing end of the automated funnel (pull -> clean -> stage L2 -> mine -> gate
+-> ledger -> HERE). Pure function over a ledger DataFrame so it regenerates
+deterministically from committed artifacts, with no filesystem or network. The research
+CLI (``research/alpha_report.py``) is the thin wrapper that loads the ledger and writes
+the file; the dashboard can call the same function.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+
+from quant.experiment.ledger import scoreboard
+
+LEAD_SHARPE = 0.5  # deployment acceptance floor (net Sharpe), matches the BACKLOG bar
+
+
+def _fmt(v: object) -> str:
+    return f"{float(v):+.2f}" if isinstance(v, int | float) and pd.notna(v) else "—"
+
+
+def staged_alpha_report(
+    ledger: pd.DataFrame,
+    *,
+    candidates: list[dict[str, Any]] | None = None,
+    title: str = "Alpha 扫描分阶段报告",
+) -> str:
+    """Render the ledger into a staged Markdown report (universe -> verdicts -> leads)."""
+    lines = [f"# {title}", ""]
+    if ledger.empty:
+        lines += ["_账本为空 —— 扫描尚未产出任何判决。数据落齐后重跑生成。_"]
+        return "\n".join(lines) + "\n"
+
+    n = len(ledger)
+    markets = sorted(str(m) for m in ledger.get("market", pd.Series(dtype=str)).dropna().unique())
+    families = ledger["family"].nunique() if "family" in ledger.columns else 0
+    passes = (
+        ledger[ledger.get("verdict") == "PASS"] if "verdict" in ledger.columns else ledger.iloc[:0]
+    )
+    leads = passes[
+        pd.to_numeric(passes.get("sharpe", pd.Series(dtype=float)), errors="coerce") >= LEAD_SHARPE
+    ]
+
+    lines += [
+        "## 阶段一 · 覆盖概览",
+        "",
+        f"- 已入账实验:**{n}** 条,覆盖 **{families}** 个因子族,市场 {markets or '—'}",
+        f"- 通过双闸门(PASS):**{len(passes)}** 条;其中净 Sharpe ≥ {LEAD_SHARPE} 的**可部署 lead**:**{len(leads)}** 条",
+        "",
+        "## 阶段二 · 各族最优判决(记分板)",
+        "",
+        "> 每族取 max-Sharpe 那次,附判决与被拦闸门。自上而下读即多重检验现实:试了多少族、多少过闸。",
+        "",
+    ]
+    board = scoreboard(ledger)
+    cols = [
+        c
+        for c in ("family", "market", "sharpe", "verdict", "blocked_by", "n_runs")
+        if c in board.columns
+    ]
+    board = board.sort_values("sharpe", ascending=False)
+    lines += ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
+    for _, r in board.iterrows():
+        cells = [_fmt(r[c]) if c == "sharpe" else str(r.get(c, "—")) for c in cols]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.append("")
+
+    lines += ["## 阶段三 · 可部署 lead", ""]
+    if leads.empty:
+        lines += [
+            "**本轮无 lead。** 所有过闸信号净 Sharpe 均 < "
+            f"{LEAD_SHARPE},或被 Deflated Sharpe/成本/结构闸拦下 —— 框架在说真话,不是失败。",
+            "",
+        ]
+    else:
+        src = {c["id"]: c for c in (candidates or [])}
+        for _, r in leads.sort_values("sharpe", ascending=False).iterrows():
+            fam = str(r.get("family", "")).replace("a26_", "")
+            meta = src.get(fam, {})
+            tag = (
+                f" —— {meta.get('name', '')} · {meta.get('source', '')}".rstrip(" ·—")
+                if meta
+                else ""
+            )
+            lines.append(
+                f"- **{r.get('family')}** @ {r.get('market', '—')}: 净 Sharpe {_fmt(r.get('sharpe'))}{tag}"
+            )
+            if meta.get("mechanism"):
+                lines.append(f"  - 机制:{meta['mechanism']}")
+        lines.append("")
+
+    lines += [
+        "---",
+        "_本报告由 `quant.experiment.report.staged_alpha_report` 从账本确定性生成;重跑即刷新。_",
+    ]
+    return "\n".join(lines) + "\n"

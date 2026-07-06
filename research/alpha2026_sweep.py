@@ -32,10 +32,14 @@ import pandas as pd
 from quant.alpha.formulaic import FormulaError, compile_formula
 from quant.data.cn_ashare import cn_ohlcv_panels
 from quant.data.lake import lake_ohlcv_panels
-from quant.data.universe import SP500Universe
+from quant.data.panel import us_ohlcv_panels
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger
 from quant.experiment.vault_gate import panel_signal
+
+# US verdict is only trustworthy once the lake holds enough of the PIT universe;
+# below this, the sweep waits (SKIP) rather than lock a verdict on a stub universe.
+US_MIN_MEMBERS = 400
 
 ROOT = Path(__file__).resolve().parent.parent
 CANDIDATES = ROOT / "research" / "alpha2026_candidates.json"
@@ -88,15 +92,13 @@ def build_panels(market: str, start: str) -> dict[str, pd.DataFrame]:
     if market == "cn":
         return _rename(cn_ohlcv_panels("hs300+zz500", start=since))
     if market == "us":
-        uni = SP500Universe()
-        members = sorted(uni.tickers_in_range(pd.Timestamp(since), pd.Timestamp.now(tz=UTC)))
-        panels = _rename(lake_ohlcv_panels("US", members, start=since))
-        idx = panels["close"].index
-        if panels["close"].empty or not isinstance(idx, pd.DatetimeIndex):
-            return panels  # lake 未归档到位 — 主循环按数据不足 SKIP,下轮自动补
-        mask = uni.membership_matrix(idx).reindex(columns=panels["close"].columns, fill_value=False)
-        return {k: v.where(mask) for k, v in panels.items()}
-    if market == "fx":
+        # L2: lake (L1 adjusted) + SP500 PIT mask + clean, one shared universe.
+        # Guard on member coverage so a half-archived lake can't lock a stub verdict.
+        panels = us_ohlcv_panels(since, datetime.now(tz=UTC))
+        if panels["close"].shape[1] < US_MIN_MEMBERS:
+            return {"close": pd.DataFrame()}  # 成员未落齐 -> SKIP,下轮补
+        return _rename(panels)
+    if market == "fx":  # fixed baskets: no membership/survivorship, lake L1 direct
         return _rename(lake_ohlcv_panels("FOREX", FX_MAJORS, start=since))
     if market == "crypto":
         return _rename(lake_ohlcv_panels("CC", CC_TOP, start=since))

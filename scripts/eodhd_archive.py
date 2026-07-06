@@ -51,10 +51,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -133,25 +136,66 @@ class BudgetExhaustedError(Exception):
     pass
 
 
+class RateLimiter:
+    """Thread-safe token bucket: cap request STARTS at ``max_per_min`` across all workers.
+
+    EODHD allows ~1000 req/min; concurrent archiving must stay under that ceiling
+    regardless of worker count. Clock/sleep are injectable for deterministic tests.
+    """
+
+    def __init__(
+        self,
+        max_per_min: int,
+        *,
+        now: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.capacity = float(max_per_min)
+        self.tokens = float(max_per_min)
+        self.refill_per_sec = max_per_min / 60.0
+        self._now = now
+        self._sleep = sleep
+        self._last = now()
+        self._lock = threading.Lock()
+
+    def acquire(self) -> None:
+        while True:
+            with self._lock:
+                t = self._now()
+                self.tokens = min(
+                    self.capacity, self.tokens + (t - self._last) * self.refill_per_sec
+                )
+                self._last = t
+                if self.tokens >= 1.0:
+                    self.tokens -= 1.0
+                    return
+                wait = (1.0 - self.tokens) / self.refill_per_sec
+            self._sleep(wait)
+
+
 class Budget:
-    """Daily API-credit budget with server-side calibration."""
+    """Daily API-credit budget with server-side calibration (thread-safe)."""
 
     def __init__(self, api_key: str, cap: int) -> None:
         self.api_key = api_key
         self.cap = cap
         self.spent = 0
         self._since_calibration = 0
+        self._lock = threading.Lock()
 
     def charge(self, weight: int) -> None:
-        if self.spent + weight > self.cap:
-            raise BudgetExhaustedError(f"budget cap {self.cap} reached (spent~{self.spent})")
-        self.spent += weight
-        self._since_calibration += 1
-        if self._since_calibration >= CALIBRATE_EVERY:
+        with self._lock:
+            if self.spent + weight > self.cap:
+                raise BudgetExhaustedError(f"budget cap {self.cap} reached (spent~{self.spent})")
+            self.spent += weight
+            self._since_calibration += 1
+            due = self._since_calibration >= CALIBRATE_EVERY
+        if due:
             self.calibrate()
 
     def calibrate(self) -> None:
-        self._since_calibration = 0
+        with self._lock:
+            self._since_calibration = 0
         try:
             with urllib.request.urlopen(
                 f"{BASE}/user?api_token={self.api_key}&fmt=json", timeout=30
@@ -159,13 +203,15 @@ class Budget:
                 info = json.loads(resp.read())
             actual = int(info.get("apiRequests", self.spent))
             log(f"budget calibrate: local~{self.spent} server={actual}")
-            self.spent = max(self.spent, actual)
+            with self._lock:
+                self.spent = max(self.spent, actual)
         except Exception as exc:  # calibration is best-effort
             log(f"budget calibrate failed (keeping local estimate): {exc}")
 
     def reset(self) -> None:
-        self.spent = 0
-        self._since_calibration = 0
+        with self._lock:
+            self.spent = 0
+            self._since_calibration = 0
 
 
 def log(msg: str) -> None:
@@ -181,13 +227,25 @@ def sleep_until_utc_reset() -> None:
 
 
 class Archiver:
-    def __init__(self, root: Path, api_key: str, budget: Budget) -> None:
+    def __init__(
+        self,
+        root: Path,
+        api_key: str,
+        budget: Budget,
+        *,
+        workers: int = 1,
+        rate: RateLimiter | None = None,
+    ) -> None:
         self.root = root
         self.raw = root / "raw" / "eodhd"
         self.state = root / "_state"
         self.state.mkdir(parents=True, exist_ok=True)
         self.api_key = api_key
         self.budget = budget
+        self.workers = workers
+        self.rate = rate
+        self._lock = threading.Lock()  # guards done set + manifest/failures files
+        self._exhausted = threading.Event()
         self._done_path = self.state / "done.txt"
         self.done: set[str] = (
             set(self._done_path.read_text().split()) if self._done_path.exists() else set()
@@ -195,10 +253,34 @@ class Archiver:
         self._manifest = (self.state / "manifest.jsonl").open("a")
         self._failures = (self.state / "failures.jsonl").open("a")
 
+    def _run_pool(self, items: Iterable[Any], worker: Callable[[Any], None]) -> None:
+        """Map ``worker`` over ``items`` on ``self.workers`` threads. A worker that
+        hits the daily budget sets the exhausted flag; remaining items short-circuit,
+        and the flag is re-raised after the pool drains so ``--loop`` sleeps to reset."""
+
+        def guarded(item: Any) -> None:
+            if self._exhausted.is_set():
+                return
+            try:
+                worker(item)
+            except BudgetExhaustedError:
+                self._exhausted.set()
+
+        if self.workers <= 1:
+            for it in items:
+                guarded(it)
+        else:
+            with ThreadPoolExecutor(max_workers=self.workers) as pool:
+                list(pool.map(guarded, items))
+        if self._exhausted.is_set():
+            raise BudgetExhaustedError("daily budget reached mid-tier")
+
     # -- plumbing ---------------------------------------------------------------
     def _get(self, path: str, params: dict[str, Any], weight: int) -> Any | None:
         """GET an endpoint; returns parsed JSON, or None for a permanent no-data reply."""
         self.budget.charge(weight)
+        if self.rate is not None:
+            self.rate.acquire()
         qs = urllib.parse.urlencode({**params, "api_token": self.api_key, "fmt": "json"})
         url = f"{BASE}/{path}?{qs}"
         for attempt in range(4):
@@ -218,34 +300,36 @@ class Archiver:
         raise OSError(f"giving up on {path} after retries")
 
     def _finish(self, key: str, path: Path | None, meta: dict[str, Any]) -> None:
-        self._manifest.write(
-            json.dumps(
-                {
-                    "key": key,
-                    "path": str(path.relative_to(self.root)) if path else None,
-                    "fetched_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
-                    **meta,
-                }
+        with self._lock:
+            self._manifest.write(
+                json.dumps(
+                    {
+                        "key": key,
+                        "path": str(path.relative_to(self.root)) if path else None,
+                        "fetched_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+                        **meta,
+                    }
+                )
+                + "\n"
             )
-            + "\n"
-        )
-        self._manifest.flush()
-        self.done.add(key)
-        with self._done_path.open("a") as fh:
-            fh.write(key + "\n")
+            self._manifest.flush()
+            self.done.add(key)
+            with self._done_path.open("a") as fh:
+                fh.write(key + "\n")
 
     def _fail(self, key: str, exc: Exception) -> None:
-        self._failures.write(
-            json.dumps(
-                {
-                    "key": key,
-                    "error": f"{type(exc).__name__}: {exc}",
-                    "at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
-                }
+        with self._lock:
+            self._failures.write(
+                json.dumps(
+                    {
+                        "key": key,
+                        "error": f"{type(exc).__name__}: {exc}",
+                        "at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+                    }
+                )
+                + "\n"
             )
-            + "\n"
-        )
-        self._failures.flush()
+            self._failures.flush()
 
     def _rows_to_parquet(self, rows: list[dict[str, Any]], path: Path) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -409,25 +493,26 @@ class Archiver:
         ]
         today = f"{datetime.now(tz=UTC):%Y-%m-%d}"
         for exchange, codes in jobs:
-            stats = {"frozen": 0, "new_rows": 0, "series": 0, "basis_refetch": 0}
-            for code in _select(codes, limit, only):
+            counter = {"series": 0, "new_rows": 0}
+
+            def work(
+                code: str, exchange: str = exchange, counter: dict[str, int] = counter
+            ) -> None:
                 path = self.raw / "eod" / exchange / f"{_safe(code)}.parquet"
                 frozen = exchange == "US" and code in delisted
                 if frozen and path.exists():  # delisted history never changes
-                    stats["frozen"] += 1
-                    continue
+                    return
                 key = f"eod/{exchange}/{code}" if frozen else f"eod/{exchange}/{code}/{today}"
                 if key in self.done:
-                    continue
+                    return
                 n, mode = self._refresh_eod(exchange, code, path)
                 self._finish(key, path if path.exists() else None, {"rows": n, "mode": mode})
-                stats["series"] += 1
-                stats["new_rows"] += n
-                stats["basis_refetch"] += mode == "full-basis-change"
-            log(
-                f"eod {exchange}: {stats['series']} touched, +{stats['new_rows']} rows, "
-                f"{stats['basis_refetch']} basis refetches, {stats['frozen']} frozen skipped"
-            )
+                with self._lock:
+                    counter["series"] += 1
+                    counter["new_rows"] += n
+
+            self._run_pool(_select(codes, limit, only), work)
+            log(f"eod {exchange}: {counter['series']} touched, +{counter['new_rows']} rows")
 
     def tier_t2_events(self, limit: int | None, only: set[str] | None) -> None:
         """div/splits tables are tiny: refresh = full replace (always self-consistent).
@@ -439,19 +524,22 @@ class Archiver:
         month = f"{datetime.now(tz=UTC):%Y-%m}"
         for kind in ("div", "splits"):
             done_before = len(self.done)
-            for code in _select(self.us_equity_codes(), limit, only):
+
+            def work(code: str, kind: str = kind) -> None:
                 path = self.raw / kind / "US" / f"{_safe(code)}.json"
                 frozen = code in delisted
                 if frozen and path.exists():
-                    continue
+                    return
                 key = f"{kind}/US/{code}" if frozen else f"{kind}/US/{code}/{month}"
                 if key in self.done:
-                    continue
+                    return
                 rows = self._get(f"{kind}/{code}.US", {"from": "1990-01-01"}, WEIGHTS[kind])
                 if rows:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(json.dumps(rows))
                 self._finish(key, path if rows else None, {"count": len(rows or [])})
+
+            self._run_pool(_select(self.us_equity_codes(), limit, only), work)
             log(f"{kind} US: +{len(self.done) - done_before} this run")
 
     def tier_t3_sentiments(self, limit: int | None, only: set[str] | None) -> None:
@@ -460,10 +548,11 @@ class Archiver:
         listed = [r["Code"] for r in self._symbol_list("US") if r.get("Type") == "Common Stock"]
         month = f"{datetime.now(tz=UTC):%Y-%m}"
         done_before = len(self.done)
-        for code in _select(sorted(listed), limit, only):
+
+        def work(code: str) -> None:
             key = f"sentiments/US/{code}/{month}"
             if key in self.done:
-                continue
+                return
             path = self.raw / "sentiments" / "US" / f"{_safe(code)}.json"
             stored: list[dict[str, Any]] = json.loads(path.read_text()) if path.exists() else []
             frm = max((r["date"] for r in stored), default="2015-01-01")
@@ -477,6 +566,8 @@ class Archiver:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(sorted(merged.values(), key=lambda r: r["date"])))
             self._finish(key, path if merged else None, {"count": len(merged)})
+
+        self._run_pool(_select(sorted(listed), limit, only), work)
         log(f"sentiments US: +{len(self.done) - done_before} this run")
 
 
@@ -564,6 +655,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="cap symbols per job (smoke)")
     ap.add_argument("--only", default=None, help="comma-separated codes to restrict t1-t3 to")
     ap.add_argument("--loop", action="store_true", help="sleep past daily resets until done")
+    ap.add_argument("--workers", type=int, default=12, help="concurrent fetch threads (t1-t3)")
+    ap.add_argument("--rate", type=int, default=600, help="max requests/min (EODHD cap ~1000)")
     ap.add_argument(
         "--inventory", action="store_true", help="print a JSON inventory of the lake and exit"
     )
@@ -576,7 +669,13 @@ def main() -> None:
 
     budget = Budget(_load_key(args.env_file), cap=args.budget)
     budget.calibrate()  # start from the server's view of today's spend
-    arch = Archiver(args.root, budget.api_key, budget)
+    arch = Archiver(
+        args.root,
+        budget.api_key,
+        budget,
+        workers=args.workers,
+        rate=RateLimiter(args.rate),
+    )
     tiers = [t.strip() for t in args.tiers.split(",") if t.strip()]
 
     while True:
