@@ -121,8 +121,17 @@ $29.99;US PEAD / 新闻情绪两条线跑出双闸判决后再决定续否。注
    --env-file ~/workspace/zc/quant/.env \
    --sp500-csv ~/workspace/zc/quant/market_data/reference/sp500_constituents.csv \
    --loop &gt; ~/workspace/zc/quant/research/logs/eodhd_archive.log 2&gt;&amp;1"'</code></pre>
-<p>日内窗口会滑动:归档完成后,把 <code>--tiers t0</code> 作为例行(每周)重跑即可前向累积
-(脚本对已有 parquet 自动 merge+去重)。</p>
+<h3>增量机制(原生保证,非人为判断)</h3>
+<p><strong>重跑即刷新</strong>:拉什么完全由数据自身状态决定——文件不存在 → 全史;符号在退市表 →
+首拉后<strong>永久冻结</strong>(历史不再变,零后续开销);在市 → 从 <code>max(已存日期) − 7 天</code>
+增量拉,并<strong>校验重叠窗口</strong>:EODHD 每逢新除权除息会<strong>回溯重述全历史</strong>的
+close/adjusted_close,朴素追加会让一个文件混两套复权基准——重叠行与本地一致才追加,不一致自动整票重拉
+(manifest 记 <code>mode: full-basis-change</code>)。刷新节奏由 checkpoint key 里的时间戳限界:
+EOD/日内最多每日一次、事件表/情绪最多每月一次。<code>--only AAPL,MSFT</code> 可定向重拉。
+实测:已归档的票重跑显示 <code>incremental +0 rows</code>,退市票显示 <code>frozen skipped</code>,
+credits 消耗仅重叠窗口一笔。</p>
+<p>另一个实测性质:预算校准读 <code>/api/user</code> 的<strong>账户级</strong>计数,本地与 fornax
+两个进程共享同一预算视图,合计不会超日额度。日内(t0)每周重跑一次即可前向累积。</p>
 
 <h2 id="s4">§4 raw → clean 分层:现状(as-is)与约定(to-be)</h2>
 <h3>现状梳理(读码结论,2026-07-05)</h3>
@@ -159,7 +168,10 @@ $29.99;US PEAD / 新闻情绪两条线跑出双闸判决后再决定续否。注
     (<code>DataSource.fetch_bars</code>);同一 adapter 应能从 L0 重放(网络与 L0 同 shape)。</li>
 <li><strong>L2 才做清洗与掩码</strong>(<code>clean_panel</code>、PIT、幸存者),产物必须内容寻址
     (<code>build_artifact</code>),manifest 里写上游来源。</li>
-<li><strong>研究代码只读 L2(或经 <code>load_bars</code> 读 L1)</strong>,不许直接摸 L0。</li>
+<li><strong>研究代码只读 L2(或经 <code>load_bars</code> 读 L1)</strong>,不许直接摸 L0——
+    <strong>由 <code>tests/test_layer_discipline.py</code> 在 CI 强制</strong>(AST 扫描 L0 路径标记 +
+    <code>quant.data.sources</code> 越层 import;历史遗留脚本进显式 legacy 名单,只许缩不许长——
+    绕层的代价已经付过一次:CN row-pick bug 家族正是老脚本内联读 raw 的产物)。</li>
 <li><strong>修复只向前传播</strong>:发现坏数据 → 定位它属于哪层的责任 → 在那层修 → 重导下游;
     禁止在下游就地打补丁(那是 MO 式混乱的来源)。</li>
 </ol>
