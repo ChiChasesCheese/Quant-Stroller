@@ -59,7 +59,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [x] **~~C5 · FX 横截面短周期反转~~ → 已做,near-miss REJECT(2026-07-05,`research/fx_reversal_e2e.py`)**:G10 vs USD(报价归一,剔 2015 初 SNB CHF 脱钩),多近期输家/空赢家,dollar-neutral。**成本敏感性表**(BACKLOG 要求):**5日版 ~1bp 就死**(0.34→0.13→−0.08→…,换手×成本、和股票反转一样);**10日版在现实 G10 成本 0.5-1bp 下 Sharpe +0.69/+0.53、撑到 ~2bp 才转负**——**确实比股票反转耐成本(印证"FX 价差窄更可信"假设)**,但**全 REJECT 闸**(DSR/PBO,0.53 over 10y 不够显著),不可部署。诚实的 near-miss:方向对(FX 反转 > 股票反转的耐成本性),但过不了反自欺闸。research-log 已记。
 - [x] **~~C8b · 52周高点指数择时~~ → 已做,守门 FAIL(2026-07-05,`research/high52w_timing_e2e.py`)**:SPX 距 252 日高点择时,过闸(near_high_5% Sharpe 0.83 PASS / 10% 0.77 PASS),**但预声明守门 FAIL——最好的 52wh(0.83)打不过纯 MA200 滤波(0.89),edge −0.05**。即距高点就是个(还略差的)慢趋势滤波,不是 distinct 收益 edge。**诚实 nuance**:紧阈值(5%)版**危机降险更快**(covid −2.8% vs MA200 −13.3%、hike2022 −9.6% vs −15.2%),全样本 Sharpe 略低是快速出场代价——**又一个"降险 overlay 而非 alpha"**(macro/VRP 反复出现的跨市场波动率定律)。research-log 已记。**这封闭了离线单信号前沿**:剩余 P0 全 data-gated(真 PEAD 需分析师预期 / 纸面对账续期需 fornax jqdata 刷新 / FX 横截面需 fornax)或已 park(book 尾部管理"need new evidence not tuning")。
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解~~ → 已跑,全 REJECT(2026-07-06,`research/overnight_intraday_e2e.py` + `src/quant/alpha/overnight_intraday.py` + `tests/test_overnight_intraday.py`,分支 `claude/stoic-carson-5zr440`)**:committed OHLC 有 open,可以直接建 `overnight = open/close_{t-1}-1` 和 `intraday = close/open-1`——**basket 层数确证 asymmetry**(ETF overnight Sharpe **+0.81** vs intraday +0.14;US-90 overnight +0.67 vs intraday +0.43),但**转成横截面 L/S 全灭**:3 signal(持续/反转/spread) × 2 universe(16 ETF / 90 US) × 3 lookback × 2 cost × 2 rebal = **72 组全 REJECT**,DSR n_trials=72 全 FAIL。0/72 过 criterion (I.1),corr 虽低(−0.28~+0.10)但 standalone 净 Sharpe 负 → (I.2) 也 fail。best-of-72 是 ETF `intraday_reversal lb=10 monthly 5bps` Sharpe +0.25 / MaxDD −47% / **worst-fold −0.62**;参数漂移剧烈(邻近 lookback dev 361-4672%)。**原因:overnight premium 是 systematic 两段划分(整个 basket 都吃),不是 cross-sectional dispersion——L/S sort 里 long/short 两腿都吃 overnight,净掉了想抽的信号**。REJECT 完整表 `research/rejected/overnight_intraday.md`。重启条件:PIT wide universe(Lou-Polk-Skouras 原文在小盘)或 attention 代理(Google Trends 等),纯价 daily 版已判定。
 
 ### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -140,6 +140,9 @@
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
+
+- **Overnight vs intraday 分解（BACKLOG C4,2026-07-06）**
+  基线 basket 层数确证 overnight/intraday asymmetry(ETF overnight Sharpe **+0.81** vs intraday +0.14),但**转成 cross-sectional L/S 全灭**——3 signal × 2 universe × 3 lookback × 2 cost × 2 rebal = **72 组配置全 REJECT**,DSR n_trials=72 全 FAIL,best-of-72 净 Sharpe +0.25 但 worst-fold −0.62、MaxDD −47%,参数邻近漂移 361-4672%。**根因**:overnight premium 是 systematic 两段划分(整个 basket 都吃的市场 factor),不是 cross-sectional dispersion——L/S 里 long/short 两腿都吃到 overnight,净掉了想抽的信号。committed OHLC 上 daily 版已判定终局。见 `research/rejected/overnight_intraday.md`。**除非**扩到 wide PIT universe(Lou-Polk-Skouras 原文在小盘) 或加 attention 代理(Google Trends/13F 流量),否则纯价 daily overnight/intraday 因子不再做。
 
 ---
 
