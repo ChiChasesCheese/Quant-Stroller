@@ -15,7 +15,15 @@ Designed to run unattended on fornax (borrowed box, ~6.5T free on /home):
   spend estimate is periodically calibrated against the server-side truth
   (``/api/user``.``apiRequests``) so wrong weight guesses cannot blow the cap;
 * ``--loop`` — when the daily budget is exhausted, sleep until the next UTC midnight and
-  continue; a multi-day full archive is one tmux session.
+  continue; a multi-day full archive is one tmux session;
+* **natively incremental** — re-running IS the refresh, no operator judgment involved.
+  What gets fetched is a pure function of the data's own state: file missing -> full
+  history; symbol delisted -> frozen forever after the first pull; otherwise fetch from
+  ``max stored date - 7d`` and **verify the overlap** against stored rows (EODHD
+  restates close/adjusted_close across all history whenever a split/dividend lands —
+  on mismatch the whole series is refetched, so one file never mixes two adjustment
+  bases). Freshness stamps in checkpoint keys bound the refresh cadence: EOD daily,
+  events/sentiments monthly, intraday daily.
 
 Tiers (most perishable first — intraday history is a sliding window, EOD is not):
 
@@ -284,6 +292,19 @@ class Archiver:
         codes = {r["Code"] for r in rows if r.get("Type") in US_EQUITY_TYPES}
         return sorted(codes)
 
+    def us_delisted_set(self) -> set[str]:
+        """Codes whose history is frozen: archive once, never refresh.
+
+        A code present in BOTH lists is treated as listed (relisted names keep
+        refreshing).
+        """
+        listed = {r["Code"] for r in self._symbol_list("US")}
+        return {
+            r["Code"]
+            for r in self._symbol_list("US", delisted=True)
+            if r.get("Type") in US_EQUITY_TYPES and r["Code"] not in listed
+        }
+
     def sp500_current(self, csv_path: Path | None) -> list[str]:
         if csv_path is None or not csv_path.exists():
             log("no sp500 constituents csv — t0 falls back to core ETFs + majors only")
@@ -342,7 +363,43 @@ class Archiver:
         df.to_parquet(path, index=False)
         return len(df)
 
-    def tier_t1_eod(self, limit: int | None) -> None:
+    # Incremental refresh is *data-state-driven*, never judgment-driven: what gets
+    # fetched is a pure function of (file exists?, symbol delisted?, max stored date).
+    # EODHD restates close/adjusted_close across ALL history whenever a new split or
+    # dividend lands, so naive appending would mix two adjustment bases in one file —
+    # every incremental pull therefore re-fetches an OVERLAP_DAYS window and compares
+    # it to the stored rows: match -> append, mismatch -> refetch the full history.
+    OVERLAP_DAYS = 7
+
+    def _refresh_eod(self, exchange: str, code: str, path: Path) -> tuple[int, str]:
+        """Bring one EOD series up to date. Returns (new_rows, mode)."""
+        endpoint, full_params = f"eod/{code}.{exchange}", {"period": "d"}
+        if not path.exists():
+            rows = self._get(endpoint, full_params, WEIGHTS["eod"])
+            return self._rows_to_parquet(rows, path) if rows else 0, "full"
+        stored = pd.read_parquet(path)
+        if stored.empty or "date" not in stored.columns:
+            rows = self._get(endpoint, full_params, WEIGHTS["eod"])
+            return self._rows_to_parquet(rows, path) if rows else 0, "full-rewrite"
+        last = str(stored["date"].max())
+        frm = (pd.Timestamp(last) - pd.Timedelta(days=self.OVERLAP_DAYS)).date().isoformat()
+        rows = self._get(endpoint, {**full_params, "from": frm}, WEIGHTS["eod"])
+        if not rows:
+            return 0, "no-new"
+        fresh = pd.DataFrame(rows)
+        if not _basis_matches(stored[stored["date"] >= frm], fresh[fresh["date"] <= last]):
+            rows = self._get(endpoint, full_params, WEIGHTS["eod"])
+            return self._rows_to_parquet(rows, path) if rows else 0, "full-basis-change"
+        merged = (
+            pd.concat([stored, fresh], ignore_index=True)
+            .drop_duplicates(subset=["date"], keep="last")
+            .sort_values("date")
+        )
+        merged.to_parquet(path, index=False)
+        return int((fresh["date"] > last).sum()), "incremental"
+
+    def tier_t1_eod(self, limit: int | None, only: set[str] | None) -> None:
+        delisted = self.us_delisted_set()
         jobs: list[tuple[str, list[str]]] = [
             ("US", self.us_equity_codes()),
             ("FOREX", [r["Code"] for r in self._symbol_list("FOREX")]),
@@ -350,50 +407,103 @@ class Archiver:
             ("GBOND", [r["Code"] for r in self._symbol_list("GBOND")]),
             ("INDX", [r["Code"] for r in self._symbol_list("INDX")]),
         ]
+        today = f"{datetime.now(tz=UTC):%Y-%m-%d}"
         for exchange, codes in jobs:
-            done_before = len(self.done)
-            for code in codes[:limit]:
-                key = f"eod/{exchange}/{code}"
+            stats = {"frozen": 0, "new_rows": 0, "series": 0, "basis_refetch": 0}
+            for code in _select(codes, limit, only):
+                path = self.raw / "eod" / exchange / f"{_safe(code)}.parquet"
+                frozen = exchange == "US" and code in delisted
+                if frozen and path.exists():  # delisted history never changes
+                    stats["frozen"] += 1
+                    continue
+                key = f"eod/{exchange}/{code}" if frozen else f"eod/{exchange}/{code}/{today}"
                 if key in self.done:
                     continue
-                rows = self._get(f"eod/{code}.{exchange}", {"period": "d"}, WEIGHTS["eod"])
-                path = self.raw / "eod" / exchange / f"{_safe(code)}.parquet"
-                n = self._rows_to_parquet(rows, path) if rows else 0
-                self._finish(key, path if rows else None, {"rows": n})
-            log(f"eod {exchange}: +{len(self.done) - done_before} series this run")
+                n, mode = self._refresh_eod(exchange, code, path)
+                self._finish(key, path if path.exists() else None, {"rows": n, "mode": mode})
+                stats["series"] += 1
+                stats["new_rows"] += n
+                stats["basis_refetch"] += mode == "full-basis-change"
+            log(
+                f"eod {exchange}: {stats['series']} touched, +{stats['new_rows']} rows, "
+                f"{stats['basis_refetch']} basis refetches, {stats['frozen']} frozen skipped"
+            )
 
-    def tier_t2_events(self, limit: int | None) -> None:
+    def tier_t2_events(self, limit: int | None, only: set[str] | None) -> None:
+        """div/splits tables are tiny: refresh = full replace (always self-consistent).
+
+        Listed codes re-pull at most once per month (month-stamped key); delisted
+        histories are frozen after the first pull.
+        """
+        delisted = self.us_delisted_set()
+        month = f"{datetime.now(tz=UTC):%Y-%m}"
         for kind in ("div", "splits"):
             done_before = len(self.done)
-            for code in self.us_equity_codes()[:limit]:
-                key = f"{kind}/US/{code}"
+            for code in _select(self.us_equity_codes(), limit, only):
+                path = self.raw / kind / "US" / f"{_safe(code)}.json"
+                frozen = code in delisted
+                if frozen and path.exists():
+                    continue
+                key = f"{kind}/US/{code}" if frozen else f"{kind}/US/{code}/{month}"
                 if key in self.done:
                     continue
                 rows = self._get(f"{kind}/{code}.US", {"from": "1990-01-01"}, WEIGHTS[kind])
-                path = self.raw / kind / "US" / f"{_safe(code)}.json"
                 if rows:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(json.dumps(rows))
                 self._finish(key, path if rows else None, {"count": len(rows or [])})
             log(f"{kind} US: +{len(self.done) - done_before} this run")
 
-    def tier_t3_sentiments(self, limit: int | None) -> None:
+    def tier_t3_sentiments(self, limit: int | None, only: set[str] | None) -> None:
+        """Daily sentiment rows are append-only facts: incremental from the last
+        stored date, de-duplicated on date, refreshed at most monthly."""
         listed = [r["Code"] for r in self._symbol_list("US") if r.get("Type") == "Common Stock"]
+        month = f"{datetime.now(tz=UTC):%Y-%m}"
         done_before = len(self.done)
-        for code in listed[:limit]:
-            key = f"sentiments/US/{code}"
+        for code in _select(sorted(listed), limit, only):
+            key = f"sentiments/US/{code}/{month}"
             if key in self.done:
                 continue
-            payload = self._get(
-                "sentiments", {"s": f"{code}.US", "from": "2015-01-01"}, WEIGHTS["sentiments"]
-            )
-            rows = (payload or {}).get(f"{code}.US", [])
             path = self.raw / "sentiments" / "US" / f"{_safe(code)}.json"
-            if rows:
+            stored: list[dict[str, Any]] = json.loads(path.read_text()) if path.exists() else []
+            frm = max((r["date"] for r in stored), default="2015-01-01")
+            payload = self._get(
+                "sentiments", {"s": f"{code}.US", "from": frm}, WEIGHTS["sentiments"]
+            )
+            fresh = (payload or {}).get(f"{code}.US", [])
+            merged = {r["date"]: r for r in stored}
+            merged.update({r["date"]: r for r in fresh})
+            if merged:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(json.dumps(rows))
-            self._finish(key, path if rows else None, {"count": len(rows)})
+                path.write_text(json.dumps(sorted(merged.values(), key=lambda r: r["date"])))
+            self._finish(key, path if merged else None, {"count": len(merged)})
         log(f"sentiments US: +{len(self.done) - done_before} this run")
+
+
+def _basis_matches(stored: pd.DataFrame, fresh: pd.DataFrame) -> bool:
+    """True iff the vendor's overlap rows agree with what we stored — i.e. no
+    retroactive adjustment-basis restatement since the last pull."""
+    if stored.empty:
+        return True
+    if fresh.empty:  # vendor lost rows we have -> suspicious -> full refetch
+        return False
+    m = stored.merge(fresh, on="date", suffixes=("_a", "_b"))
+    if len(m) < len(stored):  # a stored date vanished from the vendor's view
+        return False
+    for col in ("close", "adjusted_close"):
+        a, b = f"{col}_a", f"{col}_b"
+        if a in m.columns and b in m.columns:
+            av = pd.to_numeric(m[a], errors="coerce")
+            bv = pd.to_numeric(m[b], errors="coerce")
+            if not ((av - bv).abs() <= av.abs() * 1e-3 + 1e-6).all():
+                return False
+    return True
+
+
+def _select(codes: list[str], limit: int | None, only: set[str] | None) -> list[str]:
+    if only is not None:
+        codes = [c for c in codes if c in only]
+    return codes[:limit]
 
 
 def _safe(code: str) -> str:
@@ -421,8 +531,10 @@ def main() -> None:
     ap.add_argument("--tiers", default="lists,t0,t1,t2,t3")
     ap.add_argument("--budget", type=int, default=90_000, help="daily API-credit cap")
     ap.add_argument("--limit", type=int, default=None, help="cap symbols per job (smoke)")
+    ap.add_argument("--only", default=None, help="comma-separated codes to restrict t1-t3 to")
     ap.add_argument("--loop", action="store_true", help="sleep past daily resets until done")
     args = ap.parse_args()
+    only = {c.strip() for c in args.only.split(",")} if args.only else None
 
     budget = Budget(_load_key(args.env_file), cap=args.budget)
     budget.calibrate()  # start from the server's view of today's spend
@@ -438,11 +550,11 @@ def main() -> None:
                 elif tier == "t0":
                     arch.tier_t0_intraday(args.sp500_csv, args.limit)
                 elif tier == "t1":
-                    arch.tier_t1_eod(args.limit)
+                    arch.tier_t1_eod(args.limit, only)
                 elif tier == "t2":
-                    arch.tier_t2_events(args.limit)
+                    arch.tier_t2_events(args.limit, only)
                 elif tier == "t3":
-                    arch.tier_t3_sentiments(args.limit)
+                    arch.tier_t3_sentiments(args.limit, only)
                 else:
                     sys.exit(f"unknown tier: {tier}")
             log(f"all tiers complete (spent~{budget.spent}); done={len(arch.done)} keys")
