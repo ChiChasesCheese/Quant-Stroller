@@ -1,0 +1,91 @@
+# 更新日志 (Changelog)
+
+这一页是本框架的**单一事实来源变更记录**,面向研究者、工程师与未来的 AI agent:每次有能力
+边界变化(新数据层、新闸门、新 alpha 品类、重大修复)时在此登记,并**链到对应的深度页/概念页**,
+不重复正文。格式借鉴 [Keep a Changelog](https://keepachangelog.com):按发布日期倒序,条目分
+**新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
+
+维护约定(顶级机构惯例):**代码合入 main 的同一个 PR 里更新本页**;条目必须可追溯(链到深度页
+或 `research/BACKLOG.md` / ledger);研究结论(哪些 alpha 活/死)不进这里——那是
+[研究总账](research-log.md) 的职责,本页只记**能力与基础设施**的演进。
+
+---
+
+## 2026-07-06 · 数据层分层 + Alpha 自动化流水线
+
+把数据侧提升到"对账得清、拉得全、分得清层、能自动发现 alpha"的水准。详见
+[数据层分层与 alpha 自动化流水线](deep/data-layer-and-automation.md)。
+
+**新增**
+
+- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/test_layer_discipline.py` AST 扫描,越层即红)。
+  L0 原样留底 → L1 规范化 bars → L2 去幸存者/清洗/PIT 面板;研究/挖矿/部署只读 L2。
+- **EODHD L0 数据湖归档器**(`scripts/eodhd_archive.py`):全球全史 EOD(含退市)+ 日内 + 事件表 +
+  情绪,**原生增量**(重跑即刷新、退市冻结、除权基准校验)、**并发拉取**(实测延迟受限 → 12 线程 +
+  令牌桶限速,US 全史从 ~5 天压到 <1 天)、预算感知(账户级配额校准)。
+- **统一 L2 入口 `quant.data.panel.ohlcv_panels(market)`**:一个分发器跨 US/CN/FX/crypto,
+  挖矿=门禁=部署共享同一去幸存者 universe。US 侧新增 `us_ohlcv_panels`(lake L1 + SP500 PIT 掩码 + clean)。
+- **Alpha 自动生成器**(`quant.alpha.generator`)+ **诚实工厂漏斗**(`research/alpha_factory.py`):
+  14 文献机制族 × 窗口排列组合 + 两两复合(161)∪ 65 个网络搜集的 2026 新因子 → IC 预筛 → vault →
+  双闸门。**反 p-hacking 核心**:Deflated Sharpe 的 `n_trials` 记整池数,为整个搜索付费而非只为幸存者。
+  详见 [qlib 挖矿实验室](deep/qlib-alpha-lab.md) 与 [多重检验](concepts/multiple-testing.md)。
+- **公式编译闸**(`quant.alpha.formulaic`):AST 允许列表 + 负 shift(前视)拒绝 + 安全内建,
+  安全执行网络来源的因子公式。
+- **端到端编排器**(`scripts/alpha_pipeline.py`):archive→stage→mine→sweep→factory→report 全幂等、
+  自适应循环(数据落地时快轮询、追平后指数退避),fornax 常驻 routine。
+- **分阶段报告生成器**(`quant.experiment.report.staged_alpha_report`):账本 → 中文分阶段报告
+  (覆盖/记分板含 cum_trials+dsr_prob/可部署 lead),纯函数、确定性。
+- **策略级 golden e2e + 数据误用不变量 + 跨源换源等价**测试族:钉住"改数据/清洗/换源报表不许悄悄变",
+  分层路标定位到第一个移动的层。
+- **EODHD vs Yahoo 跨源对账**(`scripts/reconcile_eodhd_yahoo.py`):独立第二源,首扫 71 ok/10 warn/9 fail。
+
+**变更**
+
+- 委托基线 `load_us_stock_panels(clean=True)` 与 dashboard/研究路径统一走同一 L2 clean 处理。
+- 记分板/账本持久化 `market` 列,报告可按市场分组。
+
+**修复**
+
+- **MO spinoff 污染**(2007 Kraft / 2008 PMI 幻影 −22%/−70%):从 EODHD adjusted 基准推导修正因子重刻
+  基线(幂等),对账 corr 0.9999。此前 `clean_panel`/`data_quality_gate` 均放行。
+- **factory 跨市场 factor_id 碰撞**:同公式跨市场共用 id + `overwrite=True` 使 crypto 覆盖 CN/US 的
+  vault 面板;改为市场特异 `af_<市场>_<族>_<hash>`。
+- **`_markets` 混合账本误分类**:`str(NaN)="nan"` 当有效值;改 nullable string 回退 exp_id 解析。
+- **股份类别 ticker 漏**:成分表点号(`BRK.B`)vs EODHD 破折号(`BRK-B`),伯克希尔曾掉出 universe;
+  加点号→破折号回退。
+- **DuckDB / CsvBarStore 一致性**:read_bars 归一 UTC/ns;volume 统一 float64(换 store 后端报表不变)。
+
+**关键研究结论**(细节见 [research/BACKLOG.md]):US 因子低相关(0.07)但弱、CN 强但高度冗余(0.91)、
+crypto 强+低相关但 universe 太薄 —— **组合过闸需"够强 × 低相关 × 真 breadth"三要素,三市场各缺一样**,
+均未过 DSR。低相关组合不是免费午餐。
+
+---
+
+## 2026-07-04 · qlib 挖矿实验室 + 统一工件库
+
+微软 qlib 作为隔离的广度引擎装进 `qlib_lab/`(独立 uv 项目,pyqlib 重依赖永不入主环境),
+survivors 经 `quant.vault`(factor/strategy/book 三层)回主漏斗过门禁。详见
+[qlib 挖矿实验室与首轮诚实结果](deep/qlib-alpha-lab.md)。首轮:vol 家族全窗口存活,但 74 只宽度上
+P(real)≤0.74 诚实 REJECT —— 立项 P3 千名面板。
+
+## 2026-06-29 · A股数据层 + 远程 fornax 架构
+
+`CNStockSource` 读 fornax jqdata(后复权/去 paused/PIT 指数成分)+ `MarketStructure`
+(T+1 / 涨跌停 / 无做空)construct 钩子。解锁此前全部 data-gated 的横截面/基本面题。详见
+[A股接入与市场结构](concepts/architecture-and-data-flow.md) 与 `research/BACKLOG.md`。
+
+## 2026-06-28 · 宏观数据层 + 日内(1min)能力
+
+- 宏观:源无关 `quant.data.macro`(收益率曲线/VIX/DXY/信用),用于仓位 sizing 而非牛熊择时。见
+  [宏观状态与仓位管理](concepts/macro-regime-and-sizing.md)。
+- 日内:`EODHDIntradaySource` + `IntradayStore` + 会话感知回测 + bar 级滑点。两道墙=样本饥饿 + 成本墙。
+
+## 更早 · 双闸门与风险层地基
+
+- **双回测闸门**:`VectorEngine`(purged-CV/DSR/PBO 统计闸)AND `NautilusEngine`(执行真实性),
+  `quant.experiment.promote` 编码"confirmed = research AND execution"。见
+  [为什么回测会撒谎](concepts/why-backtests-lie.md)、[两道闸门](architecture/vs-mainstream.md)。
+- **Citadel 风险层 F1–F5**:风险模型 + 归因 + 容量/衰减 + 中性化。见
+  [Citadel 风险层接缝](architecture/risk-layer.md)。
+
+[research/BACKLOG.md]: https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/BACKLOG.md
