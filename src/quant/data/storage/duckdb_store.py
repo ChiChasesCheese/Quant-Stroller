@@ -82,7 +82,13 @@ class DuckDBStore:
             query += " AND ts <= ?"
             params.append(end)
         query += " ORDER BY ts"
-        return self._con.execute(query, params).df()
+        df = self._con.execute(query, params).df()
+        if not df.empty:
+            # DuckDB hands TIMESTAMPTZ back in the local session tz at µs precision;
+            # normalize to the repo-wide bars convention (tz-aware UTC, ns) so a store
+            # swap can never change what downstream code sees (coverage() already does).
+            df["ts"] = pd.to_datetime(df["ts"], utc=True).astype("datetime64[ns, UTC]")
+        return df
 
     def coverage(self, symbol: Symbol, timeframe: str) -> tuple[datetime | None, datetime | None]:
         """Earliest and latest stored ts for (symbol, timeframe); (None, None) if empty.

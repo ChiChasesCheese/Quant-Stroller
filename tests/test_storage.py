@@ -37,6 +37,39 @@ def test_duckdb_roundtrip(tmp_path) -> None:  # type: ignore[no-untyped-def]
     store.close()
 
 
+def test_duckdb_read_bars_ts_is_utc(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """DuckDB returns TIMESTAMPTZ in the *session-local* tz; read_bars must hand back
+    the repo-wide convention (tz-aware UTC, like every other store) so a store swap
+    can never change what a backtest sees. coverage() already normalizes — this pins
+    the same contract for the bars themselves."""
+    store = DuckDBStore(path=tmp_path / "utc.duckdb")
+    sym = Symbol.parse("us.stock.AAPL")
+    store.write_bars(sym, "1d", _sample_df())
+    ts = store.read_bars(sym, "1d")["ts"]
+    assert str(ts.dt.tz) == "UTC"
+    assert ts.tolist() == list(pd.date_range("2024-01-02", periods=3, freq="D", tz="UTC"))
+    store.close()
+
+
+def test_stores_agree_on_bar_dtypes(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The same bars read back from any store must carry identical dtypes — ts as
+    tz-aware UTC ns, volume as float64 (crypto volumes are fractional, so float is
+    the canonical; equity CSVs otherwise infer int64 and a store swap changes the
+    frame). Pinned by the strategy-level equivalence test in
+    test_strategy_golden_e2e.py; this is the unit-level statement."""
+    sym = Symbol.parse("us.stock.AAPL")
+    src = _sample_df()
+    src["volume"] = [1000, 1100, 1200]  # int-inferred, like a committed equity CSV
+    csv_store = CsvBarStore(root=tmp_path / "csv")
+    duck = DuckDBStore(path=tmp_path / "d.duckdb")
+    csv_store.write_bars(sym, "1d", src)
+    duck.write_bars(sym, "1d", src)
+    a, b = csv_store.read_bars(sym, "1d"), duck.read_bars(sym, "1d")
+    pd.testing.assert_frame_equal(a, b)
+    assert a["volume"].dtype == "float64"
+    duck.close()
+
+
 def test_duckdb_time_window(tmp_path) -> None:  # type: ignore[no-untyped-def]
     store = DuckDBStore(path=tmp_path / "t.duckdb")
     sym = Symbol.parse("us.stock.AAPL")
