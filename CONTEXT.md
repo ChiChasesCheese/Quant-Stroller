@@ -94,6 +94,32 @@ research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:
 未过闸但机制可信、值得追加验证的强信号(内部行话,如 guidance PEAD×动量)。
 _Avoid_: 把 lead 当 confirmed 部署
 
+### 风险与归因
+
+**factor(风险因子/共同因子)**:
+度量个股**共同运动**的暴露维度(momentum/beta/size/行业…)。主张的是**解释方差**,
+不主张预测;押它赚到的钱是 beta/风格,不是 alpha。同一个数学对象(如动量)可以
+既当 alpha 候选(进闸门)又当风险因子(进暴露矩阵)——**角色由消费它的层命名**。
+_Avoid_: 用裸词"因子"指 alpha 候选(挖矿语境的"因子"是 qlib/业界惯用语,容忍于
+vault/挖矿上下文,但一到闸门/ledger/记分板一律叫 alpha);新代码用 Factor 命名
+alpha 侧对象(遗留的 `alpha/base.Factor` ABC 除外,它是 alpha 信号的计算接口)
+
+**specific / idio(特异收益)**:
+r = B·f + ε 的 ε——刨掉全部**已建模**因子后剩余的个股收益。specific 是相对于
+模型的:因子集越全,它越接近纯个股 alpha。pod 模式要赚、要提纯的就是它。
+_Avoid_: 把"specific 大"当"选股能力强"(模型因子不全时 specific 里混着未建模的共同运动)
+
+**factor share(因子 PnL 占比)**:
+book 的 factor PnL 累计和 ÷ total PnL 累计和。中性化 book 的**验收指标**(应≈0)。
+_Avoid_: 把它读成模型解释力——两个 R² 之辨:模型横截面 R² 越高越好(尺子越全),
+book 对因子的 R²(≈factor share)才是要压到 0 的(见 `docs/diary/2026-07-07.md`)
+
+**中性化(neutralize)**:
+把 book 权重投影到因子暴露的正交补(B'w=0),洗掉共同因子暴露、保留 specific。
+**只提纯、不产生 alpha**。
+_Avoid_: "全中性化然后抓 alpha"(没有真选股 edge 的 book,中性化之后=零;不被补偿
+且可廉价对冲的暴露才中性化,"本身即论点"的暴露如微盘 size 显式保留+衰减监控)
+
 ### 市场与执行
 
 **Symbol**:
