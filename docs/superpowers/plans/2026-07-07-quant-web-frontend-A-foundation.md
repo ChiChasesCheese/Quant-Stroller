@@ -67,13 +67,13 @@ Pure rename fixing the wrong-direction dependency (`quant.web` must not import `
 **Interfaces:**
 - Produces: module `quant.reports` exposing `factor_lab(close, *, volume=None, fit="ols", lookback=252) -> dict[str, object]`, `ensemble_lab`, `sma_backtest`, `momentum_ls_book`, `reversal_ls_book`, `vault_factor_table`, `vault_strategy_table`, `vault_equity_curves`, `data_health_table` — identical signatures to the old `quant.app.views`.
 
-- [ ] **Step 1: Move the file with git**
+- [x] **Step 1: Move the file with git**
 
 ```bash
 git mv src/quant/app/views.py src/quant/reports.py
 ```
 
-- [ ] **Step 2: Rewrite the importers**
+- [x] **Step 2: Rewrite the importers**
 
 Update every import site from `quant.app.views` to `quant.reports`:
 
@@ -89,12 +89,12 @@ Then edit each hit. Exact edits:
 - `tests/test_dashboard.py`: update the docstring reference `quant.app.views` → `quant.reports`.
 - `tests/test_health.py`: `from quant.app.views import data_health_table` → `from quant.reports import data_health_table`.
 
-- [ ] **Step 3: Verify no stale references remain**
+- [x] **Step 3: Verify no stale references remain**
 
 Run: `grep -rn 'quant\.app\.views\|app\.views' src/ tests/`
 Expected: no output (empty).
 
-- [ ] **Step 4: Run the affected tests + full suite**
+- [x] **Step 4: Run the affected tests + full suite**
 
 Run: `uv run pytest tests/test_app_views.py tests/test_vault_views.py tests/test_dashboard.py tests/test_health.py -q`
 Expected: PASS.
@@ -102,7 +102,7 @@ Expected: PASS.
 Run: `uv run pytest -q && uv run ruff check . && uv run mypy src`
 Expected: all green (no logic changed, so parity is exact).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A
@@ -125,7 +125,7 @@ git commit -m "refactor: move quant.app.views -> quant.reports (UI-agnostic repo
   - `frame_to_series(df: pd.DataFrame) -> dict[str, object]` → `{"index": list[str], "series": dict[str, list[float | None]]}`. `index` are ISO date strings (`YYYY-MM-DD`); NaN cells become `None`.
   - `matrix_to_heatmap(df: pd.DataFrame) -> dict[str, object]` → `{"labels": list[str], "matrix": list[list[float]]}` (square matrix from `df.columns` × rows).
 
-- [ ] **Step 1: Add the `[web]` extra to pyproject.toml**
+- [x] **Step 1: Add the `[web]` extra to pyproject.toml**
 
 Under `[project.optional-dependencies]` add:
 
@@ -141,7 +141,7 @@ Ensure the package is discoverable (the repo already packages `quant.*`; if ther
 Run: `uv sync --extra web`
 Expected: resolves and installs fastapi + uvicorn into the project venv.
 
-- [ ] **Step 2: Write the failing serialization test**
+- [x] **Step 2: Write the failing serialization test**
 
 Create `tests/web/__init__.py` (empty) and `tests/web/test_serialize.py`:
 
@@ -187,12 +187,12 @@ def test_matrix_to_heatmap_is_square_and_labeled() -> None:
     assert out["matrix"] == [[1.0, 0.2], [0.2, 1.0]]
 ```
 
-- [ ] **Step 3: Run to verify failure**
+- [x] **Step 3: Run to verify failure**
 
 Run: `uv run pytest tests/web/test_serialize.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web'`.
 
-- [ ] **Step 4: Implement serialize.py**
+- [x] **Step 4: Implement serialize.py**
 
 Create `src/quant/web/__init__.py` (empty). Create `src/quant/web/serialize.py`:
 
@@ -235,7 +235,7 @@ def matrix_to_heatmap(df: pd.DataFrame) -> dict[str, object]:
     }
 ```
 
-- [ ] **Step 5: Run to verify pass + lint/type**
+- [x] **Step 5: Run to verify pass + lint/type**
 
 Run: `uv run pytest tests/web/test_serialize.py -q`
 Expected: PASS (3 passed).
@@ -243,7 +243,7 @@ Expected: PASS (3 passed).
 Run: `uv run ruff format src/quant/web tests/web && uv run ruff check src/quant/web tests/web && uv run mypy src/quant/web`
 Expected: green.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add pyproject.toml uv.lock src/quant/web/__init__.py src/quant/web/serialize.py tests/web/
@@ -269,7 +269,7 @@ Define the typed wire contract for the factor-lab report. This is what becomes t
   - `Transient`: `name: str`, `oos_explained: float`, `baseline: float`
   - `FactorLabResponse`: `n_names: int`, `start: str`, `end: str`, `factor_names: list[str]`, `summary: FactorSummary`, `deployability: Deployability`, `decay_gate: str`, `attribution_cum: SeriesFrame`, `by_factor: SeriesFrame`, `factor_cov: Heatmap`, `transient: Transient | None`
 
-- [ ] **Step 1: Write the failing schema test**
+- [x] **Step 1: Write the failing schema test**
 
 Create `tests/web/test_schemas.py`:
 
@@ -306,12 +306,12 @@ def test_factor_lab_response_round_trips() -> None:
     assert resp.transient is None
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/web/test_schemas.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web.schemas'`.
 
-- [ ] **Step 3: Implement schemas.py**
+- [x] **Step 3: Implement schemas.py**
 
 Create `src/quant/web/schemas.py`:
 
@@ -371,7 +371,7 @@ class FactorLabResponse(BaseModel):
     transient: Transient | None
 ```
 
-- [ ] **Step 4: Run to verify pass + type**
+- [x] **Step 4: Run to verify pass + type**
 
 Run: `uv run pytest tests/web/test_schemas.py -q`
 Expected: PASS (2 passed).
@@ -379,7 +379,7 @@ Expected: PASS (2 passed).
 Run: `uv run mypy src/quant/web && uv run ruff check src/quant/web`
 Expected: green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/quant/web/schemas.py tests/web/test_schemas.py
@@ -399,7 +399,7 @@ Cache the committed baseline once per process (replacing Streamlit's `@st.cache_
 **Interfaces:**
 - Produces: `get_baseline() -> dict[str, pd.DataFrame]` — returns panels with at least `"close"` and `"volume"` keys, cached (same object on repeat calls). Backed by `quant.data.baseline.load_us_stock_panels`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/web/test_deps.py`:
 
@@ -429,12 +429,12 @@ def test_get_baseline_is_cached() -> None:
     assert first is second  # cached object, not recomputed
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/web/test_deps.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web.deps'`.
 
-- [ ] **Step 3: Implement deps.py**
+- [x] **Step 3: Implement deps.py**
 
 Create `src/quant/web/deps.py`:
 
@@ -461,7 +461,7 @@ def get_baseline() -> dict[str, pd.DataFrame]:
     return load_us_stock_panels()
 ```
 
-- [ ] **Step 4: Run to verify pass**
+- [x] **Step 4: Run to verify pass**
 
 Run: `uv run pytest tests/web/test_deps.py -q`
 Expected: PASS (2 passed).
@@ -469,7 +469,7 @@ Expected: PASS (2 passed).
 Run: `uv run mypy src/quant/web && uv run ruff check src/quant/web`
 Expected: green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/quant/web/deps.py tests/web/test_deps.py
@@ -493,7 +493,7 @@ Wire the endpoint that calls `quant.reports.factor_lab`, serializes via Task 2 i
   - `router` (APIRouter) with `GET /factor-lab?fit=&lookback=` → `FactorLabResponse`
   - `create_app() -> FastAPI` and module-level `app` (in `app.py`); endpoint path `GET /api/reports/factor-lab`
 
-- [ ] **Step 1: Write the failing API test**
+- [x] **Step 1: Write the failing API test**
 
 Create `tests/web/test_reports_api.py`:
 
@@ -530,12 +530,12 @@ def test_factor_lab_rejects_bad_fit() -> None:
     assert resp.status_code == 422  # Literal validation
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `uv run pytest tests/web/test_reports_api.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web.app'`.
 
-- [ ] **Step 3: Implement the router**
+- [x] **Step 3: Implement the router**
 
 Create `src/quant/web/routers/__init__.py` (empty). Create `src/quant/web/routers/reports.py`:
 
@@ -624,7 +624,7 @@ def factor_lab_report(
     return build_factor_lab_response(lab)
 ```
 
-- [ ] **Step 4: Implement the app factory**
+- [x] **Step 4: Implement the app factory**
 
 Create `src/quant/web/app.py`:
 
@@ -675,7 +675,7 @@ def create_app() -> FastAPI:
 app = create_app()
 ```
 
-- [ ] **Step 5: Run to verify pass + lint/type + full suite**
+- [x] **Step 5: Run to verify pass + lint/type + full suite**
 
 Run: `uv run pytest tests/web/test_reports_api.py -q`
 Expected: PASS (2 passed).
@@ -686,12 +686,12 @@ Expected: green.
 Run: `uv run pytest -q`
 Expected: whole suite green.
 
-- [ ] **Step 6: Smoke the live server manually (optional but recommended)**
+- [x] **Step 6: Smoke the live server manually (optional but recommended)**
 
 Run: `uv run uvicorn quant.web.app:app --port 8000 &` then `curl -s localhost:8000/api/reports/factor-lab?fit=gls | head -c 300` then `curl -s localhost:8000/openapi.json | head -c 200`; kill the server.
 Expected: JSON payload + an OpenAPI document.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/quant/web/routers/ src/quant/web/app.py tests/web/test_reports_api.py
@@ -712,7 +712,7 @@ Vite React-TS app, QueryClientProvider, generated types from the live OpenAPI, a
 **Interfaces:**
 - Produces: `apiClient` (openapi-fetch client over generated `paths`); `factorLabQueryOptions(params) -> queryOptions` returning typed `FactorLabResponse`. Frontend type `FactorLabResponse = paths["/api/reports/factor-lab"]["get"]["responses"]["200"]["content"]["application/json"]`.
 
-- [ ] **Step 1: Scaffold the Vite React-TS app**
+- [x] **Step 1: Scaffold the Vite React-TS app**
 
 Run:
 ```bash
@@ -843,12 +843,12 @@ Create `frontend/src/test-setup.ts`:
 import "@testing-library/jest-dom/vitest";
 ```
 
-- [ ] **Step 2: Install deps**
+- [x] **Step 2: Install deps**
 
 Run: `cd frontend && npm install`
 Expected: `node_modules/` populated, no peer errors that block install.
 
-- [ ] **Step 3: Generate the API types from the live schema**
+- [x] **Step 3: Generate the API types from the live schema**
 
 Create `scripts/gen_web_types.sh` (repo root):
 ```bash
@@ -864,7 +864,7 @@ rm -f openapi.json
 Run: `chmod +x scripts/gen_web_types.sh && ./scripts/gen_web_types.sh`
 Expected: writes `frontend/src/api/schema.d.ts` containing a `paths` interface with `/api/reports/factor-lab`.
 
-- [ ] **Step 4: Write the typed API client**
+- [x] **Step 4: Write the typed API client**
 
 Create `frontend/src/api/client.ts`:
 ```typescript
@@ -897,7 +897,7 @@ The app shell (`App.tsx`) and entrypoint (`main.tsx`) reference `FactorLabPage`,
 does not exist until Task 8 — so they are created in Task 8 (their full code lives there),
 keeping Task 6 self-contained and compilable. Task 6 commits only scaffold + client + types.
 
-- [ ] **Step 5: Commit the scaffold (config + client + generated types only)**
+- [x] **Step 5: Commit the scaffold (config + client + generated types only)**
 
 ```bash
 git add frontend/package.json frontend/package-lock.json frontend/tsconfig*.json \
@@ -924,7 +924,7 @@ The reusable primitives every report composes. Each is a pure, prop-driven compo
   - `ParamControls({ fit, lookback, onFit, onLookback })`
   - `DataTable({ columns, rows })`
 
-- [ ] **Step 1: Write failing component tests**
+- [x] **Step 1: Write failing component tests**
 
 Create `frontend/src/components/MetricCard.test.tsx`:
 ```typescript
@@ -962,12 +962,12 @@ test("renders without crashing given a frame", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `cd frontend && npm run test`
 Expected: FAIL — modules not found.
 
-- [ ] **Step 3: Implement the components**
+- [x] **Step 3: Implement the components**
 
 Create `frontend/src/components/MetricCard.tsx`:
 ```typescript
@@ -1141,12 +1141,12 @@ export function ParamControls({
 }
 ```
 
-- [ ] **Step 4: Run to verify pass**
+- [x] **Step 4: Run to verify pass**
 
 Run: `cd frontend && npm run test`
 Expected: PASS (3 test files green).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/
@@ -1167,7 +1167,7 @@ Compose the page: param controls drive a TanStack Query whose key includes the p
 - Consumes: `factorLabQueryOptions`, `FactorLabResponse`, `Fit` from `../../api/client`; the Task 7 components.
 - Produces: `FactorLabPage()` default research page.
 
-- [ ] **Step 1: Write the failing page test (mock the query hook)**
+- [x] **Step 1: Write the failing page test (mock the query hook)**
 
 Create `frontend/src/reports/factor-lab/FactorLabPage.test.tsx`:
 ```typescript
@@ -1210,12 +1210,12 @@ test("renders header metrics from the query result", async () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `cd frontend && npm run test -- FactorLabPage`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement the page**
+- [x] **Step 3: Implement the page**
 
 Create `frontend/src/reports/factor-lab/FactorLabPage.tsx`:
 ```typescript
@@ -1290,7 +1290,7 @@ export function FactorLabPage() {
 }
 ```
 
-- [ ] **Step 4: Add the app shell and entrypoint**
+- [x] **Step 4: Add the app shell and entrypoint**
 
 Create `frontend/src/App.tsx`:
 ```typescript
@@ -1340,7 +1340,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 );
 ```
 
-- [ ] **Step 5: Run tests + typecheck + build**
+- [x] **Step 5: Run tests + typecheck + build**
 
 Run: `cd frontend && npm run test`
 Expected: PASS (all test files).
@@ -1348,13 +1348,13 @@ Expected: PASS (all test files).
 Run: `cd frontend && npm run build`
 Expected: `tsc -b` clean, `vite build` writes `dist/`.
 
-- [ ] **Step 6: Full-stack smoke (manual)**
+- [x] **Step 6: Full-stack smoke (manual)**
 
 Terminal 1: `uv run uvicorn quant.web.app:app --port 8000`
 Terminal 2: `cd frontend && npm run dev`
 Open `http://localhost:5173/reports/factor-lab`; change fit/lookback and confirm the charts refetch/re-render without a full-page reload.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/src/reports/ frontend/src/App.tsx frontend/src/main.tsx
@@ -1374,12 +1374,12 @@ Make it deployable to fornax and keep the type contract enforced; document the c
 
 **Interfaces:** none (operational).
 
-- [ ] **Step 1: Contract check — assert types are in sync**
+- [x] **Step 1: Contract check — assert types are in sync**
 
 Run: `./scripts/gen_web_types.sh && git diff --exit-code frontend/src/api/schema.d.ts`
 Expected: exit 0 (no drift). If it fails, the committed types are stale — commit the regenerated file. (This is the exact command CI runs.)
 
-- [ ] **Step 2: Write the fornax deploy helper**
+- [x] **Step 2: Write the fornax deploy helper**
 
 Create `scripts/fornax_web` (repo root):
 ```bash
@@ -1417,7 +1417,7 @@ Run: `chmod +x scripts/fornax_web`
 
 Note: this assumes uv is bootstrapped on fornax at `~/workspace/zc/bin/uv` (one-time: install the standalone binary with `UV_INSTALL_DIR=~/workspace/zc/bin`). Do not run the deploy as part of tests.
 
-- [ ] **Step 3: Ensure gitignore covers frontend artifacts**
+- [x] **Step 3: Ensure gitignore covers frontend artifacts**
 
 Confirm `.gitignore` (repo root or `frontend/.gitignore`) ignores `frontend/node_modules/` and `frontend/dist/`. `frontend/.gitignore` from Task 6 covers this; if the repo root `.gitignore` is preferred, add:
 ```
@@ -1425,7 +1425,7 @@ frontend/node_modules/
 frontend/dist/
 ```
 
-- [ ] **Step 4: Document the commands in CLAUDE.md**
+- [x] **Step 4: Document the commands in CLAUDE.md**
 
 Add a block under the `## Commands` section of `CLAUDE.md`:
 ```markdown
@@ -1437,7 +1437,7 @@ cd frontend && npm install && npm run dev            # frontend at :5173 (proxie
 ./scripts/fornax_web                                 # deploy to fornax; access via ssh -L 8000:localhost:8000 chi-chenheng
 ```
 
-- [ ] **Step 5: Final full gate**
+- [x] **Step 5: Final full gate**
 
 Run: `uv run pytest -q && uv run ruff check . && uv run mypy src && ./scripts/gen_web_types.sh && git diff --exit-code frontend/src/api/schema.d.ts`
 Expected: all green, no type drift.
@@ -1445,7 +1445,7 @@ Expected: all green, no type drift.
 Run: `cd frontend && npm run test && npm run build`
 Expected: green.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/fornax_web scripts/gen_web_types.sh .gitignore CLAUDE.md
