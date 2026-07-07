@@ -73,7 +73,7 @@ nav:
           - 参数、超参与过拟合的边界: deep/parameters-and-hyperopt.md
           - 慢定方向+快做日内: deep/slow-fast-layering.md
           - 因子、风险,与只押特异赌注: deep/factor-risk-and-idiosyncratic-alpha.md
-          - qlib 挖矿实验室与首轮诚实结果: deep/qlib-alpha-lab.md
+          - qlib 挖矿实验室与诚实结果全览: deep/qlib-alpha-lab.md
           - 数据层分层与 alpha 自动化流水线: deep/data-layer-and-automation.md
       - 100 个量化方向:
           - 总览: catalog/index.md
@@ -135,3 +135,7 @@ plugins:
   - search:
       lang: [zh, en]
   - drawio   # render committed .drawio sources natively: ![alt](path.drawio)
+
+# 构建时把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)
+hooks:
+  - mkdocs_hooks/research_reports.py
