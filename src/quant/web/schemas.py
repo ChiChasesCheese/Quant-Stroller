@@ -37,6 +37,7 @@ class Transient(BaseModel):
     baseline: float
 
 
+<<<<<<< HEAD
 class DatasetInfo(BaseModel):
     """One explorable dataset and whether this host can actually serve it."""
 
@@ -75,6 +76,14 @@ class BarsJsonResponse(BaseModel):
     symbol: str
     timeframe: str
     bars: list[Bar]
+
+
+class MacroResponse(BaseModel):
+    """The 宏观层 payload: catalog choices + the selected-series panel + term spread."""
+
+    available: list[str]
+    panel: SeriesFrame
+    term_spread: SeriesFrame | None
 
 
 class FactorLabResponse(BaseModel):

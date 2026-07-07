@@ -72,3 +72,20 @@ export function barsJsonQueryOptions(params: { symbol: string; start?: string; e
     },
   });
 }
+
+export type MacroResponse =
+  paths["/api/reports/macro"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function macroQueryOptions(params: { series: string[] }) {
+  const series = params.series.join(",");
+  return queryOptions({
+    queryKey: ["macro", series] as const,
+    queryFn: async (): Promise<MacroResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macro", {
+        params: { query: { series } },
+      });
+      if (error) throw new Error("macro request failed");
+      return data;
+    },
+  });
+}
