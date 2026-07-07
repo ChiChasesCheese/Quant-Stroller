@@ -198,7 +198,18 @@ def scoreboard_cmd(ledger: str) -> None:
         click.echo(f"No experiments in {ledger}")
         return
     sb = scoreboard(df)
-    click.echo(sb.to_string(index=False, float_format=lambda x: f"{x:+.2f}"))
+    # 按策略栈层分段:三层的 PASS 语义不同(alpha=DSR vs 0 / overlay=vs 裸 benchmark /
+    # book=组合质量),永不同榜——overlay 的 beta+风控 Sharpe 不再冒充最强 alpha。
+    titles = {
+        "alpha": "alpha(选股/择时信号)",
+        "overlay": "overlay(风险/仓位覆盖 — PASS≠alpha,该比裸 benchmark)",
+        "book": "book(组合层)",
+    }
+    for stack, grp in sb.groupby("stack", sort=False):
+        click.echo(f"\n== {titles.get(str(stack), str(stack))} ==")
+        click.echo(
+            grp.drop(columns="stack").to_string(index=False, float_format=lambda x: f"{x:+.2f}")
+        )
     n_pass = int((sb["verdict"] == "PASS").sum())
     click.echo(
         f"\n{int(sb['n_runs'].sum())} runs / {len(sb)} families -> "

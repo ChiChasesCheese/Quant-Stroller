@@ -99,6 +99,7 @@ nav:
       - G10 FX value: ideas/fx-value.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
+      - 领域模型(两条分层轴): concepts/domain-model.md
       - 术语表: reference/glossary.md
       - 交易 101(零基础): concepts/trading-101.md
       - 架构与数据流(概念版): concepts/architecture-and-data-flow.md
