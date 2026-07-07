@@ -11,6 +11,19 @@
 
 ---
 
+## 2026-07-07 · 领域模型显性化:策略栈(stack)维度 + 规范语汇
+
+**新增**
+
+- **策略栈维度**:ledger 每行新增 `stack ∈ {alpha, overlay, book}`(`run_experiment(stack=)`,
+  不传按 family 名回填);`quant scoreboard` 按层分段呈现——**overlay 的 beta+风控 Sharpe
+  从此不和横截面 alpha 同榜**(2026-07-07 混层事故驱动)。设计权衡见
+  `docs/adr/0001-strategy-stack-not-layer.md`(单一 ledger 加维度而非拆库;命名避开已被
+  数据分层占用的 "layer")。
+- **规范语汇**:仓库根新增 `CONTEXT.md`(canonical 术语表,每词带 _Avoid_);新概念页
+  [领域模型(两条分层轴)](concepts/domain-model.md) 讲清数据分层 L0/L1/L2 与策略栈
+  alpha/overlay/book 的正交关系、三层各自"该问的问题"、family 命名卫生。
+
 ## 2026-07-07 · 解耦 alpha 设计与测试队列 + 生成器全量扩充
 
 **新增**

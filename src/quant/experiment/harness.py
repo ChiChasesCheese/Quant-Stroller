@@ -67,8 +67,15 @@ def run_experiment(
     declared_mode: TradeMode | None = None,
     hedge_cols: Sequence[str] = (),
     use_ledger_trials: bool = True,
+    stack: str | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
+    # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
+    # 还是组合拼装。不传则按 family 名回填(legacy 兼容)。scoreboard 按层分组呈现,
+    # overlay 的 beta+风控 Sharpe 从此不和横截面 alpha 同榜。取值见 ledger.STACKS / ADR-0001。
+    if stack is not None and stack not in ledger.STACKS:
+        raise ValueError(f"stack must be one of {ledger.STACKS}, got {stack!r}")
+    stack = stack or ledger.infer_stack(family)
     # annualization: an explicit periods_per_year wins; else derive it from the named market's
     # trading calendar (crypto 365 / FX 252 / A-share ≈243 / US ≈252); else fall back to 252.
     if periods_per_year is None:
@@ -165,6 +172,7 @@ def run_experiment(
         {
             "exp_id": exp_id,
             "family": family,
+            "stack": stack,
             "market": str(market) if market else "",
             "verdict": verdict,
             "sharpe": float(sharpe),

@@ -78,6 +78,40 @@ def family_history(
     return prior, sr_std
 
 
+# 策略栈层(strategy stack)。命名用 ``stack`` 而非 ``layer``——"layer" 在本仓是数据分层
+# (L0/L1/L2)的 canonical 词,一词两义正是 2026-07-07 scoreboard 混层事故的根(macro
+# vol-target overlay 的 PASS 和横截面 alpha 同榜,读成"6 个 alpha 通过")。见 ADR-0001。
+#   alpha   — 选股/择时信号:主张预测性 edge,该问 "DSR vs 零假设"
+#   overlay — 风险/仓位覆盖(vol-target / VRP 降险 / 止损),套在已有 book 上:
+#             该问 "vs 裸 benchmark 的净增益"(DSR PASS 常只是 beta+风控抹平曲线)
+#   book    — 组合层拼装(risk-parity / ERC / 多 sleeve):该问 组合质量 + 尾部
+STACKS: tuple[str, ...] = ("alpha", "overlay", "book")
+
+# family 名前缀 -> stack 的回填映射(legacy 行没有 stack 列;新实验可显式传 stack=)。
+_STACK_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("macro_overlay", "overlay"),
+    ("macro_vol_target", "overlay"),
+    ("mvt_", "overlay"),  # mvt = macro_vol_target 的缩写别名(同一策略,历史命名)
+    ("vrp_", "overlay"),
+    ("risk_parity", "book"),
+    ("erc", "book"),
+    ("multi_asset", "book"),
+    ("ensemble", "book"),
+)
+
+
+def infer_stack(family: str) -> str:
+    """Classify a family name into its strategy-stack level (legacy-row backfill).
+
+    Explicit ``stack=`` at record time always wins; this prefix map only covers the
+    known historical families. Anything unrecognized is ``alpha`` — the default claim
+    an experiment makes (including single-asset timing, which asserts an edge)."""
+    for prefix, stack in _STACK_PREFIXES:
+        if family.startswith(prefix):
+            return stack
+    return "alpha"
+
+
 _GATE_COLS = [
     "gate_data_quality",
     "gate_truncation_invariance",
@@ -125,7 +159,13 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     best["cum_trials"] = cum.reindex(best["family"]).astype(int).to_numpy()
     if "dsr_prob" not in df.columns:
         best["dsr_prob"] = float("nan")
+    # 策略栈层:新行带 stack 列,legacy 行按 family 名回填 —— 三层永不再同榜排序,
+    # overlay 的 beta+风控 Sharpe 不能压在 alpha 头上冒充最强结果。
+    if "stack" not in best.columns:
+        best["stack"] = pd.NA
+    best["stack"] = best["stack"].fillna(best["family"].map(infer_stack))
     cols = [
+        "stack",
         "family",
         "sharpe",
         "verdict",
@@ -136,5 +176,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "n_runs",
     ]
     if "market" in best.columns:  # carry market through when the ledger recorded it
-        cols.insert(1, "market")
-    return best[cols].sort_values("sharpe", ascending=False).reset_index(drop=True)
+        cols.insert(2, "market")
+    best["_stack_order"] = best["stack"].map(list(STACKS).index)
+    out = best.sort_values(["_stack_order", "sharpe"], ascending=[True, False])
+    return out[cols].reset_index(drop=True)

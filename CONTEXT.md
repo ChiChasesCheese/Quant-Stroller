@@ -1,0 +1,116 @@
+# Quant 框架领域语汇(canonical)
+
+本仓唯一的规范术语表:写代码、写文档、起 family 名之前先对齐这里。教学向的大白话解释在
+`docs/reference/glossary.md`(面向零基础读者);本文件是**约定**——一个概念一个词,列出
+该避免的同义词。领域全景页:`docs/concepts/domain-model.md`。
+
+## Language
+
+### 策略栈(strategy stack)
+
+**stack(策略栈层)**:
+一次实验声明自己主张所在的层,取值 `alpha | overlay | book`,记录在 ledger 每行。
+_Avoid_: layer(本仓专指数据分层 L0/L1/L2,一词两义已引发过混层事故)
+
+**alpha(信号层)**:
+主张**预测性 edge** 的选股或择时信号——它说"我知道谁会涨/何时会涨"。单资产择时也是 alpha。
+_Avoid_: 策略(过泛)、因子策略
+
+**overlay(风险覆盖层)**:
+套在已有 book 上的风险/仓位规则(vol-target、VRP 降险、止损)。重塑收益分布、不制造 edge;
+它的 PASS 必须对着"不套 overlay 的裸 benchmark"读,不能和 alpha 同榜。
+_Avoid_: 择时(那是 alpha 的主张)、增强
+
+**book(组合层)**:
+多个 sleeve/信号按风险预算拼装成的可交易组合(如 risk-parity 多资产 book)。
+_Avoid_: portfolio(口语)、组合策略
+
+**sleeve**:
+book 内一条独立的策略分支,有自己的信号与风险预算。
+
+### 数据
+
+**数据分层 L0/L1/L2(data layers)**:
+L0 = vendor 原始归档(只进不改);L1 = 规范 bars(复权、UTC、去重);L2 = 研究面板
+(PIT 掩码、生存者无偏、清洗)。研究/回测只准碰 L1/L2,CI 强制。
+_Avoid_: 用"layer"指策略层(用 stack)
+
+**PIT(point-in-time)**:
+任何值只在其公布日之后可见。指数成员、基本面、业绩预告都按 PIT 对齐,违者即前视。
+_Avoid_: 用当今名单回填历史(生存者偏差)
+
+**bundle**:
+一次实验的数据面板集(`close/high/...` + 声明的非价量面板),由 provider 解析注入。
+
+**数据轴(data axis)**:
+一类经济上独立的数据来源(业绩预告/两融/龙虎榜/期权),以一个 DataProvider 接入。
+
+### alpha 生产
+
+**AlphaDef**:
+声明式 alpha 工件:公式 + `data_requirements` + 市场 + 诚实 N。只声明"要什么数据、做什么
+变换",不含取数与回测方式。
+_Avoid_: 把 alpha 写死在脚本循环里
+
+**DataProvider**:
+按 requirement key(`ohlcv`/`fundamental`/`guidance`/...)供应命名面板的适配器。
+加数据轴 = 加一个 provider,队列零改动。
+
+**测试队列(queue)**:
+数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
+
+### 实验与门禁
+
+**experiment**:
+一次 `run_experiment` 过闸检验,产出一行 ledger。
+
+**family(方向)**:
+多重检验记账的单元——同一研究方向的所有尝试共享一个 family 名,累计 DSR 按它累加。
+**一个方向只准一个名**:别名(`mvt_mom` ≡ `macro_vol_target_momentum`)会让记分板虚增、
+让累计 N 漏记。
+_Avoid_: 同一策略起多个 family 名
+
+**n_trials / cum_trials(诚实 N)**:
+这次/累计为该方向付费的尝试数。DSR 为**整个搜索**付费,不只为幸存者。
+
+**DSR(Deflated Sharpe)**:
+把 Sharpe 按诚实 N 打折后的"是真的概率"。过线 0.95。
+
+**gate / verdict**:
+单项检验(数据质量/截断不变/trade_mode/成本/DSR)/ 汇总判决(PASS/REJECT)。
+**PASS 的语义随 stack 不同**:alpha 的 PASS = 有 edge;overlay 的 PASS ≠ alpha。
+
+**ledger(实验总账)**:
+append-only 的判决记录(每实验一 parquet)。ledger 记**判决**,vault 记**对象**。
+
+**vault(工件库)**:
+因子值/净值曲线等研究对象的持久化存储(parquet + meta)。
+
+**双闸(two gates)**:
+research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:真实
+成交)。`confirmed` = 两者皆真;单过研究闸只是候选。
+
+**lead**:
+未过闸但机制可信、值得追加验证的强信号(内部行话,如 guidance PEAD×动量)。
+_Avoid_: 把 lead 当 confirmed 部署
+
+### 市场与执行
+
+**Symbol**:
+`<market>.<kind>.<code>` 全局键(`us.stock.AAPL`),所有层按 market 前缀路由。
+
+**MarketStructure / trade_mode**:
+市场的结构性约束(T+1/涨跌停/无做空),causal 地钳制 book;`trade_mode` 闸拦下
+在不可做空市场硬塞单股空头的信号。
+
+**construct**:
+信号 → book 的构造钩子(vol-target/降换手),在闸门内与信号一起受前视检验。
+
+**exit overlay(出场覆盖)**:
+持仓级止损/止盈/移动止损,作为权重变换套在横截面 book 上(`xs_exits`)。属 overlay 层。
+
+**cost_profile**:
+每市场三档**实测**单边成本(us 1/3/10、cn 10/20/45 bps),硬约束,不因资金小而放宽。
+
+**breadth(宽度)**:
+横截面里独立下注的标的数;`IR = IC × √Breadth`,信号弱时宽度就是天花板。
