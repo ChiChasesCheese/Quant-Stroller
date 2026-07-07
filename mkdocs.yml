@@ -97,6 +97,9 @@ nav:
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md
       - G10 FX value: ideas/fx-value.md
+  - 日记:
+      - 总览: diary/index.md
+      - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
       - 领域模型(两条分层轴): concepts/domain-model.md
