@@ -88,7 +88,7 @@
 
 > 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](#给执行-agent-的关键教训读题前先内化)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
 
-- [ ] **债券 carry / term premium sleeve(新资产类别,P1)** —— 曲线陡时做多长久期吃 term premium + roll-down。代理:TLT/IEF(或 FRED 收益率曲线斜率,免费,`research/fx_carry_e2e.py` 的 FRED 拉取可复用)。**配置价值在危机响应**:和股票部分相关、危机里通常**正**(避险资金涌入国债 → 利率下行 → 长久期价格大涨)。**但 2022 是反面教材**(利率暴力上行,久期把你割惨,TLT -30%+)→ 必须实测 2022,别只看 2008/2020。属危机里"有时凸有时崩"的中间型,定位卫星。
+- [x] **~~债券 carry / term premium sleeve(新资产类别,P1)~~ → 已做,REJECT(2026-07-07,`research/bond_slope_e2e.py` + `src/quant/alpha/bond_slope.py` + `tests/test_bond_slope.py`)**:曲线陡时做多长久期,`(10y-3m)` 术语差 5 年 z-score 广播到 TLT + IEF 篮子(同信号无单票精选)+ 可选长收益率百分位守门(专治 2020-2021 全时低收益率的 2022 灾难剧本)。**5-fold OOS Sharpe −0.074、最差 fold −0.413、2/5 正 fold、2× 成本更差(−0.117)、参数网格 9 配置全部离 0.5 至少 0.4**;70/30 训练 +0.258 → 测试 **−0.170**(样本内→外崩塌);corr(SPY)=+0.145(过 <0.4 但没意义,standalone 太弱);2022 hike Sharpe −0.51、COVID 2020 −0.80(**信号总是慢**:2022 曲线 7 月才倒挂,TLT 已跌 20%,z-score 在两端都放大损失)。**根因:后 2015 QE 时代术语溢价崩塌 + 斜率信号相对债券价变化太慢**——学术溢价不在这个 regime 里可交易。全 (I)/(II) 无一过。**重试门槛**:跨币种 duration(US vs Bund/JGB)、公司信用 carry(HYG−LQD/OAS)、或宏观增长/通胀 surprise 条件化的 duration(Cochrane-Piazzesi tent);单靠斜率不够。全部明细见 `research/rejected/bond_slope.md`。
 - [ ] **商品 carry sleeve(新资产类别,P2 / data-gated)** —— 做多 backwardation、做空 contango,吃展期收益(roll yield),和现货涨跌相对独立 → **和股/债低相关**(真分散,不是 dollar-neutral 机械低相关)。**数据瓶颈**:需期货曲线(近月/远月或连续合约),raw.githubusercontent 无现成镜像 → data-gated,先解决数据源(或商品 ETF 代理 + 标注代理误差)。
 - [ ] **国际 / EM 股票质量(P2 / data-gated)** —— 高 ROE、低杠杆、稳盈利,但**用 Novy-Marx 毛利润率(毛利/总资产)而非 ROE**(ROE 易被杠杆污染,小盘上实测赌反了,见 `fundamentals_smallcap.py`)。逻辑:美股质量被套利干净,海外/EM 覆盖薄、可能还有残值。需更广 universe(海外股票 EOD)→ data-gated,等多名股票 OHLC 源(类似 C7/C8 解锁路径)。EM 注意 risk-off 里整体被抛售。
 - [ ] **慢定方向 + 快日内分层 overlay(选项 3,中长期 / data-gated)** —— 在现有 TSMOM / FX value sleeve 上挂一个**日内层**:慢层每日输出 `{方向 sign, 风险预算 budget}`,快层只在 `budget` 内、`sign` 方向上做日内信号(**方向围栏**:不准净反向)。机制/文献/落地骨架见 [`docs/deep/slow-fast-layering.md`](../docs/deep/slow-fast-layering.md)(arXiv 2502.04284 / 2112.02944 / 2508.02356;小资金时快信号值得当独立 alpha)。**两个硬约束**:① 日内回测扣真实点差+滑点+2×成本仍为正、过 DSR、fill 不许用未来 tick(日内 lookahead 能让伪策略看起来 Sharpe 5);② intraday 历史深度是真瓶颈(Yahoo 1min 仅近 7 天)→ 依赖下方 R2 intraday 持久化落地后才能前向累积。**先做 R2,再做这个。**
@@ -143,9 +143,11 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Bond duration timing / slope z-score(2026-07-07,`research/rejected/bond_slope.md`)** —— TLT+IEF 篮子上 `(10y-3m)` 5y z-score + 可选长收益率百分位守门,过 `run_experiment` 完整闸门。**basket OOS Sharpe −0.074、9 参数配置全负、2× 成本更差、2022 hike −0.51、COVID 2020 −0.80**。信号相对债券价变化太慢(2022 曲线 7 月才倒挂,TLT 已跌 20%),后 2015 QE 时代术语溢价崩塌。**不再做纯斜率单信号 duration timing**;重试门槛需跨币种 duration / 信用 carry / 宏观条件化 —— 见 rejected note。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-07（bond duration slope 收入 REJECTED；首次建立 2026-06-23，归档前 50 个 agent PR）。_
 
 ---
 
