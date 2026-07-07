@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Stand up a React (Vite+TS) research console served by a FastAPI backend that reuses the tested pure reporting layer with zero business-logic rewrite, delivering the 因子风险实验室 report end-to-end.
+**Goal:** Stand up a React (Vite+TS) research console served by a FastAPI backend that reuses the tested pure reporting module with zero business-logic rewrite, delivering the 因子风险实验室 report end-to-end.
 
-**Architecture:** Three layers, one seam. React (TanStack Query, param-driven refetch) → FastAPI (`src/quant/web/`, `[web]` extra) → `quant.reports` (UI-agnostic pure layer, moved from `quant.app.views`) → committed `market_data/` baseline (offline). Backend/frontend contract kept honest by Pydantic → OpenAPI → generated TS types.
+**Architecture:** Three tiers, one seam. React (TanStack Query, param-driven refetch) → FastAPI (`src/quant/web/`, `[web]` extra) → `quant.reports` (UI-agnostic pure reporting module, moved from `quant.app.views`) → committed `market_data/` baseline (offline). Backend/frontend contract kept honest by Pydantic → OpenAPI → generated TS types.
 
 **Tech Stack:** Python 3.11+, FastAPI, uvicorn, pydantic v2 (backend); Vite + React 18/19 + TypeScript, TanStack Query v5, openapi-typescript + openapi-fetch, Recharts, Vitest + React Testing Library (frontend); uv (both dev + fornax deploy).
 
@@ -16,6 +16,7 @@
 - **mypy is strict** (`disallow_untyped_defs = true`). Every public function in `src/quant/web/` needs full annotations. Gate: `uv run mypy src`.
 - **Tests never hit the network.** All backend tests run on the committed `market_data/` baseline.
 - **`quant.reports` logic is frozen** — the move is a pure rename; do not change any function body.
+- **Canonical naming (`CONTEXT.md`).** `layer` is reserved for the data axis L0/L1/L2; `stack` is the strategy axis alpha/overlay/book. Never name a software tier a "layer" — in code, docstrings, comments, commit messages, and identifiers use **tier** for architecture and **module** for `quant.reports`/`quant.web`. Align any new term to `CONTEXT.md` before writing it.
 - **Frontend lives in `frontend/`** at the repo root with its own `package.json`/lockfile; `frontend/node_modules/` and `frontend/dist/` are gitignored. `frontend/src/api/schema.d.ts` (generated) **is committed** so CI can diff it.
 - **Commit after every task** (each task ends green).
 
@@ -30,7 +31,7 @@
 - `src/quant/web/__init__.py` — package marker.
 - `src/quant/web/serialize.py` — DataFrame → chart-ready JSON helpers (`frame_to_series`, `matrix_to_heatmap`). One responsibility: serialization.
 - `src/quant/web/schemas.py` — Pydantic response models. One responsibility: the wire contract.
-- `src/quant/web/deps.py` — baseline-load cache + data-root seam. One responsibility: data access for the web layer.
+- `src/quant/web/deps.py` — baseline-load cache + data-root seam. One responsibility: data access for the web tier.
 - `src/quant/web/routers/__init__.py`
 - `src/quant/web/routers/reports.py` — `/api/reports/factor-lab` endpoint + `build_factor_lab_response`. One responsibility: report endpoints.
 - `src/quant/web/app.py` — FastAPI factory: CORS, mount router, serve built SPA. One responsibility: app assembly.
@@ -105,7 +106,7 @@ Expected: all green (no logic changed, so parity is exact).
 
 ```bash
 git add -A
-git commit -m "refactor: move quant.app.views -> quant.reports (UI-agnostic reporting layer)"
+git commit -m "refactor: move quant.app.views -> quant.reports (UI-agnostic reporting module)"
 ```
 
 ---
@@ -145,7 +146,7 @@ Expected: resolves and installs fastapi + uvicorn into the project venv.
 Create `tests/web/__init__.py` (empty) and `tests/web/test_serialize.py`:
 
 ```python
-"""Spec for the web serialization layer: DataFrame -> chart-ready JSON."""
+"""Spec for the web serialization module: DataFrame -> chart-ready JSON."""
 
 from __future__ import annotations
 
@@ -198,7 +199,7 @@ Create `src/quant/web/__init__.py` (empty). Create `src/quant/web/serialize.py`:
 ```python
 """Turn ``quant.reports`` DataFrame outputs into chart-ready JSON.
 
-The only new logic in the web layer. Dates become ``YYYY-MM-DD`` strings and NaNs
+The only new logic in the web tier. Dates become ``YYYY-MM-DD`` strings and NaNs
 become ``None`` so the payload is valid JSON that charting libraries consume directly.
 """
 
@@ -438,7 +439,7 @@ Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web.deps'`.
 Create `src/quant/web/deps.py`:
 
 ```python
-"""Data access for the web layer — cached, offline, committed baseline.
+"""Data access for the web tier — cached, offline, committed baseline.
 
 For sub-project A the data root is always the committed ``market_data/`` baseline
 (synced to fornax via ``git push``, never read from ``~/dataset``). The root argument
@@ -539,7 +540,7 @@ Expected: FAIL — `ModuleNotFoundError: No module named 'quant.web.app'`.
 Create `src/quant/web/routers/__init__.py` (empty). Create `src/quant/web/routers/reports.py`:
 
 ```python
-"""Report endpoints — call the pure layer, serialize, return the typed schema."""
+"""Report endpoints — call the reporting module, serialize, return the typed schema."""
 
 from __future__ import annotations
 
@@ -1460,4 +1461,4 @@ git commit -m "chore(web): fornax deploy helper + type-contract check + docs"
 3. ✅ The factor-lab page refetches/re-renders on param change without full reload (Task 8 Step 6).
 4. ✅ Endpoint tests + openapi-typescript contract check green (Tasks 5, 9).
 5. ✅ `scripts/fornax_web` deploys; reachable over the SSH tunnel; no conda-`zc`/`~/dataset` dep (Task 9).
-6. ✅ Parity: the page and Streamlit's tab share the same `factor_lab` numbers (same pure layer — Tasks 1, 5).
+6. ✅ Parity: the page and Streamlit's tab share the same `factor_lab` numbers (same reporting module — Tasks 1, 5).

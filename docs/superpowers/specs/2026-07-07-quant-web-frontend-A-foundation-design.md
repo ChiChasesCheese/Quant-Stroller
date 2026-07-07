@@ -7,7 +7,7 @@ Scope: **Sub-project A only.** B/C/D are named here for context but are out of s
 ## 1. Motivation
 
 The research console is currently a Streamlit app (`src/quant/app/dashboard.py`), a six-tab page
-whose every number comes from a tested pure layer (`src/quant/app/views.py`). Streamlit reruns the
+whose every number comes from a tested pure reporting module (`src/quant/app/views.py`). Streamlit reruns the
 whole script on every interaction, the reports are visually constrained, and adding a rich new
 report is slow. We want a React frontend that is faster, richer, and cheap to extend, backed by a
 Python API — **without rewriting any research logic**.
@@ -26,11 +26,20 @@ The user's request spans four independent subsystems. Each gets its own spec →
 This spec covers **A**. It is the load-bearing foundation: B/C/D all mount on the shell and API
 seam that A establishes.
 
+> **Naming discipline (`CONTEXT.md`).** This repo's canonical vocabulary reserves **`layer`** for
+> the data axis **L0/L1/L2** only, and **`stack`** for the strategy axis **alpha/overlay/book**
+> (see `docs/adr/0001-strategy-stack-not-layer.md` — a real "混层" incident motivated this). This
+> spec therefore never calls a software tier a "layer": the frontend / backend / reporting-module /
+> data are **tiers**, and the moved reporting module is `quant.reports` (a report-building
+> **module**). Any future report that renders the experiment ledger (e.g. a ported scoreboard, out of
+> A's scope) **must** carry and group by the `stack` dimension and never conflate an overlay's PASS
+> with an alpha's.
+
 ## 2. Goals & non-goals (A)
 
 **Goals**
 - A React (Vite + TypeScript) shell served by a Python (FastAPI) backend.
-- The backend reuses the existing tested pure reporting layer with **zero business-logic rewrite**.
+- The backend reuses the existing tested pure reporting module with **zero business-logic rewrite**.
 - Port **one** existing Streamlit tab — 因子风险实验室 (`factor_lab`) — as the proving slice: it
   exercises parameters → recompute → multi-chart / multi-table, so the whole seam is validated once.
 - Runs **locally** (fast dev loop on the committed baseline) **and on fornax** (co-located with data,
@@ -45,7 +54,7 @@ seam that A establishes.
 - Porting the other Streamlit tabs. Once the seam is proven, they migrate one at a time by the same
   pattern. Streamlit is **not** retired immediately; A coexists and reports migrate one-for-one.
 
-## 3. Architecture — three layers, one seam
+## 3. Architecture — three tiers, one seam
 
 ```
 ┌─ Browser (React + Vite + TS) ─────────────────────────────┐
@@ -60,7 +69,7 @@ seam that A establishes.
 │  deps.py             baseline-load cache + data-root config  │
 └──────────────── calls, never rewrites ─────────────────────┘
                      │
-┌─ quant.reports  (UI-agnostic reporting layer, moved) ──────┐
+┌─ quant.reports  (UI-agnostic reporting module, moved) ──────┐
 │  factor_lab() / ensemble_lab() / sma_backtest() / vault_* … │
 │  the exact functions Streamlit calls — numbers bit-identical│
 └────────────────────────────────────────────────────────────┘
@@ -70,7 +79,7 @@ seam that A establishes.
 
 **Load-bearing decisions**
 1. **Backend stays Python = FastAPI.** Not inertia: it lets us reuse the tested `quant.reports`
-   pure layer directly. The rewrite risk is zero; React only replaces the render frontend.
+   reporting module directly. The rewrite risk is zero; React only replaces the render frontend.
 2. **One backend, runs both places.** Because A's reports read the committed `market_data/` baseline
    (offline), the same app is portable: local `uvicorn` + `vite dev` for the tight dev loop; the same
    backend on fornax for data co-location.
@@ -81,9 +90,9 @@ seam that A establishes.
 
 ## 4. Module boundaries — one responsibility each
 
-### 4.1 Reporting layer move (`quant.app.views` → `quant.reports`)
+### 4.1 Reporting module move (`quant.app.views` → `quant.reports`)
 
-`quant.app.views` is a UI-agnostic reporting layer (pure functions returning DataFrame dicts) already
+`quant.app.views` is a UI-agnostic reporting module (pure functions returning DataFrame dicts) already
 consumed by Streamlit **and** the CLI. Once FastAPI also consumes it, keeping it under `app` (which
 reads as "the Streamlit app") makes `quant.web` depend on `quant.app` — a wrong-direction dependency.
 
@@ -127,8 +136,8 @@ Inherently a separate module (Node ecosystem, own lockfile, physically isolated 
 | app shell | Sidebar nav (report list), layout, theme |
 
 **Boundary invariants:** `quant.reports` does not know `web` exists (zero change beyond the move);
-`web` only calls-the-pure-layer + serializes + serves HTTP; the frontend only knows the typed `/api`
-contract, never Python. Each layer is independently testable and replaceable.
+`web` only calls-the-reporting-module + serializes + serves HTTP; the frontend only knows the typed `/api`
+contract, never Python. Each tier is independently testable and replaceable.
 
 ## 5. Data flow — the factor-lab proving slice
 
@@ -147,7 +156,7 @@ page — the concrete "faster than Streamlit" win (Streamlit reruns the whole sc
 
 ## 6. The "cheap new report" pattern (requirement ①)
 
-A report = **① one endpoint** (call the pure layer + serialize) + **② one React page** (compose
+A report = **① one endpoint** (call the reporting module + serialize) + **② one React page** (compose
 shared components). We deliberately do **not** build a schema-driven auto-render engine (YAGNI —
 the goal is rich, high-quality reports; hand-composed pages beat auto-generated ones). What is reused
 is the **component kit + automatic type generation**, not a page template. Adding, say, the ensemble
