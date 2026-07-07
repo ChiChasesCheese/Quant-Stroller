@@ -60,9 +60,9 @@ def _fid(market: str, family: str, formula: str) -> str:
     return f"af_{short}_{slug}_{hashlib.sha1(formula.encode()).hexdigest()[:8]}"
 
 
-def build_pool(market: str) -> list[dict]:  # type: ignore[type-arg]
+def build_pool(market: str, *, pairwise: bool = True) -> list[dict]:  # type: ignore[type-arg]
     """Generated pool UNION market-applicable web-scouted seeds, deduped by formula."""
-    pool = list(generate_formulas(pairwise=True))
+    pool = list(generate_formulas(pairwise=pairwise))
     if SCOUTED.exists():
         for c in json.loads(SCOUTED.read_text()):
             markets = set().union(
@@ -105,6 +105,7 @@ def main() -> None:
     ap.add_argument("--ic-threshold", type=float, default=0.015)
     ap.add_argument("--fwd", type=int, default=5, help="forward-return horizon for IC screen")
     ap.add_argument("--limit", type=int, default=None, help="cap pool (smoke)")
+    ap.add_argument("--no-pairwise", action="store_true", help="single-window mechanisms only")
     args = ap.parse_args()
 
     since = datetime.fromisoformat(args.start).replace(tzinfo=UTC)
@@ -117,7 +118,7 @@ def main() -> None:
         print(f"market {args.market}: 数据不足 ({close.shape}) — 下轮补")
         return
 
-    pool = build_pool(args.market)[: args.limit]
+    pool = build_pool(args.market, pairwise=not args.no_pairwise)[: args.limit]
     n_candidates = len(pool)  # DSR 为整池付费,不只为幸存者
     try:
         done = set(load_ledger(args.ledger_root).get("exp_id", []))
