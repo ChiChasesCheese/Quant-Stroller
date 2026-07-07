@@ -36,6 +36,37 @@ def _root(root: str | Path | None) -> Path:
     return Path(root or os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
 
 
+def cn_fin_forecast(root: str | Path | None = None) -> pd.DataFrame:
+    """Raw earnings-guidance events (业绩预告, jqdata STK_FIN_FORECAST) from the L0 zone.
+
+    The data layer owns L0 access — upper layers (e.g. ``GuidanceProvider``) call this
+    rather than opening ``~/dataset`` themselves (layer discipline). Vendor columns
+    verbatim: ``code/pub_date/end_date/profit_ratio_min/max/type``; ``pub_date`` is the
+    point-in-time anchor a surprise becomes visible on."""
+    return pd.read_parquet(_root(root) / "finance_extra" / "fin_forecast.parquet")
+
+
+def _concat_years(directory: Path) -> pd.DataFrame:
+    """Read + concat all yearly parquet shards in a jqdata L0 subdir (mtss/billboard)."""
+    fs = sorted(directory.glob("*.parquet"))
+    return pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True) if fs else pd.DataFrame()
+
+
+def cn_mtss(root: str | Path | None = None) -> pd.DataFrame:
+    """Raw margin-trading & short-selling balances (两融, jqdata mtss) from L0.
+
+    Vendor columns verbatim: ``date/sec_code/fin_value(融资余额)/sec_value(融券余额)/
+    fin_buy_value/fin_refund_value/...``. Data layer owns L0 access (layer discipline)."""
+    return _concat_years(_root(root) / "mtss")
+
+
+def cn_billboard(root: str | Path | None = None) -> pd.DataFrame:
+    """Raw dragon-tiger-list seat flows (龙虎榜, jqdata) from L0.
+
+    Vendor columns verbatim: ``code/day/net_value(席位净买额)/buy_value/sell_value/...``."""
+    return _concat_years(_root(root) / "billboard")
+
+
 def _membership(
     root: Path, indices: list[str], index: pd.DatetimeIndex, codes: list[str]
 ) -> pd.DataFrame:

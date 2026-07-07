@@ -11,6 +11,33 @@
 
 ---
 
+## 2026-07-07 · 解耦 alpha 设计与测试队列 + 生成器全量扩充
+
+**新增**
+
+- **解耦架构(业界规范)**:`quant.alpha.spec.AlphaDef`(声明式 alpha 工件:formula +
+  `data_requirements`,`content_id` 市场特异+内容哈希)+ `quant.alpha.providers`
+  (`DataProvider` 协议 / `OHLCVProvider` / **`FundamentalProvider`** / `resolve_bundle`)
+  + `quant.experiment.alpha_queue`(`run_alpha` 数据无关 runner、`run_queue` 批量+诚实
+  累计 n_trials+bundle 缓存,内容哈希幂等)。alpha 只声明"要什么数据+纯变换",队列解析
+  数据并过统一门禁——**加数据源=加一个 provider,队列零改动**。
+- **统一 alpha 来源** `quant.alpha.sources`:generator / 网络 scouted / **基本面库**
+  三条路径统一产 `AlphaDef`。基本面库 = value(1/PE·1/PB·1/PS)/quality(ROE)/growth
+  /size/低换手 + **基本面×价量复合**(value+momentum、quality+lowvol),声明
+  `(ohlcv, fundamental)`,CN long-only。
+- **生成器全量扩充**:14 → **43 机制族**(+效率比/纯动量/距低点/上行波/半波比/Parkinson/
+  波动的波动/特异波/量能趋势/规模/VWAP 偏离/K线形态/MIN/尾频/RSI/CCI/布林 z 等),单窗口
+  215、含复合 1118,全部经生成器测试逐个编译+求值。`--no-pairwise` 支持穷举机制扫描。
+
+**变更**
+
+- `compile_formula(names=)` 支持非价量面板变量(pe/roe…),AST 安全闸不变——基本面公式的钥匙。
+
+设计与迁移细节见 [数据层分层与 alpha 自动化流水线](deep/data-layer-and-automation.md) 与
+`research/BACKLOG.md`(剩 factory/pipeline 迁移薄壳、US EDGAR fundamental provider 为 follow-up)。
+
+---
+
 ## 2026-07-06 · 数据层分层 + Alpha 自动化流水线
 
 把数据侧提升到"对账得清、拉得全、分得清层、能自动发现 alpha"的水准。详见

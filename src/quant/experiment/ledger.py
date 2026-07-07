@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,14 @@ def record(row: dict[str, Any], *, root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     exp_id = str(row["exp_id"])
     path = root / f"{exp_id}.parquet"
-    pd.DataFrame([row]).to_parquet(path, index=False)
+    # Atomic write: to a unique temp file then os.replace. A concurrent reader
+    # (family_history's load_ledger globs the whole dir) must never see a half-written
+    # parquet — os.replace is atomic on POSIX, so any file that EXISTS is complete.
+    # This makes the ledger safe under parallel run_queue workers (each writes its own
+    # exp_id, and the rename means no partial-file reads).
+    tmp = root / f".{exp_id}.{os.getpid()}.tmp"
+    pd.DataFrame([row]).to_parquet(tmp, index=False)
+    os.replace(tmp, path)
     return path
 
 

@@ -1,0 +1,259 @@
+"""Data providers for the decoupled alpha queue — the requirement->panels registry.
+
+A ``DataProvider`` declares which data-requirement keys it ``provides`` and returns the
+corresponding wide (date x code) panels for a market. ``resolve_bundle`` merges the
+providers needed to satisfy an alpha's ``data_requirements`` into one bundle. This is the
+seam that decouples alphas from data: an alpha declares ``("ohlcv", "fundamental")``, the
+queue finds providers covering those keys and injects their panels — adding a new data
+source is registering a new provider here, nothing in the queue changes.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import ClassVar, Protocol, runtime_checkable
+
+import pandas as pd
+
+
+@runtime_checkable
+class DataProvider(Protocol):
+    provides: tuple[str, ...]
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]: ...
+
+
+class OHLCVProvider:
+    """The default price provider: wraps the L2 :func:`quant.data.ohlcv_panels` dispatcher
+    (survivorship-free, cleaned, PIT-masked per market). Renames ``open`` -> ``open_`` for
+    the formula namespace."""
+
+    provides = ("ohlcv",)
+
+    def __init__(
+        self,
+        start: str = "2010-01-01",
+        codes: list[str] | None = None,
+        cn_universe: str = "hs300+zz500",
+    ) -> None:
+        self.start = start
+        self.codes = codes
+        self.cn_universe = cn_universe
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.panel import ohlcv_panels
+
+        since = datetime.fromisoformat(self.start).replace(tzinfo=UTC)
+        out = ohlcv_panels(
+            market,
+            since,
+            datetime.now(tz=UTC),
+            codes=self.codes,
+            cn_universe=self.cn_universe,
+        )
+        if "open" in out:
+            out["open_"] = out["open"]
+        return out
+
+
+class FundamentalProvider:
+    """Supplies named fundamental panels (pe/pb/ps/roe/npgrowth/mcap/turnover) so value/
+    quality/growth alphas read them by name. CN is backed by ``cn_ashare.CnPanel`` (PIT by
+    pubDate, no lookahead); ``panel`` can be injected (tests / a prebuilt CnPanel). US via
+    EDGAR ``pit.as_of_panel`` is a follow-up. The named keys are a stable contract the
+    fundamental alpha library targets — the jqdata/EDGAR field mapping stays behind here."""
+
+    provides = ("fundamental",)
+
+    # our stable name -> (accessor, field). valuation = daily PIT-masked; fundamental = pubDate.
+    _CN_MAP: ClassVar[dict[str, tuple[str, str]]] = {
+        "pe": ("valuation", "pe_ratio"),
+        "pb": ("valuation", "pb_ratio"),
+        "ps": ("valuation", "ps_ratio"),
+        "mcap": ("valuation", "market_cap"),
+        "turnover": ("valuation", "turnover_ratio"),
+        "roe": ("fundamental", "roe"),
+        "npgrowth": ("fundamental", "inc_net_profit_year_on_year"),
+    }
+
+    def __init__(
+        self, market: str, *, panel: object | None = None, universe: str = "hs300+zz500"
+    ) -> None:
+        self.market = market
+        self._panel = panel
+        self.universe = universe
+
+    def _cn_panel(self) -> object:
+        if self._panel is None:
+            from quant.data.cn_ashare import cn_panel
+
+            self._panel = cn_panel(self.universe)
+        return self._panel
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        if market != "cn.stock":
+            raise NotImplementedError(f"FundamentalProvider: {market} pending (US=EDGAR follow-up)")
+        panel = self._cn_panel()
+        out: dict[str, pd.DataFrame] = {}
+        for key, (accessor, field) in self._CN_MAP.items():
+            out[key] = getattr(panel, accessor)(field)
+        return out
+
+
+class GuidanceProvider:
+    """CN 业绩预告 (earnings guidance) as a PIT surprise panel — a native earnings-surprise
+    axis (no analyst estimates needed). Reads ``cn_stock/finance_extra/fin_forecast.parquet``
+    (jqdata STK_FIN_FORECAST fields verbatim: ``code/pub_date/profit_ratio_min/max/type``);
+    the surprise = midpoint forecast YoY-profit change %, visible only from ``pub_date``
+    and forward-filled for ``window`` trading days (post-announcement drift horizon), then
+    NaN. No lookahead. ``forecast`` can be injected (tests / a prebuilt frame)."""
+
+    provides = ("guidance",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        forecast: pd.DataFrame | None = None,
+        window: int = 60,
+        root: str | None = None,
+    ) -> None:
+        self.market = market
+        self._forecast = forecast
+        self.window = window
+        self.root = root
+
+    def _load(self) -> pd.DataFrame:
+        if self._forecast is not None:
+            return self._forecast
+        # data layer owns L0 access — never open ~/dataset from the alpha layer.
+        from quant.data.cn_ashare import cn_fin_forecast
+
+        return cn_fin_forecast(self.root)
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        df = self._load()
+        cols = {"code", "pub_date", "profit_ratio_min", "profit_ratio_max"}
+        if df.empty or not cols <= set(df.columns):
+            return {"guidance": pd.DataFrame()}
+        surprise = (
+            pd.to_numeric(df["profit_ratio_min"], errors="coerce")
+            + pd.to_numeric(df["profit_ratio_max"], errors="coerce")
+        ) / 2.0
+        ev = pd.DataFrame(
+            {"pub": pd.to_datetime(df["pub_date"], utc=True), "code": df["code"], "s": surprise}
+        ).dropna(subset=["pub", "s"])
+        if ev.empty:
+            return {"guidance": pd.DataFrame()}
+        # latest guidance per (pub_date, code), then a daily grid ffilled for `window` days
+        wide = ev.pivot_table(index="pub", columns="code", values="s", aggfunc="last")
+        # extend the grid `window` business days past the last announcement so the
+        # post-announcement drift horizon is represented (ffill fills that window then NaN).
+        end = wide.index.max() + pd.tseries.offsets.BDay(self.window)
+        grid = pd.date_range(wide.index.min(), end, freq="B", tz="UTC")
+        return {"guidance": wide.reindex(grid).ffill(limit=self.window)}
+
+
+class MarginProvider:
+    """CN margin trading & short selling (两融) as named PIT panels — a leverage/short-
+    interest axis. Reads jqdata ``mtss`` (fin_value 融资余额 / sec_value 融券余额 /
+    fin_buy/refund). Balances dated ``d`` are disclosed after close, so every panel is
+    shift(1) (yesterday's balance trades today — causal). Panels: ``margin_bal`` (financing
+    balance level), ``short_ratio`` (sec/(fin+sec)), ``fin_flow`` (net financing inflow)."""
+
+    provides = ("margin",)
+
+    def __init__(
+        self, market: str, *, mtss: pd.DataFrame | None = None, root: str | None = None
+    ) -> None:
+        self.market = market
+        self._mtss = mtss
+        self.root = root
+
+    def _load(self) -> pd.DataFrame:
+        if self._mtss is not None:
+            return self._mtss
+        from quant.data.cn_ashare import cn_mtss
+
+        return cn_mtss(self.root)
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        df = self._load()
+        need = {"date", "sec_code", "fin_value", "sec_value"}
+        empty = {k: pd.DataFrame() for k in ("margin_bal", "short_ratio", "fin_flow")}
+        if df.empty or not need <= set(df.columns):
+            return empty
+        d = df.copy()
+        d["date"] = pd.to_datetime(d["date"], utc=True)
+        fin = d.pivot_table(index="date", columns="sec_code", values="fin_value", aggfunc="last")
+        sec = d.pivot_table(index="date", columns="sec_code", values="sec_value", aggfunc="last")
+        buy = d.pivot_table(
+            index="date", columns="sec_code", values="fin_buy_value", aggfunc="last"
+        )
+        ref = d.pivot_table(
+            index="date", columns="sec_code", values="fin_refund_value", aggfunc="last"
+        )
+        short_ratio = sec / (fin + sec + 1e-9)
+        fin_flow = (buy.fillna(0.0) - ref.fillna(0.0)) if not buy.empty else fin * 0.0
+        # causal: disclosed after close -> usable next day
+        return {
+            "margin_bal": fin.shift(1),
+            "short_ratio": short_ratio.shift(1),
+            "fin_flow": fin_flow.shift(1),
+        }
+
+
+class BillboardProvider:
+    """CN dragon-tiger list (龙虎榜) net seat-flow as a PIT panel — an attention / hot-money
+    axis. Reads jqdata ``billboard`` (net_value per seat); aggregates net buy per (day, code),
+    shift(1) (disclosed after close), forward-filled ``window`` days (attention decays).
+    Panel: ``hot_net`` (aggregate net seat buying)."""
+
+    provides = ("billboard",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        billboard: pd.DataFrame | None = None,
+        window: int = 5,
+        root: str | None = None,
+    ) -> None:
+        self.market = market
+        self._bb = billboard
+        self.window = window
+        self.root = root
+
+    def _load(self) -> pd.DataFrame:
+        if self._bb is not None:
+            return self._bb
+        from quant.data.cn_ashare import cn_billboard
+
+        return cn_billboard(self.root)
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        df = self._load()
+        if df.empty or not {"code", "day", "net_value"} <= set(df.columns):
+            return {"hot_net": pd.DataFrame()}
+        d = df.copy()
+        d["day"] = pd.to_datetime(d["day"], utc=True)
+        agg = d.groupby(["day", "code"])["net_value"].sum().unstack("code")
+        grid = pd.date_range(agg.index.min(), agg.index.max(), freq="B", tz="UTC")
+        return {"hot_net": agg.reindex(grid).shift(1).ffill(limit=self.window)}
+
+
+def resolve_bundle(
+    requirements: tuple[str, ...], market: str, providers: list[DataProvider], **kwargs: object
+) -> dict[str, pd.DataFrame]:
+    """Merge the panels from providers covering every requirement. Raises ``LookupError``
+    if any requirement has no provider (fail loud, never silently drop declared data)."""
+    bundle: dict[str, pd.DataFrame] = {}
+    for req in requirements:
+        provider = next((p for p in providers if req in p.provides), None)
+        if provider is None:
+            raise LookupError(
+                f"no DataProvider for requirement {req!r} (have: "
+                f"{[k for p in providers for k in p.provides]})"
+            )
+        bundle.update(provider.panels(market, **kwargs))
+    return bundle

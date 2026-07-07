@@ -71,8 +71,17 @@ def _is_negative(value: object) -> bool:
     return isinstance(value, int | float) and value < 0
 
 
-def compile_formula(formula: str) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
-    """Compile one formula string; raises :class:`FormulaError` on anything unsafe."""
+def compile_formula(
+    formula: str, *, names: tuple[str, ...] = PANEL_NAMES
+) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """Compile one formula string; raises :class:`FormulaError` on anything unsafe.
+
+    ``names`` are the data-panel variables the formula may reference — default is the
+    OHLCV set, but the decoupled alpha queue passes the resolved bundle's keys so a
+    formula can read declared non-price panels (e.g. ``pe``/``roe`` for fundamentals).
+    Only names present in the panels dict at call time are injected; the AST safety
+    gate (no dunders, no bare non-np/pd/builtin calls, no negative shift) is unchanged.
+    """
     try:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as exc:
@@ -84,7 +93,8 @@ def compile_formula(formula: str) -> Callable[[dict[str, pd.DataFrame]], pd.Data
         # everything goes into GLOBALS: lambda bodies resolve free names against
         # globals, not the caller's locals — locals-only namespaces break every
         # immediately-applied-lambda formula.
-        namespace: dict[str, Any] = {name: panels[name] for name in PANEL_NAMES if name in panels}
+        allowed = names if names is not PANEL_NAMES else PANEL_NAMES
+        namespace: dict[str, Any] = {n: panels[n] for n in allowed if n in panels}
         namespace.update({"np": np, "pd": pd, "__builtins__": dict(_SAFE_BUILTINS)})
         try:
             out = eval(code, namespace)
