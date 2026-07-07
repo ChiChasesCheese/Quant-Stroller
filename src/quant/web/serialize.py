@@ -1,0 +1,36 @@
+"""Turn ``quant.reports`` DataFrame outputs into chart-ready JSON.
+
+The only new logic in the web tier. Dates become ``YYYY-MM-DD`` strings and NaNs
+become ``None`` so the payload is valid JSON that charting libraries consume directly.
+"""
+
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+
+
+def _iso_index(df: pd.DataFrame) -> list[str]:
+    return [pd.Timestamp(i).date().isoformat() for i in df.index]
+
+
+def _clean(value: object) -> float | None:
+    number = float(value)  # type: ignore[arg-type]
+    return None if math.isnan(number) else number
+
+
+def frame_to_series(df: pd.DataFrame) -> dict[str, object]:
+    """A time-indexed frame -> ``{index: [iso], series: {col: [float|None]}}``."""
+    return {
+        "index": _iso_index(df),
+        "series": {str(col): [_clean(v) for v in df[col]] for col in df.columns},
+    }
+
+
+def matrix_to_heatmap(df: pd.DataFrame) -> dict[str, object]:
+    """A square (labels x labels) frame -> ``{labels: [...], matrix: [[...]]}``."""
+    return {
+        "labels": [str(c) for c in df.columns],
+        "matrix": [[float(v) for v in row] for row in df.to_numpy()],
+    }

@@ -90,6 +90,13 @@ docs = [
 cloud = [
     "boto3>=1.34",
 ]
+# Web research console backend (sub-project A): FastAPI serving quant.reports +
+# the built React SPA. Light deps, so a plain extra (not a qlib_lab-style split).
+web = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",  # fastapi.testclient transport
+]
 
 [project.scripts]
 quant = "quant.cli:main"
