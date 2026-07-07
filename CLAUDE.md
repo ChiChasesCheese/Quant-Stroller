@@ -47,9 +47,16 @@ uv run quant ingest -s us.stock.AAPL -t 1m --start 2026-06-24
 # 1m depth ~120d (forward-accumulate / use 5m/1h for deeper); intraday is NOT committed to git
 
 # Apps — the dashboard is a six-tab research console (行情/因子风险实验室/集成+优化器/记分板/宏观/研究结论);
-# all research tabs run offline on the committed baseline via the TESTED pure layer quant.app.views
+# all research tabs run offline on the committed baseline via the TESTED reporting module quant.reports
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
+
+# Web console (sub-project A) — FastAPI backend + React frontend, offline on the committed baseline
+uv sync --extra web
+uv run uvicorn quant.web.app:app --port 8000        # backend at :8000, GET /api/reports/factor-lab
+cd frontend && npm install && npm run dev            # frontend at :5173 (proxies /api -> :8000)
+./scripts/gen_web_types.sh                           # regenerate frontend TS types from OpenAPI (CI drift check)
+./scripts/fornax_web                                 # deploy to fornax; access via ssh -L 8000:localhost:8000 chi-chenheng
 
 # Real-time strategy idea sourcing (arXiv q-fin + GitHub activity)
 uv run quant scout --json                      # both sources, JSON for parsing
