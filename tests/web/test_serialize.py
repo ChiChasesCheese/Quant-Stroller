@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.web.serialize import frame_to_series, matrix_to_heatmap
+from quant.web.serialize import frame_to_series, frame_to_table, matrix_to_heatmap
 
 
 def test_frame_to_series_iso_dates_and_columns() -> None:
@@ -35,3 +35,10 @@ def test_matrix_to_heatmap_is_square_and_labeled() -> None:
 
     assert out["labels"] == ["mom", "value"]
     assert out["matrix"] == [[1.0, 0.2], [0.2, 1.0]]
+
+
+def test_frame_to_table_drops_index_nan_to_none() -> None:
+    df = pd.DataFrame({"family": ["a", "b"], "sharpe": [1.5, np.nan]})
+    out = frame_to_table(df)
+    assert out["columns"] == ["family", "sharpe"]
+    assert out["rows"] == [["a", 1.5], ["b", None]]

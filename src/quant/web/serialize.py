@@ -34,3 +34,21 @@ def matrix_to_heatmap(df: pd.DataFrame) -> dict[str, object]:
         "labels": [str(c) for c in df.columns],
         "matrix": [[float(v) for v in row] for row in df.to_numpy()],
     }
+
+
+def frame_to_table(df: pd.DataFrame) -> dict[str, object]:
+    """A non-time-indexed frame -> ``{columns: [...], rows: [[scalar|None]]}`` (NaN -> None)."""
+
+    def cell(v: object) -> object:
+        if isinstance(v, float) and math.isnan(v):
+            return None
+        if isinstance(v, float):
+            return v
+        if hasattr(v, "item"):  # numpy scalar
+            v = v.item()
+        return None if v is None else (v if isinstance(v, (int, float, str, bool)) else str(v))
+
+    return {
+        "columns": [str(c) for c in df.columns],
+        "rows": [[cell(v) for v in row] for row in df.to_numpy().tolist()],
+    }
