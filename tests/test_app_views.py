@@ -1,4 +1,4 @@
-"""Spec for the dashboard's pure computation layer (quant.app.views).
+"""Spec for the dashboard's pure computation layer (quant.reports).
 
 The Streamlit dashboard must be a THIN rendering shell: every number/series it shows comes
 from these pure functions, so the dashboard's correctness is testable without a browser.
@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.app.views import ensemble_lab, factor_lab, sma_backtest
+from quant.reports import ensemble_lab, factor_lab, sma_backtest
 
 
 def _bars(prices: np.ndarray) -> pd.DataFrame:

@@ -1,6 +1,6 @@
 """Headless smoke test for the Streamlit research console (streamlit.testing AppTest).
 
-The dashboard is a thin shell over the tested :mod:`quant.app.views`; this test proves the
+The dashboard is a thin shell over the tested :mod:`quant.reports`; this test proves the
 SHELL itself renders end-to-end — every tab executes, no exception — with the baseline loader
 patched to a synthetic panel (fast, offline) and DuckDB stubbed empty (the market tab must
 degrade to an info message, not kill the app).

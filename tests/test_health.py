@@ -310,7 +310,7 @@ def test_cli_exits_0_when_filtered_to_clean_symbol(tmp_path) -> None:  # type: i
 
 
 def test_views_data_health_returns_frame(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from quant.app.views import data_health_table
+    from quant.reports import data_health_table
 
     _seed_store(tmp_path)
     frame = data_health_table(root=tmp_path)

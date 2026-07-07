@@ -450,7 +450,7 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     if ensemble:
         from typing import cast
 
-        from quant.app.views import ensemble_lab
+        from quant.reports import ensemble_lab
 
         ens = ensemble_lab(close, volume=volume, lookback=int(lookback))
         eq = cast("pd.DataFrame", ens["equity"])
