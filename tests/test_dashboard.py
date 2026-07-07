@@ -42,8 +42,8 @@ def test_dashboard_renders_every_tab() -> None:
     ):
         at = AppTest.from_file(DASHBOARD, default_timeout=120).run()
     assert not at.exception, at.exception
-    # all six tabs exist and the research tabs produced their headline metrics.
-    assert len(at.tabs) == 6
+    # all seven tabs exist and the research tabs produced their headline metrics.
+    assert len(at.tabs) == 7
     metric_labels = {m.label for m in at.metric}
     assert "因子 PnL 占比" in metric_labels
     assert "年化单边换手" in metric_labels
@@ -51,3 +51,8 @@ def test_dashboard_renders_every_tab() -> None:
     # picker renders instead of the old "no data" dead end) — this is the prod behavior.
     assert len(at.selectbox) >= 1
     assert any(str(v).startswith("us.stock.") for v in at.selectbox[0].options[:3])
+    # the changelog tab renders the committed docs/changelog.md — the 2026-07-06 alpha
+    # pipeline entry must be visible in the deployed app.
+    body = " ".join(str(md.value) for md in at.markdown)
+    assert "2026-07-06" in body
+    assert "Alpha 自动化流水线" in body

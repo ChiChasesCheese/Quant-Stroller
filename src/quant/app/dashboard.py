@@ -50,6 +50,7 @@ def _ensemble(lookback: int, window: int) -> dict[str, Any]:
     tab_scoreboard,
     tab_macro,
     tab_findings,
+    tab_changelog,
 ) = st.tabs(
     [
         "行情与回测",
@@ -58,6 +59,7 @@ def _ensemble(lookback: int, window: int) -> dict[str, Any]:
         "研究记分板",
         "宏观层",
         "研究结论(诚实记录)",
+        "更新日志",
     ]
 )
 
@@ -104,22 +106,27 @@ with tab_market:
         bars["ts"] = pd.to_datetime(bars["ts"], utc=True)
         st.caption(f"{len(bars)} bars  {bars['ts'].min().date()} → {bars['ts'].max().date()}")
 
-        import plotly.graph_objects as go
-
-        fig = go.Figure(
-            go.Candlestick(
-                x=bars["ts"],
-                open=bars["open"],
-                high=bars["high"],
-                low=bars["low"],
-                close=bars["close"],
-                name=sym_str,
+        try:
+            import plotly.graph_objects as go
+        except ModuleNotFoundError:
+            # stale cloud env without plotly must degrade to a line chart, not kill the app.
+            st.line_chart(bars.set_index("ts")["close"].rename(sym_str), height=420)
+            st.caption("plotly 未安装 —— K 线图降级为收盘价折线(重建部署环境后恢复)。")
+        else:
+            fig = go.Figure(
+                go.Candlestick(
+                    x=bars["ts"],
+                    open=bars["open"],
+                    high=bars["high"],
+                    low=bars["low"],
+                    close=bars["close"],
+                    name=sym_str,
+                )
             )
-        )
-        fig.update_layout(
-            height=420, xaxis_rangeslider_visible=False, margin=dict(l=0, r=0, t=10, b=0)
-        )
-        st.plotly_chart(fig, width="stretch")
+            fig.update_layout(
+                height=420, xaxis_rangeslider_visible=False, margin=dict(l=0, r=0, t=10, b=0)
+            )
+            st.plotly_chart(fig, width="stretch")
 
         if fast >= slow:
             st.error("fast 必须 < slow")
@@ -166,6 +173,27 @@ with tab_market:
                 col.metric(k, v)
             if len(equity):
                 st.line_chart(equity, height=260)
+
+    st.divider()
+    st.markdown(
+        "**数据健康(L1→L2 质量审计)**:对 committed 基线逐 symbol 跑完整"
+        " `audit_bars` + schema/scale 漂移检查(MO spinoff 类污染就是这类审计逮到的)。"
+    )
+    if st.button("跑数据健康审计(committed 基线,零网络)"):
+
+        @st.cache_data(show_spinner="逐 symbol 审计 committed 基线 …")
+        def _health() -> pd.DataFrame:
+            from quant.app.views import data_health_table
+
+            return data_health_table()
+
+        try:
+            health = _health()
+            n_ok = int((health["verdict"] == "ok").sum()) if "verdict" in health.columns else 0
+            st.caption(f"{len(health)} symbols · {n_ok} ok")
+            st.dataframe(health, width="stretch")
+        except Exception as exc:  # a dashboard tab must not kill the app
+            st.warning(f"数据健康审计失败:{exc}")
 
 # ---------------------------------------------------------- 因子风险实验室
 with tab_factor:
@@ -261,6 +289,10 @@ with tab_scoreboard:
                 f"{int(sb['n_runs'].sum())} runs / {len(sb)} families →"
                 f" {n_pass} 全闸通过({n_pass / len(sb):.0%})——多重检验的现实。"
             )
+            with st.expander("分阶段报告(alpha 流水线:覆盖 → 判决 → 可部署 lead,按市场分组)"):
+                from quant.experiment.report import staged_alpha_report
+
+                st.markdown(staged_alpha_report(df))
     except Exception as exc:  # a dashboard tab must not kill the app
         st.warning(f"读取 ledger 失败:{exc}")
 
@@ -371,3 +403,17 @@ with tab_findings:
         "**架构剖析 > Citadel 风险层接缝**;端到端:`research/citadel_pipeline_demo.py`、"
         "`research/maker_taker_costwall.py`;CLI:`quant factor-report` / `quant scoreboard`。"
     )
+
+# ------------------------------------------------------------------ 更新日志
+with tab_changelog:
+    from pathlib import Path as _CPath
+
+    _changelog = _CPath("docs/changelog.md")
+    if _changelog.is_file():
+        st.caption(
+            "同步自 committed `docs/changelog.md`(能力与基础设施演进的单一事实来源);"
+            "带内链的完整版见文档站 changelog 页。"
+        )
+        st.markdown(_changelog.read_text(encoding="utf-8"))
+    else:
+        st.info("docs/changelog.md 不在此部署里——见文档站 changelog 页。")
