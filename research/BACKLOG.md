@@ -64,7 +64,7 @@
 - [ ] **C6 · FX value（PPP 锚）** —— 5 年 spot z-score 排序，做多低估/做空高估主流币。value-everywhere 溢价，1971 起长历史给足 OOS。代理弱于真 PPP（需 CPI），标注。剔管理货币 + SNB 带。
 - [x] **~~C5 · FX 横截面短周期反转~~ → 已做,near-miss REJECT(2026-07-05,`research/fx_reversal_e2e.py`)**:G10 vs USD(报价归一,剔 2015 初 SNB CHF 脱钩),多近期输家/空赢家,dollar-neutral。**成本敏感性表**(BACKLOG 要求):**5日版 ~1bp 就死**(0.34→0.13→−0.08→…,换手×成本、和股票反转一样);**10日版在现实 G10 成本 0.5-1bp 下 Sharpe +0.69/+0.53、撑到 ~2bp 才转负**——**确实比股票反转耐成本(印证"FX 价差窄更可信"假设)**,但**全 REJECT 闸**(DSR/PBO,0.53 over 10y 不够显著),不可部署。诚实的 near-miss:方向对(FX 反转 > 股票反转的耐成本性),但过不了反自欺闸。research-log 已记。
 - [x] **~~C8b · 52周高点指数择时~~ → 已做,守门 FAIL(2026-07-05,`research/high52w_timing_e2e.py`)**:SPX 距 252 日高点择时,过闸(near_high_5% Sharpe 0.83 PASS / 10% 0.77 PASS),**但预声明守门 FAIL——最好的 52wh(0.83)打不过纯 MA200 滤波(0.89),edge −0.05**。即距高点就是个(还略差的)慢趋势滤波,不是 distinct 收益 edge。**诚实 nuance**:紧阈值(5%)版**危机降险更快**(covid −2.8% vs MA200 −13.3%、hike2022 −9.6% vs −15.2%),全样本 Sharpe 略低是快速出场代价——**又一个"降险 overlay 而非 alpha"**(macro/VRP 反复出现的跨市场波动率定律)。research-log 已记。**这封闭了离线单信号前沿**:剩余 P0 全 data-gated(真 PEAD 需分析师预期 / 纸面对账续期需 fornax jqdata 刷新 / FX 横截面需 fornax)或已 park(book 尾部管理"need new evidence not tuning")。
-- [ ] **C4 · 隔夜 vs 日内分解** —— overnight(close→open) 正、intraday(open→close) 平/负。vijinho/sp500 有 O 和 C 可做信号研究；但指数 open 在旧数据是失真打印且不可直接交易（只能借 SPY ETF），**作信号研究可，作可交易策略 data-gated**。
+- [x] **~~C4 · 隔夜 vs 日内分解(LPS tug-of-war 复合 L/S)~~ → 已做,REJECT(2026-07-08,`research/onid_tug_of_war_e2e.py`,分支 `agent/research-2026-07-08-onid-tow`)**:score=z(trailing_overnight)−z(trailing_intraday),63d lookback、月频 top/bottom 20% dollar-neutral,90 US 基线(2004-2026 22y)。**全线负**:harness 5-fold OOS @5bps Sharpe **−0.17**、per-fold [+0.28,+0.25,**−0.82**,**−0.58**,+0.29] worst −0.82(strict criterion I.1 硬爆)、@0bps 仍 −0.09(不是成本问题);regime 2020-21 **−0.94**、2022 **−0.73**;参数邻域(21/42/63/84/126)全负且发散 233% deviation;corr(SPY)=+0.11 但 standalone 负 → criterion (I.2) 也过不了。**机制根因(probe `scratchpad/probe_oi2.py`)**:LPS 定律在此 universe 只在**分解 forward 收益**里可见——IC(trailing_on → fwd_on)=+0.14 到 +0.18(强)、IC(same → fwd_id)=−0.09、**IC(same → fwd_tot)≈0(≈−0.005)** ——两个 session 效应在总收益里相互抵消,close-to-close 复合的 L/S 因此没有可交易的 alpha。**可交易的 overnight-only 篮子**(15 ETF EW,持隔夜、日内空仓,gross Sharpe +0.81)**死于成本**:每日 2 round-trip @2bps/side → Sharpe −0.92。**贡献**:①C4 家族在大盘 close-to-close L/S 上封闭(REJECT 定案,配合 43-family scan 中 overnight/intraday_ret 分别 REJECT 互补);②留下 `quant.alpha.overnight_intraday`(session 分解 + score + L/S 权重构造器,TDD 10 例过截断闸)为宽 universe(SP500 PIT + EODHD 全成员/小市值)未来重试的基建。见 `research/rejected/onid_tug_of_war.md`。
 
 #### P2 / data-gated（先解决数据/引擎，否则别冷启动撞墙）
 - [ ] **C7 · Betting-Against-Beta** + **C8 · 横截面 52周高点** + 残差动量 —— 顶级机制但**全部 data-gated**（需多只个股/ETF OHLC）。等多名股票 OHLC 源落地立刻升 P0。
@@ -185,9 +185,11 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Overnight-Intraday tug-of-war close-to-close L/S(`agent/research-2026-07-08-onid-tow`,2026-07-08)** —— LPS(2019)复合 score = z(trailing_overnight) − z(trailing_intraday),月频 20% dollar-neutral,90 US 基线。full-sample 5-fold OOS Sharpe **−0.17 @5bps / −0.09 @0bps**、per-fold worst **−0.82**、2020-21 **−0.94** / 2022 **−0.73**。**根因(probe 实测)**:LPS 定律只在 session-分解 forward 收益里成立(IC on→fwd_on +0.14~+0.18、on→fwd_id −0.09),两效应在 total 里抵消(IC on→fwd_tot ≈ 0),close-to-close 复合的 L/S 没有可交易 alpha。可交易 overnight-only 篮子 gross Sharpe +0.81 但**死于 2 round-trip/day 成本**。**下次重启条件**:换掉 90 只大盘 = 上宽 universe(SP500 PIT 全成员 + 小市值,EODHD adjusted 已落地),LPS 效应在小市值最强,未来重跑基建已就绪(`quant.alpha.overnight_intraday` + `..._ls`,10 TDD 例)。见 `research/rejected/onid_tug_of_war.md`。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-08（新增 onid_tug_of_war REJECT + C4 家族封闭）。原初版 2026-06-23。_
 
 ---
 
