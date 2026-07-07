@@ -1,0 +1,37 @@
+"""Spec for the web serialization module: DataFrame -> chart-ready JSON."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from quant.web.serialize import frame_to_series, matrix_to_heatmap
+
+
+def test_frame_to_series_iso_dates_and_columns() -> None:
+    idx = pd.to_datetime(["2020-01-02", "2020-01-03"], utc=True)
+    df = pd.DataFrame({"total": [1.0, 2.0], "factor": [0.5, 1.5]}, index=idx)
+
+    out = frame_to_series(df)
+
+    assert out["index"] == ["2020-01-02", "2020-01-03"]
+    assert out["series"]["total"] == [1.0, 2.0]
+    assert out["series"]["factor"] == [0.5, 1.5]
+
+
+def test_frame_to_series_nan_becomes_none() -> None:
+    idx = pd.to_datetime(["2020-01-02", "2020-01-03"], utc=True)
+    df = pd.DataFrame({"x": [np.nan, 3.0]}, index=idx)
+
+    out = frame_to_series(df)
+
+    assert out["series"]["x"] == [None, 3.0]
+
+
+def test_matrix_to_heatmap_is_square_and_labeled() -> None:
+    df = pd.DataFrame([[1.0, 0.2], [0.2, 1.0]], index=["mom", "value"], columns=["mom", "value"])
+
+    out = matrix_to_heatmap(df)
+
+    assert out["labels"] == ["mom", "value"]
+    assert out["matrix"] == [[1.0, 0.2], [0.2, 1.0]]

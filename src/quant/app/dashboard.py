@@ -3,7 +3,7 @@
 Tabs: 行情与回测(DuckDB + NautilusEngine)· 因子风险实验室(F1/F3/F4/F5)· 信号集成与优化器
 (F2 + constrained optimizer)· 研究记分板(experiment ledger)· 宏观(committed macro layer)·
 研究结论(the honest record). All research tabs run OFFLINE on the committed ``market_data/``
-baseline; every number comes from the tested pure layer :mod:`quant.app.views`.
+baseline; every number comes from the tested pure layer :mod:`quant.reports`.
 
 Run:
   uv run streamlit run src/quant/app/dashboard.py
@@ -29,7 +29,7 @@ def _baseline() -> dict[str, pd.DataFrame]:
 
 @st.cache_data(show_spinner="因子风险实验室:拟合风险模型 + 中性化 + 归因 …")
 def _factor(fit: str, lookback: int) -> dict[str, Any]:
-    from quant.app.views import factor_lab
+    from quant.reports import factor_lab
 
     p = _baseline()
     return factor_lab(p["close"], volume=p["volume"], fit=fit, lookback=lookback)
@@ -37,7 +37,7 @@ def _factor(fit: str, lookback: int) -> dict[str, Any]:
 
 @st.cache_data(show_spinner="信号集成:因果 min-variance 合成 + 约束优化 …")
 def _ensemble(lookback: int, window: int) -> dict[str, Any]:
-    from quant.app.views import ensemble_lab
+    from quant.reports import ensemble_lab
 
     p = _baseline()
     return ensemble_lab(p["close"], volume=p["volume"], lookback=lookback, window=window)
@@ -152,7 +152,7 @@ with tab_market:
                 # cloud installs only [app]; degrade to the vectorized research-grade backtest.
                 from typing import cast
 
-                from quant.app.views import sma_backtest
+                from quant.reports import sma_backtest
 
                 bt = sma_backtest(bars, fast=fast, slow=slow, periods_per_year=ppy)
                 s = cast("dict[str, float]", bt["summary"])
@@ -183,7 +183,7 @@ with tab_market:
 
         @st.cache_data(show_spinner="逐 symbol 审计 committed 基线 …")
         def _health() -> pd.DataFrame:
-            from quant.app.views import data_health_table
+            from quant.reports import data_health_table
 
             return data_health_table()
 
@@ -308,7 +308,7 @@ with tab_scoreboard:
     try:
         from pathlib import Path
 
-        from quant.app.views import vault_equity_curves, vault_factor_table, vault_strategy_table
+        from quant.reports import vault_equity_curves, vault_factor_table, vault_strategy_table
 
         vault_root = Path("research/vault")
         factors_df = vault_factor_table(vault_root)

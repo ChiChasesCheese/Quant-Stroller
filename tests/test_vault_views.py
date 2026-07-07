@@ -1,4 +1,4 @@
-"""Vault display layer (quant.app.views vault_*) — pure, testable without Streamlit."""
+"""Vault display layer (quant.reports vault_*) — pure, testable without Streamlit."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant import vault
-from quant.app.views import vault_equity_curves, vault_factor_table, vault_strategy_table
+from quant.reports import vault_equity_curves, vault_factor_table, vault_strategy_table
 
 
 def _seed(root: Path) -> None:

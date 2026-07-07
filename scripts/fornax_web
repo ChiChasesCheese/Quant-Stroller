@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Deploy sub-project A (web) to fornax: push code, build the SPA locally, rsync
+# the dist, and (re)start uvicorn under tmux. A runs on the committed baseline —
+# no conda zc env, no ~/dataset. Browser access via:
+#   ssh -L 8000:localhost:8000 chi-chenheng   then open http://localhost:8000
+#
+# One-time prerequisite on fornax (uv standalone into our own bin, no sudo):
+#   curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=~/workspace/zc/bin sh
+set -euo pipefail
+
+REMOTE="${FORNAX_HOST:-chi-chenheng}"
+REMOTE_DIR='~/workspace/zc/quant'
+
+echo "==> pushing code to fornax"
+git push fornax main
+
+echo "==> building the SPA locally"
+( cd frontend && npm run build )
+
+echo "==> rsyncing dist/ (build artifacts are not committed)"
+rsync -az --delete frontend/dist/ "$REMOTE:$REMOTE_DIR/frontend/dist/"
+
+echo "==> syncing the web env + (re)starting uvicorn under tmux"
+ssh "$REMOTE" bash -lc "'
+  cd $REMOTE_DIR
+  ~/workspace/zc/bin/uv sync --extra web
+  tmux kill-session -t quantweb 2>/dev/null || true
+  tmux new -d -s quantweb \"~/workspace/zc/bin/uv run uvicorn quant.web.app:app --host 127.0.0.1 --port 8000\"
+'"
+
+echo "==> done. Tunnel in with:  ssh -L 8000:localhost:8000 $REMOTE   then open http://localhost:8000"
