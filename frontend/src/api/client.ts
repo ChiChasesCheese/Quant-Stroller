@@ -2,7 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
 
-export const apiClient = createClient<paths>({ baseUrl: "" });
+// Same-origin base, but absolute: undici's Request (jsdom tests) rejects relative
+// URLs that browsers accept. Late-bound fetch so tests can vi.stubGlobal after import.
+export const apiClient = createClient<paths>({
+  baseUrl: typeof window === "undefined" ? "http://localhost" : window.location.origin,
+  fetch: (request) => globalThis.fetch(request),
+});
 
 export type FactorLabResponse =
   paths["/api/reports/factor-lab"]["get"]["responses"]["200"]["content"]["application/json"];
@@ -17,6 +22,52 @@ export function factorLabQueryOptions(params: { fit: Fit; lookback: number }) {
         params: { query: { fit: params.fit, lookback: params.lookback } },
       });
       if (error) throw new Error("factor-lab request failed");
+      return data;
+    },
+  });
+}
+
+export type DataCatalogResponse =
+  paths["/api/data/catalog"]["get"]["responses"]["200"]["content"]["application/json"];
+export type SymbolsResponse =
+  paths["/api/data/symbols"]["get"]["responses"]["200"]["content"]["application/json"];
+export type BarsJsonResponse =
+  paths["/api/data/bars/json"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function catalogQueryOptions() {
+  return queryOptions({
+    queryKey: ["data-catalog"] as const,
+    queryFn: async (): Promise<DataCatalogResponse> => {
+      const { data, error } = await apiClient.GET("/api/data/catalog");
+      if (error) throw new Error("catalog request failed");
+      return data;
+    },
+  });
+}
+
+export function symbolsQueryOptions(dataset: string, q: string) {
+  return queryOptions({
+    queryKey: ["data-symbols", dataset, q] as const,
+    enabled: q.length > 0,
+    queryFn: async (): Promise<SymbolsResponse> => {
+      const { data, error } = await apiClient.GET("/api/data/symbols", {
+        params: { query: { dataset, q } },
+      });
+      if (error) throw new Error("symbols request failed");
+      return data;
+    },
+  });
+}
+
+export function barsJsonQueryOptions(params: { symbol: string; start?: string; end?: string }) {
+  return queryOptions({
+    queryKey: ["data-bars-json", params.symbol, params.start, params.end] as const,
+    enabled: params.symbol.length > 0,
+    queryFn: async (): Promise<BarsJsonResponse> => {
+      const { data, error } = await apiClient.GET("/api/data/bars/json", {
+        params: { query: params },
+      });
+      if (error) throw new Error("bars request failed");
       return data;
     },
   });
