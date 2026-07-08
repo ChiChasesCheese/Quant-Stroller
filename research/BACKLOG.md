@@ -135,7 +135,7 @@
 
 ### 🖥️ 模块 · 应用/前端(web 研究台)
 
-- [ ] **C · 架构/API 文档浏览器(半天级,可先做)**:A 外壳(PR #128,React+FastAPI)加一个"架构"页,全部现成开源件组装、零自研:① `scalar-fastapi` 把现有 OpenAPI 挂成现代 API 文档+try-it(`/api/docs`);② mkdocs 站加装 `mkdocstrings[python]` 出四大 ABC/`run_experiment`/`quant.reports` 的 API reference(strict 关卡照旧);③ 模块 drill-down 图:pydeps SVG 或 GitDiagram 式 LLM 生成 mermaid(节点链源码),DeepWiki 外链兜底。选型依据:`docs/engineer/web-console-benchmarks.md`。验收:A 外壳新页可浏览 API try-it + 模块图点击到源码;`mkdocs build --strict` 绿。
+- [x] **~~C · 架构/API 文档浏览器~~ → 已落地(2026-07-08)**:按原计划全现成件组装、零自研——① `scalar-fastapi` 挂 `/api/docs`(默认 Swagger/Redoc 关停,单一正典文档面;`include_in_schema=False` 保 TS 契约零漂移);② `mkdocstrings[python]`(griffe 静态分析零 import)出 `docs/reference/api.md`(四大 ABC + `run_experiment` + `quant.reports`);③ `docs/architecture/module-graph.md` 模块图(边从真实 import 导出的 tier 级 mermaid + 源码链接表,手工维护,L0 硬规则仍归 `test_layer_discipline.py`);④ A 外壳新增"架构"页(Scalar iframe + 文档站/模块图/DeepWiki 链接卡)。验收全过:try-it + drill-down 可用、strict 绿、`schema.d.ts` 零漂移。选型依据:`docs/engineer/web-console-benchmarks.md`。
 - [ ] **B · 数据探索工作台(真子项目,需单开 spec)**:跨市场 L0–L2 切片、活数据在 fornax。推荐栈(依据同上文档页):**FINOS Perspective**(WASM 切片组件 + Python 服务端 Arrow/WS virtual 模式=大面板留 fornax、浏览器只拉视图)+ DuckDB(httpfs 谓词下推查 data_lake parquet)+ lightweight-charts(行情 K 线页);研究员 ad-hoc 侧用 marimo/D-Tale 过渡。**先决决策(数据瓶颈)**:fornax 活数据访问方式三选一——SSH 隧道直连 / fornax 只读数据 API(推荐,与 A 同栈)/ 同步出 R2+httpfs(留给 intraday 上 R2 后)。UI 继承 `Symbol` 全局搜索(学 BQuant 统一 symbology)。验收:A 外壳内对任一 L1/L2 面板 pivot/切片/图表化,大面板不整份进浏览器。
 
 ### 📦 模块 · 组合构造/book
