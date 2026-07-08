@@ -123,6 +123,20 @@ class ScoreboardResponse(BaseModel):
     vault_curves: SeriesFrame
 
 
+class FindingsResponse(BaseModel):
+    """The 研究结论 payload: the 8 static honest-findings rows + trailing reading-list note."""
+
+    table: Table
+    notes_md: str
+
+
+class ChangelogResponse(BaseModel):
+    """The 更新日志 payload: the committed ``docs/changelog.md`` verbatim, if present."""
+
+    markdown: str
+    present: bool
+
+
 class EnsembleResponse(BaseModel):
     """The 信号集成优化器 payload: per-signal equity, blend weights, target book."""
 

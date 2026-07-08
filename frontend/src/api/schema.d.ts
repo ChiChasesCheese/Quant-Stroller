@@ -84,6 +84,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Findings Report
+         * @description The 8 static honest-findings rows + the trailing reading-list note, verbatim.
+         */
+        get: operations["findings_report_api_reports_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changelog Report
+         * @description The committed ``docs/changelog.md``, verbatim; absent file -> empty, present=False.
+         */
+        get: operations["changelog_report_api_reports_changelog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data/catalog": {
         parameters: {
             query?: never;
@@ -183,8 +223,19 @@ export interface components {
             bars: components["schemas"]["Bar"][];
         };
         /**
+         * ChangelogResponse
+         * @description The 更新日志 payload: the committed ``docs/changelog.md`` verbatim, if present.
+         */
+        ChangelogResponse: {
+            /** Markdown */
+            markdown: string;
+            /** Present */
+            present: boolean;
+        };
+        /**
          * Counts
-         * @description Stack-agnostic scoreboard headline counts (never a single conflated pass count).
+         * @description Whole-ledger headline counts; ``passes`` spans all stacks — not attributable to
+         *     alpha alone (see ADR-0001).
          */
         Counts: {
             /** Runs */
@@ -269,6 +320,15 @@ export interface components {
             specific: number;
             /** Factor Share */
             factor_share: number | null;
+        };
+        /**
+         * FindingsResponse
+         * @description The 研究结论 payload: the 8 static honest-findings rows + trailing reading-list note.
+         */
+        FindingsResponse: {
+            table: components["schemas"]["Table"];
+            /** Notes Md */
+            notes_md: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -490,6 +550,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoreboardResponse"];
+                };
+            };
+        };
+    };
+    findings_report_api_reports_findings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsResponse"];
+                };
+            };
+        };
+    };
+    changelog_report_api_reports_changelog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangelogResponse"];
                 };
             };
         };

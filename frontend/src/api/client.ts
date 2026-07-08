@@ -119,3 +119,31 @@ export function scoreboardQueryOptions() {
     },
   });
 }
+
+export type FindingsResponse =
+  paths["/api/reports/findings"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function findingsQueryOptions() {
+  return queryOptions({
+    queryKey: ["findings"] as const,
+    queryFn: async (): Promise<FindingsResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/findings");
+      if (error) throw new Error("findings request failed");
+      return data;
+    },
+  });
+}
+
+export type ChangelogResponse =
+  paths["/api/reports/changelog"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function changelogQueryOptions() {
+  return queryOptions({
+    queryKey: ["changelog"] as const,
+    queryFn: async (): Promise<ChangelogResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/changelog");
+      if (error) throw new Error("changelog request failed");
+      return data;
+    },
+  });
+}
