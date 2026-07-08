@@ -81,4 +81,4 @@ flowchart TD
 
 ## 对照 & 高级
 
-[和主流框架的差异](../architecture/vs-mainstream.md) · [风险层(因子风险模型/中性化/归因)](../architecture/risk-layer.md) · [借鉴 freqtrade 的回测设计](../architecture/borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](../architecture/freqtrade-full-comparison.md) · [优化/高级架构](../architecture/advanced.md) · [TODO 接续清单](../architecture/citadel-framework-todo.md)
+[和主流框架的差异](../architecture/vs-mainstream.md) · [风险层(因子风险模型/中性化/归因)](../architecture/risk-layer.md) · [借鉴 freqtrade 的回测设计](../architecture/borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](../architecture/freqtrade-full-comparison.md) · [优化/高级架构](../architecture/advanced.md) · [Web 研究台 B/C 选型标杆](web-console-benchmarks.md) · [TODO 接续清单](../architecture/citadel-framework-todo.md)
