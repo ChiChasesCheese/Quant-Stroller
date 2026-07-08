@@ -1,0 +1,38 @@
+[
+ {
+  "id": "variance_ratio_multi_memory",
+  "name": "Variance-ratio multi-memory factor",
+  "source": "arXiv:2607.03858 (A Spectral Generalisation of the Variance Ratio, 2026-07)",
+  "published": "2026-07",
+  "kind": "cross_sectional",
+  "markets": ["equity"],
+  "horizon_days": 21,
+  "formula_py": "-((close.pct_change(5).rolling(120).var()) / (5 * close.pct_change().rolling(120).var() + 1e-12)).rank(axis=1)",
+  "mechanism": "Long-horizon variance carries memory structure beyond the 1d variance; names whose 5d/1d variance ratio is low are anti-persistent (mean-reverting memory), where short-horizon reversal premia concentrate.",
+  "notes": "Distilled two-scale approximation of the paper's spectral multi-memory decomposition (VR(5) over 120d). scan_round=alpha_seeds_r2 (30 arXiv papers scanned 2026-07-08, 3 distilled)."
+ },
+ {
+  "id": "illiq_momentum_21_126",
+  "name": "Liquidity-deterioration premium",
+  "source": "arXiv:2607.01377 (Liquidity Premium and Investment Horizons, 2026-07) + Amihud 2002",
+  "published": "2026-07",
+  "kind": "cross_sectional",
+  "markets": ["equity"],
+  "horizon_days": 21,
+  "formula_py": "(((close.pct_change().abs() / (close * volume + 1e-9)).rolling(21).mean()) / ((close.pct_change().abs() / (close * volume + 1e-9)).rolling(126).mean() + 1e-18)).rank(axis=1)",
+  "mechanism": "The liquidity premium accrues over long horizons; names whose Amihud illiquidity is RISING (21d vs 126d) are repricing their liquidity compensation upward — long deteriorating-liquidity names harvests the premium ramp.",
+  "notes": "Level Amihud (amihud_illiquidity_21d) already swept in alpha2026; this is the trend/level interaction. scan_round=alpha_seeds_r2."
+ },
+ {
+  "id": "xs_trend_10d_demise",
+  "name": "Short-term XS trend (demise check)",
+  "source": "arXiv:2607.01550 (Is Trend Still Your Friend? Microstructural Account of the Demise of Short-Term Trend-Following, 2026-07)",
+  "published": "2026-07",
+  "kind": "cross_sectional",
+  "markets": ["equity"],
+  "horizon_days": 5,
+  "formula_py": "(close / close.shift(10) - 1).rank(axis=1)",
+  "mechanism": "The paper argues short-term trend-following died post-2015 (order-splitting absorbed the flow footprint). Gating the naive 10d XS trend archives the confirmation — an expected REJECT is still a verdict worth recording.",
+  "notes": "Confirm-the-null seed: PASS would contradict the paper and be interesting; REJECT archives the death certificate. scan_round=alpha_seeds_r2."
+ }
+]

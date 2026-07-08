@@ -160,9 +160,16 @@
   方向按 IC 符号选,n_trials=2x77=154 为整个指标x方向搜索付费)→ 仅 1 过筛
   (keltner_channel_wband,IC +0.021)→ 过闸 **REJECT**(裸 Sharpe 0.85,dsr_prob 0.57 被 DSR@154
   砍)。76/77 连预筛都不过——与"纯价量在美股大盘 IC≈0"的既有定论逐位一致,判决已归档 ledger。
+  **scout 种子 r2 轮(迭代 4,2026-07-08,`research/alpha_seeds_r2.json` + `research/seeds_battery.py`)**:
+  实时 arXiv 扫 30 篇 2026-07 论文,蒸馏 3 条净新公式(variance-ratio 多记忆 arXiv:2607.03858 /
+  流动性恶化动量 arXiv:2607.01377 / 10d XS 趋势验死 arXiv:2607.01550),全过编译闸(负 shift 前视拒绝)→
+  US 基线过闸(n_trials=30 为整个扫描-蒸馏付费)→ **全 REJECT(0.00/−0.33/+0.01)**——第三条正好
+  给论文"短期趋势已死"盖章。exp_id 前缀 sdbat 与 fornax aq_* 空间隔离,不抢 PIT 宽截面重跑。
+  catalog 支持多种子文件(`alpha_seeds_*.json` glob 自动收录)。
   **Follow-ups**:[ ] tsfresh(~750 窗口统计特征,0.21.2 实测可装,需要 windowed 计算 shim)
   [ ] qlib158 表达式实算过闸(qlib_lab mine 管线,fornax)[ ] catalog 收录 vault 已存因子面板 id
-  [ ] battery 上 CN(散户市,ta 指标原生市场;fornax jqdata)。
+  [ ] battery 上 CN(散户市,ta 指标原生市场;fornax jqdata)[ ] scout 种子 r3+(每轮 arXiv/SSRN
+  新扫,同 schema 落 `alpha_seeds_*.json`,seeds_battery 幂等过闸)。
 
 ### 📦 模块 · 组合构造/book
 
