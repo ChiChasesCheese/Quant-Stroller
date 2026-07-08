@@ -8,6 +8,11 @@ export default defineConfig({
     // vite's default es2020 target rejects them at transpile time.
     target: "es2022",
   },
+  optimizeDeps: {
+    // Same ES2022 requirement applies to the DEV server's esbuild prebundle —
+    // without this `vite dev` dies on Perspective's top-level await (build was fine).
+    esbuildOptions: { target: "es2022" },
+  },
   server: {
     proxy: {
       "/api": "http://localhost:8000",
