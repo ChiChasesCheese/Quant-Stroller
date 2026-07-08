@@ -24,6 +24,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macro Report
+         * @description Pivot the requested macro series into a chart-ready panel (+ term spread).
+         */
+        get: operations["macro_report_api_reports_macro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/ensemble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ensemble Report
+         * @description Blend the momentum+reversal signals and the optimizer's latest neutral target.
+         */
+        get: operations["ensemble_report_api_reports_ensemble_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/scoreboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scoreboard Report
+         * @description Stack-segmented scoreboard + staged report + vault overview, all guarded to empty.
+         */
+        get: operations["scoreboard_report_api_reports_scoreboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/market/backtest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market Backtest
+         * @description Vectorized SMA-crossover backtest on the committed baseline for one symbol.
+         */
+        get: operations["market_backtest_api_reports_market_backtest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/market/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market Health
+         * @description Store-wide data-health table for the committed baseline (cached, offline).
+         */
+        get: operations["market_health_api_reports_market_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Findings Report
+         * @description The 8 static honest-findings rows + the trailing reading-list note, verbatim.
+         */
+        get: operations["findings_report_api_reports_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changelog Report
+         * @description The committed ``docs/changelog.md``, verbatim; absent file -> empty, present=False.
+         */
+        get: operations["changelog_report_api_reports_changelog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data/catalog": {
         parameters: {
             query?: never;
@@ -88,6 +228,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BacktestResponse
+         * @description The 行情回测 payload: equity curve + summary metrics for one symbol/fast/slow.
+         */
+        BacktestResponse: {
+            equity: components["schemas"]["SeriesFrame"];
+            summary: components["schemas"]["BacktestSummary"];
+        };
+        /**
+         * BacktestSummary
+         * @description Headline metrics for the SMA-crossover backtest (mirrors the Streamlit market tab).
+         */
+        BacktestSummary: {
+            /** Total Return */
+            total_return: number;
+            /** Cagr */
+            cagr: number | null;
+            /** Sharpe */
+            sharpe: number;
+            /** Sortino */
+            sortino: number | null;
+            /** Max Drawdown */
+            max_drawdown: number;
+        };
         /** Bar */
         Bar: {
             /** Time */
@@ -103,6 +267,16 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /**
+         * BarData
+         * @description Labelled scalars for a bar chart (e.g. the optimizer's largest-|w| names).
+         */
+        BarData: {
+            /** Labels */
+            labels: string[];
+            /** Values */
+            values: number[];
+        };
         /** BarsJsonResponse */
         BarsJsonResponse: {
             /** Symbol */
@@ -112,10 +286,42 @@ export interface components {
             /** Bars */
             bars: components["schemas"]["Bar"][];
         };
+        /**
+         * ChangelogResponse
+         * @description The 更新日志 payload: the committed ``docs/changelog.md`` verbatim, if present.
+         */
+        ChangelogResponse: {
+            /** Markdown */
+            markdown: string;
+            /** Present */
+            present: boolean;
+        };
+        /**
+         * Counts
+         * @description Whole-ledger headline counts; ``passes`` spans all stacks — not attributable to
+         *     alpha alone (see ADR-0001).
+         */
+        Counts: {
+            /** Runs */
+            runs: number;
+            /** Families */
+            families: number;
+            /** Passes */
+            passes: number;
+        };
         /** DataCatalogResponse */
         DataCatalogResponse: {
             /** Datasets */
             datasets: components["schemas"]["DatasetInfo"][];
+        };
+        /**
+         * DataHealthResponse
+         * @description The 数据健康 payload: one row per committed-baseline symbol + the ok count.
+         */
+        DataHealthResponse: {
+            table: components["schemas"]["Table"];
+            /** N Ok */
+            n_ok: number;
         };
         /**
          * DatasetInfo
@@ -141,6 +347,19 @@ export interface components {
             annual_turnover: number;
             /** Capacity Usd */
             capacity_usd?: number | null;
+        };
+        /**
+         * EnsembleResponse
+         * @description The 信号集成优化器 payload: per-signal equity, blend weights, target book.
+         */
+        EnsembleResponse: {
+            equity: components["schemas"]["SeriesFrame"];
+            blend_weights: components["schemas"]["SeriesFrame"];
+            target_top: components["schemas"]["BarData"];
+            /** Sum W */
+            sum_w: number;
+            /** Gross */
+            gross: number;
         };
         /**
          * FactorLabResponse
@@ -175,6 +394,15 @@ export interface components {
             /** Factor Share */
             factor_share: number | null;
         };
+        /**
+         * FindingsResponse
+         * @description The 研究结论 payload: the 8 static honest-findings rows + trailing reading-list note.
+         */
+        FindingsResponse: {
+            table: components["schemas"]["Table"];
+            /** Notes Md */
+            notes_md: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -189,6 +417,33 @@ export interface components {
             labels: string[];
             /** Matrix */
             matrix: number[][];
+        };
+        /**
+         * MacroResponse
+         * @description The 宏观层 payload: catalog choices + the selected-series panel + term spread.
+         */
+        MacroResponse: {
+            /** Available */
+            available: string[];
+            panel: components["schemas"]["SeriesFrame"];
+            term_spread: components["schemas"]["SeriesFrame"] | null;
+        };
+        /**
+         * ScoreboardResponse
+         * @description The 研究记分板 payload: stack-segmented ledger + staged report + vault overview.
+         *
+         *     ``scoreboard`` carries the ``stack`` column (alpha/overlay/book) as its first column —
+         *     the frontend segments rows by it into three headed tables; this schema never collapses
+         *     that into one pass count (see CONTEXT.md / ADR-0001).
+         */
+        ScoreboardResponse: {
+            scoreboard: components["schemas"]["Table"];
+            counts: components["schemas"]["Counts"];
+            /** Staged Report Md */
+            staged_report_md: string;
+            vault_factors: components["schemas"]["Table"];
+            vault_strategies: components["schemas"]["Table"];
+            vault_curves: components["schemas"]["SeriesFrame"];
         };
         /**
          * SeriesFrame
@@ -215,6 +470,16 @@ export interface components {
         SymbolsResponse: {
             /** Symbols */
             symbols: components["schemas"]["SymbolEntry"][];
+        };
+        /**
+         * Table
+         * @description A generic non-time-indexed table (``frame_to_table`` output, native JSON scalars).
+         */
+        Table: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: (string | number | boolean | null)[][];
         };
         /** Transient */
         Transient: {
@@ -275,6 +540,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macro_report_api_reports_macro_get: {
+        parameters: {
+            query?: {
+                series?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ensemble_report_api_reports_ensemble_get: {
+        parameters: {
+            query?: {
+                lookback?: number;
+                window?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scoreboard_report_api_reports_scoreboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreboardResponse"];
+                };
+            };
+        };
+    };
+    market_backtest_api_reports_market_backtest_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                fast?: number;
+                slow?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    market_health_api_reports_market_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataHealthResponse"];
+                };
+            };
+        };
+    };
+    findings_report_api_reports_findings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsResponse"];
+                };
+            };
+        };
+    };
+    changelog_report_api_reports_changelog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangelogResponse"];
                 };
             };
         };

@@ -19,6 +19,13 @@ class Heatmap(BaseModel):
     matrix: list[list[float]]
 
 
+class BarData(BaseModel):
+    """Labelled scalars for a bar chart (e.g. the optimizer's largest-|w| names)."""
+
+    labels: list[str]
+    values: list[float]
+
+
 class FactorSummary(BaseModel):
     total: float
     factor: float
@@ -75,6 +82,93 @@ class BarsJsonResponse(BaseModel):
     symbol: str
     timeframe: str
     bars: list[Bar]
+
+
+class MacroResponse(BaseModel):
+    """The 宏观层 payload: catalog choices + the selected-series panel + term spread."""
+
+    available: list[str]
+    panel: SeriesFrame
+    term_spread: SeriesFrame | None
+
+
+class Table(BaseModel):
+    """A generic non-time-indexed table (``frame_to_table`` output, native JSON scalars)."""
+
+    columns: list[str]
+    rows: list[list[str | float | int | bool | None]]
+
+
+class Counts(BaseModel):
+    """Whole-ledger headline counts; ``passes`` spans all stacks — not attributable to
+    alpha alone (see ADR-0001)."""
+
+    runs: int
+    families: int
+    passes: int
+
+
+class ScoreboardResponse(BaseModel):
+    """The 研究记分板 payload: stack-segmented ledger + staged report + vault overview.
+
+    ``scoreboard`` carries the ``stack`` column (alpha/overlay/book) as its first column —
+    the frontend segments rows by it into three headed tables; this schema never collapses
+    that into one pass count (see CONTEXT.md / ADR-0001)."""
+
+    scoreboard: Table
+    counts: Counts
+    staged_report_md: str
+    vault_factors: Table
+    vault_strategies: Table
+    vault_curves: SeriesFrame
+
+
+class FindingsResponse(BaseModel):
+    """The 研究结论 payload: the 8 static honest-findings rows + trailing reading-list note."""
+
+    table: Table
+    notes_md: str
+
+
+class ChangelogResponse(BaseModel):
+    """The 更新日志 payload: the committed ``docs/changelog.md`` verbatim, if present."""
+
+    markdown: str
+    present: bool
+
+
+class EnsembleResponse(BaseModel):
+    """The 信号集成优化器 payload: per-signal equity, blend weights, target book."""
+
+    equity: SeriesFrame
+    blend_weights: SeriesFrame
+    target_top: BarData
+    sum_w: float
+    gross: float
+
+
+class BacktestSummary(BaseModel):
+    """Headline metrics for the SMA-crossover backtest (mirrors the Streamlit market tab)."""
+
+    total_return: float
+    cagr: float | None
+    sharpe: float
+    sortino: float | None
+    max_drawdown: float
+
+
+class BacktestResponse(BaseModel):
+    """The 行情回测 payload: equity curve + summary metrics for one symbol/fast/slow."""
+
+    equity: SeriesFrame
+    summary: BacktestSummary
+
+
+class DataHealthResponse(BaseModel):
+    """The 数据健康 payload: one row per committed-baseline symbol + the ok count."""
+
+    table: Table
+    n_ok: int
 
 
 class FactorLabResponse(BaseModel):

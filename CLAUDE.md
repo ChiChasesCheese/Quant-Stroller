@@ -51,9 +51,11 @@ uv run quant ingest -s us.stock.AAPL -t 1m --start 2026-06-24
 uv run streamlit run src/quant/app/dashboard.py
 uv run python -m quant.scheduler.flows.daily
 
-# Web console (sub-project A) — FastAPI backend + React frontend, offline on the committed baseline
+# Web console — FastAPI backend + React frontend, offline on the committed baseline.
+# 报表(全部 Streamlit tab 已迁移): 行情回测与数据健康/因子风险实验室/信号集成优化器/
+# 研究记分板(按 stack 分段)/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K线 + 架构页
 uv sync --extra web
-uv run uvicorn quant.web.app:app --port 8000        # backend at :8000, GET /api/reports/factor-lab
+uv run uvicorn quant.web.app:app --port 8000        # backend at :8000, /api/reports/* + /api/data/* + /api/docs
 cd frontend && npm install && npm run dev            # frontend at :5173 (proxies /api -> :8000)
 ./scripts/gen_web_types.sh                           # regenerate frontend TS types from OpenAPI (CI drift check)
 ./scripts/fornax_web                                 # deploy to fornax; access via ssh -L 8000:localhost:8000 chi-chenheng

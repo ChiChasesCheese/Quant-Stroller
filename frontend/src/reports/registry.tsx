@@ -1,0 +1,22 @@
+import type { ReactElement } from "react";
+import { ChangelogPage } from "./changelog/ChangelogPage";
+import { EnsemblePage } from "./ensemble/EnsemblePage";
+import { FactorLabPage } from "./factor-lab/FactorLabPage";
+import { FindingsPage } from "./findings/FindingsPage";
+import { MacroPage } from "./macro/MacroPage";
+import { MarketPage } from "./market/MarketPage";
+import { ScoreboardPage } from "./scoreboard/ScoreboardPage";
+
+/** One entry per report page — the sidebar nav and the router both consume this,
+ *  so adding a report is one line here (no drift between nav and routes). */
+export type ReportEntry = { path: string; label: string; element: ReactElement };
+
+export const REPORTS: ReportEntry[] = [
+  { path: "/reports/market", label: "行情回测与数据健康", element: <MarketPage /> },
+  { path: "/reports/factor-lab", label: "因子风险实验室", element: <FactorLabPage /> },
+  { path: "/reports/ensemble", label: "信号集成优化器", element: <EnsemblePage /> },
+  { path: "/reports/scoreboard", label: "研究记分板", element: <ScoreboardPage /> },
+  { path: "/reports/macro", label: "宏观层", element: <MacroPage /> },
+  { path: "/reports/findings", label: "研究结论", element: <FindingsPage /> },
+  { path: "/reports/changelog", label: "更新日志", element: <ChangelogPage /> },
+];

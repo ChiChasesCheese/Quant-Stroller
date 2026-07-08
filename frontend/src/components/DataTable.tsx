@@ -1,10 +1,12 @@
-export function DataTable({
-  columns,
-  rows,
-}: {
-  columns: string[];
-  rows: (string | number)[][];
-}) {
+type Cell = string | number | boolean | null;
+
+function formatCell(cell: Cell): string | number {
+  if (cell === null) return "—";
+  if (typeof cell === "boolean") return cell ? "true" : "false";
+  return cell;
+}
+
+export function DataTable({ columns, rows }: { columns: string[]; rows: Cell[][] }) {
   return (
     <table style={{ borderCollapse: "collapse", fontSize: 13, width: "100%" }}>
       <thead>
@@ -24,7 +26,7 @@ export function DataTable({
           <tr key={i}>
             {row.map((cell, j) => (
               <td key={j} style={{ padding: 6, borderBottom: "1px solid #f3f4f6" }}>
-                {cell}
+                {formatCell(cell)}
               </td>
             ))}
           </tr>

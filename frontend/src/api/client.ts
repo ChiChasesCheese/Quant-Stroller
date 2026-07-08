@@ -72,3 +72,108 @@ export function barsJsonQueryOptions(params: { symbol: string; start?: string; e
     },
   });
 }
+
+export type MacroResponse =
+  paths["/api/reports/macro"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function macroQueryOptions(params: { series: string[] }) {
+  const series = params.series.join(",");
+  return queryOptions({
+    queryKey: ["macro", series] as const,
+    queryFn: async (): Promise<MacroResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macro", {
+        params: { query: { series } },
+      });
+      if (error) throw new Error("macro request failed");
+      return data;
+    },
+  });
+}
+
+export type EnsembleResponse =
+  paths["/api/reports/ensemble"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function ensembleQueryOptions(params: { lookback: number; window: number }) {
+  return queryOptions({
+    queryKey: ["ensemble", params.lookback, params.window] as const,
+    queryFn: async (): Promise<EnsembleResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/ensemble", {
+        params: { query: { lookback: params.lookback, window: params.window } },
+      });
+      if (error) throw new Error("ensemble request failed");
+      return data;
+    },
+  });
+}
+
+export type ScoreboardResponse =
+  paths["/api/reports/scoreboard"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function scoreboardQueryOptions() {
+  return queryOptions({
+    queryKey: ["scoreboard"] as const,
+    queryFn: async (): Promise<ScoreboardResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/scoreboard");
+      if (error) throw new Error("scoreboard request failed");
+      return data;
+    },
+  });
+}
+
+export type FindingsResponse =
+  paths["/api/reports/findings"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function findingsQueryOptions() {
+  return queryOptions({
+    queryKey: ["findings"] as const,
+    queryFn: async (): Promise<FindingsResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/findings");
+      if (error) throw new Error("findings request failed");
+      return data;
+    },
+  });
+}
+
+export type BacktestResponse =
+  paths["/api/reports/market/backtest"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function backtestQueryOptions(params: { symbol: string; fast: number; slow: number }) {
+  return queryOptions({
+    queryKey: ["market-backtest", params.symbol, params.fast, params.slow] as const,
+    queryFn: async (): Promise<BacktestResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/market/backtest", {
+        params: { query: params },
+      });
+      if (error) throw new Error("market backtest request failed");
+      return data;
+    },
+  });
+}
+
+export type DataHealthResponse =
+  paths["/api/reports/market/health"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function dataHealthQueryOptions() {
+  return queryOptions({
+    queryKey: ["market-health"] as const,
+    queryFn: async (): Promise<DataHealthResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/market/health");
+      if (error) throw new Error("data health request failed");
+      return data;
+    },
+  });
+}
+
+export type ChangelogResponse =
+  paths["/api/reports/changelog"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function changelogQueryOptions() {
+  return queryOptions({
+    queryKey: ["changelog"] as const,
+    queryFn: async (): Promise<ChangelogResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/changelog");
+      if (error) throw new Error("changelog request failed");
+      return data;
+    },
+  });
+}

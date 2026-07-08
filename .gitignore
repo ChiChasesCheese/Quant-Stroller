@@ -83,3 +83,6 @@ qlib_lab/home/
 frontend/node_modules/
 frontend/dist/
 /openapi.json
+
+# Playwright MCP screenshots (local only)
+.playwright-mcp/
