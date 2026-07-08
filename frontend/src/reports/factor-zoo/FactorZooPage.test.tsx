@@ -151,3 +151,34 @@ test("unchecking an origin removes its rows", async () => {
   expect(screen.queryByText("gen_bollinger_z_20")).not.toBeInTheDocument();
   expect(screen.getByText("wq101_alpha_003")).toBeInTheDocument();
 });
+
+test("paginates large tables and navigates pages", async () => {
+  const many: FactorCatalogResponse = {
+    ...SAMPLE,
+    table: {
+      columns: SAMPLE.table.columns,
+      rows: Array.from({ length: 450 }, (_, i) => {
+        const row = [...SAMPLE.table.rows[0]];
+        row[0] = `gen_row_${i}`;
+        row[1] = `行${i}`;
+        return row;
+      }),
+    },
+    counts: { ...SAMPLE.counts, total: 450, untested: 450, tested: 0, origins: { generator: 450 } },
+  };
+  vi.spyOn(client, "factorCatalogQueryOptions").mockReturnValue({
+    queryKey: ["factor-catalog"],
+    queryFn: async () => many,
+  } as unknown as ReturnType<typeof client.factorCatalogQueryOptions>);
+
+  renderPage();
+
+  await waitFor(() => expect(screen.getByText("gen_row_0")).toBeInTheDocument());
+  // only the first page of 200 is in the DOM
+  expect(screen.queryByText("gen_row_249")).not.toBeInTheDocument();
+  expect(screen.getByText(/第 1 \/ 3 页/)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  expect(screen.getByText("gen_row_249")).toBeInTheDocument();
+  expect(screen.queryByText("gen_row_0")).not.toBeInTheDocument();
+});
