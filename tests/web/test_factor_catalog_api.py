@@ -35,6 +35,8 @@ def test_factor_catalog_endpoint_serves_full_table() -> None:
     assert counts["total"] == len(rows)
     assert counts["tested"] + counts["untested"] == counts["total"]
     assert "generator" in counts["origins"]
+    assert counts["origins"].get("qlib_alpha158") == 158  # committed qlib_expressions.json
+    assert counts["origins"].get("qlib_alpha360") == 360
 
     assert isinstance(body["skipped_sources"], dict)
     assert set(body["skipped_sources"]) <= {"alpha101", "alpha191"}
