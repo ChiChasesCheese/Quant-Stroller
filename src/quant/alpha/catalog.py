@@ -201,7 +201,8 @@ def ledger_entries(ledger: pd.DataFrame, covered: set[str]) -> list[CatalogEntry
         return []
     out: list[CatalogEntry] = []
     for fam in sorted(set(ledger["family"].dropna().astype(str))):
-        if fam in covered:
+        # vault_<family> is gate_vault_factor's alias for an already-cataloged family
+        if fam in covered or fam.removeprefix("vault_") in covered:
             continue
         out.append(
             CatalogEntry(
@@ -285,7 +286,8 @@ def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> p
     n_runs = ledger.groupby("family").size()
 
     def _join(row: pd.Series) -> pd.Series:
-        for key in (row["family"], row["id"]):
+        # vault_<family>: gate_vault_factor's recorded name for battery-gated factors
+        for key in (row["family"], row["id"], f"vault_{row['family']}", f"vault_{row['id']}"):
             if key in best.index:
                 hit = best.loc[key]
                 row["status"] = str(hit.get("verdict", "untested"))
