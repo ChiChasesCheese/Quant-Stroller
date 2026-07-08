@@ -130,11 +130,16 @@ def scouted_entries(path: Path) -> list[CatalogEntry]:
 
 
 def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
-    """The public alpha zoos via ta_cn; a missing extra is reported, not raised."""
+    """The public factor libraries (ta_cn zoos + ta indicators); a missing extra is
+    reported per source, not raised."""
     entries: list[CatalogEntry] = []
     skipped: dict[str, str] = {}
-    loaders = {"alpha101": library.load_alpha101, "alpha191": library.load_alpha191}
-    for origin, load in loaders.items():
+    loaders = {
+        "alpha101": (library.load_alpha101, ("us.stock", "cn.stock")),
+        "alpha191": (library.load_alpha191, ("us.stock", "cn.stock")),
+        "ta": (library.load_ta, GENERATOR_MARKETS),
+    }
+    for origin, (load, markets) in loaders.items():
         try:
             specs = load()
         except ImportError as e:
@@ -150,7 +155,7 @@ def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
                     formula=spec.formula,
                     source=spec.source,
                     license=spec.license,
-                    markets=("us.stock", "cn.stock"),
+                    markets=markets,
                     inputs=spec.inputs,
                     tags=style_tags(spec.family, spec.formula),
                 )

@@ -86,6 +86,73 @@ def load_alpha191() -> dict[str, FactorSpec]:
     return _specs_from(a191, "gtja191", "alpha191", _A191_SRC)
 
 
+_TA_SRC = "ta 0.11.x (bukosabino, MIT) — classic technical indicators, pure pandas"
+_TA_RAW_INPUTS = frozenset({"open", "high", "low", "close", "volume"})
+
+
+def load_ta() -> dict[str, FactorSpec]:
+    """The community ``ta`` indicator zoo as tagged specs (needs the ``alphas`` extra).
+
+    Enumerated programmatically from ta's momentum/trend/volatility/volume function
+    APIs — a function qualifies when every *required* parameter is a raw OHLCV series
+    (windows etc. keep their defaults), so every spec is computable from our bundle."""
+    try:
+        import ta.momentum
+        import ta.trend
+        import ta.volatility
+        import ta.volume
+    except ImportError as e:  # pragma: no cover - env guard
+        raise ImportError(
+            "ta indicators need the community ta package: uv sync --extra alphas"
+        ) from e
+    modules = {
+        "ta_momentum": ta.momentum,
+        "ta_trend": ta.trend,
+        "ta_volatility": ta.volatility,
+        "ta_volume": ta.volume,
+    }
+    out: dict[str, FactorSpec] = {}
+    for family, mod in modules.items():
+        for n, fn in sorted(vars(mod).items()):
+            if n.startswith("_") or not inspect.isfunction(fn) or fn.__module__ != mod.__name__:
+                continue
+            params = inspect.signature(fn).parameters.values()
+            required = tuple(p.name for p in params if p.default is p.empty)
+            if not required or not set(required) <= _TA_RAW_INPUTS:
+                continue
+            doc = (inspect.getdoc(fn) or "").splitlines()
+            name = f"{family}_{n}"
+            out[name] = FactorSpec(
+                name=name,
+                fn=fn,
+                inputs=required,
+                family=family,
+                source=_TA_SRC,
+                license="MIT",
+                formula=doc[0] if doc else "",
+            )
+    return out
+
+
+def compute_ta(
+    specs: dict[str, FactorSpec], bundle: Bundle
+) -> tuple[dict[str, Panel], dict[str, str]]:
+    """Run ta specs column-by-column over a wide OHLCV bundle (ta's API is per-symbol
+    Series -> Series, unlike ta_cn's long format). Failures are reported per spec,
+    never raised — mirroring :func:`compute_library`'s skipped contract."""
+    feats: dict[str, Panel] = {}
+    skipped: dict[str, str] = {}
+    codes = list(bundle["close"].columns)
+    for name, spec in specs.items():
+        try:
+            cols = {c: spec.fn(**{p: bundle[p][c] for p in spec.inputs}) for c in codes}
+            panel = pd.DataFrame(cols, index=bundle["close"].index)
+            feats[name] = panel.replace([np.inf, -np.inf], np.nan)
+        except Exception as e:
+            skipped[name] = f"{type(e).__name__}: {e}"
+    return feats, skipped
+
+
 # ------------------------------------------------------------------ input plumbing
 def _to_long(df: Panel) -> pd.Series:
     s = df.stack()
