@@ -9,7 +9,7 @@ test("renders a cell per matrix entry with labels", () => {
         [1, 0.2],
         [0.2, 1],
       ]}
-    />
+    />,
   );
   expect(screen.getAllByText("mom").length).toBeGreaterThan(0);
   // the unit diagonal appears once per label

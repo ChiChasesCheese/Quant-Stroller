@@ -7,7 +7,7 @@
  */
 export async function fetchArrowBuffer(
   path: string,
-  params: Record<string, string | undefined>
+  params: Record<string, string | undefined>,
 ): Promise<ArrayBuffer> {
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {

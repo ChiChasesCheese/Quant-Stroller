@@ -33,6 +33,7 @@ export type SymbolsResponse =
   paths["/api/data/symbols"]["get"]["responses"]["200"]["content"]["application/json"];
 export type BarsJsonResponse =
   paths["/api/data/bars/json"]["get"]["responses"]["200"]["content"]["application/json"];
+export type Bar = BarsJsonResponse["bars"][number];
 
 export function catalogQueryOptions() {
   return queryOptions({

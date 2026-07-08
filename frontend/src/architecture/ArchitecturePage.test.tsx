@@ -12,10 +12,10 @@ test("links out to the docs site and DeepWiki", () => {
   const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
   expect(hrefs).toContain("https://quant-stroller-2-the-moon.scofieldacreep.workers.dev/");
   expect(hrefs).toContain(
-    "https://quant-stroller-2-the-moon.scofieldacreep.workers.dev/architecture/module-graph/"
+    "https://quant-stroller-2-the-moon.scofieldacreep.workers.dev/architecture/module-graph/",
   );
   expect(hrefs).toContain(
-    "https://quant-stroller-2-the-moon.scofieldacreep.workers.dev/reference/api/"
+    "https://quant-stroller-2-the-moon.scofieldacreep.workers.dev/reference/api/",
   );
   expect(hrefs).toContain("https://deepwiki.com/ChiChasesCheese/Quant-Stroller");
 });

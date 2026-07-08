@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { factorLabQueryOptions, type Fit } from "../../api/client";
+import { type Fit, factorLabQueryOptions } from "../../api/client";
 import { Heatmap } from "../../components/Heatmap";
 import { MetricCard } from "../../components/MetricCard";
 import { ParamControls } from "../../components/ParamControls";
 import { TimeSeriesChart } from "../../components/TimeSeriesChart";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
 const pct = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(1)}%`);
+
+const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
+const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
 
 export function FactorLabPage() {
   const [fit, setFit] = useState<Fit>("ols");
@@ -14,21 +18,20 @@ export function FactorLabPage() {
   const { data, isLoading, isError } = useQuery(factorLabQueryOptions({ fit, lookback }));
 
   return (
-    <div>
-      <h1 style={{ fontSize: 20 }}>因子风险实验室 (F1/F3/F4/F5)</h1>
+    <div className="space-y-6">
       <ParamControls fit={fit} lookback={lookback} onFit={setFit} onLookback={setLookback} />
 
-      {isLoading && <p>计算中…(committed 基线,离线)</p>}
-      {isError && <p style={{ color: "#dc2626" }}>请求失败。后端起了吗?</p>}
+      {isLoading && <p className="text-sm text-stripe-gray">计算中…(committed 基线,离线)</p>}
+      {isError && <p className="text-sm text-destructive">请求失败。后端起了吗?</p>}
 
       {data && (
         <>
-          <p style={{ color: "#6b7280", fontSize: 13 }}>
+          <p className="text-[13px] text-stripe-gray">
             universe {data.n_names} names, {data.start} → {data.end} · 因子:
             {data.factor_names.join(", ")}
           </p>
 
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "12px 0 24px" }}>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <MetricCard
               label="因子 PnL 占比"
               value={pct(data.summary.factor_share)}
@@ -47,27 +50,43 @@ export function FactorLabPage() {
             <MetricCard label="衰减闸" value={data.decay_gate.toUpperCase()} />
           </div>
 
-          <h3>累计 PnL 归因:total = factor + specific</h3>
-          <TimeSeriesChart frame={data.attribution_cum} />
+          <Card className={SECTION_CARD}>
+            <CardHeader>
+              <CardTitle className={SECTION_TITLE}>
+                累计 PnL 归因:total = factor + specific
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TimeSeriesChart frame={data.attribution_cum} />
+            </CardContent>
+          </Card>
 
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap", marginTop: 24 }}>
-            <div style={{ flex: 1, minWidth: 320 }}>
-              <h3>每因子累计 PnL</h3>
-              <TimeSeriesChart frame={data.by_factor} />
-            </div>
-            <div>
-              <h3>因子协方差 F</h3>
-              <Heatmap labels={data.factor_cov.labels} matrix={data.factor_cov.matrix} />
-            </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className={SECTION_CARD}>
+              <CardHeader>
+                <CardTitle className={SECTION_TITLE}>每因子累计 PnL</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <TimeSeriesChart frame={data.by_factor} />
+              </CardContent>
+            </Card>
+            <Card className={SECTION_CARD}>
+              <CardHeader>
+                <CardTitle className={SECTION_TITLE}>因子协方差 F</CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <Heatmap labels={data.factor_cov.labels} matrix={data.factor_cov.matrix} />
+              </CardContent>
+            </Card>
           </div>
 
           {data.transient ? (
-            <p style={{ marginTop: 16, color: "#059669" }}>
-              F5 瞬态因子 '{data.transient.name}':样本外解释 {pct(data.transient.oos_explained)}{" "}
-              vs 基准 {pct(data.transient.baseline)}
+            <p className="text-sm text-emerald-600">
+              F5 瞬态因子 '{data.transient.name}':样本外解释 {pct(data.transient.oos_explained)} vs
+              基准 {pct(data.transient.baseline)}
             </p>
           ) : (
-            <p style={{ marginTop: 16, color: "#6b7280" }}>F5 瞬态因子:未 admit。</p>
+            <p className="text-sm text-stripe-gray">F5 瞬态因子:未 admit。</p>
           )}
         </>
       )}

@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@/components/ui/card";
+
 export function MetricCard({
   label,
   value,
@@ -8,12 +10,14 @@ export function MetricCard({
   hint?: string;
 }) {
   return (
-    <div
-      style={{ border: "1px solid #e5e7eb", borderRadius: 8, padding: "12px 16px", minWidth: 140 }}
+    <Card
       title={hint}
+      className="min-w-[140px] gap-1 rounded-card border border-stripe-border py-3 shadow-stripe transition-all duration-200 ease-in-out"
     >
-      <div style={{ fontSize: 12, color: "#6b7280" }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 600 }}>{value}</div>
-    </div>
+      <CardContent className="flex flex-col gap-1 px-4">
+        <div className="text-xs text-stripe-gray">{label}</div>
+        <div className="tnum text-[22px] font-semibold text-stripe-slate">{value}</div>
+      </CardContent>
+    </Card>
   );
 }

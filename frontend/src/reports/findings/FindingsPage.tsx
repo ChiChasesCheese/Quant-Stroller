@@ -2,27 +2,31 @@ import { useQuery } from "@tanstack/react-query";
 import { findingsQueryOptions } from "../../api/client";
 import { DataTable } from "../../components/DataTable";
 import { MarkdownView } from "../../components/MarkdownView";
+import { Card, CardContent, CardFooter } from "../../components/ui/card";
+
+const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
 
 export function FindingsPage() {
   const { data, isLoading, isError } = useQuery(findingsQueryOptions());
 
   return (
-    <div>
-      <h1 style={{ fontSize: 20 }}>研究结论</h1>
-      <p style={{ color: "#6b7280" }}>
+    <div className="space-y-6">
+      <p className="text-sm text-stripe-gray">
         诚实研究记录(全部穿过双闸;数字是 purged/embargo OOS、net of cost)
       </p>
 
-      {isLoading && <p>加载中…</p>}
-      {isError && <p style={{ color: "#dc2626" }}>请求失败。后端起了吗?</p>}
+      {isLoading && <p className="text-sm text-stripe-gray">加载中…</p>}
+      {isError && <p className="text-sm text-destructive">请求失败。后端起了吗?</p>}
 
       {data && (
-        <>
-          <DataTable columns={data.table.columns} rows={data.table.rows} />
-          <div style={{ marginTop: 16 }}>
+        <Card className={SECTION_CARD}>
+          <CardContent className="overflow-x-auto">
+            <DataTable columns={data.table.columns} rows={data.table.rows} />
+          </CardContent>
+          <CardFooter className="block">
             <MarkdownView markdown={data.notes_md} />
-          </div>
-        </>
+          </CardFooter>
+        </Card>
       )}
     </div>
   );

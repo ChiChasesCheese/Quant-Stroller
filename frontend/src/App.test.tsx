@@ -11,7 +11,7 @@ test("sidebar renders every registered report plus the data and architecture gro
       <MemoryRouter initialEntries={["/reports/changelog"]}>
         <App />
       </MemoryRouter>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   for (const r of REPORTS) {

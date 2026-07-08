@@ -1,16 +1,16 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ChangelogResponse } from "../../api/client";
-import { ChangelogPage } from "./ChangelogPage";
-import * as client from "../../api/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { ChangelogResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { ChangelogPage } from "./ChangelogPage";
 
 function renderPage() {
   const qc = new QueryClient();
   render(
     <QueryClientProvider client={qc}>
       <ChangelogPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -40,6 +40,6 @@ test("shows an empty-state message when the changelog file is absent", async () 
   renderPage();
 
   await waitFor(() =>
-    expect(screen.getByText(/docs\/changelog\.md 不在此部署里/)).toBeInTheDocument()
+    expect(screen.getByText(/docs\/changelog\.md 不在此部署里/)).toBeInTheDocument(),
   );
 });

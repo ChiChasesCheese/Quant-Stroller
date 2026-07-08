@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { FindingsResponse } from "../../api/client";
-import { FindingsPage } from "./FindingsPage";
-import * as client from "../../api/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { FindingsResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { FindingsPage } from "./FindingsPage";
 
 const SAMPLE: FindingsResponse = {
   table: {
@@ -21,7 +21,7 @@ function renderPage() {
   render(
     <QueryClientProvider client={qc}>
       <FindingsPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 

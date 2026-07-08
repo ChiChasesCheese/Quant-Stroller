@@ -1,16 +1,23 @@
 import {
   Area,
-  AreaChart as RechartsAreaChart,
   CartesianGrid,
   Legend,
+  AreaChart as RechartsAreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-
-type Frame = { index: string[]; series: Record<string, (number | null)[]> };
-const COLORS = ["#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed", "#0891b2"];
+import {
+  CHART_AXIS_LINE,
+  CHART_AXIS_TICK,
+  CHART_COLORS,
+  CHART_GRID_STROKE,
+  CHART_LEGEND_STYLE,
+  CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  type Frame,
+} from "./chart-theme";
 
 export function AreaChart({ frame, height = 320 }: { frame: Frame; height?: number }) {
   const keys = Object.keys(frame.series);
@@ -22,19 +29,34 @@ export function AreaChart({ frame, height = 320 }: { frame: Frame; height?: numb
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RechartsAreaChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="date" minTickGap={48} />
-        <YAxis width={56} />
-        <Tooltip />
-        <Legend />
+        <CartesianGrid stroke={CHART_GRID_STROKE} vertical={false} />
+        <XAxis
+          dataKey="date"
+          minTickGap={48}
+          tick={CHART_AXIS_TICK}
+          axisLine={CHART_AXIS_LINE}
+          tickLine={CHART_AXIS_LINE}
+        />
+        <YAxis
+          width={56}
+          tick={CHART_AXIS_TICK}
+          axisLine={CHART_AXIS_LINE}
+          tickLine={CHART_AXIS_LINE}
+        />
+        <Tooltip
+          contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+          labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+        />
+        <Legend wrapperStyle={CHART_LEGEND_STYLE} />
         {keys.map((k, i) => (
           <Area
             key={k}
             type="monotone"
             dataKey={k}
             stackId="1"
-            stroke={COLORS[i % COLORS.length]}
-            fill={COLORS[i % COLORS.length]}
+            stroke={CHART_COLORS[i % CHART_COLORS.length]}
+            fill={CHART_COLORS[i % CHART_COLORS.length]}
+            fillOpacity={0.16}
           />
         ))}
       </RechartsAreaChart>

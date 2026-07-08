@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 import { loadPerspective, type PerspectiveTable } from "./perspective-loader";
 
 /** A `<perspective-viewer>` bound to one Arrow IPC buffer. */
-export function PerspectiveViewer({ buffer, height = 520 }: { buffer: ArrayBuffer; height?: number }) {
+export function PerspectiveViewer({
+  buffer,
+  height = 520,
+}: {
+  buffer: ArrayBuffer;
+  height?: number;
+}) {
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {

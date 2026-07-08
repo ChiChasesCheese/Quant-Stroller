@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-stripe-blurple: #635bff;
+  --color-stripe-slate: #30313d;
+  --color-stripe-gray: #6a7383;
+  --color-stripe-bg: #f6f9fc;
+  --color-stripe-border: #e3e8ee;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 8px;
+  --shadow-stripe: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* shadcn semantic tokens, mapped to the Stripe palette above (used by the
+ * vendored src/components/ui/* primitives via bg-primary/text-foreground/etc). */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #30313d;
+  --card: #ffffff;
+  --card-foreground: #30313d;
+  --popover: #ffffff;
+  --popover-foreground: #30313d;
+  --primary: #635bff;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f9fc;
+  --secondary-foreground: #30313d;
+  --muted: #f6f9fc;
+  --muted-foreground: #6a7383;
+  --accent: #f6f9fc;
+  --accent-foreground: #30313d;
+  --destructive: #df1b41;
+  --border: #e3e8ee;
+  --input: #e3e8ee;
+  --ring: #635bff;
+}
+
+:root {
+  color: var(--color-stripe-slate);
+  background: var(--color-stripe-bg);
+}
+body {
+  font-family: var(--font-sans);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
