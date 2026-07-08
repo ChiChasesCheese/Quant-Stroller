@@ -131,5 +131,11 @@ Scalar already makes.
 
 ## 10. Open questions (resolved at impl time)
 
-- WASM loading: npm bundling vs CDN fallback — decided by the T4 timebox; the loader seam makes
-  the choice a one-file change. **Record the outcome here.**
+- WASM loading: npm bundling vs CDN fallback — **resolved (2026-07-08): the npm path won.**
+  Perspective 3.8 ships `*.inline.js` builds (WASM embedded as base64) for both `@finos/perspective`
+  and `@finos/perspective-viewer`; importing those needs zero Vite plugins. The one required tweak:
+  `build.target: "es2022"` in `vite.config.ts` (the inline builds use top-level await, which Vite's
+  default es2020 target rejects at transpile time). No CDN fallback, fully offline-capable —
+  strictly better than Scalar's CDN assumption. Also fixed while wiring tests: `openapi-fetch`'s
+  client now uses a late-bound `fetch` + absolute same-origin `baseUrl` (undici's `Request` in
+  jsdom rejects the relative URLs browsers accept).
