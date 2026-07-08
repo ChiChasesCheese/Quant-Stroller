@@ -1,4 +1,5 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import { ArchitecturePage } from "./architecture/ArchitecturePage";
 import { FactorLabPage } from "./reports/factor-lab/FactorLabPage";
 
 export function App() {
@@ -10,11 +11,15 @@ export function App() {
           <li>
             <NavLink to="/reports/factor-lab">因子风险实验室</NavLink>
           </li>
+          <li>
+            <NavLink to="/architecture">架构 / API 文档</NavLink>
+          </li>
         </ul>
       </nav>
       <main style={{ flex: 1, padding: 24 }}>
         <Routes>
           <Route path="/reports/factor-lab" element={<FactorLabPage />} />
+          <Route path="/architecture" element={<ArchitecturePage />} />
           <Route path="*" element={<FactorLabPage />} />
         </Routes>
       </main>
