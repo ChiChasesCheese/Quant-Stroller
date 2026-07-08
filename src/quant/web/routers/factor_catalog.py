@@ -26,6 +26,7 @@ _LEDGER_ROOT = Path("research/ledger")
 _CANDIDATES_PATH = Path("research/alpha2026_candidates.json")
 _SEEDS_DIR = Path("research")  # alpha_seeds_*.json — later scout rounds
 _QLIB_EXPRS_PATH = Path("research/qlib_expressions.json")
+_VAULT_ROOT = Path("research/vault")  # mined-factor objects (host-dependent, may be absent)
 
 
 @router.get("/factor-catalog", response_model=FactorCatalogResponse)
@@ -37,7 +38,10 @@ def factor_catalog_report() -> FactorCatalogResponse:
         ledger = pd.DataFrame()
     seed_files = [_CANDIDATES_PATH, *sorted(_SEEDS_DIR.glob("alpha_seeds_*.json"))]
     entries, skipped = build_entries(
-        candidates_path=seed_files, qlib_path=_QLIB_EXPRS_PATH, ledger=ledger
+        candidates_path=seed_files,
+        qlib_path=_QLIB_EXPRS_PATH,
+        vault_root=_VAULT_ROOT,
+        ledger=ledger,
     )
     table = catalog_table(entries, ledger)
 
