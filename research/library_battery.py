@@ -22,6 +22,7 @@ fornax:scripts/fornax 'CN_DATASET=~/dataset/cn_stock PYTHONPATH=src \\
 from __future__ import annotations
 
 import argparse
+import signal
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -71,6 +72,12 @@ def main() -> None:
     ap.add_argument("--ic-threshold", type=float, default=0.015)
     ap.add_argument("--fwd", type=int, default=5, help="IC 预筛的前向收益 horizon")
     ap.add_argument("--limit", type=int, default=None, help="cap pool (smoke)")
+    ap.add_argument(
+        "--spec-timeout",
+        type=int,
+        default=120,
+        help="每 spec 计算墙钟上限秒(O(n^2) 病态计算器如 approximate_entropy 会超时 SKIP,如实报)",
+    )
     args = ap.parse_args()
 
     if args.pool == "tsfresh":
@@ -98,9 +105,12 @@ def main() -> None:
         flush=True,
     )
 
-    feats, skipped = compute_ta(pool, panels)
-    for n, why in skipped.items():
-        print(f"SKIP  {n}: {why}", flush=True)
+    # 每 spec 一个墙钟预算:SIGALRM 在 rolling.apply 的 python 回调间必然触发,
+    # TimeoutError 被 compute_ta 的 per-spec try/except 接住 -> 如实 SKIP,不拖全场。
+    def _alarm(_sig: int, _frm: object) -> None:
+        raise TimeoutError(f"spec 超过 {args.spec_timeout}s 墙钟预算")
+
+    signal.signal(signal.SIGALRM, _alarm)
 
     try:
         done = set(load_ledger(args.ledger_root).get("exp_id", []))
@@ -108,10 +118,22 @@ def main() -> None:
         done = set()
 
     screened = 0
-    for name, raw in feats.items():
+    n_skipped = 0
+    # 流式:算一个 -> IC -> 过闸 -> 打印。中断最多损失一个 spec,进度实时可见。
+    for name in names:
         exp_id = f"tabat_{mkt}_{name}"
         if exp_id in done:
             continue
+        signal.alarm(args.spec_timeout)
+        try:
+            feats, skipped = compute_ta({name: pool[name]}, panels)
+        finally:
+            signal.alarm(0)
+        if name in skipped:
+            n_skipped += 1
+            print(f"SKIP  {name}: {skipped[name]}", flush=True)
+            continue
+        raw = feats[name]
         ic = rank_ic(raw, close, args.fwd)
         if not np.isfinite(ic) or abs(ic) < args.ic_threshold:
             continue
@@ -166,7 +188,7 @@ def main() -> None:
             print(f"FAIL  {exp_id}: {type(exc).__name__}: {exc}", flush=True)
 
     print(
-        f"battery 完成:{screened} 过 IC 预筛并过闸(池 {len(pool)},计算失败 {len(skipped)});"
+        f"battery 完成:{screened} 过 IC 预筛并过闸(池 {len(pool)},计算失败/超时 {n_skipped});"
         f"重跑幂等补漏",
         flush=True,
     )
