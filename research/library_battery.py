@@ -1,4 +1,4 @@
-"""ta 指标池过闸 battery:committed US 基线 → IC 预筛 → vault → 双闸 → ledger(幂等)。
+"""ta 指标池过闸 battery:US/CN 面板 → IC 预筛 → vault → 双闸 → ledger(幂等)。
 
 镜像 research/alpha_factory.py 的诚实漏斗,池子换成 quant.alpha.library.load_ta()
 (bukosabino ta,MIT,~77 个经典技术指标),计算走 compute_ta 宽面板逐列。
@@ -7,18 +7,24 @@
 是搜索的一部分,所以 **n_trials = 2 x 池大小**,DSR 为整个(指标 x 方向)搜索付费。
 因子入 vault 前做 rank(axis=1, pct=True) 归一(ATR 类量纲指标跨票可比)。
 
-数据:committed ~90 名美股基线(固定流动篮子,无 PIT 掩码)——结论只作
-流动大盘上界读;PIT 宽截面(lake+SP500 掩码)重跑属 fornax 后续轮。
+数据:--market us.stock(默认)= committed ~90 名美股基线(固定流动篮子,无 PIT
+掩码,结论只作流动大盘上界读);--market cn.stock = jqdata PIT 面板(fornax 上跑,
+散户驱动市场 = 这些价量指标的原生战场),long-only + MarketStructure(T+1/涨跌停/
+无做空)+ A股日历年化。
 
-幂等:exp_id = tabat_us_<indicator>,已入账即跳过;重跑只补漏。
+幂等:exp_id = tabat_<us|cn>_<indicator>,已入账即跳过;重跑只补漏。
 
-用法:uv run python research/library_battery.py [--limit 5] [--ic-threshold 0.015]
+用法:uv run python research/library_battery.py [--market cn.stock] [--limit 5]
+fornax:scripts/fornax 'CN_DATASET=~/dataset/cn_stock PYTHONPATH=src \\
+  ~/miniconda3/envs/zc/bin/python research/library_battery.py --market cn.stock'
 """
 
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -32,6 +38,16 @@ from quant.experiment.vault_gate import gate_vault_factor
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def load_panels(market: str, start: str, cn_universe: str) -> dict[str, pd.DataFrame]:
+    """us.stock -> committed 基线(本机离线);cn.stock -> jqdata PIT 面板(fornax)。"""
+    if market == "cn.stock":
+        from quant.data.panel import ohlcv_panels
+
+        since = datetime.fromisoformat(start).replace(tzinfo=UTC)
+        return ohlcv_panels("cn.stock", since, datetime.now(tz=UTC), cn_universe=cn_universe)
+    return load_us_stock_panels()
+
+
 def rank_ic(factor: pd.DataFrame, close: pd.DataFrame, fwd: int) -> float:
     """Mean daily cross-sectional Spearman IC vs the fwd-day forward return."""
     fwd_ret = close.shift(-fwd).div(close).sub(1)
@@ -41,6 +57,9 @@ def rank_ic(factor: pd.DataFrame, close: pd.DataFrame, fwd: int) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--market", default="us.stock", choices=["us.stock", "cn.stock"])
+    ap.add_argument("--start", default="2010-01-01", help="cn.stock 面板起点")
+    ap.add_argument("--cn-universe", default="hs300+zz500")
     ap.add_argument("--ledger-root", type=Path, default=ROOT / "research" / "ledger")
     ap.add_argument("--vault-root", type=Path, default=None)
     ap.add_argument("--ic-threshold", type=float, default=0.015)
@@ -52,11 +71,18 @@ def main() -> None:
     names = sorted(specs)[: args.limit]
     pool = {n: specs[n] for n in names}
     n_trials = 2 * len(specs)  # 方向也是搜索:整池 x 2,与 --limit 无关(smoke 不减免)
+    mkt = args.market.split(".")[0]
+    long_short = args.market != "cn.stock"  # A股无个股做空:long-only book
+    extra_kwargs: dict[str, Any] = {}
+    if args.market == "cn.stock":
+        from quant.core.market_structure import MarketStructure
 
-    panels = load_us_stock_panels()  # committed baseline, L2 clean, full OHLCV
+        extra_kwargs["construct"] = MarketStructure.from_market("cn.stock").as_construct()
+
+    panels = load_panels(args.market, args.start, args.cn_universe)
     close = panels["close"]
     print(
-        f"battery[us.stock]: 池 {len(pool)}/{len(specs)},n_trials={n_trials},"
+        f"battery[{args.market}]: 池 {len(pool)}/{len(specs)},n_trials={n_trials},"
         f"基线 {close.shape[1]} 名 {close.index[0]:%Y-%m-%d}→{close.index[-1]:%Y-%m-%d}",
         flush=True,
     )
@@ -72,7 +98,7 @@ def main() -> None:
 
     screened = 0
     for name, raw in feats.items():
-        exp_id = f"tabat_us_{name}"
+        exp_id = f"tabat_{mkt}_{name}"
         if exp_id in done:
             continue
         ic = rank_ic(raw, close, args.fwd)
@@ -113,11 +139,12 @@ def main() -> None:
                 vault_root=args.vault_root,
                 lookback=args.fwd,
                 holding=21,
-                long_short=True,
+                long_short=long_short,
                 ascending=False,
                 n_trials=n_trials,
-                market="us.stock",
+                market=args.market,
                 exp_id=exp_id,
+                **extra_kwargs,
             )
             print(
                 f"{res.verdict:6s} {exp_id:44s} ic={ic:+.4f} sharpe={res.sharpe:+.2f}",
