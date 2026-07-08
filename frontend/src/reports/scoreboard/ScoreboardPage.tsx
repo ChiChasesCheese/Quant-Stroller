@@ -5,6 +5,8 @@ import { DataTable } from "../../components/DataTable";
 import { MarkdownView } from "../../components/MarkdownView";
 import { MultiSelect } from "../../components/MultiSelect";
 import { TimeSeriesChart } from "../../components/TimeSeriesChart";
+import { Badge } from "../../components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
 // Sort order + heading copy for the three strategy-stack levels (CONTEXT.md / ADR-0001):
 // alpha claims predictive edge, overlay claims a risk-overlay benefit over a naked
@@ -16,6 +18,9 @@ const STACK_HEADINGS: Record<string, string> = {
   book: "book (组合)",
 };
 const STACK_ORDER = ["alpha", "overlay", "book"] as const;
+
+const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
+const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
 
 type Row = (string | number | boolean | null)[];
 
@@ -44,59 +49,78 @@ export function ScoreboardPage() {
   const selectedCurves = curveKeys ?? curveSeries;
 
   return (
-    <div>
-      <h1 style={{ fontSize: 20 }}>研究记分板</h1>
-
-      {isLoading && <p>加载中…(committed 账本,离线)</p>}
-      {isError && <p style={{ color: "#dc2626" }}>请求失败。后端起了吗?</p>}
+    <div className="space-y-6">
+      {isLoading && <p className="text-sm text-stripe-gray">加载中…(committed 账本,离线)</p>}
+      {isError && <p className="text-sm text-destructive">请求失败。后端起了吗?</p>}
 
       {data && (
         <>
-          {!hasScoreboard && <p style={{ color: "#6b7280" }}>账本为空 —— 尚未产出任何判决。</p>}
+          {!hasScoreboard && (
+            <p className="text-sm text-stripe-gray">账本为空 —— 尚未产出任何判决。</p>
+          )}
 
           {STACK_ORDER.filter((s) => groups[s]?.length).map((stack) => (
-            <section key={stack} style={{ marginTop: 24 }}>
-              <h3>
-                {STACK_HEADINGS[stack]} ({groups[stack].length})
-              </h3>
-              <DataTable columns={data.scoreboard.columns} rows={groups[stack]} />
-            </section>
+            <Card key={stack} className={SECTION_CARD}>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className={SECTION_TITLE}>{STACK_HEADINGS[stack]}</CardTitle>
+                <Badge variant="secondary">{groups[stack].length}</Badge>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <DataTable columns={data.scoreboard.columns} rows={groups[stack]} />
+              </CardContent>
+            </Card>
           ))}
 
-          <p style={{ color: "#6b7280", fontSize: 13, marginTop: 12 }}>
+          <p className="text-[13px] text-stripe-gray">
             families = {data.counts.families} · runs = {data.counts.runs} · passes ={" "}
             {data.counts.passes}(全栈汇总,非 alpha 专属)
           </p>
 
-          <details style={{ marginTop: 24 }}>
-            <summary>分阶段研究报告(staged alpha report)</summary>
-            <MarkdownView markdown={data.staged_report_md} />
+          <details className={`${SECTION_CARD} overflow-hidden bg-white`}>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-stripe-slate">
+              分阶段研究报告(staged alpha report)
+            </summary>
+            <div className="border-t border-stripe-border px-4 py-3">
+              <MarkdownView markdown={data.staged_report_md} />
+            </div>
           </details>
 
-          <section style={{ marginTop: 24 }}>
-            <h3>Vault · 已入库因子</h3>
-            {data.vault_factors.rows.length === 0 ? (
-              <p style={{ color: "#6b7280" }}>暂无 vault 因子。</p>
-            ) : (
-              <DataTable columns={data.vault_factors.columns} rows={data.vault_factors.rows} />
-            )}
+          <Card className={SECTION_CARD}>
+            <CardHeader>
+              <CardTitle className={SECTION_TITLE}>Vault · 已入库因子</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              {data.vault_factors.rows.length === 0 ? (
+                <p className="text-sm text-stripe-gray">暂无 vault 因子。</p>
+              ) : (
+                <DataTable columns={data.vault_factors.columns} rows={data.vault_factors.rows} />
+              )}
+            </CardContent>
+          </Card>
 
-            <h3 style={{ marginTop: 16 }}>Vault · 已入库策略</h3>
-            {data.vault_strategies.rows.length === 0 ? (
-              <p style={{ color: "#6b7280" }}>暂无 vault 策略。</p>
-            ) : (
-              <DataTable
-                columns={data.vault_strategies.columns}
-                rows={data.vault_strategies.rows}
-              />
-            )}
+          <Card className={SECTION_CARD}>
+            <CardHeader>
+              <CardTitle className={SECTION_TITLE}>Vault · 已入库策略</CardTitle>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              {data.vault_strategies.rows.length === 0 ? (
+                <p className="text-sm text-stripe-gray">暂无 vault 策略。</p>
+              ) : (
+                <DataTable
+                  columns={data.vault_strategies.columns}
+                  rows={data.vault_strategies.rows}
+                />
+              )}
+            </CardContent>
+          </Card>
 
-            {!hasVault && curveSeries.length === 0 && (
-              <p style={{ color: "#6b7280" }}>暂无 vault 内容。</p>
-            )}
+          {!hasVault && curveSeries.length === 0 && (
+            <p className="text-sm text-stripe-gray">暂无 vault 内容。</p>
+          )}
 
-            {curveSeries.length > 0 && (
-              <>
+          {curveSeries.length > 0 && (
+            <Card className={SECTION_CARD}>
+              <CardContent className="space-y-4">
                 <MultiSelect
                   label="策略净值曲线"
                   options={curveSeries}
@@ -113,9 +137,9 @@ export function ScoreboardPage() {
                     ),
                   }}
                 />
-              </>
-            )}
-          </section>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
     </div>
