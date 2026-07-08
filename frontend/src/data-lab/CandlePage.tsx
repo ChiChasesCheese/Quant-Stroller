@@ -37,6 +37,8 @@ export function CandlePage() {
     volume.setData(
       data.bars.map((b) => ({ time: b.time as unknown as UTCTimestamp, value: b.volume }))
     );
+    // keep volume in the bottom fifth so candles own the pane
+    chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     chart.timeScale().fitContent();
     return () => chart.remove();
   }, [bars.data]);

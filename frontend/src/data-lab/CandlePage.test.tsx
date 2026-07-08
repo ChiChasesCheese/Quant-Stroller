@@ -12,6 +12,7 @@ vi.mock("lightweight-charts", () => ({
         : { setData: (d: unknown[]) => setDataCalls.candles.push(d) }
     ),
     timeScale: () => ({ fitContent: vi.fn() }),
+    priceScale: () => ({ applyOptions: vi.fn() }),
     applyOptions: vi.fn(),
     remove: vi.fn(),
   })),
