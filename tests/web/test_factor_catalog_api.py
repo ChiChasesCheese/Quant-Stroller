@@ -39,7 +39,7 @@ def test_factor_catalog_endpoint_serves_full_table() -> None:
     assert counts["origins"].get("qlib_alpha360") == 360
 
     assert isinstance(body["skipped_sources"], dict)
-    assert set(body["skipped_sources"]) <= {"alpha101", "alpha191", "ta"}
+    assert set(body["skipped_sources"]) <= {"alpha101", "alpha191", "ta", "tsfresh"}
 
 
 def test_factor_catalog_missing_ledger_and_candidates_is_safe_200(tmp_path: Path) -> None:

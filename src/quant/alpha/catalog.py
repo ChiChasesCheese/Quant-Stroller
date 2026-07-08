@@ -139,6 +139,7 @@ def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
         "alpha101": (library.load_alpha101, ("us.stock", "cn.stock")),
         "alpha191": (library.load_alpha191, ("us.stock", "cn.stock")),
         "ta": (library.load_ta, GENERATOR_MARKETS),
+        "tsfresh": (library.load_tsfresh, GENERATOR_MARKETS),
     }
     for origin, (load, markets) in loaders.items():
         try:

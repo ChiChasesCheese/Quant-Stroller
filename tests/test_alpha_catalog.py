@@ -174,11 +174,12 @@ def test_library_entries_degrade_when_extra_missing(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(cat.library, "load_alpha101", boom)
     monkeypatch.setattr(cat.library, "load_alpha191", boom)
     monkeypatch.setattr(cat.library, "load_ta", boom)
+    monkeypatch.setattr(cat.library, "load_tsfresh", boom)
 
     entries, skipped = library_entries()
 
     assert entries == []
-    assert set(skipped) == {"alpha101", "alpha191", "ta"}
+    assert set(skipped) == {"alpha101", "alpha191", "ta", "tsfresh"}
     assert "alphas" in skipped["alpha101"]
 
 
@@ -197,6 +198,7 @@ def test_library_entries_wrap_factor_specs(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(cat.library, "load_alpha101", lambda: {spec.name: spec})
     monkeypatch.setattr(cat.library, "load_alpha191", lambda: {})
     monkeypatch.setattr(cat.library, "load_ta", lambda: {})
+    monkeypatch.setattr(cat.library, "load_tsfresh", lambda: {})
 
     entries, skipped = library_entries()
 
@@ -287,6 +289,7 @@ def test_build_entries_unions_sources_and_reports_skips(
     monkeypatch.setattr(cat.library, "load_alpha101", boom)
     monkeypatch.setattr(cat.library, "load_alpha191", boom)
     monkeypatch.setattr(cat.library, "load_ta", boom)
+    monkeypatch.setattr(cat.library, "load_tsfresh", boom)
     p = tmp_path / "candidates.json"
     _write_candidates(p)
 
@@ -295,7 +298,7 @@ def test_build_entries_unions_sources_and_reports_skips(
     origins = {e.origin for e in entries}
     assert "generator" in origins
     assert "scouted" in origins
-    assert set(skipped) == {"alpha101", "alpha191", "ta"}
+    assert set(skipped) == {"alpha101", "alpha191", "ta", "tsfresh"}
     ids = [e.id for e in entries]
     assert len(ids) == len(set(ids))
 
