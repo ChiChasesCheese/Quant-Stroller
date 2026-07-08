@@ -175,7 +175,7 @@
   未回传提交)时**不 force-push**,独立分支 + `git worktree add ../quant_battery` 隔离跑。
   tsfresh 池已加 `--pool tsfresh`(rolling-apply 慢,fornax tmux 长跑)。
   **Follow-ups**:[x] ~~catalog 收录 vault~~(#151,committed research/vault 5 个 qlib 因子已现身)
-  [x] ~~battery 上 CN~~(见上)[ ] tsfresh battery 收尾(fornax tmux)[ ] qlib158 表达式实算过闸
+  [x] ~~battery 上 CN~~(见上)[x] ~~tsfresh battery~~(2026-07-08 本机流式跑完:193 specs,69 个 O(n^2) 病态计算器每 spec 60s 墙钟如实超时 SKIP(approximate_entropy/change_quantiles 系),9 过 IC 预筛全 REJECT(最高裸 0.87 被 DSR@386 砍;fornax 上 import tsfresh 挂起改本机跑);battery 已流式化+per-spec 超时)[ ] qlib158 表达式实算过闸
   (qlib_lab mine 管线,fornax)[ ] scout 种子 r3+(每轮 arXiv/SSRN 新扫,同 schema 落
   `alpha_seeds_*.json`,seeds_battery 幂等过闸)。
 
