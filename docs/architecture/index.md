@@ -6,7 +6,7 @@
 
 ## 一句话哲学
 
-**这个仓库是一层"薄胶水",把主流库(yfinance/ccxt/NautilusTrader/DuckDB/Prefect/Streamlit)粘在几个稳定的缝上;换掉任何一个实现,上层都不用动。** 价值不在重造轮子,而在两件事:① 用 **ABC/Protocol** 定义少数几条干净的缝;② 加一层主流库**都没有**的"反自欺"研究纪律(`run_experiment` 闸门 + PIT 基本面 + 跨运行 ledger)。
+**这个仓库是一层"薄胶水",把主流库(yfinance/ccxt/NautilusTrader/DuckDB/Prefect/FastAPI/React/Streamlit[legacy])粘在几个稳定的缝上;换掉任何一个实现,上层都不用动。** 价值不在重造轮子,而在两件事:① 用 **ABC/Protocol** 定义少数几条干净的缝;② 加一层主流库**都没有**的"反自欺"研究纪律(`run_experiment` 闸门 + PIT 基本面 + 跨运行 ledger)。
 
 ## 设计词汇(先对齐,后面一直用)
 
@@ -24,7 +24,7 @@
 ```mermaid
 flowchart TD
     subgraph IF["接口层"]
-        CLI["CLI / Streamlit / Prefect flow / scout"]
+        CLI["CLI / Web 控制台(React+FastAPI) / Streamlit(legacy) / Prefect flow / scout"]
     end
     subgraph RES["研究层(本会话所有真实工作发生处)"]
         EXP["run_experiment 闸门<br/>(truncation / data_quality / deflated_sharpe / crowding)"]

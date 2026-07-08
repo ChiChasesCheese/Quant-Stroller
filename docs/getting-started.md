@@ -40,6 +40,18 @@ uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 
 怎么写自己的实验 → [跑一个实验](guides/run-an-experiment.md);为什么需要这些闸门 → [为什么回测会撒谎](concepts/why-backtests-lie.md)。
 
+## 5. 研究控制台(主界面)
+
+```bash
+uv sync --extra web
+uv run uvicorn quant.web.app:app --port 8000   # 后端:8000(/api/reports/* + /api/data/* + /api/docs)
+cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :8000
+```
+
+React + FastAPI 六页(行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论)
++ 数据工作台(Perspective)/K 线(lightweight-charts)/架构页,全部离线跑在 committed 基线上。
+`uv run streamlit run src/quant/app/dashboard.py` 仍可用,是迁移前的 legacy 备用界面。
+
 ## 命令速查
 
 ```bash
@@ -48,7 +60,6 @@ uv run ruff format .                 # 自动格式化(ruff 就是格式化器,�
 uv run python -m scripts.seed_market_data   # 刷新基线日线
 uv run quant macro                   # 宏观数据目录 + 覆盖
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
-uv run streamlit run src/quant/app/dashboard.py   # 仪表盘
 ```
 
 下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。

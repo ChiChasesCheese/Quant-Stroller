@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart TD
-    CLI["接口层: CLI / Streamlit / Prefect / scout"]
+    CLI["接口层: CLI / Web 控制台(React+FastAPI) / Streamlit(legacy) / Prefect / scout"]
     EXP["研究层: run_experiment 闸门 + ledger(chokepoint)"]
     SIG["信号层: Strategy(单标的) / PortfolioStrategy(横截面) / Factor"]
     BT["回测层: VectorEngine(研究闸) + NautilusEngine(执行闸)"]

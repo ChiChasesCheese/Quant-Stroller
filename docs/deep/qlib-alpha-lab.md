@@ -152,8 +152,8 @@ MaxDD 几乎没救(−0.53 → 最好 −0.49)。**止损是降险不是 alpha**
 
 ## 去哪里看
 
-- **Streamlit**:研究记分板 tab → "qlib 挖矿 vault" 区(因子表 / 策略表 / OOS 净值曲线,
-  离线跑在 committed 数据上)。
+- **研究记分板**(web 控制台主界面,或 legacy Streamlit):记分板页 → "qlib 挖矿 vault" 区
+  (因子表 / 策略表 / OOS 净值曲线,离线跑在 committed 数据上)。
 - **报告**:`research/alpha_factory_report.md`(43 族穷举全表)、`research/alpha2026_report.md`
   (网络调研因子)、`research/BACKLOG.md`(每轮 lead / 裁决的跨轮记忆)。
 - **代码**:`qlib_lab/`(实验室)、`quant.alpha.generator`(生成器)、`quant.alpha.providers`

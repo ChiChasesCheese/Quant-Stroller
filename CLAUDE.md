@@ -46,9 +46,11 @@ uv run quant ingest -s crypto.spot.BTC/USDT -t 1m --start 2026-06-24   # routes 
 uv run quant ingest -s us.stock.AAPL -t 1m --start 2026-06-24
 # 1m depth ~120d (forward-accumulate / use 5m/1h for deeper); intraday is NOT committed to git
 
-# Apps — the dashboard is a six-tab research console (行情/因子风险实验室/集成+优化器/记分板/宏观/研究结论);
-# all research tabs run offline on the committed baseline via the TESTED reporting module quant.reports
-uv run streamlit run src/quant/app/dashboard.py
+# Apps — the React web console (below) is the primary research UI. The Streamlit dashboard
+# (`quant.app.dashboard`) is a legacy/offline fallback exposing the same seven report tabs
+# (行情与回测/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论/更新日志), both reading
+# the TESTED reporting module quant.reports
+uv run streamlit run src/quant/app/dashboard.py       # legacy fallback
 uv run python -m quant.scheduler.flows.daily
 
 # Web console — FastAPI backend + React frontend, offline on the committed baseline.
@@ -84,7 +86,7 @@ Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken 
 
 ## Architecture
 
-The repo is a thin glue layer over mainstream libraries (yfinance, ccxt, alpaca-py, NautilusTrader, DuckDB, Prefect, Streamlit). Everything hinges on **four ABCs**; swapping an implementation never touches upper layers.
+The repo is a thin glue layer over mainstream libraries (yfinance, ccxt, alpaca-py, NautilusTrader, DuckDB, Prefect, FastAPI, React, Streamlit [legacy]). Everything hinges on **four ABCs**; swapping an implementation never touches upper layers.
 
 ### The four extension points
 
@@ -102,7 +104,7 @@ The repo is a thin glue layer over mainstream libraries (yfinance, ccxt, alpaca-
 ### Layer flow
 
 ```
-CLI / Streamlit / Prefect flow
+CLI / Web console (React+FastAPI) / Streamlit (legacy) / Prefect flow
       │
       ▼
 Strategy ──uses──> Factor ──reads──> DataSource ──writes──> DuckDBStore

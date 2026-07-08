@@ -7,7 +7,7 @@
         <mxCell id="title" value="分层数据流:上层按 market 分发,底层实现可换" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
           <mxGeometry x="30" y="12" width="700" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="entry" value="CLI · Streamlit 仪表盘 · Prefect flow(入口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+        <mxCell id="entry" value="CLI · Web 控制台 · Streamlit 仪表盘(legacy)· Prefect flow(入口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="30" y="50" width="910" height="44" as="geometry"/>
         </mxCell>
         <mxCell id="strat" value="Strategy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
