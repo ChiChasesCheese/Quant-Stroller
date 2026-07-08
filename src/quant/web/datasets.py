@@ -135,6 +135,78 @@ def read_bars(symbol: str, start: str | None = None, end: str | None = None) -> 
     return bars.set_index("ts")[["open", "high", "low", "close", "volume"]]
 
 
+def read_panel(market: str, start: str, end: str, codes: list[str] | None = None) -> pd.DataFrame:
+    """A bounded L2 panel slice as a LONG table (Perspective pivots long natively).
+
+    Validation order matters: unknown market → 404, bound violations → 422,
+    host missing the data root → 503 — so a malformed request is reported as
+    malformed even on a host that couldn't serve it anyway.
+    """
+    dataset_id = next((d for d, m in PANEL_MARKETS.items() if m == market), None)
+    if dataset_id is None:
+        raise HTTPException(status_code=404, detail=f"unknown panel market {market!r}")
+    start_dt, end_dt = _utc(start), _utc(end)
+    assert start_dt is not None and end_dt is not None  # required params upstream
+    if codes is not None and len(codes) > MAX_PANEL_CODES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{len(codes)} codes exceeds the {MAX_PANEL_CODES}-code slice cap",
+        )
+    if (end_dt - start_dt).days > MAX_PANEL_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"window exceeds the {MAX_PANEL_DAYS}-day slice cap",
+        )
+    _require_available(dataset_id)
+
+    from quant.data.panel import ohlcv_panels
+
+    panels = ohlcv_panels(market, start_dt, end_dt, codes=codes)
+    long = _melt_panels(panels)
+    if codes:
+        long = long[long["code"].isin(codes)]
+    return long
+
+
+def _melt_panels(panels: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """``{field: (date x code) wide}`` -> long ``date, code, <fields...>``."""
+    import pandas as pd
+
+    fields = [f for f in ("open", "high", "low", "close", "volume", "vwap") if f in panels]
+    parts = []
+    for field in fields:
+        stacked = panels[field].stack()
+        stacked.name = field
+        parts.append(stacked)
+    long = pd.concat(parts, axis=1).reset_index()
+    long.columns = ["date", "code", *fields]
+    return long.sort_values(["date", "code"]).reset_index(drop=True)
+
+
+def read_macro(series: list[str], start: str, end: str) -> pd.DataFrame:
+    """Committed macro series as a long ``date, series_id, value`` table.
+
+    Reads ``MacroStore`` directly (not the cache-first ``load_macro``, which
+    would fetch gaps from vendors) — same offline rule as :func:`read_bars`.
+    """
+    import pandas as pd
+
+    from quant.data.macro.store import MacroStore
+
+    _require_available("macro")
+    start_dt, end_dt = _utc(start), _utc(end)
+    long = MacroStore().read(
+        series,
+        start=pd.Timestamp(start_dt) if start_dt else None,
+        end=pd.Timestamp(end_dt) if end_dt else None,
+    )
+    return (
+        long[["date", "series_id", "value"]]
+        .sort_values(["date", "series_id"])
+        .reset_index(drop=True)
+    )
+
+
 def _utc(day: str | None) -> datetime | None:
     if day is None:
         return None

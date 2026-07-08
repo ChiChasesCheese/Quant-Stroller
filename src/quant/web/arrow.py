@@ -18,9 +18,10 @@ def df_to_ipc(df: pd.DataFrame) -> bytes:
     """A frame -> Arrow IPC stream bytes; a DatetimeIndex becomes a ``date`` column."""
     if isinstance(df.index, pd.DatetimeIndex):
         out = df.reset_index(names="date")
-        out["date"] = pd.to_datetime(out["date"]).dt.tz_localize(None).dt.date
     else:
         out = df.reset_index(drop=True)
+    if "date" in out.columns and pd.api.types.is_datetime64_any_dtype(out["date"]):
+        out = out.assign(date=pd.to_datetime(out["date"]).dt.tz_localize(None).dt.date)
     table = pa.Table.from_pandas(out, preserve_index=False)
     sink = pa.BufferOutputStream()
     with pa.ipc.new_stream(sink, table.schema) as writer:

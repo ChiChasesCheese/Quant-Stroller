@@ -23,6 +23,20 @@ def data_symbols(dataset: str, q: str = "", limit: int = 50) -> SymbolsResponse:
     return SymbolsResponse(symbols=datasets.list_symbols(dataset, q=q, limit=limit))
 
 
+@router.get("/panel", include_in_schema=False)
+def data_panel(market: str, start: str, end: str, codes: str | None = None) -> Response:
+    """Bounded L2 panel slice as a long-format Arrow IPC stream."""
+    code_list = [c.strip() for c in codes.split(",") if c.strip()] if codes else None
+    return arrow_response(datasets.read_panel(market, start, end, codes=code_list))
+
+
+@router.get("/macro", include_in_schema=False)
+def data_macro(series: str, start: str, end: str) -> Response:
+    """Committed macro series as a long-format Arrow IPC stream."""
+    ids = [s.strip() for s in series.split(",") if s.strip()]
+    return arrow_response(datasets.read_macro(ids, start, end))
+
+
 @router.get("/bars", include_in_schema=False)
 def data_bars(symbol: str, start: str | None = None, end: str | None = None) -> Response:
     """Single-symbol committed bars as an Arrow IPC stream (Perspective food)."""
