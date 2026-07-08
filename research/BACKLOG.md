@@ -183,6 +183,9 @@
 - **Volatility-managed / vol-regime timing（2 个：#28,45）**
   裁决：实测（#45）边际风险 overlay，OOS 优势全来自降 MaxDD（CAGR 反而略低），**2008 GFC（−1.50 vs −0.96）和 2022（−1.23 vs −0.80）实测比买入持有更差**，与现有多头书相关 0.75~0.81。naive vol-targeting 的经典缺陷。**不再做同类单资产 vol timing。**
 
+- **Yield-curve-driven sector rotation (2026-07-08, branch `claude/stoic-carson-8ykyys`)**
+  裁决:**REJECT / 严重失败**。9 SPDR 板块 L/S,信号=(UST10Y-UST3M) 5 年 z-score 分数,cyclicals (XLB/XLE/XLF/XLI/XLK/XLY) β=+1/6,defensives (XLP/XLU/XLV) β=-1/3,dollar-neutral,月度调仓。**全样本 Sharpe -0.38、worst-fold -1.05、5 fold 均值 -0.39;5 折依次 -0.83/-0.12/+0.05/-1.05/-0.01**。参数邻域全负、成本敏感性平坦(0-20bps 均 ≈-0.4,月度换手仅 0.65x/yr)。regime 分解:COVID 2020 唯一为正(+0.26 vs EW-sect -9%);**2022 hikes -0.46**(该窗本应是 poster child、defensives 应领先——实测 XLK 涨/短空防守被市场吞了)、**post-hike 2023-25 -0.99**(曲线深倒挂→OW defensives,但 AI/tech 主题让 XLK/XLY 领涨,策略被叙事碾压);2008 GFC 反向踩雷(Fed 降息使曲线陡→OW cyclicals→直接踩入崩盘)。三重机制失败:①曲线是*领先*而非*同期*指标(2008/2020 转向都比事件慢);②叙事驱动的板块领导(23-25 AI)碾压宏观 regime;③9 只板块 ETF 互相关 0.7-0.8,L/S dollar-neutral 在整体上涨市场持续 beta 出血。corr(SPY)=-0.28 (< 0.4 ✓) 但 standalone Sharpe 负 → (I.2) 分散器条款也不救——**"低相关分散器"教训的又一次坐实(criterion-2 不再是免费过关券)**。宏观是波动率法则而非选股信号,这次是在 cross-sectional sector 轴上再次证实(此前是 macro market-timing)。deliverables:代码 `src/quant/strategy/yc_sector_rotation.py` (mypy-strict/ruff 干净)、20 例行为测试、e2e 脚本 `research/yc_sector_rotation_e2e.py`、rejection note `research/rejected/yc_sector_rotation.md`。**不再重试同轴**——term-spread 变化率变体、trend-confirmation 过滤器、更宽 universe 均预期同类失败(narrative-vs-macro 是结构性问题非可调参问题)。
+
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
 ---
