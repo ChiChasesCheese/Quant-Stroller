@@ -1,25 +1,35 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { KLineData } from "klinecharts";
 import { vi } from "vitest";
 
-const setDataCalls: Record<string, unknown[]> = { candles: [], volume: [] };
+interface StubDataLoader {
+  getBars: (params: { callback: (data: KLineData[]) => void }) => void;
+}
 
-vi.mock("lightweight-charts", () => ({
-  createChart: vi.fn(() => ({
-    addSeries: vi.fn((def: { type?: string } | unknown) =>
-      String((def as { type?: string })?.type)
-        .toLowerCase()
-        .includes("hist")
-        ? { setData: (d: unknown[]) => setDataCalls.volume.push(d) }
-        : { setData: (d: unknown[]) => setDataCalls.candles.push(d) },
-    ),
-    timeScale: () => ({ fitContent: vi.fn() }),
-    priceScale: () => ({ applyOptions: vi.fn() }),
-    applyOptions: vi.fn(),
-    remove: vi.fn(),
-  })),
-  CandlestickSeries: { type: "Candlestick" },
-  HistogramSeries: { type: "Histogram" },
+// klinecharts needs a real canvas (unavailable in jsdom) — the whole module is
+// mocked. vi.hoisted so the same spy instances are visible both inside the
+// factory (which vitest hoists above this file's imports) and in the test body.
+const { chartStub, initMock, disposeMock } = vi.hoisted(() => {
+  const chartStub = {
+    setStyles: vi.fn(),
+    setSymbol: vi.fn(),
+    setPeriod: vi.fn(),
+    setDataLoader: vi.fn(),
+    createIndicator: vi.fn((..._args: unknown[]) => "indicator-id"),
+    removeIndicator: vi.fn((..._args: unknown[]) => true),
+    createOverlay: vi.fn((..._args: unknown[]) => "overlay-id"),
+    removeOverlay: vi.fn((..._args: unknown[]) => true),
+    resize: vi.fn(),
+  };
+  const initMock = vi.fn((..._args: unknown[]) => chartStub);
+  const disposeMock = vi.fn();
+  return { chartStub, initMock, disposeMock };
+});
+
+vi.mock("klinecharts", () => ({
+  init: initMock,
+  dispose: disposeMock,
 }));
 
 import { CandlePage } from "./CandlePage";
@@ -35,7 +45,7 @@ const BARS = {
 
 const SYMBOLS = { symbols: [{ symbol: "us.stock.AAPL", start: "2004-01-02", end: "2026-07-02" }] };
 
-test("selecting a symbol feeds mapped bars into the candlestick series", async () => {
+function stubFetch() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -47,21 +57,118 @@ test("selecting a symbol feeds mapped bars into the candlestick series", async (
       });
     }),
   );
+}
 
+function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={qc}>
       <CandlePage />
     </QueryClientProvider>,
   );
+}
 
+async function selectAAPL() {
   fireEvent.change(screen.getByPlaceholderText(/搜索 symbol/), { target: { value: "aapl" } });
   await waitFor(() => expect(screen.getByText("us.stock.AAPL")).toBeInTheDocument());
   fireEvent.click(screen.getByText("us.stock.AAPL"));
+}
 
-  await waitFor(() => expect(setDataCalls.candles.length).toBeGreaterThan(0));
-  const candleData = setDataCalls.candles.at(-1) as Array<Record<string, unknown>>;
-  expect(candleData[0]).toMatchObject({ time: "2020-01-02", open: 1, close: 1.5 });
-  const volumeData = setDataCalls.volume.at(-1) as Array<Record<string, unknown>>;
-  expect(volumeData[1]).toMatchObject({ time: "2020-01-03", value: 200 });
+/** Last getBars loader handed to setDataLoader, invoked synchronously to read its data. */
+function lastLoadedBars(): KLineData[] {
+  const loader = chartStub.setDataLoader.mock.calls.at(-1)?.[0] as StubDataLoader;
+  let received: KLineData[] = [];
+  loader.getBars({ callback: (data) => (received = data) });
+  return received;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test("init is called on mount with the chart container", () => {
+  stubFetch();
+  renderPage();
+  expect(initMock).toHaveBeenCalledTimes(1);
+  expect(initMock.mock.calls[0][0]).toBeInstanceOf(HTMLElement);
+});
+
+test("selecting a symbol feeds mapped bars into the chart's data loader", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+
+  await waitFor(() => expect(chartStub.setDataLoader).toHaveBeenCalled());
+  const received = lastLoadedBars();
+  expect(received).toHaveLength(2);
+  expect(received[0]).toMatchObject({ open: 1, close: 1.5, volume: 100 });
+  expect(received[1]).toMatchObject({ open: 1.5, close: 2, volume: 200 });
+});
+
+test("switching to weekly period re-aggregates the same-week daily bars into one bar", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+  await waitFor(() => expect(chartStub.setDataLoader).toHaveBeenCalled());
+
+  fireEvent.click(screen.getByRole("button", { name: "周" }));
+
+  await waitFor(() => {
+    const received = lastLoadedBars();
+    expect(received).toHaveLength(1);
+  });
+  const received = lastLoadedBars();
+  expect(received[0]).toMatchObject({ open: 1, close: 2, high: 2.5, low: 0.5, volume: 300 });
+});
+
+test("clicking a main-pane indicator toggle creates it, clicking again removes it", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+  await waitFor(() => expect(chartStub.setDataLoader).toHaveBeenCalled());
+
+  const maToggle = screen.getByRole("button", { name: "MA" });
+  fireEvent.click(maToggle);
+  expect(chartStub.createIndicator).toHaveBeenCalledWith(
+    { name: "MA", id: "main-MA" },
+    { pane: { id: "candle_pane" } },
+  );
+  expect(maToggle).toHaveAttribute("aria-pressed", "true");
+
+  fireEvent.click(maToggle);
+  expect(chartStub.removeIndicator).toHaveBeenCalledWith({ id: "main-MA" });
+  expect(maToggle).toHaveAttribute("aria-pressed", "false");
+});
+
+test("clicking a sub-pane indicator toggle creates it in its own pane", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+  await waitFor(() => expect(chartStub.setDataLoader).toHaveBeenCalled());
+
+  fireEvent.click(screen.getByRole("button", { name: "MACD" }));
+  expect(chartStub.createIndicator).toHaveBeenCalledWith(
+    { name: "MACD", id: "sub-MACD" },
+    { pane: { id: "pane-MACD" } },
+  );
+});
+
+test("drawing toolbar creates overlays and clear-all removes them", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+
+  fireEvent.click(screen.getByRole("button", { name: "水平线" }));
+  expect(chartStub.createOverlay).toHaveBeenCalledWith("horizontalStraightLine");
+
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
+  expect(chartStub.removeOverlay).toHaveBeenCalled();
+});
+
+test("unmounting disposes the chart", async () => {
+  stubFetch();
+  const { unmount } = renderPage();
+  await selectAAPL();
+  unmount();
+  expect(disposeMock).toHaveBeenCalledTimes(1);
 });
