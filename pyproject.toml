@@ -60,6 +60,9 @@ alphas = [
     "numba>=0.59",
     "bottleneck>=1.3",
     "ta-lib>=0.6",
+    # pure-pandas indicator zoo (bukosabino, MIT) — numpy2-safe; pandas-ta was
+    # evaluated and rejected (unresolvable deps on numpy>=2). See quant.alpha.library.
+    "ta>=0.11",
 ]
 # Event-driven, execution-realistic backtest engine (also a live path). Used as the
 # fidelity gate alongside the vectorized gated research engine. Optional extra.
