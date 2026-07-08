@@ -63,6 +63,9 @@ alphas = [
     # pure-pandas indicator zoo (bukosabino, MIT) — numpy2-safe; pandas-ta was
     # evaluated and rejected (unresolvable deps on numpy>=2). See quant.alpha.library.
     "ta>=0.11",
+    # windowed statistical feature zoo (Blue Yonder, MIT) — ~600 simple calculators
+    # exposed as rolling-window factors via quant.alpha.library.load_tsfresh.
+    "tsfresh>=0.20",
 ]
 # Event-driven, execution-realistic backtest engine (also a live path). Used as the
 # fidelity gate alongside the vectorized gated research engine. Optional extra.

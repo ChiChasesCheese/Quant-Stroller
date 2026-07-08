@@ -134,6 +134,60 @@ def load_ta() -> dict[str, FactorSpec]:
     return out
 
 
+_TSFRESH_SRC = "tsfresh 0.20+ (Blue Yonder, MIT) — windowed statistical feature calculators"
+_TSFRESH_WINDOW = 126
+
+
+def _tsfresh_rolling(
+    calc: Callable[..., float], params: dict[str, object] | None, window: int
+) -> Callable[[pd.Series], pd.Series]:
+    kwargs = dict(params) if params else {}
+
+    def fn(close: pd.Series) -> pd.Series:
+        return close.rolling(window).apply(lambda a: float(calc(a, **kwargs)), raw=True)
+
+    return fn
+
+
+def load_tsfresh(window: int = _TSFRESH_WINDOW) -> dict[str, FactorSpec]:
+    """tsfresh's *simple* (scalar-returning) calculators as rolling-window factor specs.
+
+    Enumerates ComprehensiveFCParameters (calculator x parameter grid); each spec's
+    ``fn`` is ``close.rolling(window).apply(calculator)`` — a real causal transform,
+    slow but computable through :func:`compute_ta`'s per-column path. Combiner
+    (multi-output) calculators are excluded by construction."""
+    try:
+        from tsfresh.feature_extraction import feature_calculators as fc
+        from tsfresh.feature_extraction.settings import ComprehensiveFCParameters
+    except ImportError as e:  # pragma: no cover - env guard
+        raise ImportError(
+            "tsfresh features need the tsfresh package: uv sync --extra alphas"
+        ) from e
+
+    out: dict[str, FactorSpec] = {}
+    for calc_name, grid in sorted(ComprehensiveFCParameters().items()):
+        calc = getattr(fc, calc_name, None)
+        if calc is None or getattr(calc, "fctype", "simple") != "simple":
+            continue
+        for params in grid if grid else [None]:
+            suffix = (
+                ""
+                if params is None
+                else "__" + "_".join(f"{k}-{v}" for k, v in sorted(params.items()))
+            )
+            name = f"tsfresh_{calc_name}{suffix}"
+            out[name] = FactorSpec(
+                name=name,
+                fn=_tsfresh_rolling(calc, params, window),
+                inputs=("close",),
+                family="tsfresh",
+                source=_TSFRESH_SRC,
+                license="MIT",
+                formula=f"close.rolling({window}).apply({calc_name}, {params or {}})",
+            )
+    return out
+
+
 def compute_ta(
     specs: dict[str, FactorSpec], bundle: Bundle
 ) -> tuple[dict[str, Panel], dict[str, str]]:
