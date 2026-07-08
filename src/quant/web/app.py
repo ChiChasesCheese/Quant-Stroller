@@ -6,7 +6,8 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from scalar_fastapi import get_scalar_api_reference
 
 from quant.web.routers import reports
 
@@ -16,7 +17,9 @@ _FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
 def create_app() -> FastAPI:
     """Assemble the web app: CORS for the vite dev origin + report routes + SPA."""
-    app = FastAPI(title="quant web", version="0.1.0")
+    # Swagger/Redoc off: /api/docs (Scalar) is the single canonical docs surface;
+    # /openapi.json stays on — Scalar and scripts/gen_web_types.sh both read it.
+    app = FastAPI(title="quant web", version="0.1.0", docs_url=None, redoc_url=None)
 
     app.add_middleware(
         CORSMiddleware,
@@ -27,6 +30,14 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(reports.router, prefix="/api/reports", tags=["reports"])
+
+    @app.get("/api/docs", include_in_schema=False)
+    def scalar_docs() -> HTMLResponse:
+        return get_scalar_api_reference(
+            openapi_url=app.openapi_url or "/openapi.json",
+            title=app.title,
+            telemetry=False,
+        )
 
     # Serve the built SPA (prod). API routes are registered first, so they win.
     # The catch-all returns index.html for client-side routes so deep-link refresh works.
