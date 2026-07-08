@@ -1,0 +1,317 @@
+[
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Error Propagation in Spectral Functionals of Shrinkage Covariance Estimators: Perturbation Bounds and Calibrated Inference",
+  "body": "Rolling covariance estimates feed two objects that are routinely treated as market structure. The first is the dominant eigenspace, monitored through the projector movement $\\widehat D_{K,t}=\\|\\widehat P_{K,t}-\\widehat P_{K,t-1}\\|_F$; the second comprises scalar spectral functionals such as the absorption ratio and the leading-eigenvalue share. Both fluctuate under estimation noise, and shrinkage ",
+  "source": "http://arxiv.org/abs/2607.06373v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Entropic Dynamics of Jump-Diffusion Option Pricing",
+  "body": "Standard models of stock price dynamics and option valuation usually begin by postulating stochastic processes. This paper develops an entropic inference framework that derives these processes from information constraints. The key symmetry is that markets reward returns rather than price levels, which selects log price as the dynamical variable. Price changes are represented by two channels. The c",
+  "source": "http://arxiv.org/abs/2607.06355v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Stable Sentiment and Persistent Dynamics in U.S. Economic News over 45 Years",
+  "body": "Collective emotion is often inferred from the tone of mass media, but such emotion is not directly observed. One approximation is to extract sentiment from text and use sentiment indexes as proxies to study the temporal organization of news sentiment. Using a daily index of U.S. economic news sentiment from 24 newspapers (1980-2025), we examine whether the response time of this sentiment process h",
+  "source": "http://arxiv.org/abs/2607.06220v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "From Gravity to Confinement: Wealth Redistribution as Optimal Drift Design in the Fokker-Planck Framework",
+  "body": "A proportional wealth tax acts as a uniform gravitational field on the wealth distribution: it shifts the drift of the Fokker-Planck equation without altering the diffusion, preserving the Gini coefficient at all finite times. The same drift-shift symmetry that makes the tax non-distortionary also makes it non-redistributive through the market channel. Redistribution requires breaking this symmetr",
+  "source": "http://arxiv.org/abs/2607.06153v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "execution",
+  "tier": 2,
+  "title": "Can Reinforcement Learning Efficiently Discover Price Manipulation?",
+  "body": "In this paper, we investigate whether a model-free RL agent can identify and exploit price manipulation opportunities more effectively than a traditional model-based approach that assumes correct specification of the data-generating process but relies on noisy parameter estimates. We consider a single-asset market in which prices evolve according to an Almgren-Chriss framework with non-linear perm",
+  "source": "http://arxiv.org/abs/2607.06121v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Relief-Gated Relative Rotation for QQQ-DIA Allocation: Globally Screened Relative States, Fixed Position Mapping, Incremental Interaction Admission, and Walk-Forward Validation",
+  "body": "This paper studies Relief-Gated Relative Rotation (RGRR), a two-ETF rule that allocates between QQQ and DIA by mapping screened relative and macro states into a continuous QQQ weight. RGRR is economic rather than mechanical: it rotates between a growth-heavy sleeve and a Dow/value-heavy sleeve only when QQQ-DIA relative states are confirmed by rate, volatility, credit, or broad-market relief condi",
+  "source": "http://arxiv.org/abs/2607.06117v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Causal Separation, Conditional Risk, and Projected Markowitz Portfolios",
+  "body": "We formalize a single structural condition on a portfolio problem, causal separation: conditional on the realized path of a declared set of drivers through the investment horizon, asset returns are mutually independent. From this condition we derive the complete static portfolio theory it induces. Separation forces a diagonal-plus-low-rank conditional covariance through an exact tower decompositio",
+  "source": "http://arxiv.org/abs/2607.05320v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Forecasting Realized Volatility with Time Series Foundation Models: A Comparison with Econometric Benchmarks",
+  "body": "We ask whether pretrained time series foundation models (TSFMs) improve on established econometric benchmarks for forecasting realized volatility. Using the VOLARE dataset, we conduct the first systematic comparison of nine zero-shot TSFMs against eight econometric specifications, including the Heterogeneous Autoregressive (HAR) family, across 50 assets in equities, foreign exchange, and futures, ",
+  "source": "http://arxiv.org/abs/2607.05291v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Square-Root Price Impact Is Necessary for Endogenous Manipulation Cycles in Learning-Agent Markets",
+  "body": "We study a minimal agent-based market in which a single evolutionary-optimized institutional agent interacts with 20{,}000 herding retail traders. The agent spontaneously discovers a multi-cycle predatory strategy, producing 8--11 complete cycles over 2000 trading days with total portfolio return of $+51\\%$ (best of 20 seeds; mean $+37.7\\%$). Mean-field reduction maps the system onto a nonlinear o",
+  "source": "http://arxiv.org/abs/2607.05141v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Any Axes Are Allowed: A Characteristic-Axis Integral Diagnosis of Factor Models",
+  "body": "This paper extends the cap-axis integral diagnostic to general characteristic axes and measures factor-model pricing errors as bridge-alpha curves. A predetermined characteristic order generates prefix portfolios; subtracting equal-exposure aggregate portfolios gives zero-investment bridges indexed by cutoff p. The null is not a pointwise alpha test on selected deciles, but a zero-curve restrictio",
+  "source": "http://arxiv.org/abs/2607.05091v2",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Reaction-boundary variance and adjoint-consistent local-volatility projection",
+  "body": "We derive an operational-time variance kernel for a latent-order-book reaction boundary and use it to separate three objects usually collapsed in calendar-time volatility models: a structural boundary cumulant, a clock projection, and a pricing-measure choice. The reaction boundary is the zero of a bid--ask imbalance field. For a locally linear book, signed order-flow perturbations displace this z",
+  "source": "http://arxiv.org/abs/2607.05011v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Look-Ahead-Freedom as Temporal Non-Interference: A Verifiable Correctness Property for Backtesting and Agentic Trading Pipelines",
+  "body": "Look-ahead bias (using information from after a decision epoch to make the decision at that epoch) is the dominant way a backtest or a machine-learning evaluation flatters a system that will disappoint in deployment. The field manages it with construct-specific recipes and empirical detectors, which are sound only channel by channel and certify nothing by their silence. We show that look-ahead-fre",
+  "source": "http://arxiv.org/abs/2607.04958v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Preference-fitting Framework: Elicited Utility Function and PHARA Approximation",
+  "body": "The utility function plays a core role in portfolio selection, but its specific form is typically hard to elicit. We propose a definition of the elicited utility function and develop a preference-fitting method to obtain it. Basically, we use intuitive probability-wealth pairs to derive a fitted terminal wealth, a fitted portfolio and a fitted utility function, which converge to the optimal termin",
+  "source": "http://arxiv.org/abs/2607.04346v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "execution",
+  "tier": 2,
+  "title": "Order Splitting and Liquidity Replenishment Are Jointly Necessary for the Square-Root Law of Market Impact:",
+  "body": "Three quantitative predictions have been advanced for the square-root law (SRL) of market impact, $I/σ_D = c\\,(Q/V_D)^δ$ with $δ\\approx 0.5$: GGPS ($δ=β-1$), FGLW ($δ=α-1$), and LOB walking ($δ=1/(1+γ)$). Using a minimal limit-order-book model populated by heterogeneous interacting agents and calibrated against the Tokyo Stock Exchange benchmark ($\\langleδ\\rangle = 0.489$~\\citep{satoStrictUniversa",
+  "source": "http://arxiv.org/abs/2607.04280v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Limit Order Market with Uncertain Informed Trading Participation",
+  "body": "We study a one period limit order market with informed traders, noise traders, and competitive liquidity suppliers, in which the number of informed traders is random. Liquidity suppliers know the distribution of the informed trader count, but not its realization, and therefore face uncertainty about both the presence and the intensity of informed trading. We characterize equilibrium by a fixed poi",
+  "source": "http://arxiv.org/abs/2607.04221v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Gabor--Epps uncertainty principle for traders",
+  "body": "We propose a Gabor--Epps uncertainty principle for practical trading. The key idea is that high-frequency correlation is not observed in clock time alone, but is resolved through market activity, order-flow overlap, and finite coupling response. This suggests six simple rules of thumb that may be useful to traders and trading programs operating at market-making frequencies, particularly those cros",
+  "source": "http://arxiv.org/abs/2607.04130v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Local Gaussian Correlation in the Tails: A Scarcity Diagnostic, an Optimal Local Bandwidth, and the Limits of Adaptivity",
+  "body": "Local Gaussian correlation (LGC) measures dependence locally, making it a natural tool for tail dependence and financial contagion, but its estimates degrade in the joint tails, where they are most needed. Location-adaptive bandwidths have been tried for LGC and found inferior to a single global bandwidth; we explain why, and map the regime in which adaptivity does help. First, a diagnostic: acros",
+  "source": "http://arxiv.org/abs/2607.03888v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Spectral Generalisation of the Variance Ratio: Eigenstructure of Long-Horizon Portfolio Covariance and a Multi-Memory Factor Model of U.S. Equity Returns",
+  "body": "We propose a multivariate generalisation of the Lo-MacKinlay (1988) variance ratio that decomposes long-horizon equity-return dynamics into separate return-channel and volatility-channel memory components across the cross-section of asset returns. The framework identifies a parsimonious five-factor model - capturing persistent, antipersistent, and multi-scale memory in returns and volatility - tha",
+  "source": "http://arxiv.org/abs/2607.03858v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "execution",
+  "tier": 2,
+  "title": "Exact conditional simulation of Point processes: Application to pathwise market impact estimation",
+  "body": "Market impact is defined as the difference between the observed price trajectory under a given execution strategy and the counterfactual trajectory that would have prevailed without it. Since this counterfactual is unobservable, estimating market impact requires simulating alternative paths under the same realized market randomness. We address this by studying the conditional simulation of point p",
+  "source": "http://arxiv.org/abs/2607.03239v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Portfolio Optimization and Tail-Risk Analytics of Actively Managed ETFs",
+  "body": "This paper examines portfolio optimization and tail-risk analytics for a heterogeneous universe of actively managed investment funds. Using daily Bloomberg data for 30 funds from 4 December 2020 to 24 December 2025, the study evaluates buy-and-hold, mean--variance, CVaR-based, and tangency-type strategies under long-only and long--short constraints. The sample consists predominantly of actively ma",
+  "source": "http://arxiv.org/abs/2607.03082v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Outcome-Classified Precision Auditing of Filter Rules in Algorithmic DEX Trading: Evidence from 2,400 Rejection Events",
+  "body": "This paper reports a precision audit of a production filter stack against a 13-day window of post-rejection forward-market observations on Solana DEX trading (2026-04-10 to 2026-04-23, UTC). The audit yielded 99,510 follow-up samples across 2,402 unique rejection events spanning eight active filter rules. We classify each event under a five-tier outcome rule and report per-filter distributions. Th",
+  "source": "http://arxiv.org/abs/2607.02830v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Pump.fun Graduation Regime Windows: Survival Analysis of 832,941 Token Launches and the Social-Presence Effect",
+  "body": "We present a Kaplan-Meier and Cox proportional-hazards survival analysis of 832,941 Solana pump.fun token launches with 24-hour graduation outcomes, observed continuously between 2026-05-08 and 2026-06-10. The pooled graduation rate is 0.198% (Wilson 95% CI [0.189%, 0.208%]), a 3.18x decline from the 0.63% rate reported by Marino et al. (2026) for September-October 2025. After excluding a four-day",
+  "source": "http://arxiv.org/abs/2607.02823v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Coordinated Sniper Cohorts on Pump.fun: Detection of 1,012 Persistent Wallet Rings and the Limits of Naive Causal Inference for First-Hour Buyer Flow",
+  "body": "We study coordinated buyer behavior on the Solana pump.fun bonding-curve marketplace using 1,578,333 buyer observations from 166,098 token launches between June 12 and June 26, 2026. A two-stage detection pipeline - intra-launch first-buyer-window extraction followed by cross-launch persistent-cohort surfacing via union-find on co-occurrence graphs - identifies 1,012 persistent wallet cohorts (2 t",
+  "source": "http://arxiv.org/abs/2607.02795v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Cap-Axis Integral Diagnostic of Factor Models",
+  "body": "I propose a cap-axis integral diagnostic for factor-model evaluation. Low-dimensional factor models can improve the maximum-Sharpe frontier while leaving zero-alpha violations on economically fixed subspaces. The diagnostic studies one such subspace by lifting pricing errors into a bridge-alpha curve along the market-capitalization rank axis. Under an aggregate-market gate, a zero curve is equival",
+  "source": "http://arxiv.org/abs/2607.01765v2",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "capacity_niche",
+  "tier": 1,
+  "title": "Is Trend Still Your Friend?: A Microstructural Account of the Demise of Short-Term Trend-Following",
+  "body": "Systematic trend following has, on average, been profitable for at least two centuries; yet since approximately 2009, short-term trends have ceased to deliver reliable returns. Using a cross-section of roughly 100 liquid futures contracts spanning 1995-2025, together with an industry-representative CTA proxy, we document the break and characterise its dependence on signal speed and asset class. We",
+  "source": "http://arxiv.org/abs/2607.01550v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Vanon404/QuantCore-Alpha",
+  "body": "This project is an Algorithmic Trading Strategy Platform (specifically, a Quantitative Multi-Factor Engine). It combines classic fundamentals-driven value investing with short-term statistical momentum to automate buy and sell signals.",
+  "source": "https://github.com/Vanon404/QuantCore-Alpha",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "dcpwilliam/AlphaForge",
+  "body": "The platform integrates market data, quantitative models, and AI agents to continuously analyze stocks, ETFs, commodities, and macro signals. By combining factor research, signal generation, and portfolio simulation, AlphaForge helps investors identify high-probability investment opportunities and develop data-driven trading strategies.",
+  "source": "https://github.com/dcpwilliam/AlphaForge",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "ZUZHYU/AlphaFactor",
+  "body": "Cryptocurrency quantitative trading with alpha factor strategies",
+  "source": "https://github.com/ZUZHYU/AlphaFactor",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Yashsethi24/EPS-Surprise-Enhanced-Momentum-Strategy",
+  "body": "A quantitative trading strategy that combines earnings surprise (EPS surprise) signals with momentum factors to enhance stock selection and timing. Developed during a hackathon to demonstrate alpha generation through event-driven and trend-based signals.",
+  "source": "https://github.com/Yashsethi24/EPS-Surprise-Enhanced-Momentum-Strategy",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Poulami-Nandi/aplha_research",
+  "body": "The project develops and implements systematic strategies for equity trading, focusing on alpha generation using statistical analysis, machine learning, and quantitative methods. The strategies will use historical data to predict market trends and make buy/sell decisions, while analyzing alpha factors",
+  "source": "https://github.com/Poulami-Nandi/aplha_research",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Jerome-Zhao99/Empirical-analysis-of-multi-factor-model-in-Shanghai-A-shares-market-of-China",
+  "body": "Based on the financial data and market data of the stock in Shanghai Stock market from January 2020 to June 2020, a multi-factor stock selection model under Alpha strategy was established. The strategy was written in Python and then tested back on the quantitative trading platform.The yield curve of the strategy is very stable, which basically hedges the market risks brought by COVID-19 and achiev",
+  "source": "https://github.com/Jerome-Zhao99/Empirical-analysis-of-multi-factor-model-in-Shanghai-A-shares-market-of-China",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "EODHD 升档一个月拉 earnings 日历/新闻史 = 当前性价比最高的数据轴",
+  "body": "PEAD 线卡死的是数据不是想法(无分析师预期);All-In-One $99.99 只买 1 个月拉齐 earnings/news 再降档,解锁真 SUE→US PEAD。见 DATA_SOURCES_REPORT §2 与 BACKLOG 订阅决策条目。",
+  "source": "session:factor-catalog-campaign",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "capacity_niche",
+  "tier": 1,
+  "title": "容量 <$5M 的角落是 propshop 结构性庇护所——微盘线继续往下钻",
+  "body": "zz1000 微盘月频 sleeve 是仓库唯一两闸 confirmed(1.39@10bps);城堡知道但不能做。下一步:更微盘(zz2000)、更冷门品种、月频角落的宽度实测。",
+  "source": "session:factor-catalog-campaign",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "execution",
+  "tier": 2,
+  "title": "省 5bps = 把一排 REJECT 变 PASS 的等效 alpha",
+  "body": "因子库战役 CN 定论「IC 有、书不赚」:ATR IC 0.115 被成本+约束吃光。对 <$0.5M 体量,执行研究 ROI 可能高于信号研究——成本模型三档是硬约束,但执行改进空间未探。",
+  "source": "session:factor-catalog-campaign",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-08",
+  "category": "who_knows_what",
+  "tier": 2,
+  "title": "scout 下一步:13F 聚类 + 量化基金招聘 JD 的数据源关键词",
+  "body": "「别人已在用的数据」是我们不知道但可知的最短路径;招聘 JD 里的另类数据集名称是免费泄露。可自动化:定期抓取+关键词抽取进本洞见流。",
+  "source": "session:factor-catalog-campaign",
+  "origin": "curated"
+ }
+]

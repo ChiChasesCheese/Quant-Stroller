@@ -13,6 +13,7 @@ from quant.web.routers import (
     data,
     ensemble,
     factor_catalog,
+    insights,
     macro,
     market,
     pages,
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(ensemble.router, prefix="/api/reports", tags=["reports"])
     app.include_router(scoreboard.router, prefix="/api/reports", tags=["reports"])
     app.include_router(factor_catalog.router, prefix="/api/reports", tags=["reports"])
+    app.include_router(insights.router, prefix="/api/reports", tags=["reports"])
     app.include_router(market.router, prefix="/api/reports", tags=["reports"])
     app.include_router(pages.router, prefix="/api/reports", tags=["reports"])
     app.include_router(data.router, prefix="/api/data", tags=["data"])

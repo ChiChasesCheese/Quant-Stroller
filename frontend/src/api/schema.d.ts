@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Insights Report
+         * @description 全部洞见(新日期在前、档内 tier 升序)+ 六档方法论。
+         */
+        get: operations["insights_report_api_reports_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/market/backtest": {
         parameters: {
             query?: never;
@@ -472,6 +492,36 @@ export interface components {
             matrix: number[][];
         };
         /**
+         * InsightCategory
+         * @description 一个洞见分档 = 方法论的一条:找什么、为什么、值多少(tier 1 高 / 3 存档)。
+         */
+        InsightCategory: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Tier */
+            tier: number;
+            /** What To Look For */
+            what_to_look_for: string;
+            /** Rationale */
+            rationale: string;
+        };
+        /**
+         * InsightsResponse
+         * @description Scout 洞见流:按日归档的分档洞见(auto:arxiv/auto:github/curated)+ 方法论本体。
+         *
+         *     ``categories`` 是编码进 quant.scout.insights 的六档方法论——前端原样展示,
+         *     洞见生成与人的检查读同一份定价。
+         */
+        InsightsResponse: {
+            table: components["schemas"]["Table"];
+            /** Categories */
+            categories: components["schemas"]["InsightCategory"][];
+            /** Days */
+            days: string[];
+        };
+        /**
          * MacroResponse
          * @description The 宏观层 payload: catalog choices + the selected-series panel + term spread.
          */
@@ -696,6 +746,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactorCatalogResponse"];
+                };
+            };
+        };
+    };
+    insights_report_api_reports_insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsResponse"];
                 };
             };
         };

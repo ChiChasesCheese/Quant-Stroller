@@ -171,6 +171,27 @@ class DataHealthResponse(BaseModel):
     n_ok: int
 
 
+class InsightCategory(BaseModel):
+    """一个洞见分档 = 方法论的一条:找什么、为什么、值多少(tier 1 高 / 3 存档)。"""
+
+    key: str
+    label: str
+    tier: int
+    what_to_look_for: str
+    rationale: str
+
+
+class InsightsResponse(BaseModel):
+    """Scout 洞见流:按日归档的分档洞见(auto:arxiv/auto:github/curated)+ 方法论本体。
+
+    ``categories`` 是编码进 quant.scout.insights 的六档方法论——前端原样展示,
+    洞见生成与人的检查读同一份定价。"""
+
+    table: Table
+    categories: list[InsightCategory]
+    days: list[str]
+
+
 class CatalogCounts(BaseModel):
     """Headline counts for the factor catalog; ``tested + untested == total``."""
 

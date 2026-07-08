@@ -192,3 +192,17 @@ export function factorCatalogQueryOptions() {
     },
   });
 }
+
+export type InsightsResponse =
+  paths["/api/reports/insights"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function insightsQueryOptions() {
+  return queryOptions({
+    queryKey: ["insights"] as const,
+    queryFn: async (): Promise<InsightsResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/insights");
+      if (error) throw new Error("insights request failed");
+      return data;
+    },
+  });
+}
