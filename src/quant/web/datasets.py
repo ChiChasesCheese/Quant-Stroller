@@ -9,6 +9,7 @@ roots are resolved through module-level functions so tests can monkeypatch them.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,6 +18,8 @@ from fastapi import HTTPException
 from quant.web.schemas import DatasetInfo, SymbolEntry
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from quant.data.storage.csv_store import CsvBarStore
 
 PANEL_MARKETS: dict[str, str] = {
@@ -111,6 +114,34 @@ def _require_available(dataset_id: str) -> None:
     reason = _probe(dataset_id)
     if reason is not None:
         raise HTTPException(status_code=503, detail=f"dataset {dataset_id!r} unavailable: {reason}")
+
+
+def read_bars(symbol: str, start: str | None = None, end: str | None = None) -> pd.DataFrame:
+    """Committed bars for one symbol, date-indexed OHLCV. Read-only: never fetches.
+
+    ``load_bars`` is deliberately NOT used here — its cache-first contract fetches
+    missing head/tail gaps from the vendor, and a web read endpoint must stay offline.
+    """
+    from quant.core.symbols import Symbol
+
+    _require_available("bars")
+    try:
+        sym = Symbol.parse(symbol)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    bars = _bar_store().read_bars(sym, "1d", start=_utc(start), end=_utc(end))
+    if bars.empty:
+        raise HTTPException(status_code=404, detail=f"no committed bars for {symbol!r}")
+    return bars.set_index("ts")[["open", "high", "low", "close", "volume"]]
+
+
+def _utc(day: str | None) -> datetime | None:
+    if day is None:
+        return None
+    try:
+        return datetime.fromisoformat(day).replace(tzinfo=UTC)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"bad date {day!r}") from exc
 
 
 def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEntry]:
