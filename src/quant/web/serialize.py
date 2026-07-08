@@ -28,6 +28,17 @@ def frame_to_series(df: pd.DataFrame) -> dict[str, object]:
     }
 
 
+def series_to_bar(s: pd.Series) -> dict[str, object]:
+    """A labelled ``Series`` -> ``{labels: [...], values: [...]}`` for a bar chart.
+
+    Weights shouldn't be NaN, but a bar chart can't render ``None`` — guard to 0.0.
+    """
+    return {
+        "labels": [str(i) for i in s.index],
+        "values": [0.0 if pd.isna(v) else float(v) for v in s],
+    }
+
+
 def matrix_to_heatmap(df: pd.DataFrame) -> dict[str, object]:
     """A square (labels x labels) frame -> ``{labels: [...], matrix: [[...]]}``."""
     return {

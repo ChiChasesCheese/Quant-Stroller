@@ -89,3 +89,19 @@ export function macroQueryOptions(params: { series: string[] }) {
     },
   });
 }
+
+export type EnsembleResponse =
+  paths["/api/reports/ensemble"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function ensembleQueryOptions(params: { lookback: number; window: number }) {
+  return queryOptions({
+    queryKey: ["ensemble", params.lookback, params.window] as const,
+    queryFn: async (): Promise<EnsembleResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/ensemble", {
+        params: { query: { lookback: params.lookback, window: params.window } },
+      });
+      if (error) throw new Error("ensemble request failed");
+      return data;
+    },
+  });
+}

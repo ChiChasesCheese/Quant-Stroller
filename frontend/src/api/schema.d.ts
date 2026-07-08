@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macro Report
+         * @description Pivot the requested macro series into a chart-ready panel (+ term spread).
+         */
+        get: operations["macro_report_api_reports_macro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/ensemble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ensemble Report
+         * @description Blend the momentum+reversal signals and the optimizer's latest neutral target.
+         */
+        get: operations["ensemble_report_api_reports_ensemble_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data/catalog": {
         parameters: {
             query?: never;
@@ -103,6 +143,16 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /**
+         * BarData
+         * @description Labelled scalars for a bar chart (e.g. the optimizer's largest-|w| names).
+         */
+        BarData: {
+            /** Labels */
+            labels: string[];
+            /** Values */
+            values: number[];
+        };
         /** BarsJsonResponse */
         BarsJsonResponse: {
             /** Symbol */
@@ -141,6 +191,19 @@ export interface components {
             annual_turnover: number;
             /** Capacity Usd */
             capacity_usd?: number | null;
+        };
+        /**
+         * EnsembleResponse
+         * @description The 信号集成优化器 payload: per-signal equity, blend weights, target book.
+         */
+        EnsembleResponse: {
+            equity: components["schemas"]["SeriesFrame"];
+            blend_weights: components["schemas"]["SeriesFrame"];
+            target_top: components["schemas"]["BarData"];
+            /** Sum W */
+            sum_w: number;
+            /** Gross */
+            gross: number;
         };
         /**
          * FactorLabResponse
@@ -189,6 +252,16 @@ export interface components {
             labels: string[];
             /** Matrix */
             matrix: number[][];
+        };
+        /**
+         * MacroResponse
+         * @description The 宏观层 payload: catalog choices + the selected-series panel + term spread.
+         */
+        MacroResponse: {
+            /** Available */
+            available: string[];
+            panel: components["schemas"]["SeriesFrame"];
+            term_spread: components["schemas"]["SeriesFrame"] | null;
         };
         /**
          * SeriesFrame
@@ -266,6 +339,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactorLabResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macro_report_api_reports_macro_get: {
+        parameters: {
+            query?: {
+                series?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ensemble_report_api_reports_ensemble_get: {
+        parameters: {
+            query?: {
+                lookback?: number;
+                window?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnsembleResponse"];
                 };
             };
             /** @description Validation Error */

@@ -19,6 +19,13 @@ class Heatmap(BaseModel):
     matrix: list[list[float]]
 
 
+class BarData(BaseModel):
+    """Labelled scalars for a bar chart (e.g. the optimizer's largest-|w| names)."""
+
+    labels: list[str]
+    values: list[float]
+
+
 class FactorSummary(BaseModel):
     total: float
     factor: float
@@ -37,7 +44,6 @@ class Transient(BaseModel):
     baseline: float
 
 
-<<<<<<< HEAD
 class DatasetInfo(BaseModel):
     """One explorable dataset and whether this host can actually serve it."""
 
@@ -84,6 +90,16 @@ class MacroResponse(BaseModel):
     available: list[str]
     panel: SeriesFrame
     term_spread: SeriesFrame | None
+
+
+class EnsembleResponse(BaseModel):
+    """The 信号集成优化器 payload: per-signal equity, blend weights, target book."""
+
+    equity: SeriesFrame
+    blend_weights: SeriesFrame
+    target_top: BarData
+    sum_w: float
+    gross: float
 
 
 class FactorLabResponse(BaseModel):
