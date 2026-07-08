@@ -131,13 +131,42 @@ test("clicking a main-pane indicator toggle creates it, clicking again removes i
   fireEvent.click(maToggle);
   expect(chartStub.createIndicator).toHaveBeenCalledWith(
     { name: "MA", id: "main-MA" },
-    { pane: { id: "candle_pane" } },
+    { isStack: true, pane: { id: "candle_pane" } },
   );
   expect(maToggle).toHaveAttribute("aria-pressed", "true");
 
   fireEvent.click(maToggle);
   expect(chartStub.removeIndicator).toHaveBeenCalledWith({ id: "main-MA" });
   expect(maToggle).toHaveAttribute("aria-pressed", "false");
+});
+
+test("enabling MA then EMA stacks both main-pane indicators — no removeIndicator in between", async () => {
+  stubFetch();
+  renderPage();
+  await selectAAPL();
+  await waitFor(() => expect(chartStub.setDataLoader).toHaveBeenCalled());
+
+  const callsBeforeToggles = chartStub.createIndicator.mock.calls.length;
+
+  fireEvent.click(screen.getByRole("button", { name: "MA" }));
+  fireEvent.click(screen.getByRole("button", { name: "EMA" }));
+
+  expect(chartStub.createIndicator).toHaveBeenNthCalledWith(
+    callsBeforeToggles + 1,
+    { name: "MA", id: "main-MA" },
+    { isStack: true, pane: { id: "candle_pane" } },
+  );
+  expect(chartStub.createIndicator).toHaveBeenNthCalledWith(
+    callsBeforeToggles + 2,
+    { name: "EMA", id: "main-EMA" },
+    { isStack: true, pane: { id: "candle_pane" } },
+  );
+  // The bug this guards against: a non-stack create wipes every other indicator
+  // already in the candle pane — so MA's chip would stay active while klinecharts
+  // silently dropped it. No removeIndicator call should happen for either id.
+  expect(chartStub.removeIndicator).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "MA" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "EMA" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("clicking a sub-pane indicator toggle creates it in its own pane", async () => {

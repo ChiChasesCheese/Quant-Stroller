@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "lint": "biome check .",
     "gen:types": "openapi-typescript ../openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {

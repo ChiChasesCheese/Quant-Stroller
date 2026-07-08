@@ -57,6 +57,27 @@ test("clicking a numeric header cycles asc -> desc, reordering rows", () => {
   expect(dataRows()[2].querySelectorAll("td")[1]?.textContent).toBe("1");
 });
 
+test("sortable header exposes aria-sort reflecting the current sort state", () => {
+  render(
+    <DataTable
+      columns={["name", "score"]}
+      rows={[
+        ["a", 3],
+        ["b", 1],
+      ]}
+    />,
+  );
+
+  const header = screen.getByText("score").closest("th");
+  expect(header).toHaveAttribute("aria-sort", "none");
+
+  fireEvent.click(screen.getByText("score"));
+  expect(header).toHaveAttribute("aria-sort", "ascending");
+
+  fireEvent.click(screen.getByText("score"));
+  expect(header).toHaveAttribute("aria-sort", "descending");
+});
+
 test("null cells sort last in both ascending and descending order, rendered as em dash", () => {
   render(
     <DataTable

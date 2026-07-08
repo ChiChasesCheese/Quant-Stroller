@@ -144,38 +144,47 @@ export function CandlePage() {
     chart.setDataLoader({ getBars: ({ callback }) => callback(klineData) });
   }, [bars.data, period]);
 
+  // Chart create/remove calls run here, before setState, not inside the updater —
+  // StrictMode double-invokes updaters, which would double-fire chart side effects.
   const toggleMain = (name: string) => {
     const chart = chartRef.current;
     if (!chart) return;
-    setMainActive((prev) => {
-      const next = new Set(prev);
-      const id = `main-${name}`;
-      if (next.has(name)) {
-        chart.removeIndicator({ id });
-        next.delete(name);
-      } else {
-        chart.createIndicator({ name, id }, { pane: { id: CANDLE_PANE_ID } });
-        next.add(name);
-      }
-      return next;
-    });
+    const id = `main-${name}`;
+    const isActive = mainActive.has(name);
+    const next = new Set(mainActive);
+    if (isActive) {
+      next.delete(name);
+    } else {
+      next.add(name);
+    }
+    if (isActive) {
+      chart.removeIndicator({ id });
+    } else {
+      // isStack: true — without it, klinecharts' non-stack create REMOVES every
+      // other indicator already in that pane, so a second main indicator (e.g.
+      // EMA after MA) would silently kill the first while its chip stays active.
+      chart.createIndicator({ name, id }, { isStack: true, pane: { id: CANDLE_PANE_ID } });
+    }
+    setMainActive(next);
   };
 
   const toggleSub = (name: string) => {
     const chart = chartRef.current;
     if (!chart) return;
-    setSubActive((prev) => {
-      const next = new Set(prev);
-      const id = `sub-${name}`;
-      if (next.has(name)) {
-        chart.removeIndicator({ id });
-        next.delete(name);
-      } else {
-        chart.createIndicator({ name, id }, { pane: { id: `pane-${name}` } });
-        next.add(name);
-      }
-      return next;
-    });
+    const id = `sub-${name}`;
+    const isActive = subActive.has(name);
+    const next = new Set(subActive);
+    if (isActive) {
+      next.delete(name);
+    } else {
+      next.add(name);
+    }
+    if (isActive) {
+      chart.removeIndicator({ id });
+    } else {
+      chart.createIndicator({ name, id }, { pane: { id: `pane-${name}` } });
+    }
+    setSubActive(next);
   };
 
   const addOverlay = (name: string) => chartRef.current?.createOverlay(name);

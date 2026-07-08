@@ -90,9 +90,12 @@ export function DataTable({ columns, rows }: { columns: string[]; rows: Row[] })
               const sortDir = header.column.getIsSorted();
               const Icon =
                 sortDir === "asc" ? ArrowUp : sortDir === "desc" ? ArrowDown : ArrowUpDown;
+              const ariaSort =
+                sortDir === "asc" ? "ascending" : sortDir === "desc" ? "descending" : "none";
               return (
                 <th
                   key={header.id}
+                  aria-sort={ariaSort}
                   className={cn(
                     "border-b border-stripe-border px-2 py-1.5 text-xs font-medium text-stripe-gray",
                     numeric ? "text-right" : "text-left",
