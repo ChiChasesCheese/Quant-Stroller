@@ -178,6 +178,18 @@
   [x] ~~battery 上 CN~~(见上)[x] ~~tsfresh battery~~(2026-07-08 本机流式跑完:193 specs,69 个 O(n^2) 病态计算器每 spec 60s 墙钟如实超时 SKIP(approximate_entropy/change_quantiles 系),9 过 IC 预筛全 REJECT(最高裸 0.87 被 DSR@386 砍;fornax 上 import tsfresh 挂起改本机跑);battery 已流式化+per-spec 超时)[x] ~~qlib158 实算~~(2026-07-08 本机 qlab mine us_dev_alpha158_lgb:LGBM 早停于第 1 轮(验证集零改善),test rank_ic=-0.0037<0.01 挖矿闸,0/1 入库——Alpha158+LGBM 在美股大盘 OOS 预测力为零,与全战役 US 价量判决一致)[ ] scout 种子 r3+(每轮 arXiv/SSRN 新扫,同 schema 落
   `alpha_seeds_*.json`,seeds_battery 幂等过闸)。
 
+- [~] **Scout 洞见层(2026-07-08 落地 v1,进行中)**:`quant.scout.insights` 把「edge 在哪找」的
+  方法论编码成六档定价(tier1 数据轴/容量角落/结构窗口、tier2 谁知道什么/执行层、tier3 公式空间=
+  存档档,282 判决实证公式空间已死)——自动洞见(`quant insights` CLI,live arXiv/GitHub 按关键词
+  分档,按日归档 `research/insights/YYYY-MM-DD.json` 幂等)+ curated 洞见(`post_insight`,agent 轮
+  蒸馏写同一存储)→ `/api/reports/insights` → web「Scout 洞见」页(方法论卡 + 按日按档检查)。
+  首日实测:31 auto(tier1=4/tier2=3/tier3=24)+ 4 curated。
+  **Follow-ups(逐步放大)**:[ ] cron/routine 接 `quant insights`(fornax routine 或本地 launchd,
+  每日 UTC 收盘后)[ ] 新侦察源:交易所/监管公告 RSS(结构窗口档)、量化基金招聘 JD 数据源关键词
+  (谁知道什么档)、数据集发布页(数据轴档)——每源一个 fetcher 进 `quant.scout.sources`,分档器
+  自动定价 [ ] LLM 蒸馏环:auto tier1/2 条目定期喂 agent 轮产 curated(种子 JSON/BACKLOG 票双出口)
+  [ ] 洞见→行动闭环:curated 洞见带「下一步」字段,联动 BACKLOG 票。
+
 ### 📦 模块 · 组合构造/book
 
 - [x] **~~ERC 权重 + 跨资产风险平价 sleeve~~ → 全部已合 main((a) routine 直落,(b) PR #94,2026-07-04)**:**(a) main 已落地**——`portfolio.allocation.erc_from_cov/erc_weights`(CCD 循环坐标下降,PD 协方差保证收敛;逆波动/等权解析锚点 + 一般协方差等 RC 性质均有测试)+ `allocate(scheme="erc")` 接入 book 层(默认 rolling_sharpe 不变);`tests/test_erc_weights.py`。**(b) sleeve 评估已实现于 PR #94**:`research/risk_parity_sleeve_e2e.py` + note——SPY/TLT/GLD/DBC 月频 ERC,全样本 2006→2026 **Sharpe 0.64 / MaxDD −19.9%**(SPY 0.53 / −56.5%),corr(SPY)=0.52;危机实测 2008 **−2.3% vs −47.9%**、2020 回撤减半、**2022 弱点坐实(−12.6%,即全样本 MaxDD 段)**;闸门全 PASS(DSR 0.97 @ n_trials=1);DBC 已种入 committed 基线。(#94 与 main 的 (a) 曾并行撞车,合并前已裁剪掉重复的 allocation 部分,脚本用 main 的 ERC 复跑,数字与 note 逐位一致——两份 CCD ERC 收敛同解。)原任务:(a) ERC pod 权重对照 rolling-Sharpe;(b) 跨资产 beta 底仓,2022/2008/2020 三段 regime 必须实测,不强求 OOS Sharpe ≥ 0.5 但须给相关性 + 危机数字。概念页:`docs/concepts/risk-parity-and-all-weather.md`。

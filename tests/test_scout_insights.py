@@ -1,0 +1,150 @@
+"""Spec for quant.scout.insights — 方法论编码的洞见层(分档/按日归档/可检查)。
+
+分档不是标签装饰,是搜索预算的定价:公式空间(tier 3)被 2026-07-08 因子库战役
+的 282 个判决证伪,所以自动洞见把它压到最低档;高档留给数据轴/容量角落/结构
+窗口——「你不知道你不知道」的东西藏在输入空间和结构空间,不在变换空间。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from quant.scout.insights import (
+    CATEGORIES,
+    Insight,
+    classify,
+    daily_digest,
+    load_insights,
+    post_insight,
+    save_insights,
+)
+from quant.scout.models import ArxivPaper, GitHubRepo
+from quant.scout.sources import ScoutResult
+
+
+def _paper(title: str, summary: str = "") -> ArxivPaper:
+    return ArxivPaper(
+        arxiv_id="2607.00001",
+        title=title,
+        summary=summary,
+        authors=("A",),
+        categories=("q-fin.TR",),
+        published="2026-07-08T00:00:00Z",
+        updated="2026-07-08T00:00:00Z",
+        url="https://arxiv.org/abs/2607.00001",
+    )
+
+
+# ------------------------------------------------------------------ taxonomy
+
+
+def test_taxonomy_prices_formula_space_lowest() -> None:
+    assert set(CATEGORIES) == {
+        "data_axis",
+        "capacity_niche",
+        "structure_window",
+        "who_knows_what",
+        "execution",
+        "formula_space",
+    }
+    assert CATEGORIES["data_axis"].tier == 1
+    assert CATEGORIES["capacity_niche"].tier == 1
+    assert CATEGORIES["structure_window"].tier == 1
+    assert CATEGORIES["execution"].tier == 2
+    assert CATEGORIES["formula_space"].tier == 3
+    # 方法论随分档携带:每档必须写清「找什么」和「为什么」
+    for c in CATEGORIES.values():
+        assert c.what_to_look_for and c.rationale
+
+
+def test_classify_routes_by_methodology_keywords() -> None:
+    assert classify("A new satellite imagery dataset for retail flows") == "data_axis"
+    assert classify("Microcap illiquidity premium and capacity constraints") == "capacity_niche"
+    assert classify("Tick size regime change after the 2026 rule amendment") == "structure_window"
+    assert classify("13F holdings clustering of hedge funds") == "who_knows_what"
+    assert classify("Transaction cost and market impact of order splitting") == "execution"
+    # 默认档:纯公式/因子论文 -> 存档档
+    assert classify("Yet another momentum factor with rank transforms") == "formula_space"
+
+
+# ------------------------------------------------------------------ digest
+
+
+def test_daily_digest_tags_and_tiers_scout_items() -> None:
+    result = ScoutResult(
+        papers=[
+            _paper("A consolidated corporate filings dataset with PIT timestamps"),
+            _paper("Novel reversal alpha via wavelet rank"),
+        ],
+        repos=[
+            GitHubRepo(
+                full_name="x/limit-order-book-sim",
+                description="execution cost simulator with realistic market impact",
+                url="https://github.com/x/lob",
+                stars=100,
+                pushed_at="2026-07-08",
+                language="Python",
+            )
+        ],
+    )
+
+    insights = daily_digest("2026-07-08", result)
+
+    assert len(insights) == 3
+    by_title = {i.title: i for i in insights}
+    filing = by_title["A consolidated corporate filings dataset with PIT timestamps"]
+    assert filing.category == "data_axis" and filing.tier == 1
+    assert filing.origin == "auto:arxiv"
+    assert by_title["Novel reversal alpha via wavelet rank"].tier == 3
+    assert by_title["x/limit-order-book-sim"].category == "execution"
+    assert all(i.date == "2026-07-08" for i in insights)
+
+
+# ------------------------------------------------------------------ store
+
+
+def test_save_load_roundtrip_and_daily_files(tmp_path: Path) -> None:
+    a = Insight(
+        date="2026-07-08",
+        category="data_axis",
+        tier=1,
+        title="t1",
+        body="b",
+        source="https://x",
+        origin="auto:arxiv",
+    )
+    save_insights([a], root=tmp_path)
+
+    assert (tmp_path / "2026-07-08.json").exists()
+    df = load_insights(root=tmp_path)
+    assert len(df) == 1
+    assert df.iloc[0]["category"] == "data_axis"
+
+
+def test_save_is_idempotent_by_title_per_day(tmp_path: Path) -> None:
+    a = Insight("2026-07-08", "data_axis", 1, "same title", "b", "s", "auto:arxiv")
+    save_insights([a], root=tmp_path)
+    save_insights([a], root=tmp_path)  # 重跑不重复
+
+    assert len(load_insights(root=tmp_path)) == 1
+
+
+def test_post_insight_curated_entry(tmp_path: Path) -> None:
+    """agent 轮蒸馏出的洞见走同一存储 —— origin=curated,tier 由档决定。"""
+    post_insight(
+        date="2026-07-08",
+        category="capacity_niche",
+        title="zz2000 微盘月频角落尚无覆盖",
+        body="城堡做不了 <$5M 容量;下一步:zz2000 宽度实测。",
+        source="session:factor-catalog",
+        root=tmp_path,
+    )
+
+    df = load_insights(root=tmp_path)
+    assert df.iloc[0]["origin"] == "curated"
+    assert df.iloc[0]["tier"] == 1
+
+
+def test_load_missing_root_is_empty(tmp_path: Path) -> None:
+    df = load_insights(root=tmp_path / "nope")
+    assert df.empty

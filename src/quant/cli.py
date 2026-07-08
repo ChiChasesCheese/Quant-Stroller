@@ -217,6 +217,42 @@ def scoreboard_cmd(ledger: str) -> None:
     )
 
 
+@cli.command("insights")
+@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--arxiv-max", default=30, show_default=True)
+@click.option("--github-limit", default=20, show_default=True)
+@click.option(
+    "--root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="洞见根目录(默认 research/insights)",
+)
+def insights_cmd(day: str | None, arxiv_max: int, github_limit: int, root: Path | None) -> None:
+    """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
+
+    live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
+    公式空间存档档)-> research/insights/YYYY-MM-DD.json;web 因子台「Scout 洞见」页
+    直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
+    """
+    from datetime import UTC, datetime
+
+    from quant.scout import scout
+    from quant.scout.insights import CATEGORIES, daily_digest, save_insights
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    insights = daily_digest(date, result)
+    paths = save_insights(insights, root=root)
+    tiers = {1: 0, 2: 0, 3: 0}
+    for i in insights:
+        tiers[i.tier] += 1
+    click.echo(
+        f"insights[{date}]: {len(insights)} 条(tier1={tiers[1]} tier2={tiers[2]} "
+        f"tier3(公式存档)={tiers[3]}),六档方法论见 quant.scout.insights.CATEGORIES"
+        f"({len(CATEGORIES)} 档)-> {paths[0] if paths else '(无新条目)'}"
+    )
+
+
 @cli.command("scout")
 @click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
 @click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")
