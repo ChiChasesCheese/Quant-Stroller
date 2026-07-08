@@ -348,6 +348,50 @@ def test_build_entries_accepts_multiple_candidate_files(tmp_path: Path) -> None:
     assert {"drif_daily_seq_21d", "vol_of_vol", "r2_seed"} <= ids
 
 
+def test_vault_entries_list_mined_factors(tmp_path: Path) -> None:
+    """Mined factor objects in the vault (qlib lab / factory survivors) appear in the
+    catalog with origin='vault', the recipe as formula, and vault metrics preserved."""
+    import pandas as pd
+
+    from quant import vault
+    from quant.alpha.catalog import vault_entries
+
+    long_fmt = pd.DataFrame(
+        {
+            "datetime": pd.date_range("2024-01-01", periods=3),
+            "instrument": ["A", "A", "A"],
+            "value": [0.1, 0.2, 0.3],
+        }
+    )
+    vault.save_factor(
+        long_fmt,
+        vault.FactorMeta(
+            factor_id="qm_vol20",
+            name="vol20",
+            family="qlib_expr",
+            source="qlib",
+            recipe="Std($close, 20)/$close",
+            metrics={"rank_ic": 0.03},
+        ),
+        root=tmp_path,
+    )
+
+    entries = vault_entries(tmp_path)
+
+    assert len(entries) == 1
+    e = entries[0]
+    assert e.id == "qm_vol20"
+    assert e.origin == "vault"
+    assert e.formula == "Std($close, 20)/$close"
+    assert "volatility" in e.tags
+
+
+def test_vault_entries_missing_root_is_empty(tmp_path: Path) -> None:
+    from quant.alpha.catalog import vault_entries
+
+    assert vault_entries(tmp_path / "nope") == []
+
+
 def test_ledger_entries_see_through_vault_prefix() -> None:
     """A battery-gated library family (vault_ta_volatility) is already represented by
     its ta entries — no duplicate origin='ledger' row for the vault_-prefixed family."""

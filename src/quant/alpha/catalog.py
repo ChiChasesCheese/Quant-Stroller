@@ -195,6 +195,37 @@ def qlib_entries(path: Path) -> list[CatalogEntry]:
     return out
 
 
+def vault_entries(vault_root: Path) -> list[CatalogEntry]:
+    """Mined factor *objects* persisted in the vault (qlib lab / factory survivors) —
+    the catalog lists them with their recipe and provenance; a missing/empty vault
+    (fresh checkout, artifacts gitignored) yields [] honestly."""
+    try:
+        from quant import vault
+
+        metas = vault.list_factors(root=vault_root)
+    except Exception:
+        return []
+    if metas.empty:
+        return []
+    out: list[CatalogEntry] = []
+    for _, m in metas.iterrows():
+        fam = str(m.get("family") or m.get("name") or m["factor_id"])
+        recipe = str(m.get("recipe", ""))
+        out.append(
+            CatalogEntry(
+                id=str(m["factor_id"]),
+                name=str(m.get("name", m["factor_id"])),
+                family=fam,
+                origin="vault",
+                formula=recipe,
+                source=f"vault({m.get('source', '')})",
+                license="in-house",
+                tags=style_tags(fam, recipe),
+            )
+        )
+    return out
+
+
 def ledger_entries(ledger: pd.DataFrame, covered: set[str]) -> list[CatalogEntry]:
     """One entry per gated family that no systematic source covers — the hand-written
     research rounds (bab / fx_carry / capstone ...) exist only as ledger verdicts, and
@@ -225,6 +256,7 @@ def build_entries(
     *,
     candidates_path: Path | Iterable[Path] | None = None,
     qlib_path: Path | None = None,
+    vault_root: Path | None = None,
     ledger: pd.DataFrame | None = None,
 ) -> tuple[list[CatalogEntry], dict[str, str]]:
     """Union all sources, deduped by id (first wins), with per-source skip reasons."""
@@ -236,6 +268,8 @@ def build_entries(
             entries.extend(scouted_entries(p))
     if qlib_path is not None:
         entries.extend(qlib_entries(qlib_path))
+    if vault_root is not None:
+        entries.extend(vault_entries(vault_root))
     if ledger is not None:
         covered = {e.family for e in entries} | {e.id for e in entries}
         entries.extend(ledger_entries(ledger, covered))
