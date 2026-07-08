@@ -1,0 +1,148 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { factorCatalogQueryOptions } from "../../api/client";
+import { DataTable } from "../../components/DataTable";
+import { MultiSelect } from "../../components/MultiSelect";
+import { Badge } from "../../components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+
+const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
+const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
+
+type Row = (string | number | boolean | null)[];
+
+// Comma-joined cell (tags/markets) -> distinct option list across all rows.
+function uniqueParts(rows: Row[], idx: number): string[] {
+  const set = new Set<string>();
+  for (const row of rows) {
+    for (const part of String(row[idx] ?? "").split(",")) {
+      if (part) set.add(part);
+    }
+  }
+  return [...set].sort();
+}
+
+export function FactorZooPage() {
+  const { data, isLoading, isError } = useQuery(factorCatalogQueryOptions());
+  const [search, setSearch] = useState("");
+  const [origins, setOrigins] = useState<string[] | null>(null);
+  const [tags, setTags] = useState<string[] | null>(null);
+  const [statuses, setStatuses] = useState<string[] | null>(null);
+
+  const columns = data?.table.columns ?? [];
+  const rows = useMemo(() => (data?.table.rows ?? []) as Row[], [data]);
+  const idx = useMemo(
+    () => Object.fromEntries(columns.map((c, i) => [c, i])) as Record<string, number>,
+    [columns],
+  );
+
+  const originOptions = useMemo(() => uniqueParts(rows, idx.origin ?? -1), [rows, idx]);
+  const tagOptions = useMemo(() => uniqueParts(rows, idx.tags ?? -1), [rows, idx]);
+  const statusOptions = useMemo(() => uniqueParts(rows, idx.status ?? -1), [rows, idx]);
+
+  const selOrigins = origins ?? originOptions;
+  const selTags = tags ?? tagOptions;
+  const selStatuses = statuses ?? statusOptions;
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (!selOrigins.includes(String(row[idx.origin]))) return false;
+      if (!selStatuses.includes(String(row[idx.status]))) return false;
+      const rowTags = String(row[idx.tags] ?? "")
+        .split(",")
+        .filter(Boolean);
+      // untagged rows survive the tag filter unless the user narrowed it explicitly
+      if (rowTags.length > 0 && !rowTags.some((t) => selTags.includes(t))) return false;
+      if (tags !== null && rowTags.length === 0) return false;
+      if (q) {
+        const hay =
+          `${row[idx.id]} ${row[idx.name]} ${row[idx.family]} ${row[idx.formula]}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [rows, idx, selOrigins, selStatuses, selTags, tags, search]);
+
+  return (
+    <div className="space-y-6">
+      {isLoading && <p className="text-sm text-stripe-gray">加载中…(committed 账本,离线)</p>}
+      {isError && <p className="text-sm text-destructive">请求失败。后端起了吗?</p>}
+
+      {data && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">全库 {data.counts.total}</Badge>
+            <Badge variant="secondary">已过闸 {data.counts.tested}</Badge>
+            <Badge variant="secondary">PASS {data.counts.passes}</Badge>
+            {Object.entries(data.counts.origins).map(([origin, n]) => (
+              <Badge key={origin} variant="outline">
+                {origin} {n}
+              </Badge>
+            ))}
+          </div>
+
+          {Object.keys(data.skipped_sources).length > 0 && (
+            <p className="text-[13px] text-amber-600">
+              本机未加载的源:
+              {Object.entries(data.skipped_sources)
+                .map(([src, why]) => ` ${src}(${why})`)
+                .join(" · ")}
+            </p>
+          )}
+
+          <Card className={SECTION_CARD}>
+            <CardHeader>
+              <CardTitle className={SECTION_TITLE}>筛选</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜索 id / 名称 / 族 / 公式…"
+                aria-label="搜索因子"
+                className="w-full rounded-md border border-stripe-border px-3 py-1.5 text-sm text-stripe-slate outline-none focus:border-stripe-slate"
+              />
+              <MultiSelect
+                label="来源"
+                options={originOptions}
+                selected={selOrigins}
+                onChange={setOrigins}
+              />
+              <MultiSelect
+                label="风格标签"
+                options={tagOptions}
+                selected={selTags}
+                onChange={setTags}
+              />
+              <MultiSelect
+                label="闸门状态"
+                options={statusOptions}
+                selected={selStatuses}
+                onChange={setStatuses}
+              />
+            </CardContent>
+          </Card>
+
+          <Card className={SECTION_CARD}>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className={SECTION_TITLE}>
+                因子全量表(公式 / 出处 / license / 闸门判决,逐列可排序)
+              </CardTitle>
+              <Badge variant="secondary">{filtered.length}</Badge>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              <DataTable columns={columns} rows={filtered} />
+            </CardContent>
+          </Card>
+
+          <p className="text-[13px] text-stripe-gray">
+            status=untested 表示尚未进 run_experiment 闸门;判决行来自 committed ledger(按族取最高
+            Sharpe 的一次 run,与记分板同口径)。
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

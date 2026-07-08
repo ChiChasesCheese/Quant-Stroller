@@ -178,3 +178,17 @@ export function changelogQueryOptions() {
     },
   });
 }
+
+export type FactorCatalogResponse =
+  paths["/api/reports/factor-catalog"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function factorCatalogQueryOptions() {
+  return queryOptions({
+    queryKey: ["factor-catalog"] as const,
+    queryFn: async (): Promise<FactorCatalogResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/factor-catalog");
+      if (error) throw new Error("factor-catalog request failed");
+      return data;
+    },
+  });
+}

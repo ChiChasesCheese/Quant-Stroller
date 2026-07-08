@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/factor-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Factor Catalog Report
+         * @description The full factor library: normalized entries + tags + honest gate status.
+         */
+        get: operations["factor_catalog_report_api_reports_factor_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/market/backtest": {
         parameters: {
             query?: never;
@@ -287,6 +307,24 @@ export interface components {
             bars: components["schemas"]["Bar"][];
         };
         /**
+         * CatalogCounts
+         * @description Headline counts for the factor catalog; ``tested + untested == total``.
+         */
+        CatalogCounts: {
+            /** Total */
+            total: number;
+            /** Tested */
+            tested: number;
+            /** Untested */
+            untested: number;
+            /** Passes */
+            passes: number;
+            /** Origins */
+            origins: {
+                [key: string]: number;
+            };
+        };
+        /**
          * ChangelogResponse
          * @description The 更新日志 payload: the committed ``docs/changelog.md`` verbatim, if present.
          */
@@ -360,6 +398,21 @@ export interface components {
             sum_w: number;
             /** Gross */
             gross: number;
+        };
+        /**
+         * FactorCatalogResponse
+         * @description The 因子库 payload: every factor from every loadable source, normalized + tagged,
+         *     joined with the committed ledger's best run per family. ``skipped_sources`` reports
+         *     sources that could not load on this host (e.g. the ta_cn ``alphas`` extra missing) —
+         *     degraded coverage is stated, never silent.
+         */
+        FactorCatalogResponse: {
+            table: components["schemas"]["Table"];
+            counts: components["schemas"]["CatalogCounts"];
+            /** Skipped Sources */
+            skipped_sources: {
+                [key: string]: string;
+            };
         };
         /**
          * FactorLabResponse
@@ -623,6 +676,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoreboardResponse"];
+                };
+            };
+        };
+    };
+    factor_catalog_report_api_reports_factor_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorCatalogResponse"];
                 };
             };
         };
