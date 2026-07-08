@@ -171,6 +171,27 @@ class DataHealthResponse(BaseModel):
     n_ok: int
 
 
+class CatalogCounts(BaseModel):
+    """Headline counts for the factor catalog; ``tested + untested == total``."""
+
+    total: int
+    tested: int
+    untested: int
+    passes: int
+    origins: dict[str, int]
+
+
+class FactorCatalogResponse(BaseModel):
+    """The 因子库 payload: every factor from every loadable source, normalized + tagged,
+    joined with the committed ledger's best run per family. ``skipped_sources`` reports
+    sources that could not load on this host (e.g. the ta_cn ``alphas`` extra missing) —
+    degraded coverage is stated, never silent."""
+
+    table: Table
+    counts: CatalogCounts
+    skipped_sources: dict[str, str]
+
+
 class FactorLabResponse(BaseModel):
     """The full 因子风险实验室 payload."""
 

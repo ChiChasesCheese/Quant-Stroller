@@ -1,0 +1,265 @@
+"""Spec for quant.alpha.catalog — the unified factor catalog (归一化 + tag + ledger join).
+
+Every factor source in the repo (public alpha zoos via ta_cn, the in-house generator
+pool, web-scouted candidates) is normalized into one CatalogEntry schema with style
+tags and provenance, then joined against the experiment ledger for an honest per-factor
+status. Sources that cannot load (missing optional extra) are reported, never silently
+dropped — mirroring compute_library's skipped contract.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from quant.alpha import catalog as cat
+from quant.alpha.catalog import (
+    CatalogEntry,
+    build_entries,
+    catalog_table,
+    generator_entries,
+    library_entries,
+    scouted_entries,
+    style_tags,
+)
+
+# ------------------------------------------------------------------ style tags
+
+
+def test_style_tags_momentum_keyword() -> None:
+    assert "momentum" in style_tags("momentum_12_1", "过去12月动量延续")
+
+
+def test_style_tags_reversal_and_volatility_from_mechanism() -> None:
+    tags = style_tags("bollinger_z", "布林 z 分(波动标准化的偏离):均值回归")
+    assert "reversal" in tags
+    assert "volatility" in tags
+
+
+def test_style_tags_volume_from_formula() -> None:
+    assert "volume" in style_tags("gen_x", "", "volume.rolling(20).mean() / volume")
+
+
+def test_style_tags_composite_family() -> None:
+    assert "composite" in style_tags("mad_ratio+vol_ratio", "复合:rank 平均")
+
+
+def test_style_tags_unknown_is_empty_and_deterministic() -> None:
+    assert style_tags("zzz", "no keywords here") == ()
+    a = style_tags("bollinger_z", "波动 均值回归 动量")
+    assert a == tuple(sorted(a))
+
+
+# ------------------------------------------------------------------ generator source
+
+
+def test_generator_entries_carry_provenance_and_tags() -> None:
+    entries = generator_entries()
+
+    assert len(entries) > 100  # 70 singles + 91 pairwise composites
+    ids = [e.id for e in entries]
+    assert len(ids) == len(set(ids))
+    e = entries[0]
+    assert e.origin == "generator"
+    assert e.license == "in-house"
+    assert e.formula
+    assert e.markets == ("us.stock", "cn.stock", "crypto.spot", "fx.spot")
+    assert any("composite" in x.tags for x in entries)  # pairwise blends are tagged
+
+
+# ------------------------------------------------------------------ scouted source
+
+
+def _write_candidates(path: Path) -> None:
+    payload = [
+        {
+            "id": "drif_daily_seq_21d",
+            "name": "Daily-return-sequence factor",
+            "source": "https://ssrn.com/abstract=6005614 (Cakici et al., 2026)",
+            "published": "2026-01",
+            "kind": "cross_sectional",
+            "markets": ["equity"],
+            "horizon_days": 21,
+            "formula_py": "((close.shift(5) / close.shift(21) - 1)).rank(axis=1)",
+            "mechanism": "recent week reverses while earlier weeks continue",
+        },
+        {
+            "id": "vol_of_vol",
+            "name": "Vol-of-vol",
+            "source": "arXiv:2601.00001",
+            "published": "2026-02",
+            "kind": "cross_sectional",
+            "markets": ["equity", "crypto"],
+            "horizon_days": 5,
+            "formula_py": "-close.pct_change().rolling(21).std().rolling(21).std().rank(axis=1)",
+            "mechanism": "uncertainty about risk is priced",
+        },
+    ]
+    path.write_text(json.dumps(payload))
+
+
+def test_scouted_entries_map_candidate_schema(tmp_path: Path) -> None:
+    p = tmp_path / "candidates.json"
+    _write_candidates(p)
+
+    entries = scouted_entries(p)
+
+    assert [e.id for e in entries] == ["drif_daily_seq_21d", "vol_of_vol"]
+    e = entries[0]
+    assert e.origin == "scouted"
+    assert e.formula.startswith("((close.shift(5)")
+    assert e.markets == ("equity",)
+    assert e.horizon == 21
+    assert e.published == "2026-01"
+    assert "ssrn.com" in e.source
+    assert "volatility" in entries[1].tags
+
+
+def test_scouted_entries_missing_file_is_empty(tmp_path: Path) -> None:
+    assert scouted_entries(tmp_path / "nope.json") == []
+
+
+# ------------------------------------------------------------------ library source (ta_cn)
+
+
+def test_library_entries_degrade_when_extra_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom() -> dict[str, object]:
+        raise ImportError("uv sync --extra alphas")
+
+    monkeypatch.setattr(cat.library, "load_alpha101", boom)
+    monkeypatch.setattr(cat.library, "load_alpha191", boom)
+
+    entries, skipped = library_entries()
+
+    assert entries == []
+    assert set(skipped) == {"alpha101", "alpha191"}
+    assert "alphas" in skipped["alpha101"]
+
+
+def test_library_entries_wrap_factor_specs(monkeypatch: pytest.MonkeyPatch) -> None:
+    from quant.alpha.library import FactorSpec
+
+    spec = FactorSpec(
+        name="wq101_alpha_003",
+        fn=lambda close: close,
+        inputs=("open_", "volume"),
+        family="alpha101",
+        source="ta_cn 0.5.x (wukan1986, MIT) / Kakushadze 2016",
+        license="MIT",
+        formula="(-1 * correlation(rank(open), rank(volume), 10))",
+    )
+    monkeypatch.setattr(cat.library, "load_alpha101", lambda: {spec.name: spec})
+    monkeypatch.setattr(cat.library, "load_alpha191", lambda: {})
+
+    entries, skipped = library_entries()
+
+    assert skipped == {}
+    assert len(entries) == 1
+    e = entries[0]
+    assert e.id == "wq101_alpha_003"
+    assert e.origin == "alpha101"
+    assert e.license == "MIT"
+    assert e.inputs == ("open_", "volume")
+    assert "correlation" in e.formula
+
+
+# ------------------------------------------------------------------ build + ledger join
+
+
+def _entry(id_: str, family: str) -> CatalogEntry:
+    return CatalogEntry(
+        id=id_,
+        name=id_,
+        family=family,
+        origin="generator",
+        formula="close.rank(axis=1)",
+    )
+
+
+def test_catalog_table_joins_best_ledger_row_per_family() -> None:
+    entries = [_entry("gen_bollinger_z_20", "bollinger_z"), _entry("gen_mad_5", "mad_ratio")]
+    ledger = pd.DataFrame(
+        [
+            {"exp_id": "a", "family": "bollinger_z", "verdict": "REJECT", "sharpe": 0.3},
+            {"exp_id": "b", "family": "bollinger_z", "verdict": "REJECT", "sharpe": 0.7},
+        ]
+    )
+
+    table = catalog_table(entries, ledger)
+
+    assert list(table["id"]) == ["gen_bollinger_z_20", "gen_mad_5"]
+    row = table.set_index("id").loc["gen_bollinger_z_20"]
+    assert row["status"] == "REJECT"
+    assert row["sharpe"] == 0.7
+    assert row["n_runs"] == 2
+    untested = table.set_index("id").loc["gen_mad_5"]
+    assert untested["status"] == "untested"
+    assert pd.isna(untested["sharpe"])
+
+
+def test_catalog_table_matches_ledger_family_by_entry_id_too() -> None:
+    entries = [_entry("drif_daily_seq_21d", "drif")]
+    ledger = pd.DataFrame(
+        [{"exp_id": "x", "family": "drif_daily_seq_21d", "verdict": "PASS", "sharpe": 1.1}]
+    )
+
+    table = catalog_table(entries, ledger)
+
+    assert table.iloc[0]["status"] == "PASS"
+
+
+def test_catalog_table_dedupes_ids_and_serializes_tuples() -> None:
+    entries = [_entry("dup", "f1"), _entry("dup", "f2")]
+
+    table = catalog_table(entries, None)
+
+    assert len(table) == 1
+    assert isinstance(table.iloc[0]["tags"], str)  # tuple columns flattened for the web tier
+    assert isinstance(table.iloc[0]["markets"], str)
+
+
+def test_build_entries_unions_sources_and_reports_skips(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def boom() -> dict[str, object]:
+        raise ImportError("uv sync --extra alphas")
+
+    monkeypatch.setattr(cat.library, "load_alpha101", boom)
+    monkeypatch.setattr(cat.library, "load_alpha191", boom)
+    p = tmp_path / "candidates.json"
+    _write_candidates(p)
+
+    entries, skipped = build_entries(candidates_path=p)
+
+    origins = {e.origin for e in entries}
+    assert "generator" in origins
+    assert "scouted" in origins
+    assert set(skipped) == {"alpha101", "alpha191"}
+    ids = [e.id for e in entries]
+    assert len(ids) == len(set(ids))
+
+
+def test_build_entries_includes_uncovered_ledger_families() -> None:
+    """Every family ever gated appears in the catalog — hand-written research rounds
+    live only in the ledger, so uncovered ledger families become origin='ledger' rows."""
+    ledger = pd.DataFrame(
+        [
+            {"exp_id": "x", "family": "fx_carry", "verdict": "REJECT", "sharpe": 0.1},
+            {"exp_id": "y", "family": "bollinger_z", "verdict": "REJECT", "sharpe": 0.2},
+        ]
+    )
+
+    entries, _ = build_entries(ledger=ledger)
+
+    by_id = {e.id: e for e in entries}
+    assert "fx_carry" in by_id
+    assert by_id["fx_carry"].origin == "ledger"
+    assert "carry" in by_id["fx_carry"].tags
+    # bollinger_z is already covered by a generator family — no duplicate ledger row
+    assert not any(e.origin == "ledger" and e.family == "bollinger_z" for e in entries)
+
+    table = catalog_table(entries, ledger)
+    assert table.set_index("id").loc["fx_carry"]["status"] == "REJECT"
