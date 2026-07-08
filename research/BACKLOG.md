@@ -135,8 +135,17 @@
 
 ### 🖥️ 模块 · 应用/前端(web 研究台)
 
-- [x] **~~C · 架构/API 文档浏览器~~ → 已落地(2026-07-08)**:按原计划全现成件组装、零自研——① `scalar-fastapi` 挂 `/api/docs`(默认 Swagger/Redoc 关停,单一正典文档面;`include_in_schema=False` 保 TS 契约零漂移);② `mkdocstrings[python]`(griffe 静态分析零 import)出 `docs/reference/api.md`(四大 ABC + `run_experiment` + `quant.reports`);③ `docs/architecture/module-graph.md` 模块图(边从真实 import 导出的 tier 级 mermaid + 源码链接表,手工维护,L0 硬规则仍归 `test_layer_discipline.py`);④ A 外壳新增"架构"页(Scalar iframe + 文档站/模块图/DeepWiki 链接卡)。验收全过:try-it + drill-down 可用、strict 绿、`schema.d.ts` 零漂移。选型依据:`docs/engineer/web-console-benchmarks.md`。
-- [x] **~~B · 数据探索工作台~~ → 已落地(2026-07-08,spec `docs/superpowers/specs/2026-07-08-data-lab-design.md`)**:用户裁定 **Perspective 客户端模式**(后端切片返 Arrow IPC,浏览器 WASM pivot;不引 perspective-python)+ 数据访问 = **fornax 只读数据 API**(同一 FastAPI,catalog 端点按 host 如实报可用性——本地 bars/macro、fornax 上 lake/jqdata 面板亮起,部署验证就是 curl catalog)。落地:`/api/data/{catalog,symbols,bars/json}`(JSON 入 OpenAPI 契约)+ `/api/data/{bars,panel,macro}`(Arrow,`include_in_schema=False` 防契约震荡);**硬 bound = 日期窗必填 + codes≤100 + 窗≤1830 天(422 带原因)**,"大面板不整份进浏览器"由此保证;端点只走 store 直读(`CsvBarStore.read_bars`/`MacroStore.read`),**绝不触发 cache-first 网络拉取**。前端:数据工作台页(picker+symbol 搜索+日期窗+Perspective)+ K 线页(lightweight-charts v5)。**WASM 集成结论**:Perspective 3.8 的 `*.inline.js`(base64 内嵌 WASM)+ vite `build.target: es2022`(inline 构建用 top-level await)即零插件跑通,无需 CDN 兜底。**Follow-up(未做)**:服务端虚拟模式(perspective-python WS,>100 名交互需求出现再做)、IntradayStore 数据集(等 R2)、marimo ad-hoc 侧。
+- [x] **~~A · React 外壳 + FastAPI + 因子实验室页~~ → 已落地(PR #128,2026-07-07)**:三层一缝——
+  React(TanStack Query,参数驱动 refetch)→ FastAPI(`src/quant/web/`,`[web]` extra)→
+  `quant.reports`(UI 无关纯报表模块,`quant.app.views` 迁来,Streamlit/CLI/web 三方共用)→
+  committed `market_data/` 基线(离线)。Pydantic → OpenAPI → 生成 TS 类型保证前后端契约诚实。
+  首个报表页(因子风险实验室)打通全链路。**Web 控制台自此是主研究界面**,Streamlit 仪表盘降级
+  为 legacy 备用。
+- [x] **~~全部 Streamlit 报表 tab 迁移~~ → 已落地(PR #136,2026-07-08)**:七个报表页(行情回测与
+  数据健康/因子风险实验室/信号集成优化器/研究记分板(按 stack 分段)/宏观层/研究结论/更新日志)+
+  registry 导航,全部离线跑在 committed 基线上——Streamlit 端能看到的内容,Web 控制台现已全覆盖。
+- [x] **~~C · 架构/API 文档浏览器~~ → 已落地(PR #135,2026-07-08)**:按原计划全现成件组装、零自研——① `scalar-fastapi` 挂 `/api/docs`(默认 Swagger/Redoc 关停,单一正典文档面;`include_in_schema=False` 保 TS 契约零漂移);② `mkdocstrings[python]`(griffe 静态分析零 import)出 `docs/reference/api.md`(四大 ABC + `run_experiment` + `quant.reports`);③ `docs/architecture/module-graph.md` 模块图(边从真实 import 导出的 tier 级 mermaid + 源码链接表,手工维护,L0 硬规则仍归 `test_layer_discipline.py`);④ A 外壳新增"架构"页(Scalar iframe + 文档站/模块图/DeepWiki 链接卡)。验收全过:try-it + drill-down 可用、strict 绿、`schema.d.ts` 零漂移。选型依据:`docs/engineer/web-console-benchmarks.md`。
+- [x] **~~B · 数据探索工作台~~ → 已落地(PR #137 + #138 vite es2022 修复,2026-07-08,spec `docs/superpowers/specs/2026-07-08-data-lab-design.md`)**:用户裁定 **Perspective 客户端模式**(后端切片返 Arrow IPC,浏览器 WASM pivot;不引 perspective-python)+ 数据访问 = **fornax 只读数据 API**(同一 FastAPI,catalog 端点按 host 如实报可用性——本地 bars/macro、fornax 上 lake/jqdata 面板亮起,部署验证就是 curl catalog)。落地:`/api/data/{catalog,symbols,bars/json}`(JSON 入 OpenAPI 契约)+ `/api/data/{bars,panel,macro}`(Arrow,`include_in_schema=False` 防契约震荡);**硬 bound = 日期窗必填 + codes≤100 + 窗≤1830 天(422 带原因)**,"大面板不整份进浏览器"由此保证;端点只走 store 直读(`CsvBarStore.read_bars`/`MacroStore.read`),**绝不触发 cache-first 网络拉取**。前端:数据工作台页(picker+symbol 搜索+日期窗+Perspective)+ K 线页(lightweight-charts v5)。**WASM 集成结论**:Perspective 3.8 的 `*.inline.js`(base64 内嵌 WASM)+ vite `build.target: es2022`(inline 构建用 top-level await)即零插件跑通,无需 CDN 兜底。**Follow-up(未做)**:服务端虚拟模式(perspective-python WS,>100 名交互需求出现再做)、IntradayStore 数据集(等 R2)、marimo ad-hoc 侧。
 
 ### 📦 模块 · 组合构造/book
 

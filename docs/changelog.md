@@ -11,6 +11,24 @@
 
 ---
 
+## 2026-07-08 · React + FastAPI web 控制台成为主研究界面
+
+**新增**
+
+- **Web 控制台**(`src/quant/web/` + `frontend/`,PR #128/#135/#136/#137/#138):FastAPI 后端
+  (`/api/reports/*` + `/api/data/*` + Scalar `/api/docs`)+ React 前端,七个报表页(行情回测与
+  数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论/更新日志,全部 Streamlit tab
+  已迁移)+ 数据工作台(Perspective 切片)+ K 线页(lightweight-charts v5)+ 架构/API 文档页。
+  Backend/frontend 契约由 Pydantic → OpenAPI → 生成 TS 类型保持同步。跑法见
+  [快速开始](getting-started.md)。
+- 报表模块 `quant.app.views` → `quant.reports`(UI 无关,Streamlit/CLI/web 三方共用),见
+  [API reference](reference/api.md)。
+
+**变更**
+
+- **Streamlit 仪表盘降级为 legacy/离线备用**——研究工作流的主界面从此是 Web 控制台;
+  `quant.app.dashboard` 仍可跑,内容与 Web 控制台的报表页一致。
+
 ## 2026-07-07 · 领域模型显性化:策略栈(stack)维度 + 规范语汇
 
 **新增**

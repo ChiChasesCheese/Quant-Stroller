@@ -78,9 +78,9 @@ flowchart LR
 | **Edge** | `edge/*` | 用历史胜率/期望值给每对**定仓位、筛对子** | 无直接对应(权重靠信号直接给) | 缺"按期望值定仓位" | §12 —— `PortfolioConstructor` 缝([候选 5](advanced.md)) |
 | **Persistence** | `persistence/models.py` | SQLAlchemy:`Trade`/`Order`/`PairLock`(sqlite) | `experiment/ledger`(parquet,记**实验**不记**成交**) | 两者记的东西不同;实盘需要交易库 | §13 |
 | **Wallets** | `wallets.py` | 跟踪可用资金、按比例定仓、dry 余额 | 无(回测里资金是隐式 1.0 归一) | 实盘前必补 | §13 |
-| **RPC 层** | `rpc/*`(telegram/api_server/webhook) | Telegram 指挥、REST API、FreqUI、webhook 通知 | `app/dashboard.py`(Streamlit,只读看板) | 我们只读不可控、无推送 | §14 —— 给 scheduler 加通知;只读差异化保留 |
+| **RPC 层** | `rpc/*`(telegram/api_server/webhook) | Telegram 指挥、REST API、FreqUI、webhook 通知 | Web 控制台(React+FastAPI,主界面)/ `app/dashboard.py`(Streamlit,legacy)——均只读看板 | 我们只读不可控、无推送 | §14 —— 给 scheduler 加通知;只读差异化保留 |
 | **DataProvider** | `data/dataprovider.py` | 策略内取"别的对子/别的周期"数据(informative pairs) | `load_bars` cache-first + bundle 多面板 | 我们 bundle 天生多面板;缺"策略内随取" | §15 |
-| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Streamlit 看板 | 形态不同,不缺 | §16 |
+| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Web 控制台 K 线页(lightweight-charts)+ Streamlit 看板(legacy) | 形态不同,不缺 | §16 |
 
 ---
 
@@ -274,11 +274,11 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 
 **freqtrade**:`rpc/` 是一层**远程控制**:`RPCManager` 扇出到 `Telegram`(发命令 `/status` `/forceexit` `/stopentry`、收推送)、`api_server`(FastAPI REST + FreqUI 网页)、`webhook`(成交/异常推到外部)。这是无人值守 bot 的"遥控器+报警器"。
 
-**我们**:`app/dashboard.py`(Streamlit,verified)是**只读看板**,没有命令通道、没有主动推送。
+**我们**:Web 控制台(React+FastAPI,主研究界面,verified)与 `app/dashboard.py`(Streamlit,legacy)都是**只读看板**,没有命令通道、没有主动推送。
 
 **建议**:
 - **(A)给 scheduler/flow 加通知**:`daily.py` 跑完、或 `run_experiment` 出 PASS/REJECT、或数据 audit FAIL 时,推一条到 webhook/Telegram。**低成本、立刻有用**(实验跑完自动告诉你结论)。这是 freqtrade `webhook` 的轻量借鉴,不需要整个 RPCManager。
-- **(C)不照搬**完整的"远程下命令"控制面——那是无人值守实盘的需求;我们研究为主,Streamlit 只读看板 + 一条出站通知就够。真要远程控制,等 [§3 LiveEngine](#) 落地后再说。
+- **(C)不照搬**完整的"远程下命令"控制面——那是无人值守实盘的需求;我们研究为主,只读看板 + 一条出站通知就够。真要远程控制,等 [§3 LiveEngine](#) 落地后再说。
 
 ---
 
@@ -296,9 +296,13 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 
 **freqtrade**:`plot-dataframe`/`plot-profit` 出**单标的 K 线 + 信号点 + 指标**的 plotly HTML;实盘画累计利润。
 
-**我们**:Streamlit 看板(verified)交互看权益/指标;研究侧更关心横截面 IC/分层收益/换手,而非单标的 K 线打点。
+**我们**:研究侧更关心横截面 IC/分层收益/换手,而非单标的 K 线打点——但 Web 控制台的数据工作台
+现在确有一个单标的 **K 线页**(lightweight-charts v5,K 线+成交量,PR #137),Streamlit 看板(legacy)
+交互看权益/指标。
 
-**建议(小,A)**:若要快速看"某次实验的权益曲线 + 逐笔标记",等 [borrowing ① `trades_from_weights`](borrowing-from-freqtrade.md) 落地后,在 Streamlit 里加一个"权益 + 交易点"视图即可。不需要 freqtrade 那套单标的绘图 CLI。
+**建议(小,A)**:若要快速看"某次实验的权益曲线 + 逐笔标记",在 K 线页基础上叠一层
+[borrowing ① `trades_from_weights`](borrowing-from-freqtrade.md) 的逐笔标记即可。不需要
+freqtrade 那套单标的绘图 CLI。
 
 ---
 

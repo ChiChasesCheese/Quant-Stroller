@@ -7,7 +7,7 @@
         <mxCell id="title" value="四大 seam(扩展点):换一个实现,永不触碰上层" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1">
           <mxGeometry x="30" y="14" width="700" height="26" as="geometry"/>
         </mxCell>
-        <mxCell id="upper" value="上层:CLI · Streamlit · Prefect flow · 回测引擎(只依赖下面四个 ABC 接口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+        <mxCell id="upper" value="上层:CLI · Web 控制台 · Streamlit(legacy) · Prefect flow · 回测引擎(只依赖下面四个 ABC 接口)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="30" y="56" width="930" height="46" as="geometry"/>
         </mxCell>
         <mxCell id="ds" value="DataSource&#10;data/base.py" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
