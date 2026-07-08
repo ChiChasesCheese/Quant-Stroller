@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { factorCatalogQueryOptions } from "../../api/client";
 import { DataTable } from "../../components/DataTable";
 import { MultiSelect } from "../../components/MultiSelect";
 import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
 const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
 const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
+// 全量数据都可翻到,但一次只挂 200 行 DOM(2000+ 行 x 17 列一次性渲染会卡)
+const PAGE_SIZE = 200;
 
 type Row = (string | number | boolean | null)[];
 
@@ -28,6 +31,7 @@ export function FactorZooPage() {
   const [origins, setOrigins] = useState<string[] | null>(null);
   const [tags, setTags] = useState<string[] | null>(null);
   const [statuses, setStatuses] = useState<string[] | null>(null);
+  const [page, setPage] = useState(0);
 
   const columns = data?.table.columns ?? [];
   const rows = useMemo(() => (data?.table.rows ?? []) as Row[], [data]);
@@ -63,6 +67,15 @@ export function FactorZooPage() {
       return true;
     });
   }, [rows, idx, selOrigins, selStatuses, selTags, tags, search]);
+
+  // 任何筛选变化都回到第一页,避免停在越界页
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 依赖 filtered 的长度即可
+  useEffect(() => {
+    setPage(0);
+  }, [filtered.length]);
+
+  const nPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageRows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -132,8 +145,31 @@ export function FactorZooPage() {
               </CardTitle>
               <Badge variant="secondary">{filtered.length}</Badge>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <DataTable columns={columns} rows={filtered} />
+            <CardContent className="space-y-3 overflow-x-auto">
+              <DataTable columns={columns} rows={pageRows} />
+              {nPages > 1 && (
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    上一页
+                  </Button>
+                  <span className="text-[13px] text-stripe-gray">
+                    第 {page + 1} / {nPages} 页(每页 {PAGE_SIZE} 行)
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= nPages - 1}
+                    onClick={() => setPage((p) => Math.min(nPages - 1, p + 1))}
+                  >
+                    下一页
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
