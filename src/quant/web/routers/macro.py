@@ -23,7 +23,9 @@ _EMPTY_FRAME = SeriesFrame(index=[], series={})
 def macro_report(series: str = "VIX,UST10Y,UST3M") -> MacroResponse:
     """Pivot the requested macro series into a chart-ready panel (+ term spread)."""
     picked = [s for s in series.split(",") if s]
-    long = MacroStore(root="market_data/macro").read(picked)
+    # No explicit root: MacroStore's default is PROJECT_ROOT-anchored (CWD-safe; a
+    # relative root would mkdir a stray empty dir when launched outside the repo root).
+    long = MacroStore().read(picked)
     panel = (
         long.pivot(index="date", columns="series_id", values="value").sort_index()
         if not long.empty
