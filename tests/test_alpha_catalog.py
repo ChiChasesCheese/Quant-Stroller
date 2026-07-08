@@ -320,6 +320,31 @@ def test_build_entries_includes_uncovered_ledger_families() -> None:
     assert not any(e.origin == "ledger" and e.family == "bollinger_z" for e in entries)
 
 
+def test_build_entries_accepts_multiple_candidate_files(tmp_path: Path) -> None:
+    p1 = tmp_path / "a.json"
+    _write_candidates(p1)
+    p2 = tmp_path / "b.json"
+    p2.write_text(
+        json.dumps(
+            [
+                {
+                    "id": "r2_seed",
+                    "name": "r2",
+                    "source": "arXiv:2607.00001",
+                    "markets": ["equity"],
+                    "formula_py": "close.rank(axis=1)",
+                    "mechanism": "",
+                }
+            ]
+        )
+    )
+
+    entries, _ = build_entries(candidates_path=[p1, p2])
+
+    ids = {e.id for e in entries}
+    assert {"drif_daily_seq_21d", "vol_of_vol", "r2_seed"} <= ids
+
+
 def test_ledger_entries_see_through_vault_prefix() -> None:
     """A battery-gated library family (vault_ta_volatility) is already represented by
     its ta entries — no duplicate origin='ledger' row for the vault_-prefixed family."""

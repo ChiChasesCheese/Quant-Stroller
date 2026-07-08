@@ -15,6 +15,7 @@ reported in a ``skipped`` mapping, never silently dropped, mirroring
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -221,7 +222,7 @@ def ledger_entries(ledger: pd.DataFrame, covered: set[str]) -> list[CatalogEntry
 
 def build_entries(
     *,
-    candidates_path: Path | None = None,
+    candidates_path: Path | Iterable[Path] | None = None,
     qlib_path: Path | None = None,
     ledger: pd.DataFrame | None = None,
 ) -> tuple[list[CatalogEntry], dict[str, str]]:
@@ -229,7 +230,9 @@ def build_entries(
     entries, skipped = library_entries()
     entries.extend(generator_entries())
     if candidates_path is not None:
-        entries.extend(scouted_entries(candidates_path))
+        paths = [candidates_path] if isinstance(candidates_path, Path) else candidates_path
+        for p in paths:
+            entries.extend(scouted_entries(p))
     if qlib_path is not None:
         entries.extend(qlib_entries(qlib_path))
     if ledger is not None:

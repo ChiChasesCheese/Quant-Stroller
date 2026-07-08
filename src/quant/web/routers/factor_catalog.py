@@ -24,6 +24,7 @@ router = APIRouter()
 # Module-level so tests can point them at a tmp_path to exercise degraded states.
 _LEDGER_ROOT = Path("research/ledger")
 _CANDIDATES_PATH = Path("research/alpha2026_candidates.json")
+_SEEDS_DIR = Path("research")  # alpha_seeds_*.json — later scout rounds
 _QLIB_EXPRS_PATH = Path("research/qlib_expressions.json")
 
 
@@ -34,8 +35,9 @@ def factor_catalog_report() -> FactorCatalogResponse:
         ledger = load_ledger(_LEDGER_ROOT)
     except Exception:
         ledger = pd.DataFrame()
+    seed_files = [_CANDIDATES_PATH, *sorted(_SEEDS_DIR.glob("alpha_seeds_*.json"))]
     entries, skipped = build_entries(
-        candidates_path=_CANDIDATES_PATH, qlib_path=_QLIB_EXPRS_PATH, ledger=ledger
+        candidates_path=seed_files, qlib_path=_QLIB_EXPRS_PATH, ledger=ledger
     )
     table = catalog_table(entries, ledger)
 
