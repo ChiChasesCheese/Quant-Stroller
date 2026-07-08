@@ -23,8 +23,10 @@ export function DataTable({ columns, rows }: { columns: string[]; rows: Cell[][]
       </thead>
       <tbody>
         {rows.map((row, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows are plain value tuples with no stable id
           <tr key={i}>
             {row.map((cell, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: cells are plain values with no stable id
               <td key={j} style={{ padding: 6, borderBottom: "1px solid #f3f4f6" }}>
                 {formatCell(cell)}
               </td>

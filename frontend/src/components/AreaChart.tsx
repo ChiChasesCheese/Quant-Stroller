@@ -1,8 +1,8 @@
 import {
   Area,
-  AreaChart as RechartsAreaChart,
   CartesianGrid,
   Legend,
+  AreaChart as RechartsAreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,

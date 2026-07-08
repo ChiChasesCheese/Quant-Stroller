@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { backtestQueryOptions, dataHealthQueryOptions, symbolsQueryOptions } from "../../api/client";
+import {
+  backtestQueryOptions,
+  dataHealthQueryOptions,
+  symbolsQueryOptions,
+} from "../../api/client";
 import { DataTable } from "../../components/DataTable";
 import { MetricCard } from "../../components/MetricCard";
 import { TimeSeriesChart } from "../../components/TimeSeriesChart";
@@ -30,7 +34,13 @@ export function MarketPage() {
       <h1 style={{ fontSize: 20 }}>行情回测与数据健康</h1>
 
       <div
-        style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}
+        style={{
+          display: "flex",
+          gap: 16,
+          alignItems: "center",
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
       >
         <input
           placeholder="搜索 symbol…"
@@ -67,19 +77,35 @@ export function MarketPage() {
             style={{ width: 64, padding: 6 }}
           />
         </label>
-        <button onClick={() => setRan(true)}>跑 SMA 交叉回测</button>
+        <button type="button" onClick={() => setRan(true)}>
+          跑 SMA 交叉回测
+        </button>
       </div>
 
       {q && symbols.data && (
-        <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", maxHeight: 140, overflowY: "auto" }}>
+        <ul
+          style={{
+            listStyle: "none",
+            padding: 0,
+            margin: "8px 0",
+            maxHeight: 140,
+            overflowY: "auto",
+          }}
+        >
           {symbols.data.symbols.map((s) => (
             <li key={s.symbol}>
               <button
+                type="button"
                 onClick={() => {
                   setSymbol(s.symbol);
                   setQ("");
                 }}
-                style={{ border: "none", background: "transparent", cursor: "pointer", padding: "2px 6px" }}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  padding: "2px 6px",
+                }}
               >
                 {s.symbol}
               </button>
@@ -88,11 +114,7 @@ export function MarketPage() {
         </ul>
       )}
 
-      {invalid && (
-        <p style={{ color: "#dc2626" }}>
-          fast 必须 {"<"} slow
-        </p>
-      )}
+      {invalid && <p style={{ color: "#dc2626" }}>fast 必须 {"<"} slow</p>}
       {ran && backtest.isLoading && <p>回测中…(committed 基线,离线)</p>}
       {backtest.isError && (
         <p style={{ color: "#dc2626" }}>回测请求失败 —— symbol 是否有 committed 基线?</p>
@@ -114,7 +136,9 @@ export function MarketPage() {
       <hr style={{ margin: "32px 0", border: "none", borderTop: "1px solid #e5e7eb" }} />
 
       <h2 style={{ fontSize: 16 }}>数据健康(L1→L2 质量审计,committed 基线,零网络)</h2>
-      <button onClick={() => setHealthRan(true)}>跑数据健康审计</button>
+      <button type="button" onClick={() => setHealthRan(true)}>
+        跑数据健康审计
+      </button>
 
       {healthRan && health.isLoading && <p>逐 symbol 审计 committed 基线 …</p>}
       {health.isError && <p style={{ color: "#dc2626" }}>数据健康审计失败。</p>}

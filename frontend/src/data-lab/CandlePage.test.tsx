@@ -7,9 +7,11 @@ const setDataCalls: Record<string, unknown[]> = { candles: [], volume: [] };
 vi.mock("lightweight-charts", () => ({
   createChart: vi.fn(() => ({
     addSeries: vi.fn((def: { type?: string } | unknown) =>
-      String((def as { type?: string })?.type).toLowerCase().includes("hist")
+      String((def as { type?: string })?.type)
+        .toLowerCase()
+        .includes("hist")
         ? { setData: (d: unknown[]) => setDataCalls.volume.push(d) }
-        : { setData: (d: unknown[]) => setDataCalls.candles.push(d) }
+        : { setData: (d: unknown[]) => setDataCalls.candles.push(d) },
     ),
     timeScale: () => ({ fitContent: vi.fn() }),
     priceScale: () => ({ applyOptions: vi.fn() }),
@@ -43,14 +45,14 @@ test("selecting a symbol feeds mapped bars into the candlestick series", async (
         status: 200,
         headers: { "content-type": "application/json" },
       });
-    })
+    }),
   );
 
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
       <CandlePage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   fireEvent.change(screen.getByPlaceholderText(/搜索 symbol/), { target: { value: "aapl" } });

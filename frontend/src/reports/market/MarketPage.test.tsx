@@ -1,9 +1,9 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { BacktestResponse, DataHealthResponse, SymbolsResponse } from "../../api/client";
-import { MarketPage } from "./MarketPage";
-import * as client from "../../api/client";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { BacktestResponse, DataHealthResponse, SymbolsResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { MarketPage } from "./MarketPage";
 
 const BACKTEST_SAMPLE: BacktestResponse = {
   equity: {
@@ -39,7 +39,7 @@ function renderPage() {
   render(
     <QueryClientProvider client={qc}>
       <MarketPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -108,12 +108,14 @@ test("searching a symbol shows matches and selecting one fills the symbol field"
   renderPage();
 
   fireEvent.change(screen.getByPlaceholderText(/搜索 symbol/), { target: { value: "aapl" } });
-  await waitFor(() => expect(screen.getByRole("button", { name: "us.stock.AAPL" })).toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "us.stock.AAPL" })).toBeInTheDocument(),
+  );
   fireEvent.click(screen.getByRole("button", { name: "us.stock.AAPL" }));
 
   expect(screen.getByLabelText("symbol")).toHaveValue("us.stock.AAPL");
   // selecting a match clears the search query, so the match list closes
   await waitFor(() =>
-    expect(screen.queryByRole("button", { name: "us.stock.AAPL" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "us.stock.AAPL" })).not.toBeInTheDocument(),
   );
 });

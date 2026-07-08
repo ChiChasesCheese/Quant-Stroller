@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { MacroResponse } from "../../api/client";
-import { MacroPage } from "./MacroPage";
-import * as client from "../../api/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { MacroResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { MacroPage } from "./MacroPage";
 
 const SAMPLE: MacroResponse = {
   available: ["VIX", "UST10Y", "UST3M", "DXY", "HYG", "LQD", "SPX"],
@@ -27,7 +27,7 @@ test("renders the panel and term-spread charts from the query result", async () 
   render(
     <QueryClientProvider client={qc}>
       <MacroPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   await waitFor(() => expect(screen.getByText("期限利差 (UST10Y − UST3M)")).toBeInTheDocument());
@@ -51,10 +51,8 @@ test("shows an empty-state message when no series are selected", async () => {
   render(
     <QueryClientProvider client={qc}>
       <MacroPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
-  await waitFor(() =>
-    expect(screen.getByText("选择至少一个系列以查看图表。")).toBeInTheDocument()
-  );
+  await waitFor(() => expect(screen.getByText("选择至少一个系列以查看图表。")).toBeInTheDocument());
 });

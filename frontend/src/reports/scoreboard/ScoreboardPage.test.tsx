@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ScoreboardResponse } from "../../api/client";
-import { ScoreboardPage } from "./ScoreboardPage";
-import * as client from "../../api/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { ScoreboardResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { ScoreboardPage } from "./ScoreboardPage";
 
 // Two stacks only (alpha + overlay, no book) — exercises both the segmentation
 // (each stack gets its own headed table) and the omit-empty-groups rule (no "book" heading).
@@ -37,7 +37,7 @@ function renderPage() {
   render(
     <QueryClientProvider client={qc}>
       <ScoreboardPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 

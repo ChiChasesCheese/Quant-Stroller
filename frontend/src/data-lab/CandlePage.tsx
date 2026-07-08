@@ -1,5 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { CandlestickSeries, createChart, HistogramSeries, type UTCTimestamp } from "lightweight-charts";
+import {
+  CandlestickSeries,
+  createChart,
+  HistogramSeries,
+  type UTCTimestamp,
+} from "lightweight-charts";
 import { useEffect, useRef, useState } from "react";
 import { barsJsonQueryOptions, symbolsQueryOptions } from "../api/client";
 
@@ -12,7 +17,9 @@ export function CandlePage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const symbols = useQuery(symbolsQueryOptions("bars", q));
-  const bars = useQuery(barsJsonQueryOptions({ symbol, start: start || undefined, end: end || undefined }));
+  const bars = useQuery(
+    barsJsonQueryOptions({ symbol, start: start || undefined, end: end || undefined }),
+  );
 
   useEffect(() => {
     const el = containerRef.current;
@@ -28,14 +35,14 @@ export function CandlePage() {
         high: b.high,
         low: b.low,
         close: b.close,
-      }))
+      })),
     );
     const volume = chart.addSeries(HistogramSeries, {
       priceScaleId: "volume",
       priceFormat: { type: "volume" },
     });
     volume.setData(
-      data.bars.map((b) => ({ time: b.time as unknown as UTCTimestamp, value: b.volume }))
+      data.bars.map((b) => ({ time: b.time as unknown as UTCTimestamp, value: b.volume })),
     );
     // keep volume in the bottom fifth so candles own the pane
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -64,15 +71,29 @@ export function CandlePage() {
       </div>
 
       {q && symbols.data && (
-        <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", maxHeight: 140, overflowY: "auto" }}>
+        <ul
+          style={{
+            listStyle: "none",
+            padding: 0,
+            margin: "8px 0",
+            maxHeight: 140,
+            overflowY: "auto",
+          }}
+        >
           {symbols.data.symbols.map((s) => (
             <li key={s.symbol}>
               <button
+                type="button"
                 onClick={() => {
                   setSymbol(s.symbol);
                   setQ("");
                 }}
-                style={{ border: "none", background: "transparent", cursor: "pointer", padding: "2px 6px" }}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  padding: "2px 6px",
+                }}
               >
                 {s.symbol}
               </button>

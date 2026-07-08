@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { factorLabQueryOptions, type Fit } from "../../api/client";
+import { type Fit, factorLabQueryOptions } from "../../api/client";
 import { Heatmap } from "../../components/Heatmap";
 import { MetricCard } from "../../components/MetricCard";
 import { ParamControls } from "../../components/ParamControls";
@@ -63,8 +63,8 @@ export function FactorLabPage() {
 
           {data.transient ? (
             <p style={{ marginTop: 16, color: "#059669" }}>
-              F5 瞬态因子 '{data.transient.name}':样本外解释 {pct(data.transient.oos_explained)}{" "}
-              vs 基准 {pct(data.transient.baseline)}
+              F5 瞬态因子 '{data.transient.name}':样本外解释 {pct(data.transient.oos_explained)} vs
+              基准 {pct(data.transient.baseline)}
             </p>
           ) : (
             <p style={{ marginTop: 16, color: "#6b7280" }}>F5 瞬态因子:未 admit。</p>

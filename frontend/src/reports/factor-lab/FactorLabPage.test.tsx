@@ -38,7 +38,7 @@ test("renders header metrics from the query result", async () => {
   render(
     <QueryClientProvider client={qc}>
       <FactorLabPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   await waitFor(() => expect(screen.getByText("40.0%")).toBeInTheDocument());

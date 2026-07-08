@@ -26,7 +26,7 @@ export function DataLabPage() {
         ? prev.includes(symbol)
           ? prev.filter((s) => s !== symbol)
           : [...prev, symbol]
-        : [symbol]
+        : [symbol],
     );
   };
 
@@ -66,6 +66,7 @@ export function DataLabPage() {
         {catalog.data?.datasets.map((d) => (
           <button
             key={d.id}
+            type="button"
             disabled={!d.available}
             title={d.unavailable_reason ?? d.id}
             onClick={() => {
@@ -96,12 +97,23 @@ export function DataLabPage() {
         />
         <label>
           start{" "}
-          <input aria-label="start" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+          <input
+            aria-label="start"
+            type="date"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+          />
         </label>
         <label>
-          end <input aria-label="end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+          end{" "}
+          <input
+            aria-label="end"
+            type="date"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
         </label>
-        <button onClick={loadSlice} disabled={selected.length === 0 || loading}>
+        <button type="button" onClick={loadSlice} disabled={selected.length === 0 || loading}>
           加载切片
         </button>
         {selected.length > 0 && (
@@ -110,10 +122,19 @@ export function DataLabPage() {
       </div>
 
       {q && symbols.data && (
-        <ul style={{ listStyle: "none", padding: 0, margin: "8px 0", maxHeight: 160, overflowY: "auto" }}>
+        <ul
+          style={{
+            listStyle: "none",
+            padding: 0,
+            margin: "8px 0",
+            maxHeight: 160,
+            overflowY: "auto",
+          }}
+        >
           {symbols.data.symbols.map((s) => (
             <li key={s.symbol}>
               <button
+                type="button"
                 onClick={() => pick(s.symbol)}
                 style={{
                   border: "none",

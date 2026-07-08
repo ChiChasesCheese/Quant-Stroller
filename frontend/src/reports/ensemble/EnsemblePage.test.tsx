@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { EnsembleResponse } from "../../api/client";
-import { EnsemblePage } from "./EnsemblePage";
-import * as client from "../../api/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
+import type { EnsembleResponse } from "../../api/client";
+import * as client from "../../api/client";
+import { EnsemblePage } from "./EnsemblePage";
 
 const SAMPLE: EnsembleResponse = {
   equity: {
@@ -32,11 +32,11 @@ test("renders equity, blend weights and target book charts from the query result
   render(
     <QueryClientProvider client={qc}>
       <EnsemblePage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   await waitFor(() =>
-    expect(screen.getByText("累计净值:单信号 vs 集成 combo")).toBeInTheDocument()
+    expect(screen.getByText("累计净值:单信号 vs 集成 combo")).toBeInTheDocument(),
   );
   expect(screen.getByText("跨信号合成权重(因果)")).toBeInTheDocument();
   expect(screen.getByText("优化器目标持仓 top15,±5% 上限")).toBeInTheDocument();
@@ -58,7 +58,7 @@ test("shows a loading state before data arrives", async () => {
   render(
     <QueryClientProvider client={qc}>
       <EnsemblePage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   expect(screen.getByText(/计算中/)).toBeInTheDocument();

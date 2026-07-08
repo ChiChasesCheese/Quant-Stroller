@@ -17,7 +17,7 @@ export function Heatmap({ labels, matrix }: { labels: string[]; matrix: number[]
             <th style={{ padding: 4, textAlign: "right" }}>{labels[r]}</th>
             {row.map((v, c) => (
               <td
-                key={c}
+                key={labels[c]}
                 style={{ padding: 4, textAlign: "right", fontVariantNumeric: "tabular-nums" }}
               >
                 {v.toExponential(2)}

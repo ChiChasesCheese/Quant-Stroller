@@ -50,7 +50,13 @@ export function ArchitecturePage() {
       <iframe
         title="API 文档(Scalar)"
         src="/api/docs"
-        style={{ flex: 1, minHeight: 560, width: "100%", border: "1px solid #e5e7eb", borderRadius: 8 }}
+        style={{
+          flex: 1,
+          minHeight: 560,
+          width: "100%",
+          border: "1px solid #e5e7eb",
+          borderRadius: 8,
+        }}
       />
     </div>
   );

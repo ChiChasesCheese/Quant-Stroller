@@ -12,7 +12,7 @@ export function EnsemblePage() {
   const [lookback, setLookback] = useState(252);
   const [windowSize, setWindowSize] = useState(252);
   const { data, isLoading, isError } = useQuery(
-    ensembleQueryOptions({ lookback, window: windowSize })
+    ensembleQueryOptions({ lookback, window: windowSize }),
   );
 
   return (

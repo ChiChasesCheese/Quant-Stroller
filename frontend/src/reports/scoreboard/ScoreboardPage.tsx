@@ -25,7 +25,8 @@ function groupByStack(columns: string[], rows: Row[]): Record<string, Row[]> {
   if (stackIdx === -1) return groups;
   for (const row of rows) {
     const stack = String(row[stackIdx]);
-    (groups[stack] ??= []).push(row);
+    groups[stack] ??= [];
+    groups[stack].push(row);
   }
   return groups;
 }
@@ -36,8 +37,9 @@ export function ScoreboardPage() {
 
   const groups = data ? groupByStack(data.scoreboard.columns, data.scoreboard.rows) : {};
   const hasScoreboard = data ? data.scoreboard.rows.length > 0 : false;
-  const hasVault =
-    data ? data.vault_factors.rows.length > 0 || data.vault_strategies.rows.length > 0 : false;
+  const hasVault = data
+    ? data.vault_factors.rows.length > 0 || data.vault_strategies.rows.length > 0
+    : false;
   const curveSeries = data ? Object.keys(data.vault_curves.series) : [];
   const selectedCurves = curveKeys ?? curveSeries;
 
@@ -106,8 +108,8 @@ export function ScoreboardPage() {
                     index: data.vault_curves.index,
                     series: Object.fromEntries(
                       Object.entries(data.vault_curves.series).filter(([k]) =>
-                        selectedCurves.includes(k)
-                      )
+                        selectedCurves.includes(k),
+                      ),
                     ),
                   }}
                 />

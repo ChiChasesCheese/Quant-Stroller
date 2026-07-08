@@ -53,7 +53,7 @@ function stubFetch() {
         status: 200,
         headers: { "content-type": "application/json" },
       });
-    })
+    }),
   );
 }
 
@@ -62,7 +62,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={qc}>
       <DataLabPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -92,7 +92,7 @@ test("loading a symbol slice requests the bars arrow endpoint with the window", 
   fireEvent.click(screen.getByText("加载切片"));
 
   await waitFor(() => expect(arrowCalls.length).toBeGreaterThan(0));
-  const [path, params] = arrowCalls.at(-1)!;
+  const [path, params] = arrowCalls[arrowCalls.length - 1];
   expect(path).toBe("/api/data/bars");
   expect(params).toMatchObject({
     symbol: "us.stock.AAPL",

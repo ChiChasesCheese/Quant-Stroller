@@ -27,7 +27,7 @@ test("surfaces the backend detail on a non-2xx response", async () => {
       headers: new Headers({ "content-type": "application/json" }),
       arrayBuffer: async () => new ArrayBuffer(0),
       json: async () => ({ detail: "window exceeds the 1830-day slice cap" }),
-    }))
+    })),
   );
 
   await expect(fetchArrowBuffer("/api/data/panel", {})).rejects.toThrow(/1830-day/);
