@@ -44,6 +44,7 @@ nav:
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
       - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
       - 优化/高级架构: architecture/advanced.md
+      - Web 研究台 B/C 选型标杆: engineer/web-console-benchmarks.md
   - 给量化研究:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
