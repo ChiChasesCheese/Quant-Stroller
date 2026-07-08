@@ -24,10 +24,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Catalog
+         * @description All registered datasets with per-host availability (fornax panels vs baseline).
+         */
+        get: operations["data_catalog_api_data_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/symbols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Symbols
+         * @description Search symbols within one dataset; bars entries carry coverage dates.
+         */
+        get: operations["data_symbols_api_data_symbols_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/bars/json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Bars Json
+         * @description Single-symbol committed bars as JSON — the candle page's typed path.
+         */
+        get: operations["data_bars_json_api_data_bars_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Bar */
+        Bar: {
+            /** Time */
+            time: string;
+            /** Open */
+            open: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Close */
+            close: number;
+            /** Volume */
+            volume: number;
+        };
+        /** BarsJsonResponse */
+        BarsJsonResponse: {
+            /** Symbol */
+            symbol: string;
+            /** Timeframe */
+            timeframe: string;
+            /** Bars */
+            bars: components["schemas"]["Bar"][];
+        };
+        /** DataCatalogResponse */
+        DataCatalogResponse: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetInfo"][];
+        };
+        /**
+         * DatasetInfo
+         * @description One explorable dataset and whether this host can actually serve it.
+         */
+        DatasetInfo: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Available */
+            available: boolean;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+            /** Market */
+            market?: string | null;
+        };
         /** Deployability */
         Deployability: {
             /** Annual Turnover */
@@ -95,6 +202,20 @@ export interface components {
                 [key: string]: (number | null)[];
             };
         };
+        /** SymbolEntry */
+        SymbolEntry: {
+            /** Symbol */
+            symbol: string;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+        };
+        /** SymbolsResponse */
+        SymbolsResponse: {
+            /** Symbols */
+            symbols: components["schemas"]["SymbolEntry"][];
+        };
         /** Transient */
         Transient: {
             /** Name */
@@ -145,6 +266,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactorLabResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_catalog_api_data_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataCatalogResponse"];
+                };
+            };
+        };
+    };
+    data_symbols_api_data_symbols_get: {
+        parameters: {
+            query: {
+                dataset: string;
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_bars_json_api_data_bars_json_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarsJsonResponse"];
                 };
             };
             /** @description Validation Error */
