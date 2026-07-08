@@ -59,6 +59,9 @@ ImportError 即可)或一个 JSON seam,catalog、API、前端全部自动收录�
 首轮判决与仓库既有定论逐位一致:US 大盘上 ta 77 指标 76 个连预筛都不过,唯一过筛的
 keltner_channel_wband 裸 Sharpe 0.85 被 DSR@154 砍到 0.57 → REJECT;r2 种子三条全
 REJECT,其中 10 日横截面趋势(+0.01)正好给 arXiv:2607.01550「短期趋势已死」盖章。
+CN 轮(hs300+zz500 PIT,1840 名)更有意思:**39/77 过 IC 预筛**(IC 幅度最高 0.115,
+证实 A 股才是价量指标的原生市场)**但过闸依然全 REJECT**——最好的 ATR/ADX 系
+(long-only Sharpe 0.4-0.51)被无做空 + T+1/涨跌停 + DSR 联手拦下:**IC 有、书不赚**。
 **目录的价值不在挖到金子,在于每一铲都有归档**——同方向的下一轮会被 family 累计
 trials 诚实加价。
 

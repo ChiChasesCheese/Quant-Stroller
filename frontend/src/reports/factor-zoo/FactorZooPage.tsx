@@ -77,6 +77,21 @@ export function FactorZooPage() {
   const nPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageRows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
+  function downloadCsv() {
+    const esc = (v: string | number | boolean | null) => {
+      const s = v === null ? "" : String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [columns.map(esc).join(","), ...filtered.map((r) => r.map(esc).join(","))];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "factor-catalog.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       {isLoading && <p className="text-sm text-stripe-gray">加载中…(committed 账本,离线)</p>}
@@ -143,7 +158,12 @@ export function FactorZooPage() {
               <CardTitle className={SECTION_TITLE}>
                 因子全量表(公式 / 出处 / license / 闸门判决,逐列可排序)
               </CardTitle>
-              <Badge variant="secondary">{filtered.length}</Badge>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={downloadCsv}>
+                  下载 CSV
+                </Button>
+                <Badge variant="secondary">{filtered.length}</Badge>
+              </div>
             </CardHeader>
             <CardContent className="space-y-3 overflow-x-auto">
               <DataTable columns={columns} rows={pageRows} />

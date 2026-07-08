@@ -182,3 +182,25 @@ test("paginates large tables and navigates pages", async () => {
   expect(screen.getByText("gen_row_249")).toBeInTheDocument();
   expect(screen.queryByText("gen_row_0")).not.toBeInTheDocument();
 });
+
+test("exports the filtered table as CSV", async () => {
+  mockCatalog();
+  renderPage();
+  await waitFor(() => expect(screen.getByText("gen_bollinger_z_20")).toBeInTheDocument());
+
+  const created: string[] = [];
+  const origCreate = URL.createObjectURL;
+  const origRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = ((blob: Blob) => {
+    created.push(blob.type);
+    return "blob:mock";
+  }) as typeof URL.createObjectURL;
+  URL.revokeObjectURL = (() => {}) as typeof URL.revokeObjectURL;
+
+  fireEvent.click(screen.getByRole("button", { name: /下载 CSV/ }));
+
+  expect(created).toHaveLength(1);
+  expect(created[0]).toContain("text/csv");
+  URL.createObjectURL = origCreate;
+  URL.revokeObjectURL = origRevoke;
+});
