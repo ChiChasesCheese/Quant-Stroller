@@ -134,6 +134,36 @@ export function findingsQueryOptions() {
   });
 }
 
+export type BacktestResponse =
+  paths["/api/reports/market/backtest"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function backtestQueryOptions(params: { symbol: string; fast: number; slow: number }) {
+  return queryOptions({
+    queryKey: ["market-backtest", params.symbol, params.fast, params.slow] as const,
+    queryFn: async (): Promise<BacktestResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/market/backtest", {
+        params: { query: params },
+      });
+      if (error) throw new Error("market backtest request failed");
+      return data;
+    },
+  });
+}
+
+export type DataHealthResponse =
+  paths["/api/reports/market/health"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function dataHealthQueryOptions() {
+  return queryOptions({
+    queryKey: ["market-health"] as const,
+    queryFn: async (): Promise<DataHealthResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/market/health");
+      if (error) throw new Error("data health request failed");
+      return data;
+    },
+  });
+}
+
 export type ChangelogResponse =
   paths["/api/reports/changelog"]["get"]["responses"]["200"]["content"]["application/json"];
 

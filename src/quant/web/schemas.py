@@ -147,6 +147,30 @@ class EnsembleResponse(BaseModel):
     gross: float
 
 
+class BacktestSummary(BaseModel):
+    """Headline metrics for the SMA-crossover backtest (mirrors the Streamlit market tab)."""
+
+    total_return: float
+    cagr: float | None
+    sharpe: float
+    sortino: float | None
+    max_drawdown: float
+
+
+class BacktestResponse(BaseModel):
+    """The 行情回测 payload: equity curve + summary metrics for one symbol/fast/slow."""
+
+    equity: SeriesFrame
+    summary: BacktestSummary
+
+
+class DataHealthResponse(BaseModel):
+    """The 数据健康 payload: one row per committed-baseline symbol + the ok count."""
+
+    table: Table
+    n_ok: int
+
+
 class FactorLabResponse(BaseModel):
     """The full 因子风险实验室 payload."""
 
