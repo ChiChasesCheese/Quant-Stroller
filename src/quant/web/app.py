@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from scalar_fastapi import get_scalar_api_reference
 
-from quant.web.routers import reports
+from quant.web.routers import data, reports
 
 # repo root = src/quant/web/app.py -> parents[3]
 _FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(reports.router, prefix="/api/reports", tags=["reports"])
+    app.include_router(data.router, prefix="/api/data", tags=["data"])
 
     @app.get("/api/docs", include_in_schema=False)
     def scalar_docs() -> HTMLResponse:

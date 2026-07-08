@@ -37,6 +37,46 @@ class Transient(BaseModel):
     baseline: float
 
 
+class DatasetInfo(BaseModel):
+    """One explorable dataset and whether this host can actually serve it."""
+
+    id: str
+    title: str
+    kind: str  # "bars" | "panel" | "macro"
+    available: bool
+    unavailable_reason: str | None = None
+    market: str | None = None
+
+
+class DataCatalogResponse(BaseModel):
+    datasets: list[DatasetInfo]
+
+
+class SymbolEntry(BaseModel):
+    symbol: str
+    start: str | None = None
+    end: str | None = None
+
+
+class SymbolsResponse(BaseModel):
+    symbols: list[SymbolEntry]
+
+
+class Bar(BaseModel):
+    time: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+
+
+class BarsJsonResponse(BaseModel):
+    symbol: str
+    timeframe: str
+    bars: list[Bar]
+
+
 class FactorLabResponse(BaseModel):
     """The full 因子风险实验室 payload."""
 

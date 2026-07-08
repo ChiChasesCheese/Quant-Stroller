@@ -1,0 +1,154 @@
+"""Dataset registry for the data lab — availability probes, symbol listing, bounds.
+
+One responsibility: map dataset ids onto the repo's existing readers
+(``CsvBarStore`` / ``lake`` / ``cn_ashare`` / ``MacroStore``) and report,
+truthfully, which of them this host can actually serve. Locally that means the
+committed baseline only; on fornax the lake/jqdata panels light up. The data
+roots are resolved through module-level functions so tests can monkeypatch them.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from fastapi import HTTPException
+
+from quant.web.schemas import DatasetInfo, SymbolEntry
+
+if TYPE_CHECKING:
+    from quant.data.storage.csv_store import CsvBarStore
+
+PANEL_MARKETS: dict[str, str] = {
+    "panel.us_stock": "us.stock",
+    "panel.cn_stock": "cn.stock",
+    "panel.fx_spot": "fx.spot",
+    "panel.crypto_spot": "crypto.spot",
+}
+_LAKE_EXCHANGES: dict[str, str] = {"us.stock": "US", "fx.spot": "FOREX", "crypto.spot": "CC"}
+
+MAX_PANEL_CODES = 100
+MAX_PANEL_DAYS = 1830
+MAX_SYMBOL_LIMIT = 200
+
+
+def _bar_store() -> CsvBarStore:
+    from quant.data.storage.csv_store import CsvBarStore
+
+    return CsvBarStore()
+
+
+def _macro_root() -> Path:
+    from quant.data.macro.store import MacroStore
+
+    return MacroStore().root
+
+
+def _lake_root() -> Path:
+    from quant.data.lake import lake_root
+
+    return lake_root()
+
+
+def _cn_root() -> Path:
+    from quant.data.cn_ashare import _root
+
+    return _root(None)
+
+
+def _probe(dataset_id: str) -> str | None:
+    """None when servable from this host, else a human-readable reason."""
+    if dataset_id == "bars":
+        store = _bar_store()
+        if not Path(store.root).is_dir() or not store.symbols():
+            return f"no committed bars under {store.root}"
+        return None
+    if dataset_id == "macro":
+        root = _macro_root()
+        if not any(root.glob("*.csv")):
+            return f"no committed macro series under {root}"
+        return None
+    market = PANEL_MARKETS[dataset_id]
+    if market == "cn.stock":
+        root = _cn_root() / "daily" / "price"
+        if not root.is_dir():
+            return f"jqdata root {root} not present (fornax-only; set CN_DATASET)"
+        return None
+    lake = _lake_root() / "raw" / "eodhd" / "eod" / _LAKE_EXCHANGES[market]
+    if not lake.is_dir():
+        return f"lake root {lake} not present (fornax-only; set QUANT_LAKE_ROOT)"
+    return None
+
+
+def catalog() -> list[DatasetInfo]:
+    """Every registered dataset with its honest availability on this host."""
+    out: list[DatasetInfo] = []
+    for dataset_id, title, kind in (
+        ("bars", "单标的日线(committed 基线)", "bars"),
+        ("panel.us_stock", "US L2 面板(lake + SP500 PIT)", "panel"),
+        ("panel.cn_stock", "CN L2 面板(jqdata,复权)", "panel"),
+        ("panel.fx_spot", "FX L2 面板(lake)", "panel"),
+        ("panel.crypto_spot", "Crypto L2 面板(lake)", "panel"),
+        ("macro", "宏观序列(committed CSV)", "macro"),
+    ):
+        reason = _probe(dataset_id)
+        out.append(
+            DatasetInfo(
+                id=dataset_id,
+                title=title,
+                kind=kind,
+                available=reason is None,
+                unavailable_reason=reason,
+                market=PANEL_MARKETS.get(dataset_id),
+            )
+        )
+    return out
+
+
+def _require_available(dataset_id: str) -> None:
+    if dataset_id != "bars" and dataset_id != "macro" and dataset_id not in PANEL_MARKETS:
+        raise HTTPException(status_code=404, detail=f"unknown dataset {dataset_id!r}")
+    reason = _probe(dataset_id)
+    if reason is not None:
+        raise HTTPException(status_code=503, detail=f"dataset {dataset_id!r} unavailable: {reason}")
+
+
+def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEntry]:
+    """Search a dataset's symbols; bars entries carry committed coverage dates."""
+    _require_available(dataset_id)
+    limit = max(1, min(limit, MAX_SYMBOL_LIMIT))
+    needle = q.lower()
+
+    if dataset_id == "bars":
+        from quant.core.symbols import Symbol
+
+        store = _bar_store()
+        names = [s for s in store.symbols() if needle in s.lower()][:limit]
+        out = []
+        for name in names:
+            start, end = store.coverage(Symbol.parse(name), "1d")
+            out.append(
+                SymbolEntry(
+                    symbol=name,
+                    start=start.date().isoformat() if start else None,
+                    end=end.date().isoformat() if end else None,
+                )
+            )
+        return out
+
+    if dataset_id == "macro":
+        names = sorted(p.stem for p in _macro_root().glob("*.csv"))
+        return [SymbolEntry(symbol=n, start=None, end=None) for n in names if needle in n.lower()][
+            :limit
+        ]
+
+    market = PANEL_MARKETS[dataset_id]
+    if market == "cn.stock":
+        codes = sorted(p.stem for p in (_cn_root() / "daily" / "price").glob("*.parquet"))
+    else:
+        from quant.data.lake import lake_universe
+
+        codes = lake_universe(_LAKE_EXCHANGES[market])
+    return [SymbolEntry(symbol=c, start=None, end=None) for c in codes if needle in c.lower()][
+        :limit
+    ]
