@@ -38,6 +38,11 @@ def lake_root(root: Path | str | None = None) -> Path:
     return Path(root or os.environ.get(LAKE_ROOT_ENV) or _DEFAULT_ROOT).expanduser()
 
 
+def lake_has_exchange(exchange: str, *, root: Path | str | None = None) -> bool:
+    """Whether this host's lake carries the EOD tier for one exchange (availability probe)."""
+    return (lake_root(root) / "raw" / "eodhd" / "eod" / exchange).is_dir()
+
+
 def lake_universe(
     exchange: str,
     *,

@@ -47,16 +47,16 @@ def _macro_root() -> Path:
     return MacroStore().root
 
 
-def _lake_root() -> Path:
-    from quant.data.lake import lake_root
+def _lake_has(exchange: str) -> bool:
+    from quant.data.lake import lake_has_exchange
 
-    return lake_root()
+    return lake_has_exchange(exchange)
 
 
-def _cn_root() -> Path:
-    from quant.data.cn_ashare import _root
+def _cn_available() -> bool:
+    from quant.data.cn_ashare import cn_daily_available
 
-    return _root(None)
+    return cn_daily_available()
 
 
 def _probe(dataset_id: str) -> str | None:
@@ -71,15 +71,16 @@ def _probe(dataset_id: str) -> str | None:
         if not any(root.glob("*.csv")):
             return f"no committed macro series under {root}"
         return None
+    # NOTE: L0 layout knowledge (roots, markers) stays in the data tier — the web
+    # tier only calls its availability probes, and the reasons stay marker-free
+    # (tests/test_layer_discipline.py scans this file).
     market = PANEL_MARKETS[dataset_id]
     if market == "cn.stock":
-        root = _cn_root() / "daily" / "price"
-        if not root.is_dir():
-            return f"jqdata root {root} not present (fornax-only; set CN_DATASET)"
+        if not _cn_available():
+            return "jqdata root not present on this host (fornax-only)"
         return None
-    lake = _lake_root() / "raw" / "eodhd" / "eod" / _LAKE_EXCHANGES[market]
-    if not lake.is_dir():
-        return f"lake root {lake} not present (fornax-only; set QUANT_LAKE_ROOT)"
+    if not _lake_has(_LAKE_EXCHANGES[market]):
+        return "lake root not present on this host (fornax-only)"
     return None
 
 
@@ -247,7 +248,9 @@ def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEn
 
     market = PANEL_MARKETS[dataset_id]
     if market == "cn.stock":
-        codes = sorted(p.stem for p in (_cn_root() / "daily" / "price").glob("*.parquet"))
+        from quant.data.cn_ashare import cn_daily_codes
+
+        codes = cn_daily_codes()
     else:
         from quant.data.lake import lake_universe
 

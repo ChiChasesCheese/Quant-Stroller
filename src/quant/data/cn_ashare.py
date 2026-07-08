@@ -52,6 +52,16 @@ def _concat_years(directory: Path) -> pd.DataFrame:
     return pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True) if fs else pd.DataFrame()
 
 
+def cn_daily_available(root: str | Path | None = None) -> bool:
+    """Whether this host carries the jqdata daily price zone (availability probe)."""
+    return (_root(root) / "daily" / "price").is_dir()
+
+
+def cn_daily_codes(root: str | Path | None = None) -> list[str]:
+    """Instrument codes present in the jqdata daily price zone (exchange-suffixed stems)."""
+    return sorted(p.stem for p in (_root(root) / "daily" / "price").glob("*.parquet"))
+
+
 def cn_mtss(root: str | Path | None = None) -> pd.DataFrame:
     """Raw margin-trading & short-selling balances (两融, jqdata mtss) from L0.
 
