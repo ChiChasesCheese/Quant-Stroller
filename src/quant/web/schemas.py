@@ -92,6 +92,36 @@ class MacroResponse(BaseModel):
     term_spread: SeriesFrame | None
 
 
+class Table(BaseModel):
+    """A generic non-time-indexed table (``frame_to_table`` output, native JSON scalars)."""
+
+    columns: list[str]
+    rows: list[list[str | float | int | bool | None]]
+
+
+class Counts(BaseModel):
+    """Stack-agnostic scoreboard headline counts (never a single conflated pass count)."""
+
+    runs: int
+    families: int
+    passes: int
+
+
+class ScoreboardResponse(BaseModel):
+    """The 研究记分板 payload: stack-segmented ledger + staged report + vault overview.
+
+    ``scoreboard`` carries the ``stack`` column (alpha/overlay/book) as its first column —
+    the frontend segments rows by it into three headed tables; this schema never collapses
+    that into one pass count (see CONTEXT.md / ADR-0001)."""
+
+    scoreboard: Table
+    counts: Counts
+    staged_report_md: str
+    vault_factors: Table
+    vault_strategies: Table
+    vault_curves: SeriesFrame
+
+
 class EnsembleResponse(BaseModel):
     """The 信号集成优化器 payload: per-signal equity, blend weights, target book."""
 

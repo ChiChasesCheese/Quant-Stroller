@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/scoreboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scoreboard Report
+         * @description Stack-segmented scoreboard + staged report + vault overview, all guarded to empty.
+         */
+        get: operations["scoreboard_report_api_reports_scoreboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data/catalog": {
         parameters: {
             query?: never;
@@ -161,6 +181,18 @@ export interface components {
             timeframe: string;
             /** Bars */
             bars: components["schemas"]["Bar"][];
+        };
+        /**
+         * Counts
+         * @description Stack-agnostic scoreboard headline counts (never a single conflated pass count).
+         */
+        Counts: {
+            /** Runs */
+            runs: number;
+            /** Families */
+            families: number;
+            /** Passes */
+            passes: number;
         };
         /** DataCatalogResponse */
         DataCatalogResponse: {
@@ -264,6 +296,23 @@ export interface components {
             term_spread: components["schemas"]["SeriesFrame"] | null;
         };
         /**
+         * ScoreboardResponse
+         * @description The 研究记分板 payload: stack-segmented ledger + staged report + vault overview.
+         *
+         *     ``scoreboard`` carries the ``stack`` column (alpha/overlay/book) as its first column —
+         *     the frontend segments rows by it into three headed tables; this schema never collapses
+         *     that into one pass count (see CONTEXT.md / ADR-0001).
+         */
+        ScoreboardResponse: {
+            scoreboard: components["schemas"]["Table"];
+            counts: components["schemas"]["Counts"];
+            /** Staged Report Md */
+            staged_report_md: string;
+            vault_factors: components["schemas"]["Table"];
+            vault_strategies: components["schemas"]["Table"];
+            vault_curves: components["schemas"]["SeriesFrame"];
+        };
+        /**
          * SeriesFrame
          * @description A time-indexed set of aligned series for a line chart.
          */
@@ -288,6 +337,16 @@ export interface components {
         SymbolsResponse: {
             /** Symbols */
             symbols: components["schemas"]["SymbolEntry"][];
+        };
+        /**
+         * Table
+         * @description A generic non-time-indexed table (``frame_to_table`` output, native JSON scalars).
+         */
+        Table: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: (string | number | boolean | null)[][];
         };
         /** Transient */
         Transient: {
@@ -411,6 +470,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scoreboard_report_api_reports_scoreboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreboardResponse"];
                 };
             };
         };

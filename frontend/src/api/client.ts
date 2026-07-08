@@ -105,3 +105,17 @@ export function ensembleQueryOptions(params: { lookback: number; window: number 
     },
   });
 }
+
+export type ScoreboardResponse =
+  paths["/api/reports/scoreboard"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function scoreboardQueryOptions() {
+  return queryOptions({
+    queryKey: ["scoreboard"] as const,
+    queryFn: async (): Promise<ScoreboardResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/scoreboard");
+      if (error) throw new Error("scoreboard request failed");
+      return data;
+    },
+  });
+}
