@@ -100,7 +100,8 @@ class Table(BaseModel):
 
 
 class Counts(BaseModel):
-    """Stack-agnostic scoreboard headline counts (never a single conflated pass count)."""
+    """Whole-ledger headline counts; ``passes`` spans all stacks — not attributable to
+    alpha alone (see ADR-0001)."""
 
     runs: int
     families: int

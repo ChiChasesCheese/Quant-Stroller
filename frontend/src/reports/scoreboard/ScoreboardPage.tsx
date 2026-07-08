@@ -50,21 +50,21 @@ export function ScoreboardPage() {
 
       {data && (
         <>
-          <p style={{ color: "#6b7280", fontSize: 13 }}>
-            families = {data.counts.families} · runs = {data.counts.runs} · passes ={" "}
-            {data.counts.passes}
-          </p>
-
           {!hasScoreboard && <p style={{ color: "#6b7280" }}>账本为空 —— 尚未产出任何判决。</p>}
 
           {STACK_ORDER.filter((s) => groups[s]?.length).map((stack) => (
             <section key={stack} style={{ marginTop: 24 }}>
               <h3>
-                {STACK_HEADINGS[stack]}({groups[stack].length})
+                {STACK_HEADINGS[stack]} ({groups[stack].length})
               </h3>
               <DataTable columns={data.scoreboard.columns} rows={groups[stack]} />
             </section>
           ))}
+
+          <p style={{ color: "#6b7280", fontSize: 13, marginTop: 12 }}>
+            families = {data.counts.families} · runs = {data.counts.runs} · passes ={" "}
+            {data.counts.passes}(全栈汇总,非 alpha 专属)
+          </p>
 
           <details style={{ marginTop: 24 }}>
             <summary>分阶段研究报告(staged alpha report)</summary>
