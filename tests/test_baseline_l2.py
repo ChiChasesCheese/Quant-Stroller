@@ -66,6 +66,18 @@ def test_clean_keeps_ohlcv_coherent(tmp_path: Path) -> None:
     _seed(tmp_path)
     panels = load_us_stock_panels(root=tmp_path)
     close = panels["close"]
-    for field in ("open", "volume"):  # baseline contract is close/open/volume
+    for field in ("open", "high", "low", "volume"):  # full OHLCV contract
         assert list(panels[field].columns) == list(close.columns)
         assert panels[field].index.equals(close.index)
+
+
+def test_high_low_panels_present_and_masked_with_close(tmp_path: Path) -> None:
+    """ta-style indicators (ATR/ADX/MFI) need high/low — the baseline supplies the full
+    OHLCV bundle, with the clean mask applied coherently across every field."""
+    _seed(tmp_path)
+    panels = load_us_stock_panels(root=tmp_path)
+
+    assert (panels["high"]["GOOD"] >= panels["low"]["GOOD"]).all()
+    cell_mask = panels["close"].notna()
+    for field in ("high", "low"):
+        assert panels[field].notna().equals(cell_mask & panels[field].notna())

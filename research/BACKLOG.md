@@ -147,6 +147,23 @@
 - [x] **~~C · 架构/API 文档浏览器~~ → 已落地(PR #135,2026-07-08)**:按原计划全现成件组装、零自研——① `scalar-fastapi` 挂 `/api/docs`(默认 Swagger/Redoc 关停,单一正典文档面;`include_in_schema=False` 保 TS 契约零漂移);② `mkdocstrings[python]`(griffe 静态分析零 import)出 `docs/reference/api.md`(四大 ABC + `run_experiment` + `quant.reports`);③ `docs/architecture/module-graph.md` 模块图(边从真实 import 导出的 tier 级 mermaid + 源码链接表,手工维护,L0 硬规则仍归 `test_layer_discipline.py`);④ A 外壳新增"架构"页(Scalar iframe + 文档站/模块图/DeepWiki 链接卡)。验收全过:try-it + drill-down 可用、strict 绿、`schema.d.ts` 零漂移。选型依据:`docs/engineer/web-console-benchmarks.md`。
 - [x] **~~B · 数据探索工作台~~ → 已落地(PR #137 + #138 vite es2022 修复,2026-07-08,spec `docs/superpowers/specs/2026-07-08-data-lab-design.md`)**:用户裁定 **Perspective 客户端模式**(后端切片返 Arrow IPC,浏览器 WASM pivot;不引 perspective-python)+ 数据访问 = **fornax 只读数据 API**(同一 FastAPI,catalog 端点按 host 如实报可用性——本地 bars/macro、fornax 上 lake/jqdata 面板亮起,部署验证就是 curl catalog)。落地:`/api/data/{catalog,symbols,bars/json}`(JSON 入 OpenAPI 契约)+ `/api/data/{bars,panel,macro}`(Arrow,`include_in_schema=False` 防契约震荡);**硬 bound = 日期窗必填 + codes≤100 + 窗≤1830 天(422 带原因)**,"大面板不整份进浏览器"由此保证;端点只走 store 直读(`CsvBarStore.read_bars`/`MacroStore.read`),**绝不触发 cache-first 网络拉取**。前端:数据工作台页(picker+symbol 搜索+日期窗+Perspective)+ K 线页(lightweight-charts v5)。**WASM 集成结论**:Perspective 3.8 的 `*.inline.js`(base64 内嵌 WASM)+ vite `build.target: es2022`(inline 构建用 top-level await)即零插件跑通,无需 CDN 兜底。**Follow-up(未做)**:服务端虚拟模式(perspective-python WS,>100 名交互需求出现再做)、IntradayStore 数据集(等 R2)、marimo ad-hoc 侧。
 
+- [x] **~~统一因子目录(catalog)+ 因子库页~~ → 已落地(PR #143/#144,2026-07-08,因子库战役迭代 1-2)**:
+  `quant.alpha.catalog` 把所有因子源归一成一个 `CatalogEntry` schema(id/族/公式/出处/license/风格
+  tag,确定性 `style_tags` 关键词分面)+ join committed ledger 最优 run 给诚实 per-factor 判决;
+  `GET /api/reports/factor-catalog`(任何缺源降级 200,`skipped_sources` 如实报)+ 前端 `/reports/factor-zoo`
+  全量表(逐列排序/搜索/来源/标签/状态筛选)。**源(2026-07-08 全亮 2125 条)**:generator 1118 +
+  qlib158/360 = 518(`qlib_lab/scripts/export_expressions.py` 隔离环境机器导出 JSON seam,pyqlib
+  仍零 import 主环境)+ GTJA191 + WQ101(ta_cn)+ **ta 库 77**(bukosabino,MIT,新依赖进 `alphas`
+  extra;pandas-ta 因 numpy2 依赖不可解析否决)+ scouted 65 + ledger 手写族 55。
+  **ta 池过闸 battery(迭代 3,2026-07-08,`research/library_battery.py`)**:77 指标 → committed US
+  基线(90 名,full OHLCV——`load_us_stock_panels` 本轮补齐 high/low)→ IC 预筛(|IC|≥0.015@fwd5,
+  方向按 IC 符号选,n_trials=2x77=154 为整个指标x方向搜索付费)→ 仅 1 过筛
+  (keltner_channel_wband,IC +0.021)→ 过闸 **REJECT**(裸 Sharpe 0.85,dsr_prob 0.57 被 DSR@154
+  砍)。76/77 连预筛都不过——与"纯价量在美股大盘 IC≈0"的既有定论逐位一致,判决已归档 ledger。
+  **Follow-ups**:[ ] tsfresh(~750 窗口统计特征,0.21.2 实测可装,需要 windowed 计算 shim)
+  [ ] qlib158 表达式实算过闸(qlib_lab mine 管线,fornax)[ ] catalog 收录 vault 已存因子面板 id
+  [ ] battery 上 CN(散户市,ta 指标原生市场;fornax jqdata)。
+
 ### 📦 模块 · 组合构造/book
 
 - [x] **~~ERC 权重 + 跨资产风险平价 sleeve~~ → 全部已合 main((a) routine 直落,(b) PR #94,2026-07-04)**:**(a) main 已落地**——`portfolio.allocation.erc_from_cov/erc_weights`(CCD 循环坐标下降,PD 协方差保证收敛;逆波动/等权解析锚点 + 一般协方差等 RC 性质均有测试)+ `allocate(scheme="erc")` 接入 book 层(默认 rolling_sharpe 不变);`tests/test_erc_weights.py`。**(b) sleeve 评估已实现于 PR #94**:`research/risk_parity_sleeve_e2e.py` + note——SPY/TLT/GLD/DBC 月频 ERC,全样本 2006→2026 **Sharpe 0.64 / MaxDD −19.9%**(SPY 0.53 / −56.5%),corr(SPY)=0.52;危机实测 2008 **−2.3% vs −47.9%**、2020 回撤减半、**2022 弱点坐实(−12.6%,即全样本 MaxDD 段)**;闸门全 PASS(DSR 0.97 @ n_trials=1);DBC 已种入 committed 基线。(#94 与 main 的 (a) 曾并行撞车,合并前已裁剪掉重复的 allocation 部分,脚本用 main 的 ERC 复跑,数字与 note 逐位一致——两份 CCD ERC 收敛同解。)原任务:(a) ERC pod 权重对照 rolling-Sharpe;(b) 跨资产 beta 底仓,2022/2008/2020 三段 regime 必须实测,不强求 OOS Sharpe ≥ 0.5 但须给相关性 + 危机数字。概念页:`docs/concepts/risk-parity-and-all-weather.md`。

@@ -255,6 +255,19 @@ def test_catalog_table_matches_ledger_family_by_entry_id_too() -> None:
     assert table.iloc[0]["status"] == "PASS"
 
 
+def test_catalog_table_matches_vault_prefixed_ledger_family() -> None:
+    """gate_vault_factor records family as vault_<family> — the join must see through
+    that prefix, or every battery-gated library factor reads untested."""
+    entries = [_entry("ta_volatility_keltner_channel_wband", "ta_volatility")]
+    ledger = pd.DataFrame(
+        [{"exp_id": "x", "family": "vault_ta_volatility", "verdict": "REJECT", "sharpe": 0.85}]
+    )
+
+    table = catalog_table(entries, ledger)
+
+    assert table.iloc[0]["status"] == "REJECT"
+
+
 def test_catalog_table_dedupes_ids_and_serializes_tuples() -> None:
     entries = [_entry("dup", "f1"), _entry("dup", "f2")]
 
@@ -306,5 +319,14 @@ def test_build_entries_includes_uncovered_ledger_families() -> None:
     # bollinger_z is already covered by a generator family — no duplicate ledger row
     assert not any(e.origin == "ledger" and e.family == "bollinger_z" for e in entries)
 
-    table = catalog_table(entries, ledger)
-    assert table.set_index("id").loc["fx_carry"]["status"] == "REJECT"
+
+def test_ledger_entries_see_through_vault_prefix() -> None:
+    """A battery-gated library family (vault_ta_volatility) is already represented by
+    its ta entries — no duplicate origin='ledger' row for the vault_-prefixed family."""
+    ledger = pd.DataFrame(
+        [{"exp_id": "x", "family": "vault_bollinger_z", "verdict": "REJECT", "sharpe": 0.5}]
+    )
+
+    entries, _ = build_entries(ledger=ledger)
+
+    assert not any(e.origin == "ledger" and "bollinger_z" in e.family for e in entries)

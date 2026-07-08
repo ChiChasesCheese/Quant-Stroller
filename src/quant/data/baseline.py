@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 def load_us_stock_panels(
     root: Path | str | None = None, timeframe: str = "1d", *, clean: bool = True
 ) -> dict[str, pd.DataFrame]:
-    """Assemble close/open/volume panels from the committed CsvBarStore baseline (no network).
+    """Assemble full OHLCV panels from the committed CsvBarStore baseline (no network).
 
     Reads every ``us/stock/<code>`` series already persisted under ``market_data/`` and pivots
     them into ``(date x ticker)`` panels. Only touches committed CSVs — never fetches.
@@ -41,9 +41,8 @@ def load_us_stock_panels(
 
     store = CsvBarStore(root=root)
     stock_dir = Path(store.root) / "us" / "stock"
-    closes: dict[str, pd.Series] = {}
-    opens: dict[str, pd.Series] = {}
-    volumes: dict[str, pd.Series] = {}
+    fields = ("open", "high", "low", "close", "volume")
+    series: dict[str, dict[str, pd.Series]] = {f: {} for f in fields}
     if stock_dir.is_dir():
         for code_dir in sorted(p for p in stock_dir.iterdir() if p.is_dir()):
             sym = Symbol(market="us", kind="stock", code=code_dir.name)
@@ -51,16 +50,15 @@ def load_us_stock_panels(
             if bars.empty:
                 continue
             indexed = bars.set_index("ts")
-            closes[code_dir.name] = indexed["close"]
-            opens[code_dir.name] = indexed["open"]
-            volumes[code_dir.name] = indexed["volume"]
-    if not closes:
+            for f in fields:
+                series[f][code_dir.name] = indexed[f]
+    if not series["close"]:
         raise FileNotFoundError(f"No committed us.stock bars under {stock_dir}")
-    close = pd.concat(closes, axis=1).sort_index()
-    panels = {
-        "close": close,
-        "open": pd.concat(opens, axis=1).sort_index().reindex_like(close),
-        "volume": pd.concat(volumes, axis=1).reindex_like(close),
+    close = pd.concat(series["close"], axis=1).sort_index()
+    panels = {"close": close} | {
+        f: pd.concat(series[f], axis=1).sort_index().reindex_like(close)
+        for f in fields
+        if f != "close"
     }
     if not clean:
         return panels
@@ -70,6 +68,6 @@ def load_us_stock_panels(
     keep = [c for c in cleaned.columns if c not in set(dropped)]
     cleaned = cleaned[keep]
     cell = cleaned.notna()
-    out = {f: panels[f][keep].where(cell) for f in ("open", "volume")}
+    out = {f: panels[f][keep].where(cell) for f in fields if f != "close"}
     out["close"] = cleaned
-    return {"close": out["close"], "open": out["open"], "volume": out["volume"]}
+    return out
