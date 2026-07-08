@@ -166,10 +166,18 @@
   US 基线过闸(n_trials=30 为整个扫描-蒸馏付费)→ **全 REJECT(0.00/−0.33/+0.01)**——第三条正好
   给论文"短期趋势已死"盖章。exp_id 前缀 sdbat 与 fornax aq_* 空间隔离,不抢 PIT 宽截面重跑。
   catalog 支持多种子文件(`alpha_seeds_*.json` glob 自动收录)。
-  **Follow-ups**:[ ] tsfresh(~750 窗口统计特征,0.21.2 实测可装,需要 windowed 计算 shim)
-  [ ] qlib158 表达式实算过闸(qlib_lab mine 管线,fornax)[ ] catalog 收录 vault 已存因子面板 id
-  [ ] battery 上 CN(散户市,ta 指标原生市场;fornax jqdata)[ ] scout 种子 r3+(每轮 arXiv/SSRN
-  新扫,同 schema 落 `alpha_seeds_*.json`,seeds_battery 幂等过闸)。
+  **CN battery(迭代 6-10,2026-07-08,fornax 隔离 worktree)**:同一 ta 77 池上 hs300+zz500
+  PIT(1840 名,2010→2026,long-only+MarketStructure)——**39/77 过 IC 预筛(US 仅 1/77,
+  证实 A股是价量指标原生市场;IC 幅度 0.017-0.115)但 39 个过闸全 REJECT**:最好 ATR
+  (IC +0.115/Sharpe +0.51)、ADX 系(0.40-0.49),被 long-only+T+1/涨跌停+DSR@154 联手拦下。
+  定论:**IC 有、书不赚**——横截面信息存在但转不成可交易超额,与 alpha-zoo 中大盘"死于 2017"
+  同构。39 行判决 parquet 已回传 committed ledger。部署教训:fornax main 领先 origin(routine
+  未回传提交)时**不 force-push**,独立分支 + `git worktree add ../quant_battery` 隔离跑。
+  tsfresh 池已加 `--pool tsfresh`(rolling-apply 慢,fornax tmux 长跑)。
+  **Follow-ups**:[x] ~~catalog 收录 vault~~(#151,committed research/vault 5 个 qlib 因子已现身)
+  [x] ~~battery 上 CN~~(见上)[ ] tsfresh battery 收尾(fornax tmux)[ ] qlib158 表达式实算过闸
+  (qlib_lab mine 管线,fornax)[ ] scout 种子 r3+(每轮 arXiv/SSRN 新扫,同 schema 落
+  `alpha_seeds_*.json`,seeds_battery 幂等过闸)。
 
 ### 📦 模块 · 组合构造/book
 

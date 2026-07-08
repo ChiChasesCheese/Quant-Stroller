@@ -58,6 +58,12 @@ def rank_ic(factor: pd.DataFrame, close: pd.DataFrame, fwd: int) -> float:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--market", default="us.stock", choices=["us.stock", "cn.stock"])
+    ap.add_argument(
+        "--pool",
+        default="ta",
+        choices=["ta", "tsfresh"],
+        help="指标池:ta(默认)或 tsfresh(rolling-apply 慢,建议 fornax tmux)",
+    )
     ap.add_argument("--start", default="2010-01-01", help="cn.stock 面板起点")
     ap.add_argument("--cn-universe", default="hs300+zz500")
     ap.add_argument("--ledger-root", type=Path, default=ROOT / "research" / "ledger")
@@ -67,7 +73,12 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="cap pool (smoke)")
     args = ap.parse_args()
 
-    specs = load_ta()
+    if args.pool == "tsfresh":
+        from quant.alpha.library import load_tsfresh
+
+        specs = load_tsfresh()
+    else:
+        specs = load_ta()
     names = sorted(specs)[: args.limit]
     pool = {n: specs[n] for n in names}
     n_trials = 2 * len(specs)  # 方向也是搜索:整池 x 2,与 --limit 无关(smoke 不减免)
