@@ -29,7 +29,7 @@ GENERATOR_MARKETS = ("us.stock", "cn.stock", "crypto.spot", "fx.spot")
 _TAG_KEYWORDS: dict[str, tuple[str, ...]] = {
     "momentum": ("momentum", "mom_", "动量", "延续", "trend", "52w", "frog_in_pan"),
     "reversal": ("reversal", "revers", "反转", "回归", "contrarian", "过度反应"),
-    "volatility": ("volatility", "波动", ".std(", "vol_", "bollinger", "atr", "variance"),
+    "volatility": ("volatility", "波动", "std(", "vol_", "bollinger", "atr", "variance"),
     "volume": ("volume", "turnover", "换手", "amount", "vwap", "obv", "量"),
     "liquidity": ("illiq", "amihud", "liquidity", "流动性", "spread"),
     "value": ("value", "估值", "book_to", "earnings_yield", "pe_", "pb_"),
@@ -158,6 +158,36 @@ def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
     return entries, skipped
 
 
+def qlib_entries(path: Path) -> list[CatalogEntry]:
+    """Microsoft qlib's Alpha158/Alpha360 expression sets, from the committed JSON that
+    ``qlib_lab/scripts/export_expressions.py`` machine-generates inside the isolated lab
+    env (pyqlib never imports here — the JSON is the seam). Missing file -> []."""
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text())
+    meta = payload.get("meta", {})
+    license_ = str(meta.get("license", "MIT (Microsoft qlib)"))
+    version = str(meta.get("qlib_version", ""))
+    out: list[CatalogEntry] = []
+    for family, prefix in (("alpha158", "qlib158"), ("alpha360", "qlib360")):
+        for item in payload.get(family, ()):
+            name, expr = str(item["name"]), str(item["expression"])
+            out.append(
+                CatalogEntry(
+                    id=f"{prefix}_{name}",
+                    name=name,
+                    family=family,
+                    origin=f"qlib_{family}",
+                    formula=expr,
+                    source=f"pyqlib {version} (Microsoft, MIT) {family.capitalize()}DL",
+                    license=license_,
+                    markets=("us.stock", "cn.stock"),
+                    tags=style_tags(name, expr),
+                )
+            )
+    return out
+
+
 def ledger_entries(ledger: pd.DataFrame, covered: set[str]) -> list[CatalogEntry]:
     """One entry per gated family that no systematic source covers — the hand-written
     research rounds (bab / fx_carry / capstone ...) exist only as ledger verdicts, and
@@ -184,13 +214,18 @@ def ledger_entries(ledger: pd.DataFrame, covered: set[str]) -> list[CatalogEntry
 
 
 def build_entries(
-    *, candidates_path: Path | None = None, ledger: pd.DataFrame | None = None
+    *,
+    candidates_path: Path | None = None,
+    qlib_path: Path | None = None,
+    ledger: pd.DataFrame | None = None,
 ) -> tuple[list[CatalogEntry], dict[str, str]]:
     """Union all sources, deduped by id (first wins), with per-source skip reasons."""
     entries, skipped = library_entries()
     entries.extend(generator_entries())
     if candidates_path is not None:
         entries.extend(scouted_entries(candidates_path))
+    if qlib_path is not None:
+        entries.extend(qlib_entries(qlib_path))
     if ledger is not None:
         covered = {e.family for e in entries} | {e.id for e in entries}
         entries.extend(ledger_entries(ledger, covered))

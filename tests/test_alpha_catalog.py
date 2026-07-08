@@ -22,6 +22,7 @@ from quant.alpha.catalog import (
     catalog_table,
     generator_entries,
     library_entries,
+    qlib_entries,
     scouted_entries,
     style_tags,
 )
@@ -120,6 +121,47 @@ def test_scouted_entries_map_candidate_schema(tmp_path: Path) -> None:
 
 def test_scouted_entries_missing_file_is_empty(tmp_path: Path) -> None:
     assert scouted_entries(tmp_path / "nope.json") == []
+
+
+# ------------------------------------------------------------------ qlib expression source
+
+
+def _write_qlib_exprs(path: Path) -> None:
+    payload = {
+        "meta": {
+            "generator": "qlib_lab/scripts/export_expressions.py",
+            "qlib_version": "0.9.7",
+            "license": "MIT (Microsoft qlib)",
+        },
+        "alpha158": [
+            {"name": "KMID", "expression": "($close-$open)/$open"},
+            {"name": "STD5", "expression": "Std($close, 5)/$close"},
+        ],
+        "alpha360": [{"name": "CLOSE59", "expression": "Ref($close, 59)/$close"}],
+    }
+    path.write_text(json.dumps(payload))
+
+
+def test_qlib_entries_map_expression_sets(tmp_path: Path) -> None:
+    p = tmp_path / "qlib_expressions.json"
+    _write_qlib_exprs(p)
+
+    entries = qlib_entries(p)
+
+    assert [e.id for e in entries] == ["qlib158_KMID", "qlib158_STD5", "qlib360_CLOSE59"]
+    e = entries[0]
+    assert e.origin == "qlib_alpha158"
+    assert e.family == "alpha158"
+    assert e.license == "MIT (Microsoft qlib)"
+    assert "qlib" in e.source
+    assert e.formula == "($close-$open)/$open"
+    assert "candle" in e.tags  # KMID is a K-bar body feature
+    assert "volatility" in entries[1].tags  # Std(...) expression
+    assert entries[2].origin == "qlib_alpha360"
+
+
+def test_qlib_entries_missing_file_is_empty(tmp_path: Path) -> None:
+    assert qlib_entries(tmp_path / "nope.json") == []
 
 
 # ------------------------------------------------------------------ library source (ta_cn)
