@@ -49,6 +49,9 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Residual (idiosyncratic) momentum — Blitz-Huij-Martens (2011) — REJECT on US mega-caps（2026-07-09，`claude/stoic-carson-uhu0k4`，`research/rejected/residual_momentum.md`）**
+  裁决:**机制生效但残余 alpha 已被套利掉**。US 74 只 committed 单票 22 年 (2005-2026),SPY 做 market benchmark,滚动 β + 残差累加 + std 归一,月频 quintile L/S 5bps/side。**Basket 5-fold OOS mean Sharpe +0.30、worst -0.00**(criterion I.1 需 ≥1.0 → FAIL);**full-sample Sharpe +0.14、MaxDD -28%**(criterion I.2 需 ≥0.5 → FAIL);DSR prob 0.313 << 0.95。**残差化确实把 raw 12-1 (Sharpe +0.07 / MaxDD -37%) 抬到 +0.14 / -28%(2x 收益、DD 缩 25%)、且把 SPY 相关砍到 -0.08(β 中性化奏效)** —— 机制没错,但基数太低。**2008 GFC Sharpe -1.32**(经典 momentum crash 依然发生:β 中性化去掉了同步性,但残差 series 自身在 regime 拐点上崩了)—— 若卖点是"防御",这条守门 II 也 FAIL。参数 6 网格全在 mean +0.19 - +0.35 之间(best-vs-default drift +15.5%),无过拟合;2x 成本(+0.10)通过。7 个截然的门槛里 2 个 I 项失败,判 REJECT。**代码 + 测试 + 原语留档**(`quant.alpha.residual_momentum` 的 `compute_beta` / `residual_returns` / `residual_momentum_score` 是可复用的滚动残差 primitive,截断不变性单元测试锁死;下一个想做"减掉市场"这一动作的因子——残差反转 / 残差 skew / 残差质量复合——直接组合),`quant.strategy.residual_momentum.ResidualMomentumStrategy` 提供 long-only PortfolioStrategy 接口给未来 no-short 市场部署。**重新审视条件**:更宽 universe(SP500 + Russell 2000 PIT)/加行业中性化(仓库已有 XL* 分类)/进复合因子 sleeve —— 都是 data-gated 或框架级工作,单点不再动。
+
 ---
 
 _最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
