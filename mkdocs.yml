@@ -157,3 +157,4 @@ plugins:
 # 构建时把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)
 hooks:
   - mkdocs_hooks/research_reports.py
+  - mkdocs_hooks/live_research.py
