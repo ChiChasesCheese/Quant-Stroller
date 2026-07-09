@@ -103,14 +103,17 @@ def _gen_insights() -> str:
 def _gen_catalog() -> str:
     lines = [
         "# 因子目录快照\n",
-        "> ⚙️ **自动纳入页**:构建时由 `quant.alpha.catalog` 现算(与 web 端点同一契约)。",
+        "> ⚙️ **自动纳入页**:实体优先读 `research/catalog/`(`research/export_catalog.py`",
+        "> 在装齐 `alphas` extra 的主机上物化的持久化快照,文档站构建环境本身不需要装",
+        "> `alphas` 也能看到全量九源);判决(状态/Sharpe)每次构建都对 committed ledger",
+        "> **现读现 join**,不会因为快照是几天前生成的而显示过期结论。",
         "> 全量交互表(筛选/排序/CSV)在 web 控制台 `/reports/factor-zoo`;",
         "> 方法与九源接入见[统一因子目录](../deep/factor-catalog.md)。\n",
     ]
     try:
         import pandas as pd
 
-        from quant.alpha.catalog import build_entries, catalog_table
+        from quant.alpha.catalog import join_ledger_status, load_or_build_entries_table
         from quant.experiment.ledger import load_ledger
 
         research = _ROOT / "research"
@@ -122,26 +125,30 @@ def _gen_catalog() -> str:
             research / "alpha2026_candidates.json",
             *sorted(research.glob("alpha_seeds_*.json")),
         ]
-        entries, skipped = build_entries(
+        entities, skipped = load_or_build_entries_table(
+            research / "catalog",
             candidates_path=seeds,
             qlib_path=research / "qlib_expressions.json",
             vault_root=research / "vault",
             ledger=ledger,
         )
-        table = catalog_table(entries, ledger)
+        table = join_ledger_status(entities, ledger)
     except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
         lines.append(f"(本次构建环境无法生成快照:`{type(e).__name__}: {e}`)")
         return "\n".join(lines)
 
+    from_snapshot = (research / "catalog" / "entries.csv").exists()
     tested = table[table["status"] != "untested"]
     lines.append(
         f"**全库 {len(table)}** · 已过闸 {len(tested)} · PASS {(table['status'] == 'PASS').sum()}"
-        f"(本构建环境可加载源;缺源如实列于下)\n"
+        f"({'读自持久化快照 + 现读 ledger' if from_snapshot else '本次构建现算(无快照)'})\n"
     )
     if skipped:
         miss = " · ".join(f"`{k}`" for k in sorted(skipped))
         lines.append(
-            f"> 本构建环境未加载的源:{miss}(web 控制台/装齐 `alphas` extra 的主机为全量)\n"
+            f"> 未加载的源:{miss}"
+            f"(快照生成主机缺 `alphas` extra;跑一次 `uv run python research/export_catalog.py`"
+            f" 装齐后重新生成即可补全)\n"
         )
 
     lines.append("## 按来源\n\n| origin | 条数 |\n|---|---|")

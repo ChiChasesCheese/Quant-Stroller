@@ -1,0 +1,17 @@
+{
+ "total": 2271,
+ "origins": {
+  "generator": 1118,
+  "qlib_alpha360": 360,
+  "tsfresh": 193,
+  "alpha191": 191,
+  "qlib_alpha158": 158,
+  "alpha101": 101,
+  "ta": 77,
+  "scouted": 68,
+  "vault": 5
+ },
+ "skipped_sources": {},
+ "generated_at": "2026-07-09T02:40:55+00:00",
+ "generated_from": "8ab54d3"
+}

@@ -402,3 +402,146 @@ def test_ledger_entries_see_through_vault_prefix() -> None:
     entries, _ = build_entries(ledger=ledger)
 
     assert not any(e.origin == "ledger" and "bollinger_z" in e.family for e in entries)
+
+
+# ------------------------------------------------------------------ entries/ledger split
+
+
+def test_entries_table_never_joins_ledger() -> None:
+    """entries_table 只出实体列,status 恒为 untested —— 持久化的是这一半(deps-heavy,
+    判决无关),ledger 判决必须由 join_ledger_status 每次读时现算(deps-light,永不过期)。"""
+    from quant.alpha.catalog import entries_table
+
+    entries = [_entry("gen_x", "bollinger_z")]
+
+    table = entries_table(entries)
+
+    assert list(table["status"]) == ["untested"]
+    assert pd.isna(table.iloc[0]["sharpe"])
+
+
+def test_join_ledger_status_matches_catalog_table_composition() -> None:
+    """catalog_table = entries_table + join_ledger_status 的组合,行为逐位一致。"""
+    from quant.alpha.catalog import entries_table, join_ledger_status
+
+    entries = [_entry("gen_bollinger_z_20", "bollinger_z")]
+    ledger = pd.DataFrame(
+        [{"exp_id": "a", "family": "bollinger_z", "verdict": "REJECT", "sharpe": 0.7}]
+    )
+
+    composed = join_ledger_status(entries_table(entries), ledger)
+    direct = catalog_table(entries, ledger)
+
+    pd.testing.assert_frame_equal(composed, direct)
+
+
+def test_join_ledger_status_empty_table_is_noop() -> None:
+    from quant.alpha.catalog import entries_table, join_ledger_status
+
+    empty = entries_table([])
+    out = join_ledger_status(empty, pd.DataFrame([{"family": "x", "sharpe": 1.0}]))
+
+    assert out.empty
+
+
+# ------------------------------------------------------------------ export (物化快照)
+
+
+def test_export_catalog_writes_entries_csv_and_meta(tmp_path: Path) -> None:
+    """物化目录表:只出实体(无 ledger join,判决由读者现算,永不过期)+ meta(计数/缺源)。"""
+    from quant.alpha.catalog import export_catalog
+
+    out = export_catalog(tmp_path / "catalog")
+
+    assert out.name == "entries.csv"
+    df = pd.read_csv(out)
+    assert len(df) > 100  # generator 池单独就过百
+    assert {"id", "origin", "status", "formula", "tags"} <= set(df.columns)
+    assert (df["status"] == "untested").all()  # 未 join,如实存疑
+    meta = json.loads((tmp_path / "catalog" / "meta.json").read_text())
+    assert meta["total"] == len(df)
+    assert "skipped_sources" in meta and "generated_from" in meta and "origins" in meta
+
+
+def test_load_catalog_snapshot_roundtrip_and_missing_is_empty(tmp_path: Path) -> None:
+    from quant.alpha.catalog import export_catalog, load_catalog_meta, load_catalog_snapshot
+
+    assert load_catalog_snapshot(tmp_path / "nope").empty
+    assert load_catalog_meta(tmp_path / "nope") == {}
+
+    export_catalog(tmp_path / "catalog")
+    df = load_catalog_snapshot(tmp_path / "catalog")
+    meta = load_catalog_meta(tmp_path / "catalog")
+
+    assert len(df) > 100
+    assert meta["total"] == len(df)
+
+
+def test_snapshot_plus_fresh_ledger_join_shows_current_judgment(tmp_path: Path) -> None:
+    """典型读法:磁盘读实体(可能缺 alphas 源但至少有 generator)+ 内存现读 ledger —— 判决
+    永远反映当下 ledger,不会因为 snapshot 是昨天生成的而显示过期结论。"""
+    from quant.alpha.catalog import (
+        export_catalog,
+        join_ledger_status,
+        load_catalog_snapshot,
+    )
+
+    export_catalog(tmp_path / "catalog")
+    snapshot = load_catalog_snapshot(tmp_path / "catalog")
+    any_family = snapshot.iloc[0]["family"]
+    ledger = pd.DataFrame([{"exp_id": "z", "family": any_family, "verdict": "PASS", "sharpe": 1.5}])
+
+    joined = join_ledger_status(snapshot, ledger)
+
+    row = joined[joined["family"] == any_family].iloc[0]
+    assert row["status"] == "PASS"
+    assert row["sharpe"] == 1.5
+
+
+# ------------------------------------------------------------------ snapshot-preferring reader
+
+
+def test_load_or_build_prefers_snapshot_over_live_build(tmp_path: Path) -> None:
+    """路由/文档站的标准读法:优先磁盘快照(无需 alphas extra 也拿全量实体),ledger-only
+    族(依赖 ledger,deps-light)永远现算并追加 —— 不会因为读快照而漏掉当天新入账的
+    手写研究族。"""
+    from quant.alpha.catalog import export_catalog, load_or_build_entries_table
+
+    export_catalog(tmp_path / "catalog")
+    ledger = pd.DataFrame(
+        [{"exp_id": "x", "family": "fx_carry", "verdict": "REJECT", "sharpe": 0.1}]
+    )
+
+    table, skipped = load_or_build_entries_table(tmp_path / "catalog", ledger=ledger)
+
+    assert len(table) > 100
+    assert "fx_carry" in set(table["id"])  # ledger-only 族现算追加
+    assert isinstance(skipped, dict)
+
+
+def test_load_or_build_falls_back_to_live_when_snapshot_missing(tmp_path: Path) -> None:
+    from quant.alpha.catalog import load_or_build_entries_table
+
+    table, skipped = load_or_build_entries_table(tmp_path / "no-such-snapshot", ledger=None)
+
+    assert len(table) > 100  # generator 池仍在(不依赖 snapshot)
+    assert isinstance(skipped, dict)
+
+
+def test_load_catalog_snapshot_preserves_dtypes_across_csv_roundtrip(tmp_path: Path) -> None:
+    """CSV 不区分「空字符串」和「缺失」——published 这类默认空字符串的字段读回 CSV 会被
+    pandas 误判成 NaN/float64,读者按字符串处理(如 .str.contains)就会炸。快照读取必须
+    把它修回字符串列,horizon 修成数值列,与 entries_table() 直接产出的 dtype 一致。"""
+    from quant.alpha.catalog import entries_table, load_catalog_snapshot
+
+    live = entries_table([_entry("x", "f1")])  # published="" by default in _entry/CatalogEntry
+    export_catalog_root = tmp_path / "catalog"
+    export_catalog_root.mkdir()
+    live.to_csv(export_catalog_root / "entries.csv", index=False)
+
+    snapshot = load_catalog_snapshot(export_catalog_root)
+
+    assert snapshot["published"].dtype == object
+    assert snapshot.iloc[0]["published"] == ""  # not NaN
+    assert pd.api.types.is_numeric_dtype(snapshot["horizon"])
+    assert snapshot["tags"].dtype == object

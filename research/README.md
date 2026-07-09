@@ -20,10 +20,17 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 |---|---|---|---|
 | `ledger/` | 实验判决 parquet(exp_id 一文件,append-only) | battery/sweep 脚本 | **committed**(gitignore 白名单) |
 | `insights/` | 每日 Scout 洞见 `YYYY-MM-DD.json`(六档方法论,按标题幂等) | `quant insights` CLI / cloud routine / `post_insight` | **committed** |
+| `catalog/` | 因子目录**实体**快照(`entries.csv`+`meta.json`,不含判决——见下) | `research/export_catalog.py`(需装 `alphas` extra 才全量) | **committed** |
 | `vault/` | 因子对象 showcase(quant.vault 的 git 切片) | qlib lab / battery | **committed**(工作对象留 `/artifacts/`,ignored) |
 | `paper_track/` | 部署线 reconcile 摘要 + 目标持仓 | paper-track 环 | committed(equity.csv 可再生,ignored) |
 | 根下 `*.json` | 种子/候选(`alpha2026_candidates.json`、`alpha_seeds_*.json`) | scout 蒸馏轮 | committed(catalog 自动收录) |
 | `logs/`、`data_cache/` | 本地运行产物 | 各脚本 | **不提交** |
+
+**`catalog/` 只存实体,绝不存判决**:因子的公式/tags/出处需要装 `alphas` extra
+(ta_cn/ta/tsfresh)才能全量枚举,值得持久化给没装这个 extra 的主机(文档站构建、
+某些 web 部署)读;但判决(status/Sharpe)来自 `ledger/`,每天有新 battery 结果入账,
+读者必须每次**现读现 join**(`quant.alpha.catalog.load_or_build_entries_table` +
+`join_ledger_status`)——把判决焊进快照会让文档站显示几天前的过期结论。
 
 ### 文档区(`research/*.md` + `meta/` + `rejected/`)
 
