@@ -19,10 +19,9 @@ from mkdocs.structure.files import File
 
 _ROOT = Path(__file__).resolve().parent.parent
 _SECTION = "研究实况(构建时自动生成)"
-_PAGES = {
+_FLAT_PAGES = {
     "因子目录快照": "live/factor-catalog.md",
     "Scout 洞见流": "live/insights.md",
-    "Backlog(跨轮记忆原文)": "live/backlog.md",
 }
 
 _TIER_TITLES = {
@@ -40,9 +39,10 @@ def _cell(v: object, limit: int = 90) -> str:
 # ------------------------------------------------------------------ backlog
 
 # 2026-07-09 起 research/BACKLOG.md 是索引,正文按模块拆到 research/backlog/*.md
-# (研究选题 vs 工程 backlog vs 只读历史三类,见 research/backlog/README.md)。这里把
-# 索引 + 全部模块文件拼成一个合并页——单页浏览仍是最省心的读法,拆分只为方便单 session
-# 只打开自己关心的那个源文件,不代表文档站也要拆成十个 nav 条目。
+# (研究选题 vs 工程 backlog vs 只读历史三类,见 research/backlog/README.md)。每个源
+# 文件在文档站里各自成页(live/backlog/<name>.md)——之前拼成一个合并页时,单页太长、
+# 且深链(比如从别处指向某个模块)只能落到页面中部一个 slugify 未必稳定的锚点;拆成
+# 独立 nav 条目后既能直接分享/收藏某个模块的 URL,也不需要处理去重锚点。
 _BACKLOG_MODULE_ORDER = (
     "strategy-research",
     "deployment",
@@ -54,48 +54,66 @@ _BACKLOG_MODULE_ORDER = (
     "done-and-rejected",
     "archive",
 )
-# 这些是 research/backlog/ 下的已知文件名——用来把"这些文件互相引用彼此"的链接
-# 精确识别出来并 defang 成纯文本(合并单页后,这类链接没有真实落点,留着会在
-# mkdocs --strict 下报坏链接)。docs/ 真实页面的链接不受影响,后面单独处理。相对前缀
-# 可能是 `../`(backlog/*.md 互相引用、或指回 research/BACKLOG.md)或 `backlog/`
-# (research/BACKLOG.md 指向 backlog/*.md)——两种都要认得。
+_BACKLOG_TITLES = {
+    "index": "总览 + 关键教训",
+    "module-index": "模块索引(去哪找什么)",
+    "strategy-research": "策略研究选题",
+    "deployment": "部署线工程",
+    "risk": "风险层工程",
+    "data": "数据层工程",
+    "experiment": "实验/回测框架工程",
+    "web": "应用/前端工程",
+    "portfolio": "组合构造工程",
+    "done-and-rejected": "已完成/已否决(历史)",
+    "archive": "模块化重组前存档(历史)",
+}
+# research/BACKLOG.md -> index.md,research/backlog/README.md -> module-index.md
+# (两个文件都叫索引但職责不同,拆站内页时用不撞名的文件名)。
+_BACKLOG_NAV_ORDER = ("index", "module-index", *_BACKLOG_MODULE_ORDER)
+
+# 源文件互相用相对路径引用彼此(`backlog/data.md`、`../BACKLOG.md`、裸 `README.md` 等)。
+# 拆成独立页后它们全部落在同一个 live/backlog/ 目录下,所以只需把文件名部分改写成对应
+# 的站内页名,前缀(`../`/`backlog/`/无前缀)统一丢弃即可变成合法的同目录站内链接。
 _BACKLOG_INTERNAL_NAMES = "|".join(("README", "BACKLOG", *_BACKLOG_MODULE_ORDER))
 _BACKLOG_INTERNAL_LINK = re.compile(
-    rf"\[([^\]]+)\]\((?:\.\./|backlog/)*(?:{_BACKLOG_INTERNAL_NAMES})\.md(?:#[^)]*)?\)"
+    rf"(\[[^\]]+\]\()(?:\.\./|backlog/)*({_BACKLOG_INTERNAL_NAMES})\.md(#[^)]*)?\)"
+)
+_BACKLOG_RENAME = {"BACKLOG": "index", "README": "module-index"}
+
+
+def _rewrite_internal_backlog_links(body: str) -> str:
+    def _replace(m: re.Match[str]) -> str:
+        prefix, name, frag = m.group(1), m.group(2), m.group(3) or ""
+        return f"{prefix}{_BACKLOG_RENAME.get(name, name)}.md{frag})"
+
+    body = _BACKLOG_INTERNAL_LINK.sub(_replace, body)
+    # research/backlog/*.md 比 research/BACKLOG.md 深一层,指回 docs/ 页面用 ../../docs/;
+    # 新落点 live/backlog/<name>.md 深度相同(2 级),丢掉中间的 docs/ 段即可。
+    return body.replace("](../../docs/", "](../../")
+
+
+_BACKLOG_PAGE_NOTE = (
+    "> ⚙️ **自动纳入页**:本页构建时逐字节同步自仓库源文件——跨轮记忆的**原始工作笔记**"
+    "(routine 与 agent 轮每轮回写),不是策展文档。改动请去改源文件,不要改这里。\n\n"
 )
 
 
-def _defang_internal_backlog_links(body: str) -> str:
-    def _replace(m: re.Match[str]) -> str:
-        href = m.group(0).split("](", 1)[1][:-1]
-        return f"`{href}`"
-
-    return _BACKLOG_INTERNAL_LINK.sub(_replace, body)
-
-
-def _gen_backlog() -> str:
-    index_path = _ROOT / "research" / "BACKLOG.md"
+def _gen_backlog_pages() -> dict[str, str]:
     backlog_dir = _ROOT / "research" / "backlog"
-    if not index_path.exists():
-        return "# Backlog\n\n(research/BACKLOG.md 不存在)\n"
-
-    parts = [
-        "> ⚙️ **自动纳入页**:本页在构建时拼接 `research/BACKLOG.md`(索引)+ "
-        "`research/backlog/*.md`(按模块拆分的正文)——跨轮记忆的**原始工作笔记**"
-        "(routine 与 agent 轮每轮回写),不是策展文档。单 session 只关心某个模块时,"
-        "直接开对应源文件比翻这个合并页快。\n",
-        _defang_internal_backlog_links(index_path.read_text(encoding="utf-8")),
-    ]
-    for name in _BACKLOG_MODULE_ORDER:
-        p = backlog_dir / f"{name}.md"
-        if not p.exists():
+    sources = {
+        "index": _ROOT / "research" / "BACKLOG.md",
+        "module-index": backlog_dir / "README.md",
+        **{name: backlog_dir / f"{name}.md" for name in _BACKLOG_MODULE_ORDER},
+    }
+    pages: dict[str, str] = {}
+    for name, path in sources.items():
+        if not path.exists():
+            if name == "index":
+                pages[name] = "# Backlog\n\n(research/BACKLOG.md 不存在)\n"
             continue
-        body = _defang_internal_backlog_links(p.read_text(encoding="utf-8"))
-        # research/backlog/*.md 比 research/*.md 深一层,docs 链接是 ../../docs/;
-        # 合并页仍在 live/ 下(一层深),转换目标和旧单文件版一致。
-        body = body.replace("](../../docs/", "](../")
-        parts.append(f"\n---\n\n{body}")
-    return "\n".join(parts)
+        body = _rewrite_internal_backlog_links(path.read_text(encoding="utf-8"))
+        pages[name] = _BACKLOG_PAGE_NOTE + body
+    return pages
 
 
 # ------------------------------------------------------------------ insights
@@ -216,7 +234,15 @@ def _gen_catalog() -> str:
 
 
 def on_config(config: Any) -> Any:
-    section = {_SECTION: [{k: v} for k, v in _PAGES.items()]}
+    backlog_nav = [
+        {_BACKLOG_TITLES[name]: f"live/backlog/{name}.md"} for name in _BACKLOG_NAV_ORDER
+    ]
+    section = {
+        _SECTION: [
+            *({k: v} for k, v in _FLAT_PAGES.items()),
+            {"Backlog(跨轮记忆原文)": backlog_nav},
+        ]
+    }
     nav = config.get("nav")
     if isinstance(nav, list) and section not in nav:
         nav.append(section)
@@ -224,7 +250,8 @@ def on_config(config: Any) -> Any:
 
 
 def on_files(files: Any, config: Any) -> Any:
-    files.append(File.generated(config, _PAGES["因子目录快照"], content=_gen_catalog()))
-    files.append(File.generated(config, _PAGES["Scout 洞见流"], content=_gen_insights()))
-    files.append(File.generated(config, _PAGES["Backlog(跨轮记忆原文)"], content=_gen_backlog()))
+    files.append(File.generated(config, _FLAT_PAGES["因子目录快照"], content=_gen_catalog()))
+    files.append(File.generated(config, _FLAT_PAGES["Scout 洞见流"], content=_gen_insights()))
+    for name, body in _gen_backlog_pages().items():
+        files.append(File.generated(config, f"live/backlog/{name}.md", content=body))
     return files
