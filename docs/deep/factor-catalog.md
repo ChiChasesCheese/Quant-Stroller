@@ -68,8 +68,28 @@ trials 诚实加价。
 ## 怎么看
 
 Web 控制台 `/reports/factor-zoo`(因子库页):全量表逐列排序、搜索、来源/风格标签/
-闸门状态筛选、200 行分页;`GET /api/reports/factor-catalog` 是同一份数据的 API 面。
+闸门状态筛选、200 行分页、CSV 下载;`GET /api/reports/factor-catalog` 是同一份数据的
+API 面。文档站的 `/live/factor-catalog/` 页在每次构建时自动生成同一份快照(见下)。
 所有读取离线走 committed 基线与 ledger,任何缺源降级 200。
 
+## 持久化:实体 vs 判决的两种生命周期
+
+`ta_cn`/`ta`/`tsfresh` 三个源需要装 `alphas` extra 才能枚举——但文档站的构建环境
+(`uv run --extra docs mkdocs build`)和部分 web 部署主机**不装**这个 extra,现算会
+漏掉这 556 个实体(2326 掉到 1770)。修法不是给构建环境也装上 alphas(那样每次加
+一个可选依赖都要动 CI/Cloudflare 配置),而是把两种数据的生命周期拆开持久化:
+
+- **实体**(公式/tags/出处)只在装齐 `alphas` extra 的主机上算一次,物化到
+  `research/catalog/entries.csv` + `meta.json`(`research/export_catalog.py`,数据区,
+  可直推 main)。没装 extra 的主机直接读这份 committed 快照,拿到全量九源。
+- **判决**(status/Sharpe/dsr_prob)绝不进快照——ledger 每天有新 battery 结果入账,
+  焊进快照会让文档站显示几天前的过期结论。读者(web 端点、mkdocs 构建钩子)统一走
+  `quant.alpha.catalog.load_or_build_entries_table`(优先读快照,缺快照才现算实体)
+  + `join_ledger_status`(永远现读 committed ledger),**每次读、每次现 join**。
+
+一句话:重(依赖)而稳(结构不常变)的一半持久化,轻(依赖)而快(每天变)的一半
+永远现算——两种数据不同的更新频率决定了两种不同的物化策略。
+
 实现:`src/quant/alpha/catalog.py`(纯函数,测试
-`tests/test_alpha_catalog.py` 即 spec);battery 脚本在 `research/` 下。
+`tests/test_alpha_catalog.py` 即 spec);`research/export_catalog.py` 生成快照,
+`research/README.md` 记着这条纪律;battery 脚本在 `research/` 下。

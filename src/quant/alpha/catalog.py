@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -286,39 +287,57 @@ def build_entries(
 # ------------------------------------------------------------------ ledger join
 
 
-def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> pd.DataFrame:
-    """Flatten entries to one web-ready table, joined with the best ledger run per family.
+def entries_table(entries: list[CatalogEntry]) -> pd.DataFrame:
+    """Flatten entries to one table, status columns defaulted to ``untested``/NaN.
+
+    Tuple fields are flattened to comma-joined strings for JSON/CSV transport. This is
+    the deps-heavy half (building ``entries`` needs ``alphas`` extra for full coverage)
+    and is what :func:`export_catalog` persists — deliberately *without* a ledger join,
+    so the persisted snapshot never goes stale on judgments (see :func:`join_ledger_status`)."""
+    rows = [
+        {
+            "id": e.id,
+            "name": e.name,
+            "family": e.family,
+            "origin": e.origin,
+            "tags": ",".join(e.tags),
+            "markets": ",".join(e.markets),
+            "horizon": e.horizon,
+            "status": "untested",
+            "sharpe": float("nan"),
+            "dsr_prob": float("nan"),
+            "n_runs": 0,
+            "formula": e.formula,
+            "mechanism": e.mechanism,
+            "inputs": ",".join(e.inputs),
+            "source": e.source,
+            "license": e.license,
+            "published": e.published,
+        }
+        for e in entries
+    ]
+    table = pd.DataFrame(rows).drop_duplicates(subset="id", keep="first").reset_index(drop=True)
+    # Force a stable dtype regardless of whether any row in *this* batch has a real
+    # horizon — an all-None batch (e.g. ledger_entries()) would otherwise infer `object`
+    # while a mixed batch infers `float64`, and concatenating the two later triggers a
+    # pandas dtype-inference FutureWarning. Matches what a CSV round-trip produces too.
+    # (An empty `entries` list -> zero-column frame; nothing to normalize.)
+    if "horizon" in table.columns:
+        table["horizon"] = pd.to_numeric(table["horizon"], errors="coerce")
+    return table
+
+
+def join_ledger_status(table: pd.DataFrame, ledger: pd.DataFrame | None) -> pd.DataFrame:
+    """Join a flattened entries table with the best ledger run per family (in place of copy).
 
     The join is best-effort by name: a ledger ``family`` equal to the entry's family OR
     the entry's id counts as that factor's gate history (max-Sharpe row wins, mirroring
-    the scoreboard). Anything unmatched is honestly ``untested``. Tuple fields are
-    flattened to comma-joined strings for JSON/table transport."""
-    rows = []
-    for e in entries:
-        rows.append(
-            {
-                "id": e.id,
-                "name": e.name,
-                "family": e.family,
-                "origin": e.origin,
-                "tags": ",".join(e.tags),
-                "markets": ",".join(e.markets),
-                "horizon": e.horizon,
-                "status": "untested",
-                "sharpe": float("nan"),
-                "dsr_prob": float("nan"),
-                "n_runs": 0,
-                "formula": e.formula,
-                "mechanism": e.mechanism,
-                "inputs": ",".join(e.inputs),
-                "source": e.source,
-                "license": e.license,
-                "published": e.published,
-            }
-        )
-    table = pd.DataFrame(rows).drop_duplicates(subset="id", keep="first")
-    if ledger is None or ledger.empty or "family" not in getattr(ledger, "columns", ()):
-        return table.reset_index(drop=True)
+    the scoreboard). Anything unmatched is honestly ``untested``. This is the deps-light
+    half — reading the committed ledger needs no optional extra — so callers should run
+    it fresh on every read (request / build), even when ``table`` came from a persisted
+    snapshot, to never show stale judgments."""
+    if table.empty or ledger is None or ledger.empty or "family" not in ledger.columns:
+        return table
 
     best = ledger.loc[ledger.groupby("family")["sharpe"].idxmax()].set_index("family")
     n_runs = ledger.groupby("family").size()
@@ -337,3 +356,146 @@ def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> p
         return row
 
     return table.apply(_join, axis=1).reset_index(drop=True)
+
+
+def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> pd.DataFrame:
+    """One web-ready table: entries flattened, then joined with ledger status.
+
+    Thin composition of :func:`entries_table` + :func:`join_ledger_status` — kept as one
+    call for existing callers (the web endpoint always wants both freshly)."""
+    return join_ledger_status(entries_table(entries), ledger)
+
+
+def export_catalog(
+    root: Path,
+    *,
+    candidates_path: Path | Iterable[Path] | None = None,
+    qlib_path: Path | None = None,
+    vault_root: Path | None = None,
+) -> Path:
+    """Materialize *entries only* (no ledger join) to disk: ``entries.csv`` + ``meta.json``.
+
+    Deliberately excludes the ledger join: entries (formula/tags/source) only change when
+    a source is added and depend on the ``alphas`` extra for full coverage — worth
+    persisting for deps-light readers (a plain ``mkdocs build``, any host lacking ta_cn/
+    ta/tsfresh). Judgments (status/sharpe) change daily as batteries land and need no
+    special deps to read — callers must re-join fresh via :func:`join_ledger_status` on
+    every read, never bake them into this snapshot (a stale joined table would silently
+    show yesterday's verdicts). ``meta.json`` states exactly which sources were skipped
+    at export time, so a degraded snapshot is auditable, never silently wrong."""
+    from quant.vault import current_git_sha
+
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    entries, skipped = build_entries(
+        candidates_path=candidates_path, qlib_path=qlib_path, vault_root=vault_root
+    )
+    table = entries_table(entries)
+    csv_path = root / "entries.csv"
+    table.to_csv(csv_path, index=False)
+
+    meta = {
+        "total": len(table),
+        "origins": {k: int(v) for k, v in table["origin"].value_counts().items()},
+        "skipped_sources": skipped,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "generated_from": current_git_sha(),
+    }
+    (root / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return csv_path
+
+
+_STRING_COLS = (
+    "id",
+    "name",
+    "family",
+    "origin",
+    "tags",
+    "markets",
+    "status",
+    "formula",
+    "mechanism",
+    "inputs",
+    "source",
+    "license",
+    "published",
+)
+
+
+def load_catalog_snapshot(root: Path) -> pd.DataFrame:
+    """Read a persisted entries snapshot (``export_catalog`` output); missing -> empty.
+
+    CSV doesn't distinguish "empty string" from "missing" — a default-empty-string field
+    like ``published`` round-trips as NaN and pandas mis-infers the column as ``float64``,
+    which breaks any string-typed read (``.str.contains`` etc). Restored here to match
+    :func:`entries_table`'s own dtypes exactly, so a snapshot and a live build are
+    interchangeable to every caller.
+
+    Caller still owns the ledger join (:func:`join_ledger_status`) so status/sharpe are
+    always current, never from snapshot time."""
+    path = Path(root) / "entries.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    table = pd.read_csv(path, keep_default_na=True)
+    for col in _STRING_COLS:
+        if col in table.columns:
+            table[col] = table[col].fillna("").astype(str)
+    if "horizon" in table.columns:
+        table["horizon"] = pd.to_numeric(table["horizon"], errors="coerce")
+    if "sharpe" in table.columns:
+        table["sharpe"] = pd.to_numeric(table["sharpe"], errors="coerce")
+    if "dsr_prob" in table.columns:
+        table["dsr_prob"] = pd.to_numeric(table["dsr_prob"], errors="coerce")
+    if "n_runs" in table.columns:
+        table["n_runs"] = pd.to_numeric(table["n_runs"], errors="coerce").fillna(0).astype(int)
+    return table
+
+
+def load_catalog_meta(root: Path) -> dict[str, object]:
+    """Read the sibling ``meta.json`` of a persisted snapshot; missing -> ``{}``."""
+    path = Path(root) / "meta.json"
+    if not path.exists():
+        return {}
+    result: dict[str, object] = json.loads(path.read_text())
+    return result
+
+
+def load_or_build_entries_table(
+    snapshot_root: Path,
+    *,
+    candidates_path: Path | Iterable[Path] | None = None,
+    qlib_path: Path | None = None,
+    vault_root: Path | None = None,
+    ledger: pd.DataFrame | None = None,
+) -> tuple[pd.DataFrame, dict[str, str]]:
+    """The standard read path for routers/docs: prefer the persisted snapshot (full
+    entity coverage without needing ``alphas`` installed on this host), fall back to a
+    live :func:`build_entries` when no snapshot exists. Ledger-only families (deps-light,
+    change daily) are always computed fresh and appended regardless of snapshot use —
+    reading a snapshot must never hide a hand-written research family that landed today.
+
+    Callers still own the ledger *status* join (:func:`join_ledger_status`) — this
+    function only assembles entities, not judgments."""
+    snapshot = load_catalog_snapshot(snapshot_root)
+    if not snapshot.empty:
+        table = snapshot
+        raw_skipped = load_catalog_meta(snapshot_root).get("skipped_sources", {})
+        skipped = (
+            {str(k): str(v) for k, v in raw_skipped.items()}
+            if isinstance(raw_skipped, dict)
+            else {}
+        )
+    else:
+        entries, skipped = build_entries(
+            candidates_path=candidates_path, qlib_path=qlib_path, vault_root=vault_root
+        )
+        table = entries_table(entries)
+
+    if ledger is not None and not ledger.empty:
+        covered = set(table["family"]) | set(table["id"])
+        ledger_rows = entries_table(ledger_entries(ledger, covered))
+        if not ledger_rows.empty:
+            table = pd.concat([table, ledger_rows], ignore_index=True).drop_duplicates(
+                subset="id", keep="first"
+            )
+    return table, skipped

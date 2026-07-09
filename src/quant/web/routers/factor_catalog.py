@@ -1,10 +1,13 @@
 """Factor-catalog endpoint — the unified factor library (quant.alpha.catalog), offline.
 
-Serves every factor from every loadable source (generator pool always; ta_cn public
-zoos when the ``alphas`` extra is installed; web-scouted candidates when the JSON is
-present), normalized into one tagged schema and joined with the committed
-``research/ledger``. Every read is guarded: a missing ledger, candidates file, or
-source extra degrades to fewer rows / a reported skip — never a 500.
+Entities (generator pool, ta_cn/ta/tsfresh public zoos, scouted/qlib sources) are read
+from the persisted ``research/catalog/`` snapshot when present (full coverage without
+needing the ``alphas`` extra on *this* host — see ``research/export_catalog.py``),
+falling back to a live build otherwise. Ledger-only families and the status/sharpe join
+are always computed fresh against the committed ``research/ledger`` on every request —
+never baked into the snapshot, so judgments can't go stale between snapshot refreshes.
+Every read is guarded: a missing ledger, snapshot, or source extra degrades to fewer
+rows / a reported skip — never a 500.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter
 
-from quant.alpha.catalog import build_entries, catalog_table
+from quant.alpha.catalog import join_ledger_status, load_or_build_entries_table
 from quant.experiment.ledger import load_ledger
 from quant.web.schemas import CatalogCounts, FactorCatalogResponse, Table
 from quant.web.serialize import frame_to_table
@@ -23,6 +26,7 @@ router = APIRouter()
 
 # Module-level so tests can point them at a tmp_path to exercise degraded states.
 _LEDGER_ROOT = Path("research/ledger")
+_CATALOG_SNAPSHOT_ROOT = Path("research/catalog")  # export_catalog output, may be absent
 _CANDIDATES_PATH = Path("research/alpha2026_candidates.json")
 _SEEDS_DIR = Path("research")  # alpha_seeds_*.json — later scout rounds
 _QLIB_EXPRS_PATH = Path("research/qlib_expressions.json")
@@ -37,13 +41,14 @@ def factor_catalog_report() -> FactorCatalogResponse:
     except Exception:
         ledger = pd.DataFrame()
     seed_files = [_CANDIDATES_PATH, *sorted(_SEEDS_DIR.glob("alpha_seeds_*.json"))]
-    entries, skipped = build_entries(
+    entities, skipped = load_or_build_entries_table(
+        _CATALOG_SNAPSHOT_ROOT,
         candidates_path=seed_files,
         qlib_path=_QLIB_EXPRS_PATH,
         vault_root=_VAULT_ROOT,
         ledger=ledger,
     )
-    table = catalog_table(entries, ledger)
+    table = join_ledger_status(entities, ledger)
 
     tested = int((table["status"] != "untested").sum())
     counts = CatalogCounts(
