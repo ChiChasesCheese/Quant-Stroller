@@ -178,16 +178,16 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 
 把交流中产生的知识点归档进文档树、把候选 feature 写进 backlog 的专门流程。和**策略实验轮**正相反:实验分支带 parquet ledger / per-round note,故意**不**落 main;doc-knowledge 是 canonical 共享知识,**必须**落 main(文档站从 main 构建发布;`research/BACKLOG.md` 本身就是 main 上的跨轮记忆)。
 
-- **Concept + backlog split**:settled 知识点 → `docs/concepts/`(零基础)或 `docs/deep/`(深度),按 `docs/ideas/_template.md` 的精神(假设读者完全不懂金融、链已有页而非重复、woven with 本仓库真实实测数据);possible next-step features → `research/BACKLOG.md`(按"危机凸性 lead/卫星"等已有框架定位,标注数据瓶颈 + 验收标准 OOS Sharpe ≥ 0.5 net)。
+- **Concept + backlog split**:settled 知识点 → `docs/concepts/`(零基础)或 `docs/deep/`(深度),按 `docs/ideas/_template.md` 的精神(假设读者完全不懂金融、链已有页而非重复、woven with 本仓库真实实测数据);possible next-step features → `research/BACKLOG.md`(索引,2026-07-09 起按模块拆到 `research/backlog/`,先看 `research/backlog/README.md` 路由到对应模块文件;按"危机凸性 lead/卫星"等已有框架定位,标注数据瓶颈 + 验收标准 OOS Sharpe ≥ 0.5 net)。
 - **登记**:新页加进 `mkdocs.yml` 的 nav(和对应 index 的阅读路径/表格)。
 - **关卡**:`uv run --extra docs mkdocs build --strict` 必须过(站内链接零 broken;research 文件以代码路径形式引用,不作站内链接)。
-- **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
+- **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md` + `research/backlog/**`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
 
 ## 多 agent / 多 session 协作纪律(2026-07-04 实战教训)
 
 一次三票并行实施撞了两票(累计 DSR 和 ERC 均被常驻 research routine 以等价实现抢先落 main),沉淀出的规矩:
 
-- **开工前查在飞工作**:常驻 routine 和按需 fan-out 的 agent 在同一 `research/BACKLOG.md` 上赛跑。动手前 `git fetch` + `gh pr list` + 重读 BACKLOG 条目最新状态;长任务给条目加「认领」尾注(claimed-by + 日期)。**合并任何分支前再查一次 main 有没有同功能实现**(grep 同名函数/同名测试)——撞了就关 superseded 或裁剪到只剩独有增量,绝不让同一功能两套 API 进 main。(撞车的意外收获:两份独立实现数字逐位一致可当交叉验证——但那是补偿,不是目标。)
+- **开工前查在飞工作**:常驻 routine 和按需 fan-out 的 agent 在同一份 backlog 上赛跑(2026-07-09 起按模块拆到 `research/backlog/`,索引见 `research/BACKLOG.md`)。动手前 `git fetch` + `gh pr list` + 重读对应模块文件的条目最新状态;长任务给条目加「认领」尾注(claimed-by + 日期)。**合并任何分支前再查一次 main 有没有同功能实现**(grep 同名函数/同名测试)——撞了就关 superseded 或裁剪到只剩独有增量,绝不让同一功能两套 API 进 main。(撞车的意外收获:两份独立实现数字逐位一致可当交叉验证——但那是补偿,不是目标。)
 - **票据实现用 TDD 垂直切片**:每个行为先写一个失败测试、亲眼看它红,再写最小实现看它绿,然后才下一个行为;测试名就是 spec(「波动 1:2 的不相关 pod 得到逆波动率权重」「值在发布日前可见即违规」),合成数据构造到无歧义,零网络零 mock(与「Tests as the spec」一节同旨)。禁止先把测试全写完再统一实现。
 - **并行 fan-out 的前提是文件域不相交**:先划清每票要碰的文件再分发;每个 agent 一个隔离 worktree。会话额度中断后**用原 agent 续跑**(上下文和 worktree 都还在),不要重开新 agent 从头再来。
-- **合并纪律(2026-07-07 用户裁定)**:agent 可**直接 rebase-merge 自己 session 产出/处理的 PR**——前提是解完冲突、全关卡绿(CI + ruff/mypy/pytest)、且按上条查过 main 无同功能实现。**边界:只合自己的——其他 session 的 PR 一律不碰**(由其发起 session 或人工处理)。docs-only PR(`docs/` + `research/BACKLOG.md` + 本文件)照旧自动 rebase merge。
+- **合并纪律(2026-07-07 用户裁定)**:agent 可**直接 rebase-merge 自己 session 产出/处理的 PR**——前提是解完冲突、全关卡绿(CI + ruff/mypy/pytest)、且按上条查过 main 无同功能实现。**边界:只合自己的——其他 session 的 PR 一律不碰**(由其发起 session 或人工处理)。docs-only PR(`docs/` + `research/BACKLOG.md` + `research/backlog/**` + 本文件)照旧自动 rebase merge。

@@ -17,11 +17,15 @@
 ========== 第 0 步：读 BACKLOG（最高优先级，先做） ==========
 
 打开 `research/BACKLOG.md`。这是跨轮的唯一事实来源（done / rejected / todo）。
+**2026-07-09 起该文件是索引**（原 423 行按模块拆分进 `research/backlog/`，先读它顶部的
+「给执行 agent 的关键教训」——**沙箱域名限制已解除，网络全放行**，别被历史内容误导），
+索引表指向下面两份实际读写的文件：TODO 在 [`research/backlog/strategy-research.md`](research/backlog/strategy-research.md)，
+DONE/REJECTED 在 [`research/backlog/done-and-rejected.md`](research/backlog/done-and-rejected.md)。
 
-1. 看 `## DONE` 和 `## REJECTED` —— 这些方向**本轮不要再做**，除非你有**新论据**（新数据源、新机制、修正了前人方法上的具体错误），且必须在 PR 里明确写出"与 PR #X 的区别在哪、为什么这次不同"。
-2. 从 `## TODO`（按优先级排序）里挑**最靠前、且数据可达**的一个方向作为本轮选题。
+1. 看 `done-and-rejected.md` 的 `## DONE` 和 `## REJECTED` —— 这些方向**本轮不要再做**，除非你有**新论据**（新数据源、新机制、修正了前人方法上的具体错误），且必须在 PR 里明确写出"与 PR #X 的区别在哪、为什么这次不同"。
+2. 从 `strategy-research.md` 的 `#### P0/P1/P2`（按优先级排序）里挑**最靠前、且数据可达**的一个方向作为本轮选题。
 3. 如果 TODO 为空或全部不可达，再回退到下面《选题库》，但优先挑 DONE/REJECTED 里**没出现过的 family**。
-4. 本轮结束时**必须回写 BACKLOG**：把你做的那条从 TODO 移到 DONE（注明 PR 号 / 分支 / 一句话结论），或移到 REJECTED（注明为什么）。这是硬性交付物。
+4. 本轮结束时**必须回写**：把你做的那条从 `strategy-research.md` 的 TODO 移到 `done-and-rejected.md` 的 DONE（注明 PR 号 / 分支 / 一句话结论），或移到 REJECTED（注明为什么）。这是硬性交付物。
 
 **当前已严重过度拥挤、除非有突破性新机制否则不要再碰的三类**（截至重写时已有 ~30 个 pairs、16 个 tsmom、11 个 turn-of-month 的重复 PR）：
 - pairs trading / cointegration（任何 Engle-Granger / Johansen / z-score spread 变体）
