@@ -1,0 +1,38 @@
+[
+ {
+  "date": "2026-07-09",
+  "category": "who_knows_what",
+  "tier": 2,
+  "title": "对标定论:RD-Agent(Q)(微软,MIT)是我们 scout+factory 的最近开源对标",
+  "body": "LLM 多 agent 闭环(Spec→Synthesis→Implementation→Validation→Analysis),坐在 qlib 上挖因子,宣称 <$10 LLM 成本 2x 年化/少 70% 因子。我们已有 qlib_lab 隔离环境=接入座位现成;其 Validation 无 DSR/PBO 多重检验记账——用它当提案引擎,我们的闸门当处决法庭。",
+  "source": "https://github.com/microsoft/rd-agent",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-09",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "OpenBB(MIT)= 50+ 数据源统一 API + MCP server,数据轴发现面",
+  "body": "openbb_mcp_server 把全部端点暴露成 MCP 工具,agent 可直接查;其 provider 目录本身就是「存在哪些数据轴」的发现面(FRED/IMF/BLS/FOMC/50+ 商业源)。接法:隔离 extra 或纯 MCC 连接,不进主环境依赖树。",
+  "source": "https://github.com/OpenBB-finance/OpenBB",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-09",
+  "category": "who_knows_what",
+  "tier": 2,
+  "title": "论文侦察升级路径:Semantic Scholar/OpenAlex API(引文图=衰减代理)",
+  "body": "2026 agentic 文献工具(URSA/PaperScout/UNU review system)的共同可借件是引文图 API:被引速度是「谁在用这个 idea」的代理,比 arXiv 关键词晚衰减。给 scout 加 Semantic Scholar fetcher 即可(免费 API)。",
+  "source": "https://arxiv.org/pdf/2506.22653",
+  "origin": "curated"
+ },
+ {
+  "date": "2026-07-09",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "2026 LLM 挖因子论文潮(AlphaAgent/QuantaAlpha/FactorMiner/AlphaMemo)",
+  "body": "共同主题:反衰减正则(AST 原创性/复杂度控制)+ 经验记忆。可借的是 AST 原创性度量(加强我们 factory 的去重与 n_trials 记账);挖矿本身仍受我们 282 判决的定价约束。",
+  "source": "https://github.com/RndmVariableQ/AlphaAgent",
+  "origin": "curated"
+ }
+]

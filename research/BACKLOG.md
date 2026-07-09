@@ -184,11 +184,19 @@
   分档,按日归档 `research/insights/YYYY-MM-DD.json` 幂等)+ curated 洞见(`post_insight`,agent 轮
   蒸馏写同一存储)→ `/api/reports/insights` → web「Scout 洞见」页(方法论卡 + 按日按档检查)。
   首日实测:31 auto(tier1=4/tier2=3/tier3=24)+ 4 curated。
-  **Follow-ups(逐步放大)**:[ ] cron/routine 接 `quant insights`(fornax routine 或本地 launchd,
-  每日 UTC 收盘后)[ ] 新侦察源:交易所/监管公告 RSS(结构窗口档)、量化基金招聘 JD 数据源关键词
-  (谁知道什么档)、数据集发布页(数据轴档)——每源一个 fetcher 进 `quant.scout.sources`,分档器
-  自动定价 [ ] LLM 蒸馏环:auto tier1/2 条目定期喂 agent 轮产 curated(种子 JSON/BACKLOG 票双出口)
-  [ ] 洞见→行动闭环:curated 洞见带「下一步」字段,联动 BACKLOG 票。
+  **Follow-ups(逐步放大)**:[x] ~~cron/routine~~(2026-07-09 cloud routine `daily-scout-insights`
+  每日 01:30 UTC 直推 main,数据区直推纪律见 research/README.md)[ ] 新侦察源:Semantic Scholar/
+  OpenAlex 引文图 fetcher(被引速度=「谁在用」代理,比关键词晚衰减)、交易所/监管公告 RSS(结构
+  窗口档)、招聘 JD 数据源关键词(谁知道什么档)、HF datasets 新金融数据集(数据轴档)——每源一个
+  fetcher 进 `quant.scout.sources`,分档器自动定价 [ ] LLM 蒸馏环:auto tier1/2 条目定期喂 agent
+  轮产 curated [ ] 洞见→行动闭环:curated 带「下一步」字段联动 BACKLOG 票。
+  **对标调研(2026-07-09,curated 洞见已归档)**:开源最近对标 = **微软 RD-Agent(Q)**(MIT,
+  LLM 多 agent 闭环坐在 qlib 上挖因子)——我们已有 qlib_lab 隔离环境=接入座位现成;其 Validation
+  无 DSR/PBO 记账,定位=**提案引擎,我们的闸门当处决法庭**。次级可借:AlphaAgent 的 AST 原创性
+  正则(加强 factory 去重/n_trials 记账)、OpenBB MCP(50+ 数据源发现面,隔离接入)。
+  [ ] **RD-Agent(Q) 接入评估票**:qlib_lab 式隔离环境装 rdagent,us_dev bundle 跑通 fin_factor
+  最小 loop(需 LLM key,预算 <\$10/轮),产出因子经 vault→gate_vault_factor 过我们的闸,与
+  factory 同 n_trials 纪律;验收 = 一轮完整「RD-Agent 提案 → 我们闸门判决」进 ledger。
 
 ### 📦 模块 · 组合构造/book
 
