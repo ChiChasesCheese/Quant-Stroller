@@ -102,6 +102,34 @@ def test_factor_lab_bundles_the_f1_f3_f4_f5_story() -> None:
     assert "transient" in out
 
 
+def test_factor_lab_includes_correlation_and_raw_attribution() -> None:
+    # research/backlog/risk.md P2 ticket: heatmap toggle (corr default, cov optional) +
+    # neutralization on/off toggle on the attribution tab.
+    close, volume = _panels()
+    out = factor_lab(close, volume=volume, lookback=120)
+
+    # correlation matrix: same shape as factor_cov, diagonal exactly 1, values in [-1, 1].
+    corr = out["factor_corr"]
+    assert corr.shape == out["factor_cov"].shape
+    assert list(corr.columns) == list(out["factor_cov"].columns)
+    assert np.allclose(np.diag(corr.to_numpy()), 1.0)
+    assert corr.to_numpy().min() >= -1.0 - 1e-9
+    assert corr.to_numpy().max() <= 1.0 + 1e-9
+
+    # raw (non-neutralized) attribution: same shape/columns as the neutral series, total ==
+    # factor + specific still holds — this is what the toggle shows when neutralization is off.
+    cum_raw = out["attribution_cum_raw"]
+    assert list(cum_raw.columns) == ["total", "factor", "specific"]
+    assert len(cum_raw) == len(close)
+    last_raw = cum_raw.iloc[-1]
+    assert last_raw["factor"] + last_raw["specific"] == pytest.approx(
+        last_raw["total"], rel=1e-6, abs=1e-12
+    )
+    by_factor_raw = out["by_factor_raw"]
+    assert list(by_factor_raw.columns) == list(out["by_factor"].columns)
+    assert len(by_factor_raw) == len(close)
+
+
 def test_factor_lab_without_volume_omits_capacity_and_liquidity() -> None:
     close, _ = _panels(seed=1)
     out = factor_lab(close, volume=None, lookback=120)
