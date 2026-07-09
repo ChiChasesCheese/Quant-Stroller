@@ -500,6 +500,36 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
             click.echo(f"  {name_:<8} {w_:+.3f}")
         click.echo(f"  sum(w) = {tw.sum():+.4f}   gross = {tw.abs().sum():.2f}")
 
+    # P7 predicted-vs-realized risk calibration (research/backlog/risk.md): rolling, causal
+    # refit of the same risk model against the momentum book above, ratio should hover ~1.0.
+    from typing import cast
+
+    from quant.risk.calibration import calibration_summary, predicted_vs_realized
+
+    calib_window = 21
+    calib = predicted_vs_realized(
+        returns, exposures, neutral, window=calib_window, min_train=252, method=fit
+    )
+    calib_summary = calibration_summary(calib)
+    n_periods = cast("int", calib_summary["n_periods"])
+    click.echo("\npredicted-vs-realized risk calibration (rolling, causal refit):")
+    if n_periods == 0:
+        click.echo("  not enough history for a rolling calibration check")
+    else:
+        median_ratio = cast("float", calib_summary["median_ratio"])
+        n_outside = cast("int", calib_summary["n_outside_band"])
+        frac_outside = cast("float", calib_summary["frac_outside_band"])
+        lo_band, hi_band = cast("tuple[float, float]", calib_summary["band"])
+        click.echo(
+            f"  {n_periods} rolling {calib_window}-bar periods, median ratio "
+            f"(realized/predicted vol) = {median_ratio:.2f}"
+        )
+        click.echo(
+            f"  {n_outside}/{n_periods} periods outside [{lo_band:.1f}, {hi_band:.1f}] band "
+            f"({frac_outside:.1%}) — systematic drift flags a miscalibrated / "
+            "missing-factor risk model"
+        )
+
 
 @cli.command("macro")
 @click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
