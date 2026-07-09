@@ -43,6 +43,7 @@ def style_exposures(
     vol_window: int = 60,
     beta_window: int = 252,
     liquidity_window: int = 60,
+    market_intercept: bool = False,
 ) -> dict[str, pd.DataFrame]:
     """Build causal, (optionally) z-scored style exposures from a close panel.
 
@@ -53,10 +54,19 @@ def style_exposures(
             mean return.
         standardize: cross-sectionally z-score each exposure per date (default True). Pass
             False to get the raw factor values (useful for inspection / tests).
+        market_intercept: add a ``"market"`` exposure column that is exactly ``1.0`` for every
+            name on every date (default False, backward compatible). This is a common level,
+            not a style spread, so it is never cross-sectionally z-scored (a constant row has
+            zero cross-sectional std — z-scoring would divide by zero); it is appended after
+            standardization regardless of the ``standardize`` flag. In the factor-model
+            regression it acts as a market intercept, absorbing the day's common up/down move
+            into its own factor instead of leaking it into every name's ``specific`` residual
+            (the failure mode on broad up/down days with no level term in the design matrix).
 
     Returns:
         ``{factor_name: (dates x names)}`` — ``momentum``, ``short_reversal``, ``volatility``,
-        ``beta`` and, when ``volume`` is given, ``liquidity``.
+        ``beta``, when ``volume`` is given ``liquidity``, and when ``market_intercept`` is
+        True, ``market`` (constant 1.0).
     """
     returns = close.pct_change(fill_method=None)
     mkt = returns.mean(axis=1) if market is None else market.reindex(returns.index)
@@ -71,9 +81,11 @@ def style_exposures(
         dv = dollar_volume(close, volume).rolling(liquidity_window).mean()
         raw["liquidity"] = np.log(dv.where(dv > 0))
 
-    if not standardize:
-        return raw
-    return {name: cs_zscore(panel) for name, panel in raw.items()}
+    out = raw if not standardize else {name: cs_zscore(panel) for name, panel in raw.items()}
+    if market_intercept:
+        out = dict(out)
+        out["market"] = pd.DataFrame(1.0, index=close.index, columns=close.columns)
+    return out
 
 
 def sector_dummies(

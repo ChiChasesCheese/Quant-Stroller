@@ -107,6 +107,60 @@ def test_sector_dummies_are_one_hot() -> None:
     assert dummies["sector_tech"]["N02"].iloc[0] == 0.0
 
 
+def test_market_intercept_off_by_default_is_byte_identical() -> None:
+    close, volume = _prices(seed=9)
+    baseline = style_exposures(close, volume=volume)
+    explicit_off = style_exposures(close, volume=volume, market_intercept=False)
+    assert set(baseline) == {"momentum", "short_reversal", "volatility", "beta", "liquidity"}
+    assert set(explicit_off) == set(baseline)
+    for key in baseline:
+        pd.testing.assert_frame_equal(explicit_off[key], baseline[key], check_names=False)
+
+
+def test_market_intercept_adds_constant_one_column() -> None:
+    close, volume = _prices(seed=10)
+    ex = style_exposures(close, volume=volume, market_intercept=True)
+    assert "market" in ex
+    market = ex["market"]
+    assert market.shape == close.shape
+    assert (market.index == close.index).all()
+    assert (market.columns == close.columns).all()
+    assert (market.to_numpy() == 1.0).all()
+
+
+def test_market_intercept_does_not_perturb_other_exposures() -> None:
+    close, volume = _prices(seed=11)
+    without = style_exposures(close, volume=volume)
+    with_intercept = style_exposures(close, volume=volume, market_intercept=True)
+    for key in without:
+        pd.testing.assert_frame_equal(with_intercept[key], without[key], check_names=False)
+    assert set(with_intercept) == set(without) | {"market"}
+
+
+def test_market_intercept_raw_also_constant_one_unstandardized() -> None:
+    close, _ = _prices(seed=12)
+    ex = style_exposures(close, standardize=False, market_intercept=True)
+    assert (ex["market"].to_numpy() == 1.0).all()
+
+
+def test_market_intercept_composes_with_factor_model_fit() -> None:
+    from quant.risk import FactorModel
+
+    close, volume = _prices(seed=13)
+    ex = style_exposures(close, volume=volume, market_intercept=True)
+    returns = close.pct_change(fill_method=None)
+    fm = FactorModel.fit(returns, ex)
+    assert list(fm.factor_cov.index) == list(ex)
+    assert "market" in fm.factor_cov.index
+    # a non-degenerate covariance: finite, symmetric, and the market row/col has some variance.
+    cov = fm.factor_cov.to_numpy()
+    assert np.isfinite(cov).all()
+    np.testing.assert_allclose(cov, cov.T, atol=1e-10)
+    assert fm.factor_cov.loc["market", "market"] > 0.0
+    # factor returns were estimated for at least some dates (regression didn't degenerate).
+    assert fm.factor_returns["market"].notna().sum() > 0
+
+
 def test_style_exposures_feed_factor_model_and_neutralize() -> None:
     from quant.risk import FactorModel, factor_neutralize
 
