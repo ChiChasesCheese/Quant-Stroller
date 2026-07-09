@@ -1,0 +1,51 @@
+# research/ 结构标准 —— 代码 / 数据 / 文档 三区
+
+`research/` 是**文件夹**(仓库根下的研究工作区),不是分支。它是 main 的一等公民:
+研究的代码、数据、文档都在这里扩充,只要守住本页的分区与写入纪律。
+
+## 三区划分
+
+### 代码区(`research/*.py`,扁平)
+
+可复跑的研究脚本:battery / sweep / probe / e2e / factory。命名 `<方向>_<类型>.py`
+(如 `library_battery.py`、`alpha2026_sweep.py`、`cn_pead_zz1000_e2e.py`)。
+
+硬要求:**幂等**(ledger 按 exp_id 去重,重跑只补漏)、docstring 自带用法与诚实
+n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编排)。
+分层纪律由 `tests/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
+
+### 数据区(子目录,机器写入)
+
+| 目录 | 内容 | 写入者 | git |
+|---|---|---|---|
+| `ledger/` | 实验判决 parquet(exp_id 一文件,append-only) | battery/sweep 脚本 | **committed**(gitignore 白名单) |
+| `insights/` | 每日 Scout 洞见 `YYYY-MM-DD.json`(六档方法论,按标题幂等) | `quant insights` CLI / cloud routine / `post_insight` | **committed** |
+| `vault/` | 因子对象 showcase(quant.vault 的 git 切片) | qlib lab / battery | **committed**(工作对象留 `/artifacts/`,ignored) |
+| `paper_track/` | 部署线 reconcile 摘要 + 目标持仓 | paper-track 环 | committed(equity.csv 可再生,ignored) |
+| 根下 `*.json` | 种子/候选(`alpha2026_candidates.json`、`alpha_seeds_*.json`) | scout 蒸馏轮 | committed(catalog 自动收录) |
+| `logs/`、`data_cache/` | 本地运行产物 | 各脚本 | **不提交** |
+
+### 文档区(`research/*.md` + `meta/` + `rejected/`)
+
+战役/轮次报告(`factor_catalog_campaign.md`、`alpha_zoo_cn.md`、`alpha2026_report.md`)、
+`BACKLOG.md`(跨轮记忆,票据与裁决)、`meta/`(方法反思)、`rejected/`(已证否方向的
+死亡证明)。文档站从 `docs/` 构建;research 文档以代码路径形式被引用,不进 mkdocs nav。
+
+## 写入纪律(谁能写哪、走 PR 还是直推)
+
+- **数据区 = 可直推 main**(用户裁定 2026-07-09):小文本、幂等、不会破 CI 的机器归档
+  (insights JSON、ledger parquet、种子 JSON)由 routine/脚本直接 commit 到 main——
+  带 `git pull --rebase` 重试护栏,绝不 force-push,commit 只含数据区文件。
+  cloud routine `daily-scout-insights`(每日 01:30 UTC)即此模式。
+- **代码区 + 文档区 = 走 PR**:分支 → CI 全绿 → rebase-merge(线性历史);
+  docs-only / research-md-only 的 PR 按 CLAUDE.md 惯例可由发起 agent 自合。
+- **二进制不进 git**(parquet 两个白名单目录除外);大对象留 fornax `~/workspace/zc/quant/artifacts`。
+- 多 session 并发:动手前 `git fetch` + 查 BACKLOG 认领;数据区按文件名天然不相交
+  (exp_id / 日期一文件),这是允许直推的结构前提。
+
+## 扩充 main 的原则
+
+研究产物尽量落 main(而非留在分支/本地):判决进 ledger、对象进 vault、洞见进
+insights、结论进 md——**每一铲都有归档**,任何 session/前端从 main 就能看到全量
+研究状态。唯一例外:探索中的半成品轮次(带临时 ledger 的实验分支)按惯例不落 main,
+收敛后以判决+报告的形式落。
