@@ -11,6 +11,7 @@ CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所�
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -38,21 +39,63 @@ def _cell(v: object, limit: int = 90) -> str:
 
 # ------------------------------------------------------------------ backlog
 
+# 2026-07-09 起 research/BACKLOG.md 是索引,正文按模块拆到 research/backlog/*.md
+# (研究选题 vs 工程 backlog vs 只读历史三类,见 research/backlog/README.md)。这里把
+# 索引 + 全部模块文件拼成一个合并页——单页浏览仍是最省心的读法,拆分只为方便单 session
+# 只打开自己关心的那个源文件,不代表文档站也要拆成十个 nav 条目。
+_BACKLOG_MODULE_ORDER = (
+    "strategy-research",
+    "deployment",
+    "risk",
+    "data",
+    "experiment",
+    "web",
+    "portfolio",
+    "done-and-rejected",
+    "archive",
+)
+# 这些是 research/backlog/ 下的已知文件名——用来把"这些文件互相引用彼此"的链接
+# 精确识别出来并 defang 成纯文本(合并单页后,这类链接没有真实落点,留着会在
+# mkdocs --strict 下报坏链接)。docs/ 真实页面的链接不受影响,后面单独处理。相对前缀
+# 可能是 `../`(backlog/*.md 互相引用、或指回 research/BACKLOG.md)或 `backlog/`
+# (research/BACKLOG.md 指向 backlog/*.md)——两种都要认得。
+_BACKLOG_INTERNAL_NAMES = "|".join(("README", "BACKLOG", *_BACKLOG_MODULE_ORDER))
+_BACKLOG_INTERNAL_LINK = re.compile(
+    rf"\[([^\]]+)\]\((?:\.\./|backlog/)*(?:{_BACKLOG_INTERNAL_NAMES})\.md(?:#[^)]*)?\)"
+)
+
+
+def _defang_internal_backlog_links(body: str) -> str:
+    def _replace(m: re.Match[str]) -> str:
+        href = m.group(0).split("](", 1)[1][:-1]
+        return f"`{href}`"
+
+    return _BACKLOG_INTERNAL_LINK.sub(_replace, body)
+
 
 def _gen_backlog() -> str:
-    src = _ROOT / "research" / "BACKLOG.md"
-    if not src.exists():
+    index_path = _ROOT / "research" / "BACKLOG.md"
+    backlog_dir = _ROOT / "research" / "backlog"
+    if not index_path.exists():
         return "# Backlog\n\n(research/BACKLOG.md 不存在)\n"
-    body = src.read_text(encoding="utf-8")
-    # BACKLOG 里的相对链接是为 GitHub 阅读写的(../docs/...);站内本页在 live/ 下,
-    # ../docs/ -> ../ 恰好落回 docs 根。
-    body = body.replace("](../docs/", "](../")
-    banner = (
-        "> ⚙️ **自动纳入页**:本页在构建时直接取自 `research/BACKLOG.md`——跨轮记忆的\n"
-        "> **原始工作笔记**(routine 与 agent 轮每轮回写),不是策展文档;读法先看各模块\n"
-        "> 历史裁决再看 TODO。\n\n"
-    )
-    return banner + body
+
+    parts = [
+        "> ⚙️ **自动纳入页**:本页在构建时拼接 `research/BACKLOG.md`(索引)+ "
+        "`research/backlog/*.md`(按模块拆分的正文)——跨轮记忆的**原始工作笔记**"
+        "(routine 与 agent 轮每轮回写),不是策展文档。单 session 只关心某个模块时,"
+        "直接开对应源文件比翻这个合并页快。\n",
+        _defang_internal_backlog_links(index_path.read_text(encoding="utf-8")),
+    ]
+    for name in _BACKLOG_MODULE_ORDER:
+        p = backlog_dir / f"{name}.md"
+        if not p.exists():
+            continue
+        body = _defang_internal_backlog_links(p.read_text(encoding="utf-8"))
+        # research/backlog/*.md 比 research/*.md 深一层,docs 链接是 ../../docs/;
+        # 合并页仍在 live/ 下(一层深),转换目标和旧单文件版一致。
+        body = body.replace("](../../docs/", "](../")
+        parts.append(f"\n---\n\n{body}")
+    return "\n".join(parts)
 
 
 # ------------------------------------------------------------------ insights

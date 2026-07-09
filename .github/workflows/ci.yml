@@ -55,6 +55,47 @@ jobs:
       - name: Pytest
         run: uv run pytest -q
 
+  strategy-ledger-reminder:
+    name: strategy PR ledger reminder (advisory, never blocks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Classify diff (scripts/check_strategy_ledger.py — pure stdlib, no uv sync needed)
+        id: check
+        run: |
+          python3 scripts/check_strategy_ledger.py --base "origin/${{ github.base_ref }}" > /tmp/out.txt
+          head -1 /tmp/out.txt >> "$GITHUB_OUTPUT"  # first line is literally "FLAG=true"/"FLAG=false"
+          tail -n +2 /tmp/out.txt > /tmp/msg.txt
+
+      - name: Upsert advisory PR comment (create/update/resolve, never spam)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          MARKER: "<!-- strategy-ledger-reminder -->"
+        run: |
+          EXISTING_ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1)
+          if [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+            BODY="$MARKER
+          ⚠️ **策略/因子改动未见新增 ledger 判决** —— $(cat /tmp/msg.txt)"
+          else
+            BODY="$MARKER
+          ✅ 无策略改动缺 ledger 佐证的信号(或本 PR 未涉及策略/因子代码)。"
+          fi
+          if [ -n "$EXISTING_ID" ]; then
+            gh api "repos/${{ github.repository }}/issues/comments/$EXISTING_ID" -X PATCH -f body="$BODY" >/dev/null
+          elif [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+            gh pr comment "$PR" --body "$BODY"
+          fi
+
   qlib-lab:
     name: qlib lab (isolated env)
     runs-on: ubuntu-latest

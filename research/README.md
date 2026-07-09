@@ -35,7 +35,8 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 ### 文档区(`research/*.md` + `meta/` + `rejected/`)
 
 战役/轮次报告(`factor_catalog_campaign.md`、`alpha_zoo_cn.md`、`alpha2026_report.md`)、
-`BACKLOG.md`(跨轮记忆,票据与裁决)、`meta/`(方法反思)、`rejected/`(已证否方向的
+`BACKLOG.md`(跨轮记忆索引,2026-07-09 起正文按模块拆到 `backlog/` 子目录,见
+`backlog/README.md`)、`meta/`(方法反思)、`rejected/`(已证否方向的
 死亡证明)。文档站从 `docs/` 构建;research 文档以代码路径形式被引用,不进 mkdocs nav。
 
 ## 写入纪律(谁能写哪、走 PR 还是直推)
