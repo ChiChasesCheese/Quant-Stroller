@@ -63,9 +63,13 @@ def factor_lab(
 ) -> dict[str, object]:
     """The F1/F3/F4/F5 story on one close panel, packaged for rendering.
 
-    Returns ``factor_names``, ``factor_cov`` (for a heatmap), ``attribution_cum`` (cumulative
-    total/factor/specific PnL series), ``summary`` (incl. ``factor_share``), ``by_factor``
-    (cumulative per-factor PnL), ``deployability`` + ``decay_gate``, and ``transient``.
+    Returns ``factor_names``, ``factor_cov`` (for a heatmap) + ``factor_corr`` (the same
+    matrix normalized to a correlation, diagonal == 1 — the more readable heatmap default),
+    ``attribution_cum`` (cumulative total/factor/specific PnL series, neutralized book) +
+    ``attribution_cum_raw`` (same decomposition on the raw, non-neutralized book — a
+    "neutralization off" teaching toggle), ``summary`` (incl. ``factor_share``), ``by_factor``
+    + ``by_factor_raw`` (cumulative per-factor PnL, neutral vs. raw), ``deployability`` +
+    ``decay_gate``, and ``transient``.
     """
     returns = close.pct_change(fill_method=None)
     exposures = style_exposures(close, volume=volume)
@@ -83,6 +87,25 @@ def factor_lab(
         }
     )
 
+    # raw (non-neutralized) attribution: same F3 decomposition on the un-neutralized momentum
+    # book, so a "neutralization off" toggle can show the factor line actually move (teaching
+    # aid for research/backlog/risk.md's P2 dashboard ticket).
+    attr_raw = attribute_pnl(book, returns, fm)
+    attribution_cum_raw = pd.DataFrame(
+        {
+            "total": attr_raw.total.cumsum(),
+            "factor": attr_raw.factor.cumsum(),
+            "specific": attr_raw.specific.cumsum(),
+        }
+    )
+
+    # correlation matrix derived from the factor covariance, for a more readable heatmap
+    # default (diagonal == 1 vs. raw variances sitting on the diagonal).
+    std = np.sqrt(np.diag(fm.factor_cov.to_numpy()))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        corr = fm.factor_cov.to_numpy() / np.outer(std, std)
+    factor_corr = pd.DataFrame(corr, index=fm.factor_cov.index, columns=fm.factor_cov.columns)
+
     bundle: dict[str, pd.DataFrame] = {"close": close}
     if volume is not None:
         bundle["volume"] = volume
@@ -99,8 +122,11 @@ def factor_lab(
     return {
         "factor_names": fm.factor_names,
         "factor_cov": fm.factor_cov,
+        "factor_corr": factor_corr,
         "attribution_cum": attribution_cum,
+        "attribution_cum_raw": attribution_cum_raw,
         "by_factor": attr.by_factor.cumsum(),
+        "by_factor_raw": attr_raw.by_factor.cumsum(),
         "summary": attr.summary(),
         "deployability": dep,
         "decay_gate": decay_gate(book_ret).severity.value,

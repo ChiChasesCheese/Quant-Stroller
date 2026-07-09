@@ -452,8 +452,11 @@ export interface components {
             /** Decay Gate */
             decay_gate: string;
             attribution_cum: components["schemas"]["SeriesFrame"];
+            attribution_cum_raw: components["schemas"]["SeriesFrame"];
             by_factor: components["schemas"]["SeriesFrame"];
+            by_factor_raw: components["schemas"]["SeriesFrame"];
             factor_cov: components["schemas"]["Heatmap"];
+            factor_corr: components["schemas"]["Heatmap"];
             transient: components["schemas"]["Transient"] | null;
         };
         /** FactorSummary */

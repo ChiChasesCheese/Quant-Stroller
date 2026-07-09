@@ -54,11 +54,20 @@ def build_factor_lab_response(lab: dict[str, object]) -> FactorLabResponse:
         attribution_cum=SeriesFrame.model_validate(
             frame_to_series(cast("pd.DataFrame", lab["attribution_cum"]))
         ),
+        attribution_cum_raw=SeriesFrame.model_validate(
+            frame_to_series(cast("pd.DataFrame", lab["attribution_cum_raw"]))
+        ),
         by_factor=SeriesFrame.model_validate(
             frame_to_series(cast("pd.DataFrame", lab["by_factor"]))
         ),
+        by_factor_raw=SeriesFrame.model_validate(
+            frame_to_series(cast("pd.DataFrame", lab["by_factor_raw"]))
+        ),
         factor_cov=Heatmap.model_validate(
             matrix_to_heatmap(cast("pd.DataFrame", lab["factor_cov"]))
+        ),
+        factor_corr=Heatmap.model_validate(
+            matrix_to_heatmap(cast("pd.DataFrame", lab["factor_corr"]))
         ),
         transient=(
             None

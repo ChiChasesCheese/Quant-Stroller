@@ -5,6 +5,7 @@ import { Heatmap } from "../../components/Heatmap";
 import { MetricCard } from "../../components/MetricCard";
 import { ParamControls } from "../../components/ParamControls";
 import { TimeSeriesChart } from "../../components/TimeSeriesChart";
+import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
 const pct = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(1)}%`);
@@ -12,9 +13,15 @@ const pct = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(1)}
 const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
 const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
 
+type HeatmapView = "corr" | "cov";
+
 export function FactorLabPage() {
   const [fit, setFit] = useState<Fit>("ols");
   const [lookback, setLookback] = useState(252);
+  // 默认相关系数(对角=1,更可读);可切回原始协方差。
+  const [heatmapView, setHeatmapView] = useState<HeatmapView>("corr");
+  // 中性化 on/off 教学对照:off 时看原始(未中性化)动量 book 的归因——factor 线才会动起来。
+  const [neutralized, setNeutralized] = useState(true);
   const { data, isLoading, isError } = useQuery(factorLabQueryOptions({ fit, lookback }));
 
   return (
@@ -51,31 +58,75 @@ export function FactorLabPage() {
           </div>
 
           <Card className={SECTION_CARD}>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
               <CardTitle className={SECTION_TITLE}>
                 累计 PnL 归因:total = factor + specific
+                {!neutralized && (
+                  <span className="ml-1 text-stripe-gray">(中性化 off,原始 book)</span>
+                )}
               </CardTitle>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={neutralized ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setNeutralized(true)}
+                >
+                  中性化 on
+                </Button>
+                <Button
+                  variant={!neutralized ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setNeutralized(false)}
+                >
+                  中性化 off
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
-              <TimeSeriesChart frame={data.attribution_cum} />
+              <TimeSeriesChart
+                frame={neutralized ? data.attribution_cum : data.attribution_cum_raw}
+              />
             </CardContent>
           </Card>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className={SECTION_CARD}>
               <CardHeader>
-                <CardTitle className={SECTION_TITLE}>每因子累计 PnL</CardTitle>
+                <CardTitle className={SECTION_TITLE}>
+                  每因子累计 PnL{!neutralized && "(中性化 off)"}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <TimeSeriesChart frame={data.by_factor} />
+                <TimeSeriesChart frame={neutralized ? data.by_factor : data.by_factor_raw} />
               </CardContent>
             </Card>
             <Card className={SECTION_CARD}>
-              <CardHeader>
-                <CardTitle className={SECTION_TITLE}>因子协方差 F</CardTitle>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle className={SECTION_TITLE}>
+                  因子{heatmapView === "corr" ? "相关系数" : "协方差 F"}
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={heatmapView === "corr" ? "secondary" : "outline"}
+                    size="sm"
+                    onClick={() => setHeatmapView("corr")}
+                  >
+                    相关系数
+                  </Button>
+                  <Button
+                    variant={heatmapView === "cov" ? "secondary" : "outline"}
+                    size="sm"
+                    onClick={() => setHeatmapView("cov")}
+                  >
+                    协方差
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="overflow-x-auto">
-                <Heatmap labels={data.factor_cov.labels} matrix={data.factor_cov.matrix} />
+                <Heatmap
+                  labels={heatmapView === "corr" ? data.factor_corr.labels : data.factor_cov.labels}
+                  matrix={heatmapView === "corr" ? data.factor_corr.matrix : data.factor_cov.matrix}
+                />
               </CardContent>
             </Card>
           </div>

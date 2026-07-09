@@ -224,6 +224,9 @@ class FactorLabResponse(BaseModel):
     deployability: Deployability
     decay_gate: str
     attribution_cum: SeriesFrame
+    attribution_cum_raw: SeriesFrame
     by_factor: SeriesFrame
+    by_factor_raw: SeriesFrame
     factor_cov: Heatmap
+    factor_corr: Heatmap
     transient: Transient | None
