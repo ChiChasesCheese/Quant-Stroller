@@ -194,9 +194,16 @@
   LLM 多 agent 闭环坐在 qlib 上挖因子)——我们已有 qlib_lab 隔离环境=接入座位现成;其 Validation
   无 DSR/PBO 记账,定位=**提案引擎,我们的闸门当处决法庭**。次级可借:AlphaAgent 的 AST 原创性
   正则(加强 factory 去重/n_trials 记账)、OpenBB MCP(50+ 数据源发现面,隔离接入)。
-  [ ] **RD-Agent(Q) 接入评估票**:qlib_lab 式隔离环境装 rdagent,us_dev bundle 跑通 fin_factor
-  最小 loop(需 LLM key,预算 <\$10/轮),产出因子经 vault→gate_vault_factor 过我们的闸,与
-  factory 同 n_trials 纪律;验收 = 一轮完整「RD-Agent 提案 → 我们闸门判决」进 ledger。
+  [ ] **RD-Agent(Q) 接入评估票(2026-07-09 用户裁定路线)**:**优先结构借用零 key**——Claude Code
+  (订阅驱动)扮演 Synthesis/Implementation 环(LLM 出假设+写因子代码+按判决迭代),提案进
+  vault→gate_vault_factor 与 factory 同 n_trials 纪律;RD-Agent 原生引擎(LiteLLM 后端,需 API
+  key,DeepSeek 最廉 <\$10/轮)仅在要对照「其提案质量 vs Claude 轮」时配一次性 key 跑 qlib_lab
+  隔离评估。定位铁律:任何挖矿 agent = 提案源,判决权在我们闸门。验收 = 一轮完整
+  「agent 提案 → 闸门判决」进 ledger。
+  **数据/论文侦察接入原则(用户裁定)**:OpenBB 走**纯 MCP 连接**(独立进程+协议边界,零 pip
+  耦合;平台 MIT 免费,商业 provider 每源单独 key 按需付,免费源 FRED/SEC/yfinance 零配置);
+  论文工具(URSA/PaperScout 系)是论文原型**不接**,adapter 直接打底层免费 API
+  (Semantic Scholar/OpenAlex)——比 adapter 打项目还薄一层。
 
 ### 📦 模块 · 组合构造/book
 
