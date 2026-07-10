@@ -82,5 +82,27 @@
 - [x] **G10 FX value 真·forward OOS 确认(2026-06-29,DONE)** —— `research/fx_value_forward_oos_e2e.py`(锁参、n_trials=1、不增多重检验)。**裁决:不部署。** 毛 Sharpe 跨期稳定(2004-12 +0.58 / 2013-19 +0.59 / 2020-25 +0.70,**无发表后衰减**),但**后发表窗口(2013-2025)单独过闸 = REJECT**(deflated_sharpe FAIL;Sharpe +0.56 over 13y 太短不够显著)。即边界 full-sample PASS 是靠 2013 前长历史撑的 → forward 单独无法确认。**真·premium 但弱,不是可部署 edge。** 详见 `research/fx_value_forward_oos.md`。
   > 核查(2026-07-08):`research/fx_value_forward_oos_e2e.py`、`research/fx_value_forward_oos.md` 均存在。ledger family `fx_value_forward_oos` 一笔 **REJECT,sharpe 0.5616**——与文中"+0.56"一致。`[x]` 条目原样保留。
 
+#### 预测市场(Polymarket,2026-07-09 新品类;工程票在 data.md,spec/plan 见 docs/superpowers/)
+
+> 定性:价格=隐含概率的 CLOB,可随时平仓(主流盈利=做市/套利/模型定价的**路径交易**,不是持有
+> 到结算);到期强制归 0/1。与既有 alpha 相关性≈0 + 容量长尾恰配 propshop(63% 短期市场无流动性
+> =机构进不来)。费率 2026-03 V2:taker 按品类 75–180bps,**geopolitics 全免=尾部保险腿恰在免费
+> 档**;maker 0+返佣。A股指数市场**不存在**(实测),中国尾部只有台海/中美冲突(隐含 3.85–11.5%)
+> + China GDP 分桶可作间接 overlay 代理;Fed 市场极深但被 CME FedWatch 盯平——优势是无保证金
+> 可及性 + "只买暴露段分布"的数字期权形状,不是便宜。
+
+- [~] **Phase 0 预注册三问(claimed-by polymarket-prd session,2026-07-09;脚本
+  `research/polymarket_phase0.py`,判决规则先写死在 spec §4,跑完回填)**:
+  **Q1** favorite/longshot 费后边际,按品类校准表 + entry=结算前30天,**n_trials=2 预注册**
+  (favorite 侧/longshot 侧,family=`pm_longshot` 进 ledger)——某品类净期望>0 且 bootstrap CI95
+  下界>0 才开策略线,全灭则 alpha 线关闭只留数据层+overlay = __;
+  **Q2** 概率路径 12h 自相关/动量结构(诊断,不出可部署结论)——有 |t|≥3 稳定结构则细数据归档
+  升优先级 = __;
+  **Q3** 尾部保险篮子(台海+China GDP+Fed 意外)滚动保费 vs zz1000 sleeve 回撤月对照(overlay
+  核算,stack=overlay,**验收=组合层 Δ 不是自身 Sharpe**——保险腿预期收益为负是正常的) = __。
+  ⚠️ 纪律:样本主要是 2024-25 零费时代,Q1 必须用 2026 费率表问"今天还活着吗";Wrong-way risk
+  (用离岸 crypto 平台对冲中国尾部,台海场景 USDC/oracle/出入金同时承压)使 Q3 头寸上限永远只能
+  是卫星仓位;规则文本(description 字段)语义风险=买前尽调的一部分。
+
 #### ⚠️ 不要把这两个当 P0（scout 因冷启动误标）
 - **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
