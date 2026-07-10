@@ -217,3 +217,49 @@ Installed 1 package in 1ms
 --- r1 hudson_thames 19:11:08
 {"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 74}
 --- r1 flirting_with_models 19:14:24
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 112}
+--- r1 two_sigma 19:17:39
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 16}
+--- r1 cornell_cfem 19:20:53
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 47}
+--- r1 kevin_davey 19:24:08
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 351}
+--- r1 quantpy 19:27:21
+{"ok": 7, "unavailable": 1, "blocked": 0, "remaining": 79}
+--- r1 citadel_securities 19:30:27
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 93}
+--- r1 patrick_boyle 19:33:38
+{"ok": 6, "unavailable": 2, "blocked": 0, "remaining": 455}
+--- r1 chat_with_traders 19:36:14
+{"ok": 7, "unavailable": 1, "blocked": 0, "remaining": 358}
+--- r1 top_traders_unplugged 19:39:01
+{"ok": 7, "unavailable": 1, "blocked": 0, "remaining": 783}
+--- r1 quantinsti 19:41:48
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 470}
+--- r1 algovibes 19:44:45
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 302}
+--- r1 quantminds 19:47:59
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 266}
+--- r2 janestreet 19:51:14
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 130}
+--- r2 quantopian 19:54:31
+{"ok": 6, "unavailable": 2, "blocked": 0, "remaining": 452}
+--- r2 hudson_thames 19:57:26
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 66}
+--- r2 flirting_with_models 20:00:41
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 104}
+--- r2 two_sigma 20:04:00
+{"ok": 7, "unavailable": 1, "blocked": 0, "remaining": 8}
+--- r2 cornell_cfem 20:07:17
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 39}
+--- r2 kevin_davey 20:10:33
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 343}
+--- r2 quantpy 20:13:52
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 71}
+--- r2 citadel_securities 20:17:09
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 85}
+--- r2 patrick_boyle 20:20:23
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 447}
+--- r2 chat_with_traders 20:23:42
+{"ok": 8, "unavailable": 0, "blocked": 0, "remaining": 350}
+--- r2 top_traders_unplugged 20:27:01
