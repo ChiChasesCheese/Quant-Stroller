@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutResult
 
 
@@ -204,6 +205,30 @@ def daily_digest(date: str, result: ScoutResult) -> list[Insight]:
                 body=(r.description or "")[:400],
                 source=r.url,
                 origin="auto:github",
+            )
+        )
+    return out
+
+
+def video_digest(date: str, videos: list[VideoItem]) -> list[Insight]:
+    """把一批视频元数据(标题+简介)变成当日自动洞见,origin=auto:video。
+
+    与 :func:`daily_digest` 同一分档启发式——视频只是第三条输入源。转录全文的
+    蒸馏是 agent 的活(读 transcript 后走 :func:`post_insight`,origin=curated);
+    这里只做元数据级的粗筛,让高 tier 关键词命中先浮出来。
+    """
+    out: list[Insight] = []
+    for v in videos:
+        cat = classify(v.title, v.description)
+        out.append(
+            Insight(
+                date=date,
+                category=cat,
+                tier=CATEGORIES[cat].tier,
+                title=v.title.strip(),
+                body=(v.description or "")[:400],
+                source=v.url,
+                origin="auto:video",
             )
         )
     return out

@@ -297,6 +297,51 @@ def scout_cmd(
         )
 
 
+@cli.command("scout-video")
+@click.option("--channel", default=None, help="Channel handle (@QuantPy) or URL — list its videos")
+@click.option("--query", default=None, help="YouTube search query (ytsearch)")
+@click.option("--transcript", "video_id", default=None, help="Fetch one video's transcript text")
+@click.option("--limit", default=30, show_default=True, help="Max videos to list")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def scout_video_cmd(
+    channel: str | None,
+    query: str | None,
+    video_id: str | None,
+    limit: int,
+    as_json: bool,
+) -> None:
+    """Video-content scout: channel listings / search / transcripts (YouTube).
+
+    Needs the [video] extra (`uv sync --extra video`). Metadata-only via yt-dlp
+    (never downloads media); transcripts via youtube-transcript-api. Hits
+    www.youtube.com live — allowlist it if the environment is restricted.
+    """
+    import json as _json
+
+    from quant.scout import channel_videos, search_videos, video_transcript
+
+    if video_id is not None:
+        tr = video_transcript(video_id)
+        if as_json:
+            click.echo(_json.dumps(tr.to_dict(), ensure_ascii=False))
+        else:
+            click.echo(f"[{tr.language}{' auto' if tr.is_generated else ''}] {tr.text}")
+        return
+    if channel is not None:
+        videos = channel_videos(channel, limit=limit)
+    elif query is not None:
+        videos = search_videos(query, limit=limit)
+    else:
+        raise click.UsageError("pass one of --channel / --query / --transcript")
+    if as_json:
+        click.echo(_json.dumps([v.to_dict() for v in videos], indent=1, ensure_ascii=False))
+        return
+    for v in videos:
+        views = f"{v.view_count:,}" if v.view_count is not None else "?"
+        dur = f"{v.duration_s // 60}m" if v.duration_s is not None else "?"
+        click.echo(f"[{v.video_id}] {dur:>5} {views:>12} views  {v.title}")
+
+
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

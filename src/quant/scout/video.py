@@ -1,0 +1,185 @@
+"""YouTube video-content scout: channel listings, search, and transcripts.
+
+第三条 scout 源(前两条:arXiv / GitHub)。视频是量化博主经验分享的主要载体,
+文本化后走与论文/仓库相同的洞见分档管线(``insights.video_digest``)。
+
+Open-source deps(optional ``[video]`` extra,主环境不强装):
+
+* **yt-dlp** — 频道视频列表 / 搜索,flat extraction 只拉元数据、绝不下载视频;
+* **youtube-transcript-api** — 字幕/CC 文本(人工或自动生成),无需 API key。
+
+Both are lazy-imported; calling a fetcher without the extra installed raises a
+clear ``ScoutDependencyError`` naming ``uv sync --extra video``. 网络失败沿用
+:class:`~quant.scout.sources.ScoutNetworkError`(命名要 allowlist 的 host)。
+
+Every fetcher accepts an injectable seam (``extract=`` / ``fetch=``) so tests run
+with zero network and without the extra installed — same pattern as the
+``client=`` injection in ``sources.py``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from quant.scout.models import VideoItem, VideoTranscript
+from quant.scout.sources import ScoutNetworkError
+
+#: transcript language preference: English first (four of five seed channels),
+#: then simplified/traditional Chinese variants.
+DEFAULT_TRANSCRIPT_LANGUAGES: tuple[str, ...] = ("en", "zh-Hans", "zh-CN", "zh", "zh-Hant")
+
+_YT = "https://www.youtube.com"
+
+ExtractFn = Callable[[str, dict[str, Any]], dict[str, Any]]
+TranscriptFn = Callable[[str, tuple[str, ...]], VideoTranscript]
+
+
+class ScoutDependencyError(RuntimeError):
+    """The [video] extra isn't installed in this environment."""
+
+
+class TranscriptUnavailableError(RuntimeError):
+    """The video exists but has no fetchable transcript (disabled / no CC)."""
+
+
+def channel_url(channel: str) -> str:
+    """Normalize ``@handle`` / ``handle`` / full URL to the channel's videos tab."""
+    if channel.startswith(("http://", "https://")):
+        return (
+            channel if channel.rstrip("/").endswith("/videos") else f"{channel.rstrip('/')}/videos"
+        )
+    handle = channel if channel.startswith("@") else f"@{channel}"
+    return f"{_YT}/{handle}/videos"
+
+
+def _ytdlp_extract(url: str, opts: dict[str, Any]) -> dict[str, Any]:
+    """Default extractor: yt-dlp flat metadata pull (no download)."""
+    try:
+        import yt_dlp
+    except ImportError as exc:  # pragma: no cover - env-dependent
+        raise ScoutDependencyError(
+            "yt-dlp is not installed; run `uv sync --extra video` to enable the video scout."
+        ) from exc
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except yt_dlp.utils.DownloadError as exc:  # pragma: no cover - network-dependent
+        raise ScoutNetworkError(
+            f"could not reach www.youtube.com for {url!r}: {exc}. If running in a "
+            "restricted sandbox, add 'www.youtube.com' to the network allowlist."
+        ) from exc
+    return dict(info or {})
+
+
+def _flat_opts(limit: int | None) -> dict[str, Any]:
+    opts: dict[str, Any] = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": "in_playlist",
+        "skip_download": True,
+    }
+    if limit is not None:
+        opts["playlistend"] = int(limit)
+    return opts
+
+
+def _parse_entries(info: dict[str, Any]) -> list[VideoItem]:
+    channel = str(info.get("channel") or info.get("uploader") or "")
+    channel_id = str(info.get("channel_id") or "")
+    items: list[VideoItem] = []
+    for e in info.get("entries") or []:
+        if not e:
+            continue
+        vid = str(e.get("id") or "")
+        dur = e.get("duration")
+        views = e.get("view_count")
+        items.append(
+            VideoItem(
+                video_id=vid,
+                title=str(e.get("title") or ""),
+                url=str(e.get("url") or f"{_YT}/watch?v={vid}"),
+                channel=str(e.get("channel") or channel),
+                channel_id=str(e.get("channel_id") or channel_id),
+                duration_s=int(dur) if dur is not None else None,
+                view_count=int(views) if views is not None else None,
+                description=str(e.get("description") or ""),
+            )
+        )
+    return items
+
+
+def channel_videos(
+    channel: str,
+    *,
+    limit: int | None = None,
+    extract: ExtractFn | None = None,
+) -> list[VideoItem]:
+    """List a channel's videos (newest first), metadata only.
+
+    ``channel`` accepts ``@handle``, a bare handle, or a full channel URL.
+    """
+    fn = extract or _ytdlp_extract
+    info = fn(channel_url(channel), _flat_opts(limit))
+    return _parse_entries(info)
+
+
+def search_videos(
+    query: str,
+    *,
+    limit: int = 20,
+    extract: ExtractFn | None = None,
+) -> list[VideoItem]:
+    """YouTube search via yt-dlp's ``ytsearchN:`` pseudo-URL (no API key)."""
+    if limit <= 0:
+        return []
+    fn = extract or _ytdlp_extract
+    info = fn(f"ytsearch{int(limit)}:{query}", _flat_opts(None))
+    return _parse_entries(info)
+
+
+def _api_fetch_transcript(video_id: str, languages: tuple[str, ...]) -> VideoTranscript:
+    """Default transcript fetcher via youtube-transcript-api."""
+    try:
+        from youtube_transcript_api import (
+            NoTranscriptFound,
+            TranscriptsDisabled,
+            VideoUnavailable,
+            YouTubeTranscriptApi,
+        )
+        from youtube_transcript_api._errors import CouldNotRetrieveTranscript
+    except ImportError as exc:  # pragma: no cover - env-dependent
+        raise ScoutDependencyError(
+            "youtube-transcript-api is not installed; run `uv sync --extra video`."
+        ) from exc
+    try:
+        fetched = YouTubeTranscriptApi().fetch(video_id, languages=list(languages))
+    except (NoTranscriptFound, TranscriptsDisabled, VideoUnavailable) as exc:
+        raise TranscriptUnavailableError(f"no transcript for {video_id}: {exc}") from exc
+    except CouldNotRetrieveTranscript as exc:  # network / block — allowlist hint
+        raise ScoutNetworkError(
+            f"could not fetch transcript for {video_id}: {exc}. If running in a "
+            "restricted sandbox, add 'www.youtube.com' to the network allowlist."
+        ) from exc
+    text = " ".join(s.text.strip() for s in fetched.snippets if s.text.strip())
+    return VideoTranscript(
+        video_id=video_id,
+        language=str(fetched.language_code),
+        is_generated=bool(fetched.is_generated),
+        text=text,
+    )
+
+
+def video_transcript(
+    video_id: str,
+    *,
+    languages: Sequence[str] = DEFAULT_TRANSCRIPT_LANGUAGES,
+    fetch: TranscriptFn | None = None,
+) -> VideoTranscript:
+    """Fetch one video's transcript text, preferring ``languages`` in order.
+
+    Raises :class:`TranscriptUnavailableError` when the video has no fetchable
+    transcript — callers harvesting a whole channel should catch it and skip.
+    """
+    fn = fetch or _api_fetch_transcript
+    return fn(video_id, tuple(languages))
