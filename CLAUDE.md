@@ -67,6 +67,13 @@ uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
 
+# Video-content scout (YouTube; [video] extra: yt-dlp metadata-only + youtube-transcript-api)
+uv sync --extra video
+uv run quant scout-video --channel @QuantPy --json     # full channel listing (no media download)
+uv run quant scout-video --query "walk forward optimization" --limit 10
+uv run quant scout-video --transcript VIDEO_ID          # subtitle/CC full text
+# pipeline 采集→分档→蒸馏→落地(experiment / backlog / insight)见 research/video_scout/README.md
+
 # qlib alpha lab — ISOLATED env (qlib_lab/ has its own pyproject + uv.lock; the main
 # env never installs pyqlib). qlib proposes factors at scale, our gates dispose.
 cd qlib_lab && uv sync --extra dev             # separate venv; quant installed editable
@@ -78,7 +85,7 @@ uv run qlab list                               # mined factors now in the vault
 # fornax: scripts/fornax_qlib_setup (one-shot env+roots), then scripts/fornax-qlab '<cmd>'
 ```
 
-`quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source).
+`quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source). The third source is **video** (`quant.scout.video`, `[video]` extra): `channel_videos`/`search_videos` (yt-dlp flat extraction, metadata only) + `video_transcript` (subtitle/CC text); `insights.video_digest` triages titles into the same six-tier store (origin=`auto:video`), and `quant.scout.backlog.append_backlog_entry` is the idempotent "missing data/feature → research/backlog/<module>.md" exit — the full harvest→digest→distill→route loop is documented in `research/video_scout/README.md` (five seed channels archived under `research/video_scout/data/`; Douyin feasibility: `douyin-feasibility.md`, verdict = Evil0ctal API + FunASR, 2-4 person-days).
 
 Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken has non-standard symbols). Override per-call with `--exchange`.
 

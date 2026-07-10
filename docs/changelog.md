@@ -57,6 +57,31 @@
   (research 数据区,可直推 main)。CN 侧带真 size 暴露(jqdata `market_cap`,PIT)与换手率
   liquidity 替代;书按市场结构分(US L/S,CN long-only)。US 基线冒烟与 web 报告逐位一致;
   **闭环发现**:含市场截距的模型上 F5 瞬态探测 OOS 解释力 45.7% → **4.55%**(抓漏→修复→复检收口)。
+## 2026-07-10 · Scout 第三源:视频内容管线(YouTube)+ ledger 市场分段
+
+**新增**
+
+- **视频内容 scout**:`quant.scout.video`(optional `[video]` extra:yt-dlp 元数据 flat 抽取
+  + youtube-transcript-api 字幕全文,绝不下载媒体)——`channel_videos` / `search_videos` /
+  `video_transcript`,CLI `quant scout-video`;`insights.video_digest` 把标题+简介按既有六档
+  tier 分档(origin=`auto:video`),与 arXiv/GitHub 洞见同库同页。采集→分档→蒸馏→落地的
+  完整管线与分工见 `research/video_scout/README.md`。种子五频道(QuantPy/QuantInsti/
+  Patrick Boyle/Algovibes/Kevin Davey,共 1702 条视频)全量元数据归档于
+  `research/video_scout/data/`,每频道中文调研文档(类别盘点/精选深读/可用点路由)同目录。
+- **Scout→backlog 自动落账**:`quant.scout.backlog.append_backlog_entry` —— 蒸馏出「缺数据/
+  缺特性」时幂等追加到 `research/backlog/<module>.md` 的「Scout 视频线索」小节(按标题去重),
+  首批 7 条真实线索已落账(期权链数据轴/Polymarket/micro 期货/incubation 第三闸等)。
+- **抖音源可行性调研**:`research/video_scout/douyin-feasibility.md` —— 判决:可行,
+  Evil0ctal API + FunASR/Paraformer(中文 CER ~10%,CPU 25x 实时)双层架构,2–4 人日,
+  反爬层(a_bogus+cookie)是唯一脆弱点,设计成 graceful-degrade 不阻塞主流程。
+
+**变更**
+
+- **ledger/scoreboard 市场分段**:market 升为记分板一等维度——`scoreboard()` 恒出 `market` 列,
+  排序 (stack, market, sharpe),同层内按市场分块阅读;legacy 空行按**无歧义前缀**回填
+  (`infer_market`:fx_/crypto_/dc_fx/dc_crypto),其余留空不瞎猜(错标比空白毒)。判决
+  不跨市场外推;「先测哪个市场」的依据(数据可得性 x 容量庇护)注释在
+  `src/quant/experiment/ledger.py`。
 
 ## 2026-07-09 · 风险层扩充:市场截距暴露(F1)+ 预测/实现波动校准(P7)+ 差分 look-ahead 审计工具
 

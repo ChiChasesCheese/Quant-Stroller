@@ -1,0 +1,922 @@
+[
+ {
+  "video_id": "zyaY899762Y",
+  "title": "QuantPy is staying QuantPy",
+  "url": "https://www.youtube.com/watch?v=zyaY899762Y",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 472,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "PqGn3KvekFI",
+  "title": "Channel Update: QuantPy & ThetaData",
+  "url": "https://www.youtube.com/watch?v=PqGn3KvekFI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 200,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "_rizPYGElQ4",
+  "title": "From Black Holes to Black-Scholes",
+  "url": "https://www.youtube.com/watch?v=_rizPYGElQ4",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 4239,
+  "view_count": 22000,
+  "description": ""
+ },
+ {
+  "video_id": "yp2sLDFnJ8c",
+  "title": "OpenAI & Python: The Ultimate Twitter Automation Guide",
+  "url": "https://www.youtube.com/watch?v=yp2sLDFnJ8c",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 2386,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "7UY6Yg53R2Q",
+  "title": "A 20-Year Veteran Reveals the World of Options Market Making",
+  "url": "https://www.youtube.com/watch?v=7UY6Yg53R2Q",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 3149,
+  "view_count": 104000,
+  "description": ""
+ },
+ {
+  "video_id": "aazoO0Db-MI",
+  "title": "Is your Sharpe Ratio is Lying to you? Use this instead",
+  "url": "https://www.youtube.com/watch?v=aazoO0Db-MI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1446,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "hwKWjsMUEoE",
+  "title": "You will need to be the kind of person who loves to solve problems · Octavio Baraldo Queijeiro",
+  "url": "https://www.youtube.com/watch?v=hwKWjsMUEoE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 2758,
+  "view_count": 15000,
+  "description": ""
+ },
+ {
+  "video_id": "fY1rtV6qgoo",
+  "title": "Stop making investment decisions using this metric!",
+  "url": "https://www.youtube.com/watch?v=fY1rtV6qgoo",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1187,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "OF230bS6yo8",
+  "title": "Inferring the Aggressor using Options Data",
+  "url": "https://www.youtube.com/watch?v=OF230bS6yo8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1554,
+  "view_count": 14000,
+  "description": ""
+ },
+ {
+  "video_id": "Hrs9CWb92_g",
+  "title": "Real-Time Streaming of Every Option Trade",
+  "url": "https://www.youtube.com/watch?v=Hrs9CWb92_g",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 940,
+  "view_count": 26000,
+  "description": ""
+ },
+ {
+  "video_id": "Zj9pwqV5MDY",
+  "title": "Machine Learning in Finance Course",
+  "url": "https://www.youtube.com/watch?v=Zj9pwqV5MDY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 107,
+  "view_count": 18000,
+  "description": ""
+ },
+ {
+  "video_id": "ZrXM0KizUsM",
+  "title": "Historical vs Implied Volatility with 10yrs Options Data",
+  "url": "https://www.youtube.com/watch?v=ZrXM0KizUsM",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1878,
+  "view_count": 23000,
+  "description": ""
+ },
+ {
+  "video_id": "aMgWz2dWyIE",
+  "title": "Risk Neutral Pricing of Weather Derivatives",
+  "url": "https://www.youtube.com/watch?v=aMgWz2dWyIE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1634,
+  "view_count": 8700,
+  "description": ""
+ },
+ {
+  "video_id": "b7gP1UW8zzE",
+  "title": "Can You Compare Intraday Volatility Surfaces?",
+  "url": "https://www.youtube.com/watch?v=b7gP1UW8zzE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1467,
+  "view_count": 19000,
+  "description": ""
+ },
+ {
+  "video_id": "fyNi_7vLMvM",
+  "title": "Monte Carlo Simulation of Temperature for Weather Derivative Pricing",
+  "url": "https://www.youtube.com/watch?v=fyNi_7vLMvM",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1004,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "Kjpf4cvfsC0",
+  "title": "Time Varying Volatility Models for Stochastic Finance | Weather Derivatives",
+  "url": "https://www.youtube.com/watch?v=Kjpf4cvfsC0",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1193,
+  "view_count": 12000,
+  "description": ""
+ },
+ {
+  "video_id": "wMt4ASknkX8",
+  "title": "Modifying the Ornstein-Uhlenbeck process | A practical application of stochastic calculus for Quants",
+  "url": "https://www.youtube.com/watch?v=wMt4ASknkX8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1145,
+  "view_count": 22000,
+  "description": ""
+ },
+ {
+  "video_id": "sa7E9qUHYXw",
+  "title": "Detrending and deseasonalizing data with fourier series",
+  "url": "https://www.youtube.com/watch?v=sa7E9qUHYXw",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 736,
+  "view_count": 30000,
+  "description": ""
+ },
+ {
+  "video_id": "4zV-ZyQHl7s",
+  "title": "Statistical Analysis of Temperature Data | Time Series Analysis in Python | Weather Derivatives",
+  "url": "https://www.youtube.com/watch?v=4zV-ZyQHl7s",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1648,
+  "view_count": 20000,
+  "description": ""
+ },
+ {
+  "video_id": "5AuoAA5uZkY",
+  "title": "Introduction to Temperature Derivatives | Weather Derivatives",
+  "url": "https://www.youtube.com/watch?v=5AuoAA5uZkY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 837,
+  "view_count": 15000,
+  "description": ""
+ },
+ {
+  "video_id": "FSOgnIXDVd4",
+  "title": "Does Index Fund Investing Still Work in 2023?",
+  "url": "https://www.youtube.com/watch?v=FSOgnIXDVd4",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 935,
+  "view_count": 8800,
+  "description": ""
+ },
+ {
+  "video_id": "O3LuuOnPW8U",
+  "title": "The Magic Formula for Trading Options Risk Free",
+  "url": "https://www.youtube.com/watch?v=O3LuuOnPW8U",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1336,
+  "view_count": 31000,
+  "description": ""
+ },
+ {
+  "video_id": "V8kruQjqpuw",
+  "title": "You Need to Learn Importance Sampling NOW | Deep Out of the Money Options",
+  "url": "https://www.youtube.com/watch?v=V8kruQjqpuw",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1171,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "DbFJdjpTPok",
+  "title": "You've been using the Wrong Random Numbers! - Monte Carlo Simulations",
+  "url": "https://www.youtube.com/watch?v=DbFJdjpTPok",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1026,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "HjaWw7f2ulk",
+  "title": "Lookback Call Options with Stochastic Volatility",
+  "url": "https://www.youtube.com/watch?v=HjaWw7f2ulk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1384,
+  "view_count": 4600,
+  "description": ""
+ },
+ {
+  "video_id": "L_r29Y245NQ",
+  "title": "Pricing Asian Options in the Australian Electricity Market",
+  "url": "https://www.youtube.com/watch?v=L_r29Y245NQ",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1427,
+  "view_count": 7900,
+  "description": ""
+ },
+ {
+  "video_id": "fk38oX9GsxE",
+  "title": "Monte Carlo Pricing of a European Barrier Option",
+  "url": "https://www.youtube.com/watch?v=fk38oX9GsxE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 683,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "EI8oblQ2Pvk",
+  "title": "Monte Carlo Simulation with Multiple Factors | European spread options with stochastic volatility",
+  "url": "https://www.youtube.com/watch?v=EI8oblQ2Pvk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 817,
+  "view_count": 8000,
+  "description": ""
+ },
+ {
+  "video_id": "afaGdQcAEaI",
+  "title": "Stochastic Volatility Models used in Quantitative Finance",
+  "url": "https://www.youtube.com/watch?v=afaGdQcAEaI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 460,
+  "view_count": 36000,
+  "description": ""
+ },
+ {
+  "video_id": "Jy4_AVEyO0w",
+  "title": "Heston Model Calibration in the \"Real\" World with Python - S&P500 Index Options",
+  "url": "https://www.youtube.com/watch?v=Jy4_AVEyO0w",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1638,
+  "view_count": 38000,
+  "description": ""
+ },
+ {
+  "video_id": "o8C6DxZh8dw",
+  "title": "Simulating the Heston Model with Python | Stochastic Volatility Modelling",
+  "url": "https://www.youtube.com/watch?v=o8C6DxZh8dw",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 745,
+  "view_count": 38000,
+  "description": ""
+ },
+ {
+  "video_id": "gPPyJZnFNHg",
+  "title": "Trading stock volatility with the Ornstein-Uhlenbeck process",
+  "url": "https://www.youtube.com/watch?v=gPPyJZnFNHg",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1295,
+  "view_count": 37000,
+  "description": ""
+ },
+ {
+  "video_id": "BMr4VfpmeVc",
+  "title": "Spread Trading Nasdaq vs S&P500 when Jerome Powell increases interest rates?",
+  "url": "https://www.youtube.com/watch?v=BMr4VfpmeVc",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1070,
+  "view_count": 5300,
+  "description": ""
+ },
+ {
+  "video_id": "MNWlag--c1Y",
+  "title": "Why Gamma still matters for Monte Carlo Variance Reduction?",
+  "url": "https://www.youtube.com/watch?v=MNWlag--c1Y",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1267,
+  "view_count": 4000,
+  "description": ""
+ },
+ {
+  "video_id": "AiXcTE4YmP8",
+  "title": "Let's start building a Quant Community | Calling all quants",
+  "url": "https://www.youtube.com/watch?v=AiXcTE4YmP8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 174,
+  "view_count": 4700,
+  "description": ""
+ },
+ {
+  "video_id": "_j5HP2wrBPE",
+  "title": "Why Most Trading Strategies are Fake",
+  "url": "https://www.youtube.com/watch?v=_j5HP2wrBPE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1211,
+  "view_count": 53000,
+  "description": ""
+ },
+ {
+  "video_id": "2uTVahxdqek",
+  "title": "Monte Carlo Variance Reduction with Control Variates | Option Pricing Accuracy",
+  "url": "https://www.youtube.com/watch?v=2uTVahxdqek",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1714,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "phF3oJZQQzQ",
+  "title": "Monte Carlo Variance Reduction with Antithetic Variates | Option Pricing Accuracy",
+  "url": "https://www.youtube.com/watch?v=phF3oJZQQzQ",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 805,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "pR32aii3shk",
+  "title": "Monte Carlo Simulation for Option Pricing with Python (Basic Ideas Explained)",
+  "url": "https://www.youtube.com/watch?v=pR32aii3shk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1809,
+  "view_count": 60000,
+  "description": ""
+ },
+ {
+  "video_id": "NgLiUS3NdIU",
+  "title": "Stochastic Calculus for Quants | Risk-Neutral Pricing for Derivatives | Option Pricing Explained",
+  "url": "https://www.youtube.com/watch?v=NgLiUS3NdIU",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1484,
+  "view_count": 41000,
+  "description": ""
+ },
+ {
+  "video_id": "caXD_6JMXfA",
+  "title": "Parallel Computing with Python on a Raspberry Pi Cluster || OpenMPI and mpi4py install",
+  "url": "https://www.youtube.com/watch?v=caXD_6JMXfA",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 968,
+  "view_count": 16000,
+  "description": ""
+ },
+ {
+  "video_id": "iJnuLnPeoj8",
+  "title": "Raspberry Pi Cluster Supercomputer for Quants | Python Simulations SLURM | Geometric Brownian Motion",
+  "url": "https://www.youtube.com/watch?v=iJnuLnPeoj8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1260,
+  "view_count": 6400,
+  "description": ""
+ },
+ {
+  "video_id": "l5n62HgSQF8",
+  "title": "Raspberry Pi Supercomputer for Quants | How to build a Raspberry Pi Cluster | SLURM Cluster Config",
+  "url": "https://www.youtube.com/watch?v=l5n62HgSQF8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1985,
+  "view_count": 29000,
+  "description": ""
+ },
+ {
+  "video_id": "LtniMCE9uTA",
+  "title": "Market Makers || Payment for Order Flow Explained || Market Maker and Exchange Incentives",
+  "url": "https://www.youtube.com/watch?v=LtniMCE9uTA",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1386,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "c6_cW8-wBIk",
+  "title": "Standard Price and Volume Bars || Financial Data Structures || Financial Machine Learning",
+  "url": "https://www.youtube.com/watch?v=c6_cW8-wBIk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1501,
+  "view_count": 24000,
+  "description": ""
+ },
+ {
+  "video_id": "5K8-liOIWFU",
+  "title": "How Financial Firms Actually Make Money",
+  "url": "https://www.youtube.com/watch?v=5K8-liOIWFU",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1360,
+  "view_count": 405000,
+  "description": ""
+ },
+ {
+  "video_id": "Devm4ElEhGc",
+  "title": "Stochastic Calculus for Quants | Understanding Geometric Brownian Motion using Itô Calculus",
+  "url": "https://www.youtube.com/watch?v=Devm4ElEhGc",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1340,
+  "view_count": 118000,
+  "description": ""
+ },
+ {
+  "video_id": "jejjUPfaIXY",
+  "title": "Simulating Geometric Brownian Motion in Python | Stochastic Calculus for Quants",
+  "url": "https://www.youtube.com/watch?v=jejjUPfaIXY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 529,
+  "view_count": 46000,
+  "description": ""
+ },
+ {
+  "video_id": "fIM_AQbBOm4",
+  "title": "Brownian Motion for Financial Mathematics | Brownian Motion for Quants | Stochastic Calculus",
+  "url": "https://www.youtube.com/watch?v=fIM_AQbBOm4",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 915,
+  "view_count": 107000,
+  "description": ""
+ },
+ {
+  "video_id": "aIzLhKF5Cfs",
+  "title": "Warren Buffett Value Investing like a Quant || Web Scraping and Multithreading",
+  "url": "https://www.youtube.com/watch?v=aIzLhKF5Cfs",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1790,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "By3G_qs9ADU",
+  "title": "What is Delta Hedging || Dynamic Delta Hedging like a Quant || Profit & Loss Options Trading",
+  "url": "https://www.youtube.com/watch?v=By3G_qs9ADU",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 632,
+  "view_count": 60000,
+  "description": ""
+ },
+ {
+  "video_id": "bUq7jEOmowQ",
+  "title": "How to beat Market Makers || Volatility Smile and Put-Call Parity Explained",
+  "url": "https://www.youtube.com/watch?v=bUq7jEOmowQ",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 468,
+  "view_count": 30000,
+  "description": ""
+ },
+ {
+  "video_id": "_2wa9ldwi5A",
+  "title": "Understanding Market Makers || Optiver Realized Volatility Kaggle Challenge",
+  "url": "https://www.youtube.com/watch?v=_2wa9ldwi5A",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 989,
+  "view_count": 142000,
+  "description": ""
+ },
+ {
+  "video_id": "nWslah9tHLk",
+  "title": "How to Choose Binomial Parameters - Binomial Option Pricing || Theory & Implementation in Python",
+  "url": "https://www.youtube.com/watch?v=nWslah9tHLk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1048,
+  "view_count": 5900,
+  "description": ""
+ },
+ {
+  "video_id": "K2Iy8bCmXjk",
+  "title": "American Option Pricing with Binomial Trees || Theory & Implementation in Python",
+  "url": "https://www.youtube.com/watch?v=K2Iy8bCmXjk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1393,
+  "view_count": 17000,
+  "description": ""
+ },
+ {
+  "video_id": "WxrRi9lNnqY",
+  "title": "Barrier Option Pricing with Binomial Trees || Theory & Implementation in Python",
+  "url": "https://www.youtube.com/watch?v=WxrRi9lNnqY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1622,
+  "view_count": 8300,
+  "description": ""
+ },
+ {
+  "video_id": "a3906k9C0fM",
+  "title": "Binomial Option Pricing Model || Theory & Implementation in Python",
+  "url": "https://www.youtube.com/watch?v=a3906k9C0fM",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 2943,
+  "view_count": 39000,
+  "description": ""
+ },
+ {
+  "video_id": "558k7D2alxM",
+  "title": "Calculating Option Greeks using Black-Scholes with Python",
+  "url": "https://www.youtube.com/watch?v=558k7D2alxM",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 959,
+  "view_count": 23000,
+  "description": ""
+ },
+ {
+  "video_id": "NSyli1E53Fk",
+  "title": "Dollar Cost Averaging Strategy Explained using Python Backtesting",
+  "url": "https://www.youtube.com/watch?v=NSyli1E53Fk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 3277,
+  "view_count": 8700,
+  "description": ""
+ },
+ {
+  "video_id": "ZSavDAaKy50",
+  "title": "What is a Quant? -  Financial Quantitative Analyst",
+  "url": "https://www.youtube.com/watch?v=ZSavDAaKy50",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 603,
+  "view_count": 593000,
+  "description": ""
+ },
+ {
+  "video_id": "Zc67XB4voC4",
+  "title": "Portfolio Beta Weighting with Python",
+  "url": "https://www.youtube.com/watch?v=Zc67XB4voC4",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 2242,
+  "view_count": 9300,
+  "description": ""
+ },
+ {
+  "video_id": "7ioR4sSNAFI",
+  "title": "CAPM - Derivation of the Capital Asset Pricing Model",
+  "url": "https://www.youtube.com/watch?v=7ioR4sSNAFI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 605,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "j4c2XqiJzRU",
+  "title": "Python for Finance: Historical Volatility & Risk-Return Ratios",
+  "url": "https://www.youtube.com/watch?v=j4c2XqiJzRU",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1310,
+  "view_count": 16000,
+  "description": ""
+ },
+ {
+  "video_id": "NNu1DjWcYeY",
+  "title": "Python for Finance: Are stock returns normally distributed?",
+  "url": "https://www.youtube.com/watch?v=NNu1DjWcYeY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1497,
+  "view_count": 18000,
+  "description": ""
+ },
+ {
+  "video_id": "yQtT_4RgT2k",
+  "title": "Python for Finance: Learn how to make candlestick graphs with stock data using plotly",
+  "url": "https://www.youtube.com/watch?v=yQtT_4RgT2k",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1170,
+  "view_count": 20000,
+  "description": ""
+ },
+ {
+  "video_id": "t_vZDyQDUkk",
+  "title": "Python for Finance: getting stock data with pandas datareader",
+  "url": "https://www.youtube.com/watch?v=t_vZDyQDUkk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 763,
+  "view_count": 92000,
+  "description": ""
+ },
+ {
+  "video_id": "Ys5va6XleBA",
+  "title": "Investing in the ASX - A Beginner's Guide!",
+  "url": "https://www.youtube.com/watch?v=Ys5va6XleBA",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 434,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "mPgVeazeq5U",
+  "title": "Option Implied Volatility using Newton's Method in Python",
+  "url": "https://www.youtube.com/watch?v=mPgVeazeq5U",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 845,
+  "view_count": 16000,
+  "description": ""
+ },
+ {
+  "video_id": "f9MAFvP5-pA",
+  "title": "Monte Carlo Simulation with value at risk (VaR) and conditional value at risk (CVaR) in Python",
+  "url": "https://www.youtube.com/watch?v=f9MAFvP5-pA",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 626,
+  "view_count": 37000,
+  "description": ""
+ },
+ {
+  "video_id": "6-dhdMDiYWQ",
+  "title": "Monte Carlo Simulation of a Stock Portfolio with Python",
+  "url": "https://www.youtube.com/watch?v=6-dhdMDiYWQ",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1103,
+  "view_count": 208000,
+  "description": ""
+ },
+ {
+  "video_id": "bTZP86fHIuI",
+  "title": "Parametric VaR and CVaR with Python",
+  "url": "https://www.youtube.com/watch?v=bTZP86fHIuI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 904,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "90DeUSZ9fEk",
+  "title": "Historical Value at Risk (VaR) with Python",
+  "url": "https://www.youtube.com/watch?v=90DeUSZ9fEk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1383,
+  "view_count": 22000,
+  "description": ""
+ },
+ {
+  "video_id": "04Tv6ZKqABs",
+  "title": "Value at Risk (VaR) Explained!",
+  "url": "https://www.youtube.com/watch?v=04Tv6ZKqABs",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 893,
+  "view_count": 51000,
+  "description": ""
+ },
+ {
+  "video_id": "yYBw_RsJjCw",
+  "title": "Efficient Frontier in Python p.5",
+  "url": "https://www.youtube.com/watch?v=yYBw_RsJjCw",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1018,
+  "view_count": 8100,
+  "description": ""
+ },
+ {
+  "video_id": "JyIOm1oOuEk",
+  "title": "Efficient Frontier in Python p.4",
+  "url": "https://www.youtube.com/watch?v=JyIOm1oOuEk",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1737,
+  "view_count": 7900,
+  "description": ""
+ },
+ {
+  "video_id": "Z24TOloFycM",
+  "title": "Efficient Frontier in Python p.3",
+  "url": "https://www.youtube.com/watch?v=Z24TOloFycM",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 450,
+  "view_count": 7100,
+  "description": ""
+ },
+ {
+  "video_id": "vAmlFBpipT8",
+  "title": "Efficient Frontier in Python p.2",
+  "url": "https://www.youtube.com/watch?v=vAmlFBpipT8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 1080,
+  "view_count": 12000,
+  "description": ""
+ },
+ {
+  "video_id": "Isutk-wqJfE",
+  "title": "Efficient Frontier in Python p.1",
+  "url": "https://www.youtube.com/watch?v=Isutk-wqJfE",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 982,
+  "view_count": 32000,
+  "description": ""
+ },
+ {
+  "video_id": "8jKrnUfIYEg",
+  "title": "Modern Portfolio Theory Explained!",
+  "url": "https://www.youtube.com/watch?v=8jKrnUfIYEg",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 991,
+  "view_count": 101000,
+  "description": ""
+ },
+ {
+  "video_id": "-ghK0Rq1Msc",
+  "title": "Black-Scholes Option Pricing Calculator",
+  "url": "https://www.youtube.com/watch?v=-ghK0Rq1Msc",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 200,
+  "view_count": 7500,
+  "description": ""
+ },
+ {
+  "video_id": "FzeXWMlTDHY",
+  "title": "Black-Scholes Implementation in Python",
+  "url": "https://www.youtube.com/watch?v=FzeXWMlTDHY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 579,
+  "view_count": 36000,
+  "description": ""
+ },
+ {
+  "video_id": "h5pIkcWFSss",
+  "title": "Black-Scholes Option Pricing in Excel",
+  "url": "https://www.youtube.com/watch?v=h5pIkcWFSss",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 517,
+  "view_count": 32000,
+  "description": ""
+ },
+ {
+  "video_id": "6LhV32OIZ1Y",
+  "title": "Black-Scholes PDE Derivation in 4 minutes",
+  "url": "https://www.youtube.com/watch?v=6LhV32OIZ1Y",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 270,
+  "view_count": 32000,
+  "description": ""
+ },
+ {
+  "video_id": "Zd5xB8nBBvo",
+  "title": "Option Payoff Diagrams - Options for Beginners p.8",
+  "url": "https://www.youtube.com/watch?v=Zd5xB8nBBvo",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 332,
+  "view_count": 4300,
+  "description": ""
+ },
+ {
+  "video_id": "sLSEvRBHTtc",
+  "title": "European vs American? - Options for Beginners p.7",
+  "url": "https://www.youtube.com/watch?v=sLSEvRBHTtc",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 402,
+  "view_count": 3300,
+  "description": ""
+ },
+ {
+  "video_id": "PCfHLV9gUos",
+  "title": "Option Premium - Options for Beginners p.6",
+  "url": "https://www.youtube.com/watch?v=PCfHLV9gUos",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 314,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "Fw13uWDQn3U",
+  "title": "Option Strike & Expiry - Options for Beginners p.5",
+  "url": "https://www.youtube.com/watch?v=Fw13uWDQn3U",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 289,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "IXHCMulS_HI",
+  "title": "Option Underlying & Contract Multiplier - Options for Beginners p.4",
+  "url": "https://www.youtube.com/watch?v=IXHCMulS_HI",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 256,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "R7L28ztuiJ8",
+  "title": "Call vs Put - Options for Beginners p.3",
+  "url": "https://www.youtube.com/watch?v=R7L28ztuiJ8",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 971,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "-c69z074emQ",
+  "title": "Option Contracts & Terms - Options for Beginners p.2",
+  "url": "https://www.youtube.com/watch?v=-c69z074emQ",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 403,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "QBz2w0uIXMY",
+  "title": "What are Options? - Options for Beginners p.1",
+  "url": "https://www.youtube.com/watch?v=QBz2w0uIXMY",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 375,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "yiUXpGEA1aU",
+  "title": "How to Trade Australian Options in 6 Minutes",
+  "url": "https://www.youtube.com/watch?v=yiUXpGEA1aU",
+  "channel": "QuantPy",
+  "channel_id": "UClT4BTqePQDxFHsnrSWQ8Wg",
+  "duration_s": 378,
+  "view_count": 31000,
+  "description": ""
+ }
+]

@@ -268,5 +268,284 @@
   "body": "I propose a cap-axis integral diagnostic for factor-model evaluation. Low-dimensional factor models can improve the maximum-Sharpe frontier while leaving zero-alpha violations on economically fixed subspaces. The diagnostic studies one such subspace by lifting pricing errors into a bridge-alpha curve along the market-capitalization rank axis. Under an aggregate-market gate, a zero curve is equival",
   "source": "http://arxiv.org/abs/2607.01765v2",
   "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "I Built a 9 Million Bar Stock Database (AI Kept Breaking It)",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=H6B8Tbnlfxw",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "My Python Crypto Trading Bot Course Is Live – Limited-Time Launch Offer",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=DA02es6Gfmc",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Build an Intraday Stock Price Database with Python & SQL – Step-by-Step Tutorial",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=UqUuIGm2pAs",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "How To Build an INTRADAY Stock Price Database with Python & SQL [beginner friendly]",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=NYf2XyS_dxM",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "How to Manage a Database with Python, Pandas & SQL - UPDATE a DB professionally [DO NOT SKIP THIS!]",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=WqXknI1kql8",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "How To Build a CRYPTOCURRENCY INTRADAY Price Database using Python & SQL",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=vyHiWOS8yAc",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Schedule Python scripts with crontab / Automated script execution and DataBase Update",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=uEn1uZtPMzw",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "How to build a Stock Recommendation System with Python - Part I: Database Setup [MySQL]",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=qGAUw63p_uk",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Create your own Finance DataBase with Python & SQL [perfect for backtesting trading strategies]",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=5bUn-D4eL4k",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Pandas Dataframes and SQL [How to write dataframes into a sql database/get sql table to dataframe]",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=OjMDXTlVOYU",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "How to connect Python with a SQL database [SQLITE] | perfect for beginners",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=pU53JUhSnkY",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Algo Trading - Do Slippage & Commissions Even Matter?",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=Is6mcIyAXR4",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "World's Worst Regulations!",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=RS7PAlz3aWQ",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "China Delistings?",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=8EgdCuAmZ50",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "Didi Delisting - Less Than 6 Months After IPO!",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=SKJYIgBSVuw",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "who_knows_what",
+  "tier": 2,
+  "title": "Another Evergrande?  Fantasia Holdings Defaults!",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=ih8hDsqKcTU",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "Do Primary Direct Listings Mean The End of SPAC's? Roblox Cancels IPO for Direct Listing RBLX",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=4lzbLQFJLSE",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "What is a Butterfly Spread?",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=KtoENMcaJlU",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "What is a Put Spread? | Options Trading Strategies | Option Combinations",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=tMRABxTqf8Q",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "What is a Call Spread? Financial Options - Financial Derivatives",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=0z93N4UA_3k",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Market Microstructure Explained: Terminology Every Algo Trader Must Know",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=SMAAH12485k",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Order Types Explained: How Algo Traders Blend Passive & Aggressive Execution",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=h4ZNfd2r0qg",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "VWAP Explained: The Right Way to Buy 30,000 Shares (Institutional Execution)",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=Ot0GY2JPkEM",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Slippage Explained: The Invisible Tax Destroying Your Trading P&L (Latency & HFT)",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=wUtPEJGj9B4",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Trading styles, Execution and Application",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=ZKsno0hLl10",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Ask Me Anything: Sentiment Analysis and Alternative Data in Trading",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=vVZNse7xiSs",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "FIX Conference 4th March 2013: Impact of transaction costs on liquidity - QuantInsti",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=Q6OyZ7PKXTY",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "EPAT Lecture Series : Market Microstructure - Quantinsti",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=aoGbc2euL8I",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Monte Carlo Simulation with Multiple Factors | European spread options with stochastic volatility",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=EI8oblQ2Pvk",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "execution",
+  "tier": 2,
+  "title": "Spread Trading Nasdaq vs S&P500 when Jerome Powell increases interest rates?",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=BMr4VfpmeVc",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-10",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Market Makers || Payment for Order Flow Explained || Market Maker and Exchange Incentives",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=LtniMCE9uTA",
+  "origin": "auto:video"
  }
 ]
