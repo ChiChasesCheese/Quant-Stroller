@@ -11,6 +11,21 @@
 
 ---
 
+## 2026-07-10 · F1 按市场动态配置 + 风险归因接入实验流水线(opt-in)
+
+**新增**
+
+- **按市场配置的 F1 暴露**:四个 `config/markets/*.yaml` 新增 `risk:` 块(`style_factors` /
+  按真实交易日历的窗口:crypto 365/30、cn.stock 243/20、us·fx 252/21 / `market_intercept: true` /
+  `min_names: 20`);`quant.risk.market.market_exposures(market, close)` 读块建暴露,缺块时逐位
+  回退 `style_exposures` 默认。F1 从此不再隐含"US 90 名 + 252 日历"假设。
+- **风险归因随流水线**:`run_experiment(risk_report=True)`(默认关闭,逐字节向后兼容)复用引擎
+  已算出的 OOS 持仓,fit F1 + F3 归因,产出 `detail["risk"]`(factor_share / top_factor /
+  年化 exante_vol 等)与 ledger 列 `risk_factor_share` / `risk_top_factor`——每个过闸实验可顺带
+  回答"这个 edge 是不是因子仓位换皮"。截面过窄(< min_names)/缺 close 时优雅 SKIP。冒烟
+  (US 基线 12-1 动量,`research/risk_pipeline_smoke_e2e.py`):factor_share **1.011**(动量书
+  PnL 全是因子——教科书结果)。范围:仅 F1+F3 随流水线;F4/F5 仍在 factor-report。
+
 ## 2026-07-09 · 风险层扩充:市场截距暴露(F1)+ 预测/实现波动校准(P7)+ 差分 look-ahead 审计工具
 
 **新增**
