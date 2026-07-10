@@ -1,0 +1,468 @@
+"""BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate.
+
+The 彻底解 of the sampled-e2e backlog ticket: instead of replaying the book's top
+legs one instrument at a time (`quant.experiment.sampled_e2e`), the entire weight
+panel crosses NautilusTrader's matching engine in ONE run — every name registered
+as an instrument, one replay strategy rebalancing to the panel's targets, one
+shared cash account. What this buys over the sampled proxy:
+
+- **capital granularity**: targets are sized off the book's real NAV (a propshop
+  $0.5M, not $1M-per-leg), so integer-share / board-lot truncation shows up at its
+  true magnitude — the small-capital constraint CLAUDE.md says must never be waived;
+- **cash coupling**: all names draw on one account, so the book compounds (and
+  starves) as a real account would, instead of each leg living in its own $1M vacuum;
+- **one equity curve**: the book's realized NAV from real fills, directly comparable
+  to the vectorized book (``quant.experiment.book_e2e``).
+
+Config is single-sourced, never hardcoded here: board lot / tick / fee come from
+``instrument_spec(market)`` (config/markets/<market>.yaml), structural constraints
+(no-short, ±price-limit, T+1) from ``MarketStructure.from_market(market)`` — the
+same tested layer the research gate uses — and annualization from the market's real
+trading calendar (``daily_periods_per_year``).
+
+The pure helpers (rebalance schedule, lot sizing, fills -> book equity) live at
+module level so they are testable without the [nautilus] extra.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+
+from quant.backtest.metrics import BacktestResult, compute_metrics
+from quant.config import market_config
+from quant.core.clock import daily_periods_per_year
+from quant.core.instruments import instrument_spec
+from quant.core.market_structure import (
+    MarketStructure,
+    enforce_t_plus_1_intraday,
+    short_gross_fraction,
+)
+
+
+def rebalance_dates(weights: pd.DataFrame, *, tol: float = 1e-9) -> pd.Series:
+    """Boolean mask of the panel rows that are actual trade instructions.
+
+    A row rebalances when any target weight moved by more than ``tol`` vs the prior
+    row (the first non-zero row is the initial deployment). Constant stretches — a
+    monthly panel forward-filled to daily — produce no churn, and sub-``tol`` float
+    jitter from upstream math is not a trade."""
+    prev = weights.shift(1, fill_value=0.0)
+    changed = (weights - prev).abs().gt(tol).any(axis=1)
+    return changed
+
+
+def target_shares(nav: float, weight: float, price: float, *, lot: float) -> float:
+    """Shares needed to hold ``weight`` of ``nav`` at ``price``, truncated toward zero
+    to a whole multiple of the board ``lot`` (config/markets/<market>.yaml ``lot_size``).
+
+    ``lot=0.0`` means fractional sizing (crypto / FX) — no rounding. Truncation (not
+    round-half-up) is deliberate: a book must never exceed its target, and a position
+    worth less than one lot is undeployable — the small-capital granularity constraint
+    this engine exists to surface."""
+    if price <= 0:
+        return 0.0
+    raw = nav * weight / price
+    if lot <= 0:
+        return raw
+    lots = int(raw / lot)  # int() truncates toward zero, for both signs
+    return lots * lot
+
+
+def reconstruct_book_equity(
+    close: pd.DataFrame,
+    fills: pd.DataFrame,
+    *,
+    starting_balance: float,
+    commission_bps: float = 0.0,
+) -> pd.Series:
+    """Per-bar mark-to-market book NAV from real fills + a (date x code) close panel.
+
+    ``fills`` columns: ``ts`` / ``code`` / ``qty`` (signed: BUY > 0, SELL < 0) / ``px``.
+    Each fill is booked on the first close at-or-after its timestamp (event-engine fills
+    can land between daily closes); cash pays ``commission_bps`` of notional on every
+    fill. The multi-asset generalization of ``NautilusEngine._reconstruct_equity``."""
+    idx = close.index
+    cash = starting_balance
+    pos: dict[str, float] = dict.fromkeys(close.columns.astype(str), 0.0)
+    events: dict[int, list[tuple[str, float, float]]] = {}
+    if len(fills):
+        locs = idx.searchsorted(pd.to_datetime(fills["ts"]).to_numpy())
+        for loc, code, qty, px in zip(locs, fills["code"], fills["qty"], fills["px"], strict=True):
+            if loc >= len(idx):  # fill after the last close: cannot be marked, drop
+                continue
+            events.setdefault(int(loc), []).append((str(code), float(qty), float(px)))
+
+    last_px = dict.fromkeys(close.columns.astype(str), float("nan"))
+    out = []
+    for i in range(len(idx)):
+        for code, qty, px in events.get(i, []):
+            cash -= qty * px + abs(qty) * px * commission_bps / 1e4
+            pos[code] = pos.get(code, 0.0) + qty
+        row = close.iloc[i]
+        mtm = 0.0
+        for code, q in pos.items():
+            if q == 0.0:
+                continue
+            px_t = row.get(code)
+            if px_t is not None and px_t == px_t:  # not NaN
+                last_px[code] = float(px_t)
+            mtm += q * last_px[code]
+        out.append(cash + mtm)
+    return pd.Series(out, index=idx, name="equity")
+
+
+@dataclass
+class BookBacktestResult:
+    """Whole-book run output: NAV curve + the full execution audit trail.
+
+    ``fills`` (ts/code/qty/px, qty signed) are the real matching-engine fills;
+    ``skipped`` (ts/code/reason/detail) records every instruction the book could NOT
+    express — undeployable sub-lot positions, unpriced names, venue-denied orders —
+    the audit that separates "the strategy chose not to trade" from "the account
+    physically couldn't". ``constraints`` aggregates the structural clips applied
+    upstream (short gross dropped by a no-short market, limit-carried cells, board-lot
+    truncation)."""
+
+    equity: pd.Series
+    fills: pd.DataFrame
+    skipped: pd.DataFrame
+    constraints: dict[str, float]
+    periods_per_year: int
+    metrics: BacktestResult = field(repr=False)
+
+    def summary(self) -> dict[str, float]:
+        return self.metrics.summary()
+
+
+def _is_intraday(index: pd.Index) -> bool:
+    """More than one bar on any calendar day — the only case T+1 needs an intraday rule."""
+    days = pd.DatetimeIndex(index).normalize()
+    return bool(days.duplicated().any())
+
+
+def naive_panel(bars_by_code: dict[str, pd.DataFrame], col: str) -> pd.DataFrame:
+    """(date x code) panel of ``col`` with tz-naive index — the weight panels' timezone."""
+
+    def one(b: pd.DataFrame) -> pd.Series:
+        s = b.set_index("ts")[col] if "ts" in b.columns else b[col]
+        idx = pd.DatetimeIndex(s.index)
+        s.index = idx.tz_localize(None) if idx.tz is not None else idx
+        return s
+
+    return pd.DataFrame({c: one(b) for c, b in bars_by_code.items()}).sort_index()
+
+
+class BookNautilusEngine:
+    """Run an entire (date x code) weight panel through ONE NautilusTrader backtest.
+
+    Every name is registered as an instrument on a shared MARGIN account; a single
+    replay strategy rebalances to the panel's targets on the dates the panel actually
+    changes, sizing each order off the book's live NAV and the market's board lot.
+    All market parameters come from ``config/markets/<market>.yaml`` — fee via
+    ``instrument_spec``, structural constraints via ``MarketStructure`` — never from
+    this class."""
+
+    def __init__(
+        self,
+        *,
+        starting_balance: float = 500_000.0,
+        commission_bps: float | None = None,
+        leverage: float = 2.0,
+        prob_slippage: float = 0.0,
+        random_seed: int | None = None,
+    ) -> None:
+        # $0.5M default: the propshop capital ceiling (CLAUDE.md 资金规模约束) — board-lot
+        # granularity must be measured at the capital that will actually trade the book.
+        self.starting_balance = starting_balance
+        self.commission_bps = commission_bps  # None -> instrument_spec(market).fee_bps
+        self.leverage = leverage  # venue margin headroom; gross > 1 books (L/S) need > 1
+        self.prob_slippage = prob_slippage
+        self.random_seed = random_seed
+
+    def run(
+        self,
+        weights: pd.DataFrame,
+        bars_by_code: dict[str, pd.DataFrame],
+        *,
+        market: str = "us.stock",
+        periods_per_year: int | None = None,
+        rebalance_on: pd.DatetimeIndex | None = None,
+        tol: float = 1e-9,
+    ) -> BookBacktestResult:
+        """``rebalance_on`` adds explicit trade dates on top of the panel's own change
+        dates — a constant-weight book never *changes*, so without a schedule it
+        buys-and-drifts forever; a monthly schedule trades the drift back to target."""
+        from quant.backtest.nautilus_engine import _clean_ohlc
+
+        spec = instrument_spec(market)
+        structure = MarketStructure.from_market(market)
+        commission = spec.fee_bps if self.commission_bps is None else self.commission_bps
+        if periods_per_year is None:
+            try:
+                periods_per_year = daily_periods_per_year(
+                    str(market_config(market).get("calendar", ""))
+                )
+            except Exception:
+                periods_per_year = 252
+
+        skipped: list[dict[str, Any]] = []
+        w = weights.copy()
+        widx = pd.DatetimeIndex(pd.to_datetime(w.index))
+        w.index = widx.tz_localize(None) if widx.tz is not None else widx
+
+        # names the book wants but has no bars for — audit, then drop from the run
+        unpriced = [c for c in w.columns if str(c) not in bars_by_code]
+        for c in unpriced:
+            leg = w[c]
+            hot = leg[leg.abs() > tol]
+            if len(hot):
+                skipped.append(
+                    {
+                        "ts": hot.index[0],
+                        "code": str(c),
+                        "reason": "unpriced",
+                        "detail": f"no bars for {c!r}; {len(hot)} weighted rows dropped",
+                    }
+                )
+        w = w.drop(columns=unpriced)
+
+        bars_clean = {str(c): _clean_ohlc(b) for c, b in bars_by_code.items()}
+        close = naive_panel(bars_by_code, "close")
+        w = w.reindex(index=close.index).fillna(0.0)
+
+        # structural constraints from the market yaml, applied on the SAME tested layer
+        # the research gate uses (no duplicated rule logic in the event loop)
+        constraints: dict[str, float] = {}
+        if not structure.allow_short:
+            constraints["short_gross_clipped"] = short_gross_fraction(w)
+        pre = w
+        w = structure.enforce(w, close)
+        if not structure.same_day_resell and _is_intraday(w.index):
+            w = enforce_t_plus_1_intraday(w, pd.DatetimeIndex(w.index))
+        constraints["constrained_cells"] = float((pre != w).to_numpy().sum())
+
+        # limit-locked (code, day) pairs: even a NAV-drift delta on an unchanged weight
+        # must not trade a name the venue cannot fill that day. The weight-level carry in
+        # MarketStructure.enforce keeps the *panel* honest; this keeps *orders* honest.
+        limit_blocked: dict[str, set[int]] = {}
+        if structure.price_limit_pct is not None:
+            hit = close.pct_change(fill_method=None).abs() >= structure.price_limit_pct
+            for c in hit.columns:
+                days = hit.index[hit[c]]
+                limit_blocked[str(c)] = {
+                    int(pd.Timestamp(d).tz_localize("UTC").value) for d in days
+                }
+
+        fills, lot_audit, truncated_notional = self._replay(
+            w,
+            bars_clean,
+            market,
+            commission,
+            tol=tol,
+            limit_blocked=limit_blocked,
+            rebalance_on=rebalance_on,
+        )
+        skipped.extend(lot_audit)
+        constraints["lot_truncated_notional"] = truncated_notional
+
+        close_aware = pd.DataFrame({c: b["close"] for c, b in bars_clean.items()}).sort_index()
+        equity = reconstruct_book_equity(
+            close_aware,
+            fills,
+            starting_balance=self.starting_balance,
+            commission_bps=commission,
+        )
+        metrics = compute_metrics(equity, periods_per_year=periods_per_year)
+        skipped_df = pd.DataFrame(skipped, columns=["ts", "code", "reason", "detail"])
+        return BookBacktestResult(
+            equity=equity,
+            fills=fills,
+            skipped=skipped_df,
+            constraints=constraints,
+            periods_per_year=periods_per_year,
+            metrics=metrics,
+        )
+
+    # ---- the one Nautilus run: all instruments, one strategy, shared account ------
+    def _replay(
+        self,
+        weights: pd.DataFrame,
+        bars_clean: dict[str, pd.DataFrame],
+        market: str,
+        commission_bps: float,
+        *,
+        tol: float,
+        limit_blocked: dict[str, set[int]] | None = None,
+        rebalance_on: pd.DatetimeIndex | None = None,
+    ) -> tuple[pd.DataFrame, list[dict[str, Any]], float]:
+        from decimal import Decimal
+
+        from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
+        from nautilus_trader.backtest.models import FillModel
+        from nautilus_trader.config import LoggingConfig
+        from nautilus_trader.model.data import BarType
+        from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
+        from nautilus_trader.model.objects import Money
+        from nautilus_trader.persistence.wranglers import BarDataWrangler
+        from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
+        from nautilus_trader.trading.strategy import StrategyConfig
+
+        from quant.backtest.nautilus_engine import _instrument_for
+
+        spec = instrument_spec(market)
+        lot = spec.lot_size
+        codes = [str(c) for c in weights.columns]
+        instruments = {c: _instrument_for(f"{market}.{c}") for c in codes}
+        iid_to_code = {ins.id: c for c, ins in instruments.items()}
+        bar_types = {
+            c: BarType.from_str(f"{ins.id}-1-MINUTE-LAST-EXTERNAL")
+            for c, ins in instruments.items()
+        }
+
+        # per-code target weight, keyed by bar timestamp (ns) — the panel's own change
+        # dates, plus any explicit schedule (drift-reset for constant-weight books)
+        reb = rebalance_dates(weights, tol=tol)
+        if rebalance_on is not None:
+            sched = pd.DatetimeIndex(pd.to_datetime(rebalance_on))
+            sched = sched.tz_localize(None) if sched.tz is not None else sched
+            reb = reb | pd.Series(weights.index.isin(sched), index=weights.index)
+        reb_rows = weights[reb]
+        targets: dict[str, dict[int, float]] = {c: {} for c in codes}
+        for ts, row in reb_rows.iterrows():
+            ns = int(pd.Timestamp(ts).tz_localize("UTC").value)
+            for c in codes:
+                targets[c][ns] = float(row[c])
+
+        blocked = limit_blocked or {}
+        cash = [self.starting_balance]  # single-cell holders so the closure can mutate
+        pos: dict[str, float] = dict.fromkeys(codes, 0.0)
+        last_close: dict[str, float] = {}
+        fills_out: list[dict[str, Any]] = []
+        lot_audit: list[dict[str, Any]] = []
+        truncated = [0.0]  # cumulative |rounded-away| notional across all rebalances
+        starting = self.starting_balance
+        comm_rate = commission_bps / 1e4
+
+        class _BookConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
+            pass
+
+        class _BookReplay(NautilusStrategy):  # type: ignore[misc]
+            def on_start(self) -> None:
+                for bt in bar_types.values():
+                    self.subscribe_bars(bt)
+
+            def on_bar(self, bar) -> None:  # type: ignore[no-untyped-def]
+                code = iid_to_code.get(bar.bar_type.instrument_id)
+                if code is None:
+                    return
+                px = float(bar.close)
+                last_close[code] = px
+                target_w = targets[code].get(int(bar.ts_event))
+                if target_w is None:
+                    return
+                if int(bar.ts_event) in blocked.get(code, ()):
+                    lot_audit.append(
+                        {
+                            "ts": pd.Timestamp(bar.ts_event, unit="ns", tz="UTC"),
+                            "code": code,
+                            "reason": "price_limit",
+                            "detail": "limit-locked day: order suppressed, rebalance deferred",
+                        }
+                    )
+                    return
+                nav = cash[0] + sum(q * last_close[c] for c, q in pos.items() if q)
+                tgt = target_shares(nav, target_w, px, lot=lot)
+                raw = nav * target_w / px
+                if abs(raw - tgt) > tol:
+                    # partial rounding residue only aggregates; a skip row is reserved
+                    # for a position the account cannot express AT ALL (sub-lot target)
+                    truncated[0] += abs(raw - tgt) * px
+                    if tgt == 0.0 and abs(target_w) > tol and pos[code] == 0.0:
+                        lot_audit.append(
+                            {
+                                "ts": pd.Timestamp(bar.ts_event, unit="ns", tz="UTC"),
+                                "code": code,
+                                "reason": "lot",
+                                "detail": (
+                                    f"undeployable: target {raw:.1f} sh < one lot ({lot:g})"
+                                ),
+                            }
+                        )
+                delta = tgt - pos[code]
+                if abs(delta) < max(lot, 1.0):
+                    return
+                instrument = instruments[code]
+                qty = instrument.make_qty(abs(delta))
+                side = OrderSide.BUY if delta > 0 else OrderSide.SELL
+                self.submit_order(self.order_factory.market(instrument.id, side, qty))
+
+            def on_order_filled(self, event) -> None:  # type: ignore[no-untyped-def]
+                code = iid_to_code.get(event.instrument_id)
+                if code is None:
+                    return
+                px = float(event.last_px)
+                qty = float(event.last_qty)
+                if event.order_side == OrderSide.SELL:
+                    qty = -qty
+                # mirror reconstruct_book_equity exactly, so in-run NAV sizing and the
+                # reported equity can never disagree on what a fill did to the book
+                cash[0] -= qty * px + abs(qty) * px * comm_rate
+                pos[code] = pos.get(code, 0.0) + qty
+                fills_out.append(
+                    {
+                        "ts": pd.Timestamp(event.ts_event, unit="ns", tz="UTC"),
+                        "code": code,
+                        "qty": qty,
+                        "px": px,
+                    }
+                )
+
+            def on_order_denied(self, event) -> None:  # type: ignore[no-untyped-def]
+                lot_audit.append(_order_refusal(event, "denied"))
+
+            def on_order_rejected(self, event) -> None:  # type: ignore[no-untyped-def]
+                lot_audit.append(_order_refusal(event, "rejected"))
+
+        def _order_refusal(event: Any, reason: str) -> dict[str, Any]:
+            code = iid_to_code.get(getattr(event, "instrument_id", None))
+            return {
+                "ts": pd.Timestamp(event.ts_event, unit="ns", tz="UTC"),
+                "code": code if code is not None else str(getattr(event, "instrument_id", "?")),
+                "reason": reason,
+                "detail": str(getattr(event, "reason", "")),
+            }
+
+        engine = BacktestEngine(
+            config=BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True))
+        )
+        fill_model = (
+            FillModel(prob_slippage=self.prob_slippage, random_seed=self.random_seed)
+            if self.prob_slippage > 0
+            else None
+        )
+        for venue in {ins.id.venue for ins in instruments.values()}:
+            currency = next(
+                ins.quote_currency for ins in instruments.values() if ins.id.venue == venue
+            )
+            engine.add_venue(
+                venue=venue,
+                oms_type=OmsType.NETTING,
+                account_type=AccountType.MARGIN,
+                base_currency=currency,
+                starting_balances=[Money(starting, currency)],
+                default_leverage=Decimal(str(self.leverage)),
+                fill_model=fill_model,
+            )
+        for c, ins in instruments.items():
+            engine.add_instrument(ins)
+            engine.add_data(
+                BarDataWrangler(bar_type=bar_types[c], instrument=ins).process(bars_clean[c])
+            )
+        engine.add_strategy(_BookReplay(config=_BookConfig()))
+        engine.run()
+        engine.dispose()
+        fills = pd.DataFrame(fills_out, columns=["ts", "code", "qty", "px"])
+        return fills, lot_audit, truncated[0]

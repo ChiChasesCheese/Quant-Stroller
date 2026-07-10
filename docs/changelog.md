@@ -70,6 +70,30 @@
   先读小节标题,票据本身可辨来源;既有 5 个 backlog 文件的 32 条历史条目已
   迁移。概念页:`docs/concepts/video-scout-pipeline.md`。
 
+## 2026-07-10 · 整书事件引擎:组合级 e2e 闸「彻底解」落地
+
+**新增**
+
+- **`quant.backtest.book_engine.BookNautilusEngine`**:整个 (date × code) 权重面板一次过
+  NautilusTrader 撮合——全部名字注册 instrument、共享一本 MARGIN 账户(默认 propshop $0.5M)、
+  按整书实时 NAV 定仓、`lot_size` 整手取整、涨跌停日订单封锁、显式 `rebalance_on` 调仓日程;
+  产出整书 NAV + 审计三件套(`fills` / `skipped`(lot·price_limit·unpriced) / `constraints`)。
+  纯函数层(`rebalance_dates` / `target_shares` / `reconstruct_book_equity`)无 nautilus 依赖可独测。
+- **`quant.experiment.book_e2e.book_e2e_check`**:整书执行闸——向量书 vs 整书事件回测的年化
+  CAGR gap 一个数 + verdict,接口镜像 `sampled_e2e`(后者保留为便宜快检)。backlog「组合级事件
+  引擎(整书一次过闸)」两处 TODO 就此闭环。
+- **配置全局统一**:费率(`fees.taker_bps`)/手数(`trading.lot_size`)/结构约束(`MarketStructure`,
+  与研究闸同一实现)/年化(`calendar`)全部单源市场 yaml,引擎零硬编码;US↔CN 切换 = 换 market 字符串。
+
+**实测(`research/book_e2e_framework_compare.py`,committed baseline 离线,24 名 2016→2026)**
+
+- 三个现有策略(等权/低波动/动量 12-1,均月频)整书 gap **−32 ~ −15 bps/yr,全部 verdict ok**;
+  旧抽样闸在动量上的 gross 加权口径曾报 **−711bps**(恒定股数 vs 恒定权重单腿伪影)——整书真实数
+  **−32bps**,误报消除。cn.stock what-if:lot=100/禁做空/±10% 在事件层真实生效并留审计
+  (等权书在 ¥50 万下出现整仓不可部署名字——小资金粒度约束首次可测)。
+- 24 名 × 10.4 年(6.3 万根日线)单次整书回测 1.7–3.1s;数据归档
+  `research/book_e2e_framework_compare.json`。
+
 ## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
 
 **新增**

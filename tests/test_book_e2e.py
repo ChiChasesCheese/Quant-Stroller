@@ -1,0 +1,130 @@
+"""book_e2e — the whole-book execution gate (彻底解 of the sampled-e2e ticket).
+
+One number out: the annualized gap between the vectorized book and the SAME book run
+whole through NautilusTrader (shared cash account, board lots, structural constraints).
+Mirrors sampled_e2e's verdict API so callers can compare 新旧 paths side by side.
+
+The verdict logic is tested nautilus-free via an injected engine; the real end-to-end
+runs (existing strategies: low-vol, momentum, equal-weight buy-hold) are guarded.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.alpha.cross_section import low_vol_long, monthly_long
+from quant.backtest.book_engine import BookBacktestResult
+from quant.backtest.metrics import compute_metrics
+from quant.experiment.book_e2e import book_e2e_check, vector_book_cagr
+
+
+def _bars(n: int, lo: float, hi: float, *, seed: int, start: str = "2021-01-04") -> pd.DataFrame:
+    idx = pd.date_range(start, periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(seed)
+    px = np.linspace(lo, hi, n) * np.exp(np.cumsum(rng.normal(0, 0.004, n)))
+    eps = np.abs(px) * 0.002 + 1e-4
+    return pd.DataFrame(
+        {"ts": idx, "open": px, "high": px + eps, "low": px - eps, "close": px, "volume": 1e6}
+    )
+
+
+def _book(n: int = 260) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    bars = {
+        "AAA": _bars(n, 100.0, 118.0, seed=1),
+        "BBB": _bars(n, 50.0, 54.0, seed=2),
+        "CCC": _bars(n, 20.0, 26.0, seed=3),
+    }
+    close = pd.DataFrame({c: b.set_index("ts")["close"] for c, b in bars.items()})
+    close.index = pd.DatetimeIndex(close.index).tz_localize(None)
+    return bars, close
+
+
+class TestVectorBookCagr:
+    def test_flat_weights_no_fees_is_buyhold_blend(self) -> None:
+        _, close = self._setup()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        got = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        ret = close.pct_change(fill_method=None).fillna(0.0)
+        net = (w.shift(1).fillna(0.0) * ret).sum(axis=1)
+        want = compute_metrics((1 + net).cumprod(), periods_per_year=252).cagr
+        assert got == pytest.approx(float(want))
+
+    def test_fees_reduce_cagr(self) -> None:
+        _, close = self._setup()
+        w = monthly_long(close.pct_change(fill_method=None).rolling(20).std(), frac=0.34)
+        free = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        paid = vector_book_cagr(w, close, fee_bps=25.0, periods_per_year=252)
+        assert paid < free
+
+    def _setup(self) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+        return _book()
+
+
+class TestVerdictLogic:
+    class _FakeEngine:
+        """Injected in place of BookNautilusEngine: returns a canned equity curve."""
+
+        def __init__(self, cagr: float, index: pd.DatetimeIndex) -> None:
+            n = len(index)
+            growth = (1.0 + cagr) ** (np.arange(n) / 252.0)
+            eq = pd.Series(500_000.0 * growth, index=index)
+            self._res = BookBacktestResult(
+                equity=eq,
+                fills=pd.DataFrame(columns=["ts", "code", "qty", "px"]),
+                skipped=pd.DataFrame(columns=["ts", "code", "reason", "detail"]),
+                constraints={},
+                periods_per_year=252,
+                metrics=compute_metrics(eq, periods_per_year=252),
+            )
+
+        def run(
+            self, weights: pd.DataFrame, bars_by_code: dict, **kw: object
+        ) -> BookBacktestResult:
+            return self._res
+
+    def test_small_gap_is_ok(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        vec = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        fake = self._FakeEngine(vec + 0.001, pd.DatetimeIndex(close.index))  # +10bps/yr
+        res = book_e2e_check(w, bars, market="us.stock", fee_bps=0.0, engine=fake)
+        assert res.verdict == "ok"
+        assert abs(res.gap_bps) < 50
+
+    def test_large_gap_warns(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        vec = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        fake = self._FakeEngine(vec - 0.05, pd.DatetimeIndex(close.index))  # -500bps/yr
+        res = book_e2e_check(w, bars, market="us.stock", fee_bps=0.0, engine=fake)
+        assert res.verdict == "warn"
+        assert res.gap_bps < -200
+
+
+class TestExistingStrategiesWholeBook:
+    """Framework before/after parity on real strategy shapes: the whole-book event run
+    must land near the vectorized book (same weights, same closes, same fee basis)."""
+
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    @pytest.mark.parametrize("name", ["equal_weight", "low_vol", "momentum"])
+    def test_whole_book_tracks_vectorized_book(self, name: str) -> None:
+        bars, close = _book()
+        if name == "equal_weight":
+            w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        elif name == "low_vol":
+            w = low_vol_long(close, lookback=30, frac=0.34)
+        else:
+            mom = close.pct_change(60, fill_method=None)
+            w = monthly_long(mom, frac=0.34)
+        res = book_e2e_check(w, bars, market="us.stock", fee_bps=0.0, starting_balance=10_000_000.0)
+        assert np.isfinite(res.vector_cagr) and np.isfinite(res.e2e_cagr)
+        # frictionless + $10M (granularity negligible): the two frameworks must agree
+        # to within the fill-timing tolerance (measured: +47 / -4 / -3 bps)
+        assert abs(res.gap_bps) <= 100
+        assert res.verdict in ("ok", "warn")
+        assert len(res.book.fills) > 0
