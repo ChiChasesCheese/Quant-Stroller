@@ -11,10 +11,10 @@ video_id,channel_key,channel,channel_id,title,url,duration_s,view_count,transcri
 15XH4ATeFmU,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,How to calculate R-squared in Python and in sklearn?,https://www.youtube.com/watch?v=15XH4ATeFmU,615,9300,ok,en,7317
 1A30TG7fHBg,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Python in the Cloud Part II - Set up a SQL DB on GCP and connect it to Python on the Virtual Machine,https://www.youtube.com/watch?v=1A30TG7fHBg,591,10000,unavailable,,
 1IEIEWJc49w,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Python - PANDAS  - creating data frames and reading files - tutorial #1,https://www.youtube.com/watch?v=1IEIEWJc49w,534,5900,ok,en,6785
-1_uF6o-9ms0,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Net Present Value (NPV) in Python,https://www.youtube.com/watch?v=1_uF6o-9ms0,448,3800,pending,,
-1r18abxNLug,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,$206M from Skipping iPhones? Python Backtest Reveals Truth,https://www.youtube.com/watch?v=1r18abxNLug,814,2400,pending,,
-1uf813zpFJk,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"""Near Bulletproof indicator""? Constructing JPMorgans Trading Strategy [in Python]  📈VIX/S&P500",https://www.youtube.com/watch?v=1uf813zpFJk,1117,11000,pending,,
-2-KRzDcsn-c,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,AI Is About to Take Over Finance,https://www.youtube.com/watch?v=2-KRzDcsn-c,173,1100,pending,,
+1_uF6o-9ms0,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Net Present Value (NPV) in Python,https://www.youtube.com/watch?v=1_uF6o-9ms0,448,3800,ok,en,5078
+1r18abxNLug,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,$206M from Skipping iPhones? Python Backtest Reveals Truth,https://www.youtube.com/watch?v=1r18abxNLug,814,2400,ok,en,10718
+1uf813zpFJk,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"""Near Bulletproof indicator""? Constructing JPMorgans Trading Strategy [in Python]  📈VIX/S&P500",https://www.youtube.com/watch?v=1uf813zpFJk,1117,11000,ok,en,12341
+2-KRzDcsn-c,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,AI Is About to Take Over Finance,https://www.youtube.com/watch?v=2-KRzDcsn-c,173,1100,ok,en,2183
 2K8sLMzOiRk,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,What is DEPLOYMENT in Data Science or Machine Learning and why it is important?,https://www.youtube.com/watch?v=2K8sLMzOiRk,336,2000,pending,,
 2xy1bswjIyQ,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,This Stupidly Simple ETH Strategy Should Not Work… But It Does,https://www.youtube.com/watch?v=2xy1bswjIyQ,1200,2300,pending,,
 3Q-7AhYSr30,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,How To Calculate and Analyze HISTORICAL Correlations in Python?,https://www.youtube.com/watch?v=3Q-7AhYSr30,457,4400,pending,,
@@ -2497,8 +2497,8 @@ zt_3fP6hXvA,quantinsti,QuantInsti Quantitative Learning,UC8kXgHG13XdgsigIPRmrIyA
 0Rs91p1QtjQ,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,"Blanka Horvath, King's College London, on machine learning and volatility modelling",https://www.youtube.com/watch?v=0Rs91p1QtjQ,287,2300,ok,en,3955
 1IUnJBKfmG8,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,Quantum computing: a disruptive technology,https://www.youtube.com/watch?v=1IUnJBKfmG8,80,156,ok,en,1021
 1XGM3mlcjsA,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,"In conversation with: Marcos Lopez de Prado, ADIA",https://www.youtube.com/watch?v=1XGM3mlcjsA,267,4800,ok,en,3687
-1cnFcLjwQY8,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,Top 5 developments in margining & clearing of OTC derivatives,https://www.youtube.com/watch?v=1cnFcLjwQY8,151,581,pending,,
-1z9xA7ZN9x4,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,"AI applications and LLM techniques in banking with Alexander Sokol, CompatibL",https://www.youtube.com/watch?v=1z9xA7ZN9x4,1174,304,pending,,
+1cnFcLjwQY8,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,Top 5 developments in margining & clearing of OTC derivatives,https://www.youtube.com/watch?v=1cnFcLjwQY8,151,581,ok,en,1925
+1z9xA7ZN9x4,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,"AI applications and LLM techniques in banking with Alexander Sokol, CompatibL",https://www.youtube.com/watch?v=1z9xA7ZN9x4,1174,304,ok,en,21709
 242JpCSRZo0,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,Quant recruitment strategies: How can your firm stand out?,https://www.youtube.com/watch?v=242JpCSRZo0,271,1000,pending,,
 2Mh_tsrpKfs,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,What is the future of quanting?,https://www.youtube.com/watch?v=2Mh_tsrpKfs,51,264,pending,,
 2P_qUbDQXT8,quantminds,QuantMinds TV,UC0o1NkLx_8mVjbCar97NRCg,Alexander Antonov: What should we do about negative rates?,https://www.youtube.com/watch?v=2P_qUbDQXT8,271,432,pending,,

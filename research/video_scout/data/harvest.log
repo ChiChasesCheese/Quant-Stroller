@@ -268,3 +268,5 @@ Installed 1 package in 1ms
 ERROR: [youtube] 0NoMOsk6rHg: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
 {"ok": 1, "unavailable": 1, "blocked": 1, "remaining": 468}
 --- r2 algovibes 20:32:12
+{"ok": 7, "unavailable": 1, "blocked": 0, "remaining": 294}
+--- r2 quantminds 20:34:59
