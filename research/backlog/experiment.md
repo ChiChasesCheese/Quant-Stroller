@@ -41,6 +41,8 @@
 
 ## Scout 洞见线索
 
+- [ ] **混合市场 book:per-symbol 约束解析 + 多币种账户**(2026-07-10 用户裁定入册,不开工;book-portfolio 框架轮 follow-up):`BookNautilusEngine` 当前一次 run 限单一 market(`run(market=)` 决定整本书的费率/手数/结构约束/日历)——"美股书 + A股书拆开各自过闸、`gate_book`/`allocate` 层合并"是现行正确玩法,已够用。本票是把"同一本账户混 `us.stock`+`cn.stock`+`crypto.spot` 持仓一次回测"变为可能:①**per-symbol 解析**——symbol 自带 market 前缀,instrument/`instrument_spec`(费率/手数)/`MarketStructure`(禁做空/涨跌停/T+1)按名字各读各的 yaml,`limit_blocked`/lot 取整逐名生效;②**多币种账户**——各 venue 各 quote currency 起始资金 + FX 换算层(USD/CNY 汇率序列也是数据依赖,**数据瓶颈:需 CNY 日频汇率进 macro 层**);③**跨日历对齐**——A股/美股/crypto 交易日不重合,union index 上 NAV 重建与 `periods_per_year` 的混合书定义(建议按 union 日历实测 bars/yr);④gap 口径:向量侧同样需要 per-symbol 费率。**验收**:一本书同时含三市场名字,cn 腿整手+涨跌停审计、crypto 腿 fractional 均各自生效;固定汇率假设下,混合书净值与"拆三本单市场书等资金合并"逐位对齐(gap ≤ 5bps);全量回归零破坏。优先级不高——现行拆书玩法无阻塞。
+
 - [ ] **ledger/vault/insights 引用完整性闸(JS Ontology 式)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):family/stack 术语纪律靠 md 约定,混层事故已发生(ADR-0001);加 CI 一致性检查:悬空 vault id、未登记 family 别名、非法 stack 值三种构造样例均使测试红
 - [ ] **Rebalance timing luck:月频 family 的 tranche 化与时点方差定量**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):所有月频 family 单一月末时点再平衡;K 个错开日期 tranche 取均值可无假设削减时点方差。先在 zz1000 sleeve 定量时点运气带宽,>0.2 Sharpe 则 tranche 化进 book 工程。零新数据、不占 n_trials
 - [ ] **成交时点敏感性:next-open vs MOC 双跑 + 单笔毛利≥2×点差预检**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):日频回测唯一成交时点是次日开盘=全日点差最宽;加 close-fill 变体并列净值,summary 加「单笔毛利/round_trip_bps」比值 <2 即 WARN(从业者红线)
