@@ -49,8 +49,11 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **MAX / lottery-preference 横截面 L/S（Bali-Cakici-Whitelaw 2011）——REJECT（2026-07-10，`agent/research-2026-07-10-lottery`，`research/rejected/lottery.md`）**
+  74 US 大盘幸存股(committed baseline)上 MAX_20 分位 L/S,quantile=0.2,月频再平衡,5 bps。**basket 5-fold OOS Sharpe −0.725,最差 fold −1.188(5 folds 里 4 负)、MaxDD −78.9%**;2× 成本(10 bps)Sharpe −0.820 更死;参数扫描 N∈{10,20,30,40} Sharpe 全负、区间稳定但方向错。**根因诊断**:corr(strat, SPY)=−0.517——survivor 大盘 universe 里高-MAX = 十年 growth 赢家(NVDA/META/AMD/MSFT),做空它们=做空 survivor bias 的引擎;低-MAX = staples/utilities/value,系统性跑输 growth。**"Dollar-neutral" 不等于 "market-neutral": L/S 隐含净空 growth beta,corr < 0.4 分散器闸失守**(与 BACKLOG「corr < 0.4 不是免费过关券」教训同源)。长-only 版 Sharpe 0.684 每 fold 正、但 corr(SPY)=+0.819,同样过不了两个 criteria。**同 BAB/residual-momentum/52wh 一脉**:静态横截面因子在 sp500 大盘 universe 过不了 DSR。重启条件:(a)必须换到真 PIT SP500 全 universe(含退市)、(b) MAX 对 β/vol 残差化、(c)扩到中小盘(MAX 经典证据强的地方)—— 都需要不在 committed baseline 的数据。实现物已入源(`quant.alpha.MaxLottery` + `LotteryAnomaly`,19 单元测试含 truncation invariance),作为因子库件保留供未来 mining pipeline。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-10（本轮追加 MAX/lottery REJECT）。_
 
 ---
