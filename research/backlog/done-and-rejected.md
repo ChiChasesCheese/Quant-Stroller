@@ -49,8 +49,11 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **MAX lottery-aversion / realized skewness cross-sectional(2026-07-10,`research/rejected/lottery_max.md`,分支 `claude/stoic-carson-y9lu92`)**
+  Bali-Cakici-Whitelaw 2011(JFE)标准 MAX 效应,月频 L/S 低 MAX 五分位 vs 高 MAX 五分位,74 只美股大盘 2004-2026 22 年、n_trials=3(MAX21/MAX5/skew63)。**headline max_lottery_21 L/S basket OOS Sharpe -0.914,worst-fold -1.32,4/5 folds 负**,`deflated_sharpe` FAIL。5-day MAX(-0.66)、63-day realized skew(-0.55)同样深度负。2x 成本更差(-1.01)。Long-only 低 MAX 五分位 tilt +0.44 mean fold(worst +0.30),不到 0.5 分散器门槛。**机制解释**:在这个幸存者偏差偏 mega-cap 的窄 universe 上,MAX 排序退化成 momentum proxy——high-MAX 五分位=NVDA/TSLA/AMD/META/NFLX 这批结构性大盘赢家,long-boring/short-lottery 实际是系统性反 momentum,2020-21 和 2023-25 mega-cap 涨潮里持续亏损。regime 里唯一为正的是 2022 加息熊(defensive 短暂胜出)。**跨市场闭环**:BAB(0.65)/残差动量(0.76)/52wh(0.45)在更宽 PIT SP500 universe 上 REJECT 已在 `rerun_cross_sectional.py` 记录;MAX 在窄 baseline 上不但 REJECT 而且方向反转,坐实**整个 low-vol / low-MAX / low-skew "lottery-aversion" family 在诚实 DSR 下、现代 US equity 上封闭**。若要重开需(a)真小盘/微盘 universe(Russell 2000 PIT)或(b)industry-neutralization——两条都非小改。code+tests 已入源码(`src/quant/alpha/lottery.py`,16 tests 全绿);ledger 家族名 `max_lottery_21` / `max_lottery_5` / `realized_skew_63` 及 `_2x` / `_LO` 变体。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新:2026-07-10(MAX lottery-aversion + realized skewness cross-sectional REJECT 归档)。_
 
 ---
