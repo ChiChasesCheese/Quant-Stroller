@@ -206,10 +206,12 @@ def test_append_backlog_entry_creates_section_and_entry(tmp_path: Path) -> None:
         root=tmp_path,
     )
     text = p.read_text()
-    assert "## Scout 视频线索" in text
+    assert "## Scout 洞见线索" in text
     assert "盘口失衡日内信号" in text
     assert "https://youtu.be/v1" in text
     assert text.startswith("# 策略研究 backlog")  # existing content preserved
+    # ticket-level attribution: must read as machine-sourced, not a session/manual entry
+    assert "Scout 自动挖掘" in text
 
 
 def test_append_backlog_entry_idempotent_by_title(tmp_path: Path) -> None:
@@ -225,6 +227,26 @@ def test_append_backlog_entry_idempotent_by_title(tmp_path: Path) -> None:
             root=tmp_path,
         )
     assert f.read_text().count("EODHD options chain 数据轴") == 1
+
+
+def test_append_backlog_entry_tags_scout_origin_not_session(tmp_path: Path) -> None:
+    """A manually-added session ticket in the same file must stay untagged, so the
+    Scout tag on the new entry is the only thing distinguishing provenance."""
+    f = tmp_path / "risk.md"
+    f.write_text("# risk backlog\n\n- [ ] **人工加的票**(2026-01-01):session 讨论加的,不走 Scout\n")
+    p = append_backlog_entry(
+        "risk",
+        title="危机成本压力档",
+        body="b",
+        source="research/video_scout/layers/execution-layer.md",
+        date="2026-07-10",
+        root=tmp_path,
+    )
+    text = p.read_text()
+    manual_line = next(line for line in text.splitlines() if "人工加的票" in line)
+    scout_line = next(line for line in text.splitlines() if "危机成本压力档" in line)
+    assert "Scout 自动挖掘" not in manual_line
+    assert "Scout 自动挖掘" in scout_line
 
 
 def test_append_backlog_entry_unknown_module_rejected(tmp_path: Path) -> None:
