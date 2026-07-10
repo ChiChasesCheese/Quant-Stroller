@@ -11,6 +11,45 @@
 
 ---
 
+## 2026-07-09 · 风险层扩充:市场截距暴露(F1)+ 预测/实现波动校准(P7)+ 差分 look-ahead 审计工具
+
+**新增**
+
+- **F1 市场截距暴露**:`style_exposures(market_intercept=True)`(`src/quant/risk/exposures.py`,
+  默认关闭、向后兼容)在 z-score 之后追加一列全 1 的 `market` 暴露。US 90 名基线实测
+  (`research/f1_market_intercept_e2e.py`,2010–2026):逐日横截面 R² 中位数 **3.98% → 22.81%**,
+  普涨普跌日(|横截面均值收益| 最高十分位)R² 由 −139.64% 转正至 +41.71%,超过 ticket 验收线
+  (≥15%)。size / 行业哑变量两个子项仍卡在 US 流通市值表 / GICS 映射数据缺口,如实标注 open。
+- **P7 predicted-vs-realized 风险校准**:`quant.risk.calibration`(`predicted_vs_realized` /
+  `calibration_summary`)每个滚动步用截到 `[:t]` 的数据现场 expanding-window 重新 `fit`
+  `FactorModel`(避免全样本协方差泄漏进"预测"侧),把 ex-ante 风险与滚动 21 日已实现波动对比,
+  接入 `factor-report` CLI 尾段打印。US 基线实测(256 个滚动窗口):ratio 中位数 **0.68**,
+  57.4% 落在 [0.7, 1.3] 带外——五风格风险模型**系统性高估**已实现波动约 32%。
+- **差分 look-ahead 审计工具 `causal_audit`**:`quant.experiment.causal_audit.audit_causality
+  (fn, bundle, probe_dates)` 在截断日重跑同一信号函数、与全量结果按日期 diff,严格 causal 的
+  函数应逐位一致。与已接入闸链的 `gates.truncation_invariance_gate`(单截断点)互补,支持多探针
+  日期 + 富诊断报告;当前是独立可选工具,**未接入 `run_experiment` 强制闸链**。
+
+## 2026-07-09 · web(factor-lab):热图默认相关系数 + 归因中性化 on/off 对照
+
+`factor_lab()`(`src/quant/reports.py`)新增 `factor_corr`(协方差矩阵派生的相关系数,对角恰为
+1.0)与未中性化归因(`attribution_cum_raw` / `by_factor_raw`,用原始 momentum book 跑同一套
+F3 归因分解)。前端热图默认展示相关系数(可切回原始协方差),归因 tab 新增"中性化 on/off"
+toggle——教学向地展示中性化前后 factor 线的真实差异。
+
+## 2026-07-09 · BACKLOG 按模块重构 + ledger 完整性 CI 硬闸
+
+- `research/BACKLOG.md`(423 行 / 104KB,混工程模块技术债 / scout 选题 / 历史流水账三种性质)
+  拆到 `research/backlog/`(9 个模块文件 + 只读历史,原路径保留、仓库内 30 处引用零改动),
+  9 个并行 agent 逐模块核查过期项(修正一处矛盾记录,移入 `archive.md`)。
+- **`tests/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
+  ledger 的 schema / 取值完整性(可加载、必需列齐全、verdict 合法、sharpe 有限、`exp_id`/`family`
+  非空唯一)。"策略 PR 必须同 PR 带 ledger 行"暂不做硬闸(代码与实跑常分属不同 PR / 不同主机如
+  fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
+  待补上 CI 凭证的 `workflow` OAuth scope 后再接线。
+
+---
+
 ## 2026-07-08 · React + FastAPI web 控制台成为主研究界面
 
 **新增**
