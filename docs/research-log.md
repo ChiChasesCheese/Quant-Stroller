@@ -44,18 +44,18 @@
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
-| BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵 |
-| 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著 |
-| 52 周高点 | US | 动量换皮,不胜普通动量 |
+| BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵(2026-07-09 PIT-adjusted universe 复核,同结论) |
+| 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著(2026-07-09 PIT-adjusted universe 复核,同结论) |
+| 52 周高点 | US | 动量换皮,不胜普通动量(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 52 周高点单资产择时 | US | 过闸但不胜 MA200(edge −0.05),就是慢趋势滤波;紧阈值降险快=overlay 非 alpha |
-| G10 FX value | FX | 旧 lead 在更长干净数据上证伪(短窗 artifact) |
+| 趋势跟随衰减梯度假说(scout tier-1 跟进) | US | SPX 6 个周期(10/20/50/100/150/252日)按 2012 分早晚期对比,梯度假说(短周期该比长周期衰减更多)被反驳——晚期 Sharpe 全面好于早期,短周期改善幅度反而最大;六周期全样本本身也全 REJECT(与既有 TSMOM/KAMA 一路)。诊断非策略提案。脚本 `research/trend_decay_horizon_e2e.py` |
+| G10 FX value(PPP 锚) | FX | 全样本边界 PASS@n_trials=2(Sharpe 0.61),诚实累计到 n_trials=3 即 REJECT;EM 确认版(0.24)/发表后 holdout(0.56)/carry 复合版(0.31)三条独立佐证均 REJECT——近似下面 FX 横截面反转的 near-miss 性质。脚本 `research/fx_value_e2e.py` 系列(5 变体) |
 | FX carry proxy | FX | 测的是趋势非利差 |
 | FX 横截面反转(5-10日) | FX | 10日版 @1bp +0.53 但全 REJECT 闸;比股票反转耐成本(印证价差窄假设),仍不可部署 |
 | CLV / 日内动量 | US/crypto | 成本墙(换手×成本),gross +1.18 也死 |
 | 隔夜溢价 / overnight-drift | US | 净 Sharpe ≈0,2× 成本灾难 |
 | MAX 彩票效应 | US | 大盘篮子失效 |
-| bond carry(TLT/LQD/HYG) | 跨资产 | 篮子 OOS Sharpe −0.07 |
-| VRP timing | US | 篮子 OOS 0.25 / worst-fold −0.24 |
+| bond carry / term premium(TLT/LQD/HYG) | 跨资产 | 篮子 OOS Sharpe −0.07(2026-07-09 补测 2022 regime,同结论 ≈0) |
 | A股中大盘价量 | CN | pre-2017 +2.27 → 2017+ −0.38(被量化私募套利) |
 | **PEAD(净利同比)** | CN | yoy 是弱惊喜代理,LEVEL +0.35 / 事件窗 −0.08(老"0.74 lead"是覆盖率 bug artifact)→ 封存 |
 | **基本面 composite**(ROE/quality/value) | CN | bug 修后干净数据全 REJECT(0.06/−0.00) |
@@ -85,7 +85,7 @@
 | 双引擎 | VectorEngine(研究闸)+ NautilusEngine(e2e),`promote()` 两闸 | 已收敛 |
 | 风险层 F1-F5 | 因子风险模型 / 中性化 / 归因 / 优化器 / transient,CLI `factor-report` | 已合 |
 | 容量/衰减 F4 | annual_turnover · capacity_usd · sharpe_decay · decay_gate | 已接进 promote |
-| 宏观层 | 跨市场波动率定律 → vol-sizing(非牛熊择时);VRP 降险 | 已合,`MacroVolTarget` |
+| 宏观层 | 跨市场波动率定律 → vol-sizing(非牛熊择时);VRP 降险 | 已合,`MacroVolTarget`。`vrp_timing`/`vrp_term_structure` 过闸 PASS(Sharpe 打平甚至略超买入持有,0.82~0.86 vs 0.81,**edge 是降回撤不是提收益**——MaxDD 砍到 −24%,2022 回撤收窄);2026-07-09 多周期已实现波动率消融(`vrp_multihorizon_realvol_e2e.py`,scout tier-1 跟进)进一步验证 ewma 混合窗口(5/21/63日,权重0.5/0.3/0.2)优于单窗基线(Sharpe **+1.00** vs 0.83~0.86,危机窗口更干净),仍是同一降险 overlay 定位,未过"提收益"门槛 |
 | 日内层 | 1min 数据/会话回测/滑点 | 已合;日内动量 REJECT |
 | CN A股 | CNStockSource(后复权/去 paused)+ MarketStructure(T+1/涨跌停/无做空) | 已合(fornax) |
 | freqtrade 移植 | 出场管理(ROI/止损/移动)+ [ta] 指标 | 已合(ichiV1 跑通) |
