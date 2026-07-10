@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     polygon_api_key: str = ""
     tushare_token: str = ""
     eodhd_api_key: str = ""
+    pmdata_api_key: str = ""  # PMData(pmdata.dev) 试用 key,Polymarket tick 级对账第二源
 
     quant_data_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "data")
     quant_log_level: str = "INFO"
