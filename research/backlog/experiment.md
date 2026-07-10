@@ -41,4 +41,4 @@
 
 ## Scout 视频线索
 
-- [ ] **Incubation 第三闸(paper 孵化期)**(2026-07-10,[来源](research/video_scout/kevin_davey.md)):Davey 方法论 vs 本仓闸门体系的唯一结构性缺口:purged-CV/DSR/PBO 都是重采样、不消耗真实时间;promote() 可扩为 research AND execution AND incubation(paper_track 已有雏形)。见 research/video_scout/kevin_davey.md
+- [ ] **Incubation 第三闸(paper 孵化期)**(2026-07-10,来源 `research/video_scout/kevin_davey.md`):Davey 方法论 vs 本仓闸门体系的唯一结构性缺口:purged-CV/DSR/PBO 都是重采样、不消耗真实时间;promote() 可扩为 research AND execution AND incubation(paper_track 已有雏形)。见 research/video_scout/kevin_davey.md

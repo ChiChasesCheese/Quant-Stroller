@@ -161,7 +161,11 @@ def promote(
             incubation = GateOutcome(
                 v.passed,
                 v.sharpe,
-                {"days_elapsed": v.days_elapsed, "required_days": v.required_days, "reason": v.reason},
+                {
+                    "days_elapsed": v.days_elapsed,
+                    "required_days": v.required_days,
+                    "reason": v.reason,
+                },
             )
         results.append(
             PromotionResult(

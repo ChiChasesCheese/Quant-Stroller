@@ -60,6 +60,6 @@
 
 ## Scout 视频线索
 
-- [ ] **Micro 期货数据线(CME micro E-mini/MES 族)**(2026-07-10,[来源](research/video_scout/kevin_davey.md)):Kevin Davey:micro 期货是 <$0.5M 资金的 capacity_niche 载体(单手保证金低、品种分散);本仓无期货数据线,挂起待 vendor 评估。见 research/video_scout/kevin_davey.md
-- [ ] **Polymarket 预测市场 API 数据轴**(2026-07-10,[来源](research/video_scout/algovibes.md)):事件概率作宏观/事件风险输入(Algovibes 有现成 API walkthrough);低容量恰是 propshop 庇护所。见 research/video_scout/algovibes.md
-- [ ] **期权链/日内 IV 数据轴(ThetaData or EODHD 升档)**(2026-07-10,[来源](research/video_scout/quantpy.md)):五频道调研共同指向:期权订单流/IV 面是本仓完全缺失的 tier-1 data_axis;ThetaData 零售价逐笔期权链(QuantPy 合作方)、Deribit crypto 期权链免费可预演。见 research/video_scout/{quantpy,quantinsti}.md
+- [ ] **Micro 期货数据线(CME micro E-mini/MES 族)**(2026-07-10,来源 `research/video_scout/kevin_davey.md`):Kevin Davey:micro 期货是 <$0.5M 资金的 capacity_niche 载体(单手保证金低、品种分散);本仓无期货数据线,挂起待 vendor 评估。见 research/video_scout/kevin_davey.md
+- [ ] **Polymarket 预测市场 API 数据轴**(2026-07-10,来源 `research/video_scout/algovibes.md`):事件概率作宏观/事件风险输入(Algovibes 有现成 API walkthrough);低容量恰是 propshop 庇护所。见 research/video_scout/algovibes.md
+- [ ] **期权链/日内 IV 数据轴(ThetaData or EODHD 升档)**(2026-07-10,来源 `research/video_scout/quantpy.md`):五频道调研共同指向:期权订单流/IV 面是本仓完全缺失的 tier-1 data_axis;ThetaData 零售价逐笔期权链(QuantPy 合作方)、Deribit crypto 期权链免费可预演。见 research/video_scout/{quantpy,quantinsti}.md

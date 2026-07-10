@@ -62,6 +62,11 @@ def incubation_gate(
         )
     if sharpe < min_sharpe:
         return IncubationVerdict(
-            False, days, min_days, sharpe, min_sharpe, f"realized sharpe {sharpe:.2f} < {min_sharpe:.2f}"
+            False,
+            days,
+            min_days,
+            sharpe,
+            min_sharpe,
+            f"realized sharpe {sharpe:.2f} < {min_sharpe:.2f}",
         )
     return IncubationVerdict(True, days, min_days, sharpe, min_sharpe, "")

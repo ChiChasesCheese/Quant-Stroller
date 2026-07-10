@@ -47,7 +47,9 @@ def append_backlog_entry(
     text = path.read_text() if path.exists() else f"# {module} backlog\n"
     if title in text:
         return path  # already filed (by us or by hand) — never duplicate
-    entry = f"- [ ] **{title}**({date},[来源]({source})):{body}\n"
+    # 来源用代码路径形式而非 markdown 链接:backlog 文件会镜像进文档站(live/backlog/*),
+    # research/ 文件不是站内页面,链接形式会挂 mkdocs --strict 关卡(CLAUDE.md 文档轮约定)。
+    entry = f"- [ ] **{title}**({date},来源 `{source}`):{body}\n"
     if _SECTION in text:
         head, _, tail = text.partition(_SECTION)
         # insert right after the section header line, keeping everything below
