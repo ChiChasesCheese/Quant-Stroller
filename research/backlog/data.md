@@ -33,7 +33,9 @@
   市场录盘口+成交(archiver 加 `--loop`/WS tier,同 `eodhd_archive --loop` 运维形态)——**book
   历史唯一免费来源,开始越早存量越厚**。**PMData 试用已注册**(free trial:15 日归档/月 + 1000
   单市场下载/月,全通道 parquet;key 进 `.env` `PMDATA_API_KEY`,别进 git):定位=**备选 L0 feed +
-  自建管道的对账第二源**(1000 slug/月够 Q2 在精选市场上的 tick 级深度验证),架构不押试用限额。**上条
+  自建管道的对账第二源**(1000 slug/月够 Q2 在精选市场上的 tick 级深度验证),架构不押试用限额。
+  **用户裁定(2026-07-09)**:常驻录制/HyperSync 回填**现在都不搞**——主路=官方免费 12h/日频 +
+  PMData 试用额度内全量归档(预算感知),作为**测试数据先验证架构正确**;数据缺失以后再议。**上条
   OpenBBSource-first 裁定已核**:OpenBB 无 Polymarket provider(实测,只有 Workspace widget/
   sentiment 提案),第一选项落空 → 按"最薄采集层"精神 requests 直打 Gamma/CLOB,零新依赖;PMXT
   (预测市场的 CCXT)价值在 broker 层,Phase 2 再评估。**Out(单开 spec)**:broker/下单、B 档跨所
