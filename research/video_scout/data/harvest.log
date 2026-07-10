@@ -357,3 +357,22 @@ ERROR: [youtube] 9K-sXXpQ6YI: Sign in to confirm you’re not a bot. Use --cooki
 --- r1 chat_with_traders 21:35:32
 ERROR: [youtube] 4tqEiNzopbE: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
 {"ok": 0, "unavailable": 1, "blocked": 1, "remaining": 341}
+--- r1 top_traders_unplugged 21:37:12
+ERROR: [youtube] 1cuh7HeEKhY: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 767}
+--- r1 quantinsti 21:38:47
+ERROR: [youtube] 0NoMOsk6rHg: This video is not available
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 468}
+--- r1 algovibes 21:40:23
+ERROR: [youtube] 4ZzntpTzLZQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 286}
+--- r1 quantminds 21:41:57
+ERROR: [youtube] 5JOIKrAm9Mk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 250}
+--- r2 janestreet 21:43:33
+ERROR: [youtube] HTfa2UF_oiI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 114}
+--- r2 quantopian 21:45:08
+ERROR: [youtube] 2auYHpG_DHc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 436}
+--- r2 hudson_thames 21:46:44
