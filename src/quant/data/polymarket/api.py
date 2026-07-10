@@ -105,6 +105,62 @@ def fetch_markets(
     return df.drop_duplicates(subset=["condition_id"]).reset_index(drop=True)
 
 
+def fetch_markets_by_volume(
+    *,
+    closed: bool,
+    min_volume: float,
+    limit: int = 100,
+    pages_per_band: int = 15,
+    max_bands: int = 2000,
+    timeout: float = 30.0,
+) -> pd.DataFrame:
+    """全量拉取 volume ≥ min_volume 的市场,绕过 Gamma offset≈2000 上限。
+
+    实测契约(2026-07-10):offset=2100 → 422("Unprocessable Entity"),深度翻页不可用;
+    但 volume_num_min/max 过滤可用 → 按 volumeNum 降序走**游标降档**:每个 band 内
+    offset 翻页不超过 pages_per_band(远离上限),band 结束后把游标 volume_num_max 设为
+    本 band 最低量、offset 归零。边界行跨 band 重复,靠 condition_id 去重;游标不再下降
+    时强制减一个 epsilon 保证前进。"""
+    frames: list[pd.DataFrame] = []
+    cursor: float | None = None
+    for _band in range(max_bands):
+        band_lowest: float | None = None
+        exhausted = False
+        for page in range(pages_per_band):
+            params: dict[str, Any] = {
+                "limit": limit,
+                "offset": page * limit,
+                "closed": str(closed).lower(),
+                "order": "volumeNum",
+                "ascending": "false",
+                "volume_num_min": min_volume,
+            }
+            if cursor is not None:
+                params["volume_num_max"] = cursor
+            resp = requests.get(f"{GAMMA_BASE}/markets", params=params, timeout=timeout)
+            resp.raise_for_status()
+            rows: list[dict[str, Any]] = resp.json()
+            df = parse_markets(rows)
+            frames.append(df)
+            if not df.empty:
+                band_lowest = float(df["volume"].min())
+            if len(rows) < limit:
+                exhausted = True
+                break
+        if exhausted or band_lowest is None:
+            break
+        if cursor is not None and band_lowest >= cursor:
+            band_lowest = cursor - 0.01  # 同量值扎堆时强制前进
+        cursor = band_lowest
+        if cursor <= min_volume:
+            break
+    else:
+        logger.warning("fetch_markets_by_volume hit max_bands={} — universe truncated", max_bands)
+    frames = [f for f in frames if not f.empty]
+    out = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=MARKET_COLS)
+    return out.drop_duplicates(subset=["condition_id"]).reset_index(drop=True)
+
+
 def fetch_market_by_slug(slug: str, timeout: float = 30.0) -> pd.Series | None:
     """单市场元数据(Gamma 按 slug 精确查);不存在返回 None。
 

@@ -26,7 +26,7 @@ import pandas as pd
 from loguru import logger
 
 from quant.data.lake import lake_root
-from quant.data.polymarket.api import fetch_markets, fetch_price_history
+from quant.data.polymarket.api import fetch_markets_by_volume, fetch_price_history
 
 
 @dataclass(frozen=True)
@@ -47,9 +47,11 @@ def plan_price_pulls(markets: pd.DataFrame, archived: set[str]) -> list[PullTask
     return tasks
 
 
-def archive_markets(root: Path, max_pages: int = 4000, closed: bool | None = None) -> pd.DataFrame:
-    """全量市场快照,跨 pass 合并(condition_id 去重、新行胜出——resolved 状态会更新)。"""
-    df = fetch_markets(closed=closed, order_by_volume=True, max_pages=max_pages)
+def archive_markets(root: Path, *, closed: bool, min_volume: float) -> pd.DataFrame:
+    """volume ≥ min_volume 的市场快照(游标降档绕 offset 上限),跨 pass 合并
+    (condition_id 去重、新行胜出——resolved 状态会更新)。"""
+    df = fetch_markets_by_volume(closed=closed, min_volume=min_volume)
+    logger.info("markets tier fetched: {} rows (closed={})", len(df), closed)
     out = root / "raw" / "polymarket" / "markets.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
@@ -94,22 +96,22 @@ def main() -> None:
     ap.add_argument("--root", default=None)
     ap.add_argument("--tiers", default="markets,prices")
     ap.add_argument("--min-volume", type=float, default=10_000.0)
-    ap.add_argument("--max-pages", type=int, default=4000, help="markets 层翻页上限(冒烟用小值)")
     ap.add_argument(
         "--closed",
         choices=["all", "true", "false"],
         default="all",
-        help="markets 层过滤:true=只 resolved(Phase 0 研究物料),false=只 active",
+        help="markets 层过滤:true=只 resolved(Phase 0 研究物料),false=只 active,all=两遍",
     )
     args = ap.parse_args()
     root = lake_root(args.root)
-    closed = None if args.closed == "all" else args.closed == "true"
+    passes = [True, False] if args.closed == "all" else [args.closed == "true"]
     if "markets" in args.tiers:
-        markets = archive_markets(root, max_pages=args.max_pages, closed=closed)
+        for c in passes:
+            markets = archive_markets(root, closed=c, min_volume=args.min_volume)
     else:
         markets = pd.read_parquet(root / "raw" / "polymarket" / "markets.parquet")
-    if closed is not None:
-        markets = markets[markets["closed"] == closed]
+    if args.closed != "all":
+        markets = markets[markets["closed"] == passes[0]]
     if "prices" in args.tiers:
         archive_prices(root, markets, args.min_volume)
 

@@ -65,6 +65,32 @@ def test_fetch_markets_paginates_until_short_page() -> None:
     assert len(df) == 4
 
 
+def test_fetch_markets_by_volume_walks_bands_past_offset_cap() -> None:
+    # 实测契约(2026-07-10):Gamma offset 上限≈2000(offset=2100 → 422)→ 深度翻页必须用
+    # volume_num_max 游标降档;band 间边界行重叠靠 condition_id 去重。
+    from quant.data.polymarket.api import fetch_markets_by_volume
+
+    base = _recorded("markets_resolved")
+    band1 = [
+        {**base[0], "conditionId": "c1", "volumeNum": 900.0},
+        {**base[1], "conditionId": "c2", "volumeNum": 500.0},
+    ]
+    band2 = [
+        {**base[2], "conditionId": "c2", "volumeNum": 500.0},  # 边界重叠行
+        {**base[3], "conditionId": "c3", "volumeNum": 200.0},
+    ]
+    with patch(
+        "quant.data.polymarket.api.requests.get",
+        side_effect=[_resp(band1), _resp(band2), _resp([])],
+    ) as g:
+        df = fetch_markets_by_volume(closed=True, min_volume=100.0, limit=2, pages_per_band=1)
+    assert list(df["condition_id"]) == ["c1", "c2", "c3"]  # 去重后按序
+    p2 = g.call_args_list[1].kwargs["params"]
+    assert p2["volume_num_max"] == 500.0  # 第二 band 用上一 band 最低量作游标
+    assert p2["volume_num_min"] == 100.0
+    assert p2["offset"] == 0  # 游标降档后 offset 归零,永不逼近 2000 上限
+
+
 def test_fetch_price_history_always_interval_max() -> None:
     # 实测契约(2026-07-09):resolved 的 startTs/endTs 返回空、显式窗有最大跨度限制,
     # 而 interval=max 对 resolved/active 两态通吃 → 永远 interval=max,窗口过滤在客户端。
