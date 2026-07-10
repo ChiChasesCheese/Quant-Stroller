@@ -44,6 +44,9 @@
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
+| favorite 收割(持有到结算) | Polymarket | 校准太好(Brier 0.071)+ 2026 费率>残余偏差;组合月度 Sharpe −0.97(96k 市场初判,note `research/polymarket_phase0.md`) |
+| 12h 概率路径反转 | Polymarket | lag-1 AC −0.094/t=−37.5 但 ~90% 是 bid-ask bounce(隔步重跑消失,低流动性更强);成本墙第五市场验证 |
+| 收敛扫尾(cash sweep)朴素版 | Polymarket | 月度 Sharpe −1.26;[0.98,1) 档费用=gross 的 0.76–3.1×;crypto 价格档伪装高确定翻 0。**窄切片(D=10/[0.95,0.98)/剔crypto)探针级存活待点差复核** |
 | BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 52 周高点 | US | 动量换皮,不胜普通动量(2026-07-09 PIT-adjusted universe 复核,同结论) |
