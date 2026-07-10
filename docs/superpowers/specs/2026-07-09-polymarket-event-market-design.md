@@ -65,8 +65,14 @@ symbol。新包 `quant.data.polymarket/`（镜像 `quant.data.macro/` 的族结�
 `$QUANT_LAKE_ROOT/raw/polymarket/`（fornax `~/workspace/zc/data_lake`）。层纪律：
 reader 只在 `quant.data.polymarket.lake`，兼容 `test_layer_discipline.py` 的 AST 扫描。
 
-**D4 · 取数契约（钉进测试）。** resolved → `interval=max&fidelity={720,1440}`；
-active → `startTs/endTs&fidelity=60` 起。fixture = 真实录制报文
+**D4 · 取数契约（钉进测试；随实现在真实数据上又修了四条,2026-07-10 终版）。**
+① `/prices-history` **永远 `interval=max`**——resolved 的 `startTs/endTs` 返回空、显式窗
+有最大跨度限制（"interval is too long"）；② interval=max 在细 fidelity 下只回最近窗
+（fid=60 ≈ 30 天）→ 细数据只能前向累积；③ Gamma `?slug=` 默认只匹配 active，resolved
+必须补 `closed=true` 重查；④ Gamma 每页上限 100（大 limit 静默截断）且 **offset 上限
+≈2000（offset=2100 → 422）**→ 深度翻页用 `volume_num_max` 游标降档
+（`fetch_markets_by_volume`，band 内 ≤5 页浅 offset）；⑤ vendor 深分页偶发 500 →
+api 层统一指数退避重试（5xx/429/连接错）。fixture = 真实录制报文
 （`tests/fixtures/polymarket/`，2026-07-09 录），测试零网络。
 **鉴权事实（2026-07-09 核实,官方文档）**：Gamma/Data API 与 CLOB 全部读端点（orderbook/
 prices/prices-history）**完全无鉴权**；L1（钱包签名）/L2（API key）只管下单与私有读

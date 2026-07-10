@@ -11,6 +11,32 @@
 
 ---
 
+## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
+
+**新增**
+
+- **`polymarket.binary.<slug>` 市场前缀 + `quant.data.polymarket/` 数据族**(api/source/fees/
+  lake/panel,镜像 macro 族结构):close = YES 概率 ∈ [0,1],`quant ingest` 直接可用;L0 归档器
+  `scripts/polymarket_archive.py`(fornax lake,resolved 冻结/active 前向累积)+ L2 事件面板
+  `event_close_panel`(存活窗 members,死亡不 ffill——与 SP500Universe 同一 PIT 纪律)。设计
+  PRD:`docs/superpowers/specs/2026-07-09-polymarket-event-market-design.md`。
+- **事件评估轨 `quant.experiment.events`**(calibration/Brier/event_pnl/Kelly):终端结算策略
+  的"博彩数学"评估原语——横截面单位是**事件**不是资产;概率路径类策略照走 `run_experiment`
+  (`market="polymarket.binary"`,24x7 日历 → 365 年化)。
+- **费率即数据**:`config/markets/polymarket_binary.yaml` 的 `category_taker_bps` 表
+  (2026-03 V2,vendor feeType id → 单边 bps;geopolitics 全免=尾部保险腿在免费档),
+  `quant.data.polymarket.fees.taker_fee_bps` 查表。费率年内已两改,改表不改码。
+- **PMData 对账第二源**:`scripts/pmdata_archive.py`(试用限额本地月度记账 + 幂等跳过;
+  `PMDATA_API_KEY` 走 .env)——tick 级 fills/L2 的备选 L0 feed,用于 Q2 精选市场深度验证。
+
+**变更/契约(一手实测,全部钉进测试)**
+
+- Polymarket 官方读端点无鉴权;`/prices-history` **永远 `interval=max`**(显式时间窗有跨度
+  限制),细 fidelity 只回最近 ~30 天 → **细粒度历史不可回填,只能前向归档**;Gamma 每页上限
+  100、offset 上限 ≈2000(422)→ `fetch_markets_by_volume` 用 volume 游标降档分页;api 层
+  统一 5xx/429 指数退避。研究判决(Q1 longshot/Q2 路径/Q3 保险腿)见
+  `research/backlog/strategy-research.md`「预测市场」小节与 `research/polymarket_phase0.py`。
+
 ## 2026-07-10 · F1 按市场动态配置 + 风险归因接入实验流水线(opt-in)
 
 **新增**
@@ -69,7 +95,6 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
   fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
   待补上 CI 凭证的 `workflow` OAuth scope 后再接线。
 
----
 
 ## 2026-07-08 · React + FastAPI web 控制台成为主研究界面
 
