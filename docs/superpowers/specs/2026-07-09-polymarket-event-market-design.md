@@ -77,6 +77,11 @@ prices/prices-history）**完全无鉴权**；L1（钱包签名）/L2（API key�
 （≈2026-04 起）,更早需另扫 v1 合约地址（链上日志永在,工程量中等）；② Dune/Bitquery 解码表
 SQL；③ 付费 vendor（polymarketdata.co 分钟级+L2 book 自 2025-08；PMData/Telonex tick 级
 parquet）；④ 学术 Polymarket-v1 数据集（arXiv 2606.04217）。
+**关键 nuance：链上只有成交,没有订单簿**（挂单/深度不上链）→ 历史 book 只能来自付费 vendor
+或**自己长驻录制**。细数据终态是双组件：HyperSync 回填 trades（离线批）+ fornax 常驻 daemon
+录 WS market channel + REST `/book`（均免费无鉴权,archiver 的 `--loop`/WS tier,开始越早存量
+越厚）。PMData 免费试用已注册（15 日归档 + 1000 单市场下载/月,parquet;key 进 `.env`）——
+定位=备选 L0 feed + 自建管道的**对账第二源**,架构不押试用限额。
 
 **D5 · 评估双轨。** ①**路径策略**（概率路径动量/MR 等）走现有
 `run_experiment(market="polymarket.binary")` —— yaml `calendar: 24x7` 给 365 年化，
