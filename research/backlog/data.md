@@ -21,7 +21,11 @@
   查表,geopolitics 全免)+ `scripts/polymarket_archive.py`(fornax lake `raw/polymarket/`,markets
   快照 + prices;**resolved 冻结/active 前向攒**)。**取数契约(2026-07-09 一手实测,勿凭记忆改)**:
   resolved 市场 prices-history 只认 `interval=max`(12h/日粒度;`startTs/endTs` 返回空!),active
-  细粒度可用 → **细历史不可回填,只能前向归档**(同 intraday 教训,归档器要尽早常跑)。**上条
+  细粒度可用 → **官方端点的细历史不可回填,只能前向归档**(同 intraday 教训,归档器要尽早常跑)。
+  **鉴权核实:读端点全部无鉴权,注册账号拿 API key 不解锁细历史**(key 只管下单/私有读)。细历史
+  场外解法按序:①链上重建(首选,`OrderFilled` 事件 via HyperSync,开源 poly_data 开箱覆盖 v2
+  ≈2026-04 起,更早另扫 v1 合约)②Dune/Bitquery ③付费 vendor(polymarketdata.co 分钟级自
+  2025-08)④学术 Polymarket-v1——Q2 判决出结构才启用,Phase 0 的 12h 粒度不受影响。**上条
   OpenBBSource-first 裁定已核**:OpenBB 无 Polymarket provider(实测,只有 Workspace widget/
   sentiment 提案),第一选项落空 → 按"最薄采集层"精神 requests 直打 Gamma/CLOB,零新依赖;PMXT
   (预测市场的 CCXT)价值在 broker 层,Phase 2 再评估。**Out(单开 spec)**:broker/下单、B 档跨所
