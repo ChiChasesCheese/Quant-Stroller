@@ -12,6 +12,7 @@ from loguru import logger
 from quant.core.symbols import Symbol
 from quant.data import registry
 from quant.data.base import DataSource
+from quant.data.polymarket.source import PolymarketSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.data.sources.yahoo_chart_src import YahooChartSource
@@ -52,6 +53,7 @@ def register_default_sources() -> None:
         "crypto.spot": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
         "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
         "cn.stock": CNStockSource,  # fornax jqdata parquet (~/dataset/cn_stock), daily
+        "polymarket.binary": PolymarketSource,  # 事件市场,日频概率 bars(close∈[0,1])
     }
     for market, factory in defaults.items():
         if not registry.is_registered(market, "bars"):
