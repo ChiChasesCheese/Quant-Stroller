@@ -91,18 +91,26 @@
 > + China GDP 分桶可作间接 overlay 代理;Fed 市场极深但被 CME FedWatch 盯平——优势是无保证金
 > 可及性 + "只买暴露段分布"的数字期权形状,不是便宜。
 
-- [~] **Phase 0 预注册三问(claimed-by polymarket-prd session,2026-07-09;脚本
-  `research/polymarket_phase0.py`,判决规则先写死在 spec §4,跑完回填)**:
-  **Q1** favorite/longshot 费后边际,按品类校准表 + entry=结算前30天,**n_trials=2 预注册**
-  (favorite 侧/longshot 侧,family=`pm_longshot` 进 ledger)——某品类净期望>0 且 bootstrap CI95
-  下界>0 才开策略线,全灭则 alpha 线关闭只留数据层+overlay = __;
-  **Q2** 概率路径 12h 自相关/动量结构(诊断,不出可部署结论)——有 |t|≥3 稳定结构则细数据归档
-  升优先级 = __;
-  **Q3** 尾部保险篮子(台海+China GDP+Fed 意外)滚动保费 vs zz1000 sleeve 回撤月对照(overlay
-  核算,stack=overlay,**验收=组合层 Δ 不是自身 Sharpe**——保险腿预期收益为负是正常的) = __。
-  ⚠️ 纪律:样本主要是 2024-25 零费时代,Q1 必须用 2026 费率表问"今天还活着吗";Wrong-way risk
-  (用离岸 crypto 平台对冲中国尾部,台海场景 USDC/oracle/出入金同时承压)使 Q3 头寸上限永远只能
-  是卫星仓位;规则文本(description 字段)语义风险=买前尽调的一部分。
+- [x] **~~Phase 0 预注册三问~~ → 已判(初判 2026-07-10,top-volume 子集 96,916 市场价格史/
+  155,197 个 ≥$50k resolved 元数据;note `research/polymarket_phase0.md`,探针 JSON 在 lake
+  `probes/`;fornax 全量 lake 累积中,复核预期不改方向)**:
+  **Q1 = 两侧费后全灭,taker 持有线关闭**(favorite all n=1534 净−0.34%/CI含0、组合月度
+  Sharpe −0.97;longshot 买侧 −44%/$1=溢价只对卖方可得;economics 正格是单一降息 regime
+  小样本幻象入观察名单)。校准本身极好(Brier 0.071,极端档 implied≈realized)。
+  **Q2 = 触发 |t|≥3(lag-1 AC −0.094,t=−37.5)但证伪为 bid-ask bounce**(隔步重跑收益
+  −90%、低流动性反转单调更强;gross Sharpe 11→净 150bps 打穿)——留作微观结构度量事实
+  (~10% 报价噪声),细数据票不升级。
+  **Q3 = 保险腿定价基准成立**:geopolitics 尾部 hit 5.9% vs implied 6.4%(相对溢价仅≈8%,
+  尾部保险不贵),买 $1 期望损耗 −49.6%(结构性烧本金,非定价剥削);免 taker 费。
+  与 zz1000 sleeve 回撤月对照留组合层(需 sleeve 净值对齐)。
+  **附带判决(三个文献策略探针,各 63/1439步/63 格诚实全表)**:favorite 收割 REJECT、
+  12h 路径反转 REJECT(bounce)、收敛扫尾朴素版 REJECT(月 Sharpe −1.26)但**窄切片
+  探针级存活:D=10 天、[0.95,0.98) 档、剔 crypto(净 +2~3¢/$1,hit 99-100%;geopolitics
+  零费连 0.98+ 档都正=费率表即品类 edge)——待 CLOB /book 实测点差复核后才考虑走闸**。
+  **元结论:taker 侧/12h 粒度/公开策略费后全灭 = 本仓库"成本墙"定律的第五个市场;
+  Polymarket 结构性活路在 maker 侧(C 档)、事件概率模型(B/A 档)、overlay 保险腿(Q3)。**
+  ⚠️ 纪律留档:样本零费时代按 2026 费率折算;12h 网格无点差(全部结论偏乐观方向);
+  Wrong-way risk 使 Q3 头寸上限永远是卫星仓位;规则文本语义风险=买前尽调。
 
 #### ⚠️ 不要把这两个当 P0（scout 因冷启动误标）
 - **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
