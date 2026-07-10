@@ -175,6 +175,15 @@ def fetch_markets_by_volume(
         if cursor is not None and band_lowest >= cursor:
             band_lowest = cursor - 0.01  # 同量值扎堆时强制前进
         cursor = band_lowest
+        if _band % 10 == 0:
+            n_rows = sum(len(f) for f in frames)
+            logger.info(
+                "band {}: cursor={:,.0f} rows={} (target min={:,.0f})",
+                _band,
+                cursor,
+                n_rows,
+                min_volume,
+            )
         if cursor <= min_volume:
             break
     else:
