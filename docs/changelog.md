@@ -25,6 +25,12 @@
   回答"这个 edge 是不是因子仓位换皮"。截面过窄(< min_names)/缺 close 时优雅 SKIP。冒烟
   (US 基线 12-1 动量,`research/risk_pipeline_smoke_e2e.py`):factor_share **1.011**(动量书
   PnL 全是因子——教科书结果)。范围:仅 F1+F3 随流水线;F4/F5 仍在 factor-report。
+- **F1–F5 全量市场采集脚本**:`research/f1f5_full_market_report.py` 在数据所在地跑
+  (CN jqdata 在 fornax),一次产出风险层解剖报告的全部数字(因子相关 / R² 阶梯:5 风格 →
+  +市场截距 → +size / raw vs 中性化归因 / F4 / F5 / P7),JSON 落 `research/f1f5_report/`
+  (research 数据区,可直推 main)。CN 侧带真 size 暴露(jqdata `market_cap`,PIT)与换手率
+  liquidity 替代;书按市场结构分(US L/S,CN long-only)。US 基线冒烟与 web 报告逐位一致;
+  **闭环发现**:含市场截距的模型上 F5 瞬态探测 OOS 解释力 45.7% → **4.55%**(抓漏→修复→复检收口)。
 
 ## 2026-07-09 · 风险层扩充:市场截距暴露(F1)+ 预测/实现波动校准(P7)+ 差分 look-ahead 审计工具
 
