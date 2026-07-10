@@ -176,12 +176,13 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 
 ## 文档知识维护轮(doc-knowledge rounds)
 
-把交流中产生的知识点归档进文档树、把候选 feature 写进 backlog 的专门流程。和**策略实验轮**正相反:实验分支带 parquet ledger / per-round note,故意**不**落 main;doc-knowledge 是 canonical 共享知识,**必须**落 main(文档站从 main 构建发布;`research/BACKLOG.md` 本身就是 main 上的跨轮记忆)。
+把交流中产生的知识点归档进文档树、把候选 feature 写进 backlog 的专门流程。和**策略实验轮**正相反:实验分支带 parquet ledger / per-round note,故意**不**落 main;doc-knowledge 是 canonical 共享知识,**必须**落 main(`research/BACKLOG.md` 本身就是 main 上的跨轮记忆)。**文档站上线是手动的**,见下面的"文档站发布"一条 —— PR 合进 main ≠ 站点更新。
 
 - **Concept + backlog split**:settled 知识点 → `docs/concepts/`(零基础)或 `docs/deep/`(深度),按 `docs/ideas/_template.md` 的精神(假设读者完全不懂金融、链已有页而非重复、woven with 本仓库真实实测数据);possible next-step features → `research/BACKLOG.md`(索引,2026-07-09 起按模块拆到 `research/backlog/`,先看 `research/backlog/README.md` 路由到对应模块文件;按"危机凸性 lead/卫星"等已有框架定位,标注数据瓶颈 + 验收标准 OOS Sharpe ≥ 0.5 net)。
 - **登记**:新页加进 `mkdocs.yml` 的 nav(和对应 index 的阅读路径/表格)。
 - **关卡**:`uv run --extra docs mkdocs build --strict` 必须过(站内链接零 broken;research 文件以代码路径形式引用,不作站内链接)。
 - **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md` + `research/backlog/**`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
+- **文档站发布是手动触发(2026-07-09,Cloudflare Workers build minutes 逼近月度 3000 上限后收紧)**:CF 项目 `quant-stroller-2-the-moon` 关掉了 non-production branches 自动构建,且 Build watch paths 只 include 根目录哨兵文件 `.cf-deploy-trigger` —— **doc-knowledge PR 合进 main 不会自动触发构建**(docs/、research/backlog/、mkdocs.yml 怎么改都不会)。这是刻意的:doc-knowledge round 本身推得很频繁,按路径过滤根本挡不住。要把站点更新到最新 main 内容,必须显式改 `.cf-deploy-trigger` 那一行(加时间戳/理由)再 push main —— **只在用户明确要求发布文档站时才这么做**,不要在常规 doc-knowledge PR 里顺手带上,也不要因为改了 docs/ 就自动去碰这个文件。
 
 ## 多 agent / 多 session 协作纪律(2026-07-04 实战教训)
 
