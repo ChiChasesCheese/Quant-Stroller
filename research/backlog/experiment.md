@@ -41,4 +41,12 @@
 
 ## Scout 视频线索
 
-- [ ] **Incubation 第三闸(paper 孵化期)**(2026-07-10,来源 `research/video_scout/kevin_davey.md`):Davey 方法论 vs 本仓闸门体系的唯一结构性缺口:purged-CV/DSR/PBO 都是重采样、不消耗真实时间;promote() 可扩为 research AND execution AND incubation(paper_track 已有雏形)。见 research/video_scout/kevin_davey.md
+- [ ] **ledger/vault/insights 引用完整性闸(JS Ontology 式)**(2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):family/stack 术语纪律靠 md 约定,混层事故已发生(ADR-0001);加 CI 一致性检查:悬空 vault id、未登记 family 别名、非法 stack 值三种构造样例均使测试红
+- [ ] **Rebalance timing luck:月频 family 的 tranche 化与时点方差定量**(2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):所有月频 family 单一月末时点再平衡;K 个错开日期 tranche 取均值可无假设削减时点方差。先在 zz1000 sleeve 定量时点运气带宽,>0.2 Sharpe 则 tranche 化进 book 工程。零新数据、不占 n_trials
+- [ ] **成交时点敏感性:next-open vs MOC 双跑 + 单笔毛利≥2×点差预检**(2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):日频回测唯一成交时点是次日开盘=全日点差最宽;加 close-fill 变体并列净值,summary 加「单笔毛利/round_trip_bps」比值 <2 即 WARN(从业者红线)
+- [ ] **(条件票)label concurrency / sequential bootstrap——ML labeling 线开启才激活**(2026-07-10,来源 `research/video_scout/layers/backtest-layer.md`):若开 meta-labeling/triple-barrier 线,purge/embargo 不够,还需 uniqueness 权重+sequential bootstrap;当前无 ML labeling,先记录不实现
+- [ ] **incubation→reconcile 生命周期闭环常态化**(2026-07-10,来源 `research/video_scout/layers/backtest-layer.md`):incubation_gate 与 reconcile 均纯函数,缺调度粘合:routine 每日把 paper_track 重放收益喂给两者、回填 ledger deployable/tracking-error,期满自动判决。验收:candidate 从 promote 到 90 天期满零人工,scoreboard 可见孵化进度
+- [ ] **滚动重估 walk-forward 模式(参数漂移曲线)**(2026-07-10,来源 `research/video_scout/layers/backtest-layer.md`):run_experiment 可选路径:参数逐 purged 训练窗重估、OOS 拼接评估,输出参数漂移序列(Davey WF 的 purge 化)。验收:合成漂移数据上一次性拟合 PASS 而滚动模式暴露衰减
+- [ ] **交易序列 Monte Carlo 报告层(drawdown 分位数/破产概率)**(2026-07-10,来源 `research/video_scout/layers/backtest-layer.md`):基于 trades_from_weights 的交易流 block-bootstrap,输出 drawdown 分位数/破产概率/MC 仓位上限——报告层非闸门,防路径运气,与 CPCV 防切分运气正交。验收:report.py 出 MC 小节
+- [ ] **参数高原(plateau)指标接入 sweep**(2026-07-10,来源 `research/video_scout/layers/backtest-layer.md`):sweep() 网格加「最优点邻域 Sharpe 衰减率」WARN 级指标,与 PBO 互证(Davey plateau-not-peak)。验收:尖峰 vs 高原合成网格可区分,ledger detail 落 plateau_ratio
+- [x] **Incubation 第三闸(paper 孵化期)——已落地(2026-07-10,src/quant/experiment/incubation.py + promote(incubation_returns=),confirmed 语义不变、新增 deployable)**(2026-07-10,来源 `research/video_scout/kevin_davey.md`):Davey 方法论 vs 本仓闸门体系的唯一结构性缺口:purged-CV/DSR/PBO 都是重采样、不消耗真实时间;promote() 可扩为 research AND execution AND incubation(paper_track 已有雏形)。见 research/video_scout/kevin_davey.md

@@ -60,6 +60,13 @@
 
 ## Scout 视频线索
 
+- [ ] **市场 yaml schema 校验 + resolved-config 落盘 diff**(2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):market_config() 无 schema 强校验,默认值合并后的生效值不可见;验收:非法 yaml 加载即报错,resolved 配置导出为 committed 产物、PR diff 直接显示生效值变化(JS config generation 核心收益)
+- [ ] **who_knows_what 采集管线:13F 聚类 + 量化机构 JD 关键词监控**(2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):tier2 who_knows_what 无采集实现;最小版:EDGAR 13F(免费 PIT)季度头部量化机构持仓聚类 + careers 页 JD 数据源关键词月度 diff,产出走 post_insight(curated),不建 alpha family
+- [ ] **市场体检指标轴:衍生品/现货成交比等结构比率**(2026-07-10,来源 `research/video_scout/layers/data-layer.md`):Jane Street 印度案可操作萃取:月频「衍生品/现货成交比、期权名义/市值比」序列(CBOE/CME 公开统计+okx,免费)入 macro store 当 regime 特征;比率极端漂移触发 structure_window 调研
+- [ ] **指数纳入/剔除事件表:从 PIT 成分 csv 免费导出**(2026-07-10,来源 `research/video_scout/layers/data-layer.md`):sp500_constituents.csv 的成分变更日 diff 即事件表,零新数据;导出 market_data/reference/sp500_membership_events.csv 供 index_reconstitution family 与 PIT 掩码交叉校验共用
+- [ ] **期货数据线验收补「展期拼接正确性」**(2026-07-10,来源 `research/video_scout/layers/data-layer.md`):连续合约必须 back-adjust 展期(展期日零假跳空),用类 MO-spinoff 事件表核对法验证;vendor 是否提供已拼接连续合约+方法可查为一票否决项
+- [ ] **快照 vs 逐笔口径边界写进数据源检查单**(2026-07-10,来源 `research/video_scout/layers/data-layer.md`):EODHD /api/intraday 是聚合 bar 非逐笔:够 session-aware 回测与 bar 级成本模型,不够信息驱动 bar(imbalance/run)与订单流特征;边界写进 DATA_SOURCES_REPORT 检查单,防 agent 在聚合 bar 上伪造微结构特征;tick 级明确不追
+- [ ] **Deribit 期权链适配器提级(期权数据轴第一步,免费预演)**(2026-07-10,来源 `research/video_scout/layers/data-layer.md`):既有 DeribitOptionChain 待办提级为期权轴动手顺序第一位:公共 API 免费,先在 crypto 跑通「链→IV 面→aggressor 净流」再决定 US 付费(ThetaData vs EODHD 升档)。验收:BTC 期权链 EOD 快照入 store、能重建单日 IV smile
 - [ ] **Micro 期货数据线(CME micro E-mini/MES 族)**(2026-07-10,来源 `research/video_scout/kevin_davey.md`):Kevin Davey:micro 期货是 <$0.5M 资金的 capacity_niche 载体(单手保证金低、品种分散);本仓无期货数据线,挂起待 vendor 评估。见 research/video_scout/kevin_davey.md
 - [ ] **Polymarket 预测市场 API 数据轴**(2026-07-10,来源 `research/video_scout/algovibes.md`):事件概率作宏观/事件风险输入(Algovibes 有现成 API walkthrough);低容量恰是 propshop 庇护所。见 research/video_scout/algovibes.md
 - [ ] **期权链/日内 IV 数据轴(ThetaData or EODHD 升档)**(2026-07-10,来源 `research/video_scout/quantpy.md`):五频道调研共同指向:期权订单流/IV 面是本仓完全缺失的 tier-1 data_axis;ThetaData 零售价逐笔期权链(QuantPy 合作方)、Deribit crypto 期权链免费可预演。见 research/video_scout/{quantpy,quantinsti}.md

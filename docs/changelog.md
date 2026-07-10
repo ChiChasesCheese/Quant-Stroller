@@ -11,6 +11,28 @@
 
 ---
 
+## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
+
+**新增**
+
+- **转录双通道抗限流**:`video_transcript` 链式回退(youtube-transcript-api → yt-dlp json3
+  直拉;云 IP 被限流时后者实测仍通),`QUANT_YT_COOKIES`/`QUANT_YT_PROXY` 环境直通。
+- **VideoCatalog 表化归档 + 断点续采**(`quant.scout.video_store`):`catalog.csv` 主表
+  (video_id 点查/按频道过滤/进度盘)+ `transcripts/` 全文归档;`harvest_transcripts`
+  逐条 checkpoint,被限流停批下轮自动续。CLI `scout-video --sync/--harvest/--status`。
+  实跑:**15 频道 4139 条元数据 + 221 条转录(640 万字符)已 committed**,顶尖机构频道
+  分级 TODO 见 `research/video_scout/channel-todolist.md`。
+- **抖音源**(`quant.scout.douyin`):Evil0ctal-style API client(`QUANT_DOUYIN_API` 可插拔,
+  签名/cookie 由 API 层负责)+ `fetch_audio`/`transcribe` 双 seam(默认 FunASR lazy);
+  公共实例实测真实视频元数据解析 OK;媒体只作 ASR 中转不归档。
+- **Incubation 第三闸**(`quant.experiment.incubation`,Davey Strategy Factory 蒸馏):
+  promote 决策后的 paper track 须真实跑满 `min_days` 日历日且实现 Sharpe 达标;
+  `promote(incubation_returns=)`,`confirmed`(两闸)语义不变,新增
+  `deployable = confirmed AND incubation.passed` —— 回测确认只是入场券。
+- **五层蒸馏文档**(`research/video_scout/layers/`):数据/回测/执行/算法/架构五个视角
+  对 4139 条视频 + 转录的系统化情报提炼,25 条建议已幂等落各模块 backlog;
+  通宵轮总结:`research/video_scout/MORNING-REPORT-2026-07-11.md`。
+
 ## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
 
 **新增**
