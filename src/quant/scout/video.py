@@ -19,6 +19,7 @@ with zero network and without the extra installed — same pattern as the
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -53,6 +54,25 @@ def channel_url(channel: str) -> str:
     return f"{_YT}/{handle}/videos"
 
 
+def _ytdlp_env_opts() -> dict[str, Any]:
+    """海量采集的两个逃生阀,从环境变量直通 yt-dlp:
+
+    * ``QUANT_YT_COOKIES`` — Netscape 格式 cookie 文件路径(浏览器导出)。云 IP 批量
+      抓取触发「Sign in to confirm you're not a bot」时,带账号 cookie 是官方 FAQ 解法。
+    * ``QUANT_YT_PROXY``  — 代理 URL(如住宅代理),换出被标记的 IP 段。
+
+    都不设 = 行为不变。批采跑在非云 IP(如 fornax)上通常两者都不需要。
+    """
+    opts: dict[str, Any] = {}
+    cookies = os.environ.get("QUANT_YT_COOKIES", "")
+    if cookies:
+        opts["cookiefile"] = cookies
+    proxy = os.environ.get("QUANT_YT_PROXY", "")
+    if proxy:
+        opts["proxy"] = proxy
+    return opts
+
+
 def _ytdlp_extract(url: str, opts: dict[str, Any]) -> dict[str, Any]:
     """Default extractor: yt-dlp flat metadata pull (no download)."""
     try:
@@ -62,12 +82,14 @@ def _ytdlp_extract(url: str, opts: dict[str, Any]) -> dict[str, Any]:
             "yt-dlp is not installed; run `uv sync --extra video` to enable the video scout."
         ) from exc
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
+        with yt_dlp.YoutubeDL({**opts, **_ytdlp_env_opts()}) as ydl:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as exc:  # pragma: no cover - network-dependent
         raise ScoutNetworkError(
             f"could not reach www.youtube.com for {url!r}: {exc}. If running in a "
-            "restricted sandbox, add 'www.youtube.com' to the network allowlist."
+            "restricted sandbox, add 'www.youtube.com' to the network allowlist; if the "
+            "error says 'Sign in to confirm', set QUANT_YT_COOKIES (browser cookie export) "
+            "or run the harvest from a non-datacenter IP (e.g. fornax)."
         ) from exc
     return dict(info or {})
 

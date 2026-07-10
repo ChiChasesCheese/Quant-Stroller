@@ -1,0 +1,206 @@
+=== batch start 2026-07-10T10:32:12Z ===
+--- sync janestreet (@janestreet)
+synced janestreet: 156 listed, 156 new in catalog
+--- sync citadel_securities (@citadelsecurities)
+synced citadel_securities: 101 listed, 101 new in catalog
+--- sync two_sigma (https://www.youtube.com/channel/UCOylzLjxDbZHFzDbHJiJhgw)
+synced two_sigma: 24 listed, 24 new in catalog
+--- sync cornell_cfem (https://www.youtube.com/channel/UCc5EkCmdbJSiP-x6GYY6FYQ)
+synced cornell_cfem: 55 listed, 55 new in catalog
+--- sync quantminds (https://www.youtube.com/c/quantmindstv)
+synced quantminds: 274 listed, 274 new in catalog
+--- sync quantopian (@Quantopianvideos)
+synced quantopian: 468 listed, 468 new in catalog
+--- sync flirting_with_models (@flirtingwithmodels)
+synced flirting_with_models: 120 listed, 120 new in catalog
+--- sync chat_with_traders (@chatwithtraders)
+ERROR: [youtube:tab] @chatwithtraders/videos: Unable to download API page: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)
+Traceback (most recent call last):
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 907, in _request_webpage
+    return self._downloader.urlopen(self._create_request(url_or_request, data, headers, query, extensions))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 4305, in urlopen
+    return self._request_director.send(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/networking/common.py", line 117, in send
+    response = handler.send(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/networking/_helper.py", line 194, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/networking/common.py", line 359, in send
+    return self._send(request)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/networking/_requests.py", line 361, in _send
+    raise HTTPError(res, redirect_loop=max_redirects_exceeded)
+yt_dlp.networking.exceptions.HTTPError: HTTP Error 404: Not Found
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1732, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1867, in __extract_info
+    ie_result = ie.extract(url)
+                ^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 765, in extract
+    ie_result = self._real_extract(url)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_tab.py", line 54, in wrapper
+    info_dict = func(self, url, smuggled_data)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_tab.py", line 2289, in _real_extract
+    data, ytcfg = self._extract_data(url, display_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_tab.py", line 1012, in _extract_data
+    data = self._extract_tab_endpoint(url, item_id, ytcfg, fatal=fatal, default_client=default_client)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_tab.py", line 1017, in _extract_tab_endpoint
+    resolve_response = self._extract_response(
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_base.py", line 1287, in _extract_response
+    next(main_retries)
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/utils/_utils.py", line 5300, in __iter__
+    self.error_callback(self.error, self.attempt, self.retries)
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 4053, in _error_or_warning
+    RetryManager.report_retry(
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/utils/_utils.py", line 5308, in report_retry
+    raise e
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_base.py", line 1260, in _extract_response
+    response = self._call_api(
+               ^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_base.py", line 805, in _call_api
+    return self._download_json(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 1148, in download_content
+    res = getattr(self, download_handle.__name__)(url_or_request, video_id, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 1106, in download_handle
+    res = self._download_webpage_handle(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 971, in _download_webpage_handle
+    urlh = self._request_webpage(url_or_request, video_id, note, errnote, fatal, data=data,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/youtube/_base.py", line 783, in _request_webpage
+    response = super()._request_webpage(*args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/extractor/common.py", line 920, in _request_webpage
+    raise ExtractorError(errmsg, cause=err, video_id=video_id)
+yt_dlp.utils.ExtractorError: [youtube:tab] @chatwithtraders/videos: Unable to download API page: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/user/Quant-Stroller/src/quant/scout/video.py", line 66, in _ytdlp_extract
+    info = ydl.extract_info(url, download=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1721, in extract_info
+    return self.__extract_info(url, self.get_info_extractor(key), download, extra_info, process)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1750, in wrapper
+    self.report_error(str(e), e.format_traceback())
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1166, in report_error
+    self.trouble(f'{self._format_err("ERROR:", self.Styles.ERROR)} {message}', *args, **kwargs)
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/yt_dlp/YoutubeDL.py", line 1104, in trouble
+    raise DownloadError(message, exc_info)
+yt_dlp.utils.DownloadError: ERROR: [youtube:tab] @chatwithtraders/videos: Unable to download API page: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/Quant-Stroller/.venv/bin/quant", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/user/Quant-Stroller/src/quant/cli.py", line 717, in main
+    cli(standalone_mode=True)
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/click/core.py", line 1161, in __call__
+    return self.main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/click/core.py", line 1082, in main
+    rv = self.invoke(ctx)
+         ^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/click/core.py", line 1697, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/click/core.py", line 1443, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/.venv/lib/python3.11/site-packages/click/core.py", line 788, in invoke
+    return __callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/src/quant/cli.py", line 355, in scout_video_cmd
+    videos = channel_videos(channel, limit=limit if sync_key is None else None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/src/quant/scout/video.py", line 123, in channel_videos
+    info = fn(channel_url(channel), _flat_opts(limit))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Quant-Stroller/src/quant/scout/video.py", line 68, in _ytdlp_extract
+    raise ScoutNetworkError(
+quant.scout.sources.ScoutNetworkError: could not reach www.youtube.com for 'https://www.youtube.com/@chatwithtraders/videos': ERROR: [youtube:tab] @chatwithtraders/videos: Unable to download API page: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>). If running in a restricted sandbox, add 'www.youtube.com' to the network allowlist.
+--- sync top_traders_unplugged (@TopTradersUnplugged)
+synced top_traders_unplugged: 791 listed, 791 new in catalog
+--- sync hudson_thames (https://www.youtube.com/channel/UC8hI87gt0dmTAIEupEcsckA)
+synced hudson_thames: 82 listed, 82 new in catalog
+--- harvest quantpy (limit 40) 10:33:27Z
+ERROR: [youtube] 558k7D2alxM: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 87}
+--- harvest janestreet (limit 30) 10:34:02Z
+ERROR: [youtube] -J8YyfrSwTk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 156}
+--- harvest quantopian (limit 40) 10:34:38Z
+ERROR: [youtube] --a-3FvfxG0: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 468}
+--- harvest hudson_thames (limit 25) 10:35:13Z
+ERROR: [youtube] -A7yrsOihNM: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 82}
+--- harvest flirting_with_models (limit 30) 10:35:48Z
+ERROR: [youtube] 05lb_Un2QsI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 120}
+--- harvest kevin_davey (limit 30) 10:36:23Z
+ERROR: [youtube] -4GSvTXR2BQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 359}
+--- harvest patrick_boyle (limit 30) 10:36:58Z
+ERROR: [youtube] -65bHmC9HY4: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 463}
+--- harvest algovibes (limit 25) 10:37:33Z
+ERROR: [youtube] -KQDicpauvo: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 310}
+--- harvest two_sigma (limit 25) 10:38:08Z
+ERROR: [youtube] 2bE2iyRBK1E: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 24}
+--- harvest cornell_cfem (limit 25) 10:38:43Z
+ERROR: [youtube] 26IIeeH2_JQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 55}
+--- harvest quantinsti (limit 25) 10:39:17Z
+ERROR: [youtube] -0oeuoBZKeQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 478}
+--- harvest citadel_securities (limit 15) 10:39:52Z
+ERROR: [youtube] -Y0-F4KH5fs: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 101}
+--- harvest quantminds (limit 20) 10:40:28Z
+ERROR: [youtube] -CumPYenE1E: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 274}
+--- harvest chat_with_traders (limit 20) 10:41:03Z
+{"ok": 0, "unavailable": 0, "blocked": 0, "remaining": 0}
+--- harvest top_traders_unplugged (limit 20) 10:41:34Z
+ERROR: [youtube] -4oJKCcKmQw: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+{"ok": 0, "unavailable": 0, "blocked": 1, "remaining": 791}
+=== batch done 2026-07-10T10:42:09Z ===
+          channel_key  ok  pending
+            algovibes   0      310
+   citadel_securities   0      101
+         cornell_cfem   0       55
+ flirting_with_models   0      120
+        hudson_thames   0       82
+           janestreet   0      156
+          kevin_davey   0      359
+        patrick_boyle   0      463
+           quantinsti   0      478
+           quantminds   0      274
+           quantopian   0      468
+              quantpy   5       87
+top_traders_unplugged   0      791
+            two_sigma   0       24
+=== slow harvest start 2026-07-10T19:01:07Z ===
+--- r1 janestreet 19:01:07

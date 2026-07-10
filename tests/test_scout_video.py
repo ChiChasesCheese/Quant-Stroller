@@ -405,3 +405,17 @@ def test_harvest_transcripts_checkpoints_and_stops_on_block(tmp_path: Path) -> N
     assert cat.get("v2")["transcript_status"] == "unavailable"  # type: ignore[index]
     assert cat.get("v3")["transcript_status"] == "pending"  # type: ignore[index]
     assert cat.get("v4")["transcript_status"] == "pending"  # type: ignore[index]
+
+
+def test_ytdlp_env_opts_plumbs_cookies_and_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    from quant.scout.video import _ytdlp_env_opts
+
+    monkeypatch.delenv("QUANT_YT_COOKIES", raising=False)
+    monkeypatch.delenv("QUANT_YT_PROXY", raising=False)
+    assert _ytdlp_env_opts() == {}  # unset -> behavior unchanged
+    monkeypatch.setenv("QUANT_YT_COOKIES", "/tmp/cookies.txt")
+    monkeypatch.setenv("QUANT_YT_PROXY", "socks5://127.0.0.1:1080")
+    assert _ytdlp_env_opts() == {
+        "cookiefile": "/tmp/cookies.txt",
+        "proxy": "socks5://127.0.0.1:1080",
+    }

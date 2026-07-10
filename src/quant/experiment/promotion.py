@@ -24,6 +24,7 @@ import pandas as pd
 from quant.backtest.engine import SignalFn
 from quant.experiment.capacity import deployability_metrics
 from quant.experiment.harness import run_experiment
+from quant.experiment.incubation import incubation_gate
 from quant.experiment.stats import honesty_report
 from quant.strategy.base import Strategy
 
@@ -58,6 +59,11 @@ class PromotionResult:
     execution: GateOutcome | None  # None when the research gate rejected (e2e skipped)
     confirmed: bool
     deployability: dict[str, Any] = field(default_factory=dict)  # F4: turnover / capacity / decay
+    # incubation 第三闸(Davey):promote 决策后的 paper track 真实跑满天数 + 实现 Sharpe
+    # 达标。confirmed(两闸)语义不变;deployable = confirmed AND incubation.passed ——
+    # 没有孵化 track 的候选永远不可部署,回测确认只是入场券。
+    incubation: GateOutcome | None = None
+    deployable: bool = False
 
 
 def promote(
@@ -74,6 +80,9 @@ def promote(
     family: str = "promotion",
     require_honesty: bool = False,
     honesty_prob: float = 0.95,
+    incubation_returns: dict[str, pd.Series] | None = None,
+    incubation_min_days: int = 90,
+    incubation_min_sharpe: float = 0.0,
 ) -> list[PromotionResult]:
     """Run each candidate through research → (if it survives) execution; confirm on both.
 
@@ -139,8 +148,31 @@ def promote(
         summary = e2e.summary()
         e2e_sharpe = float(summary["sharpe"])
         execution = GateOutcome(e2e_sharpe >= execution_min_sharpe, e2e_sharpe, summary)
+        is_confirmed = research.passed and execution.passed
+        # incubation 第三闸:只有调用方提供了该候选决策后的 paper track 才可能 deployable。
+        incubation: GateOutcome | None = None
+        if incubation_returns is not None and c.name in incubation_returns:
+            v = incubation_gate(
+                incubation_returns[c.name],
+                min_days=incubation_min_days,
+                min_sharpe=incubation_min_sharpe,
+                periods_per_year=periods_per_year,
+            )
+            incubation = GateOutcome(
+                v.passed,
+                v.sharpe,
+                {"days_elapsed": v.days_elapsed, "required_days": v.required_days, "reason": v.reason},
+            )
         results.append(
-            PromotionResult(c.name, research, execution, research.passed and execution.passed, dep)
+            PromotionResult(
+                c.name,
+                research,
+                execution,
+                is_confirmed,
+                dep,
+                incubation=incubation,
+                deployable=is_confirmed and incubation is not None and incubation.passed,
+            )
         )
     return results
 
