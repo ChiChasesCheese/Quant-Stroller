@@ -47,8 +47,8 @@ def plan_price_pulls(markets: pd.DataFrame, archived: set[str]) -> list[PullTask
     return tasks
 
 
-def archive_markets(root: Path) -> pd.DataFrame:
-    df = fetch_markets(closed=None, order_by_volume=True)
+def archive_markets(root: Path, max_pages: int = 400) -> pd.DataFrame:
+    df = fetch_markets(closed=None, order_by_volume=True, max_pages=max_pages)
     out = root / "raw" / "polymarket" / "markets.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(out)
@@ -64,9 +64,7 @@ def archive_prices(root: Path, markets: pd.DataFrame, min_volume: float) -> None
     tasks = plan_price_pulls(liquid, archived)
     logger.info("prices tier: {} pulls ({} frozen skipped)", len(tasks), len(liquid) - len(tasks))
     for i, t in enumerate(tasks):
-        px = fetch_price_history(
-            t.token_id, resolved=t.resolved, fidelity_minutes=720 if t.resolved else 60
-        )
+        px = fetch_price_history(t.token_id, fidelity_minutes=720 if t.resolved else 60)
         f = pdir / f"{t.token_id}.parquet"
         if f.exists() and not t.resolved:  # active:窗口合并去重,前向累积
             px = (
@@ -86,10 +84,11 @@ def main() -> None:
     ap.add_argument("--root", default=None)
     ap.add_argument("--tiers", default="markets,prices")
     ap.add_argument("--min-volume", type=float, default=10_000.0)
+    ap.add_argument("--max-pages", type=int, default=400, help="markets 层翻页上限(冒烟用小值)")
     args = ap.parse_args()
     root = lake_root(args.root)
     if "markets" in args.tiers:
-        markets = archive_markets(root)
+        markets = archive_markets(root, max_pages=args.max_pages)
     else:
         markets = pd.read_parquet(root / "raw" / "polymarket" / "markets.parquet")
     if "prices" in args.tiers:

@@ -41,12 +41,7 @@ class PolymarketSource(DataSource):
         if meta is None:
             return _empty()
         px = fetch_price_history(
-            str(meta["token_id_yes"]),
-            resolved=bool(meta["closed"]),
-            fidelity_minutes=720,
-            start=start,
-            end=end,
-            timeout=self.timeout,
+            str(meta["token_id_yes"]), fidelity_minutes=720, timeout=self.timeout
         )
         if px.empty:
             return _empty()
