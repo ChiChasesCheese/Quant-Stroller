@@ -4,6 +4,10 @@
   // 以及已有的 Deploy command = `npx wrangler deploy`。无需 API secret。
   // ✅ 文档依赖(mkdocs-material / mkdocs-drawio / 未来插件)只维护在 pyproject.toml 的 [docs] extra,
   //    `--extra docs` 会自动装齐 —— 加插件不用再动 CF 后台命令(和 CI 的 docs job 同款命令)。
+  // ⚙️ 构建触发(2026-07-09,build minutes 逼近月度上限后收紧):CF 后台 Branch control 关掉了
+  //    non-production branches 自动构建(agent worktree 分支高频 push 不再触发);Build watch paths
+  //    只 include `.cf-deploy-trigger` 一个文件 —— docs/ 常规改动(doc-knowledge round 频繁直落 main)
+  //    不再自动触发构建。真要发布:改 `.cf-deploy-trigger` 那一行内容再 push main。
   "name": "quant-stroller-2-the-moon",
   "compatibility_date": "2025-01-01",
   "assets": {
