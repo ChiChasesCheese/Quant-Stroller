@@ -1,14 +1,17 @@
 """Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。
 
-取数契约(2026-07-09 一手实测): resolved 市场 /prices-history 只认 interval=max
-(startTs/endTs 对 resolved 返回空 history); active 市场 startTs/endTs + 细 fidelity 可用。
-读端点全部无鉴权(L1/L2 key 只管下单与私有读)。细粒度历史不可回填 → 场外解法与
-用户裁定(现阶段只用官方 12h/日频 + PMData 试用归档)见 spec D4 与 backlog data.md。"""
+取数契约(2026-07-09 一手实测,共四条,全部钉进测试):
+1. /prices-history 永远走 interval=max —— resolved 的 startTs/endTs 返回空、显式窗有
+   最大跨度限制("interval is too long"),interval=max 两态通吃;
+2. interval=max 在细 fidelity 下只回最近窗(fid=60 ≈ 30 天)→ 细数据靠归档器前向累积;
+3. Gamma ?slug= 默认只匹配 active,resolved 必须补 closed=true 重查;
+4. 读端点全部无鉴权(L1/L2 key 只管下单与私有读)。
+细粒度历史不可回填 → 场外解法与用户裁定(现阶段只用官方 12h/日频 + PMData 试用归档)
+见 spec D4 与 backlog data.md。"""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any
 
 import pandas as pd
@@ -102,33 +105,36 @@ def fetch_markets(
 
 
 def fetch_market_by_slug(slug: str, timeout: float = 30.0) -> pd.Series | None:
-    """单市场元数据(Gamma 按 slug 精确查);不存在返回 None。"""
-    resp = requests.get(f"{GAMMA_BASE}/markets", params={"slug": slug}, timeout=timeout)
-    resp.raise_for_status()
-    df = parse_markets(resp.json())
-    return None if df.empty else df.iloc[0]
+    """单市场元数据(Gamma 按 slug 精确查);不存在返回 None。
+
+    实测契约(2026-07-09):``?slug=`` 默认只匹配 active 市场,resolved 必须补
+    ``closed=true`` 再查一次——所以最多两个请求。"""
+    for extra in ({}, {"closed": "true"}):
+        params: dict[str, Any] = {"slug": slug, **extra}
+        resp = requests.get(f"{GAMMA_BASE}/markets", params=params, timeout=timeout)
+        resp.raise_for_status()
+        df = parse_markets(resp.json())
+        if not df.empty:
+            return df.iloc[0]
+    return None
 
 
 def fetch_price_history(
     token_id: str,
     *,
-    resolved: bool,
     fidelity_minutes: int = 720,
-    start: datetime | None = None,
-    end: datetime | None = None,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
-    """CLOB /prices-history → [ts, price]。resolved 走 interval=max(实测唯一可用形态)。"""
-    params: dict[str, Any] = {"market": token_id, "fidelity": fidelity_minutes}
-    if resolved:
-        params["interval"] = "max"
-    else:
-        if start is not None:
-            params["startTs"] = int(start.timestamp())
-        if end is not None:
-            params["endTs"] = int(end.timestamp())
-        if "startTs" not in params:
-            params["interval"] = "max"
+    """CLOB /prices-history → [ts, price],永远 ``interval=max``。
+
+    实测契约(2026-07-09):resolved 市场 startTs/endTs 返回空、显式窗有最大跨度限制;
+    interval=max 对 resolved/active 两态通吃(细 fidelity 下只回最近窗,如 fid=60 ≈ 30 天
+    → 细数据靠归档器每轮合并前向累积)。时间窗过滤在调用方客户端做。"""
+    params: dict[str, Any] = {
+        "market": token_id,
+        "fidelity": fidelity_minutes,
+        "interval": "max",
+    }
     resp = requests.get(f"{CLOB_BASE}/prices-history", params=params, timeout=timeout)
     resp.raise_for_status()
     hist: list[dict[str, float]] = resp.json().get("history", [])

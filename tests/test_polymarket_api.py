@@ -65,14 +65,16 @@ def test_fetch_markets_paginates_until_short_page() -> None:
     assert len(df) == 4
 
 
-def test_fetch_price_history_resolved_uses_interval_max() -> None:
+def test_fetch_price_history_always_interval_max() -> None:
+    # 实测契约(2026-07-09):resolved 的 startTs/endTs 返回空、显式窗有最大跨度限制,
+    # 而 interval=max 对 resolved/active 两态通吃 → 永远 interval=max,窗口过滤在客户端。
     with patch(
         "quant.data.polymarket.api.requests.get",
         return_value=_resp(_recorded("prices_history_resolved_12h")),
     ) as g:
-        df = fetch_price_history("tok", resolved=True, fidelity_minutes=720)
+        df = fetch_price_history("tok", fidelity_minutes=720)
     assert g.call_args.kwargs["params"]["interval"] == "max"
-    assert "startTs" not in g.call_args.kwargs["params"]  # resolved+startTs 返回空,实测契约
+    assert "startTs" not in g.call_args.kwargs["params"]
     assert list(df.columns) == ["ts", "price"]
     assert len(df) == 614
     assert str(df["ts"].dt.tz) == "UTC"
@@ -80,21 +82,15 @@ def test_fetch_price_history_resolved_uses_interval_max() -> None:
     assert df["price"].between(0, 1).all()
 
 
-def test_fetch_price_history_active_uses_window() -> None:
-    from datetime import UTC, datetime
+def test_fetch_market_by_slug_retries_with_closed_for_resolved() -> None:
+    # 实测契约(2026-07-09):Gamma ?slug= 默认只查 active;resolved 市场必须补 closed=true。
+    from quant.data.polymarket.api import fetch_market_by_slug
 
+    resolved_rows = _recorded("markets_resolved")[:1]
     with patch(
-        "quant.data.polymarket.api.requests.get",
-        return_value=_resp(_recorded("prices_history_active_1h")),
+        "quant.data.polymarket.api.requests.get", side_effect=[_resp([]), _resp(resolved_rows)]
     ) as g:
-        df = fetch_price_history(
-            "tok",
-            resolved=False,
-            fidelity_minutes=60,
-            start=datetime(2026, 7, 1, tzinfo=UTC),
-            end=datetime(2026, 7, 8, tzinfo=UTC),
-        )
-    params = g.call_args.kwargs["params"]
-    assert "interval" not in params
-    assert params["startTs"] == int(datetime(2026, 7, 1, tzinfo=UTC).timestamp())
-    assert len(df) == 169
+        row = fetch_market_by_slug("will-donald-trump-win-the-2024-us-presidential-election")
+    assert row is not None and bool(row["closed"])
+    assert g.call_count == 2
+    assert g.call_args_list[1].kwargs["params"]["closed"] == "true"
