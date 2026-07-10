@@ -3,3 +3,4 @@
 # 要真的发布 docs 站最新内容:改下面这一行(加时间戳/理由)再 push 到 main,
 # 那一次 push 会命中 watch path,触发一次构建;构建内容是当时 main 的全量 HEAD,不是这次的 diff。
 2026-07-09: initial trigger — 手动发布开关启用
+2026-07-10: video scout 概念页 + backlog Scout 来源标注上线(PR #186 + #189)
