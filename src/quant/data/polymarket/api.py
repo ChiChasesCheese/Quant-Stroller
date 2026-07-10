@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 import pandas as pd
@@ -20,6 +21,28 @@ from loguru import logger
 
 GAMMA_BASE = "https://gamma-api.polymarket.com"
 CLOB_BASE = "https://clob.polymarket.com"
+
+
+def _get(url: str, params: dict[str, Any], timeout: float, attempts: int = 4) -> requests.Response:
+    """带指数退避的 GET:5xx/429/连接错误重试(vendor 深分页偶发 500,2026-07-10 实测),
+    其余 4xx 立即返回由调用方 raise。"""
+    last: requests.Response | None = None
+    for i in range(attempts):
+        try:
+            resp = requests.get(url, params=params, timeout=timeout)
+        except requests.RequestException:
+            if i == attempts - 1:
+                raise
+            time.sleep(2**i)
+            continue
+        if resp.status_code == 429 or resp.status_code >= 500:
+            last = resp
+            time.sleep(2**i)
+            continue
+        return resp
+    assert last is not None
+    return last
+
 
 MARKET_COLS = [
     "slug",
@@ -93,7 +116,7 @@ def fetch_markets(
         if order_by_volume:
             params["order"] = "volumeNum"
             params["ascending"] = "false"
-        resp = requests.get(f"{GAMMA_BASE}/markets", params=params, timeout=timeout)
+        resp = _get(f"{GAMMA_BASE}/markets", params, timeout)
         resp.raise_for_status()
         rows: list[dict[str, Any]] = resp.json()
         frames.append(parse_markets(rows))
@@ -110,7 +133,7 @@ def fetch_markets_by_volume(
     closed: bool,
     min_volume: float,
     limit: int = 100,
-    pages_per_band: int = 15,
+    pages_per_band: int = 5,
     max_bands: int = 2000,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
@@ -137,7 +160,7 @@ def fetch_markets_by_volume(
             }
             if cursor is not None:
                 params["volume_num_max"] = cursor
-            resp = requests.get(f"{GAMMA_BASE}/markets", params=params, timeout=timeout)
+            resp = _get(f"{GAMMA_BASE}/markets", params, timeout)
             resp.raise_for_status()
             rows: list[dict[str, Any]] = resp.json()
             df = parse_markets(rows)
@@ -168,7 +191,7 @@ def fetch_market_by_slug(slug: str, timeout: float = 30.0) -> pd.Series | None:
     ``closed=true`` 再查一次——所以最多两个请求。"""
     for extra in ({}, {"closed": "true"}):
         params: dict[str, Any] = {"slug": slug, **extra}
-        resp = requests.get(f"{GAMMA_BASE}/markets", params=params, timeout=timeout)
+        resp = _get(f"{GAMMA_BASE}/markets", params, timeout)
         resp.raise_for_status()
         df = parse_markets(resp.json())
         if not df.empty:
@@ -192,7 +215,7 @@ def fetch_price_history(
         "fidelity": fidelity_minutes,
         "interval": "max",
     }
-    resp = requests.get(f"{CLOB_BASE}/prices-history", params=params, timeout=timeout)
+    resp = _get(f"{CLOB_BASE}/prices-history", params, timeout)
     resp.raise_for_status()
     hist: list[dict[str, float]] = resp.json().get("history", [])
     if not hist:
