@@ -91,6 +91,22 @@ def test_fetch_markets_by_volume_walks_bands_past_offset_cap() -> None:
     assert p2["offset"] == 0  # 游标降档后 offset 归零,永不逼近 2000 上限
 
 
+def test_transient_5xx_retried_with_backoff() -> None:
+    # vendor 在深分页/高峰期偶发 500(2026-07-10 实测)→ 5xx/429 指数退避重试,4xx 立即抛。
+    from quant.data.polymarket import api as api_mod
+
+    flaky = Mock(status_code=500)
+    ok = _resp(_recorded("prices_history_resolved_12h"))
+    with (
+        patch("quant.data.polymarket.api.requests.get", side_effect=[flaky, ok]) as g,
+        patch("quant.data.polymarket.api.time.sleep") as slept,
+    ):
+        df = api_mod.fetch_price_history("tok", fidelity_minutes=720)
+    assert len(df) == 614
+    assert g.call_count == 2
+    slept.assert_called()
+
+
 def test_fetch_price_history_always_interval_max() -> None:
     # 实测契约(2026-07-09):resolved 的 startTs/endTs 返回空、显式窗有最大跨度限制,
     # 而 interval=max 对 resolved/active 两态通吃 → 永远 interval=max,窗口过滤在客户端。
