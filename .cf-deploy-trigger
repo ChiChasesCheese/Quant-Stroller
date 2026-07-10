@@ -1,0 +1,5 @@
+# Cloudflare Workers Builds 只监听这个文件(Settings → Build → Build watch paths = 仅本文件)。
+# docs/、research/、mkdocs.yml、src/ 等怎么改都不会触发构建——内容照常攒在 main 上。
+# 要真的发布 docs 站最新内容:改下面这一行(加时间戳/理由)再 push 到 main,
+# 那一次 push 会命中 watch path,触发一次构建;构建内容是当时 main 的全量 HEAD,不是这次的 diff。
+2026-07-09: initial trigger — 手动发布开关启用
