@@ -32,6 +32,11 @@
 - **五层蒸馏文档**(`research/video_scout/layers/`):数据/回测/执行/算法/架构五个视角
   对 4139 条视频 + 转录的系统化情报提炼,25 条建议已幂等落各模块 backlog;
   通宵轮总结:`research/video_scout/MORNING-REPORT-2026-07-11.md`。
+- **Backlog 票据级 Scout 来源标注**:`append_backlog_entry` 每条追加正文嵌入
+  `Scout 自动挖掘` 标注(小节名同步从「视频线索」泛化为「洞见线索」,对全部
+  Scout 子源通用),同一份 backlog 里人工/session 加的票不带此标注——不依赖
+  先读小节标题,票据本身可辨来源;既有 5 个 backlog 文件的 32 条历史条目已
+  迁移。概念页:`docs/concepts/video-scout-pipeline.md`。
 
 ## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
 
