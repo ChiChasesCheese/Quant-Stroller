@@ -26,12 +26,19 @@ Scout 的第三条源(前两条:arXiv / GitHub,见 `quant.scout`)。视频是量
    a. 能直接测 → 开 experiment:family 名 + market= + run_experiment 全闸门
       → ledger 归档(scoreboard 按 stack×market 分段可见)
    b. 缺数据/缺框架特性 → append_backlog_entry(quant.scout.backlog):
-      幂等追加到 research/backlog/<module>.md 的「## Scout 视频线索」小节
+      幂等追加到 research/backlog/<module>.md 的「## Scout 洞见线索」小节,
+      每条正文都带「Scout 自动挖掘」票据级标注——同一份 backlog 里人工/session
+      讨论加的票不带这个标注,一眼可辨这条不是聊出来的,是机器挖出来的
    c. 纯认知(方法论/常识修正)→ post_insight 或 docs/ 知识页(doc-knowledge 轮)
 ```
 
 关键分工:**②的自动分档只看元数据,永远只是粗筛**;真正的价值判断在③,
 必须读转录全文——标题党和干货在元数据层不可分。
+
+「Scout 洞见线索」这个小节名不专属视频——arXiv/GitHub/抖音走同一条
+`append_backlog_entry` 通道,都落同一小节、同一标注,backlog 读者不用分辨
+洞见具体来自哪个 scout 子源,只需要知道「这是 Scout 挖的,不是人工/session
+临时讨论加的」。
 
 ## 本目录文件
 

@@ -115,12 +115,12 @@
 #### ⚠️ 不要把这两个当 P0（scout 因冷启动误标）
 - **C3 · across-time 波动率管理（Moreira-Muir vol-managed）** —— scout 标了 P0，但**这正是已 REJECT 的 PR #45 / #28**：实测 OOS 优势全来自降 MaxDD、2008/2022 反而更差、与多头书相关 0.75+。**别再做。** 见下方 REJECTED。
 
-## Scout 视频线索
+## Scout 洞见线索
 
-- [ ] **CN 商品期货 carry sleeve(fornax cn_futures 落地版)**(2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):fornax cn_futures/continuous parquet(主力 8888,含 OI)已在库,展期收益横截面(多 backwardation/空 contango)可直接构造;与 IF/IC 对冲腿共用数据层但分立 family。family 建议名 cn_commodity_carry,fornax 跑
-- [ ] **VIX 期限结构 vol-carry(contango 收割,严格限权卫星)**(2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):C9 条目「vol-carry 留作后续」正式立项:VIX3M/VIX>1 做空 VXX 类,斜率反转平仓;与已 PASS 的 vrp_term_structure 同数据不同方向的收益腿。VIX 族已 committed,2018-02-05 必须在样本内。family 建议名 vol_carry_ts
-- [ ] **crypto 永续 funding-rate carry + 现货-永续基差(cash-and-carry)**(2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):做多现货/空永续收资金费;数据今天就有(ccxt fetchFundingRateHistory,OKX 免费)。做空溢价型→危机凸性纪律限权卫星;验收 OOS Sharpe ≥0.5 net。family 建议名 crypto_funding_carry
-- [ ] **crypto maker/taker 执行政策(post-only 省 8-10bps/边)——data-gated on fill 模拟**(2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):taker 10bps vs maker 2bps,round-trip 差 16-20bps 大于多数 crypto 信号单笔毛利;但 maker 有排队/不成交,须先有 limit-order 不成交路径(Nautilus/exits 层)才能诚实评估
-- [ ] **expiry-day 日内结构效应(us.stock ETF,EODHD 5m)**(2026-07-10,来源 `research/video_scout/patrick_boyle.md`):Jane Street 案可迁移内核;恰好当 intraday Phase 3 第一个日内 alpha 选题。见 research/video_scout/patrick_boyle.md
-- [ ] **指数纳入/剔除事件流(us.stock,剔除侧被动强制流)**(2026-07-10,来源 `research/video_scout/patrick_boyle.md`):事件日期已在 market_data/reference/sp500_constituents.csv PIT 文件内、零新数据;Patrick Boyle 指向的机构行为 tier-1。见 research/video_scout/patrick_boyle.md
-- [x] **overnight_session_split(us.stock,SPY 隔夜/日内拆分)**(2026-07-10,来源 `research/video_scout/algovibes.md`):**核查后判定为已覆盖,不开新 family**——同一效应已被 `overnight_anom_ts_etf`(PASS,best sharpe +1.17,ledger 12 runs)与 `overnight_momentum`(REJECT)测过(`research/overnight_intraday.py` / `overnight_anomaly_e2e.py`);再开等价 family 会虚增记分板、漏记累计 N(CONTEXT.md 一方向一名约定)。视频线索价值归零处理。
+- [ ] **CN 商品期货 carry sleeve(fornax cn_futures 落地版)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):fornax cn_futures/continuous parquet(主力 8888,含 OI)已在库,展期收益横截面(多 backwardation/空 contango)可直接构造;与 IF/IC 对冲腿共用数据层但分立 family。family 建议名 cn_commodity_carry,fornax 跑
+- [ ] **VIX 期限结构 vol-carry(contango 收割,严格限权卫星)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):C9 条目「vol-carry 留作后续」正式立项:VIX3M/VIX>1 做空 VXX 类,斜率反转平仓;与已 PASS 的 vrp_term_structure 同数据不同方向的收益腿。VIX 族已 committed,2018-02-05 必须在样本内。family 建议名 vol_carry_ts
+- [ ] **crypto 永续 funding-rate carry + 现货-永续基差(cash-and-carry)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):做多现货/空永续收资金费;数据今天就有(ccxt fetchFundingRateHistory,OKX 免费)。做空溢价型→危机凸性纪律限权卫星;验收 OOS Sharpe ≥0.5 net。family 建议名 crypto_funding_carry
+- [ ] **crypto maker/taker 执行政策(post-only 省 8-10bps/边)——data-gated on fill 模拟**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):taker 10bps vs maker 2bps,round-trip 差 16-20bps 大于多数 crypto 信号单笔毛利;但 maker 有排队/不成交,须先有 limit-order 不成交路径(Nautilus/exits 层)才能诚实评估
+- [ ] **expiry-day 日内结构效应(us.stock ETF,EODHD 5m)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/patrick_boyle.md`):Jane Street 案可迁移内核;恰好当 intraday Phase 3 第一个日内 alpha 选题。见 research/video_scout/patrick_boyle.md
+- [ ] **指数纳入/剔除事件流(us.stock,剔除侧被动强制流)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/patrick_boyle.md`):事件日期已在 market_data/reference/sp500_constituents.csv PIT 文件内、零新数据;Patrick Boyle 指向的机构行为 tier-1。见 research/video_scout/patrick_boyle.md
+- [x] **overnight_session_split(us.stock,SPY 隔夜/日内拆分)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/algovibes.md`):**核查后判定为已覆盖,不开新 family**——同一效应已被 `overnight_anom_ts_etf`(PASS,best sharpe +1.17,ledger 12 runs)与 `overnight_momentum`(REJECT)测过(`research/overnight_intraday.py` / `overnight_anomaly_e2e.py`);再开等价 family 会虚增记分板、漏记累计 N(CONTEXT.md 一方向一名约定)。视频线索价值归零处理。
