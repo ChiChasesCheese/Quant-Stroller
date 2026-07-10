@@ -879,6 +879,7 @@ git commit -m "feat(data): PolymarketSource 日频概率 bars + registry 接线(
 **Interfaces:**
 - Produces: `plan_price_pulls(markets: pd.DataFrame, archived: set[str]) -> list[PullTask]`;`PullTask(token_id, slug, resolved)`;CLI `python -m scripts.polymarket_archive --root ... --tiers markets,prices --min-volume 10000`
 - 存储布局:`<root>/raw/polymarket/markets.parquet`(全量快照,刷新覆盖)+ `<root>/raw/polymarket/prices/<token_id>.parquet`(vendor-verbatim [ts,price];**resolved 落盘后永久冻结**,active 每轮重拉窗口合并去重)
+- **Follow-up(本任务不做,Q2 出结构后单开票)**:①`--loop` 长驻模式 + WS market channel/REST `/book` 录制 tier(book 历史唯一免费来源,fornax tmux 常驻);②HyperSync `OrderFilled` trades 回填(poly_data spike);③PMData 对账 feed(`PMDATA_API_KEY`)。见 spec D4 双组件架构。
 
 - [ ] **Step 1: 写失败测试**
 

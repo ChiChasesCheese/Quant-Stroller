@@ -25,7 +25,15 @@
   **鉴权核实:读端点全部无鉴权,注册账号拿 API key 不解锁细历史**(key 只管下单/私有读)。细历史
   场外解法按序:①链上重建(首选,`OrderFilled` 事件 via HyperSync,开源 poly_data 开箱覆盖 v2
   ≈2026-04 起,更早另扫 v1 合约)②Dune/Bitquery ③付费 vendor(polymarketdata.co 分钟级自
-  2025-08)④学术 Polymarket-v1——Q2 判决出结构才启用,Phase 0 的 12h 粒度不受影响。**上条
+  2025-08)④学术 Polymarket-v1——Q2 判决出结构才启用,Phase 0 的 12h 粒度不受影响。
+  **细数据双组件架构(2026-07-09 用户注册 PMData 试用后定案)**:链上只有成交、**没有订单簿**
+  (挂单/深度不上链,历史 book 只在"当时录了"的 vendor 手里)→ ①**回填组件**=HyperSync 拉
+  `OrderFilled`(tick trades→造 1m/5m bars,poly_data 开箱 v2;v1 扩展视 Q2 判决);②**长驻录制
+  组件**=CLOB WS market channel + REST `/book`(均免费无鉴权),fornax 常驻 daemon 对 top-N 流动
+  市场录盘口+成交(archiver 加 `--loop`/WS tier,同 `eodhd_archive --loop` 运维形态)——**book
+  历史唯一免费来源,开始越早存量越厚**。**PMData 试用已注册**(free trial:15 日归档/月 + 1000
+  单市场下载/月,全通道 parquet;key 进 `.env` `PMDATA_API_KEY`,别进 git):定位=**备选 L0 feed +
+  自建管道的对账第二源**(1000 slug/月够 Q2 在精选市场上的 tick 级深度验证),架构不押试用限额。**上条
   OpenBBSource-first 裁定已核**:OpenBB 无 Polymarket provider(实测,只有 Workspace widget/
   sentiment 提案),第一选项落空 → 按"最薄采集层"精神 requests 直打 Gamma/CLOB,零新依赖;PMXT
   (预测市场的 CCXT)价值在 broker 层,Phase 2 再评估。**Out(单开 spec)**:broker/下单、B 档跨所
