@@ -35,7 +35,13 @@
   单市场下载/月,全通道 parquet;key 进 `.env` `PMDATA_API_KEY`,别进 git):定位=**备选 L0 feed +
   自建管道的对账第二源**(1000 slug/月够 Q2 在精选市场上的 tick 级深度验证),架构不押试用限额。
   **用户裁定(2026-07-09)**:常驻录制/HyperSync 回填**现在都不搞**——主路=官方免费 12h/日频 +
-  PMData 试用额度内全量归档(预算感知),作为**测试数据先验证架构正确**;数据缺失以后再议。**上条
+  PMData 试用额度内全量归档(预算感知),作为**测试数据先验证架构正确**;数据缺失以后再议。
+  **采集主机裁定(2026-07-10 实测)**:fornax(腾讯云)对 polymarket 域名**持续 TLS 流量被掐**
+  (SSL UNEXPECTED_EOF 连接重置;单发探针 200,批量拉取必死,GFW 式)→ **Polymarket 采集一律
+  本地 Mac**(实证 12 万+ 次拉取零 SSL 错),fornax 只作存储/算力(lake 可 rsync)。归档进度:
+  ≥$50k resolved 全史本地补拉中(155,197 目标),其后自动接 ≥$5k 两态全量(体育长尾"搞全",
+  多日累积,幂等断点续);band walker markets 层是内存态崩即全丢,长尾 pass 若频繁中断再加
+  "每 N band 落盘",本地网络稳不预支。**上条
   OpenBBSource-first 裁定已核**:OpenBB 无 Polymarket provider(实测,只有 Workspace widget/
   sentiment 提案),第一选项落空 → 按"最薄采集层"精神 requests 直打 Gamma/CLOB,零新依赖;PMXT
   (预测市场的 CCXT)价值在 broker 层,Phase 2 再评估。**Out(单开 spec)**:broker/下单、B 档跨所
