@@ -75,15 +75,16 @@ def parse_markets(rows: list[dict[str, Any]]) -> pd.DataFrame:
 def fetch_markets(
     *,
     closed: bool | None = None,
-    limit: int = 500,
-    max_pages: int = 400,
+    limit: int = 100,
+    max_pages: int = 4000,
     order_by_volume: bool = False,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
     """分页拉 Gamma /markets;短页即停。closed=None 拉全部。
 
-    order_by_volume=True 按累计成交降序翻页——研究场景常配 volume 阈值,读到阈值下方
-    即可提前停,不必翻完全部 40 万+ 市场。"""
+    实测(2026-07-09):Gamma 每页上限 100——传更大的 limit 会被静默截到 100,
+    使"短页即停"提前误停,所以默认页宽钉在 100。order_by_volume=True 按累计成交
+    降序翻页——研究场景常配 volume 阈值,读到阈值下方即可提前停。"""
     frames: list[pd.DataFrame] = []
     for page in range(max_pages):
         params: dict[str, Any] = {"limit": limit, "offset": page * limit}

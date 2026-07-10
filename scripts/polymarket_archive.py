@@ -64,7 +64,9 @@ def archive_prices(root: Path, markets: pd.DataFrame, min_volume: float) -> None
     tasks = plan_price_pulls(liquid, archived)
     logger.info("prices tier: {} pulls ({} frozen skipped)", len(tasks), len(liquid) - len(tasks))
     for i, t in enumerate(tasks):
-        px = fetch_price_history(t.token_id, fidelity_minutes=720 if t.resolved else 60)
+        # 两态都取 12h 全史(用户裁定的主路粒度)。细 fidelity 在 interval=max 下只回
+        # 最近 ~30 天窗,细数据前向累积属后置票(backlog data.md),不在本轮。
+        px = fetch_price_history(t.token_id, fidelity_minutes=720)
         f = pdir / f"{t.token_id}.parquet"
         if f.exists() and not t.resolved:  # active:窗口合并去重,前向累积
             px = (
