@@ -47,12 +47,20 @@ def plan_price_pulls(markets: pd.DataFrame, archived: set[str]) -> list[PullTask
     return tasks
 
 
-def archive_markets(root: Path, max_pages: int = 400) -> pd.DataFrame:
-    df = fetch_markets(closed=None, order_by_volume=True, max_pages=max_pages)
+def archive_markets(root: Path, max_pages: int = 4000, closed: bool | None = None) -> pd.DataFrame:
+    """全量市场快照,跨 pass 合并(condition_id 去重、新行胜出——resolved 状态会更新)。"""
+    df = fetch_markets(closed=closed, order_by_volume=True, max_pages=max_pages)
     out = root / "raw" / "polymarket" / "markets.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        old = pd.read_parquet(out)
+        df = (
+            pd.concat([old, df])
+            .drop_duplicates(subset=["condition_id"], keep="last")
+            .reset_index(drop=True)
+        )
     df.to_parquet(out)
-    logger.info("markets tier: {} rows -> {}", len(df), out)
+    logger.info("markets tier: {} rows (merged) -> {}", len(df), out)
     return df
 
 
@@ -86,13 +94,22 @@ def main() -> None:
     ap.add_argument("--root", default=None)
     ap.add_argument("--tiers", default="markets,prices")
     ap.add_argument("--min-volume", type=float, default=10_000.0)
-    ap.add_argument("--max-pages", type=int, default=400, help="markets 层翻页上限(冒烟用小值)")
+    ap.add_argument("--max-pages", type=int, default=4000, help="markets 层翻页上限(冒烟用小值)")
+    ap.add_argument(
+        "--closed",
+        choices=["all", "true", "false"],
+        default="all",
+        help="markets 层过滤:true=只 resolved(Phase 0 研究物料),false=只 active",
+    )
     args = ap.parse_args()
     root = lake_root(args.root)
+    closed = None if args.closed == "all" else args.closed == "true"
     if "markets" in args.tiers:
-        markets = archive_markets(root, max_pages=args.max_pages)
+        markets = archive_markets(root, max_pages=args.max_pages, closed=closed)
     else:
         markets = pd.read_parquet(root / "raw" / "polymarket" / "markets.parquet")
+    if closed is not None:
+        markets = markets[markets["closed"] == closed]
     if "prices" in args.tiers:
         archive_prices(root, markets, args.min_volume)
 
