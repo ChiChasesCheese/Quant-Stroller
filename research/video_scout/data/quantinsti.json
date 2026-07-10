@@ -1,0 +1,4782 @@
+[
+ {
+  "video_id": "SMAAH12485k",
+  "title": "Market Microstructure Explained: Terminology Every Algo Trader Must Know",
+  "url": "https://www.youtube.com/watch?v=SMAAH12485k",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 106,
+  "view_count": 218,
+  "description": ""
+ },
+ {
+  "video_id": "h4ZNfd2r0qg",
+  "title": "Order Types Explained: How Algo Traders Blend Passive & Aggressive Execution",
+  "url": "https://www.youtube.com/watch?v=h4ZNfd2r0qg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 259,
+  "view_count": 116,
+  "description": ""
+ },
+ {
+  "video_id": "Ot0GY2JPkEM",
+  "title": "VWAP Explained: The Right Way to Buy 30,000 Shares (Institutional Execution)",
+  "url": "https://www.youtube.com/watch?v=Ot0GY2JPkEM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 522,
+  "view_count": 608,
+  "description": ""
+ },
+ {
+  "video_id": "wUtPEJGj9B4",
+  "title": "Slippage Explained: The Invisible Tax Destroying Your Trading P&L (Latency & HFT)",
+  "url": "https://www.youtube.com/watch?v=wUtPEJGj9B4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 143,
+  "view_count": 330,
+  "description": ""
+ },
+ {
+  "video_id": "MQ6hHuaOU00",
+  "title": "0-DTE Options Trap: Gamma Risk, Gap Risk & Black Swan Survival Explained",
+  "url": "https://www.youtube.com/watch?v=MQ6hHuaOU00",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 226,
+  "view_count": 281,
+  "description": ""
+ },
+ {
+  "video_id": "grNBpQa4ic8",
+  "title": "Retail vs Wall Street: How Retail Traders Can Find a Real Trading Edge",
+  "url": "https://www.youtube.com/watch?v=grNBpQa4ic8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 191,
+  "view_count": 428,
+  "description": ""
+ },
+ {
+  "video_id": "PQobaztIiCo",
+  "title": "600 AI Strategies to 10 Real Trades | AI Trading Masterclass",
+  "url": "https://www.youtube.com/watch?v=PQobaztIiCo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 255,
+  "view_count": 663,
+  "description": ""
+ },
+ {
+  "video_id": "HAN7v7wMZcI",
+  "title": "Intraday Short Straddle Strategy Backtest in Python | Bank Nifty Options Strategy",
+  "url": "https://www.youtube.com/watch?v=HAN7v7wMZcI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1450,
+  "view_count": 2700,
+  "description": ""
+ },
+ {
+  "video_id": "-TObBHDcINw",
+  "title": "Agentic AI in Trading: Build a Multi-Agent Quant Research System (Stop Coding Alone)",
+  "url": "https://www.youtube.com/watch?v=-TObBHDcINw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 520,
+  "view_count": 6800,
+  "description": ""
+ },
+ {
+  "video_id": "FuULrgRBEj4",
+  "title": "Market Regime Detection Using ML: Dynamic Capital Allocation Strategy Explained",
+  "url": "https://www.youtube.com/watch?v=FuULrgRBEj4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2281,
+  "view_count": 4000,
+  "description": ""
+ },
+ {
+  "video_id": "gSwWUcA1wy8",
+  "title": "How Automated Trading Works: The Complete Architecture & Steps of Live Trading",
+  "url": "https://www.youtube.com/watch?v=gSwWUcA1wy8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 88,
+  "view_count": 419,
+  "description": ""
+ },
+ {
+  "video_id": "ISVFhvECvzc",
+  "title": "Intraday Implied Volatility: What Python + Options Data Reveal",
+  "url": "https://www.youtube.com/watch?v=ISVFhvECvzc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1471,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "ok-pwdid71Y",
+  "title": "Mid-Career Switch to Algorithmic Trading | Kanishka Tiwary | QuantInsti EPAT Review",
+  "url": "https://www.youtube.com/watch?v=ok-pwdid71Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 623,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "LzkkZgswjMY",
+  "title": "From ER Doctor to Algo Trader: Dr. Roger Sen’s Journey | QuantInsti EPAT Review",
+  "url": "https://www.youtube.com/watch?v=LzkkZgswjMY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 508,
+  "view_count": 589,
+  "description": ""
+ },
+ {
+  "video_id": "L6NMEtgNmLk",
+  "title": "Do Large Language Models Amplify or Reduce Market Tail Risk",
+  "url": "https://www.youtube.com/watch?v=L6NMEtgNmLk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 86,
+  "view_count": 222,
+  "description": ""
+ },
+ {
+  "video_id": "AmdEYhbxwuA",
+  "title": "Wisdom of Crowds vs Individual Models: How Information Aggregation Works",
+  "url": "https://www.youtube.com/watch?v=AmdEYhbxwuA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 165,
+  "view_count": 166,
+  "description": ""
+ },
+ {
+  "video_id": "9FNAjJvpVZs",
+  "title": "How Much Can You Trust a Model You Don’t Understand?",
+  "url": "https://www.youtube.com/watch?v=9FNAjJvpVZs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 89,
+  "view_count": 156,
+  "description": ""
+ },
+ {
+  "video_id": "Ob3pQWwdjYc",
+  "title": "Beyond Competition: Achieving Balance and Scalability with a Small Quant Team",
+  "url": "https://www.youtube.com/watch?v=Ob3pQWwdjYc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 92,
+  "view_count": 204,
+  "description": ""
+ },
+ {
+  "video_id": "c2j-zs8YN3c",
+  "title": "10 Categories of Mean Reversion Explained: Pairs Trading, VIX, & ML",
+  "url": "https://www.youtube.com/watch?v=c2j-zs8YN3c",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1006,
+  "view_count": 6500,
+  "description": ""
+ },
+ {
+  "video_id": "Bti-usPrZt4",
+  "title": "Advanced Order Types & Comprehensive Risk Management: Algo Trading with Zerodha (Part 5/5)",
+  "url": "https://www.youtube.com/watch?v=Bti-usPrZt4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 732,
+  "view_count": 15000,
+  "description": ""
+ },
+ {
+  "video_id": "ZCMOaIr3lkY",
+  "title": "Create Automated Trading Bot: Algorithmic Trading with Zerodha (Part 4/5)",
+  "url": "https://www.youtube.com/watch?v=ZCMOaIr3lkY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 613,
+  "view_count": 7900,
+  "description": ""
+ },
+ {
+  "video_id": "k2Z_brTn0_w",
+  "title": "Kite Connect Core Trading Operations: Polling vs. WebSocket Ticker, Orders, Positions & Rate Limits",
+  "url": "https://www.youtube.com/watch?v=k2Z_brTn0_w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1577,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "obXpjB-e82I",
+  "title": "Future of Data, Trading & The Quant Industry with Decentralized AI",
+  "url": "https://www.youtube.com/watch?v=obXpjB-e82I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 226,
+  "view_count": 14000,
+  "description": ""
+ },
+ {
+  "video_id": "1PU433ZLoks",
+  "title": "Algorithmic Trading with Zerodha Kite Connect: Setting Up Your API Ecosystem (Part 2/5)",
+  "url": "https://www.youtube.com/watch?v=1PU433ZLoks",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 569,
+  "view_count": 43000,
+  "description": ""
+ },
+ {
+  "video_id": "RCm2C8J9R8s",
+  "title": "Where AI Provides the BIGGEST Leverage for Starting a Trading Desk",
+  "url": "https://www.youtube.com/watch?v=RCm2C8J9R8s",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 215,
+  "view_count": 274,
+  "description": ""
+ },
+ {
+  "video_id": "8A_JiLqA5DM",
+  "title": "Donchian Channel Strategy: Ultimate Python Backtest & 3 Killer Variations",
+  "url": "https://www.youtube.com/watch?v=8A_JiLqA5DM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2330,
+  "view_count": 2900,
+  "description": ""
+ },
+ {
+  "video_id": "TK2OUe-CoWU",
+  "title": "Algorithmic Trading in India with Zerodha Kite Connect: Complete Series Introduction (Part 1/5)",
+  "url": "https://www.youtube.com/watch?v=TK2OUe-CoWU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 782,
+  "view_count": 25000,
+  "description": ""
+ },
+ {
+  "video_id": "F5J9aXmsP3Y",
+  "title": "How AI Is Reshaping Quant Roles: The Skills You Need to Stay Relevant",
+  "url": "https://www.youtube.com/watch?v=F5J9aXmsP3Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 215,
+  "view_count": 3600,
+  "description": ""
+ },
+ {
+  "video_id": "NydDDmTQ_TY",
+  "title": "How AI Is Redefining Quant Workflows and Entrepreneurship",
+  "url": "https://www.youtube.com/watch?v=NydDDmTQ_TY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 436,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "iuBOmKIsfRk",
+  "title": "AI Model Explainability in Quant Finance: Experts Debate",
+  "url": "https://www.youtube.com/watch?v=iuBOmKIsfRk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 371,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "Bsnsc0c86K4",
+  "title": "What's the Minimum Viable AI Setup for Individual Traders?",
+  "url": "https://www.youtube.com/watch?v=Bsnsc0c86K4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 193,
+  "view_count": 17000,
+  "description": ""
+ },
+ {
+  "video_id": "3ECPd8NWNXU",
+  "title": "How AI Effectively Assists Independent Traders with Limited Resources",
+  "url": "https://www.youtube.com/watch?v=3ECPd8NWNXU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 219,
+  "view_count": 37000,
+  "description": ""
+ },
+ {
+  "video_id": "kH5W7NOGhsI",
+  "title": "GenAI for Alpha Discovery: LLMs Leveling the Quant Trading Field for Small Desks",
+  "url": "https://www.youtube.com/watch?v=kH5W7NOGhsI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 405,
+  "view_count": 4500,
+  "description": ""
+ },
+ {
+  "video_id": "KTXJdkhedaM",
+  "title": "How to Build a Stock Screener in Python | TA-Lib, yFinance & Technical Indicators",
+  "url": "https://www.youtube.com/watch?v=KTXJdkhedaM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1529,
+  "view_count": 30000,
+  "description": ""
+ },
+ {
+  "video_id": "FHQaT7M-hps",
+  "title": "Understanding Portfolio Optimization: Risk, Return & Constraints",
+  "url": "https://www.youtube.com/watch?v=FHQaT7M-hps",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2226,
+  "view_count": 8200,
+  "description": ""
+ },
+ {
+  "video_id": "y-d5FtnAFnY",
+  "title": "Monte Carlo Simulation for Trading | Why Backtest Isn’t Enough?",
+  "url": "https://www.youtube.com/watch?v=y-d5FtnAFnY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2102,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "Fsvds-d2P-o",
+  "title": "EPAT by QuantInsti: Learn Python, Backtesting, APIs & Machine Learning for Real Quant Trading",
+  "url": "https://www.youtube.com/watch?v=Fsvds-d2P-o",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 614,
+  "view_count": 941,
+  "description": ""
+ },
+ {
+  "video_id": "IlzYR9ZwFXc",
+  "title": "The Portfolio Rebalancing Nobody Taught You | Python Strategy Tutorial by Mohak Pachisia",
+  "url": "https://www.youtube.com/watch?v=IlzYR9ZwFXc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2072,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "_KajD3SbRRw",
+  "title": "From Research Paper to Python Code | Quant Trading Strategy Analysis with ChatGPT",
+  "url": "https://www.youtube.com/watch?v=_KajD3SbRRw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1711,
+  "view_count": 27000,
+  "description": ""
+ },
+ {
+  "video_id": "ofdGQmxhl1I",
+  "title": "Future Scenario Testing Using GenAI: Overcome Backtesting Problems",
+  "url": "https://www.youtube.com/watch?v=ofdGQmxhl1I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1106,
+  "view_count": 951,
+  "description": ""
+ },
+ {
+  "video_id": "8eqtve2iOeU",
+  "title": "Backtesting a Trading Strategy Using Bollinger Bands | Full Python Tutorial by Mohak Pachisia",
+  "url": "https://www.youtube.com/watch?v=8eqtve2iOeU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1764,
+  "view_count": 22000,
+  "description": ""
+ },
+ {
+  "video_id": "2pFIQz-f1AA",
+  "title": "Generative AI for Trading Strategy Simulation | Stress Testing and Risk Management Made Easy",
+  "url": "https://www.youtube.com/watch?v=2pFIQz-f1AA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 72,
+  "view_count": 231,
+  "description": ""
+ },
+ {
+  "video_id": "NeyDpMkiNkM",
+  "title": "Scenario Testing with Generative AI - Preparing for the Future",
+  "url": "https://www.youtube.com/watch?v=NeyDpMkiNkM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 75,
+  "view_count": 165,
+  "description": ""
+ },
+ {
+  "video_id": "bCVwyr1itk4",
+  "title": "Why Traditional Risk Models Are Not Enough: GenAI Explains What VaR Misses",
+  "url": "https://www.youtube.com/watch?v=bCVwyr1itk4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 100,
+  "view_count": 141,
+  "description": ""
+ },
+ {
+  "video_id": "8M_3LkHmpqI",
+  "title": "Conditional Distributions: The Key to Market Regime Awareness",
+  "url": "https://www.youtube.com/watch?v=8M_3LkHmpqI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 120,
+  "view_count": 201,
+  "description": ""
+ },
+ {
+  "video_id": "djZ9vxFqpzY",
+  "title": "Why Discriminative AI Gets Risk Wrong: Dr. Ernest Chan on Feature Distribution Modelling",
+  "url": "https://www.youtube.com/watch?v=djZ9vxFqpzY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 160,
+  "view_count": 255,
+  "description": ""
+ },
+ {
+  "video_id": "jr8-b-nbKlY",
+  "title": "What is Generative AI for Trading? Dr. Ernest Chan Explains",
+  "url": "https://www.youtube.com/watch?v=jr8-b-nbKlY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 109,
+  "view_count": 399,
+  "description": ""
+ },
+ {
+  "video_id": "5vGA1m3ixio",
+  "title": "Want to Become a Quant Trader? | Skills, Tools & Insights from Experts",
+  "url": "https://www.youtube.com/watch?v=5vGA1m3ixio",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 133,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "rR3VUBDpbsA",
+  "title": "Expert’s Guide to Systematic Trading, HFT, and Low-Frequency Models",
+  "url": "https://www.youtube.com/watch?v=rR3VUBDpbsA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1125,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "SPyAu0crMt0",
+  "title": "How to Backtest a Machine Learning Trading Strategy using Python",
+  "url": "https://www.youtube.com/watch?v=SPyAu0crMt0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 528,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "pjwtbsS-i-M",
+  "title": "How to Backtest a Trading Strategy Using Python | Expert's Insights",
+  "url": "https://www.youtube.com/watch?v=pjwtbsS-i-M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 390,
+  "view_count": 935,
+  "description": ""
+ },
+ {
+  "video_id": "1SWlB6qFZmQ",
+  "title": "Who can become a quant? | Expert's insights into becoming a quant | Quant jobs",
+  "url": "https://www.youtube.com/watch?v=1SWlB6qFZmQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 686,
+  "view_count": 982,
+  "description": ""
+ },
+ {
+  "video_id": "peBeb6On0d0",
+  "title": "Starting quant desk | Setting up algo desk from scratch | EPAT alumnus’ successful journey",
+  "url": "https://www.youtube.com/watch?v=peBeb6On0d0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 324,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "IUkF9JUrS1Y",
+  "title": "Learn Big Data and Natural Language Processing (NLP) | Transforming trading",
+  "url": "https://www.youtube.com/watch?v=IUkF9JUrS1Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 431,
+  "view_count": 569,
+  "description": ""
+ },
+ {
+  "video_id": "ikT-QAGHl2o",
+  "title": "The key edges to know in algo trading: Data, Technology & Expertise | Stay ahead | Expert's insights",
+  "url": "https://www.youtube.com/watch?v=ikT-QAGHl2o",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 549,
+  "view_count": 409,
+  "description": ""
+ },
+ {
+  "video_id": "VSsMqDTkmsw",
+  "title": "Learn to use IbridgePy | Expert's insights",
+  "url": "https://www.youtube.com/watch?v=VSsMqDTkmsw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1676,
+  "view_count": 474,
+  "description": ""
+ },
+ {
+  "video_id": "jYdDVm44dlg",
+  "title": "Learn to use Interactive Brokers with Python | Beginner's Guide",
+  "url": "https://www.youtube.com/watch?v=jYdDVm44dlg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1587,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "mfI06ajAVa8",
+  "title": "How to Build a Quant Portfolio for HFT | Best Projects to Get Hired",
+  "url": "https://www.youtube.com/watch?v=mfI06ajAVa8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 315,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "DSdbm4CBdqA",
+  "title": "Python vs C++ for HFT | Best Programming Language for Algo Trading",
+  "url": "https://www.youtube.com/watch?v=DSdbm4CBdqA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 180,
+  "view_count": 2800,
+  "description": ""
+ },
+ {
+  "video_id": "N6mAgkC9LO8",
+  "title": "Quant Roles Explained | Live Q&A with HFT Expert Rajib Ranjan Borah",
+  "url": "https://www.youtube.com/watch?v=N6mAgkC9LO8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 656,
+  "view_count": 368,
+  "description": ""
+ },
+ {
+  "video_id": "OCXpQqyqleE",
+  "title": "Optimising a trading strategy | Beginner's guide",
+  "url": "https://www.youtube.com/watch?v=OCXpQqyqleE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1634,
+  "view_count": 474,
+  "description": ""
+ },
+ {
+  "video_id": "b6_-ONgGVjA",
+  "title": "AI & ML in HFT | How New-Age Tech is Changing Quant Jobs",
+  "url": "https://www.youtube.com/watch?v=b6_-ONgGVjA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 180,
+  "view_count": 555,
+  "description": ""
+ },
+ {
+  "video_id": "Ije3PiKfEEU",
+  "title": "Must-Have Traits to Excel in HFT Companies: From Quant Researcher to Quant Trader",
+  "url": "https://www.youtube.com/watch?v=Ije3PiKfEEU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 287,
+  "view_count": 282,
+  "description": ""
+ },
+ {
+  "video_id": "sb6ezpzEUbg",
+  "title": "Everything about the Basics of trading strategy | Explained with a simple trading strategy",
+  "url": "https://www.youtube.com/watch?v=sb6ezpzEUbg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1634,
+  "view_count": 637,
+  "description": ""
+ },
+ {
+  "video_id": "n2RSFJfszJI",
+  "title": "Becoming a Quantitative Analyst: Top Courses to Land Algo Trading Jobs",
+  "url": "https://www.youtube.com/watch?v=n2RSFJfszJI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 271,
+  "view_count": 655,
+  "description": ""
+ },
+ {
+  "video_id": "uRyGSvbClSU",
+  "title": "How to Get a Job in HFT Without a Tech Background | Transitioning to Quant Trading",
+  "url": "https://www.youtube.com/watch?v=uRyGSvbClSU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 200,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "cYbYFyOXAXY",
+  "title": "How HFT Teams Work | Roles of Risk Analysts, Quant Researchers & Developers",
+  "url": "https://www.youtube.com/watch?v=cYbYFyOXAXY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 320,
+  "view_count": 424,
+  "description": ""
+ },
+ {
+  "video_id": "IFMKZ961lu8",
+  "title": "From Low to High-Frequency Trading | Understanding HFT & Quant Finance",
+  "url": "https://www.youtube.com/watch?v=IFMKZ961lu8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 400,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "XQDP61YJJEU",
+  "title": "Python Trading with MT5 and Interactive Brokers | Automate Your Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=XQDP61YJJEU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1465,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "CAMz8EIGj4Q",
+  "title": "Advice to People who are starting their Quant Journey  | With Richard Harrison",
+  "url": "https://www.youtube.com/watch?v=CAMz8EIGj4Q",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 146,
+  "view_count": 384,
+  "description": ""
+ },
+ {
+  "video_id": "W_zlXut8Hnk",
+  "title": "Backtest With Interactive Brokers",
+  "url": "https://www.youtube.com/watch?v=W_zlXut8Hnk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 955,
+  "view_count": 3000,
+  "description": ""
+ },
+ {
+  "video_id": "FDCEQkoXgPc",
+  "title": "📊 The Process of Backtesting | How to Validate Your Trading Strategy Effectively",
+  "url": "https://www.youtube.com/watch?v=FDCEQkoXgPc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 110,
+  "view_count": 325,
+  "description": ""
+ },
+ {
+  "video_id": "ccE5qk4dXLQ",
+  "title": "📊 Strategy Backtesting Environment with Interactive Brokers | Algo Trading Framework",
+  "url": "https://www.youtube.com/watch?v=ccE5qk4dXLQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 456,
+  "view_count": 574,
+  "description": ""
+ },
+ {
+  "video_id": "L2rtQFcesaQ",
+  "title": "Dive into Quantitative Trading Analysis with Python",
+  "url": "https://www.youtube.com/watch?v=L2rtQFcesaQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1702,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "BISuxWXhgNM",
+  "title": "📊 Excel-Based Backtesting for Trading Strategies | Strengths & Limitations",
+  "url": "https://www.youtube.com/watch?v=BISuxWXhgNM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1067,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "ng1ofbkTgI8",
+  "title": "Python-Based Backtesting for Algorithmic Trading | Strategy Testing & Optimization",
+  "url": "https://www.youtube.com/watch?v=ng1ofbkTgI8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 811,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "uk6L0gfHKYg",
+  "title": "Strategic Python Trading with Michael Harris | Techniques for Market Regime Changes",
+  "url": "https://www.youtube.com/watch?v=uk6L0gfHKYg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 784,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "AWBL7zaycBU",
+  "title": "Learn Trading Strategy Paradigm | Trading Strategy Formulation | Backtesting & Optimisation Guide",
+  "url": "https://www.youtube.com/watch?v=AWBL7zaycBU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1273,
+  "view_count": 519,
+  "description": ""
+ },
+ {
+  "video_id": "xrbeVFNUKV0",
+  "title": "Algorithmic Trading Strategies in Equities | Quant Trading Webinar | QuantInsti",
+  "url": "https://www.youtube.com/watch?v=xrbeVFNUKV0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 281,
+  "view_count": 507,
+  "description": ""
+ },
+ {
+  "video_id": "r8uX0QmO1_k",
+  "title": "Get started with Blueshift",
+  "url": "https://www.youtube.com/watch?v=r8uX0QmO1_k",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 39,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "Bp2XIna559E",
+  "title": "Trading Psychology - Confidence vs. Knowledge | Dr. Euan Sinclair's Insights",
+  "url": "https://www.youtube.com/watch?v=Bp2XIna559E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 159,
+  "view_count": 704,
+  "description": ""
+ },
+ {
+  "video_id": "b1BLOJEFG7k",
+  "title": "QnA With Nitesh Khandelwal, CEO, QuantInsti - Inside the EPAT Curriculum |",
+  "url": "https://www.youtube.com/watch?v=b1BLOJEFG7k",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4410,
+  "view_count": 944,
+  "description": ""
+ },
+ {
+  "video_id": "dt0LctyMniQ",
+  "title": "Reinforcement Learning in Finance: Unlocking AI-Driven Trading Strategies with Dr. Paul Bilokon",
+  "url": "https://www.youtube.com/watch?v=dt0LctyMniQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3327,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "Gpkwc39uIrA",
+  "title": "Curious About Algorithmic Trading? Explore how EPAT's Course can enhance your Trading Journey!",
+  "url": "https://www.youtube.com/watch?v=Gpkwc39uIrA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 61,
+  "view_count": 828,
+  "description": ""
+ },
+ {
+  "video_id": "Zzo_PMO6qJs",
+  "title": "How EPAT helps you to set up your own Trading Desk?",
+  "url": "https://www.youtube.com/watch?v=Zzo_PMO6qJs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 59,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "R-xoNTWIV-8",
+  "title": "Top skills to prepare for a quant interview",
+  "url": "https://www.youtube.com/watch?v=R-xoNTWIV-8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 191,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "Lfll8x95D0I",
+  "title": "Why does everyone want to learn algorithmic trading | 5 Key Reasons to Know!",
+  "url": "https://www.youtube.com/watch?v=Lfll8x95D0I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 230,
+  "view_count": 728,
+  "description": ""
+ },
+ {
+  "video_id": "9fGGJR_UtPA",
+  "title": "Gabriel Ezekiel's Story, EPAT Alumnus from Hong Kong | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=9fGGJR_UtPA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 992,
+  "view_count": 453,
+  "description": ""
+ },
+ {
+  "video_id": "rmUnDEyBLyU",
+  "title": "Why does Algo Trading seem difficult? | Explore reasons why it seems so challenging!",
+  "url": "https://www.youtube.com/watch?v=rmUnDEyBLyU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 208,
+  "view_count": 594,
+  "description": ""
+ },
+ {
+  "video_id": "XXDCGuo_S-M",
+  "title": "Navigating Markets: Algorithmic Trading vs. High-Frequency Trading Explained",
+  "url": "https://www.youtube.com/watch?v=XXDCGuo_S-M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 253,
+  "view_count": 3900,
+  "description": ""
+ },
+ {
+  "video_id": "3eIzkBgchI0",
+  "title": "FREE WEBINAR on AI for Portfolio Management by Dr. Thomas Starke | Tuesday, January 16th, 2024!",
+  "url": "https://www.youtube.com/watch?v=3eIzkBgchI0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 40,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "gCLbeX7cKQg",
+  "title": "8 things to know before starting Algorithmic Trading",
+  "url": "https://www.youtube.com/watch?v=gCLbeX7cKQg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 289,
+  "view_count": 810,
+  "description": ""
+ },
+ {
+  "video_id": "GP1Ns8_-Ipk",
+  "title": "10 benefits  of Algorithmic Trading | Advantages of Algo Trading",
+  "url": "https://www.youtube.com/watch?v=GP1Ns8_-Ipk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 289,
+  "view_count": 913,
+  "description": ""
+ },
+ {
+  "video_id": "68NtB2U7srs",
+  "title": "How Genetic Algorithms Work in Trading | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=68NtB2U7srs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 244,
+  "view_count": 2200,
+  "description": ""
+ },
+ {
+  "video_id": "3wM1ceRNH7g",
+  "title": "Understanding Adaptive Strategies in Trading | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=3wM1ceRNH7g",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 243,
+  "view_count": 741,
+  "description": ""
+ },
+ {
+  "video_id": "dtmG9tJKxvY",
+  "title": "5 Benefits of Deep Reinforcement Learning in Trading | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=dtmG9tJKxvY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 312,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "simWELzc7To",
+  "title": "Types of Sentiment Analysis in Trading | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=simWELzc7To",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 309,
+  "view_count": 772,
+  "description": ""
+ },
+ {
+  "video_id": "yeiqPOtOJQo",
+  "title": "Benefits of Pattern Recognition in Trading | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=yeiqPOtOJQo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 235,
+  "view_count": 789,
+  "description": ""
+ },
+ {
+  "video_id": "7nwUsrXIhgE",
+  "title": "QuantInsti EPAT Review | John Moss | South Africa",
+  "url": "https://www.youtube.com/watch?v=7nwUsrXIhgE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1651,
+  "view_count": 200,
+  "description": ""
+ },
+ {
+  "video_id": "CEaE6otubC4",
+  "title": "CSAF Review | Hugo Valdivia Carrillo | Mexico",
+  "url": "https://www.youtube.com/watch?v=CEaE6otubC4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2678,
+  "view_count": 158,
+  "description": ""
+ },
+ {
+  "video_id": "YgbQarydR8c",
+  "title": "Why Use Machine Learning Algorithms for Trading? | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=YgbQarydR8c",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 275,
+  "view_count": 896,
+  "description": ""
+ },
+ {
+  "video_id": "oQMNvrG6oOw",
+  "title": "QuantInsti EPAT Review | Kalpesh Ramoliya’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=oQMNvrG6oOw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1149,
+  "view_count": 757,
+  "description": ""
+ },
+ {
+  "video_id": "WX8nJdCJTnI",
+  "title": "QuantInsti EPAT Review | BNS Kumar’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=WX8nJdCJTnI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 945,
+  "view_count": 748,
+  "description": ""
+ },
+ {
+  "video_id": "jk3gnSDbLE8",
+  "title": "QuantInsti EPAT Review | Ritwik Thakurta’s Success Story | Nepal",
+  "url": "https://www.youtube.com/watch?v=jk3gnSDbLE8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1353,
+  "view_count": 132,
+  "description": ""
+ },
+ {
+  "video_id": "X6DHMx_eSWs",
+  "title": "What is Volatility Trading Strategy | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=X6DHMx_eSWs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 281,
+  "view_count": 3400,
+  "description": ""
+ },
+ {
+  "video_id": "nqH8wTlSPTw",
+  "title": "QuantInsti EPAT Review | Vilvamoorthy T’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=nqH8wTlSPTw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 821,
+  "view_count": 241,
+  "description": ""
+ },
+ {
+  "video_id": "395YbI3c_tg",
+  "title": "Top 5 Seasonality Trading Strategies | Algo Trading Strategy",
+  "url": "https://www.youtube.com/watch?v=395YbI3c_tg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 252,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "otHljNjXf3M",
+  "title": "QuantInsti EPAT Review | Kristof Leourox’s Success Story | Belgium",
+  "url": "https://www.youtube.com/watch?v=otHljNjXf3M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 974,
+  "view_count": 484,
+  "description": ""
+ },
+ {
+  "video_id": "ZGPwRRn55BI",
+  "title": "What is VWAP Trading Strategy? | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=ZGPwRRn55BI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 225,
+  "view_count": 7300,
+  "description": ""
+ },
+ {
+  "video_id": "J4ZCrGfaDTk",
+  "title": "QuantInsti EPAT Review | Ishaan Ballal’s Success Story | USA",
+  "url": "https://www.youtube.com/watch?v=J4ZCrGfaDTk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 729,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "D0nxk7JsxfU",
+  "title": "What is TWAP Trading Strategy? | How it Works? | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=D0nxk7JsxfU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 269,
+  "view_count": 12000,
+  "description": ""
+ },
+ {
+  "video_id": "-0oeuoBZKeQ",
+  "title": "QuantInsti EPAT Review | Diego Palacio’s Success Story | Australia",
+  "url": "https://www.youtube.com/watch?v=-0oeuoBZKeQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1652,
+  "view_count": 564,
+  "description": ""
+ },
+ {
+  "video_id": "we9sg1Aji-I",
+  "title": "Harness Market Momentum: Strategies Every Trader Should Know",
+  "url": "https://www.youtube.com/watch?v=we9sg1Aji-I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 210,
+  "view_count": 5400,
+  "description": ""
+ },
+ {
+  "video_id": "nVpS-3WWRho",
+  "title": "EPAT Overview | Algo Trading Course",
+  "url": "https://www.youtube.com/watch?v=nVpS-3WWRho",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 35,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "WnkdLkIrU_M",
+  "title": "QuantInsti EPAT Review | Nikhil C Prakash’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=WnkdLkIrU_M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 643,
+  "view_count": 936,
+  "description": ""
+ },
+ {
+  "video_id": "viOW4fz6MgU",
+  "title": "QuantInsti EPAT Review | Swarnendu B’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=viOW4fz6MgU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 872,
+  "view_count": 199,
+  "description": ""
+ },
+ {
+  "video_id": "mShrubf3S9A",
+  "title": "QuantInsti EPAT Review | Thomas Orgler’s Success Story | USA",
+  "url": "https://www.youtube.com/watch?v=mShrubf3S9A",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1360,
+  "view_count": 132,
+  "description": ""
+ },
+ {
+  "video_id": "SCadpVH_QOA",
+  "title": "QuantInsti EPAT Review | Alexandre Ribeiro’s Success Story | Brazil",
+  "url": "https://www.youtube.com/watch?v=SCadpVH_QOA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2740,
+  "view_count": 130,
+  "description": ""
+ },
+ {
+  "video_id": "FK_hdFUNXpU",
+  "title": "Market Making Trading Strategy | Trading Basics",
+  "url": "https://www.youtube.com/watch?v=FK_hdFUNXpU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 163,
+  "view_count": 5100,
+  "description": ""
+ },
+ {
+  "video_id": "YOhFHNnCtmQ",
+  "title": "QuantInsti EPAT Review | Gilles Laurentin’s Success Story | France",
+  "url": "https://www.youtube.com/watch?v=YOhFHNnCtmQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 782,
+  "view_count": 151,
+  "description": ""
+ },
+ {
+  "video_id": "pie6DvfE6-Y",
+  "title": "QuantInsti EPAT Review | Srinivas Reddy’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=pie6DvfE6-Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1188,
+  "view_count": 537,
+  "description": ""
+ },
+ {
+  "video_id": "b5H3l3KIiuo",
+  "title": "What is Smart Order Routing Trading Strategy? | Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=b5H3l3KIiuo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 203,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "2997t3d0iwc",
+  "title": "QuantInsti EPAT Review | Jesmer Wong’s Success Story | China",
+  "url": "https://www.youtube.com/watch?v=2997t3d0iwc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1861,
+  "view_count": 220,
+  "description": ""
+ },
+ {
+  "video_id": "l8jYkP3yAXc",
+  "title": "QuantInsti EPAT Review | Kurt Selander’s Success Story | USA",
+  "url": "https://www.youtube.com/watch?v=l8jYkP3yAXc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2856,
+  "view_count": 152,
+  "description": ""
+ },
+ {
+  "video_id": "aDsdMfnXkWQ",
+  "title": "What is Scalping Trading Strategy? | Algorithmic Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=aDsdMfnXkWQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 143,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "_Cstfal9j9E",
+  "title": "QuantInsti EPAT Review | Christelle Armenio’s Success Story | France",
+  "url": "https://www.youtube.com/watch?v=_Cstfal9j9E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 925,
+  "view_count": 125,
+  "description": ""
+ },
+ {
+  "video_id": "5Wtlxi1FRgU",
+  "title": "QuantInsti EPAT Review | Pratik Dokania’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=5Wtlxi1FRgU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1277,
+  "view_count": 188,
+  "description": ""
+ },
+ {
+  "video_id": "2rMDifwpUyM",
+  "title": "QuantInsti EPAT Review | Iris Jiang’s Success Story | Singapore",
+  "url": "https://www.youtube.com/watch?v=2rMDifwpUyM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1112,
+  "view_count": 236,
+  "description": ""
+ },
+ {
+  "video_id": "2ZIUz1zmJfo",
+  "title": "QuantInsti EPAT Review | Anurag Sharma’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=2ZIUz1zmJfo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 656,
+  "view_count": 254,
+  "description": ""
+ },
+ {
+  "video_id": "1zvvFOmwnRE",
+  "title": "Pairs Trading Strategy Explained | Beginners Guide | Algorithmic Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=1zvvFOmwnRE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 148,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "f4UJnDmtLz4",
+  "title": "QuantInsti EPAT Review | Guohao Ernest’s Success Story | Singapore",
+  "url": "https://www.youtube.com/watch?v=f4UJnDmtLz4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 555,
+  "view_count": 242,
+  "description": ""
+ },
+ {
+  "video_id": "y-B09YSSMFA",
+  "title": "QuantInsti EPAT Review | David Ordiz’s Success Story | Spain",
+  "url": "https://www.youtube.com/watch?v=y-B09YSSMFA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 956,
+  "view_count": 155,
+  "description": ""
+ },
+ {
+  "video_id": "MqnSUAM15Dg",
+  "title": "QuantInsti EPAT Review | Praveen Singh’s Success Story | Japan",
+  "url": "https://www.youtube.com/watch?v=MqnSUAM15Dg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1636,
+  "view_count": 216,
+  "description": ""
+ },
+ {
+  "video_id": "P8cnS5plMAU",
+  "title": "QuantInsti EPAT Review | Melvin Soon’s Success Story | Singapore",
+  "url": "https://www.youtube.com/watch?v=P8cnS5plMAU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2001,
+  "view_count": 427,
+  "description": ""
+ },
+ {
+  "video_id": "ewSp6MjZ3aQ",
+  "title": "15 Most Popular Algo Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=ewSp6MjZ3aQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 412,
+  "view_count": 37000,
+  "description": ""
+ },
+ {
+  "video_id": "P2WM4BsEnz0",
+  "title": "Top 3 Myths Surrounding Algorithmic Trading",
+  "url": "https://www.youtube.com/watch?v=P2WM4BsEnz0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 219,
+  "view_count": 404,
+  "description": ""
+ },
+ {
+  "video_id": "Q-YR7bcsbZA",
+  "title": "QuantInsti EPAT Review | Chinmay Patil’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=Q-YR7bcsbZA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 772,
+  "view_count": 240,
+  "description": ""
+ },
+ {
+  "video_id": "fxFF9gCgXu8",
+  "title": "QuantInsti EPAT Review | Karthic Krishnan’s Success Story | India",
+  "url": "https://www.youtube.com/watch?v=fxFF9gCgXu8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1567,
+  "view_count": 293,
+  "description": ""
+ },
+ {
+  "video_id": "KuSdM3Gserw",
+  "title": "QuantInsti EPAT Review | Deep Lakhani's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=KuSdM3Gserw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 876,
+  "view_count": 500,
+  "description": ""
+ },
+ {
+  "video_id": "-rlFixCdzeM",
+  "title": "QuantInsti EPAT Review | Sagar Doshi's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=-rlFixCdzeM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 842,
+  "view_count": 284,
+  "description": ""
+ },
+ {
+  "video_id": "CMuIebf7srg",
+  "title": "QuantInsti EPAT Review | HuanJian Chang's Success Story | Singapore",
+  "url": "https://www.youtube.com/watch?v=CMuIebf7srg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 342,
+  "view_count": 395,
+  "description": ""
+ },
+ {
+  "video_id": "0O0lxqC0BaA",
+  "title": "QuantInsti EPAT Review | Angela Zhao's Success Story | Canada",
+  "url": "https://www.youtube.com/watch?v=0O0lxqC0BaA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 535,
+  "view_count": 503,
+  "description": ""
+ },
+ {
+  "video_id": "OPfsGPDslc0",
+  "title": "QuantInsti EPAT Review | Dayal Madan's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=OPfsGPDslc0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1096,
+  "view_count": 273,
+  "description": ""
+ },
+ {
+  "video_id": "sSsIQ-g7SzI",
+  "title": "QuantInsti EPAT Review | Mayur Patil's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=sSsIQ-g7SzI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1102,
+  "view_count": 166,
+  "description": ""
+ },
+ {
+  "video_id": "Z5uCt0jy-ag",
+  "title": "QuantInsti EPAT Review | Siddharth Bhatia's Success Story | UAE",
+  "url": "https://www.youtube.com/watch?v=Z5uCt0jy-ag",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 718,
+  "view_count": 383,
+  "description": ""
+ },
+ {
+  "video_id": "EFqJPqc21zs",
+  "title": "Introduction to Algorithmic Trading",
+  "url": "https://www.youtube.com/watch?v=EFqJPqc21zs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 525,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "5vpDdIAvAGQ",
+  "title": "Algorithmic Trading Explained in 5 Minutes!",
+  "url": "https://www.youtube.com/watch?v=5vpDdIAvAGQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 259,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "vuqh2ZswbaI",
+  "title": "QuantInsti EPAT Review | Xavier Anthony's Success Story | Australia",
+  "url": "https://www.youtube.com/watch?v=vuqh2ZswbaI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1368,
+  "view_count": 298,
+  "description": ""
+ },
+ {
+  "video_id": "TBkS-n_CRQo",
+  "title": "QuantInsti EPAT Review | Evgeny Tishkin's Success Story | Russia",
+  "url": "https://www.youtube.com/watch?v=TBkS-n_CRQo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 891,
+  "view_count": 290,
+  "description": ""
+ },
+ {
+  "video_id": "eXsVAgC7_zg",
+  "title": "QuantInsti EPAT Review | Akshat Rohatgi's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=eXsVAgC7_zg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1775,
+  "view_count": 734,
+  "description": ""
+ },
+ {
+  "video_id": "t7xTAmRQIv8",
+  "title": "QuantInsti EPAT Review | Gustavo Corrêa's Success Story | South Africa",
+  "url": "https://www.youtube.com/watch?v=t7xTAmRQIv8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1421,
+  "view_count": 380,
+  "description": ""
+ },
+ {
+  "video_id": "EqzXtchQGWI",
+  "title": "Machine Learning in Trading | Alumni Discussion Table",
+  "url": "https://www.youtube.com/watch?v=EqzXtchQGWI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 6625,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "RXBil_skK9I",
+  "title": "QuantInsti EPAT Review | Efrin Gonzalez's Success Story | Guatemala",
+  "url": "https://www.youtube.com/watch?v=RXBil_skK9I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 758,
+  "view_count": 393,
+  "description": ""
+ },
+ {
+  "video_id": "sqorKEftPsY",
+  "title": "3 important Trade-Level Analytics to Maximize Your Trading Performance",
+  "url": "https://www.youtube.com/watch?v=sqorKEftPsY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 448,
+  "view_count": 698,
+  "description": ""
+ },
+ {
+  "video_id": "PyYCysDJh5U",
+  "title": "Mastering Moving Average Backtesting: A Step-by-Step Guide for Trading Analysis",
+  "url": "https://www.youtube.com/watch?v=PyYCysDJh5U",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 515,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "P8b8jye2wpw",
+  "title": "Correlation Between Assets: Understand, How to Measure It, and More",
+  "url": "https://www.youtube.com/watch?v=P8b8jye2wpw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 299,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "L_yIoRmTg2Y",
+  "title": "Get Stock Market Data using Python - Everything you should know!",
+  "url": "https://www.youtube.com/watch?v=L_yIoRmTg2Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 399,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "WbM-O0i52xE",
+  "title": "QuantInsti EPAT Review | Parrag Jaiin Nainutia",
+  "url": "https://www.youtube.com/watch?v=WbM-O0i52xE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 167,
+  "view_count": 6200,
+  "description": ""
+ },
+ {
+  "video_id": "p8rmX0qseqg",
+  "title": "IAS Officer and Algorithmic Trading | Parrag Jaiin Nainutia | EPAT Success Story",
+  "url": "https://www.youtube.com/watch?v=p8rmX0qseqg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1862,
+  "view_count": 2700,
+  "description": ""
+ },
+ {
+  "video_id": "ooAPD3a95Dw",
+  "title": "QuantInsti EPAT Review | Siddhant Vaidya's Success Story | United States",
+  "url": "https://www.youtube.com/watch?v=ooAPD3a95Dw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1218,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "mcvI44_2BQQ",
+  "title": "QuantInsti EPAT Review | Raj Mahajan's Success Story | Process Manager from Delaware, USA",
+  "url": "https://www.youtube.com/watch?v=mcvI44_2BQQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 610,
+  "view_count": 684,
+  "description": ""
+ },
+ {
+  "video_id": "x8cfn4YVBic",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Best feature of EPAT",
+  "url": "https://www.youtube.com/watch?v=x8cfn4YVBic",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 95,
+  "view_count": 452,
+  "description": ""
+ },
+ {
+  "video_id": "in93k5gIS_8",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | A day in the life",
+  "url": "https://www.youtube.com/watch?v=in93k5gIS_8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 93,
+  "view_count": 343,
+  "description": ""
+ },
+ {
+  "video_id": "gvMvkCVUkZs",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Trading without eyesight",
+  "url": "https://www.youtube.com/watch?v=gvMvkCVUkZs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 182,
+  "view_count": 242,
+  "description": ""
+ },
+ {
+  "video_id": "XGJzz6Sjfp8",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | About Pranav",
+  "url": "https://www.youtube.com/watch?v=XGJzz6Sjfp8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 331,
+  "view_count": 341,
+  "description": ""
+ },
+ {
+  "video_id": "_Ad0vxMx8_4",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Experience of learning Algo Trading with EPAT",
+  "url": "https://www.youtube.com/watch?v=_Ad0vxMx8_4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 272,
+  "view_count": 196,
+  "description": ""
+ },
+ {
+  "video_id": "HekRa-vlgcU",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Plans for the future",
+  "url": "https://www.youtube.com/watch?v=HekRa-vlgcU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 109,
+  "view_count": 84,
+  "description": ""
+ },
+ {
+  "video_id": "ZKsno0hLl10",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Trading styles, Execution and Application",
+  "url": "https://www.youtube.com/watch?v=ZKsno0hLl10",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 93,
+  "view_count": 97,
+  "description": ""
+ },
+ {
+  "video_id": "PiqXnrf6tNw",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Message to aspiring Algo Traders",
+  "url": "https://www.youtube.com/watch?v=PiqXnrf6tNw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 308,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "LOACaXsARvI",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Top scorer in the EPAT exam",
+  "url": "https://www.youtube.com/watch?v=LOACaXsARvI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 60,
+  "view_count": 162,
+  "description": ""
+ },
+ {
+  "video_id": "Hjhx1sjQRoM",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Being a TEDx speaker, writer and photographer",
+  "url": "https://www.youtube.com/watch?v=Hjhx1sjQRoM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 303,
+  "view_count": 131,
+  "description": ""
+ },
+ {
+  "video_id": "IzGHGjKcYPg",
+  "title": "QuantInsti EPAT review | Pranav Lal’s success story | Learning about the markets",
+  "url": "https://www.youtube.com/watch?v=IzGHGjKcYPg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 109,
+  "view_count": 122,
+  "description": ""
+ },
+ {
+  "video_id": "8jgxA1ShRhE",
+  "title": "Trading without eyesight | Pranav Lal’s COMPLETE Success Story | QuantInsti EPAT review",
+  "url": "https://www.youtube.com/watch?v=8jgxA1ShRhE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3300,
+  "view_count": 981,
+  "description": ""
+ },
+ {
+  "video_id": "0NoMOsk6rHg",
+  "title": "QuantInsti EPAT review | Pranav Lal's success story | Journey over the years",
+  "url": "https://www.youtube.com/watch?v=0NoMOsk6rHg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 277,
+  "view_count": 136,
+  "description": ""
+ },
+ {
+  "video_id": "bqAZHvG89DQ",
+  "title": "How to manage risks in Day Trading? | EPAT Alumni Table Discussion",
+  "url": "https://www.youtube.com/watch?v=bqAZHvG89DQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2083,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "nhuGUQFQK-4",
+  "title": "Favourable asset classes for desired results in Day Trading | EPAT Alumni Table Discussion",
+  "url": "https://www.youtube.com/watch?v=nhuGUQFQK-4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 886,
+  "view_count": 331,
+  "description": ""
+ },
+ {
+  "video_id": "0ZWqH6l8v40",
+  "title": "What results can be expected by Day Trading? | EPAT Alumni Table Discussion",
+  "url": "https://www.youtube.com/watch?v=0ZWqH6l8v40",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 792,
+  "view_count": 762,
+  "description": ""
+ },
+ {
+  "video_id": "vym0bdoMmIk",
+  "title": "Why day trading?  What are the benefits of Day Trading? | EPAT Alumni Table Discussion",
+  "url": "https://www.youtube.com/watch?v=vym0bdoMmIk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 337,
+  "view_count": 480,
+  "description": ""
+ },
+ {
+  "video_id": "A_0U29RMPkw",
+  "title": "Tomáš Geissler - #EPATian Success Story",
+  "url": "https://www.youtube.com/watch?v=A_0U29RMPkw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 48,
+  "view_count": 26000,
+  "description": ""
+ },
+ {
+  "video_id": "QFUthC37nLI",
+  "title": "Dr. Lawrence Harris at QuantInsti's EPAT Convocation - July 2022",
+  "url": "https://www.youtube.com/watch?v=QFUthC37nLI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1296,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "vVZNse7xiSs",
+  "title": "Ask Me Anything: Sentiment Analysis and Alternative Data in Trading",
+  "url": "https://www.youtube.com/watch?v=vVZNse7xiSs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3639,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "lavHhQvctug",
+  "title": "Richard Harrison (United States) | QuantInsti Review | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=lavHhQvctug",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 429,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "naOk0RaiiCs",
+  "title": "About downloading the content of EPAT",
+  "url": "https://www.youtube.com/watch?v=naOk0RaiiCs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 32,
+  "view_count": 473,
+  "description": ""
+ },
+ {
+  "video_id": "-8jnf5-pTCs",
+  "title": "Is a Laptop enough for Algo Trading?",
+  "url": "https://www.youtube.com/watch?v=-8jnf5-pTCs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 32,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "fdazolUcQnY",
+  "title": "Salary for Freshers after EPAT",
+  "url": "https://www.youtube.com/watch?v=fdazolUcQnY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 53,
+  "view_count": 5800,
+  "description": ""
+ },
+ {
+  "video_id": "dLGp6oOHEFM",
+  "title": "Algorithmic Trading Tutorial Python | Algo Trading for Beginners | Build Your First Trading Algo",
+  "url": "https://www.youtube.com/watch?v=dLGp6oOHEFM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5004,
+  "view_count": 8200,
+  "description": ""
+ },
+ {
+  "video_id": "WgHkVGtb3lE",
+  "title": "Vivek Gadodia | Co-Founder, Dravyaniti Consulting and AlgoConvention | #10YearsOfQuantInsti",
+  "url": "https://www.youtube.com/watch?v=WgHkVGtb3lE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 65,
+  "view_count": 600,
+  "description": ""
+ },
+ {
+  "video_id": "MGBlfQKNZ4k",
+  "title": "Kusal Kansara | Co-Founder, Curl Capital | #10YearsOfQuantInsti",
+  "url": "https://www.youtube.com/watch?v=MGBlfQKNZ4k",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 33,
+  "view_count": 217,
+  "description": ""
+ },
+ {
+  "video_id": "zt_3fP6hXvA",
+  "title": "Nitin Aggarwal | EPAT Faculty | #10YearsOfQuantInsti",
+  "url": "https://www.youtube.com/watch?v=zt_3fP6hXvA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 56,
+  "view_count": 394,
+  "description": ""
+ },
+ {
+  "video_id": "QBY6ScklDWQ",
+  "title": "A Message from Dr Thomas Starke #10YearsOfQuantInsti",
+  "url": "https://www.youtube.com/watch?v=QBY6ScklDWQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 53,
+  "view_count": 188,
+  "description": ""
+ },
+ {
+  "video_id": "za-y2yT6RHk",
+  "title": "A Message from Dr Ernest Chan #10YearsOfQuantInsti",
+  "url": "https://www.youtube.com/watch?v=za-y2yT6RHk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 38,
+  "view_count": 545,
+  "description": ""
+ },
+ {
+  "video_id": "9q3DogxnsBc",
+  "title": "What level of automation can I achieve from EPAT?",
+  "url": "https://www.youtube.com/watch?v=9q3DogxnsBc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 48,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "kqH0AaDQisY",
+  "title": "Machine Learning For Trading | Random Forest Regression Model in Forex Trading by Christos Gklinavos",
+  "url": "https://www.youtube.com/watch?v=kqH0AaDQisY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1872,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "OJl92p12zjE",
+  "title": "Forex Trading for Beginners | Build Systematic G10 FX index | Marti Castany",
+  "url": "https://www.youtube.com/watch?v=OJl92p12zjE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1992,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "-ltYzrTcFRE",
+  "title": "Vijay Kumar Mathangi at EPAT Convocation in June 2021 | QuantInsti Review | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=-ltYzrTcFRE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 368,
+  "view_count": 735,
+  "description": ""
+ },
+ {
+  "video_id": "M2yId9eA16Y",
+  "title": "Marti Castany at EPAT Convocation in June 2021 | QuantInsti Review | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=M2yId9eA16Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 170,
+  "view_count": 473,
+  "description": ""
+ },
+ {
+  "video_id": "zj5-Uluj0Fg",
+  "title": "Gaston Solari Loudet at EPAT Convocation in June 2021 | QuantInsti Review | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=zj5-Uluj0Fg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 324,
+  "view_count": 336,
+  "description": ""
+ },
+ {
+  "video_id": "zNWpEW6cAeo",
+  "title": "Machine Learning and Sentiment Analysis [Algo Trading Project Webinar]",
+  "url": "https://www.youtube.com/watch?v=zNWpEW6cAeo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1420,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "UCP281HmBX0",
+  "title": "Nithin Kamath at QuantInsti's EPAT Convocation - June 2021",
+  "url": "https://www.youtube.com/watch?v=UCP281HmBX0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2442,
+  "view_count": 5300,
+  "description": ""
+ },
+ {
+  "video_id": "vNrM5mhe-EA",
+  "title": "Optimal Portfolio Allocation Using Machine Learning",
+  "url": "https://www.youtube.com/watch?v=vNrM5mhe-EA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3064,
+  "view_count": 8900,
+  "description": ""
+ },
+ {
+  "video_id": "hqQOFJgff84",
+  "title": "Difference between EPAT and other programmes",
+  "url": "https://www.youtube.com/watch?v=hqQOFJgff84",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 69,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "UAMySJK2p4w",
+  "title": "Career transitioning with EPAT for a middle-aged Engineer & Statistical Options Trader",
+  "url": "https://www.youtube.com/watch?v=UAMySJK2p4w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 57,
+  "view_count": 398,
+  "description": ""
+ },
+ {
+  "video_id": "DFHzil2_s9I",
+  "title": "Quant Researcher jobs in Algo Trading for experienced Software Developers",
+  "url": "https://www.youtube.com/watch?v=DFHzil2_s9I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 39,
+  "view_count": 871,
+  "description": ""
+ },
+ {
+  "video_id": "sO9VVe3zsF4",
+  "title": "After EPAT, does an individual trader go for his own Trading Desk or joins a big Firm?",
+  "url": "https://www.youtube.com/watch?v=sO9VVe3zsF4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 46,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "fjC2ieTypoQ",
+  "title": "Can a .net pro developer get a job in Algo Trading?",
+  "url": "https://www.youtube.com/watch?v=fjC2ieTypoQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 63,
+  "view_count": 298,
+  "description": ""
+ },
+ {
+  "video_id": "2X3F3aPQHEM",
+  "title": "Do I have to go for the entire EPAT course?",
+  "url": "https://www.youtube.com/watch?v=2X3F3aPQHEM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 59,
+  "view_count": 542,
+  "description": ""
+ },
+ {
+  "video_id": "R8kQuhJkFKI",
+  "title": "Learning Algorithmic Trading with EPAT at QuantInsti",
+  "url": "https://www.youtube.com/watch?v=R8kQuhJkFKI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 61,
+  "view_count": 228000,
+  "description": ""
+ },
+ {
+  "video_id": "TXQJWSf14Kc",
+  "title": "Profitability of Algorithmic Trading",
+  "url": "https://www.youtube.com/watch?v=TXQJWSf14Kc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 210,
+  "view_count": 5600,
+  "description": ""
+ },
+ {
+  "video_id": "rjrfVrGpAC8",
+  "title": "Forex Trading Tutorial | Learn to Use Machine Learning and Systematic Trading in Forex",
+  "url": "https://www.youtube.com/watch?v=rjrfVrGpAC8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3853,
+  "view_count": 5200,
+  "description": ""
+ },
+ {
+  "video_id": "nY8Q-jyB-s8",
+  "title": "Applications of ML in Trading",
+  "url": "https://www.youtube.com/watch?v=nY8Q-jyB-s8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 241,
+  "view_count": 809,
+  "description": ""
+ },
+ {
+  "video_id": "n7wFiDLGlWY",
+  "title": "Career and Skills for Algo Trading",
+  "url": "https://www.youtube.com/watch?v=n7wFiDLGlWY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1187,
+  "view_count": 3200,
+  "description": ""
+ },
+ {
+  "video_id": "QE69wF8Kvx4",
+  "title": "Platforms for Algo Trading",
+  "url": "https://www.youtube.com/watch?v=QE69wF8Kvx4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 352,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "7_Yu_UQxKgU",
+  "title": "Coding in Algo Trading | What all can be coded?",
+  "url": "https://www.youtube.com/watch?v=7_Yu_UQxKgU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 641,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "f_noS2Tu7jI",
+  "title": "Find Your Ideal Data Sources for Algorithmic Trading",
+  "url": "https://www.youtube.com/watch?v=f_noS2Tu7jI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 512,
+  "view_count": 9100,
+  "description": ""
+ },
+ {
+  "video_id": "Cq6OQ8biDMM",
+  "title": "AMA On Algo Trading With Nitesh Khandelwal | Webinar Recording | 16 Mar 2021",
+  "url": "https://www.youtube.com/watch?v=Cq6OQ8biDMM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5657,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "5JWr1bOY92U",
+  "title": "How many hours are required per day for studying EPAT?",
+  "url": "https://www.youtube.com/watch?v=5JWr1bOY92U",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 46,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "ecvnHc1C7UQ",
+  "title": "How do you differentiate EPAT from other courses online?",
+  "url": "https://www.youtube.com/watch?v=ecvnHc1C7UQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 88,
+  "view_count": 851,
+  "description": ""
+ },
+ {
+  "video_id": "EH7j6VdMqNc",
+  "title": "What is the time commitment required for EPAT?",
+  "url": "https://www.youtube.com/watch?v=EH7j6VdMqNc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 67,
+  "view_count": 932,
+  "description": ""
+ },
+ {
+  "video_id": "0wGINX6-DRE",
+  "title": "Is the EPAT course classroom-based?",
+  "url": "https://www.youtube.com/watch?v=0wGINX6-DRE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 76,
+  "view_count": 297,
+  "description": ""
+ },
+ {
+  "video_id": "2TvxOxIghps",
+  "title": "How many students from EPAT get job placement?",
+  "url": "https://www.youtube.com/watch?v=2TvxOxIghps",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 105,
+  "view_count": 3700,
+  "description": ""
+ },
+ {
+  "video_id": "Tp-c4g_r-z0",
+  "title": "I want to start my own Trading Desk. How will EPAT help?",
+  "url": "https://www.youtube.com/watch?v=Tp-c4g_r-z0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 71,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "I2jxs-1UWHk",
+  "title": "Stock Data Analysis: Excel Vs Python | Full Tutorial",
+  "url": "https://www.youtube.com/watch?v=I2jxs-1UWHk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3930,
+  "view_count": 5500,
+  "description": ""
+ },
+ {
+  "video_id": "PlDxnmamHks",
+  "title": "What sort of investment is required for starting your own Algo Trading desk?",
+  "url": "https://www.youtube.com/watch?v=PlDxnmamHks",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 100,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "6W_Yg1eVCYg",
+  "title": "What is the success ratio of the trading strategies taught in EPAT?",
+  "url": "https://www.youtube.com/watch?v=6W_Yg1eVCYg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 88,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "7blfFDpKJEg",
+  "title": "Backtesting a Trading Strategy | Use Interactive Brokers to Build a Backtesting Environment",
+  "url": "https://www.youtube.com/watch?v=7blfFDpKJEg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2004,
+  "view_count": 7600,
+  "description": ""
+ },
+ {
+  "video_id": "RwEhy95bk4Y",
+  "title": "Bank Nifty Strategy | Predicting Bank Nifty Open Price Using Deep Learning",
+  "url": "https://www.youtube.com/watch?v=RwEhy95bk4Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1722,
+  "view_count": 6400,
+  "description": ""
+ },
+ {
+  "video_id": "aJ9sfnPkMU4",
+  "title": "Annual Rate of Return in Algo Trading on Retail Basis",
+  "url": "https://www.youtube.com/watch?v=aJ9sfnPkMU4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 56,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "xYS5ulhJeO0",
+  "title": "What Kind Of Returns Does A Typical Algorithmic Trader Make?",
+  "url": "https://www.youtube.com/watch?v=xYS5ulhJeO0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 154,
+  "view_count": 2800,
+  "description": ""
+ },
+ {
+  "video_id": "nXmIGj68QWs",
+  "title": "Algorithmic Trading Strategies For Scalping Or Small Gains",
+  "url": "https://www.youtube.com/watch?v=nXmIGj68QWs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 75,
+  "view_count": 3600,
+  "description": ""
+ },
+ {
+  "video_id": "N_apNdtMaa0",
+  "title": "Algorithmic Trading And Technical Analysis",
+  "url": "https://www.youtube.com/watch?v=N_apNdtMaa0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 91,
+  "view_count": 600,
+  "description": ""
+ },
+ {
+  "video_id": "CAs1vPfuMro",
+  "title": "Options Trading Strategies | Options for Beginners | Learn Options Trading From an Expert",
+  "url": "https://www.youtube.com/watch?v=CAs1vPfuMro",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3483,
+  "view_count": 3300,
+  "description": ""
+ },
+ {
+  "video_id": "W1eMkUz3WQk",
+  "title": "What Is The Cost Of Setting Up An Algo Trading Desk (LFT To HFT)?",
+  "url": "https://www.youtube.com/watch?v=W1eMkUz3WQk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 65,
+  "view_count": 4700,
+  "description": ""
+ },
+ {
+  "video_id": "CzKxUir0i6s",
+  "title": "Predicting Market Movement and Backtesting Trading Strategies [Algo Trading Projects] - 19 Jan. 2021",
+  "url": "https://www.youtube.com/watch?v=CzKxUir0i6s",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3450,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "xRKvVZjKEHQ",
+  "title": "How Perfect Is Trading For Living?",
+  "url": "https://www.youtube.com/watch?v=xRKvVZjKEHQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 90,
+  "view_count": 623,
+  "description": ""
+ },
+ {
+  "video_id": "jB3SfQu9d6s",
+  "title": "High Frequency Trading (HFT) in Gulf Countries",
+  "url": "https://www.youtube.com/watch?v=jB3SfQu9d6s",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 101,
+  "view_count": 682,
+  "description": ""
+ },
+ {
+  "video_id": "KDadLEgcW7M",
+  "title": "Algo Trading Job Profiles and Opportunities through EPAT",
+  "url": "https://www.youtube.com/watch?v=KDadLEgcW7M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 109,
+  "view_count": 2900,
+  "description": ""
+ },
+ {
+  "video_id": "y1md2hkEc4Y",
+  "title": "Trading v/s Quant Trading - Skill Comparison",
+  "url": "https://www.youtube.com/watch?v=y1md2hkEc4Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 490,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "P3nuEszS_Yg",
+  "title": "Evolution of Trading with Technology",
+  "url": "https://www.youtube.com/watch?v=P3nuEszS_Yg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 234,
+  "view_count": 562,
+  "description": ""
+ },
+ {
+  "video_id": "L3k6Sg6-CZ8",
+  "title": "Learning Algo Trading with EPAT | Algo Trading Course | QuantInsti",
+  "url": "https://www.youtube.com/watch?v=L3k6Sg6-CZ8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5469,
+  "view_count": 3700,
+  "description": ""
+ },
+ {
+  "video_id": "ZfAp5yexp9M",
+  "title": "What is Algorithmic Trading?",
+  "url": "https://www.youtube.com/watch?v=ZfAp5yexp9M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 334,
+  "view_count": 686,
+  "description": ""
+ },
+ {
+  "video_id": "7v1hWekF_8o",
+  "title": "How to use ML to detect crisis in the markets and for Risk Management? Dr. Ernest Chan answers",
+  "url": "https://www.youtube.com/watch?v=7v1hWekF_8o",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 68,
+  "view_count": 610,
+  "description": ""
+ },
+ {
+  "video_id": "SkTA60g63Ec",
+  "title": "Which do you prefer for Trading - Deep Learning or Reinforcement Learning? Dr. Ernest Chan answers",
+  "url": "https://www.youtube.com/watch?v=SkTA60g63Ec",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 98,
+  "view_count": 3300,
+  "description": ""
+ },
+ {
+  "video_id": "S5Qk8WJjehQ",
+  "title": "What is the risk of overfitting a single asset Time Series? Dr. Ernest Chan answers",
+  "url": "https://www.youtube.com/watch?v=S5Qk8WJjehQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 202,
+  "view_count": 420,
+  "description": ""
+ },
+ {
+  "video_id": "BvxdbKybLZg",
+  "title": "Questions about Deep Learning - Where to start, preprocessing, and models? Dr. Ernest Chan answers",
+  "url": "https://www.youtube.com/watch?v=BvxdbKybLZg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 285,
+  "view_count": 502,
+  "description": ""
+ },
+ {
+  "video_id": "YXq4l-BVvy4",
+  "title": "How can people outside the domain learn to use Machine Learning in Trading? Dr. Ernest Chan answers",
+  "url": "https://www.youtube.com/watch?v=YXq4l-BVvy4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 172,
+  "view_count": 513,
+  "description": ""
+ },
+ {
+  "video_id": "1tk0IySPFgA",
+  "title": "Queries about Machine Learning for Trading - Dr. Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=1tk0IySPFgA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 467,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "11VGnw9Fu48",
+  "title": "Which is good for Retail or Intraday Traders? | R or Python ? | Dr. Ernest Chan explains!",
+  "url": "https://www.youtube.com/watch?v=11VGnw9Fu48",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 285,
+  "view_count": 5300,
+  "description": ""
+ },
+ {
+  "video_id": "kXNBycDHGK0",
+  "title": "What are the prerequisites to learn the implementation of ML in trading? Dr Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=kXNBycDHGK0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 321,
+  "view_count": 510,
+  "description": ""
+ },
+ {
+  "video_id": "cB1v7M8GFJE",
+  "title": "How to use AI & ML in trading? How to create AI/ML models and improve them? Dr Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=cB1v7M8GFJE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 331,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "qmsROdXwWiY",
+  "title": "How to detect Fake News that affects the stock price prediction model? Dr Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=qmsROdXwWiY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 316,
+  "view_count": 690,
+  "description": ""
+ },
+ {
+  "video_id": "UrzDnv3w3qg",
+  "title": "Backtesting And Live Trading | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=UrzDnv3w3qg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 276,
+  "view_count": 4200,
+  "description": ""
+ },
+ {
+  "video_id": "djheRnTCu4U",
+  "title": "Scheduling and Order Parameters | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=djheRnTCu4U",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 203,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "EJAh435hdoc",
+  "title": "Trading Rules And Actions | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=EJAh435hdoc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 253,
+  "view_count": 2800,
+  "description": ""
+ },
+ {
+  "video_id": "1maN14wxVnQ",
+  "title": "Variables And Alpha Functions | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=1maN14wxVnQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 254,
+  "view_count": 2700,
+  "description": ""
+ },
+ {
+  "video_id": "vu6HBVJbt6w",
+  "title": "Strategy Settings And Trade Universe | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=vu6HBVJbt6w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 214,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "0dvKxuWcGMY",
+  "title": "Interface Overview | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=0dvKxuWcGMY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 261,
+  "view_count": 3700,
+  "description": ""
+ },
+ {
+  "video_id": "Dj_RUh1WHFg",
+  "title": "Tutorial Overview and Structure | Blueshift Visual Programming Tutorial",
+  "url": "https://www.youtube.com/watch?v=Dj_RUh1WHFg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 130,
+  "view_count": 8100,
+  "description": ""
+ },
+ {
+  "video_id": "8z-ieqoZG8E",
+  "title": "What are the benefits of using AI and ML in Trading? Dr Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=8z-ieqoZG8E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 274,
+  "view_count": 2200,
+  "description": ""
+ },
+ {
+  "video_id": "j8XoCKYWzvk",
+  "title": "Is stock price prediction possible? Dr Ernest Chan answers!",
+  "url": "https://www.youtube.com/watch?v=j8XoCKYWzvk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 226,
+  "view_count": 6100,
+  "description": ""
+ },
+ {
+  "video_id": "xjR4AHpEAUs",
+  "title": "Jonathan Mathews (Fund Manager, United Kingdom) | QuantInsti Review | EPAT Review",
+  "url": "https://www.youtube.com/watch?v=xjR4AHpEAUs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 259,
+  "view_count": 18000,
+  "description": ""
+ },
+ {
+  "video_id": "Yyr8gz50uC8",
+  "title": "Sentiment Analysis Tutorial | Learn to Predicting Stock Trends & Use Statistical Arbitrage",
+  "url": "https://www.youtube.com/watch?v=Yyr8gz50uC8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3468,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "S57k78ecBLI",
+  "title": "Strategic Python Trading with Michael Harris | Techniques for Market Regime Changes",
+  "url": "https://www.youtube.com/watch?v=S57k78ecBLI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3146,
+  "view_count": 3800,
+  "description": ""
+ },
+ {
+  "video_id": "VFhSKz4hyTA",
+  "title": "Algorithmic Trading | Full Tutorial | Ideation to Live Markets | Dr Hui Liu & Aditya Gupta",
+  "url": "https://www.youtube.com/watch?v=VFhSKz4hyTA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4367,
+  "view_count": 3700,
+  "description": ""
+ },
+ {
+  "video_id": "n_iN8sQhIns",
+  "title": "Long Term Enterprise Valuation Prediction by Prof S Chandrasekhar | Research Presentation",
+  "url": "https://www.youtube.com/watch?v=n_iN8sQhIns",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2265,
+  "view_count": 275,
+  "description": ""
+ },
+ {
+  "video_id": "FE76PQFJytU",
+  "title": "Credit Risk Modeling by Dr Xiao Qiao | Research Presentation",
+  "url": "https://www.youtube.com/watch?v=FE76PQFJytU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2091,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "Ne_S7iDuLi0",
+  "title": "What impacts a Quant Strategy? [Panel Discussion] - Sep 24, 2020",
+  "url": "https://www.youtube.com/watch?v=Ne_S7iDuLi0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4191,
+  "view_count": 820,
+  "description": ""
+ },
+ {
+  "video_id": "H-c49jQxGbs",
+  "title": "Why Every Trader Needs to Know This: Dr. Thomas Starke on Machine Learning Trading",
+  "url": "https://www.youtube.com/watch?v=H-c49jQxGbs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4355,
+  "view_count": 51000,
+  "description": ""
+ },
+ {
+  "video_id": "sFwyS-L-aDE",
+  "title": "Must-Watch: Dr. Ernest Chan’s Ultimate Guide to Mean Reversion Trading!",
+  "url": "https://www.youtube.com/watch?v=sFwyS-L-aDE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2924,
+  "view_count": 80000,
+  "description": ""
+ },
+ {
+  "video_id": "_eO48tVDjv0",
+  "title": "How to combine Alpha Strategies to create a good Portfolio? | Explained",
+  "url": "https://www.youtube.com/watch?v=_eO48tVDjv0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 401,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "H68P_rekOy4",
+  "title": "How to use Portfolio optimization techniques? | Explained",
+  "url": "https://www.youtube.com/watch?v=H68P_rekOy4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 150,
+  "view_count": 593,
+  "description": ""
+ },
+ {
+  "video_id": "IcRLtCjSY1I",
+  "title": "Portfolio Optimization Techniques | Explained",
+  "url": "https://www.youtube.com/watch?v=IcRLtCjSY1I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 407,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "wnbDKRuHlzE",
+  "title": "Discretionary Research or Quantitative Research - Which one should be preferred? | Explained",
+  "url": "https://www.youtube.com/watch?v=wnbDKRuHlzE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 272,
+  "view_count": 249,
+  "description": ""
+ },
+ {
+  "video_id": "m8QUfmX1798",
+  "title": "Should Retail Investors go for Value Investing or Factor Investing? | Explained",
+  "url": "https://www.youtube.com/watch?v=m8QUfmX1798",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 128,
+  "view_count": 363,
+  "description": ""
+ },
+ {
+  "video_id": "2o4OnPzlR0M",
+  "title": "Role of MPT, CAPM and other factors in building a Portfolio | Explained",
+  "url": "https://www.youtube.com/watch?v=2o4OnPzlR0M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1225,
+  "view_count": 348,
+  "description": ""
+ },
+ {
+  "video_id": "yskJ99DwN1Q",
+  "title": "How to build a Portfolio in Trading? | Explained",
+  "url": "https://www.youtube.com/watch?v=yskJ99DwN1Q",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1056,
+  "view_count": 649,
+  "description": ""
+ },
+ {
+  "video_id": "DYyajnadsnQ",
+  "title": "What is Portfolio Management? | Explained",
+  "url": "https://www.youtube.com/watch?v=DYyajnadsnQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 388,
+  "view_count": 950,
+  "description": ""
+ },
+ {
+  "video_id": "D_n-CxbPIso",
+  "title": "How to get into Algorithmic Trading? | Explained",
+  "url": "https://www.youtube.com/watch?v=D_n-CxbPIso",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 285,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "VUntxrxDREU",
+  "title": "What are the prerequisites for Quantitative Trading? | Explained",
+  "url": "https://www.youtube.com/watch?v=VUntxrxDREU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 187,
+  "view_count": 861,
+  "description": ""
+ },
+ {
+  "video_id": "x55LR_4PS_0",
+  "title": "Is Algorithmic Trading complicated? | Explained",
+  "url": "https://www.youtube.com/watch?v=x55LR_4PS_0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 84,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "YMS9dSS5ZoQ",
+  "title": "Can Retail Traders compete in Algo Trading? | Explained",
+  "url": "https://www.youtube.com/watch?v=YMS9dSS5ZoQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 142,
+  "view_count": 6000,
+  "description": ""
+ },
+ {
+  "video_id": "Szr1izv6GUw",
+  "title": "Fundamental Analysis and Quantitative Analysis | Explained",
+  "url": "https://www.youtube.com/watch?v=Szr1izv6GUw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 369,
+  "view_count": 1900,
+  "description": ""
+ },
+ {
+  "video_id": "SohUND7tLNc",
+  "title": "Data-Driven Trading: Master Technical Analysis and Quantitative Analysis",
+  "url": "https://www.youtube.com/watch?v=SohUND7tLNc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 662,
+  "view_count": 8900,
+  "description": ""
+ },
+ {
+  "video_id": "0K0x-kkLUXw",
+  "title": "Human Trading versus Algorithmic Trading | Explained",
+  "url": "https://www.youtube.com/watch?v=0K0x-kkLUXw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 263,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "F83LsVbA6hg",
+  "title": "Algorithmic Trading | Explained",
+  "url": "https://www.youtube.com/watch?v=F83LsVbA6hg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 91,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "OygKmDAIZtE",
+  "title": "How will COVID-19 end? Scenario #2 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=OygKmDAIZtE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 172,
+  "view_count": 123,
+  "description": ""
+ },
+ {
+  "video_id": "XOM_GbOmwfs",
+  "title": "How will COVID-19 end? Scenario #1 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=XOM_GbOmwfs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 606,
+  "view_count": 154,
+  "description": ""
+ },
+ {
+  "video_id": "7C3UfKuXF-8",
+  "title": "Asset Classes scatter plot during COVID-19 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=7C3UfKuXF-8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 100,
+  "view_count": 195,
+  "description": ""
+ },
+ {
+  "video_id": "Y0PaVA1ImHA",
+  "title": "How contagious is COVID-19? | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=Y0PaVA1ImHA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 198,
+  "view_count": 126,
+  "description": ""
+ },
+ {
+  "video_id": "YeQGW5ePFKU",
+  "title": "How long will the COVID-19 scenario last in the markets? | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=YeQGW5ePFKU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 183,
+  "view_count": 130,
+  "description": ""
+ },
+ {
+  "video_id": "E0Uqqz7E3vY",
+  "title": "Impact of the Swine Flu on the financial markets in the past | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=E0Uqqz7E3vY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 474,
+  "view_count": 94,
+  "description": ""
+ },
+ {
+  "video_id": "iz4MvIVXj9c",
+  "title": "Performance of Factor Investing during COVID-19 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=iz4MvIVXj9c",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 244,
+  "view_count": 215,
+  "description": ""
+ },
+ {
+  "video_id": "lDT4IoZzKb0",
+  "title": "Effect of pandemics on Stock Markets in the history of trading | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=lDT4IoZzKb0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 432,
+  "view_count": 275,
+  "description": ""
+ },
+ {
+  "video_id": "iMsWUl-3Iyc",
+  "title": "Why should you learn Algorithmic Trading?",
+  "url": "https://www.youtube.com/watch?v=iMsWUl-3Iyc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 244,
+  "view_count": 558,
+  "description": ""
+ },
+ {
+  "video_id": "bg1RRkz68po",
+  "title": "Factor performance in the stock markets during COVID-19 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=bg1RRkz68po",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 229,
+  "view_count": 165,
+  "description": ""
+ },
+ {
+  "video_id": "wsUhnHXbdnY",
+  "title": "Deaths due to pandemics in human history | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=wsUhnHXbdnY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 133,
+  "view_count": 145,
+  "description": ""
+ },
+ {
+  "video_id": "C91yEyfYTZo",
+  "title": "Sectoral performance in the markets during COVID-19 | Pandemics & Stock Markets",
+  "url": "https://www.youtube.com/watch?v=C91yEyfYTZo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 115,
+  "view_count": 197,
+  "description": ""
+ },
+ {
+  "video_id": "wctwAfjOo80",
+  "title": "Algorithmic Trading with EPAT",
+  "url": "https://www.youtube.com/watch?v=wctwAfjOo80",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 64,
+  "view_count": 3300,
+  "description": ""
+ },
+ {
+  "video_id": "4jN2tDjKi7E",
+  "title": "Mr. Anji Vaidyula | AVP, Data Science at Franklin Templeton | Speech at EPAT convocation | Apr 2020",
+  "url": "https://www.youtube.com/watch?v=4jN2tDjKi7E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 514,
+  "view_count": 314,
+  "description": ""
+ },
+ {
+  "video_id": "abcvlDim6iA",
+  "title": "Sunanda Balla | Convocation Speech | EPAT",
+  "url": "https://www.youtube.com/watch?v=abcvlDim6iA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 65,
+  "view_count": 230,
+  "description": ""
+ },
+ {
+  "video_id": "1RiK1hBdbJk",
+  "title": "Fernando Bellora | Convocation Speech | EPAT",
+  "url": "https://www.youtube.com/watch?v=1RiK1hBdbJk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 121,
+  "view_count": 215,
+  "description": ""
+ },
+ {
+  "video_id": "XmEmGOXZiNI",
+  "title": "Balamurugan | Convocation Speech | About EPAT",
+  "url": "https://www.youtube.com/watch?v=XmEmGOXZiNI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 159,
+  "view_count": 337,
+  "description": ""
+ },
+ {
+  "video_id": "Qozvy3PzNP4",
+  "title": "Mr. Yoshi Yokokawa | Co-Founder & CEO of Alpaca | Speech at EPAT convocation | Apr 2020",
+  "url": "https://www.youtube.com/watch?v=Qozvy3PzNP4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 716,
+  "view_count": 626,
+  "description": ""
+ },
+ {
+  "video_id": "DBk925lBNGo",
+  "title": "How Pandemics Impact the Financial Markets - April 2, 2020",
+  "url": "https://www.youtube.com/watch?v=DBk925lBNGo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4441,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "S8WoRbzb0zg",
+  "title": "Algo Trading Challenge 2020",
+  "url": "https://www.youtube.com/watch?v=S8WoRbzb0zg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3819,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "DegANUaZwOE",
+  "title": "Blueshift Backtesting and Live Trading.",
+  "url": "https://www.youtube.com/watch?v=DegANUaZwOE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 445,
+  "view_count": 20000,
+  "description": ""
+ },
+ {
+  "video_id": "sme-4-VsD04",
+  "title": "How to Optimize a Trading Strategy? (EPAT Sneak Peek Lecture)",
+  "url": "https://www.youtube.com/watch?v=sme-4-VsD04",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 6398,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "qrEb5DIfn48",
+  "title": "Blueshift - An Introduction",
+  "url": "https://www.youtube.com/watch?v=qrEb5DIfn48",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 81,
+  "view_count": 22000,
+  "description": ""
+ },
+ {
+  "video_id": "S0ZQmXpoOuQ",
+  "title": "QuantInsti Epat review | Punit Nandi's success story",
+  "url": "https://www.youtube.com/watch?v=S0ZQmXpoOuQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 388,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "S95YkpJdX3w",
+  "title": "Algorithmic Trading in Commodity Markets",
+  "url": "https://www.youtube.com/watch?v=S95YkpJdX3w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3687,
+  "view_count": 9500,
+  "description": ""
+ },
+ {
+  "video_id": "qLsxbiZgTho",
+  "title": "Backtesting and live trading with Interactive Brokers using Python.",
+  "url": "https://www.youtube.com/watch?v=qLsxbiZgTho",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3575,
+  "view_count": 26000,
+  "description": ""
+ },
+ {
+  "video_id": "n8ZiAXkE0Yw",
+  "title": "Rohit Poddar''s speech at EPAT® convocation for aspiring quants – QuantInsti",
+  "url": "https://www.youtube.com/watch?v=n8ZiAXkE0Yw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 125,
+  "view_count": 530,
+  "description": ""
+ },
+ {
+  "video_id": "Sb2L2_RJ4KU",
+  "title": "Mr. Juan Colon's speech at EPAT® convocation for aspiring quants – QuantInsti",
+  "url": "https://www.youtube.com/watch?v=Sb2L2_RJ4KU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 453,
+  "view_count": 203,
+  "description": ""
+ },
+ {
+  "video_id": "EcLTXQJ3KFE",
+  "title": "QuantInsti Epat review | Kaushik Das' success story",
+  "url": "https://www.youtube.com/watch?v=EcLTXQJ3KFE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 833,
+  "view_count": 626,
+  "description": ""
+ },
+ {
+  "video_id": "zK9SoKdxCpI",
+  "title": "IBridgePy’s Latest Backtesting Features By Dr. Hui Liu - August 9, 2019",
+  "url": "https://www.youtube.com/watch?v=zK9SoKdxCpI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5016,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "wxKLtaUryCw",
+  "title": "Predict Trends In Stock Markets Using AI And Python Programming",
+  "url": "https://www.youtube.com/watch?v=wxKLtaUryCw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2132,
+  "view_count": 14000,
+  "description": ""
+ },
+ {
+  "video_id": "u5UUjHZQCFk",
+  "title": "Ultimate Guide to Portfolio Management | Quantitative Trading Strategies | By Prodipta Ghosh",
+  "url": "https://www.youtube.com/watch?v=u5UUjHZQCFk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4737,
+  "view_count": 3500,
+  "description": ""
+ },
+ {
+  "video_id": "D8PDph35kKo",
+  "title": "QuantInsti Epat review | Mauricio Loaiza's success story | Strategic Planning Analyst from Brazil",
+  "url": "https://www.youtube.com/watch?v=D8PDph35kKo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 238,
+  "view_count": 549,
+  "description": ""
+ },
+ {
+  "video_id": "OVhWKpKx7cA",
+  "title": "Algorithmic Trading | Is It Right for You & How To Get Started",
+  "url": "https://www.youtube.com/watch?v=OVhWKpKx7cA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3122,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "xi1nFJl1pnM",
+  "title": "QuantInsti Epat review | Rishabh Kathuria's success story | Computer Science Engineer | India",
+  "url": "https://www.youtube.com/watch?v=xi1nFJl1pnM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 154,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "m4BFOSaos7M",
+  "title": "Machine Learning for Trading | Dr. Ernest Chan",
+  "url": "https://www.youtube.com/watch?v=m4BFOSaos7M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3443,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "t395X3vapHQ",
+  "title": "QuantInsti EPAT Review | Tomáš Geissler's Success Story | Financial Consusltant | Czech Republic",
+  "url": "https://www.youtube.com/watch?v=t395X3vapHQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 210,
+  "view_count": 486,
+  "description": ""
+ },
+ {
+  "video_id": "huQX5KNDriw",
+  "title": "QuantInsti EPAT Review | Kapil Shukla's Success Story | India",
+  "url": "https://www.youtube.com/watch?v=huQX5KNDriw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 237,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "V0PT-7aXgGE",
+  "title": "QuantInsti EPAT Review | Rohit Poddar's Success Story | MBA Graduate from IIM Ahmedabad",
+  "url": "https://www.youtube.com/watch?v=V0PT-7aXgGE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 314,
+  "view_count": 4400,
+  "description": ""
+ },
+ {
+  "video_id": "av0wVUACDto",
+  "title": "Mr. Jacques Joubert’s speech at EPAT® convocation for aspiring quants – QuantInsti",
+  "url": "https://www.youtube.com/watch?v=av0wVUACDto",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 282,
+  "view_count": 348,
+  "description": ""
+ },
+ {
+  "video_id": "bUSbwtrK4hw",
+  "title": "Mr. Nitish Maini’s speech at EPAT® convocation for aspiring quants – QuantInsti",
+  "url": "https://www.youtube.com/watch?v=bUSbwtrK4hw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 438,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "fDqNKU5wiK0",
+  "title": "Mr. Michael DeAddio’s speech at EPAT® convocation for aspiring quants – QuantInsti",
+  "url": "https://www.youtube.com/watch?v=fDqNKU5wiK0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 537,
+  "view_count": 414,
+  "description": ""
+ },
+ {
+  "video_id": "R7y9-Z-LRwc",
+  "title": "Master Algorithmic Trading With EPAT® (Executive Programme in Algorithmic Trading) | QuantInsti",
+  "url": "https://www.youtube.com/watch?v=R7y9-Z-LRwc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 132,
+  "view_count": 82000,
+  "description": ""
+ },
+ {
+  "video_id": "O8Tgv9vwuWA",
+  "title": "Story Of Successful Women Algo Traders - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=O8Tgv9vwuWA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 258,
+  "view_count": 455,
+  "description": ""
+ },
+ {
+  "video_id": "WExt8o0s0hY",
+  "title": "Forex Algo Trading | Algo Trading In FX Markets for Beginners | Dr. Alexis Stenfors",
+  "url": "https://www.youtube.com/watch?v=WExt8o0s0hY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3208,
+  "view_count": 3800,
+  "description": ""
+ },
+ {
+  "video_id": "26B4wAd7yHA",
+  "title": "Machine Learning For Traders: Technical Indicators",
+  "url": "https://www.youtube.com/watch?v=26B4wAd7yHA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 236,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "fGt08ilhvmA",
+  "title": "Amol Chavan - #EPATian Success Story",
+  "url": "https://www.youtube.com/watch?v=fGt08ilhvmA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 168,
+  "view_count": 858,
+  "description": ""
+ },
+ {
+  "video_id": "0IWLfTomLLg",
+  "title": "Machine Learning For Traders - An Introduction To Classification",
+  "url": "https://www.youtube.com/watch?v=0IWLfTomLLg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 410,
+  "view_count": 1900,
+  "description": ""
+ },
+ {
+  "video_id": "oG4ks-9zYn8",
+  "title": "Machine Learning For Traders: Importing Python Libraries",
+  "url": "https://www.youtube.com/watch?v=oG4ks-9zYn8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 205,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "kQc3TVaO2J4",
+  "title": "Machine Learning Trading | Terminologies",
+  "url": "https://www.youtube.com/watch?v=kQc3TVaO2J4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 369,
+  "view_count": 3600,
+  "description": ""
+ },
+ {
+  "video_id": "c6sKPJd0fDE",
+  "title": "Machine Learning For Traders | An Introduction",
+  "url": "https://www.youtube.com/watch?v=c6sKPJd0fDE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 282,
+  "view_count": 7300,
+  "description": ""
+ },
+ {
+  "video_id": "kt1jSw9BDt0",
+  "title": "Risk Management: Maximizing long-term growth by Marco Nicolás Dibo",
+  "url": "https://www.youtube.com/watch?v=kt1jSw9BDt0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3171,
+  "view_count": 911,
+  "description": ""
+ },
+ {
+  "video_id": "qLIgx0S8D0w",
+  "title": "Python Trading Strategies | Create Trading Strategies And Backtest | Portfolio Management Techniques",
+  "url": "https://www.youtube.com/watch?v=qLIgx0S8D0w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5089,
+  "view_count": 11000,
+  "description": ""
+ },
+ {
+  "video_id": "3xQW7Rm91hA",
+  "title": "Forex Trading Strategies | Develop and Backtest Trading Ideas | Full FX Tutorial",
+  "url": "https://www.youtube.com/watch?v=3xQW7Rm91hA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5718,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "QDz_3A1NuaQ",
+  "title": "QuantInsti EPAT Review | Eriz Zárate's Success Story | Spain",
+  "url": "https://www.youtube.com/watch?v=QDz_3A1NuaQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 382,
+  "view_count": 639,
+  "description": ""
+ },
+ {
+  "video_id": "mxwYzflPmZw",
+  "title": "How EPAT Can Help You! | By Nitesh Khandelwal",
+  "url": "https://www.youtube.com/watch?v=mxwYzflPmZw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5251,
+  "view_count": 5000,
+  "description": ""
+ },
+ {
+  "video_id": "1FkgwygSg1M",
+  "title": "Mr. Ravi Varanasi's speech at EPAT™ convocation for aspiring quants - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=1FkgwygSg1M",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 760,
+  "view_count": 332,
+  "description": ""
+ },
+ {
+  "video_id": "gnuyoviUKLA",
+  "title": "QuantInsti EPAT Review | Guillermina Amorin's Success Story | Argentina",
+  "url": "https://www.youtube.com/watch?v=gnuyoviUKLA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 121,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "0kfRqR6tnF4",
+  "title": "QuantInsti EPAT Review | Nicolò Pirozzi's Success Story | Italy",
+  "url": "https://www.youtube.com/watch?v=0kfRqR6tnF4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 162,
+  "view_count": 656,
+  "description": ""
+ },
+ {
+  "video_id": "GJS_-3NxXTY",
+  "title": "How can a finance guy make career in Algorithmic Trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=GJS_-3NxXTY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 82,
+  "view_count": 532,
+  "description": ""
+ },
+ {
+  "video_id": "W51hUiYENMI",
+  "title": "Does algorithmic trading help in conquering the emotional shortcomings in trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=W51hUiYENMI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 60,
+  "view_count": 147,
+  "description": ""
+ },
+ {
+  "video_id": "be5GIA4iitU",
+  "title": "Do I need to learn Algo trading if ready-made software are available? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=be5GIA4iitU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 55,
+  "view_count": 321,
+  "description": ""
+ },
+ {
+  "video_id": "Rexui8FzKNU",
+  "title": "Seconds snapshot data Vs True tick-by-tick data #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=Rexui8FzKNU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 141,
+  "view_count": 5700,
+  "description": ""
+ },
+ {
+  "video_id": "0JaVEiUYVs8",
+  "title": "How to do step by step Algo trading from 0 to 90? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=0JaVEiUYVs8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 110,
+  "view_count": 461,
+  "description": ""
+ },
+ {
+  "video_id": "kPDIbWP1VnE",
+  "title": "Are sub accounts required to run multiple strategies? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=kPDIbWP1VnE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 73,
+  "view_count": 135,
+  "description": ""
+ },
+ {
+  "video_id": "xyPme2gsulI",
+  "title": "Will Artificial Intelligence algorithms change the future of Algo trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=xyPme2gsulI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 205,
+  "view_count": 549,
+  "description": ""
+ },
+ {
+  "video_id": "6_A5-72zgW4",
+  "title": "Which API interface do you suggest for Interactive Brokers? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=6_A5-72zgW4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 47,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "UYilw_AvC7E",
+  "title": "What is the role of Algo trading in the cryptocurrency boom? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=UYilw_AvC7E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 83,
+  "view_count": 216,
+  "description": ""
+ },
+ {
+  "video_id": "ee-zjtUDPtg",
+  "title": "Are there any standard strategies which can be used by people from non-programming backgrounds?",
+  "url": "https://www.youtube.com/watch?v=ee-zjtUDPtg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 143,
+  "view_count": 236,
+  "description": ""
+ },
+ {
+  "video_id": "rgyunGcd4Fs",
+  "title": "How is Algo trading helpful for retail traders? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=rgyunGcd4Fs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 74,
+  "view_count": 671,
+  "description": ""
+ },
+ {
+  "video_id": "LnC6EeJCSXQ",
+  "title": "What are the types of algorithms in automated trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=LnC6EeJCSXQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 128,
+  "view_count": 781,
+  "description": ""
+ },
+ {
+  "video_id": "ugHy1S5sSls",
+  "title": "How comprehensive is EPAT programme? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=ugHy1S5sSls",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 149,
+  "view_count": 299,
+  "description": ""
+ },
+ {
+  "video_id": "6cNNY-FNze4",
+  "title": "What are the approvals required for algorithmic trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=6cNNY-FNze4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 99,
+  "view_count": 430,
+  "description": ""
+ },
+ {
+  "video_id": "BcyqWd2bLeE",
+  "title": "What are the hardware requirements for algorithmic trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=BcyqWd2bLeE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 126,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "dSXLAXakbho",
+  "title": "Does QuantInsti help in preparing for the interviews? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=dSXLAXakbho",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 78,
+  "view_count": 230,
+  "description": ""
+ },
+ {
+  "video_id": "8mWsgF0Ra9g",
+  "title": "How many hours a quant analyst spends on coding per day? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=8mWsgF0Ra9g",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 52,
+  "view_count": 849,
+  "description": ""
+ },
+ {
+  "video_id": "PjacA7wtSug",
+  "title": "Are jobs in quant trading reserved for PhDs only? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=PjacA7wtSug",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 71,
+  "view_count": 478,
+  "description": ""
+ },
+ {
+  "video_id": "bK-fqLZ8eb4",
+  "title": "How to generate consistent profits in algorithmic trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=bK-fqLZ8eb4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 105,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "RQTulzGmBug",
+  "title": "Does HFT has a negative impact on retail investors? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=RQTulzGmBug",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 171,
+  "view_count": 471,
+  "description": ""
+ },
+ {
+  "video_id": "c5kp6EgZyJ4",
+  "title": "Why professionals from software/data science background can easily learn Algo trading?",
+  "url": "https://www.youtube.com/watch?v=c5kp6EgZyJ4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 66,
+  "view_count": 554,
+  "description": ""
+ },
+ {
+  "video_id": "3ClgzylYmLg",
+  "title": "Has conventional traders’ volume decreased after HFT entered in Indian markets? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=3ClgzylYmLg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 80,
+  "view_count": 242,
+  "description": ""
+ },
+ {
+  "video_id": "SGsPQ8Tx8wk",
+  "title": "How to understand if a market is saturated in terms of HFT/Algo Trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=SGsPQ8Tx8wk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 83,
+  "view_count": 299,
+  "description": ""
+ },
+ {
+  "video_id": "EnQDHtifjVo",
+  "title": "Modelling trading strategies: Landscape of systematic equity strategies",
+  "url": "https://www.youtube.com/watch?v=EnQDHtifjVo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 875,
+  "view_count": 947,
+  "description": ""
+ },
+ {
+  "video_id": "aYVlD4f7PUA",
+  "title": "Algorithmic trading strategy query addressed at #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=aYVlD4f7PUA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 132,
+  "view_count": 177,
+  "description": ""
+ },
+ {
+  "video_id": "Z6-JwD0sfLw",
+  "title": "Is C++ used for Algo Trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=Z6-JwD0sfLw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 106,
+  "view_count": 13000,
+  "description": ""
+ },
+ {
+  "video_id": "E20_q9WLDwU",
+  "title": "Algo trading prospects for experienced professionals from a non-trading background #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=E20_q9WLDwU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 92,
+  "view_count": 197,
+  "description": ""
+ },
+ {
+  "video_id": "oCrMULfj3Y0",
+  "title": "What are the career opportunities in Algo trading? How can EPAT help? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=oCrMULfj3Y0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 158,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "5cEiIj5GXsI",
+  "title": "What does it take to be a successful algorithmic trader?",
+  "url": "https://www.youtube.com/watch?v=5cEiIj5GXsI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 54,
+  "view_count": 287000,
+  "description": ""
+ },
+ {
+  "video_id": "XsGsS5pcZPA",
+  "title": "What are the skills required to land a job as an algorithmic trader? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=XsGsS5pcZPA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 73,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "AQxzyqwrHII",
+  "title": "Dr. Ernest Chan at QuantInsti's EPAT Convocation",
+  "url": "https://www.youtube.com/watch?v=AQxzyqwrHII",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 991,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "ieDPZLDLKU4",
+  "title": "Learn Algorithmic Trading from Market Practitioners",
+  "url": "https://www.youtube.com/watch?v=ieDPZLDLKU4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 33,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "ONirN9xJO-o",
+  "title": "How to get started with algo trading without learning programming? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=ONirN9xJO-o",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 100,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "kjkKMaxLt7o",
+  "title": "How to quantify technical indicators, patterns and waves? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=kjkKMaxLt7o",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 150,
+  "view_count": 518,
+  "description": ""
+ },
+ {
+  "video_id": "Y-FHuQpi-Mo",
+  "title": "Will the market be counterproductive if it is excessively algo traded? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=Y-FHuQpi-Mo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 126,
+  "view_count": 319,
+  "description": ""
+ },
+ {
+  "video_id": "JaPYs1zYxJs",
+  "title": "High-Frequency Traders Vs. Manual Day Traders #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=JaPYs1zYxJs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 226,
+  "view_count": 2500,
+  "description": ""
+ },
+ {
+  "video_id": "_pBYXEbPKfQ",
+  "title": "Where to get historical and real-time market data? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=_pBYXEbPKfQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 113,
+  "view_count": 9300,
+  "description": ""
+ },
+ {
+  "video_id": "vcTuq3FQ1zs",
+  "title": "What is High-Frequency Trading, Low-Frequency Trading and Medium-Frequency Trading? #AlgoTradingAMA",
+  "url": "https://www.youtube.com/watch?v=vcTuq3FQ1zs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 45,
+  "view_count": 3200,
+  "description": ""
+ },
+ {
+  "video_id": "ZjZ_qWTGFB4",
+  "title": "AMA on Algorithmic Trading | By Nitesh Khandelwal",
+  "url": "https://www.youtube.com/watch?v=ZjZ_qWTGFB4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5781,
+  "view_count": 7100,
+  "description": ""
+ },
+ {
+  "video_id": "5G7YdjnRvVI",
+  "title": "Mean Reversion Trading Explained by Dr. Ernest Chan – Take Control of Your Trades!",
+  "url": "https://www.youtube.com/watch?v=5G7YdjnRvVI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3857,
+  "view_count": 50000,
+  "description": ""
+ },
+ {
+  "video_id": "yhF7VKQoA90",
+  "title": "Sam’s Transition from an Experienced Computer Engineer to a Rising Algo Trader",
+  "url": "https://www.youtube.com/watch?v=yhF7VKQoA90",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 96,
+  "view_count": 449,
+  "description": ""
+ },
+ {
+  "video_id": "3tPMHBc_EN8",
+  "title": "Build your own algos with ADL® by Trading Technologies",
+  "url": "https://www.youtube.com/watch?v=3tPMHBc_EN8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3458,
+  "view_count": 3800,
+  "description": ""
+ },
+ {
+  "video_id": "jsgNI5Vd8GI",
+  "title": "How to start Algorithmic Trading?",
+  "url": "https://www.youtube.com/watch?v=jsgNI5Vd8GI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 115,
+  "view_count": 16000,
+  "description": ""
+ },
+ {
+  "video_id": "4Byp_JHZftE",
+  "title": "Quantitative Finance |  Classification of Quantitative Trading Strategy | Radovan Vojtko",
+  "url": "https://www.youtube.com/watch?v=4Byp_JHZftE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3591,
+  "view_count": 7700,
+  "description": ""
+ },
+ {
+  "video_id": "V1vMkd8jFy4",
+  "title": "Quantitative Finance | Machine Learning in Trading | Quantiacs | Eric Hamer",
+  "url": "https://www.youtube.com/watch?v=V1vMkd8jFy4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3031,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "yInRBVHIi38",
+  "title": "Python for Trading at Quantra",
+  "url": "https://www.youtube.com/watch?v=yInRBVHIi38",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 163,
+  "view_count": 4500,
+  "description": ""
+ },
+ {
+  "video_id": "rTpPwU8lBuk",
+  "title": "Trading with Machine Learning using Regression at Quantra",
+  "url": "https://www.youtube.com/watch?v=rTpPwU8lBuk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 117,
+  "view_count": 2500,
+  "description": ""
+ },
+ {
+  "video_id": "lnE3I80ahPE",
+  "title": "How to use Quantra?",
+  "url": "https://www.youtube.com/watch?v=lnE3I80ahPE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 187,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "iwJAgBynZK4",
+  "title": "Multi Strategy Portfolios: Combining Quantitative Strategies by Derek Wong - 16 May 2017",
+  "url": "https://www.youtube.com/watch?v=iwJAgBynZK4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3727,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "F5732QdbHcM",
+  "title": "#EPATian Success Story - V. Sankar Narayanan",
+  "url": "https://www.youtube.com/watch?v=F5732QdbHcM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 119,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "MxT-l_WtRWI",
+  "title": "#EPATian Success Story - Himanshu Babbar",
+  "url": "https://www.youtube.com/watch?v=MxT-l_WtRWI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 170,
+  "view_count": 830,
+  "description": ""
+ },
+ {
+  "video_id": "vqFHPa3o9Gw",
+  "title": "Trading Using Options Sentiment Indicators at Quantra.",
+  "url": "https://www.youtube.com/watch?v=vqFHPa3o9Gw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 196,
+  "view_count": 5200,
+  "description": ""
+ },
+ {
+  "video_id": "o5BFAQK_Acw",
+  "title": "Can we use Mixture Models to Predict Market Bottoms? by Brian Christopher - 25th April 2017",
+  "url": "https://www.youtube.com/watch?v=o5BFAQK_Acw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3130,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "y8cbF81rIRw",
+  "title": "Implied Volatility From Theory to Practice | By Arnav Sheth",
+  "url": "https://www.youtube.com/watch?v=y8cbF81rIRw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3043,
+  "view_count": 5000,
+  "description": ""
+ },
+ {
+  "video_id": "nqSQoXpHqIk",
+  "title": "Webinar on Pairs Trading and Sourcing Data - Marco Nicolás Dibo",
+  "url": "https://www.youtube.com/watch?v=nqSQoXpHqIk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1632,
+  "view_count": 2800,
+  "description": ""
+ },
+ {
+  "video_id": "9wafsRqRtvc",
+  "title": "Webinar on Quantitative Strategies with Fundamentals - Deepak Shenoy",
+  "url": "https://www.youtube.com/watch?v=9wafsRqRtvc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2736,
+  "view_count": 572,
+  "description": ""
+ },
+ {
+  "video_id": "BrUdMUx7VLY",
+  "title": "Webinar on Futures Trading, Sourcing Data, and Challenges of Data Analysis - Maxime Fages",
+  "url": "https://www.youtube.com/watch?v=BrUdMUx7VLY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1661,
+  "view_count": 331,
+  "description": ""
+ },
+ {
+  "video_id": "yfAVYce7Xhk",
+  "title": "How to Use Financial Market Data for Fundamental and Quantitative Analysis - 21st Feb 2017",
+  "url": "https://www.youtube.com/watch?v=yfAVYce7Xhk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5533,
+  "view_count": 3700,
+  "description": ""
+ },
+ {
+  "video_id": "bGLOAC1TPr4",
+  "title": "Introduction to Algo Trading at Quantra",
+  "url": "https://www.youtube.com/watch?v=bGLOAC1TPr4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 137,
+  "view_count": 4900,
+  "description": ""
+ },
+ {
+  "video_id": "hEXYYf855Xw",
+  "title": "Statistical Arbitrage Trading at Quantra",
+  "url": "https://www.youtube.com/watch?v=hEXYYf855Xw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 152,
+  "view_count": 8000,
+  "description": ""
+ },
+ {
+  "video_id": "UXGjeVQd_yU",
+  "title": "Career Development in to Algorithmic Trading | Jobs in Algorithmic/HFT Trading",
+  "url": "https://www.youtube.com/watch?v=UXGjeVQd_yU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4461,
+  "view_count": 3900,
+  "description": ""
+ },
+ {
+  "video_id": "ZUzBAHKRmiE",
+  "title": "Alpha Generation: Controlling Intraday Risk Profile by Stephanie Toper - 10 January 2017",
+  "url": "https://www.youtube.com/watch?v=ZUzBAHKRmiE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3285,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "Pl2-SVwMW_A",
+  "title": "Jacques Joubert - #EPATian Success Story",
+  "url": "https://www.youtube.com/watch?v=Pl2-SVwMW_A",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 208,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "Cg3gejGX3Xk",
+  "title": "Trading with Interactive Brokers (Using Python) | By Dr. Hui Liu",
+  "url": "https://www.youtube.com/watch?v=Cg3gejGX3Xk",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3143,
+  "view_count": 26000,
+  "description": ""
+ },
+ {
+  "video_id": "IZ2EEswfW2g",
+  "title": "Impact of Brexit and Recent Market Events on Algorithmic Trading - July 19, 2016",
+  "url": "https://www.youtube.com/watch?v=IZ2EEswfW2g",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3942,
+  "view_count": 635,
+  "description": ""
+ },
+ {
+  "video_id": "JAk20F2IWJ4",
+  "title": "Quantitative Trading using Sentiment Analysis | By Rajib Ranjan Borah",
+  "url": "https://www.youtube.com/watch?v=JAk20F2IWJ4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 6419,
+  "view_count": 5100,
+  "description": ""
+ },
+ {
+  "video_id": "6TgMx6dKk64",
+  "title": "Informative Session about Algorithmic Trading by Nitesh Khandelwal - May 24, 2016",
+  "url": "https://www.youtube.com/watch?v=6TgMx6dKk64",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 7152,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "CQjAA_VFg_E",
+  "title": "Algorithmic Trading in India by Mr  Praveen Gupta, CEO - Symphony Fintech",
+  "url": "https://www.youtube.com/watch?v=CQjAA_VFg_E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 9292,
+  "view_count": 17000,
+  "description": ""
+ },
+ {
+  "video_id": "V7UGqi83iJw",
+  "title": "Leveraging Artificial Intelligence to Build Algorithmic Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=V7UGqi83iJw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4281,
+  "view_count": 23000,
+  "description": ""
+ },
+ {
+  "video_id": "blnJn1aCfDw",
+  "title": "Automated Trading with Python | Webinar by Dr. Yves J. Hilpisch",
+  "url": "https://www.youtube.com/watch?v=blnJn1aCfDw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3284,
+  "view_count": 39000,
+  "description": ""
+ },
+ {
+  "video_id": "DpWDnGByVq0",
+  "title": "Sunil Kumar Gunturi - QuantInsti Alumni Testimonial",
+  "url": "https://www.youtube.com/watch?v=DpWDnGByVq0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 129,
+  "view_count": 2700,
+  "description": ""
+ },
+ {
+  "video_id": "A77ZtmFl3Mw",
+  "title": "Sridhar - QuantInsti Alumni Testimonial",
+  "url": "https://www.youtube.com/watch?v=A77ZtmFl3Mw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 143,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "kJx8Iz6QGFI",
+  "title": "Roshan D'Almeida - QuantInsti Alumni Testimonial",
+  "url": "https://www.youtube.com/watch?v=kJx8Iz6QGFI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 184,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "Ss21f5bcnNU",
+  "title": "Kunal Dave - QuantInsti Alumni Testimonial",
+  "url": "https://www.youtube.com/watch?v=Ss21f5bcnNU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 169,
+  "view_count": 3500,
+  "description": ""
+ },
+ {
+  "video_id": "0gkurrEqzvc",
+  "title": "QuantInsti’s Alumni Speaks!",
+  "url": "https://www.youtube.com/watch?v=0gkurrEqzvc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 159,
+  "view_count": 725,
+  "description": ""
+ },
+ {
+  "video_id": "FXu4UR3QxDw",
+  "title": "Why EPAT (Executive Programme in Algorithmic Trading)?",
+  "url": "https://www.youtube.com/watch?v=FXu4UR3QxDw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 66,
+  "view_count": 1100,
+  "description": ""
+ },
+ {
+  "video_id": "F39tB9HS6bE",
+  "title": "What is EPAT (Executive Programme in Algorithmic Trading)?",
+  "url": "https://www.youtube.com/watch?v=F39tB9HS6bE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 180,
+  "view_count": 7800,
+  "description": ""
+ },
+ {
+  "video_id": "zafDje53SpI",
+  "title": "How QuantInsti Programs Helped Trading Industry?",
+  "url": "https://www.youtube.com/watch?v=zafDje53SpI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 179,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "uQeqfiRMutw",
+  "title": "How QuantInsti Helps with Job Placements?",
+  "url": "https://www.youtube.com/watch?v=uQeqfiRMutw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 113,
+  "view_count": 2500,
+  "description": ""
+ },
+ {
+  "video_id": "MRRO1IwefJs",
+  "title": "How QuantInsti Helps to Prepare Career in Algorithmic and Quantitative Trading?",
+  "url": "https://www.youtube.com/watch?v=MRRO1IwefJs",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 75,
+  "view_count": 3200,
+  "description": ""
+ },
+ {
+  "video_id": "CFcsuQaU-TA",
+  "title": "Bursa Malaysia Derivatives (BMD) Session at QuantInsti",
+  "url": "https://www.youtube.com/watch?v=CFcsuQaU-TA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 390,
+  "view_count": 328,
+  "description": ""
+ },
+ {
+  "video_id": "U3n-T4DYcXI",
+  "title": "Algorithmic Trading for Computer Science Students",
+  "url": "https://www.youtube.com/watch?v=U3n-T4DYcXI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 153,
+  "view_count": 1000,
+  "description": ""
+ },
+ {
+  "video_id": "6df406U1qn0",
+  "title": "Algorithmic Trading - Why you need to automate your strategies?",
+  "url": "https://www.youtube.com/watch?v=6df406U1qn0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 106,
+  "view_count": 3400,
+  "description": ""
+ },
+ {
+  "video_id": "Pjtuw3y6W2A",
+  "title": "The Ultimate Guide to Momentum Trading: Learn Low and High Frequency Techniques",
+  "url": "https://www.youtube.com/watch?v=Pjtuw3y6W2A",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3194,
+  "view_count": 14000,
+  "description": ""
+ },
+ {
+  "video_id": "DPj3uuZ2gy4",
+  "title": "Rajib Ranjan Borah at POC2015 - Trade Options and be ahead of the markets",
+  "url": "https://www.youtube.com/watch?v=DPj3uuZ2gy4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4490,
+  "view_count": 1300,
+  "description": ""
+ },
+ {
+  "video_id": "ELuhEqwSEt4",
+  "title": "Nitesh Khandelwal at POC2015 - Trade Futures and be ahead of the markets",
+  "url": "https://www.youtube.com/watch?v=ELuhEqwSEt4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2636,
+  "view_count": 364,
+  "description": ""
+ },
+ {
+  "video_id": "hTWi3kkHABQ",
+  "title": "POC2015 - BURSA MALAYSIA DERIVATIVES WORKSHOP (2nd March 2015)",
+  "url": "https://www.youtube.com/watch?v=hTWi3kkHABQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 199,
+  "view_count": 352,
+  "description": ""
+ },
+ {
+  "video_id": "uzAhV94UiF8",
+  "title": "[WEBINAR] Changing Notions of Risk Management in Current Markets",
+  "url": "https://www.youtube.com/watch?v=uzAhV94UiF8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 7136,
+  "view_count": 921,
+  "description": ""
+ },
+ {
+  "video_id": "ShC2OLijuOE",
+  "title": "Options Greeks - Vega increases or decreases with respect to the time to expiry?",
+  "url": "https://www.youtube.com/watch?v=ShC2OLijuOE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 143,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "SF_tPlh69bI",
+  "title": "Options Greeks - Highest Gamma at in the money option",
+  "url": "https://www.youtube.com/watch?v=SF_tPlh69bI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 162,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "5eLG1mCOHX0",
+  "title": "Algorithmic Trading in Different Geographies",
+  "url": "https://www.youtube.com/watch?v=5eLG1mCOHX0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 901,
+  "view_count": 816,
+  "description": ""
+ },
+ {
+  "video_id": "NsKMj-CVtj8",
+  "title": "QUANTINSTI -  Algorithmic and Quantitative Trading Institute",
+  "url": "https://www.youtube.com/watch?v=NsKMj-CVtj8",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 46,
+  "view_count": 6200,
+  "description": ""
+ },
+ {
+  "video_id": "03s4L2F0qZg",
+  "title": "Get a glimpse of the strategy",
+  "url": "https://www.youtube.com/watch?v=03s4L2F0qZg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 47,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "PL8aVde9c2w",
+  "title": "Order book dynamics in High Frequency Trading",
+  "url": "https://www.youtube.com/watch?v=PL8aVde9c2w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4891,
+  "view_count": 10000,
+  "description": ""
+ },
+ {
+  "video_id": "psR4U_iMDCc",
+  "title": "QuantInsti's Success Story - Yuvraj Thakker",
+  "url": "https://www.youtube.com/watch?v=psR4U_iMDCc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 276,
+  "view_count": 3200,
+  "description": ""
+ },
+ {
+  "video_id": "bSMlQOc6uo0",
+  "title": "Quantified News Analytics Based Strategies - Rajib Borah, Co-Founder & Director",
+  "url": "https://www.youtube.com/watch?v=bSMlQOc6uo0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 82,
+  "view_count": 658,
+  "description": ""
+ },
+ {
+  "video_id": "HD-nEPItQ2Q",
+  "title": "About Algorithmic Trading - Shaurya Chandra, Director - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=HD-nEPItQ2Q",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 291,
+  "view_count": 1600,
+  "description": ""
+ },
+ {
+  "video_id": "FMDCnrzdW4I",
+  "title": "Need for Learning Algorithmic Trading, Gaurav Raizada - Director, QuantInsti",
+  "url": "https://www.youtube.com/watch?v=FMDCnrzdW4I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 101,
+  "view_count": 2200,
+  "description": ""
+ },
+ {
+  "video_id": "nzPX_NQZuKg",
+  "title": "Webinar Topic: A sneak peek into Artificial Intelligence based HFT Trading Strategies",
+  "url": "https://www.youtube.com/watch?v=nzPX_NQZuKg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4336,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "na4Ii2hxP2w",
+  "title": "Changing Trading Ecosystem in India - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=na4Ii2hxP2w",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 755,
+  "view_count": 907,
+  "description": ""
+ },
+ {
+  "video_id": "3_mOVNWMLeE",
+  "title": "How to start your own Quantitative Trading desk | Algorithmic Trading Workshop",
+  "url": "https://www.youtube.com/watch?v=3_mOVNWMLeE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2221,
+  "view_count": 14000,
+  "description": ""
+ },
+ {
+  "video_id": "o9O9WqJgXks",
+  "title": "Careers in Finance for Technology Graduates - Algorithmic Trading Workshop - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=o9O9WqJgXks",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2994,
+  "view_count": 704,
+  "description": ""
+ },
+ {
+  "video_id": "LkjpZ-pirGM",
+  "title": "Webinar Topic: How to Design Quant Trading Strategies using “R”? - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=LkjpZ-pirGM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4484,
+  "view_count": 12000,
+  "description": ""
+ },
+ {
+  "video_id": "2OqpdT9HuIU",
+  "title": "Managing a Portfolio Orderbook and How Automated Trading makes it easier? - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=2OqpdT9HuIU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 7060,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "xXdowW7eUPQ",
+  "title": "Webinar Topic: Performance Ratios and Money Management Techniques - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=xXdowW7eUPQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3849,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "6RiHCH5IPr4",
+  "title": "Webinar Topic: Latency War The Present The Future - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=6RiHCH5IPr4",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5602,
+  "view_count": 2100,
+  "description": ""
+ },
+ {
+  "video_id": "MwD7WL9pbUo",
+  "title": "Webinar Topic: Paradigms of Trading Strategy Formulation - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=MwD7WL9pbUo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 5144,
+  "view_count": 1200,
+  "description": ""
+ },
+ {
+  "video_id": "UvfhuQddUXw",
+  "title": "Webinar Topic: Quantitative News Trading -Is it the next big thing? - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=UvfhuQddUXw",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 7215,
+  "view_count": 2600,
+  "description": ""
+ },
+ {
+  "video_id": "vau7GwumxRo",
+  "title": "Quantitative Trading Strategy | Create and Backtest | Quantitative Trading Tutorial",
+  "url": "https://www.youtube.com/watch?v=vau7GwumxRo",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4591,
+  "view_count": 12000,
+  "description": ""
+ },
+ {
+  "video_id": "pxl82Y2lWks",
+  "title": "Introduction to Algorithmic Trading [For Beginners]",
+  "url": "https://www.youtube.com/watch?v=pxl82Y2lWks",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3374,
+  "view_count": 21000,
+  "description": ""
+ },
+ {
+  "video_id": "Bv3h17UXsco",
+  "title": "Basic Definition of Derivatives, Options and Futures | By Nitesh Khandelwal",
+  "url": "https://www.youtube.com/watch?v=Bv3h17UXsco",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 711,
+  "view_count": 4700,
+  "description": ""
+ },
+ {
+  "video_id": "2uMIV_YQY-0",
+  "title": "Long-term Investment & High-Frequency trading: How are they different? - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=2uMIV_YQY-0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 271,
+  "view_count": 678,
+  "description": ""
+ },
+ {
+  "video_id": "XjL24eujbIQ",
+  "title": "High Frequency trading provides liquidity in markets - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=XjL24eujbIQ",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 173,
+  "view_count": 512,
+  "description": ""
+ },
+ {
+  "video_id": "JosjbLPnfp0",
+  "title": "Search for Alpha through faster communications - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=JosjbLPnfp0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 189,
+  "view_count": 506,
+  "description": ""
+ },
+ {
+  "video_id": "Aa_c7qlLOUI",
+  "title": "Webinar Topic: Algorithmic Trading for Technocrats - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=Aa_c7qlLOUI",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 260,
+  "view_count": 804,
+  "description": ""
+ },
+ {
+  "video_id": "-A8waCX_xyg",
+  "title": "FIX Conference 4th March 2013: Social role of HFT - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=-A8waCX_xyg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 61,
+  "view_count": 257,
+  "description": ""
+ },
+ {
+  "video_id": "Q6OyZ7PKXTY",
+  "title": "FIX Conference 4th March 2013: Impact of transaction costs on liquidity - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=Q6OyZ7PKXTY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 57,
+  "view_count": 149,
+  "description": ""
+ },
+ {
+  "video_id": "pJdhjKmC2Eg",
+  "title": "Glimpse of FIX Conference: Algorithmic trading at MCXSX - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=pJdhjKmC2Eg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 59,
+  "view_count": 372,
+  "description": ""
+ },
+ {
+  "video_id": "ghKV8EL6XjM",
+  "title": "Executive Programme in Algorithmic Trading Explained [WEBINAR] - QuantInsti",
+  "url": "https://www.youtube.com/watch?v=ghKV8EL6XjM",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2953,
+  "view_count": 2300,
+  "description": ""
+ },
+ {
+  "video_id": "ApMHG7irlTA",
+  "title": "Workshops in NMIMS: Pair Trading and Statistical Arbitrage - Part 2 - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=ApMHG7irlTA",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2940,
+  "view_count": 971,
+  "description": ""
+ },
+ {
+  "video_id": "iynYnD36eTc",
+  "title": "Workshops in NMIMS: Pair Trading and Statistical Arbitrage - Part 1 - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=iynYnD36eTc",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 4190,
+  "view_count": 2400,
+  "description": ""
+ },
+ {
+  "video_id": "CremTu4T1QU",
+  "title": "Brief Introduction to Options Trading | QuantInsti",
+  "url": "https://www.youtube.com/watch?v=CremTu4T1QU",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 580,
+  "view_count": 640,
+  "description": ""
+ },
+ {
+  "video_id": "djYy8aaoE-E",
+  "title": "Order Routing and Understanding FIX - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=djYy8aaoE-E",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 241,
+  "view_count": 1700,
+  "description": ""
+ },
+ {
+  "video_id": "xsjme5wwsx0",
+  "title": "Workshop in NMIMS: Option Greeks and Option Trading Strategies - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=xsjme5wwsx0",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3178,
+  "view_count": 4200,
+  "description": ""
+ },
+ {
+  "video_id": "_FXE8HrZa74",
+  "title": "Advantages of Algorithmic Trading - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=_FXE8HrZa74",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 149,
+  "view_count": 844,
+  "description": ""
+ },
+ {
+  "video_id": "fy4hLEdD-eg",
+  "title": "Volume Weighted Average Price - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=fy4hLEdD-eg",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 471,
+  "view_count": 3100,
+  "description": ""
+ },
+ {
+  "video_id": "56Wv-O7urEE",
+  "title": "Glimpse of the Seminar held with a leading exchange in Mumbai - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=56Wv-O7urEE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 115,
+  "view_count": 517,
+  "description": ""
+ },
+ {
+  "video_id": "Kp9rB3Gu6Go",
+  "title": "Future of Algo Trading - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=Kp9rB3Gu6Go",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 356,
+  "view_count": 1500,
+  "description": ""
+ },
+ {
+  "video_id": "TKYL8YEQS2k",
+  "title": "Strategy Building in Algo Trading Platform by Quantinsti.com - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=TKYL8YEQS2k",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1083,
+  "view_count": 6800,
+  "description": ""
+ },
+ {
+  "video_id": "GwXNvRBKQ3A",
+  "title": "Back-testing in Algo Trading Platform - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=GwXNvRBKQ3A",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 513,
+  "view_count": 1400,
+  "description": ""
+ },
+ {
+  "video_id": "1zX8lWga2-Y",
+  "title": "System Architecture of Algo Trading Platform",
+  "url": "https://www.youtube.com/watch?v=1zX8lWga2-Y",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 244,
+  "view_count": 6700,
+  "description": ""
+ },
+ {
+  "video_id": "354kl_Cvl4A",
+  "title": "Seminar Topic: Rising Trend of Algorithmic Trading in India - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=354kl_Cvl4A",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 3931,
+  "view_count": 2000,
+  "description": ""
+ },
+ {
+  "video_id": "SmQ3m0h3DKY",
+  "title": "Seminar Topic: Unravel the Mysteries of Algorithmic Trading - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=SmQ3m0h3DKY",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 2099,
+  "view_count": 4400,
+  "description": ""
+ },
+ {
+  "video_id": "xod7ObruxZE",
+  "title": "QuantInsti's Success Story - Dr. Panashe Chiurunge",
+  "url": "https://www.youtube.com/watch?v=xod7ObruxZE",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 1114,
+  "view_count": 1800,
+  "description": ""
+ },
+ {
+  "video_id": "aoGbc2euL8I",
+  "title": "EPAT Lecture Series : Market Microstructure - Quantinsti",
+  "url": "https://www.youtube.com/watch?v=aoGbc2euL8I",
+  "channel": "QuantInsti Quantitative Learning",
+  "channel_id": "UC8kXgHG13XdgsigIPRmrIyA",
+  "duration_s": 12988,
+  "view_count": 4400,
+  "description": ""
+ }
+]

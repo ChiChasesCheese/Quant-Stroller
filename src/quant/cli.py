@@ -297,6 +297,96 @@ def scout_cmd(
         )
 
 
+@cli.command("scout-video")
+@click.option("--channel", default=None, help="Channel handle (@QuantPy) or URL — list its videos")
+@click.option("--query", default=None, help="YouTube search query (ytsearch)")
+@click.option("--transcript", "video_id", default=None, help="Fetch one video's transcript text")
+@click.option("--limit", default=30, show_default=True, help="Max videos to list")
+@click.option(
+    "--sync",
+    "sync_key",
+    default=None,
+    help="Upsert --channel listing into the catalog under this channel key",
+)
+@click.option(
+    "--harvest",
+    "harvest_key",
+    default=None,
+    help="Batch-fetch pending transcripts for this channel key ('all' = every channel)",
+)
+@click.option(
+    "--harvest-limit", default=25, show_default=True, help="Max transcripts per harvest batch"
+)
+@click.option(
+    "--sleep", "sleep_s", default=4.0, show_default=True, help="Seconds between transcript fetches"
+)
+@click.option("--status", is_flag=True, help="Show catalog harvest progress per channel")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def scout_video_cmd(
+    channel: str | None,
+    query: str | None,
+    video_id: str | None,
+    limit: int,
+    sync_key: str | None,
+    harvest_key: str | None,
+    harvest_limit: int,
+    sleep_s: float,
+    status: bool,
+    as_json: bool,
+) -> None:
+    """Video-content scout: listings / search / transcripts / catalog harvest.
+
+    Needs the [video] extra (`uv sync --extra video`). Metadata-only via yt-dlp
+    (never downloads media); transcripts via a two-channel chain (API → yt-dlp
+    json3) that survives cloud-IP throttling. The catalog
+    (research/video_scout/data/catalog.csv + transcripts/) is the point-query
+    table over everything harvested; --harvest checkpoints per video and
+    resumes from where a block stopped it.
+    """
+    import json as _json
+
+    from quant.scout import channel_videos, search_videos, video_transcript
+    from quant.scout.video_store import VideoCatalog, harvest_transcripts
+
+    if status:
+        cat = VideoCatalog()
+        click.echo(cat.summary().to_string(index=False))
+        return
+    if harvest_key is not None:
+        cat = VideoCatalog()
+        key = None if harvest_key == "all" else harvest_key
+        stats = harvest_transcripts(cat, channel_key=key, limit=harvest_limit, sleep_s=sleep_s)
+        click.echo(_json.dumps(stats))
+        return
+    if video_id is not None:
+        tr = video_transcript(video_id)
+        if as_json:
+            click.echo(_json.dumps(tr.to_dict(), ensure_ascii=False))
+        else:
+            click.echo(f"[{tr.language}{' auto' if tr.is_generated else ''}] {tr.text}")
+        return
+    if channel is not None:
+        videos = channel_videos(channel, limit=limit if sync_key is None else None)
+        if sync_key is not None:
+            cat = VideoCatalog()
+            added = cat.upsert_videos(sync_key, videos)
+            click.echo(f"synced {sync_key}: {len(videos)} listed, {added} new in catalog")
+            return
+    elif query is not None:
+        videos = search_videos(query, limit=limit)
+    else:
+        raise click.UsageError(
+            "pass one of --channel / --query / --transcript / --harvest / --status"
+        )
+    if as_json:
+        click.echo(_json.dumps([v.to_dict() for v in videos], indent=1, ensure_ascii=False))
+        return
+    for v in videos:
+        views = f"{v.view_count:,}" if v.view_count is not None else "?"
+        dur = f"{v.duration_s // 60}m" if v.duration_s is not None else "?"
+        click.echo(f"[{v.video_id}] {dur:>5} {views:>12} views  {v.title}")
+
+
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

@@ -56,3 +56,43 @@ def test_scoreboard_summary_counts_pass_rate() -> None:
     sb = scoreboard(led)
     passed = (sb["verdict"] == "PASS").sum()
     assert passed == 1 and len(sb) == 3  # 1 of 3 families cleared — the multiple-testing reality
+
+
+def test_infer_market_unambiguous_prefixes_only() -> None:
+    from quant.experiment.ledger import infer_market
+
+    assert infer_market("fx_value") == "fx.spot"
+    assert infer_market("fx_carry") == "fx.spot"
+    assert infer_market("crypto_xs_momentum") == "crypto.spot"
+    assert infer_market("dc_crypto") == "crypto.spot"
+    assert infer_market("dc_fx") == "fx.spot"
+    # ambiguous names stay blank — a wrong market label is worse than an empty one
+    assert infer_market("bab") == ""
+    assert infer_market("capstone") == ""
+
+
+def test_scoreboard_always_has_market_and_segments_by_it() -> None:
+    rows = [
+        _row("a1", "fx_value", "PASS", 0.61),
+        _row("b1", "crypto_xs_momentum", "REJECT", 0.30, dsr="fail"),
+        _row("c1", "bab", "REJECT", 0.10, dsr="fail"),
+    ]
+    rows[2]["market"] = "us.stock"  # one row recorded its market explicitly
+    led = pd.DataFrame(rows)
+    sb = scoreboard(led)
+    assert "market" in sb.columns
+    m = dict(zip(sb["family"], sb["market"], strict=False))
+    assert m["fx_value"] == "fx.spot"  # legacy row backfilled from family prefix
+    assert m["crypto_xs_momentum"] == "crypto.spot"
+    assert m["bab"] == "us.stock"  # explicit market wins, no backfill needed
+    # within one stack the table reads as market-segmented blocks
+    alpha = sb[sb["stack"] == "alpha"]
+    assert list(alpha["market"]) == sorted(alpha["market"])
+
+
+def test_scoreboard_explicit_market_not_overwritten_by_inference() -> None:
+    rows = [_row("a1", "fx_value", "PASS", 0.61)]
+    rows[0]["market"] = "cn.stock"  # hypothetical: same family re-run on another market
+    led = pd.DataFrame(rows)
+    sb = scoreboard(led)
+    assert sb.iloc[0]["market"] == "cn.stock"

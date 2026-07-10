@@ -1,0 +1,5 @@
+Do we need to have an additional infrastructure
+for algo trading or is a laptop enough? This will depend on what type of trading you're
+doing. If it is Low frequency trading, a high power
+good configuration laptop might work. But, it won't work for Medium frequency trading
+or High frequency trading - for them, you'll need specialized servers.

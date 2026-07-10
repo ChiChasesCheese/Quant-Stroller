@@ -72,6 +72,12 @@ alphas = [
 nautilus = [
     "nautilus_trader>=1.220",
 ]
+# Video scout (quant.scout.video): channel listings/search via yt-dlp (metadata
+# only, never downloads media) + subtitle/CC text via youtube-transcript-api.
+video = [
+    "yt-dlp>=2026.6.9",
+    "youtube-transcript-api>=1.2",
+]
 app = [
     "streamlit>=1.32",
     "plotly>=5.20",

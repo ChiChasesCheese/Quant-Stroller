@@ -29,6 +29,63 @@ class ArxivPaper:
 
 
 @dataclass(frozen=True, slots=True)
+class VideoItem:
+    """One video from a channel listing or search (yt-dlp flat extraction).
+
+    Flat extraction is metadata-only — nothing is downloaded. ``duration_s`` /
+    ``view_count`` may be None when the flat entry omits them.
+    """
+
+    video_id: str
+    title: str
+    url: str
+    channel: str
+    channel_id: str
+    duration_s: int | None
+    view_count: int | None
+    description: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class VideoTranscript:
+    """The subtitle/CC text of one video, joined into a single string."""
+
+    video_id: str
+    language: str
+    is_generated: bool
+    text: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class DouyinVideo:
+    """One Douyin video's metadata (from an Evil0ctal-style API instance).
+
+    ``audio_url`` is the direct media URL used only for local ASR transcription —
+    media is never redistributed (see research/video_scout/douyin-feasibility.md).
+    """
+
+    aweme_id: str
+    desc: str
+    url: str
+    author: str
+    sec_uid: str
+    duration_s: int | None
+    digg_count: int | None
+    play_count: int | None
+    create_time: int | None
+    audio_url: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
 class GitHubRepo:
     """One GitHub repository from the search API."""
 

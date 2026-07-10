@@ -1,17 +1,23 @@
 """quant.scout — real-time strategy idea sourcing.
 
 A small, agent-callable module that fetches fresh quant-research signal
-on demand (arXiv q-fin preprints, GitHub repo activity) rather than relying
-on a scheduled job pushing into a static file.
+on demand (arXiv q-fin preprints, GitHub repo activity, YouTube video
+content) rather than relying on a scheduled job pushing into a static file.
 
     from quant.scout import scout, arxiv_recent, github_search
-    result = scout()              # both sources, one call
+    result = scout()              # arXiv + GitHub, one call
     result.to_dict()              # JSON-ready
 
-Also exposed as ``quant scout`` on the CLI.
+    from quant.scout import channel_videos, video_transcript
+    videos = channel_videos("@QuantPy")           # metadata only, no download
+    tr = video_transcript(videos[0].video_id)     # subtitle/CC text
+
+Also exposed as ``quant scout`` / ``quant scout-video`` on the CLI. The video
+fetchers need the optional ``[video]`` extra (yt-dlp + youtube-transcript-api).
 """
 
-from quant.scout.models import ArxivPaper, GitHubRepo
+from quant.scout.douyin import DouyinClient, douyin_transcript
+from quant.scout.models import ArxivPaper, DouyinVideo, GitHubRepo, VideoItem, VideoTranscript
 from quant.scout.sources import (
     DEFAULT_ARXIV_CATEGORIES,
     DEFAULT_GITHUB_QUERY,
@@ -21,15 +27,34 @@ from quant.scout.sources import (
     github_search,
     scout,
 )
+from quant.scout.video import (
+    DEFAULT_TRANSCRIPT_LANGUAGES,
+    ScoutDependencyError,
+    TranscriptUnavailableError,
+    channel_videos,
+    search_videos,
+    video_transcript,
+)
 
 __all__ = [
     "DEFAULT_ARXIV_CATEGORIES",
     "DEFAULT_GITHUB_QUERY",
+    "DEFAULT_TRANSCRIPT_LANGUAGES",
     "ArxivPaper",
+    "DouyinClient",
+    "DouyinVideo",
     "GitHubRepo",
+    "ScoutDependencyError",
     "ScoutNetworkError",
     "ScoutResult",
+    "TranscriptUnavailableError",
+    "VideoItem",
+    "VideoTranscript",
     "arxiv_recent",
+    "channel_videos",
+    "douyin_transcript",
     "github_search",
     "scout",
+    "search_videos",
+    "video_transcript",
 ]

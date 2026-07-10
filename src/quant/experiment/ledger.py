@@ -112,6 +112,34 @@ def infer_stack(family: str) -> str:
     return "alpha"
 
 
+# 市场维度(market)是 ledger 的一等键:一个判决只对「它跑过的市场」成立——US 上
+# REJECT 的动量搬到 CN 不自动复活,CN 微盘 PASS 也不外推到 US。新实验必须传
+# run_experiment(market=...)(同时管年化日历/trade_mode 闸/成本档);历史行按
+# family 名前缀回填,但**只回填无歧义的**(fx_/crypto_ 写在名字里),其余留空——
+# 错标市场比空白更毒(空白会被追查,错标会被当真)。一个 family 先测哪个市场的
+# 「依据」= 数据可得性 x propshop 容量庇护:US(committed 日线基线 + PIT 成分)是
+# 横截面默认试验场;CN(fornax jqdata,T+1/涨跌停/no-short 由 MarketStructure 施加)
+# 是微盘容量角落的主场;crypto(okx 24/7)/FX 只在信号天然属于该市场时用。
+_MARKET_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("fx_", "fx.spot"),
+    ("dc_fx", "fx.spot"),
+    ("crypto_", "crypto.spot"),
+    ("dc_crypto", "crypto.spot"),
+)
+
+
+def infer_market(family: str) -> str:
+    """Backfill a legacy row's market from its family name — unambiguous prefixes only.
+
+    Anything not literally named after its market returns "" (unknown): a wrong
+    market label poisons the per-market scoreboard, an empty one just asks a question.
+    """
+    for prefix, market in _MARKET_PREFIXES:
+        if family.startswith(prefix):
+            return market
+    return ""
+
+
 _GATE_COLS = [
     "gate_data_quality",
     "gate_truncation_invariance",
@@ -164,8 +192,17 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     if "stack" not in best.columns:
         best["stack"] = pd.NA
     best["stack"] = best["stack"].fillna(best["family"].map(infer_stack))
+    # 市场维度:显式记录的 market 永远优先;legacy 空行按无歧义前缀回填,其余留空。
+    # 排序按 (stack, market, sharpe) —— 同一层内按市场分块,表读起来就是
+    # 「每个市场一段」;一个 family 换市场重测就是新的一行,判决不跨市场外推。
+    if "market" not in best.columns:
+        best["market"] = ""
+    best["market"] = best["market"].fillna("")
+    inferred = best["family"].map(infer_market)
+    best.loc[best["market"] == "", "market"] = inferred[best["market"] == ""]
     cols = [
         "stack",
+        "market",
         "family",
         "sharpe",
         "verdict",
@@ -175,8 +212,6 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "dsr_prob",
         "n_runs",
     ]
-    if "market" in best.columns:  # carry market through when the ledger recorded it
-        cols.insert(2, "market")
     best["_stack_order"] = best["stack"].map(list(STACKS).index)
-    out = best.sort_values(["_stack_order", "sharpe"], ascending=[True, False])
+    out = best.sort_values(["_stack_order", "market", "sharpe"], ascending=[True, True, False])
     return out[cols].reset_index(drop=True)
