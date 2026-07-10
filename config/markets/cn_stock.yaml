@@ -22,3 +22,14 @@ fees:                             # standardized per-side bps block (taker/maker
 
 cost:
   default_scenario: central   # central = ~21bps one-way (measured HS300+ZZ500); the realistic A-share expected cost
+
+risk:                             # F1 per-market style-exposure params (quant.risk.market.market_exposures)
+  style_factors: [momentum, short_reversal, volatility, beta, liquidity]
+  mom_lookback: 243               # A-share year ≈ 243 trading days (XSHG calendar)
+  mom_gap: 20                     # ~1 A-share trading month
+  reversal_window: 20
+  vol_window: 60
+  beta_window: 243
+  liquidity_window: 60
+  market_intercept: true          # common-level factor: absorbs broad up/down days out of specific
+  min_names: 20                   # below this a cross-sectional fit is garbage — skip, don't fit

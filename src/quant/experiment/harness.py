@@ -38,6 +38,67 @@ _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 # and imported here, so the seam contract has a single home.
 
 
+def _risk_report_detail(
+    market: str | None,
+    bundle: dict[str, pd.DataFrame],
+    oos_weights: pd.DataFrame,
+    periods_per_year: int,
+) -> dict[str, Any]:
+    """F1 fit + F3 attribution on the realized OOS book — the ``risk_report=True`` payload.
+
+    Builds the named market's configured exposures (:func:`quant.risk.market.market_exposures`),
+    fits the cross-sectional :class:`~quant.risk.FactorModel` on the bundle's close returns,
+    attributes the strategy's realized OOS PnL into factor vs specific, and prices the
+    final-date book's ex-ante vol (annualized by ``periods_per_year``). Returns
+    ``{"skipped": <reason>}`` instead of fitting when it can't do so honestly (no ``market``,
+    cross-section narrower than the market's ``min_names``), and catches everything else —
+    the risk report is a passenger, it must never crash the experiment.
+    """
+    if market is None:
+        return {"skipped": "risk_report needs market= (per-market exposure windows)"}
+    close = bundle.get("close")
+    if close is None or close.empty:
+        return {"skipped": "bundle has no close panel"}
+    try:
+        # lazy imports: keep harness standalone-importable (the oos_returns lesson) and the
+        # risk layer a strictly optional passenger.
+        from quant.risk import FactorModel, attribute_pnl
+        from quant.risk.market import DEFAULT_MIN_NAMES, market_exposures, risk_config
+
+        min_names = int(risk_config(market).get("min_names", DEFAULT_MIN_NAMES))
+        n_names = int(close.notna().any().sum())
+        if n_names < min_names:
+            return {"skipped": f"cross-section too narrow: {n_names} names < min_names={min_names}"}
+        if oos_weights.empty:
+            return {"skipped": "no realized OOS weights"}
+
+        exposures = market_exposures(market, close, volume=bundle.get("volume"))
+        returns = close.pct_change(fill_method=None)
+        model = FactorModel.fit(returns, exposures)
+        # The engine's oos_weights are already the HELD book (signal shifted one bar);
+        # attribute_pnl shifts internally (weight formed on t-1 earns the return on t), so
+        # un-shift once — its held book then equals the engine's realized book exactly.
+        rets_oos = returns.reindex(index=oos_weights.index, columns=oos_weights.columns)
+        attr = attribute_pnl(oos_weights.shift(-1), rets_oos, model)
+        summary = attr.summary()
+        by_factor = summary["by_factor"]
+        assert isinstance(by_factor, pd.Series)
+        top = str(by_factor.abs().idxmax())
+        total = float(summary["total"])  # type: ignore[arg-type]
+        exante = model.risk(oos_weights.iloc[-1].fillna(0.0)) * float(periods_per_year) ** 0.5
+        return {
+            "factor_share": float(summary["factor_share"]),  # type: ignore[arg-type]
+            "specific_share": float(summary["specific"]) / total if total else float("nan"),  # type: ignore[arg-type]
+            "top_factor": top,
+            "top_factor_share": float(by_factor[top]) / total if total else float("nan"),
+            "exante_vol": float(exante),
+            "n_names": n_names,
+            "factors": list(model.factor_names),
+        }
+    except Exception as exc:  # pragma: no cover - defensive: passenger must not crash the ride
+        return {"skipped": f"risk step failed: {exc!r}"}
+
+
 @dataclass
 class ExperimentResult:
     exp_id: str
@@ -68,6 +129,7 @@ def run_experiment(
     hedge_cols: Sequence[str] = (),
     use_ledger_trials: bool = True,
     stack: str | None = None,
+    risk_report: bool = False,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -168,6 +230,20 @@ def run_experiment(
     blocked = any(g.severity is Severity.FAIL for g in gates)
     verdict = "REJECT" if blocked else "PASS"
 
+    # Opt-in F1 fit + F3 attribution on the realized OOS book (risk_report=True). A compact
+    # summary rides in detail["risk"] and two schema-tolerant ledger columns; any reason it
+    # can't run honestly (no market named, cross-section narrower than the market's
+    # min_names, ...) degrades to {"skipped": <reason>} — never a crash, never a degenerate fit.
+    risk_detail: dict[str, Any] | None = None
+    risk_ledger: dict[str, Any] = {}
+    if risk_report:
+        risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
+        if "factor_share" in risk_detail:
+            risk_ledger = {
+                "risk_factor_share": float(risk_detail["factor_share"]),
+                "risk_top_factor": str(risk_detail["top_factor"]),
+            }
+
     ledger.record(
         {
             "exp_id": exp_id,
@@ -184,6 +260,7 @@ def run_experiment(
             "n_trials_effective": effective_trials,
             "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
             **{f"gate_{g.name}": g.severity.value for g in gates},
+            **risk_ledger,
         },
         root=ledger_root,
     )
@@ -193,6 +270,7 @@ def run_experiment(
         float(sharpe),
         gates,
         {
+            **({"risk": risk_detail} if risk_detail is not None else {}),
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": metrics.max_drawdown,
             "trades": trade_summary,

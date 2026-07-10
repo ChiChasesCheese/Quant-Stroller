@@ -16,3 +16,14 @@ fees:                             # standardized per-side bps block (taker/maker
 
 cost:
   default_scenario: central   # central = ~2bps one-way (G10 major dealer spread)
+
+risk:                             # F1 per-market style-exposure params (quant.risk.market.market_exposures)
+  style_factors: [momentum, short_reversal, volatility, beta, liquidity]
+  mom_lookback: 252               # FX trades ~252 weekdays/yr (24x5)
+  mom_gap: 21
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: true          # common-level factor: absorbs broad up/down days out of specific
+  min_names: 20                   # honest: a G10-majors cross-section (~10 pairs) will SKIP, not fit garbage

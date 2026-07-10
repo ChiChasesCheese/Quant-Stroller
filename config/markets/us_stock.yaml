@@ -20,3 +20,14 @@ fees:                             # standardized per-side bps block (taker/maker
 
 cost:
   default_scenario: central   # central = ~3bps one-way (measured; US is near-free); mega-liquid
+
+risk:                             # F1 per-market style-exposure params (quant.risk.market.market_exposures)
+  style_factors: [momentum, short_reversal, volatility, beta, liquidity]
+  mom_lookback: 252               # 12-1 momentum over ~252 US trading days
+  mom_gap: 21                     # skip the most recent month (reversal)
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: true          # common-level factor (F1 intercept: cross-sectional R2 median 4%->23%)
+  min_names: 20                   # below this a cross-sectional fit is garbage — skip, don't fit
