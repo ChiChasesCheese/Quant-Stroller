@@ -119,4 +119,4 @@
 
 - [ ] **expiry-day 日内结构效应(us.stock ETF,EODHD 5m)**(2026-07-10,来源 `research/video_scout/patrick_boyle.md`):Jane Street 案可迁移内核;恰好当 intraday Phase 3 第一个日内 alpha 选题。见 research/video_scout/patrick_boyle.md
 - [ ] **指数纳入/剔除事件流(us.stock,剔除侧被动强制流)**(2026-07-10,来源 `research/video_scout/patrick_boyle.md`):事件日期已在 market_data/reference/sp500_constituents.csv PIT 文件内、零新数据;Patrick Boyle 指向的机构行为 tier-1。见 research/video_scout/patrick_boyle.md
-- [ ] **overnight_session_split(us.stock,SPY 隔夜/日内拆分)**(2026-07-10,来源 `research/video_scout/algovibes.md`):committed 日线 open/close 即可跑、零新数据、有文献背书;注意与已有 overnight_anom_ts_etf/overnight_momentum family 的历史 DSR 合账。见 research/video_scout/algovibes.md
+- [x] **overnight_session_split(us.stock,SPY 隔夜/日内拆分)**(2026-07-10,来源 `research/video_scout/algovibes.md`):**核查后判定为已覆盖,不开新 family**——同一效应已被 `overnight_anom_ts_etf`(PASS,best sharpe +1.17,ledger 12 runs)与 `overnight_momentum`(REJECT)测过(`research/overnight_intraday.py` / `overnight_anomaly_e2e.py`);再开等价 family 会虚增记分板、漏记累计 N(CONTEXT.md 一方向一名约定)。视频线索价值归零处理。
