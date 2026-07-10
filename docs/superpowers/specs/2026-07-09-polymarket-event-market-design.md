@@ -68,6 +68,15 @@ reader 只在 `quant.data.polymarket.lake`，兼容 `test_layer_discipline.py` �
 **D4 · 取数契约（钉进测试）。** resolved → `interval=max&fidelity={720,1440}`；
 active → `startTs/endTs&fidelity=60` 起。fixture = 真实录制报文
 （`tests/fixtures/polymarket/`，2026-07-09 录），测试零网络。
+**鉴权事实（2026-07-09 核实,官方文档）**：Gamma/Data API 与 CLOB 全部读端点（orderbook/
+prices/prices-history）**完全无鉴权**；L1（钱包签名）/L2（API key）只管下单与私有读
+（自己的 orders/trades）→ **注册账号拿 key 不解锁更细历史**，key 是 Phase 2 交易才需要的。
+**细粒度历史的场外解法（Q2 出结构时按序启用）**：① **链上重建（首选,准免费）**——每笔成交
+= Polygon CTF Exchange 的 `OrderFilled` 事件，开源 `poly_data` 经 Envio HyperSync 流式回填
+（免费 token,免费档限速,回填数小时~数天）；注意 2026-04-28 合约迁移,开箱只覆盖 v2
+（≈2026-04 起）,更早需另扫 v1 合约地址（链上日志永在,工程量中等）；② Dune/Bitquery 解码表
+SQL；③ 付费 vendor（polymarketdata.co 分钟级+L2 book 自 2025-08；PMData/Telonex tick 级
+parquet）；④ 学术 Polymarket-v1 数据集（arXiv 2606.04217）。
 
 **D5 · 评估双轨。** ①**路径策略**（概率路径动量/MR 等）走现有
 `run_experiment(market="polymarket.binary")` —— yaml `calendar: 24x7` 给 365 年化，
