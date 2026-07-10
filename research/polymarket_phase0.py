@@ -105,9 +105,7 @@ def _harvest(ev: pd.DataFrame, mask: pd.Series, fee_bps: pd.Series) -> dict[str,
         return {"n": len(sub), "mean": float("nan"), "ci_lo": float("nan"), "ci_hi": float("nan")}
     net = event_pnl(sub["entry"], sub["outcome"], fee_bps=fee)
     rng = np.random.default_rng(0)
-    boots = [
-        float(net.iloc[rng.integers(0, len(net), len(net))].mean()) for _ in range(2000)
-    ]
+    boots = [float(net.iloc[rng.integers(0, len(net), len(net))].mean()) for _ in range(2000)]
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"n": len(sub), "mean": float(net.mean()), "ci_lo": float(lo), "ci_hi": float(hi)}
 
