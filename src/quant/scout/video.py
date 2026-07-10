@@ -170,16 +170,94 @@ def _api_fetch_transcript(video_id: str, languages: tuple[str, ...]) -> VideoTra
     )
 
 
+def _parse_json3(payload: dict[str, Any]) -> str:
+    """Join a YouTube json3 caption payload's segments into one clean string."""
+    parts: list[str] = []
+    for event in payload.get("events") or []:
+        for seg in event.get("segs") or []:
+            parts.append(str(seg.get("utf8", "")))
+    return " ".join("".join(parts).split())
+
+
+def _httpx_get_json(url: str) -> dict[str, Any]:  # pragma: no cover - network-dependent
+    import httpx
+
+    try:
+        resp = httpx.get(url, timeout=30.0)
+    except httpx.HTTPError as exc:
+        raise ScoutNetworkError(f"could not fetch caption track: {exc}") from exc
+    if resp.status_code >= 400:
+        raise ScoutNetworkError(f"caption track returned HTTP {resp.status_code}")
+    import json as _json
+
+    return dict(_json.loads(resp.text))
+
+
+def _ytdlp_fetch_transcript(
+    video_id: str,
+    languages: tuple[str, ...],
+    *,
+    extract: ExtractFn | None = None,
+    http_get: Callable[[str], dict[str, Any]] | None = None,
+) -> VideoTranscript:
+    """Transcript channel B: yt-dlp full extract -> caption-track json3 direct fetch.
+
+    实测(2026-07-10,云 IP):youtube-transcript-api 的 innertube 路径被限流时,
+    这条 yt-dlp 播放器伪装 + timedtext 直拉的通道仍然畅通——它是海量转录的主力,
+    代价是每视频多一次完整页面抽取(~2-4s)。Manual subs 优先于 auto captions。
+    """
+    ex = extract or _ytdlp_extract
+    get = http_get or _httpx_get_json
+    info = ex(
+        f"{_YT}/watch?v={video_id}", {"quiet": True, "no_warnings": True, "skip_download": True}
+    )
+    manual = info.get("subtitles") or {}
+    auto = info.get("automatic_captions") or {}
+    for pool, generated in ((manual, False), (auto, True)):
+        for lang in languages:
+            tracks = pool.get(lang) or []
+            for t in tracks:
+                if t.get("ext") == "json3" and t.get("url"):
+                    text = _parse_json3(get(str(t["url"])))
+                    return VideoTranscript(
+                        video_id=video_id, language=lang, is_generated=generated, text=text
+                    )
+    raise TranscriptUnavailableError(
+        f"no json3 caption track for {video_id} in languages {languages}"
+    )
+
+
+#: default transcript channel chain: the light API first, the resilient yt-dlp
+#: path when the API is blocked (cloud-IP rate limiting).
+DEFAULT_TRANSCRIPT_CHANNELS: tuple[TranscriptFn, ...] = (
+    _api_fetch_transcript,
+    _ytdlp_fetch_transcript,
+)
+
+
 def video_transcript(
     video_id: str,
     *,
     languages: Sequence[str] = DEFAULT_TRANSCRIPT_LANGUAGES,
     fetch: TranscriptFn | None = None,
+    channels: Sequence[TranscriptFn] | None = None,
 ) -> VideoTranscript:
     """Fetch one video's transcript text, preferring ``languages`` in order.
 
-    Raises :class:`TranscriptUnavailableError` when the video has no fetchable
-    transcript — callers harvesting a whole channel should catch it and skip.
+    Tries each channel in ``channels`` (default: API then yt-dlp json3);
+    a :class:`ScoutNetworkError` falls through to the next channel, so a
+    cloud-IP block on the API path degrades to the yt-dlp path instead of
+    failing the harvest. :class:`TranscriptUnavailableError` (the video truly
+    has no captions) stops the chain immediately — callers harvesting a whole
+    channel should catch it and skip.
     """
-    fn = fetch or _api_fetch_transcript
-    return fn(video_id, tuple(languages))
+    if fetch is not None:  # explicit seam wins (tests / custom backends)
+        return fetch(video_id, tuple(languages))
+    chain = tuple(channels) if channels is not None else DEFAULT_TRANSCRIPT_CHANNELS
+    last: ScoutNetworkError | None = None
+    for fn in chain:
+        try:
+            return fn(video_id, tuple(languages))
+        except ScoutNetworkError as exc:
+            last = exc
+    raise last if last is not None else ScoutNetworkError("no transcript channel configured")

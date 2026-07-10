@@ -232,3 +232,176 @@ def test_append_backlog_entry_unknown_module_rejected(tmp_path: Path) -> None:
         append_backlog_entry(
             "nonexistent-module", title="t", body="b", source="s", date="d", root=tmp_path
         )
+
+
+# ------------------------------------------------------------------ yt-dlp transcript channel
+
+
+def test_parse_json3_joins_segments() -> None:
+    from quant.scout.video import _parse_json3
+
+    payload = {
+        "events": [
+            {"segs": [{"utf8": "hello "}, {"utf8": "world"}]},
+            {"tt": 1},  # no segs — ignored
+            {"segs": [{"utf8": "\n again"}]},
+        ]
+    }
+    assert _parse_json3(payload) == "hello world again"
+
+
+def test_ytdlp_transcript_prefers_manual_over_auto() -> None:
+    from quant.scout.video import _ytdlp_fetch_transcript
+
+    info = {
+        "subtitles": {"en": [{"ext": "json3", "url": "https://sub/manual"}]},
+        "automatic_captions": {"en": [{"ext": "json3", "url": "https://sub/auto"}]},
+    }
+    fetched_urls: list[str] = []
+
+    def fake_get(url: str) -> dict[str, Any]:
+        fetched_urls.append(url)
+        return {"events": [{"segs": [{"utf8": "manual text"}]}]}
+
+    tr = _ytdlp_fetch_transcript("vid1", ("en",), extract=lambda url, opts: info, http_get=fake_get)
+    assert fetched_urls == ["https://sub/manual"]
+    assert tr.text == "manual text"
+    assert tr.is_generated is False
+    assert tr.language == "en"
+
+
+def test_ytdlp_transcript_auto_caption_fallback_language_order() -> None:
+    from quant.scout.video import _ytdlp_fetch_transcript
+
+    info = {
+        "subtitles": {},
+        "automatic_captions": {"zh-Hans": [{"ext": "json3", "url": "https://sub/zh"}]},
+    }
+    tr = _ytdlp_fetch_transcript(
+        "vid1",
+        ("en", "zh-Hans"),
+        extract=lambda url, opts: info,
+        http_get=lambda url: {"events": [{"segs": [{"utf8": "中文"}]}]},
+    )
+    assert tr.language == "zh-Hans"
+    assert tr.is_generated is True
+
+
+def test_ytdlp_transcript_no_tracks_raises_unavailable() -> None:
+    from quant.scout.video import _ytdlp_fetch_transcript
+
+    with pytest.raises(TranscriptUnavailableError):
+        _ytdlp_fetch_transcript(
+            "vid1", ("en",), extract=lambda url, opts: {}, http_get=lambda url: {}
+        )
+
+
+def test_video_transcript_chain_falls_back_on_network_error() -> None:
+    """api channel blocked (cloud IP) -> ytdlp channel serves the transcript."""
+    calls: list[str] = []
+
+    def blocked_api(video_id: str, languages: tuple[str, ...]) -> VideoTranscript:
+        calls.append("api")
+        raise ScoutNetworkError("blocked")
+
+    def ytdlp_ok(video_id: str, languages: tuple[str, ...]) -> VideoTranscript:
+        calls.append("ytdlp")
+        return VideoTranscript(video_id=video_id, language="en", is_generated=True, text="t")
+
+    from quant.scout import video as vmod
+
+    tr = video_transcript("v1", channels=(blocked_api, ytdlp_ok))
+    assert calls == ["api", "ytdlp"]
+    assert tr.text == "t"
+    assert vmod  # imported without error
+
+
+def test_video_transcript_chain_all_blocked_raises_last_error() -> None:
+    def blocked(video_id: str, languages: tuple[str, ...]) -> VideoTranscript:
+        raise ScoutNetworkError("blocked")
+
+    with pytest.raises(ScoutNetworkError):
+        video_transcript("v1", channels=(blocked, blocked))
+
+
+# ------------------------------------------------------------------ video catalog store
+
+
+def _item(vid: str, title: str = "T", channel: str = "C") -> VideoItem:
+    return VideoItem(
+        video_id=vid,
+        title=title,
+        url=f"https://youtu.be/{vid}",
+        channel=channel,
+        channel_id="cid",
+        duration_s=60,
+        view_count=5,
+    )
+
+
+def test_catalog_upsert_and_point_query(tmp_path: Path) -> None:
+    from quant.scout.video_store import VideoCatalog
+
+    cat = VideoCatalog(tmp_path)
+    n = cat.upsert_videos("quantpy", [_item("v1", "Alpha"), _item("v2", "Beta")])
+    assert n == 2
+    n2 = cat.upsert_videos("quantpy", [_item("v2", "Beta"), _item("v3", "Gamma")])
+    assert n2 == 1  # only v3 is new — idempotent by video_id
+    row = cat.get("v2")
+    assert row is not None and row["title"] == "Beta"
+    assert row["transcript_status"] == "pending"
+    df = cat.frame()
+    assert len(df) == 3
+    assert (tmp_path / "catalog.csv").exists()
+
+
+def test_catalog_record_transcript_and_text_roundtrip(tmp_path: Path) -> None:
+    from quant.scout.video_store import VideoCatalog
+
+    cat = VideoCatalog(tmp_path)
+    cat.upsert_videos("quantpy", [_item("v1")])
+    tr = VideoTranscript(video_id="v1", language="en", is_generated=True, text="hello there")
+    cat.record_transcript(tr)
+    row = cat.get("v1")
+    assert row is not None
+    assert row["transcript_status"] == "ok"
+    assert row["transcript_chars"] == 11
+    assert cat.transcript_text("v1") == "hello there"
+    # reload from disk — state persists
+    cat2 = VideoCatalog(tmp_path)
+    assert cat2.get("v1")["transcript_status"] == "ok"  # type: ignore[index]
+
+
+def test_catalog_mark_unavailable_and_pending_filter(tmp_path: Path) -> None:
+    from quant.scout.video_store import VideoCatalog
+
+    cat = VideoCatalog(tmp_path)
+    cat.upsert_videos("a", [_item("v1"), _item("v2")])
+    cat.upsert_videos("b", [_item("v3")])
+    cat.mark_unavailable("v1")
+    pend_all = cat.pending()
+    assert [r["video_id"] for r in pend_all] == ["v2", "v3"]
+    pend_a = cat.pending(channel_key="a")
+    assert [r["video_id"] for r in pend_a] == ["v2"]
+
+
+def test_harvest_transcripts_checkpoints_and_stops_on_block(tmp_path: Path) -> None:
+    from quant.scout.video_store import VideoCatalog, harvest_transcripts
+
+    cat = VideoCatalog(tmp_path)
+    cat.upsert_videos("a", [_item("v1"), _item("v2"), _item("v3"), _item("v4")])
+
+    def fn(video_id: str, **kw: Any) -> VideoTranscript:
+        if video_id == "v2":
+            raise TranscriptUnavailableError("none")
+        if video_id == "v3":
+            raise ScoutNetworkError("blocked")
+        return VideoTranscript(video_id=video_id, language="en", is_generated=True, text="x")
+
+    stats = harvest_transcripts(cat, transcript_fn=fn, sleep_s=0.0)
+    # v1 ok, v2 unavailable, v3 blocked -> stop the batch; v3 AND v4 stay pending
+    assert stats == {"ok": 1, "unavailable": 1, "blocked": 1, "remaining": 2}
+    assert cat.get("v1")["transcript_status"] == "ok"  # type: ignore[index]
+    assert cat.get("v2")["transcript_status"] == "unavailable"  # type: ignore[index]
+    assert cat.get("v3")["transcript_status"] == "pending"  # type: ignore[index]
+    assert cat.get("v4")["transcript_status"] == "pending"  # type: ignore[index]
