@@ -65,7 +65,16 @@ Stripe,账户 Tianqu He,10 万 credits/日) · 面向未来给 data module 引�
     <td>994 FX 对 / 1,932 加密 / 105 国债收益率 / 1,669 指数。</td></tr>
 <tr><td><code>fundamentals/{sym}</code></td><td class="bad">403</td>
     <td>基本面三表+估值快照。归 <strong>Fundamentals Data Feed $59.99/月</strong> 或
-        <strong>All-In-One $99.99/月</strong>。</td></tr>
+        <strong>All-In-One $99.99/月</strong>。
+        <strong>⚠ 字段清单来自官方文档(2026-07-10 抓取 eodhd.com/financial-apis/stock-etfs-fundamental-data-feeds/),
+        403 挡住没法实测响应体</strong>——直接相关 <code>research/backlog/risk.md</code> F1 暴露扩充票(size +
+        行业哑变量,当前因缺 US 流通市值表/GICS 表卡着)的是三个字段:<code>Highlights.MarketCapitalization</code>
+        (市值,size 暴露的原料)、<code>SharesStats</code> 下的 Outstanding Shares(带日期,但文档描述像是<strong>当前
+        快照</strong>,不是逐日 PIT 序列——和票里"US 90 名基线用静态 shares 表,标注非 PIT"的既定容忍度吻合)、
+        <code>General.GicSector</code>(**只到 GICS 顶层 Sector 一级**,文档未见 Group/Industry/Sub-Industry 更细
+        分类字段)。即升档后能同时解 size 和一个粗粒度的行业哑变量,不是只解 PEAD/新闻情绪那两条线——升档决策
+        (下面结论段)可以把这个也算进收益侧,但字段清单终究是读文档不是读真实响应,升档后第一件事应该是拉一票
+        实测校验字段真实存在。</td></tr>
 <tr><td><code>calendar/earnings</code></td><td class="bad">403</td>
     <td>epsActual/epsEstimate → <strong>真 SUE</strong>(US PEAD 线的钥匙)。同上两档。</td></tr>
 <tr><td><code>macro-indicator</code> / <code>economic-events</code></td><td class="bad">403 / 404</td>
@@ -77,6 +86,15 @@ Stripe,账户 Tianqu He,10 万 credits/日) · 面向未来给 data module 引�
     <td>已迁 marketplace 按月加购,且历史深度仅 ~2022 起——<span class="bad">样本饥饿过不了 DSR,不建议买</span>;
         真做 US VRP 收割等 ORATS/CBOE DataShop。</td></tr>
 <tr><td><code>exchange-symbol-list/MONEY</code></td><td class="bad">403</td><td class="muted">货币市场,不在当前档。</td></tr>
+<tr><td><code>eod-bulk-last-day/{EXCHANGE}</code></td><td class="muted">文档,未实测</td>
+    <td><strong>⚠ 本行来自 EODHD 官方文档(2026-07-10 抓取 eodhd.com/financial-apis/bulk-api-eod-splits-dividends/),
+        不是 curl 实测</strong>——本次核查环境没有 <code>EODHD_API_KEY</code>(无 <code>.env</code>、shell 里也没有),
+        没法像上面几行一样打 200/403。官方文档原文:该端点归属 <strong>"All-In-One、EOD Historical Data — All
+        World、EOD+Intraday — All World Extended" 三档</strong>,不需要升到 All-In-One——即**当前 $29.99 档按文档应该已经解锁**。
+        端点 <code>eod-bulk-last-day/{EXCHANGE}</code>(US/NYSE/NASDAQ/BATS/AMEX 等),一次拿整个交易所当日 EOD,
+        CSV/JSON 皆可;计费"每交易所 100 credits + 每 ticker 1 credit(用多 ticker 过滤时)"。如果外部有人说这个
+        端点要 $99.99 才能用,和官方文档字面对不上——**建议下次有 key 的环境里实测一次 200/403 才能定论**,
+        本行先按文档立此存照。</td></tr>
 </table></div>
 
 <h2 id="s2">§2 缺口地图(按被挡住的策略线)</h2>
@@ -86,7 +104,9 @@ Stripe,账户 Tianqu He,10 万 credits/日) · 面向未来给 data module 引�
     <td><code>calendar/earnings</code>,升档 $59.99 或 $99.99</td></tr>
 <tr><td>个股新闻原文+情绪</td><td>横截面新闻情绪(√Breadth 救统计,BACKLOG 优先项)</td>
     <td><code>news</code>,仅 All-In-One $99.99</td></tr>
-<tr><td>宽覆盖基本面+估值快照</td><td>US quality/value 复合(EDGAR 已有但逐票、无估值)</td>
+<tr><td>宽覆盖基本面+估值快照</td><td>US quality/value 复合(EDGAR 已有但逐票、无估值);<strong>2026-07-10 新增</strong>:
+    也是 <code>research/backlog/risk.md</code> F1 暴露票(size + 行业哑变量)的解锁路径——
+    <code>Highlights.MarketCapitalization</code> + <code>General.GicSector</code>(见 §1 fundamentals 行,文档未实测)</td>
     <td><code>fundamentals</code>,升档;EDGAR 仍是 US PIT 金标准</td></tr>
 <tr><td>宏观指标+经济日历</td><td>铺路桩解锁;按本仓结论(宏观=波动率定律)价值偏低,算搭赠</td>
     <td>仅 All-In-One</td></tr>
