@@ -52,6 +52,8 @@ nav:
       - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
       - 优化/高级架构: architecture/advanced.md
       - Web 研究台 B/C 选型标杆: engineer/web-console-benchmarks.md
+      - 架构决策记录 (ADR):
+          - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
   - 给量化研究:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
@@ -114,6 +116,7 @@ nav:
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
+      - 日内策略双引擎对照报告(自动生成): reference/intraday-strategy-report.md
       - 领域模型(两条分层轴): concepts/domain-model.md
       - 术语表: reference/glossary.md
       - 交易 101(零基础): concepts/trading-101.md
