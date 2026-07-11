@@ -3,6 +3,10 @@ site_description: 多市场量化研究框架 —— 反自欺闸门 + 双引擎
 site_url: https://chichasescheese.github.io/Quant-Stroller/
 docs_dir: docs
 
+repo_url: https://github.com/ChiChasesCheese/Quant-Stroller
+repo_name: ChiChasesCheese/Quant-Stroller
+edit_uri: edit/main/docs/
+
 theme:
   name: material
   language: zh
@@ -24,6 +28,8 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+    - content.action.edit
+    - content.action.view
     - toc.follow
 
 nav:
@@ -145,6 +151,16 @@ plugins:
   - search:
       lang: [zh, en]
   - drawio   # render committed .drawio sources natively: ![alt](path.drawio)
+  - git-revision-date-localized:   # 页脚"最后更新于"——读 git log,CI 需要 fetch-depth: 0
+      type: timeago
+      enable_creation_date: true
+      fallback_to_build_date: true   # 浅克隆/无 git 历史时不报错,退化成构建时间
+  - rss:   # 全站更新 feed:/feed_rss_updated.xml + /feed_rss_created.xml(及 .json 变体)
+      match_path: "^(?!research/|live/).*"   # research/、live/ 是构建期动态注入的虚拟页,没有磁盘源文件/git 历史,跳过
+      date_from_meta:
+        as_creation: git
+        as_update: git
+      length: 20
   - mkdocstrings:   # auto API reference (griffe static analysis — never imports quant)
       handlers:
         python:
