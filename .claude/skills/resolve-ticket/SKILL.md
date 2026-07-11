@@ -81,9 +81,11 @@ docsgov),本 skill 只是把它们串成一条可一键触发的流水线,并补
 
 ## 第 7 步:Dataviz
 
-验证产物配图(equity curve、fold Sharpe、before/after 对比)。**画任何图前先读 dataviz skill**。
-产物落点:research note 配图 / web console 报表(如果票本身是报表能力)。
-详细:`references/docs-viz-changelog.md`
+**策略票与架构/管线改动票的图是硬性交付物,不是装饰**:策略票必含最差 fold、2× 成本线;
+架构/管线票必含老 vs 新对比图(equity 叠画 / diff 归因)——数字收据回答"差多少",
+图回答"差在哪段"。**画任何图前先读 dataviz skill**。
+产物落点:research note 配图 / web console 报表(如果票本身是报表能力)。仅 S 票
+(纯修复/文档票,无行为数字可比)可豁免。详细:`references/docs-viz-changelog.md`
 
 ## 第 8 步:Docs + Changelog + PR + 回写(收尾三件套,缺一不可)
 

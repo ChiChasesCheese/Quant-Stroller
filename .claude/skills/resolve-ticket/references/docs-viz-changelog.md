@@ -6,14 +6,16 @@
 
 按票型选图与落点:
 
-| 票型 | 标配图 | 落点 |
+| 票型 | 标配图(硬性) | 落点 |
 |---|---|---|
 | 策略票 | equity curve(vs benchmark)、逐 fold Sharpe 条形(标出最差 fold)、regime 分解、与已有书相关性热图 | `research/<名>.md` 配图 + PR 正文 |
-| 管线对比票 | 老 vs 新 equity 叠画、diff 瀑布(逐项归因) | `research/<名>_compare` 产物 + PR |
+| 架构/管线改动票 | 老 vs 新 equity 叠画、diff 瀑布(逐项归因)—— 与对比 JSON 同级的硬性交付 | `research/<名>_compare` 产物 + PR |
 | 报表/前端票 | 遵循 web console 既有报表风格(`quant.reports` TESTED 纯层出数据,前端只渲染) | `src/quant/web/` + `frontend/` |
+| S 票(纯修复/文档) | 可豁免(无行为数字可比) | — |
 
 原则:图是**收据的可读形式**,不是装饰 —— 每张图都要能回答验收标准里的一条。
-最差 fold、2× 成本线这类"不好看的数字"必须出现在图里,不许只画 headline。
+最差 fold、2× 成本线这类"不好看的数字"必须出现在图里,不许只画 headline;
+架构票的图必须让"新旧差异出现在哪段/哪个环节"一眼可读,不许只贴总差一个数。
 
 ## Docs(doc-knowledge 纪律的流水线挂载点)
 

@@ -40,7 +40,9 @@
    - 有 diff → **解释到根因**(记账约定?成本模型?数据版本?),写进对比脚本 docstring。
      不可解释的 diff = 验证不通过,回到实现。教训:旧 `sampled_e2e` 把记账约定差误报成
      −711bps 执行 gap,真实 −32bps —— 对比框架自己也可能是错的,diff 大先怀疑对比方法。
-4. **冻结收据**:对比结果 JSON 落 `research/<name>_compare.json`(committed),PR 贴摘要表。
+4. **冻结收据**:对比结果 JSON 落 `research/<name>_compare.json`(committed),PR 贴摘要表
+   **+ 对比图**(老 vs 新叠画 / diff 归因,硬性,见 `docs-viz-changelog.md`)——
+   总差一个数不够,图要能定位差异发生在哪段。
 
 ## C. 数据票 —— 跨源对账
 
