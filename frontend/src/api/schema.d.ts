@@ -133,7 +133,7 @@ export interface paths {
         };
         /**
          * Market Backtest
-         * @description Vectorized SMA-crossover backtest on the committed baseline for one symbol.
+         * @description Vectorized SMA-crossover backtest on the baseline cache for one symbol.
          */
         get: operations["market_backtest_api_reports_market_backtest_get"];
         put?: never;
@@ -153,7 +153,7 @@ export interface paths {
         };
         /**
          * Market Health
-         * @description Store-wide data-health table for the committed baseline (cached, offline).
+         * @description Store-wide data-health table for the baseline cache (cached, offline).
          */
         get: operations["market_health_api_reports_market_health_get"];
         put?: never;
