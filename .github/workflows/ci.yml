@@ -55,6 +55,50 @@ jobs:
       - name: Pytest
         run: uv run pytest -q
 
+  # The sanctioned exception to "network is never hit in tests": provision the research
+  # baseline from the remote source of truth (EODHD) and run the `baseline_data`-marked
+  # e2e tests against it. Runs for real ONLY when the EODHD_API_KEY secret is configured;
+  # without it every step no-ops green, so forks/PRs without the secret are unaffected.
+  # Prep for retiring git-committed market data — see
+  # docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
+  baseline-remote:
+    name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check key availability
+        id: key
+        env:
+          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+        run: |
+          if [ -n "$EODHD_API_KEY" ]; then
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo "EODHD_API_KEY secret not configured — remote-baseline tests skipped"
+          fi
+
+      - name: Install uv
+        if: steps.key.outputs.have == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync dependencies
+        if: steps.key.outputs.have == 'true'
+        run: uv sync --extra dev --extra backtest --extra nautilus
+
+      - name: Remote-baseline e2e tests
+        if: steps.key.outputs.have == 'true'
+        env:
+          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+          QUANT_DATA_MODE: remote
+        run: uv run pytest -q -m baseline_data
+
   strategy-ledger-reminder:
     name: strategy PR ledger reminder (advisory, never blocks)
     runs-on: ubuntu-latest
