@@ -6,7 +6,7 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/alpaca) | `DataSource.fetch_bars` |
+| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock) | `DataSource.fetch_bars` |
 | `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
 | `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
@@ -68,6 +68,7 @@
 | `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
 | `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真" | `NautilusEngine.run(bars, strategy)` |
+| `backtest.book_engine`(`[nautilus]` extra,2026-07-10) | **整书事件引擎**:整个权重面板一次过 Nautilus——共享 $0.5M MARGIN 账户、NAV 定仓、lot 整手、涨跌停封锁、fills/skipped/constraints 审计 | `BookNautilusEngine.run(weights, bars_by_code, market=)` |
 
 ## 实验框架 —— 反自欺的核心(`quant.experiment`)
 
@@ -81,6 +82,7 @@
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
 | `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ 可选**诚实前置闸**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e) | `promote` / `Candidate` / `confirmed` |
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
+| `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率)—— alpha 衰减监控 | `reconcile` / `ReconcileResult` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。

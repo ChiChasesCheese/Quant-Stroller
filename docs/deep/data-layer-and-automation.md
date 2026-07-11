@@ -142,7 +142,7 @@ bash scripts/fornax_qlib_setup
 
 # 归档器(L0 全自动拉取,并发,--loop 常驻)
 tmux new -d -s eodhd_archive \
-  "~/miniconda3/envs/zc/bin/python data_lake/eodhd_archive.py --root ~/workspace/zc/data_lake \
+  "~/miniconda3/envs/zc/bin/python quant/scripts/eodhd_archive.py --root ~/workspace/zc/data_lake \
    --env-file quant/.env --sp500-csv quant/market_data/reference/sp500_constituents.csv \
    --workers 12 --rate 600 --loop"
 
@@ -169,6 +169,13 @@ purged-CV / Deflated Sharpe / PBO 统计闸、L0 永久留底 + 分层 CI 强制
 (`sampled_e2e`,每腿固定 $1M 不复利单独重放)已**退役删除**——它会把持仓记账约定差误报成执行
 gap(动量书曾被报 −711bps,整书真实 −32bps),历史对比数字冻结在
 `research/book_e2e_framework_compare.json`。
+
+**基线供给 seam(2026-07-11)**:`quant.data.provision` 把"研究基线从哪来"变成一个 env 开关
+——`QUANT_DATA_MODE=committed`(默认,读 git 基线)/`remote`(按 `config/baseline_universe.yaml`
+的冻结篮子,经 `EODHDEODSource(adjusted=True)` 增量供给 gitignored `.baseline_cache/`)。
+方向是让远端 vendor 成为唯一事实来源、git 不再承载数据;供给端周一快照 + CI actions/cache
+把 vendor 流量压到每周至多每名一个小请求。激活清单见
+`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
 
 仍在路上的(见 `research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、
 intraday 深度累积到可过 DSR、混合市场 book(per-symbol 约束解析 + 多币种账户,见

@@ -16,7 +16,9 @@ run_experiment(
     n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
     ledger_root: Path,
     periods_per_year=None,   # None → 由 market= 的交易日历推断(否则回落 252)
-    fee_bps=5.0, n_folds=5, exp_id=None,
+    fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
+    cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)
+    n_folds=5, exp_id=None,
     construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
