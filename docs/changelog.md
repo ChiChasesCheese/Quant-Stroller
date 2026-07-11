@@ -11,6 +11,27 @@
 
 ---
 
+## 2026-07-11 · 迁移收官:git-committed bars 退役,EODHD 缓存成为唯一 bars 基线
+
+**变更(用户裁定:默认 remote、market_data bars 删除)**
+
+- **`market_data/us/` 整体删除**(~90 名日线 CSV 出 git):bars 基线唯一住所改为 gitignored
+  `.baseline_cache/`(`QUANT_DATA_CACHE`),由 `quant.data.provision.ensure_remote_baseline`
+  按 `config/baseline_universe.yaml` 从 EODHD 增量供给(`adjusted_close` total-return——比旧
+  基线**多复权了分红**,且 spinoff 正确,MO/RTX 类污染就此绝根)。`market_data/` 仍保留非 bars
+  慢变层:`macro/`、`reference/`、`sentiment/`(见改写后的 `market_data/README.md`)。
+- **`QUANT_DATA_MODE` 开关删除**(migration seam 完成使命):`resolve_baseline_root()` 恒返回
+  缓存根;**`CsvBarStore()` 默认 root 改为该缓存**——CLI/web/dashboard/研究脚本全部自动迁移,
+  research 取数的增量写入也落缓存而非 git(顺带修掉 for-agents 记录的 worktree 数据泄漏)。
+  读缓存不需要 key;供给才需要(`ensure_remote_baseline` 缺 key 报错点名 `EODHD_API_KEY`)。
+- **测试语义**:`baseline_data` 标记测试由 key 门控(有 key 自动供给后运行,无 key 明确 skip);
+  web 数据目录测试改为种子化 tmp store(封闭,不再暗依赖仓库里有数据)。
+- **退役脚本**:`seed_market_data.py`(committed 刷新)、`fix_spinoff_baseline.py`(污染修补——
+  远端源头正确,无需再修)、`reconcile_eodhd_yahoo.py` / `reconcile_remote_baseline.py`(跨源/
+  迁移对账,历史数字冻结在本页与 deep 页)。RTX 污染问题随 committed bars 删除一并消失。
+
+---
+
 ## 2026-07-11 · 远端基线激活:EODHD key 首跑供给 + 对账闸(remote 可作唯一源)
 
 **新增**

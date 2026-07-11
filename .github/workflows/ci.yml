@@ -67,8 +67,8 @@ jobs:
   # baseline from the remote source of truth (EODHD) and run the `baseline_data`-marked
   # e2e tests against it. Runs for real ONLY when the EODHD_API_KEY secret is configured;
   # without it every step no-ops green, so forks/PRs without the secret are unaffected.
-  # Prep for retiring git-committed market data — see
-  # docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
+  # Since 2026-07-11 this cache is the ONLY bars baseline (git-committed bars are
+  # retired) — see docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
   baseline-remote:
     name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
     runs-on: ubuntu-latest
@@ -116,7 +116,6 @@ jobs:
         if: steps.key.outputs.have == 'true'
         env:
           EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
-          QUANT_DATA_MODE: remote
         run: uv run pytest -q -m baseline_data
 
   strategy-ledger-reminder:

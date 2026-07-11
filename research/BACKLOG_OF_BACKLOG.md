@@ -59,7 +59,7 @@
 
 ### 9. 按 vendor 独立的数据加载器框架
 
-- **现状**:`data/ingest.py::load_bars` 是 cache-first 的单一入口,但没有把"每个 vendor 独立的更新频率/schema/转换 pipeline"抽象成统一的 `DataLoader` 接口——目前每个 `DataSource` 各自实现,更新调度靠 `seed_market_data.py`/`seed_macro_data.py` 脚本而非声明式配置。
+- **现状**:`data/ingest.py::load_bars` 是 cache-first 的单一入口,但没有把"每个 vendor 独立的更新频率/schema/转换 pipeline"抽象成统一的 `DataLoader` 接口——目前每个 `DataSource` 各自实现,更新调度靠 provision(bars)/`seed_macro_data.py`(macro) 而非声明式配置。
 - **动机**:视频描述的 data loader 是生产级一等组件,vendor 一多,重复的"拉取+预处理+落库+审计"逻辑应该收敛成一个可配置的框架而不是每次照抄。
 - **验收标准**:只有在第 2 条(另类数据接入)真正落地、且暴露出明显的重复代码时才值得抽象——过早抽象违反"不要为假设中的未来需求设计"的原则,先积累 2-3 个真实 vendor 接入案例,再决定是否收敛成框架。
 

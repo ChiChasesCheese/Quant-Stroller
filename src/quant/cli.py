@@ -398,7 +398,7 @@ def scout_video_cmd(
 def experiment(lookback: int, holding: int, top_frac: float) -> None:
     """Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
 
-    Loads the committed ``market_data/`` us.stock baseline (no network), builds a causal
+    Loads the us.stock baseline from the local vendor cache (no network), builds a causal
     long-only top-fraction momentum book, runs it through ``run_experiment`` (gates +
     purged/embargo OOS), and prints the freqtrade-style report.
     """
@@ -442,7 +442,7 @@ def experiment(lookback: int, holding: int, top_frac: float) -> None:
 )
 @click.option("--ledger", default=None, help="Optional ledger root to record the book's verdict")
 def book(window: int, max_weight: float, ledger: str | None) -> None:
-    """Run a Citadel-style pod book on the committed ``market_data/`` baseline (no network).
+    """Run a Citadel-style pod book on the local us.stock baseline cache (no network).
 
     Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel,
     market-neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a
@@ -502,7 +502,7 @@ def book(window: int, max_weight: float, ledger: str | None) -> None:
     help="Also blend momentum+reversal (F2) and print the optimizer's neutral target book",
 )
 def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
-    """The Citadel risk layer (F1-F5) on the committed us.stock baseline (no network).
+    """The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no network).
 
     Builds style/sector exposures + a factor risk model, factor-neutralizes a 12-1 momentum
     L/S book, and reports: PnL attribution (factor vs specific), deployability (capacity /
@@ -670,10 +670,10 @@ def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> 
     multiple=True,
     help="filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)",
 )
-@click.option("--root", default=None, help="bar-store root (default: committed market_data/)")
+@click.option("--root", default=None, help="bar-store root (default: the local baseline cache)")
 @click.option("--timeframe", "-t", default="1d", show_default=True)
 def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) -> None:
-    """Store-wide data health: audit_bars + schema/scale drift over the committed baseline.
+    """Store-wide data health: audit_bars + schema/scale drift over the baseline cache.
 
     Prints one line per symbol (verdict + first failing check) and exits 1 if any
     symbol FAILs. Reads only what the store holds locally — no network.

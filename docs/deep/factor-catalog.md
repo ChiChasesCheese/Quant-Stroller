@@ -51,7 +51,7 @@ ImportError 即可)或一个 JSON seam,catalog、API、前端全部自动收录�
 
 - **`research/library_battery.py`**(函数型指标池):IC 预筛(|IC|≥0.015@fwd5)后过闸;
   指标无先验方向,按样本内 IC 符号选向,所以 **n_trials = 2 x 池**——方向也是搜索,
-  DSR 为整个搜索付费。`--market us.stock`(committed 基线)/ `cn.stock`(jqdata PIT,
+  DSR 为整个搜索付费。`--market us.stock`(基线缓存)/ `cn.stock`(jqdata PIT,
   long-only + T+1/涨跌停约束,fornax 上跑)。
 - **`research/seeds_battery.py`**(公式型种子池):公式自带方向,n_trials = 本轮
   扫描规模(扫 30 篇论文挑 3 条,为整个扫描-蒸馏付费)。
@@ -70,7 +70,7 @@ trials 诚实加价。
 Web 控制台 `/reports/factor-zoo`(因子库页):全量表逐列排序、搜索、来源/风格标签/
 闸门状态筛选、200 行分页、CSV 下载;`GET /api/reports/factor-catalog` 是同一份数据的
 API 面。文档站的 `/live/factor-catalog/` 页在每次构建时自动生成同一份快照(见下)。
-所有读取离线走 committed 基线与 ledger,任何缺源降级 200。
+所有读取离线走基线缓存与 ledger,任何缺源降级 200。
 
 ## 持久化:实体 vs 判决的两种生命周期
 

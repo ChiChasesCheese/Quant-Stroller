@@ -156,10 +156,10 @@ def test_factor_report_ensemble_flag() -> None:
 
 
 @pytest.mark.baseline_data
-def test_experiment_end_to_end_on_committed_data() -> None:
+def test_experiment_end_to_end_on_baseline_data() -> None:
     # Runs the built-in 12-1 momentum signal through run_experiment on the research
-    # baseline (committed market_data/ by default; the remote-provisioned cache under
-    # QUANT_DATA_MODE=remote — see quant.data.provision) and renders the report.
+    # baseline (the vendor-provisioned local cache — see quant.data.provision) and
+    # renders the report.
     runner = CliRunner()
     result = runner.invoke(cli, ["experiment"])
     assert result.exit_code == 0, result.output
@@ -169,10 +169,9 @@ def test_experiment_end_to_end_on_committed_data() -> None:
 
 
 @pytest.mark.baseline_data
-def test_book_end_to_end_on_committed_data() -> None:
+def test_book_end_to_end_on_baseline_data() -> None:
     # Runs the Citadel-style pod book (3 hedged sleeves -> allocate -> gate_book) on the
-    # research baseline (committed by default, remote cache under QUANT_DATA_MODE=remote)
-    # and prints a verdict + each gate.
+    # research baseline (the vendor-provisioned local cache) and prints a verdict + each gate.
     runner = CliRunner()
     result = runner.invoke(cli, ["book"])
     assert result.exit_code == 0, result.output

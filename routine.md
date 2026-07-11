@@ -66,11 +66,11 @@ DONE/REJECTED 在 [`research/backlog/done-and-rejected.md`](research/backlog/don
 4. **取数一律走 `quant.data.ingest.load_bars(symbol, start, end, source=..., store=...)`，别用裸 fetcher** —— 它增量维护：同一窗口重复回测 / 跨轮只抓缺的头尾段，命中即零网络。
 5. 数据可达性**不再是判 fail 的理由**：某个具体源不通就换上面任一可达源。仍然**不许因为 crypto 数据好拿就回退 crypto-only 凑数** —— 传统市场为主锚的纪律（见上节）不变。
 
-**数据基线在 main —— 先查再补，别每轮全量重拉**：`market_data/` 里已**预置**核心 US 股票/ETF universe（SPY/QQQ/IWM/DIA + 9 个板块 XL* + AAPL/MSFT/JPM/NVDA/GOOGL/AMZN/META/XOM/JNJ/V + TLT/GLD，2004→今日线，全部过了 `audit_bars`）。你从 main 分支天然继承这份数据：
-1. **取数一律走** `from quant.data.storage.csv_store import CsvBarStore` + `load_bars(sym, start, end, source=..., store=CsvBarStore())`。它**先读 `market_data/` 命中即零网络**，只对缺的标的/区间打网络（增量补头尾段）。
-2. **任务需要基线没有的标的/区间** → load_bars 自动抓取并写进 `market_data/<market>/<kind>/<code>/<tf>/bars.csv`；这些新 CSV **随你的 PR 分支一起走**，PR 合并即扩充 main 的基线。**只新增任务真正用到的，别无脑灌全市场。**
-3. **绝不把 parquet/duckdb 提进 git**（二进制无法 delta 会膨胀；CSV append-only 才 git 友好）。intraday 走 R2，见 BACKLOG 基础设施 TODO。
-4. 刷新基线日线：`uv run python -m scripts.seed_market_data`（或重跑 load_bars 到今天，增量只补新交易日）。
+**数据基线 = 本地 EODHD 缓存(2026-07-11 起 bars 不再进 git)**：日线基线住 gitignored `.baseline_cache/`，按 `config/baseline_universe.yaml`（核心 US 股票/ETF ~90 名，2004→今）由 `quant.data.provision.ensure_remote_baseline()` 从 EODHD 增量供给（`EODHD_API_KEY` 已在 fornax/.env）。用法：
+1. **取数一律走** `from quant.data.storage.csv_store import CsvBarStore` + `load_bars(sym, start, end, source=..., store=CsvBarStore())`。CsvBarStore 默认 root 即缓存，**先读缓存命中即零网络**，只对缺的标的/区间打网络（增量补头尾段）。
+2. **任务需要基线没有的标的/区间** → load_bars 自动抓取并写进缓存（本地累积，不进 git）。**要把新标的固化进共享基线 = 把 `{code, start}` 加进 `config/baseline_universe.yaml` 随 PR 走**——篮子定义在 config，数据不在 git。
+3. **绝不把 bars/parquet/duckdb 提进 git**。intraday 走 R2，见 BACKLOG 基础设施 TODO。
+4. 刷新基线日线：`ensure_remote_baseline()`（周一快照,同周重跑零请求）或重跑 load_bars 到今天。
 
 **横截面股票因子必须用去偏差 universe（否则 survivorship 直接判废）**：任何给股票排序赌价差的策略（BAB / 残差动量 / 52周高点 / 横截面反转）**不许用当前指数名单套到历史** —— 那会漏掉所有破产/退市的死票（雷曼、SVB…），"输家"那一头全是事后幸存者，结论作废。用 `from quant.data.universe import sp500_close_panel`：它读 point-in-time 成分股（`market_data/reference/sp500_constituents.csv`，含已剔除的票），按每天**实际**成分掩码，跌出指数自动清仓（非成员置 NaN）。成员价格按需 `load_bars` 拉（~1200 票不进 git）；拿不到的破产票进 `missing`，退出日用保守亏损标记并在 note 里说明数量。`audit_universe` 的 survivorship WARN 在这个 universe 上应消失（有票会中途终止）。
 ========== 选题库（仅当 BACKLOG TODO 用尽时回退） ==========

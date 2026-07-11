@@ -24,8 +24,9 @@ def test_symbols_carry_coverage_dates() -> None:
     resp = _client().get("/api/data/symbols", params={"dataset": "bars", "q": "us.stock.AAPL"})
 
     entry = resp.json()["symbols"][0]
-    assert entry["start"] and entry["start"] < "2011-01-01"  # baseline reaches back to 2004
-    assert entry["end"] and entry["end"] > "2025-01-01"
+    # the synthetic baseline spans 2018-01-02 -> 2021-06-30 (tests/conftest.py)
+    assert entry["start"] and entry["start"].startswith("2018-01")
+    assert entry["end"] and entry["end"] > entry["start"]
 
 
 def test_symbols_respects_limit() -> None:

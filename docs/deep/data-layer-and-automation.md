@@ -50,7 +50,7 @@ panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vw
 (此前 US 的 PIT 掩码曾被内联在 sweep 脚本里 = 架构味道,已归位到 L2。)
 
 **全路径统一到同一 L2 处理**(2026-07):不止 sweep,dashboard 与 CLI 的离线基线也走同一 clean 处理——
-`quant.data.baseline.load_us_stock_panels(clean=True)`(默认)对 committed 基线套 `clean_panel`,
+`quant.data.baseline.load_us_stock_panels(clean=True)`(默认)对基线缓存套 `clean_panel`,
 把它定性为**L2-一致的固定篮子**(committed 是策展的固定名单、无成分概念,故无 PIT 掩码,同 FX/crypto 分支;
 实测真实基线为 no-op,因 MO 已修)。`run_experiment` 本身信号无关(吃 `{"close": ...}` bundle),
 所以"研究路径统一"= 面板构建收口到 `ohlcv_panels` / `load_us_stock_panels` 这一个 seam,三处
@@ -88,10 +88,11 @@ panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vw
 
 ### 跨源对账(独立第二源根治污染)
 
-`scripts/reconcile_eodhd_yahoo.py` 用 EODHD 作 Yahoo 的**真独立第二源**对账全基线(~90 credits/轮):
-统一拆股基准后 **71 ok / 10 warn / 9 fail**。MO 的 spinoff 污染被独立源正式抓到(corr 0.82、
-divergent 含两个分拆日),已用 `scripts/fix_spinoff_baseline.py`(从 EODHD adjusted 推导修正因子、
-OHLC 同步缩放、幂等)修复基线,修后 corr 0.9999。检测能力已用双源录制 fixture 钉进回归测试
+历史上用 EODHD 作 Yahoo 的**真独立第二源**对账过全基线(~90 credits/轮,统一拆股基准后
+71 ok / 10 warn / 9 fail):MO 的 spinoff 污染被独立源正式抓到并修复;2026-07-11 迁移对账又抓到
+RTX 分拆日 ~6.2% 幻影亏损。这些发现最终促成 bars 基线**退役 git 提交、直接以 EODHD
+`adjusted_close`(拆股+分红+分拆全复权)为唯一源**(`quant.data.provision`,对账脚本随迁移退役,
+数字冻结在 `docs/changelog.md`)。检测能力已用双源录制 fixture 钉进回归测试
 (`tests/test_source_swap_equivalence.py`)。
 
 ## 四、alpha 自动化流水线:从数据到分阶段报告

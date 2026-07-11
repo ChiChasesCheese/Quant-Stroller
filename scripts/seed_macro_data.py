@@ -1,6 +1,6 @@
 """Seed / refresh the committed macro baseline under ``market_data/macro/``.
 
-Like ``scripts.seed_market_data`` for bars, this is the macro dataset every agent
+This is the macro dataset every agent
 inherits from ``main``: research reads it first via ``load_macro`` and only hits
 the network for ranges a task actually needs. Re-running is incremental (only the
 head/tail gap is fetched). Source is EODHD primary with a free Yahoo fallback.

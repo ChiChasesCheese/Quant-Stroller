@@ -35,7 +35,7 @@ class _EmptyStore:
         return []
 
 
-def test_dashboard_renders_every_tab() -> None:
+def test_dashboard_renders_every_tab(synthetic_baseline_cache: object) -> None:
     with (
         patch("quant.data.baseline.load_us_stock_panels", return_value=_fake_panels()),
         patch("quant.data.storage.duckdb_store.DuckDBStore", _EmptyStore),
@@ -47,7 +47,7 @@ def test_dashboard_renders_every_tab() -> None:
     metric_labels = {m.label for m in at.metric}
     assert "因子 PnL 占比" in metric_labels
     assert "年化单边换手" in metric_labels
-    # with DuckDB empty the market tab falls back to the committed baseline (a real symbol
+    # with DuckDB empty the market tab falls back to the baseline cache (a real symbol
     # picker renders instead of the old "no data" dead end) — this is the prod behavior.
     assert len(at.selectbox) >= 1
     assert any(str(v).startswith("us.stock.") for v in at.selectbox[0].options[:3])

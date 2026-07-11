@@ -2,8 +2,9 @@
 
 Tabs: 行情与回测(DuckDB + NautilusEngine)· 因子风险实验室(F1/F3/F4/F5)· 信号集成与优化器
 (F2 + constrained optimizer)· 研究记分板(experiment ledger)· 宏观(committed macro layer)·
-研究结论(the honest record). All research tabs run OFFLINE on the committed ``market_data/``
-baseline; every number comes from the tested pure layer :mod:`quant.reports`.
+研究结论(the honest record). All research tabs run OFFLINE on the local bars-baseline
+cache (provision once via quant.data.provision); every number comes from the tested pure
+layer :mod:`quant.reports`.
 
 Run:
   uv run streamlit run src/quant/app/dashboard.py
@@ -20,7 +21,7 @@ st.set_page_config(page_title="quant", layout="wide")
 st.title("Quant 研究面板")
 
 
-@st.cache_data(show_spinner="加载 committed 基线(market_data/,零网络)…")
+@st.cache_data(show_spinner="加载基线缓存(.baseline_cache/,零网络)…")
 def _baseline() -> dict[str, pd.DataFrame]:
     from quant.data.baseline import load_us_stock_panels
 
@@ -75,7 +76,7 @@ with tab_market:
     symbols = store.symbols()
     use_duckdb = bool(symbols)
     if not use_duckdb:
-        # cloud / fresh checkout: fall back to the committed daily baseline in the repo.
+        # no DuckDB yet: fall back to the provisioned daily baseline cache.
         _cstore = CsvBarStore()
         _stock_dir = _Path(_cstore.root) / "us" / "stock"
         if _stock_dir.is_dir():
@@ -83,13 +84,14 @@ with tab_market:
 
     if not symbols:
         st.info(
-            "本地 DuckDB 和 committed 基线都没有数据。先跑 "
+            "本地 DuckDB 和基线缓存都没有数据。先配 EODHD_API_KEY 供给基线缓存"
+            "(quant.data.provision),或跑 "
             "`uv run quant ingest -s us.stock.AAPL --start 2023-01-01`。"
         )
     else:
         if not use_duckdb:
             st.caption(
-                "数据源:committed 基线(`market_data/`,美股日线 2004→,随仓库发布)。"
+                "数据源:基线缓存(`.baseline_cache/`,美股日线 2004→,EODHD 供给)。"
                 "本地 ingest 到 DuckDB 后会优先显示 DuckDB。"
             )
         c1, c2, c3 = st.columns(3)
@@ -176,12 +178,12 @@ with tab_market:
 
     st.divider()
     st.markdown(
-        "**数据健康(L1→L2 质量审计)**:对 committed 基线逐 symbol 跑完整"
+        "**数据健康(L1→L2 质量审计)**:对基线缓存逐 symbol 跑完整"
         " `audit_bars` + schema/scale 漂移检查(MO spinoff 类污染就是这类审计逮到的)。"
     )
-    if st.button("跑数据健康审计(committed 基线,零网络)"):
+    if st.button("跑数据健康审计(基线缓存,零网络)"):
 
-        @st.cache_data(show_spinner="逐 symbol 审计 committed 基线 …")
+        @st.cache_data(show_spinner="逐 symbol 审计基线缓存 …")
         def _health() -> pd.DataFrame:
             from quant.reports import data_health_table
 
@@ -198,8 +200,8 @@ with tab_market:
 # ---------------------------------------------------------- 因子风险实验室
 with tab_factor:
     st.markdown(
-        "**F1 风险模型 → 中性化 → F3 归因 → F4 容量/衰减 → F5 瞬态因子**,跑在 committed"
-        " us.stock 基线上(零网络)。CLI 等价:`uv run quant factor-report`。"
+        "**F1 风险模型 → 中性化 → F3 归因 → F4 容量/衰减 → F5 瞬态因子**,跑在"
+        " us.stock 基线缓存上(零网络)。CLI 等价:`uv run quant factor-report`。"
     )
     c1, c2 = st.columns(2)
     with c1:
