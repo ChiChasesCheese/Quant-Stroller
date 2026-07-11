@@ -25,6 +25,21 @@ class _BuyHold(Strategy):
         return Signal(long_entries=entries, long_exits=exits)
 
 
+class _EntryExit(Strategy):
+    name = "entryexit"
+
+    def __init__(self, entry_i: int, exit_i: int) -> None:
+        self.entry_i = entry_i
+        self.exit_i = exit_i
+
+    def signals(self, bars: pd.DataFrame) -> Signal:
+        entries = pd.Series(False, index=bars.index)
+        entries.iloc[self.entry_i] = True
+        exits = pd.Series(False, index=bars.index)
+        exits.iloc[self.exit_i] = True
+        return Signal(long_entries=entries, long_exits=exits)
+
+
 def _rising_bars(n: int = 30, lo: float = 40000.0, hi: float = 44000.0) -> pd.DataFrame:
     idx = pd.date_range("2024-01-01", periods=n, freq="1min", tz="UTC")
     px = np.linspace(lo, hi, n)
@@ -91,6 +106,43 @@ def test_commission_bps_magnitude_matches_notional() -> None:
     drag50 = free.equity.iloc[-1] - c50.equity.iloc[-1]
     drag100 = free.equity.iloc[-1] - c100.equity.iloc[-1]
     assert drag100 == pytest.approx(2 * drag50, rel=0.05)
+
+
+def test_buy_hold_has_no_completed_trades() -> None:
+    # one fill only (the entry) -> no round trip realized yet, so trade_stats should read
+    # as "no trades" rather than fabricating a phantom close.
+    res = NautilusEngine().run(_rising_bars(), _BuyHold(), periods_per_year=252)
+    assert res.trades is not None
+    assert res.trades.empty
+
+
+def test_round_trip_produces_one_trade_matching_trade_stats_schema() -> None:
+    from quant.backtest.trades import trade_stats
+
+    bars = _rising_bars()
+    res = NautilusEngine().run(
+        bars, _EntryExit(2, 15), symbol="us.stock.AAPL", periods_per_year=252
+    )
+    assert res.trades is not None
+    assert len(res.trades) == 1
+    t = res.trades.iloc[0]
+    assert t["ticker"] == "us.stock.AAPL"
+    assert t["direction"] == 1
+    assert t["pnl"] > 0.0  # bought low, sold high on a rising series
+    assert t["entry_date"] < t["exit_date"]
+    assert t["bars"] == 15 - 2 + 1
+
+    stats = trade_stats(res.trades)  # the SAME trade_stats VectorEngine's harness uses
+    assert stats["n_trades"] == 1.0
+    assert stats["win_rate"] == 1.0
+    assert stats["expectancy"] == pytest.approx(t["pnl"])
+
+
+def test_commission_lowers_realized_trade_pnl() -> None:
+    bars = _rising_bars()
+    free = NautilusEngine(commission_bps=0.0).run(bars, _EntryExit(2, 15), periods_per_year=252)
+    charged = NautilusEngine(commission_bps=50.0).run(bars, _EntryExit(2, 15), periods_per_year=252)
+    assert charged.trades.iloc[0]["pnl"] < free.trades.iloc[0]["pnl"]
 
 
 def test_instrument_for_cn_stock_with_exchange_suffix() -> None:

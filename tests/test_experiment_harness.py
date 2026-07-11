@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.experiment.harness import ExperimentResult, run_experiment
 
@@ -76,6 +77,29 @@ def test_harness_exposes_trade_stats_from_oos_weights(tmp_path) -> None:  # type
     assert 0.0 <= stats["win_rate"] <= 1.0
     # gates/verdict are unchanged by the added derivation
     assert res.detail["max_dd"] <= 0.0
+
+
+def test_harness_writes_trade_stats_into_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import quant.experiment.ledger as ledger
+
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    row = ledger.load_ledger(tmp_path).iloc[0]
+    stats = res.detail["trades"]
+    for key, value in stats.items():
+        col = f"trade_{key}"
+        assert col in row.index
+        if value in (float("inf"), float("-inf")):
+            assert row[col] == value
+        else:
+            assert row[col] == pytest.approx(value)
 
 
 def test_harness_rejects_lookahead(tmp_path) -> None:  # type: ignore[no-untyped-def]

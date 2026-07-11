@@ -261,6 +261,11 @@ def run_experiment(
             "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
             **{f"gate_{g.name}": g.severity.value for g in gates},
             **risk_ledger,
+            # freqtrade-comparison A7: trade_summary was already computed (line above) and
+            # exposed via detail["trades"], but never reached cross-run memory — so the
+            # ledger couldn't be filtered/sorted by win rate or profit factor. Schema-tolerant
+            # (union_by_name in ledger.load_ledger), so pre-existing rows just read NULL here.
+            **{f"trade_{k}": v for k, v in trade_summary.items()},
         },
         root=ledger_root,
     )
