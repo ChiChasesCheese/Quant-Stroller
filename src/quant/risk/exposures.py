@@ -128,7 +128,7 @@ def style_exposures(
 
 
 def sector_dummies(
-    sector_map: dict[str, str],
+    sector_map: Mapping[str, str],
     index: pd.Index,
     columns: pd.Index,
 ) -> dict[str, pd.DataFrame]:
