@@ -23,5 +23,5 @@
 
 ## Scout 洞见线索
 
-- [ ] **前置风控网关三查 + 消息速率 throttle**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):RiskManager 仅 blacklist+gross(只查 BUY);补 fat-finger 价格带、下单速率限制、出门持仓限额,全部位于 BrokerRouter 之前,paper/live 同路径——agent 自治下单的唯一硬杀开关(Kirilenko:algo gone wild)
+- [ ] **前置风控网关三查 + 消息速率 throttle**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):RiskManager 仅 blacklist+gross(只查 BUY);补 fat-finger 价格带、下单速率限制、出门持仓限额,全部位于 BrokerRouter 之前,paper/live 同路径——agent 自治下单的唯一硬杀开关(Kirilenko:algo gone wild)。验收(2026-07-11 补):①带 limit_price 的单偏离 mark 超带宽即拒,MARKET 单不受价格带影响;②滚动窗口内审批通过单数超上限即拒,窗口滑出后恢复;③单票 resulting 持仓占 equity 超限即拒,风险减仓单豁免,SELL 翻空超限同样拒(堵现有 BUY-only 旁路);④三查参数默认关闭,存量行为逐位不变(全量回归绿);⑤LiveEngine 同一 `RiskManager.check` 路径生效(paper/live 同路)。非目标:venue 侧限额同步、订单状态机(deployment 另票)、A股涨跌停带(属 MarketStructure)。(claimed-by: resolve-ticket-dogfood session 2026-07-11)
 - [ ] **危机成本压力档:cost × macro_risk_state 联动重估 promoted book**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):做市商危机行为=点差 3-30× 或撤单,静态 conservative 档接不住;用严格因果的 macro_risk_state 做点差乘数(1×/3×/10×,参数事前定死),对 promoted book 出危机成本压力报表——是报表不是闸门
