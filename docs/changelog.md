@@ -28,6 +28,31 @@
   同一套纪律。`docs/for-agents.md` 的"硬性交付"改为指向机器闸("CI 会红"替代"你应该")。
   设计:`docs/superpowers/specs/2026-07-11-docsgov-design.md`。
 
+---
+
+## 2026-07-11 · ledger 交易质量列(A7)+ NautilusEngine 真实成交同款 trade_stats + Edge 式期望值定仓
+
+**新增**
+
+- **ledger 新增 `trade_*` 列**(`experiment/harness.py`):每次 `run_experiment` 早就算好的
+  `trade_stats`(win_rate / profit_factor / expectancy / n_trades / avg_bars / best / worst)
+  现在写进 ledger row,跨运行记忆(scoreboard / `family_history`)可以按交易质量维度回看历史
+  实验了。schema-tolerant(`union_by_name`),历史行不受影响。详见
+  [freqtrade 全架构对照 §17 A7](architecture/freqtrade-full-comparison.md)。
+- **`NautilusEngine` 挂上同款交易质量指标**(`backtest/nautilus_engine.py`):`run()` 现在从
+  真实成交(fills)配对出逐笔清单(`_trades_from_fills`),挂在 `BacktestResult.trades` 上——
+  和向量化引擎共用同一个 `trade_stats()`,但读到的是真实成交价/真实手续费,而不是权重段的会
+  计近似。e2e 执行真实性闸门第一次也能出 freqtrade 式的胜率/盈亏比读数。
+- **`portfolio.construction.expectancy_weight`**(freqtrade `edge` 式仓位缩放):按每只标的
+  自己因果计算的滚动 win_rate/risk_reward 边际缩放原始信号权重的**幅度**(不碰方向);收盘交
+  易数不够的标的缩到 `floor`。作为 `run_experiment(construct=...)` 的可选适配器。详见
+  [freqtrade 全架构对照 §12](architecture/freqtrade-full-comparison.md)。
+
+这三条关掉了 freqtrade 全架构对照页"档 A"清单的最后一项(A7)和 B5 剩余的 Edge 适配器——档 A
+至此全部落地,剩下的都是走向实盘才需要的档 B 细节。
+
+---
+
 ## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 最近文档更新页(grid cards)
 
 **新增**
