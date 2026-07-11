@@ -11,6 +11,7 @@ windows. A market yaml without a ``risk:`` block falls back to the historical
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import pandas as pd
@@ -44,6 +45,8 @@ def market_exposures(
     close: pd.DataFrame,
     *,
     volume: pd.DataFrame | None = None,
+    shares_outstanding: pd.Series | Mapping[str, float] | None = None,
+    sector_map: Mapping[str, str] | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Build the F1 style exposures with the named market's configured windows.
 
@@ -52,10 +55,19 @@ def market_exposures(
             :func:`market_config` to ``config/markets/<market>.yaml``.
         close: ``(dates x names)`` adjusted close panel.
         volume: optional ``(dates x names)`` share volume; enables the ``liquidity`` factor.
+        shares_outstanding: optional per-name share count (index/keys = ``close`` columns); when
+            given, adds the ``size`` factor (z-scored ``ln(market cap)``). Source it via
+            :func:`quant.data.reference.us_static_reference` for US.
+        sector_map: optional ``{ticker: sector}`` map; when given, appends one-hot ``sector_<s>``
+            industry exposures. Both are **additive** — a market's ``style_factors`` whitelist
+            filters only the price/vol *spreads*, never ``size`` / ``market`` / ``sector_*``.
 
     Returns:
-        ``{factor: (dates x names)}`` exposures, restricted to the yaml ``style_factors``
-        list when present (plus the ``market`` intercept when ``market_intercept`` is on).
+        ``{factor: (dates x names)}`` exposures: the market's configured style spreads, plus the
+        ``market`` intercept when ``market_intercept`` is on, plus ``size`` when
+        ``shares_outstanding`` is given and one ``sector_<s>`` panel per sector when ``sector_map``
+        is given. Without the two optional args the output is byte-identical to before (backward
+        compatible).
     """
     cfg = risk_config(market)
 
@@ -63,6 +75,8 @@ def market_exposures(
         return int(cfg.get(key, _DEFAULT_WINDOWS[key]))
 
     intercept = bool(cfg.get("market_intercept", False))
+    want_size = shares_outstanding is not None
+    want_sector = sector_map is not None
     exposures = style_exposures(
         close,
         volume=volume,
@@ -73,9 +87,23 @@ def market_exposures(
         beta_window=window("beta_window"),
         liquidity_window=window("liquidity_window"),
         market_intercept=intercept,
+        size=want_size,
+        shares_outstanding=shares_outstanding,
+        sector=want_sector,
+        sector_map=sector_map,
     )
     wanted = cfg.get("style_factors")
     if wanted is not None:
-        keep = {str(f) for f in wanted} | ({"market"} if intercept else set())
-        exposures = {name: panel for name, panel in exposures.items() if name in keep}
+        keep = {str(f) for f in wanted}
+
+        def _keep(name: str) -> bool:
+            # style whitelist gates only the price/vol spreads; level/data-driven factors ride along
+            return (
+                name in keep
+                or (intercept and name == "market")
+                or (want_size and name == "size")
+                or (want_sector and name.startswith("sector_"))
+            )
+
+        exposures = {name: panel for name, panel in exposures.items() if _keep(name)}
     return exposures
