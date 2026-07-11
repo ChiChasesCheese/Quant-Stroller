@@ -49,8 +49,10 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **Term-structure-gated short-vol carry / `vol_carry_ts`（2026-07-11，`research/rejected/vol_carry_ts.md`，分支 `claude/stoic-carson-46wd2y`）** —— Simon-Campasano 2014：VIX3M/VIX>1（contango）+ VIX<vix_max 时长成合成 constant-30d 短波动指数（线性插值 VIX/VIX3M 建 F(τ=30) → −pct_change，底部 clip 到 −0.95；等价 XIV/SVXY 的 −1x/−0.5x 合成腿）。**6 个 cells × 10bps + 20bps 压力测 + buy-hold + per-fold + 相关性 —— 6/6 REJECT**：headline `s1.00_v25` Sharpe **−1.22**、worst fold **−2.13**、mean **−1.63**；buy-hold vehicle 本身 Sharpe −0.49 且 **MaxDD −100%**（合成短波动腿在样本内实测终局 → XIV 现象再证）；covid_2020 −12% 到 −47%、**hike_2022 −49% 到 −76%**；成本 10→20bps Sharpe 只从 −1.59 到 −1.61（**病灶是策略本身，不是成本** —— gross 就负）；与已 PASS 的 `vrp_timing` OOS corr = **+0.50**（>0.4 阈值，连 criterion (I.2) 分散器都不合格）。样本 2009-09-18→2026-07-10（VIX3M 起点约束，2008 未观测，honestly reported n/a）。**结论：VIX 期限结构信息在本仓库仍然是波动/sizing 定律，不是方向性 alpha 收益源** —— `vrp_term_structure` PASS 是因为它退化为 flat 型 de-risk overlay（edge=降 DD）；把同一信号翻转成"主动持短波动腿"就把它转回方向性暴露并吃到相应尾部分布。重启条件明确：①动态止损/回撤锁（不是本条测过的静态 vix_max 20/25）②真 VIX 期货曲线数据 ③加 VRP 过滤 —— 三条今天都不在 stack。scout hints 里"VIX 期限结构 vol-carry（vol_carry_ts family）"条目按本判决落 REJECTED。代码 `src/quant/alpha/vol_carry.py` + `src/quant/strategy/vol_carry_ts.py` + 19 个测试全绿留档。ledger family=`vol_carry_ts` 7 行 REJECT（6 cells + 1 2x cost stress）。
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-11（vol_carry_ts REJECT 追加）。_
 
 ---
