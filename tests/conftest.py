@@ -83,7 +83,9 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers",
         "baseline_data: reads the research bars baseline (the vendor-provisioned local "
         "cache — the only tests allowed to touch the network, and only to provision "
-        "that cache when EODHD_API_KEY is set; skipped without the key)",
+        "that cache when EODHD_API_KEY is set; skipped without the key). Keep these in "
+        "tests/test_cli.py: the lean CI baseline-remote job scopes collection there "
+        "(no web/app extras) and fails loudly if the marker matches nothing.",
     )
 
 

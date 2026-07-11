@@ -112,11 +112,16 @@ jobs:
           restore-keys: |
             baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-
 
+      # This job installs only dev/backtest/nautilus (lean — no web/app/ta), so a
+      # full-tree collect would ImportError on tests/web (fastapi) etc. Scope to the
+      # file that holds every baseline_data test. --exitfirst-safe: if the marker
+      # matches 0 tests here (someone moved them out of test_cli.py), pytest exits 5
+      # and the job fails loudly rather than silently provisioning-but-testing-nothing.
       - name: Remote-baseline e2e tests
         if: steps.key.outputs.have == 'true'
         env:
           EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
-        run: uv run pytest -q -m baseline_data
+        run: uv run pytest tests/test_cli.py -q -m baseline_data
 
   strategy-ledger-reminder:
     name: strategy PR ledger reminder (advisory, never blocks)
