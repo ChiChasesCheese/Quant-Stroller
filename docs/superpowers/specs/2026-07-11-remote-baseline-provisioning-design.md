@@ -53,3 +53,13 @@
 - 不删 `market_data/`、不改默认模式——零 key 环境(含当前 CI)行为不变。
 - 不迁 golden e2e 冻结 fixture(其存在意义就是钉死数据以分离"数据变"与"逻辑变")。
 - 合成数据的 hermetic 单元测试(占测试面 >95%)与网络永久绝缘,不在本设计范围内。
+
+## 后记:激活与收官(2026-07-11 当日,key 到手后)
+
+清单 1-3 已执行:首跑供给 90 名/32MB 全绿;对账闸(临时脚本,随迁移退役)判定
+69/90 纯分红约定差(旧基线只复权拆股)+ 零星坏 tick,并抓到 committed 侧 RTX
+2020-04-03 分拆日 ~6.2% 幻影污染——**remote 侧更正确**;repo secret 由用户配置。
+决策点 4 用户裁定:**默认 remote、`market_data/` bars 删除**。随之「明确不做的」
+第一条作废并反转执行:`QUANT_DATA_MODE` 开关整体删除(seam 完成使命,缓存成为唯一
+bars 基线),`CsvBarStore()` 默认 root 改为缓存,`market_data/` 只余 macro/reference/
+sentiment 非 bars 层。终态见 `docs/changelog.md` 2026-07-11「迁移收官」条。

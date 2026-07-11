@@ -25,9 +25,30 @@ def test_catalog_lists_all_registered_datasets() -> None:
     } <= ids
 
 
-def test_committed_baseline_datasets_are_available_here() -> None:
+def test_bars_available_on_a_provisioned_root(monkeypatch, tmp_path) -> None:
+    # hermetic: seed one symbol into a tmp store — the catalog must report bars
+    # available wherever the resolved baseline cache actually holds data
+    import pandas as pd
+
+    from quant.core.symbols import Symbol
+    from quant.data.storage.csv_store import CsvBarStore
+    from quant.web import datasets
+
+    store = CsvBarStore(root=tmp_path)
+    ts = pd.date_range("2024-01-01", periods=5, freq="B", tz="UTC")
+    store.write_bars(
+        Symbol.parse("us.stock.ZZZ"),
+        "1d",
+        pd.DataFrame({"ts": ts, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}),
+    )
+    monkeypatch.setattr(datasets, "_bar_store", lambda: CsvBarStore(root=tmp_path))
     ds = _datasets()
     assert ds["bars"]["available"] is True
+
+
+def test_committed_macro_dataset_is_available_here() -> None:
+    # macro stays git-committed (market_data/macro) — available on a fresh checkout
+    ds = _datasets()
     assert ds["macro"]["available"] is True
 
 

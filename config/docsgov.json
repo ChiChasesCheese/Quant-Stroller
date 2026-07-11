@@ -1,127 +1,128 @@
 {
- "_comment": "docsgov 配置:refs=引用存在性硬闸 / ideas=family→讲解页硬闸(null=存量 grandfather,新 family 必须登记) / freshness=现状页 review 时限。见 src/quant/docsgov/。",
- "refs": {
-  "doc_globs": [
-   "docs/**/*.md",
-   "CLAUDE.md",
-   "README.md",
-   "CONTEXT.md",
-   "market_data/README.md",
-   "research/README.md"
-  ],
-  "exempt": [
-   "docs/changelog.md",
-   "docs/diary/",
-   "docs/adr/",
-   "docs/superpowers/",
-   "docs/ideas/_template.md",
-   "docs/work-in-flight.md"
-  ],
-  "allow": []
- },
- "ideas": {
-  "pages": {
-   "bab": "docs/ideas/betting-against-beta.md",
-   "bb_reversion_gated": null,
-   "bond_carry": null,
-   "capstone": null,
-   "capstone_best": null,
-   "clv_reversal_CS": null,
-   "clv_reversal_TAQ": null,
-   "clv_reversal_flat": null,
-   "clv_reversal_realistic": null,
-   "country_value": null,
-   "crypto_xs_momentum": null,
-   "dc_crypto": null,
-   "dc_crypto_single": null,
-   "dc_equity": null,
-   "dc_fx": null,
-   "eq_mom": null,
-   "fx_carry": null,
-   "fx_momentum": null,
-   "fx_value": "docs/ideas/fx-value.md",
-   "fx_value_carry": null,
-   "fx_value_em": null,
-   "fx_value_forward_oos": null,
-   "fx_value_full": null,
-   "high52w": "docs/ideas/high52w.md",
-   "high52w_timing": null,
-   "illiquidity_costaware": null,
-   "intraday_reversal_CS": null,
-   "intraday_reversal_TAQ": null,
-   "intraday_reversal_costaware": null,
-   "intraday_reversal_flat": null,
-   "intraday_reversal_realistic": null,
-   "intraday_smoke": null,
-   "macro_overlay": null,
-   "macro_vol_target": null,
-   "macro_vol_target_SPX": null,
-   "macro_vol_target_momentum": null,
-   "model_ic_combine": null,
-   "multiasset_tsmom": null,
-   "mvt_mom": null,
-   "ohlcv_composite": null,
-   "ohlcv_fitted_composite": null,
-   "ohlcv_microstructure": null,
-   "overnight_anom_ts_etf": null,
-   "overnight_momentum": null,
-   "pipeline_riskwire_smoke": null,
-   "quality_roe": null,
-   "quality_roe_broad": null,
-   "quality_roe_smallcap": null,
-   "residual_momentum": "docs/ideas/residual-momentum.md",
-   "risk_parity": null,
-   "sue_pead": null,
-   "sue_pead_broad": null,
-   "trend_decay_horizon": null,
-   "vault_illiq_momentum_21_126": null,
-   "vault_qlib_expr": null,
-   "vault_ta_momentum": null,
-   "vault_ta_trend": null,
-   "vault_ta_volatility": null,
-   "vault_ta_volume": null,
-   "vault_tsfresh": null,
-   "vault_variance_ratio_multi_memory": null,
-   "vault_xs_trend_10d_demise": null,
-   "vrp_multihorizon_realvol": null,
-   "vrp_timing": null,
-   "xs_momentum": null,
-   "xs_momentum_vt": null,
-   "xs_reversal": null
+  "_comment": "docsgov 配置:refs=引用存在性硬闸 / ideas=family→讲解页硬闸(null=存量 grandfather,新 family 必须登记) / freshness=现状页 review 时限。见 src/quant/docsgov/。",
+  "refs": {
+    "doc_globs": [
+      "docs/**/*.md",
+      "CLAUDE.md",
+      "README.md",
+      "CONTEXT.md",
+      "market_data/README.md",
+      "research/README.md",
+      "AGENTS.md"
+    ],
+    "exempt": [
+      "docs/changelog.md",
+      "docs/diary/",
+      "docs/adr/",
+      "docs/superpowers/",
+      "docs/ideas/_template.md",
+      "docs/work-in-flight.md"
+    ],
+    "allow": []
+  },
+  "ideas": {
+    "pages": {
+      "bab": "docs/ideas/betting-against-beta.md",
+      "bb_reversion_gated": null,
+      "bond_carry": null,
+      "capstone": null,
+      "capstone_best": null,
+      "clv_reversal_CS": null,
+      "clv_reversal_TAQ": null,
+      "clv_reversal_flat": null,
+      "clv_reversal_realistic": null,
+      "country_value": null,
+      "crypto_xs_momentum": null,
+      "dc_crypto": null,
+      "dc_crypto_single": null,
+      "dc_equity": null,
+      "dc_fx": null,
+      "eq_mom": null,
+      "fx_carry": null,
+      "fx_momentum": null,
+      "fx_value": "docs/ideas/fx-value.md",
+      "fx_value_carry": null,
+      "fx_value_em": null,
+      "fx_value_forward_oos": null,
+      "fx_value_full": null,
+      "high52w": "docs/ideas/high52w.md",
+      "high52w_timing": null,
+      "illiquidity_costaware": null,
+      "intraday_reversal_CS": null,
+      "intraday_reversal_TAQ": null,
+      "intraday_reversal_costaware": null,
+      "intraday_reversal_flat": null,
+      "intraday_reversal_realistic": null,
+      "intraday_smoke": null,
+      "macro_overlay": null,
+      "macro_vol_target": null,
+      "macro_vol_target_SPX": null,
+      "macro_vol_target_momentum": null,
+      "model_ic_combine": null,
+      "multiasset_tsmom": null,
+      "mvt_mom": null,
+      "ohlcv_composite": null,
+      "ohlcv_fitted_composite": null,
+      "ohlcv_microstructure": null,
+      "overnight_anom_ts_etf": null,
+      "overnight_momentum": null,
+      "pipeline_riskwire_smoke": null,
+      "quality_roe": null,
+      "quality_roe_broad": null,
+      "quality_roe_smallcap": null,
+      "residual_momentum": "docs/ideas/residual-momentum.md",
+      "risk_parity": null,
+      "sue_pead": null,
+      "sue_pead_broad": null,
+      "trend_decay_horizon": null,
+      "vault_illiq_momentum_21_126": null,
+      "vault_qlib_expr": null,
+      "vault_ta_momentum": null,
+      "vault_ta_trend": null,
+      "vault_ta_volatility": null,
+      "vault_ta_volume": null,
+      "vault_tsfresh": null,
+      "vault_variance_ratio_multi_memory": null,
+      "vault_xs_trend_10d_demise": null,
+      "vrp_multihorizon_realvol": null,
+      "vrp_timing": null,
+      "xs_momentum": null,
+      "xs_momentum_vt": null,
+      "xs_reversal": null
+    }
+  },
+  "freshness": {
+    "pages": [
+      {
+        "path": "docs/for-agents.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 45
+      },
+      {
+        "path": "docs/reference/capabilities.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 45
+      },
+      {
+        "path": "docs/architecture/module-graph.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 60
+      },
+      {
+        "path": "docs/deep/data-layer-and-automation.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 60
+      },
+      {
+        "path": "CLAUDE.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 45
+      },
+      {
+        "path": "README.md",
+        "last_reviewed": "2026-07-11",
+        "window_days": 90
+      }
+    ]
   }
- },
- "freshness": {
-  "pages": [
-   {
-    "path": "docs/for-agents.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 45
-   },
-   {
-    "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 45
-   },
-   {
-    "path": "docs/architecture/module-graph.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 60
-   },
-   {
-    "path": "docs/deep/data-layer-and-automation.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 60
-   },
-   {
-    "path": "CLAUDE.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 45
-   },
-   {
-    "path": "README.md",
-    "last_reviewed": "2026-07-11",
-    "window_days": 90
-   }
-  ]
- }
 }

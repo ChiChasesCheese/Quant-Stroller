@@ -4,7 +4,7 @@
 
 ## 你的铁律(违反 = 工作作废)
 
-1. **取数走 `load_bars`,绝不裸抓**。缓存优先,只补缺口。基线数据已在 `market_data/`,你从 main 继承。
+1. **取数走 `load_bars`,绝不裸抓**。缓存优先,只补缺口。bars 基线住 gitignored `.baseline_cache/`(EODHD 唯一源,`quant.data.provision` 供给,篮子定义在 `config/baseline_universe.yaml`);macro/reference 仍从 main 继承(`market_data/`)。
 2. **横截面股票策略必须用 PIT 成分股**(`sp500_close_panel`),绝不用今天的名单跑历史 —— 否则幸存者偏差判废。
 3. **回测前先过数据审计**(`audit_bars` / `audit_universe`),FAIL 级数据判不可用,PR 里贴 JSON 收据。
 4. **严谨实验穿 `run_experiment`**,别自己写一次性 harness 各自 winsorize —— 那是碰运气。框架的闸门是机制,不靠自觉。
@@ -48,7 +48,7 @@
 
 - **`pct_change` 默认前向填充 NaN** → 在掩码面板上跨退市缺口造假收益。永远 `fill_method=None`。
 - **腐坏 tick 制造假 alpha**:一个未复权拆股的 7213× tick 曾凭空造出 +0.67 Sharpe。用框架的 artifact 清洗,别信原始价。
-- **worktree + editable install 的数据泄漏**:本地并行 agent 用 `CsvBarStore()` 默认路径会写进主仓库。生产 cloud 沙箱独立则无此问题。大批量取数用默认 `DuckDBStore`(gitignored),别灌 git。
+- **~~worktree + editable install 的数据泄漏~~(2026-07-11 起不再成立)**:`CsvBarStore()` 默认路径已改为 gitignored 基线缓存(`quant.data.provision`),写数据不会进 git。大批量取数仍建议默认 `DuckDBStore`。
 - **绿灯门**:收工前 `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src`。**整个仓库现在 mypy-strict 0 错 + ruff 0 错**(已硬化),你的改动必须保持它 0 —— 别引入新错误。
 
 ## 跨轮记忆在哪

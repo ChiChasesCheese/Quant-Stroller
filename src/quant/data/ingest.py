@@ -26,7 +26,7 @@ from quant.data.storage.parquet_store import ParquetStore
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
 # Intraday timeframes route to the EODHD intraday source + IntradayStore (parquet,
-# gitignored) rather than the daily EOD/Yahoo path and committed CsvBarStore.
+# gitignored) rather than the daily EOD/Yahoo path and the CsvBarStore baseline cache.
 _INTRADAY_TIMEFRAMES = frozenset({"1m", "5m", "15m", "30m", "1h"})
 
 
@@ -42,7 +42,7 @@ def register_default_sources() -> None:
     can be called lazily on every ``default_source_for`` without surprises.
 
     YahooChartSource (v8 endpoint) over the yfinance lib for ``us.stock``: no 429s and it
-    keys identically to the committed ``market_data/`` baseline, so gap-fills don't mix
+    keys identically to the CsvBarStore baseline cache, so gap-fills don't mix
     vendors into the cache. YFinanceSource stays available as an explicit choice. Crypto
     markets resolve to a CCXTSource on the globally-reachable default exchange; the
     per-call exchange override is applied in :func:`default_source_for`.

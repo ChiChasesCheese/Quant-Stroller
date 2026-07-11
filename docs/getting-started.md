@@ -49,7 +49,7 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 ```
 
 React + FastAPI 六页(行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论)
-+ 数据工作台(Perspective)/K 线(lightweight-charts)/架构页,全部离线跑在 committed 基线上。
++ 数据工作台(Perspective)/K 线(lightweight-charts)/架构页,全部离线跑在本地基线缓存上。
 `uv run streamlit run src/quant/app/dashboard.py` 仍可用,是迁移前的 legacy 备用界面。
 
 ## 命令速查
@@ -57,7 +57,7 @@ React + FastAPI 六页(行情回测与数据健康/因子风险实验室/信号�
 ```bash
 uv run pytest -k ingest              # 关键字过滤
 uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
-uv run python -m scripts.seed_market_data   # 刷新基线日线
+uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
 uv run quant macro                   # 宏观数据目录 + 覆盖
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 ```

@@ -1,9 +1,11 @@
-"""Committed-baseline panel loader — the shared "no network" entry for CLI + dashboard.
+"""Baseline panel loader — the shared "no network once provisioned" entry point.
 
-``market_data/`` carries a committed daily us.stock baseline (~89 names, 2004->present) that
-every agent inherits from ``main``. This module pivots those CSVs into ``(date x ticker)``
-close/open/volume panels so both ``quant factor-report``/``quant experiment`` (CLI) and the
-Streamlit dashboard read the exact same offline data through one function.
+The bars baseline (~90 us.stock names, 2004->present, defined by
+``config/baseline_universe.yaml``) lives in the gitignored vendor cache filled by
+``quant.data.provision.ensure_remote_baseline`` (EODHD, total-return close). This module
+pivots those CSVs into ``(date x ticker)`` close/open/volume panels so ``quant
+factor-report``/``quant experiment`` (CLI), the web reports and the Streamlit dashboard
+all read the exact same local data through one function.
 """
 
 from __future__ import annotations
@@ -20,30 +22,28 @@ if TYPE_CHECKING:
 def load_us_stock_panels(
     root: Path | str | None = None, timeframe: str = "1d", *, clean: bool = True
 ) -> dict[str, pd.DataFrame]:
-    """Assemble full OHLCV panels from the committed CsvBarStore baseline (no network).
+    """Assemble full OHLCV panels from the local CsvBarStore baseline cache (no network).
 
-    Reads every ``us/stock/<code>`` series already persisted under ``market_data/`` and pivots
-    them into ``(date x ticker)`` panels. Only touches committed CSVs — never fetches.
+    Reads every ``us/stock/<code>`` series already persisted under the resolved baseline
+    root and pivots them into ``(date x ticker)`` panels. Never fetches — provision first
+    via ``quant.data.provision.ensure_remote_baseline`` (needs ``EODHD_API_KEY``).
 
     ``clean=True`` (default) applies the same L2 treatment as the lake-backed
     :func:`quant.data.panel.ohlcv_panels` — :func:`quant.data.artifacts.clean_panel` drops
     garbage-feed tickers and NaNs impossible ticks, coherently across O/H/L/V — so the
-    offline dashboard/CLI baseline is L2-consistent with the research path. The committed
-    baseline is a fixed curated basket (no index membership), so there is no PIT mask, like
-    the FX/crypto L2 branch. ``clean=False`` returns the raw pivoted basket.
+    dashboard/CLI baseline is L2-consistent with the research path. The baseline is a
+    fixed curated basket (no index membership), so there is no PIT mask, like the
+    FX/crypto L2 branch. ``clean=False`` returns the raw pivoted basket.
 
     Raises:
-        FileNotFoundError: when no committed bars exist under the store root.
+        FileNotFoundError: when no bars exist under the store root (unprovisioned cache).
     """
     import pandas as pd
 
-    from quant.data.provision import resolve_baseline_root
     from quant.data.storage.csv_store import CsvBarStore
 
-    # root=None resolves through the provisioning seam: committed market_data/ by
-    # default, the remote-filled cache under QUANT_DATA_MODE=remote — one env flip
-    # migrates every consumer (CLI / web / dashboard / marked tests) at once.
-    store = CsvBarStore(root=root if root is not None else resolve_baseline_root())
+    # root=None -> the gitignored vendor cache (quant.data.provision seam).
+    store = CsvBarStore(root=root)
     stock_dir = Path(store.root) / "us" / "stock"
     fields = ("open", "high", "low", "close", "volume")
     series: dict[str, dict[str, pd.Series]] = {f: {} for f in fields}

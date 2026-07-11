@@ -1,29 +1,91 @@
-"""Suite-wide wiring for the baseline provisioning seam (quant.data.provision).
+"""Suite-wide wiring for the bars-baseline cache (quant.data.provision).
 
 The suite is hermetic by convention — network is never hit. The one sanctioned
 exception is tests marked ``baseline_data``: they exercise real end-to-end paths on
-the research baseline. Under the default ``QUANT_DATA_MODE=committed`` they read the
-committed ``market_data/`` exactly as before (still no network). Under
-``QUANT_DATA_MODE=remote`` (CI with the vendor key, or a local run migrating off
-git-committed data) this hook provisions the gitignored cache from the remote source
-of truth ONCE per session — incremental, so an already-covered cache fetches nothing
-— and the marked tests run against it. No key in remote mode -> the marked tests
-skip with the reason instead of failing on a missing local file.
+the research baseline, which lives in a gitignored local cache filled from the
+remote source of truth (EODHD). With ``EODHD_API_KEY`` set (CI secret / local .env)
+this hook provisions the cache ONCE per session — incremental, so an already-covered
+cache fetches nothing — and the marked tests run against it. Without the key the
+marked tests skip with the reason instead of failing on a missing local file.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
 _provisioned = False
 
+# Names seeded into the synthetic baseline fixture — a hermetic stand-in for the
+# vendor cache so web/dashboard e2e tests run anywhere (no key, no network, no
+# committed data). Includes AAPL because several API specs address it by symbol.
+_SYNTHETIC_NAMES = (
+    "AAPL",
+    "MSFT",
+    "SPY",
+    "QQQ",
+    "JPM",
+    "XOM",
+    "JNJ",
+    "NVDA",
+    "GOOGL",
+    "META",
+    "TLT",
+    "GLD",
+)
+
+
+@pytest.fixture(scope="session")
+def _synthetic_baseline_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Build the synthetic bars baseline once per session (12 names, 2018->2021H1)."""
+    import numpy as np
+    import pandas as pd
+
+    from quant.core.symbols import Symbol
+    from quant.data.storage.csv_store import CsvBarStore
+
+    root = tmp_path_factory.mktemp("synthetic_baseline")
+    store = CsvBarStore(root=root)
+    idx = pd.date_range("2018-01-02", "2021-06-30", freq="B", tz="UTC")
+    rng = np.random.default_rng(0)
+    for i, code in enumerate(_SYNTHETIC_NAMES):
+        close = 100.0 * (1 + i / 10) * np.exp(np.cumsum(rng.normal(0.0003, 0.015, len(idx))))
+        df = pd.DataFrame(
+            {
+                "ts": idx,
+                "open": close * (1 + rng.normal(0, 0.002, len(idx))),
+                "high": close * 1.01,
+                "low": close * 0.99,
+                "close": close,
+                "volume": rng.integers(1e6, 5e6, len(idx)).astype(float),
+            }
+        )
+        store.write_bars(Symbol(market="us", kind="stock", code=code), "1d", df)
+    return Path(root)
+
+
+@pytest.fixture
+def synthetic_baseline_cache(
+    _synthetic_baseline_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Point QUANT_DATA_CACHE at the synthetic baseline for the duration of a test."""
+    from quant.config import settings
+
+    monkeypatch.setenv("QUANT_DATA_CACHE", str(_synthetic_baseline_root))
+    settings.cache_clear()
+    yield _synthetic_baseline_root
+    settings.cache_clear()
+
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        "baseline_data: reads the research baseline (committed market_data/ or, under "
-        "QUANT_DATA_MODE=remote, the vendor-provisioned cache — the only tests allowed "
-        "to touch the network, and only in remote mode)",
+        "baseline_data: reads the research bars baseline (the vendor-provisioned local "
+        "cache — the only tests allowed to touch the network, and only to provision "
+        "that cache when EODHD_API_KEY is set; skipped without the key). Keep these in "
+        "tests/test_cli.py: the lean CI baseline-remote job scopes collection there "
+        "(no web/app extras) and fails loudly if the marker matches nothing.",
     )
 
 
@@ -33,15 +95,11 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     from quant.config import settings
 
     settings.cache_clear()
-    if settings().quant_data_mode != "remote":
-        return  # committed mode: read the git baseline as before, no network
-    from quant.data.provision import ensure_remote_baseline, resolve_baseline_root
+    if not settings().eodhd_api_key:
+        pytest.skip("baseline_data: EODHD_API_KEY not set (cache cannot be provisioned)")
+    from quant.data.provision import ensure_remote_baseline
 
-    try:
-        root = resolve_baseline_root()  # raises when the vendor key is missing
-    except RuntimeError as exc:
-        pytest.skip(f"baseline_data in remote mode: {exc}")
     global _provisioned
     if not _provisioned:
-        ensure_remote_baseline(root)
+        ensure_remote_baseline()
         _provisioned = True

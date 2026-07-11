@@ -3,7 +3,7 @@
 One responsibility: map dataset ids onto the repo's existing readers
 (``CsvBarStore`` / ``lake`` / ``cn_ashare`` / ``MacroStore``) and report,
 truthfully, which of them this host can actually serve. Locally that means the
-committed baseline only; on fornax the lake/jqdata panels light up. The data
+local baseline cache only; on fornax the lake/jqdata panels light up. The data
 roots are resolved through module-level functions so tests can monkeypatch them.
 """
 
@@ -64,7 +64,7 @@ def _probe(dataset_id: str) -> str | None:
     if dataset_id == "bars":
         store = _bar_store()
         if not Path(store.root).is_dir() or not store.symbols():
-            return f"no committed bars under {store.root}"
+            return f"no bars under {store.root} — provision the baseline cache first"
         return None
     if dataset_id == "macro":
         root = _macro_root()
@@ -88,7 +88,7 @@ def catalog() -> list[DatasetInfo]:
     """Every registered dataset with its honest availability on this host."""
     out: list[DatasetInfo] = []
     for dataset_id, title, kind in (
-        ("bars", "单标的日线(committed 基线)", "bars"),
+        ("bars", "单标的日线(基线缓存)", "bars"),
         ("panel.us_stock", "US L2 面板(lake + SP500 PIT)", "panel"),
         ("panel.cn_stock", "CN L2 面板(jqdata,复权)", "panel"),
         ("panel.fx_spot", "FX L2 面板(lake)", "panel"),
@@ -132,7 +132,7 @@ def read_bars(symbol: str, start: str | None = None, end: str | None = None) -> 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     bars = _bar_store().read_bars(sym, "1d", start=_utc(start), end=_utc(end))
     if bars.empty:
-        raise HTTPException(status_code=404, detail=f"no committed bars for {symbol!r}")
+        raise HTTPException(status_code=404, detail=f"no bars for {symbol!r} in the baseline cache")
     return bars.set_index("ts")[["open", "high", "low", "close", "volume"]]
 
 
@@ -218,7 +218,7 @@ def _utc(day: str | None) -> datetime | None:
 
 
 def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEntry]:
-    """Search a dataset's symbols; bars entries carry committed coverage dates."""
+    """Search a dataset's symbols; bars entries carry stored coverage dates."""
     _require_available(dataset_id)
     limit = max(1, min(limit, MAX_SYMBOL_LIMIT))
     needle = q.lower()

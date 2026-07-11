@@ -46,7 +46,7 @@ flowchart TD
 | `backtest/` | 引擎 + 成本 + 指标 | `VectorEngine` · `NautilusEngine` · `costs.py` · `metrics.py` · `report.py` |
 | `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py`(CPCV)· `overfitting.py`(PBO)· `capacity.py`(容量/衰减)· `promote()` |
 | `portfolio/` | 协方差 + 构建 + 因子风险 | `covariance.py` · `construction.py` · `factor_risk.py` · `allocation.py` |
-| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在 committed baseline 无网络跑通 |
+| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在本地基线缓存无网络跑通 |
 | `macro/` | 宏观指标 + 降险 overlay | `indicators.py` · `overlay.py` |
 | `broker/` `execution/` | 券商路由 + 风控 | `BrokerRouter` · `RiskManager` · `protections.py` |
 | `core/` | Symbol / 类型 / 日历 / 市场结构 | `symbols.py` · `types.py` · `clock.py` · `market_structure.py` |

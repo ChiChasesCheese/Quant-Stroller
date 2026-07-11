@@ -1,10 +1,8 @@
-"""Baseline provisioning seam — committed market_data/ vs the remote source of truth.
+"""Bars-baseline provisioning — the remote vendor is the only source of research bars.
 
-`QUANT_DATA_MODE=committed` (default) keeps every existing behavior byte-identical:
-the baseline root is the committed `market_data/`. `QUANT_DATA_MODE=remote` resolves
-to a gitignored local cache that is (re)filled incrementally from the remote vendor
-(EODHDEODSource, key from `EODHD_API_KEY`) — the prep for retiring git-committed
-test data. Hermetic: the vendor is faked; no network.
+The baseline root is always the gitignored local cache (`QUANT_DATA_CACHE`), filled
+incrementally from the remote vendor (EODHDEODSource, key from `EODHD_API_KEY`) over
+the `config/baseline_universe.yaml` manifest. Hermetic: the vendor is faked; no network.
 """
 
 from __future__ import annotations
@@ -54,42 +52,37 @@ class _FakeSource:
 
 
 class TestResolveBaselineRoot:
-    def test_default_mode_is_the_committed_root(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.delenv("QUANT_DATA_MODE", raising=False)
-        settings.cache_clear()
-        from quant.config import PROJECT_ROOT
-
-        assert resolve_baseline_root() == PROJECT_ROOT / "market_data"
-
-    def test_remote_mode_resolves_to_the_cache_root(
+    def test_resolves_to_the_cache_root(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        monkeypatch.setenv("QUANT_DATA_MODE", "remote")
         monkeypatch.setenv("QUANT_DATA_CACHE", str(tmp_path / "cache"))
-        monkeypatch.setenv("EODHD_API_KEY", "k")
         settings.cache_clear()
         assert resolve_baseline_root() == tmp_path / "cache"
 
-    def test_remote_mode_without_key_raises_naming_the_env_var(
+    def test_default_is_the_gitignored_baseline_cache(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("QUANT_DATA_MODE", "remote")
-        monkeypatch.delenv("EODHD_API_KEY", raising=False)
+        monkeypatch.delenv("QUANT_DATA_CACHE", raising=False)
         settings.cache_clear()
-        with pytest.raises(RuntimeError, match="EODHD_API_KEY"):
-            resolve_baseline_root()
+        from quant.config import PROJECT_ROOT
 
-    def test_unknown_mode_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("QUANT_DATA_MODE", "bogus")
+        # reading the root never needs a key; only provisioning does
+        assert resolve_baseline_root() == PROJECT_ROOT / ".baseline_cache"
+
+    def test_csv_bar_store_default_root_is_the_cache(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        # every keyless-default consumer (web, dashboard, research scripts) writes to
+        # the gitignored cache, never into a git-tracked path
+        monkeypatch.setenv("QUANT_DATA_CACHE", str(tmp_path / "cache"))
         settings.cache_clear()
-        with pytest.raises(ValueError, match="QUANT_DATA_MODE"):
-            resolve_baseline_root()
+        assert CsvBarStore().root == tmp_path / "cache"
 
 
 class TestBaselineUniverse:
-    def test_manifest_lists_the_committed_names(self) -> None:
-        # config/baseline_universe.yaml freezes the ticker list + start dates so the
-        # universe definition no longer lives in the committed CSVs themselves.
+    def test_manifest_lists_the_baseline_names(self) -> None:
+        # config/baseline_universe.yaml freezes the ticker list + start dates — the
+        # basket definition lives in config, not in the data files.
         uni = baseline_universe()
         codes = [u["code"] for u in uni]
         assert "AAPL" in codes and "MSFT" in codes and len(codes) >= 80
@@ -97,11 +90,10 @@ class TestBaselineUniverse:
         assert str(aapl["start"]) <= "2005-01-01"
 
 
-class TestPanelsFollowTheMode:
-    def test_load_us_stock_panels_reads_the_remote_cache_in_remote_mode(
+class TestPanelsReadTheCache:
+    def test_load_us_stock_panels_reads_the_provisioned_cache(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        # the whole stack (CLI/web/dashboard default root) migrates with one env flip
         cache = tmp_path / "cache"
         ensure_remote_baseline(
             cache,
@@ -109,9 +101,7 @@ class TestPanelsFollowTheMode:
             end=datetime(2024, 3, 1, tzinfo=UTC),
             source=_FakeSource(),
         )
-        monkeypatch.setenv("QUANT_DATA_MODE", "remote")
         monkeypatch.setenv("QUANT_DATA_CACHE", str(cache))
-        monkeypatch.setenv("EODHD_API_KEY", "k")
         settings.cache_clear()
         from quant.data.baseline import load_us_stock_panels
 
@@ -163,3 +153,13 @@ class TestEnsureRemoteBaseline:
         # second call: fully covered -> zero fetches (cache-first via load_bars)
         ensure_remote_baseline(tmp_path, universe=universe, end=end, source=src)
         assert len(src.calls) == n_first
+
+    def test_without_key_raises_naming_the_env_var(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        # empty env var, not delenv: the env layer outranks any developer .env,
+        # so the test stays hermetic on machines with a real key in .env
+        monkeypatch.setenv("EODHD_API_KEY", "")
+        settings.cache_clear()
+        with pytest.raises(RuntimeError, match="EODHD_API_KEY"):
+            ensure_remote_baseline(tmp_path, universe=[{"code": "A", "start": "2024-01-01"}])

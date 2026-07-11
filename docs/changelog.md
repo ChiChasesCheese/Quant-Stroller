@@ -11,6 +11,56 @@
 
 ---
 
+## 2026-07-11 · 迁移收官:git-committed bars 退役,EODHD 缓存成为唯一 bars 基线
+
+**变更(用户裁定:默认 remote、market_data bars 删除)**
+
+- **`market_data/us/` 整体删除**(~90 名日线 CSV 出 git):bars 基线唯一住所改为 gitignored
+  `.baseline_cache/`(`QUANT_DATA_CACHE`),由 `quant.data.provision.ensure_remote_baseline`
+  按 `config/baseline_universe.yaml` 从 EODHD 增量供给(`adjusted_close` total-return——比旧
+  基线**多复权了分红**,且 spinoff 正确,MO/RTX 类污染就此绝根)。`market_data/` 仍保留非 bars
+  慢变层:`macro/`、`reference/`、`sentiment/`(见改写后的 `market_data/README.md`)。
+- **`QUANT_DATA_MODE` 开关删除**(migration seam 完成使命):`resolve_baseline_root()` 恒返回
+  缓存根;**`CsvBarStore()` 默认 root 改为该缓存**——CLI/web/dashboard/研究脚本全部自动迁移,
+  research 取数的增量写入也落缓存而非 git(顺带修掉 for-agents 记录的 worktree 数据泄漏)。
+  读缓存不需要 key;供给才需要(`ensure_remote_baseline` 缺 key 报错点名 `EODHD_API_KEY`)。
+- **测试语义**:`baseline_data` 标记测试由 key 门控(有 key 自动供给后运行,无 key 明确 skip);
+  web 数据目录测试改为种子化 tmp store(封闭,不再暗依赖仓库里有数据)。
+- **退役脚本**:`seed_market_data.py`(committed 刷新)、`fix_spinoff_baseline.py`(污染修补——
+  远端源头正确,无需再修)、`reconcile_eodhd_yahoo.py` / `reconcile_remote_baseline.py`(跨源/
+  迁移对账,历史数字冻结在本页与 deep 页)。RTX 污染问题随 committed bars 删除一并消失。
+
+---
+
+## 2026-07-11 · 远端基线激活:EODHD key 首跑供给 + 对账闸(remote 可作唯一源)
+
+**新增**
+
+- **`scripts/reconcile_remote_baseline.py`(激活清单步骤②的对账闸)**:remote 缓存 vs committed
+  基线逐名 close-to-close 收益对账。首跑 83/90 raw FAIL 全部呈季度间隔——系**复权约定差**:
+  committed 当年 `auto_adjust=False`(只复权拆股),remote 是 EODHD `adjusted_close`
+  (拆股+分红 total-return,即 CLAUDE.md 声明的研究契约)。`--explain-div` 用 EODHD 除息日历
+  自动重判:分歧日全落除息日 = `PASS_DIV_CONVENTION`(69/90),残余分歧全篮子仅零星坏 tick
+  (感恩节半日/桑迪复市,≤1.3%)。
+- **remote 模式端到端首跑通过**:`QUANT_DATA_MODE=remote uv run pytest -m baseline_data` 用真
+  key 填充 `.baseline_cache/`(90 名,32MB)后全绿——provision seam 即插即用兑现。
+
+**变更**
+
+- **CLAUDE.md 权责边界收紧**:CLAUDE.md 只记已落地能力,不承载 TODO/deferred——intraday
+  Phase 3 字样删除(选题本就在 `research/backlog/strategy-research.md`),过时的
+  "Deferred: market-structure layer"句更正(A 股部分 6-29 已落地,US 盘前盘后残余迁
+  `research/backlog/experiment.md` 新票)。`AGENTS.md` 纳入 docsgov refs 闸扫描范围
+  (指针式两文件的漂移风险交给机器闸;跨工具现状:Claude Code 原生只读 CLAUDE.md)。
+
+**修复(发现,未修)**
+
+- **committed 基线 RTX 有 MO 同类分拆污染**:2020-04-03(UTC/Raytheon 合并 + Carrier/Otis 分拆日)
+  Yahoo 记 −7.76%,EODHD(分拆正确复权)记 −1.58%——**约 6.2% 幻影亏损在 committed 侧**。
+  是否修复(套用 `scripts/fix_spinoff_baseline.py` 方法)取决于 committed 基线去留的用户决策。
+
+---
+
 ## 2026-07-11 · docsgov:文档治理机器闸(把"自觉"变机制)
 
 **新增**

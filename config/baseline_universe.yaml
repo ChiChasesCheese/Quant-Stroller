@@ -1,9 +1,8 @@
-# Frozen definition of the offline research baseline universe (us.stock daily).
-# Generated 2026-07-11 from the committed market_data/ baseline so the universe
-# no longer lives IN the committed CSVs — the precondition for provisioning the
-# same basket from the remote source of truth (QUANT_DATA_MODE=remote, see
-# quant.data.provision) and eventually retiring git-committed market data.
-# start = first available bar (real listing dates preserved).
+# Frozen definition of the research bars-baseline universe (us.stock daily).
+# THE basket definition: quant.data.provision fills the gitignored local cache
+# from the remote source of truth (EODHD) over exactly this list — expanding the
+# basket = editing this file only. Generated 2026-07-11 from the (since retired)
+# git-committed baseline; start = first available bar (real listing dates).
 universe:
   - {code: AAPL, start: 2004-01-02}
   - {code: ABT, start: 2004-01-02}
