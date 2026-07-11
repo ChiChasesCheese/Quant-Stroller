@@ -11,6 +11,22 @@
 
 ---
 
+## 2026-07-11 · Rebalance timing luck 定量 + tranche 化(月频再平衡日运气)
+
+**新增**
+
+- **`quant.portfolio.timing_luck`**(纯函数,严格因果,零新数据/不占 n_trials):
+  `timing_luck_bandwidth(daily_target, returns, offsets=)` 量化"同一月频信号在月内不同
+  交易日再平衡"的年化 Sharpe 带宽(`bandwidth = max-min`)——Corey Hoffstein 的 rebalance
+  timing luck;`tranche_weights(daily_target, offsets=)` 把 K 个错开 tranche 的持仓面板取
+  均值成一本 timing-luck-reduced book(`offsets=[o]` 退化为单点、向后兼容)。支撑原语
+  `rebalance_on_offset`(按月内第 offset 个交易日采样 + ffill 持有,inception warmup 从首次
+  再平衡回填)。合成 12-1 动量 sleeve 实测 bandwidth **0.31 Sharpe**(单信号,仅再平衡日不同,
+  Sharpe 在 0.14–0.45 间跳)→ >0.2 即建议 tranche 化。收据:`research/timing_luck_e2e.py`。
+  设计:`docs/superpowers/specs/2026-07-11-rebalance-timing-luck-design.md`。
+
+---
+
 ## 2026-07-11 · 每单最低费用 min_fee 进成本模型(微盘换仓成本诚实化)
 
 **新增**
