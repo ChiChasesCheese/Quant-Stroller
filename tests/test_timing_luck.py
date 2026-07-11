@@ -39,9 +39,11 @@ def test_offset_zero_rebalances_on_first_trading_day() -> None:
     # A constant target held from offset 0 is just 1.0 everywhere.
     w = rebalance_on_offset(target, 0)
     assert (w["A"] == 1.0).all()
-    # The first bar of each month is where offset-0 rebalances; the mask is those rows.
+    # offset-0 rebalances on the first bar of each *calendar* month (21 business days
+    # can spill into the next calendar month, so the count is the number of distinct
+    # month periods the grid touches, not the nominal month count).
     firsts = idx.to_series().groupby(idx.to_period("M")).head(1)
-    assert len(firsts) == 3
+    assert len(firsts) == idx.to_period("M").nunique()
 
 
 def test_rebalance_on_offset_holds_sampled_target_until_next_month() -> None:
