@@ -28,6 +28,14 @@
 5. **CI 前置**:`baseline-remote` job——secret `EODHD_API_KEY` 存在才跑
    `QUANT_DATA_MODE=remote pytest -m baseline_data`;secret 未配置时整 job 干跳(不红)。
    仓库 secret 由用户配置后自动激活。
+6. **流量/时长 bypass(2026-07-11 用户关切:CI 不要频繁打 vendor API)双层**:
+   ① `ensure_remote_baseline` 默认 `end` 钉到**最近周一 UTC**(`weekly_snap`)而非 `now`
+   ——同一周内重跑是纯 envelope 命中,**零 vendor 请求**;② CI 用 `actions/cache` 缓存
+   `.baseline_cache/`(key 挂 universe 清单哈希,restore 最近缓存)——跨 run 也不重拉。
+   合计:每周至多 90 个小请求(每名一个 /eod 调用拿增量),冷启动全史 ~90 请求 ≈2 分钟,
+   之后近零。**e2e 不牺牲**:数据仍来自远端唯一源,只是新鲜度粒度是"周"而非"分钟"
+   (对日频基线绰绰有余)。90 名嫌少 → 扩篮子只改 `config/baseline_universe.yaml`,
+   代码零改动(容量上限主要是首拉时长,线性)。
 
 ## key 到手后的激活清单(按序)
 

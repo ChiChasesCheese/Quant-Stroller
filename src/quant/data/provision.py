@@ -23,7 +23,7 @@ once. Repeated runs are cheap: provisioning goes through the cache-first
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -63,6 +63,17 @@ def baseline_universe() -> list[dict[str, Any]]:
     return list(doc["universe"])
 
 
+def weekly_snap(now: datetime) -> datetime:
+    """The most recent Monday 00:00 UTC — the default provisioning horizon.
+
+    Pinning ``end`` to a week boundary (instead of ``now``) makes every re-run within
+    the same week a pure cache-envelope hit: zero vendor requests. Combined with a CI
+    cache on the baseline root, vendor traffic is at most one small fetch per name per
+    week — the deliberate bandwidth/time bypass for CI."""
+    monday = now - timedelta(days=now.weekday())
+    return monday.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def ensure_remote_baseline(
     root: Path | str,
     *,
@@ -85,7 +96,7 @@ def ensure_remote_baseline(
 
         source = EODHDEODSource(adjusted=True)
     universe = baseline_universe() if universe is None else universe
-    end = end or datetime.now(tz=UTC)
+    end = end or weekly_snap(datetime.now(tz=UTC))
     store = CsvBarStore(root=root)
     for entry in universe:
         start = datetime.fromisoformat(str(entry["start"])).replace(tzinfo=UTC)

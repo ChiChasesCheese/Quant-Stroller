@@ -92,6 +92,18 @@ jobs:
         if: steps.key.outputs.have == 'true'
         run: uv sync --extra dev --extra backtest --extra nautilus
 
+      # Traffic bypass: restore the last provisioned cache; combined with the weekly
+      # end-snap in quant.data.provision, a same-week run makes ZERO vendor requests
+      # and a new week fetches only each name's small tail. Saved fresh per run.
+      - name: Restore baseline cache
+        if: steps.key.outputs.have == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .baseline_cache
+          key: baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-
+
       - name: Remote-baseline e2e tests
         if: steps.key.outputs.have == 'true'
         env:

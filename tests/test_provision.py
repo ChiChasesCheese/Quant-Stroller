@@ -119,6 +119,33 @@ class TestPanelsFollowTheMode:
         assert list(panels["close"].columns) == ["ZZZ"]
 
 
+class TestWeeklySnap:
+    def test_midweek_snaps_back_to_monday_utc(self) -> None:
+        from quant.data.provision import weekly_snap
+
+        # Wednesday 2026-07-08 15:30 UTC -> Monday 2026-07-06 00:00 UTC
+        got = weekly_snap(datetime(2026, 7, 8, 15, 30, tzinfo=UTC))
+        assert got == datetime(2026, 7, 6, tzinfo=UTC)
+
+    def test_monday_is_a_fixed_point(self) -> None:
+        from quant.data.provision import weekly_snap
+
+        assert weekly_snap(datetime(2026, 7, 6, 9, 0, tzinfo=UTC)) == datetime(
+            2026, 7, 6, tzinfo=UTC
+        )
+
+    def test_default_end_makes_same_week_reruns_fetch_nothing(self, tmp_path: Path) -> None:
+        # end=None snaps to the week boundary, so a second run in the same week is a
+        # pure envelope hit — the CI-traffic bypass (near-zero vendor requests).
+        src = _FakeSource()
+        universe = [{"code": "AAA", "start": "2026-06-01"}]
+        ensure_remote_baseline(tmp_path, universe=universe, source=src)
+        n_first = len(src.calls)
+        assert n_first >= 1
+        ensure_remote_baseline(tmp_path, universe=universe, source=src)
+        assert len(src.calls) == n_first
+
+
 class TestEnsureRemoteBaseline:
     def test_fetches_universe_into_cache_and_is_incremental(self, tmp_path: Path) -> None:
         src = _FakeSource()
