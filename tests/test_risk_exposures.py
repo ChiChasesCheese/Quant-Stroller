@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
+from quant.alpha.features import cs_zscore
 from quant.risk.exposures import sector_dummies, style_exposures
 
 
@@ -159,6 +161,156 @@ def test_market_intercept_composes_with_factor_model_fit() -> None:
     assert fm.factor_cov.loc["market", "market"] > 0.0
     # factor returns were estimated for at least some dates (regression didn't degenerate).
     assert fm.factor_returns["market"].notna().sum() > 0
+
+
+# --- F1 扩充:size 子项 ---------------------------------------------------------------
+
+
+def _shares(names: list[str], seed: int = 100) -> pd.Series:
+    rng = np.random.default_rng(seed)
+    # spread across ~3 orders of magnitude so the cross-section of ln(mcap) is non-degenerate.
+    return pd.Series(rng.uniform(5e6, 5e9, len(names)), index=names)
+
+
+def test_size_off_by_default_is_byte_identical() -> None:
+    close, volume = _prices(seed=20)
+    baseline = style_exposures(close, volume=volume)
+    # passing shares data but NOT flipping size=True must leave the output byte-identical.
+    with_data_off = style_exposures(
+        close, volume=volume, shares_outstanding=_shares(list(close.columns))
+    )
+    assert set(baseline) == {"momentum", "short_reversal", "volatility", "beta", "liquidity"}
+    assert set(with_data_off) == set(baseline)
+    for key in baseline:
+        pd.testing.assert_frame_equal(with_data_off[key], baseline[key], check_names=False)
+
+
+def test_size_requires_shares_outstanding() -> None:
+    close, _ = _prices(seed=21)
+    with pytest.raises(ValueError, match="shares_outstanding"):
+        style_exposures(close, size=True)
+
+
+def test_size_is_zscored_log_market_cap() -> None:
+    close, _ = _prices(seed=22)
+    shares = _shares(list(close.columns))
+    ex = style_exposures(close, size=True, shares_outstanding=shares)
+    assert "size" in ex
+    expected = cs_zscore(np.log(close.mul(shares, axis=1)))
+    pd.testing.assert_frame_equal(ex["size"], expected, check_names=False)
+
+
+def test_size_raw_is_log_market_cap_unstandardized() -> None:
+    close, _ = _prices(seed=23)
+    shares = _shares(list(close.columns))
+    ex = style_exposures(close, standardize=False, size=True, shares_outstanding=shares)
+    expected = np.log(close.mul(shares, axis=1))
+    pd.testing.assert_frame_equal(ex["size"], expected, check_names=False)
+
+
+def test_size_missing_shares_is_nan_not_guessed() -> None:
+    close, _ = _prices(seed=24)
+    names = list(close.columns)
+    shares = _shares(names).drop(names[0])  # first name has no shares
+    ex = style_exposures(close, standardize=False, size=True, shares_outstanding=shares)
+    assert ex["size"][names[0]].isna().all()
+    assert np.isfinite(ex["size"][names[1]].iloc[-1])
+
+
+def test_size_accepts_dict_shares() -> None:
+    close, _ = _prices(seed=25)
+    shares = _shares(list(close.columns))
+    from_series = style_exposures(close, size=True, shares_outstanding=shares)["size"]
+    from_dict = style_exposures(close, size=True, shares_outstanding=dict(shares))["size"]
+    pd.testing.assert_frame_equal(from_series, from_dict, check_names=False)
+
+
+def test_size_composes_with_factor_model_fit() -> None:
+    from quant.risk import FactorModel
+
+    close, volume = _prices(seed=26)
+    shares = _shares(list(close.columns))
+    ex = style_exposures(
+        close, volume=volume, market_intercept=True, size=True, shares_outstanding=shares
+    )
+    assert "size" in ex
+    returns = close.pct_change(fill_method=None)
+    fm = FactorModel.fit(returns, ex)
+    assert "size" in fm.factor_cov.index
+    assert np.isfinite(fm.factor_cov.to_numpy()).all()
+    assert fm.factor_returns["size"].notna().sum() > 0
+
+
+# --- F1 扩充:行业哑变量子项 ----------------------------------------------------------
+
+
+def _sector_map(names: list[str]) -> dict[str, str]:
+    cats = ["tech", "energy", "health", "financials"]
+    return {n: cats[i % len(cats)] for i, n in enumerate(names)}
+
+
+def test_sector_off_by_default_is_byte_identical() -> None:
+    close, volume = _prices(seed=30)
+    baseline = style_exposures(close, volume=volume)
+    with_data_off = style_exposures(
+        close, volume=volume, sector_map=_sector_map(list(close.columns))
+    )
+    assert set(with_data_off) == set(baseline)
+    for key in baseline:
+        pd.testing.assert_frame_equal(with_data_off[key], baseline[key], check_names=False)
+
+
+def test_sector_requires_sector_map() -> None:
+    close, _ = _prices(seed=31)
+    with pytest.raises(ValueError, match="sector_map"):
+        style_exposures(close, sector=True)
+
+
+def test_sector_adds_one_hot_dummy_columns_not_zscored() -> None:
+    close, _ = _prices(seed=32, n_names=8)
+    smap = _sector_map(list(close.columns))
+    ex = style_exposures(close, sector=True, sector_map=smap)
+    dummy_keys = {k for k in ex if k.startswith("sector_")}
+    assert dummy_keys == {f"sector_{s}" for s in set(smap.values())}
+    # one-hot: exactly one sector is 1 for every name on every date, values are literal 0/1.
+    stacked = sum(ex[k] for k in dummy_keys)
+    assert np.allclose(stacked.to_numpy(), 1.0)
+    for k in dummy_keys:
+        vals = set(np.unique(ex[k].to_numpy()))
+        assert vals <= {0.0, 1.0}
+
+
+def test_sector_dummies_match_standalone_builder() -> None:
+    close, _ = _prices(seed=33, n_names=6)
+    smap = _sector_map(list(close.columns))
+    ex = style_exposures(close, sector=True, sector_map=smap)
+    standalone = sector_dummies(smap, close.index, close.columns)
+    for k, panel in standalone.items():
+        pd.testing.assert_frame_equal(ex[k], panel, check_names=False)
+
+
+def test_size_and_sector_truncation_causal() -> None:
+    close, volume = _prices(seed=34)
+    shares = _shares(list(close.columns))
+    smap = _sector_map(list(close.columns))
+    kw = dict(
+        volume=volume,
+        size=True,
+        shares_outstanding=shares,
+        sector=True,
+        sector_map=smap,
+        market_intercept=True,
+    )
+    full = style_exposures(close, **kw)  # type: ignore[arg-type]
+    trunc = style_exposures(
+        close.iloc[:-40],
+        volume=volume.iloc[:-40],
+        **{  # type: ignore[arg-type]
+            k: v for k, v in kw.items() if k != "volume"
+        },
+    )
+    for key, panel in trunc.items():
+        pd.testing.assert_frame_equal(panel, full[key].iloc[: len(panel)], check_names=False)
 
 
 def test_style_exposures_feed_factor_model_and_neutralize() -> None:
