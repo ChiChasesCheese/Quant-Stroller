@@ -11,6 +11,24 @@
 
 ---
 
+## 2026-07-11 · `quant video-insights` — 视频源的 cron 友好自动入口
+
+**新增**
+
+- **`quant.scout.video_pipeline.run_video_insights` + CLI `quant video-insights`**:补齐
+  scout 第三条源(视频)缺失的自动单入口。`quant insights` 早已把 arXiv/GitHub 的
+  「live scout → 六档分类 → 按日归档 `research/insights/`」合成一个幂等命令,视频那条的
+  **自动步骤①②**(刷新频道目录 + 元数据粗筛分档)此前散在 `scout-video --sync` 与手动
+  digest 里、从没进每日 routine。新入口一次调用:刷新 catalog 里所有已知频道 → upsert 新
+  视频 → 元数据过 `video_digest` 落同一按日洞见存储(`origin=auto:video`,web「Scout 洞见」
+  页同页展示)。**幂等**(按标题去重)、**优雅降级**(单频道被 YouTube 限流记进 `blocked`
+  并跳过,不拖垮整批)、**频道清单默认从 catalog 自身按 `channel_id` 派生**(扩频道 =
+  `--sync` 收录一次即自动带上,无需另开配置)。读转录全文的蒸馏③与落地路由④仍是 agent 的
+  活,不自动化。配套一个每日定时 Routine 只调这一个命令保持视频源与 arXiv/GitHub 同步。
+  流程见 `research/video_scout/README.md`。
+
+---
+
 ## 2026-07-11 · Rebalance timing luck 定量 + tranche 化(月频再平衡日运气)
 
 **新增**
