@@ -126,14 +126,30 @@ def test_symbol_position_limit_disabled_by_default() -> None:
     assert rm.check(_mkt(qty=400), acc, 100.0).ok
 
 
-def test_daily_flow_risk_manager_has_gateway_enabled() -> None:
-    # the flow's construction site opts into the three gateway checks
-    # (paper/live share this path — the hard kill switch is on by default there).
-    import inspect
+def test_daily_flow_gateway_rejects_out_of_band_and_oversize_orders() -> None:
+    # behavioral wiring check: the flow's RiskManager actually blocks a
+    # fat-fingered limit and an over-cap position (not just has params set).
+    from quant.scheduler.flows.daily import flow_risk_manager
 
-    from quant.scheduler.flows import daily
+    rm = flow_risk_manager()
+    assert not rm.check(_limit(OrderSide.BUY, 1, 130.0), _acc(), mark_price=100.0).ok
+    acc = _acc_with_pos(100_000, qty=200, mark=100.0)
+    assert not rm.check(_mkt(qty=100), acc, 100.0).ok
 
-    src = inspect.getsource(daily)
-    assert "price_band_pct" in src
-    assert "max_orders_per_window" in src
-    assert "max_symbol_position_pct" in src
+
+def test_daily_flow_gateway_rate_cap_clears_full_universe_rebalance() -> None:
+    # the throttle guards runaway loops, not batch size: a legitimate
+    # ~90-name full-universe rebalance must pass in one burst.
+    from quant.scheduler.flows.daily import flow_risk_manager
+
+    rm = flow_risk_manager()
+    t0 = datetime(2026, 7, 11, 9, 30, tzinfo=UTC)
+    for _ in range(90):
+        assert rm.check(_mkt(qty=1), _acc(), 100.0, now=t0).ok
+
+
+def test_non_positive_mark_rejected() -> None:
+    # a zero/garbage mark would zero out every notional check — reject outright.
+    rm = RiskManager()
+    assert not rm.check(_mkt(qty=1_000_000), _acc(), mark_price=0.0).ok
+    assert not rm.check(_mkt(qty=1_000_000), _acc(), mark_price=-5.0).ok

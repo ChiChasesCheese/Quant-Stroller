@@ -42,14 +42,18 @@ class RiskManager:
         mark_price: float,
         now: datetime | None = None,
     ) -> RiskCheck:
-        if str(order.symbol) in self.blacklist:
+        sym_key = str(order.symbol)
+        if sym_key in self.blacklist:
             return RiskCheck(False, f"{order.symbol} is blacklisted")
         if account.equity <= 0:
             return RiskCheck(False, "non-positive equity")
+        if mark_price <= 0:
+            # A zero/garbage mark would zero out every notional check below,
+            # silently waving any order size through.
+            return RiskCheck(False, f"non-positive mark price {mark_price}")
         if (
             self.price_band_pct is not None
             and order.limit_price is not None
-            and mark_price > 0
             and abs(order.limit_price / mark_price - 1.0) > self.price_band_pct
         ):
             return RiskCheck(
@@ -57,8 +61,8 @@ class RiskManager:
                 f"limit {order.limit_price} outside price band "
                 f"±{self.price_band_pct:.0%} of mark {mark_price}",
             )
-        if self.max_symbol_position_pct is not None and mark_price > 0:
-            cur = sum(p.qty for p in account.positions if str(p.symbol) == str(order.symbol))
+        if self.max_symbol_position_pct is not None:
+            cur = sum(p.qty for p in account.positions if str(p.symbol) == sym_key)
             delta = order.qty if order.side == OrderSide.BUY else -order.qty
             resulting = cur + delta
             # Risk-reducing orders always pass: the exit door stays open even

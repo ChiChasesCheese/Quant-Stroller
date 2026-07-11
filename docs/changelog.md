@@ -30,6 +30,21 @@
 
 ---
 
+## 2026-07-11 · 前置风控网关三查:fat-finger 价格带 / 下单速率 throttle / 出门持仓限额
+
+**新增**
+
+- **`RiskManager` 三个默认关闭的硬杀开关**(`execution/risk.py`,TDD 17 例):①LIMIT 价
+  偏离 mark 超带宽即拒(fat-finger,MARKET 单参考价即 mark 不适用);②滚动窗口内通过单数
+  超限即拒(失控下单循环的断路器;只计通过单,时钟可注入 `check(now=)` 保回放确定);
+  ③fill 后单票持仓超限即拒、**减仓单永远豁免**、SELL 翻空超限同拒——堵掉原"卖单零检查"
+  旁路。非正 mark 现在直接拒单(原来 mark=0 会让所有名义金额检查静默失效)。paper/live
+  同路径(`LiveEngine` 零改动自动获益);daily flow 经 `flow_risk_manager()` 开启保守默认。
+  设计:`docs/superpowers/specs/2026-07-11-pretrade-risk-gateway-design.md`;follow-up
+  (时钟透传/跨进程速率)见 `research/backlog/risk.md`。
+
+---
+
 ## 2026-07-11 · ledger 交易质量列(A7)+ NautilusEngine 真实成交同款 trade_stats + Edge 式期望值定仓
 
 **新增**

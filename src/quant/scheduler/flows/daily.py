@@ -50,16 +50,26 @@ def generate_signals(symbols: list[Symbol], fast: int = 20, slow: int = 50) -> d
     return out
 
 
+def flow_risk_manager() -> RiskManager:
+    """The flow's pre-trade gateway: conservative kill-switch defaults.
+
+    ``max_orders_per_window`` guards against runaway order loops, not batch
+    size — it must stay above any legitimate full-universe rebalance (the
+    committed baseline is ~90 names), or the tail of a large rebalance gets
+    silently dropped."""
+    return RiskManager(
+        max_position_pct=0.20,
+        price_band_pct=0.20,
+        max_orders_per_window=500,
+        max_symbol_position_pct=0.25,
+    )
+
+
 @task
 def place_paper_orders(
     signals: dict[str, int], broker: PaperBroker, notional: float = 10_000
 ) -> None:
-    rm = RiskManager(
-        max_position_pct=0.20,
-        price_band_pct=0.20,
-        max_orders_per_window=60,
-        max_symbol_position_pct=0.25,
-    )
+    rm = flow_risk_manager()
     store = DuckDBStore()
     for sym_str, action in signals.items():
         if action == 0:
