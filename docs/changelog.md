@@ -43,6 +43,34 @@
 `mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这三个
 对当前单版本文档站收益不成比例,先不做;真要再单独评估。
 
+## 2026-07-11 · 远端基线供给 seam(等 key 激活)+ 全库 deprecated 清扫
+
+**新增(前置,行为默认不变)**
+
+- **`quant.data.provision`**:`QUANT_DATA_MODE=committed|remote` 单开关——`committed`(默认)
+  读 git 基线、逐字节不变;`remote` 读 gitignored `.baseline_cache/`,由
+  `ensure_remote_baseline`(`EODHDEODSource(adjusted=True)`,cache-first 增量)按
+  `config/baseline_universe.yaml`(90 名篮子定义**首次与数据文件解耦**)供给。
+  `load_us_stock_panels` 默认根经此解析 → CLI/web/dashboard/标记测试一个 env 全栈迁移。
+  pytest marker `baseline_data` + conftest(remote 无 key → skip 不误红);CI `baseline-remote`
+  job(secret 存在才实跑)。激活清单:`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
+
+**移除(全库 deprecated 扫描,防未来 agent 误导)**
+
+- **孤立旧 `doc/`(单数)文档树整树删除**(~25 文件):初版脚手架遗留,不在 mkdocs 发布范围、
+  零引用,却通篇把 vectorbt/backtrader/VBTEngine/BTEngine 写成现役技术栈,甚至教人
+  "别升 numpy 2"(与现状直接冲突)——与 `docs/`(复数)一字母之差,是 agent 最易误入的陷阱。
+- **8 个 broken 脚本删除**:`scripts/{topk_momentum,strategies,dual_momentum,dual_momentum_v2,
+  momentum_tilt,universality,topk_crypto_wf,grid}_bt.py`——全部 import 引擎收敛中已删除的
+  `PortfolioEngine`/`GridEngine`,一运行即 ImportError;职责已由 VectorEngine/`run_experiment`
+  与 NautilusEngine 取代。
+- **死代码 `quant.data.sources.alpaca_src.AlpacaDataSource` 删除**:全库零引用、未注册进
+  source 分发(注意 `broker/alpaca.py` 的 AlpacaBroker 是在用的,未动)。
+- **README.md 现代化**:VectorBT/Backtrader 层、`--engine vbt` 参数(命令早已无此选项)、
+  "20 tests ~4s"、"未来升级 Nautilus"(已是现役)等陈述全部改为现状。
+- **历史 spec 标注**:`2026-06-28-intraday-backtest-slippage-design.md` 头部加"已被引擎收敛
+  取代"注记(IntradaySessionEngine→VectorEngine(session_aware) / BTEngine→已删)。
+
 ## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
 
 **新增**

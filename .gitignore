@@ -86,3 +86,6 @@ frontend/dist/
 
 # Playwright MCP screenshots (local only)
 .playwright-mcp/
+
+# remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision)
+.baseline_cache/

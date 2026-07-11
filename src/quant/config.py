@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     # Root of the research-artifact vault (quant.vault): factors/strategies/books.
     # On fornax point QUANT_ARTIFACTS_DIR at ~/workspace/zc/quant/artifacts.
     quant_artifacts_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "artifacts")
+    # Baseline provisioning seam (quant.data.provision): "committed" reads the
+    # git-committed market_data/; "remote" reads a gitignored cache filled from the
+    # remote source of truth (EODHD, key above) over config/baseline_universe.yaml.
+    quant_data_mode: str = "committed"
+    quant_data_cache: Path = Field(default_factory=lambda: PROJECT_ROOT / ".baseline_cache")
 
 
 @lru_cache(maxsize=1)

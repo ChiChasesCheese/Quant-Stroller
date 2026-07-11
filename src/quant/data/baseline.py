@@ -37,9 +37,13 @@ def load_us_stock_panels(
     """
     import pandas as pd
 
+    from quant.data.provision import resolve_baseline_root
     from quant.data.storage.csv_store import CsvBarStore
 
-    store = CsvBarStore(root=root)
+    # root=None resolves through the provisioning seam: committed market_data/ by
+    # default, the remote-filled cache under QUANT_DATA_MODE=remote — one env flip
+    # migrates every consumer (CLI / web / dashboard / marked tests) at once.
+    store = CsvBarStore(root=root if root is not None else resolve_baseline_root())
     stock_dir = Path(store.root) / "us" / "stock"
     fields = ("open", "high", "low", "close", "volume")
     series: dict[str, dict[str, pd.Series]] = {f: {} for f in fields}
