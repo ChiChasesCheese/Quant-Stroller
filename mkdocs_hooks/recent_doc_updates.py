@@ -3,8 +3,8 @@
 只需要 ``attr_list`` + ``md_in_html`` 两个已有/新增的 markdown 扩展,零第三方依赖。
 
 commit subject 形如 ``... (#123)``(squash-merge 默认格式)时识别出 PR 号并链到该 PR,
-否则退化成链到具体 commit——跟仓库里 PR 为主、少数直推 main 的提交习惯（如 `.cf-deploy-trigger`
-那类哨兵改动）一致。
+否则退化成链到具体 commit——跟仓库里 PR 为主、少数直推 main 的提交习惯(如 `.cf-deploy-trigger`
+那类哨兵改动)一致。
 """
 
 from __future__ import annotations
@@ -31,7 +31,15 @@ def _commits() -> list[dict[str, str]]:
     fmt = f"%h{_SEP}%ad{_SEP}%s"
     try:
         proc = subprocess.run(
-            ["git", "log", f"-n{_MAX_COMMITS}", f"--pretty=format:{fmt}", "--date=short", "--", *_WATCH_PATHS],
+            [
+                "git",
+                "log",
+                f"-n{_MAX_COMMITS}",
+                f"--pretty=format:{fmt}",
+                "--date=short",
+                "--",
+                *_WATCH_PATHS,
+            ],
             cwd=_ROOT,
             capture_output=True,
             text=True,
@@ -59,11 +67,7 @@ def _url(commit: dict[str, str]) -> str:
 
 def _card(commit: dict[str, str]) -> str:
     subject = commit["subject"].replace("__", r"\_\_")
-    return (
-        f"-   __{subject}__\n\n"
-        f"    ---\n\n"
-        f"    {commit['date']} · [查看改动]({_url(commit)})"
-    )
+    return f"-   __{subject}__\n\n    ---\n\n    {commit['date']} · [查看改动]({_url(commit)})"
 
 
 def _gen() -> str:
@@ -75,8 +79,8 @@ def _gen() -> str:
     commits = _commits()
     if not commits:
         lines.append(
-            "（本次构建环境拿不到完整 git 历史,暂无数据——CI 已用 `fetch-depth: 0`,"
-            "本地构建若是浅克隆,先 `git fetch --unshallow`。）"
+            "(本次构建环境拿不到完整 git 历史,暂无数据——CI 已用 `fetch-depth: 0`,"
+            "本地构建若是浅克隆,先 `git fetch --unshallow`。)"
         )
         return "\n".join(lines)
     lines.append('<div class="grid cards" markdown>\n')
