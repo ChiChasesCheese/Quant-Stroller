@@ -2,7 +2,9 @@
 
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >
-> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/test_trades.py`。下文第 3 节 ① 的措辞已改写为现状;提案 ②(显式成交假设)、③(summary/ledger 多记列)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
+> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/test_trades.py`。
+>
+> ✅ **提案 ③(ledger 多记交易质量列)现已落地**:`experiment/harness.py` 的 `ledger.record(...)` 现把 `trade_summary` 的每一列以 `trade_` 前缀写进 ledger row(`trade_n_trades` / `trade_win_rate` / `trade_profit_factor` / `trade_expectancy` / `trade_avg_bars` / `trade_best` / `trade_worst`),schema-tolerant(`ledger.load_ledger` 的 `union_by_name`)所以历史行不受影响。测试 `tests/test_experiment_harness.py::test_harness_writes_trade_stats_into_ledger`。**同一批**顺带把这套指标接到了 `NautilusEngine`(`backtest/nautilus_engine.py`):`run()` 现在从真实成交(fills)配对出同一 schema 的逐笔 DataFrame(`_trades_from_fills`)挂在 `BacktestResult.trades` 上——比向量化引擎的权重段近似更真实(真实成交价 + 真实手续费),同一个 `trade_stats()` 不改代码就能读,测试 `tests/test_nautilus_engine.py::test_round_trip_produces_one_trade_matching_trade_stats_schema` 等。提案 ②(显式成交假设)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
 >
 > 📎 这页只深挖**回测范式**这一个点。想看 freqtrade **全部子系统**(实盘环 / 策略回调 / 动态加载 / 交易所 / pairlist / protections / hyperopt / FreqAI / Edge / 持久化 / 钱包 / RPC)的逐一对照与功能优化建议,见 → **[freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md)**。
 
@@ -142,11 +144,13 @@ flowchart TB
 - **把 [advanced.md 候选 3](advanced.md) 的 `CostModel` Protocol 提拔为显式缝**,让"成本假设"成为一等公民:`CostModel.cost(weight_change, bars) -> Series`,flat / realistic 是两个适配器。freqtrade 把 fee/slippage 写在 assumptions 页,我们应把成本假设写在 `CostModel` 接口旁。
 - **可选**:对单标的择时(世界 A),若要 freqtrade 式的真实止损,必须走事件式引擎 `NautilusEngine`(`engine_for("e2e")`),因为止损是 intrabar 路径依赖,向量化权重表达不了;声明式出场(ROI/止损/移动止损)的纯模拟器是 `strategy.exits.simulate_exits`。**不要**在横截面路径里硬塞止损 —— 那会污染 chokepoint。
 
-### 提案 ③(半落地):把交易质量指标喂进 ledger
+### 提案 ③(✅ 已落地):把交易质量指标喂进 ledger
 
-freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。① 落地后,`trade_stats` 已在每次 `run_experiment` 计算并挂在 `ExperimentResult.detail["trades"]`(`harness.py:169`)。**仍缺的一半**:`run_experiment` 落 ledger 的行现在只记 `sharpe / lookback / holding / n_trials / gate_*`,**没有** `win_rate`/`profit_factor`/`expectancy`/`n_trades` 列,所以**跨运行记忆(ledger)**还不能按这些维度回看历史实验。提案 = 把这几列加进 `record(...)` 的 row,几行拼装、几乎零成本。
+freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。① 落地后,`trade_stats` 已在每次 `run_experiment` 计算并挂在 `ExperimentResult.detail["trades"]`(`harness.py`)。**现已把它也写进 ledger row**:`{f"trade_{k}": v for k, v in trade_summary.items()}` 拼进 `ledger.record(...)` 的 dict,和 `gate_*`/`risk_ledger` 同一个模式——`load_ledger` 的 `union_by_name` 是 schema-tolerant 的,所以历史行照常读成 NULL,不需要迁移。跨运行记忆(scoreboard/`family_history`)现在可以按胜率/盈亏比/期望值这些维度回看历史实验了。
 
-**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);② 是文档纪律 + 复用 `CostModel` 提案(候选 3,故意未做);③ 只剩往 ledger row 多写几列。剩余顺序 ③ → ②。
+**捎带的加厚**:`NautilusEngine.run()` 现在也从真实成交(fills)配对出同一 schema 的逐笔清单(`_trades_from_fills`),挂在返回的 `BacktestResult.trades` 上——freqtrade 那批指标不再只属于向量化研究引擎,e2e 执行真实性闸门上也能读到(而且比权重段近似更真实:真实成交价、真实手续费,不是"权重×收益"的会计近似)。同一个 `trade_stats()` 函数不用改代码就能吃两种引擎的输出。
+
+**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);②(显式成交假设清单)是文档纪律 + 复用 `CostModel` 提案(候选 3,故意未做,仍是唯一剩余草图);③ 已完成(ledger 列 + NautilusEngine 加厚)。
 
 ---
 
@@ -163,6 +167,4 @@ freqtrade 是为**单标的 / 单策略 / 实盘 bot** 优化的,有几处我们
 
 ## 5. 一句话给程序员
 
-**那件大事已经做了:`trades_from_weights`(`backtest/trades.py`)—— 一个纯函数把权重面板拆成逐笔交易,白捡 win rate / profit factor / expectancy / 持仓时长,已接进 `run_experiment`,不动回测逻辑、不动闸门。** 成交假设上我们本就更强(Corwin-Schultz + 平方根冲击 vs freqtrade 的零滑点固定 fee),只欠把假设写成显式清单(提案 ②)。**绝不照搬的是它的单标的范式和"无反过拟合闸门"** —— 那正是我们相对它的护城河。
-
-只剩的收尾是提案 ③:把已计算的 `trade_stats` 几列写进 ledger,让跨运行记忆也能按胜率/盈亏比回看。
+**那件大事已经做了:`trades_from_weights`(`backtest/trades.py`)—— 一个纯函数把权重面板拆成逐笔交易,白捡 win rate / profit factor / expectancy / 持仓时长,已接进 `run_experiment`,不动回测逻辑、不动闸门;这批指标现已写进 ledger row(提案 ③),并且捎带接到了 `NautilusEngine` 的真实成交上——两个引擎读同一个 `trade_stats()`。** 成交假设上我们本就更强(Corwin-Schultz + 平方根冲击 vs freqtrade 的零滑点固定 fee),只欠把假设写成显式清单(提案 ②,唯一剩余草图)。**绝不照搬的是它的单标的范式和"无反过拟合闸门"** —— 那正是我们相对它的护城河。

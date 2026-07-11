@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from quant.backtest.trades import trades_from_weights
 from quant.portfolio.covariance import ledoit_wolf_cov, sample_cov
 from quant.portfolio.sleeves import align_returns
 
@@ -99,6 +100,70 @@ def vol_target(
     # scale known at t uses vol through t-1 only (rolling estimate lagged a day)
     scale = (target_vol / realized_ann).shift(1)
     return weights.mul(scale, axis=0)
+
+
+def expectancy_weight(
+    weights: pd.DataFrame,
+    returns: pd.DataFrame,
+    *,
+    window: int = 252,
+    min_trades: int = 5,
+    floor: float = 0.0,
+    cap: float = 2.0,
+) -> pd.DataFrame:
+    """Edge-style sizing (freqtrade's ``edge`` module): scale each name's raw signal weight
+    by its OWN trailing per-trade edge, rather than treating every name the signal touches
+    as equally trustworthy — "the signal says who, this says how much"
+    (freqtrade-full-comparison.md §12).
+
+    Strictly CAUSAL: a ticker's scale on date t is derived only from that ticker's trades
+    (via :func:`quant.backtest.trades.trades_from_weights`) whose ``exit_date`` is strictly
+    before t, within the trailing `window` bars — an in-flight or future trade cannot inform
+    today's size. A ticker with fewer than `min_trades` such closed trades keeps `floor` (not
+    enough history to trust an edge estimate yet — freqtrade's Edge module likewise refuses to
+    size a pair it hasn't got enough closed trades on).
+
+    The per-window edge score is freqtrade's Edge formula, ``risk_reward_ratio * win_rate -
+    (1 - win_rate)`` where ``risk_reward_ratio = avg_win / avg_loss`` — positive only when the
+    reward-weighted win rate beats the loss side. It needs at least one win AND one loss to be
+    defined; otherwise (or when score <= 0) the ticker scales to `floor`. A positive score is
+    clipped to [0, 1] and remapped linearly onto [`floor`, `cap`], so a maxed-out edge scales
+    the raw weight up to `cap` and a zero/negative edge scales it down to `floor` — direction
+    is never touched (only magnitude), the sign already came from the raw signal.
+    """
+    w = weights.fillna(0.0)
+    trades = trades_from_weights(w, returns)
+    idx = w.index
+    scale = pd.DataFrame(floor, index=idx, columns=w.columns, dtype=float)
+    if trades.empty:
+        return w * floor
+
+    for ticker, grp in trades.groupby("ticker"):
+        if ticker not in w.columns:
+            continue
+        grp = grp.sort_values("exit_date")
+        exits = grp["exit_date"].to_numpy()
+        pnl = grp["pnl"].to_numpy(dtype=float)
+        col_scale = np.full(len(idx), floor, dtype=float)
+        for i, t in enumerate(idx):
+            window_start_pos = max(0, i - window)
+            window_start = idx[window_start_pos]
+            lo = int(np.searchsorted(exits, window_start, side="left"))
+            hi = int(np.searchsorted(exits, t, side="left"))  # strictly before t
+            closed = pnl[lo:hi]
+            if len(closed) < min_trades:
+                continue
+            wins = closed[closed > 0]
+            losses = closed[closed < 0]
+            if len(wins) == 0 or len(losses) == 0:
+                continue
+            win_rate = len(wins) / len(closed)
+            risk_reward = float(wins.mean()) / float(-losses.mean())
+            score = risk_reward * win_rate - (1.0 - win_rate)
+            score = min(max(score, 0.0), 1.0)
+            col_scale[i] = floor + score * (cap - floor)
+        scale[ticker] = col_scale
+    return w * scale
 
 
 def risk_parity(cov: pd.DataFrame, *, max_iter: int = 1000, tol: float = 1e-12) -> pd.Series:
