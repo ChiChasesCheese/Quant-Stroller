@@ -72,7 +72,10 @@ uv sync --extra video
 uv run quant scout-video --channel @QuantPy --json     # full channel listing (no media download)
 uv run quant scout-video --query "walk forward optimization" --limit 10
 uv run quant scout-video --transcript VIDEO_ID          # subtitle/CC full text
+uv run quant video-insights                             # cron 友好自动入口:刷新目录频道→元数据分档→归档 research/insights(origin=auto:video)
+uv run quant video-insights --channel quantpy=@QuantPy  # 只采子集/加新频道;缺省=目录里所有已知频道
 # pipeline 采集→分档→蒸馏→落地(experiment / backlog / insight)见 research/video_scout/README.md
+# 步骤①②(采集+元数据粗筛)= quant video-insights 单入口(视频版的 quant insights);③蒸馏④落地仍是 agent 的活
 
 # qlib alpha lab — ISOLATED env (qlib_lab/ has its own pyproject + uv.lock; the main
 # env never installs pyqlib). qlib proposes factors at scale, our gates dispose.

@@ -387,6 +387,88 @@ def scout_video_cmd(
         click.echo(f"[{v.video_id}] {dur:>5} {views:>12} views  {v.title}")
 
 
+@cli.command("video-insights")
+@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option(
+    "--channel",
+    "channel_specs",
+    multiple=True,
+    help="只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道",
+)
+@click.option("--limit", default=None, type=int, help="每频道最多拉多少条(默认全量)")
+@click.option(
+    "--insights-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="洞见根目录(默认 research/insights)",
+)
+@click.option(
+    "--catalog-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="视频目录根(默认 research/video_scout/data)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def video_insights_cmd(
+    day: str | None,
+    channel_specs: tuple[str, ...],
+    limit: int | None,
+    insights_root: Path | None,
+    catalog_root: Path | None,
+    as_json: bool,
+) -> None:
+    """视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+
+    等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video,
+    落 research/insights/YYYY-MM-DD.json,web「Scout 洞见」页同页展示)。需要 [video]
+    extra(`uv sync --extra video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏
+    与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+    """
+    import json as _json
+    from datetime import UTC, datetime
+
+    from quant.scout.video_pipeline import run_video_insights
+    from quant.scout.video_store import VideoCatalog
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    catalog = VideoCatalog(catalog_root) if catalog_root is not None else VideoCatalog()
+
+    channels: dict[str, str] | None = None
+    if channel_specs:
+        channels = {}
+        for spec in channel_specs:
+            key, sep, ref = spec.partition("=")
+            if sep:
+                channels[key.strip()] = ref.strip()
+            else:
+                # 无 key= 前缀:用 handle 本身(去 @)当 key
+                channels[key.strip().lstrip("@")] = key.strip()
+
+    report = run_video_insights(
+        date=date,
+        channels=channels,
+        catalog=catalog,
+        insights_root=insights_root,
+        limit=limit,
+    )
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "date": report.date,
+                    "channels_synced": report.channels_synced,
+                    "new_videos": report.new_videos,
+                    "blocked": report.blocked,
+                    "tier_counts": report.tier_counts,
+                    "insight_paths": [str(p) for p in report.insight_paths],
+                },
+                ensure_ascii=False,
+            )
+        )
+        return
+    click.echo(report.summary_line())
+
+
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

@@ -18,6 +18,13 @@ Scout 的第三条源(前两条:arXiv / GitHub,见 `quant.scout`)。视频是量
    who_knows_what/execution/formula_space),origin=auto:video,
    与 arXiv/GitHub 洞见同一存储(research/insights/YYYY-MM-DD.json)、同一 web 页展示。
         ▼
+   ①+② 合成一个 cron 友好单入口(视频版的 quant insights):
+   quant video-insights            # 刷新目录里所有已知频道 → upsert 新视频 → 元数据分档归档,幂等
+   quant video-insights --channel quantpy=@QuantPy   # 只采子集/加新频道
+   ↑ 单频道被限流(ScoutNetworkError)记进 blocked 并跳过,其余照采(优雅降级)。
+     频道清单默认从 catalog 自身派生(按 channel_id 重采),扩频道=--sync 收录一次即自动带上。
+     一个定时 Routine(每天一次)只调这一个命令就能保持视频源和 arXiv/GitHub 同步。
+        ▼
 ③ 蒸馏(agent 的活,不可自动)
    读转录全文,提炼「可操作的具体细节」:公式/参数/数据源/流程/踩坑。
    产出 = 本目录的 <channel>.md 调研文档 + post_insight(origin=curated)。
