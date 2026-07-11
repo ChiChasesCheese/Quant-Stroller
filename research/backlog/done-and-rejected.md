@@ -49,8 +49,10 @@
 
 - **OU / Ornstein-Uhlenbeck reversion（#50）** —— 本质是 pairs 的连续时间版，同 pairs 裁决。
 
+- **FOMC-cycle drift(Cieslak-Morse-Vissing-Jorgensen 2019)—— REJECT,发表后异象反号(2026-07-11,`research/rejected/fomc_cycle.md`,分支 `agent/research-2026-07-11-fomc-cycle`)** —— 长美股广基 ETF basket(SPY/QQQ/IWM/DIA)@ FOMC "偶数周"(0/2/4),测 2004-2026、5bps/边 US 成本。**核心发现**:①**均值缝已从 +8.8bps/日缩到 −10.0bps/日 —— 反号了**(pre-2017 偶周 +8.1/奇周 −0.7 = paper 方向弱化版;post-2016 偶周 +0.6/奇周 +10.7 = 反号完全反转)。②Strategy A(long-even/flat-odd)@5bps Sharpe **+0.12**,买入持有 +0.57 —— 择时反而损失 45bps/年 alpha。③5-fold OOS worst fold 全负(0bps −0.38 / 5bps −0.63 / 10bps −0.87)——(I.1) worst-fold ≥0 硬性 fail。④regime:GFC 2008 −0.31、hike 2022 **−0.82**——"防御择时"叙事完全不成立(和 vol-managed #45 同款失败)。⑤`run_experiment` 15 cells 全 REJECT,best DSR_prob 0.485(0bps){2,4}),5bps 下 best 0.241,远低于 0.95。⑥corr(SPY)=+0.66 太高,分散器身份也不成立。**这不是 turn-of-month 变体**(不同日历、不同机制;两 state ρ≈0.05),但**同族命运**:发表后异象套利掉+反号是本次的实证发现(有价值的 research finding,不是可部署 alpha)。**基础设施留 in-tree**(`src/quant/alpha/fomc_calendar.py` 的 `cycle_week`/`is_even_week` 是可复用的公开日历原语,truncation-invariance 由 calendar-business-day 算术保证,tests/test_fomc_cycle.py 15 pass);策略层判死。**不要再做 FOMC-cycle 变体,除非用期货执行(0.5bps/边)+ 有强新机制证明反号会再翻转。**
+
 ---
 
-_最后更新：2026-06-23（首次建立，由维护轮归档前 50 个 agent PR）。_
+_最后更新：2026-07-11（追加 FOMC-cycle drift 判决;此前 2026-06-23 首次建立）。_
 
 ---
