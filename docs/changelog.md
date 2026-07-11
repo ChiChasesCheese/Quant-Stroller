@@ -11,6 +11,28 @@
 
 ---
 
+## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 全站更新 RSS/JSON feed
+
+**新增**
+
+- **每页"最后更新于"**(`mkdocs-git-revision-date-localized-plugin`,`type: timeago`):读
+  该页对应 `docs/` 源文件的 `git log`,浅克隆/无 git 历史时 `fallback_to_build_date` 退化
+  成构建时间而不报错。
+- **跳转 GitHub 编辑/查看源码**(`repo_url` + `edit_uri` + `content.action.edit`/
+  `content.action.view`):每页顶部出现"编辑此页"/"查看源码"入口,直链到 GitHub 对应文件
+  (`edit/main/docs/...`)——比自建 diff 界面更省事,复用 GitHub 原生历史/blame。
+- **全站更新 feed**(`mkdocs-rss-plugin`):`/feed_rss_updated.xml` + `/feed_rss_created.xml`
+  (及 `.json` 变体),最近 20 条按 git 提交时间排序;`live/`、`research/` 两类构建时动态注入
+  的虚拟页(无独立磁盘源文件/git 历史,见 `mkdocs_hooks/`)从 feed 匹配范围里排除。
+- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——上面两个插件都读完整 `git log`,浅克
+  隆下会静默拿不到日期/漏项。Cloudflare Workers Build 走 CF 后台默认全量 clone,无需改
+  `wrangler.jsonc`(依赖只在 `pyproject.toml` 的 `[docs]` extra 里维护,CF 命令已经是
+  `--extra docs`)。
+
+未做:`mkdocs-git-committers-plugin-2`(贡献者列表,需要更贵的 CI 权限/API 调用)和
+`mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这两个
+对当前单版本文档站收益不成比例,先不做;真要多版本切换再单独评估。
+
 ## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
 
 **新增**
