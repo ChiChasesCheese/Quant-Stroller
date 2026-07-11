@@ -53,14 +53,22 @@ R² 单调不降(OLS 加回归元性质)⇒ 验收「持平或更高」数学上
 
 ## 数据表:`market_data/reference/us_static_shares_gics.csv`
 
-- 列:`ticker,shares_outstanding,gics_sector`。顶部注释显式标注 **static / non-PIT /
-  snapshot date**——用今天的股数套历史,是已知近似(size 的横截面秩序对 shares 的时间漂移不敏感)。
+- 列:`ticker,shares_outstanding,sector,source,as_of`。**static / non-PIT / snapshot**——
+  `as_of` 列(快照抓取日)是机器可读的非 PIT 标记(比顶部注释更好——不破坏 `pd.read_csv`);
+  用今天的股数套历史,是已知近似(size 的横截面秩序对 shares 的时间漂移不敏感)。`sector`
+  用 Yahoo 的 sector 分类(GICS-aligned 的 ~11 类划分,但字面是 Yahoo 口径如 "Technology" /
+  "Financial Services",不是 GICS-11 的 "Information Technology" / "Financials"——哑变量只需
+  行业*划分*,字面名无关)。
 - 覆盖:去幸存者 PIT universe(`market_data/reference/sp500_constituents.csv` 的
-  `tickers_in_range`,~1200 名含退市票),非仅 committed 90 名。
+  `tickers_in_range`,~1200 名含退市票),非仅 committed 90 名。退市/被 Yahoo 清除的老票
+  (如 LEH)→ `shares_outstanding`/`sector` 留空(NaN)+ 脚本日志,**绝不猜**;下游该名字得
+  NaN size + 各 sector 哑变量全 0,正是 `style_exposures` 已处理的诚实退化。
 - 来源:Yahoo `quoteSummary`(`defaultKeyStatistics.sharesOutstanding` +
   `assetProfile.sector`),经 requests + crumb 流(yfinance 的 curl_cffi 传输在本沙箱 TLS 被
-  重置,故自实现 crumb 流)。拿不到的名字 → `shares_outstanding`/`gics_sector` 留空 + 脚本日志。
-- 幂等脚本:`scripts/seed_us_static_reference.py`(增量补漏:已有行且非空则跳过,缺失/空则重拉)。
+  重置且不走 `HTTPS_PROXY`,故自实现 requests+crumb 流,它走代理)。EODHD `/api/fundamentals`
+  在本档 403(SharesStats/GicSector 需升档),故 shares/GICS 走 Yahoo,与 bars 的 EODHD 源分离。
+- 幂等脚本:`scripts/seed_us_static_reference.py`(增量补漏:已有行且 shares 或 sector 非空则
+  跳过,缺失/空则重拉;每 25 名 checkpoint,可中断续跑;每 200 名重取 crumb)。
 
 ## 文件域
 
