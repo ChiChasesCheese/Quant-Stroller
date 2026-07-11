@@ -22,6 +22,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from quant.core.cost_model import min_fee_floor_bps
+
 
 def cap_position(weights: pd.DataFrame, *, max_weight: float = 0.1) -> pd.DataFrame:
     """Clip each name's |weight| to ``max_weight`` (per-name exposure cap), keeping sign.
@@ -86,11 +88,16 @@ class LotAllocation:
         dropped: names whose per-name budget could not afford a single lot (plus names with
             missing/non-positive prices) — their capital was redistributed to the survivors.
         cash_left: capital not deployed after flooring and the greedy top-up.
+        fee_floor_bps: the per-order minimum commission (``min_fee``) re-expressed as bps of each
+            kept name's DEPLOYED notional (``lots·price·lot_size``). 0 for dropped/zero-lot names
+            (no ticket) and when ``min_fee=0``. This is the microcap换仓 penalty made explicit — a
+            5-CNY floor on a ~1,000-CNY single lot is ~50 bps/side.
     """
 
     lots: pd.Series
     dropped: list[str]
     cash_left: float
+    fee_floor_bps: pd.Series
 
 
 def lot_allocate(
@@ -99,6 +106,7 @@ def lot_allocate(
     *,
     capital: float,
     lot_size: int = 100,
+    min_fee: float = 0.0,
 ) -> LotAllocation:
     """Turn target weights into whole-lot holdings for a small book (手数-aware sizing).
 
@@ -112,6 +120,10 @@ def lot_allocate(
     2. floor each survivor's budget to whole lots;
     3. greedily top up with the leftover cash (largest affordable lot first) until no kept
        name's lot fits, so the cash drag is below the cheapest kept lot.
+
+    ``min_fee`` (the broker's per-order minimum commission, in quote currency — A股 5 元/单, IB
+    $1/单; 0 = none) does not change the lots; it populates :attr:`LotAllocation.fee_floor_bps` so
+    the small-ticket cost of a microcap sleeve is visible next to its sizing.
     """
     px = prices.reindex(weights.index)
     lot_cost = px * lot_size
@@ -131,9 +143,12 @@ def lot_allocate(
 
     dropped = [str(c) for c in weights.index[(weights > 0) & (w <= 0)]]
     lots = pd.Series(0, index=weights.index, dtype=int)
+    zero_floor = pd.Series(0.0, index=weights.index, dtype=float)
     total = float(w.sum())
     if total <= 0:
-        return LotAllocation(lots=lots, dropped=dropped, cash_left=float(capital))
+        return LotAllocation(
+            lots=lots, dropped=dropped, cash_left=float(capital), fee_floor_bps=zero_floor
+        )
 
     # 2. floor to whole lots
     budget = w / total * capital
@@ -152,4 +167,9 @@ def lot_allocate(
                 lots[name] += 1
                 cash -= float(cost)
                 progressed = True
-    return LotAllocation(lots=lots, dropped=dropped, cash_left=cash)
+
+    # Per-order minimum commission as bps of each kept name's DEPLOYED notional (lots·price·lot).
+    # Names with no ticket (dropped / zero lots / min_fee=0) report 0, never inf.
+    deployed = (lots * lot_cost).astype(float)
+    fee_floor_bps = deployed.map(lambda n: min_fee_floor_bps(min_fee, float(n)))
+    return LotAllocation(lots=lots, dropped=dropped, cash_left=cash, fee_floor_bps=fee_floor_bps)

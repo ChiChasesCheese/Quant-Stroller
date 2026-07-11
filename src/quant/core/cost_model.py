@@ -28,7 +28,7 @@ absent from the artifact degrades gracefully to the yaml fee schedule (spread/im
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
@@ -40,18 +40,52 @@ _DEFAULT_ARTIFACT = (
 )
 
 
+def min_fee_floor_bps(min_fee: float, notional: float) -> float:
+    """A per-order minimum fee (broker floor, in the market's quote currency) re-expressed as bps
+    of a *single order's* notional.
+
+    A 5-CNY A-share floor on a 1,000-CNY order is ``5/1000*1e4 = 50`` bps; on a 1,000,000-CNY order
+    it is 0.05 bps. Returns 0.0 when there is no floor (``min_fee <= 0``) or no order
+    (``notional <= 0``) — never divides by zero. This is the microcap换仓 penalty made explicit:
+    the smaller the ticket, the higher the floored cost."""
+    if min_fee <= 0.0 or not (notional > 0.0):  # `not (>0)` also catches NaN
+        return 0.0
+    return min_fee / notional * 10_000.0
+
+
 @dataclass(frozen=True)
 class CostScenario:
-    """One additive cost decomposition (one-way, basis points)."""
+    """One additive cost decomposition (one-way, basis points).
 
-    fee_bps: float  # exchange/broker schedule (deterministic)
+    ``min_fee`` (the broker's per-order minimum commission, in quote currency — 0 = none) is *not*
+    a bps and does *not* enter ``total_bps``; it only bites once you know a single order's notional,
+    via :meth:`effective_fee_bps`. So a scenario built without ``min_fee`` is byte-for-byte
+    unchanged."""
+
+    fee_bps: float  # exchange/broker schedule (deterministic, proportional)
     spread_bps: float  # half bid-ask spread crossed (measured, regime-varying)
     impact_bps: float  # square-root market impact at the scenario's clip size
+    min_fee: float = 0.0  # per-order minimum commission (quote currency; 0 = no floor)
 
     @property
     def total_bps(self) -> float:
-        """One-way all-in cost = fee + spread + impact."""
+        """One-way all-in cost = fee + spread + impact (proportional only; ignores ``min_fee``)."""
         return self.fee_bps + self.spread_bps + self.impact_bps
+
+    def effective_fee_bps(self, notional: float | None = None) -> float:
+        """Fee bps for a single order of ``notional``, floored by the per-order minimum:
+        ``max(fee_bps, min_fee/notional*1e4)``.
+
+        With no ``notional`` (or no ``min_fee``) this is just the proportional ``fee_bps`` — so
+        omitting the notional reproduces the pre-floor behavior exactly."""
+        if notional is None:
+            return self.fee_bps
+        return max(self.fee_bps, min_fee_floor_bps(self.min_fee, notional))
+
+    def effective_total_bps(self, notional: float | None = None) -> float:
+        """One-way all-in cost with the fee component floored by the per-order minimum. Spread and
+        impact are unaffected by ``min_fee``. ``notional=None`` == :attr:`total_bps`."""
+        return self.effective_fee_bps(notional) + self.spread_bps + self.impact_bps
 
 
 @dataclass(frozen=True)
@@ -125,14 +159,42 @@ def _load_artifact(path: str) -> dict[str, CostProfile]:
     return profiles
 
 
+def market_min_fee(market: str) -> float:
+    """The per-order minimum commission (broker floor, in quote currency) for ``market``, read from
+    the yaml ``fees.min_fee`` block — the single source of market rules, not code. 0 when absent
+    (crypto/FX have no per-order floor). A股 5 CNY/单, IB $1/单."""
+    from quant.config import market_config
+
+    fees = market_config(market).get("fees", {})
+    if not isinstance(fees, dict):
+        return 0.0
+    return float(fees.get("min_fee", 0.0) or 0.0)
+
+
+def _with_min_fee(profile: CostProfile, min_fee: float) -> CostProfile:
+    """Return ``profile`` with ``min_fee`` stamped onto all three scenarios (the measured artifact
+    holds only proportional bps; the per-order floor is a broker schedule read from yaml)."""
+    if min_fee <= 0.0:
+        return profile
+    return replace(
+        profile,
+        aggressive=replace(profile.aggressive, min_fee=min_fee),
+        central=replace(profile.central, min_fee=min_fee),
+        conservative=replace(profile.conservative, min_fee=min_fee),
+    )
+
+
 def cost_profile(market: str, *, artifact: str | Path | None = None) -> CostProfile:
     """The measured cost triple for ``market`` (e.g. ``"cn.stock"``).
 
     Reads the committed ``market_data/reference/cost_profiles.csv``; markets not present there
-    degrade to the yaml fee schedule (a flat fee as all three scenarios). Cached."""
+    degrade to the yaml fee schedule (a flat fee as all three scenarios). The per-order minimum
+    commission (``fees.min_fee`` in the market yaml) is stamped onto every scenario so a caller with
+    a single-order notional can floor the fee via :meth:`CostScenario.effective_total_bps`."""
     path = str(artifact) if artifact is not None else str(_DEFAULT_ARTIFACT)
     profiles = _load_artifact(path)
-    return profiles.get(market) or _fallback_profile(market)
+    profile = profiles.get(market) or _fallback_profile(market)
+    return _with_min_fee(profile, market_min_fee(market))
 
 
 def cost_bps(
@@ -160,6 +222,7 @@ def resolve_fee_bps(
     *,
     market: str | None,
     scenario: str | None,
+    notional: float | None = None,
 ) -> float | pd.DataFrame:
     """Resolve the effective ``fee_bps`` for a backtest, least-surprising precedence:
 
@@ -169,12 +232,22 @@ def resolve_fee_bps(
        naming a market means "charge that market's real cost" without repeating it everywhere;
     4. else (market-agnostic, no market) the academic 5.0 bps default — unchanged.
 
+    ``notional`` (a single order's ticket size in quote currency) is optional: when given with a
+    named market it floors the fee component by that market's per-order minimum commission
+    (``fees.min_fee``), so a microcap千元级 ticket is charged the 5-CNY/​$1 floor as bps instead of a
+    systematically-too-low proportional rate. ``notional=None`` reproduces the pre-floor result
+    byte-for-byte.
+
     Kept a pure function so ``run_experiment`` stays a thin caller and the precedence is testable
     on its own."""
     if fee_bps is not None:
         return fee_bps
     if scenario is not None and market is not None:
-        return cost_bps(market, scenario)
+        return cost_profile(market).scenario(scenario).effective_total_bps(notional)
     if market is not None:
-        return cost_bps(market, default_cost_scenario(market))
+        return (
+            cost_profile(market)
+            .scenario(default_cost_scenario(market))
+            .effective_total_bps(notional)
+        )
     return 5.0
