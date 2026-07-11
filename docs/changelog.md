@@ -11,6 +11,32 @@
 
 ---
 
+## 2026-07-11 · F1 风险暴露扩充:size + 行业哑变量(微盘 book 主暴露显式化)
+
+**新增**
+
+- **`style_exposures` 增 `size` + `sector` 两轴**(`risk/exposures.py`,默认关、逐字节向后兼容):
+  `size=True, shares_outstanding=`(静态非 PIT 股数)= z-scored `ln(流通市值)`——微盘主力 book 此前
+  未度量的主暴露;`sector=True, sector_map=`(GICS/申万)= 接 `sector_dummies` 的一热行业列(与
+  market 截距同为 level 列,不 z-score)。缺股数的名字 size 记 NaN 不猜;`sector_dummies` 参数
+  放宽 `Mapping`。市场截距子项已在 main(R² 已过 15% 门槛),本轮补齐 size+行业。25 个测试
+  (含因果截断反例)。收据 `research/f1_size_industry_e2e.py`(`--real` 真实变体 + 默认合成变体)。
+  - **真实全 US PIT universe 实测**(`--real`,2010-01-01→2024-12-31):真实 S&P 500 point-in-time
+    universe **801 名**(幸存者无偏 + PIT 遮罩,12 名缺 bars),bars 走 **EODHD 全复权**,590 名有
+    真实每股股数 + **11 个 GICS-aligned 行业**,3499 个交易日。逐日横截面 R² 中位数
+    **base 11.02% → +size+行业 24.19%(+13.17pp)**,整条 R² 分布右移(不止中位数)。退市名缺
+    shares/sector 时 base/full 每日钉在同一 valid-name 子集回归(`_daily_r2_pair`),抬升纯由加列贡献。
+  - **合成 size/行业驱动 universe**(默认变体,种子固定零网络):R² 中位数 **20% → 53%(+33pp)**,
+    机制成立(收益结构已知,故抬升更大)。
+- **US 静态 shares/GICS 参考表**(`market_data/reference/us_static_shares_gics.csv`,committed 慢变层):
+  `scripts/seed_us_static_reference.py` 从 Yahoo `quoteSummary`(`sharesOutstanding` + `sector`)拉
+  SP500 PIT universe(1203 名)真实静态股数 + 行业,**713 名解析**(退市/被 Yahoo 清除的老票留 NaN
+  不猜)。走 **requests + crumb 流**(yfinance 的 curl_cffi 传输不走沙箱 `HTTPS_PROXY`、TLS 被重置,
+  自实现 crumb 流走代理);EODHD `/api/fundamentals` 本档 403,故 shares/GICS 与 bars 的 EODHD 源
+  分离。幂等可续跑、每 25 名 checkpoint。设计:`docs/superpowers/specs/2026-07-11-f1-size-industry-design.md`。
+
+---
+
 ## 2026-07-11 · GitHub scout 云端:MCP 桥接是唯一出路(实测定论)
 
 **修复 / 新增(附一条被实测证伪的假设)**
