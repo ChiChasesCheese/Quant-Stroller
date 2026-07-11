@@ -17,6 +17,8 @@ cap and are left to a caller that has them (pass them straight to ``FactorModel`
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import numpy as np
 import pandas as pd
 
@@ -44,6 +46,10 @@ def style_exposures(
     beta_window: int = 252,
     liquidity_window: int = 60,
     market_intercept: bool = False,
+    shares_outstanding: pd.Series | Mapping[str, float] | None = None,
+    size: bool = False,
+    sector_map: Mapping[str, str] | None = None,
+    sector: bool = False,
 ) -> dict[str, pd.DataFrame]:
     """Build causal, (optionally) z-scored style exposures from a close panel.
 
@@ -62,12 +68,37 @@ def style_exposures(
             regression it acts as a market intercept, absorbing the day's common up/down move
             into its own factor instead of leaking it into every name's ``specific`` residual
             (the failure mode on broad up/down days with no level term in the design matrix).
+        shares_outstanding: static per-name share count (index/keys = ``close`` columns);
+            required when ``size=True``. It is deliberately static (non-PIT): the cross-sectional
+            *rank* of ``ln(market cap)`` is what the regression uses, and that rank is insensitive
+            to the modest time drift of a share count, so using today's snapshot over history does
+            not leak future information (a name absent here becomes NaN size — never guessed).
+        size: add a ``"size"`` style exposure = ``ln(shares_outstanding * close)`` (log market
+            cap), cross-sectionally z-scored like the other style factors when ``standardize`` is
+            True (default False, backward compatible). Raises ``ValueError`` if True without
+            ``shares_outstanding``. size is a real style axis the base five happen to omit — the
+            dominant unmeasured exposure of a micro-cap book.
+        sector_map: ``{ticker: sector}`` map (e.g. GICS); required when ``sector=True``.
+        sector: append one-hot ``sector_<s>`` industry exposures via :func:`sector_dummies`
+            (default False, backward compatible). Like ``market``, these categorical 0/1 level
+            columns are appended *after* standardization and are never z-scored. Raises
+            ``ValueError`` if True without ``sector_map``. NOTE the full set of industry dummies
+            sums to the ``market`` intercept column, so enabling both makes the design matrix
+            rank-deficient; the downstream ``lstsq`` fits (``FactorModel.fit`` and the e2e) take
+            the minimum-norm solution, so the column space — and thus the fitted values / R² — is
+            unaffected.
 
     Returns:
         ``{factor_name: (dates x names)}`` — ``momentum``, ``short_reversal``, ``volatility``,
-        ``beta``, when ``volume`` is given ``liquidity``, and when ``market_intercept`` is
-        True, ``market`` (constant 1.0).
+        ``beta``, when ``volume`` is given ``liquidity``, when ``size`` is True ``size``, when
+        ``market_intercept`` is True ``market`` (constant 1.0), and when ``sector`` is True one
+        ``sector_<s>`` panel per sector.
     """
+    if size and shares_outstanding is None:
+        raise ValueError("size=True requires shares_outstanding (a per-name share count).")
+    if sector and sector_map is None:
+        raise ValueError("sector=True requires sector_map (a {ticker: sector} mapping).")
+
     returns = close.pct_change(fill_method=None)
     mkt = returns.mean(axis=1) if market is None else market.reindex(returns.index)
 
@@ -80,11 +111,19 @@ def style_exposures(
     if volume is not None:
         dv = dollar_volume(close, volume).rolling(liquidity_window).mean()
         raw["liquidity"] = np.log(dv.where(dv > 0))
+    if size:
+        shares = pd.Series(shares_outstanding, dtype=float).reindex(close.columns)
+        market_cap = close.mul(shares, axis=1)
+        raw["size"] = np.log(market_cap.where(market_cap > 0))
 
     out = raw if not standardize else {name: cs_zscore(panel) for name, panel in raw.items()}
     if market_intercept:
         out = dict(out)
         out["market"] = pd.DataFrame(1.0, index=close.index, columns=close.columns)
+    if sector:
+        assert sector_map is not None  # guarded above
+        out = dict(out)
+        out.update(sector_dummies(sector_map, close.index, close.columns))
     return out
 
 
