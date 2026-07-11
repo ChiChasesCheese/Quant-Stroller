@@ -21,14 +21,22 @@
 - **跳转 GitHub 编辑/查看源码**(`repo_url` + `edit_uri` + `content.action.edit`/
   `content.action.view`):每页顶部出现"编辑此页"/"查看源码"入口,直链到 GitHub 对应文件
   (`edit/main/docs/...`)——比自建 diff 界面更省事,复用 GitHub 原生历史/blame。
-- **"最近文档更新"页**(`mkdocs_hooks/recent_doc_updates.py`):构建时读 `git log`(限
-  `docs/` + `mkdocs.yml` 路径)取最近 12 条改动,渲染成 Material 原生的 grid cards,能识别
-  出 PR 号(squash-merge 标准的 `(#123)` 后缀)时链到该 PR,否则链到具体 commit。零第三方
-  依赖——只用了 `attr_list` + 新增的 `md_in_html` 两个 markdown 扩展,跟 `research_reports.py`/
+- **"最近文档更新"页**(`mkdocs_hooks/recent_doc_updates.py`):构建时读一次 `git log
+  --name-only -- docs`,按提交从新到旧遍历、每个文件只取第一次出现(=最近一次改动),取最
+  近改过的 15 个**页面**,渲染成 Material 原生的 grid cards——每张卡片直接链到那个页面本身
+  (不是链到 GitHub PR/commit)。标题取自页面的 `# ` 一级标题。零第三方依赖——只用了
+  `attr_list` + 新增的 `md_in_html` 两个 markdown 扩展,跟 `research_reports.py`/
   `live_research.py` 同款 `File.generated` 虚拟页模式,单一真相源、不用手动维护列表。
-- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——`git-revision-date-localized` 插件和
-  上面这个 hook 都读完整 `git log`,浅克隆下会静默拿不到日期/漏项。Cloudflare Workers Build
-  走 CF 后台默认全量 clone,无需改 `wrangler.jsonc`。
+- **`mkdocs_hooks/ensure_full_git_history.py`**(排在 `hooks:` 第一位):修复"每页最后更新
+  时间全都一样"——根因是 Cloudflare Workers Build 的实际部署走的是浅克隆(CI 那边虽然设了
+  `fetch-depth: 0`,但那只管 CI 自己的 `docs build (strict)` job,管不到 CF 后台独立的 git
+  checkout,而 CF 的 Build 设置又不在这个仓库里、代码改不到),浅克隆下每个页面都拿不到真实
+  历史,`git-revision-date-localized` 的 `fallback_to_build_date` 对所有页面退化成同一个构建
+  时间。这个 hook 是纯**模块级代码**(不是某个 `on_xxx` 事件),在 mkdocs 加载 `hooks:` 列表
+  时就立即执行、判断是浅克隆就 `git fetch --unshallow`——保证抢在其它插件/hook 读 git 历史
+  之前把仓库补全,不用碰 CF 后台设置就能修好。
+- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——即便有上面这个 hook 兜底,CI 自己的
+  构建也不该依赖它去补全历史。
 
 **未做**:`mkdocs-rss-plugin`(全站 RSS/JSON feed——评估后觉得没必要,"最近文档更新"页已经
 覆盖核心诉求)、`mkdocs-git-committers-plugin-2`(贡献者列表,需要更贵的 CI 权限/API 调用)、
