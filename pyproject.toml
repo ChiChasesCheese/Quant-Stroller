@@ -100,7 +100,6 @@ docs = [
     "mkdocs-drawio>=1.9",  # render committed .drawio sources natively (client-side viewer, no CLI)
     "mkdocstrings[python]>=0.27",  # auto API reference from docstrings (griffe static analysis, no import)
     "mkdocs-git-revision-date-localized-plugin>=1.2",  # per-page "last updated" from git log
-    "mkdocs-rss-plugin>=1.12",  # site-wide update feed (RSS + JSON) from git log
 ]
 cloud = [
     "boto3>=1.34",

@@ -11,7 +11,7 @@
 
 ---
 
-## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 全站更新 RSS/JSON feed
+## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 最近文档更新页(grid cards)
 
 **新增**
 
@@ -21,17 +21,19 @@
 - **跳转 GitHub 编辑/查看源码**(`repo_url` + `edit_uri` + `content.action.edit`/
   `content.action.view`):每页顶部出现"编辑此页"/"查看源码"入口,直链到 GitHub 对应文件
   (`edit/main/docs/...`)——比自建 diff 界面更省事,复用 GitHub 原生历史/blame。
-- **全站更新 feed**(`mkdocs-rss-plugin`):`/feed_rss_updated.xml` + `/feed_rss_created.xml`
-  (及 `.json` 变体),最近 20 条按 git 提交时间排序;`live/`、`research/` 两类构建时动态注入
-  的虚拟页(无独立磁盘源文件/git 历史,见 `mkdocs_hooks/`)从 feed 匹配范围里排除。
-- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——上面两个插件都读完整 `git log`,浅克
-  隆下会静默拿不到日期/漏项。Cloudflare Workers Build 走 CF 后台默认全量 clone,无需改
-  `wrangler.jsonc`(依赖只在 `pyproject.toml` 的 `[docs]` extra 里维护,CF 命令已经是
-  `--extra docs`)。
+- **"最近文档更新"页**(`mkdocs_hooks/recent_doc_updates.py`):构建时读 `git log`(限
+  `docs/` + `mkdocs.yml` 路径)取最近 12 条改动,渲染成 Material 原生的 grid cards,能识别
+  出 PR 号(squash-merge 标准的 `(#123)` 后缀)时链到该 PR,否则链到具体 commit。零第三方
+  依赖——只用了 `attr_list` + 新增的 `md_in_html` 两个 markdown 扩展,跟 `research_reports.py`/
+  `live_research.py` 同款 `File.generated` 虚拟页模式,单一真相源、不用手动维护列表。
+- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——`git-revision-date-localized` 插件和
+  上面这个 hook 都读完整 `git log`,浅克隆下会静默拿不到日期/漏项。Cloudflare Workers Build
+  走 CF 后台默认全量 clone,无需改 `wrangler.jsonc`。
 
-未做:`mkdocs-git-committers-plugin-2`(贡献者列表,需要更贵的 CI 权限/API 调用)和
-`mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这两个
-对当前单版本文档站收益不成比例,先不做;真要多版本切换再单独评估。
+**未做**:`mkdocs-rss-plugin`(全站 RSS/JSON feed——评估后觉得没必要,"最近文档更新"页已经
+覆盖核心诉求)、`mkdocs-git-committers-plugin-2`(贡献者列表,需要更贵的 CI 权限/API 调用)、
+`mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这三个
+对当前单版本文档站收益不成比例,先不做;真要再单独评估。
 
 ## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
 
