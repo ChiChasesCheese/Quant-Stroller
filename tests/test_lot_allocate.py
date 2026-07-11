@@ -77,3 +77,44 @@ def test_nothing_affordable_returns_all_cash() -> None:
     res = lot_allocate(w, px, capital=10_000.0, lot_size=100)
     assert (res.lots == 0).all()
     assert res.cash_left == pytest.approx(10_000.0)
+
+
+# ------------------------------------------------ min_fee floor (每单最低费用, microcap penalty)
+
+
+def test_min_fee_default_zero_is_backward_compatible() -> None:
+    # no min_fee -> fee_floor_bps all zero, lots/cash untouched (byte-for-byte unchanged).
+    w = pd.Series({"A": 0.5, "B": 0.5})
+    px = pd.Series({"A": 10.0, "B": 20.0})
+    res = lot_allocate(w, px, capital=100_000.0, lot_size=100)
+    assert (res.fee_floor_bps == 0.0).all()
+    assert list(res.fee_floor_bps.index) == list(w.index)
+
+
+def test_fee_floor_bps_reports_microcap_penalty() -> None:
+    # A 5-CNY floor on a ~1,000-CNY single lot is ~50 bps — the microcap换仓 penalty made explicit.
+    w = pd.Series({"CHEAP": 1.0})
+    px = pd.Series({"CHEAP": 10.0})  # one 100-share lot = 1,000 CNY notional
+    res = lot_allocate(w, px, capital=1_000.0, lot_size=100, min_fee=5.0)
+    assert res.lots["CHEAP"] == 1
+    # deployed notional = 1 lot * 10 * 100 = 1,000 -> 5/1000*1e4 = 50 bps.
+    assert res.fee_floor_bps["CHEAP"] == pytest.approx(50.0)
+
+
+def test_fee_floor_bps_small_on_large_position() -> None:
+    # a large deployed notional makes the 5-CNY floor negligible (< 1 bp).
+    w = pd.Series({"BIG": 1.0})
+    px = pd.Series({"BIG": 10.0})
+    res = lot_allocate(w, px, capital=1_000_000.0, lot_size=100, min_fee=5.0)
+    deployed = float(res.lots["BIG"] * 10.0 * 100)
+    assert res.fee_floor_bps["BIG"] == pytest.approx(5.0 / deployed * 1e4)
+    assert res.fee_floor_bps["BIG"] < 1.0
+
+
+def test_fee_floor_bps_zero_for_dropped_and_zero_lot_names() -> None:
+    # dropped / zero-lot names have no deployed notional -> reported floor bps is 0, not inf.
+    w = pd.Series({"A": 0.5, "EXP": 0.5})
+    px = pd.Series({"A": 10.0, "EXP": 150.0})  # EXP one lot = 15k > its budget -> dropped
+    res = lot_allocate(w, px, capital=20_000.0, lot_size=100, min_fee=5.0)
+    assert res.fee_floor_bps["EXP"] == 0.0
+    assert res.fee_floor_bps["A"] > 0.0
