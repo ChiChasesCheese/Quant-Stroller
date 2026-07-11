@@ -36,6 +36,7 @@ def _resp(rows: list) -> Mock:  # type: ignore[type-arg]
 
 def test_symbol_to_eodhd_code() -> None:
     assert eodhd_code(Symbol.parse("us.stock.AAPL")) == "AAPL.US"
+    assert eodhd_code(Symbol(market="us", kind="stock", code="BRK.B")) == "BRK-B.US"
     assert eodhd_code(Symbol.parse("crypto.spot.BTC/USDT")) == "BTC-USD.CC"
     assert eodhd_code(Symbol.parse("fx.spot.EURUSD")) == "EURUSD.FOREX"
 

@@ -33,9 +33,11 @@ _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 
 def eodhd_code(symbol: Symbol) -> str:
-    """Translate a Symbol to the EODHD intraday ticker for its market."""
+    """Translate a Symbol to the EODHD ticker for its market."""
     if symbol.market_full == "us.stock":
-        return f"{symbol.code}.US"
+        # EODHD spells class shares with a dash, not a dot (BRK.B -> BRK-B.US;
+        # BRK.B.US returns nothing). US tickers carry no other dots, so this is safe.
+        return f"{symbol.code.replace('.', '-')}.US"
     if symbol.market_full == "crypto.spot":
         base = symbol.code.split("/")[0]
         return f"{base}-USD.CC"

@@ -17,6 +17,7 @@ are cheap: provisioning goes through the cache-first
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -26,6 +27,8 @@ from quant.core.symbols import Symbol
 
 if TYPE_CHECKING:
     from quant.data.base import DataSource
+
+logger = logging.getLogger(__name__)
 
 
 def resolve_baseline_root() -> Path:
@@ -57,7 +60,7 @@ def ensure_remote_baseline(
     universe: list[dict[str, Any]] | None = None,
     end: datetime | None = None,
     source: DataSource | None = None,
-) -> Path:
+) -> list[str]:
     """Fill ``root`` (default: the resolved cache) from the remote source, incrementally.
 
     Goes name-by-name through the cache-first :func:`~quant.data.ingest.load_bars`
@@ -65,7 +68,14 @@ def ensure_remote_baseline(
     CsvBarStore layout the retired committed baseline used, so every existing reader
     works on the cache unchanged. ``source=None`` builds an ``EODHDEODSource``
     (``adjusted=True`` — the research contract is adjusted total-return close) and
-    fails fast, naming ``EODHD_API_KEY``, when the vendor key is missing."""
+    fails fast, naming ``EODHD_API_KEY``, when the vendor key is missing.
+
+    Per-name **fault tolerance** (essential at S&P 500 PIT scale, ~1200 names of which
+    ~730 are delisted): a name that raises — transient network/rate error, a delisted
+    ticker whose symbol EODHD can't resolve — is logged and skipped, not fatal. A 404
+    is already an empty (non-error) fetch in the source. Returns the list of codes that
+    could not be provisioned this run; they self-heal on the next run (still not in the
+    cache, so re-attempted). An empty list means every name is covered."""
     from quant.data.ingest import load_bars
     from quant.data.storage.csv_store import CsvBarStore
 
@@ -82,13 +92,23 @@ def ensure_remote_baseline(
     universe = baseline_universe() if universe is None else universe
     end = end or weekly_snap(datetime.now(tz=UTC))
     store = CsvBarStore(root=root)
+    failed: list[str] = []
     for entry in universe:
+        code = str(entry["code"])
         start = datetime.fromisoformat(str(entry["start"])).replace(tzinfo=UTC)
-        load_bars(
-            Symbol(market="us", kind="stock", code=str(entry["code"])),
-            start,
-            end,
-            source=source,
-            store=store,
-        )
-    return Path(root)
+        try:
+            load_bars(
+                Symbol(market="us", kind="stock", code=code),
+                start,
+                end,
+                source=source,
+                store=store,
+            )
+        except Exception as exc:
+            # broad by design: one bad name (transient error, unresolvable delisted
+            # ticker) must not abort provisioning the other ~1200
+            logger.warning("baseline provision skipped %s: %s", code, exc)
+            failed.append(code)
+    if failed:
+        logger.warning("baseline provision: %d/%d names failed", len(failed), len(universe))
+    return failed

@@ -82,10 +82,14 @@ class TestResolveBaselineRoot:
 class TestBaselineUniverse:
     def test_manifest_lists_the_baseline_names(self) -> None:
         # config/baseline_universe.yaml freezes the ticker list + start dates — the
-        # basket definition lives in config, not in the data files.
+        # basket definition lives in config, not in the data files. It is the full
+        # survivorship-free S&P 500 PIT membership (~1200 names incl. delisted), so a
+        # cross-sectional factor has real breadth and no survivorship bias.
         uni = baseline_universe()
         codes = [u["code"] for u in uni]
-        assert "AAPL" in codes and "MSFT" in codes and len(codes) >= 80
+        assert "AAPL" in codes and "MSFT" in codes and len(codes) >= 1000
+        # includes delisted names (the losers), not just today's index
+        assert "AABA" in codes  # Altaba (ex-Yahoo), delisted 2019
         aapl = next(u for u in uni if u["code"] == "AAPL")
         assert str(aapl["start"]) <= "2005-01-01"
 
@@ -163,3 +167,30 @@ class TestEnsureRemoteBaseline:
         settings.cache_clear()
         with pytest.raises(RuntimeError, match="EODHD_API_KEY"):
             ensure_remote_baseline(tmp_path, universe=[{"code": "A", "start": "2024-01-01"}])
+
+    def test_one_failing_name_does_not_abort_the_run(self, tmp_path: Path) -> None:
+        # a ~1200-name S&P500 PIT universe has delisted tickers that 404 (handled as
+        # empty by the source) but also transient network/rate errors that raise; a
+        # single raising name must NOT nuke the other 1201's provisioning.
+        class _FlakySource(_FakeSource):
+            def fetch_bars(
+                self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
+            ) -> pd.DataFrame:
+                if symbol.code == "BOOM":
+                    raise RuntimeError("simulated 429/network error")
+                return super().fetch_bars(symbol, start, end, timeframe)
+
+        src = _FlakySource()
+        universe = [
+            {"code": "AAA", "start": "2024-01-01"},
+            {"code": "BOOM", "start": "2024-01-01"},
+            {"code": "BBB", "start": "2024-01-01"},
+        ]
+        end = datetime(2024, 3, 1, tzinfo=UTC)
+        failed = ensure_remote_baseline(tmp_path, universe=universe, end=end, source=src)
+        store = CsvBarStore(root=tmp_path)
+        assert len(store.read_bars(Symbol.parse("us.stock.AAA"), "1d")) > 30
+        assert len(store.read_bars(Symbol.parse("us.stock.BBB"), "1d")) > 30
+        assert store.read_bars(Symbol.parse("us.stock.BOOM"), "1d").empty
+        # the run reports which names it couldn't provision (self-heals next run)
+        assert failed == ["BOOM"]

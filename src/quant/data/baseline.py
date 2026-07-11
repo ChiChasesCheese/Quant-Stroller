@@ -1,7 +1,8 @@
 """Baseline panel loader — the shared "no network once provisioned" entry point.
 
-The bars baseline (~90 us.stock names, 2004->present, defined by
-``config/baseline_universe.yaml``) lives in the gitignored vendor cache filled by
+The bars baseline (the S&P 500 survivorship-free PIT universe, ~1200 us.stock names
+incl. delisted, defined by ``config/baseline_universe.yaml``) lives in the gitignored
+vendor cache filled by
 ``quant.data.provision.ensure_remote_baseline`` (EODHD, total-return close). This module
 pivots those CSVs into ``(date x ticker)`` close/open/volume panels so ``quant
 factor-report``/``quant experiment`` (CLI), the web reports and the Streamlit dashboard
@@ -31,9 +32,11 @@ def load_us_stock_panels(
     ``clean=True`` (default) applies the same L2 treatment as the lake-backed
     :func:`quant.data.panel.ohlcv_panels` — :func:`quant.data.artifacts.clean_panel` drops
     garbage-feed tickers and NaNs impossible ticks, coherently across O/H/L/V — so the
-    dashboard/CLI baseline is L2-consistent with the research path. The baseline is a
-    fixed curated basket (no index membership), so there is no PIT mask, like the
-    FX/crypto L2 branch. ``clean=False`` returns the raw pivoted basket.
+    dashboard/CLI baseline is L2-consistent with the research path. This returns the
+    full pivoted panel (every provisioned name, all its history) — it does NOT apply the
+    date-varying index-membership mask; survivorship-correct cross-sectional work uses
+    :func:`quant.data.universe.sp500_close_panel`, which PIT-masks the same names.
+    ``clean=False`` returns the raw pivoted basket.
 
     Raises:
         FileNotFoundError: when no bars exist under the store root (unprovisioned cache).

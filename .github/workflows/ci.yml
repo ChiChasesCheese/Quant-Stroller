@@ -72,7 +72,12 @@ jobs:
   baseline-remote:
     name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # First run after a universe change is a cache MISS: provisions the full ~1200-name
+    # S&P 500 PIT basket from EODHD (~20 min) before the e2e tests, and the cache is
+    # only saved if the job succeeds — so the timeout must clear provision + tests, or
+    # every week re-provisions from scratch. Later same-week runs restore the cache and
+    # finish in a couple of minutes.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 

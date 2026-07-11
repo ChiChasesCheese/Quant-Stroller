@@ -11,6 +11,29 @@
 
 ---
 
+## 2026-07-11 · 基线篮子扩容:90 → S&P 500 survivorship-free PIT 全集(~1200 名)
+
+**变更(用户裁定:横截面统计功效不足,扩到 PIT 全集)**
+
+- **`config/baseline_universe.yaml` 从 90 名重生成为 ~1200 名**:从
+  `market_data/reference/sp500_constituents.csv` 生成的 S&P 500 point-in-time 全集
+  (503 现役 + 730 已退市/剔除,回溯 1996)。原 90 名是**今天还活着的大盘赢家**——既
+  breadth 不足(DSR haircut 一压就死)又有幸存者偏差(输家那头全缺席)。含退市输家后,
+  BAB / 残差动量 / 52 周高等横截面因子第一次有真 breadth + 零幸存者偏差;这正是
+  `sp500_close_panel` 的 PIT universe,现在离线/CI 都能从缓存跑(此前按需拉)。
+- **供给容错(PIT 规模必需)**:`ensure_remote_baseline` 改为**逐名 try/except**——单名
+  瞬时网络/限流错误、EODHD 解析不了的退市 ticker 被跳过+汇报(返回 failed codes 列表,
+  下轮自动重试自愈),不再让一个坏名字崩掉整篮子。404 在 source 层本就是空返回(非错误)。
+- **`eodhd_code` 类股映射修正**:EODHD 用 `BRK-B.US`(横杠)非 `BRK.B.US`(实测后者返回
+  空)——us.stock 的点转横杠(美股 ticker 除类股外不含点,安全)。
+- **容量数字**:~1200 名全历史日线缓存 ~XXXmb(GitHub Actions cache 上限 10GB 的个位数
+  百分比);EODHD 首次供给 ~1200 请求(付费档 10 万/天配额的 ~1%),之后周增量。
+
+**注**:`load_us_stock_panels`(dashboard/CLI/factor-report)现在返回全 ~1200 名面板(不做
+PIT 掩码——那是 `sp500_close_panel` 的职责);因子实验的 breadth 因此从 90 跃到 ~1200。
+
+---
+
 ## 2026-07-11 · 迁移收官:git-committed bars 退役,EODHD 缓存成为唯一 bars 基线
 
 **变更(用户裁定:默认 remote、market_data bars 删除)**
