@@ -128,6 +128,7 @@ exclude_docs: |
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html   # grid cards(最近文档更新页用)——<div markdown> 块内解析 markdown 列表
   - tables
   - toc:
       permalink: true
@@ -155,12 +156,6 @@ plugins:
       type: timeago
       enable_creation_date: true
       fallback_to_build_date: true   # 浅克隆/无 git 历史时不报错,退化成构建时间
-  - rss:   # 全站更新 feed:/feed_rss_updated.xml + /feed_rss_created.xml(及 .json 变体)
-      match_path: "^(?!research/|live/).*"   # research/、live/ 是构建期动态注入的虚拟页,没有磁盘源文件/git 历史,跳过
-      date_from_meta:
-        as_creation: git
-        as_update: git
-      length: 20
   - mkdocstrings:   # auto API reference (griffe static analysis — never imports quant)
       handlers:
         python:
@@ -176,3 +171,4 @@ plugins:
 hooks:
   - mkdocs_hooks/research_reports.py
   - mkdocs_hooks/live_research.py
+  - mkdocs_hooks/recent_doc_updates.py
