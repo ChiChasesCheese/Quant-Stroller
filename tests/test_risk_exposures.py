@@ -302,9 +302,13 @@ def test_size_and_sector_truncation_causal() -> None:
         market_intercept=True,
     )
     full = style_exposures(close, **kw)  # type: ignore[arg-type]
-    trunc = style_exposures(close.iloc[:-40], volume=volume.iloc[:-40], **{  # type: ignore[arg-type]
-        k: v for k, v in kw.items() if k != "volume"
-    })
+    trunc = style_exposures(
+        close.iloc[:-40],
+        volume=volume.iloc[:-40],
+        **{  # type: ignore[arg-type]
+            k: v for k, v in kw.items() if k != "volume"
+        },
+    )
     for key, panel in trunc.items():
         pd.testing.assert_frame_equal(panel, full[key].iloc[: len(panel)], check_names=False)
 
