@@ -11,6 +11,35 @@
 
 ---
 
+## 2026-07-11 · 远端基线激活:EODHD key 首跑供给 + 对账闸(remote 可作唯一源)
+
+**新增**
+
+- **`scripts/reconcile_remote_baseline.py`(激活清单步骤②的对账闸)**:remote 缓存 vs committed
+  基线逐名 close-to-close 收益对账。首跑 83/90 raw FAIL 全部呈季度间隔——系**复权约定差**:
+  committed 当年 `auto_adjust=False`(只复权拆股),remote 是 EODHD `adjusted_close`
+  (拆股+分红 total-return,即 CLAUDE.md 声明的研究契约)。`--explain-div` 用 EODHD 除息日历
+  自动重判:分歧日全落除息日 = `PASS_DIV_CONVENTION`(69/90),残余分歧全篮子仅零星坏 tick
+  (感恩节半日/桑迪复市,≤1.3%)。
+- **remote 模式端到端首跑通过**:`QUANT_DATA_MODE=remote uv run pytest -m baseline_data` 用真
+  key 填充 `.baseline_cache/`(90 名,32MB)后全绿——provision seam 即插即用兑现。
+
+**变更**
+
+- **CLAUDE.md 权责边界收紧**:CLAUDE.md 只记已落地能力,不承载 TODO/deferred——intraday
+  Phase 3 字样删除(选题本就在 `research/backlog/strategy-research.md`),过时的
+  "Deferred: market-structure layer"句更正(A 股部分 6-29 已落地,US 盘前盘后残余迁
+  `research/backlog/experiment.md` 新票)。`AGENTS.md` 纳入 docsgov refs 闸扫描范围
+  (指针式两文件的漂移风险交给机器闸;跨工具现状:Claude Code 原生只读 CLAUDE.md)。
+
+**修复(发现,未修)**
+
+- **committed 基线 RTX 有 MO 同类分拆污染**:2020-04-03(UTC/Raytheon 合并 + Carrier/Otis 分拆日)
+  Yahoo 记 −7.76%,EODHD(分拆正确复权)记 −1.58%——**约 6.2% 幻影亏损在 committed 侧**。
+  是否修复(套用 `scripts/fix_spinoff_baseline.py` 方法)取决于 committed 基线去留的用户决策。
+
+---
+
 ## 2026-07-11 · docsgov:文档治理机器闸(把"自觉"变机制)
 
 **新增**

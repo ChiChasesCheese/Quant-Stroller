@@ -74,7 +74,9 @@ class TestResolveBaselineRoot:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("QUANT_DATA_MODE", "remote")
-        monkeypatch.delenv("EODHD_API_KEY", raising=False)
+        # empty env var, not delenv: the env layer outranks any developer .env,
+        # so the test stays hermetic on machines with a real key in .env
+        monkeypatch.setenv("EODHD_API_KEY", "")
         settings.cache_clear()
         with pytest.raises(RuntimeError, match="EODHD_API_KEY"):
             resolve_baseline_root()
