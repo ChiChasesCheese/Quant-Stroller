@@ -77,9 +77,27 @@ R² 单调不降(OLS 加回归元性质)⇒ 验收「持平或更高」数学上
 `market_data/reference/us_static_shares_gics.csv`、`research/f1_size_industry_e2e.py`、本 spec。
 **不碰** `src/quant/backtest/`、`config/markets/`、`src/quant/experiment/`(并行 agent 在改)。
 
-## 验收
+## 验收(已达成)
 
-- `size=True`/`sector=True` 默认关、旧输出逐 key 字节不变(钉死测试)。
-- size 暴露列出现、sector_* 哑变量列出现;逐日横截面 R² 不回退(市场截距已到 ~22%,加 size+行业持平或更高)。
-- lookahead 反例:截断未来数据、历史暴露不变(shares 静态,不引入未来信息)。
-- e2e:老(五风格+截距)vs 新(+size+行业)逐日横截面 R² 中位数对照 + 分布对比图(matplotlib,PNG 存 scratchpad)。
+- ✅ `size=True`/`sector=True` 默认关、旧输出逐 key 字节不变(钉死测试;25 个测试全绿)。
+- ✅ size 暴露列出现、sector_* 哑变量列出现;逐日横截面 R² 不回退——**真实全 US PIT universe
+  实测抬升**(见下),远超"持平或更高"。
+- ✅ lookahead 反例:截断未来数据、历史暴露不变(shares 静态,不引入未来信息)。
+- ✅ e2e:老(五风格+截距)vs 新(+size+行业)逐日横截面 R² 中位数对照 + 分布对比图。
+
+### 真实数据实测(`research/f1_size_industry_e2e.py --real`,2026-07-11 带 EODHD key 补齐)
+
+真实 S&P 500 point-in-time universe(`sp500_close_panel`,幸存者无偏 + PIT 遮罩),**801 名**
+(12 名缺 bars),bars 走 **EODHD 全复权**,590 名有真实每股股数 + **11 个 GICS-aligned 行业**
+(Yahoo `quoteSummary`,`market_data/reference/us_static_shares_gics.csv`),窗口
+2010-01-01→2024-12-31,3499 个交易日:
+
+| 设计矩阵 | 逐日横截面 R² 中位数 |
+|---|---|
+| base(momentum/short_reversal/volatility/beta/liquidity + 市场截距) | **11.02%** |
+| + size + 11 行业哑变量 | **24.19%** |
+| **抬升** | **+13.17 pp** |
+
+整条 R² 分布右移(不止中位数)。退市名缺 shares/sector 时 base/full **每日钉在同一
+valid-name 子集**回归(`_daily_r2_pair`),R² 抬升纯由加列贡献、不掺样本变化。合成变体
+(默认,收益结构已知)对照:20% → 53%(+33pp),机制成立。
