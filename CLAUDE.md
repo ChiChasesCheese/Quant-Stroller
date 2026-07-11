@@ -67,14 +67,13 @@ uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
 uv run quant insights                          # 六档分类归档 research/insights(arXiv live + GitHub live)
-# 云会话里 GitHub 源恒空 = token 作用域问题,非 API key:GITHUB_TOKEN 是 App 集成的 proxy 占位符,
-# 被绑定到授权仓库,发到全局 /search 端点 403。api.github.com 本就在 Trusted allowlist 里。
-# 首选修法(持久,cron+交互都通):给环境设真实最小权限 PAT(只读/public)到 GH_TOKEN 环境变量
-#   (要 gh CLI 就 setup script `apt install -y gh`;纯 quant insights 不需要 gh,只要这个 env 变量)。
-#   _github_token() 优先 GH_TOKEN 再 GITHUB_TOKEN、忽略 proxy- 占位符。注意:无 secrets store,env 对
-#   能编辑环境者可见 → 用最小权限 token。
-# 兜底(没 PAT):交互云会话用 MCP search_repositories 全站搜索→落盘→桥接:
-uv run quant insights --github-json gh.json    # arXiv 仍 live;GitHub 从预取 JSON 桥接(MCP/gh/真实 PAT 均可)
+# 云会话里 GitHub 源恒空 = 独立的 GitHub 集成代理拦截容器发往 api.github.com 的所有请求、按会话
+# 「已授权仓库」重鉴权、无视你带的 token(实测:真实 PAT 打全局 /search 仍 403)。换 PAT/调 access
+# level 都不解(该层独立于网络 allowlist)。云端唯一出路 = MCP search_repositories(走 Anthropic
+# 服务器不经容器代理),但仅交互式会话可用(cron 会话没接 github MCP)。GitHub 线要么走本地(无此
+# 代理,直连),要么在交互云会话用 MCP 桥接:
+uv run quant insights --github-json gh.json    # 交互会话:MCP 全站搜→落盘 gh.json→桥接;arXiv 仍 live
+# ⚠️ 别把 PAT 贴进对话或提交进 git;env 变量无专用 secrets store、对能编辑环境者可见,用最小权限 token
 
 # Video-content scout (YouTube; [video] extra: yt-dlp metadata-only + youtube-transcript-api)
 uv sync --extra video

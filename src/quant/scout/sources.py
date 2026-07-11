@@ -132,16 +132,18 @@ def _github_token() -> str | None:
     """Resolve a *real* GitHub token for search auth, or None.
 
     Prefers ``GH_TOKEN`` then ``GITHUB_TOKEN``, but **ignores the cloud proxy
-    placeholder** (a value starting ``proxy-``). In a Claude-Code cloud session
-    those vars hold the GitHub-App integration token, which the egress proxy
-    binds to the session's configured repos — sending it to the global
-    ``/search/repositories`` endpoint just yields a scoping 403. To make global
-    search work in cloud (cron or interactive), set ``GH_TOKEN`` to a real,
-    minimally-scoped PAT (read-only, public repos) in the environment settings;
-    ``api.github.com`` is already in the Trusted allowlist, and a real PAT is not
-    App-scoped, so it reaches the full API. Locally, a real token just lifts the
-    unauthenticated rate limit. See ``docs/changelog.md`` (2026-07-11 GitHub
-    scout 云端桥接) and the repo's scout notes.
+    placeholder** (a value starting ``proxy-``) so a bearer that is guaranteed to
+    403 is never sent. Locally a real token lifts the unauthenticated rate limit.
+
+    NOTE this does **not** unblock global search in a Claude-Code cloud session.
+    A dedicated GitHub integration proxy intercepts *all* container traffic to
+    ``api.github.com`` and re-authenticates against the session's configured
+    repos, ignoring whatever bearer you send — empirically a real ``ghp_…`` PAT
+    still 403s on ``/search/repositories`` (2026-07-11 test). The only cloud
+    route to global search is the GitHub MCP tool (routed via Anthropic's
+    servers, interactive sessions only) fed through
+    :func:`github_repos_from_payload`. See ``docs/changelog.md`` (2026-07-11
+    GitHub scout 云端:MCP 桥接是唯一出路).
     """
     for var in ("GH_TOKEN", "GITHUB_TOKEN"):
         val = os.environ.get(var, "")
