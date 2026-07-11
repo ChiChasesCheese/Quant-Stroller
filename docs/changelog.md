@@ -11,6 +11,21 @@
 
 ---
 
+## 2026-07-11 · 每单最低费用 min_fee 进成本模型(微盘换仓成本诚实化)
+
+**新增**
+
+- **`CostScenario.min_fee` + `effective_fee_bps`/`effective_total_bps(notional)`**(`core/cost_model.py`):
+  每单最低佣金(broker floor,quote currency)按**单笔 notional** 折算成 bps 取 max——A股 5 元/单在
+  千元级微盘单票 = ~50bps/边(central 档 21bps → 66bps),大额单退回比例费。`min_fee` 走
+  `config/markets/*.yaml` 的 `fees.min_fee`(A股 5 / US IB 1;crypto/FX 无 floor),经 `market_min_fee`
+  读取、`cost_profile` 自动 stamp 到三档。`resolve_fee_bps(..., notional=)` 与 `lot_allocate(min_fee=)`
+  (回填 `LotAllocation.fee_floor_bps`)让微盘 sleeve 的小单成本显式可见。**默认 `min_fee=0`/`notional=None`
+  时逐字节向后兼容**(既有成本计算不变)。系统性低估微盘换仓成本这一项就此关闭。收据:
+  `research/min_fee_cost_e2e.py`。设计:`docs/superpowers/specs/2026-07-11-min-fee-cost-model-design.md`。
+
+---
+
 ## 2026-07-11 · 迁移收官:git-committed bars 退役,EODHD 缓存成为唯一 bars 基线
 
 **变更(用户裁定:默认 remote、market_data bars 删除)**
