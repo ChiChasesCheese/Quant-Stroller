@@ -268,5 +268,50 @@
   "body": "I propose a cap-axis integral diagnostic for factor-model evaluation. Low-dimensional factor models can improve the maximum-Sharpe frontier while leaving zero-alpha violations on economically fixed subspaces. The diagnostic studies one such subspace by lifting pricing errors into a bridge-alpha curve along the market-capitalization rank axis. Under an aggregate-market gate, a zero curve is equival",
   "source": "http://arxiv.org/abs/2607.01765v2",
   "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "CharlesJ-ABu/FactorMiner",
+  "body": "工业级量化因子挖掘平台 | V4 架构 | 四范式支持 (GP/RL/LLM/DL)｜自主算子+挖掘 DIY",
+  "source": "https://github.com/CharlesJ-ABu/FactorMiner",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "thieu1995/mealpy",
+  "body": "A Collection Of The State-of-the-art Metaheuristic Algorithms In Python (Optimizer/Nature-inspired)",
+  "source": "https://github.com/thieu1995/mealpy",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "polakowo/vectorbt",
+  "body": "The backtesting engine that gives you an unfair advantage. Run thousands of trading ideas before others finish one.",
+  "source": "https://github.com/polakowo/vectorbt",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "execution",
+  "tier": 2,
+  "title": "stefan-jansen/machine-learning-for-trading",
+  "body": "Code for Machine Learning for Trading, 3rd edition — from data sourcing to live execution.",
+  "source": "https://github.com/stefan-jansen/machine-learning-for-trading",
+  "origin": "auto:github"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "AI4Finance-Foundation/FinRL-Trading",
+  "body": "FinRL-X: An AI-Native Modular Infrastructure for Quantitative Trading",
+  "source": "https://github.com/AI4Finance-Foundation/FinRL-Trading",
+  "origin": "auto:github"
  }
 ]
