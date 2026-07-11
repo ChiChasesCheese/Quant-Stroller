@@ -26,6 +26,6 @@ uv run python -m scripts.seed_market_data            # refresh core universe (in
 uv run python -m scripts.seed_market_data AAPL MSFT  # specific tickers
 ```
 
-Current baseline: 25 US equity/ETF symbols, daily, 2004→present (real listing dates).
+Current baseline: ~90 US equity/ETF symbols, daily, 2004→present (real listing dates).
 **Do not commit parquet/duckdb here** — binary doesn't delta-compress in git. Intraday
-goes to Cloudflare R2 (see `research/BACKLOG.md` 基础设施 TODO), not this directory.
+goes to Cloudflare R2 (see `research/backlog/data.md`), not this directory.
