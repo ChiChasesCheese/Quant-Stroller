@@ -120,8 +120,8 @@ config/
 
 If you later need A-shares:
 
-- `src/quant/data/sources/tushare_src.py` — wrap Tushare Pro
-- `src/quant/broker/qmt_broker.py` — wrap miniQMT's `xtquant` SDK
+- new `tushare_src.py` under data/sources — wrap Tushare Pro
+- new `qmt_broker.py` under broker — wrap miniQMT's `xtquant` SDK
   (miniQMT only runs on Windows; bridge via gRPC/ZMQ from Mac)
 - `config/markets/cn_stock.yaml` — XSHG/XSHE calendar, T+1, 0.1 yuan tick
 

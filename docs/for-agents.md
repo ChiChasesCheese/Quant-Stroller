@@ -27,13 +27,13 @@
 
 ![fornax-remote-loop](diagrams/fornax-remote-loop.drawio)
 
-## 硬性交付:每个思路一篇高密度讲解
+## 硬性交付:每个思路一篇高密度讲解(CI 强制,不是自觉)
 
-只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板:
+只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板。**这条自 2026-07-11 起由机器闸执法**:新 ledger family 不在 `config/docsgov.json` 的 `ideas.pages` 里登记(页面 + nav + index 三件套)→ `uv run python -m quant.docsgov all` **CI 直接红**。同一道闸还会验证你在文档里写的每个反引号引用(文件路径 / `quant.` 模块路径 / CLI 子命令)真实存在——别引用不存在的东西。
 
 > 这是什么(一句话)→ 背后的知识点(从零讲、配生活类比、术语点[术语表](reference/glossary.md))→ 为什么可能有效 / 谁在另一边亏 → 怎么变成信号 → 有什么坑 → **我们实测的结果**(链 research note + ledger,诚实写结论)。
 
-然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行。**被拒的思路同样要写** —— 范例见 [Betting Against Beta](ideas/betting-against-beta.md)(它被拒了,但讲清"为什么不行"同样有价值)。目的:文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
+然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行,并在 `config/docsgov.json` 的 `ideas.pages` 登记 family → 页面映射。**被拒的思路同样要写** —— 范例见 [Betting Against Beta](ideas/betting-against-beta.md)(它被拒了,但讲清"为什么不行"同样有价值)。目的:文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
 
 ## 四道闸门 = 你的验收标准
 

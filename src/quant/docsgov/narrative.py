@@ -1,0 +1,76 @@
+"""narrative — changelog / research-log 叙述性软提醒(advisory,绝不硬闸).
+
+从 ``scripts/check_docs_sync.py`` 原样吸收进 docsgov 模块(脚本降级为薄 shim,CI
+契约不变:stdout 首行 ``FLAG=true/false``)。**保持 advisory 的理由不变**:这两页是
+需要人工提炼"为什么重要"的叙述,无法从 diff 机械判断;硬拦会把重构/修 typo 全判违规。
+机器可判的规则(引用存在性 / ideas 覆盖 / review 时限)在同包的三个硬闸里。
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+
+_CAPABILITY_PATTERN = re.compile(r"^src/quant/.*\.py$")
+_LEDGER_PATTERN = re.compile(r"^research/ledger/.*\.parquet$")
+_CHANGELOG_PATH = "docs/changelog.md"
+_RESEARCH_LOG_PATH = "docs/research-log.md"
+
+
+def classify_changelog(changed_files: list[str]) -> bool:
+    """True = diff 碰了能力代码、但没碰 changelog —— 值得提醒一下。"""
+    touched_capability = any(_CAPABILITY_PATTERN.match(f) for f in changed_files)
+    if not touched_capability:
+        return False
+    return _CHANGELOG_PATH not in changed_files
+
+
+def classify_research_log(changed_files: list[str], added_files: list[str]) -> bool:
+    """True = diff 新增了 ledger 判决文件、但没碰 research-log —— 值得提醒一下。"""
+    added_ledger = any(_LEDGER_PATTERN.match(f) for f in added_files)
+    if not added_ledger:
+        return False
+    return _RESEARCH_LOG_PATH not in changed_files
+
+
+def changed_files(base: str) -> tuple[list[str], list[str]]:
+    """Diff ``base...HEAD``,返回 (全部改动路径, 仅新增路径)。"""
+    out = subprocess.run(
+        ["git", "diff", "--name-status", f"{base}...HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    changed: list[str] = []
+    added: list[str] = []
+    for line in out.stdout.splitlines():
+        if not line:
+            continue
+        status, _, path = line.partition("\t")
+        if not path:
+            continue
+        changed.append(path)
+        if status.startswith("A"):
+            added.append(path)
+    return changed, added
+
+
+def render(base: str) -> str:
+    """The advisory report the CI comment step consumes (first line = FLAG)."""
+    changed, added = changed_files(base)
+    messages = []
+    if classify_changelog(changed):
+        messages.append(
+            "本 PR 改动了 `src/quant/` 下的能力/基础设施代码,但没有更新 `docs/changelog.md`。\n"
+            "如果这次改动改变了能力边界(新数据层/新闸门/新 alpha 品类/重大修复),按该页顶部的\n"
+            "维护约定该在这个 PR 里补一条;如果只是内部重构/修复/无外部可见行为变化,可以忽略。"
+        )
+    if classify_research_log(changed, added):
+        messages.append(
+            "本 PR 新增了 `research/ledger/*.parquet` 判决文件,但没有更新 `docs/research-log.md`。\n"
+            "如果这是一个新研究方向的诚实结论(confirmed/lead/rejected),按该页底部的维护约定\n"
+            "该在对应表加一行;如果只是既有 family 的补充变体/复核,可以忽略。"
+        )
+    if messages:
+        return "FLAG=true\n" + "\n\n".join(messages)
+    return "FLAG=false\n(no doc-sync signal)"

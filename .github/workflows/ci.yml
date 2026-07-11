@@ -55,6 +55,14 @@ jobs:
       - name: Pytest
         run: uv run pytest -q
 
+      # docsgov hard gates (src/quant/docsgov): backtick refs in docs must exist
+      # (paths/modules/CLI), every ledger family needs its ideas page (new ones;
+      # existing debt grandfathered in config/docsgov.json), and current-state
+      # pages must be re-reviewed within their window. Deterministic by design —
+      # the LLM semantic audit is a separate on-demand routine, not a merge gate.
+      - name: Docs governance gates
+        run: uv run python -m quant.docsgov all
+
   # The sanctioned exception to "network is never hit in tests": provision the research
   # baseline from the remote source of truth (EODHD) and run the `baseline_data`-marked
   # e2e tests against it. Runs for real ONLY when the EODHD_API_KEY secret is configured;

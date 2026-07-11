@@ -11,6 +11,23 @@
 
 ---
 
+## 2026-07-11 · docsgov:文档治理机器闸(把"自觉"变机制)
+
+**新增**
+
+- **`quant.docsgov` 模块**(高内聚零耦合,自测强制:不 import 其他 `quant.*`、顶层 stdlib-only):
+  ① `refs` 硬闸——docs 行内反引号引用(文件路径/模块路径含符号 ast 验证/CLI 子命令)必须存在,
+  首跑即抓 6 个人工审计漏网的真问题;② `ideas` 硬闸——新 ledger family 必须有
+  `docs/ideas/` 讲解页三件套登记(存量 67 family 显式 grandfather,债务可见);③ `freshness`
+  ——现状页 `last_reviewed` 时限注册表(超窗 WARN/超 2 倍窗 FAIL,与 #190 的 git last-updated
+  互补);④ `narrative`——原 `check_docs_sync` 软提醒吸收入模块(脚本留 shim,advisory 语义
+  刻意保留)。CI quality job 新增 `uv run python -m quant.docsgov all` 硬闸步。
+- **AI 层单独成命令**:`.claude/commands/docs-audit.md` 固化三路语义审计(数字对账/现状页/
+  根文档),freshness-warn 即触发信号——确定性脚本管日常,LLM 只做语义深清,不进合并闸。
+- **`AGENTS.md`**(跨工具 agent 标准):五条铁律 + 指向 CLAUDE.md,非 Claude agent 也能拿到
+  同一套纪律。`docs/for-agents.md` 的"硬性交付"改为指向机器闸("CI 会红"替代"你应该")。
+  设计:`docs/superpowers/specs/2026-07-11-docsgov-design.md`。
+
 ## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 最近文档更新页(grid cards)
 
 **新增**
