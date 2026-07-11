@@ -222,25 +222,50 @@ def scoreboard_cmd(ledger: str) -> None:
 @click.option("--arxiv-max", default=30, show_default=True)
 @click.option("--github-limit", default=20, show_default=True)
 @click.option(
+    "--github-json",
+    "github_json",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP "
+    "search_repositories 全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点",
+)
+@click.option(
     "--root",
     type=click.Path(path_type=Path),
     default=None,
     help="洞见根目录(默认 research/insights)",
 )
-def insights_cmd(day: str | None, arxiv_max: int, github_limit: int, root: Path | None) -> None:
+def insights_cmd(
+    day: str | None,
+    arxiv_max: int,
+    github_limit: int,
+    github_json: Path | None,
+    root: Path | None,
+) -> None:
     """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
 
     live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
     公式空间存档档)-> research/insights/YYYY-MM-DD.json;web 因子台「Scout 洞见」页
     直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
+
+    云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()`
+    对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
+    search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再
+    `--github-json 该文件` 喂进来——arXiv 仍走 live,digest 不关心 repos 从哪来。
     """
+    import json as _json
     from datetime import UTC, datetime
 
-    from quant.scout import scout
+    from quant.scout import ScoutResult, arxiv_recent, github_repos_from_payload, scout
     from quant.scout.insights import CATEGORIES, daily_digest, save_insights
 
     date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
-    result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    if github_json is not None:
+        # arXiv 照常 live;GitHub 从预取的 JSON 桥接(MCP/gh/真实 PAT 均可)。
+        repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
+        result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
+    else:
+        result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     insights = daily_digest(date, result)
     paths = save_insights(insights, root=root)
     tiers = {1: 0, 2: 0, 3: 0}

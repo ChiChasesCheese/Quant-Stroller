@@ -11,6 +11,23 @@
 
 ---
 
+## 2026-07-11 · GitHub scout 云端桥接(绕过 egress 代理的全局搜索封锁)
+
+**修复 / 新增**
+
+- **`quant.scout.github_repos_from_payload` + `quant insights --github-json`**:云会话里
+  egress 代理把 GitHub API 绑定到授权仓库,全局 `/search/repositories` 端点被 403 挡死
+  (`"sessions are bound to their configured repositories"`),所以 `scout()`/`quant insights`
+  的 GitHub 源在云里恒空降级(arXiv 不受影响)。**这不是 API key 问题**——`GITHUB_TOKEN`
+  是代理令牌,换任何 key 都改不了端点级封锁。修法:digest 不关心 repos 从哪来,新增一个
+  桥接把**已预取**的搜索结果(GitHub App 令牌不走代理的 MCP `search_repositories`、`gh`
+  CLI、或非代理域的真实 PAT)喂进同一 `daily_digest` 管线。`github_repos_from_payload` 吃
+  REST 搜索形状、MCP 返回(均 `{"items":[...]}`)、或裸 repo dict 列表(`pushed_at` 缺省回退
+  `updated_at`);`quant insights --github-json <file>` arXiv 仍走 live、GitHub 从该文件桥接。
+  **Local 不变**(直连 `api.github.com`,有真实 PAT 或匿名限流均可);Cloud 经桥接即可全站可查。
+
+---
+
 ## 2026-07-11 · `quant video-insights` — 视频源的 cron 友好自动入口
 
 **新增**

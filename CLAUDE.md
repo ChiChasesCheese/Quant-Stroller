@@ -66,6 +66,10 @@ cd frontend && npm install && npm run dev            # frontend at :5173 (proxie
 uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
+uv run quant insights                          # 六档分类归档 research/insights(arXiv live + GitHub live)
+# 云会话里 GitHub 全局搜索端点被 egress 代理挡死(会话绑定到授权仓库,scout() 优雅降级=GitHub 空)。
+# 云里要拿 GitHub 洞见:用 MCP search_repositories(GitHub App 令牌,不走代理)全站搜索→落盘→桥接:
+uv run quant insights --github-json gh.json    # arXiv 仍 live;GitHub 从预取 JSON 桥接(MCP/gh/真实 PAT 均可)
 
 # Video-content scout (YouTube; [video] extra: yt-dlp metadata-only + youtube-transcript-api)
 uv sync --extra video

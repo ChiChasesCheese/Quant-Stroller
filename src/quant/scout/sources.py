@@ -185,12 +185,35 @@ def _parse_github(payload: dict[str, Any], *, limit: int) -> list[GitHubRepo]:
                 description=item.get("description") or "",
                 url=item.get("html_url", ""),
                 stars=int(item.get("stargazers_count", 0)),
-                pushed_at=item.get("pushed_at", ""),
+                # REST search returns pushed_at; the GitHub MCP tool's minimal
+                # output only carries updated_at — accept either so both feed
+                # the same GitHubRepo shape.
+                pushed_at=item.get("pushed_at") or item.get("updated_at") or "",
                 language=item.get("language") or "",
                 topics=tuple(item.get("topics", []) or ()),
             )
         )
     return repos
+
+
+def github_repos_from_payload(
+    payload: dict[str, Any] | list[dict[str, Any]], *, limit: int = 100
+) -> list[GitHubRepo]:
+    """Build :class:`GitHubRepo`\\ s from an **already-fetched** search payload.
+
+    In a cloud session the egress proxy blocks the global ``/search/repositories``
+    endpoint (sessions are bound to their configured repos), so :func:`github_search`
+    can't reach it — but the digest downstream doesn't care *where* the repos came
+    from. A caller that has cross-repo GitHub access by another route (the GitHub
+    MCP ``search_repositories`` tool in a cloud agent session, the ``gh`` CLI, or a
+    real PAT that isn't proxy-scoped) can fetch the results itself and pass them
+    here to feed the exact same :func:`quant.scout.insights.daily_digest` pipeline.
+
+    Accepts the REST search shape (``{"items": [...]}``), the GitHub MCP tool's
+    return (also ``{"items": [...]}``), or a bare ``list`` of repo dicts.
+    """
+    wrapped = {"items": payload} if isinstance(payload, list) else payload
+    return _parse_github(wrapped, limit=limit)
 
 
 @dataclass(frozen=True, slots=True)

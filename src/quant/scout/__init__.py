@@ -24,6 +24,7 @@ from quant.scout.sources import (
     ScoutNetworkError,
     ScoutResult,
     arxiv_recent,
+    github_repos_from_payload,
     github_search,
     scout,
 )
@@ -53,6 +54,7 @@ __all__ = [
     "arxiv_recent",
     "channel_videos",
     "douyin_transcript",
+    "github_repos_from_payload",
     "github_search",
     "scout",
     "search_videos",
