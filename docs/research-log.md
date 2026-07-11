@@ -30,6 +30,18 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### size 归因体检(2026-07-11):微盘 sleeve 的钱是 size 溢价,还是选股?
+
+F1 暴露扩充(PR #202,`size` 进风险模型)解锁的**防自欺**追问:一个"买最小市值那一头"的 sleeve,赚的钱究竟是**收割 size 溢价**(factor)还是**选股技能**(specific)?若 size 因子占 PnL 大头,衰减监控对象就该是 **size 溢价本身**,不是选股 alpha。方法 = `style_exposures(size=True)` 建含 size 的风险模型 → `FactorModel.fit` → 构造微盘 sleeve(月度调仓、取当日市值最小档等权做多)→ `attribute_pnl` 拆 factor/specific(纯复用已测原语,`research/size_attribution_e2e.py`,核心 `size_attribution()` 是 market-agnostic 的)。
+
+**美股 SP500 PIT 微盘 analog(方法验真跑,数字不作干净结论)**(底 10% 市值,41 名/期中位、180 次月度调仓,2010-01-01→2024-12-31):sleeve 累计 +272.8%,拆开看 size 因子 −77.4%(size_share −28%),收益来自市场 beta(+185%)+ specific(+129%),short_reversal −105% 次大拖累。**这些数字仅证明 harness 端到端跑通,不是关于 size 溢价的干净结论——见下两条硬边界。**
+
+**⚠ 幸存者偏差(自查发现,2026-07-11,用户指出后量化)**:sleeve 按市值(= price * shares)排序选股,而 shares 静态表来自 Yahoo(今天),已退市/被并购/破产的老票 Yahoo 多已清除。实测 shares 覆盖 **仍在册 survivors 97%(506 名) vs 已离开指数 leavers 32%(307 名)**——~⅔ 离开指数的名字(尤其死掉的)**选不进 sleeve**(缺 shares 算不出市值),所以 sleeve 系统性排除了 loser,**+272.8% / specific +129% 被向上偏**。注意偏差**只从 sleeve 选股这一环进**:价格/universe 一侧是干净的(`sp500_close_panel` 幸存者无偏 PIT、EODHD 有退市价史、逐日遮罩),偏在"选股需要 shares 而死票没 shares"。本沙箱无幸存者无偏的 US 市值源(Yahoo 清死票、EODHD fundamentals 403),**US analog 无法就地修成幸存者无偏**。
+
+**第二条硬边界**:SP500 底 decile 是**小/中盘**(最小成员仍 ~$3-10B),非绝对微盘;size 溢价的符号/量级本就是 universe×era 特定的(2010-2024 美股 mega-cap 主导、小盘跑输是 stylized fact)。
+
+**净结论**:①**体检方法(harness `size_attribution`,market-agnostic,复用已测原语)端到端验真、可复用**——这是本轮真正交付;②US analog 的水平/归因数**因幸存者偏差 + 非真微盘,不构成 size 溢价的干净判断**;③**干净判断的正确出处 = fornax zz1000**(jqdata `cn_panel.valuation('market_cap')` 是幸存者无偏 PIT 市值,喂 `size_attribution(close, market_cap)` 即得),且 A股小盘效应远强、zz1000 是真微盘,**size_share 大概率主导(与美股相反)**——挂 fornax follow-up。与 2026-07-04「regime 依赖方向性微盘多头」窗口诊断互补。教训:**防自欺的工具自己也会被幸存者偏差自欺——选股环节的数据覆盖不对称是隐蔽入口。**
+
 ## ⏳ Lead / 待验(经济上和已死价量不同的轴)
 
 | 方向 | 为什么是 lead | 数据 |
