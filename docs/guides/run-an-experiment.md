@@ -89,4 +89,4 @@ print(df[(df.verdict == "PASS")][["exp_id", "family", "sharpe"]])
 
 ---
 
-**参考**:完整 API → [实验框架参考](../reference/experiment-framework.md)(待补);术语 → [术语表](../reference/glossary.md)。
+**参考**:完整 API → [实验框架参考](../reference/experiment-framework.md);术语 → [术语表](../reference/glossary.md)。

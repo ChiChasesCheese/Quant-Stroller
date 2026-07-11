@@ -17,7 +17,7 @@
 - **现状**:只有传统 OHLCV(EODHD/Yahoo/CCXT/jqdata)+ 宏观时间序列 + A 股 PIT 基本面。没有新闻、社交媒体、供应链、信用卡交易、券商研报等另类数据。
 - **动机**:视频强调另类数据是近年因子挖掘的主要增量来源,传统数据竞争已经太激烈。
 - **验收标准**:接入至少一个真实另类数据源(建议从免费/低成本的新闻情绪或社交热度数据起步),走完整的 `DataProvider` 声明式接入(`data_requirements` + provider 解析),产出至少一个进入 `run_experiment` 闸门的候选 alpha(即便最终 REJECT,流程要跑通)。
-- **数据可达性备注**:执行沙箱当前只放行 `raw.githubusercontent.com`,新数据源需要先确认可达或标注扩 allowlist 需求(同主 BACKLOG 的数据可达性纪律)。
+- **数据可达性备注(已过期,2026-06-26 网络全放行)**:旧的 `raw.githubusercontent.com` allowlist 约束不再存在;新数据源接入直接实测可达性即可。
 
 ### 3. 分布式计算引擎(Spark 或轻量等价物)
 

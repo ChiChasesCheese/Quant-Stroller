@@ -50,7 +50,7 @@ flowchart LR
     end
     subgraph US["我们(横截面研究为重心)"]
         direction TB
-        RE["run_experiment 闸门"] --> OOS["_oos_returns 向量化回测"]
+        RE["run_experiment 闸门"] --> OOS["VectorEngine.oos_returns 向量化回测"]
         RE --> GATE["truncation/DSR/quality/crowding"]
         RE --> LED["ledger 跨运行记忆"]
         DATA["DataSource/BarStore/PIT 基本面/PIT universe"] --> RE

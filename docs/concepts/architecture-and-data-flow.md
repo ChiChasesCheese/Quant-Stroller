@@ -33,4 +33,4 @@
 
 ## 验证层与双引擎
 
-任何回测都穿过 `run_experiment`(研究闸门 + ledger),严谨策略再过 `NautilusEngine`(真实撮合)——两闸都过才算 confirmed(`quant.experiment.promote`)。动手:[跑一个实验](../guides/run-an-experiment.md);为什么:[为什么回测会撒谎](why-backtests-lie.md);引擎细节:[给工程师](../engineer/index.md)。
+任何回测都穿过 `run_experiment`(研究闸门 + ledger),严谨策略再过 `NautilusEngine`(真实撮合)——两闸都过才算 confirmed(`quant.experiment.promote`);多标的组合还有整书执行闸 `book_e2e`(`BookNautilusEngine` 一次过全部持仓,含手数/涨跌停等真实约束)。动手:[跑一个实验](../guides/run-an-experiment.md);为什么:[为什么回测会撒谎](why-backtests-lie.md);引擎细节:[给工程师](../engineer/index.md)。

@@ -11,6 +11,23 @@
 
 ---
 
+## 2026-07-11 · docsgov:文档治理机器闸(把"自觉"变机制)
+
+**新增**
+
+- **`quant.docsgov` 模块**(高内聚零耦合,自测强制:不 import 其他 `quant.*`、顶层 stdlib-only):
+  ① `refs` 硬闸——docs 行内反引号引用(文件路径/模块路径含符号 ast 验证/CLI 子命令)必须存在,
+  首跑即抓 6 个人工审计漏网的真问题;② `ideas` 硬闸——新 ledger family 必须有
+  `docs/ideas/` 讲解页三件套登记(存量 67 family 显式 grandfather,债务可见);③ `freshness`
+  ——现状页 `last_reviewed` 时限注册表(超窗 WARN/超 2 倍窗 FAIL,与 #190 的 git last-updated
+  互补);④ `narrative`——原 `check_docs_sync` 软提醒吸收入模块(脚本留 shim,advisory 语义
+  刻意保留)。CI quality job 新增 `uv run python -m quant.docsgov all` 硬闸步。
+- **AI 层单独成命令**:`.claude/commands/docs-audit.md` 固化三路语义审计(数字对账/现状页/
+  根文档),freshness-warn 即触发信号——确定性脚本管日常,LLM 只做语义深清,不进合并闸。
+- **`AGENTS.md`**(跨工具 agent 标准):五条铁律 + 指向 CLAUDE.md,非 Claude agent 也能拿到
+  同一套纪律。`docs/for-agents.md` 的"硬性交付"改为指向机器闸("CI 会红"替代"你应该")。
+  设计:`docs/superpowers/specs/2026-07-11-docsgov-design.md`。
+
 ## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 最近文档更新页(grid cards)
 
 **新增**
@@ -43,6 +60,34 @@
 `mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这三个
 对当前单版本文档站收益不成比例,先不做;真要再单独评估。
 
+## 2026-07-11 · 远端基线供给 seam(等 key 激活)+ 全库 deprecated 清扫
+
+**新增(前置,行为默认不变)**
+
+- **`quant.data.provision`**:`QUANT_DATA_MODE=committed|remote` 单开关——`committed`(默认)
+  读 git 基线、逐字节不变;`remote` 读 gitignored `.baseline_cache/`,由
+  `ensure_remote_baseline`(`EODHDEODSource(adjusted=True)`,cache-first 增量)按
+  `config/baseline_universe.yaml`(90 名篮子定义**首次与数据文件解耦**)供给。
+  `load_us_stock_panels` 默认根经此解析 → CLI/web/dashboard/标记测试一个 env 全栈迁移。
+  pytest marker `baseline_data` + conftest(remote 无 key → skip 不误红);CI `baseline-remote`
+  job(secret 存在才实跑)。激活清单:`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
+
+**移除(全库 deprecated 扫描,防未来 agent 误导)**
+
+- **孤立旧 `doc/`(单数)文档树整树删除**(~25 文件):初版脚手架遗留,不在 mkdocs 发布范围、
+  零引用,却通篇把 vectorbt/backtrader/VBTEngine/BTEngine 写成现役技术栈,甚至教人
+  "别升 numpy 2"(与现状直接冲突)——与 `docs/`(复数)一字母之差,是 agent 最易误入的陷阱。
+- **8 个 broken 脚本删除**:`scripts/{topk_momentum,strategies,dual_momentum,dual_momentum_v2,
+  momentum_tilt,universality,topk_crypto_wf,grid}_bt.py`——全部 import 引擎收敛中已删除的
+  `PortfolioEngine`/`GridEngine`,一运行即 ImportError;职责已由 VectorEngine/`run_experiment`
+  与 NautilusEngine 取代。
+- **死代码 `quant.data.sources.alpaca_src.AlpacaDataSource` 删除**:全库零引用、未注册进
+  source 分发(注意 `broker/alpaca.py` 的 AlpacaBroker 是在用的,未动)。
+- **README.md 现代化**:VectorBT/Backtrader 层、`--engine vbt` 参数(命令早已无此选项)、
+  "20 tests ~4s"、"未来升级 Nautilus"(已是现役)等陈述全部改为现状。
+- **历史 spec 标注**:`2026-06-28-intraday-backtest-slippage-design.md` 头部加"已被引擎收敛
+  取代"注记(IntradaySessionEngine→VectorEngine(session_aware) / BTEngine→已删)。
+
 ## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
 
 **新增**
@@ -69,6 +114,39 @@
   Scout 子源通用),同一份 backlog 里人工/session 加的票不带此标注——不依赖
   先读小节标题,票据本身可辨来源;既有 5 个 backlog 文件的 32 条历史条目已
   迁移。概念页:`docs/concepts/video-scout-pipeline.md`。
+
+## 2026-07-10 · 整书事件引擎:组合级 e2e 闸「彻底解」落地
+
+**新增**
+
+- **`quant.backtest.book_engine.BookNautilusEngine`**:整个 (date × code) 权重面板一次过
+  NautilusTrader 撮合——全部名字注册 instrument、共享一本 MARGIN 账户(默认 propshop $0.5M)、
+  按整书实时 NAV 定仓、`lot_size` 整手取整、涨跌停日订单封锁、显式 `rebalance_on` 调仓日程;
+  产出整书 NAV + 审计三件套(`fills` / `skipped`(lot·price_limit·unpriced) / `constraints`)。
+  纯函数层(`rebalance_dates` / `target_shares` / `reconstruct_book_equity`)无 nautilus 依赖可独测。
+- **`quant.experiment.book_e2e.book_e2e_check`**:整书执行闸——向量书 vs 整书事件回测的年化
+  CAGR gap 一个数 + verdict。backlog「组合级事件引擎(整书一次过闸)」两处 TODO 就此闭环。
+- **配置全局统一**:费率(`fees.taker_bps`)/手数(`trading.lot_size`)/结构约束(`MarketStructure`,
+  与研究闸同一实现)/年化(`calendar`)全部单源市场 yaml,引擎零硬编码;US↔CN 切换 = 换 market 字符串。
+
+**实测(`research/book_e2e_framework_compare.py`,committed baseline 离线,24 名 2016→2026)**
+
+- 三个现有策略(等权/低波动/动量 12-1,均月频)整书 gap **−32 ~ −15 bps/yr,全部 verdict ok**;
+  旧抽样闸在动量上的 gross 加权口径曾报 **−711bps**(恒定股数 vs 恒定权重单腿伪影)——整书真实数
+  **−32bps**,误报消除。cn.stock what-if:lot=100/禁做空/±10% 在事件层真实生效并留审计
+  (等权书在 ¥50 万下出现整仓不可部署名字——小资金粒度约束首次可测)。
+- 24 名 × 10.4 年(6.3 万根日线)单次整书回测 1.7–3.1s;数据归档
+  `research/book_e2e_framework_compare.json`。
+
+**移除(同轮,防未来 agent 误用)**
+
+- **抽样代理闸整线删除**:`quant.experiment.sampled_e2e` + `quant.strategy.replay.
+  WeightReplayStrategy` + 两个测试文件 + `research/{sampled_e2e_vol120,zz1000_sampled_e2e}.py`。
+  退役原因:每腿固定 $1M **不复利**单独重放,把「恒定股数 vs 恒定权重」的记账约定差与真实执行摩擦
+  混在同一个 gap 里(动量书 gross 加权口径 −711bps,其中 NVDA 单腿 −1509bps 几乎全是约定差;整书
+  真实 gap −32bps)——一个会把 +27.7%/yr 的策略误报成"执行亏 7 个点"的闸,比没有闸更危险。
+  对比数字**冻结**在 `research/book_e2e_framework_compare.json` 的 `old_sampled` 字段与本条目,
+  作为删除依据的永久存档;单标的策略的执行闸照旧走 `promote()`/`NautilusEngine`(未动)。
 
 ## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
 

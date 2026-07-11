@@ -142,7 +142,7 @@ bash scripts/fornax_qlib_setup
 
 # 归档器(L0 全自动拉取,并发,--loop 常驻)
 tmux new -d -s eodhd_archive \
-  "~/miniconda3/envs/zc/bin/python data_lake/eodhd_archive.py --root ~/workspace/zc/data_lake \
+  "~/miniconda3/envs/zc/bin/python quant/scripts/eodhd_archive.py --root ~/workspace/zc/data_lake \
    --env-file quant/.env --sp500-csv quant/market_data/reference/sp500_constituents.csv \
    --workers 12 --rate 600 --loop"
 
@@ -162,14 +162,24 @@ tmux new -d -s alpha_pipeline \
 已达到的:去幸存者 PIT universe、公司行为(spinoff)可对账可修复、独立第二源交叉验证、成本三档硬约束、
 purged-CV / Deflated Sharpe / PBO 统计闸、L0 永久留底 + 分层 CI 强制。
 
-**组合级执行闸(整书)的务实路径**:NautilusEngine 是单标的的,~100 名月频 book 无法整书过闸。
-`quant.experiment.sampled_e2e` 采样 book 最大的多/空腿逐个经 Nautilus 撮合重放,对比向量化假设;
-`book_weighted_gap` 再把各腿 gap **按 book gross 权重聚合成组合级漂移数**(median 会把 0.5% 和 5%
-仓位一视同仁 = 误导,组合真实漂移由最大仓位主导)。verdict 取 median 与 book 二者更差。**彻底解**
-(真·组合级事件引擎,整书一次过闸)仍是 TODO。
+**组合级执行闸(整书,2026-07-10 落地)**:`quant.backtest.book_engine.BookNautilusEngine` 把整个
+权重面板一次过 NautilusTrader 撮合(全部名字注册 instrument、共享一本 $0.5M MARGIN 账户、按整书
+实时 NAV 定仓、lot 整手取整、涨跌停日订单封锁),`quant.experiment.book_e2e.book_e2e_check` 输出
+整书 vs 向量书的年化 CAGR gap 一个数 + 审计三件套(fills/skipped/constraints)。此前的抽样代理
+(`sampled_e2e`,每腿固定 $1M 不复利单独重放)已**退役删除**——它会把持仓记账约定差误报成执行
+gap(动量书曾被报 −711bps,整书真实 −32bps),历史对比数字冻结在
+`research/book_e2e_framework_compare.json`。
+
+**基线供给 seam(2026-07-11)**:`quant.data.provision` 把"研究基线从哪来"变成一个 env 开关
+——`QUANT_DATA_MODE=committed`(默认,读 git 基线)/`remote`(按 `config/baseline_universe.yaml`
+的冻结篮子,经 `EODHDEODSource(adjusted=True)` 增量供给 gitignored `.baseline_cache/`)。
+方向是让远端 vendor 成为唯一事实来源、git 不再承载数据;供给端周一快照 + CI actions/cache
+把 vendor 流量压到每周至多每名一个小请求。激活清单见
+`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
 
 仍在路上的(见 `research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、
-intraday 深度累积到可过 DSR、组合级事件引擎整书过闸。
+intraday 深度累积到可过 DSR、混合市场 book(per-symbol 约束解析 + 多币种账户,见
+`research/backlog/experiment.md`)。
 
 ---
 

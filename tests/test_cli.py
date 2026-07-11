@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import pytest
 from click.testing import CliRunner
 
 from quant.cli import cli
@@ -154,9 +155,11 @@ def test_factor_report_ensemble_flag() -> None:
     assert "sum(w)" in result.output
 
 
+@pytest.mark.baseline_data
 def test_experiment_end_to_end_on_committed_data() -> None:
-    # Runs the built-in 12-1 momentum signal through run_experiment on the committed
-    # market_data/ baseline (no network — committed CSVs only) and renders the report.
+    # Runs the built-in 12-1 momentum signal through run_experiment on the research
+    # baseline (committed market_data/ by default; the remote-provisioned cache under
+    # QUANT_DATA_MODE=remote — see quant.data.provision) and renders the report.
     runner = CliRunner()
     result = runner.invoke(cli, ["experiment"])
     assert result.exit_code == 0, result.output
@@ -165,9 +168,11 @@ def test_experiment_end_to_end_on_committed_data() -> None:
     assert "cli_momentum" in result.output
 
 
+@pytest.mark.baseline_data
 def test_book_end_to_end_on_committed_data() -> None:
     # Runs the Citadel-style pod book (3 hedged sleeves -> allocate -> gate_book) on the
-    # committed market_data/ baseline (no network) and prints a verdict + each gate.
+    # research baseline (committed by default, remote cache under QUANT_DATA_MODE=remote)
+    # and prints a verdict + each gate.
     runner = CliRunner()
     result = runner.invoke(cli, ["book"])
     assert result.exit_code == 0, result.output
