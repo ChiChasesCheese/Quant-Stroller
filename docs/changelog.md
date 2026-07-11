@@ -80,8 +80,7 @@
   产出整书 NAV + 审计三件套(`fills` / `skipped`(lot·price_limit·unpriced) / `constraints`)。
   纯函数层(`rebalance_dates` / `target_shares` / `reconstruct_book_equity`)无 nautilus 依赖可独测。
 - **`quant.experiment.book_e2e.book_e2e_check`**:整书执行闸——向量书 vs 整书事件回测的年化
-  CAGR gap 一个数 + verdict,接口镜像 `sampled_e2e`(后者保留为便宜快检)。backlog「组合级事件
-  引擎(整书一次过闸)」两处 TODO 就此闭环。
+  CAGR gap 一个数 + verdict。backlog「组合级事件引擎(整书一次过闸)」两处 TODO 就此闭环。
 - **配置全局统一**:费率(`fees.taker_bps`)/手数(`trading.lot_size`)/结构约束(`MarketStructure`,
   与研究闸同一实现)/年化(`calendar`)全部单源市场 yaml,引擎零硬编码;US↔CN 切换 = 换 market 字符串。
 
@@ -93,6 +92,16 @@
   (等权书在 ¥50 万下出现整仓不可部署名字——小资金粒度约束首次可测)。
 - 24 名 × 10.4 年(6.3 万根日线)单次整书回测 1.7–3.1s;数据归档
   `research/book_e2e_framework_compare.json`。
+
+**移除(同轮,防未来 agent 误用)**
+
+- **抽样代理闸整线删除**:`quant.experiment.sampled_e2e` + `quant.strategy.replay.
+  WeightReplayStrategy` + 两个测试文件 + `research/{sampled_e2e_vol120,zz1000_sampled_e2e}.py`。
+  退役原因:每腿固定 $1M **不复利**单独重放,把「恒定股数 vs 恒定权重」的记账约定差与真实执行摩擦
+  混在同一个 gap 里(动量书 gross 加权口径 −711bps,其中 NVDA 单腿 −1509bps 几乎全是约定差;整书
+  真实 gap −32bps)——一个会把 +27.7%/yr 的策略误报成"执行亏 7 个点"的闸,比没有闸更危险。
+  对比数字**冻结**在 `research/book_e2e_framework_compare.json` 的 `old_sampled` 字段与本条目,
+  作为删除依据的永久存档;单标的策略的执行闸照旧走 `promote()`/`NautilusEngine`(未动)。
 
 ## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
 

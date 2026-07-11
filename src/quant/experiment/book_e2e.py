@@ -1,11 +1,12 @@
-"""Whole-book e2e gate — the 彻底解 of the sampled-e2e backlog ticket.
+"""Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket.
 
-``sampled_e2e`` validates the vectorized slippage model on the book's largest legs,
-one $1M-sized instrument at a time; it cannot see capital granularity (board lots at
-the real $0.5M), cash coupling, or a same-day multi-name rebalance. This gate runs the
-ENTIRE weight panel through one NautilusTrader backtest (`BookNautilusEngine`) and
-reports a single deployment-relevant number: the annualized CAGR gap between the
-vectorized book and the whole-book event run, on an identical fee basis.
+This gate runs the ENTIRE weight panel through one NautilusTrader backtest
+(`BookNautilusEngine`) and reports a single deployment-relevant number: the
+annualized CAGR gap between the vectorized book and the whole-book event run, on an
+identical fee basis. It is the sole portfolio-level execution gate — the earlier
+sampled per-leg proxy (`sampled_e2e`) was retired and deleted 2026-07-10 because its
+fixed-notional single-leg replay reported holding-convention differences as
+execution gaps (see docs/changelog.md).
 
 Both paths read the same config: fees from ``instrument_spec(market)``, structural
 constraints from ``MarketStructure.from_market(market)``, annualization from the

@@ -2,8 +2,7 @@
 
 One number out: the annualized gap between the vectorized book and the SAME book run
 whole through NautilusTrader (shared cash account, board lots, structural constraints).
-Mirrors sampled_e2e's verdict API so callers can compare 新旧 paths side by side.
-
+The sole portfolio-level execution gate — the sampled per-leg proxy was retired 2026-07-10.
 The verdict logic is tested nautilus-free via an injected engine; the real end-to-end
 runs (existing strategies: low-vol, momentum, equal-weight buy-hold) are guarded.
 """

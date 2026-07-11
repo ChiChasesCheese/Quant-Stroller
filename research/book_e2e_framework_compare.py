@@ -1,19 +1,21 @@
 """Framework before/after: sampled per-leg proxy vs whole-book Nautilus, on real data.
 
 The book-portfolio framework round (2026-07-10) replaced the sampled execution proxy
-(`quant.experiment.sampled_e2e`, one $1M leg at a time) with a whole-book event run
-(`quant.experiment.book_e2e` / `BookNautilusEngine`: shared cash account, board lots,
-MarketStructure constraints). This script runs THREE existing strategies on the
-committed `market_data/` baseline (offline) through BOTH paths and archives the
-numbers the /dataviz report reads:
+(`sampled_e2e`, one fixed-$1M leg at a time — retired and DELETED the same round; its
+fixed-notional replay booked holding-convention differences as execution gaps) with a
+whole-book event run (`quant.experiment.book_e2e` / `BookNautilusEngine`). This script
+runs THREE existing strategies on the committed `market_data/` baseline (offline) and
+archives the numbers the /dataviz report reads:
 
 - vectorized book (research convention) — the unchanged "before" baseline;
-- OLD gate: sampled_e2e per-leg gaps (median + gross-weighted, $1M per leg);
 - NEW gate: whole-book gap at deployment scale ($0.5M) and at $10M (granularity-free),
-  so gap($0.5M) - gap($10M) isolates the integer-share/lot effect the old proxy
-  could not see;
+  so gap($0.5M) - gap($10M) isolates the integer-share/lot effect;
 - CN what-if: the same book under cn.stock structural config (lot 100, no-short,
   ±10% limit, 2.5bps) — proving the constraint layer binds the book end to end.
+
+The committed JSON retains the retired gate's numbers under `old_sampled` (equal-weight
+-53/-59, low-vol +0/-4, momentum -110/-711 bps) as the FROZEN historical record of the
+comparison that justified the removal — this script can no longer regenerate them.
 
 Run:  uv run python -m research.book_e2e_framework_compare
 Output: research/book_e2e_framework_compare.json (data zone, committed)
@@ -33,7 +35,6 @@ from quant.core.symbols import Symbol
 from quant.data.ingest import load_bars
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.book_e2e import book_e2e_check, vector_book_cagr
-from quant.experiment.sampled_e2e import sampled_e2e_check
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "research" / "book_e2e_framework_compare.json"
@@ -131,6 +132,10 @@ def main() -> None:
         }
     }
 
+    # carry the retired sampled gate's frozen numbers forward across re-runs — they
+    # are the historical record justifying its removal and cannot be regenerated
+    prior = json.loads(OUT.read_text())["strategies"] if OUT.exists() else {}
+
     strategies = {}
     for name, (w, schedule) in _strategies(close).items():
         print(f"== {name}")
@@ -139,17 +144,8 @@ def main() -> None:
         # BEFORE (unchanged): the vectorized research book
         vec_cagr = vector_book_cagr(w, close, fee_bps=FEE_BPS, periods_per_year=252)
         entry["vector_cagr"] = vec_cagr
-
-        # BEFORE (old gate): sampled per-leg proxy, $1M per leg
-        t0 = time.perf_counter()
-        old = sampled_e2e_check(w, bars, top=5, fee_bps=FEE_BPS)
-        entry["old_sampled"] = {
-            "median_gap_bps": old.median_gap_bps,
-            "book_gap_bps": old.book_gap_bps,
-            "verdict": old.verdict,
-            "legs": len(old.table),
-            "seconds": round(time.perf_counter() - t0, 1),
-        }
+        if name in prior and "old_sampled" in prior[name]:
+            entry["old_sampled"] = prior[name]["old_sampled"]  # frozen historical record
 
         # AFTER (new gate): whole book, deployment scale + granularity-free scale
         new_entry: dict[str, dict[str, object]] = {}
@@ -202,8 +198,7 @@ def main() -> None:
 
         strategies[name] = entry
         print(
-            f"   vector={vec_cagr:+.2%}  old(median/book)={old.median_gap_bps:+.0f}/"
-            f"{old.book_gap_bps:+.0f}bps  new(0.5M/10M)={gap_500k:+.0f}/{gap_10m:+.0f}bps"
+            f"   vector={vec_cagr:+.2%}  new(0.5M/10M)={gap_500k:+.0f}/{gap_10m:+.0f}bps"
             f"  granularity={gap_500k - gap_10m:+.0f}bps"
         )
 

@@ -2,7 +2,7 @@
 
 The pure helpers (rebalance schedule, board-lot sizing, fills -> book equity) are
 TDD'd without the [nautilus] extra; the event-driven engine tests are guarded by
-importorskip further down (mirroring tests/test_nautilus_engine.py).
+importorskip further down (mirroring tests/test_nautilus_engine.py's guard).
 """
 
 from __future__ import annotations
@@ -187,8 +187,8 @@ class TestBookNautilusEngine:
         assert res.equity.iloc[-1] > res.equity.iloc[0]
 
     def test_fill_notional_is_cash_coupled_to_book_nav(self) -> None:
-        # targets are sized off the book's real NAV (starting_balance), not $1M per leg —
-        # the sampled_e2e blind spot this engine exists to close.
+        # targets are sized off the book's real NAV (starting_balance), not a fixed
+        # per-leg notional — the retired sampled proxy's blind spot this engine closed.
         bars, w = self._two_name_book()
         res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
             w, bars, market="us.stock"

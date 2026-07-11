@@ -1,10 +1,13 @@
 """BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate.
 
-The 彻底解 of the sampled-e2e backlog ticket: instead of replaying the book's top
-legs one instrument at a time (`quant.experiment.sampled_e2e`), the entire weight
-panel crosses NautilusTrader's matching engine in ONE run — every name registered
+The 彻底解 of the portfolio-level e2e backlog ticket: the entire weight panel
+crosses NautilusTrader's matching engine in ONE run — every name registered
 as an instrument, one replay strategy rebalancing to the panel's targets, one
-shared cash account. What this buys over the sampled proxy:
+shared cash account. (It replaced — and retired — the earlier sampled per-leg
+proxy `quant.experiment.sampled_e2e`, removed 2026-07-10: replaying legs standalone
+at a fixed $1M non-compounding notional booked a *convention* difference as an
+execution gap — a +27.7%/yr momentum book was flagged -711bps when the true
+whole-book number is -32bps. See docs/changelog.md.) What the whole-book run measures:
 
 - **capital granularity**: targets are sized off the book's real NAV (a propshop
   $0.5M, not $1M-per-leg), so integer-share / board-lot truncation shows up at its

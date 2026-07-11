@@ -4,7 +4,7 @@
 - **输入**:`research/video_scout/data/catalog.csv`(4,139 条,15 频道)、
   `data/transcripts/*.txt`(17 条已采转录)、五频道调研文档(`kevin_davey.md` 等)、
   `src/quant/experiment/`(gates/overfitting/stats/splits/incubation/causal_audit/
-  sampled_e2e/promotion/reconcile)、`research/backlog/experiment.md`。
+  book_e2e/promotion/reconcile)、`research/backlog/experiment.md`。
 - **问题域**:过拟合防御(purged-CV/DSR/PBO vs walk-forward/incubation/Monte-Carlo)、
   多重检验记账、成本建模、OOS 纪律、市场结构约束、验证工作流。
 - **前提**:incubation 第三闸已于 2026-07-10 落地(`src/quant/experiment/incubation.py`,
@@ -133,7 +133,7 @@ split 的 IS vs OOS Sharpe** + 四象限「过拟合风险」标签。这是市�
 data_quality / deflated_sharpe(累计 N)/ trade_mode 四闸 + crowding_warn;`splits.py`
 purged/embargo + CPCV;`stats.py` PSR/DSR/Harvey-Liu haircut;`overfitting.py` PBO-CSCV;
 `causal_audit.py` 多探针前视诊断;`promotion.py` 双闸 AND;`incubation.py` 第三闸(今日);
-`sampled_e2e.py` 组合抽样执行闸;`reconcile.py` sim-vs-live 对账;ledger 累计 n_trials。
+`book_e2e.py` 整书执行闸(2026-07-10 取代已删除的抽样闸 sampled_e2e);`reconcile.py` sim-vs-live 对账;ledger 累计 n_trials。
 
 | 验证维度 | 我们有 | 视频指向 | 谁缺什么 |
 |---|---|---|---|
@@ -144,7 +144,7 @@ purged/embargo + CPCV;`stats.py` PSR/DSR/Harvey-Liu haircut;`overfitting.py` PBO
 | 前视/泄漏 | truncation_invariance_gate(强制)+ audit_causality(多探针诊断) | Tucker Balch「10 Ways Backtests Lie」= 人工 checklist | 我们是自动化超集;Balch 清单可作年度覆盖率盘点的外部基准 |
 | 数据质量 / 幸存者偏差 | `audit_bars` FAIL 门 + `SP500Universe` PIT 成分 + spinoff 修复 | Quantopian Universe Selection 讲座 | 已覆盖;讲座价值为交叉印证 |
 | 成本建模 | cost_profile 三档硬约束 + Corwin-Schultz 半点差 + sqrt impact + `intraday_cost_bps` + Nautilus per-fill 佣金/prob_slippage | Davey:期货 tick 级固定 $/合约滑点;Quantopian Transaction Costs:冲击分解 | **我们缺期货 tick 滑点档**(仅期货线开启时需要,已挂 `kevin_davey.md` §4);bps 域内我们更系统 |
-| 执行真实性 | NautilusEngine 撮合 + `sampled_e2e`(book 抽样过闸,long+short 腿) | Straser「From Backtesting to Live Trading」:上线后 implementation shortfall 持续跟踪 | 工具都有(`reconcile.py` 是纯函数),**缺常态化调度闭环**:没有东西自动把 paper_track 日收益喂给 reconcile/incubation 并回填 ledger |
+| 执行真实性 | NautilusEngine 撮合 + `book_e2e`(整书一次过闸,2026-07-10 取代抽样闸) | Straser「From Backtesting to Live Trading」:上线后 implementation shortfall 持续跟踪 | 工具都有(`reconcile.py` 是纯函数),**缺常态化调度闭环**:没有东西自动把 paper_track 日收益喂给 reconcile/incubation 并回填 ledger |
 | 真实时间 OOS | **incubation 第三闸(2026-07-10 落地)**:`deployable = confirmed AND incubation.passed` | Davey incubation(3–6 个月束之高阁) | 已补齐,勿重复 |
 | ML labeling 卫生 | 无(当前无 ML labeling 管线) | Hudson & Thames:label concurrency / sample weights / sequential bootstrap | **条件性缺口**:仅当 meta-labeling/ML 线开启才成为真缺口;先记录不建 |
 | 市场结构约束 | MarketStructure(T+1/无空/涨跌停)+ trade_mode_gate + 日历自动年化 | 视频侧几乎无人系统处理(Davey 只做 CME 单市场) | 我们独有;无输入 |
