@@ -11,20 +11,27 @@
 
 ---
 
-## 2026-07-11 · GitHub scout 云端桥接(绕过 egress 代理的全局搜索封锁)
+## 2026-07-11 · GitHub scout 云端全站可查(真实 PAT 环境变量 + 桥接兜底)
 
 **修复 / 新增**
 
-- **`quant.scout.github_repos_from_payload` + `quant insights --github-json`**:云会话里
-  egress 代理把 GitHub API 绑定到授权仓库,全局 `/search/repositories` 端点被 403 挡死
-  (`"sessions are bound to their configured repositories"`),所以 `scout()`/`quant insights`
-  的 GitHub 源在云里恒空降级(arXiv 不受影响)。**这不是 API key 问题**——`GITHUB_TOKEN`
-  是代理令牌,换任何 key 都改不了端点级封锁。修法:digest 不关心 repos 从哪来,新增一个
-  桥接把**已预取**的搜索结果(GitHub App 令牌不走代理的 MCP `search_repositories`、`gh`
-  CLI、或非代理域的真实 PAT)喂进同一 `daily_digest` 管线。`github_repos_from_payload` 吃
-  REST 搜索形状、MCP 返回(均 `{"items":[...]}`)、或裸 repo dict 列表(`pushed_at` 缺省回退
-  `updated_at`);`quant insights --github-json <file>` arXiv 仍走 live、GitHub 从该文件桥接。
-  **Local 不变**(直连 `api.github.com`,有真实 PAT 或匿名限流均可);Cloud 经桥接即可全站可查。
+- **根因订正**:云会话里 GitHub 源恒空**不是 API key 问题**,是 token *作用域*问题。Claude
+  Code on the web 有两个代理:git 操作走 **GitHub proxy**;其余 HTTPS 走 **security proxy**
+  按 access level 放行——而 `api.github.com` **本就在 Trusted 默认 allowlist 里**。403
+  `"sessions are bound to their configured repositories"` 是 **GitHub App 集成令牌**
+  (`GITHUB_TOKEN=proxy-…`)被绑定到授权仓库(token 级,非 host 级封锁)。
+- **首选修法(持久,cron+交互都通)**:按官方文档给环境设一个**真实的、最小权限 PAT**
+  (只读、public repos)到 `GH_TOKEN` 环境变量(需要 `gh` CLI 的话 setup script 里
+  `apt install -y gh`;纯 `quant insights` 的 Python 路径不需要 `gh`,只要这个 env 变量)。
+  真实 PAT 进容器直连 allowlist 内的 `api.github.com`,不受 App-scoping 约束 → 全站可查。
+  `quant.scout.sources._github_token` 据此解析:**优先 `GH_TOKEN` 再 `GITHUB_TOKEN`,且忽略
+  `proxy-` 占位符**(发它到全局端点只会 403)。注意:目前**无专用 secrets store**,env 变量对
+  能编辑该环境的人可见——所以务必用最小权限 token。
+- **兜底(没配 PAT 时)**:`github_repos_from_payload` + `quant insights --github-json <file>`
+  ——digest 不关心 repos 从哪来,把**已预取**的搜索结果(交互云会话里 GitHub MCP
+  `search_repositories`、`gh`、或真实 PAT)喂进同一 `daily_digest`。吃 REST/MCP 返回
+  (均 `{"items":[...]}`)或裸 list,`pushed_at` 缺省回退 `updated_at`;arXiv 仍走 live。
+  **Local 不变**(直连,真实 PAT 或匿名限流)。
 
 ---
 

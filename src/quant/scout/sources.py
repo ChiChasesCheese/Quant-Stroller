@@ -128,6 +128,28 @@ def _parse_arxiv_atom(xml_text: str) -> list[ArxivPaper]:
     return papers
 
 
+def _github_token() -> str | None:
+    """Resolve a *real* GitHub token for search auth, or None.
+
+    Prefers ``GH_TOKEN`` then ``GITHUB_TOKEN``, but **ignores the cloud proxy
+    placeholder** (a value starting ``proxy-``). In a Claude-Code cloud session
+    those vars hold the GitHub-App integration token, which the egress proxy
+    binds to the session's configured repos — sending it to the global
+    ``/search/repositories`` endpoint just yields a scoping 403. To make global
+    search work in cloud (cron or interactive), set ``GH_TOKEN`` to a real,
+    minimally-scoped PAT (read-only, public repos) in the environment settings;
+    ``api.github.com`` is already in the Trusted allowlist, and a real PAT is not
+    App-scoped, so it reaches the full API. Locally, a real token just lifts the
+    unauthenticated rate limit. See ``docs/changelog.md`` (2026-07-11 GitHub
+    scout 云端桥接) and the repo's scout notes.
+    """
+    for var in ("GH_TOKEN", "GITHUB_TOKEN"):
+        val = os.environ.get(var, "")
+        if val and not val.startswith("proxy-"):
+            return val
+    return None
+
+
 def github_search(
     query: str = DEFAULT_GITHUB_QUERY,
     *,
@@ -138,14 +160,15 @@ def github_search(
 ) -> list[GitHubRepo]:
     """Search GitHub repositories, newest activity first by default.
 
-    Picks up ``GITHUB_TOKEN`` from the environment if present to lift the
-    unauthenticated rate limit; works without one.
+    Picks up a real ``GH_TOKEN`` / ``GITHUB_TOKEN`` (see :func:`_github_token`)
+    to authenticate — required for the global endpoint in a cloud session, and a
+    rate-limit lift locally. Works unauthenticated where the endpoint allows it.
     """
     if limit <= 0:
         return []
     params = {"q": query, "sort": sort, "order": order, "per_page": min(limit, 100)}
     headers = {"Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN")
+    token = _github_token()
     if token:
         headers["Authorization"] = f"Bearer {token}"
     cli, owned = _client(client)

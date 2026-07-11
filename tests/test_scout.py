@@ -245,3 +245,20 @@ def test_cli_insights_github_json_bridges_repos(tmp_path, monkeypatch) -> None: 
     assert "octo/microcap-scanner" in set(df["title"])
     # "illiquid small-cap" 命中容量角落(tier1)
     assert int(df[df["title"] == "octo/microcap-scanner"]["tier"].iloc[0]) == 1
+
+
+def test_github_token_prefers_real_over_proxy_placeholder(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from quant.scout.sources import _github_token
+
+    # 云会话里 GITHUB_TOKEN 是 App 集成的 proxy 占位符 —— 发到全局搜索会 403,视为无 token
+    monkeypatch.setenv("GITHUB_TOKEN", "proxy-abc123")
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    assert _github_token() is None
+
+    # 真实 PAT(GH_TOKEN 优先)绕过 App-scoping —— 环境里设它即可全站可查
+    monkeypatch.setenv("GH_TOKEN", "ghp_realpersonalaccesstoken")
+    assert _github_token() == "ghp_realpersonalaccesstoken"
+
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_only_github_token")
+    assert _github_token() == "ghp_only_github_token"
