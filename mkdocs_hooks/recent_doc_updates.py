@@ -1,15 +1,12 @@
-"""mkdocs hook —"最近文档更新"页:构建时读 `git log`(限 `docs/` + `mkdocs.yml` 路径),
-把最近改过文档站的提交/PR 渲染成 Material 原生的 grid cards。不装额外插件——grid cards
-只需要 ``attr_list`` + ``md_in_html`` 两个已有/新增的 markdown 扩展,零第三方依赖。
-
-commit subject 形如 ``... (#123)``(squash-merge 默认格式)时识别出 PR 号并链到该 PR,
-否则退化成链到具体 commit——跟仓库里 PR 为主、少数直推 main 的提交习惯(如 `.cf-deploy-trigger`
-那类哨兵改动)一致。
+"""mkdocs hook — "最近文档更新"页:列出最近被改动过的**具体页面**(不是提交/PR),
+每张卡片直接链到那个页面本身。构建时用一次 `git log --name-only -- docs` 拿到
+"文件路径 -> 最近一次改动日期"的映射(按提交从新到旧遍历,每个文件只取第一次出现,
+即其最近一次改动),渲染成 Material 原生的 grid cards。零第三方依赖——只用
+``attr_list`` + ``md_in_html`` 两个 markdown 扩展。
 """
 
 from __future__ import annotations
 
-import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -17,74 +14,95 @@ from typing import Any
 from mkdocs.structure.files import File
 
 _ROOT = Path(__file__).resolve().parent.parent
+_DOCS_PREFIX = "docs/"
 _URI = "live/recent-doc-updates.md"
 _TITLE = "最近文档更新"
 _NAV_AFTER = "更新日志 (Changelog)"
-_REPO = "https://github.com/ChiChasesCheese/Quant-Stroller"
-_WATCH_PATHS = ("docs", "mkdocs.yml")
-_MAX_COMMITS = 12
-_PR_SUFFIX = re.compile(r"\(#(\d+)\)\s*$")
-_SEP = "\x1f"
+_MAX_PAGES = 15
+_MAX_COMMITS_SCAN = 300
+_SKIP_URIS = {"ideas/_template.md"}
+_DATE_MARK = "\x01"
 
 
-def _commits() -> list[dict[str, str]]:
-    fmt = f"%h{_SEP}%ad{_SEP}%s"
+def _page_files(files: Any) -> dict[str, Any]:
+    return {
+        f.src_uri: f
+        for f in files.documentation_pages()
+        if not f.src_uri.startswith(("live/", "research/")) and f.src_uri not in _SKIP_URIS
+    }
+
+
+def _recent_uris(valid_uris: set[str]) -> list[tuple[str, str]]:
+    """[(src_uri, date), ...] most-recently-changed first, deduped, capped at _MAX_PAGES."""
     try:
         proc = subprocess.run(
             [
                 "git",
                 "log",
-                f"-n{_MAX_COMMITS}",
-                f"--pretty=format:{fmt}",
+                f"-n{_MAX_COMMITS_SCAN}",
+                "--name-only",
+                f"--pretty=format:{_DATE_MARK}%ad",
                 "--date=short",
                 "--",
-                *_WATCH_PATHS,
+                "docs",
             ],
             cwd=_ROOT,
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=15,
             check=True,
         )
     except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired):
         return []
-    commits = []
+    date = None
+    seen: dict[str, str] = {}
     for line in proc.stdout.splitlines():
-        parts = line.split(_SEP)
-        if len(parts) != 3:
+        if line.startswith(_DATE_MARK):
+            date = line[len(_DATE_MARK) :]
             continue
-        sha, date, subject = parts
-        commits.append({"sha": sha, "date": date, "subject": subject})
-    return commits
+        if not line or date is None or not line.startswith(_DOCS_PREFIX):
+            continue
+        uri = line[len(_DOCS_PREFIX) :]
+        if uri in seen or uri not in valid_uris:
+            continue
+        seen[uri] = date
+        if len(seen) >= _MAX_PAGES:
+            break
+    return list(seen.items())
 
 
-def _url(commit: dict[str, str]) -> str:
-    m = _PR_SUFFIX.search(commit["subject"])
-    if m:
-        return f"{_REPO}/pull/{m.group(1)}"
-    return f"{_REPO}/commit/{commit['sha']}"
+def _title(file: Any) -> str:
+    try:
+        text = file.content_string
+    except OSError:
+        return Path(file.src_uri).stem
+    for line in text.splitlines()[:10]:
+        line = line.strip()
+        if line.startswith("# "):
+            return line[2:].strip()
+    return Path(file.src_uri).stem
 
 
-def _card(commit: dict[str, str]) -> str:
-    subject = commit["subject"].replace("__", r"\_\_")
-    return f"-   __{subject}__\n\n    ---\n\n    {commit['date']} · [查看改动]({_url(commit)})"
+def _card(uri: str, date: str, file: Any) -> str:
+    title = _title(file).replace("__", r"\_\_")
+    link = f"../{uri}"
+    return f"-   [__{title}__]({link})\n\n    ---\n\n    最后更新 {date}"
 
 
-def _gen() -> str:
+def _gen(recents: list[tuple[str, str]], page_files: dict[str, Any]) -> str:
     lines = [
         f"# {_TITLE}\n",
-        f"构建时从 `git log`(限 `{'`、`'.join(_WATCH_PATHS)}` 路径)取最近 {_MAX_COMMITS} 条改动,"
-        "自动生成——不用手动维护这个列表。\n",
+        f"构建时从 `git log`(限 `docs/` 路径)取最近改过的 {_MAX_PAGES} 个页面,自动生成——"
+        "每张卡片直接链到对应页面,不用手动维护这份列表。\n",
     ]
-    commits = _commits()
-    if not commits:
+    if not recents:
         lines.append(
             "(本次构建环境拿不到完整 git 历史,暂无数据——CI 已用 `fetch-depth: 0`,"
             "本地构建若是浅克隆,先 `git fetch --unshallow`。)"
         )
         return "\n".join(lines)
     lines.append('<div class="grid cards" markdown>\n')
-    lines.append("\n\n".join(_card(c) for c in commits))
+    lines.append("\n\n".join(_card(uri, date, page_files[uri]) for uri, date in recents))
     lines.append("\n</div>")
     return "\n".join(lines)
 
@@ -100,5 +118,7 @@ def on_config(config: Any) -> Any:
 
 
 def on_files(files: Any, config: Any) -> Any:
-    files.append(File.generated(config, _URI, content=_gen()))
+    page_files = _page_files(files)
+    recents = _recent_uris(set(page_files))
+    files.append(File.generated(config, _URI, content=_gen(recents, page_files)))
     return files

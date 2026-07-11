@@ -167,8 +167,11 @@ plugins:
             members_order: source
             heading_level: 2
 
-# 构建时把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)
+# ensure_full_git_history 必须排第一——它在模块加载时(而非某个 on_xxx 事件里)就把浅克隆
+# 补成完整历史,要抢在 git-revision-date-localized 插件和下面两个 hook 读 git log 之前跑完。
+# 之后是把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)。
 hooks:
+  - mkdocs_hooks/ensure_full_git_history.py
   - mkdocs_hooks/research_reports.py
   - mkdocs_hooks/live_research.py
   - mkdocs_hooks/recent_doc_updates.py
