@@ -1,0 +1,13 @@
+version: 2
+models:
+  - name: bars_cn
+    description: 规范复权 A股日线 bars(去停牌、真收益、total-return 指数)
+    columns:
+      - name: date
+        tests: [not_null]
+      - name: code
+        tests: [not_null]
+      - name: ret
+        tests: [not_null]
+      - name: tr_index
+        tests: [not_null]

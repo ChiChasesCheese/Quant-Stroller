@@ -1,0 +1,30 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.call_auction
+source: jqdata
+stage: raw
+path: call_auction/call_auction_{year}.parquet
+grain: code x time
+schema:
+  code: object
+  time: datetime
+  current: float
+  volume: float
+  money: float
+  a1_p: float
+  b1_p: float
+  a1_v: float
+  b1_v: float
+coverage:
+  start: '2016-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 100000
+provenance: jqdata 09:25 call-auction snapshot + 5-level book, from 2016
+owner: cn-data
+notes: KEY subset (a1-a5/b1-b5 book present). opening-auction signal.

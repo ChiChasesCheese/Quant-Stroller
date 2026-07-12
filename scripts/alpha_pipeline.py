@@ -17,8 +17,8 @@ Every phase is idempotent: archive checkpoints, stage overwrites, mine skips vau
 factors already present, sweep skips ledger exp_ids, report is a pure re-render. Safe
 to run hourly from cron; it converges as the archive fills in.
 
-    # fornax (lab venv, quant editable; QUANT_LAKE_ROOT -> data lake):
-    python scripts/alpha_pipeline.py --lake-root ~/workspace/zc/data_lake \
+    # fornax (lab venv, quant editable; QUANT_RAW_ROOT -> raw store):
+    python scripts/alpha_pipeline.py --raw-root ~/workspace/zc/data_lake \
         --ledger-root ~/workspace/zc/a26_ledger --phases stage,sweep,report
     python scripts/alpha_pipeline.py --phases report        # just refresh the report
 """
@@ -54,7 +54,7 @@ def _run(cmd: list[str], *, cwd: Path | None = None) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--phases", default="stage,mine,sweep,report")
-    ap.add_argument("--lake-root", type=Path, default=None)
+    ap.add_argument("--raw-root", type=Path, default=None)
     ap.add_argument("--ledger-root", type=Path, default=ROOT / "research" / "ledger")
     ap.add_argument("--markets", default="cn,us,fx,crypto")
     ap.add_argument("--recipe", default="configs/cn_hs300zz500_ohlcv.yaml")
@@ -87,7 +87,7 @@ def _one_pass(args: argparse.Namespace, phases: list[str]) -> None:
                 args.py,
                 str(ROOT / "scripts" / "eodhd_archive.py"),
                 "--root",
-                str(args.lake_root),
+                str(args.raw_root),
                 "--env-file",
                 str(ROOT / ".env"),
             ]

@@ -1,20 +1,25 @@
-"""L0 data-lake loader — the EODHD raw zone into L1 bars / research panels.
+"""EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline.
 
-The lake (``scripts/eodhd_archive.py``; fornax ``~/workspace/zc/data_lake``) stores
-vendor-verbatim EODHD payloads: ``raw/eodhd/eod/<EX>/<CODE>.parquet`` with columns
-``date/open/high/low/close/adjusted_close/volume`` plus ``symbol_lists/*.json``. This
-module is the ONLY sanctioned reader (layer discipline: L0 stays inside quant.data) —
-it derives canonical bars and wide OHLCV panels from it.
+Data stages (see CONTEXT.md, ADR-0002): **raw** = the only materialized entity, vendor-verbatim
+parquet under ``<root>/raw/<vendor>/…``; **bars** = single-symbol canonical adjusted series,
+derived here on read; **panel** = the aligned cross-section, derived in ``panel.py``. This
+module is the EODHD backend: it reads ``raw/eodhd/eod/<EX>/<CODE>.parquet`` (columns
+``date/open/high/low/close/adjusted_close/volume`` + ``symbol_lists/*.json``, written by
+``scripts/eodhd_archive.py``) and turns it into bars/panels. CN's jqdata is a *separate* raw
+backend (``sources/cn_stock_src.py`` + ``cn_ashare.py``, its own adapter). Adding a vendor =
+add a ``raw/<vendor>/`` zone + its adapter; the ``DataSource`` ABC is the per-vendor
+normalization seam, and everything is vendor-agnostic from the bars stage onward.
 
-Basis (the WMT lesson, 实测 2026-07-06 — see DATA_SOURCES_REPORT.html §1): EODHD's
-``close`` is the **raw as-traded print** with phantom moves across splits; only
-``adjusted_close`` (splits + dividends + spinoffs) is safe for return-based research.
-The default basis here is therefore ``adjusted``: close := adjusted_close, and
-open/high/low are rescaled by the same per-row factor so candles stay coherent.
-``basis="raw"`` returns the vendor prints for microstructure/audit work.
+Only sanctioned reader of the EODHD raw zone (layer discipline: raw stays inside quant.data;
+``test_layer_discipline`` enforces it). Basis (the WMT lesson, 实测 2026-07-06 — see
+DATA_SOURCES_REPORT.html §1): EODHD's ``close`` is the **as-traded print** with phantom moves
+across splits; only ``adjusted_close`` (splits + dividends + spinoffs) is safe for return-based
+research. Default basis ``adjusted``: close := adjusted_close, open/high/low rescaled by the same
+per-row factor so candles stay coherent. ``basis="raw"`` returns the vendor prints for audit.
 
-Root resolution: explicit ``root=`` wins, else ``$QUANT_LAKE_ROOT``, else the fornax
-default ``~/workspace/zc/data_lake``.
+Root resolution: explicit ``root=`` wins, else ``$QUANT_RAW_ROOT``, else the fornax default
+``~/workspace/zc/data_lake`` (the physical dir keeps its name pending a coordinated fornax
+rename — see ADR-0002).
 """
 
 from __future__ import annotations
@@ -28,22 +33,22 @@ from typing import Literal
 import pandas as pd
 from loguru import logger
 
-LAKE_ROOT_ENV = "QUANT_LAKE_ROOT"
+RAW_ROOT_ENV = "QUANT_RAW_ROOT"
 _DEFAULT_ROOT = "~/workspace/zc/data_lake"
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 _EQUITY_TYPES = ("Common Stock",)
 
 
-def lake_root(root: Path | str | None = None) -> Path:
-    return Path(root or os.environ.get(LAKE_ROOT_ENV) or _DEFAULT_ROOT).expanduser()
+def raw_root(root: Path | str | None = None) -> Path:
+    return Path(root or os.environ.get(RAW_ROOT_ENV) or _DEFAULT_ROOT).expanduser()
 
 
-def lake_has_exchange(exchange: str, *, root: Path | str | None = None) -> bool:
-    """Whether this host's lake carries the EOD tier for one exchange (availability probe)."""
-    return (lake_root(root) / "raw" / "eodhd" / "eod" / exchange).is_dir()
+def raw_has_exchange(exchange: str, *, root: Path | str | None = None) -> bool:
+    """Whether this host's raw carries the EOD tier for one exchange (availability probe)."""
+    return (raw_root(root) / "raw" / "eodhd" / "eod" / exchange).is_dir()
 
 
-def lake_universe(
+def raw_universe(
     exchange: str,
     *,
     root: Path | str | None = None,
@@ -51,7 +56,7 @@ def lake_universe(
     include_delisted: bool = True,
 ) -> list[str]:
     """Instrument codes from the archived symbol lists, filtered by vendor Type."""
-    lists_dir = lake_root(root) / "raw" / "eodhd" / "symbol_lists"
+    lists_dir = raw_root(root) / "raw" / "eodhd" / "symbol_lists"
     codes: set[str] = set()
     names = [exchange] + ([f"{exchange}_delisted"] if include_delisted else [])
     for name in names:
@@ -64,7 +69,7 @@ def lake_universe(
     return sorted(codes)
 
 
-def lake_bars(
+def raw_bars(
     exchange: str,
     code: str,
     *,
@@ -73,8 +78,8 @@ def lake_bars(
     start: datetime | None = None,
     end: datetime | None = None,
 ) -> pd.DataFrame:
-    """Canonical bars for one instrument from the lake (empty frame if not archived)."""
-    eod = lake_root(root) / "raw" / "eodhd" / "eod" / exchange
+    """Canonical bars for one instrument from the raw (empty frame if not archived)."""
+    eod = raw_root(root) / "raw" / "eodhd" / "eod" / exchange
     path = eod / f"{code}.parquet"
     if not path.exists() and "." in code:
         # share-class tickers: index files use a dot (BRK.B, BF.B) but EODHD archives
@@ -107,7 +112,7 @@ def lake_bars(
     return out[_COLS].reset_index(drop=True)
 
 
-def lake_ohlcv_panels(
+def raw_ohlcv_panels(
     exchange: str,
     codes: list[str],
     *,
@@ -116,7 +121,7 @@ def lake_ohlcv_panels(
     start: datetime | None = None,
     end: datetime | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Aligned wide ``{open,high,low,close,volume}`` panels (date x code) from the lake.
+    """Aligned wide ``{open,high,low,close,volume}`` panels (date x code) from the raw.
 
     Codes without an archived series are skipped (logged), mirroring
     ``cn_ohlcv_panels``' tolerance — the caller sees exactly what data exists.
@@ -124,7 +129,7 @@ def lake_ohlcv_panels(
     fields: dict[str, dict[str, pd.Series]] = {f: {} for f in _COLS[1:]}
     missing: list[str] = []
     for code in codes:
-        bars = lake_bars(exchange, code, root=root, basis=basis, start=start, end=end)
+        bars = raw_bars(exchange, code, root=root, basis=basis, start=start, end=end)
         if bars.empty:
             missing.append(code)
             continue
@@ -132,7 +137,7 @@ def lake_ohlcv_panels(
         for field in fields:
             fields[field][code] = indexed[field]
     if missing:
-        logger.info("lake_ohlcv_panels: {} of {} codes not in lake", len(missing), len(codes))
+        logger.info("raw_ohlcv_panels: {} of {} codes not in raw", len(missing), len(codes))
     return {
         field: pd.DataFrame(series).sort_index().sort_index(axis=1)
         for field, series in fields.items()

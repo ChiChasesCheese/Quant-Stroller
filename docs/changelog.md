@@ -38,6 +38,57 @@
   pandas-3 迁移单独做完前**不要**越过这个天花板。shadow 引擎仍是 optional extra + skip-if-absent。细节见
   `docs/superpowers/specs/2026-07-12-shadow-differential-test-design.md`。
 
+## 2026-07-12 · 数据段更名 raw → bars → panel（"lake"/L0-L2 退场）+ fornax 唯一源 + vendor 分派
+
+这是下面跨资产 loaders / 数据治理层的地基改动(它们已按新命名建)。
+
+**变更**
+
+- **数据管线术语与 API 全面更名**([ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md)、[数据管线深度页](deep/data-pipeline.md)、根 `CONTEXT.md`):三段改用**名词**——**raw**(vendor 原样归档,唯一物化实体 `<root>/raw/<vendor>/…`)→ **bars**(单标的规范复权序列,读时现算)→ **panel**(对齐横截面 + PIT + 清洗,读时现算)。**"lake" 与 L0/L1/L2 "layer" 全仓退场**("lake" 名不副实=EODHD 单源归档、"layer" 与策略 stack 争词)。符号:`quant.data.lake→quant.data.raw`、`lake_*→raw_*`、`LakeSource→RawSource`、`QUANT_LAKE_ROOT→QUANT_RAW_ROOT`、polymarket 同步;物理目录 `data_lake` 暂留(fornax ops 步骤)。旧→新对照表见数据管线深度页。
+- **默认源 fornax-raw-only + fail-loud**:registry 默认 `RawSource` 只读 fornax raw store,off-host 抛 `RawUnavailableError`(不静默降级 vendor);EODHD/CCXT 降为**显式 opt-in**(CI `ensure_remote_baseline`、archiver、`--exchange` 逃生口、执行券商)。**源映射 file-driven**:`config/markets/<m>.yaml` 的 `data.source` + `_SOURCE_BUILDERS` = 声明式 vendor 分派(加 vendor = 一个 builder + 一行 yaml)。
+
+**修复**
+
+- `test_timing_luck` 的 `== 0.0` 脆断言改 `pytest.approx`(平台浮点 epsilon,此前 macOS 本地假失败)。
+
+## 2026-07-12 · fornax 跨资产 panel loaders + 数据审计——把 raw-only 的资产接进框架
+
+（术语按 [ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md):raw → bars → panel,不再用 lake / L0-L2。）
+
+**新增**
+
+- **`quant.data.crossasset`**(新模块,fornax-gated,数据层可读 raw):把 fornax `~/dataset` 里此前**只有 raw
+  归档、没接框架**的资产类接成 canonical (dates x names) panel——`cn_futures_panel`(55 品种,close/volume/OI/
+  **期限 carry** = 主力8888 vs 指数9999 基差)· `cn_options_iv_panel`(ATM IV,向量化 Newton 从收盘价反推 BS,
+  弃逐合约 brentq)· `commodities_panel` · `global_equity_panel(country)`(**美股 51,687 ticker x 16,778 天,
+  1962 起**)· `fx_panel`(938 pairs)· `crypto_panel`(top-N 按成交额,去数据故障)。`_npz_panel` 方向自适应 +
+  正价过滤。只读 `$FORNAX_DATASET`,不写。6 loader 全在 fornax 真数据自检通过;4 个可本地测(`_npz_panel` 逻辑
+  + 契约)。跑法 `scripts/fornax 'uv run python -m quant.data.crossasset'`。
+- **数据审计(2026-07-12)**:确认 fornax 上 **EODHD + jqdata 都在**——EODHD raw 归档(`data_lake/raw/eodhd`,
+  EOD 65k symbols 含退市 + intraday + div,tmux `eodhd_archive` 预算感知 loop 自动补,82,411 symbols/0 失败)、
+  jqdata `~/dataset/cn_stock`(3.5G)。美股+A股 raw→bars→panel 完整;期货/期权/商品/全球本 PR 补上 panel loader。
+  **北向资金**:装 akshare 拉到市场级北向净流史(2706 天,2014-11→2026-07,落 raw 后端 `data_lake/raw/northbound`);
+  个股持股 panel 待修 akshare 版本函数 + 长 scrape。**缺口**(见 backlog data):美股基本面(EODHD 需升档)、
+  分析师预期、期权 IV 曲面深度、EODHD news/sentiment(t3 排预算后未跑)、DeFi 链上。
+
+**新增**
+
+- **`quant.risk.spanning_regression(book_returns, factor_returns)`**(新模块 `risk/spanning.py`):
+  时序因子 spanning 回归——把一个 book 的已实现收益回归在因子*收益*序列上,报**年化 α + t 值 +
+  各因子 β + R²**,`is_spanned`(|t(α)|<2 ⇒ 被因子解释、无显著残差)。`cost_per_period=` 可把交易
+  成本从 α 里扣掉。6 测试(纯因子组合 α≈0/R²=1、常数漂移→显著 α、纯噪声不被 span、成本净出、对齐去
+  NaN、span 判定)。
+- **为什么需要它(动因,真跑发现)**:横截面 `attribute_pnl`(Barra)对**集中在某特征极端的策略**会
+  系统性自欺——真实 zz1000 微盘 sleeve(fornax jqdata)横截面报 "specific ≈+350%",且加 decile size /
+  申万行业 / 财务 / 微结构等**任何横截面因子都吸不掉**(始终单调于 size,decile sweep corr≈−0.97):
+  OLS 横截面因子收益用全体名字等权拟合,**结构上吸不掉极端 size 尾部**,小盘共同溢价漏进了最小名字
+  的残差。换时序镜头:sleeve 时序 **R²≈95%**,是 **MKT(β0.89)+SMB(β0.52)+ 深微盘尾部
+  (bottom10−bottom30,β0.58)** 的杠杆组合;**扣 30bps 成本后 α +3.2%/t 1.93 ⇒ SPANNED**(残差不
+  显著)。**判决:微盘 sleeve 是 size 因子及其尾部凸性的杠杆赌注,零选股 skill**——残差 α 每加一层更
+  极端 size 切片就缩(size all the way down/自相似)。**方法学**:大 specific 首先是"镜头选错/因子集
+  不全"的信号,不是 skill 证据;判"是否被因子解释"必须用时序 spanning。收据 `research/spanning_zz1000.py`
+  (须 fornax),完整判决见 `docs/research-log.md`。
+
 ## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
 
 **新增**

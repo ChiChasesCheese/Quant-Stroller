@@ -1,4 +1,7 @@
 market: crypto.spot
+data:                             # local default bar source (registry); panels (ohlcv_panels) read the raw store directly
+  source: raw                     # fornax raw store (EODHD CC, USD-priced) only; off-host raises. --exchange opts into CCXT.
+  adjusted: true
 calendar: 24x7
 session:
   timezone: UTC

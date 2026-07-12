@@ -828,6 +828,53 @@ def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) 
         sys.exit(1)
 
 
+@cli.command("data-contracts")
+@click.option("--id", "contract_id", default=None, help="show one contract's full detail")
+@click.option("--json", "as_json", is_flag=True, help="emit the catalog as JSON (agent-readable)")
+def data_contracts_cmd(contract_id: str | None, as_json: bool) -> None:
+    """The data catalog: every dataset's declared contract (schema/coverage/PIT/freshness).
+
+    This is the one artifact to read to know each dataset's preassumptions. Pure
+    declaration — no data access. Reality-vs-contract health is a separate scan
+    (``scripts/data_contract_scan.py`` on fornax). See docs/deep/data-governance.md.
+    """
+    import json as _json
+
+    from quant.data.contract import load_catalog
+
+    catalog = load_catalog()
+    if not catalog:
+        raise click.ClickException("no contracts under config/data_contracts/")
+
+    if contract_id is not None:
+        c = catalog.get(contract_id)
+        if c is None:
+            raise click.ClickException(
+                f"unknown contract {contract_id!r} (known: {', '.join(sorted(catalog))})"
+            )
+        click.echo(_json.dumps(c.to_dict(), ensure_ascii=False, indent=2))
+        return
+
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {cid: c.to_dict() for cid, c in catalog.items()}, ensure_ascii=False, indent=2
+            )
+        )
+        return
+
+    click.echo(f"data catalog — {len(catalog)} contracts (config/data_contracts/)\n")
+    header = f"{'id':<22} {'source':<11} {'stage':<6} {'PIT':<4} {'SLA':<5} coverage"
+    click.echo(header)
+    click.echo("-" * len(header))
+    for cid, c in sorted(catalog.items()):
+        sla = str(c.freshness_sla_days) if c.freshness_sla_days is not None else "—"
+        span = f"{c.coverage.get('start', '?')} → {c.coverage.get('end', '?')}"
+        click.echo(
+            f"{cid:<22} {c.source:<11} {c.stage:<6} {'yes' if c.pit else 'no':<4} {sla:<5} {span}"
+        )
+
+
 @cli.command("intraday-accumulate")
 @click.option(
     "--symbol",

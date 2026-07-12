@@ -10,7 +10,7 @@ clear the DSR wall that kills each alone? IR = IC*sqrt(breadth) says a decorrela
 basket on a WIDE universe can, where a thin one cannot. Crypto (8 names) answered "no,
 too thin"; this runs the same probe on US (~800 SP500 PIT) and CN (1840 hs300+zz500).
 
-    cd qlib_lab && QUANT_LAKE_ROOT=~/workspace/zc/data_lake MLFLOW_ALLOW_FILE_STORE=true \
+    cd qlib_lab && QUANT_RAW_ROOT=~/workspace/zc/data_lake MLFLOW_ALLOW_FILE_STORE=true \
       uv run python ../research/ensemble_probe.py --market us.stock \
       --ledger-root ~/workspace/zc/af_ledger2
 """

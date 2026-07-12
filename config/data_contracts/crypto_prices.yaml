@@ -1,0 +1,24 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: crypto.prices
+source: crossasset
+stage: raw
+path: crypto_data/adjusted_close.npz
+grain: coin x date
+schema:
+  date: datetime
+  close: float
+coverage:
+  start: '2019-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: adjusted_close
+timezone: UTC
+pit: true
+legality:
+  min_rows: 500
+provenance: fornax crypto_data npz (6167 pairs); loader crypto_panel tops by liquidity
+owner: xa-data
+notes: price panel complete (top ~150 by liquidity is a deliberate cut, not a gap). on-chain (TVL/gas/funding)
+  NOT here.

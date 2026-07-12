@@ -1,4 +1,4 @@
-"""quant.data.lake — the L0 EODHD data-lake loader (raw zone -> L1 bars/panels).
+"""quant.data.raw — the L0 EODHD data-lake loader (raw zone -> L1 bars/panels).
 
 Synthetic lake fixture: vendor-verbatim parquet with a 2:1 split mid-series — raw
 close halves (a phantom -50% "return"), adjusted_close is smooth. The loader's
@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from quant.data.lake import lake_bars, lake_ohlcv_panels, lake_universe
+from quant.data.raw import raw_bars, raw_ohlcv_panels, raw_universe
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -65,7 +65,7 @@ def lake(tmp_path: Path) -> Path:
 
 
 def test_adjusted_basis_has_no_phantom_split_return(lake: Path) -> None:
-    bars = lake_bars("US", "SPLITCO", root=lake)
+    bars = raw_bars("US", "SPLITCO", root=lake)
     assert list(bars.columns) == _COLS
     assert str(bars["ts"].dt.tz) == "UTC"
     rets = bars["close"].pct_change().dropna()
@@ -76,12 +76,12 @@ def test_adjusted_basis_has_no_phantom_split_return(lake: Path) -> None:
 
 
 def test_raw_basis_is_vendor_verbatim(lake: Path) -> None:
-    bars = lake_bars("US", "SPLITCO", root=lake, basis="raw")
+    bars = raw_bars("US", "SPLITCO", root=lake, basis="raw")
     assert bars["close"].tolist() == [100.0, 102.0, 51.0, 52.0]
 
 
 def test_missing_symbol_returns_empty(lake: Path) -> None:
-    bars = lake_bars("US", "GHOST", root=lake)
+    bars = raw_bars("US", "GHOST", root=lake)
     assert bars.empty and list(bars.columns) == _COLS
 
 
@@ -101,18 +101,18 @@ def test_share_class_dot_falls_back_to_dash(tmp_path: Path) -> None:
             "volume": [1e6, 1e6],
         }
     ).to_parquet(eod / "BRK-B.parquet", index=False)
-    bars = lake_bars("US", "BRK.B", root=tmp_path)  # dotted query -> dashed file
+    bars = raw_bars("US", "BRK.B", root=tmp_path)  # dotted query -> dashed file
     assert not bars.empty
     assert bars["close"].tolist() == [401.0, 402.0]
 
 
 def test_universe_filters_types_and_merges_delisted(lake: Path) -> None:
-    assert lake_universe("US", root=lake) == ["DEADCO", "PLAIN", "SPLITCO"]
-    assert lake_universe("US", root=lake, include_delisted=False) == ["PLAIN", "SPLITCO"]
+    assert raw_universe("US", root=lake) == ["DEADCO", "PLAIN", "SPLITCO"]
+    assert raw_universe("US", root=lake, include_delisted=False) == ["PLAIN", "SPLITCO"]
 
 
 def test_panels_align_and_skip_missing(lake: Path) -> None:
-    panels = lake_ohlcv_panels("US", ["SPLITCO", "PLAIN", "GHOST"], root=lake)
+    panels = raw_ohlcv_panels("US", ["SPLITCO", "PLAIN", "GHOST"], root=lake)
     assert set(panels) == {"open", "high", "low", "close", "volume"}
     close = panels["close"]
     assert list(close.columns) == ["PLAIN", "SPLITCO"]  # GHOST skipped

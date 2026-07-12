@@ -31,7 +31,7 @@ from pathlib import Path
 import requests
 from loguru import logger
 
-from quant.data.lake import lake_root
+from quant.data.raw import raw_root
 
 PMDATA_BASE = "https://api.pmdata.dev"
 SLUG_LIMIT = 1000  # free trial / 月
@@ -76,7 +76,7 @@ class Budget:
 
 def plan_slug_pulls(slugs: list[str], *, data_type: str, root: Path | str | None) -> list[str]:
     """幂等:已归档的 slug 跳过(绝不重复烧额度)。"""
-    out = lake_root(root) / "raw" / "pmdata" / data_type
+    out = raw_root(root) / "raw" / "pmdata" / data_type
     return [s for s in slugs if not (out / f"{s}.parquet").exists()]
 
 
@@ -92,7 +92,7 @@ def _api_key() -> str:
 def download_slugs(
     slugs: list[str], *, data_type: str, root: Path | str | None = None, timeout: float = 300.0
 ) -> list[Path]:
-    base = lake_root(root) / "raw" / "pmdata"
+    base = raw_root(root) / "raw" / "pmdata"
     budget = Budget(base / "budget.json")
     todo = plan_slug_pulls(slugs, data_type=data_type, root=root)
     logger.info(
@@ -129,7 +129,7 @@ def download_day(
     root: Path | str | None = None,
     timeout: float = 600.0,
 ) -> Path | None:
-    base = lake_root(root) / "raw" / "pmdata"
+    base = raw_root(root) / "raw" / "pmdata"
     fname = f"{series}_{data_type}_{date}.zip"
     f = base / "day" / fname
     if f.exists():

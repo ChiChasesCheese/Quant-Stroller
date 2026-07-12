@@ -1,0 +1,35 @@
+# TEMPLATE — copy to <id>.yaml and fill with REAL values.
+# The loader skips files whose name starts with "_", so this template is never
+# loaded as a contract. See docs/deep/data-governance.md.
+#
+# A data contract declares what a dataset IS and what a consumer may assume.
+# schema/coverage come from a real file (probe it, don't guess); adjustment/pit/
+# notes are curated domain knowledge — write down the typical way to MISUSE this
+# dataset so the next reader avoids it.
+
+id: source.dataset            # unique, dotted; e.g. cn.price / us.eod / xa.cn_futures
+source: jqdata                # jqdata / eodhd / crossasset / akshare
+stage: raw                    # raw / bars / panel (see data-pipeline.md)
+path: sub/dir/{code}.parquet  # on-disk glob, relative to the source root; {tokens} -> *
+grain: code x date            # the primary key
+
+schema:                       # column -> coarse kind: float / int / object / datetime / bool
+  date: datetime
+  close: float
+
+coverage:
+  start: '2005-01-04'         # earliest obs (ISO date)
+  end: rolling                # 'rolling' for a live dataset, or a fixed ISO date if frozen
+
+cadence: daily                # daily / minute / event / static
+freshness_sla_days: 45        # max lag of the last obs vs asof before FAIL; null if frozen
+adjustment: none              # e.g. "pre_close total-return" / "split+div" / "none"
+timezone: naive               # UTC / Asia/Shanghai / naive
+pit: false                    # point-in-time correct (no lookahead)?
+
+legality:                     # pass/fail thresholds
+  min_rows: 200
+
+provenance: where it came from / how it was built
+owner: your-team
+notes: the typical way to misuse this dataset (so the next reader avoids it).

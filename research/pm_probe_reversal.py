@@ -6,8 +6,8 @@ Phase 0 pooled 诊断发现 12h 概率增量 lag-1 自相关 = -0.094(t=-37.5)�
 bounce 检验:① 隔步信号(t-2→t-1 预测 t→t+1)重跑;② 按 volume 三档分层看
 lag-1 反转强度(bid-ask bounce 假象应在低流动性更强)。
 
-运行:QUANT_LAKE_ROOT=<lake> uv run python research/pm_probe_reversal.py
-输出:$QUANT_LAKE_ROOT/probes/reversal.json
+运行:QUANT_RAW_ROOT=<raw> uv run python research/pm_probe_reversal.py
+输出:$QUANT_RAW_ROOT/probes/reversal.json
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.data.lake import lake_root
-from quant.data.polymarket.lake import lake_markets, lake_prices
+from quant.data.polymarket.raw import raw_markets, raw_prices
+from quant.data.raw import raw_root
 
 TOP_N = 3000  # 按 volume 降序取的市场数(控制计算量)
 MIN_POINTS = 60  # 每市场最少 12h 价格点
@@ -36,7 +36,7 @@ def load_panel() -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     返回 (panel, end_dates, volumes);panel 列 = token_id_yes,行 = 12h 网格
     (ts floor 到 12h,去掉采集时刻的秒级偏移),不做前向填充——缺格的 Δp 为 NaN。
     """
-    m = lake_markets()
+    m = raw_markets()
     resolved = m[m["closed"] & m["outcome_yes"].notna() & m["volume"].notna()]
     resolved = resolved.sort_values("volume", ascending=False)
 
@@ -47,7 +47,7 @@ def load_panel() -> tuple[pd.DataFrame, pd.Series, pd.Series]:
         if len(series) >= TOP_N:
             break
         tid = str(row.token_id_yes)
-        px = lake_prices(tid)
+        px = raw_prices(tid)
         if len(px) < MIN_POINTS:
             continue
         s = (
@@ -159,7 +159,7 @@ def main() -> None:
         ],
     }
 
-    out = lake_root(None) / "probes" / "reversal.json"
+    out = raw_root(None) / "probes" / "reversal.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print(json.dumps(result, indent=2, ensure_ascii=False))

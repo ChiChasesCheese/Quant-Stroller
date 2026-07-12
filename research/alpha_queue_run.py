@@ -7,7 +7,7 @@ wires the market's data providers, and runs the whole batch through the data-agn
 runner (honest batch-size n_trials, idempotent). Adding a source or data axis is a flag
 here, never a change to the queue.
 
-    # fornax (fundamental needs cn_ashare; ohlcv needs the lake / jqdata):
+    # fornax (fundamental needs cn_ashare; ohlcv needs the raw / jqdata):
     python research/alpha_queue_run.py --market cn.stock \
         --sources generator,scouted,fundamental --ledger-root ~/workspace/zc/aq_ledger
 """

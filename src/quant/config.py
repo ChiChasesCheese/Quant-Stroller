@@ -82,3 +82,11 @@ def market_config(market: str) -> dict[str, Any]:
     """Load market-specific yaml. market = 'us.stock' -> config/markets/us_stock.yaml."""
     fname = market.replace(".", "_")
     return load_yaml(f"markets/{fname}")
+
+
+def market_ids() -> list[str]:
+    """Every configured market, derived from config/markets/*.yaml filenames.
+
+    ``us_stock.yaml -> us.stock``. Adding a market = dropping a yaml here (no code change),
+    mirroring the file-driven config principle; the source registry iterates this list."""
+    return sorted(p.stem.replace("_", ".") for p in (CONFIG_DIR / "markets").glob("*.yaml"))

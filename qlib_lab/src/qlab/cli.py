@@ -51,23 +51,23 @@ def stage_baseline(staging: Path, symbols: str, start: str) -> None:
     click.echo(f"staged {len(written)} symbols -> {staging}")
 
 
-@main.command("stage-lake")
-@click.option("--exchange", default="US", help="lake exchange dir (US/FOREX/CC/GBOND/INDX)")
+@main.command("stage-raw")
+@click.option("--exchange", default="US", help="raw exchange dir (US/FOREX/CC/GBOND/INDX)")
 @click.option("--codes", default=None, help="comma-separated codes; default = whole universe")
 @click.option("--staging", type=click.Path(path_type=Path), required=True)
-@click.option("--lake-root", type=click.Path(path_type=Path), default=None)
+@click.option("--raw-root", type=click.Path(path_type=Path), default=None)
 @click.option("--start", default="2004-01-01")
-def stage_lake(
-    exchange: str, codes: str | None, staging: Path, lake_root: Path | None, start: str
+def stage_raw(
+    exchange: str, codes: str | None, staging: Path, raw_root: Path | None, start: str
 ) -> None:
-    """Stage instruments from the EODHD data lake.
+    """Stage instruments from the EODHD data raw.
 
     For ``US`` (no explicit --codes) this stages the **L2** universe:
-    :func:`quant.data.panel.us_ohlcv_panels` = lake L1 (adjusted) + SP500 PIT mask +
+    :func:`quant.data.panel.us_ohlcv_panels` = raw L1 (adjusted) + SP500 PIT mask +
     clean, so qlib mines the exact survivorship-free universe run_experiment gates.
-    For other exchanges (or explicit --codes) it stages lake L1 bars directly (fixed
-    baskets have no index-membership/survivorship concept). Root from --lake-root or
-    $QUANT_LAKE_ROOT."""
+    For other exchanges (or explicit --codes) it stages raw L1 bars directly (fixed
+    baskets have no index-membership/survivorship concept). Root from --raw-root or
+    $QUANT_RAW_ROOT."""
     import pandas as pd
 
     from qlab.data import stage_bars, stage_ohlcv_panels
@@ -78,23 +78,23 @@ def stage_lake(
 
         from quant.data.panel import us_ohlcv_panels
 
-        panels = us_ohlcv_panels(since, datetime.now(tz=UTC), lake_root=lake_root)
+        panels = us_ohlcv_panels(since, datetime.now(tz=UTC), raw_root=raw_root)
         written = stage_ohlcv_panels(panels, staging)
         click.echo(f"staged {len(written)} US L2 symbols (SP500 PIT, cleaned) -> {staging}")
         return
 
-    from quant.data.lake import lake_bars, lake_universe
+    from quant.data.raw import raw_bars, raw_universe
 
     universe = (
-        [c.strip() for c in codes.split(",")] if codes else lake_universe(exchange, root=lake_root)
+        [c.strip() for c in codes.split(",")] if codes else raw_universe(exchange, root=raw_root)
     )
     frames = {}
     for code in universe:
-        bars = lake_bars(exchange, code, root=lake_root, start=since)
+        bars = raw_bars(exchange, code, root=raw_root, start=since)
         if not bars.empty:
             frames[code] = bars
     written = stage_bars(frames, staging)
-    click.echo(f"staged {len(written)}/{len(universe)} lake L1 symbols ({exchange}) -> {staging}")
+    click.echo(f"staged {len(written)}/{len(universe)} raw L1 symbols ({exchange}) -> {staging}")
 
 
 @main.command("stage-cn")

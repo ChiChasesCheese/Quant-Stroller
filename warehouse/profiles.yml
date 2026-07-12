@@ -1,0 +1,9 @@
+# DuckDB is both the production warehouse and the test warehouse (same engine).
+# Point QUANT_WAREHOUSE_DB at a tmp file in tests; defaults to a local file.
+quant_warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('QUANT_WAREHOUSE_DB', 'warehouse.duckdb') }}"
+      threads: 4

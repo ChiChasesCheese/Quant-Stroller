@@ -1,0 +1,39 @@
+[project]
+name = "quant-warehouse"
+version = "0.1.0"
+description = "Embedded data warehouse (dbt-duckdb) — isolated env, own lockfile. See ADR-0003."
+# dbt-core/mashumaro don't support 3.13+ yet; CI pins 3.11 (see .python-version).
+requires-python = ">=3.11,<3.13"
+# Isolated like qlib_lab: dbt-duckdb's heavy deps (dbt-core bumps mypy/protobuf/etc.)
+# stay OUT of the root lock — putting them in a root extra silently upgraded the
+# root toolchain and broke unrelated mypy. This project resolves them separately.
+dependencies = [
+    "dbt-duckdb>=1.8",
+    "duckdb>=1.0",
+    "pandas>=2.0",
+    "pyarrow>=15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[tool.uv]
+# project-as-environment, not a distributable package (no build backend needed)
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

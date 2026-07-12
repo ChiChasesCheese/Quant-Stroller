@@ -1,0 +1,24 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: fx.rates
+source: crossasset
+stage: raw
+path: fx_data/close.npz
+grain: pair x date
+schema:
+  date: datetime
+  close: float
+coverage:
+  start: '2001-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 30
+adjustment: spot rate (no carry)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 500
+provenance: fornax fx_data npz (938 pairs); loader fx_panel
+owner: xa-data
+notes: 'price panel complete; carry (rate differential) — the #1 FX alpha input — is NOT here, must be
+  sourced separately.'
