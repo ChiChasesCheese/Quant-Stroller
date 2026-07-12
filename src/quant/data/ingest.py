@@ -37,6 +37,13 @@ def is_intraday(timeframe: str) -> bool:
 def register_default_sources() -> None:
     """Install the builtin bar sources into the registry keyed by ``(market, "bars")``.
 
+    NOT the project data priority. This registry backs only the local/interactive plane
+    (``quant ingest`` / :func:`load_bars` → DuckDB/CsvBarStore). The canonical research
+    data plane — mining, ``run_experiment`` gating, deployment — enters through
+    :func:`quant.data.panel.ohlcv_panels`, which reads the fornax lake (US/FX/crypto) and
+    jqdata (CN); it never touches these Yahoo/CCXT defaults. Don't read this table as
+    "us.stock defaults to Yahoo" for research — see CLAUDE.md "Storage & data access".
+
     Idempotent and non-clobbering: an explicit prior registration for a market is left
     in place, and the defaults are re-installed if the registry was cleared, so this
     can be called lazily on every ``default_source_for`` without surprises.
