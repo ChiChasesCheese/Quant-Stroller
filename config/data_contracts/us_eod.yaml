@@ -1,0 +1,30 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: us.eod
+source: eodhd
+stage: raw
+path: eod/{exchange}/{code}.parquet
+grain: code x date
+schema:
+  date: object
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '1999-11-18'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: adjusted_close = split+dividend total-return
+timezone: naive (exchange date)
+pit: true
+legality:
+  min_rows: 200
+  min_years: 1
+provenance: EODHD /eod archive loop (tmux eodhd_archive), 65651 symbols incl delisted
+owner: us-data
+notes: THE US bars source. use adjusted_close (raw close books split/div drops as crashes — the RTX 2020-04-03
+  phantom-loss class of bug). delisted names present.

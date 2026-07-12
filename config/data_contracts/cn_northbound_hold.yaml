@@ -1,0 +1,27 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.northbound_hold
+source: akshare
+stage: raw
+path: northbound/hold/{code}.parquet
+grain: code x date x institution
+schema:
+  持股日期: object
+  机构名称: object
+  持股数量: int
+  持股市值: float
+  持股数量占A股百分比: float
+coverage:
+  start: '2014-11-17'
+  end: '2024-08-16'
+cadence: static
+freshness_sla_days: null
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 50
+provenance: akshare stock_hsgt_individual_detail_em, hs300+zz500 constituents
+owner: cn-data
+notes: 'FROZEN: exchanges halted daily northbound disclosure 2024-08-16. per-stock, per-institution holding
+  detail. no more updates after the halt — end is fixed.'

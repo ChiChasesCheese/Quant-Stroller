@@ -1,0 +1,27 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.finance_extra
+source: jqdata
+stage: raw
+path: finance_extra/capital_change.parquet
+grain: code x change_date
+schema:
+  code: object
+  pub_date: object
+  change_date: object
+  share_total: float
+  share_trade_total: float
+  share_limited: float
+coverage:
+  start: '2005-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 120
+adjustment: none (as-reported share structure)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 50000
+provenance: jqdata capital_change etc. ~233k rows
+owner: cn-data
+notes: KEY subset. share-structure changes — float-adjusted mcap / lockup expiry.

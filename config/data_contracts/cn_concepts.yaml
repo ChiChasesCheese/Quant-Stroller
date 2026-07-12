@@ -1,0 +1,23 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.concepts
+source: jqdata
+stage: raw
+path: concepts/concept_membership_current.parquet
+grain: concept_code x code
+schema:
+  concept_code: object
+  code: object
+coverage:
+  start: '2005-01-01'
+  end: rolling
+cadence: static
+freshness_sla_days: null
+adjustment: none
+timezone: Asia/Shanghai
+pit: false
+legality:
+  min_rows: 10000
+provenance: jqdata concept/theme membership (current snapshot)
+owner: cn-data
+notes: NOT point-in-time — current membership only. thematic grouping.

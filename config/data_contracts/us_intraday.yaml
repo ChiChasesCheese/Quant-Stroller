@@ -1,0 +1,28 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: us.intraday
+source: eodhd
+stage: raw
+path: intraday/{code}/{tf}.parquet
+grain: code x datetime
+schema:
+  timestamp: int
+  datetime: object
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: rolling ~120d
+  end: rolling
+cadence: minute
+freshness_sla_days: 14
+adjustment: none (raw intraday)
+timezone: UTC (via timestamp)
+pit: true
+legality:
+  min_rows: 1000
+provenance: EODHD /intraday 1m/5m/1h, 1633 files, ~120d depth (gitignored, forward-accum)
+owner: us-data
+notes: 1m depth ~120 days — forward-accumulate or use 5m/1h deeper.

@@ -1,0 +1,23 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.index_components
+source: jqdata
+stage: raw
+path: index/components_{index}.parquet
+grain: index x code x date
+schema:
+  date: object
+  code: object
+coverage:
+  start: '2005-05-09'
+  end: rolling
+cadence: daily
+freshness_sla_days: 90
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 10000
+provenance: jqdata PIT constituents hs300/zz500/zz1000/sz50
+owner: cn-data
+notes: survivorship-free membership. use this, not today's list, for the past.

@@ -1,0 +1,23 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: us.dividends
+source: eodhd
+stage: raw
+path: div/{exchange}/{code}.json
+grain: code x ex_date
+schema:
+  date: object
+  value: float
+coverage:
+  start: '1999-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 30
+adjustment: none (cash amounts)
+timezone: naive
+pit: true
+legality:
+  min_rows: 1
+provenance: EODHD /div JSON, 5169 files
+owner: us-data
+notes: JSON not parquet — reconcile/cross-check source for adjusted_close.
