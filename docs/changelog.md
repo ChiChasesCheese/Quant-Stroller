@@ -11,6 +11,19 @@
 
 ---
 
+## 2026-07-12 · 数据段更名 raw → bars → panel（"lake"/L0-L2 退场）+ fornax 唯一源 + vendor 分派
+
+这是下面跨资产 loaders / 数据治理层的地基改动(它们已按新命名建)。
+
+**变更**
+
+- **数据管线术语与 API 全面更名**([ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md)、[数据管线深度页](deep/data-pipeline.md)、根 `CONTEXT.md`):三段改用**名词**——**raw**(vendor 原样归档,唯一物化实体 `<root>/raw/<vendor>/…`)→ **bars**(单标的规范复权序列,读时现算)→ **panel**(对齐横截面 + PIT + 清洗,读时现算)。**"lake" 与 L0/L1/L2 "layer" 全仓退场**("lake" 名不副实=EODHD 单源归档、"layer" 与策略 stack 争词)。符号:`quant.data.lake→quant.data.raw`、`lake_*→raw_*`、`LakeSource→RawSource`、`QUANT_LAKE_ROOT→QUANT_RAW_ROOT`、polymarket 同步;物理目录 `data_lake` 暂留(fornax ops 步骤)。旧→新对照表见数据管线深度页。
+- **默认源 fornax-raw-only + fail-loud**:registry 默认 `RawSource` 只读 fornax raw store,off-host 抛 `RawUnavailableError`(不静默降级 vendor);EODHD/CCXT 降为**显式 opt-in**(CI `ensure_remote_baseline`、archiver、`--exchange` 逃生口、执行券商)。**源映射 file-driven**:`config/markets/<m>.yaml` 的 `data.source` + `_SOURCE_BUILDERS` = 声明式 vendor 分派(加 vendor = 一个 builder + 一行 yaml)。
+
+**修复**
+
+- `test_timing_luck` 的 `== 0.0` 脆断言改 `pytest.approx`(平台浮点 epsilon,此前 macOS 本地假失败)。
+
 ## 2026-07-12 · fornax 跨资产 panel loaders + 数据审计——把 raw-only 的资产接进框架
 
 （术语按 [ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md):raw → bars → panel,不再用 lake / L0-L2。）
