@@ -1,9 +1,9 @@
-"""us_ohlcv_panels — the US L2 OHLCV builder (lake L1 + SP500 PIT mask + clean).
+"""us_ohlcv_panels — the US L2 OHLCV builder (raw L1 + SP500 PIT mask + clean).
 
 The CN analog is cn_ashare.cn_ohlcv_panels; this is its US twin so qlib mining,
 run_experiment gating, and deployment all consume ONE survivorship-free, cleaned,
 PIT-masked universe instead of each caller re-masking L1 by hand. Layer isolation:
-this reads the lake (L1 adjusted bars) and applies the L2 treatments; it never
+this reads the raw (L1 adjusted bars) and applies the L2 treatments; it never
 touches raw L0 parquet.
 """
 
@@ -23,7 +23,7 @@ FIELDS = ["open", "high", "low", "close", "volume", "vwap"]
 
 
 @pytest.fixture()
-def lake_and_universe(tmp_path: Path) -> tuple[Path, SP500Universe]:
+def raw_and_universe(tmp_path: Path) -> tuple[Path, SP500Universe]:
     eod = tmp_path / "raw" / "eodhd" / "eod" / "US"
     eod.mkdir(parents=True)
     dates = pd.bdate_range("2020-01-02", periods=300)
@@ -57,12 +57,12 @@ def lake_and_universe(tmp_path: Path) -> tuple[Path, SP500Universe]:
     return tmp_path, SP500Universe(path=const)
 
 
-def test_returns_all_fields_on_shared_grid(lake_and_universe) -> None:  # type: ignore[no-untyped-def]
-    root, uni = lake_and_universe
+def test_returns_all_fields_on_shared_grid(raw_and_universe) -> None:  # type: ignore[no-untyped-def]
+    root, uni = raw_and_universe
     panels = us_ohlcv_panels(
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         universe=uni,
     )
     assert set(panels) == set(FIELDS)
@@ -72,12 +72,12 @@ def test_returns_all_fields_on_shared_grid(lake_and_universe) -> None:  # type: 
         assert list(panels[f].columns) == list(close.columns)
 
 
-def test_pit_mask_nans_non_members(lake_and_universe) -> None:  # type: ignore[no-untyped-def]
-    root, uni = lake_and_universe
+def test_pit_mask_nans_non_members(raw_and_universe) -> None:  # type: ignore[no-untyped-def]
+    root, uni = raw_and_universe
     panels = us_ohlcv_panels(
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         universe=uni,
     )
     close = panels["close"]
@@ -88,12 +88,12 @@ def test_pit_mask_nans_non_members(lake_and_universe) -> None:  # type: ignore[n
     assert pd.notna(close.loc[early, "KEEP"]) and pd.notna(close.loc[late, "KEEP"])
 
 
-def test_vwap_is_typical_price(lake_and_universe) -> None:  # type: ignore[no-untyped-def]
-    root, uni = lake_and_universe
+def test_vwap_is_typical_price(raw_and_universe) -> None:  # type: ignore[no-untyped-def]
+    root, uni = raw_and_universe
     panels = us_ohlcv_panels(
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         universe=uni,
     )
     d = pd.Timestamp("2020-02-03", tz="UTC")
@@ -101,7 +101,7 @@ def test_vwap_is_typical_price(lake_and_universe) -> None:  # type: ignore[no-un
     pd.testing.assert_series_equal(panels["vwap"].loc[d], expected.loc[d], check_names=False)
 
 
-def test_empty_lake_returns_empty_not_crash(tmp_path: Path) -> None:
+def test_empty_raw_returns_empty_not_crash(tmp_path: Path) -> None:
     (tmp_path / "raw" / "eodhd" / "symbol_lists").mkdir(parents=True)
     (tmp_path / "raw" / "eodhd" / "symbol_lists" / "US.json").write_text("[]")
     (tmp_path / "raw" / "eodhd" / "symbol_lists" / "US_delisted.json").write_text("[]")
@@ -110,7 +110,7 @@ def test_empty_lake_returns_empty_not_crash(tmp_path: Path) -> None:
     panels = us_ohlcv_panels(
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 1, 1, tzinfo=UTC),
-        lake_root=tmp_path,
+        raw_root=tmp_path,
         universe=SP500Universe(path=const),
     )
     assert set(panels) == set(FIELDS)

@@ -54,6 +54,7 @@ nav:
       - Web 研究台 B/C 选型标杆: engineer/web-console-benchmarks.md
       - 架构决策记录 (ADR):
           - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
+          - "0002 · 数据段叫 raw/bars/panel 不叫 lake/L0-L2": adr/0002-data-stages-raw-bars-panel-not-lake-layers.md
   - 给量化研究:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
@@ -79,6 +80,7 @@ nav:
       - Scout 洞见管线(视频/抖音源 + backlog 落账): concepts/video-scout-pipeline.md
       - 深入理解:
           - 总览: deep/index.md
+          - 数据管线 raw→bars→panel: deep/data-pipeline.md
           - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
           - 策略风格的光谱: deep/strategy-styles.md
           - 从想法到信号: deep/signal-engineering.md

@@ -1,4 +1,6 @@
 market: polymarket.binary
+data:                             # local default bar source (registry)
+  source: polymarket              # PolymarketSource (event-market daily probability bars)
 calendar: 24x7                     # 365 年化(run_experiment market= 自动)
 session:
   timezone: UTC

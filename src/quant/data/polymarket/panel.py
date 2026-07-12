@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.data.polymarket.lake import lake_markets, lake_prices
+from quant.data.polymarket.raw import raw_markets, raw_prices
 
 
 def event_close_panel(
@@ -22,11 +22,11 @@ def event_close_panel(
     root: Path | str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """日期 x slug 的 (close, members) 宽表;members = 存活窗内有价 ∧ volume 达标。"""
-    markets = lake_markets(root)
+    markets = raw_markets(root)
     markets = markets[markets["volume"].fillna(0) >= min_volume]
     closes: dict[str, pd.Series] = {}
     for _, m in markets.iterrows():
-        px = lake_prices(str(m["token_id_yes"]), root)
+        px = raw_prices(str(m["token_id_yes"]), root)
         if px.empty:
             continue
         s = px.set_index("ts")["price"].resample("1D").last()

@@ -1,4 +1,4 @@
-"""Polymarket 收敛扫尾(cash sweep)策略探针 — lake-first,零网络。
+"""Polymarket 收敛扫尾(cash sweep)策略探针 — raw-first,零网络。
 
 假设:临近结算买高确定性 YES(0.90+),吃最后几分钱的收敛;赌的是"市场基本对
 但还没到 1.00"。年化收益视角可观,但尾部是 oracle 翻案/黑天鹅(单笔 -100%)。
@@ -14,8 +14,8 @@
 费率纪律:样本主要是零费时代(2024-25),按 2026-03 V2 费率表问"今天还活着吗";
 高价档 gross 只有几分钱,fee 占 gross 的比例是致命变量,逐格单独输出。
 
-用法: QUANT_LAKE_ROOT=... uv run python research/pm_probe_sweep.py [--min-volume 50000]
-输出: stdout 全表 + <lake>/probes/sweep.json。
+用法: QUANT_RAW_ROOT=... uv run python research/pm_probe_sweep.py [--min-volume 50000]
+输出: stdout 全表 + <raw>/probes/sweep.json。
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ import time
 import numpy as np
 import pandas as pd
 
-from quant.data.lake import lake_root
 from quant.data.polymarket.fees import taker_fee_bps
-from quant.data.polymarket.lake import lake_markets, lake_prices
+from quant.data.polymarket.raw import raw_markets, raw_prices
+from quant.data.raw import raw_root
 from quant.experiment.events import event_pnl
 
 DAYS_GRID = (2, 5, 10)
@@ -76,7 +76,7 @@ def categorize(slug: str, question: str) -> str:
 
 def build_trades(min_volume: float) -> pd.DataFrame:
     """每 (resolved 市场, D) 一行,entry ∈ [0.90, 1.00) 才算触发。"""
-    mkts = lake_markets()
+    mkts = raw_markets()
     mkts = mkts[
         mkts["closed"]
         & mkts["outcome_yes"].isin([0.0, 1.0])
@@ -91,7 +91,7 @@ def build_trades(min_volume: float) -> pd.DataFrame:
                 f"... {i}/{len(mkts)} markets scanned, {len(rows)} trades, {time.time() - t0:.0f}s",
                 flush=True,
             )
-        px = lake_prices(str(m["token_id_yes"]))
+        px = raw_prices(str(m["token_id_yes"]))
         if px.empty:
             continue
         px = px.sort_values("ts")
@@ -205,7 +205,7 @@ def main() -> None:
     trades = build_trades(args.min_volume)
     print(f"\ntriggered trades: {len(trades)} (marketxD 计数, volume>={args.min_volume:,.0f})")
     if trades.empty:
-        raise SystemExit("no trades triggered — lake 覆盖不足")
+        raise SystemExit("no trades triggered — raw 覆盖不足")
     print(trades.drop_duplicates("slug")["category"].value_counts().to_string())
 
     grid = grid_report(trades)
@@ -229,7 +229,7 @@ def main() -> None:
             "月度组合把 3 个 D 的触发 pooled(同一市场最多计 3 次),月序列有重复计数",
             "entry 距 cutoff 超过 2 天的死序列已剔除(防提前 resolved 市场的前视污染)",
             "费率按 2026-03 V2 追溯至主要为零费时代的样本;fee=bps-on-stake 保守近似",
-            f"lake 预过滤 volume>={args.min_volume:,.0f}",
+            f"raw 预过滤 volume>={args.min_volume:,.0f}",
         ],
     }
 
@@ -256,7 +256,7 @@ def main() -> None:
             f"entry={r['entry']:.3f} outcome={r['outcome']:.0f} net={r['net']:+.3f} {r['end_date']}"
         )
 
-    out = lake_root(None) / "probes"
+    out = raw_root(None) / "probes"
     out.mkdir(parents=True, exist_ok=True)
     (out / "sweep.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"\nsummary -> {out / 'sweep.json'}")

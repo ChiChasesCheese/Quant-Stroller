@@ -1,7 +1,7 @@
 """Polymarket favorite 收割策略探针 — favorite-longshot bias 的 favorite 侧。
 
 买高概率 YES(entry >= 阈值)持有到结算,全部按 2026 费率表折算费后。
-输入 = $QUANT_LAKE_ROOT 的 Polymarket lake(markets.parquet + prices/<token>.parquet,
+输入 = $QUANT_RAW_ROOT 的 Polymarket raw(markets.parquet + prices/<token>.parquet,
 12h 网格 YES 概率全史);零额外网络。
 
 预注册网格(诚实纪律:n_trials = 全部格数,JSON 给全表,不挑 headline):
@@ -13,8 +13,8 @@
 组合视角(预注册基准格,非择优):horizon=30 / 阈值 0.80 / all,按 end_date
 月度分桶等权,报月均值/月 std/年化 Sharpe(x sqrt(12))。
 
-用法: QUANT_LAKE_ROOT=... uv run python research/pm_probe_favorite.py
-输出: stdout 报告 + <lake>/probes/favorite.json
+用法: QUANT_RAW_ROOT=... uv run python research/pm_probe_favorite.py
+输出: stdout 报告 + <raw>/probes/favorite.json
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import re
 import numpy as np
 import pandas as pd
 
-from quant.data.lake import lake_root
 from quant.data.polymarket.fees import taker_fee_bps
-from quant.data.polymarket.lake import lake_markets, lake_prices
+from quant.data.polymarket.raw import raw_markets, raw_prices
+from quant.data.raw import raw_root
 from quant.experiment.events import event_pnl
 
 HORIZONS = (7, 30, 60)  # entry = 结算前 N 天
@@ -77,11 +77,11 @@ def categorize(slug: str, question: str) -> str:
 
 
 def build_events() -> pd.DataFrame:
-    mkts = lake_markets()
+    mkts = raw_markets()
     mkts = mkts[mkts["closed"] & mkts["outcome_yes"].isin([0.0, 1.0]) & mkts["end_date"].notna()]
     rows: list[dict[str, object]] = []
     for m in mkts.itertuples(index=False):
-        px = lake_prices(str(m.token_id_yes))
+        px = raw_prices(str(m.token_id_yes))
         if px.empty:
             continue
         ts = px["ts"].dt.tz_localize(None).to_numpy()  # naive UTC,已排序
@@ -213,7 +213,7 @@ def main() -> None:
         f"n_events={monthly['n_events']}"
     )
 
-    out = lake_root(None) / "probes"
+    out = raw_root(None) / "probes"
     out.mkdir(parents=True, exist_ok=True)
     (out / "favorite.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"\nsummary -> {out / 'favorite.json'}")

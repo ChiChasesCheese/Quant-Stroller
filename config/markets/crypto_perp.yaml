@@ -1,0 +1,22 @@
+market: crypto.perp
+data:                              # local default bar source (registry)
+  source: ccxt                    # perps have no EODHD/raw spot-priced series — ccxt is the only data plane
+  exchange: okx                   # default venue; per-call --exchange overrides
+calendar: 24x7
+session:
+  timezone: UTC
+trading:
+  settlement: T+0
+  same_day_resell: true            # 24/7, settles instantly
+  allow_short: true                # perps are natively shortable
+  price_limit_pct: null            # no exchange price limit
+  lot_size: 0.0                    # fractional allowed (contract-size varies per symbol)
+  tick_size: 0.01                  # varies per symbol; override at symbol level
+fees:                              # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
+  taker_bps: 5                     # 0.05% (OKX perp taker; lower than spot's 0.10%)
+  maker_bps: 2                     # 0.02% maker
+  slippage_bps: 5
+  # NOTE funding rate (the perp-specific 8h carry) is NOT modeled here yet — a perp P&L that
+  # holds overnight must add funding separately. Tracked in research/backlog/data.md.
+cost:
+  default_scenario: central

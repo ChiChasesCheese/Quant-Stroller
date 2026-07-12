@@ -1,8 +1,8 @@
-"""Polymarket Phase 0 — 三个预注册问题的离线判决(spec §4),lake-first。
+"""Polymarket Phase 0 — 三个预注册问题的离线判决(spec §4),raw-first。
 
-输入 = `scripts/polymarket_archive.py` 归档的 lake($QUANT_LAKE_ROOT):
+输入 = `scripts/polymarket_archive.py` 归档的 raw($QUANT_RAW_ROOT):
 markets.parquet(元数据+结果)+ prices/<token>.parquet(12h YES 概率)。
-零额外网络;fornax 全量 lake 与本地子集 lake 跑的是同一份代码。
+零额外网络;fornax 全量 raw 与本地子集 raw 跑的是同一份代码。
 
 预注册(判决规则先于数据,spec §4):
   Q1 favorite/longshot 费后边际 —— n_trials=2(favorite 侧/longshot 侧);
@@ -11,8 +11,8 @@ markets.parquet(元数据+结果)+ prices/<token>.parquet(12h YES 概率)。
   Q3 尾部保险篮子(overlay 核算,非 alpha 断言) —— 报保费/赔付分布,不设闸。
 
 费率纪律:样本主要是零费时代(2024-25),Q1 按 2026-03 V2 费率表问"今天还活着吗"。
-用法: QUANT_LAKE_ROOT=... uv run python research/polymarket_phase0.py [--min-volume 50000]
-输出: stdout 报告 + <lake>/probes/phase0_summary.json(供 dataviz/回写 backlog)。
+用法: QUANT_RAW_ROOT=... uv run python research/polymarket_phase0.py [--min-volume 50000]
+输出: stdout 报告 + <raw>/probes/phase0_summary.json(供 dataviz/回写 backlog)。
 """
 
 from __future__ import annotations
@@ -24,9 +24,9 @@ import re
 import numpy as np
 import pandas as pd
 
-from quant.data.lake import lake_root
 from quant.data.polymarket.fees import taker_fee_bps
-from quant.data.polymarket.lake import lake_markets, lake_prices
+from quant.data.polymarket.raw import raw_markets, raw_prices
+from quant.data.raw import raw_root
 from quant.experiment.events import brier_score, calibration_table, event_pnl
 
 ENTRY_DAYS = 30  # 结算前 30 天的价格作 entry(避开已收敛的结算尾段)
@@ -69,7 +69,7 @@ def categorize(slug: str, question: str) -> str:
 
 def resolved_events(min_volume: float) -> pd.DataFrame:
     """每个 resolved 市场一行:entry(T-30d 的 YES 价)、outcome、品类、路径。"""
-    mkts = lake_markets()
+    mkts = raw_markets()
     mkts = mkts[
         mkts["closed"]
         & mkts["outcome_yes"].isin([0.0, 1.0])
@@ -78,7 +78,7 @@ def resolved_events(min_volume: float) -> pd.DataFrame:
     ]
     rows: list[dict[str, object]] = []
     for _, m in mkts.iterrows():
-        px = lake_prices(str(m["token_id_yes"]))
+        px = raw_prices(str(m["token_id_yes"]))
         if px.empty:
             continue
         cutoff = m["end_date"] - pd.Timedelta(days=ENTRY_DAYS)
@@ -132,11 +132,11 @@ def q1_calibration_and_harvest(ev: pd.DataFrame) -> dict[str, object]:
 
 
 def q2_path_structure(min_volume: float) -> dict[str, object]:
-    mkts = lake_markets()
+    mkts = raw_markets()
     mkts = mkts[mkts["closed"] & (mkts["volume"].fillna(0) >= min_volume)]
     acs: dict[int, list[float]] = {1: [], 2: [], 4: [], 14: []}
     for _, m in mkts.iterrows():
-        px = lake_prices(str(m["token_id_yes"]))
+        px = raw_prices(str(m["token_id_yes"]))
         if len(px) < 80:
             continue
         d = px.set_index("ts")["price"].diff().dropna()
@@ -156,7 +156,7 @@ def q3_insurance_costing(ev: pd.DataFrame) -> dict[str, object]:
     tail = ev[ev["category"] == "geopolitics"]
     lot = tail[tail["entry"] <= 0.3]  # 低价尾部事件=保险腿形态
     if len(lot) < 10:
-        return {"n": len(lot), "note": "样本不足,保费核算待 fornax 全量 lake"}
+        return {"n": len(lot), "note": "样本不足,保费核算待 fornax 全量 raw"}
     net = event_pnl(lot["entry"], lot["outcome"], fee_bps=0.0)  # geopolitics 免 taker 费
     hit = float((lot["outcome"] > 0.5).mean())
     return {
@@ -204,7 +204,7 @@ def main() -> None:
     print("\n=== Q3 尾部保险(geopolitics 免费档) ===")
     print(json.dumps(summary["q3"], ensure_ascii=False, indent=2, default=str))
 
-    out = lake_root(None) / "probes"
+    out = raw_root(None) / "probes"
     out.mkdir(parents=True, exist_ok=True)
     (out / "phase0_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2, default=str)

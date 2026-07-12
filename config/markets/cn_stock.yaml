@@ -1,4 +1,6 @@
 market: cn.stock
+data:                             # local default bar source (registry)
+  source: jqdata                  # fornax jqdata parquet (~/dataset/cn_stock); total-return via pre_close. Fornax-resident, no vendor fallback.
 calendar: XSHG                     # exchange_calendars code (Shanghai Stock Exchange)
 session:
   regular_open: "09:30"

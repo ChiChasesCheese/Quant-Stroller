@@ -25,8 +25,8 @@ from pathlib import Path
 import pandas as pd
 from loguru import logger
 
-from quant.data.lake import lake_root
 from quant.data.polymarket.api import fetch_markets_by_volume, fetch_price_history
+from quant.data.raw import raw_root
 
 
 @dataclass(frozen=True)
@@ -103,7 +103,7 @@ def main() -> None:
         help="markets 层过滤:true=只 resolved(Phase 0 研究物料),false=只 active,all=两遍",
     )
     args = ap.parse_args()
-    root = lake_root(args.root)
+    root = raw_root(args.root)
     passes = [True, False] if args.closed == "all" else [args.closed == "true"]
     if "markets" in args.tiers:
         for c in passes:

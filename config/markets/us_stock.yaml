@@ -1,4 +1,7 @@
 market: us.stock
+data:                             # local/interactive default bar source (registry). research panels (ohlcv_panels) read the raw store directly.
+  source: raw                     # fornax raw store (EODHD) only; off-host raises (no silent EODHD). EODHD is opt-in (CI baseline / archiver).
+  adjusted: true                  # close := adjusted_close (splits+div+spinoff folded)
 calendar: XNYS                     # exchange_calendars code (NYSE)
 session:
   regular_open: "09:30"
