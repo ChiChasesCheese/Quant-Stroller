@@ -89,3 +89,9 @@ frontend/dist/
 
 # remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision)
 .baseline_cache/
+
+# dbt-duckdb warehouse build artifacts (*.duckdb already ignored)
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/logs/
+warehouse/.user.yml
