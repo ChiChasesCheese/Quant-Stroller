@@ -29,8 +29,12 @@
 - **YAML 布尔陷阱修复**:code 全部加引号——YAML 1.1 把裸 `ON/NO/YES/OFF/TRUE/FALSE`
   解析成布尔,`ON`(ON Semiconductor,现役成员)曾被毁成 `True`。首轮全量供给抓到。
 - **实测容量/耗时**(1217 名 = 1202 PIT + 15 市场/板块 ETF 代理,`failed=0/1202`):首次全量
-  供给 **22 分钟 / ~285MB 缓存**(GitHub Actions cache 上限 10GB 的 ~3%);`quant experiment`
-  全 panel **56s**、`quant book` **33s**(CI 首次 ~24min << 50min timeout)。
+  供给 ~285MB 缓存(GitHub Actions cache 上限 10GB 的 ~3%);`quant experiment` 全 panel
+  **56s**、`quant book` **33s**。
+- **init 最小化(两杠杆)**:① `ensure_remote_baseline` **并发供给**(`max_workers=8`,不同
+  symbol 写不同文件天然线程安全)——冷启动从串行 ~22min 压到几分钟;② CI cache key 去掉
+  yaml 哈希、改 **stable 前缀 `baseline-v2-`**——`ensure_remote_baseline` 本就增量幂等,改篮子
+  (加名字)restore 旧缓存只补差集,不再每次编辑就全量重拉。冷启动只在史上第一次付一次。
 
 **注**:`load_us_stock_panels`(dashboard/CLI/factor-report)现在返回全 ~1200 名面板(不做
 PIT 掩码——那是 `sp500_close_panel` 的职责);因子实验的 breadth 因此从 90 跃到 ~1200。

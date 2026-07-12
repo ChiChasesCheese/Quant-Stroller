@@ -60,15 +60,18 @@ def ensure_remote_baseline(
     universe: list[dict[str, Any]] | None = None,
     end: datetime | None = None,
     source: DataSource | None = None,
+    max_workers: int = 8,
 ) -> list[str]:
     """Fill ``root`` (default: the resolved cache) from the remote source, incrementally.
 
-    Goes name-by-name through the cache-first :func:`~quant.data.ingest.load_bars`
-    (head/tail gaps only — a covered window fetches nothing), writing the same
-    CsvBarStore layout the retired committed baseline used, so every existing reader
-    works on the cache unchanged. ``source=None`` builds an ``EODHDEODSource``
-    (``adjusted=True`` — the research contract is adjusted total-return close) and
-    fails fast, naming ``EODHD_API_KEY``, when the vendor key is missing.
+    Fans names out over a thread pool (``max_workers``, default 8) through the
+    cache-first :func:`~quant.data.ingest.load_bars` (head/tail gaps only — a covered
+    window fetches nothing). Each name is an independent HTTP fetch writing its own
+    per-symbol CsvBarStore file, so concurrency is safe and turns a ~1200-name cold
+    provision from ~20 min (serial) into a few minutes. ``max_workers=1`` forces the
+    serial path. ``source=None`` builds an ``EODHDEODSource`` (``adjusted=True`` — the
+    research contract is adjusted total-return close) and fails fast, naming
+    ``EODHD_API_KEY``, when the vendor key is missing.
 
     Per-name **fault tolerance** (essential at S&P 500 PIT scale, ~1200 names of which
     ~730 are delisted): a name that raises — transient network/rate error, a delisted
@@ -76,6 +79,8 @@ def ensure_remote_baseline(
     is already an empty (non-error) fetch in the source. Returns the list of codes that
     could not be provisioned this run; they self-heal on the next run (still not in the
     cache, so re-attempted). An empty list means every name is covered."""
+    from concurrent.futures import ThreadPoolExecutor
+
     from quant.data.ingest import load_bars
     from quant.data.storage.csv_store import CsvBarStore
 
@@ -92,8 +97,8 @@ def ensure_remote_baseline(
     universe = baseline_universe() if universe is None else universe
     end = end or weekly_snap(datetime.now(tz=UTC))
     store = CsvBarStore(root=root)
-    failed: list[str] = []
-    for entry in universe:
+
+    def _one(entry: dict[str, Any]) -> str | None:
         code = str(entry["code"])
         start = datetime.fromisoformat(str(entry["start"])).replace(tzinfo=UTC)
         try:
@@ -104,11 +109,19 @@ def ensure_remote_baseline(
                 source=source,
                 store=store,
             )
+            return None
         except Exception as exc:
             # broad by design: one bad name (transient error, unresolvable delisted
             # ticker) must not abort provisioning the other ~1200
             logger.warning("baseline provision skipped %s: %s", code, exc)
-            failed.append(code)
+            return code
+
+    if max_workers <= 1:
+        results = [_one(e) for e in universe]
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            results = list(pool.map(_one, universe))
+    failed = [c for c in results if c is not None]
     if failed:
         logger.warning("baseline provision: %d/%d names failed", len(failed), len(universe))
     return failed

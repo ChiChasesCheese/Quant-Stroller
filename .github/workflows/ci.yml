@@ -72,12 +72,13 @@ jobs:
   baseline-remote:
     name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
     runs-on: ubuntu-latest
-    # First run after a universe change is a cache MISS: provisions the full ~1200-name
-    # S&P 500 PIT basket from EODHD (~20 min) before the e2e tests, and the cache is
-    # only saved if the job succeeds — so the timeout must clear provision + tests, or
-    # every week re-provisions from scratch. Later same-week runs restore the cache and
-    # finish in a couple of minutes.
-    timeout-minutes: 50
+    # Only the very first run on an empty cache is a cold MISS: it provisions the full
+    # ~1200-name S&P 500 PIT basket from EODHD before the e2e tests. That fetch is now
+    # concurrent (ensure_remote_baseline max_workers=8), so a cold provision is a few
+    # minutes, not ~20. The cache uses a stable key (survives universe edits), so later
+    # runs restore it and fetch only new names / the weekly tail. The timeout stays
+    # generous to clear a cold provision + tests, since the cache is saved only on success.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -108,14 +109,21 @@ jobs:
       # Traffic bypass: restore the last provisioned cache; combined with the weekly
       # end-snap in quant.data.provision, a same-week run makes ZERO vendor requests
       # and a new week fetches only each name's small tail. Saved fresh per run.
+      # Cache key is a STABLE prefix (no yaml hash) so it survives universe edits:
+      # ensure_remote_baseline is incremental + idempotent, so a grown basket restores
+      # the prior cache and fetches only the NEW names' history — not a full re-provision.
+      # Binding the key to the yaml hash (the old scheme) busted the whole ~285MB cache
+      # on every one-ticker edit. The run_id suffix makes each run save a fresh rolling
+      # snapshot; restore-keys falls back to the newest one. Bump `-v2` to force a clean
+      # cold rebuild (e.g. after shrinking the universe, since stale names aren't pruned).
       - name: Restore baseline cache
         if: steps.key.outputs.have == 'true'
         uses: actions/cache@v4
         with:
           path: .baseline_cache
-          key: baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-${{ github.run_id }}
+          key: baseline-v2-${{ github.run_id }}
           restore-keys: |
-            baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-
+            baseline-v2-
 
       # This job installs only dev/backtest/nautilus (lean — no web/app/ta), so a
       # full-tree collect would ImportError on tests/web (fastapi) etc. Scope to the
