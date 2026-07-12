@@ -1,0 +1,32 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.valuation
+source: jqdata
+stage: raw
+path: daily/valuation/valuation_{year}.parquet
+grain: code x date
+schema:
+  code: object
+  date: datetime
+  pe_ratio: float
+  pb_ratio: float
+  ps_ratio: float
+  pcf_ratio: float
+  market_cap: float
+  circulating_market_cap: float
+  turnover_ratio: float
+  dividend_ratio: float
+  free_market_cap: float
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: ratios (point-in-time valuation)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 100000
+provenance: jqdata get_valuation, year-partitioned
+owner: cn-data
+notes: market_cap here is the size factor input for cross-section. year-partitioned.

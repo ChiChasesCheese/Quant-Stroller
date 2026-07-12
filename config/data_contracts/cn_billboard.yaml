@@ -1,0 +1,28 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.billboard
+source: jqdata
+stage: raw
+path: billboard/billboard_{year}.parquet
+grain: code x day x seat
+schema:
+  code: object
+  day: object
+  direction: object
+  rank: int
+  sales_depart_name: object
+  total_value: float
+  amount: float
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: event
+freshness_sla_days: 60
+adjustment: none (some money cols are object — needs coercion)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 5000
+provenance: jqdata dragon-tiger board (龙虎榜), year-partitioned
+owner: cn-data
+notes: buy/sell seat detail on abnormal moves. some value cols typed object.

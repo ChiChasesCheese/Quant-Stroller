@@ -1,0 +1,27 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.mtss
+source: jqdata
+stage: raw
+path: mtss/mtss_{year}.parquet
+grain: sec_code x date
+schema:
+  date: datetime
+  sec_code: object
+  fin_value: float
+  fin_buy_value: float
+  sec_value: float
+  fin_sec_value: float
+coverage:
+  start: '2010-03-31'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 5000
+provenance: jqdata margin trading & short selling, year-partitioned from 2010
+owner: cn-data
+notes: margin balance — leverage/sentiment alt-signal. starts 2010.

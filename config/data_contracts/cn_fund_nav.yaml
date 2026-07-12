@@ -1,0 +1,25 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.fund_nav
+source: jqdata
+stage: raw
+path: fund_nav/nav_{year}.parquet
+grain: code x date
+schema:
+  date: datetime
+  code: object
+  unit_net_value: float
+  acc_net_value: float
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: acc_net_value is dividend-reinvested
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 500
+provenance: jqdata fund NAV, year-partitioned
+owner: cn-data
+notes: fund unit & accumulated NAV.
