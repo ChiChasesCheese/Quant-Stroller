@@ -2,7 +2,7 @@
 
 真数据 loaders(cn_futures/options/commodities/global/fx/crypto)是 fornax-gated(读 ~/dataset),
 在 fornax 上自检(``python -m quant.data.crossasset``)。这里只测不依赖 fornax 的纯逻辑
-（``_npz_panel`` 的方向自适应 + 正价过滤）与模块契约。
+(``_npz_panel`` 的方向自适应 + 正价过滤)与模块契约。
 """
 
 from __future__ import annotations
