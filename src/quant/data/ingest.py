@@ -15,6 +15,7 @@ from quant.data.base import DataSource
 from quant.data.polymarket.source import PolymarketSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.cn_stock_src import CNStockSource
+from quant.data.sources.eodhd_eod_src import EODHDEODSource
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
@@ -50,15 +51,20 @@ def register_default_sources() -> None:
 
     YahooChartSource (v8 endpoint) over the yfinance lib for ``us.stock``: no 429s and it
     keys identically to the CsvBarStore baseline cache, so gap-fills don't mix
-    vendors into the cache. YFinanceSource stays available as an explicit choice. Crypto
-    markets resolve to a CCXTSource on the globally-reachable default exchange; the
-    per-call exchange override is applied in :func:`default_source_for`.
+    vendors into the cache. YFinanceSource stays available as an explicit choice.
+
+    ``crypto.spot`` bars default to :class:`EODHDEODSource` (``adjusted=True``) — the same
+    configured paid vendor that feeds the fornax ``CC`` lake, so local/interactive crypto
+    reads use one source, not a separate ccxt venue. CCXT is NOT the data default: it stays
+    the execution venue (``CCXTBroker``) and the explicit ``--exchange`` opt-in (see
+    :func:`default_source_for`). ``crypto.perp`` has no EODHD spot-priced series, so its
+    data plane stays on CCXT (perp bars are only reachable via ccxt).
     """
     defaults: dict[str, Callable[[], object]] = {
         "us.stock": YahooChartSource,
         "fx.spot": YahooChartSource,  # same Yahoo v8 chart endpoint (EURUSD=X etc.)
-        "crypto.spot": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
-        "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),
+        "crypto.spot": lambda: EODHDEODSource(adjusted=True),  # unified w/ the CC lake vendor
+        "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),  # no EODHD perp
         "cn.stock": CNStockSource,  # fornax jqdata parquet (~/dataset/cn_stock), daily
         "polymarket.binary": PolymarketSource,  # 事件市场,日频概率 bars(close∈[0,1])
     }
@@ -72,9 +78,11 @@ def default_source_for(symbol: Symbol, crypto_exchange: str | None = None) -> Da
     if not registry.is_registered(symbol.market_full, "bars"):
         raise ValueError(f"No default data source for {symbol.market_full}")
     source = cast(DataSource, registry.source_for(symbol.market_full, "bars"))
-    # The crypto-exchange override only makes sense for exchange-backed sources; rebuild
-    # on the requested venue rather than the registered default.
-    if crypto_exchange is not None and isinstance(source, CCXTSource):
+    # An explicit crypto exchange is the deliberate CCXT escape hatch: it overrides the
+    # unified EODHD default (see register_default_sources) and rebuilds a CCXTSource on the
+    # requested venue. Keyed on the market, not the current source type, so it still opts
+    # into ccxt even though crypto.spot no longer defaults to it.
+    if crypto_exchange is not None and symbol.market_full in ("crypto.spot", "crypto.perp"):
         source = CCXTSource(exchange=crypto_exchange)
     return source
 

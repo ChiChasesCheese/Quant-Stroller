@@ -10,8 +10,12 @@ consume directly. Stablecoins, wrapped/staked tokens and leveraged tokens are dr
 denylist of bases + a leveraged-suffix regex) so the universe is real tradable spot, not
 quote-equivalents or geared products.
 
-``crypto_panel`` loads each symbol's close via ``load_bars`` (CCXTSource, cache-first) into a
-``quant.data.panel.Panel`` so ``quant.alpha.cross_section`` factors run on crypto unchanged.
+``crypto_panel`` loads each symbol's close via ``load_bars`` (EODHD by default via the registry
+— the unified crypto.spot data vendor; CCXT only via an explicit ``--exchange``; cache-first)
+into a ``quant.data.panel.Panel`` so ``quant.alpha.cross_section`` factors run on crypto
+unchanged. Note ``crypto_top_n`` above still uses ccxt directly: it ranks by live 24h
+``quoteVolume`` (universe discovery), which EODHD has no equivalent for — that's a ticker/volume
+call, not the bar-data plane.
 
 SURVIVORSHIP CAVEAT: ``load_markets``/``fetch_tickers`` return only *currently* listed markets,
 so ``crypto_top_n`` is a today-snapshot — biased if you reconstruct a *past* top-N from it. ccxt

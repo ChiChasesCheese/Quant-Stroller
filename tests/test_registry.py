@@ -28,11 +28,15 @@ def test_is_registered() -> None:
 def test_register_default_sources_populates_builtin_bars() -> None:
     from quant.data.ingest import register_default_sources
     from quant.data.sources.ccxt_src import CCXTSource
+    from quant.data.sources.eodhd_eod_src import EODHDEODSource
     from quant.data.sources.yahoo_chart_src import YahooChartSource
 
     registry.clear()
     register_default_sources()
 
     assert isinstance(registry.source_for("us.stock", "bars"), YahooChartSource)
-    assert isinstance(registry.source_for("crypto.spot", "bars"), CCXTSource)
+    # crypto.spot bars are unified onto EODHD (the configured paid vendor that also feeds
+    # the fornax CC lake); CCXT stays the execution venue + the explicit --exchange opt-in.
+    assert isinstance(registry.source_for("crypto.spot", "bars"), EODHDEODSource)
+    # crypto.perp has no EODHD spot-priced series, so its data plane stays on CCXT.
     assert isinstance(registry.source_for("crypto.perp", "bars"), CCXTSource)
