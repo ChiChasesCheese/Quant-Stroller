@@ -127,6 +127,15 @@ def test_shares_outstanding_adds_size_factor() -> None:
     assert "size" not in market_exposures("us.stock", close)  # off without shares
 
 
+def test_shares_outstanding_also_adds_nonlinear_size() -> None:
+    # size's Barra companion rides in whenever size does, and survives the style_factors whitelist
+    close = _close()
+    shares = pd.Series({c: 1e9 * (i + 1) for i, c in enumerate(close.columns)})
+    got = market_exposures("us.stock", close, shares_outstanding=shares)
+    assert "nonlinear_size" in got
+    assert "nonlinear_size" not in market_exposures("us.stock", close)
+
+
 def test_sector_map_adds_industry_dummies() -> None:
     close = _close()
     sector_map = {c: ("Tech" if i % 2 == 0 else "Energy") for i, c in enumerate(close.columns)}
