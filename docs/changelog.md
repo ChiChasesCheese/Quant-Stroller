@@ -11,7 +11,23 @@
 
 ---
 
-## 2026-07-11 · F1 风险暴露扩充:size + 行业哑变量(微盘 book 主暴露显式化)
+## 2026-07-11 · F1 增强模型接进 factor-report:风险实验室的尺子真正升到 8 因子+行业
+
+**变更**
+
+- **`quant factor-report` / 风险实验室现在用增强版 F1 模型**(此前 `cli.py` 仍裸调
+  `style_exposures(close, volume=volume)` 5 风格,#202 建的 size/行业能力躺在库里没接进产品):
+  CLI 改走 `market_exposures("us.stock", ...)` + 新的 `size` + 11 行业哑变量 + 市场截距。**尺子从
+  5 风格 → 动量/反转/波动/beta/流动性 + size + 市场截距 + 各行业**;报告顶部打印因子数与 size/行业
+  开关,下游 PnL 归因、因子中性化、predicted-vs-realized 校准全部对更全的模型跑(尺子越全,book 的
+  "零因子暴露"声明越可信)。纯加法、逐字节向后兼容。
+- **新 `quant.data.reference.us_static_reference(tickers)`**:从 committed 静态表
+  `market_data/reference/us_static_shares_gics.csv` 取真实 `(shares, sector_map)` 喂 F1;退市/缺数据的
+  名字丢弃不猜(size 记 NaN、行业哑变量记 0)。
+- **`market_exposures` 增 `shares_outstanding=` / `sector_map=` 两个可选参数**(数据在则开 size/行业,
+  market 的 `style_factors` 白名单只过滤价量 spread、不误杀 size/market/sector_*);无参数时逐字节向后
+  兼容。新增 9 个测试(reference 4 + market size/sector/白名单/向后兼容 5)。设计:见
+  `research/backlog/risk.md` F1 条。
 
 **新增**
 

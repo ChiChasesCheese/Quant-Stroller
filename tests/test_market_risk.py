@@ -117,3 +117,40 @@ def test_risk_config_exposes_min_names() -> None:
 
     for market in ("us.stock", "cn.stock", "crypto.spot", "fx.spot"):
         assert int(risk_config(market)["min_names"]) == 20
+
+
+def test_shares_outstanding_adds_size_factor() -> None:
+    close = _close()
+    shares = pd.Series({c: 1e9 * (i + 1) for i, c in enumerate(close.columns)})
+    got = market_exposures("us.stock", close, shares_outstanding=shares)
+    assert "size" in got
+    assert "size" not in market_exposures("us.stock", close)  # off without shares
+
+
+def test_sector_map_adds_industry_dummies() -> None:
+    close = _close()
+    sector_map = {c: ("Tech" if i % 2 == 0 else "Energy") for i, c in enumerate(close.columns)}
+    got = market_exposures("us.stock", close, sector_map=sector_map)
+    assert {"sector_Tech", "sector_Energy"} <= set(got)
+    assert not any(k.startswith("sector_") for k in market_exposures("us.stock", close))
+
+
+def test_size_and_sector_survive_style_factors_filter() -> None:
+    # us.stock yaml has an explicit style_factors whitelist; size/sector are additive and must
+    # NOT be filtered out by it (only style spreads are whitelisted)
+    close = _close()
+    shares = pd.Series({c: 1e9 * (i + 1) for i, c in enumerate(close.columns)})
+    sector_map = {c: ("Tech" if i % 2 == 0 else "Energy") for i, c in enumerate(close.columns)}
+    got = market_exposures("us.stock", close, shares_outstanding=shares, sector_map=sector_map)
+    assert "size" in got and "market" in got
+    assert {"sector_Tech", "sector_Energy"} <= set(got)
+
+
+def test_no_shares_no_sector_is_byte_identical() -> None:
+    # backward compatibility: without the new args, output is exactly as before
+    close = _close()
+    before = market_exposures("us.stock", close)
+    after = market_exposures("us.stock", close, shares_outstanding=None, sector_map=None)
+    assert set(before) == set(after)
+    for name in before:
+        pd.testing.assert_frame_equal(before[name], after[name])

@@ -620,6 +620,7 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     import numpy as np
 
     from quant.data.liquidity import dollar_volume
+    from quant.data.reference import us_static_reference
     from quant.experiment.capacity import annual_turnover, capacity_usd, decay_gate, sharpe_decay
     from quant.model.ensemble import signal_returns
     from quant.risk import (
@@ -627,8 +628,8 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
         attribute_pnl,
         factor_neutralize,
         propose_transient_factor,
-        style_exposures,
     )
+    from quant.risk.market import market_exposures
 
     panels = _load_us_stock_panels()
     close = panels["close"]
@@ -636,12 +637,28 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     returns = close.pct_change(fill_method=None)
     skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
 
-    exposures = style_exposures(close, volume=volume)
+    # Enriched F1 model: the market's configured style windows + market intercept, plus the
+    # real size + industry exposures from the committed US static shares/GICS reference (the
+    # capability shipped in #202 — the report now actually uses the fuller ruler).
+    shares, sector_map = us_static_reference(close.columns)
+    exposures = market_exposures(
+        "us.stock",
+        close,
+        volume=volume,
+        shares_outstanding=shares if not shares.empty else None,
+        sector_map=sector_map or None,
+    )
     fm = FactorModel.fit(returns, exposures, method=fit)
     click.echo(
         f"universe {close.shape[1]} names, {close.index[0].date()} -> {close.index[-1].date()}"
     )
-    click.echo(f"risk model ({fit}): factors = {fm.factor_names}\n")
+    n_sectors = sum(1 for f in fm.factor_names if f.startswith("sector_"))
+    has_size = "size" in fm.factor_names
+    click.echo(
+        f"risk model ({fit}): {len(fm.factor_names)} factors "
+        f"(size={'yes' if has_size else 'no'}, industries={n_sectors})"
+    )
+    click.echo(f"  factors = {fm.factor_names}\n")
 
     # 12-1 momentum, dollar-neutral top/bottom quintile L/S.
     mom = close.shift(skip) / close.shift(int(lookback)) - 1.0
