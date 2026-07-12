@@ -273,6 +273,33 @@
   "date": "2026-07-11",
   "category": "formula_space",
   "tier": 3,
+  "title": "Is Russia Actually Losing?",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=cRiOkQ1ngAM",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Machine Learning for Trading: Pre-Training Models to Solve Data Scarcity",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=DG1U5lj8EdY",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "How the Dollar Quietly Took Over the World feat. Brendan Greeley | Global Macro | Ep.104",
+  "body": "",
+  "source": "https://www.youtube.com/watch?v=ltm-89MTUIM",
+  "origin": "auto:video"
+ },
+ {
+  "date": "2026-07-11",
+  "category": "formula_space",
+  "tier": 3,
   "title": "CharlesJ-ABu/FactorMiner",
   "body": "工业级量化因子挖掘平台 | V4 架构 | 四范式支持 (GP/RL/LLM/DL)｜自主算子+挖掘 DIY",
   "source": "https://github.com/CharlesJ-ABu/FactorMiner",
