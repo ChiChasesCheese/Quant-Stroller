@@ -28,15 +28,17 @@ def test_is_registered() -> None:
 def test_register_default_sources_populates_builtin_bars() -> None:
     from quant.data.ingest import register_default_sources
     from quant.data.sources.ccxt_src import CCXTSource
-    from quant.data.sources.eodhd_eod_src import EODHDEODSource
-    from quant.data.sources.yahoo_chart_src import YahooChartSource
+    from quant.data.sources.cn_stock_src import CNStockSource
+    from quant.data.sources.lake_src import LakeSource
 
     registry.clear()
     register_default_sources()
 
-    assert isinstance(registry.source_for("us.stock", "bars"), YahooChartSource)
-    # crypto.spot bars are unified onto EODHD (the configured paid vendor that also feeds
-    # the fornax CC lake); CCXT stays the execution venue + the explicit --exchange opt-in.
-    assert isinstance(registry.source_for("crypto.spot", "bars"), EODHDEODSource)
-    # crypto.perp has no EODHD spot-priced series, so its data plane stays on CCXT.
+    # Config-driven (config/markets/*.yaml `data.source`). Fornax is the single source of
+    # truth: us/fx/crypto default to the lake-only source (raises off-host, no vendor fallback).
+    assert isinstance(registry.source_for("us.stock", "bars"), LakeSource)
+    assert isinstance(registry.source_for("fx.spot", "bars"), LakeSource)
+    assert isinstance(registry.source_for("crypto.spot", "bars"), LakeSource)
+    # crypto.perp has no lake/EODHD spot series → CCXT; cn → fornax jqdata.
     assert isinstance(registry.source_for("crypto.perp", "bars"), CCXTSource)
+    assert isinstance(registry.source_for("cn.stock", "bars"), CNStockSource)

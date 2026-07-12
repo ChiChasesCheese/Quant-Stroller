@@ -1,4 +1,7 @@
 market: us.stock
+data:                             # local/interactive default bar source (registry). Research L2 (ohlcv_panels) reads the lake directly.
+  source: lake                    # fornax lake only; off-fornax raises (no silent EODHD). EODHD is opt-in (CI baseline / archiver).
+  adjusted: true                  # close := adjusted_close (splits+div+spinoff folded)
 calendar: XNYS                     # exchange_calendars code (NYSE)
 session:
   regular_open: "09:30"

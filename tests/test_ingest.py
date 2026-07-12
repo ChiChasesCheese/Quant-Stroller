@@ -12,8 +12,7 @@ from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.ingest import default_source_for, ingest, load_bars
 from quant.data.sources.ccxt_src import CCXTSource
-from quant.data.sources.eodhd_eod_src import EODHDEODSource
-from quant.data.sources.yahoo_chart_src import YahooChartSource
+from quant.data.sources.lake_src import LakeSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 
@@ -43,14 +42,14 @@ class _StubSource(DataSource):
 
 
 def test_default_source_us_stock() -> None:
+    # Fornax single source of truth: the default is the lake-only source (not a live vendor).
     s = default_source_for(Symbol.parse("us.stock.AAPL"))
-    assert isinstance(s, YahooChartSource)
+    assert isinstance(s, LakeSource)
 
 
 def test_default_source_fx_spot() -> None:
-    # FX routes through the same Yahoo v8 chart source as us.stock.
-    s = default_source_for(Symbol.parse("fx.spot.EURUSD=X"))
-    assert isinstance(s, YahooChartSource)
+    s = default_source_for(Symbol.parse("fx.spot.EURUSD"))
+    assert isinstance(s, LakeSource)
 
 
 def test_market_config_fx_spot_loads() -> None:
@@ -60,17 +59,15 @@ def test_market_config_fx_spot_loads() -> None:
     assert cfg["calendar"] == "24x5"
 
 
-def test_default_source_crypto_defaults_to_eodhd() -> None:
-    # Unified data plane: crypto.spot bars default to EODHD (same vendor as the fornax CC
-    # lake), not CCXT. CCXT stays the execution venue and the explicit --exchange opt-in.
+def test_default_source_crypto_defaults_to_lake() -> None:
+    # crypto.spot bars default to the fornax CC lake (lake-only), not a live venue.
     s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"))
-    assert isinstance(s, EODHDEODSource)
+    assert isinstance(s, LakeSource)
 
 
 def test_default_source_crypto_exchange_override_opts_into_ccxt() -> None:
     # Passing an explicit exchange is the deliberate CCXT escape hatch — it overrides the
-    # EODHD default and rebuilds a CCXTSource on that venue (works even though the default
-    # is no longer CCXT).
+    # lake default and rebuilds a CCXTSource on that venue.
     s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"), crypto_exchange="kraken")
     assert isinstance(s, CCXTSource)
     assert s.exchange == "kraken"

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import cast
+from typing import Any, cast
 
 import pandas as pd
 from loguru import logger
 
+from quant.config import market_config, market_ids
 from quant.core.symbols import Symbol
 from quant.data import registry
 from quant.data.base import DataSource
@@ -16,6 +17,7 @@ from quant.data.polymarket.source import PolymarketSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.data.sources.eodhd_eod_src import EODHDEODSource
+from quant.data.sources.lake_src import LakeSource
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
@@ -25,6 +27,18 @@ from quant.data.storage.parquet_store import ParquetStore
 # Until ccxt is upgraded, pass --exchange coinbase / kucoin (verified working, /USD pairs)
 # for crypto fetches; see research/crypto_xs_e2e.py.
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
+
+# name (config/markets/<m>.yaml `data.source`) -> builder(data_cfg) -> DataSource. Adding a
+# vendor = one entry here + naming it in a market yaml; no other code change. `lake` is the
+# fornax-only default (raises off-host); `eodhd`/`yahoo` stay available as explicit opt-ins.
+_SOURCE_BUILDERS: dict[str, Callable[[dict[str, Any]], DataSource]] = {
+    "lake": lambda c: LakeSource(basis="adjusted" if c.get("adjusted", True) else "raw"),
+    "eodhd": lambda c: EODHDEODSource(adjusted=bool(c.get("adjusted", True))),
+    "yahoo": lambda c: YahooChartSource(),
+    "ccxt": lambda c: CCXTSource(exchange=str(c.get("exchange", DEFAULT_CRYPTO_EXCHANGE))),
+    "jqdata": lambda c: CNStockSource(),
+    "polymarket": lambda c: PolymarketSource(),
+}
 
 # Intraday timeframes route to the EODHD intraday source + IntradayStore (parquet,
 # gitignored) rather than the daily EOD/Yahoo path and the CsvBarStore baseline cache.
@@ -36,41 +50,41 @@ def is_intraday(timeframe: str) -> bool:
 
 
 def register_default_sources() -> None:
-    """Install the builtin bar sources into the registry keyed by ``(market, "bars")``.
+    """Install the per-market default bar sources into the registry, read from config.
 
-    NOT the project data priority. This registry backs only the local/interactive plane
-    (``quant ingest`` / :func:`load_bars` → DuckDB/CsvBarStore). The canonical research
-    data plane — mining, ``run_experiment`` gating, deployment — enters through
-    :func:`quant.data.panel.ohlcv_panels`, which reads the fornax lake (US/FX/crypto) and
-    jqdata (CN); it never touches these Yahoo/CCXT defaults. Don't read this table as
-    "us.stock defaults to Yahoo" for research — see CLAUDE.md "Storage & data access".
+    The source map is file-driven: each ``config/markets/<market>.yaml`` declares a
+    ``data.source`` (resolved via :data:`_SOURCE_BUILDERS`), so switching a market's vendor
+    is a yaml edit, not a code change. Fornax is the single source of truth — us/fx/crypto
+    default to ``lake`` (reads the fornax lake; **raises off-host**, no silent vendor
+    fallback), cn to ``jqdata``. EODHD is never a default here: it is opt-in only (CI's
+    ``ensure_remote_baseline`` and the archiver construct it explicitly).
 
-    Idempotent and non-clobbering: an explicit prior registration for a market is left
-    in place, and the defaults are re-installed if the registry was cleared, so this
-    can be called lazily on every ``default_source_for`` without surprises.
+    NOT the project research priority. This registry backs only the local/interactive plane
+    (``quant ingest`` / :func:`load_bars`). Bulk research enters through
+    :func:`quant.data.panel.ohlcv_panels` (also lake-only) — see CLAUDE.md
+    "Storage & data access".
 
-    YahooChartSource (v8 endpoint) over the yfinance lib for ``us.stock``: no 429s and it
-    keys identically to the CsvBarStore baseline cache, so gap-fills don't mix
-    vendors into the cache. YFinanceSource stays available as an explicit choice.
-
-    ``crypto.spot`` bars default to :class:`EODHDEODSource` (``adjusted=True``) — the same
-    configured paid vendor that feeds the fornax ``CC`` lake, so local/interactive crypto
-    reads use one source, not a separate ccxt venue. CCXT is NOT the data default: it stays
-    the execution venue (``CCXTBroker``) and the explicit ``--exchange`` opt-in (see
-    :func:`default_source_for`). ``crypto.perp`` has no EODHD spot-priced series, so its
-    data plane stays on CCXT (perp bars are only reachable via ccxt).
-    """
-    defaults: dict[str, Callable[[], object]] = {
-        "us.stock": YahooChartSource,
-        "fx.spot": YahooChartSource,  # same Yahoo v8 chart endpoint (EURUSD=X etc.)
-        "crypto.spot": lambda: EODHDEODSource(adjusted=True),  # unified w/ the CC lake vendor
-        "crypto.perp": lambda: CCXTSource(exchange=DEFAULT_CRYPTO_EXCHANGE),  # no EODHD perp
-        "cn.stock": CNStockSource,  # fornax jqdata parquet (~/dataset/cn_stock), daily
-        "polymarket.binary": PolymarketSource,  # 事件市场,日频概率 bars(close∈[0,1])
-    }
-    for market, factory in defaults.items():
-        if not registry.is_registered(market, "bars"):
-            registry.register(market, "bars", factory)
+    Idempotent and non-clobbering: an explicit prior registration for a market is left in
+    place, so this can be called lazily on every ``default_source_for``. Markets whose yaml
+    has no ``data.source`` are skipped (no bars default registered)."""
+    for market in market_ids():
+        if registry.is_registered(market, "bars"):
+            continue
+        data_cfg = market_config(market).get("data")
+        if not data_cfg or "source" not in data_cfg:
+            continue
+        name = data_cfg["source"]
+        builder = _SOURCE_BUILDERS.get(name)
+        if builder is None:
+            raise ValueError(
+                f"market {market}: unknown data.source {name!r} in config/markets/"
+                f"{market.replace('.', '_')}.yaml (known: {sorted(_SOURCE_BUILDERS)})"
+            )
+        registry.register(
+            market,
+            "bars",
+            (lambda b=builder, c=data_cfg: b(c)),  # type: ignore[misc]
+        )
 
 
 def default_source_for(symbol: Symbol, crypto_exchange: str | None = None) -> DataSource:
