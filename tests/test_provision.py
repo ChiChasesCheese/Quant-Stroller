@@ -92,6 +92,11 @@ class TestBaselineUniverse:
         assert "AABA" in codes  # Altaba (ex-Yahoo), delisted 2019
         aapl = next(u for u in uni if u["code"] == "AAPL")
         assert str(aapl["start"]) <= "2005-01-01"
+        # YAML 1.1 coerces bareword ON/NO/YES/OFF/TRUE/FALSE to booleans — the codes
+        # must be quoted so ON Semiconductor stays the string "ON", not True.
+        assert "ON" in codes
+        assert all(isinstance(c, str) for c in codes)
+        assert len(codes) == len(set(codes))  # no duplicate tickers (GLD deduped)
 
 
 class TestPanelsReadTheCache:

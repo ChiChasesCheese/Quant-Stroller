@@ -26,8 +26,11 @@
   下轮自动重试自愈),不再让一个坏名字崩掉整篮子。404 在 source 层本就是空返回(非错误)。
 - **`eodhd_code` 类股映射修正**:EODHD 用 `BRK-B.US`(横杠)非 `BRK.B.US`(实测后者返回
   空)——us.stock 的点转横杠(美股 ticker 除类股外不含点,安全)。
-- **容量数字**:~1200 名全历史日线缓存 ~XXXmb(GitHub Actions cache 上限 10GB 的个位数
-  百分比);EODHD 首次供给 ~1200 请求(付费档 10 万/天配额的 ~1%),之后周增量。
+- **YAML 布尔陷阱修复**:code 全部加引号——YAML 1.1 把裸 `ON/NO/YES/OFF/TRUE/FALSE`
+  解析成布尔,`ON`(ON Semiconductor,现役成员)曾被毁成 `True`。首轮全量供给抓到。
+- **实测容量/耗时**(1217 名 = 1202 PIT + 15 市场/板块 ETF 代理,`failed=0/1202`):首次全量
+  供给 **22 分钟 / ~285MB 缓存**(GitHub Actions cache 上限 10GB 的 ~3%);`quant experiment`
+  全 panel **56s**、`quant book` **33s**(CI 首次 ~24min << 50min timeout)。
 
 **注**:`load_us_stock_panels`(dashboard/CLI/factor-report)现在返回全 ~1200 名面板(不做
 PIT 掩码——那是 `sp500_close_panel` 的职责);因子实验的 breadth 因此从 90 跃到 ~1200。
