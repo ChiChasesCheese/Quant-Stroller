@@ -1,0 +1,12 @@
+name: quant_warehouse
+version: '1.0.0'
+profile: quant_warehouse
+model-paths: [models]
+test-paths: [tests]
+clean-targets: [target, dbt_packages]
+models:
+  quant_warehouse:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

@@ -240,6 +240,32 @@ jobs:
       - name: Pytest (synthetic bundles only, no network)
         run: uv run pytest -q
 
+  warehouse:
+    name: warehouse (dbt-duckdb slice, isolated env)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: warehouse
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync warehouse dependencies (own lockfile; dbt-duckdb never touches the root env)
+        run: uv sync --extra dev
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Pytest — dbt build raw→bars in a tmp DuckDB warehouse, schema tests
+        run: uv run pytest -q
+
   web-frontend:
     name: web frontend (tests · build · type contract)
     runs-on: ubuntu-latest
