@@ -11,6 +11,31 @@
 
 ---
 
+## 2026-07-12 · Shadow 差分测试台:手写 VectorEngine vs 库 vectorbt 的诚实交叉验证
+
+**新增**
+
+- **`differential_compare` 差分测试台**(`backtest/differential.py`)+ **通用 fixture**(`backtest/fixtures.py`):
+  同一信号过多个引擎、比 6 个 scale-invariant 指标,分歧带归因(哪指标/差多少/哪引擎)。**引擎无关**——只认
+  `SimEngine.run(signal,bars)->BacktestResult` 契约,加引擎 = dict 一行、harness 零改。通用 fixture 覆盖 6 个
+  分歧维度(long_only/long_short/all_flat/high_turnover/halt_gap/intraday_freq),strategy-agnostic、确定性、
+  零网络。这是"框架 = 诚实机器交叉验证自己"的落地:用海量验证的 vectorbt 交叉验证手写的 ~80 行引擎,**分歧处 = 发现**。
+- **`SimEngine` Protocol + `VectorEngine.run`**(`backtest/engine.py`):显式化"单趟模拟"seam(权重面板 → 净值),
+  与研究闸 `BacktestEngine`/`oos_returns` **并列不替换**。补齐前的契约裂缝(本分支 VectorEngine 无 `.run`、
+  VectorbtEngine 自称镜像实为对不上)。
+
+**发现(差分台首个产出)**
+
+- **vector vs vectorbt:6 fixture 里 5 个一致(gap<1%),唯一实质分歧在停牌 gap**(`halt_gap`,sharpe 0.47:
+  vector −1.59 vs vectorbt −2.06):两个引擎**对 NaN/停牌 bar 建模不同**——VectorEngine 把停牌跳空收益 mask 成
+  0,vectorbt 的 `from_orders` 对 NaN close 另作处理。收据 `research/shadow_differential_compare.json`,图
+  `research/shadow_differential_result.html`。停牌口径统一留作 follow-up。
+- **vectorbt 边界(隔离 env 实测)**:开源 vectorbt 1.1.0 的 `from_orders` API 与我们调用兼容(0.x→1.x 无需改),
+  但它**强拉 pandas 3.x**,pandas 3 破坏主 suite ~18 个测试(tz-aware panel / copy-on-write / StringDtype /
+  golden 漂移)。**结论:`[vectorbt]` 保持隔离**(qlib_lab 式,optional extra + importorskip + lazy guard),
+  **不进主 env**,直到 pandas 3 迁移单独做完。细节见
+  `docs/superpowers/specs/2026-07-12-shadow-differential-test-design.md`。
+
 ## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
 
 **新增**

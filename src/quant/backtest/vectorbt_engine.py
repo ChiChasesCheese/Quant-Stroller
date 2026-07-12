@@ -12,12 +12,22 @@ way to buy confidence in ``VectorEngine`` (or to justify replacing it). The sign
 cost contract is single-sourced with the vectorized path so a comparison shares one
 cost basis; where the two diverge is the finding, not noise to paper over.
 
-Requires the optional ``[vectorbt]`` extra. Verified 2026-07 via isolated uv resolution:
-modern open-source vectorbt (1.1.0) resolves cleanly against numpy 2.4 / numba 0.66 — the
-retirement-era ``numpy<2`` pin is gone. Two caveats before the extra is trusted in anger:
-it also pulls pandas 3.x (a bump over the repo's pandas 2.3, i.e. a small migration), and
-this adapter's ``from_orders`` call is written against vectorbt's 0.x API, so the 1.x API
-must be reconciled the first time the extra is actually exercised.
+Requires the optional ``[vectorbt]`` extra. Reconciled 2026-07 against the actually-installed
+modern vectorbt (1.1.0) in an isolated uv env: it resolves cleanly against numpy 2.4 / numba
+0.66 (the retirement-era ``numpy<2`` pin is gone), and ``Portfolio.from_orders`` is *API-
+compatible* with the 0.x call below — ``close`` / ``size`` / ``size_type="targetpercent"`` /
+``direction="both"`` / ``fees`` / ``init_cash`` / ``cash_sharing`` / ``freq`` are all still
+accepted with unchanged semantics, and ``pf.value()`` still returns the portfolio value curve
+(a fully-invested target-percent book tracks close returns exactly). The three shadow-engine
+tests pass unmodified under 1.1.0.
+
+**The extra must run isolated (qlib_lab-style), NOT in the main env.** vectorbt 1.1.0 forces
+**pandas 3.x**, and a full co-install (project + ``[vectorbt]``) resolves to pandas 3.0.3 —
+which is *not* a small migration: it regresses ~18 tests of the main suite (tz-aware panels
+raising ``incompatible with 'tz=None'``, copy-on-write read-only arrays, ``StringDtype`` where
+``object`` is asserted, drifted golden hashes). So this adapter stays behind the ``[vectorbt]``
+extra with a lazy import guard; exercise it in a throwaway env, never by adding pandas 3 to the
+repo's pinned deps.
 """
 
 from __future__ import annotations

@@ -1,0 +1,33 @@
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1a1a1a;--muted:#5c5c5c;--line:#e2e2dd;
+--ok:#15803d;--warn:#b91c1c;--serif:Georgia,serif;--sans:'Segoe UI',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#131315;--panel:#1c1c1f;--ink:#ececec;
+--muted:#a0a0a5;--line:#2e2e33;--ok:#4ade80;--warn:#f87171}}
+:root[data-theme=light]{--bg:#f7f7f5;--panel:#fff;--ink:#1a1a1a;--muted:#5c5c5c;--line:#e2e2dd;--ok:#15803d;--warn:#b91c1c}
+:root[data-theme=dark]{--bg:#131315;--panel:#1c1c1f;--ink:#ececec;--muted:#a0a0a5;--line:#2e2e33;--ok:#4ade80;--warn:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;padding:30px 20px 50px}
+.wrap{max-width:860px;margin:0 auto}h1{font-family:var(--serif);font-size:23px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+.kpis{display:flex;gap:26px;margin:0 0 22px;flex-wrap:wrap}
+.kpi .n{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700}
+.kpi .l{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:center}
+th{color:var(--muted);font-weight:600}td.fx{text-align:left;white-space:nowrap}
+.dim{color:var(--muted);font-size:11px}
+.cell{font-family:ui-monospace,Menlo,monospace}
+.agree{color:var(--ok)}.diverge{color:var(--warn);font-weight:700}
+.note{color:var(--muted);font-size:12px;margin-top:16px}
+</style>
+<div class="wrap">
+  <h1>Shadow 差分:vector vs vectorbt</h1>
+  <p class="sub">同一信号过多个引擎,比 6 个 scale-invariant 指标。分歧处 = 发现,不是噪音。fee=10bps · tol=0.01</p>
+  <div class="kpis">
+    <div class="kpi"><div class="n">5/6</div><div class="l">fixture 一致</div></div>
+    <div class="kpi"><div class="n">2</div><div class="l">引擎</div></div>
+    <div class="kpi"><div class="n">1</div><div class="l">分歧 fixture</div></div>
+  </div>
+  <table><thead><tr><th style="text-align:left">fixture / 维度</th><th>total_return</th><th>cagr</th><th>sharpe</th><th>sortino</th><th>max_drawdown</th><th>calmar</th></tr></thead>
+  <tbody><tr><td class="fx">long_only_alternating<div class="dim">long_only</div></td><td class="cell agree">6.29e-05</td><td class="cell agree">1.15e-04</td><td class="cell agree">7.83e-04</td><td class="cell agree">9.35e-04</td><td class="cell agree">1.26e-04</td><td class="cell agree">3.35e-04</td></tr><tr><td class="fx">long_short_random<div class="dim">long_short</div></td><td class="cell agree">2.10e-04</td><td class="cell agree">3.56e-04</td><td class="cell agree">3.44e-03</td><td class="cell agree">3.71e-03</td><td class="cell agree">1.23e-04</td><td class="cell agree">7.58e-04</td></tr><tr><td class="fx">all_flat_zero<div class="dim">all_flat</div></td><td class="cell agree">0.00e+00</td><td class="cell agree">0.00e+00</td><td class="cell agree">0.00e+00</td><td class="cell agree">0.00e+00</td><td class="cell agree">0.00e+00</td><td class="cell agree">0.00e+00</td></tr><tr><td class="fx">high_turnover_flip<div class="dim">high_turnover long_short</div></td><td class="cell agree">2.47e-04</td><td class="cell agree">4.13e-04</td><td class="cell agree">4.39e-03</td><td class="cell agree">5.96e-03</td><td class="cell agree">1.06e-04</td><td class="cell agree">1.09e-03</td></tr><tr><td class="fx">halt_gap_suspension<div class="dim">halt_gap long_only</div></td><td class="cell diverge">5.28e-02</td><td class="cell diverge">9.79e-02</td><td class="cell diverge">4.69e-01</td><td class="cell agree">2.27e-03</td><td class="cell diverge">5.17e-02</td><td class="cell diverge">9.19e-02</td></tr><tr><td class="fx">intraday_minute_ls<div class="dim">intraday_freq long_short</div></td><td class="cell agree">9.61e-06</td><td class="cell agree">9.99e-06</td><td class="cell agree">3.09e-03</td><td class="cell agree">8.41e-03</td><td class="cell agree">1.07e-05</td><td class="cell agree">6.88e-06</td></tr></tbody></table>
+  <p class="note">绿 = 容差内一致(手写引擎与库对上);红 = 分歧(gap &gt; 容差,即发现——去根因,别抹平)。gap = 跨引擎 max−min。</p>
+</div>

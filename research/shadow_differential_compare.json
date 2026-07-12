@@ -1,0 +1,355 @@
+{
+  "engines": [
+    "vector",
+    "vectorbt"
+  ],
+  "n_agree": 5,
+  "n_total": 6,
+  "fixtures": [
+    {
+      "fixture": "long_only_alternating",
+      "dims": [
+        "long_only"
+      ],
+      "agree": true,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": -0.1175849978137472,
+            "vectorbt": -0.1175220925819338
+          },
+          "max_abs_gap": 6.29052318134038e-05,
+          "within_tol": true
+        },
+        "cagr": {
+          "values": {
+            "vector": -0.23102352390223901,
+            "vectorbt": -0.23090840059410345
+          },
+          "max_abs_gap": 0.00011512330813556737,
+          "within_tol": true
+        },
+        "sharpe": {
+          "values": {
+            "vector": -1.5466183865405996,
+            "vectorbt": -1.547401056033265
+          },
+          "max_abs_gap": 0.0007826694926653666,
+          "within_tol": true
+        },
+        "sortino": {
+          "values": {
+            "vector": -2.0073841603757927,
+            "vectorbt": -2.0083187270840033
+          },
+          "max_abs_gap": 0.0009345667082105713,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": -0.16900287432101913,
+            "vectorbt": -0.16887725706473722
+          },
+          "max_abs_gap": 0.0001256172562819069,
+          "within_tol": true
+        },
+        "calmar": {
+          "values": {
+            "vector": -1.3669798506705415,
+            "vectorbt": -1.367314963586762
+          },
+          "max_abs_gap": 0.00033511291622057016,
+          "within_tol": true
+        }
+      }
+    },
+    {
+      "fixture": "long_short_random",
+      "dims": [
+        "long_short"
+      ],
+      "agree": true,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": -0.1765641418757794,
+            "vectorbt": -0.17677396984964455
+          },
+          "max_abs_gap": 0.00020982797386515095,
+          "within_tol": true
+        },
+        "cagr": {
+          "values": {
+            "vector": -0.3349986482760037,
+            "vectorbt": -0.33535445533829755
+          },
+          "max_abs_gap": 0.00035580706229387804,
+          "within_tol": true
+        },
+        "sharpe": {
+          "values": {
+            "vector": -2.2019127361458977,
+            "vectorbt": -2.205354805964155
+          },
+          "max_abs_gap": 0.0034420698182571208,
+          "within_tol": true
+        },
+        "sortino": {
+          "values": {
+            "vector": -2.5802117842429877,
+            "vectorbt": -2.5839191412128466
+          },
+          "max_abs_gap": 0.0037073569698589104,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": -0.26027540507292746,
+            "vectorbt": -0.2603983963177222
+          },
+          "max_abs_gap": 0.00012299124479475676,
+          "within_tol": true
+        },
+        "calmar": {
+          "values": {
+            "vector": -1.2870929859167417,
+            "vectorbt": -1.2878514617621475
+          },
+          "max_abs_gap": 0.0007584758454057816,
+          "within_tol": true
+        }
+      }
+    },
+    {
+      "fixture": "all_flat_zero",
+      "dims": [
+        "all_flat"
+      ],
+      "agree": true,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        },
+        "cagr": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        },
+        "sharpe": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        },
+        "sortino": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        },
+        "calmar": {
+          "values": {
+            "vector": 0.0,
+            "vectorbt": 0.0
+          },
+          "max_abs_gap": 0.0,
+          "within_tol": true
+        }
+      }
+    },
+    {
+      "fixture": "high_turnover_flip",
+      "dims": [
+        "high_turnover",
+        "long_short"
+      ],
+      "agree": true,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": -0.18806760583710236,
+            "vectorbt": -0.1883149968206257
+          },
+          "max_abs_gap": 0.00024739098352333233,
+          "within_tol": true
+        },
+        "cagr": {
+          "values": {
+            "vector": -0.3543580730245218,
+            "vectorbt": -0.3547711226499789
+          },
+          "max_abs_gap": 0.0004130496254570737,
+          "within_tol": true
+        },
+        "sharpe": {
+          "values": {
+            "vector": -2.363083675010167,
+            "vectorbt": -2.3674731773254956
+          },
+          "max_abs_gap": 0.004389502315328642,
+          "within_tol": true
+        },
+        "sortino": {
+          "values": {
+            "vector": -3.4095420397317873,
+            "vectorbt": -3.415499492267981
+          },
+          "max_abs_gap": 0.005957452536193841,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": -0.22849867288056536,
+            "vectorbt": -0.22860485931793761
+          },
+          "max_abs_gap": 0.00010618643737225764,
+          "within_tol": true
+        },
+        "calmar": {
+          "values": {
+            "vector": -1.5508102019031957,
+            "vectorbt": -1.5518966819361113
+          },
+          "max_abs_gap": 0.00108648003291556,
+          "within_tol": true
+        }
+      }
+    },
+    {
+      "fixture": "halt_gap_suspension",
+      "dims": [
+        "halt_gap",
+        "long_only"
+      ],
+      "agree": false,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": -0.0806208549903421,
+            "vectorbt": -0.13340276036191678
+          },
+          "max_abs_gap": 0.05278190537157468,
+          "within_tol": false
+        },
+        "cagr": {
+          "values": {
+            "vector": -0.16181716840539717,
+            "vectorbt": -0.2596853684786057
+          },
+          "max_abs_gap": 0.09786820007320851,
+          "within_tol": false
+        },
+        "sharpe": {
+          "values": {
+            "vector": -1.5919782212527687,
+            "vectorbt": -2.0611148436429456
+          },
+          "max_abs_gap": 0.46913662239017695,
+          "within_tol": false
+        },
+        "sortino": {
+          "values": {
+            "vector": -1.8426950249451317,
+            "vectorbt": -1.8449699836491624
+          },
+          "max_abs_gap": 0.002274958704030716,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": -0.09958754205506726,
+            "vectorbt": -0.15126136674885315
+          },
+          "max_abs_gap": 0.0516738246937859,
+          "within_tol": false
+        },
+        "calmar": {
+          "values": {
+            "vector": -1.6248736043301464,
+            "vectorbt": -1.7167990350753233
+          },
+          "max_abs_gap": 0.0919254307451769,
+          "within_tol": false
+        }
+      }
+    },
+    {
+      "fixture": "intraday_minute_ls",
+      "dims": [
+        "intraday_freq",
+        "long_short"
+      ],
+      "agree": true,
+      "metrics": {
+        "total_return": {
+          "values": {
+            "vector": -0.167743793244154,
+            "vectorbt": -0.16773418734601087
+          },
+          "max_abs_gap": 9.605898143139058e-06,
+          "within_tol": true
+        },
+        "cagr": {
+          "values": {
+            "vector": -0.17534956038087346,
+            "vectorbt": -0.17533956635996317
+          },
+          "max_abs_gap": 9.994020910286672e-06,
+          "within_tol": true
+        },
+        "sharpe": {
+          "values": {
+            "vector": -13.059183149095974,
+            "vectorbt": -13.06227112823035
+          },
+          "max_abs_gap": 0.0030879791343760843,
+          "within_tol": true
+        },
+        "sortino": {
+          "values": {
+            "vector": -16.988715726210003,
+            "vectorbt": -16.997125666334487
+          },
+          "max_abs_gap": 0.008409940124483484,
+          "within_tol": true
+        },
+        "max_drawdown": {
+          "values": {
+            "vector": -0.16799095033525835,
+            "vectorbt": -0.167980268430292
+          },
+          "max_abs_gap": 1.0681904966336475e-05,
+          "within_tol": true
+        },
+        "calmar": {
+          "values": {
+            "vector": -1.0438036098428491,
+            "vectorbt": -1.0438104903536638
+          },
+          "max_abs_gap": 6.8805108146552385e-06,
+          "within_tol": true
+        }
+      }
+    }
+  ]
+}
