@@ -277,7 +277,7 @@ def run_cn(index: str, *, decile: float, out: str | None) -> None:
 
     if not cn_daily_available():
         raise SystemExit(
-            "CN jqdata 不在本机(~/dataset/cn_stock 缺失)。这条须在 fornax 上跑:\n"
+            "CN jqdata daily zone 不在本机(cn_daily_available() = False)。这条须在 fornax 上跑:\n"
             f"  scripts/fornax 'uv run python research/size_attribution_e2e.py --cn {index}'"
         )
     panel = cn_panel(index)
