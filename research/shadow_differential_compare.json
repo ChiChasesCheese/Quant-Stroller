@@ -3,7 +3,7 @@
     "vector",
     "vectorbt"
   ],
-  "n_agree": 5,
+  "n_agree": 6,
   "n_total": 6,
   "fixtures": [
     {
@@ -241,55 +241,55 @@
         "halt_gap",
         "long_only"
       ],
-      "agree": false,
+      "agree": true,
       "metrics": {
         "total_return": {
           "values": {
-            "vector": -0.0806208549903421,
+            "vector": -0.13349908013612677,
             "vectorbt": -0.13340276036191678
           },
-          "max_abs_gap": 0.05278190537157468,
-          "within_tol": false
+          "max_abs_gap": 9.631977420998528e-05,
+          "within_tol": true
         },
         "cagr": {
           "values": {
-            "vector": -0.16181716840539717,
+            "vector": -0.2598581539541228,
             "vectorbt": -0.2596853684786057
           },
-          "max_abs_gap": 0.09786820007320851,
-          "within_tol": false
+          "max_abs_gap": 0.0001727854755171343,
+          "within_tol": true
         },
         "sharpe": {
           "values": {
-            "vector": -1.5919782212527687,
+            "vector": -2.060575731524069,
             "vectorbt": -2.0611148436429456
           },
-          "max_abs_gap": 0.46913662239017695,
-          "within_tol": false
+          "max_abs_gap": 0.0005391121188766945,
+          "within_tol": true
         },
         "sortino": {
           "values": {
-            "vector": -1.8426950249451317,
+            "vector": -1.8445260629978706,
             "vectorbt": -1.8449699836491624
           },
-          "max_abs_gap": 0.002274958704030716,
+          "max_abs_gap": 0.00044392065129184033,
           "within_tol": true
         },
         "max_drawdown": {
           "values": {
-            "vector": -0.09958754205506726,
+            "vector": -0.1513748954377474,
             "vectorbt": -0.15126136674885315
           },
-          "max_abs_gap": 0.0516738246937859,
-          "within_tol": false
+          "max_abs_gap": 0.00011352868889424883,
+          "within_tol": true
         },
         "calmar": {
           "values": {
-            "vector": -1.6248736043301464,
+            "vector": -1.7166529047148966,
             "vectorbt": -1.7167990350753233
           },
-          "max_abs_gap": 0.0919254307451769,
-          "within_tol": false
+          "max_abs_gap": 0.00014613036042665506,
+          "within_tol": true
         }
       }
     },

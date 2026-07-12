@@ -48,6 +48,31 @@ def test_fees_reduce_return_under_high_turnover() -> None:
     assert with_fee < no_fee
 
 
+def test_held_position_books_resumption_gap_after_halt() -> None:
+    """持仓穿越停牌(NaN close)时,复牌 bar 必须如实记下跳空盈亏——不许静默吞掉。"""
+    idx = pd.bdate_range("2020-01-01", periods=7, tz="UTC")
+    close = pd.Series([100.0, 100.0, float("nan"), float("nan"), 90.0, 90.0, 90.0], index=idx)
+    bars = pd.DataFrame({"open": close, "high": close, "low": close, "close": close, "volume": 1.0})
+    sig = pd.Series(1.0, index=idx)  # 满仓持有穿越停牌
+    res = VectorEngine().run(sig, bars)
+    # 100 -> 90 的复牌跳空 = -10%,持有者必须承受
+    assert res.total_return == pytest.approx(-0.10, abs=1e-9)
+
+
+def test_no_fees_charged_on_halted_bars() -> None:
+    """停牌 bar 不可成交:信号在停牌期间怎么翻仓都不产生成交,也不收费。"""
+    idx = pd.bdate_range("2020-01-01", periods=7, tz="UTC")
+    close = pd.Series([100.0, 100.0, float("nan"), float("nan"), 100.0, 100.0, 100.0], index=idx)
+    bars = pd.DataFrame({"open": close, "high": close, "low": close, "close": close, "volume": 1.0})
+    # bar1 建仓(费用可观测——total_return 按首点归一,bar0 的费看不见);停牌期乱翻仓
+    sig = pd.Series([0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0], index=idx)
+    res = VectorEngine(fee_bps=100.0).run(sig, bars)
+    # 价格全程 100、复牌无跳空、停牌期的翻仓不可成交 -> 只有 bar1 一道建仓费
+    # (修复前会在停牌 bar 多收 2 道翻仓费 -> ≈-3%)
+    build_cost = 100.0 / 1e4
+    assert res.total_return == pytest.approx(-build_cost, rel=1e-9)
+
+
 # ---------------- differential_compare: 引擎无关 harness ----------------
 
 

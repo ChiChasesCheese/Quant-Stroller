@@ -115,10 +115,23 @@ class VectorEngine:
         causal alignment and cost basis as ``VectorbtEngine`` (single-sourced), so any
         divergence between the two is a real finding, not a convention mismatch.
         Metrics via our own ``compute_metrics`` so annualisation matches other engines.
+
+        Halted bars (NaN close) are honest by construction — a defect the differential
+        harness caught on first run (vectorbt booked a -6.4% resumption gap this engine
+        silently dropped): no order executes on a halted bar (the held weight is frozen,
+        so no turnover fee), and the resumption bar books the full gap return since the
+        last tradeable close — a position held through a suspension really does eat that
+        jump.
         """
         close = bars["close"].astype(float)
         w = signal.reindex(close.index).fillna(0.0).astype(float)
-        rets = close.pct_change(fill_method=None).fillna(0.0)
+        tradeable = close.notna()
+        # Orders only execute on tradeable bars: through a halt the held weight is
+        # frozen (signal changes there are unexecutable — no position change, no fee).
+        w = w.where(tradeable).ffill().fillna(0.0)
+        # Returns over *valid* closes, so the resumption bar carries the full gap
+        # since the last tradeable close instead of a NaN silently filled to zero.
+        rets = close.dropna().pct_change(fill_method=None).reindex(close.index).fillna(0.0)
         gross = w.shift(1).fillna(0.0) * rets
         turnover = w.diff().abs().fillna(w.abs())
         cost = turnover * (self.fee_bps / 1e4)
