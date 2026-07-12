@@ -12,22 +12,23 @@ way to buy confidence in ``VectorEngine`` (or to justify replacing it). The sign
 cost contract is single-sourced with the vectorized path so a comparison shares one
 cost basis; where the two diverge is the finding, not noise to paper over.
 
-Requires the optional ``[vectorbt]`` extra. Reconciled 2026-07 against the actually-installed
-modern vectorbt (1.1.0) in an isolated uv env: it resolves cleanly against numpy 2.4 / numba
-0.66 (the retirement-era ``numpy<2`` pin is gone), and ``Portfolio.from_orders`` is *API-
-compatible* with the 0.x call below — ``close`` / ``size`` / ``size_type="targetpercent"`` /
-``direction="both"`` / ``fees`` / ``init_cash`` / ``cash_sharing`` / ``freq`` are all still
-accepted with unchanged semantics, and ``pf.value()`` still returns the portfolio value curve
-(a fully-invested target-percent book tracks close returns exactly). The three shadow-engine
-tests pass unmodified under 1.1.0.
+Requires the optional ``[vectorbt]`` extra. ``Portfolio.from_orders`` is *API-compatible* with
+the 0.x call below (verified 2026-07 in an isolated uv env) — ``close`` / ``size`` /
+``size_type="targetpercent"`` / ``direction="both"`` / ``fees`` / ``init_cash`` /
+``cash_sharing`` / ``freq`` are all still accepted with unchanged semantics and ``pf.value()``
+still returns the portfolio value curve. The three shadow-engine tests pass unmodified.
 
-**The extra must run isolated (qlib_lab-style), NOT in the main env.** vectorbt 1.1.0 forces
-**pandas 3.x**, and a full co-install (project + ``[vectorbt]``) resolves to pandas 3.0.3 —
-which is *not* a small migration: it regresses ~18 tests of the main suite (tz-aware panels
-raising ``incompatible with 'tz=None'``, copy-on-write read-only arrays, ``StringDtype`` where
-``object`` is asserted, drifted golden hashes). So this adapter stays behind the ``[vectorbt]``
-extra with a lazy import guard; exercise it in a throwaway env, never by adding pandas 3 to the
-repo's pinned deps.
+**Version boundary (the honest, precise version).** Under the repo's pandas pin, ``uv.lock``
+resolves the ``[vectorbt]`` extra to **vectorbt 1.0.0 + pandas 2.3.3** (numpy 2.4.6 / numba
+0.66) — *main-env compatible*, so ``uv sync --extra vectorbt`` installs cleanly and the
+differential (``research/shadow_differential_compare.py``) runs against the same pandas the
+suite uses. The pandas-3 break is a red herring from an **unconstrained** install: bare
+``pip install vectorbt`` grabs **1.1.0**, which forces pandas 3.0.3 and regresses ~18 main-suite
+tests (tz-aware panels, copy-on-write, ``StringDtype``, golden hashes). The lock correctly holds
+vectorbt at **1.0.0** to preserve pandas 2.3.3 — do **not** bump it past the pandas-2.3 ceiling
+until a deliberate pandas-3 migration is done. The shadow engine stays an optional extra with a
+lazy import guard (skip-if-absent in the main suite) regardless; the differential agrees with
+``VectorEngine`` on 5/6 universal fixtures, diverging only on halt/NaN bars.
 """
 
 from __future__ import annotations

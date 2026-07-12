@@ -30,10 +30,12 @@
   vector −1.59 vs vectorbt −2.06):两个引擎**对 NaN/停牌 bar 建模不同**——VectorEngine 把停牌跳空收益 mask 成
   0,vectorbt 的 `from_orders` 对 NaN close 另作处理。收据 `research/shadow_differential_compare.json`,图
   `research/shadow_differential_result.html`。停牌口径统一留作 follow-up。
-- **vectorbt 边界(隔离 env 实测)**:开源 vectorbt 1.1.0 的 `from_orders` API 与我们调用兼容(0.x→1.x 无需改),
-  但它**强拉 pandas 3.x**,pandas 3 破坏主 suite ~18 个测试(tz-aware panel / copy-on-write / StringDtype /
-  golden 漂移)。**结论:`[vectorbt]` 保持隔离**(qlib_lab 式,optional extra + importorskip + lazy guard),
-  **不进主 env**,直到 pandas 3 迁移单独做完。细节见
+- **vectorbt 边界(精确版,实测)**:`from_orders` API 与我们调用兼容(0.x→1.x 无需改)。**关键**:在
+  repo 的 pandas pin 下,`uv.lock` 把 `[vectorbt]` extra 解析为 **vectorbt 1.0.0 + pandas 2.3.3**(numpy
+  2.4.6/numba 0.66)——**主 env 可装**,`uv sync --extra vectorbt` 干净、差分与主 suite 同 pandas。"pandas 3
+  破坏"是**无约束装**的误导:裸 `pip install vectorbt` 抓 1.1.0、强拉 pandas 3.0.3、破坏 ~18 主 suite 测试
+  (tz-aware/copy-on-write/StringDtype/golden)。lock 正确地把 vectorbt 钉在 **1.0.0** 守住 pandas 2.3.3——
+  pandas-3 迁移单独做完前**不要**越过这个天花板。shadow 引擎仍是 optional extra + skip-if-absent。细节见
   `docs/superpowers/specs/2026-07-12-shadow-differential-test-design.md`。
 
 ## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
