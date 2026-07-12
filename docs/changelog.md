@@ -11,6 +11,26 @@
 
 ---
 
+## 2026-07-12 · F3 增时序 spanning 回归(Fama-French 镜头)——横截面归因的诚实补充
+
+**新增**
+
+- **`quant.risk.spanning_regression(book_returns, factor_returns)`**(新模块 `risk/spanning.py`):
+  时序因子 spanning 回归——把一个 book 的已实现收益回归在因子*收益*序列上,报**年化 α + t 值 +
+  各因子 β + R²**,`is_spanned`(|t(α)|<2 ⇒ 被因子解释、无显著残差)。`cost_per_period=` 可把交易
+  成本从 α 里扣掉。6 测试(纯因子组合 α≈0/R²=1、常数漂移→显著 α、纯噪声不被 span、成本净出、对齐去
+  NaN、span 判定)。
+- **为什么需要它(动因,真跑发现)**:横截面 `attribute_pnl`(Barra)对**集中在某特征极端的策略**会
+  系统性自欺——真实 zz1000 微盘 sleeve(fornax jqdata)横截面报 "specific ≈+350%",且加 decile size /
+  申万行业 / 财务 / 微结构等**任何横截面因子都吸不掉**(始终单调于 size,decile sweep corr≈−0.97):
+  OLS 横截面因子收益用全体名字等权拟合,**结构上吸不掉极端 size 尾部**,小盘共同溢价漏进了最小名字
+  的残差。换时序镜头:sleeve 时序 **R²≈95%**,是 **MKT(β0.89)+SMB(β0.52)+ 深微盘尾部
+  (bottom10−bottom30,β0.58)** 的杠杆组合;**扣 30bps 成本后 α +3.2%/t 1.93 ⇒ SPANNED**(残差不
+  显著)。**判决:微盘 sleeve 是 size 因子及其尾部凸性的杠杆赌注,零选股 skill**——残差 α 每加一层更
+  极端 size 切片就缩(size all the way down/自相似)。**方法学**:大 specific 首先是"镜头选错/因子集
+  不全"的信号,不是 skill 证据;判"是否被因子解释"必须用时序 spanning。收据 `research/spanning_zz1000.py`
+  (须 fornax),完整判决见 `docs/research-log.md`。
+
 ## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
 
 **新增**
