@@ -73,6 +73,7 @@ research/paper_track/*/equity.csv
 
 # qlib lab (isolated env): local bundles, staging CSVs, MLflow runs — never committed
 qlib_lab/.venv/
+warehouse/.venv/
 qlib_lab/.staging/
 qlib_lab/.qlib_data/
 qlib_lab/mlruns/
@@ -89,3 +90,9 @@ frontend/dist/
 
 # remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision)
 .baseline_cache/
+
+# dbt-duckdb warehouse build artifacts (*.duckdb already ignored)
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/logs/
+warehouse/.user.yml
