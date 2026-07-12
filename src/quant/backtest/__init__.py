@@ -26,14 +26,20 @@ def engine_for(mode: str = "research", **kwargs: object) -> object:
     """Pick a canonical engine by role.
 
     ``"research"`` → `VectorEngine` (vectorized + gates; the default).
-    ``"e2e"`` → `NautilusEngine` (execution-realistic; needs the `[nautilus]` extra)."""
+    ``"e2e"`` → `NautilusEngine` (execution-realistic; needs the `[nautilus]` extra).
+    ``"shadow"`` → `VectorbtEngine` (vectorbt cross-check of VectorEngine; needs the
+    `[vectorbt]` extra). Not a canonical gate — a differential engine for confidence."""
     if mode == "research":
         return VectorEngine(**kwargs)  # type: ignore[arg-type]
     if mode == "e2e":
         from quant.backtest.nautilus_engine import NautilusEngine
 
         return NautilusEngine(**kwargs)  # type: ignore[arg-type]
-    raise ValueError(f"unknown engine mode {mode!r}; use 'research' or 'e2e'")
+    if mode == "shadow":
+        from quant.backtest.vectorbt_engine import VectorbtEngine
+
+        return VectorbtEngine(**kwargs)  # type: ignore[arg-type]
+    raise ValueError(f"unknown engine mode {mode!r}; use 'research', 'e2e', or 'shadow'")
 
 
 __all__ = [

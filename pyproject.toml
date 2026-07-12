@@ -29,9 +29,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Research/reporting conveniences. The backtest *engines* are now VectorEngine
-# (core, pure numpy/pandas) + NautilusEngine ([nautilus] extra) — vectorbt and
-# backtrader were retired in the engine consolidation, so they're gone from here.
+# Research/reporting conveniences. The canonical backtest *engines* are VectorEngine
+# (core, pure numpy/pandas) + NautilusEngine ([nautilus] extra). backtrader stays
+# retired; vectorbt is reintroduced NOT as a canonical engine but as an optional
+# *shadow* engine (VectorbtEngine, [vectorbt] extra) — a differential cross-check of
+# the hand-rolled VectorEngine against a mass-validated library.
 backtest = [
     "quantstats>=0.0.62",
     "matplotlib>=3.8",
@@ -71,6 +73,16 @@ alphas = [
 # fidelity gate alongside the vectorized gated research engine. Optional extra.
 nautilus = [
     "nautilus_trader>=1.220",
+]
+# Vectorbt — numba-accelerated portfolio simulation, reintroduced as a *shadow* /
+# differential engine (quant.backtest.vectorbt_engine.VectorbtEngine) to cross-check
+# the hand-rolled VectorEngine. NOT a canonical gate. Verified (isolated uv resolve,
+# 2026-07): modern vectorbt 1.1.0 resolves against numpy 2.4 / numba 0.66 — the
+# retirement-era numpy<2 pin is gone. It does pull pandas 3.x (a bump over the repo's
+# pandas 2.3), so a full co-install is a small dependency migration to verify; and the
+# adapter targets vectorbt's 0.x from_orders API, to reconcile against 1.x on first use.
+vectorbt = [
+    "vectorbt>=0.26",
 ]
 # Video scout (quant.scout.video): channel listings/search via yt-dlp (metadata
 # only, never downloads media) + subtitle/CC text via youtube-transcript-api.
