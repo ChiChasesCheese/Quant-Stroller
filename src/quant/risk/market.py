@@ -56,7 +56,8 @@ def market_exposures(
         close: ``(dates x names)`` adjusted close panel.
         volume: optional ``(dates x names)`` share volume; enables the ``liquidity`` factor.
         shares_outstanding: optional per-name share count (index/keys = ``close`` columns); when
-            given, adds the ``size`` factor (z-scored ``ln(market cap)``). Source it via
+            given, adds the ``size`` factor (z-scored ``ln(market cap)``) *and* its Barra companion
+            ``nonlinear_size`` (the size-curvature factor). Source it via
             :func:`quant.data.reference.us_static_reference` for US.
         sector_map: optional ``{ticker: sector}`` map; when given, appends one-hot ``sector_<s>``
             industry exposures. Both are **additive** — a market's ``style_factors`` whitelist
@@ -89,6 +90,7 @@ def market_exposures(
         market_intercept=intercept,
         size=want_size,
         shares_outstanding=shares_outstanding,
+        nonlinear_size=want_size,  # Barra's standard size companion; rides in whenever size does
         sector=want_sector,
         sector_map=sector_map,
     )
@@ -101,7 +103,7 @@ def market_exposures(
             return (
                 name in keep
                 or (intercept and name == "market")
-                or (want_size and name == "size")
+                or (want_size and name in ("size", "nonlinear_size"))
                 or (want_sector and name.startswith("sector_"))
             )
 

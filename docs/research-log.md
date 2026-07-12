@@ -42,6 +42,18 @@ F1 暴露扩充(PR #202,`size` 进风险模型)解锁的**防自欺**追问:一�
 
 **净结论**:①**体检方法(harness `size_attribution`,market-agnostic,复用已测原语)端到端验真、可复用**——这是本轮真正交付;②US analog 的水平/归因数**因幸存者偏差 + 非真微盘,不构成 size 溢价的干净判断**;③**干净判断的正确出处 = fornax zz1000**(jqdata `cn_panel.valuation('market_cap')` 是幸存者无偏 PIT 市值,喂 `size_attribution(close, market_cap)` 即得),且 A股小盘效应远强、zz1000 是真微盘,**size_share 大概率主导(与美股相反)**——挂 fornax follow-up。与 2026-07-04「regime 依赖方向性微盘多头」窗口诊断互补。教训:**防自欺的工具自己也会被幸存者偏差自欺——选股环节的数据覆盖不对称是隐蔽入口。**
 
+### zz1000 归因判决(2026-07-12,fornax jqdata 真跑):微盘 sleeve = 纯 size 赌注,+358% "specific" 是幻觉
+
+fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名,2014-11→2026-06,底 10% 市值等权月度 sleeve,10 因子 Barra-CNE5-lite:momentum/short_reversal/volatility/beta/market/size/nonlinear_size/value(B/P)/earnings_yield/liquidity(turnover))。**四个假设被自己的测试逐一推翻,最后钉死真相**:
+
+1. ❌ **不是 size 溢价收割** —— 线性 size 是 **−228%** 大拖累(反直觉)。
+2. ❌ **不是壳价值**(Lee-Qu-Shen 2017:A股小盘溢价多是借壳期权,2016-17 注册制改革该杀之)—— regime 测试:specific **2017 前 +134% / 后 +224%**,逐年 2015 +105 后每年稳定 **+14~37%,改革后没崩**。壳价值假说被否。
+3. ❌ **不是选股 skill** —— sleeve 机械、100 只等权,真 idiosyncratic 会被分散掉,可 specific 是 +358% 的**系统性**残差。
+4. ❌ **不是非线性 size 曲率** —— 加了 Barra NLS(本轮实现)只吸走 **−15pp**。
+5. ✅ **是「残差 size」——size-decile sweep 一锤定音**:sleeve 换成每个市值十分位,specific 从最小档 **+359%** 单调滑到最大档 **−369%**,与 size 因子(−228→+233)**跨分位 corr≈−0.99 完美镜像**。
+
+**真相**:A股 size-收益曲线**极度非线性**,线性 size 因子(即便加三次方 NLS)拟合不了,把一个 size 赌注人为劈成「size 因子 −228」+「size 形状的 specific +358」,合起来 ≈ **+130% 净小盘溢价**。**zz1000 sleeve 赚的钱全是 size,零 skill**;+358% "specific" 是尺子刻度不准的假象。这是**真实、持续(扛过 IPO 改革)、但机械/容量受限/会崩(2015)的风险溢价,不是 alpha**——和「regime 依赖方向性微盘多头」钉死。证据图(交互 dataviz,decile 镜像 + 逐年持续性):本轮 artifact。**F1 收获**:线性 size + Barra NLS 对 A股微盘仍不够 → 需分段/spline/decile 化的 size 才能把 specific 收干净(见 backlog risk 新条)。方法学教训:**大而系统的 specific 先怀疑「尺子没刻准的残差因子」,decile/分桶 sweep 是判「残差 X vs 真 idio」的决定性测试。**
+
 ## ⏳ Lead / 待验(经济上和已死价量不同的轴)
 
 | 方向 | 为什么是 lead | 数据 |

@@ -332,3 +332,100 @@ def test_style_exposures_feed_factor_model_and_neutralize() -> None:
     for panel in ex.values():
         net = float((book.loc[late] * panel.loc[late].fillna(0.0)).sum())
         assert abs(net) < 1e-6
+
+
+# --- Non-Linear Size (Barra NLS / CNE6 "Mid Cap"): cube of size, orthogonalized to size ----
+
+
+def _cap_universe(n_names: int = 60, seed: int = 3) -> tuple[pd.DataFrame, pd.Series]:
+    """A universe with a wide, static market-cap spread (for size / non-linear size tests)."""
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2021-01-01", periods=90)
+    names = [f"N{i:02d}" for i in range(n_names)]
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (len(idx), n_names)), axis=0),
+        index=idx,
+        columns=names,
+    )
+    shares = pd.Series(np.exp(rng.normal(15.0, 2.0, n_names)) / 100.0, index=names)
+    return close, shares
+
+
+def test_nonlinear_size_adds_factor_when_on() -> None:
+    close, shares = _cap_universe()
+    ex = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=True)
+    assert "nonlinear_size" in ex
+    assert "nonlinear_size" not in style_exposures(close, size=True, shares_outstanding=shares)
+
+
+def test_nonlinear_size_requires_size() -> None:
+    close, shares = _cap_universe()
+    with pytest.raises(ValueError, match="nonlinear_size"):
+        style_exposures(close, nonlinear_size=True)  # size not enabled
+    with pytest.raises(ValueError, match="nonlinear_size"):
+        style_exposures(close, shares_outstanding=shares, nonlinear_size=True)  # size=False
+
+
+def test_nonlinear_size_is_orthogonal_to_size() -> None:
+    # the defining property: per date, NLS carries the curvature the linear size factor cannot —
+    # its cross-sectional correlation with size is ~0 (collinearity removed by orthogonalization)
+    close, shares = _cap_universe()
+    ex = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=True)
+    size, nls = ex["size"], ex["nonlinear_size"]
+    last = close.index[-1]
+    corr = pd.concat([size.loc[last], nls.loc[last]], axis=1).dropna().corr().iloc[0, 1]
+    assert abs(corr) < 1e-9
+
+
+def test_nonlinear_size_matches_orthogonalized_cube_formula() -> None:
+    # pin the Barra construction on VALUE z-scores (not rank): winsorize +/-3 sigma, cube,
+    # standardize, orthogonalize against size last. (Rank z-scores can't be used: rank(s^3)==rank(s).)
+    close, shares = _cap_universe()
+    ex = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=True)
+    shares_f = pd.Series(shares, dtype=float).reindex(close.columns)
+    log_mcap = np.log(close.mul(shares_f, axis=1))
+
+    def _vz(p: pd.DataFrame) -> pd.DataFrame:
+        return p.sub(p.mean(axis=1), axis=0).div(p.std(axis=1).replace(0, np.nan), axis=0)
+
+    z = _vz(log_mcap).clip(-3.0, 3.0)
+    z = z.sub(z.mean(axis=1), axis=0)
+    cube = _vz(z**3)
+    s = ex["size"]  # orthogonalize against the model's actual (rank-z) size factor
+    b = (cube * s).sum(axis=1, min_count=1) / (s * s).sum(axis=1, min_count=1)
+    expected = _vz(cube.sub(s.mul(b, axis=0)))
+    pd.testing.assert_frame_equal(ex["nonlinear_size"], expected)
+
+
+def test_nonlinear_size_captures_curvature_not_level() -> None:
+    # NLS is a genuine non-linear transform: |NLS| is largest at the cap extremes (mid ~ 0),
+    # so it is NOT proportional to size and NOT constant
+    close, shares = _cap_universe()
+    ex = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=True)
+    last = close.index[-1]
+    size, nls = ex["size"].loc[last], ex["nonlinear_size"].loc[last]
+    # extreme-cap names (|size| high) carry more curvature loading than mid-cap names
+    extreme = size.abs() >= size.abs().median()
+    assert nls[extreme].abs().mean() > nls[~extreme].abs().mean()
+
+
+def test_nonlinear_size_off_by_default_is_byte_identical() -> None:
+    close, shares = _cap_universe()
+    before = style_exposures(close, size=True, shares_outstanding=shares)
+    after = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=False)
+    assert set(before) == set(after)
+    for name in before:
+        pd.testing.assert_frame_equal(before[name], after[name])
+
+
+def test_nonlinear_size_is_causal_truncation_invariant() -> None:
+    # per-date cross-sectional construct -> truncating future rows cannot change a past row
+    close, shares = _cap_universe()
+    full = style_exposures(close, size=True, shares_outstanding=shares, nonlinear_size=True)
+    cut = close.index[60]
+    trunc = style_exposures(
+        close.loc[:cut], size=True, shares_outstanding=shares, nonlinear_size=True
+    )
+    pd.testing.assert_frame_equal(
+        full["nonlinear_size"].loc[:cut], trunc["nonlinear_size"], check_freq=False
+    )

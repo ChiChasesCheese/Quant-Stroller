@@ -33,6 +33,34 @@ def _rolling_beta(returns: pd.DataFrame, market: pd.Series, window: int) -> pd.D
     return cov.div(var, axis=0)
 
 
+def _cs_value_z(panel: pd.DataFrame) -> pd.DataFrame:
+    """Cross-sectional *value* z-score per date: ``(x - rowmean) / rowstd`` (NaN-safe).
+
+    Distinct from :func:`cs_zscore`, which z-scores *ranks*. Non-linear size must be value-based:
+    ranking is invariant to the monotone cube (``rank(s³) == rank(s)``), so a rank z-score of the
+    cube collapses back onto size and carries no curvature. Values keep the curvature."""
+    return panel.sub(panel.mean(axis=1), axis=0).div(panel.std(axis=1).replace(0, np.nan), axis=0)
+
+
+def _nonlinear_size(log_mcap: pd.DataFrame, size_factor: pd.DataFrame) -> pd.DataFrame:
+    """Barra USE4 "Non-linear Size" / CNE6 "Mid Cap" - the curvature of the size-return relation.
+
+    Value-standardize ``ln(market cap)`` per date and winsorize at +/-3 sigma (so one tiny name
+    can't dominate the cube), cube it, and re-standardize — that is the raw curvature signal. Then
+    **orthogonalize it against the model's actual ``size`` factor last** (residual of the
+    cross-sectional projection onto ``size_factor``) so the exposure is exactly size-orthogonal —
+    pure curvature, no leftover linear size tilt — and value-standardize the residual. The cube is
+    value-based on purpose: rank z-scores are invariant to the monotone cube (``rank(s³)==rank(s)``)
+    and would collapse back onto size. Purely per-date cross-sectional ⇒ strictly causal;
+    ``min_count=1`` ignores NaN names."""
+    z = _cs_value_z(log_mcap).clip(-3.0, 3.0)
+    z = z.sub(z.mean(axis=1), axis=0)  # re-center after winsorizing so the cube is well-scaled
+    cube = _cs_value_z(z**3)
+    s = size_factor
+    b = (cube * s).sum(axis=1, min_count=1) / (s * s).sum(axis=1, min_count=1)
+    return _cs_value_z(cube.sub(s.mul(b, axis=0)))
+
+
 def style_exposures(
     close: pd.DataFrame,
     *,
@@ -48,6 +76,7 @@ def style_exposures(
     market_intercept: bool = False,
     shares_outstanding: pd.Series | Mapping[str, float] | None = None,
     size: bool = False,
+    nonlinear_size: bool = False,
     sector_map: Mapping[str, str] | None = None,
     sector: bool = False,
 ) -> dict[str, pd.DataFrame]:
@@ -96,6 +125,10 @@ def style_exposures(
     """
     if size and shares_outstanding is None:
         raise ValueError("size=True requires shares_outstanding (a per-name share count).")
+    if nonlinear_size and not size:
+        raise ValueError(
+            "nonlinear_size=True requires size=True (it is derived from the size exposure)."
+        )
     if sector and sector_map is None:
         raise ValueError("sector=True requires sector_map (a {ticker: sector} mapping).")
 
@@ -117,6 +150,13 @@ def style_exposures(
         raw["size"] = np.log(market_cap.where(market_cap > 0))
 
     out = raw if not standardize else {name: cs_zscore(panel) for name, panel in raw.items()}
+    if nonlinear_size:
+        # Barra USE4 "Non-linear Size" / CNE6 "Mid Cap": the curvature of the size-return
+        # relationship a single ln-mcap slope misses (the non-monotone small-firm/mid-cap
+        # effect). Derived from the *standardized* size so it composes with the other z-scored
+        # styles; appended after standardization since it is itself a finished z-scored exposure.
+        out = dict(out)
+        out["nonlinear_size"] = _nonlinear_size(raw["size"], out["size"])
     if market_intercept:
         out = dict(out)
         out["market"] = pd.DataFrame(1.0, index=close.index, columns=close.columns)

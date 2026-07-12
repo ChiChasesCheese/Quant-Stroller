@@ -11,7 +11,21 @@
 
 ---
 
-## 2026-07-11 · F1 增强模型接进 factor-report:风险实验室的尺子真正升到 8 因子+行业
+## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
+
+**新增**
+
+- **`style_exposures(nonlinear_size=True)`**(`risk/exposures.py`,默认关、逐字节向后兼容;需 `size=True`):
+  Barra USE4 "Non-linear Size" / CNE6 "Mid Capitalization" 标准因子——把 size 的**曲率**(线性 ln 市值
+  抓不住的非单调小盘/中盘效应)显式上尺。构造:value 标准化 `ln(市值)` + winsorize ±3σ → 立方 →
+  **最后对模型的实际 `size` 因子正交**(残差,零残留线性 size 倾斜)→ value 标准化。**关键:立方必须走
+  value z-score 不能走 rank**(`rank(s³)==rank(s)`,rank 立方会塌回 size)——为此加了 `_cs_value_z`。严格
+  逐日横截面 ⇒ 因果。7 个测试(正交于 size/公式钉死/曲率非水平/因果截断/向后兼容)。`market_exposures`
+  里 size 一开它就随之上尺(Barra 标配),`factor-report` 自动多一因子。
+- **动因 = 真实 zz1000 归因体检**:在 fornax jqdata(幸存者无偏 PIT)上给微盘 sleeve 跑 F3 归因,发现
+  +358% "specific" 是**残差 size**(size-decile sweep:specific 与 size 因子跨分位 corr≈−0.99 完美镜像)——
+  结论「微盘 sleeve = 纯 size 赌注,非 skill/非壳价值」。非线性 size 是把这个洞收紧的第一件标准工具;
+  完整判决与证据图见 `docs/research-log.md`。设计动机与 Barra CNE5 对标见 research-log。
 
 **变更**
 
