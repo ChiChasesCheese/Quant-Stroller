@@ -37,6 +37,53 @@
 
 ---
 
+## 2026-07-11 · GitHub scout 云端:MCP 桥接是唯一出路(实测定论)
+
+**修复 / 新增(附一条被实测证伪的假设)**
+
+- **根因**:云会话里 GitHub 源恒空**不是 API key 问题**。Claude Code on the web 里 GitHub
+  访问走一个**独立的 GitHub 集成代理**,它**拦截容器发往 `api.github.com` 的所有请求**、按
+  会话「已授权仓库」重新鉴权,**完全无视你带的 bearer token**。实测(2026-07-11,带一个真实
+  `ghp_…` PAT):全局 `/search/repositories` → **403**;`repos/{本仓}` 裸 curl → 403;
+  `repos/torvalds/linux` → `"GitHub access to this repository is not enabled for this session.
+  Use add_repo"`。**换真实 PAT 或调 access level 都不解**——这一层独立于网络 allowlist/access
+  level(官方文档亦称 "GitHub operations use a separate proxy independent of this setting")。
+  ~~曾假设真实 `GH_TOKEN` PAT 能绕过~~——**证伪**,记此为戒。
+- **云端唯一出路 = MCP `search_repositories`**:MCP 连接器流量走 **Anthropic 服务器、不经容器
+  代理**,所以能全站搜索(本会话实测 69 命中)。**但仅交互式会话可用**——GitHub MCP 未接入
+  无头/cron 会话(cron 会话只连 Google/CCR 连接器)。故 `github_repos_from_payload` +
+  `quant insights --github-json <file>`:交互会话用 MCP 全站搜 → 落盘 → 桥接进同一
+  `daily_digest`。吃 REST/MCP 返回(均 `{"items":[...]}`)或裸 list,`pushed_at` 缺省回退
+  `updated_at`;arXiv 仍 live。
+- **含义(自动化)**:**云端 cron 无法做全站 GitHub 发现**(代理挡死 + MCP 不在 cron)。要么
+  GitHub 线走**本地**(无此代理,直连 `api.github.com`,真实 token/匿名限流均可),要么在
+  **交互云会话**里用 MCP 桥接。日更 `daily-scout-insights` routine 的 GitHub 那路在云 cron 里
+  就是拿不到——arXiv 不受影响照常归档。
+- `quant.scout.sources._github_token` 仍**优先 `GH_TOKEN` 再 `GITHUB_TOKEN`、忽略 `proxy-`
+  占位符**(不发注定 403 的占位 bearer;本地用真实 token 抬限流)——这是对的清理,只是**不能
+  解云端封锁**。安全注意:目前**无专用 secrets store**,env 变量对能编辑环境者可见,PAT 用最小
+  权限(只读/public);且**别把 PAT 贴进对话/提交进 git**——泄露即应吊销轮换。
+
+---
+
+## 2026-07-11 · `quant video-insights` — 视频源的 cron 友好自动入口
+
+**新增**
+
+- **`quant.scout.video_pipeline.run_video_insights` + CLI `quant video-insights`**:补齐
+  scout 第三条源(视频)缺失的自动单入口。`quant insights` 早已把 arXiv/GitHub 的
+  「live scout → 六档分类 → 按日归档 `research/insights/`」合成一个幂等命令,视频那条的
+  **自动步骤①②**(刷新频道目录 + 元数据粗筛分档)此前散在 `scout-video --sync` 与手动
+  digest 里、从没进每日 routine。新入口一次调用:刷新 catalog 里所有已知频道 → upsert 新
+  视频 → 元数据过 `video_digest` 落同一按日洞见存储(`origin=auto:video`,web「Scout 洞见」
+  页同页展示)。**幂等**(按标题去重)、**优雅降级**(单频道被 YouTube 限流记进 `blocked`
+  并跳过,不拖垮整批)、**频道清单默认从 catalog 自身按 `channel_id` 派生**(扩频道 =
+  `--sync` 收录一次即自动带上,无需另开配置)。读转录全文的蒸馏③与落地路由④仍是 agent 的
+  活,不自动化。配套一个每日定时 Routine 只调这一个命令保持视频源与 arXiv/GitHub 同步。
+  流程见 `research/video_scout/README.md`。
+
+---
+
 ## 2026-07-11 · Rebalance timing luck 定量 + tranche 化(月频再平衡日运气)
 
 **新增**

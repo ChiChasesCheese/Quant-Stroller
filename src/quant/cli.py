@@ -222,25 +222,50 @@ def scoreboard_cmd(ledger: str) -> None:
 @click.option("--arxiv-max", default=30, show_default=True)
 @click.option("--github-limit", default=20, show_default=True)
 @click.option(
+    "--github-json",
+    "github_json",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP "
+    "search_repositories 全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点",
+)
+@click.option(
     "--root",
     type=click.Path(path_type=Path),
     default=None,
     help="洞见根目录(默认 research/insights)",
 )
-def insights_cmd(day: str | None, arxiv_max: int, github_limit: int, root: Path | None) -> None:
+def insights_cmd(
+    day: str | None,
+    arxiv_max: int,
+    github_limit: int,
+    github_json: Path | None,
+    root: Path | None,
+) -> None:
     """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
 
     live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
     公式空间存档档)-> research/insights/YYYY-MM-DD.json;web 因子台「Scout 洞见」页
     直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
+
+    云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()`
+    对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
+    search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再
+    `--github-json 该文件` 喂进来——arXiv 仍走 live,digest 不关心 repos 从哪来。
     """
+    import json as _json
     from datetime import UTC, datetime
 
-    from quant.scout import scout
+    from quant.scout import ScoutResult, arxiv_recent, github_repos_from_payload, scout
     from quant.scout.insights import CATEGORIES, daily_digest, save_insights
 
     date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
-    result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    if github_json is not None:
+        # arXiv 照常 live;GitHub 从预取的 JSON 桥接(MCP/gh/真实 PAT 均可)。
+        repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
+        result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
+    else:
+        result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     insights = daily_digest(date, result)
     paths = save_insights(insights, root=root)
     tiers = {1: 0, 2: 0, 3: 0}
@@ -385,6 +410,88 @@ def scout_video_cmd(
         views = f"{v.view_count:,}" if v.view_count is not None else "?"
         dur = f"{v.duration_s // 60}m" if v.duration_s is not None else "?"
         click.echo(f"[{v.video_id}] {dur:>5} {views:>12} views  {v.title}")
+
+
+@cli.command("video-insights")
+@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option(
+    "--channel",
+    "channel_specs",
+    multiple=True,
+    help="只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道",
+)
+@click.option("--limit", default=None, type=int, help="每频道最多拉多少条(默认全量)")
+@click.option(
+    "--insights-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="洞见根目录(默认 research/insights)",
+)
+@click.option(
+    "--catalog-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="视频目录根(默认 research/video_scout/data)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def video_insights_cmd(
+    day: str | None,
+    channel_specs: tuple[str, ...],
+    limit: int | None,
+    insights_root: Path | None,
+    catalog_root: Path | None,
+    as_json: bool,
+) -> None:
+    """视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+
+    等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video,
+    落 research/insights/YYYY-MM-DD.json,web「Scout 洞见」页同页展示)。需要 [video]
+    extra(`uv sync --extra video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏
+    与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+    """
+    import json as _json
+    from datetime import UTC, datetime
+
+    from quant.scout.video_pipeline import run_video_insights
+    from quant.scout.video_store import VideoCatalog
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    catalog = VideoCatalog(catalog_root) if catalog_root is not None else VideoCatalog()
+
+    channels: dict[str, str] | None = None
+    if channel_specs:
+        channels = {}
+        for spec in channel_specs:
+            key, sep, ref = spec.partition("=")
+            if sep:
+                channels[key.strip()] = ref.strip()
+            else:
+                # 无 key= 前缀:用 handle 本身(去 @)当 key
+                channels[key.strip().lstrip("@")] = key.strip()
+
+    report = run_video_insights(
+        date=date,
+        channels=channels,
+        catalog=catalog,
+        insights_root=insights_root,
+        limit=limit,
+    )
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "date": report.date,
+                    "channels_synced": report.channels_synced,
+                    "new_videos": report.new_videos,
+                    "blocked": report.blocked,
+                    "tier_counts": report.tier_counts,
+                    "insight_paths": [str(p) for p in report.insight_paths],
+                },
+                ensure_ascii=False,
+            )
+        )
+        return
+    click.echo(report.summary_line())
 
 
 @cli.command("experiment")

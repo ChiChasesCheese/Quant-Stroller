@@ -66,13 +66,24 @@ cd frontend && npm install && npm run dev            # frontend at :5173 (proxie
 uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
 uv run quant scout --source github --github-query "betting against beta"
+uv run quant insights                          # 六档分类归档 research/insights(arXiv live + GitHub live)
+# 云会话里 GitHub 源恒空 = 独立的 GitHub 集成代理拦截容器发往 api.github.com 的所有请求、按会话
+# 「已授权仓库」重鉴权、无视你带的 token(实测:真实 PAT 打全局 /search 仍 403)。换 PAT/调 access
+# level 都不解(该层独立于网络 allowlist)。云端唯一出路 = MCP search_repositories(走 Anthropic
+# 服务器不经容器代理),但仅交互式会话可用(cron 会话没接 github MCP)。GitHub 线要么走本地(无此
+# 代理,直连),要么在交互云会话用 MCP 桥接:
+uv run quant insights --github-json gh.json    # 交互会话:MCP 全站搜→落盘 gh.json→桥接;arXiv 仍 live
+# ⚠️ 别把 PAT 贴进对话或提交进 git;env 变量无专用 secrets store、对能编辑环境者可见,用最小权限 token
 
 # Video-content scout (YouTube; [video] extra: yt-dlp metadata-only + youtube-transcript-api)
 uv sync --extra video
 uv run quant scout-video --channel @QuantPy --json     # full channel listing (no media download)
 uv run quant scout-video --query "walk forward optimization" --limit 10
 uv run quant scout-video --transcript VIDEO_ID          # subtitle/CC full text
+uv run quant video-insights                             # cron 友好自动入口:刷新目录频道→元数据分档→归档 research/insights(origin=auto:video)
+uv run quant video-insights --channel quantpy=@QuantPy  # 只采子集/加新频道;缺省=目录里所有已知频道
 # pipeline 采集→分档→蒸馏→落地(experiment / backlog / insight)见 research/video_scout/README.md
+# 步骤①②(采集+元数据粗筛)= quant video-insights 单入口(视频版的 quant insights);③蒸馏④落地仍是 agent 的活
 
 # qlib alpha lab — ISOLATED env (qlib_lab/ has its own pyproject + uv.lock; the main
 # env never installs pyqlib). qlib proposes factors at scale, our gates dispose.

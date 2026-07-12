@@ -1,0 +1,146 @@
+"""Spec for quant.scout.video_pipeline — 视频源的 cron 友好自动入口(采集→分档→归档)。
+
+和 arXiv/GitHub 的 daily_digest 同旨:一次调用刷新频道目录、把新视频元数据按六档
+分类进同一按日洞见存储(origin=auto:video),幂等、单频道限流不拖垮整批、频道清单
+默认从目录自身派生——让一个定时 Routine 只调一个函数就保持视频源同步。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from quant.scout.insights import load_insights
+from quant.scout.models import VideoItem
+from quant.scout.sources import ScoutNetworkError
+from quant.scout.video_pipeline import (
+    catalog_channels,
+    run_video_insights,
+)
+from quant.scout.video_store import VideoCatalog
+
+
+def _item(vid: str, title: str = "T", channel_id: str = "cid", desc: str = "") -> VideoItem:
+    return VideoItem(
+        video_id=vid,
+        title=title,
+        url=f"https://youtu.be/{vid}",
+        channel="C",
+        channel_id=channel_id,
+        duration_s=60,
+        view_count=5,
+        description=desc,
+    )
+
+
+def test_run_syncs_channel_and_digests_to_insights(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    root = tmp_path / "insights"
+
+    def fake_channel_videos(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        # 一条高 tier(命中「microcap」= 容量角落 tier1),一条落公式空间(tier3)
+        return [
+            _item("v1", "Trading microcap illiquid names", desc="small-cap edge"),
+            _item("v2", "A new momentum factor transform"),
+        ]
+
+    report = run_video_insights(
+        date="2026-07-11",
+        channels={"quantpy": "@QuantPy"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake_channel_videos,
+    )
+
+    assert report.channels_synced == 1
+    assert report.new_videos == 2
+    assert report.blocked == []
+    # v1 命中容量角落(tier1),v2 无命中落公式空间(tier3)
+    assert report.tier_counts.get(1) == 1
+    assert report.tier_counts.get(3) == 1
+
+    df = load_insights(root=root)
+    assert set(df["origin"]) == {"auto:video"}
+    assert {"v1", "v2"} <= {url.rsplit("/", 1)[-1] for url in df["source"]}
+
+
+def test_run_is_idempotent_by_title(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    root = tmp_path / "insights"
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        return [_item("v1", "Same Title")]
+
+    run_video_insights(
+        date="2026-07-11",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    # 第二次同一天重跑:目录无新行,洞见按标题幂等,不重复
+    report2 = run_video_insights(
+        date="2026-07-11",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    assert report2.new_videos == 0
+    df = load_insights(root=root)
+    assert len(df) == 1
+
+
+def test_blocked_channel_does_not_abort_batch(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    root = tmp_path / "insights"
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        if ref == "@blocked":
+            raise ScoutNetworkError("throttled by youtube")
+        return [_item("ok1", "Working channel video")]
+
+    report = run_video_insights(
+        date="2026-07-11",
+        channels={"blocked": "@blocked", "good": "@good"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    assert report.blocked == ["blocked"]
+    assert report.channels_synced == 1
+    assert report.new_videos == 1
+
+
+def test_channels_default_to_catalog(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    catalog.upsert_videos("quantpy", [_item("seed", channel_id="UCabc")])
+    # 缺省 channels=None -> 从目录派生,按 channel_id 建重采 URL
+    derived = catalog_channels(catalog)
+    assert derived == {"quantpy": "https://www.youtube.com/channel/UCabc"}
+
+    seen: list[str] = []
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        seen.append(ref)
+        return []
+
+    run_video_insights(
+        date="2026-07-11",
+        catalog=catalog,
+        insights_root=tmp_path / "i",
+        channel_videos_fn=fake,
+    )
+    assert seen == ["https://www.youtube.com/channel/UCabc"]
+
+
+def test_empty_catalog_yields_no_channels(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    assert catalog_channels(catalog) == {}
+    report = run_video_insights(
+        date="2026-07-11",
+        catalog=catalog,
+        insights_root=tmp_path / "i",
+        channel_videos_fn=lambda ref, *, limit=None: [],
+    )
+    assert report.channels_synced == 0
+    assert report.new_videos == 0

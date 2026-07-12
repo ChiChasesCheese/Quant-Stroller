@@ -169,3 +169,96 @@ def test_cli_scout_json(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     assert res.exit_code == 0
     assert '"repos"' in res.output
     assert "a/b" in res.output
+
+
+# ------------------------------------------------------ github bridge (cloud path)
+# 云会话里全局搜索端点被 egress 代理挡死;桥接让 MCP/gh/PAT 预取的 repos 喂进同一 digest。
+
+
+def test_github_repos_from_payload_rest_shape() -> None:
+    from quant.scout import github_repos_from_payload
+
+    repos = github_repos_from_payload(_GITHUB_JSON)
+    assert [r.full_name for r in repos] == ["octo/quant-alpha", "acme/no-desc"]
+    assert repos[0].stars == 1234
+
+
+def test_github_repos_from_payload_mcp_updated_at_fallback() -> None:
+    from quant.scout import github_repos_from_payload
+
+    # GitHub MCP 的 minimal 输出只带 updated_at(无 pushed_at)——应回退取到日期
+    mcp_like = [
+        {
+            "full_name": "mcp/found-repo",
+            "description": "discovered via MCP search",
+            "html_url": "https://github.com/mcp/found-repo",
+            "stargazers_count": 42,
+            "updated_at": "2026-07-11T00:00:00Z",
+            "language": "Python",
+            "topics": ["alpha"],
+        }
+    ]
+    repos = github_repos_from_payload(mcp_like)  # bare list also accepted
+    assert len(repos) == 1
+    assert repos[0].pushed_at == "2026-07-11T00:00:00Z"
+
+
+def test_cli_insights_github_json_bridges_repos(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from quant.scout.models import ArxivPaper
+
+    # arXiv 仍走 live —— patch 掉它,断言 GitHub 侧来自 --github-json 而非 api.github.com
+    def fake_arxiv(*_a: object, **_k: object) -> list[ArxivPaper]:
+        return []
+
+    monkeypatch.setattr("quant.scout.arxiv_recent", fake_arxiv)
+
+    gh_file = tmp_path / "gh.json"
+    gh_file.write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "full_name": "octo/microcap-scanner",
+                        "description": "illiquid small-cap universe screener",
+                        "html_url": "https://github.com/octo/microcap-scanner",
+                        "stargazers_count": 7,
+                        "updated_at": "2026-07-11T00:00:00Z",
+                    }
+                ]
+            }
+        )
+    )
+    out = tmp_path / "insights"
+    runner = CliRunner()
+    res = runner.invoke(
+        cli,
+        ["insights", "--date", "2026-07-11", "--github-json", str(gh_file), "--root", str(out)],
+    )
+    assert res.exit_code == 0, res.output
+
+    from quant.scout.insights import load_insights
+
+    df = load_insights(root=out)
+    assert set(df["origin"]) == {"auto:github"}
+    assert "octo/microcap-scanner" in set(df["title"])
+    # "illiquid small-cap" 命中容量角落(tier1)
+    assert int(df[df["title"] == "octo/microcap-scanner"]["tier"].iloc[0]) == 1
+
+
+def test_github_token_prefers_real_over_proxy_placeholder(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from quant.scout.sources import _github_token
+
+    # 云会话里 GITHUB_TOKEN 是 App 集成的 proxy 占位符 —— 发到全局搜索会 403,视为无 token
+    monkeypatch.setenv("GITHUB_TOKEN", "proxy-abc123")
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    assert _github_token() is None
+
+    # 真实 PAT(GH_TOKEN 优先)绕过 App-scoping —— 环境里设它即可全站可查
+    monkeypatch.setenv("GH_TOKEN", "ghp_realpersonalaccesstoken")
+    assert _github_token() == "ghp_realpersonalaccesstoken"
+
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_only_github_token")
+    assert _github_token() == "ghp_only_github_token"
