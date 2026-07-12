@@ -17,6 +17,8 @@ from typing import Protocol
 
 import pandas as pd
 
+from quant.backtest.metrics import BacktestResult, compute_metrics
+
 # NOTE: ``purged_embargo_split`` is imported lazily inside ``oos_returns`` rather than
 # at module level. ``quant.experiment`` eagerly imports ``harness`` (which imports this
 # module), so a top-level import here creates an order-dependent circular import when
@@ -46,6 +48,27 @@ class BacktestEngine(Protocol):
     ) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]: ...
 
 
+class SimEngine(Protocol):
+    """Single-pass simulation seam: a weight signal + bars -> equity/metrics.
+
+    Distinct from :class:`BacktestEngine` (the purged/embargo *research* seam).
+    This is the narrow contract the **differential** harness compares on — a
+    signal's target weights are simulated into an equity curve in one pass, no
+    folds. ``VectorEngine`` and ``VectorbtEngine`` both satisfy it, so running one
+    signal through both and comparing metrics is an apples-to-apples cross-check of
+    the hand-rolled engine against a mass-validated library. Implementations MUST
+    be causal (weight decided at ``t`` earns ``t+1``'s return).
+    """
+
+    def run(
+        self,
+        signal: pd.Series,
+        bars: pd.DataFrame,
+        *,
+        periods_per_year: int = 252,
+    ) -> BacktestResult: ...
+
+
 def session_returns(close: pd.DataFrame) -> pd.DataFrame:
     """Bar-to-bar returns with cross-session (non-trading-gap) returns masked to 0.
 
@@ -73,8 +96,35 @@ class VectorEngine:
     ``IntradaySessionEngine``); the default is daily close-to-close.
     """
 
-    def __init__(self, *, session_aware: bool = False) -> None:
+    def __init__(self, *, fee_bps: float = 0.0, session_aware: bool = False) -> None:
+        self.fee_bps = fee_bps
         self.session_aware = session_aware
+
+    def run(
+        self,
+        signal: pd.Series,
+        bars: pd.DataFrame,
+        *,
+        periods_per_year: int = 252,
+    ) -> BacktestResult:
+        """Single-pass simulation (the :class:`SimEngine` seam) — for the shadow
+        differential cross-check, not the research gate.
+
+        Rebalances to target weight ``signal[t]`` at bar ``t``'s close and earns the
+        next bar's return; ``fee_bps`` is charged on the traded weight delta. Same
+        causal alignment and cost basis as ``VectorbtEngine`` (single-sourced), so any
+        divergence between the two is a real finding, not a convention mismatch.
+        Metrics via our own ``compute_metrics`` so annualisation matches other engines.
+        """
+        close = bars["close"].astype(float)
+        w = signal.reindex(close.index).fillna(0.0).astype(float)
+        rets = close.pct_change(fill_method=None).fillna(0.0)
+        gross = w.shift(1).fillna(0.0) * rets
+        turnover = w.diff().abs().fillna(w.abs())
+        cost = turnover * (self.fee_bps / 1e4)
+        net = gross - cost
+        equity = (1.0 + net).cumprod().rename("equity")
+        return compute_metrics(equity, periods_per_year=periods_per_year)
 
     def oos_returns(
         self,

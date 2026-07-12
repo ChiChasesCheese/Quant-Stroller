@@ -13,7 +13,13 @@ Two canonical engines behind the `BacktestEngine` seam:
 ``"e2e"`` → NautilusEngine. A strategy is "confirmed" only when it clears both
 gates (`true AND true`)."""
 
-from quant.backtest.engine import BacktestEngine, VectorEngine, session_returns
+from quant.backtest.differential import DiffReport, differential_compare
+from quant.backtest.engine import (
+    BacktestEngine,
+    SimEngine,
+    VectorEngine,
+    session_returns,
+)
 from quant.backtest.metrics import (
     BacktestResult,
     compute_metrics,
@@ -45,8 +51,11 @@ def engine_for(mode: str = "research", **kwargs: object) -> object:
 __all__ = [
     "BacktestEngine",
     "BacktestResult",
+    "DiffReport",
+    "SimEngine",
     "VectorEngine",
     "compute_metrics",
+    "differential_compare",
     "engine_for",
     "martin_ratio",
     "session_returns",
