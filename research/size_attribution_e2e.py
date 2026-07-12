@@ -32,6 +32,8 @@ F1 暴露扩充(PR #202)把 `size` 接进了风险模型的设计矩阵。本收
     uv run python research/size_attribution_e2e.py                        # 美股 analog 数值
     uv run python research/size_attribution_e2e.py --start 2012-01-01 --decile 0.2
     uv run --with matplotlib python research/size_attribution_e2e.py --out sa.png   # + 出图
+    # 真身(须在 fornax 上跑,jqdata 幸存者无偏 PIT 市值):
+    scripts/fornax 'uv run python research/size_attribution_e2e.py --cn zz1000'
 """
 
 from __future__ import annotations
@@ -219,18 +221,8 @@ def _survivorship_coverage(
     return len(stay), cov(stay), len(leave), cov(leave)
 
 
-def run_us(start: str, end: str, *, decile: float, limit: int | None, out: str | None) -> None:
-    close, volume, shares, sector_map = _us_panels(start, end, limit=limit)
-    res = size_attribution(close, shares, volume=volume, sector_map=sector_map, decile=decile)
-    print(
-        "Size 归因体检 —— 美股 SP500 PIT 微盘 analog(zz1000 的同构,真实 EODHD bars + 真实 shares)"
-    )
-    print(f"  window                 : {start} → {end}")
-    n_stay, cov_stay, n_leave, cov_leave = _survivorship_coverage(start, end, shares)
-    print(
-        f"  ⚠ 幸存者偏差(sleeve 选股): shares 覆盖 survivors {cov_stay:.0%}({n_stay})"
-        f" vs leavers {cov_leave:.0%}({n_leave}) —— 缺 shares 的死票选不进 sleeve,水平数被向上偏"
-    )
+def _print_core(res: SizeAttributionResult, decile: float) -> None:
+    """The market-agnostic body of the report (sleeve size + PnL decomposition)."""
     print(f"  sleeve                 : 底 {decile:.0%} 市值等权做多,月度调仓")
     print(
         f"  names held (median)    : {res.n_names_held_median:.0f}   rebalances: {res.n_rebalances}"
@@ -248,6 +240,21 @@ def run_us(start: str, end: str, *, decile: float, limit: int | None, out: str |
         res.by_factor.abs().sort_values(ascending=False).index
     ).items():
         print(f"      {name!s:16s} {val * 100:+7.2f}%")
+
+
+def run_us(start: str, end: str, *, decile: float, limit: int | None, out: str | None) -> None:
+    close, volume, shares, sector_map = _us_panels(start, end, limit=limit)
+    res = size_attribution(close, shares, volume=volume, sector_map=sector_map, decile=decile)
+    print(
+        "Size 归因体检 —— 美股 SP500 PIT 微盘 analog(zz1000 的同构,真实 EODHD bars + 真实 shares)"
+    )
+    print(f"  window                 : {start} → {end}")
+    n_stay, cov_stay, n_leave, cov_leave = _survivorship_coverage(start, end, shares)
+    print(
+        f"  ⚠ 幸存者偏差(sleeve 选股): shares 覆盖 survivors {cov_stay:.0%}({n_stay})"
+        f" vs leavers {cov_leave:.0%}({n_leave}) —— 缺 shares 的死票选不进 sleeve,水平数被向上偏"
+    )
+    _print_core(res, decile)
     lead = "size 因子主导" if abs(res.size_share) >= 0.5 else "size 非主导(见各因子/specific)"
     print(
         f"  结论(方法验真):{lead}。⚠ 但 US analog 的 sleeve 选股有幸存者偏差(见上)+ SP500 底档"
@@ -256,6 +263,38 @@ def run_us(start: str, end: str, *, decile: float, limit: int | None, out: str |
     )
     if out is not None:
         _plot(res, out, start, end, decile)
+
+
+def run_cn(index: str, *, decile: float, out: str | None) -> None:
+    """真身:CN A股微盘 sleeve(zz1000/zz500...)的 size 归因 —— **需在 fornax 上跑**(jqdata 数据)。
+
+    与美股 analog 的关键区别:CN 用 jqdata **幸存者无偏 PIT 市值**(`cn_panel.valuation('market_cap')`,
+    含被剔除的名字、逐日 PIT 遮罩),不是美股那个偏向幸存者的静态 shares 表——所以 CN 这条**没有那个
+    幸存者偏差**,是干净 verdict 的正确出处。size 暴露复用同一套 `size_attribution` 核心:从真实市值
+    反推每名静态股数(`shares = median(market_cap/close)`,静态 rank 与设计一致),喂进 style_exposures。
+    """
+    from quant.data.cn_ashare import cn_daily_available, cn_panel
+
+    if not cn_daily_available():
+        raise SystemExit(
+            "CN jqdata 不在本机(~/dataset/cn_stock 缺失)。这条须在 fornax 上跑:\n"
+            f"  scripts/fornax 'uv run python research/size_attribution_e2e.py --cn {index}'"
+        )
+    panel = cn_panel(index)
+    close = panel.close
+    market_cap = panel.valuation("market_cap")  # 真实、幸存者无偏、PIT-masked
+    shares = (market_cap / close).median()  # 从真实市值反推的静态每名股数
+    res = size_attribution(close, shares, decile=decile)
+    print(f"Size 归因体检 —— CN {index} 微盘 sleeve(jqdata 幸存者无偏 PIT 市值,真身)")
+    print(
+        f"  universe               : {close.shape[1]} 名,{close.index[0].date()} → {close.index[-1].date()}"
+    )
+    print("  幸存者偏差             : 无(cn_panel 幸存者无偏,含被剔除名 + PIT 遮罩)")
+    _print_core(res, decile)
+    lead = "size 因子主导 → 坐实 size 溢价收割" if abs(res.size_share) >= 0.5 else "size 非主导"
+    print(f"  结论:{lead}(size_share {res.size_share:+.2%})")
+    if out is not None:
+        _plot(res, out, str(close.index[0].date()), str(close.index[-1].date()), decile)
 
 
 def _plot(res: SizeAttributionResult, out: str, start: str, end: str, decile: float) -> None:
@@ -310,7 +349,15 @@ def _plot(res: SizeAttributionResult, out: str, start: str, end: str, decile: fl
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Size 归因体检(美股微盘 analog)")
+    p = argparse.ArgumentParser(description="Size 归因体检(美股 analog / CN zz1000 真身)")
+    p.add_argument(
+        "--cn",
+        nargs="?",
+        const="zz1000",
+        default=None,
+        metavar="INDEX",
+        help="CN A股真身(zz1000/zz500/...),需在 fornax 上跑(jqdata 幸存者无偏 PIT 市值)",
+    )
     p.add_argument("--start", default="2010-01-01")
     p.add_argument("--end", default=datetime.now().strftime("%Y-%m-%d"))  # display window only
     p.add_argument("--decile", type=float, default=0.1, help="取市值最小的这个分位(0.1=底10%)")
@@ -321,4 +368,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 if __name__ == "__main__":
     args = _parse_args(sys.argv[1:])
-    run_us(args.start, args.end, decile=args.decile, limit=args.limit, out=args.out)
+    if args.cn is not None:
+        run_cn(args.cn, decile=args.decile, out=args.out)
+    else:
+        run_us(args.start, args.end, decile=args.decile, limit=args.limit, out=args.out)
