@@ -45,13 +45,6 @@ ml = [
 qlib = [
     "pyqlib>=0.9.3",
 ]
-# Embedded data warehouse: dbt transforms raw->staging->bars->panel as SQL models
-# with schema tests + lineage, materialized in DuckDB (already a core dep). DuckDB
-# is both the production and the test warehouse. See ADR-0003 + warehouse/README.md.
-# Isolated like qlib: `warehouse/` imports quant, src/quant has zero dbt imports.
-warehouse = [
-    "dbt-duckdb>=1.8",
-]
 # Indicator libraries for porting freqtrade-style strategies (Ichimoku, EMA, ATR, ...).
 # ta-lib needs the TA-Lib C library present at build time (`brew install ta-lib`);
 # kept as an optional extra so the core install stays C-lib-free.
