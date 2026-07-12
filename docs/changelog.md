@@ -11,7 +11,25 @@
 
 ---
 
-## 2026-07-12 · F3 增时序 spanning 回归(Fama-French 镜头)——横截面归因的诚实补充
+## 2026-07-12 · fornax 跨资产 panel loaders + 数据审计——把 raw-only 的资产接进框架
+
+（术语按 [ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md):raw → bars → panel,不再用 lake / L0-L2。）
+
+**新增**
+
+- **`quant.data.crossasset`**(新模块,fornax-gated,数据层可读 raw):把 fornax `~/dataset` 里此前**只有 raw
+  归档、没接框架**的资产类接成 canonical (dates x names) panel——`cn_futures_panel`(55 品种,close/volume/OI/
+  **期限 carry** = 主力8888 vs 指数9999 基差)· `cn_options_iv_panel`(ATM IV,向量化 Newton 从收盘价反推 BS,
+  弃逐合约 brentq)· `commodities_panel` · `global_equity_panel(country)`(**美股 51,687 ticker x 16,778 天,
+  1962 起**)· `fx_panel`(938 pairs)· `crypto_panel`(top-N 按成交额,去数据故障)。`_npz_panel` 方向自适应 +
+  正价过滤。只读 `$FORNAX_DATASET`,不写。6 loader 全在 fornax 真数据自检通过;4 个可本地测(`_npz_panel` 逻辑
+  + 契约)。跑法 `scripts/fornax 'uv run python -m quant.data.crossasset'`。
+- **数据审计(2026-07-12)**:确认 fornax 上 **EODHD + jqdata 都在**——EODHD raw 归档(`data_lake/raw/eodhd`,
+  EOD 65k symbols 含退市 + intraday + div,tmux `eodhd_archive` 预算感知 loop 自动补,82,411 symbols/0 失败)、
+  jqdata `~/dataset/cn_stock`(3.5G)。美股+A股 raw→bars→panel 完整;期货/期权/商品/全球本 PR 补上 panel loader。
+  **北向资金**:装 akshare 拉到市场级北向净流史(2706 天,2014-11→2026-07,落 raw 后端 `data_lake/raw/northbound`);
+  个股持股 panel 待修 akshare 版本函数 + 长 scrape。**缺口**(见 backlog data):美股基本面(EODHD 需升档)、
+  分析师预期、期权 IV 曲面深度、EODHD news/sentiment(t3 排预算后未跑)、DeFi 链上。
 
 **新增**
 
