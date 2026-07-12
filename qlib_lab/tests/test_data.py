@@ -159,8 +159,8 @@ def test_pipeline_cli_requires_bundle_block(tmp_path: Path) -> None:
     assert "bundle missing" in res.output
 
 
-def test_stage_lake_cli(tmp_path: Path) -> None:
-    """stage-lake pulls from the EODHD L0 lake on the ADJUSTED basis: a 2:1 split
+def test_stage_raw_cli(tmp_path: Path) -> None:
+    """stage-raw pulls from the EODHD L0 raw on the ADJUSTED basis: a 2:1 split
     that is a phantom -50% in the vendor's raw close must be smooth in the staged
     CSV (the WMT lesson, pinned at the lab's data entrance too)."""
     import json
@@ -188,15 +188,15 @@ def test_stage_lake_cli(tmp_path: Path) -> None:
     lists.joinpath("US_delisted.json").write_text("[]")
 
     staging = tmp_path / "staging"
-    # explicit --codes routes to the L1 lake_bars path (adjusted basis); the US no-codes
+    # explicit --codes routes to the L1 raw_bars path (adjusted basis); the US no-codes
     # path goes through the L2 SP500-PIT universe, which a synthetic ticker isn't part of.
     res = CliRunner().invoke(
         qlab_main,
         [
-            "stage-lake",
+            "stage-raw",
             "--staging",
             str(staging),
-            "--lake-root",
+            "--raw-root",
             str(tmp_path),
             "--codes",
             "SPLITCO",

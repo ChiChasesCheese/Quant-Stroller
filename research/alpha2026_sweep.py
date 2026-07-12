@@ -10,12 +10,12 @@
       -> ledger 落账
 
 幂等: exp_id = a26_<alpha>_<market> — 已在 ledger 的组合直接跳过, 重跑只补新增;
-数据不足 (lake 尚未归档该市场 / 面板太窄) 的组合记 SKIP 并留待下轮, 不写 ledger。
+数据不足 (raw 尚未归档该市场 / 面板太窄) 的组合记 SKIP 并留待下轮, 不写 ledger。
 
-数据: US/FX/CC 走 fornax EODHD 数据湖 (quant.data.lake, adjusted 基准, US 含退市票 +
+数据: US/FX/CC 走 fornax EODHD raw store (quant.data.raw, adjusted 基准, US 含退市票 +
 sp500 PIT 成员掩码 = 生存者无偏); CN 走 jqdata (cn_ohlcv_panels, pre_close 复权/PIT)。
 
-    # fornax (QUANT_LAKE_ROOT 已指向 ~/workspace/zc/data_lake):
+    # fornax (QUANT_RAW_ROOT 已指向 ~/workspace/zc/data_lake):
     python research/alpha2026_sweep.py --markets cn,us,fx,crypto
     python research/alpha2026_sweep.py --markets crypto --limit 3   # smoke
 """
@@ -35,7 +35,7 @@ from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import load_ledger
 from quant.experiment.vault_gate import panel_signal
 
-# US verdict is only trustworthy once the lake holds enough of the PIT universe;
+# US verdict is only trustworthy once the raw holds enough of the PIT universe;
 # below this, the sweep waits (SKIP) rather than lock a verdict on a stub universe.
 US_MIN_MEMBERS = 400
 _MARKET_KEY = {"us": "us.stock", "cn": "cn.stock", "fx": "fx.spot", "crypto": "crypto.spot"}
