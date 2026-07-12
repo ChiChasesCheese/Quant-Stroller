@@ -1,6 +1,6 @@
 market: crypto.spot
-data:                             # local default bar source (registry); L2 ohlcv_panels reads the lake directly
-  source: lake                    # fornax CC lake only (EODHD-archived, USD-priced); off-fornax raises. --exchange opts into CCXT.
+data:                             # local default bar source (registry); panels (ohlcv_panels) read the raw store directly
+  source: raw                     # fornax raw store (EODHD CC, USD-priced) only; off-host raises. --exchange opts into CCXT.
   adjusted: true
 calendar: 24x7
 session:

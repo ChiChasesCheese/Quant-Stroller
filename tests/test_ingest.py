@@ -12,7 +12,7 @@ from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.ingest import default_source_for, ingest, load_bars
 from quant.data.sources.ccxt_src import CCXTSource
-from quant.data.sources.lake_src import LakeSource
+from quant.data.sources.raw_src import RawSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
 
@@ -42,14 +42,14 @@ class _StubSource(DataSource):
 
 
 def test_default_source_us_stock() -> None:
-    # Fornax single source of truth: the default is the lake-only source (not a live vendor).
+    # Fornax single source of truth: the default is the raw-only source (not a live vendor).
     s = default_source_for(Symbol.parse("us.stock.AAPL"))
-    assert isinstance(s, LakeSource)
+    assert isinstance(s, RawSource)
 
 
 def test_default_source_fx_spot() -> None:
     s = default_source_for(Symbol.parse("fx.spot.EURUSD"))
-    assert isinstance(s, LakeSource)
+    assert isinstance(s, RawSource)
 
 
 def test_market_config_fx_spot_loads() -> None:
@@ -59,15 +59,15 @@ def test_market_config_fx_spot_loads() -> None:
     assert cfg["calendar"] == "24x5"
 
 
-def test_default_source_crypto_defaults_to_lake() -> None:
-    # crypto.spot bars default to the fornax CC lake (lake-only), not a live venue.
+def test_default_source_crypto_defaults_to_raw() -> None:
+    # crypto.spot bars default to the fornax CC raw (raw-only), not a live venue.
     s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"))
-    assert isinstance(s, LakeSource)
+    assert isinstance(s, RawSource)
 
 
 def test_default_source_crypto_exchange_override_opts_into_ccxt() -> None:
     # Passing an explicit exchange is the deliberate CCXT escape hatch — it overrides the
-    # lake default and rebuilds a CCXTSource on that venue.
+    # raw default and rebuilds a CCXTSource on that venue.
     s = default_source_for(Symbol.parse("crypto.spot.BTC/USDT"), crypto_exchange="kraken")
     assert isinstance(s, CCXTSource)
     assert s.exchange == "kraken"

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.portfolio.timing_luck import (
     TimingLuckResult,
@@ -131,8 +132,10 @@ def test_no_timing_dependence_gives_near_zero_bandwidth() -> None:
     # constant target: same book regardless of which day you rebalance -> no timing luck.
     tgt = pd.DataFrame({"A": 1.0, "B": 0.0}, index=idx)
     res = timing_luck_bandwidth(tgt, rets, offsets=range(0, 20))
-    assert res.bandwidth == 0.0
-    assert res.std == 0.0
+    # A constant target has no timing dependence, so bandwidth/std are zero up to
+    # floating-point noise — assert near-zero, not exact 0.0 (platform-dependent ~1e-16).
+    assert res.bandwidth == pytest.approx(0.0, abs=1e-12)
+    assert res.std == pytest.approx(0.0, abs=1e-12)
 
 
 # ---- tranche construction --------------------------------------------------------------

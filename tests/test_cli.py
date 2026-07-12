@@ -29,9 +29,9 @@ def test_ingest_invokes_source(tmp_path, monkeypatch) -> None:  # type: ignore[n
     get_settings.cache_clear()
 
     runner = CliRunner()
-    # us.stock's default is now the lake-only LakeSource (fornax single source of truth);
+    # us.stock's default is now the lake-only RawSource (fornax single source of truth);
     # patch it so the CLI ingest→store→output wiring is exercised without a real lake.
-    with patch("quant.data.sources.lake_src.LakeSource.fetch_bars", return_value=_fake_bars()):
+    with patch("quant.data.sources.raw_src.RawSource.fetch_bars", return_value=_fake_bars()):
         result = runner.invoke(
             cli, ["ingest", "-s", "us.stock.AAPL", "--start", "2024-01-01", "--end", "2024-03-01"]
         )

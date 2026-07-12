@@ -1,6 +1,6 @@
 market: crypto.perp
 data:                              # local default bar source (registry)
-  source: ccxt                    # perps have no EODHD/lake spot-priced series — ccxt is the only data plane
+  source: ccxt                    # perps have no EODHD/raw spot-priced series — ccxt is the only data plane
   exchange: okx                   # default venue; per-call --exchange overrides
 calendar: 24x7
 session:

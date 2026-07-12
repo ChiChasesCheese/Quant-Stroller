@@ -10,7 +10,7 @@
 
 **stack(策略栈层)**:
 一次实验声明自己主张所在的层,取值 `alpha | overlay | book`,记录在 ledger 每行。
-_Avoid_: layer(本仓专指数据分层 L0/L1/L2,一词两义已引发过混层事故)
+_Avoid_: layer(不直观、已弃用;数据段说 raw/bars/panel,策略层说 stack——历史上"layer"一词两义引发过混层事故)
 
 **alpha(信号层)**:
 主张**预测性 edge** 的选股或择时信号——它说"我知道谁会涨/何时会涨"。单资产择时也是 alpha。
@@ -30,10 +30,17 @@ book 内一条独立的策略分支,有自己的信号与风险预算。
 
 ### 数据
 
-**数据分层 L0/L1/L2(data layers)**:
-L0 = vendor 原始归档(只进不改);L1 = 规范 bars(复权、UTC、去重);L2 = 研究面板
-(PIT 掩码、生存者无偏、清洗)。研究/回测只准碰 L1/L2,CI 强制。
-_Avoid_: 用"layer"指策略层(用 stack)
+**数据三段 raw / bars / panel(data stages)**:
+一份数据从 vendor 到研究过三段,用名词而非 L0/L1/L2 编号:
+- **raw** = vendor 原样归档,**唯一物化实体**(真 parquet,`<store>/raw/<vendor>/…`,只进不改)。
+  data 层私有,研究代码绝不直接开 raw 文件(`test_layer_discipline` 强制)。
+- **bars** = 单标的规范复权序列 `[ts,ohlcv]`(UTC、去重),**逻辑视图**,读时由 vendor adapter 现算
+  (`raw_bars` / `DataSource.fetch_bars`)。这是 vendor-agnostic 的汇合点——过了它下游不再关心数据来自哪家。
+- **panel** = 对齐的 date×code 横截面 + PIT 掩码 + 清洗,**逻辑视图**,读时按 market 现算
+  (`ohlcv_panels` / `UniversePanel`)。
+raw 是实体;bars/panel 是它的读时视图(schema-on-read,不落盘)。研究/回测只准碰 bars/panel,CI 强制。
+_Avoid_: **lake**(整条管线的旧俗称——一词多义、且当时实现只是 EODHD 单源归档,已弃用,见 ADR-0002);
+**L0/L1/L2 与"layer"**(编号不直观,"layer" 又和策略 stack 混淆)。
 
 **PIT(point-in-time)**:
 任何值只在其公布日之后可见。指数成员、基本面、业绩预告都按 PIT 对齐,违者即前视。

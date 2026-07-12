@@ -17,7 +17,7 @@ from quant.data.polymarket.source import PolymarketSource
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.data.sources.eodhd_eod_src import EODHDEODSource
-from quant.data.sources.lake_src import LakeSource
+from quant.data.sources.raw_src import RawSource
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.base import BarStore
 from quant.data.storage.duckdb_store import DuckDBStore
@@ -32,7 +32,7 @@ DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 # vendor = one entry here + naming it in a market yaml; no other code change. `lake` is the
 # fornax-only default (raises off-host); `eodhd`/`yahoo` stay available as explicit opt-ins.
 _SOURCE_BUILDERS: dict[str, Callable[[dict[str, Any]], DataSource]] = {
-    "lake": lambda c: LakeSource(basis="adjusted" if c.get("adjusted", True) else "raw"),
+    "raw": lambda c: RawSource(basis="adjusted" if c.get("adjusted", True) else "raw"),
     "eodhd": lambda c: EODHDEODSource(adjusted=bool(c.get("adjusted", True))),
     "yahoo": lambda c: YahooChartSource(),
     "ccxt": lambda c: CCXTSource(exchange=str(c.get("exchange", DEFAULT_CRYPTO_EXCHANGE))),

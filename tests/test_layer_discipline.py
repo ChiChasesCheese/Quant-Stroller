@@ -1,14 +1,14 @@
 """Layer discipline, enforced by the suite (not by convention or reviewer memory).
 
-The data layering contract (src/quant/data/DATA_SOURCES_REPORT.html §4): L0 raw zones
+The data-stage contract (raw/bars/panel) (src/quant/data/DATA_SOURCES_REPORT.html §4): raw zones
 (fornax ``~/dataset`` jqdata, ``data_lake/raw`` EODHD) are the data layer's private
-business. Strategy / backtest / research code reads L2 panels (or L1 via ``load_bars``);
+business. Strategy / backtest / research code reads panels (or bars via ``load_bars``);
 it never opens vendor-verbatim files directly. Bypassing the layer is how the CN
 row-pick bug family happened (inline ``_fundamental_panel`` reimplementations poisoned
 four scripts' verdicts — see research/BACKLOG.md), so this is a correctness gate, not
 style.
 
-Mechanics: AST scan for L0 path markers in *code* string constants (docstrings and
+Mechanics: AST scan for raw-path markers in *code* string constants (docstrings and
 comments are prose, not access — they don't trip) plus ``quant.data.sources`` imports
 outside the data layer. Legacy violators are pinned in an explicit allowlist that may
 only shrink: those scripts' verdicts are already delivered and their bytes stay stable
@@ -23,11 +23,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-L0_MARKERS = ("CN_DATASET", "~/dataset", "data_lake", "raw/eodhd")
+RAW_MARKERS = ("CN_DATASET", "~/dataset", "data_lake", "raw/eodhd")
 
 # Verdict-delivered scripts kept byte-stable; the row-pick lesson is theirs already.
 # Shrink-only: rewriting them onto cn_ashare panels closes the entry.
-LEGACY_L0_READERS = {
+LEGACY_RAW_READERS = {
     "research/alpha_zoo_e2e.py",
     "research/cn_ashare_smoke_e2e.py",
     "research/cn_factors_e2e.py",
@@ -35,7 +35,7 @@ LEGACY_L0_READERS = {
     "research/multi_asset_book_e2e.py",
     "research/multi_asset_combo_e2e.py",
 }
-# L0->L2 pipeline tooling (read-only gather+clean over ~/dataset, writes the cleaned
+# raw->panel pipeline tooling (read-only gather+clean over ~/dataset, writes the cleaned
 # cache other scripts consume). It IS the layer boundary, research/ is just its home.
 DATA_LAYER_TOOLS = {"research/fornax_data_prep.py"}
 
@@ -70,7 +70,7 @@ def _l0_hits(path: Path) -> list[str]:
     return [
         f"{path.relative_to(REPO)}:{lineno}: {value!r}"
         for lineno, value in _code_strings(tree)
-        for marker in L0_MARKERS
+        for marker in RAW_MARKERS
         if marker in value
     ]
 
@@ -88,13 +88,13 @@ def test_src_quant_outside_data_layer_never_touches_l0() -> None:
     hits = [
         h
         for h in _scan(REPO / "src" / "quant")
-        if not h.startswith("src/quant/data/")  # the layer itself owns L0
+        if not h.startswith("src/quant/data/")  # the data layer itself owns raw
     ]
-    assert not hits, "L0 paths leaked outside the data layer:\n" + "\n".join(hits)
+    assert not hits, "raw paths leaked outside the data layer:\n" + "\n".join(hits)
 
 
 def test_research_reads_l2_not_l0() -> None:
-    hits = _scan(REPO / "research", skip=LEGACY_L0_READERS | DATA_LAYER_TOOLS)
+    hits = _scan(REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS)
     assert not hits, (
         "research scripts must read L2 panels (cn_ashare.cn_panel / UniversePanel / "
         "load_bars), never raw vendor files. New L0 access:\n" + "\n".join(hits)
@@ -102,11 +102,11 @@ def test_research_reads_l2_not_l0() -> None:
 
 
 def test_legacy_allowlist_only_shrinks() -> None:
-    gone = [rel for rel in LEGACY_L0_READERS | DATA_LAYER_TOOLS if not (REPO / rel).exists()]
+    gone = [rel for rel in LEGACY_RAW_READERS | DATA_LAYER_TOOLS if not (REPO / rel).exists()]
     assert not gone, f"remove deleted files from the allowlist: {gone}"
     # Every allowlisted file must still actually hit a marker — otherwise it has been
     # cleaned up and its pass should be revoked here.
-    stale = [rel for rel in sorted(LEGACY_L0_READERS) if not _l0_hits(REPO / rel)]
+    stale = [rel for rel in sorted(LEGACY_RAW_READERS) if not _l0_hits(REPO / rel)]
     assert not stale, f"these no longer touch L0 — shrink the allowlist: {stale}"
 
 

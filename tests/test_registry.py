@@ -29,16 +29,16 @@ def test_register_default_sources_populates_builtin_bars() -> None:
     from quant.data.ingest import register_default_sources
     from quant.data.sources.ccxt_src import CCXTSource
     from quant.data.sources.cn_stock_src import CNStockSource
-    from quant.data.sources.lake_src import LakeSource
+    from quant.data.sources.raw_src import RawSource
 
     registry.clear()
     register_default_sources()
 
     # Config-driven (config/markets/*.yaml `data.source`). Fornax is the single source of
     # truth: us/fx/crypto default to the lake-only source (raises off-host, no vendor fallback).
-    assert isinstance(registry.source_for("us.stock", "bars"), LakeSource)
-    assert isinstance(registry.source_for("fx.spot", "bars"), LakeSource)
-    assert isinstance(registry.source_for("crypto.spot", "bars"), LakeSource)
+    assert isinstance(registry.source_for("us.stock", "bars"), RawSource)
+    assert isinstance(registry.source_for("fx.spot", "bars"), RawSource)
+    assert isinstance(registry.source_for("crypto.spot", "bars"), RawSource)
     # crypto.perp has no lake/EODHD spot series → CCXT; cn → fornax jqdata.
     assert isinstance(registry.source_for("crypto.perp", "bars"), CCXTSource)
     assert isinstance(registry.source_for("cn.stock", "bars"), CNStockSource)

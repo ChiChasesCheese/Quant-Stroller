@@ -1,7 +1,7 @@
 """ohlcv_panels(market) — one L2 entry point across markets.
 
 CN / US / FX / crypto each need different L1 substrates and L2 treatments (jqdata
-pre_close vs lake adjusted; SP500 PIT mask vs fixed baskets), but callers (the sweep,
+pre_close vs raw adjusted; SP500 PIT mask vs fixed baskets), but callers (the sweep,
 qlib staging, the dashboard) should ask for "the L2 OHLCV panels for market X" without
 branching. This dispatcher is that seam; per-market dirty work stays behind it.
 """
@@ -20,7 +20,7 @@ from quant.data.panel import ohlcv_panels
 FIELDS = {"open", "high", "low", "close", "volume", "vwap"}
 
 
-def _lake(tmp_path: Path, exchange: str, codes: list[str]) -> Path:
+def _raw(tmp_path: Path, exchange: str, codes: list[str]) -> Path:
     eod = tmp_path / "raw" / "eodhd" / "eod" / exchange
     eod.mkdir(parents=True)
     dates = pd.bdate_range("2020-01-02", periods=600)
@@ -40,13 +40,13 @@ def _lake(tmp_path: Path, exchange: str, codes: list[str]) -> Path:
     return tmp_path
 
 
-def test_fx_dispatch_uses_lake_basket(tmp_path: Path) -> None:
-    root = _lake(tmp_path, "FOREX", ["EURUSD", "GBPUSD"])
+def test_fx_dispatch_uses_raw_basket(tmp_path: Path) -> None:
+    root = _raw(tmp_path, "FOREX", ["EURUSD", "GBPUSD"])
     panels = ohlcv_panels(
         "fx.spot",
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         codes=["EURUSD", "GBPUSD"],
     )
     assert set(panels) == FIELDS
@@ -54,12 +54,12 @@ def test_fx_dispatch_uses_lake_basket(tmp_path: Path) -> None:
 
 
 def test_crypto_dispatch(tmp_path: Path) -> None:
-    root = _lake(tmp_path, "CC", ["BTC-USD"])
+    root = _raw(tmp_path, "CC", ["BTC-USD"])
     panels = ohlcv_panels(
         "crypto.spot",
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         codes=["BTC-USD"],
     )
     assert set(panels) == FIELDS
@@ -67,7 +67,7 @@ def test_crypto_dispatch(tmp_path: Path) -> None:
 
 
 def test_us_dispatch_applies_pit_mask(tmp_path: Path) -> None:
-    root = _lake(tmp_path, "US", ["KEEP", "EXIT"])
+    root = _raw(tmp_path, "US", ["KEEP", "EXIT"])
     lists = tmp_path / "raw" / "eodhd" / "symbol_lists"
     lists.mkdir(parents=True)
     lists.joinpath("US.json").write_text(
@@ -82,7 +82,7 @@ def test_us_dispatch_applies_pit_mask(tmp_path: Path) -> None:
         "us.stock",
         datetime(2020, 1, 1, tzinfo=UTC),
         datetime(2021, 6, 30, tzinfo=UTC),
-        lake_root=root,
+        raw_root=root,
         universe=SP500Universe(path=const),
     )
     assert set(panels) == FIELDS

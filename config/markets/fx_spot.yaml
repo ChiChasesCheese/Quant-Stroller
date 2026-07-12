@@ -1,6 +1,6 @@
 market: fx.spot
-data:                             # local default bar source (registry); L2 ohlcv_panels reads the lake directly
-  source: lake                    # fornax FOREX lake only; off-fornax raises. EODHD is opt-in.
+data:                             # local default bar source (registry); panels (ohlcv_panels) read the raw store directly
+  source: raw                     # fornax raw store (EODHD FOREX) only; off-host raises. EODHD is opt-in.
   adjusted: true
 calendar: 24x5                    # FX trades ~24h Mon–Fri (Sun 21:00 → Fri 21:00 UTC)
 session:
