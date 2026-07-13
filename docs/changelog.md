@@ -11,6 +11,26 @@
 
 ---
 
+## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
+
+**新增**
+
+- **beads(bd)票据系统**(#219,spec `docs/superpowers/specs/2026-07-13-beads-backlog-orchestration-design.md`):
+  P0-P2 全部 52 张开放票迁入 bd(prefix `qs-`),`bd ready --json` 取代人肉通读 backlog 文件;
+  claim 带 lease、依赖图阻塞语义;跨机同步走 git remote 专用 ref `refs/dolt/data`,committed
+  审计镜像 `research/backlog/tickets.jsonl`。三库边界:bd 管开放状态,ledger 管判决数字,
+  backlog md 只存叙事(CLAUDE.md「Backlog 票据系统」五条纪律 + `CONTEXT.md` ticket/claim/ready)。
+- **scout 落点票据化**:`quant.scout.backlog.file_ticket`(按标题幂等,`bd` 缺席自动回落
+  legacy markdown 通道不丢线索)。
+- **文档站「票据看板快照(自动)」页**:构建 hook 从 tickets.jsonl 渲染 in-progress/ready/
+  blocked/最近关闭四组表——镜像随 session 收工纪律刷新,文档站随每次构建自动更新,
+  **backlog 状态从此零手工维护**。本地实时看板:`npx beads-ui start`(社区 UI 选型判决 qs-8ux)。
+
+**变更**
+
+- `research/backlog/PRIORITIES.md` 退役为 2026-07-13 迁移基线快照(含票号对照);9 个模块 md
+  顶部加横幅、存量已迁条目标记 `[→bd]`,此后禁增 `- [ ]` 任务票。
+
 ## 2026-07-12 · **Release 0.2** —— 数据平台化里程碑 + 真数据体检轮 + 期货新策略轮
 
 `pyproject` 版本 0.1.0 → **0.2.0**(tag `v0.2.0`)。0.2 的主线是**数据平台化**:raw→bars→panel
