@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from quant.data.macro.base import MACRO_COLS
 from quant.data.macro.store import MacroStore
@@ -74,3 +75,13 @@ def test_read_missing_series_empty(tmp_path) -> None:  # type: ignore[no-untyped
     df = store.read(["NOPE"])
     assert df.empty
     assert list(df.columns) == MACRO_COLS
+
+
+def test_write_rejects_naive_dates_fail_loud(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """写端强制(qs-eeg ②):naive date 落盘前 TypeError,而不是静默 utc=True 本地化。"""
+    store = MacroStore(root=tmp_path)
+    naive = pd.DataFrame(
+        {"series_id": ["VIX"], "date": pd.to_datetime(["2024-06-03"]), "value": [13.0]}
+    )
+    with pytest.raises(TypeError, match="tz-aware"):
+        store.write(naive)

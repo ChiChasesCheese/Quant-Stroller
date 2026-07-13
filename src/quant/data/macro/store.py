@@ -53,7 +53,18 @@ class MacroStore:
         written = 0
         for series_id, group in df[MACRO_COLS].groupby("series_id"):
             incoming = group[["date", "value"]].copy()
-            incoming["date"] = pd.to_datetime(incoming["date"], utc=True)
+            dates = pd.to_datetime(incoming["date"])
+            if dates.dt.tz is None:
+                # write-end contract enforcement (qs-eeg): the macro store persists
+                # tz-aware UTC dates; silently localizing naive input would hide a
+                # producer that dropped its timezone. Fail loud instead.
+                raise TypeError(
+                    f"MacroStore.write: series {series_id!r} has tz-naive dates — the macro "
+                    "contract is tz-aware UTC. Produce dates with "
+                    "pd.to_datetime(..., utc=True) at the source instead of relying on "
+                    "silent localization here."
+                )
+            incoming["date"] = dates.dt.tz_convert("UTC")
             existing = self._read_raw(str(series_id), vintage)
             parts = [p for p in (existing, incoming) if not p.empty]
             combined = (
