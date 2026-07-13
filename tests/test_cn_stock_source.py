@@ -111,3 +111,18 @@ def test_default_source_for_cn_is_cn_stock_source() -> None:
 
     src = default_source_for(Symbol.parse("cn.stock.000001"))
     assert isinstance(src, CNStockSource)
+
+
+def test_fetch_bars_accepts_naive_and_str_window(tmp_path: Path) -> None:
+    """naive datetime / 字符串日期窗口(研究脚本与 panel 入口的真实形态)不炸、过滤正确。
+
+    回归钉:此前 ``out["ts"] >= pd.Timestamp(start)`` 对 tz-aware ts 列比较 naive
+    输入直接 TypeError——fornax 上 ``ohlcv_panels("cn.stock", "2024-01-01", ...)``
+    一调就挂(cn_ashare 把调用者的窗口原样下传)。修复 = 共享 to_utc 归一。
+    """
+    _make_fixture(tmp_path)
+    src = CNStockSource(root=tmp_path)
+    bars = src.fetch_bars(Symbol.parse("cn.stock.000001"), datetime(2024, 1, 4), _END)
+    assert bars["close"].tolist() == [24.0]
+    bars2 = src.fetch_bars(Symbol.parse("cn.stock.000001"), "2024-01-04", "2024-12-31")  # type: ignore[arg-type]
+    assert bars2["close"].tolist() == [24.0]
