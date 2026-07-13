@@ -23,6 +23,7 @@
 
 | 文件 | 性质 | 对应代码 | 模块内测试 |
 |---|---|---|---|
+| [`PRIORITIES.md`](PRIORITIES.md) | **跨模块优先级队列(P0-P3,agent-ready;接活第一步读这个)** | 全部 | — |
 | [`strategy-research.md`](strategy-research.md) | 策略研究(scout 选题清单) | `research/*.py` + `src/quant/alpha/` | `pytest -k <family名>` 逐 family 挑 |
 | [`deployment.md`](deployment.md) | 工程(部署线) | `src/quant/portfolio/`(sizing)+ `research/paper_track.py` | `pytest -k "paper_track or lot_allocate or zz1000"` |
 | [`risk.md`](risk.md) | 工程 | `src/quant/risk/` | `pytest -k risk` |

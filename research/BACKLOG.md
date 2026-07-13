@@ -30,11 +30,12 @@
 
 | 我要找 | 去这里 |
 |---|---|
+| **下一个 session 该拿什么(全模块 P0-P3 统一排序,agent-ready)—— 接工程/研究票先读这个** | [`backlog/PRIORITIES.md`](backlog/PRIORITIES.md) |
 | 策略研究选题(scout TODO,P0/P1/P2)—— **routine.md 第 0 步读这个** | [`backlog/strategy-research.md`](backlog/strategy-research.md) |
 | 已完成 / 已否决(别重做)—— **routine.md 结束时回写这个** | [`backlog/done-and-rejected.md`](backlog/done-and-rejected.md) |
 | 部署线(PaperTrack/zz1000)工程 backlog | [`backlog/deployment.md`](backlog/deployment.md) |
 | 风险层(F1–F5)工程 backlog | [`backlog/risk.md`](backlog/risk.md) |
-| 数据层(L0/L1/L2)工程 backlog | [`backlog/data.md`](backlog/data.md) |
+| 数据层(raw/bars/panel)工程 backlog | [`backlog/data.md`](backlog/data.md) |
 | 实验/回测框架工程 backlog | [`backlog/experiment.md`](backlog/experiment.md) |
 | 应用/前端(web 研究台)工程 backlog | [`backlog/web.md`](backlog/web.md) |
 | 组合构造/book 工程 backlog | [`backlog/portfolio.md`](backlog/portfolio.md) |
