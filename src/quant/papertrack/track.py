@@ -1,0 +1,260 @@
+"""run_track — deterministic paper-track replay of a :class:`BookSpec`.
+
+The replay drives the FULL live path (``LiveEngine.tick`` → ``BrokerRouter`` →
+``RiskManager`` → ``PaperBroker``) over every mark point of every bar, then
+reconciles the realized stream against the vectorized expected stream (same
+weights, central-cost accounting) and persists the track three-piece set
+(``equity.csv`` / ``target_<date>.csv`` / ``reconcile.txt``) under
+``<out_root>/<book>/``. Re-running the same window regenerates the past
+byte-for-byte; extending ``end`` appends — a forward track record.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from quant.backtest.metrics import BacktestResult, compute_metrics
+from quant.broker.paper import PaperBroker
+from quant.config import market_config
+from quant.core.clock import daily_periods_per_year
+from quant.core.cost_model import cost_bps
+from quant.core.symbols import Symbol
+from quant.data.storage.base import BarStore
+from quant.execution.engine import LiveEngine
+from quant.execution.risk import RiskManager
+from quant.execution.router import BrokerRouter
+from quant.experiment.reconcile import ReconcileResult, reconcile
+from quant.papertrack.spec import BookSpec
+
+DEFAULT_OUT_ROOT = Path("research/paper_track")
+
+
+@dataclass
+class TrackResult:
+    """One replay of a book: the realized track, its paper twin, and their gap."""
+
+    book: str
+    equity: pd.Series  # realized equity, MultiIndex (ts, mark)
+    weights: pd.DataFrame  # target weights at each rebalance mark
+    live_returns: pd.Series  # equity.pct_change() over the mark sequence
+    expected_returns: pd.Series  # vectorized same-weights stream at expected_fee_bps
+    reconcile: ReconcileResult  # live vs expected (the execution-mechanics gap)
+    metrics: BacktestResult  # realized-track metrics (Sharpe/CAGR/MaxDD...)
+    periods_per_year: int  # mark intervals per year (daily calendar x marks/bar)
+    out_dir: Path | None  # where the three-piece set was written (None = not persisted)
+
+
+def load_field_panels(
+    spec: BookSpec,
+    start: datetime,
+    end: datetime,
+    store: BarStore,
+) -> dict[str, pd.DataFrame]:
+    """Build one aligned ``(date x symbol)`` panel per mark field from a bar store.
+
+    Reads the store only (never the network — provisioning the replica is the
+    caller's job, e.g. ``ensure_remote_baseline()``), so a replay is
+    deterministic by construction. Symbols with no stored bars are dropped, the
+    old harness's behavior."""
+    lo, hi = pd.Timestamp(start), pd.Timestamp(end)
+    frames: dict[str, pd.DataFrame] = {}
+    for code in spec.universe:
+        df = store.read_bars(Symbol.parse(f"{spec.market}.{code}"), "1d")
+        if df.empty:
+            continue
+        df = df.set_index("ts").sort_index()
+        frames[code] = df[(df.index >= lo) & (df.index <= hi)]
+    panels: dict[str, pd.DataFrame] = {}
+    for field in spec.mark_fields:
+        panels[field] = pd.DataFrame({code: df[field] for code, df in frames.items()}).sort_index()
+    return panels
+
+
+def _mark_dates(panel: Mapping[str, pd.DataFrame], fields: tuple[str, ...]) -> pd.DatetimeIndex:
+    """The bar dates every mark field agrees on (each bar must have all its marks)."""
+    idx = panel[fields[0]].dropna(how="all").index
+    for field in fields[1:]:
+        idx = idx.intersection(panel[field].dropna(how="all").index)
+    return pd.DatetimeIndex(idx).sort_values()
+
+
+def _replay(
+    spec: BookSpec, panel: Mapping[str, pd.DataFrame], dates: pd.DatetimeIndex
+) -> tuple[pd.Series, pd.DataFrame]:
+    """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows)."""
+    broker = PaperBroker(initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps)
+    router = BrokerRouter([broker])
+    risk = RiskManager(
+        max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
+    )
+    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    symbol_of = {c: Symbol.parse(f"{spec.market}.{c}") for c in spec.universe}
+
+    targets: dict[Symbol, float] = {}
+    prev_bar: pd.Timestamp | None = None
+    eq_index: list[tuple[pd.Timestamp, str]] = []
+    eq_values: list[float] = []
+    wrows: dict[tuple[pd.Timestamp, str], dict[str, float]] = {}
+    for asof in dates:
+        for field in spec.mark_fields:
+            if spec.schedule.fires(prev_bar, asof, field):
+                new = spec.target_weights(panel, asof, field)
+                if new is not None:  # None = keep current targets (warm-up)
+                    targets = {symbol_of[c]: w for c, w in new.items()}
+                    wrows[(asof, field)] = dict(new)
+            row = panel[field].loc[asof]
+            held = {p.symbol.code for p in router.positions()}
+            marks = {
+                symbol_of[c]: float(row[c])
+                for c in held | {s.code for s in targets}
+                if c in row.index and pd.notna(row[c]) and row[c] > 0
+            }
+            engine.tick(marks, targets)
+            eq_index.append((asof, field))
+            eq_values.append(router.account().equity)
+        prev_bar = asof
+
+    index = pd.MultiIndex.from_tuples(eq_index, names=["ts", "mark"])
+    equity = pd.Series(eq_values, index=index, name="equity")
+    # NOTE not DataFrame.from_dict: it silently drops rows whose value is {} —
+    # and a flatten-to-cash rebalance (an overnight book at the open) is exactly {}.
+    windex = pd.MultiIndex.from_tuples(list(wrows), names=["ts", "mark"])
+    weights = pd.DataFrame(list(wrows.values()), index=windex, columns=list(spec.universe)).fillna(
+        0.0
+    )
+    return equity, weights
+
+
+def _mark_prices(
+    spec: BookSpec, panel: Mapping[str, pd.DataFrame], dates: pd.DatetimeIndex
+) -> pd.DataFrame:
+    """Interleave the field panels into one price frame over the mark sequence
+    (rows ordered date-major, then ``mark_fields`` session order within the bar)."""
+    fields = spec.mark_fields
+    cols = list(spec.universe)
+    arr = np.empty((len(dates) * len(fields), len(cols)))
+    for j, field in enumerate(fields):
+        arr[j :: len(fields)] = (
+            panel[field].reindex(index=dates, columns=cols).to_numpy(dtype=float)
+        )
+    index = pd.MultiIndex.from_product([dates, list(fields)], names=["ts", "mark"])
+    return pd.DataFrame(arr, index=index, columns=cols)
+
+
+def _expected_returns(
+    spec: BookSpec,
+    panel: Mapping[str, pd.DataFrame],
+    weights: pd.DataFrame,
+    dates: pd.DatetimeIndex,
+) -> pd.Series:
+    """The paper twin: same rebalance weights, vectorized accounting, flat one-way
+    cost on turnover — what the book was promoted on, to reconcile the live path
+    against."""
+    prices = _mark_prices(spec, panel, dates)
+    w = weights.reindex(prices.index).ffill().fillna(0.0)
+    rets = prices.pct_change(fill_method=None)
+    fee = (
+        spec.expected_fee_bps
+        if spec.expected_fee_bps is not None
+        else cost_bps(spec.market, spec.cost_scenario)
+    ) / 1e4
+    cost = w.diff().abs().sum(axis=1) * fee
+    return ((w.shift(1) * rets).sum(axis=1) - cost).dropna()
+
+
+def periods_per_year_for(spec: BookSpec) -> int:
+    """Mark intervals per year: the market's real daily calendar times marks per bar."""
+    calendar = str(market_config(spec.market).get("calendar", ""))
+    return daily_periods_per_year(calendar) * len(spec.mark_fields)
+
+
+def _persist(spec: BookSpec, out_root: Path, result: TrackResult) -> Path:
+    """Write the committed three-piece track set under ``<out_root>/<book>/``.
+
+    Everything is regenerated from the deterministic replay, so a re-run over the
+    same window is byte-identical and extending ``end`` only appends: the files
+    behave like an append-only forward track record under git."""
+    out = out_root / spec.name
+    out.mkdir(parents=True, exist_ok=True)
+
+    eq = result.equity
+    eq_df = pd.DataFrame(
+        {
+            "ts": [ts.date().isoformat() for ts, _ in eq.index],
+            "mark": [mark for _, mark in eq.index],
+            "equity": eq.to_numpy(),
+            "ret": eq.pct_change(fill_method=None).to_numpy(),
+        }
+    )
+    eq_df.to_csv(out / "equity.csv", index=False)
+
+    # latest non-flat rebalance = the book to hold right now (an overnight book's
+    # last row may be the open-tick flatten; the actionable targets are the close's)
+    live_rows = result.weights[result.weights.abs().sum(axis=1) > 0]
+    if not live_rows.empty:
+        latest = live_rows.iloc[-1]
+        latest = latest[latest.abs() > 0].rename("weight")
+        latest.index.name = "symbol"
+        asof_ts: pd.Timestamp = live_rows.index[-1][0]
+        latest.to_csv(out / f"target_{asof_ts.date()}.csv")
+
+    m = result.metrics
+    rc = result.reconcile
+    last_ts: pd.Timestamp = eq.index[-1][0]
+    with (out / "reconcile.txt").open("w") as f:
+        f.write(f"as_of={last_ts.date()}  book={spec.name}\n")
+        f.write(
+            f"paper-track (LiveEngine execution path): Sharpe {m.sharpe:.2f}  "
+            f"CAGR {m.cagr:+.2%}  MaxDD {m.max_drawdown:.2%}  final ${eq.iloc[-1]:,.0f}\n"
+        )
+        for k, v in rc.summary().items():
+            f.write(f"reconcile.{k}={v:.4f}\n")
+    return out
+
+
+def run_track(
+    spec: BookSpec,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    *,
+    store: BarStore | None = None,
+    panel: Mapping[str, pd.DataFrame] | None = None,
+    out_root: Path | None = DEFAULT_OUT_ROOT,
+) -> TrackResult:
+    """Replay ``spec`` over [start, end] and reconcile live vs expected.
+
+    Data comes either from ``store`` (a provisioned :class:`BarStore` replica;
+    ``start``/``end`` slice it) or from a pre-built ``panel`` of mark-field
+    frames (fornax-side books whose panels don't live in a BarStore). Pass
+    ``out_root=None`` to skip persistence."""
+    if panel is None:
+        if store is None or start is None or end is None:
+            raise ValueError("run_track needs either a pre-built panel or (store, start, end)")
+        panel = load_field_panels(spec, start, end, store)
+    dates = _mark_dates(panel, spec.mark_fields)
+    equity, weights = _replay(spec, panel, dates)
+    expected = _expected_returns(spec, panel, weights, dates)
+    live = equity.pct_change(fill_method=None).dropna()
+    ppy = periods_per_year_for(spec)
+    rc = reconcile(live, expected, periods_per_year=ppy)
+    metrics = compute_metrics(equity, periods_per_year=ppy)
+    result = TrackResult(
+        book=spec.name,
+        equity=equity,
+        weights=weights,
+        live_returns=live,
+        expected_returns=expected,
+        reconcile=rc,
+        metrics=metrics,
+        periods_per_year=ppy,
+        out_dir=None,
+    )
+    if out_root is not None:
+        result.out_dir = _persist(spec, out_root, result)
+    return result
