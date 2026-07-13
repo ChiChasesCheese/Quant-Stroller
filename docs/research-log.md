@@ -70,7 +70,6 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | **特异 alpha via F1-F5** | 死亡地图反复显示"alpha"多是裹糖衣的 beta;用风险模型剥因子、只留 specific | `quant.risk`(已落地),见 [因子风险与特异 alpha](deep/factor-risk-and-idiosyncratic-alpha.md) |
 | **qlib alpha 挖矿实验室** | 隔离环境系统化挖因子(算子搜索/表达式),独立于手搓 | 见 [qlib 挖矿实验室](deep/qlib-alpha-lab.md)(2026-07-04 起) |
 | **CN 慢信息下一扇门** | 基本面假设已全灭(见下),唯一没试的慢信息是**分析师预期 / 更细粒度事件** | data-gated(fornax 暂无) |
-| **CN 商品期货 carry(2026-07-12,0.2 轮新开)** | 三分位 L/S(做多 backwardation=主力贵于 9999 指数)毛 Sharpe **0.99 @5bps / 0.88 @10bps**,胜率 54.6%,2016→2026;当前试验数下 DSR 0.92 **< 0.95 ⇒ 严格闸 REJECT**,但这是本轮四个新实验里唯一接近过线的,且经济机制(展期收益溢价)独立于已死的价量轴。同轮:**期货横截面动量 Sharpe −0.56(死)**、carry×mom 融合被动量拖死(0.27)。下一步见 backlog strategy——**不做参数扫描凑闸**。ledger `cnfut*`,收据 `research/cn_fut_strats.py` | `cn_futures_panel`(#209 新 carry 字段;FB 报价改制断点已在 loader 清洗) |
 
 > **⚠️ PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
@@ -78,6 +77,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
+| CN 商品期货 carry(两轮封存,2026-07-13,票 qs-cj7) | CN futures | 一轮 0.99@5bps 但 DSR 0.92;二轮三条预注册路径全 REJECT:历史前推 2005→ net 0.67/DSR 0.83(一轮 0.99 部分是时段运气);OI 远月瞬时斜率 **−1.46**(教科书斜率被近月价差噪音主导反向;顺带发现 jqdata 9999=未复权主力价,一轮 carry 实为累计展期收益);tranche 化 K=4 net **1.15/1.04@2×**、最差 fold +0.07 仍倒在累计 DSR 0.153(effective trials 7)。收据 `research/cn_fut_carry_round2.py` + `cn_fut_round2_report.html`,ledger `cnfut2*`;详见[思路页](ideas/cn-futures-carry.md) |
 | favorite 收割(持有到结算) | Polymarket | 校准太好(Brier 0.071)+ 2026 费率>残余偏差;组合月度 Sharpe −0.97(96k 市场初判,note `research/polymarket_phase0.md`) |
 | 12h 概率路径反转 | Polymarket | lag-1 AC −0.094/t=−37.5 但 ~90% 是 bid-ask bounce(隔步重跑消失,低流动性更强);成本墙第五市场验证 |
 | 收敛扫尾(cash sweep)朴素版 | Polymarket | 月度 Sharpe −1.26;[0.98,1) 档费用=gross 的 0.76–3.1×;crypto 价格档伪装高确定翻 0。**窄切片(D=10/[0.95,0.98)/剔crypto)探针级存活待点差复核** |
