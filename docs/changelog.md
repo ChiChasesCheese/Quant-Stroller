@@ -11,6 +11,18 @@
 
 ---
 
+## 2026-07-13 · 社媒 scout:小红书图文笔记 + X 推文免登录抓取
+
+**新增**
+
+- **`quant.scout.social` + CLI `quant scout-post <url>`**:小红书笔记(xhslink 短链/完整 URL)
+  与 X 推文的统一 `SocialPost` 抓取。小红书走**移动端 UA 的 SSR 路线**(桌面 UA 撞登录墙,
+  移动 UA 下服务端把完整笔记渲染进 `__INITIAL_STATE__`,标题/正文/全部图片/评论免登录可得,
+  短链的 `xsec_token` 必须原样保留);X 走 fxtwitter 公开 JSON(`api.fxtwitter.com`,需浏览器
+  UA;局限:`x.com/i/article/` 长文只能拿到链接与元数据)。`--images-dir` 把笔记图片落盘——
+  图文笔记关键信息常只在图里,**读图蒸馏是 agent 的视觉活**(与 video scout「转写归模块、
+  蒸馏归 agent」同一分工),不引 OCR 依赖。
+
 ## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
 
 **新增**

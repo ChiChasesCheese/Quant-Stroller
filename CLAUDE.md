@@ -87,6 +87,12 @@ uv run quant video-insights --channel quantpy=@QuantPy  # 只采子集/加新频
 # pipeline 采集→分档→蒸馏→落地(experiment / backlog / insight)见 research/video_scout/README.md
 # 步骤①②(采集+元数据粗筛)= quant video-insights 单入口(视频版的 quant insights);③蒸馏④落地仍是 agent 的活
 
+# 社媒帖子 scout(小红书笔记 / X 推文,免登录;quant.scout.social)
+uv run quant scout-post "http://xhslink.com/o/XXXX" --images-dir /tmp/note_imgs  # 正文+评论+图片落盘
+uv run quant scout-post "https://x.com/user/status/123" --json
+# 小红书=移动端 UA 拉 SSR(短链 xsec_token 须原样保留);X=fxtwitter 公开 JSON(长文 article 只拿到链接)
+# 图文笔记关键信息常只在图里:--images-dir 落盘后 agent 视觉读图蒸馏(不内置 OCR,同 video scout 分工)
+
 # qlib alpha lab — supported workflow uses an ISOLATED env (qlib_lab/ has its own
 # pyproject + uv.lock; the normal root setup does not install pyqlib).
 # qlib proposes factors at scale, our gates dispose.
