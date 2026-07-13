@@ -90,6 +90,75 @@ def test_run_is_idempotent_by_title(tmp_path: Path) -> None:
     assert len(df) == 1
 
 
+def test_rerun_on_new_date_does_not_refill_history(tmp_path: Path) -> None:
+    """qs-gg8 回归:缺省 limit=None 全量重拉时,已入目录的历史绝不再落当日洞见文件。
+
+    事故形态(2026-07-12):routine 每天全量拉频道历史,save_insights 只在同日
+    文件内按标题幂等,于是每个新日期文件都被 4126 条历史灌爆。修复后 digest 只
+    吃 upsert 的新增行——次日重跑零新增。
+    """
+    catalog = VideoCatalog(tmp_path / "cat")
+    root = tmp_path / "insights"
+
+    history = [_item(f"v{i:03d}", f"Old momentum lecture {i}") for i in range(50)]
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        return history  # 模拟缺省 limit=None:每次都拉到同一批全量历史
+
+    run_video_insights(
+        date="2026-07-11",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    assert len(load_insights(root=root)) == 50  # 首采:历史入库一次
+
+    # 次日 routine 重跑:目录已知全部历史 -> 当日文件零新增、全库不膨胀
+    report2 = run_video_insights(
+        date="2026-07-12",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    assert report2.new_videos == 0
+    assert report2.tier_counts == {}
+    assert load_insights(root=root, date="2026-07-12").empty
+    assert len(load_insights(root=root)) == 50
+
+
+def test_rerun_with_one_new_video_lands_only_that_one(tmp_path: Path) -> None:
+    """全量重拉 + 一条真新视频:当日洞见只落那一条,历史不跟着回灌。"""
+    catalog = VideoCatalog(tmp_path / "cat")
+    root = tmp_path / "insights"
+    history = [_item(f"v{i:03d}", f"Old momentum lecture {i}") for i in range(10)]
+    batch = list(history)
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        return batch
+
+    run_video_insights(
+        date="2026-07-11",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    batch.append(_item("fresh", "Brand new microcap idea"))
+    report2 = run_video_insights(
+        date="2026-07-12",
+        channels={"c": "@c"},
+        catalog=catalog,
+        insights_root=root,
+        channel_videos_fn=fake,
+    )
+    assert report2.new_videos == 1
+    day2 = load_insights(root=root, date="2026-07-12")
+    assert len(day2) == 1
+    assert day2.iloc[0]["title"] == "Brand new microcap idea"
+
+
 def test_blocked_channel_does_not_abort_batch(tmp_path: Path) -> None:
     catalog = VideoCatalog(tmp_path / "cat")
     root = tmp_path / "insights"

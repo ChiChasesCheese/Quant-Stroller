@@ -436,7 +436,7 @@ def scout_video_cmd(
         videos = channel_videos(channel, limit=limit if sync_key is None else None)
         if sync_key is not None:
             cat = VideoCatalog()
-            added = cat.upsert_videos(sync_key, videos)
+            added = len(cat.upsert_videos(sync_key, videos))
             click.echo(f"synced {sync_key}: {len(videos)} listed, {added} new in catalog")
             return
     elif query is not None:
