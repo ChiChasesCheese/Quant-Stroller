@@ -78,3 +78,13 @@
 - [~] **fornax 跨资产 panel loaders(2026-07-12,部分完成)** —— `quant.data.crossasset` 已把期货/期权IV/商品/全球股票/FX/加密接成 canonical panel(fornax 真数据自检通过,changelog 2026-07-12)。**剩余**:①期权 IV 只做了 ATM 快速反推,完整 vol surface(按 moneyness×expiry)待做;②全球股票 51k ticker × 12 国目前只 US 接了 factor pipeline,其余国家 loader 有、未跑归因;③期货持仓龙虎(member_rank)未接;④这些 loader 是 fornax-gated,productionize 成有合成测试的一级 source(像 cn_ashare)可选。
 - [ ] **北向资金个股持股 panel(2026-07-12,市场级已拉)** —— 市场级北向净流史已落 `~/workspace/zc/data_lake/raw/northbound/northbound_flow_hist.parquet`(2706 天)。个股维度(哪些票北向买/卖)是 A股关键 alt-data,但 akshare 1.18 个股函数签名变了(`stock_hsgt_individual_em(stock=)` 报错、`hold_stock_em` 返 None)——需查对当前函数名 + 5000 票长 scrape(tmux loop 落 `data_lake/raw/northbound/hold/`)。接成 cn_stock 一个 L0 子层后可做"北向持股变化"因子。
 - [ ] **EODHD news/sentiment(t3)+ 美股基本面** —— t3_sentiments 管道已在 eodhd_archive.py 里,但预算优先级排在 t0/t1/t2 后、每日预算耗尽前跑不到;可 `--only sentiments` 单独跑一轮(等 UTC reset)。美股基本面(ROE/成长/杠杆/SUE)EODHD $29.99 档 403,需 All-In-One $99/月升档或 Sharadar——**PEAD/价值/质量从 A股扩到美股的燃料,P1**。
+
+- [ ] **契约 timezone 从描述性升级为两端强制(2026-07-13 立项,0.2 后审出)**:0.2 体检轮修了 3 处
+  tz 归一 bug(收敛为 `quant.core.clock.to_utc`),但那是查询入参的边界归一;契约 YAML 的
+  `timezone:` 字段至今只是描述、无人强制。按"一处声明、两端强制"补齐:①`validate_contract`
+  加 timezone check——样本日期轴的 tz 与契约声明不符 → WARN/FAIL(现实对账扫描自动覆盖);
+  ②写入端强制——`scripts/eodhd_archive.py` / `MacroStore.write` 落盘前 assert 声明的 tz 约定,
+  违约 fail-loud;③入参约定分频段——日频窗口维持 to_utc 边界归一(date-only 无时区语义,解释
+  为 UTC 日期),**intraday 路径要求显式 tz-aware、拒绝 naive**(分钟级 naive 时间戳真有歧义)。
+  验收:契约扫描能抓出一个人为注入的 tz 违约样本;intraday 入口对 naive datetime 抛带说明的
+  TypeError 且有回归钉。
