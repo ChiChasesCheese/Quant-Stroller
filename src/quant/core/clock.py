@@ -23,6 +23,23 @@ def to_utc(value: datetime | str | pd.Timestamp) -> pd.Timestamp:
     return ts.tz_localize(UTC) if ts.tzinfo is None else ts.tz_convert(UTC)
 
 
+def require_tz_aware(value: datetime | pd.Timestamp, *, context: str) -> None:
+    """Reject a tz-naive datetime with an explanatory TypeError.
+
+    The intraday counterpart of :func:`to_utc` (contract enforcement, qs-eeg):
+    at daily grain a naive datetime unambiguously means a UTC calendar date, so
+    ``to_utc`` normalizes it; at minute grain a naive timestamp is genuinely
+    ambiguous (13:30 in *which* market?), so intraday entry points refuse it
+    instead of guessing.
+    """
+    if value.tzinfo is None:
+        raise TypeError(
+            f"{context}: got tz-naive datetime {value!r} — minute-grain naive timestamps are "
+            "ambiguous, so intraday entry points require an explicit timezone. Pass a tz-aware "
+            "datetime, e.g. datetime(..., tzinfo=UTC) or pd.Timestamp(..., tz='UTC')."
+        )
+
+
 @lru_cache(maxsize=8)
 def _xcal(code: str):  # type: ignore[no-untyped-def]
     import exchange_calendars as xc  # lazy import

@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
+from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -49,7 +50,17 @@ class IntradayStore:
         path = self._path(symbol, timeframe)
         path.parent.mkdir(parents=True, exist_ok=True)
         incoming = df[_COLS].copy()
-        incoming["ts"] = pd.to_datetime(incoming["ts"], utc=True)
+        ts = pd.to_datetime(incoming["ts"])
+        if ts.dt.tz is None:
+            # write-end contract enforcement (qs-eeg): intraday bars persist tz-aware
+            # UTC; silently localizing naive minute stamps would bake an ambiguity
+            # (13:30 in *which* market?) into the store. Fail loud instead.
+            raise TypeError(
+                f"IntradayStore.write_bars({symbol}, {timeframe}): `ts` is tz-naive — the "
+                "intraday contract is tz-aware UTC. Produce timestamps with "
+                "pd.to_datetime(..., utc=True) at the source."
+            )
+        incoming["ts"] = ts.dt.tz_convert("UTC")
         if path.exists():
             combined = (
                 pd.concat([self._read_raw(path), incoming])
@@ -74,8 +85,10 @@ class IntradayStore:
             return pd.DataFrame(columns=_COLS)
         df = self._read_raw(path)
         if start is not None:
+            require_tz_aware(start, context=f"IntradayStore.read_bars({symbol}) start")
             df = df[df["ts"] >= start]
         if end is not None:
+            require_tz_aware(end, context=f"IntradayStore.read_bars({symbol}) end")
             df = df[df["ts"] <= end]
         return df[_COLS].sort_values("ts").reset_index(drop=True)
 
@@ -103,6 +116,8 @@ class IntradayStore:
 
     def record_fetch(self, symbol: Symbol, timeframe: str, start: datetime, end: datetime) -> None:
         """Extend the recorded requested envelope to cover [start, end]."""
+        require_tz_aware(start, context=f"IntradayStore.record_fetch({symbol}) start")
+        require_tz_aware(end, context=f"IntradayStore.record_fetch({symbol}) end")
         lo, hi = self.fetched_envelope(symbol, timeframe)
         lo = start if lo is None else min(lo, start)
         hi = end if hi is None else max(hi, end)
