@@ -9,3 +9,4 @@
 2026-07-12: 用户要求发布——video scout 蒸馏 backlog 增量(Solana meme-coin 数据轴 + 增量持仓边际 Sharpe)刷新上线
 2026-07-13: 用户要求发布——backlog grooming 轮上线:PRIORITIES.md 优先级队列 live 页 + 关 3 票 + domain-model/module-graph 术语对齐 raw/bars/panel + work-in-flight 快照刷新(PR #218)
 2026-07-13b: 用户要求发布——beads 票据化上线:文档站自动票据看板页(tickets.jsonl 渲染)+ backlog 模块页 [→bd] 清扫 + changelog(PR #219/#220)
+2026-07-13c: 用户要求发布——《Agent 自动接票开发》实操页上线(PR #221)
