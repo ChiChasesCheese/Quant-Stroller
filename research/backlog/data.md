@@ -82,7 +82,7 @@
 - [→bd] **北向资金个股持股 panel(2026-07-12,市场级已拉)** —— 市场级北向净流史已落 `~/workspace/zc/data_lake/raw/northbound/northbound_flow_hist.parquet`(2706 天)。个股维度(哪些票北向买/卖)是 A股关键 alt-data,但 akshare 1.18 个股函数签名变了(`stock_hsgt_individual_em(stock=)` 报错、`hold_stock_em` 返 None)——需查对当前函数名 + 5000 票长 scrape(tmux loop 落 `data_lake/raw/northbound/hold/`)。接成 cn_stock 一个 L0 子层后可做"北向持股变化"因子。
 - [→bd] **EODHD news/sentiment(t3)+ 美股基本面** —— t3_sentiments 管道已在 eodhd_archive.py 里,但预算优先级排在 t0/t1/t2 后、每日预算耗尽前跑不到;可 `--only sentiments` 单独跑一轮(等 UTC reset)。美股基本面(ROE/成长/杠杆/SUE)EODHD $29.99 档 403,需 All-In-One $99/月升档或 Sharadar——**PEAD/价值/质量从 A股扩到美股的燃料,P1**。
 
-- [→bd] **契约 timezone 从描述性升级为两端强制(2026-07-13 立项,0.2 后审出)**:0.2 体检轮修了 3 处
+- [x] **契约 timezone 从描述性升级为两端强制(2026-07-13 立项,0.2 后审出;qs-eeg 已完成,PR #TBD)**:三端全落地——读端 validate_contract timezone check(注入违约 FAIL/WARN、扫描自动覆盖)+ 写端 MacroStore/IntradayStore/eodhd_archive 落盘 fail-loud + intraday 入口 require_tz_aware 拒 naive(回归钉在 test_contract/test_macro_store/test_intraday_store/test_source_eodhd_intraday/test_intraday_cli/test_archive_tz_contract)。原票文:0.2 体检轮修了 3 处
   tz 归一 bug(收敛为 `quant.core.clock.to_utc`),但那是查询入参的边界归一;契约 YAML 的
   `timezone:` 字段至今只是描述、无人强制。按"一处声明、两端强制"补齐:①`validate_contract`
   加 timezone check——样本日期轴的 tz 与契约声明不符 → WARN/FAIL(现实对账扫描自动覆盖);

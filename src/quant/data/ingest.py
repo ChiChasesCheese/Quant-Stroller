@@ -50,9 +50,7 @@ def is_intraday(timeframe: str) -> bool:
     return timeframe in _INTRADAY_TIMEFRAMES
 
 
-def _check_window(
-    timeframe: str, start: datetime, end: datetime | None, *, entry: str
-) -> None:
+def _check_window(timeframe: str, start: datetime, end: datetime | None, *, entry: str) -> None:
     """Frequency-split window discipline (qs-eeg): daily keeps its to_utc boundary
     normalization at the callers (naive = UTC calendar date, unambiguous), but an
     intraday window must be explicitly tz-aware — a naive minute stamp is ambiguous."""
