@@ -40,3 +40,22 @@ def test_daily_periods_per_year() -> None:
     assert daily_periods_per_year("XNYS") == 252  # NYSE 2024 had 252 sessions
     assert 235 <= daily_periods_per_year("XSHG") <= 250  # Shanghai ~243 (lunar holidays)
     assert daily_periods_per_year("not-a-real-calendar") == 252  # unknown -> safe fallback
+
+
+def test_to_utc_accepts_str_naive_and_aware() -> None:
+    """to_utc:字符串/naive/aware 三形态归一到同一 UTC 时刻(naive 视为 UTC)。
+
+    这是所有 source 窗口过滤的共享 seam——bars/store 的 ts 是 tz-aware UTC,研究
+    脚本惯传 naive datetime 或 "YYYY-MM-DD" 字符串,不归一直接比较会 TypeError。
+    """
+    from datetime import UTC, datetime
+
+    import pandas as pd
+
+    from quant.core.clock import to_utc
+
+    expect = pd.Timestamp("2024-01-03", tz="UTC")
+    assert to_utc("2024-01-03") == expect
+    assert to_utc(datetime(2024, 1, 3)) == expect
+    assert to_utc(datetime(2024, 1, 3, tzinfo=UTC)) == expect
+    assert str(to_utc(pd.Timestamp("2024-01-03"))) == str(expect)

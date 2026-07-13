@@ -29,7 +29,7 @@ from quant.data.storage.parquet_store import ParquetStore
 DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 
 # name (config/markets/<m>.yaml `data.source`) -> builder(data_cfg) -> DataSource. Adding a
-# vendor = one entry here + naming it in a market yaml; no other code change. `lake` is the
+# vendor = one entry here + naming it in a market yaml; no other code change. `raw` is the
 # fornax-only default (raises off-host); `eodhd`/`yahoo` stay available as explicit opt-ins.
 _SOURCE_BUILDERS: dict[str, Callable[[dict[str, Any]], DataSource]] = {
     "raw": lambda c: RawSource(basis="adjusted" if c.get("adjusted", True) else "raw"),
@@ -55,7 +55,7 @@ def register_default_sources() -> None:
     The source map is file-driven: each ``config/markets/<market>.yaml`` declares a
     ``data.source`` (resolved via :data:`_SOURCE_BUILDERS`), so switching a market's vendor
     is a yaml edit, not a code change. Fornax is the single source of truth — us/fx/crypto
-    default to ``lake`` (reads the fornax lake; **raises off-host**, no silent vendor
+    default to ``raw`` (reads the fornax raw store; **raises off-host**, no silent vendor
     fallback), cn to ``jqdata``. EODHD is never a default here: it is opt-in only (CI's
     ``ensure_remote_baseline`` and the archiver construct it explicitly).
 

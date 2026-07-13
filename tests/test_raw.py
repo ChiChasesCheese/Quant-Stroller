@@ -118,3 +118,15 @@ def test_panels_align_and_skip_missing(lake: Path) -> None:
     assert list(close.columns) == ["PLAIN", "SPLITCO"]  # GHOST skipped
     assert len(close) == 4  # union calendar
     assert close["PLAIN"].dropna().tolist() == [10.0, 11.0]
+
+
+def test_str_start_end_window_filters(lake: Path) -> None:
+    """字符串日期窗口(研究脚本的常见形态)能过滤,不炸 AttributeError。
+
+    回归钉:此前 ``start.tzinfo`` 假设 datetime 输入,传 "2024-01-03" 直接
+    AttributeError——fornax 真数据冒烟一调就挂。
+    """
+    df = raw_bars("US", "SPLITCO", root=lake, start="2024-01-03", end="2024-01-04")
+    assert len(df) == 2
+    assert df.ts.min().date().isoformat() == "2024-01-03"
+    assert df.ts.max().date().isoformat() == "2024-01-04"

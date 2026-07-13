@@ -10,7 +10,7 @@ active 每轮重拉合并(前向累积)。
 
 用法(本地或 fornax):
   python -m scripts.polymarket_archive --tiers markets,prices --min-volume 10000
-root 解析:--root > $QUANT_LAKE_ROOT > ~/workspace/zc/data_lake(同 quant.data.lake)。
+root 解析:--root > $QUANT_RAW_ROOT > ~/workspace/zc/data_lake(同 quant.data.raw.raw_root)。
 存储布局:
   <root>/raw/polymarket/markets.parquet          全量市场快照(每轮刷新覆盖)
   <root>/raw/polymarket/prices/<token_id>.parquet  [ts, price](YES token)
