@@ -75,8 +75,12 @@ def session_returns(close: pd.DataFrame) -> pd.DataFrame:
     For intraday data, a return at bar ``t`` is kept only when the gap from ``t-1``
     is within 1.5x the modal bar interval; otherwise it spans a session boundary
     (overnight/weekend) and is zeroed — so an intraday-flat strategy never books a
-    jump it could not have traded. Market-agnostic: a no-op for 24/7 series."""
-    rets = close.pct_change(fill_method=None)
+    jump it could not have traded. Market-agnostic: a no-op for 24/7 series.
+
+    Per-name NaN runs (halts) are gap-aware: the ffill makes the resumption bar carry
+    the full return since the last valid close instead of a NaN callers would silently
+    skip (dense data is byte-identical)."""
+    rets = close.ffill().pct_change(fill_method=None)
     gaps = close.index.to_series().diff()
     modal = gaps.median()
     valid = pd.Series((gaps <= 1.5 * modal).to_numpy(), index=close.index)
@@ -129,9 +133,10 @@ class VectorEngine:
         # Orders only execute on tradeable bars: through a halt the held weight is
         # frozen (signal changes there are unexecutable — no position change, no fee).
         w = w.where(tradeable).ffill().fillna(0.0)
-        # Returns over *valid* closes, so the resumption bar carries the full gap
-        # since the last tradeable close instead of a NaN silently filled to zero.
-        rets = close.dropna().pct_change(fill_method=None).reindex(close.index).fillna(0.0)
+        # Gap-aware returns (single-sourced with ``oos_returns``): the resumption bar
+        # carries the full gap since the last tradeable close instead of a NaN
+        # silently filled to zero.
+        rets = close.ffill().pct_change(fill_method=None).fillna(0.0)
         gross = w.shift(1).fillna(0.0) * rets
         turnover = w.diff().abs().fillna(w.abs())
         cost = turnover * (self.fee_bps / 1e4)
@@ -153,6 +158,14 @@ class VectorEngine:
         The weight panel is each fold's held positions (``w_test``) and the return
         panel the same-day asset returns aligned to those weights; concatenated over
         folds they feed ``trades_from_weights`` for trade-quality stats. No lookahead.
+
+        Panel NaN semantics (differential-harness finding, 2026-07-12): returns are
+        gap-aware — a position held through a NaN run books the full resumption gap
+        since the last valid close (previously ``(w * rets).sum`` silently skipped the
+        NaN resumption return, so a -10% halt gap vanished from the gate). Weight
+        *execution* is deliberately unchanged: on a panel, NaN can mean PIT index exit
+        (still tradeable — the exit trade and its fee must stand), so no halt-freeze is
+        applied here, unlike single-name :meth:`run`.
         """
         from quant.experiment.splits import purged_embargo_split
 
@@ -160,7 +173,13 @@ class VectorEngine:
         pieces: list[pd.Series] = []
         weight_pieces: list[pd.DataFrame] = []
         return_pieces: list[pd.DataFrame] = []
-        rets = session_returns(close) if self.session_aware else close.pct_change(fill_method=None)
+        # Gap-aware (ffill) so a held position books the resumption gap; dense panels
+        # are byte-identical (ffill is a no-op without NaNs).
+        rets = (
+            session_returns(close)
+            if self.session_aware
+            else close.ffill().pct_change(fill_method=None)
+        )
         for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
             win = {k: v.loc[: test.max()] for k, v in bundle.items()}
             w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)

@@ -105,3 +105,53 @@ def test_custom_engine_is_dispatched(tmp_path) -> None:  # type: ignore[no-untyp
     )
     assert injected.sharpe != default.sharpe
     assert injected.detail["trades"]["n_trades"] == 0.0
+
+
+def test_oos_returns_books_resumption_gap_for_held_position() -> None:
+    """研究闸同样不许吞复牌跳空:持仓穿越 NaN 窗,复牌 bar 的 gap 必须入账。
+
+    (差分台在 .run 抓到并修掉的同型缺陷:pct_change 跨 NaN 产 NaN,
+    (w*rets).sum 跳过 NaN => 持仓的 -10% 复牌亏损凭空消失。)"""
+    n = 40
+    idx = pd.date_range("2020-01-01", periods=n, freq="B", tz="UTC")
+    a = pd.Series(100.0, index=idx)
+    a.iloc[18:22] = np.nan  # 停牌窗
+    a.iloc[22:] = 90.0  # 复牌 -10%
+    close = pd.DataFrame({"A": a, "B": pd.Series(100.0, index=idx)})
+
+    def hold_a(bundle):  # type: ignore[no-untyped-def]
+        c = bundle["close"]
+        w = pd.DataFrame(0.0, index=c.index, columns=c.columns)
+        w["A"] = 1.0
+        return w
+
+    oos, _w, _r = VectorEngine().oos_returns(
+        hold_a, {"close": close}, n_folds=2, embargo=0, fee=0.0
+    )
+    total = float((1.0 + oos).prod() - 1.0)
+    np.testing.assert_allclose(total, -0.10, atol=1e-9)
+
+
+def test_oos_returns_index_exit_still_charges_exit_fee() -> None:
+    """PIT 退出(价格永久 NaN、信号归零)≠ 停牌:退出成交照常收费——
+    panel 上的 NaN 不一定是不可交易,不许把退出费吞掉。"""
+    n = 40
+    idx = pd.date_range("2020-01-01", periods=n, freq="B", tz="UTC")
+    a = pd.Series(100.0, index=idx)
+    a.iloc[30:] = np.nan  # 永久退出
+    close = pd.DataFrame({"A": a, "B": pd.Series(100.0, index=idx)})
+
+    def exit_with_mask(bundle):  # type: ignore[no-untyped-def]
+        c = bundle["close"]
+        w = pd.DataFrame(0.0, index=c.index, columns=c.columns)
+        w["A"] = c["A"].notna().astype(float)  # 在市=1,退出=0
+        return w
+
+    fee = 100.0 / 1e4
+    oos, _w, _r = VectorEngine().oos_returns(
+        exit_with_mask, {"close": close}, n_folds=2, embargo=0, fee=fee
+    )
+    total = float((1.0 + oos).prod() - 1.0)
+    # 价格恒定无 PnL;每折 test 窗首行 diff→NaN→0 = 建仓费按既有约定免掉,
+    # 所以唯一的费就是退出费 —— 它必须在(panel 的 NaN ≠ 不可交易,退出成交要收费)
+    np.testing.assert_allclose(total, -fee, rtol=1e-9)

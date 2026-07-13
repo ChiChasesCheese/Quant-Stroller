@@ -31,8 +31,12 @@
   bar 得 NaN→`fillna(0)`,把 −6.4% 复牌跳空**静默吞掉**(持仓穿停牌假装没亏——正是会放行假 alpha 的静默偏袒);
   ②停牌 bar 不可成交却照收翻仓费。修复(TDD 先红):停牌期冻结持仓权重(不成交不收费)+ 复牌 bar 记自最后可
   交易 close 的完整 gap。修后差分 **6/6 一致**(halt gap 0.47→5.4e-4)。收据 `research/shadow_differential_compare.json`,
-  图 `research/shadow_differential_result.html`。**follow-up(新票)**:`oos_returns` 研究闸路径对 NaN panel
-  可能有同型缺陷(`(w*rets).sum` 跳过 NaN ⇒ 复牌 gap 同样被吞),但改研究闸动 ledger 复现性,须独立票单独验证。
+  图 `research/shadow_differential_result.html`。**研究闸同型缺陷同轮修复(用户裁定直接修)**:`oos_returns`
+  确认同病(合成 NaN panel 红测试:持仓穿 NaN 窗的 −10% 复牌 gap 被 `(w*rets).sum` 跳 NaN 吞掉)。修法 =
+  gap-aware returns(`ffill().pct_change()`,复牌 bar 记自最后有效 close 的完整 gap;稠密 panel 逐位不变);
+  **权重执行语义刻意不动**——panel 上 NaN 可能是 PIT 指数退出(仍可交易,退出成交与费必须保留),不搬单标的
+  `run` 的停牌冻结,守卫测试钉死退出费仍收。`session_returns` 同步 gap-aware。**ledger 复现性证据**:golden e2e
+  9 路标 digest 逐位不变、全量 1517 passed(2 失败均为本地缺 prefect 的环境噪声)、差分仍 6/6。
 - **vectorbt 边界(精确版,实测)**:`from_orders` API 与我们调用兼容(0.x→1.x 无需改)。**关键**:在
   repo 的 pandas pin 下,`uv.lock` 把 `[vectorbt]` extra 解析为 **vectorbt 1.0.0 + pandas 2.3.3**(numpy
   2.4.6/numba 0.66)——**主 env 可装**,`uv sync --extra vectorbt` 干净、差分与主 suite 同 pandas。"pandas 3
