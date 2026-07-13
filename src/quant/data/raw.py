@@ -33,6 +33,8 @@ from typing import Literal
 import pandas as pd
 from loguru import logger
 
+from quant.core.clock import to_utc
+
 RAW_ROOT_ENV = "QUANT_RAW_ROOT"
 _DEFAULT_ROOT = "~/workspace/zc/data_lake"
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -75,8 +77,8 @@ def raw_bars(
     *,
     root: Path | str | None = None,
     basis: Literal["adjusted", "raw"] = "adjusted",
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
 ) -> pd.DataFrame:
     """Canonical bars for one instrument from the raw (empty frame if not archived)."""
     eod = raw_root(root) / "raw" / "eodhd" / "eod" / exchange
@@ -106,9 +108,9 @@ def raw_bars(
     out["volume"] = pd.to_numeric(raw["volume"], errors="coerce").astype("float64")
     out = out.dropna(subset=["close"]).drop_duplicates(subset=["ts"]).sort_values("ts")
     if start is not None:
-        out = out[out["ts"] >= pd.Timestamp(start, tz="UTC" if start.tzinfo is None else None)]
+        out = out[out["ts"] >= to_utc(start)]
     if end is not None:
-        out = out[out["ts"] <= pd.Timestamp(end, tz="UTC" if end.tzinfo is None else None)]
+        out = out[out["ts"] <= to_utc(end)]
     return out[_COLS].reset_index(drop=True)
 
 

@@ -11,6 +11,39 @@
 
 ---
 
+## 2026-07-12 · **Release 0.2** —— 数据平台化里程碑 + 真数据体检轮 + 期货新策略轮
+
+`pyproject` 版本 0.1.0 → **0.2.0**(tag `v0.2.0`)。0.2 的主线是**数据平台化**:raw→bars→panel
+更名与 fornax 唯一源(#208)、跨资产 panel loaders(#209)、声明式数据契约治理层(#210)、
+dbt-duckdb warehouse 切片(#213,ADR-0003)。本 release PR 收尾三件事:
+
+**修复(真数据体检轮抓到的,全部 TDD 钉住)**
+
+- **tz 归一 bug 家族(3 处收敛为 `quant.core.clock.to_utc`)**:`load_macro`/`macro_panel` 对 committed store 传字符串日期直接 TypeError(合成测试全绿、真数据一调就挂);`raw_bars` 字符串窗口 AttributeError;`CNStockSource.fetch_bars` naive datetime TypeError。所有 source 的窗口过滤共享一个归一 seam。
+- **`ohlcv_panels("fx.spot"/"crypto.spot")` 不传 codes 改为 fail-loud ValueError**——此前 `codes or []` 静默返回空面板(fornax 实测 (0,0) 无任何告警),静默空比炸更危险。
+- **`cn_futures_panel` 报价改制断点清洗**(`_truncate_at_discontinuity`):FB 纤维板 2019-12-03 大商所改交易单位,连续序列 96.5→1412.58(+1364%)——data_quality 闸真抓到的;带单位断点的"连续"序列只保留当前计价制度段。carry 注释同步修正(公式正值=contango,非 backwardation)。
+- **契约 validator 补钉**:freshness 对全不可解析日期改 WARN(此前 NaT lag 静默 OK);多文件采样跳过 coverage_start / 非日期 start 容错 / DatetimeIndex 识别三处实跑修复补回归测试。
+- **#208 遗留文档误导**:`ingest.py` docstring 的 builder key `lake`→`raw`;`polymarket_archive.py` 的 `QUANT_LAKE_ROOT`→`QUANT_RAW_ROOT`。
+
+**变更**
+
+- changelog 自修复:恢复被 rebase 吞掉的 F3 spanning 条目标题;补上 #210(数据契约)与 #213(warehouse)两条漏登条目。
+- 真数据体检轮结果:契约现实对账 **17 OK / 1 WARN / 0 FAIL**(18/23 抽样);crossasset 6 loader、macro 12 序列、bars/panel 各入口、warehouse dbt(真 jqdata 3 股 + 15 个真实除息日,`tr_index` 与 pandas 复算差 2.2e-16)全部真数据过。
+- 期货新策略轮(cn_fut_carry / cn_fut_xsmom / cn_fut_carrymom,均严格闸 REJECT,carry 为边缘 lead)判决入 [研究总账](research-log.md),二轮立项见 `research/backlog/strategy-research.md`。
+
+## 2026-07-12 · 嵌入式数据平台切片:dbt-duckdb warehouse(ADR-0003)
+
+**新增**
+
+- **`warehouse/` 独立 uv 项目**(自带 `pyproject.toml`+`uv.lock`+`.python-version`,dbt-duckdb **不入主 env**——dbt-core 会连带 bump mypy/protobuf 等共享工具链,放主 extra 曾静默升级根锁文件、打挂无关的 strict mypy):`raw parquet → stg_cn_price(清洗:去停牌 + pre_close 真收益)→ bars_cn(total-return 指数)` 声明式 SQL 物化进 DuckDB,**生产=测试同一引擎**(测试的"DB 依赖"就是临时 `.duckdb` 文件,零外部服务)。CI 隔离 job(`working-directory: warehouse` + 固定 3.11)端到端跑 dbt build + schema 测试。决策记录 [ADR-0003](adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md)(DuckDB 仓库/一次性编排不常驻/封印快照);后续阶段 = 封印快照 `seal/current/rollback` + `quant pipeline run` 单入口。
+
+## 2026-07-12 · 声明式数据契约 + catalog + 现实对账体检(数据治理层)
+
+**新增**
+
+- **`quant.data.contract`** + `config/data_contracts/*.yaml`(23 份契约:jqdata 12/crossasset 6/eodhd 4/akshare 1 + `_TEMPLATE`):每个数据集一处声明 schema/grain/覆盖/新鲜度 SLA/复权/PIT/典型翻车方式,agent 一读即知数据前提;`load_catalog` 去模板+查重,`validate_contract` 用现实抽样对账声明(复用 `quality.py` 的 Check/Severity 词汇)。详见[数据治理深度页](deep/data-governance.md)。
+- **`quant data-contracts`** CLI(目录 / `--json` / `--id` 详情,全离线)+ `scripts/data_contract_scan.py`(fornax 现实对账 → `research/data_status.md`;首扫 18/23 抽样,17 OK / 1 WARN / 0 FAIL,并当场抓修 5 处契约与采样错误)。
+
 ## 2026-07-12 · 数据段更名 raw → bars → panel（"lake"/L0-L2 退场）+ fornax 唯一源 + vendor 分派
 
 这是下面跨资产 loaders / 数据治理层的地基改动(它们已按新命名建)。
@@ -43,6 +76,8 @@
   **北向资金**:装 akshare 拉到市场级北向净流史(2706 天,2014-11→2026-07,落 raw 后端 `data_lake/raw/northbound`);
   个股持股 panel 待修 akshare 版本函数 + 长 scrape。**缺口**(见 backlog data):美股基本面(EODHD 需升档)、
   分析师预期、期权 IV 曲面深度、EODHD news/sentiment(t3 排预算后未跑)、DeFi 链上。
+
+## 2026-07-12 · F3 时序 spanning 回归(Fama-French 镜头)——横截面归因的诚实补充
 
 **新增**
 

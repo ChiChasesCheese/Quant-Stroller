@@ -95,3 +95,20 @@ def test_unknown_market_rejected() -> None:
         ohlcv_panels(
             "bogus.thing", datetime(2020, 1, 1, tzinfo=UTC), datetime(2021, 1, 1, tzinfo=UTC)
         )
+
+
+def test_fx_crypto_without_codes_fails_loud() -> None:
+    """fx.spot/crypto.spot 不传 codes 必须 ValueError,不许静默返回空面板。
+
+    回归钉:此前 ``codes or []`` 把 None 变空篮子,真数据主机上一路空到调用方
+    (fornax 实测 (0,0) 无任何告警)——静默空比炸更危险。
+    """
+    from datetime import UTC, datetime
+
+    import pytest
+
+    from quant.data.panel import ohlcv_panels
+
+    for market in ("fx.spot", "crypto.spot"):
+        with pytest.raises(ValueError, match="codes"):
+            ohlcv_panels(market, datetime(2020, 1, 1, tzinfo=UTC), datetime(2021, 1, 1, tzinfo=UTC))

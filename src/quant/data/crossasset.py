@@ -53,6 +53,22 @@ def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
 
 
 # ---------------- 中国期货 ----------------
+def _truncate_at_discontinuity(panel: pd.DataFrame, *, max_abs_return: float = 1.0) -> pd.DataFrame:
+    """报价改制清洗:单日 |ret|>max_abs_return 的断点前历史置 NaN(只留最后断点后的段)。
+
+    连续合约里 >100% 的单日跳变不是行情,是**计价单位改制**(真实案例:FB 纤维板
+    2019-12-03,96.5 → 1412.58,大商所改交易单位)——改制前后是两条不同计价序列,
+    直接 pct_change 会产出一根不可能收益、喂坏 data_quality 闸。原则:带单位断点的
+    "连续"序列 = 两条序列,只有当前计价制度的段可用。"""
+    rets = panel.pct_change(fill_method=None)
+    out = panel.copy()
+    for col in panel.columns:
+        bad = rets.index[rets[col].abs() > max_abs_return]
+        if len(bad):
+            out.loc[out.index < bad[-1], col] = float("nan")
+    return out
+
+
 def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
     """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。"""
     root = f"{DS}/cn_futures/continuous"
@@ -72,16 +88,19 @@ def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[
             idxs[prod] = d.set_index("date")["close"]
     close = pd.DataFrame(fronts).sort_index()
     close = close.loc[close.index >= since].dropna(thresh=int(0.3 * len(close)), axis=1)
+    close = _truncate_at_discontinuity(close)
 
     def g(src: dict[str, pd.Series]) -> pd.DataFrame:
         return pd.DataFrame(src).reindex(index=close.index, columns=close.columns)
 
     idxp = g(idxs)
+    valid = close.notna()
     return {
         "close": close,
-        "volume": g(vols),
-        "open_interest": g(ois),
-        "carry": (idxp - close) / close,  # backwardation>0
+        "volume": g(vols).where(valid),
+        "open_interest": g(ois).where(valid),
+        # contango>0(指数/远端均价高于主力);经典 carry 溢价 = 做多负值(backwardation)
+        "carry": ((idxp - close) / close).where(valid),
     }
 
 

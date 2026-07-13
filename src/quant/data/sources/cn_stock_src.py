@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from quant.core.clock import to_utc
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 
@@ -77,7 +78,7 @@ class CNStockSource(DataSource):
                 "volume": df["volume"] if "volume" in df.columns else 0.0,
             }
         )
-        mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
+        mask = (out["ts"] >= to_utc(start)) & (out["ts"] <= to_utc(end))
         return out.loc[mask, _COLUMNS].reset_index(drop=True)
 
 

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from quant.data import crossasset
 
@@ -59,3 +60,29 @@ def test_module_exposes_six_loaders() -> None:
         "crypto_panel",
     ):
         assert callable(getattr(crossasset, fn))
+
+
+def test_truncate_at_discontinuity_drops_pre_respec_history() -> None:
+    """报价单位改制(单日 |ret|>100% 断点)的品种只保留最后断点之后的段。
+
+    真实案例:FB(纤维板)2019-12-03 报价从 96.5 跳到 1412.58(+1364%,大商所改
+    交易单位)——改制前的历史是另一条计价序列,直接 pct_change 会喂给闸门一根
+    不可能收益。干净列必须原样保留。
+    """
+    from quant.data.crossasset import _truncate_at_discontinuity
+
+    idx = pd.date_range("2019-11-28", periods=6, freq="B", tz="UTC")
+    panel = pd.DataFrame(
+        {
+            "FB": [96.75, 96.5, 1412.58, 1373.68, 1380.0, 1390.0],
+            "OK": [100.0, 101.0, 102.0, 101.5, 103.0, 104.0],
+        },
+        index=idx,
+    )
+    out = _truncate_at_discontinuity(panel)
+    assert out["OK"].notna().all()  # 干净列不动
+    assert out["FB"].iloc[:2].isna().all()  # 改制前 NaN
+    assert out["FB"].iloc[2:].notna().all()  # 改制后保留
+    rets = out.pct_change(fill_method=None)
+    assert not (rets.abs() > 1.0).to_numpy().any()  # 不再有不可能收益
+    assert np.isclose(out["FB"].iloc[2], 1412.58)

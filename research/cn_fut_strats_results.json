@@ -1,0 +1,26 @@
+{
+ "cnfutcarry05": {
+  "family": "cn_fut_carry",
+  "fee_bps": 5.0,
+  "verdict": "REJECT",
+  "max_dd": -0.062078684922614924
+ },
+ "cnfutcarry10": {
+  "family": "cn_fut_carry",
+  "fee_bps": 10.0,
+  "verdict": "REJECT",
+  "max_dd": -0.06365043268369852
+ },
+ "cnfutxsmom05": {
+  "family": "cn_fut_xsmom",
+  "fee_bps": 5.0,
+  "verdict": "REJECT",
+  "max_dd": -0.2850054256621345
+ },
+ "cnfutblend05": {
+  "family": "cn_fut_carrymom",
+  "fee_bps": 5.0,
+  "verdict": "REJECT",
+  "max_dd": -0.11606815846035923
+ }
+}
