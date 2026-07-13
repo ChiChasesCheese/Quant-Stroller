@@ -44,6 +44,7 @@ def _cell(v: object, limit: int = 90) -> str:
 # 且深链(比如从别处指向某个模块)只能落到页面中部一个 slugify 未必稳定的锚点;拆成
 # 独立 nav 条目后既能直接分享/收藏某个模块的 URL,也不需要处理去重锚点。
 _BACKLOG_MODULE_ORDER = (
+    "PRIORITIES",
     "strategy-research",
     "deployment",
     "risk",
@@ -57,6 +58,7 @@ _BACKLOG_MODULE_ORDER = (
 _BACKLOG_TITLES = {
     "index": "总览 + 关键教训",
     "module-index": "模块索引(去哪找什么)",
+    "PRIORITIES": "优先级队列(P0-P3,agent-ready)",
     "strategy-research": "策略研究选题",
     "deployment": "部署线工程",
     "risk": "风险层工程",
