@@ -214,6 +214,34 @@ class Budget:
             self._since_calibration = 0
 
 
+def _assert_dates_naive(df: pd.DataFrame, context: str) -> None:
+    """Write-end tz-contract enforcement (qs-eeg): the EOD/event zones declare
+    ``timezone: naive (exchange date)`` — a ``date`` column carrying a tz offset
+    means the vendor drifted; fail loud instead of silently baking it into raw."""
+    if "date" not in df.columns or df.empty:
+        return
+    as_str = df["date"].astype(str)
+    tainted = as_str.str.contains(r"[+]\d{2}:?\d{2}|Z$", regex=True, na=False)
+    if bool(tainted.any()):
+        example = as_str[tainted].iloc[0]
+        raise ValueError(
+            f"{context}: `date` values carry a timezone offset (e.g. {example!r}) but the "
+            "contract declares naive exchange dates — vendor drift, refusing to write raw."
+        )
+
+
+def _intraday_ts_col(df: pd.DataFrame, sym: str) -> str:
+    """The intraday contract is ``timezone: UTC (via timestamp)`` — the integer unix
+    ``timestamp`` column IS the timezone carrier. No silent fallback to another column."""
+    if "timestamp" not in df.columns or df["timestamp"].dtype.kind not in "iu":
+        raise ValueError(
+            f"intraday {sym}: no integer unix `timestamp` column (got "
+            f"{list(df.columns)[:6]}) — the contract carries UTC via that column, "
+            "refusing to write raw."
+        )
+    return "timestamp"
+
+
 def log(msg: str) -> None:
     print(f"[{datetime.now(tz=UTC).isoformat(timespec='seconds')}] {msg}", flush=True)
 
@@ -334,6 +362,7 @@ class Archiver:
     def _rows_to_parquet(self, rows: list[dict[str, Any]], path: Path) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         df = pd.DataFrame(rows)  # vendor columns verbatim — this is the L0 contract
+        _assert_dates_naive(df, str(path))
         df.to_parquet(path, index=False)
         return len(df)
 
@@ -441,7 +470,7 @@ class Archiver:
         df = pd.concat(frames, ignore_index=True)
         if path.exists():  # forward accumulation: merge with what previous runs banked
             df = pd.concat([pd.read_parquet(path), df], ignore_index=True)
-        ts_col = "timestamp" if "timestamp" in df.columns else df.columns[0]
+        ts_col = _intraday_ts_col(df, sym)
         df = df.drop_duplicates(subset=[ts_col]).sort_values(ts_col)
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path, index=False)
@@ -479,6 +508,7 @@ class Archiver:
             .drop_duplicates(subset=["date"], keep="last")
             .sort_values("date")
         )
+        _assert_dates_naive(merged, str(path))
         merged.to_parquet(path, index=False)
         return int((fresh["date"] > last).sum()), "incremental"
 
