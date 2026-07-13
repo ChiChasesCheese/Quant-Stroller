@@ -14,7 +14,7 @@ Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pandas as pd
@@ -22,6 +22,7 @@ import requests
 from loguru import logger
 
 from quant.config import settings
+from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 
@@ -61,6 +62,11 @@ class EODHDIntradaySource(DataSource):
     ) -> pd.DataFrame:
         if not self.supports(symbol):
             raise ValueError(f"{self.name} does not support {symbol.market_full}")
+        # intraday contract (qs-eeg): minute-grain naive timestamps are ambiguous —
+        # refuse them up front (before the key short-circuit) instead of silently
+        # assuming UTC in _epoch.
+        require_tz_aware(start, context=f"{self.name}.fetch_bars({symbol}) start")
+        require_tz_aware(end, context=f"{self.name}.fetch_bars({symbol}) end")
         interval = _TF_MAP.get(timeframe)
         if interval is None:
             raise ValueError(f"Unsupported intraday timeframe: {timeframe}")
@@ -126,8 +132,7 @@ def _parse(rows: list[dict[str, Any]]) -> pd.DataFrame:
 
 
 def _epoch(dt: datetime) -> int:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=UTC)
+    # fetch_bars already rejected naive datetimes — no silent UTC assumption here
     return int(dt.timestamp())
 
 
