@@ -118,6 +118,99 @@ def _gen_backlog_pages() -> dict[str, str]:
     return pages
 
 
+# ------------------------------------------------------------------ tickets(beads 镜像)
+
+_TICKETS_STATUS_ORDER = ("in_progress", "blocked", "open", "closed")
+_TICKETS_PRIO = {0: "P0", 1: "P1", 2: "P2", 3: "P3", 4: "P4"}
+
+
+def _tickets_git_date(path: Path) -> str:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["git", "log", "-1", "--format=%cs", "--", str(path)],
+            capture_output=True,
+            text=True,
+            cwd=_ROOT,
+            check=True,
+        ).stdout.strip()
+        return out or "未知"
+    except Exception:
+        return "未知"
+
+
+def _gen_tickets() -> str:
+    path = _ROOT / "research" / "backlog" / "tickets.jsonl"
+    lines = [
+        "# 票据看板快照(自动)\n",
+        "> ⚙️ **自动纳入页**:构建时渲染自 committed 审计镜像 `research/backlog/tickets.jsonl`",
+        "> (session 收工纪律随手 `bd export` 刷新,见 CLAUDE.md「Backlog 票据系统」)。",
+        "> **实时事实源是 `bd ready`** —— 本页是文档站上的只读快照,新鲜度以镜像提交日为准;",
+        "> 本地看板:仓库目录 `npx beads-ui start`。\n",
+    ]
+    if not path.exists():
+        lines.append(
+            "(尚无镜像 —— 任一装了 bd 的 session 跑 `bd export > research/backlog/tickets.jsonl`。)"
+        )
+        return "\n".join(lines)
+    rows = [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    by_id = {r["id"]: r for r in rows}
+
+    def _is_blocked(r: dict[str, Any]) -> bool:
+        return any(
+            by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
+            for d in r.get("dependencies", [])
+            if d.get("type") == "blocks"
+        )
+
+    open_rows = [r for r in rows if r.get("status") != "closed"]
+    wip = [r for r in open_rows if r.get("status") == "in_progress"]
+    blocked = [r for r in open_rows if r.get("status") != "in_progress" and _is_blocked(r)]
+    ready = [r for r in open_rows if r not in wip and r not in blocked]
+    closed = sorted(
+        (r for r in rows if r.get("status") == "closed"),
+        key=lambda r: str(r.get("updated_at", "")),
+        reverse=True,
+    )
+    lines.append(
+        f"镜像提交日:**{_tickets_git_date(path)}** · 开放 **{len(open_rows)}**"
+        f"(ready {len(ready)} / in-progress {len(wip)} / blocked {len(blocked)})"
+        f" · 已关 {len(closed)}\n"
+    )
+
+    def _table(title: str, subset: list[dict[str, Any]], extra: str = "") -> None:
+        if not subset:
+            return
+        lines.append(f"## {title}\n")
+        lines.append("| 票 | 标题 | 级 | 认领 | 模块 |")
+        lines.append("|---|---|---|---|---|")
+        for r in sorted(subset, key=lambda r: (int(r.get("priority", 9)), str(r.get("id")))):
+            labels = ",".join(
+                lb.removeprefix("module:") for lb in r.get("labels", []) if lb.startswith("module:")
+            )
+            dep = ""
+            if extra == "deps":
+                parents = [
+                    d.get("depends_on_id")
+                    for d in r.get("dependencies", [])
+                    if d.get("type") == "blocks"
+                ]
+                dep = f" ← {'、'.join(str(x) for x in parents)}" if parents else ""
+            lines.append(
+                f"| `{r['id']}` | {_cell(r.get('title'), 60)}{dep} "
+                f"| {_TICKETS_PRIO.get(int(r.get('priority', 9)), '—')} "
+                f"| {_cell(r.get('assignee') or '—', 16)} | {_cell(labels or '—', 24)} |"
+            )
+        lines.append("")
+
+    _table("进行中(claimed)", wip)
+    _table("Ready(无阻塞可认领)", ready)
+    _table("Blocked(等依赖)", blocked, extra="deps")
+    _table("最近关闭(最新 10)", closed[:10])
+    return "\n".join(lines)
+
+
 # ------------------------------------------------------------------ insights
 
 
@@ -237,7 +330,8 @@ def _gen_catalog() -> str:
 
 def on_config(config: Any) -> Any:
     backlog_nav = [
-        {_BACKLOG_TITLES[name]: f"live/backlog/{name}.md"} for name in _BACKLOG_NAV_ORDER
+        {"票据看板快照(自动)": "live/backlog/tickets.md"},
+        *({_BACKLOG_TITLES[name]: f"live/backlog/{name}.md"} for name in _BACKLOG_NAV_ORDER),
     ]
     section = {
         _SECTION: [
@@ -254,6 +348,7 @@ def on_config(config: Any) -> Any:
 def on_files(files: Any, config: Any) -> Any:
     files.append(File.generated(config, _FLAT_PAGES["因子目录快照"], content=_gen_catalog()))
     files.append(File.generated(config, _FLAT_PAGES["Scout 洞见流"], content=_gen_insights()))
+    files.append(File.generated(config, "live/backlog/tickets.md", content=_gen_tickets()))
     for name, body in _gen_backlog_pages().items():
         files.append(File.generated(config, f"live/backlog/{name}.md", content=body))
     return files

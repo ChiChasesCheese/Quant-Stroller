@@ -7,12 +7,12 @@
 - **里程碑**:`v0.2.0`(2026-07-12)——数据段更名 raw/bars/panel(ADR-0002)、数据契约
   + catalog + 现实对账体检(#210)、fornax 跨资产 loaders(#209)、ADR-0003 warehouse
   dbt-duckdb 薄切片(#213)。
-- **open PR 7 个**:#214 shadow 差分测试台(draft)、#211 warehouse ADR-0003(与已合入的
-  #213 同题,待收敛)、#204 基线篮子扩容 90→PIT 全集(draft)、#187 可部署市场中性 PEAD
-  (in-flight,claimed 了 PEAD lead)、#197/#177/#168 三个策略 REJECT draft(分支即档案,
-  按卫生三条应关)。
-- **票据系统**:开放票 2026-07-13 起在 beads(`bd ready --json` 挑活、`--claim` 认领;
-  CLAUDE.md「Backlog 票据系统」);`research/backlog/PRIORITIES.md` 退役为迁移基线快照。
+- **open PR 3 个**(2026-07-13 卫生清理后:#197/#177/#168 REJECT draft 已关、#211 关
+  superseded by #213):#214 shadow 差分测试台(draft)、#204 基线篮子扩容(draft,claimed
+  票 qs-ccn)、#187 可部署市场中性 PEAD(in-flight,claimed 票 qs-n02)。
+- **票据系统(#219)**:开放票 2026-07-13 起在 beads(`bd ready --json` 挑活、`--claim`
+  认领;CLAUDE.md「Backlog 票据系统」);文档站有自动渲染的「票据看板快照」页;
+  `research/backlog/PRIORITIES.md` 退役为迁移基线快照。
 
 ## 历史:v0.1.0 fresh start(2026-07-04)清理做了什么
 
