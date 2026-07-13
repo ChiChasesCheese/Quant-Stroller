@@ -1,0 +1,75 @@
+# Agent 自动接票开发(beads 工作流)
+
+> 一句话:**把下面的提示词发给 Claude Code(或设成 routine),agent 就会自己从 beads 挑票、
+> 认领、TDD 开发、过 CI、合并、关票**。全部纪律已固化在 CLAUDE.md「Backlog 票据系统」与
+> 「多 agent 协作纪律」,本页只是操作入口 + 提示词模板。
+
+## 单票生命周期(agent 执行的标准回路)
+
+```bash
+git fetch && gh pr list                    # ① 在飞检查(防撞车)
+bd ready --json                            # ② 挑票:无阻塞、无人认领,P0 在前
+bd show qs-xxx                             # ③ 读 AC + 叙事锚点(→ research/backlog/<模块>.md)
+bd update qs-xxx --claim                   # ④ 认领(带 lease,session 死亡自动过期)
+# ⑤ EnterWorktree 隔离 → TDD 垂直切片(每个行为先红后绿)
+uv run pytest && uv run mypy src && uv run ruff check .   # ⑥ 全绿(docs 票另加 mkdocs strict)
+# ⑦ PR → CI 全绿 → squash merge(agent 只合自己的 PR)
+bd close qs-xxx --reason "一行结果"        # ⑧ 关票(研究票:数字进 ledger,这里只写摘要)
+bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同步(随 PR 或数据区直推)
+```
+
+## 提示词模板(直接复制)
+
+**A. 手动单票**(最常用;开一个 Claude Code 会话或 background job):
+
+> 从 bd 接一张票开发:`bd ready --json` 挑最高优先级(或直接做 qs-xxx),按 CLAUDE.md
+> 「Backlog 票据系统」纪律走完整生命周期——claim → 隔离 worktree → TDD → 全量验证 →
+> PR → CI 绿后 squash 合并 → close + 镜像 + dolt push。研究票(type:research)判决必须
+> 经 run_experiment 过闸、数字落 ledger。
+
+**B. 并行 fan-out**(多票同时;前提=文件域不相交):
+
+> `bd ready --json` 列出可拿的票,按 module label 分组挑 N 张**文件域不相交**的
+> (先声明每张要碰哪些文件,重叠即剔除),每张一个 background job + 隔离 worktree,
+> 各自走 A 的完整生命周期。全部 PR 合并后汇总报告。
+
+**C. 常驻循环**(无人值守;本地 Mac 跑,bd 在 PATH):
+
+> /loop 4h 从 bd 接一张 ready 票开发,按 A 模板走完;若 ready 为空或全被
+> claim/blocked,报告一行后本轮结束。
+
+也可仿照既有 12h research routine 建 cloud routine——但**云端 bd 可达性未判**
+(票 `qs-24t`),判定前云 session 只读 `research/backlog/tickets.jsonl` 镜像、
+写操作(claim/close)留给本地 session 代理。
+
+## Agent 挑票规则(嵌进提示词或让 agent 自省)
+
+| 规则 | 说明 |
+|---|---|
+| P0 > P1 > P2 | `bd ready` 已按优先级排;同级挑 AC 最清晰的 |
+| type 决定验收轨 | `type:eng` = 测试/CI 绿即完成;`type:research` = 必须 run_experiment 过闸 + ledger 落判决(REJECT 也是合法完成) |
+| 数据依赖先自检 | 票面写 fornax 的,先确认 `ssh chi-chenheng` 可达;写 EODHD 的,确认 `.env` key |
+| claimed/blocked 不碰 | assignee 非空或有未闭依赖的票跳过;**claim 停滞 >2 周可接管**(lease 语义,接管前 `bd show` 看审计轨迹) |
+| 干活中发现新问题 | `bd create --deps discovered-from:<当前票>`,不要塞进当前 PR |
+| 一票一 PR | 票拆得够小("one task = one context window = one PR");大票先拆子票再动手 |
+
+## 监工三入口
+
+1. **本地实时看板**:仓库目录 `npx beads-ui start` → `http://127.0.0.1:3000`(Board 视图:Blocked/Ready/In Progress/Closed)
+2. **文档站快照**:「研究实况 → Backlog → 票据看板快照(自动)」(渲染自 committed 镜像,新鲜度=镜像提交日)
+3. **命令行**:`bd list`(全量)/ `bd ready`(可拿)/ `bd show <id>`(单票审计轨迹)
+
+## 环境边界(现状,2026-07-13)
+
+| 环境 | bd 可用性 | 用法 |
+|---|---|---|
+| 本地 Mac | ✅(brew,库在主仓根 `.beads/`,全 worktree 共享) | 全功能:挑/认领/关/同步 |
+| fornax | 待实测(票 `qs-g2y`;装用户空间,无 sudo) | 判定前:fornax 上跑的研究,票的 claim/close 由本地 session 代办 |
+| 云 session | 待实测(票 `qs-24t`;GitHub 代理对 `refs/dolt/data` 态度未知) | 判定前:只读 tickets.jsonl 镜像 |
+
+## 三库边界(改哪里,别搞混)
+
+**bd** = 开放状态/认领/依赖(唯一);**ledger** = 判决数字(run_experiment 落账);
+**`research/backlog/*.md`** = 长叙事档案(判决叙事、机制讨论;禁增 `- [ ]`)。
+单向指针:ticket → md 锚点、ticket 的 `family:` label → ledger family。
+术语规范:`CONTEXT.md`「工作流」(ticket/claim/ready)。

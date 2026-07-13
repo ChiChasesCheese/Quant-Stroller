@@ -60,6 +60,7 @@ nav:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
+      - Agent 自动接票开发: guides/agent-ticket-workflow.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
       - 验证方法论: reference/validation-methodology.md
