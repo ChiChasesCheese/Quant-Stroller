@@ -82,3 +82,26 @@ UTC 声明配 America/New_York 样本)必被抓出。
 - 新旧对比(管线改动票):合法输入(现有全部测试样本)下新旧路径行为逐位一致 —— 由现有
   1500+ 测试全绿背书;行为差异**只**出现在违约输入上(旧 = 静默本地化/静默回退,新 = fail-loud),
   差异逐条列在 PR 正文,这正是票据要的行为变化。
+
+## 评审修订(fresh-context 8 角度评审后,同 PR 落地)
+
+正确性(评审实测验证于 pandas 2.3):
+
+1. **混合 offset 崩溃类**:`pd.to_datetime`(无 utc=True)对跨 DST 混合 offset 列返回 object
+   dtype,`.dt` 直接 AttributeError——contract/两 store 三处守卫会在合法输入上先崩。修复:
+   `clock.require_series_tz_aware`(列级共享 helper,全 aware 任意形态归一 UTC、naive fail-loud)
+   + contract 的 `_axis_tz`(dtype 级探测,mixed → FAIL verdict 而非异常)。
+2. **负偏移漏检**:`_assert_dates_naive` 正则原来只拦 `+HH:MM`/`Z`,漏 `-05:00`(美东 vendor
+   最可能的漂移形态);修为 dtype 快路径 + `[+-]\d{2}:?\d{2}$|[Zz]$`。
+3. **FixedOffset 误 FAIL**:`+08:00` 轴 vs 声明 `Asia/Shanghai` 字符串不等;修为 `_tz_matches`
+   按样本首尾 utcoffset 等价判定。
+4. **epoch 载体列反硬编码**:分钟级豁免从硬编码 `timestamp` 列改为解析声明的 `(via <col>)`
+   注记(`_via_column`)——声明是唯一出处。
+5. **archiver 爆炸半径**:契约断言只对 fresh vendor 帧生效(遗留 parquet 合并容忍,增量路径
+   不再 O(history) 重验已验数据);t1 tier 补 per-symbol `_fail` 记录(镜像 t0 先例),vendor
+   漂移不再击穿整个归档进程。
+6. **守卫旁路**:`IntradayStore.read_bars` 的 tz 守卫提到 `path.exists()` 早退与 parquet IO 之前
+   (契约不随本地缓存状态漂移);`MacroStore.write` 校验提到帧级(消除部分写窗口)。
+
+以上每条都有对应回归钉(test_contract / test_macro_store / test_intraday_store /
+test_archive_tz_contract)。

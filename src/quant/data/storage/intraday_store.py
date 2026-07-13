@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
-from quant.core.clock import require_tz_aware
+from quant.core.clock import require_series_tz_aware, require_tz_aware
 from quant.core.symbols import Symbol
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -50,17 +50,12 @@ class IntradayStore:
         path = self._path(symbol, timeframe)
         path.parent.mkdir(parents=True, exist_ok=True)
         incoming = df[_COLS].copy()
-        ts = pd.to_datetime(incoming["ts"])
-        if ts.dt.tz is None:
-            # write-end contract enforcement (qs-eeg): intraday bars persist tz-aware
-            # UTC; silently localizing naive minute stamps would bake an ambiguity
-            # (13:30 in *which* market?) into the store. Fail loud instead.
-            raise TypeError(
-                f"IntradayStore.write_bars({symbol}, {timeframe}): `ts` is tz-naive — the "
-                "intraday contract is tz-aware UTC. Produce timestamps with "
-                "pd.to_datetime(..., utc=True) at the source."
-            )
-        incoming["ts"] = ts.dt.tz_convert("UTC")
+        # write-end contract enforcement (qs-eeg): intraday bars persist tz-aware UTC;
+        # silently localizing naive minute stamps would bake an ambiguity (13:30 in
+        # *which* market?) into the store. Fail loud instead.
+        incoming["ts"] = require_series_tz_aware(
+            incoming["ts"], context=f"IntradayStore.write_bars({symbol}, {timeframe}) `ts`"
+        )
         if path.exists():
             combined = (
                 pd.concat([self._read_raw(path), incoming])
@@ -80,15 +75,19 @@ class IntradayStore:
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> pd.DataFrame:
+        # window guards run before any IO / existence check — the contract must not
+        # depend on whether a local cache file happens to exist.
+        if start is not None:
+            require_tz_aware(start, context=f"IntradayStore.read_bars({symbol}) start")
+        if end is not None:
+            require_tz_aware(end, context=f"IntradayStore.read_bars({symbol}) end")
         path = self._path(symbol, timeframe)
         if not path.exists():
             return pd.DataFrame(columns=_COLS)
         df = self._read_raw(path)
         if start is not None:
-            require_tz_aware(start, context=f"IntradayStore.read_bars({symbol}) start")
             df = df[df["ts"] >= start]
         if end is not None:
-            require_tz_aware(end, context=f"IntradayStore.read_bars({symbol}) end")
             df = df[df["ts"] <= end]
         return df[_COLS].sort_values("ts").reset_index(drop=True)
 

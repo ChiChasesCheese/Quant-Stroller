@@ -85,3 +85,36 @@ def test_write_rejects_naive_dates_fail_loud(tmp_path) -> None:  # type: ignore[
     )
     with pytest.raises(TypeError, match="tz-aware"):
         store.write(naive)
+
+
+def test_write_accepts_mixed_offset_aware_dates(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """合法输入回归钉(评审发现):跨 DST 的混合 offset 字符串全部 tz-aware,
+    必须照旧归一 UTC 落盘,不许在守卫里 AttributeError 崩掉。"""
+    store = MacroStore(root=tmp_path)
+    mixed = pd.DataFrame(
+        {
+            "series_id": ["VIX", "VIX"],
+            "date": ["2024-03-08 00:00:00-05:00", "2024-03-12 00:00:00-04:00"],
+            "value": [14.0, 15.0],
+        }
+    )
+    assert store.write(mixed) == 2
+    df = store.read(["VIX"])
+    assert df["date"].dt.tz is not None
+    assert len(df) == 2
+
+
+def test_write_naive_rejected_before_any_series_persists(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """帧级校验(评审发现):多 series 帧里任一 naive 违约 → 整帧拒绝,
+    不许先写完前面的 series 才炸(部分写窗口)。"""
+    store = MacroStore(root=tmp_path)
+    frame = pd.DataFrame(
+        {
+            "series_id": ["AAA", "ZZZ"],
+            "date": [pd.Timestamp("2024-06-03", tz="UTC"), pd.Timestamp("2024-06-03")],
+            "value": [1.0, 2.0],
+        }
+    )
+    with pytest.raises(TypeError, match="tz-aware"):
+        store.write(frame)
+    assert not (tmp_path / "AAA.csv").exists()
