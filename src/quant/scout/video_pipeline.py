@@ -94,14 +94,21 @@ def run_video_insights(
       幂等,origin=``auto:video``,与 arXiv/GitHub 洞见同一按日存储)。已入目录的
       历史绝不再落当日洞见文件——缺省 ``limit=None`` 全量重拉时,save_insights 的
       同日幂等挡不住「每个新日期文件被整段频道历史回灌」(qs-gg8,2026-07-12
-      实测 4126 条历史把 271 行文件灌到 37000+ 行),去重必须以目录为准。
+      实测 4126 条历史把 271 行文件灌到 37000+ 行),去重必须以目录为准。同理,
+      用 ``scout-video --channel X --sync key`` 收录新频道时,存量历史直接入目录、
+      **不**补进当日洞见文件;此后的新视频照常分档。
+    * **每频道即时 checkpoint**(与 :func:`~quant.scout.video_store.harvest_transcripts`
+      同哲学):digest+落盘跟在该频道 upsert 之后立刻做——目录是去重的事实来源且
+      每频道即时持久化,若洞见等全循环结束才写,中途崩溃(非 ScoutNetworkError)
+      后重跑会把先采频道的新视频当"已知"跳过,洞见永久丢失。
     """
     catalog = catalog or VideoCatalog()
     channels = channels if channels is not None else catalog_channels(catalog)
 
     blocked: list[str] = []
-    new_videos = 0
     fresh_items: list[VideoItem] = []  # 只收 upsert 的新增行,历史绝不下传 digest
+    tier_counts: dict[int, int] = {}
+    paths: list[Path] = []
     for key, ref in channels.items():
         try:
             videos = channel_videos_fn(ref, limit=limit)
@@ -110,20 +117,20 @@ def run_video_insights(
             blocked.append(key)
             continue
         new_items = catalog.upsert_videos(key, videos)
-        new_videos += len(new_items)
+        if not new_items:
+            continue
         fresh_items.extend(new_items)
-
-    insights = video_digest(date, fresh_items)
-    paths = save_insights(insights, root=insights_root)
-
-    tier_counts: dict[int, int] = {}
-    for ins in insights:
-        tier_counts[ins.tier] = tier_counts.get(ins.tier, 0) + 1
+        insights = video_digest(date, new_items)
+        for ins in insights:
+            tier_counts[ins.tier] = tier_counts.get(ins.tier, 0) + 1
+        for p in save_insights(insights, root=insights_root):
+            if p not in paths:
+                paths.append(p)
 
     return VideoInsightsReport(
         date=date,
         channels_synced=len(channels) - len(blocked),
-        new_videos=new_videos,
+        new_videos=len(fresh_items),
         blocked=blocked,
         tier_counts=tier_counts,
         insight_paths=paths,

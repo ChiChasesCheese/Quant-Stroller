@@ -72,13 +72,12 @@ class VideoCatalog:
         把这些行送去分档归档;把全量拉取结果原样下传会在缺省 ``limit=None``
         时逐日回灌整段频道历史(qs-gg8 膨胀事故)。
         """
-        known = set(self._df["video_id"])
+        known = set(self._df["video_id"])  # 本地副本,顺带吸收批内重复 video_id
         new_items: list[VideoItem] = []
-        seen_in_batch: set[str] = set()
         for v in videos:
-            if not v.video_id or v.video_id in known or v.video_id in seen_in_batch:
+            if not v.video_id or v.video_id in known:
                 continue
-            seen_in_batch.add(v.video_id)
+            known.add(v.video_id)
             new_items.append(v)
         rows = [
             {
