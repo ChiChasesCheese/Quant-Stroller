@@ -192,6 +192,70 @@ def _worst(checks: list[Check]) -> Severity:
     return Severity.OK
 
 
+def _tz_token(declared: str) -> str:
+    """First token of a contract's ``timezone`` declaration.
+
+    Declarations are human-annotated — ``"naive (exchange date)"`` → ``naive``,
+    ``"UTC (via timestamp)"`` → ``UTC``, ``"Asia/Shanghai"`` → itself.
+    """
+    head = declared.split("(")[0].strip()
+    return head.split()[0] if head else "naive"
+
+
+def _timezone_check(contract: Contract, df: pd.DataFrame, axis_tz: Any) -> Check:
+    """Judge the sample's date-axis tz against the contract's ``timezone`` declaration.
+
+    Severity policy (one declaration, enforced at both ends — read end here):
+    a tz-aware axis that contradicts the declaration is a hard FAIL (downstream
+    naive/aware comparisons raise); a naive axis under a named-tz declaration is
+    the on-disk convention for date-grain data (calendar dates in that tz) so it
+    passes at daily/event/static cadence, but WARNs at minute cadence where naive
+    timestamps are genuinely ambiguous — unless an integer unix ``timestamp``
+    column carries the epoch (the ``us.intraday`` shape).
+    """
+    decl = _tz_token(str(contract.timezone))
+    detail = {"declared": str(contract.timezone), "actual": str(axis_tz) if axis_tz else "naive"}
+    if decl.lower() == "naive":
+        if axis_tz is not None:
+            return Check(
+                "timezone",
+                Severity.FAIL,
+                f"date axis is tz-aware ({axis_tz}) but contract declares naive",
+                detail,
+            )
+        return Check("timezone", Severity.OK, "naive axis matches declared naive", detail)
+    if axis_tz is not None:
+        if str(axis_tz).lower() == decl.lower():
+            return Check("timezone", Severity.OK, f"date axis tz matches declared {decl}", detail)
+        return Check(
+            "timezone",
+            Severity.FAIL,
+            f"date axis tz {axis_tz} ≠ declared {decl}",
+            detail,
+        )
+    if contract.cadence == "minute":
+        has_epoch = "timestamp" in df.columns and df["timestamp"].dtype.kind in "iu"
+        if has_epoch:
+            return Check(
+                "timezone",
+                Severity.OK,
+                f"naive datetime column; {decl} carried by unix `timestamp` column",
+                detail,
+            )
+        return Check(
+            "timezone",
+            Severity.WARN,
+            f"minute-grain naive timestamps are ambiguous — contract declares {decl}",
+            detail,
+        )
+    return Check(
+        "timezone",
+        Severity.OK,
+        f"naive axis read as {decl} calendar dates (unambiguous at {contract.cadence} grain)",
+        detail,
+    )
+
+
 def _date_series(df: pd.DataFrame, grain: str) -> pd.Series | None:
     """Find the contract's date column in a frame (schema-declared datetime, or common names)."""
     if isinstance(df.index, pd.DatetimeIndex):
@@ -272,12 +336,19 @@ def validate_contract(
     elif min_rows:
         checks.append(Check("min_rows", Severity.OK, f"{len(df)} rows ≥ {min_rows}", {}))
 
-    # coverage / freshness need a date column
+    # coverage / freshness / timezone need a date column
     dates = _date_series(df, contract.grain)
+    axis_tz = getattr(dates.dt, "tz", None) if dates is not None and len(dates) else None
+    if dates is not None and len(dates):
+        # 3. timezone — the declared convention, enforced on the read end (qs-eeg)
+        checks.append(_timezone_check(contract, df, axis_tz))
+        if axis_tz is not None:
+            # naive copy for coverage/freshness math — declared start / asof are naive
+            dates = dates.dt.tz_localize(None)
     actual_start = str(dates.min().date()) if dates is not None and len(dates) else None
     actual_end = str(dates.max().date()) if dates is not None and len(dates) else None
 
-    # 3. coverage start — the sample should reach back to the declared start
+    # 4. coverage start — the sample should reach back to the declared start
     decl_start = contract.coverage.get("start")
     declared = pd.to_datetime(decl_start, errors="coerce") if decl_start else pd.NaT
     if (
@@ -300,7 +371,7 @@ def validate_contract(
         else:
             checks.append(Check("coverage_start", Severity.OK, f"reaches {decl_start}", {}))
 
-    # 4. freshness — rolling datasets must not go stale
+    # 5. freshness — rolling datasets must not go stale
     decl_end = str(contract.coverage.get("end", "")).lower()
     sla = contract.freshness_sla_days
     if decl_end == "rolling" and sla is not None and asof is not None:
