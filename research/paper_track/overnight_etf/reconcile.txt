@@ -1,0 +1,10 @@
+as_of=2026-06-25  book=overnight_etf
+paper-track (LiveEngine execution path): Sharpe 0.76  CAGR +5.13%  MaxDD -25.69%  final $1,228,006
+reconcile.n=11309.0000
+reconcile.correlation=1.0000
+reconcile.tracking_error=0.0001
+reconcile.mean_drift=0.0035
+reconcile.paper_sharpe=0.7084
+reconcile.live_sharpe=0.7592
+reconcile.sharpe_decay=0.0507
+reconcile.hit_rate=1.0000
