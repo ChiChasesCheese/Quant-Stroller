@@ -93,6 +93,7 @@ nav:
           - qlib 挖矿实验室与诚实结果全览: deep/qlib-alpha-lab.md
           - 数据层分层与 alpha 自动化流水线: deep/data-layer-and-automation.md
           - 统一因子目录(九源两千因子): deep/factor-catalog.md
+          - 影子差分测试(裁判与裁判的影子): deep/shadow-differential-testing.md
       - 100 个量化方向:
           - 总览: catalog/index.md
           - "1 · 趋势与动量": catalog/01-momentum-trend.md
