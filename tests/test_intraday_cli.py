@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pandas as pd
+import pytest
 from click.testing import CliRunner
 
 from quant.cli import cli
-from quant.data.ingest import is_intraday
+from quant.data.ingest import is_intraday, load_bars
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
 from quant.data.storage.intraday_store import IntradayStore
 
@@ -50,3 +52,25 @@ def test_ingest_daily_does_not_route_intraday() -> None:
             cli, ["ingest", "-s", "us.stock.AAPL", "-t", "1d", "--start", "2024-01-01"]
         )
     lb.assert_not_called()
+
+
+def test_load_bars_intraday_rejects_naive_window(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """入口回归钉(qs-eeg):intraday timeframe + naive start/end → 带说明的 TypeError。
+
+    守卫在 source/store 解析之前,零网络零 fornax。日频路径不受影响(to_utc 归一维持)。
+    """
+    from quant.core.symbols import Symbol
+    from quant.data.storage.intraday_store import IntradayStore
+
+    sym = Symbol.parse("us.stock.AAPL")
+    store = IntradayStore(root=tmp_path)
+    with pytest.raises(TypeError, match="tz-aware"):
+        load_bars(sym, start=datetime(2026, 6, 24), timeframe="1m", store=store)
+    with pytest.raises(TypeError, match="tz-aware"):
+        load_bars(
+            sym,
+            start=datetime(2026, 6, 24, tzinfo=UTC),
+            end=datetime(2026, 6, 25),
+            timeframe="5m",
+            store=store,
+        )
