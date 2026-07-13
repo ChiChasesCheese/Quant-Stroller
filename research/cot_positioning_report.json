@@ -1,0 +1,39 @@
+{
+  "family": "cot_positioning",
+  "spec": {
+    "contract": "13874A",
+    "z_window_weeks": 156,
+    "z_extreme": 1.5,
+    "fwd_days": 21,
+    "alignment": "published_at (Friday 15:30 ET), non-overlapping 21d samples",
+    "n_trials": 1
+  },
+  "sample": {
+    "cot_reports": 1499,
+    "cot_span": [
+      "1997-09-16",
+      "2026-07-07"
+    ],
+    "n_extreme": 47,
+    "n_rest": 222
+  },
+  "H1_forward_vol": {
+    "vol_extreme": 0.1772,
+    "vol_rest": 0.1448,
+    "ratio": 1.223,
+    "t": 2.0,
+    "p": 0.0489,
+    "supported": true
+  },
+  "H2_forward_return": {
+    "ret_extreme": 0.0146,
+    "ret_rest": 0.0086,
+    "t": 0.63,
+    "spearman_ic_signed": -0.057,
+    "supported": false
+  },
+  "descriptive_fwd_maxdd": {
+    "dd_extreme": -0.0464,
+    "dd_rest": -0.0358
+  }
+}

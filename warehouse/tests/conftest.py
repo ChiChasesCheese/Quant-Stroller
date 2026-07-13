@@ -1,0 +1,67 @@
+"""Shared dbt-build fixture: one `dbt build` per test session against a tmp DuckDB.
+
+Fixtures are committed as CSV (repo never commits parquet); the conftest rebuilds
+the parquet the raw layer actually uses, so read_parquet() stays production-faithful.
+All read_parquet vars must be supplied together — dbt renders every model at parse
+time, so a missing var fails the whole build regardless of selection.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip(
+    "dbt.adapters.duckdb",
+    reason="run inside the isolated warehouse project (cd warehouse && uv sync --extra dev)",
+)
+
+import pandas as pd
+from dbt.cli.main import dbtRunner
+
+# tests/ -> parents[0]; warehouse root -> parents[1]
+WAREHOUSE = Path(__file__).resolve().parents[1]
+FIXTURES = WAREHOUSE / "fixtures"
+
+
+@pytest.fixture(scope="session")
+def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """Run `dbt build` once; return the DuckDB path + the parquet fixture paths."""
+    tmp_path = tmp_path_factory.mktemp("warehouse")
+    cn_fixture = tmp_path / "cn_price_sample.parquet"
+    pd.read_csv(FIXTURES / "cn_price_sample.csv").to_parquet(cn_fixture, index=False)
+    cot = pd.read_csv(FIXTURES / "cot_sample.csv")
+    cot["published_at"] = pd.to_datetime(cot["published_at"], utc=True)
+    cot_fixture = tmp_path / "cot_sample.parquet"
+    cot.to_parquet(cot_fixture, index=False)
+
+    db = tmp_path / "warehouse.duckdb"
+    env = {
+        "QUANT_WAREHOUSE_DB": str(db),
+        "DBT_TARGET_PATH": str(tmp_path / "target"),
+    }
+    old = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    try:
+        res = dbtRunner().invoke(
+            [
+                "build",
+                "--project-dir",
+                str(WAREHOUSE),
+                "--profiles-dir",
+                str(WAREHOUSE),
+                "--vars",
+                f"{{cn_price_path: {cn_fixture}, cot_path: {cot_fixture}}}",
+            ]
+        )
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    assert res.success, f"dbt build failed: {res.exception}"
+    return {"db": db, "cn_price": cn_fixture, "cot": cot_fixture}
