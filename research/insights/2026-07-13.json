@@ -1,0 +1,272 @@
+[
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Large-Scale Portfolio Optimization Problem Under Cardinality Constraint With Enhanced Multi-Objective Evolutionary Algorithms",
+  "body": "Decision-making is posing an increasingly formidable challenge to investors because of the growing number of alternatives available in financial markets. A hot area of research over the past few decades has been portfolio optimization that seeks to determine how much an investor should invest in which asset. Introducing real-world conditions to the optimization model turns the problem into an NP-h",
+  "source": "http://arxiv.org/abs/2607.09566v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "execution",
+  "tier": 2,
+  "title": "A novel robust mixed integer linear programming model for index tracking problem under no rebalancing: heuristic optimization approach",
+  "body": "Passive management has increasingly won popularity over the past few years because of its advantages, such as lower management fees and transaction costs. Index tracking endeavors to reproduce the performance of an index with smaller sets of assets. In this paper, a novel formulation is proposed that is not only more robust than the existing ones but also performs better on out-of-sample data and ",
+  "source": "http://arxiv.org/abs/2607.09556v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Objective and subjective entropy measures of portfolio suboptimality",
+  "body": "The cost of holding a suboptimal portfolio instead of the Kelly-optimal one admits two exact relative-entropy representations. Under the true measure, the expected log-wealth shortfall equals the KL divergence from the true measure to the measure under which the suboptimal portfolio would be optimal. Under that measure, the suboptimal portfolio appears to outperform the Kelly portfolio, and the ap",
+  "source": "http://arxiv.org/abs/2607.09505v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "The Quarter-Hour Effect: Periodic Algorithmic Trading and Return Predictability in Cryptocurrency Futures",
+  "body": "Cryptocurrency markets exhibit periodic bursts in volatility and volume at one-, five-, and quarter-hour marks. Using trade data for six Binance perpetual contracts, we associate these bursts with algorithmic trading: trade-size roundness declines sharply within them, a behavioral signature of algorithmic participation. The Autocorrelation Map, a clock-phase-resolved display, reveals serial depend",
+  "source": "http://arxiv.org/abs/2607.09426v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "When Does Order Flow Matter? State-Dependent L2 Liquidity-State Transitions in Crypto Futures",
+  "body": "Building event-conditioned market models requires separating macro-event labels from persistent microstructure state. We study this distinction in Binance BTCUSDT and ETHUSDT futures from 2023-2026, combining top-20 L2 order book data, trade-flow records, and macro-event windows. We define a supervised discrete L2 liquidity-state transition task, distinct from latent-regime detection and price-dir",
+  "source": "http://arxiv.org/abs/2607.09230v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Augmenting Fundamental Analysis with Large Language Models: A RAG-Based System for Generating Investor Briefs",
+  "body": "In this study, we examine the opportunities brought by Large Language Models (LLMs) to various aspects of fundamental analysis of companies based on their reports as well as data and documents describing macroeconomic situation like GDP and inflation changes as well as documents filled to the U.S. Securities and Exchange Commission (SEC) which can be found in EDGAR. We were preprocessing those dat",
+  "source": "http://arxiv.org/abs/2607.09121v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "structure_window",
+  "tier": 1,
+  "title": "Herding and Liquidity in Order-Book Markets. I. A Robust Liquidity-Stress Crossover and its Reflexive Mechanism",
+  "body": "Agent-based models of markets readily produce emergent instabilities, but telling a genuine collective effect apart from a parameter artefact takes discipline. We apply Bouchaud's phase-diagram method to a continuous-double-auction order-book model. The method is to map the full phase diagram, test its robustness to rule changes, and rule out degenerate and numerical origins before we call any fea",
+  "source": "http://arxiv.org/abs/2607.08907v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Estimating the Stochastic Discount Factor from Option Prices and Predicting the Equity Premium",
+  "body": "This paper proposes a stochastic discount factor (SDF) scaled by time-varying volatility. By utilizing prices and market data implied solely from S\\&P 500 options, the proposed framework recovers a stable, non-monotonic SDF that captures the pure forward-looking expectations of market participants while mitigating observation noise. Our empirical analysis reveals that the SDF exhibits a distinctiv",
+  "source": "http://arxiv.org/abs/2607.08500v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "capacity_niche",
+  "tier": 1,
+  "title": "Robustness in Sequential Decision Making under Evolving Uncertainty: Evidence from High-Frequency Market Making",
+  "body": "We study sequential decision making under evolving uncertainty in high-frequency financial markets, where changing market dynamics continually challenge static decision policies. We show that robustness has two economically meaningful dimensions: uncertainty tolerance, which determines how much uncertainty the decision maker allows, and action robustness, which governs how conservatively decisions",
+  "source": "http://arxiv.org/abs/2607.08291v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "execution",
+  "tier": 2,
+  "title": "Volatility in Prediction Markets: A Structural Approach",
+  "body": "Forward-looking volatility forecasts are central inputs to derivatives pricing, market making, risk management, and volatility-linked trading strategies, with ARCH and GARCH models serving as the canonical workhorses. Such models are natural in standard asset markets, where prices are positive-valued stochastic processes and volatility is typically inferred from return dynamics. Prediction markets",
+  "source": "http://arxiv.org/abs/2607.08199v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Iterative detection of global factors near the BBP phase transition",
+  "body": "Detecting the number of global factors in high-dimensional correlation matrices is a central problem in multivariate statistics and random matrix theory, with important implications for asset pricing and econophysics. When the number of variables $p$ is comparable to the number of observations $n$, signal-to-noise separation becomes difficult, especially near the Baik--Ben Arous--Péché (BBP) trans",
+  "source": "http://arxiv.org/abs/2607.06908v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Dynamic Causal Portfolio Choice: Hedging the Rotation of the Common-Driver Manifold",
+  "body": "When a portfolio is conditioned on a minimal set of observable drivers under which its assets become mutually independent over the investment horizon, the dynamic investment problem acquires a distinctive geometric structure. We study continuous-time portfolio choice in this setting. The conditioning representation, rather than the asset vector, becomes the natural state of the problem, and it mov",
+  "source": "http://arxiv.org/abs/2607.06702v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "tsbootstrap: Distribution-Free Uncertainty Quantification and Conformal Prediction for Time Series",
+  "body": "Finance, sensing, and demand streams violate the exchangeability that IID conformal prediction and the IID bootstrap assume, and existing libraries implement either a general resampling engine or conformal calibration without the other. tsbootstrap provides block, residual, sieve, and wild resampling, classical bootstrap confidence intervals, and adaptive conformal calibrators (EnbPI, ACI, NexCP, ",
+  "source": "http://arxiv.org/abs/2607.06690v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Error Propagation in Spectral Functionals of Shrinkage Covariance Estimators: Perturbation Bounds and Calibrated Inference",
+  "body": "Rolling covariance estimates feed two objects that are routinely treated as market structure. The first is the dominant eigenspace, monitored through the projector movement $\\widehat D_{K,t}=\\|\\widehat P_{K,t}-\\widehat P_{K,t-1}\\|_F$; the second comprises scalar spectral functionals such as the absorption ratio and the leading-eigenvalue share. Both fluctuate under estimation noise, and shrinkage ",
+  "source": "http://arxiv.org/abs/2607.06373v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Entropic Dynamics of Jump-Diffusion Option Pricing",
+  "body": "Standard models of stock price dynamics and option valuation usually begin by postulating stochastic processes. This paper develops an entropic inference framework that derives these processes from information constraints. The key symmetry is that markets reward returns rather than price levels, which selects log price as the dynamical variable. Price changes are represented by two channels. The c",
+  "source": "http://arxiv.org/abs/2607.06355v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Stable Sentiment and Persistent Dynamics in U.S. Economic News over 45 Years",
+  "body": "Collective emotion is often inferred from the tone of mass media, but such emotion is not directly observed. One approximation is to extract sentiment from text and use sentiment indexes as proxies to study the temporal organization of news sentiment. Using a daily index of U.S. economic news sentiment from 24 newspapers (1980-2025), we examine whether the response time of this sentiment process h",
+  "source": "http://arxiv.org/abs/2607.06220v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "From Gravity to Confinement: Wealth Redistribution as Optimal Drift Design in the Fokker-Planck Framework",
+  "body": "A proportional wealth tax acts as a uniform gravitational field on the wealth distribution: it shifts the drift of the Fokker-Planck equation without altering the diffusion, preserving the Gini coefficient at all finite times. The same drift-shift symmetry that makes the tax non-distortionary also makes it non-redistributive through the market channel. Redistribution requires breaking this symmetr",
+  "source": "http://arxiv.org/abs/2607.06153v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "execution",
+  "tier": 2,
+  "title": "Can Reinforcement Learning Efficiently Discover Price Manipulation?",
+  "body": "In this paper, we investigate whether a model-free RL agent can identify and exploit price manipulation opportunities more effectively than a traditional model-based approach that assumes correct specification of the data-generating process but relies on noisy parameter estimates. We consider a single-asset market in which prices evolve according to an Almgren-Chriss framework with non-linear perm",
+  "source": "http://arxiv.org/abs/2607.06121v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Relief-Gated Relative Rotation for QQQ-DIA Allocation: Globally Screened Relative States, Fixed Position Mapping, Incremental Interaction Admission, and Walk-Forward Validation",
+  "body": "This paper studies Relief-Gated Relative Rotation (RGRR), a two-ETF rule that allocates between QQQ and DIA by mapping screened relative and macro states into a continuous QQQ weight. RGRR is economic rather than mechanical: it rotates between a growth-heavy sleeve and a Dow/value-heavy sleeve only when QQQ-DIA relative states are confirmed by rate, volatility, credit, or broad-market relief condi",
+  "source": "http://arxiv.org/abs/2607.06117v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Causal Separation, Conditional Risk, and Projected Markowitz Portfolios",
+  "body": "We formalize a single structural condition on a portfolio problem, causal separation: conditional on the realized path of a declared set of drivers through the investment horizon, asset returns are mutually independent. From this condition we derive the complete static portfolio theory it induces. Separation forces a diagonal-plus-low-rank conditional covariance through an exact tower decompositio",
+  "source": "http://arxiv.org/abs/2607.05320v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Forecasting Realized Volatility with Time Series Foundation Models: A Comparison with Econometric Benchmarks",
+  "body": "We ask whether pretrained time series foundation models (TSFMs) improve on established econometric benchmarks for forecasting realized volatility. Using the VOLARE dataset, we conduct the first systematic comparison of nine zero-shot TSFMs against eight econometric specifications, including the Heterogeneous Autoregressive (HAR) family, across 50 assets in equities, foreign exchange, and futures, ",
+  "source": "http://arxiv.org/abs/2607.05291v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Square-Root Price Impact Is Necessary for Endogenous Manipulation Cycles in Learning-Agent Markets",
+  "body": "We study a minimal agent-based market in which a single evolutionary-optimized institutional agent interacts with 20{,}000 herding retail traders. The agent spontaneously discovers a multi-cycle predatory strategy, producing 8--11 complete cycles over 2000 trading days with total portfolio return of $+51\\%$ (best of 20 seeds; mean $+37.7\\%$). Mean-field reduction maps the system onto a nonlinear o",
+  "source": "http://arxiv.org/abs/2607.05141v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Any Axes Are Allowed: A Characteristic-Axis Integral Diagnostic of Factor Models",
+  "body": "This paper extends the cap-axis integral diagnostic to general characteristic axes, measuring factor-model pricing errors as bridge-alpha curves. A predetermined characteristic order generates prefix portfolios; subtracting equal-exposure aggregate portfolios yields zero-investment bridges indexed by cutoff p. The null is a zero-curve restriction on the subspace generated by the order, not a point",
+  "source": "http://arxiv.org/abs/2607.05091v4",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Reaction-boundary variance and adjoint-consistent local-volatility projection",
+  "body": "We derive an operational-time variance kernel for a latent-order-book reaction boundary and use it to separate three objects usually collapsed in calendar-time volatility models: a structural boundary cumulant, a clock projection, and a pricing-measure choice. The reaction boundary is the zero of a bid--ask imbalance field. For a locally linear book, signed order-flow perturbations displace this z",
+  "source": "http://arxiv.org/abs/2607.05011v2",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "data_axis",
+  "tier": 1,
+  "title": "Look-Ahead-Freedom as Temporal Non-Interference: A Verifiable Correctness Property for Backtesting and Agentic Trading Pipelines",
+  "body": "Look-ahead bias (using information from after a decision epoch to make the decision at that epoch) is the dominant way a backtest or a machine-learning evaluation flatters a system that will disappoint in deployment. The field manages it with construct-specific recipes and empirical detectors, which are sound only channel by channel and certify nothing by their silence. We show that look-ahead-fre",
+  "source": "http://arxiv.org/abs/2607.04958v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Preference-fitting Framework: Elicited Utility Function and PHARA Approximation",
+  "body": "The utility function plays a core role in portfolio selection, but its specific form is typically hard to elicit. We propose a definition of the elicited utility function and develop a preference-fitting method to obtain it. Basically, we use intuitive probability-wealth pairs to derive a fitted terminal wealth, a fitted portfolio and a fitted utility function, which converge to the optimal termin",
+  "source": "http://arxiv.org/abs/2607.04346v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "execution",
+  "tier": 2,
+  "title": "Order Splitting and Liquidity Replenishment Are Jointly Necessary for the Square-Root Law of Market Impact:",
+  "body": "Three quantitative predictions have been advanced for the square-root law (SRL) of market impact, $I/σ_D = c\\,(Q/V_D)^δ$ with $δ\\approx 0.5$: GGPS ($δ=β-1$), FGLW ($δ=α-1$), and LOB walking ($δ=1/(1+γ)$). Using a minimal limit-order-book model populated by heterogeneous interacting agents and calibrated against the Tokyo Stock Exchange benchmark ($\\langleδ\\rangle = 0.489$~\\citep{satoStrictUniversa",
+  "source": "http://arxiv.org/abs/2607.04280v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Limit Order Market with Uncertain Informed Trading Participation",
+  "body": "We study a one period limit order market with informed traders, noise traders, and competitive liquidity suppliers, in which the number of informed traders is random. Liquidity suppliers know the distribution of the informed trader count, but not its realization, and therefore face uncertainty about both the presence and the intensity of informed trading. We characterize equilibrium by a fixed poi",
+  "source": "http://arxiv.org/abs/2607.04221v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "A Gabor--Epps uncertainty principle for traders",
+  "body": "We propose a Gabor--Epps uncertainty principle for practical trading. The key idea is that high-frequency correlation is not observed in clock time alone, but is resolved through market activity, order-flow overlap, and finite coupling response. This suggests six simple rules of thumb that may be useful to traders and trading programs operating at market-making frequencies, particularly those cros",
+  "source": "http://arxiv.org/abs/2607.04130v1",
+  "origin": "auto:arxiv"
+ },
+ {
+  "date": "2026-07-13",
+  "category": "formula_space",
+  "tier": 3,
+  "title": "Local Gaussian Correlation in the Tails: A Scarcity Diagnostic, an Optimal Local Bandwidth, and the Limits of Adaptivity",
+  "body": "Local Gaussian correlation (LGC) measures dependence locally, making it a natural tool for tail dependence and financial contagion, but its estimates degrade in the joint tails, where they are most needed. Location-adaptive bandwidths have been tried for LGC and found inferior to a single global bandwidth; we explain why, and map the regime in which adaptivity does help. First, a diagnostic: acros",
+  "source": "http://arxiv.org/abs/2607.03888v2",
+  "origin": "auto:arxiv"
+ }
+]
