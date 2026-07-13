@@ -1,0 +1,67 @@
+name: docs
+
+# 只在文档面变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
+# research/ 数据区路径也在列:live 页(backlog/insights/catalog/tickets)构建时读它们。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs_hooks/**"
+      - "research/BACKLOG.md"
+      - "research/backlog/**"
+      - "research/insights/**"
+      - "research/catalog/**"
+      - "research/ledger/**"
+      - "src/quant/docsgov/**"
+      - "config/docsgov.json"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs_hooks/**"
+      - "research/BACKLOG.md"
+      - "research/backlog/**"
+      - "research/insights/**"
+      - "research/catalog/**"
+      - "research/ledger/**"
+      - "src/quant/docsgov/**"
+      - "config/docsgov.json"
+      - ".github/workflows/docs.yml"
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.8.17"
+
+jobs:
+  docs:
+    name: docs build (strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git-revision-date-localized + rss plugins read full `git log`
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Build docs (strict — zero broken internal links)
+        run: uv run --extra docs mkdocs build --strict
+
+      # 双挂的另一半:docs 变更这里查引用存在性;src 变更在 ci.yml quality 里查。
+      - name: Docs governance gates
+        run: uv run python -m quant.docsgov all

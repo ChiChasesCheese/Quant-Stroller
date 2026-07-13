@@ -1,0 +1,60 @@
+name: qlib
+
+# 只在 qlib_lab/ 隔离项目变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "qlib_lab/**"
+      - ".github/workflows/qlib.yml"
+  pull_request:
+    paths:
+      - "qlib_lab/**"
+      - ".github/workflows/qlib.yml"
+
+concurrency:
+  group: qlib-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.8.17"
+
+jobs:
+  qlib-lab:
+    name: qlib lab (isolated env)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: qlib_lab
+    env:
+      # MLflow 3.x gates the local file store; qlib's default recorder needs it.
+      MLFLOW_ALLOW_FILE_STORE: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync lab dependencies (own lockfile; quant installed editable)
+        run: uv sync --extra dev
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Mypy (strict, vendored excluded)
+        run: uv run mypy src
+
+      - name: Pytest (synthetic bundles only, no network)
+        run: uv run pytest -q
