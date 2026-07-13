@@ -58,7 +58,9 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 队列零改动。
 
 **门禁侧**:`run_experiment` 五闸(数据质量/截断不变性/trade_mode/成本/DSR)→ `ledger`
-(append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。**双闸**:研究闸
+(append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。开放工作单元
+(**ticket**)在 beads 票据库(`bd ready`/`--claim`),与 ledger、backlog 叙事档案三库
+单向指针,见 `CONTEXT.md`「工作流」。**双闸**:研究闸
 (VectorEngine)AND 执行闸(NautilusEngine),`confirmed` = 两者皆真。
 
 **市场结构侧**:`MarketStructure`(T+1/涨跌停/无做空,causal 钳制)、`cost_profile`

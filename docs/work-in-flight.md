@@ -11,8 +11,8 @@
   #213 同题,待收敛)、#204 基线篮子扩容 90→PIT 全集(draft)、#187 可部署市场中性 PEAD
   (in-flight,claimed 了 PEAD lead)、#197/#177/#168 三个策略 REJECT draft(分支即档案,
   按卫生三条应关)。
-- **跨模块优先级队列**:`research/backlog/PRIORITIES.md`(2026-07-13 grooming 轮起,
-  接活第一步读它)。
+- **票据系统**:开放票 2026-07-13 起在 beads(`bd ready --json` 挑活、`--claim` 认领;
+  CLAUDE.md「Backlog 票据系统」);`research/backlog/PRIORITIES.md` 退役为迁移基线快照。
 
 ## 历史:v0.1.0 fresh start(2026-07-04)清理做了什么
 

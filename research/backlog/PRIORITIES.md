@@ -1,10 +1,36 @@
-# Backlog 优先级队列(agent-ready)
+# Backlog 优先级队列 —— 已退役,迁移基线快照(2026-07-13)
 
-> 生成:2026-07-13 backlog-grooming 轮(逐票对照 main 代码核实过状态)。**这是"下一个 session
-> 该拿什么"的唯一排序视图**;票面明细仍在各模块文件(本目录),这里只放足够认领的信息。
-> **接活流程**(CLAUDE.md 多 session 纪律):`git fetch` + `gh pr list` 查在飞 → 在模块文件条目
-> 加 `claimed-by + 日期` → TDD 垂直切片 → 回写判决/状态到模块文件 + 本文件。
->
+> **本页已退役**:开放票的唯一事实来源自 2026-07-13 起是 **beads 票据库**——接活第一步
+> `bd ready --json`,认领 `bd update <id> --claim`(纪律五条见 CLAUDE.md「Backlog 票据系统」)。
+> 下文保留为**迁移基线快照**:P0-P2 全部 52 张已按此表导入 bd(P3 依 Yegge 纪律不迁,
+> 见 `research/BACKLOG_OF_BACKLOG.md`),票号对照见下表。审计镜像:`research/backlog/tickets.jsonl`。
+
+## 迁移票号对照(P0 + P1)
+
+| bd 票号 | 票 | 级 | 迁移时状态 |
+|---|---|---|---|
+| `qs-cj7` | CN 商品期货 carry 二轮 | P0 | ready |
+| `qs-9zt` | IF/IC 期指对冲腿 → A股市场中性 L/S | P0 | ready |
+| `qs-eeg` | 契约 timezone 两端强制 | P0 | ready |
+| `qs-gg8` | video-insights 膨胀 bug | P0 | ready |
+| `qs-n02` | CN PEAD guidance 硬化/部署 | P0 | claimed → PR#187 |
+| `qs-pkp` | industry_pit 中性化 + is_st 过滤 | P1 | ready |
+| `qs-v0j` | CN 期权波动轴 OptionVolProvider | P1 | ready |
+| `qs-oqi` | overlay benchmark 闸 | P1 | ready |
+| `qs-1xb` | zoo battery 接 run_queue + Prefect | P1 | ready |
+| `qs-f99` | scheduler 巡检 flow + 告警必达 | P1 | ready |
+| `qs-j2n` | 纸面对账续期(jqdata 刷新) | P1 | ready |
+| `qs-y58` | EODHD 升档决策 | P1 | ready |
+| `qs-m2w` | crypto funding-rate carry | P1 | ready |
+| `qs-d9h` | 北向个股持股 panel | P1 | ready |
+| `qs-ccn` | 基线篮子扩容 90→PIT 全集 | P1 | claimed → PR#204 |
+
+(P2 共 37 张,票号见 `bd list -l module:<名>` 或 tickets.jsonl。)
+
+---
+
+以下为 2026-07-13 grooming 轮的原始快照(历史记录,不再维护):
+
 > **排序原则**:propshop AUM < $0.5M —— ①部署阻塞/最强 lead 优先;②数据/工程卫生(会腐烂的)
 > 次之;③"惠及所有因子"的质量件再次;④新数据轴/探索殿后。成本模型与最小手数永不放宽。
 

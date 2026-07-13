@@ -21,9 +21,12 @@
 
 ## 模块 → 文件 → 代码 → 测试
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活 `bd ready --json` / 认领 `bd update <id> --claim`
+> (CLAUDE.md「Backlog 票据系统」)。本目录 md 只存叙事档案;`tickets.jsonl` 是 committed 审计镜像。
+
 | 文件 | 性质 | 对应代码 | 模块内测试 |
 |---|---|---|---|
-| [`PRIORITIES.md`](PRIORITIES.md) | **跨模块优先级队列(P0-P3,agent-ready;接活第一步读这个)** | 全部 | — |
+| [`PRIORITIES.md`](PRIORITIES.md) | 2026-07-13 迁移基线快照(已退役,票号对照表在此) | 全部 | — |
 | [`strategy-research.md`](strategy-research.md) | 策略研究(scout 选题清单) | `research/*.py` + `src/quant/alpha/` | `pytest -k <family名>` 逐 family 挑 |
 | [`deployment.md`](deployment.md) | 工程(部署线) | `src/quant/portfolio/`(sizing)+ `research/paper_track.py` | `pytest -k "paper_track or lot_allocate or zz1000"` |
 | [`risk.md`](risk.md) | 工程 | `src/quant/risk/` | `pytest -k risk` |

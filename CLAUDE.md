@@ -99,7 +99,7 @@ uv run qlab list                               # mined factors now in the vault
 # fornax: scripts/fornax_qlib_setup (one-shot env+roots), then scripts/fornax-qlab '<cmd>'
 ```
 
-`quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source). The third source is **video** (`quant.scout.video`, `[video]` extra): `channel_videos`/`search_videos` (yt-dlp flat extraction, metadata only) + `video_transcript` (subtitle/CC text); `insights.video_digest` triages titles into the same six-tier store (origin=`auto:video`), and `quant.scout.backlog.append_backlog_entry` is the idempotent "missing data/feature → research/backlog/<module>.md" exit — the full harvest→digest→distill→route loop is documented in `research/video_scout/README.md` (five seed channels archived under `research/video_scout/data/`; Douyin feasibility: `douyin-feasibility.md`, verdict = Evil0ctal API + FunASR, 2-4 person-days).
+`quant scout` (module `quant.scout`, also importable: `from quant.scout import scout, arxiv_recent, github_search`) fetches **live** research/repo activity on demand — use it to pull fresh topic ideas instead of guessing from a static menu. It hits `export.arxiv.org` / `api.github.com`; in a network-restricted sandbox (allowlist = `raw.githubusercontent.com` only) it raises `ScoutNetworkError` naming the host to allowlist, and `scout()` degrades gracefully (empty list for the unreachable source). The third source is **video** (`quant.scout.video`, `[video]` extra): `channel_videos`/`search_videos` (yt-dlp flat extraction, metadata only) + `video_transcript` (subtitle/CC text); `insights.video_digest` triages titles into the same six-tier store (origin=`auto:video`), and `quant.scout.backlog.file_ticket` is the idempotent "missing data/feature → beads ticket" exit (`bd` absent ⇒ falls back to the legacy `append_backlog_entry` markdown channel) — the full harvest→digest→distill→route loop is documented in `research/video_scout/README.md` (five seed channels archived under `research/video_scout/data/`; Douyin feasibility: `douyin-feasibility.md`, verdict = Evil0ctal API + FunASR, 2-4 person-days).
 
 Default crypto exchange is **okx** (Binance blocks US IPs with HTTP 451; Kraken has non-standard symbols). Override per-call with `--exchange`.
 
@@ -207,11 +207,27 @@ Network is never hit in tests: yfinance and ccxt are patched via `unittest.mock`
 - **流程(默认自动 merge,无需逐次确认)**:doc-knowledge PR **只动 `docs/` + `research/BACKLOG.md` + `research/backlog/**`**(绝不碰 `src/`/策略代码)→ strict 绿 → **rebase 到最新 main**(research routine 会 rebase/force-push main)→ 开 PR → **rebase 法 merge 进 main**(保持线性)。只动文档 + 不碰代码 = 基本永远 fast-forward、不和 research routine 冲突。
 - **文档站发布是手动触发(2026-07-09,Cloudflare Workers build minutes 逼近月度 3000 上限后收紧)**:CF 项目 `quant-stroller-2-the-moon` 关掉了 non-production branches 自动构建,且 Build watch paths 只 include 根目录哨兵文件 `.cf-deploy-trigger` —— **doc-knowledge PR 合进 main 不会自动触发构建**(docs/、research/backlog/、mkdocs.yml 怎么改都不会)。这是刻意的:doc-knowledge round 本身推得很频繁,按路径过滤根本挡不住。要把站点更新到最新 main 内容,必须显式改 `.cf-deploy-trigger` 那一行(加时间戳/理由)再 push main —— **只在用户明确要求发布文档站时才这么做**,不要在常规 doc-knowledge PR 里顺手带上,也不要因为改了 docs/ 就自动去碰这个文件。
 
+## Backlog 票据系统(beads/bd,2026-07-13 起)
+
+开放票的唯一事实来源是 **beads**(`bd`,brew 装;本地库 `.beads/` 在主仓根、全 worktree 共享、
+gitignored;跨机同步走 `bd dolt push/pull` = git remote 的 `refs/dolt/data` 专用 ref;committed
+审计镜像 `research/backlog/tickets.jsonl`)。三库边界:**bd 管开放状态/认领/依赖,ledger 管判决
+数字,`research/backlog/*.md` 管长叙事**(单向指针:ticket→md 锚点、ticket family→ledger)。
+五条纪律:
+
+1. session 开工:`bd ready --json`(替代通读 backlog 文件);
+2. 认领:`bd update <id> --claim`;
+3. 干活中发现的新问题:`bd create --deps discovered-from:<id>`(scout 自动线索走
+   `quant.scout.backlog.file_ticket`);
+4. 收工:`bd close <id> --reason "<一行结果>"`(研究票判决数字仍归 ledger,close reason 只写
+   摘要 + family 名;REJECT 是产出不是失败)+ `bd dolt push` + 刷新 tickets.jsonl 镜像;
+5. **禁止再往 markdown 加 `- [ ]` 任务票**(docs/plans 里的执行进度勾选不受限)。
+
 ## 多 agent / 多 session 协作纪律(2026-07-04 实战教训)
 
 一次三票并行实施撞了两票(累计 DSR 和 ERC 均被常驻 research routine 以等价实现抢先落 main),沉淀出的规矩:
 
-- **开工前查在飞工作**:常驻 routine 和按需 fan-out 的 agent 在同一份 backlog 上赛跑(2026-07-09 起按模块拆到 `research/backlog/`,索引见 `research/BACKLOG.md`)。动手前 `git fetch` + `gh pr list` + 重读对应模块文件的条目最新状态;长任务给条目加「认领」尾注(claimed-by + 日期)。**合并任何分支前再查一次 main 有没有同功能实现**(grep 同名函数/同名测试)——撞了就关 superseded 或裁剪到只剩独有增量,绝不让同一功能两套 API 进 main。(撞车的意外收获:两份独立实现数字逐位一致可当交叉验证——但那是补偿,不是目标。)
+- **开工前查在飞工作**:常驻 routine 和按需 fan-out 的 agent 在同一个票据库上赛跑(2026-07-13 起开放票在 **beads/bd**,见下节;`research/backlog/*.md` 只存叙事档案)。动手前 `git fetch` + `gh pr list` + `bd ready --json` 挑票、`bd show <id>` 读明细;认领 `bd update <id> --claim`(带 lease,session 死亡自动过期,取代旧 claimed-by 尾注)。**合并任何分支前再查一次 main 有没有同功能实现**(grep 同名函数/同名测试)——撞了就关 superseded 或裁剪到只剩独有增量,绝不让同一功能两套 API 进 main。(撞车的意外收获:两份独立实现数字逐位一致可当交叉验证——但那是补偿,不是目标。)
 - **票据实现用 TDD 垂直切片**:每个行为先写一个失败测试、亲眼看它红,再写最小实现看它绿,然后才下一个行为;测试名就是 spec(「波动 1:2 的不相关 pod 得到逆波动率权重」「值在发布日前可见即违规」),合成数据构造到无歧义,零网络零 mock(与「Tests as the spec」一节同旨)。禁止先把测试全写完再统一实现。
 - **并行 fan-out 的前提是文件域不相交**:先划清每票要碰的文件再分发;每个 agent 一个隔离 worktree。会话额度中断后**用原 agent 续跑**(上下文和 worktree 都还在),不要重开新 agent 从头再来。
 - **合并纪律(2026-07-07 用户裁定;2026-07-10 明确适用范围 + squash 要求)**:agent 可合并自己 session 产出/处理的 PR,方法是 **squash+merge**——前提是**先核实 CI 全部检查转绿(非 pending、非 fail)**、解完冲突、且按上条查过 main 无同功能实现。**边界:只合自己的——其他 session 的 PR 一律不碰**(由其发起 session 或人工处理)。**前台/后台(background job)session 同等适用**:后台 session 的通用准则里"绝不 push main / force-push / merge"约束的是**绕过 PR 直接改动 main**(未经审查路径的直推/强推/破坏性 reset),不包含"PR 已建好、CI 已验证通过后的合并动作"本身。docs-only PR(`docs/` + `research/BACKLOG.md` + `research/backlog/**` + 本文件)例外,照旧走 **rebase merge**(保持文档历史线性)。

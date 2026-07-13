@@ -1,5 +1,8 @@
 # 数据层 Backlog(L0/L1/L2 + 体检)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md) · 对应代码:`src/quant/data/` · 对应测试:
 > `tests/test_data*.py` `tests/test_layer_discipline.py` `tests/test_source_*.py` ·
 > `pytest -k "data_health or layer_discipline or source_swap or lake_basket"`

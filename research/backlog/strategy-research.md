@@ -1,5 +1,8 @@
 # 策略研究 Backlog(Scout 产生 —— 研究方向清单,不是工程 ticket)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md)。**这是研究方向清单**:每条是"要不要试这个
 > 策略机制"的选题,不对应某个 src/quant 模块的技术债。执行 routine(scout/alpha-hunting)
 > 第一步读这里挑 P0,最后一步回写判决。相关脚本在 `research/*.py`,判决记在 `research/ledger/`。

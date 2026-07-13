@@ -58,7 +58,7 @@ _BACKLOG_MODULE_ORDER = (
 _BACKLOG_TITLES = {
     "index": "总览 + 关键教训",
     "module-index": "模块索引(去哪找什么)",
-    "PRIORITIES": "优先级队列(P0-P3,agent-ready)",
+    "PRIORITIES": "迁移基线快照(2026-07-13,已迁 beads)",
     "strategy-research": "策略研究选题",
     "deployment": "部署线工程",
     "risk": "风险层工程",

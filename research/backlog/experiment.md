@@ -1,5 +1,8 @@
 # 实验/回测框架 Backlog(gates/ledger/queue/engines)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md) · 对应代码:`src/quant/experiment/` +
 > `src/quant/backtest/`(两个引擎紧耦合,同属一个模块)· 对应测试:`tests/test_experiment*.py`
 > `tests/test_backtest*.py` `tests/test_ledger*.py` `tests/test_gates*.py` ·
