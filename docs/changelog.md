@@ -39,6 +39,17 @@
   .githooks`,已入 One-time setup)——按暂存路径条件化跑 ruff check/format、mypy src、
   mkdocs strict;fail-loud 不自动改文件;逃生门 `--no-verify`。定位:本地是第一道闸,
   CI 是中立复核(agent 自治合并的地基),不是首次发现。
+## 2026-07-13 · 修复:video-insights 全量重拉膨胀(qs-gg8)
+
+**修复**
+
+- **`quant video-insights` 洞见文件无界膨胀根治**(#224,票 qs-gg8):缺省 `--limit=None`
+  每次全量拉频道历史,而 `save_insights` 只在同日文件内按标题幂等——每个新日期的洞见文件
+  都被整段历史回灌(2026-07-12 实测 4126 条历史把 271 行文件灌到 37000+ 行)。现在
+  `VideoCatalog.upsert_videos` 返回**新增 VideoItem 集合**(原为计数,顺带补批内 video_id
+  去重),`run_video_insights` 只把新增行送 `video_digest`——去重以目录为准,历史绝不再落
+  当日文件;首采完整历史(入库一次)仍保留。回归测试
+  `test_rerun_on_new_date_does_not_refill_history` 钉住事故形态。
 
 ## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
 
