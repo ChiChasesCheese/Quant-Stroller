@@ -23,6 +23,23 @@
   图文笔记关键信息常只在图里,**读图蒸馏是 agent 的视觉活**(与 video scout「转写归模块、
   蒸馏归 agent」同一分工),不引 OCR 依赖。
 
+---
+
+## 2026-07-13 · CI 按路径瘦身 + 本地 pre-commit 闸(Actions 分钟预算化)
+
+**变更**
+
+- **CI 拆分**(票 `qs-11b`;动因=私有仓 Actions 免费额度撞墙):单 workflow 8 job → 6 个
+  按路径触发的 workflow(core `ci.yml` / `docs` / `frontend` / `qlib` / `warehouse` /
+  `baseline`)。docs-only PR 从 8 job 降到 1-2 job;qlib/warehouse/frontend 只在对应目录
+  变更时跑;baseline-remote 改每周二 cron + 篮子/供给代码变更时 + 手动;两个 advisory
+  提醒合并为一个 job(每 job 最低计费 1 分钟);docsgov 双挂(src 变→quality 查,
+  docs 变→docs 查,两方向都不漏)。
+- **本地 pre-commit 闸**:`.githooks/pre-commit`(启用:`git config core.hooksPath
+  .githooks`,已入 One-time setup)——按暂存路径条件化跑 ruff check/format、mypy src、
+  mkdocs strict;fail-loud 不自动改文件;逃生门 `--no-verify`。定位:本地是第一道闸,
+  CI 是中立复核(agent 自治合并的地基),不是首次发现。
+
 ## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
 
 **新增**

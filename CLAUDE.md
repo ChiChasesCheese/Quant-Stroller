@@ -12,6 +12,7 @@ uses `npm`.
 ```bash
 # One-time setup
 uv sync --extra dev --extra backtest --extra app --extra nautilus   # add --extra ta for freqtrade-strategy ports
+git config core.hooksPath .githooks   # 本地 pre-commit 闸(暂存路径条件化 ruff/mypy/mkdocs strict;逃生门 --no-verify)
 
 # Test / lint / type-check
 uv run pytest                              # full suite (~3min, 1500+ tests)
