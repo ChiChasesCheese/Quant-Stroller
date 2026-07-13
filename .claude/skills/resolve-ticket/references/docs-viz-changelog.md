@@ -28,8 +28,9 @@
    (面向零基础读者,链 glossary,诚实写实测结论)+ `mkdocs.yml` nav + `docs/ideas/index.md`
    表格各加一行。**被拒的思路同样要写**。
 3. **settled 方法论**→ `docs/concepts/`(零基础)或 `docs/deep/`(深度),链已有页而非重复。
-4. **新的候选 feature**(做本票时发现的缺口)→ 追加到对应 `research/backlog/<module>.md`,
-   带验收标准 —— 这是流水线的自我喂养:每张票解完应该让 backlog 更丰富而不是更贫瘠。
+4. **新的候选 feature**(做本票时发现的缺口)→ `bd create "<标题>" --acceptance "<验收>"
+   --deps discovered-from:qs-xxx -l module:<名>,type:<eng|research>` —— 这是流水线的自我
+   喂养:每张票解完应该让票据库更丰富而不是更贫瘠(禁止写回 md 的 `- [ ]`)。
 
 闸(全绿才能进 PR 收尾):
 
@@ -45,7 +46,7 @@ uv run --extra docs mkdocs build --strict          # 站内链接零 broken
 
 ```markdown
 ## 票据
-<research/backlog/<module>.md 的条目原文引用 + 链接>
+<qs-票号 + `bd show` 的标题/AC 摘录;叙事锚点 research/backlog/<module>.md 链接>
 
 ## 验收标准逐条勾选
 - [x] <标准 1> —— <证据/收据位置>
@@ -74,7 +75,8 @@ CI 失败与 review 评论自动回流给 agent 循环到 merge;票据认领后�
    逐条处置(修复或论证);有歧义的评论用 AskUserQuestion 确认而不是猜。
 2. CI **全绿**(非 pending)+ 解完冲突 + 再查一次 main 无同功能实现 → 代码 PR
    **squash+merge**;docs-only PR **rebase merge**。只合自己 session 的 PR。
-3. 回写 backlog:条目 `[ ]`→`[x]` + PR 号 + 一句话结论;策略票 TODO → done-and-rejected.md;
-   fail 票 → REJECTED + 复活条件。认领尾注可保留作历史。
+3. 关票:`bd close qs-xxx --reason "PR#N + 一句话结论"`(fail 票 reason 带 REJECTED +
+   复活条件)→ `bd export > research/backlog/tickets.jsonl` + `bd dolt push`。判决**叙事**
+   照旧进 `done-and-rejected.md` / 模块 md 档案 —— bd 管状态,md 管叙事。
 4. 数据区产物(ledger parquet / insights JSON)按 `research/README.md` 可直推 main
    (幂等 + rebase 重试,绝不 force-push,commit 只含数据区文件)。

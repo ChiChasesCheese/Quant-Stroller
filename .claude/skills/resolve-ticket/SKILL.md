@@ -1,14 +1,16 @@
 ---
 name: resolve-ticket
-description: 一键 ticket→merged-PR 流水线:从 research/backlog/ 认领一张票,按票型路由 PRD→架构设计→TDD 实现+评审→回测/e2e 验证→新旧管线对比→dataviz→docs+changelog→PR+回写。用法 /resolve-ticket [module名 | 票据关键词 | auto]
+description: 一键 ticket→merged-PR 流水线:从 beads(bd)认领一张票,按票型路由 PRD→架构设计→TDD 实现+评审→回测/e2e 验证→新旧管线对比→dataviz→docs+changelog→PR+关票。用法 /resolve-ticket [qs-票号 | module名 | 票据关键词 | auto]
 ---
 
 # resolve-ticket —— backlog 票据自动解决流水线
 
-把一张 backlog 票从「文字条目」推到「merged PR + 回写」的端到端编排。所有纪律都来自
-仓库既有约定(CLAUDE.md 多 session 协作纪律、`research/backlog/README.md`、`routine.md`、
-docsgov),本 skill 只是把它们串成一条可一键触发的流水线,并补上业界 auto-resolver
-(SWE-agent / OpenHands / Copilot coding agent / spec-driven dev)收敛出的最佳实践。
+把一张 backlog 票从「beads ticket」推到「merged PR + 关票」的端到端编排。所有纪律都来自
+仓库既有约定(CLAUDE.md「Backlog 票据系统」五条 + 多 session 协作纪律、`routine.md`、
+docsgov;操作入口页 `docs/guides/agent-ticket-workflow.md`),本 skill 只是把它们串成一条
+可一键触发的流水线,并补上业界 auto-resolver(SWE-agent / OpenHands / Copilot coding agent /
+spec-driven dev)收敛出的最佳实践。**2026-07-13 起开放票唯一事实来源是 beads(bd)**:
+`research/backlog/*.md` 只存叙事档案,禁增/禁改 `- [ ]` 状态标记。
 
 **核心原则(业界共识,贯穿全程):**
 1. **一票一 PR,小垂直切片** —— 绝不在一个 PR 里顺手修第二张票(scope creep 是企业级 agent
@@ -26,20 +28,24 @@ docsgov),本 skill 只是把它们串成一条可一键触发的流水线,并补
 
 | 参数 | 行为 |
 |---|---|
-| `auto`(或空) | 读 `research/BACKLOG.md` 索引 → 扫 6 个工程模块文件,选「P0/最靠前 + 数据可达 + 未认领 + 文件域与在飞工作不相交」的一张 |
-| module 名(如 `experiment`) | 只读 `research/backlog/<module>.md`,从中选票 |
-| 关键词/票据原文 | 在 `research/backlog/*.md` 里定位那张票;找不到则当作新票,先补录进对应模块文件再开工 |
+| `qs-票号` | `bd show qs-xxx` 直读该票(AC/description/叙事锚点/审计轨迹) |
+| `auto`(或空) | `bd ready --json`(已按优先级排、天然排除 claimed/blocked)→ 选「P0/最靠前 + 数据可达 + 文件域与在飞工作不相交」的一张 |
+| module 名(如 `experiment`) | `bd ready --json` 后按 label `module:<名>` 过滤选票 |
+| 关键词/票据原文 | `bd list --json` 按标题搜;找不到则当作新票 `bd create`(带 `--acceptance` + `-l module:<名>,type:<eng\|research>`)再开工 |
 
 **票据质量闸(实证:合并率主要由票据质量决定,不是 agent 能力)** —— 开工前确认票据至少有:
 问题陈述、验收标准(如 "OOS Sharpe ≥ 0.5 net"、"scoreboard 出新列")、指向的代码/数据位置、
-非目标(明确不做什么)。缺验收标准的票,第一步是**补写验收标准**(追加到票据条目),
-而不是直接动手。票据一经认领即快照 —— 中途需求变化去 PR 评论里提,不回头改票重定 scope。
+非目标(明确不做什么)。缺验收标准的票,第一步是 `bd update qs-xxx --acceptance "<标准>"`,
+而不是直接动手。票据一经认领即快照(bd 自带审计轨迹)—— 中途需求变化去 PR 评论里提,
+不回头改票重定 scope。票面的叙事锚点(`research/backlog/<模块>.md`)开工前**必读**——
+机制细节、历史判决、踩坑记录都在那里,票面只有摘要。
 
 ## 第 1 步:防撞车 & 认领(硬性,来自 2026-07-04 实战教训)
 
 1. `git fetch origin` + 列出开着的 PR(GitHub MCP `list_pull_requests`)+ `git branch -a`。
 2. grep main 有无同名函数/同名测试(同功能等价实现抢先落 main 是真实发生过的)。
-3. 给票据条目加认领尾注 `(claimed-by: <session/agent 名> YYYY-MM-DD)`,随第一个 commit 推上分支。
+3. `bd update qs-xxx --claim`(原子、幂等、带 lease —— session 死亡自动过期;他人 claim
+   停滞 >2 周方可接管,接管前 `bd show` 看审计轨迹)。
 4. 划定本票的**文件域**并列在 PRD/design 里 —— 与在飞工作相交则换票或等待。
 
 ## 第 2 步:分级路由(不是每张票都要全流程)
@@ -49,7 +55,7 @@ docsgov),本 skill 只是把它们串成一条可一键触发的流水线,并补
 | **S** | 单文件/纯修复/文档票 | 3→5→7→8(跳过 PRD/design;TDD 照走) |
 | **M** | 单模块、多文件、有行为变化 | 4(mini-design)→5→6→7→8 |
 | **L** | 跨模块/新能力/新数据层/策略票 | 3(PRD)→4(design)→5→6(+新旧对比)→7→8 |
-| **策略研究票**(`strategy-research.md`) | — | 走 `routine.md` 全套纪律,本 skill 只做编排;验收标准以 routine.md 收紧版 (I)+(II) 为准 |
+| **策略研究票**(label `type:research`) | — | 走 `routine.md` 全套纪律,本 skill 只做编排;验收标准以 routine.md 收紧版 (I)+(II) 为准;判决数字必须经 `run_experiment` 落 ledger(family = 票的 `family:` label,REJECT 也是合法完成) |
 
 详细模板与判据:`references/triage-prd-design.md`
 
@@ -96,15 +102,22 @@ docsgov),本 skill 只是把它们串成一条可一键触发的流水线,并补
    (正文带:票据链接、验收标准逐条勾选、audit/对比收据、图)→ `subscribe_pr_activity`,
    CI 失败与 review 评论自动回流本 session,逐轮修到绿。CI **全绿**后按 CLAUDE.md 合并纪律:
    代码 PR squash+merge(只合自己 session 的),docs-only PR rebase merge。
-3. **回写 backlog**:票据条目就地更新(`[ ]`→`[x]` + PR 号 + 一句话结论;策略票移入
-   `done-and-rejected.md`)。**判 fail 同样回写**(REJECTED + 为什么 + 什么条件下值得重试)——
-   诚实 fail 比硬凑 PASS 更有价值。
+3. **关票 + 同步**:`bd close qs-xxx --reason "PR#N + 一句话结论"`(研究票:数字已在
+   ledger,reason 只写摘要 + family 名)→ `bd export > research/backlog/tickets.jsonl` →
+   `bd dolt push`(镜像随本 PR 或数据区直推带上)。判决**叙事**(机制解释、踩坑、复活条件)
+   照旧写进对应 `research/backlog/<模块>.md` / `done-and-rejected.md` —— md 管叙事,bd 管状态,
+   别混。**判 fail 同样关票回写**(reason 带 REJECTED + 为什么 + 什么条件下值得重试)——
+   诚实 fail 比硬凑 PASS 更有价值;干活中发现的新缺口 `bd create --deps discovered-from:qs-xxx`
+   立新票,不塞进当前 PR。
 
 ## 失败与中断处理
 
 - 任何阶段卡死(数据不可达、验收标准达不到、与在飞工作冲突)→ 不硬凑:push WIP、
-  commit 注明进度、backlog 标 blocked/claimed 状态,下一个 session 可续跑。
-- 会话中断后**用原分支续跑**,不要重开从头再来。
+  commit 注明进度、`bd update qs-xxx --append-notes "<卡在哪/下一步>"`;有具体阻塞物则
+  `bd dep add qs-xxx --blocked-by <阻塞票>`(bd ready 自动隐藏),否则 `--status open` 释放
+  认领让别的 session 可拿。下一个 session `bd show` 即可续跑。
+- 会话中断后**用原分支续跑**,不要重开从头再来(lease 过期票会自动回到 ready,续跑前重新
+  `--claim`)。
 
 ## 反模式速查(业界事故的头部类目,自查用)
 
