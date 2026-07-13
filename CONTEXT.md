@@ -66,6 +66,21 @@ _Avoid_: 把 alpha 写死在脚本循环里
 **测试队列(queue)**:
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
 
+### 工作流(backlog)
+
+**ticket(票)**:
+一个开放的工作单元(工程改动或研究选题),记录在 beads 票据库;开放状态的唯一事实来源。
+判决数字归 ledger,长叙事归 `research/backlog/*.md`(三库单向指针)。
+_Avoid_: 在 markdown 里用 `- [ ]` 记任务(状态会漂移,已弃用);issue(泛称)
+
+**claim(认领)**:
+带租约(lease)地把 ticket 标到某个执行者名下;session 死亡后租约过期自动释放。
+_Avoid_: claimed-by 文字尾注(旧约定,无过期语义)
+
+**ready(可拿)**:
+无未闭依赖、无人认领的 ticket 集合——"下一个该做什么"的机器答案。
+_Avoid_: 人肉通读 backlog 文件挑活
+
 ### 实验与门禁
 
 **experiment**:

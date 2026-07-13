@@ -28,9 +28,14 @@
 
 ## 索引:去哪找什么
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活第一步 `bd ready --json`,认领 `bd update <id>
+> --claim`,纪律五条见 CLAUDE.md「Backlog 票据系统」。**三库边界**:bd 管开放状态/认领/依赖,
+> `research/ledger` 管判决数字,本目录 md 管长叙事(单向指针)。审计镜像
+> `research/backlog/tickets.jsonl`;下表模块文件此后只作叙事档案检索。
+
 | 我要找 | 去这里 |
 |---|---|
-| **下一个 session 该拿什么(全模块 P0-P3 统一排序,agent-ready)—— 接工程/研究票先读这个** | [`backlog/PRIORITIES.md`](backlog/PRIORITIES.md) |
+| **下一个 session 该拿什么** | `bd ready --json`(迁移基线快照:[`backlog/PRIORITIES.md`](backlog/PRIORITIES.md)) |
 | 策略研究选题(scout TODO,P0/P1/P2)—— **routine.md 第 0 步读这个** | [`backlog/strategy-research.md`](backlog/strategy-research.md) |
 | 已完成 / 已否决(别重做)—— **routine.md 结束时回写这个** | [`backlog/done-and-rejected.md`](backlog/done-and-rejected.md) |
 | 部署线(PaperTrack/zz1000)工程 backlog | [`backlog/deployment.md`](backlog/deployment.md) |

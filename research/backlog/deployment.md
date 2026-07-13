@@ -1,5 +1,8 @@
 # 部署线 Backlog(PaperTrack + zz1000)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md) · 对应代码:`src/quant/portfolio/`(sizing/lot_allocate)
 > + `research/paper_track.py`(部署环)· 对应测试:`tests/test_lot_allocate.py` 等 · `pytest -k "paper_track or lot_allocate or zz1000"`
 
