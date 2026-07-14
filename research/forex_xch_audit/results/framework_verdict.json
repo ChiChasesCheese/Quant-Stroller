@@ -1,0 +1,36 @@
+{
+  "setup": "他的权重 best_model.pt + 他的测试集(1.04M样本,2021-09~2026-04) + 我们的框架",
+  "split_check": "时间序切分,train∩test 共享时间戳=0(他切分是干净的)",
+  "test_argmax_acc_pct": 54.5,
+  "A_他自报口径(全universe,近零成本,pooled)": {
+    "pooled_additive_sharpe": 4.63,
+    "sum_cum_pct": 182355.0,
+    "pooled_IC": 0.547
+  },
+  "B_我们框架(全universe含合成盘,净真实成本,每日组合)": {
+    "n_days": 1191,
+    "n_trades": 598139,
+    "dir_hit_pct": 63.53,
+    "daily_xsec_IC": 0.4306,
+    "ann_ret_pct": 32.9,
+    "naive_sharpe": 13.12,
+    "lo_sharpe": 4.2,
+    "maxDD_pct": -0.64,
+    "PSR": 1.0,
+    "surviving_after_haircut": 13.07,
+    "PASS_gate": true
+  },
+  "C_我们框架(仅真实可交易主流对)": {
+    "n_days": 1185,
+    "n_trades": 9684,
+    "dir_hit_pct": 50.68,
+    "daily_xsec_IC": null,
+    "ann_ret_pct": 14.2,
+    "naive_sharpe": 2.63,
+    "lo_sharpe": 2.34,
+    "maxDD_pct": -4.1,
+    "PSR": 1.0,
+    "surviving_after_haircut": 2.38,
+    "PASS_gate": true
+  }
+}

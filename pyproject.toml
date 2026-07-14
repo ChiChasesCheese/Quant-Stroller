@@ -123,6 +123,8 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# vendored-verbatim provenance scripts (xch's data-gen code, archived as-is)
+extend-exclude = ["research/forex_xch_audit/provenance"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]

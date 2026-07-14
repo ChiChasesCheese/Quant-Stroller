@@ -509,6 +509,10 @@
    {
     "path": "docs/ideas/smallcap-xaxis-combo.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/deep/forex-model-audit.md",
+    "last_reviewed": "2026-07-14"
    }
   ]
  },
@@ -703,6 +707,10 @@
     "type": "deep"
    },
    "docs/deep/factor-catalog.md": {
+    "owner": "research",
+    "type": "deep"
+   },
+   "docs/deep/forex-model-audit.md": {
     "owner": "research",
     "type": "deep"
    },

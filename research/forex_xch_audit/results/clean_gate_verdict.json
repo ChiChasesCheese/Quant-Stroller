@@ -1,0 +1,56 @@
+{
+  "monthly_nonoverlap_LS_all_G10(net)": {
+    "strategy": "monthly_LS_all",
+    "n_periods": 63,
+    "mean_period_ret_%": 0.468,
+    "ann_ret_%": 5.5,
+    "naive_sharpe": 0.763,
+    "lo_sharpe": 0.956,
+    "maxDD_%": -4.89,
+    "PSR": 0.647,
+    "surviving_sharpe_after_haircut": 0.109,
+    "significant": false
+  },
+  "monthly_nonoverlap_LS_USDmajors(net)": {
+    "strategy": "monthly_LS_USDmaj",
+    "n_periods": 58,
+    "mean_period_ret_%": 1.021,
+    "ann_ret_%": 10.53,
+    "naive_sharpe": 0.506,
+    "lo_sharpe": 0.662,
+    "maxDD_%": -7.49,
+    "PSR": 0.595,
+    "surviving_sharpe_after_haircut": 0.0,
+    "significant": false
+  },
+  "daily_overlap_LS_all_G10(net,Lo-adj)": {
+    "strategy": "daily_LS_all",
+    "n_periods": 1308,
+    "mean_period_ret_%": 0.303,
+    "ann_ret_%": 103.57,
+    "naive_sharpe": 2.331,
+    "lo_sharpe": 0.719,
+    "maxDD_%": -72.88,
+    "PSR": 1.0,
+    "surviving_sharpe_after_haircut": 2.14,
+    "significant": true
+  },
+  "cross_sec_IC_all": {
+    "n_days": 1308,
+    "mean_IC": 0.058,
+    "IC_t": 7.06
+  },
+  "dir_hit_all": {
+    "hit_%": 52.68,
+    "n": 36265
+  },
+  "dir_hit_USDmajors": {
+    "hit_%": 52.31,
+    "n": 8797
+  },
+  "PBO": {
+    "pbo": 0.2,
+    "n_splits": 8,
+    "n_configs": 4
+  }
+}

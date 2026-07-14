@@ -1,0 +1,219 @@
+{
+  "setup": "THEIR best_model.pt + THEIR test split (2021-09..2026-04) + OUR framework",
+  "split_check": "temporal walk-forward; train INTERSECT test timestamps = 0 (clean split)",
+  "data_hygiene": {
+    "n_raw": 1042353,
+    "n_clean": 1042222,
+    "dropped_pct": 0.013,
+    "n_pairs": 934,
+    "n_days": 1191,
+    "test_argmax_acc_pct": 54.5
+  },
+  "A_their_headline_all_universe": {
+    "note": "all 934 pairs, near-zero cost, pooled as if iid (their method)",
+    "pooled_additive_sharpe": 4.63,
+    "sum_cumulative_pct": 182355.0,
+    "pooled_IC": 0.547
+  },
+  "B_our_framework_all_universe": {
+    "note": "every day -> ONE compoundable portfolio return, net real cost",
+    "n_days": 1191,
+    "dir_hit_pct": 63.53,
+    "daily_xsec_IC": 0.4306,
+    "naive_sharpe": 13.12,
+    "lo_sharpe": 4.2,
+    "maxDD_pct": -0.64,
+    "PSR": 1.0,
+    "surviving_sharpe_after_haircut": 13.07,
+    "gate_pass": true,
+    "CAVEAT": "gate passes but this is the untradeable synthetic-cross artifact"
+  },
+  "C_direct_majors_per_pair": {
+    "note": "direct = real tradeable quotes; inverse = their synthetic 1/x series",
+    "direct": {
+      "EURUSD": {
+        "n": 712,
+        "hit_pct": 48.6,
+        "z": -0.75
+      },
+      "GBPUSD": {
+        "n": 693,
+        "hit_pct": 49.93,
+        "z": -0.04
+      },
+      "AUDUSD": {
+        "n": 619,
+        "hit_pct": 50.89,
+        "z": 0.44
+      },
+      "NZDUSD": {
+        "n": 709,
+        "hit_pct": 51.9,
+        "z": 1.01
+      },
+      "USDJPY": {
+        "n": 744,
+        "hit_pct": 50.0,
+        "z": 0.0
+      },
+      "USDCHF": {
+        "n": 658,
+        "hit_pct": 50.15,
+        "z": 0.08
+      },
+      "USDCAD": {
+        "n": 575,
+        "hit_pct": 47.65,
+        "z": -1.13
+      }
+    },
+    "direct_pooled": {
+      "n": 4710,
+      "hit_pct": 49.92,
+      "z": -0.12
+    },
+    "synthetic_inverse": {
+      "USDEUR": {
+        "n": 808,
+        "hit_pct": 85.77,
+        "z": 20.33
+      },
+      "USDGBP": {
+        "n": 672,
+        "hit_pct": 50.45,
+        "z": 0.23
+      },
+      "USDAUD": {
+        "n": 715,
+        "hit_pct": 51.61,
+        "z": 0.86
+      },
+      "USDNZD": {
+        "n": 717,
+        "hit_pct": 49.23,
+        "z": -0.41
+      },
+      "JPYUSD": {
+        "n": 794,
+        "hit_pct": 26.32,
+        "z": -13.34
+      },
+      "CHFUSD": {
+        "n": 670,
+        "hit_pct": 49.25,
+        "z": -0.39
+      },
+      "CADUSD": {
+        "n": 598,
+        "hit_pct": 44.15,
+        "z": -2.86
+      }
+    },
+    "synthetic_pooled": {
+      "n": 4974,
+      "hit_pct": 51.41,
+      "z": 1.99
+    }
+  },
+  "D_confidence_sweep_direct_majors": {
+    "note": "direct majors only, verified on independent clean returns",
+    "sweep": [
+      {
+        "thresh": 0.4,
+        "n": 204,
+        "hit_their_pct": 65.2,
+        "hit_clean_pct": 59.3,
+        "clean_net_ann_pct": 44.0
+      },
+      {
+        "thresh": 0.45,
+        "n": 116,
+        "hit_their_pct": 81.0,
+        "hit_clean_pct": 72.4,
+        "clean_net_ann_pct": 85.6
+      },
+      {
+        "thresh": 0.5,
+        "n": 90,
+        "hit_their_pct": 85.6,
+        "hit_clean_pct": 73.3,
+        "clean_net_ann_pct": 91.6
+      },
+      {
+        "thresh": 0.55,
+        "n": 68,
+        "hit_their_pct": 91.2,
+        "hit_clean_pct": 79.4,
+        "clean_net_ann_pct": 117.5
+      },
+      {
+        "thresh": 0.6,
+        "n": 45,
+        "hit_their_pct": 93.3,
+        "hit_clean_pct": 77.8,
+        "clean_net_ann_pct": 122.9
+      }
+    ]
+  },
+  "E_highconf_stability_on_clean": {
+    "n_signals": 90,
+    "per_year": {
+      "2021": {
+        "n": 39,
+        "hit_clean_pct": 66.7
+      },
+      "2022": {
+        "n": 3,
+        "hit_clean_pct": 66.7
+      },
+      "2025": {
+        "n": 8,
+        "hit_clean_pct": 62.5
+      },
+      "2026": {
+        "n": 40,
+        "hit_clean_pct": 82.5
+      }
+    },
+    "per_pair": {
+      "GBPUSD": {
+        "n": 42,
+        "hit_clean_pct": 66.7
+      },
+      "NZDUSD": {
+        "n": 48,
+        "hit_clean_pct": 79.2
+      }
+    },
+    "gate_on_clean": {
+      "naive_sharpe": 11.4,
+      "lo_sharpe": 18.6,
+      "PSR": 1.0,
+      "gate_pass": true
+    },
+    "CAVEAT": "signals cluster in 2021+2026, zero in 2023-2024 -> ~2 effective bets; gate overstates significance by treating clustered days as independent"
+  },
+  "F_capacity": {
+    "n_signals": 90,
+    "signals_per_year": 19.8,
+    "mean_net_per_trade_pct": 0.363,
+    "pct_positive": 73.0,
+    "ann_return_on_per_trade_notional_pct": 7.2,
+    "impact_capacity_per_trade_usd": {
+      "GBPUSD": "1.00B @1%ADV",
+      "NZDUSD": "0.40B @1%ADV"
+    },
+    "dollar_pnl_per_year_usd": {
+      "propshop_0.5M": 35901,
+      "10M": 718030,
+      "100M": 7180300
+    },
+    "binding_constraint": "signal scarcity (~20/yr, 2 pairs, 2 idle years) — NOT liquidity"
+  },
+  "G_pbo_all_universe": {
+    "pbo": 0.0,
+    "n_splits": 8,
+    "n_configs": 4
+  },
+  "VERDICT": "Headline (Sharpe/IC/win-rate) = untradeable synthetic-cross stale-price artifact. Direct tradeable majors overall = coin flip. High-confidence direct-major signals DO hold on independent clean data (~73%), but collapse to ~2 effective bets (GBPUSD/NZDUSD, clustered 2021+2026, idle 2023-2024) — not deployable alpha; needs more pairs x periods to confirm, and the feature recipe to fully exclude look-ahead."
+}
