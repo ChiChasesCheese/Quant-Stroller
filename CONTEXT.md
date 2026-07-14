@@ -119,7 +119,17 @@ _Avoid_: 同一策略起多个 family 名
 **PASS 的语义随 stack 不同**:alpha 的 PASS = 有 edge;overlay 的 PASS ≠ alpha。
 
 **ledger(实验总账)**:
-append-only 的判决记录(每实验一 parquet)。ledger 记**判决**,vault 记**对象**。
+append-only 的判决记录,是判决数字的**唯一事实来源**——**一次 run 一个不可变 parquet**
+(`research/ledger/{exp_id}.parquet`),即一条**事件日志(写模型)**:无锁并行写、幂等、可直推
+main。ledger 记**判决**,vault 记**对象**。**刻意不迁 RDBMS/单可变库**(会请回写竞争;
+感知到的"难维护"是别名/引用/schema 语义问题,非存储问题),见 ADR-0004。
+_Avoid_: 把 ledger 想成一张可变数据库表(它是不可变事件日志)
+
+**派生投影(projection / 读模型)**:
+在 ledger 事件日志之上算出来的聚合视图——**scoreboard**(按 stack/family 排行)、
+**family_history**(累计 cum_trials/DSR)。**不是事实来源**:现规模每读全表重算即可,重了
+按 ADR-0003 用 dbt 物化成派生 mart(对标 `factor catalog` 的快照模式),**底层日志不动**。
+_Avoid_: 把投影当事实来源持久化(会漂移);把"每读全表重算"当天经地义而误判成"该上 DB"
 
 **vault(工件库)**:
 因子值/净值曲线等研究对象的持久化存储(parquet + meta)。
