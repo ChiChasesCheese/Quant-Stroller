@@ -64,9 +64,33 @@ def us_listed_common_stock(
 
 
 def _lagged_adv(close: pd.DataFrame, volume: pd.DataFrame, window: int) -> pd.DataFrame:
-    """Trailing ``window``-bar average dollar volume, known as of the prior bar (causal)."""
+    """Trailing ``window``-bar average dollar volume, known as of the prior bar (causal).
+
+    ``min_periods`` tolerates the interior NaNs that pepper a wide microcap panel (clean_panel
+    bad-tick removal + IPO/delist edges), so a name with partial history still gets an ADV instead
+    of the whole trailing window collapsing to NaN."""
     dollar = close * volume.reindex(index=close.index, columns=close.columns)
-    return dollar.rolling(window).mean().shift(1)
+    min_periods = min(window, max(1, window // 3))
+    return dollar.rolling(window, min_periods=min_periods).mean().shift(1)
+
+
+def real_sessions(close: pd.DataFrame, *, min_coverage: float = 0.1) -> pd.DatetimeIndex:
+    """The dates that are genuine trading sessions, dropping off-calendar junk timestamps.
+
+    The raw union index across ~20k names picks up stray dates from a handful of malformed
+    delisted parquets (weekend/holiday prints) where almost nothing trades. A single such date
+    inside a rolling window NaNs the whole window for *every* name, so ADV / vol / return factors
+    silently collapse. Keep only dates whose cross-section coverage is at least ``min_coverage``×
+    the median — the junk dates (a handful of names) fall away, the real NYSE calendar remains."""
+    per_day = close.notna().sum(axis=1)
+    if per_day.empty:
+        idx = close.index
+        assert isinstance(idx, pd.DatetimeIndex)
+        return idx
+    keep = per_day >= max(1.0, min_coverage * float(per_day.median()))
+    out = close.index[keep.to_numpy()]
+    assert isinstance(out, pd.DatetimeIndex)
+    return out
 
 
 def smallcap_membership(
@@ -148,6 +172,12 @@ def smallcap_ohlcv_panels(
     close = panels["close"]
     if close.empty:
         return empty
+
+    # drop off-calendar junk dates BEFORE any rolling: one stray timestamp inside a window
+    # NaNs that window for every name (see real_sessions), silently emptying ADV/vol/returns.
+    sessions = real_sessions(close)
+    panels = {f: df.reindex(index=sessions) for f, df in panels.items()}
+    close = panels["close"]
 
     cleaned, _n, dropped = clean_panel(close)
     keep_cols = [c for c in cleaned.columns if c not in set(dropped)]

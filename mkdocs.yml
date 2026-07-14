@@ -119,6 +119,7 @@ nav:
       - FX value 参数扫描: ideas/fx-value-sweep.md
       - 中国商品期货 carry: ideas/cn-futures-carry.md
       - 内部人交易(Form 4): ideas/insider-form4.md
+      - 美股小盘 universe: ideas/us-smallcap-universe.md
       - EDGAR bulk SUE-PEAD: ideas/edgar-bulk-pead.md
       - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
       - FINRA 空头数据: ideas/finra-short-data.md

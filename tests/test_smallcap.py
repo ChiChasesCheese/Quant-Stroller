@@ -19,6 +19,7 @@ import pandas as pd
 from quant.data.raw import raw_symbol_records
 from quant.data.smallcap import (
     LISTED_EXCHANGES,
+    real_sessions,
     smallcap_membership,
     smallcap_ohlcv_panels,
     us_listed_common_stock,
@@ -152,6 +153,18 @@ def test_membership_keeps_least_liquid_bucket() -> None:
     )
     last = mem.iloc[-1]
     assert bool(last["SM"]) and not bool(last["LG"]), "small stays, the most-liquid is dropped"
+
+
+def test_real_sessions_drops_off_calendar_junk_dates() -> None:
+    # 5 real sessions where a big cross-section trades, + 1 stray weekend date where 1 name prints
+    real = pd.bdate_range("2020-01-06", periods=5, tz="UTC")
+    junk = pd.Timestamp("2020-01-11", tz="UTC")  # a Saturday, from one malformed parquet
+    idx = real.append(pd.DatetimeIndex([junk])).sort_values()
+    close = pd.DataFrame({f"N{i}": [10.0] * 5 + [float("nan")] for i in range(50)}, index=idx)
+    close.loc[junk, "N0"] = 10.0  # only one name "trades" on the junk date
+    sessions = real_sessions(close)
+    assert junk not in sessions, "an off-calendar date with a tiny cross-section must be dropped"
+    assert set(real) <= set(sessions)
 
 
 # --------------------------------------------------------------------------- panel (survivorship)
