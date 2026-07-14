@@ -5,9 +5,37 @@
 不重复正文。格式借鉴 [Keep a Changelog](https://keepachangelog.com):按发布日期倒序,条目分
 **新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
 
-维护约定(顶级机构惯例):**代码合入 main 的同一个 PR 里更新本页**;条目必须可追溯(链到深度页
-或 `research/BACKLOG.md` / ledger);研究结论(哪些 alpha 活/死)不进这里——那是
-[研究总账](research-log.md) 的职责,本页只记**能力与基础设施**的演进。
+维护约定(**机器强制,不再靠自觉**):**任何改动 `src/quant/**/*.py` 的 PR,必须在同一 PR
+更新本页**,新增条目须带 **PR link(`#NNN`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
+硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起,见本日条目)。条目分 **新增 / 变更 / 修复**,
+每条一句话说清"改了什么、为什么重要、去哪读细节",可追溯(链深度页 / `research/backlog` / ledger /
+`#NNN`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
+advisory),本页只记**能力与基础设施**的演进。
+
+---
+
+## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
+
+**新增**
+
+- **scout 想法漏斗 `quant.scout.triage`([#246](https://github.com/ChiChasesCheese/Quant-Stroller/pull/246),ADR-0005)**:
+  把 scout 的「蒸馏+落地」从 agent 手动变成「确定性轨道 + agent 判断」。**raw idea 事件日志**
+  (`RawIdea`,`idea_id=content-hash(源+自然键)` 幂等 harvest,一 idea 一不可变文件
+  `research/ideas/raw/`)→ **agent 复审**(rubric 接 scoreboard 饱和度/bd 去重/小容量论点)→
+  `accept` 建 bd 票(**优先级由 agent 判,非硬编码**;`idea_id` 作 `--external-ref`)/ `reject` 归档留痕。
+  三 CLI:`quant scout-harvest` / `triage-queue` / `triage-apply`(Python 给动词,agent 给判断)。
+  GitHub 靠交互式 MCP `search_repositories` 桥接(cron 空,详见页内表)。见
+  [Scout 洞见管线](concepts/video-scout-pipeline.md)。
+- **changelog 治理硬闸 `quant.docsgov.changelog`([#250](https://github.com/ChiChasesCheese/Quant-Stroller/pull/250))**:改 `src/quant/**/*.py` 的 PR 必须在同 PR
+  更新本页、且新增条目须带 PR link + bullet,否则 `docsgov all` FAIL。把原 `narrative` 的 changelog
+  软 advisory **升级成硬闸**(research-log 仍软 advisory)。新 `docsgov changelog` 子命令 + 接进 `all`。
+
+**变更**
+
+- **实验 ledger 定性为「不可变事件日志」、刻意不迁 RDBMS([#244](https://github.com/ChiChasesCheese/Quant-Stroller/pull/244),ADR-0004)**:
+  ledger = append-only 事件日志(写模型,一 run 一不可变 parquet、无锁并行写);scoreboard/family_history
+  = 派生投影(读模型,重了按 ADR-0003 用 dbt 物化)。感知的「难维护」是别名/引用/schema 语义问题非
+  存储问题——不上 DB。CONTEXT.md 补 ledger/派生投影/想法漏斗术语。
 
 ---
 
