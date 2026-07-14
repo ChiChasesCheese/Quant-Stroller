@@ -1,0 +1,259 @@
+"""Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。
+
+设计见 ADR-0005。把原来"agent 手动蒸馏+落地"(CLAUDE.md 的 ③蒸馏④落地)固化成
+一条**确定性轨道 + agent 判断**的管线,复用 ADR-0004 的事件日志/派生投影原则:
+
+- **raw idea 事件日志(写模型)**:一条想法一个不可变文件 `<root>/raw/<idea_id>.json`,
+  ``idea_id`` = content-hash(source + 自然键),**幂等 harvest**(同一篇论文再抓=同 id=跳过)。
+  这修掉 :mod:`quant.scout.insights` 的 per-day 可变单文件(read-modify-write 写竞争)反模式。
+- **triage 判决日志(写模型)**:一条想法一个不可变判决 `<root>/verdicts/<idea_id>.json`。
+  reject 也留痕(看过、说不、为什么)——审计 + 防重复复审。
+- **triage-queue(派生投影/读模型)**:raw 减 verdicts 的集合差 = "还没复审的想法"。
+- **投影出口**:accept → bd ticket(用 agent 判定的 priority,不是硬编码 2;``idea_id``
+  作 ``--external-ref`` 回溯到 raw 事件);reject/hold → 只留判决归档。
+
+**Python 提供轨道 + 幂等动词,agent 提供判断**:harvest / triage-queue / apply-verdict
+是确定性且可测的;中间"按 rubric 打分、定 priority、accept/reject"由(定时)agent 做。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
+from typing import Any
+
+from quant.scout.backlog import BACKLOG_MODULES, Runner, _bd_runner, append_backlog_entry
+from quant.scout.insights import classify
+from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
+
+_DEFAULT_ROOT = Path("research/ideas")
+_DECISIONS = ("accept", "reject", "hold")
+
+
+def _idea_id(source: str, natural_key: str) -> str:
+    """Content-hash id:同一来源+自然键恒定,与"何时抓到"无关 → 幂等 harvest。"""
+    return hashlib.sha1(f"{source}:{natural_key}".encode()).hexdigest()[:12]
+
+
+@dataclass(frozen=True, slots=True)
+class RawIdea:
+    """一条规范化的原始想法(跨 scout 源统一形状),raw 事件日志的记录单元。"""
+
+    idea_id: str
+    source: str  # "arxiv" | "github" | "video" | "xhs" | "x"
+    title: str
+    url: str
+    summary: str
+    bucket: str  # 六档启发式方法论桶(hint;真正归档由 agent 判决,不由关键词决定)
+    harvested_at: str
+    raw: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_arxiv(cls, paper: ArxivPaper, *, harvested_at: str = "") -> RawIdea:
+        return cls(
+            idea_id=_idea_id("arxiv", paper.arxiv_id),
+            source="arxiv",
+            title=paper.title,
+            url=paper.url,
+            summary=paper.summary,
+            bucket=classify(paper.title, paper.summary),
+            harvested_at=harvested_at,
+            raw=paper.to_dict(),
+        )
+
+    @classmethod
+    def from_repo(cls, repo: GitHubRepo, *, harvested_at: str = "") -> RawIdea:
+        return cls(
+            idea_id=_idea_id("github", repo.full_name),
+            source="github",
+            title=repo.full_name,
+            url=repo.url,
+            summary=repo.description,
+            bucket=classify(repo.full_name, repo.description),
+            harvested_at=harvested_at,
+            raw=repo.to_dict(),
+        )
+
+    @classmethod
+    def from_video(cls, video: VideoItem, *, harvested_at: str = "") -> RawIdea:
+        return cls(
+            idea_id=_idea_id("video", video.video_id),
+            source="video",
+            title=video.title,
+            url=video.url,
+            summary=video.description,
+            bucket=classify(video.title, video.description),
+            harvested_at=harvested_at,
+            raw=video.to_dict(),
+        )
+
+    @classmethod
+    def from_social(cls, post: SocialPost, *, harvested_at: str = "") -> RawIdea:
+        return cls(
+            idea_id=_idea_id(post.platform, post.post_id),
+            source=post.platform,
+            title=post.title or post.text[:80],
+            url=post.url,
+            summary=post.text,
+            bucket=classify(post.title, post.text),
+            harvested_at=harvested_at,
+            raw=post.to_dict(),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    """agent 对一条想法的复审判决,triage 判决日志的记录单元。"""
+
+    idea_id: str
+    decision: str  # "accept" | "reject" | "hold"
+    rationale: str
+    priority: int | None = None  # 0-4(0 最高),accept 必填
+    module: str | None = None  # backlog 模块,accept 必填
+    title: str = ""  # ticket 标题(accept)
+    reviewer: str = "agent"
+    reviewed_at: str = ""
+    ticket_id: str = ""  # accept 落 bd 后回填
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    """原子落盘(tmp + os.replace),镜像 ledger.record 的并行安全写。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2))
+    os.replace(tmp, path)
+
+
+def record_raw_idea(idea: RawIdea, *, root: Path | None = None) -> Path:
+    """把一条想法追加进 raw 事件日志。**write-once**:已存在即不覆盖(不可变)。"""
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    path = root / "raw" / f"{idea.idea_id}.json"
+    if path.exists():
+        return path  # 一 idea 一不可变文件 —— 幂等,重抓不重复不覆盖
+    _atomic_write_json(path, idea.to_dict())
+    return path
+
+
+def load_raw_ideas(*, root: Path | None = None) -> list[dict[str, Any]]:
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    raw_dir = root / "raw"
+    if not raw_dir.exists():
+        return []
+    out = [json.loads(p.read_text()) for p in raw_dir.glob("*.json")]
+    out.sort(key=lambda d: (str(d.get("harvested_at", "")), str(d.get("idea_id", ""))))
+    return out
+
+
+def record_verdict(verdict: Verdict, *, root: Path | None = None) -> Path:
+    """把一条判决追加进 triage 判决日志。**write-once**:已判决即不覆盖。"""
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    path = root / "verdicts" / f"{verdict.idea_id}.json"
+    if path.exists():
+        return path
+    _atomic_write_json(path, verdict.to_dict())
+    return path
+
+
+def load_verdicts(*, root: Path | None = None) -> dict[str, dict[str, Any]]:
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    v_dir = root / "verdicts"
+    if not v_dir.exists():
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for p in v_dir.glob("*.json"):
+        rec = json.loads(p.read_text())
+        out[str(rec["idea_id"])] = rec
+    return out
+
+
+def triage_queue(*, root: Path | None = None) -> list[dict[str, Any]]:
+    """派生投影:还没被复审的 raw 想法(raw 减 verdicts 的集合差)。给 agent 消费。"""
+    seen = set(load_verdicts(root=root))
+    return [idea for idea in load_raw_ideas(root=root) if str(idea["idea_id"]) not in seen]
+
+
+def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | None) -> str:
+    """accept 判决 → beads ticket。priority 来自 verdict;idea_id 作 external-ref 回溯。
+
+    幂等按标题(镜像 :func:`quant.scout.backlog.file_ticket`);``bd`` 缺席时回落
+    markdown 通道,绝不丢线索(cron/云沙箱可能没装 bd)。
+    """
+    module = verdict.module
+    if module not in BACKLOG_MODULES:
+        raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
+    if verdict.priority is None:
+        raise ValueError("accept verdict must carry a priority (0-4)")
+    if runner is None:
+        if shutil.which("bd") is None:
+            path = append_backlog_entry(
+                module,
+                title=verdict.title,
+                body=f"{verdict.rationale}(bd 不可用,经 legacy md 通道落账,待迁)",
+                source=f"idea:{verdict.idea_id}",
+                date=verdict.reviewed_at,
+                root=Path(root) / "backlog" if root is not None else None,
+            )
+            return str(path)
+        runner = _bd_runner
+    existing = json.loads(runner(["list", "--json"]) or "[]")
+    for row in existing:
+        if row.get("title") == verdict.title:
+            return str(row.get("id", ""))
+    desc = (
+        f"{verdict.rationale}\n\n"
+        f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
+        f"叙事档案: research/backlog/{module}.md"
+    )
+    return runner(
+        [
+            "create",
+            verdict.title,
+            "-p",
+            str(verdict.priority),
+            "-d",
+            desc,
+            "-l",
+            f"module:{module},type:research",
+            "--external-ref",
+            verdict.idea_id,
+        ]
+    )
+
+
+def apply_verdict(
+    verdict: Verdict,
+    *,
+    root: Path | None = None,
+    runner: Runner | None = None,
+) -> str:
+    """记录判决并投影出口:accept→bd ticket;reject/hold→只留判决归档。
+
+    幂等:同一 idea 只判一次——已判决则直接返回其 ticket_id,不重复建票。
+    返回 ticket id(accept)或 ""(reject/hold)。
+
+    契约(fail loud,别静默吞票):``decision`` 必须是 accept|reject|hold —— 拼错的
+    decision 若被当成"非 accept"静默归档,会把一个该建票的想法悄悄丢掉;accept 必带
+    非空 title(priority / module 由 :func:`_file_bd_ticket` 校验)。
+    """
+    if verdict.decision not in _DECISIONS:
+        raise ValueError(f"unknown decision {verdict.decision!r}; expected one of {_DECISIONS}")
+    if verdict.decision == "accept" and not verdict.title.strip():
+        raise ValueError("accept verdict must carry a non-empty title")
+    existing = load_verdicts(root=root)
+    if verdict.idea_id in existing:
+        return str(existing[verdict.idea_id].get("ticket_id", ""))
+    ticket_id = ""
+    if verdict.decision == "accept":
+        ticket_id = _file_bd_ticket(verdict, root=root, runner=runner)
+    record_verdict(replace(verdict, ticket_id=ticket_id), root=root)
+    return ticket_id

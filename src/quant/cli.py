@@ -278,6 +278,129 @@ def insights_cmd(
     )
 
 
+@cli.command("scout-harvest")
+@click.option("--date", "day", default=None, help="harvest 日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--arxiv-max", default=30, show_default=True)
+@click.option("--github-limit", default=20, show_default=True)
+@click.option(
+    "--github-json",
+    "github_json",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)",
+)
+@click.option(
+    "--root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="想法漏斗根目录(默认 research/ideas)",
+)
+def scout_harvest_cmd(
+    day: str | None,
+    arxiv_max: int,
+    github_limit: int,
+    github_json: Path | None,
+    root: Path | None,
+) -> None:
+    """抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+
+    管线第一步(ADR-0005):把 arXiv/GitHub 原始想法 content-hash 去重后落
+    research/ideas/raw/<idea_id>.json。同一篇论文重抓 = 同 id = 跳过。下一步用
+    `quant triage-queue` 取未复审想法交给(定时)agent 复审、`quant triage-apply` 落判决。
+    """
+    import json as _json
+    from datetime import UTC, datetime
+
+    from quant.scout import ScoutResult, arxiv_recent, github_repos_from_payload, scout
+    from quant.scout.triage import RawIdea, load_raw_ideas, record_raw_idea
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    if github_json is not None:
+        repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
+        result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
+    else:
+        result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    ideas = [RawIdea.from_arxiv(p, harvested_at=date) for p in result.papers]
+    ideas += [RawIdea.from_repo(r, harvested_at=date) for r in result.repos]
+    before = len(load_raw_ideas(root=root))
+    for idea in ideas:
+        record_raw_idea(idea, root=root)
+    after = len(load_raw_ideas(root=root))
+    click.echo(
+        f"harvest[{date}]: 抓到 {len(ideas)} 条,新增 {after - before} 条到 raw 事件日志"
+        f"(其余为已见去重)-> 待复审队列 {len(load_raw_ideas(root=root))} 总量"
+    )
+
+
+@cli.command("triage-queue")
+@click.option("--json", "as_json", is_flag=True, default=True, help="Emit JSON(默认,给 agent 消费)")
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+def triage_queue_cmd(as_json: bool, root: Path | None) -> None:
+    """派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+
+    (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
+    """
+    import json as _json
+
+    from quant.scout.triage import triage_queue
+
+    queue = triage_queue(root=root)
+    if as_json:
+        click.echo(_json.dumps(queue, indent=2, ensure_ascii=False))
+        return
+    for idea in queue:
+        click.echo(f"[{idea['source']}] {idea['idea_id']}  {idea['title'][:80]}")
+
+
+@cli.command("triage-apply")
+@click.option("--idea-id", "idea_id", required=True, help="raw 事件日志里的 idea_id")
+@click.option(
+    "--decision",
+    type=click.Choice(["accept", "reject", "hold"]),
+    required=True,
+    help="复审判决:accept→建 bd 票;reject/hold→只留判决归档",
+)
+@click.option("--priority", type=int, default=None, help="accept 必填:0-4(0 最高)")
+@click.option("--module", "module", default=None, help="accept 必填:backlog 模块")
+@click.option("--title", default="", help="accept 的 ticket 标题")
+@click.option("--rationale", default="", help="判决理由(reject 也留痕:看过、说不、为什么)")
+@click.option("--reviewer", default="agent", show_default=True)
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+def triage_apply_cmd(
+    idea_id: str,
+    decision: str,
+    priority: int | None,
+    module: str | None,
+    title: str,
+    rationale: str,
+    reviewer: str,
+    root: Path | None,
+) -> None:
+    """记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+
+    幂等:同一 idea 只判一次,重跑返回原 ticket id、不重复建票。
+    """
+    from datetime import UTC, datetime
+
+    from quant.scout.triage import Verdict, apply_verdict
+
+    verdict = Verdict(
+        idea_id=idea_id,
+        decision=decision,
+        rationale=rationale,
+        priority=priority,
+        module=module,
+        title=title,
+        reviewer=reviewer,
+        reviewed_at=datetime.now(tz=UTC).strftime("%Y-%m-%d"),
+    )
+    ticket = apply_verdict(verdict, root=root)
+    if decision == "accept":
+        click.echo(f"accept[{idea_id}]: p{priority} {module} -> ticket {ticket or '(md fallback)'}")
+    else:
+        click.echo(f"{decision}[{idea_id}]: 已留判决归档(未建票)")
+
+
 @cli.command("scout")
 @click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
 @click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")

@@ -96,9 +96,11 @@
 | 入口 | 用途 |
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决) |
+| `quant scout-harvest / triage-queue / triage-apply` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕 |
 | `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:行情回测与数据健康/因子风险实验室/因子库/Scout 洞见/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |
+| `quant.scout.triage` | 想法漏斗:raw idea 事件日志 + agent 复审 → bd 票/reject(ADR-0005) |
 
 ## 一句话定位
 

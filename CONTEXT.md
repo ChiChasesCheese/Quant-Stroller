@@ -81,6 +81,22 @@ _Avoid_: claimed-by 文字尾注(旧约定,无过期语义)
 无未闭依赖、无人认领的 ticket 集合——"下一个该做什么"的机器答案。
 _Avoid_: 人肉通读 backlog 文件挑活
 
+**想法漏斗(idea funnel)**:
+scout 源 → **raw idea 事件日志** → **agent 复审(triage)** → 带优先级 ticket / reject 归档。
+把"蒸馏+落地"从 agent 手动变成"确定性轨道 + agent 判断",见 ADR-0005(建立在 ADR-0004 上)。
+
+**raw idea(原始想法)**:
+scout 抓到的一条跨源规范化想法(`RawIdea`),`idea_id` = content-hash(源+自然键)→ 幂等 harvest。
+一 idea 一不可变文件 `research/ideas/raw/<idea_id>.json`,是想法漏斗的**事件日志(写模型)**。
+_Avoid_: 把 raw idea 塞进 `insights` 的 per-day 可变单文件(写竞争,ADR-0004 的反模式 C)
+
+**triage / verdict(复审 / 判决)**:
+agent 对一条 raw idea 的复审判决(`Verdict`:accept|reject|hold + priority + rationale),
+一 idea 一不可变文件 `research/ideas/verdicts/`。**reject 也留痕**(看过、说不、为什么)。
+`triage-queue` = raw 减 verdicts 的**派生投影**(未复审集合)。accept 的 priority 由 agent 判定
+(非硬编码),不要与实验 ledger 的 `verdict`(过闸 PASS/REJECT)混为一谈——那是两个域的同名词。
+_Avoid_: reject 掉的想法不留档(下次重复复审);用 substring 关键词桶当 accept/reject 决策
+
 ### 实验与门禁
 
 **experiment**:
