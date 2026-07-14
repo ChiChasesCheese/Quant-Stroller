@@ -28,6 +28,7 @@
 | [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | ❌ 裹糖衣的 beta,DSR 不显著 |
 | [52 周高点](high52w.md) | 买接近年内高点的 | ❌ 动量换皮,不胜普通动量 |
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact) |
+| [FX value 参数扫描](fx-value-sweep.md) | FX value 的 lookback × holding 参数网格 | ❌ 9 格全部 REJECT,无隐藏甜点 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

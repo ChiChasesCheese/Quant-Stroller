@@ -41,6 +41,7 @@
       "fx_carry": null,
       "fx_momentum": null,
       "fx_value": "docs/ideas/fx-value.md",
+      "fx_value_sweep": "docs/ideas/fx-value-sweep.md",
       "fx_value_carry": null,
       "fx_value_em": null,
       "fx_value_forward_oos": null,
