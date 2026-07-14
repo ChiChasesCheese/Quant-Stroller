@@ -486,6 +486,10 @@
    {
     "path": "docs/ideas/insider-form4.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/ideas/us-smallcap-universe.md",
+    "last_reviewed": "2026-07-14"
    }
   ]
  },
@@ -856,6 +860,10 @@
     "type": "idea"
    },
    "docs/ideas/insider-form4.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/us-smallcap-universe.md": {
     "owner": "research",
     "type": "idea"
    }
