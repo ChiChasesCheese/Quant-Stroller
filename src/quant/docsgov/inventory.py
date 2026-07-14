@@ -102,5 +102,4 @@ def get_type_window(config: dict[str, Any], path: str) -> int | None:
 def get_owner(config: dict[str, Any], path: str) -> str:
     """Return owner for a page, or 'unassigned'."""
     inv = config.get("inventory", {}).get("pages", {})
-    page: dict[str, Any] = inv.get(path, {})
-    return str(page.get("owner", "unassigned"))
+    return inv.get(path, {}).get("owner", "unassigned")
