@@ -1,6 +1,8 @@
 # 内部人交易(SEC Form 4 净买人数)
 
-> 2026-07-13 首轮实测:90 只美股 mega cap 上,3 条预注册路径**全部 REJECT**。长仓版 0.69 的夏普与等权大盘相关 0.76 —— 是 beta 打包,不是 insider alpha。方向未封存:文献里的 alpha 集中在小盘,等 universe 扩到 survivorship-free 全集后值得复检。
+> 2026-07-13 首轮实测:90 只美股 mega cap 上,3 条预注册路径**全部 REJECT**。长仓版 0.69 的夏普与等权大盘相关 0.76 —— 是 beta 打包,不是 insider alpha。
+>
+> 2026-07-14 [小盘复检已完成](smallcap-orthogonal-evidence.md)(survivorship-free 小盘,59% 名有 Form 4 数据):**同样证伪**。唯一正的长仓 0.44 与等权小盘相关 **0.98**,比 mega-cap 更彻底是 beta;换成美元中性 L/S,alpha 转负(−0.20)。文献指小盘,但我们 PIT+成本诚实的四闸下,内部人净买人数比率在每个市值档都不成立——方向封存。
 
 ## 一句话
 

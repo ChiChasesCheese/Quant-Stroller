@@ -30,12 +30,13 @@
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact) |
 | [FX value 参数扫描](fx-value-sweep.md) | FX value 的 lookback × holding 参数网格 | ❌ 9 格全部 REJECT,无隐藏甜点 |
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | ❌ 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
-| [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);小盘复检待 survivorship-free 全集 |
+| [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);**[小盘复检](smallcap-orthogonal-evidence.md)也证伪**——长仓 0.44 相关 0.98 更彻底是 beta,中性化转负 |
 | [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | ❌ REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
 | [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | ❌ 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
 | [FINRA 空头数据](finra-short-data.md) | 跟着知情空头做:半月空头存量 Δ / 回补天数拥挤度 / 日度卖空流量尖峰 | ❌ 三条预注册路径大盘股上全 REJECT(ΔSI −0.40 / DTC +0.89 但 DSR 0.78 / SVR −0.17);ΔSI 清洗前的 +0.79 是数据伪影活教材 |
 | [美股小盘 universe](us-smallcap-universe.md) | 把大盘上死掉的因子(反转/低波/非流动性/size)搬到 survivorship-free 小盘复检(11,787 名、中位 1,721/日) | ❌ 8 个全 REJECT,但小盘**把低风险簇符号救活**:52w-high +0.66 / 动量 +0.59 / 低波 +0.58(大盘上死/负),累计 DSR 最高 0.887<0.95 差一口气;反转/非流动性负号(成本墙) |
 | [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | ❌ 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
+| [小盘正交证据(SUE-PEAD / 内部人)](smallcap-orthogonal-evidence.md) | 把两条**价格外**证据源(盈余惊喜 SUE / 内部人净买入)放到小盘,给低风险簇找第二根轴 | ❌ 两 family 全 REJECT,但意义相反:**SUE-PEAD 被小盘救活**(大盘 +0.06→小盘 **+0.55**,真市场中性相关 −0.25,DSR 0.848 差一口气)=美股侧第一个正且正交的 lead;**内部人净买入证伪**——长仓 +0.44 与小盘大盘相关 **0.98** 是 beta 打包,中性化转负(−0.20) |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

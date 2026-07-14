@@ -39,6 +39,8 @@
 
 **诚实读法**:数据/PIT/截断/交易模式四闸全 OK——被拒的不是管线,是 alpha 本身:**美股大盘股上经典 SUE-PEAD 在 2012 年后已被套利到统计不可分于零**(与本仓库 alpha 地图"美股静态因子死"主线、及学界 post-2000s PEAD 衰减文献一致)。这是一次**管线验收**:bulk 摄取→契约→PIT 面板→四闸的整条链用一个已知难题跑通了。宽 universe 里 PEAD 的残值(小盘/微盘、盈利公告择时、与分析师预期结合)是另外的 family,须另立预算。收据:`research/edgar_bulk_pead.py`,ledger `edgar_bulk_pead_h21/h63`,契约 `config/data_contracts/us_edgar_fundamentals.yaml`,warehouse `stg_edgar_fundamentals`/`edgar_fundamentals_pit`。
 
+> **2026-07-14 后续**:小盘/微盘那条残值已经复检——[小盘正交证据](smallcap-orthogonal-evidence.md)把同样的首发 NetIncome SUE 搬到 survivorship-free 小盘,OOS Sharpe 从大盘的 +0.06 抬到 **+0.55**、且**真·市场中性**(与等权小盘相关 −0.25),DSR 0.848 差一口气没过闸。这是美股侧第一个"正且正交于价量簇"的 lead——大盘死、小盘活,验证了 Bernard-Thomas (1989) 的小盘 PEAD 更强。
+
 ## 延伸
 
 - Ball & Brown (1968) — 财报后漂移的发现之作;Foster, Olsen & Shevlin (1984) — 本文用的 SUE 定义
