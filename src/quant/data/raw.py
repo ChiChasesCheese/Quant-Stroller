@@ -50,6 +50,29 @@ def raw_has_exchange(exchange: str, *, root: Path | str | None = None) -> bool:
     return (raw_root(root) / "raw" / "eodhd" / "eod" / exchange).is_dir()
 
 
+def raw_symbol_records(
+    exchange: str,
+    *,
+    root: Path | str | None = None,
+    include_delisted: bool = True,
+) -> list[dict[str, object]]:
+    """Verbatim symbol-list rows (``Code``/``Name``/``Exchange``/``Type``/...) for an exchange.
+
+    The EODHD ``US.json`` list is one row per instrument and carries the listing venue in an
+    ``Exchange`` field (NASDAQ/NYSE/… for real listings, PINK/NMFQS/OTCGREY/… for deep-OTC
+    tiers). Callers that need to filter on venue (e.g. the small-cap universe drops OTC junk)
+    read these rows directly; :func:`raw_universe` is the Type-only convenience over them."""
+    lists_dir = raw_root(root) / "raw" / "eodhd" / "symbol_lists"
+    rows: list[dict[str, object]] = []
+    names = [exchange] + ([f"{exchange}_delisted"] if include_delisted else [])
+    for name in names:
+        path = lists_dir / f"{name}.json"
+        if not path.exists():
+            raise FileNotFoundError(f"{path} missing — run the archiver 'lists' tier first")
+        rows.extend(json.loads(path.read_text()))
+    return rows
+
+
 def raw_universe(
     exchange: str,
     *,
@@ -58,16 +81,8 @@ def raw_universe(
     include_delisted: bool = True,
 ) -> list[str]:
     """Instrument codes from the archived symbol lists, filtered by vendor Type."""
-    lists_dir = raw_root(root) / "raw" / "eodhd" / "symbol_lists"
-    codes: set[str] = set()
-    names = [exchange] + ([f"{exchange}_delisted"] if include_delisted else [])
-    for name in names:
-        path = lists_dir / f"{name}.json"
-        if not path.exists():
-            raise FileNotFoundError(f"{path} missing — run the archiver 'lists' tier first")
-        codes |= {
-            r["Code"] for r in json.loads(path.read_text()) if not types or r.get("Type") in types
-        }
+    rows = raw_symbol_records(exchange, root=root, include_delisted=include_delisted)
+    codes = {str(r["Code"]) for r in rows if not types or r.get("Type") in types}
     return sorted(codes)
 
 
