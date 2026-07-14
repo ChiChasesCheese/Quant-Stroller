@@ -10,10 +10,16 @@
 
 ## 装 + 跑
 
-```bash
-uv sync --extra warehouse            # 装 dbt-duckdb(隔离 extra,主 env 不受影响)
+本目录是**独立 uv 项目**(自带 `pyproject.toml` + `uv.lock`,仿 `qlib_lab/`):dbt-core 会
+连带 bump mypy/protobuf 等共享工具链,放进主 env 的 extra 会污染根锁文件、打挂无关的
+strict mypy——所以 dbt-duckdb **绝不进主 env**,在这里单独解析。
 
+```bash
 cd warehouse
+uv sync --extra dev                  # 装 dbt-duckdb(独立 env,主 env 不受影响)
+uv run pytest                        # 端到端切片测试(dbt build 进临时 DuckDB)
+
+# 直接跑 dbt:
 QUANT_WAREHOUSE_DB=/tmp/wh.duckdb uv run dbt build \
   --project-dir . --profiles-dir . \
   --vars '{cn_price_path: fixtures/cn_price_sample.parquet}'
@@ -42,7 +48,8 @@ fixtures/
 - **dbt** 给的是血缘图 + 增量物化 + schema 测试 + 文档,一次性 `dbt build --select cn.price+`
   只重建下游——**不需要常驻编排 daemon**(见 ADR-0003 的编排决策)。
 - **契约收敛**:`sources.yml` 引用的数据集,声明出处是 `config/data_contracts/`(单一出处,不做两套)。
-- **隔离**:`warehouse/` 依赖 quant,`src/quant` 零 dbt 依赖。删除 = 删本目录 + CI 的 `warehouse` job。
+- **隔离**:`warehouse/` 是独立 uv 项目(自带 lock),`src/quant` 零 dbt 依赖、主 env 不装 dbt。
+  删除 = 删本目录 + CI 的 `warehouse` job。
 
-测试:`tests/test_warehouse_slice.py`(仓库根)—— `dbt build` 打进临时 DuckDB、断言清洗行数 +
-schema 测试全绿;没装 `[warehouse]` 则跳过。
+测试:`tests/test_slice.py` —— `dbt build` 打进临时 DuckDB、断言清洗行数 + schema 测试全绿;
+CI 用隔离 job(`working-directory: warehouse` + 自有 `uv sync`)跑,仿 qlib-lab。

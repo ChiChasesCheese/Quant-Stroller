@@ -12,6 +12,17 @@ import pandas as pd
 _TF_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60}
 
 
+def to_utc(value: datetime | str | pd.Timestamp) -> pd.Timestamp:
+    """UTC-normalized Timestamp from str / naive / aware input (naive means UTC).
+
+    The window-filter seam every data source shares: bar/store timestamps are
+    tz-aware UTC, while research scripts routinely pass naive datetimes or plain
+    ``"YYYY-MM-DD"`` strings — comparing the two raises TypeError. Normalize once here.
+    """
+    ts = pd.Timestamp(value)
+    return ts.tz_localize(UTC) if ts.tzinfo is None else ts.tz_convert(UTC)
+
+
 @lru_cache(maxsize=8)
 def _xcal(code: str):  # type: ignore[no-untyped-def]
     import exchange_calendars as xc  # lazy import

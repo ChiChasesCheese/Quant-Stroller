@@ -1,9 +1,32 @@
 name: CI
 
+# 按路径瘦身(2026-07-13,票 qs-11b):本 workflow 只管核心质量闸 + advisory。
+# docs/frontend/qlib/warehouse 各自拆到独立 workflow,只在对应路径变更时触发
+# —— 私有仓 Actions 分钟是真钱,docs-only PR 不该付 8 个 job 的钱。
+# 本地 pre-commit 钩子(.githooks/)是第一道闸,这里是中立复核。
+
 on:
   push:
     branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "config/**"
+      - "scripts/**"
+      - "market_data/**"
+      - ".github/workflows/ci.yml"
   pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "config/**"
+      - "scripts/**"
+      - "market_data/**"
+      - ".github/workflows/ci.yml"
 
 # Cancel superseded runs on the same ref (new push to a PR stops the old run).
 concurrency:
@@ -58,73 +81,16 @@ jobs:
       # docsgov hard gates (src/quant/docsgov): backtick refs in docs must exist
       # (paths/modules/CLI), every ledger family needs its ideas page (new ones;
       # existing debt grandfathered in config/docsgov.json), and current-state
-      # pages must be re-reviewed within their window. Deterministic by design —
-      # the LLM semantic audit is a separate on-demand routine, not a merge gate.
+      # pages must be re-reviewed within their window. Deterministic by design.
+      # 双挂:src 改动在这里查(删/改代码破坏 docs 引用),docs 改动在 docs.yml 里查。
       - name: Docs governance gates
         run: uv run python -m quant.docsgov all
 
-  # The sanctioned exception to "network is never hit in tests": provision the research
-  # baseline from the remote source of truth (EODHD) and run the `baseline_data`-marked
-  # e2e tests against it. Runs for real ONLY when the EODHD_API_KEY secret is configured;
-  # without it every step no-ops green, so forks/PRs without the secret are unaffected.
-  # Since 2026-07-11 this cache is the ONLY bars baseline (git-committed bars are
-  # retired) — see docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
-  baseline-remote:
-    name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check key availability
-        id: key
-        env:
-          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
-        run: |
-          if [ -n "$EODHD_API_KEY" ]; then
-            echo "have=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "have=false" >> "$GITHUB_OUTPUT"
-            echo "EODHD_API_KEY secret not configured — remote-baseline tests skipped"
-          fi
-
-      - name: Install uv
-        if: steps.key.outputs.have == 'true'
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: "3.11"
-          enable-cache: true
-
-      - name: Sync dependencies
-        if: steps.key.outputs.have == 'true'
-        run: uv sync --extra dev --extra backtest --extra nautilus
-
-      # Traffic bypass: restore the last provisioned cache; combined with the weekly
-      # end-snap in quant.data.provision, a same-week run makes ZERO vendor requests
-      # and a new week fetches only each name's small tail. Saved fresh per run.
-      - name: Restore baseline cache
-        if: steps.key.outputs.have == 'true'
-        uses: actions/cache@v4
-        with:
-          path: .baseline_cache
-          key: baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-${{ github.run_id }}
-          restore-keys: |
-            baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-
-
-      # This job installs only dev/backtest/nautilus (lean — no web/app/ta), so a
-      # full-tree collect would ImportError on tests/web (fastapi) etc. Scope to the
-      # file that holds every baseline_data test. --exitfirst-safe: if the marker
-      # matches 0 tests here (someone moved them out of test_cli.py), pytest exits 5
-      # and the job fails loudly rather than silently provisioning-but-testing-nothing.
-      - name: Remote-baseline e2e tests
-        if: steps.key.outputs.have == 'true'
-        env:
-          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
-        run: uv run pytest tests/test_cli.py -q -m baseline_data
-
-  strategy-ledger-reminder:
-    name: strategy PR ledger reminder (advisory, never blocks)
+  # 两个 advisory 提醒合并为一个 job(2026-07-13):每个 job 最低计费 1 分钟,
+  # 拆开跑白付一分钟。逻辑不变:纯 stdlib 脚本分类 diff → upsert 可更新的 PR 评论,
+  # 退出码恒 0,永不卡合并。
+  advisory:
+    name: advisory reminders (ledger + docs sync, never blocks)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.event_name == 'pull_request'
@@ -136,14 +102,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Classify diff (scripts/check_strategy_ledger.py — pure stdlib, no uv sync needed)
+      - name: Classify diffs (pure stdlib, no uv sync needed)
         id: check
         run: |
-          python3 scripts/check_strategy_ledger.py --base "origin/${{ github.base_ref }}" > /tmp/out.txt
-          head -1 /tmp/out.txt >> "$GITHUB_OUTPUT"  # first line is literally "FLAG=true"/"FLAG=false"
-          tail -n +2 /tmp/out.txt > /tmp/msg.txt
+          python3 scripts/check_strategy_ledger.py --base "origin/${{ github.base_ref }}" > /tmp/ledger.txt
+          sed -n '1s/^FLAG=/LEDGER_FLAG=/p' /tmp/ledger.txt >> "$GITHUB_OUTPUT"
+          tail -n +2 /tmp/ledger.txt > /tmp/ledger_msg.txt
+          python3 scripts/check_docs_sync.py --base "origin/${{ github.base_ref }}" > /tmp/docs.txt
+          sed -n '1s/^FLAG=/DOCS_FLAG=/p' /tmp/docs.txt >> "$GITHUB_OUTPUT"
+          tail -n +2 /tmp/docs.txt > /tmp/docs_msg.txt
 
-      - name: Upsert advisory PR comment (create/update/resolve, never spam)
+      - name: Upsert ledger advisory comment
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -151,40 +120,20 @@ jobs:
         run: |
           EXISTING_ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1)
-          if [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+          if [ "${{ steps.check.outputs.LEDGER_FLAG }}" = "true" ]; then
             BODY="$MARKER
-          ⚠️ **策略/因子改动未见新增 ledger 判决** —— $(cat /tmp/msg.txt)"
+          ⚠️ **策略/因子改动未见新增 ledger 判决** —— $(cat /tmp/ledger_msg.txt)"
           else
             BODY="$MARKER
           ✅ 无策略改动缺 ledger 佐证的信号(或本 PR 未涉及策略/因子代码)。"
           fi
           if [ -n "$EXISTING_ID" ]; then
             gh api "repos/${{ github.repository }}/issues/comments/$EXISTING_ID" -X PATCH -f body="$BODY" >/dev/null
-          elif [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+          elif [ "${{ steps.check.outputs.LEDGER_FLAG }}" = "true" ]; then
             gh pr comment "$PR" --body "$BODY"
           fi
 
-  docs-sync-reminder:
-    name: changelog/research-log sync reminder (advisory, never blocks)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Classify diff (scripts/check_docs_sync.py — pure stdlib, no uv sync needed)
-        id: check
-        run: |
-          python3 scripts/check_docs_sync.py --base "origin/${{ github.base_ref }}" > /tmp/out.txt
-          head -1 /tmp/out.txt >> "$GITHUB_OUTPUT"  # first line is literally "FLAG=true"/"FLAG=false"
-          tail -n +2 /tmp/out.txt > /tmp/msg.txt
-
-      - name: Upsert advisory PR comment (create/update/resolve, never spam)
+      - name: Upsert docs-sync advisory comment
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -192,16 +141,16 @@ jobs:
         run: |
           EXISTING_ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1)
-          if [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+          if [ "${{ steps.check.outputs.DOCS_FLAG }}" = "true" ]; then
             BODY="$MARKER
-          ⚠️ **能力改动或新研究判决未见文档跟进** —— $(cat /tmp/msg.txt)"
+          ⚠️ **能力改动或新研究判决未见文档跟进** —— $(cat /tmp/docs_msg.txt)"
           else
             BODY="$MARKER
           ✅ 无 changelog/research-log 缺更新的信号(或本 PR 未涉及能力代码/新 ledger 判决)。"
           fi
           if [ -n "$EXISTING_ID" ]; then
             gh api "repos/${{ github.repository }}/issues/comments/$EXISTING_ID" -X PATCH -f body="$BODY" >/dev/null
-          elif [ "${{ steps.check.outputs.FLAG }}" = "true" ]; then
+          elif [ "${{ steps.check.outputs.DOCS_FLAG }}" = "true" ]; then
             gh pr comment "$PR" --body "$BODY"
           fi
 

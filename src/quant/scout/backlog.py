@@ -14,6 +14,10 @@ post_insight 归档)。写入位置固定在「## Scout 洞见线索」小节(�
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 #: research/backlog/ 下允许自动追加的模块文件(README/只读历史除外)。
@@ -69,3 +73,61 @@ def append_backlog_entry(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return path
+
+
+Runner = Callable[[list[str]], str]
+
+
+def _bd_runner(args: list[str]) -> str:
+    proc = subprocess.run(["bd", *args], capture_output=True, text=True, check=True)
+    return proc.stdout.strip()
+
+
+def file_ticket(
+    module: str,
+    *,
+    title: str,
+    body: str,
+    source: str,
+    date: str,
+    runner: Runner | None = None,
+    root: Path | None = None,
+) -> str:
+    """Scout 洞见 → beads ticket(2026-07-13 起的正门;md 通道降级为 bd 缺席时的兜底)。
+
+    幂等按标题:同名票已存在则返回其 id、绝不重复建。``bd`` 不在 PATH 时回落
+    :func:`append_backlog_entry`(正文标注"待迁"),绝不丢线索——cron/云沙箱可能没装 bd。
+    """
+    if module not in BACKLOG_MODULES:
+        raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
+    if runner is None:
+        if shutil.which("bd") is None:
+            path = append_backlog_entry(
+                module,
+                title=title,
+                body=f"{body}(bd 不可用,经 legacy md 通道落账,待迁)",
+                source=source,
+                date=date,
+                root=root,
+            )
+            return str(path)
+        runner = _bd_runner
+    existing = json.loads(runner(["list", "--json"]) or "[]")
+    for row in existing:
+        if row.get("title") == title:
+            return str(row.get("id", ""))
+    desc = (
+        f"{body}\n\n来源: {source}({_ORIGIN_TAG} · {date})\n叙事档案: research/backlog/{module}.md"
+    )
+    return runner(
+        [
+            "create",
+            title,
+            "-p",
+            "2",
+            "-d",
+            desc,
+            "-l",
+            f"module:{module},type:research",
+        ]
+    )

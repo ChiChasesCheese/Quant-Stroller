@@ -1,0 +1,31 @@
+version: 2
+# COT 独立声明文件(不动共享 staging/sources.yml、marts/schema.yml)。
+# 契约层出处:config/data_contracts/cftc_cot.yaml(同一数据集,单一事实来源)。
+sources:
+  - name: raw_cftc
+    description: CFTC publicreporting Socrata 归档(scripts/cot_archive.py),vendor 列原样 + published_at 戳
+    tables:
+      - name: cot_legacy
+        description: legacy futures-only 报告(6dca-aqww,1986→)。契约 id = cftc.cot
+
+models:
+  - name: stg_cot
+    description: COT 清洗视图:规范列名 + 非商业净持仓/占 OI 比例;published_at 透传
+    columns:
+      - name: contract_code
+        tests: [not_null]
+      - name: report_date
+        tests: [not_null]
+      - name: published_at
+        tests: [not_null]
+  - name: cot_positioning
+    description: 非商业净持仓 156 周滚动 z-score 面板(暖机 <52 obs 为 null;按 published_at 消费)
+    columns:
+      - name: contract_code
+        tests: [not_null]
+      - name: report_date
+        tests: [not_null]
+      - name: published_at
+        tests: [not_null]
+      - name: net_noncomm_frac
+        tests: [not_null]

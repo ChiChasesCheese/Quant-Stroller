@@ -94,8 +94,14 @@ def ohlcv_panels(
     if market == "us.stock":
         return us_ohlcv_panels(start, end, raw_root=raw_root, universe=universe)
     if market in ("fx.spot", "crypto.spot"):
+        if not codes:
+            raise ValueError(
+                f"{market} needs an explicit codes=[...] basket (a fixed basket has no "
+                "index-membership concept to default to) — an empty basket would silently "
+                "return empty panels"
+            )
         exchange = "FOREX" if market == "fx.spot" else "CC"
-        return _raw_basket_panels(exchange, codes or [], raw_root=raw_root, start=start, end=end)
+        return _raw_basket_panels(exchange, codes, raw_root=raw_root, start=start, end=end)
     raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
 
 

@@ -1,0 +1,69 @@
+name: frontend
+
+# 只在前端/web 后端契约面变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "src/quant/web/**"
+      - "src/quant/reports.py"
+      - "scripts/gen_web_types.sh"
+      - ".github/workflows/frontend.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "src/quant/web/**"
+      - "src/quant/reports.py"
+      - "scripts/gen_web_types.sh"
+      - ".github/workflows/frontend.yml"
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.8.17"
+
+jobs:
+  web-frontend:
+    name: web frontend (tests · build · type contract)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync backend deps (web extra only — schema dump needs the app import)
+        run: uv sync --extra web
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Vitest
+        run: npm run test
+        working-directory: frontend
+
+      - name: Build (tsc + vite)
+        run: npm run build
+        working-directory: frontend
+
+      - name: OpenAPI -> TS type contract check (no drift)
+        run: ./scripts/gen_web_types.sh && git diff --exit-code frontend/src/api/schema.d.ts

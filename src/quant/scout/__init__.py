@@ -17,7 +17,15 @@ fetchers need the optional ``[video]`` extra (yt-dlp + youtube-transcript-api).
 """
 
 from quant.scout.douyin import DouyinClient, douyin_transcript
-from quant.scout.models import ArxivPaper, DouyinVideo, GitHubRepo, VideoItem, VideoTranscript
+from quant.scout.models import (
+    ArxivPaper,
+    DouyinVideo,
+    GitHubRepo,
+    SocialPost,
+    VideoItem,
+    VideoTranscript,
+)
+from quant.scout.social import download_images, fetch_post, fetch_x_post, fetch_xhs_note
 from quant.scout.sources import (
     DEFAULT_ARXIV_CATEGORIES,
     DEFAULT_GITHUB_QUERY,
@@ -48,12 +56,17 @@ __all__ = [
     "ScoutDependencyError",
     "ScoutNetworkError",
     "ScoutResult",
+    "SocialPost",
     "TranscriptUnavailableError",
     "VideoItem",
     "VideoTranscript",
     "arxiv_recent",
     "channel_videos",
     "douyin_transcript",
+    "download_images",
+    "fetch_post",
+    "fetch_x_post",
+    "fetch_xhs_note",
     "github_repos_from_payload",
     "github_search",
     "scout",

@@ -25,9 +25,11 @@ DuckDB(已是依赖 `duckdb>=1.0`)是嵌入式 OLAP:直接读 parquet、SQL 视�
 
 `raw→bars→panel` 从读时 Python 算,改成 **dbt 声明式 SQL DAG**:每层一个 model,带
 `schema.yml` 测试(唯一/非空/取值域/关系/新鲜度)、血缘图、增量物化、文档。"call view to
-get 派生 data" 直接就是 dbt model。dbt 放在**隔离的 `warehouse/` 项目 + `[warehouse]`
-可选 extra**(沿用 qlib_lab 的一向式耦合:warehouse 可 import quant,`src/quant` 零 dbt
-依赖;删除 = 删 `warehouse/` + 一个 CI job)。契约层(`config/data_contracts`)与 dbt
+get 派生 data" 直接就是 dbt model。dbt 放在**隔离的独立 `warehouse/` uv 项目**(自带
+`pyproject.toml` + `uv.lock`,沿用 qlib_lab 的一向式隔离:`src/quant` 零 dbt 依赖、主 env
+不装 dbt;删除 = 删 `warehouse/` + 一个 CI job)。**为什么不是主 env 的 `[warehouse]` extra**:
+dbt-core 会连带 bump 共享工具链(mypy/protobuf 等),放进根锁文件曾静默升级 mypy、打挂无关的
+strict 检查——独立锁文件是唯一干净的隔离。契约层(`config/data_contracts`)与 dbt
 `sources` 收敛:契约声明源、dbt sources 引用同一批数据集。
 
 ### 3. 编排 = 一次性 / 命令式,不上常驻 daemon
@@ -62,7 +64,7 @@ get 派生 data" 直接就是 dbt model。dbt 放在**隔离的 `warehouse/` 项
 
 ## Consequences
 
-- 新增 `[warehouse]` 可选 extra(`dbt-duckdb`)+ 隔离 `warehouse/` dbt 项目;一个独立 CI job(仿 qlib-lab job),主 env 不装 dbt。
+- 新增**独立 `warehouse/` uv 项目**(自带 `pyproject.toml` + `uv.lock`,`dbt-duckdb` 只在此解析)+ 一个隔离 CI job(仿 qlib-lab,`working-directory: warehouse` + 自有 `uv sync`);主 env 与根锁文件不含 dbt。
 - 薄切片(本轮):`cn.price` 源 → `stg_cn_price`(清洗:去 paused、pre_close 真收益)→ `bars_cn`(复权)+ schema 测试,用 DuckDB 临时库当测试仓库端到端跑通,当迁移模板。
 - 封印快照(`quant.data.snapshot`:`seal` / `current` / `rollback`)与 `quant pipeline run` 入口为后续阶段,ADR 定契约、分阶段实现。
 - 契约层与 dbt sources 收敛(单一数据集声明出处),不做两套。

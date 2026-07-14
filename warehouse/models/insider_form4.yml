@@ -1,0 +1,40 @@
+version: 2
+# 独立属性文件(不动共享 sources.yml/schema.yml)。数据集声明的单一出处是
+# config/data_contracts/us_insider_form4.yaml(id = us.insider_form4)。
+
+sources:
+  - name: raw_insider
+    description: >-
+      SEC 季度 Insider Transactions Data Sets 归档(scripts/form4_archive.py →
+      gitignored data/insider/form4.parquet)。契约 id = us.insider_form4。
+    tables:
+      - name: insider_form4
+        description: Form 4/4A 非衍生品交易行,PIT 锚 = filing_date(EDGAR 受理日)
+
+models:
+  - name: stg_insider_form4
+    description: 清洗后的 Form 4 事件流(4/A 覆盖原事件;filing<transaction 倒挂行已剔)
+    columns:
+      - name: accession
+        tests: [not_null]
+      - name: ticker
+        tests: [not_null]
+      - name: insider_cik
+        tests: [not_null]
+      - name: filing_date
+        tests: [not_null]
+      - name: transaction_date
+        tests: [not_null]
+      - name: code
+        tests: [not_null]
+  - name: insider_net_buyers
+    description: 月度 per-ticker 净买人数比率面板(按 filing 月归属;只算 P/S)
+    columns:
+      - name: month
+        tests: [not_null]
+      - name: ticker
+        tests: [not_null]
+      - name: n_insiders
+        tests: [not_null]
+      - name: net_buyer_ratio
+        tests: [not_null]

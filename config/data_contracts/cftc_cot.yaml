@@ -1,0 +1,36 @@
+# CFTC Commitments of Traders — legacy futures-only report (Socrata 6dca-aqww).
+# Sibling datasets share the shape: disaggregated=72hh-3qpy, tff=gpe5-46if
+# (archiver scripts/cot_archive.py writes one parquet per dataset).
+id: cftc.cot
+source: cftc_socrata
+stage: raw
+path: raw/cftc/cot_{dataset}.parquet
+grain: contract_code x report_date
+schema:
+  cftc_contract_market_code: object
+  contract_market_name: object
+  report_date_as_yyyy_mm_dd: datetime
+  published_at: datetime          # Friday 15:30 ET release (UTC) — see notes
+  open_interest_all: float
+  noncomm_positions_long_all: float
+  noncomm_positions_short_all: float
+  comm_positions_long_all: float
+  comm_positions_short_all: float
+coverage:
+  start: '1986-01-15'
+  end: rolling
+cadence: event                    # weekly report (Tuesday snapshot), not a daily series
+freshness_sla_days: 21
+adjustment: none
+timezone: UTC
+pit: true                         # ONLY via published_at — see notes
+legality:
+  min_rows: 3
+provenance: CFTC publicreporting.cftc.gov Socrata API (keyless), vendor columns verbatim
+  + published_at stamped at archive time by quant.data.cot.cot_published_at.
+owner: macro-data
+notes: 'THE misuse: joining on report_date_as_yyyy_mm_dd. The report snapshots Tuesday
+  open interest but is RELEASED Friday 15:30 ET — a 3-day publication lag. pit=true
+  holds only when research aligns on published_at (quant.data.cot.as_of_daily);
+  aligning on report_date reads positioning 3 days early (lookahead). Values are
+  strings in the vendor payload; numerics are typed by normalize_cot on read.'

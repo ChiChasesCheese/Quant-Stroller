@@ -5,7 +5,13 @@ text file that delta-compresses tightly in git — the same rationale as
 :class:`~quant.data.storage.csv_store.CsvBarStore`. A sidecar ``<id>.meta.json``
 records the *requested* fetch envelope so :func:`quant.data.macro.ingest.load_macro`
 serves an already-fetched window zero-network even when its edges fall on
-non-trading days."""
+non-trading days.
+
+**Vintages (opt-in)**: passing ``vintage="YYYY-MM-DD"`` addresses the series *as
+published on that date* (an ALFRED snapshot) — stored in its own
+``<id>@<vintage>.csv`` sidecar with its own envelope, never mixed with the
+latest-revised default file. Omitting ``vintage`` is byte-identical to the
+pre-vintage behavior."""
 
 from __future__ import annotations
 
@@ -23,28 +29,32 @@ class MacroStore:
         self.root = Path(root) if root else PROJECT_ROOT / "market_data" / "macro"
         self.root.mkdir(parents=True, exist_ok=True)
 
-    def _path(self, series_id: str) -> Path:
-        return self.root / f"{series_id}.csv"
+    @staticmethod
+    def _key(series_id: str, vintage: str | None) -> str:
+        return f"{series_id}@{vintage}" if vintage else series_id
 
-    def _meta_path(self, series_id: str) -> Path:
-        return self.root / f"{series_id}.meta.json"
+    def _path(self, series_id: str, vintage: str | None = None) -> Path:
+        return self.root / f"{self._key(series_id, vintage)}.csv"
 
-    def _read_raw(self, series_id: str) -> pd.DataFrame:
-        path = self._path(series_id)
+    def _meta_path(self, series_id: str, vintage: str | None = None) -> Path:
+        return self.root / f"{self._key(series_id, vintage)}.meta.json"
+
+    def _read_raw(self, series_id: str, vintage: str | None = None) -> pd.DataFrame:
+        path = self._path(series_id, vintage)
         if not path.exists():
             return pd.DataFrame(columns=["date", "value"])
         df = pd.read_csv(path)
         df["date"] = pd.to_datetime(df["date"], utc=True)
         return df
 
-    def write(self, df: pd.DataFrame) -> int:
+    def write(self, df: pd.DataFrame, vintage: str | None = None) -> int:
         if df.empty:
             return 0
         written = 0
         for series_id, group in df[MACRO_COLS].groupby("series_id"):
             incoming = group[["date", "value"]].copy()
             incoming["date"] = pd.to_datetime(incoming["date"], utc=True)
-            existing = self._read_raw(str(series_id))
+            existing = self._read_raw(str(series_id), vintage)
             parts = [p for p in (existing, incoming) if not p.empty]
             combined = (
                 pd.concat(parts)
@@ -52,7 +62,7 @@ class MacroStore:
                 .sort_values("date")
                 .reset_index(drop=True)
             )
-            combined.to_csv(self._path(str(series_id)), index=False)
+            combined.to_csv(self._path(str(series_id), vintage), index=False)
             written += len(incoming)
         return written
 
@@ -61,10 +71,11 @@ class MacroStore:
         series_ids: list[str],
         start: pd.Timestamp | None = None,
         end: pd.Timestamp | None = None,
+        vintage: str | None = None,
     ) -> pd.DataFrame:
         frames = []
         for series_id in series_ids:
-            raw = self._read_raw(series_id)
+            raw = self._read_raw(series_id, vintage)
             if raw.empty:
                 continue
             raw = raw.assign(series_id=series_id)
@@ -77,14 +88,18 @@ class MacroStore:
             return empty_series()
         return pd.concat(frames).sort_values(["series_id", "date"]).reset_index(drop=True)
 
-    def coverage(self, series_id: str) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
-        raw = self._read_raw(series_id)
+    def coverage(
+        self, series_id: str, vintage: str | None = None
+    ) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
+        raw = self._read_raw(series_id, vintage)
         if raw.empty:
             return (None, None)
         return (raw["date"].min(), raw["date"].max())
 
-    def fetched_envelope(self, series_id: str) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
-        path = self._meta_path(series_id)
+    def fetched_envelope(
+        self, series_id: str, vintage: str | None = None
+    ) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
+        path = self._meta_path(series_id, vintage)
         if not path.exists():
             return (None, None)
         meta = json.loads(path.read_text())
@@ -95,10 +110,16 @@ class MacroStore:
             pd.Timestamp(hi) if hi else None,
         )
 
-    def record_fetch(self, series_id: str, start: pd.Timestamp, end: pd.Timestamp) -> None:
-        lo, hi = self.fetched_envelope(series_id)
+    def record_fetch(
+        self,
+        series_id: str,
+        start: pd.Timestamp,
+        end: pd.Timestamp,
+        vintage: str | None = None,
+    ) -> None:
+        lo, hi = self.fetched_envelope(series_id, vintage)
         new_lo = min([t for t in (lo, start) if t is not None])
         new_hi = max([t for t in (hi, end) if t is not None])
-        self._meta_path(series_id).write_text(
+        self._meta_path(series_id, vintage).write_text(
             json.dumps({"fetched_min": new_lo.isoformat(), "fetched_max": new_hi.isoformat()})
         )

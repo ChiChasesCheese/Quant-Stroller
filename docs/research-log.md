@@ -77,6 +77,8 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
+| CN 商品期货 carry(两轮封存,2026-07-13,票 qs-cj7) | CN futures | 一轮 0.99@5bps 但 DSR 0.92;二轮三条预注册路径全 REJECT:历史前推 2005→ net 0.67/DSR 0.83(一轮 0.99 部分是时段运气);OI 远月瞬时斜率 **−1.46**(教科书斜率被近月价差噪音主导反向;顺带发现 jqdata 9999=未复权主力价,一轮 carry 实为累计展期收益);tranche 化 K=4 net **1.15/1.04@2×**、最差 fold +0.07 仍倒在累计 DSR 0.153(effective trials 7)。收据 `research/cn_fut_carry_round2.py` + `cn_fut_round2_report.html`,ledger `cnfut2*`;详见[思路页](ideas/cn-futures-carry.md) |
+| **Crypto 永续 funding carry + 基差 cash-and-carry**(2026-07-13,票 qs-m2w) | crypto(卫星) | 预注册双假设全 REJECT:横截面 funding carry 三档 lookback {3,7,14} 最好 **+0.27**(DSR 0.49,累计 3 trials);delta 中性 basis carry **−2.02**(DSR 0.00)——日胜率 58% 但 2023 后费率水平(年化 ~5-10%)扣两腿 24bps×周频换手稳定负和,2020-21 的 30%+ 费率窗都在样本内段。危机窗(全样本复现):carry 2021-05 **+46~74%**(做空拥挤在爆仓瀑布里是赢家)、2022 全年 −29~−55%;数据线(Binance Vision 18.8 万笔结算×30 永续、interval_hours 承重、Deribit 对账日差 1-6bps)沉淀为可复用资产。收据 `research/crypto_funding_carry_e2e.py` / `crypto_basis_carry_e2e.py`,ledger `crypto_funding_carry_lb*`/`crypto_basis_carry`;详见[思路页](ideas/crypto-funding-carry.md) |
 | favorite 收割(持有到结算) | Polymarket | 校准太好(Brier 0.071)+ 2026 费率>残余偏差;组合月度 Sharpe −0.97(96k 市场初判,note `research/polymarket_phase0.md`) |
 | 12h 概率路径反转 | Polymarket | lag-1 AC −0.094/t=−37.5 但 ~90% 是 bid-ask bounce(隔步重跑消失,低流动性更强);成本墙第五市场验证 |
 | 收敛扫尾(cash sweep)朴素版 | Polymarket | 月度 Sharpe −1.26;[0.98,1) 档费用=gross 的 0.76–3.1×;crypto 价格档伪装高确定翻 0。**窄切片(D=10/[0.95,0.98)/剔crypto)探针级存活待点差复核** |

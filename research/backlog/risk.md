@@ -1,5 +1,8 @@
 # 风险层 Backlog(F1–F5:度量/防自欺/对冲 sizing)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md) · 对应代码:`src/quant/risk/` · 对应测试:
 > `tests/test_risk*.py` · `pytest -k risk` 或 `pytest tests/ -k "risk or factor_model or attribute"`
 
@@ -31,6 +34,6 @@
 
 ## Scout 洞见线索
 
-- [ ] **前置风控网关三查 + 消息速率 throttle**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):RiskManager 仅 blacklist+gross(只查 BUY);补 fat-finger 价格带、下单速率限制、出门持仓限额,全部位于 BrokerRouter 之前,paper/live 同路径——agent 自治下单的唯一硬杀开关(Kirilenko:algo gone wild)。验收(2026-07-11 补):①带 limit_price 的单偏离 mark 超带宽即拒,MARKET 单不受价格带影响;②滚动窗口内审批通过单数超上限即拒,窗口滑出后恢复;③单票 resulting 持仓占 equity 超限即拒,风险减仓单豁免,SELL 翻空超限同样拒(堵现有 BUY-only 旁路);④三查参数默认关闭,存量行为逐位不变(全量回归绿);⑤LiveEngine 同一 `RiskManager.check` 路径生效(paper/live 同路)。非目标:venue 侧限额同步、订单状态机(deployment 另票)、A股涨跌停带(属 MarketStructure)。(claimed-by: resolve-ticket-dogfood session 2026-07-11)
-- [ ] **(follow-up)风控网关时钟注入与跨进程速率**(2026-07-11 评审发现,低优先):①`LiveEngine.tick` 不透传 `now`,速率检查在回放场景退化为墙钟(结果依赖机器速度)——给 `tick(now=)` 加可选时钟并透传 `RiskManager.check`;②速率窗口是进程内 per-instance 的,Prefect retry 风暴下跨 run 不累计——真 venue 消息速率需 broker 层共享限速器(ccxt `enableRateLimit` 已有,自营 venue 待做);③若未来出现"先 check 预览再 submit"的消费方,把 check 的配额消耗拆成 `check`/`record_approval` 两步。验收:回放注入固定 now 后 throttle 判定逐位可复现。
-- [ ] **危机成本压力档:cost × macro_risk_state 联动重估 promoted book**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):做市商危机行为=点差 3-30× 或撤单,静态 conservative 档接不住;用严格因果的 macro_risk_state 做点差乘数(1×/3×/10×,参数事前定死),对 promoted book 出危机成本压力报表——是报表不是闸门
+- [x] **~~前置风控网关三查 + 消息速率 throttle~~ → 已落地 main(核查 2026-07-13 backlog-grooming 轮)**:`src/quant/execution/risk.py` 的 `RiskManager` 已带三查——`price_band_pct`(limit 偏离 mark 拒单)、`rate_window_sec`/滚动窗口速率、`max_position_pct`(resulting 持仓占 equity 限额),默认关闭向后兼容;spec 见 `docs/superpowers/specs/2026-07-11-pretrade-risk-gateway-design.md`。follow-up(时钟注入/跨进程速率)另票在下。原票:(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):RiskManager 仅 blacklist+gross(只查 BUY);补 fat-finger 价格带、下单速率限制、出门持仓限额,全部位于 BrokerRouter 之前,paper/live 同路径——agent 自治下单的唯一硬杀开关(Kirilenko:algo gone wild)。验收(2026-07-11 补):①带 limit_price 的单偏离 mark 超带宽即拒,MARKET 单不受价格带影响;②滚动窗口内审批通过单数超上限即拒,窗口滑出后恢复;③单票 resulting 持仓占 equity 超限即拒,风险减仓单豁免,SELL 翻空超限同样拒(堵现有 BUY-only 旁路);④三查参数默认关闭,存量行为逐位不变(全量回归绿);⑤LiveEngine 同一 `RiskManager.check` 路径生效(paper/live 同路)。非目标:venue 侧限额同步、订单状态机(deployment 另票)、A股涨跌停带(属 MarketStructure)。(claimed-by: resolve-ticket-dogfood session 2026-07-11)
+- [→bd] **(follow-up)风控网关时钟注入与跨进程速率**(2026-07-11 评审发现,低优先):①`LiveEngine.tick` 不透传 `now`,速率检查在回放场景退化为墙钟(结果依赖机器速度)——给 `tick(now=)` 加可选时钟并透传 `RiskManager.check`;②速率窗口是进程内 per-instance 的,Prefect retry 风暴下跨 run 不累计——真 venue 消息速率需 broker 层共享限速器(ccxt `enableRateLimit` 已有,自营 venue 待做);③若未来出现"先 check 预览再 submit"的消费方,把 check 的配额消耗拆成 `check`/`record_approval` 两步。验收:回放注入固定 now 后 throttle 判定逐位可复现。
+- [→bd] **危机成本压力档:cost × macro_risk_state 联动重估 promoted book**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/execution-layer.md`):做市商危机行为=点差 3-30× 或撤单,静态 conservative 档接不住;用严格因果的 macro_risk_state 做点差乘数(1×/3×/10×,参数事前定死),对 promoted book 出危机成本压力报表——是报表不是闸门

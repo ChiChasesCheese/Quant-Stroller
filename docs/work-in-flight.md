@@ -21,7 +21,19 @@
 | qs-eeg | 契约 timezone 两端强制 | in_progress | PR#227 |
 | qs-gg8 | video-insights 全量重拉 bug | in_progress | PR#224 |
 
-## v0.1.0 fresh start:清理做了什么
+## 当前快照(2026-07-13,v0.2.0 数据平台化里程碑之后)
+
+- **里程碑**:`v0.2.0`(2026-07-12)——数据段更名 raw/bars/panel(ADR-0002)、数据契约
+  + catalog + 现实对账体检(#210)、fornax 跨资产 loaders(#209)、ADR-0003 warehouse
+  dbt-duckdb 薄切片(#213)。
+- **open PR 3 个**(2026-07-13 卫生清理后:#197/#177/#168 REJECT draft 已关、#211 关
+  superseded by #213):#214 shadow 差分测试台(draft)、#204 基线篮子扩容(draft,claimed
+  票 qs-ccn)、#187 可部署市场中性 PEAD(in-flight,claimed 票 qs-n02)。
+- **票据系统(#219)**:开放票 2026-07-13 起在 beads(`bd ready --json` 挑活、`--claim`
+  认领;CLAUDE.md「Backlog 票据系统」);文档站有自动渲染的「票据看板快照」页;
+  `research/backlog/PRIORITIES.md` 退役为迁移基线快照。
+
+## 历史:v0.1.0 fresh start(2026-07-04)清理做了什么
 
 2026-07-04 把仓库收敛成 0.1 baseline(见 GitHub release `v0.1.0`):
 
@@ -29,7 +41,7 @@
 - **Worktree 清理**:23 → **2**(主 checkout + 一个活跃 session)。4 个 worktree 里残留的未提交 ledger parquet 已打包到 `research/worktree_ledger_leftovers_20260704.tar.gz`(未跟踪)后才移除。
 - **本地分支**:~30 → 3(`main`、活跃分支、`pr77-backup` 历史备份);已合并/被吸收的全部删除。远端的 `agent/strategy-*`、`claude/*`、`execution-models` 分支保留作研究档案。
 
-## 现在的约定(0.1 之后)
+## 现在的约定(0.1 起,0.2 后不变)
 
 两条轮子不变(见 [CLAUDE.md](for-agents.md)):
 

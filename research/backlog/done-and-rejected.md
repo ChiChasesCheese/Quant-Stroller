@@ -1,5 +1,8 @@
 # 已完成 / 已否决 记录(只读历史 —— 别重做,除非有突破性新机制)
 
+> **⚠ 开放票已迁 beads(2026-07-13)**:接活用 `bd ready --json`,本文件此后只存叙事
+> 档案/历史判决,**禁增 `- [ ]` 任务票**(纪律见 CLAUDE.md「Backlog 票据系统」)。
+
 > 索引:[research/backlog/README.md](README.md)。这两节是防重复踩坑的历史记录,不是待办清单。
 > 按模块拆分的活跃 backlog 见同目录其他文件。
 
@@ -14,6 +17,8 @@
 ## REJECTED / EXPLORED（已被反复做过，除非有突破性新机制否则不要再碰）
 
 > 下面按 family 汇总。括号内是历史 PR 号。这些在**旧的松散验收**下大多"通过"了，但在收紧标准下都不达标 —— 主要靠 criterion-2 逃生口或单标的精选。**不要再产出同类变体。**
+
+- **❌ CN 商品期货 carry(`cn_fut_carry`,两轮封存,2026-07-13,票 qs-cj7)**:一轮 0.99@5bps 但 DSR 0.92 REJECT;二轮三条**预注册**路径全 REJECT(effective trials 累计 5/6/7,禁扫参纪律全程执行):① 历史前推 2005→(OOS 窗 5.3→10.8 年)net 0.67/DSR 0.832——一轮的 0.99 部分是时段运气,2015-2020 段 carry 弱;② OI 加权远月瞬时斜率 **−1.46**/DSR 0.000——"经济上更干净"的教科书斜率被近月日历价差噪音主导(年化因子 12/Δ月 放大 1-2 月价差抖动),在 CN 商品上反向;顺带发现 **jqdata 9999 不是全期限加权指数而是未复权主力真实价**(与当日 OI 最大合约收盘价逐位相等),一轮 carry=(9999−8888)/8888 实为累计展期收益(慢变 carry 持续性因子),恰好是更稳的排序器;③ 一轮信号 tranche 化 K=4(timing_luck.tranche_weights):net **1.15@5bps/1.04@10bps**、最差 fold +0.07、MaxDD 5.3%——方向最优构造,但 ② 的大负值推高 family 实测 Sharpe 离散、expected-max 基准飙升,DSR 仅 0.153。**重试条件:全新经济机制或独立数据源(那是另一个 family);本 family 试验预算耗尽,不再投入。**审计:55/55 品种 0 FAIL(179 坏 tick 行掩码,收据在 results JSON);同轮工程教训:audit 必须跑在**进回测的清洗后面板**上,跑在原始 vendor 帧上会把行级坏 tick 放大成品种级误杀(第一次执行曾误踢 25/55 品种,已修复重跑)。收据 `research/cn_fut_carry_round2.py` / `cn_fut_round2_results.json` / `cn_fut_round2_report.html`;ledger `cnfut2hist05`/`cnfut2slope05`/`cnfut2tranche05`。同 family 一轮收据 `research/cn_fut_strats.py`,ledger `cnfutcarry05/10`;姊妹 family 已证伪:`cn_fut_xsmom` −0.56、`cn_fut_carrymom` 0.27。
 
 - **✅ CN alpha-zoo @ zz1000 月频 = 存活 lead(`research/alpha_zoo_cn.md`,2026-07-03)**
   中大盘死于 2017(pre +2.27/后 −0.38);**微盘 zz1000 + h=21 月频(IC@21d 0.09 预注册)翻过成本墙:超额 @20bps Sharpe +0.92(PSR 1.00 显著)、@30bps +0.61,2022+12%/2025+9% 无衰减模式**。可解释=K线反转族。边界:样本 8.5y(DSR 差)、微盘容量、未过 e2e。**下一步:e2e 闸+容量+进 Pod book。**(e2e 已过 2026-07-03:抽样 Nautilus 差仅 0.7-1.7%/8.5y,两闸 confirmed;30% 问题实测:杠杆是负优化(vol drag),集中平台期)

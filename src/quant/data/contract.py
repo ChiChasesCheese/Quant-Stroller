@@ -303,22 +303,22 @@ def validate_contract(
     # 4. freshness — rolling datasets must not go stale
     decl_end = str(contract.coverage.get("end", "")).lower()
     sla = contract.freshness_sla_days
-    if decl_end == "rolling" and sla is not None and asof is not None and dates is not None:
-        asof_ts = pd.Timestamp(asof)
-        lag = (asof_ts - dates.max()).days
-        if lag > sla:
+    if decl_end == "rolling" and sla is not None and asof is not None:
+        if dates is None or not len(dates):
+            # staleness is UNKNOWN without parseable dates — silence would read as
+            # healthy (a NaT lag compares False against any SLA), so surface it
             checks.append(
                 Check(
                     "freshness",
-                    Severity.FAIL,
-                    f"last obs {actual_end} lags asof {asof_ts.date()} by {lag}d > SLA {sla}d",
-                    {"lag_days": lag, "sla_days": sla},
+                    Severity.WARN,
+                    "no parseable dates in sample — cannot assess freshness",
+                    {},
                 )
             )
         else:
-            checks.append(
-                Check("freshness", Severity.OK, f"last obs {actual_end}, lag {lag}d ≤ {sla}d", {})
-            )
+            asof_ts = pd.Timestamp(asof)
+            lag = (asof_ts - dates.max()).days
+            _append_freshness(checks, lag, sla, actual_end, asof_ts)
 
     return ContractVerdict(
         id=contract.id,
@@ -328,3 +328,21 @@ def validate_contract(
         actual_end=actual_end,
         checks=checks,
     )
+
+
+def _append_freshness(
+    checks: list[Check], lag: int, sla: int, actual_end: str | None, asof_ts: pd.Timestamp
+) -> None:
+    if lag > sla:
+        checks.append(
+            Check(
+                "freshness",
+                Severity.FAIL,
+                f"last obs {actual_end} lags asof {asof_ts.date()} by {lag}d > SLA {sla}d",
+                {"lag_days": lag, "sla_days": sla},
+            )
+        )
+    else:
+        checks.append(
+            Check("freshness", Severity.OK, f"last obs {actual_end}, lag {lag}d ≤ {sla}d", {})
+        )

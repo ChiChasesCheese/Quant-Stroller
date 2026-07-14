@@ -60,6 +60,7 @@ nav:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
+      - Agent 自动接票开发: guides/agent-ticket-workflow.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
       - 验证方法论: reference/validation-methodology.md
@@ -116,6 +117,11 @@ nav:
       - 52 周高点: ideas/high52w.md
       - G10 FX value: ideas/fx-value.md
       - FX value 参数扫描: ideas/fx-value-sweep.md
+      - 中国商品期货 carry: ideas/cn-futures-carry.md
+      - 内部人交易(Form 4): ideas/insider-form4.md
+      - EDGAR bulk SUE-PEAD: ideas/edgar-bulk-pead.md
+      - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
+      - FINRA 空头数据: ideas/finra-short-data.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

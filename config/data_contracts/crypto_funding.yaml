@@ -1,0 +1,47 @@
+# Crypto perp funding-rate history (backlog qs-m2w). Source of truth for what this
+# dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: crypto.funding
+source: binance_vision
+stage: raw
+path: funding/raw/binance/fundingRate/{symbol}/{symbol}-fundingRate-{month}.zip
+grain: symbol x funding_time
+schema:
+  symbol: object
+  funding_time: datetime
+  funding_rate: float
+  interval_hours: int
+  venue: object
+coverage:
+  start: '2020-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 45
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 200
+provenance: >-
+  Binance Vision public static S3 (data.binance.vision, no auth, US-IP OK);
+  monthly fundingRate zips per USDT-margined perp, archived verbatim by
+  scripts/funding_archive.py; loaders in quant.data.funding. Universe = liquidity
+  top ~30 USDT perps incl. later-delisted names (their history stops at delist).
+  Cross-checked against Deribit public funding history (2019->). Same S3 also
+  carries daily metrics zips (2020-09->: open interest, top-trader and taker
+  long/short ratios) and perp/spot klines (basis is computed off those, not ccxt).
+owner: xa-data
+notes: >-
+  MISUSE 1 (annualization): funding regimes MIX — 8h standard, 4h/1h on volatile
+  listings, with per-symbol regime switches over time. Annualize per event as
+  rate * (8760 / interval_hours); a hard-coded 3*365 misprices every non-8h regime.
+  MISUSE 2 (lookahead): pit=true means each print is the settlement KNOWN at
+  funding_time, no earlier — a signal for day D must use funding settled up to D-1
+  (the research scripts shift the daily panel by one day).
+  MISUSE 3 (venue basis): history is Binance while our default execution venue is
+  OKX (its funding-history endpoint returns empty for old data, measured
+  2026-07-13) — venue funding rates differ; treat the Binance-vs-OKX funding gap
+  as basis risk, reconciled via Deribit spot checks (quant.data.funding.deribit).
+  MISUSE 4 (outlier filtering): |rate| up to the 2% clamp is REAL — SOLUSDT
+  printed -2.0% repeatedly during the FTX collapse (2022-11-09..11) while its
+  interval switched 8h->4h->2h live; do not "clean" those rows, they carry the
+  crisis signal. Corruption checks belong above 2% (warehouse singular test).

@@ -1,10 +1,10 @@
 as_of=2026-06-25  book=us_diversified
-paper-track (LiveEngine execution path): Sharpe 0.96  CAGR +12.32%  MaxDD -25.51%  final $6,757,461
+paper-track (LiveEngine execution path): Sharpe 1.07  CAGR +13.92%  MaxDD -25.58%  final $8,525,392
 reconcile.n=4143.0000
-reconcile.correlation=0.9993
-reconcile.tracking_error=0.0048
-reconcile.mean_drift=-0.0004
-reconcile.paper_sharpe=0.9616
-reconcile.live_sharpe=0.9626
-reconcile.sharpe_decay=0.0010
-reconcile.hit_rate=0.9982
+reconcile.correlation=0.9994
+reconcile.tracking_error=0.0046
+reconcile.mean_drift=-0.0005
+reconcile.paper_sharpe=1.0741
+reconcile.live_sharpe=1.0746
+reconcile.sharpe_decay=0.0005
+reconcile.hit_rate=0.9979

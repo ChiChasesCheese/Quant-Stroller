@@ -1,0 +1,93 @@
+name: baseline
+
+# 远端基线 e2e(EODHD 供给 .baseline_cache):不再每 PR 跑(2026-07-13 拆自 ci.yml,
+# 票 qs-11b)—— 改为每周二一次(provision 的周一快照之后)+ 篮子/供给代码变更时 +
+# 手动触发。它验证的是"远端源与供给管道健康",与多数 PR 无关。
+
+on:
+  schedule:
+    - cron: "23 7 * * 2"   # 每周二 07:23 UTC,避开整点
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/baseline_universe.yaml"
+      - "src/quant/data/provision.py"
+      - ".github/workflows/baseline.yml"
+  pull_request:
+    paths:
+      - "config/baseline_universe.yaml"
+      - "src/quant/data/provision.py"
+      - ".github/workflows/baseline.yml"
+
+concurrency:
+  group: baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.8.17"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  # The sanctioned exception to "network is never hit in tests": provision the research
+  # baseline from the remote source of truth (EODHD) and run the `baseline_data`-marked
+  # e2e tests against it. Runs for real ONLY when the EODHD_API_KEY secret is configured;
+  # without it every step no-ops green, so forks/PRs without the secret are unaffected.
+  # Since 2026-07-11 this cache is the ONLY bars baseline (git-committed bars are
+  # retired) — see docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
+  baseline-remote:
+    name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check key availability
+        id: key
+        env:
+          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+        run: |
+          if [ -n "$EODHD_API_KEY" ]; then
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo "EODHD_API_KEY secret not configured — remote-baseline tests skipped"
+          fi
+
+      - name: Install uv
+        if: steps.key.outputs.have == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Sync dependencies
+        if: steps.key.outputs.have == 'true'
+        run: uv sync --extra dev --extra backtest --extra nautilus
+
+      # Traffic bypass: restore the last provisioned cache; combined with the weekly
+      # end-snap in quant.data.provision, a same-week run makes ZERO vendor requests
+      # and a new week fetches only each name's small tail. Saved fresh per run.
+      - name: Restore baseline cache
+        if: steps.key.outputs.have == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .baseline_cache
+          key: baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            baseline-v1-${{ hashFiles('config/baseline_universe.yaml') }}-
+
+      # This job installs only dev/backtest/nautilus (lean — no web/app/ta), so a
+      # full-tree collect would ImportError on tests/web (fastapi) etc. Scope to the
+      # file that holds every baseline_data test. --exitfirst-safe: if the marker
+      # matches 0 tests here (someone moved them out of test_cli.py), pytest exits 5
+      # and the job fails loudly rather than silently provisioning-but-testing-nothing.
+      - name: Remote-baseline e2e tests
+        if: steps.key.outputs.have == 'true'
+        env:
+          EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+        run: uv run pytest tests/test_cli.py -q -m baseline_data

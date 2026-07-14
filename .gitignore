@@ -67,12 +67,16 @@ repomix-*.xml
 # reconcile summary + broker-ready target holdings committed.
 research/paper_track/*/equity.csv
 
+# local research data caches (derived bars/scores; bars are never committed)
+research/data_cache/
+
 # research-artifact vault (quant.vault): factor values / equity curves are big binaries,
 # regenerable, machine-local (fornax keeps its own under ~/workspace/zc/quant/artifacts)
 /artifacts/
 
 # qlib lab (isolated env): local bundles, staging CSVs, MLflow runs — never committed
 qlib_lab/.venv/
+warehouse/.venv/
 qlib_lab/.staging/
 qlib_lab/.qlib_data/
 qlib_lab/mlruns/
@@ -95,3 +99,7 @@ warehouse/target/
 warehouse/dbt_packages/
 warehouse/logs/
 warehouse/.user.yml
+
+# beads(bd)本地票库(Dolt 嵌入库,跨机同步走 refs/dolt/data;committed 镜像在 research/backlog/tickets.jsonl)
+.beads/
+AGENTS.bd.md
