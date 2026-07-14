@@ -153,27 +153,27 @@ IMPACT-FAIL src/quant/experiment/gates.py changed → docs/concepts/multiple-tes
 
 ## Implementation Plan
 
-### Phase 1: Inventory + Ownership (1 PR)
+### Phase 1: Inventory + Ownership ✅
 
-- [ ] Add `inventory` section to `config/docsgov.json`
-- [ ] Add `type` and `owner` to every non-exempt page
-- [ ] Implement `inventory` checker in `src/quant/docsgov/inventory.py`
-- [ ] `freshness` reads from inventory (not separate registry)
-- [ ] CI: `inventory` checker fails on unregistered pages
+- [x] Add `inventory` section to `config/docsgov.json`
+- [x] Add `type` and `owner` to every non-exempt page (86 pages)
+- [x] Implement `inventory` checker in `src/quant/docsgov/inventory.py`
+- [x] `freshness` reads from inventory (not separate registry)
+- [x] CI: `inventory` checker fails on unregistered pages
 
-### Phase 2: Impact Rules (1 PR)
+### Phase 2: Impact Rules ✅
 
-- [ ] Create `config/docsgov-impact.json` with initial rules
-- [ ] Implement `impact` checker in `src/quant/docsgov/impact.py`
-- [ ] CI: `impact` checker warns/fails on code→doc drift
+- [x] Create `config/docsgov-impact.json` with 15 rules
+- [x] Implement `impact` checker in `src/quant/docsgov/impact.py`
+- [x] CI: `impact` checker warns/fails on code→doc drift
 
-### Phase 3: Auto-touch + Polish (1 PR)
+### Phase 3: Auto-touch + Polish ✅
 
-- [ ] Auto-touch pages on merge (narrative.py integration)
-- [ ] `touch --all-reviewed` flag
-- [ ] `--json` output mode for CI parsing
-- [ ] Anchor link checking in `refs.py`
-- [ ] Image/media reference checking in `refs.py`
+- [x] Auto-touch pages on merge (`auto-touch` subcommand)
+- [x] `touch --all-reviewed` flag
+- [x] `--json` output mode for CI parsing
+- [ ] Anchor link checking in `refs.py` (deferred — low priority)
+- [ ] Image/media reference checking in `refs.py` (deferred — low priority)
 
 ## CI Integration
 
