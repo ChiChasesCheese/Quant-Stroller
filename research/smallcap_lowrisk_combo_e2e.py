@@ -54,6 +54,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from quant.alpha.combo import (
@@ -209,7 +210,7 @@ def main() -> None:
     )
     print("\n=== STEP 1  five-sleeve MONTHLY-return correlation matrix ===")
     print(corr.round(2).to_string())
-    off = corr.where(~pd.eye(len(corr), dtype=bool).astype(bool)).abs().stack()
+    off = corr.where(~np.eye(len(corr), dtype=bool)).abs().stack()
     print(
         f"\noff-diagonal |rho|: median {off.median():.2f}  mean {off.mean():.2f}  "
         f"min {off.min():.2f}  max {off.max():.2f}"
