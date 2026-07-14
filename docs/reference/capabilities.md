@@ -11,7 +11,7 @@
 | `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
 | `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
-| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密) | `futures_panel` / `option_iv_panel` / `commodity_panel` |
+| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` |
 | `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |

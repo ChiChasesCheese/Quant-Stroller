@@ -25,6 +25,7 @@ import pandas as pd
 DS = os.path.expanduser(os.environ.get("FORNAX_DATASET", "~/dataset"))
 
 __all__ = [
+    "cn_futures_continuous",
     "cn_futures_panel",
     "cn_options_iv_panel",
     "commodities_panel",
@@ -67,6 +68,28 @@ def _truncate_at_discontinuity(panel: pd.DataFrame, *, max_abs_return: float = 1
         if len(bad):
             out.loc[out.index < bad[-1], col] = float("nan")
     return out
+
+
+def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
+    """单一连续合约的 close(tz-aware UTC),从合约起点(或 ``since``)起,内含 roll+基差/贴水。
+
+    数据层拥有 L0 访问(``~/dataset/cn_futures/continuous/<code>.parquet``,vendor 只读);研究/
+    对冲代码调本函数而非直接开 vendor 文件(layer discipline)。``code`` = 主力连续代码,如
+    ``IF8888.CCFX``(沪深300,2010-04 起)/ ``IC8888.CCFX``(中证500)/ ``IM8888.CCFX``(中证1000)。
+    单位改制断点前的历史置 NaN(见 :func:`_truncate_at_discontinuity`)。本机无数据抛
+    ``FileNotFoundError``(fornax-gated)。"""
+    fp = f"{DS}/cn_futures/continuous/{code}.parquet"
+    if not os.path.exists(fp):
+        raise FileNotFoundError(f"continuous futures not found (fornax-only): {fp}")
+    s = pd.read_parquet(fp, columns=["date", "close"]).set_index("date")["close"]
+    s = s[s > 0]
+    idx = pd.to_datetime(s.index)
+    s.index = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
+    s = s.sort_index()
+    if since is not None:
+        s = s.loc[s.index >= pd.Timestamp(since, tz="UTC")]
+    cleaned = _truncate_at_discontinuity(s.to_frame(code))[code]
+    return cleaned.rename(code)
 
 
 def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
