@@ -17,10 +17,19 @@ _CHANGELOG_PATH = "docs/changelog.md"
 _RESEARCH_LOG_PATH = "docs/research-log.md"
 
 
+def touched_capability_code(changed_files: list[str]) -> bool:
+    """True = diff 碰了 ``src/quant/**/*.py`` 能力代码。changelog 硬闸的触发判据。"""
+    return any(_CAPABILITY_PATTERN.match(f) for f in changed_files)
+
+
 def classify_changelog(changed_files: list[str]) -> bool:
-    """True = diff 碰了能力代码、但没碰 changelog —— 值得提醒一下。"""
-    touched_capability = any(_CAPABILITY_PATTERN.match(f) for f in changed_files)
-    if not touched_capability:
+    """True = diff 碰了能力代码、但没碰 changelog。
+
+    2026-07-14 起 changelog 由 :mod:`quant.docsgov.changelog` 硬闸执行(改代码必须记
+    changelog + PR link + bullet);本函数只留作分类器(供闸与测试复用),不再进
+    :func:`render` 的软 advisory。
+    """
+    if not touched_capability_code(changed_files):
         return False
     return _CHANGELOG_PATH not in changed_files
 
@@ -62,15 +71,13 @@ def changed_files(base: str) -> tuple[list[str], list[str]]:
 
 
 def render(base: str) -> str:
-    """The advisory report the CI comment step consumes (first line = FLAG)."""
+    """The advisory report the CI comment step consumes (first line = FLAG).
+
+    changelog 已由 :mod:`quant.docsgov.changelog` 硬闸执行,不再在此软提醒(避免双报);
+    research-log 仍是软 advisory——研究结论「为什么重要」无法从 diff 机械判断。
+    """
     changed, added = changed_files(base)
     messages = []
-    if classify_changelog(changed):
-        messages.append(
-            "本 PR 改动了 `src/quant/` 下的能力/基础设施代码,但没有更新 `docs/changelog.md`。\n"
-            "如果这次改动改变了能力边界(新数据层/新闸门/新 alpha 品类/重大修复),按该页顶部的\n"
-            "维护约定该在这个 PR 里补一条;如果只是内部重构/修复/无外部可见行为变化,可以忽略。"
-        )
     if classify_research_log(changed, added):
         messages.append(
             "本 PR 新增了 `research/ledger/*.parquet` 判决文件,但没有更新 `docs/research-log.md`。\n"

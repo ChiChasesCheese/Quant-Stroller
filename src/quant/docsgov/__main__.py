@@ -1,8 +1,9 @@
 """CLI:``python -m quant.docsgov <check>``.
 
-- ``refs`` / ``freshness`` / ``inventory`` / ``impact``: stdlib-only;
+- ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog``: stdlib-only;
+- ``changelog``: 改 src/quant 代码必须同 PR 更新 changelog(带 PR link + bullet)硬闸;
 - ``ideas``: 需要 pandas 读 ledger;
-- ``all``: 四个硬闸 + impact;freshness-warn 只打印不置红;
+- ``all``: 五个硬闸 + impact + changelog;freshness-warn 只打印不置红;
 - ``narrative --base <ref>``: advisory 报告;
 - ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
 - ``touch --all-reviewed``: 批量刷新所有已注册页;
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from quant.docsgov.changelog import added_changelog_lines, check_changelog
 from quant.docsgov.freshness import (
     auto_touch_on_merge,
     check_freshness,
@@ -81,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
             "freshness",
             "inventory",
             "impact",
+            "changelog",
             "narrative",
             "all",
             "touch",
@@ -134,6 +137,12 @@ def main(argv: list[str] | None = None) -> int:
         changed, _ = changed_files(args.base) if args.check == "all" else ([], [])
         pr_files = changed  # in `all` mode, check against same diff
         findings += check_impact(ROOT, changed, pr_files=pr_files)
+    if args.check in ("changelog", "all"):
+        # 独立 `changelog` 与 `all` 都用真 diff(dev 本地也能自查);拿不到 diff → 优雅退空
+        cl_changed, _ = changed_files(args.base)
+        findings += check_changelog(
+            cl_changed, changelog_added_lines=added_changelog_lines(args.base)
+        )
 
     hard, soft = _report(findings, use_json=args.use_json)
     if not findings and not args.use_json:
