@@ -120,6 +120,7 @@ nav:
       - 中国商品期货 carry: ideas/cn-futures-carry.md
       - 内部人交易(Form 4): ideas/insider-form4.md
       - 美股小盘 universe: ideas/us-smallcap-universe.md
+      - 小盘低风险簇 combo: ideas/smallcap-lowrisk-combo.md
       - EDGAR bulk SUE-PEAD: ideas/edgar-bulk-pead.md
       - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
       - FINRA 空头数据: ideas/finra-short-data.md

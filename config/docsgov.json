@@ -66,6 +66,9 @@
    "smallcap_high52w": "docs/ideas/us-smallcap-universe.md",
    "smallcap_illiquidity": "docs/ideas/us-smallcap-universe.md",
    "smallcap_size": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_lowrisk_combo": "docs/ideas/smallcap-lowrisk-combo.md",
+   "smallcap_lowrisk_combo_ew": "docs/ideas/smallcap-lowrisk-combo.md",
+   "smallcap_lowrisk_combo_lowturn": "docs/ideas/smallcap-lowrisk-combo.md",
    "intraday_reversal_CS": null,
    "intraday_reversal_TAQ": null,
    "intraday_reversal_costaware": null,
@@ -490,6 +493,10 @@
    {
     "path": "docs/ideas/us-smallcap-universe.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/ideas/smallcap-lowrisk-combo.md",
+    "last_reviewed": "2026-07-14"
    }
   ]
  },
@@ -864,6 +871,10 @@
     "type": "idea"
    },
    "docs/ideas/us-smallcap-universe.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/smallcap-lowrisk-combo.md": {
     "owner": "research",
     "type": "idea"
    }
