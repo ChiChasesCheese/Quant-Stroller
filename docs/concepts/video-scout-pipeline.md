@@ -54,6 +54,52 @@ Scout 不是单一工具,是同一套「洞见分档 + backlog 落账」基础�
 真正的价值判断在③,必须有人(或 agent)读转录全文。完整实现细节、频道级
 调研文档、抖音可行性报告见代码库 `research/video_scout/README.md`。
 
+## 2026-07-14 演进:想法漏斗(triage funnel)—— ③④ 从「agent 手动」变成「确定性轨道 + agent 判断」
+
+上面 ③蒸馏 ④落地一直是「agent 的活,不可自动」——不可复现、reject 掉的想法不留痕、
+容易重复建票、`file_ticket` 优先级恒硬编码。[ADR-0005](../adr/0005-scout-idea-funnel-event-log-agent-triage.md)
+把这段固化成一条管线(模块 `quant.scout.triage`),复用
+[ADR-0004](../adr/0004-experiment-ledger-event-log-not-rdbms.md) 的「不可变事件日志 vs 派生投影」原则:
+
+```
+scout 源 → raw idea 事件日志 → agent 复审(triage) → accept: bd 票(带优先级)
+                                                    → reject/hold: 归档留痕
+```
+
+- **raw idea 事件日志(写模型)**:跨源规范成 `RawIdea`,`idea_id = content-hash(源+自然键)`
+  → **幂等 harvest**(同一篇论文重抓 = 同 id = 跳过),一 idea 一不可变文件
+  `research/ideas/raw/<idea_id>.json`。这修掉了六档 `insights` 的 per-day 可变单文件
+  read-modify-write 写竞争(反模式;跟踪票 `qs-6go`)。
+- **triage 判决日志(写模型)**:一 idea 一不可变 `Verdict`;**reject 也留痕**(看过、说不、
+  为什么)——审计 + 防重复复审。
+- **triage-queue(派生投影/读模型)**:raw 减 verdicts 的集合差 = 还没复审的想法。
+- **投影出口**:`accept` → bd 票(**优先级由 agent 判定,不是硬编码**;`idea_id` 作
+  `--external-ref` 回溯);`reject`/`hold` → 只留归档。
+
+**seam:Python 给动词,agent 给判断。** 三个 CLI 是确定性可测的轨道——
+`quant scout-harvest`(抓取→raw 日志)、`quant triage-queue`(列未复审)、
+`quant triage-apply`(判决→bd/reject);中间「按 rubric 打分、定优先级、accept/reject」
+由(定时)agent 做。六档关键词启发式降级为 `RawIdea.bucket` 的 hint,不再是决策。
+
+**定时(agent 级):** 每日一条 scheduled cloud agent routine 跑
+`harvest → triage-queue → 逐条按 rubric 复审 → triage-apply`,rubric 接本仓真实上下文
+(scoreboard 饱和度 / `bd list` 去重 / <$0.5M 小容量+正交证据论点)。首次运行实测:
+30 条 harvested、agent 判出 accept 4 / reject 21(理由 grounded,甚至抓到「已被别的
+session 认领」的饱和方向)。
+
+### 源可用性:cron vs 交互式(尤其 GitHub)
+
+| 源 | cron 云会话 | 依据 |
+|---|---|---|
+| arXiv | ✅ 直连可达 | export.arxiv.org 不被拦 |
+| GitHub | ⚠️ cron 空,**靠交互式 MCP 桥接** | 云端 egress 代理 403 掉 api.github.com 全站搜索(真实 PAT 也 403);唯一跨仓路径是 GitHub MCP `search_repositories`(走 Anthropic 服务器绕过容器代理),但 auth 常在 headless cron 失败。可靠入口 = 交互式/已鉴权会话(claude.ai)跑同一桥接、在 cron 之间给 `research/ideas` 补给。routine 每次会主动尝试桥接、失败则 arXiv-only 并如实报告 |
+| x.com / 小红书 | ❌ 非 discovery 源 | `scout-post` 是「给 URL 抽一条」,没有搜索端点,喂不进无人值守漏斗 |
+
+GitHub 桥接的具体实践:交互式会话里 `ToolSearch` 载入 `search_repositories` → 4-6 条精准
+quant 查询(topic/stars/pushed 过滤,跳过 awesome-list 与 SDK)→ 写 `{"items":[...]}` →
+`quant scout-harvest --github-json <file>`。注意:多数 GitHub 仓库是框架/回测器/SDK,
+triage 会正确地 reject 成「工具而非可测 alpha」——GitHub 侦察产出的**票天然稀少**。
+
 ## Backlog 落账:票据级来源标注
 
 `quant.scout.backlog.append_backlog_entry` 是洞见变成待办的唯一入口——蒸馏出
