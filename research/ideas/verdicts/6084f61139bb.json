@@ -1,0 +1,11 @@
+{
+  "idea_id": "6084f61139bb",
+  "decision": "reject",
+  "rationale": "非可测机制——LLM RAG 生成投资简报是产品功能非可回测 alpha;且需美股基本面数据(EODHD 现档 403,需升档)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

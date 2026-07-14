@@ -1,0 +1,23 @@
+{
+  "idea_id": "0593acd5f63d",
+  "source": "arxiv",
+  "title": "Dynamic Causal Portfolio Choice: Hedging the Rotation of the Common-Driver Manifold",
+  "url": "http://arxiv.org/abs/2607.06702v1",
+  "summary": "When a portfolio is conditioned on a minimal set of observable drivers under which its assets become mutually independent over the investment horizon, the dynamic investment problem acquires a distinctive geometric structure. We study continuous-time portfolio choice in this setting. The conditioning representation, rather than the asset vector, becomes the natural state of the problem, and it moves: the sensitivity of returns to the drivers depends on the state, the conditioning set may itself change over time, and the induced information geometry both rotates and, at discrete instants, jumps. The optimal policy separates into a static component that allocates along the conditioning geometry at each instant and an intertemporal component that hedges the predictable motion of that geometry, a first-order effect in the model rather than a refinement, placing the coordinates of the information geometry in the role played by exogenous state variables in classical intertemporal asset pricing. Because the problem is organized by the drivers, its computational cost is governed by their number rather than by the number of assets. Changes in the conditioning set generate a risk that continuous trading cannot span, so the market is incomplete in the direction of its own geometry. The analysis is carried out in a controlled diffusion model, and the resulting structure is illustrated on synthetic economies designed to isolate each mechanism.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "arxiv_id": "2607.06702v1",
+    "title": "Dynamic Causal Portfolio Choice: Hedging the Rotation of the Common-Driver Manifold",
+    "summary": "When a portfolio is conditioned on a minimal set of observable drivers under which its assets become mutually independent over the investment horizon, the dynamic investment problem acquires a distinctive geometric structure. We study continuous-time portfolio choice in this setting. The conditioning representation, rather than the asset vector, becomes the natural state of the problem, and it moves: the sensitivity of returns to the drivers depends on the state, the conditioning set may itself change over time, and the induced information geometry both rotates and, at discrete instants, jumps. The optimal policy separates into a static component that allocates along the conditioning geometry at each instant and an intertemporal component that hedges the predictable motion of that geometry, a first-order effect in the model rather than a refinement, placing the coordinates of the information geometry in the role played by exogenous state variables in classical intertemporal asset pricing. Because the problem is organized by the drivers, its computational cost is governed by their number rather than by the number of assets. Changes in the conditioning set generate a risk that continuous trading cannot span, so the market is incomplete in the direction of its own geometry. The analysis is carried out in a controlled diffusion model, and the resulting structure is illustrated on synthetic economies designed to isolate each mechanism.",
+    "authors": [
+      "Alejandro Rodriguez Dominguez"
+    ],
+    "categories": [
+      "q-fin.PM"
+    ],
+    "published": "2026-07-07T18:20:45Z",
+    "updated": "2026-07-07T18:20:45Z",
+    "url": "http://arxiv.org/abs/2607.06702v1"
+  }
+}

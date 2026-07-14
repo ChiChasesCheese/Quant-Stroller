@@ -1,0 +1,11 @@
+{
+  "idea_id": "a67950f69d28",
+  "decision": "reject",
+  "rationale": "无数据路径——需要加密期货 L2 top-20 订单簿深度历史,本仓未接入此数据源",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

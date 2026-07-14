@@ -1,0 +1,29 @@
+{
+  "idea_id": "7c10ba2a3945",
+  "source": "arxiv",
+  "title": "Robustness in Sequential Decision Making under Evolving Uncertainty: Evidence from High-Frequency Market Making",
+  "url": "http://arxiv.org/abs/2607.08291v1",
+  "summary": "We study sequential decision making under evolving uncertainty in high-frequency financial markets, where changing market dynamics continually challenge static decision policies. We show that robustness has two economically meaningful dimensions: uncertainty tolerance, which determines how much uncertainty the decision maker allows, and action robustness, which governs how conservatively decisions respond. Robustness is not merely protection against model misspecification, but a state-dependent mechanism that reshapes sequential decision behaviors. Simulation and empirical evidence show that action robustness has a substantially larger impact than uncertainty tolerance. Moreover, excessive robustness may reduce profitability in illiquid markets by limiting execution opportunities.",
+  "bucket": "capacity_niche",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "arxiv_id": "2607.08291v1",
+    "title": "Robustness in Sequential Decision Making under Evolving Uncertainty: Evidence from High-Frequency Market Making",
+    "summary": "We study sequential decision making under evolving uncertainty in high-frequency financial markets, where changing market dynamics continually challenge static decision policies. We show that robustness has two economically meaningful dimensions: uncertainty tolerance, which determines how much uncertainty the decision maker allows, and action robustness, which governs how conservatively decisions respond. Robustness is not merely protection against model misspecification, but a state-dependent mechanism that reshapes sequential decision behaviors. Simulation and empirical evidence show that action robustness has a substantially larger impact than uncertainty tolerance. Moreover, excessive robustness may reduce profitability in illiquid markets by limiting execution opportunities.",
+    "authors": [
+      "Ying Chen",
+      "Hoa Nguyen",
+      "Julian Sester",
+      "Hoang Hai Tran",
+      "Yijiong Zhang"
+    ],
+    "categories": [
+      "q-fin.TR",
+      "q-fin.MF",
+      "q-fin.RM"
+    ],
+    "published": "2026-07-09T09:34:50Z",
+    "updated": "2026-07-09T09:34:50Z",
+    "url": "http://arxiv.org/abs/2607.08291v1"
+  }
+}

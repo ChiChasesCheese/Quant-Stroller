@@ -1,0 +1,11 @@
+{
+  "idea_id": "1a2413d9c4cb",
+  "decision": "reject",
+  "rationale": "饱和——Polymarket 品类已被 polymarket-prd worktree session 主动认领在飞(data.md Phase 0+1),Q1/Q2 已判决;避免同域开新票撞车,该论文方法应并入既有 event-probability-model 方向而非新票",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

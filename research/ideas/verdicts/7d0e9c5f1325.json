@@ -1,0 +1,11 @@
+{
+  "idea_id": "7d0e9c5f1325",
+  "decision": "accept",
+  "rationale": "grep 确认 experiment/backtest 当前无 bootstrap 型置信区间工具,DSR/PBO 走闭式解;分布无关 block bootstrap 能给 Sharpe 估计更诚实的不确定性刻画,契合仓库 honest-gating 价值观。工具型而非 alpha,优先级放低但值得占坑评估。",
+  "priority": 3,
+  "module": "experiment",
+  "title": "评估 tsbootstrap 用于 backtest 指标(Sharpe/DSR)置信区间",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": "research/backlog/experiment.md"
+}

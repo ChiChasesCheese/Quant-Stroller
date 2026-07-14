@@ -1,0 +1,26 @@
+{
+  "idea_id": "59f9d73d2a5e",
+  "source": "arxiv",
+  "title": "Estimating the Stochastic Discount Factor from Option Prices and Predicting the Equity Premium",
+  "url": "http://arxiv.org/abs/2607.08500v1",
+  "summary": "This paper proposes a stochastic discount factor (SDF) scaled by time-varying volatility. By utilizing prices and market data implied solely from S\\&P 500 options, the proposed framework recovers a stable, non-monotonic SDF that captures the pure forward-looking expectations of market participants while mitigating observation noise. Our empirical analysis reveals that the SDF exhibits a distinctive hump on the shallow put side, which transitions into a more clearly defined W-shape as the time to maturity increases, identifying maturity as a key factor influencing the intensity of the central hump. We show that this structural feature can be theoretically rationalized by stochastic volatility dynamics under a constant market price of risk. The equity premium derived from the time-varying volatility scaled SDF demonstrates superior out-of-sample predictive performance relative to existing benchmarks, such as the Martin bounds.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "arxiv_id": "2607.08500v1",
+    "title": "Estimating the Stochastic Discount Factor from Option Prices and Predicting the Equity Premium",
+    "summary": "This paper proposes a stochastic discount factor (SDF) scaled by time-varying volatility. By utilizing prices and market data implied solely from S\\&P 500 options, the proposed framework recovers a stable, non-monotonic SDF that captures the pure forward-looking expectations of market participants while mitigating observation noise. Our empirical analysis reveals that the SDF exhibits a distinctive hump on the shallow put side, which transitions into a more clearly defined W-shape as the time to maturity increases, identifying maturity as a key factor influencing the intensity of the central hump. We show that this structural feature can be theoretically rationalized by stochastic volatility dynamics under a constant market price of risk. The equity premium derived from the time-varying volatility scaled SDF demonstrates superior out-of-sample predictive performance relative to existing benchmarks, such as the Martin bounds.",
+    "authors": [
+      "Kenichiro Shiraya",
+      "Tomohisa Yamakami",
+      "Akira Yamazaki"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "q-fin.ST"
+    ],
+    "published": "2026-07-09T13:59:19Z",
+    "updated": "2026-07-09T13:59:19Z",
+    "url": "http://arxiv.org/abs/2607.08500v1"
+  }
+}

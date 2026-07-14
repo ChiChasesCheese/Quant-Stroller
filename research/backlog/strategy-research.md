@@ -120,6 +120,8 @@
 
 ## Scout 洞见线索
 
+- [ ] **Relief-Gated Relative Rotation:宏观/波动率/信用条件门控的 QQQ-DIA 相对轮动**(Scout 自动挖掘 · 2026-07-14,来源 `idea:a64df387362f`):论文用利率/波动率/信用/大盘 relief 条件门控 QQQ-DIA 相对配置,walk-forward 验证;本仓宏观层(UST3M/2Y/5Y/10Y/30Y、VIX、DXY、HYG/LQD)与 US bars 数据齐备,数据路径现成。与已 REJECT 的『隔夜 vs 日内』时序异象(纯时间维度)机制不同,不算重复;现有 macro_overlay/vrp_timing 等宏观条件 overlay 已多次 PASS,方向本身证明有效,这是同方向新变体、非饱和。小容量(2 ETF)契合 propshop。(bd 不可用,经 legacy md 通道落账,待迁)
+- [ ] **加密期货 clock-phase(整点/五分/十五分)收益可预测性**(Scout 自动挖掘 · 2026-07-14,来源 `idea:3422dfd7251a`):六个 Binance 永续合约实证发现算法交易在整点/五分/十五分钟标造成周期性波动率/收益可预测性;本仓已有 crypto EODHD intraday(1m/5m IntradayStore)可测收益端子命题(逐笔成交规整度需 tick 数据,暂缺,先跳过)。小容量微观结构信号契合 propshop 论点;与已 REJECT 的 intraday_reversal_*(波动率反转机制)是不同机制,不算重复踩坑。(bd 不可用,经 legacy md 通道落账,待迁)
 - [→bd] **CN 商品期货 carry sleeve(fornax cn_futures 落地版)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):fornax cn_futures/continuous parquet(主力 8888,含 OI)已在库,展期收益横截面(多 backwardation/空 contango)可直接构造;与 IF/IC 对冲腿共用数据层但分立 family。family 建议名 cn_commodity_carry,fornax 跑
 - [x] **~~VIX 期限结构 vol-carry(vol_carry_ts)~~ → 已跑,REJECT(2026-07-11,PR #197 draft=分支即档案)**:headline Sharpe **−1.22**(worst fold −2.13,MaxDD −100%)——contango 收割腿在 2018-02-05 类尾部被清算,做空溢价型卫星纪律再次验证。别重做,除非有新机制(如期限结构斜率择时入场)。原票:(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):C9 条目「vol-carry 留作后续」正式立项:VIX3M/VIX>1 做空 VXX 类,斜率反转平仓;与已 PASS 的 vrp_term_structure 同数据不同方向的收益腿。VIX 族已 committed,2018-02-05 必须在样本内。family 建议名 vol_carry_ts
 - [→bd] **crypto 永续 funding-rate carry + 现货-永续基差(cash-and-carry)**(Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/algorithm-layer.md`):做多现货/空永续收资金费;数据今天就有(ccxt fetchFundingRateHistory,OKX 免费)。做空溢价型→危机凸性纪律限权卫星;验收 OOS Sharpe ≥0.5 net。family 建议名 crypto_funding_carry

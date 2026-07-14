@@ -44,6 +44,7 @@
 
 ## Scout 洞见线索
 
+- [ ] **评估 tsbootstrap 用于 backtest 指标(Sharpe/DSR)置信区间**(Scout 自动挖掘 · 2026-07-14,来源 `idea:7d0e9c5f1325`):grep 确认 experiment/backtest 当前无 bootstrap 型置信区间工具,DSR/PBO 走闭式解;分布无关 block bootstrap 能给 Sharpe 估计更诚实的不确定性刻画,契合仓库 honest-gating 价值观。工具型而非 alpha,优先级放低但值得占坑评估。(bd 不可用,经 legacy md 通道落账,待迁)
 - [→bd] **混合市场 book:per-symbol 约束解析 + 多币种账户**(2026-07-10 用户裁定入册,不开工;book-portfolio 框架轮 follow-up):`BookNautilusEngine` 当前一次 run 限单一 market(`run(market=)` 决定整本书的费率/手数/结构约束/日历)——"美股书 + A股书拆开各自过闸、`gate_book`/`allocate` 层合并"是现行正确玩法,已够用。本票是把"同一本账户混 `us.stock`+`cn.stock`+`crypto.spot` 持仓一次回测"变为可能:①**per-symbol 解析**——symbol 自带 market 前缀,instrument/`instrument_spec`(费率/手数)/`MarketStructure`(禁做空/涨跌停/T+1)按名字各读各的 yaml,`limit_blocked`/lot 取整逐名生效;②**多币种账户**——各 venue 各 quote currency 起始资金 + FX 换算层(USD/CNY 汇率序列也是数据依赖,**数据瓶颈:需 CNY 日频汇率进 macro 层**);③**跨日历对齐**——A股/美股/crypto 交易日不重合,union index 上 NAV 重建与 `periods_per_year` 的混合书定义(建议按 union 日历实测 bars/yr);④gap 口径:向量侧同样需要 per-symbol 费率。**验收**:一本书同时含三市场名字,cn 腿整手+涨跌停审计、crypto 腿 fractional 均各自生效;固定汇率假设下,混合书净值与"拆三本单市场书等资金合并"逐位对齐(gap ≤ 5bps);全量回归零破坏。优先级不高——现行拆书玩法无阻塞。
 
 - [→bd] **US 盘前盘后(extended hours)session 支持**(2026-07-11 自 CLAUDE.md 迁入——原以"Deferred (own specs)"字样滞留在 freqtrade 一节,违反"CLAUDE.md 只记已落地能力"的权责边界):market-structure 层的 A 股部分(T+1/涨跌停/禁做空)已于 2026-06-29 落地 `MarketStructure`,美股盘前盘后 session(4:00-9:30/16:00-20:00 ET 的流动性分层、`config/markets/us_stock.yaml` session 扩展、`session_mask` 对 extended 段的处理)仍未做。依赖:EODHD intraday 是否含盘前盘后需实测;验收:extended-hours 开关不改变现有 RTH 回测 byte-level 结果

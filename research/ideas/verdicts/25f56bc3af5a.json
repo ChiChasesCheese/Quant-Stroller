@@ -1,0 +1,11 @@
+{
+  "idea_id": "25f56bc3af5a",
+  "decision": "reject",
+  "rationale": "与已 accept 的 25fd5589daf9(RMT 相关矩阵去噪)方向重叠——同一协方差清洗方向不拆多票",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

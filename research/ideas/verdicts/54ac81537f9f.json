@@ -1,0 +1,11 @@
+{
+  "idea_id": "54ac81537f9f",
+  "decision": "reject",
+  "rationale": "无数据路径——需要量子计算模拟器,本仓无此基础设施",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

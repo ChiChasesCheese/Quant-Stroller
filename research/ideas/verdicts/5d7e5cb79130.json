@@ -1,0 +1,11 @@
+{
+  "idea_id": "5d7e5cb79130",
+  "decision": "reject",
+  "rationale": "饱和——同一篇论文(arXiv 2607.04958)已于 2026-07-09 落地为 src/quant/experiment/causal_audit.py(audit_causality),重复线索",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}
