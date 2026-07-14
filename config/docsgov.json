@@ -44,6 +44,8 @@
       "dc_fx": null,
       "edgar_bulk_sue_pead": "docs/ideas/edgar-bulk-pead.md",
       "eq_mom": null,
+      "finra_short_si": "docs/ideas/finra-short-data.md",
+      "finra_short_svr": "docs/ideas/finra-short-data.md",
       "fx_carry": null,
       "fx_momentum": null,
       "fx_value": "docs/ideas/fx-value.md",
