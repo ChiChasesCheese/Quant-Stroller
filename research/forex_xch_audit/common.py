@@ -17,10 +17,6 @@ import numpy as np
 FOREX_DIR = os.environ.get("QUANT_FOREX_DIR", "/home/chenheng/workspace/xch/fin/forex")
 DATA_NPZ = os.path.join(FOREX_DIR, "fin_factor", "data.npz")
 CKPT = os.environ.get("QUANT_FOREX_CKPT", os.path.join(FOREX_DIR, "checkpoints", "best_model.pt"))
-# our independent clean EODHD FOREX daily parquets (raw store)
-CLEAN_FX_DIR = os.environ.get(
-    "QUANT_CLEAN_FX_DIR", "/home/chenheng/workspace/zc/data_lake/raw/eodhd/eod/FOREX"
-)
 OUT_DIR = os.environ.get("QUANT_FOREX_AUDIT_OUT", os.path.join(FOREX_DIR, "audit"))
 PREDS_TEST = os.path.join(OUT_DIR, "preds_test.npz")
 QUANT_SRC = os.environ.get("QUANT_SRC", "/home/chenheng/workspace/zc/quant/src")
@@ -70,24 +66,33 @@ def load_preds(path: str = PREDS_TEST) -> dict:
 
 
 def clean_returns_by_date(pairs, dates, symbols):
-    """Real 1-day return clean[date]/clean[date-1]-1 from our EODHD parquets.
+    """Real 1-day return clean[date]/clean[date-1]-1 from OUR independent bars.
 
-    ``dates`` are the per-sample day129 (target) dates. Returns an array aligned
-    to ``pairs``; NaN where the pair has no clean parquet.
+    Reads via the sanctioned data-layer API (``default_source_for`` ->
+    ``RawSource`` for ``fx.spot``), never a raw file path — so it obeys the repo
+    layer discipline. ``dates`` are the per-sample day129 (target) dates.
+    Returns an array aligned to ``pairs``; NaN where the pair has no bars.
+    Only importable/runnable in the quant env (zc); off-fornax RawSource raises.
     """
+    from datetime import UTC, datetime
+
     import pandas as pd
 
+    from quant.core.symbols import Symbol
+    from quant.data.ingest import default_source_for
+
+    start = datetime(2015, 1, 1, tzinfo=UTC)
+    end = datetime.now(tz=UTC)
     out = np.full(len(pairs), np.nan)
     for sym in symbols:
-        f = os.path.join(CLEAN_FX_DIR, f"{sym}.parquet")
-        if not os.path.exists(f):
+        s = Symbol.parse(f"fx.spot.{sym}")
+        df = default_source_for(s).fetch_bars(s, start=start, end=end, timeframe="1d")
+        if df.empty:
             continue
-        c = pd.read_parquet(f)
-        c.columns = [x.lower() for x in c.columns]
-        c = c.set_index(pd.to_datetime(c["date"])).sort_index()
-        close = c["adjusted_close"] if "adjusted_close" in c.columns else c["close"]
+        close = df.set_index(pd.to_datetime(df["ts"]).dt.tz_localize(None).dt.normalize())["close"]
+        close = close[~close.index.duplicated()].sort_index()
         idx, vals = close.index, close.values
         m = pairs == sym
-        pos = np.clip(idx.searchsorted(np.asarray(dates)[m]), 1, len(idx) - 1)
+        pos = np.clip(idx.searchsorted(pd.to_datetime(np.asarray(dates)[m])), 1, len(idx) - 1)
         out[np.where(m)[0]] = vals[pos] / vals[pos - 1] - 1.0
     return out

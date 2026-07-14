@@ -20,7 +20,6 @@ import numpy as np
 import pandas as pd
 
 from common import (
-    CLEAN_FX_DIR,
     COST_HICONF,
     COST_MAJ,
     COST_OTHER,
