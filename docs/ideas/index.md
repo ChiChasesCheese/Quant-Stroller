@@ -35,6 +35,7 @@
 | [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | ❌ 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
 | [FINRA 空头数据](finra-short-data.md) | 跟着知情空头做:半月空头存量 Δ / 回补天数拥挤度 / 日度卖空流量尖峰 | ❌ 三条预注册路径大盘股上全 REJECT(ΔSI −0.40 / DTC +0.89 但 DSR 0.78 / SVR −0.17);ΔSI 清洗前的 +0.79 是数据伪影活教材 |
 | [美股小盘 universe](us-smallcap-universe.md) | 把大盘上死掉的因子(反转/低波/非流动性/size)搬到 survivorship-free 小盘复检(11,787 名、中位 1,721/日) | ❌ 8 个全 REJECT,但小盘**把低风险簇符号救活**:52w-high +0.66 / 动量 +0.59 / 低波 +0.58(大盘上死/负),累计 DSR 最高 0.887<0.95 差一口气;反转/非流动性负号(成本墙) |
+| [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | ❌ 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
