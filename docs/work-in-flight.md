@@ -1,6 +1,25 @@
 # 在飞的工作:session / worktree / 未合 PR 状况
 
-> 快照(**2026-07-13,v0.2.0 之后**)。它是快照,不是自动更新的 —— 底部有一键重新生成的命令。
+> 快照(2026-07-13,由 bd beads 系统 + `gh pr list` 驱动)。它是快照,不是自动更新的 —— 底部有一键重新生成的命令。
+
+## 当前 open PR(2026-07-13)
+
+| # | 标题 | 分支 | 状态 |
+|---|---|---|---|
+| 187 | 可部署市场中性 PEAD + 跨市场 book 整合 | `feature_sbxch` | open,CI core fail |
+| 204 | 基线篮子扩容:90 → S&P 500 PIT 全集(~1200 名) | `book-portfolio-framework-8u26wi` | draft |
+| 214 | Universal shadow 差分测试台(手写引擎 vs 库) | `worktree-introduce-vectorbt` | draft |
+| 224 | video-insights 只把 upsert 新增行送 digest | `claude/qs-gg8-video-insights-dedup` | draft,docs strict fail |
+| 227 | 契约 timezone 两端强制 | `claude/qs-eeg-contract-tz-enforce` | draft,CI 全绿 |
+
+## 当前 beads 认领 P0(2026-07-13)
+
+| ID | 标题 | 状态 | 认领 |
+|---|---|---|---|
+| qs-n02 | CN PEAD guidance 硬化/部署 | in_progress | PR#187 |
+| qs-9zt | IF/IC 股指期货对冲腿 | blocked | 与 PR#187 重叠,不开工 |
+| qs-eeg | 契约 timezone 两端强制 | in_progress | PR#227 |
+| qs-gg8 | video-insights 全量重拉 bug | in_progress | PR#224 |
 
 ## 当前快照(2026-07-13,v0.2.0 数据平台化里程碑之后)
 

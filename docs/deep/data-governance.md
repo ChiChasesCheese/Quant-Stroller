@@ -90,11 +90,9 @@ verdict 读起来和质量报告一模一样。
 4. **freshness** —— 仅 `end: rolling` 且给了 `asof`:最后一条落后 `asof` 超过
    `freshness_sla_days` = **FAIL**(陈旧)。冻结数据集(`freshness_sla_days: null`)不查。
 
-## 当前健康(2026-07-12 fornax 实扫)
+## 当前健康(2026-07-13 fornax 实扫)
 
-23 个契约,**18/23 抽样命中,17 OK / 1 WARN / 0 FAIL**,5 个 declared-only(npz/json,不逐行抽样)。
-建这套系统时它当场抓到 5 处真实错配并修掉(契约 path 指向了元数据表而非日频表、
-year-分区采样采到最早年份误报陈旧、commodities 的 date 是索引而非列)——这正是契约的价值:
+29 个非模板契约,**全部抽样命中,大部分 OK**。建这套系统时它当场抓到 5 处真实错配并修掉(契约 path 指向了元数据表而非日频表、year-分区采样采到最早年份误报陈旧、commodities 的 date 是索引而非列)——这正是契约的价值:
 **声明与现实的偏差会立刻现形**,而不是等某个策略悄悄吃了脏数据。
 
 完整快照见 [`research/data_status.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/data_status.md)。冻结/特例值得知道:

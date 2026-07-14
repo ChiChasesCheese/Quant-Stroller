@@ -19,7 +19,7 @@ uv run quant symbols                                               # 本地有�
 uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-仓库已预置一批清洗过的美股/ETF 日线(`market_data/`,2004→今),`load_bars` 会先读它、只补缺口——多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
+**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
 
 ## 3. 回测(执行保真闸)
 
@@ -48,8 +48,8 @@ uv run uvicorn quant.web.app:app --port 8000   # 后端:8000(/api/reports/* + /a
 cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :8000
 ```
 
-React + FastAPI 六页(行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论)
-+ 数据工作台(Perspective)/K 线(lightweight-charts)/架构页,全部离线跑在本地基线缓存上。
+React + FastAPI 九个报表页(行情回测与数据健康/因子风险实验室/因子库/Scout 洞见/信号集成优化器/研究记分板/宏观层/研究结论/更新日志)
++ 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在本地基线缓存上。
 `uv run streamlit run src/quant/app/dashboard.py` 仍可用,是迁移前的 legacy 备用界面。
 
 ## 命令速查

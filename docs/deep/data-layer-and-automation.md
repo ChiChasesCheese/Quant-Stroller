@@ -149,7 +149,7 @@ tmux new -d -s eodhd_archive \
 
 # alpha 流水线(自适应循环:跟着归档进度补齐,报告持续刷新;factory phase = 自动生成器)
 tmux new -d -s alpha_pipeline \
-  "cd qlib_lab && QUANT_LAKE_ROOT=~/workspace/zc/data_lake QUANT_ARTIFACTS_DIR=~/workspace/zc/af_vault \
+   "cd qlib_lab && QUANT_RAW_ROOT=~/workspace/zc/data_lake QUANT_ARTIFACTS_DIR=~/workspace/zc/af_vault \
    MLFLOW_ALLOW_FILE_STORE=true uv run python ../scripts/alpha_pipeline.py --loop \
    --phases stage,mine,sweep,factory,report --vault-root ~/workspace/zc/af_vault \
    --ledger-root ~/workspace/zc/a26_ledger"
@@ -171,12 +171,14 @@ purged-CV / Deflated Sharpe / PBO 统计闸、raw 永久留底 + 分段 CI 强�
 gap(动量书曾被报 −711bps,整书真实 −32bps),历史对比数字冻结在
 `research/book_e2e_framework_compare.json`。
 
-**基线供给 seam(2026-07-11)**:`quant.data.provision` 把"研究基线从哪来"变成一个 env 开关
-——`QUANT_DATA_MODE=committed`(默认,读 git 基线)/`remote`(按 `config/baseline_universe.yaml`
-的冻结篮子,经 `EODHDEODSource(adjusted=True)` 增量供给 gitignored `.baseline_cache/`)。
-方向是让远端 vendor 成为唯一事实来源、git 不再承载数据;供给端周一快照 + CI actions/cache
-把 vendor 流量压到每周至多每名一个小请求。激活清单见
-`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
+**基线供给 seam(2026-07-11)**:`quant.data.provision` 把"研究基线从哪来"变成自动机制
+——按 `config/baseline_universe.yaml` 的冻结篮子,经 `EODHDEODSource(adjusted=True)` 增量
+供给 gitignored `.baseline_cache/`。方向是让远端 vendor 成为唯一事实来源、git 不再承载 bars
+数据;供给端周一快照 + CI actions/cache 把 vendor 流量压到每周至多每名一个小请求。激活清单见
+`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。CI/baseline 的
+bars 数据已退役(`quant.data.provision` 之前曾有 `QUANT_DATA_MODE=committed|remote` 开关,现在
+默认且唯一的模式就是 remote 供给;`QUANT_LAKE_ROOT` 也被 `QUANT_RAW_ROOT` 替代,fornax raw
+store `~/workspace/zc/data_lake` 是唯一事实来源)。
 
 仍在路上的(见 `research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、
 intraday 深度累积到可过 DSR、混合市场 book(per-symbol 约束解析 + 多币种账户,见
