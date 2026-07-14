@@ -110,6 +110,23 @@ def test_splice_guidance_appends_new_pubdates() -> None:
     assert set(out["code"]) == {"600000.XSHG", "000001.XSHE"}
 
 
+def test_splice_guidance_coerces_object_dates_to_datetime() -> None:
+    """jqdata stores pub_date as object strings on disk — the output must be datetime (the .dt bug)."""
+    jq = pd.DataFrame(
+        {
+            "code": ["600000.XSHG"],
+            "end_date": ["2026-03-31"],  # object strings, as jqdata parquet carries them
+            "pub_date": ["2026-04-20"],
+            "profit_ratio_min": [10.0],
+            "profit_ratio_max": [10.0],
+        }
+    )
+    ak = pd.DataFrame([_ff("000001.XSHE", "2026-06-30", "2026-07-08", 20.0)])
+    out = splice_guidance(jq, ak, freeze=pd.Timestamp("2026-06-26"))
+    assert out["pub_date"].dtype.kind == "M"  # datetimelike -> .dt works downstream
+    assert out["end_date"].dtype.kind == "M"
+
+
 def test_splice_guidance_drops_increment_rows_at_or_before_freeze() -> None:
     """akshare re-reports old periods too; only pub_date strictly after the freeze is new."""
     jq = pd.DataFrame([_ff("600000.XSHG", "2026-03-31", "2026-04-20", 10.0)])

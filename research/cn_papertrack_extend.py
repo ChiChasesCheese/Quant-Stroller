@@ -23,6 +23,8 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pandas as pd
+
 from quant.data.cn_ashare import (
     cn_jqdata_freeze,
     cn_spliced_close_panel,
@@ -63,7 +65,8 @@ def main(argv: list[str] | None = None) -> None:
     close_h["INDEX"] = 100.0 * (1 + ew_ret).cumprod()
 
     guidance = cn_spliced_guidance(freeze=freeze)
-    n_fresh = int((guidance["pub_date"].dt.tz_localize(None) > freeze.tz_localize(None)).sum())
+    freeze_naive = pd.Timestamp(freeze.date())  # guidance pub_date is tz-naive (splice_guidance)
+    n_fresh = int((guidance["pub_date"] > freeze_naive).sum())
     print(f"spliced guidance: {len(guidance)} rows ({n_fresh} announced after the freeze)")
 
     weights = pead_neutral_weights(close_h, guidance, frac=args.frac, index_col="INDEX")

@@ -88,21 +88,34 @@ def splice_bars(jq: pd.DataFrame, ak: pd.DataFrame) -> pd.DataFrame:
     return out[[c for c in _BAR_COLS if c in out.columns]]
 
 
+def _naive_dt(s: pd.Series) -> pd.Series:
+    """Coerce a date column to tz-naive datetime (jqdata stores pub_date as object strings)."""
+    d = pd.to_datetime(s, errors="coerce")
+    if isinstance(d.dtype, pd.DatetimeTZDtype):
+        d = d.dt.tz_localize(None)
+    return d
+
+
 def splice_guidance(jq: pd.DataFrame, ak: pd.DataFrame, *, freeze: pd.Timestamp) -> pd.DataFrame:
     """Splice jqdata fin_forecast with the akshare guidance increment on ``pub_date``.
 
     Guidance is an event stream keyed by ``pub_date`` (the PIT anchor). akshare re-reports old
     periods, so only rows announced strictly after ``freeze`` are genuinely new; everything at or
     before ``freeze`` is jqdata's authority. Concats jqdata verbatim with the post-freeze akshare
-    rows, de-duplicated on ``(code, end_date, pub_date)`` keeping jqdata on conflict.
+    rows, de-duplicated on ``(code, end_date, pub_date)`` keeping jqdata on conflict. ``pub_date`` /
+    ``end_date`` are returned as tz-naive datetimes (jqdata stores them as object strings on disk).
     """
+    fz = pd.Timestamp(freeze)
+    fz = fz.tz_convert("UTC").tz_localize(None) if fz.tzinfo is not None else fz
+    jq = jq.copy()
+    jq["pub_date"] = _naive_dt(jq["pub_date"])
+    jq["end_date"] = _naive_dt(jq["end_date"])
     if ak.empty:
         return jq.reset_index(drop=True)
-    freeze = pd.Timestamp(freeze)
-    if freeze.tzinfo is not None:
-        freeze = freeze.tz_convert("UTC").tz_localize(None)
-    pub = pd.to_datetime(ak["pub_date"]).dt.tz_localize(None)
-    fresh = ak[pub > freeze]
+    ak = ak.copy()
+    ak["pub_date"] = _naive_dt(ak["pub_date"])
+    ak["end_date"] = _naive_dt(ak["end_date"])
+    fresh = ak[ak["pub_date"] > fz]
     out = pd.concat([jq, fresh], ignore_index=True)
     return out.drop_duplicates(subset=["code", "end_date", "pub_date"], keep="first").reset_index(
         drop=True
