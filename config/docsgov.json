@@ -71,6 +71,8 @@
    "smallcap_lowrisk_combo_lowturn": "docs/ideas/smallcap-lowrisk-combo.md",
    "smallcap_sue_pead": "docs/ideas/smallcap-orthogonal-evidence.md",
    "smallcap_insider_netbuy": "docs/ideas/smallcap-orthogonal-evidence.md",
+   "smallcap_xaxis_combo": "docs/ideas/smallcap-xaxis-combo.md",
+   "smallcap_xaxis_combo_ew": "docs/ideas/smallcap-xaxis-combo.md",
    "intraday_reversal_CS": null,
    "intraday_reversal_TAQ": null,
    "intraday_reversal_costaware": null,
@@ -503,6 +505,10 @@
    {
     "path": "docs/ideas/smallcap-orthogonal-evidence.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/ideas/smallcap-xaxis-combo.md",
+    "last_reviewed": "2026-07-14"
    }
   ]
  },
@@ -885,6 +891,10 @@
     "type": "idea"
    },
    "docs/ideas/smallcap-orthogonal-evidence.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/smallcap-xaxis-combo.md": {
     "owner": "research",
     "type": "idea"
    }
