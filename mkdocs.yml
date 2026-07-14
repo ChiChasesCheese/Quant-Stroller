@@ -56,6 +56,7 @@ nav:
           - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
           - "0002 · 数据段叫 raw/bars/panel 不叫 lake/L0-L2": adr/0002-data-stages-raw-bars-panel-not-lake-layers.md
           - "0003 · 数据平台化:DuckDB+dbt+封印快照,一次性编排": adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md
+          - "0004 · 实验 ledger 保持事件日志不迁 RDBMS,scoreboard 是派生投影": adr/0004-experiment-ledger-event-log-not-rdbms.md
           - "0005 · scout 想法漏斗:raw idea 事件日志 + agent 复审 triage": adr/0005-scout-idea-funnel-event-log-agent-triage.md
   - 给量化研究:
       - 总览: quant/index.md
