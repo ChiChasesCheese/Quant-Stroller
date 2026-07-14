@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from quant.docsgov.inventory import get_type_window, get_owner
+from quant.docsgov.inventory import get_owner, get_type_window
 from quant.docsgov.refs import Finding
 
 
@@ -27,7 +27,7 @@ def _build_page_list(root: Path, config: dict[str, Any]) -> list[dict[str, Any]]
 
     # Add inventory pages that aren't explicitly registered
     inv = config.get("inventory", {}).get("pages", {})
-    for path, meta in inv.items():
+    for path, _meta in inv.items():
         if path in seen:
             continue
         window = get_type_window(config, path)
@@ -126,9 +126,7 @@ def touch_page(config_file: Path, path: str, *, now: datetime | None = None) -> 
     if path in inv:
         if "freshness" not in data:
             data["freshness"] = {"pages": []}
-        data["freshness"]["pages"].append(
-            {"path": path, "last_reviewed": now.date().isoformat()}
-        )
+        data["freshness"]["pages"].append({"path": path, "last_reviewed": now.date().isoformat()})
         config_file.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
         return
 
@@ -155,7 +153,7 @@ def touch_all_reviewed(
     # Touch inventory pages that don't have last_reviewed yet
     inv = data.get("inventory", {}).get("pages", {})
     existing = {p["path"] for p in data.get("freshness", {}).get("pages", [])}
-    for path, meta in inv.items():
+    for path, _meta in inv.items():
         if path in existing:
             continue
         if root and not (root / path).is_file():

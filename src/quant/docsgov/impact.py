@@ -22,8 +22,9 @@ def load_impact_rules(config_file: Path) -> list[dict[str, Any]]:
         return []
     import json
 
-    data = json.loads(config_file.read_text())
-    return data.get("rules", [])
+    data: dict[str, Any] = json.loads(config_file.read_text())
+    rules: list[dict[str, Any]] = data.get("rules", [])
+    return rules
 
 
 def check_impact(
@@ -55,9 +56,7 @@ def check_impact(
         severity = rule.get("severity", "warn")
 
         # Check if any changed file matches the pattern
-        matched_code = [
-            f for f in changed_files if fnmatch.fnmatch(f, pattern)
-        ]
+        matched_code = [f for f in changed_files if fnmatch.fnmatch(f, pattern)]
         if not matched_code:
             continue
 
