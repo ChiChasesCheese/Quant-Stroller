@@ -87,18 +87,28 @@ def run_video_insights(
 
     * ``channels`` 缺省 = 目录里所有已知频道(见 :func:`catalog_channels`);显式传
       ``{key: handle_or_url}`` 可只采子集或加新频道。
-    * 每个频道一次 ``channel_videos`` 拉列表 → 目录 upsert(只加新行,返回新增数);
+    * 每个频道一次 ``channel_videos`` 拉列表 → 目录 upsert(只加新行,返回新增集);
       单频道被限流(``ScoutNetworkError``)时**记进 blocked 并跳过**,其余照采——
       与 :func:`quant.scout.scout` 的优雅降级同旨,一个源挂不拖垮整批。
-    * 全部新老视频元数据过 :func:`video_digest` → :func:`save_insights`(按标题幂等,
-      origin=``auto:video``,与 arXiv/GitHub 洞见同一按日存储)。
+    * **只有 upsert 的新增行**过 :func:`video_digest` → :func:`save_insights`(按标题
+      幂等,origin=``auto:video``,与 arXiv/GitHub 洞见同一按日存储)。已入目录的
+      历史绝不再落当日洞见文件——缺省 ``limit=None`` 全量重拉时,save_insights 的
+      同日幂等挡不住「每个新日期文件被整段频道历史回灌」(qs-gg8,2026-07-12
+      实测 4126 条历史把 271 行文件灌到 37000+ 行),去重必须以目录为准。同理,
+      用 ``scout-video --channel X --sync key`` 收录新频道时,存量历史直接入目录、
+      **不**补进当日洞见文件;此后的新视频照常分档。
+    * **每频道即时 checkpoint**(与 :func:`~quant.scout.video_store.harvest_transcripts`
+      同哲学):digest+落盘跟在该频道 upsert 之后立刻做——目录是去重的事实来源且
+      每频道即时持久化,若洞见等全循环结束才写,中途崩溃(非 ScoutNetworkError)
+      后重跑会把先采频道的新视频当"已知"跳过,洞见永久丢失。
     """
     catalog = catalog or VideoCatalog()
     channels = channels if channels is not None else catalog_channels(catalog)
 
     blocked: list[str] = []
-    new_videos = 0
-    all_items: list[VideoItem] = []
+    fresh_items: list[VideoItem] = []  # 只收 upsert 的新增行,历史绝不下传 digest
+    tier_counts: dict[int, int] = {}
+    paths: list[Path] = []
     for key, ref in channels.items():
         try:
             videos = channel_videos_fn(ref, limit=limit)
@@ -106,20 +116,21 @@ def run_video_insights(
             logger.warning("video-insights: channel {} unavailable: {}", key, exc)
             blocked.append(key)
             continue
-        new_videos += catalog.upsert_videos(key, videos)
-        all_items.extend(videos)
-
-    insights = video_digest(date, all_items)
-    paths = save_insights(insights, root=insights_root)
-
-    tier_counts: dict[int, int] = {}
-    for ins in insights:
-        tier_counts[ins.tier] = tier_counts.get(ins.tier, 0) + 1
+        new_items = catalog.upsert_videos(key, videos)
+        if not new_items:
+            continue
+        fresh_items.extend(new_items)
+        insights = video_digest(date, new_items)
+        for ins in insights:
+            tier_counts[ins.tier] = tier_counts.get(ins.tier, 0) + 1
+        for p in save_insights(insights, root=insights_root):
+            if p not in paths:
+                paths.append(p)
 
     return VideoInsightsReport(
         date=date,
         channels_synced=len(channels) - len(blocked),
-        new_videos=new_videos,
+        new_videos=len(fresh_items),
         blocked=blocked,
         tier_counts=tier_counts,
         insight_paths=paths,

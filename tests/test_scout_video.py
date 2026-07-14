@@ -365,10 +365,10 @@ def test_catalog_upsert_and_point_query(tmp_path: Path) -> None:
     from quant.scout.video_store import VideoCatalog
 
     cat = VideoCatalog(tmp_path)
-    n = cat.upsert_videos("quantpy", [_item("v1", "Alpha"), _item("v2", "Beta")])
-    assert n == 2
-    n2 = cat.upsert_videos("quantpy", [_item("v2", "Beta"), _item("v3", "Gamma")])
-    assert n2 == 1  # only v3 is new — idempotent by video_id
+    new1 = cat.upsert_videos("quantpy", [_item("v1", "Alpha"), _item("v2", "Beta")])
+    assert [v.video_id for v in new1] == ["v1", "v2"]
+    new2 = cat.upsert_videos("quantpy", [_item("v2", "Beta"), _item("v3", "Gamma")])
+    assert [v.video_id for v in new2] == ["v3"]  # only v3 is new — idempotent by video_id
     row = cat.get("v2")
     assert row is not None and row["title"] == "Beta"
     assert row["transcript_status"] == "pending"

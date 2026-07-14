@@ -65,9 +65,20 @@ class VideoCatalog:
         out.to_csv(self.path, index=False)
         self._df = out
 
-    def upsert_videos(self, channel_key: str, videos: list[VideoItem]) -> int:
-        """Insert listing rows that aren't already known. Returns # of new rows."""
-        known = set(self._df["video_id"])
+    def upsert_videos(self, channel_key: str, videos: list[VideoItem]) -> list[VideoItem]:
+        """Insert listing rows that aren't already known. Returns the NEW items only.
+
+        返回值就是「本次真正新增」的集合——下游(如 ``run_video_insights``)只应
+        把这些行送去分档归档;把全量拉取结果原样下传会在缺省 ``limit=None``
+        时逐日回灌整段频道历史(qs-gg8 膨胀事故)。
+        """
+        known = set(self._df["video_id"])  # 本地副本,顺带吸收批内重复 video_id
+        new_items: list[VideoItem] = []
+        for v in videos:
+            if not v.video_id or v.video_id in known:
+                continue
+            known.add(v.video_id)
+            new_items.append(v)
         rows = [
             {
                 "video_id": v.video_id,
@@ -82,13 +93,12 @@ class VideoCatalog:
                 "transcript_lang": "",
                 "transcript_chars": "",
             }
-            for v in videos
-            if v.video_id and v.video_id not in known
+            for v in new_items
         ]
         if rows:
             self._df = pd.concat([self._df, pd.DataFrame(rows)], ignore_index=True)
             self._save()
-        return len(rows)
+        return new_items
 
     def record_transcript(self, transcript: VideoTranscript) -> Path:
         """Archive one transcript's text and flip its row to ok."""
