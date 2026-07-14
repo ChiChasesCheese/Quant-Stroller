@@ -7,11 +7,11 @@ tmp 文件里的 DuckDB,零外部服务、零 docker。
 
 跑法(隔离项目,自带 lockfile,主 env 不装 dbt):
 ``cd warehouse && uv sync --extra dev && uv run pytest``。dbt 未装则整体跳过。
+dbt build 本身由 conftest 的 session fixture 跑一次,COT 切片测试共享同一仓库。
 """
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import duckdb
@@ -22,50 +22,14 @@ pytest.importorskip(
     reason="run inside the isolated warehouse project (cd warehouse && uv sync --extra dev)",
 )
 
-import pandas as pd
-from dbt.cli.main import dbtRunner
 
-# tests/ -> parents[0]; warehouse root -> parents[1]
-WAREHOUSE = Path(__file__).resolve().parents[1]
-# committed as CSV (repo never commits parquet); the test rebuilds the parquet the
-# raw layer actually uses, so the dbt read_parquet() path stays production-faithful.
-FIXTURE_CSV = WAREHOUSE / "fixtures" / "cn_price_sample.csv"
-
-
-def test_dbt_build_materializes_bars_and_passes_schema_tests(tmp_path: Path) -> None:
-    """`dbt build` against a tmp DuckDB: models materialize, schema tests pass."""
-    fixture = tmp_path / "cn_price_sample.parquet"
-    pd.read_csv(FIXTURE_CSV).to_parquet(fixture, index=False)
-    db = tmp_path / "warehouse.duckdb"
-    env = {
-        "QUANT_WAREHOUSE_DB": str(db),
-        "DBT_TARGET_PATH": str(tmp_path / "target"),
-    }
-    old = {k: os.environ.get(k) for k in env}
-    os.environ.update(env)
-    try:
-        res = dbtRunner().invoke(
-            [
-                "build",
-                "--project-dir",
-                str(WAREHOUSE),
-                "--profiles-dir",
-                str(WAREHOUSE),
-                "--vars",
-                f"{{cn_price_path: {fixture}}}",
-            ]
-        )
-    finally:
-        for k, v in old.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
-
-    assert res.success, f"dbt build failed: {res.exception}"
-
+def test_dbt_build_materializes_bars_and_passes_schema_tests(
+    warehouse_db: dict[str, Path],
+) -> None:
+    """`dbt build`(conftest 已跑)against a tmp DuckDB: models materialize, tests pass."""
+    fixture = warehouse_db["cn_price"]
     # the warehouse is a real DuckDB file the test can query — prod == test engine
-    con = duckdb.connect(str(db))
+    con = duckdb.connect(str(warehouse_db["db"]))
     n_fixture = con.execute(f"select count(*) from read_parquet('{fixture}')").fetchone()[0]
     n_paused = con.execute(
         f"select count(*) from read_parquet('{fixture}') where paused = 1"

@@ -28,15 +28,37 @@ class MacroSeries:
     deribit: str | None = (
         None  # Deribit currency (DVOL implied-vol index), served by DeribitVolSource
     )
+    fred: str | None = None  # FRED/ALFRED series id — enables vintage= PIT loads
 
 
 _SERIES = [
-    MacroSeries("UST3M", "rate", "US3M.GBOND", "^IRX", 0.1, "US 3-month T-bill yield (%)"),
-    MacroSeries("UST2Y", "rate", "US2Y.GBOND", None, 0.1, "US 2-year Treasury yield (%)"),
-    MacroSeries("UST5Y", "rate", "US5Y.GBOND", "^FVX", 0.1, "US 5-year Treasury yield (%)"),
-    MacroSeries("UST10Y", "rate", "US10Y.GBOND", "^TNX", 0.1, "US 10-year Treasury yield (%)"),
-    MacroSeries("UST30Y", "rate", "US30Y.GBOND", "^TYX", 0.1, "US 30-year Treasury yield (%)"),
-    MacroSeries("VIX", "index", "VIX.INDX", "^VIX", 1.0, "CBOE volatility index"),
+    MacroSeries(
+        "UST3M", "rate", "US3M.GBOND", "^IRX", 0.1, "US 3-month T-bill yield (%)", fred="DTB3"
+    ),
+    MacroSeries(
+        "UST2Y", "rate", "US2Y.GBOND", None, 0.1, "US 2-year Treasury yield (%)", fred="DGS2"
+    ),
+    MacroSeries(
+        "UST5Y", "rate", "US5Y.GBOND", "^FVX", 0.1, "US 5-year Treasury yield (%)", fred="DGS5"
+    ),
+    MacroSeries(
+        "UST10Y", "rate", "US10Y.GBOND", "^TNX", 0.1, "US 10-year Treasury yield (%)", fred="DGS10"
+    ),
+    MacroSeries(
+        "UST30Y", "rate", "US30Y.GBOND", "^TYX", 0.1, "US 30-year Treasury yield (%)", fred="DGS30"
+    ),
+    MacroSeries("VIX", "index", "VIX.INDX", "^VIX", 1.0, "CBOE volatility index", fred="VIXCLS"),
+    # Revised macro aggregates — meaningful ONLY through vintage= (ALFRED PIT snapshots):
+    # the default (latest) file bakes in years of revisions and is NOT what was knowable.
+    MacroSeries(
+        "UNRATE",
+        "rate",
+        None,
+        None,
+        1.0,
+        "US unemployment rate (%, monthly; heavily revised — use vintage= for PIT)",
+        fred="UNRATE",
+    ),
     # Volatility term structure + vol-of-vol (options-implied). Served free by the
     # CBOE CDN (deep history: VVIX 2006, VIX3M 2009); enables vol-carry / a
     # term-structure-aware VRP. VIX3M/VIX ratio is the classic VXX/SVXY roll signal.
