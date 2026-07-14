@@ -36,6 +36,11 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     cot["published_at"] = pd.to_datetime(cot["published_at"], utc=True)
     cot_fixture = tmp_path / "cot_sample.parquet"
     cot.to_parquet(cot_fixture, index=False)
+    insider = pd.read_csv(
+        FIXTURES / "insider_form4_sample.csv", parse_dates=["filing_date", "transaction_date"]
+    )
+    insider_fixture = tmp_path / "insider_form4_sample.parquet"
+    insider.to_parquet(insider_fixture, index=False)
 
     db = tmp_path / "warehouse.duckdb"
     env = {
@@ -53,7 +58,8 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
                 "--profiles-dir",
                 str(WAREHOUSE),
                 "--vars",
-                f"{{cn_price_path: {cn_fixture}, cot_path: {cot_fixture}}}",
+                f"{{cn_price_path: {cn_fixture}, cot_path: {cot_fixture}, "
+                f"insider_form4_path: {insider_fixture}}}",
             ]
         )
     finally:
@@ -64,4 +70,4 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
                 os.environ[k] = v
 
     assert res.success, f"dbt build failed: {res.exception}"
-    return {"db": db, "cn_price": cn_fixture, "cot": cot_fixture}
+    return {"db": db, "cn_price": cn_fixture, "cot": cot_fixture, "insider": insider_fixture}
