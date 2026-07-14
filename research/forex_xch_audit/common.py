@@ -19,9 +19,7 @@ DATA_NPZ = os.path.join(FOREX_DIR, "fin_factor", "data.npz")
 CKPT = os.environ.get("QUANT_FOREX_CKPT", os.path.join(FOREX_DIR, "checkpoints", "best_model.pt"))
 # outputs go to OUR workspace (never write into the audited model's dir, which
 # stays read-only / pristine). Override via QUANT_FOREX_AUDIT_OUT.
-OUT_DIR = os.environ.get(
-    "QUANT_FOREX_AUDIT_OUT", os.path.expanduser("~/workspace/zc/forex_audit")
-)
+OUT_DIR = os.environ.get("QUANT_FOREX_AUDIT_OUT", os.path.expanduser("~/workspace/zc/forex_audit"))
 PREDS_TEST = os.path.join(OUT_DIR, "preds_test.npz")
 QUANT_SRC = os.environ.get("QUANT_SRC", "/home/chenheng/workspace/zc/quant/src")
 
