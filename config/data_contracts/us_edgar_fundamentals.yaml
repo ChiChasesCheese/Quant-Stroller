@@ -1,0 +1,53 @@
+# SEC EDGAR XBRL fundamentals, bulk path (DERA Financial Statement Data Sets).
+# This contract describes the NORMALIZED record stream parse_quarter() derives
+# on read from the vendor-verbatim quarterly zips (schema-on-read, like bars):
+# the zips are the materialized raw zone; the record schema below is what every
+# consumer (pit/store/quality/warehouse staging) actually touches.
+id: us.edgar_fundamentals
+source: edgar
+stage: raw
+path: raw/edgar/fsds/{yyyy}q{q}.zip
+grain: cik x tag x period_end x filed
+
+schema: # quant.data.fundamentals.base.RECORD_COLS
+  ticker: object # from company_tickers.json; unmapped filers carry their cik string
+  cik: object # 10-digit zero-padded
+  concept: object # canonical: EPS / NetIncome / Revenues / StockholdersEquity / Assets
+  period_start: datetime # derived from qtrs (duration facts); NaT for instants
+  period_end: datetime # num.ddate
+  filed_date: datetime # sub.filed — THE point-in-time anchor
+  value: float
+  form: object # 10-Q / 10-K / 20-F / S-1 ...
+  unit: object
+
+coverage:
+  start: "2010-01-01" # archive starts at 2010q1 (sets exist back to 2009q2)
+  end: rolling
+
+cadence: event
+# The validator anchors freshness on the frame's FIRST datetime column, which in
+# RECORD_COLS order is period_start. Just before the next quarterly drop the newest
+# quarterly period_start legitimately sits ~6-7 months behind asof (Q-end lag ~3mo
+# + filing/drop lag ~3-4mo); 240d flags an archive that has missed >1 bulk drop.
+freshness_sla_days: 240
+adjustment: none (as-reported, all vintages kept)
+timezone: UTC
+pit: true
+
+legality:
+  min_rows: 50000 # one real quarter parses to ~90k rows across ~6k filers
+
+provenance: >-
+  sec.gov/files/dera/data/financial-statement-data-sets/<yyyy>q<q>.zip (sub.txt+num.txt),
+  archived vendor-verbatim by scripts/edgar_bulk_archive.py under raw/edgar/fsds/;
+  normalized on read by quant.data.fundamentals.bulk.parse_quarter (tag-drift map
+  CONCEPT_TAGS, us-gaap versions only, parent-company coreg only, USD only).
+owner: us-data
+notes: >-
+  PIT key is filed_date: a restatement arrives as a NEW fact row from a later filing —
+  never overwritten, so the stream is its own vintage history (pit.first_announced picks
+  the first print, e.g. for PEAD surprise). fy/fp in sub.txt are the FILER's fiscal
+  labels, not calendar periods — key on ddate+qtrs, never fy/fp. The same period_end
+  appears at several durations (quarter/half/nine-month/annual): mixing them is
+  meaningless, filter with pit.select_duration first. Between quarterly bulk drops the
+  stream lags up to ~14 weeks; top up via has_new_filings + the live companyfacts path.

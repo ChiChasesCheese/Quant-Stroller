@@ -40,6 +40,7 @@
       "dc_crypto_single": null,
       "dc_equity": null,
       "dc_fx": null,
+      "edgar_bulk_sue_pead": "docs/ideas/edgar-bulk-pead.md",
       "eq_mom": null,
       "fx_carry": null,
       "fx_momentum": null,
