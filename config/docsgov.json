@@ -58,6 +58,14 @@
    "high52w_timing": null,
    "illiquidity_costaware": null,
    "insider_form4": "docs/ideas/insider-form4.md",
+   "smallcap_reversal_1w": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_reversal_1m": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_lowvol_long": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_bab": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_momentum_12_1": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_high52w": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_illiquidity": "docs/ideas/us-smallcap-universe.md",
+   "smallcap_size": "docs/ideas/us-smallcap-universe.md",
    "intraday_reversal_CS": null,
    "intraday_reversal_TAQ": null,
    "intraday_reversal_costaware": null,
@@ -478,6 +486,10 @@
    {
     "path": "docs/ideas/insider-form4.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/ideas/us-smallcap-universe.md",
+    "last_reviewed": "2026-07-14"
    }
   ]
  },
@@ -848,6 +860,10 @@
     "type": "idea"
    },
    "docs/ideas/insider-form4.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/us-smallcap-universe.md": {
     "owner": "research",
     "type": "idea"
    }

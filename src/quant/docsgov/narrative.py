@@ -34,13 +34,19 @@ def classify_research_log(changed_files: list[str], added_files: list[str]) -> b
 
 
 def changed_files(base: str) -> tuple[list[str], list[str]]:
-    """Diff ``base...HEAD``,返回 (全部改动路径, 仅新增路径)。"""
+    """Diff ``base...HEAD``,返回 (全部改动路径, 仅新增路径)。
+
+    ``base`` 不可解析时(CI 的 shallow checkout 里 ``origin/main`` ref 常缺失,三点 diff
+    退出 128)优雅降级为"无改动"——impact/narrative 是 advisory 层,拿不到 diff 就不产 finding,
+    绝不能让整个 ``docsgov all`` 硬闸崩在一次 git 调用上。"""
     out = subprocess.run(
         ["git", "diff", "--name-status", f"{base}...HEAD"],
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
     )
+    if out.returncode != 0:
+        return [], []
     changed: list[str] = []
     added: list[str] = []
     for line in out.stdout.splitlines():
