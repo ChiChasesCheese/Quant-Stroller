@@ -1,0 +1,93 @@
+# ruff: noqa
+"""Shared config + loaders for the forex-model audit harness.
+
+Only imports stdlib + numpy + pandas, so BOTH environments can import it:
+  - inference env ``cls`` (py3.10 + torch, NO quant),
+  - audit env ``zc``   (py3.12 + quant, NO torch).
+
+All paths default to fornax locations and are env-overridable, so the harness
+reruns unchanged wherever the data plane lives.
+"""
+
+import os
+
+import numpy as np
+
+# --- paths (fornax defaults; override via env) -----------------------------
+FOREX_DIR = os.environ.get("QUANT_FOREX_DIR", "/home/chenheng/workspace/xch/fin/forex")
+DATA_NPZ = os.path.join(FOREX_DIR, "fin_factor", "data.npz")
+CKPT = os.environ.get("QUANT_FOREX_CKPT", os.path.join(FOREX_DIR, "checkpoints", "best_model.pt"))
+# our independent clean EODHD FOREX daily parquets (raw store)
+CLEAN_FX_DIR = os.environ.get(
+    "QUANT_CLEAN_FX_DIR", "/home/chenheng/workspace/zc/data_lake/raw/eodhd/eod/FOREX"
+)
+OUT_DIR = os.environ.get("QUANT_FOREX_AUDIT_OUT", os.path.join(FOREX_DIR, "audit"))
+PREDS_TEST = os.path.join(OUT_DIR, "preds_test.npz")
+QUANT_SRC = os.environ.get("QUANT_SRC", "/home/chenheng/workspace/zc/quant/src")
+
+# --- model config (must match the trained checkpoint) ----------------------
+MODEL_CFG = dict(
+    hidden_dim=256,
+    num_layers=3,
+    seq_size=96,
+    num_features=10,
+    num_heads=16,
+    num_classes=3,
+    dropout=0.2,
+    patch_size=8,
+    mlp_ratio=4,
+)
+
+# --- universe + cost constants ---------------------------------------------
+# direct = real market-convention quotes; inv = their synthetic inverse series
+MAJORS_DIRECT = ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "USDCHF", "USDCAD"]
+MAJORS_INV = ["USDEUR", "USDGBP", "USDAUD", "USDNZD", "JPYUSD", "CHFUSD", "CADUSD"]
+MAJORS_ALL = set(MAJORS_DIRECT) | set(MAJORS_INV)
+COST_MAJ = 1.5e-4  # round-trip, liquid majors
+COST_OTHER = 20.0e-4  # round-trip, illiquid / synthetic crosses
+COST_HICONF = 0.5e-4  # generous 0.5bp for the direct-major high-confidence book
+HICONF_THRESHOLD = 0.5
+PPY = 252  # daily FX bars
+RET_CLIP = 0.5  # drop |1-day return| > 50% as data errors
+
+
+def norm_pairs(arr):
+    """Uppercase, strip '/', to a string ndarray."""
+    return np.char.replace(np.char.upper(np.asarray(arr).astype(str)), "/", "")
+
+
+def load_preds(path: str = PREDS_TEST) -> dict:
+    """Load a predictions npz produced by infer.py into a plain dict of arrays."""
+    d = np.load(path, allow_pickle=True)
+    out = {k: d[k] for k in d.files}
+    out["pair"] = norm_pairs(out["pair"])
+    out["score"] = out["p_up"].astype(float) - out["p_down"].astype(float)
+    out["pred"] = np.argmax(np.stack([out["p_down"], out["p_stable"], out["p_up"]], axis=1), axis=1)
+    out["r"] = (out["day129"].astype(float) - out["day128"].astype(float)) / out["day128"].astype(
+        float
+    )
+    return out
+
+
+def clean_returns_by_date(pairs, dates, symbols):
+    """Real 1-day return clean[date]/clean[date-1]-1 from our EODHD parquets.
+
+    ``dates`` are the per-sample day129 (target) dates. Returns an array aligned
+    to ``pairs``; NaN where the pair has no clean parquet.
+    """
+    import pandas as pd
+
+    out = np.full(len(pairs), np.nan)
+    for sym in symbols:
+        f = os.path.join(CLEAN_FX_DIR, f"{sym}.parquet")
+        if not os.path.exists(f):
+            continue
+        c = pd.read_parquet(f)
+        c.columns = [x.lower() for x in c.columns]
+        c = c.set_index(pd.to_datetime(c["date"])).sort_index()
+        close = c["adjusted_close"] if "adjusted_close" in c.columns else c["close"]
+        idx, vals = close.index, close.values
+        m = pairs == sym
+        pos = np.clip(idx.searchsorted(np.asarray(dates)[m]), 1, len(idx) - 1)
+        out[np.where(m)[0]] = vals[pos] / vals[pos - 1] - 1.0
+    return out
