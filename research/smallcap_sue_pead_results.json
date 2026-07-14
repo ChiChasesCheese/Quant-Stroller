@@ -1,0 +1,38 @@
+{
+  "smallcap_sue_pead_h21": {
+    "verdict": "REJECT",
+    "sharpe": 0.548,
+    "cagr": 0.027,
+    "max_dd": -0.0929,
+    "dsr_prob": 0.848,
+    "n_trials_effective": 1,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": -0.249
+  },
+  "smallcap_sue_pead_h63": {
+    "verdict": "REJECT",
+    "sharpe": 0.548,
+    "cagr": 0.027,
+    "max_dd": -0.0929,
+    "dsr_prob": 0.848,
+    "n_trials_effective": 2,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": -0.249
+  },
+  "smallcap_sue_mom_h21": {
+    "verdict": "REJECT",
+    "sharpe": 0.31,
+    "cagr": 0.02,
+    "max_dd": -0.1885,
+    "dsr_prob": 0.514,
+    "n_trials_effective": 3,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": -0.364
+  }
+}
