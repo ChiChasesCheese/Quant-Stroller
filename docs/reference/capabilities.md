@@ -6,16 +6,20 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock) | `DataSource.fetch_bars` |
+| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
 | `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
 | `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
+| `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
+| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密) | `futures_panel` / `option_iv_panel` / `commodity_panel` |
+| `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
 | `data.liquidity` | 可交易性筛选(滚动 ADV 因果 mask)+ **Amihud 非流动性**(\|return\|/成交额,每名,容量/冲击度量) | `dollar_volume` / `liquidity_mask` / `amihud_illiquidity` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
 | `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) |
+| `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |
 | `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
 | `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码** | `bars_per_year` / `session_mask`(切隔夜跳空) |
 
@@ -92,7 +96,7 @@
 | 入口 | 用途 |
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决) |
-| `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论 + 数据工作台(Perspective)/K 线(lightweight-charts)/架构页 |
+| `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:行情回测与数据健康/因子风险实验室/因子库/Scout 洞见/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |
 

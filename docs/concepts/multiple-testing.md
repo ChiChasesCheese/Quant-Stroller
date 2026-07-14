@@ -76,7 +76,7 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 1. **`run_experiment` 默认回读 ledger**:`effective_n = 本次 n_trials + ledger.family_history()` 里该 family 的历史累计(排除自身 exp_id,重跑不自我膨胀);`use_ledger_trials=False` 退回局部计数(学术对照用)。
 2. **存储语义**:每行记 `n_trials_effective`(写入时的全量计费),历史累计取该列 **max**(而非 sum)——对重跑、对共享同一预注册预算的 sweep 网格都幂等;老账本(无该列)回退为 sum(局部 `n_trials`)。`sweep()` 开跑前取一次 prior,每格点统一计 `grid + prior`。
-3. **`trials_sr_std` 用实测分布**:该方向历史 ≥3 次后,`deflated_sharpe_gate` 用历史 runs 的**实测 Sharpe 标准差**替代解析零假设(`sqrt(ppy/n_obs)`)——DSR 原论文的 trial-dispersion 口径;gate detail 的 `trials_sr_std_source` 标注用了哪个。
+3. **`trials_sr_std` 用实测分布**:该方向历史 ≥3 次后,`deflated_sharpe_gate` 用**实测 Sharpe 标准差与解析零假设的较大者**(`max(realized, sqrt(ppy/n_obs))`)——DSR 原论文的 trial-dispersion 口径;实测离散度只能提高门槛、不能低于解析零假设;gate detail 的 `trials_sr_std_source` 标注用了哪个。
 4. **可见性**:`scoreboard`(CLI `quant scoreboard` / web 控制台记分板页,legacy Streamlit 同名 tab)新增 `cum_trials` + `dsr_prob` 列——每个方向的累计 N 与最佳 run 的 P(real) 一眼可见。
 
 **留待进阶(ONC)**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵聚类估**有效独立 N**。当前实现取保守侧(宁可多罚)。Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其 t 值门槛 ≈3.0 即由此来);"自己试过的全算上"是本仓库已实现的底线。

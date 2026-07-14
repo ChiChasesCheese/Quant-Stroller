@@ -66,7 +66,7 @@ Baker-Wurgler 的核心实证:**情绪高涨后,"难估值/难套利"的股票(�
 关键洞察:**本仓库的 [macro 层](macro-regime-and-sizing.md)就是情绪采集层的"风险偏好"半边。** VIX、VRP、信用利差(HYG/LQD)、股债回报差、DXY —— 这些正是 CNN F&G 七分量里的五个、也是"期权隐含 + 资金/避险"两族的核心。所以:
 
 - **CNN Fear & Greed 在本仓库几乎可直接重建**:`macro_panel(["VIX","HYG","LQD",...])` + 价格动量/新高新低/put-call,等权 z 即成。缺的分量(put/call、52 周新高广度)是下一步数据活。
-- **一个 `SentimentSource` 家族** 会是 `MacroSource` 的孪生兄弟:同样是 `(series_id, date) -> value` 的最干净时序,同样 cache-first + `SentimentStore(CSV)` + PIT。**EODHD 的 `sentiments` 端点在当前付费套餐可用**(见 `research/BACKLOG.md` 的权限实测),AAII/COT/Crypto F&G 有免费源。
+- **一个 `SentimentSource` 家族** 已有初步实现:`data.sentiment` 中的 `SentimentStore`(cache-first CSV+PIT,与 `MacroStore` 同构)是 `MacroSource` 的孪生兄弟;同样的 `(series_id, date) -> value` 契约。五族中"调查/持仓"和"资金/杠杆"族已部分可接入(AAII/COT/融资余额有免费源);EODHD 的 `sentiments` 端点在当前付费套餐可用(见 `research/BACKLOG.md` 的权限实测),Crypto F&G 已实测。横截面新闻情绪(FinBERT/LLM)仍是 data-gated(需新闻源镜像)。
 - **横截面新闻情绪 → `alpha/cross_section` 因子**:用 FinBERT/LLM 给个股新闻打分,写成一列,和现有的低波、残差动量因子一样跑在 `UniversePanel` 上,过闸门。2025–2026 的实证(GDELT+FinBERT、FinBERT×Fama-French 五因子)显示这条有信号,但**半衰期短、且被大量基金消化**(见[家族 10 · 另类数据](../catalog/10-altdata-ml.md))。
 
 **本仓库自己的证据,预言了情绪因子会长什么样。** 我们在四个市场对"宏观 risk-off 状态 → 前向结果"做过诚实条件检验(`research/macro_indicators.md`):

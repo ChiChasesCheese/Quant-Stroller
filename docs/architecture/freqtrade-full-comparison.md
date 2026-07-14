@@ -80,7 +80,7 @@ flowchart LR
 | **Wallets** | `wallets.py` | 跟踪可用资金、按比例定仓、dry 余额 | 无(回测里资金是隐式 1.0 归一) | 实盘前必补 | §13 |
 | **RPC 层** | `rpc/*`(telegram/api_server/webhook) | Telegram 指挥、REST API、FreqUI、webhook 通知 | Web 控制台(React+FastAPI,主界面)/ `app/dashboard.py`(Streamlit,legacy)——均只读看板 | 我们只读不可控、无推送 | §14 —— 给 scheduler 加通知;只读差异化保留 |
 | **DataProvider** | `data/dataprovider.py` | 策略内取"别的对子/别的周期"数据(informative pairs) | `load_bars` cache-first + bundle 多面板 | 我们 bundle 天生多面板;缺"策略内随取" | §15 |
-| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Web 控制台 K 线页(lightweight-charts)+ Streamlit 看板(legacy) | 形态不同,不缺 | §16 |
+| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Web 控制台 K 线页(klinecharts)+ Streamlit 看板(legacy) | 形态不同,不缺 | §16 |
 
 ---
 
@@ -297,7 +297,7 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 **freqtrade**:`plot-dataframe`/`plot-profit` 出**单标的 K 线 + 信号点 + 指标**的 plotly HTML;实盘画累计利润。
 
 **我们**:研究侧更关心横截面 IC/分层收益/换手,而非单标的 K 线打点——但 Web 控制台的数据工作台
-现在确有一个单标的 **K 线页**(lightweight-charts v5,K 线+成交量,PR #137),Streamlit 看板(legacy)
+现在确有一个单标的 **K 线页**(klinecharts v10,K 线+成交量+技术指标,PR #137),Streamlit 看板(legacy)
 交互看权益/指标。
 
 **建议(小,A)**:若要快速看"某次实验的权益曲线 + 逐笔标记",在 K 线页基础上叠一层

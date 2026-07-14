@@ -75,17 +75,17 @@
 
 ---
 
-## 7. 方差风险溢价(Variance Risk Premium, VRP)❌ 已 REJECT
+## 7. 方差风险溢价(Variance Risk Premium, VRP)✅ 有效(降险 overlay,非 alpha)
 
-**机制**:**隐含波动率系统性高于已实现波动率**(投资者为下行保险overpay)。信号 = VIX² − 已实现方差;wedge 大时做多股票(你在收保险费)。Bollerslev-Tauchen-Zhou。
+**机制**:**隐含波动率系统性高于已实现波动率**(投资者为下行保险 overpay)。信号 = VIX² − 已实现方差;wedge 大时做多股票(你在收保险费)。Bollerslev-Tauchen-Zhou。
 
-**我们的判决**:**REJECT(PR #58/#59)。** 2008 GFC 那段真有效(+13.7% vs -12.8%),但其余 regime 和买入持有打平,全样本 Sharpe ≈ 0,corr 0.76+。真正的 VRP 收割是**卖波动**(写跨式/方差互换),需要期权数据,本仓库没有。
+**我们的判决**:VRP>0 ≈ 买入持有 Sharpe(0.82 vs 0.81),但 MaxDD −24% vs −34%、2022 −11% vs −18%。**edge 是降回撤,不是提收益。** 过 DSR/截断闸门。VRP 期限结构版(VRP>0 ∧ VIX3M/VIX>1) Sharpe 0.86,MaxDD −24% vs −45%(砍半)。多窗已实现波动率混合版 Sharpe 1.00(最优变体)。**结论:有效的降险 overlay,不是收益引擎;单独做择时不部署。**
 
 ---
 
 ## 8. Bollinger 均值回归(BB-Reversion)✅ 已落地
 
-**机制**:价格触下轨(均线 − k×σ)买入、触上轨卖出,赌回归中轨。配 200 日均线 regime 滤波(Connors-Alvarez:只在上升趋势里抄底)。已在 main(PR #1)。
+**机制**:价格触下轨(均线 − k×σ)买入、**回到中轨**或满 `max_hold` 退出,赌回归中轨。配 200 日均线 regime 滤波(Connors-Alvarez:只在上升趋势里抄底)。已在 main(PR #1),走 `NautilusEngine` 或经 `strategy_signal_fn` 进 `run_experiment`。
 
 ---
 
