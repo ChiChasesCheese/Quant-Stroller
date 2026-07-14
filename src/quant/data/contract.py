@@ -429,6 +429,10 @@ def validate_contract(
             )
         else:
             asof_ts = pd.Timestamp(asof)
+            # dates was normalized to naive above (qs-eeg tz check) — match asof_ts
+            # to the same naive convention so the subtraction never mixes aware/naive.
+            if asof_ts.tzinfo is not None:
+                asof_ts = asof_ts.tz_convert("UTC").tz_localize(None)
             lag = (asof_ts - dates.max()).days
             _append_freshness(checks, lag, sla, actual_end, asof_ts)
 
