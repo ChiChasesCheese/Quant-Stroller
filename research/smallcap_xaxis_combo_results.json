@@ -1,0 +1,39 @@
+{
+  "axis_correlation_monthly": -0.054,
+  "premise_decorrelated": true,
+  "standalone_axis_gross_sharpe": {
+    "lowrisk_high52w": 0.787,
+    "suepead_sue_h21": 0.298
+  },
+  "smallcap_xaxis_combo": {
+    "family": "smallcap_xaxis_combo",
+    "verdict": "REJECT",
+    "sharpe": 0.673,
+    "cagr": 0.0358,
+    "max_dd": -0.1521,
+    "dsr_cumulative": 0.415,
+    "n_trials_effective": 36,
+    "dsr_solo_ceiling": 0.913,
+    "annual_turnover": 5.23,
+    "corr_vs_ew_market": 0.511,
+    "blocked_by": [
+      "deflated_sharpe"
+    ]
+  },
+  "smallcap_xaxis_combo_ew": {
+    "family": "smallcap_xaxis_combo_ew",
+    "verdict": "REJECT",
+    "sharpe": 0.763,
+    "cagr": 0.0564,
+    "max_dd": -0.2118,
+    "dsr_cumulative": 0.517,
+    "n_trials_effective": 36,
+    "dsr_solo_ceiling": 0.942,
+    "annual_turnover": 4.88,
+    "corr_vs_ew_market": 0.751,
+    "blocked_by": [
+      "deflated_sharpe"
+    ]
+  },
+  "n_trials_cumulative": 36
+}
