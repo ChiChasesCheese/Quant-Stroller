@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
+from quant.core.clock import require_series_tz_aware
 from quant.data.macro.base import MACRO_COLS, empty_series
 
 
@@ -50,10 +51,13 @@ class MacroStore:
     def write(self, df: pd.DataFrame, vintage: str | None = None) -> int:
         if df.empty:
             return 0
+        # write-end contract enforcement (qs-eeg), frame-level so a violation is
+        # rejected before ANY series persists (no partial-write window).
+        frame = df[MACRO_COLS].copy()
+        frame["date"] = require_series_tz_aware(frame["date"], context="MacroStore.write")
         written = 0
-        for series_id, group in df[MACRO_COLS].groupby("series_id"):
+        for series_id, group in frame.groupby("series_id"):
             incoming = group[["date", "value"]].copy()
-            incoming["date"] = pd.to_datetime(incoming["date"], utc=True)
             existing = self._read_raw(str(series_id), vintage)
             parts = [p for p in (existing, incoming) if not p.empty]
             combined = (

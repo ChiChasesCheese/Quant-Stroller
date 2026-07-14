@@ -59,6 +59,26 @@
   mkdocs strict;fail-loud 不自动改文件;逃生门 `--no-verify`。定位:本地是第一道闸,
   CI 是中立复核(agent 自治合并的地基),不是首次发现。
 
+## 2026-07-13 · 契约 timezone 两端强制 —— 声明字段从描述性升级为读写双端闸
+
+**新增**
+
+- **读端**:`validate_contract` 新增 `timezone` check(票 qs-eeg,spec
+  `docs/superpowers/specs/2026-07-13-contract-tz-enforcement-design.md`)——样本日期轴的 tz
+  与契约声明对账:tz-aware 轴撞 naive 声明或撞错时区 → **FAIL**;具名 tz 声明配 naive 日历日
+  在日频粒度 OK(cn 全家现实形态)、分钟级无 epoch 载体列 → **WARN**(`us.intraday` 的
+  int `timestamp` 列被识别为 UTC 载体)。fornax 现实对账扫描(`scripts/data_contract_scan.py`)
+  自动覆盖;顺手修复 tz-aware 样本会让 coverage/freshness 比较直接 TypeError 崩掉的潜在 bug。
+- **写端 fail-loud**:`MacroStore.write` / `IntradayStore.write_bars` 对 naive 日期抛带指导的
+  `TypeError`(此前 `utc=True` 静默本地化);`scripts/eodhd_archive.py` 落盘前 assert——EOD
+  `date` 列带 tz offset(vendor 漂移)→ `ValueError`,intraday 无整型 `timestamp` 列 →
+  `ValueError`(删除 `df.columns[0]` 静默回退)。
+- **入参分频段**:`quant.core.clock.require_tz_aware`(`to_utc` 的分钟级对偶)——
+  `load_bars`/`ingest`/`EODHDIntradaySource.fetch_bars`/`IntradayStore` 读窗对 intraday
+  timeframe 的 naive `start`/`end` 抛带说明的 `TypeError`;日频维持 `to_utc` 边界归一不变。
+
+---
+
 ## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
 
 **新增**

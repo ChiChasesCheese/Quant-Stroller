@@ -214,6 +214,44 @@ class Budget:
             self._since_calibration = 0
 
 
+def _assert_dates_naive(df: pd.DataFrame, context: str) -> None:
+    """Write-end tz-contract enforcement (qs-eeg): the EOD/event zones declare
+    ``timezone: naive (exchange date)`` — a ``date`` column carrying a tz offset
+    (positive, negative, or Z) means the vendor drifted; fail loud instead of
+    silently baking it into raw. Dtype-level checks first: O(1) for datetime64."""
+    if "date" not in df.columns or df.empty:
+        return
+    col = df["date"]
+    if isinstance(col.dtype, pd.DatetimeTZDtype):
+        raise ValueError(
+            f"{context}: `date` column is tz-aware ({col.dtype.tz}) but the contract "
+            "declares naive exchange dates — vendor drift, refusing to write raw."
+        )
+    if col.dtype.kind == "M":  # naive datetime64 — matches the declaration
+        return
+    as_str = col.astype(str)
+    tainted = as_str.str.contains(r"[+-]\d{2}:?\d{2}$|[Zz]$", regex=True, na=False)
+    if bool(tainted.any()):
+        example = as_str[tainted].iloc[0]
+        raise ValueError(
+            f"{context}: `date` values carry a timezone offset (e.g. {example!r}) but the "
+            "contract declares naive exchange dates — vendor drift, refusing to write raw."
+        )
+
+
+def _assert_intraday_epoch(df: pd.DataFrame, sym: str) -> None:
+    """The intraday contract is ``timezone: UTC (via timestamp)`` — the integer unix
+    ``timestamp`` column IS the timezone carrier. Enforced on the FRESH vendor frame
+    (no silent ``df.columns[0]`` fallback); the merge with previously banked parquet
+    stays tolerant so a legacy file can't permanently brick a symbol's accumulation."""
+    if "timestamp" not in df.columns or df["timestamp"].dtype.kind not in "iu":
+        raise ValueError(
+            f"intraday {sym}: no integer unix `timestamp` column (got "
+            f"{list(df.columns)[:6]}) — the contract carries UTC via that column, "
+            "refusing to write raw."
+        )
+
+
 def log(msg: str) -> None:
     print(f"[{datetime.now(tz=UTC).isoformat(timespec='seconds')}] {msg}", flush=True)
 
@@ -334,6 +372,7 @@ class Archiver:
     def _rows_to_parquet(self, rows: list[dict[str, Any]], path: Path) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         df = pd.DataFrame(rows)  # vendor columns verbatim — this is the L0 contract
+        _assert_dates_naive(df, str(path))
         df.to_parquet(path, index=False)
         return len(df)
 
@@ -439,10 +478,10 @@ class Archiver:
         if not frames:
             return 0
         df = pd.concat(frames, ignore_index=True)
+        _assert_intraday_epoch(df, sym)  # fresh vendor rows must carry the epoch column
         if path.exists():  # forward accumulation: merge with what previous runs banked
             df = pd.concat([pd.read_parquet(path), df], ignore_index=True)
-        ts_col = "timestamp" if "timestamp" in df.columns else df.columns[0]
-        df = df.drop_duplicates(subset=[ts_col]).sort_values(ts_col)
+        df = df.drop_duplicates(subset=["timestamp"]).sort_values("timestamp")
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path, index=False)
         return len(df)
@@ -471,6 +510,7 @@ class Archiver:
         if not rows:
             return 0, "no-new"
         fresh = pd.DataFrame(rows)
+        _assert_dates_naive(fresh, str(path))  # only this run's new rows need the check
         if not _basis_matches(stored[stored["date"] >= frm], fresh[fresh["date"] <= last]):
             rows = self._get(endpoint, full_params, WEIGHTS["eod"])
             return self._rows_to_parquet(rows, path) if rows else 0, "full-basis-change"
@@ -505,7 +545,13 @@ class Archiver:
                 key = f"eod/{exchange}/{code}" if frozen else f"eod/{exchange}/{code}/{today}"
                 if key in self.done:
                     return
-                n, mode = self._refresh_eod(exchange, code, path)
+                try:
+                    n, mode = self._refresh_eod(exchange, code, path)
+                except BudgetExhaustedError:
+                    raise
+                except Exception as exc:  # per-symbol contract/IO failure: record, move on
+                    self._fail(key, exc)
+                    return
                 self._finish(key, path if path.exists() else None, {"rows": n, "mode": mode})
                 with self._lock:
                     counter["series"] += 1

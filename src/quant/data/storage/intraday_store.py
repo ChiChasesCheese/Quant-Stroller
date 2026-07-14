@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
+from quant.core.clock import require_series_tz_aware, require_tz_aware
 from quant.core.symbols import Symbol
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -49,7 +50,12 @@ class IntradayStore:
         path = self._path(symbol, timeframe)
         path.parent.mkdir(parents=True, exist_ok=True)
         incoming = df[_COLS].copy()
-        incoming["ts"] = pd.to_datetime(incoming["ts"], utc=True)
+        # write-end contract enforcement (qs-eeg): intraday bars persist tz-aware UTC;
+        # silently localizing naive minute stamps would bake an ambiguity (13:30 in
+        # *which* market?) into the store. Fail loud instead.
+        incoming["ts"] = require_series_tz_aware(
+            incoming["ts"], context=f"IntradayStore.write_bars({symbol}, {timeframe}) `ts`"
+        )
         if path.exists():
             combined = (
                 pd.concat([self._read_raw(path), incoming])
@@ -69,6 +75,12 @@ class IntradayStore:
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> pd.DataFrame:
+        # window guards run before any IO / existence check — the contract must not
+        # depend on whether a local cache file happens to exist.
+        if start is not None:
+            require_tz_aware(start, context=f"IntradayStore.read_bars({symbol}) start")
+        if end is not None:
+            require_tz_aware(end, context=f"IntradayStore.read_bars({symbol}) end")
         path = self._path(symbol, timeframe)
         if not path.exists():
             return pd.DataFrame(columns=_COLS)
@@ -103,6 +115,8 @@ class IntradayStore:
 
     def record_fetch(self, symbol: Symbol, timeframe: str, start: datetime, end: datetime) -> None:
         """Extend the recorded requested envelope to cover [start, end]."""
+        require_tz_aware(start, context=f"IntradayStore.record_fetch({symbol}) start")
+        require_tz_aware(end, context=f"IntradayStore.record_fetch({symbol}) end")
         lo, hi = self.fetched_envelope(symbol, timeframe)
         lo = start if lo is None else min(lo, start)
         hi = end if hi is None else max(hi, end)

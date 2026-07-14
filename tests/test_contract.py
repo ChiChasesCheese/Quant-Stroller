@@ -16,11 +16,12 @@ import pytest
 from quant.data.contract import (
     Contract,
     ContractError,
+    ContractVerdict,
     load_catalog,
     load_contract,
     validate_contract,
 )
-from quant.data.quality import Severity
+from quant.data.quality import Check, Severity
 
 
 def _bars_contract(**over: object) -> Contract:
@@ -247,3 +248,81 @@ def test_freshness_with_unparseable_dates_warns_not_ok() -> None:
     v = validate_contract(_bars_contract(schema={"close": "float"}), df, asof="2026-07-12")
     fresh = [chk for chk in v.checks if chk.name == "freshness"]
     assert fresh and fresh[0].severity == Severity.WARN
+
+
+# ---- timezone: 契约声明 vs 样本日期轴,两端强制的读端(qs-eeg) ----------------
+
+
+def _tz_check(v: ContractVerdict) -> Check:
+    checks = [chk for chk in v.checks if chk.name == "timezone"]
+    assert checks, "validate_contract must emit a timezone check when a date axis exists"
+    return checks[0]
+
+
+def test_timezone_naive_declared_tz_aware_sample_fails() -> None:
+    """契约声明 naive、样本日期轴却 tz-aware —— 注入违约必须 FAIL(读端强制)。"""
+    df = _good_frame()
+    df["date"] = df["date"].dt.tz_localize("UTC")  # 人为注入 tz 违约
+    v = validate_contract(_bars_contract(timezone="naive"), df)
+    chk = _tz_check(v)
+    assert chk.severity == Severity.FAIL
+    assert v.verdict == Severity.FAIL
+
+
+def test_timezone_utc_declared_matching_sample_ok() -> None:
+    df = _good_frame()
+    df["date"] = df["date"].dt.tz_localize("UTC")
+    v = validate_contract(_bars_contract(timezone="UTC"), df)
+    assert _tz_check(v).severity == Severity.OK
+    assert v.verdict == Severity.OK  # tz-aware 样本不再炸 coverage/freshness 比较
+
+
+def test_timezone_utc_declared_wrong_tz_sample_fails() -> None:
+    df = _good_frame()
+    df["date"] = df["date"].dt.tz_localize("America/New_York")
+    v = validate_contract(_bars_contract(timezone="UTC"), df)
+    chk = _tz_check(v)
+    assert chk.severity == Severity.FAIL
+    assert "America/New_York" in chk.message
+
+
+def test_timezone_named_tz_naive_daily_sample_ok() -> None:
+    """cn 全家现实形态:声明 Asia/Shanghai、盘面存 naive 日历日 —— 日频无歧义,OK。"""
+    v = validate_contract(_bars_contract(timezone="Asia/Shanghai"), _good_frame())
+    assert _tz_check(v).severity == Severity.OK
+
+
+def test_timezone_minute_naive_with_epoch_column_ok() -> None:
+    """us.intraday 现实形态:naive datetime 列 + int unix timestamp 列承载 UTC —— OK。"""
+    df = _good_frame()
+    df["timestamp"] = (df["date"].astype("int64") // 10**9).astype("int64")
+    c = _bars_contract(timezone="UTC (via timestamp)", cadence="minute")
+    assert _tz_check(validate_contract(c, df)).severity == Severity.OK
+
+
+def test_timezone_minute_naive_without_epoch_column_warns() -> None:
+    """分钟级 naive 时间戳真有歧义:声明 UTC、无 epoch 列 → WARN。"""
+    c = _bars_contract(timezone="UTC", cadence="minute")
+    chk = _tz_check(validate_contract(c, _good_frame()))
+    assert chk.severity == Severity.WARN
+    assert "ambiguous" in chk.message
+
+
+def test_timezone_mixed_offset_axis_fails_without_crashing() -> None:
+    """混合 offset 样本(评审发现):必须产出 FAIL verdict,而不是 .dt AttributeError
+    把整个现实对账扫描崩掉。"""
+    df = _good_frame()
+    df["date"] = ["2024-03-08 00:00:00-05:00", "2024-03-12 00:00:00-04:00"] * 150
+    v = validate_contract(_bars_contract(schema={"close": "float"}), df, asof="2024-04-01")
+    chk = _tz_check(v)
+    assert chk.severity == Severity.FAIL
+    assert "mix" in chk.message
+
+
+def test_timezone_fixed_offset_equivalent_to_named_tz_ok() -> None:
+    """固定偏移形态的同一时区(评审发现):+08:00 轴 vs 声明 Asia/Shanghai 语义同区,
+    不许按字符串不等误判 FAIL。"""
+    df = _good_frame()
+    df["date"] = df["date"].dt.tz_localize("UTC").dt.tz_convert("+08:00")
+    v = validate_contract(_bars_contract(timezone="Asia/Shanghai"), df)
+    assert _tz_check(v).severity == Severity.OK

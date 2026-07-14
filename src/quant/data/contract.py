@@ -24,9 +24,11 @@ preassumptions and — after a scan — its health status.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yaml
@@ -192,6 +194,105 @@ def _worst(checks: list[Check]) -> Severity:
     return Severity.OK
 
 
+def _tz_token(declared: str) -> str:
+    """First token of a contract's ``timezone`` declaration.
+
+    Declarations are human-annotated — ``"naive (exchange date)"`` → ``naive``,
+    ``"UTC (via timestamp)"`` → ``UTC``, ``"Asia/Shanghai"`` → itself.
+    """
+    head = declared.split("(")[0].strip()
+    return head.split()[0] if head else "naive"
+
+
+def _via_column(declared: str) -> str | None:
+    """Epoch-carrier column named by the declaration's ``(via <col>)`` annotation.
+
+    ``"UTC (via timestamp)"`` → ``"timestamp"`` — the declaration itself names which
+    column carries the timezone, so the check follows the YAML instead of hard-coding
+    a column name (one declaration, both ends enforced)."""
+    m = re.search(r"via\s+([A-Za-z_][A-Za-z0-9_]*)", declared)
+    return m.group(1) if m else None
+
+
+def _axis_tz(dates: pd.Series) -> Any:
+    """The date axis's tz: ``None`` (naive), a tz object, or ``"mixed"``.
+
+    pandas 2.x parses mixed-offset strings to an *object* column of aware Timestamps
+    (no ``.dt`` accessor), so this never touches ``.dt`` on a non-datetimelike series —
+    a drifted sample must yield a FAIL check, not crash the catalog scan."""
+    if isinstance(dates.dtype, pd.DatetimeTZDtype):
+        return dates.dtype.tz
+    if dates.dtype.kind == "M":
+        return None
+    tzs = {getattr(v, "tzinfo", None) for v in dates}
+    if tzs == {None}:
+        return None
+    return next(iter(tzs)) if len(tzs) == 1 else "mixed"
+
+
+def _tz_matches(axis_tz: Any, decl: str, dates: pd.Series) -> bool:
+    """Does the axis tz mean the same zone as the declared one?
+
+    String equality first (``UTC`` vs ``utc``); otherwise compare UTC offsets at the
+    sample's edges, so a fixed-offset axis (``UTC+08:00`` parsed from ``+08:00``
+    strings) matches its semantically identical named zone (``Asia/Shanghai``)."""
+    if str(axis_tz).lower() == decl.lower():
+        return True
+    try:
+        decl_zone = ZoneInfo(decl)
+    except (KeyError, ValueError):
+        return False
+    for probe in (dates.iloc[0], dates.iloc[-1]):
+        ts = pd.Timestamp(probe)
+        if ts.utcoffset() != ts.tz_convert(decl_zone).utcoffset():
+            return False
+    return True
+
+
+def _timezone_check(contract: Contract, df: pd.DataFrame, dates: pd.Series) -> Check:
+    """Judge the sample's date-axis tz against the contract's ``timezone`` declaration.
+
+    Severity policy (one declaration, enforced at both ends — read end here):
+    a tz-aware axis that contradicts the declaration (wrong zone, mixed offsets, or
+    aware-where-naive-declared) is a hard FAIL (downstream naive/aware comparisons
+    raise); a naive axis under a named-tz declaration is the on-disk convention for
+    date-grain data (calendar dates in that tz) so it passes at daily/event/static
+    cadence, but WARNs at minute cadence where naive timestamps are genuinely
+    ambiguous — unless the declaration's own ``(via <col>)`` annotation names an
+    integer epoch column that carries the zone (the ``us.intraday`` shape).
+    """
+    axis_tz = _axis_tz(dates)
+    decl = _tz_token(str(contract.timezone))
+    detail = {"declared": str(contract.timezone), "actual": str(axis_tz) if axis_tz else "naive"}
+
+    def chk(severity: Severity, message: str) -> Check:
+        return Check("timezone", severity, message, detail)
+
+    if axis_tz == "mixed":
+        return chk(Severity.FAIL, "date axis mixes multiple tz offsets — no single timezone")
+    if decl.lower() == "naive":
+        if axis_tz is not None:
+            return chk(
+                Severity.FAIL, f"date axis is tz-aware ({axis_tz}) but contract declares naive"
+            )
+        return chk(Severity.OK, "naive axis matches declared naive")
+    if axis_tz is not None:
+        if _tz_matches(axis_tz, decl, dates):
+            return chk(Severity.OK, f"date axis tz matches declared {decl}")
+        return chk(Severity.FAIL, f"date axis tz {axis_tz} ≠ declared {decl}")
+    if contract.cadence == "minute":
+        carrier = _via_column(str(contract.timezone))
+        if carrier and carrier in df.columns and df[carrier].dtype.kind in "iu":
+            return chk(Severity.OK, f"naive datetime column; {decl} carried by `{carrier}`")
+        return chk(
+            Severity.WARN, f"minute-grain naive timestamps are ambiguous — contract declares {decl}"
+        )
+    return chk(
+        Severity.OK,
+        f"naive axis read as {decl} calendar dates (unambiguous at {contract.cadence} grain)",
+    )
+
+
 def _date_series(df: pd.DataFrame, grain: str) -> pd.Series | None:
     """Find the contract's date column in a frame (schema-declared datetime, or common names)."""
     if isinstance(df.index, pd.DatetimeIndex):
@@ -272,12 +373,23 @@ def validate_contract(
     elif min_rows:
         checks.append(Check("min_rows", Severity.OK, f"{len(df)} rows ≥ {min_rows}", {}))
 
-    # coverage / freshness need a date column
+    # coverage / freshness / timezone need a date column
     dates = _date_series(df, contract.grain)
+    if dates is not None and len(dates):
+        # 3. timezone — the declared convention, enforced on the read end (qs-eeg)
+        checks.append(_timezone_check(contract, df, dates))
+        if _axis_tz(dates) is not None:
+            # naive copy for coverage/freshness math — declared start / asof are naive.
+            # A uniform-tz axis keeps its wall-clock dates; a mixed-offset axis (already
+            # FAILed above) is normalized through UTC just to keep the math running.
+            if isinstance(dates.dtype, pd.DatetimeTZDtype):
+                dates = dates.dt.tz_localize(None)
+            else:
+                dates = pd.to_datetime(dates, utc=True).dt.tz_localize(None)
     actual_start = str(dates.min().date()) if dates is not None and len(dates) else None
     actual_end = str(dates.max().date()) if dates is not None and len(dates) else None
 
-    # 3. coverage start — the sample should reach back to the declared start
+    # 4. coverage start — the sample should reach back to the declared start
     decl_start = contract.coverage.get("start")
     declared = pd.to_datetime(decl_start, errors="coerce") if decl_start else pd.NaT
     if (
@@ -300,7 +412,7 @@ def validate_contract(
         else:
             checks.append(Check("coverage_start", Severity.OK, f"reaches {decl_start}", {}))
 
-    # 4. freshness — rolling datasets must not go stale
+    # 5. freshness — rolling datasets must not go stale
     decl_end = str(contract.coverage.get("end", "")).lower()
     sla = contract.freshness_sla_days
     if decl_end == "rolling" and sla is not None and asof is not None:
@@ -317,6 +429,10 @@ def validate_contract(
             )
         else:
             asof_ts = pd.Timestamp(asof)
+            # dates was normalized to naive above (qs-eeg tz check) — match asof_ts
+            # to the same naive convention so the subtraction never mixes aware/naive.
+            if asof_ts.tzinfo is not None:
+                asof_ts = asof_ts.tz_convert("UTC").tz_localize(None)
             lag = (asof_ts - dates.max()).days
             _append_freshness(checks, lag, sla, actual_end, asof_ts)
 

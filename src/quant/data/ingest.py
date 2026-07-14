@@ -10,6 +10,7 @@ import pandas as pd
 from loguru import logger
 
 from quant.config import market_config, market_ids
+from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
 from quant.data import registry
 from quant.data.base import DataSource
@@ -47,6 +48,17 @@ _INTRADAY_TIMEFRAMES = frozenset({"1m", "5m", "15m", "30m", "1h"})
 
 def is_intraday(timeframe: str) -> bool:
     return timeframe in _INTRADAY_TIMEFRAMES
+
+
+def _check_window(timeframe: str, start: datetime, end: datetime | None, *, entry: str) -> None:
+    """Frequency-split window discipline (qs-eeg): daily keeps its to_utc boundary
+    normalization at the callers (naive = UTC calendar date, unambiguous), but an
+    intraday window must be explicitly tz-aware — a naive minute stamp is ambiguous."""
+    if not is_intraday(timeframe):
+        return
+    require_tz_aware(start, context=f"{entry}(timeframe={timeframe!r}) start")
+    if end is not None:
+        require_tz_aware(end, context=f"{entry}(timeframe={timeframe!r}) end")
 
 
 def register_default_sources() -> None:
@@ -111,6 +123,7 @@ def ingest(
     parquet: ParquetStore | None = None,
     crypto_exchange: str | None = None,
 ) -> pd.DataFrame:
+    _check_window(timeframe, start, end, entry="ingest")
     end = end or datetime.now(tz=UTC)
     source = source or default_source_for(symbol, crypto_exchange=crypto_exchange)
     logger.info(
@@ -163,6 +176,7 @@ def load_bars(
     bar or after the last — is fetched once and then served zero-network. ``record_fetch``
     extends that envelope after each call.
     """
+    _check_window(timeframe, start, end, entry="load_bars")
     end = end or datetime.now(tz=UTC)
     store = store or DuckDBStore()
     have_min, have_max = store.fetched_envelope(symbol, timeframe)
