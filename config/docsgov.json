@@ -35,6 +35,8 @@
       "cn_fut_carrymom": null,
       "cn_fut_xsmom": null,
       "country_value": null,
+      "crypto_basis_carry": "docs/ideas/crypto-funding-carry.md",
+      "crypto_funding_carry": "docs/ideas/crypto-funding-carry.md",
       "crypto_xs_momentum": null,
       "dc_crypto": null,
       "dc_crypto_single": null,

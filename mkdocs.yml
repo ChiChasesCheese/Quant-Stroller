@@ -119,6 +119,7 @@ nav:
       - 中国商品期货 carry: ideas/cn-futures-carry.md
       - 内部人交易(Form 4): ideas/insider-form4.md
       - EDGAR bulk SUE-PEAD: ideas/edgar-bulk-pead.md
+      - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

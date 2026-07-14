@@ -11,6 +11,25 @@
 
 ---
 
+## 2026-07-13 · crypto 永续 funding-rate 数据线(puller → 契约 → warehouse)
+
+**新增**
+
+- **`quant.data.funding`(票 qs-m2w)**:Binance Vision 公共静态 S3 的 funding-rate 原始层——
+  `scripts/funding_archive.py` 幂等归档月度 fundingRate zip(2020-01→,30 个头部 USDT 永续,
+  18.8 万笔结算)+ 永续/现货 1d klines(基差用,**不走 ccxt**,其仍是执行面 opt-in)+ 日度
+  metrics(OI/多空比,`--metrics` opt-in)。loaders 读时归一(schema-on-read),
+  `annualized_funding` 按每笔自己的 `interval_hours` 年化(**8h/4h/2h 混制式,严禁 3×365**——
+  实测 SOLUSDT 在 FTX 崩盘窗 8h→4h→2h 连切、费率顶 −2% clamp)。对账源 Deribit
+  (`quant.data.funding.deribit`,日累计差 1-6bps);OKX 历史接口实测返回空,执行-历史场地
+  基差记为契约风险。契约 `config/data_contracts/crypto_funding.yaml`(grain
+  symbol×funding_time,pit=true,真数据 validate OK)。
+- **warehouse funding 切片**:`stg_crypto_funding` → `funding_daily`(日频面板:实收累计 +
+  正确年化),独立 `crypto_funding.yml`(不动共享 sources/schema),singular 测试
+  |rate|>2%(阈值取实测 clamp,1% 会误杀真实的 FTX 危机打印);fixtures 合成样本 + 真数据
+  dbt build 双绿。策略判决(双 REJECT)见[研究总账](research-log.md)与
+  [思路页](ideas/crypto-funding-carry.md)。
+
 ## 2026-07-13 · 社媒 scout:小红书图文笔记 + X 推文免登录抓取
 
 **新增**
