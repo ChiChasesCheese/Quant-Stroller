@@ -51,6 +51,43 @@ def splice_close(jq: pd.Series, ak: pd.Series) -> pd.Series:
     return pd.concat([jq, tail]).sort_index()
 
 
+_PRICE_COLS = ("open", "high", "low", "close")
+_BAR_COLS = ["ts", "open", "high", "low", "close", "volume"]
+
+
+def splice_bars(jq: pd.DataFrame, ak: pd.DataFrame) -> pd.DataFrame:
+    """Splice two ``[ts, ohlcv]`` bars frames into one continuous frame (the OHLCV analogue of
+    :func:`splice_close`).
+
+    The rebase factor is computed once from ``close`` at the latest common date and applied to ALL
+    four price columns of the akshare tail (so open/high/low/close keep their intrabar geometry and
+    their close-to-close returns), while ``volume`` is carried through unscaled. Returns are
+    therefore identical to what :func:`splice_close` produces for the close column — the seam is
+    return-continuous. Empty inputs pass through the non-empty side.
+    """
+    if jq.empty:
+        return ak.reset_index(drop=True)
+    if ak.empty:
+        return jq.reset_index(drop=True)
+    j = jq.set_index("ts").sort_index()
+    a = ak.set_index("ts").sort_index()
+    freeze = j.index.max()
+    common = j.index.intersection(a.index)
+    if len(common) == 0:
+        raise SpliceError(
+            "akshare increment does not overlap jqdata history — fetch akshare starting "
+            f"before the freeze date {freeze.date()} so a common rebase anchor exists"
+        )
+    anchor = common.max()
+    ratio = float(j.loc[anchor, "close"]) / float(a.loc[anchor, "close"])
+    tail = a[a.index > freeze].copy()
+    for col in _PRICE_COLS:
+        if col in tail.columns:
+            tail[col] = tail[col] * ratio
+    out = pd.concat([j, tail]).sort_index().reset_index()
+    return out[[c for c in _BAR_COLS if c in out.columns]]
+
+
 def splice_guidance(jq: pd.DataFrame, ak: pd.DataFrame, *, freeze: pd.Timestamp) -> pd.DataFrame:
     """Splice jqdata fin_forecast with the akshare guidance increment on ``pub_date``.
 

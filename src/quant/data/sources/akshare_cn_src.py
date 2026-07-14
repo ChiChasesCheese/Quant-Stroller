@@ -37,7 +37,10 @@ from quant.data.base import DataSource
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
-# ak.stock_zh_a_hist Chinese columns -> canonical bars columns (stable across akshare versions).
+# The two hfq daily feeds carry different column names for the same fields:
+#   East-money (ak.stock_zh_a_hist) — Chinese columns
+#   Sina (ak.stock_zh_a_daily)      — English columns, date-indexed
+# Both normalize to the canonical bars schema; the source auto-detects which it got.
 _HIST_RENAME = {
     "日期": "ts",
     "开盘": "open",
@@ -45,10 +48,16 @@ _HIST_RENAME = {
     "最高": "high",
     "最低": "low",
     "成交量": "volume",
+    "date": "ts",  # Sina schema (open/high/low/close/volume already English)
 }
 
 HistFn = Callable[..., pd.DataFrame]
 YjygFn = Callable[[str], pd.DataFrame]
+
+
+def _sina_symbol(bare: str) -> str:
+    """Bare 6-digit code -> Sina symbol (``sh600000`` / ``sz000001``)."""
+    return ("sh" if ak_to_jq_code(bare).endswith("XSHG") else "sz") + bare
 
 
 def jq_to_ak_code(code: str) -> str:
@@ -89,15 +98,29 @@ def _default_hist_fn() -> HistFn:
     import akshare as ak
 
     def fn(symbol: str, period: str, start_date: str, end_date: str, adjust: str) -> pd.DataFrame:
-        return _retry(
-            lambda: ak.stock_zh_a_hist(
-                symbol=symbol,
-                period=period,
-                start_date=start_date,
-                end_date=end_date,
-                adjust=adjust,
+        # East-money first (push2his); on failure fall back to Sina (a different host) — the two
+        # endpoints are throttled independently, so one is usually reachable when the other blocks.
+        try:
+            return _retry(
+                lambda: ak.stock_zh_a_hist(
+                    symbol=symbol,
+                    period=period,
+                    start_date=start_date,
+                    end_date=end_date,
+                    adjust=adjust,
+                ),
+                attempts=3,
             )
-        )
+        except RuntimeError:
+            return _retry(
+                lambda: ak.stock_zh_a_daily(
+                    symbol=_sina_symbol(symbol),
+                    adjust=adjust,
+                    start_date=start_date,
+                    end_date=end_date,
+                ),
+                attempts=3,
+            )
 
     return fn
 

@@ -96,6 +96,43 @@ def test_fetch_bars_passes_bare_code_and_filters_window() -> None:
     assert bars["close"].tolist() == [22.5, 23.5]  # 06-29 filtered out by window
 
 
+def _fake_sina(
+    symbol: str, period: str, start_date: str, end_date: str, adjust: str
+) -> pd.DataFrame:
+    """Mimic ak.stock_zh_a_daily's English-column, date-indexed hfq frame (the Sina fallback)."""
+    return pd.DataFrame(
+        {
+            "date": ["2026-06-29", "2026-06-30"],
+            "open": [21.0, 22.0],
+            "high": [21.8, 22.8],
+            "low": [20.9, 21.9],
+            "close": [21.5, 22.5],
+            "volume": [1000.0, 1100.0],
+            "amount": [1e7, 1.1e7],
+            "outstanding_share": [1e9, 1e9],
+            "turnover": [0.01, 0.011],
+        }
+    )
+
+
+def test_fetch_bars_normalizes_sina_schema() -> None:
+    """The Sina fallback's English/date schema normalizes to the same canonical bars contract."""
+    src = AksharedCNSource(hist_fn=_fake_sina)
+    bars = src.fetch_bars(Symbol.parse("cn.stock.000001"), _START, _END)
+    assert list(bars.columns) == ["ts", "open", "high", "low", "close", "volume"]
+    assert bars["close"].tolist() == [21.5, 22.5]
+    assert str(bars["ts"].dt.tz) == "UTC"
+
+
+def test_sina_symbol_prefix() -> None:
+    from quant.data.sources.akshare_cn_src import _sina_symbol
+
+    assert _sina_symbol("600000") == "sh600000"
+    assert _sina_symbol("000001") == "sz000001"
+    assert _sina_symbol("300750") == "sz300750"
+    assert _sina_symbol("688981") == "sh688981"
+
+
 def test_fetch_bars_empty_when_vendor_empty() -> None:
     src = AksharedCNSource(hist_fn=lambda *a, **k: pd.DataFrame())
     bars = src.fetch_bars(Symbol.parse("cn.stock.999999"), _START, _END)
