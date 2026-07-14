@@ -1,0 +1,11 @@
+{
+  "idea_id": "d1f4df3f7986",
+  "decision": "reject",
+  "rationale": "grid/martingale 永续机器人,martingale 非 edge(靠加仓摊平,尾部爆仓)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

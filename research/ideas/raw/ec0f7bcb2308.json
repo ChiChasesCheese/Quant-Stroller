@@ -1,0 +1,23 @@
+{
+  "idea_id": "ec0f7bcb2308",
+  "source": "github",
+  "title": "polakowo/vectorbt",
+  "url": "https://github.com/polakowo/vectorbt",
+  "summary": "The backtesting engine that gives you an unfair advantage. Run thousands of trading ideas before others finish one.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "polakowo/vectorbt",
+    "description": "The backtesting engine that gives you an unfair advantage. Run thousands of trading ideas before others finish one.",
+    "url": "https://github.com/polakowo/vectorbt",
+    "stars": 8310,
+    "pushed_at": "2026-07-14T18:05:39Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "backtesting",
+      "portfolio-optimization",
+      "quantitative-finance"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "idea_id": "de2977886823",
+  "source": "github",
+  "title": "Lumiwealth/lumibot",
+  "url": "https://github.com/Lumiwealth/lumibot",
+  "summary": "Backtestable AI trading agents and Python algorithmic trading strategies for stocks, options, crypto, futures, forex, SEC filings, FRED macro data, and real brokers.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "Lumiwealth/lumibot",
+    "description": "Backtestable AI trading agents and Python algorithmic trading strategies for stocks, options, crypto, futures, forex, SEC filings, FRED macro data, and real brokers.",
+    "url": "https://github.com/Lumiwealth/lumibot",
+    "stars": 1811,
+    "pushed_at": "2026-07-14T18:22:41Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "backtesting",
+      "sec-filings",
+      "fred",
+      "quantitative-finance"
+    ]
+  }
+}

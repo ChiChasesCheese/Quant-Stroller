@@ -1,0 +1,23 @@
+{
+  "idea_id": "d1f4df3f7986",
+  "source": "github",
+  "title": "enarjord/passivbot",
+  "url": "https://github.com/enarjord/passivbot",
+  "summary": "Trading bot running on Bybit, Bitget, OKX, GateIO, Binance, Kucoin and Hyperliquid — grid/martingale perpetual-futures automation",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "enarjord/passivbot",
+    "description": "Trading bot running on Bybit, Bitget, OKX, GateIO, Binance, Kucoin and Hyperliquid — grid/martingale perpetual-futures automation",
+    "url": "https://github.com/enarjord/passivbot",
+    "stars": 2021,
+    "pushed_at": "2026-07-14T15:26:03Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "perpetual-futures",
+      "okx",
+      "trading"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "idea_id": "01ca83bae777",
+  "source": "github",
+  "title": "Miasyster/QuantGPT",
+  "url": "https://github.com/Miasyster/QuantGPT",
+  "summary": "Agent-driven alpha factory — LLM autonomously designs, backtests, and submits factors to WorldQuant BRAIN",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "Miasyster/QuantGPT",
+    "description": "Agent-driven alpha factory — LLM autonomously designs, backtests, and submits factors to WorldQuant BRAIN",
+    "url": "https://github.com/Miasyster/QuantGPT",
+    "stars": 402,
+    "pushed_at": "2026-07-14T10:50:25Z",
+    "language": "Python",
+    "topics": [
+      "alpha",
+      "factor-investing",
+      "quantitative-finance",
+      "worldquant",
+      "ai-agent",
+      "a-shares"
+    ]
+  }
+}
