@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
 from quant.scout.triage import (
     RawIdea,
@@ -220,3 +222,37 @@ def test_heuristic_bucket_is_carried_as_hint(tmp_path: Path) -> None:
     p = record_raw_idea(idea, root=tmp_path)
     stored = json.loads(p.read_text())
     assert stored["bucket"] == idea.bucket
+
+
+# ── 7. 契约硬化: 别静默吞票 ─────────────────────────────────────────────────
+
+
+def test_typo_decision_fails_loud_not_silently_archived(tmp_path: Path) -> None:
+    idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    # 拼错的 decision 若被当"非 accept"静默归档,会悄悄丢掉一个该建票的想法 —— 必须 fail loud
+    with pytest.raises(ValueError, match="unknown decision"):
+        apply_verdict(
+            Verdict(idea_id=idea.idea_id, decision="acccept", rationale="typo"),
+            root=tmp_path,
+            runner=lambda args: "qs-x",
+        )
+    assert load_verdicts(root=tmp_path) == {}  # 没有半吊子归档落下
+
+
+def test_accept_without_title_is_rejected(tmp_path: Path) -> None:
+    idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    with pytest.raises(ValueError, match="non-empty title"):
+        apply_verdict(
+            Verdict(
+                idea_id=idea.idea_id,
+                decision="accept",
+                priority=1,
+                module="strategy-research",
+                title="   ",
+                rationale="有数据",
+            ),
+            root=tmp_path,
+            runner=lambda args: "[]" if args[:1] == ["list"] else "qs-x",
+        )

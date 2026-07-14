@@ -60,6 +60,13 @@ uv run ruff format .                 # 自动格式化(ruff 就是格式化器,�
 uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
 uv run quant macro                   # 宏观数据目录 + 覆盖
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
+uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
+uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
+uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 ```
+
+`scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →
+agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 留痕归档。定时由 scheduled cloud
+agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化成确定性轨道 + agent 判断。
 
 下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。

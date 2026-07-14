@@ -31,6 +31,7 @@ from quant.scout.insights import classify
 from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
 
 _DEFAULT_ROOT = Path("research/ideas")
+_DECISIONS = ("accept", "reject", "hold")
 
 
 def _idea_id(source: str, natural_key: str) -> str:
@@ -239,7 +240,15 @@ def apply_verdict(
 
     幂等:同一 idea 只判一次——已判决则直接返回其 ticket_id,不重复建票。
     返回 ticket id(accept)或 ""(reject/hold)。
+
+    契约(fail loud,别静默吞票):``decision`` 必须是 accept|reject|hold —— 拼错的
+    decision 若被当成"非 accept"静默归档,会把一个该建票的想法悄悄丢掉;accept 必带
+    非空 title(priority / module 由 :func:`_file_bd_ticket` 校验)。
     """
+    if verdict.decision not in _DECISIONS:
+        raise ValueError(f"unknown decision {verdict.decision!r}; expected one of {_DECISIONS}")
+    if verdict.decision == "accept" and not verdict.title.strip():
+        raise ValueError("accept verdict must carry a non-empty title")
     existing = load_verdicts(root=root)
     if verdict.idea_id in existing:
         return str(existing[verdict.idea_id].get("ticket_id", ""))
