@@ -61,14 +61,22 @@ class SplicedCnSource(DataSource):
         if timeframe != "1d":
             raise ValueError(f"SplicedCnSource is daily-only; got timeframe={timeframe!r}")
         hist = self.jq.fetch_bars(symbol, start, end, timeframe)
-        if hist.empty:
-            # no jqdata skeleton for this code — fall back to the akshare increment alone
-            return self.ak.fetch_bars(symbol, start, end, timeframe)
-        freeze = hist["ts"].max()
-        if to_utc(end) <= freeze:
-            return hist  # window is entirely within the frozen history; nothing to extend
-        overlap_start = (freeze - pd.Timedelta(days=self.overlap_days)).to_pydatetime()
-        inc = self.ak.fetch_bars(symbol, overlap_start, end, timeframe)
+        freeze = hist["ts"].max() if not hist.empty else None
+        # The increment is best-effort: a single code that is delisted / halted / absent from the
+        # free feeds (both endpoints failing) must fall back to jqdata-only, never sink a whole
+        # cross-sectional panel. Resilience lives in the seam so no consumer re-implements it.
+        try:
+            if hist.empty:
+                return self.ak.fetch_bars(
+                    symbol, start, end, timeframe
+                )  # no skeleton: akshare alone
+            if freeze is not None and to_utc(end) <= freeze:
+                return hist  # window entirely within the frozen history; nothing to extend
+            assert freeze is not None
+            overlap_start = (freeze - pd.Timedelta(days=self.overlap_days)).to_pydatetime()
+            inc = self.ak.fetch_bars(symbol, overlap_start, end, timeframe)
+        except Exception:
+            return hist
         if inc.empty:
             return hist
         spliced = splice_bars(hist, inc)

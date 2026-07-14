@@ -109,7 +109,7 @@ def _default_hist_fn() -> HistFn:
                     end_date=end_date,
                     adjust=adjust,
                 ),
-                attempts=3,
+                attempts=1,  # fail fast to the Sina host if push2his is throttling this session
             )
         except RuntimeError:
             return _retry(
@@ -119,7 +119,7 @@ def _default_hist_fn() -> HistFn:
                     start_date=start_date,
                     end_date=end_date,
                 ),
-                attempts=3,
+                attempts=4,
             )
 
     return fn
