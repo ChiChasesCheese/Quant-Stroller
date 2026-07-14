@@ -29,6 +29,7 @@
 | [52 周高点](high52w.md) | 买接近年内高点的 | ❌ 动量换皮,不胜普通动量 |
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact) |
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | ❌ 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
+| [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);小盘复检待 survivorship-free 全集 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
