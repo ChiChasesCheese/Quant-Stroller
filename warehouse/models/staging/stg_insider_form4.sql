@@ -5,8 +5,9 @@
 --    (singular 测试 assert_insider_acceptance_not_before_transaction 兜底;真实归档里有 19 行)。
 -- PIT 生死线:信号时刻 = filing_date(EDGAR 受理日),绝不用 transaction_date 对齐价格(lookahead)。
 -- 源是归档后的 raw parquet(scripts/form4_archive.py);--vars insider_form4_path 指向它
--- (测试里由 conftest 指向 fixtures 合成样本;所有 read_parquet var 必须一起给,见 conftest)。
-
+-- (测试里由 conftest 指向 fixtures 合成样本)。
+-- 未传 insider_form4_path 时本链整体禁用(仓库级门控模式,同 cot/edgar 链)——局部 dbt build 不因缺 var 编译失败。
+{{ config(enabled=var('insider_form4_path', '') != '') }}
 with raw as (
     select * from read_parquet('{{ var("insider_form4_path") }}')
 ),
