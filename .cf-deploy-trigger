@@ -11,3 +11,4 @@
 2026-07-13b: 用户要求发布——beads 票据化上线:文档站自动票据看板页(tickets.jsonl 渲染)+ backlog 模块页 [→bd] 清扫 + changelog(PR #219/#220)
 2026-07-13c: 用户要求发布——《Agent 自动接票开发》实操页上线(PR #221)
 2026-07-14: 用户要求发布——ADR-0004(ledger 事件日志不迁 RDBMS)/ADR-0005(scout 想法漏斗)上线 + Scout 洞见管线页加 triage 漏斗章节(raw idea 事件日志→agent 复审→bd 票/reject,含 GitHub MCP 桥接 cron-vs-交互实践)+ capabilities/getting-started 补三命令
+2026-07-14: 用户要求发布——外汇模型审计案例页(合成盘假象:真实主流对抛硬币、edge 全在不可交易合成盘)+ dataviz section 上线(PR #249)
