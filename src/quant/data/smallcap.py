@@ -80,8 +80,8 @@ def real_sessions(close: pd.DataFrame, *, min_coverage: float = 0.1) -> pd.Datet
     The raw union index across ~20k names picks up stray dates from a handful of malformed
     delisted parquets (weekend/holiday prints) where almost nothing trades. A single such date
     inside a rolling window NaNs the whole window for *every* name, so ADV / vol / return factors
-    silently collapse. Keep only dates whose cross-section coverage is at least ``min_coverage``×
-    the median — the junk dates (a handful of names) fall away, the real NYSE calendar remains."""
+    silently collapse. Keep only dates whose cross-section coverage is at least ``min_coverage``
+    times the median — the junk dates (a handful of names) fall away, the NYSE calendar remains."""
     per_day = close.notna().sum(axis=1)
     if per_day.empty:
         idx = close.index
