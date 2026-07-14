@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from quant.docsgov.refs import Finding
 
@@ -102,4 +102,4 @@ def get_type_window(config: dict[str, Any], path: str) -> int | None:
 def get_owner(config: dict[str, Any], path: str) -> str:
     """Return owner for a page, or 'unassigned'."""
     inv = config.get("inventory", {}).get("pages", {})
-    return inv.get(path, {}).get("owner", "unassigned")
+    return cast(str, inv.get(path, {}).get("owner", "unassigned"))

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import fnmatch
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from quant.docsgov.refs import Finding
 
@@ -23,7 +23,7 @@ def load_impact_rules(config_file: Path) -> list[dict[str, Any]]:
     import json
 
     data = json.loads(config_file.read_text())
-    return data.get("rules", [])
+    return cast(list[dict[str, Any]], data.get("rules", []))
 
 
 def check_impact(
@@ -55,9 +55,7 @@ def check_impact(
         severity = rule.get("severity", "warn")
 
         # Check if any changed file matches the pattern
-        matched_code = [
-            f for f in changed_files if fnmatch.fnmatch(f, pattern)
-        ]
+        matched_code = [f for f in changed_files if fnmatch.fnmatch(f, pattern)]
         if not matched_code:
             continue
 

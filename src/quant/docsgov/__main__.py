@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from quant.docsgov.freshness import (
     auto_touch_on_merge,
@@ -37,7 +37,7 @@ IMPACT_CONFIG = ROOT / "config/docsgov-impact.json"
 
 
 def _config() -> dict[str, Any]:
-    return json.loads(CONFIG.read_text())
+    return cast(dict[str, Any], json.loads(CONFIG.read_text()))
 
 
 def _report(
@@ -49,12 +49,10 @@ def _report(
     if use_json:
         out = {
             "hard": [
-                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail}
-                for f in hard
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail} for f in hard
             ],
             "soft": [
-                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail}
-                for f in soft
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail} for f in soft
             ],
             "summary": {
                 "hard_count": len(hard),
@@ -140,9 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     if not findings:
         if not args.use_json:
             print(f"docsgov {args.check}: clean")
-    elif not hard:
-        if not args.use_json:
-            print(f"docsgov {args.check}: {len(soft)} warning(s), no hard failures")
+    elif not hard and not args.use_json:
+        print(f"docsgov {args.check}: {len(soft)} warning(s), no hard failures")
     return 1 if hard else 0
 
 
