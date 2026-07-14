@@ -3,7 +3,7 @@
 Fixtures are committed as CSV (repo never commits parquet); the conftest rebuilds
 the parquet the raw layer actually uses, so read_parquet() stays production-faithful.
 The cn_price var is always required (the template chain); optional chains (cot,
-insider, edgar) are gated with ``config(enabled=var('<x>_path', '') != '')`` in their models
+insider, edgar, funding) are gated with ``config(enabled=var('<x>_path', '') != '')`` in their models
 — a missing var disables the chain instead of failing the parse — and this shared
 build supplies ALL of them so the coexistence of every chain is what gets tested.
 """
@@ -48,6 +48,10 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         edgar[col] = pd.to_datetime(edgar[col], utc=True)  # tz-aware UTC, like real records
     edgar_fixture = tmp_path / "edgar_fundamentals_sample.parquet"
     edgar.to_parquet(edgar_fixture, index=False)
+    funding_fixture = tmp_path / "crypto_funding_sample.parquet"
+    pd.read_csv(FIXTURES / "crypto_funding_sample.csv", parse_dates=["funding_time"]).to_parquet(
+        funding_fixture, index=False
+    )
 
     db = tmp_path / "warehouse.duckdb"
     env = {
@@ -67,7 +71,8 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
                 "--vars",
                 f"{{cn_price_path: {cn_fixture}, cot_path: {cot_fixture}, "
                 f"insider_form4_path: {insider_fixture}, "
-                f"edgar_fundamentals_path: {edgar_fixture}}}",
+                f"edgar_fundamentals_path: {edgar_fixture}, "
+                f"crypto_funding_path: {funding_fixture}}}",
             ]
         )
     finally:
@@ -84,4 +89,5 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         "cot": cot_fixture,
         "insider": insider_fixture,
         "edgar": edgar_fixture,
+        "funding": funding_fixture,
     }

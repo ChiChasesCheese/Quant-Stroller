@@ -31,6 +31,7 @@
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | ❌ 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
 | [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);小盘复检待 survivorship-free 全集 |
 | [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | ❌ REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
+| [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | ❌ 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
