@@ -52,6 +52,10 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     pd.read_csv(FIXTURES / "crypto_funding_sample.csv", parse_dates=["funding_time"]).to_parquet(
         funding_fixture, index=False
     )
+    si_fixture = tmp_path / "short_interest_sample.parquet"
+    pd.read_csv(FIXTURES / "short_interest_sample.csv").to_parquet(si_fixture, index=False)
+    sv_fixture = tmp_path / "short_volume_sample.parquet"
+    pd.read_csv(FIXTURES / "short_volume_sample.csv").to_parquet(sv_fixture, index=False)
 
     db = tmp_path / "warehouse.duckdb"
     env = {
@@ -72,7 +76,8 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
                 f"{{cn_price_path: {cn_fixture}, cot_path: {cot_fixture}, "
                 f"insider_form4_path: {insider_fixture}, "
                 f"edgar_fundamentals_path: {edgar_fixture}, "
-                f"crypto_funding_path: {funding_fixture}}}",
+                f"crypto_funding_path: {funding_fixture}, "
+                f"short_interest_path: {si_fixture}, short_volume_path: {sv_fixture}}}",
             ]
         )
     finally:
@@ -90,4 +95,6 @@ def warehouse_db(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         "insider": insider_fixture,
         "edgar": edgar_fixture,
         "funding": funding_fixture,
+        "short_interest": si_fixture,
+        "short_volume": sv_fixture,
     }

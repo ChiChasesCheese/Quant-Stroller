@@ -1,0 +1,40 @@
+# FINRA Reg SHO 日度 short volume(CNMS 流量)— 轨 B。
+# schema 为 loader 输出(quant.data.shortdata.finra.load_short_volume,schema-on-read);
+# 磁盘上是 vendor-verbatim pipe 分隔日度文本(raw 纪律)。
+id: us.short_volume
+source: finra
+stage: raw
+path: raw/finra/regsho/CNMSshvol{yyyymmdd}.txt
+grain: symbol x date
+
+schema:
+  date: datetime
+  symbol: object
+  short_volume: float          # 有小数(碎股)— 保留 float,勿取整
+  short_exempt_volume: float
+  total_volume: float
+  market: object               # 上报设施列表,如 "B,Q,N"
+
+coverage:
+  start: '2018-09-04'          # CDN 滚动保留窗的当前左缘(实测 2026-07-13;更早 403)
+  end: rolling
+cadence: daily
+freshness_sla_days: 5          # 当日盘后发布;>5 天缺新文件 = cron 前向归档断了
+adjustment: none
+timezone: naive                # 美东交易日历日期
+pit: true                      # 当日收盘后公示;信号 t 日取值、t+1 交易(引擎 shift 已保证)
+legality:
+  min_rows: 200
+
+provenance: >-
+  https://cdn.finra.org/equity/regsho/daily/CNMSshvol{yyyymmdd}.txt(免 key),
+  scripts/finra_archive.py 每日 cron 前向归档 + 保留窗内 backfill;保留窗外返回 403,
+  以 .unavailable 标记幂等跳过。CNMS = 全 NMS 合并(Nasdaq/NYSE/ADF 各设施亦有分文件,未归档)。
+owner: us-data
+notes: >-
+  误用方式一(概念混同):这是日度卖空成交**流量**(flow),≠ 半月频 short interest
+  **存量**(stock/未平仓空头)—— 两者相关但不可互推,流量不能累加成存量(平仓买回不在此
+  数据里)。误用方式二(水平值当信号):short volume 含做市商卖空,占比机械性偏高
+  (中位数 ~40-50%),横截面研究用相对值/z-score,别拿绝对水平当拥挤度。误用方式三
+  (回填幻觉):CDN 只保留滚动窗,历史左缘会持续右移 —— 必须每日前向归档,断档不可补。
+  License:FINRA 数据内部研究可用,禁止再分发 —— 归档目录保持 gitignored,勿 commit。
