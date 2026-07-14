@@ -26,7 +26,7 @@ advisory),本页只记**能力与基础设施**的演进。
   三 CLI:`quant scout-harvest` / `triage-queue` / `triage-apply`(Python 给动词,agent 给判断)。
   GitHub 靠交互式 MCP `search_repositories` 桥接(cron 空,详见页内表)。见
   [Scout 洞见管线](concepts/video-scout-pipeline.md)。
-- **changelog 治理硬闸 `quant.docsgov.changelog`(本 PR)**:改 `src/quant/**/*.py` 的 PR 必须在同 PR
+- **changelog 治理硬闸 `quant.docsgov.changelog`([#250](https://github.com/ChiChasesCheese/Quant-Stroller/pull/250))**:改 `src/quant/**/*.py` 的 PR 必须在同 PR
   更新本页、且新增条目须带 PR link + bullet,否则 `docsgov all` FAIL。把原 `narrative` 的 changelog
   软 advisory **升级成硬闸**(research-log 仍软 advisory)。新 `docsgov changelog` 子命令 + 接进 `all`。
 
