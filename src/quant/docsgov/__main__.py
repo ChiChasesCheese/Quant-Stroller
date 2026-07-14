@@ -1,12 +1,14 @@
 """CLI:``python -m quant.docsgov <check>``.
 
-- ``refs`` / ``freshness``:stdlib-only,轻量 CI job 可 ``PYTHONPATH=src python3`` 直跑;
-- ``ideas``:需要 pandas 读 ledger(CI 在 uv 环境的 quality job 里跑);
-- ``all``:三个硬闸(refs + ideas + freshness);freshness-warn 只打印不置红;
-- ``narrative --base <ref>``:advisory 报告(FLAG 首行,scripts/check_docs_sync.py shim 用);
-- ``touch <docs/页.md>``:review 过某现状页后刷新 last_reviewed。
+- ``refs`` / ``freshness`` / ``inventory`` / ``impact``: stdlib-only;
+- ``ideas``: 需要 pandas 读 ledger;
+- ``all``: 四个硬闸 + impact;freshness-warn 只打印不置红;
+- ``narrative --base <ref>``: advisory 报告;
+- ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
+- ``touch --all-reviewed``: 批量刷新所有已注册页;
+- ``auto-touch --base <ref>``: PR 合并后自动 touch 改动过的页面.
 
-退出码:硬 finding 存在 → 1;否则 0。
+退出码:硬 finding 存在 → 1;否则 0.
 """
 
 from __future__ import annotations
@@ -17,60 +19,130 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from quant.docsgov.freshness import check_freshness, touch_page
+from quant.docsgov.freshness import (
+    auto_touch_on_merge,
+    check_freshness,
+    touch_all_reviewed,
+    touch_page,
+)
 from quant.docsgov.ideas import check_ideas, collect_families
-from quant.docsgov.narrative import render
+from quant.docsgov.impact import check_impact
+from quant.docsgov.inventory import check_inventory
+from quant.docsgov.narrative import changed_files, render
 from quant.docsgov.refs import Finding, check_repo_refs
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / "config/docsgov.json"
+IMPACT_CONFIG = ROOT / "config/docsgov-impact.json"
 
 
 def _config() -> dict[str, Any]:
-    data: dict[str, Any] = json.loads(CONFIG.read_text())
-    return data
+    return json.loads(CONFIG.read_text())
 
 
-def _report(findings: list[Finding]) -> tuple[list[Finding], list[Finding]]:
+def _report(
+    findings: list[Finding], *, use_json: bool = False
+) -> tuple[list[Finding], list[Finding]]:
     hard = [f for f in findings if f.kind != "freshness-warn"]
     soft = [f for f in findings if f.kind == "freshness-warn"]
-    for f in soft:
-        print(f"WARN  [{f.kind}] {f.doc}: {f.detail}")
-    for f in hard:
-        print(f"FAIL  [{f.kind}] {f.doc} -> {f.target}: {f.detail}")
+
+    if use_json:
+        out = {
+            "hard": [
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail}
+                for f in hard
+            ],
+            "soft": [
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail}
+                for f in soft
+            ],
+            "summary": {
+                "hard_count": len(hard),
+                "soft_count": len(soft),
+                "total": len(findings),
+            },
+        }
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    else:
+        for f in soft:
+            print(f"WARN  [{f.kind}] {f.doc}: {f.detail}")
+        for f in hard:
+            print(f"FAIL  [{f.kind}] {f.doc} -> {f.target}: {f.detail}")
+
     return hard, soft
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="quant.docsgov", description=__doc__)
-    ap.add_argument("check", choices=["refs", "ideas", "freshness", "narrative", "all", "touch"])
+    ap.add_argument(
+        "check",
+        choices=[
+            "refs",
+            "ideas",
+            "freshness",
+            "inventory",
+            "impact",
+            "narrative",
+            "all",
+            "touch",
+            "auto-touch",
+        ],
+    )
     ap.add_argument("page", nargs="?", help="touch: the registered page to stamp")
-    ap.add_argument("--base", default="origin/main", help="narrative: diff base ref")
+    ap.add_argument("--base", default="origin/main", help="narrative/auto-touch: diff base ref")
+    ap.add_argument("--all-reviewed", action="store_true", help="touch: stamp all registered pages")
+    ap.add_argument("--json", dest="use_json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
     if args.check == "narrative":
         print(render(args.base))
         return 0
+
     if args.check == "touch":
+        if args.all_reviewed:
+            count = touch_all_reviewed(CONFIG, root=ROOT)
+            print(f"touched {count} pages -> today")
+            return 0
         if not args.page:
-            ap.error("touch requires a page path")
+            ap.error("touch requires a page path or --all-reviewed")
         touch_page(CONFIG, args.page)
         print(f"touched {args.page} -> today")
         return 0
 
+    if args.check == "auto-touch":
+        changed, _ = changed_files(args.base)
+        touched = auto_touch_on_merge(CONFIG, changed)
+        if touched:
+            print(f"auto-touched {len(touched)} pages:")
+            for p in touched:
+                print(f"  {p}")
+        else:
+            print("no freshness pages changed in this diff")
+        return 0
+
     cfg = _config()
     findings: list[Finding] = []
+
     if args.check in ("refs", "all"):
         findings += check_repo_refs(ROOT, cfg)
     if args.check in ("ideas", "all"):
         findings += check_ideas(ROOT, cfg, families=collect_families(ROOT / "research/ledger"))
+    if args.check in ("inventory", "all"):
+        findings += check_inventory(ROOT, cfg)
     if args.check in ("freshness", "all"):
         findings += check_freshness(ROOT, cfg)
-    hard, soft = _report(findings)
+    if args.check in ("impact", "all"):
+        changed, _ = changed_files(args.base) if args.check == "all" else ([], [])
+        pr_files = changed  # in `all` mode, check against same diff
+        findings += check_impact(ROOT, changed, pr_files=pr_files)
+
+    hard, soft = _report(findings, use_json=args.use_json)
     if not findings:
-        print(f"docsgov {args.check}: clean")
+        if not args.use_json:
+            print(f"docsgov {args.check}: clean")
     elif not hard:
-        print(f"docsgov {args.check}: {len(soft)} warning(s), no hard failures")
+        if not args.use_json:
+            print(f"docsgov {args.check}: {len(soft)} warning(s), no hard failures")
     return 1 if hard else 0
 
 

@@ -1,0 +1,80 @@
+{
+  "_comment": "code-change → doc-change 影响规则。pattern = git diff 路径 glob, docs = 应同步更新的页面, severity = warn(提醒) 或 fail(CI 红灯)。",
+  "rules": [
+    {
+      "pattern": "src/quant/data/health.py",
+      "docs": ["docs/concepts/why-backtests-lie.md", "docs/deep/data-governance.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/experiment/gates.py",
+      "docs": ["docs/concepts/multiple-testing.md", "docs/reference/experiment-framework.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/experiment/harness.py",
+      "docs": ["docs/reference/experiment-framework.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/experiment/stats.py",
+      "docs": ["docs/concepts/multiple-testing.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/portfolio/allocation.py",
+      "docs": ["docs/concepts/risk-parity-and-all-weather.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/portfolio/construction.py",
+      "docs": ["docs/concepts/risk-parity-and-all-weather.md", "docs/deep/strategy-styles.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/data/sentiment/",
+      "docs": ["docs/concepts/market-sentiment-factors.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/data/crossasset.py",
+      "docs": ["docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/data/funding.py",
+      "docs": ["docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/backtest/engine.py",
+      "docs": ["docs/architecture/data-flow.md", "docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/backtest/nautilus_engine.py",
+      "docs": ["docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/backtest/book_engine.py",
+      "docs": ["docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/web/",
+      "docs": ["docs/getting-started.md", "docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/cli.py",
+      "docs": ["docs/getting-started.md", "docs/reference/capabilities.md"],
+      "severity": "warn"
+    },
+    {
+      "pattern": "src/quant/docsgov/",
+      "docs": ["docs/for-agents.md"],
+      "severity": "warn"
+    }
+  ]
+}
