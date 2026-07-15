@@ -99,6 +99,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | **基本面 composite**(ROE/quality/value) | CN | bug 修后干净数据全 REJECT(0.06/−0.00) |
 | US 横截面价量 | US | IC≈0,从未有过 |
 | 国际个股横截面(UK/DE/HK/KR) | 非美股 | 动量/低波 8 个全 REJECT、多为负(发达市场动量净成本后转负=拥挤);死亡地图扩到非美 |
+| Alpha-Jungle 论文种子(LLM+MCTS 挖出的 6 条,AAAI2026 arXiv:2505.11122) | US(换 regime) | 论文在 CSI300/1000 报 rankIC~0.05;6 条种子(vwap 错位/价量动量/相对量…)搬到美股大盘全 REJECT、\|rankIC\|≈0(±0.005)、best Sharpe +0.01 → CN 中小盘挖的 alpha 不迁移到美股大盘(预期内,off-fornax 读不到 A 股面板)。部署的是**评估器+算子 DSL**(`quant.alpha.alpha_jungle`,任意 LLM 公式字符串→因子面板→门禁),生成器(MCTS/LLM)留 backlog。脚本 `research/alpha_jungle_e2e.py`,ledger `aj_*` |
 | pairs / 协整(数十个变体) | US/FX | 多为单标的/低容量/未过衰减,研究痕迹 |
 | tsmom / turn-of-month(数十个) | US/FX | 同上,零散未 confirmed |
 | KAMA 效率比趋势 | US | 不如固定 MA200(0.46 vs 0.89),掺进去稀释书=更差的第 17 个 TSMOM |

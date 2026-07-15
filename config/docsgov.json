@@ -22,6 +22,12 @@
  },
  "ideas": {
   "pages": {
+   "aj_vwap_disloc": "docs/ideas/alpha-jungle-llm-mcts.md",
+   "aj_pv_mom_skew": "docs/ideas/alpha-jungle-llm-mcts.md",
+   "aj_pv_mom_norm": "docs/ideas/alpha-jungle-llm-mcts.md",
+   "aj_ret_relvol": "docs/ideas/alpha-jungle-llm-mcts.md",
+   "aj_vwapvol_relvol": "docs/ideas/alpha-jungle-llm-mcts.md",
+   "aj_vwapgap_z": "docs/ideas/alpha-jungle-llm-mcts.md",
    "bab": "docs/ideas/betting-against-beta.md",
    "bb_reversion_gated": null,
    "bond_carry": null,
@@ -513,6 +519,10 @@
    {
     "path": "docs/deep/forex-model-audit.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/ideas/alpha-jungle-llm-mcts.md",
+    "last_reviewed": "2026-07-15"
    }
   ]
  },
@@ -767,6 +777,10 @@
     "type": "guide"
    },
    "docs/ideas/betting-against-beta.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/alpha-jungle-llm-mcts.md": {
     "owner": "research",
     "type": "idea"
    },

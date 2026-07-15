@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-15 · Alpha-Jungle 算子 DSL:LLM 公式因子评估器（AAAI2026）
+
+**新增**
+
+- `quant.alpha.alpha_jungle`——AAAI2026 论文 *Navigating the Alpha Jungle*（[arXiv:2505.11122](https://arxiv.org/abs/2505.11122)）的**评估器**半边：`evaluate(formula, panels)` 把 LLM 吐的公式字符串经 AST 安全闸（白名单算子 + 声明字段 + `+-*/`,禁属性/下标/语句,前视不可表达）算成因子面板,复用 `quant.alpha.operators` 算子基座。附论文六条 "Effective Alpha Repository" 种子公式 `ALPHA_JUNGLE_SEEDS` 与 `with_vwap` 典型价代理。为什么重要:任意 LLM/人产出的公式字符串现在能安全、因果地进 `panel_signal → run_experiment` 门禁。细节见[思路页](ideas/alpha-jungle-llm-mcts.md)、PR #251。
+
+**结论(研究,仅索引;数字见[研究总账](research-log.md))**
+
+- 六条种子在 74 只美股大盘上全 REJECT、|rankIC|≈0(论文在 CSI1000 报 ~0.05)——CN 中小盘挖的 alpha 不迁移到美股大盘(off-fornax 读不到 A 股面板)。脚本 `research/alpha_jungle_e2e.py`,ledger `aj_*`。
+
 ## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
 
 **新增**
