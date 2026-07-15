@@ -1,0 +1,189 @@
+"""Run the Alpha-Jungle miner, then make it face our gate.
+
+The paper (arXiv:2505.11122) mines formulas with an LLM+MCTS loop and reports the best ones.
+This script runs that framework (``quant.alpha.jungle.mine``) and then does the thing the
+paper does not: **charges the search for its own multiple testing**.
+
+That accounting is the whole point. If the miner evaluates 200 formulas and we gate the best
+5, ``n_trials=200`` — the Deflated Sharpe pays for every formula the search looked at, not
+just the survivors. A miner is a machine for generating multiple-testing bias; a search score
+is not a verdict. Jungle proposes; the gates dispose.
+
+Three arms, so the paper's claims are testable rather than taken on faith:
+
+* ``--proposer mutation``  the non-LLM baseline (free, deterministic, offline)
+* ``--proposer claude``    the paper's method (needs ANTHROPIC_API_KEY; ~cents per run
+                           thanks to the cached system prefix)
+* ``--no-fsa``             the paper's own ablation — does Frequent Subtree Avoidance
+                           actually find more effective alphas per generation?
+
+    # fornax (CN = the paper's own market):
+    scripts/fornax 'python research/alpha_jungle_mine_e2e.py cn --iterations 200'
+    scripts/fornax 'python research/alpha_jungle_mine_e2e.py cn --no-fsa --iterations 200'
+    scripts/fornax 'python research/alpha_jungle_mine_e2e.py cn --proposer claude --iterations 60'
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from quant.alpha.jungle import (
+    ClaudeProposer,
+    MutationProposer,
+    evaluate,
+    frequent_subtrees,
+    mine,
+)
+from quant.alpha.jungle.score import score_alpha
+from quant.core.market_structure import MarketStructure
+from quant.experiment.harness import run_experiment
+from quant.experiment.vault_gate import panel_signal
+
+LEDGER = Path(__file__).resolve().parent / "ledger"
+HOLDING = 21
+
+
+def load_panels(market: str, universe: str) -> dict[str, pd.DataFrame]:
+    if market == "cn":
+        from quant.data.cn_ashare import cn_ohlcv_panels
+
+        return cn_ohlcv_panels(universe)
+    from research.alpha_jungle_e2e import load_us_bundle  # reuse the offline US path
+
+    return load_us_bundle()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("market", nargs="?", default="cn", choices=["cn", "us"])
+    ap.add_argument("--universe", default="hs300+zz1000", help="CN index basket")
+    ap.add_argument("--proposer", default="mutation", choices=["mutation", "claude"])
+    ap.add_argument("--iterations", type=int, default=200, help="search count (paper: 1000-3000)")
+    ap.add_argument("--no-fsa", action="store_true", help="ablate Frequent Subtree Avoidance")
+    ap.add_argument("--gate-top", type=int, default=5, help="how many survivors to gate")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--json-out", type=Path, default=None)
+    args = ap.parse_args()
+
+    panels = load_panels(args.market, args.universe)
+    close = panels["close"]
+    fwd = close.pct_change(HOLDING, fill_method=None).shift(-HOLDING)
+    label = f"CN {args.universe}" if args.market == "cn" else "US large-cap (offline)"
+    print(
+        f"[data] {label}: {close.shape[1]} names x {close.shape[0]} sessions "
+        f"({close.index.min().date()} -> {close.index.max().date()})"
+    )
+
+    proposer = ClaudeProposer() if args.proposer == "claude" else MutationProposer(seed=args.seed)
+    fsa_top_k = 0 if args.no_fsa else 5
+    print(
+        f"[search] proposer={args.proposer} iterations={args.iterations} "
+        f"FSA={'off' if args.no_fsa else 'on'} seed={args.seed}\n"
+    )
+
+    zoo = mine(
+        panels,
+        fwd,
+        proposer=proposer,
+        iterations=args.iterations,
+        fsa_top_k=fsa_top_k,
+        seed=args.seed,
+    )
+
+    print(f"[zoo] {len(zoo)} effective alphas out of {args.iterations} evaluated")
+    if not len(zoo):
+        print("nothing cleared the effectiveness floor — an honest empty result.")
+        return
+
+    motifs = frequent_subtrees(zoo.formulas(), top_k=5)
+    print(f"[fsa] most frequent motifs in the zoo: {motifs or '(none)'}\n")
+
+    print("top mined alphas by search score:")
+    for e in zoo.top(10):
+        s = score_alpha(evaluate(e.formula, panels), fwd)
+        print(
+            f"  eff={e.effectiveness:.3f} turn={s.turnover:.2f} stab={s.stability:.2f}  {e.formula}"
+        )
+
+    # ------------------------------------------------------------------ the gate
+    # n_trials is the WHOLE search, not the survivors. A miner manufactures multiple-testing
+    # bias; DSR is what charges for it. This is the accounting the paper never does.
+    n_trials = args.iterations
+    long_short = args.market != "cn"  # A-shares: no single-stock short
+    construct = (
+        MarketStructure.from_market("cn.stock").as_construct() if args.market == "cn" else None
+    )
+    tag = f"{args.proposer}{'_nofsa' if args.no_fsa else ''}"
+    print(
+        f"\ngating the top {args.gate_top} through run_experiment "
+        f"(n_trials={n_trials} — the whole search pays):"
+    )
+    print(f"{'alpha':>5} {'verdict':8s} {'sharpe':>7s} {'rankIC':>8s}  formula")
+    print("-" * 100)
+
+    results = []
+    for i, entry in enumerate(zoo.top(args.gate_top)):
+        factor = evaluate(entry.formula, panels)
+        ic = float(factor.rank(axis=1).corrwith(fwd.rank(axis=1), axis=1).mean())
+        # Rank-IC sign is the direction to trade: the miner scores |IC| because a model can
+        # learn the sign, but a directional book must pick one. Long the high scores when IC
+        # is positive, invert when it is not.
+        signed = factor if ic >= 0 else -factor
+        res = run_experiment(
+            panel_signal(signed, frac=0.2, long_short=long_short),
+            {"close": close},
+            family=f"ajmine_{tag}",
+            lookback=HOLDING,
+            holding=HOLDING,
+            n_trials=n_trials,
+            ledger_root=LEDGER,
+            market=f"{args.market}.stock",
+            construct=construct,
+            exp_id=f"ajmine_{tag}_{args.market}_{i}",
+            use_ledger_trials=False,
+            stack="alpha",
+        )
+        results.append(
+            {
+                "formula": entry.formula,
+                "verdict": res.verdict,
+                "sharpe": float(res.sharpe),
+                "rank_ic": ic,
+                "effectiveness": entry.effectiveness,
+            }
+        )
+        print(f"{i:>5} {res.verdict:8s} {res.sharpe:>+7.2f} {ic:>+8.4f}  {entry.formula}")
+    print("-" * 100)
+
+    best = max(results, key=lambda r: r["sharpe"])
+    print(
+        f"\nbest: {best['verdict']} sharpe={best['sharpe']:+.2f} rankIC={best['rank_ic']:+.4f}\n"
+        f"  {best['formula']}\n"
+        f"Verdicts are deflated for all {n_trials} formulas the search evaluated — a REJECT\n"
+        "here means the edge did not survive paying for its own search."
+    )
+
+    if args.json_out:
+        args.json_out.write_text(
+            json.dumps(
+                {
+                    "market": args.market,
+                    "proposer": args.proposer,
+                    "fsa": not args.no_fsa,
+                    "iterations": args.iterations,
+                    "zoo_size": len(zoo),
+                    "motifs": motifs,
+                    "gated": results,
+                },
+                indent=2,
+            )
+        )
+        print(f"\nwrote {args.json_out}")
+
+
+if __name__ == "__main__":
+    main()
