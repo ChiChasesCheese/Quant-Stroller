@@ -54,7 +54,7 @@ from quant.alpha.jungle.proposer import (
     Proposer,
     RefineRequest,
 )
-from quant.alpha.jungle.score import AlphaScore, score_alpha
+from quant.alpha.jungle.score import AlphaScore, rank_for_diversity, score_alpha
 from quant.alpha.jungle.zoo import AlphaEntry, AlphaZoo
 
 __all__ = [
@@ -75,6 +75,7 @@ __all__ = [
     "forbidden_subtrees",
     "frequent_subtrees",
     "mine",
+    "rank_for_diversity",
     "score_alpha",
     "seed_factor",
     "select_dimension",

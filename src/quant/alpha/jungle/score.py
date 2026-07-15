@@ -24,22 +24,25 @@ import pandas as pd
 Panel: TypeAlias = pd.DataFrame
 
 
-def _rank_ic(factor: Panel, fwd: Panel) -> pd.Series:
-    """Per-date cross-sectional Spearman IC between the factor and the forward return."""
-    f = factor.rank(axis=1)
-    r = fwd.rank(axis=1)
-    return f.corrwith(r, axis=1)
+def rank_for_diversity(panel: Panel) -> np.ndarray:
+    """Cross-sectionally rank ``panel`` and flatten it — the input diversity actually needs.
+
+    Ranking is the expensive step on a real panel (3307 names x 5138 days = 17M cells), and
+    the search compares every candidate against the *same* zoo members on every iteration.
+    Exposing the ranked form lets the caller rank each zoo member once and reuse it, instead
+    of paying O(zoo_size) full-panel ranks per iteration.
+    """
+    return np.asarray(panel.rank(axis=1).to_numpy().ravel(), dtype=float)
 
 
-def _pairwise_corr(a: Panel, b: Panel) -> float:
-    """|Spearman correlation| between two factor panels, pooled over all (date, name) cells."""
-    x = a.rank(axis=1).to_numpy().ravel()
-    y = b.reindex(index=a.index, columns=a.columns).rank(axis=1).to_numpy().ravel()
+def _corr_ranked(x: np.ndarray, y: np.ndarray) -> float:
+    """|correlation| between two already-ranked, flattened panels (i.e. Spearman)."""
+    if x.shape != y.shape:
+        return 0.0
     ok = np.isfinite(x) & np.isfinite(y)
     if ok.sum() < 3:
         return 0.0
-    sx, sy = x[ok].std(), y[ok].std()
-    if sx == 0 or sy == 0:
+    if x[ok].std() == 0 or y[ok].std() == 0:
         return 0.0
     return float(abs(np.corrcoef(x[ok], y[ok])[0, 1]))
 
@@ -84,9 +87,14 @@ class AlphaScore:
         return float(sum(_WEIGHTS[k] * v for k, v in self.as_dict().items()))
 
 
-def _turnover_score(factor: Panel) -> float:
-    """1 - mean |Δ cross-sectional percentile| per day, so static=1 and reshuffling=~0."""
-    pct = factor.rank(axis=1, pct=True)
+def _turnover_score(factor_ranked: Panel) -> float:
+    """1 - mean |Δ cross-sectional percentile| per day, so static=1 and reshuffling=~0.
+
+    Takes the already-ranked panel (ranks -> percentiles by dividing by the day's name count)
+    so the caller pays for one rank, not two.
+    """
+    n = factor_ranked.notna().sum(axis=1).replace(0, np.nan)
+    pct = factor_ranked.div(n, axis=0)
     churn = pct.diff().abs().mean(axis=1).mean()
     if not np.isfinite(churn):
         return 0.0
@@ -132,13 +140,26 @@ def score_alpha(
     fwd: Panel,
     *,
     zoo_factors: Sequence[Panel] = (),
+    zoo_ranked: Sequence[np.ndarray] = (),
+    fwd_ranked: Panel | None = None,
 ) -> AlphaScore:
     """Score ``factor`` against forward returns ``fwd`` on the paper's five dimensions.
 
-    ``zoo_factors`` are the factor panels already accepted into the repository; diversity is
-    measured against the *most* correlated of them.
+    Diversity is measured against the *most* correlated alpha already in the repository.
+    Supply those either as panels (``zoo_factors``, convenient) or pre-ranked via
+    :func:`rank_for_diversity` (``zoo_ranked``, what the search uses — it holds the same zoo
+    across iterations, so ranking each member once instead of once per candidate is the
+    difference between a 20-minute mine and a 28-hour one).
+
+    ``fwd_ranked`` is the same trick for the forward returns: they are identical across every
+    candidate in a search, so the caller can rank them once.
     """
-    ic = _rank_ic(factor, fwd).dropna()
+    # Rank the candidate ONCE and reuse it for IC, turnover, and diversity. Ranking is the
+    # expensive op; doing it per zoo member is what makes a real-panel search intractable.
+    factor_ranked = factor.rank(axis=1)
+
+    fwd_r = fwd.rank(axis=1) if fwd_ranked is None else fwd_ranked
+    ic = factor_ranked.corrwith(fwd_r, axis=1).dropna()
     # ABSOLUTE IC: the sign is learnable downstream (the paper's own IC table is for a
     # LightGBM/MLP trained ON the alphas, not for trading each raw formula directionally).
     raw_ic = float(np.abs(ic.mean())) if len(ic) else 0.0
@@ -147,13 +168,15 @@ def score_alpha(
     # Diversity against the CLOSEST zoo member (not the mean): a single redundant twin makes
     # the candidate redundant no matter how many unrelated alphas we already hold. |corr|
     # because -f carries the same information as f.
-    worst = max((_pairwise_corr(factor, z) for z in zoo_factors), default=0.0)
+    x = np.asarray(factor_ranked.to_numpy().ravel(), dtype=float)
+    others = list(zoo_ranked) + [rank_for_diversity(z) for z in zoo_factors]
+    worst = max((_corr_ranked(x, y) for y in others), default=0.0)
     diversity = float(np.clip(1.0 - worst, 0.0, 1.0))
 
     return AlphaScore(
         effectiveness=effectiveness,
         diversity=diversity,
-        turnover=_turnover_score(factor),
+        turnover=_turnover_score(factor_ranked),
         stability=_stability_score(ic),
         overfitting_risk=_overfitting_score(ic),
     )

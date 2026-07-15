@@ -97,6 +97,46 @@ def test_diversity_uses_the_most_correlated_zoo_member_not_the_average() -> None
     assert s.diversity < 0.05
 
 
+def test_diversity_ranks_the_candidate_once_regardless_of_zoo_size() -> None:
+    """Ranking is the expensive operation on a real panel (3307 names x 5138 days = 17M
+    cells, ~seconds each). Re-ranking the candidate once per zoo member turns one search
+    iteration into O(zoo_size) full-panel ranks — the difference between a 20-minute mine and
+    a 28-hour one. The candidate must be ranked once, no matter how big the zoo is.
+    """
+    factor, fwd = _random_pair(seed=1)
+    zoo = [_random_pair(seed=s)[0] for s in range(20, 30)]
+
+    calls = {"n": 0}
+    original = pd.DataFrame.rank
+
+    def counting_rank(self, *a, **kw):
+        calls["n"] += 1
+        return original(self, *a, **kw)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pd.DataFrame, "rank", counting_rank)
+        score_alpha(factor, fwd, zoo_factors=zoo)
+
+    # Ranks needed: candidate (1, reused for IC/turnover/diversity), fwd (1), and each zoo
+    # member once (10). A per-member re-rank of the candidate would add 10 more.
+    assert calls["n"] <= 1 + 1 + len(zoo), (
+        f"{calls['n']} rank() calls for a {len(zoo)}-alpha zoo — the candidate is being "
+        "re-ranked per zoo member"
+    )
+
+
+def test_diversity_accepts_precomputed_zoo_ranks() -> None:
+    """The search holds the same zoo panels across every iteration, so it can rank them once
+    and reuse them. Same answer, without the per-iteration re-rank."""
+    from quant.alpha.jungle.score import rank_for_diversity
+
+    factor, fwd = _random_pair(seed=1)
+    other, _ = _random_pair(seed=99)
+    from_panels = score_alpha(factor, fwd, zoo_factors=[other]).diversity
+    from_ranks = score_alpha(factor, fwd, zoo_ranked=[rank_for_diversity(other)]).diversity
+    assert from_ranks == pytest.approx(from_panels)
+
+
 # ----------------------------------------------------------------------- turnover
 def test_turnover_scores_one_for_a_perfectly_static_factor() -> None:
     """A factor whose cross-sectional ranking never moves costs nothing to hold."""

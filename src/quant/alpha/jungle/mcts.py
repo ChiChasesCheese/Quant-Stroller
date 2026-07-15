@@ -32,7 +32,7 @@ import pandas as pd
 
 from quant.alpha.jungle.dsl import evaluate, with_vwap
 from quant.alpha.jungle.fsa import forbidden_subtrees
-from quant.alpha.jungle.score import AlphaScore, score_alpha
+from quant.alpha.jungle.score import AlphaScore, rank_for_diversity, score_alpha
 from quant.alpha.jungle.zoo import AlphaZoo
 
 if TYPE_CHECKING:
@@ -149,8 +149,12 @@ def mine(
     rng = np.random.default_rng(seed)
     zoo = AlphaZoo(capacity=capacity)
     root = Node(formula="")
-    # Factor panels for zoo members, kept for the diversity dimension.
-    zoo_factors: dict[str, pd.DataFrame] = {}
+    # Zoo members in their RANKED form, for the diversity dimension. Ranked once on admission
+    # and reused for every later candidate — on a real panel (17M cells) re-ranking the zoo
+    # each iteration is what turns a 20-minute mine into a 28-hour one.
+    zoo_ranked: dict[str, np.ndarray] = {}
+    # fwd never changes across the search — rank it once.
+    fwd_ranked = fwd.rank(axis=1)
 
     for _ in range(iterations):
         node = _select(root, max_children=max_children)
@@ -174,17 +178,19 @@ def mine(
         except Exception:
             continue
 
-        score = score_alpha(factor, fwd, zoo_factors=list(zoo_factors.values()))
+        score = score_alpha(
+            factor, fwd, zoo_ranked=list(zoo_ranked.values()), fwd_ranked=fwd_ranked
+        )
         child = Node(formula=formula, parent=node, score=score)
         node.children.append(child)
         child.backprop(score.overall())
 
         if score.effectiveness >= min_effectiveness:
             if zoo.add(formula, effectiveness=score.effectiveness) is not None:
-                zoo_factors[formula] = factor
+                zoo_ranked[formula] = rank_for_diversity(factor)
             # A capacity eviction can drop any member, not just the newcomer — keep the
-            # diversity panels in step with what the zoo actually holds.
-            for gone in [f for f in zoo_factors if f not in set(zoo.formulas())]:
-                del zoo_factors[gone]
+            # diversity cache in step with what the zoo actually holds.
+            for gone in [f for f in zoo_ranked if f not in set(zoo.formulas())]:
+                del zoo_ranked[gone]
 
     return zoo
