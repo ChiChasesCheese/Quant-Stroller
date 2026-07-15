@@ -49,9 +49,12 @@ from quant.alpha.jungle.fsa import (
 )
 from quant.alpha.jungle.mcts import Node, mine, select_dimension
 from quant.alpha.jungle.proposer import (
+    PROVIDERS,
     ClaudeProposer,
     MutationProposer,
+    OpenAICompatProposer,
     Proposer,
+    Provider,
     RefineRequest,
 )
 from quant.alpha.jungle.score import AlphaScore, rank_for_diversity, score_alpha
@@ -61,6 +64,7 @@ __all__ = [
     "ALPHA_JUNGLE_SEEDS",
     "DATA_FIELDS",
     "OPERATORS",
+    "PROVIDERS",
     "AlphaEntry",
     "AlphaJungleError",
     "AlphaScore",
@@ -68,7 +72,9 @@ __all__ = [
     "ClaudeProposer",
     "MutationProposer",
     "Node",
+    "OpenAICompatProposer",
     "Proposer",
+    "Provider",
     "RefineRequest",
     "abstract_subtrees",
     "evaluate",

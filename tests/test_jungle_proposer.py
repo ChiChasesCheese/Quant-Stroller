@@ -22,6 +22,7 @@ from quant.alpha.jungle.fsa import violates
 from quant.alpha.jungle.proposer import (
     ClaudeProposer,
     MutationProposer,
+    OpenAICompatProposer,
     RefineRequest,
 )
 from quant.alpha.jungle.score import AlphaScore
@@ -169,3 +170,61 @@ def test_claude_proposer_uses_opus_by_default() -> None:
     client = _mock_client()
     ClaudeProposer(client=client).propose(_request())
     assert client.messages.create.call_args.kwargs["model"] == "claude-opus-4-8"
+
+
+# ------------------------------------------------- OpenAICompatProposer (free/cheap)
+def _mock_oai(formula: str = "Corr(close, volume, 10)") -> MagicMock:
+    client = MagicMock()
+    msg = MagicMock()
+    msg.content = f'{{"hypothesis": "volume confirms price", "formula": "{formula}"}}'
+    client.chat.completions.create.return_value = MagicMock(choices=[MagicMock(message=msg)])
+    return client
+
+
+def test_openai_compat_proposer_returns_the_formula() -> None:
+    p = OpenAICompatProposer(client=_mock_oai("Corr(close, volume, 10)"), model="x")
+    assert p.propose(_request()) == "Corr(close, volume, 10)"
+
+
+def test_openai_compat_proposer_sends_the_shared_system_prompt() -> None:
+    """The DSL contract is the same whoever generates — one system prompt, not two."""
+    client = _mock_oai()
+    OpenAICompatProposer(client=client, model="x").propose(_request())
+    messages = client.chat.completions.create.call_args.kwargs["messages"]
+    assert messages[0]["role"] == "system"
+    assert "OPERATORS" in messages[0]["content"]
+
+
+def test_openai_compat_proposer_targets_the_weak_dimension_and_forbidden_motifs() -> None:
+    client = _mock_oai()
+    OpenAICompatProposer(client=client, model="x").propose(
+        _request(dimension="stability", forbidden=frozenset({"Ma(close,t)"}))
+    )
+    user = str(client.chat.completions.create.call_args.kwargs["messages"][1])
+    assert "stability" in user
+    assert "Ma(close,t)" in user
+
+
+def test_openai_compat_proposer_validates_through_the_same_dsl_allowlist() -> None:
+    """A cheaper model hallucinates more, not less — the allowlist is why that's survivable."""
+    p = OpenAICompatProposer(client=_mock_oai("__import__('os').system('rm -rf /')"), model="x")
+    with pytest.raises(ValueError, match=r"unknown|refused|not a valid"):
+        p.propose(_request())
+
+
+def test_openai_compat_proposer_tolerates_a_model_that_wraps_json_in_prose() -> None:
+    """Free models routinely ignore response_format and emit ```json fences."""
+    client = _mock_oai()
+    client.chat.completions.create.return_value.choices[
+        0
+    ].message.content = (
+        'Sure! Here you go:\n```json\n{"hypothesis": "h", "formula": "Ma(close, 5)"}\n```'
+    )
+    assert OpenAICompatProposer(client=client, model="x").propose(_request()) == "Ma(close, 5)"
+
+
+def test_openrouter_preset_resolves_base_url() -> None:
+    from quant.alpha.jungle.proposer import PROVIDERS
+
+    assert PROVIDERS["openrouter"].base_url == "https://openrouter.ai/api/v1"
+    assert PROVIDERS["openrouter"].env_key == "OPENROUTER_API_KEY"

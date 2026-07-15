@@ -34,6 +34,7 @@ import pandas as pd
 from quant.alpha.jungle import (
     ClaudeProposer,
     MutationProposer,
+    OpenAICompatProposer,
     evaluate,
     frequent_subtrees,
     mine,
@@ -61,7 +62,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("market", nargs="?", default="cn", choices=["cn", "us"])
     ap.add_argument("--universe", default="hs300+zz1000", help="CN index basket")
-    ap.add_argument("--proposer", default="mutation", choices=["mutation", "claude"])
+    ap.add_argument(
+        "--proposer",
+        default="mutation",
+        choices=["mutation", "claude", "openrouter", "deepseek", "moonshot", "ollama"],
+        help="mutation = free offline baseline; the rest are LLM proposers. The paper's own "
+        "Figure 6 rates Gemini-2.0-flash-lite (openrouter, free) ABOVE GPT-4.1 at 1/10 the cost.",
+    )
+    ap.add_argument("--model", default=None, help="override the provider's suggested model")
     ap.add_argument("--iterations", type=int, default=200, help="search count (paper: 1000-3000)")
     ap.add_argument("--no-fsa", action="store_true", help="ablate Frequent Subtree Avoidance")
     ap.add_argument("--gate-top", type=int, default=5, help="how many survivors to gate")
@@ -78,7 +86,12 @@ def main() -> None:
         f"({close.index.min().date()} -> {close.index.max().date()})"
     )
 
-    proposer = ClaudeProposer() if args.proposer == "claude" else MutationProposer(seed=args.seed)
+    if args.proposer == "mutation":
+        proposer = MutationProposer(seed=args.seed)
+    elif args.proposer == "claude":
+        proposer = ClaudeProposer() if args.model is None else ClaudeProposer(model=args.model)
+    else:
+        proposer = OpenAICompatProposer(provider=args.proposer, model=args.model)
     fsa_top_k = 0 if args.no_fsa else 5
     print(
         f"[search] proposer={args.proposer} iterations={args.iterations} "

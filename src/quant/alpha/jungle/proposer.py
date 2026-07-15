@@ -2,12 +2,20 @@
 
 This is the module the paper spends its money on (GPT-4.1 at \\$7-\\$74 per search run), and
 therefore the one that must never be *required* to run the search. :class:`Proposer` is a
-protocol with two implementations:
+protocol with three implementations:
 
 * :class:`MutationProposer` — deterministic, offline, free. Mutates the parent formula by
   structural edits. It makes the entire MCTS loop testable and runnable with no API key, and
   doubles as the paper's non-LLM baseline (its "GP"-style comparison).
-* :class:`ClaudeProposer` — the real thing. One schema-constrained call per proposal.
+* :class:`ClaudeProposer` — Claude via the Anthropic SDK.
+* :class:`OpenAICompatProposer` — any OpenAI-compatible endpoint (OpenRouter's free tiers,
+  DeepSeek, Moonshot/Kimi, a local Ollama).
+
+The last two are siblings, not a shim over each other: each speaks its own vendor's SDK, and
+what they share is the system prompt, the prompt builder, and the DSL allowlist. Having two
+real providers is what makes this a seam rather than a hypothetical one — and the choice is
+not academic: the paper's Figure 6 puts Gemini-2.0-flash-lite at the BEST IR (1.27) for \\$7.5
+against GPT-4.1's 1.23 for \\$74.4, so a cheap model is the paper's own recommendation.
 
 Both honour Frequent Subtree Avoidance: a proposal that reuses a forbidden motif is rejected
 and retried, so the constraint (paper eq. 12) is enforced at the generator, not merely
@@ -27,8 +35,11 @@ Three details of :class:`ClaudeProposer` are load-bearing and pinned by tests:
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import random
+import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -259,11 +270,135 @@ def _build_prompt(request: RefineRequest) -> str:
 
 def _extract_formula(response: Any) -> str:
     text = next((b.text for b in response.content if getattr(b, "type", None) == "text"), "")
+    return _formula_from_json(text)
+
+
+def _formula_from_json(text: str) -> str:
+    """Pull ``formula`` out of a JSON payload, tolerating a model that wraps it in prose.
+
+    Schema-constrained models return bare JSON. Cheap/free models routinely ignore
+    ``response_format`` and answer with "Sure! ```json {...} ```", so salvage the first
+    JSON object rather than throwing away an otherwise-good proposal.
+    """
+    payload: Any = None
     try:
         payload = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"model did not return JSON: {text!r}") from exc
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, re.DOTALL)
+        if match:
+            with contextlib.suppress(json.JSONDecodeError):
+                payload = json.loads(match.group(0))
+    if not isinstance(payload, dict):
+        raise ValueError(f"model did not return JSON: {text!r}")
     formula = payload.get("formula", "")
     if not isinstance(formula, str) or not formula.strip():
         raise ValueError(f"model returned no formula: {payload!r}")
     return formula.strip()
+
+
+# ------------------------------------------------ OpenAI-compatible proposer (cheap/free)
+@dataclass(frozen=True)
+class Provider:
+    """An OpenAI-compatible endpoint: where it lives and which env var holds its key."""
+
+    base_url: str
+    env_key: str
+    suggested_model: str
+
+
+# Presets for the endpoints worth pointing this at. OpenRouter is the useful default: it
+# fronts genuinely free tiers, so the paper's LLM arm can run at zero cost.
+PROVIDERS: dict[str, Provider] = {
+    "openrouter": Provider(
+        base_url="https://openrouter.ai/api/v1",
+        env_key="OPENROUTER_API_KEY",
+        # Free tier. The paper's Figure 6 found Gemini-2.0-flash-lite scored the BEST IR
+        # (1.27) at $7.5 vs GPT-4.1's 1.23 at $74.4 — cheap is not a compromise here.
+        suggested_model="google/gemini-2.0-flash-exp:free",
+    ),
+    "deepseek": Provider(
+        base_url="https://api.deepseek.com",
+        env_key="DEEPSEEK_API_KEY",
+        suggested_model="deepseek-chat",  # the paper's Deepseek-v3 arm: IR 1.15 @ $22
+    ),
+    "moonshot": Provider(  # Kimi
+        base_url="https://api.moonshot.cn/v1",
+        env_key="MOONSHOT_API_KEY",
+        suggested_model="moonshot-v1-8k",
+    ),
+    "ollama": Provider(  # fully local, no key, no bill
+        base_url="http://localhost:11434/v1",
+        env_key="OLLAMA_API_KEY",
+        suggested_model="qwen2.5:14b",
+    ),
+}
+
+
+class OpenAICompatProposer:
+    """Propose formulas via any OpenAI-compatible chat endpoint — OpenRouter, DeepSeek,
+    Moonshot (Kimi), or a local Ollama.
+
+    This exists because the paper's own cost analysis says it should. Figure 6 / Table 6
+    report Gemini-2.0-flash-lite at the *best* IR (1.27) for \\$7.5 a run, against GPT-4.1's
+    1.23 for \\$74.4 — a 10x bill for no gain. A cheap or free model is the paper's
+    recommendation, not a downgrade from it.
+
+    It is deliberately a sibling of :class:`ClaudeProposer`, not a shim over it: each speaks
+    its own vendor's SDK. What they share is everything that matters — the same system
+    prompt, the same prompt builder, and the same DSL allowlist on the way out. That last
+    part is why pointing this at a weak free model is safe rather than reckless: a cheaper
+    model hallucinates *more*, and the allowlist means a hallucinated operator is a wasted
+    iteration instead of an incident.
+    """
+
+    def __init__(
+        self,
+        *,
+        model: str | None = None,
+        provider: str = "openrouter",
+        client: Any = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        temperature: float = 1.0,
+    ) -> None:
+        preset = PROVIDERS.get(provider)
+        if preset is None:
+            raise ValueError(f"unknown provider {provider!r}; known: {sorted(PROVIDERS)}")
+        self._model = model or preset.suggested_model
+        self._temperature = temperature
+        if client is None:  # pragma: no cover — needs a key/network, never in tests
+            try:
+                from openai import OpenAI
+            except ImportError as exc:  # pragma: no cover
+                raise ImportError(
+                    "OpenAICompatProposer needs the openai client: uv sync --extra llm"
+                ) from exc
+
+            client = OpenAI(
+                base_url=base_url or preset.base_url,
+                api_key=api_key or os.environ.get(preset.env_key, "not-needed"),
+            )
+        self._client = client
+
+    def propose(self, request: RefineRequest) -> str:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": _SYSTEM},
+                {"role": "user", "content": _build_prompt(request)},
+            ],
+            # Unlike Opus 4.8 (where temperature is removed and sending it 400s), the
+            # OpenAI-compatible endpoints take it — and here it is the useful knob, since a
+            # search wants varied proposals from an identical prompt shape.
+            temperature=self._temperature,
+            response_format={"type": "json_object"},
+            max_tokens=1000,
+        )
+        formula = _formula_from_json(response.choices[0].message.content or "")
+        try:
+            _parse_check(formula)
+        except AlphaJungleError as exc:
+            raise ValueError(
+                f"model proposed a formula the DSL refused: {formula!r} — {exc}"
+            ) from exc
+        return formula
