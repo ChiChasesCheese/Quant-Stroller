@@ -1,0 +1,11 @@
+{
+  "idea_id": "1ba2b26d377d",
+  "decision": "reject",
+  "rationale": "TimesFM+LoRA 方向准确率的 base-rate 诚实基准批判性论文,无正面 alpha 主张;其核心教训(方向准确率的基率陷阱)本仓已通过 DSR/诚实N 门禁覆盖,非新可测机制。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

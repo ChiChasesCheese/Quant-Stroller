@@ -1,0 +1,11 @@
+{
+  "idea_id": "e93eb097e598",
+  "decision": "reject",
+  "rationale": "20000-agent 学习型市场的 agent-based 仿真研究(操纵周期涌现),非实证信号、无数据路径,不可测。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

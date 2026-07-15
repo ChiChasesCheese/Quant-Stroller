@@ -1,0 +1,11 @@
+{
+  "idea_id": "37276659bc81",
+  "decision": "reject",
+  "rationale": "新闻情绪多 agent 分析平台,属工具/框架而非具体可测信号;横截面新闻情绪 alpha 已在 research/backlog/strategy-research.md 的情绪因子层(SentimentSource family)条目下立项(EODHD sentiments + FinBERT/LLM 路径),重复。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

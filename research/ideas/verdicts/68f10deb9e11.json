@@ -1,0 +1,11 @@
+{
+  "idea_id": "68f10deb9e11",
+  "decision": "reject",
+  "rationale": "CRSP 1967-2024 动量/价值/质量/投资 characteristic-axis 定价误差诊断,非新可测因子;本仓动量/质量/价值族(xs_momentum/quality_roe*/high52w 等)已多轮 REJECT 饱和(cum_trials 5-186),且需 CRSP 级美股 characteristic 数据,现无对应路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}
