@@ -40,6 +40,7 @@ import json
 import os
 import random
 import re
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -360,12 +361,16 @@ class OpenAICompatProposer:
         api_key: str | None = None,
         base_url: str | None = None,
         temperature: float = 1.0,
+        max_retries: int = 4,
+        backoff: float = 2.0,
     ) -> None:
         preset = PROVIDERS.get(provider)
         if preset is None:
             raise ValueError(f"unknown provider {provider!r}; known: {sorted(PROVIDERS)}")
         self._model = model or preset.suggested_model
         self._temperature = temperature
+        self._max_retries = max_retries
+        self._backoff = backoff
         if client is None:  # pragma: no cover — needs a key/network, never in tests
             try:
                 from openai import OpenAI
@@ -380,20 +385,42 @@ class OpenAICompatProposer:
             )
         self._client = client
 
+    def _call(self, request: RefineRequest) -> Any:
+        """One chat call, retrying only transport-level throttling.
+
+        Free tiers throttle constantly — the upstream provider returns 429 long before any
+        daily quota is touched. Retrying that is the difference between a search that runs
+        and one that burns its whole budget on transient errors. A *bad formula* is never
+        retried here: a model that emits garbage will emit garbage again, and on a
+        50-requests-a-day free tier a wasted call is expensive.
+        """
+        last: Exception | None = None
+        for attempt in range(self._max_retries):
+            try:
+                return self._client.chat.completions.create(
+                    model=self._model,
+                    messages=[
+                        {"role": "system", "content": _SYSTEM},
+                        {"role": "user", "content": _build_prompt(request)},
+                    ],
+                    # Unlike Opus 4.8 (where temperature is removed and sending it 400s), the
+                    # OpenAI-compatible endpoints take it — and here it is the useful knob,
+                    # since a search wants varied proposals from an identical prompt shape.
+                    temperature=self._temperature,
+                    response_format={"type": "json_object"},
+                    max_tokens=1000,
+                )
+            except Exception as exc:
+                if getattr(exc, "status_code", None) not in (429, 502, 503, 529):
+                    raise
+                last = exc
+                if attempt < self._max_retries - 1 and self._backoff:
+                    time.sleep(self._backoff * (2**attempt))
+        assert last is not None
+        raise last
+
     def propose(self, request: RefineRequest) -> str:
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[
-                {"role": "system", "content": _SYSTEM},
-                {"role": "user", "content": _build_prompt(request)},
-            ],
-            # Unlike Opus 4.8 (where temperature is removed and sending it 400s), the
-            # OpenAI-compatible endpoints take it — and here it is the useful knob, since a
-            # search wants varied proposals from an identical prompt shape.
-            temperature=self._temperature,
-            response_format={"type": "json_object"},
-            max_tokens=1000,
-        )
+        response = self._call(request)
         formula = _formula_from_json(response.choices[0].message.content or "")
         try:
             _parse_check(formula)

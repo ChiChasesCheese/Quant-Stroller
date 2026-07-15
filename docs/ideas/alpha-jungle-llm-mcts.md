@@ -17,7 +17,7 @@
 
 ## 怎么把它变成一个信号？
 
-两半：**生成器**（LLM 吐一条公式字符串 → MCTS 选方向 → 回测打分 → LLM 针对弱点改）和**评估器**（把公式字符串真的算成因子面板，才能回测）。生成器贵（GPT-4.1 单次跑 \$7–\$74），且论文**没放开源代码**。我们部署的是**评估器 + 算子 DSL**（`quant.alpha.alpha_jungle`）：任何 LLM（或人）产出的公式字符串，经 AST 安全闸校验（只准白名单算子、声明字段、`+ - * /`，禁属性/下标/语句，所以前视根本无法表达）后算成 `(日期 × 股票)` 因子面板，直接进 `panel_signal → run_experiment` 门禁。
+两半：**生成器**（LLM 吐一条公式字符串 → MCTS 选方向 → 回测打分 → LLM 针对弱点改）和**评估器**（把公式字符串真的算成因子面板，才能回测）。生成器贵（GPT-4.1 单次跑 \$7–\$74），且论文**没放开源代码**。我们部署的是**评估器 + 算子 DSL**（`quant.alpha.jungle`）：任何 LLM（或人）产出的公式字符串，经 AST 安全闸校验（只准白名单算子、声明字段、`+ - * /`，禁属性/下标/语句，所以前视根本无法表达）后算成 `(日期 × 股票)` 因子面板，直接进 `panel_signal → run_experiment` 门禁。
 
 ## 有什么坑？
 
@@ -27,20 +27,58 @@
 
 ## 我们实测的结果
 
-论文的六条"Effective Alpha Repository"种子公式，逐字复现进 `ALPHA_JUNGLE_SEEDS`，全部过我们的门禁——在 **74 只美股大盘**（离线 baseline cache，2010–2024，off-fornax 读不到 A 股面板）上：
+分三段,**全部 REJECT** —— 但每一段都比上一段更有信息量。
+
+### ① 论文六条种子 → 美股大盘:不迁移
+
+论文「Effective Alpha Repository」图里的六条公式,逐字复现进 `ALPHA_JUNGLE_SEEDS`,在 74 只美股大盘
+(2010–2024)上过门禁:**\|rankIC\|≈0.003、Sharpe≈0,全 REJECT**。中国中小盘挖的 alpha 不迁移到美股大盘。
+
+### ② 同六条 → 回论文自己的市场:信号是真的,但不能直接交易
+
+回到 fornax 上的 A 股(hs300+zz1000,3307 名 × 5138 日,**真 vwap**):
 
 | 种子 | verdict | Sharpe | rankIC |
 |---|---|---|---|
-| `aj_vwap_disloc` `Std(close-vwap,25)/Std(vwap,40)` | ❌ REJECT | −0.17 | +0.003 |
-| `aj_pv_mom_skew` `Ma(Pct(close,20)*Pct(volume,20),15)+Skew(close-vwap,30)` | ❌ REJECT | +0.01 | +0.001 |
-| `aj_pv_mom_norm` `Ma(Pct(close,10)*Pct(volume,10),10)/Std(Pct(close,10),15)` | ❌ REJECT | −0.11 | −0.005 |
-| `aj_ret_relvol` `Pct(close,20)*Ma(volume,30)/volume` | ❌ REJECT | −0.20 | −0.004 |
-| `aj_vwapvol_relvol` `Std(Pct(vwap,20),25)/Sum(volume,40)/volume` | ❌ REJECT | −0.38 | +0.004 |
-| `aj_vwapgap_z` `Zscore(Ma(close-vwap,30)/Std(close,30),30)` | ❌ REJECT | −0.38 | −0.001 |
+| `aj_vwap_disloc` | ❌ | −0.14 | **−0.0413** |
+| `aj_pv_mom_skew` | ❌ | −0.16 | **−0.0360** |
+| `aj_pv_mom_norm` | ❌ | −0.21 | **−0.0456** |
+| `aj_ret_relvol` | ❌ | −0.11 | **−0.0385** |
+| `aj_vwapvol_relvol` | ❌ | +0.21 | +0.0313 |
+| `aj_vwapgap_z` | ❌ | −0.13 | −0.0118 |
 
-**六条全 REJECT，|rankIC|≈0（±0.005）**，对比论文在 CSI1000 上报的 ~0.05。结论诚实且在预期内：**中国中小盘挖出的 alpha 不迁移到美股大盘**——这是一次跨 regime 检验，不是复现论文的 CN 数字。真正可复用的产出是**评估器 + 算子 DSL**：把论文的范式（LLM 吐公式字符串 → 我们评估 + 门禁）落成了可复用的基础设施；论文的 MCTS/LLM 生成器（需接 LLM、成本敏感）留作 backlog。要真正复现论文效果，需在 fornax 上对 CSI1000 面板跑同一批种子。
+\|rankIC\| 从美股的 0.003 跳到 **0.012–0.046** —— 和论文报的 ~0.05 **同一量级**。信号在 A 股是真的。
+但**六条里四条 IC 为负**。这不是 bug:**论文的 IC 表是把 alpha 喂进 LightGBM/MLP 之后、模型输出的 IC**,
+模型自己会学符号。所以原始公式的符号是任意的 —— 它们是**特征**,不是可直接方向性交易的 book。
+(这条发现直接决定了我们挖矿器的 effectiveness 用 \|rankIC\| 而非带符号 IC:用带符号的会把最好的特征扔掉。)
 
-脚本 `research/alpha_jungle_e2e.py`，ledger `aj_*`；模块 `quant.alpha.alpha_jungle`（复用 [`quant.alpha.operators`](../reference/strategy-families.md) 算子基座）。来源：Shi et al., *Navigating the Alpha Jungle: An LLM-Powered MCTS Framework for Formulaic Alpha Factor Mining*, AAAI2026, [arXiv:2505.11122](https://arxiv.org/abs/2505.11122)。
+### ③ 自建 LLM+MCTS 挖矿器真跑 CN:它挖出了 size 因子
+
+150 条搜索 × 2 臂(FSA 开/关),挖出的 top 条 **\|rankIC\| 0.043–0.049 —— 就是论文量级**。
+**但 10 条全 REJECT**(Sharpe −0.09~+0.32)。原因是我们让 **DSR 按 `n_trials=150` 整场搜索付账** ——
+论文搜 1000–3000 条只报最好的那条,从不付这笔账。
+
+**关键发现:挖矿器挖出来的是 size / 流动性代理换了身公式的皮。**
+
+| 挖出的公式 | 它其实是什么 | rankIC |
+|---|---|---|
+| `(Ma(volume,10)) * Max(close,20)` | **成交量 × 价格 = 成交额/市值** | **−0.048** |
+| `Pct(open, 15)` | 15 日反转 | −0.043 |
+| `(Diff(high,20)) / Delay(close,20)` | ≈ 20 日收益率 | −0.049 |
+| `Ma(vwap,10) - Std(volume,15)` | 量纲未对齐,横截面被 volume 主导 | +0.048 |
+
+负号 = 小市值/低成交额跑赢 = **A 股 size 溢价**。两臂**各自独立**收敛到同一处,
+正好**独立佐证**了[研究总账](../research-log.md)里那条「zz1000 归因判决:微盘 sleeve = 纯 size 赌注」。
+\|IC\|≈0.045 却 Sharpe≈0,是「IC 是真的、但它是已知风险溢价、扣成本后不剩东西」的典型签名。
+
+**诚实的自我批评**:FSA 消融**没能判别** —— `capacity=100` 把两臂都封顶在 100 条,而论文测的是
+「每代找到的有效 alpha 数」曲线,不是最终库大小。另外 `min_effectiveness=0.2`(\|IC\|≥0.01)在 3307 只票
+的面板上是 **40σ**,等于没有地板(150 条里 100 条「有效」)—— 地板该随面板规模缩放。两条都记进了 backlog。
+
+脚本 `research/alpha_jungle_e2e.py`(种子)、`research/alpha_jungle_mine_e2e.py`(挖矿),
+ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(102 测试,`Proposer` 是 seam:
+离线 `MutationProposer` / `ClaudeProposer` / `OpenAICompatProposer`)。
+来源:Shi et al., *Navigating the Alpha Jungle*, AAAI2026, [arXiv:2505.11122](https://arxiv.org/abs/2505.11122)。
 
 ## 延伸
 

@@ -172,6 +172,12 @@ def test_claude_proposer_uses_opus_by_default() -> None:
     assert client.messages.create.call_args.kwargs["model"] == "claude-opus-4-8"
 
 
+class _ThrottledError(Exception):
+    """Stands in for the openai SDK's RateLimitError (429) without importing it."""
+
+    status_code = 429
+
+
 # ------------------------------------------------- OpenAICompatProposer (free/cheap)
 def _mock_oai(formula: str = "Corr(close, volume, 10)") -> MagicMock:
     client = MagicMock()
@@ -228,3 +234,37 @@ def test_openrouter_preset_resolves_base_url() -> None:
 
     assert PROVIDERS["openrouter"].base_url == "https://openrouter.ai/api/v1"
     assert PROVIDERS["openrouter"].env_key == "OPENROUTER_API_KEY"
+
+
+def test_openai_compat_proposer_retries_a_rate_limited_call() -> None:
+    """Free tiers throttle constantly ('Provider returned error', 429). Without a retry a
+    150-iteration search would burn most of its budget on transient throttling."""
+    client = _mock_oai("Ma(close, 9)")
+    good = client.chat.completions.create.return_value
+    client.chat.completions.create.side_effect = [
+        _ThrottledError("rate limited"),
+        _ThrottledError("rate limited"),
+        good,
+    ]
+    p = OpenAICompatProposer(client=client, model="x", max_retries=3, backoff=0.0)
+    assert p.propose(_request()) == "Ma(close, 9)"
+    assert client.chat.completions.create.call_count == 3
+
+
+def test_openai_compat_proposer_gives_up_after_max_retries() -> None:
+    client = _mock_oai()
+    client.chat.completions.create.side_effect = _ThrottledError("rate limited")
+    p = OpenAICompatProposer(client=client, model="x", max_retries=2, backoff=0.0)
+    with pytest.raises(Exception, match=r"rate limited"):
+        p.propose(_request())
+    assert client.chat.completions.create.call_count == 2
+
+
+def test_openai_compat_proposer_does_not_retry_a_bad_formula() -> None:
+    """A model that emits garbage will emit garbage again — retrying wastes the quota.
+    Only transport-level throttling is worth a retry."""
+    client = _mock_oai("Frobnicate(close, 5)")
+    p = OpenAICompatProposer(client=client, model="x", max_retries=3, backoff=0.0)
+    with pytest.raises(ValueError, match=r"unknown operator|refused"):
+        p.propose(_request())
+    assert client.chat.completions.create.call_count == 1
