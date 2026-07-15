@@ -1,0 +1,269 @@
+"""The LLM seam — where a formula proposal comes from.
+
+This is the module the paper spends its money on (GPT-4.1 at \\$7-\\$74 per search run), and
+therefore the one that must never be *required* to run the search. :class:`Proposer` is a
+protocol with two implementations:
+
+* :class:`MutationProposer` — deterministic, offline, free. Mutates the parent formula by
+  structural edits. It makes the entire MCTS loop testable and runnable with no API key, and
+  doubles as the paper's non-LLM baseline (its "GP"-style comparison).
+* :class:`ClaudeProposer` — the real thing. One schema-constrained call per proposal.
+
+Both honour Frequent Subtree Avoidance: a proposal that reuses a forbidden motif is rejected
+and retried, so the constraint (paper eq. 12) is enforced at the generator, not merely
+suggested.
+
+Three details of :class:`ClaudeProposer` are load-bearing and pinned by tests:
+
+* **No ``temperature``.** It is *removed* on Opus 4.8 — sending it is a 400. Variety comes
+  from the prompt (the parent formula, the target dimension, the forbidden motifs all differ
+  per call), not from sampling.
+* **A cached system prefix.** The system prompt is byte-identical across thousands of
+  proposals; ``cache_control`` on it is what separates a cheap run from the paper's.
+* **Structured output.** The paper generates in two steps — articulate a hypothesis (eq. 4),
+  then emit the formula (eq. 5). One ``json_schema`` with both fields captures that in a
+  single call and guarantees a parseable result.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from quant.alpha.jungle.dsl import ALPHA_JUNGLE_SEEDS, AlphaJungleError
+from quant.alpha.jungle.fsa import violates
+from quant.alpha.jungle.score import AlphaScore
+
+MODEL = "claude-opus-4-8"
+
+
+@dataclass(frozen=True)
+class RefineRequest:
+    """Everything a proposer needs to emit the next candidate.
+
+    ``formula`` is the parent (empty at the root). ``dimension`` is the paper's ``i*`` — the
+    weakest axis, which the refinement should target. ``zoo_examples`` are the few-shot
+    "here is what worked" set (``F_zoo``), and ``forbidden`` is ``G_forbidden`` from FSA.
+    """
+
+    formula: str
+    score: AlphaScore | None
+    dimension: str
+    zoo_examples: tuple[str, ...] | list[str]
+    forbidden: frozenset[str]
+
+
+class Proposer(Protocol):
+    """Emit one new formula string given the search's current state."""
+
+    def propose(self, request: RefineRequest) -> str: ...
+
+
+# ------------------------------------------------------------------ offline proposer
+_FIELDS = ("close", "open", "high", "low", "volume", "vwap")
+_WINDOWS = (3, 5, 10, 15, 20, 25, 30, 40, 60)
+_TS_OPS = ("Ma", "Std", "Sum", "Skew", "Zscore", "Pct", "Delay", "Diff", "TsRank", "Min", "Max")
+_BINARY = ("+", "-", "*", "/")
+
+
+class MutationProposer:
+    """A deterministic, offline proposer — the paper's search loop without the paper's bill.
+
+    Emits a structural mutation of the parent: wrap it in a time-series operator, combine it
+    with a field, or re-roll a fresh expression. Seeded, so a whole search replays exactly.
+    Candidates that violate FSA (or that the DSL refuses) are discarded and retried, so it
+    respects the same constraint the LLM proposer does.
+    """
+
+    def __init__(self, seed: int = 0, *, max_tries: int = 60) -> None:
+        self._rng = random.Random(seed)
+        self._max_tries = max_tries
+
+    def propose(self, request: RefineRequest) -> str:
+        for _ in range(self._max_tries):
+            candidate = self._mutate(request.formula)
+            if candidate == request.formula:
+                continue
+            if violates(candidate, request.forbidden):
+                continue
+            try:  # a mutation must still be a legal formula
+                ALPHA_JUNGLE_SEEDS  # noqa: B018 — keeps the seed vocabulary imported for _seed()
+                _parse_check(candidate)
+            except AlphaJungleError:
+                continue
+            return candidate
+        # Exhausted: fall back to a bare field expression, which is always legal and can only
+        # be forbidden if the zoo has made even trivial motifs cliches.
+        return self._fallback(request.forbidden)
+
+    def _mutate(self, parent: str) -> str:
+        if not parent:
+            return self._seed()
+        roll = self._rng.random()
+        if roll < 0.45:  # wrap the parent in a time-series operator
+            op = self._rng.choice(_TS_OPS)
+            return f"{op}({parent}, {self._rng.choice(_WINDOWS)})"
+        if roll < 0.80:  # combine the parent with a fresh term
+            return f"({parent}) {self._rng.choice(_BINARY)} {self._seed()}"
+        return self._seed()  # re-roll entirely (exploration)
+
+    def _seed(self) -> str:
+        op = self._rng.choice(_TS_OPS)
+        field = self._rng.choice(_FIELDS)
+        return f"{op}({field}, {self._rng.choice(_WINDOWS)})"
+
+    def _fallback(self, forbidden: frozenset[str]) -> str:
+        for op in _TS_OPS:
+            for field in _FIELDS:
+                for w in _WINDOWS:
+                    candidate = f"{op}({field}, {w})"
+                    if not violates(candidate, forbidden):
+                        return candidate
+        return "Ma(close, 5)"
+
+
+def _parse_check(formula: str) -> None:
+    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist."""
+    import ast
+
+    from quant.alpha.jungle.dsl import _validate
+
+    try:
+        tree = ast.parse(formula, mode="eval")
+    except SyntaxError as exc:
+        raise AlphaJungleError(f"not a valid expression: {exc}") from exc
+    _validate(tree)
+
+
+# ------------------------------------------------------------------- Claude proposer
+_SYSTEM = """You are a quantitative researcher mining formulaic alpha factors, in the style of \
+"Navigating the Alpha Jungle" (AAAI 2026).
+
+You write formulas in a small, strictly-causal DSL. A formula scores every stock on every day; \
+a higher score must mean "more likely to outperform".
+
+DATA FIELDS: close, open, high, low, volume, vwap
+
+OPERATORS (window `t` is a positive integer):
+  Ma(x,t) Std(x,t) Sum(x,t) Min(x,t) Max(x,t) Skew(x,t) Kurt(x,t) Zscore(x,t)
+  TsRank(x,t) ArgMax(x,t) ArgMin(x,t) Delay(x,t) Diff(x,t) Pct(x,t) DecayLinear(x,t)
+  Corr(x,y,t) Cov(x,y,t) Rank(x) Log(x) Sign(x) Abs(x) Tanh(x) Sin(x) Cos(x)
+Arithmetic: + - * / and parentheses. NOTHING ELSE PARSES.
+
+RULES:
+1. Output ONE expression. No assignment, no attributes, no function you were not given.
+2. It must be economically motivated — you should be able to say who is on the other side of
+   the trade and why they lose. A formula you cannot explain is not an alpha.
+3. Every operator is causal (past-only). Do not attempt to reference the future.
+4. Prefer structural novelty over re-tuning a window. Swapping 20 for 10 is not a new idea."""
+
+
+class ClaudeProposer:
+    """Propose formulas with Claude — the paper's LLM half, made cheap and safe.
+
+    Cheap: the system prompt above is byte-identical on every call and carries
+    ``cache_control``, so it bills at cache-read rates after the first proposal. Safe: the
+    response is schema-constrained, and the formula is put through the DSL's allowlist before
+    it is returned — so a hallucinated operator or an ``import`` never reaches the evaluator.
+    """
+
+    def __init__(
+        self,
+        client: Any = None,
+        *,
+        model: str = MODEL,
+        effort: str = "medium",
+        max_tokens: int = 2000,
+    ) -> None:
+        if client is None:  # pragma: no cover — needs a key, never in tests
+            import anthropic
+
+            client = anthropic.Anthropic()
+        self._client = client
+        self._model = model
+        self._effort = effort
+        self._max_tokens = max_tokens
+
+    def propose(self, request: RefineRequest) -> str:
+        response = self._client.messages.create(
+            model=self._model,
+            max_tokens=self._max_tokens,
+            # The system prompt never varies -> cache it. Across a 1000-proposal search this
+            # is the single biggest cost lever.
+            system=[{"type": "text", "text": _SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            output_config={
+                "effort": self._effort,
+                # Paper eq. 4 then eq. 5, in one call: state the hypothesis, then the formula.
+                "format": {
+                    "type": "json_schema",
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "hypothesis": {
+                                "type": "string",
+                                "description": "The economic idea, and who loses money to it.",
+                            },
+                            "formula": {
+                                "type": "string",
+                                "description": "One DSL expression implementing the hypothesis.",
+                            },
+                        },
+                        "required": ["hypothesis", "formula"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            messages=[{"role": "user", "content": _build_prompt(request)}],
+            # NOTE: no temperature/top_p/top_k — removed on Opus 4.8, sending them is a 400.
+            # Variety comes from the prompt (parent, dimension, forbidden set all vary).
+        )
+        formula = _extract_formula(response)
+        try:
+            _parse_check(formula)
+        except AlphaJungleError as exc:
+            raise ValueError(
+                f"model proposed a formula the DSL refused: {formula!r} — {exc}"
+            ) from exc
+        return formula
+
+
+def _build_prompt(request: RefineRequest) -> str:
+    parts: list[str] = []
+    if request.formula:
+        parts.append(f"Current formula:\n  {request.formula}")
+        if request.score is not None:
+            scores = "\n".join(f"  {k}: {v:.3f}" for k, v in request.score.as_dict().items())
+            parts.append(f"Its scores (0-1, higher is better):\n{scores}")
+        parts.append(
+            f"Its weakest dimension is **{request.dimension}**. Propose a refined formula that "
+            f"improves {request.dimension} without giving up its other strengths."
+        )
+    else:
+        parts.append("Propose an initial alpha formula.")
+
+    if request.zoo_examples:
+        shown = "\n".join(f"  {f}" for f in list(request.zoo_examples)[:8])
+        parts.append(f"Formulas that have worked so far (for inspiration, do not copy):\n{shown}")
+
+    if request.forbidden:
+        motifs = ", ".join(sorted(request.forbidden))
+        parts.append(
+            "When designing the expression, AVOID reusing these over-used sub-structures "
+            f"(`t` matches any window): {motifs}\n"
+            "Find a structurally different idea — not the same motif with a new window."
+        )
+    return "\n\n".join(parts)
+
+
+def _extract_formula(response: Any) -> str:
+    text = next((b.text for b in response.content if getattr(b, "type", None) == "text"), "")
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"model did not return JSON: {text!r}") from exc
+    formula = payload.get("formula", "")
+    if not isinstance(formula, str) or not formula.strip():
+        raise ValueError(f"model returned no formula: {payload!r}")
+    return formula.strip()

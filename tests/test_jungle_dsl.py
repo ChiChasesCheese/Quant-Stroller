@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.alpha.alpha_jungle import (
+from quant.alpha.jungle import (
     ALPHA_JUNGLE_SEEDS,
     AlphaJungleError,
     evaluate,

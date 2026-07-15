@@ -1,0 +1,190 @@
+"""The search — MCTS over formula space, guided by backtest feedback.
+
+The paper's loop, assembled from the other modules in this package:
+
+    select   — walk the tree by UCT to a promising formula (exploit good branches,
+               still try unexplored ones)
+    expand   — pick the node's weakest dimension (eq. 4, a softmax over negated scores)
+               and ask the :class:`~quant.alpha.jungle.proposer.Proposer` to fix it,
+               forbidding the zoo's frequent motifs (eq. 12)
+    evaluate — compute the candidate and score it on the five dimensions
+    backprop — credit the reward up the tree
+
+What makes this the paper's contribution rather than a random-formula generator is the
+feedback: every expansion is conditioned on *how the parent actually backtested* and on what
+the search has already over-used. What makes it ours is the exit: :func:`mine` returns
+candidates, not verdicts. A formula leaves here with a search score; it only earns a verdict
+from ``run_experiment`` (purged-CV / DSR / PBO), which pays for the whole search's multiple
+testing. **Jungle proposes; the gates dispose.**
+
+Everything is injectable and seeded, so a whole search replays exactly and runs offline with
+:class:`~quant.alpha.jungle.proposer.MutationProposer`.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pandas as pd
+
+from quant.alpha.jungle.dsl import evaluate, with_vwap
+from quant.alpha.jungle.fsa import forbidden_subtrees
+from quant.alpha.jungle.score import AlphaScore, score_alpha
+from quant.alpha.jungle.zoo import AlphaZoo
+
+if TYPE_CHECKING:
+    from quant.alpha.jungle.proposer import Proposer
+
+from quant.alpha.jungle.proposer import RefineRequest
+
+# Softmax temperature for picking which dimension to refine. Low enough that the weakest axis
+# usually wins, high enough that the search doesn't tunnel on one axis forever.
+DIMENSION_TEMPERATURE = 0.15
+# UCT exploration constant. sqrt(2) is the textbook value for rewards on 0..1, which is what
+# AlphaScore.overall() returns.
+UCT_C = math.sqrt(2)
+
+
+def select_dimension(
+    score: AlphaScore,
+    *,
+    rng: np.random.Generator,
+    temperature: float = DIMENSION_TEMPERATURE,
+) -> str:
+    """Paper eq. 4: sample the dimension to refine, favouring the *lowest*-scoring one.
+
+    A softmax over negated scores — the weakest axis is the most likely pick, but not the
+    certain one, so the search keeps some pressure on the other dimensions.
+    """
+    names = list(score.as_dict())
+    values = np.array([score.as_dict()[n] for n in names], dtype=float)
+    logits = -values / max(temperature, 1e-9)
+    logits -= logits.max()  # stabilize
+    weights = np.exp(logits)
+    weights /= weights.sum()
+    return str(rng.choice(names, p=weights))
+
+
+@dataclass
+class Node:
+    """One formula in the search tree."""
+
+    formula: str
+    parent: Node | None = None
+    children: list[Node] = field(default_factory=list)
+    visits: int = 0
+    total_value: float = 0.0
+    score: AlphaScore | None = None
+
+    @property
+    def mean_value(self) -> float:
+        return self.total_value / self.visits if self.visits else 0.0
+
+    def backprop(self, reward: float) -> None:
+        """Credit ``reward`` to this node and every ancestor."""
+        node: Node | None = self
+        while node is not None:
+            node.visits += 1
+            node.total_value += reward
+            node = node.parent
+
+    def uct(self, c: float = UCT_C) -> float:
+        """Upper Confidence bound for Trees. Unvisited children sort first (inf)."""
+        if self.visits == 0:
+            return math.inf
+        parent_visits = self.parent.visits if self.parent else 1
+        explore = c * math.sqrt(math.log(max(parent_visits, 1)) / self.visits)
+        return self.mean_value + explore
+
+    def best_child(self, c: float = UCT_C) -> Node | None:
+        """The child with the highest UCT — the branch to walk into next."""
+        return max(self.children, key=lambda n: n.uct(c), default=None)
+
+
+def _select(root: Node, *, max_children: int) -> Node:
+    """Walk down by UCT until a node with room to grow."""
+    node = root
+    while len(node.children) >= max_children and node.children:
+        nxt = node.best_child()
+        if nxt is None:
+            break
+        node = nxt
+    return node
+
+
+def mine(
+    panels: dict[str, pd.DataFrame],
+    fwd: pd.DataFrame,
+    *,
+    proposer: Proposer,
+    iterations: int = 50,
+    capacity: int | None = 100,
+    min_effectiveness: float = 0.2,
+    fsa_top_k: int = 5,
+    max_children: int = 3,
+    seed: int = 0,
+) -> AlphaZoo:
+    """Run the search and return the effective-alpha repository it found.
+
+    Args:
+        panels: OHLCV bundle (``vwap`` supplied if absent).
+        fwd: forward returns to score against — the same shape as ``panels["close"]``.
+        proposer: the LLM seam. Use ``MutationProposer`` for a free, deterministic run.
+        iterations: number of candidates to generate and evaluate (the paper's "search count").
+        capacity: max alphas kept; the weakest is evicted past it. ``None`` for unbounded.
+        min_effectiveness: floor for admission to the zoo. A zoo full of noise poisons both
+            the FSA motifs and the few-shot examples, so the default is deliberately not 0.
+        fsa_top_k: how many frequent motifs to forbid. ``0`` disables FSA (the paper's ablation).
+        max_children: branching factor before the search must descend.
+        seed: seeds dimension selection, so a run replays exactly.
+
+    Returns:
+        An :class:`AlphaZoo` of candidates — **not** verdicts. Gate survivors through
+        ``run_experiment`` before believing any of them.
+    """
+    panels = with_vwap(panels)
+    rng = np.random.default_rng(seed)
+    zoo = AlphaZoo(capacity=capacity)
+    root = Node(formula="")
+    # Factor panels for zoo members, kept for the diversity dimension.
+    zoo_factors: dict[str, pd.DataFrame] = {}
+
+    for _ in range(iterations):
+        node = _select(root, max_children=max_children)
+        dimension = (
+            select_dimension(node.score, rng=rng) if node.score is not None else "effectiveness"
+        )
+        forbidden = forbidden_subtrees(zoo, top_k=fsa_top_k) if fsa_top_k > 0 else frozenset()
+        request = RefineRequest(
+            formula=node.formula,
+            score=node.score,
+            dimension=dimension,
+            zoo_examples=[e.formula for e in zoo.top(8)],
+            forbidden=forbidden,
+        )
+
+        # A proposer is an untrusted generator — an LLM will occasionally emit something the
+        # DSL refuses, and a search that dies on it is useless. Skip and keep going.
+        try:
+            formula = proposer.propose(request)
+            factor = evaluate(formula, panels)
+        except Exception:
+            continue
+
+        score = score_alpha(factor, fwd, zoo_factors=list(zoo_factors.values()))
+        child = Node(formula=formula, parent=node, score=score)
+        node.children.append(child)
+        child.backprop(score.overall())
+
+        if score.effectiveness >= min_effectiveness:
+            if zoo.add(formula, effectiveness=score.effectiveness) is not None:
+                zoo_factors[formula] = factor
+            # A capacity eviction can drop any member, not just the newcomer — keep the
+            # diversity panels in step with what the zoo actually holds.
+            for gone in [f for f in zoo_factors if f not in set(zoo.formulas())]:
+                del zoo_factors[gone]
+
+    return zoo

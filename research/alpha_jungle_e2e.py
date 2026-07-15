@@ -34,7 +34,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant.alpha.alpha_jungle import ALPHA_JUNGLE_SEEDS, evaluate
+from quant.alpha.jungle import ALPHA_JUNGLE_SEEDS, evaluate
 from quant.core.symbols import Symbol
 from quant.data.ingest import load_bars
 from quant.data.provision import ensure_remote_baseline
