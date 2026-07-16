@@ -84,11 +84,15 @@ class ActionPlan:
     items: tuple[ActionItem, ...]
     open_count: int
     skipped_nits: int
+    overflow_count: int = 0
+    note: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "pr": self.pr,
             "open_count": self.open_count,
             "skipped_nits": self.skipped_nits,
+            "overflow_count": self.overflow_count,
+            "note": self.note,
             "items": [asdict(i) for i in self.items],
         }

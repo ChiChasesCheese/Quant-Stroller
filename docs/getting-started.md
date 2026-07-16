@@ -63,10 +63,16 @@ uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
 uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
+uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
+uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
 ```
 
 `scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →
 agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 留痕归档。定时由 scheduled cloud
 agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化成确定性轨道 + agent 判断。
+
+`review-sync → plan → 修 → 再 sync` 是 Cloud Review 闭环:Cursor Bugbot / 人类评论 / CI
+失败回流任意 coding agent(本地 / Cloud / fornax)。详见
+[Cloud Review 闭环](guides/cloud-review-loop.md)。
 
 下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。

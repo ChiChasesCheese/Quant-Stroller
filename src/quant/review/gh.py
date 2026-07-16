@@ -34,17 +34,19 @@ def fetch_pr_activity(
     fetch = fetcher or _gh_api
     owner_repo = repo or "{owner}/{repo}"
     base = f"repos/{owner_repo}/pulls/{pr}"
+    # per_page=100: one page covers typical prop-shop PRs; agents re-sync after fixes.
+    page = "per_page=100"
     pr_data = fetch(base)
     head_sha = str(pr_data.get("head", {}).get("sha") or "")
-    reviews = fetch(f"{base}/reviews")
-    comments = fetch(f"{base}/comments")
-    issue_comments = fetch(f"repos/{owner_repo}/issues/{pr}/comments")
+    reviews = fetch(f"{base}/reviews?{page}")
+    comments = fetch(f"{base}/comments?{page}")
+    issue_comments = fetch(f"repos/{owner_repo}/issues/{pr}/comments?{page}")
     if head_sha:
-        checks_raw = fetch(f"repos/{owner_repo}/commits/{head_sha}/check-runs")
+        checks_raw = fetch(f"repos/{owner_repo}/commits/{head_sha}/check-runs?{page}")
     else:
         checks_raw = {"check_runs": []}
 
-    checks = checks_raw.get("check_runs") or [] if isinstance(checks_raw, dict) else checks_raw
+    checks = (checks_raw.get("check_runs") or []) if isinstance(checks_raw, dict) else checks_raw
 
     return {
         "number": pr,

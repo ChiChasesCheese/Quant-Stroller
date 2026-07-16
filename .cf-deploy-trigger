@@ -12,3 +12,4 @@
 2026-07-13c: 用户要求发布——《Agent 自动接票开发》实操页上线(PR #221)
 2026-07-14: 用户要求发布——ADR-0004(ledger 事件日志不迁 RDBMS)/ADR-0005(scout 想法漏斗)上线 + Scout 洞见管线页加 triage 漏斗章节(raw idea 事件日志→agent 复审→bd 票/reject,含 GitHub MCP 桥接 cron-vs-交互实践)+ capabilities/getting-started 补三命令
 2026-07-14: 用户要求发布——外汇模型审计案例页(合成盘假象:真实主流对抛硬币、edge 全在不可交易合成盘)+ dataviz section 上线(PR #249)2026-07-16b: 用户要求发布——《高维因子择时:收缩纪律与维度×样本律》深度页上线(Nagel 复现+跨市场+维度实验+λ哨兵+全天候壳 Sortino 翻案,PR #255)
+2026-07-16c: 用户要求发布——Cloud Review Loop(`quant.review`)上线:Bugbot/PR 评审回流任意 agent + 新模块结构闸 + getting-started/capabilities/changelog(PR #256)

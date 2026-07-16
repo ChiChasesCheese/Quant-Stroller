@@ -75,13 +75,24 @@ uv run quant review-rubric \
 
 机器入口:`quant.review.rubric.check_rubric` / `quant review-rubric`。
 
+## Prop-shop 过滤(对冲基金级噪声控制)
+
+`parse_pr_activity` 入站即丢弃:
+
+| 过滤 | 理由 |
+|---|---|
+| outdated inline(`line`+`position` 皆 null) | 旧 commit 上的 Bugbot 线注不该再挡合并 |
+| CI advisory 标记(`docs-sync-reminder` 等) | 本仓自己帖的提醒,不是第三方评审 |
+| fluff-only(`LGTM` / `+1` / emoji) | 无行动项,烧 agent 上下文 |
+| body > 4k 截断 | 保持可执行计划有限;ActionPlan 默认最多 25 条,溢出记 `overflow_count` |
+
 ## 和 docsgov / 网站的关系
 
 - **文档链接**:`quant.docsgov refs` 硬闸反引号引用  
 - **changelog**:`quant.docsgov.changelog` 硬闸同 PR 更新  
-- **网站**:文档站 = mkdocs;`更新日志` tab = FastAPI 读 `docs/changelog.md`  
-  —— 所以「changelog 进 PR」=「网站近期更新有条目」。文档站 Cloudflare 发布仍按
-  CLAUDE.md 手动碰 `.cf-deploy-trigger`(仅用户明确要求时)。
+- **Web 控制台**:「更新日志」tab = FastAPI 原样读 `docs/changelog.md`(随代码部署)  
+- **文档站**:mkdocs + Cloudflare;本页与 changelog 进 main 后,需碰 `.cf-deploy-trigger`
+  才会刷新线上文档站(用户明确要求发布时)。
 
 ## 相关
 

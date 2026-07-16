@@ -73,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             print(f"synced PR #{args.pr}: {len(findings)} findings, {plan.open_count} open")
+            if plan.note:
+                print(f"NOTE  {plan.note}")
             for item in plan.items:
                 print(
                     f"  [{item.severity}] {item.disposition}: {item.summary}"
@@ -96,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(plan.to_dict(), ensure_ascii=False, indent=2))
         else:
             print(f"PR #{plan.pr}: {plan.open_count} open, {plan.skipped_nits} nits skipped")
+            if plan.note:
+                print(f"NOTE  {plan.note}")
             for item in plan.items:
                 print(f"  [{item.severity}] {item.disposition}: {item.summary}")
         return 0 if plan.open_count == 0 else 1

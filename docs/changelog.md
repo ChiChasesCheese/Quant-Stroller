@@ -30,6 +30,8 @@ advisory),本页只记**能力与基础设施**的演进。
   「更新日志」(原样读 `docs/changelog.md`)。
 - **Bugbot 项目规则 + resolve-ticket 闭环([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:提交 `.cursor/BUGBOT.md`;resolve-ticket Step 8
   的占位符 `subscribe_pr_activity` 换成真实命令 `quant review-sync`。
+- **Prop-shop 入站过滤([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:丢弃 outdated inline、本仓 CI advisory 标记、LGTM fluff;body 截断 4k;
+  ActionPlan 默认最多 25 条并记 `overflow_count`——agent 上下文有限、评审预算有限。
 
 ---
 
