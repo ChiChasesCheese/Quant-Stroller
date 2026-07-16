@@ -1082,11 +1082,19 @@ if __name__ == "__main__":
 )
 @click.option(
     "--markets",
-    default="us,cn,fx,crypto",
+    default="us,cn,fx",
     show_default=True,
-    help="Comma-separated market shorthands (us/cn/fx/crypto) to pool",
+    help="Comma-separated market shorthands (us/cn/fx/crypto) to pool. crypto history "
+    "starts 2018 and truncates the pooled complete-row panel — add it deliberately "
+    "with a smaller --min-train.",
 )
-@click.option("--min-train", default=120, show_default=True, help="Min training months")
+@click.option(
+    "--min-train",
+    default=96,
+    show_default=True,
+    help="Min training months (pooled multi-market panels are history-bound; raise it "
+    "for single-market runs with deep history)",
+)
 @click.option(
     "--exclude",
     default="",
@@ -1125,8 +1133,23 @@ def allweather(
         raise click.BadParameter(f"unknown market {exc.args[0]!r}; use us/cn/fx/crypto") from exc
     store = FactorReturnStore(root=store_root) if store_root else FactorReturnStore()
     excluded = tuple(x.strip() for x in exclude.split(",") if x.strip())
-    library = load_factor_library(store, markets=chosen, exclude=excluded)
-    result = run_allweather(library, AllWeatherConfig(min_train=min_train))
+    try:
+        library = load_factor_library(store, markets=chosen, exclude=excluded)
+        result = run_allweather(library, AllWeatherConfig(min_train=min_train))
+    except ValueError as exc:
+        # actionable diagnosis: the pooled complete-row panel is as short as its
+        # latest-starting factor — name the culprits so --exclude can fix it.
+        starts = []
+        for fid in store.list_factors():
+            lo, _hi = store.coverage(fid)
+            if lo is not None:
+                starts.append((str(lo.date()), fid))
+        latest = ", ".join(f"{fid} (from {d})" for d, fid in sorted(starts, reverse=True)[:5])
+        raise click.ClickException(
+            f"{exc}\n  Pooled panel is only as long as its latest-starting factor. "
+            f"Latest starters: {latest}.\n  Fix: --exclude <short-history ids>, drop a "
+            f"market, or lower --min-train."
+        ) from exc
 
     if as_json:
         click.echo(

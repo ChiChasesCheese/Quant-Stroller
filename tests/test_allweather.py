@@ -195,3 +195,117 @@ def test_load_factor_library_exclude_before_row_filter(tmp_path) -> None:  # typ
     lib = load_factor_library(store, markets=("cn.stock",), exclude=("CN_SHORT",))
     assert list(lib.columns) == ["CN_A"]
     assert len(lib) == 24  # full history preserved — exclusion happened before dropna
+
+
+# ---- review-driven behaviors (independent audit findings) --------------------
+
+
+def test_costs_dispatch_by_home_market(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # hand-computed: CN factor turnover must be charged at 15bps x 2 legs, US at 10bps x 2.
+    from quant.factortiming.allweather import AllWeatherConfig, load_factor_library, run_allweather
+
+    store = _engineered_store(tmp_path)
+    lib = load_factor_library(store, markets=("us.stock", "cn.stock"))
+    cfg = AllWeatherConfig(min_train=120, oos_months=12, zscore_min=24)
+    res = run_allweather(lib, cfg)
+    dw = res.timing.implied_weights.diff().abs()
+    dw.iloc[0] = res.timing.implied_weights.iloc[0].abs()
+    expected_cost = (
+        dw["ALPHA0"] * 2 * 10 / 1e4 + dw["ALPHA1"] * 2 * 10 / 1e4 + dw["CN_STYLE"] * 2 * 15 / 1e4
+    )
+    recomputed_net = res.timing.oos_returns - expected_cost
+    pd.testing.assert_series_equal(res.net_returns, recomputed_net, check_names=False)
+
+
+def test_summary_declares_cost_model_and_short_constraints(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from quant.factortiming.allweather import AllWeatherConfig, load_factor_library, run_allweather
+
+    store = _engineered_store(tmp_path)
+    lib = load_factor_library(store, markets=("us.stock", "cn.stock"))
+    res = run_allweather(lib, AllWeatherConfig(min_train=120, oos_months=12, zscore_min=24))
+    s = res.summary()
+    assert "rotation-layer" in str(s["cost_model"])  # scope of the net number is explicit
+    # cn.stock has no single-name shorting: the L/S book there needs a hedge substitute
+    assert "cn.stock" in s["short_constrained_markets"]
+
+
+def test_diagnose_lambda_empty_is_unstable() -> None:
+    from quant.factortiming.allweather import diagnose_lambda
+
+    assert diagnose_lambda(pd.Series(dtype=float), grid_max=1000.0) == "unstable"
+
+
+def test_timing_config_requires_naive_lambda() -> None:
+    from quant.factortiming.timing import TimingConfig
+
+    with pytest.raises(ValueError, match=r"0\.0"):
+        TimingConfig(lambdas=(1.0, 10.0))
+
+
+def test_deploy_lambda_matches_harness_protocol(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # On data ending exactly where the harness makes its LAST pick, the deploy λ*
+    # (all completed blocks) equals the harness's next-rebalance choice by construction:
+    # truncate the library one OOS block early and compare with the harness's last pick
+    # on the full library.
+    from quant.factortiming.allweather import (
+        AllWeatherConfig,
+        _deploy_lambda,
+        load_factor_library,
+        standard_predictors,
+    )
+    from quant.factortiming.managed import build_managed
+    from quant.factortiming.timing import run_factor_timing
+
+    store = _engineered_store(tmp_path, n=250)
+    lib = load_factor_library(store, markets=("us.stock", "cn.stock"))
+    cfg = AllWeatherConfig(min_train=120, oos_months=12, zscore_min=24)
+    managed_full = build_managed(lib, standard_predictors(lib, zscore_min=24))
+    res = run_factor_timing(managed_full, cfg.timing())
+    # deploy λ on the sub-library whose managed history ends where the harness made
+    # its final pick (last OOS block start) must equal that final pick
+    last_pick_date = res.chosen_lambda.index[-1]
+    lib_trunc = lib.loc[: last_pick_date - pd.offsets.MonthEnd(1)]
+    managed_trunc = build_managed(lib_trunc, standard_predictors(lib_trunc, zscore_min=24))
+    lam = _deploy_lambda(managed_trunc, cfg)
+    assert lam == res.chosen_lambda.iloc[-1]
+
+
+def test_cli_exclude_passthrough(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from click.testing import CliRunner
+
+    from quant.cli import cli
+
+    _engineered_store(tmp_path)
+    r = CliRunner().invoke(
+        cli,
+        [
+            "allweather",
+            "--store",
+            str(tmp_path),
+            "--markets",
+            "us,cn",
+            "--min-train",
+            "120",
+            "--exclude",
+            "CN_STYLE",
+            "--json",
+        ],
+    )
+    assert r.exit_code == 0, r.output
+    import json as _json
+
+    payload = _json.loads(r.output)
+    assert "CN_STYLE" not in payload["target_weights"]
+
+
+def test_cli_friendly_error_on_infeasible_history(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from click.testing import CliRunner
+
+    from quant.cli import cli
+
+    store = FactorReturnStore(root=tmp_path)
+    _write(store, "HML", pd.Series(0.01, index=_months(40)))  # far too short
+    r = CliRunner().invoke(cli, ["allweather", "--store", str(tmp_path), "--markets", "us"])
+    assert r.exit_code != 0
+    assert "Traceback" not in r.output  # wrapped, not raw
+    assert "not enough history" in r.output or "history" in r.output

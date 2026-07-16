@@ -38,6 +38,15 @@ from cross_market import (
 _HERE = Path(__file__).parent
 
 
+def _drop_unfinished_month(panel: pd.DataFrame) -> pd.DataFrame:
+    """Drop the trailing month if it hasn't completed yet — a half-month stamped as a
+    month-end return would poison predictors and the deploy target book."""
+    if panel.empty:
+        return panel
+    now = pd.Timestamp.now(tz="UTC")
+    return panel[panel.index <= now.normalize()]
+
+
 def _to_long(panel: pd.DataFrame, prefix: str) -> pd.DataFrame:
     renamed = panel.rename(columns=lambda c: f"{prefix}{c.split('_', 1)[-1].upper()}")
     long = renamed.stack().rename("ret").reset_index()
@@ -58,10 +67,10 @@ def _monthly(panel: pd.DataFrame) -> pd.DataFrame:
 def refresh(store: FactorReturnStore) -> dict[str, int]:
     written: dict[str, int] = {}
 
-    fx = fx_factor_panel()  # monthly already
+    fx = _drop_unfinished_month(fx_factor_panel())  # monthly already
     written["fx"] = store.write(_to_long(fx, "FX_"))
 
-    crypto = _monthly(crypto_factor_panel())  # weekly -> monthly
+    crypto = _drop_unfinished_month(_monthly(crypto_factor_panel()))  # weekly -> monthly
     written["crypto"] = store.write(_to_long(crypto, "CRYPTO_"))
 
     # CN individual-stock library: fornax output, already in long store format
@@ -75,7 +84,7 @@ def refresh(store: FactorReturnStore) -> dict[str, int]:
 
     # CN index-spread library (the LOW-dimensional arm of the ladder) — kept under
     # a distinct CNIDX_ prefix so the two arms never mix in one pooled book.
-    cn_idx = cn_index_factor_panel()
+    cn_idx = _drop_unfinished_month(cn_index_factor_panel())
     cn_idx = cn_idx.rename(columns=lambda c: c.replace("cn_", "CNIDX_").upper())
     long = cn_idx.stack().rename("ret").reset_index()
     long.columns = ["date", "factor_id", "ret"]

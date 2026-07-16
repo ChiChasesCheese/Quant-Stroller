@@ -25,7 +25,7 @@
 - **所有市场因子收益统一落 `FactorReturnStore` 契约** `(factor_id,date,ret)`,
   committed 到 `market_data/factors/`:US(已有 KF)+ `CN_*`(fornax 回传)+
   `FX_*`/`CRYPTO_*`(refresh 脚本产出)
-- catalog 注册 derived 因子(新 `derived=True` 语义:store 供数,无 vendor fetch)
+- ~~catalog 注册 derived 因子~~(**裁剪,2026-07-16 审查后确认**:derived 因子由自家管线产出,store 即其 source of truth;catalog 只映射 vendor 拉取序列。`load_factors` 的 vendor 路径不服务 `CN_*`/`FX_*` id 是刻意的——allweather 经 `load_factor_library` 直读 store)
 
 模块 API:
 - `load_factor_library(markets, store=...)` → 合并的 date×factor 面板(按前缀归市场)

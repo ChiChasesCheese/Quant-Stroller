@@ -48,7 +48,10 @@ _PREFIX_MARKET = {
     "CRYPTO_": "crypto.spot",
 }
 
-# per-market ONE-WAY cost (bps) charged on rotation-layer weight changes.
+# per-market ONE-WAY cost (bps) per LEG. A unit factor weight moves TWO legs
+# (long + short), so rotation cost = |Δw| x 2 x bps. Intra-factor rebalancing
+# (inside each leg) is NOT modelled — every net number carries that caveat.
+_LEGS = 2.0
 DEFAULT_COSTS_BPS: Mapping[str, float] = {
     "us.stock": 10.0,
     "fx.spot": 3.0,
@@ -62,6 +65,11 @@ _PINNED_FRACTION = 0.8  # ≥ this fraction of picks at grid max → "pinned_max
 _FLIP_LOG10_GAP = 1.0  # consecutive picks differing by >1 order of magnitude = a flip
 _UNSTABLE_FLIPS = 2  # ≥ this many flips in the recent window → "unstable"
 _RECENT_WINDOW = 5
+
+
+# markets where single-name shorting is not directly available — the short leg of an
+# L/S factor there must be replaced by an index hedge / 转融券 in deployment.
+SHORT_CONSTRAINED_MARKETS = ("cn.stock", "cn.index")
 
 
 def market_of(factor_id: str) -> str:
@@ -189,6 +197,10 @@ class AllWeatherResult:
             "target_gross_by_market": {
                 k: round(v, 4) for k, v in self.target_gross_by_market.items()
             },
+            "cost_model": "rotation-layer x2 legs; excludes intra-factor turnover",
+            "short_constrained_markets": sorted(
+                {m for m in self.target_gross_by_market if m in SHORT_CONSTRAINED_MARKETS}
+            ),
         }
 
 
@@ -230,9 +242,7 @@ def _deploy_lambda(managed: ManagedPortfolios, config: AllWeatherConfig) -> floa
 def _target_book(
     managed: ManagedPortfolios,
     predictors: dict[str, pd.DataFrame],
-    library: pd.DataFrame,
     lam: float,
-    config: AllWeatherConfig,
 ) -> pd.Series:
     """The deployable next-period book: full-sample KNS weights collapsed through the
     LATEST (unlagged) predictor values, gross rescaled to 1."""
@@ -272,13 +282,13 @@ def run_allweather(
     if len(dw) > 0:
         dw.iloc[0] = res.implied_weights.iloc[0].abs()
     cost_vec = pd.Series(
-        {c: config.costs_bps.get(market_of(str(c)), 0.0) / 1e4 for c in res.implied_weights}
+        {c: _LEGS * config.costs_bps.get(market_of(str(c)), 0.0) / 1e4 for c in res.implied_weights}
     )
     turnover = dw.sum(axis=1)
     net = res.oos_returns - (dw * cost_vec).sum(axis=1)
 
     lam_star = _deploy_lambda(managed, config)
-    target = _target_book(managed, preds, library, lam_star, config)
+    target = _target_book(managed, preds, lam_star)
     return AllWeatherResult(
         timing=res,
         net_returns=net,

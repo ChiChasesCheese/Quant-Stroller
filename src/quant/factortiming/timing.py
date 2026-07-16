@@ -48,6 +48,12 @@ class TimingConfig:
     )
     periods_per_year: int = 12
 
+    def __post_init__(self) -> None:
+        # the harness books the naive (un-shrunk) benchmark from the λ=0.0 cell of the
+        # per-λ block cache — a grid without it would KeyError deep in assembly.
+        if 0.0 not in self.lambdas:
+            raise ValueError("TimingConfig.lambdas must include 0.0 (the naive benchmark)")
+
 
 @dataclass(frozen=True)
 class TimingResult:

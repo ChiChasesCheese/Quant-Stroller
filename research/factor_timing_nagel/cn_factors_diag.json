@@ -20,8 +20,8 @@
     "CN_BP": 232,
     "CN_EP": 232,
     "CN_SP": 232,
-    "CN_TURN1": 232,
-    "CN_TURNABN": 232
+    "CN_TURN1": 231,
+    "CN_TURNABN": 220
   },
   "mean_monthly_ret_pct": {
     "CN_MOM12": 0.322,
@@ -38,8 +38,8 @@
     "CN_BP": 0.44,
     "CN_EP": 0.45,
     "CN_SP": 0.434,
-    "CN_TURN1": 1.014,
-    "CN_TURNABN": 1.047
+    "CN_TURN1": 0.978,
+    "CN_TURNABN": 1.041
   },
   "ann_sharpe_static": {
     "CN_MOM12": 0.17,
@@ -56,7 +56,7 @@
     "CN_BP": 0.21,
     "CN_EP": 0.24,
     "CN_SP": 0.27,
-    "CN_TURN1": 0.5,
-    "CN_TURNABN": 0.68
+    "CN_TURN1": 0.48,
+    "CN_TURNABN": 0.73
   }
 }

@@ -63,6 +63,18 @@ def _run(name: str, library: pd.DataFrame, cfg: AllWeatherConfig) -> dict:
         "timing_premium_gross": round(
             float(s["sharpe_timed_gross"]) - float(s["sharpe_static"]), 4
         ),
+        # Lo/MacKinlay-style asymptotic SE of an annualized Sharpe over the OOS span —
+        # states the statistical power of each arm (5y CN arms are low-powered).
+        "sharpe_se": round(
+            float(
+                (
+                    (1 + 0.5 * float(s["sharpe_timed_gross"]) ** 2)
+                    / (int(s["n_oos_periods"]) / cfg.periods_per_year)
+                )
+                ** 0.5
+            ),
+            3,
+        ),
     }
     print(
         f"[{name}] K={row['k_factors']} KJ={row['kj']} OOS {row['oos_start']}→{row['oos_end']}"
@@ -84,9 +96,11 @@ def main() -> None:
     # as dropping CN_DP at build time).
     cn_high = load_factor_library(store, markets=("cn.stock",), exclude=("CN_LTREV36",))
     cn_low_full = load_factor_library(store, markets=("cn.index",))
-    common_start = max(cn_high.index[0], cn_low_full.index[0])
-    cn_low = cn_low_full.loc[common_start:]
-    cn_high = cn_high.loc[common_start:]
+    # window-for-window AND grid-for-grid: both arms run on the SAME month stamps
+    # (complete-row filters can drop different months per arm otherwise).
+    common_idx = cn_high.index.intersection(cn_low_full.index)
+    cn_low = cn_low_full.loc[common_idx]
+    cn_high = cn_high.loc[common_idx]
     rows.append(_run("cn_low_dim_6idx", cn_low, _CFG))
     rows.append(_run("cn_high_dim_15stk", cn_high, _CFG))
     # sensitivity: shorter min_train buys ~1y more OOS on the short CN history —
