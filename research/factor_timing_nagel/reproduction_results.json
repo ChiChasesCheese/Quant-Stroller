@@ -1,0 +1,152 @@
+{
+  "paper": "Lehnherr, Mehta & Nagel (2025), FAJ 81(2)",
+  "ff_factors": [
+    "SMB",
+    "HML",
+    "RMW",
+    "CMA",
+    "MOM"
+  ],
+  "high_dim_factors": [
+    "SMB",
+    "HML",
+    "RMW",
+    "CMA",
+    "MOM",
+    "BEME_HL",
+    "OP_HL",
+    "INV_HL",
+    "EP_HL",
+    "CFP_HL",
+    "DP_HL",
+    "BETA_HL",
+    "NI_HL",
+    "AC_HL",
+    "VAR_HL",
+    "RESVAR_HL",
+    "ME_HL",
+    "PRIOR_HL",
+    "STREV_HL",
+    "LTREV_HL"
+  ],
+  "data_source": "Ken French Data Library (quant.data.factors); JKP 131-factor universe wired via JKPFactorSource (WRDS-gated, see README)",
+  "results": [
+    {
+      "config": "base",
+      "n_factors": 5,
+      "n_managed_portfolios": 25,
+      "min_train_months": 240,
+      "oos_start": "1988-06-30",
+      "oos_end": "2022-05-31",
+      "sharpe": {
+        "sharpe_timed": 0.6333,
+        "sharpe_static": 0.5252,
+        "sharpe_equal_weight": 0.6632,
+        "sharpe_naive_lambda0": 0.6837
+      },
+      "n_oos_months": 408,
+      "annualized": {
+        "timed": {
+          "ann_return_pct": 4.480794731625605,
+          "ann_vol_pct": 7.074788155282841
+        },
+        "static": {
+          "ann_return_pct": 3.184124979931387,
+          "ann_vol_pct": 6.062470335581535
+        },
+        "equal_weight": {
+          "ann_return_pct": 3.3231764705882343,
+          "ann_vol_pct": 5.010860556904371
+        },
+        "naive_lambda0": {
+          "ann_return_pct": 4.840297565316254,
+          "ann_vol_pct": 7.079706661772336
+        }
+      },
+      "chosen_lambda_counts": {
+        "0.0": 3,
+        "1.0": 1,
+        "3.0": 7,
+        "10.0": 12,
+        "30.0": 5,
+        "100.0": 3,
+        "1000.0": 3
+      }
+    },
+    {
+      "config": "high_dim_ff",
+      "n_factors": 5,
+      "n_managed_portfolios": 115,
+      "min_train_months": 120,
+      "oos_start": "1980-06-30",
+      "oos_end": "2022-05-31",
+      "sharpe": {
+        "sharpe_timed": 0.8388,
+        "sharpe_static": 0.658,
+        "sharpe_equal_weight": 0.7916,
+        "sharpe_naive_lambda0": 0.6335
+      },
+      "n_oos_months": 504,
+      "annualized": {
+        "timed": {
+          "ann_return_pct": 5.280848537731895,
+          "ann_vol_pct": 6.296009731428058
+        },
+        "static": {
+          "ann_return_pct": 3.7444200506452905,
+          "ann_vol_pct": 5.690295405711216
+        },
+        "equal_weight": {
+          "ann_return_pct": 3.746714285714283,
+          "ann_vol_pct": 4.7328398854026
+        },
+        "naive_lambda0": {
+          "ann_return_pct": 3.865918260323263,
+          "ann_vol_pct": 6.102177048773138
+        }
+      },
+      "chosen_lambda_counts": {
+        "100.0": 1,
+        "300.0": 31,
+        "1000.0": 10
+      }
+    },
+    {
+      "config": "high_dim_spreads",
+      "n_factors": 20,
+      "n_managed_portfolios": 1600,
+      "min_train_months": 180,
+      "oos_start": "1987-06-30",
+      "oos_end": "2022-05-31",
+      "sharpe": {
+        "sharpe_timed": 0.9381,
+        "sharpe_static": 0.6698,
+        "sharpe_equal_weight": 0.1427,
+        "sharpe_naive_lambda0": 0.3986
+      },
+      "n_oos_months": 420,
+      "annualized": {
+        "timed": {
+          "ann_return_pct": 4.954469860131637,
+          "ann_vol_pct": 5.281436604834043
+        },
+        "static": {
+          "ann_return_pct": 3.9956895000519332,
+          "ann_vol_pct": 5.965879458180865
+        },
+        "equal_weight": {
+          "ann_return_pct": 0.43689999999999857,
+          "ann_vol_pct": 3.0612018731982618
+        },
+        "naive_lambda0": {
+          "ann_return_pct": 2.0407840417080254,
+          "ann_vol_pct": 5.119441559815041
+        }
+      },
+      "chosen_lambda_counts": {
+        "0.0": 1,
+        "1000.0": 34
+      }
+    }
+  ]
+}

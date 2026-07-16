@@ -14,6 +14,42 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · 高维因子择时复现 + 可重用因子收益数据源
+
+**新增**
+
+- **因子收益数据源 `quant.data.factors`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  `quant.data.macro` 的「收益序列」孪生层——源无关的 `(factor_id, date) -> ret`(十进制、零成本因子组合
+  收益)。`FactorReturnSource` 抽象基类 + `KenFrenchSource`(Ken French 库,免费无 key,解析月度块、
+  月末 UTC 打戳)+ git 友好 cache-first `FactorReturnStore` + `load_factors`/`factor_panel`。catalog 可
+  无痛扩到 JKP 131 因子(加字段 + adapter,引擎不动)。已提交 FF5+MOM 1963→2022 缓存。
+- **因子择时引擎 `quant.factortiming`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  复现 Lehnherr, Mehta & Nagel (2025)《Optimal Factor Timing in a High-Dimensional Setting》(FAJ 81(2))。
+  managed 组合(`G=X·F`,常数预测变量把原始因子留在池内)+ 三层收缩(Ledoit-Wolf 缩放单位阵协方差 →
+  KNS(2020)权重向静态组合收缩 → 因子轮动 gross=1 重标)+ 扩展窗口 OOS(λ 按累积验证块夏普选)。
+  真数据复现:择时打败静态(OOS Sharpe 0.84 vs 0.66,FF × 115 择时组合)、也打败等权(0.79);
+  KJ≈T 时未收缩 λ=0 组合崩到 0.63(跌破静态)——复现「高维下收缩不可或缺」。细节见
+  `research/factor_timing_nagel/`。
+- **高维因子库 + JKP 数据源([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `catalog` 加 15 个深历史 Ken French Hi-Lo 十分位价差因子(`FactorSeries.ken_french_spread`,
+  `KenFrenchSource` 算 `hi-lo`),FF5+MOM 合计 ~20 个真实异象因子(`HIGH_DIM_FACTORS`),× 宽预测变量库
+  → **KJ=1600 择时组合**(落在论文 1572–18209 区间),真高维下 timed 0.94 vs 静态 0.67 vs 未收缩
+  λ=0 **0.40**(随维度升高持续崩塌)。② `JKPFactorSource`(Jensen-Kelly-Pedersen 131 因子库):S3
+  bucket 列举公开(`list_characteristics` 实时发现 166 个特征),但美股收益文件受 WRDS 授权门控(403),
+  离线 `fetch` 抛 `JKPUnavailableError`——paved-but-dormant(同 `EODHDIndicatorSource`),在 fornax/WRDS
+  上直接接引擎、零改动。③ `build_default_predictors(macro=...)` 广播宏观预测变量(深历史 FRED 沙箱不可达,
+  fornax 供给)。Ledoit-Wolf `b2bar` 向量化(去掉 T 个 nxn 外积,KJ≈1500 可跑)。
+- **跨市场检验 + 隐含权重暴露([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `TimingResult.implied_weights` 暴露 OOS 逐期实际持有的因子书(layer-3 gross=1 后),部署/换手/
+  成本核算的入口。② 同一引擎、同一配方跑 US/FX(Yahoo 8 对)/CN(EODHD 6 指数)/crypto(OKX 周线
+  8 币)+ US+FX+CN global 合并池(KJ=1110):US 高维 timed 1.23(净 1.16)vs 静态 0.75;单一小市场
+  (K=4~6,低维)择时无增量、且 crypto 里 λ 全程钉在最大收缩(引擎自动退回静态 = 风控属性实证);
+  global 合并回高维后增量恢复为正(0.23 vs 0.09)。**择时溢价是高维现象**——跨市场复现论文机制。
+  中文报告 `research/factor_timing_nagel/cross_market_report_zh.md` + `cross_market_oos.png`;
+  价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
+
+---
+
 ## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
 
 **新增**
