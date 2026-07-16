@@ -86,7 +86,7 @@
 ## 三、全天候工具:`quant.allweather`(新模块,TDD)
 
 "顶尖全天候"的骨架不是预测,是**风险配平 + 纪律**。新模块三件套,全部因果
-(t 期用的权重/杠杆只看 t−1 及更早),8 个合成数据测试全过、mypy strict 全绿:
+(t 期用的权重/杠杆只看 t−1 及更早),12 个合成数据测试全过、mypy strict 全绿:
 
 | 函数 | 干什么 | 关键测试 |
 |---|---|---|
@@ -125,7 +125,7 @@
   (−12.0% vs −11.3%)——首版"击败 60/40 且回撤更小"的说法在修正窗口下
   **不成立**,只有毛口径(1.27)和收益端(10.7% vs 8.9%,同量级波动)占优。
   剔掉的 2022-06 恰是 60/40 很惨的一个月,此前的对比占了那个月的便宜。
-- 平均杠杆 2.94 倍顶着 3 倍帽,融资成本已计(committed UST3M 滞后一月,
+- 平均杠杆 2.95 倍顶着 3 倍帽,融资成本已计(committed UST3M 滞后一月,
   (杠杆−1)×现金月率),机构融资还要加点差。
 - **波动目标在本组合上不咬合**:RP 书自身波动太低,杠杆帽先到——这个书的
   真实身份是"2–3 倍杠杆风险平价 + 融资成本",不是波动率控制策略。
@@ -146,7 +146,7 @@
 ## 五、复现与验证依据
 
 ```bash
-uv run python -m pytest tests/test_allweather.py -q            # 8 passed
+uv run python -m pytest tests/test_allweather.py -q            # 12 passed
 uv run python research/factor_timing_nagel/dimension_study.py  # 42 个受控回测
 uv run python research/factor_timing_nagel/all_weather.py      # 全天候书(零网络)
 uv run python research/factor_timing_nagel/make_part2_charts.py
