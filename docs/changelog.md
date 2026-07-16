@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · 高维因子择时复现 + 可重用因子收益数据源
+
+**新增**
+
+- **因子收益数据源 `quant.data.factors`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  `quant.data.macro` 的「收益序列」孪生层——源无关的 `(factor_id, date) -> ret`(十进制、零成本因子组合
+  收益)。`FactorReturnSource` 抽象基类 + `KenFrenchSource`(Ken French 库,免费无 key,解析月度块、
+  月末 UTC 打戳)+ git 友好 cache-first `FactorReturnStore` + `load_factors`/`factor_panel`。catalog 可
+  无痛扩到 JKP 131 因子(加字段 + adapter,引擎不动)。已提交 FF5+MOM 1963→2022 缓存。
+- **因子择时引擎 `quant.factortiming`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  复现 Lehnherr, Mehta & Nagel (2025)《Optimal Factor Timing in a High-Dimensional Setting》(FAJ 81(2))。
+  managed 组合(`G=X·F`,常数预测变量把原始因子留在池内)+ 三层收缩(Ledoit-Wolf 缩放单位阵协方差 →
+  KNS(2020)权重向静态组合收缩 → 因子轮动 gross=1 重标)+ 扩展窗口 OOS(λ 按累积验证块夏普选)。
+  真数据复现:择时打败静态(OOS Sharpe 0.84 vs 0.66,FF × 115 择时组合)、也打败等权(0.79);
+  KJ≈T 时未收缩 λ=0 组合崩到 0.63(跌破静态)——复现「高维下收缩不可或缺」。细节见
+  `research/factor_timing_nagel/`。
+
+---
+
 ## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
 
 **新增**
