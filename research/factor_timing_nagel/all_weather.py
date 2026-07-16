@@ -41,8 +41,7 @@ def _monthly_close(store: MacroStore, sid: str) -> pd.Series:
     return ser.resample("ME").last()
 
 
-def build_sleeves() -> pd.DataFrame:
-    store = MacroStore()
+def build_sleeves(store: MacroStore) -> pd.DataFrame:
     y10 = _monthly_close(store, "UST10Y")  # yield in percent
     duration = (-_DURATION * y10.diff() / 100.0 + y10.shift(1) / 12.0 / 100.0).rename("duration")
     sleeves = pd.DataFrame(
@@ -74,7 +73,8 @@ def _stats(r: pd.Series, ppy: int = 12) -> dict[str, float]:
 
 
 def main() -> None:
-    sleeves = build_sleeves()
+    store = MacroStore()
+    sleeves = build_sleeves(store)
     res = all_weather_book(
         sleeves,
         rp_lookback=60,
@@ -89,16 +89,44 @@ def main() -> None:
     spx = sleeves["us_equity"].reindex(live)
 
     # Financing honesty: vol-target leverage borrows (lev-1) x the book at the cash
-    # rate. Use the committed UST3M as the funding proxy (institutional funding is
-    # typically cash + a spread, so this is still slightly optimistic).
-    cash = (_monthly_close(MacroStore(), "UST3M") / 12.0 / 100.0).reindex(res.leverage.index)
+    # rate. UST3M is the funding proxy (institutional funding = cash + a spread, so
+    # still slightly optimistic); lagged one month so period t pays the rate known
+    # at t-1 — same causality convention as the leverage itself.
+    cash = (_monthly_close(store, "UST3M") / 12.0 / 100.0).shift(1).reindex(res.leverage.index)
     financing = (res.leverage - 1.0).clip(lower=0.0) * cash
     scaled_net = (res.scaled_returns - financing).rename("all_weather_net")
 
-    # capital weights & risk contributions at the last rebalance
-    w_last = res.weights.dropna().iloc[-1]
-    cov = sleeves.reindex(live).iloc[-60:].cov()
+    # capital weights & risk contributions AT the last rebalance: use the same
+    # trailing-60m covariance window that produced those weights (ending at the
+    # period BEFORE the weights first applied), not the latest data.
+    ok_w = res.weights.dropna()
+    w_last = ok_w.iloc[-1]
+    w_set_at = ok_w.index[(ok_w != ok_w.shift()).any(axis=1)][-1]  # last re-estimate date
+    pos = sleeves.index.get_loc(w_set_at)
+    cov = sleeves.iloc[max(0, pos - 60) : pos].cov()
     rc = risk_contributions(w_last, cov)
+
+    # Single-config honesty: sweep the two knobs that matter (leverage cap x target
+    # vol) so the headline isn't a point estimate. Net-of-financing Sharpe per cell.
+    sensitivity: dict[str, dict[str, float]] = {}
+    for cap in (2.0, 2.5, 3.0):
+        for tv in (0.08, 0.10, 0.12):
+            r2 = all_weather_book(
+                sleeves,
+                rp_lookback=60,
+                rebalance=12,
+                target_vol=tv,
+                vol_lookback=36,
+                ppy=12,
+                max_leverage=cap,
+            )
+            fin2 = (r2.leverage - 1.0).clip(lower=0.0) * cash.reindex(r2.leverage.index)
+            net2 = (r2.scaled_returns - fin2).dropna()
+            sd2 = float(net2.std())
+            sensitivity[f"cap{cap}_tv{int(tv * 100)}"] = {
+                "sharpe_net": round(float(net2.mean() / sd2 * np.sqrt(12)), 3) if sd2 else 0.0,
+                "avg_leverage": round(float(r2.leverage.reindex(net2.index).mean()), 2),
+            }
 
     payload = {
         "live_window": [str(live.min().date()), str(live.max().date())],
@@ -117,6 +145,7 @@ def main() -> None:
         "sleeve_stats": {c: _stats(sleeves[c].reindex(live)) for c in sleeves.columns},
         "last_weights": {k: round(float(v), 4) for k, v in w_last.items()},
         "last_risk_contributions": {k: round(float(v), 4) for k, v in rc.items()},
+        "sensitivity_net_sharpe": sensitivity,
     }
     (_OUT / "all_weather_results.json").write_text(json.dumps(payload, indent=2))
     pd.DataFrame(

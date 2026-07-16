@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from quant.allweather import lambda_flip_rate
 from quant.data.factors.catalog import HIGH_DIM_FACTORS
 from quant.data.factors.ingest import factor_panel
 from quant.factortiming.managed import build_managed
@@ -76,8 +77,9 @@ def _run_one(factors: pd.DataFrame, *, min_train: int, zscore_min: int) -> dict[
     m = build_managed(factors, preds)
     res = run_factor_timing(m, TimingConfig(min_train=min_train, oos_months=12))
     s = res.summary()
-    lam = res.chosen_lambda
-    flips = float((lam.diff().abs() > 0).mean()) if len(lam) > 1 else 0.0
+    # the SAME function the tool ships (quant.allweather.lambda_flip_rate), so the
+    # study's numbers and the deployed monitor can never drift apart
+    flips = lambda_flip_rate(res.chosen_lambda)
     return {
         "kj": float(len(m.columns)),
         "sharpe_timed": s["sharpe_timed"],
@@ -102,12 +104,17 @@ def main() -> None:
         "short_2004": dict(panel=short, min_train=96, zscore_min=24),
     }
 
+    # Generate every subset ONCE, before the window loop, so both windows evaluate
+    # the IDENTICAL factor sets — otherwise the full-vs-short comparison at K<20
+    # would be confounded by different random draws (review finding #3).
     rng = np.random.default_rng(_SEED)
+    subsets_by_k = {k: _subsets(k, rng) for k in _K_GRID}
+
     rows: list[dict] = []
     for win_name, cfg in windows.items():
         panel: pd.DataFrame = cfg["panel"]  # type: ignore[assignment]
         for k in _K_GRID:
-            for sub_name, names in _subsets(k, rng):
+            for sub_name, names in subsets_by_k[k]:
                 r = _run_one(
                     panel[names],
                     min_train=int(cfg["min_train"]),  # type: ignore[arg-type]

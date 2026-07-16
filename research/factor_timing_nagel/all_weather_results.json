@@ -1,7 +1,7 @@
 {
   "live_window": [
     "2012-02-29",
-    "2022-06-30"
+    "2022-05-31"
   ],
   "config": {
     "rp_lookback": 60,
@@ -12,62 +12,62 @@
     "duration_proxy": "UST10Y, D=7.0"
   },
   "all_weather_gross": {
-    "sharpe": 1.2003195687419659,
-    "ann_ret_pct": 11.402653107113478,
-    "ann_vol_pct": 9.499681088315839,
+    "sharpe": 1.268603430291819,
+    "ann_ret_pct": 11.915284433285091,
+    "ann_vol_pct": 9.392442231174005,
     "max_drawdown_pct": -11.88472980057298,
-    "avg_leverage": 2.941752296345344,
-    "n_periods": 125.0
+    "avg_leverage": 2.9457426389441985,
+    "n_periods": 124.0
   },
   "all_weather_net_financing": {
-    "sharpe": 1.0762,
-    "ann_ret_pct": 10.21,
-    "ann_vol_pct": 9.48,
-    "max_drawdown_pct": -12.15,
-    "n_months": 125
+    "sharpe": 1.1465,
+    "ann_ret_pct": 10.74,
+    "ann_vol_pct": 9.37,
+    "max_drawdown_pct": -12.03,
+    "n_months": 124
   },
   "benchmark_60_40": {
-    "sharpe": 1.0371,
-    "ann_ret_pct": 8.31,
-    "ann_vol_pct": 8.02,
-    "max_drawdown_pct": -15.64,
-    "n_months": 125
+    "sharpe": 1.1363,
+    "ann_ret_pct": 8.89,
+    "ann_vol_pct": 7.83,
+    "max_drawdown_pct": -11.32,
+    "n_months": 124
   },
   "benchmark_spx": {
-    "sharpe": 0.9532,
-    "ann_ret_pct": 13.03,
-    "ann_vol_pct": 13.67,
-    "max_drawdown_pct": -19.98,
-    "n_months": 125
+    "sharpe": 1.039,
+    "ann_ret_pct": 13.94,
+    "ann_vol_pct": 13.41,
+    "max_drawdown_pct": -19.45,
+    "n_months": 124
   },
   "sleeve_stats": {
     "duration": {
-      "sharpe": 0.2437,
-      "ann_ret_pct": 1.23,
-      "ann_vol_pct": 5.05,
-      "max_drawdown_pct": -13.77,
-      "n_months": 125
+      "sharpe": 0.262,
+      "ann_ret_pct": 1.33,
+      "ann_vol_pct": 5.06,
+      "max_drawdown_pct": -13.7,
+      "n_months": 124
     },
     "us_equity": {
-      "sharpe": 0.9532,
-      "ann_ret_pct": 13.03,
-      "ann_vol_pct": 13.67,
-      "max_drawdown_pct": -19.98,
-      "n_months": 125
+      "sharpe": 1.039,
+      "ann_ret_pct": 13.94,
+      "ann_vol_pct": 13.41,
+      "max_drawdown_pct": -19.45,
+      "n_months": 124
     },
     "em_equity": {
-      "sharpe": 0.1813,
-      "ann_ret_pct": 2.93,
-      "ann_vol_pct": 16.15,
+      "sharpe": 0.2139,
+      "ann_ret_pct": 3.45,
+      "ann_vol_pct": 16.13,
       "max_drawdown_pct": -30.16,
-      "n_months": 125
+      "n_months": 124
     },
     "ig_credit": {
-      "sharpe": 0.4575,
-      "ann_ret_pct": 2.95,
-      "ann_vol_pct": 6.46,
-      "max_drawdown_pct": -17.62,
-      "n_months": 125
+      "sharpe": 0.5227,
+      "ann_ret_pct": 3.33,
+      "ann_vol_pct": 6.37,
+      "max_drawdown_pct": -16.09,
+      "n_months": 124
     },
     "factor_alpha": {
       "sharpe": 0.9636,
@@ -85,10 +85,48 @@
     "factor_alpha": 0.3909
   },
   "last_risk_contributions": {
-    "duration": 0.2564,
-    "us_equity": 0.1962,
-    "em_equity": 0.1857,
-    "ig_credit": 0.2223,
-    "factor_alpha": 0.1394
+    "duration": 0.2,
+    "us_equity": 0.2,
+    "em_equity": 0.2,
+    "ig_credit": 0.2,
+    "factor_alpha": 0.2
+  },
+  "sensitivity_net_sharpe": {
+    "cap2.0_tv8": {
+      "sharpe_net": 1.183,
+      "avg_leverage": 2.0
+    },
+    "cap2.0_tv10": {
+      "sharpe_net": 1.183,
+      "avg_leverage": 2.0
+    },
+    "cap2.0_tv12": {
+      "sharpe_net": 1.183,
+      "avg_leverage": 2.0
+    },
+    "cap2.5_tv8": {
+      "sharpe_net": 1.161,
+      "avg_leverage": 2.43
+    },
+    "cap2.5_tv10": {
+      "sharpe_net": 1.165,
+      "avg_leverage": 2.5
+    },
+    "cap2.5_tv12": {
+      "sharpe_net": 1.165,
+      "avg_leverage": 2.5
+    },
+    "cap3.0_tv8": {
+      "sharpe_net": 1.154,
+      "avg_leverage": 2.69
+    },
+    "cap3.0_tv10": {
+      "sharpe_net": 1.147,
+      "avg_leverage": 2.95
+    },
+    "cap3.0_tv12": {
+      "sharpe_net": 1.153,
+      "avg_leverage": 3.0
+    }
   }
 }

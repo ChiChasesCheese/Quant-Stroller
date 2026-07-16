@@ -19,16 +19,19 @@ advisory),本页只记**能力与基础设施**的演进。
 **新增**
 
 - **全天候组合层 `quant.allweather`([#253](https://github.com/ChiChasesCheese/Quant-Stroller/pull/253))**:因果风险平价(`causal_risk_parity`,
-  滚动协方差 + 周期重估,无前视有测试证明)+ 波动率目标杠杆(`vol_target_scale`,硬帽)+
-  **λ 不稳定监控 `lambda_flip_rate`**(择时层收缩强度年度重选的翻转率——高翻转 = 验证样本
-  识别不出 λ,别信择时层;从跨市场研究的 FX 失败模式里蒸馏出来的机制化哨兵)。复用
-  `quant.portfolio.risk_parity`,8 个合成测试,mypy strict。真数据组装(committed 宏观库
-  SPX/EEM/LQD/UST10Y 久期代理 + US 择时因子书):2012–2022 净融资成本后夏普 1.08、
-  回撤 −12.2%,对比 60/40 的 1.04 / −15.6%。见 `research/factor_timing_nagel/all_weather.py`。
-- **维度剂量-响应实验(结论修订,[#253](https://github.com/ChiChasesCheese/Quant-Stroller/pull/253))**:固定 US 市场只变 K∈{4..20}(42 个受控回测,种子预注册)。
-  FULL 窗口(40 年)溢价随维度单调升(+0.12→+0.48)且 λ 趋稳;**SHORT 窗口(2004+,匹配
-  FX/CN 长度)高维溢价转负(−0.33)**——择时溢价 = 维度 × 样本长度的联合产物,单一小市场
-  失败是两者都缺;修订前一份跨市场报告"维度是原料"的单因归因。
+  滚动协方差 + 周期重估,无前视有测试证明;期中缺值不入账——sleeve 中途缺数当期书作废,
+  不做"半本书"静默记账)+ 波动率目标杠杆(`vol_target_scale`,硬帽)+ **λ 不稳定监控
+  `lambda_flip_rate`**(择时层收缩强度年度重选的翻转率;**单向哨兵**:高翻转 = 验证样本识别
+  不出 λ、别信择时层,低翻转 ≠ 可信)。复用 `quant.portfolio.risk_parity`,12 个合成测试,
+  mypy strict。真数据组装(committed 宏观库 SPX/EEM/LQD/UST10Y 久期代理 + US 择时因子书,
+  2012–2022):毛夏普 1.27;净融资成本后 1.15,与 60/40(1.14)打平、收益端占优
+  (10.7% vs 8.9%);9 格参数网格净夏普 1.15–1.18 稳定;波动目标不咬合(杠杆帽先到,
+  实质为 2–3 倍杠杆 RP)。见 `research/factor_timing_nagel/all_weather.py`。
+- **维度剂量-响应实验(结论修订,[#253](https://github.com/ChiChasesCheese/Quant-Stroller/pull/253))**:固定 US 市场只变 K∈{4..20}(42 个受控回测,种子预注册,
+  两窗口共用同一批因子子集)。FULL 窗口(40 年)溢价中位数趋升(+0.12→+0.48;前缀路径
+  K≤16 平坦、跳变在 K=20 单点)且 λ 趋稳;**SHORT 窗口(2004+,匹配 FX/CN 长度)溢价普遍
+  转负(K=20 为 −0.33)**——择时溢价 = 维度 × 样本长度的联合产物,单一小市场失败是两者
+  都缺;修订前一份跨市场报告"维度是原料"的单因归因。
   `research/factor_timing_nagel/dimension_and_allweather_report_zh.md`。
 
 ---

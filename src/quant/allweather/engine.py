@@ -132,7 +132,9 @@ def all_weather_book(
     ``t`` uses the book's realized vol through ``t-1``. Nothing peeks forward."""
     weights = causal_risk_parity(sleeves, lookback=rp_lookback, rebalance=rebalance)
     book = (weights * sleeves).sum(axis=1, min_count=1)
-    book = book.where(weights.notna().all(axis=1))
+    # A period is bookable only when the weights are live AND every sleeve printed a
+    # return — a sleeve going dark mid-series must NOT be silently booked at zero.
+    book = book.where(weights.notna().all(axis=1) & sleeves.notna().all(axis=1))
     lev = vol_target_scale(
         book, target_vol=target_vol, lookback=vol_lookback, ppy=ppy, max_leverage=max_leverage
     )

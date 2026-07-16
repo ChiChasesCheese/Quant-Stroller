@@ -130,6 +130,43 @@ def test_all_weather_book_end_to_end() -> None:
     assert s["ann_vol_pct"] == pytest.approx(10.0, rel=0.35)
 
 
+def test_mid_series_nan_does_not_book_half_the_portfolio() -> None:
+    # A sleeve going dark MID-SERIES must invalidate the book for that period —
+    # not silently book the remaining sleeves as if the missing leg returned 0.
+    sleeves = _two_sleeves(n=300)
+    dark = sleeves.index[200]
+    sleeves.loc[dark, "wild"] = np.nan
+    res = all_weather_book(
+        sleeves, rp_lookback=120, rebalance=12, target_vol=0.10, vol_lookback=36, ppy=12
+    )
+    assert np.isnan(res.book_returns.loc[dark])  # no half-book accounting
+
+
+def test_zero_vol_history_pins_leverage_at_cap() -> None:
+    r = pd.Series(0.0, index=_idx(120))
+    lev = vol_target_scale(r, target_vol=0.10, lookback=36, ppy=12, max_leverage=3.0)
+    ok = lev.dropna()
+    assert (ok <= 3.0 + 1e-12).all()
+    assert (ok == 3.0).any()  # 0-vol history -> inf raw leverage -> capped, not inf/crash
+
+
+def test_weights_constant_between_rebalances() -> None:
+    sleeves = _two_sleeves()
+    w = causal_risk_parity(sleeves, lookback=120, rebalance=12)
+    ok = w.dropna()
+    block = ok.iloc[:12]  # one full holding block
+    assert (block.nunique() == 1).all()  # held constant until the next re-estimate
+
+
+def test_lookback_longer_than_sample_yields_empty_book_not_crash() -> None:
+    sleeves = _two_sleeves(n=60)
+    res = all_weather_book(
+        sleeves, rp_lookback=120, rebalance=12, target_vol=0.10, vol_lookback=36, ppy=12
+    )
+    assert res.book_returns.dropna().empty
+    assert np.isnan(res.summary()["sharpe"])  # degrades to NaN, never raises
+
+
 def test_all_weather_book_handles_late_starting_sleeve() -> None:
     rng = np.random.default_rng(4)
     n = 360
