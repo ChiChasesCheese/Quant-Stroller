@@ -14,6 +14,8 @@ from quant.data.factors.base import FACTOR_COLS, FactorReturnSource, empty_facto
 from quant.data.factors.catalog import (
     FF4_FACTORS,
     FF5_TIMING_FACTORS,
+    HIGH_DIM_FACTORS,
+    SPREAD_FACTORS,
     FactorSeries,
     get_factor,
 )
@@ -22,6 +24,7 @@ from quant.data.factors.ingest import (
     factor_panel,
     load_factors,
 )
+from quant.data.factors.sources.jkp_src import JKPFactorSource, JKPUnavailableError
 from quant.data.factors.sources.ken_french_src import KenFrenchSource, parse_ken_french_csv
 from quant.data.factors.store import FactorReturnStore
 
@@ -29,9 +32,13 @@ __all__ = [
     "FACTOR_COLS",
     "FF4_FACTORS",
     "FF5_TIMING_FACTORS",
+    "HIGH_DIM_FACTORS",
+    "SPREAD_FACTORS",
     "FactorReturnSource",
     "FactorReturnStore",
     "FactorSeries",
+    "JKPFactorSource",
+    "JKPUnavailableError",
     "KenFrenchSource",
     "default_factor_source",
     "empty_factors",

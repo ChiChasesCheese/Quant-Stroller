@@ -93,28 +93,35 @@ class KenFrenchSource(FactorReturnSource):
     ) -> pd.DataFrame:
         start_ts, end_ts = to_utc(pd.Timestamp(start)), to_utc(pd.Timestamp(end))
         # Group requested ids by their source dataset so each zip is pulled at most once.
-        by_dataset: dict[str, list[tuple[str, str]]] = {}
+        # Each entry is (factor_id, columns): a single-column series carries one column,
+        # a Hi-Lo spread carries two (the second is subtracted).
+        by_dataset: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
         for fid in factor_ids:
-            spec = get_factor(fid).ken_french
-            if spec is None:
-                continue  # not served by Ken French — silently skip (composite fallback)
-            dataset, column = spec
-            by_dataset.setdefault(dataset, []).append((fid, column))
+            spec = get_factor(fid)
+            if spec.ken_french is not None:
+                dataset, column = spec.ken_french
+                by_dataset.setdefault(dataset, []).append((fid, (column,)))
+            elif spec.ken_french_spread is not None:
+                dataset, hi, lo = spec.ken_french_spread
+                by_dataset.setdefault(dataset, []).append((fid, (hi, lo)))
+            # else: not served by Ken French — silently skip (composite fallback)
 
         frames: list[pd.DataFrame] = []
-        for dataset, cols in by_dataset.items():
+        for dataset, requests_ in by_dataset.items():
             wide = parse_ken_french_csv(self._download(dataset))
             if wide.empty:
                 continue
-            for fid, column in cols:
-                if column not in wide.columns:
+            for fid, columns in requests_:
+                if any(c not in wide.columns for c in columns):
                     continue
-                ser = wide[column]
-                ser = ser[(ser.index >= start_ts) & (ser.index <= end_ts)]
-                # Ken French uses -99.99 / -999 as missing sentinels.
-                ser = ser[ser > -99.0]
-                if ser.empty:
+                sub = wide[list(columns)]
+                # Ken French uses -99.99 / -999 as missing sentinels — drop any month
+                # where any leg is missing before differencing.
+                sub = sub[(sub.index >= start_ts) & (sub.index <= end_ts)]
+                sub = sub[(sub > -99.0).all(axis=1)]
+                if sub.empty:
                     continue
+                ser = sub[columns[0]] if len(columns) == 1 else sub[columns[0]] - sub[columns[1]]
                 frames.append(
                     pd.DataFrame(
                         {

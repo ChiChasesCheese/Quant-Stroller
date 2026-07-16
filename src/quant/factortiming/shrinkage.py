@@ -44,8 +44,12 @@ def ledoit_wolf_identity(returns: np.ndarray) -> tuple[np.ndarray, float]:
     target = mu * np.eye(n)
 
     d2 = float(np.sum((s - target) ** 2))  # ||S - μI||²_F
-    # b̄²: mean squared deviation of the rank-1 period terms from S
-    b2bar = float(np.sum([np.sum((np.outer(y[i], y[i]) - s) ** 2) for i in range(t)]) / (t * t))
+    # b̄² = (1/T²) Σ_t ||y_t y_tᵀ - S||²_F. Expanded to avoid materialising T dense nxn
+    # outer products (prohibitive at n≈1500): ||y_t y_tᵀ||²=‖y_t‖⁴, ⟨y_t y_tᵀ,S⟩=y_tᵀS y_t.
+    sq_norm = (y**2).sum(axis=1)  # ‖y_t‖² per period
+    quad = np.einsum("ij,ij->i", y @ s, y)  # y_tᵀ S y_t per period
+    s_fro2 = float(np.sum(s**2))
+    b2bar = float((np.sum(sq_norm**2) - 2.0 * np.sum(quad) + t * s_fro2) / (t * t))
     b2 = min(b2bar, d2)
     delta = 0.0 if d2 <= 0.0 else b2 / d2
     delta = float(min(1.0, max(0.0, delta)))

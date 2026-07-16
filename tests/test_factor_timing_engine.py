@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from quant.factortiming.managed import CONST_PREDICTOR, build_managed
+from quant.factortiming.predictors import build_default_predictors, zscore_expanding
 from quant.factortiming.shrinkage import (
     implied_factor_weights,
     kns_weights,
@@ -111,6 +112,31 @@ def test_managed_applies_causal_lag() -> None:
     # month 4: X_3 (=4.0) * F_4 (=0.50) = 2.0
     assert g.iloc[-1] == pytest.approx(4.0 * 0.50)
     assert CONST_PREDICTOR in "".join(m.columns)
+
+
+# ---- predictors: factor-specific + common macro -----------------------------
+
+
+def test_zscore_expanding_is_causal() -> None:
+    idx = _months(60)
+    panel = pd.DataFrame({"F": np.arange(60.0)}, index=idx)
+    z = zscore_expanding(panel, min_periods=36)
+    # warms up as NaN until min_periods, then standardises using only data through t
+    assert z["F"].iloc[:35].isna().all()
+    assert not np.isnan(z["F"].iloc[40])
+
+
+def test_build_default_predictors_broadcasts_common_macro() -> None:
+    idx = _months(120)
+    factors = pd.DataFrame({"F0": np.linspace(0, 1, 120), "F1": np.linspace(1, 0, 120)}, index=idx)
+    term = pd.Series(np.sin(np.arange(120) / 6.0), index=idx)  # a common macro series
+    preds = build_default_predictors(factors, macro={"term": term})
+    assert "mom" in preds and "vol" in preds and "term" in preds
+    # the macro predictor is the SAME series broadcast across every factor column
+    tp = preds["term"]
+    assert list(tp.columns) == ["F0", "F1"]
+    aligned = tp["F0"].dropna()
+    assert aligned.equals(tp["F1"].dropna())  # identical across factors (common predictor)
 
 
 # ---- OOS harness ------------------------------------------------------------

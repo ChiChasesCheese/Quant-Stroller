@@ -30,6 +30,15 @@ advisory),本页只记**能力与基础设施**的演进。
   真数据复现:择时打败静态(OOS Sharpe 0.84 vs 0.66,FF × 115 择时组合)、也打败等权(0.79);
   KJ≈T 时未收缩 λ=0 组合崩到 0.63(跌破静态)——复现「高维下收缩不可或缺」。细节见
   `research/factor_timing_nagel/`。
+- **高维因子库 + JKP 数据源([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `catalog` 加 15 个深历史 Ken French Hi-Lo 十分位价差因子(`FactorSeries.ken_french_spread`,
+  `KenFrenchSource` 算 `hi-lo`),FF5+MOM 合计 ~20 个真实异象因子(`HIGH_DIM_FACTORS`),× 宽预测变量库
+  → **KJ=1600 择时组合**(落在论文 1572–18209 区间),真高维下 timed 0.94 vs 静态 0.67 vs 未收缩
+  λ=0 **0.40**(随维度升高持续崩塌)。② `JKPFactorSource`(Jensen-Kelly-Pedersen 131 因子库):S3
+  bucket 列举公开(`list_characteristics` 实时发现 166 个特征),但美股收益文件受 WRDS 授权门控(403),
+  离线 `fetch` 抛 `JKPUnavailableError`——paved-but-dormant(同 `EODHDIndicatorSource`),在 fornax/WRDS
+  上直接接引擎、零改动。③ `build_default_predictors(macro=...)` 广播宏观预测变量(深历史 FRED 沙箱不可达,
+  fornax 供给)。Ledoit-Wolf `b2bar` 向量化(去掉 T 个 nxn 外积,KJ≈1500 可跑)。
 
 ---
 

@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant.data.factors.catalog import FF5_TIMING_FACTORS
+from quant.data.factors.catalog import FF5_TIMING_FACTORS, HIGH_DIM_FACTORS
 from quant.data.factors.ingest import factor_panel
 from quant.factortiming.managed import build_managed
 from quant.factortiming.predictors import (
@@ -67,6 +67,27 @@ def _high_dim_predictors(factors: pd.DataFrame) -> dict[str, pd.DataFrame]:
     vol12 = factor_volatility(factors, lookback=12)
     for d in factors.columns:
         raw[f"xmom_{d}"] = pd.DataFrame({c: mom12[d] for c in factors.columns}, index=factors.index)
+        raw[f"xvol_{d}"] = pd.DataFrame({c: vol12[d] for c in factors.columns}, index=factors.index)
+    return {k: zscore_expanding(v, min_periods=36) for k, v in raw.items()}
+
+
+def _wide_predictor_bank(factors: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """A large factor-specific predictor bank: own momentum/vol at many horizons +
+    every factor timed by every other factor's 12m momentum and volatility. With the
+    ~20-factor high-dim book this crosses the paper's thousand-plus managed-portfolio
+    scale (KJ >> the training length T)."""
+    raw: dict[str, pd.DataFrame] = {}
+    for h in (1, 2, 3, 4, 6, 9, 12, 18, 24, 30, 36, 48, 60):
+        raw[f"mom{h}"] = factor_momentum(factors, lookback=h)
+    for h in (3, 6, 12, 24, 36, 48):
+        raw[f"vol{h}"] = factor_volatility(factors, lookback=h)
+    mom6 = factor_momentum(factors, lookback=6)
+    mom12 = factor_momentum(factors, lookback=12)
+    vol12 = factor_volatility(factors, lookback=12)
+    # every factor timed by every other factor's momentum (2 horizons) and volatility
+    for d in factors.columns:
+        raw[f"xm12_{d}"] = pd.DataFrame({c: mom12[d] for c in factors.columns}, index=factors.index)
+        raw[f"xm6_{d}"] = pd.DataFrame({c: mom6[d] for c in factors.columns}, index=factors.index)
         raw[f"xvol_{d}"] = pd.DataFrame({c: vol12[d] for c in factors.columns}, index=factors.index)
     return {k: zscore_expanding(v, min_periods=36) for k, v in raw.items()}
 
@@ -107,15 +128,22 @@ def _run(name: str, factors: pd.DataFrame, preds: dict[str, pd.DataFrame], min_t
 
 
 def main() -> None:
-    factors = factor_panel(list(FF5_TIMING_FACTORS), _START, _END).dropna(how="any")
+    ff = factor_panel(list(FF5_TIMING_FACTORS), _START, _END).dropna(how="any")
+    # The high-dim book: FF5+MOM plus the deep-history Ken French Hi-Lo decile spreads
+    # (~20 real anomaly factors). Crossed with the wide predictor bank this reaches the
+    # paper's thousand-plus managed-portfolio scale from free, reachable data.
+    hd = factor_panel(list(HIGH_DIM_FACTORS), _START, _END).dropna(how="any")
     results = [
-        _run("base", factors, _base_predictors(factors), min_train=240),
-        _run("high_dim", factors, _high_dim_predictors(factors), min_train=120),
+        _run("base", ff, _base_predictors(ff), min_train=240),
+        _run("high_dim_ff", ff, _high_dim_predictors(ff), min_train=120),
+        _run("high_dim_spreads", hd, _wide_predictor_bank(hd), min_train=180),
     ]
     payload = {
         "paper": "Lehnherr, Mehta & Nagel (2025), FAJ 81(2)",
-        "factors": list(FF5_TIMING_FACTORS),
-        "data_source": "Ken French Data Library (quant.data.factors)",
+        "ff_factors": list(FF5_TIMING_FACTORS),
+        "high_dim_factors": list(HIGH_DIM_FACTORS),
+        "data_source": "Ken French Data Library (quant.data.factors); JKP 131-factor "
+        "universe wired via JKPFactorSource (WRDS-gated, see README)",
         "results": results,
     }
     (_OUT / "reproduction_results.json").write_text(json.dumps(payload, indent=2))

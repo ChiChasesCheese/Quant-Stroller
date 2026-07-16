@@ -180,3 +180,47 @@ def test_catalog_ff4_and_unknown() -> None:
     assert set(FF4_FACTORS) == {"SMB", "HML", "RMW", "CMA"}
     with pytest.raises(KeyError):
         get_factor("NOPE")
+
+
+# ---- Hi-Lo spread factors (deep-history high-dim book) ----------------------
+
+_BEME_DECILE_CSV = """Portfolios formed on BE/ME.
+
+,Lo 10,Dec 2,Hi 10
+196507,    0.50,    0.80,    2.10
+196508,   -1.00,    0.10,    0.40
+
+  Annual
+
+,Lo 10,Dec 2,Hi 10
+1965,   6.00,   8.00,   20.00
+"""
+
+
+def test_spread_factor_is_hi_minus_lo() -> None:
+    from quant.data.factors.catalog import SPREAD_FACTORS
+
+    assert "BEME_HL" in SPREAD_FACTORS
+    with patch(
+        "quant.data.factors.sources.ken_french_src.requests.get",
+        side_effect=_mock_get({"Portfolios_Formed_on_BE-ME": _BEME_DECILE_CSV}),
+    ):
+        df = KenFrenchSource().fetch(
+            ["BEME_HL"], datetime(1965, 1, 1, tzinfo=UTC), datetime(2022, 12, 31, tzinfo=UTC)
+        )
+    ret = df.set_index("date")["ret"]
+    # 196507: (Hi 2.10 - Lo 0.50)/100 = 0.016 ; 196508: (0.40 - -1.00)/100 = 0.014
+    assert ret.loc["1965-07-31"] == pytest.approx(0.016)
+    assert ret.loc["1965-08-31"] == pytest.approx(0.014)
+
+
+def test_spread_factor_drops_month_with_missing_leg() -> None:
+    csv = _BEME_DECILE_CSV.replace("    2.10", "  -99.99")  # Hi leg missing in 196507
+    with patch(
+        "quant.data.factors.sources.ken_french_src.requests.get",
+        side_effect=_mock_get({"Portfolios_Formed_on_BE-ME": csv}),
+    ):
+        df = KenFrenchSource().fetch(
+            ["BEME_HL"], datetime(1965, 1, 1, tzinfo=UTC), datetime(1966, 1, 1, tzinfo=UTC)
+        )
+    assert df["date"].dt.strftime("%Y%m").tolist() == ["196508"]  # sentinel month dropped

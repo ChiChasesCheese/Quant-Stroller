@@ -36,21 +36,32 @@ rotation constraint applied at realisation.
 `uv run python research/factor_timing_nagel/reproduce.py` (numbers in
 `reproduction_results.json`; chart in `oos_equity.png`):
 
-| Config | Managed portfolios | OOS window | **Timed** | Static MV | Equal-wt | **Naive (λ=0)** |
-|---|--:|---|--:|--:|--:|--:|
-| base (min-train 240m) | 25 | 1988–2022 | **0.63** | 0.53 | 0.66 | 0.68 |
-| **high-dim (min-train 120m)** | **115** | **1980–2022** | **0.84** | 0.66 | 0.79 | **0.63** |
+| Config | Factors | Managed (KJ) | OOS window | **Timed** | Static MV | Equal-wt | **Naive (λ=0)** |
+|---|--:|--:|---|--:|--:|--:|--:|
+| base | 5 | 25 | 1988–2022 | **0.63** | 0.53 | 0.66 | 0.68 |
+| high_dim_ff | 5 | 115 | 1980–2022 | **0.84** | 0.66 | 0.79 | **0.63** |
+| **high_dim_spreads** | **20** | **1600** | **1987–2022** | **0.94** | 0.67 | 0.14 | **0.40** |
 
-Annualized OOS Sharpe. The **high-dim** row is the paper's headline reproduced:
+Annualized OOS Sharpe. The two high-dim rows reproduce the paper's headline, and the
+**high_dim_spreads** row does it at the paper's own scale (KJ = 1,600 managed
+portfolios, in the paper's 1,572–18,209 band):
 
-- **Timing beats the static book** — 0.84 vs 0.66 (paper: 0.81 vs 0.47), and beats
-  equal weight (0.79) too.
-- **Shrinkage is essential in high dimensions** — once the managed count (115) is
-  near the training length (120 months), the un-shrunk **naive (λ=0)** book
-  *collapses to 0.63*, below even the static book, exactly as the paper reports.
-  In the low-dimensional **base** row (25 portfolios, KJ/T ≈ 0.1) shrinkage is not
-  yet decisive, so naive ≈ timed — consistent with the paper's point that the
-  shrinkage payoff is a high-dimensional phenomenon.
+- **Timing beats the static book** — 0.84 / 0.94 vs 0.66 / 0.67 (paper: 0.81 vs
+  0.47), and beats equal weight.
+- **Shrinkage is essential in high dimensions** — as KJ grows past the training
+  length T (619 months), the un-shrunk **naive (λ=0)** book *collapses*: 0.63 at
+  KJ=115, **0.40 at KJ=1,600** (below even the static book), while the shrunk timed
+  book climbs to 0.94. In the low-dimensional **base** row (KJ/T ≈ 0.1) shrinkage is
+  not yet decisive (naive ≈ timed) — exactly the paper's point that the shrinkage
+  payoff is a high-dimensional phenomenon. This is the "without shrinkage the gains
+  vanish" result on real data.
+
+The `high_dim_spreads` factor book is **FF5+MOM plus 15 deep-history Ken French
+Hi-Lo decile spreads** (B/M, OP, INV, E/P, CF/P, D/P, beta, net-issuance, accruals,
+variance, residual-variance, size, momentum, short- and long-term reversal) — ~20
+real anomaly factors from a free, reachable vendor, crossed with a wide
+factor-specific predictor bank (own momentum/vol at many horizons + every factor
+timed by every other factor's momentum and volatility).
 
 ## Scope honesty (what is faithful, what differs)
 
@@ -68,9 +79,36 @@ Annualized OOS Sharpe. The **high-dim** row is the paper's headline reproduced:
   high dim) reproduces cleanly. The paper itself notes single-predictor-type timing
   is weak and the **combination** is what pays — a natural next step once the extra
   predictors are wired in.
-- **Not reproduced:** the 131-factor Jensen-Kelly-Pedersen (2023) universe
-  (1,572–18,209 portfolios) and the transaction-cost overlay. The data source's
-  catalog is built to extend to JKP without touching the engine.
+- **Transaction costs** are not yet modelled (the paper's ~10bps Frazzini overlay).
+
+## JKP 131-factor universe — wired, WRDS-gated
+
+The paper's largest experiments use the **Jensen-Kelly-Pedersen (2023) 131-factor
+library**. That vendor is now a first-class source, `JKPFactorSource`
+(`quant.data.factors.sources.jkp_src`):
+
+- `JKPFactorSource(country="usa", weighting="vw_cap").list_characteristics()`
+  discovers the **166** available characteristic factors live from the JKP S3 bucket
+  (the listing is public) — the universe tracks JKP rather than a hard-coded copy.
+- `.fetch([...])` reads the per-factor monthly long-short return files. The USA
+  return files are **entitlement-gated** (CRSP licensing → HTTP 403 anonymously), so
+  `fetch` raises a typed **`JKPUnavailableError`** off-entitlement — the same
+  "paved-but-dormant" pattern as the repo's `EODHDIndicatorSource`. The adapter is
+  wired and correct; it flips on wherever the data is reachable (fornax / WRDS / a
+  credentialed session) with **no engine change** — `factor_panel(jkp_ids, ...,
+  source=JKPFactorSource())` → `build_managed` → `run_factor_timing`, giving the full
+  1,572–18,209 managed-portfolio scale. The `high_dim_spreads` config above is the
+  reachable-data stand-in that already reproduces the qualitative result at KJ=1,600.
+
+## Macro predictors — wired, deep-history data-gated
+
+The paper's second predictor family is **macroeconomic variables** (yield-curve
+slope, credit spread, inflation). `build_default_predictors(factors, macro={...})`
+accepts any common series and broadcasts it across all factors as a predictor (the
+`term`/`credit`/... panels), so combining macro with the factor-specific predictors
+is a one-liner. The committed reproduction uses factor-specific predictors only
+because deep-history macro (pre-1990) needs FRED, which is blocked in this offline
+sandbox (the repo's `quant.data.macro` layer supplies it on fornax / with a key).
 
 ## The new reusable data source — `quant.data.factors`
 
