@@ -513,6 +513,10 @@
    {
     "path": "docs/deep/forex-model-audit.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/deep/high-dim-factor-timing.md",
+    "last_reviewed": "2026-07-16"
    }
   ]
  },
@@ -905,6 +909,10 @@
    "docs/ideas/smallcap-xaxis-combo.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/deep/high-dim-factor-timing.md": {
+    "owner": "research",
+    "type": "deep"
    }
   }
  }
