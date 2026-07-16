@@ -1,0 +1,94 @@
+{
+  "live_window": [
+    "2012-02-29",
+    "2022-06-30"
+  ],
+  "config": {
+    "rp_lookback": 60,
+    "rebalance": 12,
+    "target_vol": 0.1,
+    "vol_lookback": 36,
+    "max_leverage": 3.0,
+    "duration_proxy": "UST10Y, D=7.0"
+  },
+  "all_weather_gross": {
+    "sharpe": 1.2003195687419659,
+    "ann_ret_pct": 11.402653107113478,
+    "ann_vol_pct": 9.499681088315839,
+    "max_drawdown_pct": -11.88472980057298,
+    "avg_leverage": 2.941752296345344,
+    "n_periods": 125.0
+  },
+  "all_weather_net_financing": {
+    "sharpe": 1.0762,
+    "ann_ret_pct": 10.21,
+    "ann_vol_pct": 9.48,
+    "max_drawdown_pct": -12.15,
+    "n_months": 125
+  },
+  "benchmark_60_40": {
+    "sharpe": 1.0371,
+    "ann_ret_pct": 8.31,
+    "ann_vol_pct": 8.02,
+    "max_drawdown_pct": -15.64,
+    "n_months": 125
+  },
+  "benchmark_spx": {
+    "sharpe": 0.9532,
+    "ann_ret_pct": 13.03,
+    "ann_vol_pct": 13.67,
+    "max_drawdown_pct": -19.98,
+    "n_months": 125
+  },
+  "sleeve_stats": {
+    "duration": {
+      "sharpe": 0.2437,
+      "ann_ret_pct": 1.23,
+      "ann_vol_pct": 5.05,
+      "max_drawdown_pct": -13.77,
+      "n_months": 125
+    },
+    "us_equity": {
+      "sharpe": 0.9532,
+      "ann_ret_pct": 13.03,
+      "ann_vol_pct": 13.67,
+      "max_drawdown_pct": -19.98,
+      "n_months": 125
+    },
+    "em_equity": {
+      "sharpe": 0.1813,
+      "ann_ret_pct": 2.93,
+      "ann_vol_pct": 16.15,
+      "max_drawdown_pct": -30.16,
+      "n_months": 125
+    },
+    "ig_credit": {
+      "sharpe": 0.4575,
+      "ann_ret_pct": 2.95,
+      "ann_vol_pct": 6.46,
+      "max_drawdown_pct": -17.62,
+      "n_months": 125
+    },
+    "factor_alpha": {
+      "sharpe": 0.9636,
+      "ann_ret_pct": 4.08,
+      "ann_vol_pct": 4.23,
+      "max_drawdown_pct": -5.36,
+      "n_months": 124
+    }
+  },
+  "last_weights": {
+    "duration": 0.328,
+    "us_equity": 0.0783,
+    "em_equity": 0.0698,
+    "ig_credit": 0.133,
+    "factor_alpha": 0.3909
+  },
+  "last_risk_contributions": {
+    "duration": 0.2564,
+    "us_equity": 0.1962,
+    "em_equity": 0.1857,
+    "ig_credit": 0.2223,
+    "factor_alpha": 0.1394
+  }
+}
