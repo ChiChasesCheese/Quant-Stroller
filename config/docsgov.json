@@ -122,12 +122,12 @@
   "pages": [
    {
     "path": "docs/for-agents.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-16",
     "window_days": 45
    },
    {
     "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-16",
     "window_days": 45
    },
    {
@@ -142,7 +142,7 @@
    },
    {
     "path": "CLAUDE.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-16",
     "window_days": 45
    },
    {
@@ -368,7 +368,7 @@
    },
    {
     "path": "docs/getting-started.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-16"
    },
    {
     "path": "docs/guides/run-an-experiment.md",
@@ -473,6 +473,10 @@
    {
     "path": "docs/guides/agent-ticket-workflow.md",
     "last_reviewed": "2026-07-14"
+   },
+   {
+    "path": "docs/guides/cloud-review-loop.md",
+    "last_reviewed": "2026-07-16"
    },
    {
     "path": "docs/ideas/cn-futures-carry.md",
@@ -872,6 +876,10 @@
    },
    "docs/guides/agent-ticket-workflow.md": {
     "owner": "research",
+    "type": "guide"
+   },
+   "docs/guides/cloud-review-loop.md": {
+    "owner": "infra",
     "type": "guide"
    },
    "docs/ideas/cn-futures-carry.md": {

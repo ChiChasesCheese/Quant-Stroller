@@ -14,6 +14,27 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · Cloud Review Loop(`quant.review`)——Bugbot 评审回流任意 Agent
+
+**新增**
+
+- **评审回流模块 `quant.review`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:把 Cursor Bugbot / 人类评审 / CI 失败从 GitHub PR
+  拉进结构化 inbox(`.review_inbox/pr-N.jsonl`)+ ActionPlan,供 Cursor Cloud、Claude Code、
+  fornax 等任意 coding agent 同令牌继续修。入口:`quant review-sync` /
+  `python -m quant.review sync|inbox|plan|rubric`。注入式 `Fetcher`/`Runner`,测试零网络。
+  设计见 `docs/superpowers/specs/2026-07-16-cloud-review-loop-design.md`;操作指南
+  [Cloud Review 闭环](guides/cloud-review-loop.md);skill `/consume-review`。
+- **新模块结构闸 `quant.review.rubric`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:新增 `src/quant/<pkg>/` 必须同时有 design spec、
+  `tests/test_<pkg>*`、docs 页、同 PR changelog、且顶层不耦合其他 `quant.*`(低耦合高内聚)。
+  与 `.cursor/BUGBOT.md` 对 Cloud Reviewer 的要求对齐;changelog 闸同时覆盖 Web 控制台
+  「更新日志」(原样读 `docs/changelog.md`)。
+- **Bugbot 项目规则 + resolve-ticket 闭环([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:提交 `.cursor/BUGBOT.md`;resolve-ticket Step 8
+  的占位符 `subscribe_pr_activity` 换成真实命令 `quant review-sync`。
+- **Prop-shop 入站过滤([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:丢弃 outdated inline、本仓 CI advisory 标记、LGTM fluff;body 截断 4k;
+  ActionPlan 默认最多 25 条并记 `overflow_count`——agent 上下文有限、评审预算有限。
+
+---
+
 ## 2026-07-16 · 高维因子择时复现 + 可重用因子收益数据源
 
 **新增**

@@ -66,6 +66,12 @@ cd frontend && npm install && npm run dev            # frontend at :5173 (proxie
 ./scripts/gen_web_types.sh                           # regenerate frontend TS types from OpenAPI (CI drift check)
 ./scripts/fornax_web                                 # deploy to fornax; access via ssh -L 8000:localhost:8000 chi-chenheng
 
+# Cloud Review Loop — Bugbot/human/CI findings → any coding agent (local/Cloud/fornax)
+uv run quant review-sync --pr 42 --json        # pull PR review activity → .review_inbox/ + ActionPlan
+uv run quant review-inbox --pr 42 --json       # read persisted inbox (cross-platform handoff)
+uv run quant review-rubric --changed-file src/quant/<pkg>/x.py --json  # new-module structural gate
+# skill: /consume-review; rules for Bugbot: .cursor/BUGBOT.md; guide: docs/guides/cloud-review-loop.md
+
 # Real-time strategy idea sourcing (arXiv q-fin + GitHub activity)
 uv run quant scout --json                      # both sources, JSON for parsing
 uv run quant scout --source arxiv --arxiv-max 20
