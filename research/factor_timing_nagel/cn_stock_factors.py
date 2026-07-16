@@ -62,7 +62,6 @@ def load_valuation(codes: list[str], index: pd.DatetimeIndex) -> dict[str, pd.Da
         "ps_ratio",
         "turnover_ratio",
         "circulating_market_cap",
-        "dividend_ratio",
     ]
     keep = set(codes)
     frames: list[pd.DataFrame] = []
@@ -157,14 +156,18 @@ def build_factors() -> tuple[pd.DataFrame, dict]:
     sig["CN_MOM6"] = (log_m.shift(1) - log_m.shift(6), True)  # 6-1 momentum
     sig["CN_REV1"] = (m_ret, False)  # 1m reversal: low past month wins
     sig["CN_LTREV36"] = (log_m.shift(12) - log_m.shift(36), False)  # 36-12 LT reversal
-    sig["CN_VOL12"] = (daily_ret.rolling(252).std().reindex(me), False)  # low vol premium
+    sig["CN_VOL12"] = (daily_ret.rolling(252, min_periods=176).std().reindex(me), False)  # low vol
     sig["CN_BETA24"] = (rolling_beta(m_ret, 24), False)  # low beta (BAB direction)
     sig["CN_MAXRET"] = (daily_ret.rolling(21).max().reindex(me), False)  # lottery: low wins
-    amihud = (daily_ret.abs() / money.replace(0.0, np.nan)).rolling(252).mean()
+    amihud = (daily_ret.abs() / money.replace(0.0, np.nan)).rolling(252, min_periods=176).mean()
     sig["CN_ILLIQ12"] = (amihud.reindex(me), True)  # illiquidity premium
-    sig["CN_W52H"] = ((close / close.rolling(252).max()).reindex(me), True)  # near 52w high
-    overnight = (panels["open"] / close.shift(1) - 1.0).rolling(252).sum()
-    sig["CN_ON12"] = (overnight.reindex(me), False)  # A股隔夜溢价为负: low wins
+    sig["CN_W52H"] = (
+        (close / close.rolling(252, min_periods=176).max()).reindex(me),
+        True,
+    )  # 52w high
+    overnight = (panels["open"] / close.shift(1) - 1.0).rolling(252, min_periods=176).sum()
+    # measured direction in this data: HIGH trailing overnight (连板/强势) outperforms
+    sig["CN_ON12"] = (overnight.reindex(me), True)  # overnight momentum
 
     # --- valuation signals (daily-published, read as-of formation day) ---
     val = load_valuation(codes, idx)
@@ -173,7 +176,6 @@ def build_factors() -> tuple[pd.DataFrame, dict]:
     sig["CN_BP"] = (1.0 / v["pb_ratio"].where(v["pb_ratio"] > 0), True)
     sig["CN_EP"] = (1.0 / v["pe_ratio"].where(v["pe_ratio"] > 0), True)
     sig["CN_SP"] = (1.0 / v["ps_ratio"].where(v["ps_ratio"] > 0), True)
-    sig["CN_DP"] = (v["dividend_ratio"], True)  # dividend yield
     turn_daily = val["turnover_ratio"]  # DAILY panel (v[...] is already month-end sampled)
     sig["CN_TURN1"] = (turn_daily.rolling(21).mean().reindex(me), False)  # low turnover wins
     turn_abn = turn_daily.rolling(21).mean() / turn_daily.rolling(252).mean()
