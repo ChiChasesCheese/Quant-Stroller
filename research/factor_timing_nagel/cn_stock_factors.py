@@ -30,7 +30,6 @@ Output (standardized retention — the FactorReturnStore contract):
 from __future__ import annotations
 
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -54,8 +53,11 @@ def load_panels() -> dict[str, pd.DataFrame]:
 
 
 def load_valuation(codes: list[str], index: pd.DatetimeIndex) -> dict[str, pd.DataFrame]:
-    """Daily valuation panels (date x code) for the universe, aligned to ``index``."""
-    root = Path(os.environ.get("CN_DATASET", "~/dataset/cn_stock")).expanduser()
+    """Daily valuation panels via the data layer (``CnPanel.valuation`` — PIT-masked),
+    aligned to the OHLCV grid. Small suspension gaps forward-filled (<=5 days)."""
+    from quant.data.cn_ashare import cn_panel
+
+    vp = cn_panel(UNIVERSE, start=START, end=END)
     fields = [
         "pb_ratio",
         "pe_ratio",
@@ -63,18 +65,10 @@ def load_valuation(codes: list[str], index: pd.DatetimeIndex) -> dict[str, pd.Da
         "turnover_ratio",
         "circulating_market_cap",
     ]
-    keep = set(codes)
-    frames: list[pd.DataFrame] = []
-    for f in sorted((root / "daily" / "valuation").glob("valuation_*.parquet")):
-        df = pd.read_parquet(f, columns=["code", "day", *fields])
-        df = df[df["code"].isin(keep)]
-        frames.append(df)
-    allv = pd.concat(frames, ignore_index=True)
-    allv["day"] = pd.to_datetime(allv["day"], utc=True)
     out: dict[str, pd.DataFrame] = {}
     for field in fields:
-        panel = allv.pivot_table(index="day", columns="code", values=field, aggfunc="last")
-        out[field] = panel.reindex(index=index).ffill(limit=5)  # small gaps only
+        panel = vp.valuation(field).reindex(index=index, columns=codes)
+        out[field] = panel.ffill(limit=5)
     return out
 
 
