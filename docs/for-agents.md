@@ -56,6 +56,14 @@
 - `research/BACKLOG.md` —— 散文式:done / rejected / todo,选题前必读避免重复。
 - `research/ledger/*.parquet` —— 结构化:每次实验的可查询记录(verdict / sharpe / 各闸门)。
 
+## PR 开出之后:读 Cloud Reviewer
+
+开 draft PR 后不要停——跑 `uv run quant review-sync --pr <N> --json` 把 Cursor
+Bugbot / 人类评论 / CI 失败拉进 `.review_inbox/` 与 ActionPlan,按
+[Cloud Review 闭环](guides/cloud-review-loop.md) / skill `/consume-review` 逐条修到
+`open_count=0`。新模块另跑 `quant review-rubric`。跨平台交接可走 inbox JSONL 或
+`quant.review.coord.file_findings` → beads。
+
 ## 已知现状(2026-06)
 
 - 三个经典横截面因子(BAB / 残差动量 / 52周高点)在去偏差 PIT universe 上**已被诚实拒绝**(不是数据偏差,是真没 edge)。别再做,除非有新机制。

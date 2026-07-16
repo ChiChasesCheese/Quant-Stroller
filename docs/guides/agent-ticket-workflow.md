@@ -13,7 +13,7 @@ bd show qs-xxx                             # ③ 读 AC + 叙事锚点(→ resea
 bd update qs-xxx --claim                   # ④ 认领(带 lease,session 死亡自动过期)
 # ⑤ EnterWorktree 隔离 → TDD 垂直切片(每个行为先红后绿)
 uv run pytest && uv run mypy src && uv run ruff check .   # ⑥ 全绿(docs 票另加 mkdocs strict)
-# ⑦ PR → CI 全绿 → squash merge(agent 只合自己的 PR)
+# ⑦ PR → quant review-sync --pr N(读 Bugbot/人类/CI)→ 修到 open_count=0 → CI 全绿 → squash merge
 bd close qs-xxx --reason "一行结果"        # ⑧ 关票(研究票:数字进 ledger,这里只写摘要)
 bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同步(随 PR 或数据区直推)
 ```

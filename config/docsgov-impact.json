@@ -113,6 +113,16 @@
       "severity": "warn"
     },
     {
+      "pattern": "src/quant/review/",
+      "docs": [
+        "docs/guides/cloud-review-loop.md",
+        "docs/for-agents.md",
+        "docs/reference/capabilities.md",
+        "docs/changelog.md"
+      ],
+      "severity": "fail"
+    },
+    {
       "pattern": "src/quant/data/sources/spliced_cn_src.py",
       "docs": [
         "docs/reference/capabilities.md"

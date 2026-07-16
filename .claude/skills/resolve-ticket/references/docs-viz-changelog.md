@@ -71,8 +71,9 @@ changelog 条目: <链> · ideas 页: <链或 N/A> · docsgov+mkdocs strict: 绿
 CI 失败与 review 评论自动回流给 agent 循环到 merge;票据认领后的需求变化也走 PR 评论
 (票据快照语义),不回头改票。
 
-1. push → 开 **draft** PR → `subscribe_pr_activity`:CI 失败逐轮修复重推;review 评论
-   逐条处置(修复或论证);有歧义的评论用 AskUserQuestion 确认而不是猜。
+1. push → 开 **draft** PR → `uv run quant review-sync --pr <N> --json`(见
+   `/consume-review`):CI 失败逐轮修复重推;Bugbot/人类评论逐条处置(修复或论证);
+   有歧义的评论用 AskUserQuestion 确认而不是猜。
 2. CI **全绿**(非 pending)+ 解完冲突 + 再查一次 main 无同功能实现 → 代码 PR
    **squash+merge**;docs-only PR **rebase merge**。只合自己 session 的 PR。
 3. 关票:`bd close qs-xxx --reason "PR#N + 一句话结论"`(fail 票 reason 带 REJECTED +

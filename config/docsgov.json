@@ -475,6 +475,10 @@
     "last_reviewed": "2026-07-14"
    },
    {
+    "path": "docs/guides/cloud-review-loop.md",
+    "last_reviewed": "2026-07-16"
+   },
+   {
     "path": "docs/ideas/cn-futures-carry.md",
     "last_reviewed": "2026-07-14"
    },
@@ -872,6 +876,10 @@
    },
    "docs/guides/agent-ticket-workflow.md": {
     "owner": "research",
+    "type": "guide"
+   },
+   "docs/guides/cloud-review-loop.md": {
+    "owner": "infra",
     "type": "guide"
    },
    "docs/ideas/cn-futures-carry.md": {
