@@ -1,0 +1,11 @@
+{
+  "idea_id": "7f894befe1db",
+  "decision": "reject",
+  "rationale": "诊断/监控类方法(检测交易所层面 wash trading/异常交易模式),非收益可预测信号;复现需 tick 级逐笔成交数据(transaction-count 序列),仓库无此数据源;更贴近数据质量/交易所异常审计场景而非 alpha,propshop 语境下无直接可测机制",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-16",
+  "ticket_id": ""
+}
