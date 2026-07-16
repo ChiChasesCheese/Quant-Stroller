@@ -39,6 +39,14 @@ advisory),本页只记**能力与基础设施**的演进。
   离线 `fetch` 抛 `JKPUnavailableError`——paved-but-dormant(同 `EODHDIndicatorSource`),在 fornax/WRDS
   上直接接引擎、零改动。③ `build_default_predictors(macro=...)` 广播宏观预测变量(深历史 FRED 沙箱不可达,
   fornax 供给)。Ledoit-Wolf `b2bar` 向量化(去掉 T 个 nxn 外积,KJ≈1500 可跑)。
+- **跨市场检验 + 隐含权重暴露([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `TimingResult.implied_weights` 暴露 OOS 逐期实际持有的因子书(layer-3 gross=1 后),部署/换手/
+  成本核算的入口。② 同一引擎、同一配方跑 US/FX(Yahoo 8 对)/CN(EODHD 6 指数)/crypto(OKX 周线
+  8 币)+ US+FX+CN global 合并池(KJ=1110):US 高维 timed 1.23(净 1.16)vs 静态 0.75;单一小市场
+  (K=4~6,低维)择时无增量、且 crypto 里 λ 全程钉在最大收缩(引擎自动退回静态 = 风控属性实证);
+  global 合并回高维后增量恢复为正(0.23 vs 0.09)。**择时溢价是高维现象**——跨市场复现论文机制。
+  中文报告 `research/factor_timing_nagel/cross_market_report_zh.md` + `cross_market_oos.png`;
+  价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
 
 ---
 

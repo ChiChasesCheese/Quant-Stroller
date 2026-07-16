@@ -197,6 +197,22 @@ def test_shrinkage_beats_naive_on_spurious_predictors() -> None:
     assert (res.chosen_lambda > 0).any()
 
 
+def test_harness_exposes_traded_factor_weights() -> None:
+    # Deployment / cost accounting needs the book actually held each OOS month:
+    # per-factor implied weights after the layer-3 gross=1 rescale.
+    factors, preds = _engineered_bundle()
+    m = build_managed(factors, preds)
+    res = run_factor_timing(m, TimingConfig(min_train=120, oos_months=12))
+    w = res.implied_weights
+    assert list(w.columns) == m.factor_names
+    assert w.index.equals(res.oos_returns.index)
+    gross = w.abs().sum(axis=1)
+    assert np.allclose(gross.dropna(), 1.0)  # rotation constraint holds every month
+    # turnover is computable and finite
+    turnover = w.diff().abs().sum(axis=1).dropna()
+    assert np.isfinite(turnover).all()
+
+
 def test_harness_series_share_oos_index() -> None:
     factors, preds = _engineered_bundle(n=300)
     m = build_managed(factors, preds)

@@ -1,0 +1,6 @@
+# price-series caches are bars — never committed (repo data policy);
+# cross_market.py re-fetches them on first run. Derived OOS return series
+# (oos_*.csv) ARE committed: they are strategy outputs, not market bars.
+fx_monthly.csv
+cn_monthly.csv
+crypto_weekly.csv

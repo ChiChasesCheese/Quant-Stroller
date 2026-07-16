@@ -56,7 +56,11 @@ class TimingResult:
     equal_weight_returns: pd.Series
     naive_returns: pd.Series
     chosen_lambda: pd.Series
-    config: TimingConfig = field(repr=False)
+    # The book actually held each OOS period: per-factor implied weights after the
+    # layer-3 gross=1 rescale (date x factor). This is what deployment trades, and
+    # what turnover / cost accounting reads.
+    implied_weights: pd.DataFrame = field(default_factory=pd.DataFrame)
+    config: TimingConfig = field(default_factory=lambda: TimingConfig(), repr=False)
 
     def _sharpe(self, r: pd.Series) -> float:
         return _annualized_sharpe(r, self.config.periods_per_year)
@@ -88,8 +92,11 @@ def _block_returns(
     n_factors: int,
     w: np.ndarray,
     rows: slice,
-) -> np.ndarray:
-    """Realised rotation-constrained returns of held weights ``w`` over ``rows``."""
+) -> tuple[np.ndarray, np.ndarray]:
+    """Realised rotation-constrained returns + traded per-factor weights over ``rows``.
+
+    Returns ``(returns, weights)`` where ``weights`` is the (periods x factors) book
+    after the layer-3 gross=1 rescale — the exposures actually held each period."""
     g_oos = g[rows]
     x_oos = x[rows]
     raw = g_oos @ w  # w·G_t  (== Σ_k implied_{k,t}·F_{k,t})
@@ -98,7 +105,7 @@ def _block_returns(
     np.add.at(implied.T, factor_index, contrib.T)
     gross = np.abs(implied).sum(axis=1)
     gross = np.where(gross <= 0.0, np.nan, gross)
-    return np.asarray(raw / gross, dtype=float)
+    return np.asarray(raw / gross, dtype=float), implied / gross[:, None]
 
 
 def _equal_weight_block(
@@ -138,7 +145,7 @@ def run_factor_timing(
 
     # Precompute each rebalance's block returns for every candidate λ (+ static + EW).
     # Covariance/mean depend only on the position, so compute once and sweep λ.
-    blocks: dict[int, dict[float, np.ndarray]] = {}
+    blocks: dict[int, dict[float, tuple[np.ndarray, np.ndarray]]] = {}
     static_blk: dict[int, np.ndarray] = {}
     ew_blk: dict[int, np.ndarray] = {}
     for e in positions:
@@ -147,13 +154,13 @@ def run_factor_timing(
         mu = train.mean(axis=0)
         cov, _ = ledoit_wolf_identity(train)
         t_len = train.shape[0]
-        per_lambda: dict[float, np.ndarray] = {}
+        per_lambda: dict[float, tuple[np.ndarray, np.ndarray]] = {}
         for lam in config.lambdas:
             w = kns_weights(mu, cov, lam=lam, t=t_len, free_mask=free)
             per_lambda[lam] = _block_returns(g, x, fidx, nk, w, rows)
         blocks[e] = per_lambda
         w_static = kns_weights(mu, cov, lam=_STATIC_LAMBDA, t=t_len, free_mask=free)
-        static_blk[e] = _block_returns(g, x, fidx, nk, w_static, rows)
+        static_blk[e] = _block_returns(g, x, fidx, nk, w_static, rows)[0]
         ew_blk[e] = _equal_weight_block(g, free, fidx, nk, rows)
 
     # Assemble OOS: block i (i>=1) picks λ maximising cumulative-validation Sharpe over
@@ -162,6 +169,7 @@ def run_factor_timing(
     static_parts: list[pd.Series] = []
     ew_parts: list[pd.Series] = []
     naive_parts: list[pd.Series] = []
+    weight_parts: list[pd.DataFrame] = []
     chosen: dict[pd.Timestamp, float] = {}
 
     for i in range(1, len(positions)):
@@ -170,15 +178,17 @@ def run_factor_timing(
         # choose λ on the concatenated prior validation blocks
         best_lam, best_sr = config.lambdas[0], -np.inf
         for lam in config.lambdas:
-            val = np.concatenate([blocks[positions[j]][lam] for j in range(i)])
+            val = np.concatenate([blocks[positions[j]][lam][0] for j in range(i)])
             sr = _annualized_sharpe(pd.Series(val), config.periods_per_year)
             if np.isfinite(sr) and sr > best_sr:
                 best_sr, best_lam = sr, lam
         chosen[block_dates[0]] = best_lam
-        timed_parts.append(pd.Series(blocks[e][best_lam], index=block_dates))
+        ret_blk, w_blk = blocks[e][best_lam]
+        timed_parts.append(pd.Series(ret_blk, index=block_dates))
+        weight_parts.append(pd.DataFrame(w_blk, index=block_dates, columns=managed.factor_names))
         static_parts.append(pd.Series(static_blk[e], index=block_dates))
         ew_parts.append(pd.Series(ew_blk[e], index=block_dates))
-        naive_parts.append(pd.Series(blocks[e][0.0], index=block_dates))
+        naive_parts.append(pd.Series(blocks[e][0.0][0], index=block_dates))
 
     return TimingResult(
         oos_returns=pd.concat(timed_parts),
@@ -186,5 +196,6 @@ def run_factor_timing(
         equal_weight_returns=pd.concat(ew_parts),
         naive_returns=pd.concat(naive_parts),
         chosen_lambda=pd.Series(chosen),
+        implied_weights=pd.concat(weight_parts),
         config=config,
     )
