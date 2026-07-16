@@ -79,6 +79,10 @@ class FactorReturnStore:
             return empty_factors()
         return pd.concat(frames).sort_values(["factor_id", "date"]).reset_index(drop=True)
 
+    def list_factors(self) -> list[str]:
+        """All factor ids present in the store (one ``<id>.csv`` per factor), sorted."""
+        return sorted(p.stem for p in self.root.glob("*.csv"))
+
     def coverage(self, factor_id: str) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
         raw = self._read_raw(factor_id)
         if raw.empty:

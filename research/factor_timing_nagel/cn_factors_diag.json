@@ -1,0 +1,62 @@
+{
+  "universe": "hs300+zz500+zz1000",
+  "n_codes": 3556,
+  "grid": [
+    "2005-05-09",
+    "2026-06-26"
+  ],
+  "per_factor_months": {
+    "CN_MOM12": 220,
+    "CN_MOM6": 226,
+    "CN_REV1": 231,
+    "CN_LTREV36": 196,
+    "CN_VOL12": 224,
+    "CN_BETA24": 206,
+    "CN_MAXRET": 230,
+    "CN_ILLIQ12": 224,
+    "CN_W52H": 224,
+    "CN_ON12": 224,
+    "CN_SIZE": 232,
+    "CN_BP": 232,
+    "CN_EP": 232,
+    "CN_SP": 232,
+    "CN_TURN1": 232,
+    "CN_TURNABN": 232
+  },
+  "mean_monthly_ret_pct": {
+    "CN_MOM12": 0.322,
+    "CN_MOM6": -0.111,
+    "CN_REV1": 0.745,
+    "CN_LTREV36": 0.697,
+    "CN_VOL12": 0.401,
+    "CN_BETA24": -0.267,
+    "CN_MAXRET": 0.312,
+    "CN_ILLIQ12": 0.811,
+    "CN_W52H": -0.072,
+    "CN_ON12": 0.656,
+    "CN_SIZE": 0.609,
+    "CN_BP": 0.44,
+    "CN_EP": 0.45,
+    "CN_SP": 0.434,
+    "CN_TURN1": 1.014,
+    "CN_TURNABN": 1.047
+  },
+  "ann_sharpe_static": {
+    "CN_MOM12": 0.17,
+    "CN_MOM6": -0.06,
+    "CN_REV1": 0.41,
+    "CN_LTREV36": 0.51,
+    "CN_VOL12": 0.19,
+    "CN_BETA24": -0.14,
+    "CN_MAXRET": 0.21,
+    "CN_ILLIQ12": 0.69,
+    "CN_W52H": -0.04,
+    "CN_ON12": 0.64,
+    "CN_SIZE": 0.31,
+    "CN_BP": 0.21,
+    "CN_EP": 0.24,
+    "CN_SP": 0.27,
+    "CN_TURN1": 0.5,
+    "CN_TURNABN": 0.68
+  }
+}
