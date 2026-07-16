@@ -1,0 +1,6 @@
+# local training artifacts (not part of the committed reproduction)
+signature_cache_*/
+checkpoints/
+__pycache__/
+*.pt
+*.pth

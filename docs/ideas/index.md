@@ -38,6 +38,7 @@
 | [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | ❌ 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
 | [小盘正交证据(SUE-PEAD / 内部人)](smallcap-orthogonal-evidence.md) | 把两条**价格外**证据源(盈余惊喜 SUE / 内部人净买入)放到小盘,给低风险簇找第二根轴 | ❌ 两 family 全 REJECT,但意义相反:**SUE-PEAD 被小盘救活**(大盘 +0.06→小盘 **+0.55**,真市场中性相关 −0.25,DSR 0.848 差一口气)=美股侧第一个正且正交的 lead;**内部人净买入证伪**——长仓 +0.44 与小盘大盘相关 **0.98** 是 beta 打包,中性化转负(−0.20) |
 | [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | ❌ 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
+| [Signature-Informed Transformer(SIT)](signature-informed-transformer.md) | 端到端用路径签名+CVaR 直接学 long-only 权重,避开 predict-then-optimize 错位 | 🔬 **方法洞见可吸收 / 原样未过闸**:官方表与论文逐位一致、独立 EW 对齐;定位为 book/overlay 结构参考,非单票 alpha |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
