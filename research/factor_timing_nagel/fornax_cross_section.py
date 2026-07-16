@@ -183,7 +183,14 @@ def main() -> None:
     ap.add_argument("--start", default="2004-01-01")
     ap.add_argument("--end", default="2026-06-30")
     ap.add_argument("--min-train", type=int, default=120)
+    ap.add_argument(
+        "--tag",
+        default="",
+        help="output filename suffix so robustness variants don't overwrite the base run "
+        "(e.g. --tag mt96 -> fornax_cross_section_cn_stock_mt96.json)",
+    )
     args = ap.parse_args()
+    stem = args.market.replace(".", "_") + (f"_{args.tag}" if args.tag else "")
 
     factors = build_cross_section_factors(args.market, args.start, args.end)
     print(
@@ -195,6 +202,7 @@ def main() -> None:
     s = res.summary()
     payload = {
         "market": args.market,
+        "config": {"start": args.start, "end": args.end, "min_train": args.min_train},
         "n_factors": m.n_factors,
         "factor_names": m.factor_names,
         "kj": len(m.columns),
@@ -202,10 +210,20 @@ def main() -> None:
         "sharpe": {k: round(v, 4) for k, v in s.items()},
         "lambda_flip_rate": round(lambda_flip_rate(res.chosen_lambda), 3),
     }
-    out = _OUT / f"fornax_cross_section_{args.market.replace('.', '_')}.json"
+    out = _OUT / f"fornax_cross_section_{stem}.json"
     out.write_text(json.dumps(payload, indent=2))
+    # OOS series contract (PRD §6): the four benchmark series, committable research data
+    (_OUT / "data").mkdir(exist_ok=True)
+    pd.DataFrame(
+        {
+            "timed": res.oos_returns,
+            "static": res.static_returns,
+            "equal_weight": res.equal_weight_returns,
+            "naive": res.naive_returns,
+        }
+    ).to_csv(_OUT / "data" / f"fornax_oos_{stem}.csv")
     print(json.dumps(payload["sharpe"], indent=2))
-    print(f"wrote {out}")
+    print(f"wrote {out} and data/fornax_oos_{stem}.csv")
 
 
 if __name__ == "__main__":
