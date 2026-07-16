@@ -89,12 +89,18 @@ def decile_ls(
 ) -> pd.Series:
     """Monthly decile L/S return: rank ``signal`` at formation, earn ``fwd_ret`` next month.
 
-    All three frames share the monthly (formation-date x code) grid. Names must be
-    tradable at formation and have a realized next-month return."""
-    sig = signal_at_form.where(tradable).where(fwd_ret.notna())
+    All three frames share the monthly (formation-date x code) grid. The ranking
+    universe uses ONLY formation-day information (tradability + signal) — never
+    whether next month's return turns out observable, which would be look-ahead.
+    A leg member whose next-month return is missing (suspended through the month /
+    delisted) is booked at 0: an A-share suspension freezes the price, so the
+    holding-period return of the frozen position is genuinely 0 (delisting-while-
+    member is rare under PIT membership, which exits names before delisting)."""
+    sig = signal_at_form.where(tradable)
     ranks = sig.rank(axis=1, pct=True)
-    top = fwd_ret.where(ranks >= 0.9)
-    bot = fwd_ret.where(ranks <= 0.1)
+    held = fwd_ret.where(ranks.notna()).fillna(0.0).where(ranks.notna())
+    top = held.where(ranks >= 0.9)
+    bot = held.where(ranks <= 0.1)
     n_top = top.notna().sum(axis=1)
     n_bot = bot.notna().sum(axis=1)
     ls = top.mean(axis=1) - bot.mean(axis=1)
