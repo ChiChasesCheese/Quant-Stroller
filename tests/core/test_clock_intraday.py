@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
-import pandas as pd
+from datetime import UTC, datetime
 
-from quant.core.clock import bars_per_year, session_mask
+import pandas as pd
+import pytest
+
+from quant.core.clock import (
+    bars_per_year,
+    require_series_tz_aware,
+    require_tz_aware,
+    session_mask,
+)
 
 
 def test_bars_per_year_crypto_24x7() -> None:
@@ -47,3 +55,29 @@ def test_session_mask_equity_drops_weekend() -> None:
     # 2024-01-06 is a Saturday -> no session at all.
     idx = pd.to_datetime(["2024-01-06 16:00"], utc=True)
     assert not session_mask(idx, "XNYS").iloc[0]
+
+
+def test_require_tz_aware_rejects_naive() -> None:
+    # Minute-grain naive timestamps are ambiguous — refuse rather than guess UTC.
+    with pytest.raises(TypeError, match="tz-naive"):
+        require_tz_aware(datetime(2024, 1, 3, 13, 30), context="ingest")
+    require_tz_aware(datetime(2024, 1, 3, 13, 30, tzinfo=UTC), context="ingest")
+
+
+def test_require_series_tz_aware_rejects_naive_datetime64() -> None:
+    naive = pd.Series(pd.to_datetime(["2024-01-03 13:30", "2024-01-03 14:00"]))
+    with pytest.raises(TypeError, match="tz-naive"):
+        require_series_tz_aware(naive, context="IntradayStore.write")
+
+
+def test_require_series_tz_aware_converts_aware_to_utc() -> None:
+    # Already-aware series are accepted and normalized to UTC (e.g. US/Eastern RTH stamps).
+    eastern = pd.Series(
+        pd.to_datetime(["2024-01-03 09:30", "2024-01-03 16:00"]).tz_localize("America/New_York")
+    )
+    out = require_series_tz_aware(eastern, context="FactorReturnStore.write")
+    assert str(out.dt.tz) == "UTC"
+    assert list(out) == [
+        pd.Timestamp("2024-01-03 14:30", tz="UTC"),
+        pd.Timestamp("2024-01-03 21:00", tz="UTC"),
+    ]
