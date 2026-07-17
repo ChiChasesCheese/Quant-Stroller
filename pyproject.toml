@@ -146,6 +146,17 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
 
+# torch lives in the optional [ml] extra: CI type-checks without it, so torch resolves
+# to Any there while local dev (with torch) sees real types. These relaxations are the
+# overlap that passes in BOTH environments — don't tighten without installing torch in CI.
+[[tool.mypy.overrides]]
+module = "quant.sit.model"
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = "quant.sit.train"
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
