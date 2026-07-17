@@ -84,7 +84,7 @@ Every decision on day *t* uses information only through *t−1* (mirrors `vol_ta
 `drawdown_guard`): trailing-Sharpe weights and the drawdown stop-out are both lagged one
 day. A return printed on day *t* can never move day *t*'s own capital or risk. This is
 enforced by an explicit "future bar cannot move today's decision" test for each function
-(`tests/test_allocation.py`).
+(`tests/portfolio/test_allocation.py`).
 
 ## API and class reference
 
@@ -213,7 +213,7 @@ terminated" behaviour — but over a long sample a book of volatile pods then st
 members. The real platform continuously onboards fresh pods to replace killed ones, so
 `PodRiskLimits(relock=N)` models that: a kill locks the slot flat for `N` bars, then reopens
 it with the high-water mark reset — a fresh replacement pod taking over the slot. This keeps
-a long-running book invested instead of bleeding to zero (`tests/test_allocation_relock.py`
+a long-running book invested instead of bleeding to zero (`tests/portfolio/test_allocation_relock.py`
 asserts the book stays deployed at the tail with `relock` on). `relock=0` keeps the fast
 vectorized permanent-latch path byte-for-byte unchanged.
 

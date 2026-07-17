@@ -1,0 +1,406 @@
+"""BookNautilusEngine — whole-book (multi-instrument) execution gate, pure layer first.
+
+The pure helpers (rebalance schedule, board-lot sizing, fills -> book equity) are
+TDD'd without the [nautilus] extra; the event-driven engine tests are guarded by
+importorskip further down (mirroring tests/backtest/test_nautilus_engine.py's guard).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.backtest.book_engine import (
+    rebalance_dates,
+    reconstruct_book_equity,
+    target_shares,
+)
+
+
+def _idx(n: int, start: str = "2022-01-03") -> pd.DatetimeIndex:
+    return pd.date_range(start, periods=n, freq="B")
+
+
+class TestRebalanceDates:
+    def test_first_nonzero_row_and_changes_are_rebalances(self) -> None:
+        # monthly-style panel: all-zero warmup, then a target that changes once.
+        idx = _idx(6)
+        w = pd.DataFrame(
+            {
+                "AAA": [0.0, 0.5, 0.5, 0.5, 0.3, 0.3],
+                "BBB": [0.0, 0.5, 0.5, 0.5, 0.7, 0.7],
+            },
+            index=idx,
+        )
+        mask = rebalance_dates(w)
+        # first deployment (row 1) and the re-weight (row 4); constant rows are NOT trades.
+        assert list(mask[mask].index) == [idx[1], idx[4]]
+
+    def test_all_zero_panel_has_no_rebalances(self) -> None:
+        w = pd.DataFrame(0.0, index=_idx(4), columns=["AAA"])
+        assert not rebalance_dates(w).any()
+
+    def test_tiny_jitter_below_tolerance_is_not_a_trade(self) -> None:
+        # numerical noise from upstream float math must not cause daily churn.
+        idx = _idx(3)
+        w = pd.DataFrame({"AAA": [0.5, 0.5 + 1e-13, 0.5]}, index=idx)
+        mask = rebalance_dates(w)
+        assert list(mask[mask].index) == [idx[0]]
+
+
+class TestTargetShares:
+    def test_rounds_down_to_board_lot(self) -> None:
+        # $500k NAV, 10% weight, ¥37 price -> 1351.35 shares -> 13 lots of 100.
+        assert target_shares(500_000.0, 0.10, 37.0, lot=100.0) == 1300.0
+
+    def test_lot_one_is_whole_shares(self) -> None:
+        # US: lot 1 -> plain floor to integer shares.
+        assert target_shares(500_000.0, 0.005, 4000.0, lot=1.0) == 0.0
+        assert target_shares(1_000_000.0, 0.005, 4000.0, lot=1.0) == 1.0
+
+    def test_position_below_one_lot_is_zero(self) -> None:
+        # the propshop failure mode: a 0.5% position of a $0.5M book is $2.5k —
+        # under one board lot of a ¥30 A-share it cannot be deployed at all.
+        assert target_shares(500_000.0, 0.005, 30.0, lot=100.0) == 0.0
+
+    def test_short_target_rounds_toward_zero(self) -> None:
+        # negative weight -> negative shares, truncated toward zero (never over-short).
+        assert target_shares(500_000.0, -0.10, 37.0, lot=100.0) == -1300.0
+
+    def test_fractional_lot_zero_means_no_rounding(self) -> None:
+        # crypto/FX: lot 0.0 = fractional sizing untouched.
+        assert target_shares(1000.0, 0.5, 400.0, lot=0.0) == 1.25
+
+
+class TestReconstructBookEquity:
+    def _close(self) -> pd.DataFrame:
+        idx = _idx(4)
+        return pd.DataFrame(
+            {"AAA": [10.0, 11.0, 12.0, 13.0], "BBB": [50.0, 50.0, 49.0, 48.0]}, index=idx
+        )
+
+    def test_flat_book_is_constant_cash(self) -> None:
+        close = self._close()
+        eq = reconstruct_book_equity(close, pd.DataFrame(), starting_balance=100_000.0)
+        assert (eq == 100_000.0).all()
+        assert list(eq.index) == list(close.index)
+
+    def test_two_name_book_marks_both_to_market(self) -> None:
+        close = self._close()
+        idx = close.index
+        fills = pd.DataFrame(
+            [
+                {"ts": idx[1], "code": "AAA", "qty": 1000.0, "px": 11.0},
+                {"ts": idx[1], "code": "BBB", "qty": -100.0, "px": 50.0},
+            ]
+        )
+        eq = reconstruct_book_equity(close, fills, starting_balance=100_000.0)
+        # day1: cash = 100k - 11k + 5k = 94k; MTM = 1000*11 - 100*50 = 6k -> 100k
+        assert eq.iloc[1] == 100_000.0
+        # day3: 94k + 1000*13 - 100*48 = 102.2k — long gain + short gain both counted
+        assert eq.iloc[3] == 102_200.0
+
+    def test_commission_bps_reduces_cash_on_both_sides(self) -> None:
+        close = self._close()
+        idx = close.index
+        fills = pd.DataFrame(
+            [
+                {"ts": idx[1], "code": "AAA", "qty": 1000.0, "px": 11.0},
+                {"ts": idx[2], "code": "AAA", "qty": -1000.0, "px": 12.0},
+            ]
+        )
+        free = reconstruct_book_equity(close, fills, starting_balance=100_000.0)
+        paid = reconstruct_book_equity(
+            close, fills, starting_balance=100_000.0, commission_bps=10.0
+        )
+        # 10bps on 11k buy + 10bps on 12k sell = 11 + 12 = 23 total drag
+        assert free.iloc[3] - paid.iloc[3] == pytest.approx(23.0)
+
+    def test_fill_between_bars_lands_on_next_close(self) -> None:
+        # Nautilus fill timestamps can sit between daily closes (next-open fills);
+        # the fill must be booked on the first close at-or-after its ts, not dropped.
+        close = self._close()
+        idx = close.index
+        fills = pd.DataFrame(
+            [{"ts": idx[1] + pd.Timedelta(hours=5), "code": "AAA", "qty": 100.0, "px": 11.5}]
+        )
+        eq = reconstruct_book_equity(close, fills, starting_balance=10_000.0)
+        assert eq.iloc[1] == 10_000.0  # not yet booked at day1 close
+        # day2: cash = 10k - 1150, MTM = 100*12 -> 10k + 100*(12-11.5) = 10_050
+        assert eq.iloc[2] == pytest.approx(10_050.0)
+
+
+# ---------------------------------------------------------------------------
+# Event-driven whole-book engine (needs the [nautilus] extra)
+# ---------------------------------------------------------------------------
+
+
+def _bars(
+    n: int,
+    lo: float,
+    hi: float,
+    *,
+    start: str = "2022-01-03",
+    volume: float = 1e6,
+) -> pd.DataFrame:
+    idx = pd.date_range(start, periods=n, freq="B", tz="UTC")
+    px = np.linspace(lo, hi, n)
+    eps = (hi - lo) / max(n, 2) * 0.1 + 1e-4
+    return pd.DataFrame(
+        {"ts": idx, "open": px, "high": px + eps, "low": px - eps, "close": px, "volume": volume}
+    )
+
+
+def _panel(
+    bars_by_code: dict[str, pd.DataFrame], weights_rows: dict[str, list[float]]
+) -> pd.DataFrame:
+    idx = pd.DatetimeIndex(bars_by_code[next(iter(bars_by_code))]["ts"]).tz_localize(None)
+    return pd.DataFrame(weights_rows, index=idx)
+
+
+class TestBookNautilusEngine:
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    def _engine(self, **kw: object):  # type: ignore[no-untyped-def]
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        return BookNautilusEngine(**kw)  # type: ignore[arg-type]
+
+    def _two_name_book(self, n: int = 60) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+        bars = {"AAA": _bars(n, 100.0, 120.0), "BBB": _bars(n, 50.0, 55.0)}
+        w = _panel(bars, {"AAA": [0.5] * n, "BBB": [0.5] * n})
+        return bars, w
+
+    def test_buy_and_hold_book_fills_both_names_once(self) -> None:
+        bars, w = self._two_name_book()
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        # one deployment trade per name, no churn on the constant panel
+        assert sorted(res.fills["code"].unique()) == ["AAA", "BBB"]
+        assert len(res.fills) == 2
+        assert (res.fills["qty"] > 0).all()
+        # both names rise -> the book NAV must end above start
+        assert res.equity.iloc[-1] > res.equity.iloc[0]
+
+    def test_fill_notional_is_cash_coupled_to_book_nav(self) -> None:
+        # targets are sized off the book's real NAV (starting_balance), not a fixed
+        # per-leg notional — the retired sampled proxy's blind spot this engine closed.
+        bars, w = self._two_name_book()
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        for _, f in res.fills.iterrows():
+            assert f["qty"] * f["px"] == pytest.approx(250_000.0, rel=0.02)
+
+    def test_reweight_trades_only_on_change_dates(self) -> None:
+        n = 60
+        bars = {"AAA": _bars(n, 100.0, 120.0), "BBB": _bars(n, 50.0, 55.0)}
+        w = _panel(bars, {"AAA": [0.6] * 30 + [0.2] * 30, "BBB": [0.4] * 30 + [0.8] * 30})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        fill_days = pd.DatetimeIndex(res.fills["ts"]).tz_localize(None).normalize().unique()
+        # deployment day (row 0), re-weight day (row 30) — fills may land next bar,
+        # so allow each event's fills within one bar of the instruction.
+        assert len(fill_days) <= 4
+        assert len(res.fills) == 4  # 2 names x 2 rebalances
+
+    def test_matches_vectorized_book_when_frictionless(self) -> None:
+        # THE framework-parity e2e: same weights, same closes, zero fees -> the event
+        # book's total return must be close to the vectorized book's (small fill-timing gap).
+        n = 250
+        bars, w = self._two_name_book(n)
+        res = self._engine(starting_balance=10_000_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        close = pd.DataFrame({c: b.set_index("ts")["close"] for c, b in bars.items()})
+        close.index = pd.DatetimeIndex(close.index).tz_localize(None)
+        ret = close.pct_change(fill_method=None).fillna(0.0)
+        vec_total = float((1.0 + (w.shift(1).fillna(0.0) * ret).sum(axis=1)).prod()) - 1.0
+        e2e_total = float(res.equity.iloc[-1] / res.equity.iloc[0]) - 1.0
+        assert e2e_total == pytest.approx(vec_total, abs=0.01)  # within 100bps total
+
+    def test_explicit_rebalance_schedule_resets_drift(self) -> None:
+        # a constant-weight panel never *changes*, so on_change alone would buy-and-hold
+        # forever; an explicit monthly schedule must trade the drift back to target.
+        n = 60
+        bars = {"AAA": _bars(n, 100.0, 160.0), "BBB": _bars(n, 50.0, 51.0)}  # AAA runs away
+        w = _panel(bars, {"AAA": [0.5] * n, "BBB": [0.5] * n})
+        idx = pd.DatetimeIndex(w.index)
+        per = idx.to_period("M")
+        monthly = idx[[True, *(per[1:] != per[:-1])]]  # positional month boundaries
+        assert 2 <= len(monthly) <= 4  # ~3 months of business days, not every row
+        plain = self._engine(starting_balance=1_000_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        scheduled = self._engine(starting_balance=1_000_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock", rebalance_on=monthly
+        )
+        assert len(plain.fills) == 2  # deployment only — never trades again
+        # the schedule sells the runner / buys the laggard at each month turn
+        assert len(scheduled.fills) > 2
+        assert (scheduled.fills["qty"] < 0).any()
+
+    def test_unpriced_name_is_skipped_and_audited(self) -> None:
+        bars, _ = self._two_name_book()
+        n = len(bars["AAA"])
+        w = _panel(bars, {"AAA": [0.5] * n, "BBB": [0.3] * n, "GHOST": [0.2] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        assert "GHOST" not in set(res.fills["code"])
+        ghost = res.skipped[res.skipped["code"] == "GHOST"]
+        assert len(ghost) >= 1
+        assert (ghost["reason"] == "unpriced").all()
+
+    def test_default_commission_comes_from_market_yaml(self) -> None:
+        # config single-source: commission_bps=None resolves instrument_spec(market).fee_bps
+        # (us.stock taker_bps=1), so the yaml-priced run must cost more than a free run.
+        bars, w = self._two_name_book()
+        free = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        priced = self._engine(starting_balance=500_000.0).run(w, bars, market="us.stock")
+        assert priced.equity.iloc[-1] < free.equity.iloc[-1]
+
+    def test_annualization_defaults_to_market_calendar(self) -> None:
+        bars, w = self._two_name_book()
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        assert res.periods_per_year == 252
+        assert set(res.summary()) >= {"sharpe", "max_drawdown", "cagr"}
+
+
+class TestCnStockConstraints:
+    """A-share structural rules must flow from config/markets/cn_stock.yaml — board lot
+    100, no single-stock shorts, ±10% price limit, T+1 — with zero rules hardcoded in
+    the engine."""
+
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    def _engine(self, **kw: object):  # type: ignore[no-untyped-def]
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        return BookNautilusEngine(**kw)  # type: ignore[arg-type]
+
+    def test_every_fill_is_a_whole_board_lot(self) -> None:
+        n = 40
+        bars = {"600000.XSHG": _bars(n, 37.0, 40.0), "000001.XSHE": _bars(n, 12.0, 13.0)}
+        w = _panel(bars, {"600000.XSHG": [0.5] * n, "000001.XSHE": [0.5] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        assert len(res.fills) == 2
+        assert (res.fills["qty"] % 100 == 0).all()
+
+    def test_sub_lot_position_is_skipped_and_audited(self) -> None:
+        # 0.4% of ¥500k = ¥2000 < one lot of a ¥40 stock (¥4000): undeployable.
+        n = 40
+        bars = {"600000.XSHG": _bars(n, 40.0, 41.0), "000001.XSHE": _bars(n, 12.0, 13.0)}
+        w = _panel(bars, {"600000.XSHG": [0.004] * n, "000001.XSHE": [0.5] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        assert "600000.XSHG" not in set(res.fills["code"])
+        lot_skips = res.skipped[res.skipped["code"] == "600000.XSHG"]
+        assert len(lot_skips) >= 1
+        assert (lot_skips["reason"] == "lot").all()
+        assert res.constraints["lot_truncated_notional"] > 0
+
+    def test_no_short_market_clips_short_leg(self) -> None:
+        n = 40
+        bars = {"600000.XSHG": _bars(n, 37.0, 40.0), "000001.XSHE": _bars(n, 12.0, 13.0)}
+        w = _panel(bars, {"600000.XSHG": [0.5] * n, "000001.XSHE": [-0.5] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        # the short leg cannot exist on a no-short market: no SELL-to-open fills at all
+        assert "000001.XSHE" not in set(res.fills["code"])
+        assert (res.fills["qty"] > 0).all()
+        assert res.constraints["short_gross_clipped"] == pytest.approx(0.5)
+
+    def test_limit_up_day_does_not_trade_that_name(self) -> None:
+        # the rebalance lands on a +12% day for one name -> beyond the ±10% limit, no
+        # fill for it that day (the carried weight means no order at all).
+        n = 40
+        aaa = _bars(n, 37.0, 38.0)
+        jump = 20
+        px = aaa["close"].to_numpy().copy()
+        px[jump:] = px[jump - 1] * 1.12  # one +12% limit-locked day, flat after
+        for col in ("open", "high", "low", "close"):
+            aaa[col] = px + (aaa[col] - aaa["close"])
+        bars = {"600000.XSHG": aaa, "000001.XSHE": _bars(n, 12.0, 13.0)}
+        rows = {
+            "600000.XSHG": [0.3] * jump + [0.6] * (n - jump),
+            "000001.XSHE": [0.3] * jump + [0.2] * (n - jump),
+        }
+        w = _panel(bars, rows)
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        limit_day = pd.DatetimeIndex(w.index)[jump]
+        aaa_fills = res.fills[res.fills["code"] == "600000.XSHG"]
+        fill_days = pd.DatetimeIndex(aaa_fills["ts"]).tz_localize(None).normalize()
+        # no fill for the limit-locked name ON the limit day (even a NAV-drift delta);
+        # the deferred rebalance completes on the next tradeable day, and the block
+        # is visible in the audit trail.
+        assert limit_day not in set(fill_days)
+        next_day = pd.DatetimeIndex(w.index)[jump + 1]
+        assert next_day in set(fill_days)
+        blocked = res.skipped[res.skipped["reason"] == "price_limit"]
+        assert "600000.XSHG" in set(blocked["code"])
+
+    def test_t_plus_1_blocks_same_day_resell_intraday(self) -> None:
+        # minute bars, two sessions: buy in day-1 morning, target drops to 0 an hour
+        # later -> T+1 forbids the same-day sell; the exit must fill on day 2.
+        d1 = pd.date_range("2022-01-04 01:30", periods=60, freq="1min", tz="UTC")
+        d2 = pd.date_range("2022-01-05 01:30", periods=60, freq="1min", tz="UTC")
+        idx = d1.append(d2)
+        px = np.linspace(20.0, 21.0, len(idx))
+        bars_df = pd.DataFrame(
+            {"ts": idx, "open": px, "high": px + 0.01, "low": px - 0.01, "close": px, "volume": 1e5}
+        )
+        bars = {"600000.XSHG": bars_df}
+        w = pd.DataFrame(
+            {"600000.XSHG": [0.0] * 5 + [0.5] * 30 + [0.0] * 85}, index=idx.tz_localize(None)
+        )
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        sells = res.fills[res.fills["qty"] < 0]
+        assert len(sells) == 1
+        sell_day = pd.Timestamp(sells.iloc[0]["ts"]).normalize()
+        assert sell_day == pd.Timestamp("2022-01-05", tz="UTC")
+
+    def test_partial_truncation_is_aggregated_not_skipped(self) -> None:
+        # a position that IS deployable (>= 1 lot) but loses a fraction to rounding
+        # must not spam the skip table — the residual goes to the aggregate only.
+        n = 40
+        bars = {"600000.XSHG": _bars(n, 37.0, 40.0)}
+        w = _panel(bars, {"600000.XSHG": [0.9] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        assert len(res.fills) == 1
+        assert len(res.skipped[res.skipped["reason"] == "lot"]) == 0
+        assert res.constraints["lot_truncated_notional"] > 0  # the rounding residual
+
+    def test_cn_commission_defaults_to_yaml_taker_bps(self) -> None:
+        n = 40
+        bars = {"600000.XSHG": _bars(n, 37.0, 40.0)}
+        w = _panel(bars, {"600000.XSHG": [1.0] * n})
+        free = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        priced = self._engine(starting_balance=500_000.0).run(w, bars, market="cn.stock")
+        drag = float(free.equity.iloc[-1] - priced.equity.iloc[-1])
+        # one deployment buy of ~500k at cn taker_bps=2.5 -> ~¥125 commission drag
+        notional = float((priced.fills["qty"] * priced.fills["px"]).abs().sum())
+        assert drag == pytest.approx(notional * 2.5 / 1e4, rel=0.05)

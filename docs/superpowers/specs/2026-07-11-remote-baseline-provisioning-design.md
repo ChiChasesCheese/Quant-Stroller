@@ -9,7 +9,7 @@
 且数据不属于代码仓库。约束:vendor key(`EODHD_API_KEY`)当时不在环境中——本轮交付"key 一到
 即插即用"的全部前置,不做任何破坏性切换。
 
-## 已落地的前置(全部 TDD,`tests/test_provision.py` 7 例)
+## 已落地的前置(全部 TDD,`tests/data/test_provision.py` 7 例)
 
 1. **单开关全栈切换**:`Settings.quant_data_mode`(env `QUANT_DATA_MODE`,默认 `committed`
    = 行为逐字节不变)。`load_us_stock_panels(root=None)` 经 `resolve_baseline_root()` 解析

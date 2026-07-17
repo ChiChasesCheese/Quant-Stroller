@@ -38,7 +38,7 @@ would hold if it rebalanced today" — which the caller computes causally (e.g. 
 momentum panel). Decoupling from any specific signal keeps these market-agnostic and
 composable, exactly like the rest of `quant.portfolio`.
 
-- Touch: `src/quant/portfolio/timing_luck.py` (new), `tests/test_timing_luck.py` (new),
+- Touch: `src/quant/portfolio/timing_luck.py` (new), `tests/backtest/test_timing_luck.py` (new),
   `research/timing_luck_e2e.py` (new), this spec, `docs/changelog.md`,
   `research/backlog/experiment.md`.
 - Do **not** touch `src/quant/portfolio/sizing.py` (parallel agent), `src/quant/risk/`,

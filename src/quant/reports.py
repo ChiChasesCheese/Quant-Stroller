@@ -2,7 +2,7 @@
 
 Streamlit (``quant.app.dashboard``), the CLI, and the web backend (``quant.web``) are THIN
 rendering shells; every number/series they show is produced here so the logic is
-unit-tested (``tests/test_app_views.py``) and reusable from notebooks. Two labs:
+unit-tested (``tests/app/test_app_views.py``) and reusable from notebooks. Two labs:
 
 * :func:`factor_lab` — the F1/F3/F4/F5 story on one panel: risk model -> factor-neutralized
   momentum book -> PnL attribution (factor vs specific) -> deployability -> transient factor.

@@ -1,0 +1,39 @@
+---
+description: Pytest conventions — tests are the adapter contract. Use when editing or adding tests.
+globs: tests/**/*.py
+alwaysApply: false
+---
+
+# Testing (tests as the spec)
+
+## Contract
+
+- Tests under `tests/` define adapter behavior (columns, tz, dedup, market rejection).
+- **Mirror an existing test file** before inventing a new harness. Skill: `mirror-adapter-test`.
+- Suite is hermetic: **no network**. Patch yfinance/ccxt; Alpaca via constructor only.
+- `baseline_data` marked tests are the only sanctioned live-cache exception (`conftest.py`).
+
+## Style
+
+- `from __future__ import annotations` at top.
+- Prefer synthetic DataFrames / `tmp_path` over fixtures that need real data.
+- When `monkeypatch.setenv` touches settings: `from quant.config import settings; settings.cache_clear()`.
+- Assert behavior with clear failure messages (`assert x, result.output`).
+- Type-annotate test helpers; pytest entrypoints may use `# type: ignore[no-untyped-def]` sparingly like existing files.
+
+## Commands
+
+```bash
+uv run pytest tests/<pkg>/test_foo.py -q
+uv run pytest tests/<pkg>/test_foo.py::test_bar -q
+uv run pytest tests/<pkg> -q
+uv run pytest -k "ingest" -q
+```
+
+See `tests/README.md` for module map (`tests/LAYOUT.tsv`).
+
+From `tests/<pkg>/test_*.py`, repo root is `Path(__file__).resolve().parents[2]`;
+shared fixtures live at `tests/fixtures/` (`parents[1] / "fixtures"`). Prefer
+`REPO_ROOT` / `TESTS_ROOT` from `tests/conftest.py` when practical.
+
+Coverage gaps: use project skill `coverage-gap` (do **not** chase 100% repo-wide).

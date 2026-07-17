@@ -15,6 +15,12 @@ from pathlib import Path
 
 import pytest
 
+# Repo root — use this (or Path(__file__).resolve().parents[2] from a
+# tests/<pkg>/test_*.py file) when loading research/, scripts/, config/, fixtures/.
+# tests/fixtures/ stays at tests/fixtures (not per-package).
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TESTS_ROOT = Path(__file__).resolve().parent
+
 _provisioned = False
 
 # Names seeded into the synthetic baseline fixture — a hermetic stand-in for the
@@ -84,7 +90,7 @@ def pytest_configure(config: pytest.Config) -> None:
         "baseline_data: reads the research bars baseline (the vendor-provisioned local "
         "cache — the only tests allowed to touch the network, and only to provision "
         "that cache when EODHD_API_KEY is set; skipped without the key). Keep these in "
-        "tests/test_cli.py: the lean CI baseline-remote job scopes collection there "
+        "tests/cli/test_cli.py: the lean CI baseline-remote job scopes collection there "
         "(no web/app extras) and fails loudly if the marker matches nothing.",
     )
 

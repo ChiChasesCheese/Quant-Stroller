@@ -26,7 +26,7 @@ Kraft 分拆、2008-03-31 PMI 分拆两天,Yahoo 的 close 记成了 **−22.3% 
 门禁(`quality.audit_bars` / `health.cross_source_reconcile` / `data_quality_gate`)是**检查器不是
 变换**,站在层与层的边界上,不改数据。
 
-**分段纪律由 CI 强制**,不靠约定:`tests/test_layer_discipline.py` 用 AST 扫描——raw 路径标记
+**分段纪律由 CI 强制**,不靠约定:`tests/data/test_layer_discipline.py` 用 AST 扫描——raw 路径标记
 (`~/dataset`/`data_lake`/`CN_DATASET`/`raw/eodhd`)只允许出现在 `src/quant/data/` 内,
 `quant.data.sources` 越层 import 禁止;历史遗留脚本进显式 legacy 名单,只许缩不许长。
 绕层的代价已经真实付过一次:A 股 row-pick bug 家族(四个脚本基本面结论作废)正是老脚本内联读
@@ -57,7 +57,7 @@ panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vw
 (dashboard 离线 / sweep-fornax / 门禁)看到的都是同口径 panel 数据。
 
 **FX/crypto 的 panel 也被行为钉死**:`ohlcv_panels("fx.spot"/"crypto.spot")` 的固定篮子分支同样套
-`clean_panel`(垃圾源票被丢)、vwap=典型价——`tests/test_raw_basket_golden.py` 注入垃圾源验证,
+`clean_panel`(垃圾源票被丢)、vwap=典型价——`tests/data/test_raw_basket_golden.py` 注入垃圾源验证,
 不只 shape 测试。
 
 ### EODHD close 的坑(务必用 adjusted)
@@ -93,7 +93,7 @@ panels = ohlcv_panels("us.stock", start, end)   # {open,high,low,close,volume,vw
 RTX 分拆日 ~6.2% 幻影亏损。这些发现最终促成 bars 基线**退役 git 提交、直接以 EODHD
 `adjusted_close`(拆股+分红+分拆全复权)为唯一源**(`quant.data.provision`,对账脚本随迁移退役,
 数字冻结在 `docs/changelog.md`)。检测能力已用双源录制 fixture 钉进回归测试
-(`tests/test_source_swap_equivalence.py`)。
+(`tests/data/test_source_swap_equivalence.py`)。
 
 ## 四、alpha 自动化流水线:从数据到分阶段报告
 
@@ -189,5 +189,5 @@ intraday 深度累积到可过 DSR、混合市场 book(per-symbol 约束解析 +
 相关代码:`src/quant/data/panel.py`(panel 分发器)、`src/quant/data/raw.py`(bars loader)、
 `scripts/eodhd_archive.py`(raw 归档器)、`scripts/alpha_pipeline.py`(编排器)、
 `src/quant/experiment/report.py`(报告)、`src/quant/data/DATA_SOURCES_REPORT.html`(数据源边界实测);
-分段纪律见 `tests/test_layer_discipline.py`。相关概念页:[qlib 挖矿实验室](qlib-alpha-lab.md)、
+分段纪律见 `tests/data/test_layer_discipline.py`。相关概念页:[qlib 挖矿实验室](qlib-alpha-lab.md)、
 [交易成本与价格的真相](costs-and-prices.md)、[因子、风险与特异 alpha](factor-risk-and-idiosyncratic-alpha.md)。

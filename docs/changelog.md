@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · 测试按模块分包 + agent hygiene
+
+**变更**
+
+- **`tests/` 按 `src/quant` 分包([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:扁平
+  `tests/test_*.py` 迁入 `tests/<module>/`（含 `review/`），`tests/README.md` + `tests/LAYOUT.tsv`
+  供查找与 handoff；修正嵌套后的 repo-root / fixtures 路径；CI baseline 指向
+  `tests/cli/test_cli.py`。
+- **Cursor / Claude 弱模型协作([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:`.cursor/rules/*`、
+  project skills（`weak-model-maintenance` / `mirror-adapter-test` / `coverage-gap`）、`AGENTS.md`
+  模型路由表。顺带更新 docs 内旧 `tests/test_*.py` 引用路径。
+
+---
+
 ## 2026-07-17 · Bugbot 永不挡合并(`review-merge-gate`)
 
 **变更**
@@ -756,7 +770,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 - `research/BACKLOG.md`(423 行 / 104KB,混工程模块技术债 / scout 选题 / 历史流水账三种性质)
   拆到 `research/backlog/`(9 个模块文件 + 只读历史,原路径保留、仓库内 30 处引用零改动),
   9 个并行 agent 逐模块核查过期项(修正一处矛盾记录,移入 `archive.md`)。
-- **`tests/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
+- **`tests/experiment/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
   ledger 的 schema / 取值完整性(可加载、必需列齐全、verdict 合法、sharpe 有限、`exp_id`/`family`
   非空唯一)。"策略 PR 必须同 PR 带 ledger 行"暂不做硬闸(代码与实跑常分属不同 PR / 不同主机如
   fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
@@ -828,7 +842,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 
 **新增**
 
-- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/test_layer_discipline.py` AST 扫描,越层即红)。
+- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/data/test_layer_discipline.py` AST 扫描,越层即红)。
   L0 原样留底 → L1 规范化 bars → L2 去幸存者/清洗/PIT 面板;研究/挖矿/部署只读 L2。
 - **EODHD L0 数据湖归档器**(`scripts/eodhd_archive.py`):全球全史 EOD(含退市)+ 日内 + 事件表 +
   情绪,**原生增量**(重跑即刷新、退市冻结、除权基准校验)、**并发拉取**(实测延迟受限 → 12 线程 +
