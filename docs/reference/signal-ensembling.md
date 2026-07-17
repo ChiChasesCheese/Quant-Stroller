@@ -55,6 +55,6 @@ book = ensemble_signals(
 
 ## 边界
 
-- 已 TDD(`tests/test_ensemble.py`):三种 scheme 的权重数学、`min_variance` 对高相关冗余信号降权、`signal_returns` 滞后、等权==信号均值、windowed 版截断不变、**两个独立信号合成后 PnL 波动低于任一单腿**(分散化本身)。
+- 已 TDD(`tests/model/test_ensemble.py`):三种 scheme 的权重数学、`min_variance` 对高相关冗余信号降权、`signal_returns` 滞后、等权==信号均值、windowed 版截断不变、**两个独立信号合成后 PnL 波动低于任一单腿**(分散化本身)。
 - 相关性在压力期会崩(risk-off 时一起跌);合成前建议看 `portfolio.sleeves.stress_correlation` 的压力期相关性,别只信平均相关性。
 - 后续(PRD):F4 容量·换手·衰减 promotion、F5 瞬态因子。

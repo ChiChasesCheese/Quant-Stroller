@@ -62,7 +62,7 @@ Pure rename fixing the wrong-direction dependency (`quant.web` must not import `
 **Files:**
 - Move: `src/quant/app/views.py` → `src/quant/reports.py`
 - Modify: `src/quant/cli.py` (1 import), `src/quant/app/dashboard.py` (5 imports + docstring)
-- Test (modify imports only): `tests/test_app_views.py`, `tests/test_vault_views.py`, `tests/test_dashboard.py`, `tests/test_health.py`
+- Test (modify imports only): `tests/app/test_app_views.py`, `tests/vault/test_vault_views.py`, `tests/app/test_dashboard.py`, `tests/data/test_health.py`
 
 **Interfaces:**
 - Produces: module `quant.reports` exposing `factor_lab(close, *, volume=None, fit="ols", lookback=252) -> dict[str, object]`, `ensemble_lab`, `sma_backtest`, `momentum_ls_book`, `reversal_ls_book`, `vault_factor_table`, `vault_strategy_table`, `vault_equity_curves`, `data_health_table` — identical signatures to the old `quant.app.views`.
@@ -84,10 +84,10 @@ grep -rl 'quant\.app\.views' src/ tests/
 Then edit each hit. Exact edits:
 - `src/quant/cli.py`: `from quant.app.views import ensemble_lab` → `from quant.reports import ensemble_lab`
 - `src/quant/app/dashboard.py`: replace all 5 occurrences of `from quant.app.views import ...` with `from quant.reports import ...`; in the module docstring replace `:mod:\`quant.app.views\`` with `:mod:\`quant.reports\``.
-- `tests/test_app_views.py`: `from quant.app.views import ensemble_lab, factor_lab, sma_backtest` → `from quant.reports import ensemble_lab, factor_lab, sma_backtest`; update the module docstring reference.
-- `tests/test_vault_views.py`: `from quant.app.views import vault_equity_curves, vault_factor_table, vault_strategy_table` → `from quant.reports import ...`
-- `tests/test_dashboard.py`: update the docstring reference `quant.app.views` → `quant.reports`.
-- `tests/test_health.py`: `from quant.app.views import data_health_table` → `from quant.reports import data_health_table`.
+- `tests/app/test_app_views.py`: `from quant.app.views import ensemble_lab, factor_lab, sma_backtest` → `from quant.reports import ensemble_lab, factor_lab, sma_backtest`; update the module docstring reference.
+- `tests/vault/test_vault_views.py`: `from quant.app.views import vault_equity_curves, vault_factor_table, vault_strategy_table` → `from quant.reports import ...`
+- `tests/app/test_dashboard.py`: update the docstring reference `quant.app.views` → `quant.reports`.
+- `tests/data/test_health.py`: `from quant.app.views import data_health_table` → `from quant.reports import data_health_table`.
 
 - [x] **Step 3: Verify no stale references remain**
 
@@ -96,7 +96,7 @@ Expected: no output (empty).
 
 - [x] **Step 4: Run the affected tests + full suite**
 
-Run: `uv run pytest tests/test_app_views.py tests/test_vault_views.py tests/test_dashboard.py tests/test_health.py -q`
+Run: `uv run pytest tests/app/test_app_views.py tests/vault/test_vault_views.py tests/app/test_dashboard.py tests/data/test_health.py -q`
 Expected: PASS.
 
 Run: `uv run pytest -q && uv run ruff check . && uv run mypy src`

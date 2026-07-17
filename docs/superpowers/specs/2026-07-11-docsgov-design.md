@@ -19,7 +19,7 @@ AGENTS.md 标准)后裁定:**确定性脚本优先,AI 只留语义层;所有文�
 | `freshness` | 「现状页」注册表 `{path, last_reviewed, window_days}`:超窗 WARN、超 2 倍窗 FAIL;与 #190 的 git last-updated 互补(updated=动过,reviewed=核对过仍正确) | 硬闸(warn 不红) |
 | `narrative` | changelog / research-log 软提醒(自 `scripts/check_docs_sync.py` 吸收,脚本留 shim、CI 契约不变)——叙述性内容无法机械判断,**保持 advisory 是刻意的** | advisory |
 
-**耦合纪律由测试强制**(`tests/test_docsgov_module.py`):不 import 任何 `quant.*` 其他模块;
+**耦合纪律由测试强制**(`tests/docsgov/test_docsgov_module.py`):不 import 任何 `quant.*` 其他模块;
 顶层只 stdlib(唯一豁免:`collect_families` 函数体内的惰性 pandas)——`refs`/`freshness`/
 `narrative` 可 `PYTHONPATH=src python3 -m quant.docsgov` 零 uv sync 跑;`ideas` 在 quality job
 (有 pandas)跑。CLI:`all` / 单检查器 / `touch <页>` / `narrative --base <ref>`。

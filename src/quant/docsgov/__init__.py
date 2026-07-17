@@ -1,6 +1,6 @@
 """docsgov — 文档治理的机器闸,4 层 CI 执行机制.
 
-耦合纪律(tests/test_docsgov_module.py 强制):本包只用 stdlib,绝不 import
+耦合纪律(tests/docsgov/test_docsgov_module.py 强制):本包只用 stdlib,绝不 import
 ``quant.*`` 的任何其他模块——可独立开发、独立测试、随时整体摘走.
 CLI:``uv run python -m quant.docsgov all``.
 

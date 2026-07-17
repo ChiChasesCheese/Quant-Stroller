@@ -122,12 +122,12 @@
     "pages": [
       {
         "path": "docs/for-agents.md",
-        "last_reviewed": "2026-07-14",
+        "last_reviewed": "2026-07-16",
         "window_days": 45
       },
       {
         "path": "docs/reference/capabilities.md",
-        "last_reviewed": "2026-07-14",
+        "last_reviewed": "2026-07-16",
         "window_days": 45
       },
       {
@@ -142,7 +142,7 @@
       },
       {
         "path": "CLAUDE.md",
-        "last_reviewed": "2026-07-14",
+        "last_reviewed": "2026-07-16",
         "window_days": 45
       },
       {
@@ -368,7 +368,7 @@
       },
       {
         "path": "docs/getting-started.md",
-        "last_reviewed": "2026-07-14"
+        "last_reviewed": "2026-07-16"
       },
       {
         "path": "docs/guides/run-an-experiment.md",
@@ -475,6 +475,10 @@
         "last_reviewed": "2026-07-14"
       },
       {
+        "path": "docs/guides/cloud-review-loop.md",
+        "last_reviewed": "2026-07-16"
+      },
+      {
         "path": "docs/ideas/cn-futures-carry.md",
         "last_reviewed": "2026-07-14"
       },
@@ -513,6 +517,10 @@
       {
         "path": "docs/deep/forex-model-audit.md",
         "last_reviewed": "2026-07-14"
+      },
+      {
+        "path": "docs/deep/high-dim-factor-timing.md",
+        "last_reviewed": "2026-07-16"
       }
     ]
   },
@@ -870,6 +878,10 @@
         "owner": "research",
         "type": "guide"
       },
+      "docs/guides/cloud-review-loop.md": {
+        "owner": "infra",
+        "type": "guide"
+      },
       "docs/ideas/cn-futures-carry.md": {
         "owner": "research",
         "type": "idea"
@@ -905,6 +917,10 @@
       "docs/ideas/smallcap-xaxis-combo.md": {
         "owner": "research",
         "type": "idea"
+      },
+      "docs/deep/high-dim-factor-timing.md": {
+        "owner": "research",
+        "type": "deep"
       },
       "docs/plans/2026-07-16-allweather-dimension-ladder.md": {
         "owner": "agent",

@@ -31,10 +31,57 @@ advisory),本页只记**能力与基础设施**的演进。
   落 `market_data/factors/CN_*`。派生库统一留存:`FX_*`/`CRYPTO_*`/`CNIDX_*`(指数价差对照臂,独立
   `cn.index` 池)经 `refresh_derived_factors.py` 同 store 沉淀,store 现 51 因子跨 5 池。
 - **维度阶梯实验(`dimension_ladder.py`,回答「是不是只因维度不够」)**:同市场同窗对照——US K=5→20
-  (KJ 60→540,43 年 OOS)择时溢价 **+0.11→+0.44**(维度是真燃料);CN 6 指数价差→15 个股因子
-  (KJ 78→330,同窗 2021-26)溢价 +0.04→**+0.05 且 λ pinned_max**(维度非充分条件,引擎自诊无信号
-  退回静态)。结论:维度必要不充分;λ 仪表盘可在部署前区分两种状态。报告
-  `research/factor_timing_nagel/dimension_ladder_report_zh.md`。
+  (KJ 60→540,43 年 OOS,n=516)择时溢价 **+0.11→+0.44(±0.19)**(λ 均 stable)——维度是真燃料;
+  CN 6 指数价差→15 个股因子(KJ 78→330,同窗同月网格 2021-26,n=60)溢价 **−0.29±0.48,相邻协议
+  翻成 +0.10、λ 诊断横跳**(维度非充分条件:信号不可识别,事前即可判「别开」)。结论:维度必要
+  不充分;λ 仪表盘 + 跨协议敏感性 = 部署前红绿灯。独立六维审查两轮:1 blocker+5 major 修复后
+  round-2 判决通过。报告 `research/factor_timing_nagel/dimension_ladder_report_zh.md`。
+
+---
+
+## 2026-07-16 · 测试按模块分包 + agent hygiene
+
+**变更**
+
+- **`tests/` 按 `src/quant` 分包([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:扁平
+  `tests/test_*.py` 迁入 `tests/<module>/`（含 `review/`），`tests/README.md` + `tests/LAYOUT.tsv`
+  供查找与 handoff；修正嵌套后的 repo-root / fixtures 路径；CI baseline 指向
+  `tests/cli/test_cli.py`。
+- **Cursor / Claude 弱模型协作([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:`.cursor/rules/*`、
+  project skills（`weak-model-maintenance` / `mirror-adapter-test` / `coverage-gap`）、`AGENTS.md`
+  模型路由表。顺带更新 docs 内旧 `tests/test_*.py` 引用路径。
+
+---
+
+## 2026-07-17 · Bugbot 永不挡合并(`review-merge-gate`)
+
+**变更**
+
+- **`quant.review.merge` + `quant review-merge-gate`([#258](https://github.com/ChiChasesCheese/Quant-Stroller/pull/258))**:合并闸只看本仓 GitHub Actions;
+  `Cursor Bugbot` check(含 NEUTRAL/failure/缺席)与「usage limit reached」类 infra 评论一律忽略。
+  `review-sync` 默认 exit 0(可用 `--strict`);resolve-ticket / `/consume-review` 明确:额度用尽时其他 agent 照常 squash-merge。
+  见 [Cloud Review 闭环](guides/cloud-review-loop.md)。
+
+---
+
+## 2026-07-16 · Cloud Review Loop(`quant.review`)——Bugbot 评审回流任意 Agent
+
+**新增**
+
+- **评审回流模块 `quant.review`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:把 Cursor Bugbot / 人类评审 / CI 失败从 GitHub PR
+  拉进结构化 inbox(`.review_inbox/pr-N.jsonl`)+ ActionPlan,供 Cursor Cloud、Claude Code、
+  fornax 等任意 coding agent 同令牌继续修。入口:`quant review-sync` /
+  `python -m quant.review sync|inbox|plan|rubric`。注入式 `Fetcher`/`Runner`,测试零网络。
+  设计见 `docs/superpowers/specs/2026-07-16-cloud-review-loop-design.md`;操作指南
+  [Cloud Review 闭环](guides/cloud-review-loop.md);skill `/consume-review`。
+- **新模块结构闸 `quant.review.rubric`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:新增 `src/quant/<pkg>/` 必须同时有 design spec、
+  `tests/test_<pkg>*`、docs 页、同 PR changelog、且顶层不耦合其他 `quant.*`(低耦合高内聚)。
+  与 `.cursor/BUGBOT.md` 对 Cloud Reviewer 的要求对齐;changelog 闸同时覆盖 Web 控制台
+  「更新日志」(原样读 `docs/changelog.md`)。
+- **Bugbot 项目规则 + resolve-ticket 闭环([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:提交 `.cursor/BUGBOT.md`;resolve-ticket Step 8
+  的占位符 `subscribe_pr_activity` 换成真实命令 `quant review-sync`。
+- **Prop-shop 入站过滤([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:丢弃 outdated inline、本仓 CI advisory 标记、LGTM fluff;body 截断 4k;
+  ActionPlan 默认最多 25 条并记 `overflow_count`——agent 上下文有限、评审预算有限。
 
 ---
 
@@ -748,7 +795,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 - `research/BACKLOG.md`(423 行 / 104KB,混工程模块技术债 / scout 选题 / 历史流水账三种性质)
   拆到 `research/backlog/`(9 个模块文件 + 只读历史,原路径保留、仓库内 30 处引用零改动),
   9 个并行 agent 逐模块核查过期项(修正一处矛盾记录,移入 `archive.md`)。
-- **`tests/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
+- **`tests/experiment/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
   ledger 的 schema / 取值完整性(可加载、必需列齐全、verdict 合法、sharpe 有限、`exp_id`/`family`
   非空唯一)。"策略 PR 必须同 PR 带 ledger 行"暂不做硬闸(代码与实跑常分属不同 PR / 不同主机如
   fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
@@ -820,7 +867,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 
 **新增**
 
-- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/test_layer_discipline.py` AST 扫描,越层即红)。
+- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/data/test_layer_discipline.py` AST 扫描,越层即红)。
   L0 原样留底 → L1 规范化 bars → L2 去幸存者/清洗/PIT 面板;研究/挖矿/部署只读 L2。
 - **EODHD L0 数据湖归档器**(`scripts/eodhd_archive.py`):全球全史 EOD(含退市)+ 日内 + 事件表 +
   情绪,**原生增量**(重跑即刷新、退市冻结、除权基准校验)、**并发拉取**(实测延迟受限 → 12 线程 +

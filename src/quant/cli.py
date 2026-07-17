@@ -1065,6 +1065,98 @@ def intraday_accumulate_cmd(
         click.echo(f"  {c.symbol:24s} {c.timeframe:4s} {c.rows:>8d} bars  {span}")
 
 
+@cli.command("review-sync")
+@click.option("--pr", type=int, required=True, help="Pull request number")
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option(
+    "--inbox-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="inbox dir (default: .review_inbox/)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON for agent consumption")
+@click.option(
+    "--strict",
+    is_flag=True,
+    help="exit 1 when open findings remain (default: 0 — Bugbot must not block agents)",
+)
+def review_sync_cmd(
+    pr: int, repo: str | None, inbox_root: Path | None, as_json: bool, strict: bool
+) -> None:
+    """Pull Bugbot/human/CI review activity into the cross-agent inbox + action plan.
+
+    Closes the ``subscribe_pr_activity`` gap: any coding agent (Cursor Cloud,
+    Claude Code, fornax) can re-sync the same PR and continue fixing.
+    Merge policy: repo CI only — Bugbot is advisory.
+    """
+    from quant.review.__main__ import main as review_main
+
+    argv = ["sync", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    if strict:
+        argv.append("--strict")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-inbox")
+@click.option("--pr", type=int, required=True)
+@click.option("--inbox-root", type=click.Path(path_type=Path), default=None)
+@click.option("--json", "as_json", is_flag=True)
+def review_inbox_cmd(pr: int, inbox_root: Path | None, as_json: bool) -> None:
+    """Read the persisted review inbox for a PR (cross-platform agent handoff)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["inbox", "--pr", str(pr)]
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-rubric")
+@click.option(
+    "--changed-file",
+    "changed",
+    multiple=True,
+    help="path relative to repo root (repeatable)",
+)
+@click.option("--root", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--pr", type=int, default=0)
+@click.option("--json", "as_json", is_flag=True)
+def review_rubric_cmd(changed: tuple[str, ...], root: Path, pr: int, as_json: bool) -> None:
+    """Local structural rubric for new modules (design/tests/docs/changelog/coupling)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["rubric", "--root", str(root), "--pr", str(pr)]
+    for path in changed:
+        argv.extend(["--changed-file", path])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-merge-gate")
+@click.option("--pr", type=int, required=True)
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option("--json", "as_json", is_flag=True)
+def review_merge_gate_cmd(pr: int, repo: str | None, as_json: bool) -> None:
+    """Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never block merge)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["merge-gate", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
 def main() -> None:
     cli(standalone_mode=True)
 

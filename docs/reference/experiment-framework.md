@@ -94,7 +94,7 @@ deployability_metrics(weights, bundle, *, periods_per_year=252) -> dict
 #   已接进 promote():每个 PromotionResult 带一个 deployability 字段(见下)。
 ```
 
-这几个指标让 promotion 排序从"只看夏普"升级为"**容量 × 净 edge × 不衰减**"。**已 rollout**:`promote()` 对每个候选调 `deployability_metrics`,把结果挂在 `PromotionResult.deployability` 上;也可从 CLI 一把跑 `quant factor-report`(见 [因子风险模型](factor-risk-model.md))。见 `tests/test_capacity.py` / `tests/test_promotion.py`。
+这几个指标让 promotion 排序从"只看夏普"升级为"**容量 × 净 edge × 不衰减**"。**已 rollout**:`promote()` 对每个候选调 `deployability_metrics`,把结果挂在 `PromotionResult.deployability` 上;也可从 CLI 一把跑 `quant factor-report`(见 [因子风险模型](factor-risk-model.md))。见 `tests/risk/test_capacity.py` / `tests/experiment/test_promotion.py`。
 
 ## `quant.experiment.splits`
 

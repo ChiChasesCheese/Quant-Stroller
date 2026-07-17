@@ -72,7 +72,7 @@ R² 单调不降(OLS 加回归元性质)⇒ 验收「持平或更高」数学上
 
 ## 文件域
 
-改:`src/quant/risk/exposures.py`、`tests/test_risk_exposures.py`、`docs/changelog.md`、
+改:`src/quant/risk/exposures.py`、`tests/risk/test_risk_exposures.py`、`docs/changelog.md`、
 `research/backlog/risk.md`。新增:`scripts/seed_us_static_reference.py`、
 `market_data/reference/us_static_shares_gics.csv`、`research/f1_size_industry_e2e.py`、本 spec。
 **不碰** `src/quant/backtest/`、`config/markets/`、`src/quant/experiment/`(并行 agent 在改)。

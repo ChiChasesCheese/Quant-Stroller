@@ -1,0 +1,28 @@
+---
+description: Canonical terminology and agent hygiene (stack/raw/bars/family). Apply on every task.
+alwaysApply: true
+---
+
+# Agent terminology & hygiene
+
+Canonical glossary: `CONTEXT.md`. Full architecture: `CLAUDE.md`. Research SOP: `docs/for-agents.md`.
+
+## Say this, not that
+
+- Strategy layers → **stack** (alpha / overlay / book). Never "layer" for strategy.
+- Data stages → **raw / bars / panel**. Never lake / L0 / L1 / L2.
+- One research direction → **one family** name (no aliases that split ledger N).
+
+## Hard stops (any model)
+
+- Do not add `- [ ]` task checkboxes to `research/backlog/*.md` (open work is **beads/bd**).
+- Do not commit bars / parquet / duckdb / `.baseline_cache`.
+- Do not invent a second API for something already on main — `git fetch` + grep first.
+- Prefer `uv run` (never bare `pip install` / ad-hoc venv).
+- Keep diffs scoped; no drive-by refactors or unsolicited markdown.
+
+## Before editing
+
+1. Read `AGENTS.md` bootstrap (weak-model routing table if doing maintenance).
+2. If only `AGENTS.md` was loaded, read `CLAUDE.md` before changing code.
+3. Acceptance = runnable commands (`uv run pytest …`, `ruff`, `mypy`), not vibes.

@@ -2,9 +2,9 @@
 
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >
-> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/test_trades.py`。
+> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/backtest/test_trades.py`。
 >
-> ✅ **提案 ③(ledger 多记交易质量列)现已落地**:`experiment/harness.py` 的 `ledger.record(...)` 现把 `trade_summary` 的每一列以 `trade_` 前缀写进 ledger row(`trade_n_trades` / `trade_win_rate` / `trade_profit_factor` / `trade_expectancy` / `trade_avg_bars` / `trade_best` / `trade_worst`),schema-tolerant(`ledger.load_ledger` 的 `union_by_name`)所以历史行不受影响。测试 `tests/test_experiment_harness.py::test_harness_writes_trade_stats_into_ledger`。**同一批**顺带把这套指标接到了 `NautilusEngine`(`backtest/nautilus_engine.py`):`run()` 现在从真实成交(fills)配对出同一 schema 的逐笔 DataFrame(`_trades_from_fills`)挂在 `BacktestResult.trades` 上——比向量化引擎的权重段近似更真实(真实成交价 + 真实手续费),同一个 `trade_stats()` 不改代码就能读,测试 `tests/test_nautilus_engine.py::test_round_trip_produces_one_trade_matching_trade_stats_schema` 等。提案 ②(显式成交假设)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
+> ✅ **提案 ③(ledger 多记交易质量列)现已落地**:`experiment/harness.py` 的 `ledger.record(...)` 现把 `trade_summary` 的每一列以 `trade_` 前缀写进 ledger row(`trade_n_trades` / `trade_win_rate` / `trade_profit_factor` / `trade_expectancy` / `trade_avg_bars` / `trade_best` / `trade_worst`),schema-tolerant(`ledger.load_ledger` 的 `union_by_name`)所以历史行不受影响。测试 `tests/experiment/test_experiment_harness.py::test_harness_writes_trade_stats_into_ledger`。**同一批**顺带把这套指标接到了 `NautilusEngine`(`backtest/nautilus_engine.py`):`run()` 现在从真实成交(fills)配对出同一 schema 的逐笔 DataFrame(`_trades_from_fills`)挂在 `BacktestResult.trades` 上——比向量化引擎的权重段近似更真实(真实成交价 + 真实手续费),同一个 `trade_stats()` 不改代码就能读,测试 `tests/backtest/test_nautilus_engine.py::test_round_trip_produces_one_trade_matching_trade_stats_schema` 等。提案 ②(显式成交假设)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
 >
 > 📎 这页只深挖**回测范式**这一个点。想看 freqtrade **全部子系统**(实盘环 / 策略回调 / 动态加载 / 交易所 / pairlist / protections / hyperopt / FreqAI / Edge / 持久化 / 钱包 / RPC)的逐一对照与功能优化建议,见 → **[freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md)**。
 
@@ -118,7 +118,7 @@ def trade_stats(trades: pd.DataFrame) -> dict[str, float]:
     边界:无交易 => 全 0.0;有交易但无亏损笔 => profit_factor = +inf(哨兵)。"""
 ```
 
-**接在哪里(已接)**:`experiment/harness.py` 在 OOS 权重/收益算出后调 `trades = trades_from_weights(oos_weights, oos_asset_rets); trade_summary = trade_stats(trades)`,每次 `run_experiment` 自动附带这批交易质量统计;`BacktestResult.trades` 字段承接(见 `metrics.py:15`)。**没改任何回测逻辑、没碰闸门** —— 纯增量派生。测试 `tests/test_trades.py` 把"权重段 = 一笔"钉成 spec。
+**接在哪里(已接)**:`experiment/harness.py` 在 OOS 权重/收益算出后调 `trades = trades_from_weights(oos_weights, oos_asset_rets); trade_summary = trade_stats(trades)`,每次 `run_experiment` 自动附带这批交易质量统计;`BacktestResult.trades` 字段承接(见 `metrics.py:15`)。**没改任何回测逻辑、没碰闸门** —— 纯增量派生。测试 `tests/backtest/test_trades.py` 把"权重段 = 一笔"钉成 spec。
 
 **为什么这是好缝(删除测试)**:删掉 `trades_from_weights`,胜率/盈亏比/期望就只能在每个研究脚本里手搓 group-by → 它把"权重→逐笔→质量指标"这段复杂度集中到一个窄接口背后。**locality 高、杠杆高。**
 

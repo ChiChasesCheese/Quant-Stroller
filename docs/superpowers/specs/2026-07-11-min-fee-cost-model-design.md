@@ -24,7 +24,7 @@
 
 ## 向后兼容契约
 
-- `min_fee` 缺省(0/None)时:`total_bps`、`cost_bps`、`resolve_fee_bps(notional=None)`、`lot_allocate` 现有行为逐字节不变。既有 `tests/test_cost_model.py`/`test_lot_allocate.py`/`test_execution.py` 全绿。
+- `min_fee` 缺省(0/None)时:`total_bps`、`cost_bps`、`resolve_fee_bps(notional=None)`、`lot_allocate` 现有行为逐字节不变。既有 `tests/backtest/test_cost_model.py`/`test_lot_allocate.py`/`test_execution.py` 全绿。
 - `min_fee` 是货币单位、只作用于**费(fee)**分量;spread/impact 不受影响。
 
 ## 验收(dataviz 硬交付)

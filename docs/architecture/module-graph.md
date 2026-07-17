@@ -3,7 +3,7 @@
 !!! note "手工维护(2026-07-08)"
     下图的边由 `grep "^from quant\." src/quant/<mod>` 从真实 import 一次性导出、归并到模块级,
     **手工维护**——改了跨模块 import 请顺手更新本页。数据 tier 的硬规则(raw 路径只许 data 模块碰)
-    不靠这张图,由 `tests/test_layer_discipline.py` 在 CI 强制。术语:软件架构分层叫 **tier**,
+    不靠这张图,由 `tests/data/test_layer_discipline.py` 在 CI 强制。术语:软件架构分层叫 **tier**,
     数据分段用名词 **raw/bars/panel**(见 [ADR-0001](../adr/0001-strategy-stack-not-layer.md)、
     [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md))。
 
