@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-17 · scout-harvest 视频源进 triage 漏斗
+
+**新增**
+
+- **`quant scout-harvest --include-video`([#287](https://github.com/ChiChasesCheese/Quant-Stroller/pull/287))**:视频
+  discovery(catalog 频道 + upsert 新增 only)经 `RawIdea.from_video` 落入 ADR-0005 raw idea
+  事件日志,与 arXiv/repo 同过 `triage-queue`。`--video-limit` 默认 20;不改旧六档
+  `video-insights`/`save_insights` 路径。票 qs-ozq。
+
 ## 2026-07-17 · SIT 签名 Transformer 复现(端到端 CVaR 配置)
 
 **新增**

@@ -62,6 +62,7 @@ uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODH
 uv run quant macro                   # 宏观数据目录 + 覆盖
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
+uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage)
 uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan

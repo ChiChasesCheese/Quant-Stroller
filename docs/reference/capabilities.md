@@ -99,7 +99,7 @@
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决) |
 | `quant allweather` | 全天候因子择时书:标准化因子库(US/CN/CNIDX/FX/CRYPTO 一个 store)→ 三层收缩择时 → OOS 证据 + λ 风控仪表盘(stable/unstable/pinned_max)+ 可部署目标书(gross=1;`--json`/`--exclude`) |
-| `quant scout-harvest / triage-queue / triage-apply` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕 |
+| `quant scout-harvest / triage-queue / triage-apply` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕;`scout-harvest --include-video` 把 catalog 新增视频也送进同一 triage 队列 |
 | `quant review-sync / review-inbox / review-rubric / review-merge-gate` | Cloud Review 闭环(`quant.review`):拉取 Bugbot/人类/CI → inbox + ActionPlan;新模块结构闸;`review-merge-gate`=本仓 CI 绿即可合并(Bugbot 永不挡)。见 [Cloud Review 闭环](../guides/cloud-review-loop.md) |
 | `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:行情回测与数据健康/因子风险实验室/因子库/Scout 洞见/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |

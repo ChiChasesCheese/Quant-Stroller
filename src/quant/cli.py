@@ -289,6 +289,14 @@ def insights_cmd(
     default=None,
     help="改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)",
 )
+@click.option("--include-video", is_flag=True, help="同时采视频目录新条目进 raw idea 事件日志")
+@click.option(
+    "--video-limit",
+    default=20,
+    show_default=True,
+    type=int,
+    help="--include-video 时每频道最多拉多少条",
+)
 @click.option(
     "--root",
     type=click.Path(path_type=Path),
@@ -300,6 +308,8 @@ def scout_harvest_cmd(
     arxiv_max: int,
     github_limit: int,
     github_json: Path | None,
+    include_video: bool,
+    video_limit: int,
     root: Path | None,
 ) -> None:
     """抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
@@ -322,6 +332,10 @@ def scout_harvest_cmd(
         result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     ideas = [RawIdea.from_arxiv(p, harvested_at=date) for p in result.papers]
     ideas += [RawIdea.from_repo(r, harvested_at=date) for r in result.repos]
+    if include_video:
+        from quant.scout.video_pipeline import harvest_video_ideas
+
+        ideas += harvest_video_ideas(date=date, limit=video_limit)
     before = len(load_raw_ideas(root=root))
     for idea in ideas:
         record_raw_idea(idea, root=root)
