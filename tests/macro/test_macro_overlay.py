@@ -72,3 +72,30 @@ def test_apply_is_causal_in_state() -> None:
     flipped.iloc[-1] = False  # change only the last day's state
     perturbed = MacroRegimeOverlay(flipped, risk_off_scale=0.0).apply(w)
     pd.testing.assert_frame_equal(base.iloc[:-1], perturbed.iloc[:-1])
+
+
+def test_vol_target_chains_when_close_in_bundle() -> None:
+    """vol_target_annual + close panel → further scale after the macro gate."""
+    idx = _idx(120)
+    risk_on = pd.Series(True, index=idx)
+    w = pd.DataFrame({"SPY": 1.0}, index=idx)
+    rng = np.random.default_rng(0)
+    px = 100 * (1 + pd.Series(rng.normal(0, 0.03, len(idx)), index=idx)).cumprod()
+    bundle = {"close": pd.DataFrame({"SPY": px})}
+    gated = MacroRegimeOverlay(risk_on, risk_off_scale=0.0).apply(w, bundle)
+    with_vt = MacroRegimeOverlay(risk_on, risk_off_scale=0.0, vol_target_annual=0.10).apply(
+        w, bundle
+    )
+    assert gated["SPY"].iloc[80:].eq(1.0).all()
+    assert not with_vt["SPY"].iloc[80:].equals(gated["SPY"].iloc[80:])
+
+
+def test_vol_target_skipped_without_close_key() -> None:
+    """vol_target_annual alone is not enough — missing close keeps macro gate only."""
+    idx = _idx(4)
+    risk_on = pd.Series([True, True, False, False], index=idx)
+    w = _weights(idx)
+    out = MacroRegimeOverlay(risk_on, risk_off_scale=0.0, vol_target_annual=0.10).apply(
+        w, {"open": pd.DataFrame({"SPY": [1, 2, 3, 4], "TLT": [1, 1, 1, 1]}, index=idx)}
+    )
+    assert out["SPY"].tolist() == [1.0, 1.0, 0.0, 0.0]

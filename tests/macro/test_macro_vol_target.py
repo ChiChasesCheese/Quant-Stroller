@@ -68,3 +68,17 @@ def test_macro_vol_target_is_causal() -> None:
     b2["close"].iloc[-1, 0] *= 2.0  # perturb the last price only
     perturbed = MacroVolTarget(risk_off, target_vol=0.10).apply(w, b2)
     pd.testing.assert_frame_equal(base.iloc[:-1], perturbed.iloc[:-1])
+
+
+def test_max_leverage_clips_scale() -> None:
+    """Quiet book + high target_vol would lever up; max_leverage caps the scale."""
+    idx = _idx(200)
+    bundle = _bundle(idx, vol=0.001, seed=1)
+    w = pd.DataFrame({"SPX": 1.0}, index=idx)
+    risk_off = pd.Series(False, index=idx)
+    uncapped = MacroVolTarget(risk_off, target_vol=0.10, window=63).apply(w, bundle)
+    capped = MacroVolTarget(risk_off, target_vol=0.10, window=63, max_leverage=1.0).apply(w, bundle)
+    warm_uncapped = uncapped["SPX"].iloc[80:].dropna()
+    warm_capped = capped["SPX"].iloc[80:].dropna()
+    assert warm_uncapped.max() > 1.0
+    assert warm_capped.max() <= 1.0 + 1e-9
