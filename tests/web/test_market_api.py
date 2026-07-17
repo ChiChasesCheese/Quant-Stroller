@@ -57,6 +57,16 @@ def test_backtest_endpoint_404_unknown_symbol() -> None:
     assert resp.status_code == 404
 
 
+def test_backtest_endpoint_422_on_invalid_symbol() -> None:
+    """Malformed Symbol.parse input must 422 before the store is touched."""
+    resp = _client().get(
+        "/api/reports/market/backtest",
+        params={"symbol": "not-a-symbol", "fast": 20, "slow": 50},
+    )
+    assert resp.status_code == 422
+    assert "Invalid symbol" in resp.json()["detail"]
+
+
 def test_health_endpoint_returns_verdict_table() -> None:
     resp = _client().get("/api/reports/market/health")
 

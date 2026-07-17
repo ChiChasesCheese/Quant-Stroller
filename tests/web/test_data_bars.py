@@ -48,3 +48,18 @@ def test_bars_json_matches_lightweight_charts_shape() -> None:
 def test_bars_unknown_symbol_is_404() -> None:
     resp = _client().get("/api/data/bars/json", params={"symbol": "us.stock.NOPE_XYZ"})
     assert resp.status_code == 404
+
+
+def test_bars_invalid_symbol_is_422() -> None:
+    resp = _client().get("/api/data/bars/json", params={"symbol": "not-a-symbol"})
+    assert resp.status_code == 422
+    assert "Invalid symbol" in resp.json()["detail"]
+
+
+def test_bars_bad_date_is_422() -> None:
+    resp = _client().get(
+        "/api/data/bars/json",
+        params={"symbol": "us.stock.AAPL", "start": "not-a-date"},
+    )
+    assert resp.status_code == 422
+    assert "bad date" in resp.json()["detail"]
