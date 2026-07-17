@@ -96,3 +96,11 @@ def test_summary_reports_span_flag() -> None:
     assert spanned.is_spanned
     drift = spanning_regression(1.0 * f["MKT"] + 0.001, f)
     assert not drift.is_spanned  # +25%/yr drift is large & significant
+
+
+def test_spanning_regression_rejects_too_few_observations() -> None:
+    # n_factors+1 regressors (incl. intercept) need at least n_factors+2 rows.
+    f = _factors(n=3)
+    book = 0.5 * f["MKT"]
+    with pytest.raises(ValueError, match="spanning_regression needs at least"):
+        spanning_regression(book, f)

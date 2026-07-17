@@ -176,6 +176,18 @@ def _hetero_synthetic(seed: int = 0, n_names: int = 150, n_dates: int = 3000):
     return returns, exposures, pd.DataFrame(true_fcov, index=["f0", "f1"], columns=["f0", "f1"])
 
 
+def test_fit_rejects_unknown_method() -> None:
+    returns, exposures, _, _, _ = _synthetic(seed=15, n_names=20, n_dates=50)
+    with pytest.raises(ValueError, match="method must be"):
+        FactorModel.fit(returns, exposures, method="wls")  # type: ignore[arg-type]
+
+
+def test_fit_rejects_empty_exposures() -> None:
+    returns, _, _, _, _ = _synthetic(seed=16, n_names=20, n_dates=50)
+    with pytest.raises(ValueError, match="need at least one factor"):
+        FactorModel.fit(returns, {})
+
+
 def test_gls_default_is_ols() -> None:
     returns, exposures, _, _, _ = _synthetic(seed=12)
     default = FactorModel.fit(returns, exposures)

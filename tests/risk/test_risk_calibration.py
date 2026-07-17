@@ -201,3 +201,15 @@ class TestEdgeCases:
         weights.iloc[:, :] = np.nan
         table = predicted_vs_realized(returns, exposures, weights, window=21, min_train=252)
         assert table.empty
+
+    def test_fit_value_error_skips_step_not_raising(self) -> None:
+        # invalid method makes every FactorModel.fit raise ValueError; the walk must skip
+        # those steps (continue) rather than abort the calibration table.
+        returns, exposures, weights = _synthetic_panel(
+            n_days=400, n_names=10, n_factors=2, factor_vol=0.01, specific_vol=0.02, seed=8
+        )
+        table = predicted_vs_realized(
+            returns, exposures, weights, window=21, min_train=252, method="not_a_method"
+        )
+        assert table.empty
+        assert list(table.columns) == ["predicted_vol", "realized_vol", "ratio", "n_realized"]
