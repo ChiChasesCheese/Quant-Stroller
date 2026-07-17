@@ -84,6 +84,15 @@ deepseek-chat 约 \$0.05/150 次)。挖矿产出不变:top 条仍是反转/size/
 `FactorMeta.extra["n_candidates"]` **随身携带**整场搜索的多重检验账单,`gate_vault_factor`
 从产物读回 n_trials 并用 `sign(rank_ic)` 定方向。诚实性从「有人把 --iterations 打对了」变成结构性质。
 
+**正面检验(组合闸,apples-to-apples)**:单条公式全 REJECT 还不算检验完论文 —
+论文从不交易单条,而是把整库喂进 LightGBM/MLP 报组合信号。把 39 条 zoo 喂进因果 walk-forward
+`rolling_ridge`(alpha_zoo_e2e 超参原封不动,embargo=20)后:组合 rank-IC **+0.0438(= 论文量级)**,
+但 IC-IR 仅 **0.31**(论文报 1.2+),门禁 Sharpe +0.20、**DSR 0.021 << 0.95 → REJECT** —
+且这是在 zoo 按全样本 IC 选入(向上泄漏)对它**有利**时的 REJECT,结论安全。
+组合救不了它的原因和单条一样:39 个特征全在同一根轴上(size/流动性/反转),
+组合制造不出 breadth — 论文的 IR 1.2 依赖跨 alpha 分散,而这里没有可分散的东西。
+脚本 `research/alpha_jungle_ensemble_e2e.py`,ledger `ajens_zoo_cn`。
+
 **可视化报告**:`research/alpha_jungle_report.html`(三图:种子跨市场 IC / 挖矿产出 IC-Sharpe 散点 /
 FSA 消融曲线,亮暗双模式,悬停可读全部数字)。
 

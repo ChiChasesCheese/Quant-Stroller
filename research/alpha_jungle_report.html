@@ -75,8 +75,8 @@
     (n_trials = 150,从 vault 产物的 <code>n_candidates</code> 读回,非命令行参数)。</p>
 
   <div class="tiles">
-    <div class="tile"><div class="k">门禁判决(种子 + 挖矿)</div><div class="v reject">26 / 26 REJECT</div>
-      <div class="d">6 种子×2 市场 + 挖矿 v1/v2 各 5×2 臂 — 无一存活整场搜索的 DSR 账单</div></div>
+    <div class="tile"><div class="k">门禁判决(种子 + 挖矿 + 组合)</div><div class="v reject">27 / 27 REJECT</div>
+      <div class="d">单条全灭后,39 条 zoo 喂进因果 rolling_ridge 的组合信号也 REJECT(DSR 0.021)</div></div>
     <div class="tile"><div class="k">挖矿 top 条 |rankIC|(CN)</div><div class="v">0.040 – 0.051</div>
       <div class="d">= 论文报的 ~0.05 量级 — <strong>挖矿器机制上是工作的</strong></div></div>
     <div class="tile"><div class="k">t-stat 地板效果(150 条搜索)</div><div class="v">100 → 39 条</div>
@@ -139,7 +139,8 @@
         <tr><td>admission 地板</td><td>IC t 统计量 ≥ 3,AR(1)/Kish 有效样本量修正(21 日重叠收益令朴素 t 夸大 ~4.6×)</td></tr>
         <tr><td>代码 / 测试</td><td><code>quant.alpha.jungle</code>(dsl/score/zoo/fsa/proposer/mcts/persist),135 测试零网络;Proposer seam:离线 / Claude / OpenAI 兼容(OpenRouter·DeepSeek·Kimi·Ollama)</td></tr>
         <tr><td>收据</td><td>ledger <code>aj_*</code> / <code>ajmine_*</code>;<code>research/aj_mine_{fsa,nofsa}{,2}.json</code>(含 admission 曲线);<code>docs/ideas/alpha-jungle-llm-mcts.md</code></td></tr>
-        <tr><td>未验证的论文主张</td><td>「LLM proposer 比非-LLM 基线更高效」与「FSA 对 LLM 有增益」— 需要 LLM 臂 ≥150 次调用(OpenRouter 免费档日限 ~50;deepseek-chat 约 $0.05/150 次)</td></tr>
+        <tr><td>组合闸(正面检验)</td><td>39 条 zoo → rolling_ridge(train 756/refit 21/α10,embargo 20):组合 rank-IC +0.0438(论文量级)、IC-IR 0.31(论文 1.2+)、Sharpe +0.20、DSR 0.021 → <b>REJECT</b>;泄漏(zoo 按全样本 IC 选入)对它有利,结论安全。同轴特征组合不出 breadth — ledger <code>ajens_zoo_cn</code></td></tr>
+        <tr><td>未验证的论文主张</td><td>「LLM proposer 比非-LLM 基线更高效」与「FSA 对 LLM 有增益」(组合闸已补上「喂给 ML 组合器」这条 — REJECT)— 需要 LLM 臂 ≥150 次调用(OpenRouter 免费档日限 ~50;deepseek-chat 约 $0.05/150 次)</td></tr>
       </tbody>
     </table>
   </div>
