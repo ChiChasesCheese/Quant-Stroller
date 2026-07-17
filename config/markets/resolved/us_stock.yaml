@@ -1,0 +1,40 @@
+market: us.stock
+data:
+  source: raw
+  adjusted: true
+calendar: XNYS
+session:
+  regular_open: 09:30
+  regular_close: '16:00'
+  timezone: America/New_York
+trading:
+  settlement: T+1
+  same_day_resell: true
+  allow_short: true
+  price_limit_pct: null
+  lot_size: 1.0
+  tick_size: 0.01
+fees:
+  taker_bps: 1.0
+  maker_bps: 0.0
+  slippage_bps: 2.0
+  commission_per_share: 0.0
+  commission_min: 0.0
+  min_fee: 1.0
+cost:
+  default_scenario: central
+risk:
+  style_factors:
+  - momentum
+  - short_reversal
+  - volatility
+  - beta
+  - liquidity
+  mom_lookback: 252
+  mom_gap: 21
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: true
+  min_names: 20

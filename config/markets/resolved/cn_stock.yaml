@@ -1,0 +1,41 @@
+market: cn.stock
+data:
+  source: jqdata
+calendar: XSHG
+session:
+  regular_open: 09:30
+  lunch_start: '11:30'
+  lunch_end: '13:00'
+  regular_close: '15:00'
+  timezone: Asia/Shanghai
+trading:
+  settlement: T+1
+  same_day_resell: false
+  allow_short: false
+  price_limit_pct: 0.1
+  lot_size: 100.0
+  tick_size: 0.01
+fees:
+  taker_bps: 2.5
+  maker_bps: 2.5
+  slippage_bps: 5.0
+  commission_bps: 2.5
+  stamp_tax_bps: 5
+  min_fee: 5.0
+cost:
+  default_scenario: central
+risk:
+  style_factors:
+  - momentum
+  - short_reversal
+  - volatility
+  - beta
+  - liquidity
+  mom_lookback: 243
+  mom_gap: 20
+  reversal_window: 20
+  vol_window: 60
+  beta_window: 243
+  liquidity_window: 60
+  market_intercept: true
+  min_names: 20
