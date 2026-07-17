@@ -66,6 +66,18 @@ def test_ccxt_supports_only_crypto() -> None:
     assert not broker.supports(Symbol.parse("us.stock.AAPL"))
 
 
+def test_ccxt_positions_survives_ticker_error() -> None:
+    mock = MagicMock()
+    mock.fetch_balance.return_value = {"total": {"BTC": 0.5, "USDT": 1000.0}}
+    mock.fetch_ticker.side_effect = RuntimeError("exchange down")
+    positions = _ccxt_broker(mock).positions()
+    assert len(positions) == 1
+    assert positions[0].symbol.code == "BTC/USDT"
+    assert positions[0].qty == 0.5
+    assert positions[0].market_price is None
+    assert positions[0].avg_price == 0.0
+
+
 # ------------------------------------------------------------------ AlpacaBroker
 def _alpaca_broker(client: MagicMock):  # type: ignore[no-untyped-def]
     from quant.broker import alpaca as alpaca_mod
