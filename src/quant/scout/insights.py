@@ -16,14 +16,18 @@
 
 自动洞见(``daily_digest``)从 live scout(arXiv/GitHub)按关键词启发式分档;
 蒸馏后的人工/agent 洞见走 ``post_insight``(origin=curated)。两者共用一个
-git-friendly 存储(``research/insights/YYYY-MM-DD.json``,按日一文件,按标题幂等),
-web 端点原样服务,前端「Scout 洞见」页按日按档展示——生成即可检查。
+git-friendly 存储(``research/insights/items/<insight_id>.json``;旧
+``YYYY-MM-DD.json`` 只读回填),web 端点原样服务,前端「Scout 洞见」页按日按档展示。
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import uuid
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -169,6 +173,16 @@ class Insight:
     origin: str  # "auto:arxiv" | "auto:github" | "curated"
 
 
+_COLUMNS = ["date", "category", "tier", "title", "body", "source", "origin"]
+
+
+def insight_id(insight: Insight | Mapping[str, object]) -> str:
+    """Stable identity for one logical insight, shared by item files and dedupe."""
+    row: Mapping[str, object] = asdict(insight) if isinstance(insight, Insight) else insight
+    key = f"{row['date']}|{row['origin']}|{row['title']}|{row['source']}"
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
 def classify(title: str, summary: str = "") -> str:
     """关键词启发式分档;无命中即公式空间(存档档)——分档就是方法论的定价。"""
     blob = f"{title} {summary}".lower()
@@ -239,45 +253,92 @@ def video_digest(date: str, videos: list[VideoItem]) -> list[Insight]:
 _DEFAULT_ROOT = Path("research/insights")
 
 
-def save_insights(insights: list[Insight], *, root: Path | None = None) -> list[Path]:
-    """按日一文件写入(YYYY-MM-DD.json),同日按标题幂等——重跑只补新。"""
-    root = Path(root) if root is not None else _DEFAULT_ROOT
-    root.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
-    by_date: dict[str, list[Insight]] = {}
-    for i in insights:
-        by_date.setdefault(i.date, []).append(i)
-    for date, items in by_date.items():
-        path = root / f"{date}.json"
-        existing: list[dict[str, object]] = []
+def _item_path(root: Path, insight: Insight | Mapping[str, object]) -> Path:
+    return root / "items" / f"{insight_id(insight)}.json"
+
+
+def _write_item_if_missing(path: Path, payload: dict[str, object]) -> bool:
+    if path.exists():
+        return False
+    lock = path.with_name(f".{path.name}.lock")
+    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    claimed = False
+    try:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return False
+        os.close(fd)
+        claimed = True
         if path.exists():
-            existing = json.loads(path.read_text())
-        seen = {str(e["title"]) for e in existing}
-        for i in items:
-            if i.title in seen:
-                continue
-            seen.add(i.title)
-            existing.append(asdict(i))
-        path.write_text(json.dumps(existing, ensure_ascii=False, indent=1))
-        written.append(path)
+            return False
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+        return True
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+        if claimed and lock.exists():
+            lock.unlink()
+
+
+def save_insights(insights: list[Insight], *, root: Path | None = None) -> list[Path]:
+    """Write missing per-item files only; legacy day aggregates are never rewritten."""
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    (root / "items").mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for insight in insights:
+        path = _item_path(root, insight)
+        if _write_item_if_missing(path, asdict(insight)):
+            written.append(path)
     return written
 
 
+def _append_row(
+    rows: list[dict[str, object]], seen: set[str], row: Mapping[str, object], *, date: str | None
+) -> None:
+    try:
+        row_id = insight_id(row)
+    except Exception:
+        return
+    if row_id in seen or (date is not None and str(row.get("date")) != date):
+        return
+    seen.add(row_id)
+    rows.append({col: row.get(col) for col in _COLUMNS})
+
+
 def load_insights(*, root: Path | None = None, date: str | None = None) -> pd.DataFrame:
-    """读全部(或指定日)洞见;缺目录返回空表,永不 raise。"""
+    """读 legacy day arrays + items/*.json 洞见;缺目录返回空表,永不 raise。"""
     root = Path(root) if root is not None else _DEFAULT_ROOT
     if not root.is_dir():
         return pd.DataFrame()
     files = sorted(root.glob("*.json")) if date is None else [root / f"{date}.json"]
     rows: list[dict[str, object]] = []
+    seen: set[str] = set()
     for f in files:
         if not f.exists():
             continue
         try:
-            rows.extend(json.loads(f.read_text()))
+            data = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
-    return pd.DataFrame(rows)
+        if not isinstance(data, list):
+            continue
+        for row in data:
+            if isinstance(row, Mapping):
+                _append_row(rows, seen, row, date=date)
+    items_root = root / "items"
+    if items_root.is_dir():
+        for f in sorted(items_root.glob("*.json")):
+            try:
+                row = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if isinstance(row, Mapping):
+                _append_row(rows, seen, row, date=date)
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows, columns=_COLUMNS)
 
 
 def post_insight(
@@ -291,18 +352,15 @@ def post_insight(
 ) -> Path:
     """蒸馏后的洞见写入口(agent 轮/人工),origin=curated,tier 随档。"""
     cat = CATEGORIES[category]
-    paths = save_insights(
-        [
-            Insight(
-                date=date,
-                category=category,
-                tier=cat.tier,
-                title=title,
-                body=body,
-                source=source,
-                origin="curated",
-            )
-        ],
-        root=root,
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    insight = Insight(
+        date=date,
+        category=category,
+        tier=cat.tier,
+        title=title,
+        body=body,
+        source=source,
+        origin="curated",
     )
-    return paths[0]
+    paths = save_insights([insight], root=root)
+    return paths[0] if paths else _item_path(root, insight)

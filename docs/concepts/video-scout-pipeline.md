@@ -68,8 +68,8 @@ scout 源 → raw idea 事件日志 → agent 复审(triage) → accept: bd 票(
 
 - **raw idea 事件日志(写模型)**:跨源规范成 `RawIdea`,`idea_id = content-hash(源+自然键)`
   → **幂等 harvest**(同一篇论文重抓 = 同 id = 跳过),一 idea 一不可变文件
-  `research/ideas/raw/<idea_id>.json`。这修掉了六档 `insights` 的 per-day 可变单文件
-  read-modify-write 写竞争(反模式;跟踪票 `qs-6go`)。
+  `research/ideas/raw/<idea_id>.json`。六档 `insights` 的 per-day RMW 写竞争由 qs-6go
+  另修:`research/insights/items/<insight_id>.json` write-once,`load_insights` 兼容 legacy 日文件。
 - **triage 判决日志(写模型)**:一 idea 一不可变 `Verdict`;**reject 也留痕**(看过、说不、
   为什么)——审计 + 防重复复审。
 - **triage-queue(派生投影/读模型)**:raw 减 verdicts 的集合差 = 还没复审的想法。

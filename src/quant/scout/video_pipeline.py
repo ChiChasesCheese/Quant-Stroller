@@ -4,7 +4,7 @@
 合成一个幂等命令;视频那条(``quant.scout.video`` + ``insights.video_digest``)
 的自动步骤此前散在 ``scout-video --sync`` / 手动 digest 里,没有对应的单入口。
 本模块补齐它:``run_video_insights`` 刷新目录、把新视频元数据分档进同一
-``research/insights/YYYY-MM-DD.json`` 存储(origin=``auto:video``),让一个定时
+``research/insights/items/<insight_id>.json`` 存储(origin=``auto:video``),让一个定时
 Routine 只调一个函数就能保持视频源和 arXiv/GitHub 源同步。
 
 分工不变(见 ``research/video_scout/README.md``):这里只做**元数据级粗筛**

@@ -7,13 +7,20 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import pytest
 
 from quant.scout.insights import (
     CATEGORIES,
     Insight,
     classify,
     daily_digest,
+    insight_id,
     load_insights,
     post_insight,
     save_insights,
@@ -113,19 +120,27 @@ def test_save_load_roundtrip_and_daily_files(tmp_path: Path) -> None:
         source="https://x",
         origin="auto:arxiv",
     )
-    save_insights([a], root=tmp_path)
+    paths = save_insights([a], root=tmp_path)
 
-    assert (tmp_path / "2026-07-08.json").exists()
+    expected_id = hashlib.sha1(b"2026-07-08|auto:arxiv|t1|https://x").hexdigest()[:12]
+    assert paths == [tmp_path / "items" / f"{expected_id}.json"]
+    assert not (tmp_path / "2026-07-08.json").exists()
     df = load_insights(root=tmp_path)
     assert len(df) == 1
     assert df.iloc[0]["category"] == "data_axis"
+    assert list(df.columns) == ["date", "category", "tier", "title", "body", "source", "origin"]
 
 
-def test_save_is_idempotent_by_title_per_day(tmp_path: Path) -> None:
+def test_save_is_idempotent_by_stable_item_id(tmp_path: Path) -> None:
     a = Insight("2026-07-08", "data_axis", 1, "same title", "b", "s", "auto:arxiv")
-    save_insights([a], root=tmp_path)
-    save_insights([a], root=tmp_path)  # 重跑不重复
+    expected = hashlib.sha1(b"2026-07-08|auto:arxiv|same title|s").hexdigest()[:12]
+    assert insight_id(a) == expected
 
+    first = save_insights([a], root=tmp_path)
+    second = save_insights([a], root=tmp_path)  # 重跑不重复
+
+    assert first == [tmp_path / "items" / f"{expected}.json"]
+    assert second == []
     assert len(load_insights(root=tmp_path)) == 1
 
 
@@ -166,3 +181,73 @@ def test_load_insights_skips_corrupt_json(tmp_path: Path) -> None:
     df = load_insights(root=tmp_path)
     assert len(df) == 1
     assert df.iloc[0]["title"] == "ok row"
+
+
+def test_load_insights_reads_legacy_day_backfill(tmp_path: Path) -> None:
+    """Legacy day aggregates are read-only backfill and must remain visible."""
+    (tmp_path / "2026-07-08.json").write_text(
+        """[
+  {
+    "date": "2026-07-08",
+    "category": "data_axis",
+    "tier": 1,
+    "title": "legacy row",
+    "body": "b",
+    "source": "legacy",
+    "origin": "curated"
+  }
+]""",
+        encoding="utf-8",
+    )
+
+    df = load_insights(root=tmp_path)
+
+    assert len(df) == 1
+    assert df.iloc[0]["title"] == "legacy row"
+
+
+def test_load_insights_unions_legacy_and_items_with_dedupe(tmp_path: Path) -> None:
+    """Mixed stores should serve old readers while avoiding duplicate logical insights."""
+    legacy = Insight("2026-07-08", "data_axis", 1, "duplicate", "legacy", "s1", "curated")
+    (tmp_path / "2026-07-08.json").write_text(json.dumps([legacy.__dict__]), encoding="utf-8")
+    save_insights(
+        [
+            Insight("2026-07-08", "data_axis", 1, "duplicate", "item", "s1", "curated"),
+            Insight("2026-07-08", "execution", 2, "new item", "item", "s2", "auto:github"),
+        ],
+        root=tmp_path,
+    )
+
+    df = load_insights(root=tmp_path, date="2026-07-08")
+
+    assert sorted(df["title"].tolist()) == ["duplicate", "new item"]
+    assert len(df) == 2
+
+
+def test_concurrent_same_day_writers_do_not_drop_items(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two writers racing on one date should not collapse to one day-file update."""
+    original_write_text = Path.write_text
+    day_file_barrier = threading.Barrier(2)
+
+    def write_text_with_day_file_race(
+        path: Path, data: str, *args: object, **kwargs: object
+    ) -> int:
+        if path.name == "2026-07-08.json":
+            day_file_barrier.wait(timeout=5)
+        return original_write_text(path, data, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", write_text_with_day_file_race)
+
+    a = Insight("2026-07-08", "data_axis", 1, "writer a", "a", "sa", "curated")
+    b = Insight("2026-07-08", "execution", 2, "writer b", "b", "sb", "curated")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(save_insights, [insight], root=tmp_path) for insight in (a, b)]
+        paths = [path for fut in futures for path in fut.result()]
+
+    df = load_insights(root=tmp_path, date="2026-07-08")
+
+    assert {p.parent.name for p in paths} == {"items"}
+    assert sorted(df["title"].tolist()) == ["writer a", "writer b"]
