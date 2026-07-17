@@ -5,8 +5,13 @@ from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 
 
-def _order(symbol: Symbol, side: OrderSide, qty: float) -> Order:
-    return Order(client_id="t", symbol=symbol, side=side, type=OrderType.MARKET, qty=qty)
+def _order(
+    symbol: Symbol,
+    side: OrderSide,
+    qty: float,
+    otype: OrderType = OrderType.MARKET,
+) -> Order:
+    return Order(client_id="t", symbol=symbol, side=side, type=otype, qty=qty)
 
 
 def test_paper_buy_sell_roundtrip() -> None:
@@ -29,6 +34,59 @@ def test_paper_reject_no_mark() -> None:
     b = PaperBroker()
     o = b.submit(_order(Symbol.parse("us.stock.AAPL"), OrderSide.BUY, 1))
     assert o.status == OrderStatus.REJECTED
+
+
+def test_paper_reject_non_market_order() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_order(s, OrderSide.BUY, 1, otype=OrderType.LIMIT))
+    assert o.status == OrderStatus.REJECTED
+    assert b.positions() == []
+    assert b.account().cash == 10_000
+
+
+def test_paper_reject_buy_when_insufficient_cash() -> None:
+    b = PaperBroker(initial_cash=100.0, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_order(s, OrderSide.BUY, 2))  # notional 200 > cash 100
+    assert o.status == OrderStatus.REJECTED
+    assert b.positions() == []
+    assert b.account().cash == 100.0
+
+
+def test_paper_add_and_shrink_position_avg() -> None:
+    b = PaperBroker(initial_cash=50_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    assert b.submit(_order(s, OrderSide.BUY, 10)).status == OrderStatus.FILLED
+    b.set_mark(s, 120.0)
+    assert b.submit(_order(s, OrderSide.BUY, 10)).status == OrderStatus.FILLED
+    pos = b.positions()[0]
+    assert pos.qty == 20.0
+    assert pos.avg_price == 110.0  # (100*10 + 120*10) / 20
+
+    assert b.submit(_order(s, OrderSide.SELL, 5)).status == OrderStatus.FILLED
+    shrunk = b.positions()[0]
+    assert shrunk.qty == 15.0
+    assert shrunk.avg_price == 110.0  # shrinking keeps avg
+
+
+def test_paper_market_buy_and_sell_helpers() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    buy = b.market_buy(s, qty=5, client_id="mb")
+    assert buy.status == OrderStatus.FILLED
+    assert buy.side == OrderSide.BUY
+    assert buy.type == OrderType.MARKET
+    assert len(b.positions()) == 1
+
+    sell = b.market_sell(s, qty=5, client_id="ms")
+    assert sell.status == OrderStatus.FILLED
+    assert sell.side == OrderSide.SELL
+    assert b.positions() == []
 
 
 def test_router_dispatches_by_market() -> None:
