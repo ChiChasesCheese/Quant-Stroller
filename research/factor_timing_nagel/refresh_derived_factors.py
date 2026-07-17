@@ -43,9 +43,10 @@ def _drop_unfinished_month(panel: pd.DataFrame) -> pd.DataFrame:
     month-end return would poison predictors and the deploy target book."""
     if panel.empty:
         return panel
-    # strict: a month-end stamp survives only once that month is fully over
+    # strict: a month-end stamp survives only once that month is fully over —
+    # i.e. it must predate the START of the current month.
     now = pd.Timestamp.now(tz="UTC")
-    return panel[panel.index < now.normalize() + pd.offsets.MonthBegin(0)]
+    return panel[panel.index < now.normalize().replace(day=1)]
 
 
 def _to_long(panel: pd.DataFrame, prefix: str) -> pd.DataFrame:
