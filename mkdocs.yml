@@ -132,6 +132,7 @@ nav:
       - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
       - FINRA 空头数据: ideas/finra-short-data.md
       - Alpha-Jungle(LLM+MCTS 挖公式因子): ideas/alpha-jungle-llm-mcts.md
+      - SIT(签名 Transformer 端到端配置): ideas/sit-signature-transformer.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
