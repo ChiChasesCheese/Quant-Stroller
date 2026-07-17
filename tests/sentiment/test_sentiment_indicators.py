@@ -99,3 +99,33 @@ def test_contrarian_signal_is_causal_and_fades_extremes() -> None:
     sig2 = contrarian_signal(index2, fear_below=25, greed_above=75)
     assert sig2.iloc[2] == -1.0  # reacts to the t=1 greed spike at t=2
     assert sig2.iloc[1] == 0.0  # does not peek at its own bar
+
+
+def test_composite_index_empty_columns_returns_all_nan() -> None:
+    # Zero-column frame -> float64 series aligned to the index, no score (no crash).
+    idx = _dates(5)
+    out = composite_index(pd.DataFrame(index=idx), window=3)
+    assert out.isna().all()
+    assert list(out.index) == list(idx)
+    assert out.dtype == np.dtype("float64")
+
+
+def test_contrarian_signal_fear_extreme_is_long_next_bar() -> None:
+    # Extreme fear one bar earlier -> signal appears the NEXT bar (lagged), long.
+    index = pd.Series([50, 10, 50, 50], index=_dates(4), dtype="float64")
+    sig = contrarian_signal(index, fear_below=25, greed_above=75)
+    assert sig.iloc[2] == 1.0  # reacts to the t=1 fear spike at t=2
+    assert sig.iloc[1] == 0.0  # does not peek at its own bar
+
+
+def test_fear_greed_from_macro_vix_only_still_scores() -> None:
+    # Partial panel: only VIX -> low_vol leg still yields a composite (no crash).
+    idx = _dates(200)
+    calm = pd.DataFrame({"VIX": np.linspace(40.0, 12.0, 200)}, index=idx)
+    spike = pd.DataFrame({"VIX": np.linspace(12.0, 40.0, 200)}, index=idx)
+    g = fear_greed_from_macro(calm, window=60).dropna()
+    f = fear_greed_from_macro(spike, window=60).dropna()
+    assert not g.empty and not f.empty
+    assert g.min() >= 0.0 and g.max() <= 100.0
+    # Falling VIX (calm) reads greedier than rising VIX (fear) at the tail.
+    assert g.iloc[-1] > f.iloc[-1]
