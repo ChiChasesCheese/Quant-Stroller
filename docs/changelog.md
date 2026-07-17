@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-17 · Bugbot 永不挡合并(`review-merge-gate`)
+
+**变更**
+
+- **`quant.review.merge` + `quant review-merge-gate`([#258](https://github.com/ChiChasesCheese/Quant-Stroller/pull/258))**:合并闸只看本仓 GitHub Actions;
+  `Cursor Bugbot` check(含 NEUTRAL/failure/缺席)与「usage limit reached」类 infra 评论一律忽略。
+  `review-sync` 默认 exit 0(可用 `--strict`);resolve-ticket / `/consume-review` 明确:额度用尽时其他 agent 照常 squash-merge。
+  见 [Cloud Review 闭环](guides/cloud-review-loop.md)。
+
+---
+
 ## 2026-07-16 · Cloud Review Loop(`quant.review`)——Bugbot 评审回流任意 Agent
 
 **新增**

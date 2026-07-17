@@ -100,10 +100,11 @@ spec-driven dev)收敛出的最佳实践。**2026-07-13 起开放票唯一事实
    闸:`uv run python -m quant.docsgov all` + `uv run --extra docs mkdocs build --strict` 全绿。
 2. **PR 是对话,不是终点**(合并率最高的系统都闭了这个外环):push 分支 → 开 draft PR
    (正文带:票据链接、验收标准逐条勾选、audit/对比收据、图)→
-   `uv run quant review-sync --pr <N> --json`(`quant.review`,取代旧占位名
-   `subscribe_pr_activity`;skill `/consume-review`),CI 失败与 Bugbot/人类评论回流
-   本 session,逐轮修到绿。CI **全绿**后按 CLAUDE.md 合并纪律:代码 PR squash+merge
-   (只合自己 session 的),docs-only PR rebase merge。
+   `uv run quant review-sync --pr <N> --json` + `quant review-merge-gate --pr <N>`
+   (`quant.review` / `/consume-review`)。**合并闸 = 本仓 GitHub Actions CI 绿**;
+   Cursor Bugbot 是 advisory(额度用尽/没跑/NEUTRAL **绝不**挡合并——其他 agent
+   照常 squash-merge)。有真实人类/CI findings 则尽量清 inbox,但不为等 Bugbot 停工。
+   代码 PR squash+merge(只合自己 session 的),docs-only PR rebase merge。
 3. **关票 + 同步**:`bd close qs-xxx --reason "PR#N + 一句话结论"`(研究票:数字已在
    ledger,reason 只写摘要 + family 名)→ `bd export > research/backlog/tickets.jsonl` →
    `bd dolt push`(镜像随本 PR 或数据区直推带上)。判决**叙事**(机制解释、踩坑、复活条件)

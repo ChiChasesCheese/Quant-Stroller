@@ -16,6 +16,8 @@ Hedge-fund filters (prop-shop review bar):
 - drop outdated inline comments (``line`` and ``position`` both null)
 - drop CI advisory markers this repo posts to itself
 - drop fluff-only reviews (LGTM / +1 / emoji)
+- drop Bugbot *infra* posts (usage/spend limit, couldn't run, on-demand required)
+- never turn the ``Cursor Bugbot`` check into a CI finding (advisory only)
 - truncate oversized bodies so agent context stays usable
 """
 
@@ -29,6 +31,18 @@ from quant.review.models import ReviewEvent, Source
 _BUGBOT_LOGIN = re.compile(r"(?i)(cursor|bugbot)")
 _BUGBOT_BODY = re.compile(r"(?i)(\*\*bugbot\*\*|<!--\s*bugbot|fix in cursor|fix in web)")
 _BUGBOT_CHECK = re.compile(r"(?i)cursor\s*bugbot")
+_BUGBOT_INFRA = re.compile(
+    r"(?is)("
+    r"usage\s+limit\s+reached"
+    r"|spend\s+limit"
+    r"|couldn't\s+run"
+    r"|could\s+not\s+run"
+    r"|on-demand\s+usage"
+    r"|needs\s+on-demand"
+    r"|bugbot\s+is\s+disabled"
+    r"|bugbot\s+paused"
+    r")"
+)
 _ADVISORY_MARKERS = (
     "<!-- strategy-ledger-reminder -->",
     "<!-- docs-sync-reminder -->",
@@ -80,13 +94,27 @@ def _is_fluff_review(body: str) -> bool:
     return bool(_FLUFF_REVIEW.match(body.strip()))
 
 
+def is_bugbot_infra_noise(body: str) -> bool:
+    """True for Bugbot billing/availability posts — never actionable findings."""
+    return bool(body and _BUGBOT_INFRA.search(body))
+
+
+def _drop_comment(body: str) -> bool:
+    return (
+        not body
+        or _is_advisory_noise(body)
+        or _is_fluff_review(body)
+        or is_bugbot_infra_noise(body)
+    )
+
+
 def parse_pr_activity(payload: dict[str, Any]) -> list[ReviewEvent]:
     """Normalize a PR activity dict into ordered ReviewEvent rows."""
     events: list[ReviewEvent] = []
 
     for row in payload.get("reviews") or []:
         body = str(row.get("body") or "").strip()
-        if not body or _is_fluff_review(body) or _is_advisory_noise(body):
+        if _drop_comment(body):
             continue
         login = _login(row.get("user"))
         events.append(
@@ -103,7 +131,7 @@ def parse_pr_activity(payload: dict[str, Any]) -> list[ReviewEvent]:
 
     for row in payload.get("comments") or []:
         body = str(row.get("body") or "").strip()
-        if not body or _is_advisory_noise(body):
+        if not body or _is_advisory_noise(body) or is_bugbot_infra_noise(body):
             continue
         if _is_outdated_inline(row):
             continue
@@ -124,7 +152,7 @@ def parse_pr_activity(payload: dict[str, Any]) -> list[ReviewEvent]:
 
     for row in payload.get("issue_comments") or []:
         body = str(row.get("body") or "").strip()
-        if not body or _is_advisory_noise(body) or _is_fluff_review(body):
+        if _drop_comment(body):
             continue
         login = _login(row.get("user"))
         events.append(
@@ -142,7 +170,7 @@ def parse_pr_activity(payload: dict[str, Any]) -> list[ReviewEvent]:
         name = str(row.get("name") or "")
         conclusion = str(row.get("conclusion") or "")
         if is_bugbot(check_name=name):
-            # Attribution only — findings live in inline/review comments.
+            # Never merge-blocking — findings (when any) live in inline comments.
             continue
         if conclusion not in {"failure", "timed_out", "cancelled"}:
             continue

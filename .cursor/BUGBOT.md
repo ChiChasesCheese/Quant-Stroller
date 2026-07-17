@@ -47,7 +47,12 @@ Findings you post on the PR are pulled by:
 ```bash
 uv run quant review-sync --pr <N> --json
 uv run python -m quant.review plan --pr <N> --json
+uv run quant review-merge-gate --pr <N> --json   # repo CI only
 ```
 
 Do not rely on Bugbot Autofix alone — any Cursor Cloud / Claude Code / fornax
 agent can sync the same inbox and continue the fix loop.
+
+**Non-blocking contract:** this repo's merge gate is GitHub Actions CI only.
+If Bugbot hits a usage/spend limit or does not run, agents must still merge
+when repo CI is green. Never configure `Cursor Bugbot` as a required status check.

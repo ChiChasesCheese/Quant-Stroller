@@ -68,9 +68,11 @@ cd frontend && npm install && npm run dev            # frontend at :5173 (proxie
 
 # Cloud Review Loop — Bugbot/human/CI findings → any coding agent (local/Cloud/fornax)
 uv run quant review-sync --pr 42 --json        # pull PR review activity → .review_inbox/ + ActionPlan
+uv run quant review-merge-gate --pr 42 --json  # repo CI only; Bugbot NEVER blocks merge
 uv run quant review-inbox --pr 42 --json       # read persisted inbox (cross-platform handoff)
 uv run quant review-rubric --changed-file src/quant/<pkg>/x.py --json  # new-module structural gate
-# skill: /consume-review; rules for Bugbot: .cursor/BUGBOT.md; guide: docs/guides/cloud-review-loop.md
+# skill: /consume-review; Bugbot advisory-only (usage limit ≠ merge blocker)
+# rules: .cursor/BUGBOT.md; guide: docs/guides/cloud-review-loop.md
 
 # Real-time strategy idea sourcing (arXiv q-fin + GitHub activity)
 uv run quant scout --json                      # both sources, JSON for parsing

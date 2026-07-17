@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from quant.review.inbox import load_inbox, write_inbox
 from quant.review.ingest import parse_pr_activity
+from quant.review.merge import blocking_ci_failures, merge_allowed
 from quant.review.models import ActionItem, ActionPlan, ReviewEvent, ReviewFinding
 from quant.review.normalize import normalize_events
 from quant.review.plan import plan_actions
@@ -20,8 +21,10 @@ __all__ = [
     "ActionPlan",
     "ReviewEvent",
     "ReviewFinding",
+    "blocking_ci_failures",
     "check_rubric",
     "load_inbox",
+    "merge_allowed",
     "normalize_events",
     "parse_pr_activity",
     "plan_actions",
