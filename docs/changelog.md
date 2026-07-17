@@ -14,6 +14,31 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · 全天候因子择时工具 + CN 个股因子库 + 维度阶梯实验
+
+**新增**
+
+- **全天候工具 `quant.factortiming.allweather` + CLI `quant allweather`([#254](https://github.com/ChiChasesCheese/Quant-Stroller/pull/254))**:#252 引擎之上的
+  部署层——`load_factor_library(markets, exclude=)` 从**一个**标准化 `FactorReturnStore` 装载跨市场
+  因子池(exclude 在完整行过滤**之前**,短史因子不截断池);`run_allweather` 产出 OOS 证据(毛/净
+  Sharpe vs 静态/等权/λ=0,轮动换手按**每因子所属市场**单边成本计费)、**λ 风控仪表盘**
+  `diagnose_lambda`(stable/unstable/**pinned_max**=引擎自认无择时信号,事前红绿灯)与**可部署目标书**
+  (部署时 λ* 用全部已完成验证块重选、全样本 KNS 权重经当期预测变量坍缩、gross=1)。
+  `FactorReturnStore.list_factors()` 枚举。TDD 12 测试(合成 store,零网络)。
+- **CN 个股因子库(fornax jqdata,`research/factor_timing_nagel/cn_stock_factors.py`)**:hs300+zz500+zz1000
+  PIT 宇宙(3556 只,2005→2026),月频十分位 L/S,formation 日**停牌/一字板双重可交易过滤**、每腿≥30 只;
+  量价族(动量/反转/波动/beta/Amihud/52周高/隔夜)+ jqdata 估值族(size/BP/EP/SP/换手),16 因子标准化
+  落 `market_data/factors/CN_*`。派生库统一留存:`FX_*`/`CRYPTO_*`/`CNIDX_*`(指数价差对照臂,独立
+  `cn.index` 池)经 `refresh_derived_factors.py` 同 store 沉淀,store 现 51 因子跨 5 池。
+- **维度阶梯实验(`dimension_ladder.py`,回答「是不是只因维度不够」)**:同市场同窗对照——US K=5→20
+  (KJ 60→540,43 年 OOS,n=516)择时溢价 **+0.11→+0.44(±0.19)**(λ 均 stable)——维度是真燃料;
+  CN 6 指数价差→15 个股因子(KJ 78→330,同窗同月网格 2021-26,n=60)溢价 **−0.29±0.48,相邻协议
+  翻成 +0.10、λ 诊断横跳**(维度非充分条件:信号不可识别,事前即可判「别开」)。结论:维度必要
+  不充分;λ 仪表盘 + 跨协议敏感性 = 部署前红绿灯。独立六维审查两轮:1 blocker+5 major 修复后
+  round-2 判决通过。报告 `research/factor_timing_nagel/dimension_ladder_report_zh.md`。
+
+---
+
 ## 2026-07-16 · 测试按模块分包 + agent hygiene
 
 **变更**

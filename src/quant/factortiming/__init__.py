@@ -19,6 +19,14 @@ Pipeline:
 - :mod:`quant.factortiming.timing` — the expanding-window OOS evaluation harness.
 """
 
+from quant.factortiming.allweather import (
+    AllWeatherConfig,
+    AllWeatherResult,
+    diagnose_lambda,
+    load_factor_library,
+    market_of,
+    run_allweather,
+)
 from quant.factortiming.managed import CONST_PREDICTOR, ManagedPortfolios, build_managed
 from quant.factortiming.predictors import (
     build_default_predictors,
@@ -36,17 +44,23 @@ from quant.factortiming.timing import TimingConfig, TimingResult, run_factor_tim
 
 __all__ = [
     "CONST_PREDICTOR",
+    "AllWeatherConfig",
+    "AllWeatherResult",
     "ManagedPortfolios",
     "TimingConfig",
     "TimingResult",
     "build_default_predictors",
     "build_managed",
+    "diagnose_lambda",
     "factor_momentum",
     "factor_volatility",
     "implied_factor_weights",
     "kns_weights",
     "ledoit_wolf_identity",
+    "load_factor_library",
+    "market_of",
     "rescale_rotation",
+    "run_allweather",
     "run_factor_timing",
     "zscore_expanding",
 ]
