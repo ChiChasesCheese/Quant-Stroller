@@ -46,3 +46,30 @@ def test_file_findings_creates_bd_tickets_idempotent() -> None:
     assert "--external-ref" in create_calls[0]
     assert "review:pr-42:deadbeef0001" in create_calls[0]
     assert "deadbeef0001" in store[0]["title"]
+
+
+def test_file_findings_skips_nits() -> None:
+    calls: list[list[str]] = []
+
+    def runner(args: list[str]) -> str:
+        calls.append(list(args))
+        if args[:2] == ["list", "--json"]:
+            return "[]"
+        raise AssertionError(f"nits must not create tickets: {args}")
+
+    findings = [
+        ReviewFinding(
+            finding_id="nit0001",
+            pr=7,
+            source="human",
+            severity="nit",
+            category="other",
+            title="Style nit",
+            body="nit: prefer single quotes",
+            path="src/quant/foo.py",
+            line=1,
+            author="alice",
+        )
+    ]
+    assert file_findings(findings, runner=runner) == []
+    assert calls == [["list", "--json"]]

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from quant.review.inbox import load_inbox, write_inbox
 from quant.review.models import ReviewFinding
 from quant.review.plan import plan_actions
@@ -81,3 +83,13 @@ def test_inbox_roundtrip(tmp_path: Path) -> None:
     loaded = load_inbox(pr=42, root=tmp_path)
     assert [f.finding_id for f in loaded] == [f.finding_id for f in _findings()]
     assert loaded[0].path == "src/quant/foo/bar.py"
+
+
+def test_write_inbox_requires_findings_or_explicit_pr(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="findings or an explicit pr"):
+        write_inbox([], root=tmp_path)
+
+
+def test_plan_actions_rejects_non_positive_max_items() -> None:
+    with pytest.raises(ValueError, match="max_items must be >= 1"):
+        plan_actions(_findings(), max_items=0)
