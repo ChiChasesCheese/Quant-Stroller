@@ -14,6 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+<<<<<<< HEAD
 ## 2026-07-17 · scout triage bd fallback reconcile
 
 **修复**
@@ -24,6 +25,17 @@ advisory),本页只记**能力与基础设施**的演进。
   `idea:<id>` external-ref 回灌 beads 并写 `research/ideas/reconcile/<idea_id>.json`
   sidecar,保持 verdict write-once。
 
+=======
+## 2026-07-17 · ledger/vault xref 完整性闸
+
+**新增**
+
+- **`quant.experiment.xref`(#000,票 qs-p5y)**:新增 ledger/vault/config 交叉引用检查,覆盖 vault
+  strategy→ledger exp、strategy→factor、book→strategy 悬空引用,已知 family alias 未登记,以及非法
+  `stack` 取值;新增 `config/family_aliases.json` 种子供后续 qs-dgj 收敛使用。
+
+<<<<<<< HEAD
+>>>>>>> bd3c2d9 (feat(experiment): add ledger vault xref gate)
 ## 2026-07-17 · scout-harvest 视频源进 triage 漏斗
 
 **新增**

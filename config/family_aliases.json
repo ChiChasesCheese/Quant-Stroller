@@ -1,0 +1,10 @@
+{
+  "alias_groups": [
+    {
+      "canonical": "macro_vol_target_momentum",
+      "aliases": [
+        "mvt_mom"
+      ]
+    }
+  ]
+}
