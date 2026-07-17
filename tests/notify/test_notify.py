@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 
 from quant.notify import (
     ConsoleSink,
@@ -9,6 +10,7 @@ from quant.notify import (
     Notification,
     NotificationManager,
     WebhookSink,
+    _default_transport,
     data_quality_alert,
     experiment_verdict,
 )
@@ -60,6 +62,29 @@ def test_console_sink_respects_min_level() -> None:
     assert "warn" in lines[0] and "err" in lines[1]
 
 
+def test_console_sink_defaults_to_logger(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "quant.notify.logger.log",
+        lambda level, msg: calls.append((level, msg)),
+    )
+    ConsoleSink().send(Notification(kind="exp", title="PASS", body="sharpe 1.2"))
+    assert len(calls) == 1
+    assert calls[0][0] == "INFO"
+    assert "PASS" in calls[0][1] and "sharpe 1.2" in calls[0][1]
+
+
+def test_console_sink_maps_warn_to_warning_for_loguru(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "quant.notify.logger.log",
+        lambda level, msg: calls.append((level, msg)),
+    )
+    ConsoleSink().send(Notification(kind="x", title="soft", level=Level.WARN))
+    assert calls[0][0] == "WARNING"
+    assert "soft" in calls[0][1]
+
+
 # ---- FileSink --------------------------------------------------------------
 
 
@@ -87,6 +112,26 @@ def test_webhook_sink_posts_payload_via_transport() -> None:
     assert payload["kind"] == "alert"
     assert payload["title"] == "dq"
     assert payload["level"] == "error"
+
+
+def test_default_transport_posts_json_with_timeout() -> None:
+    payload = {"kind": "alert", "title": "dq"}
+    with patch("requests.post") as post:
+        _default_transport("https://hook.example/x", payload)
+        post.assert_called_once_with("https://hook.example/x", json=payload, timeout=10)
+
+
+def test_webhook_sink_default_transport_uses_requests() -> None:
+    with patch("requests.post") as post:
+        WebhookSink(url="https://hook.example/x").send(
+            Notification(kind="alert", title="dq", level=Level.ERROR)
+        )
+        post.assert_called_once()
+        args, kwargs = post.call_args
+        assert args[0] == "https://hook.example/x"
+        assert kwargs["json"]["kind"] == "alert"
+        assert kwargs["json"]["level"] == "error"
+        assert kwargs["timeout"] == 10
 
 
 # ---- NotificationManager ---------------------------------------------------
