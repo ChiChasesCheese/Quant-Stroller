@@ -245,7 +245,7 @@ def insights_cmd(
     """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
 
     live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
-    公式空间存档档)-> research/insights/YYYY-MM-DD.json;web 因子台「Scout 洞见」页
+    公式空间存档档)-> research/insights/items/<insight_id>.json;web 因子台「Scout 洞见」页
     直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
 
     云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()`
@@ -624,7 +624,7 @@ def video_insights_cmd(
     """视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
 
     等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video,
-    落 research/insights/YYYY-MM-DD.json,web「Scout 洞见」页同页展示)。需要 [video]
+    落 research/insights/items/<insight_id>.json,web「Scout 洞见」页同页展示)。需要 [video]
     extra(`uv sync --extra video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏
     与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
     """

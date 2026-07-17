@@ -1,4 +1,4 @@
-"""Scout 洞见端点 — 按日归档的分档洞见 + 编码在模块里的方法论本体,离线只读。
+"""Scout 洞见端点 — 分档洞见 + 编码在模块里的方法论本体,离线只读。
 
 读 committed ``research/insights/``(``quant insights`` CLI 按日生成,agent 轮
 curated 洞见写同一存储)。缺目录/空目录降级为空表 200,永不 500。

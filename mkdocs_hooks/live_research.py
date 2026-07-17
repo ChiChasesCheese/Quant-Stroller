@@ -222,16 +222,18 @@ def _gen_insights() -> str:
         "> 直推 + agent 轮 curated)。分档 = 搜索预算定价,方法论编码于",
         "> `quant.scout.insights`;交互版在 web 控制台 `/reports/insights`。\n",
     ]
-    files = sorted(root.glob("*.json"), reverse=True) if root.is_dir() else []
-    if not files:
+    try:
+        from quant.scout.insights import load_insights
+
+        df = load_insights(root=root)
+    except Exception:
+        df = None
+    if df is None or df.empty:
         lines.append("(尚无归档 —— 跑 `uv run quant insights` 生成当日洞见。)")
         return "\n".join(lines)
-    for f in files:
-        try:
-            items = json.loads(f.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        lines.append(f"\n## {f.stem}\n")
+    for day in sorted((str(d) for d in df["date"].dropna().unique()), reverse=True):
+        items = df[df["date"] == day].sort_values("tier").to_dict("records")
+        lines.append(f"\n## {day}\n")
         by_tier: dict[int, list[dict[str, Any]]] = {1: [], 2: [], 3: []}
         for it in items:
             by_tier.setdefault(int(it.get("tier", 3)), []).append(it)
