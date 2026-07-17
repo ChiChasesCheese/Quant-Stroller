@@ -11,7 +11,9 @@ Contract under test:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -150,3 +152,57 @@ def test_root_from_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert (tmp_path / "elsewhere" / "factors" / "mom20_us_v1" / "meta.json").is_file()
     finally:
         settings.cache_clear()
+
+
+def test_current_git_sha_oserror_returns_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _boom(*_a: object, **_k: object) -> object:
+        raise OSError("git missing")
+
+    monkeypatch.setattr(vault.subprocess, "run", _boom)
+    assert vault.current_git_sha() == ""
+
+
+def test_current_git_sha_nonzero_returncode_returns_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        vault.subprocess,
+        "run",
+        lambda *_a, **_k: SimpleNamespace(returncode=128, stdout="deadbeef\n"),
+    )
+    assert vault.current_git_sha() == ""
+
+
+def test_list_books_empty_and_populated(tmp_path: Path) -> None:
+    assert vault.list_books(root=tmp_path).empty
+    equity = pd.Series(
+        [1.0, 1.01], index=pd.to_datetime(["2024-01-02", "2024-01-03"]), name="equity"
+    )
+    vault.save_book(
+        equity,
+        vault.BookMeta(book_id="book_a", name="A", strategy_ids=[], metrics={"sharpe": 0.5}),
+        root=tmp_path,
+    )
+    listing = vault.list_books(root=tmp_path)
+    assert len(listing) == 1
+    assert listing.iloc[0]["book_id"] == "book_a"
+    assert listing.iloc[0]["metrics"]["sharpe"] == pytest.approx(0.5)
+
+
+def test_list_skips_dirs_without_meta(tmp_path: Path) -> None:
+    vault.save_factor(_factor_values(), _factor_meta(), root=tmp_path)
+    (tmp_path / "factors" / "orphan").mkdir()
+    (tmp_path / "factors" / "readme.txt").write_text("ignore me", encoding="utf-8")
+    listing = vault.list_factors(root=tmp_path)
+    assert list(listing["factor_id"]) == ["mom20_us_v1"]
+
+
+def test_load_meta_ignores_unknown_keys(tmp_path: Path) -> None:
+    vault.save_factor(_factor_values(), _factor_meta(), root=tmp_path)
+    meta_path = tmp_path / "factors" / "mom20_us_v1" / "meta.json"
+    raw = json.loads(meta_path.read_text(encoding="utf-8"))
+    raw["future_field"] = "keep"
+    meta_path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    _, loaded = vault.load_factor("mom20_us_v1", root=tmp_path)
+    assert loaded.factor_id == "mom20_us_v1"
+    assert not hasattr(loaded, "future_field")
