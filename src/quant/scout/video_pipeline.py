@@ -27,6 +27,7 @@ from loguru import logger
 from quant.scout.insights import save_insights, video_digest
 from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutNetworkError
+from quant.scout.triage import RawIdea
 from quant.scout.video import channel_videos
 from quant.scout.video_store import VideoCatalog
 
@@ -72,6 +73,39 @@ def catalog_channels(catalog: VideoCatalog) -> dict[str, str]:
         if key and cid and key not in out:
             out[key] = f"{_YT}/channel/{cid}"
     return out
+
+
+def harvest_video_ideas(
+    *,
+    date: str,
+    catalog: VideoCatalog | None = None,
+    channels: dict[str, str] | None = None,
+    limit: int | None = None,
+    channel_videos_fn: ChannelVideosFn = channel_videos,
+) -> list[RawIdea]:
+    """Refresh video catalog listings and return NEW videos as ADR-0005 raw ideas.
+
+    This is the triage-funnel sibling of :func:`run_video_insights`: it shares
+    the catalog-derived channel list, per-channel soft-fail behavior, and
+    ``VideoCatalog.upsert_videos`` de-duplication, but deliberately stops before
+    ``video_digest`` / ``save_insights``. The caller decides where to record the
+    returned :class:`~quant.scout.triage.RawIdea` events.
+    """
+    catalog = catalog or VideoCatalog()
+    channels = channels if channels is not None else catalog_channels(catalog)
+
+    ideas: list[RawIdea] = []
+    for key, ref in channels.items():
+        try:
+            videos = channel_videos_fn(ref, limit=limit)
+        except ScoutNetworkError as exc:
+            logger.warning("video-harvest: channel {} unavailable: {}", key, exc)
+            continue
+        ideas.extend(
+            RawIdea.from_video(video, harvested_at=date)
+            for video in catalog.upsert_videos(key, videos)
+        )
+    return ideas
 
 
 def run_video_insights(

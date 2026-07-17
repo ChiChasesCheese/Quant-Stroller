@@ -14,8 +14,10 @@ import pytest
 from quant.scout.insights import load_insights
 from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutNetworkError
+from quant.scout.triage import record_raw_idea, triage_queue
 from quant.scout.video_pipeline import (
     catalog_channels,
+    harvest_video_ideas,
     run_video_insights,
 )
 from quant.scout.video_store import VideoCatalog
@@ -63,6 +65,68 @@ def test_run_syncs_channel_and_digests_to_insights(tmp_path: Path) -> None:
     df = load_insights(root=root)
     assert set(df["origin"]) == {"auto:video"}
     assert {"v1", "v2"} <= {url.rsplit("/", 1)[-1] for url in df["source"]}
+
+
+def test_harvest_video_ideas_records_only_new_videos_for_triage(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+    ideas_root = tmp_path / "ideas"
+
+    def fake_channel_videos(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        assert ref == "@QuantPy"
+        assert limit == 2
+        return [
+            _item("v1", "Walk-forward validation for alpha research", desc="purged CV"),
+            _item("v2", "Trading illiquid microcap names", desc="capacity niche"),
+        ]
+
+    ideas = harvest_video_ideas(
+        date="2026-07-17",
+        channels={"quantpy": "@QuantPy"},
+        catalog=catalog,
+        limit=2,
+        channel_videos_fn=fake_channel_videos,
+    )
+    for idea in ideas:
+        record_raw_idea(idea, root=ideas_root)
+
+    queue = triage_queue(root=ideas_root)
+    assert [idea.source for idea in ideas] == ["video", "video"]
+    assert {row["source"] for row in queue} == {"video"}
+    assert {row["title"] for row in queue} == {
+        "Walk-forward validation for alpha research",
+        "Trading illiquid microcap names",
+    }
+
+    # Re-harvesting the same catalog listings does not refill history into triage.
+    assert (
+        harvest_video_ideas(
+            date="2026-07-18",
+            channels={"quantpy": "@QuantPy"},
+            catalog=catalog,
+            limit=2,
+            channel_videos_fn=fake_channel_videos,
+        )
+        == []
+    )
+
+
+def test_harvest_video_ideas_soft_fails_blocked_channel(tmp_path: Path) -> None:
+    catalog = VideoCatalog(tmp_path / "cat")
+
+    def fake_channel_videos(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        if ref == "@blocked":
+            raise ScoutNetworkError("youtube throttled")
+        return [_item("ok1", "Working channel microcap idea")]
+
+    ideas = harvest_video_ideas(
+        date="2026-07-17",
+        channels={"blocked": "@blocked", "good": "@good"},
+        catalog=catalog,
+        channel_videos_fn=fake_channel_videos,
+    )
+
+    assert [idea.title for idea in ideas] == ["Working channel microcap idea"]
+    assert [idea.source for idea in ideas] == ["video"]
 
 
 def test_run_is_idempotent_by_title(tmp_path: Path) -> None:

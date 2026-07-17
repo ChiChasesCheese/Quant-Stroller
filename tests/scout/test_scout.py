@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import httpx
 import pytest
 from click.testing import CliRunner
@@ -169,6 +171,59 @@ def test_cli_scout_json(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     assert res.exit_code == 0
     assert '"repos"' in res.output
     assert "a/b" in res.output
+
+
+def test_cli_scout_harvest_include_video_records_triage_queue(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from quant.scout.models import VideoItem
+    from quant.scout.triage import RawIdea
+
+    def fake_harvest_video_ideas(**kwargs: object) -> list[RawIdea]:
+        assert kwargs["date"] == "2026-07-17"
+        assert kwargs["limit"] == 3
+        return [
+            RawIdea.from_video(
+                VideoItem(
+                    video_id="vid-cli",
+                    title="Microcap liquidity edge from video",
+                    url="https://youtu.be/vid-cli",
+                    channel="QuantPy",
+                    channel_id="UCquant",
+                    duration_s=120,
+                    view_count=10,
+                    description="small-cap capacity idea",
+                ),
+                harvested_at=str(kwargs["date"]),
+            )
+        ]
+
+    monkeypatch.setattr("quant.scout.video_pipeline.harvest_video_ideas", fake_harvest_video_ideas)
+
+    runner = CliRunner()
+    res = runner.invoke(
+        cli,
+        [
+            "scout-harvest",
+            "--date",
+            "2026-07-17",
+            "--arxiv-max",
+            "0",
+            "--github-limit",
+            "0",
+            "--include-video",
+            "--video-limit",
+            "3",
+            "--root",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert "抓到 1 条" in res.output
+
+    queue_res = runner.invoke(cli, ["triage-queue", "--root", str(tmp_path)])
+    assert queue_res.exit_code == 0, queue_res.output
+    queue = json.loads(queue_res.output)
+    assert [row["source"] for row in queue] == ["video"]
+    assert queue[0]["title"] == "Microcap liquidity edge from video"
 
 
 # ------------------------------------------------------ github bridge (cloud path)
