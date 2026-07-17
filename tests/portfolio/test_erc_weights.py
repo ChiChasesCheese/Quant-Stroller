@@ -27,6 +27,14 @@ def test_uncorrelated_erc_is_inverse_vol() -> None:
     assert float(w.sum()) == pytest.approx(1.0)
 
 
+def test_erc_from_cov_falls_back_to_equal_weight_on_non_positive_diagonal() -> None:
+    # a zero-variance pod makes the quadratic step undefined → equal-weight fallback
+    cov = pd.DataFrame([[0.0, 0.0], [0.0, 0.04]], index=["flat", "live"], columns=["flat", "live"])
+    w = erc_from_cov(cov)
+    assert np.allclose(w.to_numpy(), [0.5, 0.5])
+    assert float(w.sum()) == pytest.approx(1.0)
+
+
 def test_symmetric_case_is_equal_weight() -> None:
     n = 4
     corr = np.full((n, n), 0.5)
