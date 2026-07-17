@@ -72,7 +72,7 @@ def _epoch_losses(
         )
         if optimizer is not None:
             optimizer.zero_grad()
-            loss.backward()  # type: ignore[no-untyped-call]
+            loss.backward()
             optimizer.step()
         losses.append(float(loss.item()))
     return float(np.mean(losses))
