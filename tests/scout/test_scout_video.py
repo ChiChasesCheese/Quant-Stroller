@@ -256,6 +256,31 @@ def test_append_backlog_entry_unknown_module_rejected(tmp_path: Path) -> None:
         )
 
 
+def test_append_backlog_entry_inserts_into_existing_section(tmp_path: Path) -> None:
+    """When ## Scout 洞见线索 already exists, insert under it — do not append a second header."""
+    f = tmp_path / "data.md"
+    f.write_text(
+        "# data backlog\n\n## Scout 洞见线索\n\n- [ ] **旧线索**(Scout 自动挖掘 · 2026-01-01,"
+        "来源 `s`):旧\n\n## 其它\n\n人工段落\n"
+    )
+    append_backlog_entry(
+        "data",
+        title="新线索",
+        body="机制一句话",
+        source="arXiv:1",
+        date="2026-07-17",
+        root=tmp_path,
+    )
+    text = f.read_text()
+    assert text.count("## Scout 洞见线索") == 1
+    # new entry sits under the scout section, before the later ## 其它 block
+    scout_i = text.index("## Scout 洞见线索")
+    new_i = text.index("新线索")
+    other_i = text.index("## 其它")
+    assert scout_i < new_i < other_i
+    assert "人工段落" in text
+
+
 # ------------------------------------------------------------------ yt-dlp transcript channel
 
 

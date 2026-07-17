@@ -256,3 +256,23 @@ def test_accept_without_title_is_rejected(tmp_path: Path) -> None:
             root=tmp_path,
             runner=lambda args: "[]" if args[:1] == ["list"] else "qs-x",
         )
+
+
+def test_accept_without_priority_is_rejected(tmp_path: Path) -> None:
+    """accept 必带 priority — 缺了 fail loud,别静默落一张无优先级票。"""
+    idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    with pytest.raises(ValueError, match="priority"):
+        apply_verdict(
+            Verdict(
+                idea_id=idea.idea_id,
+                decision="accept",
+                priority=None,
+                module="strategy-research",
+                title="Need a priority",
+                rationale="有数据",
+            ),
+            root=tmp_path,
+            runner=lambda args: "[]" if args[:1] == ["list"] else "qs-x",
+        )
+    assert load_verdicts(root=tmp_path) == {}
