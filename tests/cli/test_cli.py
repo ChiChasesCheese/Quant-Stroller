@@ -202,6 +202,79 @@ def test_parse_date_is_utc() -> None:
     assert dt == datetime.fromisoformat("2024-06-01T00:00:00+00:00")
 
 
+def test_load_us_stock_panels_missing_raises_click_exception() -> None:
+    # Thin wrapper turns FileNotFoundError into a ClickException for offline cmds.
+    import click
+
+    from quant.cli import _load_us_stock_panels
+
+    with (
+        patch(
+            "quant.data.baseline.load_us_stock_panels",
+            side_effect=FileNotFoundError("no baseline cache"),
+        ),
+        pytest.raises(click.ClickException, match="no baseline cache"),
+    ):
+        _load_us_stock_panels()
+
+
+def test_backtest_unknown_strategy_exits_nonzero(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    db = tmp_path / "cli_unknown_strat.duckdb"
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(db))
+    from quant.config import settings as get_settings
+
+    get_settings.cache_clear()
+
+    from quant.core.symbols import Symbol
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    store = DuckDBStore(path=db)
+    store.write_bars(Symbol.parse("us.stock.AAPL"), "1d", _fake_bars())
+    store.close()
+
+    result = CliRunner().invoke(
+        cli, ["backtest", "-s", "us.stock.AAPL", "--strategy", "no_such_strat"]
+    )
+    assert result.exit_code == 2
+    assert "Unknown strategy" in result.output
+
+
+def test_show_no_data(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(tmp_path / "cli_show_empty.duckdb"))
+    from quant.config import settings as get_settings
+
+    get_settings.cache_clear()
+
+    result = CliRunner().invoke(cli, ["show", "-s", "us.stock.NOPE"])
+    assert result.exit_code == 0, result.output
+    assert "No data for" in result.output
+
+
+def test_show_prints_tail(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    db = tmp_path / "cli_show.duckdb"
+    monkeypatch.setenv("QUANT_DUCKDB_PATH", str(db))
+    from quant.config import settings as get_settings
+
+    get_settings.cache_clear()
+
+    from quant.core.symbols import Symbol
+    from quant.data.storage.duckdb_store import DuckDBStore
+
+    store = DuckDBStore(path=db)
+    store.write_bars(Symbol.parse("us.stock.AAPL"), "1d", _fake_bars())
+    store.close()
+
+    result = CliRunner().invoke(cli, ["show", "-s", "us.stock.AAPL", "-n", "3"])
+    assert result.exit_code == 0, result.output
+    assert "close" in result.output.lower() or "159" in result.output  # last close ~159
+
+
+def test_scoreboard_empty_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    result = CliRunner().invoke(cli, ["scoreboard", "--ledger", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "No experiments in" in result.output
+
+
 def test_scoreboard_command(tmp_path) -> None:  # type: ignore[no-untyped-def]
     from quant.experiment.ledger import record
 
