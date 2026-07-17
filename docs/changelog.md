@@ -14,6 +14,27 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-15 · Alpha-Jungle 收尾:t-stat 地板 / 消融曲线 / vault seam / 可视化报告
+
+**变更**
+
+- `quant.alpha.jungle.score`:admission 地板从裸 \|IC\| 改为 **IC t 统计量(AR(1)/Kish 有效样本量修正)**,
+  `DEFAULT_IC_TSTAT_FLOOR=3`。为什么重要:裸 \|IC\|≥0.01 在 3307 名面板上是 ~40σ、在 12 名测试面板上是纯运气 —
+  同一个数在两个 regime 意义相反;且 21 日重叠收益令朴素 t 夸大 ~4.6×。TDD 抓到两个真统计 bug
+  (零方差短路把完美预测器判成"无证据";重叠自相关让 4/20 噪声过 t≥3)。CN 实测:150 条过闸 100 → 39。
+- `mine()` 返回 `MineResult`(zoo + **admission 曲线** + evaluated/failed)— 论文 Figure 5 的观测量。
+  修正后 FSA 消融**可判读**:变异 proposer 下两臂曲线几乎重合(39 vs 40)= FSA 无增益的诚实零结果。
+- `jungle/persist.py`(**vault seam**,架构评审候选 01):`save_zoo()` 把矿产存为 vault 因子,
+  `extra["n_candidates"]` 随身携带整场搜索的多重检验账单;e2e 改走 `gate_vault_factor`
+  (从产物读 n_trials、`sign(rank_ic)` 定方向)。DSR 诚实性从命令行参数变成结构性质。
+- `operators.py` 补齐 `pct/skew/kurt/ts_zscore`(候选 02)— jungle DSL 的 OPERATORS 现在是纯词表映射。
+- `OpenAICompatProposer` 加 429/5xx 指数退避(免费档上游节流严重;坏公式不重试 — 浪费配额)。
+
+**新增**
+
+- `research/alpha_jungle_report.html` — 三图可视化报告(种子跨市场 IC / 挖矿产出 IC-Sharpe 散点 /
+  FSA 消融曲线),亮暗双模式,悬停全数字,附方法与收据表。两张 bd 票(qs-6o9/qs-5m4)已关。
+
 ## 2026-07-15 · Alpha-Jungle 完整 LLM+MCTS 挖矿框架 + 三 provider seam
 
 **新增**

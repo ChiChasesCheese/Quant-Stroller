@@ -71,9 +71,21 @@
 正好**独立佐证**了[研究总账](../research-log.md)里那条「zz1000 归因判决:微盘 sleeve = 纯 size 赌注」。
 \|IC\|≈0.045 却 Sharpe≈0,是「IC 是真的、但它是已知风险溢价、扣成本后不剩东西」的典型签名。
 
-**诚实的自我批评**:FSA 消融**没能判别** —— `capacity=100` 把两臂都封顶在 100 条,而论文测的是
-「每代找到的有效 alpha 数」曲线,不是最终库大小。另外 `min_effectiveness=0.2`(\|IC\|≥0.01)在 3307 只票
-的面板上是 **40σ**,等于没有地板(150 条里 100 条「有效」)—— 地板该随面板规模缩放。两条都记进了 backlog。
+**修正轮(同日,两个缺陷都修掉重跑)**:
+① admission 地板改为 **IC t 统计量 ≥3(AR(1)/Kish 有效样本量修正)** — 21 日重叠收益令朴素 t 夸大 ~4.6×,
+修正后 150 条里过闸的从 100 条降到 **39/40 条**,「有效」第一次真的意味着「与噪声可区分」;
+② 消融观测量改为论文 Figure 5 的**累计 admission 曲线**(不再看被 capacity 封顶的最终库大小)。
+**修正后的消融结论:两臂曲线几乎重合(39 vs 40,最大差 3 条)— 对没有套路的随机变异 proposer,FSA 无增益。**
+这是诚实的零结果,且解读顺理成章:FSA 的价值是把 **LLM** 从自己的 cliché 里赶出来,变异 proposer 没有 cliché。
+验证论文「FSA 对 LLM 有增益」的主张需要 LLM 臂真跑(≥150 次调用;OpenRouter 免费档日限 ~50,
+deepseek-chat 约 \$0.05/150 次)。挖矿产出不变:top 条仍是反转/size/流动性代理,全 REJECT。
+
+**架构收尾**:挖矿器已接入仓库的 vault seam(`jungle/persist.py`)— 每个幸存者以
+`FactorMeta.extra["n_candidates"]` **随身携带**整场搜索的多重检验账单,`gate_vault_factor`
+从产物读回 n_trials 并用 `sign(rank_ic)` 定方向。诚实性从「有人把 --iterations 打对了」变成结构性质。
+
+**可视化报告**:`research/alpha_jungle_report.html`(三图:种子跨市场 IC / 挖矿产出 IC-Sharpe 散点 /
+FSA 消融曲线,亮暗双模式,悬停可读全部数字)。
 
 脚本 `research/alpha_jungle_e2e.py`(种子)、`research/alpha_jungle_mine_e2e.py`(挖矿),
 ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(102 测试,`Proposer` 是 seam:
