@@ -58,11 +58,10 @@
 
 ## PR 开出之后:读 Cloud Reviewer
 
-开 draft PR 后不要停——跑 `uv run quant review-sync --pr <N> --json` 把 Cursor
-Bugbot / 人类评论 / CI 失败拉进 `.review_inbox/` 与 ActionPlan,按
-[Cloud Review 闭环](guides/cloud-review-loop.md) / skill `/consume-review` 逐条修到
-`open_count=0`。新模块另跑 `quant review-rubric`。跨平台交接可走 inbox JSONL 或
-`quant.review.coord.file_findings` → beads。
+开 draft PR 后跑 `uv run quant review-sync --pr <N> --json` 拉评审,再跑
+`uv run quant review-merge-gate --pr <N>`——**本仓 CI 绿即可 squash-merge**;Bugbot
+额度用尽/没跑/NEUTRAL **绝不**挡合并。有真实 findings 时尽量清 inbox(best-effort)。
+详见 [Cloud Review 闭环](guides/cloud-review-loop.md) / `/consume-review`。
 
 ## 已知现状(2026-06)
 

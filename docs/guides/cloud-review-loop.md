@@ -75,6 +75,24 @@ uv run quant review-rubric \
 
 机器入口:`quant.review.rubric.check_rubric` / `quant review-rubric`。
 
+## 合并纪律:Bugbot 永不挡合并
+
+Bugbot 是 **usage-based** 旁路(额度/spend limit 会停)。机制必须在它缺席时仍鲁棒:
+
+```bash
+uv run quant review-merge-gate --pr N --json   # 只看本仓 GitHub Actions
+# merge_allowed=true → 其他 agent 照常 squash-merge
+```
+
+| 输入 | 是否挡合并 |
+|---|---|
+| `lint · type · test` / docs CI 红 | 是 |
+| `Cursor Bugbot` NEUTRAL / failure / 缺席 | **否** |
+| Bugbot「usage limit reached」评论 | **否**(入站即丢) |
+| 真实 Bugbot/人类 inline finding | 不挡合并;best-effort 清 inbox |
+
+**禁止**把 `Cursor Bugbot` 配成 branch protection required check。
+
 ## Prop-shop 过滤(对冲基金级噪声控制)
 
 `parse_pr_activity` 入站即丢弃:
@@ -82,6 +100,7 @@ uv run quant review-rubric \
 | 过滤 | 理由 |
 |---|---|
 | outdated inline(`line`+`position` 皆 null) | 旧 commit 上的 Bugbot 线注不该再挡合并 |
+| Bugbot infra(usage/spend limit、couldn't run、on-demand) | 计费/可用性,不是代码缺陷 |
 | CI advisory 标记(`docs-sync-reminder` 等) | 本仓自己帖的提醒,不是第三方评审 |
 | fluff-only(`LGTM` / `+1` / emoji) | 无行动项,烧 agent 上下文 |
 | body > 4k 截断 | 保持可执行计划有限;ActionPlan 默认最多 25 条,溢出记 `overflow_count` |

@@ -9,64 +9,63 @@ description: 拉取 Cloud Reviewer(Bugbot)/人类/CI 评审 → 结构化 inbox 
 事实来源是 GitHub PR 上的评论/检查(含 Cursor Bugbot);本仓库的
 `quant.review` 把它变成任意 coding agent 可读的 inbox + ActionPlan。
 
+## 硬性合并纪律(鲁棒性)
+
+**Bugbot 是 advisory，不是 merge gate。**
+
+| 允许合并 | 不允许合并 |
+|---|---|
+| 本仓 GitHub Actions CI 全绿(`lint · type · test` / docs / …) | 本仓 CI 红 |
+| Bugbot check 缺席 / `neutral` / usage-limit / 没跑 | —（这些**从不**挡合并） |
+
+```bash
+uv run quant review-merge-gate --pr <N> --json   # exit 0 ⇒ 可 squash-merge
+```
+
+额度用尽、on-demand 未开、Bugbot paused → 一律当噪声丢掉，**其他 agent 照常合并**。
+`review-sync` 默认 exit 0（同步成功即可）;只有显式 `--strict` 才因 open findings 置 1。
+
 ## 何时用
 
-- 已开 draft/ready PR,Bugbot 或人类留下了评论
-- CI `quality` / checks 红了需要回流
-- 跨平台交接:另一个 agent(或你自己的下一轮)要接着修评审
+- 已开 draft/ready PR,Bugbot 或人类留下了**可行动**评论
+- 本仓 CI 红了需要回流
+- 跨平台交接:另一个 agent 要接着修评审
 
 ## 步骤
 
-1. **同步**
+1. **同步**(不挡合并)
 
 ```bash
 uv run quant review-sync --pr <N> --json
-# 或: uv run python -m quant.review sync --pr <N> --json
 ```
 
-需要本地结构闸(新模块设计/测试/文档/changelog/耦合)时:
+2. **合并闸**(只看本仓 CI)
 
 ```bash
-uv run quant review-rubric --changed-file src/quant/<pkg>/... --json
+uv run quant review-merge-gate --pr <N> --json
 ```
 
-2. **读计划**(已写入 `.review_inbox/pr-<N>.jsonl`)
+`merge_allowed: true` → 按 CLAUDE.md 纪律 squash-merge，**不要等 Bugbot**。
+
+3. **有真实 findings 时尽量清 inbox**(best-effort，不阻塞合并)
 
 ```bash
 uv run python -m quant.review plan --pr <N> --json
 ```
 
-3. **逐条处置**(按 severity: blocker → major → minor;nit 默认跳过)
-
 | disposition | 动作 |
 |---|---|
 | `fix` | 改代码 + 补/修测试(TDD) |
 | `docs` | 补 docs 页、mkdocs nav、反引号链接 |
-| `changelog` | 更新 `docs/changelog.md`(网站更新日志同源) |
-| `argue` | 仅在有证据时在 PR 评论反驳,不改代码 |
-| `skip` | nit / 已过时 |
+| `changelog` | 更新 `docs/changelog.md` |
+| `argue` | 有证据才反驳 |
+| `skip` | nit / 已过时 / Bugbot infra |
 
-同一 finding 修 2 次仍不过 → 停,fresh context 重开(见 resolve-ticket)。
-
-4. **可选:跨平台立票**
-
-```python
-from quant.review.coord import file_findings
-from quant.review.inbox import load_inbox
-file_findings(load_inbox(pr), runner=bd_runner, module="web")
-```
-
-5. **重同步直到 open_count=0**,再走 CI 绿 → merge 纪律。
-
-## 中立评审自检(你在修之前也可以本地跑)
-
-新 `src/quant/<pkg>/` 必须同时满足 design / tests / docs / changelog /
-低耦合高内聚 —— `quant.review.rubric.check_rubric` 机器强制,与
-`.cursor/BUGBOT.md` 对 Bugbot 的要求一致。
+4. **可选:跨平台立票** — `quant.review.coord.file_findings`
 
 ## 反模式
 
-- 只看 Bugbot Autofix、本地 agent 不读 PR 评论
-- 把 nit 当 blocker 无限磨
-- 修评审时顺手改票外文件(scope creep)
-- 更新了代码却忘了 changelog(网站 更新日志会缺条目)
+- 因为 Bugbot usage-limit / check NEUTRAL 而卡住不合并
+- 把 Bugbot 设成 branch protection required check
+- 只看 Bugbot Autofix、本地 agent 不读人类评论
+- `review-sync` 有 open findings 就当成 CI 红（默认不是）
