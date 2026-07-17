@@ -21,12 +21,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-from quant.scout.backlog import BACKLOG_MODULES, Runner, _bd_runner, append_backlog_entry
+from quant.scout.backlog import (
+    BACKLOG_MODULES,
+    Runner,
+    _bd_executable,
+    _bd_runner,
+    append_backlog_entry,
+)
 from quant.scout.insights import classify
 from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
 
@@ -134,6 +139,20 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
+def _write_once_json(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Write a sidecar exactly once; if another run won, return the existing record."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("x") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+    except FileExistsError:
+        pass
+    loaded = json.loads(path.read_text())
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return cast(dict[str, Any], loaded)
+
+
 def record_raw_idea(idea: RawIdea, *, root: Path | None = None) -> Path:
     """把一条想法追加进 raw 事件日志。**write-once**:已存在即不覆盖(不可变)。"""
     root = Path(root) if root is not None else _DEFAULT_ROOT
@@ -182,6 +201,83 @@ def triage_queue(*, root: Path | None = None) -> list[dict[str, Any]]:
     return [idea for idea in load_raw_ideas(root=root) if str(idea["idea_id"]) not in seen]
 
 
+def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
+    module = verdict.module
+    if module not in BACKLOG_MODULES:
+        raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
+    if verdict.priority is None:
+        raise ValueError("accept verdict must carry a priority (0-4)")
+    desc = (
+        f"{verdict.rationale}\n\n"
+        f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
+        f"叙事档案: research/backlog/{module}.md"
+    )
+    return [
+        "create",
+        verdict.title,
+        "-p",
+        str(verdict.priority),
+        "-d",
+        desc,
+        "-l",
+        f"module:{module},type:research",
+        "--external-ref",
+        external_ref,
+    ]
+
+
+def _bd_rows(runner: Runner) -> list[dict[str, Any]]:
+    rows = json.loads(runner(["list", "--json"]) or "[]")
+    if not isinstance(rows, list):
+        raise ValueError("bd list --json must return a list")
+    return [row for row in rows if isinstance(row, dict)]
+
+
+def _external_refs(row: dict[str, Any]) -> set[str]:
+    refs: set[str] = set()
+    for key in ("external_ref", "externalRef", "external-ref"):
+        value = row.get(key)
+        if isinstance(value, str) and value:
+            refs.add(value)
+    for key in ("external_refs", "externalRefs"):
+        value = row.get(key)
+        if isinstance(value, list):
+            refs.update(str(v) for v in value if v)
+    return refs
+
+
+def _matching_bd_id(
+    rows: list[dict[str, Any]], *, title: str, external_refs: set[str]
+) -> str | None:
+    for row in rows:
+        row_id = row.get("id")
+        if not row_id:
+            continue
+        if row.get("title") == title:
+            return str(row_id)
+        if _external_refs(row) & external_refs:
+            return str(row_id)
+    return None
+
+
+def _verdict_from_record(record: dict[str, Any]) -> Verdict:
+    priority_raw = record.get("priority")
+    priority = int(priority_raw) if priority_raw is not None else None
+    module_raw = record.get("module")
+    module = str(module_raw) if module_raw is not None else None
+    return Verdict(
+        idea_id=str(record.get("idea_id", "")),
+        decision=str(record.get("decision", "")),
+        rationale=str(record.get("rationale", "")),
+        priority=priority,
+        module=module,
+        title=str(record.get("title", "")),
+        reviewer=str(record.get("reviewer", "agent")),
+        reviewed_at=str(record.get("reviewed_at", "")),
+        ticket_id=str(record.get("ticket_id", "")),
+    )
+
+
 def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | None) -> str:
     """accept 判决 → beads ticket。priority 来自 verdict;idea_id 作 external-ref 回溯。
 
@@ -194,7 +290,7 @@ def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | Non
     if verdict.priority is None:
         raise ValueError("accept verdict must carry a priority (0-4)")
     if runner is None:
-        if shutil.which("bd") is None:
+        if _bd_executable() is None:
             path = append_backlog_entry(
                 module,
                 title=verdict.title,
@@ -205,29 +301,75 @@ def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | Non
             )
             return str(path)
         runner = _bd_runner
-    existing = json.loads(runner(["list", "--json"]) or "[]")
+    existing = _bd_rows(runner)
     for row in existing:
         if row.get("title") == verdict.title:
             return str(row.get("id", ""))
-    desc = (
-        f"{verdict.rationale}\n\n"
-        f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
-        f"叙事档案: research/backlog/{module}.md"
-    )
-    return runner(
-        [
-            "create",
-            verdict.title,
-            "-p",
-            str(verdict.priority),
-            "-d",
-            desc,
-            "-l",
-            f"module:{module},type:research",
-            "--external-ref",
-            verdict.idea_id,
-        ]
-    )
+    return runner(_bd_create_args(verdict, external_ref=verdict.idea_id))
+
+
+def reconcile_md_fallbacks(
+    *,
+    root: Path | None = None,
+    runner: Runner | None = None,
+) -> list[dict[str, Any]]:
+    """Backfill accept verdicts that fell through to legacy ``*.md`` backlog files.
+
+    Verdict files remain write-once. Each backfilled mapping is recorded under
+    ``<root>/reconcile/<idea_id>.json`` so repeated runs do not edit verdicts or
+    create duplicate beads tickets.
+    """
+    root_path = Path(root) if root is not None else _DEFAULT_ROOT
+    if runner is None:
+        if _bd_executable() is None:
+            raise FileNotFoundError("bd is not available; cannot reconcile md fallbacks")
+        runner = _bd_runner
+
+    verdicts = load_verdicts(root=root_path)
+    fallback_records = [
+        record
+        for _, record in sorted(verdicts.items())
+        if record.get("decision") == "accept" and str(record.get("ticket_id", "")).endswith(".md")
+    ]
+    if not fallback_records:
+        return []
+
+    existing = _bd_rows(runner)
+    reconciled: list[dict[str, Any]] = []
+    for record in fallback_records:
+        verdict = _verdict_from_record(record)
+        sidecar = root_path / "reconcile" / f"{verdict.idea_id}.json"
+        if sidecar.exists():
+            reconciled.append(json.loads(sidecar.read_text()))
+            continue
+
+        external_ref = f"idea:{verdict.idea_id}"
+        bd_ticket_id = _matching_bd_id(
+            existing,
+            title=verdict.title,
+            external_refs={external_ref, verdict.idea_id},
+        )
+        if bd_ticket_id is None:
+            bd_ticket_id = runner(_bd_create_args(verdict, external_ref=external_ref))
+            existing.append(
+                {
+                    "id": bd_ticket_id,
+                    "title": verdict.title,
+                    "external_ref": external_ref,
+                }
+            )
+
+        mapping = {
+            "idea_id": verdict.idea_id,
+            "md_ticket_id": verdict.ticket_id,
+            "bd_ticket_id": bd_ticket_id,
+            "title": verdict.title,
+            "module": verdict.module,
+            "priority": verdict.priority,
+            "external_ref": external_ref,
+        }
+        reconciled.append(_write_once_json(sidecar, mapping))
+    return reconciled
 
 
 def apply_verdict(

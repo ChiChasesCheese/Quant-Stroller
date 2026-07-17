@@ -19,7 +19,9 @@ from quant.scout.triage import (
     Verdict,
     apply_verdict,
     load_verdicts,
+    reconcile_md_fallbacks,
     record_raw_idea,
+    record_verdict,
     triage_queue,
 )
 
@@ -276,3 +278,106 @@ def test_accept_without_priority_is_rejected(tmp_path: Path) -> None:
             runner=lambda args: "[]" if args[:1] == ["list"] else "qs-x",
         )
     assert load_verdicts(root=tmp_path) == {}
+
+
+# ── 8. md fallback reconcile → bd ticket, verdict write-once 不改 ───────────
+
+
+def test_reconcile_md_fallback_creates_bd_ticket_and_sidecar(tmp_path: Path) -> None:
+    idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    md_ticket = str(tmp_path / "backlog" / "strategy-research.md")
+    record_verdict(
+        Verdict(
+            idea_id=idea.idea_id,
+            decision="accept",
+            priority=1,
+            module="strategy-research",
+            title="Backfill md fallback",
+            rationale="有数据,值得回灌 bd",
+            reviewed_at="2026-07-17",
+            ticket_id=md_ticket,
+        ),
+        root=tmp_path,
+    )
+    calls: list[list[str]] = []
+
+    def runner(args: list[str]) -> str:
+        calls.append(args)
+        if args[:1] == ["list"]:
+            return "[]"
+        return "qs-re1"
+
+    mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)
+
+    assert mappings == [
+        {
+            "idea_id": idea.idea_id,
+            "md_ticket_id": md_ticket,
+            "bd_ticket_id": "qs-re1",
+            "title": "Backfill md fallback",
+            "module": "strategy-research",
+            "priority": 1,
+            "external_ref": f"idea:{idea.idea_id}",
+        }
+    ]
+    create = next(c for c in calls if c[:1] == ["create"])
+    assert "-p" in create and create[create.index("-p") + 1] == "1"
+    assert "module:strategy-research,type:research" in create
+    assert "--external-ref" in create
+    assert create[create.index("--external-ref") + 1] == f"idea:{idea.idea_id}"
+    assert (tmp_path / "reconcile" / f"{idea.idea_id}.json").exists()
+    assert load_verdicts(root=tmp_path)[idea.idea_id]["ticket_id"] == md_ticket
+
+    reconcile_md_fallbacks(root=tmp_path, runner=runner)
+    assert [c[0] for c in calls].count("create") == 1
+
+
+def test_reconcile_md_fallback_reuses_existing_bd_by_title(tmp_path: Path) -> None:
+    idea = RawIdea.from_arxiv(_paper("2601.00003"), harvested_at="2026-07-14")
+    title = "Existing bd title"
+    record_verdict(
+        Verdict(
+            idea_id=idea.idea_id,
+            decision="accept",
+            priority=2,
+            module="data",
+            title=title,
+            rationale="已落 md,但 bd 里同名票存在",
+            ticket_id=str(tmp_path / "backlog" / "data.md"),
+        ),
+        root=tmp_path,
+    )
+
+    def runner(args: list[str]) -> str:
+        if args[:1] == ["list"]:
+            return f'[{{"id": "qs-existing", "title": "{title}"}}]'
+        raise AssertionError("同名 bd 已存在时不得重复 create")
+
+    mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)
+
+    assert mappings[0]["bd_ticket_id"] == "qs-existing"
+    sidecar = json.loads((tmp_path / "reconcile" / f"{idea.idea_id}.json").read_text())
+    assert sidecar["bd_ticket_id"] == "qs-existing"
+
+
+def test_reconcile_skips_accepts_that_already_have_qs_ticket_ids(tmp_path: Path) -> None:
+    idea = RawIdea.from_arxiv(_paper("2601.00004"), harvested_at="2026-07-14")
+    record_verdict(
+        Verdict(
+            idea_id=idea.idea_id,
+            decision="accept",
+            priority=1,
+            module="strategy-research",
+            title="Already real bd",
+            rationale="已是真 beads 票",
+            ticket_id="qs-real1",
+        ),
+        root=tmp_path,
+    )
+
+    def runner(args: list[str]) -> str:
+        raise AssertionError(f"already-qs verdict should not touch bd: {args}")
+
+    assert reconcile_md_fallbacks(root=tmp_path, runner=runner) == []
+    assert not (tmp_path / "reconcile").exists()

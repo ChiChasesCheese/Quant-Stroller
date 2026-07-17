@@ -65,13 +65,15 @@ uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-
 uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage)
 uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
+uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
 uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
 uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
 uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
 ```
 
 `scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →
-agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 留痕归档。定时由 scheduled cloud
+agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 留痕归档。`triage-reconcile` 只处理
+历史 `.md` fallback accept,写独立 sidecar,不改 write-once verdict。定时由 scheduled cloud
 agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化成确定性轨道 + agent 判断。
 
 `review-sync → review-merge-gate → (有 findings 则修) → squash-merge` 是 Cloud Review 闭环:

@@ -65,7 +65,7 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 |---|---|---|
 | 本地 Mac | ✅(brew,库在主仓根 `.beads/`,全 worktree 共享) | 全功能:挑/认领/关/同步 |
 | fornax | 待实测(票 `qs-g2y`;装用户空间,无 sudo) | 判定前:fornax 上跑的研究,票的 claim/close 由本地 session 代办 |
-| 云 session | 待实测(票 `qs-24t`;GitHub 代理对 `refs/dolt/data` 态度未知) | 判定前:只读 tickets.jsonl 镜像 |
+| 云 session | ✅ 可达(票 `qs-24t` 已证明);cron 需把 bd 放进 `PATH` 或跑 `install.sh` | 全功能优先;若历史 accept 曾落 `.md` fallback,用 `quant triage-reconcile` 回灌 bd |
 
 ## 三库边界(改哪里,别搞混)
 

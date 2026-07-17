@@ -14,7 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-<<<<<<< HEAD
+## 2026-07-17 · scout triage bd fallback reconcile
+
+**修复**
+
+- **`quant.scout.triage` md fallback 回灌(#000,票 qs-2x3)**:`bd` 发现顺序补上 `BD_BIN` 与
+  `~/.local/bin/bd`,云 session 装在用户目录时 accept 不再误走 md 兜底;新增
+  `quant triage-reconcile` 扫描 `ticket_id` 以 `.md` 结尾的 accept verdict,按
+  `idea:<id>` external-ref 回灌 beads 并写 `research/ideas/reconcile/<idea_id>.json`
+  sidecar,保持 verdict write-once。
+
 ## 2026-07-17 · scout-harvest 视频源进 triage 漏斗
 
 **新增**
@@ -23,7 +32,7 @@ advisory),本页只记**能力与基础设施**的演进。
   discovery(catalog 频道 + upsert 新增 only)经 `RawIdea.from_video` 落入 ADR-0005 raw idea
   事件日志,与 arXiv/repo 同过 `triage-queue`。`--video-limit` 默认 20;不改旧六档
   `video-insights`/`save_insights` 路径。票 qs-ozq。
-=======
+
 ## 2026-07-17 · insights 按 item 不可变追加(消日文件写竞争)
 
 **修复**
@@ -32,7 +41,6 @@ advisory),本页只记**能力与基础设施**的演进。
   `YYYY-MM-DD.json` read-modify-write 整文件回写在并发下会 lost-update。现改为
   `research/insights/items/<insight_id>.json` write-once(`tmp`+`os.replace`);`load_insights`
   union legacy 日文件 + items(幂等去重)。mkdocs Scout 洞见流改走同一 loader。CLI/web 读路径不破。
->>>>>>> 519c34c (docs: changelog + insights items layout surface (qs-6go))
 
 ## 2026-07-17 · SIT 签名 Transformer 复现(端到端 CVaR 配置)
 

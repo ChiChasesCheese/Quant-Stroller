@@ -47,11 +47,46 @@ def test_idempotent_by_title() -> None:
 
 
 def test_falls_back_to_markdown_without_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BD_BIN", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
     out = file_ticket("data", title="Y 轴", body="b", source="s", date="2026-07-13", root=tmp_path)
     text = (tmp_path / "data.md").read_text()
     assert "Y 轴" in text and "bd 不可用" in text
     assert out == str(tmp_path / "data.md")
+
+
+def test_uses_home_local_bd_when_path_lookup_misses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    bd = home / ".local" / "bin" / "bd"
+    bd.parent.mkdir(parents=True)
+    calls = tmp_path / "bd-calls.txt"
+    bd.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$0 $*" >> "$BD_CALLS"\n'
+        'if [ "$1" = "list" ]; then printf "[]"; else printf "qs-home1"; fi\n'
+    )
+    bd.chmod(0o755)
+
+    monkeypatch.delenv("BD_BIN", raising=False)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty-path"))
+    monkeypatch.setenv("BD_CALLS", str(calls))
+
+    tid = file_ticket(
+        "data",
+        title="Home bd ticket",
+        body="b",
+        source="s",
+        date="2026-07-17",
+        root=tmp_path,
+    )
+
+    assert tid == "qs-home1"
+    assert str(bd) in calls.read_text()
+    assert not (tmp_path / "data.md").exists()
 
 
 def test_unknown_module_rejected() -> None:
