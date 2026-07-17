@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.data.quality import Severity
 from quant.experiment.harness import run_experiment
@@ -34,6 +35,12 @@ def _panels(seed: int = 0, n_names: int = 60, n_dates: int = 40):
         "f1": pd.DataFrame(np.tile(f1, (n_dates, 1)), index=dates, columns=names),
     }
     return names, dates, exposures
+
+
+def test_neutralize_panel_rejects_empty_exposures() -> None:
+    _, _, exposures = _panels()
+    with pytest.raises(ValueError, match="need at least one factor"):
+        neutralize_panel(exposures["f0"], {})
 
 
 def test_neutralize_panel_removes_a_factor_against_itself() -> None:
