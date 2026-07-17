@@ -102,8 +102,8 @@ reads as "the Streamlit app") makes `quant.web` depend on `quant.app` — a wron
 Touch cost (mechanical rename, all covered by existing tests):
 - `src/quant/cli.py` (1 import)
 - `src/quant/app/dashboard.py` (5 imports + 1 docstring reference)
-- `tests/test_app_views.py`, `tests/test_vault_views.py`, `tests/test_dashboard.py`,
-  `tests/test_health.py` (imports + module references)
+- `tests/app/test_app_views.py`, `tests/vault/test_vault_views.py`, `tests/app/test_dashboard.py`,
+  `tests/data/test_health.py` (imports + module references)
 
 `quant.reports` is **not** modified beyond the module location; its logic and tests are unchanged.
 

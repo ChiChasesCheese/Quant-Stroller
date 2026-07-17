@@ -14,6 +14,112 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-16 · 全天候因子择时工具 + CN 个股因子库 + 维度阶梯实验
+
+**新增**
+
+- **全天候工具 `quant.factortiming.allweather` + CLI `quant allweather`([#254](https://github.com/ChiChasesCheese/Quant-Stroller/pull/254))**:#252 引擎之上的
+  部署层——`load_factor_library(markets, exclude=)` 从**一个**标准化 `FactorReturnStore` 装载跨市场
+  因子池(exclude 在完整行过滤**之前**,短史因子不截断池);`run_allweather` 产出 OOS 证据(毛/净
+  Sharpe vs 静态/等权/λ=0,轮动换手按**每因子所属市场**单边成本计费)、**λ 风控仪表盘**
+  `diagnose_lambda`(stable/unstable/**pinned_max**=引擎自认无择时信号,事前红绿灯)与**可部署目标书**
+  (部署时 λ* 用全部已完成验证块重选、全样本 KNS 权重经当期预测变量坍缩、gross=1)。
+  `FactorReturnStore.list_factors()` 枚举。TDD 12 测试(合成 store,零网络)。
+- **CN 个股因子库(fornax jqdata,`research/factor_timing_nagel/cn_stock_factors.py`)**:hs300+zz500+zz1000
+  PIT 宇宙(3556 只,2005→2026),月频十分位 L/S,formation 日**停牌/一字板双重可交易过滤**、每腿≥30 只;
+  量价族(动量/反转/波动/beta/Amihud/52周高/隔夜)+ jqdata 估值族(size/BP/EP/SP/换手),16 因子标准化
+  落 `market_data/factors/CN_*`。派生库统一留存:`FX_*`/`CRYPTO_*`/`CNIDX_*`(指数价差对照臂,独立
+  `cn.index` 池)经 `refresh_derived_factors.py` 同 store 沉淀,store 现 51 因子跨 5 池。
+- **维度阶梯实验(`dimension_ladder.py`,回答「是不是只因维度不够」)**:同市场同窗对照——US K=5→20
+  (KJ 60→540,43 年 OOS,n=516)择时溢价 **+0.11→+0.44(±0.19)**(λ 均 stable)——维度是真燃料;
+  CN 6 指数价差→15 个股因子(KJ 78→330,同窗同月网格 2021-26,n=60)溢价 **−0.29±0.48,相邻协议
+  翻成 +0.10、λ 诊断横跳**(维度非充分条件:信号不可识别,事前即可判「别开」)。结论:维度必要
+  不充分;λ 仪表盘 + 跨协议敏感性 = 部署前红绿灯。独立六维审查两轮:1 blocker+5 major 修复后
+  round-2 判决通过。报告 `research/factor_timing_nagel/dimension_ladder_report_zh.md`。
+
+---
+
+## 2026-07-16 · 测试按模块分包 + agent hygiene
+
+**变更**
+
+- **`tests/` 按 `src/quant` 分包([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:扁平
+  `tests/test_*.py` 迁入 `tests/<module>/`（含 `review/`），`tests/README.md` + `tests/LAYOUT.tsv`
+  供查找与 handoff；修正嵌套后的 repo-root / fixtures 路径；CI baseline 指向
+  `tests/cli/test_cli.py`。
+- **Cursor / Claude 弱模型协作([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:`.cursor/rules/*`、
+  project skills（`weak-model-maintenance` / `mirror-adapter-test` / `coverage-gap`）、`AGENTS.md`
+  模型路由表。顺带更新 docs 内旧 `tests/test_*.py` 引用路径。
+
+---
+
+## 2026-07-17 · Bugbot 永不挡合并(`review-merge-gate`)
+
+**变更**
+
+- **`quant.review.merge` + `quant review-merge-gate`([#258](https://github.com/ChiChasesCheese/Quant-Stroller/pull/258))**:合并闸只看本仓 GitHub Actions;
+  `Cursor Bugbot` check(含 NEUTRAL/failure/缺席)与「usage limit reached」类 infra 评论一律忽略。
+  `review-sync` 默认 exit 0(可用 `--strict`);resolve-ticket / `/consume-review` 明确:额度用尽时其他 agent 照常 squash-merge。
+  见 [Cloud Review 闭环](guides/cloud-review-loop.md)。
+
+---
+
+## 2026-07-16 · Cloud Review Loop(`quant.review`)——Bugbot 评审回流任意 Agent
+
+**新增**
+
+- **评审回流模块 `quant.review`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:把 Cursor Bugbot / 人类评审 / CI 失败从 GitHub PR
+  拉进结构化 inbox(`.review_inbox/pr-N.jsonl`)+ ActionPlan,供 Cursor Cloud、Claude Code、
+  fornax 等任意 coding agent 同令牌继续修。入口:`quant review-sync` /
+  `python -m quant.review sync|inbox|plan|rubric`。注入式 `Fetcher`/`Runner`,测试零网络。
+  设计见 `docs/superpowers/specs/2026-07-16-cloud-review-loop-design.md`;操作指南
+  [Cloud Review 闭环](guides/cloud-review-loop.md);skill `/consume-review`。
+- **新模块结构闸 `quant.review.rubric`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:新增 `src/quant/<pkg>/` 必须同时有 design spec、
+  `tests/test_<pkg>*`、docs 页、同 PR changelog、且顶层不耦合其他 `quant.*`(低耦合高内聚)。
+  与 `.cursor/BUGBOT.md` 对 Cloud Reviewer 的要求对齐;changelog 闸同时覆盖 Web 控制台
+  「更新日志」(原样读 `docs/changelog.md`)。
+- **Bugbot 项目规则 + resolve-ticket 闭环([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:提交 `.cursor/BUGBOT.md`;resolve-ticket Step 8
+  的占位符 `subscribe_pr_activity` 换成真实命令 `quant review-sync`。
+- **Prop-shop 入站过滤([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:丢弃 outdated inline、本仓 CI advisory 标记、LGTM fluff;body 截断 4k;
+  ActionPlan 默认最多 25 条并记 `overflow_count`——agent 上下文有限、评审预算有限。
+
+---
+
+## 2026-07-16 · 高维因子择时复现 + 可重用因子收益数据源
+
+**新增**
+
+- **因子收益数据源 `quant.data.factors`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  `quant.data.macro` 的「收益序列」孪生层——源无关的 `(factor_id, date) -> ret`(十进制、零成本因子组合
+  收益)。`FactorReturnSource` 抽象基类 + `KenFrenchSource`(Ken French 库,免费无 key,解析月度块、
+  月末 UTC 打戳)+ git 友好 cache-first `FactorReturnStore` + `load_factors`/`factor_panel`。catalog 可
+  无痛扩到 JKP 131 因子(加字段 + adapter,引擎不动)。已提交 FF5+MOM 1963→2022 缓存。
+- **因子择时引擎 `quant.factortiming`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  复现 Lehnherr, Mehta & Nagel (2025)《Optimal Factor Timing in a High-Dimensional Setting》(FAJ 81(2))。
+  managed 组合(`G=X·F`,常数预测变量把原始因子留在池内)+ 三层收缩(Ledoit-Wolf 缩放单位阵协方差 →
+  KNS(2020)权重向静态组合收缩 → 因子轮动 gross=1 重标)+ 扩展窗口 OOS(λ 按累积验证块夏普选)。
+  真数据复现:择时打败静态(OOS Sharpe 0.84 vs 0.66,FF × 115 择时组合)、也打败等权(0.79);
+  KJ≈T 时未收缩 λ=0 组合崩到 0.63(跌破静态)——复现「高维下收缩不可或缺」。细节见
+  `research/factor_timing_nagel/`。
+- **高维因子库 + JKP 数据源([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `catalog` 加 15 个深历史 Ken French Hi-Lo 十分位价差因子(`FactorSeries.ken_french_spread`,
+  `KenFrenchSource` 算 `hi-lo`),FF5+MOM 合计 ~20 个真实异象因子(`HIGH_DIM_FACTORS`),× 宽预测变量库
+  → **KJ=1600 择时组合**(落在论文 1572–18209 区间),真高维下 timed 0.94 vs 静态 0.67 vs 未收缩
+  λ=0 **0.40**(随维度升高持续崩塌)。② `JKPFactorSource`(Jensen-Kelly-Pedersen 131 因子库):S3
+  bucket 列举公开(`list_characteristics` 实时发现 166 个特征),但美股收益文件受 WRDS 授权门控(403),
+  离线 `fetch` 抛 `JKPUnavailableError`——paved-but-dormant(同 `EODHDIndicatorSource`),在 fornax/WRDS
+  上直接接引擎、零改动。③ `build_default_predictors(macro=...)` 广播宏观预测变量(深历史 FRED 沙箱不可达,
+  fornax 供给)。Ledoit-Wolf `b2bar` 向量化(去掉 T 个 nxn 外积,KJ≈1500 可跑)。
+- **跨市场检验 + 隐含权重暴露([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `TimingResult.implied_weights` 暴露 OOS 逐期实际持有的因子书(layer-3 gross=1 后),部署/换手/
+  成本核算的入口。② 同一引擎、同一配方跑 US/FX(Yahoo 8 对)/CN(EODHD 6 指数)/crypto(OKX 周线
+  8 币)+ US+FX+CN global 合并池(KJ=1110):US 高维 timed 1.23(净 1.16)vs 静态 0.75;单一小市场
+  (K=4~6,低维)择时无增量、且 crypto 里 λ 全程钉在最大收缩(引擎自动退回静态 = 风控属性实证);
+  global 合并回高维后增量恢复为正(0.23 vs 0.09)。**择时溢价是高维现象**——跨市场复现论文机制。
+  中文报告 `research/factor_timing_nagel/cross_market_report_zh.md` + `cross_market_oos.png`;
+  价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
+
+---
 ## 2026-07-15 · Alpha-Jungle 收尾:t-stat 地板 / 消融曲线 / vault seam / 可视化报告
 
 **变更**
@@ -749,7 +855,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 - `research/BACKLOG.md`(423 行 / 104KB,混工程模块技术债 / scout 选题 / 历史流水账三种性质)
   拆到 `research/backlog/`(9 个模块文件 + 只读历史,原路径保留、仓库内 30 处引用零改动),
   9 个并行 agent 逐模块核查过期项(修正一处矛盾记录,移入 `archive.md`)。
-- **`tests/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
+- **`tests/experiment/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
   ledger 的 schema / 取值完整性(可加载、必需列齐全、verdict 合法、sharpe 有限、`exp_id`/`family`
   非空唯一)。"策略 PR 必须同 PR 带 ledger 行"暂不做硬闸(代码与实跑常分属不同 PR / 不同主机如
   fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
@@ -821,7 +927,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 
 **新增**
 
-- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/test_layer_discipline.py` AST 扫描,越层即红)。
+- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/data/test_layer_discipline.py` AST 扫描,越层即红)。
   L0 原样留底 → L1 规范化 bars → L2 去幸存者/清洗/PIT 面板;研究/挖矿/部署只读 L2。
 - **EODHD L0 数据湖归档器**(`scripts/eodhd_archive.py`):全球全史 EOD(含退市)+ 日内 + 事件表 +
   情绪,**原生增量**(重跑即刷新、退市冻结、除权基准校验)、**并发拉取**(实测延迟受限 → 12 线程 +

@@ -63,6 +63,7 @@ nav:
       - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
       - Agent 自动接票开发: guides/agent-ticket-workflow.md
+      - Cloud Review 闭环(Bugbot→Agent): guides/cloud-review-loop.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
       - 验证方法论: reference/validation-methodology.md
@@ -96,6 +97,7 @@ nav:
           - qlib 挖矿实验室与诚实结果全览: deep/qlib-alpha-lab.md
           - 数据层分层与 alpha 自动化流水线: deep/data-layer-and-automation.md
           - 统一因子目录(九源两千因子): deep/factor-catalog.md
+          - 高维因子择时:收缩纪律与维度×样本律: deep/high-dim-factor-timing.md
           - 案例·审计外汇深度学习模型(合成盘假象): deep/forex-model-audit.md
       - 100 个量化方向:
           - 总览: catalog/index.md

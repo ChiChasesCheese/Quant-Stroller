@@ -1,0 +1,26 @@
+{
+  "idea_id": "68f10deb9e11",
+  "source": "arxiv",
+  "title": "Overshooting the Coordinate: Where Factor Corrections Land on Characteristic Axes",
+  "url": "http://arxiv.org/abs/2607.05091v5",
+  "summary": "Maximum-Sharpe spanning measures how factors expand the investment opportunity set, not where they leave pricing errors along the characteristics they are built to price. I develop a characteristic-axis diagnostic that traces model alphas across the full order induced by a predetermined characteristic. In 1967-2024 CRSP data, counterpart factors move pricing-error curves downward but land differently: profitability and momentum flatten, value overshoots, and investment crosses zero with weaker evidence. Across candidate factors, Sharpe gains do not determine these destinations, while alternative constructions move the same axes differently. Factor-model evaluation therefore requires both spanning and coordinate-specific pricing.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-15",
+  "raw": {
+    "arxiv_id": "2607.05091v5",
+    "title": "Overshooting the Coordinate: Where Factor Corrections Land on Characteristic Axes",
+    "summary": "Maximum-Sharpe spanning measures how factors expand the investment opportunity set, not where they leave pricing errors along the characteristics they are built to price. I develop a characteristic-axis diagnostic that traces model alphas across the full order induced by a predetermined characteristic. In 1967-2024 CRSP data, counterpart factors move pricing-error curves downward but land differently: profitability and momentum flatten, value overshoots, and investment crosses zero with weaker evidence. Across candidate factors, Sharpe gains do not determine these destinations, while alternative constructions move the same axes differently. Factor-model evaluation therefore requires both spanning and coordinate-specific pricing.",
+    "authors": [
+      "Useong Shin"
+    ],
+    "categories": [
+      "q-fin.GN",
+      "q-fin.CP",
+      "q-fin.PR",
+      "q-fin.ST"
+    ],
+    "published": "2026-07-06T13:51:49Z",
+    "updated": "2026-07-14T13:41:31Z",
+    "url": "http://arxiv.org/abs/2607.05091v5"
+  }
+}

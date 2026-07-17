@@ -1,0 +1,11 @@
+{
+  "idea_id": "7737b9cd811c",
+  "decision": "reject",
+  "rationale": "跳跃扩散期权定价的熵推导,纯理论,本仓无期权数据源,无可测路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

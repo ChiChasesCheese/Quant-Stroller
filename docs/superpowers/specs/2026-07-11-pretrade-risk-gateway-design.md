@@ -37,13 +37,13 @@ SELL 完全绕过暴露检查,翻空超限的单也放行。
 ## 文件域
 
 `src/quant/execution/risk.py` · `src/quant/scheduler/flows/daily.py`(一行开启)·
-`tests/test_risk_gateway.py`(新)· `docs/changelog.md` · `research/backlog/risk.md`(认领/回写)·
+`tests/risk/test_risk_gateway.py`(新)· `docs/changelog.md` · `research/backlog/risk.md`(认领/回写)·
 本文件。**不碰**:router/broker/LiveEngine(自动获益,零改动)、`src/quant/risk/`(F1-F5 因子
 风险层,同名不同物)。
 
 ## 测试策略
 
-新文件 `tests/test_risk_gateway.py`,TDD 逐行为:价格带拒/带内过/MARKET 豁免/未配置关;
+新文件 `tests/risk/test_risk_gateway.py`,TDD 逐行为:价格带拒/带内过/MARKET 豁免/未配置关;
 速率窗口内拒、滑出恢复、只计通过单;持仓限额拒 BUY、减仓豁免、SELL 翻空拒;
 默认参数全关=存量行为不变(既有 `test_risk_router.py` 三例继续绿)。
 模块过滤:`pytest -k "risk_gateway or risk_router or live_engine"`。

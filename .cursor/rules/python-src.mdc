@@ -1,0 +1,33 @@
+---
+description: Python src conventions for quant — ruff/mypy, uv, market config. Use when editing src/.
+globs: src/**/*.py
+alwaysApply: false
+---
+
+# Python `src/quant` conventions
+
+## Tooling
+
+- Python 3.11+, `pandas>=2`, numpy unpinned (2.x OK).
+- Format + lint: `uv run ruff check` / `uv run ruff format` (ruff is the formatter — not black).
+- Types: `uv run mypy src` (strict; public functions annotated).
+- Run via `uv run …` only.
+
+## Architecture seams (do not bypass)
+
+| ABC | Module | Role |
+| --- | --- | --- |
+| `DataSource` | `data/base.py` | bars OHLCV |
+| `Factor` | `alpha/base.py` | one signal column |
+| `Strategy` | `strategy/base.py` | entry/exit |
+| `BaseBroker` | `broker/base.py` | venue IO |
+
+- Symbol key: `<market>.<kind>.<code>` (`us.stock.AAPL`).
+- Market rules live in `config/markets/*.yaml` via `market_config()` — never hardcode sessions/fees.
+- Default bar source is **raw-only** off fornax; do not silent-fallback to EODHD/Yahoo in library code.
+
+## Edit discipline
+
+- Match surrounding import/style; no new deps without need.
+- Prefer extending an existing test over a one-off script.
+- Research gates (`run_experiment`, ledger, promote) are out of scope for drive-by maintenance — escalate to a strong model / Claude Code.

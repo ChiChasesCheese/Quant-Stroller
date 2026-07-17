@@ -91,5 +91,5 @@ API 面。文档站的 `/live/factor-catalog/` 页在每次构建时自动生成
 永远现算——两种数据不同的更新频率决定了两种不同的物化策略。
 
 实现:`src/quant/alpha/catalog.py`(纯函数,测试
-`tests/test_alpha_catalog.py` 即 spec);`research/export_catalog.py` 生成快照,
+`tests/alpha/test_alpha_catalog.py` 即 spec);`research/export_catalog.py` 生成快照,
 `research/README.md` 记着这条纪律;battery 脚本在 `research/` 下。

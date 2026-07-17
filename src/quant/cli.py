@@ -1065,9 +1065,212 @@ def intraday_accumulate_cmd(
         click.echo(f"  {c.symbol:24s} {c.timeframe:4s} {c.rows:>8d} bars  {span}")
 
 
+@cli.command("review-sync")
+@click.option("--pr", type=int, required=True, help="Pull request number")
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option(
+    "--inbox-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="inbox dir (default: .review_inbox/)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON for agent consumption")
+@click.option(
+    "--strict",
+    is_flag=True,
+    help="exit 1 when open findings remain (default: 0 — Bugbot must not block agents)",
+)
+def review_sync_cmd(
+    pr: int, repo: str | None, inbox_root: Path | None, as_json: bool, strict: bool
+) -> None:
+    """Pull Bugbot/human/CI review activity into the cross-agent inbox + action plan.
+
+    Closes the ``subscribe_pr_activity`` gap: any coding agent (Cursor Cloud,
+    Claude Code, fornax) can re-sync the same PR and continue fixing.
+    Merge policy: repo CI only — Bugbot is advisory.
+    """
+    from quant.review.__main__ import main as review_main
+
+    argv = ["sync", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    if strict:
+        argv.append("--strict")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-inbox")
+@click.option("--pr", type=int, required=True)
+@click.option("--inbox-root", type=click.Path(path_type=Path), default=None)
+@click.option("--json", "as_json", is_flag=True)
+def review_inbox_cmd(pr: int, inbox_root: Path | None, as_json: bool) -> None:
+    """Read the persisted review inbox for a PR (cross-platform agent handoff)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["inbox", "--pr", str(pr)]
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-rubric")
+@click.option(
+    "--changed-file",
+    "changed",
+    multiple=True,
+    help="path relative to repo root (repeatable)",
+)
+@click.option("--root", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--pr", type=int, default=0)
+@click.option("--json", "as_json", is_flag=True)
+def review_rubric_cmd(changed: tuple[str, ...], root: Path, pr: int, as_json: bool) -> None:
+    """Local structural rubric for new modules (design/tests/docs/changelog/coupling)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["rubric", "--root", str(root), "--pr", str(pr)]
+    for path in changed:
+        argv.extend(["--changed-file", path])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-merge-gate")
+@click.option("--pr", type=int, required=True)
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option("--json", "as_json", is_flag=True)
+def review_merge_gate_cmd(pr: int, repo: str | None, as_json: bool) -> None:
+    """Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never block merge)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["merge-gate", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
 def main() -> None:
     cli(standalone_mode=True)
 
 
 if __name__ == "__main__":
     main()
+
+
+@cli.command("allweather")
+@click.option(
+    "--store",
+    "store_root",
+    default=None,
+    help="FactorReturnStore root (default: market_data/factors)",
+)
+@click.option(
+    "--markets",
+    default="us,cn,fx",
+    show_default=True,
+    help="Comma-separated market shorthands (us/cn/fx/crypto) to pool. crypto history "
+    "starts 2018 and truncates the pooled complete-row panel — add it deliberately "
+    "with a smaller --min-train.",
+)
+@click.option(
+    "--min-train",
+    default=96,
+    show_default=True,
+    help="Min training months (pooled multi-market panels are history-bound; raise it "
+    "for single-market runs with deep history)",
+)
+@click.option(
+    "--exclude",
+    default="",
+    help="Comma-separated factor ids to drop BEFORE the complete-row filter "
+    "(a short-history factor would otherwise truncate the pooled panel)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit machine-readable JSON")
+def allweather(
+    store_root: str | None, markets: str, min_train: int, exclude: str, as_json: bool
+) -> None:
+    """全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+
+    Pools every store-resident factor of the chosen markets into one shrinkage-timed
+    book (Lehnherr-Mehta-Nagel 2025), prints the OOS evidence (gross/net Sharpe vs
+    static / equal-weight / un-shrunk), the λ stability diagnosis (an ex-ante
+    do-not-deploy signal), and the deployable next-period target book (gross = 1).
+    """
+    import json as _json
+
+    from quant.data.factors.store import FactorReturnStore
+    from quant.factortiming.allweather import (
+        AllWeatherConfig,
+        load_factor_library,
+        run_allweather,
+    )
+
+    shorthand = {
+        "us": "us.stock",
+        "cn": "cn.stock",
+        "fx": "fx.spot",
+        "crypto": "crypto.spot",
+    }
+    try:
+        chosen = tuple(shorthand[m.strip()] for m in markets.split(",") if m.strip())
+    except KeyError as exc:
+        raise click.BadParameter(f"unknown market {exc.args[0]!r}; use us/cn/fx/crypto") from exc
+    store = FactorReturnStore(root=store_root) if store_root else FactorReturnStore()
+    excluded = tuple(x.strip() for x in exclude.split(",") if x.strip())
+    try:
+        library = load_factor_library(store, markets=chosen, exclude=excluded)
+        result = run_allweather(library, AllWeatherConfig(min_train=min_train))
+    except ValueError as exc:
+        # actionable diagnosis: the pooled complete-row panel is as short as its
+        # latest-starting factor — name the culprits so --exclude can fix it.
+        starts = []
+        for fid in store.list_factors():
+            lo, _hi = store.coverage(fid)
+            if lo is not None:
+                starts.append((str(lo.date()), fid))
+        latest = ", ".join(f"{fid} (from {d})" for d, fid in sorted(starts, reverse=True)[:5])
+        raise click.ClickException(
+            f"{exc}\n  Pooled panel is only as long as its latest-starting factor. "
+            f"Latest starters: {latest}.\n  Fix: --exclude <short-history ids>, drop a "
+            f"market, or lower --min-train."
+        ) from exc
+
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "summary": result.summary(),
+                    "target_weights": {
+                        k: round(float(v), 6) for k, v in result.target_weights.items()
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    s = result.summary()
+    click.echo(
+        f"All-weather timed book — {s['n_factors']} factors, OOS {s['oos_start']} → {s['oos_end']}"
+    )
+    click.echo(
+        f"  Sharpe: timed {s['sharpe_timed_gross']} (net {s['sharpe_timed_net']}) | "
+        f"static {s['sharpe_static']} | equal-weight {s['sharpe_equal_weight']} | "
+        f"naive λ=0 {s['sharpe_naive_lambda0']}"
+    )
+    click.echo(
+        f"  turnover {s['ann_turnover_x']}x/yr | lambda_diagnosis: {s['lambda_diagnosis']} "
+        f"(deploy λ={s['deploy_lambda']})"
+    )
+    click.echo(f"  target book (as of {s['target_asof']}, gross=1):")
+    for fid, w in result.target_weights.sort_values(key=lambda x: -x.abs()).items():
+        click.echo(f"    {fid:16s} {w:+.4f}")
+    click.echo(f"  gross by market: {s['target_gross_by_market']}")

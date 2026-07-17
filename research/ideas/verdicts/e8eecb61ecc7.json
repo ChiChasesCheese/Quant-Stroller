@@ -1,0 +1,11 @@
+{
+  "idea_id": "e8eecb61ecc7",
+  "decision": "reject",
+  "rationale": "Kyle 模型多维随机流动性的理论均衡推导,无实证数据路径(无 informed-trading/order-book 数据),不可测。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

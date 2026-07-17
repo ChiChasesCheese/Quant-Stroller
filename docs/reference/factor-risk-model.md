@@ -115,7 +115,7 @@ from quant.experiment.harness import run_experiment
 construct = factor_neutralize({"size": size_expo, "momentum": mom_expo})   # -> ConstructFn
 result = run_experiment(signal_fn, bundle, ..., construct=construct)
 #   run_experiment 会把 construct 和信号组合成 intended_signal 一起送进 truncation 闸做前瞻检查
-#   —— 和市场结构 construct 完全一样的接法(见 tests/test_risk_neutralize.py 的 e2e 用例)。
+#   —— 和市场结构 construct 完全一样的接法(见 tests/risk/test_risk_neutralize.py 的 e2e 用例)。
 ```
 
 - `neutralize_panel(panel, exposures, *, add_intercept=True)`:逐日多因子横截面残差;缺失名字/退化日期被丢弃(NaN),不崩溃。
@@ -212,9 +212,9 @@ if tf is not None:                                     # 噪声 → None(样本�
 
 ## 边界与后续
 
-- **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
-- **EIV 偏差与 GLS(已落地)**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)。`fit(..., method="gls")` 是 BARRA 的两遍拟合——先 OLS 估特异方差,再按 `1/特异方差` 加权重拟合(WLS),对**异方差**特异风险能显著降这个偏差(同方差下与 OLS 等价);已 TDD(`tests/test_factor_model.py`:默认==OLS、同方差下等价、异方差下 GLS 的因子协方差更接近真值)。
-- **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/test_risk_neutralize.py`)。
+- **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/risk/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
+- **EIV 偏差与 GLS(已落地)**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)。`fit(..., method="gls")` 是 BARRA 的两遍拟合——先 OLS 估特异方差,再按 `1/特异方差` 加权重拟合(WLS),对**异方差**特异风险能显著降这个偏差(同方差下与 OLS 等价);已 TDD(`tests/risk/test_factor_model.py`:默认==OLS、同方差下等价、异方差下 GLS 的因子协方差更接近真值)。
+- **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/risk/test_risk_neutralize.py`)。
 - **暴露构造器已落地**:完整 F1 暴露构造器支持:**五风格 + market 截距 + size(ln 市值) + 非线性 size(CNE6 Mid-Cap) + 行业哑变量(CN 申万一级 PIT / US GICS)**(PR #202/#203/#205)。`style_exposures` 因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、size 对得上 ln 市值、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。`factor_model_cov` 用因子模型结构化协方差(低秩因子+对角特异风险,name≈obs 时远比样本协方差良态),已 TDD。
 - **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
 - **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。

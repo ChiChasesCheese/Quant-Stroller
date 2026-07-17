@@ -252,7 +252,7 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 
 **✅ 已落地(A,依赖链已闭合)**:Edge 的思想 = **信号→仓位**之间该有一层,这正是 [advanced 候选 5 `PortfolioConstructor` 缝](advanced.md):`signal(强度) → PortfolioConstructor(强度→权重) → 引擎`。依赖链是 [borrowing ①](borrowing-from-freqtrade.md)(`trades_from_weights`,已落地)→ Edge 式适配器(已落地)。
 
-`portfolio/construction.expectancy_weight(weights, returns, *, window, min_trades, floor, cap)`:对每只标的,只用**它自己**、且**严格早于当前日期**收盘的逐笔交易(在 `trades_from_weights` 派生的清单里按 `exit_date < t` 因果截断)算一个 freqtrade Edge 公式的分数(`risk_reward_ratio * win_rate - (1 - win_rate)`),裁到 `[0, 1]` 后线性映射进 `[floor, cap]` 当缩放系数——**只改幅度、不改方向**(符号已经由原始信号决定)。收盘交易数不够 `min_trades` 的标的缩到 `floor`(freqtrade 的 Edge 模块同样会拒绝给交易不够的对子定仓)。测试 `tests/test_construction.py`(因果截断不变性 + 正/负 edge 两端行为)。**候选 5 从 Speculative 转正**:Edge 给了它期望值加权这个"权重"以外的第二种真实形态。
+`portfolio/construction.expectancy_weight(weights, returns, *, window, min_trades, floor, cap)`:对每只标的,只用**它自己**、且**严格早于当前日期**收盘的逐笔交易(在 `trades_from_weights` 派生的清单里按 `exit_date < t` 因果截断)算一个 freqtrade Edge 公式的分数(`risk_reward_ratio * win_rate - (1 - win_rate)`),裁到 `[0, 1]` 后线性映射进 `[floor, cap]` 当缩放系数——**只改幅度、不改方向**(符号已经由原始信号决定)。收盘交易数不够 `min_trades` 的标的缩到 `floor`(freqtrade 的 Edge 模块同样会拒绝给交易不够的对子定仓)。测试 `tests/portfolio/test_construction.py`(因果截断不变性 + 正/负 edge 两端行为)。**候选 5 从 Speculative 转正**:Edge 给了它期望值加权这个"权重"以外的第二种真实形态。
 
 ---
 
@@ -332,7 +332,7 @@ freqtrade 那套单标的绘图 CLI。
 | B2 | **`Protection` 状态机**:冷却/止损守卫/最大回撤锁仓 | Protections | §8 |
 | B3 | **`Wallets` + 成交持久化**:可用资金、定仓、Trade/Order 表(断电恢复) | Wallets/Persistence | §13 |
 | B4 | **`CCXTBroker` 精度/最小下单量/限频** | Exchange | §6 |
-| B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`),**Edge 式期望值定仓**适配器已补(`construction.expectancy_weight`:按每只标的自己的历史 win_rate/risk_reward 因果地缩放原始信号权重的幅度,不碰方向;`tests/test_construction.py`) | Edge | [候选 5](advanced.md) ✅ |
+| B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`),**Edge 式期望值定仓**适配器已补(`construction.expectancy_weight`:按每只标的自己的历史 win_rate/risk_reward 因果地缩放原始信号权重的幅度,不碰方向;`tests/portfolio/test_construction.py`) | Edge | [候选 5](advanced.md) ✅ |
 
 ### 档 C —— 刻意不学(照搬会污染差异化)
 
