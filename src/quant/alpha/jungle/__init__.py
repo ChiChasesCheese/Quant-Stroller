@@ -47,7 +47,7 @@ from quant.alpha.jungle.fsa import (
     frequent_subtrees,
     violates,
 )
-from quant.alpha.jungle.mcts import Node, mine, select_dimension
+from quant.alpha.jungle.mcts import MineResult, Node, mine, select_dimension
 from quant.alpha.jungle.proposer import (
     PROVIDERS,
     ClaudeProposer,
@@ -70,6 +70,7 @@ __all__ = [
     "AlphaScore",
     "AlphaZoo",
     "ClaudeProposer",
+    "MineResult",
     "MutationProposer",
     "Node",
     "OpenAICompatProposer",

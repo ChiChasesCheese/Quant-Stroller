@@ -7,6 +7,8 @@ network and zero API cost. That is the payoff of making the proposer a seam.
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 import pandas as pd
 
@@ -97,7 +99,9 @@ def test_uct_prefers_the_higher_value_child_once_all_are_visited() -> None:
 # ------------------------------------------------------------------ the full loop
 def test_mine_returns_a_populated_zoo_running_fully_offline() -> None:
     panels = _panels()
-    zoo = mine(panels, _fwd(panels), proposer=MutationProposer(seed=0), iterations=12)
+    zoo = mine(
+        panels, _fwd(panels), proposer=MutationProposer(seed=0), iterations=12, min_ic_tstat=0.0
+    ).zoo
     assert isinstance(zoo, AlphaZoo)
     assert len(zoo) > 0
     assert all(isinstance(f, str) and f for f in zoo.formulas())
@@ -108,7 +112,9 @@ def test_mined_formulas_all_evaluate() -> None:
     from quant.alpha.jungle.dsl import evaluate
 
     panels = _panels()
-    zoo = mine(panels, _fwd(panels), proposer=MutationProposer(seed=1), iterations=12)
+    zoo = mine(
+        panels, _fwd(panels), proposer=MutationProposer(seed=1), iterations=12, min_ic_tstat=0.0
+    ).zoo
     for formula in zoo.formulas():
         assert evaluate(formula, panels).shape == panels["close"].shape
 
@@ -117,12 +123,20 @@ def test_mine_is_deterministic_for_a_seed() -> None:
     panels = _panels()
     a = mine(panels, _fwd(panels), proposer=MutationProposer(seed=5), iterations=10, seed=5)
     b = mine(panels, _fwd(panels), proposer=MutationProposer(seed=5), iterations=10, seed=5)
-    assert a.formulas() == b.formulas()
+    assert a.zoo.formulas() == b.zoo.formulas()
+    assert a.admission_curve == b.admission_curve
 
 
 def test_mine_respects_the_zoo_capacity() -> None:
     panels = _panels()
-    zoo = mine(panels, _fwd(panels), proposer=MutationProposer(seed=2), iterations=20, capacity=3)
+    zoo = mine(
+        panels,
+        _fwd(panels),
+        proposer=MutationProposer(seed=2),
+        iterations=20,
+        capacity=3,
+        min_ic_tstat=0.0,
+    ).zoo
     assert len(zoo) <= 3
 
 
@@ -143,7 +157,7 @@ def test_mine_admits_only_alphas_above_the_effectiveness_floor() -> None:
         iterations=15,
         min_effectiveness=0.99,  # |rank-IC| >= 0.0495
     )
-    assert len(zoo) == 0
+    assert len(zoo.zoo) == 0
 
 
 def test_fsa_forbids_motifs_once_the_zoo_has_them() -> None:
@@ -162,6 +176,7 @@ def test_fsa_forbids_motifs_once_the_zoo_has_them() -> None:
         proposer=_Spy(seed=0),
         iterations=25,
         min_effectiveness=0.0,  # admit everything so the zoo fills and motifs emerge
+        min_ic_tstat=0.0,
         fsa_top_k=3,
     )
     assert any(r.forbidden for r in seen), "FSA never forbade anything"
@@ -182,6 +197,7 @@ def test_mine_with_fsa_disabled_never_forbids() -> None:
         proposer=_Spy(seed=0),
         iterations=15,
         min_effectiveness=0.0,
+        min_ic_tstat=0.0,
         fsa_top_k=0,
     )
     assert not any(r.forbidden for r in seen)
@@ -195,5 +211,64 @@ def test_mine_survives_a_proposer_that_emits_garbage() -> None:
             return "Frobnicate(close, 5)"
 
     panels = _panels()
-    zoo = mine(panels, _fwd(panels), proposer=_Broken(), iterations=5)
+    zoo = mine(panels, _fwd(panels), proposer=_Broken(), iterations=5).zoo
     assert len(zoo) == 0  # nothing admitted, but no exception
+
+
+# ------------------------------------------- the panel-scaled floor + the ablation curve
+def test_mine_with_default_floor_admits_nothing_from_noise() -> None:
+    """The old floor (raw |IC| >= 0.01) admitted 100/150 noise candidates on the CN panel.
+    The t-stat floor asks the scale-free question, so pure noise must yield an (almost)
+    empty zoo without any test-specific tuning."""
+    panels = _panels(n_days=300, n_names=60)
+    result = mine(panels, _fwd(panels), proposer=MutationProposer(seed=0), iterations=20)
+    assert len(result.zoo) <= 1  # allow one multiple-testing fluke in 20 tries, not 2/3rds
+
+
+def test_mine_returns_the_admission_curve() -> None:
+    """The paper's Figure 5 (its FSA ablation) is effective-alphas-found VS generations —
+    a curve, not a final count. Our first ablation compared final zoo sizes and proved
+    nothing because capacity clipped both arms. The curve is the honest observable."""
+    panels = _panels()
+    result = mine(
+        panels,
+        _fwd(panels),
+        proposer=MutationProposer(seed=1),
+        iterations=15,
+        min_ic_tstat=0.0,
+        min_effectiveness=0.0,
+    )
+    curve = result.admission_curve
+    assert len(curve) == 15  # one point per iteration, even failed ones
+    assert all(b >= a for a, b in itertools.pairwise(curve))  # cumulative -> monotone
+    assert curve[-1] >= len(result.zoo)  # evictions can shrink the zoo, never the curve
+
+
+def test_admission_curve_counts_distinct_admissions_not_zoo_size() -> None:
+    """capacity evicts from the zoo but must not rewrite history: the curve records every
+    distinct formula that ever cleared the floor. This is what made the first ablation
+    unreadable — final zoo size saturated at capacity for both arms."""
+    panels = _panels()
+    result = mine(
+        panels,
+        _fwd(panels),
+        proposer=MutationProposer(seed=2),
+        iterations=25,
+        capacity=3,
+        min_ic_tstat=0.0,
+        min_effectiveness=0.0,
+    )
+    assert len(result.zoo) <= 3
+    assert result.admission_curve[-1] > 3  # history kept despite eviction
+
+
+def test_mine_reports_evaluated_and_failed_counts() -> None:
+    class _Broken:
+        def propose(self, request: RefineRequest) -> str:
+            return "Frobnicate(close, 5)"
+
+    panels = _panels()
+    result = mine(panels, _fwd(panels), proposer=_Broken(), iterations=5)
+    assert result.evaluated == 0
+    assert result.failed_proposals == 5
+    assert result.admission_curve == [0, 0, 0, 0, 0]

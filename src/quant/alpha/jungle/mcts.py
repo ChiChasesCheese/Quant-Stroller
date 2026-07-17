@@ -32,7 +32,12 @@ import pandas as pd
 
 from quant.alpha.jungle.dsl import evaluate, with_vwap
 from quant.alpha.jungle.fsa import forbidden_subtrees
-from quant.alpha.jungle.score import AlphaScore, rank_for_diversity, score_alpha
+from quant.alpha.jungle.score import (
+    DEFAULT_IC_TSTAT_FLOOR,
+    AlphaScore,
+    rank_for_diversity,
+    score_alpha,
+)
 from quant.alpha.jungle.zoo import AlphaZoo
 
 if TYPE_CHECKING:
@@ -115,6 +120,23 @@ def _select(root: Node, *, max_children: int) -> Node:
     return node
 
 
+@dataclass(frozen=True)
+class MineResult:
+    """What a search actually produced — the zoo AND the evidence about the search itself.
+
+    ``admission_curve`` is the paper's Figure 5 observable: cumulative distinct formulas
+    admitted after each iteration. Our first FSA ablation compared final zoo sizes and proved
+    nothing, because ``capacity`` clipped both arms to the same number; the curve is capped by
+    nothing and is what the ablation must be read from. ``evaluated``/``failed_proposals``
+    make the denominator of any efficiency claim explicit.
+    """
+
+    zoo: AlphaZoo
+    admission_curve: list[int]
+    evaluated: int
+    failed_proposals: int
+
+
 def mine(
     panels: dict[str, pd.DataFrame],
     fwd: pd.DataFrame,
@@ -123,10 +145,11 @@ def mine(
     iterations: int = 50,
     capacity: int | None = 100,
     min_effectiveness: float = 0.2,
+    min_ic_tstat: float = DEFAULT_IC_TSTAT_FLOOR,
     fsa_top_k: int = 5,
     max_children: int = 3,
     seed: int = 0,
-) -> AlphaZoo:
+) -> MineResult:
     """Run the search and return the effective-alpha repository it found.
 
     Args:
@@ -135,15 +158,20 @@ def mine(
         proposer: the LLM seam. Use ``MutationProposer`` for a free, deterministic run.
         iterations: number of candidates to generate and evaluate (the paper's "search count").
         capacity: max alphas kept; the weakest is evicted past it. ``None`` for unbounded.
-        min_effectiveness: floor for admission to the zoo. A zoo full of noise poisons both
-            the FSA motifs and the few-shot examples, so the default is deliberately not 0.
+        min_effectiveness: effect-size floor for admission (normalized |IC|). Kept as a
+            secondary knob; the load-bearing floor is ``min_ic_tstat``.
+        min_ic_tstat: evidence floor for admission, in t-stat units — scale-free, so it
+            means the same thing on a 12-name test panel and the 3307-name CN panel. The
+            raw-|IC| floor alone admitted 100/150 noise candidates on CN (|IC|>=0.01 is
+            ~40 sigma there); a zoo full of noise poisons both the FSA motifs and the
+            few-shot examples.
         fsa_top_k: how many frequent motifs to forbid. ``0`` disables FSA (the paper's ablation).
         max_children: branching factor before the search must descend.
         seed: seeds dimension selection, so a run replays exactly.
 
     Returns:
-        An :class:`AlphaZoo` of candidates — **not** verdicts. Gate survivors through
-        ``run_experiment`` before believing any of them.
+        A :class:`MineResult` — the zoo of candidates (**not** verdicts; gate survivors
+        through ``run_experiment``) plus the admission curve and proposal counts.
     """
     panels = with_vwap(panels)
     rng = np.random.default_rng(seed)
@@ -155,6 +183,11 @@ def mine(
     zoo_ranked: dict[str, np.ndarray] = {}
     # fwd never changes across the search — rank it once.
     fwd_ranked = fwd.rank(axis=1)
+
+    admission_curve: list[int] = []
+    admitted = 0
+    evaluated = 0
+    failed = 0
 
     for _ in range(iterations):
         node = _select(root, max_children=max_children)
@@ -176,7 +209,10 @@ def mine(
             formula = proposer.propose(request)
             factor = evaluate(formula, panels)
         except Exception:
+            failed += 1
+            admission_curve.append(admitted)
             continue
+        evaluated += 1
 
         score = score_alpha(
             factor, fwd, zoo_ranked=list(zoo_ranked.values()), fwd_ranked=fwd_ranked
@@ -185,12 +221,21 @@ def mine(
         node.children.append(child)
         child.backprop(score.overall())
 
-        if score.effectiveness >= min_effectiveness:
+        if score.effectiveness >= min_effectiveness and score.ic_tstat >= min_ic_tstat:
+            was_new = formula not in set(zoo.formulas())
             if zoo.add(formula, effectiveness=score.effectiveness) is not None:
                 zoo_ranked[formula] = rank_for_diversity(factor)
+                if was_new:
+                    admitted += 1  # history: evictions later never rewrite this
             # A capacity eviction can drop any member, not just the newcomer — keep the
             # diversity cache in step with what the zoo actually holds.
             for gone in [f for f in zoo_ranked if f not in set(zoo.formulas())]:
                 del zoo_ranked[gone]
+        admission_curve.append(admitted)
 
-    return zoo
+    return MineResult(
+        zoo=zoo,
+        admission_curve=admission_curve,
+        evaluated=evaluated,
+        failed_proposals=failed,
+    )

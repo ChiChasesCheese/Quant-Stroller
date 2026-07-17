@@ -98,7 +98,7 @@ def main() -> None:
         f"FSA={'off' if args.no_fsa else 'on'} seed={args.seed}\n"
     )
 
-    zoo = mine(
+    result = mine(
         panels,
         fwd,
         proposer=proposer,
@@ -106,8 +106,13 @@ def main() -> None:
         fsa_top_k=fsa_top_k,
         seed=args.seed,
     )
+    zoo = result.zoo
 
-    print(f"[zoo] {len(zoo)} effective alphas out of {args.iterations} evaluated")
+    print(
+        f"[zoo] {len(zoo)} held / {result.admission_curve[-1] if result.admission_curve else 0} "
+        f"admitted / {result.evaluated} evaluated / {result.failed_proposals} failed proposals "
+        f"(t-stat floor: admission now means 'distinguishable from noise')"
+    )
     if not len(zoo):
         print("nothing cleared the effectiveness floor — an honest empty result.")
         return
@@ -189,6 +194,10 @@ def main() -> None:
                     "fsa": not args.no_fsa,
                     "iterations": args.iterations,
                     "zoo_size": len(zoo),
+                    "admitted": result.admission_curve[-1] if result.admission_curve else 0,
+                    "evaluated": result.evaluated,
+                    "failed_proposals": result.failed_proposals,
+                    "admission_curve": result.admission_curve,
                     "motifs": motifs,
                     "gated": results,
                 },

@@ -229,3 +229,71 @@ def test_overall_is_dominated_by_effectiveness() -> None:
         effectiveness=0.0, diversity=1.0, turnover=1.0, stability=1.0, overfitting_risk=1.0
     )
     assert predictive.overall() > novel_but_useless.overall()
+
+
+# ------------------------------------------------- IC t-stat (the panel-scaled floor)
+def test_ic_tstat_is_near_zero_for_noise_on_a_small_panel() -> None:
+    """The t-stat is the scale-free question: 'is this IC distinguishable from noise?'
+    Raw |IC| cannot answer it — 0.01 is 40 sigma on a 3307-name panel and pure luck on a
+    12-name one. The t-stat is the SAME number in both regimes."""
+    factor, fwd = _random_pair(seed=3, n_days=300, n_names=12)
+    assert abs(score_alpha(factor, fwd).ic_tstat) < 3.0
+
+
+def test_ic_tstat_is_near_zero_for_noise_on_a_big_panel() -> None:
+    factor, fwd = _random_pair(seed=3, n_days=300, n_names=300)
+    assert abs(score_alpha(factor, fwd).ic_tstat) < 3.0
+
+
+def test_ic_tstat_is_large_for_a_genuine_predictor() -> None:
+    _, fwd = _random_pair()
+    assert abs(score_alpha(fwd.copy(), fwd).ic_tstat) > 10.0
+
+
+def test_ic_tstat_grows_with_sample_length_for_the_same_effect_size() -> None:
+    """More evidence for the same effect size = more confidence — exactly the property the
+    raw-|IC| floor lacked. Uses a NOISY real signal (signal + 5x noise) so the IC series has
+    genuine variance; a perfect predictor would only exercise the degenerate sd-floor
+    arithmetic, not the sqrt(T) law."""
+
+    def noisy_t(n_days: int) -> float:
+        rng = np.random.default_rng(11)
+        fwd = _panel(rng.normal(0, 0.02, (n_days, 100)), n_days, 100)
+        factor = fwd + _panel(rng.normal(0, 0.10, (n_days, 100)), n_days, 100)
+        return score_alpha(factor, fwd).ic_tstat
+
+    assert noisy_t(1200) > noisy_t(300) * 1.5  # ~sqrt(4)=2x expected; 1.5 leaves noise room
+
+
+def test_ic_tstat_is_maximal_not_zero_for_a_zero_variance_predictor() -> None:
+    """A perfectly consistent IC (zero variance, nonzero mean) is maximal evidence. The
+    original implementation guarded `if sd > eps` and returned t=0 — 'no evidence' for the
+    strongest possible signal. The std must be floored, never short-circuited."""
+    _, fwd = _random_pair()
+    assert score_alpha(fwd.copy(), fwd).ic_tstat > 1e6
+
+
+def test_ic_tstat_is_sign_agnostic_like_effectiveness() -> None:
+    _, fwd = _random_pair()
+    assert score_alpha(-fwd, fwd).ic_tstat == pytest.approx(
+        score_alpha(fwd.copy(), fwd).ic_tstat, abs=1e-9
+    )
+
+
+def test_ic_tstat_corrects_for_overlapping_horizon_autocorrelation() -> None:
+    """h-day forward returns overlap, so daily ICs are autocorrelated and a naive t is
+    inflated ~sqrt(h) (4.6x at a 21-day holding — enough to wave noise through any bar).
+    The AR(1)/Kish effective-sample-size correction must price that in: the same noise
+    factor scored against overlapping returns must NOT earn a higher t than against
+    non-overlapping ones."""
+    rng = np.random.default_rng(21)
+    n_days, n_names = 800, 80
+    close = _panel(100 + np.cumsum(rng.normal(0, 1, (n_days, n_names)), axis=0), n_days, n_names)
+    factor = _panel(rng.normal(0, 1, (n_days, n_names)), n_days, n_names)
+    fwd_1d = close.pct_change(1).shift(-1)
+    fwd_21d = close.pct_change(21).shift(-21)  # heavily overlapping
+    t_overlap = score_alpha(factor, fwd_21d).ic_tstat
+    t_iid = score_alpha(factor, fwd_1d).ic_tstat
+    # noise vs noise: both should be small, and overlap must not manufacture significance
+    assert t_overlap < 4.0
+    assert t_iid < 4.0

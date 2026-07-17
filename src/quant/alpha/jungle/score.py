@@ -64,19 +64,42 @@ _WEIGHTS = {
 # squashed near zero (which would make the reward all tie-breaker).
 EFFECTIVENESS_FULL = 0.05
 
+# Admission floor for the zoo, in units of the IC's own t-statistic.
+#
+# Raw |IC| cannot express "distinguishable from noise", because the noise floor moves with
+# the panel: |IC| >= 0.01 is pure luck on 12 names and ~40 sigma on the 3307-name CN panel.
+# Our first CN mine used a raw floor and admitted 100 of 150 candidates — a zoo of noise,
+# which then poisons both the FSA motifs and the few-shot examples. The t-stat asks the
+# scale-free question instead and is the SAME number in both regimes.
+#
+# 3.0 is deliberately stricter than the usual 2.0: a miner evaluates hundreds of candidates,
+# so its per-candidate bar has to sit above what multiple testing will throw up by chance.
+# It is still only an admission filter, never a verdict — DSR downstream is what actually
+# pays for the search.
+DEFAULT_IC_TSTAT_FLOOR = 3.0
+
 
 @dataclass(frozen=True)
 class AlphaScore:
-    """One candidate's five dimensions, each higher-is-better on 0..1."""
+    """One candidate's five dimensions, each higher-is-better on 0..1.
+
+    ``ic_tstat`` rides along but is **not** a dimension — it is the diagnostic the admission
+    floor uses (see :data:`DEFAULT_IC_TSTAT_FLOOR`), deliberately kept out of
+    :meth:`as_dict` so it never leaks into the reward or the refinement-target softmax.
+    """
 
     effectiveness: float
     diversity: float
     turnover: float
     stability: float
     overfitting_risk: float
+    ic_tstat: float = 0.0
 
     def as_dict(self) -> dict[str, float]:
-        return asdict(self)
+        """The five scoring dimensions only — the search reward and the weakest-axis pick."""
+        d = asdict(self)
+        d.pop("ic_tstat", None)
+        return d
 
     def weakest(self) -> str:
         """The dimension to ask the LLM to fix next (the paper's refinement target)."""
@@ -165,6 +188,29 @@ def score_alpha(
     raw_ic = float(np.abs(ic.mean())) if len(ic) else 0.0
     effectiveness = float(np.clip(raw_ic / EFFECTIVENESS_FULL, 0.0, 1.0))
 
+    # |t| of the per-date IC series: mean / (std / sqrt(T_eff)). This is what "effective"
+    # should have meant all along — |IC| alone conflates effect size with sample evidence,
+    # and its noise floor moves with the panel while this does not.
+    #
+    # Two traps, both caught by tests:
+    # * The std is FLOORED, not guarded: a zero-variance IC with a nonzero mean is a
+    #   perfectly consistent predictor — maximal evidence, not "no evidence". An early
+    #   `if sd > eps` guard returned t=0 for exactly the strongest possible signal.
+    # * T is the EFFECTIVE sample size, not the raw count. Forward returns over an h-day
+    #   horizon overlap, so consecutive daily ICs are autocorrelated and the naive t is
+    #   inflated by ~sqrt(h) (4.6x at our 21-day holding — enough to wave noise through
+    #   any threshold). The AR(1)/Kish correction T_eff = T*(1-rho)/(1+rho) is estimated
+    #   from the IC series itself, so no horizon parameter needs threading through.
+    ic_tstat = 0.0
+    if len(ic) > 2:
+        sd = max(float(ic.std(ddof=1)), 1e-12)
+        rho = float(ic.autocorr(lag=1)) if sd > 1e-12 else 0.0
+        if not np.isfinite(rho):
+            rho = 0.0
+        rho = float(np.clip(rho, 0.0, 0.99))  # negative rho would *raise* t; stay conservative
+        t_eff = len(ic) * (1.0 - rho) / (1.0 + rho)
+        ic_tstat = float(abs(ic.mean()) / (sd / np.sqrt(max(t_eff, 1.0))))
+
     # Diversity against the CLOSEST zoo member (not the mean): a single redundant twin makes
     # the candidate redundant no matter how many unrelated alphas we already hold. |corr|
     # because -f carries the same information as f.
@@ -179,4 +225,5 @@ def score_alpha(
         turnover=_turnover_score(factor_ranked),
         stability=_stability_score(ic),
         overfitting_risk=_overfitting_score(ic),
+        ic_tstat=ic_tstat,
     )
