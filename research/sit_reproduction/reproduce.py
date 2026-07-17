@@ -258,8 +258,24 @@ def main() -> None:
     parser.add_argument("--end", type=str, default="2024-12-31")
     parser.add_argument("--gate", action="store_true", help="run_experiment on the OOS track")
     parser.add_argument("--n-trials", type=int, default=1, help="honest trial count for the gate")
+    parser.add_argument(
+        "--gate-weights",
+        type=Path,
+        default=None,
+        help="skip training: gate a saved *_mean_weights.csv (from a previous run)",
+    )
     parser.add_argument("--out", type=Path, default=REPO / "research" / "sit_reproduction")
     args = parser.parse_args()
+
+    if args.gate_weights is not None:
+        weights = pd.read_csv(args.gate_weights, index_col=0, parse_dates=True)
+        prices = (
+            load_market_prices(args.market, args.start, args.end, args.pool)
+            if args.market
+            else load_official_prices(args.pool, args.csv)
+        )
+        gate_track(weights, prices, args.n_trials)
+        return
 
     seeds = [int(s) for s in args.seeds.split(",") if s]
     if args.market:
@@ -295,6 +311,8 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     tag = f"pool{args.pool}_{data_tag.replace('.', '_')}"
+    # Held daily weights of the seed-mean book — the input for a later --gate-weights run.
+    mean_bt.daily_weights.to_csv(args.out / f"{tag}_mean_weights.csv")
     curves = {f"seed {r['seed']}": r["equity"] for r in runs}
     curves["seed-mean"] = mean_bt.equity
     curves["equal-weight"] = ew_bt.equity
