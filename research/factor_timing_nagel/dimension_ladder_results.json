@@ -1,6 +1,6 @@
 {
   "question": "is the missing timing premium in small markets just missing dimensionality?",
-  "design": "same-market arms: CN 6 index-spreads vs 16 stock-level factors on one window; US K in {5,20} on one window; one engine/recipe/\u03bb-protocol throughout",
+  "design": "same-market arms: CN 6 index-spreads vs 15 stock-level factors on one window; US K in {5,20} on one window; one engine/recipe/\u03bb-protocol throughout",
   "results": [
     {
       "arm": "cn_low_dim_6idx",

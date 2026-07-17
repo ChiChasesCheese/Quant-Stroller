@@ -118,7 +118,7 @@ def main() -> None:
 
     payload = {
         "question": "is the missing timing premium in small markets just missing dimensionality?",
-        "design": "same-market arms: CN 6 index-spreads vs 16 stock-level factors on one window; "
+        "design": "same-market arms: CN 6 index-spreads vs 15 stock-level factors on one window; "
         "US K in {5,20} on one window; one engine/recipe/λ-protocol throughout",
         "results": rows,
     }
