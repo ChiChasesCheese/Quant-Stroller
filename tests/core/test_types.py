@@ -40,3 +40,15 @@ def test_position_pnl() -> None:
     )
     assert p.market_value == 1900.0
     assert p.unrealized_pnl == 100.0
+
+
+def test_position_without_market_price_has_no_pnl() -> None:
+    # No mark → mark-to-market fields stay None (do not silently treat as 0).
+    p = Position(
+        symbol=Symbol.parse("us.stock.AAPL"),
+        qty=10,
+        avg_price=180.0,
+    )
+    assert p.market_price is None
+    assert p.market_value is None
+    assert p.unrealized_pnl is None
