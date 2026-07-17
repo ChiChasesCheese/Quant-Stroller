@@ -45,6 +45,12 @@ ml = [
 qlib = [
     "pyqlib>=0.9.3",
 ]
+# OpenAI-compatible clients for the alpha-jungle miner's LLM proposer (OpenRouter /
+# DeepSeek / Moonshot / local Ollama). The paper's own Figure 6 shows the cheap models
+# match or beat GPT-4.1 at a tenth the cost, so the free tiers are the sensible default.
+llm = [
+    "openai>=1.40",
+]
 # Indicator libraries for porting freqtrade-style strategies (Ichimoku, EMA, ATR, ...).
 # ta-lib needs the TA-Lib C library present at build time (`brew install ta-lib`);
 # kept as an optional extra so the core install stays C-lib-free.

@@ -120,6 +120,66 @@ advisory),本页只记**能力与基础设施**的演进。
   价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
 
 ---
+## 2026-07-15 · Alpha-Jungle 收尾:t-stat 地板 / 消融曲线 / vault seam / 可视化报告
+
+**变更**
+
+- `quant.alpha.jungle.score`:admission 地板从裸 \|IC\| 改为 **IC t 统计量(AR(1)/Kish 有效样本量修正)**,
+  `DEFAULT_IC_TSTAT_FLOOR=3`。为什么重要:裸 \|IC\|≥0.01 在 3307 名面板上是 ~40σ、在 12 名测试面板上是纯运气 —
+  同一个数在两个 regime 意义相反;且 21 日重叠收益令朴素 t 夸大 ~4.6×。TDD 抓到两个真统计 bug
+  (零方差短路把完美预测器判成"无证据";重叠自相关让 4/20 噪声过 t≥3)。CN 实测:150 条过闸 100 → 39。
+- `mine()` 返回 `MineResult`(zoo + **admission 曲线** + evaluated/failed)— 论文 Figure 5 的观测量。
+  修正后 FSA 消融**可判读**:变异 proposer 下两臂曲线几乎重合(39 vs 40)= FSA 无增益的诚实零结果。
+- `jungle/persist.py`(**vault seam**,架构评审候选 01):`save_zoo()` 把矿产存为 vault 因子,
+  `extra["n_candidates"]` 随身携带整场搜索的多重检验账单;e2e 改走 `gate_vault_factor`
+  (从产物读 n_trials、`sign(rank_ic)` 定方向)。DSR 诚实性从命令行参数变成结构性质。
+- `operators.py` 补齐 `pct/skew/kurt/ts_zscore`(候选 02)— jungle DSL 的 OPERATORS 现在是纯词表映射。
+- `OpenAICompatProposer` 加 429/5xx 指数退避(免费档上游节流严重;坏公式不重试 — 浪费配额)。
+
+**新增**
+
+- `research/alpha_jungle_report.html` — 三图可视化报告(种子跨市场 IC / 挖矿产出 IC-Sharpe 散点 /
+  FSA 消融曲线),亮暗双模式,悬停全数字,附方法与收据表。两张 bd 票(qs-6o9/qs-5m4)已关。
+
+## 2026-07-15 · Alpha-Jungle 完整 LLM+MCTS 挖矿框架 + 三 provider seam
+
+**新增**
+
+- `quant.alpha.jungle` 包(由原 `alpha_jungle.py` 扩成)——AAAI2026 论文框架的完整实现:
+  `zoo.py`(F_zoo 效果库)/ `score.py`(论文五维打分)/ `fsa.py`(Frequent Subtree Avoidance,eq.11-12)/
+  `proposer.py`(**LLM seam**)/ `mcts.py`(UCT 选择→按最弱维度扩展→评估→回传)。102 测试,零网络。
+  为什么重要:`Proposer` 是 Protocol,整个 MCTS 循环能离线确定性跑完,**不需要 API key、零成本**。
+  细节见[思路页](ideas/alpha-jungle-llm-mcts.md)、PR #251。
+- `OpenAICompatProposer` + `[llm]` extra —— OpenRouter(免费档)/ DeepSeek / Moonshot(Kimi)/ 本地 Ollama。
+  依据是论文自己的 Figure 6:Gemini-2.0-flash-lite 的 IR **最高**(1.27)而成本只要 \$7.5,
+  GPT-4.1 是 1.23 / \$74.4 —— **贵的模型没换来更好的结果**。它与 `ClaudeProposer` 是**兄弟而非套壳**:
+  各说各家 SDK(Opus 4.8 移除了 temperature、发了就 400;OpenAI 兼容端点吃它且正是多样性旋钮),
+  共享的是系统提示、prompt 构造和 DSL 白名单。两个真 vendor 才让这个 seam 从假想变成真的。
+
+**变更**
+
+- `score.py` 性能:候选只 rank 一次并复用(IC/turnover/diversity),新增 `rank_for_diversity()` 让调用方
+  缓存 zoo 成员的 rank;`mine()` 每场只 rank 一次 fwd。改前 CN 真面板(3307×5138=17M 格)一场 150 次
+  搜索要 **~28 小时**,是 fornax 上跑才暴露的(测试面板太小看不见)。测试用数 `rank()` 调用次数锁住契约。
+
+**结论(研究,仅索引;数字见[研究总账](research-log.md))**
+
+- 三段全 REJECT,但信息量递增:①论文六条种子在美股 \|rankIC\|≈0.003 不迁移;②回 A 股跳到 0.012–0.046
+  (≈论文量级)但**四条 IC 为负**(论文 IC 表是喂进 ML 模型之后的,模型学符号);③自建挖矿器真跑 CN,
+  top 条 \|rankIC\| 0.043–0.049 = 论文量级,但按 `n_trials=150` 整场搜索付 DSR 后**全 REJECT**,
+  且挖出的是 **size/流动性代理换皮**(`Ma(volume,10)*Max(close,20)` = 成交额/市值,rankIC −0.048),
+  独立佐证了既有的「zz1000 微盘 sleeve = 纯 size 赌注」判决。
+  脚本 `research/alpha_jungle_mine_e2e.py`,ledger `ajmine_*`。
+
+## 2026-07-15 · Alpha-Jungle 算子 DSL:LLM 公式因子评估器（AAAI2026）
+
+**新增**
+
+- `quant.alpha.alpha_jungle`——AAAI2026 论文 *Navigating the Alpha Jungle*（[arXiv:2505.11122](https://arxiv.org/abs/2505.11122)）的**评估器**半边：`evaluate(formula, panels)` 把 LLM 吐的公式字符串经 AST 安全闸（白名单算子 + 声明字段 + `+-*/`,禁属性/下标/语句,前视不可表达）算成因子面板,复用 `quant.alpha.operators` 算子基座。附论文六条 "Effective Alpha Repository" 种子公式 `ALPHA_JUNGLE_SEEDS` 与 `with_vwap` 典型价代理。为什么重要:任意 LLM/人产出的公式字符串现在能安全、因果地进 `panel_signal → run_experiment` 门禁。细节见[思路页](ideas/alpha-jungle-llm-mcts.md)、PR #251。
+
+**结论(研究,仅索引;数字见[研究总账](research-log.md))**
+
+- 六条种子在 74 只美股大盘上全 REJECT、|rankIC|≈0(论文在 CSI1000 报 ~0.05)——CN 中小盘挖的 alpha 不迁移到美股大盘(off-fornax 读不到 A 股面板)。脚本 `research/alpha_jungle_e2e.py`,ledger `aj_*`。
 
 ## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
 

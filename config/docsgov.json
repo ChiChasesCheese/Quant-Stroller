@@ -115,7 +115,20 @@
       "xs_momentum_vt": null,
       "xs_reversal": null,
       "edgar_bulk_pead": "docs/ideas/edgar-bulk-pead.md",
-      "finra_short": "docs/ideas/finra-short-data.md"
+      "finra_short": "docs/ideas/finra-short-data.md",
+      "aj_vwap_disloc": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "aj_pv_mom_skew": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "aj_pv_mom_norm": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "aj_ret_relvol": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "aj_vwapvol_relvol": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "aj_vwapgap_z": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "ajmine_mutation": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_mutation": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_claude": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_openrouter": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_deepseek": "docs/ideas/alpha-jungle-llm-mcts.md"
     }
   },
   "freshness": {
@@ -521,6 +534,10 @@
       {
         "path": "docs/deep/high-dim-factor-timing.md",
         "last_reviewed": "2026-07-16"
+      },
+      {
+        "path": "docs/ideas/alpha-jungle-llm-mcts.md",
+        "last_reviewed": "2026-07-15"
       }
     ]
   },
@@ -925,6 +942,10 @@
       "docs/plans/2026-07-16-allweather-dimension-ladder.md": {
         "owner": "agent",
         "type": "plans"
+      },
+      "docs/ideas/alpha-jungle-llm-mcts.md": {
+        "owner": "research",
+        "type": "idea"
       }
     }
   }
