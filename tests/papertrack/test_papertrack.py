@@ -310,3 +310,127 @@ class TestSchedule:
         assert sched.fires(_ts("2024-01-05"), _ts("2024-01-08"), "close")
         # Mon -> Tue of the same week is silent
         assert not sched.fires(_ts("2024-01-08"), _ts("2024-01-09"), "close")
+
+    def test_unknown_freq_raises(self) -> None:
+        sched = Schedule(freq="Q", fields=("close",))
+        with pytest.raises(ValueError, match="unknown schedule freq"):
+            sched.fires(_ts("2024-01-03"), _ts("2024-04-01"), "close")
+
+
+class _StubBarStore:
+    """Minimal BarStore stand-in: ``read_bars`` only, keyed by ``str(Symbol)``."""
+
+    def __init__(self, bars: Mapping[str, pd.DataFrame]) -> None:
+        self._bars = bars
+
+    def read_bars(
+        self,
+        symbol: object,
+        timeframe: str,
+        start: object = None,
+        end: object = None,
+    ) -> pd.DataFrame:
+        return self._bars.get(str(symbol), pd.DataFrame()).copy()
+
+
+class TestLoadFieldPanels:
+    def test_drops_empty_symbols_and_slices_the_requested_window(self) -> None:
+        from quant.papertrack.track import load_field_panels
+
+        idx = pd.bdate_range("2024-01-02", periods=5, tz="UTC")
+        aaa = pd.DataFrame(
+            {
+                "ts": idx,
+                "open": np.linspace(99.0, 103.0, 5),
+                "high": np.linspace(100.0, 104.0, 5),
+                "low": np.linspace(98.0, 102.0, 5),
+                "close": np.linspace(99.5, 103.5, 5),
+                "volume": np.full(5, 1_000.0),
+            }
+        )
+        store = _StubBarStore(
+            {
+                "us.stock.AAA": aaa,
+                "us.stock.BBB": pd.DataFrame(),  # no bars -> dropped
+            }
+        )
+        spec = BookSpec(
+            name="panel_load",
+            market="us.stock",
+            universe=("AAA", "BBB"),
+            target_weights=_fixed_blend,
+            schedule=Schedule.monthly(),
+            mark_fields=("open", "close"),
+        )
+        panels = load_field_panels(
+            spec,
+            start=pd.Timestamp("2024-01-03", tz="UTC").to_pydatetime(),
+            end=pd.Timestamp("2024-01-05", tz="UTC").to_pydatetime(),
+            store=store,  # type: ignore[arg-type]
+        )
+        assert set(panels) == {"open", "close"}
+        assert list(panels["close"].columns) == ["AAA"]
+        assert panels["close"].index.min() >= pd.Timestamp("2024-01-03", tz="UTC")
+        assert panels["close"].index.max() <= pd.Timestamp("2024-01-05", tz="UTC")
+        assert (
+            panels["open"]["AAA"].tolist()
+            == aaa.set_index("ts").loc[panels["close"].index, "open"].tolist()
+        )
+
+
+class TestRunTrackInputs:
+    def test_requires_panel_or_store_window(self, tmp_path: Path) -> None:
+        spec = _frictionless_spec(tmp_path)
+        with pytest.raises(ValueError, match="pre-built panel or"):
+            run_track(spec, out_root=None)
+
+
+class TestCnPeadBook:
+    """Mirror tests/alpha/test_cn_pead_book.py — keep papertrack package cov hermetic."""
+
+    @staticmethod
+    def _close_panel() -> pd.DataFrame:
+        idx = pd.date_range("2026-01-30", "2026-03-31", freq="B", tz="UTC")
+        cols = ["000001", "000002", "600000", "600519", "INDEX"]
+        return pd.DataFrame(100.0, index=idx, columns=cols)
+
+    @staticmethod
+    def _guidance() -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "code": ["000001", "000002", "600000", "600519"],
+                "end_date": pd.to_datetime(["2026-03-31"] * 4),
+                "pub_date": pd.to_datetime(
+                    ["2026-02-10", "2026-02-10", "2026-02-10", "2026-04-20"]
+                ),
+                "profit_ratio_min": [80.0, 5.0, -40.0, 200.0],
+                "profit_ratio_max": [100.0, 15.0, -20.0, 220.0],
+            }
+        )
+
+    def test_weights_are_market_neutral_and_causal(self) -> None:
+        from quant.papertrack.cn_pead import pead_neutral_weights
+
+        w = pead_neutral_weights(self._close_panel(), self._guidance(), frac=0.5, index_col="INDEX")
+        reb = w[w.abs().sum(axis=1) > 0]
+        assert not reb.empty
+        row = reb.iloc[-1]
+        assert row["INDEX"] == -1.0
+        assert row.drop("INDEX").sum() == pytest.approx(1.0)
+        # 600519's Apr pub_date must never appear before that date (PIT)
+        before_pub = w.loc[: pd.Timestamp("2026-04-19", tz="UTC")]
+        assert (before_pub["600519"] == 0.0).all()
+
+    def test_book_callback_warmup_then_latest_rebalance(self) -> None:
+        from quant.papertrack.cn_pead import cn_pead_neutral_book, pead_neutral_weights
+
+        close = self._close_panel()
+        w = pead_neutral_weights(close, self._guidance(), frac=0.5, index_col="INDEX")
+        book = cn_pead_neutral_book(w, universe=tuple(close.columns))
+        panel = {"close": close}
+        early = book.target_weights(panel, pd.Timestamp("2026-01-30", tz="UTC"), "close")
+        late = book.target_weights(panel, pd.Timestamp("2026-02-27", tz="UTC"), "close")
+        assert early is None
+        assert late is not None
+        assert late["INDEX"] == -1.0
+        assert late["000001"] > 0
