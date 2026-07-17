@@ -120,6 +120,16 @@ advisory),本页只记**能力与基础设施**的演进。
   价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
 
 ---
+## 2026-07-17 · Alpha-Jungle 组合闸:对论文主张的正面检验(REJECT,闭环)
+
+**新增**
+
+- `research/alpha_jungle_ensemble_e2e.py` — 单条全灭后的 apples-to-apples 检验:39 条 zoo 喂进因果
+  walk-forward `rolling_ridge`(alpha_zoo_e2e 超参原封,embargo=holding-1),对**组合信号**过闸。
+  结果:组合 rank-IC +0.044(=论文量级)但 IC-IR 0.31 vs 论文 1.2+,Sharpe +0.20、DSR 0.021 → REJECT —
+  且 zoo 按全样本 IC 选入的向上泄漏对它有利,REJECT 因此保守安全。根因与单条相同:同轴特征组合不出
+  breadth。ledger `ajens_zoo_cn`;特征经 vault seam 落库(`ajens_zoo_*`,n_candidates=150)。
+
 ## 2026-07-15 · Alpha-Jungle 收尾:t-stat 地板 / 消融曲线 / vault seam / 可视化报告
 
 **变更**
