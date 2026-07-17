@@ -41,6 +41,8 @@
 
 | [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | ❌ 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
 
+| [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | ❌ 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
+
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
 ## 给 agent:怎么贡献一篇

@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-17 · SIT 签名 Transformer 复现(端到端 CVaR 配置)
+
+**新增**
+
+- **`quant.sit` 模块([#269](https://github.com/ChiChasesCheese/Quant-Stroller/pull/269))**:Hwang & Zohren
+  (arXiv:2510.03129)官方代码的忠实 port——二阶路径签名/交叉签名窗口特征(向量化 einsum,与官方逐
+  样本循环逐位等价,tests/sit 钉死)、官方 `Dataset_Sig` 语义(PIT 断言)、因子化注意力 SIT 模型、
+  decision-focused CVaR 损失、官方训练循环与评估协议;`prices_from_panels` 接 `ohlcv_panels` 数据面。
+  复现编排 `research/sit_reproduction/`(官方数据集 + fornax GPU runbook + `--gate-weights` 离线过闸)。
+  结论:方法论复现成功,alpha 三池全 REJECT——读 [SIT 思路页](ideas/sit-signature-transformer.md)。
+
 ## 2026-07-16 · 全天候因子择时工具 + CN 个股因子库 + 维度阶梯实验
 
 **新增**
