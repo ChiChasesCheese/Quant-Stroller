@@ -81,3 +81,11 @@ universe,超出本轮范围,先在结果里声明。
 
 官方数据集是幸存者大盘股(今日名单回填 1999),同期等权基线本身 Sharpe ≈ 0.5+;
 先看 SIT−EW 差值,再看绝对值。任何"可交易"结论必须等 PIT universe 版本。
+
+## 终局结果(2026-07-17)
+
+fornax GPU 全量复现(3 池 × 3 seeds):dp30/40/50 seed 均值 Sharpe 0.481 / 0.518 / 0.598,
+vs 官方 0.550 / 0.672 / 0.771,vs 等权 0.506 / 0.560 / 0.583 —— 换 seed 后 SIT ≈ 等权,
+官方数落在我们种子分布顶部。三池 seed-mean 权重过 `run_experiment` 全部 **REJECT**
+(PIT/lookahead/trade_mode 过,deflated Sharpe 杀:P(real)≈0.70)。
+详见 docs/ideas/sit-signature-transformer.md 的「我们实测的结果」。

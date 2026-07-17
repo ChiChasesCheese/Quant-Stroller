@@ -1,0 +1,103 @@
+{
+  "paper": "arXiv:2510.03129 (Hwang & Zohren, Signature-Informed Transformer)",
+  "data": "official",
+  "pool": 30,
+  "window": 60,
+  "horizon": 20,
+  "cost_bps": 0.0,
+  "seeds": [
+    2023,
+    2024,
+    2025
+  ],
+  "rebalance": "every 20 trading days (official cadence)",
+  "runs": [
+    {
+      "seed": 2023,
+      "runtime_s": 10.7,
+      "epochs_run": 4,
+      "best_val_cvar": 0.013133676210418343,
+      "metrics": {
+        "Sharpe": 0.5685885923446294,
+        "Sortino": 0.7020275115365178,
+        "MaxDrawdown": 0.3641553055469377,
+        "AnnualReturn": 0.10160473394093161,
+        "AnnualVol": 0.20870191122863396,
+        "FinalWealthFactor": 1.6198018538397951,
+        "WinRate": 0.5326433121019108
+      }
+    },
+    {
+      "seed": 2024,
+      "runtime_s": 8.5,
+      "epochs_run": 5,
+      "best_val_cvar": 0.013181465910747647,
+      "metrics": {
+        "Sharpe": 0.46878276807089914,
+        "Sortino": 0.588458547776293,
+        "MaxDrawdown": 0.289822657629372,
+        "AnnualReturn": 0.07228190811281854,
+        "AnnualVol": 0.185771085500382,
+        "FinalWealthFactor": 1.4160017743981026,
+        "WinRate": 0.5406050955414012
+      }
+    },
+    {
+      "seed": 2025,
+      "runtime_s": 6.0,
+      "epochs_run": 4,
+      "best_val_cvar": 0.014840936940163373,
+      "metrics": {
+        "Sharpe": 0.4067889099558769,
+        "Sortino": 0.519908838808633,
+        "MaxDrawdown": 0.3333759378686736,
+        "AnnualReturn": 0.06421406767260907,
+        "AnnualVol": 0.2047421962456148,
+        "FinalWealthFactor": 1.3636909105663633,
+        "WinRate": 0.5214968152866242
+      }
+    }
+  ],
+  "sharpe_mean": 0.48138675679046844,
+  "seed_mean_ensemble": {
+    "Sharpe": 0.4908726607142769,
+    "Sortino": 0.6125704806495482,
+    "MaxDrawdown": 0.3280743336830439,
+    "AnnualReturn": 0.0800405431825808,
+    "AnnualVol": 0.19627538535755085,
+    "FinalWealthFactor": 1.4678088380305687,
+    "WinRate": 0.5310509554140127
+  },
+  "equal_weight_baseline": {
+    "Sharpe": 0.5062693170429455,
+    "Sortino": 0.6311195147193505,
+    "MaxDrawdown": 0.37241207913521757,
+    "AnnualReturn": 0.09016610894225141,
+    "AnnualVol": 0.21753324492801143,
+    "FinalWealthFactor": 1.537688126751125,
+    "WinRate": 0.518312101910828
+  },
+  "official_reference": [
+    {
+      "Sharpe": 0.6117,
+      "MaxDrawdown": 0.3365,
+      "AnnualReturn": 0.1098,
+      "FinalWealthFactor": 1.6799
+    },
+    {
+      "Sharpe": 0.5312,
+      "MaxDrawdown": 0.3284,
+      "AnnualReturn": 0.0873,
+      "FinalWealthFactor": 1.5172
+    },
+    {
+      "Sharpe": 0.506,
+      "MaxDrawdown": 0.3595,
+      "AnnualReturn": 0.0857,
+      "FinalWealthFactor": 1.5061
+    }
+  ],
+  "official_sharpe_mean": 0.5496333333333333,
+  "gate": null,
+  "generated_utc": "2026-07-17T21:32:26.925184+00:00"
+}
