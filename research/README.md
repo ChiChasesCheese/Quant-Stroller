@@ -12,7 +12,7 @@
 
 硬要求:**幂等**(ledger 按 exp_id 去重,重跑只补漏)、docstring 自带用法与诚实
 n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编排)。
-分层纪律由 `tests/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
+分层纪律由 `tests/data/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
 
 ### 数据区(子目录,机器写入)
 

@@ -54,4 +54,4 @@ uv run ruff format --check <paths>
 uv run mypy src   # if src changed
 ```
 
-Old path `tests/test_foo.py` → look up in `tests/LAYOUT.tsv` or `find tests -name test_foo.py`.
+Resolve old flat names via `tests/LAYOUT.tsv` or `find tests -name 'test_<name>.py'`.

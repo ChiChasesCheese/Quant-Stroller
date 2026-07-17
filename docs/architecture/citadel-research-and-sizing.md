@@ -185,7 +185,7 @@ ulcer·martin)→ `amihud_illiquidity`。**结论:一个看着合理的真实动
 
 ## 一条线跑通(组合证明)
 
-`tests/test_alpha_to_book_integration.py` 把上面这些拼成一条因果链单测:
+`tests/integration/test_alpha_to_book_integration.py` 把上面这些拼成一条因果链单测:
 `information_coefficient → fundamental_law(× transfer_coefficient) → kelly_weights →
 risk_contributions / ENB / diversification_ratio / HRP → combinatorial_purged_split →
 minimum_backtest_length / haircut_sharpe`。该测还钉住一个实测发现:对市场中性的 Kelly 理想组合,

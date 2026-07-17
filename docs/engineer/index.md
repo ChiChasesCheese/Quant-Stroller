@@ -72,10 +72,10 @@ flowchart TD
 
 测**缝的契约**一次(参数化一致性),不给每个实现写 bespoke:
 
-- `tests/test_portfolio_strategy_contract.py` —— 每个 `PortfolioStrategy` 过 `target_weights()`:对齐 / long-only / 有限 / 杠杆有界 / **因果(截断不变性抓前瞻)**
-- `tests/test_strategy_contract.py` —— 每个 `Strategy` 过 `signals()`:布尔 / 对齐 / 因果
-- `tests/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
-- `tests/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
+- `tests/strategy/test_portfolio_strategy_contract.py` —— 每个 `PortfolioStrategy` 过 `target_weights()`:对齐 / long-only / 有限 / 杠杆有界 / **因果(截断不变性抓前瞻)**
+- `tests/strategy/test_strategy_contract.py` —— 每个 `Strategy` 过 `signals()`:布尔 / 对齐 / 因果
+- `tests/broker/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
+- `tests/experiment/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
 
 覆盖 91%、1000+ 测试、mypy 严格、ruff 兼格式化器。加新策略/券商进 parametrize 列表即自动被覆盖,任一策略的前瞻 bug 当场挂测试。
 

@@ -122,7 +122,7 @@ Expected: `bd ready` 不再列出被阻塞票;`bd show <慢快分层-id>` 显示
 
 **Files:**
 - Modify: `src/quant/scout/backlog.py`
-- Test: `tests/test_scout_backlog_ticket.py`(新)
+- Test: `tests/scout/test_scout_backlog_ticket.py`(新)
 
 **Interfaces:**
 - Consumes: 既有 `append_backlog_entry(module, *, title, body, source, date, root=None) -> Path`(保留,作 fallback)。
@@ -131,7 +131,7 @@ Expected: `bd ready` 不再列出被阻塞票;`bd show <慢快分层-id>` 显示
 - [ ] **Step 1: 写失败测试**
 
 ```python
-"""tests/test_scout_backlog_ticket.py"""
+"""tests/scout/test_scout_backlog_ticket.py"""
 from pathlib import Path
 
 import pytest
@@ -185,7 +185,7 @@ def test_unknown_module_rejected() -> None:
         file_ticket("nope", title="t", body="b", source="s", date="2026-07-13", runner=lambda a: "[]")
 ```
 
-- [ ] **Step 2:** `uv run pytest tests/test_scout_backlog_ticket.py -v` Expected: FAIL(`ImportError: file_ticket`)。
+- [ ] **Step 2:** `uv run pytest tests/scout/test_scout_backlog_ticket.py -v` Expected: FAIL(`ImportError: file_ticket`)。
 
 - [ ] **Step 3: 最小实现(追加到 backlog.py)**
 
@@ -252,9 +252,9 @@ def file_ticket(
     )
 ```
 
-- [ ] **Step 4:** `uv run pytest tests/test_scout_backlog_ticket.py -v` Expected: 4 PASS。既有套件回归:`uv run pytest tests/test_scout_video.py -q`。
-- [ ] **Step 5:** `uv run mypy src/quant/scout/backlog.py && uv run ruff check src/quant/scout tests/test_scout_backlog_ticket.py && uv run ruff format src/quant/scout/backlog.py tests/test_scout_backlog_ticket.py`
-- [ ] **Step 6:** Commit:`git add src/quant/scout/backlog.py tests/test_scout_backlog_ticket.py && git commit -m "feat(scout): 洞见落点 file_ticket → beads(bd 缺席回落 md,幂等按标题)"`
+- [ ] **Step 4:** `uv run pytest tests/scout/test_scout_backlog_ticket.py -v` Expected: 4 PASS。既有套件回归:`uv run pytest tests/scout/test_scout_video.py -q`。
+- [ ] **Step 5:** `uv run mypy src/quant/scout/backlog.py && uv run ruff check src/quant/scout tests/scout/test_scout_backlog_ticket.py && uv run ruff format src/quant/scout/backlog.py tests/scout/test_scout_backlog_ticket.py`
+- [ ] **Step 6:** Commit:`git add src/quant/scout/backlog.py tests/scout/test_scout_backlog_ticket.py && git commit -m "feat(scout): 洞见落点 file_ticket → beads(bd 缺席回落 md,幂等按标题)"`
 
 ### Task 6: docs 与纪律改写
 

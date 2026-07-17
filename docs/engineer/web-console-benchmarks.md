@@ -52,7 +52,7 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 | **mkdocstrings[python]** | ISC | 文档站已是 mkdocs-material——加此插件即可从 docstring 自动生成 API reference(四大 ABC、`run_experiment`、`quant.reports` 等),零新栈;`uv run --extra docs mkdocs build --strict` 关卡照旧 |
 | **GitDiagram / DeepWiki-Open / RepoWiki** | MIT 等 | LLM 生成 codebase wiki + Mermaid 架构图的开源实现。GitDiagram(~15k★)的管线值得直接借:文件树+README → 三步 LLM → 可点击(链到源码)的 Mermaid 图。闭源 **DeepWiki**(Cognition)对公开 repo 免费——零成本先挂个链接,不满意再自托管 DeepWiki-Open |
 | **Mermaid / D2 / Kroki** | MIT 等 | 图即代码。mkdocs-material 原生渲染 mermaid,与已有 mkdocs-drawio 并存;新架构图优先 mermaid(可 diff、LLM 可生成),drawio 留给手绘大图 |
-| **tach / import-linter + pydeps** | MIT | 模块依赖图生成 + 分层纪律 CI 的现成件。仓库已有手写 AST 版(`tests/test_layer_discipline.py`,raw 路径只许 data 层碰);这俩是通用等价物——**不急着换**(手写版规则更贴身),但 pydeps 的依赖图 SVG 可以直接喂给 C 的模块 drill-down 页 |
+| **tach / import-linter + pydeps** | MIT | 模块依赖图生成 + 分层纪律 CI 的现成件。仓库已有手写 AST 版(`tests/data/test_layer_discipline.py`,raw 路径只许 data 层碰);这俩是通用等价物——**不急着换**(手写版规则更贴身),但 pydeps 的依赖图 SVG 可以直接喂给 C 的模块 drill-down 页 |
 
 ### 学习对象(闭源/重型)
 

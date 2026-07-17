@@ -12,7 +12,7 @@
 
 - mypy strict(`disallow_untyped_defs`)——所有公开函数全注解;`uv run ruff check .` + `uv run ruff format .` 保持绿。
 - 测试永不打网络(mock `requests.get`,fixture 是真实录制报文)。
-- L0 路径只许 `quant.data` 层触碰(`tests/test_layer_discipline.py` AST 扫描)。
+- L0 路径只许 `quant.data` 层触碰(`tests/data/test_layer_discipline.py` AST 扫描)。
 - bars 契约:`[ts, open, high, low, close, volume]`,tz-aware UTC,升序去重;Polymarket close ∈ [0,1](YES 概率),volume=0.0(端点无逐日量,docstring 声明)。
 - 费率是数据不是代码:全部进 `config/markets/polymarket_binary.yaml`。
 - 每个任务:失败测试 → 亲眼看红 → 最小实现 → 看绿 → commit。
@@ -26,7 +26,7 @@
 **Files:**
 - Create: `src/quant/data/polymarket/__init__.py`
 - Create: `src/quant/data/polymarket/api.py`
-- Test: `tests/test_polymarket_api.py`
+- Test: `tests/data/test_polymarket_api.py`
 
 **Interfaces:**
 - Produces: `parse_markets(rows: list[dict]) -> pd.DataFrame`(列 = `MARKET_COLS`)、`fetch_markets(*, closed: bool | None, limit: int = 500, max_pages: int = 400, timeout: float = 30.0) -> pd.DataFrame`、`fetch_price_history(token_id: str, *, resolved: bool, fidelity_minutes: int = 720, start: datetime | None = None, end: datetime | None = None, timeout: float = 30.0) -> pd.DataFrame`(列 `[ts, price]`)、`fetch_market_by_slug(slug: str, timeout: float = 30.0) -> pd.Series | None`
@@ -119,7 +119,7 @@ def test_fetch_price_history_resolved_uses_interval_max() -> None:
 
 - [ ] **Step 2: 跑测试确认红**
 
-Run: `uv run pytest tests/test_polymarket_api.py -v`
+Run: `uv run pytest tests/data/test_polymarket_api.py -v`
 Expected: FAIL — `ModuleNotFoundError: quant.data.polymarket`
 
 - [ ] **Step 3: 最小实现**
@@ -275,14 +275,14 @@ def fetch_price_history(
 
 - [ ] **Step 4: 跑测试确认绿**
 
-Run: `uv run pytest tests/test_polymarket_api.py -v`
+Run: `uv run pytest tests/data/test_polymarket_api.py -v`
 Expected: 6 PASS
 
 - [ ] **Step 5: 关卡 + commit**
 
 ```bash
-uv run ruff format src/quant/data/polymarket tests/test_polymarket_api.py && uv run ruff check . && uv run mypy src
-git add src/quant/data/polymarket tests/test_polymarket_api.py tests/fixtures/polymarket
+uv run ruff format src/quant/data/polymarket tests/data/test_polymarket_api.py && uv run ruff check . && uv run mypy src
+git add src/quant/data/polymarket tests/data/test_polymarket_api.py tests/fixtures/polymarket
 git commit -m "feat(data): polymarket gamma/clob api 客户端(录制报文契约,resolved=interval-max 实测取数形态)"
 ```
 
@@ -292,7 +292,7 @@ git commit -m "feat(data): polymarket gamma/clob api 客户端(录制报文契�
 
 **Files:**
 - Create: `src/quant/experiment/events.py`
-- Test: `tests/test_experiment_events.py`
+- Test: `tests/experiment/test_experiment_events.py`
 
 **Interfaces:**
 - Produces: `brier_score(price: pd.Series, outcome: pd.Series) -> float`、`calibration_table(price: pd.Series, outcome: pd.Series, bins: int = 10) -> pd.DataFrame`(列 `[bin_left, bin_right, n, implied_mean, realized_rate]`)、`event_pnl(entry_price: pd.Series, outcome: pd.Series, fee_bps: float | pd.Series = 0.0) -> pd.Series`(每 $1 本金买 YES 持有到结算的费后收益)、`kelly_fraction(prob: float, price: float) -> float`
@@ -351,7 +351,7 @@ def test_kelly_fraction_edges() -> None:
 
 - [ ] **Step 2: 跑测试确认红**
 
-Run: `uv run pytest tests/test_experiment_events.py -v`
+Run: `uv run pytest tests/experiment/test_experiment_events.py -v`
 Expected: FAIL — `ModuleNotFoundError` / `ImportError: events`
 
 - [ ] **Step 3: 最小实现**
@@ -410,14 +410,14 @@ def kelly_fraction(prob: float, price: float) -> float:
 
 - [ ] **Step 4: 跑测试确认绿**
 
-Run: `uv run pytest tests/test_experiment_events.py -v`
+Run: `uv run pytest tests/experiment/test_experiment_events.py -v`
 Expected: 4 PASS
 
 - [ ] **Step 5: 关卡 + commit**
 
 ```bash
-uv run ruff format src/quant/experiment/events.py tests/test_experiment_events.py && uv run ruff check . && uv run mypy src
-git add src/quant/experiment/events.py tests/test_experiment_events.py
+uv run ruff format src/quant/experiment/events.py tests/experiment/test_experiment_events.py && uv run ruff check . && uv run mypy src
+git add src/quant/experiment/events.py tests/experiment/test_experiment_events.py
 git commit -m "feat(experiment): 事件评估原语(calibration/Brier/event_pnl/Kelly)——终端结算策略的博彩数学轨"
 ```
 
@@ -565,7 +565,7 @@ git commit -m "research: polymarket phase0 判决(Q1 longshot 费后/Q2 路径�
 **Files:**
 - Create: `config/markets/polymarket_binary.yaml`
 - Create: `src/quant/data/polymarket/fees.py`
-- Test: `tests/test_polymarket_fees.py`
+- Test: `tests/data/test_polymarket_fees.py`
 
 **Interfaces:**
 - Produces: `taker_fee_bps(fee_type: str | None) -> float`(查 yaml `fees.category_taker_bps`,缺省 `fees.taker_bps`)
@@ -597,7 +597,7 @@ def test_unknown_or_missing_falls_back_to_default() -> None:
 
 - [ ] **Step 2: 跑测试确认红**
 
-Run: `uv run pytest tests/test_polymarket_fees.py -v`
+Run: `uv run pytest tests/data/test_polymarket_fees.py -v`
 Expected: FAIL — no module / no yaml
 
 - [ ] **Step 3: 最小实现**
@@ -660,14 +660,14 @@ def taker_fee_bps(fee_type: str | None) -> float:
 
 - [ ] **Step 4: 跑测试确认绿**
 
-Run: `uv run pytest tests/test_polymarket_fees.py -v`
+Run: `uv run pytest tests/data/test_polymarket_fees.py -v`
 Expected: 3 PASS
 
 - [ ] **Step 5: 关卡 + commit**
 
 ```bash
 uv run ruff format . && uv run ruff check . && uv run mypy src
-git add config/markets/polymarket_binary.yaml src/quant/data/polymarket/fees.py tests/test_polymarket_fees.py
+git add config/markets/polymarket_binary.yaml src/quant/data/polymarket/fees.py tests/data/test_polymarket_fees.py
 git commit -m "feat(config): polymarket.binary 市场 yaml(24x7/T+0/费率 V2 表)+ feeType 查表 helper"
 ```
 
@@ -678,7 +678,7 @@ git commit -m "feat(config): polymarket.binary 市场 yaml(24x7/T+0/费率 V2 �
 **Files:**
 - Create: `src/quant/data/polymarket/source.py`
 - Modify: `src/quant/data/ingest.py`(defaults dict 加一行)
-- Test: `tests/test_polymarket_source.py`
+- Test: `tests/data/test_polymarket_source.py`
 
 **Interfaces:**
 - Produces: `PolymarketSource(DataSource)`,`name="polymarket"`,`supported_markets=("polymarket.binary",)`,`fetch_bars` 日频 only,close=YES 概率,volume=0.0
@@ -767,7 +767,7 @@ def test_registry_default_source() -> None:
 
 - [ ] **Step 2: 跑测试确认红**
 
-Run: `uv run pytest tests/test_polymarket_source.py -v`
+Run: `uv run pytest tests/data/test_polymarket_source.py -v`
 Expected: FAIL — no module `source`
 
 - [ ] **Step 3: 最小实现**
@@ -857,14 +857,14 @@ def _empty() -> pd.DataFrame:
 
 - [ ] **Step 4: 跑测试确认绿**
 
-Run: `uv run pytest tests/test_polymarket_source.py -v`
+Run: `uv run pytest tests/data/test_polymarket_source.py -v`
 Expected: 4 PASS(若 `Symbol.parse` 对连字符 slug 报错,先修 `test_symbol_parses_hyphenated_slug` 暴露的解析约束——那是真发现,单独 commit)
 
 - [ ] **Step 5: 关卡 + commit**
 
 ```bash
-uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest tests/test_cli.py -q
-git add src/quant/data/polymarket/source.py src/quant/data/ingest.py tests/test_polymarket_source.py
+uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest tests/cli/test_cli.py -q
+git add src/quant/data/polymarket/source.py src/quant/data/ingest.py tests/data/test_polymarket_source.py
 git commit -m "feat(data): PolymarketSource 日频概率 bars + registry 接线(quant ingest 可用)"
 ```
 
@@ -874,7 +874,7 @@ git commit -m "feat(data): PolymarketSource 日频概率 bars + registry 接线(
 
 **Files:**
 - Create: `scripts/polymarket_archive.py`
-- Test: `tests/test_polymarket_archive.py`(只测纯 planner,网络循环不测)
+- Test: `tests/data/test_polymarket_archive.py`(只测纯 planner,网络循环不测)
 
 **Interfaces:**
 - Produces: `plan_price_pulls(markets: pd.DataFrame, archived: set[str]) -> list[PullTask]`;`PullTask(token_id, slug, resolved)`;CLI `python -m scripts.polymarket_archive --root ... --tiers markets,prices --min-volume 10000`
@@ -912,7 +912,7 @@ def test_planner_freeze_resolved_always_refresh_active() -> None:
     assert len(tasks) == 2
 ```
 
-- [ ] **Step 2: 跑红** `uv run pytest tests/test_polymarket_archive.py -v` → FAIL
+- [ ] **Step 2: 跑红** `uv run pytest tests/data/test_polymarket_archive.py -v` → FAIL
 
 - [ ] **Step 3: 实现**(镜像 `scripts/eodhd_archive.py` 的骨架;planner 纯函数 + main 网络循环)
 
@@ -1003,13 +1003,13 @@ if __name__ == "__main__":
     main()
 ```
 
-- [ ] **Step 4: 跑绿** `uv run pytest tests/test_polymarket_archive.py -v` → 1 PASS
+- [ ] **Step 4: 跑绿** `uv run pytest tests/data/test_polymarket_archive.py -v` → 1 PASS
 
 - [ ] **Step 5: 关卡 + commit;fornax 空跑验收**
 
 ```bash
-uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest -q tests/test_layer_discipline.py
-git add scripts/polymarket_archive.py tests/test_polymarket_archive.py
+uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest -q tests/data/test_layer_discipline.py
+git add scripts/polymarket_archive.py tests/data/test_polymarket_archive.py
 git commit -m "feat(scripts): polymarket L0 归档器(markets 全量快照 + prices 前向累积/resolved 冻结)"
 # 验收(联网,本地或 fornax): python -m scripts.polymarket_archive --root /tmp/pm_lake --min-volume 1000000
 ```
@@ -1021,7 +1021,7 @@ git commit -m "feat(scripts): polymarket L0 归档器(markets 全量快照 + pri
 **Files:**
 - Create: `src/quant/data/polymarket/lake.py`
 - Create: `src/quant/data/polymarket/panel.py`
-- Test: `tests/test_polymarket_panel.py`
+- Test: `tests/data/test_polymarket_panel.py`
 
 **Interfaces:**
 - Produces: `lake_markets(root=None) -> pd.DataFrame`;`lake_prices(token_id, root=None) -> pd.DataFrame`;`event_close_panel(*, min_volume: float = 0.0, start=None, end=None, root=None) -> tuple[pd.DataFrame, pd.DataFrame]`——`(close, members)`,close = 日期×slug 概率宽表,members = 同形 bool(市场存活窗内 ∧ volume 达标),与 `UniversePanel` 消费方式对齐
@@ -1158,13 +1158,13 @@ def event_close_panel(
     return close, members
 ```
 
-- [ ] **Step 4: 跑绿** `uv run pytest tests/test_polymarket_panel.py -v` → 2 PASS
+- [ ] **Step 4: 跑绿** `uv run pytest tests/data/test_polymarket_panel.py -v` → 2 PASS
 
 - [ ] **Step 5: 关卡 + commit**
 
 ```bash
-uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest -q tests/test_layer_discipline.py
-git add src/quant/data/polymarket/lake.py src/quant/data/polymarket/panel.py tests/test_polymarket_panel.py
+uv run ruff format . && uv run ruff check . && uv run mypy src && uv run pytest -q tests/data/test_layer_discipline.py
+git add src/quant/data/polymarket/lake.py src/quant/data/polymarket/panel.py tests/data/test_polymarket_panel.py
 git commit -m "feat(data): polymarket L0 reader + L2 事件面板(存活窗 members,死亡不 ffill)"
 ```
 

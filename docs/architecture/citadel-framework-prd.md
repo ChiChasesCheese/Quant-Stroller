@@ -223,7 +223,7 @@ five separated concerns**. Delivered on this branch beyond the core epics, group
   `quant.portfolio` / `quant.experiment`) and a `quant book` CLI; **empirically proven on real
   committed data** (`research/citadel_book_e2e.py`: 3 correlated equity sleeves REJECT; adding
   one uncorrelated gold-trend sleeve flips it to PASS); and the additions are proven to
-  **interoperate end-to-end** (`tests/test_alpha_to_book_integration.py`: IC → law → Kelly →
+  **interoperate end-to-end** (`tests/integration/test_alpha_to_book_integration.py`: IC → law → Kelly →
   diversification → CPCV → minBTL/haircut). All survived an **adversarial multi-agent review**
   (four edge-case bugs found and fixed test-first; the older core layers re-reviewed clean).
 

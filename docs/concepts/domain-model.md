@@ -25,7 +25,7 @@
 | **bars** | 单标的规范序列:复权、UTC、去重、schema 统一(读时派生) | 数据管道 |
 | **panel** | 对齐多标的研究面板:PIT 掩码、生存者无偏、清洗(读时派生) | 研究/回测/挖矿的**唯一**入口 |
 
-约定被 CI 钉死(`tests/test_layer_discipline.py` AST 扫描):策略代码 import raw 路径直接
+约定被 CI 钉死(`tests/data/test_layer_discipline.py` AST 扫描):策略代码 import raw 路径直接
 红灯。详见[数据管线:raw → bars → panel](../deep/data-pipeline.md)与
 [数据层分段与 alpha 自动化流水线](../deep/data-layer-and-automation.md)。
 
