@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.portfolio.allocation import (
     AllocationResult,
@@ -30,6 +31,35 @@ def _ret(vals: list[float]) -> pd.Series:
 def _stream(mu: float, sigma: float, n: int = 5040, seed: int = 0) -> pd.Series:
     idx = pd.date_range("2010-01-01", periods=n, freq="B", tz="UTC")
     return pd.Series(np.random.default_rng(seed).normal(mu, sigma, n), index=idx)
+
+
+# ---- PodRiskLimits / cap_gross guards --------------------------------------
+
+
+def test_pod_risk_limits_require_ordered_drawdown_bands() -> None:
+    with pytest.raises(ValueError, match="derisk_drawdown"):
+        PodRiskLimits(derisk_drawdown=0.10, kill_drawdown=0.05)
+
+
+def test_pod_risk_limits_reject_derisk_scale_outside_unit_interval() -> None:
+    with pytest.raises(ValueError, match="derisk_scale"):
+        PodRiskLimits(derisk_scale=1.0)
+    with pytest.raises(ValueError, match="derisk_scale"):
+        PodRiskLimits(derisk_scale=-0.1)
+
+
+def test_pod_risk_limits_reject_negative_relock() -> None:
+    with pytest.raises(ValueError, match="relock"):
+        PodRiskLimits(relock=-1)
+
+
+def test_cap_gross_rejects_non_positive_max_gross() -> None:
+    idx = pd.date_range("2020-01-01", periods=1, freq="B", tz="UTC")
+    w = pd.DataFrame({"a": [0.5], "b": [0.5]}, index=idx)
+    with pytest.raises(ValueError, match="max_gross"):
+        cap_gross(w, max_gross=0.0)
+    with pytest.raises(ValueError, match="max_gross"):
+        cap_gross(w, max_gross=-1.0)
 
 
 # ---- pod_stopout (EPIC A2) -------------------------------------------------
