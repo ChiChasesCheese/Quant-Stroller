@@ -133,6 +133,13 @@ def test_load_catalog_rejects_duplicate_ids(tmp_path: Path) -> None:
         load_catalog(tmp_path)
 
 
+def test_load_contract_rejects_non_mapping_yaml(tmp_path: Path) -> None:
+    path = tmp_path / "list.yaml"
+    path.write_text("- not: a mapping\n", encoding="utf-8")
+    with pytest.raises(ContractError, match="must be a YAML mapping"):
+        load_contract(path)
+
+
 def test_load_contract_reads_yaml(tmp_path: Path) -> None:
     _write(
         tmp_path,

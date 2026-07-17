@@ -91,6 +91,39 @@ def test_parquet_roundtrip(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert len(df) == 3
 
 
+def test_parquet_read_missing_returns_empty_schema(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = ParquetStore(root=tmp_path)
+    sym = Symbol.parse("us.stock.AAPL")
+    df = store.read_bars(sym, "1d")
+    assert df.empty
+    assert list(df.columns) == ["ts", "open", "high", "low", "close", "volume"]
+
+
+def test_parquet_write_merges_and_dedups_on_ts(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    store = ParquetStore(root=tmp_path)
+    sym = Symbol.parse("us.stock.AAPL")
+    store.write_bars(sym, "1d", _sample_df())
+    # overlapping ts keeps last close; new day appends
+    idx = pd.date_range("2024-01-03", periods=3, freq="D", tz="UTC")
+    update = pd.DataFrame(
+        {
+            "ts": idx,
+            "open": [200.0, 201.0, 202.0],
+            "high": [201.0, 202.0, 203.0],
+            "low": [199.0, 200.0, 201.0],
+            "close": [200.5, 201.5, 202.5],
+            "volume": [2000.0, 2100.0, 2200.0],
+        }
+    )
+    store.write_bars(sym, "1d", update)
+    df = store.read_bars(sym, "1d")
+    assert len(df) == 4  # 2024-01-02..05 (overlap on 03/04 deduped)
+    # overlapping 01-03/01-04 kept from update (keep="last")
+    by_ts = df.set_index("ts")["close"]
+    assert by_ts.loc[pd.Timestamp("2024-01-03", tz="UTC")] == 200.5
+    assert by_ts.loc[pd.Timestamp("2024-01-05", tz="UTC")] == 202.5
+
+
 def test_csv_roundtrip_and_dedup(tmp_path) -> None:  # type: ignore[no-untyped-def]
     store = CsvBarStore(root=tmp_path)
     sym = Symbol.parse("us.stock.AAPL")
