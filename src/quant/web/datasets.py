@@ -73,7 +73,7 @@ def _probe(dataset_id: str) -> str | None:
         return None
     # NOTE: L0 layout knowledge (roots, markers) stays in the data tier — the web
     # tier only calls its availability probes, and the reasons stay marker-free
-    # (tests/test_layer_discipline.py scans this file).
+    # (tests/data/test_layer_discipline.py scans this file).
     market = PANEL_MARKETS[dataset_id]
     if market == "cn.stock":
         if not _cn_available():

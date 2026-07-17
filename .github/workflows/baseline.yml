@@ -90,4 +90,4 @@ jobs:
         if: steps.key.outputs.have == 'true'
         env:
           EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
-        run: uv run pytest tests/test_cli.py -q -m baseline_data
+        run: uv run pytest tests/cli/test_cli.py -q -m baseline_data
