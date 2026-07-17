@@ -85,6 +85,52 @@ def test_http_error_wrapped_as_network_error() -> None:
         c.video("123")
 
 
+def test_transport_error_wrapped_as_network_error() -> None:
+    """Connect/timeout failures (httpx.HTTPError) map to ScoutNetworkError — not bare raise."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    http = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://dy.local")
+    c = DouyinClient(base_url="https://dy.local", http=http)
+    with pytest.raises(ScoutNetworkError, match="could not reach douyin API"):
+        c.video("123")
+
+
+def test_user_videos_all_paginates_until_exhausted() -> None:
+    """user_videos_all walks cursor pages and stops when has_more is false."""
+    pages = [
+        {
+            "code": 200,
+            "data": {
+                "aweme_list": [{**_AWEME, "aweme_id": "a1"}],
+                "max_cursor": 100,
+                "has_more": 1,
+            },
+        },
+        {
+            "code": 200,
+            "data": {
+                "aweme_list": [{**_AWEME, "aweme_id": "a2"}],
+                "max_cursor": 200,
+                "has_more": 0,
+            },
+        },
+    ]
+    hits = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        i = hits["n"]
+        hits["n"] += 1
+        return httpx.Response(200, json=pages[i])
+
+    http = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://dy.local")
+    c = DouyinClient(base_url="https://dy.local", http=http)
+    videos = c.user_videos_all("MS4wLjABAAAA_xyz", max_pages=25)
+    assert [v.aweme_id for v in videos] == ["a1", "a2"]
+    assert hits["n"] == 2  # stopped on has_more=0, did not burn max_pages
+
+
 def test_douyin_transcript_via_injected_seams(tmp_path: Path) -> None:
     v = parse_aweme(_AWEME)
 

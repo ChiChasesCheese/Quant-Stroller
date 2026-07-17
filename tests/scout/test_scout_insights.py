@@ -148,3 +148,21 @@ def test_post_insight_curated_entry(tmp_path: Path) -> None:
 def test_load_missing_root_is_empty(tmp_path: Path) -> None:
     df = load_insights(root=tmp_path / "nope")
     assert df.empty
+
+
+def test_load_insights_skips_corrupt_json(tmp_path: Path) -> None:
+    """A bad day file must not abort the whole load — skip and keep good rows."""
+    (tmp_path / "2026-07-08.json").write_text("{not-json")
+    good = Insight(
+        date="2026-07-09",
+        category="data_axis",
+        tier=1,
+        title="ok row",
+        body="b",
+        source="https://x",
+        origin="auto:arxiv",
+    )
+    save_insights([good], root=tmp_path)
+    df = load_insights(root=tmp_path)
+    assert len(df) == 1
+    assert df.iloc[0]["title"] == "ok row"
