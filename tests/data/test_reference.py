@@ -51,3 +51,10 @@ def test_committed_table_loads_for_baseline_names() -> None:
     shares, sector_map = us_static_reference(["AAPL", "MSFT", "XOM"])
     assert shares.notna().all()
     assert set(sector_map) >= {"AAPL", "MSFT", "XOM"}
+
+
+def test_missing_table_path_returns_empty_not_error(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # absent reference file → honest empty (NaN size / no sectors downstream), never invent shares
+    shares, sector_map = us_static_reference(["AAPL"], path=tmp_path / "does_not_exist.csv")
+    assert shares.empty
+    assert sector_map == {}
