@@ -47,28 +47,6 @@ DATA_FIELDS = ("open", "open_", "high", "low", "close", "volume", "vwap", "amoun
 # --------------------------------------------------------------------- operators
 # Paper vocabulary (Appendix E / the "Effective Alpha Repository" figure). Capitalized
 # names match the paper; each maps a panel (+ integer window) to a same-shaped panel.
-def _pct(x: Panel, d: int) -> Panel:
-    """Percent change over ``d`` periods: x_t / x_{t-d} - 1 (the paper's ``Pct``)."""
-    return x.pct_change(int(d), fill_method=None)
-
-
-def _skew(x: Panel, d: int) -> Panel:
-    """Rolling sample skewness over the trailing ``d`` window."""
-    return x.rolling(int(d)).skew()
-
-
-def _kurt(x: Panel, d: int) -> Panel:
-    return x.rolling(int(d)).kurt()
-
-
-def _zscore(x: Panel, d: int) -> Panel:
-    """Rolling z-score: (x - Ma(x,d)) / Std(x,d), trailing window only."""
-    d = int(d)
-    mean = x.rolling(d).mean()
-    std = x.rolling(d).std()
-    return (x - mean) / std.replace(0.0, np.nan)
-
-
 def _rank(x: Panel, *_: Any) -> Panel:
     """Cross-sectional percentile rank within each date (paper's ``Rank``)."""
     return ops.rank(x)
@@ -94,15 +72,15 @@ OPERATORS: dict[str, Callable[..., Panel]] = {
     "Min": lambda x, d: ops.ts_min(x, int(d)),
     "Max": lambda x, d: ops.ts_max(x, int(d)),
     "Prod": lambda x, d: ops.product(x, int(d)),
-    "Skew": _skew,
-    "Kurt": _kurt,
-    "Zscore": _zscore,
+    "Skew": lambda x, d: ops.skew(x, int(d)),
+    "Kurt": lambda x, d: ops.kurt(x, int(d)),
+    "Zscore": lambda x, d: ops.ts_zscore(x, int(d)),
     "TsRank": lambda x, d: ops.ts_rank(x, int(d)),
     "ArgMax": lambda x, d: ops.ts_argmax(x, int(d)),
     "ArgMin": lambda x, d: ops.ts_argmin(x, int(d)),
     "Delay": lambda x, d: ops.delay(x, int(d)),
     "Diff": lambda x, d: ops.delta(x, int(d)),
-    "Pct": _pct,
+    "Pct": lambda x, d: ops.pct(x, int(d)),
     "DecayLinear": lambda x, d: ops.decay_linear(x, int(d)),
     # binary time-series
     "Corr": _corr,

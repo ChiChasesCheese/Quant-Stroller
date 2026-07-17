@@ -39,10 +39,10 @@ from quant.alpha.jungle import (
     frequent_subtrees,
     mine,
 )
+from quant.alpha.jungle.persist import save_zoo
 from quant.alpha.jungle.score import score_alpha
 from quant.core.market_structure import MarketStructure
-from quant.experiment.harness import run_experiment
-from quant.experiment.vault_gate import panel_signal
+from quant.experiment.vault_gate import gate_vault_factor
 
 LEDGER = Path(__file__).resolve().parent / "ledger"
 HOLDING = 21
@@ -128,37 +128,44 @@ def main() -> None:
         )
 
     # ------------------------------------------------------------------ the gate
-    # n_trials is the WHOLE search, not the survivors. A miner manufactures multiple-testing
-    # bias; DSR is what charges for it. This is the accounting the paper never does.
-    n_trials = args.iterations
+    # THE SEAM: persist the zoo to the vault with n_candidates = the WHOLE search count,
+    # then gate through gate_vault_factor, which reads that bill back as the DSR's n_trials.
+    # The honesty is structural — nobody re-types --iterations into the gate. (Our first run
+    # passed n_trials by hand; it was honest only because the hand typed correctly.)
     long_short = args.market != "cn"  # A-shares: no single-stock short
     construct = (
         MarketStructure.from_market("cn.stock").as_construct() if args.market == "cn" else None
     )
     tag = f"{args.proposer}{'_nofsa' if args.no_fsa else ''}"
-    print(
-        f"\ngating the top {args.gate_top} through run_experiment "
-        f"(n_trials={n_trials} — the whole search pays):"
+    factor_ids = save_zoo(
+        zoo,
+        panels,
+        fwd,
+        n_candidates=args.iterations,
+        universe=args.universe if args.market == "cn" else "us_largecap",
+        prefix=f"ajmine_{tag}",
     )
+    print(f"\n[vault] {len(factor_ids)} factors persisted (extra.n_candidates={args.iterations})")
+    print(f"gating the top {args.gate_top} via gate_vault_factor (n_trials read FROM the vault):")
     print(f"{'alpha':>5} {'verdict':8s} {'sharpe':>7s} {'rankIC':>8s}  formula")
     print("-" * 100)
 
     results = []
-    for i, entry in enumerate(zoo.top(args.gate_top)):
-        factor = evaluate(entry.formula, panels)
-        ic = float(factor.rank(axis=1).corrwith(fwd.rank(axis=1), axis=1).mean())
-        # Rank-IC sign is the direction to trade: the miner scores |IC| because a model can
-        # learn the sign, but a directional book must pick one. Long the high scores when IC
-        # is positive, invert when it is not.
-        signed = factor if ic >= 0 else -factor
-        res = run_experiment(
-            panel_signal(signed, frac=0.2, long_short=long_short),
+    for i, fid in enumerate(factor_ids[: args.gate_top]):
+        from quant import vault
+
+        _, meta = vault.load_factor(fid)
+        ic = float(meta.metrics["rank_ic"])
+        res = gate_vault_factor(
+            fid,
             {"close": close},
-            family=f"ajmine_{tag}",
+            ledger_root=LEDGER,
             lookback=HOLDING,
             holding=HOLDING,
-            n_trials=n_trials,
-            ledger_root=LEDGER,
+            long_short=long_short,
+            # signed rank-IC from the artifact picks the trade direction: negative IC means
+            # long the LOW scores (gate_vault_factor's ascending=True).
+            ascending=ic < 0,
             market=f"{args.market}.stock",
             construct=construct,
             exp_id=f"ajmine_{tag}_{args.market}_{i}",
@@ -167,21 +174,24 @@ def main() -> None:
         )
         results.append(
             {
-                "formula": entry.formula,
+                "formula": meta.recipe,
+                "factor_id": fid,
                 "verdict": res.verdict,
                 "sharpe": float(res.sharpe),
                 "rank_ic": ic,
-                "effectiveness": entry.effectiveness,
+                "effectiveness": float(meta.metrics["effectiveness"]),
+                "n_trials": int(res.detail.get("n_trials", -1)),
             }
         )
-        print(f"{i:>5} {res.verdict:8s} {res.sharpe:>+7.2f} {ic:>+8.4f}  {entry.formula}")
+        print(f"{i:>5} {res.verdict:8s} {res.sharpe:>+7.2f} {ic:>+8.4f}  {meta.recipe}")
     print("-" * 100)
 
     best = max(results, key=lambda r: r["sharpe"])
     print(
         f"\nbest: {best['verdict']} sharpe={best['sharpe']:+.2f} rankIC={best['rank_ic']:+.4f}\n"
         f"  {best['formula']}\n"
-        f"Verdicts are deflated for all {n_trials} formulas the search evaluated — a REJECT\n"
+        f"Verdicts are deflated for all {args.iterations} formulas the search evaluated\n"
+        "(n_trials read from FactorMeta.extra.n_candidates, not from a flag) — a REJECT\n"
         "here means the edge did not survive paying for its own search."
     )
 

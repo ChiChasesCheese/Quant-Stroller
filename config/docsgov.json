@@ -123,7 +123,12 @@
       "edgar_bulk_pead": "docs/ideas/edgar-bulk-pead.md",
       "finra_short": "docs/ideas/finra-short-data.md",
       "ajmine_mutation": "docs/ideas/alpha-jungle-llm-mcts.md",
-      "ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md"
+      "ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_mutation": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_claude": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_openrouter": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajmine_deepseek": "docs/ideas/alpha-jungle-llm-mcts.md"
     }
   },
   "freshness": {

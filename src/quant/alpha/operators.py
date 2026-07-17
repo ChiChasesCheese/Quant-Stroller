@@ -104,3 +104,30 @@ def decay_linear(x: Panel, d: int) -> Panel:
     w = np.arange(1, d + 1, dtype=float)
     w /= w.sum()
     return x.rolling(d).apply(lambda a: float(np.dot(a, w)), raw=True)
+
+
+def pct(x: Panel, d: int) -> Panel:
+    """Percent change over ``d`` periods: x_t / x_{t-d} - 1 — the multiplicative twin of
+    :func:`delta`. Promoted from the jungle DSL (2026-07-15): a panel primitive with nothing
+    miner-specific about it belongs in the shared substrate."""
+    return x.pct_change(d, fill_method=None)
+
+
+def skew(x: Panel, d: int) -> Panel:
+    """Rolling sample skewness over the trailing ``d`` window (past-only, like all ts ops)."""
+    return x.rolling(d).skew()
+
+
+def kurt(x: Panel, d: int) -> Panel:
+    """Rolling excess kurtosis over the trailing ``d`` window."""
+    return x.rolling(d).kurt()
+
+
+def ts_zscore(x: Panel, d: int) -> Panel:
+    """Rolling TIME-SERIES z-score: (x - Ma(x,d)) / Std(x,d), trailing window only.
+
+    Named ``ts_`` deliberately: ``quant.alpha.features.cs_zscore`` is the cross-sectional
+    (within-date) standardization — a different animal that shares nothing but the word."""
+    mean = x.rolling(d).mean()
+    std = x.rolling(d).std().replace(0.0, np.nan)
+    return (x - mean) / std

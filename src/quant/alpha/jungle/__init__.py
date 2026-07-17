@@ -48,6 +48,7 @@ from quant.alpha.jungle.fsa import (
     violates,
 )
 from quant.alpha.jungle.mcts import MineResult, Node, mine, select_dimension
+from quant.alpha.jungle.persist import formula_factor_id, save_zoo
 from quant.alpha.jungle.proposer import (
     PROVIDERS,
     ClaudeProposer,
@@ -80,9 +81,11 @@ __all__ = [
     "abstract_subtrees",
     "evaluate",
     "forbidden_subtrees",
+    "formula_factor_id",
     "frequent_subtrees",
     "mine",
     "rank_for_diversity",
+    "save_zoo",
     "score_alpha",
     "seed_factor",
     "select_dimension",

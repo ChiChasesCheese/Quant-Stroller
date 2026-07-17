@@ -77,3 +77,63 @@ def test_operators_are_causal(fn) -> None:  # type: ignore[no-untyped-def]
     full = fn(_panel())
     trunc = fn(_panel().iloc[:3])
     pd.testing.assert_frame_equal(full.iloc[:3], trunc, check_freq=False)
+
+
+# ---- primitives promoted from quant.alpha.jungle.dsl (2026-07-15) -------------------
+# operators.py calls itself "the shared substrate under both public factor zoos"; these four
+# lived inside the jungle DSL, which made the substrate incomplete and jungle their only home.
+
+
+def _mk(rows) -> pd.DataFrame:
+    idx = pd.date_range("2021-01-01", periods=len(rows), freq="B", tz="UTC")
+    return pd.DataFrame(rows, index=idx, columns=[f"S{i}" for i in range(len(rows[0]))])
+
+
+def test_pct_is_percent_change_over_the_window() -> None:
+    x = _mk([[10.0, 20.0], [11.0, 18.0], [12.1, 27.0]])
+    out = op.pct(x, 2)
+    assert out.iloc[2, 0] == pytest.approx(0.21)  # 12.1/10 - 1
+    assert out.iloc[2, 1] == pytest.approx(0.35)  # 27/20 - 1
+    assert out.iloc[:2].isna().all().all()
+
+
+def test_pct_is_the_multiplicative_twin_of_delta() -> None:
+    """delta(x,d) = x - x.shift(d); pct is the same idea in return space."""
+    x = _mk([[10.0, 20.0], [11.0, 18.0], [12.1, 27.0]])
+    assert (op.pct(x, 1) - op.delta(x, 1) / x.shift(1)).abs().max().max() < 1e-12
+
+
+def test_skew_matches_pandas_rolling_skew() -> None:
+    rng = np.random.default_rng(0)
+    x = _mk(rng.normal(0, 1, (30, 3)).tolist())
+    pd.testing.assert_frame_equal(op.skew(x, 10), x.rolling(10).skew())
+
+
+def test_kurt_matches_pandas_rolling_kurt() -> None:
+    rng = np.random.default_rng(1)
+    x = _mk(rng.normal(0, 1, (30, 3)).tolist())
+    pd.testing.assert_frame_equal(op.kurt(x, 10), x.rolling(10).kurt())
+
+
+def test_ts_zscore_is_rolling_and_causal() -> None:
+    """TIME-SERIES z-score — a different animal from features.cs_zscore (cross-sectional).
+    Causality: truncating the future must not change the past."""
+    rng = np.random.default_rng(2)
+    x = _mk(rng.normal(0, 1, (40, 3)).tolist())
+    z = op.ts_zscore(x, 10)
+    expected = (x - x.rolling(10).mean()) / x.rolling(10).std().replace(0.0, np.nan)
+    pd.testing.assert_frame_equal(z, expected)
+    pd.testing.assert_frame_equal(op.ts_zscore(x.iloc[:25], 10), z.iloc[:25], check_freq=False)
+
+
+def test_jungle_dsl_delegates_the_promoted_primitives() -> None:
+    """The DSL's OPERATORS dict must be a vocabulary map (paper name -> substrate function),
+    not a second home for the maths."""
+    from quant.alpha.jungle.dsl import OPERATORS
+
+    rng = np.random.default_rng(3)
+    x = _mk(rng.normal(0, 1, (30, 3)).tolist())
+    pd.testing.assert_frame_equal(OPERATORS["Pct"](x, 5), op.pct(x, 5))
+    pd.testing.assert_frame_equal(OPERATORS["Skew"](x, 10), op.skew(x, 10))
+    pd.testing.assert_frame_equal(OPERATORS["Kurt"](x, 10), op.kurt(x, 10))
+    pd.testing.assert_frame_equal(OPERATORS["Zscore"](x, 10), op.ts_zscore(x, 10))
