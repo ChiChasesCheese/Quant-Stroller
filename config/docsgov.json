@@ -128,7 +128,11 @@
       "vault_ajmine_mutation_nofsa": "docs/ideas/alpha-jungle-llm-mcts.md",
       "vault_ajmine_claude": "docs/ideas/alpha-jungle-llm-mcts.md",
       "vault_ajmine_openrouter": "docs/ideas/alpha-jungle-llm-mcts.md",
-      "vault_ajmine_deepseek": "docs/ideas/alpha-jungle-llm-mcts.md"
+      "vault_ajmine_deepseek": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "ajens_zoo": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "ajens_all": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajens_zoo": "docs/ideas/alpha-jungle-llm-mcts.md",
+      "vault_ajens_all": "docs/ideas/alpha-jungle-llm-mcts.md"
     }
   },
   "freshness": {
