@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import Field
@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     # Bars are NOT committed to git (2026-07-11 migration); macro / reference /
     # sentiment stay committed under market_data/.
     quant_data_cache: Path = Field(default_factory=lambda: PROJECT_ROOT / ".baseline_cache")
+
+    # Experiment-tracking sidecar (ADR-0004): ledger parquet stays the write-model SoT;
+    # MLflow / W&B are derived projections only. "null" (default) = no-op; the mlflow/wandb
+    # backends need their optional extras installed (never forced into the main env).
+    tracking_backend: Literal["null", "mlflow", "wandb"] = "null"
 
 
 @lru_cache(maxsize=1)

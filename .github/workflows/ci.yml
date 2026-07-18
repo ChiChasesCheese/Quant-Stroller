@@ -3,6 +3,10 @@ name: CI
 # 按路径瘦身(2026-07-13,票 qs-11b):本 workflow 只管核心质量闸 + advisory。
 # docs/frontend/qlib/warehouse 各自拆到独立 workflow,只在对应路径变更时触发
 # —— 私有仓 Actions 分钟是真钱,docs-only PR 不该付 8 个 job 的钱。
+# 2026-07-18 补齐 qs-11b:此前 docs/frontend/qlib job 的**副本仍留在本文件**,每个
+# src/tests PR 都白跑一遍 mkdocs + npm build + qlib 装环境(billing 主因)。现已删除,
+# 这三面只由 docs.yml / frontend.yml / qlib.yml 按路径触发。main 无分支保护、无 required
+# check,删除不会卡住不碰这些路径的 PR。
 # 本地 pre-commit 钩子(.githooks/)是第一道闸,这里是中立复核。
 
 on:
@@ -159,95 +163,3 @@ jobs:
           elif [ "${{ steps.check.outputs.DOCS_FLAG }}" = "true" ]; then
             gh pr comment "$PR" --body "$BODY"
           fi
-
-  qlib-lab:
-    name: qlib lab (isolated env)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: qlib_lab
-    env:
-      # MLflow 3.x gates the local file store; qlib's default recorder needs it.
-      MLFLOW_ALLOW_FILE_STORE: "true"
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: "3.11"
-          enable-cache: true
-
-      - name: Sync lab dependencies (own lockfile; quant installed editable)
-        run: uv sync --extra dev
-
-      - name: Ruff lint
-        run: uv run ruff check .
-
-      - name: Ruff format check
-        run: uv run ruff format --check .
-
-      - name: Mypy (strict, vendored excluded)
-        run: uv run mypy src
-
-      - name: Pytest (synthetic bundles only, no network)
-        run: uv run pytest -q
-
-  web-frontend:
-    name: web frontend (tests · build · type contract)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: "3.11"
-          enable-cache: true
-
-      - name: Sync backend deps (web extra only — schema dump needs the app import)
-        run: uv sync --extra web
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend deps
-        run: npm ci
-        working-directory: frontend
-
-      - name: Vitest
-        run: npm run test
-        working-directory: frontend
-
-      - name: Build (tsc + vite)
-        run: npm run build
-        working-directory: frontend
-
-      - name: OpenAPI -> TS type contract check (no drift)
-        run: ./scripts/gen_web_types.sh && git diff --exit-code frontend/src/api/schema.d.ts
-
-  docs:
-    name: docs build (strict)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # git-revision-date-localized + rss plugins read full `git log`
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: "3.11"
-          enable-cache: true
-
-      - name: Build docs (strict — zero broken internal links)
-        run: uv run --extra docs mkdocs build --strict
