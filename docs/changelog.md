@@ -14,6 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · crossmodal smoke: ledger family=`crossmodal_jungle`
+
+**变更**
+
+- `gate_vault_factor(family=...)` 可覆盖默认 `vault_<meta.family>`，让 fornax 冒烟
+  (`research/crossmodal_jungle_smoke.py`) 把判决记入 canonical family `crossmodal_jungle`
+  (CONTEXT.md)，而不是 `vault_xmjungle`。
+
 ## 2026-07-18 · session hardening:跨模态 vocab / DecayMonitor / 命名注册([#323](https://github.com/ChiChasesCheese/Quant-Stroller/pull/323))
 
 **修复**

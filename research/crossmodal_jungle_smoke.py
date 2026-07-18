@@ -94,7 +94,12 @@ def main() -> None:
     # every formula the search looked at, read back FROM the vault (nobody re-types the count).
     construct = MarketStructure.from_market("cn.stock").as_construct()
     factor_ids = save_zoo(
-        zoo, bundle, fwd, n_candidates=args.iterations, universe=args.universe, prefix="xmjungle"
+        zoo,
+        bundle,
+        fwd,
+        n_candidates=args.iterations,
+        universe=args.universe,
+        prefix="xmjungle",
     )
     print(f"\n[vault] {len(factor_ids)} factors persisted; gating top {args.gate_top}:")
     print(f"{'verdict':8s} {'sharpe':>7s} {'rankIC':>8s}  formula")
@@ -119,6 +124,8 @@ def main() -> None:
             exp_id=f"xmjungle_{i}",
             use_ledger_trials=False,
             stack="alpha",
+            # Canonical research family (CONTEXT.md) — not vault_xmjungle.
+            family=FAMILY,
         )
         print(f"{res.verdict:8s} {float(res.sharpe):>+7.2f} {ic:>+8.4f}  {meta.recipe}")
         results.append(

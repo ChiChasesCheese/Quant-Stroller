@@ -132,3 +132,24 @@ def test_gate_vault_factor_no_persist(tmp_path: Path) -> None:
         persist_strategy=False,
     )
     assert vault.list_strategies(root=tmp_path / "vault").empty
+
+
+def test_gate_vault_factor_explicit_family_override(tmp_path: Path) -> None:
+    """Canonical research families (e.g. crossmodal_jungle) bypass the vault_ prefix."""
+    close = _close()
+    fid = _save_mom_factor(close, tmp_path / "vault", n_candidates=3)
+    res = gate_vault_factor(
+        fid,
+        {"close": close},
+        vault_root=tmp_path / "vault",
+        ledger_root=tmp_path / "ledger",
+        lookback=20,
+        holding=21,
+        family="crossmodal_jungle",
+        persist_strategy=False,
+    )
+    assert res.verdict in {"PASS", "REJECT"}
+    from quant.experiment.ledger import load_ledger
+
+    led = load_ledger(tmp_path / "ledger")
+    assert led.iloc[0]["family"] == "crossmodal_jungle"
