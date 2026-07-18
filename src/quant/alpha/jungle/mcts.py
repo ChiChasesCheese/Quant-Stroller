@@ -258,6 +258,27 @@ def _proposer_field_vocab(bundle: dict[str, pd.DataFrame]) -> tuple[str, ...]:
     return base + extras
 
 
+def _apply_field_vocab(proposer: Any, vocab: tuple[str, ...]) -> Any:
+    """Widen any proposer's ``_fields`` to include ``vocab``; refresh LLM system prompts.
+
+    Applies to :class:`MutationProposer`, :class:`ClaudeProposer`, and
+    :class:`OpenAICompatProposer` (anything exposing ``_fields``). Callers that need a
+    restricted vocab should pass a proposer without ``_fields`` (custom Protocol impl).
+    """
+    fields = getattr(proposer, "_fields", None)
+    if fields is None:
+        return proposer
+    widened = tuple(dict.fromkeys([*fields, *vocab]))
+    if widened == fields:
+        return proposer
+    proposer._fields = widened
+    if hasattr(proposer, "_system"):
+        from quant.alpha.jungle.proposer import _render_system
+
+        proposer._system = _render_system(widened)
+    return proposer
+
+
 def mine_from_requirements(
     requirements: tuple[str, ...],
     market: str,
@@ -273,9 +294,9 @@ def mine_from_requirements(
     bundle keys (see :func:`quant.alpha.jungle.dsl.evaluate`), so no OHLCV-only ceiling. The
     search machinery is unchanged; only where the bundle comes from is new.
 
-    When ``proposer`` is omitted (or is a default OHLCV :class:`MutationProposer`), the
-    proposer's field vocabulary is widened to the resolved bundle keys so cross-modal axes
-    are actually searchable — not merely present in the panels.
+    When ``proposer`` is omitted, a :class:`MutationProposer` is built on the resolved vocab.
+    When a proposer exposes ``_fields`` (Mutation / Claude / OpenAI-compat), that vocab is
+    widened so cross-modal axes are actually searchable — not merely present in the panels.
 
     ``resolve_bundle`` fails loud (``LookupError``) if any requirement has no provider, so a
     typo'd or unmet data axis never silently degrades into a price-only search. ``fwd`` (the
@@ -289,10 +310,6 @@ def mine_from_requirements(
     proposer = mine_kwargs.get("proposer")
     if proposer is None:
         mine_kwargs["proposer"] = MutationProposer(fields=vocab)
-    elif isinstance(proposer, MutationProposer):
-        # Widen so cross-modal axes in the bundle are actually searchable. Callers that
-        # need a restricted vocab should pass a non-Mutation Proposer.
-        widened = tuple(dict.fromkeys([*proposer._fields, *vocab]))
-        if widened != proposer._fields:
-            proposer._fields = widened
+    else:
+        mine_kwargs["proposer"] = _apply_field_vocab(proposer, vocab)
     return mine(bundle, fwd, **mine_kwargs)

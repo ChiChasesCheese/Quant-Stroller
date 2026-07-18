@@ -87,6 +87,23 @@ def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     assert "pe" in proposer._fields
 
 
+def test_apply_field_vocab_widens_llm_proposer_and_system_prompt() -> None:
+    """Claude/OpenAI proposers must not stay OHLCV-only when the bundle is cross-modal."""
+    from quant.alpha.jungle.mcts import _apply_field_vocab
+
+    class _FakeLLM:
+        def __init__(self) -> None:
+            self._fields = ("close", "volume")
+            self._system = "BASE"
+
+    fake = _FakeLLM()
+    out = _apply_field_vocab(fake, ("close", "pe", "short_interest"))
+    assert out is fake
+    assert "pe" in fake._fields and "short_interest" in fake._fields
+    assert "EXTRA FIELDS" in fake._system
+    assert "pe:" in fake._system
+
+
 def test_crossmodal_formula_evaluates_on_resolved_bundle() -> None:
     """Hermetic DoD slice: a non-price field from the resolved bundle is formula-legal."""
     from quant.alpha.jungle.dsl import evaluate

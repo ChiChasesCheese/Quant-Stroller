@@ -25,9 +25,9 @@ class DataProvider(Protocol):
 
 
 class OHLCVProvider:
-    """The default price provider: wraps the L2 :func:`quant.data.ohlcv_panels` dispatcher
-    (survivorship-free, cleaned, PIT-masked per market). Renames ``open`` -> ``open_`` for
-    the formula namespace."""
+    """The default price provider: wraps the panel-stage :func:`quant.data.ohlcv_panels`
+    dispatcher (survivorship-free, cleaned, PIT-masked per market). Renames ``open`` ->
+    ``open_`` for the formula namespace."""
 
     provides = ("ohlcv",)
 
@@ -181,7 +181,7 @@ class GuidanceProvider:
     def _load(self) -> pd.DataFrame:
         if self._forecast is not None:
             return self._forecast
-        # data layer owns L0 access — never open ~/dataset from the alpha layer.
+        # data tier owns raw access — never open ~/dataset from the alpha tier.
         from quant.data.cn_ashare import cn_fin_forecast
 
         return cn_fin_forecast(self.root)
@@ -371,7 +371,9 @@ class MacroProvider:
             raise ValueError("MacroProvider needs `series`, `dates` and `codes` injected.")
         wide = self._series
         if wide.empty:
-            return {}
+            # Keep declared series_ids present (empty frames) so resolve_bundle consumers
+            # see the macro axis was attempted — never silently drop the requirement's keys.
+            return {str(sid): pd.DataFrame() for sid in wide.columns}
         # each observation becomes visible only on its publication date = obs date + lag (BDays)
         published = wide.copy()
         published.index = pd.DatetimeIndex(published.index) + pd.tseries.offsets.BDay(self.lag_days)
