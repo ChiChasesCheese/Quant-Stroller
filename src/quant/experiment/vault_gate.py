@@ -90,6 +90,7 @@ def gate_vault_factor(
     long_short: bool = True,
     ascending: bool = False,
     n_trials: int | None = None,
+    family: str | None = None,
     persist_strategy: bool = True,
     strategy_id: str | None = None,
     **experiment_kwargs: Any,
@@ -98,14 +99,18 @@ def gate_vault_factor(
 
     ``n_trials`` defaults to the ``n_candidates`` the mining run recorded in the
     factor's meta (the honest multiple-testing count for the Deflated Sharpe);
-    falls back to 1 only when no provenance exists. Extra keyword arguments
-    (``market=``, ``fee_bps=``, ``engine=`` ...) pass straight to ``run_experiment``.
+    falls back to 1 only when no provenance exists. ``family`` defaults to
+    ``vault_<meta.family>`` (catalog join convention); pass an explicit name
+    (e.g. ``crossmodal_jungle``) when the research direction already has a
+    canonical ledger family. Extra keyword arguments (``market=``, ``fee_bps=``,
+    ``engine=`` ...) pass straight to ``run_experiment``.
     """
     panel = vault.load_factor_panel(factor_id, root=vault_root)
     _, meta = vault.load_factor(factor_id, root=vault_root)
     if n_trials is None:
         n_trials = int(meta.extra.get("n_candidates", 1))
-    family = f"vault_{meta.family or meta.name}"
+    if family is None:
+        family = f"vault_{meta.family or meta.name}"
 
     result = run_experiment(
         panel_signal(panel, frac=frac, long_short=long_short, ascending=ascending),
