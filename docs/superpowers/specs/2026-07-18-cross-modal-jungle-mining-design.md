@@ -1,6 +1,7 @@
 # cross-modal alpha mining — let the formula miner reach past OHLCV
 
-_2026-07-18. Status: DESIGN. Parent ticket `qs-srx`; phase tickets `qs-sr1`..`qs-sr6`.
+_2026-07-18. Status: IMPLEMENTED (qs-sr1..sr6 merged; parent `qs-srx` plumbing DoD hermetic;
+live CN fornax smoke remains an ops follow-up). Parent ticket `qs-srx`; phase tickets `qs-sr1`..`qs-sr6`.
 Handoff target: **weak model** (Cursor Auto/Composer) for the fenced phases; two phases
 carry a **frontier checkpoint** (marked ⚑) because they touch PIT / the data contract._
 
@@ -227,12 +228,15 @@ on a hand-built stair-step panel; assert causality (row `d` uses ≤ `d` only).
 
 ## Definition of done (parent qs-srx)
 
-All six phases merged; then a **frontier-run smoke campaign** (not weak-model): one
-`mine_from_requirements(("ohlcv","fundamental"), "cn.stock", …)` run on a real panel, its
-survivors pushed through `run_experiment` with honest `n_trials` = search size, verdict
-recorded in `research/ledger/` under a new family (e.g. `crossmodal_jungle`). The point is not
-a PASS — it is that the miner now *searches the space alpha-zoo's REJECT told us to search*
-(non-price axes, per `done-and-rejected.md`'s "接棒课题"). Narrative → `research/backlog/strategy-research.md`.
+All six phases merged. **Plumbing DoD (hermetic, CI):** `mine_from_requirements` widens
+proposer vocab to bundle keys; `evaluate("Rank(pe)", bundle)` legal on resolved
+`(ohlcv,fundamental)`; panel key `short_interest` (US) ≠ `short_ratio` (CN); clash /
+unmet requirement fail loud. **Live ops DoD (fornax):** one
+`mine_from_requirements(("ohlcv","fundamental"), "cn.stock", …)` on a real panel, survivors
+through `run_experiment` with honest `n_trials` = search size, ledger family
+`crossmodal_jungle`. The point is not a PASS — it is that the miner searches the non-price
+space alpha-zoo's REJECT pointed at. Live smoke is host-bound (fornax raw); tracked outside
+the merged eng phases.
 
 ## Weak-model handoff protocol
 

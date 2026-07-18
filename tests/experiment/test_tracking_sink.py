@@ -31,8 +31,18 @@ def test_default_backend_is_null() -> None:
     assert isinstance(tracking_sink(), NullTrackingSink)
 
 
-def test_tracking_sink_unknown_backend_falls_back_to_null() -> None:
-    assert isinstance(tracking_sink("bogus"), NullTrackingSink)
+def test_tracking_sink_unknown_backend_falls_back_to_null(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from quant.experiment import tracking as tracking_mod
+
+    warned: list[str] = []
+
+    def _capture(msg: str, *args: object, **kwargs: object) -> None:
+        warned.append(msg)
+
+    monkeypatch.setattr(tracking_mod.logger, "warning", _capture)
+    sink = tracking_sink("bogus")
+    assert isinstance(sink, NullTrackingSink)
+    assert any("unknown tracking_backend" in w for w in warned)
 
 
 def test_split_params_metrics() -> None:

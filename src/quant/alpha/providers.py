@@ -304,7 +304,8 @@ class ShortInterestProvider:
     tradeable from its ``publication_date``. :func:`shortdata.pit_align` enforces exactly that
     (NaN before publication, ffill after). ``events`` (``symbol``/``publication_date``/
     ``short_interest``) is injectable for hermetic tests; ``dates`` is the trading-date axis to
-    align onto. Panel key: ``short_int``."""
+    align onto. Panel key: ``short_interest`` (canonical; distinct from CN MarginProvider's
+    ``short_ratio`` = 融券余额占比)."""
 
     provides = ("short",)
 
@@ -330,9 +331,9 @@ class ShortInterestProvider:
                 "(trading-date axis); inject them or build via the shortdata layer upstream."
             )
         if self._events.empty:
-            return {"short_int": pd.DataFrame()}
+            return {"short_interest": pd.DataFrame()}
         panel = pit_align(self._events, self._dates, value_col=self.value_col)
-        return {"short_int": panel}
+        return {"short_interest": panel}
 
 
 class MacroProvider:
@@ -340,11 +341,13 @@ class MacroProvider:
 
     A macro series is one value per date; it is **broadcast** across every ticker on the
     trading grid, so a cross-modal formula uses it as a regime signal — its cross-sectional
-    rank is flat, but an interaction like ``Pct(close, 20) * fed_funds`` is meaningful. PIT:
-    a value observed for date ``d`` is released with a lag, so each observation's visibility is
-    pushed ``lag_days`` business days forward (its publication date) before being forward-filled
-    onto the grid — never visible early. ``series`` (wide ``date x series_id``) and ``dates`` /
-    ``codes`` are injectable; panel keys are the series_ids themselves."""
+    rank is flat, but an interaction like ``Pct(close, 20) * fed_funds`` is meaningful.
+
+    Release lag: each observation dated ``d`` becomes visible only on ``d + lag_days``
+    business days, then ffilled onto the grid — never early. This is a **lag-shifted latest
+    series**, not full vintage/as-released PIT (MacroStore vintages are a separate follow-up
+    when the input itself is revised history). ``series`` (wide ``date x series_id``) and
+    ``dates`` / ``codes`` are injectable; panel keys are the series_ids themselves."""
 
     provides = ("macro",)
 
@@ -395,7 +398,9 @@ def resolve_bundle(
     requirements: tuple[str, ...], market: str, providers: list[DataProvider], **kwargs: object
 ) -> dict[str, pd.DataFrame]:
     """Merge the panels from providers covering every requirement. Raises ``LookupError``
-    if any requirement has no provider (fail loud, never silently drop declared data)."""
+    if any requirement has no provider (fail loud, never silently drop declared data).
+    Raises ``ValueError`` if two providers emit the same panel key (silent overwrite would
+    corrupt cross-modal formulas)."""
     bundle: dict[str, pd.DataFrame] = {}
     for req in requirements:
         provider = next((p for p in providers if req in p.provides), None)
@@ -404,5 +409,12 @@ def resolve_bundle(
                 f"no DataProvider for requirement {req!r} (have: "
                 f"{[k for p in providers for k in p.provides]})"
             )
-        bundle.update(provider.panels(market, **kwargs))
+        panels = provider.panels(market, **kwargs)
+        clash = set(panels) & set(bundle)
+        if clash:
+            raise ValueError(
+                f"DataProvider for {req!r} redefines panel keys already in the bundle: "
+                f"{sorted(clash)}"
+            )
+        bundle.update(panels)
     return bundle

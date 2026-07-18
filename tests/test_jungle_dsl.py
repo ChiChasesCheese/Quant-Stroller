@@ -107,6 +107,14 @@ def test_rejects_statements_and_calls_to_builtins() -> None:
         evaluate("__import__('os')", _panels())
 
 
+def test_rejects_compare_and_ifexp() -> None:
+    """Catch-all: ternary / comparisons are not in the jungle grammar."""
+    with pytest.raises(AlphaJungleError, match="unsupported syntax"):
+        evaluate("close if volume > 0 else volume", _panels())
+    with pytest.raises(AlphaJungleError, match="unsupported syntax"):
+        evaluate("close > volume", _panels())
+
+
 def test_scalar_result_is_rejected() -> None:
     with pytest.raises(AlphaJungleError, match="scalar"):
         evaluate("3 + 4", _panels())

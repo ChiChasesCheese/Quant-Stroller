@@ -67,12 +67,13 @@ class _StubFundamental:
 def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     p = _panels()
     fund = _StubFundamental(pe=p["close"] / 5.0)
+    proposer = MutationProposer(seed=1)
     res = mine_from_requirements(
         ("ohlcv", "fundamental"),
         "us.stock",
         [_StubOHLCV(p), fund],
         _fwd(p),
-        proposer=MutationProposer(seed=1),
+        proposer=proposer,
         iterations=8,
         min_ic_tstat=0.0,
         min_effectiveness=0.0,
@@ -82,6 +83,23 @@ def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     assert res.evaluated + res.failed_proposals == 8
     # the fundamental axis was actually pulled into the bundle, not dropped
     assert fund.called
+    # cross-modal fields must be searchable — not merely present in panels
+    assert "pe" in proposer._fields
+
+
+def test_crossmodal_formula_evaluates_on_resolved_bundle() -> None:
+    """Hermetic DoD slice: a non-price field from the resolved bundle is formula-legal."""
+    from quant.alpha.jungle.dsl import evaluate
+
+    p = _panels(n_days=60, n_names=5)
+    pe = p["close"] / 5.0
+    fund = _StubFundamental(pe=pe)
+    from quant.alpha.providers import resolve_bundle
+
+    bundle = resolve_bundle(("ohlcv", "fundamental"), "us.stock", [_StubOHLCV(p), fund])
+    out = evaluate("Rank(pe)", bundle)
+    assert out.shape == pe.shape
+    assert not out.isna().all().all()
 
 
 def test_unmet_requirement_fails_loud() -> None:

@@ -100,7 +100,7 @@ class WandbTrackingSink:
 
 
 def tracking_sink(backend: str | None = None) -> TrackingSink:
-    """按 ``Settings.tracking_backend``(或显式 ``backend``)构造 sink。未知值退回 Null。"""
+    """按 ``Settings.tracking_backend``(或显式 ``backend``)构造 sink。未知值退回 Null 并 warn。"""
     from quant.config import settings
 
     name = (backend or settings().tracking_backend or "null").lower()
@@ -108,6 +108,12 @@ def tracking_sink(backend: str | None = None) -> TrackingSink:
         return MlflowTrackingSink()
     if name == "wandb":
         return WandbTrackingSink()
+    if name not in {"null", "", "none", "off"}:
+        logger.warning(
+            "unknown tracking_backend={!r}; falling back to NullTrackingSink "
+            "(known: null|mlflow|wandb)",
+            name,
+        )
     return NullTrackingSink()
 
 

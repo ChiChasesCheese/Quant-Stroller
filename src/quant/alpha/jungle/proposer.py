@@ -196,8 +196,20 @@ FIELD_CARDS: dict[str, str] = {
     "mcap": "market cap, daily. Size; small mcap = small-cap premium in retail markets.",
     "turnover": "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal.",
     # short / margin (leverage & short-interest axis)
-    "short_ratio": "ratio, daily (PIT, t-1). Short balance share; high = crowded short / squeeze risk.",
+    "short_ratio": (
+        "ratio, daily (PIT, t-1). CN MarginProvider 融券余额占比; high = crowded short / "
+        "squeeze risk. Distinct from US short_interest."
+    ),
+    "short_interest": (
+        "shares or ratio, FINRA PIT (publication_date). US ShortInterestProvider; high = "
+        "crowded short / squeeze risk. Distinct from CN short_ratio."
+    ),
     "margin_bal": "financing balance level, daily (t-1). Leverage demand; a sentiment gauge.",
+    # macro (broadcast regime axes; keys = series_ids from MacroProvider)
+    "fed_funds": "rate, lag-shifted latest series (not full vintage PIT). Regime / discount rate.",
+    "gdp_yoy": "YoY growth, lag-shifted then broadcast. Growth regime.",
+    "cpi_yoy": "YoY inflation, lag-shifted then broadcast. Inflation regime.",
+    "rate_10y": "10Y yield level, lag-shifted then broadcast. Term / discount regime.",
 }
 
 

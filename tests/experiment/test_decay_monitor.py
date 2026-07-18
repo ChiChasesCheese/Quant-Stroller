@@ -132,6 +132,22 @@ def test_empty_paper_degrades_to_warn() -> None:
     assert rep.detail["decay"] is None
 
 
+def test_thin_live_paper_overlap_warns() -> None:
+    """Disjoint (or too-thin) live/paper calendars must not silently OK reconcile."""
+    paper = _healthy(200)
+    # live sits entirely after paper → inner-join overlap = 0
+    live = _series([0.01] * 30, start="2025-01-01")
+    rep = DefaultDecayMonitor().evaluate(
+        book_id="b6b", paper_returns=paper, live_returns=live, min_overlap=20
+    )
+    assert rep.verdict == "warn"
+    assert "insufficient live/paper overlap" in rep.who_loses
+    assert rep.next_action == "widen live/paper overlap before trusting reconcile"
+    assert rep.blocked_by == ()
+    assert rep.reconcile is not None
+    assert rep.reconcile.n == 0
+
+
 def test_all_three_signals_combine() -> None:
     """live + decision_ts 同时喂:reconcile 与 incubation 字段都填,detail 完整。"""
     paper = _healthy(120)

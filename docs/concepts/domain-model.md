@@ -53,12 +53,15 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 `quant.data.macro`。
 
 **alpha 生产侧**:`AlphaDef`(声明式工件:公式 + 数据需求)← 六路来源(生成器/网络调研/
-基本面/业绩预告/两融/龙虎榜);`DataProvider` 按需求供面板;**测试队列**
-(`quant.experiment.alpha_queue`)数据无关地跑闸。加一条数据轴 = 加一个 provider,
-队列零改动。
+基本面/业绩预告/两融/龙虎榜);`DataProvider` 按需求供面板(`resolve_bundle` 合并为
+**bundle**);**跨模态** jungle(`mine_from_requirements`)在价量之外搜基本面/做空/宏观,
+family=`crossmodal_jungle`。**测试队列**(`quant.experiment.alpha_queue`)数据无关地跑闸。
+加一条数据轴 = 加一个 provider,队列零改动。US 空头面板键是 **`short_interest`**(≠ CN
+`short_ratio`)。
 
 **门禁侧**:`run_experiment` 五闸(数据质量/截断不变性/trade_mode/成本/DSR)→ `ledger`
-(append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。开放工作单元
+(append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。**DecayMonitor**
+把衰减/对账/孵化收成 `DecayReport`;**TrackingSink** 只做 MLflow/W&B sidecar。开放工作单元
 (**ticket**)在 beads 票据库(`bd ready`/`--claim`),与 ledger、backlog 叙事档案三库
 单向指针,见 `CONTEXT.md`「工作流」。**双闸**:研究闸
 (VectorEngine)AND 执行闸(NautilusEngine),`confirmed` = 两者皆真。

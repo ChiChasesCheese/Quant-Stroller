@@ -242,6 +242,22 @@ def mine(
     )
 
 
+def _proposer_field_vocab(bundle: dict[str, pd.DataFrame]) -> tuple[str, ...]:
+    """Field names a proposer may emit for ``bundle`` — OHLCV base plus every non-price key.
+
+    Keeps the historical OHLCV order first (so MutationProposer seeds stay familiar), then
+    appends sorted extras (``pe``, ``short_interest``, ``fed_funds``, …). Without this,
+    :func:`mine_from_requirements` can resolve a cross-modal bundle while the default
+    :class:`MutationProposer` still only mutates OHLCV — a silent OHLCV-only search.
+    """
+    from quant.alpha.jungle.dsl import DATA_FIELDS, with_vwap
+
+    panels = with_vwap(bundle)
+    base = tuple(f for f in DATA_FIELDS if f in panels)
+    extras = tuple(sorted(k for k in panels if k not in DATA_FIELDS and k != "open_"))
+    return base + extras
+
+
 def mine_from_requirements(
     requirements: tuple[str, ...],
     market: str,
@@ -257,10 +273,26 @@ def mine_from_requirements(
     bundle keys (see :func:`quant.alpha.jungle.dsl.evaluate`), so no OHLCV-only ceiling. The
     search machinery is unchanged; only where the bundle comes from is new.
 
+    When ``proposer`` is omitted (or is a default OHLCV :class:`MutationProposer`), the
+    proposer's field vocabulary is widened to the resolved bundle keys so cross-modal axes
+    are actually searchable — not merely present in the panels.
+
     ``resolve_bundle`` fails loud (``LookupError``) if any requirement has no provider, so a
     typo'd or unmet data axis never silently degrades into a price-only search. ``fwd`` (the
     forward returns to score against) and the ``mine`` knobs (``proposer``, ``iterations`` …)
     pass straight through.
     """
+    from quant.alpha.jungle.proposer import MutationProposer
+
     bundle = resolve_bundle(requirements, market, providers)
+    vocab = _proposer_field_vocab(bundle)
+    proposer = mine_kwargs.get("proposer")
+    if proposer is None:
+        mine_kwargs["proposer"] = MutationProposer(fields=vocab)
+    elif isinstance(proposer, MutationProposer):
+        # Widen so cross-modal axes in the bundle are actually searchable. Callers that
+        # need a restricted vocab should pass a non-Mutation Proposer.
+        widened = tuple(dict.fromkeys([*proposer._fields, *vocab]))
+        if widened != proposer._fields:
+            proposer._fields = widened
     return mine(bundle, fwd, **mine_kwargs)

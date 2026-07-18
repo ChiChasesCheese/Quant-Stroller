@@ -78,6 +78,7 @@ class DecayMonitor(Protocol):
         decision_ts: pd.Timestamp | None = None,
         periods_per_year: int = 252,
         min_ratio: float = 0.5,
+        min_overlap: int = 20,
         incubation_min_days: int = 90,
         incubation_min_sharpe: float = 0.0,
     ) -> DecayReport: ...
@@ -104,6 +105,7 @@ class DefaultDecayMonitor:
         decision_ts: pd.Timestamp | None = None,
         periods_per_year: int = 252,
         min_ratio: float = 0.5,
+        min_overlap: int = 20,
         incubation_min_days: int = 90,
         incubation_min_sharpe: float = 0.0,
     ) -> DecayReport:
@@ -148,7 +150,11 @@ class DefaultDecayMonitor:
             )
 
         verdict, who_loses, blocked_by, next_action = _aggregate(
-            decay=decay, rec=rec, incub=incub, min_ratio=min_ratio
+            decay=decay,
+            rec=rec,
+            incub=incub,
+            min_ratio=min_ratio,
+            min_overlap=min_overlap,
         )
 
         detail: dict[str, Any] = {"decay": decay}
@@ -186,6 +192,7 @@ def _aggregate(
     rec: ReconcileResult | None,
     incub: IncubationVerdict | None,
     min_ratio: float,
+    min_overlap: int = 20,
 ) -> tuple[Verdict, str, tuple[str, ...], str]:
     """把三路子信号合成 ok/warn/fail + 人类可读文案。本模块唯一的策略层。"""
     blocked_by: list[str] = []
@@ -198,7 +205,14 @@ def _aggregate(
             f"→{float(decay['second_half_sharpe']):.2f} (<{min_ratio:g}x)"  # type: ignore[arg-type]
         )
 
-    if rec is not None and rec.paper_sharpe > 0 and rec.live_sharpe < min_ratio * rec.paper_sharpe:
+    thin_overlap = False
+    if rec is not None and rec.n < min_overlap:
+        # n=0 (or thin) must not silently read as OK — evidence is insufficient.
+        thin_overlap = True
+        reasons.append(f"insufficient live/paper overlap: {rec.n} (< {min_overlap})")
+    elif (
+        rec is not None and rec.paper_sharpe > 0 and rec.live_sharpe < min_ratio * rec.paper_sharpe
+    ):
         blocked_by.append("live_decay")
         reasons.append(
             f"live Sharpe {rec.live_sharpe:.2f} < {min_ratio:g}x paper {rec.paper_sharpe:.2f}"
@@ -215,7 +229,7 @@ def _aggregate(
 
     if blocked_by:
         verdict: Verdict = "fail"
-    elif incubating:
+    elif incubating or thin_overlap:
         verdict = "warn"
     else:
         verdict = "ok"
@@ -226,6 +240,8 @@ def _aggregate(
         next_action = "archive REJECT — incubation failed"
     elif incubating:
         next_action = "keep incubating"
+    elif thin_overlap:
+        next_action = "widen live/paper overlap before trusting reconcile"
     else:
         next_action = "OK — continue track"
 
