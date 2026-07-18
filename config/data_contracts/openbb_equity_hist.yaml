@@ -1,0 +1,34 @@
+# OpenBB equity historical OHLCV — probe / reconcile axis (NOT us.stock SoT).
+# provider + obb_route live in notes until Contract schema gains optional fields.
+# Promote only after scripts/openbb_archive materializes raw/openbb/<provider>/equity_hist/.
+
+id: openbb.equity_hist
+source: openbb
+stage: raw
+path: openbb/{provider}/equity_hist/{symbol}.parquet
+grain: symbol x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '1980-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: null  # not yet a production feed; null until archive SLA exists
+adjustment: provider-dependent (yfinance/fmp/polygon differ; never assume EODHD adjusted)
+timezone: UTC
+pit: false
+legality:
+  min_rows: 20
+provenance: >
+  OpenBB route equity.price.historical; typical providers yfinance|fmp|polygon|tiingo.
+  Adapter maps to DataSource bars [ts,ohlcv] UTC. Default market source remains raw/eodhd.
+owner: data-platform
+notes: >
+  MISUSE: swapping us.stock default bars to OpenBB; comparing print prices across
+  providers without split-adjust; treating this as PIT universe. Use for cross-source
+  reconcile probes and long-tail listings only until an archive SLA is set.

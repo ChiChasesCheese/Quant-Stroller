@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · docs: OpenBB × data warehouse 集成设计 + 深度页 + 契约骨架
+
+**新增**
+
+- 设计 spec:`docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`
+  (Hybrid facade:MCP 侦察 + 可选 `[openbb]` extra + `raw/openbb/<provider>/` 晋升物化;
+  存量 EODHD/jqdata/ccxt/EDGAR 不迁移)。
+- 中文深度页:`docs/deep/openbb-integration.md`(模态×市场、接口、pipeline、API key URL)。
+- 数据契约骨架:`openbb.facade` / `openbb.equity_hist` / `openbb.macro_fred`。
+- beads epic + 实现子票(见票据看板 / `bd`)。
+
 ## 2026-07-18 · docs: research 报告全量进站 + 研究台中栏可见
 
 **变更**

@@ -1,0 +1,221 @@
+# OpenBB 接入本仓数据仓库
+
+> 一句话:**OpenBB 是采集 facade + 发现面,不是第二套 warehouse。**  
+> 生产 SoT 仍是 fornax `raw/<vendor>/` + 我们的 `bars/panel` 与分模式 typed 家族;  
+> OpenBB 负责「一次接口探 50+ provider」,晋升后的轴才物化进 `raw/openbb/<provider>/`。
+
+设计 SoT(仓库内路径,mkdocs 不编入站):
+`docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`。  
+先验裁定:2026-07-09「新 vendor 默认 `OpenBBSource` 薄 adapter」+「侦察走纯 MCP」。
+
+---
+
+## 1. 为什么要接 / 为什么不能全接
+
+| 要 | 不要 |
+|---|---|
+| 长尾模态发现(固收、多国宏观、ETF、新闻…)边际成本低 | 替换 EODHD/jqdata/ccxt/EDGAR 生产路径 |
+| 第二源对账(FRED vs 自有 macro、Yahoo vs EODHD 探针) | 把 OBBject 直接喂 `run_experiment` 当 panel |
+| 新 vendor 薄 adapter 模板化 | 主依赖树强制安装整包 OpenBB |
+| Agent 经 MCP 侦察 | 信任 FMP/Yahoo「最新财报」为 PIT |
+
+教训对齐:MO spinoff、CN row-pick、Polymarket 无 OpenBB provider——**大一统采集 ≠ 大一统正确性**。
+
+---
+
+## 2. 架构(Hybrid C)
+
+```mermaid
+flowchart TB
+  subgraph discover [发现轨]
+    MCP[openbb-mcp]
+    PROBE[quant openbb probe]
+  end
+  subgraph fetch [采集 facade]
+    OBB[OpenBB providers]
+    SRC[OpenBBSource / typed bridges]
+  end
+  subgraph warehouse [本仓 warehouse]
+    RAW["raw/openbb/provider/..."]
+    BARS[bars / MACRO_COLS / RECORD_COLS]
+    PANEL[ohlcv_panels / pit panels]
+    GATE[audit + reconcile]
+  end
+  MCP --> OBB
+  PROBE --> OBB
+  OBB --> SRC
+  SRC -->|晋升后物化| RAW
+  RAW --> BARS
+  BARS --> GATE
+  GATE --> PANEL
+  PANEL --> EXP[run_experiment / jungle]
+```
+
+- **默认 bars 源不变**:`config/markets/*.yaml` 的 `data.source: raw` 仍只读 fornax。  
+- OpenBB 仅 **opt-in**(`register(..., "openbb", ...)` 或显式构造 `OpenBBSource`)。  
+- 可选 extra:`uv sync --extra openbb`(实现子票落地后)。
+
+---
+
+## 3. 能拿到什么:模态 × 市场
+
+### 3.1 量价
+
+| 轴 | OpenBB 入口(示例) | 市场 | 对本仓价值 |
+|---|---|---|---|
+| 股票/ETF/指数日线 | `obb.equity.price.historical` / `obb.index.price.historical` | US 强;全球视 provider;CN 弱 | 探针/对账;SoT 仍 EODHD |
+| FX | `obb.currency` / equity 路由视版本 | G10/EM 视 provider | 对账;SoT 仍 EODHD FX |
+| Crypto | `obb.crypto` | 主流 CEX 符号 | 对账;perp/funding 仍直连 |
+| 商品 | `obb.commodity` | 弱–中 | 探索 |
+| 日内 | interval 参数 + Polygon/FMP 等 | US 中 | 易腐,要自建归档 |
+
+### 3.2 非量价
+
+| 轴 | OpenBB 入口 | PIT? | 对本仓价值 |
+|---|---|---|---|
+| 宏观 | `obb.economy` + FRED/OECD/IMF/BLS | 发布日需自证;ALFRED vintage 我们已有直连更硬 | **高** — catalog 扩展 + 对账 |
+| 固收 | `obb.fixedincome` | 序列级 | regime / overlay |
+| 基本面报表 | `obb.equity.fundamental.*` | **默认否**(重述/最新值常见) | 探索;生产 PIT=EDGAR |
+| 分析师一致预期 | estimates/targets 类 | 差–中(付费更深) | 默认不买 |
+| 期权 | `obb.derivatives` | 链快照无历史则差 | 探索;生产=自建归档 |
+| 新闻 | `obb.news` | 时间戳可读但历史浅 | 归档优先于回测 |
+| 监管 | `obb.regulators` / SEC / Congress / CFTC | SEC 好;COT 视表 | SEC 已直连;COT 可探 |
+| Fama-French | `obb.famafrench` | 静态表 | 与 Ken French 源重叠 |
+
+详细矩阵与「已有轴 vs 增值」见设计 SoT §3
+(`docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`)。
+
+---
+
+## 4. Data contract
+
+声明文件:
+
+| 契约 id | 作用 |
+|---|---|
+| `openbb.facade` | 元契约:facade 纪律、路径前缀、禁止默认 SoT |
+| `openbb.equity_hist` | 股权史探针轴(schema 由 probe 填实) |
+| `openbb.macro_fred` | FRED 经 OpenBB 的第二源宏序列 |
+
+查看:
+
+```bash
+uv run quant data-contracts --id openbb.facade
+uv run quant data-contracts | rg openbb
+```
+
+晋升新轴 = 复制 `_TEMPLATE.yaml` → 填真实 schema → 归档进 `raw/openbb/<provider>/` →
+`scripts/data_contract_scan.py` 可扫。
+
+---
+
+## 5. 接口要点
+
+```python
+# 将来(子票实现后)——形状已钉死,名称勿平行发明
+from quant.data.openbb import OpenBBSource  # optional extra
+
+src = OpenBBSource(provider="yfinance")
+df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv] UTC
+```
+
+| 组件 | ABC / 契约 |
+|---|---|
+| `OpenBBSource` | `DataSource.fetch_bars` |
+| `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` |
+| `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`;无 filed_date 不得 `pit:true` |
+| `archive_openbb(...)` | 只写 `raw/openbb/<provider>/…` |
+
+未安装 extra → `OpenBBUnavailableError`(响亮失败,对标 `RawUnavailableError`)。
+
+---
+
+## 6. Pipeline 五段
+
+1. **Discover** — MCP 或 `quant openbb probe`(子票)产出覆盖矩阵  
+2. **Fetch** — 指定 provider + 限速  
+3. **Raw** — 物化 `raw/openbb/<provider>/…` + manifest  
+4. **Adapt + Gate** — 映射到 bars/typed + audit/对账  
+5. **Consume** — 仅经 panel/bundle 进研究闸  
+
+存量归档器(`eodhd_archive.py`)不混写 OpenBB。
+
+---
+
+## 7. Setup / API Key(需要你本地配置时看这里)
+
+### 7.1 OpenBB
+
+| | |
+|---|---|
+| GitHub | https://github.com/OpenBB-finance/OpenBB |
+| Docs | https://docs.openbb.co/platform |
+| Credentials 说明 | https://docs.openbb.co/odp/python/settings/user_settings/api_keys |
+| 本地凭证路径 | `~/.openbb_platform/user_settings.json` |
+
+最小 JSON 模板:
+
+```json
+{
+  "credentials": {
+    "fred_api_key": "REPLACE",
+    "fmp_api_key": "REPLACE",
+    "polygon_api_key": "REPLACE",
+    "tiingo_token": "REPLACE"
+  }
+}
+```
+
+### 7.2 建议申请顺序
+
+| 优先级 | Provider | 费用 | 申请 |
+|---|---|---|---|
+| P0 | **FRED** | 免费 | https://fred.stlouisfed.org/docs/api/api_key.html |
+| P1 | **FMP** | 免费档有日配额 | https://site.financialmodelingprep.com/developer/docs |
+| P1 | **Polygon** | 免费档有限 | https://polygon.io/dashboard/signup |
+| P2 | Tiingo | 免费档 | https://www.tiingo.com/account/api/token |
+| P2 | Alpha Vantage | 免费但严限速 | https://www.alphavantage.co/support/#api-key |
+| 按需 | Intrinio / Benzinga / Tradier / TradingEconomics | 付费 | 见设计文档 §7.2 |
+| 零配置 | Yahoo / SEC(需 UA) | 免费 | — |
+
+配完 FRED(+可选 FMP)后告诉实现 agent,即可开「Macro 桥」与「equity probe」子票。  
+**密钥不要进仓库。**
+
+---
+
+## 8. 与正确性层的边界
+
+| 层 | 谁负责 |
+|---|---|
+| HTTP/SDK 调用、字段标准化 | OpenBB |
+| Symbol 映射、UTC bars、raw 物化 | 我们的 thin adapter |
+| PIT 成分、filed_date、spinoff 事件、跨源对账、audit | **永远我们** |
+| 默认研究入口 `ohlcv_panels` | **永远 fornax raw 路径** |
+
+---
+
+## 9. 票据与实现顺序
+
+Epic:**`qs-p45`** OpenBB × data warehouse 集成
+
+| 子票 | 内容 | 优先级 |
+|---|---|---|
+| `qs-p45.1` | `[openbb]` extra + `OpenBBUnavailableError` + client 边界 | P1 |
+| `qs-p45.2` | `OpenBBSource.fetch_bars` + Symbol 映射 + fixture | P1 |
+| `qs-p45.4` | Macro 桥(FRED) + catalog 对账 | P1 |
+| `qs-p45.3` | `openbb_archive` + `raw/openbb` + manifest | P2 |
+| `qs-p45.5` | Fundamental 桥(显式 non-PIT) | P2 |
+| `qs-p45.6` | CLI `quant openbb probe` | P2 |
+| `qs-p45.7` | MCP 侦察接线文档 | P3 |
+
+文档与契约骨架本轮已交付;代码按子票 TDD,禁止一口气把 OpenBB 接成默认源。
+
+---
+
+## 10. 延伸阅读
+
+- [数据管线 raw→bars→panel](data-pipeline.md)  
+- [数据治理:契约](data-governance.md)  
+- [数据层与自动化](data-layer-and-automation.md)  
+- [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md)  
+- 数据源 survey(OpenBB 条目):[`research/data_sources_survey.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/data_sources_survey.md)

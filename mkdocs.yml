@@ -87,6 +87,7 @@ nav:
           - 总览: deep/index.md
           - 数据管线 raw→bars→panel: deep/data-pipeline.md
           - 数据治理:契约/目录/健康: deep/data-governance.md
+          - OpenBB 接入数据仓库: deep/openbb-integration.md
           - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
           - 策略风格的光谱: deep/strategy-styles.md
           - 从想法到信号: deep/signal-engineering.md
