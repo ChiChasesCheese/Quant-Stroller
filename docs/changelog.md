@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · session hardening:跨模态 vocab / DecayMonitor / 命名注册
+## 2026-07-18 · session hardening:跨模态 vocab / DecayMonitor / 命名注册([#323](https://github.com/ChiChasesCheese/Quant-Stroller/pull/323))
 
 **修复**
 
