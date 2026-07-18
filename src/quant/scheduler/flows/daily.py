@@ -28,6 +28,15 @@ from quant.data.ingest import ingest
 from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.execution.risk import RiskManager
+from quant.experiment.decay_monitor import (
+    DEFAULT_DECAY_ALERT_PATH,
+    BookDecayInput,
+    DecayMonitor,
+    DecaySink,
+    DefaultDecayMonitor,
+    NullDecaySink,
+    file_decay_sink,
+)
 from quant.notify import (
     ConsoleSink,
     FileSink,
@@ -185,6 +194,58 @@ def default_eodhd_yahoo_fetcher(
     return _fetch
 
 
+def evaluate_promoted_decay(
+    inputs: list[BookDecayInput],
+    *,
+    monitor: DecayMonitor | None = None,
+    sink: DecaySink | None = None,
+) -> RoutineResult:
+    """Run :class:`DecayMonitor` over promoted books, emit each report to the decay sink.
+
+    Each :class:`~quant.experiment.decay_monitor.DecayReport` lands in ``decay_alerts.jsonl``
+    (via ``sink``); the returned :class:`RoutineResult` is a one-line summary that joins the
+    unified ``routine_alerts`` stream (``ok=False`` when any book's verdict is ``fail`` — a
+    decaying promoted book is visible within the next daily cycle, like a dead routine).
+    Callers feed the return streams (no ``DataSource`` pull here); a ledger-backed default
+    provider is a follow-up.
+    """
+    if not inputs:
+        return RoutineResult(
+            name="promoted-decay",
+            ok=False,
+            n_output=0,
+            detail="zero promoted books to monitor",
+        )
+    mon = monitor or DefaultDecayMonitor()
+    dsink = sink or NullDecaySink()
+    verdicts = {"ok": 0, "warn": 0, "fail": 0}
+    fails: list[str] = []
+    for inp in inputs:
+        rep = mon.evaluate(
+            book_id=inp.book_id,
+            paper_returns=inp.paper_returns,
+            live_returns=inp.live_returns,
+            decision_ts=inp.decision_ts,
+        )
+        dsink.emit(rep)
+        verdicts[rep.verdict] += 1
+        if rep.verdict == "fail":
+            fails.append(f"{inp.book_id}: {rep.who_loses}")
+    n = len(inputs)
+    detail = (
+        "; ".join(fails)
+        if fails
+        else f"{n} books ok/warn (ok={verdicts['ok']} warn={verdicts['warn']})"
+    )
+    return RoutineResult(
+        name="promoted-decay",
+        ok=not fails,
+        n_output=n,
+        detail=detail,
+        data={"verdicts": verdicts, "fails": fails},
+    )
+
+
 def publish_routine_alerts(
     results: list[RoutineResult],
     *,
@@ -301,6 +362,15 @@ def run_cross_source_reconcile(
     )
 
 
+@task
+def run_promoted_decay(
+    inputs: list[BookDecayInput],
+    *,
+    alert_path: str | Path = DEFAULT_DECAY_ALERT_PATH,
+) -> RoutineResult:
+    return evaluate_promoted_decay(inputs, sink=file_decay_sink(alert_path))
+
+
 @flow(name="daily-signal")
 def daily_flow(
     symbols: list[str],
@@ -309,8 +379,15 @@ def daily_flow(
     alert_path: str | Path = DEFAULT_ALERT_PATH,
     webhook_url: str | None = None,
     run_patrol: bool = True,
+    decay_inputs: list[BookDecayInput] | None = None,
+    decay_alert_path: str | Path = DEFAULT_DECAY_ALERT_PATH,
 ) -> list[RoutineResult]:
-    """Trading path + optional patrol; always publishes routine results when patrol on."""
+    """Trading path + optional patrol; always publishes routine results when patrol on.
+
+    When ``decay_inputs`` is supplied (promoted books + their paper/live streams), the
+    ``promoted-decay`` patrol runs alongside ``data-health``: each book's DecayReport is
+    appended to ``decay_alert_path`` and a summary joins the routine alert stream.
+    """
     parsed = fetch(symbols)
     signals = generate_signals(parsed)
     logger.info("Signals: {}", signals)
@@ -330,6 +407,8 @@ def daily_flow(
     if run_patrol:
         results.append(run_data_health(symbols))
         results.append(run_cross_source_reconcile(symbols))
+        if decay_inputs:
+            results.append(run_promoted_decay(decay_inputs, alert_path=decay_alert_path))
     publish_routine_alerts(results, alert_path=alert_path, webhook_url=webhook_url)
     return results
 

@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · DecayMonitor + TrackingSink sidecar + daily decay patrol([#314](https://github.com/ChiChasesCheese/Quant-Stroller/pull/314))
+
+**新增**
+
+- **DecayMonitor 深模块**:`quant.experiment.decay_monitor.DecayMonitor.evaluate → DecayReport`
+  ——把散落的 alpha-decay / live-vs-paper 证据(`capacity.sharpe_decay` / `reconcile` /
+  `incubation_gate`)收成一个 book-健康出口(**零新数学**),promote / patrol / notify 共享
+  同一 `ok/warn/fail` 判决。alert sink 复用 `quant.notify` 缝(`FileDecaySink` =
+  `NotifyDecaySink(NotificationManager([FileSink]))`),`decay_alerts.jsonl` 与
+  `routine_alerts.jsonl` 同形。设计见
+  `docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`。
+- **TrackingSink sidecar(ADR-0004)**:`quant.experiment.tracking` 提供 `TrackingSink`
+  Protocol + `NullTrackingSink`(默认)+ 懒导入 MLflow/W&B 薄适配;`Settings.tracking_backend
+  ∈ {null,mlflow,wandb}`。在 `ledger.record` 成功后 fire-once,失败吞掉并 log —— ledger
+  parquet 仍是 SoT,dead sidecar 绝不阻断研究闸。
+- **daily patrol 增 `promoted-decay` 任务**:`quant.scheduler.flows.daily.evaluate_promoted_decay`
+  (注入式 `BookDecayInput` provider),每本 book 的 `DecayReport` 落 `decay_alerts.jsonl`。
+
 ## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
 
 **变更**

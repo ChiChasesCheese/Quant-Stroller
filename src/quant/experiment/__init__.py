@@ -37,6 +37,17 @@ from quant.experiment.capacity import (
     rolling_sharpe,
     sharpe_decay,
 )
+from quant.experiment.decay_monitor import (
+    BookDecayInput,
+    DecayMonitor,
+    DecayReport,
+    DecaySink,
+    DefaultDecayMonitor,
+    NotifyDecaySink,
+    NullDecaySink,
+    decay_notification,
+    file_decay_sink,
+)
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import family_history, load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
@@ -70,16 +81,35 @@ from quant.experiment.stats import (
     probabilistic_sharpe_ratio,
     sharpe_annualization_factor,
 )
+from quant.experiment.tracking import (
+    MlflowTrackingSink,
+    NullTrackingSink,
+    TrackingSink,
+    WandbTrackingSink,
+    emit_tracking,
+    tracking_sink,
+)
 
 __all__ = [
+    "BookDecayInput",
     "BookResult",
     "Candidate",
     "CombinatorialSplit",
+    "DecayMonitor",
+    "DecayReport",
+    "DecaySink",
+    "DefaultDecayMonitor",
     "GateOutcome",
     "HaircutResult",
     "HonestyReport",
+    "MlflowTrackingSink",
+    "NotifyDecaySink",
+    "NullDecaySink",
+    "NullTrackingSink",
     "PromotionResult",
     "ReconcileResult",
+    "TrackingSink",
+    "WandbTrackingSink",
     "annual_turnover",
     "best",
     "book_diversification_gate",
@@ -88,9 +118,12 @@ __all__ = [
     "combinatorial_purged_split",
     "confirmed",
     "decay_gate",
+    "decay_notification",
     "deployability_metrics",
+    "emit_tracking",
     "expected_max_sharpe",
     "family_history",
+    "file_decay_sink",
     "gate_book",
     "haircut_sharpe",
     "honesty_report",
@@ -114,4 +147,5 @@ __all__ = [
     "sharpe_decay",
     "sweep",
     "sweep_and_pbo",
+    "tracking_sink",
 ]

@@ -19,11 +19,13 @@ import pytest
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
+from quant.experiment.decay_monitor import BookDecayInput, file_decay_sink
 from quant.scheduler.flows.daily import (
     RoutineResult,
     daily_flow,
     evaluate_cross_source_reconcile,
     evaluate_data_health,
+    evaluate_promoted_decay,
     generate_signals,
     place_paper_orders,
     publish_routine_alerts,
@@ -164,6 +166,62 @@ def test_publish_routine_alerts_writes_failures(tmp_path: Path) -> None:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert any(r["level"] == "error" for r in rows)
     assert any(r["title"].startswith("OK — signals") for r in rows)
+
+
+def _decaying_returns(n: int = 200) -> pd.Series:
+    idx = pd.date_range("2024-01-01", periods=n, freq="D")
+    up = [0.020, 0.005, 0.018, 0.007]
+    dn = [-0.015, -0.004, -0.020, -0.006]
+    h = n // 2
+    return pd.Series([up[i % 4] for i in range(h)] + [dn[i % 4] for i in range(n - h)], index=idx)
+
+
+def test_evaluate_promoted_decay_writes_decay_alerts(tmp_path: Path) -> None:
+    path = tmp_path / "decay_alerts.jsonl"
+    result = evaluate_promoted_decay(
+        [BookDecayInput(book_id="bk1", paper_returns=_decaying_returns())],
+        sink=file_decay_sink(path),
+    )
+    assert result.name == "promoted-decay"
+    assert result.n_output == 1
+    assert result.ok is False  # decaying book → fail → routine ok=False
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["kind"] == "decay"
+    assert rows[0]["data"]["verdict"] in {"ok", "warn", "fail"}
+    assert rows[0]["data"]["book_id"] == "bk1"
+
+
+def test_evaluate_promoted_decay_zero_books_is_zero_output() -> None:
+    result = evaluate_promoted_decay([])
+    assert result.ok is False
+    assert result.n_output == 0
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_seeded_patrol_writes_decay_line(tmp_path: Path) -> None:
+    alert = tmp_path / "routine_alerts.jsonl"
+    decay = tmp_path / "decay_alerts.jsonl"
+    health = RoutineResult("data-health", True, 2, "ok")
+    recon = RoutineResult("reconcile-eodhd-yahoo", True, 1, "ok")
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        _patch_store(_bars()),
+        patch("quant.scheduler.flows.daily.run_data_health", return_value=health),
+        patch("quant.scheduler.flows.daily.run_cross_source_reconcile", return_value=recon),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            alert_path=alert,
+            run_patrol=True,
+            decay_inputs=[BookDecayInput(book_id="bk1", paper_returns=_decaying_returns())],
+            decay_alert_path=decay,
+        )
+    assert "promoted-decay" in {r.name for r in out}
+    decay_rows = [json.loads(line) for line in decay.read_text(encoding="utf-8").splitlines()]
+    assert len(decay_rows) == 1
+    assert decay_rows[0]["data"]["verdict"] in {"ok", "warn", "fail"}
 
 
 def test_generate_signals_returns_int_action_per_symbol() -> None:
