@@ -89,9 +89,12 @@ class MutationProposer:
     respects the same constraint the LLM proposer does.
     """
 
-    def __init__(self, seed: int = 0, *, max_tries: int = 60) -> None:
+    def __init__(
+        self, seed: int = 0, *, max_tries: int = 60, fields: tuple[str, ...] = _FIELDS
+    ) -> None:
         self._rng = random.Random(seed)
         self._max_tries = max_tries
+        self._fields = fields
 
     def propose(self, request: RefineRequest) -> str:
         for _ in range(self._max_tries):
@@ -102,7 +105,7 @@ class MutationProposer:
                 continue
             try:  # a mutation must still be a legal formula
                 ALPHA_JUNGLE_SEEDS  # noqa: B018 — keeps the seed vocabulary imported for _seed()
-                _parse_check(candidate)
+                _parse_check(candidate, self._fields)
             except AlphaJungleError:
                 continue
             return candidate
@@ -123,12 +126,12 @@ class MutationProposer:
 
     def _seed(self) -> str:
         op = self._rng.choice(_TS_OPS)
-        field = self._rng.choice(_FIELDS)
+        field = self._rng.choice(self._fields)
         return f"{op}({field}, {self._rng.choice(_WINDOWS)})"
 
     def _fallback(self, forbidden: frozenset[str]) -> str:
         for op in _TS_OPS:
-            for field in _FIELDS:
+            for field in self._fields:
                 for w in _WINDOWS:
                     candidate = f"{op}({field}, {w})"
                     if not violates(candidate, forbidden):
@@ -136,8 +139,11 @@ class MutationProposer:
         return "Ma(close, 5)"
 
 
-def _parse_check(formula: str) -> None:
-    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist."""
+def _parse_check(formula: str, fields: tuple[str, ...] = _FIELDS) -> None:
+    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist
+    for ``fields`` — the field vocabulary this proposer may emit (OHLCV by default; extended
+    when a cross-modal search supplies more axes). Without this, a proposer would reject its
+    own valid cross-modal proposals (``Rank(roe)`` is only legal once ``roe`` is allowed)."""
     import ast
 
     from quant.alpha.jungle.dsl import _validate
@@ -146,7 +152,7 @@ def _parse_check(formula: str) -> None:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as exc:
         raise AlphaJungleError(f"not a valid expression: {exc}") from exc
-    _validate(tree)
+    _validate(tree, frozenset(fields))
 
 
 # ------------------------------------------------------------------- Claude proposer
@@ -172,6 +178,46 @@ RULES:
 4. Prefer structural novelty over re-tuning a window. Swapping 20 for 10 is not a new idea."""
 
 
+# Semantic cards for the non-price fields a cross-modal bundle can carry. Each line tells the
+# model the unit, update cadence, sign convention and economic meaning — the priors a mutation
+# proposer has no way to know but an LLM can use. Keys match the provider panel names
+# (FundamentalProvider / MarginProvider / macro). A field absent from a card still validates;
+# the card just makes the proposal economically literate.
+FIELD_CARDS: dict[str, str] = {
+    # US EDGAR raw fundamentals (level, quarterly step; combine with price for a ratio)
+    "net_income": "USD, quarterly step (PIT). Earnings level; net_income/close ≈ earnings yield (value).",
+    "equity": "USD, quarterly step (PIT). Book value; equity/close ≈ book/price (value).",
+    "revenue": "USD, quarterly step (PIT). Sales; revenue/close ≈ sales/price; Pct(revenue,252)=growth.",
+    "assets": "USD, quarterly step (PIT). Total assets; net_income/assets ≈ ROA (quality).",
+    "roe": "ratio, quarterly step (PIT). Net income / equity — profitability (quality). Higher=better.",
+    # CN jqdata valuation ratios (daily, already price-relative)
+    "pe": "P/E ratio, daily (PIT). Lower=cheaper; -pe or 1/pe is the long-value sign.",
+    "pb": "P/B ratio, daily (PIT). Lower=cheaper (value).",
+    "mcap": "market cap, daily. Size; small mcap = small-cap premium in retail markets.",
+    "turnover": "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal.",
+    # short / margin (leverage & short-interest axis)
+    "short_ratio": "ratio, daily (PIT, t-1). Short balance share; high = crowded short / squeeze risk.",
+    "margin_bal": "financing balance level, daily (t-1). Leverage demand; a sentiment gauge.",
+}
+
+
+def _render_system(fields: tuple[str, ...]) -> str:
+    """Build the proposer system prompt for ``fields``. An OHLCV-only vocabulary returns the
+    base prompt byte-for-byte (so the cache prefix and existing behaviour are unchanged); any
+    extra fields append an EXTRA FIELDS section carrying their semantic cards, so the model
+    proposes cross-modal formulas that are economically motivated rather than random."""
+    extra = [f for f in fields if f not in _FIELDS]
+    if not extra:
+        return _SYSTEM
+    cards = "\n".join(f"  {f}: {FIELD_CARDS.get(f, 'a supplied panel')}" for f in extra)
+    return (
+        _SYSTEM
+        + "\n\nEXTRA FIELDS (cross-modal — slow-moving vs daily price; a formula's edge often "
+        "lives in the INTERACTION, e.g. Rank(net_income / close) or roe * Ma(volume, 20)):\n"
+        + cards
+    )
+
+
 class ClaudeProposer:
     """Propose formulas with Claude — the paper's LLM half, made cheap and safe.
 
@@ -188,6 +234,7 @@ class ClaudeProposer:
         model: str = MODEL,
         effort: str = "medium",
         max_tokens: int = 2000,
+        fields: tuple[str, ...] = _FIELDS,
     ) -> None:
         if client is None:  # pragma: no cover — needs a key, never in tests
             import anthropic
@@ -197,6 +244,10 @@ class ClaudeProposer:
         self._model = model
         self._effort = effort
         self._max_tokens = max_tokens
+        self._fields = fields
+        # Built once per proposer (fields fixed for a search) -> still byte-identical across
+        # calls, so the cache prefix still bills at cache-read rates.
+        self._system = _render_system(fields)
 
     def propose(self, request: RefineRequest) -> str:
         response = self._client.messages.create(
@@ -204,7 +255,7 @@ class ClaudeProposer:
             max_tokens=self._max_tokens,
             # The system prompt never varies -> cache it. Across a 1000-proposal search this
             # is the single biggest cost lever.
-            system=[{"type": "text", "text": _SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            system=[{"type": "text", "text": self._system, "cache_control": {"type": "ephemeral"}}],
             output_config={
                 "effort": self._effort,
                 # Paper eq. 4 then eq. 5, in one call: state the hypothesis, then the formula.
@@ -233,7 +284,7 @@ class ClaudeProposer:
         )
         formula = _extract_formula(response)
         try:
-            _parse_check(formula)
+            _parse_check(formula, self._fields)
         except AlphaJungleError as exc:
             raise ValueError(
                 f"model proposed a formula the DSL refused: {formula!r} — {exc}"
@@ -363,12 +414,15 @@ class OpenAICompatProposer:
         temperature: float = 1.0,
         max_retries: int = 4,
         backoff: float = 2.0,
+        fields: tuple[str, ...] = _FIELDS,
     ) -> None:
         preset = PROVIDERS.get(provider)
         if preset is None:
             raise ValueError(f"unknown provider {provider!r}; known: {sorted(PROVIDERS)}")
         self._model = model or preset.suggested_model
         self._temperature = temperature
+        self._fields = fields
+        self._system = _render_system(fields)
         self._max_retries = max_retries
         self._backoff = backoff
         if client is None:  # pragma: no cover — needs a key/network, never in tests
@@ -400,7 +454,7 @@ class OpenAICompatProposer:
                 return self._client.chat.completions.create(
                     model=self._model,
                     messages=[
-                        {"role": "system", "content": _SYSTEM},
+                        {"role": "system", "content": self._system},
                         {"role": "user", "content": _build_prompt(request)},
                     ],
                     # Unlike Opus 4.8 (where temperature is removed and sending it 400s), the
@@ -423,7 +477,7 @@ class OpenAICompatProposer:
         response = self._call(request)
         formula = _formula_from_json(response.choices[0].message.content or "")
         try:
-            _parse_check(formula)
+            _parse_check(formula, self._fields)
         except AlphaJungleError as exc:
             raise ValueError(
                 f"model proposed a formula the DSL refused: {formula!r} — {exc}"
