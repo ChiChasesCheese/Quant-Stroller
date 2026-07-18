@@ -125,6 +125,12 @@ def test_illegal_stack_is_a_finding(tmp_path: Path) -> None:
     assert "illegal-stack" in _kinds(ledger_root, vault_root)
 
 
+def test_empty_stores_are_findings_not_a_vacuous_pass(tmp_path: Path) -> None:
+    """A renamed/missing ledger or vault root must surface, not silently green the gate."""
+    kinds = _kinds(tmp_path / "no_ledger", tmp_path / "no_vault")
+    assert {"empty-ledger", "empty-vault"} <= kinds
+
+
 _REPO = Path(__file__).resolve().parents[2]
 
 

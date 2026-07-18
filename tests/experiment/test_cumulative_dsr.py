@@ -77,6 +77,62 @@ def test_family_history_counts_registered_aliases_as_one_direction(tmp_path: Pat
     assert prior_short == prior_long == 30
 
 
+def _eff_row(
+    exp_id: str, family: str, n_trials: int, effective: int, *, scope: str | None = None
+) -> dict[str, object]:
+    row = _row(exp_id, family, n_trials, 0.3)
+    row["n_trials_effective"] = effective
+    if scope is not None:
+        row["n_trials_effective_scope"] = scope
+    return row
+
+
+def test_family_history_sums_pre_union_alias_lineages(tmp_path: Path) -> None:
+    """Leniency hole (audit of qs-dgj): lineages that accumulated their charge
+    independently must be SUMMED across an alias pair — a max would forgive the smaller
+    lineage entirely, and one modern row must not discard the other lineage's legacy sum."""
+    # lineage A: modern row, full-charge-at-write = 12 (pre-union, unscoped)
+    record(_eff_row("a", "mvt_mom", 5, 12), root=tmp_path)
+    # lineage B: legacy rows only, local budgets 8 + 12
+    record(_row("b1", "macro_vol_target_momentum", 8, 0.5), root=tmp_path)
+    record(_row("b2", "macro_vol_target_momentum", 12, 0.6), root=tmp_path)
+    prior, _ = family_history(tmp_path, "mvt_mom")
+    assert prior == 32  # 12 (A's lineage max) + 20 (B's legacy sum); NOT max(12, ...)
+
+
+def test_family_history_union_scoped_row_does_not_recount_lineages(tmp_path: Path) -> None:
+    """A family-union row already embeds every lineage at write time; reading it must not
+    re-add the pre-merge charges on top (that would compound each round)."""
+    record(_eff_row("a", "mvt_mom", 5, 12), root=tmp_path)
+    record(_row("b", "macro_vol_target_momentum", 20, 0.5), root=tmp_path)
+    # post-registration run: charged 12 + 20 + its own 5 = 37, written as family-union
+    record(_eff_row("c", "macro_vol_target_momentum", 5, 37, scope="family-union"), root=tmp_path)
+    prior, _ = family_history(tmp_path, "mvt_mom")
+    assert prior == 37  # the union row alone; not 37 + 32
+
+
+def test_scoreboard_cum_trials_sums_pre_union_alias_lineages(tmp_path: Path) -> None:
+    record(_eff_row("a", "mvt_mom", 5, 12), root=tmp_path)
+    record(_row("b", "macro_vol_target_momentum", 20, 0.6), root=tmp_path)
+    sb = scoreboard(load_ledger(tmp_path))
+    row = sb[sb["family"] == "macro_vol_target_momentum"].iloc[0]
+    assert int(row["cum_trials"]) == 32
+
+
+def test_run_experiment_writes_union_scope_and_stays_idempotent(tmp_path: Path) -> None:
+    _run(tmp_path, "r1", 10)
+    led = load_ledger(tmp_path)
+    assert led.loc[led["exp_id"] == "r1", "n_trials_effective_scope"].iloc[0] == "family-union"
+    opt_out = _run(tmp_path, "r2", 5, use_ledger_trials=False)
+    assert _dsr_gate(opt_out).detail["n_trials"] == 5
+    led = load_ledger(tmp_path)
+    assert led.loc[led["exp_id"] == "r2", "n_trials_effective_scope"].iloc[0] == "local"
+    # the union row's charge carries forward; the local row neither becomes the full
+    # family charge nor gets double-added on top of it
+    third = _run(tmp_path, "r3", 5)
+    assert _dsr_gate(third).detail["n_trials"] == 15  # prior max(union 10, local 5) + own 5
+
+
 def test_gate_accepts_realized_dispersion_and_it_binds() -> None:
     rng = np.random.default_rng(0)
     r = pd.Series(rng.standard_normal(500) * 0.01 + 0.001)

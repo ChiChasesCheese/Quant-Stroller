@@ -43,6 +43,8 @@ def check_xref(
     """Return ledger/vault/config cross-reference findings.
 
     Covered invariants:
+    - the ledger and vault stores exist and are non-empty (an empty store makes every
+      other check vacuously green — a renamed root must be a finding, not a pass);
     - vault strategy ``exp_id`` values point at existing ledger rows;
     - vault strategy ``factor_ids`` and book ``strategy_ids`` point at existing vault objects;
     - known family alias pairs are registered when both names appear as ledger families;
@@ -51,6 +53,27 @@ def check_xref(
 
     ledger = load_ledger(ledger_root)
     findings: list[Finding] = []
+
+    if ledger.empty:
+        findings.append(
+            Finding(
+                "empty-ledger",
+                str(ledger_root),
+                f"ledger root {ledger_root} has no rows; ledger-side xref checks are vacuous",
+            )
+        )
+    if (
+        vault.list_strategies(root=vault_root).empty
+        and vault.list_factors(root=vault_root).empty
+        and vault.list_books(root=vault_root).empty
+    ):
+        findings.append(
+            Finding(
+                "empty-vault",
+                str(vault_root),
+                f"vault root {vault_root} has no objects; vault-side xref checks are vacuous",
+            )
+        )
 
     findings.extend(_check_strategy_refs(ledger, vault_root))
     findings.extend(_check_book_refs(vault_root))

@@ -139,6 +139,19 @@ def test_best_surfaces_the_survivor_on_a_strong_edge(tmp_path) -> None:  # type:
     assert winner["verdict"] == "PASS"
 
 
+def test_plateau_gate_skips_all_nan_sharpe_grid() -> None:
+    """Advisory diagnostic must never crash a sweep: all-NaN Sharpe → OK-skip, no idxmax."""
+    frame = pd.DataFrame(
+        [
+            {"fast": 5, "slow": 20, "sharpe": float("nan"), "exp_id": "a"},
+            {"fast": 10, "slow": 30, "sharpe": float("nan"), "exp_id": "b"},
+        ]
+    )
+    gate = _plateau_gate(frame, grid={"fast": [5, 10], "slow": [20, 30]})
+    assert gate.severity is Severity.OK
+    assert np.isnan(gate.detail["plateau_ratio"])
+
+
 def test_plateau_gate_warns_on_synthetic_spike_grid() -> None:
     frame = pd.DataFrame(
         [
