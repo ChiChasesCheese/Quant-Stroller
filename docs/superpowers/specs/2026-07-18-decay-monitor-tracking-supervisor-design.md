@@ -1,8 +1,8 @@
 # DecayMonitor · TrackingSink · Supervisor 编排 —— 架构定稿
 
 - 日期:2026-07-18
-- 状态:**IMPLEMENTED**（`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` + daily patrol 缝
-  已合入;研究台 UI = follow-up `qs-pc6`/`qs-uxg`）
+- 状态:**IMPLEMENTED**（`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` + daily patrol +
+  研究台中栏 `qs-pc6`/`qs-uxg` = `#328` `/reports/desk`）
 - 决策人:用户确认（三栏研究台 / alpha decay monitoring / MLflow·W&B sidecar /
   supervisor–worker 默认 / Claude Protocol 可配置）
 - 约束:ADR-0004（ledger 事件日志 SoT）· ADR-0001–0005 · `CONTEXT.md` 术语 ·
@@ -226,21 +226,19 @@ scout → triage → ticket → implement → review → ledger 回写
 
 ---
 
-## 5. 研究台与 ReportCard（接口预告，本 PR 不实现）
+## 5. 研究台与 ReportCard（已落地 · `#328`）
 
-三栏（产品面）:
+中栏 evidence 已接 API + SPA(`/reports/desk`):
 
-| 栏 | 数据 |
+| 投影 | 入口 |
 |---|---|
-| 左 ready | `bd ready` |
-| 中 evidence | ledger 行 · equity · gates · **DecayReport** · 24h `routine_alerts` |
-| 右 action | 建票 / REJECT 归档 / promote |
+| 24h 健康条 | `GET /api/reports/desk/health` ← `decay_alerts.jsonl` + `routine_alerts.jsonl` |
+| DecayReport | `GET /api/reports/desk/decay?book_id=`（读告警投影,不重跑 monitor） |
+| ReportCard | `GET /api/reports/desk/report-card?family=` ← ledger/scoreboard |
 
-默认只展示研究面；原料 zoo 折叠为 **battery**。
-
-`ReportCard`（ideas 自动摘要）字段:
-`mechanism` · `who_loses` · `n_trials` · `blocked_by` · `next_action`
-——与 `DecayReport` 字段对齐，避免两套叙事。
+`ReportCard` 字段与 `DecayReport` 对齐:
+`mechanism` · `who_loses` · `n_trials` · `blocked_by` · `next_action`。
+左栏 `bd ready` / 右栏 action 仍是产品面预告,未做。
 
 ---
 

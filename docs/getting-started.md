@@ -49,9 +49,11 @@ uv run uvicorn quant.web.app:app --port 8000   # 后端:8000(/api/reports/* + /a
 cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :8000
 ```
 
-React + FastAPI 九个报表页(行情回测与数据健康/因子风险实验室/因子库/Scout 洞见/`research/insights/items/`+legacy 日文件/curated `next_action` 一键建 bd 票/信号集成优化器/研究记分板/宏观层/研究结论/更新日志)
-+ 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在本地基线缓存上。
-`uv run streamlit run src/quant/app/dashboard.py` 仍可用,是迁移前的 legacy 备用界面。
+React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
+/ 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见 / 信号集成优化器 / 研究记分板 /
+宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
+本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
+(上述报表已迁到 Web;新功能只加 Web)。
 
 ## 命令速查
 

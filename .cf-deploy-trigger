@@ -16,3 +16,4 @@
 2026-07-17: 用户要求发布——SIT 签名 Transformer 复现上线:ideas 页(签名/CVaR/因子化注意力讲解+三池全 REJECT 终局)+ changelog + ideas 索引(PR #269)
 
 2026-07-18: 用户要求发布——跨模态 alpha 挖矿(cc+sr)上线:jungle 公式 miner 越过纯量价(bundle-keyed allowlist + mine_from_requirements + US EDGAR/short/macro PIT providers + proposer 语义卡/种子 + 阶梯算子)+ 设计 spec + changelog(PR #311/#317-#322,qs-sr1..sr6)
+2026-07-18b: 用户要求发布——research/*.md 研究报告全量进站(hook 扩容)+ 研究台中栏 Desk/DecayReport/ReportCard(#328)写入 getting-started/capabilities + DecayMonitor spec §5 标已落地 + changelog
