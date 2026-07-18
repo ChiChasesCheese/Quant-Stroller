@@ -160,12 +160,15 @@ def evaluate_cross_source_reconcile(
 def default_eodhd_yahoo_fetcher(
     lookback_days: int = 400,
 ) -> PairFetcher:
-    """Build a network fetcher; returns ``None`` for a symbol when credentials/data missing."""
+    """Build a network fetcher; returns ``None`` for a symbol when credentials/data missing.
+
+    Vendors come from ``quant.data.ingest._SOURCE_BUILDERS`` (data-layer seam) —
+    scheduler must not import ``quant.data.sources.*`` (layer discipline).
+    """
 
     def _fetch(sym_str: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
         from quant.config import settings
-        from quant.data.sources.eodhd_eod_src import EODHDEODSource
-        from quant.data.sources.yahoo_chart_src import YahooChartSource
+        from quant.data.ingest import _SOURCE_BUILDERS
 
         key = (settings().eodhd_api_key or "").strip()
         if not key:
@@ -173,12 +176,10 @@ def default_eodhd_yahoo_fetcher(
         end = datetime.now(tz=UTC)
         start = end - timedelta(days=lookback_days)
         sym = Symbol.parse(sym_str)
-        yahoo = YahooChartSource(adjusted=True).fetch_bars(
-            sym, start=start, end=end, timeframe="1d"
-        )
-        eodhd = EODHDEODSource(api_key=key, adjusted=True).fetch_bars(
-            sym, start=start, end=end, timeframe="1d"
-        )
+        yahoo_src = _SOURCE_BUILDERS["yahoo"]({"adjusted": True})
+        eodhd_src = _SOURCE_BUILDERS["eodhd"]({"adjusted": True})
+        yahoo = yahoo_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
+        eodhd = eodhd_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
         return yahoo, eodhd
 
     return _fetch
