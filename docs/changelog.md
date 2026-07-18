@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板
+## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
 
 **变更**
 
