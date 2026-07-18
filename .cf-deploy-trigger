@@ -14,3 +14,5 @@
 2026-07-14: 用户要求发布——外汇模型审计案例页(合成盘假象:真实主流对抛硬币、edge 全在不可交易合成盘)+ dataviz section 上线(PR #249)2026-07-16b: 用户要求发布——《高维因子择时:收缩纪律与维度×样本律》深度页上线(Nagel 复现+跨市场+维度实验+λ哨兵+全天候壳 Sortino 翻案,PR #255)
 2026-07-16c: 用户要求发布——Cloud Review Loop(`quant.review`)上线:Bugbot/PR 评审回流任意 agent + 新模块结构闸 + getting-started/capabilities/changelog(PR #256)
 2026-07-17: 用户要求发布——SIT 签名 Transformer 复现上线:ideas 页(签名/CVaR/因子化注意力讲解+三池全 REJECT 终局)+ changelog + ideas 索引(PR #269)
+
+2026-07-18: 用户要求发布——跨模态 alpha 挖矿(cc+sr)上线:jungle 公式 miner 越过纯量价(bundle-keyed allowlist + mine_from_requirements + US EDGAR/short/macro PIT providers + proposer 语义卡/种子 + 阶梯算子)+ 设计 spec + changelog(PR #311/#317-#322,qs-sr1..sr6)
