@@ -4,6 +4,23 @@
 > 认领、TDD 开发、过 CI、合并、关票**。全部纪律已固化在 CLAUDE.md「Backlog 票据系统」与
 > 「多 agent 协作纪律」,本页只是操作入口 + 提示词模板。
 
+## 编排拓扑(默认写死)
+
+| 规则 | 说明 |
+|---|---|
+| **supervisor–worker** | 默认;supervisor 认领/派工/验收,worker 只干活 |
+| **peer swarm OFF** | 禁止默认开 agent-teams / 工人互聊协商;`QUANT_AGENT_PEER_SWARM=off` |
+| 一票一 worktree 一 PR | Claude Code:`isolation: worktree` / `claude --worktree`;工人见 `.claude/agents/worker.md` |
+| WIP ≤ 3–5 | 并发 `in_progress` 软上限(`QUANT_AGENT_WIP_MAX=5`);超限只排不 spawn |
+| orchestrator 禁写 main | `.claude/hooks/block-main-checkout-write.sh`(`QUANT_AGENT_ROLE=supervisor`) |
+| 弱模型路由 | eng/docs → Auto/Composer;研究闸 / overlay / 新 family → frontier(`AGENTS.md`) |
+
+阶段流(有阶段就用,不要扁平群聊):
+`scout → triage → ticket → implement → review → ledger 回写`。
+
+配置入口:`.claude/settings.json`;设计:
+`docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`。
+
 ## 单票生命周期(agent 执行的标准回路)
 
 ```bash
@@ -11,7 +28,7 @@ git fetch && gh pr list                    # ① 在飞检查(防撞车)
 bd ready --json                            # ② 挑票:无阻塞、无人认领,P0 在前
 bd show qs-xxx                             # ③ 读 AC + description(叙事见 research-log / ideas)
 bd update qs-xxx --claim                   # ④ 认领(带 lease,session 死亡自动过期)
-# ⑤ EnterWorktree 隔离 → TDD 垂直切片(每个行为先红后绿)
+# ⑤ 隔离 worktree(claude --worktree / worker agent isolation: worktree)→ TDD 垂直切片
 uv run pytest && uv run mypy src && uv run ruff check .   # ⑥ 全绿(docs 票另加 mkdocs strict)
 # ⑦ PR → quant review-sync --pr N(读 Bugbot/人类/CI)→ 修到 open_count=0 → CI 全绿 → squash merge
 bd close qs-xxx --reason "一行结果"        # ⑧ 关票(研究票:数字进 ledger,这里只写摘要)
@@ -27,11 +44,13 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 > PR → CI 绿后 squash 合并 → close + 镜像 + dolt push。研究票(type:research)判决必须
 > 经 run_experiment 过闸、数字落 ledger。
 
-**B. 并行 fan-out**(多票同时;前提=文件域不相交):
+**B. 并行 fan-out**(supervisor 派工;前提=文件域不相交;WIP≤5):
 
-> `bd ready --json` 列出可拿的票,按 module label 分组挑 N 张**文件域不相交**的
-> (先声明每张要碰哪些文件,重叠即剔除),每张一个 background job + 隔离 worktree,
-> 各自走 A 的完整生命周期。全部 PR 合并后汇总报告。
+> 你是 supervisor:`bd ready --json` 列出可拿的票,按 module label 分组挑 N≤5 张
+> **文件域不相交**的(先声明每张文件域,重叠即剔除)。对每张 spawn 一个
+> `worker` agent(`isolation: worktree`),**不要**开 peer swarm / agent-teams。
+> 你自己设 `QUANT_AGENT_ROLE=supervisor`,不要在主 checkout 写代码。工人各自走 A;
+> 你只做验证闸与合并协调。
 
 **C. 常驻循环**(无人值守;本地 Mac 跑,bd 在 PATH):
 

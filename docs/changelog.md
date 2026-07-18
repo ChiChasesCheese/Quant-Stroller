@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · DecayMonitor / TrackingSink / supervisor 架构定稿 + Claude Protocol 配置([#310](https://github.com/ChiChasesCheese/Quant-Stroller/pull/310))
+
+**新增**
+
+- **架构定稿**:`docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`
+  —— `DecayMonitor.evaluate→DecayReport`(alpha decay / live-vs-paper 深模块)、
+  `TrackingSink`(MLflow/W&B sidecar,ADR-0004 不换 SoT)、supervisor–worker 默认 /
+  peer swarm OFF。实现见下条 [#314]。
+- **Claude Protocol 最小配置**:`.claude/settings.json` + `hooks/block-main-checkout-write.sh`
+  + `agents/worker.md`(`isolation: worktree`)+ `.worktreeinclude`;纪律同步进
+  `CLAUDE.md` 与 `docs/guides/agent-ticket-workflow.md`。
+
 ## 2026-07-18 · DecayMonitor + TrackingSink sidecar + daily decay patrol([#314](https://github.com/ChiChasesCheese/Quant-Stroller/pull/314))
 
 **新增**
@@ -69,7 +81,6 @@ advisory),本页只记**能力与基础设施**的演进。
 - **回放风控时钟**:`papertrack._replay` 传 `now=asof`(UTC 归一),风控速率窗跑模拟时间而非墙钟。
 - **xref 空存储不再静默全绿**:`check_xref` 对空 ledger/vault 根发 `empty-ledger`/`empty-vault`
   finding;`search._plateau_gate` 全 NaN Sharpe 网格跳过而非 `idxmax()` 崩 sweep。
-
 ## 2026-07-18 · daily flow 巡检 + 统一 routine 告警([#305](https://github.com/ChiChasesCheese/Quant-Stroller/pull/305), qs-f99)
 
 **新增**

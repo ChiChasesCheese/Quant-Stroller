@@ -136,9 +136,12 @@ low-corr pods/books, not count.
 bd=status/claim; ledger=numbers; research-log/ideas=narrative.
 `research/backlog/*.md` **retired + gitignored** — do not recreate checkbox tickets there.
 
-**Multi-agent:** before coding `git fetch` + `gh pr list` + `bd ready`; before merge grep main for
-same API. TDD vertical slices. Parallel only if file domains disjoint (one worktree each).
-Merge **own** PR only: squash+merge after CI green; docs-only → rebase merge. Never force-push main.
+**Multi-agent:** default topology = **supervisor–worker** (not peer swarm). Before coding
+`git fetch` + `gh pr list` + `bd ready`; one ticket → one worktree → one PR; WIP ≤ 3–5;
+orchestrator/supervisor must not write the primary checkout (see `.claude/settings.json` +
+`.claude/hooks/`). Parallel only if file domains disjoint. Merge **own** PR only:
+squash+merge after CI green; docs-only → rebase merge. Never force-push main.
+Design: `docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`.
 
 **Doc-knowledge rounds** (docs only → main): touch only `docs/` (+ optional
 `research/backlog/tickets.jsonl` mirror) → `uv run --extra docs mkdocs build --strict` →
