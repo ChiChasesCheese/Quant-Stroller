@@ -103,10 +103,22 @@ class AlphaJungleError(ValueError):
 _ALLOWED_BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)
 _ALLOWED_UNARYOPS = (ast.UAdd, ast.USub)
 
+# The default allowlist when no bundle is in hand — the historical OHLCV vocabulary. Used by
+# the proposer's grammar check (:func:`proposer._parse_check`), which validates a formula's
+# *shape* before any bundle exists; :func:`evaluate` overrides it with the real bundle keys.
+_DEFAULT_FIELDS = frozenset(DATA_FIELDS)
 
-def _validate(tree: ast.AST) -> None:
-    """Refuse anything outside {allowlisted Cap(...) calls, DATA_FIELDS, numeric literals,
-    + - * / **, unary +/-}. No attributes, no subscripts, no unknown names, no statements."""
+
+def _validate(tree: ast.AST, allowed_fields: frozenset[str] = _DEFAULT_FIELDS) -> None:
+    """Refuse anything outside {allowlisted Cap(...) calls, ``allowed_fields``, numeric
+    literals, + - * / **, unary +/-}. No attributes, no subscripts, no unknown names, no
+    statements.
+
+    ``allowed_fields`` is the set of data-field names a formula may reference — the keys of
+    the actual bundle it will run against (see :func:`evaluate`), NOT a hardcoded tuple. An
+    OHLCV-only bundle yields exactly the historical ``DATA_FIELDS``; a cross-modal bundle
+    additionally admits its fundamental / short / macro panels by name. A field absent from
+    the bundle still fails loud here, so a formula can never read data we did not supply."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in OPERATORS:
@@ -115,7 +127,7 @@ def _validate(tree: ast.AST) -> None:
             if node.keywords:
                 raise AlphaJungleError("keyword arguments are not allowed in formulas")
         elif isinstance(node, ast.Name):
-            if node.id not in DATA_FIELDS and node.id not in OPERATORS:
+            if node.id not in allowed_fields and node.id not in OPERATORS:
                 raise AlphaJungleError(f"unknown name {node.id!r} (not a data field or operator)")
         elif isinstance(node, ast.BinOp):
             if not isinstance(node.op, _ALLOWED_BINOPS):
@@ -156,18 +168,22 @@ def evaluate(formula: str, panels: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Compile and evaluate one Alpha-Jungle formula string against OHLCV(+vwap) panels.
 
     ``panels`` is a ``{field: (dates x tickers) DataFrame}`` bundle; :func:`with_vwap` is
-    applied so ``vwap`` is always available. Returns a same-shaped factor panel where a
-    higher value is the more-bullish name. Raises :class:`AlphaJungleError` on a malformed
-    or non-allowlisted formula, so an LLM-emitted string is validated before it can run."""
+    applied so ``vwap`` is always available. The formula may reference any field the bundle
+    carries — OHLCV, or cross-modal panels (fundamentals / short interest / macro) supplied
+    by a provider — so the allowlist is the bundle's own keys, resolved *before* validation.
+    Returns a same-shaped factor panel where a higher value is the more-bullish name. Raises
+    :class:`AlphaJungleError` on a malformed or non-allowlisted formula, so an LLM-emitted
+    string is validated before it can run."""
     try:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as exc:
         raise AlphaJungleError(f"not a valid expression: {exc}") from exc
-    _validate(tree)
-    code = compile(tree, "<alpha-jungle>", "eval")
 
     resolved = with_vwap(panels)
-    namespace: dict[str, Any] = {k: v for k, v in resolved.items() if k in DATA_FIELDS}
+    _validate(tree, frozenset(resolved))
+    code = compile(tree, "<alpha-jungle>", "eval")
+
+    namespace: dict[str, Any] = dict(resolved)
     namespace.update(OPERATORS)
     namespace["__builtins__"] = {}
     try:

@@ -50,6 +50,16 @@ advisory),本页只记**能力与基础设施**的演进。
   漏删的副本,导致**每个 `src`/`tests` PR 都白跑一遍 mkdocs + npm build + qlib 装环境**
   (Actions 花费主因)。现已删除,这三面只由 `docs.yml` / `frontend.yml` / `qlib.yml` 按
   路径触发,`ci.yml` 只留 `quality`(lint·type·test)+ `advisory`。
+## 2026-07-18 · jungle DSL 动态字段 allowlist:公式挖矿越过纯量价([#317](https://github.com/ChiChasesCheese/Quant-Stroller/pull/317))
+
+**变更**
+
+- `quant.alpha.jungle.dsl` 的字段闸从硬编码 `DATA_FIELDS` 改为参数化:`_validate(tree,
+  allowed_fields=…)` 默认仍是历史 OHLCV 词表(proposer 语法检查逐字不变),`evaluate` 按
+  **实际 bundle 键**校验并构建命名空间 → 公式可引用 provider 供给的非量价面板(基本面/做空/
+  宏观),而 OHLCV-only bundle 行为完全不变。跨模态挖矿 spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311) 的 keystone(`qs-sr1`);
+  设计见 `docs/superpowers/specs/2026-07-18-cross-modal-jungle-mining-design.md`。
 
 ## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
 
