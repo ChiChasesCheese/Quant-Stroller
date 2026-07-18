@@ -59,6 +59,7 @@ from quant.experiment.promotion import (
     promote,
 )
 from quant.experiment.reconcile import ReconcileResult, reconcile
+from quant.experiment.report_card import ReportCard, report_card_from_row
 from quant.experiment.search import best, sweep, sweep_and_pbo
 from quant.experiment.splits import (
     CombinatorialSplit,
@@ -108,6 +109,7 @@ __all__ = [
     "NullTrackingSink",
     "PromotionResult",
     "ReconcileResult",
+    "ReportCard",
     "TrackingSink",
     "WandbTrackingSink",
     "annual_turnover",
@@ -140,6 +142,7 @@ __all__ = [
     "reconcile",
     "reconstruct_cpcv_paths",
     "record",
+    "report_card_from_row",
     "rolling_sharpe",
     "run_experiment",
     "scoreboard",

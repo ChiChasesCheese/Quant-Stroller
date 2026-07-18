@@ -11,6 +11,7 @@ from scalar_fastapi import get_scalar_api_reference
 
 from quant.web.routers import (
     data,
+    desk,
     ensemble,
     factor_catalog,
     insights,
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(macro.router, prefix="/api/reports", tags=["reports"])
     app.include_router(ensemble.router, prefix="/api/reports", tags=["reports"])
     app.include_router(scoreboard.router, prefix="/api/reports", tags=["reports"])
+    app.include_router(desk.router, prefix="/api/reports", tags=["reports"])
     app.include_router(factor_catalog.router, prefix="/api/reports", tags=["reports"])
     app.include_router(insights.router, prefix="/api/reports", tags=["reports"])
     app.include_router(market.router, prefix="/api/reports", tags=["reports"])
