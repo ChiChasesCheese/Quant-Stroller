@@ -14,6 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · curated Scout 洞见一键建票([#296](https://github.com/ChiChasesCheese/Quant-Stroller/pull/296), qs-frb)
+
+**新增**
+
+- **curated insight → `file_ticket`**:`Insight` 增加 `next_action`/`module`/`ticket_id`;
+  `POST /api/reports/insights/ticket` 对 curated+next_action 调用 `file_ticket` 并
+  `attach_ticket`;前端 Scout 洞见卡片展示「下一步」和「建票」按钮,重复点击按已附着 `ticket_id` 幂等。
+
 ## 2026-07-18 · sweep plateau_ratio WARN 诊断
 
 **新增**

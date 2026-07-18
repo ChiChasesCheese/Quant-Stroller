@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
+from quant.scout.insights import Insight, insight_id, load_insights, post_insight, save_insights
 from quant.web.app import create_app
 
 
@@ -25,7 +27,7 @@ def test_insights_endpoint_serves_tiers_and_methodology() -> None:
     # committed research/insights 已有 2026-07-08 首日归档
     assert "2026-07-08" in body["days"]
     cols = body["table"]["columns"]
-    for required in ("date", "tier", "category", "origin", "title"):
+    for required in ("date", "tier", "category", "origin", "title", "next_action", "ticket_id"):
         assert required in cols
 
 
@@ -44,3 +46,101 @@ def test_insights_missing_root_is_safe_200(tmp_path: Path) -> None:
     assert body["days"] == []
     assert body["table"] == {"columns": [], "rows": []}
     assert len(body["categories"]) == 6
+
+
+def test_ticket_endpoint_files_and_attaches_curated_next_action(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import quant.web.routers.insights as ins
+
+    monkeypatch.setattr(ins, "_INSIGHTS_ROOT", tmp_path)
+    calls: list[dict[str, str]] = []
+
+    def fake_file_ticket(module: str, *, title: str, body: str, source: str, date: str) -> str:
+        calls.append(
+            {"module": module, "title": title, "body": body, "source": source, "date": date}
+        )
+        return "qs-frb"
+
+    monkeypatch.setattr(ins, "file_ticket", fake_file_ticket)
+    post_insight(
+        date="2026-07-18",
+        category="data_axis",
+        title="EODHD earnings 数据轴",
+        body="PEAD 卡在 earnings 历史",
+        source="session:pead",
+        next_action="拉一月 All-In-One earnings",
+        module="data",
+        root=tmp_path,
+    )
+    payload = {
+        "date": "2026-07-18",
+        "origin": "curated",
+        "title": "EODHD earnings 数据轴",
+        "source": "session:pead",
+    }
+
+    first = _client().post("/api/reports/insights/ticket", json=payload)
+    second = _client().post("/api/reports/insights/ticket", json=payload)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["insight_id"] == insight_id(payload)
+    assert first.json()["ticket_id"] == "qs-frb"
+    assert second.json()["ticket_id"] == "qs-frb"
+    assert len(calls) == 1
+    assert calls[0]["module"] == "data"
+    assert "下一步: 拉一月 All-In-One earnings" in calls[0]["body"]
+    df = load_insights(root=tmp_path)
+    assert df.iloc[0]["ticket_id"] == "qs-frb"
+
+
+def test_ticket_endpoint_requires_curated_next_action(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import quant.web.routers.insights as ins
+
+    monkeypatch.setattr(ins, "_INSIGHTS_ROOT", tmp_path)
+    missing_next = {
+        "date": "2026-07-18",
+        "origin": "curated",
+        "title": "missing next",
+        "source": "session:x",
+    }
+    post_insight(
+        date=missing_next["date"],
+        category="data_axis",
+        title=missing_next["title"],
+        body="b",
+        source=missing_next["source"],
+        module="data",
+        root=tmp_path,
+    )
+    auto = Insight(
+        date="2026-07-18",
+        category="data_axis",
+        tier=1,
+        title="auto row",
+        body="b",
+        source="https://x",
+        origin="auto:arxiv",
+        next_action="should not file",
+        module="data",
+    )
+    save_insights([auto], root=tmp_path)
+
+    missing_resp = _client().post("/api/reports/insights/ticket", json=missing_next)
+    auto_resp = _client().post(
+        "/api/reports/insights/ticket",
+        json={
+            "date": auto.date,
+            "origin": auto.origin,
+            "title": auto.title,
+            "source": auto.source,
+        },
+    )
+
+    assert missing_resp.status_code == 400
+    assert missing_resp.json()["detail"] == "curated insight is missing next_action"
+    assert auto_resp.status_code == 400
+    assert auto_resp.json()["detail"] == "only curated insights can file tickets"

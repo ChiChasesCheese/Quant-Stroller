@@ -100,14 +100,20 @@ quant 查询(topic/stars/pushed 过滤,跳过 awesome-list 与 SDK)→ 写 `{"it
 `quant scout-harvest --github-json <file>`。注意:多数 GitHub 仓库是框架/回测器/SDK,
 triage 会正确地 reject 成「工具而非可测 alpha」——GitHub 侦察产出的**票天然稀少**。
 
-## Backlog 落账:票据级来源标注
+## Curated 洞见建票:next_action → beads
 
-`quant.scout.backlog.append_backlog_entry` 是洞见变成待办的唯一入口——蒸馏出
-「这事值得做但现在做不了(缺数据/缺特性)」时,幂等追加一行到对应模块的
-`research/backlog/<module>.md`,固定写进「## Scout 洞见线索」小节。**每一条自动
-追加的正文里都带 `Scout 自动挖掘` 这个标注**,和同一份文件里人工/session 讨论
-临时加的条目在格式上就能区分——不需要先看小节标题、也不需要去查是谁加的,
-条目本身自带来源:
+curated 洞见现在携带 `next_action`、`module`、`ticket_id` 三个字段。agent/人工蒸馏
+时用 `post_insight(..., next_action=..., module=...)` 写入 `research/insights/items/`;
+web「Scout 洞见」页只对 `origin=curated` 且有 `next_action` 的卡片展示「下一步」和
+「建票」按钮。点击后 `POST /api/reports/insights/ticket` 调用
+`quant.scout.backlog.file_ticket`,再用 `attach_ticket(insight_id, ticket_id)` 只回写
+对应 item JSON 的 `ticket_id`,所以重复点击不会重复建票。
+
+`file_ticket` 是洞见变成待办的唯一入口:bd 可用时按标题幂等创建 beads ticket;bd 缺席
+时才降级到 `quant.scout.backlog.append_backlog_entry`。降级通道会幂等追加一行到
+对应模块的 `research/backlog/<module>.md`,固定写进「## Scout 洞见线索」小节。**每一条
+自动追加的正文里都带 `Scout 自动挖掘` 这个标注**,和同一份文件里人工/session 讨论
+临时加的条目在格式上就能区分——不需要先看小节标题、也不需要去查是谁加的,条目本身自带来源:
 
 ```
 - [ ] **市场 yaml schema 校验 + resolved-config 落盘 diff**
