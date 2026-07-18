@@ -17,7 +17,7 @@
 | **条件化门控本身是噪音** | C relief-gated 轮动 | 门控 Sharpe 0.788 vs 无门控 0.789（Δ≈0）——证伪"条件化即前沿" |
 | **alt-data 是情绪计不是 alpha（且方向反）** | D 融资融券流 | rank-IC −0.012 弱反向（杠杆拥挤→跑输），0.98 纯 beta |
 | **"跟机构"是接盘陷阱** | E 龙虎榜 | 机构席位净买强烈预测**下跌**（−2.20），证伪 informed-flow；禁空使反向信号 long-only 亏到 −100% |
-| **weak-lead：有弱 edge 但不够强/稳** | F 业绩预告漂移 | 5f-OOS 0.28、**2×成本 0.126 存活**（7 pod 唯一成本稳健正 Sharpe），但 <1.0、最差 fold −1.25、参数不稳 |
+| **near-miss：真实 specific edge，只卡尾部 fold** | F 业绩预告漂移(+v2) | 二刷 big_surprise 臂 excess-over-EW **1.05**、**2×成本 0.865**、参数稳定——beta 中性化后 edge 不塌；仍 REJECT 因 worst-fold −1.21（2023 specific blow-up）|
 | **信号≈零** | G 股东户数 | 5f-OOS 0.04，残差化 +0.055 增量但不过零 |
 
 **三条可复用的研究教训：**
@@ -30,8 +30,10 @@
    −0.16，不过零。残差化是**验伪工具**（证明不是伪装的动量），不是点石成金。
 3. **A股制度约束（禁单票做空）系统性杀事件/流因子。** B、E 都因禁空只能 long-only，把本该多空对冲
    的机制（剔除卖压、龙虎榜反向）砍成半残或放大成爆仓。**做 A 股事件/流研究前先想清楚做空腿可行性。**
-4. **F（业绩预告漂移）是唯一值得二刷的 lead**：成本稳健的正 Sharpe 很稀有。重试方向：更窄 universe、
-   显式中性化 beta（0.85 相关是主要拖累）、只交易大惊喜分位、诊断 fold-3(2018 前后)的 −1.25 灾难来源。
+4. **F（业绩预告漂移）二刷 payoff——本轮最强信号，near-miss**：beta 中性化消融证明 specific edge 是真的——
+   **big_surprise 臂(只交易|z|≥1.5 大惊喜) excess-over-EW Sharpe 1.05、2×成本 0.865、参数稳定**。仍 REJECT
+   （唯一血栓=worst-fold −1.21 的 2023 specific blow-up 卡'最差 fold≥0'闸）。离可部署只差一个尾部风险层——
+   死亡地图里第一个'边缘活着'的信号。三刷=尾部风险管理(qs-1f9)。
 
 ---
 
@@ -96,8 +98,10 @@
 ## 结论
 
 **0 个新策略进书**——现有唯一 confirmed 的多资产 combo book(~1.0 Sharpe, 2008 抗跌)仍是全书的锚。
-但本轮的真交付物是：**死亡地图 +7 格（含 F 一个 weak-lead）、一套隔离部署的幂等 fleet harness、
-OpenBB 数据源解锁 3 张 ticket、5 个可复用 alt-data adapter/因子**。诚实的「7/7 被拒 + 每格的机制
-+ 编排踩坑的解法」比一个含糊的「有潜力」更有价值——这正是 propshop 研究诚实的样子。
+但本轮的真交付物是：**死亡地图 +7 格 + 1 个 near-miss（F 业绩预告漂移 big_surprise 臂 excess-over-EW
+1.05、成本稳健，只被单 fold 尾部风险卡住——离可部署差一个尾部风险层）、一套隔离部署的幂等 fleet
+harness、OpenBB 数据源解锁 3 张 ticket、6 个可复用 alt-data adapter/因子**。诚实的「8 次 pod-run 全 REJECT
+但把最强信号逼到边缘 + 每格的机制 + 编排踩坑的解法」比一个含糊的「有潜力」更有价值——这正是 propshop
+研究诚实的样子。**下一步最高优先级 = F 三刷（尾部风险层），是死亡地图里唯一边缘活着的信号。**
 
 *全部代码/文档/收据见 PR #331；逐 pod 数字见 `research/pods/BATCH_REPORT.md` + `research/pods/*/results.json`。*

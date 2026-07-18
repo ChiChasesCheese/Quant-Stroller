@@ -292,3 +292,31 @@ span 2005-2026，364253 事件，3555 名，n_trials=6。
 
 *复现：`scripts/pod_fleet.sh all podF_preannounce_drift podG_shareholder_count`（需 fornax）；
 数字收据见 `research/pods/pod{F,G}_*/results.json`（gitignore，跑批生成）。*
+
+---
+
+## 批次 3.5：F-v2 业绩预告漂移二刷（beta 中性化消融，2026-07-18）
+
+F(v1) 判 weak-lead 后做的**聚焦二刷**——5 臂消融检验"剥掉 beta 后预告漂移还剩多少 specific alpha"。
+**结论：二刷 payoff——specific edge 是真的，本轮最强信号，但仍 REJECT（卡 worst-fold）。**
+
+| 臂 | 5f-OOS | excess-over-EW | 2×成本 | 最差 fold |
+| --- | --- | --- | --- | --- |
+| v1_bare | 0.28 | 0.28 | 0.126 | −1.25 |
+| beta_neutral | 0.31 | 0.30 | 0.106 | −1.28 |
+| **big_surprise(\|z\|≥1.5)** | **0.98** | **1.05** | **0.865** | **−1.21** |
+| narrow_universe | 0.18 | 0.10 | 0.03 | −0.88 |
+| beta_neutral_ls(诊断) | 0.38 | — | −0.08 | −1.07 |
+
+**关键发现**：只交易大惊喜（|z|≥1.5）把 headline 从 0.28 拉到 **0.98**、excess-over-EW **1.05**、
+2×成本 **0.865**、参数稳定——**beta 中性化后 edge 不塌，specific 漂移是真的**（不是伪装的 beta）。
+这是全 8 次 pod-run 里唯一接近 (I-1) 阈值且成本大幅稳健的信号。
+
+**为何仍 REJECT**：唯一血栓 = **worst-fold −1.21**（fold-3 = 2022-12~2024-02 的 specific blow-up：
+EW 篮子只跌 −0.73，大惊喜书更差 −1.20，是选股特异回撤不是 beta），卡死"最差 fold ≥ 0"闸。
+
+**升级判定**：F 从 weak-lead 升为 **near-miss（有真实成本稳健 specific edge、只被单 fold 尾部风险卡住）**。
+三刷方向（qs-1f9 已记）：尾部风险管理（对 fold-3 崩盘段 stop/sizing/regime-gate）、或只在惊喜方向被
+后续价格确认后建仓。**这是死亡地图里第一个"边缘活着"的信号——诚实地说，它离可部署只差一个尾部风险层。**
+
+*复现：`scripts/pod_fleet.sh all podF2_preannounce_neutral`；数字见 `research/pods/podF2_preannounce_neutral/results.json`。*
