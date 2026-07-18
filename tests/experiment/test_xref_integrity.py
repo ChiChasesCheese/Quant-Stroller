@@ -123,3 +123,15 @@ def test_illegal_stack_is_a_finding(tmp_path: Path) -> None:
     )
 
     assert "illegal-stack" in _kinds(ledger_root, vault_root)
+
+
+_REPO = Path(__file__).resolve().parents[2]
+
+
+def test_committed_ledger_vault_xref_is_clean() -> None:
+    """Hard gate: committed research/ledger + research/vault stay xref-clean (qs-4ly)."""
+    findings = check_xref(
+        ledger_root=_REPO / "research" / "ledger",
+        vault_root=_REPO / "research" / "vault",
+    )
+    assert findings == [], findings

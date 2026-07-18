@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · 架构闸接入 CI(resolved drift + committed xref)
+
+**新增**
+
+- **CI market resolved `--check` + committed xref smoke(qs-4ly)**:quality job 在
+  docsgov 前跑 `scripts.resolve_market_configs --check`;pytest 对
+  `research/ledger`+`research/vault` 断言 `check_xref` findings 为空,防 alias/栈/悬空
+  引用回归。顺带去掉 LiveEngine 与 market yaml changelog 段之间多余的 `---`。
+
 ## 2026-07-18 · curated Scout 洞见一键建票([#296](https://github.com/ChiChasesCheese/Quant-Stroller/pull/296), qs-frb)
 
 **新增**
@@ -38,8 +47,6 @@ advisory),本页只记**能力与基础设施**的演进。
 - **LiveEngine replay throttle([#295](https://github.com/ChiChasesCheese/Quant-Stroller/pull/295),票 qs-aac)**:
   `LiveEngine.tick(now=...)` 现在透传到 `RiskManager.check(now=...)`,固定时钟 replay 下
   `max_orders_per_window` 判定可复现;`now=None` 保持原墙钟默认行为。
-
----
 
 ## 2026-07-17 · market yaml schema gate + resolved config dumps
 

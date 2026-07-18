@@ -85,6 +85,10 @@ jobs:
       # existing debt grandfathered in config/docsgov.json), and current-state
       # pages must be re-reviewed within their window. Deterministic by design.
       # 双挂:src 改动在这里查(删/改代码破坏 docs 引用),docs 改动在 docs.yml 里查。
+      - name: Market resolved-config drift check
+        # qs-vte / qs-4ly: fail if config/markets/resolved/* lags accessor defaults
+        run: uv run python -m scripts.resolve_market_configs --check
+
       - name: Docs governance gates
         run: uv run python -m quant.docsgov all
 
