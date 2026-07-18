@@ -82,7 +82,7 @@ nav:
       - 风险平价与全天候(桥水): concepts/risk-parity-and-all-weather.md
       - 多策略平台(pod 机制): concepts/citadel-multi-pod-platform.md
       - 一线量化开发者复盘(多因子模型+工程全景): concepts/quant-dev-multifactor-and-infra.md
-      - Scout 洞见管线(视频/抖音源 + backlog 落账): concepts/video-scout-pipeline.md
+      - Scout 洞见管线(视频/抖音源 + beads 落账): concepts/video-scout-pipeline.md
       - 深入理解:
           - 总览: deep/index.md
           - 数据管线 raw→bars→panel: deep/data-pipeline.md

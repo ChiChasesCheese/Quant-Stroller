@@ -42,7 +42,7 @@ def test_infra_only_alpha_files_do_not_flag() -> None:
 
 
 def test_docs_only_change_does_not_flag() -> None:
-    changed = ["docs/deep/factor-catalog.md", "research/BACKLOG.md"]
+    changed = ["docs/deep/factor-catalog.md", "research/backlog/tickets.jsonl"]
     assert classify(changed) is False
 
 

@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 
 from quant.scout import ScoutNetworkError
-from quant.scout.backlog import append_backlog_entry
 from quant.scout.insights import video_digest
 from quant.scout.models import VideoItem, VideoTranscript
 from quant.scout.video import (
@@ -189,96 +188,6 @@ def test_video_digest_classifies_by_title_and_description() -> None:
     # no keyword hit -> formula_space archive tier
     assert insights[1].category == "formula_space"
     assert insights[1].tier == 3
-
-
-# ------------------------------------------------------------------ backlog append
-
-
-def test_append_backlog_entry_creates_section_and_entry(tmp_path: Path) -> None:
-    f = tmp_path / "strategy-research.md"
-    f.write_text("# 策略研究 backlog\n\n既有内容\n")
-    p = append_backlog_entry(
-        "strategy-research",
-        title="盘口失衡日内信号",
-        body="视频提出 XX;缺 1m 深度数据,先挂起",
-        source="https://youtu.be/v1",
-        date="2026-07-10",
-        root=tmp_path,
-    )
-    text = p.read_text()
-    assert "## Scout 洞见线索" in text
-    assert "盘口失衡日内信号" in text
-    assert "https://youtu.be/v1" in text
-    assert text.startswith("# 策略研究 backlog")  # existing content preserved
-    # ticket-level attribution: must read as machine-sourced, not a session/manual entry
-    assert "Scout 自动挖掘" in text
-
-
-def test_append_backlog_entry_idempotent_by_title(tmp_path: Path) -> None:
-    f = tmp_path / "data.md"
-    f.write_text("# data backlog\n")
-    for _ in range(2):
-        append_backlog_entry(
-            "data",
-            title="EODHD options chain 数据轴",
-            body="b",
-            source="s",
-            date="2026-07-10",
-            root=tmp_path,
-        )
-    assert f.read_text().count("EODHD options chain 数据轴") == 1
-
-
-def test_append_backlog_entry_tags_scout_origin_not_session(tmp_path: Path) -> None:
-    """A manually-added session ticket in the same file must stay untagged, so the
-    Scout tag on the new entry is the only thing distinguishing provenance."""
-    f = tmp_path / "risk.md"
-    f.write_text("# risk backlog\n\n- [ ] **人工加的票**(2026-01-01):session 讨论加的,不走 Scout\n")
-    p = append_backlog_entry(
-        "risk",
-        title="危机成本压力档",
-        body="b",
-        source="research/video_scout/layers/execution-layer.md",
-        date="2026-07-10",
-        root=tmp_path,
-    )
-    text = p.read_text()
-    manual_line = next(line for line in text.splitlines() if "人工加的票" in line)
-    scout_line = next(line for line in text.splitlines() if "危机成本压力档" in line)
-    assert "Scout 自动挖掘" not in manual_line
-    assert "Scout 自动挖掘" in scout_line
-
-
-def test_append_backlog_entry_unknown_module_rejected(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="unknown backlog module"):
-        append_backlog_entry(
-            "nonexistent-module", title="t", body="b", source="s", date="d", root=tmp_path
-        )
-
-
-def test_append_backlog_entry_inserts_into_existing_section(tmp_path: Path) -> None:
-    """When ## Scout 洞见线索 already exists, insert under it — do not append a second header."""
-    f = tmp_path / "data.md"
-    f.write_text(
-        "# data backlog\n\n## Scout 洞见线索\n\n- [ ] **旧线索**(Scout 自动挖掘 · 2026-01-01,"
-        "来源 `s`):旧\n\n## 其它\n\n人工段落\n"
-    )
-    append_backlog_entry(
-        "data",
-        title="新线索",
-        body="机制一句话",
-        source="arXiv:1",
-        date="2026-07-17",
-        root=tmp_path,
-    )
-    text = f.read_text()
-    assert text.count("## Scout 洞见线索") == 1
-    # new entry sits under the scout section, before the later ## 其它 block
-    scout_i = text.index("## Scout 洞见线索")
-    new_i = text.index("新线索")
-    other_i = text.index("## 其它")
-    assert scout_i < new_i < other_i
-    assert "人工段落" in text
 
 
 # ------------------------------------------------------------------ yt-dlp transcript channel

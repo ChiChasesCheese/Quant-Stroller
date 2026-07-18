@@ -95,60 +95,41 @@ def test_ticket_endpoint_files_and_attaches_curated_next_action(
     assert df.iloc[0]["ticket_id"] == "qs-frb"
 
 
-def test_ticket_endpoint_marks_md_fallback_and_upgrades_on_retry(
+def test_ticket_endpoint_returns_503_when_bd_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """bd 缺席时 file_ticket 返回 md 路径——不是真票:带 md-fallback: 前缀存/回传
-    (UI 可标注降级),幂等闸放行后续 POST 重试 bd 并升级成真 ticket_id。"""
+    """bd 缺席时硬失败 503——不再写 md 兜底。"""
     import quant.web.routers.insights as ins
+    from quant.scout.backlog import BeadsUnavailableError
 
     monkeypatch.setattr(ins, "_INSIGHTS_ROOT", tmp_path)
-    returns = iter(["research/backlog/data.md", "qs-real1"])
-    calls: list[str] = []
 
-    def fake_file_ticket(module: str, *, title: str, body: str, source: str, date: str) -> str:
-        calls.append(module)
-        return next(returns)
+    def boom(module: str, *, title: str, body: str, source: str, date: str) -> str:
+        raise BeadsUnavailableError("bd is not available")
 
-    monkeypatch.setattr(ins, "file_ticket", fake_file_ticket)
+    monkeypatch.setattr(ins, "file_ticket", boom)
     post_insight(
         date="2026-07-18",
         category="data_axis",
-        title="降级落账再升级",
+        title="无 bd 应 503",
         body="b",
         source="session:fallback",
-        next_action="重试 bd",
+        next_action="装 bd",
         module="data",
         root=tmp_path,
     )
     payload = {
         "date": "2026-07-18",
         "origin": "curated",
-        "title": "降级落账再升级",
+        "title": "无 bd 应 503",
         "source": "session:fallback",
     }
 
     first = _client().post("/api/reports/insights/ticket", json=payload)
 
-    assert first.status_code == 200
-    assert first.json()["ticket_id"] == "md-fallback:research/backlog/data.md"
-    iid = insight_id(payload)
-    df = load_insights(root=tmp_path)
-    assert df.iloc[0]["ticket_id"] == "md-fallback:research/backlog/data.md"
-
-    # 第二次 POST:md 兜底不算真票 -> 重试 bd,升级为真 ticket_id
-    second = _client().post("/api/reports/insights/ticket", json=payload)
-
-    assert second.status_code == 200
-    assert second.json()["ticket_id"] == "qs-real1"
-    assert calls == ["data", "data"]
-    assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == "qs-real1"
-
-    # 真票之后幂等闸闭合:不再触碰 file_ticket
-    third = _client().post("/api/reports/insights/ticket", json=payload)
-    assert third.json()["ticket_id"] == "qs-real1"
-    assert calls == ["data", "data"]
-    assert third.json()["insight_id"] == iid
+    assert first.status_code == 503
+    assert "bd is not available" in first.json()["detail"]
+    assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == ""
 
 
 def test_ticket_endpoint_retries_legacy_unprefixed_md_fallback(

@@ -3,7 +3,7 @@
 Single source of **project instructions** for Claude Code. `AGENTS.md` is bootstrap +
 weak-model routing only — do not duplicate policy there.
 Terminology: `CONTEXT.md`. Research SOP: `docs/for-agents.md`. Test layout: `tests/README.md`.
-Deferred work lives in beads / `research/backlog/**`, never as TODOs here.
+Deferred work lives in beads (`bd`); never as TODOs here or in markdown checklists.
 
 ## Agent bar（职责预设）
 
@@ -133,12 +133,14 @@ low-corr pods/books, not count.
 
 **beads** (open work SoT): `bd ready --json` → `bd update <id> --claim` → work →
 `bd close …` + `bd dolt push` + refresh `research/backlog/tickets.jsonl`.
-bd=status/claim; ledger=numbers; `research/backlog/*.md`=narrative. **No `- [ ]` task tickets** in backlog md.
+bd=status/claim; ledger=numbers; research-log/ideas=narrative.
+`research/backlog/*.md` **retired + gitignored** — do not recreate checkbox tickets there.
 
 **Multi-agent:** before coding `git fetch` + `gh pr list` + `bd ready`; before merge grep main for
 same API. TDD vertical slices. Parallel only if file domains disjoint (one worktree each).
 Merge **own** PR only: squash+merge after CI green; docs-only → rebase merge. Never force-push main.
 
-**Doc-knowledge rounds** (docs only → main): touch only `docs/` + `research/BACKLOG.md` +
-`research/backlog/**` → `uv run --extra docs mkdocs build --strict` → rebase-merge.
-Site deploy is **manual** (touch `.cf-deploy-trigger` only when user asks to publish).
+**Doc-knowledge rounds** (docs only → main): touch only `docs/` (+ optional
+`research/backlog/tickets.jsonl` mirror) → `uv run --extra docs mkdocs build --strict` →
+rebase-merge. Site deploy is **manual** (touch `.cf-deploy-trigger` only when user asks
+to publish).

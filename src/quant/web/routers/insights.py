@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter, HTTPException
 
-from quant.scout.backlog import file_ticket
+from quant.scout.backlog import BeadsUnavailableError, file_ticket
 from quant.scout.insights import CATEGORIES, attach_ticket, insight_id, load_insights
 from quant.web.schemas import (
     InsightCategory,
@@ -28,13 +28,11 @@ router = APIRouter()
 # Module-level so tests can point it at a tmp_path to exercise the empty state.
 _INSIGHTS_ROOT = Path("research/insights")
 
-#: bd 缺席时 file_ticket 返回 md 兜底文件路径,不是真票 id。带前缀存/回传,
-#: 前端可据此标注「降级落账」;幂等闸把它当"没票",下次 POST 重试 bd 并升级。
+#: 历史 md 兜底记录(已退役通道)仍可能残留在 item JSON 里——当作「没票」放行重试 bd。
 _MD_FALLBACK_PREFIX = "md-fallback:"
 
 
 def _is_md_fallback(ticket_id: str) -> bool:
-    # endswith(".md") 兼容前缀化之前存进 item JSON 的历史降级记录
     return ticket_id.startswith(_MD_FALLBACK_PREFIX) or ticket_id.endswith(".md")
 
 
@@ -114,14 +112,21 @@ def file_insight_ticket(req: InsightTicketRequest) -> InsightTicketResponse:
     body = str(row.get("body") or "").strip()
     source = str(row.get("source") or "").strip()
     date = str(row.get("date") or "").strip()
-    ticket_id = file_ticket(
-        module,
-        title=title,
-        body=f"{body}\n\n下一步: {next_action}".strip(),
-        source=source,
-        date=date,
-    )
+    try:
+        ticket_id = file_ticket(
+            module,
+            title=title,
+            body=f"{body}\n\n下一步: {next_action}".strip(),
+            source=source,
+            date=date,
+        )
+    except BeadsUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     if _is_md_fallback(ticket_id):
-        ticket_id = f"{_MD_FALLBACK_PREFIX}{ticket_id.removeprefix(_MD_FALLBACK_PREFIX)}"
+        # file_ticket 不再返回 md 路径;防御性保留,避免把假 id 当成真票缓存
+        raise HTTPException(
+            status_code=503,
+            detail="bd returned a legacy markdown path; install beads and retry",
+        )
     attach_ticket(iid, ticket_id, root=_INSIGHTS_ROOT)
     return InsightTicketResponse(insight_id=iid, ticket_id=ticket_id)
