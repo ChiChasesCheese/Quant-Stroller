@@ -1,17 +1,19 @@
-"""mkdocs hook — 研究实况三页(因子目录快照 / Scout 洞见流 / BACKLOG),构建时自动生成。
+"""mkdocs hook — 研究实况页(因子目录快照 / Scout 洞见流 / beads 票据看板),构建时自动生成。
 
 与 ``research_reports.py`` 同款 ``File.generated`` 虚拟页模式:零磁盘副本、单一真相源。
 CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所以 main 上任何一次
-推送(包括 cloud routine 每日直推的洞见归档)都会让文档站自动刷新这三页。
+推送(包括 cloud routine 每日直推的洞见归档)都会让文档站自动刷新这些页。
 
 因子目录快照在构建环境里按可加载源如实生成(``alphas`` extra 缺失时 ta_cn/ta/tsfresh
 进 skipped 提示,与 web 端点同一契约);全量交互表在 web 控制台 ``/reports/factor-zoo``。
+
+2026-07-18:``research/backlog/*.md`` 叙事页已退役(gitignore);开放工作只渲染
+``tickets.jsonl`` 看板。接活用 ``bd ready``。
 """
 
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -34,88 +36,6 @@ _TIER_TITLES = {
 def _cell(v: object, limit: int = 90) -> str:
     s = str(v if v is not None else "—").replace("|", "\\|").replace("\n", " ")
     return s[: limit - 1] + "…" if len(s) > limit else s
-
-
-# ------------------------------------------------------------------ backlog
-
-# 2026-07-09 起 research/BACKLOG.md 是索引,正文按模块拆到 research/backlog/*.md
-# (研究选题 vs 工程 backlog vs 只读历史三类,见 research/backlog/README.md)。每个源
-# 文件在文档站里各自成页(live/backlog/<name>.md)——之前拼成一个合并页时,单页太长、
-# 且深链(比如从别处指向某个模块)只能落到页面中部一个 slugify 未必稳定的锚点;拆成
-# 独立 nav 条目后既能直接分享/收藏某个模块的 URL,也不需要处理去重锚点。
-_BACKLOG_MODULE_ORDER = (
-    "PRIORITIES",
-    "strategy-research",
-    "deployment",
-    "risk",
-    "data",
-    "experiment",
-    "web",
-    "portfolio",
-    "done-and-rejected",
-    "archive",
-)
-_BACKLOG_TITLES = {
-    "index": "总览 + 关键教训",
-    "module-index": "模块索引(去哪找什么)",
-    "PRIORITIES": "迁移基线快照(2026-07-13,已迁 beads)",
-    "strategy-research": "策略研究选题",
-    "deployment": "部署线工程",
-    "risk": "风险层工程",
-    "data": "数据层工程",
-    "experiment": "实验/回测框架工程",
-    "web": "应用/前端工程",
-    "portfolio": "组合构造工程",
-    "done-and-rejected": "已完成/已否决(历史)",
-    "archive": "模块化重组前存档(历史)",
-}
-# research/BACKLOG.md -> index.md,research/backlog/README.md -> module-index.md
-# (两个文件都叫索引但職责不同,拆站内页时用不撞名的文件名)。
-_BACKLOG_NAV_ORDER = ("index", "module-index", *_BACKLOG_MODULE_ORDER)
-
-# 源文件互相用相对路径引用彼此(`backlog/data.md`、`../BACKLOG.md`、裸 `README.md` 等)。
-# 拆成独立页后它们全部落在同一个 live/backlog/ 目录下,所以只需把文件名部分改写成对应
-# 的站内页名,前缀(`../`/`backlog/`/无前缀)统一丢弃即可变成合法的同目录站内链接。
-_BACKLOG_INTERNAL_NAMES = "|".join(("README", "BACKLOG", *_BACKLOG_MODULE_ORDER))
-_BACKLOG_INTERNAL_LINK = re.compile(
-    rf"(\[[^\]]+\]\()(?:\.\./|backlog/)*({_BACKLOG_INTERNAL_NAMES})\.md(#[^)]*)?\)"
-)
-_BACKLOG_RENAME = {"BACKLOG": "index", "README": "module-index"}
-
-
-def _rewrite_internal_backlog_links(body: str) -> str:
-    def _replace(m: re.Match[str]) -> str:
-        prefix, name, frag = m.group(1), m.group(2), m.group(3) or ""
-        return f"{prefix}{_BACKLOG_RENAME.get(name, name)}.md{frag})"
-
-    body = _BACKLOG_INTERNAL_LINK.sub(_replace, body)
-    # research/backlog/*.md 比 research/BACKLOG.md 深一层,指回 docs/ 页面用 ../../docs/;
-    # 新落点 live/backlog/<name>.md 深度相同(2 级),丢掉中间的 docs/ 段即可。
-    return body.replace("](../../docs/", "](../../")
-
-
-_BACKLOG_PAGE_NOTE = (
-    "> ⚙️ **自动纳入页**:本页构建时逐字节同步自仓库源文件——跨轮记忆的**原始工作笔记**"
-    "(routine 与 agent 轮每轮回写),不是策展文档。改动请去改源文件,不要改这里。\n\n"
-)
-
-
-def _gen_backlog_pages() -> dict[str, str]:
-    backlog_dir = _ROOT / "research" / "backlog"
-    sources = {
-        "index": _ROOT / "research" / "BACKLOG.md",
-        "module-index": backlog_dir / "README.md",
-        **{name: backlog_dir / f"{name}.md" for name in _BACKLOG_MODULE_ORDER},
-    }
-    pages: dict[str, str] = {}
-    for name, path in sources.items():
-        if not path.exists():
-            if name == "index":
-                pages[name] = "# Backlog\n\n(research/BACKLOG.md 不存在)\n"
-            continue
-        body = _rewrite_internal_backlog_links(path.read_text(encoding="utf-8"))
-        pages[name] = _BACKLOG_PAGE_NOTE + body
-    return pages
 
 
 # ------------------------------------------------------------------ tickets(beads 镜像)
@@ -368,14 +288,10 @@ def _gen_catalog() -> str:
 
 
 def on_config(config: Any) -> Any:
-    backlog_nav = [
-        {"票据看板快照(自动)": "live/backlog/tickets.md"},
-        *({_BACKLOG_TITLES[name]: f"live/backlog/{name}.md"} for name in _BACKLOG_NAV_ORDER),
-    ]
     section = {
         _SECTION: [
             *({k: v} for k, v in _FLAT_PAGES.items()),
-            {"Backlog(跨轮记忆原文)": backlog_nav},
+            {"票据看板快照(自动)": "live/backlog/tickets.md"},
         ]
     }
     nav = config.get("nav")
@@ -388,6 +304,4 @@ def on_files(files: Any, config: Any) -> Any:
     files.append(File.generated(config, _FLAT_PAGES["因子目录快照"], content=_gen_catalog()))
     files.append(File.generated(config, _FLAT_PAGES["Scout 洞见流"], content=_gen_insights()))
     files.append(File.generated(config, "live/backlog/tickets.md", content=_gen_tickets()))
-    for name, body in _gen_backlog_pages().items():
-        files.append(File.generated(config, f"live/backlog/{name}.md", content=body))
     return files

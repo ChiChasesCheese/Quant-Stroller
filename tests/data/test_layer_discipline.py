@@ -5,7 +5,7 @@ The data-stage contract (raw/bars/panel) (src/quant/data/DATA_SOURCES_REPORT.htm
 business. Strategy / backtest / research code reads panels (or bars via ``load_bars``);
 it never opens vendor-verbatim files directly. Bypassing the layer is how the CN
 row-pick bug family happened (inline ``_fundamental_panel`` reimplementations poisoned
-four scripts' verdicts — see research/BACKLOG.md), so this is a correctness gate, not
+four scripts' verdicts — see docs/research-log.md), so this is a correctness gate, not
 style.
 
 Mechanics: AST scan for raw-path markers in *code* string constants (docstrings and

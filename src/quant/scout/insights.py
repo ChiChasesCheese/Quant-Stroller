@@ -172,7 +172,7 @@ class Insight:
     source: str  # url / 会话标识
     origin: str  # "auto:arxiv" | "auto:github" | "curated"
     next_action: str = ""  # curator 写给下一位 agent 的可执行动作
-    module: str = ""  # research/backlog/<module>.md / beads module label
+    module: str = ""  # beads module:<名> label
     ticket_id: str = ""  # bd ticket id, filled by attach_ticket()
 
 

@@ -109,21 +109,10 @@ web「Scout 洞见」页只对 `origin=curated` 且有 `next_action` 的卡片�
 `quant.scout.backlog.file_ticket`,再用 `attach_ticket(insight_id, ticket_id)` 只回写
 对应 item JSON 的 `ticket_id`,所以重复点击不会重复建票。
 
-`file_ticket` 是洞见变成待办的唯一入口:bd 可用时按标题幂等创建 beads ticket;bd 缺席
-时才降级到 `quant.scout.backlog.append_backlog_entry`。降级通道会幂等追加一行到
-对应模块的 `research/backlog/<module>.md`,固定写进「## Scout 洞见线索」小节。**每一条
-自动追加的正文里都带 `Scout 自动挖掘` 这个标注**,和同一份文件里人工/session 讨论
-临时加的条目在格式上就能区分——不需要先看小节标题、也不需要去查是谁加的,条目本身自带来源:
-
-```
-- [ ] **市场 yaml schema 校验 + resolved-config 落盘 diff**
-      (Scout 自动挖掘 · 2026-07-10,来源 `research/video_scout/layers/architecture-layer.md`):
-      market_config() 无 schema 强校验……
-```
-
-这个通道对全部四条子源(现在的视频、未来的抖音,以及理论上也能挂到 arXiv/GitHub
-洞见上)通用——一个模块的 backlog 文件不会因为混进多个来源就分不清「这条线索
-是自动挖出来的还是人聊出来的」。
+`file_ticket` 是洞见变成待办的唯一入口:按标题幂等创建 beads ticket(label 含
+`origin:scout` + `module:<名>`)。**bd 缺席时硬失败**(HTTP 503 /
+`BeadsUnavailableError`)——`research/backlog/*.md` 叙事通道已于 2026-07-18 退役。
+云/cron 环境必须装 bd。此通道对视频/抖音/arXiv/GitHub 等子源通用。
 
 ## 这一轮的真实数字(2026-07-10/11)
 

@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板
+
+**变更**
+
+- **删除并 gitignore** `research/BACKLOG.md` / `BACKLOG_OF_BACKLOG.md` /
+  `research/backlog/*.md`(保留 `tickets.jsonl` 审计镜像);文档站不再渲染跨轮记忆原文,
+  只保留「票据看板快照(自动)」。
+- **Scout 落账去 md 兜底**:`file_ticket` / triage accept 在 bd 缺席时抛
+  `BeadsUnavailableError`(HTTP 503);补迁 4 张遗留 scout 票
+  (`qs-i2c` / `qs-9hf` / `qs-bc9` / `qs-qst`)。
+
 ## 2026-07-18 · Grok PR 批次审计修复([#304](https://github.com/ChiChasesCheese/Quant-Stroller/pull/304))
 
 对 #265–#301 弱模型批次做系统审计后修掉可落地的缺陷(机器闸全绿但静态审计抓到的问题)。

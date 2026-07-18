@@ -9,7 +9,7 @@
 ```bash
 git fetch && gh pr list                    # ① 在飞检查(防撞车)
 bd ready --json                            # ② 挑票:无阻塞、无人认领,P0 在前
-bd show qs-xxx                             # ③ 读 AC + 叙事锚点(→ research/backlog/<模块>.md)
+bd show qs-xxx                             # ③ 读 AC + description(叙事见 research-log / ideas)
 bd update qs-xxx --claim                   # ④ 认领(带 lease,session 死亡自动过期)
 # ⑤ EnterWorktree 隔离 → TDD 垂直切片(每个行为先红后绿)
 uv run pytest && uv run mypy src && uv run ruff check .   # ⑥ 全绿(docs 票另加 mkdocs strict)
@@ -56,7 +56,7 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 ## 监工三入口
 
 1. **本地实时看板**:仓库目录 `npx beads-ui start` → `http://127.0.0.1:3000`(Board 视图:Blocked/Ready/In Progress/Closed)
-2. **文档站快照**:「研究实况 → Backlog → 票据看板快照(自动)」(渲染自 committed 镜像,新鲜度=镜像提交日)
+2. **文档站快照**:「研究实况 → 票据看板快照(自动)」(渲染自 `tickets.jsonl`,新鲜度=镜像提交日)
 3. **命令行**:`bd list`(全量)/ `bd ready`(可拿)/ `bd show <id>`(单票审计轨迹)
 
 ## 环境边界(现状,2026-07-13)
@@ -70,6 +70,7 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 ## 三库边界(改哪里,别搞混)
 
 **bd** = 开放状态/认领/依赖(唯一);**ledger** = 判决数字(run_experiment 落账);
-**`research/backlog/*.md`** = 长叙事档案(判决叙事、机制讨论;禁增 `- [ ]`)。
-单向指针:ticket → md 锚点、ticket 的 `family:` label → ledger family。
+**research-log / ideas** = 长叙事(机制讨论、战役结论)。
+`research/backlog/*.md` **已退役并 gitignore**——勿再写 `- [ ]`。
+单向指针:ticket `family:` label → ledger family。
 术语规范:`CONTEXT.md`「工作流」(ticket/claim/ready)。

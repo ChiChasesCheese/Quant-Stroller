@@ -15,7 +15,7 @@ Canonical glossary: `CONTEXT.md`. Full architecture: `CLAUDE.md`. Research SOP: 
 
 ## Hard stops (any model)
 
-- Do not add `- [ ]` task checkboxes to `research/backlog/*.md` (open work is **beads/bd**).
+- Open work is **beads/bd** only. `research/backlog/*.md` is retired + gitignored — do not recreate it or add `- [ ]` checkboxes.
 - Do not commit bars / parquet / duckdb / `.baseline_cache`.
 - Do not invent a second API for something already on main — `git fetch` + grep first.
 - Prefer `uv run` (never bare `pip install` / ad-hoc venv).

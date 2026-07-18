@@ -2,7 +2,7 @@
 
 > **这一页是所有研究方向 + 结论的集中痕迹,专门用来 tracing** —— "这个方向我们试过吗?结论是什么?数字多少?在哪看?" 一页答完,不用翻 60 个 PR。
 >
-> 配套(各司其职):`quant scoreboard`(从 ledger 自动生成的量化记录)· [研究生死地图(图)](ideas/index.md) · `research/BACKLOG.md`(main 上的跨轮记忆 + 待办)· [策略思路库](ideas/index.md)(每条一篇零基础讲解)· [alpha 生死周期](deep/where-alpha-comes-from.md)。
+> 配套(各司其职):`quant scoreboard`(从 ledger 自动生成的量化记录)· [研究生死地图(图)](ideas/index.md) · `bd ready`(开放票)· [策略思路库](ideas/index.md)(每条一篇零基础讲解)· [alpha 生死周期](deep/where-alpha-comes-from.md)。
 >
 > 纪律:**只记诚实结论**。好看的毛 Sharpe 不算数;一条方向的"验收"是同时过样本外不衰减、扣真实成本还正、容量够、且**窗口稳健**。
 
@@ -134,4 +134,4 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 - **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。
 - confirmed/lead/rejected 三态和 [研究生死地图(图)](ideas/index.md) 保持一致。
-- 量化明细走 `quant scoreboard`(ledger);待办和数据瓶颈走 `research/BACKLOG.md`。
+- 量化明细走 `quant scoreboard`(ledger);待办和数据瓶颈走 `bd ready` / 票据看板快照。

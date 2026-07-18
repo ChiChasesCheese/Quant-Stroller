@@ -29,10 +29,10 @@ from loguru import logger
 
 from quant.scout.backlog import (
     BACKLOG_MODULES,
+    BeadsUnavailableError,
     Runner,
     _bd_executable,
     _bd_runner,
-    append_backlog_entry,
 )
 from quant.scout.insights import classify
 from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
@@ -229,7 +229,7 @@ def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
     desc = (
         f"{verdict.rationale}\n\n"
         f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
-        f"叙事档案: research/backlog/{module}.md"
+        f"module: {module}"
     )
     return [
         "create",
@@ -300,9 +300,10 @@ def _verdict_from_record(record: dict[str, Any]) -> Verdict:
 def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | None) -> str:
     """accept 判决 → beads ticket。priority 来自 verdict;idea_id 作 external-ref 回溯。
 
-    幂等按标题(镜像 :func:`quant.scout.backlog.file_ticket`);``bd`` 缺席时回落
-    markdown 通道,绝不丢线索(cron/云沙箱可能没装 bd)。
+    幂等按标题(镜像 :func:`quant.scout.backlog.file_ticket`);``bd`` 缺席时抛
+    :class:`BeadsUnavailableError`(md 通道已退役)。
     """
+    del root  # reserved for future local fixtures; tickets go to beads only
     module = verdict.module
     if module not in BACKLOG_MODULES:
         raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
@@ -310,15 +311,10 @@ def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | Non
         raise ValueError("accept verdict must carry a priority (0-4)")
     if runner is None:
         if _bd_executable() is None:
-            path = append_backlog_entry(
-                module,
-                title=verdict.title,
-                body=f"{verdict.rationale}(bd 不可用,经 legacy md 通道落账,待迁)",
-                source=f"idea:{verdict.idea_id}",
-                date=verdict.reviewed_at,
-                root=Path(root) / "backlog" if root is not None else None,
+            raise BeadsUnavailableError(
+                "bd is not available; install beads and retry "
+                "(open work SoT is beads only — research/backlog/*.md is retired)"
             )
-            return str(path)
         runner = _bd_runner
     existing = _bd_rows(runner)
     for row in existing:

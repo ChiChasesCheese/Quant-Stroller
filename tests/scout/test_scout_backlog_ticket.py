@@ -1,4 +1,4 @@
-"""file_ticket:scout 洞见 → beads ticket(bd 缺席回落 legacy md 通道)。"""
+"""file_ticket:scout 洞见 → beads ticket(bd 缺席硬失败,无 md 兜底)。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from quant.scout.backlog import file_ticket
+from quant.scout.backlog import BeadsUnavailableError, file_ticket
 
 
 def test_files_ticket_via_bd_runner() -> None:
@@ -31,7 +31,8 @@ def test_files_ticket_via_bd_runner() -> None:
     assert "X 数据轴" in create[1]
     joined = " ".join(create)
     assert "module:data" in joined and "type:research" in joined
-    assert "research/backlog/data.md" in joined  # 叙事锚点进 description
+    assert "origin:scout" in joined
+    assert "module: data" in joined  # description 带 module 字段
 
 
 def test_idempotent_by_title() -> None:
@@ -46,27 +47,23 @@ def test_idempotent_by_title() -> None:
     assert tid == "bd-old1"
 
 
-def test_falls_back_to_markdown_without_bd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_raises_when_bd_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("BD_BIN", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
-    out = file_ticket("data", title="Y 轴", body="b", source="s", date="2026-07-13", root=tmp_path)
-    text = (tmp_path / "data.md").read_text()
-    assert "Y 轴" in text and "bd 不可用" in text
-    assert out == str(tmp_path / "data.md")
+    with pytest.raises(BeadsUnavailableError, match="bd is not available"):
+        file_ticket("data", title="Y 轴", body="b", source="s", date="2026-07-13")
+    assert not (tmp_path / "data.md").exists()
 
 
-def test_bd_bin_pointing_nowhere_falls_back_to_markdown(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """BD_BIN 指向不存在的路径时必须回落 md 兜底,而不是留给 subprocess 崩 FileNotFoundError。"""
+def test_bd_bin_pointing_nowhere_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """BD_BIN 指向不存在的路径时必须硬失败,而不是写 markdown。"""
     monkeypatch.setenv("BD_BIN", str(tmp_path / "no-such-bd"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
-    out = file_ticket("data", title="Z 轴", body="b", source="s", date="2026-07-18", root=tmp_path)
-    text = (tmp_path / "data.md").read_text()
-    assert "Z 轴" in text and "bd 不可用" in text
-    assert out == str(tmp_path / "data.md")
+    with pytest.raises(BeadsUnavailableError, match="bd is not available"):
+        file_ticket("data", title="Z 轴", body="b", source="s", date="2026-07-18")
+    assert not (tmp_path / "data.md").exists()
 
 
 def test_uses_home_local_bd_when_path_lookup_misses(
@@ -94,12 +91,10 @@ def test_uses_home_local_bd_when_path_lookup_misses(
         body="b",
         source="s",
         date="2026-07-17",
-        root=tmp_path,
     )
 
     assert tid == "qs-home1"
     assert str(bd) in calls.read_text()
-    assert not (tmp_path / "data.md").exists()
 
 
 def test_unknown_module_rejected() -> None:

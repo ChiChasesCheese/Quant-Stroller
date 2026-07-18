@@ -70,8 +70,9 @@ _Avoid_: 把 alpha 写死在脚本循环里
 
 **ticket(票)**:
 一个开放的工作单元(工程改动或研究选题),记录在 beads 票据库;开放状态的唯一事实来源。
-判决数字归 ledger,长叙事归 `research/backlog/*.md`(三库单向指针)。
-_Avoid_: 在 markdown 里用 `- [ ]` 记任务(状态会漂移,已弃用);issue(泛称)
+判决数字归 ledger;叙事结论归 `docs/research-log.md` / ideas(单向指针)。
+_Avoid_: 在 markdown 里用 `- [ ]` 记任务(状态会漂移,`research/backlog/*.md` 已退役并
+gitignore);issue(泛称)
 
 **claim(认领)**:
 带租约(lease)地把 ticket 标到某个执行者名下;session 死亡后租约过期自动释放。

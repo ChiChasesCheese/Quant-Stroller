@@ -13,13 +13,13 @@
 ## 标准工作流
 
 ```
-1. 读 routine.md / CLAUDE.md / research/BACKLOG.md(跨轮记忆,避免重复劳动)
-2. 选题(BACKLOG 顶项,或 scout 找新方向)
+1. 读 routine.md / CLAUDE.md;bd ready --json(开放票,避免重复劳动)
+2. 选题(bd ready 顶项,或 scout → triage → ticket)
 3. 取数:load_bars(缓存优先) / sp500_close_panel(去偏差)
 4. 写信号函数(严格因果)
 5. run_experiment(...) → 自动跑四道闸门 → verdict
 6. 达标 → 开 PR + 写 research note;不达标 → research/rejected/ + 不开 PR
-7. 回写 BACKLOG;结果进 ledger
+7. bd close + 刷新 tickets.jsonl;结果进 ledger
 8. **写一篇高密度思路讲解**(见下,硬性交付)
 ```
 
@@ -53,8 +53,10 @@
 
 ## 跨轮记忆在哪
 
-- `research/BACKLOG.md` —— 散文式:done / rejected / todo,选题前必读避免重复。
+- `bd ready` / `research/backlog/tickets.jsonl` —— 开放票(唯一 SoT / 文档站快照)。
+- `docs/research-log.md` + `docs/ideas/` —— 战役结论与思路讲解。
 - `research/ledger/*.parquet` —— 结构化:每次实验的可查询记录(verdict / sharpe / 各闸门)。
+- ~~`research/BACKLOG.md` / `backlog/*.md`~~ —— 已退役并 gitignore,勿再写。
 
 ## PR 开出之后:读 Cloud Reviewer
 
