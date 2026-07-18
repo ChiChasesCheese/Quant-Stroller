@@ -112,6 +112,33 @@ def test_scalar_result_is_rejected() -> None:
         evaluate("3 + 4", _panels())
 
 
+# ------------------------------------------------ dynamic field allowlist (qs-sr1)
+def test_extra_bundle_field_resolves_as_formula_field() -> None:
+    """A non-OHLCV panel present in the bundle (e.g. a fundamental ``pe``) is a valid
+    formula field. This is the keystone that lets the miner reach past price/volume:
+    the allowlist is the bundle's own keys, not a hardcoded OHLCV tuple."""
+    p = _panels()
+    p["pe"] = p["close"] / 5.0  # any (dates x names) panel keyed by a new name
+    # bare field reference resolves to the panel -> the dynamic allowlist admits it
+    pd.testing.assert_frame_equal(evaluate("pe", p), p["pe"])
+    # and it composes with operators / other fields
+    pd.testing.assert_frame_equal(evaluate("close - pe", p), p["close"] - p["pe"])
+
+
+def test_cross_modal_field_is_gated_on_bundle_presence() -> None:
+    """``pe`` is only a valid name when the bundle actually carries it — an absent
+    field still fails loud (no silent NaN, no lookahead into data we don't have)."""
+    with pytest.raises(AlphaJungleError, match="unknown name"):
+        evaluate("Rank(pe)", _panels())  # OHLCV-only bundle: no `pe`
+
+
+def test_ohlcv_only_bundle_behaviour_is_unchanged() -> None:
+    """Back-compat: with an OHLCV bundle the allowed set is exactly the old DATA_FIELDS
+    (+ derived vwap/open_), so a stray non-bundle name is refused as before."""
+    with pytest.raises(AlphaJungleError, match="unknown name"):
+        evaluate("Ma(turnover, 5)", _panels())
+
+
 # ---------------------------------------------------------------- vwap proxy
 def test_with_vwap_typical_price_proxy() -> None:
     p = _panels()
