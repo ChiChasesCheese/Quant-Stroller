@@ -14,12 +14,12 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · daily flow 巡检 + 统一 routine 告警(qs-f99)
+## 2026-07-18 · daily flow 巡检 + 统一 routine 告警([#305](https://github.com/ChiChasesCheese/Quant-Stroller/pull/305), qs-f99)
 
 **新增**
 
-- **`quant.scheduler.flows.daily` patrol(qs-f99)**:daily flow 增加 `data-health` 与
-  Yahoo↔EODHD reconcile 巡检任务;失败/零产出经 `NotificationManager`(console +
+- **`quant.scheduler.flows.daily` patrol**:daily flow 增加 `data-health` 与 Yahoo↔EODHD
+  reconcile 巡检任务;失败/零产出经 `NotificationManager`(console +
   `research/ops/routine_alerts.jsonl` + 可选 webhook)统一出口,一个日周期内可见。
 
 ## 2026-07-18 · docs 站 textbook 降噪([#302](https://github.com/ChiChasesCheese/Quant-Stroller/pull/302), qs-azq)
