@@ -131,3 +131,36 @@ def ts_zscore(x: Panel, d: int) -> Panel:
     mean = x.rolling(d).mean()
     std = x.rolling(d).std().replace(0.0, np.nan)
     return (x - mean) / std
+
+
+# ----------------------------------------------------- stair-step (slow panel) guards
+# Fundamentals update quarterly and forward-fill to a daily grid, so a naive time-series op
+# over a short window sees a constant (zero variance -> noise). These two atoms make a formula
+# staleness-aware: measure how old a value is, or isolate the bars where it actually changed.
+def days_since_change(x: Panel) -> Panel:
+    """Bars since each cell's value last changed (``0`` on the bar it changes).
+
+    On a stair-step panel (a quarterly fundamental ffilled to a daily grid) this is
+    *staleness* — how many bars old the current number is, a natural down-weight for a stale
+    filing. Strictly causal: row ``t`` looks back over rows ``<= t`` only, so truncating future
+    rows never changes an earlier value. Cells with no value yet (leading NaN) stay NaN."""
+    arr = x.to_numpy()
+    n = len(x)
+    changed = np.ones(arr.shape, dtype=bool)
+    changed[1:] = arr[1:] != arr[:-1]  # NaN != NaN is True in numpy; masked back to NaN below
+    row = np.arange(n)[:, None].astype(float)
+    last = np.where(changed, row, np.nan)
+    last = pd.DataFrame(last, index=x.index, columns=x.columns).ffill().to_numpy()
+    out = row - last
+    out[np.isnan(arr)] = np.nan
+    return pd.DataFrame(out, index=x.index, columns=x.columns)
+
+
+def on_update(x: Panel) -> Panel:
+    """``x`` on the bar its value changes, ``NaN`` otherwise.
+
+    Turns a forward-filled stair panel back into its sparse update *events*, so ``delta`` /
+    ``delay`` / ``correlation`` act on real filings instead of repeated carry-forwards. The
+    first observation counts as an update. Strictly causal (compares against the prior row)."""
+    changed = x.ne(x.shift(1))
+    return x.where(changed)

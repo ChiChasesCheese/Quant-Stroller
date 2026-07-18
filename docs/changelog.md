@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · jungle 阶梯面板算子 DaysSince/OnUpdate([#321](https://github.com/ChiChasesCheese/Quant-Stroller/pull/321))
+
+**新增**
+
+- `quant.alpha.operators.days_since_change`(距上次变化的 bar 数=陈旧度)+ `on_update`(仅变化
+  bar 非 NaN,把 ffill 阶梯还原成事件),两者严格因果,注册进 jungle `OPERATORS` 为
+  `DaysSince`/`OnUpdate`。让慢变面板(季更基本面 ffill 到日频)在时序算子里可用——避免
+  `Std(pe,6)` 在常数上算噪声(`qs-sr6`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
 ## 2026-07-18 · US EDGAR FundamentalProvider(PIT)([#319](https://github.com/ChiChasesCheese/Quant-Stroller/pull/319))
 
 **新增**
