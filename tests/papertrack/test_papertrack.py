@@ -80,6 +80,45 @@ class TestRunTrackReplay:
         assert abs(res.reconcile.mean_drift) < 1e-6
 
 
+class TestReplayClock:
+    """The replay must drive the engine (and thus RiskManager) on simulated bar
+    time via ``tick(now=...)`` — never on wall clock."""
+
+    @staticmethod
+    def _spy_tick_now(monkeypatch: pytest.MonkeyPatch) -> list[pd.Timestamp | None]:
+        from quant.execution.engine import LiveEngine
+
+        seen: list[pd.Timestamp | None] = []
+        orig_tick = LiveEngine.tick
+
+        def spy(self, marks, targets, locked=None, now=None):  # type: ignore[no-untyped-def]
+            seen.append(now)
+            return orig_tick(self, marks, targets, locked=locked, now=now)
+
+        monkeypatch.setattr(LiveEngine, "tick", spy)
+        return seen
+
+    def test_engine_ticks_on_the_bar_clock_not_wall_clock(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen = self._spy_tick_now(monkeypatch)
+        panel = {"close": _close_panel(n_days=10)}
+        run_track(_frictionless_spec(tmp_path), panel=panel, out_root=None)
+        assert seen == list(panel["close"].index)
+
+    def test_naive_panel_dates_reach_the_engine_utc_aware(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen = self._spy_tick_now(monkeypatch)
+        naive = _close_panel(n_days=10)
+        naive.index = naive.index.tz_localize(None)
+        run_track(_frictionless_spec(tmp_path), panel={"close": naive}, out_root=None)
+        # risk.check does datetime arithmetic against its deque: a naive asof must
+        # be UTC-localized at the call site, never passed through as-is
+        assert all(ts is not None and ts.tzinfo is not None for ts in seen)
+        assert [ts.tz_localize(None) for ts in seen if ts is not None] == list(naive.index)
+
+
 def _overnight_weights(
     panel: Mapping[str, pd.DataFrame], asof: pd.Timestamp, field: str
 ) -> dict[str, float]:
@@ -385,52 +424,25 @@ class TestRunTrackInputs:
             run_track(spec, out_root=None)
 
 
-class TestCnPeadBook:
-    """Mirror tests/alpha/test_cn_pead_book.py — keep papertrack package cov hermetic."""
+def test_cn_pead_book_callback_surfaces_the_long_leg() -> None:
+    """The one assertion tests/alpha/test_cn_pead_book.py does not carry: the book
+    callback's latest rebalance row holds the long top-surprise leg (the alpha-side
+    callback test only checks the -1.0 index hedge leg)."""
+    from quant.papertrack.cn_pead import cn_pead_neutral_book, pead_neutral_weights
 
-    @staticmethod
-    def _close_panel() -> pd.DataFrame:
-        idx = pd.date_range("2026-01-30", "2026-03-31", freq="B", tz="UTC")
-        cols = ["000001", "000002", "600000", "600519", "INDEX"]
-        return pd.DataFrame(100.0, index=idx, columns=cols)
-
-    @staticmethod
-    def _guidance() -> pd.DataFrame:
-        return pd.DataFrame(
-            {
-                "code": ["000001", "000002", "600000", "600519"],
-                "end_date": pd.to_datetime(["2026-03-31"] * 4),
-                "pub_date": pd.to_datetime(
-                    ["2026-02-10", "2026-02-10", "2026-02-10", "2026-04-20"]
-                ),
-                "profit_ratio_min": [80.0, 5.0, -40.0, 200.0],
-                "profit_ratio_max": [100.0, 15.0, -20.0, 220.0],
-            }
-        )
-
-    def test_weights_are_market_neutral_and_causal(self) -> None:
-        from quant.papertrack.cn_pead import pead_neutral_weights
-
-        w = pead_neutral_weights(self._close_panel(), self._guidance(), frac=0.5, index_col="INDEX")
-        reb = w[w.abs().sum(axis=1) > 0]
-        assert not reb.empty
-        row = reb.iloc[-1]
-        assert row["INDEX"] == -1.0
-        assert row.drop("INDEX").sum() == pytest.approx(1.0)
-        # 600519's Apr pub_date must never appear before that date (PIT)
-        before_pub = w.loc[: pd.Timestamp("2026-04-19", tz="UTC")]
-        assert (before_pub["600519"] == 0.0).all()
-
-    def test_book_callback_warmup_then_latest_rebalance(self) -> None:
-        from quant.papertrack.cn_pead import cn_pead_neutral_book, pead_neutral_weights
-
-        close = self._close_panel()
-        w = pead_neutral_weights(close, self._guidance(), frac=0.5, index_col="INDEX")
-        book = cn_pead_neutral_book(w, universe=tuple(close.columns))
-        panel = {"close": close}
-        early = book.target_weights(panel, pd.Timestamp("2026-01-30", tz="UTC"), "close")
-        late = book.target_weights(panel, pd.Timestamp("2026-02-27", tz="UTC"), "close")
-        assert early is None
-        assert late is not None
-        assert late["INDEX"] == -1.0
-        assert late["000001"] > 0
+    idx = pd.date_range("2026-01-30", "2026-03-31", freq="B", tz="UTC")
+    close = pd.DataFrame(100.0, index=idx, columns=["000001", "000002", "INDEX"])
+    guidance = pd.DataFrame(
+        {
+            "code": ["000001", "000002"],
+            "end_date": pd.to_datetime(["2026-03-31"] * 2),
+            "pub_date": pd.to_datetime(["2026-02-10"] * 2),
+            "profit_ratio_min": [80.0, 5.0],
+            "profit_ratio_max": [100.0, 15.0],
+        }
+    )
+    w = pead_neutral_weights(close, guidance, frac=0.5, index_col="INDEX")
+    book = cn_pead_neutral_book(w, universe=tuple(close.columns))
+    late = book.target_weights({"close": close}, pd.Timestamp("2026-02-27", tz="UTC"), "close")
+    assert late is not None
+    assert late["000001"] > 0
