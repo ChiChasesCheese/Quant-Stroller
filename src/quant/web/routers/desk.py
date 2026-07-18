@@ -128,8 +128,7 @@ def _decay_view_from_alert(row: dict[str, Any]) -> DecayReportView:
         blocked_by=list(blocked),
         decay_ratio=(
             float(data["decay_ratio"])
-            if data.get("decay_ratio") is not None
-            and str(data.get("decay_ratio")).lower() != "nan"
+            if data.get("decay_ratio") is not None and str(data.get("decay_ratio")).lower() != "nan"
             else None
         ),
         source="decay_alerts",
