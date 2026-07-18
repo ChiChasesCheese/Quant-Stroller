@@ -42,6 +42,19 @@ advisory),本页只记**能力与基础设施**的演进。
   reconcile 巡检任务;失败/零产出经 `NotificationManager`(console +
   `research/ops/routine_alerts.jsonl` + 可选 webhook)统一出口,一个日周期内可见。
 
+## 2026-07-18 · 报告层两件:交易序列 Monte Carlo + 增量持仓边际贡献
+
+**新增**
+
+- **交易序列 Monte Carlo 报告层(qs-igq,[#306](https://github.com/ChiChasesCheese/Quant-Stroller/pull/306))**:`quant.backtest.trades.monte_carlo_trade_paths`
+  对 `trades_from_weights` 的逐笔 P&L 流做 circular block-bootstrap(block 保留连胜/连亏,block=1 退化
+  为 i.i.d.),输出最大回撤分位数 + 破产概率 + 中位终值,seed 固定逐位可复现;`quant.experiment.report.monte_carlo_section`
+  渲染 Markdown 小节。**报告层,不参与判决**——回答"实测回撤是运气还是结构"。
+- **增量持仓边际贡献报告(qs-r0c,[#306](https://github.com/ChiChasesCheese/Quant-Stroller/pull/306))**:`quant.portfolio.marginal_contribution`
+  把候选 pod/family 的边际 Sharpe(w→0 斜率)拆成**收益驱动** `(mu_c-mu_b)/sig_b` 与**分散化驱动**
+  `S_b·(1-rho·sig_c/sig_b)` 两来源,并附固定测试权重扫描的精确 ΔSharpe;`marginal_contribution_report`
+  渲染报告。纯因果函数,非 allocate 闸门。
+
 ## 2026-07-18 · docs 站 textbook 降噪([#302](https://github.com/ChiChasesCheese/Quant-Stroller/pull/302), qs-azq)
 
 **变更**

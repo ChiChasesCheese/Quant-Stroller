@@ -9,10 +9,12 @@ the file; the dashboard can call the same function.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
 
+from quant.backtest.trades import monte_carlo_trade_paths
 from quant.experiment.ledger import scoreboard
 
 LEAD_SHARPE = 0.5  # deployment acceptance floor (net Sharpe), matches the BACKLOG bar
@@ -133,5 +135,59 @@ def staged_alpha_report(
     lines += [
         "---",
         "_本报告由 `quant.experiment.report.staged_alpha_report` 从账本确定性生成;重跑即刷新。_",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def monte_carlo_section(
+    trades: pd.DataFrame | pd.Series | Sequence[float],
+    *,
+    n_paths: int = 2000,
+    block: int = 1,
+    seed: int = 0,
+    ruin_equity: float = 0.0,
+    title: str = "交易序列 Monte Carlo(报告层,非闸门)",
+) -> str:
+    """Render a block-bootstrap drawdown/ruin section for one strategy's trade sequence.
+
+    ``trades`` is a trade table (uses its ``pnl`` column), a P&L Series, or a raw sequence
+    of per-trade contributions. Pure and deterministic in ``seed``: the realized backtest
+    is one ordering; this shows the drawdown quantiles and ruin probability across
+    reshuffled orderings, so a lucky/unlucky sequence is visible rather than trusted.
+    """
+    if isinstance(trades, pd.DataFrame):
+        pnls: Sequence[float] | pd.Series = (
+            trades["pnl"] if "pnl" in trades.columns else pd.Series(dtype=float)
+        )
+    else:
+        pnls = trades
+
+    mc = monte_carlo_trade_paths(
+        pnls, n_paths=n_paths, block=block, seed=seed, ruin_equity=ruin_equity
+    )
+    lines = [f"## {title}", ""]
+    if mc.n_trades == 0:
+        lines += ["_无交易 —— 无可自助抽样的序列。_", ""]
+        return "\n".join(lines) + "\n"
+
+    lines += [
+        f"> 对 **{mc.n_trades}** 笔交易做 **{mc.n_paths}** 次 circular block-bootstrap"
+        f"(block={mc.block},seed={seed}),权益起点 1.0、逐笔加性累加。破产线 = "
+        f"权益触及 {mc.ruin_equity:.2f}。**报告层,不参与判决。**",
+        "",
+        f"- 实测顺序最大回撤:**{mc.observed_max_drawdown:.1%}**;自助中位终值权益:"
+        f"**{mc.median_terminal_equity:.2f}**",
+        f"- **破产概率(权益曾 ≤ {mc.ruin_equity:.2f}):{mc.ruin_prob:.1%}**",
+        "",
+        "| 分位 | 最大回撤(≤ 该值的路径占比) |",
+        "|---|---|",
+    ]
+    for q in sorted(mc.drawdown_quantiles):
+        lines.append(f"| p{int(q * 100)} | {mc.drawdown_quantiles[q]:.1%} |")
+    lines += [
+        "",
+        f"_读法:p95 回撤 {mc.drawdown_quantiles.get(0.95, 0.0):.1%} = 95% 的重排序路径最大"
+        "回撤不超过此值;实测回撤若远低于高分位,说明实测顺序偏幸运。_",
+        "",
     ]
     return "\n".join(lines) + "\n"
