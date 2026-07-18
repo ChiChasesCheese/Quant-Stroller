@@ -48,6 +48,11 @@ from quant.experiment.decay_monitor import (
     decay_notification,
     file_decay_sink,
 )
+from quant.experiment.fill_timing import (
+    FillTimingReport,
+    compare_fill_timing,
+    fill_timing_edge_warn,
+)
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import family_history, load_ledger, record, scoreboard
 from quant.experiment.overfitting import probability_of_backtest_overfitting
@@ -90,16 +95,23 @@ from quant.experiment.tracking import (
     emit_tracking,
     tracking_sink,
 )
+from quant.experiment.tsbootstrap import (
+    BootstrapSharpeCI,
+    bootstrap_sharpe_ci,
+    note_vs_closed_form_dsr,
+)
 
 __all__ = [
     "BookDecayInput",
     "BookResult",
+    "BootstrapSharpeCI",
     "Candidate",
     "CombinatorialSplit",
     "DecayMonitor",
     "DecayReport",
     "DecaySink",
     "DefaultDecayMonitor",
+    "FillTimingReport",
     "GateOutcome",
     "HaircutResult",
     "HonestyReport",
@@ -115,9 +127,11 @@ __all__ = [
     "annual_turnover",
     "best",
     "book_diversification_gate",
+    "bootstrap_sharpe_ci",
     "breakeven_sharpe",
     "capacity_usd",
     "combinatorial_purged_split",
+    "compare_fill_timing",
     "confirmed",
     "decay_gate",
     "decay_notification",
@@ -126,6 +140,7 @@ __all__ = [
     "expected_max_sharpe",
     "family_history",
     "file_decay_sink",
+    "fill_timing_edge_warn",
     "gate_book",
     "haircut_sharpe",
     "honesty_report",
@@ -135,6 +150,7 @@ __all__ = [
     "minimum_backtest_length",
     "minimum_track_record_length",
     "n_backtest_paths",
+    "note_vs_closed_form_dsr",
     "probabilistic_sharpe_ratio",
     "probability_of_backtest_overfitting",
     "promote",

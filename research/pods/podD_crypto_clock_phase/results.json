@@ -1,0 +1,46 @@
+{
+  "pod": "D_crypto_clock_phase",
+  "ticket": "qs-9hf",
+  "mode": "synthetic",
+  "market": "crypto.perp",
+  "family": "crypto_clock_phase",
+  "stack": "alpha",
+  "session_aware": true,
+  "span": [
+    "2024-01-01 00:00:00+00:00",
+    "2024-01-14 23:59:00+00:00"
+  ],
+  "n_trials_honest": 7,
+  "cost_bps_one_way": 5.0,
+  "cost_wall": {
+    "rule": "expected_gross_bps >= 2 * one_way_spread_bps",
+    "cost_profile_source": "fallback: yaml fee schedule (market not measured \u2014 run scripts/seed_cost_profiles.py)",
+    "cost_bps_one_way_central": 5.0,
+    "economic_one_way_bps_for_wall": 10.0,
+    "synthetic_planted_gross_bps": 3.0,
+    "meets_wall": false,
+    "note": "Planted 3 bps < 2x10 bps -> synthetic edge fails the cost wall by design; live research must clear this before any PASS claim."
+  },
+  "gates": {
+    "data_quality": "ok",
+    "truncation_invariance": "ok",
+    "trade_mode": "ok",
+    "deflated_sharpe": "fail",
+    "crowding": "ok"
+  },
+  "headline": {
+    "harness_verdict": "REJECT",
+    "harness_sharpe": -123.41118903491545,
+    "grain_sharpes": {
+      "hour": -123.41118903491545,
+      "5m": -575.6014306664422,
+      "15m": -274.74806718691656
+    }
+  },
+  "distinct_from": "intraday_reversal_* (rejected) \u2014 clock-phase is mark periodicity, not open\u2192mark mean-reversion",
+  "live_path": {
+    "status": "not_run",
+    "skip_unless": "IntradayStore populated + EODHD_API_KEY"
+  },
+  "ts": "2026-07-18T12:07:29.657812+00:00"
+}

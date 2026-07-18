@@ -52,6 +52,7 @@ class FactorModel:
         *,
         min_names: int | None = None,
         method: str = "ols",
+        rmt_denoise: bool = False,
     ) -> FactorModel:
         """Estimate factor returns (per-date cross-sectional regression), ``F`` and ``D``.
 
@@ -66,6 +67,8 @@ class FactorModel:
                 ``1/specific-var``. GLS is more efficient and cuts the O(1/N) errors-in-variables
                 upward bias in ``cov(f_hat)`` when specific risk is heteroskedastic (the BARRA
                 approach). Under homoskedastic specific risk the two coincide.
+            rmt_denoise: when True, apply Marchenko-Pastur eigenvalue cleaning to the
+                estimated factor covariance ``F`` (opt-in risk hygiene; default unchanged).
         """
         if method not in ("ols", "gls"):
             raise ValueError(f"method must be 'ols' or 'gls', got {method!r}")
@@ -119,6 +122,11 @@ class FactorModel:
             floor_var = floor_var.fillna(floor_var.median())
             w = (1.0 / floor_var).reindex(names).to_numpy(dtype=float)
             factor_returns, factor_cov, specific_var = estimate(np.nan_to_num(w, nan=0.0))
+
+        if rmt_denoise and len(factor_returns) > 1 and factor_cov.shape[0] >= 1:
+            from quant.portfolio.covariance import rmt_denoise_cov
+
+            factor_cov = rmt_denoise_cov(factor_cov, n_obs=len(factor_returns))
 
         return cls(
             factor_returns=factor_returns,

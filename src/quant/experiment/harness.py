@@ -19,6 +19,7 @@ from quant.core.cost_model import resolve_fee_bps
 from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
+from quant.experiment.fill_timing import fill_timing_summary
 from quant.experiment.gates import (
     GateResult,
     crowding_warn,
@@ -131,6 +132,7 @@ def run_experiment(
     use_ledger_trials: bool = True,
     stack: str | None = None,
     risk_report: bool = False,
+    fill_timing: bool = False,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -271,6 +273,26 @@ def run_experiment(
         # (union_by_name in ledger.load_ledger), so pre-existing rows just read NULL here.
         **{f"trade_{k}": v for k, v in trade_summary.items()},
     }
+    # Opt-in fill-timing sensitivity (qs-54e): next-open vs MOC/close-fill equity
+    # side-by-side + avg-gross / round-trip WARN in the summary dict only. Never
+    # changes VectorEngine default fill semantics and never elevates to FAIL.
+    fill_timing_detail: dict[str, Any] | None = None
+    if fill_timing:
+        one_way = (
+            float(fee_bps.to_numpy().mean())
+            if isinstance(fee_bps, pd.DataFrame)
+            else float(fee_bps)
+        )
+        fee_frac = float(fee.to_numpy().mean()) if isinstance(fee, pd.DataFrame) else float(fee)
+        fill_timing_detail = fill_timing_summary(
+            effective_signal(bundle),
+            close=close,
+            open_=bundle["open"] if isinstance(bundle.get("open"), pd.DataFrame) else None,
+            avg_gross_bps=float(trade_summary.get("expectancy", 0.0)) * 10_000.0,
+            round_trip_bps=2.0 * one_way,
+            fee=fee_frac,
+        )
+
     ledger.record(ledger_row, root=ledger_root)
     # ADR-0004 sidecar: fire the tracking projection once, AFTER the ledger SoT write.
     # Default backend is null (no-op); any sink failure is swallowed and logged.
@@ -282,6 +304,7 @@ def run_experiment(
         gates,
         {
             **({"risk": risk_detail} if risk_detail is not None else {}),
+            **({"fill_timing": fill_timing_detail} if fill_timing_detail is not None else {}),
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": metrics.max_drawdown,
             "trades": trade_summary,

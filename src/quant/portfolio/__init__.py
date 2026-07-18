@@ -58,7 +58,9 @@ from quant.portfolio.construction import (
 from quant.portfolio.covariance import (
     factor_model_covariance,
     ledoit_wolf_cov,
+    mp_edges,
     portfolio_vol,
+    rmt_denoise_cov,
     sample_cov,
 )
 from quant.portfolio.dynamic_trading import (
@@ -121,12 +123,14 @@ __all__ = [
     "maximum_diversification",
     "mean_variance",
     "minimum_variance",
+    "mp_edges",
     "net_exposure",
     "pod_stopout",
     "portfolio_vol",
     "risk_budget",
     "risk_contributions",
     "risk_parity",
+    "rmt_denoise_cov",
     "rolling_alpha_blend",
     "rolling_beta",
     "rolling_sharpe_weights",

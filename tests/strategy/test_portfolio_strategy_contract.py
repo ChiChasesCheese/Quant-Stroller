@@ -20,12 +20,13 @@ from quant.strategy.dual_momentum_v2 import DualMomentumV2
 from quant.strategy.momentum_tilted_rp import MomentumTiltedRP
 from quant.strategy.portfolio_base import PortfolioStrategy
 from quant.strategy.regime import HedgedStrategy
+from quant.strategy.relief_gated_rotation import ReliefGatedRotation
 from quant.strategy.risk_parity import RiskParity
 from quant.strategy.topk_momentum_rp import TopKMomentumRP
 from quant.strategy.trend_following import TrendFollowing
 from quant.strategy.universal_rp import UniversalRP
 
-_ASSETS = ["IEF", "SPY", "GLD", "BTC/USDT", "AAA", "BBB", "CCC", "DDD"]
+_ASSETS = ["IEF", "SPY", "GLD", "QQQ", "DIA", "BTC/USDT", "AAA", "BBB", "CCC", "DDD"]
 
 
 def _panel(n: int = 420) -> pd.DataFrame:
@@ -52,6 +53,18 @@ def _strategies() -> list[tuple[str, PortfolioStrategy]]:
             HedgedStrategy(
                 crypto_strategy=RiskParity(assets=["BTC/USDT", "AAA", "BBB"]),
                 crypto_assets=["BTC/USDT", "AAA", "BBB"],
+            ),
+        ),
+        (
+            "relief_gated_rotation",
+            ReliefGatedRotation(
+                None,
+                growth_col="QQQ",
+                defensive_col="DIA",
+                lookback=20,
+                z_window=60,
+                gate_weight=0.5,
+                holding=5,
             ),
         ),
     ]

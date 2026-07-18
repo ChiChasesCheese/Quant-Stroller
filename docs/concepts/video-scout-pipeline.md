@@ -87,6 +87,12 @@ scout 源 → raw idea 事件日志 → agent 复审(triage) → accept: bd 票(
 30 条 harvested、agent 判出 accept 4 / reject 21(理由 grounded,甚至抓到「已被别的
 session 认领」的饱和方向)。
 
+**LLM 蒸馏环(insights curated, qs-8k4):** 与 triage 并列、不替代——
+`select_distill_queue`(只选 `auto:*` tier≤2、配额默认 5、幂等键 `distill:<insight_id>`)
+→ agent 写 body/`next_action` → `commit_distill` → `post_insight`。CI 只测 rails、
+永不调 LLM。调度细节见
+[09 设计短文](../superpowers/plans/2026-07-18-scout-fanout/tasks/09-qs-8k4-llm-distill-design.md)。
+
 ### 源可用性:cron vs 交互式(尤其 GitHub)
 
 | 源 | cron 云会话 | 依据 |

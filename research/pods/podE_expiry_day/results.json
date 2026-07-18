@@ -1,0 +1,46 @@
+{
+  "pod": "E_expiry_day",
+  "ticket": "qs-16q",
+  "mode": "synthetic",
+  "market": "us.stock",
+  "family": "expiry_day_flow",
+  "stack": "alpha",
+  "session_aware": true,
+  "hypothesis": "On monthly options expiry Fridays, liquid US ETFs show a systematic close-window (15:00-16:00 ET) flow; unit-gross long in that window only.",
+  "span": [
+    "2023-01-02 14:30:00+00:00",
+    "2024-06-28 19:55:00+00:00"
+  ],
+  "n_expiry_fridays_in_span": 18,
+  "n_trials_honest": 5,
+  "cost_bps_one_way": 2.8000000000000003,
+  "cost_wall": {
+    "rule": "expected_gross_bps >= 2 * one_way_spread_bps",
+    "cost_profile_source": "less-liquid/stress half-spread below vol-inflated CS p90=22.4; impact @ $10M clip p90",
+    "cost_bps_one_way_central": 2.8000000000000003,
+    "economic_one_way_bps_for_wall": 2.8000000000000003,
+    "synthetic_planted_gross_bps": 2.0,
+    "meets_wall": false,
+    "note": "Planted 2.0 bps vs 2x2.80 bps wall - synthetic edge fails the cost wall by design; live research must clear this before any PASS claim."
+  },
+  "gates": {
+    "data_quality": "ok",
+    "truncation_invariance": "ok",
+    "trade_mode": "ok",
+    "deflated_sharpe": "ok",
+    "crowding": "ok"
+  },
+  "headline": {
+    "research_verdict": "REJECT",
+    "harness_verdict": "PASS",
+    "harness_sharpe": 8.046014698964191,
+    "kill_reason": "cost_wall (gross < 2x one-way) and/or harness REJECT"
+  },
+  "distinct_from": "intraday_reversal_* (rejected) - expiry calendar + close window only",
+  "data_readiness": {
+    "status": "SKIP",
+    "reason": "No EODHD 5m / empty IntradayStore on this host - hermetic path only",
+    "pass_path": "fornax: ingest SPY/QQQ 5m \u2192 IntradayStore \u2192 --live"
+  },
+  "ts": "2026-07-18T12:11:49.572525+00:00"
+}

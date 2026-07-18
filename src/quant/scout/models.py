@@ -29,6 +29,23 @@ class ArxivPaper:
 
 
 @dataclass(frozen=True, slots=True)
+class OpenAlexWork:
+    """One scholarly work from the OpenAlex Works API (qs-2lk scout source)."""
+
+    openalex_id: str
+    title: str
+    doi: str
+    authors: tuple[str, ...]
+    publication_date: str
+    cited_by_count: int
+    url: str
+    concepts: tuple[str, ...] = field(default_factory=tuple)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
 class VideoItem:
     """One video from a channel listing or search (yt-dlp flat extraction).
 

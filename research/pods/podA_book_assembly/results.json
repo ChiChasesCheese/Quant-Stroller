@@ -1,0 +1,296 @@
+{
+  "pod": "A",
+  "family": "book_a_assembly",
+  "stack": "book",
+  "data_mode": "baseline",
+  "excluded_sleeves": [
+    "expiry_day_flow (cost-wall REJECT \u2014 not primary alpha)",
+    "crypto_clock_phase (cost-wall REJECT \u2014 not primary alpha)"
+  ],
+  "overnight_ohlc_audit": {
+    "ok": false,
+    "symbols": {
+      "SPY": {
+        "ok": false,
+        "worst": "fail",
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "20.0y, min detectable Sharpe \u2248 0.4"
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "fail",
+            "message": "4997 OHLC integrity violations"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume"
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps"
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2025-12-31, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']"
+          },
+          {
+            "name": "calendar_gaps",
+            "severity": "ok",
+            "message": "aligned to XNYS sessions"
+          }
+        ]
+      },
+      "QQQ": {
+        "ok": false,
+        "worst": "fail",
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "20.0y, min detectable Sharpe \u2248 0.4"
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "fail",
+            "message": "4782 OHLC integrity violations"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume"
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps"
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2025-12-31, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']"
+          },
+          {
+            "name": "calendar_gaps",
+            "severity": "ok",
+            "message": "aligned to XNYS sessions"
+          }
+        ]
+      },
+      "IWM": {
+        "ok": false,
+        "worst": "fail",
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "20.0y, min detectable Sharpe \u2248 0.4"
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "fail",
+            "message": "4932 OHLC integrity violations"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume"
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps"
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2025-12-31, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']"
+          },
+          {
+            "name": "calendar_gaps",
+            "severity": "ok",
+            "message": "aligned to XNYS sessions"
+          }
+        ]
+      },
+      "DIA": {
+        "ok": false,
+        "worst": "fail",
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "20.0y, min detectable Sharpe \u2248 0.4"
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "fail",
+            "message": "5018 OHLC integrity violations"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume"
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps"
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2025-12-31, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']"
+          },
+          {
+            "name": "calendar_gaps",
+            "severity": "ok",
+            "message": "aligned to XNYS sessions"
+          }
+        ]
+      }
+    }
+  },
+  "pods_in_gate_book": [
+    "fx_value",
+    "risk_parity",
+    "macro_overlay_rp"
+  ],
+  "n_trials": 4,
+  "n_trials_note": "4 configs: base sleeve set x decorrelate on x overlay included x one allocation window; no grid search beyond that",
+  "starting_balance": 500000,
+  "sleeve_metrics": {
+    "overnight_etf": {
+      "sharpe": 0.0,
+      "cagr": Infinity,
+      "max_dd": -0.02335893497112329,
+      "n": 5031
+    },
+    "fx_value": {
+      "sharpe": 2.734241168614079,
+      "cagr": 0.3417136212281391,
+      "max_dd": -0.09378603734632107,
+      "n": 5008
+    },
+    "risk_parity": {
+      "sharpe": 0.8176978884599603,
+      "cagr": 0.07162471163995288,
+      "max_dd": -0.19303423491498606,
+      "n": 4741
+    },
+    "macro_overlay_rp": {
+      "sharpe": 0.7814970079393146,
+      "cagr": 0.05965961594466007,
+      "max_dd": -0.19513035228159925,
+      "n": 5007
+    }
+  },
+  "corr": {
+    "fx_value": {
+      "fx_value": 1.0,
+      "risk_parity": 0.0055,
+      "macro_overlay_rp": 0.006
+    },
+    "risk_parity": {
+      "fx_value": 0.0055,
+      "risk_parity": 1.0,
+      "macro_overlay_rp": 0.9693
+    },
+    "macro_overlay_rp": {
+      "fx_value": 0.006,
+      "risk_parity": 0.9693,
+      "macro_overlay_rp": 1.0
+    }
+  },
+  "overlay_vs_naked": {
+    "sharpe_delta": -0.03620088052064563,
+    "max_dd_delta": -0.0020961173666131927,
+    "stack": "overlay",
+    "note": "delta overlay - naked risk_parity; MaxDD less negative = better de-risk"
+  },
+  "gate_book": {
+    "verdict": "PASS",
+    "sharpe": 2.650578946658449,
+    "firm_metrics": {
+      "sharpe": 2.650578946658449,
+      "cagr": 0.18783430525889444,
+      "max_dd": -0.06421319926079305,
+      "n": 4615
+    },
+    "div_ratio": 0.7068300393959511,
+    "gates": [
+      {
+        "name": "deflated_sharpe",
+        "severity": "ok",
+        "message": "Sharpe 2.65, P(real|4 trials)=1.00 (need 0.95)"
+      },
+      {
+        "name": "diversification",
+        "severity": "warn",
+        "message": "combined Sharpe does not beat the best single sleeve (div_ratio=0.71) \u2014 diversification illusory"
+      }
+    ]
+  },
+  "book_e2e": {
+    "status": "RAN",
+    "verdict": "ok",
+    "vector_cagr": 0.018317966655128082,
+    "e2e_cagr": 0.018028478103092604,
+    "gap_bps": -2.894885520354773,
+    "starting_balance": 500000.0,
+    "n_fills": 150
+  },
+  "research_verdict": "REJECT",
+  "notes": [
+    "US sleeves from QUANT_DATA_CACHE/baseline; FX value sleeve uses synthetic G10-like panel (no Yahoo/network in this fan-out run)",
+    "overnight_anom_ts_etf ledger PASS is 0-cost cell only; sleeve stream here is also pre-cost \u2014 do not promote as tradable alpha",
+    "overnight OHLC audit FAIL on baseline (close\u2260OHL \u590d\u6743\u9519\u4f4d) \u2014 overnight sleeve excluded from gate_book; do not claim PASS on contaminated open/close",
+    "baseline OHLC untrusted \u2192 research_verdict REJECT for full Book A (gate_book alone was PASS; overnight excluded)"
+  ],
+  "asof": "2026-07-18T12:31:19.566757+00:00"
+}

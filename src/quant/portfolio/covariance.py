@@ -129,6 +129,81 @@ def factor_model_covariance(
     return pd.DataFrame(sigma, index=asset_returns.columns, columns=asset_returns.columns)
 
 
+def mp_edges(n_obs: int, n_vars: int, *, sigma2: float = 1.0) -> tuple[float, float]:
+    """Marchenko-Pastur bulk edges ``(λ_min, λ_max)`` for a Wishart ratio ``q = n_vars / n_obs``.
+
+    For a sample correlation of ``n_vars`` series observed over ``n_obs`` rows (unit residual
+    variance ``sigma2``), eigenvalues inside ``[λ_min, λ_max]`` are consistent with pure noise.
+    Requires ``n_obs > 1`` and ``n_vars >= 1``.
+    """
+    if n_obs <= 1:
+        raise ValueError(f"n_obs must be > 1 for MP edges, got {n_obs}")
+    if n_vars < 1:
+        raise ValueError(f"n_vars must be >= 1, got {n_vars}")
+    if sigma2 < 0.0:
+        raise ValueError(f"sigma2 must be >= 0, got {sigma2}")
+    q = n_vars / n_obs
+    sq = float(np.sqrt(q))
+    return sigma2 * (1.0 - sq) ** 2, sigma2 * (1.0 + sq) ** 2
+
+
+def rmt_denoise_cov(cov: pd.DataFrame, *, n_obs: int, method: str = "average_bulk") -> pd.DataFrame:
+    """Clean a covariance via Marchenko-Pastur eigenvalue filtering on its correlation.
+
+    Spikes above the MP upper edge are kept; eigenvalues in the bulk are replaced
+    (``average_bulk``, default) by the mean of bulk eigenvalues so the correlation
+    trace is preserved, then rescaled back to the original variances. This is
+    **risk-model hygiene**, not an alpha signal — default call sites stay opt-in.
+
+    Args:
+        cov: symmetric ``(names x names)`` covariance.
+        n_obs: number of return rows used to form ``cov`` (sets ``q = N / T``).
+        method: ``"average_bulk"`` only for now (clip variants deferred).
+    """
+    if method != "average_bulk":
+        raise ValueError(f"method must be 'average_bulk', got {method!r}")
+    if n_obs <= 1:
+        raise ValueError(f"n_obs must be > 1, got {n_obs}")
+    cols = list(cov.columns)
+    if list(cov.index) != cols:
+        raise ValueError("cov must be square with identical index/columns")
+    sigma = cov.to_numpy(dtype=float)
+    n = sigma.shape[0]
+    if n == 0:
+        return cov.copy()
+    var = np.clip(np.diag(sigma), 1e-18, None)
+    std = np.sqrt(var)
+    outer = np.outer(std, std)
+    corr = sigma / outer
+    # numerical symmetry
+    corr = 0.5 * (corr + corr.T)
+    evals, evecs = np.linalg.eigh(corr)
+    # Estimate residual variance from the MP bulk (spikes inflate σ²=1).
+    sigma2 = 1.0
+    bulk_mask = np.ones(n, dtype=bool)
+    for _ in range(5):
+        _, lam_max = mp_edges(n_obs=n_obs, n_vars=n, sigma2=sigma2)
+        bulk_mask = evals <= lam_max + 1e-12
+        if not bulk_mask.any():
+            break
+        sigma2 = float(evals[bulk_mask].mean())
+        if sigma2 <= 0.0:
+            sigma2 = 1e-12
+    cleaned_evals = evals.copy()
+    if bulk_mask.any() and not bulk_mask.all():
+        cleaned_evals[bulk_mask] = float(evals[bulk_mask].mean())
+    elif bulk_mask.all():
+        # no detectable spike — flatten everything to equal share of trace
+        cleaned_evals[:] = float(evals.mean())
+    # reconstruct correlation, then renormalize to unit diagonal (surgery breaks diag=1)
+    corr_clean = evecs @ np.diag(cleaned_evals) @ evecs.T
+    corr_clean = 0.5 * (corr_clean + corr_clean.T)
+    diag = np.sqrt(np.clip(np.diag(corr_clean), 1e-18, None))
+    corr_clean = corr_clean / np.outer(diag, diag)
+    cleaned = corr_clean * outer
+    return pd.DataFrame(cleaned, index=cols, columns=cols)
+
+
 def portfolio_vol(weights: pd.Series, cov: pd.DataFrame, *, periods_per_year: int = 1) -> float:
     """Portfolio volatility sqrt(wᵀ Σ w), optionally annualized.
 

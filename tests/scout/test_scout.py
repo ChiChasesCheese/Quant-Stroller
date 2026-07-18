@@ -112,7 +112,8 @@ def test_scout_combines_sources() -> None:
     result = scout(client=client)
     assert len(result.papers) == 1
     assert len(result.repos) == 2
-    assert set(result.to_dict()) == {"papers", "repos"}
+    assert set(result.to_dict()) == {"papers", "repos", "works"}
+    assert result.works == []
 
 
 def test_scout_degrades_when_one_source_down() -> None:

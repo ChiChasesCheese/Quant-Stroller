@@ -16,11 +16,19 @@ Also exposed as ``quant scout`` / ``quant scout-video`` on the CLI. The video
 fetchers need the optional ``[video]`` extra (yt-dlp + youtube-transcript-api).
 """
 
+from quant.scout.distill import (
+    DistillCandidate,
+    DistillPlan,
+    commit_distill,
+    distill_key,
+    select_distill_queue,
+)
 from quant.scout.douyin import DouyinClient, douyin_transcript
 from quant.scout.models import (
     ArxivPaper,
     DouyinVideo,
     GitHubRepo,
+    OpenAlexWork,
     SocialPost,
     VideoItem,
     VideoTranscript,
@@ -29,11 +37,13 @@ from quant.scout.social import download_images, fetch_post, fetch_x_post, fetch_
 from quant.scout.sources import (
     DEFAULT_ARXIV_CATEGORIES,
     DEFAULT_GITHUB_QUERY,
+    DEFAULT_OPENALEX_SEARCH,
     ScoutNetworkError,
     ScoutResult,
     arxiv_recent,
     github_repos_from_payload,
     github_search,
+    openalex_recent,
     scout,
 )
 from quant.scout.video import (
@@ -48,11 +58,15 @@ from quant.scout.video import (
 __all__ = [
     "DEFAULT_ARXIV_CATEGORIES",
     "DEFAULT_GITHUB_QUERY",
+    "DEFAULT_OPENALEX_SEARCH",
     "DEFAULT_TRANSCRIPT_LANGUAGES",
     "ArxivPaper",
+    "DistillCandidate",
+    "DistillPlan",
     "DouyinClient",
     "DouyinVideo",
     "GitHubRepo",
+    "OpenAlexWork",
     "ScoutDependencyError",
     "ScoutNetworkError",
     "ScoutResult",
@@ -62,6 +76,8 @@ __all__ = [
     "VideoTranscript",
     "arxiv_recent",
     "channel_videos",
+    "commit_distill",
+    "distill_key",
     "douyin_transcript",
     "download_images",
     "fetch_post",
@@ -69,7 +85,9 @@ __all__ = [
     "fetch_xhs_note",
     "github_repos_from_payload",
     "github_search",
+    "openalex_recent",
     "scout",
     "search_videos",
+    "select_distill_queue",
     "video_transcript",
 ]

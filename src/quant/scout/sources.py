@@ -25,19 +25,21 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from xml.etree import ElementTree as ET
 
 import httpx
 from loguru import logger
 
-from quant.scout.models import ArxivPaper, GitHubRepo
+from quant.scout.models import ArxivPaper, GitHubRepo, OpenAlexWork
 
 DEFAULT_ARXIV_CATEGORIES: tuple[str, ...] = ("q-fin.TR", "q-fin.PM", "q-fin.ST")
 DEFAULT_GITHUB_QUERY = "quantitative trading strategy alpha factor"
+DEFAULT_OPENALEX_SEARCH = "factor premium quantitative trading"
 _ARXIV_API = "https://export.arxiv.org/api/query"
 _GITHUB_API = "https://api.github.com/search/repositories"
+_OPENALEX_API = "https://api.openalex.org/works"
 _USER_AGENT = "quant-scout/1.0 (+https://github.com/ChiChasesCheese/Quant-Stroller)"
 _TIMEOUT = 20.0
 
@@ -241,17 +243,82 @@ def github_repos_from_payload(
     return _parse_github(wrapped, limit=limit)
 
 
+def openalex_recent(
+    search: str = DEFAULT_OPENALEX_SEARCH,
+    *,
+    max_results: int = 25,
+    client: httpx.Client | None = None,
+) -> list[OpenAlexWork]:
+    """Recent OpenAlex works matching ``search`` (newest publication date first).
+
+    Hits the free Works API directly — no API key required for polite volume.
+    Inject ``client`` (e.g. ``httpx.MockTransport``) for hermetic tests.
+    """
+    if max_results <= 0:
+        return []
+    params: dict[str, Any] = {
+        "search": search,
+        "sort": "publication_date:desc",
+        "per_page": min(max_results, 50),
+    }
+    cli, owned = _client(client)
+    try:
+        resp = _get(cli, _OPENALEX_API, params=params, host="api.openalex.org")
+        return _parse_openalex(resp.json(), limit=max_results)
+    finally:
+        if owned:
+            cli.close()
+
+
+def _parse_openalex(payload: dict[str, Any], *, limit: int) -> list[OpenAlexWork]:
+    results = payload.get("results") or []
+    works: list[OpenAlexWork] = []
+    for item in results[:limit]:
+        raw_id = str(item.get("id") or "")
+        openalex_id = raw_id.rsplit("/", 1)[-1] if raw_id else ""
+        doi_raw = item.get("doi") or ""
+        doi = str(doi_raw).removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+        authors = tuple(
+            (a.get("author") or {}).get("display_name") or ""
+            for a in (item.get("authorships") or [])
+            if (a.get("author") or {}).get("display_name")
+        )
+        loc = item.get("primary_location") or {}
+        landing = (loc.get("landing_page_url") if isinstance(loc, dict) else None) or ""
+        url = str(landing) if landing else (raw_id or "")
+        concepts = tuple(
+            c.get("display_name") or ""
+            for c in (item.get("concepts") or [])
+            if c.get("display_name")
+        )
+        works.append(
+            OpenAlexWork(
+                openalex_id=openalex_id,
+                title=_clean(str(item.get("title") or "")),
+                doi=doi,
+                authors=authors,
+                publication_date=str(item.get("publication_date") or ""),
+                cited_by_count=int(item.get("cited_by_count") or 0),
+                url=url,
+                concepts=concepts,
+            )
+        )
+    return works
+
+
 @dataclass(frozen=True, slots=True)
 class ScoutResult:
     """Combined output of :func:`scout`."""
 
     papers: list[ArxivPaper]
     repos: list[GitHubRepo]
+    works: list[OpenAlexWork] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "papers": [p.to_dict() for p in self.papers],
             "repos": [r.to_dict() for r in self.repos],
+            "works": [w.to_dict() for w in self.works],
         }
 
 
@@ -261,19 +328,23 @@ def scout(
     arxiv_max: int = 30,
     github_query: str = DEFAULT_GITHUB_QUERY,
     github_limit: int = 20,
+    openalex_search: str = DEFAULT_OPENALEX_SEARCH,
+    openalex_max: int = 0,
     client: httpx.Client | None = None,
     strict: bool = False,
 ) -> ScoutResult:
-    """Pull both sources in one call.
+    """Pull arXiv + GitHub (and optionally OpenAlex) in one call.
 
-    By default a failure in one source (e.g. one host not allowlisted) is logged
-    and that list comes back empty so the other source still returns. Set
-    ``strict=True`` to re-raise instead.
+    ``openalex_max`` defaults to 0 so existing callers keep the arXiv+GitHub
+    footprint; pass a positive limit to include the OpenAlex Works source
+    (qs-2lk). By default a failure in one source is logged and that list comes
+    back empty so the others still return. Set ``strict=True`` to re-raise.
     """
     cli, owned = _client(client)
     try:
         papers: list[ArxivPaper] = []
         repos: list[GitHubRepo] = []
+        works: list[OpenAlexWork] = []
         try:
             papers = arxiv_recent(arxiv_categories, max_results=arxiv_max, client=cli)
         except ScoutNetworkError as exc:
@@ -286,7 +357,14 @@ def scout(
             if strict:
                 raise
             logger.warning("scout: github source unavailable: {}", exc)
-        return ScoutResult(papers=papers, repos=repos)
+        if openalex_max > 0:
+            try:
+                works = openalex_recent(openalex_search, max_results=openalex_max, client=cli)
+            except ScoutNetworkError as exc:
+                if strict:
+                    raise
+                logger.warning("scout: openalex source unavailable: {}", exc)
+        return ScoutResult(papers=papers, repos=repos, works=works)
     finally:
         if owned:
             cli.close()
