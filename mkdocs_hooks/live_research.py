@@ -306,7 +306,9 @@ def _gen_catalog() -> str:
     surface = table[
         table["origin"].isin(_DOCS_SURFACE_ORIGINS) | (table["status"] != "untested")
     ].copy()
-    feedstock = table[~table["origin"].isin(_DOCS_SURFACE_ORIGINS) & (table["status"] == "untested")]
+    feedstock = table[
+        ~table["origin"].isin(_DOCS_SURFACE_ORIGINS) & (table["status"] == "untested")
+    ]
 
     lines.append(
         f"**研究面 {len(surface)}** · 已过闸 {len(tested)} · PASS {(table['status'] == 'PASS').sum()}"

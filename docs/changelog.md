@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · docs 站 textbook 降噪(qs-azq)
+## 2026-07-18 · docs 站 textbook 降噪([#302](https://github.com/ChiChasesCheese/Quant-Stroller/pull/302), qs-azq)
 
 **变更**
 
