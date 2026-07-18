@@ -81,3 +81,33 @@ def test_naive_start_against_warm_store_is_cache_hit(tmp_path) -> None:  # type:
     df2 = load_macro(["VIX"], "2024-01-05", "2024-01-20", source=src, store=store)  # type: ignore[arg-type]
     assert len(src.calls) == 1
     assert not df2.empty
+
+
+# --------------------------------------------------- macro_pit_panel (release-lag alignment)
+def test_macro_pit_panel_lags_and_forward_fills() -> None:
+    import numpy as np
+
+    from quant.data.macro.ingest import macro_pit_panel
+
+    series = pd.DataFrame(
+        {"dgs10": [4.0, 4.25]},
+        index=pd.to_datetime(["2024-01-01", "2024-02-01"]).tz_localize("UTC"),
+    )
+    dates = pd.to_datetime(["2024-01-01", "2024-01-03", "2024-02-05"]).tz_localize("UTC")
+    out = macro_pit_panel(series, dates, lag_days=2)
+    assert np.isnan(out.loc["2024-01-01", "dgs10"])  # obs 01-01 published 01-03 → invisible 01-01
+    assert out.loc["2024-01-03", "dgs10"] == 4.0
+    assert out.loc["2024-02-05", "dgs10"] == 4.25  # newer release ffilled forward
+
+
+def test_macro_pit_panel_dedups_weekend_collisions_and_normalizes_tz() -> None:
+    from quant.data.macro.ingest import macro_pit_panel
+
+    # tz-naive series (FRED-style) with Fri/Sat/Sun obs that BDay collapses onto one Monday
+    series = pd.DataFrame(
+        {"vix": [10.0, 11.0, 12.0]},
+        index=pd.to_datetime(["2024-01-05", "2024-01-06", "2024-01-07"]),  # naive
+    )
+    dates = pd.to_datetime(["2024-01-08"]).tz_localize("UTC")  # aware
+    out = macro_pit_panel(series, dates, lag_days=1)  # must not raise, must not be all-NaN
+    assert out.loc["2024-01-08", "vix"] == 12.0  # last of the collapsed obs wins

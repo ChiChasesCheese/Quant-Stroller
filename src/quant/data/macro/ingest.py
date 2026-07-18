@@ -115,3 +115,34 @@ def macro_panel(
         return pd.DataFrame(columns=series_ids)
     wide = long.pivot(index="date", columns="series_id", values="value").sort_index()
     return wide.reindex(columns=series_ids)
+
+
+def macro_pit_panel(
+    series: pd.DataFrame, dates: pd.DatetimeIndex, *, lag_days: int = 1
+) -> pd.DataFrame:
+    """PIT-align a wide ``date x series_id`` macro frame onto a trading-date axis.
+
+    Each observation for date ``d`` is visible only from its publication date ``d + lag_days``
+    business days onward, then forward-filled — never earlier. Returns a ``dates x series_id``
+    frame. This is the data-plane no-lookahead guarantee for macro (mirrors
+    ``shortdata.pit_align`` / ``fundamentals.as_of_panel``); the alpha layer only broadcasts it
+    across tickers, it does not re-implement the lag.
+
+    Robust to the two macro footguns a naive caller hits: a tz-naive ``series`` index against a
+    tz-aware ``dates`` grid (FRED/ALFRED deliver naive dates) is normalized to the grid's tz
+    before alignment (else the union index goes object-dtype and the panel silently returns all
+    NaN); and weekend/holiday observations that ``BDay`` collapses onto the same next business
+    day are de-duplicated (last wins) so the reindex cannot raise on duplicate labels.
+    """
+    dates = pd.DatetimeIndex(dates)
+    if series.empty:
+        return pd.DataFrame(index=dates)
+    idx = pd.DatetimeIndex(series.index)
+    if dates.tz is not None and idx.tz is None:
+        idx = idx.tz_localize(dates.tz)
+    elif dates.tz is None and idx.tz is not None:
+        idx = idx.tz_localize(None)
+    published = series.copy()
+    published.index = idx + pd.tseries.offsets.BDay(lag_days)
+    published = published[~published.index.duplicated(keep="last")].sort_index()
+    return published.reindex(published.index.union(dates)).sort_index().ffill().reindex(dates)

@@ -139,20 +139,25 @@ class MutationProposer:
         return "Ma(close, 5)"
 
 
-def _parse_check(formula: str, fields: tuple[str, ...] = _FIELDS) -> None:
-    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist
-    for ``fields`` — the field vocabulary this proposer may emit (OHLCV by default; extended
-    when a cross-modal search supplies more axes). Without this, a proposer would reject its
-    own valid cross-modal proposals (``Rank(roe)`` is only legal once ``roe`` is allowed)."""
+def _parse_check(formula: str, fields: tuple[str, ...] = ()) -> None:
+    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist.
+
+    Validation is against the DSL's full base vocabulary (``DATA_FIELDS`` — price fields plus
+    ``amount``/``open_``, always legal) UNION ``fields`` (the cross-modal axes this proposer
+    may reference, e.g. ``roe``). This separates a proposer's *emission* set (what it chooses
+    to write — the mutation proposer's narrow OHLCV list) from what is *legal* to write: an LLM
+    emitting ``Ma(amount, 20)`` — a valid DSL formula — is no longer self-rejected just because
+    the proposer's field list omitted ``amount``; a cross-modal ``Rank(roe)`` stays gated on
+    ``roe`` being in ``fields``."""
     import ast
 
-    from quant.alpha.jungle.dsl import _validate
+    from quant.alpha.jungle.dsl import DATA_FIELDS, _validate
 
     try:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as exc:
         raise AlphaJungleError(f"not a valid expression: {exc}") from exc
-    _validate(tree, frozenset(fields))
+    _validate(tree, frozenset(DATA_FIELDS) | frozenset(fields))
 
 
 # ------------------------------------------------------------------- Claude proposer
@@ -216,6 +221,21 @@ FIELD_CARDS: dict[str, str] = {
 }
 
 
+def _card_for(field: str) -> str:
+    """Semantic card for a field. Macro panels arrive namespaced ``macro_<series_id>`` (see
+    MacroProvider), so strip the prefix and look up the series card, falling back to a generic
+    macro description — keeping the cards in step with the namespaced panel keys."""
+    if field in FIELD_CARDS:
+        return FIELD_CARDS[field]
+    if field.startswith("macro_"):
+        return FIELD_CARDS.get(
+            field[len("macro_") :],
+            "macro regime level (PIT, lag-shifted then broadcast) — flat cross-sectionally, so "
+            "its edge is in the INTERACTION with a per-name signal.",
+        )
+    return "a supplied panel"
+
+
 def _render_system(fields: tuple[str, ...]) -> str:
     """Build the proposer system prompt for ``fields``. An OHLCV-only vocabulary returns the
     base prompt byte-for-byte (so the cache prefix and existing behaviour are unchanged); any
@@ -224,7 +244,7 @@ def _render_system(fields: tuple[str, ...]) -> str:
     extra = [f for f in fields if f not in _FIELDS]
     if not extra:
         return _SYSTEM
-    cards = "\n".join(f"  {f}: {FIELD_CARDS.get(f, 'a supplied panel')}" for f in extra)
+    cards = "\n".join(f"  {f}: {_card_for(f)}" for f in extra)
     return (
         _SYSTEM
         + "\n\nEXTRA FIELDS (cross-modal — slow-moving vs daily price; a formula's edge often "

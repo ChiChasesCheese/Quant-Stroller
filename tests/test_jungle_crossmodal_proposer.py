@@ -83,3 +83,12 @@ def test_seed_needs_its_declared_fields() -> None:
     seed = CROSSMODAL_SEEDS["earnings_yield"]
     with pytest.raises(AlphaJungleError):
         evaluate(seed.formula, _bundle())  # no net_income in the bundle
+
+
+def test_parse_check_admits_dsl_base_fields_beyond_the_proposer_emission_set() -> None:
+    """`amount`/`open_` are valid DSL fields (DATA_FIELDS) even though the proposer's default
+    emission list omits them — an LLM emitting Ma(amount,20) must not be self-rejected."""
+    _parse_check("Ma(amount, 20)")  # default fields, amount is DSL-legal -> ok
+    _parse_check("close - open_")  # open_ alias -> ok
+    with pytest.raises(AlphaJungleError, match="unknown name"):
+        _parse_check("Rank(roe)")  # cross-modal field still gated on being declared
