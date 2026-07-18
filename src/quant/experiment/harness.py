@@ -258,6 +258,10 @@ def run_experiment(
             # stored value must be this run's own budget (the effective figure is derived).
             "n_trials": int(n_trials),
             "n_trials_effective": effective_trials,
+            # scope 标记(qs-dgj 修复):family-union 行的 effective 在写入时已吞并整个
+            # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
+            # 预算,绝不能被当成全量计费读取。
+            "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
             "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
             **{f"gate_{g.name}": g.severity.value for g in gates},
             **risk_ledger,

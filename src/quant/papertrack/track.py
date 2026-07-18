@@ -102,6 +102,10 @@ def _replay(
     eq_values: list[float] = []
     wrows: dict[tuple[pd.Timestamp, str], dict[str, float]] = {}
     for asof in dates:
+        # Replay clock: risk (rate windows etc.) must run on simulated bar time,
+        # not wall clock. Panels may carry a naive index — normalize to UTC-aware
+        # so risk.check never mixes naive/aware datetimes in its deque arithmetic.
+        now = asof.tz_localize("UTC") if asof.tzinfo is None else asof
         for field in spec.mark_fields:
             if spec.schedule.fires(prev_bar, asof, field):
                 new = spec.target_weights(panel, asof, field)
@@ -115,7 +119,7 @@ def _replay(
                 for c in held | {s.code for s in targets}
                 if c in row.index and pd.notna(row[c]) and row[c] > 0
             }
-            engine.tick(marks, targets)
+            engine.tick(marks, targets, now=now)
             eq_index.append((asof, field))
             eq_values.append(router.account().equity)
         prev_bar = asof

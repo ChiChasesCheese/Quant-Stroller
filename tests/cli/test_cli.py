@@ -266,7 +266,12 @@ def test_show_prints_tail(tmp_path, monkeypatch) -> None:  # type: ignore[no-unt
 
     result = CliRunner().invoke(cli, ["show", "-s", "us.stock.AAPL", "-n", "3"])
     assert result.exit_code == 0, result.output
-    assert "close" in result.output.lower() or "159" in result.output  # last close ~159
+    lines = [ln for ln in result.output.splitlines() if ln.strip()]
+    # header + exactly the last 3 of the 60 seeded bars (closes 100.0 + i)
+    assert "close" in lines[0]
+    assert len(lines) == 4, result.output
+    assert "157.0" in lines[1]
+    assert "159.0" in lines[3]
 
 
 def test_scoreboard_empty_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]

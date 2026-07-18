@@ -159,6 +159,48 @@ def test_resolved_market_config_check_detects_stale_dump_and_ignores_resolved_di
         market_config.cache_clear()
 
 
+def test_resolved_market_configs_cross_check_the_real_accessors() -> None:
+    """Anti-drift guard: ``config_markets._resolve_data/_resolve_trading/_resolve_fees``
+    hand-materialize the same defaults the runtime accessors apply. Compare both sides
+    field by field for every committed market yaml so silent drift turns red here."""
+    from quant.backtest.execution import FeeSpec
+    from quant.core.cost_model import market_min_fee
+    from quant.core.instruments import instrument_spec
+    from quant.core.market_structure import MarketStructure
+    from quant.data import ingest
+
+    for market in market_ids():
+        resolved = resolve_market_config(market)
+
+        spec = instrument_spec(market)
+        assert resolved["trading"]["tick_size"] == spec.tick_size, market
+        assert resolved["trading"]["lot_size"] == spec.lot_size, market
+
+        fees = FeeSpec.from_market(market)
+        assert resolved["fees"]["taker_bps"] == fees.taker_bps == spec.fee_bps, market
+        assert resolved["fees"]["maker_bps"] == fees.maker_bps == spec.maker_bps, market
+        assert resolved["fees"]["slippage_bps"] == fees.slippage_bps, market
+        assert resolved["fees"]["min_fee"] == market_min_fee(market), market
+
+        structure = MarketStructure.from_market(market)
+        assert resolved["trading"]["allow_short"] == structure.allow_short, market
+        assert resolved["trading"]["price_limit_pct"] == structure.price_limit_pct, market
+        assert resolved["trading"]["same_day_resell"] == structure.same_day_resell, market
+
+        data = resolved["data"]
+        raw_data = dict(market_config(market)["data"])
+        built = ingest._SOURCE_BUILDERS[data["source"]](raw_data)
+        if data["source"] == "raw":
+            assert data["adjusted"] == (built.basis == "adjusted"), market  # type: ignore[attr-defined]
+        elif data["source"] == "eodhd":
+            assert data["adjusted"] == built.adjusted, market  # type: ignore[attr-defined]
+        elif data["source"] == "ccxt":
+            assert data["exchange"] == built.exchange, market  # type: ignore[attr-defined]
+        else:
+            # builders for jqdata/polymarket take no config -> resolver adds no defaults
+            assert data == raw_data, market
+
+
 def test_settings_defaults() -> None:
     s = settings()
     # Paper-first default

@@ -272,28 +272,18 @@ def _item_path(root: Path, insight: Insight | Mapping[str, object]) -> Path:
 
 
 def _write_item_if_missing(path: Path, payload: dict[str, object]) -> bool:
+    # write-once:exists-check + 唯一 tmp + os.replace,并发下 last-writer-wins。
+    # 不用 .lock 文件:SIGKILL 遗留的孤儿锁会让此后每次保存静默 no-op(盘上却什么都没有)。
     if path.exists():
         return False
-    lock = path.with_name(f".{path.name}.lock")
     tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
-    claimed = False
     try:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            return False
-        os.close(fd)
-        claimed = True
-        if path.exists():
-            return False
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, path)
-        return True
     finally:
         if tmp.exists():
             tmp.unlink()
-        if claimed and lock.exists():
-            lock.unlink()
+    return True
 
 
 def save_insights(insights: list[Insight], *, root: Path | None = None) -> list[Path]:

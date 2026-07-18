@@ -196,6 +196,11 @@ def _plateau_gate(
         )
 
     sharpes = pd.to_numeric(frame["sharpe"], errors="coerce")
+    if sharpes.dropna().empty:
+        # all-NaN grid: idxmax would raise — an advisory WARN gate must never kill a sweep.
+        return GateResult(
+            "plateau", Severity.OK, "no finite Sharpe values; plateau skipped", empty_detail
+        )
     best_label = sharpes.idxmax()
     best_idx = int(sharpes.index.get_loc(best_label))
     best = frame.loc[best_label]

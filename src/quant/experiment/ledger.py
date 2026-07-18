@@ -47,9 +47,10 @@ def family_history(
 
     * ``prior_trials`` — the total N a Deflated Sharpe should be charged when the direction
       is revisited across rounds (forgetting prior sweeps makes the gate systematically too
-      lenient — Bailey & López de Prado). Computed as the max of the rows' recorded
-      ``n_trials_effective`` (each row's full charge at write time — idempotent under
-      re-runs and shared sweep budgets); legacy rows fall back to summing local ``n_trials``.
+      lenient — Bailey & López de Prado). Charge semantics live in
+      :func:`_cumulative_trials`: alias lineages that accumulated independently are summed;
+      rows whose ``n_trials_effective`` embedded the full alias-union at write time
+      (``n_trials_effective_scope == "family-union"``) are taken by max.
     * ``realized_sr_std`` — the std of the family's recorded Sharpes, the DSR paper's
       trial-dispersion estimate; ``None`` until ≥3 runs exist (not estimable earlier).
 
@@ -65,20 +66,56 @@ def family_history(
         rows = rows[rows["exp_id"] != exclude_exp_id]
     if rows.empty:
         return 0, None
-    # Each new-format row records ``n_trials_effective`` = the family's FULL charge at write
-    # time (its own budget + all history), so the running total is the MAX of that column —
-    # idempotent under re-runs and under sweeps whose points share one pre-registered grid
-    # budget (summing would double-charge both). Legacy rows (no such column) fall back to
-    # summing their local ``n_trials``.
+    prior = _cumulative_trials(rows)
     empty = pd.Series(dtype=float)
-    eff = pd.to_numeric(rows.get("n_trials_effective", empty), errors="coerce").dropna()
-    if len(eff):
-        prior = int(eff.max())
-    else:
-        prior = int(pd.to_numeric(rows.get("n_trials", empty), errors="coerce").fillna(0).sum())
     sharpes = pd.to_numeric(rows.get("sharpe", empty), errors="coerce").dropna()
     sr_std = float(sharpes.std()) if len(sharpes) >= 3 else None
     return prior, sr_std
+
+
+def _cumulative_trials(rows: pd.DataFrame) -> int:
+    """Cumulative multiple-testing charge over rows that form ONE research direction.
+
+    Row classes by ``n_trials_effective_scope``:
+
+    * ``"family-union"`` — ``n_trials_effective`` embedded the FULL alias-union history at
+      write time, so the max of these rows alone is the direction's honest running total
+      (idempotent under re-runs and shared sweep budgets).
+    * anything else (legacy / pre-union / ``"local"`` opt-out) — written while each
+      spelling (lineage) accumulated its charge independently, so lineages must be
+      SUMMED: within one spelling, max ``n_trials_effective`` if present (that lineage's
+      full charge at write time), else the sum of local ``n_trials``. Taking the max
+      ACROSS spellings would silently forgive the smaller lineage's charge — the exact
+      leniency hole a registered alias (qs-dgj) must not open.
+
+    Result: ``max(union charge, sum of per-lineage charges)`` — never lenient. Residual
+    bias is conservative only (an alias registered after union rows exist keeps its
+    pre-merge charge visible until a newer union row embeds it).
+    """
+    if rows.empty:
+        return 0
+    empty = pd.Series(dtype=float)
+    eff = pd.to_numeric(rows.get("n_trials_effective", empty), errors="coerce").reindex(rows.index)
+    scope_col = rows.get("n_trials_effective_scope")
+    if scope_col is None:
+        scope = pd.Series("", index=rows.index)
+    else:
+        scope = scope_col.map(lambda v: "" if pd.isna(v) else str(v))
+    union_eff = eff[scope == "family-union"].dropna()
+    union_charge = int(union_eff.max()) if len(union_eff) else 0
+    pre = rows[scope != "family-union"]
+    lineage_total = 0
+    if not pre.empty:
+        fam = pre["family"].map(str) if "family" in pre.columns else pd.Series("", index=pre.index)
+        for _, sub in pre.groupby(fam):
+            sub_eff = pd.to_numeric(sub.get("n_trials_effective", empty), errors="coerce").dropna()
+            if len(sub_eff):
+                lineage_total += int(sub_eff.max())
+            else:
+                lineage_total += int(
+                    pd.to_numeric(sub.get("n_trials", empty), errors="coerce").fillna(0).sum()
+                )
+    return max(union_charge, lineage_total)
 
 
 # 策略栈层(strategy stack)。命名用 ``stack`` 而非 ``layer``——"layer" 在本仓是数据分层
@@ -188,19 +225,10 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         alias_labels[str(canon)] = ",".join(others) if others else "-"
     best["aliases"] = best["_canonical"].map(alias_labels).to_numpy()
     # cumulative multiple-testing charge per direction — the honest N behind the family's
-    # Deflated Sharpe across rounds. Same semantics as family_history: max of each row's
-    # full-charge-at-write-time (n_trials_effective), falling back to summing local
-    # n_trials for legacy rows that predate the column.
-    if "n_trials_effective" in df.columns:
-        eff = pd.to_numeric(df["n_trials_effective"], errors="coerce")
-    else:
-        eff = pd.Series(float("nan"), index=df.index)
-    local_sum = (
-        pd.to_numeric(df.get("n_trials"), errors="coerce").fillna(0).groupby(df["_canonical"]).sum()
-    )
-    eff_max = eff.groupby(df["_canonical"]).max()
-    cum = eff_max.fillna(local_sum)
-    best["cum_trials"] = cum.reindex(best["_canonical"]).astype(int).to_numpy()
+    # Deflated Sharpe across rounds. Same semantics as family_history (_cumulative_trials):
+    # union-scoped rows win by max; pre-union alias lineages are summed, never max'd.
+    cum = {str(canon): _cumulative_trials(sub) for canon, sub in df.groupby("_canonical")}
+    best["cum_trials"] = best["_canonical"].map(cum).astype(int).to_numpy()
     if "dsr_prob" not in df.columns:
         best["dsr_prob"] = float("nan")
     # 策略栈层:新行带 stack 列,legacy 行按 family 名回填 —— 三层永不再同榜排序,

@@ -82,6 +82,7 @@ def harvest_video_ideas(
     channels: dict[str, str] | None = None,
     limit: int | None = None,
     channel_videos_fn: ChannelVideosFn = channel_videos,
+    record_fn: Callable[[RawIdea], object] | None = None,
 ) -> list[RawIdea]:
     """Refresh video catalog listings and return NEW videos as ADR-0005 raw ideas.
 
@@ -90,6 +91,12 @@ def harvest_video_ideas(
     ``VideoCatalog.upsert_videos`` de-duplication, but deliberately stops before
     ``video_digest`` / ``save_insights``. The caller decides where to record the
     returned :class:`~quant.scout.triage.RawIdea` events.
+
+    **每频道即时 checkpoint**(与 :func:`run_video_insights` 同一不变量):传入
+    ``record_fn``(如 ``triage.record_raw_idea``)时,该频道的新想法先经它落盘、
+    **再** upsert 目录。目录是去重的事实来源;若先推进目录、消费侧落账等全循环
+    结束才做,中途崩溃后重跑会把这些视频当"已知"跳过——线索永久丢失。
+    ``record_fn`` 抛错时该频道目录不推进,重试自然重采。
     """
     catalog = catalog or VideoCatalog()
     channels = channels if channels is not None else catalog_channels(catalog)
@@ -101,10 +108,14 @@ def harvest_video_ideas(
         except ScoutNetworkError as exc:
             logger.warning("video-harvest: channel {} unavailable: {}", key, exc)
             continue
-        ideas.extend(
-            RawIdea.from_video(video, harvested_at=date)
-            for video in catalog.upsert_videos(key, videos)
-        )
+        channel_ideas = [
+            RawIdea.from_video(video, harvested_at=date) for video in catalog.new_items(videos)
+        ]
+        if record_fn is not None:
+            for idea in channel_ideas:
+                record_fn(idea)
+        catalog.upsert_videos(key, videos)
+        ideas.extend(channel_ideas)
     return ideas
 
 

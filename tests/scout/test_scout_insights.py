@@ -203,6 +203,21 @@ def test_attach_ticket_patches_only_item_ticket_id(tmp_path: Path) -> None:
     assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == "qs-frb"
 
 
+def test_stale_lock_file_does_not_block_item_write(tmp_path: Path) -> None:
+    """SIGKILL 遗留的孤儿 .lock 不得让保存永远静默 no-op(盘上却什么都没有)。"""
+    a = Insight("2026-07-08", "data_axis", 1, "locked once", "b", "s", "auto:arxiv")
+    iid = insight_id(a)
+    items = tmp_path / "items"
+    items.mkdir(parents=True)
+    (items / f".{iid}.json.lock").touch()  # 旧锁机制崩溃后留下的孤儿锁
+
+    written = save_insights([a], root=tmp_path)
+
+    assert written == [items / f"{iid}.json"]
+    df = load_insights(root=tmp_path)
+    assert df.iloc[0]["title"] == "locked once"
+
+
 def test_load_missing_root_is_empty(tmp_path: Path) -> None:
     df = load_insights(root=tmp_path / "nope")
     assert df.empty

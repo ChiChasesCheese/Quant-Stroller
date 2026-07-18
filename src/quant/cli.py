@@ -332,11 +332,17 @@ def scout_harvest_cmd(
         result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     ideas = [RawIdea.from_arxiv(p, harvested_at=date) for p in result.papers]
     ideas += [RawIdea.from_repo(r, harvested_at=date) for r in result.repos]
+    # 计数基线在任何落盘之前取:视频想法经 record_fn 逐频道先落 raw 再推进 catalog 去重
+    # (崩溃窗口内不丢线索),之后统一 record 循环对它们是幂等 no-op,after-before 仍准确。
+    before = len(load_raw_ideas(root=root))
     if include_video:
         from quant.scout.video_pipeline import harvest_video_ideas
 
-        ideas += harvest_video_ideas(date=date, limit=video_limit)
-    before = len(load_raw_ideas(root=root))
+        ideas += harvest_video_ideas(
+            date=date,
+            limit=video_limit,
+            record_fn=lambda idea: record_raw_idea(idea, root=root),
+        )
     for idea in ideas:
         record_raw_idea(idea, root=root)
     after = len(load_raw_ideas(root=root))

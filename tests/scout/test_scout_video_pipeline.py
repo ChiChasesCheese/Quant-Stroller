@@ -14,7 +14,7 @@ import pytest
 from quant.scout.insights import load_insights
 from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutNetworkError
-from quant.scout.triage import record_raw_idea, triage_queue
+from quant.scout.triage import RawIdea, record_raw_idea, triage_queue
 from quant.scout.video_pipeline import (
     catalog_channels,
     harvest_video_ideas,
@@ -108,6 +108,54 @@ def test_harvest_video_ideas_records_only_new_videos_for_triage(tmp_path: Path) 
         )
         == []
     )
+
+
+def test_harvest_record_fn_checkpoints_before_catalog_advances(tmp_path: Path) -> None:
+    """record_fn 崩溃的频道目录不得推进——否则重跑当"已知"跳过,线索永久丢失。
+
+    与 run_video_insights 的每频道 checkpoint 同一不变量:消费侧落账(record_fn)
+    必须在该频道 upsert **之前**;先推进目录、record 才崩,视频就永远出不了漏斗。
+    """
+    catalog = VideoCatalog(tmp_path / "cat")
+    ideas_root = tmp_path / "ideas"
+    crash = True
+
+    def record_fn(idea: RawIdea) -> None:
+        if crash and idea.title.startswith("Channel B"):
+            raise RuntimeError("disk full mid-record")
+        record_raw_idea(idea, root=ideas_root)
+
+    def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
+        if ref == "@a":
+            return [_item("a1", "Channel A microcap idea")]
+        return [_item("b1", "Channel B momentum idea")]
+
+    with pytest.raises(RuntimeError):
+        harvest_video_ideas(
+            date="2026-07-18",
+            channels={"a": "@a", "b": "@b"},
+            catalog=catalog,
+            channel_videos_fn=fake,
+            record_fn=record_fn,
+        )
+    # a 频道:已落账且已入目录;b 频道:目录必须没有它 -> 重试会重采
+    assert set(VideoCatalog(tmp_path / "cat").frame()["video_id"]) == {"a1"}
+    assert {row["title"] for row in triage_queue(root=ideas_root)} == {"Channel A microcap idea"}
+
+    # 修好后重跑:只补 b 的一条,a 不重复
+    crash = False
+    ideas = harvest_video_ideas(
+        date="2026-07-18",
+        channels={"a": "@a", "b": "@b"},
+        catalog=catalog,
+        channel_videos_fn=fake,
+        record_fn=record_fn,
+    )
+    assert [idea.title for idea in ideas] == ["Channel B momentum idea"]
+    assert {row["title"] for row in triage_queue(root=ideas_root)} == {
+        "Channel A microcap idea",
+        "Channel B momentum idea",
+    }
 
 
 def test_harvest_video_ideas_soft_fails_blocked_channel(tmp_path: Path) -> None:

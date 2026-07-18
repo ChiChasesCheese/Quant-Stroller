@@ -28,6 +28,16 @@ router = APIRouter()
 # Module-level so tests can point it at a tmp_path to exercise the empty state.
 _INSIGHTS_ROOT = Path("research/insights")
 
+#: bd 缺席时 file_ticket 返回 md 兜底文件路径,不是真票 id。带前缀存/回传,
+#: 前端可据此标注「降级落账」;幂等闸把它当"没票",下次 POST 重试 bd 并升级。
+_MD_FALLBACK_PREFIX = "md-fallback:"
+
+
+def _is_md_fallback(ticket_id: str) -> bool:
+    # endswith(".md") 兼容前缀化之前存进 item JSON 的历史降级记录
+    return ticket_id.startswith(_MD_FALLBACK_PREFIX) or ticket_id.endswith(".md")
+
+
 _COLS = [
     "date",
     "tier",
@@ -96,8 +106,9 @@ def file_insight_ticket(req: InsightTicketRequest) -> InsightTicketResponse:
         raise HTTPException(status_code=400, detail="curated insight is missing module")
 
     existing_ticket = str(row.get("ticket_id") or "").strip()
-    if existing_ticket:
+    if existing_ticket and not _is_md_fallback(existing_ticket):
         return InsightTicketResponse(insight_id=iid, ticket_id=existing_ticket)
+    # md 兜底记录不算真票:放行重试,bd 恢复后本次 POST 直接升级成真 ticket_id
 
     title = str(row.get("title") or "").strip()
     body = str(row.get("body") or "").strip()
@@ -110,5 +121,7 @@ def file_insight_ticket(req: InsightTicketRequest) -> InsightTicketResponse:
         source=source,
         date=date,
     )
+    if _is_md_fallback(ticket_id):
+        ticket_id = f"{_MD_FALLBACK_PREFIX}{ticket_id.removeprefix(_MD_FALLBACK_PREFIX)}"
     attach_ticket(iid, ticket_id, root=_INSIGHTS_ROOT)
     return InsightTicketResponse(insight_id=iid, ticket_id=ticket_id)

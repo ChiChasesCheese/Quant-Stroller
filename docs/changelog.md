@@ -14,6 +14,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · Grok PR 批次审计修复([#304](https://github.com/ChiChasesCheese/Quant-Stroller/pull/304))
+
+对 #265–#301 弱模型批次做系统审计后修掉可落地的缺陷(机器闸全绿但静态审计抓到的问题)。
+
+**修复**
+
+- **累计 DSR 计费别名合并低估(研究诚实闸)**:`ledger._cumulative_trials` 取代旧的
+  `max(n_trials_effective)`——别名合并的 family 若两条 lineage 各自独立累积计费,取 max
+  会永久放过较小 lineage 的多重检验计费(且 `fillna` 下一条现代行会丢弃另一条 legacy 和)。
+  新逻辑对未并集 lineage 求和,仅对写入时已吞并别名并集的行(新列 `n_trials_effective_scope
+  == "family-union"`,由 `harness` 标记)取 max;`family_history` + `scoreboard.cum_trials` 共用。
+- **scout 漏斗鲁棒性**:`harvest_video_ideas` 逐频道先经 `record_fn` 落 raw 再 upsert 推进
+  catalog 去重(崩溃窗口不丢视频线索,CLI 接线 `record_fn`);`triage._write_once_json` 走原子
+  写 + 损坏 sidecar 自愈(不再永久卡死 `triage-reconcile`);`backlog` BD_BIN 配错回退 md 兜底;
+  `insights` 去掉无 TTL `.lock`(SIGKILL 孤儿锁会静默吞洞见);web 建票 md 兜底存为
+  `md-fallback:<path>`,幂等守卫视其非真票以便后续升级为 bd 票。
+- **回放风控时钟**:`papertrack._replay` 传 `now=asof`(UTC 归一),风控速率窗跑模拟时间而非墙钟。
+- **xref 空存储不再静默全绿**:`check_xref` 对空 ledger/vault 根发 `empty-ledger`/`empty-vault`
+  finding;`search._plateau_gate` 全 NaN Sharpe 网格跳过而非 `idxmax()` 崩 sweep。
+
 ## 2026-07-18 · daily flow 巡检 + 统一 routine 告警([#305](https://github.com/ChiChasesCheese/Quant-Stroller/pull/305), qs-f99)
 
 **新增**
