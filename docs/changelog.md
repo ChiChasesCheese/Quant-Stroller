@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · crossmodal smoke: ledger family=`crossmodal_jungle`
+## 2026-07-18 · crossmodal smoke: ledger family=`crossmodal_jungle`([#326](https://github.com/ChiChasesCheese/Quant-Stroller/pull/326))
 
 **变更**
 
