@@ -21,6 +21,8 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from loguru import logger
+
 #: research/backlog/ 下允许自动追加的模块文件(README/只读历史除外)。
 BACKLOG_MODULES: tuple[str, ...] = (
     "strategy-research",
@@ -87,9 +89,13 @@ def _bd_executable() -> str | None:
         if found is not None:
             return found
         configured_path = Path(configured).expanduser()
-        if configured_path.exists():
+        if configured_path.exists() and os.access(configured_path, os.X_OK):
             return str(configured_path)
-        return configured
+        # 指向不可执行路径时绝不能原样返回:调用方会跳过 md 兜底、随后 subprocess
+        # 才 FileNotFoundError——线索直接丢。降级走常规解析(解析不到则 md 兜底接住)。
+        logger.warning(
+            "backlog: BD_BIN={} 不存在或不可执行,回落 PATH/~/.local/bin 解析", configured
+        )
     found = shutil.which("bd")
     if found is not None:
         return found

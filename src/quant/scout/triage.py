@@ -25,6 +25,8 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
+from loguru import logger
+
 from quant.scout.backlog import (
     BACKLOG_MODULES,
     Runner,
@@ -139,18 +141,35 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
-def _write_once_json(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    """Write a sidecar exactly once; if another run won, return the existing record."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _read_json_object(path: Path) -> dict[str, Any] | None:
+    """读一个应为 JSON object 的 sidecar;缺失或损坏(半截写入)一律返回 None。
+
+    损坏视同缺席:reconcile 会重算并原子重写,历史上被截断 JSON 卡死的状态自愈。
+    """
+    if not path.exists():
+        return None
     try:
-        with path.open("x") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
-    except FileExistsError:
-        pass
-    loaded = json.loads(path.read_text())
+        loaded = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        logger.warning("triage: sidecar {} 损坏/截断,视同缺席并重写", path)
+        return None
     if not isinstance(loaded, dict):
-        raise ValueError(f"{path} must contain a JSON object")
+        logger.warning("triage: sidecar {} 不是 JSON object,视同缺席并重写", path)
+        return None
     return cast(dict[str, Any], loaded)
+
+
+def _write_once_json(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Write a sidecar exactly once; if another run won, return the existing record.
+
+    落盘走 :func:`_atomic_write_json`(tmp + os.replace)——裸 ``open("x")`` 半截
+    崩溃会留下截断 JSON,把之后每次 reconcile 永久卡死。
+    """
+    existing = _read_json_object(path)
+    if existing is not None:
+        return existing
+    _atomic_write_json(path, payload)
+    return payload
 
 
 def record_raw_idea(idea: RawIdea, *, root: Path | None = None) -> Path:
@@ -339,8 +358,9 @@ def reconcile_md_fallbacks(
     for record in fallback_records:
         verdict = _verdict_from_record(record)
         sidecar = root_path / "reconcile" / f"{verdict.idea_id}.json"
-        if sidecar.exists():
-            reconciled.append(json.loads(sidecar.read_text()))
+        sidecar_record = _read_json_object(sidecar)  # 损坏的 sidecar 视同缺席,走重算+重写
+        if sidecar_record is not None:
+            reconciled.append(sidecar_record)
             continue
 
         external_ref = f"idea:{verdict.idea_id}"

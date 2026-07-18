@@ -65,6 +65,22 @@ class VideoCatalog:
         out.to_csv(self.path, index=False)
         self._df = out
 
+    def new_items(self, videos: list[VideoItem]) -> list[VideoItem]:
+        """``upsert_videos`` 的只读预览:本批中目录尚未收录的行,不写盘。
+
+        给「先持久化消费侧产出、再推进目录去重」的 checkpoint 场景用
+        (见 ``video_pipeline.harvest_video_ideas``):先看清哪些是新行,消费侧
+        落账后才 upsert——目录一旦推进,重跑就把这些行当"已知"跳过了。
+        """
+        known = set(self._df["video_id"])  # 本地副本,顺带吸收批内重复 video_id
+        out: list[VideoItem] = []
+        for v in videos:
+            if not v.video_id or v.video_id in known:
+                continue
+            known.add(v.video_id)
+            out.append(v)
+        return out
+
     def upsert_videos(self, channel_key: str, videos: list[VideoItem]) -> list[VideoItem]:
         """Insert listing rows that aren't already known. Returns the NEW items only.
 
@@ -72,13 +88,7 @@ class VideoCatalog:
         把这些行送去分档归档;把全量拉取结果原样下传会在缺省 ``limit=None``
         时逐日回灌整段频道历史(qs-gg8 膨胀事故)。
         """
-        known = set(self._df["video_id"])  # 本地副本,顺带吸收批内重复 video_id
-        new_items: list[VideoItem] = []
-        for v in videos:
-            if not v.video_id or v.video_id in known:
-                continue
-            known.add(v.video_id)
-            new_items.append(v)
+        new_items = self.new_items(videos)
         rows = [
             {
                 "video_id": v.video_id,

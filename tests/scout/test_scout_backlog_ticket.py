@@ -56,6 +56,19 @@ def test_falls_back_to_markdown_without_bd(tmp_path: Path, monkeypatch: pytest.M
     assert out == str(tmp_path / "data.md")
 
 
+def test_bd_bin_pointing_nowhere_falls_back_to_markdown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BD_BIN 指向不存在的路径时必须回落 md 兜底,而不是留给 subprocess 崩 FileNotFoundError。"""
+    monkeypatch.setenv("BD_BIN", str(tmp_path / "no-such-bd"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
+    out = file_ticket("data", title="Z 轴", body="b", source="s", date="2026-07-18", root=tmp_path)
+    text = (tmp_path / "data.md").read_text()
+    assert "Z 轴" in text and "bd 不可用" in text
+    assert out == str(tmp_path / "data.md")
+
+
 def test_uses_home_local_bd_when_path_lookup_misses(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

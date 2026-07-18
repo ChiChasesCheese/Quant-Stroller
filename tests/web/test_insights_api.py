@@ -95,6 +95,96 @@ def test_ticket_endpoint_files_and_attaches_curated_next_action(
     assert df.iloc[0]["ticket_id"] == "qs-frb"
 
 
+def test_ticket_endpoint_marks_md_fallback_and_upgrades_on_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """bd 缺席时 file_ticket 返回 md 路径——不是真票:带 md-fallback: 前缀存/回传
+    (UI 可标注降级),幂等闸放行后续 POST 重试 bd 并升级成真 ticket_id。"""
+    import quant.web.routers.insights as ins
+
+    monkeypatch.setattr(ins, "_INSIGHTS_ROOT", tmp_path)
+    returns = iter(["research/backlog/data.md", "qs-real1"])
+    calls: list[str] = []
+
+    def fake_file_ticket(module: str, *, title: str, body: str, source: str, date: str) -> str:
+        calls.append(module)
+        return next(returns)
+
+    monkeypatch.setattr(ins, "file_ticket", fake_file_ticket)
+    post_insight(
+        date="2026-07-18",
+        category="data_axis",
+        title="降级落账再升级",
+        body="b",
+        source="session:fallback",
+        next_action="重试 bd",
+        module="data",
+        root=tmp_path,
+    )
+    payload = {
+        "date": "2026-07-18",
+        "origin": "curated",
+        "title": "降级落账再升级",
+        "source": "session:fallback",
+    }
+
+    first = _client().post("/api/reports/insights/ticket", json=payload)
+
+    assert first.status_code == 200
+    assert first.json()["ticket_id"] == "md-fallback:research/backlog/data.md"
+    iid = insight_id(payload)
+    df = load_insights(root=tmp_path)
+    assert df.iloc[0]["ticket_id"] == "md-fallback:research/backlog/data.md"
+
+    # 第二次 POST:md 兜底不算真票 -> 重试 bd,升级为真 ticket_id
+    second = _client().post("/api/reports/insights/ticket", json=payload)
+
+    assert second.status_code == 200
+    assert second.json()["ticket_id"] == "qs-real1"
+    assert calls == ["data", "data"]
+    assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == "qs-real1"
+
+    # 真票之后幂等闸闭合:不再触碰 file_ticket
+    third = _client().post("/api/reports/insights/ticket", json=payload)
+    assert third.json()["ticket_id"] == "qs-real1"
+    assert calls == ["data", "data"]
+    assert third.json()["insight_id"] == iid
+
+
+def test_ticket_endpoint_retries_legacy_unprefixed_md_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """前缀化之前存进 item JSON 的裸 md 路径(历史卡死态)同样放行重试并升级。"""
+    import quant.web.routers.insights as ins
+    from quant.scout.insights import attach_ticket
+
+    monkeypatch.setattr(ins, "_INSIGHTS_ROOT", tmp_path)
+    monkeypatch.setattr(ins, "file_ticket", lambda module, **kwargs: "qs-upgraded")
+    post_insight(
+        date="2026-07-18",
+        category="data_axis",
+        title="历史裸 md 记录",
+        body="b",
+        source="session:legacy",
+        next_action="重试 bd",
+        module="data",
+        root=tmp_path,
+    )
+    payload = {
+        "date": "2026-07-18",
+        "origin": "curated",
+        "title": "历史裸 md 记录",
+        "source": "session:legacy",
+    }
+    attach_ticket(insight_id(payload), "research/backlog/data.md", root=tmp_path)
+
+    resp = _client().post("/api/reports/insights/ticket", json=payload)
+
+    assert resp.status_code == 200
+    assert resp.json()["ticket_id"] == "qs-upgraded"
+    assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == "qs-upgraded"
+
+
 def test_ticket_endpoint_requires_curated_next_action(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

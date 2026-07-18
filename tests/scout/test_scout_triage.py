@@ -381,3 +381,59 @@ def test_reconcile_skips_accepts_that_already_have_qs_ticket_ids(tmp_path: Path)
 
     assert reconcile_md_fallbacks(root=tmp_path, runner=runner) == []
     assert not (tmp_path / "reconcile").exists()
+
+
+def _record_md_fallback_accept(root: Path, idea_id: str, *, title: str) -> None:
+    record_verdict(
+        Verdict(
+            idea_id=idea_id,
+            decision="accept",
+            priority=1,
+            module="strategy-research",
+            title=title,
+            rationale="md 兜底待迁",
+            reviewed_at="2026-07-17",
+            ticket_id=str(root / "backlog" / "strategy-research.md"),
+        ),
+        root=root,
+    )
+
+
+def test_reconcile_tolerates_corrupt_sidecar_and_repairs_it(tmp_path: Path) -> None:
+    """半截写入的 sidecar 不得永久卡死 reconcile——视同缺席,重算并原子重写自愈。"""
+    idea = RawIdea.from_arxiv(_paper("2601.00005"), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    _record_md_fallback_accept(tmp_path, idea.idea_id, title="Heal corrupt sidecar")
+    sidecar = tmp_path / "reconcile" / f"{idea.idea_id}.json"
+    sidecar.parent.mkdir(parents=True)
+    sidecar.write_text('{"idea_id": "trunc')  # 崩溃遗留的截断 JSON
+
+    def runner(args: list[str]) -> str:
+        if args[:1] == ["list"]:
+            return "[]"
+        return "qs-heal1"
+
+    mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)  # 不得 raise
+
+    assert mappings[0]["bd_ticket_id"] == "qs-heal1"
+    assert json.loads(sidecar.read_text())["bd_ticket_id"] == "qs-heal1"  # 已重写修复
+
+
+def test_reconcile_sidecar_stays_write_once(tmp_path: Path) -> None:
+    """完好的既有 sidecar 保持 write-once:原样返回、不重写、不重复建票。"""
+    idea = RawIdea.from_arxiv(_paper("2601.00006"), harvested_at="2026-07-14")
+    record_raw_idea(idea, root=tmp_path)
+    _record_md_fallback_accept(tmp_path, idea.idea_id, title="Keep existing sidecar")
+    sidecar = tmp_path / "reconcile" / f"{idea.idea_id}.json"
+    sidecar.parent.mkdir(parents=True)
+    seeded = {"idea_id": idea.idea_id, "bd_ticket_id": "qs-prev"}
+    sidecar.write_text(json.dumps(seeded))
+    before = sidecar.read_text()
+
+    def runner(args: list[str]) -> str:
+        if args[:1] == ["list"]:
+            return "[]"
+        raise AssertionError("sidecar 已存在时不得重复 create")
+
+    assert reconcile_md_fallbacks(root=tmp_path, runner=runner) == [seeded]
+    assert sidecar.read_text() == before
