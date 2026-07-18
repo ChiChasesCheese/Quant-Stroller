@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · US EDGAR FundamentalProvider(PIT)([#319](https://github.com/ChiChasesCheese/Quant-Stroller/pull/319))
+
+**新增**
+
+- `quant.alpha.providers.FundamentalProvider` 补齐 US 分支(docstring 里标记的 follow-up):
+  `market=="us.stock"` 时从 EDGAR company-facts 经 `pit.as_of_panel` 产出原始财务面板
+  (`net_income`/`equity`/`revenue`/`assets`)+ 派生 `roe`,严格 PIT——值仅在 filed_date 起可见、
+  用首次披露(`first_announced` 去重述)。价格相关比率**不**在此供给(EDGAR 无价),由跨模态公式
+  与 ohlcv `close` 组合形成(如 `net_income / close`),正是跨模态 miner 的用意(`qs-sr3`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。`records`/`dates` 可注入,
+  ⚑ PIT 契约测试锁定无前视。
+
 ## 2026-07-18 · DecayMonitor / TrackingSink / supervisor 架构定稿 + Claude Protocol 配置([#310](https://github.com/ChiChasesCheese/Quant-Stroller/pull/310))
 
 **新增**
