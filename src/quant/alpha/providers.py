@@ -297,6 +297,100 @@ class BillboardProvider:
         return {"hot_net": agg.reindex(grid).shift(1).ffill(limit=self.window)}
 
 
+class ShortInterestProvider:
+    """US short interest as a PIT panel — a crowded-short / squeeze-risk axis.
+
+    FINRA publishes short interest with a settlement + dissemination lag, so a value is only
+    tradeable from its ``publication_date``. :func:`shortdata.pit_align` enforces exactly that
+    (NaN before publication, ffill after). ``events`` (``symbol``/``publication_date``/
+    ``short_interest``) is injectable for hermetic tests; ``dates`` is the trading-date axis to
+    align onto. Panel key: ``short_int``."""
+
+    provides = ("short",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        events: pd.DataFrame | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        value_col: str = "short_interest",
+    ) -> None:
+        self.market = market
+        self._events = events
+        self._dates = dates
+        self.value_col = value_col
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.shortdata.panels import pit_align
+
+        if self._events is None or self._dates is None:
+            raise ValueError(
+                "ShortInterestProvider needs `events` (FINRA short interest) and `dates` "
+                "(trading-date axis); inject them or build via the shortdata layer upstream."
+            )
+        if self._events.empty:
+            return {"short_int": pd.DataFrame()}
+        panel = pit_align(self._events, self._dates, value_col=self.value_col)
+        return {"short_int": panel}
+
+
+class MacroProvider:
+    """Macro series as market-wide panels — a regime axis (rates / VIX / spreads).
+
+    A macro series is one value per date; it is **broadcast** across every ticker on the
+    trading grid, so a cross-modal formula uses it as a regime signal — its cross-sectional
+    rank is flat, but an interaction like ``Pct(close, 20) * fed_funds`` is meaningful. PIT:
+    a value observed for date ``d`` is released with a lag, so each observation's visibility is
+    pushed ``lag_days`` business days forward (its publication date) before being forward-filled
+    onto the grid — never visible early. ``series`` (wide ``date x series_id``) and ``dates`` /
+    ``codes`` are injectable; panel keys are the series_ids themselves."""
+
+    provides = ("macro",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        series: pd.DataFrame | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        codes: list[str] | None = None,
+        lag_days: int = 1,
+    ) -> None:
+        self.market = market
+        self._series = series
+        self._dates = dates
+        self._codes = codes
+        self.lag_days = lag_days
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        if self._series is None or self._dates is None or not self._codes:
+            raise ValueError("MacroProvider needs `series`, `dates` and `codes` injected.")
+        wide = self._series
+        if wide.empty:
+            return {}
+        # each observation becomes visible only on its publication date = obs date + lag (BDays)
+        published = wide.copy()
+        published.index = pd.DatetimeIndex(published.index) + pd.tseries.offsets.BDay(self.lag_days)
+        codes = list(self._codes)
+        out: dict[str, pd.DataFrame] = {}
+        for sid in wide.columns:
+            aligned = (
+                published[sid]
+                .reindex(published.index.union(self._dates))
+                .sort_index()
+                .ffill()
+                .reindex(self._dates)
+            )
+            # broadcast the (lagged, ffilled) macro value across every ticker
+            out[str(sid)] = pd.DataFrame(
+                np.repeat(aligned.to_numpy()[:, None], len(codes), axis=1),
+                index=self._dates,
+                columns=codes,
+            )
+        return out
+
+
 def resolve_bundle(
     requirements: tuple[str, ...], market: str, providers: list[DataProvider], **kwargs: object
 ) -> dict[str, pd.DataFrame]:
