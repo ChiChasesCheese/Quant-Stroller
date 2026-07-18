@@ -96,3 +96,21 @@ def test_scoreboard_explicit_market_not_overwritten_by_inference() -> None:
     led = pd.DataFrame(rows)
     sb = scoreboard(led)
     assert sb.iloc[0]["market"] == "cn.stock"
+
+
+def test_scoreboard_collapses_registered_family_aliases() -> None:
+    """qs-dgj: mvt_mom ≡ macro_vol_target_momentum → one scoreboard row (canonical)."""
+    led = pd.DataFrame(
+        [
+            _row("a1", "mvt_mom", "REJECT", 0.40, dsr="fail"),
+            _row("a2", "macro_vol_target_momentum", "PASS", 0.80),
+            _row("b1", "fx_value", "PASS", 0.50),
+        ]
+    )
+    sb = scoreboard(led).set_index("family")
+    assert "mvt_mom" not in sb.index
+    assert "macro_vol_target_momentum" in sb.index
+    assert sb.loc["macro_vol_target_momentum", "sharpe"] == 0.80
+    assert sb.loc["macro_vol_target_momentum", "n_runs"] == 2
+    assert sb.loc["macro_vol_target_momentum", "aliases"] == "mvt_mom"
+    assert sb.loc["fx_value", "aliases"] == "-"

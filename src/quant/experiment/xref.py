@@ -7,7 +7,6 @@ the regular quant runtime dependencies.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,10 +15,13 @@ from typing import Any
 import pandas as pd
 
 from quant import vault
+from quant.experiment.family_aliases import (
+    DEFAULT_ALIAS_CONFIG,
+    registered_alias_pairs,
+)
 from quant.experiment.ledger import STACKS, load_ledger
 
 KNOWN_FAMILY_ALIAS_PAIRS: tuple[tuple[str, str], ...] = (("mvt_mom", "macro_vol_target_momentum"),)
-DEFAULT_ALIAS_CONFIG = Path(__file__).resolve().parents[3] / "config" / "family_aliases.json"
 
 
 @dataclass(frozen=True)
@@ -124,7 +126,7 @@ def _check_family_aliases(
     known_alias_pairs: Iterable[tuple[str, str]],
 ) -> list[Finding]:
     families = _string_set(ledger.get("family", pd.Series(dtype=object)))
-    registered = _registered_alias_pairs(alias_config)
+    registered = registered_alias_pairs(alias_config)
 
     findings: list[Finding] = []
     for left, right in known_alias_pairs:
@@ -158,24 +160,6 @@ def _check_stacks(ledger: pd.DataFrame) -> list[Finding]:
                 )
             )
     return findings
-
-
-def _registered_alias_pairs(path: Path) -> set[frozenset[str]]:
-    if not path.is_file():
-        return set()
-
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    pairs: set[frozenset[str]] = set()
-    for group in raw.get("alias_groups", []):
-        if not isinstance(group, dict):
-            continue
-        canonical = _string_value(group.get("canonical"))
-        if not canonical:
-            continue
-        for alias in _string_list(group.get("aliases")):
-            if alias != canonical:
-                pairs.add(frozenset((canonical, alias)))
-    return pairs
 
 
 def _string_set(values: object) -> set[str]:

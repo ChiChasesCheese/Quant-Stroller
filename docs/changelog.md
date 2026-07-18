@@ -14,6 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · scoreboard family 别名收敛([#299](https://github.com/ChiChasesCheese/Quant-Stroller/pull/299), qs-dgj)
+
+**变更**
+
+- **`canonical_family` + scoreboard 聚合**:新增 `quant.experiment.family_aliases`
+  (与 xref 共用 `config/family_aliases.json`);`scoreboard` 按 canonical 合并别名行并暴露
+  `aliases` 列;`family_history` 跨别名累计 trials,不改写历史 ledger parquet。
+
 ## 2026-07-18 · 架构闸接入 CI(resolved drift + committed xref)([#298](https://github.com/ChiChasesCheese/Quant-Stroller/pull/298), qs-4ly)
 
 **新增**
