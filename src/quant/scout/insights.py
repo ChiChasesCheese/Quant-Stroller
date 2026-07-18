@@ -171,9 +171,23 @@ class Insight:
     body: str
     source: str  # url / 会话标识
     origin: str  # "auto:arxiv" | "auto:github" | "curated"
+    next_action: str = ""  # curator 写给下一位 agent 的可执行动作
+    module: str = ""  # research/backlog/<module>.md / beads module label
+    ticket_id: str = ""  # bd ticket id, filled by attach_ticket()
 
 
-_COLUMNS = ["date", "category", "tier", "title", "body", "source", "origin"]
+_COLUMNS = [
+    "date",
+    "category",
+    "tier",
+    "title",
+    "body",
+    "source",
+    "origin",
+    "next_action",
+    "module",
+    "ticket_id",
+]
 
 
 def insight_id(insight: Insight | Mapping[str, object]) -> str:
@@ -304,7 +318,7 @@ def _append_row(
     if row_id in seen or (date is not None and str(row.get("date")) != date):
         return
     seen.add(row_id)
-    rows.append({col: row.get(col) for col in _COLUMNS})
+    rows.append({col: row.get(col, "") for col in _COLUMNS})
 
 
 def load_insights(*, root: Path | None = None, date: str | None = None) -> pd.DataFrame:
@@ -348,6 +362,9 @@ def post_insight(
     title: str,
     body: str,
     source: str,
+    next_action: str = "",
+    module: str = "",
+    ticket_id: str = "",
     root: Path | None = None,
 ) -> Path:
     """蒸馏后的洞见写入口(agent 轮/人工),origin=curated,tier 随档。"""
@@ -361,6 +378,29 @@ def post_insight(
         body=body,
         source=source,
         origin="curated",
+        next_action=next_action,
+        module=module,
+        ticket_id=ticket_id,
     )
     paths = save_insights([insight], root=root)
     return paths[0] if paths else _item_path(root, insight)
+
+
+def attach_ticket(insight_id: str, ticket_id: str, *, root: Path | None = None) -> Path:
+    """Attach a bd ticket id to one immutable item file without touching other insights."""
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    path = root / "items" / f"{insight_id}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"insight item {path} is not a JSON object")
+    if data.get("ticket_id") == ticket_id:
+        return path
+    data["ticket_id"] = ticket_id
+    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return path

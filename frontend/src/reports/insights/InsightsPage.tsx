@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { insightsQueryOptions } from "../../api/client";
+import { fileInsightTicket, insightsQueryOptions } from "../../api/client";
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
@@ -21,8 +21,13 @@ const TIER_BADGE: Record<number, string> = {
 type Row = (string | number | boolean | null)[];
 
 export function InsightsPage() {
+  const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery(insightsQueryOptions());
   const [day, setDay] = useState<string | null>(null);
+  const ticketMutation = useMutation({
+    mutationFn: (input: Parameters<typeof fileInsightTicket>[0]) => fileInsightTicket(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["insights"] }),
+  });
 
   const columns = data?.table.columns ?? [];
   const idx = useMemo(
@@ -103,31 +108,62 @@ export function InsightsPage() {
                 {byTier[tier].length === 0 && (
                   <p className="text-[13px] text-stripe-gray">当日无此档条目。</p>
                 )}
-                {byTier[tier].map((r) => (
-                  <div
-                    key={String(r[idx.title])}
-                    className="rounded-md border border-stripe-border p-3"
-                  >
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{String(r[idx.category])}</Badge>
-                      <Badge variant={r[idx.origin] === "curated" ? "default" : "secondary"}>
-                        {String(r[idx.origin])}
-                      </Badge>
-                      <a
-                        href={String(r[idx.source])}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[13px] text-stripe-gray underline-offset-2 hover:underline"
-                      >
-                        来源
-                      </a>
+                {byTier[tier].map((r) => {
+                  const origin = String(r[idx.origin] ?? "");
+                  const title = String(r[idx.title] ?? "");
+                  const nextAction =
+                    idx.next_action === undefined ? "" : String(r[idx.next_action] ?? "");
+                  const ticketId =
+                    idx.ticket_id === undefined ? "" : String(r[idx.ticket_id] ?? "");
+                  const canFileTicket = origin === "curated" && nextAction.length > 0;
+
+                  return (
+                    <div key={title} className="rounded-md border border-stripe-border p-3">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <Badge variant="outline">{String(r[idx.category])}</Badge>
+                        <Badge variant={origin === "curated" ? "default" : "secondary"}>
+                          {origin}
+                        </Badge>
+                        <a
+                          href={String(r[idx.source])}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[13px] text-stripe-gray underline-offset-2 hover:underline"
+                        >
+                          来源
+                        </a>
+                      </div>
+                      <p className="text-sm font-medium text-stripe-slate">{title}</p>
+                      {r[idx.body] ? (
+                        <p className="text-[13px] text-stripe-gray">{String(r[idx.body])}</p>
+                      ) : null}
+                      {canFileTicket ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-stripe-bg p-2 text-[13px]">
+                          <span className="font-medium text-stripe-slate">下一步</span>
+                          <span className="text-stripe-gray">{nextAction}</span>
+                          <button
+                            type="button"
+                            disabled={ticketMutation.isPending || ticketId.length > 0}
+                            onClick={() =>
+                              ticketMutation.mutate({
+                                date: String(r[idx.date] ?? ""),
+                                origin,
+                                title,
+                                source: String(r[idx.source] ?? ""),
+                              })
+                            }
+                            className="ml-auto rounded-md border border-stripe-border px-2 py-1 text-[13px] text-stripe-slate transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {ticketId ? `已建票 ${ticketId}` : "建票"}
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
-                    <p className="text-sm font-medium text-stripe-slate">{String(r[idx.title])}</p>
-                    {r[idx.body] ? (
-                      <p className="text-[13px] text-stripe-gray">{String(r[idx.body])}</p>
-                    ) : null}
-                  </div>
-                ))}
+                  );
+                })}
+                {ticketMutation.isError ? (
+                  <p className="text-[13px] text-destructive">建票失败,请检查后端日志。</p>
+                ) : null}
               </CardContent>
             </Card>
           ))}

@@ -18,6 +18,7 @@ import pytest
 from quant.scout.insights import (
     CATEGORIES,
     Insight,
+    attach_ticket,
     classify,
     daily_digest,
     insight_id,
@@ -128,7 +129,21 @@ def test_save_load_roundtrip_and_daily_files(tmp_path: Path) -> None:
     df = load_insights(root=tmp_path)
     assert len(df) == 1
     assert df.iloc[0]["category"] == "data_axis"
-    assert list(df.columns) == ["date", "category", "tier", "title", "body", "source", "origin"]
+    assert list(df.columns) == [
+        "date",
+        "category",
+        "tier",
+        "title",
+        "body",
+        "source",
+        "origin",
+        "next_action",
+        "module",
+        "ticket_id",
+    ]
+    assert df.iloc[0]["next_action"] == ""
+    assert df.iloc[0]["module"] == ""
+    assert df.iloc[0]["ticket_id"] == ""
 
 
 def test_save_is_idempotent_by_stable_item_id(tmp_path: Path) -> None:
@@ -152,12 +167,40 @@ def test_post_insight_curated_entry(tmp_path: Path) -> None:
         title="zz2000 微盘月频角落尚无覆盖",
         body="城堡做不了 <$5M 容量;下一步:zz2000 宽度实测。",
         source="session:factor-catalog",
+        next_action="zz2000 宽度实测",
+        module="strategy-research",
         root=tmp_path,
     )
 
     df = load_insights(root=tmp_path)
     assert df.iloc[0]["origin"] == "curated"
     assert df.iloc[0]["tier"] == 1
+    assert df.iloc[0]["next_action"] == "zz2000 宽度实测"
+    assert df.iloc[0]["module"] == "strategy-research"
+    assert df.iloc[0]["ticket_id"] == ""
+
+
+def test_attach_ticket_patches_only_item_ticket_id(tmp_path: Path) -> None:
+    insight = Insight(
+        date="2026-07-08",
+        category="data_axis",
+        tier=1,
+        title="earnings 数据轴",
+        body="PEAD 线缺燃料",
+        source="session:pead",
+        origin="curated",
+        next_action="拉 EODHD earnings 历史",
+        module="data",
+    )
+    [path] = save_insights([insight], root=tmp_path)
+    iid = insight_id(insight)
+
+    attach_ticket(iid, "qs-frb", root=tmp_path)
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["ticket_id"] == "qs-frb"
+    assert payload["next_action"] == "拉 EODHD earnings 历史"
+    assert load_insights(root=tmp_path).iloc[0]["ticket_id"] == "qs-frb"
 
 
 def test_load_missing_root_is_empty(tmp_path: Path) -> None:
