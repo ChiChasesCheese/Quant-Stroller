@@ -116,8 +116,11 @@ record(row: dict, *, root: Path) -> Path        # 写 root/<exp_id>.parquet(一�
 load_ledger(root: Path) -> DataFrame            # DuckDB 只读 glob,可查询
 
 family_history(root, family, *, exclude_exp_id=None) -> (prior_trials, realized_sr_std)
-#   累计 DSR 的输入端:该方向历史累计试验数(取各行 n_trials_effective 的 max,幂等;
-#   老行回退 sum 局部 n_trials)+ 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
+#   累计 DSR 的输入端:该方向历史累计试验数 + 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
+#   计费(_cumulative_trials):写入时已吞并整个别名并集的行(n_trials_effective_scope==
+#   "family-union")取 max;未并集的各别名 lineage 独立累积,必须逐 spelling 求和后相加
+#   (lineage 内有 n_trials_effective 取 max,否则 sum 局部 n_trials)——跨 lineage 取 max
+#   会永久放过较小 lineage 的多重检验计费(qs-dgj 审计修复)。结果 = max(并集计费, lineage 之和)。
 #   run_experiment 默认调它:effective_n = 本次 + 历史;use_ledger_trials=False 关闭。
 #   sweep() 开跑前取一次 prior,整格统一计 grid+prior(格内不逐点重复计费)。
 #   scoreboard 新增 cum_trials + dsr_prob 列。见 docs/concepts/multiple-testing.md。
