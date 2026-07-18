@@ -83,7 +83,7 @@ flowchart TD
 
 ## 执行层(存在但未接成实盘环)
 
-`BrokerRouter.for_symbol(symbol) → BaseBroker`(按 market 分派 Paper/Alpaca/CCXT),`RiskManager.check(order, account, mark_price) → RiskCheck`(黑名单 + 仅 BUY 侧的单笔仓位上限与总敞口封顶)。零件已被 `execution/engine.py` 的 **`LiveEngine.tick(target_weights, marks)`** 装成一次 reconcile:对账实际持仓 → 按 live 权益 sizing 每个 delta → 过同一个 `RiskManager` → 经 `BrokerRouter` 提单(dry-run 换 `PaperBroker`,live 换真 broker,逻辑一致)。**仍缺的是外层 `while True` 心跳/实时数据循环** —— 调度交给 caller(`scheduler/flows/daily.py` 那个 Prefect flow,或 cron)。daily flow 另挂 data-health + Yahoo↔EODHD reconcile 巡检,失败/零产出进 `research/ops/routine_alerts.jsonl`(统一 notify 出口)。详见 [和主流框架的差异](vs-mainstream.md)。
+`BrokerRouter.for_symbol(symbol) → BaseBroker`(按 market 分派 Paper/Alpaca/CCXT),`RiskManager.check(order, account, mark_price) → RiskCheck`(黑名单 + 仅 BUY 侧的单笔仓位上限与总敞口封顶)。零件已被 `execution/engine.py` 的 **`LiveEngine.tick(target_weights, marks)`** 装成一次 reconcile:对账实际持仓 → 按 live 权益 sizing 每个 delta → 过同一个 `RiskManager` → 经 `BrokerRouter` 提单(dry-run 换 `PaperBroker`,live 换真 broker,逻辑一致)。**仍缺的是外层 `while True` 心跳/实时数据循环** —— 调度交给 caller(`scheduler/flows/daily.py` 那个 Prefect flow,或 cron)。daily flow 另挂 data-health + Yahoo↔EODHD reconcile 巡检,失败/零产出经 `quant.notify` 统一出口(默认落 research/ops 下运行时 JSONL 审计)。详见 [和主流框架的差异](vs-mainstream.md)。
 
 ## 两个世界为什么曾不相交,以及如何被桥接
 
