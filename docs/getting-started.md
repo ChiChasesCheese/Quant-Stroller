@@ -50,8 +50,8 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 ```
 
 React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
-/ 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见 / 信号集成优化器 / 研究记分板 /
-宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
+/ 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
+研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
 本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
 (上述报表已迁到 Web;新功能只加 Web)。
 

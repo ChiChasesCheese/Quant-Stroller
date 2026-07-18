@@ -184,26 +184,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reports/insights/ticket": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * File Insight Ticket
-         * @description File one curated next_action as a beads ticket, then attach its id to the item JSON.
-         */
-        post: operations["file_insight_ticket_api_reports_insights_ticket_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/reports/market/backtest": {
         parameters: {
             query?: never;
@@ -639,30 +619,6 @@ export interface components {
             rationale: string;
         };
         /**
-         * InsightTicketRequest
-         * @description Stable identity for one insight row; the server reads the item JSON before filing.
-         */
-        InsightTicketRequest: {
-            /** Date */
-            date: string;
-            /** Origin */
-            origin: string;
-            /** Title */
-            title: string;
-            /** Source */
-            source: string;
-        };
-        /**
-         * InsightTicketResponse
-         * @description Result of filing/attaching a bd ticket for a curated insight.
-         */
-        InsightTicketResponse: {
-            /** Insight Id */
-            insight_id: string;
-            /** Ticket Id */
-            ticket_id: string;
-        };
-        /**
          * InsightsResponse
          * @description Scout 洞见流:按日归档的分档洞见(auto:arxiv/auto:github/curated)+ 方法论本体。
          *
@@ -1034,39 +990,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InsightsResponse"];
-                };
-            };
-        };
-    };
-    file_insight_ticket_api_reports_insights_ticket_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightTicketRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InsightTicketResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

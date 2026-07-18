@@ -243,11 +243,6 @@ export function factorCatalogQueryOptions() {
 
 export type InsightsResponse =
   paths["/api/reports/insights"]["get"]["responses"]["200"]["content"]["application/json"];
-export type InsightTicketRequest = NonNullable<
-  paths["/api/reports/insights/ticket"]["post"]["requestBody"]
->["content"]["application/json"];
-export type InsightTicketResponse =
-  paths["/api/reports/insights/ticket"]["post"]["responses"]["200"]["content"]["application/json"];
 
 export function insightsQueryOptions() {
   return queryOptions({
@@ -258,14 +253,4 @@ export function insightsQueryOptions() {
       return data;
     },
   });
-}
-
-export async function fileInsightTicket(
-  input: InsightTicketRequest,
-): Promise<InsightTicketResponse> {
-  const { data, error } = await apiClient.POST("/api/reports/insights/ticket", {
-    body: input,
-  });
-  if (error) throw new Error("insight ticket request failed");
-  return data;
 }

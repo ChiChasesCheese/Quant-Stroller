@@ -327,6 +327,16 @@ def place_paper_orders(
         broker.set_mark(sym, mark)
         side = OrderSide.BUY if action == 1 else OrderSide.SELL
         qty = notional / mark
+        if side is OrderSide.SELL:
+            # action == -1 comes from `long_exits` (generate_signals; SmaCrossover has no
+            # short leg), so it means CLOSE a long, never open one. Cap the sell at the held
+            # long quantity and skip when flat/short — a long-exit signal must not open or
+            # extend a naked short on an empty book.
+            held = next((p.qty for p in broker.positions() if str(p.symbol) == sym_str), 0.0)
+            if held <= 0:
+                logger.info("Exit signal for {} but no long position held; skip", sym)
+                continue
+            qty = min(qty, held)
         order = Order(
             client_id=f"daily-{sym_str}", symbol=sym, side=side, type=OrderType.MARKET, qty=qty
         )
