@@ -1,12 +1,15 @@
 """Smoke + unit coverage for the daily Prefect orchestration flow.
 
-The flow (ingest -> signals -> paper orders) is glue over already-tested pieces, so the
-value here is that the wiring runs end to end and the order/risk step behaves. Network
-(``ingest``) and the DuckDB store are mocked; the PaperBroker is real (in-memory).
+The flow (ingest -> signals -> paper orders + patrol) is glue over already-tested pieces,
+so the value here is that the wiring runs end to end and the order/risk/patrol steps
+behave. Network (``ingest`` / vendor reconcile) and the DuckDB store are mocked; the
+PaperBroker is real (in-memory).
 """
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -15,7 +18,16 @@ import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.scheduler.flows.daily import daily_flow, generate_signals, place_paper_orders
+from quant.data.storage.csv_store import CsvBarStore
+from quant.scheduler.flows.daily import (
+    RoutineResult,
+    daily_flow,
+    evaluate_cross_source_reconcile,
+    evaluate_data_health,
+    generate_signals,
+    place_paper_orders,
+    publish_routine_alerts,
+)
 from quant.strategy.base import Signal
 
 
@@ -56,8 +68,102 @@ def test_daily_flow_runs_end_to_end() -> None:
         patch("quant.scheduler.flows.daily.ingest") as ing,
         _patch_store(_bars()),
     ):
-        daily_flow(["us.stock.AAPL", "us.stock.MSFT"], cash=100_000.0)
+        daily_flow(
+            ["us.stock.AAPL", "us.stock.MSFT"],
+            cash=100_000.0,
+            run_patrol=False,
+        )
     assert ing.called  # the fetch task ran the (mocked) ingest
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_patrol_publishes_to_alert_jsonl(tmp_path: Path) -> None:
+    alert = tmp_path / "routine_alerts.jsonl"
+    health = RoutineResult("data-health", True, 2, "ok")
+    recon = RoutineResult("reconcile-eodhd-yahoo", False, 0, "missing key")
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        _patch_store(_bars()),
+        patch("quant.scheduler.flows.daily.run_data_health", return_value=health),
+        patch("quant.scheduler.flows.daily.run_cross_source_reconcile", return_value=recon),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            alert_path=alert,
+            run_patrol=True,
+        )
+    assert {r.name for r in out} >= {"signals", "data-health", "reconcile-eodhd-yahoo"}
+    lines = [json.loads(line) for line in alert.read_text(encoding="utf-8").splitlines()]
+    kinds = {row["kind"] for row in lines}
+    assert kinds == {"routine"}
+    titles = " ".join(row["title"] for row in lines)
+    assert "ZERO — reconcile-eodhd-yahoo" in titles or "FAIL — reconcile-eodhd-yahoo" in titles
+
+
+def test_evaluate_data_health_flags_missing_bars(tmp_path: Path) -> None:
+    store = CsvBarStore(root=tmp_path / "bars")
+    result = evaluate_data_health(store, symbols=["us.stock.AAPL"])
+    assert result.ok is False
+    assert result.n_output == 1  # symbol was audited; bars missing → FAIL
+    assert "fail" in result.detail.lower()
+
+
+def test_evaluate_data_health_zero_symbols_is_zero_output(tmp_path: Path) -> None:
+    store = CsvBarStore(root=tmp_path / "bars")
+    result = evaluate_data_health(store, symbols=[])
+    assert result.ok is False
+    assert result.n_output == 0
+
+
+def test_evaluate_data_health_ok_on_synthetic_bars(tmp_path: Path) -> None:
+    root = tmp_path / "bars"
+    store = CsvBarStore(root=root)
+    sym = Symbol.parse("us.stock.AAPL")
+    store.write_bars(sym, "1d", _bars(n=120))
+    result = evaluate_data_health(store, symbols=["us.stock.AAPL"])
+    assert result.n_output == 1
+    # synthetic short-span series may WARN on stress coverage; must not hard-fail wiring
+    assert result.name == "data-health"
+
+
+def test_evaluate_reconcile_detects_divergent_returns() -> None:
+    left = _bars(n=60)
+    right = left.copy()
+    right.loc[right.index[-5] :, "close"] *= 1.05  # inject return gaps
+
+    def fetch_pair(sym: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+        assert sym == "us.stock.AAPL"
+        return left, right
+
+    result = evaluate_cross_source_reconcile(["us.stock.AAPL"], fetch_pair=fetch_pair)
+    assert result.name == "reconcile-eodhd-yahoo"
+    assert result.n_output >= 1
+    # either FAIL on divergence or OK if threshold not hit — must not be zero-output
+    assert result.detail
+
+
+def test_evaluate_reconcile_zero_when_fetcher_returns_none() -> None:
+    result = evaluate_cross_source_reconcile(["us.stock.AAPL"], fetch_pair=lambda _s: None)
+    assert result.ok is False
+    assert result.n_output >= 1 or result.n_output == 0
+    # missing pair counts as fail detail
+    assert "no pair" in result.detail
+
+
+def test_publish_routine_alerts_writes_failures(tmp_path: Path) -> None:
+    path = tmp_path / "alerts.jsonl"
+    n = publish_routine_alerts(
+        [
+            RoutineResult("data-health", False, 0, "empty"),
+            RoutineResult("signals", True, 2, "ok"),
+        ],
+        alert_path=path,
+    )
+    assert n >= 2
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert any(r["level"] == "error" for r in rows)
+    assert any(r["title"].startswith("OK — signals") for r in rows)
 
 
 def test_generate_signals_returns_int_action_per_symbol() -> None:

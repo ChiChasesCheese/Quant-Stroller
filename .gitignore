@@ -70,6 +70,9 @@ research/paper_track/*/equity.csv
 # local research data caches (derived bars/scores; bars are never committed)
 research/data_cache/
 
+# daily-flow routine alert JSONL (qs-f99 unified outlet; regenerable runtime trail)
+research/ops/
+
 # research-artifact vault (quant.vault): factor values / equity curves are big binaries,
 # regenerable, machine-local (fornax keeps its own under ~/workspace/zc/quant/artifacts)
 /artifacts/

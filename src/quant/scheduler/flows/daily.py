@@ -1,23 +1,209 @@
-"""Daily pipeline: ingest → backtest signals → (optional) submit orders.
+"""Daily pipeline: ingest → signals → paper orders + health/reconcile patrol.
 
 Run directly (`uv run python -m quant.scheduler.flows.daily`) or deploy via Prefect:
   prefect deployment run daily-signal
+
+Patrol tasks (qs-f99): ``data-health`` + cross-source reconcile always run; failures
+and zero-output land on the unified notify outlet (console + JSONL FileSink, optional
+webhook) so a dead routine is visible within the next daily cycle (~24h).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
+import pandas as pd
 from loguru import logger
 from prefect import flow, task
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import OrderSide
+from quant.core.types import Order, OrderSide, OrderType
+from quant.data.health import HealthReport, ReconcileReport, cross_source_reconcile, health_report
 from quant.data.ingest import ingest
+from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.execution.risk import RiskManager
+from quant.notify import (
+    ConsoleSink,
+    FileSink,
+    Level,
+    Notification,
+    NotificationManager,
+    NotificationSink,
+    WebhookSink,
+)
 from quant.strategy.sma_crossover import SmaCrossover
+
+DEFAULT_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
+PairFetcher = Callable[[str], tuple[pd.DataFrame, pd.DataFrame] | None]
+
+
+@dataclass(frozen=True)
+class RoutineResult:
+    """One patrol/trading routine outcome for the unified alert outlet."""
+
+    name: str
+    ok: bool
+    n_output: int
+    detail: str
+    data: dict[str, Any] = field(default_factory=dict)
+
+
+def routine_notification(result: RoutineResult) -> Notification:
+    if result.ok and result.n_output > 0:
+        level = Level.INFO
+    elif result.n_output == 0:
+        level = Level.ERROR
+    else:
+        level = Level.ERROR
+    title = f"{'OK' if result.ok else 'FAIL'} — {result.name}"
+    if result.n_output == 0 and result.ok is False:
+        title = f"ZERO — {result.name}"
+    return Notification(
+        kind="routine",
+        title=title,
+        body=result.detail,
+        level=level,
+        data={"name": result.name, "ok": result.ok, "n_output": result.n_output, **result.data},
+    )
+
+
+def evaluate_data_health(
+    store: Any,
+    *,
+    symbols: list[str] | None = None,
+    timeframe: str = "1d",
+) -> RoutineResult:
+    """Run :func:`health_report` and map to a :class:`RoutineResult`."""
+    try:
+        report: HealthReport = health_report(store, symbols=symbols, timeframe=timeframe)
+    except Exception as exc:  # patrol must never kill the trading half
+        return RoutineResult(
+            name="data-health",
+            ok=False,
+            n_output=0,
+            detail=f"{type(exc).__name__}: {exc}",
+        )
+    n = len(report.results)
+    if n == 0:
+        return RoutineResult(
+            name="data-health",
+            ok=False,
+            n_output=0,
+            detail="zero symbols audited (empty store or empty symbol filter)",
+            data={"timeframe": timeframe},
+        )
+    return RoutineResult(
+        name="data-health",
+        ok=report.ok,
+        n_output=n,
+        detail=report.format().splitlines()[0],
+        data={"timeframe": timeframe, "counts": report.counts, "worst": report.worst.value},
+    )
+
+
+def evaluate_cross_source_reconcile(
+    symbols: list[str],
+    *,
+    fetch_pair: PairFetcher,
+) -> RoutineResult:
+    """Reconcile Yahoo vs EODHD (or injected pairs) per symbol via return gaps."""
+    if not symbols:
+        return RoutineResult(
+            name="reconcile-eodhd-yahoo",
+            ok=False,
+            n_output=0,
+            detail="zero symbols requested",
+        )
+    fails: list[str] = []
+    n_ok = 0
+    details: list[str] = []
+    for sym in symbols:
+        try:
+            pair = fetch_pair(sym)
+        except Exception as exc:
+            fails.append(sym)
+            details.append(f"{sym}: fetch {type(exc).__name__}: {exc}")
+            continue
+        if pair is None:
+            fails.append(sym)
+            details.append(f"{sym}: no pair (missing key/data)")
+            continue
+        left, right = pair
+        if getattr(left, "empty", True) or getattr(right, "empty", True):
+            fails.append(sym)
+            details.append(f"{sym}: empty bars")
+            continue
+        rep: ReconcileReport = cross_source_reconcile(left, right)
+        if rep.verdict is Severity.FAIL:
+            fails.append(sym)
+            details.append(f"{sym}: {rep.message}")
+        else:
+            n_ok += 1
+            details.append(f"{sym}: {rep.verdict.value} corr={rep.correlation:.4f}")
+    n_out = n_ok + len(fails)
+    ok = not fails and n_ok > 0
+    return RoutineResult(
+        name="reconcile-eodhd-yahoo",
+        ok=ok,
+        n_output=n_out,
+        detail="; ".join(details) if details else "no reconcile output",
+        data={"n_ok": n_ok, "n_fail": len(fails), "fails": fails},
+    )
+
+
+def default_eodhd_yahoo_fetcher(
+    lookback_days: int = 400,
+) -> PairFetcher:
+    """Build a network fetcher; returns ``None`` for a symbol when credentials/data missing.
+
+    Vendors come from ``quant.data.ingest._SOURCE_BUILDERS`` (data-layer seam) —
+    scheduler must not import ``quant.data.sources.*`` (layer discipline).
+    """
+
+    def _fetch(sym_str: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+        from quant.config import settings
+        from quant.data.ingest import _SOURCE_BUILDERS
+
+        key = (settings().eodhd_api_key or "").strip()
+        if not key:
+            return None
+        end = datetime.now(tz=UTC)
+        start = end - timedelta(days=lookback_days)
+        sym = Symbol.parse(sym_str)
+        yahoo_src = _SOURCE_BUILDERS["yahoo"]({"adjusted": True})
+        eodhd_src = _SOURCE_BUILDERS["eodhd"]({"adjusted": True})
+        yahoo = yahoo_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
+        eodhd = eodhd_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
+        return yahoo, eodhd
+
+    return _fetch
+
+
+def publish_routine_alerts(
+    results: list[RoutineResult],
+    *,
+    alert_path: Path | str = DEFAULT_ALERT_PATH,
+    webhook_url: str | None = None,
+) -> int:
+    """Fan results to console + durable JSONL (+ optional webhook). Always emits.
+
+    Successes are INFO heartbeats; failures / zero-output are ERROR — greppable in
+    ``research/ops/routine_alerts.jsonl`` within one daily cycle.
+    """
+    sinks: list[NotificationSink] = [ConsoleSink(min_level=Level.INFO), FileSink(Path(alert_path))]
+    if webhook_url:
+        sinks.append(WebhookSink(url=webhook_url))
+    mgr = NotificationManager(sinks)
+    sent = 0
+    for result in results:
+        sent += mgr.notify(routine_notification(result))
+    return sent
 
 
 @task
@@ -80,8 +266,6 @@ def place_paper_orders(
         broker.set_mark(sym, mark)
         side = OrderSide.BUY if action == 1 else OrderSide.SELL
         qty = notional / mark
-        from quant.core.types import Order, OrderType
-
         order = Order(
             client_id=f"daily-{sym_str}", symbol=sym, side=side, type=OrderType.MARKET, qty=qty
         )
@@ -94,8 +278,39 @@ def place_paper_orders(
     store.close()
 
 
+@task
+def run_data_health(
+    symbols: list[str] | None = None,
+    timeframe: str = "1d",
+) -> RoutineResult:
+    store = DuckDBStore()
+    try:
+        return evaluate_data_health(store, symbols=symbols, timeframe=timeframe)
+    finally:
+        store.close()
+
+
+@task
+def run_cross_source_reconcile(
+    symbols: list[str],
+    *,
+    lookback_days: int = 400,
+) -> RoutineResult:
+    return evaluate_cross_source_reconcile(
+        symbols, fetch_pair=default_eodhd_yahoo_fetcher(lookback_days=lookback_days)
+    )
+
+
 @flow(name="daily-signal")
-def daily_flow(symbols: list[str], cash: float = 100_000.0) -> None:
+def daily_flow(
+    symbols: list[str],
+    cash: float = 100_000.0,
+    *,
+    alert_path: str | Path = DEFAULT_ALERT_PATH,
+    webhook_url: str | None = None,
+    run_patrol: bool = True,
+) -> list[RoutineResult]:
+    """Trading path + optional patrol; always publishes routine results when patrol on."""
     parsed = fetch(symbols)
     signals = generate_signals(parsed)
     logger.info("Signals: {}", signals)
@@ -103,6 +318,20 @@ def daily_flow(symbols: list[str], cash: float = 100_000.0) -> None:
     place_paper_orders(signals, broker)
     acct = broker.account()
     logger.info("Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions))
+
+    signal_routine = RoutineResult(
+        name="signals",
+        ok=bool(signals),
+        n_output=len(signals),
+        detail=f"{len(signals)} symbols with actions" if signals else "zero signals produced",
+        data={"actions": signals},
+    )
+    results: list[RoutineResult] = [signal_routine]
+    if run_patrol:
+        results.append(run_data_health(symbols))
+        results.append(run_cross_source_reconcile(symbols))
+    publish_routine_alerts(results, alert_path=alert_path, webhook_url=webhook_url)
+    return results
 
 
 if __name__ == "__main__":
