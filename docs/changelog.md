@@ -18,7 +18,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 **修复**
 
-- **LiveEngine replay throttle([#000](https://github.com/ChiChasesCheese/Quant-Stroller/pull/000),票 qs-aac)**:
+- **LiveEngine replay throttle([#295](https://github.com/ChiChasesCheese/Quant-Stroller/pull/295),票 qs-aac)**:
   `LiveEngine.tick(now=...)` 现在透传到 `RiskManager.check(now=...)`,固定时钟 replay 下
   `max_orders_per_window` 判定可复现;`now=None` 保持原墙钟默认行为。
 
