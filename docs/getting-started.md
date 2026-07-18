@@ -62,6 +62,7 @@ uv run pytest -k ingest              # 关键字过滤
 uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
 uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
 uv run quant macro                   # 宏观数据目录 + 覆盖
+uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
 uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage;逐频道先落 raw 再推进去重,崩溃可重采不丢)
