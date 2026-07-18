@@ -14,6 +14,29 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · 三张免 fornax P2:风控时钟注入 / 三库互指硬闸 / market yaml 校验
+
+**新增**
+
+- **docsgov `crossrefs` 硬闸([#300](https://github.com/ChiChasesCheese/Quant-Stroller/pull/300))**:ledger/vault/insights
+  三库互指完整性——悬空 vault id(strategy→factor / book→strategy / `exp_id`→ledger)、未登记
+  family(`ideas.pages` 注册表加 ledger 存量)、非法 `stack` 值(`alpha|overlay|book`)三类置红;
+  `python -m quant.docsgov crossrefs` 独立跑,已纳入 `all`。vault-only family `qlib_expr` 显式
+  null grandfather 登记。
+- **market yaml schema 校验 + resolved-config 落盘([#300](https://github.com/ChiChasesCheese/Quant-Stroller/pull/300))**:`market_config()`
+  加载即校验(`MarketConfigError` fail-loud:必备/未知键、类型、`market` 字段一致性),非法 yaml
+  不再静默落进消费端 `.get()` 默认值;`resolved_market_config()` 合成 yaml+默认链的生效值,
+  `scripts/gen_resolved_markets.py` 落盘 `config/markets/_resolved.json`(committed,漂移由
+  测试钉死),PR diff 直接显示生效值变化。
+
+**变更**
+
+- **`LiveEngine.tick(now=)` 时钟注入([#300](https://github.com/ChiChasesCheese/Quant-Stroller/pull/300))**:透传
+  `RiskManager.check(now=)`,回放注入固定时钟后速率 throttle 判定逐位可复现(此前退化为墙钟);
+  跨进程共享限速器仍留 `research/backlog/risk.md` follow-up。
+
+---
+
 ## 2026-07-17 · SIT 签名 Transformer 复现(端到端 CVaR 配置)
 
 **新增**
