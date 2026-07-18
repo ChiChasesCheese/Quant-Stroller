@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -39,6 +39,7 @@ from quant.alpha.jungle.score import (
     score_alpha,
 )
 from quant.alpha.jungle.zoo import AlphaZoo
+from quant.alpha.providers import DataProvider, resolve_bundle
 
 if TYPE_CHECKING:
     from quant.alpha.jungle.proposer import Proposer
@@ -239,3 +240,27 @@ def mine(
         evaluated=evaluated,
         failed_proposals=failed,
     )
+
+
+def mine_from_requirements(
+    requirements: tuple[str, ...],
+    market: str,
+    providers: list[DataProvider],
+    fwd: pd.DataFrame,
+    **mine_kwargs: Any,
+) -> MineResult:
+    """Declarative entry point: resolve ``requirements`` into a bundle via the provider seam
+    (:func:`quant.alpha.providers.resolve_bundle`), then :func:`mine` over it.
+
+    This is what lets a recipe declare ``("ohlcv", "fundamental")`` and have the search range
+    over formulas that combine price with fundamentals — the field allowlist follows the
+    bundle keys (see :func:`quant.alpha.jungle.dsl.evaluate`), so no OHLCV-only ceiling. The
+    search machinery is unchanged; only where the bundle comes from is new.
+
+    ``resolve_bundle`` fails loud (``LookupError``) if any requirement has no provider, so a
+    typo'd or unmet data axis never silently degrades into a price-only search. ``fwd`` (the
+    forward returns to score against) and the ``mine`` knobs (``proposer``, ``iterations`` …)
+    pass straight through.
+    """
+    bundle = resolve_bundle(requirements, market, providers)
+    return mine(bundle, fwd, **mine_kwargs)

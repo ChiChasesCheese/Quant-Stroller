@@ -60,6 +60,16 @@ advisory),本页只记**能力与基础设施**的演进。
   宏观),而 OHLCV-only bundle 行为完全不变。跨模态挖矿 spec
   [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311) 的 keystone(`qs-sr1`);
   设计见 `docs/superpowers/specs/2026-07-18-cross-modal-jungle-mining-design.md`。
+## 2026-07-18 · jungle 声明式挖矿入口 mine_from_requirements([#318](https://github.com/ChiChasesCheese/Quant-Stroller/pull/318))
+
+**新增**
+
+- `quant.alpha.jungle.mine_from_requirements(requirements, market, providers, fwd, …)`:调
+  `resolve_bundle` 把声明的数据轴(如 `("ohlcv", "fundamental")`)解析成 bundle 再跑 `mine`,
+  未覆盖的轴 fail-loud(`LookupError`)绝不静默退化成纯量价搜索。搜索机制不变,只换 bundle
+  来源。配合 [#317](https://github.com/ChiChasesCheese/Quant-Stroller/pull/317) 的 bundle-keyed
+  allowlist,这是 miner 搜索"价×基本面/做空/宏观"公式的入口(`qs-sr2`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
 
 ## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
 
