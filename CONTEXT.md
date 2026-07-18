@@ -50,7 +50,9 @@ _Avoid_: 用当今名单回填历史(生存者偏差)
 一次实验的数据面板集(`close/high/...` + 声明的非价量面板),由 provider 解析注入。
 
 **数据轴(data axis)**:
-一类经济上独立的数据来源(业绩预告/两融/龙虎榜/期权),以一个 DataProvider 接入。
+一类经济上独立的数据来源,以一个 DataProvider 接入。现有:价量(ohlcv)、基本面
+(fundamental:CN jqdata / US EDGAR)、业绩预告(guidance)、两融(margin,CN)、做空
+(short,US FINRA 空头存量)、宏观(macro)、龙虎榜/期权。
 
 ### alpha 生产
 
@@ -59,9 +61,18 @@ _Avoid_: 用当今名单回填历史(生存者偏差)
 变换",不含取数与回测方式。
 _Avoid_: 把 alpha 写死在脚本循环里
 
+**跨模态 alpha(cross-modal alpha)**:
+公式在单个表达式里组合价量轴与至少一条非价量轴(如 `Rank(net_income / close)`),edge 在于
+两轴的**交互**,而非任一单轴——与纯价量 alpha(Alpha101/GTJA191 那类)相对。产出仍是候选,
+照旧过闸。
+_Avoid_: 把"用了基本面数据"就叫跨模态(单轴基本面 alpha 不是);multi-modal
+
 **DataProvider**:
-按 requirement key(`ohlcv`/`fundamental`/`guidance`/...)供应命名面板的适配器。
-加数据轴 = 加一个 provider,队列零改动。
+按 requirement key(`ohlcv`/`fundamental`/`guidance`/`margin`/`short`/`macro`/...)供应命名
+面板的适配器;把 jqdata/EDGAR/FINRA/FRED 的字段映射藏在缝后(数据层拥有 L0,alpha 层不碰
+`~/dataset`)。加数据轴 = 加一个 provider,队列零改动。
+_区分_: **requirement key**(声明层要哪条数据轴,如 `fundamental`)≠ **面板字段/panel field**
+(该轴产出的命名面板,如 `net_income`/`roe`);公式引用的是后者,`data_requirements` 声明的是前者。
 
 **测试队列(queue)**:
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。

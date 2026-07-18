@@ -340,11 +340,16 @@ class MacroProvider:
 
     A macro series is one value per date; it is **broadcast** across every ticker on the
     trading grid, so a cross-modal formula uses it as a regime signal — its cross-sectional
-    rank is flat, but an interaction like ``Pct(close, 20) * fed_funds`` is meaningful. PIT:
-    a value observed for date ``d`` is released with a lag, so each observation's visibility is
-    pushed ``lag_days`` business days forward (its publication date) before being forward-filled
-    onto the grid — never visible early. ``series`` (wide ``date x series_id``) and ``dates`` /
-    ``codes`` are injectable; panel keys are the series_ids themselves."""
+    rank is flat, but an interaction like ``Pct(close, 20) * macro_fed_funds`` is meaningful.
+    PIT alignment (the release lag) is delegated to :func:`quant.data.macro.macro_pit_panel`
+    (the data plane owns no-lookahead); this provider only broadcasts the aligned value across
+    tickers. Panel keys are **namespaced** ``macro_<series_id>`` so a FRED id can never collide
+    with an OHLCV/fundamental key when ``resolve_bundle`` merges bundles. ``series`` (wide
+    ``date x series_id``), ``dates`` and ``codes`` are injectable.
+
+    ``lag_days`` defaults to 1 (next-business-day publication). ``lag_days=0`` makes an
+    observation visible on its own date — only safe if the series is known to be released
+    before the session it is dated for; treat it as opt-in lookahead risk."""
 
     provides = ("macro",)
 
@@ -364,31 +369,23 @@ class MacroProvider:
         self.lag_days = lag_days
 
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.macro.ingest import macro_pit_panel
+
         if self._series is None or self._dates is None or not self._codes:
             raise ValueError("MacroProvider needs `series`, `dates` and `codes` injected.")
-        wide = self._series
-        if wide.empty:
+        if self._series.empty:
             return {}
-        # each observation becomes visible only on its publication date = obs date + lag (BDays)
-        published = wide.copy()
-        published.index = pd.DatetimeIndex(published.index) + pd.tseries.offsets.BDay(self.lag_days)
+        aligned = macro_pit_panel(self._series, self._dates, lag_days=self.lag_days)
         codes = list(self._codes)
-        out: dict[str, pd.DataFrame] = {}
-        for sid in wide.columns:
-            aligned = (
-                published[sid]
-                .reindex(published.index.union(self._dates))
-                .sort_index()
-                .ffill()
-                .reindex(self._dates)
-            )
-            # broadcast the (lagged, ffilled) macro value across every ticker
-            out[str(sid)] = pd.DataFrame(
-                np.repeat(aligned.to_numpy()[:, None], len(codes), axis=1),
-                index=self._dates,
+        # broadcast each PIT-aligned macro value across every ticker (a market-wide regime panel)
+        return {
+            f"macro_{sid}": pd.DataFrame(
+                np.repeat(aligned[sid].to_numpy()[:, None], len(codes), axis=1),
+                index=aligned.index,
                 columns=codes,
             )
-        return out
+            for sid in aligned.columns
+        }
 
 
 def resolve_bundle(

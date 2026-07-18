@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.jungle.dsl import evaluate, with_vwap
+from quant.alpha.jungle.dsl import DATA_FIELDS, evaluate, with_vwap
 from quant.alpha.jungle.fsa import forbidden_subtrees
 from quant.alpha.jungle.score import (
     DEFAULT_IC_TSTAT_FLOOR,
@@ -261,6 +261,27 @@ def mine_from_requirements(
     typo'd or unmet data axis never silently degrades into a price-only search. ``fwd`` (the
     forward returns to score against) and the ``mine`` knobs (``proposer``, ``iterations`` …)
     pass straight through.
+
+    Cross-modal coverage is enforced, not merely resolved: the evaluator's allowlist follows
+    the bundle keys, but the *proposer* only emits (and self-validates) formulas over its own
+    ``fields`` vocabulary. If the caller passes a proposer whose vocabulary does not cover the
+    bundle's non-price panels, the search would resolve a cross-modal bundle yet never actually
+    propose a cross-modal formula — a silent OHLCV-only ceiling. So we check it and fail loud,
+    naming the missing fields, rather than run a search that cannot do what was asked.
     """
     bundle = resolve_bundle(requirements, market, providers)
+    # OHLCV + its derived aliases (DATA_FIELDS) are always emittable; the caller only needs to
+    # declare the EXTRA cross-modal panels on the proposer. If a passed proposer's vocabulary
+    # doesn't cover them, fail loud rather than run a silent OHLCV-only search.
+    proposer_fields = getattr(mine_kwargs.get("proposer"), "_fields", None)
+    if proposer_fields is not None:
+        missing = sorted(set(bundle) - set(DATA_FIELDS) - set(proposer_fields))
+        if missing:
+            raise ValueError(
+                f"proposer cannot emit cross-modal fields {missing} that the bundle carries — "
+                f"construct it with those fields, e.g. "
+                f"MutationProposer(fields=(*_FIELDS, {', '.join(repr(m) for m in missing)})). "
+                f"Otherwise the search resolves a cross-modal bundle but only proposes "
+                f"price-only formulas."
+            )
     return mine(bundle, fwd, **mine_kwargs)

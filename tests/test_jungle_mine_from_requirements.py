@@ -65,6 +65,8 @@ class _StubFundamental:
 
 
 def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
+    from quant.alpha.jungle.proposer import _FIELDS
+
     p = _panels()
     fund = _StubFundamental(pe=p["close"] / 5.0)
     res = mine_from_requirements(
@@ -72,7 +74,8 @@ def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
         "us.stock",
         [_StubOHLCV(p), fund],
         _fwd(p),
-        proposer=MutationProposer(seed=1),
+        # the proposer must be able to EMIT the fundamental field the bundle carries
+        proposer=MutationProposer(seed=1, fields=(*_FIELDS, "pe")),
         iterations=8,
         min_ic_tstat=0.0,
         min_effectiveness=0.0,
@@ -82,6 +85,21 @@ def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     assert res.evaluated + res.failed_proposals == 8
     # the fundamental axis was actually pulled into the bundle, not dropped
     assert fund.called
+
+
+def test_proposer_that_cannot_emit_bundle_fields_fails_loud() -> None:
+    """A cross-modal bundle with an OHLCV-only proposer would resolve but never propose a
+    cross-modal formula — a silent price-only ceiling. That must fail loud, naming the field."""
+    p = _panels()
+    with pytest.raises(ValueError, match=r"cross-modal fields \['pe'\]"):
+        mine_from_requirements(
+            ("ohlcv", "fundamental"),
+            "us.stock",
+            [_StubOHLCV(p), _StubFundamental(pe=p["close"] / 5.0)],
+            _fwd(p),
+            proposer=MutationProposer(seed=1),  # default OHLCV vocab — cannot emit `pe`
+            iterations=3,
+        )
 
 
 def test_unmet_requirement_fails_loud() -> None:

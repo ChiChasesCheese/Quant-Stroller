@@ -139,20 +139,26 @@ class MutationProposer:
         return "Ma(close, 5)"
 
 
-def _parse_check(formula: str, fields: tuple[str, ...] = _FIELDS) -> None:
-    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist
-    for ``fields`` — the field vocabulary this proposer may emit (OHLCV by default; extended
-    when a cross-modal search supplies more axes). Without this, a proposer would reject its
-    own valid cross-modal proposals (``Rank(roe)`` is only legal once ``roe`` is allowed)."""
+def _parse_check(formula: str, fields: tuple[str, ...] = ()) -> None:
+    """Raise :class:`AlphaJungleError` unless ``formula`` compiles under the DSL's allowlist.
+
+    The validation vocabulary is the DSL's full base fields (``DATA_FIELDS`` — the price
+    fields plus ``amount``/``open_``, always legal) UNION ``fields`` (the cross-modal axes
+    this proposer may reference, e.g. ``roe``/``net_income``). This keeps two things separate:
+    an emission set (what a proposer *chooses* to write, e.g. the mutation proposer's narrow
+    OHLCV list) versus what is *legal* to write. Unioning ``DATA_FIELDS`` fixes the regression
+    where an LLM emitting ``Ma(amount, 20)`` — a valid DSL formula — was rejected because the
+    proposer's field list happened to omit ``amount``; a cross-modal ``Rank(roe)`` is still
+    gated on ``roe`` being in ``fields``."""
     import ast
 
-    from quant.alpha.jungle.dsl import _validate
+    from quant.alpha.jungle.dsl import DATA_FIELDS, _validate
 
     try:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as exc:
         raise AlphaJungleError(f"not a valid expression: {exc}") from exc
-    _validate(tree, frozenset(fields))
+    _validate(tree, frozenset(DATA_FIELDS) | frozenset(fields))
 
 
 # ------------------------------------------------------------------- Claude proposer
@@ -197,8 +203,23 @@ FIELD_CARDS: dict[str, str] = {
     "turnover": "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal.",
     # short / margin (leverage & short-interest axis)
     "short_ratio": "ratio, daily (PIT, t-1). Short balance share; high = crowded short / squeeze risk.",
+    "short_int": "short-interest level (PIT, from FINRA publication). Crowded-short / squeeze axis; combine with price (e.g. short_int/close).",
     "margin_bal": "financing balance level, daily (t-1). Leverage demand; a sentiment gauge.",
 }
+# Macro panels arrive as dynamic ``macro_<series_id>`` keys (see MacroProvider), so they get a
+# generic card by prefix rather than one entry per FRED id.
+_MACRO_CARD = (
+    "macro regime level (PIT, released with a lag), broadcast to all names — flat cross-"
+    "sectionally, so its edge is in the INTERACTION with a per-name signal (e.g. Pct(close,20)*x)."
+)
+
+
+def _card_for(field: str) -> str:
+    if field in FIELD_CARDS:
+        return FIELD_CARDS[field]
+    if field.startswith("macro_"):
+        return _MACRO_CARD
+    return "a supplied panel"
 
 
 def _render_system(fields: tuple[str, ...]) -> str:
@@ -209,7 +230,7 @@ def _render_system(fields: tuple[str, ...]) -> str:
     extra = [f for f in fields if f not in _FIELDS]
     if not extra:
         return _SYSTEM
-    cards = "\n".join(f"  {f}: {FIELD_CARDS.get(f, 'a supplied panel')}" for f in extra)
+    cards = "\n".join(f"  {f}: {_card_for(f)}" for f in extra)
     return (
         _SYSTEM
         + "\n\nEXTRA FIELDS (cross-modal — slow-moving vs daily price; a formula's edge often "

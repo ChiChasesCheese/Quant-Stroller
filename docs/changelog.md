@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · 跨模态系列 review 加固([#324](https://github.com/ChiChasesCheese/Quant-Stroller/pull/324))
+
+**修复**
+
+- **MacroProvider PIT 边界**(双 reviewer 审出的唯一真 correctness 缺陷):PIT 滞后对齐下沉到
+  数据层新函数 `quant.data.macro.macro_pit_panel`(数据层拥有无前视);顺带修两处已发布边界
+  bug——周末/节假日观测经 BDay 撞到同一工作日不再崩(去重保留最后)、tz-naive 序列对 tz-aware
+  网格不再静默全 NaN(tz 归一)。面板键命名空间化 `macro_<sid>` 防撞 close/roe。
+- **`mine_from_requirements` 覆盖校验**:proposer 词表覆盖不了 bundle 跨模态字段时 fail-loud
+  (否则解析了跨模态 bundle 却只 propose 纯量价——静默天花板)。
+- **`_parse_check`** 改为对 `DATA_FIELDS ∪ fields` 校验,LLM emit `Ma(amount,20)` 不再被自拒。
+- FIELD_CARDS 补 `short_int` + `macro_` 前缀通用卡;CONTEXT.md 注册 short/margin 数据轴 +
+  requirement-key vs 面板字段消歧。follow-up 票:qs-7ob/qs-qg3/qs-06b。
+
 ## 2026-07-18 · jungle 跨模态 provider:做空 & 宏观(PIT)([#322](https://github.com/ChiChasesCheese/Quant-Stroller/pull/322))
 
 **新增**
