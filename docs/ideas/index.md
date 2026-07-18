@@ -42,6 +42,8 @@
 | [Relief-Gated 相对轮动(宏观门控 QQQ/DIA)](relief-gated-rotation.md) | 用宏观/波动率/信用"松口气"分门控 QQQ vs DIA 的相对轮动;裸动量拥挤会死,卖点是**门控带来的增量**(必须打赢无门控孪生 baseline) | ❌ REJECT(票 qs-i2c):门控 0.788 vs 无门控孪生 0.789,**Δ−0.0007、相关 0.9955 = 纯噪音**;那 0.79 Sharpe 与 QQQ 相关 0.957 全是科技 beta。**证伪"门控是前沿"** |
 | [CN 指数期权 VRP 降险 overlay](cn-option-vrp-overlay.md) | 用波动率风险溢价(IV−RV)给 50/300/500 指数多头仓踩刹车降险 | ❌ REJECT(票 qs-v0j):VRP 溢价真实(mean +0.03)但**做不成 overlay**——与买入持有相关 0.93、OOS −0.29、**2022 熊市 −1.60(防御性被证伪)**、扣成本前已负 |
 | [指数纳入/剔除强制流事件](index-reconstitution.md) | 提前站到被动基金调仓"被迫下单"的踩踏前面(纳入侧做多) | ❌ REJECT(票 qs-wkf):**做空约束砍掉半个机制**,long-only 残余 Sharpe 0.065、与市场相关 0.79(拿的是 beta)、持有窗放长即归零、data_quality+DSR 双闸 FAIL;西方 index effect 被 A 股**做空约束+高成本双杀** |
+| [CN 融资融券余额流因子](cn-margin-flow.md) | 买"借钱加杠杆买入最凶"的股,赌融资盘看好=会涨 | ❌ REJECT(票 qs-0ap):残差 OOS −0.16(残差比裸 +0.056 但不过零)、与市场相关 **0.98(纯 beta)**;真发现是**融资流入是弱反向信号**(残差 rank-IC −0.012)=散户杠杆拥挤→未来跑输 |
+| [CN 龙虎榜 informed-flow 事件因子](cn-dragon-tiger-flow.md) | 买"龙虎榜机构席位净买入最多"的股,赌跟机构买=会涨 | ❌ REJECT(灾难,票 qs-zyh):OOS **−2.20**、全 regime 负、long-only **爆仓 −100%**;**机构席位净买强烈预测下跌**=证伪"跟机构买",经典**龙虎榜接盘陷阱**(机构在榜上"买"常是对倒/出货) |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

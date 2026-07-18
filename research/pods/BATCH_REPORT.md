@@ -141,3 +141,74 @@ fornax `~/dataset/cn_stock` 现成但未挖的轴：
 
 *复现：`scripts/pod_fleet.sh all podA_cn_vrp podB_index_recon podC_relief_rotation`（需 fornax）。
 每个 pod 的完整数字收据见 `research/pods/<pod>/results.json`（gitignore，跑批生成）。*
+
+---
+
+## 批次 2（价外 CN alt-data，2026-07-18）
+
+> 承接批次 1 的死亡地图提示——静态价量/carry/基本面 composite 已穷尽，转向 **价格外的 A 股
+> alt-data 证据源**（对齐 altdata_lines 记忆）。两个 net-new 低相关 pod，各自过 fornax 真实数据
+> 双闸。**结论：2 个 pod 全部 REJECT。0 个新策略进书。** 两条都有机制洞见的诚实负结果。
+
+### D — CN 融资融券余额流因子（票 qs-0ap，stack=alpha，cn.stock long-only）
+
+**机制**：融资余额=散户借钱加杠杆的多头情绪。净融资流（环比标准化）残差化（剔近 20/60d 收益+size）
+后作横截面因子，赌「融资盘看好=会涨」。span 2010-2026，21bps 单边，n_trials=5。
+
+| 指标 | 值 |
+| --- | --- |
+| 5 折 OOS Sharpe（残差臂） | **−0.16** |
+| 5 折 OOS Sharpe（裸臂） | −0.22 |
+| 残差比裸增量 | **+0.056**（残差化剥离价外信息但不过零） |
+| 最差 fold | −0.58 |
+| 与市场相关 | **0.98**（纯 beta） |
+| 2× 成本 | −0.34 |
+| 2022 熊市 | −1.21 |
+| 参数离散度 | 1.09（不稳） |
+| 残差 rank-IC | **−0.012**（IC-IR −2.2） |
+| 研究 L/S Sharpe | −1.86 |
+
+**判决：REJECT**。**死因**：融资流无可交易 alpha；残差化确实有帮助（−0.22→−0.16）但不过零；
+0.98 市场相关=拿的是 beta 不是 alpha。→ `research/rejected/margin_flow.md`
+
+### E — CN 龙虎榜 informed-flow 事件因子（票 qs-zyh，stack=alpha）
+
+**机制**：龙虎榜机构专用席位净买（buy−sell）作事件流，赌「跟机构买、上榜后正收益」。
+span 2005-2026，2434 事件，n_trials=4。
+
+| 指标 | 值 |
+| --- | --- |
+| 5 折 OOS Sharpe（残差臂） | **−2.20** |
+| 5 折 OOS Sharpe（裸臂） | −1.69 |
+| 最差 fold | −2.94 |
+| 2× 成本 | −2.81 |
+| maxDD | **−100%**（爆仓） |
+| 与基准相关 | 0.60 |
+| L/S 诊断 | ≈0.017 |
+| regime 2020-21 / 2022 / 2023-25 / pre-2020 | −2.08 / −2.01 / −1.80 / −2.89（**全负**） |
+
+**判决：REJECT（灾难）**。**死因**：信号方向与假设**相反**且构建为 long-only 导致爆仓；
+即便反向也在成本下不清晰。→ `research/rejected/billboard_flow.md`
+
+### 两条机制洞见（本批次真正的价值）
+
+1. **融资流是弱反向信号，不是 alpha**：残差 rank-IC −0.012——**融资余额增速最高的票之后轻微跑输**，
+   符合「散户杠杆拥挤挤进热门票→去杠杆压力→未来跑输」。融资流是情绪计，不是 alpha 源；做成多头因子
+   就是负的，且 0.98 相关拿的是 beta。
+2. **龙虎榜接盘陷阱**：机构专用席位净买入**强烈预测下跌**（OOS −2.20，全 regime 负），直接**证伪
+   「跟机构买」的 informed-flow 假设**。龙虎榜是**出货的场子**——散户追着机构标记的异动名冲进去成了
+   接盘侠；机构席位在榜上「买」常是对倒/出货掩护。A 股禁做空使这个反向信号只能一路 long-only 亏到
+   −100% maxDD。
+
+### 结论：即便价外 alt-data 也扛不住成本墙（和制度约束）
+
+批次 1 的三个死因（溢价不可交易化 / 制度禁空 / 门控是噪音）之外，批次 2 再补两格：
+**价外 alt-data 的两条（融资流、龙虎榜）同样死**——一条无 alpha 且拿 beta，一条信号完全反向且被
+long-only+禁空放大成爆仓。**转向「价格外正交证据源」没有绕开成本墙**：融资流在 21bps 下弱到过不了闸，
+龙虎榜的机构席位流不仅方向反、还叠加 A 股禁单票做空（反向信号无法对冲）。两批合计 5 个 net-new
+CN/US pod 全 REJECT，0 进书——现有唯一 confirmed 的多资产 combo book 仍是全书的锚。诚实的「被拒 +
+机制」是交付物：死亡地图又多两格，`OptionVolProvider`/事件流因子/`pod_fleet.sh` 之外，融资/龙虎榜
+的 alt-data adapter 与 eval 骨架也沉淀为可复用资产。
+
+*复现：`scripts/pod_fleet.sh all podD_margin_flow podE_billboard_flow`（需 fornax）；
+数字收据见 `research/pods/pod{D,E}_*/results.json`（gitignore，跑批生成）。*
