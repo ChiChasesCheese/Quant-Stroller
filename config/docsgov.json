@@ -49,7 +49,7 @@
    "fx_carry": null,
    "fx_momentum": null,
    "fx_value": "docs/ideas/fx-value.md",
-   "fx_value_sweep": "docs/ideas/fx-value-sweep.md",
+   "fx_value_sweep": "docs/ideas/fx-value.md",
    "fx_value_carry": null,
    "fx_value_em": null,
    "fx_value_forward_oos": null,
@@ -342,7 +342,7 @@
    },
    {
     "path": "docs/deep/factor-catalog.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-18"
    },
    {
     "path": "docs/deep/factor-risk-and-idiosyncratic-alpha.md",
@@ -397,12 +397,8 @@
     "last_reviewed": "2026-07-14"
    },
    {
-    "path": "docs/ideas/fx-value-sweep.md",
-    "last_reviewed": "2026-07-14"
-   },
-   {
     "path": "docs/ideas/fx-value.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-18"
    },
    {
     "path": "docs/ideas/high52w.md",
@@ -410,7 +406,7 @@
    },
    {
     "path": "docs/ideas/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-18"
    },
    {
     "path": "docs/ideas/multi-asset-book.md",
@@ -426,7 +422,7 @@
    },
    {
     "path": "docs/playbook.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-18"
    },
    {
     "path": "docs/quant/index.md",
@@ -470,7 +466,7 @@
    },
    {
     "path": "docs/reference/strategy-families.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-18"
    },
    {
     "path": "docs/reference/validation-methodology.md",
@@ -804,10 +800,6 @@
     "owner": "research",
     "type": "idea"
    },
-   "docs/ideas/fx-value-sweep.md": {
-    "owner": "research",
-    "type": "idea"
-   },
    "docs/ideas/fx-value.md": {
     "owner": "research",
     "type": "idea"
@@ -947,10 +939,6 @@
    "docs/deep/high-dim-factor-timing.md": {
     "owner": "research",
     "type": "deep"
-   },
-   "docs/plans/2026-07-16-allweather-dimension-ladder.md": {
-    "owner": "agent",
-    "type": "plans"
    },
    "docs/ideas/alpha-jungle-llm-mcts.md": {
     "owner": "research",

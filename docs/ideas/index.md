@@ -27,8 +27,7 @@
 | [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | ❌ 干净数据上证伪(危机里也不灵) |
 | [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | ❌ 裹糖衣的 beta,DSR 不显著 |
 | [52 周高点](high52w.md) | 买接近年内高点的 | ❌ 动量换皮,不胜普通动量 |
-| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact) |
-| [FX value 参数扫描](fx-value-sweep.md) | FX value 的 lookback × holding 参数网格 | ❌ 9 格全部 REJECT,无隐藏甜点 |
+| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | ❌ 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
 | [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);**[小盘复检](smallcap-orthogonal-evidence.md)也证伪**——长仓 0.44 相关 0.98 更彻底是 beta,中性化转负 |
 | [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | ❌ REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
@@ -38,9 +37,7 @@
 | [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | ❌ 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
 | [小盘正交证据(SUE-PEAD / 内部人)](smallcap-orthogonal-evidence.md) | 把两条**价格外**证据源(盈余惊喜 SUE / 内部人净买入)放到小盘,给低风险簇找第二根轴 | ❌ 两 family 全 REJECT,但意义相反:**SUE-PEAD 被小盘救活**(大盘 +0.06→小盘 **+0.55**,真市场中性相关 −0.25,DSR 0.848 差一口气)=美股侧第一个正且正交的 lead;**内部人净买入证伪**——长仓 +0.44 与小盘大盘相关 **0.98** 是 beta 打包,中性化转负(−0.20) |
 | [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | ❌ 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
-
 | [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | ❌ 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
-
 | [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | ❌ 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*

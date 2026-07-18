@@ -258,15 +258,21 @@ def _gen_insights() -> str:
 # ------------------------------------------------------------------ factor catalog
 
 
+# 文档站只展示高信息熵实体:ledger 判决 + scouted/vault。
+# generator/qlib/tsfresh/ta/alpha101/191 是 battery 原料或公开 zoo 归档,
+# 全表在 web `/reports/factor-zoo`,不在 textbook 站刷两千行未测垃圾。
+_DOCS_SURFACE_ORIGINS = frozenset({"scouted", "vault", "ledger"})
+
+
 def _gen_catalog() -> str:
     lines = [
-        "# 因子目录快照\n",
-        "> ⚙️ **自动纳入页**:实体优先读 `research/catalog/`(`research/export_catalog.py`",
-        "> 在装齐 `alphas` extra 的主机上物化的持久化快照,文档站构建环境本身不需要装",
-        "> `alphas` 也能看到全量九源);判决(状态/Sharpe)每次构建都对 committed ledger",
-        "> **现读现 join**,不会因为快照是几天前生成的而显示过期结论。",
-        "> 全量交互表(筛选/排序/CSV)在 web 控制台 `/reports/factor-zoo`;",
-        "> 方法与九源接入见[统一因子目录](../deep/factor-catalog.md)。\n",
+        "# 因子目录快照(研究面)\n",
+        "> ⚙️ **自动纳入页**:实体优先读 `research/catalog/`;判决每次构建对 committed ledger",
+        "> **现读现 join**。本页**只列研究面**(scouted / vault / ledger 已过闸)——",
+        "> generator 窗口网格、qlib/tsfresh/ta/Alpha101·191 等是 battery 原料或公开 zoo,",
+        "> 不是可部署 alpha 清单。全量交互表在 web `/reports/factor-zoo`;",
+        "> 方法见[统一因子目录](../deep/factor-catalog.md)·公开库归档见",
+        "> [公开 alpha 因子库](../reference/public-alpha-libraries.md)。\n",
     ]
     try:
         import pandas as pd
@@ -297,9 +303,15 @@ def _gen_catalog() -> str:
 
     from_snapshot = (research / "catalog" / "entries.csv").exists()
     tested = table[table["status"] != "untested"]
+    surface = table[
+        table["origin"].isin(_DOCS_SURFACE_ORIGINS) | (table["status"] != "untested")
+    ].copy()
+    feedstock = table[~table["origin"].isin(_DOCS_SURFACE_ORIGINS) & (table["status"] == "untested")]
+
     lines.append(
-        f"**全库 {len(table)}** · 已过闸 {len(tested)} · PASS {(table['status'] == 'PASS').sum()}"
-        f"({'读自持久化快照 + 现读 ledger' if from_snapshot else '本次构建现算(无快照)'})\n"
+        f"**研究面 {len(surface)}** · 已过闸 {len(tested)} · PASS {(table['status'] == 'PASS').sum()}"
+        f" · battery/公开 zoo 原料(站外) {len(feedstock)}"
+        f"({'快照+ledger' if from_snapshot else '现算'})\n"
     )
     if skipped:
         miss = " · ".join(f"`{k}`" for k in sorted(skipped))
@@ -309,9 +321,21 @@ def _gen_catalog() -> str:
             f" 装齐后重新生成即可补全)\n"
         )
 
-    lines.append("## 按来源\n\n| origin | 条数 |\n|---|---|")
+    lines.append("## 原料库规模(不进正文表)\n\n| origin | 条数 | 角色 |\n|---|---|---|")
+    role = {
+        "generator": "组合模板 battery(低信息熵,窗口变体)",
+        "qlib_alpha360": "公开特征集归档",
+        "qlib_alpha158": "公开特征集归档",
+        "tsfresh": "统计特征网格",
+        "alpha191": "公开 zoo(见 public-alpha-libraries)",
+        "alpha101": "公开 zoo(见 public-alpha-libraries)",
+        "ta": "技术指标枚举",
+        "scouted": "网络蒸馏种子(研究面)",
+        "vault": "vault 产物(研究面)",
+        "ledger": "手写研究族(研究面)",
+    }
     for origin, n in table["origin"].value_counts().items():
-        lines.append(f"| {origin} | {n} |")
+        lines.append(f"| {origin} | {n} | {role.get(str(origin), '—')} |")
 
     lines.append("\n## 已过闸判决(按族最优 run,与记分板同口径)\n")
     lines.append("| id | 族 | 状态 | Sharpe | dsr_prob | tags |")
@@ -324,6 +348,17 @@ def _gen_catalog() -> str:
             f"| {_cell(r['id'], 46)} | {_cell(r['family'], 24)} | {r['status']} "
             f"| {sharpe} | {dsr} | {_cell(r['tags'], 36)} |"
         )
+
+    scouted = surface[surface["origin"] == "scouted"].head(40)
+    if not scouted.empty:
+        lines.append("\n## Scouted 种子(摘录,最多 40)\n")
+        lines.append("| id | 族 | tags | mechanism |")
+        lines.append("|---|---|---|---|")
+        for _, r in scouted.iterrows():
+            lines.append(
+                f"| {_cell(r['id'], 40)} | {_cell(r['family'], 24)} | "
+                f"{_cell(r.get('tags', ''), 28)} | {_cell(r.get('mechanism', ''), 60)} |"
+            )
     return "\n".join(lines)
 
 

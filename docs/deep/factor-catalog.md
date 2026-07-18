@@ -1,17 +1,26 @@
-# 统一因子目录:两千个因子如何归一、打标、过闸、可浏览
+# 统一因子目录:原料库 vs 研究面
 
 > 前置阅读:[alpha 从哪来又为什么消失](where-alpha-comes-from.md)、
-> [qlib 挖矿实验室](qlib-alpha-lab.md)、[数据层分层与自动化](data-layer-and-automation.md)。
-> 本页讲的是 2026-07-08 因子库战役落地的**目录层**:仓库里所有因子源如何汇成一张
-> 可浏览、带判决的总表。
+> [qlib 挖矿实验室](qlib-alpha-lab.md)、[数据层分层与自动化](data-layer-and-automation.md)、
+> [公开 alpha 因子库](../reference/public-alpha-libraries.md)。
+> 本页讲 2026-07-08 落地的**目录层**:多源如何归一、如何过闸、如何避免把
+> 「两千个未测模板」误读成「两千个 alpha」。
+
+## 先分清两层(否则目录是噪音)
+
+| 层 | 含什么 | 文档站怎么对待 |
+|---|---|---|
+| **研究面** | scouted 种子 · vault · ledger 已过闸族 | 进 [因子目录快照](../live/factor-catalog.md)· ideas 讲解 |
+| **battery / 公开 zoo 原料** | generator 窗口网格(~1k) · qlib158/360 · tsfresh · ta · Alpha101/191 | **不进 textbook 正文表**;全量只在 web `/reports/factor-zoo` 与 CSV 快照 |
+
+**纪律**:条数不是成绩。generator 的 `reversal_5/10/20` 是同一机制的低熵变体;把它们和
+「谁在另一边亏」的研究页并列,是信息熵污染。
 
 ## 为什么需要一个目录
 
-到 2026 年中,这个仓库已经从五个方向积累因子:自研生成器的机制模板、两套公共
-alpha zoo(WorldQuant 101 / GTJA 191)、qlib 的 Alpha158/360 表达式集、网络蒸馏的
-论文种子、以及历轮手写研究的 ledger 判决。它们各有各的格式——有的是 Python 函数,
-有的是 qlib 表达式字符串,有的是 pandas 公式,有的只剩一行 ledger 记录。**同一个
-问题("我们试过什么?哪些活着?")要翻五个地方才能回答。**
+到 2026 年中,仓库从多源积累实体:自研生成器模板、两套公共 alpha zoo、qlib 表达式、
+网络蒸馏种子、手写 ledger 判决。格式各异。**同一个问题("我们试过什么?哪些活着?")
+要翻多个地方。** 目录解决归一;判决仍只认 ledger。
 
 `quant.alpha.catalog` 把它们归一成一个 `CatalogEntry` schema:
 
@@ -67,9 +76,10 @@ trials 诚实加价。
 
 ## 怎么看
 
-Web 控制台 `/reports/factor-zoo`(因子库页):全量表逐列排序、搜索、来源/风格标签/
-闸门状态筛选、200 行分页、CSV 下载;`GET /api/reports/factor-catalog` 是同一份数据的
-API 面。文档站的 `/live/factor-catalog/` 页在每次构建时自动生成同一份快照(见下)。
+- **Textbook / 文档站** `/live/factor-catalog/`:只渲染研究面 + 已过闸判决(构建钩子过滤原料)。
+- **工作台** `/reports/factor-zoo`:全量原料表(筛选/排序/CSV),给 battery 用,不是成绩单。
+- API:`GET /api/reports/factor-catalog` 与工作台同口径。
+
 所有读取离线走基线缓存与 ledger,任何缺源降级 200。
 
 ## 持久化:实体 vs 判决的两种生命周期

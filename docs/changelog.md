@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · docs 站 textbook 降噪(qs-azq)
+
+**变更**
+
+- **删低熵重复 idea 页 + 过时结论对齐**:移除 `fx-value-sweep`(并入 fx-value);
+  playbook / strategy-families / fx-value 与 research-log 一致(FX value/carry 已证伪或
+  REJECT,lead 是多资产 book);live 因子目录只展示研究面,原料库条数降为脚注;
+  自动研究报告 denylist 去掉近重复 scoreboard dump;稳定锚点修链。
+
 ## 2026-07-18 · scoreboard family 别名收敛([#299](https://github.com/ChiChasesCheese/Quant-Stroller/pull/299), qs-dgj)
 
 **变更**
