@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import OrderSide
@@ -126,6 +128,53 @@ def test_locked_symbol_still_allows_reduction_and_exit() -> None:
     res2 = engine.tick({AAPL: 100.0}, {}, locked={str(AAPL)})
     assert len(res2.submitted) == 1
     assert broker.positions() == []
+
+
+def _throttled_engine() -> LiveEngine:
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    risk = RiskManager(
+        max_position_pct=0.25,
+        max_gross_exposure=2.0,
+        max_orders_per_window=1,
+        rate_window_sec=60.0,
+    )
+    return LiveEngine(BrokerRouter([broker]), risk)
+
+
+def test_tick_forwards_injected_now_to_rate_throttle() -> None:
+    t0 = datetime(2026, 7, 11, 9, 30, tzinfo=UTC)
+
+    def replay() -> tuple[list[str], list[tuple[str, str]]]:
+        engine = _throttled_engine()
+        res = engine.tick({AAPL: 100.0, MSFT: 200.0}, {AAPL: 0.10, MSFT: 0.10}, now=t0)
+        return (
+            [str(o.symbol) for o in res.submitted],
+            [(str(o.symbol), reason) for o, reason in res.blocked],
+        )
+
+    first, second = replay(), replay()
+    # 1-per-60s window: AAPL (sorted first) consumes the quota, MSFT is throttled —
+    # and two replays with the same injected clock agree bit for bit.
+    assert first == second
+    assert first[0] == [str(AAPL)]
+    assert [sym for sym, _ in first[1]] == [str(MSFT)]
+    assert "rate limit" in first[1][0][1]
+
+
+def test_tick_injected_now_slides_rate_window() -> None:
+    t0 = datetime(2026, 7, 11, 9, 30, tzinfo=UTC)
+    engine = _throttled_engine()
+    res0 = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, now=t0)
+    assert len(res0.submitted) == 1
+    # Same instant: quota already consumed, the next order is throttled.
+    res1 = engine.tick({MSFT: 200.0, AAPL: 100.0}, {AAPL: 0.10, MSFT: 0.10}, now=t0)
+    assert [sym for sym, _ in [(str(o.symbol), r) for o, r in res1.blocked]] == [str(MSFT)]
+    # One window later the quota has slid free — no wall clock involved.
+    res2 = engine.tick(
+        {MSFT: 200.0, AAPL: 100.0}, {AAPL: 0.10, MSFT: 0.10}, now=t0 + timedelta(seconds=60)
+    )
+    assert [str(o.symbol) for o in res2.submitted] == [str(MSFT)]
+    assert res2.blocked == []
 
 
 def test_locked_symbol_cannot_increase_existing_position() -> None:
