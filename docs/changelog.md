@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · 研究台中栏 DecayReport + ReportCard(qs-pc6 / qs-uxg)
+## 2026-07-18 · 研究台中栏 DecayReport + ReportCard(qs-pc6 / qs-uxg)([#328](https://github.com/ChiChasesCheese/Quant-Stroller/pull/328))
 
 **新增**
 
