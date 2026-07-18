@@ -113,6 +113,9 @@ def test_scalar_result_is_rejected() -> None:
 
 
 # ------------------------------------------------ dynamic field allowlist (qs-sr1)
+# The allowlist a formula validates against is the bundle's own keys (see dsl.evaluate),
+# not the module-level DATA_FIELDS tuple — an OHLCV bundle behaves exactly as before, a
+# cross-modal bundle additionally admits its fundamental / short / macro panels by name.
 def test_extra_bundle_field_resolves_as_formula_field() -> None:
     """A non-OHLCV panel present in the bundle (e.g. a fundamental ``pe``) is a valid
     formula field. This is the keystone that lets the miner reach past price/volume:
