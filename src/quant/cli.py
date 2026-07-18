@@ -1198,6 +1198,36 @@ def review_merge_gate_cmd(pr: int, repo: str | None, as_json: bool) -> None:
     raise SystemExit(review_main(argv))
 
 
+@cli.group("openbb")
+def openbb_group() -> None:
+    """OpenBB ODP facade — probe / discovery (never the warehouse SoT)."""
+
+
+@openbb_group.command("probe")
+@click.option(
+    "--snapshot",
+    default=None,
+    type=click.Path(exists=True, dir_okay=False),
+    help="offline JSON snapshot of providers (no OpenBB install / network)",
+)
+def openbb_probe_cmd(snapshot: str | None) -> None:
+    """Print OpenBB provider coverage (modality discovery). Offline with --snapshot."""
+    import json as _json
+    from pathlib import Path
+
+    from quant.data.openbb.client import OpenBBUnavailableError
+    from quant.data.openbb.probe import coverage_report
+
+    snap = None
+    if snapshot is not None:
+        snap = _json.loads(Path(snapshot).read_text(encoding="utf-8"))
+    try:
+        report = coverage_report(snapshot=snap)
+    except OpenBBUnavailableError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(_json.dumps(report, indent=2, default=str))
+
+
 def main() -> None:
     cli(standalone_mode=True)
 

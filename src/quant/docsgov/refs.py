@@ -81,8 +81,13 @@ def cli_commands_from_ast(cli_py: Path) -> set[str]:
             if not isinstance(dec, ast.Call):
                 continue
             fn = dec.func
-            is_command = isinstance(fn, ast.Attribute) and fn.attr == "command"
-            if not is_command:
+            # Groups (`@cli.group("openbb")`) are first-level subcommands too —
+            # docs write `quant openbb probe`; the captured token is `openbb`.
+            is_cmd_or_group = isinstance(fn, ast.Attribute) and fn.attr in {
+                "command",
+                "group",
+            }
+            if not is_cmd_or_group:
                 continue
             explicit = [a.value for a in dec.args if isinstance(a, ast.Constant)]
             names.add(str(explicit[0]) if explicit else node.name.replace("_", "-"))

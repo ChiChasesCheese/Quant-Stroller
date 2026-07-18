@@ -158,8 +158,9 @@ src/quant/data/openbb/
   archive.py      # 写入 raw/openbb/<provider>/… 幂等
 ```
 
-依赖:`pyproject.toml` optional-extra **`openbb`**(不进默认 `uv sync`)。  
-MCP 侦察轨可不装该 extra。
+依赖:主树**不**安装 `openbb` 元包(`pyproject` 的 `[openbb]` extra 为空声明——与
+`[app]`/prefect 的 websockets 钉冲突)。SDK 装隔离 venv;facade 懒导入。  
+MCP 侦察轨同样零主树耦合。
 
 ### 5.2 公共 API(库内)
 
@@ -235,7 +236,7 @@ class OpenBBFundamentalSource(FundamentalSource):
 |---|---|
 | 仓库 | https://github.com/OpenBB-finance/OpenBB |
 | 文档 | https://docs.openbb.co/platform |
-| Python 包 | `pip install openbb` → 本仓用 `uv sync --extra openbb`(子票加 extra 后) |
+| Python 包 | 隔离 venv:`uv venv .venv-openbb && uv pip install --python .venv-openbb openbb` |
 | 凭证文件 | `~/.openbb_platform/user_settings.json` |
 | 凭证文档 | https://docs.openbb.co/odp/python/settings/user_settings/api_keys |
 | MCP | `pip install openbb-mcp`(或文档当前包名);独立进程 |
@@ -260,7 +261,7 @@ class OpenBBFundamentalSource(FundamentalSource):
 
 **Phase 0 用户最小 setup(建议你先做这 3 个):**
 
-1. 装 OpenBB(本地或隔离 env):`pip install openbb` 或等本仓 `--extra openbb`  
+1. 装 OpenBB 隔离 env:`uv venv .venv-openbb && uv pip install --python .venv-openbb openbb`  
 2. 申请并写入 **FRED** key(免费、高价值)  
 3. (可选)申请 **FMP** 免费档做 equity/fundamental 探针  
 

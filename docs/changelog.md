@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-18 · docs: OpenBB × data warehouse 集成设计 + 深度页 + 契约骨架
+## 2026-07-18 · OpenBB × data warehouse 集成(设计+实现骨架)([#330](https://github.com/ChiChasesCheese/Quant-Stroller/pull/330))
 
 **新增**
 
@@ -23,7 +23,8 @@ advisory),本页只记**能力与基础设施**的演进。
   存量 EODHD/jqdata/ccxt/EDGAR 不迁移)。
 - 中文深度页:`docs/deep/openbb-integration.md`(模态×市场、接口、pipeline、API key URL)。
 - 数据契约骨架:`openbb.facade` / `openbb.equity_hist` / `openbb.macro_fred`。
-- beads epic + 实现子票(见票据看板 / `bd`)。
+- `quant.data.openbb`:`OpenBBSource` / macro·fundamental 桥 / archive / `quant openbb probe`;
+  beads epic `qs-p45`。
 
 ## 2026-07-18 · docs: research 报告全量进站 + 研究台中栏可见
 

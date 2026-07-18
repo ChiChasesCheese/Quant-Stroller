@@ -53,7 +53,9 @@ flowchart TB
 
 - **默认 bars 源不变**:`config/markets/*.yaml` 的 `data.source: raw` 仍只读 fornax。  
 - OpenBB 仅 **opt-in**(`register(..., "openbb", ...)` 或显式构造 `OpenBBSource`)。  
-- 可选 extra:`uv sync --extra openbb`(实现子票落地后)。
+- OpenBB SDK **隔离安装**(勿并入主 `[app]` env——与 prefect/websockets 冲突):
+  `uv venv .venv-openbb && uv pip install --python .venv-openbb openbb`。
+  主树只含 `quant.data.openbb` facade(懒导入)。
 
 ---
 
@@ -142,9 +144,30 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 
 ---
 
-## 7. Setup / API Key(需要你本地配置时看这里)
+## 7. CLI / MCP
 
-### 7.1 OpenBB
+```bash
+# Offline discovery (CI-safe):
+uv run quant openbb probe --snapshot path/to/providers.json
+
+# Live (needs isolated OpenBB venv on PYTHONPATH + ~/.openbb_platform/user_settings.json):
+#   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
+PYTHONPATH=.venv-openbb/lib/python3.11/site-packages uv run quant openbb probe
+```
+
+**MCP 侦察(进程外,qs-p45.7):** 不把 `openbb-mcp` 写进主依赖。本机/fornax 另开进程:
+
+```bash
+# after: pip/uv tool install openbb-mcp (or current ODP MCP package name)
+# credentials stay in ~/.openbb_platform/user_settings.json
+openbb-mcp   # then point Cursor/Claude MCP config at that server
+```
+
+Scout / agent 只经 MCP 协议发现长尾轴;生产物化仍走 `quant.data.openbb.archive` → `raw/openbb/`。
+
+## 8. Setup / API Key
+
+### 8.1 OpenBB
 
 | | |
 |---|---|
@@ -166,7 +189,7 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 }
 ```
 
-### 7.2 建议申请顺序
+### 8.2 建议申请顺序
 
 | 优先级 | Provider | 费用 | 申请 |
 |---|---|---|---|
@@ -183,7 +206,7 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 
 ---
 
-## 8. 与正确性层的边界
+## 9. 与正确性层的边界
 
 | 层 | 谁负责 |
 |---|---|
@@ -194,7 +217,7 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 
 ---
 
-## 9. 票据与实现顺序
+## 10. 票据与实现顺序
 
 Epic:**`qs-p45`** OpenBB × data warehouse 集成
 
@@ -212,7 +235,7 @@ Epic:**`qs-p45`** OpenBB × data warehouse 集成
 
 ---
 
-## 10. 延伸阅读
+## 11. 延伸阅读
 
 - [数据管线 raw→bars→panel](data-pipeline.md)  
 - [数据治理:契约](data-governance.md)  
