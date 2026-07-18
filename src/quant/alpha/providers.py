@@ -347,7 +347,10 @@ class MacroProvider:
     business days, then ffilled onto the grid — never early. This is a **lag-shifted latest
     series**, not full vintage/as-released PIT (MacroStore vintages are a separate follow-up
     when the input itself is revised history). ``series`` (wide ``date x series_id``) and
-    ``dates`` / ``codes`` are injectable; panel keys are the series_ids themselves."""
+    ``dates`` / ``codes`` are injectable; panel keys are **namespaced** ``macro_<series_id>``
+    so a FRED id can never collide with an OHLCV/fundamental key when ``resolve_bundle`` merges
+    bundles. PIT lag (weekend-collision dedup + tz normalization) is delegated to
+    :func:`quant.data.macro.macro_pit_panel`; this provider only broadcasts across tickers."""
 
     provides = ("macro",)
 
@@ -367,33 +370,29 @@ class MacroProvider:
         self.lag_days = lag_days
 
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.macro.ingest import macro_pit_panel
+
         if self._series is None or self._dates is None or not self._codes:
             raise ValueError("MacroProvider needs `series`, `dates` and `codes` injected.")
         wide = self._series
         if wide.empty:
-            # Keep declared series_ids present (empty frames) so resolve_bundle consumers
-            # see the macro axis was attempted — never silently drop the requirement's keys.
-            return {str(sid): pd.DataFrame() for sid in wide.columns}
-        # each observation becomes visible only on its publication date = obs date + lag (BDays)
-        published = wide.copy()
-        published.index = pd.DatetimeIndex(published.index) + pd.tseries.offsets.BDay(self.lag_days)
+            # Keep declared series present (empty frames) so resolve_bundle consumers see the
+            # macro axis was attempted — never silently drop the requirement's keys.
+            return {f"macro_{sid}": pd.DataFrame() for sid in wide.columns}
+        # PIT lag lives in the data plane (dedup of weekend collisions + tz normalization);
+        # this provider only broadcasts the aligned value across tickers.
+        aligned = macro_pit_panel(wide, pd.DatetimeIndex(self._dates), lag_days=self.lag_days)
         codes = list(self._codes)
-        out: dict[str, pd.DataFrame] = {}
-        for sid in wide.columns:
-            aligned = (
-                published[sid]
-                .reindex(published.index.union(self._dates))
-                .sort_index()
-                .ffill()
-                .reindex(self._dates)
-            )
-            # broadcast the (lagged, ffilled) macro value across every ticker
-            out[str(sid)] = pd.DataFrame(
-                np.repeat(aligned.to_numpy()[:, None], len(codes), axis=1),
-                index=self._dates,
+        # keys namespaced `macro_<sid>` so a FRED id can never collide with an OHLCV/fundamental
+        # key when resolve_bundle merges bundles (e.g. a series literally named "close").
+        return {
+            f"macro_{sid}": pd.DataFrame(
+                np.repeat(aligned[sid].to_numpy()[:, None], len(codes), axis=1),
+                index=aligned.index,
                 columns=codes,
             )
-        return out
+            for sid in aligned.columns
+        }
 
 
 def resolve_bundle(

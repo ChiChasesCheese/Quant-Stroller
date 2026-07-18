@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · MacroProvider 周末去重/tz 崩溃修复 + 命名空间键([#325](https://github.com/ChiChasesCheese/Quant-Stroller/pull/325))
+
+**修复**
+
+- 双 reviewer 审出、#323 并行加固漏掉的唯一真 correctness 缺陷(main 上确认仍复现):
+  MacroProvider 在周末/节假日观测经 BDay 撞到同一工作日时 reindex 崩溃、tz-naive 序列对
+  tz-aware 网格静默全 NaN。修复下沉到数据层新函数 `quant.data.macro.macro_pit_panel`
+  (去重保留最后 + tz 归一),provider 只广播。面板键命名空间化 `macro_<sid>` 防撞 close/roe。
+- `_parse_check` 改为对 `DATA_FIELDS ∪ fields` 校验,LLM emit `Ma(amount,20)` 不再被自拒;
+  `_card_for` 剥 `macro_` 前缀保持语义卡。补 #323(它已修 mine_from_requirements coverage /
+  CONTEXT 术语 / short_interest 卡)。
+
 ## 2026-07-18 · crossmodal smoke: ledger family=`crossmodal_jungle`([#326](https://github.com/ChiChasesCheese/Quant-Stroller/pull/326))
 
 **变更**
