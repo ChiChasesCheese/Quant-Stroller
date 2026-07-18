@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · jungle 跨模态 provider:做空 & 宏观(PIT)([#322](https://github.com/ChiChasesCheese/Quant-Stroller/pull/322))
+
+**新增**
+
+- `quant.alpha.providers.ShortInterestProvider`(provides=`short`):US FINRA 空头存量经
+  `shortdata.pit_align`,仅 `publication_date` 起可见、ffill(拥挤做空/逼空轴,键 `short_int`)。
+- `quant.alpha.providers.MacroProvider`(provides=`macro`):宏观序列**广播**到全 ticker(regime
+  信号,横截面平、在 `Pct(close,20)*fed_funds` 这类交互里有意义);每个观测按 `lag_days` 业务日
+  推到发布日再 ffill,绝不提前可见。`events`/`series`/`dates`/`codes` 可注入,⚑PIT 契约测试锁定
+  无前视(`qs-sr4`,spec [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
 ## 2026-07-18 · jungle 阶梯面板算子 DaysSince/OnUpdate([#321](https://github.com/ChiChasesCheese/Quant-Stroller/pull/321))
 
 **新增**
