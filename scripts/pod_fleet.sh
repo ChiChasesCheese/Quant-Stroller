@@ -22,7 +22,13 @@ set -euo pipefail
 
 HOST="${FORNAX_HOST:-chi-chenheng}"
 GPUS="${FORNAX_GPUS:-4,5,6,7}"
-RDIR="${FORNAX_DIR:-workspace/zc/quant}"
+# Isolated per-run worktree instead of the shared `~/workspace/zc/quant` main checkout:
+# fornax's `main` is a contested deploy target (other sessions merge/push it), so pushing
+# HEAD:main races and force-pushes clobber their work. Instead we push our branch to a
+# private ref and check it out in a throwaway worktree that reads the same read-only
+# ~/dataset. FORNAX_DIR overrides the isolated dir; SRC_REPO is where fornax's .git lives.
+SRC_REPO="${FORNAX_SRC_REPO:-workspace/zc/quant}"
+RDIR="${FORNAX_DIR:-workspace/zc/pods-run}"
 PY="${PY:-~/miniconda3/envs/zc/bin/python}"
 SSH=(ssh -o ServerAliveInterval=10 -o ServerAliveCountMax=6 -o ConnectTimeout=25 "$HOST")
 
@@ -38,15 +44,16 @@ deploy() {
   local branch; branch="$(git branch --show-current)"
   git diff --quiet && git diff --cached --quiet || {
     echo "pod_fleet: ⚠ uncommitted changes are NOT synced — commit first" >&2; exit 1; }
-  echo "pod_fleet: deploy $branch -> $HOST:$RDIR (main, fast-forward only)"
-  # No force, no remote reset --hard: fornax's `main` uses receive.denyCurrentBranch=updateInstead,
-  # which auto-checks-out on a clean fast-forward. A non-ff or dirty-tree rejection is surfaced,
-  # NOT forced over — the box is shared and another session's work must never be clobbered.
+  local ref="refs/heads/podfleet/$branch"
+  echo "pod_fleet: deploy $branch -> $HOST isolated worktree ~/$RDIR (ref $ref)"
+  # Push to a PRIVATE ref (force ok — it is ours alone, never `main`), then (re)create a
+  # detached worktree off it. Idempotent: remove + re-add each deploy. Never touches the
+  # shared main checkout, so concurrent sessions on ~/workspace/zc/quant are unaffected.
   GIT_SSH_COMMAND='ssh -o ServerAliveInterval=10 -o ServerAliveCountMax=6' \
-    git push -q fornax "HEAD:main" || {
-      echo "pod_fleet: ✗ push rejected (non-ff or dirty fornax tree) — reconcile manually, do NOT force" >&2
-      exit 1; }
-  "${SSH[@]}" "cd ~/$RDIR && git log --oneline -1"
+    git push -q -f fornax "HEAD:$ref" || {
+      echo "pod_fleet: ✗ push to private ref failed — check ssh/fornax" >&2; exit 1; }
+  "${SSH[@]}" "cd ~/$SRC_REPO && git worktree remove -f ~/$RDIR 2>/dev/null; \
+    git worktree add -f --detach ~/$RDIR $ref && cd ~/$RDIR && git log --oneline -1"
 }
 
 run() {
