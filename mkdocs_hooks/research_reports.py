@@ -19,7 +19,15 @@ from mkdocs.structure.files import File
 _ROOT = Path(__file__).resolve().parent.parent
 _RESEARCH = _ROOT / "research"
 _SECTION = "研究报告(原始产物·自动生成)"
-_NAMED = ("alpha_zoo_cn.md", "macro_indicators.md")  # 具名分析页(非 *report* 命名)
+# 具名分析页(非 *report* 命名)。低熵 scoreboard 重跑产物进 denylist,不进站。
+_NAMED = ("alpha_zoo_cn.md", "macro_indicators.md")
+_DENY = frozenset(
+    {
+        # 近重复的 staged scoreboard dump,信息已被 research-log / ideas / live catalog 覆盖
+        "alpha_factory_report.md",
+        "alpha2026_report.md",
+    }
+)
 _BANNER = (
     "> ⚙️ **自动纳入页**:本页在构建时直接取自 `research/{name}`——alpha 研究流水线的 per-run\n"
     "> 原始产物,每次重跑会覆盖它。策展后的 canonical 结论见\n"
@@ -28,9 +36,9 @@ _BANNER = (
 
 
 def _reports() -> list[Path]:
-    found = {p for p in _RESEARCH.glob("*report*.md")}
+    found = {p for p in _RESEARCH.glob("*report*.md") if p.name not in _DENY}
     found |= {_RESEARCH / n for n in _NAMED}
-    return sorted(p for p in found if p.exists())
+    return sorted(p for p in found if p.exists() and p.name not in _DENY)
 
 
 def _uri(p: Path) -> str:

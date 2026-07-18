@@ -70,7 +70,7 @@
 
 #### 多资产分散卫星 + 慢快分层（2026-06 知识轮新增，配置纪律见 [`docs/concepts/crisis-convexity-vs-short-premium.md`](../../docs/concepts/crisis-convexity-vs-short-premium.md)）
 
-> 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](../BACKLOG.md#给执行-agent-的关键教训读题前先内化)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
+> 组织原则:**lead 给危机凸性型(趋势/value),做空溢价型只当严格限权卫星。** 下面这几个是为多资产组合补**新资产类别**的分散卫星(repo 现几乎零债/商品暴露),不是当独立 alpha —— 仍受 [教训 #1](../BACKLOG.md#agent-critical-lessons)约束:**低相关不是免费过关券,卫星本身也要 OOS Sharpe ≥ 0.5(net of cost)**,且危机表现要**实测**(教训 #3)。
 
 - [x] **~~债券 carry / term premium sleeve~~ → 已做,REJECT(核查 2026-07-09,`research/bond_carry_e2e.py`)**:10y-3m 期限利差(FRED T10Y3M)z-score 择时 TLT 久期,过 `run_experiment` + `regime_breakdown`(含要求的 2022 段实测)。**Sharpe ≈ 0.0009(几乎为零)、`gate_deflated_sharpe` fail** —— 择时信号本质是噪声,不加 alpha。ledger family `bond_carry` 已 committed(`5dba5cf`)。**未验证的另一半**:纯 buy-and-hold TLT(不择时)作为被动久期敞口卫星的分散价值(危机相关性)本条脚本未单独裁决,只测了"择时是否加分"这一问——若未来要用债券当分散卫星,应走被动配置而非本条的择时信号。
   > 核查(2026-07-08,历史记录保留):`research/fx_carry_e2e.py` 存在(FRED 拉取逻辑可复用的说法有据可查)。

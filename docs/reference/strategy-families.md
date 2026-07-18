@@ -101,9 +101,11 @@
 
 ---
 
-## 10. FX carry(待做,P0)
+## 10. FX carry(已试 · REJECT)
 
-**机制**:**做多高息货币、做空低息货币**,赚利差(carry)。premium harvest,与现有股票书正交。数据瑕疵:本仓库没利率表,只能用 realized-carry 代理。⚠️ 必剔 EUR/CHF 2011-2015 SNB 带 + 所有盯住货币(CNY/HKD)。
+**机制**:**做多高息货币、做空低息货币**,赚利差(carry)。premium harvest,危机里典型"压路机前捡钢镚"。数据瑕疵:本仓库多用 realized-carry 代理(缺干净利率表)。⚠️ 必剔 EUR/CHF 2011-2015 SNB 带 + 所有盯住货币(CNY/HKD)。
+
+**判决**:已入 ledger / scoreboard,**REJECT**(弱且尾部崩)。**不是待做 P0**——不要再当开放选题推销。G10 FX value 同样已在长样本上证伪,见 [G10 FX value](../ideas/fx-value.md)。
 
 ---
 
@@ -120,4 +122,4 @@
 | VRP | 收波动保险费 | ❌ | REJECT(需期权) |
 | BB-reversion | 触轨回归 | — | ✅ 已落地 |
 | BAB/残差动量/52wh | 横截面股票因子 | — | ❌ 干净数据全拒 |
-| FX carry | 高息买低息卖 | — | P0 待做 |
+| FX value / FX carry | 汇率均值回归 / 高息买低息卖 | — | ❌ 均已 REJECT(value 为短窗 artifact) |

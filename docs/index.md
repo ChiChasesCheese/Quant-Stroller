@@ -1,19 +1,22 @@
 # Quant 框架手册
 
-多市场量化研究框架:主流库(yfinance / ccxt / NautilusTrader / DuckDB / Prefect)之上的一层薄胶水,把它们焊在几条稳定的缝上——换任何一个实现,上层不动。差异化不在重造轮子,而在一层主流库都没有的**反自欺研究纪律**:每个策略必须穿过 `run_experiment` 的统计闸门(purged-CV / Deflated Sharpe / PBO / 前瞻检测),再过一道真实撮合闸门,两闸都过才算 confirmed。
+多市场量化研究框架:主流库之上的薄胶水 + **反自欺研究纪律**。每个策略必须穿过
+`run_experiment` 统计闸门(purged-CV / Deflated Sharpe / PBO / 前瞻检测),再过真实撮合闸,
+两闸都过才算 confirmed。
 
-**核心命题**:大多数"看起来能赚"的策略是数据偏差或过拟合造成的幻觉。框架的重点不是找策略,而是**严格地不让自己被骗**。
+**核心命题**:大多数"看起来能赚"的策略是偏差或过拟合幻觉。重点不是找圣杯,而是**严格地不让自己被骗**;钱在正交 sleeve 的组合里,不在两千个未测公式里。
 
-## 两轨文档(按角色进)
+## 阅读路径(研报 / textbook)
 
-| 你是 | 进这里 | 讲什么 |
+| 顺序 | 读什么 | 得到什么 |
 |---|---|---|
-| **工程 / 平台** | [给工程师](engineer/index.md) | 五层架构、四大扩展缝(ABC)、如何加数据源/策略/券商、双引擎、Pod book 中央风控、测试架构、API/类定义 |
-| **量化研究** | [给量化研究](quant/index.md) | `run_experiment` 与四道闸门、验证方法论、绩效指标、因子/组合构建、策略家族图谱、100 方向目录 |
-| **看结果** | [策略思路库](ideas/index.md) | 每个跑过的思路:机制、数学、谁在另一边亏、净成本后实测判决 |
-| **AI agent** | [给 Agent](for-agents.md) | 纪律、强制闸门、不踩坑 |
+| 1 | [策略总纲(Playbook)](playbook.md) | 作战思想、诚实 sleeve 清单、天花板 |
+| 2 | [研究总账](research-log.md) | 试过什么、数字、证伪 |
+| 3 | [策略思路库](ideas/index.md) | 每条方向:机制 · 谁亏 · 实测 |
+| 4 | [100 个量化方向](catalog/index.md) | 家族方法论课(学习地图,非成绩单) |
+| 5 | [给量化研究](quant/index.md) / [给工程师](engineer/index.md) | 闸门 API · 架构缝 |
 
-新人先跑 [快速开始](getting-started.md);概念不清查 [术语表](reference/glossary.md)。
+新人先跑 [快速开始](getting-started.md);概念查 [术语表](reference/glossary.md);agent 纪律见 [给 Agent](for-agents.md)。
 
 ## 能力矩阵
 
