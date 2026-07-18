@@ -14,7 +14,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/cloud-bootstrap.sh\""
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/scripts/cloud-bootstrap.sh\""
           }
         ]
       },
