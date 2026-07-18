@@ -2,8 +2,9 @@
 
 - ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog``: stdlib-only;
 - ``changelog``: 改 src/quant 代码必须同 PR 更新 changelog(带 PR link + bullet)硬闸;
-- ``ideas``: 需要 pandas 读 ledger;
-- ``all``: 五个硬闸 + impact + changelog;freshness-warn 只打印不置红;
+- ``ideas`` / ``crossrefs``: 需要 pandas 读 ledger;``crossrefs`` = ledger/vault/insights
+  三库互指完整性(悬空 vault id / 未登记 family / 非法 stack 值);
+- ``all``: 六个硬闸 + impact + changelog;freshness-warn 只打印不置红;
 - ``narrative --base <ref>``: advisory 报告;
 - ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
 - ``touch --all-reviewed``: 批量刷新所有已注册页;
@@ -21,6 +22,12 @@ from pathlib import Path
 from typing import Any
 
 from quant.docsgov.changelog import added_changelog_lines, check_changelog
+from quant.docsgov.crossrefs import (
+    check_crossrefs,
+    collect_insight_families,
+    collect_ledger,
+    collect_vault,
+)
 from quant.docsgov.freshness import (
     auto_touch_on_merge,
     check_freshness,
@@ -80,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=[
             "refs",
             "ideas",
+            "crossrefs",
             "freshness",
             "inventory",
             "impact",
@@ -129,6 +137,13 @@ def main(argv: list[str] | None = None) -> int:
         findings += check_repo_refs(ROOT, cfg)
     if args.check in ("ideas", "all"):
         findings += check_ideas(ROOT, cfg, families=collect_families(ROOT / "research/ledger"))
+    if args.check in ("crossrefs", "all"):
+        findings += check_crossrefs(
+            cfg,
+            ledger=collect_ledger(ROOT / "research/ledger"),
+            vault=collect_vault(ROOT / "research/vault"),
+            insight_families=collect_insight_families(ROOT / "research/insights"),
+        )
     if args.check in ("inventory", "all"):
         findings += check_inventory(ROOT, cfg)
     if args.check in ("freshness", "all"):

@@ -92,6 +92,7 @@
    "overnight_anom_ts_etf": null,
    "overnight_momentum": null,
    "pipeline_riskwire_smoke": null,
+   "qlib_expr": null,
    "quality_roe": null,
    "quality_roe_broad": null,
    "quality_roe_smallcap": null,
