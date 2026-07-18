@@ -93,6 +93,9 @@ OPERATORS: dict[str, Callable[..., Panel]] = {
     "Tanh": lambda x, *_: np.tanh(x),
     "Sin": lambda x, *_: np.sin(x),
     "Cos": lambda x, *_: np.cos(x),
+    # stair-step guards: make a slow (quarterly-updated) panel usable in time-series ops
+    "DaysSince": lambda x, *_: ops.days_since_change(x),
+    "OnUpdate": lambda x, *_: ops.on_update(x),
 }
 
 
