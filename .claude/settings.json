@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/bd-session-sync.sh\"",
+            "timeout": 120,
+            "statusMessage": "Syncing beads ticket DB (bd dolt pull)…"
+          }
+        ]
+      }
+    ]
+  }
+}
