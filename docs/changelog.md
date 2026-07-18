@@ -14,7 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-<<<<<<< HEAD
+## 2026-07-18 · scoreboard family 别名收敛([#299](https://github.com/ChiChasesCheese/Quant-Stroller/pull/299), qs-dgj)
+
+**变更**
+
+- **`canonical_family` + scoreboard 聚合**:新增 `quant.experiment.family_aliases`
+  (与 xref 共用 `config/family_aliases.json`);`scoreboard` 按 canonical 合并别名行并暴露
+  `aliases` 列;`family_history` 跨别名累计 trials,不改写历史 ledger parquet。
+
 ## 2026-07-18 · 架构闸接入 CI(resolved drift + committed xref)([#298](https://github.com/ChiChasesCheese/Quant-Stroller/pull/298), qs-4ly)
 
 **新增**
@@ -23,15 +30,6 @@ advisory),本页只记**能力与基础设施**的演进。
   `scripts.resolve_market_configs --check`;pytest 对 `research/ledger`+`research/vault`
   断言 `check_xref` findings 为空,防 alias/栈/悬空引用回归。顺带去掉 LiveEngine 与
   market yaml changelog 段之间多余的 `---`。
-=======
-## 2026-07-18 · scoreboard family 别名收敛(qs-dgj)
-
-**变更**
-
-- **`canonical_family` + scoreboard 聚合(qs-dgj)**:新增 `quant.experiment.family_aliases`
-  (与 xref 共用 `config/family_aliases.json`);`scoreboard` 按 canonical 合并别名行并暴露
-  `aliases` 列;`family_history` 跨别名累计 trials,不改写历史 ledger parquet。
->>>>>>> 2264c0f (feat(experiment): collapse family aliases on scoreboard (qs-dgj))
 
 ## 2026-07-18 · curated Scout 洞见一键建票([#296](https://github.com/ChiChasesCheese/Quant-Stroller/pull/296), qs-frb)
 
