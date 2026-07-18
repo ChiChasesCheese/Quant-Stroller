@@ -1,0 +1,3 @@
+# Copied into Claude Code / git worktrees (gitignored files only).
+.env
+.env.local

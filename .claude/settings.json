@@ -1,4 +1,12 @@
 {
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "env": {
+    "QUANT_AGENT_TOPOLOGY": "supervisor",
+    "QUANT_AGENT_PEER_SWARM": "off",
+    "QUANT_AGENT_WIP_MAX": "5"
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +16,17 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/bd-session-sync.sh\"",
             "timeout": 120,
             "statusMessage": "Syncing beads ticket DB (bd dolt pull)…"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/block-main-checkout-write.sh"
           }
         ]
       }

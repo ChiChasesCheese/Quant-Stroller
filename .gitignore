@@ -114,6 +114,9 @@ research/BACKLOG_OF_BACKLOG.md
 research/backlog/*.md
 !research/backlog/tickets.jsonl
 
+# Claude Code managed worktrees (claude --worktree / isolation: worktree)
+.claude/worktrees/
+
 # quant.review cross-agent inbox (PR findings JSONL; regenerate via `quant review-sync`)
 .review_inbox/
 research/sit_reproduction/*_mean_weights.csv
