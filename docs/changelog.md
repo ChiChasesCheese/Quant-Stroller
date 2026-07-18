@@ -14,6 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · docs: research 报告全量进站 + 研究台中栏可见
+
+**变更**
+
+- `mkdocs_hooks/research_reports.py`:纳入 `research/*.md` 全部分析页(denylist 仅元文件 +
+  近重复 scoreboard dump),文档站「研究报告」section 重新可见以往调研笔记。
+- `getting-started` / `capabilities` 登记 `/reports/desk`(DecayReport + 24h 健康条 + ReportCard)。
+
 ## 2026-07-18 · 研究台中栏 DecayReport + ReportCard(qs-pc6 / qs-uxg)([#328](https://github.com/ChiChasesCheese/Quant-Stroller/pull/328))
 
 **新增**
