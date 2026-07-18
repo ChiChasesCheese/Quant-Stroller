@@ -4,8 +4,9 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.engine import SignalFn
+from quant.data.quality import Severity
 from quant.experiment.ledger import load_ledger
-from quant.experiment.search import best, sweep
+from quant.experiment.search import _plateau_gate, best, sweep
 
 
 def _panel(n: int = 600, cols: int = 6, seed: int = 0) -> pd.DataFrame:
@@ -138,6 +139,49 @@ def test_best_surfaces_the_survivor_on_a_strong_edge(tmp_path) -> None:  # type:
     assert winner["verdict"] == "PASS"
 
 
+def test_plateau_gate_warns_on_synthetic_spike_grid() -> None:
+    frame = pd.DataFrame(
+        [
+            {"fast": 10, "slow": 30, "sharpe": 4.0, "exp_id": "spike"},
+            {"fast": 10, "slow": 20, "sharpe": 0.2, "exp_id": "n"},
+            {"fast": 10, "slow": 40, "sharpe": 0.1, "exp_id": "n"},
+            {"fast": 5, "slow": 30, "sharpe": 0.0, "exp_id": "n"},
+            {"fast": 15, "slow": 30, "sharpe": 0.3, "exp_id": "n"},
+            {"fast": 5, "slow": 20, "sharpe": 0.1, "exp_id": "n"},
+            {"fast": 5, "slow": 40, "sharpe": 0.0, "exp_id": "n"},
+            {"fast": 15, "slow": 20, "sharpe": 0.2, "exp_id": "n"},
+            {"fast": 15, "slow": 40, "sharpe": 0.1, "exp_id": "n"},
+        ]
+    )
+
+    gate = _plateau_gate(frame, grid={"fast": [5, 10, 15], "slow": [20, 30, 40]})
+
+    assert gate.severity is Severity.WARN
+    assert gate.detail["plateau_ratio"] < 0.1
+    assert gate.detail["neighbor_mean_sharpe"] == 0.125
+
+
+def test_plateau_gate_ok_on_synthetic_plateau_grid() -> None:
+    frame = pd.DataFrame(
+        [
+            {"fast": 10, "slow": 30, "sharpe": 4.0, "exp_id": "plateau"},
+            {"fast": 10, "slow": 20, "sharpe": 3.6, "exp_id": "n"},
+            {"fast": 10, "slow": 40, "sharpe": 3.7, "exp_id": "n"},
+            {"fast": 5, "slow": 30, "sharpe": 3.8, "exp_id": "n"},
+            {"fast": 15, "slow": 30, "sharpe": 3.5, "exp_id": "n"},
+            {"fast": 5, "slow": 20, "sharpe": 3.9, "exp_id": "n"},
+            {"fast": 5, "slow": 40, "sharpe": 3.6, "exp_id": "n"},
+            {"fast": 15, "slow": 20, "sharpe": 3.7, "exp_id": "n"},
+            {"fast": 15, "slow": 40, "sharpe": 3.8, "exp_id": "n"},
+        ]
+    )
+
+    gate = _plateau_gate(frame, grid={"fast": [5, 10, 15], "slow": [20, 30, 40]})
+
+    assert gate.severity is Severity.OK
+    assert gate.detail["plateau_ratio"] > 0.9
+
+
 def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[no-untyped-def]
     from quant.experiment.search import sweep_and_pbo
 
@@ -152,5 +196,10 @@ def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[
         n_splits=8,
     )
     assert len(frame) == 6 and "sharpe" in frame.columns  # same ranked frame as sweep
-    assert set(report) >= {"pbo", "n_splits", "n_configs"}
+    assert set(report) >= {"pbo", "n_splits", "n_configs", "plateau_ratio", "gate_plateau"}
     assert report["n_configs"] == 6 and 0.0 <= report["pbo"] <= 1.0
+    assert {"plateau_ratio", "gate_plateau"} <= set(frame.columns)
+    assert (frame["gate_plateau"].isin({"ok", "warn"})).all()
+    led = load_ledger(tmp_path)
+    assert {"plateau_ratio", "gate_plateau"} <= set(led.columns)
+    assert led["plateau_ratio"].notna().all()

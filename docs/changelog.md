@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · sweep plateau_ratio WARN 诊断
+
+**新增**
+
+- **`quant.experiment.search` plateau_ratio([#294](https://github.com/ChiChasesCheese/Quant-Stroller/pull/294),票 qs-3o3)**:
+  在参数网格最优邻域(Chebyshev-1)计算
+  `plateau_ratio = neighbor_mean_sharpe / best_sharpe`,并以 WARN-only 的 `gate_plateau`
+  标注尖峰(低比值)/高原(高比值);永不改变 PASS/REJECT、`n_trials` 或 PBO 数学。
+
 ## 2026-07-18 · LiveEngine 风控时钟透传
 
 **修复**
