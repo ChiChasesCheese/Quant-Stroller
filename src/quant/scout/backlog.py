@@ -15,6 +15,7 @@ post_insight 归档)。写入位置固定在「## Scout 洞见线索」小节(�
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -78,8 +79,29 @@ def append_backlog_entry(
 Runner = Callable[[list[str]], str]
 
 
+def _bd_executable() -> str | None:
+    """Resolve bd in cloud-friendly order: BD_BIN, PATH, then ~/.local/bin/bd."""
+    configured = os.environ.get("BD_BIN")
+    if configured:
+        found = shutil.which(configured)
+        if found is not None:
+            return found
+        configured_path = Path(configured).expanduser()
+        if configured_path.exists():
+            return str(configured_path)
+        return configured
+    found = shutil.which("bd")
+    if found is not None:
+        return found
+    home_bin = Path.home() / ".local" / "bin" / "bd"
+    if home_bin.exists():
+        return str(home_bin)
+    return None
+
+
 def _bd_runner(args: list[str]) -> str:
-    proc = subprocess.run(["bd", *args], capture_output=True, text=True, check=True)
+    bd = _bd_executable() or "bd"
+    proc = subprocess.run([bd, *args], capture_output=True, text=True, check=True)
     return proc.stdout.strip()
 
 
@@ -101,7 +123,7 @@ def file_ticket(
     if module not in BACKLOG_MODULES:
         raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
     if runner is None:
-        if shutil.which("bd") is None:
+        if _bd_executable() is None:
             path = append_backlog_entry(
                 module,
                 title=title,

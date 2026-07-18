@@ -415,6 +415,27 @@ def triage_apply_cmd(
         click.echo(f"{decision}[{idea_id}]: 已留判决归档(未建票)")
 
 
+@cli.command("triage-reconcile")
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON mapping records")
+def triage_reconcile_cmd(root: Path | None, as_json: bool) -> None:
+    """把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+
+    不改写 write-once verdict;映射记录写到 research/ideas/reconcile/<idea_id>.json。
+    """
+    import json as _json
+
+    from quant.scout.triage import reconcile_md_fallbacks
+
+    mappings = reconcile_md_fallbacks(root=root)
+    if as_json:
+        click.echo(_json.dumps(mappings, ensure_ascii=False, indent=2))
+        return
+    click.echo(f"triage-reconcile: mapped {len(mappings)} md fallback accept(s) to beads")
+    for row in mappings:
+        click.echo(f"{row['idea_id']}: {row['md_ticket_id']} -> {row['bd_ticket_id']}")
+
+
 @cli.command("scout")
 @click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
 @click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")
