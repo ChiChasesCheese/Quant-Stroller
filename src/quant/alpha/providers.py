@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import ClassVar, Protocol, runtime_checkable
 
+import numpy as np
 import pandas as pd
 
 
@@ -57,11 +58,21 @@ class OHLCVProvider:
 
 
 class FundamentalProvider:
-    """Supplies named fundamental panels (pe/pb/ps/roe/npgrowth/mcap/turnover) so value/
-    quality/growth alphas read them by name. CN is backed by ``cn_ashare.CnPanel`` (PIT by
-    pubDate, no lookahead); ``panel`` can be injected (tests / a prebuilt CnPanel). US via
-    EDGAR ``pit.as_of_panel`` is a follow-up. The named keys are a stable contract the
-    fundamental alpha library targets — the jqdata/EDGAR field mapping stays behind here."""
+    """Supplies named fundamental panels so value / quality / growth alphas read them by name.
+
+    CN is backed by ``cn_ashare.CnPanel`` (jqdata daily valuation + pubDate financials, PIT,
+    no lookahead) and exposes the ratio names jqdata pre-computes (pe/pb/ps/mcap/turnover/roe/
+    npgrowth). US is backed by EDGAR company-facts through ``pit.as_of_panel``: EDGAR carries
+    only the *raw* financials (a filing's net income, equity, …), never price, so the US keys
+    are those raw concepts plus the ratios computable from them alone (``roe``). Price-relative
+    ratios (earnings yield, book/price, …) are intentionally NOT provided here — a cross-modal
+    formula forms them by combining a raw fundamental panel with the ``ohlcv`` ``close`` panel
+    (e.g. ``net_income / close``), which is the whole point of the cross-modal miner. Both
+    backends can be injected (``panel`` for CN, ``records``/``dates`` for US) for hermetic tests.
+
+    PIT invariant (both backends): a value is visible only on/after its filing date, and the
+    *first* print of a period is used (restatements dropped, :func:`pit.first_announced`), so a
+    formula can never read a number before the market could."""
 
     provides = ("fundamental",)
 
@@ -76,12 +87,30 @@ class FundamentalProvider:
         "npgrowth": ("fundamental", "inc_net_profit_year_on_year"),
     }
 
+    # US stable name -> EDGAR us-gaap XBRL concept (the raw financials EDGAR actually carries).
+    # ``roe`` is derived (net_income / equity), both PIT-aligned. YoY growth (``npgrowth``) needs
+    # annual-duration selection (``pit.select_duration``) and is a follow-up, not faked here.
+    _US_MAP: ClassVar[dict[str, str]] = {
+        "net_income": "NetIncomeLoss",
+        "equity": "StockholdersEquity",
+        "revenue": "Revenues",
+        "assets": "Assets",
+    }
+
     def __init__(
-        self, market: str, *, panel: object | None = None, universe: str = "hs300+zz500"
+        self,
+        market: str,
+        *,
+        panel: object | None = None,
+        universe: str = "hs300+zz500",
+        records: pd.DataFrame | None = None,
+        dates: pd.DatetimeIndex | None = None,
     ) -> None:
         self.market = market
         self._panel = panel
         self.universe = universe
+        self._records = records
+        self._dates = dates
 
     def _cn_panel(self) -> object:
         if self._panel is None:
@@ -90,9 +119,35 @@ class FundamentalProvider:
             self._panel = cn_panel(self.universe)
         return self._panel
 
+    def _us_panels(self) -> dict[str, pd.DataFrame]:
+        """Build PIT fundamental panels from EDGAR records on the ``dates`` axis.
+
+        ``records`` is the EdgarFundamentalSource frame (``ticker/concept/period_end/
+        filed_date/value``); ``dates`` is the trading-date axis to align onto (pass the same
+        axis the ``ohlcv`` panel uses so cross-modal formulas line up). Both are injectable.
+        """
+        from quant.data.fundamentals.pit import as_of_panel, first_announced
+
+        if self._records is None or self._dates is None:
+            raise ValueError(
+                "FundamentalProvider(us.stock) needs `records` (EDGAR facts) and `dates` "
+                "(trading-date axis); inject them or build via EdgarFundamentalSource upstream."
+            )
+        recs = first_announced(self._records)  # drop restatements — first print only
+        raw = {
+            key: as_of_panel(recs, self._dates, concept) for key, concept in self._US_MAP.items()
+        }
+        out: dict[str, pd.DataFrame] = dict(raw)
+        # roe = net income / equity, both already PIT-masked to the same grid -> no lookahead.
+        ni, eq = raw["net_income"], raw["equity"]
+        out["roe"] = ni.div(eq).replace([np.inf, -np.inf], np.nan)
+        return out
+
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        if market == "us.stock":
+            return self._us_panels()
         if market != "cn.stock":
-            raise NotImplementedError(f"FundamentalProvider: {market} pending (US=EDGAR follow-up)")
+            raise NotImplementedError(f"FundamentalProvider: {market} not supported")
         panel = self._cn_panel()
         out: dict[str, pd.DataFrame] = {}
         for key, (accessor, field) in self._CN_MAP.items():
