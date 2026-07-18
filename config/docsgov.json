@@ -18,7 +18,12 @@
    "docs/ideas/_template.md",
    "docs/work-in-flight.md"
   ],
-  "allow": []
+  "allow": [
+   "research/BACKLOG.md",
+   "research/BACKLOG_OF_BACKLOG.md",
+   "research/backlog/data.md",
+   "research/backlog/experiment.md"
+  ]
  },
  "ideas": {
   "pages": {
