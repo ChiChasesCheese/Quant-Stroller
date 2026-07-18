@@ -266,12 +266,13 @@ def decay_notification(report: DecayReport) -> Notification:
         body=f"{report.who_loses} → {report.next_action}",
         level=_VERDICT_LEVEL[report.verdict],
         data={
+            **report.detail,
             "book_id": report.book_id,
             "verdict": report.verdict,
+            "who_loses": report.who_loses,
             "decay_ratio": report.decay_ratio,
             "blocked_by": list(report.blocked_by),
             "next_action": report.next_action,
-            **report.detail,
         },
     )
 

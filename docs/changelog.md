@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · 研究台中栏 DecayReport + ReportCard(qs-pc6 / qs-uxg)([#328](https://github.com/ChiChasesCheese/Quant-Stroller/pull/328))
+
+**新增**
+
+- `GET /api/reports/desk/{health,decay,report-card}`:投影 `decay_alerts.jsonl` /
+  `routine_alerts.jsonl` 与 ledger→`ReportCard`(字段与 DecayReport 对齐:
+  mechanism/who_loses/n_trials/blocked_by/next_action)。前端 `/reports/desk` 中栏渲染三字段
+  + 24h 健康条。`FileSink` 写 JSONL 时打 `ts` 供时间窗过滤。禁在 router 重跑 DecayMonitor。
+
 ## 2026-07-18 · MacroProvider 周末去重/tz 崩溃修复 + 命名空间键([#325](https://github.com/ChiChasesCheese/Quant-Stroller/pull/325))
 
 **修复**

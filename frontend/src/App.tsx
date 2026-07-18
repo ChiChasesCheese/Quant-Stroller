@@ -1,4 +1,5 @@
 import {
+  Activity,
   Blend,
   BookOpenCheck,
   CandlestickChart,
@@ -24,6 +25,7 @@ type NavItem = { path: string; label: string; icon: LucideIcon };
 // One icon per report — keyed by path so the mapping stays next to the route
 // table it decorates instead of leaking a UI concern into reports/registry.tsx.
 const REPORT_ICONS: Record<string, LucideIcon> = {
+  "/reports/desk": Activity,
   "/reports/market": CandlestickChart,
   "/reports/factor-lab": FlaskConical,
   "/reports/ensemble": Blend,

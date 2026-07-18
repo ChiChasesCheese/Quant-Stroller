@@ -121,6 +121,54 @@ export function scoreboardQueryOptions() {
   });
 }
 
+export type DeskHealthResponse =
+  paths["/api/reports/desk/health"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function deskHealthQueryOptions() {
+  return queryOptions({
+    queryKey: ["desk-health"] as const,
+    queryFn: async (): Promise<DeskHealthResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/desk/health", {
+        params: { query: { hours: 24 } },
+      });
+      if (error) throw new Error("desk health request failed");
+      return data;
+    },
+  });
+}
+
+export type DecayReportView =
+  paths["/api/reports/desk/decay"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function deskDecayQueryOptions(bookId: string) {
+  return queryOptions({
+    queryKey: ["desk-decay", bookId] as const,
+    queryFn: async (): Promise<DecayReportView> => {
+      const { data, error } = await apiClient.GET("/api/reports/desk/decay", {
+        params: { query: { book_id: bookId } },
+      });
+      if (error) throw new Error("desk decay request failed");
+      return data;
+    },
+  });
+}
+
+export type ReportCardView =
+  paths["/api/reports/desk/report-card"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function deskReportCardQueryOptions(family: string) {
+  return queryOptions({
+    queryKey: ["desk-report-card", family] as const,
+    queryFn: async (): Promise<ReportCardView> => {
+      const { data, error } = await apiClient.GET("/api/reports/desk/report-card", {
+        params: { query: { family } },
+      });
+      if (error) throw new Error("desk report-card request failed");
+      return data;
+    },
+  });
+}
+
 export type FindingsResponse =
   paths["/api/reports/findings"]["get"]["responses"]["200"]["content"]["application/json"];
 

@@ -162,6 +162,12 @@ research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:
 (`evaluate → DecayReport`:verdict/who_loses/next_action)。patrol / 研究台吃投影,不另起算法。
 _Avoid_: 在 web/CLI 里重算半窗 Sharpe;把 thin overlap(n≈0)读成 OK
 
+**ReportCard**:
+ledger/scoreboard 行 → 研究台摘要卡,字段与 DecayReport 对齐
+(`mechanism`/`who_loses`/`n_trials`/`blocked_by`/`next_action`)。入口
+`report_card_from_row` + `GET /api/reports/desk/report-card`。
+_Avoid_: 为 ideas/desk 另起一套叙事字段名
+
 **TrackingSink**:
 MLflow/W&B 等实验追踪的 **sidecar**(ADR-0004:ledger 仍是 SoT)。默认 `NullTrackingSink`;
 未知 backend warn 后退回 Null,失败不得阻断研究闸。

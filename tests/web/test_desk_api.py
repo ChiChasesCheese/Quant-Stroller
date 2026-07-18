@@ -1,0 +1,162 @@
+"""Desk API — DecayReport projection + 24h health bar + ReportCard (hermetic)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from quant.web.app import create_app
+
+
+def _client() -> TestClient:
+    return TestClient(create_app())
+
+
+def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
+    import quant.web.routers.desk as desk
+
+    orig_d, orig_r = desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH
+    desk._DECAY_ALERT_PATH = tmp_path / "missing_decay.jsonl"
+    desk._ROUTINE_ALERT_PATH = tmp_path / "missing_routine.jsonl"
+    try:
+        resp = _client().get("/api/reports/desk/health")
+    finally:
+        desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = orig_d, orig_r
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 0
+    assert body["hours"] == 24
+    assert body["by_level"]["info"] == 0
+
+
+def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
+    import quant.web.routers.desk as desk
+
+    decay = tmp_path / "decay_alerts.jsonl"
+    routine = tmp_path / "routine_alerts.jsonl"
+    decay.write_text(
+        json.dumps(
+            {
+                "kind": "decay",
+                "title": "FAIL — b1",
+                "level": "error",
+                "ts": "2099-01-01T00:00:00+00:00",
+                "data": {"book_id": "b1", "verdict": "fail"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    routine.write_text(
+        json.dumps(
+            {
+                "kind": "routine",
+                "title": "ok",
+                "level": "info",
+                "ts": "2099-01-01T01:00:00+00:00",
+                "data": {},
+            }
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "kind": "routine",
+                "title": "old",
+                "level": "warn",
+                "ts": "2000-01-01T00:00:00+00:00",
+                "data": {},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    orig_d, orig_r = desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH
+    desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = decay, routine
+    try:
+        resp = _client().get("/api/reports/desk/health", params={"hours": 24})
+    finally:
+        desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = orig_d, orig_r
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 2  # future-dated + recent; old 2000 excluded
+    assert body["by_kind"]["decay"] == 1
+    assert body["by_kind"]["routine"] == 1
+    assert body["by_level"]["error"] == 1
+    assert body["by_level"]["info"] == 1
+
+
+def test_desk_decay_returns_latest_for_book(tmp_path: Path) -> None:
+    import quant.web.routers.desk as desk
+
+    path = tmp_path / "decay_alerts.jsonl"
+    lines = [
+        {
+            "kind": "decay",
+            "level": "info",
+            "data": {
+                "book_id": "bk",
+                "verdict": "ok",
+                "who_loses": "no material decay",
+                "next_action": "OK — continue track",
+                "blocked_by": [],
+            },
+        },
+        {
+            "kind": "decay",
+            "level": "error",
+            "data": {
+                "book_id": "bk",
+                "verdict": "fail",
+                "who_loses": "OOS Sharpe eroded",
+                "next_action": "archive REJECT — edge decayed",
+                "blocked_by": ["oos_decay"],
+                "decay_ratio": 0.2,
+            },
+        },
+    ]
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    orig = desk._DECAY_ALERT_PATH
+    desk._DECAY_ALERT_PATH = path
+    try:
+        resp = _client().get("/api/reports/desk/decay", params={"book_id": "bk"})
+    finally:
+        desk._DECAY_ALERT_PATH = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["verdict"] == "fail"
+    assert body["who_loses"] == "OOS Sharpe eroded"
+    assert body["next_action"].startswith("archive REJECT")
+    assert body["blocked_by"] == ["oos_decay"]
+
+
+def test_desk_decay_missing_book_degrades(tmp_path: Path) -> None:
+    import quant.web.routers.desk as desk
+
+    orig = desk._DECAY_ALERT_PATH
+    desk._DECAY_ALERT_PATH = tmp_path / "none.jsonl"
+    try:
+        resp = _client().get("/api/reports/desk/decay", params={"book_id": "ghost"})
+    finally:
+        desk._DECAY_ALERT_PATH = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["verdict"] == "warn"
+    assert body["source"] == "empty"
+
+
+def test_desk_report_card_empty_ledger(tmp_path: Path) -> None:
+    import quant.web.routers.desk as desk
+
+    orig = desk._LEDGER_ROOT
+    desk._LEDGER_ROOT = tmp_path / "no-ledger"
+    try:
+        resp = _client().get("/api/reports/desk/report-card", params={"family": "x"})
+    finally:
+        desk._LEDGER_ROOT = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["family"] == "x"
+    assert body["n_trials"] == 0
+    assert "no ledger" in body["mechanism"] or "empty" in body["who_loses"]
