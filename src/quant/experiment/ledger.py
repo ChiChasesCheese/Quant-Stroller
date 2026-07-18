@@ -9,6 +9,8 @@ from typing import Any
 import duckdb
 import pandas as pd
 
+from quant.experiment.family_aliases import canonical_family, names_for_family
+
 
 def record(row: dict[str, Any], *, root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
@@ -57,7 +59,8 @@ def family_history(
     ledger = load_ledger(root)
     if ledger.empty or "family" not in ledger.columns:
         return 0, None
-    rows = ledger[ledger["family"] == family]
+    # Alias spellings count as the same direction (qs-dgj) — no parquet rewrite.
+    rows = ledger[ledger["family"].isin(names_for_family(family))]
     if exclude_exp_id is not None and "exp_id" in rows.columns:
         rows = rows[rows["exp_id"] != exclude_exp_id]
     if rows.empty:
@@ -164,13 +167,26 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     annotated with the verdict, the gate that blocked it, and how many runs that family took.
 
     Reading it top-to-bottom is the multiple-testing reality made visible — how many distinct
-    families were tried and how few cleared the gates (the N behind the Deflated Sharpe)."""
+    families were tried and how few cleared the gates (the N behind the Deflated Sharpe).
+
+    Family aliases (``config/family_aliases.json``) collapse to the canonical name so
+    ``mvt_mom`` and ``macro_vol_target_momentum`` do not double-count as two directions.
+    Non-canonical spellings that appeared are retained in the ``aliases`` column.
+    """
     if ledger.empty:
         return ledger
     df = ledger.copy()
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
-    best = df.loc[df.groupby("family")["sharpe"].idxmax()].copy()
-    best["n_runs"] = df.groupby("family").size().reindex(best["family"]).to_numpy()
+    df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
+    best = df.loc[df.groupby("_canonical")["sharpe"].idxmax()].copy()
+    best["family"] = best["_canonical"]
+    best["n_runs"] = df.groupby("_canonical").size().reindex(best["_canonical"]).to_numpy()
+    # Visible alias debt: other spellings present in the ledger for this direction.
+    alias_labels: dict[str, str] = {}
+    for canon, spellings in df.groupby("_canonical")["family"]:
+        others = sorted({str(x) for x in spellings if str(x) != str(canon)})
+        alias_labels[str(canon)] = ",".join(others) if others else "-"
+    best["aliases"] = best["_canonical"].map(alias_labels).to_numpy()
     # cumulative multiple-testing charge per direction — the honest N behind the family's
     # Deflated Sharpe across rounds. Same semantics as family_history: max of each row's
     # full-charge-at-write-time (n_trials_effective), falling back to summing local
@@ -180,11 +196,11 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     else:
         eff = pd.Series(float("nan"), index=df.index)
     local_sum = (
-        pd.to_numeric(df.get("n_trials"), errors="coerce").fillna(0).groupby(df["family"]).sum()
+        pd.to_numeric(df.get("n_trials"), errors="coerce").fillna(0).groupby(df["_canonical"]).sum()
     )
-    eff_max = eff.groupby(df["family"]).max()
+    eff_max = eff.groupby(df["_canonical"]).max()
     cum = eff_max.fillna(local_sum)
-    best["cum_trials"] = cum.reindex(best["family"]).astype(int).to_numpy()
+    best["cum_trials"] = cum.reindex(best["_canonical"]).astype(int).to_numpy()
     if "dsr_prob" not in df.columns:
         best["dsr_prob"] = float("nan")
     # 策略栈层:新行带 stack 列,legacy 行按 family 名回填 —— 三层永不再同榜排序,
@@ -204,6 +220,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "stack",
         "market",
         "family",
+        "aliases",
         "sharpe",
         "verdict",
         "blocked_by",

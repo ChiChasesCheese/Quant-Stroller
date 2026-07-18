@@ -68,6 +68,15 @@ def test_family_history_realized_sr_std_needs_three_runs(tmp_path: Path) -> None
     assert sr_std3 == pytest.approx(float(pd.Series([0.5, 0.9, 0.1]).std()))
 
 
+def test_family_history_counts_registered_aliases_as_one_direction(tmp_path: Path) -> None:
+    """qs-dgj: alias spellings share cumulative DSR charge without rewriting parquet."""
+    record(_row("a", "mvt_mom", 10, 0.4), root=tmp_path)
+    record(_row("b", "macro_vol_target_momentum", 20, 0.6), root=tmp_path)
+    prior_short, _ = family_history(tmp_path, "mvt_mom")
+    prior_long, _ = family_history(tmp_path, "macro_vol_target_momentum")
+    assert prior_short == prior_long == 30
+
+
 def test_gate_accepts_realized_dispersion_and_it_binds() -> None:
     rng = np.random.default_rng(0)
     r = pd.Series(rng.standard_normal(500) * 0.01 + 0.001)
