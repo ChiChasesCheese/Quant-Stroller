@@ -32,6 +32,13 @@ advisory),本页只记**能力与基础设施**的演进。
 - **daily patrol 增 `promoted-decay` 任务**:`quant.scheduler.flows.daily.evaluate_promoted_decay`
   (注入式 `BookDecayInput` provider),每本 book 的 `DecayReport` 落 `decay_alerts.jsonl`。
 
+**修复**
+
+- **CI 账单**:`ci.yml` 里 `docs` / `web-frontend` / `qlib-lab` 三个 job 是 qs-11b 拆分时
+  漏删的副本,导致**每个 `src`/`tests` PR 都白跑一遍 mkdocs + npm build + qlib 装环境**
+  (Actions 花费主因)。现已删除,这三面只由 `docs.yml` / `frontend.yml` / `qlib.yml` 按
+  路径触发,`ci.yml` 只留 `quality`(lint·type·test)+ `advisory`。
+
 ## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
 
 **变更**
