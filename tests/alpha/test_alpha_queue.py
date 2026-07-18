@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.alpha.providers import resolve_bundle
 from quant.alpha.spec import AlphaDef
@@ -86,6 +87,21 @@ def test_resolve_bundle_unmet_requirement_raises() -> None:
         assert "fundamental" in str(exc)
     else:
         raise AssertionError("expected LookupError for unmet requirement")
+
+
+def test_resolve_bundle_panel_key_clash_raises() -> None:
+    """Two providers emitting the same panel key must fail loud (no silent overwrite)."""
+    close = _close()
+
+    class _ClashFund:
+        provides = ("fundamental",)
+
+        def panels(self, market: str, **kwargs: object) -> dict:
+            # collide with OHLCVFake's ``close``
+            return {"close": close, "pe": close / 5.0}
+
+    with pytest.raises(ValueError, match="redefines panel keys"):
+        resolve_bundle(("ohlcv", "fundamental"), "us.stock", [_OHLCVFake(close), _ClashFund()])
 
 
 def test_run_alpha_gates_ohlcv_and_writes_ledger(tmp_path) -> None:  # type: ignore[no-untyped-def]

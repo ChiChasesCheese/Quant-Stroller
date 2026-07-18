@@ -30,7 +30,7 @@ def test_short_interest_invisible_before_publication() -> None:
     )
     dates = _dates("2024-01-14", "2024-01-15", "2024-02-14", "2024-02-16")
     panel = ShortInterestProvider("us.stock", events=events, dates=dates).panels("us.stock")[
-        "short_int"
+        "short_interest"
     ]
     assert np.isnan(panel.loc["2024-01-14", "AAA"])  # before first publication
     assert panel.loc["2024-01-15", "AAA"] == 1000.0  # visible on publication

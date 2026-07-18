@@ -140,10 +140,16 @@ def _validate(tree: ast.AST, allowed_fields: frozenset[str] = _DEFAULT_FIELDS) -
                 raise AlphaJungleError(f"unary {type(node.op).__name__} not allowed")
         elif isinstance(node, (ast.Expression, ast.Load, ast.Constant)):
             continue
+        elif isinstance(node, (ast.operator, ast.unaryop)):
+            # BinOp/UnaryOp already validated the op class; walk also yields the op nodes.
+            continue
         elif isinstance(node, ast.Attribute):
             raise AlphaJungleError("attribute access is not allowed in formulas")
         elif isinstance(node, ast.Subscript):
             raise AlphaJungleError("subscripting is not allowed in formulas")
+        else:
+            # Catch-all: Compare, IfExp, Lambda, List, Dict, Await, … never silently pass.
+            raise AlphaJungleError(f"unsupported syntax: {type(node).__name__}")
 
 
 def with_vwap(panels: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:

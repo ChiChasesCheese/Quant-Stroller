@@ -67,12 +67,13 @@ class _StubFundamental:
 def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     p = _panels()
     fund = _StubFundamental(pe=p["close"] / 5.0)
+    proposer = MutationProposer(seed=1)
     res = mine_from_requirements(
         ("ohlcv", "fundamental"),
         "us.stock",
         [_StubOHLCV(p), fund],
         _fwd(p),
-        proposer=MutationProposer(seed=1),
+        proposer=proposer,
         iterations=8,
         min_ic_tstat=0.0,
         min_effectiveness=0.0,
@@ -82,6 +83,40 @@ def test_resolves_multi_key_bundle_and_runs_the_search() -> None:
     assert res.evaluated + res.failed_proposals == 8
     # the fundamental axis was actually pulled into the bundle, not dropped
     assert fund.called
+    # cross-modal fields must be searchable — not merely present in panels
+    assert "pe" in proposer._fields
+
+
+def test_apply_field_vocab_widens_llm_proposer_and_system_prompt() -> None:
+    """Claude/OpenAI proposers must not stay OHLCV-only when the bundle is cross-modal."""
+    from quant.alpha.jungle.mcts import _apply_field_vocab
+
+    class _FakeLLM:
+        def __init__(self) -> None:
+            self._fields = ("close", "volume")
+            self._system = "BASE"
+
+    fake = _FakeLLM()
+    out = _apply_field_vocab(fake, ("close", "pe", "short_interest"))
+    assert out is fake
+    assert "pe" in fake._fields and "short_interest" in fake._fields
+    assert "EXTRA FIELDS" in fake._system
+    assert "pe:" in fake._system
+
+
+def test_crossmodal_formula_evaluates_on_resolved_bundle() -> None:
+    """Hermetic DoD slice: a non-price field from the resolved bundle is formula-legal."""
+    from quant.alpha.jungle.dsl import evaluate
+
+    p = _panels(n_days=60, n_names=5)
+    pe = p["close"] / 5.0
+    fund = _StubFundamental(pe=pe)
+    from quant.alpha.providers import resolve_bundle
+
+    bundle = resolve_bundle(("ohlcv", "fundamental"), "us.stock", [_StubOHLCV(p), fund])
+    out = evaluate("Rank(pe)", bundle)
+    assert out.shape == pe.shape
+    assert not out.isna().all().all()
 
 
 def test_unmet_requirement_fails_loud() -> None:

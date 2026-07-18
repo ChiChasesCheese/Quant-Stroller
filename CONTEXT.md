@@ -60,8 +60,26 @@ _Avoid_: 用当今名单回填历史(生存者偏差)
 _Avoid_: 把 alpha 写死在脚本循环里
 
 **DataProvider**:
-按 requirement key(`ohlcv`/`fundamental`/`guidance`/...)供应命名面板的适配器。
+按 requirement key(`ohlcv`/`fundamental`/`guidance`/`short`/`macro`/...)供应命名面板的适配器。
 加数据轴 = 加一个 provider,队列零改动。
+
+**resolve_bundle**:
+把 `data_requirements` 交给 provider 列表,合并为一次实验的 **bundle**。缺轴 `LookupError`;
+同名 panel key 冲突 `ValueError`(禁止静默覆盖)。
+
+**跨模态(cross-modal)**:
+公式/挖矿同时消费价量与非价量轴(基本面/做空/宏观)。入口
+`mine_from_requirements` → `resolve_bundle` → jungle DSL(allowlist = bundle keys)。
+_Avoid_: 把跨模态写成第二套 miner API;在 OHLCV-only proposer 上假装搜了非价量
+
+**short_interest vs short_ratio**:
+- **short_interest** = US FINRA 空头头寸(ShortInterestProvider,`provides=("short",)`)
+- **short_ratio** = CN 两融融券余额占比(MarginProvider)
+二者经济含义相近但**市场与单位不同**,禁止混名。
+
+**stair-step / DaysSince / OnUpdate**:
+慢更新面板(季报基本面)呈阶梯;jungle 算子 `DaysSince`/`OnUpdate` 让时序算子在阶梯上
+可解释,而不是对着常数窗算噪声。
 
 **测试队列(queue)**:
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
@@ -138,6 +156,20 @@ _Avoid_: 把投影当事实来源持久化(会漂移);把"每读全表重算"当
 **双闸(two gates)**:
 research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:真实
 成交)。`confirmed` = 两者皆真;单过研究闸只是候选。
+
+**DecayMonitor / DecayReport**:
+把 OOS `sharpe_decay` + live-vs-paper `reconcile` + `incubation_gate` 收成一个深模块出口
+(`evaluate → DecayReport`:verdict/who_loses/next_action)。patrol / 研究台吃投影,不另起算法。
+_Avoid_: 在 web/CLI 里重算半窗 Sharpe;把 thin overlap(n≈0)读成 OK
+
+**TrackingSink**:
+MLflow/W&B 等实验追踪的 **sidecar**(ADR-0004:ledger 仍是 SoT)。默认 `NullTrackingSink`;
+未知 backend warn 后退回 Null,失败不得阻断研究闸。
+_Avoid_: 把 tracker 当判决事实来源
+
+**family `crossmodal_jungle`**:
+跨模态 jungle 挖矿方向的唯一 family 名(价×基本面/做空/宏观搜索)。接棒
+alpha-zoo 纯量价 REJECT 指出的空间;PASS 非目标,诚实 `n_trials`=搜索规模才是。
 
 **lead**:
 未过闸但机制可信、值得追加验证的强信号(内部行话,如 guidance PEAD×动量)。

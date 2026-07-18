@@ -1,7 +1,8 @@
 # DecayMonitor · TrackingSink · Supervisor 编排 —— 架构定稿
 
 - 日期:2026-07-18
-- 状态:**接口定稿，待实现**（`/improve-codebase-architecture` grilling 后）
+- 状态:**IMPLEMENTED**（`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` + daily patrol 缝
+  已合入;研究台 UI = follow-up `qs-pc6`/`qs-uxg`）
 - 决策人:用户确认（三栏研究台 / alpha decay monitoring / MLflow·W&B sidecar /
   supervisor–worker 默认 / Claude Protocol 可配置）
 - 约束:ADR-0004（ledger 事件日志 SoT）· ADR-0001–0005 · `CONTEXT.md` 术语 ·

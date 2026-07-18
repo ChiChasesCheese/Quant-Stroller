@@ -168,6 +168,7 @@ OPERATORS (window `t` is a positive integer):
   Ma(x,t) Std(x,t) Sum(x,t) Min(x,t) Max(x,t) Skew(x,t) Kurt(x,t) Zscore(x,t)
   TsRank(x,t) ArgMax(x,t) ArgMin(x,t) Delay(x,t) Diff(x,t) Pct(x,t) DecayLinear(x,t)
   Corr(x,y,t) Cov(x,y,t) Rank(x) Log(x) Sign(x) Abs(x) Tanh(x) Sin(x) Cos(x)
+  DaysSince(x) OnUpdate(x)  — stair-step guards for slow (quarterly) panels
 Arithmetic: + - * / and parentheses. NOTHING ELSE PARSES.
 
 RULES:
@@ -175,7 +176,9 @@ RULES:
 2. It must be economically motivated — you should be able to say who is on the other side of
    the trade and why they lose. A formula you cannot explain is not an alpha.
 3. Every operator is causal (past-only). Do not attempt to reference the future.
-4. Prefer structural novelty over re-tuning a window. Swapping 20 for 10 is not a new idea."""
+4. Prefer structural novelty over re-tuning a window. Swapping 20 for 10 is not a new idea.
+5. On stair-step (slow) fields prefer DaysSince/OnUpdate or cross-sectional Rank over short
+   windows of Std/Corr — a constant panel makes naive ts ops noise."""
 
 
 # Semantic cards for the non-price fields a cross-modal bundle can carry. Each line tells the
@@ -196,8 +199,20 @@ FIELD_CARDS: dict[str, str] = {
     "mcap": "market cap, daily. Size; small mcap = small-cap premium in retail markets.",
     "turnover": "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal.",
     # short / margin (leverage & short-interest axis)
-    "short_ratio": "ratio, daily (PIT, t-1). Short balance share; high = crowded short / squeeze risk.",
+    "short_ratio": (
+        "ratio, daily (PIT, t-1). CN MarginProvider 融券余额占比; high = crowded short / "
+        "squeeze risk. Distinct from US short_interest."
+    ),
+    "short_interest": (
+        "shares or ratio, FINRA PIT (publication_date). US ShortInterestProvider; high = "
+        "crowded short / squeeze risk. Distinct from CN short_ratio."
+    ),
     "margin_bal": "financing balance level, daily (t-1). Leverage demand; a sentiment gauge.",
+    # macro (broadcast regime axes; keys = series_ids from MacroProvider)
+    "fed_funds": "rate, lag-shifted latest series (not full vintage PIT). Regime / discount rate.",
+    "gdp_yoy": "YoY growth, lag-shifted then broadcast. Growth regime.",
+    "cpi_yoy": "YoY inflation, lag-shifted then broadcast. Inflation regime.",
+    "rate_10y": "10Y yield level, lag-shifted then broadcast. Term / discount regime.",
 }
 
 
