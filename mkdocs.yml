@@ -133,6 +133,8 @@ nav:
       - Alpha-Jungle(LLM+MCTS 挖公式因子): ideas/alpha-jungle-llm-mcts.md
       - SIT(签名 Transformer 端到端配置): ideas/sit-signature-transformer.md
       - Relief-Gated 相对轮动(宏观门控 QQQ/DIA): ideas/relief-gated-rotation.md
+      - CN 指数期权 VRP 降险 overlay: ideas/cn-option-vrp-overlay.md
+      - 指数纳入/剔除强制流事件: ideas/index-reconstitution.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

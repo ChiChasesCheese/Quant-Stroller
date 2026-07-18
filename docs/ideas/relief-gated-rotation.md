@@ -40,12 +40,36 @@
 - **回测四大谎**([为什么回测会骗你](../concepts/why-backtests-lie.md)):最危险的是**前视偏差**——门控绝不能偷看未来的宏观数据。我们为此写了专门的反例测试(扰动"明天"的 VIX,过去的仓位必须一字不变),外加运行期的截断不变性闸。
 - **门控其实是伪装的择时**:如果门控只是在偷偷做"牛市满仓成长"的 beta 择时,那它不是 alpha。所以要看它跟 QQQ 买入持有的相关性,以及去掉 beta 后还剩什么。
 
-## 我们实测的结果
+**结论:❌ REJECT —— 门控是纯噪音(打不赢自己的无门控孪生兄弟),那 ~0.79 的 Sharpe 全是科技 beta 不是 alpha。**
 
-- 代码:`src/quant/strategy/relief_gated_rotation.py`;评测:`research/pods/podC_relief_rotation/eval.py`;结果:`research/pods/podC_relief_rotation/results.json`。
-- 真实数据(QQQ/DIA 2005→2025 日线 + 本仓已落地的宏观序列 VIX/UST/HYG/LQD)的完整验收(5 折 OOS、门控 vs 无门控增量、70/30、2× 成本、参数网格、regime 分解、相关性、(I)+(II) 自判)**在 fornax 上跑**(本地连不上行情缓存)。
-- 本地已用**合成价格 + 合成宏观**把整条管线端到端跑通(冒烟),证明可执行;合成数据是随机的,自判 REJECT——这是**预期**的(冒烟不是证据)。
-- 诚实结论:**待 fornax 真实数据出数后回填**。判据铁律不变:门控没打赢裸 baseline、或 2× 成本下归零、或最差 fold 灾难性为负 → REJECT。**一个讲清楚"为什么不行"的结论和一个成功结论同样有价值。**
+- 代码:`src/quant/strategy/relief_gated_rotation.py`;评测:`research/pods/podC_relief_rotation/eval.py`;结果:`research/pods/podC_relief_rotation/results.json`;票号 qs-i2c。
+- 真实数据(QQQ/DIA 2005→2025 日线 + 本仓已落地的宏观序列 VIX/UST/HYG/LQD)完整验收(fornax 跑)。
+
+**决定性对照——门控 vs 它自己的无门控孪生兄弟**:
+
+| 指标 | 数值 |
+|---|---|
+| **门控版 Sharpe** | **0.788** |
+| **无门控孪生 baseline Sharpe** | **0.789** |
+| **Δ(门控 − baseline)** | **−0.0007** |
+| **门控 vs baseline 相关** | **0.9955** |
+| 5 折 OOS(逐 fold) | [0.97, 0.66, 1.06, 0.36, 0.94] |
+| 最差 fold | 0.36 |
+| 2× 成本 Sharpe | 0.733 |
+| 与 QQQ 买入持有相关 | **0.957** |
+| GFC 2008 Sharpe | **−0.55** |
+| universe | 仅 2 标的(审计 WARN:非 basket) |
+| n_trials | 10(1 baseline + 3×3 网格,DSR 已按搜索打折) |
+
+**为什么不行**(两个头条数字,从两个角度各杀一刀):
+
+1. **门控啥也没加(本 pod 的核心发现)**:门控 0.788 vs 无门控 0.789 → **Δ = −0.0007**,两条净值曲线 **0.9955 相关**——门控层和"什么都不做"在统计上无法区分。若门控是信号,按 regime 打开它应该让曲线动;它没动。**门控 = 纯噪音。**
+2. **那个水平是 beta 不是 alpha**:两版共享的 ~0.79 Sharpe 与"光拿 QQQ" **0.957 相关**——就是 20 年科技长牛的 beta。剥掉它就没 alpha;GFC 2008 的 **−0.55** 印证了:该防御时它不防御。
+3. **连真 basket 都不是**:universe 只有 2 个标的(审计 WARN),是一对相对价值伪装成轮动,没有横截面广度。
+
+**诚实的教训**:*不是所有 conditioning 都有用。*"把动量按宏观松口气门控,就能打赢裸动量"这个直觉很诱人,但**这个门控设计就是噪音**——打不赢自己的无门控孪生,看着像业绩的东西是 20 年科技 beta。这是对"**条件化/门控是前沿**"这一假设的一次干净**证伪**(至少对这个门控设计)。**一个讲清楚"为什么不行"的结论和一个成功结论同样有价值。**
+
+细节与数字表见 rejected note `research/rejected/relief_gated_rotation.md`(仓库内,非站点)。
 
 ## 延伸
 
