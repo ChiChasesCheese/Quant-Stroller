@@ -30,7 +30,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 **新增**
 
-- **`quant.experiment.xref`(#000,票 qs-p5y)**:新增 ledger/vault/config 交叉引用检查,覆盖 vault
+- **`quant.experiment.xref`(#290,票 qs-p5y)**:新增 ledger/vault/config 交叉引用检查,覆盖 vault
   strategy→ledger exp、strategy→factor、book→strategy 悬空引用,已知 family alias 未登记,以及非法
   `stack` 取值;新增 `config/family_aliases.json` 种子供后续 qs-dgj 收敛使用。
 
