@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
-# Migrate / link user-global Claude Code skills (+ MCP) into Cursor.
+# Link user-global Cursor config → Claude Code (Claude remains SoT).
 #
-# Skills: vercel-labs/skills (https://github.com/vercel-labs/skills, skills.sh)
-#   Canonical SoT → ~/.agents/skills
-#   Claude Code   → ~/.claude/skills/<name>  (symlink)
-#   Cursor        → reads ~/.agents/skills natively (also ~/.cursor/skills)
+# SoT (do not move):
+#   ~/.claude/skills/
+#   ~/.claude/commands/
+#   ~/.claude.json          (mcpServers)
 #
-# MCP: no 1k+⭐ sync CLI exists; bridge ~/.claude.json → ~/.cursor/mcp.json
-#   (mcpServers only; ${VAR} → ${env:VAR} for Cursor).
+# Cursor targets (links / bridges only):
+#   ~/.cursor/skills   → ~/.claude/skills     (symlink)
+#   ~/.cursor/commands → ~/.claude/commands   (symlink, if present)
+#   ~/.cursor/mcp.json ← ~/.claude.json       (mcpServers; ${VAR}→${env:VAR})
+#
+# Cursor also reads ~/.claude/skills natively; the skills symlink is for
+# Cursor-native paths / Customize UI. We do NOT relocate into ~/.agents.
+#
+# New skills: put them under ~/.claude/skills/<name>/SKILL.md (edit SoT).
+# Optional ecosystem installs: npx skills add <pkg> -g -a claude-code -y
+#   (skills.sh defaults SoT to ~/.agents — only use if you accept that.)
 #
 # Usage:
 #   ./scripts/sync-claude-cursor-globals
@@ -19,114 +28,59 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run|-n) DRY_RUN=1 ;;
     -h|--help)
-      sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
   esac
 done
 
-if ! command -v npx >/dev/null 2>&1; then
-  echo "error: npx required (install Node.js)" >&2
-  exit 1
-fi
-
-AGENTS_SKILLS="${HOME}/.agents/skills"
-CLAUDE_SKILLS="${HOME}/.claude/skills"
-CURSOR_SKILLS="${HOME}/.cursor/skills"
+CLAUDE_HOME="${HOME}/.claude"
+CURSOR_HOME="${HOME}/.cursor"
+CLAUDE_SKILLS="${CLAUDE_HOME}/skills"
+CLAUDE_COMMANDS="${CLAUDE_HOME}/commands"
+CURSOR_SKILLS="${CURSOR_HOME}/skills"
+CURSOR_COMMANDS="${CURSOR_HOME}/commands"
 CLAUDE_JSON="${HOME}/.claude.json"
-CURSOR_MCP="${HOME}/.cursor/mcp.json"
+CURSOR_MCP="${CURSOR_HOME}/mcp.json"
 
-mkdir -p "${AGENTS_SKILLS}" "${CLAUDE_SKILLS}" "${HOME}/.cursor"
+mkdir -p "${CLAUDE_SKILLS}" "${CURSOR_HOME}"
 
-# vsync-style whole-dir symlink blocks per-skill links — normalize to a real dir.
-if [ -L "${CURSOR_SKILLS}" ]; then
-  echo "replacing whole-dir symlink ${CURSOR_SKILLS} with a real directory"
-  if [ "${DRY_RUN}" -eq 0 ]; then
-    rm -f "${CURSOR_SKILLS}"
-    mkdir -p "${CURSOR_SKILLS}"
+link_dir() {
+  local target="$1" link="$2" label="$3"
+  if [ ! -d "${target}" ]; then
+    echo "${label}: skip (no ${target})"
+    return 0
   fi
-else
-  mkdir -p "${CURSOR_SKILLS}"
-fi
-
-moved=0
-linked=0
-skipped=0
-
-shopt -s nullglob
-for skill_dir in "${CLAUDE_SKILLS}"/*/; do
-  name="$(basename "${skill_dir}")"
-  src="${CLAUDE_SKILLS}/${name}"
-  dest="${AGENTS_SKILLS}/${name}"
-
-  if [ -L "${src}" ]; then
-    # Already a skills.sh-style link into ~/.agents/skills (or elsewhere).
-    target="$(readlink -f "${src}" || true)"
-    if [ -n "${target}" ] && [ -f "${target}/SKILL.md" ]; then
-      echo "ok (linked): ${name} → ${target}"
-      skipped=$((skipped + 1))
-      continue
+  if [ -L "${link}" ]; then
+    local cur
+    cur="$(readlink "${link}")"
+    if [ "${cur}" = "${target}" ] || [ "$(readlink -f "${link}" 2>/dev/null || true)" = "$(readlink -f "${target}")" ]; then
+      echo "${label}: ok ${link} → ${target}"
+      return 0
     fi
-    echo "warn: broken symlink ${src}" >&2
-    continue
-  fi
-
-  if [ ! -f "${src}/SKILL.md" ]; then
-    echo "skip (no SKILL.md): ${name}"
-    skipped=$((skipped + 1))
-    continue
-  fi
-
-  if [ -e "${dest}" ] && [ ! -L "${dest}" ]; then
-    echo "error: both ${src} and ${dest} exist as real trees; resolve manually" >&2
+    echo "${label}: retarget ${link} → ${target} (was ${cur})"
+  elif [ -d "${link}" ]; then
+    # Empty leftover dir from older runs — safe to replace with symlink.
+    if [ -n "$(find "${link}" -mindepth 1 -maxdepth 1 2>/dev/null | head -1)" ]; then
+      echo "error: ${link} is a non-empty directory; move it aside first" >&2
+      exit 1
+    fi
+    echo "${label}: replace empty dir ${link} → symlink ${target}"
+  elif [ -e "${link}" ]; then
+    echo "error: ${link} exists and is not a symlink; move it aside first" >&2
     exit 1
+  else
+    echo "${label}: link ${link} → ${target}"
   fi
-
-  echo "migrate: ${src} → ${dest} (canonical), re-link via npx skills"
-  if [ "${DRY_RUN}" -eq 1 ]; then
-    moved=$((moved + 1))
-    continue
+  if [ "${DRY_RUN}" -eq 0 ]; then
+    rm -rf "${link}"
+    ln -sfn "${target}" "${link}"
   fi
+}
 
-  if [ -L "${dest}" ]; then
-    rm -f "${dest}"
-  fi
-  if [ ! -e "${dest}" ]; then
-    mv "${src}" "${dest}"
-    moved=$((moved + 1))
-  fi
+link_dir "${CLAUDE_SKILLS}" "${CURSOR_SKILLS}" "skills"
+link_dir "${CLAUDE_COMMANDS}" "${CURSOR_COMMANDS}" "commands"
 
-  # Register with skills.sh (canonical stays in ~/.agents/skills; no --copy).
-  npx --yes skills add "${AGENTS_SKILLS}" \
-    -g -a claude-code -a cursor \
-    -s "${name}" -y
-  linked=$((linked + 1))
-done
-shopt -u nullglob
-
-# Ensure per-skill symlinks for both agents (skills.sh sometimes treats Cursor as
-# universal and skips ~/.cursor/skills; Claude link can also be skipped when the
-# source path is already ~/.agents/skills).
-if [ "${DRY_RUN}" -eq 0 ]; then
-  shopt -s nullglob
-  for skill_dir in "${AGENTS_SKILLS}"/*/; do
-    name="$(basename "${skill_dir}")"
-    [ -f "${skill_dir}/SKILL.md" ] || continue
-    for link in "${CLAUDE_SKILLS}/${name}" "${CURSOR_SKILLS}/${name}"; do
-      if [ -e "${link}" ] && [ ! -L "${link}" ]; then
-        echo "warn: leave real tree alone: ${link}" >&2
-        continue
-      fi
-      ln -sfn "../../.agents/skills/${name}" "${link}"
-    done
-  done
-  shopt -u nullglob
-fi
-
-echo
-echo "skills: migrated=${moved} re-linked=${linked} skipped=${skipped}"
-
-# --- MCP bridge (mainstream gap: no popular sync CLI) ---
 bridge_mcp() {
   python3 - <<'PY'
 import json, re, sys
@@ -159,14 +113,6 @@ def convert_env(obj):
 
 out = {"mcpServers": convert_env(servers)}
 dst.parent.mkdir(parents=True, exist_ok=True)
-if dst.exists():
-    try:
-        prev = json.loads(dst.read_text() or "{}")
-    except json.JSONDecodeError:
-        prev = {}
-    merged = dict(prev.get("mcpServers") or {})
-    merged.update(out["mcpServers"])
-    out = {"mcpServers": merged}
 dst.write_text(json.dumps(out, indent=2) + "\n")
 print(f"mcp: wrote {dst} ({len(out['mcpServers'])} servers from ~/.claude.json)")
 PY
@@ -183,7 +129,9 @@ else
 fi
 
 echo
-echo "Canonical skills SoT: ${AGENTS_SKILLS}"
-echo "List:  npx skills list -g"
-echo "Add:   npx skills add <owner/repo> -g -a claude-code -a cursor -y"
+echo "SoT remains Claude:"
+echo "  skills:   ${CLAUDE_SKILLS}"
+echo "  commands: ${CLAUDE_COMMANDS}"
+echo "  mcp:      ${CLAUDE_JSON}"
+echo "Cursor only links/bridges — nothing moved to ~/.agents."
 echo "Done."
