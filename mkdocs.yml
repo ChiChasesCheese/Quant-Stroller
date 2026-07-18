@@ -87,6 +87,7 @@ nav:
           - 总览: deep/index.md
           - 数据管线 raw→bars→panel: deep/data-pipeline.md
           - 数据治理:契约/目录/健康: deep/data-governance.md
+          - OpenBB 接入数据仓库: deep/openbb-integration.md
           - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
           - 策略风格的光谱: deep/strategy-styles.md
           - 从想法到信号: deep/signal-engineering.md
@@ -132,6 +133,7 @@ nav:
       - FINRA 空头数据: ideas/finra-short-data.md
       - Alpha-Jungle(LLM+MCTS 挖公式因子): ideas/alpha-jungle-llm-mcts.md
       - SIT(签名 Transformer 端到端配置): ideas/sit-signature-transformer.md
+      - Relief-Gated 相对轮动(宏观门控 QQQ/DIA): ideas/relief-gated-rotation.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

@@ -39,6 +39,7 @@
 | [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | ❌ 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
 | [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | ❌ 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
 | [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | ❌ 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
+| [Relief-Gated 相对轮动(宏观门控 QQQ/DIA)](relief-gated-rotation.md) | 用宏观/波动率/信用"松口气"分门控 QQQ vs DIA 的相对轮动;裸动量拥挤会死,卖点是**门控带来的增量**(必须打赢无门控孪生 baseline) | ⏳ 管线落地、合成冒烟端到端跑通;真实数据(2005→2025)完整验收待 fornax 出数回填 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

@@ -79,7 +79,7 @@ def _load_underlying_close(etf: str, index_code: str) -> tuple[pd.Series, str]:
         return pd.Series(
             (df["close"] * df["factor"]).to_numpy(), index=ts
         ).sort_index(), f"etf:{etf}"
-    ip = INDEX_DIR / f"{index_code}.parquet"
+    ip = INDEX_DIR / f"{index_code}.XSHG.parquet"  # jqdata index files carry the .XSHG suffix
     if ip.exists():
         df = pd.read_parquet(ip, columns=["date", "close"])
         ts = pd.to_datetime(df["date"], utc=True)
