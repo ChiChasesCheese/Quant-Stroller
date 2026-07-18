@@ -118,6 +118,12 @@ web = [
     "httpx>=0.27",  # fastapi.testclient transport
     "scalar-fastapi>=1.0",  # /api/docs — the single canonical API-docs UI
 ]
+# OpenBB ODP facade (discoverability only). The full `openbb` metapackage pulls
+# websockets>=14 and conflicts with [app]'s prefect pin — do NOT add it here.
+# Install in an isolated venv/tool; quant.data.openbb lazy-imports `obb`.
+#   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
+# See docs/deep/openbb-integration.md.
+openbb = []
 
 [project.scripts]
 quant = "quant.cli:main"

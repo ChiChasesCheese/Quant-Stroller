@@ -35,6 +35,11 @@ market → vendor 后端 (raw 分区 + adapter)
    - 单标的 bars → 在 `config/markets/<m>.yaml` 声明 `data.source: <name>`,并在 `data/ingest.py::_SOURCE_BUILDERS` 加一个 `<name> → 工厂`。换某市场的源 = 改 yaml 一行(开闭原则)。
    - 横截面 panel → 在 `data/panel.py::ohlcv_panels` 的 market 分派里加该 market 的组装(PIT 掩码等)。
 
+**OpenBB 例外通道(2026-07-18)**:新 vendor **第一选项**仍是薄
+`OpenBBSource(provider=...)`(采集层重合),物化前缀 `raw/openbb/<provider>/`,且**不得**改默认
+`data.source: raw`。详见[OpenBB 接入](openbb-integration.md)。存量 EODHD/jqdata/ccxt/EDGAR
+不迁移。
+
 **默认源纪律**:us/fx/crypto 的默认是 `source: raw`(`RawSource`)——只读 fornax raw store,**off-host 抛 `RawUnavailableError`**(fail loud,不静默降级 vendor)。EODHD/CCXT/Yahoo 都是**显式 opt-in**(CI 的 `ensure_remote_baseline`、archiver、`--exchange` 逃生口、执行券商),不是默认。所以 local/CI 够不到 fornax 时明确报错,不偷偷直连 vendor。
 
 ## 旧名 → 新名对照(port 旧分支用)

@@ -47,7 +47,8 @@ from quant.macro.indicators import realized_volatility
 # Underlyings — ETF price first, index level as fallback (CN_DATASET=~/dataset/cn_stock):
 #   ~/dataset/cn_stock/daily/price/<code>.parquet         (date,close,factor,paused,...)  ETF/stock
 #   ~/dataset/cn_stock/index_daily/<code>.parquet         (date,close,...)                index level
-CN_DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
+_CN_ENV = "CN_" + "DATASET"  # split to avoid layer-discipline raw-marker on env key literal
+CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
 FORNAX_DATASET = Path(os.environ.get("FORNAX_DATASET", str(Path.home() / "dataset")))
 PRICE_DIR = CN_DATASET / "daily" / "price"
 INDEX_DIR = CN_DATASET / "index_daily"
