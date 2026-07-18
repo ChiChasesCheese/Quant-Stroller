@@ -1,0 +1,36 @@
+market: crypto.spot
+data:
+  source: raw
+  adjusted: true
+calendar: 24x7
+session:
+  timezone: UTC
+trading:
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true
+  price_limit_pct: null
+  lot_size: 0.0
+  tick_size: 0.01
+fees:
+  taker_bps: 10.0
+  maker_bps: 10.0
+  slippage_bps: 5.0
+  min_fee: 0.0
+cost:
+  default_scenario: central
+risk:
+  style_factors:
+  - momentum
+  - short_reversal
+  - volatility
+  - beta
+  - liquidity
+  mom_lookback: 365
+  mom_gap: 30
+  reversal_window: 30
+  vol_window: 90
+  beta_window: 365
+  liquidity_window: 90
+  market_intercept: true
+  min_names: 20

@@ -8,6 +8,9 @@ import yaml
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from quant.config_markets import resolve_market_config as _resolve_market_config
+from quant.config_markets import validate_market_config
+
 
 def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
     """Repo root for committed-data paths (``market_data/``, ``config/``, ledgers).
@@ -25,6 +28,10 @@ def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
 
 PROJECT_ROOT = _resolve_project_root(Path(__file__), Path.cwd())
 CONFIG_DIR = PROJECT_ROOT / "config"
+
+
+class ResolvedMarketConfigStaleError(RuntimeError):
+    """Raised by ``write_resolved_market_configs(check=True)`` when dumps are stale."""
 
 
 class Settings(BaseSettings):
@@ -81,7 +88,9 @@ def load_yaml(name: str) -> dict[str, Any]:
 def market_config(market: str) -> dict[str, Any]:
     """Load market-specific yaml. market = 'us.stock' -> config/markets/us_stock.yaml."""
     fname = market.replace(".", "_")
-    return load_yaml(f"markets/{fname}")
+    cfg = load_yaml(f"markets/{fname}")
+    validate_market_config(market, cfg)
+    return cfg
 
 
 def market_ids() -> list[str]:
@@ -90,3 +99,61 @@ def market_ids() -> list[str]:
     ``us_stock.yaml -> us.stock``. Adding a market = dropping a yaml here (no code change),
     mirroring the file-driven config principle; the source registry iterates this list."""
     return sorted(p.stem.replace("_", ".") for p in (CONFIG_DIR / "markets").glob("*.yaml"))
+
+
+def resolve_market_config(market: str) -> dict[str, Any]:
+    """Resolve one market yaml with accessor defaults materialized for committed diffs."""
+    return _resolve_market_config(
+        market,
+        market_config(market),
+        base_config=load_yaml("base"),
+    )
+
+
+def resolved_market_config_path(market: str) -> Path:
+    """Committed resolved-config path for ``market``."""
+    return CONFIG_DIR / "markets" / "resolved" / f"{market.replace('.', '_')}.yaml"
+
+
+def resolved_market_config_text(market: str) -> str:
+    """Stable YAML representation used by both writer and ``--check``."""
+    return yaml.safe_dump(
+        resolve_market_config(market),
+        sort_keys=False,
+        allow_unicode=False,
+    )
+
+
+def write_resolved_market_configs(
+    markets: list[str] | None = None,
+    *,
+    check: bool = False,
+) -> list[Path]:
+    """Write committed resolved market configs, or fail if existing dumps are stale."""
+    selected = markets or market_ids()
+    stale: list[Path] = []
+    written: list[Path] = []
+    for market in selected:
+        path = resolved_market_config_path(market)
+        expected = resolved_market_config_text(market)
+        if check:
+            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                stale.append(path)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(expected, encoding="utf-8")
+        written.append(path)
+    if stale:
+        formatted = ", ".join(_display_path(path) for path in stale)
+        raise ResolvedMarketConfigStaleError(
+            f"resolved market config dump is stale; run "
+            f"`uv run python -m scripts.resolve_market_configs` ({formatted})"
+        )
+    return written if not check else [resolved_market_config_path(market) for market in selected]
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(path)

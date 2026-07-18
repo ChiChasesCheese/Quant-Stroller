@@ -1,0 +1,31 @@
+market: crypto.perp
+data:
+  source: ccxt
+  exchange: okx
+calendar: 24x7
+session:
+  timezone: UTC
+trading:
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true
+  price_limit_pct: null
+  lot_size: 0.0
+  tick_size: 0.01
+fees:
+  taker_bps: 5.0
+  maker_bps: 2.0
+  slippage_bps: 5.0
+  min_fee: 0.0
+cost:
+  default_scenario: central
+risk:
+  style_factors: null
+  mom_lookback: 252
+  mom_gap: 21
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: false
+  min_names: 20

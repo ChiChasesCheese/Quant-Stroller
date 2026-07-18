@@ -1,0 +1,41 @@
+market: polymarket.binary
+data:
+  source: polymarket
+calendar: 24x7
+session:
+  timezone: UTC
+trading:
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true
+  price_limit_pct: null
+  lot_size: 5.0
+  tick_size: 0.01
+fees:
+  taker_bps: 100.0
+  maker_bps: 0.0
+  slippage_bps: 20.0
+  category_taker_bps:
+    sports_fees_v2: 75
+    crypto_fees_v2: 180
+    mentions_fees_v2: 156
+    economics_fees_v2: 150
+    culture_fees_v2: 125
+    weather_fees_v2: 125
+    finance_fees_v2: 100
+    politics_fees_v2: 100
+    tech_fees_v2: 100
+    geopolitics_fees_v2: 0
+  min_fee: 0.0
+cost:
+  default_scenario: central
+risk:
+  style_factors: null
+  mom_lookback: 252
+  mom_gap: 21
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: false
+  min_names: 20

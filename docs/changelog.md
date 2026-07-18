@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-17 · market yaml schema gate + resolved config dumps
+
+**新增**
+
+- **Market config validation + resolved dumps([#291](https://github.com/ChiChasesCheese/Quant-Stroller/pull/291),票 qs-vte)**:`market_config()` 现在经 pydantic
+  `extra=forbid` 校验 `config/markets/*.yaml`(非法 key/类型/未知 `data.source` 加载即失败);
+  `uv run python -m scripts.resolve_market_configs [--check]` 生成/校验
+  `config/markets/resolved/*.yaml`,让 PR diff 直接展示 instruments/fees/MarketStructure/risk/cost
+  accessor 默认值的生效变化。
+
 ## 2026-07-17 · ledger/vault xref 完整性闸
 
 **新增**
