@@ -127,3 +127,4 @@ research/sit_reproduction/*_mean_weights.csv
 research/pods/**/results.json
 research/pods/**/*.log
 research/logs/pod_*.log
+.venv-openbb/
