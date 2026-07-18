@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { fileInsightTicket, insightsQueryOptions } from "../../api/client";
+import { insightsQueryOptions } from "../../api/client";
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 
@@ -21,13 +21,8 @@ const TIER_BADGE: Record<number, string> = {
 type Row = (string | number | boolean | null)[];
 
 export function InsightsPage() {
-  const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery(insightsQueryOptions());
   const [day, setDay] = useState<string | null>(null);
-  const ticketMutation = useMutation({
-    mutationFn: (input: Parameters<typeof fileInsightTicket>[0]) => fileInsightTicket(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["insights"] }),
-  });
 
   const columns = data?.table.columns ?? [];
   const idx = useMemo(
@@ -115,7 +110,7 @@ export function InsightsPage() {
                     idx.next_action === undefined ? "" : String(r[idx.next_action] ?? "");
                   const ticketId =
                     idx.ticket_id === undefined ? "" : String(r[idx.ticket_id] ?? "");
-                  const canFileTicket = origin === "curated" && nextAction.length > 0;
+                  const showNextAction = origin === "curated" && nextAction.length > 0;
 
                   return (
                     <div key={title} className="rounded-md border border-stripe-border p-3">
@@ -137,33 +132,24 @@ export function InsightsPage() {
                       {r[idx.body] ? (
                         <p className="text-[13px] text-stripe-gray">{String(r[idx.body])}</p>
                       ) : null}
-                      {canFileTicket ? (
+                      {showNextAction ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-stripe-bg p-2 text-[13px]">
                           <span className="font-medium text-stripe-slate">下一步</span>
                           <span className="text-stripe-gray">{nextAction}</span>
-                          <button
-                            type="button"
-                            disabled={ticketMutation.isPending || ticketId.length > 0}
-                            onClick={() =>
-                              ticketMutation.mutate({
-                                date: String(r[idx.date] ?? ""),
-                                origin,
-                                title,
-                                source: String(r[idx.source] ?? ""),
-                              })
-                            }
-                            className="ml-auto rounded-md border border-stripe-border px-2 py-1 text-[13px] text-stripe-slate transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {ticketId ? `已建票 ${ticketId}` : "建票"}
-                          </button>
+                          {ticketId ? (
+                            <Badge variant="outline" className="ml-auto">
+                              已建票 {ticketId}
+                            </Badge>
+                          ) : (
+                            <span className="ml-auto text-stripe-gray">
+                              建票走 agent / CLI(triage 漏斗)
+                            </span>
+                          )}
                         </div>
                       ) : null}
                     </div>
                   );
                 })}
-                {ticketMutation.isError ? (
-                  <p className="text-[13px] text-destructive">建票失败,请检查后端日志。</p>
-                ) : null}
               </CardContent>
             </Card>
           ))}
