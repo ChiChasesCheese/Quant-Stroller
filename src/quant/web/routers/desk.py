@@ -19,7 +19,6 @@ from quant.experiment.decay_monitor import DEFAULT_DECAY_ALERT_PATH
 from quant.experiment.ledger import load_ledger
 from quant.experiment.ledger import scoreboard as build_scoreboard
 from quant.experiment.report_card import ReportCard, report_card_from_row
-from quant.scheduler.flows.daily import DEFAULT_ALERT_PATH
 from quant.web.schemas import (
     DecayReportView,
     DeskHealthResponse,
@@ -28,8 +27,10 @@ from quant.web.schemas import (
 
 router = APIRouter()
 
+# Path constants duplicated (not imported from scheduler.daily) so the web app
+# does not pull Prefect into OpenAPI / light CI extras.
 _DECAY_ALERT_PATH = DEFAULT_DECAY_ALERT_PATH
-_ROUTINE_ALERT_PATH = DEFAULT_ALERT_PATH
+_ROUTINE_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
 _LEDGER_ROOT = Path("research/ledger")
 
 
