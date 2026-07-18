@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import OrderSide
+from quant.core.types import Account, Order, OrderSide, OrderType
 from quant.execution.engine import LiveEngine, TickResult
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -12,11 +14,21 @@ MSFT = Symbol.parse("us.stock.MSFT")
 
 
 def _engine(
-    *, cash: float = 100_000.0, max_position_pct: float = 0.25, min_trade_notional: float = 0.0
+    *,
+    cash: float = 100_000.0,
+    max_position_pct: float = 0.25,
+    min_trade_notional: float = 0.0,
+    max_orders_per_window: int | None = None,
+    rate_window_sec: float = 60.0,
 ) -> tuple[LiveEngine, PaperBroker]:
     broker = PaperBroker(initial_cash=cash, slippage_bps=0.0)  # zero slippage = deterministic
     router = BrokerRouter([broker])
-    risk = RiskManager(max_position_pct=max_position_pct, max_gross_exposure=2.0)
+    risk = RiskManager(
+        max_position_pct=max_position_pct,
+        max_gross_exposure=2.0,
+        max_orders_per_window=max_orders_per_window,
+        rate_window_sec=rate_window_sec,
+    )
     engine = LiveEngine(router, risk, min_trade_notional=min_trade_notional)
     return engine, broker
 
@@ -68,6 +80,27 @@ def test_risk_block_prevents_submit() -> None:
     assert len(res.blocked) == 1
     _order, reason = res.blocked[0]
     assert "notional" in reason
+    assert broker.positions() == []
+
+
+def test_tick_passes_fixed_now_to_risk_rate_throttle() -> None:
+    engine, broker = _engine(max_orders_per_window=1)
+    t0 = datetime(2000, 1, 3, 9, 30, tzinfo=UTC)
+    seed = Order(
+        client_id="seed",
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=1.0,
+    )
+    assert engine.risk.check(seed, Account(cash=100_000.0, equity=100_000.0), 100.0, now=t0).ok
+
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.01}, now=t0 + timedelta(seconds=30))
+
+    assert res.submitted == []
+    assert len(res.blocked) == 1
+    _order, reason = res.blocked[0]
+    assert "rate" in reason
     assert broker.positions() == []
 
 
