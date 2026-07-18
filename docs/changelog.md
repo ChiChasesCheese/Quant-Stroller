@@ -35,6 +35,19 @@ advisory),本页只记**能力与基础设施**的演进。
   与 ohlcv `close` 组合形成(如 `net_income / close`),正是跨模态 miner 的用意(`qs-sr3`,spec
   [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。`records`/`dates` 可注入,
   ⚑ PIT 契约测试锁定无前视。
+## 2026-07-18 · jungle 跨模态 proposer 词表 + 语义卡 + 种子目录([#320](https://github.com/ChiChasesCheese/Quant-Stroller/pull/320))
+
+**新增**
+
+- **proposer 字段词表参数化**:`fields=` 贯穿三个 proposer(Mutation/Claude/OpenAICompat)与
+  `_parse_check → _validate`——默认仍 OHLCV(既有行为逐字不变),跨模态搜索传 bundle 字段集后
+  `Rank(roe)` 才被 emit 且过 proposer 自己的语法检查。
+- **语义卡**:`FIELD_CARDS` + `_render_system` 给每个额外字段追加一行卡片(单位/频率/符号/经济
+  含义);OHLCV-only 逐字复现基础 prompt(cache 前缀不变),额外字段才加 EXTRA FIELDS 段。
+- **`seeds_crossmodal.py`**:公开的 value/quality/growth + value×momentum 种子(E/P、B/P、S/P、
+  ROA、ROE、营收增长、value×momentum;Fama-French/Basu/Novy-Marx/Chen-Zimmermann **仅定义**,
+  头注 attribution)作搜索先验,仍是候选、由闸门裁决(`qs-sr5`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
 
 ## 2026-07-18 · DecayMonitor / TrackingSink / supervisor 架构定稿 + Claude Protocol 配置([#310](https://github.com/ChiChasesCheese/Quant-Stroller/pull/310))
 
