@@ -70,7 +70,9 @@ def test_eod_global_pulls_per_ticker_under_exchange_dir(tmp_path: Path, monkeypa
     (lists / "TW.json").write_text(json.dumps([{"Code": "2330", "Type": "Common Stock"}]))
     arch = _archiver(tmp_path)
     monkeypatch.setattr(
-        arch, "_get", lambda *a, **k: [{"date": "2024-01-02", "close": 600.0, "adjusted_close": 600.0}]
+        arch,
+        "_get",
+        lambda *a, **k: [{"date": "2024-01-02", "close": 600.0, "adjusted_close": 600.0}],
     )
     arch.tier_eod_global(["TW"], limit=None)
     assert (tmp_path / "raw" / "eodhd" / "eod" / "TW" / "2330.parquet").exists()

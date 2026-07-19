@@ -69,8 +69,14 @@ BASE = "https://eodhd.com/api"
 # Credit weight per endpoint family (EODHD "API consumption" doc). Guesses are fine:
 # the budget is recalibrated against /api/user every CALIBRATE_EVERY requests.
 WEIGHTS = {
-    "list": 1, "eod": 1, "div": 1, "splits": 1, "intraday": 5, "sentiments": 10,
-    "bulk": 1, "news": 5,
+    "list": 1,
+    "eod": 1,
+    "div": 1,
+    "splits": 1,
+    "intraday": 5,
+    "sentiments": 10,
+    "bulk": 1,
+    "news": 5,
 }
 CALIBRATE_EVERY = 250
 
@@ -434,7 +440,9 @@ class Archiver:
         if spec == "all":
             core = {"US", "FOREX", "CC", "GBOND", "INDX", "MONEY", "EUFUND"}
             return sorted(
-                str(r["Code"]) for r in self.all_exchanges() if r.get("Code") and r["Code"] not in core
+                str(r["Code"])
+                for r in self.all_exchanges()
+                if r.get("Code") and r["Code"] not in core
             )
         return [c.strip() for c in spec.split(",") if c.strip()]
 
@@ -722,7 +730,9 @@ class Archiver:
             if not rows:
                 self._fail(runkey, OSError("bulk: forbidden/no-data"))
                 continue
-            date = (rows[0].get("date") if isinstance(rows[0], dict) else None) or runkey.split("/")[-1]
+            date = (rows[0].get("date") if isinstance(rows[0], dict) else None) or runkey.split(
+                "/"
+            )[-1]
             path = self.raw / "bulk" / exchange / f"{date}.json"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(rows))
@@ -775,7 +785,9 @@ class Archiver:
             path = self.raw / "news" / "US" / f"{_safe(code)}.json"
             stored: list[dict[str, Any]] = json.loads(path.read_text()) if path.exists() else []
             frm = max((str(a.get("date", ""))[:10] for a in stored), default="2015-01-01")
-            fresh = self._get("news", {"s": f"{code}.US", "from": frm, "limit": 1000}, WEIGHTS["news"])
+            fresh = self._get(
+                "news", {"s": f"{code}.US", "from": frm, "limit": 1000}, WEIGHTS["news"]
+            )
             merged = {a.get("link"): a for a in stored}
             merged.update({a.get("link"): a for a in (fresh or [])})
             if merged:

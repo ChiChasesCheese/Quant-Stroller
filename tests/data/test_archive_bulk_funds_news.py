@@ -59,7 +59,9 @@ def test_funds_pulls_only_fund_types_into_eod(tmp_path: Path, monkeypatch) -> No
     )
     arch = _archiver(tmp_path)
     monkeypatch.setattr(
-        arch, "_get", lambda *a, **k: [{"date": "2024-01-02", "close": 437.5, "adjusted_close": 425.2}]
+        arch,
+        "_get",
+        lambda *a, **k: [{"date": "2024-01-02", "close": 437.5, "adjusted_close": 425.2}],
     )
     arch.tier_funds(limit=None)
     assert (tmp_path / "raw" / "eodhd" / "eod" / "US" / "VFINX.parquet").exists()  # fund NAV
