@@ -603,6 +603,11 @@
     "path": "docs/agents/triage-labels.md",
     "last_reviewed": "2026-07-19",
     "window_days": 60
+   },
+   {
+    "path": "docs/deep/data-warehouse.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 90
    }
   ]
  },
@@ -1059,6 +1064,10 @@
    "docs/agents/triage-labels.md": {
     "owner": "infra",
     "type": "guide"
+   },
+   "docs/deep/data-warehouse.md": {
+    "owner": "data",
+    "type": "deep"
    }
   }
  }

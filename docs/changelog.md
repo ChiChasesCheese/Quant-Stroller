@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 动态 data-warehouse 状态页 + 监控([#337](https://github.com/ChiChasesCheese/Quant-Stroller/pull/337))
+
+从活数据源(契约 + fornax 库存快照)动态生成的数据仓库状态页,不手写。
+
+**新增**
+
+- **`quant.data.warehouse_report`**(`generate`/`build_report`/`render_markdown`):join `config/data_contracts/*`
+  与 fornax `--inventory` 快照,产出契约表、可达性(已落盘 vs 仅声明)、库存×市场 rollup、新鲜度监控
+  (vs `freshness_sla_days`)+ failures。off-fornax 降级为仅声明视图。
+- **CLI** `quant warehouse-report` / `quant data-contracts`;**web** 只读 `GET /api/reports/warehouse`;
+  生成页 `docs/deep/data-warehouse.md`(重跑即刷新)。是 data warehouse epic(qs-0yn)的 doc/web 监控层。
+
 ## 2026-07-19 · EODHD 归档健康监控 + 廉价管线修复([#338](https://github.com/ChiChasesCheese/Quant-Stroller/pull/338))
 
 data warehouse 的 cron 半边:定时审计归档器 `_state`(manifest/done/failures)对齐契约,并做幂等修复。

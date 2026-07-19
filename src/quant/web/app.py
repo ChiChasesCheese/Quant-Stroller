@@ -20,6 +20,7 @@ from quant.web.routers import (
     pages,
     reports,
     scoreboard,
+    warehouse,
 )
 
 # repo root = src/quant/web/app.py -> parents[3]
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(insights.router, prefix="/api/reports", tags=["reports"])
     app.include_router(market.router, prefix="/api/reports", tags=["reports"])
     app.include_router(pages.router, prefix="/api/reports", tags=["reports"])
+    app.include_router(warehouse.router, prefix="/api/reports", tags=["reports"])
     app.include_router(data.router, prefix="/api/data", tags=["data"])
 
     @app.get("/api/docs", include_in_schema=False)
