@@ -14,6 +14,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · CN industry_pit 中性化 + is_st 过滤(qs-pkp)([#348](https://github.com/ChiChasesCheese/Quant-Stroller/pull/348))
+
+**新增**
+
+- **`quant.data.cn_ashare`**:`cn_sw_l1_panel` / `sw_l1_sector_exposures` / `cn_is_st_mask` /
+  `apply_st_filter` — PIT 申万一级行业暴露(日期可变 one-hot)+ ST/*ST universe 卫生。对照脚本
+  `research/cn_industry_st_e2e.py`(fornax)。测试 `tests/data/test_cn_industry_st.py`。
+
+
 ## 2026-07-19 · overlay benchmark 闸(qs-oqi)([#347](https://github.com/ChiChasesCheese/Quant-Stroller/pull/347))
 
 **新增**
