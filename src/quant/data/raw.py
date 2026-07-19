@@ -159,3 +159,129 @@ def raw_ohlcv_panels(
         field: pd.DataFrame(series).sort_index().sort_index(axis=1)
         for field, series in fields.items()
     }
+
+
+# -- corporate-actions & sentiment axes ----------------------------------------
+# Endpoints archived alongside eod by scripts/eodhd_archive.py (t2 div/splits, t3
+# sentiments) as ``raw/eodhd/<kind>/US/<code>.json`` — see ADR-0006. These read-time
+# views turn the vendor-verbatim JSON into canonical, PIT-safe frames. They are NOT on
+# the bars critical path (return-adjustment is baked into ``adjusted_close``); they feed
+# their own research axes via DataProviders (dividend yield, news sentiment) and the
+# splits view is an adjustment-audit control.
+
+
+def _raw_events(kind: str, code: str, root: Path | str | None) -> list[dict[str, object]] | None:
+    """Load one ``raw/eodhd/<kind>/US/<code>.json`` list, or None if not archived.
+
+    Shares ``raw_bars``' share-class fallback: index files carry a dot (BRK.B) but the
+    archiver writes the EODHD Code, which uses a dash (BRK-B)."""
+    base = raw_root(root) / "raw" / "eodhd" / kind / "US"
+    path = base / f"{code}.json"
+    if not path.exists() and "." in code:
+        alt = base / f"{code.replace('.', '-')}.json"
+        if alt.exists():
+            path = alt
+    if not path.exists():
+        return None
+    parsed = json.loads(path.read_text())
+    return parsed if isinstance(parsed, list) else None
+
+
+def _clip(
+    out: pd.DataFrame, start: datetime | str | None, end: datetime | str | None
+) -> pd.DataFrame:
+    if start is not None:
+        out = out[out["ts"] >= to_utc(start)]
+    if end is not None:
+        out = out[out["ts"] <= to_utc(end)]
+    return out.reset_index(drop=True)
+
+
+def raw_dividends(
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.DataFrame:
+    """US cash dividends for one instrument (empty frame if not archived).
+
+    Columns ``ts`` (ex-date, UTC), ``value`` (split/spinoff-adjusted per share),
+    ``unadjusted`` (as-declared), ``currency``, ``period``. **PIT**: a dividend is
+    knowable at its ex-date (the EODHD ``date`` field) — that is the observation stamp.
+    """
+    cols = ["ts", "value", "unadjusted", "currency", "period"]
+    rows = _raw_events("div", code, root)
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    df = pd.DataFrame(rows)
+    out = pd.DataFrame({"ts": pd.to_datetime(df["date"], utc=True)})
+    out["value"] = pd.to_numeric(df["value"], errors="coerce")
+    out["unadjusted"] = pd.to_numeric(df.get("unadjustedValue"), errors="coerce")
+    out["currency"] = df.get("currency")
+    out["period"] = df.get("period")
+    out = out.dropna(subset=["value"]).drop_duplicates(subset=["ts"], keep="last").sort_values("ts")
+    return _clip(out[cols], start, end)
+
+
+def _split_ratio(raw_split: object) -> float:
+    """Parse EODHD ``"2.000000/1.000000"`` (new/old) into a float factor (2.0)."""
+    try:
+        num, den = str(raw_split).split("/")
+        return float(num) / float(den)
+    except (ValueError, ZeroDivisionError):
+        return float("nan")
+
+
+def raw_splits(
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.DataFrame:
+    """US stock splits for one instrument (empty frame if not archived).
+
+    Columns ``ts`` (effective date, UTC), ``ratio`` (new/old, e.g. a 2-for-1 → 2.0).
+    **Audit-only**: ``raw_bars`` already bakes splits into ``adjusted_close``; this view
+    exists to independently reconstruct/verify that adjustment, not to feed returns.
+    """
+    cols = ["ts", "ratio"]
+    rows = _raw_events("splits", code, root)
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    df = pd.DataFrame(rows)
+    out = pd.DataFrame({"ts": pd.to_datetime(df["date"], utc=True)})
+    out["ratio"] = df["split"].map(_split_ratio)
+    out = out.dropna(subset=["ratio"]).drop_duplicates(subset=["ts"], keep="last").sort_values("ts")
+    return _clip(out[cols], start, end)
+
+
+def raw_sentiments(
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.DataFrame:
+    """US daily news-sentiment for one instrument (empty frame if not archived).
+
+    Columns ``ts`` (UTC day), ``normalized`` (polarity in ~[-1, 1]), ``count`` (# news
+    items that day). **PIT**: day *T*'s aggregate is only complete after *T* closes — a
+    causal consumer must lag ≥1 session before trading on it (never same-day sentiment →
+    same-day entry). Enforced by the sentiment DataProvider, not here.
+    """
+    cols = ["ts", "normalized", "count"]
+    rows = _raw_events("sentiments", code, root)
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    df = pd.DataFrame(rows)
+    out = pd.DataFrame({"ts": pd.to_datetime(df["date"], utc=True)})
+    out["normalized"] = pd.to_numeric(df["normalized"], errors="coerce")
+    out["count"] = pd.to_numeric(df["count"], errors="coerce").astype("Int64")
+    out = (
+        out.dropna(subset=["normalized"])
+        .drop_duplicates(subset=["ts"], keep="last")
+        .sort_values("ts")
+    )
+    return _clip(out[cols], start, end)
