@@ -14,6 +14,12 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 数据仓库状态页加「交叉验证」节(qs-m74.6)
+
+`warehouse_report` 新增第 5 节:同域独立源对账结果(`quant.data.reconcile` 的 domain 报告)——各域
+canonical↔corroborator 一致率、flagged 标的、多数决 canonical suspects。`build_report/generate/
+CLI --cross-validation` 接一份对账 JSON(fornax cron/driver dump),背离在页上可见。
+
 ## 2026-07-19 · 跨源对账引擎(系统化交叉验证 layer)([#PR](https://github.com/ChiChasesCheese/Quant-Stroller/pull/0))
 
 把一次性 US-EOD 对账做成域无关引擎(epic qs-m74)。

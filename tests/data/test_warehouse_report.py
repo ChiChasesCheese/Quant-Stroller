@@ -239,3 +239,54 @@ def test_real_catalog_declared_only_view_is_stable() -> None:
     assert report["inventory_available"] is False
     assert report["summary"]["n_contracts"] >= 30
     assert markdown.startswith("# 数据仓库状态")
+
+
+# ---------------------------------------------------------------- cross-validation (qs-m74.6)
+def _xval_dict() -> list[dict[str, object]]:
+    return [
+        {
+            "domain": "us_eod",
+            "canonical": "eodhd",
+            "corroborators": ["yahoo"],
+            "n_pairs": 2,
+            "n_flagged": 1,
+            "flagged_symbols": ["MO"],
+            "canonical_suspects": [],
+            "pairs": [
+                {
+                    "symbol": "MO",
+                    "corroborator": "yahoo",
+                    "verdict": "fail",
+                    "correlation": 0.9925,
+                    "max_abs_diff": 0.039,
+                    "n_divergent": 13,
+                    "divergent_dates": ["2005-03-11"],
+                }
+            ],
+        }
+    ]
+
+
+def test_render_shows_cross_validation_section(tmp_path: Path) -> None:
+    catalog = load_catalog(_catalog(tmp_path))
+    report = build_report(catalog, Inventory.unavailable(), asof=date(2026, 7, 18))
+    report["cross_validation"] = _xval_dict()
+    md = render_markdown(report)
+    assert "## 5. 交叉验证" in md
+    assert "us_eod" in md and "MO" in md and "eodhd" in md
+
+
+def test_build_report_threads_cross_validation(tmp_path: Path) -> None:
+    catalog = load_catalog(_catalog(tmp_path))
+    report = build_report(
+        catalog, Inventory.unavailable(), asof=date(2026, 7, 18), cross_validation=_xval_dict()
+    )
+    assert report["cross_validation"] == _xval_dict()
+
+
+def test_generate_loads_cross_validation_json(tmp_path: Path) -> None:
+    xval_path = tmp_path / "xval.json"
+    xval_path.write_text(json.dumps(_xval_dict()), encoding="utf-8")
+    report, md = generate(contracts_dir=_catalog(tmp_path), cross_validation_path=xval_path)
+    assert report["cross_validation"] == _xval_dict()
+    assert "## 5. 交叉验证" in md
