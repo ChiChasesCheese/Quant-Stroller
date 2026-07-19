@@ -14,6 +14,30 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · fundamentals 交叉验证 (EDGAR vs FMP) 抓出我们自己的解析 bug
+
+**发现:EDGAR bulk 解析把分部明细当成了总收入。** 用独立的 FMP 对账 EDGAR FSDS,
+NVDA 2025-10 总营收读成 **4.265B**(真实 57.0B)、AAPL Q1-26 读成 24.5B(真实 143.8B)。
+根因:现代 `num.txt` 里 **~66% 的行带 `segments` 维度**(产品线/地区拆分),与合并总额
+**共用同一个 us-gaap tag**;`parse_quarter` 只过滤了 `coreg` 没过滤 `segments`,
+去重留哪一行纯看行序。`NetIncome` 不受影响(极少拆分)——**所以这个 bug 藏了很久**:
+基于营收的 SUE/PEAD 历史此前是错的。
+
+修复后同一批标的 **6/6 flagged → 0/6**,两源分文不差。
+
+**新增**
+
+- `reconcile_fundamentals`:基本面对账**双轴**——数值 **和披露时间戳**。后者是重点:
+  数字对但 filing date 错 = 白送前视,价格域的任何检查都抓不到,故 **PIT 单独不一致也判 FAIL**。
+  实测 EDGAR↔FMP filing date 完全一致(max_lag=0d),该轴目前干净。
+- `research/xsource_fundamentals_reconcile.py` 驱动:厂商形状归一化留在 driver 侧
+  (EDGAR `ddate` 对齐月末 vs FMP 真实财季末;EDGAR 重述取**最早**一次披露才是 PIT)。
+
+**修复**
+
+- `parse_quarter` 过滤非空 `segments`(与 `coreg` 同等待遇);`_NUM_COLS` 补上该列——
+  此前 `usecols` 先一步把列丢了,过滤器根本没看到它。2025 前的 zip 无此列仍能解析。
+- FMP 免费档 `limit` 上限 5(超过 402),对账覆盖最近 5 个季度。(#358)
 ## 2026-07-19 · 五票合入后 docs/ledger 收口
 
 **变更**

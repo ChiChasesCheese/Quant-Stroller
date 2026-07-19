@@ -157,3 +157,83 @@ def reconcile_domain(
             report = cross_source_reconcile(a, b, **recon_kwargs)
             pairs.append(PairResult(code, corr.name, report))
     return DomainReconcileReport(domain, canonical.name, [c.name for c in corroborators], pairs)
+
+
+_FACT_COLS = ("ticker", "concept", "period_end", "filed_date", "value")
+
+
+def reconcile_fundamentals(
+    canonical: pd.DataFrame,
+    corroborator: pd.DataFrame,
+    *,
+    name: str = "fmp",
+    rel_tol: float = 0.01,
+    filed_tol_days: int = 3,
+    min_overlap: int = 4,
+    max_divergent_share: float = 0.05,
+) -> list[dict[str, Any]]:
+    """Reconcile two long fact tables on ``(ticker, concept, period_end)``.
+
+    Fundamentals carry an axis prices do not: the **disclosure timestamp**. A vendor can report
+    the right number against the wrong filing date, which hands the backtest free look-ahead —
+    so agreement is judged on *both* the value (relative gap beyond ``rel_tol``) and the PIT stamp
+    (``|filed_a - filed_b|`` beyond ``filed_tol_days``), and a PIT-only mismatch still FAILs.
+
+    Both frames need ``ticker/concept/period_end/filed_date/value``; returns one dict per canonical
+    ticker in the same shape the warehouse monitor's 交叉验证 section renders, plus the
+    fundamentals-specific ``n_pit_divergent`` / ``max_filed_lag_days``.
+    """
+    for label, df in (("canonical", canonical), (name, corroborator)):
+        missing = [c for c in _FACT_COLS if c not in df.columns]
+        if missing:
+            raise ValueError(f"{label} fundamentals frame missing column(s): {', '.join(missing)}")
+
+    keys = ["ticker", "concept", "period_end"]
+    merged = canonical.merge(corroborator, on=keys, how="inner", suffixes=("_a", "_b"))
+    out: list[dict[str, Any]] = []
+    for ticker in sorted(canonical["ticker"].astype(str).unique()):
+        m = merged[merged["ticker"].astype(str) == ticker]
+        n = len(m)
+        if n == 0:
+            out.append(
+                {
+                    "symbol": ticker,
+                    "corroborator": name,
+                    "verdict": "skip",
+                    "correlation": None,
+                    "max_abs_diff": None,
+                    "n_overlap": 0,
+                    "n_divergent": 0,
+                    "n_pit_divergent": 0,
+                    "max_filed_lag_days": None,
+                    "divergent_dates": [],
+                }
+            )
+            continue
+        a, b = m["value_a"].astype(float), m["value_b"].astype(float)
+        rel = (a - b).abs() / b.abs().where(b.abs() > 0, 1.0)
+        value_bad = rel > rel_tol
+        lag = (m["filed_date_a"] - m["filed_date_b"]).abs().dt.days
+        pit_bad = lag > filed_tol_days
+        bad = value_bad | pit_bad
+        corr = float(a.corr(b)) if n >= 3 else None
+        verdict = "ok"
+        if n < min_overlap or int(pit_bad.sum()) > 0 or bad.mean() > max_divergent_share:
+            verdict = "fail"
+        out.append(
+            {
+                "symbol": ticker,
+                "corroborator": name,
+                "verdict": verdict,
+                "correlation": round(corr, 5) if corr is not None and corr == corr else None,
+                "max_abs_diff": round(float((a - b).abs().max()), 4),
+                "n_overlap": n,
+                "n_divergent": int(value_bad.sum()),
+                "n_pit_divergent": int(pit_bad.sum()),
+                "max_filed_lag_days": int(lag.max()),
+                "divergent_dates": [
+                    str(d.date()) for d in m.loc[bad, "period_end"].sort_values()[:5]
+                ],
+            }
+        )
+    return out
