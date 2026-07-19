@@ -1,0 +1,148 @@
+{
+  "test": {
+    "n_samples_raw": 1042353,
+    "n_samples_clean": 1042222,
+    "dropped_junk_%": 0.01,
+    "n_pairs": 934,
+    "n_days": 1191,
+    "n_major_samples": 16619,
+    "THEIR_pooled_headline_all": {
+      "pooled_additive_sharpe": 4.632,
+      "sum_cumulative_%": 182355.4,
+      "n_samples_pooled": 598139
+    },
+    "honest_daily_portfolios": [
+      {
+        "strategy": "directional_ALL_pairs(net)",
+        "n_days": 1191,
+        "ann_return_%": 32.87,
+        "ann_vol_%": 2.17,
+        "naive_sharpe": 13.115,
+        "lo_sharpe(serial-corr adj)": 4.202,
+        "max_drawdown_%": -0.64,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.03,
+        "obs_years": 4.73,
+        "surviving_sharpe_after_haircut": 13.067,
+        "significant": true
+      },
+      {
+        "strategy": "directional_MAJORS(net)",
+        "n_days": 1185,
+        "ann_return_%": 14.25,
+        "ann_vol_%": 5.12,
+        "naive_sharpe": 2.628,
+        "lo_sharpe(serial-corr adj)": 2.344,
+        "max_drawdown_%": -4.1,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.4,
+        "obs_years": 4.7,
+        "surviving_sharpe_after_haircut": 2.382,
+        "significant": true
+      },
+      {
+        "strategy": "decile_LS_ALL_pairs(net)",
+        "n_days": 1191,
+        "ann_return_%": 993.55,
+        "ann_vol_%": 8.39,
+        "naive_sharpe": 28.702,
+        "lo_sharpe(serial-corr adj)": 12.575,
+        "max_drawdown_%": -0.94,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.01,
+        "obs_years": 4.73,
+        "surviving_sharpe_after_haircut": Infinity,
+        "significant": true
+      }
+    ],
+    "cross_sectional_IC_all": {
+      "n_days": 1191,
+      "daily_xsec_IC_mean": 0.43058,
+      "IC_std": 0.10388,
+      "ICIR(mean/std)": 4.145,
+      "IC_tstat": 143.05,
+      "pooled_IC(their 0.43 style)": 0.4328
+    },
+    "cross_sectional_IC_majors": {
+      "note": "insufficient"
+    },
+    "PBO_threshold_configs": {
+      "pbo": 0.0,
+      "n_splits": 10,
+      "n_configs": 4
+    }
+  },
+  "val": {
+    "n_samples_raw": 1044875,
+    "n_samples_clean": 1044570,
+    "dropped_junk_%": 0.03,
+    "n_pairs": 864,
+    "n_days": 1234,
+    "n_major_samples": 16936,
+    "THEIR_pooled_headline_all": {
+      "pooled_additive_sharpe": 4.597,
+      "sum_cumulative_%": 159116.8,
+      "n_samples_pooled": 582413
+    },
+    "honest_daily_portfolios": [
+      {
+        "strategy": "directional_ALL_pairs(net)",
+        "n_days": 1234,
+        "ann_return_%": 21.9,
+        "ann_vol_%": 1.91,
+        "naive_sharpe": 10.39,
+        "lo_sharpe(serial-corr adj)": 4.455,
+        "max_drawdown_%": -0.5,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.03,
+        "obs_years": 4.9,
+        "surviving_sharpe_after_haircut": 10.332,
+        "significant": true
+      },
+      {
+        "strategy": "directional_MAJORS(net)",
+        "n_days": 1227,
+        "ann_return_%": 25.53,
+        "ann_vol_%": 3.83,
+        "naive_sharpe": 5.96,
+        "lo_sharpe(serial-corr adj)": 4.049,
+        "max_drawdown_%": -2.58,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.09,
+        "obs_years": 4.87,
+        "surviving_sharpe_after_haircut": 5.856,
+        "significant": true
+      },
+      {
+        "strategy": "decile_LS_ALL_pairs(net)",
+        "n_days": 1234,
+        "ann_return_%": 637.53,
+        "ann_vol_%": 7.64,
+        "naive_sharpe": 26.303,
+        "lo_sharpe(serial-corr adj)": 10.489,
+        "max_drawdown_%": -0.7,
+        "PSR(P>0)": 1.0,
+        "MinTRL_years": 0.01,
+        "obs_years": 4.9,
+        "surviving_sharpe_after_haircut": Infinity,
+        "significant": true
+      }
+    ],
+    "cross_sectional_IC_all": {
+      "n_days": 1234,
+      "daily_xsec_IC_mean": 0.4278,
+      "IC_std": 0.10116,
+      "ICIR(mean/std)": 4.229,
+      "IC_tstat": 148.56,
+      "pooled_IC(their 0.43 style)": 0.4288
+    },
+    "cross_sectional_IC_majors": {
+      "note": "insufficient"
+    },
+    "PBO_threshold_configs": {
+      "pbo": 0.0,
+      "n_splits": 10,
+      "n_configs": 4
+    }
+  }
+}

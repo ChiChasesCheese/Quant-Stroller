@@ -1,0 +1,50 @@
+# SEC Form 4 insider transactions — normalized quarterly "Insider Transactions
+# Data Sets" (sec.gov structured data). See docs/deep/data-governance.md.
+id: us.insider_form4
+source: sec
+stage: raw
+path: insider/form4.parquet
+grain: accession x reporting owner x transaction row
+schema:
+  accession: object
+  ticker: object
+  issuer_cik: object
+  insider_cik: object
+  insider_name: object
+  form_type: object
+  filing_date: datetime
+  transaction_date: datetime
+  code: object
+  shares: float
+  price: float
+  acquired_disposed: object
+coverage:
+  start: '2006-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 150   # quarterly zips publish with up to ~1 quarter lag
+adjustment: none (shares as reported; no split adjustment — count insiders, not shares)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 200
+provenance: >-
+  sec.gov/files/structureddata/data/insider-transactions-data-sets/<YYYYqQ>_form345.zip
+  (SUBMISSION + NONDERIV_TRANS + REPORTINGOWNER TSVs), normalized by
+  quant.data.insider.source.parse_form345_zip via scripts/form4_archive.py;
+  raw zips + parquet live in gitignored data/insider/.
+owner: us-data
+notes: >-
+  PIT death line: the signal timestamp is filing_date (EDGAR acceptance date),
+  NEVER transaction_date — the trade predates its public filing by 0-2 days
+  (sometimes weeks), so aligning prices on transaction_date is lookahead.
+  The quarterly TSVs carry acceptance at DATE granularity only (no intraday
+  time): treat a filing dated d as tradeable strictly AFTER d (first next
+  session), which pit.net_buyer_ratio enforces via filing_date < t.
+  Form 4/A amendments must override the original event
+  (pit.apply_amendments; the datasets don't link amendments by accession, so
+  the event key is issuer x insider x transaction_date x code). Shares are
+  as-reported and NOT split-adjusted — never aggregate raw share counts
+  across time; count insiders instead (Lakonishok-Lee 2001 / CMP 2012).
+  Routine same-month-3-consecutive-years traders carry no information
+  (pit.drop_routine_trades).

@@ -46,7 +46,7 @@ flowchart TD
 | `backtest/` | 引擎 + 成本 + 指标 | `VectorEngine` · `NautilusEngine` · `costs.py` · `metrics.py` · `report.py` |
 | `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py`(CPCV)· `overfitting.py`(PBO)· `capacity.py`(容量/衰减)· `promote()` |
 | `portfolio/` | 协方差 + 构建 + 因子风险 | `covariance.py` · `construction.py` · `factor_risk.py` · `allocation.py` |
-| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在 committed baseline 无网络跑通 |
+| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在本地基线缓存无网络跑通 |
 | `macro/` | 宏观指标 + 降险 overlay | `indicators.py` · `overlay.py` |
 | `broker/` `execution/` | 券商路由 + 风控 | `BrokerRouter` · `RiskManager` · `protections.py` |
 | `core/` | Symbol / 类型 / 日历 / 市场结构 | `symbols.py` · `types.py` · `clock.py` · `market_structure.py` |
@@ -72,10 +72,10 @@ flowchart TD
 
 测**缝的契约**一次(参数化一致性),不给每个实现写 bespoke:
 
-- `tests/test_portfolio_strategy_contract.py` —— 每个 `PortfolioStrategy` 过 `target_weights()`:对齐 / long-only / 有限 / 杠杆有界 / **因果(截断不变性抓前瞻)**
-- `tests/test_strategy_contract.py` —— 每个 `Strategy` 过 `signals()`:布尔 / 对齐 / 因果
-- `tests/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
-- `tests/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
+- `tests/strategy/test_portfolio_strategy_contract.py` —— 每个 `PortfolioStrategy` 过 `target_weights()`:对齐 / long-only / 有限 / 杠杆有界 / **因果(截断不变性抓前瞻)**
+- `tests/strategy/test_strategy_contract.py` —— 每个 `Strategy` 过 `signals()`:布尔 / 对齐 / 因果
+- `tests/broker/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
+- `tests/experiment/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
 
 覆盖 91%、1000+ 测试、mypy 严格、ruff 兼格式化器。加新策略/券商进 parametrize 列表即自动被覆盖,任一策略的前瞻 bug 当场挂测试。
 

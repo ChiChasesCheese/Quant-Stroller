@@ -10,7 +10,7 @@
 
 **stack(策略栈层)**:
 一次实验声明自己主张所在的层,取值 `alpha | overlay | book`,记录在 ledger 每行。
-_Avoid_: layer(本仓专指数据分层 L0/L1/L2,一词两义已引发过混层事故)
+_Avoid_: layer(不直观、已弃用;数据段说 raw/bars/panel,策略层说 stack——历史上"layer"一词两义引发过混层事故)
 
 **alpha(信号层)**:
 主张**预测性 edge** 的选股或择时信号——它说"我知道谁会涨/何时会涨"。单资产择时也是 alpha。
@@ -30,10 +30,17 @@ book 内一条独立的策略分支,有自己的信号与风险预算。
 
 ### 数据
 
-**数据分层 L0/L1/L2(data layers)**:
-L0 = vendor 原始归档(只进不改);L1 = 规范 bars(复权、UTC、去重);L2 = 研究面板
-(PIT 掩码、生存者无偏、清洗)。研究/回测只准碰 L1/L2,CI 强制。
-_Avoid_: 用"layer"指策略层(用 stack)
+**数据三段 raw / bars / panel(data stages)**:
+一份数据从 vendor 到研究过三段,用名词而非 L0/L1/L2 编号:
+- **raw** = vendor 原样归档,**唯一物化实体**(真 parquet,`<store>/raw/<vendor>/…`,只进不改)。
+  data 层私有,研究代码绝不直接开 raw 文件(`test_layer_discipline` 强制)。
+- **bars** = 单标的规范复权序列 `[ts,ohlcv]`(UTC、去重),**逻辑视图**,读时由 vendor adapter 现算
+  (`raw_bars` / `DataSource.fetch_bars`)。这是 vendor-agnostic 的汇合点——过了它下游不再关心数据来自哪家。
+- **panel** = 对齐的 date×code 横截面 + PIT 掩码 + 清洗,**逻辑视图**,读时按 market 现算
+  (`ohlcv_panels` / `UniversePanel`)。
+raw 是实体;bars/panel 是它的读时视图(schema-on-read,不落盘)。研究/回测只准碰 bars/panel,CI 强制。
+_Avoid_: **lake**(整条管线的旧俗称——一词多义、且当时实现只是 EODHD 单源归档,已弃用,见 ADR-0002);
+**L0/L1/L2 与"layer"**(编号不直观,"layer" 又和策略 stack 混淆)。
 
 **PIT(point-in-time)**:
 任何值只在其公布日之后可见。指数成员、基本面、业绩预告都按 PIT 对齐,违者即前视。
@@ -53,11 +60,61 @@ _Avoid_: 用当今名单回填历史(生存者偏差)
 _Avoid_: 把 alpha 写死在脚本循环里
 
 **DataProvider**:
-按 requirement key(`ohlcv`/`fundamental`/`guidance`/...)供应命名面板的适配器。
+按 requirement key(`ohlcv`/`fundamental`/`guidance`/`short`/`macro`/...)供应命名面板的适配器。
 加数据轴 = 加一个 provider,队列零改动。
+
+**resolve_bundle**:
+把 `data_requirements` 交给 provider 列表,合并为一次实验的 **bundle**。缺轴 `LookupError`;
+同名 panel key 冲突 `ValueError`(禁止静默覆盖)。
+
+**跨模态(cross-modal)**:
+公式/挖矿同时消费价量与非价量轴(基本面/做空/宏观)。入口
+`mine_from_requirements` → `resolve_bundle` → jungle DSL(allowlist = bundle keys)。
+_Avoid_: 把跨模态写成第二套 miner API;在 OHLCV-only proposer 上假装搜了非价量
+
+**short_interest vs short_ratio**:
+- **short_interest** = US FINRA 空头头寸(ShortInterestProvider,`provides=("short",)`)
+- **short_ratio** = CN 两融融券余额占比(MarginProvider)
+二者经济含义相近但**市场与单位不同**,禁止混名。
+
+**stair-step / DaysSince / OnUpdate**:
+慢更新面板(季报基本面)呈阶梯;jungle 算子 `DaysSince`/`OnUpdate` 让时序算子在阶梯上
+可解释,而不是对着常数窗算噪声。
 
 **测试队列(queue)**:
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
+
+### 工作流(backlog)
+
+**ticket(票)**:
+一个开放的工作单元(工程改动或研究选题),记录在 beads 票据库;开放状态的唯一事实来源。
+判决数字归 ledger;叙事结论归 `docs/research-log.md` / ideas(单向指针)。
+_Avoid_: 在 markdown 里用 `- [ ]` 记任务(状态会漂移,`research/backlog/*.md` 已退役并
+gitignore);issue(泛称)
+
+**claim(认领)**:
+带租约(lease)地把 ticket 标到某个执行者名下;session 死亡后租约过期自动释放。
+_Avoid_: claimed-by 文字尾注(旧约定,无过期语义)
+
+**ready(可拿)**:
+无未闭依赖、无人认领的 ticket 集合——"下一个该做什么"的机器答案。
+_Avoid_: 人肉通读 backlog 文件挑活
+
+**想法漏斗(idea funnel)**:
+scout 源 → **raw idea 事件日志** → **agent 复审(triage)** → 带优先级 ticket / reject 归档。
+把"蒸馏+落地"从 agent 手动变成"确定性轨道 + agent 判断",见 ADR-0005(建立在 ADR-0004 上)。
+
+**raw idea(原始想法)**:
+scout 抓到的一条跨源规范化想法(`RawIdea`),`idea_id` = content-hash(源+自然键)→ 幂等 harvest。
+一 idea 一不可变文件 `research/ideas/raw/<idea_id>.json`,是想法漏斗的**事件日志(写模型)**。
+_Avoid_: 把 raw idea 塞进 `insights` 的 per-day 可变单文件(写竞争,ADR-0004 的反模式 C)
+
+**triage / verdict(复审 / 判决)**:
+agent 对一条 raw idea 的复审判决(`Verdict`:accept|reject|hold + priority + rationale),
+一 idea 一不可变文件 `research/ideas/verdicts/`。**reject 也留痕**(看过、说不、为什么)。
+`triage-queue` = raw 减 verdicts 的**派生投影**(未复审集合)。accept 的 priority 由 agent 判定
+(非硬编码),不要与实验 ledger 的 `verdict`(过闸 PASS/REJECT)混为一谈——那是两个域的同名词。
+_Avoid_: reject 掉的想法不留档(下次重复复审);用 substring 关键词桶当 accept/reject 决策
 
 ### 实验与门禁
 
@@ -81,7 +138,17 @@ _Avoid_: 同一策略起多个 family 名
 **PASS 的语义随 stack 不同**:alpha 的 PASS = 有 edge;overlay 的 PASS ≠ alpha。
 
 **ledger(实验总账)**:
-append-only 的判决记录(每实验一 parquet)。ledger 记**判决**,vault 记**对象**。
+append-only 的判决记录,是判决数字的**唯一事实来源**——**一次 run 一个不可变 parquet**
+(`research/ledger/{exp_id}.parquet`),即一条**事件日志(写模型)**:无锁并行写、幂等、可直推
+main。ledger 记**判决**,vault 记**对象**。**刻意不迁 RDBMS/单可变库**(会请回写竞争;
+感知到的"难维护"是别名/引用/schema 语义问题,非存储问题),见 ADR-0004。
+_Avoid_: 把 ledger 想成一张可变数据库表(它是不可变事件日志)
+
+**派生投影(projection / 读模型)**:
+在 ledger 事件日志之上算出来的聚合视图——**scoreboard**(按 stack/family 排行)、
+**family_history**(累计 cum_trials/DSR)。**不是事实来源**:现规模每读全表重算即可,重了
+按 ADR-0003 用 dbt 物化成派生 mart(对标 `factor catalog` 的快照模式),**底层日志不动**。
+_Avoid_: 把投影当事实来源持久化(会漂移);把"每读全表重算"当天经地义而误判成"该上 DB"
 
 **vault(工件库)**:
 因子值/净值曲线等研究对象的持久化存储(parquet + meta)。
@@ -89,6 +156,26 @@ append-only 的判决记录(每实验一 parquet)。ledger 记**判决**,vault �
 **双闸(two gates)**:
 research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:真实
 成交)。`confirmed` = 两者皆真;单过研究闸只是候选。
+
+**DecayMonitor / DecayReport**:
+把 OOS `sharpe_decay` + live-vs-paper `reconcile` + `incubation_gate` 收成一个深模块出口
+(`evaluate → DecayReport`:verdict/who_loses/next_action)。patrol / 研究台吃投影,不另起算法。
+_Avoid_: 在 web/CLI 里重算半窗 Sharpe;把 thin overlap(n≈0)读成 OK
+
+**ReportCard**:
+ledger/scoreboard 行 → 研究台摘要卡,字段与 DecayReport 对齐
+(`mechanism`/`who_loses`/`n_trials`/`blocked_by`/`next_action`)。入口
+`report_card_from_row` + `GET /api/reports/desk/report-card`。
+_Avoid_: 为 ideas/desk 另起一套叙事字段名
+
+**TrackingSink**:
+MLflow/W&B 等实验追踪的 **sidecar**(ADR-0004:ledger 仍是 SoT)。默认 `NullTrackingSink`;
+未知 backend warn 后退回 Null,失败不得阻断研究闸。
+_Avoid_: 把 tracker 当判决事实来源
+
+**family `crossmodal_jungle`**:
+跨模态 jungle 挖矿方向的唯一 family 名(价×基本面/做空/宏观搜索)。接棒
+alpha-zoo 纯量价 REJECT 指出的空间;PASS 非目标,诚实 `n_trials`=搜索规模才是。
 
 **lead**:
 未过闸但机制可信、值得追加验证的强信号(内部行话,如 guidance PEAD×动量)。

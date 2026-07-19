@@ -67,12 +67,19 @@ repomix-*.xml
 # reconcile summary + broker-ready target holdings committed.
 research/paper_track/*/equity.csv
 
+# local research data caches (derived bars/scores; bars are never committed)
+research/data_cache/
+
+# daily-flow routine alert JSONL (qs-f99 unified outlet; regenerable runtime trail)
+research/ops/
+
 # research-artifact vault (quant.vault): factor values / equity curves are big binaries,
 # regenerable, machine-local (fornax keeps its own under ~/workspace/zc/quant/artifacts)
 /artifacts/
 
 # qlib lab (isolated env): local bundles, staging CSVs, MLflow runs — never committed
 qlib_lab/.venv/
+warehouse/.venv/
 qlib_lab/.staging/
 qlib_lab/.qlib_data/
 qlib_lab/mlruns/
@@ -86,3 +93,30 @@ frontend/dist/
 
 # Playwright MCP screenshots (local only)
 .playwright-mcp/
+
+# remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision)
+.baseline_cache/
+
+# dbt-duckdb warehouse build artifacts (*.duckdb already ignored)
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/logs/
+warehouse/.user.yml
+
+# beads(bd)本地票库(Dolt 嵌入库,跨机同步走 refs/dolt/data;committed 镜像在 research/backlog/tickets.jsonl)
+.beads/
+AGENTS.bd.md
+
+# retired narrative backlog md (2026-07-18): open work SoT = beads only.
+# Agents must ignore these paths; do not re-introduce - [ ] task tickets here.
+research/BACKLOG.md
+research/BACKLOG_OF_BACKLOG.md
+research/backlog/*.md
+!research/backlog/tickets.jsonl
+
+# Claude Code managed worktrees (claude --worktree / isolation: worktree)
+.claude/worktrees/
+
+# quant.review cross-agent inbox (PR findings JSONL; regenerate via `quant review-sync`)
+.review_inbox/
+research/sit_reproduction/*_mean_weights.csv

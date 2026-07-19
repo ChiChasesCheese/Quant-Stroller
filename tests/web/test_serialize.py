@@ -44,6 +44,14 @@ def test_frame_to_table_drops_index_nan_to_none() -> None:
     assert out["rows"] == [["a", 1.5], ["b", None]]
 
 
+def test_frame_to_table_numpy_scalar_via_item() -> None:
+    """Object-dtype numpy scalars must round-trip through ``.item()`` to JSON scalars."""
+    df = pd.DataFrame({"n": pd.Series([np.int64(7)], dtype=object)})
+    out = frame_to_table(df)
+    assert out["rows"] == [[7]]
+    assert isinstance(out["rows"][0][0], int)
+
+
 def test_series_to_bar_labels_and_values() -> None:
     s = pd.Series([0.3, -0.2], index=["AAPL", "MSFT"])
     out = series_to_bar(s)

@@ -1,0 +1,11 @@
+{
+  "idea_id": "28044744f70c",
+  "decision": "accept",
+  "rationale": "有数据路径(开源库,财务比率可复算)+ 契合因子目录九源扩展模式(新源=一个 loader);当上界评估,过闸再进 catalog",
+  "priority": 3,
+  "module": "data",
+  "title": "评估 FinanceToolkit 150+ 财务比率作为因子目录新源(loader)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": "✓ Created issue: qs-cym — 评估 FinanceToolkit 150+ 财务比率作为因子目录新源(loader)\n  Priority: P3\n  Status: open"
+}

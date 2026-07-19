@@ -62,3 +62,31 @@ def test_scoreboard_endpoint_empty_ledger_is_safe_200(tmp_path: object) -> None:
     assert body["counts"] == {"runs": 0, "families": 0, "passes": 0}
     assert body["staged_report_md"] == ""
     assert body["vault_curves"] == {"index": [], "series": {}}
+
+
+def test_scoreboard_vault_failures_degrade_to_empty(tmp_path: object, monkeypatch: object) -> None:
+    """Corrupt vault helpers must empty vault payloads, never 500."""
+    import quant.web.routers.scoreboard as scoreboard_router
+
+    original_ledger_root = scoreboard_router._LEDGER_ROOT
+    original_vault_root = scoreboard_router._VAULT_ROOT
+    scoreboard_router._LEDGER_ROOT = tmp_path / "no-such-ledger"  # type: ignore[assignment]
+    scoreboard_router._VAULT_ROOT = tmp_path / "no-such-vault"  # type: ignore[assignment]
+
+    def _boom(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("vault boom")
+
+    monkeypatch.setattr(scoreboard_router, "vault_factor_table", _boom)  # type: ignore[attr-defined]
+    monkeypatch.setattr(scoreboard_router, "vault_strategy_table", _boom)  # type: ignore[attr-defined]
+    monkeypatch.setattr(scoreboard_router, "vault_equity_curves", _boom)  # type: ignore[attr-defined]
+    try:
+        resp = _client().get("/api/reports/scoreboard")
+    finally:
+        scoreboard_router._LEDGER_ROOT = original_ledger_root
+        scoreboard_router._VAULT_ROOT = original_vault_root
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["vault_factors"] == {"columns": [], "rows": []}
+    assert body["vault_strategies"] == {"columns": [], "rows": []}
+    assert body["vault_curves"] == {"index": [], "series": {}}

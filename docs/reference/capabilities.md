@@ -6,17 +6,22 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/alpaca) | `DataSource.fetch_bars` |
+| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
 | `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
 | `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
+| `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
+| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` |
+| `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
 | `data.liquidity` | 可交易性筛选(滚动 ADV 因果 mask)+ **Amihud 非流动性**(\|return\|/成交额,每名,容量/冲击度量) | `dollar_volume` / `liquidity_mask` / `amihud_illiquidity` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
 | `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) |
+| `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |
 | `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
+| `data.sources.akshare_cn_src` + `data.sources.spliced_cn_src` + `data.cn_splice` | **CN 存量解冻**:AkShare 免费增量(hfq 日线 East-money→Sina 兜底 + 业绩预告→fin_forecast schema)拼接冻结的 jqdata 骨架。**单一 DataSource-级 seam**(消费者透明,禁止研究脚本各自 concat);收益空间标量 rebase → 拼接边界无跳空 | `SplicedCnSource.fetch_bars` / `cn_spliced_close_panel` / `cn_spliced_guidance` |
 | `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码** | `bars_per_year` / `session_mask`(切隔夜跳空) |
 
 ## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
@@ -68,6 +73,7 @@
 | `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
 | `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真" | `NautilusEngine.run(bars, strategy)` |
+| `backtest.book_engine`(`[nautilus]` extra,2026-07-10) | **整书事件引擎**:整个权重面板一次过 Nautilus——共享 $0.5M MARGIN 账户、NAV 定仓、lot 整手、涨跌停封锁、fills/skipped/constraints 审计 | `BookNautilusEngine.run(weights, bars_by_code, market=)` |
 
 ## 实验框架 —— 反自欺的核心(`quant.experiment`)
 
@@ -81,7 +87,9 @@
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
 | `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ 可选**诚实前置闸**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e) | `promote` / `Candidate` / `confirmed` |
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
+| `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率)—— alpha 衰减监控 | `reconcile` / `ReconcileResult` |
+| `papertrack` | **前推纸面轨迹**:promoted book 过真实 LiveEngine 执行环,幂等重放 + 对账 + 三件套落盘。含 US `us_diversified`/`overnight_etf` 与 **CN 市场中性 guidance-PEAD `cn_pead_neutral`**(读拼接 seam,fornax 周度延伸 `research/cn_papertrack_extend.py`) | `run_track` / `BookSpec` / `cn_pead_neutral_book` / `pead_neutral_weights` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
 
@@ -89,10 +97,16 @@
 
 | 入口 | 用途 |
 |---|---|
-| `quant ingest / backtest / symbols / scout / experiment / book` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决) |
-| `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论 + 数据工作台(Perspective)/K 线(lightweight-charts)/架构页 |
+| `quant ingest / backtest / symbols / scout / experiment / book / openbb` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决;`quant openbb probe` = OpenBB 发现面,见 [OpenBB 接入](../deep/openbb-integration.md)) |
+| `data.openbb` | OpenBB ODP 薄 facade(`OpenBBSource` / macro·fundamental 桥 / `raw/openbb` archive);永不默认 SoT |
+| `quant allweather` | 全天候因子择时书:标准化因子库(US/CN/CNIDX/FX/CRYPTO 一个 store)→ 三层收缩择时 → OOS 证据 + λ 风控仪表盘(stable/unstable/pinned_max)+ 可部署目标书(gross=1;`--json`/`--exclude`) |
+| `quant scout-harvest / triage-queue / triage-apply / triage-reconcile` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕;`scout-harvest --include-video` 把 catalog 新增视频也送进同一 triage 队列(逐频道先经 `record_fn` 落 raw 再推进 catalog 去重,崩溃窗口内不丢线索);`triage-reconcile` 回灌历史 `.md` fallback accept 到 bd sidecar 映射(损坏 sidecar 视同缺席并原子重写,不再永久卡死) |
+| `quant review-sync / review-inbox / review-rubric / review-merge-gate` | Cloud Review 闭环(`quant.review`):拉取 Bugbot/人类/CI → inbox + ActionPlan;新模块结构闸;`review-merge-gate`=本仓 CI 绿即可合并(Bugbot 永不挡)。见 [Cloud Review 闭环](../guides/cloud-review-loop.md) |
+| `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:研究台中栏(`/reports/desk` — DecayReport 三字段 + 24h `decay`/`routine` 健康条 + ReportCard)/行情回测与数据健康/因子风险实验室/因子库/Scout 洞见(`load_insights` 读 `research/insights/items/` + legacy 日文件;**只读**——curated `next_action` 与已建 `ticket_id` 展示,建票只走 agent/CLI 的 triage 漏斗)/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |
+| `quant.scout.triage` | 想法漏斗:raw idea 事件日志 + agent 复审 → bd 票/reject(ADR-0005) |
+| `quant.review` | PR 评审回流任意 coding agent(Bugbot ↔ Cloud/本地/fornax) |
 
 ## 一句话定位
 

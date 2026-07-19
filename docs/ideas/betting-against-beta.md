@@ -52,7 +52,7 @@ Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结�
 
 **为什么这次可信**:数据审计的 survivorship 标记从"警告"翻成"OK"(146 个名字中途退市,说明死票真的进来了)。所以这是个**诚实的拒绝**:不是数据偏差掩盖,是这个时代(零利率放松了杠杆约束)BAB 真的失效了。
 
-细节:`research/rejected/bab_pit.md`、ledger 里的 `bab-pit` 记录。
+细节:ledger 里的 `bab` family 判决(`uv run quant scoreboard` 可查);当年的 rejected note 未落盘,结论以 ledger 为准。
 
 ## 延伸
 

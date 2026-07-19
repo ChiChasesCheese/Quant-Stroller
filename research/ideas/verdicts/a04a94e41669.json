@@ -1,0 +1,11 @@
+{
+  "idea_id": "a04a94e41669",
+  "decision": "reject",
+  "rationale": "饱和——已有更宽口径的 t3-sentiment backlog 票(data.md『EODHD news/sentiment(t3)+美股基本面』),该发现本身不构成独立可交易机制,并入既有票而非新开",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

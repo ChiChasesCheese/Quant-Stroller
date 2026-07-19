@@ -1,0 +1,51 @@
+{
+  "market": "cn",
+  "proposer": "mutation",
+  "fsa": true,
+  "iterations": 150,
+  "zoo_size": 100,
+  "motifs": [
+    "Diff(high,t)",
+    "TsRank(vwap,t)",
+    "Sum(open,t)",
+    "Ma(vwap,t)",
+    "Ma(low,t)"
+  ],
+  "gated": [
+    {
+      "formula": "(Diff(high, 20)) / Delay(close, 20)",
+      "verdict": "REJECT",
+      "sharpe": -0.040996597659271716,
+      "rank_ic": -0.04849219294967174,
+      "effectiveness": 0.969843858993435
+    },
+    {
+      "formula": "(Ma(vwap, 10)) - Std(volume, 15)",
+      "verdict": "REJECT",
+      "sharpe": 0.17705106793907613,
+      "rank_ic": 0.047599950761774805,
+      "effectiveness": 0.9519990152354962
+    },
+    {
+      "formula": "(Sum(open, 30)) / Ma(low, 40)",
+      "verdict": "REJECT",
+      "sharpe": 0.08355586312718931,
+      "rank_ic": -0.043909693699645994,
+      "effectiveness": 0.8781938739929199
+    },
+    {
+      "formula": "Sum(Pct(low, 3), 60)",
+      "verdict": "REJECT",
+      "sharpe": 0.10396545115779869,
+      "rank_ic": -0.04372678956714812,
+      "effectiveness": 0.8745357913429626
+    },
+    {
+      "formula": "Pct(open, 15)",
+      "verdict": "REJECT",
+      "sharpe": -0.08585186768842515,
+      "rank_ic": -0.04297999502633022,
+      "effectiveness": 0.8595999005266044
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "7c10ba2a3945",
+  "decision": "reject",
+  "rationale": "无数据路径——高频做市鲁棒序贯决策,本仓不做 L2 做市",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

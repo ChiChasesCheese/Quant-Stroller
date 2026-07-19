@@ -14,7 +14,7 @@ class DataSource(ABC):
 
 - **接口**:一个方法,固定列 `[ts,open,high,low,close,volume]`、UTC 排序。
 - **背后藏的复杂度**:`YahooChartSource` 直打 v8 chart 端点、处理复权(`adjclose/close` 比例)、把日线 floor 到 UTC 午夜让它和 `YFinanceSource` 键一致;`CCXTSource` 处理分页去重。**接口 1 行,实现几十行 —— 高杠杆。**
-- **适配器**:4 个(yfinance / yahoo-chart / ccxt / alpaca)。**真缝。**
+- **适配器**:6 个(yfinance / yahoo-chart / ccxt / eodhd-eod / eodhd-intraday / cn-stock)。**真缝。**
 - **删除测试**:删掉它,选源逻辑会散落到每个调用点 → **复杂度被集中,好抽象。**
 
 ## ✅ `BarStore` —— 用 Protocol(结构化类型)而非继承

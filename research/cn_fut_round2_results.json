@@ -1,0 +1,299 @@
+{
+ "audit": {
+  "n_symbols": 55,
+  "n_fail": 0,
+  "n_warn": 6,
+  "ohlc_bad_rows_masked": {
+   "A": 1,
+   "AG": 2,
+   "AU": 1,
+   "B": 24,
+   "BU": 1,
+   "CS": 2,
+   "EB": 2,
+   "EG": 2,
+   "FB": 82,
+   "FU": 18,
+   "HC": 2,
+   "JM": 1,
+   "L": 4,
+   "NI": 2,
+   "NR": 1,
+   "P": 4,
+   "PP": 3,
+   "RR": 5,
+   "RU": 1,
+   "SC": 4,
+   "SN": 5,
+   "SS": 2,
+   "V": 8,
+   "Y": 1,
+   "ZN": 1
+  },
+  "basket_flags": [
+   {
+    "name": "universe_size",
+    "severity": "ok",
+    "msg": "55 symbols"
+   },
+   {
+    "name": "survivorship",
+    "severity": "warn",
+    "msg": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+   }
+  ],
+  "fails": []
+ },
+ "hist2005": {
+  "path": "hist2005",
+  "exp_id": "cnfut2hist05",
+  "verdict": "REJECT",
+  "sharpe_net_5bps": 0.6657062167545628,
+  "sharpe_net_10bps": 0.5542447321880691,
+  "dsr_prob": 0.831545562138882,
+  "max_dd": -0.07559135511784332,
+  "folds_5bps": [
+   {
+    "fold": 0,
+    "start": "2015-09-30",
+    "end": "2017-11-21",
+    "sharpe": 0.3503980363124993
+   },
+   {
+    "fold": 1,
+    "start": "2017-11-22",
+    "end": "2020-01-10",
+    "sharpe": 1.1205682220046176
+   },
+   {
+    "fold": 2,
+    "start": "2020-01-13",
+    "end": "2022-03-10",
+    "sharpe": 0.7694327165911145
+   },
+   {
+    "fold": 3,
+    "start": "2022-03-11",
+    "end": "2024-05-08",
+    "sharpe": 1.0779052911480569
+   },
+   {
+    "fold": 4,
+    "start": "2024-05-09",
+    "end": "2026-07-03",
+    "sharpe": 0.20264683690363086
+   }
+  ],
+  "folds_10bps": [
+   {
+    "fold": 0,
+    "start": "2015-09-30",
+    "end": "2017-11-21",
+    "sharpe": 0.24061259169112353
+   },
+   {
+    "fold": 1,
+    "start": "2017-11-22",
+    "end": "2020-01-10",
+    "sharpe": 0.985641659637736
+   },
+   {
+    "fold": 2,
+    "start": "2020-01-13",
+    "end": "2022-03-10",
+    "sharpe": 0.6807203214657911
+   },
+   {
+    "fold": 3,
+    "start": "2022-03-11",
+    "end": "2024-05-08",
+    "sharpe": 0.9541610487256045
+   },
+   {
+    "fold": 4,
+    "start": "2024-05-09",
+    "end": "2026-07-03",
+    "sharpe": 0.10626077581915751
+   }
+  ],
+  "worst_fold_5bps": 0.20264683690363086,
+  "worst_fold_10bps": 0.10626077581915751,
+  "gates": {
+   "data_quality": "ok",
+   "truncation_invariance": "ok",
+   "deflated_sharpe": "fail",
+   "crowding": "ok"
+  },
+  "n_days": 5222,
+  "n_products": 55,
+  "n_trials_effective": 5
+ },
+ "oi_slope": {
+  "path": "oi_slope",
+  "exp_id": "cnfut2slope05",
+  "verdict": "REJECT",
+  "sharpe_net_5bps": -1.460098349250382,
+  "sharpe_net_10bps": -1.5240302776757044,
+  "dsr_prob": 1.5888951302259137e-06,
+  "max_dd": -0.38032512448828537,
+  "folds_5bps": [
+   {
+    "fold": 0,
+    "start": "2021-03-30",
+    "end": "2022-04-18",
+    "sharpe": -1.050587048542052
+   },
+   {
+    "fold": 1,
+    "start": "2022-04-19",
+    "end": "2023-05-08",
+    "sharpe": -2.5840708682389977
+   },
+   {
+    "fold": 2,
+    "start": "2023-05-09",
+    "end": "2024-05-27",
+    "sharpe": -1.8733273001910293
+   },
+   {
+    "fold": 3,
+    "start": "2024-05-28",
+    "end": "2025-06-16",
+    "sharpe": -0.6660209859882582
+   },
+   {
+    "fold": 4,
+    "start": "2025-06-17",
+    "end": "2026-07-03",
+    "sharpe": -1.4901816899023164
+   }
+  ],
+  "folds_10bps": [
+   {
+    "fold": 0,
+    "start": "2021-03-30",
+    "end": "2022-04-18",
+    "sharpe": -1.083493699673891
+   },
+   {
+    "fold": 1,
+    "start": "2022-04-19",
+    "end": "2023-05-08",
+    "sharpe": -2.6360848014370712
+   },
+   {
+    "fold": 2,
+    "start": "2023-05-09",
+    "end": "2024-05-27",
+    "sharpe": -1.9663003666454781
+   },
+   {
+    "fold": 3,
+    "start": "2024-05-28",
+    "end": "2025-06-16",
+    "sharpe": -0.7370390658002229
+   },
+   {
+    "fold": 4,
+    "start": "2025-06-17",
+    "end": "2026-07-03",
+    "sharpe": -1.5402366729139951
+   }
+  ],
+  "worst_fold_5bps": -2.5840708682389977,
+  "worst_fold_10bps": -2.6360848014370712,
+  "gates": {
+   "data_quality": "ok",
+   "truncation_invariance": "ok",
+   "deflated_sharpe": "fail",
+   "crowding": "ok"
+  },
+  "n_days": 2549,
+  "n_products": 55,
+  "n_trials_effective": 6
+ },
+ "tranche4": {
+  "path": "tranche4",
+  "exp_id": "cnfut2tranche05",
+  "verdict": "REJECT",
+  "sharpe_net_5bps": 1.1507353452486926,
+  "sharpe_net_10bps": 1.0443077134228627,
+  "dsr_prob": 0.1532815727906286,
+  "max_dd": -0.052853431843919774,
+  "folds_5bps": [
+   {
+    "fold": 0,
+    "start": "2021-03-30",
+    "end": "2022-04-18",
+    "sharpe": 1.714281652145123
+   },
+   {
+    "fold": 1,
+    "start": "2022-04-19",
+    "end": "2023-05-08",
+    "sharpe": 2.07561907951166
+   },
+   {
+    "fold": 2,
+    "start": "2023-05-09",
+    "end": "2024-05-27",
+    "sharpe": 0.9910544032088403
+   },
+   {
+    "fold": 3,
+    "start": "2024-05-28",
+    "end": "2025-06-16",
+    "sharpe": 0.06863683525482761
+   },
+   {
+    "fold": 4,
+    "start": "2025-06-17",
+    "end": "2026-07-03",
+    "sharpe": 0.7822285071694054
+   }
+  ],
+  "folds_10bps": [
+   {
+    "fold": 0,
+    "start": "2021-03-30",
+    "end": "2022-04-18",
+    "sharpe": 1.632452405120719
+   },
+   {
+    "fold": 1,
+    "start": "2022-04-19",
+    "end": "2023-05-08",
+    "sharpe": 1.9529305798939347
+   },
+   {
+    "fold": 2,
+    "start": "2023-05-09",
+    "end": "2024-05-27",
+    "sharpe": 0.792478704346139
+   },
+   {
+    "fold": 3,
+    "start": "2024-05-28",
+    "end": "2025-06-16",
+    "sharpe": -0.055728130757962485
+   },
+   {
+    "fold": 4,
+    "start": "2025-06-17",
+    "end": "2026-07-03",
+    "sharpe": 0.6797793966663851
+   }
+  ],
+  "worst_fold_5bps": 0.06863683525482761,
+  "worst_fold_10bps": -0.055728130757962485,
+  "gates": {
+   "data_quality": "ok",
+   "truncation_invariance": "ok",
+   "deflated_sharpe": "fail",
+   "crowding": "ok"
+  },
+  "n_days": 2549,
+  "n_products": 55,
+  "n_trials_effective": 7
+ }
+}

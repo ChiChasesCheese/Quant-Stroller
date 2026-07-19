@@ -16,9 +16,9 @@ EODHD's ``close`` is the **raw as-traded print** — NOT split-adjusted (WMT sho
 phantom -66% "return" across its 2024-02-26 3:1 split), while Yahoo's close is
 split-adjusted. **Research use must pass ``adjusted=True``** (vendor
 ``adjusted_close``: splits + dividends + spinoffs folded, no phantom moves) or
-split-correct the raw close via ``/api/splits`` (see
-``scripts/reconcile_eodhd_yahoo.split_adjust``). The default stays the vendor-
+split-correct the raw close via ``/api/splits``. The default stays the vendor-
 verbatim close because L1 adapters don't invent data — callers choose the basis.
+The bars-baseline cache (``quant.data.provision``) uses ``adjusted=True``.
 
 Symbol mapping reuses :func:`quant.data.sources.eodhd_intraday_src.eodhd_code`
 (``us.stock.AAPL -> AAPL.US`` etc.). Key from ``settings().eodhd_api_key``; an

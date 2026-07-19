@@ -1,5 +1,7 @@
 # Intraday capability — Phase 2: backtest + slippage
 
+> **历史标注(2026-07-11)**:本 spec 中的 `IntradaySessionEngine` 与 `BTEngine(slippage_perc=)` 均已随引擎收敛退役——前者被 `VectorEngine(session_aware=True)` 吸收,后者随 backtrader 删除(见 2026-06-28-engine-consolidation-design.md)。本文其余内容(session_returns 口径、intraday_cost_bps)仍是现役实现的设计依据。
+
 _2026-06-28. Status: approved, in implementation. Builds on Phase 1 (data layer)._
 
 ## Why

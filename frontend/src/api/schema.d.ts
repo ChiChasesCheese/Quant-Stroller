@@ -84,6 +84,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/desk/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk Health
+         * @description 24h health bar: aggregate ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``.
+         */
+        get: operations["desk_health_api_reports_desk_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/desk/decay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk Decay
+         * @description Latest DecayReport projection for ``book_id`` from ``decay_alerts.jsonl``.
+         */
+        get: operations["desk_decay_api_reports_desk_decay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/desk/report-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk Report Card
+         * @description ReportCard for a family — best scoreboard row, fields aligned with DecayReport.
+         */
+        get: operations["desk_report_card_api_reports_desk_report_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/factor-catalog": {
         parameters: {
             query?: never;
@@ -133,7 +193,7 @@ export interface paths {
         };
         /**
          * Market Backtest
-         * @description Vectorized SMA-crossover backtest on the committed baseline for one symbol.
+         * @description Vectorized SMA-crossover backtest on the baseline cache for one symbol.
          */
         get: operations["market_backtest_api_reports_market_backtest_get"];
         put?: never;
@@ -153,7 +213,7 @@ export interface paths {
         };
         /**
          * Market Health
-         * @description Store-wide data-health table for the committed baseline (cached, offline).
+         * @description Store-wide data-health table for the baseline cache (cached, offline).
          */
         get: operations["market_health_api_reports_market_health_get"];
         put?: never;
@@ -399,12 +459,60 @@ export interface components {
             /** Market */
             market?: string | null;
         };
+        /**
+         * DecayReportView
+         * @description Wire projection of DecayReport for the desk middle column (evidence).
+         */
+        DecayReportView: {
+            /** Book Id */
+            book_id: string;
+            /** Verdict */
+            verdict: string;
+            /** Who Loses */
+            who_loses: string;
+            /** Next Action */
+            next_action: string;
+            /**
+             * Blocked By
+             * @default []
+             */
+            blocked_by: string[];
+            /** Decay Ratio */
+            decay_ratio?: number | null;
+            /**
+             * Source
+             * @default decay_alerts
+             */
+            source: string;
+        };
         /** Deployability */
         Deployability: {
             /** Annual Turnover */
             annual_turnover: number;
             /** Capacity Usd */
             capacity_usd?: number | null;
+        };
+        /**
+         * DeskHealthResponse
+         * @description 24h research-desk health bar over decay + routine alert JSONL trails.
+         */
+        DeskHealthResponse: {
+            /** Hours */
+            hours: number;
+            /** Total */
+            total: number;
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /** By Level */
+            by_level: {
+                [key: string]: number;
+            };
+            /** Decay Path */
+            decay_path: string;
+            /** Routine Path */
+            routine_path: string;
         };
         /**
          * EnsembleResponse
@@ -533,6 +641,26 @@ export interface components {
             available: string[];
             panel: components["schemas"]["SeriesFrame"];
             term_spread: components["schemas"]["SeriesFrame"] | null;
+        };
+        /**
+         * ReportCardView
+         * @description Ledger → summary card; fields aligned with DecayReport (spec §5).
+         */
+        ReportCardView: {
+            /** Family */
+            family: string;
+            /** Verdict */
+            verdict: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Who Loses */
+            who_loses: string;
+            /** N Trials */
+            n_trials: number;
+            /** Blocked By */
+            blocked_by: string[];
+            /** Next Action */
+            next_action: string;
         };
         /**
          * ScoreboardResponse
@@ -729,6 +857,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoreboardResponse"];
+                };
+            };
+        };
+    };
+    desk_health_api_reports_desk_health_get: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_decay_api_reports_desk_decay_get: {
+        parameters: {
+            query: {
+                book_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecayReportView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_report_card_api_reports_desk_report_card_get: {
+        parameters: {
+            query: {
+                family: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

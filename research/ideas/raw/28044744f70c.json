@@ -1,0 +1,23 @@
+{
+  "idea_id": "28044744f70c",
+  "source": "github",
+  "title": "JerBouma/FinanceToolkit",
+  "url": "https://github.com/JerBouma/FinanceToolkit",
+  "summary": "Transparent and Efficient Financial Analysis — 150+ ratios/factors, fundamentals, performance analysis",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "JerBouma/FinanceToolkit",
+    "description": "Transparent and Efficient Financial Analysis — 150+ ratios/factors, fundamentals, performance analysis",
+    "url": "https://github.com/JerBouma/FinanceToolkit",
+    "stars": 5105,
+    "pushed_at": "2026-07-14T13:41:26Z",
+    "language": "Python",
+    "topics": [
+      "factor-analysis",
+      "fundamental-analysis",
+      "quantitative-finance",
+      "risk-management"
+    ]
+  }
+}

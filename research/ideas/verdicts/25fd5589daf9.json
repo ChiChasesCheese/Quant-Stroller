@@ -1,0 +1,11 @@
+{
+  "idea_id": "25fd5589daf9",
+  "decision": "accept",
+  "rationale": "论文用 S&P500 等真实数据做谱分解去噪测试床,和本仓 US universe 吻合;当前 factor_model.py/optimize.py 协方差估计未做显式 RMT 特征值清洗,是真实工程缺口。非 alpha 但提升 F1-F5 风险层协方差质量(honest gating 的一部分)。同批另两篇(25f56bc3af5a 因子数检测、7117594ed854 谱泛函误差标定)方向重叠,归入本票不单开,避免同方向拆碎多票。",
+  "priority": 3,
+  "module": "risk",
+  "title": "RMT/Marchenko-Pastur 相关矩阵去噪用于风险模型协方差估计",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": "research/backlog/risk.md"
+}

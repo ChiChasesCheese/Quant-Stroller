@@ -1,0 +1,11 @@
+{
+  "idea_id": "01ca83bae777",
+  "decision": "reject",
+  "rationale": "竞品 agent 造因子框架(WorldQuant BRAIN),非本仓可测机制;qlib_lab 已覆盖自动挖矿",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

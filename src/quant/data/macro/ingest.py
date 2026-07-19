@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 import pandas as pd
 from loguru import logger
 
+from quant.core.clock import to_utc
 from quant.data.macro.base import MacroSource
 from quant.data.macro.sources.cboe_src import CBOEIndexSource
 from quant.data.macro.sources.composite import CompositeMacroSource
@@ -42,32 +43,46 @@ def load_macro(
     end: datetime | None = None,
     source: MacroSource | None = None,
     store: MacroStore | None = None,
+    vintage: str | None = None,
 ) -> pd.DataFrame:
     """Return long-format macro records for [start, end], fetching only the gaps.
 
     Coverage is tracked per series via the store's *requested* envelope, so a
     window whose edges fall on weekends/holidays is fetched once then served
     zero-network. Assumes each series is extended monotonically outward (the
-    usual "fixed history, append new days" pattern)."""
+    usual "fixed history, append new days" pattern).
+
+    ``vintage="YYYY-MM-DD"`` (opt-in) returns the series *as published on that
+    date* — a true point-in-time snapshot: the default source becomes ALFRED
+    (:class:`AlfredVintageSource`) and the cache is keyed per vintage
+    (``<id>@<vintage>.csv``), never mixing with the latest-revised default."""
     end = end or datetime.now(tz=UTC)
     store = store or MacroStore()
-    source = source or default_macro_source()
-    start_ts = pd.Timestamp(start)
-    end_ts = pd.Timestamp(end)
+    if source is None:
+        if vintage is not None:
+            from quant.data.macro.sources.alfred_src import AlfredVintageSource
+
+            source = AlfredVintageSource(vintage=vintage)
+        else:
+            source = default_macro_source()
+    # normalize to UTC: the store's fetched envelope is tz-aware, while CLI/callers
+    # routinely pass naive dates ("2004-01-01") — comparing the two raises TypeError.
+    start_ts = to_utc(pd.Timestamp(start))
+    end_ts = to_utc(pd.Timestamp(end))
 
     for series_id in series_ids:
-        gaps = _gaps(store.fetched_envelope(series_id), start_ts, end_ts)
+        gaps = _gaps(store.fetched_envelope(series_id, vintage), start_ts, end_ts)
         if not gaps:
-            logger.debug("macro cache hit {} {}->{}", series_id, start.date(), end.date())
+            logger.debug("macro cache hit {} {}->{}", series_id, start_ts.date(), end_ts.date())
             continue
         for lo, hi in gaps:
             logger.info("macro cache miss {}: fetching {}->{}", series_id, lo.date(), hi.date())
             fetched = source.fetch([series_id], lo.to_pydatetime(), hi.to_pydatetime())
             if not fetched.empty:
-                store.write(fetched)
-        store.record_fetch(series_id, start_ts, end_ts)
+                store.write(fetched, vintage)
+        store.record_fetch(series_id, start_ts, end_ts, vintage)
 
-    return store.read(series_ids, start=start_ts, end=end_ts)
+    return store.read(series_ids, start=start_ts, end=end_ts, vintage=vintage)
 
 
 def _gaps(
@@ -78,6 +93,7 @@ def _gaps(
     have_min, have_max = envelope
     if have_min is None or have_max is None:
         return [(start, end)]
+    have_min, have_max = to_utc(have_min), to_utc(have_max)
     gaps: list[tuple[pd.Timestamp, pd.Timestamp]] = []
     if start < have_min:
         gaps.append((start, have_min))
@@ -99,3 +115,34 @@ def macro_panel(
         return pd.DataFrame(columns=series_ids)
     wide = long.pivot(index="date", columns="series_id", values="value").sort_index()
     return wide.reindex(columns=series_ids)
+
+
+def macro_pit_panel(
+    series: pd.DataFrame, dates: pd.DatetimeIndex, *, lag_days: int = 1
+) -> pd.DataFrame:
+    """PIT-align a wide ``date x series_id`` macro frame onto a trading-date axis.
+
+    Each observation for date ``d`` is visible only from its publication date ``d + lag_days``
+    business days onward, then forward-filled — never earlier. Returns a ``dates x series_id``
+    frame. This is the data-plane no-lookahead guarantee for macro (mirrors
+    ``shortdata.pit_align`` / ``fundamentals.as_of_panel``); the alpha layer only broadcasts it
+    across tickers, it does not re-implement the lag.
+
+    Robust to the two macro footguns a naive caller hits: a tz-naive ``series`` index against a
+    tz-aware ``dates`` grid (FRED/ALFRED deliver naive dates) is normalized to the grid's tz
+    before alignment (else the union index goes object-dtype and the panel silently returns all
+    NaN); and weekend/holiday observations that ``BDay`` collapses onto the same next business
+    day are de-duplicated (last wins) so the reindex cannot raise on duplicate labels.
+    """
+    dates = pd.DatetimeIndex(dates)
+    if series.empty:
+        return pd.DataFrame(index=dates)
+    idx = pd.DatetimeIndex(series.index)
+    if dates.tz is not None and idx.tz is None:
+        idx = idx.tz_localize(dates.tz)
+    elif dates.tz is None and idx.tz is not None:
+        idx = idx.tz_localize(None)
+    published = series.copy()
+    published.index = idx + pd.tseries.offsets.BDay(lag_days)
+    published = published[~published.index.duplicated(keep="last")].sort_index()
+    return published.reindex(published.index.union(dates)).sort_index().ffill().reindex(dates)

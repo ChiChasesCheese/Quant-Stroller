@@ -1,0 +1,11 @@
+{
+  "idea_id": "7869f56a18da",
+  "decision": "reject",
+  "rationale": "组合优化已实现(portfolio.construction:HRP/BL/risk-parity/前沿),饱和",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

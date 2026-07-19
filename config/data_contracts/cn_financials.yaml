@@ -1,0 +1,26 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.financials
+source: jqdata
+stage: raw
+path: financials/{statement}.parquet
+grain: code x statDate (pubDate-aligned)
+schema:
+  code: object
+  statDate: object
+  pubDate: object
+coverage:
+  start: '2005-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 120
+adjustment: none (as-reported)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 50000
+provenance: jqdata balance/income/cashflow/indicator, 4 files ~281k rows
+owner: cn-data
+notes: The 4 statements (balance/income/cashflow/indicator) share these PIT keys; each adds its
+  own 100+ statement-specific columns. pubDate is the PIT anchor — align on pubDate not statDate or you leak
+  the report before it was filed.

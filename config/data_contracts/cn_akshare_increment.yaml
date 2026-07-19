@@ -1,0 +1,40 @@
+# The free East-money increment that thaws the frozen jqdata skeleton. See
+# src/quant/data/sources/akshare_cn_src.py + src/quant/data/cn_splice.py and
+# docs/reference/capabilities.md (CN akshare increment / cn_pead_neutral paper-track).
+id: cn.akshare.increment
+source: akshare
+stage: bars
+path: (live) ak.stock_zh_a_hist adjust=hfq  # no on-disk archive; forward-accumulated local store
+grain: code x date
+schema:
+  ts: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '2026-06-27'   # picks up strictly after the jqdata freeze (2026-06-26)
+  end: rolling
+cadence: daily
+freshness_sla_days: 5   # East-money publishes T+0 EOD; a 5d lag means the feed stalled
+adjustment: >-
+  hfq (后复权) back-adjusted total-return. DIFFERENT adjustment base from jqdata's pre_close
+  index, so cn_splice.splice_close rebases the increment by a scalar (jq[anchor]/ak[anchor]) at
+  the latest common date before appending — return-invariant, so the seam has no fabricated jump.
+timezone: UTC (via ts)
+pit: true
+legality:
+  min_rows: 1
+provenance: >-
+  AksharedCNSource.fetch_bars — ak.stock_zh_a_hist(symbol=<bare 6-digit>, adjust="hfq"). Code
+  mapping jqdata<->akshare in akshare_cn_src (60/68/9->XSHG, 00/30/2->XSHE). Spliced onto the
+  jqdata history by cn_splice; consumed by the cn_pead_neutral paper-track book on fornax.
+owner: cn-data
+notes: >-
+  GUIDANCE sibling (same source, event grain): AksharedCNSource.fetch_guidance ->
+  ak.stock_yjyg_em(date=<period>) normalized to fin_forecast schema (code/pub_date/end_date/type/
+  profit_min|max/profit_ratio_min|max/profit_last). pub_date (公告日期) is the PIT anchor — the
+  guidance-PEAD surprise is visible only from pub_date, NEVER from the fiscal end_date. Increment
+  is local-only / forward-accumulated on fornax; never committed. Cloud routines cannot reach
+  fornax jqdata, so the CN clock is extended on fornax (research/cn_papertrack_extend.py).

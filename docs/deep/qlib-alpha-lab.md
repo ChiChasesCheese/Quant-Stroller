@@ -38,7 +38,7 @@ qlib 带来三件我们缺的东西:声明式**因子表达式引擎**(`Ref($clo
 
 ## 第一轮 · US 74 只:波动率家族存活,却死在宽度上
 
-配方 `qlib_lab/configs/us_dev_sweep24.yaml`:committed 基线的 74 只美股单票(2010→2025,
+配方 `qlib_lab/configs/us_dev_sweep24.yaml`:基线篮子的 74 只美股单票(2010→2025,
 eval 2018+),动量/反转/波动/RSV/量价相关/K线形态 × 多窗口共 24 个表达式,label 是 5 日
 前瞻收益。
 

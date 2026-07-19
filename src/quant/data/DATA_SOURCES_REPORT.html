@@ -196,7 +196,7 @@ lists 6 表 18.4MB,今日已花 5,452 credits。</p>
 <li><strong>L2 才做清洗与掩码</strong>(<code>clean_panel</code>、PIT、幸存者),产物必须内容寻址
     (<code>build_artifact</code>),manifest 里写上游来源。</li>
 <li><strong>研究代码只读 L2(或经 <code>load_bars</code> 读 L1)</strong>,不许直接摸 L0——
-    <strong>由 <code>tests/test_layer_discipline.py</code> 在 CI 强制</strong>(AST 扫描 L0 路径标记 +
+    <strong>由 <code>tests/data/test_layer_discipline.py</code> 在 CI 强制</strong>(AST 扫描 L0 路径标记 +
     <code>quant.data.sources</code> 越层 import;历史遗留脚本进显式 legacy 名单,只许缩不许长——
     绕层的代价已经付过一次:CN row-pick bug 家族正是老脚本内联读 raw 的产物)。</li>
 <li><strong>修复只向前传播</strong>:发现坏数据 → 定位它属于哪层的责任 → 在那层修 → 重导下游;
@@ -206,20 +206,20 @@ lists 6 表 18.4MB,今日已花 5,452 credits。</p>
 <h3>策略级 e2e 防回归(golden-master + 不变量,2026-07-06 落地)</h3>
 <p>分层约定之上还有一道<strong>行为闸</strong>,回答"改了数据/清洗/管线,策略报表会不会悄悄变":</p>
 <ul>
-<li><strong>golden-master</strong>(<code>tests/test_strategy_golden_e2e.py</code>):冻结 fixture
+<li><strong>golden-master</strong>(<code>tests/integration/test_strategy_golden_e2e.py</code>):冻结 fixture
     (2018-25 AAPL/MSFT/SPY,committed、digest 钉死)上跑真实管线,沿
     <strong>bars → clean_panel → factor → VectorEngine</strong> 每层钉一个路标 digest——
     任何行为变化在<strong>第一个移动的层</strong>红灯,自动定位归属;"数据变了"(fixture digest)和
     "逻辑变了"(路标)是两个独立信号。<strong>regold 仪式</strong>:有意变更 → 同 PR 更新 GOLDEN
     并在 commit message 说明——绝不为了 CI 绿而放松 digest;文件自带
-    <code>python tests/test_strategy_golden_e2e.py</code> 重生成器。</li>
-<li><strong>误用不变量</strong>(<code>tests/test_data_misuse_invariants.py</code>):golden 钉"数字是什么",
+    <code>python tests/integration/test_strategy_golden_e2e.py</code> 重生成器。</li>
+<li><strong>误用不变量</strong>(<code>tests/integration/test_data_misuse_invariants.py</code>):golden 钉"数字是什么",
     不变量钉"数字凭什么可信"——①<strong>截断不变性</strong>(删掉未来,过去必须逐字节不变=前视探测器,
     <code>transform("max")</code> 类月末掩码前视单测漏得掉、这里漏不掉);②<strong>价格尺度不变性</strong>
     (常数缩放=另一套复权基准,收益型逻辑必须无感,动了=在读价格水平=MO 类错误);
     ③<strong>store 归一</strong>(乱序/重叠页写入读回必须同 bars)。</li>
 <li><strong>换 store / 换 source 等价</strong>:同一 bars 经 CSV/DuckDB 后策略报表 digest 必须一致;
-    且 <strong>EODHD vs Yahoo 真实换源等价已落地</strong>(<code>tests/test_source_swap_equivalence.py</code>,
+    且 <strong>EODHD vs Yahoo 真实换源等价已落地</strong>(<code>tests/data/test_source_swap_equivalence.py</code>,
     录制的真实 /api/eod 报文 vs 冻结 Yahoo fixture,同窗口同策略——实测 SPY/AAPL 2024-25 两源逐位一致,
     容差只留浮点噪声;红了=厂商对历史有分歧,先跑 <code>cross_source_reconcile</code> 查明,禁止放宽容差)。
     L1 adapter:<code>EODHDEODSource</code>(<code>data/sources/eodhd_eod_src.py</code>,daily,含退市票,

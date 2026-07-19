@@ -40,16 +40,17 @@
 
 ## 我们实测的结果
 
-**结论:✅ 项目唯一一个穿过全部四道闸门的策略 —— 但在显著性边界上,需 forward 确认。**
+**结论(现行):❌ REJECT / 证伪。** 旧 Yahoo 短窗上的 borderline PASS **不复现**;Fed H.10 长样本(1975→,OOS 2000-2026)毛夏普 ~0.07–0.12。参数扫描(`fx_value_sweep`,lookback × holding 九格)亦**全部 REJECT**(Sharpe 0.39–0.61,无隐藏甜点)。详见页首 2026-06-29 更新。
 
-全历史(2003-2025,G10 9 个货币)穿过 `run_experiment`:
-- **OOS Sharpe 0.61**、Sortino 1.41、**MaxDD 仅 -17%**、胜率 64%、profit factor 1.74、**COVID-2020 Sharpe +2.34**。
-- `data_quality` / `truncation_invariance`(因果)/ `crowding` 全 OK。
-- **Deflated Sharpe**:n_trials=2(诚实计数:G10 FX 上我们只试了 momentum + value 两个因子)→ P=0.98 **PASS**;n_trials=3(保守)→ P=0.94 REJECT。**正好在 0.95 边界上。**
+### 历史记录(为何曾被当成 lead)
 
-**怎么诚实看待**:这是整个项目最接近真 edge 的发现,市场中性、最少被套利、危机里还赚钱。但它**marginal** —— 在 G10 FX 上再多试一个因子,n_trials 升高,DSR 就会把它推回 REJECT。**所以纪律说:停在这里,别再挖更多 FX 因子去凑一个"干净 PASS"(那正是多重检验自欺);要信它,得做真正的 forward 样本外确认(时间推移的新数据),不是再挖。**
+旧构造(Yahoo 2003-2025,G10 9 货币)曾穿过 `run_experiment`:
+- OOS Sharpe 0.61、Sortino 1.41、MaxDD −17%、胜率 64%、COVID-2020 Sharpe +2.34
+- DSR:n_trials=2 → P=0.98 PASS;n_trials=3 → P=0.94 REJECT(卡在 0.95 边界)
+
+**教训**:短窗 + 有利 subsample 可以造出"唯一 lead";换权威长面板立刻打回原形。单因子靠不住——组合纪律见 [多资产 book](multi-asset-book.md);多重检验见 [为什么回测会撒谎](../concepts/why-backtests-lie.md)。
 
 ## 延伸
 
-- 下一步(需新数据):**FX carry**(做多高息、做空低息货币,另一个发达 FX 因子,需利率/远期数据)、更干净的 value anchor(实际有效汇率/PPP)。
-- 对比:[为什么回测会撒谎 · 多重检验](../concepts/why-backtests-lie.md)(为什么"再多试一个就翻回"是对的)、[alpha 从哪来](../deep/where-alpha-comes-from.md)(为什么 edge 活在更不拥挤/更难交易的地方)。
+- FX carry 已在本仓库试过并 REJECT(见 [研究总账](../research-log.md)/scoreboard),不是"待做 P0"。
+- 对比:[alpha 从哪来](../deep/where-alpha-comes-from.md) · [策略总纲](../playbook.md)。

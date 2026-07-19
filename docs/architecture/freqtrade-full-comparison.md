@@ -22,7 +22,7 @@
 | §7 Pairlist 可组合管线 | ✅ **已实现** | `data/universe_pipeline.py`(`UniverseFilter` Protocol + Membership/Price/Age/Liquidity/TopN/Volatility filters + `build_universe`;底层 ADV 在 `data/liquidity.py`) |
 | §8 Protections("触发后锁定"状态机) | ✅ **已实现** | `execution/protections.py`(CooldownPeriod / MaxDrawdown / StoplossGuard) |
 | §11 FreqAI / `Model` 缝(ML 沉淀) | ✅ 部分 | `model/combine.py`(IC 加权 / rolling ridge,OOS 因果) |
-| §12 Edge / PortfolioConstructor(按期望值定仓) | ✅ 部分 | `portfolio/construction.py` + `sizing.py` + `sleeves.py` |
+| §12 Edge / PortfolioConstructor(按期望值定仓) | ✅ | `portfolio/construction.py`(含 `expectancy_weight`)+ `sizing.py` + `sleeves.py` |
 | §13 持久化 & Wallets(实盘记账) | ✅ Wallets 已实现 | `execution/wallets.py`(资金/按比例定仓);交易库仍按"实盘才需要"留 B 档 |
 | §14 RPC / 通知 | ✅ 通知已实现 | `notify.py`(NotificationManager + sinks,freqtrade rpc/webhook 类比) |
 
@@ -50,7 +50,7 @@ flowchart LR
     end
     subgraph US["我们(横截面研究为重心)"]
         direction TB
-        RE["run_experiment 闸门"] --> OOS["_oos_returns 向量化回测"]
+        RE["run_experiment 闸门"] --> OOS["VectorEngine.oos_returns 向量化回测"]
         RE --> GATE["truncation/DSR/quality/crowding"]
         RE --> LED["ledger 跨运行记忆"]
         DATA["DataSource/BarStore/PIT 基本面/PIT universe"] --> RE
@@ -80,7 +80,7 @@ flowchart LR
 | **Wallets** | `wallets.py` | 跟踪可用资金、按比例定仓、dry 余额 | 无(回测里资金是隐式 1.0 归一) | 实盘前必补 | §13 |
 | **RPC 层** | `rpc/*`(telegram/api_server/webhook) | Telegram 指挥、REST API、FreqUI、webhook 通知 | Web 控制台(React+FastAPI,主界面)/ `app/dashboard.py`(Streamlit,legacy)——均只读看板 | 我们只读不可控、无推送 | §14 —— 给 scheduler 加通知;只读差异化保留 |
 | **DataProvider** | `data/dataprovider.py` | 策略内取"别的对子/别的周期"数据(informative pairs) | `load_bars` cache-first + bundle 多面板 | 我们 bundle 天生多面板;缺"策略内随取" | §15 |
-| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Web 控制台 K 线页(lightweight-charts)+ Streamlit 看板(legacy) | 形态不同,不缺 | §16 |
+| **绘图** | `plot/*`(`plot-dataframe`) | 出 K 线+信号+指标的 HTML 图 | Web 控制台 K 线页(klinecharts)+ Streamlit 看板(legacy) | 形态不同,不缺 | §16 |
 
 ---
 
@@ -250,9 +250,9 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 
 **我们**:**没有直接对应**——`signal_fn` 直接吐权重,把"买谁"和"买多少"揉在一起([候选 5 已点名](advanced.md))。我们也还没有逐笔胜率/期望值(那要先做 [borrowing 提案 ①](borrowing-from-freqtrade.md) 的 `trades_from_weights`)。
 
-**建议(A,有依赖链)**:Edge 的思想 = **信号→仓位**之间该有一层。这正是 [advanced 候选 5 `PortfolioConstructor` 缝](advanced.md):`signal(强度) → PortfolioConstructor(强度→权重) → 引擎`,把 vol-target/换手带/(以及 Edge 式期望值加权)做成可换构造器。
-- **依赖链**:要做 Edge 式期望值定仓,得先有逐笔统计(`trades_from_weights`)→ 所以顺序是 [borrowing ①](borrowing-from-freqtrade.md) → `PortfolioConstructor`。
-- **诚实标注**:候选 5 现在是 [Speculative(假想缝)](advanced.md),因为目前只有"权重"一种形态;Edge 给了它**第二个真实动机**(期望值加权 ≠ 等权 ≠ vol-target),凑够"≥2 个真适配器"就该开。**freqtrade 的 Edge 把这条缝从'假想'推向'真缝'。**
+**✅ 已落地(A,依赖链已闭合)**:Edge 的思想 = **信号→仓位**之间该有一层,这正是 [advanced 候选 5 `PortfolioConstructor` 缝](advanced.md):`signal(强度) → PortfolioConstructor(强度→权重) → 引擎`。依赖链是 [borrowing ①](borrowing-from-freqtrade.md)(`trades_from_weights`,已落地)→ Edge 式适配器(已落地)。
+
+`portfolio/construction.expectancy_weight(weights, returns, *, window, min_trades, floor, cap)`:对每只标的,只用**它自己**、且**严格早于当前日期**收盘的逐笔交易(在 `trades_from_weights` 派生的清单里按 `exit_date < t` 因果截断)算一个 freqtrade Edge 公式的分数(`risk_reward_ratio * win_rate - (1 - win_rate)`),裁到 `[0, 1]` 后线性映射进 `[floor, cap]` 当缩放系数——**只改幅度、不改方向**(符号已经由原始信号决定)。收盘交易数不够 `min_trades` 的标的缩到 `floor`(freqtrade 的 Edge 模块同样会拒绝给交易不够的对子定仓)。测试 `tests/portfolio/test_construction.py`(因果截断不变性 + 正/负 edge 两端行为)。**候选 5 从 Speculative 转正**:Edge 给了它期望值加权这个"权重"以外的第二种真实形态。
 
 ---
 
@@ -297,7 +297,7 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 **freqtrade**:`plot-dataframe`/`plot-profit` 出**单标的 K 线 + 信号点 + 指标**的 plotly HTML;实盘画累计利润。
 
 **我们**:研究侧更关心横截面 IC/分层收益/换手,而非单标的 K 线打点——但 Web 控制台的数据工作台
-现在确有一个单标的 **K 线页**(lightweight-charts v5,K 线+成交量,PR #137),Streamlit 看板(legacy)
+现在确有一个单标的 **K 线页**(klinecharts v10,K 线+成交量+技术指标,PR #137),Streamlit 看板(legacy)
 交互看权益/指标。
 
 **建议(小,A)**:若要快速看"某次实验的权益曲线 + 逐笔标记",在 K 线页基础上叠一层
@@ -322,7 +322,7 @@ freqtrade 那套单标的绘图 CLI。
 | A4 | ✅ | **接上 `registry`**:加新源=注册一行 | `default_source_for` 走注册表([候选 4](advanced.md)) |
 | A5 | ✅ | **`Model` 缝**:IC 加权/ridge 做成适配器,预测仍过闸门 | `model/combine.py`(§11) |
 | A6 | ✅ | **出站通知**:实验/flow/audit 结果推 webhook | `notify.py`(NotificationManager + WebhookSink,§14) |
-| A7 | ⏳ | **ledger 多记交易质量列**(`trade_stats` 已算,只差写进 ledger row) | [borrowing ③](borrowing-from-freqtrade.md)(半落地) |
+| A7 | ✅ | **ledger 多记交易质量列**(`trade_stats` 已写进 ledger row,`trade_` 前缀,schema-tolerant)—— 捎带把同一套指标接到 `NautilusEngine` 真实成交上(`BacktestResult.trades`),两个引擎读同一个 `trade_stats()` | [borrowing ③](borrowing-from-freqtrade.md) |
 
 ### 档 B —— 走向实盘才需要(现在不是研究痛点)
 
@@ -332,7 +332,7 @@ freqtrade 那套单标的绘图 CLI。
 | B2 | **`Protection` 状态机**:冷却/止损守卫/最大回撤锁仓 | Protections | §8 |
 | B3 | **`Wallets` + 成交持久化**:可用资金、定仓、Trade/Order 表(断电恢复) | Wallets/Persistence | §13 |
 | B4 | **`CCXTBroker` 精度/最小下单量/限频** | Exchange | §6 |
-| B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`);仅剩 **Edge 式期望值定仓**这一适配器待补 | Edge | [候选 5](advanced.md) |
+| B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`),**Edge 式期望值定仓**适配器已补(`construction.expectancy_weight`:按每只标的自己的历史 win_rate/risk_reward 因果地缩放原始信号权重的幅度,不碰方向;`tests/portfolio/test_construction.py`) | Edge | [候选 5](advanced.md) ✅ |
 
 ### 档 C —— 刻意不学(照搬会污染差异化)
 
@@ -344,19 +344,19 @@ freqtrade 那套单标的绘图 CLI。
 
 ### 落地顺序(现状)
 
-档 A 的结构性缝**已全部接上**(下图实线 = 已落地),只剩 A7 的"ledger 多记列"这半步:
+档 A 的结构性缝**已全部接上**,A7 也已闭合(下图全实线):
 
 ```mermaid
 flowchart LR
     A4["A4 registry ✅"] --> A1["A1 trades_from_weights ✅"]
-    A1 --> A7["A7 ledger 多记列 ⏳"]
-    A1 --> B5["B5 PortfolioConstructor 缝 ✅<br/>(Edge 期望值定仓待补)"]
+    A1 --> A7["A7 ledger 多记列 ✅<br/>(+ NautilusEngine 真实成交同款指标)"]
+    A1 --> B5["B5 PortfolioConstructor 缝 ✅<br/>(Edge 期望值定仓 ✅)"]
     A3["A3 深 Feature ✅"] --> A5["A5 Model 缝 ✅"]
     A2["A2 UniverseFilter 管线 ✅"]
     A6["A6 出站通知 ✅"]
 ```
 
-**一句话**:freqtrade 那批"好结构"该借的都借了——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)、出站通知(A6)、PortfolioConstructor(B5 缝)全已落地,且装上了我们独有的料(PIT/去幸存者/因果内建/闸门把关)。剩下的是 A7(ledger 列)+ 档 B 的实盘细节(§6 交易所精度、B2/B3 实盘 protections/wallets 的更实盘化打磨),等真要实盘再开。
+**一句话**:freqtrade 那批"好结构"该借的都借了——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)、出站通知(A6)、PortfolioConstructor(B5 缝,含 Edge 式期望值定仓)、ledger 交易质量列(A7,VectorEngine 权重段 + NautilusEngine 真实成交同款 `trade_stats`)全已落地,且装上了我们独有的料(PIT/去幸存者/因果内建/闸门把关)。**档 A 清单至此全部收口。** 剩下的是档 B 的实盘细节(§6 交易所精度、B2/B3 实盘 protections/wallets 的更实盘化打磨)——这些是"走向实盘"才痛的缺口,不是研究主战场的缺口,等真要实盘再开(见 §0/§2 的"两种灵魂"论证)。
 
 ---
 

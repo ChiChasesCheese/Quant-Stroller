@@ -1,0 +1,24 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: global.equity
+source: crossasset
+stage: raw
+path: stock_data/{country}/{field}.npz
+grain: ticker x date (per country)
+schema:
+  date: datetime
+  close: float
+coverage:
+  start: '2004-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 30
+adjustment: adjusted
+timezone: naive (exchange date)
+pit: true
+legality:
+  min_rows: 500
+provenance: fornax stock_data npz, 11 countries (au/ca/ch/de/fr/hk/hu/kr/nl/uk/za); loader global_equity_panel(country)
+owner: xa-data
+notes: 11 non-US markets. momentum spanned in 7/11 (global beta). us/ also present but us.eod is the canonical
+  US source.

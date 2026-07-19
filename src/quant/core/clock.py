@@ -12,6 +12,82 @@ import pandas as pd
 _TF_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60}
 
 
+def to_utc(value: datetime | str | pd.Timestamp) -> pd.Timestamp:
+    """UTC-normalized Timestamp from str / naive / aware input (naive means UTC).
+
+    The window-filter seam every data source shares: bar/store timestamps are
+    tz-aware UTC, while research scripts routinely pass naive datetimes or plain
+    ``"YYYY-MM-DD"`` strings — comparing the two raises TypeError. Normalize once here.
+    """
+    ts = pd.Timestamp(value)
+    return ts.tz_localize(UTC) if ts.tzinfo is None else ts.tz_convert(UTC)
+
+
+def require_tz_aware(value: datetime | pd.Timestamp, *, context: str) -> None:
+    """Reject a tz-naive datetime with an explanatory TypeError.
+
+    The intraday counterpart of :func:`to_utc` (contract enforcement, qs-eeg):
+    at daily grain a naive datetime unambiguously means a UTC calendar date, so
+    ``to_utc`` normalizes it; at minute grain a naive timestamp is genuinely
+    ambiguous (13:30 in *which* market?), so intraday entry points refuse it
+    instead of guessing.
+    """
+    if value.tzinfo is None:
+        raise TypeError(
+            f"{context}: got tz-naive datetime {value!r} — minute-grain naive timestamps are "
+            "ambiguous, so intraday entry points require an explicit timezone. Pass a tz-aware "
+            "datetime, e.g. datetime(..., tzinfo=UTC) or pd.Timestamp(..., tz='UTC')."
+        )
+
+
+def _naive_series_error(context: str) -> TypeError:
+    return TypeError(
+        f"{context}: tz-naive dates — the contract is tz-aware UTC. Produce dates with "
+        "pd.to_datetime(..., utc=True) at the source instead of relying on silent "
+        "localization at the store."
+    )
+
+
+def _scalar_naive(value: object) -> bool:
+    try:
+        ts = pd.Timestamp(value)
+    except (TypeError, ValueError):
+        return False
+    return ts.tzinfo is None
+
+
+def require_series_tz_aware(values: pd.Series, *, context: str) -> pd.Series:
+    """Parse a date/timestamp column, refusing tz-naive values; return it as tz-aware UTC.
+
+    The column-level (write-end) counterpart of :func:`require_tz_aware`: stores whose
+    on-disk contract is tz-aware UTC call this before persisting, so a producer that
+    dropped its timezone fails loud instead of being silently localized. Any all-aware
+    representation is accepted and normalized — a tz-aware dtype, uniform ISO offsets,
+    or mixed offsets (e.g. DST-spanning exchange-local stamps, which pandas 2.x parses
+    to an object column unless ``utc=True``).
+    """
+    if isinstance(values.dtype, pd.DatetimeTZDtype):
+        return values.dt.tz_convert("UTC")
+    if values.dtype.kind == "M":  # datetime64 without tz — naive
+        raise _naive_series_error(context)
+    try:
+        parsed = pd.to_datetime(values)
+    except (TypeError, ValueError):
+        # pandas refuses mixed tz offsets unless utc=True. Offsets present ⇒ aware input,
+        # but a naive value hiding in the mix must still fail loud, not get localized.
+        if any(_scalar_naive(v) for v in values.dropna()):
+            raise _naive_series_error(context) from None
+        return pd.to_datetime(values, utc=True)
+    if isinstance(parsed.dtype, pd.DatetimeTZDtype):
+        return parsed.dt.tz_convert("UTC")
+    if parsed.dtype.kind == "M":
+        raise _naive_series_error(context)
+    # object result (pandas 2.x mixed-offset path): every element must carry a tz
+    if any(getattr(v, "tzinfo", None) is None for v in parsed.dropna()):
+        raise _naive_series_error(context)
+    return pd.to_datetime(values, utc=True)
+
+
 @lru_cache(maxsize=8)
 def _xcal(code: str):  # type: ignore[no-untyped-def]
     import exchange_calendars as xc  # lazy import

@@ -1,0 +1,61 @@
+from datetime import UTC, date, datetime
+
+from quant.core.clock import daily_periods_per_year, is_24x7, is_session, sessions_in_range
+
+
+def test_is_24x7() -> None:
+    assert is_24x7("24x7")
+    assert is_24x7("24/7")
+    assert is_24x7("crypto")
+    assert not is_24x7("XNYS")
+
+
+def test_crypto_always_session() -> None:
+    assert is_session("24x7", datetime(2024, 1, 1, 3, 0, tzinfo=UTC))
+
+
+def test_sessions_in_range_crypto_contiguous() -> None:
+    days = sessions_in_range("24x7", date(2024, 1, 1), date(2024, 1, 5))
+    assert days == [
+        date(2024, 1, 1),
+        date(2024, 1, 2),
+        date(2024, 1, 3),
+        date(2024, 1, 4),
+        date(2024, 1, 5),
+    ]
+
+
+def test_sessions_in_range_nyse_skips_weekends() -> None:
+    # 2024-01-06 is Saturday, 2024-01-07 is Sunday — should be excluded
+    days = sessions_in_range("XNYS", date(2024, 1, 5), date(2024, 1, 8))
+    assert date(2024, 1, 6) not in days
+    assert date(2024, 1, 7) not in days
+    assert date(2024, 1, 5) in days  # Friday
+    assert date(2024, 1, 8) in days  # Monday
+
+
+def test_daily_periods_per_year() -> None:
+    assert daily_periods_per_year("24x7") == 365  # crypto: every calendar day
+    assert daily_periods_per_year("24x5") == 252  # FX: weekday-continuous
+    assert daily_periods_per_year("XNYS") == 252  # NYSE 2024 had 252 sessions
+    assert 235 <= daily_periods_per_year("XSHG") <= 250  # Shanghai ~243 (lunar holidays)
+    assert daily_periods_per_year("not-a-real-calendar") == 252  # unknown -> safe fallback
+
+
+def test_to_utc_accepts_str_naive_and_aware() -> None:
+    """to_utc:字符串/naive/aware 三形态归一到同一 UTC 时刻(naive 视为 UTC)。
+
+    这是所有 source 窗口过滤的共享 seam——bars/store 的 ts 是 tz-aware UTC,研究
+    脚本惯传 naive datetime 或 "YYYY-MM-DD" 字符串,不归一直接比较会 TypeError。
+    """
+    from datetime import UTC, datetime
+
+    import pandas as pd
+
+    from quant.core.clock import to_utc
+
+    expect = pd.Timestamp("2024-01-03", tz="UTC")
+    assert to_utc("2024-01-03") == expect
+    assert to_utc(datetime(2024, 1, 3)) == expect
+    assert to_utc(datetime(2024, 1, 3, tzinfo=UTC)) == expect
+    assert str(to_utc(pd.Timestamp("2024-01-03"))) == str(expect)

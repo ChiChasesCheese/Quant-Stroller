@@ -1,0 +1,11 @@
+{
+  "idea_id": "7117594ed854",
+  "decision": "reject",
+  "rationale": "与已 accept 的 25fd5589daf9 方向重叠——同一协方差清洗簇",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

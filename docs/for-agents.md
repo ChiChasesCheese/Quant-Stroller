@@ -4,7 +4,7 @@
 
 ## 你的铁律(违反 = 工作作废)
 
-1. **取数走 `load_bars`,绝不裸抓**。缓存优先,只补缺口。基线数据已在 `market_data/`,你从 main 继承。
+1. **取数走 `load_bars`,绝不裸抓**。缓存优先,只补缺口。bars 基线住 gitignored `.baseline_cache/`(EODHD 唯一源,`quant.data.provision` 供给,篮子定义在 `config/baseline_universe.yaml`);macro/reference 仍从 main 继承(`market_data/`)。
 2. **横截面股票策略必须用 PIT 成分股**(`sp500_close_panel`),绝不用今天的名单跑历史 —— 否则幸存者偏差判废。
 3. **回测前先过数据审计**(`audit_bars` / `audit_universe`),FAIL 级数据判不可用,PR 里贴 JSON 收据。
 4. **严谨实验穿 `run_experiment`**,别自己写一次性 harness 各自 winsorize —— 那是碰运气。框架的闸门是机制,不靠自觉。
@@ -13,13 +13,13 @@
 ## 标准工作流
 
 ```
-1. 读 routine.md / CLAUDE.md / research/BACKLOG.md(跨轮记忆,避免重复劳动)
-2. 选题(BACKLOG 顶项,或 scout 找新方向)
+1. 读 routine.md / CLAUDE.md;bd ready --json(开放票,避免重复劳动)
+2. 选题(bd ready 顶项,或 scout → triage → ticket)
 3. 取数:load_bars(缓存优先) / sp500_close_panel(去偏差)
 4. 写信号函数(严格因果)
 5. run_experiment(...) → 自动跑四道闸门 → verdict
 6. 达标 → 开 PR + 写 research note;不达标 → research/rejected/ + 不开 PR
-7. 回写 BACKLOG;结果进 ledger
+7. bd close + 刷新 tickets.jsonl;结果进 ledger
 8. **写一篇高密度思路讲解**(见下,硬性交付)
 ```
 
@@ -27,13 +27,13 @@
 
 ![fornax-remote-loop](diagrams/fornax-remote-loop.drawio)
 
-## 硬性交付:每个思路一篇高密度讲解
+## 硬性交付:每个思路一篇高密度讲解(CI 强制,不是自觉)
 
-只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板:
+只要你用了一个新思路(**无论 PASS 还是 REJECT**),就必须在 `docs/ideas/<思路名>.md` 写一篇面向**完全不懂金融的人**的讲解,套 [`docs/ideas/_template.md`](ideas/_template.md) 模板。**这条自 2026-07-11 起由机器闸执法**:新 ledger family 不在 `config/docsgov.json` 的 `ideas.pages` 里登记(页面 + nav + index 三件套)→ `uv run python -m quant.docsgov all` **CI 直接红**。同一道闸还会验证你在文档里写的每个反引号引用(文件路径 / `quant.` 模块路径 / CLI 子命令)真实存在——别引用不存在的东西。
 
 > 这是什么(一句话)→ 背后的知识点(从零讲、配生活类比、术语点[术语表](reference/glossary.md))→ 为什么可能有效 / 谁在另一边亏 → 怎么变成信号 → 有什么坑 → **我们实测的结果**(链 research note + ledger,诚实写结论)。
 
-然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行。**被拒的思路同样要写** —— 范例见 [Betting Against Beta](ideas/betting-against-beta.md)(它被拒了,但讲清"为什么不行"同样有价值)。目的:文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
+然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行,并在 `config/docsgov.json` 的 `ideas.pages` 登记 family → 页面映射。**被拒的思路同样要写** —— 范例见 [Betting Against Beta](ideas/betting-against-beta.md)(它被拒了,但讲清"为什么不行"同样有价值)。目的:文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
 
 ## 四道闸门 = 你的验收标准
 
@@ -48,13 +48,22 @@
 
 - **`pct_change` 默认前向填充 NaN** → 在掩码面板上跨退市缺口造假收益。永远 `fill_method=None`。
 - **腐坏 tick 制造假 alpha**:一个未复权拆股的 7213× tick 曾凭空造出 +0.67 Sharpe。用框架的 artifact 清洗,别信原始价。
-- **worktree + editable install 的数据泄漏**:本地并行 agent 用 `CsvBarStore()` 默认路径会写进主仓库。生产 cloud 沙箱独立则无此问题。大批量取数用默认 `DuckDBStore`(gitignored),别灌 git。
+- **~~worktree + editable install 的数据泄漏~~(2026-07-11 起不再成立)**:`CsvBarStore()` 默认路径已改为 gitignored 基线缓存(`quant.data.provision`),写数据不会进 git。大批量取数仍建议默认 `DuckDBStore`。
 - **绿灯门**:收工前 `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src`。**整个仓库现在 mypy-strict 0 错 + ruff 0 错**(已硬化),你的改动必须保持它 0 —— 别引入新错误。
 
 ## 跨轮记忆在哪
 
-- `research/BACKLOG.md` —— 散文式:done / rejected / todo,选题前必读避免重复。
+- `bd ready` / `research/backlog/tickets.jsonl` —— 开放票(唯一 SoT / 文档站快照)。
+- `docs/research-log.md` + `docs/ideas/` —— 战役结论与思路讲解。
 - `research/ledger/*.parquet` —— 结构化:每次实验的可查询记录(verdict / sharpe / 各闸门)。
+- ~~`research/BACKLOG.md` / `backlog/*.md`~~ —— 已退役并 gitignore,勿再写。
+
+## PR 开出之后:读 Cloud Reviewer
+
+开 draft PR 后跑 `uv run quant review-sync --pr <N> --json` 拉评审,再跑
+`uv run quant review-merge-gate --pr <N>`——**本仓 CI 绿即可 squash-merge**;Bugbot
+额度用尽/没跑/NEUTRAL **绝不**挡合并。有真实 findings 时尽量清 inbox(best-effort)。
+详见 [Cloud Review 闭环](guides/cloud-review-loop.md) / `/consume-review`。
 
 ## 已知现状(2026-06)
 

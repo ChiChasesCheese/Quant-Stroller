@@ -1,0 +1,258 @@
+"""fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成
+干净、对齐、可喂 pipeline 的 (dates x names) 面板。
+
+覆盖:中国期货(continuous + 期限carry + 持仓龙虎)· 中国期权(ATM IV via BS 反推)·
+商品现货 · 全球股票(12 国 npz)· FX · 加密。A股/美股已有 cn_panel / quant.data.raw,不在此。
+
+每个 loader 返回 dict[str, DataFrame],至少含 close;能有的加 volume/oi/carry/iv。
+只读 ``$FORNAX_DATASET``(默认 ``~/dataset``,vendor 只读),不写——**fornax-gated**:本机无数据时
+loader 抛 FileNotFoundError,只在 fornax(或挂了 ``~/dataset`` 的机器)上跑。A股/美股已有
+``cn_panel`` / ``quant.data.raw``,不在此。跑法::
+
+    scripts/fornax 'uv run python -m quant.data.crossasset'   # 六资产自检
+"""
+
+from __future__ import annotations
+
+import glob
+import os
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+DS = os.path.expanduser(os.environ.get("FORNAX_DATASET", "~/dataset"))
+
+__all__ = [
+    "cn_futures_continuous",
+    "cn_futures_panel",
+    "cn_options_iv_panel",
+    "commodities_panel",
+    "crypto_panel",
+    "fx_panel",
+    "global_equity_panel",
+]
+
+
+def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
+    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。"""
+    arr = np.load(path, allow_pickle=True)["data"]
+    names = [x.strip() for x in Path(pairs_file).read_text().splitlines() if x.strip()]
+    ts = np.load(ts_file, allow_pickle=True)
+    dates = (
+        pd.to_datetime(ts, unit="s", utc=True)
+        if np.issubdtype(ts.dtype, np.number)
+        else pd.to_datetime(ts, utc=True)
+    )
+    # 方向自适应:哪个维度 == len(dates) 就当行
+    if arr.shape[0] == len(dates):
+        df = pd.DataFrame(arr, index=dates, columns=names[: arr.shape[1]])
+    else:
+        df = pd.DataFrame(arr.T, index=dates, columns=names[: arr.shape[0]])
+    return df.sort_index().where(lambda x: x > 0)
+
+
+# ---------------- 中国期货 ----------------
+def _truncate_at_discontinuity(panel: pd.DataFrame, *, max_abs_return: float = 1.0) -> pd.DataFrame:
+    """报价改制清洗:单日 |ret|>max_abs_return 的断点前历史置 NaN(只留最后断点后的段)。
+
+    连续合约里 >100% 的单日跳变不是行情,是**计价单位改制**(真实案例:FB 纤维板
+    2019-12-03,96.5 → 1412.58,大商所改交易单位)——改制前后是两条不同计价序列,
+    直接 pct_change 会产出一根不可能收益、喂坏 data_quality 闸。原则:带单位断点的
+    "连续"序列 = 两条序列,只有当前计价制度的段可用。"""
+    rets = panel.pct_change(fill_method=None)
+    out = panel.copy()
+    for col in panel.columns:
+        bad = rets.index[rets[col].abs() > max_abs_return]
+        if len(bad):
+            out.loc[out.index < bad[-1], col] = float("nan")
+    return out
+
+
+def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
+    """单一连续合约的 close(tz-aware UTC),从合约起点(或 ``since``)起,内含 roll+基差/贴水。
+
+    数据层拥有 L0 访问(``~/dataset/cn_futures/continuous/<code>.parquet``,vendor 只读);研究/
+    对冲代码调本函数而非直接开 vendor 文件(layer discipline)。``code`` = 主力连续代码,如
+    ``IF8888.CCFX``(沪深300,2010-04 起)/ ``IC8888.CCFX``(中证500)/ ``IM8888.CCFX``(中证1000)。
+    单位改制断点前的历史置 NaN(见 :func:`_truncate_at_discontinuity`)。本机无数据抛
+    ``FileNotFoundError``(fornax-gated)。"""
+    fp = f"{DS}/cn_futures/continuous/{code}.parquet"
+    if not os.path.exists(fp):
+        raise FileNotFoundError(f"continuous futures not found (fornax-only): {fp}")
+    s = pd.read_parquet(fp, columns=["date", "close"]).set_index("date")["close"]
+    s = s[s > 0]
+    idx = pd.to_datetime(s.index)
+    s.index = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
+    s = s.sort_index()
+    if since is not None:
+        s = s.loc[s.index >= pd.Timestamp(since, tz="UTC")]
+    cleaned = _truncate_at_discontinuity(s.to_frame(code))[code]
+    return cleaned.rename(code)
+
+
+def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
+    """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。"""
+    root = f"{DS}/cn_futures/continuous"
+    fronts, vols, ois, idxs = {}, {}, {}, {}
+    for f in sorted(glob.glob(f"{root}/*8888*.parquet")):
+        prod = os.path.basename(f).split("8888")[0]
+        d = pd.read_parquet(f, columns=["date", "close", "volume", "open_interest"])
+        d["date"] = pd.to_datetime(d["date"], utc=True)
+        d = d.set_index("date")
+        if d["close"].notna().sum() > min_hist and d["volume"].tail(250).mean() > 1000:
+            fronts[prod], vols[prod], ois[prod] = d["close"], d["volume"], d["open_interest"]
+    for f in sorted(glob.glob(f"{root}/*9999*.parquet")):
+        prod = os.path.basename(f).split("9999")[0]
+        if prod in fronts:
+            d = pd.read_parquet(f, columns=["date", "close"])
+            d["date"] = pd.to_datetime(d["date"], utc=True)
+            idxs[prod] = d.set_index("date")["close"]
+    close = pd.DataFrame(fronts).sort_index()
+    close = close.loc[close.index >= since].dropna(thresh=int(0.3 * len(close)), axis=1)
+    close = _truncate_at_discontinuity(close)
+
+    def g(src: dict[str, pd.Series]) -> pd.DataFrame:
+        return pd.DataFrame(src).reindex(index=close.index, columns=close.columns)
+
+    idxp = g(idxs)
+    valid = close.notna()
+    return {
+        "close": close,
+        "volume": g(vols).where(valid),
+        "open_interest": g(ois).where(valid),
+        # contango>0(指数/远端均价高于主力);经典 carry 溢价 = 做多负值(backwardation)
+        "carry": ((idxp - close) / close).where(valid),
+    }
+
+
+# ---------------- 中国期权(ATM IV via BS 反推) ----------------
+def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str, pd.DataFrame]:
+    """按标的的 ATM 隐含波动率(快速版):只取最近 recent_days、每个 (date,标的) 最 ATM 的一张合约,
+    用向量化 Newton(4 步)从收盘价反推 BS IV,聚成 (date x 标的)。逐合约 brentq 太慢,弃用。"""
+    from scipy.stats import norm
+
+    daily = pd.concat(
+        [
+            pd.read_parquet(f, columns=["code", "date", "close", "exchange_code"])
+            for f in sorted(glob.glob(f"{DS}/cn_options/daily/*.parquet"))
+        ],
+        ignore_index=True,
+    )
+    greeks = pd.concat(
+        [
+            pd.read_parquet(f, columns=["code", "date", "delta"])
+            for f in sorted(glob.glob(f"{DS}/cn_options/greeks/*.parquet"))
+        ],
+        ignore_index=True,
+    )
+    info = pd.read_parquet(f"{DS}/cn_options/contract_info.parquet")
+    cols = set(info.columns)
+    kcol = next((c for c in ("strike_price", "exercise_price", "strike") if c in cols), None)
+    tcol = next((c for c in ("expire_date", "last_trade_date", "maturity_date") if c in cols), None)
+    if not (kcol and tcol):
+        return {"iv": pd.DataFrame()}
+    m = daily.merge(greeks, on=["code", "date"], how="inner").merge(
+        info[["code", kcol, tcol]], on="code", how="inner"
+    )
+    m["date"] = pd.to_datetime(m["date"], utc=True)
+    m[tcol] = pd.to_datetime(m[tcol], utc=True)
+    m = m[m["date"] >= m["date"].max() - pd.Timedelta(days=recent_days)]
+    m["T"] = (m[tcol] - m["date"]).dt.days / 365.0
+    m = m[(m["T"] > 0.02) & (m["close"] > 0) & m["delta"].notna()]
+    # 每个 (date, 标的) 取最 ATM 一张(|delta-0.5| 最小)
+    m["atm"] = (m["delta"].abs() - 0.5).abs()
+    m = m.sort_values("atm").groupby(["date", "exchange_code"], as_index=False).first()
+    # 向量化 Newton 反推 IV(S≈K 的 ATM 近似)
+    S = m[kcol].to_numpy(float)  # noqa: N806  Black-Scholes 记号
+    K = S  # noqa: N806
+    T = m["T"].to_numpy(float)  # noqa: N806
+    C = m["close"].to_numpy(float)  # noqa: N806
+    sig = np.full(len(m), 0.3)
+    for _ in range(6):
+        d1 = (np.log(S / K) + (r + sig**2 / 2) * T) / (sig * np.sqrt(T))
+        d2 = d1 - sig * np.sqrt(T)
+        price = S * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+        vega = S * norm.pdf(d1) * np.sqrt(T)
+        sig = np.clip(sig - (price - C) / np.where(vega > 1e-8, vega, 1e-8), 1e-3, 5.0)
+    m["iv"] = sig
+    iv = m.pivot_table(
+        index="date", columns="exchange_code", values="iv", aggfunc="median"
+    ).sort_index()
+    return {"iv": iv}
+
+
+# ---------------- 商品现货 ----------------
+def commodities_panel() -> dict[str, pd.DataFrame]:
+    """多品种商品价(每文件单值序列 value)-> (date x 品种) close。"""
+    cols = {}
+    for f in sorted(glob.glob(f"{DS}/commodities/*.parquet")):
+        name = os.path.basename(f).replace(".parquet", "")
+        d = pd.read_parquet(f)
+        vc = "value" if "value" in d.columns else d.columns[-1]
+        idx = pd.to_datetime(d.index if d.index.name else d.iloc[:, 0], utc=True, errors="coerce")
+        cols[name] = pd.Series(d[vc].to_numpy(), index=idx)
+    close = pd.DataFrame(cols).sort_index()
+    return {"close": close.where(close > 0)}
+
+
+# ---------------- 全球股票 ----------------
+def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
+    """stock_data/<country> npz -> (date x ticker) close/volume。"""
+    base = f"{DS}/stock_data/{country}"
+    out = {}
+    for field, fn in [("close", "adjusted_close.npz"), ("volume", "volume.npz")]:
+        p = f"{base}/{fn}"
+        if os.path.exists(p):
+            out[field] = _npz_panel(p, f"{base}/pairs.txt", f"{base}/timestamps.npy")
+    return out
+
+
+# ---------------- FX / 加密 ----------------
+def fx_panel() -> dict[str, pd.DataFrame]:
+    b = f"{DS}/fx_data"
+    return {"close": _npz_panel(f"{b}/close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")}
+
+
+def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.DataFrame]:
+    b = f"{DS}/crypto_data"
+    cl = _npz_panel(f"{b}/adjusted_close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")
+    vl = _npz_panel(f"{b}/volume.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy").reindex_like(cl)
+    cl = cl.loc[cl.index >= since]
+    dv = (cl * vl).tail(250).mean().sort_values(ascending=False)
+    keep = [c for c in dv.head(top).index if cl[c].notna().sum() > 400]
+    cl = cl[keep]
+    bad = (cl.pct_change(fill_method=None).abs() > 3.0).any(axis=0)  # 去数据故障
+    cl = cl.loc[:, ~bad]
+    return {"close": cl[cl.notna().sum(axis=1) >= 30]}
+
+
+LOADERS: dict[str, Callable[[], dict[str, pd.DataFrame]]] = {
+    "中国期货": cn_futures_panel,
+    "中国期权IV": cn_options_iv_panel,
+    "商品现货": commodities_panel,
+    "全球股票US": lambda: global_equity_panel("us"),
+    "FX外汇": fx_panel,
+    "加密": crypto_panel,
+}
+
+
+def self_check() -> None:
+    """六资产 loader 自检(须在 fornax / 有 ~/dataset 的机器上跑)。"""
+    print("=== fornax 跨资产 panel loaders 自检 ===")
+    for name, fn in LOADERS.items():
+        try:
+            d = fn()
+            close = d.get("close", d.get("iv", pd.DataFrame()))
+            extra = ",".join(k for k in d if k not in ("close",))
+            rng = f"{close.index[0].date()}~{close.index[-1].date()}" if len(close) else "空"
+            print(
+                f"  ✓ {name:12s} {close.shape[1]:4d} names x {len(close):5d} days  {rng}  字段: close,{extra}"
+            )
+        except Exception as e:
+            print(f"  ✗ {name:12s} FAIL: {type(e).__name__}: {str(e)[:80]}")
+
+
+if __name__ == "__main__":
+    self_check()

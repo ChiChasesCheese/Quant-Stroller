@@ -1,12 +1,12 @@
-"""Git-friendly CSV bar archive: one append-only file per symbol+timeframe.
+"""CSV bar archive: one append-only file per symbol+timeframe.
 
-Unlike ParquetStore (binary — great locally but bloats git history because git
-can't delta-compress it), this writes plain CSV under a *tracked* path, so a
-cross-run ``data-cache`` branch can persist market data between ephemeral cloud
-runs. Append-only text delta-compresses tightly in git packfiles, so a full
-daily universe stays a few MB packed even with history. Implements the
-:class:`~quant.data.storage.base.BarStore` interface, so ``load_bars`` can use
-it as a drop-in incremental backend."""
+Human-inspectable, diff-friendly plain CSV. Historically this was the layout of
+the *git-committed* ``market_data/`` baseline; since the 2026-07-11 remote-baseline
+migration the default root is the **gitignored vendor cache** resolved by
+:func:`quant.data.provision.resolve_baseline_root` (``QUANT_DATA_CACHE``), so bar
+data no longer flows into git — pass an explicit ``root`` for anything else.
+Implements the :class:`~quant.data.storage.base.BarStore` interface, so
+``load_bars`` can use it as a drop-in incremental backend."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.config import PROJECT_ROOT
 from quant.core.symbols import Symbol
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -24,7 +23,11 @@ _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 class CsvBarStore:
     def __init__(self, root: Path | str | None = None) -> None:
-        self.root = Path(root) if root else PROJECT_ROOT / "market_data"
+        if root is None:
+            from quant.data.provision import resolve_baseline_root
+
+            root = resolve_baseline_root()
+        self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _path(self, symbol: Symbol, timeframe: str) -> Path:
@@ -101,7 +104,7 @@ class CsvBarStore:
         )
 
     def symbols(self) -> list[str]:
-        """All symbols with committed bars, as ``market.kind.code`` strings.
+        """All symbols with stored bars, as ``market.kind.code`` strings.
 
         Mirrors ``DuckDBStore.symbols``. Codes are the on-disk directory names, so a
         ``/`` in the original code (crypto pairs) round-trips as ``_`` — the returned

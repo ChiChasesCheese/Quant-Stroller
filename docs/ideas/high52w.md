@@ -33,7 +33,7 @@
 
 更宽、更干净的 universe **没救活它** —— 反而给了更干净的拒绝理由:在流动大盘股上,52wh 锚定效应早被套利,沦为一个相关、更低 Sharpe 的动量克隆。唯一失败闸门是 Deflated Sharpe(标准化口径),`data_quality`/`truncation` 都过。
 
-细节:`research/rejected/high52w_pit.md`、ledger 的 `clean_high52w`。
+细节:ledger 的 `high52w` family 判决(`uv run quant scoreboard` 可查);rejected note 未落盘,结论以 ledger 为准。
 
 ## 延伸
 

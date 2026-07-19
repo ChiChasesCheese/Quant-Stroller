@@ -1,0 +1,476 @@
+{
+ "asof": "2026-07-12",
+ "rows": [
+  {
+   "id": "cn.billboard",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 104475,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "104475 rows ≥ 5000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 60d"
+    }
+   ]
+  },
+  {
+   "id": "cn.call_auction",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 595935,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-06-29",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "9 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "595935 rows ≥ 100000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-29, lag 12d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "cn.concepts",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 60712,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "2 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "60712 rows ≥ 10000"
+    }
+   ]
+  },
+  {
+   "id": "cn.finance_extra",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 232746,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "6 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "232746 rows ≥ 50000"
+    }
+   ]
+  },
+  {
+   "id": "cn.financials",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 261875,
+   "actual_start": "2005-04-06",
+   "actual_end": "2026-05-21",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "3 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "261875 rows ≥ 50000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-05-21, lag 52d ≤ 120d"
+    }
+   ]
+  },
+  {
+   "id": "cn.fund_nav",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 223621,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "4 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "223621 rows ≥ 500"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "cn.index_components",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 116500,
+   "actual_start": "2007-02-01",
+   "actual_end": "2026-06-01",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "2 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "116500 rows ≥ 10000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-01, lag 41d ≤ 90d"
+    }
+   ]
+  },
+  {
+   "id": "cn.index_daily",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 5221,
+   "actual_start": "2005-01-04",
+   "actual_end": "2026-07-06",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "5221 rows ≥ 500"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-06, lag 6d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "cn.industry_pit",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 1421838,
+   "actual_start": "2005-01-04",
+   "actual_end": "2026-06-01",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "1421838 rows ≥ 500000"
+    },
+    {
+     "name": "coverage_start",
+     "severity": "ok",
+     "message": "reaches 2005-01-04"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-01, lag 41d ≤ 90d"
+    }
+   ]
+  },
+  {
+   "id": "cn.mtss",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 414452,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "6 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "414452 rows ≥ 5000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "cn.northbound_hold",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 728,
+   "actual_start": "2024-05-16",
+   "actual_end": "2024-09-30",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "5 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "728 rows ≥ 50"
+    }
+   ]
+  },
+  {
+   "id": "cn.price",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 5215,
+   "actual_start": "2005-01-04",
+   "actual_end": "2026-06-26",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "12 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "5215 rows ≥ 200"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-26, lag 16d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "cn.valuation",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 592284,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-06-26",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "11 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "592284 rows ≥ 100000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-26, lag 16d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "crypto.prices",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "fx.rates",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "global.equity",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.dividends",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.eod",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 3132,
+   "actual_start": "2010-10-26",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3132 rows ≥ 200"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 14d"
+    }
+   ]
+  },
+  {
+   "id": "us.intraday",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 32198,
+   "actual_start": "2024-11-18",
+   "actual_end": "2026-07-10",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "32198 rows ≥ 1000"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-10, lag 1d ≤ 14d"
+    }
+   ]
+  },
+  {
+   "id": "us.symbol_lists",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "xa.cn_futures",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 5222,
+   "actual_start": "2005-01-04",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "8 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "5222 rows ≥ 500"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "xa.cn_options",
+   "note": "dtype drift vs contract: date=object≠datetime",
+   "verdict": "warn",
+   "n_rows": 3217784,
+   "actual_start": "2026-01-05",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "warn",
+     "message": "dtype drift vs contract: date=object≠datetime",
+     "drift": {
+      "date": {
+       "actual": "object",
+       "declared": "datetime"
+      }
+     }
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3217784 rows ≥ 100"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+    }
+   ]
+  },
+  {
+   "id": "xa.commodities",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 1000,
+   "actual_start": "2022-06-03",
+   "actual_end": "2026-06-08",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "1 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "1000 rows ≥ 200"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-06-08, lag 34d ≤ 60d"
+    }
+   ]
+  }
+ ]
+}

@@ -20,6 +20,8 @@
 
 8. **[qlib 挖矿实验室与首轮诚实结果](qlib-alpha-lab.md)** —— 自动化因子挖矿的完整落地:隔离的 qlib 实验室海量提出候选,我们的门禁处决。首轮 24 个候选,波动率家族三窗口全部存活(L/S 净 Sharpe 0.71–0.82),但为 31 次尝试付费后 P(real)=0.74 < 0.95 —— 在 74 只的宽度上被 Deflated Sharpe 诚实拒绝,IR = IC×√Breadth 指向 fornax 千名面板。**前面几篇讲的纪律,这一篇是它们在真实数据上跑通的样子。**
 9. **[统一因子目录(九源两千因子)](factor-catalog.md)** —— 仓库所有因子源(生成器/公共 zoo/qlib 表达式/tsfresh/网络种子/手写研究轮)归一成一张带出处、许可证、风格标签与闸门判决的总表,web 控制台可全量浏览;两条 battery 管线把"清单"变"判决",每一铲都有归档。
+10. **[高维因子择时:收缩纪律与维度×样本律](high-dim-factor-timing.md)** —— Nagel(2025)完整复现 + 跨四市场检验 + 42 回测维度受控实验:择时溢价 = 高维 × 长样本的联合产物(40 年窗口 +0.48,13 年窗口高维反而 −0.33);fornax CN 个股横截面终局判决 REJECT(维度给足、信号不可识别),全天候能力落地 `quant.factortiming.allweather`(λ 三态仪表盘 + 可部署目标书);λ 翻转率单向哨兵、RP 壳的 Sortino 翻案、以及独立审查循环抓住"半本书记账"真 bug 的方法论案例。
+11. **[OpenBB 接入数据仓库](openbb-integration.md)** —— OpenBB ODP = 采集 facade + 发现面,不是第二 warehouse;模态×市场矩阵、data contract、`OpenBBSource` 缝、晋升式 raw/openbb 管道、API key 申请清单。
 
 ## 读完你会掌握的核心心智模型
 

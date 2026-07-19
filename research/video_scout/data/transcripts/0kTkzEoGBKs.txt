@@ -1,0 +1,669 @@
+if Delta is the holy grail AI will take over our 
+job already delta is just one thing people like they just trace straight from Delta you're very 
+they're very mechanical that Cody I open trade today I close tomorrow I open trade today I close 
+today whatever but a lot of time they forget to look at there's black swan event there's Donald 
+Trump event there's FOMC event there's a lot of variables out there that will screw those delta 
+screw those 75% within the day right the moment it start getting closer to to your your your stock 
+price right your strike price all of a sudden delta is like "Oh my god like Cody like it dropped 
+really fast." And then when below it is like "Okay Cody now it's one to one now." Like what's 
+going on right so like I don't think probability could be looked but there's no formula you can 
+calculate a black short is just a a very rigid formula that kind of tells you but that's not the 
+real probability that's why our team are always looking at how do we dodge some of the event we're 
+okay leaving a little bit of money on the table we look at for example a liberation day i was 
+telling my team liberation day okay more upside with downside everyone's like downside exactly so 
+if we have bull push spread can we close some of it only leave 25% they're like yeah kind of makes 
+sense because what's the chance that will go up is Donald Trump going to say "I have mercy for 
+you guys." But he's like going to do something innovative that shock everyone anyway right so 
+the chance of the upside even staying still it's so low so we actually should have some bear call 
+spread more bearish position not too much more neutral and less bullish position so that's the 
+way we position it right we have a little bit bias just based on not just based on technical not 
+based on just delta be like based on what Donald Trump is going to do and how people's going to 
+think react to it right so that's kind of like how do you quantify that markets speculation and 
+risk this is the chat with traders podcast [Music] welcome to chat with traders where in episode 297 
+seven oh what a crazy market it's been huh i hope you're all doing okay out there in the markets 
+whatever your trading situation protecting yourself and your psychology your positions and 
+waiting patiently for the right opportunities to show up again this is Tessa your co-host and I 
+happen to also be a developing trader like some of you working diligently every day on my trading my 
+trading journey has been rocky for a long time but I have to say for the past year now I have been 
+intentionally learning gaining experience from every trade so that I can accelerate my trading 
+progress what about you how's your trading going overall are you happy with your progress what do 
+you think you're missing and how can you make your trading simpler if possible those are the two 
+exact questions I ask myself a lot now to help me focus and refine and improve my system and 
+process i just thought I'd share every so often with you a little bit for my trading journey and 
+hey feel free to share yours we may end up reading what you're willing to share on the podcast just 
+like they used to do back on the radio remember well for those of you who do remember what do you 
+think of that idea okay hold that thought while I get us back to the main part of this episode with 
+my co-host Ian Cox who had the opportunity to chat with Cody Yeh a former engineer turned trader 
+and investor and entrepreneur whose number one goal is always to preserve his capital 
+first and growing it would come second maybe this might not sound as thrilling as you 
+might hope but as you listen to his story and journey into impressive double-digit returns 
+and how he describes his three main strategies which he calls it his fast medium and slow 
+money diversifying in different strategies and timelines allocating about a third for 
+each strategy the practicality of it all is actually quite remarkable building his edge 
+through teamwork structure clear rules and consistency his approach to the financial market 
+is all about trading less but earning more is that possible how does he do it well let's dive 
+into the conversation now ladies and gentlemen we're so pleased to introduce Cody Yay from our 
+respected neighbor to the north Toronto Canada well Cody what a what a day to have an interview 
+markets in turmoil um VIX is uh spiking um great time uh to do some options um what opening yeah 
+you know for people who's not who's listening to this you know Apple dropped 9% you know since 
+January 2025th it hasn't really dropped much so we're definely seeing a lot of opportunity um I 
+I have a lot of cassity on the side um so I'm I have my target price set and as some of the stocks 
+did reach almost reach that point so I have some limiting order to buy but in terms of option it's 
+very tricky um because this drop um you know since the height of uh all-time high of of January we 
+haven't really seen any rebound and that's usually you know for the last two or three drop like it's 
+it's been kind of like this usually you kind of drop and it rebound and it drop more but last 
+few time is just pure drop right so it's kind of scary definitely and at the same time you know my 
+team and myself this is you know we seen different scenario but every time is kind of different so we 
+just had a meeting yesterday for about an hour say hey how do we you know always learn from mistake 
+and moving forward but we don't really uh see a bottom yet right I will say the bottom will be 
+when when um when all the corporation come out and announce that hey recession is really here and 
+I think that'll be another one to two months so I don't have to crystal ball but I'll hang tight and 
+don't overtrade because who knows it can drop to 5200 S&P 500 I don't hope it'll go there but you 
+know um it's very unpredictable so definitely tone down your your account size and don't do crazy 
+things at this time well uh fantastic Cody i'd like to welcome you to uh Chat with Traders thank 
+you yeah and before we dive into uh uh the turmoil going on in the markets I'd love to dive into your 
+background um tell us a little bit about kind of where you grew up what did you study in school and 
+yeah so uh I grew up in Taiwan uh I I'm a typical um typical kid uh the exception I will say I have 
+is a little bit of athletic talent so since I was a kid I was playing a lot of sports i have a lot 
+of medals trophies all in sports nothing in music nothing anything else so you know there's 
+a saying in Chinese that you're you're very uh agile and nims but you know you're not very 
+developed on your brain you know sort of saying so I thought I was that person so I'm very easygoing 
+grew up in Taiwan and you know at that time you know my family's you know my dad has a really 
+good job but he's not very good with finance so I think growing up I have a um I was inject a 
+lot of scarcity mindset from my mom um because you know there's few calls where there's margin calls 
+call my mom and my dad need multiple six figure USD in 15 minutes so I think my mom was very 
+shocked by it and I think you know that really kind of planted the seeds and a lot of what I do 
+try to have financial freedom independence before I come to Canada uh at the age of 18 so yeah mhm 
+and um so what was your family's uh attitude and and cultural attitude towards uh risk taking risk 
+and stock market in general i didn't have the best education for that to be honest with you up until 
+the age of 18 I was that kid grew up in Taiwan went to one of the best school just study study i 
+go to school at 7:30 in the morning i leave school at 9:30 p.m at night so wow uh there there's 
+not much other than extracurricular is all math class this and that there's no like read Warren 
+Buffett's book read Charlie Mer's uh biography no nothing like that it's really until I come to 
+Canada and then I guess the reality sets in right in Asia I don't have to make any of my decisions 
+i go to the best school you have the best job and then we all kind of know that's not the truth 
+right you don't have any critical thinking but really when I came to Canada is when everything 
+just kind of hit me in the face i remember my first day when I go when I went to the uft so 
+University of Toronto considered one of the best school in Canada i went to engineering school 
+i remember first night I sat in my dorm you know I have a roommate um he's not arrived yet i don't 
+have I never live on my own really um I don't have any pillow bed sheet so I literally just slept on 
+the bed without any bed sheet and I was thinking like oh my god this is for real so if I get kicked 
+out I will be that kid came from Taiwan and and spend all the parents' money i'll crawl back there 
+with tails between my legs i'm like "Oh my god I better not do that." Right so that was like when 
+reality really sets in for me right and then how did you get uh introduced to the financial 
+markets and when did you open up your first trading account yeah um that was I remember second 
+year uh engineer engineers we still learn about accounting and you know some corporate finance 
+and I chose elective to really learn more about how to invest because I chose engineering not 
+because I have passion in engineer to be honest was because stereotypically people from Asia are 
+better trained in math so I just in that top 25% and I hate writing reports reports right cuz I 
+was struggling of English first coming to Canada and I couldn't read a math 12 question so I I 
+chose engineer and I was like "Okay engineer if I graduated I will get a decent job maybe pay me 
+60k maybe 80k per year but I know that's not going to get me rich but I'll I'll be independent." And 
+so I'm like I'm trying to start learning how does people really get ahead in life especially when 
+they start kind of from middle class or nothing right so that's when I'm like okay like Warren 
+Buffett learn from stocks and that's when I like open my uh broker account $1,000 $2,000 a little 
+bit if I put in boring stocks the bank stocks and I'm like this is kind of boring this is kind of 
+boring but uh that's how I first learned right learn how to read the financial statement balance 
+sheets and you know going through corporate finance class but didn't really learn much besides 
+how to derive how does a formula of a black short formula for option work but now that we all have 
+computer but back then I was the engineer we have to derive everything but you know kind of helped 
+my math skills but doesn't really help in the grand scheme of things right and so you started 
+off with kind of a buy and hold uh stock sweat for the long term term um and did you get did you feel 
+tempted by to get into actual trading to make more money after all right yeah a very good question so 
+you know as a a second year in university engineer like everyone's very competitive right some of 
+them are getting the best job at McKenzie some getting a oil job you're like "Oh my god okay I'm 
+getting a manufacturing job um internship." I'm like "Okay how do I get ahead in life a little 
+bit?" I was working a lot of overtime but I'm like "You know what you know doing that for three 
+years but it's very boring right banks okay three four% dividend okay sometimes go up sometime it 
+goes down $2,000 it's not going to be changing your life right so really I was like trying to 
+learn all these stuff reading the technical which is like you know most people who started reading 
+these books and and and I have all these books in in Chinese actually not English at that time 
+because I was introduced to a friend this friend uh works at the broker one of the biggest broker 
+in Taiwan and you know in Taiwan there's some room you know back then 2015 there's like these 
+VIP rooms where a lot of people trade a lot of volume they get to be in the VIP room and they can 
+negotiate their rate so they introduced me to this young lady 24 years old um I I really don't know 
+her uh she doesn't have a YouTube channel anything but that was introduced to her and she said "Well 
+do you want to invest money with me i I'm am kind of managing money i'm like no I don't have much 
+money but can I learn from you can I pay you and she's like I don't take student I mean I have no 
+time for that but if you want to shadow me shadow me right so I was shadowing her like for two years 
+and that's how I got dragged into day trading or really sculping the future options of Taiwan right 
+kind of like the NASDAQ kind of like the NQ kind of the S&P of Taiwan right i didn't know much 
+what I was doing i was purely doing technical and I was trading from from Canada and the reason 
+why I was doing Taiwan is because there's a 12-h hour difference so that I can do it at night while 
+holding a full-time job as a project manager so that's how I get started for two years and yeah 
+I mean if you really want to hear about the the sweat and tears we can get into it but I I see 
+and how did you do in those early years and and what did you learn um from this stuff 8 months 
+straight out lose money grinding down i have the risk management sort of you know only use you know 
+1 to 2% of your capital but I was grinding down right every time the market popped right and then 
+it blow through my stop loss or something blow through my stop profit and I wait and you know 
+all those gains are slowly getting grind down and um and I was telling my so-called friend coach 
+she don't call me coach I'm not your coach but I'm like why are you making money why I'm not why am 
+I not making money because I spend the same amount of time as you pre-market 2 hour trade for 2 hours 
+I write report for 2 hours she said well you don't have the experience and and you know starting the 
+first four months she was losing right so you know back then I was just I thought I have a system I 
+thought technical was everything but I didn't know how to digest all the news as of yet because I was 
+so young right I was like 24 25 I didn't know I didn't have a life experience of when someone say 
+something like Donald Trump right now it might not be real might be negotiating whenever they say 
+something might actually be the opposite they're trying to save themselves right So I didn't have 
+those wisdom back then so I literally just looking at technical analysis and you know I paid the 
+price for it uh second year was a lot better you know we make 66% but you know $10,000 66% i mean 
+it's not life-changing right and then I I found that actually very hard to scale um so you know 
+that kind of got me thinking is that can I do this for my whole life uh because I was giving away a 
+lot of my uh weekday nights a lot of my weekends studying and you know I had a girlfriend at that 
+time now my wife but uh thank God she's still with me but I just wasn't sure if I can do that for 
+10 years 20 30 until I'm 80 right having that mindset always need to be a tough athletes kind 
+of like driving a a cockpit all the time having eight screen I only have two at that time but I 
+just don't think that's the way I want to go with my life and so did you switch into a different 
+uh strategy on how to handle your money where to invest sculping that side was fun but then in 
+the meantime I I was introduced to option reading a few books uh reading about Warren Buffett's uh 
+financial statement I found there's one line they talk about derivative contracts i'm like what is 
+that they're making one billion2 billion dollar uh uh per year and you know I started looking 
+into oh Warren Buffett actually you know sold some option put options on the S&P back in 2009 and he 
+make a lot of money on it so I'm like what is that like seems like he's on the winning side of it and 
+that's really when I start going to like options you know what is option you know it's a little 
+bit more complicated than than stocks takes a little bit more time but there's more variable But 
+you can have more control if you know what you're doing right that's when I start looking to how can 
+I spend less time and then yield the same result even with less results the return the ROI on time 
+and stress is a lot more worth it worth it and a lot more sustainable right so that's when I start 
+getting into option yeah many um um traders and investors are uh get accustomed to options from 
+the standpoint that uh with a very limited amount of upfront investment they can uh have high levels 
+of leverage and make so much more money than they would if they just bought the stock so were you 
+seduced by by the incredible potential profits of uh buying call options and letting them rip it's 
+very interesting so early on I was never attracted to that i don't know what's something's different 
+about my brain i was never that guy that I want to hit big uh but I was that guy that how how does 
+the rich people keep their money cuz you know I'm engineer my background in math keep telling me 
+Cody if you make a 100% you know okay let's say you have a $100 you invest it you lose 50% of it 
+next year you need to use this the remaining 50 $50 and to even come back to $100 you need to make 
+a 100% now so I'm like the math doesn't work that way it's not all always about go go go and you 
+know I start seeing a lot of people you know kind of having quick success but blow up their account 
+because they have that gambling mentality right so early on I keep telling myself and reading all 
+these books is like these rich people don't really buy option they actually sell options a lot of 
+them whether that's scalping whether that's want to own something they want to own for a cheaper 
+price or just getting into something they want for the for a cheaper price right so that's what 
+I drawn to and you know most of the time where I buy calls right i bought some leaps you know uh 
+in 2021 as well um those were actually I thought it was you know what what could be wrong in 
+two three years and guess what this all the stocks most of the stocks I bought literally went 
+down in 2021 and come back in 2023 so you know definitely you know uh a lot of wounds there but 
+it's a small percentage of my account I allocate to buy option but most of them are more selling 
+and and just holding stocks or ETF and and been doing treating me quite well actually so you uh 
+opted for more of the income strategy from options um kind of a high probability plays is that what 
+you're shooting for yeah high probability plays you know we what I call the Warren Buffett cash 
+flow strategy really just you know sell selling options on on selling put options on individual 
+stocks and I get to own it for a cheaper price you know I get pay you know the cash flow which 
+is what we call the premium right and then I get to own the stocks I want to own for a cheaper 
+price and if I do get to own at a cheaper price I have a downside buffer right and now I can 
+turn around and sell some cover call as a you know at a higher price so agree to sell a higher 
+price and get more cash flow in the meantime and just wait for the stocks to to go up or some of 
+the stocks I I I really want to hold for long term i never want to give it away then I just 
+hold on to it right and because the whole idea is that I got to have for me is I call it the 
+fast medium and slow money i talk about the TD bank interview as well is that you know there's 
+inherently different strategy different strategy different timeline I want strategy with different 
+timeline our said and done strategy is more fast you know like like you know one to two month 
+cycle and then you know our our Warren Buffett um cash flow strategy selling options on 
+individual stocks is more like few months sometimes you can get stuck for a few years if the 
+stock price keep getting depressed Right and then buy and hold you know has been doing pretty well 
+for the last two years usually it's kind of 5 10 maybe 20% but last year was exceptionally well and 
+this year actually our selling option portfolio is doing a lot better because buy and hold is hurting 
+right so um I always have different timeline and you know just allocate one/3 one third one 
+third so uh anytime I feel a lot more prepared um and I feel I can maneuver the market a 
+lot better uh what do you believe are the biggest misconceptions new traders have about 
+generating passive income through options um that's such a good question um like just just 
+give people a a whole breakdown right back then I was doing it by myself i was you having full-time 
+job and I also study a lot at night like six hour per night whether studying the market books and 
+all that and I slowly grow into I have a team at one point my team was 10 people right i have some 
+coaches I have some analysts and they were my past client i picked the best out of them become my 
+coaches analyst because we're thinking about launching a hedge fund in one to two years right 
+so with a matter of resource we have the reason why I could be more passive is because my team is 
+doing the work for me and doing the work for my client but if I'm doing all this on my own right 
+unless I have the support certain community that I trust or have a basic understanding it's not going 
+to be so passive today I was looking at my buy and hold strategy because I have multiple six figure 
+i'm look looking at deploying right i was looking at the target price i look at the clock again oh 
+my god that cost me three hours i only analyzed five stocks right i was checking it okay history 
+it dropped this much it's it's it's not passive right you know why is that did you get uh uh swept 
+up into the emotions of the market watching the uh the chart move um and the time disappeared on 
+you or or Oh no it's actually like this morning I was looking at my buy and hold strategy right 
+cuz my team is managing more about the more active strategy like the Warren Buffett strategy and our 
+said and done and for my personal side this is my personal account more buy and hold i'm like okay I 
+have these cap I want to deploy i've been waiting for this moment right so I'm looking at okay what 
+are some good stocks I can buy right i don't know if you want me to share some ticker i'm never that 
+guy that pump and dump anything anything I buy I can't pump and dump anyway but just looking at 
+it and then looking at is that a good investment in the long term for example I look at the last 
+five years in terms of their net income their their return equity is that solid has it been 
+only growing 20% per year but the stock price 10x those are I'm like okay I I need to wait a 
+bit longer i I rather miss out that than be part of that because there's more chance of a will 
+pull back but if it's been growing pretty good but then get beat up because of a certain reason 
+then those are the companies I'm looking for so to weed through that right I don't know if AI can 
+do those job but that's what cost me a lot of time and think objectively and most of the time when 
+I can think objectively is when I don't have too much exposure in that stock yet and that's when 
+you're the most objective right so that's why I spend quite some time and my team do more of the 
+the option dayto-day supporting a client know the market dropped today of course there's some client 
+panicking right oh my god right hey we already have client remember it dropped 100 200 this is 
+what we're going to do right neutral strategy they handle that side things but I handle more of 
+the strategy and long-term stuff right and that's that's kind of what I handle now I'm sure some 
+of the bears are arguing now that uh we're in a whole new realm uh with the trade wars uh that did 
+haven't occurred in the past or at least any time during our lifetime uh and that the um looking at 
+past fundamentals don't really matter right now because we don't know our companies going to be 
+able to give future guidance and just what what's your take on that i mean isn't that the same thing 
+when co happened they kind of say the same thing oh this is a new world you know what's co going 
+to take us there's no guidelines companies that we don't know where it's guiding but every time that 
+happened humanity always find out a way and this time is is really if you really look at it it just 
+really one man's action and this man we all know who it is is pretty much you know overpowering 
+you know the feds the full MC anything else is just one person right and I I talk about this in 
+in in my new YouTube channel called USA update i think he has a four-year plan right people 
+can call it conspiracy theory or whatever but I think this first year I I call that a month 
+ago he's trying to reset the market because we had a really good two years and you know before 
+he came into office all right and he's trying to reset in the first year because he want to he 
+keep asking the feds to drop the rate but the fed says I look at all these data job market's good 
+inflation is not too bad why do we need to drop the rate right meanwhile you know the president 
+is like we want to drop the rate we want to drop the rate he's okay if you not giving it to me I 
+will force it right so he's kind of forcing it in my opinion so first year is kind of like a reset 
+of every market and then second year will be you know kind of like finally start dropping the rate 
+so we're going to start seeing that rebound right i don't think rebound be going to second year i 
+think first year already start seeing the stocks going back up but I think the second year going to 
+first year and the second year of the presidency you know we'll be start dropping the rate and 
+then third and fourth year will line up perfectly for a really good rebound you can say you know 
+what guys I told you so so that was my kind of uh conviction or you can call conspiracy theory 
+for the next four years so that's why I'm not very you know not very worried about it it's just more 
+manufacturer right manufacturer if you look at all the other data has been doing pretty well yeah 
+there's some you know a trading deficit for us but that's been happening you know over the years so 
+he really in my opinion his true agenda is really trying to reset it in every way possible market 
+reset business reset everything reset and then now then he has a lot more room to grow instead 
+of like trying to carry that no momentum no new money at all going to the market right so that's 
+my take on it right right uh in your videos you've discussed uh about getting results with just 
+30 minutes a day of trading what does that time typically look like in practice and what's being 
+done during that 30 minutes yeah like like I said early on was a more special day because market 
+dropped even my wife was messaging me Cody is there anything I can buy so that's when you know 
+the market is really panicking right he's I have cash i have cash so but typically a it's actually 
+not 30 minutes per day because I have the team supports 30 minutes per week for me right the last 
+trade we put on was yeah it's actually per week the last trade our team put on in the option our 
+set and done strategy was actually two and a half weeks ago i was on show actually on March 17 we're 
+filming this on April the 3 so like sometimes I don't want to say it's 30 minutes for 3 weeks 
+and people are you crazy are you buying holding a lot of time is when you're selling option you 
+have a big room for margin of error because we're you know we're selling option and then our strike 
+price really far away we have a lot of room for error and time is on our side every day that 
+goes by if the market don't move we're making money right so uh we have a lot of uh luxury on 
+that side so typical day for me um to be honest since I have the team supporting they give me 
+all the daily news giving to my client I see the same thing right i like at this point with 
+years of training I I don't even need to see the drawing points that a lot of time is I will look 
+at okay what's the first standard deviation second standard deviation things like that I might look 
+at it be okay we're within safety zone okay cool leave it I don't need to do much of it but when 
+the market dropped today the thing is okay is our position okay do we need to adjust a little bit or 
+is there opportunity right because you know anyone who has cash on the sideline today can be a good 
+day to kind of you sell some put option things like that right but there there could be more 
+downside more neutral to bearish right now but hey if if you can maneuver well even when you know 
+the volatility index do crash tomorrow or after 3 days you're going to make a handsome handsome sum 
+if you you know if you use the right strategy on it right so those are the kind of opportunity like 
+is our position okay any central thesis changed for the last you know every week have a meeting 
+with our analyst as well no change okay I guess let Theta do its thing then you know then I go go 
+work out and I go you know build my other business and and and you know talk to my property manager 
+real estate and all that stuff right so don't don't try to overdo things it's it's overdoing 
+is not making you more money and it's actually making the brokers rich right so you know um so 
+that that's just my years of learning and and pain sweat and tears but in the beginning yeah of 
+course I'm like "Oh my god okay every day learning new things that could happen right?" So anyone 
+who's coming into the market now is like "Holy cow like this is crazy." Right but um but you still 
+got to you know be a little bit more composed right right right so break us down uh break it 
+down for us kind of your core option strategy uh what are you doing mostly of what type of 
+positions so our sun and done strategy which is um I would call it more active like 30 minutes per 
+week we're selling low put spreads or bare call spreads on the S&P 500 future option so the ticker 
+is called ES right so we're basically we are really far away with the bull put spread bear call 
+spreads and then we cap the we cap the risks right and we know our what maximum how much we could get 
+paid because with spreads you cap your profit but you know the most of your downside right and we're 
+very far away in terms of you know if people are listening to this understand what delta is we're 
+really far away with delta we're really far away for our strike price and you know we're just 
+targeting what does that mean far way like give us an example for example if if uh ES you know 
+was a 6100 our position was our bull put spread uh strike price was around 55 so around 10% does 
+that sound right well it depends if the VIX is higher we can go further out right but you know 
+typically a lot further out because the chance of you know S&P 500 drop 10% maybe happen one to two 
+year one to two times you know one to two times every one to three years right the last time it 
+kind of happened like that well I guess now we've seen one right but it's not even within a month 
+right so we can get away with a lot of things even when we're wrong we're still right because time 
+is on our side so we want that so we want more safety right we're not targeting anything crazy 
+maybe 10 20% per year that's kind of what we're targeting right sometimes higher sometimes less 
+but that's our cash flow like true cash flow like income replacing strategy right the most more 
+active but we don't need to pick any ticker we don't have to do any stock analysis really just 
+macro news and what's the technical doing and we study the institutional money and make sense and 
+thinking when they doing this why are they doing this and we track you know other stuff you know 
+institutional level stuff right as much as we can get on uh that's our said and done strategy 
+and then the other strategy is really I just want to hold stocks at a cheaper price so I go sell 
+put options on individual stocks or even on ETF I get paid premium up front and I truly want to 
+own it but if I don't get to own it because the stock price didn't drop enough so be I rinse and 
+repeat right so that's our like Warren Buffett strategy right and then of course I have my buy 
+and hold another one of my portfolio which is buy and hold and those are kind of like you know any 
+good stocks get beat up right I'm watching a few stocks right now it's very close to my target 
+price then I'll just start loading up on them I I know that sometimes selling options might not 
+catch the movement so I go buy with cash I'm not selling any option right hm M so in in uh on the 
+subject of risk management uh do you use any kind of risk management or is it built into how you 
+structure your option strategies yes very good question so in terms of buy and hold as I'm kind 
+of like Warren Buffett unless something about the stock fundamentally changed I will not get off 
+because you know even in 2009 nothing really changed for most of the stock but it dropped most 
+stocks dropped 50 to 80% right so it's actually a good time to buy more instead of just cutting 
+the losses and all that so buy and hold I don't do so much of risk management but in terms of 
+option yeah I mean for for the Warren Buffett cash flow strategy first of all you got to do your 
+fundamental analysis really make sure you know as for example the P ratio is not out of whack or 
+companies only been growing 20% per year but the last few years the stock 10x those are things I'm 
+like I'm not even touching it um you know I like to catch a early on thing so the risk is lower 
+but if I catch a one of that and drop you know 20 30% I'm like I make a mistake yeah I'll take 
+losses but then I have to balance that off right that doesn't h happen very often maybe 5% of the 
+time it's okay i still you know bite the bullet 5% of time is okay now with our set and done strategy 
+then because you know there's a active more active trading of 30 minutes going on we have to you 
+know with market like this we have to adjust it more frequently but the market's been doing really 
+well in 2022 2023 2024 we don't have to do much and we're actually double the return of S&P 500 
+with 30 minutes per week but this kind of market because it's so volatile everything just fly 
+everywhere right now we're spending the most time on on a set and that strategy and buy and hold 
+just either they're already down or hey there's cash I can buy more uh make sure our portfolio 
+sizing is fine you know I don't put too much money in one stock right but I don't I don't have more 
+than 10 stocks in in my portfolio so um in your videos you've uh mentioned about uh leaving a good 
+buffer in your trades can you define this uh for us and have you found an optimum level uh and does 
+it vary with volatility uh yeah very good question leaving a good buffer so buffer means different 
+thing for everyone some people might think buffer means higher price very bullish right but to me 
+like my whole team or especially because you know I come from engineering background and now have a 
+little bit more asset than 10 years ago right so for me it's more about protecting what I have so 
+preserving capital is the number one goal continue to grow it or outpacing the market is secondary in 
+my opinion right so when we say we leave a buffer there's any ways for example I don't go for stocks 
+that like I said 10x over the last three years meanwhile growth only 30% but everyone talking 
+about okay those are out of this out of the way right that's like one riskmanagement/buffer that 
+we use but once before I think about okay actual option trade buffer yeah I mean when whenever the 
+stock or the target ticker hold back the more it pull back the more okay the more it pull back 
+the less likely it will pull back more whereas most people think that whenever the stock come 
+back oh my god the company's going bankrupt it's going to zero so people usually think that way 
+oh if it dropped 20% oh my god it would drop 40% no no no if it drop 20% that means there's less 
+likely to drop it to 30% if it's a good stock if it's S&P 500 but if it's going up like this oh 
+my god I'm like sweating i'm like when is that pullback going to happen right so when it's kept 
+going up my buffer is actually further but when it start dropping more my buffer is actually smaller 
+and this is when we make a lot of money because like you said the volatility goes up but it's 
+less likely to drop more but you know sometimes when we're more careful neutral and bearish I'm 
+like hey I still keep the same buffer for example further away from the money right from the stock 
+price right now but we can make the same amount of money if not more because of the high volatility 
+so to me it's like same buffer even more buffer now I can high instead of 10% away I can hide 15% 
+away get the same percentage right right right so you're talking about uh yeah instead of selling 
+an option uh 10% out of the money maybe you go 15 or 20 and you feel comfortable with that because 
+the VIX is higher and volatility is higher and so you could be getting the same premium that you 
+were at just a 10% uh so you're encouraged by a um by a big drop because now you can um set 
+your put options even wider even further away from the current price is that accurate exactly 
+and also in terms of probability like I said most people think if market dropped 20% it'll drop 
+to 40% but actually in terms of probability if the stock already dropped 20% it's less likely to 
+drop another 20% comparing to stay here would go up does that kind of make sense to you Ian yeah 
+yeah so but a lot of people would say well over what time frame right because um many stocks uh 
+can have slow kind of grinding um you know bare trends that uh you know it drops 20% yeah then 
+it has a rally and a relief rally and you think everything's out of the woods but then over the 
+many months uh in the future it starts to grind down again so um what kind of time frame are you 
+looking at um on selling these put options for um for income or to acquire the stock at a cheaper 
+price yeah usually I'll say anywhere between uh two weeks to six weeks usually that's what I'm 
+looking at sometimes it go up to two months right um but like right now the market is moving 
+a bit faster so we adjust our expiration day shorter because we want to capitalize more 
+uh on the on the theta of the decay time decay so we're adjusting to it but typically we want 
+to drag it out a bit longer right and um that just you know we make less return and we drag 
+it out longer but we sweat less and we're less uh sensitive to any of the market movement right 
+now is just very moved too fast i don't want to sell it too far out and everything changed right 
+so we're we're shortening our expiration date right now because of that if that makes sense um 
+when volatil when implied volatility is really high and and thus pushing up the option premiums 
+making them very juicy um wouldn't you want to lock in kind of long-term uh prices by going out 
+many many months uh because it's like oh this is a rare opportunity i can lock in they say the 
+next 6 months at these high option premiums and then I don't have to do anything else yeah you 
+you could you could but for a sudden and done strategy when we're doing spreads right we don't 
+want to do that because what if it drop another 10% more and then continue to stay there and you 
+know our active management strategy in terms of what are we going to adjust the position what are 
+we going to roll the position and all that we're very limited on that side of things right so you 
+know we can drag it out on that side like for the Warren Buffett you know selling option strategy 
+and then buy and hold you know yeah drag it out is a good idea right even Warren Buffett did it 
+right 2009 he signed a 10-year contract selling a put options on S&P he made tons of money and 
+say I bet in 10 years S&P won't be here right wow that's a really long that's incredible google 
+it up he he went in you know big banks and did a you know I wouldn't call under the table but do 
+a private deal right bet against the big banks the big banks is you want to take that yeah so 
+he took that we couldn't do that right for most leaps or anything we can only go two three years 
+out but because of his assets he can do 10 years out right so we could do that for more long or 
+medium term like selling put I would I don't mind doing it but then for our more you know said and 
+done strategy as cash flowing cash flowing really I I'm hesitant to do that because of the reason I 
+mentioned above less adjustability right and then um yeah because of there's other reasons other 
+variables you probably know what I'm talking about there's other variables that will lock you in 
+and be like ah right right right um your strategy seems to fit those who already have money um for 
+those needing to trade for a living uh for income um this would this work Oh no i'm not the guy 
+you're not the guy okay let take it back the um I will say a lot of my clients who are attracted 
+to me or a lot of my friends who are attracted to me already have more than $100,000 net worth 
+right they might start with a smaller account right 30 50k but they can scale like a capital 
+faster right but I I don't have a lot of clients that say "Hey this is my last $10,000 Cody i need 
+to flip it to $100,000 can you do it for me?" I'm like "First of all whether I could do it for you 
+or not I don't think the time frame is right and I don't think your mindset is right so I'm not the 
+right person i don't want to bring that stress onto my team or myself to do that because no one 
+can promise that." But if you're like "Hey Cody I have 1 million can we grow at single digit 
+per year where at least protect my capital?" just kind of living a life you're living traveling 
+everywhere right to 12 countries in 2024 yeah I can help those people because it's a lot less 
+stress and it's actually what I'm doing right so I'm not actually scalping in the market i'm always 
+trying to say how do we dodge all these volatility event right all these liberation there like can 
+we really close most of our trades before this day right like what's the next one i'm literally 
+tracking like Donald Trump's Twitter anything is like is that real is that not real did he give a 
+day is there anything structure that we can dodge it if it is close our position few days ahead of 
+that ride through it right nothing don't write don't have any position through it right that's 
+kind of like we have to adapt with what we have but usually when Donald Trump is not there then 
+you know it's more structural right meeting CPI PPI this and that but when Donald Trump comes 
+in he's just like you know swaying everything around right um how much do annualized option 
+yields vary depending on the volatility ranges and whether it's an ETF or a big cap stock or even 
+a smaller cap stock because I've noticed there's a um a big difference depending on which stock or 
+ETF you choose very good question i I I going to be straight up with you i don't trade small cap uh 
+most of the companies I ever touch is 20 billion plus that was the the rule I set in 2020 now you 
+know with all the available money maybe 40 bill 50 bill maybe 100 bill now right only the biggest 
+blue chip I'll touch right so like like if you like if you look at high volatility stuff you can 
+look at 4% per month but it's not guaranteed per month because market go up and down sometimes the 
+you know stock goes down right and you know for less volatile even just S&P 500 if you go sell put 
+you make maybe 6% if that every year right running those strategy on it right so you know anywhere 
+between single digit to 50% per year but if you go like smaller cap high volatility stuff you can 
+go 100% or more but how sustainable is that right the more percentage you go the less sustainable 
+it is just based on probability wise how do you stack those probability right so I hope I don't 
+confuse people but really I stick to the higher probability trade i always focus on how do I 
+preserve capital how can I be less wrong if I'm wrong it's a small percentage of my portfolio so 
+it doesn't impact the overall growth and as long as I'm beating the market by a little bit I'm 
+beating 95% of the fund managers out there but even if I am shy of a little bit in a few years 
+even if the market is down 10% right now like our send strategy is actually break even so I'm 
+very proud already we're break even my friends are like "Did you dodge it?" We're like "No we didn't 
+dodge it we still have 25% position going into it but because we're maneuvering it right so we're 
+already at break even right so you know but for a buy and hold yeah of course since alltime high is 
+down 10% someone's down 20%." Right that's why I'm putting in more money right so there's always 
+pros and cons but I really think the people who are focusing on return Cody I want more than 
+20% 40% return i'm just not the guy per per year right i'm not the guy i don't want to sell false 
+hope i I don't want that kind of liability or or responsibility but if you're like more boring 
+person you have bigger amount of money multiple six figure then you know I could potentially you 
+know be that person to help you if you know making sure you're doing the right thing if this is what 
+you want right so Mhm so over the years uh both in the kind of the bull years and in the not so 
+bull bullish years like say 2022 um kind of what's been your performance um uh for your different 
+strategies and and when does each strategy shine and when is it weak very good question um very 
+because I get asked that a lot and I track it a lot that's why I have three strategy said and done 
+and then the Warren Buffett cash flow and then buy and hold buy and hold last two year it's beauty 
+right since the drop of the beginning of 2022 right kind of went flat for a year and start 
+going up so 2023 2024 anyone is like ah Cody why do you guys do option strategy my buy and 
+hold up 30% and I'm like "Yeah mine's at 50." But that doesn't mean anything right so for the 
+last two years you know it's it's been like that right you know I don't have anything fancy even 
+if you just have QQQ or whatever you know it's up a lot right but then during the flat year of like 
+2021 like 2021 at the end and kind of dropped down to 2022 to 2023 is actually kind of flat going 
+to first half of 2023 our sen strategy was 36% i share that with all my clients and all that 
+per year right so that's when it's shy so flat market with a bit downward trend selling option 
+strategy will work better assuming you don't panic do anything crazy and you know what you're doing 
+but on the crazy up market selling option strategy will lag the market we'll lack the benchmark 
+because the VIX is a lot lower and we're not we're not like chasing it we're not like "Oh my 
+god it's going up so let's go closer to it let's go more aggressive on delta." Like we're not we're 
+actually staying more aware it's like when is that drop happening when it drop happening that's the 
+only time we kind of go in and be more aggressive so on the up year like gradually up we have a 
+chance of beating kind of benchmarking but on the more than like 30 degree it's hard for us to catch 
+it so that buy and hold will catch that one-third of portfolio catch it right but I'm doing the flat 
+or downward year right or just like neutral year that's where 60 to 70% of the time actually right 
+that's more like range balance slightly going up then we'll catch that with our option strategy so 
+hope that answer your question right uh so with the VIX now at uh 30 does that mean that selling 
+puts will generate twice the um the yield that it did when the VIX was at 15 it's actually more than 
+twice oh it's more than twice oh it's more than twice yeah um yeah i don't want to you know I'm an 
+engineer i'm a math geek i look at all these based on numbers i don't have feelings for it right now 
+make money lose money i don't have feeling for it but yeah when we study really into how does you 
+know there's three things right vix and there's the individual stock imply volatility right and 
+then you know there's the stock price and all that but when VIX really doubling right amount of 
+premium it's not just double it's actually more than double when it go from 15 to 30 to 60 you 
+think it's 4x but it's actually more than 4x right because there's you know I don't want to bore 
+people there's that gamma thing going on there's that accel acceleration move so it's actually more 
+so that's why it give us more chance and say hey either if we want to do the same expiration the 
+strike price or can we go more you know be more conservative we can make the same amount right so 
+that's a decision someone could could make right so that's just my observation you know but that 
+there's a lot more variables people are like "Ah Cody you're wrong because I did this because we're 
+talking multiple v variable but we're just talking about straight up VIX difference." That's what 
+our observation told us mhm um so uh when open when looking at options I noticed that uh for the 
+different strike prices they have the probability of being um out of the money uh and one can look 
+at that you know say oh is a p you know 70% chance of being out of the money I should be safe when 
+I sell this option I have 70% chance but doesn't that probability change on a daily basis depending 
+on the volatility itself uh its own implied volatility yeah we open Ian very good question we 
+order you open a can of war um if if del because I'm assuming you're talking about delta Right if 
+Delta is the holy grail AI will take over our job already but because because Delta is just one 
+thing people like if they just trade straight from Delta you're very they're very mechanical 
+that Cody I open trade today I close tomorrow I open trade today I close today whatever but a lot 
+of time they forget to look at there's black swan event there's Donald Trump event there's FOMC 
+event there's a lot of variables out there that will screw those delta screw those 75% within the 
+day right the moment it start getting closer to to your your your stock price right your strike price 
+all of a sudden delta is like "Oh my god like Cody like it dropped really fast." And then when 
+below is like "Okay Cody now it's one to one now." Like what's going on right so like I don't think 
+probability could be looked that way but there's no formula you can calculate a black shore is just 
+a a very rigid formula that kind of tells you but that's not the real probability that's why our 
+team are always looking at how do we dodge some of the event we're okay leaving a little bit 
+of money on the table we look at for example a liberation day i was telling my team liberation 
+day okay more upside with downside everyone's like downside exactly so if we have bull spread can we 
+close some of it only leave 25% you're like "Yeah it kind of makes sense because what's the chance 
+that will go up?" This Donald Trump going to say "I have mercy for you guys." But he's like going 
+to do something innovative that shock everyone anyway right so the chance of the upside will even 
+staying still it's so low so we actually should have some bare call spread more bearish position 
+not too much more neutral and less bullish position so that's the way we position it right 
+or we have a little bit bias just based on not just based on technical not based on just delta 
+be like based on what Donald Trump is going to do and how people's going to think react to it right 
+so that's kind of like how do you quantify that I don't know like do we go from 75% now to maybe 65 
+because it's more likely to drop I don't know how to quantify that but we adjust that based on our 
+capital exposure right we have our limitation in any situation but all we could do is just we just 
+exposed less how's that if we miss out we miss out less then what's that we miss out fine everything 
+is good now okay we can put out more position right so we're not trying to maximize on it but 
+I I can't answer that probability question right that if anyone thinks the market is efficient they 
+shouldn't be following me i just don't think you know if if math is a thing that you can win all 
+these PhD or all these AI would be dominating the market already right uh it's it's not right why 
+is the old Warren Buffett still beating everybody with his old brain manual everything's manual and 
+still winning and there's got to be you know more than that right i I see so during the the meme 
+stock craze in 2021 when implied volatility is not just on these meme stocks but seemingly just 
+about every stock shot through the roof um did you play did you uh take advantage of any of that 
+and if so what kind of um positions did you uh did you put on to take advantage of those really 
+high volatilities no I I didn't take advantage i was uh I was riding up very happily uh so 20 
+go into first half of 2022 that's I was hit too right because of of the the the good growth stock 
+were or or the bad growth stock we're pulling back right some of them I I really have to cut losses 
+as well right just full transparency like I you know at that time I didn't have enough cash 
+because at that time we're running off 2022 we're like okay this is going to be good who 
+knows they're going to raise the rate you know in the beginning of 2022 right and then really 
+shocked the market that way and my real estate same thing like my real I have real estate too so 
+I was actually taking a hit in terms of price I'm from Toronto Canada right right now it's dropped 
+30% since alltime high you know average-wise across the major cities that much for real estate 
+yeah yeah yeah yeah wow yeah so yeah our our our that's for example our single family home in our 
+core city right now this it's the same price as 2017 so think about that so I can go I because I 
+look at all those transaction I'm like I can go buy the same house in 2017 and they renovated too 
+wow but you know so you see a lot of that right so like a lot of people think ah Cody what do you do 
+to take advantage of it i'm like if I say I'm not going to touch meme stock I'm not going to touch 
+meme stock i will continue focusing on doing the right thing even if during certain months or year 
+I lose money because I know I make money long term but I do not adjust out of my rules and say hey 
+I think this is a way I can pull a fast one i can make money just for the short term i I don't 
+do that i rather missed it i get laughed at then long-term people like Cody what do you do now you 
+jump from meme stock to gold stock to crypto i'm no I'm just a stock option guy on S&P 500 blue 
+chip i'm the only guy i'm boring but that's how I seen the rich people continue to get richer but 
+whereas all the other trade retail traders you or all these influencer if you look at them right 
+this year they're talking about crypto next year they're talking about gold the mining stock then 
+I don't know go e-commerce now drop shipping like I'm like dude like does that mean does nothing 
+work right but you have to like sit through those years that are not doing well if you have such a 
+strong conviction about your stuff right or just right yeah could you share a little bit of uh what 
+are your kind of your core rules if you have them yeah core rules um like I said company less than 
+20 billion really now is like 50 billion market capital I don't touch i don't care how good 
+it is um and any any stocks as OTC definitely don't touch um yeah so like I really like I said 
+I really try to like rule out a lot of things so there's only a small basket of things I can touch 
+and a lot of time what I like to do is uh instead of me doing research on this company think 
+have a better knowledge no I just look at the most well-known investor right Warren Buffett like 
+beginning of today before this call I was actually the reason why I spent three hours I was looking 
+at um Singaporean uh Singapore GIC fund their GIC fund so they have three funds and they're you know 
+like kind of like their pension fund right like and a pension fund us don't have one donald Trump 
+was trying to start one right their their their pension fund overall is like making 3 to 5% per 
+year true return but I was trying to look at how they break down the portfolio and what are their 
+heaviest holding because if their heaviest holding means that they have the strongest conviction so 
+I like to start with like so Warren Buffett is top 10 holding charlie M is top 10 holding bill 
+G's top 10 holding jeff Bezos is top 10 holding elon Mus top 10 holding and say okay yeah those 
+companies don't work no no don't fit my criteria okay I only have 10 left okay that's only 10 I can 
+look at i like to look at from that standpoint so that everyone do the work for me and I pick I 
+in my opinion I pick the best out of the best to sell options if I'm wrong chances are a lot 
+lower than thinking I have the resource i have the vision that these people don't see i'm like 
+what's the chance of that right so I really just trying to stand on giant shoulder and my clients 
+stand on giant shoulder giant shoulder right so um I want to stack all the odds in my favor and I 
+don't want to do more work i try to do less work uh if less work makes me more money and give 
+me a better lifestyle I'm happy with it right hey guys and gals it's Tessa sorry for the 
+interruption this is going to be quick these interviews take time and dedication to do and 
+honestly we hardly make any money from it enough to cover expenses of running a podcast though 
+but we do it because we love contributing to the trading community and all we ask from you our dear 
+listeners if you love chat with traders please be generous and give us a like and subscribe to our 
+channel and tell others this can be your way of letting us know that you love the podcast and 
+so that we can keep it going on forever no just kidding not forever but for as long as we can on 
+behalf of my co-host Ian Cox and I at Chat with Traders thank you so much now back to the show so 
+I notice when uh I look to put on a trade um for example shorting puts uh and the amount of buying 
+power required to short the puts is almost always considerably less than the allin cash required for 
+acquiring the shares do you use this additional leverage for some of your positions never okay for 
+a sign and done strategy we don't even deploy more than 50% of our capital for example if you have 
+$100,000 I never I c we calculate in a way for example the the maximum amount of loss between 
+our spreads we don't use more than 50% of our capital so that way if market drop 30% like co 
+we're never going to get margin call right and a lot of time is zero to 50% and with that we're 
+still targeting you know like 10 20% per year so I mean what else cuz I like I don't want to fly so 
+close to the sun right that's the way I look at it right and you know if we take a step back you say 
+Cody I was asking you just about selling options your one Buffet strategy selling put options that 
+I want to own a stocks I want to own at a cheaper price yeah still I don't um like the your broker 
+will give you to use the ability to use three times of your cash money doesn't mean you should 
+use it mhm all right so really sit on the it's kind of like you know I don't I don't know how to 
+put this right like broker has a different agenda than you they want you to trade they want you to 
+take action they want you to day trade they want you to second trade almost not day trade they want 
+you to hour trade minute trade second trade the more transaction the better so how do we how do 
+we do that that's why in casino give you a chip you don't feel the money they give you a chip they 
+give you a credit card to try to distance yourself from that feeling of money but that is when you 
+this kind of you go to casino okay I'm a bill i'm a millionaire but I only gonna spend $100 today 
+everyone's laughing at me i'm like Cody come on a thousand i'm like no it's just a hundred i know 
+I got to lose it it's for fun and I going to tip really well so everyone's happy hey deal if I make 
+money I'll always tip you right so like you got to have those mindsets what is that limitation if 
+you only have $100,000 that's the maximum you will use i don't use leverage because leverage 
+is a double-edged sword you're laughing you think you're genius when the market goes up but whenever 
+the market turned you're that first one to go right so I was actually looking at you know like 
+some wealthy people they suggested me to look at you know assetbased lending right security based 
+lending for example if I own let's say you know $100,000 Microsoft they will go two to one to lend 
+me 50,000 out but then when I read all the fine print they're like oh by the way it's just like 
+margin call if it goes down more than 50% we're going to call you better have money in one day or 
+we're going to sell it at your zero your zero i'm like hold up Microsoft okay last time it went 
+holy cow in 2000 it took them 13 years to come back holy cow i dropped more than 50% okay what's 
+the chance of that happening low but who knows so anytime I see those kind of probability happening 
+I'm not looking at how much more money I can make what's the point of doubling your $100 to 200 200 
+to 400 but then all of a sudden you lose 90% of it you lose 90% of 400 you back down to $40 it's less 
+than $100 when you started right so I don't want that so I hope people can learn from from this 
+kind of thinking it's like what's the worst case if there's a chance you know kind of like what 
+Charlie Mer said right if you know how you're going to die just don't go there and I I even 
+shot GPT asked does shing monger war buffer use security based landing any leverage I I asked so 
+many times in so many different way the question answer is always no that's why they never you 
+never heard them blow up their account meanwhile all these hedge fund blow up their account 
+averaging once every four year they blow up their account right so uh when they try to get the alpha 
+they always forget to look at the downside right everyone's looking if this work out that work out 
+this work out then this yeah but it's like most of the time it doesn't work out that way So how can 
+you say if this doesn't work out this doesn't work out this doesn't work out hey time is still on 
+our side stocks don't change we still make money okay I'm like signing up for that right so very 
+different mentality than than than a trader and yeah gambler and all that right so to wrap things 
+up uh what do you struggle with most as a trader um I I will say every day is a new learning 
+experience with um I was just having this meeting with my team how do we identify the next 
+risk that we can dodge i would say that's what we struggle the most we're not looking at oh what's 
+the next event that we can capitalize on we're looking at when's the next time Donald Trump going 
+to say something crazy right i hope he's not on his toilet tweeting too much but like when's the 
+next time if there's anything structured we need to we have a calendar that put in say okay what's 
+the impact of that are we bearish bullish okay we will adjust our position before those days that's 
+what we I wouldn't say struggle but we spend the most time on otherwise most things like we 
+set more said and done but with a wild card of a US president and we trade S&P 500 I would 
+say that's our biggest struggle because all the nuance of like the probability of figuring out you 
+what's the maximum capital we could use what's the strike price we already have those figured out 
+but it's that most wildest car that I I can't call Donald Trump right and Donald Trump might 
+tell me something that's he'll change tomorrow so what's the point but it's like okay how can we 
+identify those event if we dodge 90% of it there's only 10% left we're okay with it right we we put 
+our best effort that's what we struggle i wouldn't say struggle but spend the most time on well Cody 
+I'd like to uh thank you for coming on Chat with Traders yeah thanks for having me yeah and how 
+can our listeners uh reach you oh yeah i mean if if you guys are interested in learning more about 
+stocks investing or stock option investing I have a YouTube channel about 32,000 subscriber type 
+in my first name last name investing so that's Cody A C O D Y last name Yh investing you can 
+find me and if you're interested in more like the general economical geopolitical stuff I opened 
+a new YouTube channel it's only one month old with like 64 subscriber it's called the USA update if 
+you can't find it type in Koda behind it so the algorithm will help you find me and um yeah you 
+can find me there fantastic thanks for coming on the show yeah thanks for having me you've reached 
+the end of this episode of Chat with Traders but rest assured there are more episodes loaded with 
+real market insight and zero hype on the way soon so to stay updated with each great new release 
+subscribe to the podcast in iTunes and we'd love it if you'd leave a rating and review we'll 
+catch you next time on Chat with Traders [Music]

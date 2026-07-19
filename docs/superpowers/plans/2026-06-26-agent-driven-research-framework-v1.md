@@ -25,7 +25,7 @@
 **Files:**
 - Create: `src/quant/experiment/__init__.py` (empty)
 - Create: `src/quant/experiment/gates.py`
-- Test: `tests/test_experiment_gates.py`
+- Test: `tests/experiment/test_experiment_gates.py`
 
 **Interfaces:**
 - Consumes: `quant.data.quality.Severity`
@@ -37,7 +37,7 @@
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_gates.py
+# tests/experiment/test_experiment_gates.py
 from __future__ import annotations
 
 import numpy as np
@@ -93,7 +93,7 @@ def test_data_quality_gate_ok_on_clean_panel() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_gates.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_gates.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.experiment'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -166,13 +166,13 @@ def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 0.5) -> Ga
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run pytest tests/test_experiment_gates.py -q && uv run ruff check src/quant/experiment/gates.py tests/test_experiment_gates.py && uv run mypy src/quant/experiment/gates.py`
+Run: `uv run pytest tests/experiment/test_experiment_gates.py -q && uv run ruff check src/quant/experiment/gates.py tests/experiment/test_experiment_gates.py && uv run mypy src/quant/experiment/gates.py`
 Expected: 4 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/experiment/__init__.py src/quant/experiment/gates.py tests/test_experiment_gates.py
+git add src/quant/experiment/__init__.py src/quant/experiment/gates.py tests/experiment/test_experiment_gates.py
 git commit -m "feat(experiment): GateResult + truncation-invariance + data-quality gates"
 ```
 
@@ -183,7 +183,7 @@ git commit -m "feat(experiment): GateResult + truncation-invariance + data-quali
 **Files:**
 - Create: `src/quant/experiment/stats.py`
 - Modify: `src/quant/experiment/gates.py` (add `deflated_sharpe_gate`)
-- Test: `tests/test_experiment_stats.py`
+- Test: `tests/experiment/test_experiment_stats.py`
 
 **Interfaces:**
 - Consumes: `GateResult`, `Severity`
@@ -195,7 +195,7 @@ git commit -m "feat(experiment): GateResult + truncation-invariance + data-quali
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_stats.py
+# tests/experiment/test_experiment_stats.py
 from __future__ import annotations
 
 import numpy as np
@@ -233,7 +233,7 @@ def test_dsr_gate_fails_noise_many_trials() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_stats.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_stats.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.experiment.stats'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -307,13 +307,13 @@ Add `scipy` to deps if absent: check `uv run python -c "import scipy"`; if it fa
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run python -c "import scipy" || uv add scipy; uv run pytest tests/test_experiment_stats.py -q && uv run ruff check src/quant/experiment/stats.py && uv run mypy src/quant/experiment/stats.py`
+Run: `uv run python -c "import scipy" || uv add scipy; uv run pytest tests/experiment/test_experiment_stats.py -q && uv run ruff check src/quant/experiment/stats.py && uv run mypy src/quant/experiment/stats.py`
 Expected: 4 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/experiment/stats.py src/quant/experiment/gates.py tests/test_experiment_stats.py pyproject.toml uv.lock
+git add src/quant/experiment/stats.py src/quant/experiment/gates.py tests/experiment/test_experiment_stats.py pyproject.toml uv.lock
 git commit -m "feat(experiment): deflated Sharpe gate (Bailey-Lopez de Prado)"
 ```
 
@@ -323,7 +323,7 @@ git commit -m "feat(experiment): deflated Sharpe gate (Bailey-Lopez de Prado)"
 
 **Files:**
 - Create: `src/quant/experiment/splits.py`
-- Test: `tests/test_experiment_splits.py`
+- Test: `tests/experiment/test_experiment_splits.py`
 
 **Interfaces:**
 - Produces: `purged_embargo_split(index: pd.DatetimeIndex, *, n_folds: int = 5, embargo: int) -> list[tuple[pd.DatetimeIndex, pd.DatetimeIndex]]` — expanding-window train/test pairs; the last `embargo` train rows before each test fold are purged.
@@ -331,7 +331,7 @@ git commit -m "feat(experiment): deflated Sharpe gate (Bailey-Lopez de Prado)"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_splits.py
+# tests/experiment/test_experiment_splits.py
 from __future__ import annotations
 
 import pandas as pd
@@ -357,7 +357,7 @@ def test_embargo_gap_enforced() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_splits.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_splits.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.experiment.splits'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -395,13 +395,13 @@ def purged_embargo_split(
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run pytest tests/test_experiment_splits.py -q && uv run ruff check src/quant/experiment/splits.py && uv run mypy src/quant/experiment/splits.py`
+Run: `uv run pytest tests/experiment/test_experiment_splits.py -q && uv run ruff check src/quant/experiment/splits.py && uv run mypy src/quant/experiment/splits.py`
 Expected: 2 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/experiment/splits.py tests/test_experiment_splits.py
+git add src/quant/experiment/splits.py tests/experiment/test_experiment_splits.py
 git commit -m "feat(experiment): purged + embargoed walk-forward splits"
 ```
 
@@ -412,7 +412,7 @@ git commit -m "feat(experiment): purged + embargoed walk-forward splits"
 **Files:**
 - Create: `src/quant/experiment/ledger.py`
 - Modify: `src/quant/experiment/gates.py` (add `crowding_warn`)
-- Test: `tests/test_experiment_ledger.py`
+- Test: `tests/experiment/test_experiment_ledger.py`
 
 **Interfaces:**
 - Produces:
@@ -423,7 +423,7 @@ git commit -m "feat(experiment): purged + embargoed walk-forward splits"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_ledger.py
+# tests/experiment/test_experiment_ledger.py
 from __future__ import annotations
 
 from quant.data.quality import Severity
@@ -452,7 +452,7 @@ def test_crowding_warn_triggers(tmp_path) -> None:  # type: ignore[no-untyped-de
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_ledger.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_ledger.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.experiment.ledger'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -509,13 +509,13 @@ def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateRes
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run pytest tests/test_experiment_ledger.py -q && uv run ruff check src/quant/experiment/ledger.py && uv run mypy src/quant/experiment/ledger.py`
+Run: `uv run pytest tests/experiment/test_experiment_ledger.py -q && uv run ruff check src/quant/experiment/ledger.py && uv run mypy src/quant/experiment/ledger.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/experiment/ledger.py src/quant/experiment/gates.py tests/test_experiment_ledger.py
+git add src/quant/experiment/ledger.py src/quant/experiment/gates.py tests/experiment/test_experiment_ledger.py
 git commit -m "feat(experiment): append-only ledger + crowding warn"
 ```
 
@@ -525,7 +525,7 @@ git commit -m "feat(experiment): append-only ledger + crowding warn"
 
 **Files:**
 - Create: `src/quant/data/artifacts.py`
-- Test: `tests/test_artifacts.py`
+- Test: `tests/data/test_artifacts.py`
 
 **Interfaces:**
 - Produces:
@@ -536,7 +536,7 @@ git commit -m "feat(experiment): append-only ledger + crowding warn"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_artifacts.py
+# tests/data/test_artifacts.py
 from __future__ import annotations
 
 import numpy as np
@@ -576,7 +576,7 @@ def test_version_hash_is_deterministic(tmp_path) -> None:  # type: ignore[no-unt
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_artifacts.py -q`
+Run: `uv run pytest tests/data/test_artifacts.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.artifacts'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -650,13 +650,13 @@ def load_artifact(name: str, version: str, *, root: Path) -> pd.DataFrame:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run pytest tests/test_artifacts.py -q && uv run ruff check src/quant/data/artifacts.py && uv run mypy src/quant/data/artifacts.py`
+Run: `uv run pytest tests/data/test_artifacts.py -q && uv run ruff check src/quant/data/artifacts.py && uv run mypy src/quant/data/artifacts.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/artifacts.py tests/test_artifacts.py
+git add src/quant/data/artifacts.py tests/data/test_artifacts.py
 git commit -m "feat(data): cleaned + content-hashed data artifacts (spike-reversal cleaner)"
 ```
 
@@ -666,7 +666,7 @@ git commit -m "feat(data): cleaned + content-hashed data artifacts (spike-revers
 
 **Files:**
 - Create: `src/quant/experiment/harness.py`
-- Test: `tests/test_experiment_harness.py`
+- Test: `tests/experiment/test_experiment_harness.py`
 
 **Interfaces:**
 - Consumes: `clean`/`load_artifact`, gates (`truncation_invariance_gate`, `data_quality_gate`, `deflated_sharpe_gate`, `crowding_warn`), `purged_embargo_split`, `ledger.record`, `quant.backtest.metrics.compute_metrics`.
@@ -677,7 +677,7 @@ git commit -m "feat(data): cleaned + content-hashed data artifacts (spike-revers
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_harness.py
+# tests/experiment/test_experiment_harness.py
 from __future__ import annotations
 
 import numpy as np
@@ -740,7 +740,7 @@ def test_harness_rejects_corrupt_data(tmp_path) -> None:  # type: ignore[no-unty
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_harness.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_harness.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.experiment.harness'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -846,18 +846,18 @@ def run_experiment(
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `uv run pytest tests/test_experiment_harness.py -q && uv run ruff check src/quant/experiment/harness.py && uv run mypy src/quant/experiment/harness.py`
+Run: `uv run pytest tests/experiment/test_experiment_harness.py -q && uv run ruff check src/quant/experiment/harness.py && uv run mypy src/quant/experiment/harness.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Run the full suite + lint + types**
 
-Run: `uv run pytest -q && uv run ruff check src/quant/experiment src/quant/data/artifacts.py tests/test_experiment_*.py tests/test_artifacts.py && uv run mypy src/quant/experiment src/quant/data/artifacts.py`
+Run: `uv run pytest -q && uv run ruff check src/quant/experiment src/quant/data/artifacts.py tests/test_experiment_*.py tests/data/test_artifacts.py && uv run mypy src/quant/experiment src/quant/data/artifacts.py`
 Expected: all pass; ruff clean; mypy Success (pre-existing alpaca/grid/config errors unchanged).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/quant/experiment/harness.py tests/test_experiment_harness.py
+git add src/quant/experiment/harness.py tests/experiment/test_experiment_harness.py
 git commit -m "feat(experiment): run_experiment chokepoint harness"
 ```
 

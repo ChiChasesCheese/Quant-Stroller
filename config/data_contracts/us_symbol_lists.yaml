@@ -1,0 +1,24 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: us.symbol_lists
+source: eodhd
+stage: raw
+path: symbol_lists/{exchange}.json
+grain: exchange x code
+schema:
+  Code: object
+  Name: object
+  Exchange: object
+coverage:
+  start: '2004-01-01'
+  end: rolling
+cadence: static
+freshness_sla_days: 90
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 1
+provenance: EODHD exchange symbol lists (US/FOREX/CC/...), 6 JSON files
+owner: us-data
+notes: JSON not parquet — universe reference.

@@ -1,0 +1,38 @@
+{
+  "smallcap_insider_netbuy_lo_cmp": {
+    "verdict": "REJECT",
+    "sharpe": 0.444,
+    "cagr": 0.0794,
+    "max_dd": -0.4894,
+    "dsr_prob": 0.801,
+    "n_trials_effective": 1,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": 0.984
+  },
+  "smallcap_insider_netbuy_ls_cmp": {
+    "verdict": "REJECT",
+    "sharpe": -0.196,
+    "cagr": -0.0061,
+    "max_dd": -0.1257,
+    "dsr_prob": 0.124,
+    "n_trials_effective": 2,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": -0.079
+  },
+  "smallcap_insider_netbuy_ls_raw": {
+    "verdict": "REJECT",
+    "sharpe": -0.26,
+    "cagr": -0.0079,
+    "max_dd": -0.1166,
+    "dsr_prob": 0.046,
+    "n_trials_effective": 3,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "corr_vs_ew_market": -0.104
+  }
+}

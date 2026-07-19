@@ -1,0 +1,11 @@
+{
+  "idea_id": "1ab0a411702e",
+  "decision": "reject",
+  "rationale": "无数据路径——RL 发现价格操纵,理论 Almgren-Chriss 仿真环境,本仓无做市/操纵检测基础设施",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

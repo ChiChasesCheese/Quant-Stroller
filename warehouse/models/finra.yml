@@ -1,0 +1,47 @@
+version: 2
+# FINRA 空头双轨(独立声明文件 — 不动共享 sources.yml/schema.yml)。
+# 契约层出处:config/data_contracts/us_short_interest.yaml / us_short_volume.yaml。
+sources:
+  - name: finra_raw
+    description: >-
+      FINRA vendor-verbatim 归档(scripts/finra_archive.py,gitignored;License 内部研究可用、
+      禁再分发)。staging 实际读的是 --export 的封印快照 parquet(var 注入路径)。
+    tables:
+      - name: short_interest
+        description: 半月频 consolidated short interest(存量)。契约 id = us.short_interest
+      - name: short_volume
+        description: 日度 Reg SHO CNMS short volume(流量)。契约 id = us.short_volume
+
+models:
+  - name: stg_short_interest
+    description: 快照 parquet -> 规范列;publication_date 为 PIT 对齐唯一合法日期
+    columns:
+      - name: symbol
+        tests: [not_null]
+      - name: settlement_date
+        tests: [not_null]
+      - name: publication_date
+        tests: [not_null]
+      - name: short_interest
+        tests: [not_null]
+  - name: stg_short_volume
+    description: 快照 parquet -> 规范列;流量≠存量
+    columns:
+      - name: date
+        tests: [not_null]
+      - name: symbol
+        tests: [not_null]
+      - name: short_volume
+        tests: [not_null]
+      - name: total_volume
+        tests: [not_null]
+  - name: short_volume_ratio_daily
+    description: 日度 short-volume-ratio 长表(svr = short/total,含做市商卖空,用相对值)
+    columns:
+      - name: svr
+        tests: [not_null]
+  - name: short_interest_delta
+    description: 半月频 ΔSI + days-to-cover(按 publication_date 消费)
+    columns:
+      - name: publication_date
+        tests: [not_null]

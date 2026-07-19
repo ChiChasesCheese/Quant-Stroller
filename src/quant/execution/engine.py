@@ -17,6 +17,7 @@ left to the caller (a Prefect flow or cron); this class is the one honest tick.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderType
@@ -55,6 +56,7 @@ class LiveEngine:
         marks: dict[Symbol, float],
         target_weights: dict[Symbol, float],
         locked: set[str] | None = None,
+        now: datetime | None = None,
     ) -> TickResult:
         # 1. Push marks so positions are valued and (paper) fills have a price.
         marks_by_key = {str(s): px for s, px in marks.items()}
@@ -110,7 +112,7 @@ class LiveEngine:
                 type=OrderType.MARKET,
                 qty=abs(delta),
             )
-            check = self.risk.check(order, account, mark)
+            check = self.risk.check(order, account, mark, now=now)
             if not check.ok:
                 result.blocked.append((order, check.reason))
                 continue

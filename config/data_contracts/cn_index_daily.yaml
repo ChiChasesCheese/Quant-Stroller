@@ -1,0 +1,28 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.index_daily
+source: jqdata
+stage: raw
+path: index_daily/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  money: float
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: index level (no adjustment)
+timezone: Asia/Shanghai
+pit: false
+legality:
+  min_rows: 500
+provenance: jqdata index OHLCV, 729 indices
+owner: cn-data
+notes: benchmark levels for beta / market factor.

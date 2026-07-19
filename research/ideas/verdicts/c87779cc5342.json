@@ -1,0 +1,11 @@
+{
+  "idea_id": "c87779cc5342",
+  "decision": "reject",
+  "rationale": "RL 交易框架,已知过拟合重、无清晰可测 edge",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

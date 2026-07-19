@@ -1,0 +1,11 @@
+{
+  "idea_id": "0c1899ccf32b",
+  "decision": "reject",
+  "rationale": "理论 local-volatility/order-book reaction-boundary 微观结构推导,无可测信号、无数据路径(本仓无 order-book/期权微观结构数据)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-15",
+  "ticket_id": ""
+}

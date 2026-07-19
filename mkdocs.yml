@@ -3,6 +3,10 @@ site_description: 多市场量化研究框架 —— 反自欺闸门 + 双引擎
 site_url: https://chichasescheese.github.io/Quant-Stroller/
 docs_dir: docs
 
+repo_url: https://github.com/ChiChasesCheese/Quant-Stroller
+repo_name: ChiChasesCheese/Quant-Stroller
+edit_uri: edit/main/docs/
+
 theme:
   name: material
   language: zh
@@ -24,6 +28,8 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+    - content.action.edit
+    - content.action.view
     - toc.follow
 
 nav:
@@ -46,10 +52,18 @@ nav:
       - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
       - 优化/高级架构: architecture/advanced.md
       - Web 研究台 B/C 选型标杆: engineer/web-console-benchmarks.md
+      - 架构决策记录 (ADR):
+          - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
+          - "0002 · 数据段叫 raw/bars/panel 不叫 lake/L0-L2": adr/0002-data-stages-raw-bars-panel-not-lake-layers.md
+          - "0003 · 数据平台化:DuckDB+dbt+封印快照,一次性编排": adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md
+          - "0004 · 实验 ledger 保持事件日志不迁 RDBMS,scoreboard 是派生投影": adr/0004-experiment-ledger-event-log-not-rdbms.md
+          - "0005 · scout 想法漏斗:raw idea 事件日志 + agent 复审 triage": adr/0005-scout-idea-funnel-event-log-agent-triage.md
   - 给量化研究:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md
       - 跑一个实验: guides/run-an-experiment.md
+      - Agent 自动接票开发: guides/agent-ticket-workflow.md
+      - Cloud Review 闭环(Bugbot→Agent): guides/cloud-review-loop.md
       - 为什么回测会撒谎: concepts/why-backtests-lie.md
       - 多重检验(为什么测试集不够): concepts/multiple-testing.md
       - 验证方法论: reference/validation-methodology.md
@@ -68,8 +82,12 @@ nav:
       - 风险平价与全天候(桥水): concepts/risk-parity-and-all-weather.md
       - 多策略平台(pod 机制): concepts/citadel-multi-pod-platform.md
       - 一线量化开发者复盘(多因子模型+工程全景): concepts/quant-dev-multifactor-and-infra.md
+      - Scout 洞见管线(视频/抖音源 + beads 落账): concepts/video-scout-pipeline.md
       - 深入理解:
           - 总览: deep/index.md
+          - 数据管线 raw→bars→panel: deep/data-pipeline.md
+          - 数据治理:契约/目录/健康: deep/data-governance.md
+          - OpenBB 接入数据仓库: deep/openbb-integration.md
           - alpha 从哪来又为什么消失: deep/where-alpha-comes-from.md
           - 策略风格的光谱: deep/strategy-styles.md
           - 从想法到信号: deep/signal-engineering.md
@@ -80,6 +98,8 @@ nav:
           - qlib 挖矿实验室与诚实结果全览: deep/qlib-alpha-lab.md
           - 数据层分层与 alpha 自动化流水线: deep/data-layer-and-automation.md
           - 统一因子目录(九源两千因子): deep/factor-catalog.md
+          - 高维因子择时:收缩纪律与维度×样本律: deep/high-dim-factor-timing.md
+          - 案例·审计外汇深度学习模型(合成盘假象): deep/forex-model-audit.md
       - 100 个量化方向:
           - 总览: catalog/index.md
           - "1 · 趋势与动量": catalog/01-momentum-trend.md
@@ -102,11 +122,23 @@ nav:
       - 残差动量: ideas/residual-momentum.md
       - 52 周高点: ideas/high52w.md
       - G10 FX value: ideas/fx-value.md
+      - 中国商品期货 carry: ideas/cn-futures-carry.md
+      - 内部人交易(Form 4): ideas/insider-form4.md
+      - 美股小盘 universe: ideas/us-smallcap-universe.md
+      - 小盘低风险簇 combo: ideas/smallcap-lowrisk-combo.md
+      - 小盘正交证据(SUE-PEAD / 内部人): ideas/smallcap-orthogonal-evidence.md
+      - 小盘双轴 combo(低风险 x SUE-PEAD): ideas/smallcap-xaxis-combo.md
+      - EDGAR bulk SUE-PEAD: ideas/edgar-bulk-pead.md
+      - Crypto 永续 funding carry: ideas/crypto-funding-carry.md
+      - FINRA 空头数据: ideas/finra-short-data.md
+      - Alpha-Jungle(LLM+MCTS 挖公式因子): ideas/alpha-jungle-llm-mcts.md
+      - SIT(签名 Transformer 端到端配置): ideas/sit-signature-transformer.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
+      - 日内策略双引擎对照报告(自动生成): reference/intraday-strategy-report.md
       - 领域模型(两条分层轴): concepts/domain-model.md
       - 术语表: reference/glossary.md
       - 交易 101(零基础): concepts/trading-101.md
@@ -121,6 +153,7 @@ exclude_docs: |
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html   # grid cards(最近文档更新页用)——<div markdown> 块内解析 markdown 列表
   - tables
   - toc:
       permalink: true
@@ -144,6 +177,10 @@ plugins:
   - search:
       lang: [zh, en]
   - drawio   # render committed .drawio sources natively: ![alt](path.drawio)
+  - git-revision-date-localized:   # 页脚"最后更新于"——读 git log,CI 需要 fetch-depth: 0
+      type: timeago
+      enable_creation_date: true
+      fallback_to_build_date: true   # 浅克隆/无 git 历史时不报错,退化成构建时间
   - mkdocstrings:   # auto API reference (griffe static analysis — never imports quant)
       handlers:
         python:
@@ -155,7 +192,11 @@ plugins:
             members_order: source
             heading_level: 2
 
-# 构建时把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)
+# ensure_full_git_history 必须排第一——它在模块加载时(而非某个 on_xxx 事件里)就把浅克隆
+# 补成完整历史,要抢在 git-revision-date-localized 插件和下面两个 hook 读 git log 之前跑完。
+# 之后是把 research/ 的原始报告作为常驻 section 动态纳入(不提交副本,单一真相源)。
 hooks:
+  - mkdocs_hooks/ensure_full_git_history.py
   - mkdocs_hooks/research_reports.py
   - mkdocs_hooks/live_research.py
+  - mkdocs_hooks/recent_doc_updates.py

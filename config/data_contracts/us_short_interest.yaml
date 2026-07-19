@@ -1,0 +1,47 @@
+# FINRA consolidated equity short interest(半月频存量)— 轨 A。
+# schema 为 loader 输出(quant.data.shortdata.finra.load_short_interest,schema-on-read);
+# 磁盘上是 vendor-verbatim CSV 分区(raw 纪律)。
+id: us.short_interest
+source: finra
+stage: raw
+path: raw/finra/short_interest/consolidated_{settlement_date}.csv
+grain: symbol x settlement_date
+
+schema:
+  symbol: object
+  settlement_date: datetime
+  publication_date: datetime   # 派生列:settlement + 8 个工作日(FINRA 公示日程,16:00 ET)
+  short_interest: float
+  prev_short_interest: float
+  change_pct: float
+  change_shares: float
+  avg_daily_volume: float
+  days_to_cover: float
+  exchange_code: object
+  market_class: object
+
+coverage:
+  start: '2017-12-29'          # 免鉴权 Query API 可得的最早分区(实测 2026-07-13)
+  end: rolling                 # 最新分区 2026-06-30;半月频持续追加
+cadence: event                 # 半月频(每月 15 日与月末的结算日,遇假日顺延)
+freshness_sla_days: 30         # 半月频 + T+8 发布:>30 天没新分区 = 管道断了
+adjustment: none               # 股数计;stock split 跨期比较用 stock_split_flag 甄别
+timezone: naive                # 结算日/发布日均为美东交易日历日期
+pit: true                      # 仅当经 publication_date 对齐消费时成立(见 notes)
+legality:
+  min_rows: 200
+
+provenance: >-
+  FINRA Query API POST /data/group/otcMarket/name/consolidatedShortInterest(免 key,
+  limit<=5000 分页,compareFilters 按 settlementDate=分区取数),scripts/finra_archive.py
+  逐分区归档 vendor-verbatim CSV;分区清单来自 /partitions 端点。交易所挂牌(NYSE/NNM/ADF)
+  与 OTC 全覆盖(区别于 OTC-only 的 equityShortInterest 数据集,后者公开窗已冻结在
+  2022-09-15)。
+owner: us-data
+notes: >-
+  误用方式一(lookahead):FINRA 约在结算日后 8 个工作日(16:00 ET)才公示 —— 用
+  settlement_date 对齐价格即前视。消费必须走派生的 publication_date 列
+  (shortdata.panels.pit_align 从发布日起才可见,有测试钉死)。误用方式二:short_interest
+  是**存量**(未平仓空头股数),别与日度 Reg SHO short volume(流量)混同。误用方式三:
+  跨期股数直接比在拆股时会跳变(stock_split_flag 标记)。days_to_cover 上限截断在 999.99。
+  License:FINRA 数据内部研究可用,禁止再分发 —— 归档目录保持 gitignored,勿 commit。

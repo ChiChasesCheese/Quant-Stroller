@@ -1,0 +1,11 @@
+{
+  "idea_id": "3422dfd7251a",
+  "decision": "accept",
+  "rationale": "六个 Binance 永续合约实证发现算法交易在整点/五分/十五分钟标造成周期性波动率/收益可预测性;本仓已有 crypto EODHD intraday(1m/5m IntradayStore)可测收益端子命题(逐笔成交规整度需 tick 数据,暂缺,先跳过)。小容量微观结构信号契合 propshop 论点;与已 REJECT 的 intraday_reversal_*(波动率反转机制)是不同机制,不算重复踩坑。",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "加密期货 clock-phase(整点/五分/十五分)收益可预测性",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": "research/backlog/strategy-research.md"
+}

@@ -19,7 +19,7 @@ uv run quant symbols                                               # 本地有�
 uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-仓库已预置一批清洗过的美股/ETF 日线(`market_data/`,2004→今),`load_bars` 会先读它、只补缺口——多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
+**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
 
 ## 3. 回测(执行保真闸)
 
@@ -35,6 +35,7 @@ uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线
 
 ```bash
 uv run quant scoreboard                        # 看历史实验的诚实判决记录
+uv run quant allweather                        # 全天候因子择时书:OOS 证据 + λ 风控仪表盘 + 目标权重
 uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 ```
 
@@ -48,18 +49,38 @@ uv run uvicorn quant.web.app:app --port 8000   # 后端:8000(/api/reports/* + /a
 cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :8000
 ```
 
-React + FastAPI 六页(行情回测与数据健康/因子风险实验室/信号集成优化器/研究记分板/宏观层/研究结论)
-+ 数据工作台(Perspective)/K 线(lightweight-charts)/架构页,全部离线跑在 committed 基线上。
-`uv run streamlit run src/quant/app/dashboard.py` 仍可用,是迁移前的 legacy 备用界面。
+React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
+/ 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
+研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
+本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
+(上述报表已迁到 Web;新功能只加 Web)。
 
 ## 命令速查
 
 ```bash
 uv run pytest -k ingest              # 关键字过滤
 uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
-uv run python -m scripts.seed_market_data   # 刷新基线日线
+uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
 uv run quant macro                   # 宏观数据目录 + 覆盖
+uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
+uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
+uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage;逐频道先落 raw 再推进去重,崩溃可重采不丢)
+uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
+uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
+uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
+uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
+uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
+uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
 ```
+
+`scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →
+agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 留痕归档。`triage-reconcile` 只处理
+历史 `.md` fallback accept,写独立 sidecar,不改 write-once verdict。定时由 scheduled cloud
+agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化成确定性轨道 + agent 判断。
+
+`review-sync → review-merge-gate → (有 findings 则修) → squash-merge` 是 Cloud Review 闭环:
+**合并只看本仓 CI**;Bugbot 额度用尽时其他 agent 照常合并。详见
+[Cloud Review 闭环](guides/cloud-review-loop.md)。
 
 下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。

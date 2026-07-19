@@ -1,0 +1,28 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.industry_pit
+source: jqdata
+stage: raw
+path: industry_pit/industry_pit.parquet
+grain: code x date
+schema:
+  date: datetime
+  code: object
+  sw_l1: object
+  sw_l2: object
+  sw_l3: object
+  jq_l1: object
+  zjw: object
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 90
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 500000
+provenance: jqdata PIT industry membership, 1.42M rows
+owner: cn-data
+notes: point-in-time SW/JQ/ZJW industry — the neutralization / grouping key.

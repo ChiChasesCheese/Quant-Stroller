@@ -1,13 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import type { InsightsResponse } from "../../api/client";
 import * as client from "../../api/client";
 import { InsightsPage } from "./InsightsPage";
 
 const SAMPLE: InsightsResponse = {
   table: {
-    columns: ["date", "tier", "category", "origin", "title", "body", "source"],
+    columns: [
+      "date",
+      "tier",
+      "category",
+      "origin",
+      "title",
+      "body",
+      "source",
+      "next_action",
+      "module",
+      "ticket_id",
+    ],
     rows: [
       [
         "2026-07-08",
@@ -17,6 +28,9 @@ const SAMPLE: InsightsResponse = {
         "EODHD 升档拉 earnings",
         "PEAD 线卡的是数据",
         "session:x",
+        "拉一月 All-In-One earnings",
+        "data",
+        "",
       ],
       [
         "2026-07-08",
@@ -26,6 +40,9 @@ const SAMPLE: InsightsResponse = {
         "Yet another momentum paper",
         "",
         "https://arxiv.org/abs/1",
+        "",
+        "",
+        "",
       ],
       [
         "2026-07-07",
@@ -35,6 +52,9 @@ const SAMPLE: InsightsResponse = {
         "lob-simulator",
         "impact model",
         "https://github.com/x",
+        "",
+        "",
+        "",
       ],
     ],
   },
@@ -85,6 +105,10 @@ const SAMPLE: InsightsResponse = {
   days: ["2026-07-08", "2026-07-07"],
 };
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 function renderPage() {
   const qc = new QueryClient();
   render(
@@ -111,6 +135,17 @@ test("shows methodology cards and the latest day grouped by tier", async () => {
   // 默认最新一天:tier1 curated 条目可见,前一天的 execution 条目不可见
   expect(screen.getByText("EODHD 升档拉 earnings")).toBeInTheDocument();
   expect(screen.queryByText("lob-simulator")).not.toBeInTheDocument();
+});
+
+test("curated next_action is read-only — no web ticket button, routes to agent/CLI", async () => {
+  mockInsights();
+  renderPage();
+
+  await waitFor(() => expect(screen.getByText("拉一月 All-In-One earnings")).toBeInTheDocument());
+  expect(screen.getByText("下一步")).toBeInTheDocument();
+  // 建票只走 agent / CLI:面板不再提供建票按钮,只给出漏斗指引
+  expect(screen.queryByRole("button", { name: "建票" })).not.toBeInTheDocument();
+  expect(screen.getByText(/建票走 agent \/ CLI/)).toBeInTheDocument();
 });
 
 test("switching day shows that day's insights", async () => {

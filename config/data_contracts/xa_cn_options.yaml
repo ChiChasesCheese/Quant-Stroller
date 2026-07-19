@@ -1,0 +1,31 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: xa.cn_options
+source: crossasset
+stage: raw
+path: cn_options/daily/opt_daily_{year}.parquet
+grain: option_code x date
+schema:
+  date: datetime
+  code: object
+  exchange_code: object
+  close: float
+  settle_price: float
+  volume: float
+  pre_close: float
+coverage:
+  start: '2015-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: greeks present; NO IV field (inverted by loader)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 100
+provenance: fornax cn_options — daily/opt_daily_{year} (OHLCV+settle) + sibling greeks/greeks_{year}
+  (delta/gamma/vega/theta/rho) + contract_info; loader cn_options_iv_panel (vectorized Newton BS
+  inversion for IV)
+owner: xa-data
+notes: THIS contract covers the daily OHLCV table. greeks live in the sibling greeks/ dir and have
+  delta/gamma/vega/theta/rho but NO implied-vol column — the loader reconstructs IV via Black-Scholes.

@@ -69,7 +69,15 @@ class NautilusEngine:
             except (KeyError, FileNotFoundError, ValueError):
                 commission_bps = None
         equity = self._reconstruct_equity(bars, fills, commission_bps)
-        return compute_metrics(equity, periods_per_year=periods_per_year)
+        result = compute_metrics(equity, periods_per_year=periods_per_year)
+        # freqtrade-comparison A1/A7 parity: the vectorized engine derives trade-quality
+        # stats (win rate / profit factor / expectancy) from weight segments; here we have
+        # something strictly better — REAL fills — so pair them into the same trade schema
+        # (`backtest.trades.trade_stats` reads either unchanged) instead of approximating.
+        result.trades = _trades_from_fills(
+            fills, bars.index, symbol=symbol, commission_bps=commission_bps
+        )
+        return result
 
     # ---- Nautilus run -> realistic fills -------------------------------------
     def _nautilus_fills(
@@ -189,6 +197,65 @@ class NautilusEngine:
                     position -= qty
             equity.append(cash + position * px_t)
         return pd.Series(equity, index=close.index, name="equity")
+
+
+_TRADE_COLS = ["ticker", "entry_date", "exit_date", "direction", "pnl", "bars"]
+
+
+def _trades_from_fills(
+    fills: pd.DataFrame, index: pd.Index, *, symbol: str | None, commission_bps: float | None
+) -> pd.DataFrame:
+    """Pair consecutive real fills into a trade list (same schema as
+    ``backtest.trades.trades_from_weights``: ticker/entry_date/exit_date/direction/pnl/bars).
+
+    The replay strategy (``_Replay.on_bar``) only opens a new position while flat, so fills
+    strictly alternate open/close — the first fill of a pair opens (BUY=long, SELL=short),
+    the next closes it. ``bars`` counts index positions from entry to exit inclusive, matching
+    the vectorized engine's convention. An unpaired trailing fill (open position at the end
+    of the run, e.g. buy-and-hold) has no exit and is dropped — it isn't a realized trade yet.
+    """
+    ticker = symbol or ""
+    if fills.empty:
+        return pd.DataFrame(columns=_TRADE_COLS)
+
+    def _fill_commission(qty: float, px: float, cell: object) -> float:
+        if commission_bps is not None:
+            return qty * px * commission_bps / 1e4
+        return _parse_commission(cell)
+
+    events = []
+    for _, f in fills.iterrows():
+        ts = pd.Timestamp(f["ts_last"]) if "ts_last" in f else pd.Timestamp(f["ts_init"])
+        side = str(f["side"])
+        qty = float(f["filled_qty"]) if "filled_qty" in f else float(f["quantity"])
+        px = float(f["avg_px"])
+        comm = _fill_commission(qty, px, f.get("commissions", "0"))
+        events.append((ts, side, qty, px, comm))
+    events.sort(key=lambda e: e[0])
+
+    rows: list[dict[str, object]] = []
+    open_event: tuple[pd.Timestamp, str, float, float, float] | None = None
+    for ts, side, qty, px, comm in events:
+        if open_event is None:
+            open_event = (ts, side, qty, px, comm)
+            continue
+        entry_ts, entry_side, _entry_qty, entry_px, entry_comm = open_event
+        direction = 1 if entry_side == "BUY" else -1
+        gross = qty * (px - entry_px) if direction == 1 else qty * (entry_px - px)
+        pnl = gross - entry_comm - comm
+        bars_held = int(index.searchsorted(ts) - index.searchsorted(entry_ts)) + 1
+        rows.append(
+            {
+                "ticker": ticker,
+                "entry_date": entry_ts,
+                "exit_date": ts,
+                "direction": direction,
+                "pnl": pnl,
+                "bars": bars_held,
+            }
+        )
+        open_event = None
+    return pd.DataFrame(rows, columns=_TRADE_COLS)
 
 
 def _parse_commission(cell: object) -> float:

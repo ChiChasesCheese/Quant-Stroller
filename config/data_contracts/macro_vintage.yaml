@@ -1,0 +1,31 @@
+# ALFRED vintage macro snapshots — the value column is the series AS PUBLISHED
+# on the vintage date (true point-in-time), one CSV sidecar per (series, vintage).
+id: macro.vintage
+source: alfred
+stage: raw
+path: market_data/macro/{series_id}@{vintage}.csv
+grain: series_id x date x vintage
+schema:
+  date: datetime
+  value: float
+coverage:
+  start: '1948-01-01'             # UNRATE vintages reach the full published history
+  end: rolling
+cadence: daily                    # observation cadence varies (UNRATE monthly, DGS10 daily)
+freshness_sla_days: null          # a vintage file is frozen by definition (snapshot as-of)
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 12
+provenance: ALFRED keyless CSV endpoint alfred.stlouisfed.org/graph/alfredgraph.csv
+  ?id=<fred_id>&vintage_date=<vintage>; canonical-id -> FRED-id map = catalog.py fred field.
+owner: macro-data
+notes: 'Vintage semantics: <id>@<vintage>.csv holds what was PUBLISHED as of the vintage
+  date; the plain <id>.csv default files are latest-revised and NOT PIT for revised
+  aggregates (UNRATE/GDP — benchmark + seasonal revisions rewrite history). Market
+  series (UST yields, VIX, ETF prices) are effectively unrevised, so their default
+  files are already PIT-safe (verified in research/macro_vintage_audit.md). Misuse:
+  backtesting a threshold rule on latest-revised UNRATE. Systematic enumeration of
+  ALL vintage dates needs a free FRED_API_KEY (not in .env yet — upgrade path in
+  quant/data/macro/sources/alfred_src.py).'

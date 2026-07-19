@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { ChangelogPage } from "./changelog/ChangelogPage";
+import { DeskPage } from "./desk/DeskPage";
 import { EnsemblePage } from "./ensemble/EnsemblePage";
 import { FactorLabPage } from "./factor-lab/FactorLabPage";
 import { FactorZooPage } from "./factor-zoo/FactorZooPage";
@@ -14,6 +15,7 @@ import { ScoreboardPage } from "./scoreboard/ScoreboardPage";
 export type ReportEntry = { path: string; label: string; element: ReactElement };
 
 export const REPORTS: ReportEntry[] = [
+  { path: "/reports/desk", label: "研究台中栏", element: <DeskPage /> },
   { path: "/reports/market", label: "行情回测与数据健康", element: <MarketPage /> },
   { path: "/reports/factor-lab", label: "因子风险实验室", element: <FactorLabPage /> },
   { path: "/reports/factor-zoo", label: "因子库", element: <FactorZooPage /> },

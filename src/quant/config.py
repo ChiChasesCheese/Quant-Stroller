@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from quant.config_markets import resolve_market_config as _resolve_market_config
+from quant.config_markets import validate_market_config
 
 
 def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
@@ -25,6 +28,10 @@ def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
 
 PROJECT_ROOT = _resolve_project_root(Path(__file__), Path.cwd())
 CONFIG_DIR = PROJECT_ROOT / "config"
+
+
+class ResolvedMarketConfigStaleError(RuntimeError):
+    """Raised by ``write_resolved_market_configs(check=True)`` when dumps are stale."""
 
 
 class Settings(BaseSettings):
@@ -50,6 +57,7 @@ class Settings(BaseSettings):
     polygon_api_key: str = ""
     tushare_token: str = ""
     eodhd_api_key: str = ""
+    pmdata_api_key: str = ""  # PMData(pmdata.dev) 试用 key,Polymarket tick 级对账第二源
 
     quant_data_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "data")
     quant_log_level: str = "INFO"
@@ -57,6 +65,16 @@ class Settings(BaseSettings):
     # Root of the research-artifact vault (quant.vault): factors/strategies/books.
     # On fornax point QUANT_ARTIFACTS_DIR at ~/workspace/zc/quant/artifacts.
     quant_artifacts_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "artifacts")
+    # Root of the local bars-baseline cache (quant.data.provision): filled from the
+    # remote source of truth (EODHD, key above) over config/baseline_universe.yaml.
+    # Bars are NOT committed to git (2026-07-11 migration); macro / reference /
+    # sentiment stay committed under market_data/.
+    quant_data_cache: Path = Field(default_factory=lambda: PROJECT_ROOT / ".baseline_cache")
+
+    # Experiment-tracking sidecar (ADR-0004): ledger parquet stays the write-model SoT;
+    # MLflow / W&B are derived projections only. "null" (default) = no-op; the mlflow/wandb
+    # backends need their optional extras installed (never forced into the main env).
+    tracking_backend: Literal["null", "mlflow", "wandb"] = "null"
 
 
 @lru_cache(maxsize=1)
@@ -75,4 +93,72 @@ def load_yaml(name: str) -> dict[str, Any]:
 def market_config(market: str) -> dict[str, Any]:
     """Load market-specific yaml. market = 'us.stock' -> config/markets/us_stock.yaml."""
     fname = market.replace(".", "_")
-    return load_yaml(f"markets/{fname}")
+    cfg = load_yaml(f"markets/{fname}")
+    validate_market_config(market, cfg)
+    return cfg
+
+
+def market_ids() -> list[str]:
+    """Every configured market, derived from config/markets/*.yaml filenames.
+
+    ``us_stock.yaml -> us.stock``. Adding a market = dropping a yaml here (no code change),
+    mirroring the file-driven config principle; the source registry iterates this list."""
+    return sorted(p.stem.replace("_", ".") for p in (CONFIG_DIR / "markets").glob("*.yaml"))
+
+
+def resolve_market_config(market: str) -> dict[str, Any]:
+    """Resolve one market yaml with accessor defaults materialized for committed diffs."""
+    return _resolve_market_config(
+        market,
+        market_config(market),
+        base_config=load_yaml("base"),
+    )
+
+
+def resolved_market_config_path(market: str) -> Path:
+    """Committed resolved-config path for ``market``."""
+    return CONFIG_DIR / "markets" / "resolved" / f"{market.replace('.', '_')}.yaml"
+
+
+def resolved_market_config_text(market: str) -> str:
+    """Stable YAML representation used by both writer and ``--check``."""
+    return yaml.safe_dump(
+        resolve_market_config(market),
+        sort_keys=False,
+        allow_unicode=False,
+    )
+
+
+def write_resolved_market_configs(
+    markets: list[str] | None = None,
+    *,
+    check: bool = False,
+) -> list[Path]:
+    """Write committed resolved market configs, or fail if existing dumps are stale."""
+    selected = markets or market_ids()
+    stale: list[Path] = []
+    written: list[Path] = []
+    for market in selected:
+        path = resolved_market_config_path(market)
+        expected = resolved_market_config_text(market)
+        if check:
+            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                stale.append(path)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(expected, encoding="utf-8")
+        written.append(path)
+    if stale:
+        formatted = ", ".join(_display_path(path) for path in stale)
+        raise ResolvedMarketConfigStaleError(
+            f"resolved market config dump is stale; run "
+            f"`uv run python -m scripts.resolve_market_configs` ({formatted})"
+        )
+    return written if not check else [resolved_market_config_path(market) for market in selected]
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(path)

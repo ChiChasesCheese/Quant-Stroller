@@ -1,0 +1,11 @@
+{
+  "idea_id": "b4f765c9532b",
+  "decision": "reject",
+  "rationale": "非正交——指数追踪 MILP 优化,属被动复制方法非本仓 alpha 论点新证据",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

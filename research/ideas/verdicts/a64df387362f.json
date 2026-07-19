@@ -1,0 +1,11 @@
+{
+  "idea_id": "a64df387362f",
+  "decision": "accept",
+  "rationale": "论文用利率/波动率/信用/大盘 relief 条件门控 QQQ-DIA 相对配置,walk-forward 验证;本仓宏观层(UST3M/2Y/5Y/10Y/30Y、VIX、DXY、HYG/LQD)与 US bars 数据齐备,数据路径现成。与已 REJECT 的『隔夜 vs 日内』时序异象(纯时间维度)机制不同,不算重复;现有 macro_overlay/vrp_timing 等宏观条件 overlay 已多次 PASS,方向本身证明有效,这是同方向新变体、非饱和。小容量(2 ETF)契合 propshop。",
+  "priority": 1,
+  "module": "strategy-research",
+  "title": "Relief-Gated Relative Rotation:宏观/波动率/信用条件门控的 QQQ-DIA 相对轮动",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": "research/backlog/strategy-research.md"
+}

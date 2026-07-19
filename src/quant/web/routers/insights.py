@@ -1,7 +1,12 @@
-"""Scout 洞见端点 — 按日归档的分档洞见 + 编码在模块里的方法论本体,离线只读。
+"""Scout 洞见端点 — 分档洞见 + 编码在模块里的方法论本体,离线只读。
 
 读 committed ``research/insights/``(``quant insights`` CLI 按日生成,agent 轮
 curated 洞见写同一存储)。缺目录/空目录降级为空表 200,永不 500。
+
+**建票只走 agent / CLI**(qs-frb 决策回滚,#296 审计):web 控制台只读洞见,不再
+提供建票端点——建票的唯一入口是 ADR-0005 triage 漏斗(agent 复审 verdict →
+``triage._file_bd_ticket``,带 external-ref + write-once verdict 记录)。已由 agent/CLI
+建好的 ``ticket_id`` 仍在下表只读展示。
 """
 
 from __future__ import annotations
@@ -12,7 +17,11 @@ import pandas as pd
 from fastapi import APIRouter
 
 from quant.scout.insights import CATEGORIES, load_insights
-from quant.web.schemas import InsightCategory, InsightsResponse, Table
+from quant.web.schemas import (
+    InsightCategory,
+    InsightsResponse,
+    Table,
+)
 from quant.web.serialize import frame_to_table
 
 router = APIRouter()
@@ -20,7 +29,19 @@ router = APIRouter()
 # Module-level so tests can point it at a tmp_path to exercise the empty state.
 _INSIGHTS_ROOT = Path("research/insights")
 
-_COLS = ["date", "tier", "category", "origin", "title", "body", "source"]
+
+_COLS = [
+    "date",
+    "tier",
+    "category",
+    "origin",
+    "title",
+    "body",
+    "source",
+    "next_action",
+    "module",
+    "ticket_id",
+]
 
 
 @router.get("/insights", response_model=InsightsResponse)

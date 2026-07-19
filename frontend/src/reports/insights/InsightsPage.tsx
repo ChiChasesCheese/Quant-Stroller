@@ -103,31 +103,53 @@ export function InsightsPage() {
                 {byTier[tier].length === 0 && (
                   <p className="text-[13px] text-stripe-gray">当日无此档条目。</p>
                 )}
-                {byTier[tier].map((r) => (
-                  <div
-                    key={String(r[idx.title])}
-                    className="rounded-md border border-stripe-border p-3"
-                  >
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{String(r[idx.category])}</Badge>
-                      <Badge variant={r[idx.origin] === "curated" ? "default" : "secondary"}>
-                        {String(r[idx.origin])}
-                      </Badge>
-                      <a
-                        href={String(r[idx.source])}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[13px] text-stripe-gray underline-offset-2 hover:underline"
-                      >
-                        来源
-                      </a>
+                {byTier[tier].map((r) => {
+                  const origin = String(r[idx.origin] ?? "");
+                  const title = String(r[idx.title] ?? "");
+                  const nextAction =
+                    idx.next_action === undefined ? "" : String(r[idx.next_action] ?? "");
+                  const ticketId =
+                    idx.ticket_id === undefined ? "" : String(r[idx.ticket_id] ?? "");
+                  const showNextAction = origin === "curated" && nextAction.length > 0;
+
+                  return (
+                    <div key={title} className="rounded-md border border-stripe-border p-3">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <Badge variant="outline">{String(r[idx.category])}</Badge>
+                        <Badge variant={origin === "curated" ? "default" : "secondary"}>
+                          {origin}
+                        </Badge>
+                        <a
+                          href={String(r[idx.source])}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[13px] text-stripe-gray underline-offset-2 hover:underline"
+                        >
+                          来源
+                        </a>
+                      </div>
+                      <p className="text-sm font-medium text-stripe-slate">{title}</p>
+                      {r[idx.body] ? (
+                        <p className="text-[13px] text-stripe-gray">{String(r[idx.body])}</p>
+                      ) : null}
+                      {showNextAction ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-stripe-bg p-2 text-[13px]">
+                          <span className="font-medium text-stripe-slate">下一步</span>
+                          <span className="text-stripe-gray">{nextAction}</span>
+                          {ticketId ? (
+                            <Badge variant="outline" className="ml-auto">
+                              已建票 {ticketId}
+                            </Badge>
+                          ) : (
+                            <span className="ml-auto text-stripe-gray">
+                              建票走 agent / CLI(triage 漏斗)
+                            </span>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
-                    <p className="text-sm font-medium text-stripe-slate">{String(r[idx.title])}</p>
-                    {r[idx.body] ? (
-                      <p className="text-[13px] text-stripe-gray">{String(r[idx.body])}</p>
-                    ) : null}
-                  </div>
-                ))}
+                  );
+                })}
               </CardContent>
             </Card>
           ))}

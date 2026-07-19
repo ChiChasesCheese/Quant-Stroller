@@ -25,7 +25,7 @@ def test_insights_endpoint_serves_tiers_and_methodology() -> None:
     # committed research/insights 已有 2026-07-08 首日归档
     assert "2026-07-08" in body["days"]
     cols = body["table"]["columns"]
-    for required in ("date", "tier", "category", "origin", "title"):
+    for required in ("date", "tier", "category", "origin", "title", "next_action", "ticket_id"):
         assert required in cols
 
 

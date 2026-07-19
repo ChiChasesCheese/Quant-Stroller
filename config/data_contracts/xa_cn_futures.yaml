@@ -1,0 +1,29 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: xa.cn_futures
+source: crossasset
+stage: raw
+path: cn_futures/continuous/{contract}.parquet
+grain: contract x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  open_interest: float
+  pre_close: float
+coverage:
+  start: '2016-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: continuous 8888 main / 9999 index
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 500
+provenance: fornax cn_futures, 10792 parquet; loader cn_futures_panel (close/vol/OI/carry)
+owner: xa-data
+notes: carry = front/back roll yield. 55 liquid products.

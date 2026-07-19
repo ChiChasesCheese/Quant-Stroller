@@ -19,18 +19,19 @@ market-agnostic.
 ## Layers
 
 ```
-App         Streamlit dashboard / Jupyter / CLI
+App         React web console (FastAPI) / CLI / Streamlit (legacy)
 Scheduler   Prefect flows (ingest → signal → order → reconcile)
 Execution   Risk checks · Broker router
 Broker      BaseBroker  ├─ PaperBroker   (local matching)
                         ├─ AlpacaBroker  (US equities + crypto)
                         ├─ CCXTBroker    (150+ crypto exchanges)
                         └─ [future] IBKR / QMT / DEX
-Backtest    VectorBT (fast sweeps) + Backtrader (event-driven)
+Backtest    VectorEngine (purged-CV research gate) + NautilusEngine (event-driven e2e)
+            + BookNautilusEngine (whole-book portfolio execution)
 Strategy    Strategy ABC → signals (engine-agnostic)
 Alpha       Factor ABC + price/volume factors (+ Qlib optional)
-Data        DataSource ABC  ├─ yfinance  ├─ ccxt  ├─ alpaca
-                            └─ [future] polygon / tushare
+Data        DataSource ABC  ├─ yfinance / yahoo-chart  ├─ ccxt  ├─ EODHD (eod/intraday)
+                            └─ cn.stock (jqdata parquet, fornax)
             Storage: DuckDB (query) + Parquet (archive)
 Core        Symbol(market, kind, code) · Bar/Order/Position · Clock
 ```
@@ -59,8 +60,8 @@ uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01
 # List what's in the DuckDB store
 uv run quant symbols
 
-# Backtest an SMA crossover
-uv run quant backtest -s us.stock.AAPL --engine vbt --fast 20 --slow 50
+# Backtest an SMA crossover (NautilusEngine, needs the [nautilus] extra)
+uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50
 
 # Dashboard
 uv run streamlit run src/quant/app/dashboard.py
@@ -79,7 +80,7 @@ src/quant/
 ├── data/          DataSource ABC · sources/ · storage/ · ingest
 ├── alpha/         Factor ABC + classic factors
 ├── strategy/      Strategy ABC + examples
-├── backtest/      VBTEngine / BTEngine / metrics
+├── backtest/      VectorEngine / NautilusEngine / BookNautilusEngine / metrics
 ├── broker/        BaseBroker ABC · Paper / Alpaca / CCXT
 ├── execution/     RiskManager · BrokerRouter
 ├── scheduler/     Prefect flows
@@ -119,24 +120,25 @@ config/
 
 If you later need A-shares:
 
-- `src/quant/data/sources/tushare_src.py` — wrap Tushare Pro
-- `src/quant/broker/qmt_broker.py` — wrap miniQMT's `xtquant` SDK
+- new `tushare_src.py` under data/sources — wrap Tushare Pro
+- new `qmt_broker.py` under broker — wrap miniQMT's `xtquant` SDK
   (miniQMT only runs on Windows; bridge via gRPC/ZMQ from Mac)
 - `config/markets/cn_stock.yaml` — XSHG/XSHE calendar, T+1, 0.1 yuan tick
 
 Upper layers (Strategy/Alpha/Backtest/Dashboard) require zero changes.
 
-### Upgrade to NautilusTrader
+### NautilusTrader is the execution engine
 
-For production-grade live trading with Rust-backed performance and
-backtest↔live code parity, swap the Backtrader/VectorBT layer for
-[NautilusTrader](https://nautilustrader.io/). Your `Strategy`, `Factor`,
-`DataSource`, and `BaseBroker` abstractions transfer directly.
+[NautilusTrader](https://nautilustrader.io/) is already the event-driven
+execution gate (`NautilusEngine` single-name, `BookNautilusEngine` whole-book,
+via the `[nautilus]` extra); the vectorized `VectorEngine` remains the
+statistical research gate (purged-CV / DSR / PBO). A strategy is confirmed only
+when it clears BOTH (`quant.experiment.promote`).
 
 ## Development
 
 ```bash
-uv run pytest            # 20 tests, ~4s
+uv run pytest            # 1500+ tests, ~3min
 uv run ruff check .
 uv run ruff format .
 uv run mypy src

@@ -1,0 +1,30 @@
+market: polymarket.binary
+data:                             # local default bar source (registry)
+  source: polymarket              # PolymarketSource (event-market daily probability bars)
+calendar: 24x7                     # 365 年化(run_experiment market= 自动)
+session:
+  timezone: UTC
+trading:
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true                # 买 NO ≡ 空 YES,无需融券
+  price_limit_pct: null
+  lot_size: 5.0                    # CLOB 最小挂单 ~5 shares
+  tick_size: 0.01                  # 部分市场 0.001;保守默认
+fees:                              # 2026-03 费率 V2;年内已两改 → 改表不改码
+  taker_bps: 100                   # feeType 未知时的缺省(finance/politics 档)
+  maker_bps: 0                     # maker 永远免费(+返佣,返佣不建模)
+  slippage_bps: 20                 # 薄簿保守 haircut,Phase 0 先验值
+  category_taker_bps:              # vendor feeType id → 单边 taker bps
+    sports_fees_v2: 75             # 实测观察到的 id;其余 id 待 archiver markets 层
+    crypto_fees_v2: 180            #   收全 id 集后校正(费率=数据,直接改本表)
+    mentions_fees_v2: 156
+    economics_fees_v2: 150
+    culture_fees_v2: 125
+    weather_fees_v2: 125
+    finance_fees_v2: 100
+    politics_fees_v2: 100
+    tech_fees_v2: 100
+    geopolitics_fees_v2: 0         # 唯一全免品类 = 尾部保险腿恰在免费档
+cost:
+  default_scenario: central

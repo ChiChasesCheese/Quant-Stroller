@@ -69,7 +69,7 @@ def ohlcv_panels(
     start: datetime,
     end: datetime,
     *,
-    lake_root: str | Path | None = None,
+    raw_root: str | Path | None = None,
     universe: SP500Universe | None = None,
     codes: list[str] | None = None,
     cn_universe: str = "hs300+zz500",
@@ -92,26 +92,32 @@ def ohlcv_panels(
 
         return cn_ohlcv_panels(cn_universe, start=start, end=end)
     if market == "us.stock":
-        return us_ohlcv_panels(start, end, lake_root=lake_root, universe=universe)
+        return us_ohlcv_panels(start, end, raw_root=raw_root, universe=universe)
     if market in ("fx.spot", "crypto.spot"):
+        if not codes:
+            raise ValueError(
+                f"{market} needs an explicit codes=[...] basket (a fixed basket has no "
+                "index-membership concept to default to) — an empty basket would silently "
+                "return empty panels"
+            )
         exchange = "FOREX" if market == "fx.spot" else "CC"
-        return _lake_basket_panels(exchange, codes or [], lake_root=lake_root, start=start, end=end)
+        return _raw_basket_panels(exchange, codes, raw_root=raw_root, start=start, end=end)
     raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
 
 
-def _lake_basket_panels(
+def _raw_basket_panels(
     exchange: str,
     codes: list[str],
     *,
-    lake_root: str | Path | None,
+    raw_root: str | Path | None,
     start: datetime,
     end: datetime,
 ) -> dict[str, pd.DataFrame]:
     """L2 for a fixed basket (FX/crypto): lake L1 (adjusted) + clean, no PIT mask."""
     from quant.data.artifacts import clean_panel
-    from quant.data.lake import lake_ohlcv_panels
+    from quant.data.raw import raw_ohlcv_panels
 
-    panels = lake_ohlcv_panels(exchange, codes, root=lake_root, start=start, end=end)
+    panels = raw_ohlcv_panels(exchange, codes, root=raw_root, start=start, end=end)
     empty = {f: pd.DataFrame() for f in [*_OHLCV, "vwap"]}
     if panels["close"].empty:
         return empty
@@ -134,7 +140,7 @@ def us_ohlcv_panels(
     start: datetime,
     end: datetime,
     *,
-    lake_root: str | Path | None = None,
+    raw_root: str | Path | None = None,
     universe: SP500Universe | None = None,
 ) -> dict[str, pd.DataFrame]:
     """US L2 OHLCV builder: EODHD lake (L1 adjusted) + SP500 PIT mask + clean.
@@ -142,7 +148,7 @@ def us_ohlcv_panels(
     The US twin of :func:`quant.data.cn_ashare.cn_ohlcv_panels`. Composes the three
     layers explicitly and in order:
 
-    * **L1** — :func:`quant.data.lake.lake_ohlcv_panels` reads the archived lake on the
+    * **L1** — :func:`quant.data.raw.raw_ohlcv_panels` reads the archived lake on the
       adjusted basis (splits/dividends/spinoffs folded; the MO-class phantom is gone);
     * **L2 mask** — :class:`SP500Universe`'s point-in-time membership matrix NaNs any
       cell for a date the ticker was not an index member (survivorship-free: a name
@@ -154,12 +160,12 @@ def us_ohlcv_panels(
     the same universe feeds qlib mining, ``run_experiment`` gating, and deployment —
     no caller re-masks L1 by hand. ``vwap`` is the typical price (H+L+C)/3."""
     from quant.data.artifacts import clean_panel
-    from quant.data.lake import lake_ohlcv_panels
+    from quant.data.raw import raw_ohlcv_panels
     from quant.data.universe import SP500Universe
 
     uni = universe or SP500Universe()
     codes = uni.tickers_in_range(pd.Timestamp(start), pd.Timestamp(end))
-    panels = lake_ohlcv_panels("US", codes, root=lake_root, start=start, end=end)
+    panels = raw_ohlcv_panels("US", codes, root=raw_root, start=start, end=end)
     close = panels["close"]
     empty = {f: pd.DataFrame() for f in [*_OHLCV, "vwap"]}
     if close.empty:

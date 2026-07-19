@@ -1,0 +1,24 @@
+version: 2
+# 独立声明文件(不并入共享 sources.yml,避免并行 agent 冲突)。
+# 契约层出处:config/data_contracts/us_edgar_fundamentals.yaml(同一数据集,单一出处)。
+sources:
+  - name: edgar
+    description: SEC EDGAR XBRL 基本面 bulk(DERA Financial Statement Data Sets),raw/edgar/fsds 季度 zip 归档
+    tables:
+      - name: fundamentals
+        description: 规范化 records(cik×tag×period_end×filed;PIT 键=filed,重述=新 vintage 行)。契约 id = us.edgar_fundamentals
+
+models:
+  - name: stg_edgar_fundamentals
+    description: 自然键去重 + UTC 日期规整的长表 facts(全 vintage 保留)
+    columns:
+      - name: cik
+        tests: [not_null]
+      - name: concept
+        tests: [not_null]
+      - name: period_end
+        tests: [not_null]
+      - name: filed_date
+        tests: [not_null]
+      - name: value
+        tests: [not_null]

@@ -1,0 +1,26 @@
+{
+  "idea_id": "e8eecb61ecc7",
+  "source": "arxiv",
+  "title": "Multidimensional stochastic liquidity in Kyle's model of informed trading",
+  "url": "http://arxiv.org/abs/2607.10934v1",
+  "summary": "We develop a variational formulation of Kyle's model of informed trading that accommodates stochastic liquidity and multiple traded assets. The main equilibrium result is stated first: under a martingale dual condition, a matrix-valued martingale depth process generates a linear-Gaussian equilibrium with stochastic matrix-valued price impact. We derive this martingale from a primal-dual problem, inspired by causal optimal transport, that characterizes the endogenous speed at which the insider injects private information into prices; in general, this problem admits only local martingale optimizers, and the martingale dual condition is the hypothesis that the optimizer is a true martingale. We interpret informed trading as the optimal liquidation of private information and verify the construction in the scalar and common-eigenbasis cases. The fully general matrix-valued case reduces to a coupled matrix FBSDE, which we isolate as the remaining obstruction. Along the way, we establish an independently interesting Doob-Meyer decomposition for general (not necessarily symmetric) matrix-valued submartingales.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "arxiv_id": "2607.10934v1",
+    "title": "Multidimensional stochastic liquidity in Kyle's model of informed trading",
+    "summary": "We develop a variational formulation of Kyle's model of informed trading that accommodates stochastic liquidity and multiple traded assets. The main equilibrium result is stated first: under a martingale dual condition, a matrix-valued martingale depth process generates a linear-Gaussian equilibrium with stochastic matrix-valued price impact. We derive this martingale from a primal-dual problem, inspired by causal optimal transport, that characterizes the endogenous speed at which the insider injects private information into prices; in general, this problem admits only local martingale optimizers, and the martingale dual condition is the hypothesis that the optimizer is a true martingale. We interpret informed trading as the optimal liquidation of private information and verify the construction in the scalar and common-eigenbasis cases. The fully general matrix-valued case reduces to a coupled matrix FBSDE, which we isolate as the remaining obstruction. Along the way, we establish an independently interesting Doob-Meyer decomposition for general (not necessarily symmetric) matrix-valued submartingales.",
+    "authors": [
+      "Ibrahim Ekren",
+      "Evangelos A. Nikitopoulos",
+      "Lu Vy"
+    ],
+    "categories": [
+      "q-fin.TR",
+      "math.PR"
+    ],
+    "published": "2026-07-12T21:53:01Z",
+    "updated": "2026-07-12T21:53:01Z",
+    "url": "http://arxiv.org/abs/2607.10934v1"
+  }
+}

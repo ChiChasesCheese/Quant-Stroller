@@ -3,3 +3,18 @@
 # 要真的发布 docs 站最新内容:改下面这一行(加时间戳/理由)再 push 到 main,
 # 那一次 push 会命中 watch path,触发一次构建;构建内容是当时 main 的全量 HEAD,不是这次的 diff。
 2026-07-09: initial trigger — 手动发布开关启用
+2026-07-10: video scout 概念页 + backlog Scout 来源标注上线(PR #186 + #189)
+2026-07-11: 文档站——最后更新时间 + GitHub 编辑入口 + 最近文档更新页(grid cards)上线
+2026-07-11b: 修复浅克隆导致全站同一更新时间;最近文档更新页改成链到具体页面而非 commit
+2026-07-12: 用户要求发布——video scout 蒸馏 backlog 增量(Solana meme-coin 数据轴 + 增量持仓边际 Sharpe)刷新上线
+2026-07-13: 用户要求发布——backlog grooming 轮上线:PRIORITIES.md 优先级队列 live 页 + 关 3 票 + domain-model/module-graph 术语对齐 raw/bars/panel + work-in-flight 快照刷新(PR #218)
+2026-07-13b: 用户要求发布——beads 票据化上线:文档站自动票据看板页(tickets.jsonl 渲染)+ backlog 模块页 [→bd] 清扫 + changelog(PR #219/#220)
+2026-07-13c: 用户要求发布——《Agent 自动接票开发》实操页上线(PR #221)
+2026-07-14: 用户要求发布——ADR-0004(ledger 事件日志不迁 RDBMS)/ADR-0005(scout 想法漏斗)上线 + Scout 洞见管线页加 triage 漏斗章节(raw idea 事件日志→agent 复审→bd 票/reject,含 GitHub MCP 桥接 cron-vs-交互实践)+ capabilities/getting-started 补三命令
+2026-07-14: 用户要求发布——外汇模型审计案例页(合成盘假象:真实主流对抛硬币、edge 全在不可交易合成盘)+ dataviz section 上线(PR #249)2026-07-16b: 用户要求发布——《高维因子择时:收缩纪律与维度×样本律》深度页上线(Nagel 复现+跨市场+维度实验+λ哨兵+全天候壳 Sortino 翻案,PR #255)
+2026-07-16c: 用户要求发布——Cloud Review Loop(`quant.review`)上线:Bugbot/PR 评审回流任意 agent + 新模块结构闸 + getting-started/capabilities/changelog(PR #256)
+2026-07-17: 用户要求发布——SIT 签名 Transformer 复现上线:ideas 页(签名/CVaR/因子化注意力讲解+三池全 REJECT 终局)+ changelog + ideas 索引(PR #269)
+
+2026-07-18: 用户要求发布——跨模态 alpha 挖矿(cc+sr)上线:jungle 公式 miner 越过纯量价(bundle-keyed allowlist + mine_from_requirements + US EDGAR/short/macro PIT providers + proposer 语义卡/种子 + 阶梯算子)+ 设计 spec + changelog(PR #311/#317-#322,qs-sr1..sr6)
+2026-07-18b: 用户要求发布——research/*.md 研究报告全量进站(hook 扩容)+ 研究台中栏 Desk/DecayReport/ReportCard(#328)写入 getting-started/capabilities + DecayMonitor spec §5 标已落地 + changelog
+2026-07-18c: 用户要求发布——OpenBB×data warehouse 集成设计/中文深度页/契约骨架 + beads epic 上线

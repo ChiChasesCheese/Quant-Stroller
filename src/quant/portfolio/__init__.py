@@ -29,6 +29,11 @@ from quant.portfolio.allocation import (
     pod_stopout,
     rolling_sharpe_weights,
 )
+from quant.portfolio.attribution import (
+    MarginalContribution,
+    marginal_contribution,
+    marginal_contribution_report,
+)
 from quant.portfolio.black_litterman import (
     BlackLittermanResult,
     black_litterman,
@@ -82,6 +87,7 @@ __all__ = [
     "FactorRiskDecomposition",
     "FactorRiskModel",
     "LotAllocation",
+    "MarginalContribution",
     "PodRiskLimits",
     "allocate",
     "beta_hedge",
@@ -110,6 +116,8 @@ __all__ = [
     "kelly_growth_rate",
     "kelly_weights",
     "ledoit_wolf_cov",
+    "marginal_contribution",
+    "marginal_contribution_report",
     "maximum_diversification",
     "mean_variance",
     "minimum_variance",

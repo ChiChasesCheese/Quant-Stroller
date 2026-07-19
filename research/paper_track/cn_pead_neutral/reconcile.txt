@@ -1,0 +1,10 @@
+as_of=2026-07-14  book=cn_pead_neutral
+paper-track (LiveEngine execution path): Sharpe -0.21  CAGR -5.09%  MaxDD -73.78%  final $131,596
+reconcile.n=5149.0000
+reconcile.correlation=0.9795
+reconcile.tracking_error=0.0365
+reconcile.mean_drift=0.0080
+reconcile.paper_sharpe=-0.2775
+reconcile.live_sharpe=-0.2113
+reconcile.sharpe_decay=0.0662
+reconcile.hit_rate=0.9976

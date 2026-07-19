@@ -1,4 +1,6 @@
 market: cn.stock
+data:                             # local default bar source (registry)
+  source: jqdata                  # fornax jqdata parquet (~/dataset/cn_stock); total-return via pre_close. Fornax-resident, no vendor fallback.
 calendar: XSHG                     # exchange_calendars code (Shanghai Stock Exchange)
 session:
   regular_open: "09:30"
@@ -19,6 +21,7 @@ fees:                             # standardized per-side bps block (taker/maker
   slippage_bps: 5
   commission_bps: 2.5             # brokerage commission (~0.025%), min varies (market-specific, kept)
   stamp_tax_bps: 5                # 0.05% stamp duty (= 5bps), charged on SELL only (2023 cut from 0.1%=10bps)
+  min_fee: 5                      # 每单最低佣金 5 元 (broker floor, CNY): 微盘千元级单票 = 50bps/边, dominates the 2.5bps proportional
 
 cost:
   default_scenario: central   # central = ~21bps one-way (measured HS300+ZZ500); the realistic A-share expected cost

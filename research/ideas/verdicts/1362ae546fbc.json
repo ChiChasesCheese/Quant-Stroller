@@ -1,0 +1,11 @@
+{
+  "idea_id": "1362ae546fbc",
+  "decision": "reject",
+  "rationale": "纯公式空间——因子模型 bridge-alpha 诊断,实现复杂度高;F1 风险层 R² 刚在 #202 收官,边际 QA 价值不足以立项",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

@@ -1,0 +1,23 @@
+{
+  "idea_id": "c87779cc5342",
+  "source": "github",
+  "title": "TorchTrade/torchtrade",
+  "url": "https://github.com/TorchTrade/torchtrade",
+  "summary": "Modular reinforcement learning framework for algorithmic trading",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "TorchTrade/torchtrade",
+    "description": "Modular reinforcement learning framework for algorithmic trading",
+    "url": "https://github.com/TorchTrade/torchtrade",
+    "stars": 402,
+    "pushed_at": "2026-07-14T17:02:01Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "reinforcement-learning",
+      "quantitative-finance",
+      "pytorch"
+    ]
+  }
+}

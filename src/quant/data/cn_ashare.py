@@ -26,10 +26,17 @@ from pathlib import Path
 import pandas as pd
 
 from quant.core.symbols import Symbol
+from quant.data.base import DataSource
+from quant.data.cn_splice import splice_guidance
+from quant.data.sources.akshare_cn_src import AksharedCNSource
 from quant.data.sources.cn_stock_src import CNStockSource
+from quant.data.sources.spliced_cn_src import SplicedCnSource
 
 _START = datetime(2005, 1, 1, tzinfo=UTC)
 _END = datetime(2100, 1, 1, tzinfo=UTC)
+
+# liquid probes for the jqdata freeze date (unlikely all halted on the same day)
+_FREEZE_PROBES = ("000001", "600000", "600519", "000002", "601398")
 
 
 def _root(root: str | Path | None) -> Path:
@@ -226,3 +233,91 @@ def cn_ohlcv_panels(
     }
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
     return out
+
+
+# --- the spliced CN seam (jqdata history + AkShare increment), for the thawed paper track -----
+
+
+def cn_jqdata_freeze(root: str | Path | None = None) -> pd.Timestamp:
+    """The jqdata archive's frozen last bar date (max over a few liquid probes).
+
+    The archive is frozen uniformly, but any single probe may be halted on the final day, so we
+    take the max over several liquid names. This is the boundary the AkShare increment extends past.
+    """
+    src = CNStockSource(root=str(_root(root)))
+    dates = []
+    for code in _FREEZE_PROBES:
+        bars = src.fetch_bars(Symbol(market="cn", kind="stock", code=code), _START, _END)
+        if not bars.empty:
+            dates.append(bars["ts"].max())
+    if not dates:
+        raise ValueError("no jqdata price data found for any freeze probe")
+    return max(dates)
+
+
+def cn_spliced_close_panel(
+    universe: str = "hs300+zz500",
+    *,
+    root: str | Path | None = None,
+    start: datetime = _START,
+    end: datetime = _END,
+    source: DataSource | None = None,
+    limit: int | None = None,
+) -> pd.DataFrame:
+    """Survivorship-free, PIT-masked (date x code) adjusted-close panel over the SPLICED CN seam.
+
+    Identical universe/masking to :func:`cn_panel` but prices come from :class:`SplicedCnSource`
+    (jqdata history seam-clean with the AkShare increment), so the panel's dates run past the
+    jqdata freeze — the entry the thawed paper track reads. Consumers never see the two vendors.
+    ``limit`` caps the code count *before* fetching (a quick run that spares the AkShare endpoint).
+    """
+    r = _root(root)
+    indices = universe.split("+")
+    codes = sorted(
+        {
+            str(c)
+            for idx in indices
+            for c in pd.read_parquet(r / "index" / f"components_{idx}.parquet")["code"]
+        }
+    )
+    if limit:
+        codes = codes[:limit]
+    src = source or SplicedCnSource(root=str(r))
+    cols: dict[str, pd.Series] = {}
+    for code in codes:
+        bars = src.fetch_bars(Symbol(market="cn", kind="stock", code=code), start, end)
+        if not bars.empty:
+            cols[code] = bars.set_index("ts")["close"]
+    close = pd.DataFrame(cols).sort_index()
+    members = _membership(r, indices, close.index, list(close.columns))
+    close = close.where(members).dropna(how="all", axis=1).dropna(how="all", axis=0)
+    return close
+
+
+def _recent_report_periods(freeze: pd.Timestamp, n: int = 3) -> list[str]:
+    """The last ``n`` fiscal quarter-ends up to ``freeze`` (YYYYMMDD), the periods AkShare guidance
+    is queried by. Guidance for these periods keeps arriving after the price freeze."""
+    q_ends = pd.date_range(end=pd.Timestamp(freeze).tz_localize(None), freq="QE", periods=n + 1)
+    return [d.strftime("%Y%m%d") for d in q_ends[-n:]]
+
+
+def cn_spliced_guidance(
+    *,
+    root: str | Path | None = None,
+    freeze: pd.Timestamp | None = None,
+    periods: list[str] | None = None,
+    source: AksharedCNSource | None = None,
+) -> pd.DataFrame:
+    """jqdata ``fin_forecast`` (<=freeze) spliced with the AkShare guidance increment (>freeze).
+
+    The event-stream analogue of :func:`cn_spliced_close_panel`: jqdata is authoritative through the
+    freeze, only AkShare rows announced after it are appended (de-duped on code/end_date/pub_date).
+    ``pub_date`` is the PIT anchor. Consumers read one guidance frame, not two vendors.
+    """
+    r = _root(root)
+    if freeze is None:
+        freeze = cn_jqdata_freeze(r)
+    jq_ff = cn_fin_forecast(root=r)
+    ak = source or AksharedCNSource()
+    inc = ak.fetch_guidance(periods or _recent_report_periods(freeze))
+    return splice_guidance(jq_ff, inc, freeze=pd.Timestamp(freeze))

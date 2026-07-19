@@ -1,0 +1,11 @@
+{
+  "idea_id": "ec0f7bcb2308",
+  "decision": "reject",
+  "rationale": "vectorbt 已退役(CLAUDE.md 引擎收敛到 VectorEngine+Nautilus),不复用",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

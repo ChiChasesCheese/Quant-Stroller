@@ -1,0 +1,11 @@
+{
+  "idea_id": "59f9d73d2a5e",
+  "decision": "reject",
+  "rationale": "无数据路径——需要稠密 SPX 期权链数据估计 SDF,本仓数据层无期权链(DATA_SOURCES_REPORT 载明期权需升档)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

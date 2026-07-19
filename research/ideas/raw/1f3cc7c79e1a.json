@@ -1,0 +1,24 @@
+{
+  "idea_id": "1f3cc7c79e1a",
+  "source": "arxiv",
+  "title": "Objective and subjective entropy measures of portfolio suboptimality",
+  "url": "http://arxiv.org/abs/2607.09505v1",
+  "summary": "The cost of holding a suboptimal portfolio instead of the Kelly-optimal one admits two exact relative-entropy representations. Under the true measure, the expected log-wealth shortfall equals the KL divergence from the true measure to the measure under which the suboptimal portfolio would be optimal. Under that measure, the suboptimal portfolio appears to outperform the Kelly portfolio, and the apparent outperformance equals the reverse KL divergence.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "arxiv_id": "2607.09505v1",
+    "title": "Objective and subjective entropy measures of portfolio suboptimality",
+    "summary": "The cost of holding a suboptimal portfolio instead of the Kelly-optimal one admits two exact relative-entropy representations. Under the true measure, the expected log-wealth shortfall equals the KL divergence from the true measure to the measure under which the suboptimal portfolio would be optimal. Under that measure, the suboptimal portfolio appears to outperform the Kelly portfolio, and the apparent outperformance equals the reverse KL divergence.",
+    "authors": [
+      "Ati S Sharma"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.MF"
+    ],
+    "published": "2026-07-10T15:17:51Z",
+    "updated": "2026-07-10T15:17:51Z",
+    "url": "http://arxiv.org/abs/2607.09505v1"
+  }
+}

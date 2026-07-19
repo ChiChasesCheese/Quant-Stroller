@@ -1,0 +1,24 @@
+{
+  "idea_id": "544ca5afc2c7",
+  "source": "github",
+  "title": "VernonOY/alpha-skills",
+  "url": "https://github.com/VernonOY/alpha-skills",
+  "summary": "Quantitative factor research skills for AI coding assistants",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "VernonOY/alpha-skills",
+    "description": "Quantitative factor research skills for AI coding assistants",
+    "url": "https://github.com/VernonOY/alpha-skills",
+    "stars": 60,
+    "pushed_at": "2026-07-09T03:40:03Z",
+    "language": "Python",
+    "topics": [
+      "alpha",
+      "factor-investing",
+      "quant",
+      "china-stock",
+      "backtesting"
+    ]
+  }
+}

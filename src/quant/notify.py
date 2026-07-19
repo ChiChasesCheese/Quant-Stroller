@@ -83,9 +83,15 @@ class FileSink:
     path: Path
 
     def send(self, event: Notification) -> None:
+        from datetime import UTC, datetime
+
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = event.as_dict()
+        # Desk 24h health bar filters on ``ts``; keep Notification itself timestamp-free
+        # so in-memory / webhook payloads stay minimal. File audit trail stamps on write.
+        payload.setdefault("ts", datetime.now(UTC).isoformat())
         with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(event.as_dict(), default=str) + "\n")
+            f.write(json.dumps(payload, default=str) + "\n")
 
 
 def _default_transport(url: str, payload: dict[str, Any]) -> None:

@@ -1,0 +1,180 @@
+"""refs — 反引号引用存在性硬闸(docsgov 的确定性 drift 检测核心).
+
+从 markdown 的**行内**反引号里提取三类可机器验证的引用,逐一对照仓库现状:
+
+- 文件路径:``src/... scripts/... config/...`` 等 → 磁盘存在;
+- 模块路径:``quant.a.b`` / ``quant.a.b.attr`` → 源文件存在,尾段属性用 ast 验证
+  (顶层 def/class/赋值),全程不 import 被检代码;
+- CLI 子命令:``quant <cmd>`` → 与 ``src/quant/cli.py`` 里 ast 解析出的注册命令比对。
+
+保守匹配:占位符(<>/{}/*)、URL、fenced code block(教学示例)一律跳过;
+剩余误报进 config/docsgov.json 的 allowlist,每条留原因。
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+_INLINE_CODE = re.compile(r"`([^`\n]+)`")
+_FENCE = re.compile(r"^(```|~~~)")
+_PLACEHOLDER = re.compile(r"[<>{}*]")
+_PATH = re.compile(
+    r"^(?:src|scripts|research|config|docs|tests|market_data|qlib_lab|frontend|mkdocs_hooks)"
+    r"/[\w\-./]+\.[A-Za-z0-9]{1,7}$"
+)
+_MODULE = re.compile(r"^quant(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
+_CLI = re.compile(r"^(?:uv run )?quant ([a-z][a-z0-9-]+)(?:\s|$)")
+
+
+@dataclass(frozen=True)
+class Ref:
+    kind: str  # "path" | "module" | "cli"
+    target: str
+
+
+@dataclass(frozen=True)
+class Finding:
+    doc: str
+    kind: str
+    target: str
+    detail: str
+
+
+def scan_refs(text: str) -> list[Ref]:
+    """Extract verifiable refs from markdown, skipping fenced blocks and placeholders."""
+    refs: list[Ref] = []
+    in_fence = False
+    for line in text.split("\n"):
+        if _FENCE.match(line.strip()):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for raw in _INLINE_CODE.findall(line):
+            token = raw.strip()
+            if _PLACEHOLDER.search(token) or "://" in token:
+                continue
+            if _PATH.match(token):
+                refs.append(Ref("path", token))
+                continue
+            if _MODULE.match(token):
+                refs.append(Ref("module", token))
+                continue
+            m = _CLI.match(token)
+            if m:
+                refs.append(Ref("cli", m.group(1)))
+    return refs
+
+
+def cli_commands_from_ast(cli_py: Path) -> set[str]:
+    """Registered click subcommands of ``cli.py`` — via ast, never by importing it."""
+    tree = ast.parse(cli_py.read_text())
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        for dec in node.decorator_list:
+            if not isinstance(dec, ast.Call):
+                continue
+            fn = dec.func
+            # Groups (`@cli.group("openbb")`) are first-level subcommands too —
+            # docs write `quant openbb probe`; the captured token is `openbb`.
+            is_cmd_or_group = isinstance(fn, ast.Attribute) and fn.attr in {
+                "command",
+                "group",
+            }
+            if not is_cmd_or_group:
+                continue
+            explicit = [a.value for a in dec.args if isinstance(a, ast.Constant)]
+            names.add(str(explicit[0]) if explicit else node.name.replace("_", "-"))
+    return names
+
+
+def _module_exists(root: Path, module: str) -> tuple[bool, str]:
+    """Resolve ``quant.a.b[.attr]``: longest prefix that is a real file/package; a single
+    trailing residue must be a top-level symbol (ast) of that file."""
+    parts = module.split(".")
+    for cut in range(len(parts), 0, -1):
+        base = root / "src" / Path(*parts[:cut])
+        candidates = [base.with_suffix(".py"), base / "__init__.py"]
+        hit = next((c for c in candidates if c.is_file()), None)
+        if hit is None:
+            continue
+        residue = parts[cut:]
+        if not residue:
+            return True, ""
+        if len(residue) > 1:
+            return (
+                False,
+                f"{'.'.join(parts[:cut])} exists but residue {'.'.join(residue)!r} is not a single symbol",
+            )
+        return _has_symbol(hit, residue[0]), f"symbol {residue[0]!r} not found in {hit.name}"
+    return False, "no source file for any module prefix"
+
+
+def _has_symbol(py_file: Path, name: str) -> bool:
+    tree = ast.parse(py_file.read_text())
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name == name:
+                return True
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id == name:
+                    return True
+        elif isinstance(node, ast.AnnAssign):
+            if isinstance(node.target, ast.Name) and node.target.id == name:
+                return True
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                if (alias.asname or alias.name.split(".")[0]) == name:
+                    return True
+    return False
+
+
+def verify_refs(
+    refs: list[Ref],
+    root: Path,
+    cli_commands: set[str],
+    *,
+    doc: str,
+    allow: set[str] | None = None,
+) -> list[Finding]:
+    allow = allow or set()
+    findings: list[Finding] = []
+    for ref in dict.fromkeys(refs):  # de-dup, keep order
+        if ref.target in allow:
+            continue
+        if ref.kind == "path":
+            if not (root / ref.target).exists():
+                findings.append(Finding(doc, "path", ref.target, "file does not exist"))
+        elif ref.kind == "module":
+            ok, why = _module_exists(root, ref.target)
+            if not ok:
+                findings.append(Finding(doc, "module", ref.target, why))
+        elif ref.kind == "cli" and ref.target not in cli_commands:
+            findings.append(Finding(doc, "cli", ref.target, "not a registered `quant` subcommand"))
+    return findings
+
+
+def check_repo_refs(root: Path, config: dict[str, Any]) -> list[Finding]:
+    """Walk the configured doc set and verify every ref. Config keys (refs.*):
+    ``doc_globs`` / ``exempt`` (glob prefixes of historical pages) / ``allow``."""
+    cfg = config.get("refs", {})
+    cli = cli_commands_from_ast(root / "src/quant/cli.py")
+    allow = set(cfg.get("allow", []))
+    exempt = tuple(cfg.get("exempt", []))
+    findings: list[Finding] = []
+    seen: set[Path] = set()
+    for pattern in cfg.get("doc_globs", []):
+        for p in sorted(root.glob(pattern)):
+            rel = p.relative_to(root).as_posix()
+            if p in seen or any(rel.startswith(e) for e in exempt):
+                continue
+            seen.add(p)
+            findings.extend(verify_refs(scan_refs(p.read_text()), root, cli, doc=rel, allow=allow))
+    return findings

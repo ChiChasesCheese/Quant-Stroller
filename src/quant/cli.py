@@ -222,25 +222,50 @@ def scoreboard_cmd(ledger: str) -> None:
 @click.option("--arxiv-max", default=30, show_default=True)
 @click.option("--github-limit", default=20, show_default=True)
 @click.option(
+    "--github-json",
+    "github_json",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP "
+    "search_repositories 全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点",
+)
+@click.option(
     "--root",
     type=click.Path(path_type=Path),
     default=None,
     help="洞见根目录(默认 research/insights)",
 )
-def insights_cmd(day: str | None, arxiv_max: int, github_limit: int, root: Path | None) -> None:
+def insights_cmd(
+    day: str | None,
+    arxiv_max: int,
+    github_limit: int,
+    github_json: Path | None,
+    root: Path | None,
+) -> None:
     """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
 
     live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
-    公式空间存档档)-> research/insights/YYYY-MM-DD.json;web 因子台「Scout 洞见」页
+    公式空间存档档)-> research/insights/items/<insight_id>.json;web 因子台「Scout 洞见」页
     直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
+
+    云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()`
+    对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
+    search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再
+    `--github-json 该文件` 喂进来——arXiv 仍走 live,digest 不关心 repos 从哪来。
     """
+    import json as _json
     from datetime import UTC, datetime
 
-    from quant.scout import scout
+    from quant.scout import ScoutResult, arxiv_recent, github_repos_from_payload, scout
     from quant.scout.insights import CATEGORIES, daily_digest, save_insights
 
     date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
-    result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    if github_json is not None:
+        # arXiv 照常 live;GitHub 从预取的 JSON 桥接(MCP/gh/真实 PAT 均可)。
+        repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
+        result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
+    else:
+        result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     insights = daily_digest(date, result)
     paths = save_insights(insights, root=root)
     tiers = {1: 0, 2: 0, 3: 0}
@@ -251,6 +276,170 @@ def insights_cmd(day: str | None, arxiv_max: int, github_limit: int, root: Path 
         f"tier3(公式存档)={tiers[3]}),六档方法论见 quant.scout.insights.CATEGORIES"
         f"({len(CATEGORIES)} 档)-> {paths[0] if paths else '(无新条目)'}"
     )
+
+
+@cli.command("scout-harvest")
+@click.option("--date", "day", default=None, help="harvest 日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--arxiv-max", default=30, show_default=True)
+@click.option("--github-limit", default=20, show_default=True)
+@click.option(
+    "--github-json",
+    "github_json",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)",
+)
+@click.option("--include-video", is_flag=True, help="同时采视频目录新条目进 raw idea 事件日志")
+@click.option(
+    "--video-limit",
+    default=20,
+    show_default=True,
+    type=int,
+    help="--include-video 时每频道最多拉多少条",
+)
+@click.option(
+    "--root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="想法漏斗根目录(默认 research/ideas)",
+)
+def scout_harvest_cmd(
+    day: str | None,
+    arxiv_max: int,
+    github_limit: int,
+    github_json: Path | None,
+    include_video: bool,
+    video_limit: int,
+    root: Path | None,
+) -> None:
+    """抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+
+    管线第一步(ADR-0005):把 arXiv/GitHub 原始想法 content-hash 去重后落
+    research/ideas/raw/<idea_id>.json。同一篇论文重抓 = 同 id = 跳过。下一步用
+    `quant triage-queue` 取未复审想法交给(定时)agent 复审、`quant triage-apply` 落判决。
+    """
+    import json as _json
+    from datetime import UTC, datetime
+
+    from quant.scout import ScoutResult, arxiv_recent, github_repos_from_payload, scout
+    from quant.scout.triage import RawIdea, load_raw_ideas, record_raw_idea
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    if github_json is not None:
+        repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
+        result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
+    else:
+        result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
+    ideas = [RawIdea.from_arxiv(p, harvested_at=date) for p in result.papers]
+    ideas += [RawIdea.from_repo(r, harvested_at=date) for r in result.repos]
+    # 计数基线在任何落盘之前取:视频想法经 record_fn 逐频道先落 raw 再推进 catalog 去重
+    # (崩溃窗口内不丢线索),之后统一 record 循环对它们是幂等 no-op,after-before 仍准确。
+    before = len(load_raw_ideas(root=root))
+    if include_video:
+        from quant.scout.video_pipeline import harvest_video_ideas
+
+        ideas += harvest_video_ideas(
+            date=date,
+            limit=video_limit,
+            record_fn=lambda idea: record_raw_idea(idea, root=root),
+        )
+    for idea in ideas:
+        record_raw_idea(idea, root=root)
+    after = len(load_raw_ideas(root=root))
+    click.echo(
+        f"harvest[{date}]: 抓到 {len(ideas)} 条,新增 {after - before} 条到 raw 事件日志"
+        f"(其余为已见去重)-> 待复审队列 {len(load_raw_ideas(root=root))} 总量"
+    )
+
+
+@cli.command("triage-queue")
+@click.option("--json", "as_json", is_flag=True, default=True, help="Emit JSON(默认,给 agent 消费)")
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+def triage_queue_cmd(as_json: bool, root: Path | None) -> None:
+    """派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+
+    (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
+    """
+    import json as _json
+
+    from quant.scout.triage import triage_queue
+
+    queue = triage_queue(root=root)
+    if as_json:
+        click.echo(_json.dumps(queue, indent=2, ensure_ascii=False))
+        return
+    for idea in queue:
+        click.echo(f"[{idea['source']}] {idea['idea_id']}  {idea['title'][:80]}")
+
+
+@cli.command("triage-apply")
+@click.option("--idea-id", "idea_id", required=True, help="raw 事件日志里的 idea_id")
+@click.option(
+    "--decision",
+    type=click.Choice(["accept", "reject", "hold"]),
+    required=True,
+    help="复审判决:accept→建 bd 票;reject/hold→只留判决归档",
+)
+@click.option("--priority", type=int, default=None, help="accept 必填:0-4(0 最高)")
+@click.option("--module", "module", default=None, help="accept 必填:backlog 模块")
+@click.option("--title", default="", help="accept 的 ticket 标题")
+@click.option("--rationale", default="", help="判决理由(reject 也留痕:看过、说不、为什么)")
+@click.option("--reviewer", default="agent", show_default=True)
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+def triage_apply_cmd(
+    idea_id: str,
+    decision: str,
+    priority: int | None,
+    module: str | None,
+    title: str,
+    rationale: str,
+    reviewer: str,
+    root: Path | None,
+) -> None:
+    """记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+
+    幂等:同一 idea 只判一次,重跑返回原 ticket id、不重复建票。
+    """
+    from datetime import UTC, datetime
+
+    from quant.scout.triage import Verdict, apply_verdict
+
+    verdict = Verdict(
+        idea_id=idea_id,
+        decision=decision,
+        rationale=rationale,
+        priority=priority,
+        module=module,
+        title=title,
+        reviewer=reviewer,
+        reviewed_at=datetime.now(tz=UTC).strftime("%Y-%m-%d"),
+    )
+    ticket = apply_verdict(verdict, root=root)
+    if decision == "accept":
+        click.echo(f"accept[{idea_id}]: p{priority} {module} -> ticket {ticket or '(md fallback)'}")
+    else:
+        click.echo(f"{decision}[{idea_id}]: 已留判决归档(未建票)")
+
+
+@cli.command("triage-reconcile")
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON mapping records")
+def triage_reconcile_cmd(root: Path | None, as_json: bool) -> None:
+    """把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+
+    不改写 write-once verdict;映射记录写到 research/ideas/reconcile/<idea_id>.json。
+    """
+    import json as _json
+
+    from quant.scout.triage import reconcile_md_fallbacks
+
+    mappings = reconcile_md_fallbacks(root=root)
+    if as_json:
+        click.echo(_json.dumps(mappings, ensure_ascii=False, indent=2))
+        return
+    click.echo(f"triage-reconcile: mapped {len(mappings)} md fallback accept(s) to beads")
+    for row in mappings:
+        click.echo(f"{row['idea_id']}: {row['md_ticket_id']} -> {row['bd_ticket_id']}")
 
 
 @cli.command("scout")
@@ -297,6 +486,220 @@ def scout_cmd(
         )
 
 
+@cli.command("scout-post")
+@click.argument("url")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+@click.option(
+    "--images-dir",
+    default=None,
+    help="下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)",
+)
+def scout_post_cmd(url: str, as_json: bool, images_dir: str | None) -> None:
+    """Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+
+    小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留
+    xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文 article 只能拿到
+    链接)。网络受限沙箱需 allowlist 对应主机。
+    """
+    import json as _json
+    from pathlib import Path
+
+    from quant.scout import download_images, fetch_post
+
+    post = fetch_post(url)
+    saved: list[str] = []
+    if images_dir and post.images:
+        saved = [str(p) for p in download_images(post, Path(images_dir))]
+    if as_json:
+        payload = post.to_dict() | {"saved_images": saved}
+        click.echo(_json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+    click.echo(f"[{post.platform}] {post.title or post.url}")
+    click.echo(f"author: {post.author}  likes: {post.like_count}  comments: {post.comment_count}")
+    click.echo(post.text)
+    if post.tags:
+        click.echo("tags: " + ", ".join(post.tags))
+    if post.images:
+        click.echo(
+            f"images: {len(post.images)}"
+            + (f" -> {images_dir}" if saved else " (use --images-dir to download)")
+        )
+    for c in post.comments:
+        click.echo(f"  💬 {c}")
+
+
+@cli.command("scout-video")
+@click.option("--channel", default=None, help="Channel handle (@QuantPy) or URL — list its videos")
+@click.option("--query", default=None, help="YouTube search query (ytsearch)")
+@click.option("--transcript", "video_id", default=None, help="Fetch one video's transcript text")
+@click.option("--limit", default=30, show_default=True, help="Max videos to list")
+@click.option(
+    "--sync",
+    "sync_key",
+    default=None,
+    help="Upsert --channel listing into the catalog under this channel key",
+)
+@click.option(
+    "--harvest",
+    "harvest_key",
+    default=None,
+    help="Batch-fetch pending transcripts for this channel key ('all' = every channel)",
+)
+@click.option(
+    "--harvest-limit", default=25, show_default=True, help="Max transcripts per harvest batch"
+)
+@click.option(
+    "--sleep", "sleep_s", default=4.0, show_default=True, help="Seconds between transcript fetches"
+)
+@click.option("--status", is_flag=True, help="Show catalog harvest progress per channel")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def scout_video_cmd(
+    channel: str | None,
+    query: str | None,
+    video_id: str | None,
+    limit: int,
+    sync_key: str | None,
+    harvest_key: str | None,
+    harvest_limit: int,
+    sleep_s: float,
+    status: bool,
+    as_json: bool,
+) -> None:
+    """Video-content scout: listings / search / transcripts / catalog harvest.
+
+    Needs the [video] extra (`uv sync --extra video`). Metadata-only via yt-dlp
+    (never downloads media); transcripts via a two-channel chain (API → yt-dlp
+    json3) that survives cloud-IP throttling. The catalog
+    (research/video_scout/data/catalog.csv + transcripts/) is the point-query
+    table over everything harvested; --harvest checkpoints per video and
+    resumes from where a block stopped it.
+    """
+    import json as _json
+
+    from quant.scout import channel_videos, search_videos, video_transcript
+    from quant.scout.video_store import VideoCatalog, harvest_transcripts
+
+    if status:
+        cat = VideoCatalog()
+        click.echo(cat.summary().to_string(index=False))
+        return
+    if harvest_key is not None:
+        cat = VideoCatalog()
+        key = None if harvest_key == "all" else harvest_key
+        stats = harvest_transcripts(cat, channel_key=key, limit=harvest_limit, sleep_s=sleep_s)
+        click.echo(_json.dumps(stats))
+        return
+    if video_id is not None:
+        tr = video_transcript(video_id)
+        if as_json:
+            click.echo(_json.dumps(tr.to_dict(), ensure_ascii=False))
+        else:
+            click.echo(f"[{tr.language}{' auto' if tr.is_generated else ''}] {tr.text}")
+        return
+    if channel is not None:
+        videos = channel_videos(channel, limit=limit if sync_key is None else None)
+        if sync_key is not None:
+            cat = VideoCatalog()
+            added = len(cat.upsert_videos(sync_key, videos))
+            click.echo(f"synced {sync_key}: {len(videos)} listed, {added} new in catalog")
+            return
+    elif query is not None:
+        videos = search_videos(query, limit=limit)
+    else:
+        raise click.UsageError(
+            "pass one of --channel / --query / --transcript / --harvest / --status"
+        )
+    if as_json:
+        click.echo(_json.dumps([v.to_dict() for v in videos], indent=1, ensure_ascii=False))
+        return
+    for v in videos:
+        views = f"{v.view_count:,}" if v.view_count is not None else "?"
+        dur = f"{v.duration_s // 60}m" if v.duration_s is not None else "?"
+        click.echo(f"[{v.video_id}] {dur:>5} {views:>12} views  {v.title}")
+
+
+@cli.command("video-insights")
+@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option(
+    "--channel",
+    "channel_specs",
+    multiple=True,
+    help="只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道",
+)
+@click.option("--limit", default=None, type=int, help="每频道最多拉多少条(默认全量)")
+@click.option(
+    "--insights-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="洞见根目录(默认 research/insights)",
+)
+@click.option(
+    "--catalog-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="视频目录根(默认 research/video_scout/data)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
+def video_insights_cmd(
+    day: str | None,
+    channel_specs: tuple[str, ...],
+    limit: int | None,
+    insights_root: Path | None,
+    catalog_root: Path | None,
+    as_json: bool,
+) -> None:
+    """视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+
+    等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video,
+    落 research/insights/items/<insight_id>.json,web「Scout 洞见」页同页展示)。需要 [video]
+    extra(`uv sync --extra video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏
+    与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+    """
+    import json as _json
+    from datetime import UTC, datetime
+
+    from quant.scout.video_pipeline import run_video_insights
+    from quant.scout.video_store import VideoCatalog
+
+    date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    catalog = VideoCatalog(catalog_root) if catalog_root is not None else VideoCatalog()
+
+    channels: dict[str, str] | None = None
+    if channel_specs:
+        channels = {}
+        for spec in channel_specs:
+            key, sep, ref = spec.partition("=")
+            if sep:
+                channels[key.strip()] = ref.strip()
+            else:
+                # 无 key= 前缀:用 handle 本身(去 @)当 key
+                channels[key.strip().lstrip("@")] = key.strip()
+
+    report = run_video_insights(
+        date=date,
+        channels=channels,
+        catalog=catalog,
+        insights_root=insights_root,
+        limit=limit,
+    )
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "date": report.date,
+                    "channels_synced": report.channels_synced,
+                    "new_videos": report.new_videos,
+                    "blocked": report.blocked,
+                    "tier_counts": report.tier_counts,
+                    "insight_paths": [str(p) for p in report.insight_paths],
+                },
+                ensure_ascii=False,
+            )
+        )
+        return
+    click.echo(report.summary_line())
+
+
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(
@@ -308,7 +711,7 @@ def scout_cmd(
 def experiment(lookback: int, holding: int, top_frac: float) -> None:
     """Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
 
-    Loads the committed ``market_data/`` us.stock baseline (no network), builds a causal
+    Loads the us.stock baseline from the local vendor cache (no network), builds a causal
     long-only top-fraction momentum book, runs it through ``run_experiment`` (gates +
     purged/embargo OOS), and prints the freqtrade-style report.
     """
@@ -352,7 +755,7 @@ def experiment(lookback: int, holding: int, top_frac: float) -> None:
 )
 @click.option("--ledger", default=None, help="Optional ledger root to record the book's verdict")
 def book(window: int, max_weight: float, ledger: str | None) -> None:
-    """Run a Citadel-style pod book on the committed ``market_data/`` baseline (no network).
+    """Run a Citadel-style pod book on the local us.stock baseline cache (no network).
 
     Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel,
     market-neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a
@@ -412,7 +815,7 @@ def book(window: int, max_weight: float, ledger: str | None) -> None:
     help="Also blend momentum+reversal (F2) and print the optimizer's neutral target book",
 )
 def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
-    """The Citadel risk layer (F1-F5) on the committed us.stock baseline (no network).
+    """The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no network).
 
     Builds style/sector exposures + a factor risk model, factor-neutralizes a 12-1 momentum
     L/S book, and reports: PnL attribution (factor vs specific), deployability (capacity /
@@ -423,6 +826,7 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     import numpy as np
 
     from quant.data.liquidity import dollar_volume
+    from quant.data.reference import us_static_reference
     from quant.experiment.capacity import annual_turnover, capacity_usd, decay_gate, sharpe_decay
     from quant.model.ensemble import signal_returns
     from quant.risk import (
@@ -430,8 +834,8 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
         attribute_pnl,
         factor_neutralize,
         propose_transient_factor,
-        style_exposures,
     )
+    from quant.risk.market import market_exposures
 
     panels = _load_us_stock_panels()
     close = panels["close"]
@@ -439,12 +843,28 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     returns = close.pct_change(fill_method=None)
     skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
 
-    exposures = style_exposures(close, volume=volume)
+    # Enriched F1 model: the market's configured style windows + market intercept, plus the
+    # real size + industry exposures from the committed US static shares/GICS reference (the
+    # capability shipped in #202 — the report now actually uses the fuller ruler).
+    shares, sector_map = us_static_reference(close.columns)
+    exposures = market_exposures(
+        "us.stock",
+        close,
+        volume=volume,
+        shares_outstanding=shares if not shares.empty else None,
+        sector_map=sector_map or None,
+    )
     fm = FactorModel.fit(returns, exposures, method=fit)
     click.echo(
         f"universe {close.shape[1]} names, {close.index[0].date()} -> {close.index[-1].date()}"
     )
-    click.echo(f"risk model ({fit}): factors = {fm.factor_names}\n")
+    n_sectors = sum(1 for f in fm.factor_names if f.startswith("sector_"))
+    has_size = "size" in fm.factor_names
+    click.echo(
+        f"risk model ({fit}): {len(fm.factor_names)} factors "
+        f"(size={'yes' if has_size else 'no'}, industries={n_sectors})"
+    )
+    click.echo(f"  factors = {fm.factor_names}\n")
 
     # 12-1 momentum, dollar-neutral top/bottom quintile L/S.
     mom = close.shift(skip) / close.shift(int(lookback)) - 1.0
@@ -580,10 +1000,10 @@ def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> 
     multiple=True,
     help="filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)",
 )
-@click.option("--root", default=None, help="bar-store root (default: committed market_data/)")
+@click.option("--root", default=None, help="bar-store root (default: the local baseline cache)")
 @click.option("--timeframe", "-t", default="1d", show_default=True)
 def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) -> None:
-    """Store-wide data health: audit_bars + schema/scale drift over the committed baseline.
+    """Store-wide data health: audit_bars + schema/scale drift over the baseline cache.
 
     Prints one line per symbol (verdict + first failing check) and exits 1 if any
     symbol FAILs. Reads only what the store holds locally — no network.
@@ -614,6 +1034,53 @@ def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) 
         sys.exit(1)
 
 
+@cli.command("data-contracts")
+@click.option("--id", "contract_id", default=None, help="show one contract's full detail")
+@click.option("--json", "as_json", is_flag=True, help="emit the catalog as JSON (agent-readable)")
+def data_contracts_cmd(contract_id: str | None, as_json: bool) -> None:
+    """The data catalog: every dataset's declared contract (schema/coverage/PIT/freshness).
+
+    This is the one artifact to read to know each dataset's preassumptions. Pure
+    declaration — no data access. Reality-vs-contract health is a separate scan
+    (``scripts/data_contract_scan.py`` on fornax). See docs/deep/data-governance.md.
+    """
+    import json as _json
+
+    from quant.data.contract import load_catalog
+
+    catalog = load_catalog()
+    if not catalog:
+        raise click.ClickException("no contracts under config/data_contracts/")
+
+    if contract_id is not None:
+        c = catalog.get(contract_id)
+        if c is None:
+            raise click.ClickException(
+                f"unknown contract {contract_id!r} (known: {', '.join(sorted(catalog))})"
+            )
+        click.echo(_json.dumps(c.to_dict(), ensure_ascii=False, indent=2))
+        return
+
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {cid: c.to_dict() for cid, c in catalog.items()}, ensure_ascii=False, indent=2
+            )
+        )
+        return
+
+    click.echo(f"data catalog — {len(catalog)} contracts (config/data_contracts/)\n")
+    header = f"{'id':<22} {'source':<11} {'stage':<6} {'PIT':<4} {'SLA':<5} coverage"
+    click.echo(header)
+    click.echo("-" * len(header))
+    for cid, c in sorted(catalog.items()):
+        sla = str(c.freshness_sla_days) if c.freshness_sla_days is not None else "—"
+        span = f"{c.coverage.get('start', '?')} → {c.coverage.get('end', '?')}"
+        click.echo(
+            f"{cid:<22} {c.source:<11} {c.stage:<6} {'yes' if c.pit else 'no':<4} {sla:<5} {span}"
+        )
+
+
 @cli.command("intraday-accumulate")
 @click.option(
     "--symbol",
@@ -639,9 +1106,242 @@ def intraday_accumulate_cmd(
         click.echo(f"  {c.symbol:24s} {c.timeframe:4s} {c.rows:>8d} bars  {span}")
 
 
+@cli.command("review-sync")
+@click.option("--pr", type=int, required=True, help="Pull request number")
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option(
+    "--inbox-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="inbox dir (default: .review_inbox/)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON for agent consumption")
+@click.option(
+    "--strict",
+    is_flag=True,
+    help="exit 1 when open findings remain (default: 0 — Bugbot must not block agents)",
+)
+def review_sync_cmd(
+    pr: int, repo: str | None, inbox_root: Path | None, as_json: bool, strict: bool
+) -> None:
+    """Pull Bugbot/human/CI review activity into the cross-agent inbox + action plan.
+
+    Closes the ``subscribe_pr_activity`` gap: any coding agent (Cursor Cloud,
+    Claude Code, fornax) can re-sync the same PR and continue fixing.
+    Merge policy: repo CI only — Bugbot is advisory.
+    """
+    from quant.review.__main__ import main as review_main
+
+    argv = ["sync", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    if strict:
+        argv.append("--strict")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-inbox")
+@click.option("--pr", type=int, required=True)
+@click.option("--inbox-root", type=click.Path(path_type=Path), default=None)
+@click.option("--json", "as_json", is_flag=True)
+def review_inbox_cmd(pr: int, inbox_root: Path | None, as_json: bool) -> None:
+    """Read the persisted review inbox for a PR (cross-platform agent handoff)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["inbox", "--pr", str(pr)]
+    if inbox_root is not None:
+        argv.extend(["--inbox-root", str(inbox_root)])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-rubric")
+@click.option(
+    "--changed-file",
+    "changed",
+    multiple=True,
+    help="path relative to repo root (repeatable)",
+)
+@click.option("--root", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--pr", type=int, default=0)
+@click.option("--json", "as_json", is_flag=True)
+def review_rubric_cmd(changed: tuple[str, ...], root: Path, pr: int, as_json: bool) -> None:
+    """Local structural rubric for new modules (design/tests/docs/changelog/coupling)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["rubric", "--root", str(root), "--pr", str(pr)]
+    for path in changed:
+        argv.extend(["--changed-file", path])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.command("review-merge-gate")
+@click.option("--pr", type=int, required=True)
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option("--json", "as_json", is_flag=True)
+def review_merge_gate_cmd(pr: int, repo: str | None, as_json: bool) -> None:
+    """Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never block merge)."""
+    from quant.review.__main__ import main as review_main
+
+    argv = ["merge-gate", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
+@cli.group("openbb")
+def openbb_group() -> None:
+    """OpenBB ODP facade — probe / discovery (never the warehouse SoT)."""
+
+
+@openbb_group.command("probe")
+@click.option(
+    "--snapshot",
+    default=None,
+    type=click.Path(exists=True, dir_okay=False),
+    help="offline JSON snapshot of providers (no OpenBB install / network)",
+)
+def openbb_probe_cmd(snapshot: str | None) -> None:
+    """Print OpenBB provider coverage (modality discovery). Offline with --snapshot."""
+    import json as _json
+    from pathlib import Path
+
+    from quant.data.openbb.client import OpenBBUnavailableError
+    from quant.data.openbb.probe import coverage_report
+
+    snap = None
+    if snapshot is not None:
+        snap = _json.loads(Path(snapshot).read_text(encoding="utf-8"))
+    try:
+        report = coverage_report(snapshot=snap)
+    except OpenBBUnavailableError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(_json.dumps(report, indent=2, default=str))
+
+
 def main() -> None:
     cli(standalone_mode=True)
 
 
 if __name__ == "__main__":
     main()
+
+
+@cli.command("allweather")
+@click.option(
+    "--store",
+    "store_root",
+    default=None,
+    help="FactorReturnStore root (default: market_data/factors)",
+)
+@click.option(
+    "--markets",
+    default="us,cn,fx",
+    show_default=True,
+    help="Comma-separated market shorthands (us/cn/fx/crypto) to pool. crypto history "
+    "starts 2018 and truncates the pooled complete-row panel — add it deliberately "
+    "with a smaller --min-train.",
+)
+@click.option(
+    "--min-train",
+    default=96,
+    show_default=True,
+    help="Min training months (pooled multi-market panels are history-bound; raise it "
+    "for single-market runs with deep history)",
+)
+@click.option(
+    "--exclude",
+    default="",
+    help="Comma-separated factor ids to drop BEFORE the complete-row filter "
+    "(a short-history factor would otherwise truncate the pooled panel)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit machine-readable JSON")
+def allweather(
+    store_root: str | None, markets: str, min_train: int, exclude: str, as_json: bool
+) -> None:
+    """全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+
+    Pools every store-resident factor of the chosen markets into one shrinkage-timed
+    book (Lehnherr-Mehta-Nagel 2025), prints the OOS evidence (gross/net Sharpe vs
+    static / equal-weight / un-shrunk), the λ stability diagnosis (an ex-ante
+    do-not-deploy signal), and the deployable next-period target book (gross = 1).
+    """
+    import json as _json
+
+    from quant.data.factors.store import FactorReturnStore
+    from quant.factortiming.allweather import (
+        AllWeatherConfig,
+        load_factor_library,
+        run_allweather,
+    )
+
+    shorthand = {
+        "us": "us.stock",
+        "cn": "cn.stock",
+        "fx": "fx.spot",
+        "crypto": "crypto.spot",
+    }
+    try:
+        chosen = tuple(shorthand[m.strip()] for m in markets.split(",") if m.strip())
+    except KeyError as exc:
+        raise click.BadParameter(f"unknown market {exc.args[0]!r}; use us/cn/fx/crypto") from exc
+    store = FactorReturnStore(root=store_root) if store_root else FactorReturnStore()
+    excluded = tuple(x.strip() for x in exclude.split(",") if x.strip())
+    try:
+        library = load_factor_library(store, markets=chosen, exclude=excluded)
+        result = run_allweather(library, AllWeatherConfig(min_train=min_train))
+    except ValueError as exc:
+        # actionable diagnosis: the pooled complete-row panel is as short as its
+        # latest-starting factor — name the culprits so --exclude can fix it.
+        starts = []
+        for fid in store.list_factors():
+            lo, _hi = store.coverage(fid)
+            if lo is not None:
+                starts.append((str(lo.date()), fid))
+        latest = ", ".join(f"{fid} (from {d})" for d, fid in sorted(starts, reverse=True)[:5])
+        raise click.ClickException(
+            f"{exc}\n  Pooled panel is only as long as its latest-starting factor. "
+            f"Latest starters: {latest}.\n  Fix: --exclude <short-history ids>, drop a "
+            f"market, or lower --min-train."
+        ) from exc
+
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "summary": result.summary(),
+                    "target_weights": {
+                        k: round(float(v), 6) for k, v in result.target_weights.items()
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    s = result.summary()
+    click.echo(
+        f"All-weather timed book — {s['n_factors']} factors, OOS {s['oos_start']} → {s['oos_end']}"
+    )
+    click.echo(
+        f"  Sharpe: timed {s['sharpe_timed_gross']} (net {s['sharpe_timed_net']}) | "
+        f"static {s['sharpe_static']} | equal-weight {s['sharpe_equal_weight']} | "
+        f"naive λ=0 {s['sharpe_naive_lambda0']}"
+    )
+    click.echo(
+        f"  turnover {s['ann_turnover_x']}x/yr | lambda_diagnosis: {s['lambda_diagnosis']} "
+        f"(deploy λ={s['deploy_lambda']})"
+    )
+    click.echo(f"  target book (as of {s['target_asof']}, gross=1):")
+    for fid, w in result.target_weights.sort_values(key=lambda x: -x.abs()).items():
+        click.echo(f"    {fid:16s} {w:+.4f}")
+    click.echo(f"  gross by market: {s['target_gross_by_market']}")

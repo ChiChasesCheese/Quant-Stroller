@@ -16,19 +16,24 @@
 
 自动洞见(``daily_digest``)从 live scout(arXiv/GitHub)按关键词启发式分档;
 蒸馏后的人工/agent 洞见走 ``post_insight``(origin=curated)。两者共用一个
-git-friendly 存储(``research/insights/YYYY-MM-DD.json``,按日一文件,按标题幂等),
-web 端点原样服务,前端「Scout 洞见」页按日按档展示——生成即可检查。
+git-friendly 存储(``research/insights/items/<insight_id>.json``;旧
+``YYYY-MM-DD.json`` 只读回填),web 端点原样服务,前端「Scout 洞见」页按日按档展示。
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import uuid
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import pandas as pd
 
+from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutResult
 
 
@@ -166,6 +171,30 @@ class Insight:
     body: str
     source: str  # url / 会话标识
     origin: str  # "auto:arxiv" | "auto:github" | "curated"
+    next_action: str = ""  # curator 写给下一位 agent 的可执行动作
+    module: str = ""  # beads module:<名> label
+    ticket_id: str = ""  # bd ticket id, filled by attach_ticket()
+
+
+_COLUMNS = [
+    "date",
+    "category",
+    "tier",
+    "title",
+    "body",
+    "source",
+    "origin",
+    "next_action",
+    "module",
+    "ticket_id",
+]
+
+
+def insight_id(insight: Insight | Mapping[str, object]) -> str:
+    """Stable identity for one logical insight, shared by item files and dedupe."""
+    row: Mapping[str, object] = asdict(insight) if isinstance(insight, Insight) else insight
+    key = f"{row['date']}|{row['origin']}|{row['title']}|{row['source']}"
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
 
 
 def classify(title: str, summary: str = "") -> str:
@@ -209,50 +238,111 @@ def daily_digest(date: str, result: ScoutResult) -> list[Insight]:
     return out
 
 
+def video_digest(date: str, videos: list[VideoItem]) -> list[Insight]:
+    """把一批视频元数据(标题+简介)变成当日自动洞见,origin=auto:video。
+
+    与 :func:`daily_digest` 同一分档启发式——视频只是第三条输入源。转录全文的
+    蒸馏是 agent 的活(读 transcript 后走 :func:`post_insight`,origin=curated);
+    这里只做元数据级的粗筛,让高 tier 关键词命中先浮出来。
+    """
+    out: list[Insight] = []
+    for v in videos:
+        cat = classify(v.title, v.description)
+        out.append(
+            Insight(
+                date=date,
+                category=cat,
+                tier=CATEGORIES[cat].tier,
+                title=v.title.strip(),
+                body=(v.description or "")[:400],
+                source=v.url,
+                origin="auto:video",
+            )
+        )
+    return out
+
+
 # ------------------------------------------------------------------ store
 
 _DEFAULT_ROOT = Path("research/insights")
 
 
+def _item_path(root: Path, insight: Insight | Mapping[str, object]) -> Path:
+    return root / "items" / f"{insight_id(insight)}.json"
+
+
+def _write_item_if_missing(path: Path, payload: dict[str, object]) -> bool:
+    # write-once:exists-check + 唯一 tmp + os.replace,并发下 last-writer-wins。
+    # 不用 .lock 文件:SIGKILL 遗留的孤儿锁会让此后每次保存静默 no-op(盘上却什么都没有)。
+    if path.exists():
+        return False
+    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return True
+
+
 def save_insights(insights: list[Insight], *, root: Path | None = None) -> list[Path]:
-    """按日一文件写入(YYYY-MM-DD.json),同日按标题幂等——重跑只补新。"""
+    """Write missing per-item files only; legacy day aggregates are never rewritten."""
     root = Path(root) if root is not None else _DEFAULT_ROOT
-    root.mkdir(parents=True, exist_ok=True)
+    (root / "items").mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    by_date: dict[str, list[Insight]] = {}
-    for i in insights:
-        by_date.setdefault(i.date, []).append(i)
-    for date, items in by_date.items():
-        path = root / f"{date}.json"
-        existing: list[dict[str, object]] = []
-        if path.exists():
-            existing = json.loads(path.read_text())
-        seen = {str(e["title"]) for e in existing}
-        for i in items:
-            if i.title in seen:
-                continue
-            seen.add(i.title)
-            existing.append(asdict(i))
-        path.write_text(json.dumps(existing, ensure_ascii=False, indent=1))
-        written.append(path)
+    for insight in insights:
+        path = _item_path(root, insight)
+        if _write_item_if_missing(path, asdict(insight)):
+            written.append(path)
     return written
 
 
+def _append_row(
+    rows: list[dict[str, object]], seen: set[str], row: Mapping[str, object], *, date: str | None
+) -> None:
+    try:
+        row_id = insight_id(row)
+    except Exception:
+        return
+    if row_id in seen or (date is not None and str(row.get("date")) != date):
+        return
+    seen.add(row_id)
+    rows.append({col: row.get(col, "") for col in _COLUMNS})
+
+
 def load_insights(*, root: Path | None = None, date: str | None = None) -> pd.DataFrame:
-    """读全部(或指定日)洞见;缺目录返回空表,永不 raise。"""
+    """读 legacy day arrays + items/*.json 洞见;缺目录返回空表,永不 raise。"""
     root = Path(root) if root is not None else _DEFAULT_ROOT
     if not root.is_dir():
         return pd.DataFrame()
     files = sorted(root.glob("*.json")) if date is None else [root / f"{date}.json"]
     rows: list[dict[str, object]] = []
+    seen: set[str] = set()
     for f in files:
         if not f.exists():
             continue
         try:
-            rows.extend(json.loads(f.read_text()))
+            data = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
-    return pd.DataFrame(rows)
+        if not isinstance(data, list):
+            continue
+        for row in data:
+            if isinstance(row, Mapping):
+                _append_row(rows, seen, row, date=date)
+    items_root = root / "items"
+    if items_root.is_dir():
+        for f in sorted(items_root.glob("*.json")):
+            try:
+                row = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if isinstance(row, Mapping):
+                _append_row(rows, seen, row, date=date)
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows, columns=_COLUMNS)
 
 
 def post_insight(
@@ -262,22 +352,45 @@ def post_insight(
     title: str,
     body: str,
     source: str,
+    next_action: str = "",
+    module: str = "",
+    ticket_id: str = "",
     root: Path | None = None,
 ) -> Path:
     """蒸馏后的洞见写入口(agent 轮/人工),origin=curated,tier 随档。"""
     cat = CATEGORIES[category]
-    paths = save_insights(
-        [
-            Insight(
-                date=date,
-                category=category,
-                tier=cat.tier,
-                title=title,
-                body=body,
-                source=source,
-                origin="curated",
-            )
-        ],
-        root=root,
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    insight = Insight(
+        date=date,
+        category=category,
+        tier=cat.tier,
+        title=title,
+        body=body,
+        source=source,
+        origin="curated",
+        next_action=next_action,
+        module=module,
+        ticket_id=ticket_id,
     )
-    return paths[0]
+    paths = save_insights([insight], root=root)
+    return paths[0] if paths else _item_path(root, insight)
+
+
+def attach_ticket(insight_id: str, ticket_id: str, *, root: Path | None = None) -> Path:
+    """Attach a bd ticket id to one immutable item file without touching other insights."""
+    root = Path(root) if root is not None else _DEFAULT_ROOT
+    path = root / "items" / f"{insight_id}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"insight item {path} is not a JSON object")
+    if data.get("ticket_id") == ticket_id:
+        return path
+    data["ticket_id"] = ticket_id
+    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return path

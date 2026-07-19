@@ -12,7 +12,7 @@
 
 硬要求:**幂等**(ledger 按 exp_id 去重,重跑只补漏)、docstring 自带用法与诚实
 n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编排)。
-分层纪律由 `tests/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
+分层纪律由 `tests/data/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
 
 ### 数据区(子目录,机器写入)
 
@@ -35,9 +35,10 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 ### 文档区(`research/*.md` + `meta/` + `rejected/`)
 
 战役/轮次报告(`factor_catalog_campaign.md`、`alpha_zoo_cn.md`、`alpha2026_report.md`)、
-`BACKLOG.md`(跨轮记忆索引,2026-07-09 起正文按模块拆到 `backlog/` 子目录,见
-`backlog/README.md`)、`meta/`(方法反思)、`rejected/`(已证否方向的
-死亡证明)。文档站从 `docs/` 构建;research 文档以代码路径形式被引用,不进 mkdocs nav。
+`meta/`(方法反思)、`rejected/`(已证否方向的死亡证明)。**开放票不在 markdown**:
+用 `bd ready`;审计镜像 `backlog/tickets.jsonl`(文档站自动渲染看板)。旧
+`BACKLOG.md` / `backlog/*.md` 叙事页已于 2026-07-18 退役并 gitignore。文档站从
+`docs/` 构建;research 文档以代码路径形式被引用,不进 mkdocs nav。
 
 ## 写入纪律(谁能写哪、走 PR 还是直推)
 
@@ -48,8 +49,8 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 - **代码区 + 文档区 = 走 PR**:分支 → CI 全绿 → rebase-merge(线性历史);
   docs-only / research-md-only 的 PR 按 CLAUDE.md 惯例可由发起 agent 自合。
 - **二进制不进 git**(parquet 两个白名单目录除外);大对象留 fornax `~/workspace/zc/quant/artifacts`。
-- 多 session 并发:动手前 `git fetch` + 查 BACKLOG 认领;数据区按文件名天然不相交
-  (exp_id / 日期一文件),这是允许直推的结构前提。
+- 多 session 并发:动手前 `git fetch` + `bd ready` / `bd update --claim`;数据区按文件名
+  天然不相交(exp_id / 日期一文件),这是允许直推的结构前提。
 
 ## 扩充 main 的原则
 

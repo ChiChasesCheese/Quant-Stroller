@@ -1,0 +1,22 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: xa.commodities
+source: crossasset
+stage: raw
+path: commodities/{product}.parquet
+grain: product x date (date is the DatetimeIndex)
+schema:
+  value: float
+coverage:
+  start: '2000-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: 60
+adjustment: single-value spot series
+timezone: naive
+pit: true
+legality:
+  min_rows: 200
+provenance: fornax commodities, 23 products (BRENT/aluminium/coffee/...)
+owner: xa-data
+notes: single-value series, no term structure. loader commodities_panel.

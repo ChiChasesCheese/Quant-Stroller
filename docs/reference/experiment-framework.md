@@ -16,7 +16,9 @@ run_experiment(
     n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
     ledger_root: Path,
     periods_per_year=None,   # None → 由 market= 的交易日历推断(否则回落 252)
-    fee_bps=5.0, n_folds=5, exp_id=None,
+    fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
+    cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)
+    n_folds=5, exp_id=None,
     construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
@@ -92,7 +94,7 @@ deployability_metrics(weights, bundle, *, periods_per_year=252) -> dict
 #   已接进 promote():每个 PromotionResult 带一个 deployability 字段(见下)。
 ```
 
-这几个指标让 promotion 排序从"只看夏普"升级为"**容量 × 净 edge × 不衰减**"。**已 rollout**:`promote()` 对每个候选调 `deployability_metrics`,把结果挂在 `PromotionResult.deployability` 上;也可从 CLI 一把跑 `quant factor-report`(见 [因子风险模型](factor-risk-model.md))。见 `tests/test_capacity.py` / `tests/test_promotion.py`。
+这几个指标让 promotion 排序从"只看夏普"升级为"**容量 × 净 edge × 不衰减**"。**已 rollout**:`promote()` 对每个候选调 `deployability_metrics`,把结果挂在 `PromotionResult.deployability` 上;也可从 CLI 一把跑 `quant factor-report`(见 [因子风险模型](factor-risk-model.md))。见 `tests/risk/test_capacity.py` / `tests/experiment/test_promotion.py`。
 
 ## `quant.experiment.splits`
 
@@ -114,11 +116,26 @@ record(row: dict, *, root: Path) -> Path        # 写 root/<exp_id>.parquet(一�
 load_ledger(root: Path) -> DataFrame            # DuckDB 只读 glob,可查询
 
 family_history(root, family, *, exclude_exp_id=None) -> (prior_trials, realized_sr_std)
-#   累计 DSR 的输入端:该方向历史累计试验数(取各行 n_trials_effective 的 max,幂等;
-#   老行回退 sum 局部 n_trials)+ 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
+#   累计 DSR 的输入端:该方向历史累计试验数 + 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
+#   计费(_cumulative_trials):写入时已吞并整个别名并集的行(n_trials_effective_scope==
+#   "family-union")取 max;未并集的各别名 lineage 独立累积,必须逐 spelling 求和后相加
+#   (lineage 内有 n_trials_effective 取 max,否则 sum 局部 n_trials)——跨 lineage 取 max
+#   会永久放过较小 lineage 的多重检验计费(qs-dgj 审计修复)。结果 = max(并集计费, lineage 之和)。
 #   run_experiment 默认调它:effective_n = 本次 + 历史;use_ledger_trials=False 关闭。
 #   sweep() 开跑前取一次 prior,整格统一计 grid+prior(格内不逐点重复计费)。
 #   scoreboard 新增 cum_trials + dsr_prob 列。见 docs/concepts/multiple-testing.md。
+```
+
+## `quant.experiment.tracking`
+
+```python
+TrackingSink(Protocol).record_run(row, *, artifacts=None) -> None   # 派生投影出口
+NullTrackingSink                                # 默认:no-op(判决权威仍是 ledger)
+MlflowTrackingSink / WandbTrackingSink          # 懒导入薄适配(optional extra,主 env 不装)
+tracking_sink(backend=None) -> TrackingSink     # 按 Settings.tracking_backend∈{null,mlflow,wandb}
+emit_tracking(row, *, artifacts=None, sink=None) -> None   # fire-once,失败吞掉并 log
+#   ADR-0004 sidecar:ledger parquet = 写模型 SoT,MLflow/W&B 只是派生投影,verdict 权威不迁。
+#   run_experiment 在 ledger.record 成功之后调 emit_tracking 一次;dead sidecar 绝不阻断研究闸。
 ```
 
 ## `quant.data.artifacts`

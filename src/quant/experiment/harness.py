@@ -27,6 +27,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.tracking import emit_tracking
 
 # A stateless default engine instance, shared across calls (the vectorized
 # purged/embargo simulation that used to live inline as ``_oos_returns``).
@@ -244,26 +245,36 @@ def run_experiment(
                 "risk_top_factor": str(risk_detail["top_factor"]),
             }
 
-    ledger.record(
-        {
-            "exp_id": exp_id,
-            "family": family,
-            "stack": stack,
-            "market": str(market) if market else "",
-            "verdict": verdict,
-            "sharpe": float(sharpe),
-            "lookback": int(lookback),
-            "holding": int(holding),
-            # local count on purpose: family_history SUMS this column across runs, so the
-            # stored value must be this run's own budget (the effective figure is derived).
-            "n_trials": int(n_trials),
-            "n_trials_effective": effective_trials,
-            "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
-            **{f"gate_{g.name}": g.severity.value for g in gates},
-            **risk_ledger,
-        },
-        root=ledger_root,
-    )
+    ledger_row: dict[str, Any] = {
+        "exp_id": exp_id,
+        "family": family,
+        "stack": stack,
+        "market": str(market) if market else "",
+        "verdict": verdict,
+        "sharpe": float(sharpe),
+        "lookback": int(lookback),
+        "holding": int(holding),
+        # local count on purpose: family_history SUMS this column across runs, so the
+        # stored value must be this run's own budget (the effective figure is derived).
+        "n_trials": int(n_trials),
+        "n_trials_effective": effective_trials,
+        # scope 标记(qs-dgj 修复):family-union 行的 effective 在写入时已吞并整个
+        # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
+        # 预算,绝不能被当成全量计费读取。
+        "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
+        "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
+        **{f"gate_{g.name}": g.severity.value for g in gates},
+        **risk_ledger,
+        # freqtrade-comparison A7: trade_summary was already computed (line above) and
+        # exposed via detail["trades"], but never reached cross-run memory — so the
+        # ledger couldn't be filtered/sorted by win rate or profit factor. Schema-tolerant
+        # (union_by_name in ledger.load_ledger), so pre-existing rows just read NULL here.
+        **{f"trade_{k}": v for k, v in trade_summary.items()},
+    }
+    ledger.record(ledger_row, root=ledger_root)
+    # ADR-0004 sidecar: fire the tracking projection once, AFTER the ledger SoT write.
+    # Default backend is null (no-op); any sink failure is swallowed and logged.
+    emit_tracking(ledger_row)
     return ExperimentResult(
         exp_id,
         verdict,

@@ -1,0 +1,11 @@
+{
+  "idea_id": "20b57bc47fb5",
+  "decision": "reject",
+  "rationale": "纯公式空间——因果分离 Markowitz 组合理论,与 0593acd5f63d 同一理论簇,无数据路径",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

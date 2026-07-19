@@ -1,0 +1,156 @@
+"""CLI:``python -m quant.docsgov <check>``.
+
+- ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog``: stdlib-only;
+- ``changelog``: 改 src/quant 代码必须同 PR 更新 changelog(带 PR link + bullet)硬闸;
+- ``ideas``: 需要 pandas 读 ledger;
+- ``all``: 五个硬闸 + impact + changelog;freshness-warn 只打印不置红;
+- ``narrative --base <ref>``: advisory 报告;
+- ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
+- ``touch --all-reviewed``: 批量刷新所有已注册页;
+- ``auto-touch --base <ref>``: PR 合并后自动 touch 改动过的页面.
+
+退出码:硬 finding 存在 → 1;否则 0.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from quant.docsgov.changelog import added_changelog_lines, check_changelog
+from quant.docsgov.freshness import (
+    auto_touch_on_merge,
+    check_freshness,
+    touch_all_reviewed,
+    touch_page,
+)
+from quant.docsgov.ideas import check_ideas, collect_families
+from quant.docsgov.impact import check_impact
+from quant.docsgov.inventory import check_inventory
+from quant.docsgov.narrative import changed_files, render
+from quant.docsgov.refs import Finding, check_repo_refs
+
+ROOT = Path(__file__).resolve().parents[3]
+CONFIG = ROOT / "config/docsgov.json"
+IMPACT_CONFIG = ROOT / "config/docsgov-impact.json"
+
+
+def _config() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(CONFIG.read_text())
+    return data
+
+
+def _report(
+    findings: list[Finding], *, use_json: bool = False
+) -> tuple[list[Finding], list[Finding]]:
+    hard = [f for f in findings if f.kind != "freshness-warn"]
+    soft = [f for f in findings if f.kind == "freshness-warn"]
+
+    if use_json:
+        out = {
+            "hard": [
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail} for f in hard
+            ],
+            "soft": [
+                {"doc": f.doc, "kind": f.kind, "target": f.target, "detail": f.detail} for f in soft
+            ],
+            "summary": {
+                "hard_count": len(hard),
+                "soft_count": len(soft),
+                "total": len(findings),
+            },
+        }
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    else:
+        for f in soft:
+            print(f"WARN  [{f.kind}] {f.doc}: {f.detail}")
+        for f in hard:
+            print(f"FAIL  [{f.kind}] {f.doc} -> {f.target}: {f.detail}")
+
+    return hard, soft
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="quant.docsgov", description=__doc__)
+    ap.add_argument(
+        "check",
+        choices=[
+            "refs",
+            "ideas",
+            "freshness",
+            "inventory",
+            "impact",
+            "changelog",
+            "narrative",
+            "all",
+            "touch",
+            "auto-touch",
+        ],
+    )
+    ap.add_argument("page", nargs="?", help="touch: the registered page to stamp")
+    ap.add_argument("--base", default="origin/main", help="narrative/auto-touch: diff base ref")
+    ap.add_argument("--all-reviewed", action="store_true", help="touch: stamp all registered pages")
+    ap.add_argument("--json", dest="use_json", action="store_true", help="machine-readable output")
+    args = ap.parse_args(argv)
+
+    if args.check == "narrative":
+        print(render(args.base))
+        return 0
+
+    if args.check == "touch":
+        if args.all_reviewed:
+            count = touch_all_reviewed(CONFIG, root=ROOT)
+            print(f"touched {count} pages -> today")
+            return 0
+        if not args.page:
+            ap.error("touch requires a page path or --all-reviewed")
+        touch_page(CONFIG, args.page)
+        print(f"touched {args.page} -> today")
+        return 0
+
+    if args.check == "auto-touch":
+        changed, _ = changed_files(args.base)
+        touched = auto_touch_on_merge(CONFIG, changed)
+        if touched:
+            print(f"auto-touched {len(touched)} pages:")
+            for p in touched:
+                print(f"  {p}")
+        else:
+            print("no freshness pages changed in this diff")
+        return 0
+
+    cfg = _config()
+    findings: list[Finding] = []
+
+    if args.check in ("refs", "all"):
+        findings += check_repo_refs(ROOT, cfg)
+    if args.check in ("ideas", "all"):
+        findings += check_ideas(ROOT, cfg, families=collect_families(ROOT / "research/ledger"))
+    if args.check in ("inventory", "all"):
+        findings += check_inventory(ROOT, cfg)
+    if args.check in ("freshness", "all"):
+        findings += check_freshness(ROOT, cfg)
+    if args.check in ("impact", "all"):
+        changed, _ = changed_files(args.base) if args.check == "all" else ([], [])
+        pr_files = changed  # in `all` mode, check against same diff
+        findings += check_impact(ROOT, changed, pr_files=pr_files)
+    if args.check in ("changelog", "all"):
+        # 独立 `changelog` 与 `all` 都用真 diff(dev 本地也能自查);拿不到 diff → 优雅退空
+        cl_changed, _ = changed_files(args.base)
+        findings += check_changelog(
+            cl_changed, changelog_added_lines=added_changelog_lines(args.base)
+        )
+
+    hard, soft = _report(findings, use_json=args.use_json)
+    if not findings and not args.use_json:
+        print(f"docsgov {args.check}: clean")
+    elif not hard and not args.use_json:
+        print(f"docsgov {args.check}: {len(soft)} warning(s), no hard failures")
+    return 1 if hard else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,25 @@
+{
+  "idea_id": "37276659bc81",
+  "source": "github",
+  "title": "DemonDamon/FinnewsHunter",
+  "url": "https://github.com/DemonDamon/FinnewsHunter",
+  "summary": "FinnewsHunter: Multi-agent financial intelligence platform powered by AgenticX. Real-time news analysis, sentiment fusion, and alpha factor mining.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-15",
+  "raw": {
+    "full_name": "DemonDamon/FinnewsHunter",
+    "description": "FinnewsHunter: Multi-agent financial intelligence platform powered by AgenticX. Real-time news analysis, sentiment fusion, and alpha factor mining.",
+    "url": "https://github.com/DemonDamon/FinnewsHunter",
+    "stars": 1468,
+    "pushed_at": "2026-07-13T08:58:53Z",
+    "language": "Python",
+    "topics": [
+      "agentic-ai",
+      "alpha-signals",
+      "fintech",
+      "multi-agent",
+      "quant-finance",
+      "sentiment-analysis"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 [project]
 name = "quant"
-version = "0.1.0"
+version = "0.2.0"
 description = "Multi-market quant research & live-trading platform (US equities + crypto, extensible to A-shares / DEX)"
 readme = "README.md"
 authors = [
@@ -45,6 +45,12 @@ ml = [
 qlib = [
     "pyqlib>=0.9.3",
 ]
+# OpenAI-compatible clients for the alpha-jungle miner's LLM proposer (OpenRouter /
+# DeepSeek / Moonshot / local Ollama). The paper's own Figure 6 shows the cheap models
+# match or beat GPT-4.1 at a tenth the cost, so the free tiers are the sensible default.
+llm = [
+    "openai>=1.40",
+]
 # Indicator libraries for porting freqtrade-style strategies (Ichimoku, EMA, ATR, ...).
 # ta-lib needs the TA-Lib C library present at build time (`brew install ta-lib`);
 # kept as an optional extra so the core install stays C-lib-free.
@@ -72,6 +78,12 @@ alphas = [
 nautilus = [
     "nautilus_trader>=1.220",
 ]
+# Video scout (quant.scout.video): channel listings/search via yt-dlp (metadata
+# only, never downloads media) + subtitle/CC text via youtube-transcript-api.
+video = [
+    "yt-dlp>=2026.6.9",
+    "youtube-transcript-api>=1.2",
+]
 app = [
     "streamlit>=1.32",
     "plotly>=5.20",
@@ -93,6 +105,7 @@ docs = [
     "mkdocs-material>=9.5",
     "mkdocs-drawio>=1.9",  # render committed .drawio sources natively (client-side viewer, no CLI)
     "mkdocstrings[python]>=0.27",  # auto API reference from docstrings (griffe static analysis, no import)
+    "mkdocs-git-revision-date-localized-plugin>=1.2",  # per-page "last updated" from git log
 ]
 cloud = [
     "boto3>=1.34",
@@ -105,6 +118,12 @@ web = [
     "httpx>=0.27",  # fastapi.testclient transport
     "scalar-fastapi>=1.0",  # /api/docs — the single canonical API-docs UI
 ]
+# OpenBB ODP facade (discoverability only). The full `openbb` metapackage pulls
+# websockets>=14 and conflicts with [app]'s prefect pin — do NOT add it here.
+# Install in an isolated venv/tool; quant.data.openbb lazy-imports `obb`.
+#   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
+# See docs/deep/openbb-integration.md.
+openbb = []
 
 [project.scripts]
 quant = "quant.cli:main"
@@ -116,6 +135,8 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# vendored-verbatim provenance scripts (xch's data-gen code, archived as-is)
+extend-exclude = ["research/forex_xch_audit/provenance", "tests/LAYOUT.tsv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
@@ -130,6 +151,17 @@ strict = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
+
+# torch lives in the optional [ml] extra: CI type-checks without it, so torch resolves
+# to Any there while local dev (with torch) sees real types. These relaxations are the
+# overlap that passes in BOTH environments — don't tighten without installing torch in CI.
+[[tool.mypy.overrides]]
+module = "quant.sit.model"
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = "quant.sit.train"
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

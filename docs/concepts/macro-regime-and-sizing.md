@@ -38,8 +38,8 @@
 
 | | reactive vol target | **MacroVolTarget** |
 |---|---|---|
-| SPX Sharpe / MaxDD | 0.78 / −21% | **0.80 / −19%** |
-| SPX COVID 回撤 | −10.1% | **−4.7%** |
+| SPX Sharpe / MaxDD | 0.77 / −21.4% | **0.78 / −19.1%** |
+| SPX COVID 回撤 | −10.2% | **−4.7%** |
 | 动量书 Sharpe / MaxDD | 0.85 / −18.5% | **0.88 / −16%** |
 | 动量书 COVID 回撤 | −7.0% | **−2.0%** |
 

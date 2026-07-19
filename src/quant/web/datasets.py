@@ -1,9 +1,9 @@
 """Dataset registry for the data lab — availability probes, symbol listing, bounds.
 
 One responsibility: map dataset ids onto the repo's existing readers
-(``CsvBarStore`` / ``lake`` / ``cn_ashare`` / ``MacroStore``) and report,
+(``CsvBarStore`` / ``raw`` / ``cn_ashare`` / ``MacroStore``) and report,
 truthfully, which of them this host can actually serve. Locally that means the
-committed baseline only; on fornax the lake/jqdata panels light up. The data
+local baseline cache only; on fornax the raw/jqdata panels light up. The data
 roots are resolved through module-level functions so tests can monkeypatch them.
 """
 
@@ -28,7 +28,7 @@ PANEL_MARKETS: dict[str, str] = {
     "panel.fx_spot": "fx.spot",
     "panel.crypto_spot": "crypto.spot",
 }
-_LAKE_EXCHANGES: dict[str, str] = {"us.stock": "US", "fx.spot": "FOREX", "crypto.spot": "CC"}
+_RAW_EXCHANGES: dict[str, str] = {"us.stock": "US", "fx.spot": "FOREX", "crypto.spot": "CC"}
 
 MAX_PANEL_CODES = 100
 MAX_PANEL_DAYS = 1830
@@ -47,10 +47,10 @@ def _macro_root() -> Path:
     return MacroStore().root
 
 
-def _lake_has(exchange: str) -> bool:
-    from quant.data.lake import lake_has_exchange
+def _raw_has(exchange: str) -> bool:
+    from quant.data.raw import raw_has_exchange
 
-    return lake_has_exchange(exchange)
+    return raw_has_exchange(exchange)
 
 
 def _cn_available() -> bool:
@@ -64,7 +64,7 @@ def _probe(dataset_id: str) -> str | None:
     if dataset_id == "bars":
         store = _bar_store()
         if not Path(store.root).is_dir() or not store.symbols():
-            return f"no committed bars under {store.root}"
+            return f"no bars under {store.root} — provision the baseline cache first"
         return None
     if dataset_id == "macro":
         root = _macro_root()
@@ -73,14 +73,14 @@ def _probe(dataset_id: str) -> str | None:
         return None
     # NOTE: L0 layout knowledge (roots, markers) stays in the data tier — the web
     # tier only calls its availability probes, and the reasons stay marker-free
-    # (tests/test_layer_discipline.py scans this file).
+    # (tests/data/test_layer_discipline.py scans this file).
     market = PANEL_MARKETS[dataset_id]
     if market == "cn.stock":
         if not _cn_available():
             return "jqdata root not present on this host (fornax-only)"
         return None
-    if not _lake_has(_LAKE_EXCHANGES[market]):
-        return "lake root not present on this host (fornax-only)"
+    if not _raw_has(_RAW_EXCHANGES[market]):
+        return "raw root not present on this host (fornax-only)"
     return None
 
 
@@ -88,11 +88,11 @@ def catalog() -> list[DatasetInfo]:
     """Every registered dataset with its honest availability on this host."""
     out: list[DatasetInfo] = []
     for dataset_id, title, kind in (
-        ("bars", "单标的日线(committed 基线)", "bars"),
-        ("panel.us_stock", "US L2 面板(lake + SP500 PIT)", "panel"),
+        ("bars", "单标的日线(基线缓存)", "bars"),
+        ("panel.us_stock", "US L2 面板(raw + SP500 PIT)", "panel"),
         ("panel.cn_stock", "CN L2 面板(jqdata,复权)", "panel"),
-        ("panel.fx_spot", "FX L2 面板(lake)", "panel"),
-        ("panel.crypto_spot", "Crypto L2 面板(lake)", "panel"),
+        ("panel.fx_spot", "FX L2 面板(raw)", "panel"),
+        ("panel.crypto_spot", "Crypto L2 面板(raw)", "panel"),
         ("macro", "宏观序列(committed CSV)", "macro"),
     ):
         reason = _probe(dataset_id)
@@ -132,7 +132,7 @@ def read_bars(symbol: str, start: str | None = None, end: str | None = None) -> 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     bars = _bar_store().read_bars(sym, "1d", start=_utc(start), end=_utc(end))
     if bars.empty:
-        raise HTTPException(status_code=404, detail=f"no committed bars for {symbol!r}")
+        raise HTTPException(status_code=404, detail=f"no bars for {symbol!r} in the baseline cache")
     return bars.set_index("ts")[["open", "high", "low", "close", "volume"]]
 
 
@@ -218,7 +218,7 @@ def _utc(day: str | None) -> datetime | None:
 
 
 def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEntry]:
-    """Search a dataset's symbols; bars entries carry committed coverage dates."""
+    """Search a dataset's symbols; bars entries carry stored coverage dates."""
     _require_available(dataset_id)
     limit = max(1, min(limit, MAX_SYMBOL_LIMIT))
     needle = q.lower()
@@ -252,9 +252,9 @@ def list_symbols(dataset_id: str, q: str = "", limit: int = 50) -> list[SymbolEn
 
         codes = cn_daily_codes()
     else:
-        from quant.data.lake import lake_universe
+        from quant.data.raw import raw_universe
 
-        codes = lake_universe(_LAKE_EXCHANGES[market])
+        codes = raw_universe(_RAW_EXCHANGES[market])
     return [SymbolEntry(symbol=c, start=None, end=None) for c in codes if needle in c.lower()][
         :limit
     ]

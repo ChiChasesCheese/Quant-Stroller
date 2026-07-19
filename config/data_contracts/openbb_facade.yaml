@@ -1,0 +1,41 @@
+# Meta-contract: OpenBB is a fetch facade, never the warehouse SoT.
+# Physical archives (when promoted) live under raw/openbb/<provider>/…
+# See docs/deep/openbb-integration.md and
+# docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md
+
+id: openbb.facade
+source: openbb
+provider: "*"
+obb_route: "*"
+stage: raw
+path: openbb/{provider}/{dataset}/{symbol}.parquet
+grain: provider x dataset x symbol x date
+facade: true
+
+schema:
+  # Meta-contract — concrete axes fill real columns after probe.
+  ts: datetime
+  value: float
+
+coverage:
+  start: '1970-01-01'
+  end: rolling
+
+cadence: mixed
+freshness_sla_days: null
+adjustment: provider-dependent (declare per child contract)
+timezone: UTC
+pit: false
+
+legality:
+  min_rows: 0
+
+provenance: >
+  OpenBB ODP providers via thin OpenBBSource / typed bridges.
+  Not a default bars source for us/fx/crypto/cn.
+owner: data-platform
+notes: >
+  MISUSE: treating OpenBB as SoT or setting markets/*.yaml data.source=openbb
+  as default; trusting equity.fundamental "latest" as PIT; skipping
+  cross_source_reconcile against EODHD/EDGAR/FRED. Child contracts must set
+  provider + obb_route + real schema before research depends on them.

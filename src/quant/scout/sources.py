@@ -128,6 +128,30 @@ def _parse_arxiv_atom(xml_text: str) -> list[ArxivPaper]:
     return papers
 
 
+def _github_token() -> str | None:
+    """Resolve a *real* GitHub token for search auth, or None.
+
+    Prefers ``GH_TOKEN`` then ``GITHUB_TOKEN``, but **ignores the cloud proxy
+    placeholder** (a value starting ``proxy-``) so a bearer that is guaranteed to
+    403 is never sent. Locally a real token lifts the unauthenticated rate limit.
+
+    NOTE this does **not** unblock global search in a Claude-Code cloud session.
+    A dedicated GitHub integration proxy intercepts *all* container traffic to
+    ``api.github.com`` and re-authenticates against the session's configured
+    repos, ignoring whatever bearer you send — empirically a real ``ghp_…`` PAT
+    still 403s on ``/search/repositories`` (2026-07-11 test). The only cloud
+    route to global search is the GitHub MCP tool (routed via Anthropic's
+    servers, interactive sessions only) fed through
+    :func:`github_repos_from_payload`. See ``docs/changelog.md`` (2026-07-11
+    GitHub scout 云端:MCP 桥接是唯一出路).
+    """
+    for var in ("GH_TOKEN", "GITHUB_TOKEN"):
+        val = os.environ.get(var, "")
+        if val and not val.startswith("proxy-"):
+            return val
+    return None
+
+
 def github_search(
     query: str = DEFAULT_GITHUB_QUERY,
     *,
@@ -138,14 +162,15 @@ def github_search(
 ) -> list[GitHubRepo]:
     """Search GitHub repositories, newest activity first by default.
 
-    Picks up ``GITHUB_TOKEN`` from the environment if present to lift the
-    unauthenticated rate limit; works without one.
+    Picks up a real ``GH_TOKEN`` / ``GITHUB_TOKEN`` (see :func:`_github_token`)
+    to authenticate — required for the global endpoint in a cloud session, and a
+    rate-limit lift locally. Works unauthenticated where the endpoint allows it.
     """
     if limit <= 0:
         return []
     params = {"q": query, "sort": sort, "order": order, "per_page": min(limit, 100)}
     headers = {"Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN")
+    token = _github_token()
     if token:
         headers["Authorization"] = f"Bearer {token}"
     cli, owned = _client(client)
@@ -185,12 +210,35 @@ def _parse_github(payload: dict[str, Any], *, limit: int) -> list[GitHubRepo]:
                 description=item.get("description") or "",
                 url=item.get("html_url", ""),
                 stars=int(item.get("stargazers_count", 0)),
-                pushed_at=item.get("pushed_at", ""),
+                # REST search returns pushed_at; the GitHub MCP tool's minimal
+                # output only carries updated_at — accept either so both feed
+                # the same GitHubRepo shape.
+                pushed_at=item.get("pushed_at") or item.get("updated_at") or "",
                 language=item.get("language") or "",
                 topics=tuple(item.get("topics", []) or ()),
             )
         )
     return repos
+
+
+def github_repos_from_payload(
+    payload: dict[str, Any] | list[dict[str, Any]], *, limit: int = 100
+) -> list[GitHubRepo]:
+    """Build :class:`GitHubRepo`\\ s from an **already-fetched** search payload.
+
+    In a cloud session the egress proxy blocks the global ``/search/repositories``
+    endpoint (sessions are bound to their configured repos), so :func:`github_search`
+    can't reach it — but the digest downstream doesn't care *where* the repos came
+    from. A caller that has cross-repo GitHub access by another route (the GitHub
+    MCP ``search_repositories`` tool in a cloud agent session, the ``gh`` CLI, or a
+    real PAT that isn't proxy-scoped) can fetch the results itself and pass them
+    here to feed the exact same :func:`quant.scout.insights.daily_digest` pipeline.
+
+    Accepts the REST search shape (``{"items": [...]}``), the GitHub MCP tool's
+    return (also ``{"items": [...]}``), or a bare ``list`` of repo dicts.
+    """
+    wrapped = {"items": payload} if isinstance(payload, list) else payload
+    return _parse_github(wrapped, limit=limit)
 
 
 @dataclass(frozen=True, slots=True)

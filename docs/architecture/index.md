@@ -42,7 +42,7 @@ flowchart TD
         FR["beta_hedge:因子中和"]; GB["gate_book:整书过统计闸门"]; RC["reconcile:实盘对账"]
     end
     subgraph DATA["数据层(最深、最健康)"]
-        DS["DataSource(yf/ccxt/alpaca/yahoo)"]
+        DS["DataSource(yf/yahoo/ccxt/eodhd/cn)"]
         BS["BarStore Protocol(duckdb/csv/parquet)"]
         FUN["FundamentalSource(EDGAR PIT)"]
         COST["CostModel(flat/realistic)"]
@@ -74,7 +74,7 @@ flowchart TD
 
 | 缝 | 文件 | 适配器数 | 深度 | 删除测试 | 诊断 |
 |---|---|---|---|---|---|
-| `DataSource` | `data/base.py` | 4(yf/yahoo/ccxt/alpaca) | 深 | 集中 | ✅ 真缝,健康 |
+| `DataSource` | `data/base.py` | 6(yf/yahoo/ccxt/eodhd-eod/eodhd-intraday/cn-stock) | 深 | 集中 | ✅ 真缝,健康 |
 | `BarStore` (Protocol) | `data/storage/base.py` | 3(duckdb/csv/parquet) | 深 | 集中 | ✅ 真缝,结构化类型用得漂亮 |
 | `FundamentalSource` | `data/fundamentals/base.py` | 1(EDGAR) | 深 | 集中 | 🟡 假想缝(就 1 个适配器),但底座对 |
 | `BacktestEngine` 🔧 | `backtest/engine.py` | 2(VectorEngine + 注入式) | 深 | 集中 | ✅ **已抽出**:`_oos_returns` → `VectorEngine`,run_experiment 可换引擎 |

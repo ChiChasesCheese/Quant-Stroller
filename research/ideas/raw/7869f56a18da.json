@@ -1,0 +1,24 @@
+{
+  "idea_id": "7869f56a18da",
+  "source": "github",
+  "title": "PyPortfolio/PyPortfolioOpt",
+  "url": "https://github.com/PyPortfolio/PyPortfolioOpt",
+  "summary": "Financial portfolio optimization in python, including classical efficient frontier, Black-Litterman, Hierarchical Risk Parity",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-14",
+  "raw": {
+    "full_name": "PyPortfolio/PyPortfolioOpt",
+    "description": "Financial portfolio optimization in python, including classical efficient frontier, Black-Litterman, Hierarchical Risk Parity",
+    "url": "https://github.com/PyPortfolio/PyPortfolioOpt",
+    "stars": 5850,
+    "pushed_at": "2026-07-14T12:12:42Z",
+    "language": "Python",
+    "topics": [
+      "portfolio-optimization",
+      "efficient-frontier",
+      "black-litterman",
+      "covariance",
+      "quantitative-finance"
+    ]
+  }
+}

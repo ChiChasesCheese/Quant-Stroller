@@ -230,3 +230,38 @@ class FactorLabResponse(BaseModel):
     factor_cov: Heatmap
     factor_corr: Heatmap
     transient: Transient | None
+
+
+class DeskHealthResponse(BaseModel):
+    """24h research-desk health bar over decay + routine alert JSONL trails."""
+
+    hours: int
+    total: int
+    by_kind: dict[str, int]
+    by_level: dict[str, int]
+    decay_path: str
+    routine_path: str
+
+
+class DecayReportView(BaseModel):
+    """Wire projection of DecayReport for the desk middle column (evidence)."""
+
+    book_id: str
+    verdict: str
+    who_loses: str
+    next_action: str
+    blocked_by: list[str] = []
+    decay_ratio: float | None = None
+    source: str = "decay_alerts"
+
+
+class ReportCardView(BaseModel):
+    """Ledger → summary card; fields aligned with DecayReport (spec §5)."""
+
+    family: str
+    verdict: str
+    mechanism: str
+    who_loses: str
+    n_trials: int
+    blocked_by: list[str]
+    next_action: str

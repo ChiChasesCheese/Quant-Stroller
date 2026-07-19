@@ -26,7 +26,7 @@
 **Files:**
 - Create: `src/quant/data/fundamentals/__init__.py` (empty)
 - Create: `src/quant/data/fundamentals/base.py`
-- Test: `tests/test_fundamentals_base.py`
+- Test: `tests/data/test_fundamentals_base.py`
 
 **Interfaces:**
 - Produces:
@@ -37,7 +37,7 @@
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_fundamentals_base.py
+# tests/data/test_fundamentals_base.py
 from __future__ import annotations
 
 import pandas as pd
@@ -61,7 +61,7 @@ def test_source_is_abstract() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_fundamentals_base.py -q`
+Run: `uv run pytest tests/data/test_fundamentals_base.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.fundamentals'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -110,13 +110,13 @@ class FundamentalSource(ABC):
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_fundamentals_base.py -q && uv run ruff check src/quant/data/fundamentals tests/test_fundamentals_base.py && uv run mypy src/quant/data/fundamentals`
+Run: `uv run pytest tests/data/test_fundamentals_base.py -q && uv run ruff check src/quant/data/fundamentals tests/data/test_fundamentals_base.py && uv run mypy src/quant/data/fundamentals`
 Expected: 2 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/fundamentals/__init__.py src/quant/data/fundamentals/base.py tests/test_fundamentals_base.py
+git add src/quant/data/fundamentals/__init__.py src/quant/data/fundamentals/base.py tests/data/test_fundamentals_base.py
 git commit -m "feat(fundamentals): record schema + FundamentalSource ABC"
 ```
 
@@ -126,7 +126,7 @@ git commit -m "feat(fundamentals): record schema + FundamentalSource ABC"
 
 **Files:**
 - Create: `src/quant/data/fundamentals/edgar.py`
-- Test: `tests/test_fundamentals_edgar.py`
+- Test: `tests/data/test_fundamentals_edgar.py`
 
 **Interfaces:**
 - Consumes: `RECORD_COLS`, `empty_records`, `FundamentalSource`.
@@ -137,7 +137,7 @@ git commit -m "feat(fundamentals): record schema + FundamentalSource ABC"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_fundamentals_edgar.py
+# tests/data/test_fundamentals_edgar.py
 from __future__ import annotations
 
 from unittest.mock import patch
@@ -198,7 +198,7 @@ def test_fetch_skips_unknown_ticker() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_fundamentals_edgar.py -q`
+Run: `uv run pytest tests/data/test_fundamentals_edgar.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.fundamentals.edgar'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -318,13 +318,13 @@ class EdgarFundamentalSource(FundamentalSource):
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_fundamentals_edgar.py -q && uv run ruff check src/quant/data/fundamentals/edgar.py tests/test_fundamentals_edgar.py && uv run mypy src/quant/data/fundamentals/edgar.py`
+Run: `uv run pytest tests/data/test_fundamentals_edgar.py -q && uv run ruff check src/quant/data/fundamentals/edgar.py tests/data/test_fundamentals_edgar.py && uv run mypy src/quant/data/fundamentals/edgar.py`
 Expected: 4 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/fundamentals/edgar.py tests/test_fundamentals_edgar.py
+git add src/quant/data/fundamentals/edgar.py tests/data/test_fundamentals_edgar.py
 git commit -m "feat(fundamentals): EDGAR companyfacts source (per-filing, PIT-preserving)"
 ```
 
@@ -334,7 +334,7 @@ git commit -m "feat(fundamentals): EDGAR companyfacts source (per-filing, PIT-pr
 
 **Files:**
 - Create: `src/quant/data/fundamentals/store.py`
-- Test: `tests/test_fundamentals_store.py`
+- Test: `tests/data/test_fundamentals_store.py`
 
 **Interfaces:**
 - Consumes: `RECORD_COLS`, `empty_records`.
@@ -343,7 +343,7 @@ git commit -m "feat(fundamentals): EDGAR companyfacts source (per-filing, PIT-pr
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_fundamentals_store.py
+# tests/data/test_fundamentals_store.py
 from __future__ import annotations
 
 import pandas as pd
@@ -387,7 +387,7 @@ def test_empty_store(tmp_path) -> None:  # type: ignore[no-untyped-def]
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_fundamentals_store.py -q`
+Run: `uv run pytest tests/data/test_fundamentals_store.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.fundamentals.store'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -453,13 +453,13 @@ class FundamentalStore:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_fundamentals_store.py -q && uv run ruff check src/quant/data/fundamentals/store.py tests/test_fundamentals_store.py && uv run mypy src/quant/data/fundamentals/store.py`
+Run: `uv run pytest tests/data/test_fundamentals_store.py -q && uv run ruff check src/quant/data/fundamentals/store.py tests/data/test_fundamentals_store.py && uv run mypy src/quant/data/fundamentals/store.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/fundamentals/store.py tests/test_fundamentals_store.py
+git add src/quant/data/fundamentals/store.py tests/data/test_fundamentals_store.py
 git commit -m "feat(fundamentals): incremental long-format store"
 ```
 
@@ -469,7 +469,7 @@ git commit -m "feat(fundamentals): incremental long-format store"
 
 **Files:**
 - Create: `src/quant/data/fundamentals/pit.py`
-- Test: `tests/test_fundamentals_pit.py`
+- Test: `tests/data/test_fundamentals_pit.py`
 
 **Interfaces:**
 - Consumes: `RECORD_COLS`.
@@ -478,7 +478,7 @@ git commit -m "feat(fundamentals): incremental long-format store"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_fundamentals_pit.py
+# tests/data/test_fundamentals_pit.py
 from __future__ import annotations
 
 import numpy as np
@@ -524,7 +524,7 @@ def test_unknown_mode_raises() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_fundamentals_pit.py -q`
+Run: `uv run pytest tests/data/test_fundamentals_pit.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.fundamentals.pit'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -564,13 +564,13 @@ def as_of_panel(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_fundamentals_pit.py -q && uv run ruff check src/quant/data/fundamentals/pit.py tests/test_fundamentals_pit.py && uv run mypy src/quant/data/fundamentals/pit.py`
+Run: `uv run pytest tests/data/test_fundamentals_pit.py -q && uv run ruff check src/quant/data/fundamentals/pit.py tests/data/test_fundamentals_pit.py && uv run mypy src/quant/data/fundamentals/pit.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/fundamentals/pit.py tests/test_fundamentals_pit.py
+git add src/quant/data/fundamentals/pit.py tests/data/test_fundamentals_pit.py
 git commit -m "feat(fundamentals): point-in-time as_of_panel (filed-date aligned)"
 ```
 
@@ -580,7 +580,7 @@ git commit -m "feat(fundamentals): point-in-time as_of_panel (filed-date aligned
 
 **Files:**
 - Create: `src/quant/data/fundamentals/quality.py`
-- Test: `tests/test_fundamentals_quality.py`
+- Test: `tests/data/test_fundamentals_quality.py`
 
 **Interfaces:**
 - Consumes: `Severity` from `quant.data.quality`, `GateResult` from `quant.experiment.gates`.
@@ -589,7 +589,7 @@ git commit -m "feat(fundamentals): point-in-time as_of_panel (filed-date aligned
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_fundamentals_quality.py
+# tests/data/test_fundamentals_quality.py
 from __future__ import annotations
 
 import numpy as np
@@ -633,7 +633,7 @@ def test_nonfinite_value_fails() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_fundamentals_quality.py -q`
+Run: `uv run pytest tests/data/test_fundamentals_quality.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.fundamentals.quality'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -710,13 +710,13 @@ def audit_fundamentals(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_fundamentals_quality.py -q && uv run ruff check src/quant/data/fundamentals/quality.py tests/test_fundamentals_quality.py && uv run mypy src/quant/data/fundamentals/quality.py`
+Run: `uv run pytest tests/data/test_fundamentals_quality.py -q && uv run ruff check src/quant/data/fundamentals/quality.py tests/data/test_fundamentals_quality.py && uv run mypy src/quant/data/fundamentals/quality.py`
 Expected: 3 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/fundamentals/quality.py tests/test_fundamentals_quality.py
+git add src/quant/data/fundamentals/quality.py tests/data/test_fundamentals_quality.py
 git commit -m "feat(fundamentals): quality audit incl. PIT-integrity gate"
 ```
 
@@ -726,7 +726,7 @@ git commit -m "feat(fundamentals): quality audit incl. PIT-integrity gate"
 
 **Files:**
 - Create: `src/quant/data/registry.py`
-- Test: `tests/test_registry.py`
+- Test: `tests/data/test_registry.py`
 
 **Interfaces:**
 - Produces: `register(market_full: str, mode: str, factory: Callable[[], object]) -> None`, `source_for(market_full: str, mode: str) -> object`, `clear()` (test helper). Raises `KeyError` for unknown (market_full, mode).
@@ -734,7 +734,7 @@ git commit -m "feat(fundamentals): quality audit incl. PIT-integrity gate"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_registry.py
+# tests/data/test_registry.py
 from __future__ import annotations
 
 import pytest
@@ -757,7 +757,7 @@ def test_unknown_raises() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_registry.py -q`
+Run: `uv run pytest tests/data/test_registry.py -q`
 Expected: FAIL — `ModuleNotFoundError: No module named 'quant.data.registry'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -792,13 +792,13 @@ def clear() -> None:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `uv run pytest tests/test_registry.py -q && uv run ruff check src/quant/data/registry.py tests/test_registry.py && uv run mypy src/quant/data/registry.py`
+Run: `uv run pytest tests/data/test_registry.py -q && uv run ruff check src/quant/data/registry.py tests/data/test_registry.py && uv run mypy src/quant/data/registry.py`
 Expected: 2 passed; ruff clean; mypy Success.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/quant/data/registry.py tests/test_registry.py
+git add src/quant/data/registry.py tests/data/test_registry.py
 git commit -m "feat(data): declarative source registry"
 ```
 
@@ -809,9 +809,9 @@ git commit -m "feat(data): declarative source registry"
 **Files:**
 - Modify: `src/quant/experiment/harness.py` (signal contract → bundle)
 - Modify: `src/quant/experiment/gates.py` (`truncation_invariance_gate` → bundle)
-- Modify: `tests/test_experiment_harness.py`, `tests/test_experiment_gates.py` (migrate signal signatures)
+- Modify: `tests/experiment/test_experiment_harness.py`, `tests/experiment/test_experiment_gates.py` (migrate signal signatures)
 - Modify: `research/framework_demo.py`, `research/rerun_cross_sectional.py` (migrate)
-- Test: `tests/test_experiment_bundle.py` (new — fundamentals-in-bundle integration)
+- Test: `tests/experiment/test_experiment_bundle.py` (new — fundamentals-in-bundle integration)
 
 **Interfaces:**
 - Consumes: `as_of_panel`, gates, splits, `compute_metrics`.
@@ -823,7 +823,7 @@ git commit -m "feat(data): declarative source registry"
 - [ ] **Step 1: Write the failing test**
 
 ```python
-# tests/test_experiment_bundle.py
+# tests/experiment/test_experiment_bundle.py
 from __future__ import annotations
 
 import numpy as np
@@ -885,7 +885,7 @@ def test_truncation_gate_catches_fundamental_lookahead(tmp_path) -> None:  # typ
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `uv run pytest tests/test_experiment_bundle.py -q`
+Run: `uv run pytest tests/experiment/test_experiment_bundle.py -q`
 Expected: FAIL — `run_experiment` still expects a DataFrame, not a dict (TypeError or signal gets a dict).
 
 - [ ] **Step 3: Update `truncation_invariance_gate` to take a bundle**
@@ -988,7 +988,7 @@ def run_experiment(
 
 - [ ] **Step 5: Migrate the existing call sites**
 
-In `tests/test_experiment_harness.py`: change each signal to take `bundle` and read `bundle["close"]`, and each `run_experiment(fn, panel, ...)` to `run_experiment(fn, {"close": panel}, ...)`. Example for `momentum_weights`:
+In `tests/experiment/test_experiment_harness.py`: change each signal to take `bundle` and read `bundle["close"]`, and each `run_experiment(fn, panel, ...)` to `run_experiment(fn, {"close": panel}, ...)`. Example for `momentum_weights`:
 
 ```python
 def momentum_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -1001,7 +1001,7 @@ def momentum_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 (Apply the same `bundle["close"]` change to `leaky_weights`; wrap all three `run_experiment(... _panel() ...)` calls as `{"close": _panel()}` / `{"close": p}`.)
 
-In `tests/test_experiment_gates.py`: `causal_signal`/`leaky_signal` take `bundle` and read `bundle["close"]`; calls become `truncation_invariance_gate(causal_signal, {"close": _panel()})`.
+In `tests/experiment/test_experiment_gates.py`: `causal_signal`/`leaky_signal` take `bundle` and read `bundle["close"]`; calls become `truncation_invariance_gate(causal_signal, {"close": _panel()})`.
 
 In `research/framework_demo.py` and `research/rerun_cross_sectional.py`: each `signal_fn(close)` becomes `signal_fn(bundle)` reading `bundle["close"]`, and `run_experiment(fn, clean, ...)` becomes `run_experiment(fn, {"close": clean}, ...)`.
 
@@ -1013,7 +1013,7 @@ Expected: all pass; ruff clean; mypy Success. (Fix any missed call site the fail
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/quant/experiment/harness.py src/quant/experiment/gates.py tests/test_experiment_harness.py tests/test_experiment_gates.py tests/test_experiment_bundle.py research/framework_demo.py research/rerun_cross_sectional.py
+git add src/quant/experiment/harness.py src/quant/experiment/gates.py tests/experiment/test_experiment_harness.py tests/experiment/test_experiment_gates.py tests/experiment/test_experiment_bundle.py research/framework_demo.py research/rerun_cross_sectional.py
 git commit -m "feat(experiment): generalize run_experiment to a data bundle (price + fundamentals)"
 ```
 

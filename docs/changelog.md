@@ -5,11 +5,1129 @@
 不重复正文。格式借鉴 [Keep a Changelog](https://keepachangelog.com):按发布日期倒序,条目分
 **新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
 
-维护约定(顶级机构惯例):**代码合入 main 的同一个 PR 里更新本页**;条目必须可追溯(链到深度页
-或 `research/BACKLOG.md` / ledger);研究结论(哪些 alpha 活/死)不进这里——那是
-[研究总账](research-log.md) 的职责,本页只记**能力与基础设施**的演进。
+维护约定(**机器强制,不再靠自觉**):**任何改动 `src/quant/**/*.py` 的 PR,必须在同一 PR
+更新本页**,新增条目须带 **PR link(`#NNN`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
+硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起,见本日条目)。条目分 **新增 / 变更 / 修复**,
+每条一句话说清"改了什么、为什么重要、去哪读细节",可追溯(链深度页 / `research/backlog` / ledger /
+`#NNN`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
+advisory),本页只记**能力与基础设施**的演进。
 
 ---
+
+## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
+
+#304 审计里两项留给人拍板的项,现按决策落地。
+
+**修复**
+
+- **paper 退出信号只平多、不裸空(#278)**:`daily.place_paper_orders` 的 `action == -1` 来自
+  `long_exits`(`SmaCrossover` 无做空腿),现只减持已有多头(卖出上限 = 持仓量),空仓则跳过——
+  不再在空账户上凭空开 $10k 裸空头。Grok 把错行为写死的测试改为断言"空仓 no-op / 平多归零不留空头"。
+
+**变更**
+
+- **web 洞见建票下线,建票只走 agent/CLI(#296)**:移除 `POST /api/reports/insights/ticket`
+  端点、`InsightTicketRequest`/`Response` schema 与前端「建票」按钮/mutation——建票的唯一入口回到
+  ADR-0005 triage 漏斗(`triage._file_bd_ticket`,带 external-ref + write-once verdict)。web 洞见页
+  改为只读:展示 curated `next_action` 与 agent/CLI 已建的 `ticket_id`。重生成 OpenAPI TS 契约。
+
+## 2026-07-18 · OpenBB × data warehouse 集成(设计+实现骨架)([#330](https://github.com/ChiChasesCheese/Quant-Stroller/pull/330))
+
+**新增**
+
+- 设计 spec:`docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`
+  (Hybrid facade:MCP 侦察 + 可选 `[openbb]` extra + `raw/openbb/<provider>/` 晋升物化;
+  存量 EODHD/jqdata/ccxt/EDGAR 不迁移)。
+- 中文深度页:`docs/deep/openbb-integration.md`(模态×市场、接口、pipeline、API key URL)。
+- 数据契约骨架:`openbb.facade` / `openbb.equity_hist` / `openbb.macro_fred`。
+- `quant.data.openbb`:`OpenBBSource` / macro·fundamental 桥 / archive / `quant openbb probe`;
+  beads epic `qs-p45`。
+
+## 2026-07-18 · docs: research 报告全量进站 + 研究台中栏可见
+
+**变更**
+
+- `mkdocs_hooks/research_reports.py`:纳入 `research/*.md` 全部分析页(denylist 仅元文件 +
+  近重复 scoreboard dump),文档站「研究报告」section 重新可见以往调研笔记。
+- `getting-started` / `capabilities` 登记 `/reports/desk`(DecayReport + 24h 健康条 + ReportCard)。
+
+## 2026-07-18 · 研究台中栏 DecayReport + ReportCard(qs-pc6 / qs-uxg)([#328](https://github.com/ChiChasesCheese/Quant-Stroller/pull/328))
+
+**新增**
+
+- `GET /api/reports/desk/{health,decay,report-card}`:投影 `decay_alerts.jsonl` /
+  `routine_alerts.jsonl` 与 ledger→`ReportCard`(字段与 DecayReport 对齐:
+  mechanism/who_loses/n_trials/blocked_by/next_action)。前端 `/reports/desk` 中栏渲染三字段
+  + 24h 健康条。`FileSink` 写 JSONL 时打 `ts` 供时间窗过滤。禁在 router 重跑 DecayMonitor。
+
+## 2026-07-18 · MacroProvider 周末去重/tz 崩溃修复 + 命名空间键([#325](https://github.com/ChiChasesCheese/Quant-Stroller/pull/325))
+
+**修复**
+
+- 双 reviewer 审出、#323 并行加固漏掉的唯一真 correctness 缺陷(main 上确认仍复现):
+  MacroProvider 在周末/节假日观测经 BDay 撞到同一工作日时 reindex 崩溃、tz-naive 序列对
+  tz-aware 网格静默全 NaN。修复下沉到数据层新函数 `quant.data.macro.macro_pit_panel`
+  (去重保留最后 + tz 归一),provider 只广播。面板键命名空间化 `macro_<sid>` 防撞 close/roe。
+- `_parse_check` 改为对 `DATA_FIELDS ∪ fields` 校验,LLM emit `Ma(amount,20)` 不再被自拒;
+  `_card_for` 剥 `macro_` 前缀保持语义卡。补 #323(它已修 mine_from_requirements coverage /
+  CONTEXT 术语 / short_interest 卡)。
+
+## 2026-07-18 · crossmodal smoke: ledger family=`crossmodal_jungle`([#326](https://github.com/ChiChasesCheese/Quant-Stroller/pull/326))
+
+**变更**
+
+- `gate_vault_factor(family=...)` 可覆盖默认 `vault_<meta.family>`，让 fornax 冒烟
+  (`research/crossmodal_jungle_smoke.py`) 把判决记入 canonical family `crossmodal_jungle`
+  (CONTEXT.md)，而不是 `vault_xmjungle`。
+
+## 2026-07-18 · session hardening:跨模态 vocab / DecayMonitor / 命名注册([#323](https://github.com/ChiChasesCheese/Quant-Stroller/pull/323))
+
+**修复**
+
+- `mine_from_requirements` 拓宽 Mutation/**Claude**/**OpenAI** proposer 的 `_fields`(及 LLM
+  system prompt),避免跨模态 bundle 解析后仍静默搜 OHLCV。
+- US 空头面板键规范为 **`short_interest`**(≠ CN `short_ratio`);`resolve_bundle` 同名 key 冲突
+  抛 `ValueError`;DSL AST catch-all;DecayMonitor thin live/paper overlap → `warn`;未知
+  `tracking_backend` warn 后退回 Null。
+- `CONTEXT.md` 注册 cross-modal / `short_interest` / stair-step / DecayMonitor / TrackingSink /
+  family `crossmodal_jungle`。
+
+## 2026-07-18 · jungle 跨模态 provider:做空 & 宏观(PIT)([#322](https://github.com/ChiChasesCheese/Quant-Stroller/pull/322))
+
+**新增**
+
+- `quant.alpha.providers.ShortInterestProvider`(provides=`short`):US FINRA 空头存量经
+  `shortdata.pit_align`,仅 `publication_date` 起可见、ffill(拥挤做空/逼空轴,键
+  **`short_interest`**;≠ CN MarginProvider 的 `short_ratio`)。
+- `quant.alpha.providers.MacroProvider`(provides=`macro`):宏观序列**广播**到全 ticker(regime
+  信号,横截面平、在 `Pct(close,20)*fed_funds` 这类交互里有意义);每个观测按 `lag_days` 业务日
+  推到发布日再 ffill(**lag-shifted latest series**,非完整 vintage PIT)。`events`/`series`/
+  `dates`/`codes` 可注入,⚑PIT 契约测试锁定无前视(`qs-sr4`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
+## 2026-07-18 · jungle 阶梯面板算子 DaysSince/OnUpdate([#321](https://github.com/ChiChasesCheese/Quant-Stroller/pull/321))
+
+**新增**
+
+- `quant.alpha.operators.days_since_change`(距上次变化的 bar 数=陈旧度)+ `on_update`(仅变化
+  bar 非 NaN,把 ffill 阶梯还原成事件),两者严格因果,注册进 jungle `OPERATORS` 为
+  `DaysSince`/`OnUpdate`。让慢变面板(季更基本面 ffill 到日频)在时序算子里可用——避免
+  `Std(pe,6)` 在常数上算噪声(`qs-sr6`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
+## 2026-07-18 · US EDGAR FundamentalProvider(PIT)([#319](https://github.com/ChiChasesCheese/Quant-Stroller/pull/319))
+
+**新增**
+
+- `quant.alpha.providers.FundamentalProvider` 补齐 US 分支(docstring 里标记的 follow-up):
+  `market=="us.stock"` 时从 EDGAR company-facts 经 `pit.as_of_panel` 产出原始财务面板
+  (`net_income`/`equity`/`revenue`/`assets`)+ 派生 `roe`,严格 PIT——值仅在 filed_date 起可见、
+  用首次披露(`first_announced` 去重述)。价格相关比率**不**在此供给(EDGAR 无价),由跨模态公式
+  与 ohlcv `close` 组合形成(如 `net_income / close`),正是跨模态 miner 的用意(`qs-sr3`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。`records`/`dates` 可注入,
+  ⚑ PIT 契约测试锁定无前视。
+## 2026-07-18 · jungle 跨模态 proposer 词表 + 语义卡 + 种子目录([#320](https://github.com/ChiChasesCheese/Quant-Stroller/pull/320))
+
+**新增**
+
+- **proposer 字段词表参数化**:`fields=` 贯穿三个 proposer(Mutation/Claude/OpenAICompat)与
+  `_parse_check → _validate`——默认仍 OHLCV(既有行为逐字不变),跨模态搜索传 bundle 字段集后
+  `Rank(roe)` 才被 emit 且过 proposer 自己的语法检查。
+- **语义卡**:`FIELD_CARDS` + `_render_system` 给每个额外字段追加一行卡片(单位/频率/符号/经济
+  含义);OHLCV-only 逐字复现基础 prompt(cache 前缀不变),额外字段才加 EXTRA FIELDS 段。
+- **`seeds_crossmodal.py`**:公开的 value/quality/growth + value×momentum 种子(E/P、B/P、S/P、
+  ROA、ROE、营收增长、value×momentum;Fama-French/Basu/Novy-Marx/Chen-Zimmermann **仅定义**,
+  头注 attribution)作搜索先验,仍是候选、由闸门裁决(`qs-sr5`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
+## 2026-07-18 · DecayMonitor / TrackingSink / supervisor 架构定稿 + Claude Protocol 配置([#310](https://github.com/ChiChasesCheese/Quant-Stroller/pull/310))
+
+**新增**
+
+- **架构定稿**:`docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`
+  —— `DecayMonitor.evaluate→DecayReport`(alpha decay / live-vs-paper 深模块)、
+  `TrackingSink`(MLflow/W&B sidecar,ADR-0004 不换 SoT)、supervisor–worker 默认 /
+  peer swarm OFF。实现见下条 [#314]。
+- **Claude Protocol 最小配置**:`.claude/settings.json` + `hooks/block-main-checkout-write.sh`
+  + `agents/worker.md`(`isolation: worktree`)+ `.worktreeinclude`;纪律同步进
+  `CLAUDE.md` 与 `docs/guides/agent-ticket-workflow.md`。
+
+## 2026-07-18 · DecayMonitor + TrackingSink sidecar + daily decay patrol([#314](https://github.com/ChiChasesCheese/Quant-Stroller/pull/314))
+
+**新增**
+
+- **DecayMonitor 深模块**:`quant.experiment.decay_monitor.DecayMonitor.evaluate → DecayReport`
+  ——把散落的 alpha-decay / live-vs-paper 证据(`capacity.sharpe_decay` / `reconcile` /
+  `incubation_gate`)收成一个 book-健康出口(**零新数学**),promote / patrol / notify 共享
+  同一 `ok/warn/fail` 判决。alert sink 复用 `quant.notify` 缝(`FileDecaySink` =
+  `NotifyDecaySink(NotificationManager([FileSink]))`),`decay_alerts.jsonl` 与
+  `routine_alerts.jsonl` 同形。设计见
+  `docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md`。
+- **TrackingSink sidecar(ADR-0004)**:`quant.experiment.tracking` 提供 `TrackingSink`
+  Protocol + `NullTrackingSink`(默认)+ 懒导入 MLflow/W&B 薄适配;`Settings.tracking_backend
+  ∈ {null,mlflow,wandb}`。在 `ledger.record` 成功后 fire-once,失败吞掉并 log —— ledger
+  parquet 仍是 SoT,dead sidecar 绝不阻断研究闸。
+- **daily patrol 增 `promoted-decay` 任务**:`quant.scheduler.flows.daily.evaluate_promoted_decay`
+  (注入式 `BookDecayInput` provider),每本 book 的 `DecayReport` 落 `decay_alerts.jsonl`。
+
+**修复**
+
+- **CI 账单**:`ci.yml` 里 `docs` / `web-frontend` / `qlib-lab` 三个 job 是 qs-11b 拆分时
+  漏删的副本,导致**每个 `src`/`tests` PR 都白跑一遍 mkdocs + npm build + qlib 装环境**
+  (Actions 花费主因)。现已删除,这三面只由 `docs.yml` / `frontend.yml` / `qlib.yml` 按
+  路径触发,`ci.yml` 只留 `quality`(lint·type·test)+ `advisory`。
+## 2026-07-18 · jungle DSL 动态字段 allowlist:公式挖矿越过纯量价([#317](https://github.com/ChiChasesCheese/Quant-Stroller/pull/317))
+
+**变更**
+
+- `quant.alpha.jungle.dsl` 的字段闸从硬编码 `DATA_FIELDS` 改为参数化:`_validate(tree,
+  allowed_fields=…)` 默认仍是历史 OHLCV 词表(proposer 语法检查逐字不变),`evaluate` 按
+  **实际 bundle 键**校验并构建命名空间 → 公式可引用 provider 供给的非量价面板(基本面/做空/
+  宏观),而 OHLCV-only bundle 行为完全不变。跨模态挖矿 spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311) 的 keystone(`qs-sr1`);
+  设计见 `docs/superpowers/specs/2026-07-18-cross-modal-jungle-mining-design.md`。
+## 2026-07-18 · jungle 声明式挖矿入口 mine_from_requirements([#318](https://github.com/ChiChasesCheese/Quant-Stroller/pull/318))
+
+**新增**
+
+- `quant.alpha.jungle.mine_from_requirements(requirements, market, providers, fwd, …)`:调
+  `resolve_bundle` 把声明的数据轴(如 `("ohlcv", "fundamental")`)解析成 bundle 再跑 `mine`,
+  未覆盖的轴 fail-loud(`LookupError`)绝不静默退化成纯量价搜索。搜索机制不变,只换 bundle
+  来源。配合 [#317](https://github.com/ChiChasesCheese/Quant-Stroller/pull/317) 的 bundle-keyed
+  allowlist,这是 miner 搜索"价×基本面/做空/宏观"公式的入口(`qs-sr2`,spec
+  [#311](https://github.com/ChiChasesCheese/Quant-Stroller/pull/311))。
+
+## 2026-07-18 · backlog md 退役:开放票只认 beads + 自动票据看板([#312](https://github.com/ChiChasesCheese/Quant-Stroller/pull/312))
+
+**变更**
+
+- **删除并 gitignore** `research/BACKLOG.md` / `BACKLOG_OF_BACKLOG.md` /
+  `research/backlog/*.md`(保留 `tickets.jsonl` 审计镜像);文档站不再渲染跨轮记忆原文,
+  只保留「票据看板快照(自动)」。
+- **Scout 落账去 md 兜底**:`file_ticket` / triage accept 在 bd 缺席时抛
+  `BeadsUnavailableError`(HTTP 503);补迁 4 张遗留 scout 票
+  (`qs-i2c` / `qs-9hf` / `qs-bc9` / `qs-qst`)。
+## 2026-07-18 · Grok PR 批次审计修复([#304](https://github.com/ChiChasesCheese/Quant-Stroller/pull/304))
+
+对 #265–#301 弱模型批次做系统审计后修掉可落地的缺陷(机器闸全绿但静态审计抓到的问题)。
+
+**修复**
+
+- **累计 DSR 计费别名合并低估(研究诚实闸)**:`ledger._cumulative_trials` 取代旧的
+  `max(n_trials_effective)`——别名合并的 family 若两条 lineage 各自独立累积计费,取 max
+  会永久放过较小 lineage 的多重检验计费(且 `fillna` 下一条现代行会丢弃另一条 legacy 和)。
+  新逻辑对未并集 lineage 求和,仅对写入时已吞并别名并集的行(新列 `n_trials_effective_scope
+  == "family-union"`,由 `harness` 标记)取 max;`family_history` + `scoreboard.cum_trials` 共用。
+- **scout 漏斗鲁棒性**:`harvest_video_ideas` 逐频道先经 `record_fn` 落 raw 再 upsert 推进
+  catalog 去重(崩溃窗口不丢视频线索,CLI 接线 `record_fn`);`triage._write_once_json` 走原子
+  写 + 损坏 sidecar 自愈(不再永久卡死 `triage-reconcile`);`backlog` BD_BIN 配错回退 md 兜底;
+  `insights` 去掉无 TTL `.lock`(SIGKILL 孤儿锁会静默吞洞见);web 建票 md 兜底存为
+  `md-fallback:<path>`,幂等守卫视其非真票以便后续升级为 bd 票。
+- **回放风控时钟**:`papertrack._replay` 传 `now=asof`(UTC 归一),风控速率窗跑模拟时间而非墙钟。
+- **xref 空存储不再静默全绿**:`check_xref` 对空 ledger/vault 根发 `empty-ledger`/`empty-vault`
+  finding;`search._plateau_gate` 全 NaN Sharpe 网格跳过而非 `idxmax()` 崩 sweep。
+## 2026-07-18 · daily flow 巡检 + 统一 routine 告警([#305](https://github.com/ChiChasesCheese/Quant-Stroller/pull/305), qs-f99)
+
+**新增**
+
+- **`quant.scheduler.flows.daily` patrol**:daily flow 增加 `data-health` 与 Yahoo↔EODHD
+  reconcile 巡检任务;失败/零产出经 `NotificationManager`(console +
+  `research/ops/routine_alerts.jsonl` + 可选 webhook)统一出口,一个日周期内可见。
+
+## 2026-07-18 · 报告层两件:交易序列 Monte Carlo + 增量持仓边际贡献
+
+**新增**
+
+- **交易序列 Monte Carlo 报告层(qs-igq,[#306](https://github.com/ChiChasesCheese/Quant-Stroller/pull/306))**:`quant.backtest.trades.monte_carlo_trade_paths`
+  对 `trades_from_weights` 的逐笔 P&L 流做 circular block-bootstrap(block 保留连胜/连亏,block=1 退化
+  为 i.i.d.),输出最大回撤分位数 + 破产概率 + 中位终值,seed 固定逐位可复现;`quant.experiment.report.monte_carlo_section`
+  渲染 Markdown 小节。**报告层,不参与判决**——回答"实测回撤是运气还是结构"。
+- **增量持仓边际贡献报告(qs-r0c,[#306](https://github.com/ChiChasesCheese/Quant-Stroller/pull/306))**:`quant.portfolio.marginal_contribution`
+  把候选 pod/family 的边际 Sharpe(w→0 斜率)拆成**收益驱动** `(mu_c-mu_b)/sig_b` 与**分散化驱动**
+  `S_b·(1-rho·sig_c/sig_b)` 两来源,并附固定测试权重扫描的精确 ΔSharpe;`marginal_contribution_report`
+  渲染报告。纯因果函数,非 allocate 闸门。
+
+## 2026-07-18 · docs 站 textbook 降噪([#302](https://github.com/ChiChasesCheese/Quant-Stroller/pull/302), qs-azq)
+
+**变更**
+
+- **删低熵重复 idea 页 + 过时结论对齐**:移除 `fx-value-sweep`(并入 fx-value);
+  playbook / strategy-families / fx-value 与 research-log 一致(FX value/carry 已证伪或
+  REJECT,lead 是多资产 book);live 因子目录只展示研究面,原料库条数降为脚注;
+  自动研究报告 denylist 去掉近重复 scoreboard dump;稳定锚点修链。
+
+## 2026-07-18 · scoreboard family 别名收敛([#299](https://github.com/ChiChasesCheese/Quant-Stroller/pull/299), qs-dgj)
+
+**变更**
+
+- **`canonical_family` + scoreboard 聚合**:新增 `quant.experiment.family_aliases`
+  (与 xref 共用 `config/family_aliases.json`);`scoreboard` 按 canonical 合并别名行并暴露
+  `aliases` 列;`family_history` 跨别名累计 trials,不改写历史 ledger parquet。
+
+## 2026-07-18 · 架构闸接入 CI(resolved drift + committed xref)([#298](https://github.com/ChiChasesCheese/Quant-Stroller/pull/298), qs-4ly)
+
+**新增**
+
+- **CI market resolved `--check` + committed xref smoke**:quality job 在 docsgov 前跑
+  `scripts.resolve_market_configs --check`;pytest 对 `research/ledger`+`research/vault`
+  断言 `check_xref` findings 为空,防 alias/栈/悬空引用回归。顺带去掉 LiveEngine 与
+  market yaml changelog 段之间多余的 `---`。
+
+## 2026-07-18 · curated Scout 洞见一键建票([#296](https://github.com/ChiChasesCheese/Quant-Stroller/pull/296), qs-frb)
+
+**新增**
+
+- **curated insight → `file_ticket`**:`Insight` 增加 `next_action`/`module`/`ticket_id`;
+  `POST /api/reports/insights/ticket` 对 curated+next_action 调用 `file_ticket` 并
+  `attach_ticket`;前端 Scout 洞见卡片展示「下一步」和「建票」按钮,重复点击按已附着 `ticket_id` 幂等。
+
+## 2026-07-18 · sweep plateau_ratio WARN 诊断
+
+**新增**
+
+- **`quant.experiment.search` plateau_ratio([#294](https://github.com/ChiChasesCheese/Quant-Stroller/pull/294),票 qs-3o3)**:
+  在参数网格最优邻域(Chebyshev-1)计算
+  `plateau_ratio = neighbor_mean_sharpe / best_sharpe`,并以 WARN-only 的 `gate_plateau`
+  标注尖峰(低比值)/高原(高比值);永不改变 PASS/REJECT、`n_trials` 或 PBO 数学。
+
+## 2026-07-18 · LiveEngine 风控时钟透传
+
+**修复**
+
+- **LiveEngine replay throttle([#295](https://github.com/ChiChasesCheese/Quant-Stroller/pull/295),票 qs-aac)**:
+  `LiveEngine.tick(now=...)` 现在透传到 `RiskManager.check(now=...)`,固定时钟 replay 下
+  `max_orders_per_window` 判定可复现;`now=None` 保持原墙钟默认行为。
+
+## 2026-07-17 · market yaml schema gate + resolved config dumps
+
+**新增**
+
+- **Market config validation + resolved dumps([#291](https://github.com/ChiChasesCheese/Quant-Stroller/pull/291),票 qs-vte)**:`market_config()` 现在经 pydantic
+  `extra=forbid` 校验 `config/markets/*.yaml`(非法 key/类型/未知 `data.source` 加载即失败);
+  `uv run python -m scripts.resolve_market_configs [--check]` 生成/校验
+  `config/markets/resolved/*.yaml`,让 PR diff 直接展示 instruments/fees/MarketStructure/risk/cost
+  accessor 默认值的生效变化。
+
+## 2026-07-17 · ledger/vault xref 完整性闸
+
+**新增**
+
+- **`quant.experiment.xref`([#290](https://github.com/ChiChasesCheese/Quant-Stroller/pull/290),票 qs-p5y)**:新增 ledger/vault/config 交叉引用检查,覆盖 vault
+  strategy→ledger exp、strategy→factor、book→strategy 悬空引用,已知 family alias 未登记,以及非法
+  `stack` 取值;新增 `config/family_aliases.json` 种子供后续 qs-dgj 收敛使用。
+
+## 2026-07-17 · scout triage bd fallback reconcile
+
+**修复**
+
+- **`quant.scout.triage` md fallback 回灌([#292](https://github.com/ChiChasesCheese/Quant-Stroller/pull/292),票 qs-2x3)**:`bd` 发现顺序补上 `BD_BIN` 与
+  `~/.local/bin/bd`,云 session 装在用户目录时 accept 不再误走 md 兜底;新增
+  `quant triage-reconcile` 扫描 `ticket_id` 以 `.md` 结尾的 accept verdict,按
+  `idea:<id>` external-ref 回灌 beads 并写 `research/ideas/reconcile/<idea_id>.json`
+  sidecar,保持 verdict write-once。
+
+## 2026-07-17 · scout-harvest 视频源进 triage 漏斗
+
+**新增**
+
+- **`quant scout-harvest --include-video`([#287](https://github.com/ChiChasesCheese/Quant-Stroller/pull/287))**:视频
+  discovery(catalog 频道 + upsert 新增 only)经 `RawIdea.from_video` 落入 ADR-0005 raw idea
+  事件日志,与 arXiv/repo 同过 `triage-queue`。`--video-limit` 默认 20;不改旧六档
+  `video-insights`/`save_insights` 路径。票 qs-ozq。
+
+## 2026-07-17 · insights 按 item 不可变追加(消日文件写竞争)
+
+**修复**
+
+- **`save_insights` 反模式 C([#288](https://github.com/ChiChasesCheese/Quant-Stroller/pull/288),票 qs-6go)**:按日
+  `YYYY-MM-DD.json` read-modify-write 整文件回写在并发下会 lost-update。现改为
+  `research/insights/items/<insight_id>.json` write-once(`tmp`+`os.replace`);`load_insights`
+  union legacy 日文件 + items(幂等去重)。mkdocs Scout 洞见流改走同一 loader。CLI/web 读路径不破。
+
+## 2026-07-17 · SIT 签名 Transformer 复现(端到端 CVaR 配置)
+
+**新增**
+
+- **`quant.sit` 模块([#269](https://github.com/ChiChasesCheese/Quant-Stroller/pull/269))**:Hwang & Zohren
+  (arXiv:2510.03129)官方代码的忠实 port——二阶路径签名/交叉签名窗口特征(向量化 einsum,与官方逐
+  样本循环逐位等价,tests/sit 钉死)、官方 `Dataset_Sig` 语义(PIT 断言)、因子化注意力 SIT 模型、
+  decision-focused CVaR 损失、官方训练循环与评估协议;`prices_from_panels` 接 `ohlcv_panels` 数据面。
+  复现编排 `research/sit_reproduction/`(官方数据集 + fornax GPU runbook + `--gate-weights` 离线过闸)。
+  结论:方法论复现成功,alpha 三池全 REJECT——读 [SIT 思路页](ideas/sit-signature-transformer.md)。
+
+## 2026-07-16 · 全天候因子择时工具 + CN 个股因子库 + 维度阶梯实验
+
+**新增**
+
+- **全天候工具 `quant.factortiming.allweather` + CLI `quant allweather`([#254](https://github.com/ChiChasesCheese/Quant-Stroller/pull/254))**:#252 引擎之上的
+  部署层——`load_factor_library(markets, exclude=)` 从**一个**标准化 `FactorReturnStore` 装载跨市场
+  因子池(exclude 在完整行过滤**之前**,短史因子不截断池);`run_allweather` 产出 OOS 证据(毛/净
+  Sharpe vs 静态/等权/λ=0,轮动换手按**每因子所属市场**单边成本计费)、**λ 风控仪表盘**
+  `diagnose_lambda`(stable/unstable/**pinned_max**=引擎自认无择时信号,事前红绿灯)与**可部署目标书**
+  (部署时 λ* 用全部已完成验证块重选、全样本 KNS 权重经当期预测变量坍缩、gross=1)。
+  `FactorReturnStore.list_factors()` 枚举。TDD 12 测试(合成 store,零网络)。
+- **CN 个股因子库(fornax jqdata,`research/factor_timing_nagel/cn_stock_factors.py`)**:hs300+zz500+zz1000
+  PIT 宇宙(3556 只,2005→2026),月频十分位 L/S,formation 日**停牌/一字板双重可交易过滤**、每腿≥30 只;
+  量价族(动量/反转/波动/beta/Amihud/52周高/隔夜)+ jqdata 估值族(size/BP/EP/SP/换手),16 因子标准化
+  落 `market_data/factors/CN_*`。派生库统一留存:`FX_*`/`CRYPTO_*`/`CNIDX_*`(指数价差对照臂,独立
+  `cn.index` 池)经 `refresh_derived_factors.py` 同 store 沉淀,store 现 51 因子跨 5 池。
+- **维度阶梯实验(`dimension_ladder.py`,回答「是不是只因维度不够」)**:同市场同窗对照——US K=5→20
+  (KJ 60→540,43 年 OOS,n=516)择时溢价 **+0.11→+0.44(±0.19)**(λ 均 stable)——维度是真燃料;
+  CN 6 指数价差→15 个股因子(KJ 78→330,同窗同月网格 2021-26,n=60)溢价 **−0.29±0.48,相邻协议
+  翻成 +0.10、λ 诊断横跳**(维度非充分条件:信号不可识别,事前即可判「别开」)。结论:维度必要
+  不充分;λ 仪表盘 + 跨协议敏感性 = 部署前红绿灯。独立六维审查两轮:1 blocker+5 major 修复后
+  round-2 判决通过。报告 `research/factor_timing_nagel/dimension_ladder_report_zh.md`。
+
+---
+
+## 2026-07-16 · 测试按模块分包 + agent hygiene
+
+**变更**
+
+- **`tests/` 按 `src/quant` 分包([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:扁平
+  `tests/test_*.py` 迁入 `tests/<module>/`（含 `review/`），`tests/README.md` + `tests/LAYOUT.tsv`
+  供查找与 handoff；修正嵌套后的 repo-root / fixtures 路径；CI baseline 指向
+  `tests/cli/test_cli.py`。
+- **Cursor / Claude 弱模型协作([#260](https://github.com/ChiChasesCheese/Quant-Stroller/pull/260))**:`.cursor/rules/*`、
+  project skills（`weak-model-maintenance` / `mirror-adapter-test` / `coverage-gap`）、`AGENTS.md`
+  模型路由表。顺带更新 docs 内旧 `tests/test_*.py` 引用路径。
+
+---
+
+## 2026-07-17 · Bugbot 永不挡合并(`review-merge-gate`)
+
+**变更**
+
+- **`quant.review.merge` + `quant review-merge-gate`([#258](https://github.com/ChiChasesCheese/Quant-Stroller/pull/258))**:合并闸只看本仓 GitHub Actions;
+  `Cursor Bugbot` check(含 NEUTRAL/failure/缺席)与「usage limit reached」类 infra 评论一律忽略。
+  `review-sync` 默认 exit 0(可用 `--strict`);resolve-ticket / `/consume-review` 明确:额度用尽时其他 agent 照常 squash-merge。
+  见 [Cloud Review 闭环](guides/cloud-review-loop.md)。
+
+---
+
+## 2026-07-16 · Cloud Review Loop(`quant.review`)——Bugbot 评审回流任意 Agent
+
+**新增**
+
+- **评审回流模块 `quant.review`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:把 Cursor Bugbot / 人类评审 / CI 失败从 GitHub PR
+  拉进结构化 inbox(`.review_inbox/pr-N.jsonl`)+ ActionPlan,供 Cursor Cloud、Claude Code、
+  fornax 等任意 coding agent 同令牌继续修。入口:`quant review-sync` /
+  `python -m quant.review sync|inbox|plan|rubric`。注入式 `Fetcher`/`Runner`,测试零网络。
+  设计见 `docs/superpowers/specs/2026-07-16-cloud-review-loop-design.md`;操作指南
+  [Cloud Review 闭环](guides/cloud-review-loop.md);skill `/consume-review`。
+- **新模块结构闸 `quant.review.rubric`([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:新增 `src/quant/<pkg>/` 必须同时有 design spec、
+  `tests/test_<pkg>*`、docs 页、同 PR changelog、且顶层不耦合其他 `quant.*`(低耦合高内聚)。
+  与 `.cursor/BUGBOT.md` 对 Cloud Reviewer 的要求对齐;changelog 闸同时覆盖 Web 控制台
+  「更新日志」(原样读 `docs/changelog.md`)。
+- **Bugbot 项目规则 + resolve-ticket 闭环([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:提交 `.cursor/BUGBOT.md`;resolve-ticket Step 8
+  的占位符 `subscribe_pr_activity` 换成真实命令 `quant review-sync`。
+- **Prop-shop 入站过滤([#256](https://github.com/ChiChasesCheese/Quant-Stroller/pull/256))**:丢弃 outdated inline、本仓 CI advisory 标记、LGTM fluff;body 截断 4k;
+  ActionPlan 默认最多 25 条并记 `overflow_count`——agent 上下文有限、评审预算有限。
+
+---
+
+## 2026-07-16 · 高维因子择时复现 + 可重用因子收益数据源
+
+**新增**
+
+- **因子收益数据源 `quant.data.factors`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  `quant.data.macro` 的「收益序列」孪生层——源无关的 `(factor_id, date) -> ret`(十进制、零成本因子组合
+  收益)。`FactorReturnSource` 抽象基类 + `KenFrenchSource`(Ken French 库,免费无 key,解析月度块、
+  月末 UTC 打戳)+ git 友好 cache-first `FactorReturnStore` + `load_factors`/`factor_panel`。catalog 可
+  无痛扩到 JKP 131 因子(加字段 + adapter,引擎不动)。已提交 FF5+MOM 1963→2022 缓存。
+- **因子择时引擎 `quant.factortiming`([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  复现 Lehnherr, Mehta & Nagel (2025)《Optimal Factor Timing in a High-Dimensional Setting》(FAJ 81(2))。
+  managed 组合(`G=X·F`,常数预测变量把原始因子留在池内)+ 三层收缩(Ledoit-Wolf 缩放单位阵协方差 →
+  KNS(2020)权重向静态组合收缩 → 因子轮动 gross=1 重标)+ 扩展窗口 OOS(λ 按累积验证块夏普选)。
+  真数据复现:择时打败静态(OOS Sharpe 0.84 vs 0.66,FF × 115 择时组合)、也打败等权(0.79);
+  KJ≈T 时未收缩 λ=0 组合崩到 0.63(跌破静态)——复现「高维下收缩不可或缺」。细节见
+  `research/factor_timing_nagel/`。
+- **高维因子库 + JKP 数据源([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `catalog` 加 15 个深历史 Ken French Hi-Lo 十分位价差因子(`FactorSeries.ken_french_spread`,
+  `KenFrenchSource` 算 `hi-lo`),FF5+MOM 合计 ~20 个真实异象因子(`HIGH_DIM_FACTORS`),× 宽预测变量库
+  → **KJ=1600 择时组合**(落在论文 1572–18209 区间),真高维下 timed 0.94 vs 静态 0.67 vs 未收缩
+  λ=0 **0.40**(随维度升高持续崩塌)。② `JKPFactorSource`(Jensen-Kelly-Pedersen 131 因子库):S3
+  bucket 列举公开(`list_characteristics` 实时发现 166 个特征),但美股收益文件受 WRDS 授权门控(403),
+  离线 `fetch` 抛 `JKPUnavailableError`——paved-but-dormant(同 `EODHDIndicatorSource`),在 fornax/WRDS
+  上直接接引擎、零改动。③ `build_default_predictors(macro=...)` 广播宏观预测变量(深历史 FRED 沙箱不可达,
+  fornax 供给)。Ledoit-Wolf `b2bar` 向量化(去掉 T 个 nxn 外积,KJ≈1500 可跑)。
+- **跨市场检验 + 隐含权重暴露([#252](https://github.com/ChiChasesCheese/Quant-Stroller/pull/252))**:
+  ① `TimingResult.implied_weights` 暴露 OOS 逐期实际持有的因子书(layer-3 gross=1 后),部署/换手/
+  成本核算的入口。② 同一引擎、同一配方跑 US/FX(Yahoo 8 对)/CN(EODHD 6 指数)/crypto(OKX 周线
+  8 币)+ US+FX+CN global 合并池(KJ=1110):US 高维 timed 1.23(净 1.16)vs 静态 0.75;单一小市场
+  (K=4~6,低维)择时无增量、且 crypto 里 λ 全程钉在最大收缩(引擎自动退回静态 = 风控属性实证);
+  global 合并回高维后增量恢复为正(0.23 vs 0.09)。**择时溢价是高维现象**——跨市场复现论文机制。
+  中文报告 `research/factor_timing_nagel/cross_market_report_zh.md` + `cross_market_oos.png`;
+  价格缓存不进 git(bars 政策),衍生 OOS 序列/JSON 提交。
+
+---
+## 2026-07-17 · Alpha-Jungle 组合闸:对论文主张的正面检验(REJECT,闭环)
+
+**新增**
+
+- `research/alpha_jungle_ensemble_e2e.py` — 单条全灭后的 apples-to-apples 检验:39 条 zoo 喂进因果
+  walk-forward `rolling_ridge`(alpha_zoo_e2e 超参原封,embargo=holding-1),对**组合信号**过闸。
+  结果:组合 rank-IC +0.044(=论文量级)但 IC-IR 0.31 vs 论文 1.2+,Sharpe +0.20、DSR 0.021 → REJECT —
+  且 zoo 按全样本 IC 选入的向上泄漏对它有利,REJECT 因此保守安全。根因与单条相同:同轴特征组合不出
+  breadth。ledger `ajens_zoo_cn`;特征经 vault seam 落库(`ajens_zoo_*`,n_candidates=150)。
+
+## 2026-07-15 · Alpha-Jungle 收尾:t-stat 地板 / 消融曲线 / vault seam / 可视化报告
+
+**变更**
+
+- `quant.alpha.jungle.score`:admission 地板从裸 \|IC\| 改为 **IC t 统计量(AR(1)/Kish 有效样本量修正)**,
+  `DEFAULT_IC_TSTAT_FLOOR=3`。为什么重要:裸 \|IC\|≥0.01 在 3307 名面板上是 ~40σ、在 12 名测试面板上是纯运气 —
+  同一个数在两个 regime 意义相反;且 21 日重叠收益令朴素 t 夸大 ~4.6×。TDD 抓到两个真统计 bug
+  (零方差短路把完美预测器判成"无证据";重叠自相关让 4/20 噪声过 t≥3)。CN 实测:150 条过闸 100 → 39。
+- `mine()` 返回 `MineResult`(zoo + **admission 曲线** + evaluated/failed)— 论文 Figure 5 的观测量。
+  修正后 FSA 消融**可判读**:变异 proposer 下两臂曲线几乎重合(39 vs 40)= FSA 无增益的诚实零结果。
+- `jungle/persist.py`(**vault seam**,架构评审候选 01):`save_zoo()` 把矿产存为 vault 因子,
+  `extra["n_candidates"]` 随身携带整场搜索的多重检验账单;e2e 改走 `gate_vault_factor`
+  (从产物读 n_trials、`sign(rank_ic)` 定方向)。DSR 诚实性从命令行参数变成结构性质。
+- `operators.py` 补齐 `pct/skew/kurt/ts_zscore`(候选 02)— jungle DSL 的 OPERATORS 现在是纯词表映射。
+- `OpenAICompatProposer` 加 429/5xx 指数退避(免费档上游节流严重;坏公式不重试 — 浪费配额)。
+
+**新增**
+
+- `research/alpha_jungle_report.html` — 三图可视化报告(种子跨市场 IC / 挖矿产出 IC-Sharpe 散点 /
+  FSA 消融曲线),亮暗双模式,悬停全数字,附方法与收据表。两张 bd 票(qs-6o9/qs-5m4)已关。
+
+## 2026-07-15 · Alpha-Jungle 完整 LLM+MCTS 挖矿框架 + 三 provider seam
+
+**新增**
+
+- `quant.alpha.jungle` 包(由原 `alpha_jungle.py` 扩成)——AAAI2026 论文框架的完整实现:
+  `zoo.py`(F_zoo 效果库)/ `score.py`(论文五维打分)/ `fsa.py`(Frequent Subtree Avoidance,eq.11-12)/
+  `proposer.py`(**LLM seam**)/ `mcts.py`(UCT 选择→按最弱维度扩展→评估→回传)。102 测试,零网络。
+  为什么重要:`Proposer` 是 Protocol,整个 MCTS 循环能离线确定性跑完,**不需要 API key、零成本**。
+  细节见[思路页](ideas/alpha-jungle-llm-mcts.md)、PR #251。
+- `OpenAICompatProposer` + `[llm]` extra —— OpenRouter(免费档)/ DeepSeek / Moonshot(Kimi)/ 本地 Ollama。
+  依据是论文自己的 Figure 6:Gemini-2.0-flash-lite 的 IR **最高**(1.27)而成本只要 \$7.5,
+  GPT-4.1 是 1.23 / \$74.4 —— **贵的模型没换来更好的结果**。它与 `ClaudeProposer` 是**兄弟而非套壳**:
+  各说各家 SDK(Opus 4.8 移除了 temperature、发了就 400;OpenAI 兼容端点吃它且正是多样性旋钮),
+  共享的是系统提示、prompt 构造和 DSL 白名单。两个真 vendor 才让这个 seam 从假想变成真的。
+
+**变更**
+
+- `score.py` 性能:候选只 rank 一次并复用(IC/turnover/diversity),新增 `rank_for_diversity()` 让调用方
+  缓存 zoo 成员的 rank;`mine()` 每场只 rank 一次 fwd。改前 CN 真面板(3307×5138=17M 格)一场 150 次
+  搜索要 **~28 小时**,是 fornax 上跑才暴露的(测试面板太小看不见)。测试用数 `rank()` 调用次数锁住契约。
+
+**结论(研究,仅索引;数字见[研究总账](research-log.md))**
+
+- 三段全 REJECT,但信息量递增:①论文六条种子在美股 \|rankIC\|≈0.003 不迁移;②回 A 股跳到 0.012–0.046
+  (≈论文量级)但**四条 IC 为负**(论文 IC 表是喂进 ML 模型之后的,模型学符号);③自建挖矿器真跑 CN,
+  top 条 \|rankIC\| 0.043–0.049 = 论文量级,但按 `n_trials=150` 整场搜索付 DSR 后**全 REJECT**,
+  且挖出的是 **size/流动性代理换皮**(`Ma(volume,10)*Max(close,20)` = 成交额/市值,rankIC −0.048),
+  独立佐证了既有的「zz1000 微盘 sleeve = 纯 size 赌注」判决。
+  脚本 `research/alpha_jungle_mine_e2e.py`,ledger `ajmine_*`。
+
+## 2026-07-15 · Alpha-Jungle 算子 DSL:LLM 公式因子评估器（AAAI2026）
+
+**新增**
+
+- `quant.alpha.alpha_jungle`——AAAI2026 论文 *Navigating the Alpha Jungle*（[arXiv:2505.11122](https://arxiv.org/abs/2505.11122)）的**评估器**半边：`evaluate(formula, panels)` 把 LLM 吐的公式字符串经 AST 安全闸（白名单算子 + 声明字段 + `+-*/`,禁属性/下标/语句,前视不可表达）算成因子面板,复用 `quant.alpha.operators` 算子基座。附论文六条 "Effective Alpha Repository" 种子公式 `ALPHA_JUNGLE_SEEDS` 与 `with_vwap` 典型价代理。为什么重要:任意 LLM/人产出的公式字符串现在能安全、因果地进 `panel_signal → run_experiment` 门禁。细节见[思路页](ideas/alpha-jungle-llm-mcts.md)、PR #251。
+
+**结论(研究,仅索引;数字见[研究总账](research-log.md))**
+
+- 六条种子在 74 只美股大盘上全 REJECT、|rankIC|≈0(论文在 CSI1000 报 ~0.05)——CN 中小盘挖的 alpha 不迁移到美股大盘(off-fornax 读不到 A 股面板)。脚本 `research/alpha_jungle_e2e.py`,ledger `aj_*`。
+
+## 2026-07-14 · 事件日志/派生投影原则 + scout 想法漏斗 + changelog 治理硬闸
+
+**新增**
+
+- **scout 想法漏斗 `quant.scout.triage`([#246](https://github.com/ChiChasesCheese/Quant-Stroller/pull/246),ADR-0005)**:
+  把 scout 的「蒸馏+落地」从 agent 手动变成「确定性轨道 + agent 判断」。**raw idea 事件日志**
+  (`RawIdea`,`idea_id=content-hash(源+自然键)` 幂等 harvest,一 idea 一不可变文件
+  `research/ideas/raw/`)→ **agent 复审**(rubric 接 scoreboard 饱和度/bd 去重/小容量论点)→
+  `accept` 建 bd 票(**优先级由 agent 判,非硬编码**;`idea_id` 作 `--external-ref`)/ `reject` 归档留痕。
+  三 CLI:`quant scout-harvest` / `triage-queue` / `triage-apply`(Python 给动词,agent 给判断)。
+  GitHub 靠交互式 MCP `search_repositories` 桥接(cron 空,详见页内表)。见
+  [Scout 洞见管线](concepts/video-scout-pipeline.md)。
+- **changelog 治理硬闸 `quant.docsgov.changelog`([#250](https://github.com/ChiChasesCheese/Quant-Stroller/pull/250))**:改 `src/quant/**/*.py` 的 PR 必须在同 PR
+  更新本页、且新增条目须带 PR link + bullet,否则 `docsgov all` FAIL。把原 `narrative` 的 changelog
+  软 advisory **升级成硬闸**(research-log 仍软 advisory)。新 `docsgov changelog` 子命令 + 接进 `all`。
+
+**变更**
+
+- **实验 ledger 定性为「不可变事件日志」、刻意不迁 RDBMS([#244](https://github.com/ChiChasesCheese/Quant-Stroller/pull/244),ADR-0004)**:
+  ledger = append-only 事件日志(写模型,一 run 一不可变 parquet、无锁并行写);scoreboard/family_history
+  = 派生投影(读模型,重了按 ADR-0003 用 dbt 物化)。感知的「难维护」是别名/引用/schema 语义问题非
+  存储问题——不上 DB。CONTEXT.md 补 ledger/派生投影/想法漏斗术语。
+
+---
+
+## 2026-07-13 · crypto 永续 funding-rate 数据线(puller → 契约 → warehouse)
+
+**新增**
+
+- **`quant.data.funding`(票 qs-m2w)**:Binance Vision 公共静态 S3 的 funding-rate 原始层——
+  `scripts/funding_archive.py` 幂等归档月度 fundingRate zip(2020-01→,30 个头部 USDT 永续,
+  18.8 万笔结算)+ 永续/现货 1d klines(基差用,**不走 ccxt**,其仍是执行面 opt-in)+ 日度
+  metrics(OI/多空比,`--metrics` opt-in)。loaders 读时归一(schema-on-read),
+  `annualized_funding` 按每笔自己的 `interval_hours` 年化(**8h/4h/2h 混制式,严禁 3×365**——
+  实测 SOLUSDT 在 FTX 崩盘窗 8h→4h→2h 连切、费率顶 −2% clamp)。对账源 Deribit
+  (`quant.data.funding.deribit`,日累计差 1-6bps);OKX 历史接口实测返回空,执行-历史场地
+  基差记为契约风险。契约 `config/data_contracts/crypto_funding.yaml`(grain
+  symbol×funding_time,pit=true,真数据 validate OK)。
+- **warehouse funding 切片**:`stg_crypto_funding` → `funding_daily`(日频面板:实收累计 +
+  正确年化),独立 `crypto_funding.yml`(不动共享 sources/schema),singular 测试
+  |rate|>2%(阈值取实测 clamp,1% 会误杀真实的 FTX 危机打印);fixtures 合成样本 + 真数据
+  dbt build 双绿。策略判决(双 REJECT)见[研究总账](research-log.md)与
+  [思路页](ideas/crypto-funding-carry.md)。
+
+## 2026-07-13 · 社媒 scout:小红书图文笔记 + X 推文免登录抓取
+
+**新增**
+
+- **`quant.scout.social` + CLI `quant scout-post <url>`**:小红书笔记(xhslink 短链/完整 URL)
+  与 X 推文的统一 `SocialPost` 抓取。小红书走**移动端 UA 的 SSR 路线**(桌面 UA 撞登录墙,
+  移动 UA 下服务端把完整笔记渲染进 `__INITIAL_STATE__`,标题/正文/全部图片/评论免登录可得,
+  短链的 `xsec_token` 必须原样保留);X 走 fxtwitter 公开 JSON(`api.fxtwitter.com`,需浏览器
+  UA;局限:`x.com/i/article/` 长文只能拿到链接与元数据)。`--images-dir` 把笔记图片落盘——
+  图文笔记关键信息常只在图里,**读图蒸馏是 agent 的视觉活**(与 video scout「转写归模块、
+  蒸馏归 agent」同一分工),不引 OCR 依赖。
+
+---
+
+## 2026-07-13 · CI 按路径瘦身 + 本地 pre-commit 闸(Actions 分钟预算化)
+
+**变更**
+
+- **CI 拆分**(票 `qs-11b`;动因=私有仓 Actions 免费额度撞墙):单 workflow 8 job → 6 个
+  按路径触发的 workflow(core `ci.yml` / `docs` / `frontend` / `qlib` / `warehouse` /
+  `baseline`)。docs-only PR 从 8 job 降到 1-2 job;qlib/warehouse/frontend 只在对应目录
+  变更时跑;baseline-remote 改每周二 cron + 篮子/供给代码变更时 + 手动;两个 advisory
+  提醒合并为一个 job(每 job 最低计费 1 分钟);docsgov 双挂(src 变→quality 查,
+  docs 变→docs 查,两方向都不漏)。
+- **本地 pre-commit 闸**:`.githooks/pre-commit`(启用:`git config core.hooksPath
+  .githooks`,已入 One-time setup)——按暂存路径条件化跑 ruff check/format、mypy src、
+  mkdocs strict;fail-loud 不自动改文件;逃生门 `--no-verify`。定位:本地是第一道闸,
+  CI 是中立复核(agent 自治合并的地基),不是首次发现。
+## 2026-07-13 · 修复:video-insights 全量重拉膨胀(qs-gg8)
+
+**修复**
+
+- **`quant video-insights` 洞见文件无界膨胀根治**(#224,票 qs-gg8):缺省 `--limit=None`
+  每次全量拉频道历史,而 `save_insights` 只在同日文件内按标题幂等——每个新日期的洞见文件
+  都被整段历史回灌(2026-07-12 实测 4126 条历史把 271 行文件灌到 37000+ 行)。现在
+  `VideoCatalog.upsert_videos` 返回**新增 VideoItem 集合**(原为计数,顺带补批内 video_id
+  去重),`run_video_insights` 只把新增行送 `video_digest`——去重以目录为准,历史绝不再落
+  当日文件;首采完整历史(入库一次)仍保留。回归测试
+  `test_rerun_on_new_date_does_not_refill_history` 钉住事故形态。
+
+## 2026-07-13 · 契约 timezone 两端强制 —— 声明字段从描述性升级为读写双端闸
+
+**新增**
+
+- **读端**:`validate_contract` 新增 `timezone` check(票 qs-eeg,spec
+  `docs/superpowers/specs/2026-07-13-contract-tz-enforcement-design.md`)——样本日期轴的 tz
+  与契约声明对账:tz-aware 轴撞 naive 声明或撞错时区 → **FAIL**;具名 tz 声明配 naive 日历日
+  在日频粒度 OK(cn 全家现实形态)、分钟级无 epoch 载体列 → **WARN**(`us.intraday` 的
+  int `timestamp` 列被识别为 UTC 载体)。fornax 现实对账扫描(`scripts/data_contract_scan.py`)
+  自动覆盖;顺手修复 tz-aware 样本会让 coverage/freshness 比较直接 TypeError 崩掉的潜在 bug。
+- **写端 fail-loud**:`MacroStore.write` / `IntradayStore.write_bars` 对 naive 日期抛带指导的
+  `TypeError`(此前 `utc=True` 静默本地化);`scripts/eodhd_archive.py` 落盘前 assert——EOD
+  `date` 列带 tz offset(vendor 漂移)→ `ValueError`,intraday 无整型 `timestamp` 列 →
+  `ValueError`(删除 `df.columns[0]` 静默回退)。
+- **入参分频段**:`quant.core.clock.require_tz_aware`(`to_utc` 的分钟级对偶)——
+  `load_bars`/`ingest`/`EODHDIntradaySource.fetch_bars`/`IntradayStore` 读窗对 intraday
+  timeframe 的 naive `start`/`end` 抛带说明的 `TypeError`;日频维持 `to_utc` 边界归一不变。
+
+---
+
+## 2026-07-13 · Backlog 票据化(beads/bd)—— 开放票唯一事实来源 + 文档站自动看板
+
+**新增**
+
+- **beads(bd)票据系统**(#219,spec `docs/superpowers/specs/2026-07-13-beads-backlog-orchestration-design.md`):
+  P0-P2 全部 52 张开放票迁入 bd(prefix `qs-`),`bd ready --json` 取代人肉通读 backlog 文件;
+  claim 带 lease、依赖图阻塞语义;跨机同步走 git remote 专用 ref `refs/dolt/data`,committed
+  审计镜像 `research/backlog/tickets.jsonl`。三库边界:bd 管开放状态,ledger 管判决数字,
+  backlog md 只存叙事(CLAUDE.md「Backlog 票据系统」五条纪律 + `CONTEXT.md` ticket/claim/ready)。
+- **scout 落点票据化**:`quant.scout.backlog.file_ticket`(按标题幂等,`bd` 缺席自动回落
+  legacy markdown 通道不丢线索)。
+- **文档站「票据看板快照(自动)」页**:构建 hook 从 tickets.jsonl 渲染 in-progress/ready/
+  blocked/最近关闭四组表——镜像随 session 收工纪律刷新,文档站随每次构建自动更新,
+  **backlog 状态从此零手工维护**。本地实时看板:`npx beads-ui start`(社区 UI 选型判决 qs-8ux)。
+
+**变更**
+
+- `research/backlog/PRIORITIES.md` 退役为 2026-07-13 迁移基线快照(含票号对照);9 个模块 md
+  顶部加横幅、存量已迁条目标记 `[→bd]`,此后禁增 `- [ ]` 任务票。
+
+## 2026-07-12 · **Release 0.2** —— 数据平台化里程碑 + 真数据体检轮 + 期货新策略轮
+
+`pyproject` 版本 0.1.0 → **0.2.0**(tag `v0.2.0`)。0.2 的主线是**数据平台化**:raw→bars→panel
+更名与 fornax 唯一源(#208)、跨资产 panel loaders(#209)、声明式数据契约治理层(#210)、
+dbt-duckdb warehouse 切片(#213,ADR-0003)。本 release PR 收尾三件事:
+
+**修复(真数据体检轮抓到的,全部 TDD 钉住)**
+
+- **tz 归一 bug 家族(3 处收敛为 `quant.core.clock.to_utc`)**:`load_macro`/`macro_panel` 对 committed store 传字符串日期直接 TypeError(合成测试全绿、真数据一调就挂);`raw_bars` 字符串窗口 AttributeError;`CNStockSource.fetch_bars` naive datetime TypeError。所有 source 的窗口过滤共享一个归一 seam。
+- **`ohlcv_panels("fx.spot"/"crypto.spot")` 不传 codes 改为 fail-loud ValueError**——此前 `codes or []` 静默返回空面板(fornax 实测 (0,0) 无任何告警),静默空比炸更危险。
+- **`cn_futures_panel` 报价改制断点清洗**(`_truncate_at_discontinuity`):FB 纤维板 2019-12-03 大商所改交易单位,连续序列 96.5→1412.58(+1364%)——data_quality 闸真抓到的;带单位断点的"连续"序列只保留当前计价制度段。carry 注释同步修正(公式正值=contango,非 backwardation)。
+- **契约 validator 补钉**:freshness 对全不可解析日期改 WARN(此前 NaT lag 静默 OK);多文件采样跳过 coverage_start / 非日期 start 容错 / DatetimeIndex 识别三处实跑修复补回归测试。
+- **#208 遗留文档误导**:`ingest.py` docstring 的 builder key `lake`→`raw`;`polymarket_archive.py` 的 `QUANT_LAKE_ROOT`→`QUANT_RAW_ROOT`。
+
+**变更**
+
+- changelog 自修复:恢复被 rebase 吞掉的 F3 spanning 条目标题;补上 #210(数据契约)与 #213(warehouse)两条漏登条目。
+- 真数据体检轮结果:契约现实对账 **17 OK / 1 WARN / 0 FAIL**(18/23 抽样);crossasset 6 loader、macro 12 序列、bars/panel 各入口、warehouse dbt(真 jqdata 3 股 + 15 个真实除息日,`tr_index` 与 pandas 复算差 2.2e-16)全部真数据过。
+- 期货新策略轮(cn_fut_carry / cn_fut_xsmom / cn_fut_carrymom,均严格闸 REJECT,carry 为边缘 lead)判决入 [研究总账](research-log.md),二轮立项见 `research/backlog/strategy-research.md`。
+
+## 2026-07-12 · 嵌入式数据平台切片:dbt-duckdb warehouse(ADR-0003)
+
+**新增**
+
+- **`warehouse/` 独立 uv 项目**(自带 `pyproject.toml`+`uv.lock`+`.python-version`,dbt-duckdb **不入主 env**——dbt-core 会连带 bump mypy/protobuf 等共享工具链,放主 extra 曾静默升级根锁文件、打挂无关的 strict mypy):`raw parquet → stg_cn_price(清洗:去停牌 + pre_close 真收益)→ bars_cn(total-return 指数)` 声明式 SQL 物化进 DuckDB,**生产=测试同一引擎**(测试的"DB 依赖"就是临时 `.duckdb` 文件,零外部服务)。CI 隔离 job(`working-directory: warehouse` + 固定 3.11)端到端跑 dbt build + schema 测试。决策记录 [ADR-0003](adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md)(DuckDB 仓库/一次性编排不常驻/封印快照);后续阶段 = 封印快照 `seal/current/rollback` + `quant pipeline run` 单入口。
+
+## 2026-07-12 · 声明式数据契约 + catalog + 现实对账体检(数据治理层)
+
+**新增**
+
+- **`quant.data.contract`** + `config/data_contracts/*.yaml`(23 份契约:jqdata 12/crossasset 6/eodhd 4/akshare 1 + `_TEMPLATE`):每个数据集一处声明 schema/grain/覆盖/新鲜度 SLA/复权/PIT/典型翻车方式,agent 一读即知数据前提;`load_catalog` 去模板+查重,`validate_contract` 用现实抽样对账声明(复用 `quality.py` 的 Check/Severity 词汇)。详见[数据治理深度页](deep/data-governance.md)。
+- **`quant data-contracts`** CLI(目录 / `--json` / `--id` 详情,全离线)+ `scripts/data_contract_scan.py`(fornax 现实对账 → `research/data_status.md`;首扫 18/23 抽样,17 OK / 1 WARN / 0 FAIL,并当场抓修 5 处契约与采样错误)。
+
+## 2026-07-12 · 数据段更名 raw → bars → panel（"lake"/L0-L2 退场）+ fornax 唯一源 + vendor 分派
+
+这是下面跨资产 loaders / 数据治理层的地基改动(它们已按新命名建)。
+
+**变更**
+
+- **数据管线术语与 API 全面更名**([ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md)、[数据管线深度页](deep/data-pipeline.md)、根 `CONTEXT.md`):三段改用**名词**——**raw**(vendor 原样归档,唯一物化实体 `<root>/raw/<vendor>/…`)→ **bars**(单标的规范复权序列,读时现算)→ **panel**(对齐横截面 + PIT + 清洗,读时现算)。**"lake" 与 L0/L1/L2 "layer" 全仓退场**("lake" 名不副实=EODHD 单源归档、"layer" 与策略 stack 争词)。符号:`quant.data.lake→quant.data.raw`、`lake_*→raw_*`、`LakeSource→RawSource`、`QUANT_LAKE_ROOT→QUANT_RAW_ROOT`、polymarket 同步;物理目录 `data_lake` 暂留(fornax ops 步骤)。旧→新对照表见数据管线深度页。
+- **默认源 fornax-raw-only + fail-loud**:registry 默认 `RawSource` 只读 fornax raw store,off-host 抛 `RawUnavailableError`(不静默降级 vendor);EODHD/CCXT 降为**显式 opt-in**(CI `ensure_remote_baseline`、archiver、`--exchange` 逃生口、执行券商)。**源映射 file-driven**:`config/markets/<m>.yaml` 的 `data.source` + `_SOURCE_BUILDERS` = 声明式 vendor 分派(加 vendor = 一个 builder + 一行 yaml)。
+
+**修复**
+
+- `test_timing_luck` 的 `== 0.0` 脆断言改 `pytest.approx`(平台浮点 epsilon,此前 macOS 本地假失败)。
+
+## 2026-07-12 · fornax 跨资产 panel loaders + 数据审计——把 raw-only 的资产接进框架
+
+（术语按 [ADR-0002](adr/0002-data-stages-raw-bars-panel-not-lake-layers.md):raw → bars → panel,不再用 lake / L0-L2。）
+
+**新增**
+
+- **`quant.data.crossasset`**(新模块,fornax-gated,数据层可读 raw):把 fornax `~/dataset` 里此前**只有 raw
+  归档、没接框架**的资产类接成 canonical (dates x names) panel——`cn_futures_panel`(55 品种,close/volume/OI/
+  **期限 carry** = 主力8888 vs 指数9999 基差)· `cn_options_iv_panel`(ATM IV,向量化 Newton 从收盘价反推 BS,
+  弃逐合约 brentq)· `commodities_panel` · `global_equity_panel(country)`(**美股 51,687 ticker x 16,778 天,
+  1962 起**)· `fx_panel`(938 pairs)· `crypto_panel`(top-N 按成交额,去数据故障)。`_npz_panel` 方向自适应 +
+  正价过滤。只读 `$FORNAX_DATASET`,不写。6 loader 全在 fornax 真数据自检通过;4 个可本地测(`_npz_panel` 逻辑
+  + 契约)。跑法 `scripts/fornax 'uv run python -m quant.data.crossasset'`。
+- **数据审计(2026-07-12)**:确认 fornax 上 **EODHD + jqdata 都在**——EODHD raw 归档(`data_lake/raw/eodhd`,
+  EOD 65k symbols 含退市 + intraday + div,tmux `eodhd_archive` 预算感知 loop 自动补,82,411 symbols/0 失败)、
+  jqdata `~/dataset/cn_stock`(3.5G)。美股+A股 raw→bars→panel 完整;期货/期权/商品/全球本 PR 补上 panel loader。
+  **北向资金**:装 akshare 拉到市场级北向净流史(2706 天,2014-11→2026-07,落 raw 后端 `data_lake/raw/northbound`);
+  个股持股 panel 待修 akshare 版本函数 + 长 scrape。**缺口**(见 backlog data):美股基本面(EODHD 需升档)、
+  分析师预期、期权 IV 曲面深度、EODHD news/sentiment(t3 排预算后未跑)、DeFi 链上。
+
+## 2026-07-12 · F3 时序 spanning 回归(Fama-French 镜头)——横截面归因的诚实补充
+
+**新增**
+
+- **`quant.risk.spanning_regression(book_returns, factor_returns)`**(新模块 `risk/spanning.py`):
+  时序因子 spanning 回归——把一个 book 的已实现收益回归在因子*收益*序列上,报**年化 α + t 值 +
+  各因子 β + R²**,`is_spanned`(|t(α)|<2 ⇒ 被因子解释、无显著残差)。`cost_per_period=` 可把交易
+  成本从 α 里扣掉。6 测试(纯因子组合 α≈0/R²=1、常数漂移→显著 α、纯噪声不被 span、成本净出、对齐去
+  NaN、span 判定)。
+- **为什么需要它(动因,真跑发现)**:横截面 `attribute_pnl`(Barra)对**集中在某特征极端的策略**会
+  系统性自欺——真实 zz1000 微盘 sleeve(fornax jqdata)横截面报 "specific ≈+350%",且加 decile size /
+  申万行业 / 财务 / 微结构等**任何横截面因子都吸不掉**(始终单调于 size,decile sweep corr≈−0.97):
+  OLS 横截面因子收益用全体名字等权拟合,**结构上吸不掉极端 size 尾部**,小盘共同溢价漏进了最小名字
+  的残差。换时序镜头:sleeve 时序 **R²≈95%**,是 **MKT(β0.89)+SMB(β0.52)+ 深微盘尾部
+  (bottom10−bottom30,β0.58)** 的杠杆组合;**扣 30bps 成本后 α +3.2%/t 1.93 ⇒ SPANNED**(残差不
+  显著)。**判决:微盘 sleeve 是 size 因子及其尾部凸性的杠杆赌注,零选股 skill**——残差 α 每加一层更
+  极端 size 切片就缩(size all the way down/自相似)。**方法学**:大 specific 首先是"镜头选错/因子集
+  不全"的信号,不是 skill 证据;判"是否被因子解释"必须用时序 spanning。收据 `research/spanning_zz1000.py`
+  (须 fornax),完整判决见 `docs/research-log.md`。
+
+## 2026-07-12 · F1 增 Barra「非线性 size」因子(CNE6 Mid-Cap)——size 曲率上尺
+
+**新增**
+
+- **`style_exposures(nonlinear_size=True)`**(`risk/exposures.py`,默认关、逐字节向后兼容;需 `size=True`):
+  Barra USE4 "Non-linear Size" / CNE6 "Mid Capitalization" 标准因子——把 size 的**曲率**(线性 ln 市值
+  抓不住的非单调小盘/中盘效应)显式上尺。构造:value 标准化 `ln(市值)` + winsorize ±3σ → 立方 →
+  **最后对模型的实际 `size` 因子正交**(残差,零残留线性 size 倾斜)→ value 标准化。**关键:立方必须走
+  value z-score 不能走 rank**(`rank(s³)==rank(s)`,rank 立方会塌回 size)——为此加了 `_cs_value_z`。严格
+  逐日横截面 ⇒ 因果。7 个测试(正交于 size/公式钉死/曲率非水平/因果截断/向后兼容)。`market_exposures`
+  里 size 一开它就随之上尺(Barra 标配),`factor-report` 自动多一因子。
+- **动因 = 真实 zz1000 归因体检**:在 fornax jqdata(幸存者无偏 PIT)上给微盘 sleeve 跑 F3 归因,发现
+  +358% "specific" 是**残差 size**(size-decile sweep:specific 与 size 因子跨分位 corr≈−0.99 完美镜像)——
+  结论「微盘 sleeve = 纯 size 赌注,非 skill/非壳价值」。非线性 size 是把这个洞收紧的第一件标准工具;
+  完整判决与证据图见 `docs/research-log.md`。设计动机与 Barra CNE5 对标见 research-log。
+
+**变更**
+
+- **`quant factor-report` / 风险实验室现在用增强版 F1 模型**(此前 `cli.py` 仍裸调
+  `style_exposures(close, volume=volume)` 5 风格,#202 建的 size/行业能力躺在库里没接进产品):
+  CLI 改走 `market_exposures("us.stock", ...)` + 新的 `size` + 11 行业哑变量 + 市场截距。**尺子从
+  5 风格 → 动量/反转/波动/beta/流动性 + size + 市场截距 + 各行业**;报告顶部打印因子数与 size/行业
+  开关,下游 PnL 归因、因子中性化、predicted-vs-realized 校准全部对更全的模型跑(尺子越全,book 的
+  "零因子暴露"声明越可信)。纯加法、逐字节向后兼容。
+- **新 `quant.data.reference.us_static_reference(tickers)`**:从 committed 静态表
+  `market_data/reference/us_static_shares_gics.csv` 取真实 `(shares, sector_map)` 喂 F1;退市/缺数据的
+  名字丢弃不猜(size 记 NaN、行业哑变量记 0)。
+- **`market_exposures` 增 `shares_outstanding=` / `sector_map=` 两个可选参数**(数据在则开 size/行业,
+  market 的 `style_factors` 白名单只过滤价量 spread、不误杀 size/market/sector_*);无参数时逐字节向后
+  兼容。新增 9 个测试(reference 4 + market size/sector/白名单/向后兼容 5)。设计:见
+  `research/backlog/risk.md` F1 条。
+
+**新增**
+
+- **`style_exposures` 增 `size` + `sector` 两轴**(`risk/exposures.py`,默认关、逐字节向后兼容):
+  `size=True, shares_outstanding=`(静态非 PIT 股数)= z-scored `ln(流通市值)`——微盘主力 book 此前
+  未度量的主暴露;`sector=True, sector_map=`(GICS/申万)= 接 `sector_dummies` 的一热行业列(与
+  market 截距同为 level 列,不 z-score)。缺股数的名字 size 记 NaN 不猜;`sector_dummies` 参数
+  放宽 `Mapping`。市场截距子项已在 main(R² 已过 15% 门槛),本轮补齐 size+行业。25 个测试
+  (含因果截断反例)。收据 `research/f1_size_industry_e2e.py`(`--real` 真实变体 + 默认合成变体)。
+  - **真实全 US PIT universe 实测**(`--real`,2010-01-01→2024-12-31):真实 S&P 500 point-in-time
+    universe **801 名**(幸存者无偏 + PIT 遮罩,12 名缺 bars),bars 走 **EODHD 全复权**,590 名有
+    真实每股股数 + **11 个 GICS-aligned 行业**,3499 个交易日。逐日横截面 R² 中位数
+    **base 11.02% → +size+行业 24.19%(+13.17pp)**,整条 R² 分布右移(不止中位数)。退市名缺
+    shares/sector 时 base/full 每日钉在同一 valid-name 子集回归(`_daily_r2_pair`),抬升纯由加列贡献。
+  - **合成 size/行业驱动 universe**(默认变体,种子固定零网络):R² 中位数 **20% → 53%(+33pp)**,
+    机制成立(收益结构已知,故抬升更大)。
+- **US 静态 shares/GICS 参考表**(`market_data/reference/us_static_shares_gics.csv`,committed 慢变层):
+  `scripts/seed_us_static_reference.py` 从 Yahoo `quoteSummary`(`sharesOutstanding` + `sector`)拉
+  SP500 PIT universe(1203 名)真实静态股数 + 行业,**713 名解析**(退市/被 Yahoo 清除的老票留 NaN
+  不猜)。走 **requests + crumb 流**(yfinance 的 curl_cffi 传输不走沙箱 `HTTPS_PROXY`、TLS 被重置,
+  自实现 crumb 流走代理);EODHD `/api/fundamentals` 本档 403,故 shares/GICS 与 bars 的 EODHD 源
+  分离。幂等可续跑、每 25 名 checkpoint。设计:`docs/superpowers/specs/2026-07-11-f1-size-industry-design.md`。
+
+---
+
+## 2026-07-11 · GitHub scout 云端:MCP 桥接是唯一出路(实测定论)
+
+**修复 / 新增(附一条被实测证伪的假设)**
+
+- **根因**:云会话里 GitHub 源恒空**不是 API key 问题**。Claude Code on the web 里 GitHub
+  访问走一个**独立的 GitHub 集成代理**,它**拦截容器发往 `api.github.com` 的所有请求**、按
+  会话「已授权仓库」重新鉴权,**完全无视你带的 bearer token**。实测(2026-07-11,带一个真实
+  `ghp_…` PAT):全局 `/search/repositories` → **403**;`repos/{本仓}` 裸 curl → 403;
+  `repos/torvalds/linux` → `"GitHub access to this repository is not enabled for this session.
+  Use add_repo"`。**换真实 PAT 或调 access level 都不解**——这一层独立于网络 allowlist/access
+  level(官方文档亦称 "GitHub operations use a separate proxy independent of this setting")。
+  ~~曾假设真实 `GH_TOKEN` PAT 能绕过~~——**证伪**,记此为戒。
+- **云端唯一出路 = MCP `search_repositories`**:MCP 连接器流量走 **Anthropic 服务器、不经容器
+  代理**,所以能全站搜索(本会话实测 69 命中)。**但仅交互式会话可用**——GitHub MCP 未接入
+  无头/cron 会话(cron 会话只连 Google/CCR 连接器)。故 `github_repos_from_payload` +
+  `quant insights --github-json <file>`:交互会话用 MCP 全站搜 → 落盘 → 桥接进同一
+  `daily_digest`。吃 REST/MCP 返回(均 `{"items":[...]}`)或裸 list,`pushed_at` 缺省回退
+  `updated_at`;arXiv 仍 live。
+- **含义(自动化)**:**云端 cron 无法做全站 GitHub 发现**(代理挡死 + MCP 不在 cron)。要么
+  GitHub 线走**本地**(无此代理,直连 `api.github.com`,真实 token/匿名限流均可),要么在
+  **交互云会话**里用 MCP 桥接。日更 `daily-scout-insights` routine 的 GitHub 那路在云 cron 里
+  就是拿不到——arXiv 不受影响照常归档。
+- `quant.scout.sources._github_token` 仍**优先 `GH_TOKEN` 再 `GITHUB_TOKEN`、忽略 `proxy-`
+  占位符**(不发注定 403 的占位 bearer;本地用真实 token 抬限流)——这是对的清理,只是**不能
+  解云端封锁**。安全注意:目前**无专用 secrets store**,env 变量对能编辑环境者可见,PAT 用最小
+  权限(只读/public);且**别把 PAT 贴进对话/提交进 git**——泄露即应吊销轮换。
+
+---
+
+## 2026-07-11 · `quant video-insights` — 视频源的 cron 友好自动入口
+
+**新增**
+
+- **`quant.scout.video_pipeline.run_video_insights` + CLI `quant video-insights`**:补齐
+  scout 第三条源(视频)缺失的自动单入口。`quant insights` 早已把 arXiv/GitHub 的
+  「live scout → 六档分类 → 按日归档 `research/insights/`」合成一个幂等命令,视频那条的
+  **自动步骤①②**(刷新频道目录 + 元数据粗筛分档)此前散在 `scout-video --sync` 与手动
+  digest 里、从没进每日 routine。新入口一次调用:刷新 catalog 里所有已知频道 → upsert 新
+  视频 → 元数据过 `video_digest` 落同一按日洞见存储(`origin=auto:video`,web「Scout 洞见」
+  页同页展示)。**幂等**(按标题去重)、**优雅降级**(单频道被 YouTube 限流记进 `blocked`
+  并跳过,不拖垮整批)、**频道清单默认从 catalog 自身按 `channel_id` 派生**(扩频道 =
+  `--sync` 收录一次即自动带上,无需另开配置)。读转录全文的蒸馏③与落地路由④仍是 agent 的
+  活,不自动化。配套一个每日定时 Routine 只调这一个命令保持视频源与 arXiv/GitHub 同步。
+  流程见 `research/video_scout/README.md`。
+
+---
+
+## 2026-07-11 · Rebalance timing luck 定量 + tranche 化(月频再平衡日运气)
+
+**新增**
+
+- **`quant.portfolio.timing_luck`**(纯函数,严格因果,零新数据/不占 n_trials):
+  `timing_luck_bandwidth(daily_target, returns, offsets=)` 量化"同一月频信号在月内不同
+  交易日再平衡"的年化 Sharpe 带宽(`bandwidth = max-min`)——Corey Hoffstein 的 rebalance
+  timing luck;`tranche_weights(daily_target, offsets=)` 把 K 个错开 tranche 的持仓面板取
+  均值成一本 timing-luck-reduced book(`offsets=[o]` 退化为单点、向后兼容)。支撑原语
+  `rebalance_on_offset`(按月内第 offset 个交易日采样 + ffill 持有,inception warmup 从首次
+  再平衡回填)。合成 12-1 动量 sleeve 实测 bandwidth **0.31 Sharpe**(单信号,仅再平衡日不同,
+  Sharpe 在 0.14–0.45 间跳)→ >0.2 即建议 tranche 化。收据:`research/timing_luck_e2e.py`。
+  设计:`docs/superpowers/specs/2026-07-11-rebalance-timing-luck-design.md`。
+
+---
+
+## 2026-07-11 · 每单最低费用 min_fee 进成本模型(微盘换仓成本诚实化)
+
+**新增**
+
+- **`CostScenario.min_fee` + `effective_fee_bps`/`effective_total_bps(notional)`**(`core/cost_model.py`):
+  每单最低佣金(broker floor,quote currency)按**单笔 notional** 折算成 bps 取 max——A股 5 元/单在
+  千元级微盘单票 = ~50bps/边(central 档 21bps → 66bps),大额单退回比例费。`min_fee` 走
+  `config/markets/*.yaml` 的 `fees.min_fee`(A股 5 / US IB 1;crypto/FX 无 floor),经 `market_min_fee`
+  读取、`cost_profile` 自动 stamp 到三档。`resolve_fee_bps(..., notional=)` 与 `lot_allocate(min_fee=)`
+  (回填 `LotAllocation.fee_floor_bps`)让微盘 sleeve 的小单成本显式可见。**默认 `min_fee=0`/`notional=None`
+  时逐字节向后兼容**(既有成本计算不变)。系统性低估微盘换仓成本这一项就此关闭。收据:
+  `research/min_fee_cost_e2e.py`。设计:`docs/superpowers/specs/2026-07-11-min-fee-cost-model-design.md`。
+
+---
+
+## 2026-07-11 · 迁移收官:git-committed bars 退役,EODHD 缓存成为唯一 bars 基线
+
+**变更(用户裁定:默认 remote、market_data bars 删除)**
+
+- **`market_data/us/` 整体删除**(~90 名日线 CSV 出 git):bars 基线唯一住所改为 gitignored
+  `.baseline_cache/`(`QUANT_DATA_CACHE`),由 `quant.data.provision.ensure_remote_baseline`
+  按 `config/baseline_universe.yaml` 从 EODHD 增量供给(`adjusted_close` total-return——比旧
+  基线**多复权了分红**,且 spinoff 正确,MO/RTX 类污染就此绝根)。`market_data/` 仍保留非 bars
+  慢变层:`macro/`、`reference/`、`sentiment/`(见改写后的 `market_data/README.md`)。
+- **`QUANT_DATA_MODE` 开关删除**(migration seam 完成使命):`resolve_baseline_root()` 恒返回
+  缓存根;**`CsvBarStore()` 默认 root 改为该缓存**——CLI/web/dashboard/研究脚本全部自动迁移,
+  research 取数的增量写入也落缓存而非 git(顺带修掉 for-agents 记录的 worktree 数据泄漏)。
+  读缓存不需要 key;供给才需要(`ensure_remote_baseline` 缺 key 报错点名 `EODHD_API_KEY`)。
+- **测试语义**:`baseline_data` 标记测试由 key 门控(有 key 自动供给后运行,无 key 明确 skip);
+  web 数据目录测试改为种子化 tmp store(封闭,不再暗依赖仓库里有数据)。
+- **退役脚本**:`seed_market_data.py`(committed 刷新)、`fix_spinoff_baseline.py`(污染修补——
+  远端源头正确,无需再修)、`reconcile_eodhd_yahoo.py` / `reconcile_remote_baseline.py`(跨源/
+  迁移对账,历史数字冻结在本页与 deep 页)。RTX 污染问题随 committed bars 删除一并消失。
+
+---
+
+## 2026-07-11 · 远端基线激活:EODHD key 首跑供给 + 对账闸(remote 可作唯一源)
+
+**新增**
+
+- **`scripts/reconcile_remote_baseline.py`(激活清单步骤②的对账闸)**:remote 缓存 vs committed
+  基线逐名 close-to-close 收益对账。首跑 83/90 raw FAIL 全部呈季度间隔——系**复权约定差**:
+  committed 当年 `auto_adjust=False`(只复权拆股),remote 是 EODHD `adjusted_close`
+  (拆股+分红 total-return,即 CLAUDE.md 声明的研究契约)。`--explain-div` 用 EODHD 除息日历
+  自动重判:分歧日全落除息日 = `PASS_DIV_CONVENTION`(69/90),残余分歧全篮子仅零星坏 tick
+  (感恩节半日/桑迪复市,≤1.3%)。
+- **remote 模式端到端首跑通过**:`QUANT_DATA_MODE=remote uv run pytest -m baseline_data` 用真
+  key 填充 `.baseline_cache/`(90 名,32MB)后全绿——provision seam 即插即用兑现。
+
+**变更**
+
+- **CLAUDE.md 权责边界收紧**:CLAUDE.md 只记已落地能力,不承载 TODO/deferred——intraday
+  Phase 3 字样删除(选题本就在 `research/backlog/strategy-research.md`),过时的
+  "Deferred: market-structure layer"句更正(A 股部分 6-29 已落地,US 盘前盘后残余迁
+  `research/backlog/experiment.md` 新票)。`AGENTS.md` 纳入 docsgov refs 闸扫描范围
+  (指针式两文件的漂移风险交给机器闸;跨工具现状:Claude Code 原生只读 CLAUDE.md)。
+
+**修复(发现,未修)**
+
+- **committed 基线 RTX 有 MO 同类分拆污染**:2020-04-03(UTC/Raytheon 合并 + Carrier/Otis 分拆日)
+  Yahoo 记 −7.76%,EODHD(分拆正确复权)记 −1.58%——**约 6.2% 幻影亏损在 committed 侧**。
+  是否修复(套用 `scripts/fix_spinoff_baseline.py` 方法)取决于 committed 基线去留的用户决策。
+
+---
+
+## 2026-07-11 · docsgov:文档治理机器闸(把"自觉"变机制)
+
+**新增**
+
+- **`quant.docsgov` 模块**(高内聚零耦合,自测强制:不 import 其他 `quant.*`、顶层 stdlib-only):
+  ① `refs` 硬闸——docs 行内反引号引用(文件路径/模块路径含符号 ast 验证/CLI 子命令)必须存在,
+  首跑即抓 6 个人工审计漏网的真问题;② `ideas` 硬闸——新 ledger family 必须有
+  `docs/ideas/` 讲解页三件套登记(存量 67 family 显式 grandfather,债务可见);③ `freshness`
+  ——现状页 `last_reviewed` 时限注册表(超窗 WARN/超 2 倍窗 FAIL,与 #190 的 git last-updated
+  互补);④ `narrative`——原 `check_docs_sync` 软提醒吸收入模块(脚本留 shim,advisory 语义
+  刻意保留)。CI quality job 新增 `uv run python -m quant.docsgov all` 硬闸步。
+- **AI 层单独成命令**:`.claude/commands/docs-audit.md` 固化三路语义审计(数字对账/现状页/
+  根文档),freshness-warn 即触发信号——确定性脚本管日常,LLM 只做语义深清,不进合并闸。
+- **`AGENTS.md`**(跨工具 agent 标准):五条铁律 + 指向 CLAUDE.md,非 Claude agent 也能拿到
+  同一套纪律。`docs/for-agents.md` 的"硬性交付"改为指向机器闸("CI 会红"替代"你应该")。
+  设计:`docs/superpowers/specs/2026-07-11-docsgov-design.md`。
+
+---
+
+## 2026-07-11 · 前置风控网关三查:fat-finger 价格带 / 下单速率 throttle / 出门持仓限额
+
+**新增**
+
+- **`RiskManager` 三个默认关闭的硬杀开关**(`execution/risk.py`,TDD 17 例):①LIMIT 价
+  偏离 mark 超带宽即拒(fat-finger,MARKET 单参考价即 mark 不适用);②滚动窗口内通过单数
+  超限即拒(失控下单循环的断路器;只计通过单,时钟可注入 `check(now=)` 保回放确定);
+  ③fill 后单票持仓超限即拒、**减仓单永远豁免**、SELL 翻空超限同拒——堵掉原"卖单零检查"
+  旁路。非正 mark 现在直接拒单(原来 mark=0 会让所有名义金额检查静默失效)。paper/live
+  同路径(`LiveEngine` 零改动自动获益);daily flow 经 `flow_risk_manager()` 开启保守默认。
+  设计:`docs/superpowers/specs/2026-07-11-pretrade-risk-gateway-design.md`;follow-up
+  (时钟透传/跨进程速率)见 `research/backlog/risk.md`。
+
+---
+
+## 2026-07-11 · ledger 交易质量列(A7)+ NautilusEngine 真实成交同款 trade_stats + Edge 式期望值定仓
+
+**新增**
+
+- **ledger 新增 `trade_*` 列**(`experiment/harness.py`):每次 `run_experiment` 早就算好的
+  `trade_stats`(win_rate / profit_factor / expectancy / n_trades / avg_bars / best / worst)
+  现在写进 ledger row,跨运行记忆(scoreboard / `family_history`)可以按交易质量维度回看历史
+  实验了。schema-tolerant(`union_by_name`),历史行不受影响。详见
+  [freqtrade 全架构对照 §17 A7](architecture/freqtrade-full-comparison.md)。
+- **`NautilusEngine` 挂上同款交易质量指标**(`backtest/nautilus_engine.py`):`run()` 现在从
+  真实成交(fills)配对出逐笔清单(`_trades_from_fills`),挂在 `BacktestResult.trades` 上——
+  和向量化引擎共用同一个 `trade_stats()`,但读到的是真实成交价/真实手续费,而不是权重段的会
+  计近似。e2e 执行真实性闸门第一次也能出 freqtrade 式的胜率/盈亏比读数。
+- **`portfolio.construction.expectancy_weight`**(freqtrade `edge` 式仓位缩放):按每只标的
+  自己因果计算的滚动 win_rate/risk_reward 边际缩放原始信号权重的**幅度**(不碰方向);收盘交
+  易数不够的标的缩到 `floor`。作为 `run_experiment(construct=...)` 的可选适配器。详见
+  [freqtrade 全架构对照 §12](architecture/freqtrade-full-comparison.md)。
+
+这三条关掉了 freqtrade 全架构对照页"档 A"清单的最后一项(A7)和 B5 剩余的 Edge 适配器——档 A
+至此全部落地,剩下的都是走向实盘才需要的档 B 细节。
+
+---
+
+## 2026-07-11 · 文档站:每页最后更新时间 + GitHub 编辑/历史入口 + 最近文档更新页(grid cards)
+
+**新增**
+
+- **每页"最后更新于"**(`mkdocs-git-revision-date-localized-plugin`,`type: timeago`):读
+  该页对应 `docs/` 源文件的 `git log`,浅克隆/无 git 历史时 `fallback_to_build_date` 退化
+  成构建时间而不报错。
+- **跳转 GitHub 编辑/查看源码**(`repo_url` + `edit_uri` + `content.action.edit`/
+  `content.action.view`):每页顶部出现"编辑此页"/"查看源码"入口,直链到 GitHub 对应文件
+  (`edit/main/docs/...`)——比自建 diff 界面更省事,复用 GitHub 原生历史/blame。
+- **"最近文档更新"页**(`mkdocs_hooks/recent_doc_updates.py`):构建时读一次 `git log
+  --name-only -- docs`,按提交从新到旧遍历、每个文件只取第一次出现(=最近一次改动),取最
+  近改过的 15 个**页面**,渲染成 Material 原生的 grid cards——每张卡片直接链到那个页面本身
+  (不是链到 GitHub PR/commit)。标题取自页面的 `# ` 一级标题。零第三方依赖——只用了
+  `attr_list` + 新增的 `md_in_html` 两个 markdown 扩展,跟 `research_reports.py`/
+  `live_research.py` 同款 `File.generated` 虚拟页模式,单一真相源、不用手动维护列表。
+- **`mkdocs_hooks/ensure_full_git_history.py`**(排在 `hooks:` 第一位):修复"每页最后更新
+  时间全都一样"——根因是 Cloudflare Workers Build 的实际部署走的是浅克隆(CI 那边虽然设了
+  `fetch-depth: 0`,但那只管 CI 自己的 `docs build (strict)` job,管不到 CF 后台独立的 git
+  checkout,而 CF 的 Build 设置又不在这个仓库里、代码改不到),浅克隆下每个页面都拿不到真实
+  历史,`git-revision-date-localized` 的 `fallback_to_build_date` 对所有页面退化成同一个构建
+  时间。这个 hook 是纯**模块级代码**(不是某个 `on_xxx` 事件),在 mkdocs 加载 `hooks:` 列表
+  时就立即执行、判断是浅克隆就 `git fetch --unshallow`——保证抢在其它插件/hook 读 git 历史
+  之前把仓库补全,不用碰 CF 后台设置就能修好。
+- CI 的 `docs build (strict)` job 加 `fetch-depth: 0`——即便有上面这个 hook 兜底,CI 自己的
+  构建也不该依赖它去补全历史。
+
+**未做**:`mkdocs-rss-plugin`(全站 RSS/JSON feed——评估后觉得没必要,"最近文档更新"页已经
+覆盖核心诉求)、`mkdocs-git-committers-plugin-2`(贡献者列表,需要更贵的 CI 权限/API 调用)、
+`mike`(多版本切换,本站是单一持续发布模型、没有版本化 release 概念)——按截图里的对比,这三个
+对当前单版本文档站收益不成比例,先不做;真要再单独评估。
+
+## 2026-07-11 · 远端基线供给 seam(等 key 激活)+ 全库 deprecated 清扫
+
+**新增(前置,行为默认不变)**
+
+- **`quant.data.provision`**:`QUANT_DATA_MODE=committed|remote` 单开关——`committed`(默认)
+  读 git 基线、逐字节不变;`remote` 读 gitignored `.baseline_cache/`,由
+  `ensure_remote_baseline`(`EODHDEODSource(adjusted=True)`,cache-first 增量)按
+  `config/baseline_universe.yaml`(90 名篮子定义**首次与数据文件解耦**)供给。
+  `load_us_stock_panels` 默认根经此解析 → CLI/web/dashboard/标记测试一个 env 全栈迁移。
+  pytest marker `baseline_data` + conftest(remote 无 key → skip 不误红);CI `baseline-remote`
+  job(secret 存在才实跑)。激活清单:`docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md`。
+
+**移除(全库 deprecated 扫描,防未来 agent 误导)**
+
+- **孤立旧 `doc/`(单数)文档树整树删除**(~25 文件):初版脚手架遗留,不在 mkdocs 发布范围、
+  零引用,却通篇把 vectorbt/backtrader/VBTEngine/BTEngine 写成现役技术栈,甚至教人
+  "别升 numpy 2"(与现状直接冲突)——与 `docs/`(复数)一字母之差,是 agent 最易误入的陷阱。
+- **8 个 broken 脚本删除**:`scripts/{topk_momentum,strategies,dual_momentum,dual_momentum_v2,
+  momentum_tilt,universality,topk_crypto_wf,grid}_bt.py`——全部 import 引擎收敛中已删除的
+  `PortfolioEngine`/`GridEngine`,一运行即 ImportError;职责已由 VectorEngine/`run_experiment`
+  与 NautilusEngine 取代。
+- **死代码 `quant.data.sources.alpaca_src.AlpacaDataSource` 删除**:全库零引用、未注册进
+  source 分发(注意 `broker/alpaca.py` 的 AlpacaBroker 是在用的,未动)。
+- **README.md 现代化**:VectorBT/Backtrader 层、`--engine vbt` 参数(命令早已无此选项)、
+  "20 tests ~4s"、"未来升级 Nautilus"(已是现役)等陈述全部改为现状。
+- **历史 spec 标注**:`2026-06-28-intraday-backtest-slippage-design.md` 头部加"已被引擎收敛
+  取代"注记(IntradaySessionEngine→VectorEngine(session_aware) / BTEngine→已删)。
+
+## 2026-07-11 · 视频情报管线生产化:抗限流海量转录 + catalog 表化 + 抖音源 + incubation 第三闸
+
+**新增**
+
+- **转录双通道抗限流**:`video_transcript` 链式回退(youtube-transcript-api → yt-dlp json3
+  直拉;云 IP 被限流时后者实测仍通),`QUANT_YT_COOKIES`/`QUANT_YT_PROXY` 环境直通。
+- **VideoCatalog 表化归档 + 断点续采**(`quant.scout.video_store`):`catalog.csv` 主表
+  (video_id 点查/按频道过滤/进度盘)+ `transcripts/` 全文归档;`harvest_transcripts`
+  逐条 checkpoint,被限流停批下轮自动续。CLI `scout-video --sync/--harvest/--status`。
+  实跑:**15 频道 4139 条元数据 + 221 条转录(640 万字符)已 committed**,顶尖机构频道
+  分级 TODO 见 `research/video_scout/channel-todolist.md`。
+- **抖音源**(`quant.scout.douyin`):Evil0ctal-style API client(`QUANT_DOUYIN_API` 可插拔,
+  签名/cookie 由 API 层负责)+ `fetch_audio`/`transcribe` 双 seam(默认 FunASR lazy);
+  公共实例实测真实视频元数据解析 OK;媒体只作 ASR 中转不归档。
+- **Incubation 第三闸**(`quant.experiment.incubation`,Davey Strategy Factory 蒸馏):
+  promote 决策后的 paper track 须真实跑满 `min_days` 日历日且实现 Sharpe 达标;
+  `promote(incubation_returns=)`,`confirmed`(两闸)语义不变,新增
+  `deployable = confirmed AND incubation.passed` —— 回测确认只是入场券。
+- **五层蒸馏文档**(`research/video_scout/layers/`):数据/回测/执行/算法/架构五个视角
+  对 4139 条视频 + 转录的系统化情报提炼,25 条建议已幂等落各模块 backlog;
+  通宵轮总结:`research/video_scout/MORNING-REPORT-2026-07-11.md`。
+- **Backlog 票据级 Scout 来源标注**:`append_backlog_entry` 每条追加正文嵌入
+  `Scout 自动挖掘` 标注(小节名同步从「视频线索」泛化为「洞见线索」,对全部
+  Scout 子源通用),同一份 backlog 里人工/session 加的票不带此标注——不依赖
+  先读小节标题,票据本身可辨来源;既有 5 个 backlog 文件的 32 条历史条目已
+  迁移。概念页:`docs/concepts/video-scout-pipeline.md`。
+
+## 2026-07-10 · 整书事件引擎:组合级 e2e 闸「彻底解」落地
+
+**新增**
+
+- **`quant.backtest.book_engine.BookNautilusEngine`**:整个 (date × code) 权重面板一次过
+  NautilusTrader 撮合——全部名字注册 instrument、共享一本 MARGIN 账户(默认 propshop $0.5M)、
+  按整书实时 NAV 定仓、`lot_size` 整手取整、涨跌停日订单封锁、显式 `rebalance_on` 调仓日程;
+  产出整书 NAV + 审计三件套(`fills` / `skipped`(lot·price_limit·unpriced) / `constraints`)。
+  纯函数层(`rebalance_dates` / `target_shares` / `reconstruct_book_equity`)无 nautilus 依赖可独测。
+- **`quant.experiment.book_e2e.book_e2e_check`**:整书执行闸——向量书 vs 整书事件回测的年化
+  CAGR gap 一个数 + verdict。backlog「组合级事件引擎(整书一次过闸)」两处 TODO 就此闭环。
+- **配置全局统一**:费率(`fees.taker_bps`)/手数(`trading.lot_size`)/结构约束(`MarketStructure`,
+  与研究闸同一实现)/年化(`calendar`)全部单源市场 yaml,引擎零硬编码;US↔CN 切换 = 换 market 字符串。
+
+**实测(`research/book_e2e_framework_compare.py`,committed baseline 离线,24 名 2016→2026)**
+
+- 三个现有策略(等权/低波动/动量 12-1,均月频)整书 gap **−32 ~ −15 bps/yr,全部 verdict ok**;
+  旧抽样闸在动量上的 gross 加权口径曾报 **−711bps**(恒定股数 vs 恒定权重单腿伪影)——整书真实数
+  **−32bps**,误报消除。cn.stock what-if:lot=100/禁做空/±10% 在事件层真实生效并留审计
+  (等权书在 ¥50 万下出现整仓不可部署名字——小资金粒度约束首次可测)。
+- 24 名 × 10.4 年(6.3 万根日线)单次整书回测 1.7–3.1s;数据归档
+  `research/book_e2e_framework_compare.json`。
+
+**移除(同轮,防未来 agent 误用)**
+
+- **抽样代理闸整线删除**:`quant.experiment.sampled_e2e` + `quant.strategy.replay.
+  WeightReplayStrategy` + 两个测试文件 + `research/{sampled_e2e_vol120,zz1000_sampled_e2e}.py`。
+  退役原因:每腿固定 $1M **不复利**单独重放,把「恒定股数 vs 恒定权重」的记账约定差与真实执行摩擦
+  混在同一个 gap 里(动量书 gross 加权口径 −711bps,其中 NVDA 单腿 −1509bps 几乎全是约定差;整书
+  真实 gap −32bps)——一个会把 +27.7%/yr 的策略误报成"执行亏 7 个点"的闸,比没有闸更危险。
+  对比数字**冻结**在 `research/book_e2e_framework_compare.json` 的 `old_sampled` 字段与本条目,
+  作为删除依据的永久存档;单标的策略的执行闸照旧走 `promote()`/`NautilusEngine`(未动)。
+
+## 2026-07-10 · Polymarket 事件市场:第五个市场品类 + 事件评估轨
+
+**新增**
+
+- **`polymarket.binary.<slug>` 市场前缀 + `quant.data.polymarket/` 数据族**(api/source/fees/
+  lake/panel,镜像 macro 族结构):close = YES 概率 ∈ [0,1],`quant ingest` 直接可用;L0 归档器
+  `scripts/polymarket_archive.py`(fornax lake,resolved 冻结/active 前向累积)+ L2 事件面板
+  `event_close_panel`(存活窗 members,死亡不 ffill——与 SP500Universe 同一 PIT 纪律)。设计
+  PRD:`docs/superpowers/specs/2026-07-09-polymarket-event-market-design.md`。
+- **事件评估轨 `quant.experiment.events`**(calibration/Brier/event_pnl/Kelly):终端结算策略
+  的"博彩数学"评估原语——横截面单位是**事件**不是资产;概率路径类策略照走 `run_experiment`
+  (`market="polymarket.binary"`,24x7 日历 → 365 年化)。
+- **费率即数据**:`config/markets/polymarket_binary.yaml` 的 `category_taker_bps` 表
+  (2026-03 V2,vendor feeType id → 单边 bps;geopolitics 全免=尾部保险腿在免费档),
+  `quant.data.polymarket.fees.taker_fee_bps` 查表。费率年内已两改,改表不改码。
+- **PMData 对账第二源**:`scripts/pmdata_archive.py`(试用限额本地月度记账 + 幂等跳过;
+  `PMDATA_API_KEY` 走 .env)——tick 级 fills/L2 的备选 L0 feed,用于 Q2 精选市场深度验证。
+
+**变更/契约(一手实测,全部钉进测试)**
+
+- Polymarket 官方读端点无鉴权;`/prices-history` **永远 `interval=max`**(显式时间窗有跨度
+  限制),细 fidelity 只回最近 ~30 天 → **细粒度历史不可回填,只能前向归档**;Gamma 每页上限
+  100、offset 上限 ≈2000(422)→ `fetch_markets_by_volume` 用 volume 游标降档分页;api 层
+  统一 5xx/429 指数退避。研究判决(Q1 longshot/Q2 路径/Q3 保险腿)见
+  `research/backlog/strategy-research.md`「预测市场」小节与 `research/polymarket_phase0.py`。
 
 ## 2026-07-10 · F1 按市场动态配置 + 风险归因接入实验流水线(opt-in)
 
@@ -31,6 +1149,31 @@
   (research 数据区,可直推 main)。CN 侧带真 size 暴露(jqdata `market_cap`,PIT)与换手率
   liquidity 替代;书按市场结构分(US L/S,CN long-only)。US 基线冒烟与 web 报告逐位一致;
   **闭环发现**:含市场截距的模型上 F5 瞬态探测 OOS 解释力 45.7% → **4.55%**(抓漏→修复→复检收口)。
+## 2026-07-10 · Scout 第三源:视频内容管线(YouTube)+ ledger 市场分段
+
+**新增**
+
+- **视频内容 scout**:`quant.scout.video`(optional `[video]` extra:yt-dlp 元数据 flat 抽取
+  + youtube-transcript-api 字幕全文,绝不下载媒体)——`channel_videos` / `search_videos` /
+  `video_transcript`,CLI `quant scout-video`;`insights.video_digest` 把标题+简介按既有六档
+  tier 分档(origin=`auto:video`),与 arXiv/GitHub 洞见同库同页。采集→分档→蒸馏→落地的
+  完整管线与分工见 `research/video_scout/README.md`。种子五频道(QuantPy/QuantInsti/
+  Patrick Boyle/Algovibes/Kevin Davey,共 1702 条视频)全量元数据归档于
+  `research/video_scout/data/`,每频道中文调研文档(类别盘点/精选深读/可用点路由)同目录。
+- **Scout→backlog 自动落账**:`quant.scout.backlog.append_backlog_entry` —— 蒸馏出「缺数据/
+  缺特性」时幂等追加到 `research/backlog/<module>.md` 的「Scout 视频线索」小节(按标题去重),
+  首批 7 条真实线索已落账(期权链数据轴/Polymarket/micro 期货/incubation 第三闸等)。
+- **抖音源可行性调研**:`research/video_scout/douyin-feasibility.md` —— 判决:可行,
+  Evil0ctal API + FunASR/Paraformer(中文 CER ~10%,CPU 25x 实时)双层架构,2–4 人日,
+  反爬层(a_bogus+cookie)是唯一脆弱点,设计成 graceful-degrade 不阻塞主流程。
+
+**变更**
+
+- **ledger/scoreboard 市场分段**:market 升为记分板一等维度——`scoreboard()` 恒出 `market` 列,
+  排序 (stack, market, sharpe),同层内按市场分块阅读;legacy 空行按**无歧义前缀**回填
+  (`infer_market`:fx_/crypto_/dc_fx/dc_crypto),其余留空不瞎猜(错标比空白毒)。判决
+  不跨市场外推;「先测哪个市场」的依据(数据可得性 x 容量庇护)注释在
+  `src/quant/experiment/ledger.py`。
 
 ## 2026-07-09 · 风险层扩充:市场截距暴露(F1)+ 预测/实现波动校准(P7)+ 差分 look-ahead 审计工具
 
@@ -63,13 +1206,12 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 - `research/BACKLOG.md`(423 行 / 104KB,混工程模块技术债 / scout 选题 / 历史流水账三种性质)
   拆到 `research/backlog/`(9 个模块文件 + 只读历史,原路径保留、仓库内 30 处引用零改动),
   9 个并行 agent 逐模块核查过期项(修正一处矛盾记录,移入 `archive.md`)。
-- **`tests/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
+- **`tests/experiment/test_ledger_integrity.py`**:零新增 job 的硬闸,跑在既有 pytest CI 里,校验 committed
   ledger 的 schema / 取值完整性(可加载、必需列齐全、verdict 合法、sharpe 有限、`exp_id`/`family`
   非空唯一)。"策略 PR 必须同 PR 带 ledger 行"暂不做硬闸(代码与实跑常分属不同 PR / 不同主机如
   fornax,硬拦会把正常分工判违规);软提醒脚本(`scripts/check_strategy_ledger.py`)已备好,
   待补上 CI 凭证的 `workflow` OAuth scope 后再接线。
 
----
 
 ## 2026-07-08 · React + FastAPI web 控制台成为主研究界面
 
@@ -136,7 +1278,7 @@ toggle——教学向地展示中性化前后 factor 线的真实差异。
 
 **新增**
 
-- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/test_layer_discipline.py` AST 扫描,越层即红)。
+- **L0/L1/L2 数据分层契约**,并由 CI 强制(`tests/data/test_layer_discipline.py` AST 扫描,越层即红)。
   L0 原样留底 → L1 规范化 bars → L2 去幸存者/清洗/PIT 面板;研究/挖矿/部署只读 L2。
 - **EODHD L0 数据湖归档器**(`scripts/eodhd_archive.py`):全球全史 EOD(含退市)+ 日内 + 事件表 +
   情绪,**原生增量**(重跑即刷新、退市冻结、除权基准校验)、**并发拉取**(实测延迟受限 → 12 线程 +

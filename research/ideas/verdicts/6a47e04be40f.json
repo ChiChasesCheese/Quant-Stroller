@@ -1,0 +1,11 @@
+{
+  "idea_id": "6a47e04be40f",
+  "decision": "reject",
+  "rationale": "MT5 factor mining + backtest + web 训练 UI——工具/框架而非具体可测因子或新数据源(同 CLAUDE.md 判决准则:多数 GitHub repo 是框架/SDK/回测器,不构成可测 alpha)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-16",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "687ccf6e3fd2",
+  "decision": "reject",
+  "rationale": "非正交——对已 PASS 的 macro_vol_target*/vrp_timing 波动率择时 overlay 做预测模型替换,增量不明确;预训练 TSFM 依赖与 propshop 工程规模不匹配",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-14",
+  "ticket_id": ""
+}

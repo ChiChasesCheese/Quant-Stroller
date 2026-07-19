@@ -1,0 +1,35 @@
+# AUTO-GENERATED contract — edit fields freely; this is the source of truth
+# for what this dataset IS and what a consumer may assume. See docs/deep/data-governance.md
+id: cn.price
+source: jqdata
+stage: raw
+path: daily/price/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  money: float
+  pre_close: float
+  high_limit: float
+  low_limit: float
+  paused: float
+  factor: float
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: pre_close total-return (factor=1.0 no-op; close/pre_close-1 is true return)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 200
+  min_years: 1
+provenance: jqdata export, one parquet per .XSHE/.XSHG code (5511 names)
+owner: cn-data
+notes: THE A-share bars source (CNStockSource). paused days must be dropped; raw close.pct_change() books
+  ex-div gaps as crashes — use pre_close.
