@@ -16,15 +16,15 @@ import warnings
 
 warnings.filterwarnings("ignore")
 
-import pandas as pd
-from openbb import obb  # type: ignore[import-not-found]
+import pandas as pd  # noqa: E402
+from openbb import obb  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _probe(name: str, fn) -> None:  # type: ignore[no-untyped-def]
     try:
         df = fn().to_dataframe()
         print(f"OK  {name}: rows={len(df)} cols={list(df.columns)[:5]}")
-    except Exception as e:  # noqa: BLE001 — probe reports every failure verbatim
+    except Exception as e:  # probe reports every failure verbatim
         print(f"ERR {name}: {repr(e)[:110]}")
 
 
