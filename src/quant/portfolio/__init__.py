@@ -9,7 +9,9 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
 - `allocation`: the central two-tier risk + dynamic capital-allocation "pod book"
   (`allocate`) — per-pod drawdown stop-out (with `relock` replacement), Sharpe-keyed +
   de-correlated capital, per-pod + firm-gross caps. See `docs/architecture/citadel-pod-book.md`.
-- `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return.
+- `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return —
+  plus the factor exposure *budget* cap (`factor_budget_cap` / `factor_budget`): bound
+  ``|B'w|`` per factor instead of fully neutralizing.
 - `kelly`: growth-optimal (Kelly) leverage — `f* = Σ⁻¹μ`, fractional Kelly for drawdown
   control, and the achievable log-growth rate itself.
 - `dynamic_trading`: Garleanu-Pedersen cost-aware trading — the derived trade rate, the
@@ -75,6 +77,8 @@ from quant.portfolio.factor_risk import (
     FactorRiskDecomposition,
     FactorRiskModel,
     beta_hedge,
+    factor_budget,
+    factor_budget_cap,
     factor_exposures,
     factor_neutralize,
     factor_risk_decomposition,
@@ -105,6 +109,8 @@ __all__ = [
     "erc_from_cov",
     "erc_weights",
     "expected_shortfall",
+    "factor_budget",
+    "factor_budget_cap",
     "factor_exposures",
     "factor_model_covariance",
     "factor_neutralize",
