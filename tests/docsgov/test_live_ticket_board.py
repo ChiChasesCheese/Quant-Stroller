@@ -18,7 +18,7 @@ import pytest
 # does), so these skip there rather than fail — same convention as the ta/alphas extras.
 pytest.importorskip("mkdocs", reason="docs extra not installed")
 
-from mkdocs_hooks import live_research  # noqa: E402
+from mkdocs_hooks import live_research
 
 
 def _rows(status: str = "open") -> list[dict]:
