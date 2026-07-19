@@ -14,6 +14,22 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 微结构指标:Roll (1984) 有效价差 (#368)
+
+**新增**
+
+- `quant.data.liquidity.roll_spread`:Roll (1984) 有效价差估计器——价格变动负序列协方差
+  `2*sqrt(-Cov(dp_t, dp_{t-1}))`,滚动 trailing 无前视,协方差非负时按约定为 0.0;与
+  `amihud_illiquidity` 同模块、同 PIT 约定,是 Corwin-Schultz 之外的第二价差估计器
+  (票 `qs-lcp`,[#368](https://github.com/ChiChasesCheese/Quant-Stroller/pull/368))。
+- Hermetic 测试 `tests/data/test_microstructure.py`:已知价差恢复(种子化 bounce,MC 容差)、
+  正自相关 → 0.0 分支、截断不变性(无前视)、窗口未满 → NaN。
+
+**变更**
+
+- 能力页 `data.liquidity` 行登记 `roll_spread`;VPIN / Kyle lambda 需带符号/分笔委托流,
+  留在日内数据档后作为 data-gated 延期(不实现,见票关闭理由)。
+
 ## 2026-07-19 · HF×AI 架构差距总计划 + agent 建票身份
 
 **新增**
