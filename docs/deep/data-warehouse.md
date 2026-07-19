@@ -2,10 +2,10 @@
 
 > 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。重跑即刷新。
 
-- 生成时间(UTC):`2026-07-19T02:30:16+00:00` · as-of `2026-07-19`
-- 库存快照:**unavailable off-host** —— 只展示声明的契约,可达性/库存/监控列降级为 `—`。在 fornax 上用 `scripts/eodhd_archive.py --inventory` dump JSON、拉回本地后 `quant warehouse-report --inventory <path>` 重跑即可填充。
+- 生成时间(UTC):`2026-07-19T02:44:17+00:00` · as-of `2026-07-19`
+- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T02:43:57+00:00`)
 
-契约 **34** · 已落盘 **0** · 仅声明 **34** | 新鲜 **0** · 陈旧 **0** · 未知 **0** | 抓取失败 **0**
+契约 **34** · 已落盘 **4** · 仅声明 **30** | 新鲜 **0** · 陈旧 **0** · 未知 **4** | 抓取失败 **0**
 
 ## 1. 数据契约(Data Contracts)
 
@@ -75,14 +75,14 @@
 | openbb.equity_hist | ❌ | — | — | — | — | — |
 | openbb.facade | ❌ | — | — | — | — | — |
 | openbb.macro_fred | ❌ | — | — | — | — | — |
-| us.dividends | ❌ | — | — | — | — | — |
+| us.dividends | ✅ | div | 15410 | 138.4 | — | — |
 | us.edgar_fundamentals | ❌ | — | — | — | — | — |
-| us.eod | ❌ | — | — | — | — | — |
+| us.eod | ✅ | eod | 66367 | 3938.2 | — | — |
 | us.insider_form4 | ❌ | — | — | — | — | — |
-| us.intraday | ❌ | — | — | — | — | — |
+| us.intraday | ✅ | intraday | 1633 | 1642.2 | — | — |
 | us.short_interest | ❌ | — | — | — | — | — |
 | us.short_volume | ❌ | — | — | — | — | — |
-| us.symbol_lists | ❌ | — | — | — | — | — |
+| us.symbol_lists | ✅ | symbol_lists | 71 | 29.7 | — | — |
 | xa.cn_futures | ❌ | — | — | — | — | — |
 | xa.cn_options | ❌ | — | — | — | — | — |
 | xa.commodities | ❌ | — | — | — | — | — |
@@ -97,7 +97,7 @@
 | Global | 1 | 0 | 0 | 0.0 | — | — |
 | Macro | 1 | 0 | 0 | 0.0 | — | — |
 | OpenBB | 3 | 0 | 0 | 0.0 | — | — |
-| US | 8 | 0 | 0 | 0.0 | — | — |
+| US | 8 | 4 | 83481 | 5748.5 | — | — |
 | US (CFTC) | 1 | 0 | 0 | 0.0 | — | — |
 | XA (跨资产) | 3 | 0 | 0 | 0.0 | — | — |
 
@@ -130,14 +130,14 @@
 | openbb.equity_hist | ⚪ declared-only | — | — |
 | openbb.facade | ⚪ declared-only | — | — |
 | openbb.macro_fred | ⚪ declared-only | — | — |
-| us.dividends | ⚪ declared-only | — | — |
+| us.dividends | 🟡 unknown | — | — |
 | us.edgar_fundamentals | ⚪ declared-only | — | — |
-| us.eod | ⚪ declared-only | — | — |
+| us.eod | 🟡 unknown | — | — |
 | us.insider_form4 | ⚪ declared-only | — | — |
-| us.intraday | ⚪ declared-only | — | — |
+| us.intraday | 🟡 unknown | — | — |
 | us.short_interest | ⚪ declared-only | — | — |
 | us.short_volume | ⚪ declared-only | — | — |
-| us.symbol_lists | ⚪ declared-only | — | — |
+| us.symbol_lists | 🟡 unknown | — | — |
 | xa.cn_futures | ⚪ declared-only | — | — |
 | xa.cn_options | ⚪ declared-only | — | — |
 | xa.commodities | ⚪ declared-only | — | — |
