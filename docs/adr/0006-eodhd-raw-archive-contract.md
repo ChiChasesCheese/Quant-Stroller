@@ -35,12 +35,16 @@ key 里的月/日戳 = 新鲜度节流闸:
 
 **3. per-endpoint 路径与文件名(有意分歧,不统一)。** 文件名约定按端点不同,读取器已按此适配,**不重命名既有数据**:
 
-- `eod/<EX>/<code>.parquet` —— **无交易所后缀**;`code` 里的 `.` → `-`(share class,如 `BRK.B`→`BRK-B.parquet`),
-  `/` → `_`。列:`date, open, high, low, close, adjusted_close, volume`。这是 `raw.py::raw_bars` 唯一读的端点。
+写端文件名一律走 `_safe(code)`,它**只做 `/` → `_`**(FOREX/CC 的 `EUR/USD`→`EUR_USD`),**不动 `.`**。
+
+- `eod/<EX>/<code>.parquet` —— **无交易所后缀**。列:`date, open, high, low, close, adjusted_close, volume`。
+  这是 `raw.py::raw_bars` 唯一读的端点。share class 的 `.`→`-`(如 `BRK.B`→`BRK-B`)是
+  **`raw.py` reader 的 fallback**(research symbol ↔ EODHD Code 对齐,EODHD 的 Code 本就是 `BRK-B`),
+  **不是写端 `_safe` 的转换**。
 - `div/US/<code>.json` —— 无后缀;字段含 `date, value, unadjustedValue, currency, period, *Date`。
 - `splits/US/<code>.json` —— (新端点)镜像 div 约定。
 - `intraday/<interval>/<sym>.US.parquet` —— **带 `.US` 后缀**(与 eod 不同);`raw.py` 不读它。
-- `sentiments/US/<code>.parquet` —— (新端点)带 code,`raw.py` 不读它。
+- `sentiments/US/<code>.json` —— (新端点)`sentiments` 端点写 JSON(非 parquet),按日 dedup 增量;`raw.py` 不读它。
 
 ## 关键取舍(为何这样,别"修好它")
 

@@ -52,7 +52,7 @@ tmux new -d -s eodhd_resume \
   `dividend`(或组合成 `total_return` 面板:eod adjusted_close 已含分红复权,故 div 端点主要用于
   **显式股息率因子** + 现金流研究,不是重算 total-return)。契约测试锚定字段与 ex-date PIT(除息日后可见)。
 - **sentiments → crossmodal 轴**:`raw.py::raw_sentiments(code) -> DataFrame[date, polarity, count]`
-  (读 `sentiments/US/<code>.parquet`)。provider 供 requirement key `sentiment`,喂现有
+  (读 `sentiments/US/<code>.json`——写端是 JSON,不是 parquet)。provider 供 requirement key `sentiment`,喂现有
   `crossmodal_jungle` family(见 cross-modal-jungle spec)。**PIT 严格**:情绪按日对齐、T 日只见 ≤T。
 - **splits → 审计-only**:`raw.py::raw_splits(exchange, code)`(读时视图,无 provider)。用于对 EODHD
   `adjusted_close` 的独立复权交叉审计(data-health),不进研究 bundle。
