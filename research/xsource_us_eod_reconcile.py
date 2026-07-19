@@ -16,7 +16,10 @@ minor. Flagged 2/12.
 
 from __future__ import annotations
 
+import argparse
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pandas as pd
 
@@ -55,18 +58,16 @@ def _fmp_adjusted(code: str) -> pd.DataFrame:
 
     Key from the OpenBB platform settings. Some symbols are 402 (not in this subscription
     tier) — those just drop out of the comparison for that name."""
-    import json as _json
     import urllib.request
-    from pathlib import Path as _Path
 
-    cfg = _json.loads((_Path.home() / ".openbb_platform/user_settings.json").read_text())
+    cfg = json.loads((Path.home() / ".openbb_platform/user_settings.json").read_text())
     key = cfg.get("credentials", {}).get("fmp_api_key", "")
     url = (
         "https://financialmodelingprep.com/stable/historical-price-eod/dividend-adjusted"
         f"?symbol={code}&from=2005-01-01&to=2026-07-01&apikey={key}"
     )
     with urllib.request.urlopen(url, timeout=60) as r:
-        rows = _json.loads(r.read())
+        rows = json.loads(r.read())
     if not isinstance(rows, list) or not rows:
         return pd.DataFrame(columns=["ts", "close"])
     return pd.DataFrame(
@@ -78,6 +79,9 @@ def _fmp_adjusted(code: str) -> pd.DataFrame:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, default=None, help="write the domain report JSON here")
+    args = ap.parse_args()
     report = reconcile_domain(
         "us_eod",
         SourceRef("eodhd", _eodhd_adjusted),
@@ -85,10 +89,9 @@ def main() -> None:
         SAMPLE,
     )
     print(report.format())
-    import json as _json
-    from pathlib import Path as _Path
-
-    _Path("/tmp/xval_us_eod.json").write_text(_json.dumps([report.to_dict()], ensure_ascii=False))
+    if args.out:
+        args.out.write_text(json.dumps([report.to_dict()], ensure_ascii=False, indent=1))
+        print(f"wrote {args.out}")
     suspects = (
         f" | canonical suspects: {report.canonical_suspects}" if report.canonical_suspects else ""
     )

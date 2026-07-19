@@ -623,6 +623,11 @@
    {
     "path": "docs/ideas/us-commodity-carry.md",
     "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/milestones/2026-07-19-v0.3-week-review.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 365
    }
   ]
  },
@@ -1095,6 +1100,10 @@
    "docs/ideas/us-commodity-carry.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/milestones/2026-07-19-v0.3-week-review.md": {
+    "owner": "research",
+    "type": "milestones"
    }
   }
  }
