@@ -1,0 +1,42 @@
+# EODHD per-symbol daily news-sentiment (t3 tier) — a cross-sectional tone/attention axis.
+# schema = raw_sentiments loader output (quant.data.raw.raw_sentiments, schema-on-read);
+# on disk it is vendor-verbatim JSON per code (raw discipline). Consumed via SentimentProvider
+# (provides "sentiment") into (date x code) panels — NOT the market-level quant.data.sentiment
+# time-series layer (that is a separate family; only CRYPTO_FNG is live there).
+id: us.news_sentiment
+source: eodhd
+stage: raw
+path: sentiments/US/{code}.json
+grain: code x date
+
+schema:
+  date: object        # calendar day the aggregate covers (exchange-local date)
+  count: int          # number of news items that contributed that day (attention proxy)
+  normalized: float   # aggregate polarity in ~[-1, 1] (EODHD-normalized tone)
+
+coverage:
+  start: '2015-01-01'          # t3 default `from`; earliest is per-symbol (AAPL: 2016-02-19)
+  end: rolling                 # daily, appended incrementally; refreshed at most monthly per code
+cadence: event                 # a row only on days with news (sparse; not every calendar day)
+freshness_sla_days: 35         # monthly refresh key + daily rows: >35d without new = pipeline stalled
+adjustment: none               # tone score; no corporate-action adjustment applies
+timezone: naive                # `date` is a plain exchange-local calendar day
+pit: true                      # ONLY when consumed next-day (see notes) — the day-T aggregate
+                               # is complete only after T closes.
+legality:
+  min_rows: 1
+universe: liquid               # archived for the t0 liquid set (S&P500 + core ETFs, ~543 codes);
+                               # microcap/delisted sentiment is a low-value backfill, not archived.
+provenance: >-
+  EODHD /sentiments endpoint (weight 10/call), s=<code>.US, from=2015-01-01, aggregated daily.
+  scripts/eodhd_archive.py t3 tier writes vendor-verbatim JSON per code, incremental from the
+  last stored date, deduped on date (revision wins), refreshed at most monthly (done.txt key
+  sentiments/US/<code>/<YYYY-MM>). US Common Stock listed only.
+owner: us-data
+notes: >-
+  误用方式一(lookahead):day-T 的聚合在 T 收盘后才完整 —— 用 date==T 对齐当日价格即前视。
+  SentimentProvider 把每条观测右移一天(下一交易日才可见)再 ffill window 天,消费方勿绕过。
+  误用方式二:这是**横截面 per-symbol** 数据(每 code 一条日度序列),不是市场级情绪指数;
+  别与 quant.data.sentiment 的 (series_id, date) 时序层混同(那层只有 CRYPTO_FNG 上线)。
+  先验(docs/concepts/market-sentiment-factors.md):情绪→波动率优于情绪→收益择时;信号在
+  尾部,用 XS rank + 极端反转,别做线性倾斜或单标的择时(已录 REJECT)。半衰期短、拥挤。

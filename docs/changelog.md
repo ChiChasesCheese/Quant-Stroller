@@ -26,6 +26,25 @@ data warehouse 的 cron 半边:定时审计归档器 `_state`(manifest/done/fail
   失败 key 写 repair_worklist,绝不批量删。off-fornax 降级。
 - **CLI** `quant eodhd-health`(CRITICAL 退 1)+ 独立 cron 脚本 `scripts/eodhd_health.py`。是 warehouse 治理的
   cron 层(摄取归 orchestrator 长跑),见 data warehouse epic(qs-0yn)。
+## 2026-07-19 · EODHD 分红/拆股/情绪轴:reader + provider + e2e([#335](https://github.com/ChiChasesCheese/Quant-Stroller/pull/335))
+
+把归档器 t2/t3 落的 div/splits/sentiment 端点接成可消费的研究轴(ADR-0006)。
+
+**新增**
+
+- **`raw.py` 三读时视图**:`raw_dividends`(除息日 PIT)、`raw_splits`(审计用,adjusted_close 已烘复权)、
+  `raw_sentiments`(日度情绪);沿用 `raw_bars` 的 share-class dot→dash fallback、缺失返空、修订覆盖 dedup。
+- **两 DataProvider**(过 `resolve_bundle`):`SentimentProvider`(`sentiment` 轴,次日可见 PIT,喂 crossmodal)、
+  `DividendProvider`(`dividend` 轴,`div_ttm` 原值不作比率,yield=`div_ttm/close` 走跨模态)。
+- **契约** `us_news_sentiment`;**e2e** `research/crossmodal_sentiment_e2e.py` 4 alpha 过 VectorEngine 闸全 REJECT
+  (诚实,证明轴端到端可消费)。详见 `docs/superpowers/specs/2026-07-18-eodhd-archive-continuation-design.md`。
+## 2026-07-18 · alpha-fleet:6 个价外 alt-data 因子 + 隔离部署 fornax runner + OpenBB 探测器([#331](https://github.com/ChiChasesCheese/Quant-Stroller/pull/331))
+
+一次全功率 fan-out 研究运行(8 次 pod-run,7/7 REJECT,F 业绩预告漂移是 near-miss),沉淀可复用基建。研究结论进 [研究总账](research-log.md),本页只记能力演进。
+
+- **新增** `quant.data.options`(`OptionVolProvider`/`bs_implied_vol`:A股期权 IV/VRP/偏度面板)、`quant.alpha` 五个价外因子(`index_reconstitution` 指数纳剔事件流、`margin_flow` 融资融券流、`billboard_flow` 龙虎榜、`earnings_preannouncement`(+`_v2` beta 中性化)、`shareholder_count`)、`quant.strategy.relief_gated_rotation`(门控相对轮动 + 无门控 baseline 对照)。
+- **新增** `scripts/pod_fleet.sh`:幂等**隔离部署** fornax pod runner(推私有 ref→detached worktree,不碰争用的共享 `main`;deploy/run/status/wait/collect)。
+- **新增** `research/openbb_probe.py`:OpenBB 数据源可复现探测器(FRED/yfinance/FMP 实测可用,对账 corr 1.0);详见 [OpenBB 探测 note](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/openbb_datasource_probe_2026-07-18.md)。
 
 ## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
 

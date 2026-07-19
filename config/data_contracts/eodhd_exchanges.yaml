@@ -1,0 +1,29 @@
+# EODHD exchange registry — the list of stock exchanges available at the current plan tier.
+# Fetched once (monthly) by scripts/eodhd_archive.py all_exchanges() and cached; drives the
+# listsx/eodx warehouse tiers (which markets to archive symbol-lists + EOD for).
+id: eodhd.exchanges
+source: eodhd
+stage: raw
+path: symbol_lists/_exchanges.json
+grain: exchange
+schema:
+  Code: object      # EODHD exchange code (US, TW, SA, MX, LSE, ...)
+  Name: object
+  Country: object
+  Currency: object
+coverage:
+  start: rolling
+  end: rolling
+cadence: monthly
+freshness_sla_days: 45
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 1
+provenance: EODHD /exchanges-list/ endpoint (weight 1). One row per exchange EODHD carries.
+owner: us-data
+notes: >-
+  virtual pseudo-exchanges (FOREX/CC/GBOND/INDX/MONEY/EUFUND) are covered by the core `lists`
+  tier and dropped from the `--exchanges all` stock-exchange sweep. Japan/India return 404 at
+  this tier (not in the registry). China SHG/SHE exist here but CN SoT is jqdata (~/dataset).

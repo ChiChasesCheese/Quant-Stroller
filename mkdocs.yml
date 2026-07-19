@@ -133,9 +133,19 @@ nav:
       - FINRA 空头数据: ideas/finra-short-data.md
       - Alpha-Jungle(LLM+MCTS 挖公式因子): ideas/alpha-jungle-llm-mcts.md
       - SIT(签名 Transformer 端到端配置): ideas/sit-signature-transformer.md
+      - Relief-Gated 相对轮动(宏观门控 QQQ/DIA): ideas/relief-gated-rotation.md
+      - CN 指数期权 VRP 降险 overlay: ideas/cn-option-vrp-overlay.md
+      - 指数纳入/剔除强制流事件: ideas/index-reconstitution.md
+      - CN 融资融券余额流因子: ideas/cn-margin-flow.md
+      - CN 龙虎榜 informed-flow 事件因子: ideas/cn-dragon-tiger-flow.md
+      - CN 业绩预告漂移因子(weak-lead): ideas/cn-earnings-preannouncement.md
+      - CN 股东户数变化因子: ideas/cn-shareholder-count.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
+  - 里程碑 (Milestone):
+      - 总览: milestones/index.md
+      - "2026-07-18 · Alpha-Fleet 全功率 fan-out": milestones/2026-07-18-alpha-fleet.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
       - 日内策略双引擎对照报告(自动生成): reference/intraday-strategy-report.md

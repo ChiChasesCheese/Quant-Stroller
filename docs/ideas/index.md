@@ -39,6 +39,13 @@
 | [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | ❌ 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
 | [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | ❌ 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
 | [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | ❌ 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
+| [Relief-Gated 相对轮动(宏观门控 QQQ/DIA)](relief-gated-rotation.md) | 用宏观/波动率/信用"松口气"分门控 QQQ vs DIA 的相对轮动;裸动量拥挤会死,卖点是**门控带来的增量**(必须打赢无门控孪生 baseline) | ❌ REJECT(票 qs-i2c):门控 0.788 vs 无门控孪生 0.789,**Δ−0.0007、相关 0.9955 = 纯噪音**;那 0.79 Sharpe 与 QQQ 相关 0.957 全是科技 beta。**证伪"门控是前沿"** |
+| [CN 指数期权 VRP 降险 overlay](cn-option-vrp-overlay.md) | 用波动率风险溢价(IV−RV)给 50/300/500 指数多头仓踩刹车降险 | ❌ REJECT(票 qs-v0j):VRP 溢价真实(mean +0.03)但**做不成 overlay**——与买入持有相关 0.93、OOS −0.29、**2022 熊市 −1.60(防御性被证伪)**、扣成本前已负 |
+| [指数纳入/剔除强制流事件](index-reconstitution.md) | 提前站到被动基金调仓"被迫下单"的踩踏前面(纳入侧做多) | ❌ REJECT(票 qs-wkf):**做空约束砍掉半个机制**,long-only 残余 Sharpe 0.065、与市场相关 0.79(拿的是 beta)、持有窗放长即归零、data_quality+DSR 双闸 FAIL;西方 index effect 被 A 股**做空约束+高成本双杀** |
+| [CN 融资融券余额流因子](cn-margin-flow.md) | 买"借钱加杠杆买入最凶"的股,赌融资盘看好=会涨 | ❌ REJECT(票 qs-0ap):残差 OOS −0.16(残差比裸 +0.056 但不过零)、与市场相关 **0.98(纯 beta)**;真发现是**融资流入是弱反向信号**(残差 rank-IC −0.012)=散户杠杆拥挤→未来跑输 |
+| [CN 龙虎榜 informed-flow 事件因子](cn-dragon-tiger-flow.md) | 买"龙虎榜机构席位净买入最多"的股,赌跟机构买=会涨 | ❌ REJECT(灾难,票 qs-zyh):OOS **−2.20**、全 regime 负、long-only **爆仓 −100%**;**机构席位净买强烈预测下跌**=证伪"跟机构买",经典**龙虎榜接盘陷阱**(机构在榜上"买"常是对倒/出货) |
+| [CN 业绩预告漂移因子](cn-earnings-preannouncement.md) | 买"提前预告净利大幅上升"的股,赌财报前的剧透还没被消化会继续涨 | ⚠️ **weak-lead REJECT**(票 qs-1f9):OOS **0.28**<1.0 不过闸、最差 fold **−1.25**、与篮相关 0.85(大头 beta)、参数不稳;**但 2× 成本仍 +0.126——这批 7 个 pod 里唯一成本稳健的正 Sharpe**,值得 beta 中性化/窄 universe/极端惊喜分位重试 |
+| [CN 股东户数变化因子](cn-shareholder-count.md) | 买"股东户数减少(筹码集中)"的股,赌有人吸筹会涨 | ❌ REJECT(票 qs-h4s):OOS **0.04≈零**、2× 成本 −0.02、与市场相关 **0.98(纯 beta)**;残差比裸 +0.055 剥出一丝价外信息但不过零——低频滞后的筹码披露信息含量约等于零 |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 
