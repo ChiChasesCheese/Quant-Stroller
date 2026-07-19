@@ -588,6 +588,11 @@
    {
     "path": "docs/ideas/cn-shareholder-count.md",
     "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/deep/data-warehouse.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 90
    }
   ]
  },
@@ -1024,6 +1029,10 @@
    "docs/ideas/cn-shareholder-count.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/deep/data-warehouse.md": {
+    "owner": "data",
+    "type": "deep"
    }
   }
  }
