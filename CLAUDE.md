@@ -132,7 +132,10 @@ low-corr pods/books, not count.
 ## Workflows
 
 **beads** (open work SoT): `bd ready --json` → `bd update <id> --claim` → work →
-`bd close …` + `bd dolt push` + refresh `research/backlog/tickets.jsonl`.
+`bd close …` + `bd dolt push`。
+文档站票据看板**构建时直读 bd**(`mkdocs_hooks/live_research.py`),无需手动刷新;
+`research/backlog/tickets.jsonl` 只是**无 bd 主机(云端构建)的回落镜像**——发布前跑
+`scripts/refresh_ticket_mirror.sh [--deploy]` 让它与 bd 同步。
 bd=status/claim; ledger=numbers; research-log/ideas=narrative.
 `research/backlog/*.md` **retired + gitignored** — do not recreate checkbox tickets there.
 
