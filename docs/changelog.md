@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 数据仓库可达性修复:多根库存扫描器
+
+warehouse 状态页的「可达性」此前只扫 `raw/eodhd` 一个根 → CN(jqdata)/cross-asset/edgar 等
+在别的根落盘的契约全被误报 ❌(materialized 4/40)。
+
+**新增**
+
+- `scripts/warehouse_inventory.py`:按 `source`→root 把**每个契约**解析到真实落盘位置(eodhd→data_lake、
+  jqdata→`~/dataset/cn_stock`、crossasset→`~/dataset`、edgar/finra/cftc→data_lake/raw)并扫描,出
+  contract-id 键的 rich 库存 → `warehouse_report` 精确 id 匹配。materialized 4→**28**/40(CN/期货/期权/
+  商品/global equity 全正确);仍 ❌ 的(cftc/finra/funding/openbb)是真没落盘。重生成 `docs/deep/data-warehouse.md`。
+
 ## 2026-07-19 · 动态 data-warehouse 状态页 + 监控([#337](https://github.com/ChiChasesCheese/Quant-Stroller/pull/337))
 
 从活数据源(契约 + fornax 库存快照)动态生成的数据仓库状态页,不手写。

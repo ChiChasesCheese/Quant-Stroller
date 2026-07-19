@@ -20,3 +20,5 @@
 2026-07-18c: 用户要求发布——OpenBB×data warehouse 集成设计/中文深度页/契约骨架 + beads epic 上线
 
 2026-07-19: 用户要求发布——EODHD 全档位 data warehouse + 治理/监控上线:里程碑页(发现/实验/架构/经验教训)+ 数据仓库状态页 + ADR-0006 归档契约 + 全档位归档器(65所/bulk/fund/news)+ cron 健康监控 + changelog/capabilities/getting-started(PR #333-#338,#340;qs-v5l+qs-0yn epic)
+
+2026-07-19b: 用户要求发布——修复数据仓库可达性(全 ❌ bug):多根库存扫描器 scripts/warehouse_inventory.py 把每个契约解析到真实根(cn→dataset/cn_stock 等)重扫,materialized 4→28/40,重生成状态页
