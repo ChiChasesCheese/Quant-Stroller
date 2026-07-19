@@ -39,7 +39,7 @@ advisory),本页只记**能力与基础设施**的演进。
   NVDA 4.265B vs 真实 57.0B);修复后 6/6 flagged → 0/6。
 - **NVDA 被 Yahoo 和 FMP 同时否定 → EODHD 在该标的上可疑**(qs-thq 待查)。
 - **funding 不是数据质量域**——跨场资金费差是交易信号不是厂商错误,已排除出质量节。
-- 策略侧 **ACCEPT = 0**,8 个 pod 全 REJECT;最近的一次是 smallcap SUE-PEAD,DSR 0.848 vs 阈值 0.95。
+- 策略侧 **ACCEPT = 0**,8 个 pod 全 REJECT;最近的一次是 smallcap SUE-PEAD,DSR 0.848 vs 阈值 0.95。(#359)
 
 ## 2026-07-19 · fundamentals 交叉验证 (EDGAR vs FMP) 抓出我们自己的解析 bug
 
