@@ -67,3 +67,18 @@ flowchart TD
 ## 定位与测试(2026-07-03 澄清)
 
 F1–F5 **不只是实盘件,是研究+实盘两用**:研究期用它回答"这个 alpha 的收益里多少是风格暴露"(归因;中性化后 factor share≈0 就是验证)、容量上界、衰减速度;实盘期它出中性目标持仓。测试分三级:① 单元/合成数据(现有 tests 的契约测试);② 历史横截面上跑 `quant factor-report`,检查归因是否合理、优化器 book 是否真中性;③ **最真实的测试是 paper trading**——把风险层的 target book 接进 zz1000 emitter 同一条纸面流程,跑数月做 predicted vs realized 对账(`experiment/reconcile` 的方向)。**paper trading 就是风险层的 OOS**:promotion funnel 已是"研究→执行"两闸,风险层是第三层(组合),它的检验在部署线上。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [4 · 模块图](module-graph.md) |
+| 下游 | [6 · Pod book](citadel-pod-book.md) · [因子风险 API](../reference/factor-risk-model.md) |
+| 同域 | [7 · 研究纪律](citadel-research-and-sizing.md) · [CLI `factor-report`](../reference/capabilities.md) |
+| ADR / concepts / deep | [因子与特异 alpha](../deep/factor-risk-and-idiosyncratic-alpha.md) · [多因子复盘](../concepts/quant-dev-multifactor-and-infra.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [日记 2026-07-07 F1–F5](../diary/2026-07-07.md)
+- **源码:** [`src/quant/risk/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) · 测 `tests/risk/`
+- **外部:** Barra / Grinold-Kahn 风险模型入门;Menchero et al. 多因子归因

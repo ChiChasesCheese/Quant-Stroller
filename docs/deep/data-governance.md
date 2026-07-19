@@ -99,7 +99,7 @@ verdict 读起来和质量报告一模一样。
 
 - `cn.northbound_hold` —— **冻结**:交易所 2024-08-16 停了陆股通每日实时披露,`end` 是定值不是 rolling。
 - `fx.rates` / `crypto.prices` —— 价格面板完整,但 **carry(利率差)/ 链上(TVL/funding)缺失**——
-  那是该资产类的头号 alpha 输入,记在 [backlog](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/backlog/data.md),不是面板缺陷。
+  那是该资产类的头号 alpha 输入,开放项见 `bd ready`(勿写退役的 `research/backlog/*.md`),不是面板缺陷。
 - `xa.cn_options` —— WARN:日频表 `date` 存成 object 字符串(该是 datetime),小 hygiene 提示。
 
 ## 加一个新数据集

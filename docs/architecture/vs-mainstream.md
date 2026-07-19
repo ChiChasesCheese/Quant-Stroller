@@ -74,4 +74,19 @@ quadrantChart
 
 ## 这对"高级版本"意味着什么
 
-不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**高级版本应该继续加深我们已经独特的那条线**:横截面研究路径已是深核(择时引擎经 `strategy/adapter.py` 桥接、不再两套并行),特征工程已沉淀成深 `alpha/features.py`,风险模型/中性约束已是闸门旁的 `construct=` 一等公民;pod book + 双闸 + DecayMonitor 已拼上。下一步是 **live honesty 闭环**(reconcile→ledger、LiveEngine 心跳)与 **AI-evolved 研究 OS**(jungle/triage cron + 状态机),把重型 QP / tick-LOB / SOR 留到资本规模真需要时再补。路线与票图:[HF×AI 架构差距总计划](hf-ai-gap-plan.md) · [优化/高级架构](advanced.md)。
+不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**继续加深已独特的线**:横截面研究路径已是深核(`strategy/adapter.py` 桥接)、`alpha/features.py`、风险模型/`construct=` 钩子、**pod `allocate` + `gate_book` + `reconcile`/`DecayMonitor` 已落地**。仍薄:常驻实时环、cvxpy 级 QP(`qs-l5z`)、qlib 级 ML 训练库、对账入 ledger 常态化(`qs-av1`)。见 [12 · 高级架构](advanced.md) · [8 · 蓝图 PRD](citadel-framework-prd.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [0 · 入职](../engineer/index.md) |
+| 下游 | [10 · 借鉴 freqtrade](borrowing-from-freqtrade.md) · [11 · 全对照](freqtrade-full-comparison.md) |
+| 同域 | [12 · 高级](advanced.md) · [3 · 扩展缝](seams.md) |
+| ADR / concepts / deep | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [实验框架](../reference/experiment-framework.md)
+- **源码:** [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py) · [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py)
+- **外部:** Bailey & López de Prado DSR/PBO;对比阅读 LEAN/qlib 文档时只借结构、勿降本仓闸门

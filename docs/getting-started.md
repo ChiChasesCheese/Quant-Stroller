@@ -87,3 +87,18 @@ agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化�
 [Cloud Review 闭环](guides/cloud-review-loop.md)。
 
 下一步:工程读 [给工程师](engineer/index.md);研究读 [给量化研究](quant/index.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [首页](index.md) |
+| 下游 | [0 · 工程师入职](engineer/index.md) · [跑一个实验](guides/run-an-experiment.md) |
+| 同域 | [能力速查](reference/capabilities.md) · [for-agents](for-agents.md) |
+| ADR / concepts / deep | [架构概念版](concepts/architecture-and-data-flow.md) · [交易 101](concepts/trading-101.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [验证方法论](reference/validation-methodology.md)
+- **源码入口:** `uv run quant --help`;[`cli.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/cli.py)
+- **外部:** uv 文档;本仓一律 `uv run`,禁裸 pip

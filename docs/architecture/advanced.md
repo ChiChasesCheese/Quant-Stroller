@@ -156,3 +156,18 @@ def default_source_for(symbol, ...):
 ---
 
 **这是设计提案,未实现。** 想深入哪一个、把它的接口和测试面敲定、然后实现?告诉我候选编号,我们逐个 grill + 落地。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [3 · 扩展缝](seams.md) |
+| 下游 | [6 · Pod book](citadel-pod-book.md) · [12 自身迭代](advanced.md) |
+| 同域 | [9 · vs 主流](vs-mainstream.md) · [4 · 模块图](module-graph.md) |
+| ADR / concepts / deep | [ADR-0003 数据平台](../adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md) · [参数与过拟合](../deep/parameters-and-hyperopt.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [8 · 蓝图 PRD](citadel-framework-prd.md)(未落地项=beads)
+- **源码:** 候选加深缝以页内链接为准;改缝先读对应 `tests/`
+- **外部:** Ousterhout 深模块;López de Prado AFML Ch.7–12

@@ -33,3 +33,16 @@
 ## 判决即真相
 
 框架自带一本诚实的实验账本(`quant scoreboard`)。绝大多数单因子在净成本后 **REJECT**——这是特性不是 bug:[策略家族图谱](reference/strategy-families.md) 把 50+ 实验的判决画成地图;[策略思路库](ideas/index.md) 里最强的多资产组合 book OOS Sharpe ≈ 0.97 且抗危机。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 下游 | [快速开始](getting-started.md) · [0 · 工程师入职](engineer/index.md) · [量化研究总览](quant/index.md) |
+| 同域 | [能力速查](reference/capabilities.md) · [更新日志](changelog.md) |
+| ADR / concepts / deep | [架构概念版](concepts/architecture-and-data-flow.md) · [for-agents](for-agents.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内必读路径:** 入职 0→1→2→3 → 跑一个实验 → 能力速查
+- **源码:** 根 [`CLAUDE.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/CLAUDE.md) · [`CONTEXT.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/CONTEXT.md)

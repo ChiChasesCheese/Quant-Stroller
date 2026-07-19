@@ -84,6 +84,17 @@
 - **CLI**:`uv run quant experiment` 直接跑 chokepoint + 打印报表。
 - **e2e 范式**:每个能力都有 `research/*_e2e.py` 示范(在 committed 数据上跑通 + 因果过闸门),照着写新研究脚本。
 
----
+## 相关页面
 
-**深入**:[架构与数据流](concepts/architecture-and-data-flow.md) · [为什么回测会撒谎](concepts/why-backtests-lie.md) · [跑一个实验](guides/run-an-experiment.md)
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 工程师入职](engineer/index.md) · 根 `CLAUDE.md` / `CONTEXT.md` |
+| 下游 | [接票工作流](guides/agent-ticket-workflow.md) · [跑实验](guides/run-an-experiment.md) |
+| 同域 | [在飞工作](work-in-flight.md) · [Cloud Review](guides/cloud-review-loop.md) |
+| ADR / concepts / deep | [ADR-0001](adr/0001-strategy-stack-not-layer.md) · [ADR-0005 scout](adr/0005-scout-idea-funnel-event-log-agent-triage.md) · [能力速查](reference/capabilities.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [研究总账](research-log.md) · [为什么回测会撒谎](concepts/why-backtests-lie.md) · [多重检验](concepts/multiple-testing.md)
+- **源码:** [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · [`experiment/promotion.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/promotion.py)
+- **外部:** Bailey DSR/PBO;选题铁律以本页 + `CLAUDE.md` 为准

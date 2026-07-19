@@ -1,6 +1,6 @@
 # 一线量化开发者复盘:多因子模型与工程全景
 
-> 这篇是对一段量化开发者(欧美大型量化 propshop,4 年从业经验,滑铁卢工程系毕业、非金融科班出身)的经验分享视频的**逐段知识点拆解**。原视频按"面试经历 → 多因子模型全貌 → 数据与信号 → 研究到生产 → 基础设施 → 存储层"的顺序讲,本页保持**同样的顺序**,每段用大白话重述一遍,术语用<small style="color:#888">灰色小字</small>随手注释。全文最后一节是**和本仓库(Quant-Stroller)的一对一对照**:哪些模块我们已经有等价实现、哪些地方我们做得比视频描述的还完整、哪些是视频提到但我们完全没碰过的空白——空白项已归档进 [`research/BACKLOG_OF_BACKLOG.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/BACKLOG_OF_BACKLOG.md)。
+> 这篇是对一段量化开发者(欧美大型量化 propshop,4 年从业经验,滑铁卢工程系毕业、非金融科班出身)的经验分享视频的**逐段知识点拆解**。原视频按"面试经历 → 多因子模型全貌 → 数据与信号 → 研究到生产 → 基础设施 → 存储层"的顺序讲,本页保持**同样的顺序**,每段用大白话重述一遍,术语用<small style="color:#888">灰色小字</small>随手注释。全文最后一节是**和本仓库(Quant-Stroller)的一对一对照**:哪些模块我们已经有等价实现、哪些地方我们做得比视频描述的还完整、哪些是视频提到但我们完全没碰过的空白——空白项已迁 beads(`bd ready`;`research/BACKLOG*.md` 已退役)。
 
 ## 一、拿到 offer 之前:六轮面试拆解
 
@@ -238,7 +238,7 @@ Spark 的三个关键特性:
 
 ### 8.3 完全没有的模块(视频提到、我们目前一片空白)
 
-以下模块视频里明确讲到、且是大型 propshop 多因子机器的标配,但在本仓库**目前完全没有对应实现**。逐项已归档进 [`research/BACKLOG_OF_BACKLOG.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/BACKLOG_OF_BACKLOG.md),作为未来候选开发方向:
+以下模块视频里明确讲到、且是大型 propshop 多因子机器的标配,但在本仓库**当时完全没有对应实现**(部分此后已补——以 [能力速查](../reference/capabilities.md) / `bd ready` 为准)。候选方向只认 beads:
 
 1. **Security matching / 跨 vendor 实体解析**(ISIN/CUSIP/SEDOL/彭博 ID 的 point-in-time 映射,含并购导致的标识符变更)。
 2. **另类数据接入层**(社交媒体、供应链、信用卡交易、券商研报、新闻——目前只有传统 OHLCV + 宏观 + A 股基本面)。
