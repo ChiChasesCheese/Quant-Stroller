@@ -155,22 +155,22 @@
   "pages": [
    {
     "path": "docs/for-agents.md",
-    "last_reviewed": "2026-07-16",
+    "last_reviewed": "2026-07-19",
     "window_days": 45
    },
    {
     "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-07-16",
+    "last_reviewed": "2026-07-19",
     "window_days": 45
    },
    {
     "path": "docs/architecture/module-graph.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-19",
     "window_days": 60
    },
    {
     "path": "docs/deep/data-layer-and-automation.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-19",
     "window_days": 60
    },
    {
@@ -193,35 +193,31 @@
    },
    {
     "path": "docs/architecture/advanced.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/borrowing-from-freqtrade.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/citadel-framework-prd.md",
-    "last_reviewed": "2026-07-14"
-   },
-   {
-    "path": "docs/architecture/citadel-framework-todo.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/citadel-pod-book.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/citadel-research-and-sizing.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/data-flow.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/freqtrade-full-comparison.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/hf-ai-gap-plan.md",
@@ -229,15 +225,15 @@
    },
    {
     "path": "docs/architecture/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/risk-layer.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/seams.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/architecture/vs-mainstream.md",
@@ -297,7 +293,7 @@
    },
    {
     "path": "docs/concepts/architecture-and-data-flow.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/concepts/citadel-multi-pod-platform.md",
@@ -357,7 +353,7 @@
    },
    {
     "path": "docs/deep/data-pipeline.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/deep/factor-catalog.md",
@@ -397,11 +393,11 @@
    },
    {
     "path": "docs/engineer/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/engineer/web-console-benchmarks.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/getting-started.md",
@@ -437,7 +433,7 @@
    },
    {
     "path": "docs/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/playbook.md",
@@ -662,10 +658,6 @@
     "type": "architecture"
    },
    "docs/architecture/citadel-framework-prd.md": {
-    "owner": "infra",
-    "type": "architecture"
-   },
-   "docs/architecture/citadel-framework-todo.md": {
     "owner": "infra",
     "type": "architecture"
    },

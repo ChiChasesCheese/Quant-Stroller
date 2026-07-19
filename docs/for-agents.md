@@ -65,12 +65,13 @@
 额度用尽/没跑/NEUTRAL **绝不**挡合并。有真实 findings 时尽量清 inbox(best-effort)。
 详见 [Cloud Review 闭环](guides/cloud-review-loop.md) / `/consume-review`。
 
-## 已知现状(2026-06)
+## 已知现状(滚动;架构入职见 [0 · 工程师入职](engineer/index.md))
 
-- 三个经典横截面因子(BAB / 残差动量 / 52周高点)在去偏差 PIT universe 上**已被诚实拒绝**(不是数据偏差,是真没 edge)。别再做,除非有新机制。
-- 拥挤家族:pairs(30+)、tsmom(16+)、turn-of-month(11+)。别再碰。
-- **横截面研究用 canonical 数据集**:`load_artifact("sp500_pit_adjusted", "<version>", root="data/artifacts")` —— point-in-time 成分 + **分红复权** + robust_v2 清洗 + 版本化。版本号/覆盖/丢弃的垃圾票/缺口见 `research/pit_data_quality.md`,重建用 `scripts/build_pit_artifact.py`。bulk parquet gitignored(从 manifest 可复现)。
-- 数据清洗:`clean_panel` v2(`robust_v2`)—— 整列丢掉"反复 >100% 单日"的垃圾票(Yahoo 对退市股的垃圾,如 TIE/CFC),`data_quality` 闸门按 >100% 卡"不可能"数据。**腐坏不是未复权拆股**(Yahoo close 已拆股复权,是退市股的垃圾 feed)。
+- 经典横截面(BAB / 残差动量 / 52周高点)在 PIT universe 上曾被诚实 REJECT——别重复劳动,除非新机制;细节见研究总账/ideas。
+- 拥挤家族仍忌:pairs / tsmom / turn-of-month(以 `crowding_warn` + scoreboard 为准)。
+- **数据 SOT = fornax raw**;默认 `RawSource`,离主机 `RawUnavailableError`。CI/离线基线:`ensure_remote_baseline()` → `.baseline_cache/`。
+- 2026-07-18/19 已落地勿当缺口:DecayMonitor 侧车、jungle 跨模态、EODHD warehouse 监控/状态页、跨源对账引擎(`qs-m74*`)、beads 唯一开放票(#312)。
+- 横截面 artifact:`load_artifact("sp500_pit_adjusted", …)`(PIT + 分红复权 + robust_v2);重建见 `scripts/build_pit_artifact.py`。
 
 ## 可用能力
 

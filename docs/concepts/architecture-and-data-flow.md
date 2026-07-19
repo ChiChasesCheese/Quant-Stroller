@@ -4,33 +4,39 @@
 
 ## 数据的旅程
 
-![data-journey](../diagrams/data-journey.drawio)
+```mermaid
+flowchart LR
+  RAW["raw(fornax SOT)"] --> BARS["bars"]
+  BARS --> PANEL["panel"]
+  PANEL --> EXP["run_experiment"]
+  EXP --> LED["ledger / scoreboard"]
+  EXP -->|"PASS"| PRO["promote"]
+  PRO -->|"e2e PASS"| OK["confirmed"]
+```
 
-数据从源头拉下 → 存本地缓存(下次不重拉)→ 清洗成带版本号 artifact → 喂给强制关卡 `run_experiment`,自动检验后给诚实判决并存档。
+数据从 vendor 归档进 **raw**(唯一物化段)→ 派生 **bars/panel**(schema-on-read)→ `audit_*` → `run_experiment` 给诚实判决并落 ledger。工程细节:[0 · 工程师入职](../engineer/index.md) · [2 · 数据面与流](../architecture/data-flow.md)。
 
 ## 四个"插座"(可扩展点)
 
-核心逻辑只依赖抽象接口,换实现不动上层——就像电器都用标准插头。四个 ABC:
+| 插座 | 文件 | 干什么 |
+|---|---|---|
+| `DataSource` | `data/base.py` | 拉 K 线 → bars |
+| `Factor` | `alpha/base.py` | bars → 一列(浅;新研究多用 features) |
+| `Strategy` / `PortfolioStrategy` | `strategy/base.py` | 信号 → 决策 |
+| `BaseBroker` | `broker/base.py` | 下单/查仓 |
 
-| 插座 | 文件 | 干什么 | 加什么就实现它 |
-|---|---|---|---|
-| `DataSource` | `data/base.py` | 拉 K 线 | 新数据商(Polygon/Tushare) |
-| `Strategy` / `PortfolioStrategy` | `strategy/base.py`(+`portfolio_base.py`) | 信号 → 决策 | 新交易逻辑 |
-| `BaseBroker` | `broker/base.py` | 下单/查仓 | 新交易所(IBKR/DEX) |
-| `BarStore`(Protocol) | `data/storage/base.py` | 存/读 K 线 | 新存储后端 |
-
-逐缝剖析(含契约与如何加):[四大扩展点](../engineer/index.md)。
+`BarStore` 是存储 Protocol(旁路真缝)。逐缝:[3 · 扩展缝](../architecture/seams.md)。
 
 ## Symbol:全系统身份证
 
-`Symbol(market, kind, code)` 从 `<market>.<kind>.<code>` 解析(`us.stock.AAPL` / `crypto.spot.BTC/USDT`),每层靠 `market` 前缀分流。加市场 = 加 `config/markets/<m>.yaml` + 一个前缀,策略/回测零改动。
+`Symbol(market, kind, code)` 从 `<market>.<kind>.<code>` 解析;每层靠 `market` 前缀分流。加市场 = `config/markets/<m>.yaml` + 前缀。
 
-## 数据层三件事
+## 数据面三件事
 
-1. **取数走 `load_bars`**:缓存优先,只拉缺口——同一份数据重复回测零网络。
-2. **基线已在仓库**:`market_data/` 预置美股/ETF 日线(2004→今),从 main 继承、直接读。
-3. **横截面必须用去偏差数据**:给股票排序的策略绝不能用今天的名单套历史(幸存者偏差)——用 `sp500_close_panel`(PIT 成分掩码,跌出指数自动清仓)。
+1. **SOT = fornax**;本地 `load_bars` cache-first,只补缺口。离主机默认 `RawSource` 抛 `RawUnavailableError`(禁静默回落)。
+2. **CI/离线基线**:`ensure_remote_baseline()` → `.baseline_cache/`(勿提交 bars/parquet)。
+3. **横截面必须 PIT**:禁止今日名单回填历史——`sp500_close_panel` / `ohlcv_panels`。
 
 ## 验证层与双引擎
 
-任何回测都穿过 `run_experiment`(研究闸门 + ledger),严谨策略再过 `NautilusEngine`(真实撮合)——两闸都过才算 confirmed(`quant.experiment.promote`);多标的组合还有整书执行闸 `book_e2e`(`BookNautilusEngine` 一次过全部持仓,含手数/涨跌停等真实约束)。动手:[跑一个实验](../guides/run-an-experiment.md);为什么:[为什么回测会撒谎](why-backtests-lie.md);引擎细节:[给工程师](../engineer/index.md)。
+`run_experiment`(研究闸) ∧ `NautilusEngine`/`book_e2e`(执行闸) → `confirmed`。动手:[跑一个实验](../guides/run-an-experiment.md);为什么:[为什么回测会撒谎](why-backtests-lie.md)。

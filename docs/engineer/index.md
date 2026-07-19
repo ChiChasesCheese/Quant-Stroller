@@ -1,84 +1,223 @@
-# 给工程师
+# 0 · 工程师入职(propshop 研究平台)
 
-框架 = 主流库上的薄胶水,一切挂在**四条 ABC 缝**上;换实现不动上层。这一轨讲怎么搭的、怎么扩展、怎么测。
+资金规模 **<$0.5M**。本仓不是 demo 脚手架:验收 = 可复现证据(闸门 + ledger + 测试契约)。
+开放工作只认 **beads(`bd`)**——不要在 markdown 勾选清单里开票。
 
-## 五层 + 一个 chokepoint
+| 先读 | 用途 |
+|---|---|
+| 根 `CLAUDE.md` | 命令 / 四 ABC / 数据硬规则 / 双闸 |
+| `CONTEXT.md` | 术语 SoT:**stack** · **raw/bars/panel** · **family** |
+| `docs/for-agents.md` | Agent 选题铁律与接票纪律 |
+| 本页 | 按模块编号的架构地图(本轮 2026-07-19 审计对齐) |
+
+深入页按域编号,见侧栏「给工程师」导航。
+
+---
+
+## 1 · 系统命题(一句话)
+
+薄胶水粘主流库(yfinance/ccxt/Nautilus/DuckDB/Prefect/FastAPI/React)于**少数稳定缝**;价值在两处:
+
+1. **ABC/Protocol 缝**——换实现不动上层。
+2. **反自欺研究面**——`run_experiment` + PIT + ledger + `promote`(research ∧ execution)。
 
 ```mermaid
-flowchart TD
-    CLI["接口层: CLI / Web 控制台(React+FastAPI) / Streamlit(legacy) / Prefect / scout"]
-    EXP["研究层: run_experiment 闸门 + ledger(chokepoint)"]
-    SIG["信号层: Strategy(单标的) / PortfolioStrategy(横截面) / Factor"]
-    BT["回测层: VectorEngine(研究闸) + NautilusEngine(执行闸)"]
-    PORT["组合/风控层: 协方差/因子风险模型/BL/风险预算 + Pod book"]
-    DATA["数据层: DataSource → BarStore → load_bars(cache-first) + audit"]
-    EXEC["执行层: BrokerRouter → Paper/Alpaca/CCXT + RiskManager"]
-    CLI --> EXP --> BT --> DATA
-    CLI --> SIG --> BT
-    SIG -. adapter .-> EXP
-    PORT --> EXP
-    CLI --> EXEC --> DATA
+flowchart LR
+  subgraph iface["接口"]
+    CLI["CLI / Web / Prefect / scout"]
+  end
+  subgraph stack["策略 stack"]
+    A["alpha"] --> O["overlay"] --> B["book"]
+  end
+  subgraph engines["双引擎"]
+    V["VectorEngine<br/>研究闸"]
+    N["NautilusEngine<br/>执行闸"]
+    BN["BookNautilusEngine<br/>整书 e2e"]
+  end
+  subgraph data["数据面"]
+    R["raw"] --> BR["bars"] --> P["panel"]
+  end
+  CLI --> stack
+  stack --> V
+  stack --> N
+  B --> BN
+  V --> data
+  N --> data
+  BN --> data
+  V -->|"PASS"| PRO["promote"]
+  N -->|"PASS"| PRO
+  PRO -->|"confirmed"| LED["ledger / scoreboard"]
 ```
 
-数据层最深最健康;研究层是所有真实工作汇聚的 chokepoint。深入:[设计哲学与 seam 地图](../architecture/index.md) · [当前架构与数据流](../architecture/data-flow.md)。
+**Confirmed** = research 闸 ∧ execution 闸。书级另有 `book_e2e_check`(向量书 vs `BookNautilusEngine` CAGR gap)。
 
-## 四大扩展缝(加一个 = 写一个子类)
+---
 
-| 缝(ABC/Protocol) | 文件 | 契约 | 加一个新的… |
+## 2 · 四条正典扩展缝(+ 常用旁路)
+
+CLAUDE/ADR 正典四 ABC:
+
+| # | 缝 | 文件 | 契约要点 |
 |---|---|---|---|
-| `DataSource` | `data/base.py` | `fetch_bars(symbol,start,end,tf) -> [ts,o,h,l,c,v]`,UTC 升序 | 数据商(Polygon/Tushare):见 `NpzMatrixSource` / `CNStockSource` 范式 |
-| `BarStore`(Protocol) | `data/storage/base.py` | `coverage / read_bars / write_bars` | 存储后端;已有 DuckDB/CSV/Parquet 三个 |
-| `Strategy` | `strategy/base.py` | `signals(bars) -> Signal(long/short entries/exits)` | 单标的择时逻辑 |
-| `PortfolioStrategy` | `strategy/portfolio_base.py` | `target_weights(close) -> 权重(行和∈[0,1]、因果)` | 横截面/多资产逻辑 |
-| `Factor` | `alpha/base.py` | 从 bars 算一列 | 单个 alpha 信号(新研究多用更深的 `alpha/features.py`) |
-| `BaseBroker` | `broker/base.py` | `submit / cancel / positions / account` | 交易场所(IBKR/DEX) |
-| `BacktestEngine` | `backtest/engine.py` | `oos_returns(...)` | 回测力学(`VectorEngine` 是默认) |
+| 2.1 | `DataSource` | `data/base.py` | `fetch_bars → [ts,ohlcv]` UTC 升序 |
+| 2.2 | `Factor` | `alpha/base.py` | bars → 一列(浅;新研究多用 `alpha/features`) |
+| 2.3 | `Strategy` | `strategy/base.py` | 单标的 entries/exits |
+| 2.4 | `BaseBroker` | `broker/base.py` | submit/cancel/positions/account |
 
-**Symbol 是万能钥匙**:`Symbol(market,kind,code)` 从 `us.stock.AAPL` / `crypto.spot.BTC/USDT` 解析,每层按 `market` 前缀分派(`BrokerRouter.for_symbol` / `default_source_for`)。加市场 = 加 `config/markets/<m>.yaml` + 一个前缀,策略/回测零改动。逐缝剖析:[扩展点](../architecture/seams.md)。
+旁路但仍是真缝(≥2 适配器或生产接线):
 
-## 模块参考
+| 缝 | 文件 | 说明 |
+|---|---|---|
+| `BarStore` Protocol | `data/storage/base.py` | DuckDB / CSV / Parquet |
+| `PortfolioStrategy` | `strategy/portfolio_base.py` | 横截面 `target_weights` |
+| `BacktestEngine` | `backtest/engine.py` | 默认 `VectorEngine` |
+| `FundamentalSource` | `data/fundamentals/base.py` | EDGAR PIT(适配器数少,底座对) |
+
+**Symbol** = 主键:`us.stock.AAPL` / `crypto.spot.BTC/USDT`。加市场 = `config/markets/<m>.yaml` + 前缀。逐缝契约:[3 · 扩展缝](../architecture/seams.md)。
+
+---
+
+## 3 · 数据面(SOT / 段 / 基线)
+
+| 规则 | 现状 |
+|---|---|
+| SOT | **fornax**(`~/workspace/zc/data_lake` US/FX/crypto; CN jqdata `~/dataset`) |
+| 段名 | **raw → bars → panel**(禁 lake/L0–L2 作段名;物理目录可仍叫 `data_lake`) |
+| 物化 | 只物化 **raw**;bars/panel schema-on-read |
+| 默认源 | yaml `data.source: raw` → `RawSource`;离主机 **`RawUnavailableError`**(禁静默 vendor 回落) |
+| 本地研究 | `load_bars` cache-first + `audit_bars`;CI/离线 `ensure_remote_baseline()` → `.baseline_cache/` |
+| 治理 | 契约/catalog/健康;`quant warehouse-report` / `quant eodhd-health`;跨源对账 `quant.data.reconcile` + monitor 交叉验证节 |
+| PIT | 横截面禁止「今日名单」回填历史(`SP500Universe` / `ohlcv_panels`) |
+
+数据流签名级说明:[2 · 数据面与流](../architecture/data-flow.md)。深度:[deep/data-pipeline](../deep/data-pipeline.md) · [data-governance](../deep/data-governance.md) · [data-warehouse](../deep/data-warehouse.md)。
+
+```mermaid
+flowchart TB
+  VEN["vendor / archiver"] --> RAW["raw/<vendor>/"]
+  RAW --> DS["DataSource / RawSource"]
+  DS --> BARS["bars [ts,ohlcv] UTC"]
+  BARS --> BS["BarStore"]
+  BARS --> PANEL["panel dates×tickers"]
+  PANEL --> EXP["run_experiment / jungle / risk"]
+  AUD["audit_bars / audit_universe"] --> BARS
+  XV["cross_source_reconcile"] -.-> RAW
+```
+
+---
+
+## 4 · 模块地图(按域编号)
+
+与 `src/quant/` 包对齐。完整边:[4 · 模块依赖图](../architecture/module-graph.md)。
+
+### 4.1 基础
 
 | 包 | 职责 | 入口 |
 |---|---|---|
-| `data/` | 取数 + 存储 + 质量 + 面板 | `load_bars` · `audit_bars` · `UniversePanel` · `cn_panel` · `NpzMatrixSource` |
-| `alpha/` | 因子 + 特征工程 + **公开因子库** | `features.py`(cs_zscore/rank/neutralize)· `operators.py`(ts_rank/decay_linear 等因果原语)· `systematic.py`(Alpha158 式 64 特征)· `library.py`(**全量 Alpha101+GTJA191 via ta_cn,FactorSpec 带来源/许可 tag**)· `cross_section.py` |
-| `strategy/` | 两族策略 + 出场管理 | `Strategy` / `PortfolioStrategy` · `strategy/exits.py`(ROI/止损/移动)· `strategy/adapter.py`(编译进研究闸) |
-| `backtest/` | 引擎 + 成本 + 指标 | `VectorEngine` · `NautilusEngine` · `costs.py` · `metrics.py` · `report.py` |
-| `experiment/` | 闸门 + 账本 + 双闸漏斗 | `run_experiment` · `gates.py` · `stats.py` · `splits.py`(CPCV)· `overfitting.py`(PBO)· `capacity.py`(容量/衰减)· `promote()` |
-| `portfolio/` | 协方差 + 构建 + 因子风险 | `covariance.py` · `construction.py` · `factor_risk.py` · `allocation.py` |
-| `risk/` | 因子风险模型 + 中性化 + 归因(Citadel F1–F5) | `factor_model.py`(BARRA 式 `r=Bf+e`)· `neutralize.py`(`construct=` 钩子)· `attribution.py`(factor-vs-specific PnL)· `optimize.py`(风险模型约束优化)· `transient.py`(新驱动检测);`quant factor-report` 在本地基线缓存无网络跑通 |
-| `macro/` | 宏观指标 + 降险 overlay | `indicators.py` · `overlay.py` |
-| `broker/` `execution/` | 券商路由 + 风控 | `BrokerRouter` · `RiskManager` · `protections.py` |
-| `core/` | Symbol / 类型 / 日历 / 市场结构 | `symbols.py` · `types.py` · `clock.py` · `market_structure.py` |
+| `core/` | Symbol / 日历 / `MarketStructure` | `market_structure.py` · `clock.py` |
+| `config*` | Settings + markets yaml | `settings()` · `market_config()` |
 
-## 双引擎(true AND true)
+### 4.2 数据
 
-两个引擎按分工拆,不是冗余:
-
-| | `VectorEngine` | `NautilusEngine` |
+| 包 | 职责 | 入口 |
 |---|---|---|
-| 问题 | edge 统计上真不真 | 扛不扛得住真实成交 |
-| 力学 | 向量化 purged/embargo OOS + 闸门 | 事件驱动、真实撮合/滑点/佣金 |
-| 独有 | purged-CV / DSR / PBO(全仓差异化) | 真实 fills/commission |
-| 日内 | `session_aware=True` 掩盖隔夜跳空 | `prob_slippage` / `commission_bps` |
+| `data/` | 源/存储/审计/面板/跨资产/资金费率/宏观/情绪 | `load_bars` · `ohlcv_panels` · `raw_*` |
+| `data.reconcile` | 系统化跨源对账(canonical × corroborators) | `reconcile_domain` / warehouse `--cross-validation` |
+| `vault` | 研究工件库 | parquet + meta |
 
-`quant.experiment.promote()` 把漏斗写成代码:research 通过者才付费过 e2e,`confirmed = research AND execution`。选引擎:`engine_for("research"|"e2e")`。设计:[引擎收敛(当前架构与数据流)](../architecture/data-flow.md)。
+### 4.3 信号 stack
 
-## Pod book(Citadel 式中央风控)
+| 包 | 职责 | 入口 |
+|---|---|---|
+| `alpha/` | 特征/算子/公开库/jungle DSL | `features` · `operators` · `library` |
+| `strategy/` | Strategy / PortfolioStrategy / exits / adapter | `strategy_signal_fn` |
+| `macro/` | 宏观指标 + 降险 overlay | `MacroVolTarget` |
+| `model/` | 弱信号集成 | `ic_weight` / ensemble |
+| `sentiment/` · `sit/` · `factortiming/` | 情绪轴 / 签名 Transformer / 因子择时 | 各包 `__init__` |
 
-`portfolio/allocation.py` + `experiment/book.py`:把 N 条独立 sleeve 拼成一本书——中央两层风控(每 pod 回撤止损 + relock 换 pod)、按夏普分配、去相关、每 pod/全书封顶,再让**整本书**过同一套统计闸门,上线后 `reconcile` 盯 alpha 衰减。工程细节 + 设计图 + API/类定义:[Pod book](../architecture/citadel-pod-book.md) · [研究纪律 + 资金分配](../architecture/citadel-research-and-sizing.md) · [框架蓝图 PRD](../architecture/citadel-framework-prd.md)。
+### 4.4 验证
 
-## 测试架构
+| 包 | 职责 | 入口 |
+|---|---|---|
+| `backtest/` | Vector / Nautilus / BookNautilus · 成本 · 指标 | `engine_for` |
+| `experiment/` | 闸门 · ledger · promote · book · **DecayMonitor** | `run_experiment` · `promote` · `DefaultDecayMonitor` |
+| `risk/` | F1–F5 因子风险 | `quant factor-report` |
+| `papertrack/` | 前推纸面轨迹 | `run_track` / `BookSpec` |
 
-测**缝的契约**一次(参数化一致性),不给每个实现写 bespoke:
+### 4.5 组合 / 执行
 
-- `tests/strategy/test_portfolio_strategy_contract.py` —— 每个 `PortfolioStrategy` 过 `target_weights()`:对齐 / long-only / 有限 / 杠杆有界 / **因果(截断不变性抓前瞻)**
-- `tests/strategy/test_strategy_contract.py` —— 每个 `Strategy` 过 `signals()`:布尔 / 对齐 / 因果
-- `tests/broker/test_broker_adapters.py` —— CCXT/Alpaca 的 Order↔vendor 翻译(mock,不碰网络)
-- `tests/experiment/test_promotion.py` —— 双闸漏斗;e2e 测试按 `[nautilus]` 装否 skip
+| 包 | 职责 | 入口 |
+|---|---|---|
+| `portfolio/` | 协方差/构造/BL/pod allocate | `allocate` · `gate_book` |
+| `broker/` · `execution/` | 路由 + `LiveEngine.tick` + 前置风控 | `BrokerRouter` · `RiskManager` |
 
-覆盖 91%、1000+ 测试、mypy 严格、ruff 兼格式化器。加新策略/券商进 parametrize 列表即自动被覆盖,任一策略的前瞻 bug 当场挂测试。
+### 4.6 壳与旁路
 
-## 对照 & 高级
+| 包 | 职责 |
+|---|---|
+| `web/` · `app/` | React+FastAPI 研究台(主);Streamlit legacy |
+| `scout/` · `review/` | 洞见漏斗 → `bd create`;Cloud Review 闭环 |
+| `scheduler/` | daily patrol:health + reconcile + decay |
+| `docsgov/` | 文档引用/ideas/freshness CI 闸 |
+| `cli.py` | `quant …` 统一入口 |
 
-[和主流框架的差异](../architecture/vs-mainstream.md) · [风险层(因子风险模型/中性化/归因)](../architecture/risk-layer.md) · [借鉴 freqtrade 的回测设计](../architecture/borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](../architecture/freqtrade-full-comparison.md) · [优化/高级架构](../architecture/advanced.md) · [Web 研究台 B/C 选型标杆](web-console-benchmarks.md) · [TODO 接续清单](../architecture/citadel-framework-todo.md)
+---
+
+## 5 · 双引擎与晋级漏斗
+
+| | VectorEngine | NautilusEngine | BookNautilusEngine |
+|---|---|---|---|
+| 问题 | edge 统计真否 | 单标的执行真否 | 整书约束下真否 |
+| 入口 | `engine_for("research")` | `engine_for("e2e")` | `book_e2e` |
+| 独有 | purged-CV / DSR / PBO | fills / commission | lot / 涨跌停 / 共享保证金 |
+
+`promote(..., require_honesty=False)`:可选诚实前置闸已接线(默认关,字节兼容)。衰减侧车:`DecayMonitor` + `TrackingSink` + daily decay patrol(2026-07-18)。
+
+---
+
+## 6 · Pod book / 风险层
+
+- **Pod book**:中央两层风控(pod 回撤止损 + relock)+ 按夏普分配 + 去相关 + 封顶 → `gate_book`。[6 · Pod book](../architecture/citadel-pod-book.md) · [7 · 研究纪律+sizing](../architecture/citadel-research-and-sizing.md)
+- **F1–F5**:暴露 / 中性化 / 归因 / 瞬态 / 约束优化(POCS)。[5 · 风险层](../architecture/risk-layer.md)
+- **蓝图叙事**(已交付段为准,开放项进 beads):[8 · 框架蓝图 PRD](../architecture/citadel-framework-prd.md)
+
+容量(F4)只报上界,不作杀闸。成本/`cost_profile`/A 股手数**不因小资金放宽**。
+
+---
+
+## 7 · 测试即契约
+
+测缝一次(parametrize),不给每个实现写 bespoke:
+
+- `tests/strategy/test_*_contract.py` —— 因果截断不变性抓前瞻
+- `tests/broker/test_broker_adapters.py` —— mock,零网络
+- `tests/experiment/test_promotion.py` —— 双闸;`[nautilus]` 缺则 skip
+- `tests/data/test_layer_discipline.py` —— raw 路径只许 data 碰
+
+工具链:`uv run`(禁裸 pip)。收工:`pytest`(scoped) + `ruff` + `mypy src`。改 adapter 先读其测试。
+
+---
+
+## 8 · 接票与并行
+
+```text
+git fetch → gh pr list → bd ready --json → bd update <id> --claim
+→ 一票一 worktree 一 PR → CI 绿 → squash merge 自己的 PR
+→ bd close + bd dolt push + 刷新 research/backlog/tickets.jsonl
+```
+
+WIP ≤ 3–5;文件域不交才并行。编排拓扑 = supervisor–worker。开放票看板见文档站「票据看板」钩子页;`bd ready` 是 SoT。
+
+本轮从退役 TODO 页迁出的工程票:`qs-tnc` · `qs-l5z` · `qs-2al` · `qs-2xm` · `qs-s9g` · `qs-lcp`;衰减闭环验收已并入 `qs-av1`。
+
+---
+
+## 9 · 对照与选型(非入职主路径)
+
+| # | 页 | 何时读 |
+|---|---|---|
+| 9 | [vs 主流](../architecture/vs-mainstream.md) | 对外解释「为何不像 freqtrade」 |
+| 10–11 | [freqtrade 借鉴](../architecture/borrowing-from-freqtrade.md) / [全对照](../architecture/freqtrade-full-comparison.md) | 移植策略或补执行缺口 |
+| 12 | [高级架构](../architecture/advanced.md) | 加深缝 / 删假想缝 |
+| 13 | [Web B/C 标杆](web-console-benchmarks.md) | 研究台存储/可视化选型 |
+
+ADR(术语/平台硬决策)在侧栏「架构决策记录」。

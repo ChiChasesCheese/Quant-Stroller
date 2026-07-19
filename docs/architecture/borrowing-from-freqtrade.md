@@ -1,4 +1,4 @@
-# 借鉴 freqtrade 的回测设计
+# 10 · 借鉴 freqtrade 的回测设计
 
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >

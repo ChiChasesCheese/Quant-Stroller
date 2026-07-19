@@ -1,4 +1,4 @@
-# freqtrade 全架构对照(逐子系统)
+# 11 · freqtrade 全架构对照
 
 > 这页把 **freqtrade 的整个架构**(不只回测)一个子系统一个子系统地摊开,和我们逐一对照,每条都给**功能优化建议**。它是 [借鉴 freqtrade 的回测设计](borrowing-from-freqtrade.md) 的"广度补全":那页深挖**一个**点(逐笔交易清单),这页覆盖 freqtrade 的**全部主子系统**(实盘环 / 策略接口 / 动态加载 / 交易所 / pairlist / protections / hyperopt / FreqAI / Edge / 持久化 / 钱包 / RPC / DataProvider / 绘图)。
 >

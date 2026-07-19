@@ -1,4 +1,4 @@
-# 架构:Citadel 风险层(F1–F5)如何接进现有的缝
+# 5 · 风险层 F1–F5
 
 > 这页讲一件事:按 [Citadel 方法论 PRD](../reference/factor-risk-model.md) 加的**因子风险 / 集成 / 归因 / 容量 / 瞬态因子**这一整层(F1–F5),是**怎么接进已有架构而几乎不动上层**的。用和 [seam 地图](index.md) 同一套词汇(模块 / 深 / 缝 / 删除测试)审它。配套:[设计哲学与 seam 地图](index.md) · [当前架构与数据流](data-flow.md) · [优化/高级架构](advanced.md)。
 >

@@ -88,8 +88,10 @@
 | `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ 可选**诚实前置闸**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e) | `promote` / `Candidate` / `confirmed` |
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
-| `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率)—— alpha 衰减监控 | `reconcile` / `ReconcileResult` |
-| `papertrack` | **前推纸面轨迹**:promoted book 过真实 LiveEngine 执行环,幂等重放 + 对账 + 三件套落盘。含 US `us_diversified`/`overnight_etf` 与 **CN 市场中性 guidance-PEAD `cn_pead_neutral`**(读拼接 seam,fornax 周度延伸 `research/cn_papertrack_extend.py`) | `run_track` / `BookSpec` / `cn_pead_neutral_book` / `pead_neutral_weights` |
+| `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
+| `experiment.decay_monitor` | **衰减侧车**(2026-07-18):把 live-vs-paper / tracking 证据收成 `DecayMonitor` + `TrackingSink`;daily patrol + 研究台 DecayReport | `DefaultDecayMonitor` / `evaluate` |
+| `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
+| `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral` | `run_track` / `BookSpec` / `cn_pead_neutral_book` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
 

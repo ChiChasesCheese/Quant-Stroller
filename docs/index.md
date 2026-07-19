@@ -23,9 +23,9 @@
 | 维度 | 现状 |
 |---|---|
 | **市场** | `us.stock`(Yahoo/yfinance)· `crypto.spot`(ccxt,默认 okx)· `cn.stock`(fornax jqdata,5511 只后复权 + PIT)· `fx.spot` / 全球股票 / 商品(fornax `.npz` + `NpzMatrixSource`) |
-| **数据** | `load_bars` cache-first(只补缺口)· `BarStore` 三后端(DuckDB/CSV/Parquet)· `audit_bars` 质量闸 · PIT 基本面 · 宏观层(收益率/VIX/DXY/信用) |
-| **研究引擎** | `VectorEngine` —— 向量化 purged/embargo,统计闸门的家(`session_aware=True` 跑日内) |
-| **执行引擎** | `NautilusEngine` —— 事件驱动、真实撮合/滑点/佣金(`[nautilus]` extra) |
+| **数据** | fornax SOT · raw→bars→panel · `load_bars` cache-first · `audit_*` · 跨源对账 · warehouse 状态页 · PIT 基本面/宏观/情绪 |
+| **研究引擎** | `VectorEngine` —— purged/embargo + 统计闸(`session_aware=True` 日内) |
+| **执行引擎** | `NautilusEngine` / `BookNautilusEngine` —— 事件驱动撮合(`[nautilus]` extra) |
 | **统计闸门** | 前瞻(截断不变性)· 数据质量 · Deflated Sharpe(多重检验 haircut)· PBO · CPCV · Minimum Track Record Length · 拥挤度 |
 | **组合/风控** | 因子风险模型 + 归因 · Black-Litterman · 风险预算 · 最小方差/最大分散 · Pod book(中央两层回撤止损 + 按夏普分配 + 去相关 + 封顶) |
 | **市场结构** | `MarketStructure`:T+1 / 涨跌停 / 无做空(A 股),因果施加;`trade_mode` 闸拦下不可交易的方向 |

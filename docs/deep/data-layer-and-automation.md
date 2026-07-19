@@ -180,9 +180,9 @@ bars 数据已退役(`quant.data.provision` 之前曾有 `QUANT_DATA_MODE=commit
 默认且唯一的模式就是 remote 供给;`QUANT_LAKE_ROOT` 也被 `QUANT_RAW_ROOT` 替代,fornax raw
 store `~/workspace/zc/data_lake` 是唯一事实来源)。
 
-仍在路上的(见 `research/BACKLOG.md`):逐行权价 IV 历史(真 US VRP 收割)、分析师预期(真 SUE)、
-intraday 深度累积到可过 DSR、混合市场 book(per-symbol 约束解析 + 多币种账户,见
-`research/backlog/experiment.md`)。
+仍在路上的(开放状态只认 `bd ready`;`research/BACKLOG.md` / backlog md 仅叙事档案):逐行权价 IV
+历史(真 US VRP)、分析师预期(真 SUE)、intraday 深度累积到可过 DSR、混合市场 book
+(per-symbol 约束 + 多币种账户,见 `qs-vfx`)。
 
 ---
 

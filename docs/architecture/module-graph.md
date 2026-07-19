@@ -1,11 +1,9 @@
-# 模块依赖图(drill-down 索引)
+# 4 · 模块依赖图
 
-!!! note "手工维护(2026-07-08)"
-    下图的边由 `grep "^from quant\." src/quant/<mod>` 从真实 import 一次性导出、归并到模块级,
-    **手工维护**——改了跨模块 import 请顺手更新本页。数据 tier 的硬规则(raw 路径只许 data 模块碰)
-    不靠这张图,由 `tests/data/test_layer_discipline.py` 在 CI 强制。术语:软件架构分层叫 **tier**,
-    数据分段用名词 **raw/bars/panel**(见 [ADR-0001](../adr/0001-strategy-stack-not-layer.md)、
-    [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md))。
+!!! note "手工维护(2026-07-19 审计刷新)"
+    边由真实 import 归并到模块级,**手工维护**(自动化图见 beads `qs-80r`)。raw 路径纪律由
+    `tests/data/test_layer_discipline.py` CI 强制。术语:软件分层叫 **tier**;数据段用
+    **raw/bars/panel**(ADR-0001/0002)。开放 import 契约 epic:`qs-9i7` / `qs-gkh`。
 
 ## 依赖图
 
@@ -33,6 +31,7 @@ flowchart TB
         experiment
         risk
         model
+        papertrack
     end
     subgraph book["组合/执行 tier"]
         portfolio
@@ -42,6 +41,9 @@ flowchart TB
     subgraph shell["呈现 tier(薄壳)"]
         reports
         web
+        scout
+        review
+        scheduler
     end
 
     core --> config
@@ -61,6 +63,8 @@ flowchart TB
     experiment --> strategy
     experiment --> core
     experiment --> config
+    papertrack --> execution
+    papertrack --> experiment
     risk --> alpha
     risk --> core
     risk --> data
@@ -73,10 +77,13 @@ flowchart TB
     reports --> model
     reports --> risk
     web --> reports
+    scout --> experiment
+    scheduler --> experiment
+    scheduler --> data
+    review --> web
 ```
 
-外围模块(`scheduler` / `scout` / `sentiment` / `app` / `cli` / `notify`)是入口或旁路服务,
-不承载核心依赖流,未入图。
+旁路未全展开:`sentiment` / `sit` / `factortiming` / `docsgov` / `app` / `cli` / `notify`——入口或专项轴,不承载核心环。
 
 ## 模块 → 职责 → 源码
 
@@ -90,13 +97,17 @@ flowchart TB
 | `strategy` | Strategy ABC(引擎无关信号)+ 出场管理 ExitPolicy | [src/quant/strategy](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/strategy) | [四大扩展点](seams.md) |
 | `macro` | 宏观派生指标(term spread/VRP)+ regime overlay | [src/quant/macro](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/macro) | [宏观与 sizing](../concepts/macro-regime-and-sizing.md) |
 | `backtest` | VectorEngine(研究闸)+ NautilusEngine(执行闸)+ 成本模型 | [src/quant/backtest](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/backtest) | [回测引擎](vs-mainstream.md) |
-| `experiment` | run_experiment 门禁(purged-CV/DSR/PBO)+ ledger + promote | [src/quant/experiment](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) | [实验框架 API](../reference/experiment-framework.md) |
-| `risk` | 因子风险模型 F1-F5(拟合/中性化/归因/瞬态) | [src/quant/risk](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) | [风险层接缝](risk-layer.md) |
-| `model` | 弱信号集成(blend_weights/ensemble) | [src/quant/model](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/model) | [信号集成 API](../reference/signal-ensembling.md) |
-| `portfolio` | 权重分配(ERC/vol-target)+ 手数 sizing | [src/quant/portfolio](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) | [Pod book](citadel-pod-book.md) |
-| `execution` | LiveEngine 执行环(信号→订单) | [src/quant/execution](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/execution) | — |
-| `broker` | BaseBroker ABC + Paper/Alpaca/CCXT + BrokerRouter + RiskManager | [src/quant/broker](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/broker) | [四大扩展点](seams.md) |
-| `reports` | UI 无关报表模块(factor_lab/ensemble_lab,Streamlit/CLI/web 共用) | [src/quant/reports.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/reports.py) | [API reference](../reference/api.md) |
-| `web` | FastAPI 后端 + React 外壳的服务面(子项目 A) | [src/quant/web](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/web) | [B/C 选型标杆](../engineer/web-console-benchmarks.md) |
+| `experiment` | run_experiment + ledger + promote + DecayMonitor | [src/quant/experiment](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) | [实验框架 API](../reference/experiment-framework.md) |
+| `papertrack` | 前推纸面轨迹(BookSpec / run_track) | [src/quant/papertrack](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/papertrack) | — |
+| `risk` | 因子风险模型 F1-F5 | [src/quant/risk](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) | [5 · 风险层](risk-layer.md) |
+| `model` | 弱信号集成 | [src/quant/model](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/model) | [信号集成 API](../reference/signal-ensembling.md) |
+| `portfolio` | 协方差/构造/pod allocate | [src/quant/portfolio](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) | [6 · Pod book](citadel-pod-book.md) |
+| `execution` | LiveEngine.tick | [src/quant/execution](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/execution) | — |
+| `broker` | BaseBroker + Router + RiskManager | [src/quant/broker](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/broker) | [3 · 扩展缝](seams.md) |
+| `reports` | UI 无关报表 | [src/quant/reports.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/reports.py) | [API reference](../reference/api.md) |
+| `web` | FastAPI + React 研究台 | [src/quant/web](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/web) | [13 · Web 标杆](../engineer/web-console-benchmarks.md) |
+| `scout` | 洞见采集 → triage → bd | [src/quant/scout](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scout) | [Scout 管线](../concepts/video-scout-pipeline.md) |
+| `scheduler` | daily health/reconcile/decay patrol | [src/quant/scheduler](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scheduler) | — |
+| `review` | Cloud Review 闭环 | [src/quant/review](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/review) | [Cloud Review](../guides/cloud-review-loop.md) |
 
 在线 drill-down:[DeepWiki(LLM 生成的交互式 wiki)](https://deepwiki.com/ChiChasesCheese/Quant-Stroller)。
