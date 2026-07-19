@@ -50,14 +50,45 @@ def _yahoo_adjusted(code: str) -> pd.DataFrame:
     )
 
 
+def _fmp_adjusted(code: str) -> pd.DataFrame:
+    """FMP dividend-adjusted close (stable API; v3 legacy is 403 since 2025-08-31).
+
+    Key from the OpenBB platform settings. Some symbols are 402 (not in this subscription
+    tier) — those just drop out of the comparison for that name."""
+    import json as _json
+    import urllib.request
+    from pathlib import Path as _Path
+
+    cfg = _json.loads((_Path.home() / ".openbb_platform/user_settings.json").read_text())
+    key = cfg.get("credentials", {}).get("fmp_api_key", "")
+    url = (
+        "https://financialmodelingprep.com/stable/historical-price-eod/dividend-adjusted"
+        f"?symbol={code}&from=2005-01-01&to=2026-07-01&apikey={key}"
+    )
+    with urllib.request.urlopen(url, timeout=60) as r:
+        rows = _json.loads(r.read())
+    if not isinstance(rows, list) or not rows:
+        return pd.DataFrame(columns=["ts", "close"])
+    return pd.DataFrame(
+        {
+            "ts": pd.to_datetime([r["date"] for r in rows], utc=True),
+            "close": [float(r["adjClose"]) for r in rows],
+        }
+    ).sort_values("ts")
+
+
 def main() -> None:
     report = reconcile_domain(
         "us_eod",
         SourceRef("eodhd", _eodhd_adjusted),
-        [SourceRef("yahoo", _yahoo_adjusted)],
+        [SourceRef("yahoo", _yahoo_adjusted), SourceRef("fmp", _fmp_adjusted)],
         SAMPLE,
     )
     print(report.format())
+    import json as _json
+    from pathlib import Path as _Path
+
+    _Path("/tmp/xval_us_eod.json").write_text(_json.dumps([report.to_dict()], ensure_ascii=False))
     suspects = (
         f" | canonical suspects: {report.canonical_suspects}" if report.canonical_suspects else ""
     )
