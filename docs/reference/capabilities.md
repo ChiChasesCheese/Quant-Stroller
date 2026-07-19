@@ -16,7 +16,7 @@
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
-| `data.liquidity` | 可交易性筛选(滚动 ADV 因果 mask)+ **Amihud 非流动性**(\|return\|/成交额,每名,容量/冲击度量) | `dollar_volume` / `liquidity_mask` / `amihud_illiquidity` |
+| `data.liquidity` | 可交易性筛选(滚动 ADV 因果 mask)+ **Amihud 非流动性**(\|return\|/成交额,每名,容量/冲击度量)+ **Roll (1984) 有效价差**(价格变动负序列协方差,滚动 trailing 无前视;协方差非负时按约定为 0) | `dollar_volume` / `liquidity_mask` / `amihud_illiquidity` / `roll_spread` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
 | `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) |
 | `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |

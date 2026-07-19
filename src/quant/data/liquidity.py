@@ -32,6 +32,24 @@ def amihud_illiquidity(
     return daily.mean(axis=0, skipna=True) * scale
 
 
+def roll_spread(prices: pd.Series, *, window: int) -> pd.Series:
+    """Roll (1984) effective spread: ``S = 2 * sqrt(-Cov(dp_t, dp_{t-1}))``, per date.
+
+    Bid-ask bounce makes trade-price changes negatively serially correlated: under Roll's
+    model ``Cov(dp_t, dp_{t-1}) = -S^2/4``, so the serial covariance of price changes
+    recovers the effective spread without quote data — the second spread estimator next to
+    Corwin-Schultz (:mod:`quant.backtest.costs`), and a per-date companion to
+    :func:`amihud_illiquidity`. Where the rolling serial covariance is non-negative (e.g.
+    trending prices), the model is uninformative and the estimate is 0.0 by convention.
+
+    Trailing/causal: the value at date t covariates the last ``window`` price-change pairs
+    ending at t — only data <= t, no lookahead. Indexed like ``prices``; NaN until the
+    window fills (diff + lag consume two observations before the first pair exists)."""
+    dp = prices.diff()
+    cov = dp.rolling(window).cov(dp.shift(1))
+    return 2.0 * ((-cov).clip(lower=0.0) ** 0.5)
+
+
 def liquidity_mask(
     close: pd.DataFrame, volume: pd.DataFrame, *, min_dollar_volume: float, window: int = 21
 ) -> pd.DataFrame:
