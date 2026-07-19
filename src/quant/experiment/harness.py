@@ -24,6 +24,7 @@ from quant.experiment.gates import (
     crowding_warn,
     data_quality_gate,
     deflated_sharpe_gate,
+    overlay_net_gain_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
@@ -131,6 +132,8 @@ def run_experiment(
     use_ledger_trials: bool = True,
     stack: str | None = None,
     risk_report: bool = False,
+    benchmark: SignalFn | pd.Series | None = None,
+    min_delta_sharpe: float = 0.0,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -222,10 +225,36 @@ def run_experiment(
             ledger_root, family, exclude_exp_id=exp_id
         )
         effective_trials = int(n_trials) + prior_trials
-    dsr = deflated_sharpe_gate(
-        oos, effective_trials, periods_per_year=periods_per_year, trials_sr_std=realized_sr_std
-    )
-    gates.append(dsr)
+
+    # Overlay + explicit naked benchmark → net-gain gate (ΔSharpe / recorded ΔMaxDD).
+    # Otherwise keep the historical DSR-vs-zero path byte-identical (qs-oqi AC).
+    use_overlay_bench = stack == "overlay" and benchmark is not None
+    dsr: GateResult | None = None
+    net_gain: GateResult | None = None
+    if use_overlay_bench:
+        assert benchmark is not None  # narrowed by use_overlay_bench
+        if callable(benchmark):
+            bench_oos, _, _ = engine.oos_returns(
+                benchmark, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+            )
+        else:
+            bench_series: pd.Series = benchmark
+            bench_oos = bench_series.reindex(oos.index)
+        net_gain = overlay_net_gain_gate(
+            oos,
+            bench_oos,
+            min_delta_sharpe=min_delta_sharpe,
+            periods_per_year=periods_per_year,
+        )
+        gates.append(net_gain)
+    else:
+        dsr = deflated_sharpe_gate(
+            oos,
+            effective_trials,
+            periods_per_year=periods_per_year,
+            trials_sr_std=realized_sr_std,
+        )
+        gates.append(dsr)
     gates.append(crowding_warn(family, root=ledger_root))
 
     blocked = any(g.severity is Severity.FAIL for g in gates)
@@ -262,7 +291,18 @@ def run_experiment(
         # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
         # 预算,绝不能被当成全量计费读取。
         "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
-        "dsr_prob": float(dsr.detail.get("prob", float("nan"))),
+        "dsr_prob": float(dsr.detail.get("prob", float("nan")))
+        if dsr is not None
+        else float("nan"),
+        **(
+            {
+                "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
+                "benchmark_sharpe": float(net_gain.detail.get("benchmark_sharpe", float("nan"))),
+                "delta_max_dd": float(net_gain.detail.get("delta_max_dd", float("nan"))),
+            }
+            if net_gain is not None
+            else {}
+        ),
         **{f"gate_{g.name}": g.severity.value for g in gates},
         **risk_ledger,
         # freqtrade-comparison A7: trade_summary was already computed (line above) and
