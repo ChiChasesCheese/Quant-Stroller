@@ -24,3 +24,5 @@
 2026-07-19b: 用户要求发布——修复数据仓库可达性(全 ❌ bug):多根库存扫描器 scripts/warehouse_inventory.py 把每个契约解析到真实根(cn→dataset/cn_stock 等)重扫,materialized 4→28/40,重生成状态页
 
 2026-07-19c: 用户要求发布——数据仓库可达性再修:northbound/form4/macro 根映射补齐(materialized 28→31/40),重生成状态页
+
+2026-07-19d: 用户要求发布——数据仓库交叉验证域接入:macro EODHD vs FRED level 对账(corr 0.9998+ 强一致)接进状态页第5节(qs-m74.3)
