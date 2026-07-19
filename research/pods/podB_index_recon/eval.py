@@ -287,8 +287,7 @@ def main(smoke: bool) -> None:
     # (e.g. '000001.XSHE'), so present them under the canonical 'cn.stock.<code>' scheme
     # (Symbol.parse splits on '.' maxsplit=2, so the .XSHE/.XSHG suffix stays in code).
     sample = {
-        (k if k.startswith("cn.stock.") else f"cn.stock.{k}"): v
-        for k, v in list(bars.items())[:40]
+        (k if k.startswith("cn.stock.") else f"cn.stock.{k}"): v for k, v in list(bars.items())[:40]
     }
     reports, uni_checks = audit_universe(sample)
     audit_receipt = {
