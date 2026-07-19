@@ -1,0 +1,30 @@
+# FRED series fetched via OpenBB economy/FRED providers — second source for macro catalog.
+# Production PIT vintages remain ALFRED direct (macro.vintage). This axis is reconcile/extend.
+
+id: openbb.macro_fred
+source: openbb
+stage: raw
+path: openbb/fred/macro/{series_id}.parquet
+grain: series_id x date
+schema:
+  series_id: object
+  date: datetime
+  value: float
+coverage:
+  start: '1919-01-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: null  # enable SLA after openbb_archive promotes this axis
+adjustment: none
+timezone: UTC
+pit: false
+legality:
+  min_rows: 12
+provenance: >
+  OpenBB FRED provider (credential fred_api_key). Maps into MacroSource MACRO_COLS
+  with catalog series_id. Does not replace alfred vintage files for revised aggregates.
+owner: macro-data
+notes: >
+  MISUSE: backtesting revised macro (UNRATE/GDP) on latest FRED values as if PIT —
+  use macro.vintage / ALFRED for that. Prefer this axis to extend catalog coverage
+  and to reconcile against existing macro store after credential setup.

@@ -192,22 +192,6 @@ class InsightsResponse(BaseModel):
     days: list[str]
 
 
-class InsightTicketRequest(BaseModel):
-    """Stable identity for one insight row; the server reads the item JSON before filing."""
-
-    date: str
-    origin: str
-    title: str
-    source: str
-
-
-class InsightTicketResponse(BaseModel):
-    """Result of filing/attaching a bd ticket for a curated insight."""
-
-    insight_id: str
-    ticket_id: str
-
-
 class CatalogCounts(BaseModel):
     """Headline counts for the factor catalog; ``tested + untested == total``."""
 

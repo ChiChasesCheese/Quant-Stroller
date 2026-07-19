@@ -548,6 +548,10 @@
    {
     "path": "docs/ideas/sit-signature-transformer.md",
     "last_reviewed": "2026-07-17"
+   },
+   {
+    "path": "docs/deep/openbb-integration.md",
+    "last_reviewed": "2026-07-18"
    }
   ]
  },
@@ -739,6 +743,10 @@
    },
    "docs/deep/data-pipeline.md": {
     "owner": "research",
+    "type": "deep"
+   },
+   "docs/deep/openbb-integration.md": {
+    "owner": "data",
     "type": "deep"
    },
    "docs/deep/factor-catalog.md": {

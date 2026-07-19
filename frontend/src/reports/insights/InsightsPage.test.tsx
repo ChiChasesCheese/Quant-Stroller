@@ -137,26 +137,15 @@ test("shows methodology cards and the latest day grouped by tier", async () => {
   expect(screen.queryByText("lob-simulator")).not.toBeInTheDocument();
 });
 
-test("curated next_action card can file a ticket", async () => {
+test("curated next_action is read-only — no web ticket button, routes to agent/CLI", async () => {
   mockInsights();
-  const fileTicket = vi.spyOn(client, "fileInsightTicket").mockResolvedValue({
-    insight_id: "abc123",
-    ticket_id: "qs-frb",
-  });
   renderPage();
 
   await waitFor(() => expect(screen.getByText("拉一月 All-In-One earnings")).toBeInTheDocument());
   expect(screen.getByText("下一步")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "建票" }));
-
-  await waitFor(() =>
-    expect(fileTicket).toHaveBeenCalledWith({
-      date: "2026-07-08",
-      origin: "curated",
-      title: "EODHD 升档拉 earnings",
-      source: "session:x",
-    }),
-  );
+  // 建票只走 agent / CLI:面板不再提供建票按钮,只给出漏斗指引
+  expect(screen.queryByRole("button", { name: "建票" })).not.toBeInTheDocument();
+  expect(screen.getByText(/建票走 agent \/ CLI/)).toBeInTheDocument();
 });
 
 test("switching day shows that day's insights", async () => {

@@ -6005,7 +6005,7 @@ requires-dist = [
     { name = "youtube-transcript-api", marker = "extra == 'video'", specifier = ">=1.2" },
     { name = "yt-dlp", marker = "extra == 'video'", specifier = ">=2026.6.9" },
 ]
-provides-extras = ["backtest", "ml", "qlib", "llm", "ta", "alphas", "nautilus", "video", "app", "dev", "docs", "cloud", "web"]
+provides-extras = ["backtest", "ml", "qlib", "llm", "ta", "alphas", "nautilus", "video", "app", "dev", "docs", "cloud", "web", "openbb"]
 
 [[package]]
 name = "quantstats"

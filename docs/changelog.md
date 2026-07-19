@@ -14,6 +14,35 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
+
+#304 审计里两项留给人拍板的项,现按决策落地。
+
+**修复**
+
+- **paper 退出信号只平多、不裸空(#278)**:`daily.place_paper_orders` 的 `action == -1` 来自
+  `long_exits`(`SmaCrossover` 无做空腿),现只减持已有多头(卖出上限 = 持仓量),空仓则跳过——
+  不再在空账户上凭空开 $10k 裸空头。Grok 把错行为写死的测试改为断言"空仓 no-op / 平多归零不留空头"。
+
+**变更**
+
+- **web 洞见建票下线,建票只走 agent/CLI(#296)**:移除 `POST /api/reports/insights/ticket`
+  端点、`InsightTicketRequest`/`Response` schema 与前端「建票」按钮/mutation——建票的唯一入口回到
+  ADR-0005 triage 漏斗(`triage._file_bd_ticket`,带 external-ref + write-once verdict)。web 洞见页
+  改为只读:展示 curated `next_action` 与 agent/CLI 已建的 `ticket_id`。重生成 OpenAPI TS 契约。
+
+## 2026-07-18 · OpenBB × data warehouse 集成(设计+实现骨架)([#330](https://github.com/ChiChasesCheese/Quant-Stroller/pull/330))
+
+**新增**
+
+- 设计 spec:`docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`
+  (Hybrid facade:MCP 侦察 + 可选 `[openbb]` extra + `raw/openbb/<provider>/` 晋升物化;
+  存量 EODHD/jqdata/ccxt/EDGAR 不迁移)。
+- 中文深度页:`docs/deep/openbb-integration.md`(模态×市场、接口、pipeline、API key URL)。
+- 数据契约骨架:`openbb.facade` / `openbb.equity_hist` / `openbb.macro_fred`。
+- `quant.data.openbb`:`OpenBBSource` / macro·fundamental 桥 / archive / `quant openbb probe`;
+  beads epic `qs-p45`。
+
 ## 2026-07-18 · docs: research 报告全量进站 + 研究台中栏可见
 
 **变更**
@@ -178,7 +207,6 @@ advisory),本页只记**能力与基础设施**的演进。
 - **Scout 落账去 md 兜底**:`file_ticket` / triage accept 在 bd 缺席时抛
   `BeadsUnavailableError`(HTTP 503);补迁 4 张遗留 scout 票
   (`qs-i2c` / `qs-9hf` / `qs-bc9` / `qs-qst`)。
-
 ## 2026-07-18 · Grok PR 批次审计修复([#304](https://github.com/ChiChasesCheese/Quant-Stroller/pull/304))
 
 对 #265–#301 弱模型批次做系统审计后修掉可落地的缺陷(机器闸全绿但静态审计抓到的问题)。

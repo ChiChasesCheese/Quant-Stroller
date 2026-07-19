@@ -291,11 +291,25 @@ def test_place_paper_orders_skips_flat_action() -> None:
     assert acct.positions == []
 
 
-def test_place_paper_orders_submits_a_sell() -> None:
+def test_exit_signal_on_flat_book_does_not_open_a_short() -> None:
+    # action == -1 is a long-EXIT (generate_signals reads long_exits; SmaCrossover has no
+    # short leg). On a flat book it must be a no-op, never a naked $10k short.
     broker = PaperBroker(initial_cash=100_000.0)
     with _patch_store(_bars(last_close=100.0)):
         place_paper_orders.fn({"us.stock.AAPL": -1}, broker, notional=10_000.0)
     acct = broker.account()
-    assert acct.cash > 100_000.0  # sell credits cash (paper short)
-    assert len(acct.positions) == 1
-    assert acct.positions[0].qty < 0
+    assert acct.cash == 100_000.0  # no order placed
+    assert acct.positions == []  # never opened a short
+
+
+def test_exit_signal_closes_an_existing_long() -> None:
+    broker = PaperBroker(initial_cash=100_000.0)
+    with _patch_store(_bars(last_close=100.0)):
+        place_paper_orders.fn({"us.stock.AAPL": 1}, broker, notional=10_000.0)  # open long
+        assert broker.account().positions[0].qty > 0
+        place_paper_orders.fn({"us.stock.AAPL": -1}, broker, notional=10_000.0)  # exit long
+    acct = broker.account()
+    assert acct.positions == []  # long fully closed, no residual short
+    # round-trip returns cash minus transaction cost — crucially BELOW the start, never
+    # above it (a naked short, the old bug, credited cash to > 100k).
+    assert 99_000.0 < acct.cash < 100_000.0
