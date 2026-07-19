@@ -2,10 +2,10 @@
 
 > 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。重跑即刷新。
 
-- 生成时间(UTC):`2026-07-19T04:27:40+00:00` · as-of `2026-07-19`
-- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T04:27:07+00:00`)
+- 生成时间(UTC):`2026-07-19T04:56:34+00:00` · as-of `2026-07-19`
+- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T04:56:30+00:00`)
 
-契约 **40** · 已落盘 **28** · 仅声明 **12** | 新鲜 **25** · 陈旧 **2** · 未知 **0** | 抓取失败 **0**
+契约 **40** · 已落盘 **31** · 仅声明 **9** | 新鲜 **26** · 陈旧 **2** · 未知 **0** | 抓取失败 **0**
 
 ## 1. 数据契约(Data Contracts)
 
@@ -70,7 +70,7 @@
 | cn.index_daily | ✅ | cn.index_daily | 729 | 135.6 | — | — |
 | cn.industry_pit | ✅ | cn.industry_pit | 1 | 5.8 | — | — |
 | cn.mtss | ✅ | cn.mtss | 17 | 234.1 | — | — |
-| cn.northbound_hold | ❌ | — | — | — | — | — |
+| cn.northbound_hold | ✅ | cn.northbound_hold | 1740 | 101.6 | — | — |
 | cn.price | ✅ | cn.price | 5511 | 971.4 | — | — |
 | cn.valuation | ✅ | cn.valuation | 22 | 1208.5 | — | — |
 | crypto.funding | ❌ | — | — | — | — | — |
@@ -80,15 +80,15 @@
 | eodhd.global_eod | ✅ | eodhd.global_eod | 91842 | 5878.7 | — | — |
 | fx.rates | ✅ | fx.rates | 9 | 290.3 | — | — |
 | global.equity | ✅ | global.equity | 2916 | 2342.0 | — | — |
-| macro.vintage | ❌ | — | — | — | — | — |
+| macro.vintage | ✅ | macro.vintage | 38 | 3.2 | — | — |
 | openbb.equity_hist | ❌ | — | — | — | — | — |
 | openbb.facade | ❌ | — | — | — | — | — |
 | openbb.macro_fred | ❌ | — | — | — | — | — |
-| us.dividends | ✅ | us.dividends | 21110 | 188.0 | — | — |
+| us.dividends | ✅ | us.dividends | 24249 | 213.6 | — | — |
 | us.edgar_fundamentals | ✅ | us.edgar_fundamentals | 65 | 5576.2 | — | — |
 | us.eod | ✅ | us.eod | 91842 | 5878.7 | — | — |
 | us.fund_nav | ✅ | us.fund_nav | 87142 | 5171.2 | — | — |
-| us.insider_form4 | ❌ | — | — | — | — | — |
+| us.insider_form4 | ✅ | us.insider_form4 | 82 | 1060.1 | — | — |
 | us.intraday | ✅ | us.intraday | 1633 | 1642.2 | — | — |
 | us.news | ❌ | — | — | — | — | — |
 | us.news_sentiment | ✅ | us.news_sentiment | 501 | 28.0 | — | — |
@@ -103,13 +103,13 @@
 
 | market | #contracts | #materialized | files | MB | min_date | max_date |
 | --- | --- | --- | --- | --- | --- | --- |
-| CN (A股) | 14 | 13 | 12768 | 7298.0 | — | — |
+| CN (A股) | 14 | 14 | 14508 | 7399.6 | — | — |
 | Crypto | 2 | 1 | 10 | 63.1 | — | — |
 | FX | 1 | 1 | 9 | 290.3 | — | — |
 | Global | 1 | 1 | 2916 | 2342.0 | — | — |
-| Macro | 1 | 0 | 0 | 0.0 | — | — |
+| Macro | 1 | 1 | 38 | 3.2 | — | — |
 | OpenBB | 3 | 0 | 0 | 0.0 | — | — |
-| US | 11 | 7 | 202364 | 18514.0 | — | — |
+| US | 11 | 8 | 205585 | 19599.7 | — | — |
 | US (CFTC) | 1 | 0 | 0 | 0.0 | — | — |
 | XA (跨资产) | 3 | 3 | 227 | 807.3 | — | — |
 | eodhd | 3 | 2 | 91913 | 5908.4 | — | — |
@@ -132,7 +132,7 @@
 | cn.index_daily | 🟢 fresh | 13 | — |
 | cn.industry_pit | 🟢 fresh | 13 | — |
 | cn.mtss | 🟢 fresh | 13 | — |
-| cn.northbound_hold | ⚪ declared-only | — | — |
+| cn.northbound_hold | 🔵 frozen | — | — |
 | cn.price | 🟢 fresh | 21 | — |
 | cn.valuation | 🟢 fresh | 21 | — |
 | crypto.funding | ⚪ declared-only | — | — |
@@ -142,7 +142,7 @@
 | eodhd.global_eod | 🟢 fresh | 0 | — |
 | fx.rates | 🟢 fresh | 20 | — |
 | global.equity | 🟢 fresh | 20 | — |
-| macro.vintage | ⚪ declared-only | — | — |
+| macro.vintage | 🔵 frozen | — | — |
 | openbb.equity_hist | ⚪ declared-only | — | — |
 | openbb.facade | ⚪ declared-only | — | — |
 | openbb.macro_fred | ⚪ declared-only | — | — |
@@ -150,7 +150,7 @@
 | us.edgar_fundamentals | 🟢 fresh | 5 | — |
 | us.eod | 🟢 fresh | 0 | — |
 | us.fund_nav | 🟢 fresh | 0 | — |
-| us.insider_form4 | ⚪ declared-only | — | — |
+| us.insider_form4 | 🟢 fresh | 5 | — |
 | us.intraday | 🟢 fresh | 6 | — |
 | us.news | ⚪ declared-only | — | — |
 | us.news_sentiment | 🟢 fresh | 0 | — |

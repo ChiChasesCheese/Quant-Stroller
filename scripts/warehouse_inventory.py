@@ -38,6 +38,14 @@ SOURCE_ROOTS: dict[str, str] = {
     "edgar": "~/workspace/zc/data_lake",
     "finra": "~/workspace/zc/data_lake",
     "cftc_socrata": "~/workspace/zc/data_lake",
+    "sec": "~/workspace/zc/quant/data",  # insider Form4 (committed repo baseline)
+    "alfred": "~/workspace/zc/quant",  # macro vintages (committed MacroStore market_data/macro)
+}
+
+# per-contract root overrides where source→root is too coarse (data lives off its source's
+# default root — e.g. northbound is akshare-sourced but archived under the eodhd data_lake).
+CONTRACT_ROOT_OVERRIDES: dict[str, str] = {
+    "cn.northbound_hold": "~/workspace/zc/data_lake/raw",
 }
 
 
@@ -87,7 +95,7 @@ def build_inventory(contracts_dir: Path) -> dict[str, Any]:
         cid, source, path = c.get("id"), c.get("source"), c.get("path")
         if not (cid and source and path):
             continue
-        root_spec = SOURCE_ROOTS.get(str(source))
+        root_spec = CONTRACT_ROOT_OVERRIDES.get(str(cid)) or SOURCE_ROOTS.get(str(source))
         if root_spec is None:
             continue  # live/facade source, not file-backed → honestly un-materialized
         axis = _scan_axis(Path(root_spec).expanduser(), _scan_subpath(str(path)))
