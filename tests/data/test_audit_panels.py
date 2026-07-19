@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.data.quality import Severity, audit_panels
+from quant.data.quality import DataQualityError, Severity, audit_panels
 
 
 def _panel(values: dict[str, list[float]], n: int) -> pd.DataFrame:
@@ -37,7 +37,7 @@ def test_phantom_split_move_is_flagged() -> None:
     assert not rep.ok
     names = [c.name for c in rep.checks if c.severity is Severity.FAIL]
     assert "panel_phantom_move" in names
-    with pytest.raises(Exception):
+    with pytest.raises(DataQualityError):
         rep.raise_if_failed()
 
 

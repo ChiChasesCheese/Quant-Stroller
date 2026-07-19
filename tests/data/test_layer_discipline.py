@@ -37,7 +37,13 @@ LEGACY_RAW_READERS = {
 }
 # raw->panel pipeline tooling (read-only gather+clean over ~/dataset, writes the cleaned
 # cache other scripts consume). It IS the layer boundary, research/ is just its home.
-DATA_LAYER_TOOLS = {"research/fornax_data_prep.py"}
+DATA_LAYER_TOOLS = {
+    "research/fornax_data_prep.py",
+    # cross-source reconciliation drivers: their whole job is to compare RAW vendor feeds
+    # against an independent source. Reading through the panel layer would hide exactly the
+    # vendor bugs they exist to find (segment rows masquerading as totals, phantom splits).
+    "research/xsource_fundamentals_reconcile.py",
+}
 
 # The ingest CLI command is the data layer's user interface; sources import is its job.
 SOURCES_IMPORT_EXEMPT = {"src/quant/cli.py"}

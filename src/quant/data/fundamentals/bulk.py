@@ -182,7 +182,9 @@ def quarter_ids(start: str, end: str) -> list[str]:
 # real sub.txt carries filer names with non-UTF-8 (cp1252) bytes; only the columns
 # we join on are needed, so parse fault-tolerantly and lean.
 _SUB_COLS = ["adsh", "cik", "form", "filed"]
-_NUM_COLS = ["adsh", "tag", "version", "coreg", "ddate", "qtrs", "uom", "value"]
+# `segments` only exists in post-2024 zips, so usecols is a predicate (a plain list would
+# ValueError on the older ones) — parse_quarter tolerates its absence.
+_NUM_COLS = ["adsh", "tag", "version", "coreg", "segments", "ddate", "qtrs", "uom", "value"]
 
 
 def read_quarter_zip(
@@ -198,8 +200,8 @@ def read_quarter_zip(
             num = pd.read_csv(
                 f,
                 sep="\t",
-                usecols=_NUM_COLS,
-                dtype={"tag": str, "version": str, "coreg": str, "uom": str},
+                usecols=lambda c: c in set(_NUM_COLS),
+                dtype={"tag": str, "version": str, "coreg": str, "segments": str, "uom": str},
                 encoding="cp1252",
                 low_memory=False,
             )
