@@ -49,9 +49,9 @@ def _fmp_key() -> str:
 
 def _month_end(s: pd.Series) -> pd.Series:
     """Both vendors keyed on the fiscal month end — EDGAR snaps ddate, FMP does not."""
-    return (
-        pd.to_datetime(s, utc=True).dt.to_period("M").dt.to_timestamp("M", tz="UTC").dt.normalize()
-    )
+    # MonthEnd(0) rolls a mid-month date forward to that month's end and leaves an already-
+    # month-end date alone, all without dropping the tz (to_period would).
+    return pd.to_datetime(s, utc=True).dt.normalize() + pd.offsets.MonthEnd(0)
 
 
 def _edgar_facts(tickers: list[str]) -> pd.DataFrame:
