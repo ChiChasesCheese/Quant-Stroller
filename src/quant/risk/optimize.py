@@ -13,9 +13,16 @@ clipped to a per-name cap.
 Dependency-light (numpy/pandas). The gross/position caps are applied as a final projection,
 so with a per-name cap active the neutrality is approximate (a full inequality-constrained QP
 — e.g. via ``cvxpy`` behind a flag — is the exact-joint refinement, deferred).
+
+:func:`constrained_mean_variance` is that refinement's sibling for the constraint POCS cannot
+express: a general turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ τ`` (plus the same neutrality / gross /
+per-name box, all enforced jointly). It needs a real convex-QP solver, so it lazy-imports
+``cvxpy`` from the optional ``[opt]`` extra; the core module stays numpy/pandas-only.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -99,4 +106,107 @@ def optimize_portfolio(
                 x = np.clip(x, -max_position, max_position)
 
     out.loc[names] = x
+    return out
+
+
+def constrained_mean_variance(
+    alpha: pd.Series,
+    model: FactorModel,
+    *,
+    w_prev: pd.Series,
+    max_turnover: float | None = None,
+    date: pd.Timestamp | None = None,
+    factor_neutral: bool = False,
+    dollar_neutral: bool = True,
+    gross: float = 1.0,
+    max_position: float | None = None,
+    risk_aversion: float = 1.0,
+) -> pd.Series:
+    """Turnover-constrained mean-variance QP for a single date (cvxpy, ``[opt]`` extra).
+
+    Solves ``min ½·risk_aversion·wᵀΣw - alphaᵀw`` subject to (each optional):
+    ``Σwᵢ = 0`` (dollar_neutral), ``Bᵀw = 0`` (factor_neutral), ``Σ|wᵢ| ≤ gross``,
+    ``|wᵢ| ≤ max_position``, and the turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ max_turnover``.
+    The absolute-value constraints are the standard convex reformulation (cvxpy ``norm1``,
+    i.e. the non-negative buy/sell leg split), so the problem stays a convex QP and all
+    constraints hold **jointly** at the optimum — unlike :func:`optimize_portfolio`'s
+    sequential POCS projections.
+
+    Note the two deliberate differences from :func:`optimize_portfolio`: ``gross`` is an
+    inequality budget here (not a post-hoc rescale), and sizing comes from ``risk_aversion``
+    (POCS fixes only the direction and rescales; with ``risk_aversion`` set to the ratio of
+    the projected direction's gross to the budget, ``max_turnover=None`` reproduces the
+    POCS solution exactly — see ``tests/risk/test_constrained_mv.py``).
+
+    Args:
+        alpha: ``(names -> score)`` expected returns for the target date. Names with NaN
+            alpha are excluded and returned as 0, as in :func:`optimize_portfolio`.
+        model: a fitted :class:`FactorModel` supplying ``Σ = B F B' + D`` and exposures.
+        w_prev: current book. Reindexed onto the optimized names, missing names as 0;
+            names outside ``alpha``'s index are dropped (their liquidation is not charged
+            against the turnover budget — the optimizer only sees ``alpha``'s universe).
+        max_turnover: one-way turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ τ``; ``None`` drops the
+            constraint entirely.
+        date: exposure/covariance date; defaults to the model's latest.
+        factor_neutral: enforce ``Bᵀw = 0`` (no net style/sector bet).
+        dollar_neutral: enforce ``Σ wᵢ = 0`` (long-short, cash-neutral).
+        gross: gross-exposure budget ``Σ|wᵢ| ≤ gross``.
+        max_position: optional per-name box ``|wᵢ| ≤ max_position``.
+        risk_aversion: the gamma in ``½·gamma·wᵀΣw``; larger → smaller book.
+
+    Returns:
+        Target weights as a Series over ``alpha``'s index (0 for excluded names).
+
+    Raises:
+        RuntimeError: cvxpy is not installed (``uv sync --extra opt``).
+        ValueError: the declared constraints are infeasible (or the solver fails).
+    """
+    try:
+        import cvxpy
+    except ImportError as exc:
+        raise RuntimeError(
+            "constrained_mean_variance needs cvxpy; run `uv sync --extra opt` to enable it."
+        ) from exc
+    # CI type-checks WITHOUT the [opt] extra (cvxpy → Any via ignore_missing_imports), while
+    # local dev with cvxpy sees its PARTIAL stubs (norm1/Problem.solve untyped). Pin the
+    # module to Any so mypy reaches the same verdict in both environments.
+    cp: Any = cvxpy
+
+    names = alpha.dropna().index
+    out = pd.Series(0.0, index=alpha.index)
+    if len(names) == 0:
+        return out
+
+    when = date if date is not None else model.exposures[model.factor_names[0]].index[-1]
+    sigma = model.covariance(names, when).to_numpy(dtype=float)
+    mu = alpha.reindex(names).to_numpy(dtype=float)
+    w0 = w_prev.reindex(names).fillna(0.0).to_numpy(dtype=float)
+
+    w = cp.Variable(len(names))
+    # psd_wrap: Σ = B F B' + D is PSD by construction; skip cvxpy's numerical eigencheck,
+    # which can spuriously reject it at float precision.
+    objective = cp.Minimize(0.5 * risk_aversion * cp.quad_form(w, cp.psd_wrap(sigma)) - mu @ w)
+    constraints = [cp.norm1(w) <= gross]
+    if dollar_neutral:
+        constraints.append(cp.sum(w) == 0)
+    if factor_neutral:
+        for f in model.factor_names:
+            expo = model.exposures[f].reindex(columns=names).loc[when]
+            constraints.append(np.nan_to_num(expo.to_numpy(dtype=float)) @ w == 0)
+    if max_position is not None:
+        constraints.append(cp.abs(w) <= max_position)
+    if max_turnover is not None:
+        constraints.append(cp.norm1(w - w0) <= max_turnover)
+
+    problem = cp.Problem(objective, constraints)
+    # Single-date book-sized QPs are tiny; run Clarabel well past its defaults so the
+    # constraints hold to ~1e-8 and the POCS-reduction identity holds to ~1e-6.
+    problem.solve(solver=cp.CLARABEL, tol_gap_abs=1e-11, tol_gap_rel=1e-11, tol_feas=1e-11)
+    if problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE):
+        raise ValueError(
+            f"constrained_mean_variance: solver status {problem.status!r} — the declared "
+            "constraints are infeasible/unbounded (e.g. max_turnover too tight to reach a "
+            "feasible book from w_prev)."
+        )
+    out.loc[names] = np.asarray(w.value, dtype=float)
     return out

@@ -78,6 +78,14 @@ alphas = [
 nautilus = [
     "nautilus_trader>=1.220",
 ]
+# Convex-optimization solver stack for the turnover-constrained mean-variance QP
+# (quant.risk.optimize.constrained_mean_variance). A general |w - w_prev| budget needs
+# a real convex-QP solver — hand-rolling on scipy SLSQP was rejected for robustness.
+# Lazy-imported inside the function so the core install stays solver-free; the
+# cvxpy-dependent tests skip when the extra is absent (CI does not install it).
+opt = [
+    "cvxpy>=1.5",
+]
 # Video scout (quant.scout.video): channel listings/search via yt-dlp (metadata
 # only, never downloads media) + subtitle/CC text via youtube-transcript-api.
 video = [
