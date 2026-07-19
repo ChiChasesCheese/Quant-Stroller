@@ -79,3 +79,17 @@
   扣掉 0.98 beta 后**是否还可分散**(若像内部人 Form-4 长臂那样中性化即塌,就是没东西)。
 - 同属"价外证据源但扛不住成本墙"的邻居:[龙虎榜 informed-flow](cn-dragon-tiger-flow.md)(同批,信号反得更凶)。
 - 相关概念:[为什么回测会撒谎 · 裹糖衣的 beta](../concepts/why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

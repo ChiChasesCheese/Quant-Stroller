@@ -65,3 +65,17 @@ uv run quant scout --source github --github-query "betting against beta"
 - 把 [危机凸性](../concepts/crisis-convexity-vs-short-premium.md)型(趋势/value/卖尾部保险)当 lead,其余当卫星。
 
 延伸:[策略与组合思路总纲](../playbook.md) · [策略家族图谱](../reference/strategy-families.md) · [术语表](../reference/glossary.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [playbook](../playbook.md) · [策略家族图谱](../reference/strategy-families.md) |
+| 下游 | [想法库](../ideas/index.md) · [深入理解](../deep/index.md) |
+| 同域 | [alpha 从哪来](../deep/where-alpha-comes-from.md) · [策略风格光谱](../deep/strategy-styles.md) |
+| ADR / concepts | [交易 101](../concepts/trading-101.md) · [危机凸性](../concepts/crisis-convexity-vs-short-premium.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [scout 管线](../concepts/video-scout-pipeline.md) · [给 AI Agent](../for-agents.md)
+- **源码:** [`scout/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scout) · CLI `quant scout`

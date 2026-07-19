@@ -110,3 +110,17 @@ H×D 个 token 上做全注意力是 O((HD)²);SIT 拆成两步:先沿时间轴�
 - 端到端组合优化同族: Zhang, Zohren & Roberts, *Deep Learning for Portfolio Optimization* (JFDS 2020)
 - 仓库内同类先例: [Alpha-Jungle(LLM+MCTS)](alpha-jungle-llm-mcts.md) — 同样"论文提议、闸门裁决"
 - 模块 API: `src/quant/sit/`(signature/dataset/model/loss/train/backtest 六件套)
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

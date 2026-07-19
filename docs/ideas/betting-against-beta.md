@@ -58,3 +58,17 @@ Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结�
 
 - 同属"被数据偏差卡住"的横截面因子:残差动量、52 周高点 —— 也都在去偏差后被诚实拒绝。
 - 相关概念:[为什么回测会撒谎 · 幸存者偏差](../concepts/why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

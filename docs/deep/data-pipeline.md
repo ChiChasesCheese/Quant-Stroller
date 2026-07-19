@@ -58,3 +58,17 @@ market → vendor 后端 (raw 分区 + adapter)
 | 术语 "L0 / L1 / L2 / layer / lake" | "raw / bars / panel" |
 
 **物理目录 `~/workspace/zc/data_lake` 暂不改名**:fornax 上有实时 archiver 在写 + 已落 raw 数据,改目录是一条需在 fornax 协调的 ops 步骤(改目录 + archiver 默认根),不在代码内。env 变量已改为 `QUANT_RAW_ROOT`(旧变量此前未在任何主机设置,默认路径照旧,零破坏)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [2 · 数据面](../architecture/data-flow.md) · [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) |
+| 下游 | [数据治理](data-governance.md) · [仓库状态](data-warehouse.md) |
+| 同域 | [OpenBB 接入](openbb-integration.md) · [数据层与自动化](data-layer-and-automation.md) |
+| ADR / concepts | [架构与数据流](../concepts/architecture-and-data-flow.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [入职](../engineer/index.md)
+- **源码:** [`data/raw.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/raw.py) · [`data/panel.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/panel.py) · [`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) · 纪律测 `tests/data/test_layer_discipline.py`

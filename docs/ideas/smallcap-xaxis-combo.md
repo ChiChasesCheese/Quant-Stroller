@@ -76,3 +76,17 @@
 - 这条弧线:[美股小盘 universe](us-smallcap-universe.md)(单腿转正、差一口气)→ [小盘低风险簇 combo](smallcap-lowrisk-combo.md)(假广度、ρ≈0.9)→ [小盘正交证据](smallcap-orthogonal-evidence.md)(SUE-PEAD 真正交、本铲的第二根轴)→ 本铲(真正交也补不过)。
 - 概念:[多重检验为什么危险](../concepts/multiple-testing.md)(DSR / 累计 n_trials)、[为什么回测会撒谎](../concepts/why-backtests-lie.md)(√广度 / 成本墙 / beta 打包)、[策略家族图谱](../reference/strategy-families.md)。
 - 收据:`research/smallcap_xaxis_combo_e2e.py`、`research/smallcap_xaxis_combo_results.json`;ledger `smallcap_xaxis_combo` / `smallcap_xaxis_combo_ew`;可复用构件 `quant.alpha.combo`。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

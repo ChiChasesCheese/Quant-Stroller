@@ -445,6 +445,16 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"未知 **{s['n_unknown']}** | 抓取失败 **{s['n_failures']}**"
     )
     lines.append("")
+    lines.append("## 怎么读本页")
+    lines.append("")
+    lines.append(
+        "四(或五)块快照叠在一起:**契约声明** → **fornax 是否真落盘** → **按市场汇总** → "
+        "**新鲜度 vs SLA** →(有对账 JSON 时)**跨源交叉验证**。"
+        "表头列名保持英文标识符(`id` / `match_key` / `lag(d)` …)——与 "
+        "`config/data_contracts/*.yaml` 字段同构,重跑生成器会覆盖表体,**勿手改单元格**。"
+        "读结论时优先看摘要行与「陈旧告警」;细节轴再下钻 YAML / `quant data-contracts`。"
+    )
+    lines.append("")
 
     # 1. contracts
     lines.append("## 1. 数据契约(Data Contracts)")
@@ -580,9 +590,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             lines.append(f"### {dom.get('domain')} — canonical `{dom.get('canonical')}` vs {corr}")
             n_pairs, n_flag = dom.get("n_pairs", 0), dom.get("n_flagged", 0)
             suspects = dom.get("canonical_suspects") or []
-            summary = f"{n_pairs} pairs · {n_flag} flagged"
+            summary = f"{n_pairs} 对 · {n_flag} 标红"
             if suspects:
-                summary += f" · **canonical suspects**: {', '.join(suspects)}"
+                summary += f" · **canonical 可疑**: {', '.join(suspects)}"
             lines.append(summary)
             fails = [p for p in dom.get("pairs", []) if p.get("verdict") == "fail"]
             if fails:
@@ -609,6 +619,43 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lines.append(
         "重新生成:`uv run quant warehouse-report --inventory research/warehouse_inventory.json`"
         "(离 fornax 省略 `--inventory` 即得声明视图)。"
+    )
+    lines.append("")
+    lines.append("## 相关页面")
+    lines.append("")
+    lines.append("| 方向 | 页面 |")
+    lines.append("|---|---|")
+    lines.append(
+        "| 上游 | [数据管线 raw→bars→panel](data-pipeline.md) · "
+        "[数据治理:契约](data-governance.md) |"
+    )
+    lines.append(
+        "| 下游 | [OpenBB 接入](openbb-integration.md) · "
+        "[EODHD 仓库里程碑](../milestones/2026-07-19-eodhd-data-warehouse.md) |"
+    )
+    lines.append(
+        "| 同域 | [数据层与自动化](data-layer-and-automation.md) · "
+        "[2 · 数据面](../architecture/data-flow.md) |"
+    )
+    lines.append(
+        "| ADR / concepts | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · "
+        "[架构与数据流](../concepts/architecture-and-data-flow.md) |"
+    )
+    lines.append("")
+    lines.append("## 深入阅读 / 学习 / 拓展")
+    lines.append("")
+    lines.append(
+        "- **站内:** [能力速查](../reference/capabilities.md) · "
+        "[入职 · 数据面](../engineer/index.md)"
+    )
+    lines.append(
+        "- **源码:** [`warehouse_report.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/warehouse_report.py) · "
+        "[`reconcile/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/reconcile) · "
+        "`config/data_contracts/` · CLI `quant warehouse-report` / `quant data-contracts`"
+    )
+    lines.append(
+        "- **运维:** fornax 库存 dump=`scripts/eodhd_archive.py --inventory`;"
+        "跨源对账 epic=`qs-m74`(已合引擎;域报告 JSON 喂本页第 5 节)"
     )
     lines.append("")
     return "\n".join(lines)

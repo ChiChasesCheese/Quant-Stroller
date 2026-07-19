@@ -24,3 +24,17 @@
 - **ML 的正确用法**:用在**因子组合**和**执行优化**(有大量样本、明确奖励),**别用在"从价格变魔术"**。
 
 延伸:[参数、超参与过拟合的边界](../deep/parameters-and-hyperopt.md) · [为什么测试集不够(多重检验)](../concepts/multiple-testing.md) · 实时来源 `quant scout`(arXiv/GitHub)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [catalog 总览](index.md) · [策略风格光谱](../deep/strategy-styles.md) |
+| 下游 | [想法库](../ideas/index.md) · [playbook](../playbook.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [alpha 从哪来](../deep/where-alpha-comes-from.md) |
+| ADR / concepts | [交易 101](../concepts/trading-101.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [深入理解](../deep/index.md) · [跑一个实验](../guides/run-an-experiment.md)
+- **增长纪律:** 新方向 → 本页加一行 + [`ideas/_template.md`](../ideas/_template.md);探针 `quant scout`

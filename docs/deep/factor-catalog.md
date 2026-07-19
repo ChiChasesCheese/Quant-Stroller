@@ -103,3 +103,17 @@ trials 诚实加价。
 实现:`src/quant/alpha/catalog.py`(纯函数,测试
 `tests/alpha/test_alpha_catalog.py` 即 spec);`research/export_catalog.py` 生成快照,
 `research/README.md` 记着这条纪律;battery 脚本在 `research/` 下。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据层与自动化](data-layer-and-automation.md) · [qlib 挖矿实验室](qlib-alpha-lab.md) |
+| 下游 | [高维因子择时](high-dim-factor-timing.md) · [因子风险](factor-risk-and-idiosyncratic-alpha.md) |
+| 同域 | [catalog 总览](../catalog/index.md) · [能力速查](../reference/capabilities.md) |
+| ADR / concepts | [领域模型](../concepts/domain-model.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [Web 研究台](../engineer/web-console-benchmarks.md)
+- **源码:** [`alpha/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/alpha) · [`vault.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/vault.py)

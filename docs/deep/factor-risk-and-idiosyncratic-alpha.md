@@ -97,3 +97,17 @@ long-only 的 0.31 有个绕不开的疑点:它是**净多头**,涨的市场会�
 3. **攒很多不相关的弱 edge,按去相关合成**——比找一个圣杯稳得多;但换手/容量/衰减这三关,和信号本身一样决定生死。
 
 > 这一整层(F1–F5)怎么**不改引擎**地挂进现有架构,见 [Citadel 风险层接缝](../architecture/risk-layer.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [信号工程](signal-engineering.md) · [alpha 从哪来](where-alpha-comes-from.md) |
+| 下游 | [5 · 风险层](../architecture/risk-layer.md) · [6 · Pod book](../architecture/citadel-pod-book.md) |
+| 同域 | [统一因子目录](factor-catalog.md) · [高维因子择时](high-dim-factor-timing.md) |
+| ADR / concepts | [量化开发多因子与基建](../concepts/quant-dev-multifactor-and-infra.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [Citadel 研究与 sizing](../architecture/citadel-research-and-sizing.md)
+- **源码:** [`risk/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) · CLI `quant factor-report`

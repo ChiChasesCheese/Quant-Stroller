@@ -112,3 +112,17 @@ verdict 读起来和质量报告一模一样。
 
 契约放 git(声明是 canonical 共享知识);数据本身绝不进 git(见
 [数据管线](data-pipeline.md) 的 raw→bars→panel 与 gitignore 约定)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据管线](data-pipeline.md) · [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) |
+| 下游 | [仓库状态](data-warehouse.md) · [OpenBB 接入](openbb-integration.md) |
+| 同域 | [数据层与自动化](data-layer-and-automation.md) · [2 · 数据面](../architecture/data-flow.md) |
+| ADR / concepts | [架构与数据流](../concepts/architecture-and-data-flow.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md)
+- **源码:** [`data/contract/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/contract) · [`data/quality.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/quality.py) · `config/data_contracts/` · CLI `quant data-contracts`

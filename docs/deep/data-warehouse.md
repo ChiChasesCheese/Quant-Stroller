@@ -7,6 +7,14 @@
 
 契约 **40** · 已落盘 **31** · 仅声明 **9** | 新鲜 **26** · 陈旧 **2** · 未知 **0** | 抓取失败 **0**
 
+## 怎么读本页
+
+四(或五)块快照叠在一起:**契约声明** → **fornax 是否真落盘** → **按市场汇总** →
+**新鲜度 vs SLA** →(有对账 JSON 时)**跨源交叉验证**。
+表头列名保持英文标识符(`id` / `match_key` / `lag(d)` …)——与
+`config/data_contracts/*.yaml` 字段同构,重跑生成器会覆盖表体,**勿手改单元格**。
+读结论时优先看摘要行与「陈旧告警」;细节轴再下钻 YAML / `quant data-contracts`。
+
 ## 1. 数据契约(Data Contracts)
 
 | id | market | source | stage | grain | coverage | cadence | PIT | SLA(d) | schema(#) | owner |
@@ -188,7 +196,7 @@
 | NVDA | fmp | 0.999702 | 0.008856 | 156 | 2016-05-13, 2016-05-17, 2016-05-18 |
 
 ### macro — canonical `eodhd` vs fred
-4 pairs · 1 flagged
+4 对 · 1 标红
 | symbol | vs | corr | maxΔret | n_div | first divergent |
 | --- | --- | --- | --- | --- | --- |
 | US10Y | fred | 0.99977 | 0.4577 | 171 | 2007-11-26, 2007-12-11, 2007-12-12 |
@@ -199,3 +207,18 @@
 ---
 
 重新生成:`uv run quant warehouse-report --inventory research/warehouse_inventory.json`(离 fornax 省略 `--inventory` 即得声明视图)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据管线 raw→bars→panel](data-pipeline.md) · [数据治理:契约](data-governance.md) |
+| 下游 | [OpenBB 接入](openbb-integration.md) · [EODHD 仓库里程碑](../milestones/2026-07-19-eodhd-data-warehouse.md) |
+| 同域 | [数据层与自动化](data-layer-and-automation.md) · [2 · 数据面](../architecture/data-flow.md) |
+| ADR / concepts | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [架构与数据流](../concepts/architecture-and-data-flow.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [入职 · 数据面](../engineer/index.md)
+- **源码:** [`warehouse_report.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/warehouse_report.py) · [`reconcile/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/reconcile) · `config/data_contracts/` · CLI `quant warehouse-report` / `quant data-contracts`
+- **运维:** fornax 库存 dump=`scripts/eodhd_archive.py --inventory`;跨源对账 epic=`qs-m74`(已合引擎;域报告 JSON 喂本页第 5 节)

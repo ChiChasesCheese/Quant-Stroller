@@ -112,3 +112,16 @@ A 股散户圈有个流行信念:**筹码集中先于上涨**——当户数在*
 ### 4. Ledger 落盘的意义(qs-07y)
 
 ideas/rejected 叙事可以先写；**scoreboard / docsgov 认的是 ledger parquet**。qs-07y 把 fornax 真跑结果焊进 `research/ledger/podG_*`，避免「口头 REJECT、记分板空白」——后续 agent 不会因找不到行而重测同一 family。
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)
