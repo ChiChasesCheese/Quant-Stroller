@@ -401,6 +401,94 @@ class Archiver:
             self._finish(key, path, {"count": len(rows)})
             log(f"list {exchange}{suffix}: {len(rows)} symbols")
 
+    # -- all-exchange (warehouse) coverage --------------------------------------
+    # The core `lists`/`t1` tiers cover six exchanges (US/FOREX/CC/GBOND/INDX). For the full
+    # data warehouse, `listsx`/`eodx` cover every stock exchange EODHD carries at this tier —
+    # fetched once from the registry, then archived like US (per-exchange list, per-ticker EOD).
+
+    def all_exchanges(self) -> list[dict[str, Any]]:
+        """The EODHD exchange registry (Code/Name/Country/Currency), cached to raw (monthly)."""
+        path = self.raw / "symbol_lists" / "_exchanges.json"
+        key = f"exchanges/{datetime.now(tz=UTC):%Y-%m}"
+        if path.exists() and key in self.done:
+            return json.loads(path.read_text())  # type: ignore[no-any-return]
+        rows = self._get("exchanges-list/", {}, WEIGHTS["list"])
+        if not rows:
+            if path.exists():
+                return json.loads(path.read_text())  # type: ignore[no-any-return]
+            raise OSError("exchanges-list returned nothing")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rows))
+        if key not in self.done:
+            self._finish(key, path, {"count": len(rows)})
+        log(f"exchanges registry: {len(rows)} exchanges")
+        return rows
+
+    def _exchange_codes(self, spec: str) -> list[str]:
+        """Resolve --exchanges: 'all' -> every stock exchange in the registry (minus the core
+        virtual ones already covered); else the comma list verbatim (e.g. 'TW,SA,MX')."""
+        if spec == "all":
+            core = {"US", "FOREX", "CC", "GBOND", "INDX", "MONEY", "EUFUND"}
+            return sorted(
+                str(r["Code"]) for r in self.all_exchanges() if r.get("Code") and r["Code"] not in core
+            )
+        return [c.strip() for c in spec.split(",") if c.strip()]
+
+    def tier_lists_global(self, exchanges: list[str]) -> None:
+        """Symbol lists for arbitrary stock exchanges (warehouse breadth), one file each."""
+        month = f"{datetime.now(tz=UTC):%Y-%m}"
+        for exchange in exchanges:
+            key = f"list/{exchange}/{month}"
+            if key in self.done:
+                continue
+            rows = self._get(f"exchange-symbol-list/{exchange}", {}, WEIGHTS["list"])
+            if rows is None:
+                self._fail(key, OSError("forbidden/no-data"))
+                continue
+            path = self.raw / "symbol_lists" / f"{exchange}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(rows))
+            self._finish(key, path, {"count": len(rows)})
+            log(f"list {exchange}: {len(rows)} symbols")
+
+    def tier_eod_global(self, exchanges: list[str], limit: int | None) -> None:
+        """Full-history EOD for arbitrary stock exchanges' equities (warehouse breadth).
+
+        Reuses ``_refresh_eod`` (exchange-generic). Non-US lists carry no delisted feed, so
+        every code is refreshable (daily freshness key); US keeps its frozen-delisted path via
+        the dedicated ``t1`` tier. Run ``listsx`` first so the symbol lists exist."""
+        today = f"{datetime.now(tz=UTC):%Y-%m-%d}"
+        for exchange in exchanges:
+            try:
+                rows = self._symbol_list(exchange)
+            except FileNotFoundError:
+                log(f"eodx {exchange}: no symbol list — run listsx first")
+                continue
+            codes = sorted({r["Code"] for r in rows if r.get("Type") in US_EQUITY_TYPES})
+            counter = {"series": 0, "new_rows": 0}
+
+            def work(
+                code: str, exchange: str = exchange, counter: dict[str, int] = counter
+            ) -> None:
+                path = self.raw / "eod" / exchange / f"{_safe(code)}.parquet"
+                key = f"eod/{exchange}/{code}/{today}"
+                if key in self.done:
+                    return
+                try:
+                    n, mode = self._refresh_eod(exchange, code, path)
+                except BudgetExhaustedError:
+                    raise
+                except Exception as exc:  # per-symbol contract/IO failure: record, move on
+                    self._fail(key, exc)
+                    return
+                self._finish(key, path if path.exists() else None, {"rows": n, "mode": mode})
+                with self._lock:
+                    counter["series"] += 1
+                    counter["new_rows"] += n
+
+            self._run_pool(_select(codes, limit, None), work)
+            log(f"eod {exchange}: {counter['series']} touched, +{counter['new_rows']} rows")
+
     def _symbol_list(self, exchange: str, delisted: bool = False) -> list[dict[str, Any]]:
         suffix = "_delisted" if delisted else ""
         path = self.raw / "symbol_lists" / f"{exchange}{suffix}.json"
@@ -700,6 +788,9 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=90_000, help="daily API-credit cap")
     ap.add_argument("--limit", type=int, default=None, help="cap symbols per job (smoke)")
     ap.add_argument("--only", default=None, help="comma-separated codes to restrict t1-t3 to")
+    ap.add_argument(
+        "--exchanges", default=None, help="'all' or comma list (TW,SA,...) for listsx/eodx tiers"
+    )
     ap.add_argument("--loop", action="store_true", help="sleep past daily resets until done")
     ap.add_argument("--workers", type=int, default=12, help="concurrent fetch threads (t1-t3)")
     ap.add_argument("--rate", type=int, default=600, help="max requests/min (EODHD cap ~1000)")
@@ -723,6 +814,10 @@ def main() -> None:
         rate=RateLimiter(args.rate),
     )
     tiers = [t.strip() for t in args.tiers.split(",") if t.strip()]
+    exchanges: list[str] = []
+    if args.exchanges and {"listsx", "eodx"} & set(tiers):
+        exchanges = arch._exchange_codes(args.exchanges)
+        log(f"warehouse exchanges: {len(exchanges)} ({args.exchanges})")
 
     while True:
         try:
@@ -738,6 +833,10 @@ def main() -> None:
                     arch.tier_t2_events(args.limit, only)
                 elif tier == "t3":
                     arch.tier_t3_sentiments(args.limit, only)
+                elif tier == "listsx":
+                    arch.tier_lists_global(exchanges)
+                elif tier == "eodx":
+                    arch.tier_eod_global(exchanges, args.limit)
                 else:
                     sys.exit(f"unknown tier: {tier}")
             log(f"all tiers complete (spent~{budget.spent}); done={len(arch.done)} keys")
