@@ -147,7 +147,7 @@
    "earnings_preannouncement": "docs/ideas/cn-earnings-preannouncement.md",
    "earnings_preannounce_neutral": "docs/ideas/cn-earnings-preannouncement.md",
    "shareholder_count": "docs/ideas/cn-shareholder-count.md",
-   "us_commodity_carry": "docs/ideas/us-commodity-carry.md"
+   "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md"
   }
  },
  "freshness": {
@@ -616,7 +616,7 @@
     "window_days": 365
    },
    {
-    "path": "docs/ideas/us-commodity-carry.md",
+    "path": "docs/ideas/expiry-day-intraday.md",
     "last_reviewed": "2026-07-19"
    }
   ]
@@ -1083,7 +1083,7 @@
     "owner": "research",
     "type": "milestones"
    },
-   "docs/ideas/us-commodity-carry.md": {
+   "docs/ideas/expiry-day-intraday.md": {
     "owner": "research",
     "type": "idea"
    }
