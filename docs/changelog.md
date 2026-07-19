@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · overlay benchmark 闸(qs-oqi)([#347](https://github.com/ChiChasesCheese/Quant-Stroller/pull/347))
+
+**新增**
+
+- **`run_experiment(..., benchmark=, min_delta_sharpe=)`** + **`overlay_net_gain_gate`**:当
+  `stack="overlay"` 且传入裸 benchmark(`SignalFn` 或 OOS `Series`)时,verdict 按 ΔSharpe(相对
+  基准)判,并记录 ΔMaxDD;不再用 vs 零的 DSR 冒充 overlay edge。不传 `benchmark=` 时存量 DSR
+  路径字节不变。复现 52wh-vs-MA200 手工原型为自动闸。见 `tests/experiment/test_overlay_benchmark_gate.py`、
+  [多重检验](concepts/multiple-testing.md)、[实验框架](reference/experiment-framework.md)。
+
+
 ## 2026-07-19 · 两条数据完整性硬保障:默认读取审计闸 + 非美退市 feed
 
 用默认值取数时的两个已知边界,现在变成机器强制。

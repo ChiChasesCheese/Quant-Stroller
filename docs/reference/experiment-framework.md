@@ -22,8 +22,18 @@ run_experiment(
     construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
+    stack="alpha",           # "alpha" | "overlay" | "book"(ledger 分段;影响闸门路由)
+    benchmark=None,          # overlay 专用:裸基准 SignalFn 或已对齐的 OOS 收益 Series
+    min_delta_sharpe=0.0,    # overlay+benchmark 时 ΔSharpe 门槛(默认只要不输基准即可)
 ) -> ExperimentResult
 ```
+
+**Overlay 净增益闸(2026-07-19, qs-oqi / #347):**当 `stack="overlay"` **且**传入 `benchmark=` 时,
+研究闸用 `overlay_net_gain_gate` 判 **ΔSharpe = Sharpe(策略) − Sharpe(裸基准)**(并记录 ΔMaxDD),
+**不再**用「相对零收益的 DSR」冒充 overlay edge。不传 `benchmark=` 时存量 DSR 路径不变;
+`stack="alpha"` 时忽略 `benchmark=`。SignalFn 型基准走同一 engine/folds/fees,但**不**套
+`MarketStructure.enforce`(刻意保留裸基准)。ledger 可多写 `delta_sharpe` /
+`benchmark_sharpe` / `delta_max_dd`(schema 宽容)。
 
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 

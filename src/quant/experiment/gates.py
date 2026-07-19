@@ -176,3 +176,65 @@ def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateRes
             {"family_count": n},
         )
     return GateResult("crowding", Severity.OK, f"{n} prior '{family_tag}'", {"family_count": n})
+
+
+def overlay_net_gain_gate(
+    returns: pd.Series,
+    benchmark_returns: pd.Series,
+    *,
+    min_delta_sharpe: float = 0.0,
+    periods_per_year: int = 252,
+) -> GateResult:
+    """Overlay verdict vs a naked benchmark — ΔSharpe (and recorded tail delta), not DSR-vs-zero.
+
+    Overlay claims reshaped risk, not standalone edge. A positive Sharpe that merely matches
+    (or underperforms) the un-overlaid book is a FAIL even when ``deflated_sharpe_gate`` would
+    pass. Matches the 52wh-vs-MA200 guard in ``research/high52w_timing_e2e.py``.
+    """
+    aligned = pd.concat(
+        {"strat": returns, "bench": benchmark_returns}, axis=1, join="inner"
+    ).dropna()
+    if len(aligned) < 30:
+        return GateResult(
+            "overlay_net_gain",
+            Severity.FAIL,
+            "degenerate / too few overlapping returns vs benchmark",
+            {"n_obs": len(aligned)},
+        )
+    strat = aligned["strat"]
+    bench = aligned["bench"]
+
+    def _sharpe(r: pd.Series) -> float:
+        sd = float(r.std())
+        if sd == 0.0:
+            return 0.0
+        return float(r.mean() / sd * np.sqrt(periods_per_year))
+
+    def _max_dd(r: pd.Series) -> float:
+        eq = (1.0 + r).cumprod()
+        return float((eq / eq.cummax() - 1.0).min())
+
+    sr = _sharpe(strat)
+    sr_b = _sharpe(bench)
+    delta = sr - sr_b
+    dd = _max_dd(strat)
+    dd_b = _max_dd(bench)
+    # max_dd is ≤0; positive delta_dd means less severe drawdown (tail improvement)
+    delta_dd = dd - dd_b
+    sev = Severity.OK if delta >= min_delta_sharpe else Severity.FAIL
+    return GateResult(
+        "overlay_net_gain",
+        sev,
+        f"ΔSharpe {delta:+.2f} (strat {sr:+.2f} vs bench {sr_b:+.2f}); "
+        f"ΔMaxDD {delta_dd:+.1%} (need ΔSharpe≥{min_delta_sharpe:g})",
+        {
+            "sharpe": sr,
+            "benchmark_sharpe": sr_b,
+            "delta_sharpe": delta,
+            "max_dd": dd,
+            "benchmark_max_dd": dd_b,
+            "delta_max_dd": delta_dd,
+            "min_delta_sharpe": min_delta_sharpe,
+            "n_obs": len(aligned),
+        },
+    )
