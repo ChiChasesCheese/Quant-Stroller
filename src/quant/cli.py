@@ -1139,10 +1139,20 @@ def data_contracts_cmd(contract_id: str | None, as_json: bool) -> None:
 )
 @click.option("--json-out", "json_out", default=None, help="also write the machine JSON here")
 @click.option("--asof", default=None, help="YYYY-MM-DD as-of (default: inventory snapshot / today)")
+@click.option(
+    "--cross-validation",
+    "cross_validation_path",
+    default=None,
+    help="JSON list of domain reconcile reports (quant.data.reconcile) → 交叉验证 section",
+)
 def warehouse_report_cmd(
-    inventory_path: str | None, out_path: str | None, json_out: str | None, asof: str | None
+    inventory_path: str | None,
+    out_path: str | None,
+    json_out: str | None,
+    asof: str | None,
+    cross_validation_path: str | None,
 ) -> None:
-    """动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控。
+    """动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控 + 交叉验证。
 
     从 config/data_contracts/*.yaml(声明)+ 一份 fornax 库存快照(JSON)对账生成。
     离 fornax 也能跑 —— 省略 --inventory 即得「只有声明」的降级视图。重跑即刷新。
@@ -1153,7 +1163,9 @@ def warehouse_report_cmd(
     from quant.data.warehouse_report import DEFAULT_PAGE_PATH, generate
 
     asof_date = _date.fromisoformat(asof) if asof else None
-    report, markdown = generate(inventory_path=inventory_path, asof=asof_date)
+    report, markdown = generate(
+        inventory_path=inventory_path, asof=asof_date, cross_validation_path=cross_validation_path
+    )
 
     if out_path == "-":
         click.echo(markdown)

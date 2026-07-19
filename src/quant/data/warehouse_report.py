@@ -296,6 +296,7 @@ def build_report(
     inventory: Inventory,
     *,
     asof: date | None = None,
+    cross_validation: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compute the full machine report: contracts x reachability x market x monitoring.
 
@@ -361,6 +362,7 @@ def build_report(
             "unknown": [st.contract.id for st in unknown],
             "failures": inventory.failures[-20:],
         },
+        "cross_validation": cross_validation or [],
     }
     return report
 
@@ -564,6 +566,44 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         )
         lines.append("")
 
+    xval = report.get("cross_validation") or []
+    if xval:
+        lines.append("## 5. 交叉验证(Cross-validation)")
+        lines.append("")
+        lines.append(
+            "同域独立源对账(收益率/复权感知):canonical 与独立 corroborator 不一致 = 有一方 vendor "
+            "复权错(MO spinoff / WMT 拆股类)。多数不一致 → canonical 可疑。"
+        )
+        lines.append("")
+        for dom in xval:
+            corr = ", ".join(dom.get("corroborators", []))
+            lines.append(f"### {dom.get('domain')} — canonical `{dom.get('canonical')}` vs {corr}")
+            n_pairs, n_flag = dom.get("n_pairs", 0), dom.get("n_flagged", 0)
+            suspects = dom.get("canonical_suspects") or []
+            summary = f"{n_pairs} pairs · {n_flag} flagged"
+            if suspects:
+                summary += f" · **canonical suspects**: {', '.join(suspects)}"
+            lines.append(summary)
+            fails = [p for p in dom.get("pairs", []) if p.get("verdict") == "fail"]
+            if fails:
+                lines.append(
+                    _md_table(
+                        ["symbol", "vs", "corr", "maxΔret", "n_div", "first divergent"],
+                        [
+                            [
+                                p.get("symbol"),
+                                p.get("corroborator"),
+                                p.get("correlation"),
+                                p.get("max_abs_diff"),
+                                p.get("n_divergent"),
+                                ", ".join((p.get("divergent_dates") or [])[:3]),
+                            ]
+                            for p in fails
+                        ],
+                    )
+                )
+            lines.append("")
+
     lines.append("---")
     lines.append("")
     lines.append(
@@ -579,12 +619,24 @@ def generate(
     contracts_dir: str | Path | None = None,
     inventory_path: str | Path | None = None,
     asof: date | None = None,
+    cross_validation_path: str | Path | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Load catalog + inventory and return ``(machine_report, markdown_page)`` — the one entry point.
 
     ``contracts_dir=None`` reads the repo's ``config/data_contracts/``; ``inventory_path=None``
-    (or a missing file) degrades to the off-host declared-only view."""
+    (or a missing file) degrades to the off-host declared-only view. ``cross_validation_path``
+    points at a JSON list of domain reconcile reports (dumped by a fornax cron / a
+    ``reconcile_domain`` driver) to render the cross-validation section."""
     catalog = load_catalog(contracts_dir)
     inventory = Inventory.from_path(inventory_path)
-    report = build_report(catalog, inventory, asof=asof)
+    xval: list[dict[str, Any]] | None = None
+    if cross_validation_path is not None:
+        p = Path(cross_validation_path)
+        if p.is_file():
+            loaded = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                xval = loaded
+        else:
+            logger.warning("cross-validation JSON not found at {} — omitting the section", p)
+    report = build_report(catalog, inventory, asof=asof, cross_validation=xval)
     return report, render_markdown(report)
