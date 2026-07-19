@@ -608,6 +608,11 @@
     "path": "docs/deep/data-warehouse.md",
     "last_reviewed": "2026-07-19",
     "window_days": 90
+   },
+   {
+    "path": "docs/milestones/2026-07-19-eodhd-data-warehouse.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 365
    }
   ]
  },
@@ -1068,6 +1073,10 @@
    "docs/deep/data-warehouse.md": {
     "owner": "data",
     "type": "deep"
+   },
+   "docs/milestones/2026-07-19-eodhd-data-warehouse.md": {
+    "owner": "research",
+    "type": "milestones"
    }
   }
  }

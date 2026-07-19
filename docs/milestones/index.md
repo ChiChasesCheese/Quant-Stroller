@@ -14,4 +14,5 @@
 
 | 日期 | 里程碑 | 一句话 |
 | --- | --- | --- |
+| 2026-07-19 | [EODHD 全档位 Data Warehouse + 治理/监控](2026-07-19-eodhd-data-warehouse.md) | 从「12/65 缺口图」到可回放数据仓库:全档位归档(65 所+bulk/fund/news)在 fornax 长跑 + cron 健康监控 + 动态监控页;crossmodal 情绪轴 e2e 全 REJECT;6 PR 全自主合 |
 | 2026-07-18 | [Alpha-Fleet 全功率 fan-out](2026-07-18-alpha-fleet.md) | 3 批 8 次 pod-run 全 REJECT（F 预告漂移是 near-miss）；沉淀隔离部署幂等 fleet harness + OpenBB 数据源解锁 |
