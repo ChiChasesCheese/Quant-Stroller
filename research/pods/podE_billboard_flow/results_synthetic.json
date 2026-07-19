@@ -1,0 +1,63 @@
+{
+  "label": "synthetic",
+  "inst_marker": "\u673a\u6784\u4e13\u7528",
+  "span": [
+    "2018-01-02",
+    "2022-08-08"
+  ],
+  "n_universe_names": 25,
+  "n_events": 1198,
+  "n_active_names": 25,
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "25 symbols"
+    },
+    {
+      "name": "survivorship",
+      "severity": "warn",
+      "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+    }
+  ],
+  "headline_sharpe_5fold_oos": 6.195761482012035,
+  "headline_verdict_gates": "PASS",
+  "raw_arm_sharpe": 6.518991570926105,
+  "residual_arm_sharpe": 6.195761482012035,
+  "ls_diagnostic_sharpe": 10.105864321551383,
+  "benchmark_sharpe": 1.8368113661442302,
+  "per_fold_oos_sharpe": [
+    7.120785704699207,
+    7.162822425702449,
+    5.996335915885737,
+    7.7689755544957295,
+    3.3125833677687
+  ],
+  "worst_fold_sharpe": 3.3125833677687,
+  "holdout_70_30_oos_sharpe": 5.591141171536518,
+  "cost_2x_sharpe": 4.798268458289122,
+  "param_stability": {
+    "hold3_frac0.2": 5.272780770247949,
+    "hold5_frac0.2": 6.195761482012035,
+    "hold5_frac0.3": 6.569479716325711,
+    "hold10_frac0.2": 5.07360303206335
+  },
+  "param_dispersion_frac": 0.22770093658177856,
+  "regime_sharpe": {
+    "2020-2021": 6.909471363353194,
+    "2022_bear": 4.403461311186401,
+    "2023-2025": null,
+    "pre-2020": null
+  },
+  "corr_vs_benchmark": 0.3002933323465725,
+  "max_dd": -0.10131957154005633,
+  "n_trials": 4,
+  "self_judgement": {
+    "verdict": "PASS",
+    "I1_alpha": true,
+    "I2_diversifier": true,
+    "cost_robust": true,
+    "param_stable": true,
+    "reasons": []
+  }
+}
