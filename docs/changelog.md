@@ -14,6 +14,13 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 五票合入后 docs/ledger 收口
+
+**变更**
+
+- 恢复 `us_commodity_carry` 的 ideas/nav/docsgov 登记(合入 #351 时被冲掉);[研究总账](research-log.md)
+  增补 2026-07-19 五票表;股东户数 / expiry / carry 思路页与 index 行对齐 ledger 数字。
+
 ## 2026-07-19 · expiry-day 日内结构 e2e(qs-16q)([#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351))
 
 **新增**
