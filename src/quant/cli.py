@@ -1034,48 +1034,6 @@ def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) 
         sys.exit(1)
 
 
-@cli.command("eodhd-health")
-@click.option(
-    "--root",
-    required=True,
-    help="data-lake root (parent of raw/eodhd/ and _state/, e.g. ~/workspace/zc/data_lake)",
-)
-@click.option("--source", default="eodhd", show_default=True, help="contract source to audit")
-@click.option(
-    "--apply-repairs",
-    is_flag=True,
-    help="apply the cheap safe repairs (delete empty/corrupt parquet + clear checkpoints)",
-)
-@click.option(
-    "--deep",
-    is_flag=True,
-    help="also open a sample of parquet files per zone to catch non-empty corruption",
-)
-@click.option("--json", "as_json", is_flag=True, help="emit the report as JSON")
-def eodhd_health_cmd(
-    root: str, source: str, apply_repairs: bool, deep: bool, as_json: bool
-) -> None:
-    """Audit the EODHD raw archive's _state (manifest/done/failures) vs its contracts.
-
-    The cron half of the data lake: per-axis freshness vs each contract's SLA, recorded
-    fetch failures, missing / zero-byte / corrupt manifested files, and done↔manifest
-    divergence — then cheap, idempotent repairs. Safe off-fornax (degrades if no _state).
-    Exits 1 on any CRITICAL problem. Complements the offline ``data-contracts`` catalog
-    and the ``data_contract_scan.py`` reality-vs-contract sample.
-    """
-    import json as _json
-
-    from quant.data.archive_health import run_health_check
-
-    report = run_health_check(root, source=source, apply_repairs=apply_repairs, deep=deep)
-    if as_json:
-        click.echo(_json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
-    else:
-        click.echo(report.format())
-    if report.critical:
-        sys.exit(1)
-
-
 @cli.command("data-contracts")
 @click.option("--id", "contract_id", default=None, help="show one contract's full detail")
 @click.option("--json", "as_json", is_flag=True, help="emit the catalog as JSON (agent-readable)")
