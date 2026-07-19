@@ -1,0 +1,36 @@
+# Per-exchange EOD for arbitrary stock exchanges (warehouse breadth) — the listsx/eodx tiers.
+# Same vendor-verbatim parquet schema as us_eod, one dir per exchange. Read via raw_bars(EX,code).
+id: eodhd.global_eod
+source: eodhd
+stage: raw
+path: eod/{exchange}/{code}.parquet
+grain: exchange x code x date
+schema:
+  date: object
+  open: float
+  high: float
+  low: float
+  close: float          # as-traded print (unadjusted) — use adjusted_close for returns
+  adjusted_close: float # split+div+spinoff adjusted (the return-safe basis)
+  volume: int
+coverage:
+  start: rolling        # per-exchange; full available history per ticker
+  end: rolling
+cadence: daily
+freshness_sla_days: 4
+adjustment: adjusted_close carries splits/divs; raw close is as-traded (see us_eod / ADR-0006)
+timezone: naive
+pit: false              # survivorship: non-US lists have no delisted feed (listed-only for now)
+legality:
+  min_rows: 50
+provenance: >-
+  EODHD /eod/{code}.{exchange} JSON per ticker (weight 1), archived to eod/<EX>/<code>.parquet by
+  scripts/eodhd_archive.py `eodx` tier over the exchanges from `--exchanges all|<list>` (registry
+  minus core virtual ones). Symbol universe = each exchange's list (`listsx` tier), Type in
+  {Common Stock, ETF, Preferred Stock}.
+owner: us-data
+notes: >-
+  covers the 65-exchange geographic gap (TW/SA/MX/BK/JK/KLSE/VN/PSE/WAR/Nordics/MC/...) the US
+  raw zone did not. Non-US delisted feeds are not fetched, so this zone is listed-only (mild
+  survivorship bias) until per-exchange delisted lists are added. Bulk-EOD daily freshness is a
+  separate tier (eodhd_bulk_eod). US keeps its dedicated survivorship-free t1 tier (us_eod).

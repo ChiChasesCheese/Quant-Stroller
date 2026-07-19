@@ -147,3 +147,21 @@ Design: `docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-des
 `research/backlog/tickets.jsonl` mirror) → `uv run --extra docs mkdocs build --strict` →
 rebase-merge. Site deploy is **manual** (touch `.cf-deploy-trigger` only when user asks
 to publish).
+
+## Agent skills
+
+Config the matt-pocock engineering skills (`to-tickets`/`triage`/`to-spec`/`qa`/`wayfinder`)
+read from. Details in `docs/agents/`.
+
+### Issue tracker
+
+Open work is tracked in **beads** (`bd`) — this repo's work SoT; GitHub is code-review only.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical roles (label string = role name). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `CONTEXT.md` (canonical glossary) + `docs/adr/`. See `docs/agents/domain.md`.

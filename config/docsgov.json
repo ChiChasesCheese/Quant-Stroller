@@ -138,7 +138,15 @@
    "ajens_all": "docs/ideas/alpha-jungle-llm-mcts.md",
    "vault_ajens_zoo": "docs/ideas/alpha-jungle-llm-mcts.md",
    "vault_ajens_all": "docs/ideas/alpha-jungle-llm-mcts.md",
-   "sit": "docs/ideas/sit-signature-transformer.md"
+   "sit": "docs/ideas/sit-signature-transformer.md",
+   "cn_vrp_overlay": "docs/ideas/cn-option-vrp-overlay.md",
+   "index_reconstitution": "docs/ideas/index-reconstitution.md",
+   "relief_gated_rotation": "docs/ideas/relief-gated-rotation.md",
+   "margin_flow": "docs/ideas/cn-margin-flow.md",
+   "billboard_flow": "docs/ideas/cn-dragon-tiger-flow.md",
+   "earnings_preannouncement": "docs/ideas/cn-earnings-preannouncement.md",
+   "earnings_preannounce_neutral": "docs/ideas/cn-earnings-preannouncement.md",
+   "shareholder_count": "docs/ideas/cn-shareholder-count.md"
   }
  },
  "freshness": {
@@ -552,6 +560,49 @@
    {
     "path": "docs/deep/openbb-integration.md",
     "last_reviewed": "2026-07-18"
+   },
+   {
+    "path": "docs/ideas/cn-option-vrp-overlay.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/index-reconstitution.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/relief-gated-rotation.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/cn-margin-flow.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/cn-dragon-tiger-flow.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/cn-earnings-preannouncement.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/ideas/cn-shareholder-count.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
+    "path": "docs/agents/issue-tracker.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
+   },
+   {
+    "path": "docs/agents/domain.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
+   },
+   {
+    "path": "docs/agents/triage-labels.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
    }
   ]
  },
@@ -960,6 +1011,54 @@
    "docs/ideas/sit-signature-transformer.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/ideas/cn-option-vrp-overlay.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/index-reconstitution.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/relief-gated-rotation.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-margin-flow.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-dragon-tiger-flow.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-earnings-preannouncement.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-shareholder-count.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/milestones/index.md": {
+    "owner": "research",
+    "type": "milestones"
+   },
+   "docs/milestones/2026-07-18-alpha-fleet.md": {
+    "owner": "research",
+    "type": "milestones"
+   },
+   "docs/agents/issue-tracker.md": {
+    "owner": "infra",
+    "type": "guide"
+   },
+   "docs/agents/domain.md": {
+    "owner": "infra",
+    "type": "guide"
+   },
+   "docs/agents/triage-labels.md": {
+    "owner": "infra",
+    "type": "guide"
    }
   }
  }
