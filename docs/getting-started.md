@@ -72,6 +72,7 @@ uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 acce
 uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
 uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
 uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
+uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
 ```
 
 `scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →
