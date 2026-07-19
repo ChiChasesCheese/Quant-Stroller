@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · EODHD 分红/拆股/情绪轴:reader + provider + e2e([#335](https://github.com/ChiChasesCheese/Quant-Stroller/pull/335))
+
+把归档器 t2/t3 落的 div/splits/sentiment 端点接成可消费的研究轴(ADR-0006)。
+
+**新增**
+
+- **`raw.py` 三读时视图**:`raw_dividends`(除息日 PIT)、`raw_splits`(审计用,adjusted_close 已烘复权)、
+  `raw_sentiments`(日度情绪);沿用 `raw_bars` 的 share-class dot→dash fallback、缺失返空、修订覆盖 dedup。
+- **两 DataProvider**(过 `resolve_bundle`):`SentimentProvider`(`sentiment` 轴,次日可见 PIT,喂 crossmodal)、
+  `DividendProvider`(`dividend` 轴,`div_ttm` 原值不作比率,yield=`div_ttm/close` 走跨模态)。
+- **契约** `us_news_sentiment`;**e2e** `research/crossmodal_sentiment_e2e.py` 4 alpha 过 VectorEngine 闸全 REJECT
+  (诚实,证明轴端到端可消费)。详见 `docs/superpowers/specs/2026-07-18-eodhd-archive-continuation-design.md`。
+
 ## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
 
 #304 审计里两项留给人拍板的项,现按决策落地。
