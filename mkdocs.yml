@@ -141,6 +141,7 @@ nav:
       - CN 龙虎榜 informed-flow 事件因子: ideas/cn-dragon-tiger-flow.md
       - CN 业绩预告漂移因子(weak-lead): ideas/cn-earnings-preannouncement.md
       - CN 股东户数变化因子: ideas/cn-shareholder-count.md
+      - 美/全球商品 carry(data-gated): ideas/us-commodity-carry.md
       - Expiry-day 日内结构: ideas/expiry-day-intraday.md
   - 日记:
       - 总览: diary/index.md
