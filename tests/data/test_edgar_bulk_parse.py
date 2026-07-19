@@ -36,6 +36,7 @@ def _num(rows: list[dict]) -> pd.DataFrame:
         "tag": "NetIncomeLoss",
         "version": "us-gaap/2024",
         "coreg": None,
+        "segments": None,
         "ddate": 20240331,
         "qtrs": 1,
         "uom": "USD",
@@ -161,3 +162,29 @@ def test_parse_quarter_emits_record_schema_with_pit_filed_date() -> None:
     assert row["cik"] == "0000000001"  # zero-padded, joinable with submissions API
     assert row["value"] == 5.0
     assert row["form"] == "10-Q"
+
+
+def test_segment_disaggregation_rows_are_dropped() -> None:
+    """FSDS ``num.txt`` carries disaggregated facts (product/geography) under the SAME tag as
+    the consolidated total — 66% of rows in a 2026q1 zip have a ``segments`` dimension. Keeping
+    them lets a segment line masquerade as total revenue (the cross-source check against FMP
+    caught NVDA 2025-10 at 4.3B vs the real 57.0B). Only dimensionless totals are consolidated."""
+    num = _num(
+        [
+            # segment rows FIRST: which row survives dedupe is otherwise arbitrary ordering,
+            # which is exactly how a 4.3B segment line became NVDA's "total revenue"
+            {"tag": "Revenues", "value": 42.0, "segments": "ProductOrServiceAxis=DataCenter"},
+            {"tag": "Revenues", "value": 12.0, "segments": "StatementGeographicalAxis=US"},
+            {"tag": "Revenues", "value": 570.0, "segments": None},
+        ]
+    )
+    rev = parse_quarter(_sub([{}]), num)
+    rev = rev[rev["concept"] == "Revenues"]
+    assert len(rev) == 1
+    assert rev.iloc[0]["value"] == 570.0
+
+
+def test_missing_segments_column_still_parses() -> None:
+    """Pre-2025 zips have no ``segments`` column at all — absence must not break the parser."""
+    num = _num([{"tag": "Revenues", "value": 100.0}]).drop(columns=["segments"], errors="ignore")
+    assert len(parse_quarter(_sub([{}]), num)) == 1

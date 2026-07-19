@@ -100,6 +100,12 @@ def parse_quarter(
     df = df[df["version"].astype(str).str.startswith("us-gaap")]
     coreg = df["coreg"] if "coreg" in df else pd.Series("", index=df.index)
     df = df[coreg.isna() | (coreg.astype(str).str.len() == 0)]
+    # consolidated totals only: ~66% of a modern num.txt is DISAGGREGATED (product/geography
+    # axes) under the very same tag, so keeping dimensioned rows lets a segment line masquerade
+    # as the total — cross-validation against FMP caught NVDA 2025-10 at 4.3B vs the real 57.0B.
+    # Pre-2025 zips have no `segments` column at all, hence the tolerant default.
+    segments = df["segments"] if "segments" in df else pd.Series("", index=df.index)
+    df = df[segments.isna() | (segments.astype(str).str.len() == 0)]
     df = df[df["uom"].astype(str).str.startswith("USD")]
     df = df[pd.to_numeric(df["value"], errors="coerce").notna()]
     if df.empty:
