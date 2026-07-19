@@ -14,6 +14,22 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 跨 config CPCV-PBO(组合式 purged CV → PBO)
+
+**新增**(PR [#370](https://github.com/ChiChasesCheese/Quant-Stroller/pull/370),票 `qs-2al`)
+
+- `quant.experiment.cpcv_pbo`:把 CSCV 的 rank→logit PBO 估计器跑在**组合式 purged CV
+  分割矩阵**上(AFML ch.12)——C(N,k) 个测试组组合,每个 config 在 purge+embargo 后的补集上算
+  IS 分、在 k 个测试组上算 OOS 分,IS 最优者的 OOS 相对名次走与 CSCV 完全相同的 logit 核
+  (抽出共享 `_logit_rank`);比 CSCV 对折更强,因为 IS/OOS 边界抗跨界标签/特征泄漏。
+- 报告同时携带每 config 的 C(N-1,k-1) 条重建路径 Sharpe 分布(`path_sharpe`,复用
+  `reconstruct_cpcv_paths`,无平行实现)、每条路径的组→split 装配(`path_splits`,长度恒为
+  `n_groups`)与逐 split IS/OOS 分数帧;经 `quant.experiment` 前门导出。
+- Hermetic 测试钉死:路径数恒等式 φ=C(N,k)·k/N((6,2)/(8,2)/(10,3));与 CSCV 在共享合成矩阵上
+  结论一致(全噪声→双双判 overfit、注入真实 edge→双双放行);purge 红队——前视重叠标签在不
+  purge 时被美化,embargo 后表观技能消失(种子平均 ~4σ)。见 `tests/experiment/test_cpcv_pbo.py`、
+  [多重检验概念页](concepts/multiple-testing.md)。
+
 ## 2026-07-19 · 微结构指标:Roll (1984) 有效价差 (#368)
 
 **新增**
