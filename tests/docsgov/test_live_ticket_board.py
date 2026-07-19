@@ -14,7 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from mkdocs_hooks import live_research
+# the hook imports the mkdocs API; the lint/test job installs no docs extra (the docs-build job
+# does), so these skip there rather than fail — same convention as the ta/alphas extras.
+pytest.importorskip("mkdocs", reason="docs extra not installed")
+
+from mkdocs_hooks import live_research  # noqa: E402
 
 
 def _rows(status: str = "open") -> list[dict]:
