@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 两条数据完整性硬保障:默认读取审计闸 + 非美退市 feed
+
+用默认值取数时的两个已知边界,现在变成机器强制。
+
+**新增**
+
+- **`quality.audit_panels` + `ohlcv_panels(audit=True)` 默认闸**:直接审计宽面板,头号检查
+  **`panel_phantom_move`**——「本该复权的面板里出现 |日收益|>50%」= 未复权拆股/spinoff 漏进来
+  (WMT 3:1 / MO 类),**FAIL 即抛**,不让它流进回测;另查非正价(FAIL)、全 NaN 列 / 小 universe(WARN)。
+  **空面板仍优雅**(缺数据≠坏数据,只 WARN)。`audit=False` 可退出。
+- **非美 eodx 消生存者偏差**:`listsx` 现在同时抓每所的**退市 feed**(`<EX>_delisted.json`),
+  `eodx` 对退市码用**冻结 key**(无日期,只抓一次)——与 US 一致。此前非美只有在市名单,横截面会偏乐观。
+
 ## 2026-07-19 · macro 跨源对账:EODHD vs FRED(qs-m74.3)
 
 `research/xsource_macro_reconcile.py`(fornax):EODHD .GBOND 主权利率 / .INDX 指数 对独立 FRED 对账。

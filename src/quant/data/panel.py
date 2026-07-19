@@ -73,6 +73,7 @@ def ohlcv_panels(
     universe: SP500Universe | None = None,
     codes: list[str] | None = None,
     cn_universe: str = "hs300+zz500",
+    audit: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """One L2 OHLCV entry point across markets — callers stop branching per market.
 
@@ -90,10 +91,10 @@ def ohlcv_panels(
     if market == "cn.stock":
         from quant.data.cn_ashare import cn_ohlcv_panels
 
-        return cn_ohlcv_panels(cn_universe, start=start, end=end)
-    if market == "us.stock":
-        return us_ohlcv_panels(start, end, raw_root=raw_root, universe=universe)
-    if market in ("fx.spot", "crypto.spot"):
+        panels = cn_ohlcv_panels(cn_universe, start=start, end=end)
+    elif market == "us.stock":
+        panels = us_ohlcv_panels(start, end, raw_root=raw_root, universe=universe)
+    elif market in ("fx.spot", "crypto.spot"):
         if not codes:
             raise ValueError(
                 f"{market} needs an explicit codes=[...] basket (a fixed basket has no "
@@ -101,8 +102,18 @@ def ohlcv_panels(
                 "return empty panels"
             )
         exchange = "FOREX" if market == "fx.spot" else "CC"
-        return _raw_basket_panels(exchange, codes, raw_root=raw_root, start=start, end=end)
-    raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
+        panels = _raw_basket_panels(exchange, codes, raw_root=raw_root, start=start, end=end)
+    else:
+        raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
+
+    if audit:
+        # hard gate on the default read path: a phantom split move / non-positive print in a
+        # supposedly adjusted panel makes every downstream return fiction — fail loud here
+        # rather than let it reach a backtest. Opt out with audit=False for raw inspection.
+        from quant.data.quality import audit_panels
+
+        audit_panels(panels).raise_if_failed()
+    return panels
 
 
 def _raw_basket_panels(

@@ -20,6 +20,7 @@ universe-size flags across a basket."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -430,3 +431,88 @@ def _longest_equal_run(arr: npt.NDArray[Any]) -> int:
         run = run + 1 if arr[i] == arr[i - 1] else 1
         longest = max(longest, run)
     return longest
+
+
+def audit_panels(
+    panels: Mapping[str, pd.DataFrame],
+    *,
+    phantom_threshold: float = 0.5,
+    timeframe: str = "1d",
+) -> DataQualityReport:
+    """Audit the wide ``(date x code)`` panels themselves — the default read path's gate.
+
+    :func:`audit_bars` audits one symbol's series and :func:`audit_universe` a dict of them;
+    this audits the *panel* shape that :func:`quant.data.panel.ohlcv_panels` actually returns,
+    cheaply enough to run on every read. The headline check is
+    **``panel_phantom_move``**: a |daily return| beyond ``phantom_threshold`` in a panel that is
+    supposed to be *adjusted* means an unadjusted split/spinoff leaked in (the WMT 3:1 / MO
+    Kraft-PMI class) — that is a FAIL, because every downstream return is then fiction.
+    """
+    close = panels.get("close")
+    if close is None or close.empty:
+        # an empty panel is a legitimate state (off-fornax, or a basket with nothing archived)
+        # — the caller handles emptiness; the gate only fails on CORRUPT data, not absent data.
+        return DataQualityReport(
+            None, timeframe, 0, 0.0, [Check("panel_empty", Severity.WARN, "no close panel")]
+        )
+
+    checks: list[Check] = []
+    n_rows, n_cols = close.shape
+
+    # universe size — a hand-picked single name is selection bias, not a basket result
+    checks.append(
+        Check(
+            "panel_universe_size",
+            Severity.WARN if n_cols < 5 else Severity.OK,
+            f"{n_cols} names",
+            {"n_names": n_cols},
+        )
+    )
+
+    dead = [str(c) for c in close.columns if close[c].isna().all()]
+    if dead:
+        checks.append(
+            Check(
+                "panel_all_nan_columns",
+                Severity.WARN,
+                f"{len(dead)} all-NaN columns (no data for those names)",
+                {"columns": dead[:10]},
+            )
+        )
+
+    nonpos = close.le(0).any()
+    bad_cols = [str(c) for c in nonpos[nonpos].index]
+    if bad_cols:
+        checks.append(
+            Check(
+                "panel_nonpositive",
+                Severity.FAIL,
+                f"{len(bad_cols)} columns have close <= 0 (bad vendor print)",
+                {"columns": bad_cols[:10]},
+            )
+        )
+
+    rets = close.pct_change()
+    hits = rets.abs() > phantom_threshold
+    if bool(hits.to_numpy().any()):
+        offenders: dict[str, str] = {}
+        for col in close.columns:
+            col_hits = hits[col]
+            if bool(col_hits.any()):
+                offenders[str(col)] = str(col_hits[col_hits].index[0])[:10]
+            if len(offenders) >= 10:
+                break
+        checks.append(
+            Check(
+                "panel_phantom_move",
+                Severity.FAIL,
+                f"|daily return| > {phantom_threshold:.0%} in {len(offenders)}+ names — an "
+                "unadjusted split/spinoff leaked into an adjusted panel",
+                {"first_dates": offenders},
+            )
+        )
+    else:
+        checks.append(Check("panel_phantom_move", Severity.OK, "no phantom moves"))
+
+    span = (n_rows / 252.0) if n_rows else 0.0
+    return DataQualityReport(None, timeframe, n_rows, round(span, 2), checks)

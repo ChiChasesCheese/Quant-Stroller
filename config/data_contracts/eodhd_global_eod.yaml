@@ -20,7 +20,7 @@ cadence: daily
 freshness_sla_days: 4
 adjustment: adjusted_close carries splits/divs; raw close is as-traded (see us_eod / ADR-0006)
 timezone: naive
-pit: false              # survivorship: non-US lists have no delisted feed (listed-only for now)
+pit: false              # survivorship-free: listsx archives each exchange's delisted feed too
 legality:
   min_rows: 50
 provenance: >-
@@ -31,6 +31,6 @@ provenance: >-
 owner: us-data
 notes: >-
   covers the 65-exchange geographic gap (TW/SA/MX/BK/JK/KLSE/VN/PSE/WAR/Nordics/MC/...) the US
-  raw zone did not. Non-US delisted feeds are not fetched, so this zone is listed-only (mild
-  survivorship bias) until per-exchange delisted lists are added. Bulk-EOD daily freshness is a
+  raw zone did not. **Survivorship-free**: `listsx` archives each exchange's delisted feed
+  (`<EX>_delisted.json`) and `eodx` freezes those codes with a dateless key, exactly like US. Bulk-EOD daily freshness is a
   separate tier (eodhd_bulk_eod). US keeps its dedicated survivorship-free t1 tier (us_eod).
