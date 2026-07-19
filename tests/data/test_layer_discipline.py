@@ -45,6 +45,10 @@ DATA_LAYER_TOOLS = {
     "research/xsource_fundamentals_reconcile.py",
 }
 
+# Intraday research has no panel layer to read through — ohlcv_panels is daily-only — so these
+# legitimately open the raw zone. Entries leave this set when an intraday panel builder exists.
+INTRADAY_RAW_READERS = {"research/expiry_day_intraday_e2e.py"}
+
 # The ingest CLI command is the data layer's user interface; sources import is its job.
 SOURCES_IMPORT_EXEMPT = {"src/quant/cli.py"}
 
@@ -100,7 +104,7 @@ def test_src_quant_outside_data_layer_never_touches_l0() -> None:
 
 
 def test_research_reads_l2_not_l0() -> None:
-    hits = _scan(REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS)
+    hits = _scan(REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS | INTRADAY_RAW_READERS)
     assert not hits, (
         "research scripts must read L2 panels (cn_ashare.cn_panel / UniversePanel / "
         "load_bars), never raw vendor files. New L0 access:\n" + "\n".join(hits)
