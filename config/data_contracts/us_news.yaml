@@ -1,0 +1,33 @@
+# US news articles (fulltext + per-article sentiment) — the multimodal text axis (news tier).
+id: us.news
+source: eodhd
+stage: raw
+path: news/US/{code}.json
+grain: code x article
+schema:
+  date: object          # article timestamp (ISO)
+  title: object
+  content: object       # fulltext body
+  link: object          # dedup key
+  symbols: object       # tickers the article tags
+  tags: object
+  sentiment: object     # per-article {polarity, neg, neu, pos}
+coverage:
+  start: '2015-01-01'   # news tier default `from`
+  end: rolling
+cadence: event          # articles arrive irregularly
+freshness_sla_days: 14
+adjustment: none
+timezone: naive
+pit: true               # an article dated t is knowable at t; consume with the same >=next-session
+                        # lag as us_news_sentiment when building tradeable signals.
+legality:
+  min_rows: 1
+provenance: >-
+  EODHD /news?s={code}.US endpoint (fulltext + sentiment). scripts/eodhd_archive.py `news` tier,
+  incremental from the last stored article date, deduped on `link`, refreshed at most monthly
+  (done key news/US/<code>/<YYYY-MM>). Listed US Common Stock.
+owner: us-data
+notes: >-
+  bulkier than the daily sentiment aggregates (us_news_sentiment); this is the raw text for NLP /
+  multimodal models. Same next-session PIT lag applies for tradeable signals. crowded/short half-life.

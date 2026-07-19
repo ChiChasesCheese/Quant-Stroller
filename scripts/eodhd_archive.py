@@ -68,10 +68,14 @@ BASE = "https://eodhd.com/api"
 
 # Credit weight per endpoint family (EODHD "API consumption" doc). Guesses are fine:
 # the budget is recalibrated against /api/user every CALIBRATE_EVERY requests.
-WEIGHTS = {"list": 1, "eod": 1, "div": 1, "splits": 1, "intraday": 5, "sentiments": 10}
+WEIGHTS = {
+    "list": 1, "eod": 1, "div": 1, "splits": 1, "intraday": 5, "sentiments": 10,
+    "bulk": 1, "news": 5,
+}
 CALIBRATE_EVERY = 250
 
 US_EQUITY_TYPES = {"Common Stock", "ETF", "Preferred Stock"}
+FUND_TYPES = {"FUND", "Mutual Fund", "MUTUALFUND"}
 
 CORE_ETFS = [
     "SPY",
@@ -704,6 +708,85 @@ class Archiver:
         self._run_pool(_select(sorted(listed), limit, only), work)
         log(f"sentiments US: +{len(self.done) - done_before} this run")
 
+    def tier_bulk(self, exchanges: list[str]) -> None:
+        """Whole-exchange last-day EOD in one call — cheap daily freshness across all markets.
+
+        Archives ``bulk/<EX>/<date>.json`` (the vendor per-exchange snapshot). One request
+        refreshes an entire exchange vs per-ticker eod; keyed by calendar day so a given day
+        is pulled once. Defaults to US when no ``--exchanges`` given."""
+        for exchange in exchanges or ["US"]:
+            runkey = f"bulk/{exchange}/{datetime.now(tz=UTC):%Y-%m-%d}"
+            if runkey in self.done:
+                continue
+            rows = self._get(f"eod-bulk-last-day/{exchange}", {}, WEIGHTS["bulk"])
+            if not rows:
+                self._fail(runkey, OSError("bulk: forbidden/no-data"))
+                continue
+            date = (rows[0].get("date") if isinstance(rows[0], dict) else None) or runkey.split("/")[-1]
+            path = self.raw / "bulk" / exchange / f"{date}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(rows))
+            self._finish(runkey, path, {"count": len(rows), "date": date})
+            log(f"bulk {exchange} {date}: {len(rows)} rows")
+
+    def tier_funds(self, limit: int | None) -> None:
+        """US mutual-fund NAV via the eod endpoint (close = NAV, adjusted_close = adjusted NAV).
+
+        The core ``t1`` tier excludes FUND-type symbols; this archives them under ``eod/US/`` so
+        ``raw_bars`` reads a fund NAV series like any ticker."""
+        rows = self._symbol_list("US")
+        codes = sorted({r["Code"] for r in rows if r.get("Type") in FUND_TYPES})
+        today = f"{datetime.now(tz=UTC):%Y-%m-%d}"
+        counter = {"series": 0, "new_rows": 0}
+
+        def work(code: str, counter: dict[str, int] = counter) -> None:
+            path = self.raw / "eod" / "US" / f"{_safe(code)}.parquet"
+            key = f"eod/US/{code}/{today}"
+            if key in self.done:
+                return
+            try:
+                n, mode = self._refresh_eod("US", code, path)
+            except BudgetExhaustedError:
+                raise
+            except Exception as exc:  # per-symbol contract/IO failure: record, move on
+                self._fail(key, exc)
+                return
+            self._finish(key, path if path.exists() else None, {"rows": n, "mode": mode})
+            with self._lock:
+                counter["series"] += 1
+                counter["new_rows"] += n
+
+        self._run_pool(_select(codes, limit, None), work)
+        log(f"funds US: {counter['series']} touched, +{counter['new_rows']} rows")
+
+    def tier_news(self, limit: int | None, only: set[str] | None) -> None:
+        """US news articles (fulltext + per-article sentiment) — the multimodal text axis.
+
+        Incremental per code from the last stored article date, deduped on ``link``, refreshed
+        at most monthly. Archives ``news/US/<code>.json`` (listed US common stock)."""
+        listed = [r["Code"] for r in self._symbol_list("US") if r.get("Type") == "Common Stock"]
+        month = f"{datetime.now(tz=UTC):%Y-%m}"
+        done_before = len(self.done)
+
+        def work(code: str) -> None:
+            key = f"news/US/{code}/{month}"
+            if key in self.done:
+                return
+            path = self.raw / "news" / "US" / f"{_safe(code)}.json"
+            stored: list[dict[str, Any]] = json.loads(path.read_text()) if path.exists() else []
+            frm = max((str(a.get("date", ""))[:10] for a in stored), default="2015-01-01")
+            fresh = self._get("news", {"s": f"{code}.US", "from": frm, "limit": 1000}, WEIGHTS["news"])
+            merged = {a.get("link"): a for a in stored}
+            merged.update({a.get("link"): a for a in (fresh or [])})
+            if merged:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                ordered = sorted(merged.values(), key=lambda a: str(a.get("date", "")))
+                path.write_text(json.dumps(ordered))
+            self._finish(key, path if merged else None, {"count": len(merged)})
+
+        self._run_pool(_select(sorted(listed), limit, only), work)
+        log(f"news US: +{len(self.done) - done_before} this run")
+
 
 def _basis_matches(stored: pd.DataFrame, fresh: pd.DataFrame) -> bool:
     """True iff the vendor's overlap rows agree with what we stored — i.e. no
@@ -815,7 +898,7 @@ def main() -> None:
     )
     tiers = [t.strip() for t in args.tiers.split(",") if t.strip()]
     exchanges: list[str] = []
-    if args.exchanges and {"listsx", "eodx"} & set(tiers):
+    if args.exchanges and {"listsx", "eodx", "bulk"} & set(tiers):
         exchanges = arch._exchange_codes(args.exchanges)
         log(f"warehouse exchanges: {len(exchanges)} ({args.exchanges})")
 
@@ -837,6 +920,12 @@ def main() -> None:
                     arch.tier_lists_global(exchanges)
                 elif tier == "eodx":
                     arch.tier_eod_global(exchanges, args.limit)
+                elif tier == "bulk":
+                    arch.tier_bulk(exchanges)
+                elif tier == "funds":
+                    arch.tier_funds(args.limit)
+                elif tier == "news":
+                    arch.tier_news(args.limit, only)
                 else:
                     sys.exit(f"unknown tier: {tier}")
             log(f"all tiers complete (spent~{budget.spent}); done={len(arch.done)} keys")

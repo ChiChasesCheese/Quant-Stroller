@@ -1,0 +1,32 @@
+# US mutual-fund NAV — the eod endpoint on FUND-type symbols (close = NAV, adjusted_close = adj NAV).
+id: us.fund_nav
+source: eodhd
+stage: raw
+path: eod/US/{code}.parquet
+grain: code x date
+schema:
+  date: object
+  open: float
+  high: float
+  low: float
+  close: float          # daily NAV (as-published)
+  adjusted_close: float # distribution-adjusted NAV (return-safe)
+  volume: int           # ~0 for mutual funds
+coverage:
+  start: rolling
+  end: rolling
+cadence: daily
+freshness_sla_days: 4
+adjustment: adjusted_close carries distributions
+timezone: naive
+pit: false
+legality:
+  min_rows: 50
+provenance: >-
+  EODHD /eod/{code}.US for symbols with Type in {FUND, Mutual Fund}. scripts/eodhd_archive.py
+  `funds` tier (the core t1 tier excludes FUND types). Stored under eod/US/ so raw_bars reads a
+  fund NAV series like any ticker (VFINX etc.).
+owner: us-data
+notes: >-
+  volume is typically 0 (funds don't trade intraday). NAV is the fund's daily close. Same parquet
+  schema + reader as us_eod; distinguished only by the vendor Type on the symbol-list row.
