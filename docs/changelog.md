@@ -14,6 +14,13 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · US/全球商品 carry data-gated(qs-9o3)([#349](https://github.com/ChiChasesCheese/Quant-Stroller/pull/349))
+
+**新增**
+
+- 诚实阻塞：`research/us_commodity_carry_data_gate.json` + `docs/ideas/us-commodity-carry.md`。CN 腿已由 `cnfutcarry*` 覆盖；US/全球缺期限结构，禁止用现货伪造 roll yield。
+
+
 ## 2026-07-19 · CN industry_pit 中性化 + is_st 过滤(qs-pkp)([#348](https://github.com/ChiChasesCheese/Quant-Stroller/pull/348))
 
 **新增**

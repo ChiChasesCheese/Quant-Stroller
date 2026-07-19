@@ -1,0 +1,38 @@
+{
+  "ticket": "qs-9o3",
+  "family": "us_commodity_carry",
+  "checked_at": "2026-07-19T06:00:00Z",
+  "host": "chi-chenheng (fornax)",
+  "verdict": "DATA_GATED",
+  "cn_leg": {
+    "status": "covered",
+    "evidence": [
+      "research/cn_fut_strats.py",
+      "research/ledger/cnfutcarry05.parquet",
+      "research/ledger/cnfutcarry10.parquet"
+    ],
+    "carry_definition": "(index9999 - dominant8888) / dominant8888; signal = -smooth(carry)"
+  },
+  "us_global_leg": {
+    "status": "blocked",
+    "required": "Multi-expiry or continuous front/back futures panel to estimate roll yield (backwardation/contango)",
+    "probed": [
+      {
+        "path": "~/dataset/commodities/*.parquet",
+        "schema": ["value"],
+        "note": "spot index levels only — no term structure / open interest"
+      },
+      {
+        "path": "~/workspace/zc/data_lake/raw/eodhd/eod/US/FUT*.parquet",
+        "schema": ["date", "open", "high", "low", "close", "adjusted_close", "volume"],
+        "note": "single-symbol ETF/futures prints per file; not a dated expiry curve panel"
+      },
+      {
+        "path": "~/workspace/zc/data_lake/raw/eodhd/eod/COMM",
+        "note": "missing"
+      }
+    ],
+    "forbidden": "Do not invent roll yield from spot series or single continuous print"
+  },
+  "follow_up": "Archive CME/ICE multi-expiry or vendor continuous front/back spreads under raw/, then reopen family us_commodity_carry"
+}

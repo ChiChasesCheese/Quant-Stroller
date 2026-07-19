@@ -146,7 +146,8 @@
    "billboard_flow": "docs/ideas/cn-dragon-tiger-flow.md",
    "earnings_preannouncement": "docs/ideas/cn-earnings-preannouncement.md",
    "earnings_preannounce_neutral": "docs/ideas/cn-earnings-preannouncement.md",
-   "shareholder_count": "docs/ideas/cn-shareholder-count.md"
+   "shareholder_count": "docs/ideas/cn-shareholder-count.md",
+   "us_commodity_carry": "docs/ideas/us-commodity-carry.md"
   }
  },
  "freshness": {
@@ -613,6 +614,10 @@
     "path": "docs/milestones/2026-07-19-eodhd-data-warehouse.md",
     "last_reviewed": "2026-07-19",
     "window_days": 365
+   },
+   {
+    "path": "docs/ideas/us-commodity-carry.md",
+    "last_reviewed": "2026-07-19"
    }
   ]
  },
@@ -1077,6 +1082,10 @@
    "docs/milestones/2026-07-19-eodhd-data-warehouse.md": {
     "owner": "research",
     "type": "milestones"
+   },
+   "docs/ideas/us-commodity-carry.md": {
+    "owner": "research",
+    "type": "idea"
    }
   }
  }
