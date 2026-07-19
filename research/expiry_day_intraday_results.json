@@ -1,0 +1,13 @@
+{
+  "gross_last_hour_bps": 13.23183473630872,
+  "half_spread_bps": 1.0,
+  "cost_wall_ok": true,
+  "long": {
+    "verdict": "REJECT",
+    "sharpe": 0.18469103390019587
+  },
+  "short": {
+    "verdict": "REJECT",
+    "sharpe": -0.4492007525911293
+  }
+}

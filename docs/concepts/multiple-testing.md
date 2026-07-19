@@ -70,6 +70,11 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。
 
+**Overlay 例外(净增益,非 vs 零):**`stack="overlay"` 且传入裸 `benchmark=` 时,blocking 闸切到
+`overlay_net_gain_gate`(ΔSharpe / 记录 ΔMaxDD)。原因:overlay 声称的是「相对未叠加层的净增益」,
+不是「相对现金的绝对 edge」——用 DSR-vs-零会让「基准本身就正 Sharpe + 风控抹平曲线」假 PASS。
+见 [实验框架 · overlay 净增益闸](../reference/experiment-framework.md) 与 PR #347。
+
 ### N 跨轮累计:已落地(2026-07-04),原理与用法
 
 跨多轮研究同一个方向时,如果每轮只被"本轮试验数"折扣,历史试验就被遗忘,闸门系统性偏松——像重考 10 次只报最好那次还声称"一考即过"。现在 **N 默认跨轮累计**,机制:

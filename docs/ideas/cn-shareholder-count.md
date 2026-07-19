@@ -81,6 +81,8 @@ A 股散户圈有个流行信念:**筹码集中先于上涨**——当户数在*
 **为什么值得记这一笔**:一个诚实的"信号≈零 + 拿的是 beta",比含糊的"筹码集中有玄学价值"有用。
 它给死亡地图补一格:**股东户数变化在 A 股不是 alpha 源;低频滞后的筹码披露信息含量约等于零。**
 细节见被拒 note → 仓库内路径 `research/rejected/shareholder_count.md`,票 qs-h4s。
+正式 ledger(2026-07-19,票 qs-07y / [#353](https://github.com/ChiChasesCheese/Quant-Stroller/pull/353)):
+`research/ledger/podG_{resid,raw,resid2x,frac15}_cn_shareholder.parquet`。
 
 ## 延伸
 
@@ -90,3 +92,23 @@ A 股散户圈有个流行信念:**筹码集中先于上涨**——当户数在*
 - 同批的价外证据源邻居:[CN 业绩预告漂移](cn-earnings-preannouncement.md)(同批唯一成本稳健的
   weak-lead 正 Sharpe)、[融资融券余额流](cn-margin-flow.md)、[龙虎榜 informed-flow](cn-dragon-tiger-flow.md)。
 - 相关概念:[为什么回测会撒谎 · 裹糖衣的 beta](../concepts/why-backtests-lie.md)。
+
+---
+
+## 深入讲解：为什么「筹码集中」故事在闸门下塌掉
+
+### 1. 披露频率 vs 价格发现速度
+
+股东户数是**季度级、公告日才可知**的慢变量。若真有「聪明钱吸筹」，价格往往在公告前已部分反映；等你按 `pub_date` 合法建仓，残差信息可能只剩噪声。这与 PEAD/业绩预告不同——预告至少直接锚定盈余数字；户数变化是持仓结构的间接代理。
+
+### 2. 残差化证明了什么、没证明什么
+
+残差臂比裸臂 **+0.055**：说明「收益 + 市值」确实污染了裸信号，剥干净后还有一丝价外相关。但抬升路径是 −0.01→+0.04，仍在「与零不可分」区。残差化是**诊断工具**，不是自动把弱信号变成可交易 alpha 的魔法。
+
+### 3. 0.98 相关 = 你以为在选股，其实在拿 beta
+
+横截面多头篮与市场相关到 0.98 时，组合几乎就是大盘换皮。propshop 要的是低相关卫星；这种因子即便偶然过一个松闸，也进不了多资产 book 的分散逻辑。
+
+### 4. Ledger 落盘的意义(qs-07y)
+
+ideas/rejected 叙事可以先写；**scoreboard / docsgov 认的是 ledger parquet**。qs-07y 把 fornax 真跑结果焊进 `research/ledger/podG_*`，避免「口头 REJECT、记分板空白」——后续 agent 不会因找不到行而重测同一 family。

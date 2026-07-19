@@ -38,6 +38,47 @@ NVDA 2025-10 总营收读成 **4.265B**(真实 57.0B)、AAPL Q1-26 读成 24.5B(
 - `parse_quarter` 过滤非空 `segments`(与 `coreg` 同等待遇);`_NUM_COLS` 补上该列——
   此前 `usecols` 先一步把列丢了,过滤器根本没看到它。2025 前的 zip 无此列仍能解析。
 - FMP 免费档 `limit` 上限 5(超过 402),对账覆盖最近 5 个季度。(#358)
+## 2026-07-19 · 五票合入后 docs/ledger 收口
+
+**变更**
+
+- 恢复 `us_commodity_carry` 的 ideas/nav/docsgov 登记(合入 #351 时被冲掉);[研究总账](research-log.md)
+  增补 2026-07-19 五票表;股东户数 / expiry / carry 思路页与 index 行对齐 ledger 数字。
+
+## 2026-07-19 · expiry-day 日内结构 e2e(qs-16q)([#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351))
+
+**新增**
+
+- `quant.alpha.expiry_calendar` + `research/expiry_day_intraday_e2e.py`（EODHD 5m SPY，成本墙 2× half-spread）。
+  ledger family `expiry_day_intraday`：**REJECT**。思路页 [expiry-day 日内结构](ideas/expiry-day-intraday.md)。
+
+
+## 2026-07-19 · US/全球商品 carry data-gated(qs-9o3)([#349](https://github.com/ChiChasesCheese/Quant-Stroller/pull/349))
+
+**新增**
+
+- 诚实阻塞：`research/us_commodity_carry_data_gate.json` + `docs/ideas/us-commodity-carry.md`。CN 腿已由 `cnfutcarry*` 覆盖；US/全球缺期限结构，禁止用现货伪造 roll yield。
+
+
+## 2026-07-19 · CN industry_pit 中性化 + is_st 过滤(qs-pkp)([#348](https://github.com/ChiChasesCheese/Quant-Stroller/pull/348))
+
+**新增**
+
+- **`quant.data.cn_ashare`**:`cn_sw_l1_panel` / `sw_l1_sector_exposures` / `cn_is_st_mask` /
+  `apply_st_filter` — PIT 申万一级行业暴露(日期可变 one-hot)+ ST/*ST universe 卫生。对照脚本
+  `research/cn_industry_st_e2e.py`(fornax)。测试 `tests/data/test_cn_industry_st.py`。
+
+
+## 2026-07-19 · overlay benchmark 闸(qs-oqi)([#347](https://github.com/ChiChasesCheese/Quant-Stroller/pull/347))
+
+**新增**
+
+- **`run_experiment(..., benchmark=, min_delta_sharpe=)`** + **`overlay_net_gain_gate`**:当
+  `stack="overlay"` 且传入裸 benchmark(`SignalFn` 或 OOS `Series`)时,verdict 按 ΔSharpe(相对
+  基准)判,并记录 ΔMaxDD;不再用 vs 零的 DSR 冒充 overlay edge。不传 `benchmark=` 时存量 DSR
+  路径字节不变。复现 52wh-vs-MA200 手工原型为自动闸。见 `tests/experiment/test_overlay_benchmark_gate.py`、
+  [多重检验](concepts/multiple-testing.md)、[实验框架](reference/experiment-framework.md)。
+
 
 ## 2026-07-19 · 两条数据完整性硬保障:默认读取审计闸 + 非美退市 feed
 

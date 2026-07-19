@@ -73,10 +73,23 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **⚠️ PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
+## 2026-07-19 批次(五票闭环)
+
+工程 + 研究各有交付；**REJECT / DATA_GATED 都是合法交付**。
+
+| 票 / PR | 类型 | 结论 | 入口 |
+|---|---|---|---|
+| qs-oqi [#347](https://github.com/ChiChasesCheese/Quant-Stroller/pull/347) | 工程闸 | overlay 必须比裸基准(ΔSharpe),不能用 DSR-vs-零冒充 | [实验框架](reference/experiment-framework.md) · review `research/reviews/qs-oqi-2026-07-19.md` |
+| qs-pkp [#348](https://github.com/ChiChasesCheese/Quant-Stroller/pull/348) | CN 卫生 | PIT 申万一级 + ST 过滤；before/after 均 REJECT 但 Sharpe/MaxDD 改善 | `cn_industry_st_before_after.json` · review `qs-pkp-2026-07-19.md` |
+| qs-9o3 [#349](https://github.com/ChiChasesCheese/Quant-Stroller/pull/349) | 策略(阻塞) | US/全球商品 carry **DATA_GATED**(禁伪造 roll) | [美/全球商品 carry](ideas/us-commodity-carry.md) |
+| qs-16q [#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351) | 策略 | expiry-day 日内：**成本墙过、方向 REJECT** | [Expiry-day](ideas/expiry-day-intraday.md) · ledger `expiry_day_*` |
+| qs-07y [#353](https://github.com/ChiChasesCheese/Quant-Stroller/pull/353) | ledger | 股东户数 REJECT 正式入账(叙事早在 qs-h4s) | [股东户数](ideas/cn-shareholder-count.md) · ledger `podG_*_cn_shareholder` |
+
 ## ❌ Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
+| **Expiry-day 日内结构**(2026-07-19,票 qs-16q) | US ETF 5m | 尾盘成本墙过(\|ret\| 13.2bps > 2bps),但 long **+0.185** / short **−0.449** 均 REJECT;日频代理非 bar 级 session_aware。ledger `expiry_day_*`;详见[思路页](ideas/expiry-day-intraday.md) |
 | CN 商品期货 carry(两轮封存,2026-07-13,票 qs-cj7) | CN futures | 一轮 0.99@5bps 但 DSR 0.92;二轮三条预注册路径全 REJECT:历史前推 2005→ net 0.67/DSR 0.83(一轮 0.99 部分是时段运气);OI 远月瞬时斜率 **−1.46**(教科书斜率被近月价差噪音主导反向;顺带发现 jqdata 9999=未复权主力价,一轮 carry 实为累计展期收益);tranche 化 K=4 net **1.15/1.04@2×**、最差 fold +0.07 仍倒在累计 DSR 0.153(effective trials 7)。收据 `research/cn_fut_carry_round2.py` + `cn_fut_round2_report.html`,ledger `cnfut2*`;详见[思路页](ideas/cn-futures-carry.md) |
 | **Crypto 永续 funding carry + 基差 cash-and-carry**(2026-07-13,票 qs-m2w) | crypto(卫星) | 预注册双假设全 REJECT:横截面 funding carry 三档 lookback {3,7,14} 最好 **+0.27**(DSR 0.49,累计 3 trials);delta 中性 basis carry **−2.02**(DSR 0.00)——日胜率 58% 但 2023 后费率水平(年化 ~5-10%)扣两腿 24bps×周频换手稳定负和,2020-21 的 30%+ 费率窗都在样本内段。危机窗(全样本复现):carry 2021-05 **+46~74%**(做空拥挤在爆仓瀑布里是赢家)、2022 全年 −29~−55%;数据线(Binance Vision 18.8 万笔结算×30 永续、interval_hours 承重、Deribit 对账日差 1-6bps)沉淀为可复用资产。收据 `research/crypto_funding_carry_e2e.py` / `crypto_basis_carry_e2e.py`,ledger `crypto_funding_carry_lb*`/`crypto_basis_carry`;详见[思路页](ideas/crypto-funding-carry.md) |
 | favorite 收割(持有到结算) | Polymarket | 校准太好(Brier 0.071)+ 2026 费率>残余偏差;组合月度 Sharpe −0.97(96k 市场初判,note `research/polymarket_phase0.md`) |
@@ -88,7 +101,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | **CN 融资融券余额流因子**(2026-07-18,票 qs-0ap) | CN(long-only) | 净融资流(环比标准化)残差化(剔近 20/60d 收益+size)后作横截面因子全 REJECT:残差 5 折 OOS **−0.16**(裸 −0.22,残差比裸 **+0.056**——残差化确实剥离价外信息但**不过零**)、最差 fold −0.58、与市场相关 **0.98(纯 beta)**、2× 成本 −0.34、2022 熊 −1.21、参数离散度 1.09(不稳)。**关键机制:残差 rank-IC −0.012(IC-IR −2.2)=融资流入是弱反向信号**——高融资余额增速→轻微跑输,符合"散户杠杆拥挤→未来跑输";研究 L/S −1.86。死因:融资流无可交易 alpha,残差化有帮助但不过零,0.98 相关=拿 beta;span 2010-2026,n_trials=5。收据 `research/pods/podD_margin_flow/`,note `research/rejected/margin_flow.md`;详见[思路页](ideas/cn-margin-flow.md) |
 | **CN 龙虎榜 informed-flow 事件因子**(2026-07-18,票 qs-zyh) | CN(long-only) | 机构专用席位净买(buy−sell)作事件流赌上榜后正收益,REJECT **且灾难**:5 折 OOS **−2.20**、最差 fold −2.94、2× 成本 −2.81、**全 regime 负**(2020-21 −2.08/2022 −2.01/2023-25 −1.80/pre-2020 −2.89)、maxDD **−100%(爆仓)**、与基准相关 0.60;raw 臂 −1.69/residual −2.20、L/S 诊断 ≈0.017。**关键机制:机构席位净买强烈预测下跌**→证伪"跟机构买"假设,经典**龙虎榜接盘陷阱**(散户追机构标记的异动名后亏钱;机构在榜上"买"常是对倒/出货)。死因:信号方向与假设相反且 long-only 导致爆仓,即便反向也在成本下不清晰;2434 事件跨 2005-2026,n_trials=4。收据 `research/pods/podE_billboard_flow/`,note `research/rejected/billboard_flow.md`;详见[思路页](ideas/cn-dragon-tiger-flow.md) |
 | **CN 业绩预告漂移因子**(2026-07-18,票 qs-1f9)⚠️ **weak-lead** | CN(long-only) | 业绩预告净利同比区间中点作惊喜、按 pub_date(非 end_date)严格 PIT 赌财报前漂移,**REJECT 但为这批 7 个 pod 里最接近、且唯一成本稳健的正 Sharpe**:5 折 OOS **0.28**(<1.0 不过闸)、**2× 成本仍 +0.126(>0,扛住翻倍成本)**、70/30 划分 +0.41;死因=量级不够 + 有一个灾难 fold(fold-3≈2018 **−1.25**,folds [0.19,−0.08,−1.25,0.62,1.52])+ 与等权篮相关 **0.85(大头 beta)** + 参数不稳(param-stable False)+ 2022 熊 −0.21。**edge 真实但弱**——值得**beta 中性化 / 窄 universe / 只交易极端惊喜分位 / gate 掉 2018 灾难 fold** 重试。span 2014-2026,44408 事件/2781 名,n_trials=5。收据 `research/pods/podF_preannounce_drift/`,note `research/rejected/earnings_preannouncement.md`;详见[思路页](ideas/cn-earnings-preannouncement.md) |
-| **CN 股东户数变化因子**(2026-07-18,票 qs-h4s) | CN(long-only) | Δlog(股东户数)季度环比(pub_date PIT)、筹码集中(户数降)方向、残差化(剔近收益+size)作横截面因子,**信号≈零**全 REJECT:残差 5 折 OOS **0.04(≈零)**、裸 −0.01(残差比裸 **+0.055**——剥出一丝价外信息但**不过零**)、2× 成本 −0.02、folds [−0.48,−0.20,0.24,−0.15,0.77] 最差 −0.48、与市场相关 **0.98(纯 beta)**、2022 熊 −0.87、参数离散 0.39(不稳)。死因:低频滞后的筹码披露信息含量约等于零,残差化印证但救不活,0.98 相关=拿 beta;span 2005-2026,364253 事件/3555 名,n_trials=6。收据 `research/pods/podG_shareholder_count/`,note `research/rejected/shareholder_count.md`;详见[思路页](ideas/cn-shareholder-count.md) |
+| **CN 股东户数变化因子**(2026-07-18,票 qs-h4s;ledger 落盘 2026-07-19 qs-07y/#353) | CN(long-only) | Δlog(股东户数)季度环比(pub_date PIT)、筹码集中(户数降)方向、残差化(剔近收益+size)作横截面因子,**信号≈零**全 REJECT:残差 5 折 OOS **0.04(≈零)**、裸 −0.01(残差比裸 **+0.055**——剥出一丝价外信息但**不过零**)、2× 成本 −0.02、folds [−0.48,−0.20,0.24,−0.15,0.77] 最差 −0.48、与市场相关 **0.98(纯 beta)**、2022 熊 −0.87、参数离散 0.39(不稳)。死因:低频滞后的筹码披露信息含量约等于零,残差化印证但救不活,0.98 相关=拿 beta;span 2005-2026,364253 事件/3555 名,n_trials=6。收据 `research/pods/podG_shareholder_count/` + committed ledger `podG_*_cn_shareholder.parquet`,note `research/rejected/shareholder_count.md`;详见[思路页](ideas/cn-shareholder-count.md) |
 | BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 52 周高点 | US | 动量换皮,不胜普通动量(2026-07-09 PIT-adjusted universe 复核,同结论) |
@@ -132,6 +145,8 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | 风险层 F1-F5 | 因子风险模型 / 中性化 / 归因 / 优化器 / transient,CLI `factor-report` | 已合 |
 | 容量/衰减 F4 | annual_turnover · capacity_usd · sharpe_decay · decay_gate | 已接进 promote |
 | 宏观层 | 跨市场波动率定律 → vol-sizing(非牛熊择时);VRP 降险 | 已合,`MacroVolTarget`。`vrp_timing`/`vrp_term_structure` 过闸 PASS(Sharpe 打平甚至略超买入持有,0.82~0.86 vs 0.81,**edge 是降回撤不是提收益**——MaxDD 砍到 −24%,2022 回撤收窄);2026-07-09 多周期已实现波动率消融(`vrp_multihorizon_realvol_e2e.py`,scout tier-1 跟进)进一步验证 ewma 混合窗口(5/21/63日,权重0.5/0.3/0.2)优于单窗基线(Sharpe **+1.00** vs 0.83~0.86,危机窗口更干净),仍是同一降险 overlay 定位,未过"提收益"门槛 |
+| Overlay 净增益闸 | `stack=overlay` + `benchmark=` → ΔSharpe 判(非 DSR-vs-零) | 2026-07-19 qs-oqi/#347 已合 |
+| CN industry_pit + is_st | PIT 申万一级暴露 + ST 遮罩 | 2026-07-19 qs-pkp/#348 已合 |
 | 日内层 | 1min 数据/会话回测/滑点 | 已合;日内动量 REJECT |
 | CN A股 | CNStockSource(后复权/去 paused)+ MarketStructure(T+1/涨跌停/无做空) | 已合(fornax) |
 | freqtrade 移植 | 出场管理(ROI/止损/移动)+ [ta] 指标 | 已合(ichiV1 跑通) |

@@ -321,3 +321,96 @@ def cn_spliced_guidance(
     ak = source or AksharedCNSource()
     inc = ak.fetch_guidance(periods or _recent_report_periods(freeze))
     return splice_guidance(jq_ff, inc, freeze=pd.Timestamp(freeze))
+
+
+# --- universe hygiene: PIT 申万行业 + is_st (qs-pkp) -----------------------------------------
+
+
+def cn_industry_pit_long(root: str | Path | None = None) -> pd.DataFrame:
+    """Raw PIT industry membership (jqdata ``industry_pit/industry_pit.parquet``).
+
+    Columns include ``date``, ``code``, ``sw_l1`` (申万一级) and deeper levels. Each row is the
+    industry assignment *as of* ``date`` — do not backfill today's map onto history.
+    """
+    path = _root(root) / "industry_pit" / "industry_pit.parquet"
+    if not path.is_file():
+        return pd.DataFrame(columns=["date", "code", "sw_l1"])
+    df = pd.read_parquet(path)
+    df["date"] = pd.to_datetime(df["date"], utc=True)
+    return df
+
+
+def cn_sw_l1_panel(
+    index: pd.DatetimeIndex,
+    columns: pd.Index | list[str],
+    *,
+    root: str | Path | None = None,
+) -> pd.DataFrame:
+    """Date x code 申万一级行业 panel, PIT-aligned (ffill within each code, never peek ahead)."""
+    raw = cn_industry_pit_long(root)
+    if raw.empty or "sw_l1" not in raw.columns:
+        return pd.DataFrame(index=index, columns=columns, dtype=object)
+    wide = (
+        raw.dropna(subset=["sw_l1"])
+        .drop_duplicates(["date", "code"], keep="last")
+        .pivot(index="date", columns="code", values="sw_l1")
+        .sort_index()
+    )
+    # per-code ffill after reindex to the research calendar — causal within each name
+    return wide.reindex(index).ffill().reindex(columns=list(columns))
+
+
+def sw_l1_sector_exposures(industry: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """One-hot ``sector_<sw_l1>`` exposure panels from a PIT industry code panel.
+
+    Unlike :func:`quant.risk.exposures.sector_dummies` (static map), this is **date-varying** so
+    industry changes mid-sample stay PIT-correct for :func:`quant.risk.neutralize_panel`.
+    """
+    out: dict[str, pd.DataFrame] = {}
+    # dropna unique levels across the whole panel
+    levels = sorted({str(v) for v in industry.to_numpy().ravel() if pd.notna(v)})
+    for level in levels:
+        out[f"sector_{level}"] = (industry == level).astype(float)
+    return out
+
+
+def cn_is_st_mask(
+    index: pd.DatetimeIndex,
+    columns: pd.Index | list[str],
+    *,
+    root: str | Path | None = None,
+) -> pd.DataFrame:
+    """Date x code bool mask: True where the name is ST/*ST on that date (PIT yearly shards)."""
+    st_dir = _root(root) / "is_st"
+    if not st_dir.is_dir():
+        return pd.DataFrame(False, index=index, columns=list(columns))
+    frames = [pd.read_parquet(p) for p in sorted(st_dir.glob("is_st_*.parquet"))]
+    if not frames:
+        return pd.DataFrame(False, index=index, columns=list(columns))
+    raw = pd.concat(frames, ignore_index=True)
+    # tolerate common jqdata schemas: date/code + is_st|st|flag
+    date_col = next(c for c in ("date", "day", "trade_date") if c in raw.columns)
+    code_col = next(c for c in ("code", "sec_code") if c in raw.columns)
+    flag_col = next((c for c in ("is_st", "st", "flag") if c in raw.columns), None)
+    raw[date_col] = pd.to_datetime(raw[date_col], utc=True)
+    if flag_col is None:
+        # presence-only shard: every row means ST that day
+        raw["_st"] = True
+        flag_col = "_st"
+    else:
+        raw[flag_col] = raw[flag_col].astype(bool)
+    wide = (
+        raw.loc[raw[flag_col]]
+        .drop_duplicates([date_col, code_col], keep="last")
+        .assign(_v=True)
+        .pivot(index=date_col, columns=code_col, values="_v")
+        .sort_index()
+    )
+    filled = wide.reindex(index).reindex(columns=list(columns)).fillna(False)
+    return filled.astype(bool)
+
+
+def apply_st_filter(panel: pd.DataFrame, is_st: pd.DataFrame) -> pd.DataFrame:
+    """Universe hygiene: NaN out ST/*ST names (weights/signals must not hold them)."""
+    mask = is_st.reindex(index=panel.index, columns=panel.columns).fillna(False)
+    return panel.where(~mask)
