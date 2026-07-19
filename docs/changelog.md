@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 动态 data-warehouse 状态页 + 监控([#337](https://github.com/ChiChasesCheese/Quant-Stroller/pull/337))
+
+从活数据源(契约 + fornax 库存快照)动态生成的数据仓库状态页,不手写。
+
+**新增**
+
+- **`quant.data.warehouse_report`**(`generate`/`build_report`/`render_markdown`):join `config/data_contracts/*`
+  与 fornax `--inventory` 快照,产出契约表、可达性(已落盘 vs 仅声明)、库存×市场 rollup、新鲜度监控
+  (vs `freshness_sla_days`)+ failures。off-fornax 降级为仅声明视图。
+- **CLI** `quant warehouse-report` / `quant data-contracts`;**web** 只读 `GET /api/reports/warehouse`;
+  生成页 `docs/deep/data-warehouse.md`(重跑即刷新)。是 data warehouse epic(qs-0yn)的 doc/web 监控层。
+
 ## 2026-07-18 · alpha-fleet:6 个价外 alt-data 因子 + 隔离部署 fornax runner + OpenBB 探测器([#331](https://github.com/ChiChasesCheese/Quant-Stroller/pull/331))
 
 一次全功率 fan-out 研究运行(8 次 pod-run,7/7 REJECT,F 业绩预告漂移是 near-miss),沉淀可复用基建。研究结论进 [研究总账](research-log.md),本页只记能力演进。
