@@ -1,0 +1,590 @@
+"""quant.data.warehouse_report — 从活数据源动态生成的数据仓库状态页。
+
+这不是一份手写文档,而是一台**生成器**:读全部数据契约(``config/data_contracts/*.yaml``,
+经 :func:`quant.data.contract.load_catalog`)+ 一份 fornax 库存快照(JSON),对账出
+
+1. **数据契约表** —— 每个数据集的声明(schema/coverage/PIT/freshness/owner…);
+2. **数据可达性(reachability)** —— 哪些契约在 fornax 上真的落了盘,哪些只有声明;
+3. **归档库存 x 市场** —— 每条轴的文件数 / 体积 / 覆盖日期,按市场汇总;
+4. **数据监控(monitoring)** —— 新鲜度(最后更新 vs ``freshness_sla_days``)、陈旧告警、
+   以及 ``_state/failures.jsonl`` 汇总的抓取失败。
+
+纯逻辑、零网络。**离 fornax 也能跑**:库存不可用时优雅降级为「只有声明」的契约表,并在页首
+标注 ``inventory: unavailable off-host``。生成两份产物:一份机器 JSON(:func:`build_report`)、
+一份 mkdocs 人读页(:func:`render_markdown`)。
+
+库存 JSON 的 schema(fornax 上一个 cron/长跑 dump、拉回本地喂给生成器):
+
+.. code-block:: json
+
+    {
+      "as_of": "2026-07-18T03:00:00+00:00",
+      "host": "fornax",
+      "axes": {
+        "<contract-id-or-zone-key>": {
+          "files": 5511,
+          "mb": 1843.2,
+          "min_date": "2005-01-04",
+          "max_date": "2026-07-17",
+          "last_fetched": "2026-07-18T03:00:00+00:00"
+        }
+      },
+      "failures": [
+        {"key": "eod/US/AAPL", "error": "OSError: forbidden", "at": "2026-07-18T02:10:00+00:00"}
+      ]
+    }
+
+``scripts/eodhd_archive.py --inventory`` 目前吐的是一个 ``{as_of, zones, done_keys,
+credits_spent_today}`` 的旧形态(zones 只有 ``files``/``mb``);:meth:`Inventory.from_dict`
+两种形态都吃 —— 旧 ``zones`` 会被并成 ``axes``(``min_date``/``max_date``/``last_fetched``
+置空)。轴的 key 优先按契约 id 命名,匹配不到时按契约 ``path`` 的目录段做兜底桥接。
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+from loguru import logger
+
+from quant.data.contract import Contract, load_catalog
+
+# repo-root/docs/deep/data-warehouse.md (this file -> src/quant/data/ -> parents[3] = repo root)
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_PAGE_PATH = _REPO_ROOT / "docs" / "deep" / "data-warehouse.md"
+
+# contract-id prefix -> human market label (ids are dotted: us.eod / cn.price / xa.commodities)
+_MARKET_LABELS: dict[str, str] = {
+    "us": "US",
+    "cn": "CN (A股)",
+    "xa": "XA (跨资产)",
+    "fx": "FX",
+    "crypto": "Crypto",
+    "macro": "Macro",
+    "global": "Global",
+    "openbb": "OpenBB",
+    "cftc": "US (CFTC)",
+}
+
+
+def market_of(contract_id: str) -> str:
+    """Human market label from a contract id's dotted prefix (``us.eod`` -> ``US``)."""
+    prefix = contract_id.split(".", 1)[0]
+    return _MARKET_LABELS.get(prefix, prefix)
+
+
+def _parse_date(value: str | None) -> date | None:
+    """Parse an ISO date or datetime string to a ``date`` (first 10 chars); ``None`` on failure."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (ValueError, TypeError):
+        return None
+
+
+@dataclass
+class AxisInventory:
+    """One archived axis's on-disk footprint + coverage, as scanned on fornax."""
+
+    key: str
+    files: int = 0
+    mb: float = 0.0
+    min_date: str | None = None
+    max_date: str | None = None
+    last_fetched: str | None = None
+
+    @classmethod
+    def from_dict(cls, key: str, d: Mapping[str, Any]) -> AxisInventory:
+        return cls(
+            key=key,
+            files=int(d.get("files", 0) or 0),
+            mb=float(d.get("mb", 0.0) or 0.0),
+            min_date=(str(d["min_date"]) if d.get("min_date") else None),
+            max_date=(str(d["max_date"]) if d.get("max_date") else None),
+            last_fetched=(str(d["last_fetched"]) if d.get("last_fetched") else None),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "key": self.key,
+            "files": self.files,
+            "mb": self.mb,
+            "min_date": self.min_date,
+            "max_date": self.max_date,
+            "last_fetched": self.last_fetched,
+        }
+
+    def last_obs_date(self) -> date | None:
+        """Best available "as-of" date for this axis: ``max_date``, else ``last_fetched``'s date."""
+        return _parse_date(self.max_date) or _parse_date(self.last_fetched)
+
+
+@dataclass
+class Inventory:
+    """A fornax inventory snapshot (or the ``unavailable`` sentinel, off-host)."""
+
+    available: bool
+    as_of: str | None = None
+    host: str | None = None
+    axes: dict[str, AxisInventory] = field(default_factory=dict)
+    failures: list[dict[str, Any]] = field(default_factory=list)
+
+    @classmethod
+    def unavailable(cls) -> Inventory:
+        """The off-host sentinel: no fornax scan, so reachability is unknown."""
+        return cls(available=False)
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Inventory:
+        """Build from either the rich ``{axes: …}`` schema or the legacy ``{zones: …}`` shape."""
+        axes: dict[str, AxisInventory] = {}
+        raw_axes = d.get("axes")
+        if isinstance(raw_axes, Mapping):
+            for key, spec in raw_axes.items():
+                if isinstance(spec, Mapping):
+                    axes[str(key)] = AxisInventory.from_dict(str(key), spec)
+        # legacy scripts/eodhd_archive.py --inventory: {zones: {name: {files, mb}}}
+        raw_zones = d.get("zones")
+        if isinstance(raw_zones, Mapping):
+            for key, spec in raw_zones.items():
+                if str(key) not in axes and isinstance(spec, Mapping):
+                    axes[str(key)] = AxisInventory.from_dict(str(key), spec)
+        failures = d.get("failures")
+        fail_list: list[dict[str, Any]] = (
+            [dict(f) for f in failures if isinstance(f, Mapping)]
+            if isinstance(failures, list)
+            else []
+        )
+        return cls(
+            available=True,
+            as_of=(str(d["as_of"]) if d.get("as_of") else None),
+            host=(str(d["host"]) if d.get("host") else None),
+            axes=axes,
+            failures=fail_list,
+        )
+
+    @classmethod
+    def from_path(cls, path: str | Path | None) -> Inventory:
+        """Load an inventory JSON; a missing/None path degrades to :meth:`unavailable`."""
+        if path is None:
+            return cls.unavailable()
+        p = Path(path)
+        if not p.is_file():
+            logger.warning("warehouse inventory not found at {} — degrading to unavailable", p)
+            return cls.unavailable()
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            logger.warning("warehouse inventory {} is not a JSON object — ignoring", p)
+            return cls.unavailable()
+        return cls.from_dict(data)
+
+    def asof_date(self) -> date:
+        """The snapshot's as-of date; falls back to today (UTC) when unset."""
+        return _parse_date(self.as_of) or datetime.now(tz=UTC).date()
+
+
+def _path_tokens(contract: Contract) -> set[str]:
+    """Directory-segment tokens of a contract's ``path`` (+ its id tail), for fuzzy axis matching.
+
+    ``us.eod`` with path ``eod/US/{code}.parquet`` yields ``{"eod", "US", "eod"}`` so a legacy
+    zone key ``eod`` bridges to the id-less scan; ``{token}`` glob segments are dropped."""
+    tokens = {
+        seg
+        for seg in str(contract.path).split("/")
+        if seg and not seg.startswith("{") and len(seg) >= 3
+    }
+    tokens.add(contract.id.split(".")[-1])
+    return tokens
+
+
+def _match_axis(contract: Contract, inventory: Inventory) -> AxisInventory | None:
+    """Find the inventory axis that materializes this contract: id-exact first, then path tokens."""
+    if contract.id in inventory.axes:
+        return inventory.axes[contract.id]
+    tokens = _path_tokens(contract)
+    for key, axis in inventory.axes.items():
+        if key in tokens:
+            return axis
+    return None
+
+
+# freshness classifications (also the monitoring buckets)
+FRESH = "fresh"
+STALE = "stale"
+UNKNOWN = "unknown"
+DECLARED_ONLY = "declared-only"
+FROZEN = "frozen"
+
+
+@dataclass
+class ContractStatus:
+    """One contract joined against the inventory: reachability + freshness verdict."""
+
+    contract: Contract
+    market: str
+    reachable: bool
+    match_key: str | None
+    axis: AxisInventory | None
+    freshness: str
+    lag_days: int | None
+
+    def to_dict(self) -> dict[str, Any]:
+        c = self.contract
+        return {
+            "id": c.id,
+            "market": self.market,
+            "source": c.source,
+            "stage": c.stage,
+            "path": c.path,
+            "grain": c.grain,
+            "schema_cols": list(c.schema),
+            "coverage": c.coverage,
+            "cadence": c.cadence,
+            "pit": c.pit,
+            "freshness_sla_days": c.freshness_sla_days,
+            "owner": c.owner,
+            "notes": c.notes,
+            "reachable": self.reachable,
+            "match_key": self.match_key,
+            "freshness": self.freshness,
+            "lag_days": self.lag_days,
+            "files": self.axis.files if self.axis else None,
+            "mb": self.axis.mb if self.axis else None,
+            "min_date": self.axis.min_date if self.axis else None,
+            "max_date": self.axis.max_date if self.axis else None,
+            "last_fetched": self.axis.last_fetched if self.axis else None,
+        }
+
+
+def _classify(contract: Contract, axis: AxisInventory | None, asof: date) -> tuple[str, int | None]:
+    """Freshness verdict for one contract given its matched axis (if any) and the as-of date."""
+    if axis is None or axis.files <= 0:
+        return DECLARED_ONLY, None
+    end = str(contract.coverage.get("end", "")).lower()
+    if end != "rolling" or contract.freshness_sla_days is None:
+        return FROZEN, None
+    last = axis.last_obs_date()
+    if last is None:
+        return UNKNOWN, None
+    lag = (asof - last).days
+    return (STALE if lag > contract.freshness_sla_days else FRESH), lag
+
+
+def status_for(contract: Contract, inventory: Inventory, asof: date) -> ContractStatus:
+    """Join one contract against the inventory into a :class:`ContractStatus`."""
+    axis = _match_axis(contract, inventory) if inventory.available else None
+    reachable = axis is not None and axis.files > 0
+    freshness, lag = _classify(contract, axis, asof)
+    return ContractStatus(
+        contract=contract,
+        market=market_of(contract.id),
+        reachable=reachable,
+        match_key=axis.key if axis else None,
+        axis=axis if reachable else None,
+        freshness=freshness,
+        lag_days=lag,
+    )
+
+
+def build_report(
+    catalog: Mapping[str, Contract],
+    inventory: Inventory,
+    *,
+    asof: date | None = None,
+) -> dict[str, Any]:
+    """Compute the full machine report: contracts x reachability x market x monitoring.
+
+    Pure and network-free. ``asof`` defaults to the inventory's snapshot date (or today UTC
+    off-host). The returned dict is the JSON artifact and the input to :func:`render_markdown`."""
+    asof = asof or inventory.asof_date()
+    statuses = [status_for(c, inventory, asof) for _, c in sorted(catalog.items())]
+
+    # per-market rollup (axes only counted once, from reachable contracts)
+    markets: dict[str, dict[str, Any]] = {}
+    for st in statuses:
+        m = markets.setdefault(
+            st.market,
+            {
+                "market": st.market,
+                "n_contracts": 0,
+                "n_reachable": 0,
+                "files": 0,
+                "mb": 0.0,
+                "min_date": None,
+                "max_date": None,
+            },
+        )
+        m["n_contracts"] += 1
+        if st.reachable and st.axis is not None:
+            m["n_reachable"] += 1
+            m["files"] += st.axis.files
+            m["mb"] = round(m["mb"] + st.axis.mb, 1)
+            m["min_date"] = _min_date(m["min_date"], st.axis.min_date)
+            m["max_date"] = _max_date(m["max_date"], st.axis.max_date)
+
+    stale = [st for st in statuses if st.freshness == STALE]
+    unknown = [st for st in statuses if st.freshness == UNKNOWN]
+    fresh = [st for st in statuses if st.freshness == FRESH]
+
+    report: dict[str, Any] = {
+        "generated_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+        "asof": asof.isoformat(),
+        "inventory_available": inventory.available,
+        "inventory_as_of": inventory.as_of,
+        "host": inventory.host,
+        "summary": {
+            "n_contracts": len(statuses),
+            "n_reachable": sum(1 for st in statuses if st.reachable),
+            "n_declared_only": sum(1 for st in statuses if not st.reachable),
+            "n_fresh": len(fresh),
+            "n_stale": len(stale),
+            "n_unknown": len(unknown),
+            "n_failures": len(inventory.failures),
+        },
+        "contracts": [st.to_dict() for st in statuses],
+        "markets": sorted(markets.values(), key=lambda m: str(m["market"])),
+        "monitoring": {
+            "stale": [
+                {
+                    "id": st.contract.id,
+                    "lag_days": st.lag_days,
+                    "sla_days": st.contract.freshness_sla_days,
+                    "max_date": st.axis.max_date if st.axis else None,
+                }
+                for st in stale
+            ],
+            "unknown": [st.contract.id for st in unknown],
+            "failures": inventory.failures[-20:],
+        },
+    }
+    return report
+
+
+def _min_date(cur: str | None, new: str | None) -> str | None:
+    d_new = _parse_date(new)
+    if d_new is None:
+        return cur
+    d_cur = _parse_date(cur)
+    if d_cur is None or d_new < d_cur:
+        return d_new.isoformat()
+    return cur
+
+
+def _max_date(cur: str | None, new: str | None) -> str | None:
+    d_new = _parse_date(new)
+    if d_new is None:
+        return cur
+    d_cur = _parse_date(cur)
+    if d_cur is None or d_new > d_cur:
+        return d_new.isoformat()
+    return cur
+
+
+# --------------------------------------------------------------------------- render
+
+
+_FRESH_BADGE = {
+    FRESH: "🟢 fresh",
+    STALE: "🔴 stale",
+    UNKNOWN: "🟡 unknown",
+    DECLARED_ONLY: "⚪ declared-only",
+    FROZEN: "🔵 frozen",
+}
+
+
+def _md_cell(value: Any) -> str:
+    """Render one Markdown table cell: None -> ``—``, pipes escaped."""
+    if value is None or value == "":
+        return "—"
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def _md_table(headers: list[str], rows: list[list[Any]]) -> str:
+    head = "| " + " | ".join(headers) + " |"
+    sep = "| " + " | ".join(["---"] * len(headers)) + " |"
+    body = "\n".join("| " + " | ".join(_md_cell(c) for c in r) + " |" for r in rows)
+    return "\n".join([head, sep, body]) if rows else head + "\n" + sep + "\n"
+
+
+def render_markdown(report: Mapping[str, Any]) -> str:
+    """Render the report dict as a mkdocs-material Markdown page (the human artifact)."""
+    s = report["summary"]
+    lines: list[str] = []
+    lines.append("# 数据仓库状态(自动生成)")
+    lines.append("")
+    lines.append(
+        "> 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。"
+        "源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。"
+        "重跑即刷新。"
+    )
+    lines.append("")
+    lines.append(f"- 生成时间(UTC):`{report['generated_at']}` · as-of `{report['asof']}`")
+    if report["inventory_available"]:
+        host = report.get("host") or "fornax"
+        lines.append(
+            f"- 库存快照:**可用**(host `{host}`,as-of `{report.get('inventory_as_of') or '—'}`)"
+        )
+    else:
+        lines.append(
+            "- 库存快照:**unavailable off-host** —— 只展示声明的契约,"
+            "可达性/库存/监控列降级为 `—`。在 fornax 上用 "
+            "`scripts/eodhd_archive.py --inventory` dump JSON、拉回本地后 "
+            "`quant warehouse-report --inventory <path>` 重跑即可填充。"
+        )
+    lines.append("")
+    lines.append(
+        f"契约 **{s['n_contracts']}** · 已落盘 **{s['n_reachable']}** · 仅声明 "
+        f"**{s['n_declared_only']}** | 新鲜 **{s['n_fresh']}** · 陈旧 **{s['n_stale']}** · "
+        f"未知 **{s['n_unknown']}** | 抓取失败 **{s['n_failures']}**"
+    )
+    lines.append("")
+
+    # 1. contracts
+    lines.append("## 1. 数据契约(Data Contracts)")
+    lines.append("")
+    contract_rows = [
+        [
+            c["id"],
+            c["market"],
+            c["source"],
+            c["stage"],
+            c["grain"],
+            f"{c['coverage'].get('start', '?')} → {c['coverage'].get('end', '?')}",
+            c["cadence"],
+            "yes" if c["pit"] else "no",
+            c["freshness_sla_days"],
+            len(c["schema_cols"]),
+            c["owner"],
+        ]
+        for c in report["contracts"]
+    ]
+    lines.append(
+        _md_table(
+            [
+                "id",
+                "market",
+                "source",
+                "stage",
+                "grain",
+                "coverage",
+                "cadence",
+                "PIT",
+                "SLA(d)",
+                "schema(#)",
+                "owner",
+            ],
+            contract_rows,
+        )
+    )
+    lines.append("")
+
+    # 2. reachability
+    lines.append("## 2. 数据可达性(Reachability)")
+    lines.append("")
+    lines.append("契约声明了,fornax 上是否真的落了盘。`match_key` 是命中的库存轴。")
+    lines.append("")
+    reach_rows = [
+        [
+            c["id"],
+            "✅" if c["reachable"] else "❌",
+            c["match_key"],
+            c["files"],
+            c["mb"],
+            c["min_date"],
+            c["max_date"],
+        ]
+        for c in report["contracts"]
+    ]
+    lines.append(
+        _md_table(
+            ["id", "materialized", "match_key", "files", "MB", "min_date", "max_date"],
+            reach_rows,
+        )
+    )
+    lines.append("")
+
+    # 3. inventory x market
+    lines.append("## 3. 归档库存 x 市场(Inventory x Market)")
+    lines.append("")
+    market_rows = [
+        [
+            m["market"],
+            m["n_contracts"],
+            m["n_reachable"],
+            m["files"],
+            m["mb"],
+            m["min_date"],
+            m["max_date"],
+        ]
+        for m in report["markets"]
+    ]
+    lines.append(
+        _md_table(
+            ["market", "#contracts", "#materialized", "files", "MB", "min_date", "max_date"],
+            market_rows,
+        )
+    )
+    lines.append("")
+
+    # 4. monitoring
+    lines.append("## 4. 数据监控(Monitoring / Freshness)")
+    lines.append("")
+    lines.append("每个 rolling 契约的新鲜度:最后一条观测 vs `freshness_sla_days`。")
+    lines.append("")
+    fresh_rows = [
+        [c["id"], _FRESH_BADGE.get(c["freshness"], c["freshness"]), c["lag_days"], c["max_date"]]
+        for c in report["contracts"]
+    ]
+    lines.append(_md_table(["id", "freshness", "lag(d)", "max_date"], fresh_rows))
+    lines.append("")
+    mon = report["monitoring"]
+    if mon["stale"]:
+        lines.append("### 陈旧告警(超 SLA)")
+        lines.append("")
+        lines.append(
+            _md_table(
+                ["id", "lag(d)", "SLA(d)", "max_date"],
+                [[r["id"], r["lag_days"], r["sla_days"], r["max_date"]] for r in mon["stale"]],
+            )
+        )
+        lines.append("")
+    if mon["failures"]:
+        lines.append("### 抓取失败(`_state/failures.jsonl`,最近 20)")
+        lines.append("")
+        lines.append(
+            _md_table(
+                ["key", "error", "at"],
+                [[f.get("key"), f.get("error"), f.get("at")] for f in mon["failures"]],
+            )
+        )
+        lines.append("")
+
+    lines.append("---")
+    lines.append("")
+    lines.append(
+        "重新生成:`uv run quant warehouse-report --inventory research/warehouse_inventory.json`"
+        "(离 fornax 省略 `--inventory` 即得声明视图)。"
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def generate(
+    *,
+    contracts_dir: str | Path | None = None,
+    inventory_path: str | Path | None = None,
+    asof: date | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Load catalog + inventory and return ``(machine_report, markdown_page)`` — the one entry point.
+
+    ``contracts_dir=None`` reads the repo's ``config/data_contracts/``; ``inventory_path=None``
+    (or a missing file) degrades to the off-host declared-only view."""
+    catalog = load_catalog(contracts_dir)
+    inventory = Inventory.from_path(inventory_path)
+    report = build_report(catalog, inventory, asof=asof)
+    return report, render_markdown(report)

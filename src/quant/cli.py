@@ -1034,6 +1034,48 @@ def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) 
         sys.exit(1)
 
 
+@cli.command("eodhd-health")
+@click.option(
+    "--root",
+    required=True,
+    help="data-lake root (parent of raw/eodhd/ and _state/, e.g. ~/workspace/zc/data_lake)",
+)
+@click.option("--source", default="eodhd", show_default=True, help="contract source to audit")
+@click.option(
+    "--apply-repairs",
+    is_flag=True,
+    help="apply the cheap safe repairs (delete empty/corrupt parquet + clear checkpoints)",
+)
+@click.option(
+    "--deep",
+    is_flag=True,
+    help="also open a sample of parquet files per zone to catch non-empty corruption",
+)
+@click.option("--json", "as_json", is_flag=True, help="emit the report as JSON")
+def eodhd_health_cmd(
+    root: str, source: str, apply_repairs: bool, deep: bool, as_json: bool
+) -> None:
+    """Audit the EODHD raw archive's _state (manifest/done/failures) vs its contracts.
+
+    The cron half of the data lake: per-axis freshness vs each contract's SLA, recorded
+    fetch failures, missing / zero-byte / corrupt manifested files, and done↔manifest
+    divergence — then cheap, idempotent repairs. Safe off-fornax (degrades if no _state).
+    Exits 1 on any CRITICAL problem. Complements the offline ``data-contracts`` catalog
+    and the ``data_contract_scan.py`` reality-vs-contract sample.
+    """
+    import json as _json
+
+    from quant.data.archive_health import run_health_check
+
+    report = run_health_check(root, source=source, apply_repairs=apply_repairs, deep=deep)
+    if as_json:
+        click.echo(_json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        click.echo(report.format())
+    if report.critical:
+        sys.exit(1)
+
+
 @cli.command("data-contracts")
 @click.option("--id", "contract_id", default=None, help="show one contract's full detail")
 @click.option("--json", "as_json", is_flag=True, help="emit the catalog as JSON (agent-readable)")
@@ -1079,6 +1121,60 @@ def data_contracts_cmd(contract_id: str | None, as_json: bool) -> None:
         click.echo(
             f"{cid:<22} {c.source:<11} {c.stage:<6} {'yes' if c.pit else 'no':<4} {sla:<5} {span}"
         )
+
+
+@cli.command("warehouse-report")
+@click.option(
+    "--inventory",
+    "inventory_path",
+    default=None,
+    help="fornax inventory JSON (dump: scripts/eodhd_archive.py --inventory). "
+    "Omit off-host for the declared-only view.",
+)
+@click.option(
+    "--out",
+    "out_path",
+    default=None,
+    help="write the mkdocs page here (default: docs/deep/data-warehouse.md; '-' = stdout)",
+)
+@click.option("--json-out", "json_out", default=None, help="also write the machine JSON here")
+@click.option("--asof", default=None, help="YYYY-MM-DD as-of (default: inventory snapshot / today)")
+def warehouse_report_cmd(
+    inventory_path: str | None, out_path: str | None, json_out: str | None, asof: str | None
+) -> None:
+    """动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控。
+
+    从 config/data_contracts/*.yaml(声明)+ 一份 fornax 库存快照(JSON)对账生成。
+    离 fornax 也能跑 —— 省略 --inventory 即得「只有声明」的降级视图。重跑即刷新。
+    """
+    import json as _json
+    from datetime import date as _date
+
+    from quant.data.warehouse_report import DEFAULT_PAGE_PATH, generate
+
+    asof_date = _date.fromisoformat(asof) if asof else None
+    report, markdown = generate(inventory_path=inventory_path, asof=asof_date)
+
+    if out_path == "-":
+        click.echo(markdown)
+    else:
+        target = Path(out_path) if out_path else DEFAULT_PAGE_PATH
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(markdown, encoding="utf-8")
+        click.echo(f"wrote {target}")
+
+    if json_out:
+        jt = Path(json_out)
+        jt.parent.mkdir(parents=True, exist_ok=True)
+        jt.write_text(_json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        click.echo(f"wrote {jt}")
+
+    s = report["summary"]
+    click.echo(
+        f"contracts {s['n_contracts']} · materialized {s['n_reachable']} · "
+        f"stale {s['n_stale']} · unknown {s['n_unknown']} · "
+        f"inventory {'available' if report['inventory_available'] else 'UNAVAILABLE (off-host)'}"
+    )
 
 
 @cli.command("intraday-accumulate")
