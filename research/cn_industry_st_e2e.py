@@ -2,7 +2,8 @@
 
 Run on fornax (jqdata zone):
 
-    CN_DATASET=~/dataset/cn_stock uv run python research/cn_industry_st_e2e.py
+    CN_DATASET=~/dataset/cn_stock CN_UNIVERSE=hs300 CN_MAX_CODES=80 \\
+      uv run python research/cn_industry_st_e2e.py
 """
 
 from __future__ import annotations
@@ -11,8 +12,6 @@ import json
 import os
 import tempfile
 from pathlib import Path
-
-import pandas as pd
 
 from quant.alpha.cross_section import monthly_long
 from quant.data.cn_ashare import (
@@ -25,13 +24,14 @@ from quant.data.cn_ashare import (
 from quant.experiment.harness import run_experiment
 from quant.risk.neutralize import neutralize_panel
 
-UNIVERSE = "hs300+zz500"
+UNIVERSE = os.environ.get("CN_UNIVERSE", "hs300")
 LOOKBACK = 21
 N_TRIALS = 2  # raw vs neutralized+ST — honest search count for this script
 OUT = Path("research/cn_industry_st_before_after.json")
+MAX_CODES = int(os.environ.get("CN_MAX_CODES", "80"))
 
 
-def _mom_score(close: pd.DataFrame) -> pd.DataFrame:
+def _mom_score(close):  # type: ignore[no-untyped-def]
     return close.pct_change(LOOKBACK, fill_method=None)
 
 
@@ -46,19 +46,28 @@ def main() -> None:
 
     p = cn_panel(UNIVERSE, root=root)
     close_raw = p.close
+    if close_raw.shape[1] > MAX_CODES:
+        dens = close_raw.notna().sum().sort_values(ascending=False)
+        close_raw = close_raw[dens.index[:MAX_CODES]]
+        print(f"capped universe to {MAX_CODES} densest names (CN_MAX_CODES)")
     st = cn_is_st_mask(close_raw.index, close_raw.columns, root=root)
     close_clean = apply_st_filter(close_raw, st)
     industry = cn_sw_l1_panel(close_clean.index, close_clean.columns, root=root)
     expo = sw_l1_sector_exposures(industry)
+    print(
+        f"panel {close_raw.shape} st_cells={int(st.to_numpy().sum())} "
+        f"industry_levels={len(expo)} industry_coverage="
+        f"{float(industry.notna().mean().mean()):.2%}"
+    )
 
-    def sig_raw(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    def sig_raw(b: dict) -> object:  # type: ignore[type-arg]
         return monthly_long(_mom_score(b["close"]), frac=0.2)
 
-    def sig_neutral_st(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    def sig_neutral_st(b: dict) -> object:  # type: ignore[type-arg]
         score = neutralize_panel(_mom_score(b["close"]), expo, add_intercept=True)
         return monthly_long(score, frac=0.2)
 
-    results: dict[str, dict[str, float | str]] = {}
+    results: dict[str, dict[str, float | str | int]] = {}
     with tempfile.TemporaryDirectory() as d:
         ledger = Path(d)
         for tag, fn, bundle_close in (
