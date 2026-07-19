@@ -33,6 +33,31 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (#365)
 
+## 2026-07-19 · 逃顶顶部检测:3 条另类数据管道接通(issuance / trends / sentiment)
+
+把小红书「牛市见顶信号」5 条落成研究 spec + 票据后,把当天**能连的 3 个源**落成生产管道
+(reader + `DataProvider` + data-contract + archiver + hermetic 测试),各自云端 live 验证。
+诚实立场:这些信号按 **de-risk overlay** 评估(镜像 `macro_regime_overlay`/`drawdown_guard`),
+naive 择时与单名情绪均已 REJECT;REJECT 是交付物。详见
+`docs/superpowers/specs/2026-07-19-bull-top-detection-overlay-design.md`。
+
+**新增**
+
+- `quant.data.issuance`(信号#4 超级 IPO 吸血):EDGAR 季度 `form.idx`(S-1/S-1A/424B4),
+  `filing_date` PIT 死线(`filing_date < t`),`IssuanceProvider` 市场级 intensity z 广播;
+  live 拉取 2024Q1 715 条。契约 `config/data_contracts/us_issuance.yaml`,归档
+  `scripts/issuance_archive.py`。#364
+- `quant.data.trends`(信号#3 搜索热度):Google Trends **as-of 快照库**——每次拉取重归一,
+  `read_as_of` 只返回 `as_of <= t`,今日归一序列无法读到历史;`SearchTrendProvider`;live 182 行。
+  契约 `config/data_contracts/us_search_trends.yaml`,`pytrends` 作可选 `[trends]` extra。#364
+- 补数据票 `qs-ds1..ds3`(百度/微信指数、X/Reddit、小红书/抖音;需凭证/付费/无 API,仅前向 scout,
+  绝不回填)。#364
+
+**变更**
+
+- `quant.alpha.providers` 扩三个 provider(`IssuanceProvider`/`SearchTrendProvider`;信号#5 复用
+  既有 `SentimentProvider`,验证 EODHD `/api/sentiments` 用当前 key 端到端连通)。#364
+
 ## 2026-07-19 · 票据看板改为构建时直读 bd(不再是手刷镜像)
 
 **问题**:文档站看板渲染的是 **committed 镜像** `research/backlog/tickets.jsonl`,靠「收工时随手
