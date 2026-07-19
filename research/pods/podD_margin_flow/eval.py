@@ -348,12 +348,14 @@ def _evaluate(
     )
     # research-only dollar-neutral long-short (NOT A-share deployable single-name; alpha isolator)
     w_resid_ls = monthly_long_short(resid, frac=FRAC)
+    # market=None (shorts survive) makes cost_scenario fall back to 5bps, so charge the resolved
+    # cn central cost explicitly — the research arm must not be undercharged relative to the book.
     res_ls = _run(
         w_resid_ls,
         family="margin_flow_ls",
         exp=f"podD_resid_ls_{label}",
-        fee=None,
-        scenario=COST_SCENARIO,
+        fee=base_bps,
+        scenario=None,
     )
 
     oos = res_long.detail["oos_returns"]

@@ -14,6 +14,31 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-18 · alpha-fleet:6 个价外 alt-data 因子 + 隔离部署 fornax runner + OpenBB 探测器([#331](https://github.com/ChiChasesCheese/Quant-Stroller/pull/331))
+
+一次全功率 fan-out 研究运行(8 次 pod-run,7/7 REJECT,F 业绩预告漂移是 near-miss),沉淀可复用基建。研究结论进 [研究总账](research-log.md),本页只记能力演进。
+
+- **新增** `quant.data.options`(`OptionVolProvider`/`bs_implied_vol`:A股期权 IV/VRP/偏度面板)、`quant.alpha` 五个价外因子(`index_reconstitution` 指数纳剔事件流、`margin_flow` 融资融券流、`billboard_flow` 龙虎榜、`earnings_preannouncement`(+`_v2` beta 中性化)、`shareholder_count`)、`quant.strategy.relief_gated_rotation`(门控相对轮动 + 无门控 baseline 对照)。
+- **新增** `scripts/pod_fleet.sh`:幂等**隔离部署** fornax pod runner(推私有 ref→detached worktree,不碰争用的共享 `main`;deploy/run/status/wait/collect)。
+- **新增** `research/openbb_probe.py`:OpenBB 数据源可复现探测器(FRED/yfinance/FMP 实测可用,对账 corr 1.0);详见 [OpenBB 探测 note](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/openbb_datasource_probe_2026-07-18.md)。
+
+## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
+
+#304 审计里两项留给人拍板的项,现按决策落地。
+
+**修复**
+
+- **paper 退出信号只平多、不裸空(#278)**:`daily.place_paper_orders` 的 `action == -1` 来自
+  `long_exits`(`SmaCrossover` 无做空腿),现只减持已有多头(卖出上限 = 持仓量),空仓则跳过——
+  不再在空账户上凭空开 $10k 裸空头。Grok 把错行为写死的测试改为断言"空仓 no-op / 平多归零不留空头"。
+
+**变更**
+
+- **web 洞见建票下线,建票只走 agent/CLI(#296)**:移除 `POST /api/reports/insights/ticket`
+  端点、`InsightTicketRequest`/`Response` schema 与前端「建票」按钮/mutation——建票的唯一入口回到
+  ADR-0005 triage 漏斗(`triage._file_bd_ticket`,带 external-ref + write-once verdict)。web 洞见页
+  改为只读:展示 curated `next_action` 与 agent/CLI 已建的 `ticket_id`。重生成 OpenAPI TS 契约。
+
 ## 2026-07-18 · OpenBB × data warehouse 集成(设计+实现骨架)([#330](https://github.com/ChiChasesCheese/Quant-Stroller/pull/330))
 
 **新增**
@@ -190,7 +215,6 @@ advisory),本页只记**能力与基础设施**的演进。
 - **Scout 落账去 md 兜底**:`file_ticket` / triage accept 在 bd 缺席时抛
   `BeadsUnavailableError`(HTTP 503);补迁 4 张遗留 scout 票
   (`qs-i2c` / `qs-9hf` / `qs-bc9` / `qs-qst`)。
-
 ## 2026-07-18 · Grok PR 批次审计修复([#304](https://github.com/ChiChasesCheese/Quant-Stroller/pull/304))
 
 对 #265–#301 弱模型批次做系统审计后修掉可落地的缺陷(机器闸全绿但静态审计抓到的问题)。

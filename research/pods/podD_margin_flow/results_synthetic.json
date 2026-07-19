@@ -319,7 +319,7 @@
   "naked_long_sharpe_5fold_oos": 0.6805870782290963,
   "residual_minus_naked": -0.4931845513226783,
   "verdict_gates_residual_long": "REJECT",
-  "research_ls_sharpe_5fold_oos": -0.19843758111654164,
+  "research_ls_sharpe_5fold_oos": -0.5082392323474613,
   "rank_ic_residual": {
     "mean_ic": 0.088721886106514,
     "ic_ir": 3.0784205463753107,
