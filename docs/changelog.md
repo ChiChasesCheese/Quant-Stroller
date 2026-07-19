@@ -25,6 +25,17 @@ advisory),本页只记**能力与基础设施**的演进。
   corroborator 时按**多数决归因**(canonical 与多数不一致→canonical 可疑;只与一个不一致→那个源可疑)。
   fetch 可注入 → hermetic 测试。收编 `research/xsource_us_eod_reconcile.py`(EODHD↔Yahoo,MO spinoff
   污染仍被 flag)。设计见 `docs/superpowers/specs/2026-07-19-cross-source-reconciliation-design.md`。
+## 2026-07-19 · 跨源交叉验证:US EOD EODHD↔Yahoo 对账
+
+同域多源交叉验证(最佳实践):复用 `quant.data.health.cross_source_reconcile`(收益率对齐,复权差异
+在除息/拆股/spinoff 日暴露),把 EODHD(canonical,spinoff-correct) 对独立第二源 Yahoo 做价格对账。
+
+**新增**
+
+- `research/xsource_us_eod_reconcile.py`:12 名样本(含 MO/WMT 两个已知污染案例)。结果:10/12 corr
+  1.00000 完全一致;**MO FAIL corr 0.99248/13 背离日**——正是 Kraft/PMI spinoff 污染(EODHD 正确、
+  Yahoo 幻影)被当场逮到;NVDA 轻微背离。独立性纪律:yfinance/yahoo_chart 同源不算独立,EODHD 才是
+  能抓 Yahoo 污染的独立源;FMP(OpenBB 隔离 venv)是第三仲裁源(follow-up)。
 
 ## 2026-07-19 · 数据仓库可达性修复:多根库存扫描器
 
