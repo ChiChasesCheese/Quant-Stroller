@@ -54,6 +54,13 @@ Algovibes(12.8 万订阅,310 条视频)是"Python + 金融/加密实操"教学�
 
 加密短期反转两个变体:日线大跌后买入、ETH 小时线反转。formula_space 档,但**本仓数据全备**(okx 日线 + EODHD 1h intraday)且 intraday Phase 3(第一个日内 alpha)仍是 TODO——ETH 小时反转可以当 Phase 3 的低成本试刀选题,用 `VectorEngine(session_aware=True)` + `intraday_cost_bps` 走闸,预期大概率 REJECT 但能把 intraday 管线跑通。
 
+### 3.7 `U_jhKw7rdB8` — "I Backtested 5,679 Bitcoin Candlestick Trading Strategies"(2026-07-19 转录)
+
+- **方法**: 43 个文档化蜡烛图形态(单/双/三 K 线)× 5 个时间框架(5m/15m/1h/4h/daily)× 5 年 Binance BTC 数据,5 段顺序 walk-forward 窗口,共 5,679 次回测。作者特别指出蜡烛图形态"几乎没有可调参数"(锤子线就是锤子线),所以这是比他前三期(指标策略,60 组参数网格搜索)干净得多的负面结果——**不能把失败归咎于过拟合**,信号有没有边际本身就是答案。
+- **结果**: 8/5679 通过 walk-forward,**0 个通过全套过滤**(IS/OOS 一致性等)。5m/15m/1h 三个时间框架 OOS 正收益比例**恰好 0%**,5m 档热力图 Sharpe 低至 -30~-90——BTC 5 分钟典型波动 0.1%–0.3%,而一次round trip 手续费+滑点约 0.1%,形态需要显著高于 50% 胜率才能覆盖成本,蜡烛图形态精度远达不到。4h 开始转正(14% 为正),daily 是唯一有正 OOS 的档(59% 为正),但仅存的几个"通过"形态(stick sandwich/hanging man/tweezer top/evening star)IS Sharpe 为负、OOS 转正——典型"运气窗口",不是边际。
+- **与本仓对照**: 与 §5 已有先验(公开公式策略无一过闸)完全一致,但这次有具体数字可引用:**成本地板经验值** BTC 5m round-trip ≈0.1%,可用作我们 `cost_profile` 合理性速查(任何 5m 频段策略如果预期 edge 低于这个数量级,不值得开 `run_experiment`)。已发 `post_insight`(origin=curated,2026-07-19,formula_space)。
+- **结论**: 不开新 experiment(信息量 = 已有先验的量化确认,不是新增量);若未来要碰蜡烛图方向,必须是"形态 + regime 过滤 + 跨资产"这类非朴素变体,单纯形态本身已被这次测试和我们自己 282 判决双重证伪。
+
 ## 4. 对本仓的可用点
 
 ### 六档归类

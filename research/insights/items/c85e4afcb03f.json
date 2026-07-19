@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-19",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "Candlestick patterns: 43 patterns x 5 timeframes x 5y BTC, zero survive walk-forward",
+ "body": "Algovibes (U_jhKw7rdB8) ran 5,679 backtests: 43 documented candlestick patterns x 5 timeframes (5m/15m/1h/4h/1d) x 5y Binance BTC, walk-forward across 5 sequential windows. Result: 0/43 survived the full filter stack (8 passed walk-forward alone, none held on strict IS/OOS consistency). 5m/15m/1h were 0% positive out-of-sample (fees compound to Sharpe -30 to -90 on BTC 0.1-0.3% typical 5m moves vs ~0.1% round-trip cost). Only daily showed any positive OOS results (59% positive), but the few candidates (stick sandwich, hanging man, tweezer top, evening star) had negative in-sample Sharpe with a lucky OOS window -- textbook overfitting-to-regime, not edge. Candlestick patterns have near-zero tunable parameters (unlike MA/RSI/BB), so this is an unusually clean negative result -- cannot blame optimizer overfitting for the failure.",
+ "source": "https://www.youtube.com/watch?v=U_jhKw7rdB8",
+ "origin": "curated",
+ "next_action": "Reinforces existing REJECT prior on public formula-space strategies (docs: research/video_scout/algovibes.md 5). Do not open a candlestick-pattern experiment family without a genuinely novel angle (e.g. pattern + regime filter + cross-asset, not raw pattern alone). Useful side finding for cost_profile sanity checks: on BTC 5m bars a strategy needs edge clearly above the ~0.1% round-trip fee+slippage floor before it is worth a run_experiment slot.",
+ "module": "alpha",
+ "ticket_id": ""
+}
