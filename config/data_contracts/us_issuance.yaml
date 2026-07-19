@@ -1,0 +1,44 @@
+# SEC new-issuance / IPO supply — normalized EDGAR quarterly form index
+# (sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx). Signal #4 of the
+# 逃顶 bull-top family. See docs/deep/data-governance.md.
+id: us.issuance
+source: sec
+stage: raw
+path: issuance/issuance.parquet
+grain: one EDGAR issuance filing (accession)
+schema:
+  accession: object
+  form_type: object
+  company: object
+  cik: object
+  filing_date: datetime
+  file_name: object
+coverage:
+  start: '1994-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 2   # daily/quarterly form index disseminates within a day
+adjustment: none (filing counts; no price adjustment)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 100
+provenance: >-
+  sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx (fixed-width form
+  index), normalized by quant.data.issuance.source.parse_form_idx via
+  scripts/issuance_archive.py; parquet lives in gitignored data/issuance/.
+owner: us-data
+notes: >-
+  PIT death line: the signal timestamp is filing_date (EDGAR dissemination
+  date on the form index), and a filing dated d is tradeable only strictly
+  AFTER d — the index carries no intraday acceptance time, so counting a
+  same-day filing at t = d is lookahead. pit.issuance_intensity enforces
+  filing_date < t. Kept forms are new-supply markers only: S-1 / S-1/A (IPO
+  registration & amendments, the "queue") and 424B4 (final pricing
+  prospectus); widen via forms= for follow-ons (S-3 / 424B5) or foreign
+  issuers (F-1). This is a MARKET-LEVEL supply gauge (超级 IPO 排队吸血), not a
+  cross-sectional alpha — consume the trailing z-score (issuance_intensity_z:
+  supply hot vs its own history) as an overlay risk-state, never the raw count
+  (which trends with market size). The overlay must BEAT a "market at N-month
+  high" baseline to earn its keep (issuance clusters because the market is
+  high). REJECT is the expected honest outcome for a noisy, lagging signal.
