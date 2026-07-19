@@ -46,7 +46,7 @@
 | [CN 龙虎榜 informed-flow 事件因子](cn-dragon-tiger-flow.md) | 买"龙虎榜机构席位净买入最多"的股,赌跟机构买=会涨 | ❌ REJECT(灾难,票 qs-zyh):OOS **−2.20**、全 regime 负、long-only **爆仓 −100%**;**机构席位净买强烈预测下跌**=证伪"跟机构买",经典**龙虎榜接盘陷阱**(机构在榜上"买"常是对倒/出货) |
 | [CN 业绩预告漂移因子](cn-earnings-preannouncement.md) | 买"提前预告净利大幅上升"的股,赌财报前的剧透还没被消化会继续涨 | ⚠️ **weak-lead REJECT**(票 qs-1f9):OOS **0.28**<1.0 不过闸、最差 fold **−1.25**、与篮相关 0.85(大头 beta)、参数不稳;**但 2× 成本仍 +0.126——这批 7 个 pod 里唯一成本稳健的正 Sharpe**,值得 beta 中性化/窄 universe/极端惊喜分位重试 |
 | [CN 股东户数变化因子](cn-shareholder-count.md) | 买"股东户数减少(筹码集中)"的股,赌有人吸筹会涨 | ❌ REJECT(票 qs-h4s):OOS **0.04≈零**、2× 成本 −0.02、与市场相关 **0.98(纯 beta)**;残差比裸 +0.055 剥出一丝价外信息但不过零——低频滞后的筹码披露信息含量约等于零 |
-| [美/全球商品 carry(data-gated)](us-commodity-carry.md) | 吃商品期货曲线 roll yield 作股债卫星 | ⛔ DATA_GATED(票 qs-9o3):CN 腿已有 cnfutcarry；US/全球缺多到期/front-back 面板，现货与单 FUT 打印不能诚实估 roll — 见 research/us_commodity_carry_data_gate.json |
+| [Expiry-day 日内结构](expiry-day-intraday.md) | 期权到期日 ETF 5m 尾盘结构 | 见 ledger `expiry_day_intraday`（票 qs-16q） |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

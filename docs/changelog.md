@@ -14,6 +14,14 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · expiry-day 日内结构 e2e(qs-16q)([#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351))
+
+**新增**
+
+- `quant.alpha.expiry_calendar` + `research/expiry_day_intraday_e2e.py`（EODHD 5m SPY，成本墙 2× half-spread）。
+  ledger family `expiry_day_intraday`：**REJECT**。思路页 [expiry-day 日内结构](ideas/expiry-day-intraday.md)。
+
+
 ## 2026-07-19 · US/全球商品 carry data-gated(qs-9o3)([#349](https://github.com/ChiChasesCheese/Quant-Stroller/pull/349))
 
 **新增**
