@@ -49,6 +49,7 @@ Smoke (local):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import threading
@@ -447,21 +448,37 @@ class Archiver:
         return [c.strip() for c in spec.split(",") if c.strip()]
 
     def tier_lists_global(self, exchanges: list[str]) -> None:
-        """Symbol lists for arbitrary stock exchanges (warehouse breadth), one file each."""
+        """Symbol lists for arbitrary stock exchanges — **listed AND delisted**.
+
+        Pulling only the listed feed would make every non-US cross-section survivorship-biased
+        (names that later died are invisible), so each exchange archives both feeds exactly like
+        US does."""
         month = f"{datetime.now(tz=UTC):%Y-%m}"
         for exchange in exchanges:
-            key = f"list/{exchange}/{month}"
-            if key in self.done:
-                continue
-            rows = self._get(f"exchange-symbol-list/{exchange}", {}, WEIGHTS["list"])
-            if rows is None:
-                self._fail(key, OSError("forbidden/no-data"))
-                continue
-            path = self.raw / "symbol_lists" / f"{exchange}.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(rows))
-            self._finish(key, path, {"count": len(rows)})
-            log(f"list {exchange}: {len(rows)} symbols")
+            for suffix, params in (("", {}), ("_delisted", {"delisted": 1})):
+                key = f"list/{exchange}{suffix}/{month}"
+                if key in self.done:
+                    continue
+                rows = self._get(f"exchange-symbol-list/{exchange}", params, WEIGHTS["list"])
+                if rows is None:
+                    self._fail(key, OSError("forbidden/no-data"))
+                    continue
+                path = self.raw / "symbol_lists" / f"{exchange}{suffix}.json"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(rows))
+                self._finish(key, path, {"count": len(rows)})
+                log(f"list {exchange}{suffix}: {len(rows)} symbols")
+
+    def _global_delisted_set(self, exchange: str) -> set[str]:
+        """Codes on an exchange whose history is frozen (delisted and not re-listed)."""
+        try:
+            listed = {r["Code"] for r in self._symbol_list(exchange)}
+            dead = self._symbol_list(exchange, delisted=True)
+        except FileNotFoundError:
+            return set()
+        return {
+            r["Code"] for r in dead if r.get("Type") in US_EQUITY_TYPES and r["Code"] not in listed
+        }
 
     def tier_eod_global(self, exchanges: list[str], limit: int | None) -> None:
         """Full-history EOD for arbitrary stock exchanges' equities (warehouse breadth).
@@ -476,14 +493,24 @@ class Archiver:
             except FileNotFoundError:
                 log(f"eodx {exchange}: no symbol list — run listsx first")
                 continue
+            delisted = self._global_delisted_set(exchange)  # survivorship-free: include the dead
+            with contextlib.suppress(FileNotFoundError):
+                # delisted feed not archived yet → listed-only for this exchange
+                rows = rows + self._symbol_list(exchange, delisted=True)
             codes = sorted({r["Code"] for r in rows if r.get("Type") in US_EQUITY_TYPES})
             counter = {"series": 0, "new_rows": 0}
 
             def work(
-                code: str, exchange: str = exchange, counter: dict[str, int] = counter
+                code: str,
+                exchange: str = exchange,
+                counter: dict[str, int] = counter,
+                delisted: set[str] = delisted,
             ) -> None:
                 path = self.raw / "eod" / exchange / f"{_safe(code)}.parquet"
-                key = f"eod/{exchange}/{code}/{today}"
+                frozen = code in delisted
+                if frozen and path.exists():  # delisted history never changes
+                    return
+                key = f"eod/{exchange}/{code}" if frozen else f"eod/{exchange}/{code}/{today}"
                 if key in self.done:
                     return
                 try:

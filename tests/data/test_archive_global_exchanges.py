@@ -85,3 +85,40 @@ def test_eod_global_skips_exchange_without_list(tmp_path: Path, monkeypatch) -> 
     monkeypatch.setattr(arch, "_get", spy)
     arch.tier_eod_global(["ZZ"], limit=None)  # no ZZ.json → skip, no fetch
     spy.assert_not_called()
+
+
+# -- survivorship: non-US exchanges must archive delisted too (qs-m74 hard guarantee) ---------
+def test_lists_global_also_fetches_delisted(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Non-US EOD was listed-only → survivorship bias. listsx must pull the delisted feed too."""
+    arch = _archiver(tmp_path)
+    calls: list[dict[str, object]] = []
+
+    def fake_get(path: str, params: dict[str, object], weight: int) -> list[dict[str, str]]:
+        calls.append({"path": path, **params})
+        return [{"Code": "DEAD1", "Type": "Common Stock"}]
+
+    monkeypatch.setattr(arch, "_get", fake_get)
+    arch.tier_lists_global(["TW"])
+    lists = tmp_path / "raw" / "eodhd" / "symbol_lists"
+    assert (lists / "TW.json").exists()
+    assert (lists / "TW_delisted.json").exists()  # the survivorship fix
+    assert any(c.get("delisted") for c in calls)  # delisted=1 actually requested
+    assert any(k.startswith("list/TW_delisted/") for k in _done(tmp_path))
+
+
+def test_eod_global_freezes_delisted_codes(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A delisted non-US code gets a frozen (dateless) key like US, so history is pulled once."""
+    lists = tmp_path / "raw" / "eodhd" / "symbol_lists"
+    lists.mkdir(parents=True)
+    (lists / "TW.json").write_text(json.dumps([{"Code": "2330", "Type": "Common Stock"}]))
+    (lists / "TW_delisted.json").write_text(json.dumps([{"Code": "DEAD1", "Type": "Common Stock"}]))
+    arch = _archiver(tmp_path)
+    monkeypatch.setattr(
+        arch,
+        "_get",
+        lambda *a, **k: [{"date": "2010-01-04", "close": 1.0, "adjusted_close": 1.0}],
+    )
+    arch.tier_eod_global(["TW"], limit=None)
+    keys = _done(tmp_path)
+    assert "eod/TW/DEAD1" in keys  # delisted → frozen, no date stamp
+    assert any(k.startswith("eod/TW/2330/") for k in keys)  # listed → daily freshness key
