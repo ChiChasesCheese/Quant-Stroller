@@ -42,6 +42,20 @@ raw 是实体;bars/panel 是它的读时视图(schema-on-read,不落盘)。研�
 _Avoid_: **lake**(整条管线的旧俗称——一词多义、且当时实现只是 EODHD 单源归档,已弃用,见 ADR-0002);
 **L0/L1/L2 与"layer"**(编号不直观,"layer" 又和策略 stack 混淆)。
 
+**归档端点(archive endpoint)**:
+raw 归档器对某 vendor 的一类抓取(eod / div / splits / intraday / sentiments)——**同一标的的不同数据打印**,
+不是经济上独立的源。契约见 ADR-0006。
+_Avoid_: 叫它 **数据轴**(data axis 特指经济上独立的源,见下;eod 与 div 是同一价量族的两个端点,不是两根轴)。
+
+**归档 tier(archive tier)**:
+raw 归档器的抓取调度单元(`lists / t0 / t1 / t2 / t3`),按可负担的日预算把端点×universe 分批。
+断点续跑靠 `_state/done.txt` 的幂等 key(重跑即刷新),不是靠 `--resume`。详见 ADR-0006。
+
+**复权基准(adjustment basis)**:
+bars 读取的两种口径:`adjusted`(默认,用 vendor `adjusted_close` 折算 OHL,拆股/分红/spinoff 全复权)
+与 `raw`(as-traded 原始打印,仅审计用)。收益型研究**必须** adjusted(WMT 拆股假崩盘教训)。
+_Avoid_: 直接用 vendor `close`(未复权,含幻影跳空)。
+
 **PIT(point-in-time)**:
 任何值只在其公布日之后可见。指数成员、基本面、业绩预告都按 PIT 对齐,违者即前视。
 _Avoid_: 用当今名单回填历史(生存者偏差)
@@ -51,6 +65,8 @@ _Avoid_: 用当今名单回填历史(生存者偏差)
 
 **数据轴(data axis)**:
 一类经济上独立的数据来源(业绩预告/两融/龙虎榜/期权),以一个 DataProvider 接入。
+_Avoid_: 把 vendor 抓取端点(eod/div/splits)当轴——那是 **归档端点**;一根轴由 provider 供 requirement key,
+可跨多个端点物化(如 total-return 轴消费 eod+div 两个端点)。
 
 ### alpha 生产
 
