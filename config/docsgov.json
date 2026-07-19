@@ -552,6 +552,21 @@
    {
     "path": "docs/deep/openbb-integration.md",
     "last_reviewed": "2026-07-18"
+   },
+   {
+    "path": "docs/agents/issue-tracker.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
+   },
+   {
+    "path": "docs/agents/domain.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
+   },
+   {
+    "path": "docs/agents/triage-labels.md",
+    "last_reviewed": "2026-07-19",
+    "window_days": 60
    }
   ]
  },
@@ -960,6 +975,18 @@
    "docs/ideas/sit-signature-transformer.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/agents/issue-tracker.md": {
+    "owner": "infra",
+    "type": "guide"
+   },
+   "docs/agents/domain.md": {
+    "owner": "infra",
+    "type": "guide"
+   },
+   "docs/agents/triage-labels.md": {
+    "owner": "infra",
+    "type": "guide"
    }
   }
  }
