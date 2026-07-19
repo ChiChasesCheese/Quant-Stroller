@@ -1,0 +1,804 @@
+{
+  "label": "synthetic",
+  "universe": "components_zz1000.parquet",
+  "n_names": 30,
+  "n_narrow_names": 15,
+  "n_preannounce_events_matched": 630,
+  "span": [
+    "2019-01-02",
+    "2024-10-01"
+  ],
+  "beta_window": 120,
+  "z_min_big_surprise": 1.5,
+  "n_trials": 15,
+  "audit_bars_sample": {
+    "600000.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600001.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600002.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600003.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600004.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600005.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600006.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    "600007.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1500,
+      "span_years": 5.75,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "5.7y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1500,
+          "span_years": 5.75,
+          "min_detectable_sharpe": 0.82
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2024-10-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2019-01-02",
+          "end": "2024-10-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    }
+  },
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "30 symbols"
+    },
+    {
+      "name": "survivorship",
+      "severity": "warn",
+      "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+    }
+  ],
+  "ew_basket_sharpe": 0.36429149840897734,
+  "arms": {
+    "v1_bare": {
+      "mode": "long_only",
+      "market": "cn.stock",
+      "n_names": 30,
+      "headline_sharpe_5f_oos": -0.09764770293806431,
+      "verdict_gates": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok"
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.18728589742408067,
+        -0.7849154622982321,
+        1.5252657706671489,
+        -1.3219631901481794,
+        0.3527203351799489
+      ],
+      "worst_fold_idx": 3,
+      "worst_fold_sharpe": -1.3219631901481794,
+      "holdout_70_30_oos_sharpe": 0.2448258768972605,
+      "cost_2x_sharpe": -0.29203202658723265,
+      "param_stability": {
+        "frac=0.1": 0.21789608558094767,
+        "frac=0.2": -0.09764770293806431,
+        "frac=0.3": 0.06452785182380184
+      },
+      "param_stability_best_vs_worst": [
+        0.21789608558094767,
+        -0.09764770293806431
+      ],
+      "regime_sharpe": {
+        "pre-2020": null,
+        "2020-2021": -1.8595258289772123,
+        "2022_bear": -0.30727648333515595,
+        "2023-2025": 0.18701898091807662
+      },
+      "max_dd": -0.24822936783811178,
+      "corr_vs_ew_basket": 0.6998762403808578,
+      "excess_over_ew_sharpe": -0.4978166607942477
+    },
+    "beta_neutral_signal": {
+      "mode": "long_only",
+      "market": "cn.stock",
+      "n_names": 30,
+      "headline_sharpe_5f_oos": -0.3625285641036632,
+      "verdict_gates": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.5864885537612803,
+        -0.9541142476067764,
+        1.2929152588360924,
+        -1.613584264276143,
+        0.1543382252197777
+      ],
+      "worst_fold_idx": 3,
+      "worst_fold_sharpe": -1.613584264276143,
+      "holdout_70_30_oos_sharpe": -0.04331272893665054,
+      "cost_2x_sharpe": -0.7509832076158658,
+      "param_stability": {
+        "frac=0.1": -0.6577343768569028,
+        "frac=0.2": -0.3625285641036632,
+        "frac=0.3": -0.3134572925866879
+      },
+      "param_stability_best_vs_worst": [
+        -0.3134572925866879,
+        -0.6577343768569028
+      ],
+      "regime_sharpe": {
+        "pre-2020": null,
+        "2020-2021": -4.084362920025896,
+        "2022_bear": -0.34059747312379135,
+        "2023-2025": -0.09682020778881895
+      },
+      "max_dd": -0.3065843437596917,
+      "corr_vs_ew_basket": 0.7047113426695906,
+      "excess_over_ew_sharpe": -0.8819241205186537
+    },
+    "big_surprise": {
+      "mode": "long_only",
+      "market": "cn.stock",
+      "n_names": 30,
+      "headline_sharpe_5f_oos": 0.19645230933458022,
+      "verdict_gates": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.5472885472085697,
+        -0.13190076242292323,
+        1.6874618651404532,
+        -0.48082870743844275,
+        0.6978821306279015
+      ],
+      "worst_fold_idx": 0,
+      "worst_fold_sharpe": -0.5472885472085697,
+      "holdout_70_30_oos_sharpe": 0.687474885866264,
+      "cost_2x_sharpe": 0.028328711664040215,
+      "param_stability": {
+        "frac=0.1": 0.19645230933458022,
+        "frac=0.2": 0.19645230933458022,
+        "frac=0.3": 0.19645230933458022
+      },
+      "param_stability_best_vs_worst": [
+        0.19645230933458022,
+        0.19645230933458022
+      ],
+      "regime_sharpe": {
+        "pre-2020": null,
+        "2020-2021": 0.8527184200886112,
+        "2022_bear": -0.5030343452234308,
+        "2023-2025": 0.6357350140961818
+      },
+      "max_dd": -0.33605386592968345,
+      "corr_vs_ew_basket": 0.5242495207000102,
+      "excess_over_ew_sharpe": -0.006951353061887141
+    },
+    "narrow_universe": {
+      "mode": "long_only",
+      "market": "cn.stock",
+      "n_names": 15,
+      "headline_sharpe_5f_oos": 0.2627749085348302,
+      "verdict_gates": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        0.39657790272685983,
+        -0.22724126699064998,
+        0.4280408594684398,
+        -0.46502074595397713,
+        1.425548021610751
+      ],
+      "worst_fold_idx": 3,
+      "worst_fold_sharpe": -0.46502074595397713,
+      "holdout_70_30_oos_sharpe": 0.5129517409818812,
+      "cost_2x_sharpe": 0.11900463588759312,
+      "param_stability": {
+        "frac=0.1": 0.2743088249480485,
+        "frac=0.2": 0.2627749085348302,
+        "frac=0.3": -0.00986333504942781
+      },
+      "param_stability_best_vs_worst": [
+        0.2743088249480485,
+        -0.00986333504942781
+      ],
+      "regime_sharpe": {
+        "pre-2020": null,
+        "2020-2021": -2.0672498270162034,
+        "2022_bear": 0.27444569825609555,
+        "2023-2025": 0.44328007889020854
+      },
+      "max_dd": -0.28787963929697,
+      "corr_vs_ew_basket": 0.5145916169458133,
+      "excess_over_ew_sharpe": 0.0722145924648843
+    },
+    "beta_neutral_ls": {
+      "mode": "dollar_neutral",
+      "market": "none(diagnostic)",
+      "n_names": 30,
+      "headline_sharpe_5f_oos": -0.390261399740761,
+      "verdict_gates": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.6513700092388629,
+        -0.9290450756398956,
+        -0.26429086543833336,
+        -0.5649453268578893,
+        0.6853979796063563
+      ],
+      "worst_fold_idx": 1,
+      "worst_fold_sharpe": -0.9290450756398956,
+      "holdout_70_30_oos_sharpe": -0.010184516741521833,
+      "cost_2x_sharpe": -0.8953670868605224,
+      "param_stability": {
+        "frac=0.1": -0.7922653676173335,
+        "frac=0.2": -0.390261399740761,
+        "frac=0.3": -0.2738565237180715
+      },
+      "param_stability_best_vs_worst": [
+        -0.2738565237180715,
+        -0.7922653676173335
+      ],
+      "regime_sharpe": {
+        "pre-2020": null,
+        "2020-2021": -1.4474844874893091,
+        "2022_bear": -0.5915128414098703,
+        "2023-2025": -0.2071768726111042
+      },
+      "max_dd": -0.13657166698325607,
+      "corr_vs_ew_basket": 0.04055738239053722,
+      "excess_over_ew_sharpe": null
+    }
+  },
+  "fold3_autopsy": {
+    "worst_fold_idx": 3,
+    "span": [
+      "2023-08-09",
+      "2024-03-05"
+    ],
+    "bare_fold_sharpe": -1.3219631901481794,
+    "ew_basket_sharpe_in_span": -1.1066756891311893,
+    "excess_over_ew_sharpe_in_span": -0.7601949836813174,
+    "diagnosis": "beta-driven (EW basket also craters in this span; specific excess less bad)"
+  },
+  "self_judgement": {
+    "verdict": "REJECT",
+    "best_specific_candidate": "narrow_universe (excess-over-EW)",
+    "best_specific_sharpe": 0.0722145924648843,
+    "I1_independent_alpha": false,
+    "I2_diversifier": false,
+    "cost_robust_2x": true,
+    "param_stable": false,
+    "reasons": [
+      "specific alpha too weak: best=narrow_universe (excess-over-EW) Sharpe 0.07, worst-fold -0.47, maxDD -0.29, param-stable False"
+    ]
+  }
+}

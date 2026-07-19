@@ -1,0 +1,291 @@
+{
+  "label": "synthetic",
+  "n_scored_names": 30,
+  "span": [
+    "2016-01-04",
+    "2023-09-01"
+  ],
+  "holder_events": 1290,
+  "holder_pubdate_span": [
+    "2016-05-30",
+    "2026-11-29"
+  ],
+  "audit_bars_sample": {
+    "cn.stock.000000.XSHE": {
+      "symbol": "cn.stock.000000.XSHE",
+      "timeframe": "1d",
+      "n_bars": 2000,
+      "span_years": 7.66,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "7.7y, min detectable Sharpe \u2248 0.7",
+          "n_bars": 2000,
+          "span_years": 7.66,
+          "min_detectable_sharpe": 0.71
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2023-09-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2016-01-04",
+          "end": "2023-09-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "warn",
+          "message": "134 bars on non-trading days \u2014 bad timestamps / wrong calendar",
+          "calendar": "XSHG",
+          "expected_sessions": 1866,
+          "missing": 0,
+          "extra_nonsession_bars": 134
+        }
+      ]
+    },
+    "cn.stock.000001.XSHE": {
+      "symbol": "cn.stock.000001.XSHE",
+      "timeframe": "1d",
+      "n_bars": 2000,
+      "span_years": 7.66,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "7.7y, min detectable Sharpe \u2248 0.7",
+          "n_bars": 2000,
+          "span_years": 7.66,
+          "min_detectable_sharpe": 0.71
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2023-09-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2016-01-04",
+          "end": "2023-09-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "warn",
+          "message": "134 bars on non-trading days \u2014 bad timestamps / wrong calendar",
+          "calendar": "XSHG",
+          "expected_sessions": 1866,
+          "missing": 0,
+          "extra_nonsession_bars": 134
+        }
+      ]
+    },
+    "cn.stock.000002.XSHE": {
+      "symbol": "cn.stock.000002.XSHE",
+      "timeframe": "1d",
+      "n_bars": 2000,
+      "span_years": 7.66,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "7.7y, min detectable Sharpe \u2248 0.7",
+          "n_bars": 2000,
+          "span_years": 7.66,
+          "min_detectable_sharpe": 0.71
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 1,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2023-09-01, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2016-01-04",
+          "end": "2023-09-01",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        },
+        {
+          "name": "calendar_gaps",
+          "severity": "warn",
+          "message": "134 bars on non-trading days \u2014 bad timestamps / wrong calendar",
+          "calendar": "XSHG",
+          "expected_sessions": 1866,
+          "missing": 0,
+          "extra_nonsession_bars": 134
+        }
+      ]
+    }
+  },
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "30 symbols"
+    },
+    {
+      "name": "survivorship",
+      "severity": "warn",
+      "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+    }
+  ],
+  "headline_sharpe_5fold_oos": 0.5237323221778134,
+  "verdict_gates": "REJECT",
+  "gates": [
+    {
+      "name": "data_quality",
+      "severity": "ok"
+    },
+    {
+      "name": "truncation_invariance",
+      "severity": "ok"
+    },
+    {
+      "name": "trade_mode",
+      "severity": "ok"
+    },
+    {
+      "name": "deflated_sharpe",
+      "severity": "fail"
+    },
+    {
+      "name": "crowding",
+      "severity": "warn"
+    }
+  ],
+  "raw_sharpe": 0.802766352133944,
+  "residual_minus_raw": -0.2790340299561306,
+  "per_fold_oos_sharpe": [
+    0.6009727180016892,
+    1.1510610600897975,
+    0.7242260330160517,
+    0.5760085028308897,
+    -0.2090808748848289
+  ],
+  "worst_fold_idx": 4,
+  "worst_fold_sharpe": -0.2090808748848289,
+  "holdout_70_30_oos_sharpe": 0.24640897876415552,
+  "cost_2x_sharpe": 0.3992286033448265,
+  "frac_stability": {
+    "frac_0.15": 0.6367798206022486,
+    "frac_0.2": 0.5237323221778134,
+    "frac_0.3": 0.4908317441773958
+  },
+  "frac_max_rel_dev": 0.21584976454070023,
+  "regime_sharpe": {
+    "pre-2020": 1.2115088781628676,
+    "2020-2021": 0.805312627821719,
+    "2022_bear": 0.490858019854454,
+    "2023-2025": -0.37865378964994556
+  },
+  "corr_resid_vs_raw": 0.8261330308294687,
+  "corr_vs_beta": 0.44733807353213373,
+  "max_dd": -0.16618843870162292,
+  "n_trials": 6,
+  "self_judgement": {
+    "verdict": "REJECT",
+    "I1_alpha": false,
+    "I2_diversifier": false,
+    "cost_robust": true,
+    "param_stable": true,
+    "reasons": [
+      "(I) unmet: 5f-OOS Sharpe 0.52, worst fold -0.21, corr_beta 0.45"
+    ]
+  }
+}
