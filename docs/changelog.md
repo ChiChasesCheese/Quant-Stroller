@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · EODHD 归档健康监控 + 廉价管线修复([#338](https://github.com/ChiChasesCheese/Quant-Stroller/pull/338))
+
+data warehouse 的 cron 半边:定时审计归档器 `_state`(manifest/done/failures)对齐契约,并做幂等修复。
+
+**新增**
+
+- **`quant.data.archive_health`**(`run_health_check`):按 `source: eodhd` 契约驱动,逐轴查新鲜度
+  (vs `freshness_sla_days`)、完整性(缺失/零字节/损坏 parquet,`--deep` 抽样读)、覆盖漂移;全库查
+  failures.jsonl + done↔manifest 分歧。修复(`--apply-repairs`):删空/坏 parquet + 清 done key 令重抓、
+  失败 key 写 repair_worklist,绝不批量删。off-fornax 降级。
+- **CLI** `quant eodhd-health`(CRITICAL 退 1)+ 独立 cron 脚本 `scripts/eodhd_health.py`。是 warehouse 治理的
+  cron 层(摄取归 orchestrator 长跑),见 data warehouse epic(qs-0yn)。
+
 ## 2026-07-18 · 审计遗留:paper 退出语义 + web 建票下线([#313](https://github.com/ChiChasesCheese/Quant-Stroller/pull/313))
 
 #304 审计里两项留给人拍板的项,现按决策落地。
