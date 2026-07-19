@@ -59,6 +59,19 @@ quadrantChart
 
 **我们最像**:"zipline Pipeline(横截面)+ Alphalens(因子分析)+ 一个它们都没有的多重检验闸门",但**减去**成熟执行。
 
+## 2026 AI / agent 栈(再加一根坐标轴)
+
+2026 生产默认偏 **LangGraph 式状态机**(显式边、checkpoint、HITL、可回放);CrewAI/AutoGen 偏原型对话。金融侧也有「agent council + 硬风控闸」一类开源拼盘,但多数**没有**把 DSR/截断/ledger 做成必经判决。
+
+| 他们常见 | 我们已有 | 我们仍缺(有票) |
+|---|---|---|
+| LLM 编排研究对话 | scout→triage→bd;jungle LLM/mutation proposer | **无人值守** propose→gate→mutate(`qs-1yp.4`) |
+| 状态机 / HITL | supervisor–worker + beads lease | durable 研究状态机(`qs-1yp.6`),禁止第二套判决 API |
+| 内嵌助手 UI | desk DecayReport / insights 只读 | triage/jungle/promote 漏斗投影(`qs-1yp.21`) |
+| qlib / RD-Agent 挖矿 | `qlib_lab` + `vault_gate`;`qs-g6c` | P3 无人值守进 ledger(`qs-1yp.22`) |
+
+**铁律**:LLM/agent 只做提案与编排;PASS/REJECT 只认 `run_experiment` / ledger / promote。完整差距与分组票见 [HF×AI 架构差距总计划](hf-ai-gap-plan.md)(epic `qs-1yp`)。
+
 ## 这对"高级版本"意味着什么
 
-不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**高级版本应该继续加深我们已经独特的那条线**:横截面研究路径已是深核(择时引擎经 `strategy/adapter.py` 桥接、不再两套并行),特征工程已沉淀成深 `alpha/features.py`,风险模型/中性约束已是闸门旁的 `construct=` 一等公民;下一步是把这些拼成一本可上线的书(pod 分配 + 书级闸门 + `reconcile` 对账),把重型 QP / ML 模型库 / 实时执行环留到确有需要时再补。具体见 [优化/高级架构](advanced.md)。
+不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**高级版本应该继续加深我们已经独特的那条线**:横截面研究路径已是深核(择时引擎经 `strategy/adapter.py` 桥接、不再两套并行),特征工程已沉淀成深 `alpha/features.py`,风险模型/中性约束已是闸门旁的 `construct=` 一等公民;pod book + 双闸 + DecayMonitor 已拼上。下一步是 **live honesty 闭环**(reconcile→ledger、LiveEngine 心跳)与 **AI-evolved 研究 OS**(jungle/triage cron + 状态机),把重型 QP / tick-LOB / SOR 留到资本规模真需要时再补。路线与票图:[HF×AI 架构差距总计划](hf-ai-gap-plan.md) · [优化/高级架构](advanced.md)。
