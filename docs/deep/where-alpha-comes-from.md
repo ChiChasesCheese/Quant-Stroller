@@ -173,3 +173,17 @@ gross 漂亮没用。**很多 edge 死在成本墙**(微结构就是)。验证�
 ---
 
 **接着读**:[策略家族图谱](../reference/strategy-families.md)(每个家族"谁在亏钱"的具体答案)· [为什么回测会撒谎](../concepts/why-backtests-lie.md)(四类自欺)· [验证方法论](../reference/validation-methodology.md)(把这五问变成闸门)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [深入理解总览](index.md) · [交易 101](../concepts/trading-101.md) |
+| 下游 | [策略风格光谱](strategy-styles.md) · [信号工程](signal-engineering.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [危机凸性](../concepts/crisis-convexity-vs-short-premium.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [成本与价格](costs-and-prices.md) · [参数与过拟合](parameters-and-hyperopt.md)
+- **外部高信号:** Cochrane — *Discount Rates*; Fama-French 因子文献; Ilmanen *Expected Returns*

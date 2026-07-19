@@ -47,3 +47,17 @@
 - 数据线:契约 `config/data_contracts/crypto_funding.yaml`;puller `scripts/funding_archive.py`(同一 S3 白送 OI + 多空比日度 metrics,尚未用作信号);warehouse 模型 `stg_crypto_funding` / `funding_daily`。
 - 相关思路:[中国商品期货 carry](cn-futures-carry.md)(同为"收保险费"家族)、[数据管线 raw/bars/panel](../concepts/domain-model.md)。
 - 参考:Koijen et al., *Carry* (2018);术语见[术语表](../reference/glossary.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

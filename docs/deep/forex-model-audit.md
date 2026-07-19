@@ -148,3 +148,17 @@ harness(推理用带 torch 的环境,审计用带 quant 的环境),见下方"复
 `make_charts.py`(生成本页 4 张图)、`common.py`/`run_all.sh`,以及数据溯源脚本 `provenance/`。
 本页每个数字与图都由 `run_all.sh` 端到端重生成。被审模型的权重与数据留在 fornax 数据面(不进 git),
 其参数**逐字未改**。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [参数与过拟合](parameters-and-hyperopt.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+| 下游 | [G10 FX value](../ideas/fx-value.md) · [信号工程](signal-engineering.md) |
+| 同域 | [成本与价格](costs-and-prices.md) · [验证方法论](../reference/validation-methodology.md) |
+| ADR / concepts | [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [深入理解总览](index.md) · [实验框架](../reference/experiment-framework.md)
+- **教训锚点:** 合成盘 / 无点差假设 = 假象;对照本仓 `cost_profile` + DSR 闸

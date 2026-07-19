@@ -169,3 +169,17 @@ MaxDD 几乎没救(−0.53 → 最好 −0.49)。**止损是降险不是 alpha**
 - alpha 的生命周期与为什么消失:[alpha 从哪来又为什么消失](where-alpha-comes-from.md)
 - 剥掉因子暴露找特异 alpha 的实证:[因子、风险,与只押特异赌注](factor-risk-and-idiosyncratic-alpha.md)
 - 低风险异象的经济学:[低风险与质量](../catalog/04-lowrisk-quality.md)
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据层与自动化](data-layer-and-automation.md) · [统一因子目录](factor-catalog.md) |
+| 下游 | [高维因子择时](high-dim-factor-timing.md) · [参数与过拟合](parameters-and-hyperopt.md) |
+| 同域 | [多重检验](../concepts/multiple-testing.md) · [实验框架](../reference/experiment-framework.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [低风险与质量](../catalog/04-lowrisk-quality.md) · [想法库](../ideas/index.md)
+- **源码:** `qlib_lab/` · [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

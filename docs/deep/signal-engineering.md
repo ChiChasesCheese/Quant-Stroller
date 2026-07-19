@@ -254,3 +254,17 @@ $$
 ---
 
 **下一步**:把信号丢进闸门 → [跑一个实验](../guides/run-an-experiment.md);量化指标公式 → [指标参考](../reference/metrics.md);防自欺的完整协议 → [验证方法论](../reference/validation-methodology.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [策略风格光谱](strategy-styles.md) · [alpha 从哪来](where-alpha-comes-from.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [参数与过拟合](parameters-and-hyperopt.md) |
+| 同域 | [因子风险与特异 alpha](factor-risk-and-idiosyncratic-alpha.md) · [成本与价格](costs-and-prices.md) |
+| ADR / concepts | [领域模型](../concepts/domain-model.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [实验框架 API](../reference/experiment-framework.md) · [指标](../reference/metrics.md)
+- **源码:** [`alpha/features.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py) · [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py)

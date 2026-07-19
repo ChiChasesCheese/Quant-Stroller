@@ -24,3 +24,17 @@
 - **成本 + 摩擦**:转账延迟、gas 费、提现限制让很多"纸面套利"无法成交。
 
 延伸:[多空·中性·自融资](../concepts/long-short-and-neutral.md) · [Carry(套息)](03-carry.md)(资金费 carry 的母家族) · 实时来源 `quant scout --source github`。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [catalog 总览](index.md) · [策略风格光谱](../deep/strategy-styles.md) |
+| 下游 | [想法库](../ideas/index.md) · [playbook](../playbook.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [alpha 从哪来](../deep/where-alpha-comes-from.md) |
+| ADR / concepts | [交易 101](../concepts/trading-101.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [深入理解](../deep/index.md) · [跑一个实验](../guides/run-an-experiment.md)
+- **增长纪律:** 新方向 → 本页加一行 + [`ideas/_template.md`](../ideas/_template.md);探针 `quant scout`

@@ -84,3 +84,17 @@ US 真实数据(FF5+MOM + 15 个 Ken French 十分位价差 = 20 因子),39 年�
 - **λ 翻转率单向哨兵**:高翻转关择时;低翻转不算通行证。
 - **夏普会冤枉对称分布、放过左尾**:凡是给激进资金看的报表,Sortino/偏度必须同列。
 - 结论的可信度来自流程:预注册协议、四基准对照、独立审查循环、REJECT 也是产出。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [因子风险](factor-risk-and-idiosyncratic-alpha.md) · [统一因子目录](factor-catalog.md) |
+| 下游 | [参数与过拟合](parameters-and-hyperopt.md) · [多重检验](../concepts/multiple-testing.md) |
+| 同域 | [qlib 挖矿实验室](qlib-alpha-lab.md) · [宏观 regime](../concepts/macro-regime-and-sizing.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [实验框架](../reference/experiment-framework.md)
+- **源码:** [`factortiming/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/factortiming) · Nagel(2025) 复现笔记见页内

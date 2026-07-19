@@ -191,3 +191,17 @@ store `~/workspace/zc/data_lake` 是唯一事实来源)。
 `src/quant/experiment/report.py`(报告)、`src/quant/data/DATA_SOURCES_REPORT.html`(数据源边界实测);
 分段纪律见 `tests/data/test_layer_discipline.py`。相关概念页:[qlib 挖矿实验室](qlib-alpha-lab.md)、
 [交易成本与价格的真相](costs-and-prices.md)、[因子、风险与特异 alpha](factor-risk-and-idiosyncratic-alpha.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据管线](data-pipeline.md) · [数据治理](data-governance.md) |
+| 下游 | [qlib 挖矿实验室](qlib-alpha-lab.md) · [统一因子目录](factor-catalog.md) |
+| 同域 | [仓库状态](data-warehouse.md) · [高维因子择时](high-dim-factor-timing.md) |
+| ADR / concepts | [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [参数与过拟合](parameters-and-hyperopt.md) · [实验框架](../reference/experiment-framework.md)
+- **源码:** [`alpha/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/alpha) · [`experiment/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) · `qlib_lab/`

@@ -71,3 +71,17 @@
 - 同方向**已 PASS** 的宏观降险 overlay 参照:[多资产组合 book](multi-asset-book.md)(VRP / 宏观降险是其中一块,但那是在组合层、跨资产做的,不是单市场指数择时)。
 - 机制对照:[Relief-Gated 相对轮动](relief-gated-rotation.md)——另一个"宏观信号做 overlay / 门控"却被证伪是噪音的案例,教训一致:**不是所有 conditioning 都有增量**。
 - 术语点[术语表](../reference/glossary.md);回测陷阱见[为什么回测会骗你](../concepts/why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

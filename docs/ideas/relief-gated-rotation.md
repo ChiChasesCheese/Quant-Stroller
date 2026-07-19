@@ -76,3 +76,17 @@
 - 同方向已多次 PASS 的宏观条件 overlay:[多资产组合 book](multi-asset-book.md)(VRP / 宏观降险 overlay 是其中一块)。
 - 机制对照:这跟已 REJECT 的"隔夜 vs 日内时序异象"是**不同**机制——那个赌时段效应,这个赌宏观领导权切换。
 - 术语点[术语表](../reference/glossary.md);回测陷阱见[为什么回测会骗你](../concepts/why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

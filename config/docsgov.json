@@ -289,7 +289,7 @@
    },
    {
     "path": "docs/catalog/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/concepts/architecture-and-data-flow.md",
@@ -365,7 +365,7 @@
    },
    {
     "path": "docs/deep/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/deep/parameters-and-hyperopt.md",
@@ -421,7 +421,7 @@
    },
    {
     "path": "docs/ideas/index.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/ideas/multi-asset-book.md",
@@ -561,7 +561,7 @@
    },
    {
     "path": "docs/deep/openbb-integration.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/ideas/cn-option-vrp-overlay.md",

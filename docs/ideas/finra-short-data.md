@@ -52,3 +52,17 @@
 - 归档器:`scripts/finra_archive.py`(日度 cron 前向归档;Reg SHO CDN 只保留滚动窗,断档不可补)
 - 文献:Boehmer, Jones & Zhang (2008) "Which Shorts Are Informed?";Rapach, Ringgenberg & Zhou (2016) "Short Interest and Aggregate Stock Returns"
 - 相关:[四大回测陷阱](../concepts/why-backtests-lie.md)、[术语表](../reference/glossary.md)
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

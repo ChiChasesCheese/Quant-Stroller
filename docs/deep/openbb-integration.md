@@ -89,7 +89,7 @@ flowchart TB
 
 ---
 
-## 4. Data contract
+## 4. 数据契约(data contract)
 
 声明文件:
 
@@ -113,32 +113,36 @@ uv run quant data-contracts | rg openbb
 
 ## 5. 接口要点
 
+Epic `qs-p45` **已关**(PR #330 子票齐):下列组件在 `src/quant/data/openbb/` 已落地。
+**仍成立的硬边界:**OpenBB **永不**成为 us/fx/crypto/cn 默认 `data.source`;密钥只在
+`~/.openbb_platform/`;CI 零网络(probe 可吃 snapshot)。
+
 ```python
-# 将来(子票实现后)——形状已钉死,名称勿平行发明
-from quant.data.openbb import OpenBBSource  # optional extra
+# opt-in:需隔离 OpenBB venv / extra,形状已钉死
+from quant.data.openbb import OpenBBSource
 
 src = OpenBBSource(provider="yfinance")
 df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv] UTC
 ```
 
-| 组件 | ABC / 契约 |
-|---|---|
-| `OpenBBSource` | `DataSource.fetch_bars` |
-| `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` |
-| `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`;无 filed_date 不得 `pit:true` |
-| `archive_openbb(...)` | 只写 `raw/openbb/<provider>/…` |
+| 组件 | ABC / 契约 | 源码 |
+|---|---|---|
+| `OpenBBSource` | `DataSource.fetch_bars` | [`openbb/source.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/source.py) |
+| `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` | [`openbb/macro_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_src.py) |
+| `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`;无 filed_date 不得 `pit:true` | [`openbb/fundamental_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/fundamental_src.py) |
+| `archive_frame(...)` | 只写 `raw/openbb/<provider>/…` | [`openbb/archive.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/archive.py) |
 
-未安装 extra → `OpenBBUnavailableError`(响亮失败,对标 `RawUnavailableError`)。
+未安装 OpenBB → `OpenBBUnavailableError`(响亮失败,对标 `RawUnavailableError`)。
 
 ---
 
-## 6. Pipeline 五段
+## 6. 管线五段
 
-1. **Discover** — MCP 或 `quant openbb probe`(子票)产出覆盖矩阵  
-2. **Fetch** — 指定 provider + 限速  
-3. **Raw** — 物化 `raw/openbb/<provider>/…` + manifest  
-4. **Adapt + Gate** — 映射到 bars/typed + audit/对账  
-5. **Consume** — 仅经 panel/bundle 进研究闸  
+1. **发现** — MCP 或 `quant openbb probe`(可 `--snapshot` 离线)产出覆盖矩阵  
+2. **采集** — 指定 provider + 限速  
+3. **Raw** — `archive_frame` 物化 `raw/openbb/<provider>/…` + manifest  
+4. **适配 + 闸** — 映射到 bars/typed + audit/对账  
+5. **消费** — 仅经 panel/bundle 进研究闸  
 
 存量归档器(`eodhd_archive.py`)不混写 OpenBB。
 
@@ -147,25 +151,25 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 ## 7. CLI / MCP
 
 ```bash
-# Offline discovery (CI-safe):
+# 离线发现(CI 安全,吃 snapshot):
 uv run quant openbb probe --snapshot path/to/providers.json
 
-# Live (needs isolated OpenBB venv on PYTHONPATH + ~/.openbb_platform/user_settings.json):
+# 在线(需隔离 OpenBB venv 上 PYTHONPATH + ~/.openbb_platform/user_settings.json):
 #   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
 PYTHONPATH=.venv-openbb/lib/python3.11/site-packages uv run quant openbb probe
 ```
 
-**MCP 侦察(进程外,qs-p45.7):** 不把 `openbb-mcp` 写进主依赖。本机/fornax 另开进程:
+**MCP 侦察(进程外):**不把 `openbb-mcp` 写进主依赖。本机/fornax 另开进程:
 
 ```bash
-# after: pip/uv tool install openbb-mcp (or current ODP MCP package name)
-# credentials stay in ~/.openbb_platform/user_settings.json
-openbb-mcp   # then point Cursor/Claude MCP config at that server
+# 先: uv tool install openbb-mcp(或当前 ODP MCP 包名)
+# 凭证仍在 ~/.openbb_platform/user_settings.json
+openbb-mcp   # 再把 Cursor/Claude MCP 配置指到该 server
 ```
 
 Scout / agent 只经 MCP 协议发现长尾轴;生产物化仍走 `quant.data.openbb.archive` → `raw/openbb/`。
 
-## 8. Setup / API Key
+## 8. 安装与 API Key
 
 ### 8.1 OpenBB
 
@@ -217,28 +221,34 @@ Scout / agent 只经 MCP 协议发现长尾轴;生产物化仍走 `quant.data.op
 
 ---
 
-## 10. 票据与实现顺序
+## 10. 票据状态(历史)
 
-Epic:**`qs-p45`** OpenBB × data warehouse 集成
+Epic **`qs-p45`** OpenBB × data warehouse — **CLOSED**(子票 1–7 随 PR #330 齐;勿再当开放 backlog)。
 
-| 子票 | 内容 | 优先级 |
+| 子票 | 内容 | 状态 |
 |---|---|---|
-| `qs-p45.1` | `[openbb]` extra + `OpenBBUnavailableError` + client 边界 | P1 |
-| `qs-p45.2` | `OpenBBSource.fetch_bars` + Symbol 映射 + fixture | P1 |
-| `qs-p45.4` | Macro 桥(FRED) + catalog 对账 | P1 |
-| `qs-p45.3` | `openbb_archive` + `raw/openbb` + manifest | P2 |
-| `qs-p45.5` | Fundamental 桥(显式 non-PIT) | P2 |
-| `qs-p45.6` | CLI `quant openbb probe` | P2 |
-| `qs-p45.7` | MCP 侦察接线文档 | P3 |
+| `qs-p45.1` | `[openbb]` extra + `OpenBBUnavailableError` + client 边界 | 已合 |
+| `qs-p45.2` | `OpenBBSource.fetch_bars` + Symbol 映射 + fixture | 已合 |
+| `qs-p45.4` | Macro 桥(FRED) + catalog 对账 | 已合 |
+| `qs-p45.3` | `archive_frame` + `raw/openbb` + manifest | 已合 |
+| `qs-p45.5` | Fundamental 桥(显式 non-PIT) | 已合 |
+| `qs-p45.6` | CLI `quant openbb probe` | 已合 |
+| `qs-p45.7` | MCP 侦察接线文档 | 已合 |
 
-文档与契约骨架本轮已交付;代码按子票 TDD,禁止一口气把 OpenBB 接成默认源。
+开放工程债另走 beads(跨源对账=`qs-m74` 等);**禁止**把 OpenBB 改成默认 `data.source: raw` 的替代。
 
----
+## 相关页面
 
-## 11. 延伸阅读
+| 方向 | 页面 |
+|---|---|
+| 上游 | [数据管线](data-pipeline.md) · [数据治理](data-governance.md) |
+| 下游 | [仓库状态(自动生成)](data-warehouse.md) · [数据层与自动化](data-layer-and-automation.md) |
+| 同域 | [3 · 扩展缝](../architecture/seams.md) · [2 · 数据面](../architecture/data-flow.md) |
+| ADR / concepts | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [架构与数据流](../concepts/architecture-and-data-flow.md) |
 
-- [数据管线 raw→bars→panel](data-pipeline.md)  
-- [数据治理:契约](data-governance.md)  
-- [数据层与自动化](data-layer-and-automation.md)  
-- [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md)  
-- 数据源 survey(OpenBB 条目):[`research/data_sources_survey.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/data_sources_survey.md)
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [入职](../engineer/index.md)
+- **源码:** [`src/quant/data/openbb/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/openbb) · 契约 `config/data_contracts/openbb_*.yaml` · CLI `quant openbb probe`
+- **设计 SoT(站外路径):** `docs/superpowers/specs/2026-07-18-openbb-warehouse-integration-design.md`
+- **外部:** [OpenBB Platform docs](https://docs.openbb.co/platform) · survey:[`research/data_sources_survey.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/data_sources_survey.md)

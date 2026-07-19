@@ -247,3 +247,17 @@ $$\text{ROE} = \underbrace{\frac{\text{净利}}{\text{营收}}}_{\text{利润率
 ---
 
 **延伸阅读:** [策略家族图谱](../reference/strategy-families.md)(我们试过的具体策略目录)· [为什么回测会撒谎](../concepts/why-backtests-lie.md)(四个自欺陷阱)· [指标参考](../reference/metrics.md)(Sharpe / Deflated Sharpe / Calmar 的公式与读法)
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [alpha 从哪来](where-alpha-comes-from.md) · [深入理解总览](index.md) |
+| 下游 | [信号工程](signal-engineering.md) · [成本与价格](costs-and-prices.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [catalog 总览](../catalog/index.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [playbook](../playbook.md) · [多资产 book](../ideas/multi-asset-book.md)
+- **外部:** Asness et al. 风格溢价综述; Moskowitz-Ooi-Pedersen 时间序列动量

@@ -79,3 +79,17 @@
 **延伸**:[危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)(慢层 lead 怎么选)· [交易成本与价格的真相](costs-and-prices.md)(为什么短周期信号死在成本墙)· [参数、超参与过拟合](parameters-and-hyperopt.md) · `research/BACKLOG.md`(分层 overlay 的 feature 条目)。
 
 > _知识来源:与 Chi 关于"慢策略定方向 + 快策略日内交易是否合适、顶级机构最佳实践"的讨论(2026-06,doc-knowledge-maintenance 轮归档)。文献:arXiv 2502.04284 / 2112.02944 / 2508.02356 / 2411.12747;Almgren-Chriss optimal execution。_
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [成本与价格](costs-and-prices.md) · [策略风格光谱](strategy-styles.md) |
+| 下游 | [宏观 regime 与 sizing](../concepts/macro-regime-and-sizing.md) · [6 · Pod book](../architecture/citadel-pod-book.md) |
+| 同域 | [日内策略报告](../reference/intraday-strategy-report.md) · [因子风险](factor-risk-and-idiosyncratic-alpha.md) |
+| ADR / concepts | [危机凸性](../concepts/crisis-convexity-vs-short-premium.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [执行引擎](../architecture/vs-mainstream.md) · [playbook](../playbook.md)
+- **源码:** [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) · [`macro/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/macro)

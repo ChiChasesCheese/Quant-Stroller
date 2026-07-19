@@ -67,3 +67,17 @@
 - 同属"学术溢价栽在 A 股做空约束"的活教材:A-share PEAD 可部署形态(仓库内 rejected note `research/rejected/cn_pead.md`)——溢价整个藏在**不能交易的做空腿**里,和本思路同源病因。
 - `MarketStructure` 层就是为抓这类"假设了一个你根本下不了的空单"的因子而存在的。
 - 术语点[术语表](../reference/glossary.md);回测陷阱见[为什么回测会骗你](../concepts/why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

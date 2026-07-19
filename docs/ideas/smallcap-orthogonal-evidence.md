@@ -53,3 +53,17 @@
 - 概念:[多重检验为什么危险](../concepts/multiple-testing.md)(DSR / 累计 n_trials)、[回测为何说谎](../concepts/why-backtests-lie.md)(beta 打包 = 幸存的四大陷阱之一)
 - 文献:Foster-Olsen-Shevlin (1984) SUE 定义;Bernard-Thomas (1989) 小盘 PEAD 更强;Lakonishok-Lee (2001)、Cohen-Malloy-Pomorski (2012) 内部人数人头 + routine 过滤
 - 收据:`research/smallcap_sue_pead_e2e.py`、`research/smallcap_insider_e2e.py`;可复用信号构件 `quant.alpha.fundamental_events`(seasonal SUE + PIT 面板);ledger `smallcap_sue_pead_*` / `smallcap_insider_netbuy_*`
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

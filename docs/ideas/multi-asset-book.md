@@ -111,3 +111,17 @@ A动量          0.27   0.33   1.00  0.00  0.11
 - 概念:[危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)(为什么趋势是最好的分散腿)、[为什么测试集不够(多重检验)](../concepts/multiple-testing.md)(为什么"再调一组就过"是自欺)、[宏观状态与仓位管理](../concepts/macro-regime-and-sizing.md)(为什么宏观降险在这里帮倒忙)。
 - 深入:[alpha 从哪来又为什么消失](../deep/where-alpha-comes-from.md)(为什么单因子全被套利干净,只剩分散)。
 - 反例:[G10 FX value](fx-value.md) —— 本项目另一个"差一口气"的 lead,但它在更长更干净的数据上**被证伪了**(见该页),正是"单因子靠不住、要靠组合"的注脚。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog 总览](../catalog/index.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · 模板 [`_template.md`](_template.md)
+- **证据:** 页内 ledger / `research/` 笔记链接;闸门见 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

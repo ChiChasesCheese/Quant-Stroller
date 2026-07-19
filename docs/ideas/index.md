@@ -59,3 +59,17 @@
 4. "我们实测的结果"一节链到你的 `research/` note 和 ledger 记录
 
 详见 [给 AI Agent](../for-agents.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [catalog 总览](../catalog/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [多资产 book](multi-asset-book.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [深入理解](../deep/index.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [给 AI Agent](../for-agents.md) · [跑一个实验](../guides/run-an-experiment.md) · 模板 [`_template.md`](_template.md)
+- **源码:** [`experiment/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) · ledger `research/ledger/`

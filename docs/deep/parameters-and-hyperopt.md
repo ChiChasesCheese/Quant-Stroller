@@ -156,3 +156,17 @@ $N_{\text{obs}}$ 是样本期数,$\gamma_3,\gamma_4$ 是收益的偏度/峰度(�
 ---
 
 **延伸**:[为什么回测会撒谎 · 陷阱 3 多重检验](../concepts/why-backtests-lie.md) · [验证方法论 · 第 5/7 条](../reference/validation-methodology.md) · [指标 · Deflated Sharpe](../reference/metrics.md) · 代码 `quant/experiment/gates.py`、`quant/experiment/stats.py`。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [信号工程](signal-engineering.md) · [成本与价格](costs-and-prices.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [验证方法论](../reference/validation-methodology.md) |
+| 同域 | [多重检验](../concepts/multiple-testing.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+| ADR / concepts | [实验框架](../reference/experiment-framework.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [因子风险](factor-risk-and-idiosyncratic-alpha.md) · [高维因子择时](high-dim-factor-timing.md)
+- **源码:** [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py) · Bailey & López de Prado DSR/PBO

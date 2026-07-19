@@ -192,3 +192,17 @@ run_experiment(signal, bundle, ..., market="cn.stock", cost_scenario="conservati
 | 换手率 | Σ\|Δ权重\|,决定成本被乘几倍 | — |
 
 **核心:价格里藏着 close 看不见的维度(隔夜/量/区间);交易要付价差 + 冲击;总成本被换手率放大;短周期信号常死在成本墙上 —— 这堵墙是真的,不是回测里调个数字就能绕过的。**
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [信号工程](signal-engineering.md) · [策略风格光谱](strategy-styles.md) |
+| 下游 | [慢定方向+快做日内](slow-fast-layering.md) · [参数与过拟合](parameters-and-hyperopt.md) |
+| 同域 | [回测指标](../reference/backtest-metrics.md) · [9 · vs 主流](../architecture/vs-mainstream.md) |
+| ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [市场结构](../architecture/seams.md) · [freqtrade 对照](../architecture/freqtrade-full-comparison.md)
+- **源码:** [`backtest/costs.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/backtest/costs.py)
