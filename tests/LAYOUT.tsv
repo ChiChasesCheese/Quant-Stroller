@@ -66,6 +66,7 @@ core	test_instruments.py
 core	test_market_structure.py
 core	test_npz_matrix_source.py
 core	test_project_root.py
+core	test_bd_cli.py
 core	test_symbols.py
 core	test_types.py
 data	test_akshare_cn_src.py

@@ -11,13 +11,9 @@
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import subprocess
 from collections.abc import Callable
-from pathlib import Path
 
-from loguru import logger
+from quant.core.bd_cli import bd_executable, run_bd
 
 #: beads ``module:<名>`` label 允许值(与历史模块名对齐,便于过滤)。
 BACKLOG_MODULES: tuple[str, ...] = (
@@ -32,6 +28,10 @@ BACKLOG_MODULES: tuple[str, ...] = (
 
 _ORIGIN_TAG = "Scout 自动挖掘"
 
+#: 建票路径默认 actor(写入 bd ``created_by``)。可被 ``BEADS_ACTOR`` / ``BD_ACTOR`` 覆盖。
+#: 见 ``docs/agents/issue-tracker.md`` § Agent identity。
+DEFAULT_SCOUT_ACTOR = "scout-harvest"
+
 
 Runner = Callable[[list[str]], str]
 
@@ -40,32 +40,13 @@ class BeadsUnavailableError(RuntimeError):
     """Raised when ``bd`` cannot be resolved — scout must not invent a second SoT."""
 
 
-def _bd_executable() -> str | None:
-    """Resolve bd in cloud-friendly order: BD_BIN, PATH, then ~/.local/bin/bd."""
-    configured = os.environ.get("BD_BIN")
-    if configured:
-        found = shutil.which(configured)
-        if found is not None:
-            return found
-        configured_path = Path(configured).expanduser()
-        if configured_path.exists() and os.access(configured_path, os.X_OK):
-            return str(configured_path)
-        logger.warning(
-            "backlog: BD_BIN={} 不存在或不可执行,回落 PATH/~/.local/bin 解析", configured
-        )
-    found = shutil.which("bd")
-    if found is not None:
-        return found
-    home_bin = Path.home() / ".local" / "bin" / "bd"
-    if home_bin.exists():
-        return str(home_bin)
-    return None
+# Private aliases kept for triage / tests that import from this module.
+_bd_executable = bd_executable
 
 
-def _bd_runner(args: list[str]) -> str:
-    bd = _bd_executable() or "bd"
-    proc = subprocess.run([bd, *args], capture_output=True, text=True, check=True)
-    return proc.stdout.strip()
+def _bd_runner(args: list[str], *, actor: str | None = None) -> str:
+    """Run ``bd`` with optional ``--actor`` for stable ``created_by`` attribution."""
+    return run_bd(args, actor=actor)
 
 
 def file_ticket(
@@ -81,16 +62,23 @@ def file_ticket(
 
     幂等按标题:同名票已存在则返回其 id、绝不重复建。``bd`` 不在 PATH 时抛
     :class:`BeadsUnavailableError`(不再写 markdown)。
+
+    默认 ``--actor scout-harvest``(可用 ``BEADS_ACTOR`` 覆盖),保证云 session 不会把
+    ``created_by`` 写成模糊的 ``Cursor Agent``。
     """
     if module not in BACKLOG_MODULES:
         raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
     if runner is None:
-        if _bd_executable() is None:
+        if bd_executable() is None:
             raise BeadsUnavailableError(
                 "bd is not available; install beads and retry "
                 "(open work SoT is beads only — research/backlog/*.md is retired)"
             )
-        runner = _bd_runner
+
+        def _default_runner(args: list[str]) -> str:
+            return run_bd(args, actor=DEFAULT_SCOUT_ACTOR)
+
+        runner = _default_runner
     existing = json.loads(runner(["list", "--json"]) or "[]")
     for row in existing:
         if row.get("title") == title:

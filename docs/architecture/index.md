@@ -2,7 +2,7 @@
 
 > 这个文件夹是给**程序员**看的架构剖析 —— 不是营销图,是经得起 `grep` 检验的真实结构。我们用一套精确的设计词汇说话:**模块(module)、接口(interface)、深度(depth)、缝(seam)、适配器(adapter)、删除测试(deletion test)**。读完你会知道:这个框架哪里设计得对、哪里有摩擦、为什么,以及一个"高级版本"该长什么样。
 >
-> 配套:[当前架构与数据流](data-flow.md) · [扩展点逐个剖析](seams.md) · [和主流框架的差异](vs-mainstream.md) · [借鉴 freqtrade 的回测设计](borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md) · [优化/高级架构](advanced.md)。
+> 配套:[当前架构与数据流](data-flow.md) · [扩展点逐个剖析](seams.md) · [和主流框架的差异](vs-mainstream.md) · [借鉴 freqtrade 的回测设计](borrowing-from-freqtrade.md) · [freqtrade 全架构对照(逐子系统)](freqtrade-full-comparison.md) · [优化/高级架构](advanced.md) · [HF×AI 架构差距总计划](hf-ai-gap-plan.md)。
 
 ## 一句话哲学
 

@@ -50,7 +50,7 @@ def test_idempotent_by_title() -> None:
 def test_raises_when_bd_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("BD_BIN", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
+    monkeypatch.setattr("quant.core.bd_cli.shutil.which", lambda _: None)
     with pytest.raises(BeadsUnavailableError, match="bd is not available"):
         file_ticket("data", title="Y 轴", body="b", source="s", date="2026-07-13")
     assert not (tmp_path / "data.md").exists()
@@ -60,7 +60,7 @@ def test_bd_bin_pointing_nowhere_raises(tmp_path: Path, monkeypatch: pytest.Monk
     """BD_BIN 指向不存在的路径时必须硬失败,而不是写 markdown。"""
     monkeypatch.setenv("BD_BIN", str(tmp_path / "no-such-bd"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setattr("quant.scout.backlog.shutil.which", lambda _: None)
+    monkeypatch.setattr("quant.core.bd_cli.shutil.which", lambda _: None)
     with pytest.raises(BeadsUnavailableError, match="bd is not available"):
         file_ticket("data", title="Z 轴", body="b", source="s", date="2026-07-18")
     assert not (tmp_path / "data.md").exists()
@@ -76,7 +76,9 @@ def test_uses_home_local_bd_when_path_lookup_misses(
     bd.write_text(
         "#!/bin/sh\n"
         'printf "%s\\n" "$0 $*" >> "$BD_CALLS"\n'
-        'if [ "$1" = "list" ]; then printf "[]"; else printf "qs-home1"; fi\n'
+        # actor injection puts --actor before the subcommand
+        'for a in "$@"; do case "$a" in list) printf "[]"; exit 0;; esac; done\n'
+        'printf "qs-home1"\n'
     )
     bd.chmod(0o755)
 

@@ -224,6 +224,10 @@
     "last_reviewed": "2026-07-14"
    },
    {
+    "path": "docs/architecture/hf-ai-gap-plan.md",
+    "last_reviewed": "2026-07-19"
+   },
+   {
     "path": "docs/architecture/index.md",
     "last_reviewed": "2026-07-14"
    },
@@ -678,6 +682,10 @@
     "type": "architecture"
    },
    "docs/architecture/freqtrade-full-comparison.md": {
+    "owner": "infra",
+    "type": "architecture"
+   },
+   "docs/architecture/hf-ai-gap-plan.md": {
     "owner": "infra",
     "type": "architecture"
    },

@@ -220,6 +220,12 @@ def triage_queue(*, root: Path | None = None) -> list[dict[str, Any]]:
     return [idea for idea in load_raw_ideas(root=root) if str(idea["idea_id"]) not in seen]
 
 
+def _triage_actor(verdict: Verdict) -> str:
+    """Stable created_by for triage-filed tickets (overridable via BEADS_ACTOR)."""
+    reviewer = (verdict.reviewer or "agent").strip() or "agent"
+    return f"scout-triage:{reviewer}"
+
+
 def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
     module = verdict.module
     if module not in BACKLOG_MODULES:
@@ -229,7 +235,8 @@ def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
     desc = (
         f"{verdict.rationale}\n\n"
         f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
-        f"module: {module}"
+        f"module: {module}\n"
+        f"reviewer: {verdict.reviewer}"
     )
     return [
         "create",
@@ -239,7 +246,7 @@ def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
         "-d",
         desc,
         "-l",
-        f"module:{module},type:research",
+        f"module:{module},type:research,origin:scout",
         "--external-ref",
         external_ref,
     ]
@@ -315,7 +322,11 @@ def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | Non
                 "bd is not available; install beads and retry "
                 "(open work SoT is beads only — research/backlog/*.md is retired)"
             )
-        runner = _bd_runner
+
+        def _default_runner(args: list[str]) -> str:
+            return _bd_runner(args, actor=_triage_actor(verdict))
+
+        runner = _default_runner
     existing = _bd_rows(runner)
     for row in existing:
         if row.get("title") == verdict.title:
@@ -338,7 +349,12 @@ def reconcile_md_fallbacks(
     if runner is None:
         if _bd_executable() is None:
             raise FileNotFoundError("bd is not available; cannot reconcile md fallbacks")
-        runner = _bd_runner
+
+        def _default_runner(args: list[str]) -> str:
+            # list/create share one runner; create gets actor from BEADS_ACTOR or scout-triage
+            return _bd_runner(args, actor="scout-triage:reconcile")
+
+        runner = _default_runner
 
     verdicts = load_verdicts(root=root_path)
     fallback_records = [

@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · HF×AI 架构差距总计划 + agent 建票身份
+
+**新增**
+
+- 架构差距总计划:[HF×AI 架构差距总计划](architecture/hf-ai-gap-plan.md)(epic `qs-1yp`,分组
+  live-honesty / ai-evolution / risk-ops / data-plane);beads `--spec-id` 指向
+  `docs/superpowers/specs/2026-07-19-hf-ai-architecture-gap-plan.md`。
+- `quant.core.bd_cli`:统一 `BEADS_ACTOR` / `--actor` 注入,scout harvest 默认
+  `scout-harvest`;triage accept 默认 `scout-triage:<reviewer>` 且补 `origin:scout`。
+- `quant.review.bd_cli` + `file_findings` 默认 actor `review-coord`(review 包保持与
+  其余 `quant.*` 解耦)。
+
+**变更**
+
+- `docs/agents/issue-tracker.md` 增加 Agent identity 约定(`created_by` 不可回溯改写)。
+- 票据卫生:开放孤儿补 label;`qs-9i7` 子票标题半角化;`qs-r8d`/`qs-vfx` defer 出 ready。
+
+(#365)
+
 ## 2026-07-19 · 票据看板改为构建时直读 bd(不再是手刷镜像)
 
 **问题**:文档站看板渲染的是 **committed 镜像** `research/backlog/tickets.jsonl`,靠「收工时随手

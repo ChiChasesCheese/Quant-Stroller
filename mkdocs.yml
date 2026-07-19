@@ -46,6 +46,7 @@ nav:
       - 研究纪律+资金分配(API/类定义): architecture/citadel-research-and-sizing.md
       - 框架蓝图 PRD: architecture/citadel-framework-prd.md
       - TODO 接续清单: architecture/citadel-framework-todo.md
+      - HF×AI 架构差距总计划(2026-07): architecture/hf-ai-gap-plan.md
       - Citadel 风险层(F1–F5)接缝: architecture/risk-layer.md
       - 和主流框架的差异: architecture/vs-mainstream.md
       - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
