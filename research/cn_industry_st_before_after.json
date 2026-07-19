@@ -1,0 +1,16 @@
+{
+  "before_raw": {
+    "verdict": "REJECT",
+    "sharpe": 0.15763561382152247,
+    "max_dd": -0.4375214796048911,
+    "n_st_cells": 597,
+    "n_industry_levels": 28
+  },
+  "after_indneut_st": {
+    "verdict": "REJECT",
+    "sharpe": 0.262857314340306,
+    "max_dd": -0.3820428180857566,
+    "n_st_cells": 597,
+    "n_industry_levels": 28
+  }
+}
