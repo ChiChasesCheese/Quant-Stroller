@@ -7,6 +7,7 @@
 
 fornax: CN_DATASET=~/dataset/cn_stock PYTHONPATH=src conda run -n zc python research/options_convexity_sleeve.py
 """
+
 from __future__ import annotations
 
 import glob
@@ -17,12 +18,12 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import multi_asset_book_e2e as mab  # noqa: E402
-import multi_asset_book_pead_e2e as mabp  # noqa: E402
+import multi_asset_book_e2e as mab
+import multi_asset_book_pead_e2e as mabp
 
-from quant.backtest.metrics import compute_metrics  # noqa: E402
-from quant.experiment.gates import deflated_sharpe_gate  # noqa: E402
-from quant.portfolio.construction import risk_parity  # noqa: E402
+from quant.backtest.metrics import compute_metrics
+from quant.experiment.gates import deflated_sharpe_gate
+from quant.portfolio.construction import risk_parity
 
 OPT = os.path.expanduser("~/dataset/cn_options")
 UND = "510050.XSHG"
@@ -30,7 +31,9 @@ UND = "510050.XSHG"
 
 def sleeve_cn_longvol() -> pd.Series:
     ci = pd.read_parquet(os.path.join(OPT, "contract_info.parquet"))
-    ci = ci[ci["underlying_symbol"] == UND][["code", "contract_type", "exercise_price", "expire_date"]].copy()
+    ci = ci[ci["underlying_symbol"] == UND][
+        ["code", "contract_type", "exercise_price", "expire_date"]
+    ].copy()
     ci["expire_date"] = pd.to_datetime(ci["expire_date"])
     codes = set(ci["code"])
     frames = []
@@ -68,13 +71,22 @@ def sleeve_cn_longvol() -> pd.Series:
         cand = dl[(dl["date"] == entry) & (dl["dte"].between(35, 65))]
         if cand.empty or not {"CO", "PO"}.issubset(set(cand["contract_type"])):
             continue
-        exp = cand.loc[(cand["dte"] - 45).abs().idxmin(), "expire_date"]  # ~45d entry -> after 20 trade days dte~17
-        piv = cand[cand["expire_date"] == exp].pivot_table(
-            index="exercise_price", columns="contract_type", values="settle_price", aggfunc="last"
-        ).dropna(subset=["CO", "PO"])
+        exp = cand.loc[
+            (cand["dte"] - 45).abs().idxmin(), "expire_date"
+        ]  # ~45d entry -> after 20 trade days dte~17
+        piv = (
+            cand[cand["expire_date"] == exp]
+            .pivot_table(
+                index="exercise_price",
+                columns="contract_type",
+                values="settle_price",
+                aggfunc="last",
+            )
+            .dropna(subset=["CO", "PO"])
+        )
         if piv.empty:
             continue
-        k = (piv["CO"] - piv["PO"]).abs().idxmin()          # ATM strike
+        k = (piv["CO"] - piv["PO"]).abs().idxmin()  # ATM strike
         try:
             cc, pc = keycode.loc[(exp, k, "CO")], keycode.loc[(exp, k, "PO")]
         except KeyError:
@@ -104,14 +116,18 @@ def main():
         "cn_pead": mabp.sleeve_cn_pead,
         "commodity_mom": lambda: mab.sleeve_commodity_momentum(commod),
         "tsmom_trend": lambda: mab.sleeve_tsmom(us, commod),
-        "cn_longvol": sleeve_cn_longvol,                    # <-- NEW convexity sleeve
+        "cn_longvol": sleeve_cn_longvol,  # <-- NEW convexity sleeve
     }
     series = {}
     for name, fn in builders.items():
         try:
-            s = fn().dropna(); series[name] = s
+            s = fn().dropna()
+            series[name] = s
             sm = compute_metrics((1 + s).cumprod(), periods_per_year=12)
-            print(f"sleeve {name:<14} {len(s):>4} mo  Sharpe {sm.sharpe:+.2f}  skew {s.skew():+.2f}", flush=True)
+            print(
+                f"sleeve {name:<14} {len(s):>4} mo  Sharpe {sm.sharpe:+.2f}  skew {s.skew():+.2f}",
+                flush=True,
+            )
         except Exception as e:
             print(f"sleeve {name:<14} FAILED: {type(e).__name__}: {e}", flush=True)
 
@@ -138,8 +154,11 @@ def main():
         m = compute_metrics((1 + book).cumprod(), periods_per_year=12)
         g1 = deflated_sharpe_gate(book, n_trials=1, periods_per_year=12)
         g5 = deflated_sharpe_gate(book, n_trials=n, periods_per_year=12)
-        print(f"  [{label}] Sharpe {m.sharpe:.2f} | MaxDD {100*m.max_drawdown:.1f}% | skew {book.skew():+.2f} | "
-              f"DSR@1 {g1.severity}({g1.message.split('=')[-1]}) @{n} {g5.severity}", flush=True)
+        print(
+            f"  [{label}] Sharpe {m.sharpe:.2f} | MaxDD {100 * m.max_drawdown:.1f}% | skew {book.skew():+.2f} | "
+            f"DSR@1 {g1.severity}({g1.message.split('=')[-1]}) @{n} {g5.severity}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

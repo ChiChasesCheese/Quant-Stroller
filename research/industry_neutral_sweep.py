@@ -10,13 +10,13 @@ lift>0 说明中性化救活/增强,lift≤0 说明该因子的 edge 不在行�
 
 fornax: CN_DATASET=~/dataset/cn_stock PYTHONPATH=src conda run -n zc python research/industry_neutral_sweep.py
 """
+
 from __future__ import annotations
 
 import os
 import tempfile
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from quant.alpha.providers import OHLCVProvider
@@ -32,15 +32,25 @@ N_TRIALS = 10  # 5 因子 × 2 版本,诚实批量
 
 def _events(root=None):
     df = cn_fin_forecast(root)
-    s = (pd.to_numeric(df["profit_ratio_min"], errors="coerce")
-         + pd.to_numeric(df["profit_ratio_max"], errors="coerce")) / 2.0
-    return (pd.DataFrame({"pub": pd.to_datetime(df["pub_date"], utc=True), "code": df["code"], "s": s})
-            .dropna(subset=["pub", "s"]).sort_values("pub").reset_index(drop=True))
+    s = (
+        pd.to_numeric(df["profit_ratio_min"], errors="coerce")
+        + pd.to_numeric(df["profit_ratio_max"], errors="coerce")
+    ) / 2.0
+    return (
+        pd.DataFrame({"pub": pd.to_datetime(df["pub_date"], utc=True), "code": df["code"], "s": s})
+        .dropna(subset=["pub", "s"])
+        .sort_values("pub")
+        .reset_index(drop=True)
+    )
 
 
 def _event_panel(ev, value):
-    wide = ev.dropna(subset=[value]).pivot_table(index="pub", columns="code", values=value, aggfunc="last")
-    grid = pd.date_range(wide.index.min(), wide.index.max() + pd.tseries.offsets.BDay(WINDOW), freq="B", tz="UTC")
+    wide = ev.dropna(subset=[value]).pivot_table(
+        index="pub", columns="code", values=value, aggfunc="last"
+    )
+    grid = pd.date_range(
+        wide.index.min(), wide.index.max() + pd.tseries.offsets.BDay(WINDOW), freq="B", tz="UTC"
+    )
     return wide.reindex(grid).ffill(limit=WINDOW).shift(1)
 
 
@@ -92,14 +102,35 @@ def main():
             for mode in ("raw", "neutral"):
                 f = _neutralize(fac, ind) if mode == "neutral" else fac
                 sig = panel_signal(f.rank(axis=1), long_short=False)
-                res = run_experiment(sig, {"close": close}, family=f"indneut_{name}_{mode}",
-                                     lookback=21, holding=21, n_trials=N_TRIALS,
-                                     ledger_root=Path(tmp), market=MARKET, construct=base,
-                                     use_ledger_trials=False)
-                dsr = next((g.detail.get("prob", float("nan")) for g in res.gates
-                            if g.name == "deflated_sharpe"), float("nan"))
-                rows.append({"factor": name, "mode": mode, "sharpe": round(res.sharpe, 3),
-                             "dsr": round(float(dsr), 3), "max_dd": round(res.detail["max_dd"], 3)})
+                res = run_experiment(
+                    sig,
+                    {"close": close},
+                    family=f"indneut_{name}_{mode}",
+                    lookback=21,
+                    holding=21,
+                    n_trials=N_TRIALS,
+                    ledger_root=Path(tmp),
+                    market=MARKET,
+                    construct=base,
+                    use_ledger_trials=False,
+                )
+                dsr = next(
+                    (
+                        g.detail.get("prob", float("nan"))
+                        for g in res.gates
+                        if g.name == "deflated_sharpe"
+                    ),
+                    float("nan"),
+                )
+                rows.append(
+                    {
+                        "factor": name,
+                        "mode": mode,
+                        "sharpe": round(res.sharpe, 3),
+                        "dsr": round(float(dsr), 3),
+                        "max_dd": round(res.detail["max_dd"], 3),
+                    }
+                )
             print(f"  done: {name}", flush=True)
 
     df = pd.DataFrame(rows)
@@ -110,8 +141,11 @@ def main():
     print("\n=== 行业中性化 vs 裸(hs300+zz500,@实测成本,Sharpe)===", flush=True)
     print(pd.concat([piv, dd], axis=1).to_string(), flush=True)
     print("\n明细:\n" + df.to_string(index=False), flush=True)
-    print(f"\nread: 中性化平均 lift = {piv['lift'].mean():+.3f}  "
-          f"({'普遍救活' if piv['lift'].mean() > 0.05 else '普遍无益/edge不在行业'})", flush=True)
+    print(
+        f"\nread: 中性化平均 lift = {piv['lift'].mean():+.3f}  "
+        f"({'普遍救活' if piv['lift'].mean() > 0.05 else '普遍无益/edge不在行业'})",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

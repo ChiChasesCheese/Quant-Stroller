@@ -9,6 +9,7 @@
 
 fornax: CN_DATASET=~/dataset/cn_stock PYTHONPATH=src conda run -n zc python research/daily_convexity.py
 """
+
 from __future__ import annotations
 
 import glob
@@ -27,7 +28,9 @@ PPY = 243.0
 
 def build_daily_longvol():
     ci = pd.read_parquet(os.path.join(OPT, "contract_info.parquet"))
-    ci = ci[ci["underlying_symbol"] == UND][["code", "contract_type", "exercise_price", "expire_date"]].copy()
+    ci = ci[ci["underlying_symbol"] == UND][
+        ["code", "contract_type", "exercise_price", "expire_date"]
+    ].copy()
     ci["expire_date"] = pd.to_datetime(ci["expire_date"])
     codes = set(ci["code"])
     frames = []
@@ -41,7 +44,8 @@ def build_daily_longvol():
     dl = dl[dl["settle_price"] > 0].merge(ci, on="code", how="left")
     dl["dte"] = (dl["expire_date"] - dl["date"]).dt.days
 
-    sc = dl.set_index(["code", "date"])["settle_price"]; sc = sc[~sc.index.duplicated()]
+    sc = dl.set_index(["code", "date"])["settle_price"]
+    sc = sc[~sc.index.duplicated()]
     keycode = ci.set_index(["expire_date", "exercise_price", "contract_type"])["code"]
     keycode = keycode[~keycode.index.duplicated()]
     dates = pd.DatetimeIndex(np.sort(dl["date"].unique()))
@@ -54,9 +58,16 @@ def build_daily_longvol():
         if cand.empty or not {"CO", "PO"}.issubset(set(cand["contract_type"])):
             continue
         exp = cand.loc[(cand["dte"] - 45).abs().idxmin(), "expire_date"]
-        piv = cand[cand["expire_date"] == exp].pivot_table(
-            index="exercise_price", columns="contract_type", values="settle_price", aggfunc="last"
-        ).dropna(subset=["CO", "PO"])
+        piv = (
+            cand[cand["expire_date"] == exp]
+            .pivot_table(
+                index="exercise_price",
+                columns="contract_type",
+                values="settle_price",
+                aggfunc="last",
+            )
+            .dropna(subset=["CO", "PO"])
+        )
         if piv.empty:
             continue
         k = (piv["CO"] - piv["PO"]).abs().idxmin()
@@ -64,16 +75,21 @@ def build_daily_longvol():
             cc, pc = keycode.loc[(exp, k, "CO")], keycode.loc[(exp, k, "PO")]
         except KeyError:
             continue
-        nxt = pd.Timestamp(entries[i + 1]) if i + 1 < len(entries) else dates[-1] + pd.Timedelta(days=1)
+        nxt = (
+            pd.Timestamp(entries[i + 1])
+            if i + 1 < len(entries)
+            else dates[-1] + pd.Timedelta(days=1)
+        )
         window = dates[(dates >= entry) & (dates < nxt)]
         prev = None
         for t in window:
             try:
                 v = float(sc.loc[(cc, t)]) + float(sc.loc[(pc, t)])
             except KeyError:
-                prev = None; continue
+                prev = None
+                continue
             if prev is not None:
-                out[t] = (v - prev) / float(k)      # daily P&L per unit notional
+                out[t] = (v - prev) / float(k)  # daily P&L per unit notional
             prev = v
     return pd.Series(out).sort_index()
 
@@ -90,11 +106,13 @@ def main():
     idx = pd.read_parquet(IDX).set_index("date")["close"]
     idx.index = pd.to_datetime(idx.index)
     idx_ret = idx.pct_change()
-    rv = idx_ret.rolling(20).std().shift(1)                 # trailing realized vol (causal)
+    rv = idx_ret.rolling(20).std().shift(1)  # trailing realized vol (causal)
     common = lv.index.intersection(rv.dropna().index)
-    lv = lv.reindex(common); rv = rv.reindex(common); eq = idx_ret.reindex(common)
+    lv = lv.reindex(common)
+    rv = rv.reindex(common)
+    eq = idx_ret.reindex(common)
 
-    cheap = rv < rv.median()                                 # vol cheap (low) -> hold
+    cheap = rv < rv.median()  # vol cheap (low) -> hold
     timed = lv.where(cheap, 0.0)
 
     print("=== CN 日频凸性(50ETF ATM 跨式,Δ/K,2020-2026)===", flush=True)
@@ -102,8 +120,14 @@ def main():
     print(stats(timed[timed != 0].dropna() if False else timed.dropna(), "timed"), flush=True)
     print(f"\n与上证50日收益相关: always {lv.corr(eq):+.3f}", flush=True)
     worst = eq.nsmallest(30).index
-    print(f"股票最差30日 always 平均日收益 {lv.reindex(worst).mean()*100:+.2f}% (正=崩盘赔付=凸性)", flush=True)
-    print(f"timed 持有占比 {float(cheap.mean()):.0%}  年化: always {lv.mean()*PPY*100:+.0f}%  timed {timed.mean()*PPY*100:+.0f}%", flush=True)
+    print(
+        f"股票最差30日 always 平均日收益 {lv.reindex(worst).mean() * 100:+.2f}% (正=崩盘赔付=凸性)",
+        flush=True,
+    )
+    print(
+        f"timed 持有占比 {float(cheap.mean()):.0%}  年化: always {lv.mean() * PPY * 100:+.0f}%  timed {timed.mean() * PPY * 100:+.0f}%",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@
 
 fornax: CN_DATASET=~/dataset/cn_stock PYTHONPATH=src conda run -n zc python research/ensemble_pead_probe.py
 """
+
 from __future__ import annotations
 
 import os
@@ -26,7 +27,7 @@ from quant.alpha.providers import OHLCVProvider
 from quant.core.market_structure import MarketStructure
 from quant.data.cn_ashare import cn_fin_forecast
 from quant.experiment.harness import run_experiment
-from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book, market_index_close
+from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book
 from quant.experiment.vault_gate import panel_signal
 
 MARKET = "cn.stock"
@@ -36,15 +37,25 @@ PPY = 243.0
 
 def _events(root=None):
     df = cn_fin_forecast(root)
-    s = (pd.to_numeric(df["profit_ratio_min"], errors="coerce")
-         + pd.to_numeric(df["profit_ratio_max"], errors="coerce")) / 2.0
-    return (pd.DataFrame({"pub": pd.to_datetime(df["pub_date"], utc=True), "code": df["code"], "s": s})
-            .dropna(subset=["pub", "s"]).sort_values("pub").reset_index(drop=True))
+    s = (
+        pd.to_numeric(df["profit_ratio_min"], errors="coerce")
+        + pd.to_numeric(df["profit_ratio_max"], errors="coerce")
+    ) / 2.0
+    return (
+        pd.DataFrame({"pub": pd.to_datetime(df["pub_date"], utc=True), "code": df["code"], "s": s})
+        .dropna(subset=["pub", "s"])
+        .sort_values("pub")
+        .reset_index(drop=True)
+    )
 
 
 def _event_panel(ev, value):
-    wide = ev.dropna(subset=[value]).pivot_table(index="pub", columns="code", values=value, aggfunc="last")
-    grid = pd.date_range(wide.index.min(), wide.index.max() + pd.tseries.offsets.BDay(WINDOW), freq="B", tz="UTC")
+    wide = ev.dropna(subset=[value]).pivot_table(
+        index="pub", columns="code", values=value, aggfunc="last"
+    )
+    grid = pd.date_range(
+        wide.index.min(), wide.index.max() + pd.tseries.offsets.BDay(WINDOW), freq="B", tz="UTC"
+    )
     return wide.reindex(grid).ffill(limit=WINDOW).shift(1)
 
 
@@ -80,9 +91,19 @@ def _hedged_oos(sig, close, tmp, family):
     def construct(w, b):
         return hedge_book(base(w, b))
 
-    res = run_experiment(sig, {"close": close_h}, family=family, lookback=21, holding=21,
-                         n_trials=3, ledger_root=Path(tmp), market=MARKET,
-                         construct=construct, hedge_cols=(MARKET_HEDGE_COL,), use_ledger_trials=False)
+    res = run_experiment(
+        sig,
+        {"close": close_h},
+        family=family,
+        lookback=21,
+        holding=21,
+        n_trials=3,
+        ledger_root=Path(tmp),
+        market=MARKET,
+        construct=construct,
+        hedge_cols=(MARKET_HEDGE_COL,),
+        use_ledger_trials=False,
+    )
     return res.detail["oos_returns"]
 
 
@@ -95,7 +116,7 @@ def main():
     mom = (close.shift(1) / close.shift(21) - 1).rank(axis=1)
 
     pead_factor = raw_p.rank(axis=1) + mom
-    rev_factor = (-(close.shift(1) / close.shift(6) - 1)).rank(axis=1)   # 5d reversal (higher=long)
+    rev_factor = (-(close.shift(1) / close.shift(6) - 1)).rank(axis=1)  # 5d reversal (higher=long)
 
     with tempfile.TemporaryDirectory() as tmp:
         a = _hedged_oos(panel_signal(pead_factor, long_short=False), close, tmp, "ens_pead")
@@ -107,16 +128,29 @@ def main():
     corr = float(df["pead"].corr(df["rev"]))
     eq = 0.5 * df["pead"] + 0.5 * df["rev"]
     # inverse-vol weight (simple risk parity of 2 legs)
-    wa = (1 / df["pead"].std()); wb = (1 / df["rev"].std())
+    wa = 1 / df["pead"].std()
+    wb = 1 / df["rev"].std()
     rp = (wa * df["pead"] + wb * df["rev"]) / (wa + wb)
 
     print("\n=== PEAD-中性 × 反转-中性 组合(IF8888 对冲,hs300+zz500)===", flush=True)
-    print(f"  单腿 Sharpe: pead={_sharpe(df['pead']):.3f}  reversal={_sharpe(df['rev']):.3f}", flush=True)
+    print(
+        f"  单腿 Sharpe: pead={_sharpe(df['pead']):.3f}  reversal={_sharpe(df['rev']):.3f}",
+        flush=True,
+    )
     print(f"  相关性 corr(pead,rev) = {corr:.3f}   (低=正交,分散有效)", flush=True)
-    print(f"  等权组合   Sharpe={_sharpe(eq):.3f}  MaxDD={_max_dd(eq):.3f}  半场={_halves(eq)}", flush=True)
-    print(f"  逆波动组合 Sharpe={_sharpe(rp):.3f}  MaxDD={_max_dd(rp):.3f}  半场={_halves(rp)}", flush=True)
+    print(
+        f"  等权组合   Sharpe={_sharpe(eq):.3f}  MaxDD={_max_dd(eq):.3f}  半场={_halves(eq)}",
+        flush=True,
+    )
+    print(
+        f"  逆波动组合 Sharpe={_sharpe(rp):.3f}  MaxDD={_max_dd(rp):.3f}  半场={_halves(rp)}",
+        flush=True,
+    )
     lift = _sharpe(rp) - max(_sharpe(df["pead"]), _sharpe(df["rev"]))
-    print(f"\nread: 组合 vs 最佳单腿 lift = {lift:+.3f}  => {'分散兑现' if lift > 0.05 else '分散未兑现'}", flush=True)
+    print(
+        f"\nread: 组合 vs 最佳单腿 lift = {lift:+.3f}  => {'分散兑现' if lift > 0.05 else '分散未兑现'}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

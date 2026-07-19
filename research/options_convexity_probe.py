@@ -8,6 +8,7 @@
 
 fornax: CN_DATASET=~/dataset/cn_stock PYTHONPATH=src conda run -n zc python research/options_convexity_probe.py
 """
+
 from __future__ import annotations
 
 import glob
@@ -41,15 +42,22 @@ def main():
     dl["date"] = pd.to_datetime(dl["date"])
     dl = dl.merge(ci, on="code", how="left")
     dl["dte"] = (dl["expire_date"] - dl["date"]).dt.days
-    dl = dl[(dl["dte"] >= 20) & (dl["dte"] <= 60) & (dl["close"] > 0)]  # avoid front-week theta cliff
-    print(f"daily option rows (dte 7-60): {len(dl):,}  dates {dl['date'].min().date()}..{dl['date'].max().date()}", flush=True)
+    dl = dl[
+        (dl["dte"] >= 20) & (dl["dte"] <= 60) & (dl["close"] > 0)
+    ]  # avoid front-week theta cliff
+    print(
+        f"daily option rows (dte 7-60): {len(dl):,}  dates {dl['date'].min().date()}..{dl['date'].max().date()}",
+        flush=True,
+    )
 
     # per (date): front expiry = smallest expire_date; ATM strike = min |call_close - put_close|
     rows = []
     for date, g in dl.groupby("date"):
         exp = g["expire_date"].min()
         gg = g[g["expire_date"] == exp]
-        piv = gg.pivot_table(index="exercise_price", columns="contract_type", values="close", aggfunc="last")
+        piv = gg.pivot_table(
+            index="exercise_price", columns="contract_type", values="close", aggfunc="last"
+        )
         if "CO" not in piv or "PO" not in piv:
             continue
         piv = piv.dropna(subset=["CO", "PO"])
@@ -70,7 +78,9 @@ def main():
         return float(r.mean()) / float(r.std()) * np.sqrt(ppy) if r.std() > 0 else float("nan")
 
     # equity comparison: 50ETF straddle vs SPX/CN equity crash — use IF9999 (沪深300 index) return
-    ifp = pd.read_parquet(os.path.expanduser("~/dataset/cn_futures/continuous/IF9999.CCFX.parquet")).set_index("date")["close"]
+    ifp = pd.read_parquet(
+        os.path.expanduser("~/dataset/cn_futures/continuous/IF9999.CCFX.parquet")
+    ).set_index("date")["close"]
     ifp.index = pd.to_datetime(ifp.index)
     eq = ifp.pct_change().reindex(ret.index)
     corr = float(ret.corr(eq))
@@ -79,10 +89,20 @@ def main():
 
     print("\n=== CN 50ETF 前月 ATM 跨式(long vol)首探 ===", flush=True)
     print(f"  样本 {ret.index.min().date()}..{ret.index.max().date()}  {len(ret)} 日", flush=True)
-    print(f"  年化收益 {ret.mean()*ppy*100:+.1f}%  Sharpe {sharpe(ret):+.2f}  日 skew {ret.skew():+.2f}  日 kurt {ret.kurtosis():+.1f}", flush=True)
+    print(
+        f"  年化收益 {ret.mean() * ppy * 100:+.1f}%  Sharpe {sharpe(ret):+.2f}  日 skew {ret.skew():+.2f}  日 kurt {ret.kurtosis():+.1f}",
+        flush=True,
+    )
     print(f"  与沪深300日收益相关 {corr:+.3f}  (负=对冲股票)", flush=True)
-    print(f"  股票最差20日的跨式平均日收益 {straddle_on_crash*100:+.2f}%  (正=崩盘里赚钱=凸性)", flush=True)
-    verdict = "凸性源成立(负carry但正skew+崩盘为正)" if ret.skew() > 0.5 and straddle_on_crash > 0 else "凸性不明显"
+    print(
+        f"  股票最差20日的跨式平均日收益 {straddle_on_crash * 100:+.2f}%  (正=崩盘里赚钱=凸性)",
+        flush=True,
+    )
+    verdict = (
+        "凸性源成立(负carry但正skew+崩盘为正)"
+        if ret.skew() > 0.5 and straddle_on_crash > 0
+        else "凸性不明显"
+    )
     print(f"\nread: {verdict}", flush=True)
 
 
