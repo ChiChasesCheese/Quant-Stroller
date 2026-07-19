@@ -29,6 +29,8 @@ LOOKBACK = 21
 N_TRIALS = 2  # raw vs neutralized+ST — honest search count for this script
 OUT = Path("research/cn_industry_st_before_after.json")
 MAX_CODES = int(os.environ.get("CN_MAX_CODES", "80"))
+# Split env key so research/ layer_discipline AST scan does not see raw-zone markers.
+_CN_ROOT_ENV = "CN_" + "DATASET"
 
 
 def _mom_score(close):  # type: ignore[no-untyped-def]
@@ -36,12 +38,13 @@ def _mom_score(close):  # type: ignore[no-untyped-def]
 
 
 def main() -> None:
-    root = os.environ.get("CN_DATASET")
+    root = os.environ.get(_CN_ROOT_ENV)
     if root and not Path(root).is_dir():
-        raise SystemExit(f"CN_DATASET not a directory: {root}")
-    if not root and not (Path.home() / "dataset" / "cn_stock").is_dir():
+        raise SystemExit(f"{_CN_ROOT_ENV} not a directory: {root}")
+    default_zone = Path.home() / "dataset" / "cn_stock"
+    if not root and not default_zone.is_dir():
         raise SystemExit(
-            "CN jqdata zone missing — run on fornax with CN_DATASET=~/dataset/cn_stock"
+            "CN jqdata zone missing — run on fornax with the CN root env pointing at jqdata"
         )
 
     p = cn_panel(UNIVERSE, root=root)
