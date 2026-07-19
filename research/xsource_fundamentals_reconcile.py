@@ -40,6 +40,9 @@ QUARTERS = ("2023q1", "2026q1")
 # balance-sheet instants would need a second endpoint and match on a different period semantics).
 CONCEPTS = {"Revenues": "revenue", "NetIncome": "netIncome"}
 PERIODIC = ("10-Q", "10-K")
+# our FMP tier caps `limit` at 5 (HTTP 402 above it), so corroboration covers the most recent
+# five quarters — enough to catch a live vendor mismatch, not a decade-long audit.
+FMP_LIMIT = 5
 
 
 def _fmp_key() -> str:
@@ -75,7 +78,7 @@ def _edgar_facts(tickers: list[str]) -> pd.DataFrame:
 def _fmp_facts(ticker: str, key: str) -> pd.DataFrame:
     url = (
         "https://financialmodelingprep.com/stable/income-statement"
-        f"?symbol={ticker}&period=quarter&limit=40&apikey={key}"
+        f"?symbol={ticker}&period=quarter&limit={FMP_LIMIT}&apikey={key}"
     )
     try:
         rows = json.loads(urllib.request.urlopen(url, timeout=45).read())
