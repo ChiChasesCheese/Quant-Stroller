@@ -43,35 +43,72 @@ def main() -> None:
     px = raw_ohlcv_panels("US", codes, root=ROOT, start=datetime(2016, 1, 1, tzinfo=UTC))
     close = px["close"].dropna(how="all")
     dates = pd.DatetimeIndex(close.index)
-    print(f"universe {len(codes)} | close {close.shape[0]}d x {close.shape[1]} names "
-          f"{close.index.min().date()}->{close.index.max().date()}")
+    print(
+        f"universe {len(codes)} | close {close.shape[0]}d x {close.shape[1]} names "
+        f"{close.index.min().date()}->{close.index.max().date()}"
+    )
 
     sent = SentimentProvider("us.stock", codes=codes, dates=dates, window=5, root=ROOT).panels(
         "us.stock"
     )
     divp = DividendProvider("us.stock", codes=codes, dates=dates, root=ROOT).panels("us.stock")
     bundle = {
-        "close": close, "open_": px["open"], "high": px["high"], "low": px["low"],
-        "volume": px["volume"], "sentiment_norm": sent["sentiment_norm"],
-        "sentiment_count": sent["sentiment_count"], "div_ttm": divp["div_ttm"],
+        "close": close,
+        "open_": px["open"],
+        "high": px["high"],
+        "low": px["low"],
+        "volume": px["volume"],
+        "sentiment_norm": sent["sentiment_norm"],
+        "sentiment_count": sent["sentiment_count"],
+        "div_ttm": divp["div_ttm"],
     }
 
     alphas = [
-        AlphaDef(name="S1_sent_contrarian", formula="-sentiment_norm.rank(axis=1)",
-                 market="us.stock", data_requirements=("ohlcv", "sentiment"),
-                 horizon=5, long_short=True, frac=0.2, n_trials=4, family="sentiment_smoke"),
-        AlphaDef(name="S2_sent_change_mom",
-                 formula="(sentiment_norm - sentiment_norm.shift(5)).rank(axis=1)",
-                 market="us.stock", data_requirements=("ohlcv", "sentiment"),
-                 horizon=5, long_short=True, frac=0.2, n_trials=4, family="sentiment_smoke"),
-        AlphaDef(name="S3_attention_gated",
-                 formula="(np.sign(sentiment_norm) * (sentiment_count / "
-                 "sentiment_count.rolling(20).mean())).rank(axis=1)",
-                 market="us.stock", data_requirements=("ohlcv", "sentiment"),
-                 horizon=3, long_short=True, frac=0.2, n_trials=4, family="sentiment_smoke"),
-        AlphaDef(name="S4_div_yield_control", formula="(div_ttm / close).rank(axis=1)",
-                 market="us.stock", data_requirements=("ohlcv", "dividend"),
-                 horizon=21, long_short=True, frac=0.2, n_trials=4, family="sentiment_smoke"),
+        AlphaDef(
+            name="S1_sent_contrarian",
+            formula="-sentiment_norm.rank(axis=1)",
+            market="us.stock",
+            data_requirements=("ohlcv", "sentiment"),
+            horizon=5,
+            long_short=True,
+            frac=0.2,
+            n_trials=4,
+            family="sentiment_smoke",
+        ),
+        AlphaDef(
+            name="S2_sent_change_mom",
+            formula="(sentiment_norm - sentiment_norm.shift(5)).rank(axis=1)",
+            market="us.stock",
+            data_requirements=("ohlcv", "sentiment"),
+            horizon=5,
+            long_short=True,
+            frac=0.2,
+            n_trials=4,
+            family="sentiment_smoke",
+        ),
+        AlphaDef(
+            name="S3_attention_gated",
+            formula="(np.sign(sentiment_norm) * (sentiment_count / "
+            "sentiment_count.rolling(20).mean())).rank(axis=1)",
+            market="us.stock",
+            data_requirements=("ohlcv", "sentiment"),
+            horizon=3,
+            long_short=True,
+            frac=0.2,
+            n_trials=4,
+            family="sentiment_smoke",
+        ),
+        AlphaDef(
+            name="S4_div_yield_control",
+            formula="(div_ttm / close).rank(axis=1)",
+            market="us.stock",
+            data_requirements=("ohlcv", "dividend"),
+            horizon=21,
+            long_short=True,
+            frac=0.2,
+            n_trials=4,
+            family="sentiment_smoke",
+        ),
     ]
 
     print("\n=== VectorEngine gate verdicts (honest n_trials=4) ===")
