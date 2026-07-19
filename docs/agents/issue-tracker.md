@@ -24,7 +24,7 @@ map their generic issue-tracker operations onto `bd` as follows.
   `bd assign <id> <who>`.
 - **Close**: `bd close <id> --reason "..."`. Reopen with `bd reopen <id>`.
 - **After a state change others depend on**: `bd dolt push` to sync the shared graph, and
-  refresh the mirror `research/backlog/tickets.jsonl` (bd = status/claim SoT; the jsonl is a
+  refresh the fallback mirror with `scripts/refresh_ticket_mirror.sh` (bd = status/claim SoT; the jsonl is a
   read-only mirror for tooling).
 
 Issue ids in this repo are prefixed (e.g. `qs-v0j`, `qs-p45`). A bare number is not enough —

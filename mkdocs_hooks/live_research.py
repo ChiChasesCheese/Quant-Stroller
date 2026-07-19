@@ -14,6 +14,9 @@ CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所�
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -45,8 +48,6 @@ _TICKETS_PRIO = {0: "P0", 1: "P1", 2: "P2", 3: "P3", 4: "P4"}
 
 
 def _tickets_git_date(path: Path) -> str:
-    import subprocess
-
     try:
         out = subprocess.run(
             ["git", "log", "-1", "--format=%cs", "--", str(path)],
@@ -60,21 +61,50 @@ def _tickets_git_date(path: Path) -> str:
         return "未知"
 
 
+def _live_bd_rows() -> list[dict[str, Any]] | None:
+    """Read the live beads DB at build time. ``None`` when ``bd`` is not on this host.
+
+    The board must show bd as it is **at build time**, not whenever someone last remembered to
+    re-export. Where ``bd`` exists (any dev box, any deploy triggered from the repo) that is
+    exactly what happens; the committed mirror is only the fallback for hosts without it
+    (cloud docs builders), which is why the trigger script re-exports before pushing.
+    """
+    if shutil.which("bd") is None:
+        return None
+    try:
+        out = subprocess.run(
+            ["bd", "export"], capture_output=True, text=True, cwd=_ROOT, timeout=60, check=True
+        ).stdout
+    except Exception:  # bd present but unusable (no DB, dolt offline) — fall back, never fail
+        return None
+    rows = [json.loads(ln) for ln in out.splitlines() if ln.strip()]
+    return rows or None
+
+
 def _gen_tickets() -> str:
     path = _ROOT / "research" / "backlog" / "tickets.jsonl"
+    live = _live_bd_rows()
     lines = [
-        "# 票据看板快照(自动)\n",
-        "> ⚙️ **自动纳入页**:构建时渲染自 committed 审计镜像 `research/backlog/tickets.jsonl`",
-        "> (session 收工纪律随手 `bd export` 刷新,见 CLAUDE.md「Backlog 票据系统」)。",
-        "> **实时事实源是 `bd ready`** —— 本页是文档站上的只读快照,新鲜度以镜像提交日为准;",
-        "> 本地看板:仓库目录 `npx beads-ui start`。\n",
+        "# 票据看板(自动)\n",
+        "> ⚙️ **自动纳入页**。**实时事实源是 `bd`**;本地看板:仓库目录 `npx beads-ui start`。\n",
     ]
-    if not path.exists():
+    if live is not None:
         lines.append(
-            "(尚无镜像 —— 任一装了 bd 的 session 跑 `bd export > research/backlog/tickets.jsonl`。)"
+            "> ✅ **本页为构建时从 `bd` 直接读取的实时状态**"
+            f"(构建于 {datetime.now(tz=UTC):%Y-%m-%d %H:%M} UTC)。\n"
         )
+        rows = live
+    elif path.exists():
+        lines.append(
+            "> ⚠️ 本次构建的主机没有 `bd`,回落到 committed 审计镜像 "
+            "`research/backlog/tickets.jsonl`——**新鲜度以镜像提交日为准**。\n"
+        )
+        rows = [
+            json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()
+        ]
+    else:
+        lines.append("(无 `bd`、亦无镜像 —— 跑 `scripts/refresh_ticket_mirror.sh`。)")
         return "\n".join(lines)
-    rows = [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     by_id = {r["id"]: r for r in rows}
 
     def _is_blocked(r: dict[str, Any]) -> bool:
@@ -93,8 +123,13 @@ def _gen_tickets() -> str:
         key=lambda r: str(r.get("updated_at", "")),
         reverse=True,
     )
+    stamp = (
+        "数据源:**bd 实时**"
+        if live is not None
+        else f"数据源:镜像(提交日 **{_tickets_git_date(path)}**)"
+    )
     lines.append(
-        f"镜像提交日:**{_tickets_git_date(path)}** · 开放 **{len(open_rows)}**"
+        f"{stamp} · 开放 **{len(open_rows)}**"
         f"(ready {len(ready)} / in-progress {len(wip)} / blocked {len(blocked)})"
         f" · 已关 {len(closed)}\n"
     )
@@ -291,7 +326,7 @@ def on_config(config: Any) -> Any:
     section = {
         _SECTION: [
             *({k: v} for k, v in _FLAT_PAGES.items()),
-            {"票据看板快照(自动)": "live/backlog/tickets.md"},
+            {"票据看板(bd 实时)": "live/backlog/tickets.md"},
         ]
     }
     nav = config.get("nav")
