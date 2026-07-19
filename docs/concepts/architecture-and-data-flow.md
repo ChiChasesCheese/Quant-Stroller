@@ -40,3 +40,18 @@ flowchart LR
 ## 验证层与双引擎
 
 `run_experiment`(研究闸) ∧ `NautilusEngine`/`book_e2e`(执行闸) → `confirmed`。动手:[跑一个实验](../guides/run-an-experiment.md);为什么:[为什么回测会撒谎](why-backtests-lie.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [首页](../index.md) · [交易 101](trading-101.md) |
+| 下游 | [0 · 入职(工程版)](../engineer/index.md) · [2 · 数据面](../architecture/data-flow.md) |
+| 同域 | [领域模型](domain-model.md) · [为什么回测会撒谎](why-backtests-lie.md) |
+| ADR / concepts / deep | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [数据管线](../deep/data-pipeline.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md)
+- **源码:** [`data/panel.py` / `ohlcv_panels`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data) · [`experiment/promotion.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/promotion.py)
+- **外部:** PIT 幸存者偏差经典讨论(Elton/Gruber 等)—概念页,工程以本仓 PIT universe 为准

@@ -1,154 +1,152 @@
 # quant
 
-Multi-market quant research & live-trading platform — **US equities + crypto first**,
-extensible to A-shares, IBKR, on-chain DEXs without touching strategy code.
+多市场量化研究框架 —— **美股 + 加密优先**，按市场扩展（A 股 / FX / 永续等）不改策略代码。
+面向 propshop（资金 <$0.5M）：验收 = 可复现证据（闸门 + ledger + 测试契约），不是叙事。
 
-## Why this shape
+完整手册见 [mkdocs 站点](https://chichasescheese.github.io/Quant-Stroller/)；Agent 操作手册见 [`CLAUDE.md`](CLAUDE.md) / [`docs/for-agents.md`](docs/for-agents.md)。
 
-Most open-source quant frameworks bundle data, factor engineering, backtesting,
-and execution into a single tower (VNPY, Qlib, Zipline...). That works until you
-need to change a layer. This repo instead uses **small ABCs + thin adapters**:
+## 为什么是这个形状
 
-- Replace a data vendor → implement `DataSource`
-- Add a new venue → implement `BaseBroker`
-- Add a new market → add `config/markets/<name>.yaml` + a calendar entry
+多数开源量化框架把数据、因子、回测、执行捆成一座塔（VNPY / Qlib / Zipline…）。换一层就疼。
+本仓用 **窄 ABC + 薄适配器**：
 
-Everything above the broker (strategies, risk, scheduling, dashboard) is
-market-agnostic.
+- 换数据商 → 实现 `DataSource`
+- 新交易场所 → 实现 `BaseBroker`
+- 新市场 → 加 `config/markets/<name>.yaml` + 日历项
 
-## Layers
+Broker 之上（策略 / 风险 / 调度 / 研究台）与具体市场无关。
+
+## 分层（现状）
 
 ```
-App         React web console (FastAPI) / CLI / Streamlit (legacy)
-Scheduler   Prefect flows (ingest → signal → order → reconcile)
-Execution   Risk checks · Broker router
-Broker      BaseBroker  ├─ PaperBroker   (local matching)
-                        ├─ AlpacaBroker  (US equities + crypto)
-                        ├─ CCXTBroker    (150+ crypto exchanges)
-                        └─ [future] IBKR / QMT / DEX
-Backtest    VectorEngine (purged-CV research gate) + NautilusEngine (event-driven e2e)
-            + BookNautilusEngine (whole-book portfolio execution)
-Strategy    Strategy ABC → signals (engine-agnostic)
-Alpha       Factor ABC + price/volume factors (+ Qlib optional)
-Data        DataSource ABC  ├─ yfinance / yahoo-chart  ├─ ccxt  ├─ EODHD (eod/intraday)
-                            └─ cn.stock (jqdata parquet, fornax)
-            Storage: DuckDB (query) + Parquet (archive)
-Core        Symbol(market, kind, code) · Bar/Order/Position · Clock
+App         React 研究台 (FastAPI) / CLI / Streamlit(legacy)
+Scheduler   Prefect flows（ingest → signal → order → reconcile）
+Execution   RiskManager · BrokerRouter · LiveEngine.tick
+Broker      BaseBroker  ├─ PaperBroker
+                        ├─ AlpacaBroker（美股 + 加密）
+                        └─ CCXTBroker（现货/永续；默认 okx）
+Backtest    VectorEngine（研究闸：purged-CV / DSR / PBO）
+            + NautilusEngine（执行闸）+ BookNautilusEngine（整书）
+Strategy    Strategy ABC → 信号（引擎无关）
+Alpha       Factor ABC + 横截面 / 公式闸 / 系统化特征
+Data        DataSource ABC · raw→bars→panel · BarStore
+            默认 SoT = fornax raw（`RawSource`）；EODHD/CCXT/Yahoo 为 opt-in
+Core        Symbol(market, kind, code) · 日历 · MarketStructure
 ```
 
-Symbol layout is `<market>.<kind>.<code>`:
-`us.stock.AAPL`, `crypto.spot.BTC/USDT`, future `cn.stock.000001`, `onchain.eth.UNI`.
+Symbol：`<market>.<kind>.<code>` —— `us.stock.AAPL`、`crypto.spot.BTC/USDT`、`cn.stock.000001`。
 
-## Setup
+**Confirmed** = 研究闸 **且** 执行闸（`quant.experiment.promote`）。
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+## 安装
+
+需要 Python 3.11+ 与 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
-uv sync --extra dev --extra backtest --extra app
-cp .env.example .env          # fill in ALPACA_API_KEY etc. as needed
+uv sync --extra dev --extra backtest --extra app --extra nautilus
+git config core.hooksPath .githooks
+cp .env.example .env   # 按需填 ALPACA_API_KEY / EODHD_API_KEY 等
 ```
 
-Optional heavy extras: `--extra ml` (torch/lightgbm/xgboost), `--extra qlib`.
+按需 extras：`--extra web`（研究台）、`--extra ml`、`--extra qlib`、`--extra ta`、`--extra docs`。
 
-## Quickstart
+## 快速开始
 
 ```bash
-# Pull daily bars
+# 拉日线（cache-first）
 uv run quant ingest -s us.stock.AAPL --start 2020-01-01
 uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01
 
-# List what's in the DuckDB store
 uv run quant symbols
+uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50   # 需 [nautilus]
+uv run quant scoreboard
 
-# Backtest an SMA crossover (NautilusEngine, needs the [nautilus] extra)
-uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50
+# Web 研究台（主界面）
+uv sync --extra web
+uv run uvicorn quant.web.app:app --port 8000
+cd frontend && npm install && npm run dev   # :5173 → /api
 
-# Dashboard
-uv run streamlit run src/quant/app/dashboard.py
-
-# Run the daily signal flow (paper execution)
-uv run python -m quant.scheduler.flows.daily
+# Streamlit = legacy 离线备用
+# uv run streamlit run src/quant/app/dashboard.py
 ```
 
-`quant --help` lists all CLI subcommands.
+`quant --help` 列出全部 CLI。工程师入职路径见 [`docs/engineer/index.md`](docs/engineer/index.md)。
 
-## Project layout
+## 目录
 
 ```
 src/quant/
-├── core/          Symbol / Bar / Order / Position / Clock
-├── data/          DataSource ABC · sources/ · storage/ · ingest
-├── alpha/         Factor ABC + classic factors
-├── strategy/      Strategy ABC + examples
-├── backtest/      VectorEngine / NautilusEngine / BookNautilusEngine / metrics
-├── broker/        BaseBroker ABC · Paper / Alpaca / CCXT
-├── execution/     RiskManager · BrokerRouter
+├── core/          Symbol / 日历 / MarketStructure
+├── data/          DataSource · sources/ · storage/ · raw · quality
+├── alpha/         Factor ABC + 横截面 / 特征 / 广度
+├── strategy/      Strategy ABC + ExitPolicy
+├── backtest/      VectorEngine / NautilusEngine / BookNautilusEngine
+├── experiment/    run_experiment · ledger · promote · gate_book · DecayMonitor
+├── portfolio/     构造 / allocation(pod book) / kelly / factor_risk
+├── risk/          因子风险模型 F1–F5
+├── broker/        BaseBroker · Paper / Alpaca / CCXT
+├── execution/     LiveEngine · RiskManager · optimal_execution
 ├── scheduler/     Prefect flows
-├── app/           Streamlit dashboard
-├── config.py      Settings (pydantic-settings)
-└── cli.py         `quant` CLI entry point
+├── web/           FastAPI 研究台
+├── scout/         想法漏斗（ADR-0005）
+├── app/           Streamlit（legacy）
+├── config.py      Settings（pydantic-settings）
+└── cli.py         `quant` CLI
 
-config/
-├── base.yaml
-└── markets/       us_stock.yaml, crypto.yaml
+config/markets/    us_stock / crypto_* / cn_stock / fx_spot / …
+docs/              mkdocs 手册（中文为主）
+research/          ledger / ideas / 研究报告（数据区可直推 main）
 ```
 
-## Extending
+## 扩展
 
-### Add a new data vendor
+### 新数据商
 
-1. Create `src/quant/data/sources/<vendor>_src.py` subclassing `DataSource`.
-2. Implement `fetch_bars(symbol, start, end, timeframe) -> DataFrame` with columns
-   `[ts, open, high, low, close, volume]` (UTC, sorted).
-3. Declare `supported_markets`. That's it — `ingest.default_source_for` or a
-   direct instantiation will pick it up.
+1. `src/quant/data/sources/<vendor>_src.py` 继承 `DataSource`
+2. 实现 `fetch_bars(...) -> DataFrame`，列 `[ts, open, high, low, close, volume]`（UTC 排序）
+3. 声明 `supported_markets`；`ingest.default_source_for` 或直接实例化即可
 
-### Add a new broker
+### 新券商
 
-1. Create `src/quant/broker/<venue>.py` subclassing `BaseBroker`.
-2. Implement `submit / cancel / positions / account`.
-3. Register in `BrokerRouter`. Strategies don't change.
+1. `src/quant/broker/<venue>.py` 继承 `BaseBroker`
+2. 实现 `submit` / `cancel` / `positions` / `account`
+3. 在 `BrokerRouter` 注册；策略代码不动
 
-### Add a new market (e.g. A-shares, on-chain DEX)
+### 新市场
 
-1. Add `config/markets/<market>.yaml` with calendar/session/fees/tick-size.
-2. Use a new `Symbol(market="cn", kind="stock", code="000001")` prefix.
-3. Add a DataSource adapter (Tushare, AkShare, subgraph, ...).
-4. Add a Broker adapter (QMT, IBKR, web3, ...).
+1. `config/markets/<market>.yaml`（日历 / 会话 / 费率 / 手数）
+2. 新 Symbol 前缀（如 `cn.stock.000001`）
+3. DataSource +（可选）Broker 适配器
+4. 结构约束走 `MarketStructure.from_market(...).as_construct()`
 
-### A-share reintegration path
+A 股现状：`cn.stock` 已在 yaml + jqdata/AkShare 拼接路径上；QMT/Tushare 实盘桥 **未做**（见下方未落地）。
 
-If you later need A-shares:
-
-- new `tushare_src.py` under data/sources — wrap Tushare Pro
-- new `qmt_broker.py` under broker — wrap miniQMT's `xtquant` SDK
-  (miniQMT only runs on Windows; bridge via gRPC/ZMQ from Mac)
-- `config/markets/cn_stock.yaml` — XSHG/XSHE calendar, T+1, 0.1 yuan tick
-
-Upper layers (Strategy/Alpha/Backtest/Dashboard) require zero changes.
-
-### NautilusTrader is the execution engine
-
-[NautilusTrader](https://nautilustrader.io/) is already the event-driven
-execution gate (`NautilusEngine` single-name, `BookNautilusEngine` whole-book,
-via the `[nautilus]` extra); the vectorized `VectorEngine` remains the
-statistical research gate (purged-CV / DSR / PBO). A strategy is confirmed only
-when it clears BOTH (`quant.experiment.promote`).
-
-## Development
+## 开发门槛
 
 ```bash
-uv run pytest            # 1500+ tests, ~3min
-uv run ruff check .
-uv run ruff format .
-uv run mypy src
+uv run pytest            # 全量 ~3min；优先 scoped，见 tests/README.md
+uv run ruff check . && uv run ruff format . && uv run mypy src
+uv run --extra docs mkdocs build --strict
+uv run python -m quant.docsgov all
 ```
 
-## Roadmap
+离线 bars 基线（需 `EODHD_API_KEY`）→ gitignored `.baseline_cache/`；**勿提交** bars / parquet / duckdb。
 
-- [ ] Live Alpaca paper trading loop end-to-end
-- [ ] Qlib Alpha158 adapter with walk-forward training
-- [ ] CCXT WebSocket live streams (ccxt.pro)
-- [ ] Portfolio-level position sizing (Kelly / risk parity)
-- [ ] A-share re-add via miniQMT + Tushare
-- [ ] On-chain DEX adapter (Uniswap v4 / Hyperliquid)
+## 能力对照（防 README 撒谎）
+
+| 能力 | 状态 | 入口 |
+|---|---|---|
+| 双闸 promote（研究 AND 执行） | 现状 | `quant.experiment.promote` |
+| Pod book 两层风控 + 动态资金 | 现状 | `quant.portfolio.allocation` / `gate_book` |
+| Kelly / risk parity / HRP | 现状 | `portfolio.kelly` / `construction` |
+| 因子风险 F1–F5 + CLI | 现状 | `quant.risk` / `quant factor-report` |
+| Alpha158 风格系统化特征 | 现状 | `quant.alpha.systematic` / `catalog`（非「待接 Qlib」） |
+| CN 日线研究路径 | 现状 | `cn.stock` + jqdata/AkShare splice |
+| LiveEngine + paper_track | 现状 | `execution.engine` / `papertrack` |
+| Alpaca/CCXT **持续实盘闭环**告警入 ledger | 未落地 | beads `qs-av1`（需 live/paper feed） |
+| CCXT WebSocket（ccxt.pro）直播 | 未落地 | 无票则勿宣称 |
+| IBKR / QMT / 链上 DEX broker | 未落地 | DEX 数据轴评估见 `qs-dhj`；券商适配未开 |
+| 因子暴露**预算 cap**（非完全中和） | 未落地 | `qs-2xm` |
+| G-P 多资产矩阵 Riccati | 未落地 | `qs-tnc`（标量版已交付） |
+
+开放工作只认 **beads（`bd`）**；`research/backlog/*.md` 已退役 + gitignore。

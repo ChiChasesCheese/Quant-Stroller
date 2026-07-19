@@ -106,3 +106,18 @@ flowchart TB
 > `backtest/engine.py`(`BacktestEngine` 缝)与 `strategy/adapter.py` 把两个世界桥接;引擎已收敛到 `VectorEngine`(研究闸,`session_aware=True` 日内)+ `NautilusEngine`(e2e 闸),旧 VBT/BT/Grid/Portfolio/IntradaySession 退役。
 
 先看 [扩展点逐个剖析](seams.md) 把每条缝的深浅讲透,或 [优化/高级架构](advanced.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [0 · 入职](../engineer/index.md) |
+| 下游 | [3 · 扩展缝](seams.md) · [实验框架](../reference/experiment-framework.md) |
+| 同域 | [4 · 模块图](module-graph.md) · [9 · vs 主流](vs-mainstream.md) |
+| ADR / concepts / deep | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [架构概念版](../concepts/architecture-and-data-flow.md) · [数据管线](../deep/data-pipeline.md) · [数据治理](../deep/data-governance.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [仓库状态(自动生成)](../deep/data-warehouse.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md)
+- **源码:** [`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) · [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) · [`strategy/adapter.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/adapter.py)
+- **外部:** López de Prado — *Advances in Financial Machine Learning* (purged/embargo CV)

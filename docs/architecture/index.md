@@ -95,3 +95,18 @@ flowchart TD
 当前开放工程债见 `bd ready`(架构类 epic:`qs-9i7` import 契约;数据类 epic:`qs-m74` 跨源对账)。**禁止**在本目录维护勾选 TODO 页。
 
 下一页:[2 · 当前架构与数据流](data-flow.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 工程师入职](../engineer/index.md) · [首页](../index.md) |
+| 下游 | [2 · 数据面](data-flow.md) · [3 · 扩展缝](seams.md) · [4 · 模块图](module-graph.md) |
+| 同域 | [5 · 风险层](risk-layer.md) · [6 · Pod book](citadel-pod-book.md) · [12 · 高级](advanced.md) |
+| ADR / concepts / deep | [ADR-0001 stack](../adr/0001-strategy-stack-not-layer.md) · [领域模型](../concepts/domain-model.md) · [架构概念版](../concepts/architecture-and-data-flow.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [for-agents](../for-agents.md) · [实验框架](../reference/experiment-framework.md)
+- **源码:** [`src/quant/experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · [`promotion.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/promotion.py) · [`data/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/base.py)
+- **外部:** Bailey & López de Prado — Deflated Sharpe / PBO; Harvey-Liu-Zhu — *…and the Cross-Section of Expected Returns* (t>3)

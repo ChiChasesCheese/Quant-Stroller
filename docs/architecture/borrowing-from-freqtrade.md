@@ -168,3 +168,18 @@ freqtrade 是为**单标的 / 单策略 / 实盘 bot** 优化的,有几处我们
 ## 5. 一句话给程序员
 
 **那件大事已经做了:`trades_from_weights`(`backtest/trades.py`)—— 一个纯函数把权重面板拆成逐笔交易,白捡 win rate / profit factor / expectancy / 持仓时长,已接进 `run_experiment`,不动回测逻辑、不动闸门;这批指标现已写进 ledger row(提案 ③),并且捎带接到了 `NautilusEngine` 的真实成交上——两个引擎读同一个 `trade_stats()`。** 成交假设上我们本就更强(Corwin-Schultz + 平方根冲击 vs freqtrade 的零滑点固定 fee),只欠把假设写成显式清单(提案 ②,唯一剩余草图)。**绝不照搬的是它的单标的范式和"无反过拟合闸门"** —— 那正是我们相对它的护城河。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [9 · vs 主流](vs-mainstream.md) · [1 · 设计哲学](index.md) |
+| 下游 | [11 · 全对照](freqtrade-full-comparison.md) |
+| 同域 | [回测指标](../reference/backtest-metrics.md) · [成本与价格](../deep/costs-and-prices.md) |
+| ADR / concepts / deep | [慢+快分层](../deep/slow-fast-layering.md)(日内票 `qs-w3l`) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [3 · 扩展缝](seams.md)(`ExitPolicy` / `LiveEngine` 现状)
+- **源码:** [`strategy/exits.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/exits.py) · [`backtest/trades.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/backtest/trades.py) · [`execution/protections.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/protections.py)
+- **外部:** freqtrade 官方 docs(IStrategy / protections)—只借结构,成本与闸门以本仓为准

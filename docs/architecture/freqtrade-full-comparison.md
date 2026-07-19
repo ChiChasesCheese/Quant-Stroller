@@ -104,23 +104,9 @@ freqtrade 的每个设计选择都从**"它要 7×24 实盘"**推出来:
 
 **freqtrade**:`Worker` 包一个 throttle 循环,固定节奏调 `FreqtradeBot.process()`:每轮 ① 刷新 pairlist ② 拉 OHLCV/ticker ③ 对每个候选跑 `should_exit`/`should_enter` ④ 经 wallets 算仓位、经 protections 检查 ⑤ 下单到 exchange ⑥ 落库。`dry_run` 时同一套逻辑走一个**模拟钱包**而不打真交易所——这是它"先纸面跑通再上真钱"的关键。
 
-**我们**:`scheduler/flows/daily.py`(verified)是一个 Prefect flow:`fetch → generate_signals → place_paper_orders`,**跑一次就结束**;`BrokerRouter.for_symbol` / `RiskManager.check`(verified)是齐的零件,但 [data-flow 已点明](data-flow.md):**没有 `while True` 实时引擎**。`PaperBroker` 有 `set_mark`,算一个轻量 dry-run,但没有 freqtrade 那种"和实盘共享同一套进出场逻辑的模拟钱包"。
+**我们(现状):** [`LiveEngine`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) **已落地**——`tick()` 一拍:信号→风控→(dry/live)下单;`papertrack` 用同一路径重放。Prefect `scheduler/flows/daily.py` 仍是「跑一次」编排壳,不是 freqtrade 式常驻 `Worker while True`。`BrokerRouter` / `RiskManager` / `PaperBroker.set_mark` 齐。
 
-**建议(A/B):把零件接成一条 `LiveEngine` 缝。** 这正好闭合 [vs-mainstream 缺口 #1](vs-mainstream.md)。形态(提案):
-
-```python
-# execution/engine.py —— 提案,非现有代码
-class LiveEngine:
-    """把 daily flow 的一次性逻辑变成可重复的一拍(tick),dry/live 共用。"""
-    def __init__(self, router: BrokerRouter, risk: RiskManager,
-                 signal_fn, *, dry_run: bool = True): ...
-    def tick(self, now) -> list[Order]:        # 一拍:拉数据→信号→风控→(dry 或 live)下单
-        ...
-    def run(self, schedule):                    # throttle 循环(交给 Prefect/cron 触发,而非裸 while)
-        ...
-```
-
-**为什么是好缝**:`tick()` 是窄接口,dry/live 只差 `router` 背后是 `PaperBroker` 还是真 broker;**删除测试**:删掉它,实盘逻辑会散回 flow 脚本 → 它集中复杂度。**但优先级低于研究侧的加深**——这是"走向实盘"才痛的缺口,不是研究主战场。
+**仍薄(勿当已齐):** 与实盘共享进出场逻辑的「模拟钱包」深度、常驻 throttle 环、券商心跳——对照 [9 · vs 主流](vs-mainstream.md)。运维闭环(对账入 ledger 告警)见 beads `qs-av1`。
 
 ---
 
@@ -140,9 +126,9 @@ class LiveEngine:
 
 **freqtrade**:`IResolver` 家族(`StrategyResolver`/`PairListResolver`/`ProtectionResolver`/`HyperOptLossResolver`)按**名字字符串**从用户目录动态加载类——"把策略文件扔进 `user_data/strategies/`,配置里写个名字就能跑"。这是它**插件化、散户友好**的核心机制。
 
-**我们**:`data/registry.py`(`register(market, mode, factory)` / `source_for`)是**同一个想法的雏形**,但 [seams 已点名](seams.md):**0 个调用者**,`ingest.default_source_for` 还是硬编码 if/else。这是"建了一半没接线"的孤儿缝。
+**我们(现状):** [`data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py) + [`ingest.register_default_sources`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) **已接线**——按 `config/markets/*.yaml` 的 `data.source` 注册,`default_source_for` 查表。历史「孤儿 registry」已关(见 [3 · 扩展缝](seams.md))。
 
-**建议(A)= [advanced 候选 4](advanced.md)(低成本 ⭐)**:让各源在 import 时自注册,`default_source_for` 改查注册表。几十行,消除孤儿,符合开闭原则。**freqtrade 证明了这条缝接上去是值得的**——它整个插件生态都站在 Resolver 上。我们不需要做到"扔文件就加载"那么动态,但"加新源=注册一行"这一步该闭合。
+**仍薄:** 无 freqtrade 级「扔文件按名加载」插件 Resolver;加源仍偏 yaml + `_SOURCE_BUILDERS`,不是用户目录热加载。
 
 ---
 
@@ -193,20 +179,9 @@ def summarize_universe(mask) -> dict                                     # 覆�
 
 **freqtrade**:`IProtection` 家族在**触发条件满足后锁定交易一段时间**(写进 `PairLock` 表):`StoplossGuard`(短时间内止损 N 次→全局/单对停手)、`MaxDrawdown`(回撤超阈值→停)、`LowProfitPairs`(某对近期利润太低→锁该对)、`CooldownPeriod`(一笔平仓后该对冷却若干根)。可全局可单对,**有状态、有时间窗**。
 
-**我们**:`RiskManager.check`(verified)只做 **pre-trade 无状态检查**:黑名单 + 非正权益 + 单笔 `max_position_pct` + 仅 BUY 侧的 `max_gross_exposure`。**没有"触发后锁定一段时间"的状态机**,也没有 `PairLock` 这种持久化锁。
+**我们(现状):** [`execution/protections.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/protections.py) **已落地**——`Protection` / `PairLock` / `ProtectionManager`;`LiveEngine.tick` 咨询锁,禁止加仓、允许减仓/出场。另有无状态 `RiskManager.check`(黑名单 / 仓位% / 毛敞口)。
 
-**建议(B,实盘相关)**:走向实盘时,在 `RiskManager` 旁加一条 `Protection` 缝(有状态):
-
-```python
-# execution/protections.py —— 提案,非现有代码
-class Protection(Protocol):
-    def check(self, now, account, recent_trades) -> PairLock | None: ...
-class CooldownPeriod:   ...
-class StoplossGuard:    ...   # N 次止损→锁
-class MaxDrawdownStop:  ...
-```
-
-**注意区分**:freqtrade 的 protections 是**实盘止血**;我们研究侧的"止血"是**闸门**(挡过拟合,不是挡亏损)。两者不冲突、也别混淆——protections 属于 §3 `LiveEngine` 那一批,研究主路径不需要。**刻意不学的部分**:别把 protections 塞进横截面回测——回撤控制在横截面里该走 vol-target/换手带([PortfolioConstructor](advanced.md)),不是事件式锁仓。
+**仍薄:** 锁的持久化深度、与券商侧对账、常驻环上的运维告警——非「函数不存在」。研究止血仍靠闸门(DSR/PBO),与 live protections **勿混**。横截面回撤控制走 vol-target/换手带([12 · 高级](advanced.md)),不塞事件式锁仓进研究路径。
 
 ---
 
@@ -363,3 +338,18 @@ flowchart LR
 ## 18. 一句话给程序员
 
 **freqtrade 在'实盘机器人'那半张地图上厚得多(实盘环 / 回调 / pairlist 管线 / protections / RPC / 交易库);我们在'横截面研究'那半张地图上厚得多(权重面板 / 反过拟合闸门 / PIT 基本面 / 去幸存者 universe / 跨运行 ledger)。** 该从它那借的,是**好结构**——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)——然后**装上我们独有的料**(PIT、去幸存者、因果内建、闸门把关)。**绝不照搬的是它为单标的无人值守实盘长出来的那批东西**(回调全家桶、无约束 hyperopt、事件式 protections)——那不是我们的战场,照搬只会重蹈 `Factor` 占位不干活的覆辙。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [10 · 借鉴 freqtrade](borrowing-from-freqtrade.md) · [9 · vs 主流](vs-mainstream.md) |
+| 下游 | [2 · 数据面](data-flow.md) · [3 · 扩展缝](seams.md) |
+| 同域 | [12 · 高级](advanced.md) · [0 · 入职](../engineer/index.md) |
+| ADR / concepts / deep | [数据管线](../deep/data-pipeline.md) · [成本](../deep/costs-and-prices.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** 本页已按 2026-07-19 对账:`LiveEngine` / `protections` / `registry` 为**现状**,非常驻 Worker 仍薄
+- **源码:** [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) · [`execution/protections.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/protections.py) · [`data/universe_pipeline.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/universe_pipeline.py)
+- **外部:** freqtrade GitHub `freqtrade/plugins/protections`

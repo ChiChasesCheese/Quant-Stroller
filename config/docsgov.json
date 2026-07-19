@@ -180,7 +180,7 @@
    },
    {
     "path": "README.md",
-    "last_reviewed": "2026-07-14",
+    "last_reviewed": "2026-07-19",
     "window_days": 90
    },
    {
@@ -325,7 +325,7 @@
    },
    {
     "path": "docs/concepts/quant-dev-multifactor-and-infra.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/concepts/risk-parity-and-all-weather.md",
@@ -349,7 +349,7 @@
    },
    {
     "path": "docs/deep/data-governance.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/deep/data-pipeline.md",
@@ -401,7 +401,7 @@
    },
    {
     "path": "docs/getting-started.md",
-    "last_reviewed": "2026-07-16"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/guides/run-an-experiment.md",
@@ -465,7 +465,7 @@
    },
    {
     "path": "docs/reference/intraday-strategy-report.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-19"
    },
    {
     "path": "docs/reference/metrics.md",

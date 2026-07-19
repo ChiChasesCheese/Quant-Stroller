@@ -69,3 +69,18 @@ mermaid,链到源码);④ DeepWiki 外链兜底。全部是现成件组装,无�
 
 两张票已入 `research/BACKLOG.md`(应用/前端模块):C 半天级可先做;B 需先决数据访问方式、
 单开 spec。本页只归档选型依据,不承载实施细节。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 入职](index.md) · [1 · 设计哲学](../architecture/index.md) |
+| 下游 | Web 源码 `src/quant/web/` · `frontend/` |
+| 同域 | [能力速查 · web](../reference/capabilities.md) |
+| ADR / concepts / deep | [Cloud Review 闭环](../guides/cloud-review-loop.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [DecayMonitor / 研究台](../architecture/index.md)
+- **源码:** [`src/quant/web/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/web) · `frontend/src/`
+- **外部:** 选型标杆以页内表格为准(Perspective / klinecharts 等)—接库勿绕过本仓报告 API

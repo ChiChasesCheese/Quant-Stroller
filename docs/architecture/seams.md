@@ -1,10 +1,14 @@
 # 3 · 扩展缝(ABC)逐个剖析
 
-> 用设计词汇(深度 / 删除测试 / 适配器)把每条缝拆开看。对程序员最有用的一页:**怎么判断一个抽象是好是坏。** 规则就两条 —— ① 接口比实现简单很多吗(深)? ② 有没有 ≥2 个真实适配器(真缝 vs 假想缝)?
+用设计词汇(深度 / 删除测试 / 适配器)拆每条缝。规则两条:① 接口是否远简单过实现(深)? ② 是否 ≥2 个真实适配器(真缝 vs 假想缝)?
+
+入职总览见 [0 · 工程师入职](../engineer/index.md);哲学地图见 [1 · 设计哲学](index.md)。
 
 ![four-seams](../diagrams/four-seams.drawio)
 
-## ✅ `DataSource` —— 教科书级的深缝
+## `DataSource` —— 深、真缝
+
+源码:[`src/quant/data/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/base.py)
 
 ```python
 class DataSource(ABC):
@@ -12,78 +16,88 @@ class DataSource(ABC):
     def fetch_bars(self, symbol, start, end, timeframe) -> pd.DataFrame
 ```
 
-- **接口**:一个方法,固定列 `[ts,open,high,low,close,volume]`、UTC 排序。
-- **背后藏的复杂度**:`YahooChartSource` 直打 v8 chart 端点、处理复权(`adjclose/close` 比例)、把日线 floor 到 UTC 午夜让它和 `YFinanceSource` 键一致;`CCXTSource` 处理分页去重。**接口 1 行,实现几十行 —— 高杠杆。**
-- **适配器**:6 个(yfinance / yahoo-chart / ccxt / eodhd-eod / eodhd-intraday / cn-stock)。**真缝。**
-- **删除测试**:删掉它,选源逻辑会散落到每个调用点 → **复杂度被集中,好抽象。**
+- **接口**:一方法,列 `[ts,open,high,low,close,volume]`,UTC 排序。
+- **深度**:Yahoo v8 复权对齐、CCXT 分页去重、`RawSource` 无静默回落(`RawUnavailableError`)——接口 1 行,实现几十行。
+- **适配器**:yfinance / yahoo-chart / ccxt / eodhd-eod / eodhd-intraday / cn-stock / raw / OpenBB 桥等。**真缝。**
+- **删除测试**:删掉则选源逻辑散落调用点 → 复杂度被集中。
 
-## ✅ `BarStore` —— 用 Protocol(结构化类型)而非继承
+默认分派:[`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) `default_source_for` ← yaml `data.source` → [`data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py)(已接线,非孤儿)。
+
+## `BarStore` —— Protocol 真缝
+
+源码:[`src/quant/data/storage/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/storage)
 
 ```python
-class BarStore(Protocol):                       # 注意:Protocol,不是 ABC
+class BarStore(Protocol):
     def coverage(self, symbol, timeframe) -> ...: ...
     def read_bars(self, symbol, timeframe, start, end) -> pd.DataFrame: ...
     def write_bars(self, symbol, timeframe, df) -> int: ...
 ```
 
-- **为什么 Protocol 比 ABC 好(这里)**:三个后端(DuckDB / CSV / Parquet)不需要共享基类、不需要 `import` 这个文件就能满足契约 —— **鸭子类型 + 静态检查**。新后端只要长得对就行,零耦合。
-- **深度**:`load_bars` 的 cache-first 补洞逻辑全靠这三个方法,接口窄、杠杆高。
-- **适配器**:3 个。**真缝。** 这是全仓库设计得最漂亮的一条缝。
+DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache-first 补洞全靠这三方法。
 
-## 🟡 `FundamentalSource` —— 对的底座,暂时的假想缝
+## `FundamentalSource` —— 底座对、适配器仍偏少
 
-```python
-class FundamentalSource(ABC):
-    @abstractmethod
-    def fetch(self, tickers, concepts, start, end) -> pd.DataFrame   # 规范长表 RECORD_COLS
-```
+源码:[`src/quant/data/fundamentals/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/fundamentals/base.py) · EDGAR:[`edgar.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/fundamentals/edgar.py)
 
-- **深**:`EdgarFundamentalSource` 背后是 companyfacts JSON 解析、保留 as-reported 多版本、per-filing filed_date(PIT 命门)、404 跳过、增量。接口就一个 `fetch`。
-- **但只有 1 个适配器(EDGAR)** → 按"真缝 vs 假想缝"规则,这是**假想缝**:抽象是对的,但还没被第二个实现验证过。等接入第二个源(OpenBB / 付费预期)才会变成真缝。**这是健康的"提前留缝",不是坏事 —— 只是要诚实标注。**
-- 配套的 `pit.as_of_panel`(filed_date 对齐)、`select_duration`(流量概念选时长)、`first_announced`(PEAD 用首次公布)是真正深的部分。
+- 深:`EdgarFundamentalSource` 藏 companyfacts / as-reported / filed_date PIT。
+- 适配器仍偏少(EDGAR + OpenBB 桥)→ 诚实标「底座真、第二实现仍薄」,不是假功能。
+- 配套深点:`pit.as_of_panel` / `first_announced`(PEAD)。
 
-## 🟡 `CostModel` —— 是真缝,但还没成型(藏在一个联合类型里)
+## `CostModel` —— 隐式真缝,尚未提拔为 ABC
 
-我们刚建了 `backtest/costs.py`(Corwin-Schultz 价差 + 平方根冲击),`run_experiment` 的 `fee_bps: float | DataFrame` 同时吃常数和面板。
+源码:[`src/quant/backtest/costs.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/backtest/costs.py)
 
-- **事实上已经是 2 个适配器**:flat(float)和 realistic(面板)→ **够格成真缝。**
-- **但还没抽成显式 ABC**:现在靠 `isinstance(fee, pd.DataFrame)` 在 harness 里分叉。**这是个"该提拔的隐式缝"** —— 详见 [优化/高级架构](advanced.md) 里把它显式化成 `CostModel.cost(weights_change, bars) -> Series`。
+`run_experiment(fee_bps: float | DataFrame)` 已同时吃常数与面板(Corwin-Schultz + 平方根冲击)。事实 ≥2 适配器 → 够格真缝;仍靠 `isinstance` 分叉,**未抽显式 ABC**(提拔候选见 [12 · 高级架构](advanced.md))。
 
-## ⚠️ `Strategy` —— 健康的缝,但研究层把它架空了
+## `Strategy` —— 健康;研究主路径另有 `signal_fn`
 
-```python
-class Strategy(ABC):
-    @abstractmethod
-    def signals(self, bars: pd.DataFrame) -> Signal   # 单标的 → entries/exits
-```
+源码:[`src/quant/strategy/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/base.py) · 桥:[`adapter.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/adapter.py)
 
-- 本身没问题:12 个策略实现,`NautilusEngine`(`engine_for("e2e")`)消费它。**单标的择时这条线是健康的。**
-- **问题在生态位**:本会话所有真实研究(横截面因子、OHLCV 信号、基本面)**没有一个走 `Strategy`** —— 它们走 `run_experiment(signal_fn)`。所以官方的"策略缝"在最活跃的研究流里是**死的**。一个框架有两个"策略契约",其中一个不被主战场使用,是结构性摩擦。
+- 单标的 `signals(bars)→Signal`;`NautilusEngine` 消费。**择时线健康。**
+- 横截面研究主路径走 `run_experiment(signal_fn)` / `PortfolioStrategy`;经 `strategy/adapter` 可桥回研究闸(历史「两世界」摩擦已关,见 [1 · 设计哲学](index.md))。
 
-## ❌ `Factor` —— 浅模块,删除测试不通过
+## `Factor` —— 浅壳;新研究走 `features`
 
-```python
-class Factor(ABC):
-    @abstractmethod
-    def compute(self, bars: pd.DataFrame) -> pd.Series
-```
+源码:[`src/quant/alpha/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/base.py) · 深特征:[`alpha/features.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py)
 
-- **接口 ≈ 实现**:它几乎只是"给一个函数包个类",没藏住任何复杂度 → **浅。**
-- **删除测试**:删掉 `Factor`,复杂度不会被集中 —— 因为真正的特征复杂度(z-score、横截面 rank、中性化、时长选择)**根本不在 `Factor` 里**,而是散在 `research/*.py` 每个脚本里反复手搓(`signal_composite.py` 的 `zscore()`、各 agent 脚本各写一份)。所以删掉它只是"挪走一个没用的壳"。
-- **诊断**:`Factor` 占了"特征"这个生态位却没干活;真正该有的是一个把横截面特征工程集中起来的**深 Feature 模块**。见 [优化/高级架构](advanced.md)。
+- `Factor.compute` 接口≈实现 → **浅**;删除测试不通过。
+- 横截面变换(`cs_zscore` / `cs_rank` / `neutralize` / `lag`)在 `features`——**现状如此写**,勿再把「浅 Factor」当待建幻想。
 
-## ❌ `registry` —— 孤儿缝(建了一半)
+## `registry` —— 已接 ingest(勿再当孤儿)
 
-```python
-# data/registry.py:register(market, mode, factory) / source_for(market, mode)
-```
+源码:[`src/quant/data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py)
 
-- `grep` 确认:**0 个调用者**。`ingest.default_source_for` 还是硬编码 if/else。
-- **删除测试**:删掉它,**什么都不会发生** —— 它不在任何数据流里。这是 fundamentals 那轮顺手建的缝,没接上。
-- **诊断**:不是坏设计,是**未完成的接线**。要么接进 `ingest`(把硬编码 if/else 换掉),要么删掉。留着是噪音。
+`register_default_sources()` 按 `config/markets/*.yaml` 的 `data.source` 注册;`default_source_for` 查表。历史「0 调用者」已关闭。
 
-## 总结:好缝的画像
+## `BaseBroker` —— 真缝
 
-对照看:`DataSource`/`BarStore` 是"接口窄、实现深、多适配器、删了集中复杂度";`Factor`/`registry` 是"接口≈实现、没适配器、删了无感"。**判断一个抽象值不值,永远问这两句:接口比实现简单吗?有没有第二个真实现?**
+源码:[`src/quant/broker/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/broker/base.py)
 
-下一页:[和主流框架的差异](vs-mainstream.md) —— 把这些缝放到 zipline/qlib/LEAN 的坐标系里看我们缺什么、强什么。
+Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。实盘细节(精度/限频)仍薄——执行成熟度对照见 [9 · vs 主流](vs-mainstream.md)、[11 · freqtrade 全对照](freqtrade-full-comparison.md)。
+
+## 总结
+
+| 缝 | 现状一句话 |
+|---|---|
+| DataSource / BarStore / BaseBroker | 深真缝 |
+| FundamentalSource | 深、适配器偏少 |
+| CostModel | 隐式真缝,待提拔 ABC |
+| Strategy + adapter | 健康;研究主路径可桥 |
+| Factor | 浅;用 `features` |
+| registry | **已接线** |
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [0 · 入职](../engineer/index.md) |
+| 下游 | [2 · 数据面](data-flow.md) · [4 · 模块图](module-graph.md) |
+| 同域 | [12 · 高级架构](advanced.md) · [9 · vs 主流](vs-mainstream.md) |
+| ADR / concepts / deep | [ADR-0002 raw/bars/panel](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [领域模型](../concepts/domain-model.md) · [数据管线](../deep/data-pipeline.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [实验框架 API](../reference/experiment-framework.md)
+- **源码:** [`data/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/base.py) · [`alpha/features.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py) · [`broker/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/broker/base.py) · 契约测 `tests/data/` / `tests/broker/`
+- **外部高信号:** 深模块思想(John Ousterhout *A Philosophy of Software Design*)——接口简单、实现可换;与本仓「删除测试」同构

@@ -111,3 +111,18 @@ flowchart TB
 | `review` | Cloud Review 闭环 | [src/quant/review](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/review) | [Cloud Review](../guides/cloud-review-loop.md) |
 
 在线 drill-down:[DeepWiki(LLM 生成的交互式 wiki)](https://deepwiki.com/ChiChasesCheese/Quant-Stroller)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [1 · 设计哲学](index.md) · [2 · 数据面](data-flow.md) |
+| 下游 | [5 · 风险层](risk-layer.md) · [6 · Pod book](citadel-pod-book.md) |
+| 同域 | [3 · 扩展缝](seams.md) · [能力速查](../reference/capabilities.md) |
+| ADR / concepts / deep | [ADR-0004 ledger](../adr/0004-experiment-ledger-event-log-not-rdbms.md) · [领域模型](../concepts/domain-model.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [0 · 入职](../engineer/index.md) · [API reference](../reference/api.md)
+- **源码:** 上表各 `src/quant/<mod>` 链接;自动化依赖图见 beads `qs-80r`
+- **测试:** `tests/data/test_layer_discipline.py`(raw 路径纪律)

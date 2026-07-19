@@ -53,16 +53,35 @@ flowchart LR
 
 ---
 
+## 1.5 · propshop 机构级心智(Top HF)
+
+资金 **<$0.5M** 不降低机构标准——只缩小部署面。下列为不可谈判心智(细节见 `CLAUDE.md` / `docs/for-agents.md`):
+
+| 轴 | 要求 |
+|---|---|
+| PIT / 因果 | 信号日 *t* 只用 ≤*t−1*;横截面用 PIT 成分,**禁止**「今日名单」回填历史 |
+| 双闸 | 研究统计真(`VectorEngine` + purged-CV / DSR / PBO)**且**执行真(`NautilusEngine` / `book_e2e`);`promote` = 两者 ∧ |
+| 成本 | `cost_profile` / 印花税佣金 / A 股 100 股手数——**不因小资金放宽** |
+| capacity | F4 只报上界,不作杀闸;小资金优先低相关 pod,不堆数量 |
+| REJECT | 诚实 REJECT 是交付物;禁 cherry-pick 窗/参数/标的 |
+| family / stack | 一方向一 `family` 名;`stack ∈ {alpha, overlay, book}`(ADR-0001) |
+| 多重检验 | 诚实 `n_trials`;DSR / haircut / CPCV;ledger 跨轮记忆 |
+| 研究 vs 执行 | 统计闸挡自欺;执行闸挡「过了纸面过不了撮合」——两套真理,缺一不 confirmed |
+
+术语 SoT:[`CONTEXT.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/CONTEXT.md)。
+
+---
+
 ## 2 · 四条正典扩展缝(+ 常用旁路)
 
 CLAUDE/ADR 正典四 ABC:
 
 | # | 缝 | 文件 | 契约要点 |
 |---|---|---|---|
-| 2.1 | `DataSource` | `data/base.py` | `fetch_bars → [ts,ohlcv]` UTC 升序 |
-| 2.2 | `Factor` | `alpha/base.py` | bars → 一列(浅;新研究多用 `alpha/features`) |
-| 2.3 | `Strategy` | `strategy/base.py` | 单标的 entries/exits |
-| 2.4 | `BaseBroker` | `broker/base.py` | submit/cancel/positions/account |
+| 2.1 | `DataSource` | [`data/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/base.py) | `fetch_bars → [ts,ohlcv]` UTC 升序 |
+| 2.2 | `Factor` | [`alpha/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/base.py) | bars → 一列(浅;新研究多用 [`alpha/features`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py)) |
+| 2.3 | `Strategy` | [`strategy/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/base.py) | 单标的 entries/exits |
+| 2.4 | `BaseBroker` | [`broker/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/broker/base.py) | submit/cancel/positions/account |
 
 旁路但仍是真缝(≥2 适配器或生产接线):
 
@@ -221,3 +240,18 @@ WIP ≤ 3–5;文件域不交才并行。编排拓扑 = supervisor–worker。�
 | 13 | [Web B/C 标杆](web-console-benchmarks.md) | 研究台存储/可视化选型 |
 
 ADR(术语/平台硬决策)在侧栏「架构决策记录」。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [首页](../index.md) · [快速开始](../getting-started.md) · 根 `CLAUDE.md` |
+| 下游 | [1 · 设计哲学](../architecture/index.md) → [2 · 数据面](../architecture/data-flow.md) → [3 · 扩展缝](../architecture/seams.md) |
+| 同域 | [4 · 模块图](../architecture/module-graph.md) · [6 · Pod book](../architecture/citadel-pod-book.md) · [8 · 蓝图](../architecture/citadel-framework-prd.md) · [13 · Web 标杆](web-console-benchmarks.md) |
+| ADR / concepts / deep | [ADR-0001](../adr/0001-strategy-stack-not-layer.md) · [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [架构概念版](../concepts/architecture-and-data-flow.md) · [数据管线](../deep/data-pipeline.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内必读:** [for-agents](../for-agents.md) · [能力速查](../reference/capabilities.md) · [跑一个实验](../guides/run-an-experiment.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md)
+- **源码:** [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · [`promotion.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/promotion.py) · [`portfolio/allocation.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/allocation.py) · [`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py)
+- **外部高信号:** Bailey & López de Prado (DSR / PBO); Harvey-Liu-Zhu (t>3); Grinold-Kahn Fundamental Law

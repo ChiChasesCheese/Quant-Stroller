@@ -225,6 +225,10 @@ NVDA 2025-10 总营收读成 **4.265B**(真实 57.0B)、AAPL Q1-26 读成 24.5B(
   **空面板仍优雅**(缺数据≠坏数据,只 WARN)。`audit=False` 可退出。
 - **非美 eodx 消生存者偏差**:`listsx` 现在同时抓每所的**退市 feed**(`<EX>_delisted.json`),
   `eodx` 对退市码用**冻结 key**(无日期,只抓一次)——与 US 一致。此前非美只有在市名单,横截面会偏乐观。
+## 2026-07-19 · docs-audit:EN→ZH + 特性对账 + 关联导航([#355](https://github.com/ChiChasesCheese/Quant-Stroller/pull/355))
+
+续审:`README` / `citadel-framework-prd` / `citadel-pod-book` / 日内双引擎报告 高密度中文;PRD 缺口表改为历史→现状对照;修正 `seams`/`freqtrade` 过时宣称(`registry`/`LiveEngine`/`protections` 已落地);入职页补 Top HF 心智;engineer/architecture/for-agents/capabilities 等统一「相关页面」+「深入阅读」;关键断言旁链 `src/quant/...`。
+
 ## 2026-07-19 · docs-audit:工程师入职重写 + backlog TODO 退役
 
 语义审计一轮(机器闸先绿):重建「给工程师」为编号入职路径(0–13,按域);删

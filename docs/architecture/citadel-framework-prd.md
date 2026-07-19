@@ -1,271 +1,138 @@
-# 8 · 框架蓝图 PRD(Citadel 式)
+# 8 · 框架蓝图 PRD（Citadel 式）
 
-!!! note "落地状态(与当前分支代码核对)"
-    **已落地(全部核心 epic + 扩展):** 中央风控/资金分配 `quant.portfolio.allocation`(`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`)、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、实盘对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.execution.optimal_execution` + `quant.portfolio.dynamic_trading`。
-    **此后新增(超出本 PRD 原始 epic,均已落地):** 完整因子风险层 `quant.risk`(`FactorModel` / `style_exposures` / `factor_neutralize` / `attribute_pnl` / `propose_transient_factor` / **无依赖约束优化器 `optimize_portfolio`**——POCS 实现因子+美元中性+仓位上限,替代 QP)、可部署性度量 `quant.experiment.capacity`、信号集成 `quant.model.ensemble`、CLI `quant factor-report`。
-    **仍是路线图/未落地:** 连续上新 pod 顶替被 kill 的闭环;`reconcile → ledger` 自动告警(需 live/paper feed);Phase-3 日内 alpha;因子暴露"预算上限"(区别于完全中和);G-P 多资产矩阵解。
+!!! note "落地状态（2026-07-19 与 `src/quant` 核对）"
+    **核心 epic 与扩展均已落地：** 中央风控/资金 `quant.portfolio.allocation`（`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`）、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.execution.optimal_execution` + `quant.portfolio.dynamic_trading`（**标量** G-P）。
+    **超出原 epic、亦已落地：** 完整因子风险层 `quant.risk`（`FactorModel` / `factor_neutralize` / `attribute_pnl` / `optimize_portfolio` POCS）、可部署性 `quant.experiment.capacity`、信号集成 `quant.model`、CLI `quant factor-report`、衰减侧车 `DecayMonitor`、整书执行闸 `book_e2e`。
+    **仍未落地（beads，勿当现状）：** 连续上新 pod 顶替 kill（`relock` 只是单槽近似）；`reconcile → ledger` 自动告警（`qs-av1`，堵在 live/paper feed）；因子暴露**预算 cap**（`qs-2xm`，测量+完全中和已有）；G-P 多资产矩阵 Riccati（`qs-tnc`）；换手约束 MV（`qs-l5z`）；跨 config CPCV-PBO（`qs-2al`）；慢+快日内分层（`qs-w3l`）。
 
-> **Status:** draft / living document · **Owner:** framework architecture ·
-> **Sourced from:** `research/citadel_framework_research.md` (six web-research
-> briefs on Citadel, Millennium, Two Sigma, D.E. Shaw, RenTech, Man Group, AQR,
-> WorldQuant + the published anti-overfitting literature).
->
-> This PRD translates the *organizing principles* of an elite multi-manager quant
-> platform into concrete, testable architecture for **this** repository — a thin
-> Python glue layer over yfinance/ccxt/NautilusTrader/DuckDB. It is a map of where
-> we already embody those principles, where the gaps are, and the prioritized,
-> TDD-able work to close them. It is **not** an attempt to clone Citadel's
-> nanosecond execution stack; we adopt the *architecture*, not the hardware.
+> **性质：** living PRD · 来源 `research/citadel_framework_research.md`（多经理平台 + 反过拟合文献）。
+> 把精英多经理平台的**组织原则**落成可测架构——薄 Python 胶水（yfinance/ccxt/Nautilus/DuckDB），**不是**克隆纳秒执行栈。
 
-## 1. Vision
+## 1. 愿景
 
-Build the research-and-validation core of a Citadel-style platform: **many
-independent alpha "pods," a central risk layer that is superordinate to any single
-pod, dynamic capital allocation keyed on performance, and an honest statistical
-funnel that kills bad ideas fast.** The product is not one strategy — it is the
-*machine* that manufactures, risk-budgets, and combines many low-correlation
-strategies, and refuses to let an overfit or un-executable one through.
+研究与验证核：许多独立 alpha **pod** + 凌驾于单 pod 的中央风险 + 按绩效动态拨资 + 诚实统计漏斗（坏想法快杀）。
+产品不是「一条策略」，而是制造、风控预算、组合低相关策略并拒绝过拟合/不可执行想法的**机器**。
 
-### The one principle everything hangs off
+### 一条分工铁律
 
-Citadel's stated division of labor (corroborated across every source):
+> *Firm 提供基础设施、资本与风险监督；pod 提供 alpha。一切由此分工流出。*
 
-> *"The firm provides infrastructure, capital, and risk oversight. The pod
-> provides the alpha. Everything flows from that division."*
-
-| Function | Owner at Citadel | Our seam today |
+| 职能 | Citadel 侧 | 本仓缝（现状） |
 |---|---|---|
-| Alpha generation | Pods / PMs (autonomous) | `Factor` / `Strategy` ABCs, `quant.alpha.*` |
-| **Risk** | Central PCG, CEO-reporting, independent veto | `execution.risk.RiskManager`, `portfolio.risk_overlay`, `execution.protections` — **scattered, not central** |
-| Capital allocation | CIO office, Sharpe/drawdown/correlation-keyed | **missing** |
-| Execution | Centralized, shared | `broker.BrokerRouter`, `NautilusEngine` |
-| Data / tech | Central platform team, PIT, data-as-code | `data.*`, `BarStore`, PIT `SP500Universe`, `market_data/` |
-| "Is the edge real" gate | Statistical (PBO/DSR/t>3) | `experiment.run_experiment` — **already best-in-class** |
+| Alpha | Pods / PM | `Factor` / `Strategy` ABC，`quant.alpha.*` |
+| 风险 | 中央 PCG，独立否决 | `portfolio.allocation`（书级）+ `execution.risk` / `ProtectionManager`（实盘）+ `quant.risk`（因子层） |
+| 资金分配 | CIO，Sharpe/回撤/相关 | `allocate` / `rolling_sharpe_weights` / `correlation_penalty` |
+| 执行 | 集中共享 | `BrokerRouter`，`NautilusEngine` / `BookNautilusEngine`，`LiveEngine` |
+| 数据 / 技术 | 中央平台，PIT | `data.*`，`BarStore`，PIT universe，`raw→bars→panel` |
+| 「边是否真」 | 统计闸（PBO/DSR/t>3） | `run_experiment` + `promote` 双闸 |
 
-The thesis of this PRD: **we already have a world-class statistical kill-switch
-(the gates) and clean data/alpha seams; the missing pillar is the central, two-tier
-risk + dynamic capital-allocation layer that turns a pile of independent signals
-into a Citadel-style *book*.**
+历史缺口曾是「中央两层风险 + 动态拨资」；**该柱已落地**。当前差分见页首未落地票。
 
-## 2. What we already get right (don't rebuild)
+## 2. 已经做对的（勿重建）
 
-Honest accounting first — the research validates large parts of the existing design:
+- **统计闸 = 公开文献精英标准。** purged/embargo CV、Deflated Sharpe、拥挤检测（Bailey / López de Prado / Harvey-Liu-Zhu）。见 `experiment/harness.py`、`gates.py`。
+- **双闸晋级。** 向量研究过滤 → 事件执行保真；`promote()` 编码 `confirmed = research AND execution`。
+- **PIT / 去幸存者。** `SP500Universe`、CN `pre_close` 总回报、`audit_bars`。
+- **库优于框架** + mypy-strict + ruff + tests-as-spec。
+- **风险原语可组合。** `vol_target` / `drawdown_guard` / `risk_parity` / `mean_variance` / `combine_sleeves` / `ProtectionManager` —— 现已由 `allocation` 与 `gate_book` 收成书级引擎。
 
-- **The statistical gate is the published elite-fund standard.** `run_experiment`
-  runs purged/embargo cross-validation, the **Deflated Sharpe Ratio**, and crowding
-  detection. These are exactly the methods Bailey/López de Prado/Harvey-Liu-Zhu
-  prescribe (DSR, PBO/CSCV, t>3 factor hurdle). No off-the-shelf backtest lib does
-  this — it is our genuine differentiator. *(`experiment/harness.py`, `experiment/gates.py`)*
-- **Two-gate promotion mirrors the industry funnel.** Vectorized research filter →
-  realistic event-driven execution is the documented "history vs today" two-world
-  split. `promote()` encodes *confirmed = research AND execution* as code.
-  *(`experiment/promotion.py`)*
-- **Point-in-time / survivorship-free data is the non-negotiable correctness layer**
-  and we have it: `SP500Universe`, `sp500_close_panel`, CN `pre_close` total-return
-  adjustment, `audit_bars`. The research quantifies the cost of getting this wrong
-  (survivorship inflates equity backtests 1–4%/yr; PIT can flip a factor's sign).
-- **Libraries-over-frameworks glue philosophy** matches Jane Street's stated ethos;
-  **mypy-strict + ruff + 100 tests-as-spec** matches the "identical quality bar"
-  engineering culture.
-- **Risk primitives exist** — `vol_target`, `drawdown_guard`, `risk_parity`,
-  `mean_variance`, `combine_sleeves`, `ProtectionManager`. They are correct and
-  causal. They are just **not composed into a central book-level engine.**
+## 3. 历史缺口 → 现状对照
 
-## 3. Gap analysis
-
-| # | Gap | Citadel principle it serves | Evidence |
+| # | 原缺口表述 | 现状 | 证据 / 残留 |
 |---|---|---|---|
-| G1 | **No central, two-tier risk engine.** Pod-level and firm-level limits are not modeled together; risk lives as disconnected utilities. | Independent central risk, superordinate to PMs; per-pod AND firm-aggregate limits simultaneously | PCG reports to CEO; runs pod + firm tiers in real time |
-| G2 | **No dynamic capital allocator.** Sleeves are combined by static/rolling inverse-vol; capital is never *cut* from a drawing-down pod or *added* to a high-Sharpe one. | Capital flows to high-Sharpe, uncorrelated pods; limit-breachers are cut | Millennium 5%→50% cut, 7.5%→terminate; CIO reallocates by Sharpe/DD/correlation |
-| G3 | **Drawdown stop-out is per-strategy only.** `drawdown_guard` de-risks one return stream; there is no book-level, two-step (de-risk → terminate) pod stop-out. | The automatic 5%/7.5% kill that removes human conviction from risk | Millennium's algorithmic stop-out |
-| G4 | **No factor-exposure budgeting.** We neutralize inside individual factors but don't measure/cap a book's net factor exposure (beta/size/momentum) centrally. | Maximize idiosyncratic risk, minimize factor risk; cross-pod crowding | Citadel PCG factor-neutrality; crowding |
-| G5 | **Alpha combination is ad-hoc.** `combine_sleeves` does inverse-vol; no bounded-weight / breadth-aware blend; the Fundamental Law (IR=IC·√Breadth·TC) is not made explicit. | Combine many low-correlation alphas; breadth is the edge | WorldQuant 4M alphas @15.9% corr; bounded regression; Grinold-Kahn |
-| G6 | **No sim-vs-live reconciliation / drift monitoring.** Two gates share a cost basis but we don't track realized-vs-paper drift or alpha decay. | Observability; alpha decay is a robust empirical property | Two Sigma/Citadel drift monitoring |
-| G7 | **Docs lack a single architecture reference** — design graphs, API reference, and class-definition docs are spread across prose pages; some are stale (e.g. `architecture-and-data-flow.md` still names retired VBT/BT engines). | Reproducible, legible research platform | mkdocs site |
+| G1 | 无中央两层风险引擎 | **已落地** | `pod_stopout` + `cap_gross` + `allocate` |
+| G2 | 无动态资金分配 | **已落地** | `rolling_sharpe_weights`；相关降权 `correlation_penalty` |
+| G3 | 回撤止损仅单策略 | **已落地** | `PodRiskLimits` 降险→kill（可 `relock`）；连续换人闭环仍缺 |
+| G4 | 无因子暴露预算 | **部分** | 测量 `factor_exposures` + 完全中和 `factor_neutralize` 已有；**预算 cap** → `qs-2xm` |
+| G5 | alpha 组合即兴 | **已落地** | `bounded_max_sharpe` / `rolling_alpha_blend` + `alpha.breadth`（Fundamental Law 可算） |
+| G6 | 无 sim-vs-live 对账 | **函数已落地；闭环未常态** | `reconcile` / `DecayMonitor`；入 ledger 告警 → `qs-av1` |
+| G7 | 架构文档分散陈旧 | **已落地并持续审计** | 本站 engineer 0–13 + ADR；引擎名已对齐 Vector/Nautilus |
 
-## 4. Target architecture
-
-The Citadel-style book as a layered pipeline, **every layer causal and gated**:
+## 4. 目标架构（= 当前书级管线）
 
 ![citadel-book-pipeline](../diagrams/citadel-book-pipeline.drawio)
 
-New module: **`quant.portfolio.allocation`** — the central risk + capital layer
-(G1/G2/G3), composing the existing `risk_overlay`, `construction`, `sleeves`
-primitives rather than replacing them. It is a *research-side* construct (pure,
-causal pandas) so its output flows straight into `run_experiment`'s gates — a
-leaky allocator fails the truncation gate exactly like a leaky signal does.
+模块 **`quant.portfolio.allocation`**：中央风险 + 拨资，组合既有 `risk_overlay` / `construction` / `sleeves`，研究侧纯因果 pandas，输出可直喂 `run_experiment`。
 
-### Key design rules (non-negotiable, enforced by tests)
+### 设计铁律（测试强制）
 
-1. **Causality.** Every allocation/risk decision on day *t* uses only information
-   through *t−1*. Mirror the `vol_target`/`drawdown_guard` lag-one-day convention.
-2. **Composability.** The allocator returns a return/weight stream that is a valid
-   `run_experiment` input — the book is gated like any signal.
-3. **Two tiers, always.** Pod limits and firm limits are evaluated together; a pod
-   can be within its own limits yet trimmed by a firm-aggregate cap.
-4. **No hidden state in research.** Capital weights are a deterministic function of
-   the input return panel; no global mutation (production locks stay in
-   `ProtectionManager`, which is the live-side stateful analog).
+1. **因果。** 日 *t* 决策只用到 *t−1*（同 `vol_target` / `drawdown_guard` 滞后）。
+2. **可组合。** 分配结果是合法 `run_experiment` 输入——书与信号同闸。
+3. **永远两层。** pod 限与 firm 限同评；单 pod 合规仍可被 firm 毛敞口裁切。
+4. **研究无隐状态。** 权重是输入收益面板的确定性函数；生产锁在 `ProtectionManager`。
 
-## 5. Epics & testable requirements
+## 5. Epics（交付清单，非待办）
 
-Acceptance bar for every code epic: **green `uv run pytest` + `ruff check` + `ruff
-format --check` + `mypy src`**, tests written first (TDD), causality covered by an
-explicit "future bar cannot move today's decision" test.
+验收条：绿 `uv run pytest` + `ruff` + `mypy src`；TDD；显式「未来 bar 不能动今日决策」测试。
 
-### EPIC A — Central two-tier `RiskEngine` (G1, G3, G4)  ·  *priority 1*
-- **A1 `PodRiskLimits`** dataclass: a de-risk threshold (e.g. 0.05), a kill threshold
-  (e.g. 0.075), a de-risk scale, and a gross cap. *(As built:* `derisk_drawdown` /
-  `kill_drawdown` / `derisk_scale` / `relock`*; the firm gross cap is a separate
-  `cap_gross(..., max_gross=…)` argument, not a `PodRiskLimits` field.)*
-- **A2 `pod_stopout(returns, limits)`** → causal exposure multiplier per pod:
-  `1.0` normally, scaled toward `0.5` past the de-risk threshold, `0.0` (and
-  *latched* — terminated for the rest of the sample) past the kill threshold.
-  - *Test:* a pod breaching 7.5% peak-to-trough never re-enters; one breaching 5%
-    is halved; a future return cannot un-trigger a past kill (causality).
-- **A3** gross/net exposure series *(as built:* `gross_exposure(weights)` / `net_exposure(weights)`*)*;
-  **A4 `cap_gross(weights, *, max_gross)`** scales the whole book down (never up) when
-  aggregate gross exceeds the cap.
-- **A5 (factor budget, optional)** the measurement shipped as `factor_risk.factor_exposures`
-  (betas / alpha / R² / idiosyncratic vol — `FactorExposure`); the *cap* that trims book
-  exposure to a supplied factor panel remains an optional, not-yet-built plan item.
+### EPIC A — 中央两层风险（G1/G3/G4） · 已交付
 
-### EPIC B — Dynamic `CapitalAllocator` (G2, G5)  ·  *priority 1*
-- **B1 `rolling_sharpe_weights(returns, window)`** — causal, lag-one capital weights
-  proportional to each pod's trailing Sharpe (floored at 0 — no negative allocation).
-- **B2 `correlation_penalty`** — down-weight pods that are redundant with the book
-  (de-correlation is the product); compose with B1.
-- **B3 `allocate(pod_returns, limits, *, scheme)`** — the top-level entry: apply
-  pod stop-outs (A2) → capital weights (B1/B2) → firm gross cap (A4) → firm return
-  series. Returns both the firm return stream and a per-pod weight panel for audit.
-  - *Test:* zero-capital to a killed pod; weights sum to the gross budget; combining
-    N uncorrelated equal-Sharpe pods raises Sharpe ≈ √N (the breadth law, B-tested
-    on synthetic streams).
-- **B4** thin docs hook: `diversification_report` extended to show realized breadth
-  (IR / IC·√N) so the Fundamental Law is observable, not just asserted.
+- **A1** `PodRiskLimits`：`derisk_drawdown` / `kill_drawdown` / `derisk_scale` / `relock`（firm `max_gross` 在 `cap_gross`，不在 dataclass）
+- **A2** `pod_stopout`：因果乘数 `1.0` / 降险 / `0.0` latched kill
+- **A3/A4** `gross_exposure` / `net_exposure` / `cap_gross`（只降不升）
+- **A5** 测量已交；**预算 cap 未交** → `qs-2xm`
 
-### EPIC C — Book → gates integration (G1, validation)  ·  *priority 2*
-- **C1** an end-to-end research script (`research/citadel_book_e2e.py`, not committed
-  to main) running real sleeves (FX value + PEAD + low-vol) through `allocate()` →
-  `run_experiment`, proving the book clears the gates with an honest verdict.
-- **C2** a `Candidate`-style adapter so a *book* (not just a single signal) can go
-  through `promote()`'s dual gate.
+### EPIC B — 动态拨资（G2/G5） · 已交付
 
-### EPIC D — Sim-vs-live reconciliation + drift (G6)  ·  *priority 3*
-- **D1** `experiment.reconcile(paper_returns, live_returns)` → tracking-error /
-  drift / alpha-decay summary; a structured record for the ledger.
-- *(Deferred: real-time observability is a live-trading concern beyond the research core.)*
+- **B1** `rolling_sharpe_weights`（因果 lag-1，Sharpe≤0 → 0 资本）
+- **B2** `correlation_penalty` + `allocate(decorrelate=True)`
+- **B3** `allocate(...)` → `AllocationResult`
+- **B4** 广度可观测：`quant.alpha.breadth`（关闭 G5）
 
-### EPIC E — Architecture documentation site (G7)  ·  *priority 2, parallelizable*
-- **E1** This PRD on the site (done) + a `citadel-framework.md` concept page (zero-base,
-  per `docs/ideas/_template.md`: assume no finance background, link don't repeat).
-- **E2** A **design-graph** page: mermaid diagrams of the layer pipeline, the two-gate
-  funnel, and the data flow — replacing the ASCII art and fixing the stale engine names.
-- **E3** **API + class-definition reference**: mkdocstrings-style auto-docs for the four
-  ABCs + the new `allocation` module (signatures, dataclasses, contracts in one place).
-- **E4** Wire all pages into `mkdocs.yml` nav; `uv run --extra docs mkdocs build --strict`
-  must stay green (zero broken internal links).
+### EPIC C — 书 → 闸门 · 已交付
 
-## 6. Roadmap (loop-friendly, each step independently shippable)
+- `gate_book`：allocate → Deflated-Sharpe + 分散度闸 → `BookResult`（含 `var_95`/`es_95`）
+- 整书执行：`book_e2e_check` / `BookNautilusEngine`（双闸书级）
 
-1. ✅ **PRD + research brief committed** — the durable plan + sources.
-2. ✅ **EPIC A** (`pod_stopout` + two-tier gross cap, TDD) — the central per-pod/firm risk layer.
-3. ✅ **EPIC B1/B3** (`rolling_sharpe_weights` + `allocate`, TDD) — dynamic Sharpe-keyed allocation.
-   *(B2 correlation penalty + A5 factor budget still open.)*
-4. ✅ **EPIC E2/E3** (partial) — design graphs + API/class reference for the pod book on the
-   site ([the pod book](citadel-pod-book.md)); stale engine names in the data-flow concept fixed.
-5. ✅ **EPIC C** — `gate_book` runs a book's combined firm return through the deflated-Sharpe
-   gate + a real-diversification check (the statistical kill applied to the book).
-6. ✅ **EPIC B2** — `correlation_penalty` + `allocate(decorrelate=True)`: capital tilts toward
-   pods that diversify the book, away from redundant ones (de-correlation as the product).
-7. ✅ **EPIC A5** — `quant.portfolio.factor_risk` (`rolling_beta`, `beta_hedge`): neutralize a
-   book's broad factor exposure, keeping the idiosyncratic return (Citadel's construction goal).
-8. ✅ **EPIC D** — `quant.experiment.reconcile` (`reconcile` → `ReconcileResult`): sim-vs-live
-   tracking-error / mean-drift / Sharpe-decay / hit-rate, so a deployed edge is monitored
-   against the paper stream it was promoted on (pure function — no live feed needed to test).
+### EPIC D — 对账 / 衰减 · 函数已交付，运维闭环未交
 
-All core PRD epics (A, B, B2, C, A5, D) are implemented, test-first — and the framework was
-then extended until it covers **every Citadel practice the research brief documents, across all
-five separated concerns**. Delivered on this branch beyond the core epics, grouped by concern:
+- `reconcile` → `ReconcileResult`；`DecayMonitor` + daily patrol
+- 自动入 ledger / 告警常态化 → `qs-av1`
 
-- **Alpha generation & breadth** — the bound-each-alpha blend `construction.bounded_max_sharpe`
-  + its causal wrapper `construction.rolling_alpha_blend`; and the **Fundamental Law of Active
-  Management made explicit** (`quant.alpha.breadth`): `information_coefficient` (skill),
-  `transfer_coefficient` (implementation efficiency — alpha lost to constraints), and
-  `fundamental_law` (`IR = TC·IC·√Breadth`). **This closes gap G5 / item B4** — breadth is now
-  *computed*, not merely asserted.
-- **Portfolio construction** — **Hierarchical Risk Parity** `construction.hierarchical_risk_parity`
-  (López de Prado: tree-cluster → quasi-diagonalize → recursive bisection, no covariance
-  inversion); **diversification accounting** `construction.risk_contributions` /
-  `effective_number_of_bets` / `diversification_ratio` ("diversification is the product",
-  quantified).
-- **Capital allocation (leverage)** — **growth-optimal Kelly sizing** `quant.portfolio.kelly`
-  (`kelly_fraction`, `kelly_weights` = `Σ⁻¹μ`, `kelly_growth_rate`); the heuristic
-  Sharpe-proportional pod weighting in `allocate` gains its growth-rate-optimal sibling.
-- **Risk** — pod-replacement lifecycle `PodRiskLimits(relock=N)`; bounded-weight concentration
-  cap `construction.cap_weights` + `allocate(max_weight=…)`; **VaR / Expected Shortfall**
-  `portfolio.risk_metrics` (surfaced in `BookResult.detail` as `var_95`/`es_95`); the **stress
-  battery** `backtest.regime.stress_report` (per-crisis VaR/ES); **multi-factor risk
-  decomposition** `factor_risk.factor_exposures` → `FactorExposure` (betas / alpha / R² /
-  idiosyncratic vol — the central-risk exposure view, beyond A5's `rolling_beta`/`beta_hedge`).
-- **Execution (cost-aware trading)** — **Almgren-Chriss optimal execution**
-  `execution.optimal_execution` (`optimal_execution_trajectory` → `ExecutionSchedule`) for a
-  single large order, and **Gârleanu-Pedersen dynamic trading** `portfolio.dynamic_trading`
-  (`gp_trade_rate`, `gp_aim_scale`, `gp_position_path`) for multi-period portfolio trading —
-  the principled, cost-derived cousin of `turnover_blend`, constants verified against the paper.
-- **Validation / anti-overfitting** — the multiple-testing line is now complete: **Combinatorial
-  Purged CV** `splits.combinatorial_purged_split` + `n_backtest_paths` (OOS as a distribution of
-  `C(N-1,k-1)` paths); all three inversion legs `stats.breakeven_sharpe` / `max_trials` /
-  **`minimum_backtest_length`**; and the **Harvey-Liu per-test haircut** `stats.haircut_sharpe`
-  → `HaircutResult` (alongside the Deflated-Sharpe order-statistic view). `gate_book` records its
-  verdict to the honest ledger (shows in `scoreboard`).
-- **Operability & proof** — exposed through the package front doors (`quant.alpha` /
-  `quant.portfolio` / `quant.experiment`) and a `quant book` CLI; **empirically proven on real
-  committed data** (`research/citadel_book_e2e.py`: 3 correlated equity sleeves REJECT; adding
-  one uncorrelated gold-trend sleeve flips it to PASS); and the additions are proven to
-  **interoperate end-to-end** (`tests/integration/test_alpha_to_book_integration.py`: IC → law → Kelly →
-  diversification → CPCV → minBTL/haircut). All survived an **adversarial multi-agent review**
-  (four edge-case bugs found and fixed test-first; the older core layers re-reviewed clean).
+### EPIC E — 文档站 · 已交付（持续刷新）
 
-Remaining open item in `research/BACKLOG.md`: wiring reconciliation into the ledger once a live
-feed exists (genuinely blocked on live execution, not buildable from the research core).
+- 本 PRD + [6 · Pod book](citadel-pod-book.md) + [7 · 研究纪律](citadel-research-and-sizing.md)
+- mkdocstrings API；`mkdocs build --strict` 绿
 
-Implemented modules (all test-first; full suite green; mypy-strict + ruff + mkdocs-strict clean):
-`quant.alpha.breadth` · `quant.portfolio.allocation` · `quant.portfolio.construction`
-(cap/blend/HRP/diversification) · `quant.portfolio.kelly` · `quant.portfolio.dynamic_trading` ·
-`quant.portfolio.factor_risk` · `quant.portfolio.risk_metrics` · `quant.experiment.book` ·
-`quant.experiment.reconcile` · `quant.experiment.stats` (inversions + haircut) ·
-`quant.experiment.splits` (CPCV) · `quant.backtest.regime.stress_report` ·
-`quant.execution.optimal_execution`. See the [Pod book](citadel-pod-book.md) page for the
-allocation-layer API + class reference, and [Research discipline + sizing](citadel-research-and-sizing.md)
-for the design graph + API + class definitions of the signal → validation → sizing → execution chain.
+## 6. 扩展交付（超出原 epic）
 
-## 7. Non-goals
+- **广度 / 组合：** `bounded_max_sharpe`、HRP、`risk_contributions` / `effective_number_of_bets` / `diversification_ratio`
+- **杠杆：** `kelly_fraction` / `kelly_weights` / `kelly_growth_rate`
+- **风险：** `relock`、`cap_weights`、`risk_metrics`、`stress_report`、多因子 `factor_exposures`、`quant.risk.optimize_portfolio`
+- **执行：** Almgren-Chriss；G-P **标量**路径（矩阵版 `qs-tnc`）
+- **验证：** CPCV、`breakeven_sharpe` / `max_trials` / `minimum_backtest_length`、`haircut_sharpe`
+- **入口：** `quant book` CLI；集成测 `tests/integration/test_alpha_to_book_integration.py`
 
-- **No nanosecond execution / FPGA / colocation.** We adopt OMS/EMS *separation* and
-  a mandatory pre-trade risk gate as architecture; the latency tech is out of scope.
-- **No clone of proprietary internals** (exact limits, kdb+ stack). We use the
-  *documented architecture*; numeric limits (5%/7.5%) are configurable defaults, not
-  claims about Citadel's negotiated per-PM thresholds.
-- **No new heavy dependencies.** The allocation layer is pure numpy/pandas, consistent
-  with the repo's "thin glue" philosophy.
+实现模块（tests-as-spec）：`quant.alpha.breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report` · `execution.optimal_execution`。
 
-## 8. Acceptance criteria (definition of done for the framework slice)
+## 7. 非目标
 
-- A book of ≥3 independent sleeves runs through `allocate()` → `run_experiment` and
-  receives an honest PASS/REJECT, with pod stop-outs and dynamic capital visible in
-  the per-pod audit panel.
-- Every new module is causal (explicit lookahead test), mypy-strict clean, and covered
-  by tests-as-spec mirroring an existing test file.
-- The site documents the architecture in one place — design graph + API + class
-  definitions — and `mkdocs build --strict` is green.
+- 无纳秒 / FPGA / 托管；只要 OMS/EMS 分离 + 强制预交易风险闸的架构。
+- 不克隆专有内部数字；5%/7.5% 是可配默认，不是 Citadel 实阈值宣称。
+- 分配层不引入重依赖——纯 numpy/pandas。
 
-## 9. References
+## 8. 切片完成定义
 
-Full sourcing in `research/citadel_framework_research.md`. Primary anchors: Citadel
-PCG / pod structure (citadel.com, navnoorbawa, hedgefundinsight); Millennium 5%/7.5%
-stop-out (techinterview, confluencegp); Citadel cloud research platform (Google Cloud
-blog, 1M+ cores); the anti-overfitting toolkit (Bailey & López de Prado DSR; Bailey
-et al. PBO/CSCV; Harvey-Liu-Zhu t>3); portfolio construction (Grinold-Kahn Fundamental
-Law; Kakushadze bounded regression; López de Prado HRP; Maillard-Roncalli-Teiletche
-ERC); execution (Almgren-Chriss; Gârleanu-Pedersen; square-root impact).
+- ≥3 独立 sleeve 走 `allocate()` → `gate_book` / `run_experiment`，得诚实 PASS/REJECT，审计面板可见 stop-out 与动态资本。
+- 新模块因果（前瞻测试）、mypy-strict、tests-as-spec。
+- 站点一处说清：设计图 + API；`mkdocs build --strict` 绿。
+
+## 9. 参考
+
+完整溯源：`research/citadel_framework_research.md`。锚点：Citadel PCG/pod；Millennium 5%/7.5%；反过拟合（DSR / PBO/CSCV / t>3）；Grinold-Kahn；HRP；Almgren-Chriss；Gârleanu-Pedersen。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 入职](../engineer/index.md) · [1 · 设计哲学](index.md) |
+| 下游 | [6 · Pod book](citadel-pod-book.md) · [7 · 研究纪律](citadel-research-and-sizing.md) |
+| 同域 | [5 · 风险层](risk-layer.md) · [多策略平台概念](../concepts/citadel-multi-pod-platform.md) |
+| ADR / concepts / deep | [ADR-0001 stack](../adr/0001-strategy-stack-not-layer.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md);未落地票 `qs-tnc`/`qs-2xm`/`qs-av1`/`qs-l5z`/`qs-2al`
+- **源码:** [`portfolio/allocation.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/allocation.py) · [`experiment/book.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/book.py) · [`experiment/reconcile.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/reconcile.py)
+- **研究:** `research/citadel_framework_research.md`
+- **外部:** Bailey DSR; Harvey-Liu-Zhu t>3; Almgren-Chriss; Gârleanu-Pedersen JF 2013

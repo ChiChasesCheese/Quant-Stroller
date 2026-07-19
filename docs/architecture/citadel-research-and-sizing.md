@@ -191,9 +191,17 @@ risk_contributions / ENB / diversification_ratio / HRP → combinatorial_purged_
 minimum_backtest_length / haircut_sharpe`。该测还钉住一个实测发现:对市场中性的 Kelly 理想组合,
 **只做多约束能把 transfer_coefficient 压到负值**(留下的多头书与理想反相关),而保号限仓只把它从 1 略降。
 
-## See also
+## 相关页面
 
-- [Pod book(中央风控+资金分配)](citadel-pod-book.md) —— 这些构造器/闸门作用其上的那本书。
-- [为什么测试集不够(多重检验)](../concepts/multiple-testing.md) —— DSR / PBO / CPCV / 折价的零基础解释。
-- [能力速查](../reference/capabilities.md) —— 全框架一页表。
-- [Citadel 式框架 PRD](citadel-framework-prd.md) —— 蓝图与交付范围。
+| 方向 | 页面 |
+|---|---|
+| 上游 | [6 · Pod book](citadel-pod-book.md) · [8 · 蓝图 PRD](citadel-framework-prd.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [验证方法论](../reference/validation-methodology.md) |
+| 同域 | [5 · 风险层](risk-layer.md) · [信号集成](../reference/signal-ensembling.md) |
+| ADR / concepts / deep | [多重检验](../concepts/multiple-testing.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [参数与过拟合](../deep/parameters-and-hyperopt.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [实验框架 API](../reference/experiment-framework.md)
+- **源码:** [`alpha/breadth.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/breadth.py) · [`portfolio/kelly.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/kelly.py) · [`experiment/stats.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/stats.py) · 集成测 `tests/integration/test_alpha_to_book_integration.py`
+- **外部:** Grinold-Kahn Fundamental Law; Kelly 原式与分数 Kelly 实务

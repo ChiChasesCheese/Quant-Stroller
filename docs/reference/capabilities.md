@@ -115,3 +115,18 @@
 ## 一句话定位
 
 **和 freqtrade 等主流相比**:我们在执行成熟度上更薄,但在**研究纪律**(反前瞻闸门、Deflated Sharpe 多重检验、PIT 基本面、purged OOS、跨运行 ledger、纪律化参数搜索)上更强 —— 详见 [和主流框架的差异](../architecture/vs-mainstream.md)。**一个让你没法骗自己的研究框架。**
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 入职](../engineer/index.md) · [1 · 设计哲学](../architecture/index.md) |
+| 下游 | [实验框架 API](experiment-framework.md) · [API reference](api.md) |
+| 同域 | [4 · 模块图](../architecture/module-graph.md) · [术语表](glossary.md) |
+| ADR / concepts / deep | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [数据管线](../deep/data-pipeline.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [6 · Pod book](../architecture/citadel-pod-book.md) · [5 · 风险层](../architecture/risk-layer.md)
+- **源码:** 表内模块路径均在 `src/quant/`;不确定先 `rg` 再写文档
+- **外部:** 能力以代码为准;文献见各架构页「深入阅读」
