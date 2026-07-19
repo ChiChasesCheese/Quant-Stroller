@@ -1,0 +1,43 @@
+# Google Trends search-attention — as-of snapshots of concept-keyword interest
+# (trends.google.com via pytrends). Signal #3 of the 逃顶 bull-top family.
+# See docs/deep/data-governance.md.
+id: us.search_trends
+source: pytrends
+stage: raw
+path: trends/trends.parquet
+grain: keyword x observation date x pull as_of (snapshot)
+schema:
+  keyword: object
+  date: datetime
+  interest: float
+  as_of: datetime
+coverage:
+  start: rolling   # forward-collected; deep clean history not available (see notes)
+  end: rolling
+cadence: snapshot
+freshness_sla_days: 7
+adjustment: none (Google's 0-100 normalized interest, per pull)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 50
+provenance: >-
+  trends.google.com interest-over-time via the community pytrends client
+  ([trends] extra), normalized by quant.data.trends.source.normalize_iot and
+  snapshotted by TrendStore; parquet lives in gitignored data/trends/.
+owner: us-data
+notes: >-
+  PIT death line: Google Trends interest is normalized 0-100 WITHIN the
+  requested window and RE-NORMALIZED on every pull, so the same historical
+  date's value differs between pulls. A value is honest only as-of the day it
+  was pulled: each record carries as_of (the pull date), and a signal at time t
+  may read only snapshots with as_of <= t (store.read_as_of enforces this).
+  Using today's re-normalized series on history is lookahead and is forbidden —
+  that is why this is a snapshot store, not one mutable series. The trailing
+  isPartial bucket is dropped (it is revised upward as the period completes).
+  Google rate-limits datacenter IPs (HTTP 429), so the archiver runs from a
+  residential/proxied path and snapshots FORWARD over time; deep clean history
+  is NOT available, so expect a short backtest plus a forward paper-track, and
+  the overlay must beat a cheap attention baseline to earn its keep. This is a
+  MARKET-LEVEL attention gauge, not a cross-sectional alpha — consume the
+  aggregated saturation state (pit.saturation_state) as an overlay risk-state.

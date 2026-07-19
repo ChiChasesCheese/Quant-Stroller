@@ -82,6 +82,29 @@ of the five, the expected — and acceptable — answer is **REJECT**, and REJEC
 | Honest gate | `quant.experiment.run_experiment`, `book_e2e` | Dual gate; `n_trials` honest; REJECT reported. |
 | Committed test book | 12-1 cross-sectional momentum (long-only top-quartile); `research/multistrat5_book_e2e.py` | The book the overlay de-risks — same one `macro_regime_overlay_e2e` uses. |
 
+## Data pipelines built (2026-07-19)
+
+Before the signal phases, the data connections were built and **live-verified from the cloud
+session** (production reader + `DataProvider` + data-contract + archiver script + hermetic
+tests, tests-as-spec). Three of the five sources connect today; the rest are data-blocked and
+ticketed.
+
+| Signal | Family | Provider (key) | Contract | Archiver | Live smoke |
+| --- | --- | --- | --- | --- | --- |
+| #5 | `quant.data.sentiment` (pre-existing) + `raw_sentiments` | `SentimentProvider` (`sentiment`) | `us_insider`-adjacent; EODHD t3 | `scripts/eodhd_archive.py` | ✅ EODHD `/api/sentiments` → 91 aggregates → PIT panels |
+| #4 | `quant.data.issuance` (new) | `IssuanceProvider` (`issuance`) | `config/data_contracts/us_issuance.yaml` | `scripts/issuance_archive.py` | ✅ EDGAR form.idx → 715 filings 2024Q1 |
+| #3 | `quant.data.trends` (new) | `SearchTrendProvider` (`search_trend`) | `config/data_contracts/us_search_trends.yaml` | `scripts/trends_archive.py` | ✅ Google Trends → 182 rows (HBM + market) |
+
+New families mirror `quant.data.insider` (base/source/store/pit + pure parse fn + PIT death
+line). The **issuance** axis anchors on `filing_date` (EDGAR dissemination date; `filing_date < t`).
+The **trends** axis carries an `as_of` on every record because Google re-normalizes each pull —
+`TrendStore.read_as_of` serves only `as_of <= t`, so today's re-normalized series can never be
+read on history. Both are market-level gauges broadcast across the universe (same shape as
+`MacroProvider`). Off-fornax the `RawSource` still raises; these public sources (EDGAR keyless
++ UA, Trends via pytrends, EODHD via key) are reachable directly and archive to gitignored
+`data/{issuance,trends}/`. Blocked sources (百度/微信指数, X, Reddit, 小红书/抖音) are ticketed
+below (`qs-ds1..ds3`) — never backfilled.
+
 ## Architecture
 
 A single **`TopState`** contract: each signal phase produces a `(dates,)` risk scalar in `[0,1]`

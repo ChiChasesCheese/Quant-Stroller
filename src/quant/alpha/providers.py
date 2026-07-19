@@ -550,6 +550,125 @@ class DividendProvider:
         return {"div_ttm": wide.reindex(wide.index.union(grid)).sort_index().ffill().reindex(grid)}
 
 
+class IssuanceProvider:
+    """New-issuance supply as a market-wide panel — the IPO-吸血 top-detection axis.
+
+    Signal #4 of the 逃顶 family: a cluster of new equity supply (S-1 / 424B4) at the highs
+    drains the marginal buyer. This is a *market-level* gauge, so the trailing-z issuance
+    intensity (``issuance.pit.issuance_intensity_z`` — supply hot vs its own history) is
+    **broadcast** across every ticker on the grid (same shape contract as ``MacroProvider``);
+    its cross-sectional rank is flat, but as an overlay risk-state or a regime interaction it
+    is meaningful. PIT is inherited from the intensity primitive (``filing_date < t`` — a
+    filing is never counted before it disseminated). ``records`` (long EDGAR issuance rows,
+    ``issuance.RECORD_COLS``) is injectable for hermetic tests; ``dates``/``codes`` are the
+    trading grid and universe. Panel key: ``issuance_z``."""
+
+    provides = ("issuance",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        records: pd.DataFrame | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        codes: list[str] | None = None,
+        window_days: int = 90,
+        baseline_days: int = 756,
+        root: str | None = None,
+    ) -> None:
+        self.market = market
+        self._records = records
+        self._dates = dates
+        self._codes = codes
+        self.window_days = window_days
+        self.baseline_days = baseline_days
+        self.root = root
+
+    def _issuance_records(self) -> pd.DataFrame:
+        if self._records is not None:
+            return self._records
+        from quant.data.issuance.store import IssuanceStore
+
+        return IssuanceStore(root=self.root).read()
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.issuance.pit import issuance_intensity_z
+
+        if self._dates is None or not self._codes:
+            raise ValueError("IssuanceProvider needs `dates` and `codes` injected.")
+        grid = pd.DatetimeIndex(self._dates)
+        records = self._issuance_records()
+        if records.empty:
+            # keep the declared axis present (empty) so resolve_bundle never silently drops it
+            return {"issuance_z": pd.DataFrame()}
+        z = issuance_intensity_z(
+            records, grid, window_days=self.window_days, baseline_days=self.baseline_days
+        )
+        codes = list(self._codes)
+        return {
+            "issuance_z": pd.DataFrame(
+                np.repeat(z.to_numpy()[:, None], len(codes), axis=1),
+                index=grid,
+                columns=codes,
+            )
+        }
+
+
+class SearchTrendProvider:
+    """Search-attention saturation as a market-wide panel — the 热度词 top-detection axis.
+
+    Signal #3 of the 逃顶 family: concept-keyword search interest (HBM / 存储 / 光互联) rolling
+    over = attention saturated, marginal buyer thinning. Reads the as-of Trends snapshot store
+    (``trends.pit.saturation_state`` — mean trailing RoC of the concept basket, strictly
+    ``as_of <= t`` so a future re-normalized pull never leaks in) and **broadcasts** the
+    market-level saturation across every ticker on the grid (same shape contract as
+    ``MacroProvider`` / ``IssuanceProvider``). Inject a ``TrendStore`` (or ``store_root``) plus
+    the concept ``keywords``; ``dates``/``codes`` are the trading grid and universe. Panel key:
+    ``search_saturation``."""
+
+    provides = ("search_trend",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        keywords: list[str] | None = None,
+        store: object | None = None,
+        store_root: str | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        codes: list[str] | None = None,
+        roc_days: int = 30,
+    ) -> None:
+        self.market = market
+        self.keywords = keywords
+        self._store = store
+        self.store_root = store_root
+        self._dates = dates
+        self._codes = codes
+        self.roc_days = roc_days
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.trends.pit import saturation_state
+        from quant.data.trends.store import TrendStore
+
+        if self._dates is None or not self._codes or not self.keywords:
+            raise ValueError("SearchTrendProvider needs `keywords`, `dates` and `codes` injected.")
+        store = self._store if self._store is not None else TrendStore(root=self.store_root)
+        grid = pd.DatetimeIndex(self._dates)
+        state = saturation_state(store, self.keywords, grid, roc_days=self.roc_days)  # type: ignore[arg-type]
+        if state.abs().sum() == 0.0:
+            # no visible snapshots on this grid → keep the axis present but empty
+            return {"search_saturation": pd.DataFrame()}
+        codes = list(self._codes)
+        return {
+            "search_saturation": pd.DataFrame(
+                np.repeat(state.to_numpy()[:, None], len(codes), axis=1),
+                index=grid,
+                columns=codes,
+            )
+        }
+
+
 def resolve_bundle(
     requirements: tuple[str, ...], market: str, providers: list[DataProvider], **kwargs: object
 ) -> dict[str, pd.DataFrame]:
