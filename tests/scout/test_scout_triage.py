@@ -163,6 +163,8 @@ def test_accept_files_bd_ticket_with_agent_priority(tmp_path: Path) -> None:
     assert "-p" in create and create[create.index("-p") + 1] == "1"
     # idea_id 作 external-ref 挂在票上,可回溯到 raw 事件
     assert "--external-ref" in create and create[create.index("--external-ref") + 1] == idea.idea_id
+    # triage 与 file_ticket 对齐:必须带 origin:scout
+    assert "origin:scout" in " ".join(create)
 
 
 def test_apply_verdict_is_idempotent(tmp_path: Path) -> None:
@@ -323,7 +325,9 @@ def test_reconcile_md_fallback_creates_bd_ticket_and_sidecar(tmp_path: Path) -> 
     ]
     create = next(c for c in calls if c[:1] == ["create"])
     assert "-p" in create and create[create.index("-p") + 1] == "1"
-    assert "module:strategy-research,type:research" in create
+    joined = " ".join(create)
+    assert "module:strategy-research" in joined and "type:research" in joined
+    assert "origin:scout" in joined
     assert "--external-ref" in create
     assert create[create.index("--external-ref") + 1] == f"idea:{idea.idea_id}"
     assert (tmp_path / "reconcile" / f"{idea.idea_id}.json").exists()

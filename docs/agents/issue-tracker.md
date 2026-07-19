@@ -30,6 +30,36 @@ map their generic issue-tracker operations onto `bd` as follows.
 Issue ids in this repo are prefixed (e.g. `qs-v0j`, `qs-p45`). A bare number is not enough —
 use the full id.
 
+## Agent identity (`created_by` / actor)
+
+Beads stamps `created_by` at create time from the **actor chain** (not mutable via a
+first-class rename):
+
+`bd --actor` → `$BEADS_ACTOR` → deprecated `$BD_ACTOR` → `git user.name` → `$USER`.
+
+Python filing paths (`quant.scout.backlog.file_ticket`, triage accept, `quant.review.coord`)
+inject `--actor` via `quant.core.bd_cli.run_bd` so cloud sessions do not collapse into a
+vague `Cursor Agent` identity.
+
+| Role | Recommended actor | Who sets it |
+| --- | --- | --- |
+| Cloud Cursor agent (manual `bd create`) | `cursor-cloud` | `export BEADS_ACTOR=cursor-cloud` in the session |
+| Local Claude Code / human | git name / email | leave unset (git config) |
+| Scout harvest | `scout-harvest` | default in `file_ticket` |
+| Scout triage | `scout-triage:<reviewer>` | default in `apply_verdict` |
+| Review findings | `review-coord` | default in `file_findings` |
+
+**Title rules:** outcome-first; Chinese OK; ASCII `:` (not fullwidth `：`); do **not** put
+the agent name in the title. Batch prefixes only: `coverage-gap:`, `docs:`, `review pr#N:`.
+
+**Labels (required on create):** `module:<name>`, `type:eng|research|docs`, plus origin when
+applicable (`origin:scout|review|agent|maintenance`). Optional: `group:<epic-group>`,
+`family:<name>`, `skill:<skill>`.
+
+**Do not** overload `assignee` with slot tags like `fanout-*` unless a real claim lease is
+intended — use a label (`worker:fanout`) instead. Historical `created_by` values are audit
+trail; fix forward with actor, do not rewrite history.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a bead: `bd create ...` (or `bd q "..."` for a stub), then flesh out the description and

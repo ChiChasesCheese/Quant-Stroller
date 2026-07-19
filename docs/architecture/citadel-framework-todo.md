@@ -1,5 +1,10 @@
 # Citadel 框架 —— 未来接续清单（TODO / future pickup）
 
+!!! note "2026-07-19 总计划已接管"
+    对标 Citadel/Optiver/HRT + 开源主流 + 2026 AI agent 栈的**完整差距清单、分组与建票**见
+    [HF×AI 架构差距总计划](hf-ai-gap-plan.md)(epic `qs-1yp`)。
+    本页保留为 Citadel 方法论遗留条目的短清单;新工作优先跟总计划 epic。
+
 !!! note "落地状态(与当前分支代码核对)"
     本清单写于框架初始化时,此后又落地了一批,**部分条目已过时**:完整因子风险层 `quant.risk`(`FactorModel` / `style_exposures` / `factor_neutralize` / `attribute_pnl` / `propose_transient_factor` / **约束优化器 `optimize_portfolio`**)、可部署性 `quant.experiment.capacity`、信号集成 `quant.model.ensemble`、CLI `quant factor-report` 都已在分支上。下方"带约束优化器"一项已按此订正。**仍真正未落地**的是:`reconcile → ledger` 自动化、实时执行环、Phase-3 日内 alpha、G-P 多资产矩阵解、CPCV-PBO、稳健/重采样组合、更多微结构指标。
 

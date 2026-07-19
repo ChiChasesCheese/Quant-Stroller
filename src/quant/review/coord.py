@@ -1,7 +1,8 @@
 """File review findings as beads tickets for cross-platform agent pickup.
 
 Mirrors ``quant.scout.backlog.file_ticket``: injectable ``Runner``, idempotent
-by title / external-ref. Does **not** import scout (keeps review decoupled).
+by title / external-ref. Uses ``quant.core.bd_cli`` (not scout) so review stays
+decoupled. Default runner stamps ``--actor review-coord``.
 """
 
 from __future__ import annotations
@@ -9,24 +10,38 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
+from quant.core.bd_cli import bd_executable, run_bd
 from quant.review.models import ReviewFinding
 
 Runner = Callable[[list[str]], str]
 
 _MODULE_DEFAULT = "web"
+DEFAULT_REVIEW_ACTOR = "review-coord"
 
 
 def _ticket_title(finding: ReviewFinding) -> str:
     return f"review pr#{finding.pr}: {finding.title} ({finding.finding_id})"
 
 
+def default_review_runner(args: list[str]) -> str:
+    """bd runner with stable ``review-coord`` actor (env overrides)."""
+    return run_bd(args, actor=DEFAULT_REVIEW_ACTOR)
+
+
 def file_findings(
     findings: list[ReviewFinding],
     *,
-    runner: Runner,
+    runner: Runner | None = None,
     module: str = _MODULE_DEFAULT,
 ) -> list[str]:
     """Create one bd ticket per non-nit finding; return ticket ids (existing or new)."""
+    if runner is None:
+        if bd_executable() is None:
+            raise RuntimeError(
+                "bd is not available; install beads and retry "
+                "(open work SoT is beads only — research/backlog/*.md is retired)"
+            )
+        runner = default_review_runner
     existing = json.loads(runner(["list", "--json"]) or "[]")
     by_title = {str(r.get("title", "")): str(r.get("id", "")) for r in existing}
     ids: list[str] = []

@@ -71,6 +71,7 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 | claimed/blocked 不碰 | assignee 非空或有未闭依赖的票跳过;**claim 停滞 >2 周可接管**(lease 语义,接管前 `bd show` 看审计轨迹) |
 | 干活中发现新问题 | `bd create --deps discovered-from:<当前票>`,不要塞进当前 PR |
 | 一票一 PR | 票拆得够小("one task = one context window = one PR");大票先拆子票再动手 |
+| 建票身份 | 云 session 先 `export BEADS_ACTOR=cursor-cloud`(或角色名);scout/triage/review 代码路径已注入默认 actor。标题不用写 agent 名——见 [issue-tracker § Agent identity](../agents/issue-tracker.md) |
 
 ## 监工三入口
 
