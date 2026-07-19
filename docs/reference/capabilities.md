@@ -103,6 +103,7 @@
 | `quant scout-harvest / triage-queue / triage-apply / triage-reconcile` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕;`scout-harvest --include-video` 把 catalog 新增视频也送进同一 triage 队列(逐频道先经 `record_fn` 落 raw 再推进 catalog 去重,崩溃窗口内不丢线索);`triage-reconcile` 回灌历史 `.md` fallback accept 到 bd sidecar 映射(损坏 sidecar 视同缺席并原子重写,不再永久卡死) |
 | `quant review-sync / review-inbox / review-rubric / review-merge-gate` | Cloud Review 闭环(`quant.review`):拉取 Bugbot/人类/CI → inbox + ActionPlan;新模块结构闸;`review-merge-gate`=本仓 CI 绿即可合并(Bugbot 永不挡)。见 [Cloud Review 闭环](../guides/cloud-review-loop.md) |
 | `quant warehouse-report / data-contracts` | 动态数据仓库监控(`quant.data.warehouse_report`):契约表 + 可达性 + fornax 库存×市场 + 新鲜度,从活数据源生成 `docs/deep/data-warehouse.md`;web `GET /api/reports/warehouse` |
+| `quant eodhd-health` | data warehouse 治理的 cron 半边(`quant.data.archive_health`):按契约审计归档器 `_state` 的新鲜度/完整性/覆盖漂移 + failures,`--apply-repairs` 做幂等修复(删坏 parquet+清 done key 重抓)。摄取归 orchestrator 长跑 |
 | `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:研究台中栏(`/reports/desk` — DecayReport 三字段 + 24h `decay`/`routine` 健康条 + ReportCard)/行情回测与数据健康/因子风险实验室/因子库/Scout 洞见(`load_insights` 读 `research/insights/items/` + legacy 日文件;**只读**——curated `next_action` 与已建 `ticket_id` 展示,建票只走 agent/CLI 的 triage 漏斗)/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |

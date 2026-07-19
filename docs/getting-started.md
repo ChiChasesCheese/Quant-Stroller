@@ -74,6 +74,7 @@ uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot
 uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
 uv run quant warehouse-report --inventory <fornax-inventory.json>  # 生成数据仓库状态页
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
+uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
 ```
 
 `scout-harvest → triage-queue → triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →

@@ -144,6 +144,9 @@ nav:
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
+  - 里程碑 (Milestone):
+      - 总览: milestones/index.md
+      - "2026-07-18 · Alpha-Fleet 全功率 fan-out": milestones/2026-07-18-alpha-fleet.md
   - 参考:
       - 能力速查(框架能做什么): reference/capabilities.md
       - 日内策略双引擎对照报告(自动生成): reference/intraday-strategy-report.md

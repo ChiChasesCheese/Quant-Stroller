@@ -395,6 +395,161 @@ class MacroProvider:
         }
 
 
+class SentimentProvider:
+    """US news-sentiment as PIT panels — a cross-modal tone/attention axis.
+
+    Reads the per-symbol EODHD daily aggregates archived by the t3 tier (``raw_sentiments``:
+    ``[ts, normalized in ~[-1,1], count]``) into wide ``(date x code)`` panels. A day-*T* aggregate
+    is only complete after *T* closes, so observations are made visible the **next** day and
+    forward-filled ``window`` days (tone persists, then decays to NaN) — never same-day (no
+    lookahead). Panels: ``sentiment_norm`` (polarity), ``sentiment_count`` (attention).
+
+    Build from the raw (``codes`` + ``root``) or inject wide raw panels (``sentiment``/
+    ``news_count``, indexed by observation date) for hermetic tests. Prior (see
+    ``docs/concepts/market-sentiment-factors.md``): sentiment belongs in the **cross-section**
+    (extreme + contrarian), not single-name timing — consume as a weak diversifier."""
+
+    provides = ("sentiment",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        sentiment: pd.DataFrame | None = None,
+        news_count: pd.DataFrame | None = None,
+        codes: list[str] | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        window: int = 5,
+        root: str | None = None,
+    ) -> None:
+        self.market = market
+        self._sentiment = sentiment
+        self._news_count = news_count
+        self._codes = codes
+        self._dates = dates
+        self.window = window
+        self.root = root
+
+    def _raw_wide(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        if self._sentiment is not None:
+            count = self._news_count if self._news_count is not None else pd.DataFrame()
+            return self._sentiment, count
+        if not self._codes:
+            raise ValueError(
+                "SentimentProvider needs an injected `sentiment` panel or `codes` (+ root) "
+                "to read raw_sentiments from the archive."
+            )
+        from quant.data.raw import raw_sentiments
+
+        norm: dict[str, pd.Series] = {}
+        cnt: dict[str, pd.Series] = {}
+        for code in self._codes:
+            df = raw_sentiments(code, root=self.root)
+            if df.empty:
+                continue
+            indexed = df.set_index("ts")
+            norm[code] = indexed["normalized"]
+            cnt[code] = indexed["count"].astype("float64")
+        return pd.DataFrame(norm).sort_index(), pd.DataFrame(cnt).sort_index()
+
+    def _pit(self, wide: pd.DataFrame, grid: pd.DatetimeIndex) -> pd.DataFrame:
+        """Make each observation visible the next day, then ffill ``window`` days onto ``grid``."""
+        if wide.empty:
+            return pd.DataFrame(index=grid)
+        visible = wide.copy()
+        visible.index = visible.index + pd.Timedelta(days=1)  # known after close → next day
+        union = visible.index.union(grid)
+        return visible.reindex(union).sort_index().ffill(limit=self.window).reindex(grid)
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        norm, cnt = self._raw_wide()
+        if norm.empty:
+            return {"sentiment_norm": pd.DataFrame(), "sentiment_count": pd.DataFrame()}
+        grid = (
+            pd.DatetimeIndex(self._dates)
+            if self._dates is not None
+            else pd.date_range(norm.index.min(), norm.index.max(), freq="B", tz="UTC")
+        )
+        return {"sentiment_norm": self._pit(norm, grid), "sentiment_count": self._pit(cnt, grid)}
+
+
+class DividendProvider:
+    """US cash dividends as a PIT panel — a shareholder-yield axis.
+
+    Emits ``div_ttm`` = trailing-12-month cash dividend per share, from ``raw_dividends``
+    (``[ts(ex-date), value]``). Computed on a daily calendar (so the 365-day window is exact
+    and rolls off lapsed payers) and made visible the day after each ex-date, then sampled onto
+    the trading grid. **Raw, not a ratio**: dividend *yield* is intentionally not provided — a
+    cross-modal formula forms ``div_ttm / close`` by combining this with the ``ohlcv`` close
+    panel, mirroring ``FundamentalProvider``'s raw-financials contract. ``dividends`` (long
+    ``[code, ts, value]``) is injectable for hermetic tests."""
+
+    provides = ("dividend",)
+
+    def __init__(
+        self,
+        market: str,
+        *,
+        dividends: pd.DataFrame | None = None,
+        codes: list[str] | None = None,
+        dates: pd.DatetimeIndex | None = None,
+        root: str | None = None,
+    ) -> None:
+        self.market = market
+        self._dividends = dividends
+        self._codes = codes
+        self._dates = dates
+        self.root = root
+
+    def _per_code(self) -> dict[str, pd.Series]:
+        """{code: Series[value] indexed by ex-date} from injection or the raw archive."""
+        if self._dividends is not None:
+            out: dict[str, pd.Series] = {}
+            for code, grp in self._dividends.groupby("code"):
+                s = pd.Series(
+                    pd.to_numeric(grp["value"], errors="coerce").to_numpy(),
+                    index=pd.DatetimeIndex(grp["ts"]),
+                ).sort_index()
+                out[str(code)] = s
+            return out
+        if not self._codes:
+            raise ValueError(
+                "DividendProvider needs injected `dividends` or `codes` (+ root) to read "
+                "raw_dividends from the archive."
+            )
+        from quant.data.raw import raw_dividends
+
+        per: dict[str, pd.Series] = {}
+        for code in self._codes:
+            df = raw_dividends(code, root=self.root)
+            if df.empty:
+                continue
+            per[code] = df.set_index("ts")["value"]
+        return per
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        per = self._per_code()
+        if not per:
+            return {"div_ttm": pd.DataFrame()}
+        # collapse same-day payments; a dividend is visible the day after its ex-date
+        visible = {code: s.groupby(s.index).sum() for code, s in per.items()}
+        for code in visible:
+            visible[code].index = visible[code].index + pd.Timedelta(days=1)
+        lo = min(p.index.min() for p in visible.values())
+        hi = max(p.index.max() for p in visible.values())
+        if self._dates is not None:
+            hi = max(hi, pd.DatetimeIndex(self._dates).max())  # extend so TTM rolls off past divs
+        cal = pd.date_range(lo, hi, freq="D", tz="UTC")  # daily → exact 365-day window + roll-off
+        cols = {c: p.reindex(cal, fill_value=0.0).rolling("365D").sum() for c, p in visible.items()}
+        wide = pd.DataFrame(cols).sort_index()
+        grid = (
+            pd.DatetimeIndex(self._dates)
+            if self._dates is not None
+            else pd.date_range(lo, hi, freq="B", tz="UTC")
+        )
+        return {"div_ttm": wide.reindex(wide.index.union(grid)).sort_index().ffill().reindex(grid)}
+
+
 def resolve_bundle(
     requirements: tuple[str, ...], market: str, providers: list[DataProvider], **kwargs: object
 ) -> dict[str, pd.DataFrame]:
