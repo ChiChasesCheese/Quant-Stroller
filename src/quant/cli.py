@@ -1038,7 +1038,7 @@ def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) 
 @click.option(
     "--root",
     required=True,
-    help="data-lake root (parent of raw/eodhd/ and _state/, e.g. ~/workspace/zc/data_lake)",
+    help="data-lake root (the EODHD archive root, e.g. ~/workspace/zc/data_lake)",
 )
 @click.option("--source", default="eodhd", show_default=True, help="contract source to audit")
 @click.option(
