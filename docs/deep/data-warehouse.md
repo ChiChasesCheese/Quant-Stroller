@@ -2,8 +2,8 @@
 
 > 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。重跑即刷新。
 
-- 生成时间(UTC):`2026-07-19T04:56:34+00:00` · as-of `2026-07-19`
-- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T04:56:30+00:00`)
+- 生成时间(UTC):`2026-07-19T06:10:36+00:00` · as-of `2026-07-19`
+- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T06:09:07+00:00`)
 
 契约 **40** · 已落盘 **31** · 仅声明 **9** | 新鲜 **26** · 陈旧 **2** · 未知 **0** | 抓取失败 **0**
 
@@ -167,6 +167,16 @@
 | --- | --- | --- | --- |
 | cn.akshare.increment | 12 | 5 | — |
 | crypto.prices | 20 | 14 | — |
+
+## 5. 交叉验证(Cross-validation)
+
+同域独立源对账(收益率/复权感知):canonical 与独立 corroborator 不一致 = 有一方 vendor 复权错(MO spinoff / WMT 拆股类)。多数不一致 → canonical 可疑。
+
+### macro — canonical `eodhd` vs fred
+4 pairs · 1 flagged
+| symbol | vs | corr | maxΔret | n_div | first divergent |
+| --- | --- | --- | --- | --- | --- |
+| US10Y | fred | 0.99977 | 0.4577 | 171 | 2007-11-26, 2007-12-11, 2007-12-12 |
 
 ---
 
