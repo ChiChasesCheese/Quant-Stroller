@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 跨源对账引擎(系统化交叉验证 layer)([#PR](https://github.com/ChiChasesCheese/Quant-Stroller/pull/0))
+
+把一次性 US-EOD 对账做成域无关引擎(epic qs-m74)。
+
+**新增**
+
+- **`quant.data.reconcile`**(`reconcile_domain` + `SourceRef`/`DomainReconcileReport`):给定域的
+  canonical + N 独立 corroborator + universe,复用 `cross_source_reconcile` 两两对账并聚合;≥2
+  corroborator 时按**多数决归因**(canonical 与多数不一致→canonical 可疑;只与一个不一致→那个源可疑)。
+  fetch 可注入 → hermetic 测试。收编 `research/xsource_us_eod_reconcile.py`(EODHD↔Yahoo,MO spinoff
+  污染仍被 flag)。设计见 `docs/superpowers/specs/2026-07-19-cross-source-reconciliation-design.md`。
 ## 2026-07-19 · 跨源交叉验证:US EOD EODHD↔Yahoo 对账
 
 同域多源交叉验证(最佳实践):复用 `quant.data.health.cross_source_reconcile`(收益率对齐,复权差异
