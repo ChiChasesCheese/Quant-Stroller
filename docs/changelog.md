@@ -14,6 +14,33 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · Release v0.3.0 — 数据仓库 + 交叉验证层
+
+本周收尾:169 commits / 143 PRs(#201→#358)/ 102 张票关闭。周度总结见
+[v0.3 周度总结](milestones/2026-07-19-v0.3-week-review.md)——含框架/数据/策略三线复盘、
+与顶级基金框架的差距分析、下周方向、以及面试材料大纲。
+
+**新增**
+
+- 版本升到 **0.3.0**。本版主线 = **数据平台化 + 跨源交叉验证**:
+  EODHD 全档位归档(65 交易所)、40 个数据契约、可达性 31/40、
+  四域对账(us_eod / macro / fundamentals / funding)、两条完整性硬保障。
+- 周度总结页 `docs/milestones/2026-07-19-v0.3-week-review.md`。
+
+**修复**
+
+- `xsource_us_eod_reconcile.py` 此前把域报告硬编码写到 `/tmp`,没有 `--out`,
+  导致**最大的对账域一直没进监控页**;现在与 macro/fundamentals/funding 三个同侪一致。
+- 注册日内 raw reader(`expiry_day_intraday_e2e.py`)——main 上这条 layer 闸此前是红的。
+
+**本版关键发现**
+
+- 交叉验证第一天抓到的是**我们自己**的解析 bug(EDGAR segments 分部行冒充总营收,
+  NVDA 4.265B vs 真实 57.0B);修复后 6/6 flagged → 0/6。
+- **NVDA 被 Yahoo 和 FMP 同时否定 → EODHD 在该标的上可疑**(qs-thq 待查)。
+- **funding 不是数据质量域**——跨场资金费差是交易信号不是厂商错误,已排除出质量节。
+- 策略侧 **ACCEPT = 0**,8 个 pod 全 REJECT;最近的一次是 smallcap SUE-PEAD,DSR 0.848 vs 阈值 0.95。
+
 ## 2026-07-19 · fundamentals 交叉验证 (EDGAR vs FMP) 抓出我们自己的解析 bug
 
 **发现:EDGAR bulk 解析把分部明细当成了总收入。** 用独立的 FMP 对账 EDGAR FSDS,
