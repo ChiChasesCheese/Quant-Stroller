@@ -191,6 +191,26 @@ Related（`bd dep relate`，不阻塞 ready）：`qs-av1` `qs-lop` `qs-2al` `qs-
 4. 卫生：开放孤儿补 label；`qs-9i7` 子票标题半角化；`qs-r8d`/`qs-vfx` defer 出 ready。  
 5. **不**要求本 PR 实现 G1–G5 功能代码——只建可执行票 + 规范。
 
+
+## 9. Wave-2 补票(2026-07-19 第二轮深挖)
+
+第二轮对照 `execution`/`scheduler`/`papertrack`/`promote`/`qlib_lab`/`freqtrade-full-comparison` 落地零件未接线处。子票挂 `qs-1yp`。
+
+| ID | Group | 标题 | P |
+|---|---|---|---|
+| `qs-1yp.14` | live-honesty | daily Prefect 切 LiveEngine 权重对账 | 1 |
+| `qs-1yp.15` | live-honesty | Wallets 接入 run_track/LiveEngine | 1 |
+| `qs-1yp.16` | live-honesty | ProtectionManager 接入生产调度 | 1 |
+| `qs-1yp.17` | live-honesty | CCXTBroker 精度/最小名义 | 1 |
+| `qs-1yp.18` | live-honesty | promote 支持 book_e2e | 1 |
+| `qs-1yp.19` | research-seams | CostModel Protocol 缝 | 2 |
+| `qs-1yp.20` | live-honesty | AC 轨迹接 LiveEngine 分批 | 2 |
+| `qs-1yp.21` | ai-evolution | Web 投影 triage/jungle/promote | 2 |
+| `qs-1yp.22` | ai-evolution | qlib_lab P3 无人值守环 | 1 |
+| `qs-1yp.23` | live-honesty | promote/experiment 判决接 notify | 2 |
+
+**卫生**:`qs-9zt` 软阻塞已失效(PR #187 未合关闭、`qs-n02` 已关)→ 重开为 P1,范围裁剪为 IC/IH + book_e2e + 双闸 promote。
+
 ## 8. 实施顺序（给后续 agent）
 
 ```
