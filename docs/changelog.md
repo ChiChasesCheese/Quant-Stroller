@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · Gârleanu-Pedersen 多资产矩阵解(Riccati A_xx)
+
+**新增**
+
+- `quant.portfolio.dynamic_trading` 补齐**多资产矩阵** GP 解(票 `qs-tnc`,标量版已交付):
+  `gp_trade_matrix`(DARE 稳定解 `A_xx` → 交易速率矩阵 `M = Λ⁻¹A_xx`,scipy
+  `solve_discrete_are`,零新依赖)、`gp_aim_matrix`(未来 Markowitz 组合的几何矩阵和,
+  慢衰减方向加权,带谱半径发散守卫)、`gp_position_path_matrix`(`x_t = (I−M)x_{t−1} +
+  M·aim_t`);经 `quant.portfolio` 顶层导出。
+- 验收锚(`tests/portfolio/test_gp_matrix.py`,9 个 hermetic 测试):标量退化 ≤1e-9;
+  NBER w15205 Prop.2 式(13)-(15) 闭式矩阵复现 ≤1e-9(论文未刊印 15 商品 Σ,数值算例
+  不可转录,以闭式复现 + Bellman 最优性扰动检验替代);Riccati 有效性(对称 PSD、残差
+  ≤1e-8、`ρ(I−M)<1`);无摩擦/无穷成本极限。
+- 约定注记:矩阵 aim 取论文/Bellman 精确形(含 `(1−ρ)` 衰减因子),标量退化映射为
+  `gp_aim_scale((1−ρ)φ, …)`,ρ=0 时与已交付标量版逐点一致——差异已写进模块 docstring。
+
+(#371)
+
 ## 2026-07-19 · 跨 config CPCV-PBO(组合式 purged CV → PBO)
 
 **新增**(PR [#370](https://github.com/ChiChasesCheese/Quant-Stroller/pull/370),票 `qs-2al`)
