@@ -1,0 +1,34 @@
+# Whole-exchange last-day EOD snapshots — cheap daily freshness across all markets (bulk tier).
+id: eodhd.bulk_eod
+source: eodhd
+stage: raw
+path: bulk/{exchange}/{date}.json
+grain: exchange x date (all tickers)
+schema:
+  code: object
+  exchange_short_name: object
+  date: object
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: rolling
+  end: rolling
+cadence: daily
+freshness_sla_days: 3
+adjustment: adjusted_close carries splits/divs
+timezone: naive
+pit: false
+legality:
+  min_rows: 100
+provenance: >-
+  EODHD /eod-bulk-last-day/{exchange} (one request returns the whole exchange for the latest
+  trading day, ~50k rows for US). scripts/eodhd_archive.py `bulk` tier, one pull per exchange per
+  calendar day (done key bulk/<EX>/<YYYY-MM-DD>). Far cheaper than per-ticker eod for daily top-up.
+owner: us-data
+notes: >-
+  freshness/top-up axis, NOT history — a snapshot per day. Full per-ticker history is eodhd_global_eod
+  (eodx). Merging bulk snapshots into per-ticker series is a downstream option, not done here.
