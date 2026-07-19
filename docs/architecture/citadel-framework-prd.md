@@ -1,4 +1,4 @@
-# PRD — A Citadel-style quant trading framework
+# 8 · 框架蓝图 PRD(Citadel 式)
 
 !!! note "落地状态(与当前分支代码核对)"
     **已落地(全部核心 epic + 扩展):** 中央风控/资金分配 `quant.portfolio.allocation`(`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`)、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、实盘对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.execution.optimal_execution` + `quant.portfolio.dynamic_trading`。

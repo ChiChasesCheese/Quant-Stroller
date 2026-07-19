@@ -37,28 +37,28 @@ nav:
   - 快速开始: getting-started.md
   - 更新日志 (Changelog): changelog.md
   - 给工程师:
-      - 总览: engineer/index.md
-      - 设计哲学与 seam 地图: architecture/index.md
-      - 当前架构与数据流: architecture/data-flow.md
-      - 四大扩展点逐个剖析: architecture/seams.md
-      - 模块依赖图(drill-down 索引): architecture/module-graph.md
-      - Pod book(中央风控+资金分配): architecture/citadel-pod-book.md
-      - 研究纪律+资金分配(API/类定义): architecture/citadel-research-and-sizing.md
-      - 框架蓝图 PRD: architecture/citadel-framework-prd.md
-      - TODO 接续清单: architecture/citadel-framework-todo.md
-      - HF×AI 架构差距总计划(2026-07): architecture/hf-ai-gap-plan.md
-      - Citadel 风险层(F1–F5)接缝: architecture/risk-layer.md
-      - 和主流框架的差异: architecture/vs-mainstream.md
-      - 借鉴 freqtrade 的回测设计: architecture/borrowing-from-freqtrade.md
-      - freqtrade 全架构对照(逐子系统): architecture/freqtrade-full-comparison.md
-      - 优化/高级架构: architecture/advanced.md
-      - Web 研究台 B/C 选型标杆: engineer/web-console-benchmarks.md
+      - "0 · 入职总览(propshop)": engineer/index.md
+      - "1 · 设计哲学与 seam 地图": architecture/index.md
+      - "2 · 数据面与流": architecture/data-flow.md
+      - "3 · 扩展缝(ABC)逐个剖析": architecture/seams.md
+      - "4 · 模块依赖图": architecture/module-graph.md
+      - "5 · 风险层 F1–F5": architecture/risk-layer.md
+      - "6 · Pod book": architecture/citadel-pod-book.md
+      - "7 · 研究纪律 + 资金分配": architecture/citadel-research-and-sizing.md
+      - "8 · 框架蓝图 PRD": architecture/citadel-framework-prd.md
+      - "8b · HF×AI 架构差距总计划": architecture/hf-ai-gap-plan.md
+      - "9 · 与主流框架差异": architecture/vs-mainstream.md
+      - "10 · 借鉴 freqtrade": architecture/borrowing-from-freqtrade.md
+      - "11 · freqtrade 全架构对照": architecture/freqtrade-full-comparison.md
+      - "12 · 优化 / 高级架构": architecture/advanced.md
+      - "13 · Web 研究台选型标杆": engineer/web-console-benchmarks.md
       - 架构决策记录 (ADR):
           - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
           - "0002 · 数据段叫 raw/bars/panel 不叫 lake/L0-L2": adr/0002-data-stages-raw-bars-panel-not-lake-layers.md
           - "0003 · 数据平台化:DuckDB+dbt+封印快照,一次性编排": adr/0003-embedded-data-platform-duckdb-dbt-sealed-snapshots.md
           - "0004 · 实验 ledger 保持事件日志不迁 RDBMS,scoreboard 是派生投影": adr/0004-experiment-ledger-event-log-not-rdbms.md
           - "0005 · scout 想法漏斗:raw idea 事件日志 + agent 复审 triage": adr/0005-scout-idea-funnel-event-log-agent-triage.md
+          - "0006 · EODHD raw archive 契约": adr/0006-eodhd-raw-archive-contract.md
   - 给量化研究:
       - 总览: quant/index.md
       - 研究总账(试过什么·结论): research-log.md

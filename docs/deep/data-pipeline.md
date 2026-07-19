@@ -29,8 +29,8 @@ market → vendor 后端 (raw 分区 + adapter)
 
 **加一个新 vendor / 数据轴**(期货、期权、北向……)三步:
 
-1. **归档进 raw**:archiver 把 vendor 原样字节写到 `<root>/raw/<vendor>/…`(参照 `scripts/eodhd_archive.py`)。L0 契约=不改名/不处理时区/不复权。
-2. **写 adapter**(L0→bars 归一化):实现 `DataSource.fetch_bars` 或一个 `*_bars(...)` reader,把该 vendor 的 raw 派生成规范 `[ts,ohlcv]`。这是四大 ABC 里 `DataSource` 的职责——每 vendor 各自的复权/清洗逻辑住这。
+1. **归档进 raw**:archiver 把 vendor 原样字节写到 `<root>/raw/<vendor>/…`(参照 `scripts/eodhd_archive.py`)。**raw 契约**=不改名/不处理时区/不复权。
+2. **写 adapter**(raw→bars 归一化):实现 `DataSource.fetch_bars` 或一个 `*_bars(...)` reader,把该 vendor 的 raw 派生成规范 `[ts,ohlcv]`。这是四大 ABC 里 `DataSource` 的职责——每 vendor 各自的复权/清洗逻辑住这。
 3. **接进分派**:
    - 单标的 bars → 在 `config/markets/<m>.yaml` 声明 `data.source: <name>`,并在 `data/ingest.py::_SOURCE_BUILDERS` 加一个 `<name> → 工厂`。换某市场的源 = 改 yaml 一行(开闭原则)。
    - 横截面 panel → 在 `data/panel.py::ohlcv_panels` 的 market 分派里加该 market 的组装(PIT 掩码等)。

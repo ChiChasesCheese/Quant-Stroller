@@ -1,4 +1,4 @@
-# Web 研究台 B/C 选型标杆(开源可拿 · 闭源可学)
+# 13 · Web 研究台选型标杆
 
 子项目 A(React 外壳 + FastAPI + 因子实验室页,见 [设计哲学与 seam 地图](../architecture/index.md)
 与 spec `docs/superpowers/specs/2026-07-07-quant-web-frontend-A-foundation-design.md`)已合 main。
