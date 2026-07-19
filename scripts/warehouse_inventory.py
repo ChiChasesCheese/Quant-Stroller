@@ -1,0 +1,119 @@
+"""Multi-root warehouse inventory scanner — the feeder for `quant warehouse-report`.
+
+The data warehouse spans several physical roots, not just the EODHD lake: CN jqdata lives in
+``~/dataset/cn_stock``, cross-asset (global equity / futures / options / commodities / crypto /
+fx) in ``~/dataset``, EDGAR / FINRA / CFTC under ``~/workspace/zc/data_lake/raw``. A reachability
+report that scans only ``raw/eodhd`` marks every CN/cross-asset contract as un-materialized even
+though the data is on disk (just under a different root) — which is exactly the "all ❌" bug.
+
+This scanner resolves EACH data contract to its actual on-disk location (by ``source`` → root)
+and scans it, emitting the rich ``{axes: {<contract-id>: {files, mb, last_fetched}}}`` inventory
+that ``warehouse_report`` id-matches exactly. Standalone (stdlib + PyYAML) so it runs on fornax
+against the real roots.
+
+Run on fornax::
+
+    python scripts/warehouse_inventory.py --contracts config/data_contracts \
+        --out ~/workspace/zc/wh_inventory.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+# source → filesystem root the contract's `path` is relative to. None = not a file-backed
+# source on fornax (e.g. openbb facade / live API) → left un-materialized honestly.
+SOURCE_ROOTS: dict[str, str] = {
+    "eodhd": "~/workspace/zc/data_lake/raw/eodhd",
+    "jqdata": "~/dataset/cn_stock",
+    "akshare": "~/dataset/cn_stock",
+    "crossasset": "~/dataset",
+    "edgar": "~/workspace/zc/data_lake",
+    "finra": "~/workspace/zc/data_lake",
+    "cftc_socrata": "~/workspace/zc/data_lake",
+}
+
+
+def _scan_subpath(path_template: str) -> str:
+    """The directory prefix of a contract `path`, up to the first ``{template}`` segment.
+
+    ``financials/{statement}.parquet`` → ``financials``;
+    ``daily/price/{code}.parquet`` → ``daily/price``;
+    ``crypto_data/adjusted_close.npz`` → ``crypto_data`` (single file → its parent dir);
+    ``raw/edgar/fsds/{yyyy}q{q}.zip`` → ``raw/edgar/fsds``; ``eod/{ex}/{code}.parquet`` → ``eod``.
+    """
+    keep: list[str] = []
+    for seg in path_template.strip("/").split("/"):
+        if "{" in seg:  # a templated dir/filename segment → its parent is the scan dir
+            break
+        keep.append(seg)
+    if keep and "." in keep[-1]:  # a concrete filename (no template) → scan its parent
+        keep = keep[:-1]
+    return "/".join(keep)
+
+
+def _scan_axis(root: Path, subpath: str) -> dict[str, Any] | None:
+    target = root / subpath if subpath else root
+    if not target.is_dir():
+        return None
+    files = [f for f in target.rglob("*") if f.is_file()]
+    if not files:
+        return None
+    mtimes = [f.stat().st_mtime for f in files]
+    last = datetime.fromtimestamp(max(mtimes), tz=UTC).date().isoformat()
+    return {
+        "files": len(files),
+        "mb": round(sum(f.stat().st_size for f in files) / 1e6, 1),
+        "last_fetched": last,
+    }
+
+
+def build_inventory(contracts_dir: Path) -> dict[str, Any]:
+    axes: dict[str, Any] = {}
+    for yml in sorted(contracts_dir.glob("*.yaml")):
+        if yml.name.startswith("_"):
+            continue
+        try:
+            c = yaml.safe_load(yml.read_text())
+        except Exception:
+            continue
+        cid, source, path = c.get("id"), c.get("source"), c.get("path")
+        if not (cid and source and path):
+            continue
+        root_spec = SOURCE_ROOTS.get(str(source))
+        if root_spec is None:
+            continue  # live/facade source, not file-backed → honestly un-materialized
+        axis = _scan_axis(Path(root_spec).expanduser(), _scan_subpath(str(path)))
+        if axis is not None:
+            axes[str(cid)] = axis
+    host = os.uname().nodename if hasattr(os, "uname") else None
+    return {
+        "as_of": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+        "host": host,
+        "axes": axes,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--contracts", type=Path, default=Path("config/data_contracts"))
+    ap.add_argument("--out", type=Path, default=None, help="write JSON here (else stdout)")
+    args = ap.parse_args()
+    inv = build_inventory(args.contracts)
+    text = json.dumps(inv, ensure_ascii=False, indent=1)
+    if args.out:
+        args.out.write_text(text)
+        print(f"wrote {args.out} — {len(inv['axes'])} materialized axes")
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()

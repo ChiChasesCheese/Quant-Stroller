@@ -2,10 +2,10 @@
 
 > 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。重跑即刷新。
 
-- 生成时间(UTC):`2026-07-19T02:44:17+00:00` · as-of `2026-07-19`
-- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T02:43:57+00:00`)
+- 生成时间(UTC):`2026-07-19T04:27:40+00:00` · as-of `2026-07-19`
+- 库存快照:**可用**(host `fornax`,as-of `2026-07-19T04:27:07+00:00`)
 
-契约 **34** · 已落盘 **4** · 仅声明 **30** | 新鲜 **0** · 陈旧 **0** · 未知 **4** | 抓取失败 **0**
+契约 **40** · 已落盘 **28** · 仅声明 **12** | 新鲜 **25** · 陈旧 **2** · 未知 **0** | 抓取失败 **0**
 
 ## 1. 数据契约(Data Contracts)
 
@@ -28,6 +28,9 @@
 | cn.valuation | CN (A股) | jqdata | raw | code x date | 2005-01-04 → rolling | daily | yes | 45 | 11 | cn-data |
 | crypto.funding | Crypto | binance_vision | raw | symbol x funding_time | 2020-01-01 → rolling | event | yes | 45 | 5 | xa-data |
 | crypto.prices | Crypto | crossasset | raw | coin x date | 2019-01-01 → rolling | daily | yes | 14 | 2 | xa-data |
+| eodhd.bulk_eod | eodhd | eodhd | raw | exchange x date (all tickers) | rolling → rolling | daily | no | 3 | 9 | us-data |
+| eodhd.exchanges | eodhd | eodhd | raw | exchange | rolling → rolling | monthly | no | 45 | 4 | us-data |
+| eodhd.global_eod | eodhd | eodhd | raw | exchange x code x date | rolling → rolling | daily | no | 4 | 7 | us-data |
 | fx.rates | FX | crossasset | raw | pair x date | 2001-01-01 → rolling | daily | yes | 30 | 2 | xa-data |
 | global.equity | Global | crossasset | raw | ticker x date (per country) | 2004-01-01 → rolling | daily | yes | 30 | 2 | xa-data |
 | macro.vintage | Macro | alfred | raw | series_id x date x vintage | 1948-01-01 → rolling | daily | yes | — | 2 | macro-data |
@@ -37,8 +40,11 @@
 | us.dividends | US | eodhd | raw | code x ex_date | 1999-01-01 → rolling | event | yes | 30 | 2 | us-data |
 | us.edgar_fundamentals | US | edgar | raw | cik x tag x period_end x filed | 2010-01-01 → rolling | event | yes | 240 | 9 | us-data |
 | us.eod | US | eodhd | raw | code x date | 1999-11-18 → rolling | daily | yes | 14 | 7 | us-data |
+| us.fund_nav | US | eodhd | raw | code x date | rolling → rolling | daily | no | 4 | 7 | us-data |
 | us.insider_form4 | US | sec | raw | accession x reporting owner x transaction row | 2006-01-01 → rolling | event | yes | 150 | 12 | us-data |
 | us.intraday | US | eodhd | raw | code x datetime | rolling ~120d → rolling | minute | yes | 14 | 7 | us-data |
+| us.news | US | eodhd | raw | code x article | 2015-01-01 → rolling | event | yes | 14 | 7 | us-data |
+| us.news_sentiment | US | eodhd | raw | code x date | 2015-01-01 → rolling | event | yes | 35 | 3 | us-data |
 | us.short_interest | US | finra | raw | symbol x settlement_date | 2017-12-29 → rolling | event | yes | 30 | 11 | us-data |
 | us.short_volume | US | finra | raw | symbol x date | 2018-09-04 → rolling | daily | yes | 5 | 6 | us-data |
 | us.symbol_lists | US | eodhd | raw | exchange x code | 2004-01-01 → rolling | static | no | 90 | 3 | us-data |
@@ -53,53 +59,60 @@
 | id | materialized | match_key | files | MB | min_date | max_date |
 | --- | --- | --- | --- | --- | --- | --- |
 | cftc.cot | ❌ | — | — | — | — | — |
-| cn.akshare.increment | ❌ | — | — | — | — | — |
-| cn.billboard | ❌ | — | — | — | — | — |
-| cn.call_auction | ❌ | — | — | — | — | — |
-| cn.concepts | ❌ | — | — | — | — | — |
-| cn.finance_extra | ❌ | — | — | — | — | — |
-| cn.financials | ❌ | — | — | — | — | — |
-| cn.fund_nav | ❌ | — | — | — | — | — |
-| cn.index_components | ❌ | — | — | — | — | — |
-| cn.index_daily | ❌ | — | — | — | — | — |
-| cn.industry_pit | ❌ | — | — | — | — | — |
-| cn.mtss | ❌ | — | — | — | — | — |
+| cn.akshare.increment | ✅ | cn.akshare.increment | 6418 | 3674.9 | — | — |
+| cn.billboard | ✅ | cn.billboard | 22 | 112.0 | — | — |
+| cn.call_auction | ✅ | cn.call_auction | 11 | 529.8 | — | — |
+| cn.concepts | ✅ | cn.concepts | 2 | 0.1 | — | — |
+| cn.finance_extra | ✅ | cn.finance_extra | 5 | 164.0 | — | — |
+| cn.financials | ✅ | cn.financials | 4 | 242.5 | — | — |
+| cn.fund_nav | ✅ | cn.fund_nav | 22 | 19.1 | — | — |
+| cn.index_components | ✅ | cn.index_components | 4 | 0.2 | — | — |
+| cn.index_daily | ✅ | cn.index_daily | 729 | 135.6 | — | — |
+| cn.industry_pit | ✅ | cn.industry_pit | 1 | 5.8 | — | — |
+| cn.mtss | ✅ | cn.mtss | 17 | 234.1 | — | — |
 | cn.northbound_hold | ❌ | — | — | — | — | — |
-| cn.price | ❌ | — | — | — | — | — |
-| cn.valuation | ❌ | — | — | — | — | — |
+| cn.price | ✅ | cn.price | 5511 | 971.4 | — | — |
+| cn.valuation | ✅ | cn.valuation | 22 | 1208.5 | — | — |
 | crypto.funding | ❌ | — | — | — | — | — |
-| crypto.prices | ❌ | — | — | — | — | — |
-| fx.rates | ❌ | — | — | — | — | — |
-| global.equity | ❌ | — | — | — | — | — |
+| crypto.prices | ✅ | crypto.prices | 10 | 63.1 | — | — |
+| eodhd.bulk_eod | ❌ | — | — | — | — | — |
+| eodhd.exchanges | ✅ | eodhd.exchanges | 71 | 29.7 | — | — |
+| eodhd.global_eod | ✅ | eodhd.global_eod | 91842 | 5878.7 | — | — |
+| fx.rates | ✅ | fx.rates | 9 | 290.3 | — | — |
+| global.equity | ✅ | global.equity | 2916 | 2342.0 | — | — |
 | macro.vintage | ❌ | — | — | — | — | — |
 | openbb.equity_hist | ❌ | — | — | — | — | — |
 | openbb.facade | ❌ | — | — | — | — | — |
 | openbb.macro_fred | ❌ | — | — | — | — | — |
-| us.dividends | ✅ | div | 15410 | 138.4 | — | — |
-| us.edgar_fundamentals | ❌ | — | — | — | — | — |
-| us.eod | ✅ | eod | 66367 | 3938.2 | — | — |
+| us.dividends | ✅ | us.dividends | 21110 | 188.0 | — | — |
+| us.edgar_fundamentals | ✅ | us.edgar_fundamentals | 65 | 5576.2 | — | — |
+| us.eod | ✅ | us.eod | 91842 | 5878.7 | — | — |
+| us.fund_nav | ✅ | us.fund_nav | 87142 | 5171.2 | — | — |
 | us.insider_form4 | ❌ | — | — | — | — | — |
-| us.intraday | ✅ | intraday | 1633 | 1642.2 | — | — |
+| us.intraday | ✅ | us.intraday | 1633 | 1642.2 | — | — |
+| us.news | ❌ | — | — | — | — | — |
+| us.news_sentiment | ✅ | us.news_sentiment | 501 | 28.0 | — | — |
 | us.short_interest | ❌ | — | — | — | — | — |
 | us.short_volume | ❌ | — | — | — | — | — |
-| us.symbol_lists | ✅ | symbol_lists | 71 | 29.7 | — | — |
-| xa.cn_futures | ❌ | — | — | — | — | — |
-| xa.cn_options | ❌ | — | — | — | — | — |
-| xa.commodities | ❌ | — | — | — | — | — |
+| us.symbol_lists | ✅ | us.symbol_lists | 71 | 29.7 | — | — |
+| xa.cn_futures | ✅ | xa.cn_futures | 190 | 36.9 | — | — |
+| xa.cn_options | ✅ | xa.cn_options | 12 | 769.9 | — | — |
+| xa.commodities | ✅ | xa.commodities | 25 | 0.5 | — | — |
 
 ## 3. 归档库存 x 市场(Inventory x Market)
 
 | market | #contracts | #materialized | files | MB | min_date | max_date |
 | --- | --- | --- | --- | --- | --- | --- |
-| CN (A股) | 14 | 0 | 0 | 0.0 | — | — |
-| Crypto | 2 | 0 | 0 | 0.0 | — | — |
-| FX | 1 | 0 | 0 | 0.0 | — | — |
-| Global | 1 | 0 | 0 | 0.0 | — | — |
+| CN (A股) | 14 | 13 | 12768 | 7298.0 | — | — |
+| Crypto | 2 | 1 | 10 | 63.1 | — | — |
+| FX | 1 | 1 | 9 | 290.3 | — | — |
+| Global | 1 | 1 | 2916 | 2342.0 | — | — |
 | Macro | 1 | 0 | 0 | 0.0 | — | — |
 | OpenBB | 3 | 0 | 0 | 0.0 | — | — |
-| US | 8 | 4 | 83481 | 5748.5 | — | — |
+| US | 11 | 7 | 202364 | 18514.0 | — | — |
 | US (CFTC) | 1 | 0 | 0 | 0.0 | — | — |
-| XA (跨资产) | 3 | 0 | 0 | 0.0 | — | — |
+| XA (跨资产) | 3 | 3 | 227 | 807.3 | — | — |
+| eodhd | 3 | 2 | 91913 | 5908.4 | — | — |
 
 ## 4. 数据监控(Monitoring / Freshness)
 
@@ -108,39 +121,52 @@
 | id | freshness | lag(d) | max_date |
 | --- | --- | --- | --- |
 | cftc.cot | ⚪ declared-only | — | — |
-| cn.akshare.increment | ⚪ declared-only | — | — |
-| cn.billboard | ⚪ declared-only | — | — |
-| cn.call_auction | ⚪ declared-only | — | — |
-| cn.concepts | ⚪ declared-only | — | — |
-| cn.finance_extra | ⚪ declared-only | — | — |
-| cn.financials | ⚪ declared-only | — | — |
-| cn.fund_nav | ⚪ declared-only | — | — |
-| cn.index_components | ⚪ declared-only | — | — |
-| cn.index_daily | ⚪ declared-only | — | — |
-| cn.industry_pit | ⚪ declared-only | — | — |
-| cn.mtss | ⚪ declared-only | — | — |
+| cn.akshare.increment | 🔴 stale | 12 | — |
+| cn.billboard | 🟢 fresh | 13 | — |
+| cn.call_auction | 🟢 fresh | 12 | — |
+| cn.concepts | 🔵 frozen | — | — |
+| cn.finance_extra | 🟢 fresh | 13 | — |
+| cn.financials | 🟢 fresh | 21 | — |
+| cn.fund_nav | 🟢 fresh | 13 | — |
+| cn.index_components | 🟢 fresh | 21 | — |
+| cn.index_daily | 🟢 fresh | 13 | — |
+| cn.industry_pit | 🟢 fresh | 13 | — |
+| cn.mtss | 🟢 fresh | 13 | — |
 | cn.northbound_hold | ⚪ declared-only | — | — |
-| cn.price | ⚪ declared-only | — | — |
-| cn.valuation | ⚪ declared-only | — | — |
+| cn.price | 🟢 fresh | 21 | — |
+| cn.valuation | 🟢 fresh | 21 | — |
 | crypto.funding | ⚪ declared-only | — | — |
-| crypto.prices | ⚪ declared-only | — | — |
-| fx.rates | ⚪ declared-only | — | — |
-| global.equity | ⚪ declared-only | — | — |
+| crypto.prices | 🔴 stale | 20 | — |
+| eodhd.bulk_eod | ⚪ declared-only | — | — |
+| eodhd.exchanges | 🟢 fresh | 0 | — |
+| eodhd.global_eod | 🟢 fresh | 0 | — |
+| fx.rates | 🟢 fresh | 20 | — |
+| global.equity | 🟢 fresh | 20 | — |
 | macro.vintage | ⚪ declared-only | — | — |
 | openbb.equity_hist | ⚪ declared-only | — | — |
 | openbb.facade | ⚪ declared-only | — | — |
 | openbb.macro_fred | ⚪ declared-only | — | — |
-| us.dividends | 🟡 unknown | — | — |
-| us.edgar_fundamentals | ⚪ declared-only | — | — |
-| us.eod | 🟡 unknown | — | — |
+| us.dividends | 🟢 fresh | 0 | — |
+| us.edgar_fundamentals | 🟢 fresh | 5 | — |
+| us.eod | 🟢 fresh | 0 | — |
+| us.fund_nav | 🟢 fresh | 0 | — |
 | us.insider_form4 | ⚪ declared-only | — | — |
-| us.intraday | 🟡 unknown | — | — |
+| us.intraday | 🟢 fresh | 6 | — |
+| us.news | ⚪ declared-only | — | — |
+| us.news_sentiment | 🟢 fresh | 0 | — |
 | us.short_interest | ⚪ declared-only | — | — |
 | us.short_volume | ⚪ declared-only | — | — |
-| us.symbol_lists | 🟡 unknown | — | — |
-| xa.cn_futures | ⚪ declared-only | — | — |
-| xa.cn_options | ⚪ declared-only | — | — |
-| xa.commodities | ⚪ declared-only | — | — |
+| us.symbol_lists | 🟢 fresh | 0 | — |
+| xa.cn_futures | 🟢 fresh | 13 | — |
+| xa.cn_options | 🟢 fresh | 13 | — |
+| xa.commodities | 🟢 fresh | 21 | — |
+
+### 陈旧告警(超 SLA)
+
+| id | lag(d) | SLA(d) | max_date |
+| --- | --- | --- | --- |
+| cn.akshare.increment | 12 | 5 | — |
+| crypto.prices | 20 | 14 | — |
 
 ---
 
