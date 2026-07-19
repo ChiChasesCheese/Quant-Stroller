@@ -14,7 +14,9 @@ One import for the whole gated-research workflow:
 - ``breakeven_sharpe`` / ``max_trials`` / ``minimum_backtest_length`` — invert the Deflated
   Sharpe gate from each axis ("what Sharpe would it take / how much searching can this Sharpe
   afford / how many years of record does this Sharpe-after-N-trials need").
-- ``probability_of_backtest_overfitting`` — CSCV/PBO for a whole sweep.
+- ``probability_of_backtest_overfitting`` / ``cpcv_pbo`` — PBO for a whole sweep: CSCV
+  block-halving, or the purged/embargoed CPCV split matrix with the C(N-1,k-1) reconstructed
+  path Sharpes alongside.
 - ``probabilistic_sharpe_ratio`` / ``expected_max_sharpe`` — the underlying DSR statistics.
 - ``promote`` / ``Candidate`` / ``confirmed`` — the dual-gate funnel: research survivors
   (this toolkit) are re-tested through the NautilusEngine execution gate; ``true AND true``.
@@ -50,7 +52,7 @@ from quant.experiment.decay_monitor import (
 )
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import family_history, load_ledger, record, scoreboard
-from quant.experiment.overfitting import probability_of_backtest_overfitting
+from quant.experiment.overfitting import cpcv_pbo, probability_of_backtest_overfitting
 from quant.experiment.promotion import (
     Candidate,
     GateOutcome,
@@ -119,6 +121,7 @@ __all__ = [
     "capacity_usd",
     "combinatorial_purged_split",
     "confirmed",
+    "cpcv_pbo",
     "decay_gate",
     "decay_notification",
     "deployability_metrics",

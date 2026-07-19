@@ -1,4 +1,4 @@
-"""Probability of Backtest Overfitting (PBO) via CSCV.
+"""Probability of Backtest Overfitting (PBO): CSCV and CPCV estimators.
 
 Bailey, Borwein, Lopez de Prado & Zhu (2017), "The Probability of Backtest Overfitting"
 (J. Computational Finance). Complements the Deflated Sharpe gate: DSR discounts the single
@@ -6,9 +6,18 @@ best Sharpe by how many configs were tried; PBO asks a different question of a w
 how often does the IN-SAMPLE-best configuration land BELOW the median OUT-OF-SAMPLE? A high
 PBO means the sweep's winner is selected for in-sample luck that reverses out of sample.
 
-CSCV: split time into S even blocks, take every way of choosing S/2 as in-sample (the rest
-out-of-sample), pick the IS-best config, measure its OOS relative rank, logit-transform, and
-report the fraction of splits where the IS-best is below the OOS median (logit <= 0)."""
+CSCV (``probability_of_backtest_overfitting``): split time into S even blocks, take every way
+of choosing S/2 as in-sample (the rest out-of-sample), pick the IS-best config, measure its
+OOS relative rank, logit-transform, and report the fraction of splits where the IS-best is
+below the OOS median (logit <= 0).
+
+CPCV (``cpcv_pbo``): the same rank->logit estimator, but the S-block halving is replaced by
+Combinatorial Purged CV splits (López de Prado, AFML ch.12, via ``quant.experiment.splits``):
+each of the C(N,k) choices of k test groups scores every config in-sample on the purged +
+embargoed complement and out-of-sample on the test groups. Purging makes the IS/OOS boundary
+robust to labels/features that straddle it (CSCV's raw block boundaries are not), and the same
+splits reconstruct the C(N,k)·k/N = C(N-1,k-1) full backtest paths, whose per-config Sharpe
+distribution is reported alongside the PBO."""
 
 from __future__ import annotations
 
@@ -17,10 +26,24 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
+from quant.experiment.splits import (
+    CombinatorialSplit,
+    combinatorial_purged_split,
+    n_backtest_paths,
+    reconstruct_cpcv_paths,
+)
+
 
 def _col_sharpe(block: pd.DataFrame) -> pd.Series:
     sd = block.std(ddof=0)
     return (block.mean() / sd.replace(0.0, np.nan)).fillna(0.0)
+
+
+def _logit_rank(oos: pd.Series, best: object) -> float:
+    """OOS relative rank of the IS-best config, logit-transformed (shared CSCV/CPCV core)."""
+    rank = float(oos.rank().loc[best] / (len(oos) + 1))  # OOS relative rank of IS-best
+    rank = min(max(rank, 1e-6), 1 - 1e-6)
+    return float(np.log(rank / (1 - rank)))  # logit
 
 
 def probability_of_backtest_overfitting(
@@ -46,8 +69,104 @@ def probability_of_backtest_overfitting(
         oos_rows = np.concatenate([blocks[i] for i in range(s) if i not in is_blocks])
         n_star = _col_sharpe(m.iloc[is_rows]).idxmax()  # in-sample best config
         oos = _col_sharpe(m.iloc[oos_rows])
-        rank = float(oos.rank().loc[n_star] / (len(oos) + 1))  # OOS relative rank of IS-best
-        rank = min(max(rank, 1e-6), 1 - 1e-6)
-        lambdas.append(float(np.log(rank / (1 - rank))))  # logit
+        lambdas.append(_logit_rank(oos, n_star))
     arr = np.array(lambdas)
     return {"pbo": float((arr <= 0).mean()), "n_splits": s, "n_configs": int(m.shape[1])}
+
+
+def _series_sharpe(x: pd.Series) -> float:
+    sd = float(x.std(ddof=0))
+    return float(x.mean() / sd) if sd > 0 else 0.0
+
+
+def cpcv_pbo(
+    returns_matrix: pd.DataFrame,
+    *,
+    n_groups: int = 6,
+    n_test_groups: int = 2,
+    embargo: int = 0,
+) -> dict[str, object]:
+    """PBO over the Combinatorial Purged CV split matrix, across a sweep's configs.
+
+    ``returns_matrix`` follows the sweep convention (rows = time, columns = configurations —
+    the same matrix ``search.sweep_and_pbo`` feeds :func:`probability_of_backtest_overfitting`).
+    For each of the ``C(N,k)`` test-group combinations, every config is scored in-sample on
+    the purged/embargoed complement and out-of-sample on the ``k`` test groups; the IS-best's
+    OOS relative rank goes through the identical logit machinery as CSCV, and
+    ``pbo = P(logit <= 0)``. The report also carries the per-split IS/OOS score frames, the
+    IS-best per split, and the ``C(N-1, k-1)`` reconstructed backtest paths per config
+    (``path_sharpe``: paths x configs; ``path_splits``: which split fills each of the
+    ``n_groups`` group-pieces of each path)."""
+    m = returns_matrix.dropna(how="any")
+    n_configs = int(m.shape[1])
+    degenerate: dict[str, object] = {
+        "pbo": float("nan"),
+        "n_splits": 0,
+        "n_paths": 0,
+        "n_configs": n_configs,
+        "n_groups": n_groups,
+        "n_test_groups": n_test_groups,
+        "embargo": embargo,
+    }
+    if n_configs < 2 or len(m) < 2 * n_groups:
+        return degenerate
+    index = pd.DatetimeIndex(m.index)
+    splits = combinatorial_purged_split(
+        index, n_groups=n_groups, n_test_groups=n_test_groups, embargo=embargo
+    )
+    if any(len(s.train) == 0 for s in splits):  # embargo ate a whole training set
+        return degenerate
+
+    lambdas: list[float] = []
+    best_ids: list[object] = []
+    is_rows: list[pd.Series] = []
+    oos_rows: list[pd.Series] = []
+    for s in splits:
+        is_scores = _col_sharpe(m.loc[s.train])
+        oos_scores = _col_sharpe(m.loc[s.test])
+        n_star = is_scores.idxmax()  # in-sample best config on the purged complement
+        lambdas.append(_logit_rank(oos_scores, n_star))
+        best_ids.append(n_star)
+        is_rows.append(is_scores)
+        oos_rows.append(oos_scores)
+    arr = np.array(lambdas)
+
+    # Reconstructed CPCV paths: phi = C(N,k)·k/N per config, each stitched from n_groups pieces.
+    path_sharpe = pd.DataFrame(
+        {
+            col: [
+                _series_sharpe(path)
+                for path in reconstruct_cpcv_paths(
+                    index, splits, [m[col].loc[s.test] for s in splits]
+                )
+            ]
+            for col in m.columns
+        }
+    )
+    path_splits = _path_split_assignment(splits, n_groups=n_groups)
+    return {
+        "pbo": float((arr <= 0).mean()),
+        "n_splits": len(splits),
+        "n_paths": n_backtest_paths(n_groups, n_test_groups),
+        "n_configs": n_configs,
+        "n_groups": n_groups,
+        "n_test_groups": n_test_groups,
+        "embargo": embargo,
+        "lambdas": arr,
+        "is_best": pd.Series(best_ids),
+        "is_sharpe": pd.DataFrame(is_rows).reset_index(drop=True),
+        "oos_sharpe": pd.DataFrame(oos_rows).reset_index(drop=True),
+        "path_sharpe": path_sharpe,
+        "path_splits": path_splits,
+        "splits": splits,
+    }
+
+
+def _path_split_assignment(
+    splits: list[CombinatorialSplit], *, n_groups: int
+) -> list[tuple[int, ...]]:
+    """Path j -> for each of the ``n_groups`` groups, the split whose OOS piece fills it
+    (the same assignment rule as :func:`reconstruct_cpcv_paths`)."""
+    splits_of = [[i for i, s in enumerate(splits) if g in s.test_groups] for g in range(n_groups)]
+    n_paths = len(splits_of[0])
+    return [tuple(splits_of[g][j] for g in range(n_groups)) for j in range(n_paths)]
