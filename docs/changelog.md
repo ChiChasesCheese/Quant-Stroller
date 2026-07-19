@@ -14,6 +14,12 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · macro 跨源对账:EODHD vs FRED(qs-m74.3)
+
+`research/xsource_macro_reconcile.py`(fornax):EODHD .GBOND 主权利率 / .INDX 指数 对独立 FRED 对账。
+level-based(利率是 level,收益率对小幅变动过噪;按 level corr + scale ratio 抓 ^TNX x10 类)。结果:
+US10Y/US2Y/US30Y/VIX level-corr **0.9998+**、scale ~1.0(EODHD macro 与 FRED 强一致=已验证)。接进状态页第 5 节。
+
 ## 2026-07-19 · 数据仓库状态页加「交叉验证」节(qs-m74.6)
 
 `warehouse_report` 新增第 5 节:同域独立源对账结果(`quant.data.reconcile` 的 domain 报告)——各域
