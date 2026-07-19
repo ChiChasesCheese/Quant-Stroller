@@ -65,7 +65,7 @@ advisory),本页只记**能力与基础设施**的演进。
   结论一致(全噪声→双双判 overfit、注入真实 edge→双双放行);purge 红队——前视重叠标签在不
   purge 时被美化,embargo 后表观技能消失(种子平均 ~4σ)。见 `tests/experiment/test_cpcv_pbo.py`、
   [多重检验概念页](concepts/multiple-testing.md)。
-## 2026-07-19 · 换手约束 MV(QP):constrained_mean_variance (#NNN)
+## 2026-07-19 · 换手约束 MV(QP):constrained_mean_variance (#373)
 
 **新增**
 
@@ -73,7 +73,8 @@ advisory),本页只记**能力与基础设施**的演进。
   `½·γ·w'Σw − α'w`,联合施加美元/因子中性、gross 预算、单名 box 与换手预算
   `Σ|w_i − w_prev_i| ≤ τ`(标准凸重构,cvxpy norm1 买卖腿拆分);`max_turnover=None` 时在
   匹配 `risk_aversion` 下与 `optimize_portfolio`(POCS)解重合 ≤1e-6——归约即正确性锚,
-  也是 POCS 表达不了的一般换手约束的补位(票 `qs-l5z`,#NNN)。
+  也是 POCS 表达不了的一般换手约束的补位(票 `qs-l5z`,
+  [#373](https://github.com/ChiChasesCheese/Quant-Stroller/pull/373))。
 - Hermetic 测试 `tests/risk/test_constrained_mv.py`:POCS/解析归约、紧约束恰好绑定
   (`Σ|w−w_prev| = τ ±1e-6`)、τ 扫描效用单调收敛到无约束最优、全约束联合可行 ≤1e-8、
   `w_prev` 缺名对齐、不可行组合明确报错;无 cvxpy 时干净 SKIP(镜像 `[nautilus]` 闸法)。
