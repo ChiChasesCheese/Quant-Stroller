@@ -104,7 +104,9 @@ def test_src_quant_outside_data_layer_never_touches_l0() -> None:
 
 
 def test_research_reads_l2_not_l0() -> None:
-    hits = _scan(REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS | INTRADAY_RAW_READERS)
+    hits = _scan(
+        REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS | INTRADAY_RAW_READERS
+    )
     assert not hits, (
         "research scripts must read L2 panels (cn_ashare.cn_panel / UniversePanel / "
         "load_bars), never raw vendor files. New L0 access:\n" + "\n".join(hits)
