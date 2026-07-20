@@ -1,0 +1,386 @@
+{
+  "campaign": "qsjms scout gate-stack e2e",
+  "n_trials_campaign": 12,
+  "universe": "SP500 PIT members (EODHD lake incl. delisted -> survivorship-free), liquidity_mask ADV>=5M USD 21d causal",
+  "span": [
+    "2010-01-04",
+    "2026-07-02"
+  ],
+  "manual_audit": {
+    "excluded_artifact_names": [
+      "EP",
+      "GR",
+      "CBE",
+      "MYL",
+      "NBL",
+      "DHR",
+      "ARNC",
+      "RRD"
+    ],
+    "phantom_offenders_kept": [
+      {
+        "code": "APA",
+        "date": "2020-03-09",
+        "ret": -0.5386,
+        "px_window": [
+          20.8223,
+          17.7084,
+          8.1698,
+          9.2306,
+          7.0577
+        ]
+      },
+      {
+        "code": "FRC",
+        "date": "2023-03-13",
+        "ret": -0.6183,
+        "px_window": [
+          96.01,
+          81.76,
+          31.21,
+          39.63,
+          31.16
+        ]
+      },
+      {
+        "code": "GL",
+        "date": "2024-04-11",
+        "ret": -0.5314,
+        "px_window": [
+          105.5095,
+          102.8818,
+          48.2102,
+          57.9366,
+          54.7206
+        ]
+      },
+      {
+        "code": "GMCR",
+        "date": "2015-12-07",
+        "ret": 0.7193,
+        "px_window": [
+          54.1048,
+          51.5142,
+          88.5705,
+          89.3278,
+          89.1783
+        ]
+      },
+      {
+        "code": "MFE",
+        "date": "2010-08-19",
+        "ret": 0.5707,
+        "px_window": [
+          29.92,
+          29.93,
+          47.01,
+          47.03,
+          47.1
+        ]
+      },
+      {
+        "code": "OXY",
+        "date": "2020-03-09",
+        "ret": -0.5201,
+        "px_window": [
+          28.4645,
+          24.287,
+          11.6544,
+          13.3593,
+          10.993
+        ]
+      },
+      {
+        "code": "PCG",
+        "date": "2019-01-14",
+        "ret": -0.5236,
+        "px_window": [
+          17.4554,
+          17.2884,
+          8.2363,
+          6.7915,
+          6.9094
+        ]
+      },
+      {
+        "code": "SIVB",
+        "date": "2023-03-09",
+        "ret": -0.6041,
+        "px_window": [
+          267.39,
+          267.83,
+          106.04
+        ]
+      },
+      {
+        "code": "THC",
+        "date": "2010-12-10",
+        "ret": 0.5501,
+        "px_window": [
+          17.04,
+          17.16,
+          26.6,
+          25.96,
+          25.92
+        ]
+      }
+    ],
+    "note": "manual audit: artifact names dropped; every remaining >50% move is a hand-verified genuine crash/acquisition (whitelist), else the run aborts"
+  },
+  "candidates": {
+    "c8_52w_high": {
+      "grid": [
+        {
+          "anchor": 126,
+          "frac": 0.2,
+          "sharpe": -0.0978,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "anchor": 126,
+          "frac": 0.1,
+          "sharpe": -0.1261,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "anchor": 252,
+          "frac": 0.2,
+          "sharpe": -0.1379,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "anchor": 252,
+          "frac": 0.1,
+          "sharpe": -0.1498,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        }
+      ],
+      "cscv_pbo": 0.724,
+      "cscv_n_splits": 12,
+      "cpcv_pbo": 0.6667,
+      "cpcv_n_splits": 15,
+      "cpcv_n_paths": 5,
+      "best_params": {
+        "anchor": 126.0,
+        "frac": 0.2
+      },
+      "best_sweep_sharpe": -0.0978,
+      "verdict": "REJECT",
+      "verdict_sharpe": -0.0978,
+      "verdict_failing_gates": [
+        "deflated_sharpe"
+      ],
+      "stress": "skipped: gross/OOS signal trivial (best -0.0978)",
+      "verdict_dsr_prob": 0.0184,
+      "verdict_n_trials_effective": 16
+    },
+    "c7_bab": {
+      "grid": [
+        {
+          "lookback": 252,
+          "frac": 0.1,
+          "sharpe": -0.3556,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 252,
+          "frac": 0.2,
+          "sharpe": -0.3806,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 126,
+          "frac": 0.2,
+          "sharpe": -0.4206,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 126,
+          "frac": 0.1,
+          "sharpe": -0.4536,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        }
+      ],
+      "cscv_pbo": 0.2792,
+      "cscv_n_splits": 12,
+      "cpcv_pbo": 0.3333,
+      "cpcv_n_splits": 15,
+      "cpcv_n_paths": 5,
+      "best_params": {
+        "lookback": 252.0,
+        "frac": 0.1
+      },
+      "best_sweep_sharpe": -0.3556,
+      "verdict": "REJECT",
+      "verdict_sharpe": -0.3556,
+      "verdict_failing_gates": [
+        "deflated_sharpe"
+      ],
+      "stress": "skipped: gross/OOS signal trivial (best -0.3556)",
+      "verdict_dsr_prob": 0.0022,
+      "verdict_n_trials_effective": 16
+    },
+    "c3_lowvol": {
+      "grid": [
+        {
+          "lookback": 126,
+          "frac": 0.2,
+          "sharpe": -0.3561,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 63,
+          "frac": 0.2,
+          "sharpe": -0.3611,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 63,
+          "frac": 0.1,
+          "sharpe": -0.3692,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        },
+        {
+          "lookback": 126,
+          "frac": 0.1,
+          "sharpe": -0.4108,
+          "verdict": "REJECT",
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN
+        }
+      ],
+      "cscv_pbo": 0.8506,
+      "cscv_n_splits": 12,
+      "cpcv_pbo": 0.8,
+      "cpcv_n_splits": 15,
+      "cpcv_n_paths": 5,
+      "best_params": {
+        "lookback": 126.0,
+        "frac": 0.2
+      },
+      "best_sweep_sharpe": -0.3561,
+      "verdict": "REJECT",
+      "verdict_sharpe": -0.3561,
+      "verdict_failing_gates": [
+        "deflated_sharpe"
+      ],
+      "stress": "skipped: gross/OOS signal trivial (best -0.3561)",
+      "verdict_dsr_prob": 0.0022,
+      "verdict_n_trials_effective": 16
+    }
+  },
+  "liquidity_reality": {
+    "window": "last 3y, roll window 63d",
+    "note": "roll_spread estimates the FULL effective spread S (round trip); one-way cost ~ S/2. Zeros = uninformative (non-negative serial cov) by Roll convention; mean includes zeros (downward-biased), median_pos conditions on informative days.",
+    "by_adv_decile": [
+      {
+        "decile": 0,
+        "n": 54,
+        "median_adv_usd": 96294561.536,
+        "mean_spread_bps": 54.569,
+        "median_pos_spread_bps": 88.387,
+        "frac_informative": 0.567
+      },
+      {
+        "decile": 1,
+        "n": 54,
+        "median_adv_usd": 137383853.525,
+        "mean_spread_bps": 66.149,
+        "median_pos_spread_bps": 99.4,
+        "frac_informative": 0.589
+      },
+      {
+        "decile": 2,
+        "n": 54,
+        "median_adv_usd": 164247840.433,
+        "mean_spread_bps": 59.135,
+        "median_pos_spread_bps": 95.016,
+        "frac_informative": 0.582
+      },
+      {
+        "decile": 3,
+        "n": 54,
+        "median_adv_usd": 214638894.54,
+        "mean_spread_bps": 63.933,
+        "median_pos_spread_bps": 99.578,
+        "frac_informative": 0.604
+      },
+      {
+        "decile": 4,
+        "n": 54,
+        "median_adv_usd": 261724764.654,
+        "mean_spread_bps": 60.168,
+        "median_pos_spread_bps": 95.264,
+        "frac_informative": 0.608
+      },
+      {
+        "decile": 5,
+        "n": 53,
+        "median_adv_usd": 325972009.258,
+        "mean_spread_bps": 48.994,
+        "median_pos_spread_bps": 89.716,
+        "frac_informative": 0.547
+      },
+      {
+        "decile": 6,
+        "n": 54,
+        "median_adv_usd": 402751416.0,
+        "mean_spread_bps": 60.074,
+        "median_pos_spread_bps": 100.754,
+        "frac_informative": 0.585
+      },
+      {
+        "decile": 7,
+        "n": 54,
+        "median_adv_usd": 553811198.104,
+        "mean_spread_bps": 62.406,
+        "median_pos_spread_bps": 107.059,
+        "frac_informative": 0.585
+      },
+      {
+        "decile": 8,
+        "n": 54,
+        "median_adv_usd": 801824508.428,
+        "mean_spread_bps": 62.841,
+        "median_pos_spread_bps": 104.233,
+        "frac_informative": 0.616
+      },
+      {
+        "decile": 9,
+        "n": 54,
+        "median_adv_usd": 1843960813.994,
+        "mean_spread_bps": 65.122,
+        "median_pos_spread_bps": 112.964,
+        "frac_informative": 0.532
+      }
+    ],
+    "cost_profile_oneway_bps": {
+      "aggressive": 0.6,
+      "central": 2.8,
+      "conservative": 9.7
+    },
+    "interpretation": "Roll on DAILY closes of S&P500 names: level ~50-110bps FULL spread, NO gradient across ADV deciles, frac_informative ~0.55 (coin-flip) -> the daily serial covariance is volatility/mean-reversion noise, not bid-ask bounce, for deep large caps. Read as a loose upper bound only; it neither validates nor invalidates cost_profile tiers (aggressive 0.6 / central 2.8 / conservative 9.7 one-way bps, measured elsewhere). Per-name spread measurement for this universe needs intraday data."
+  }
+}
