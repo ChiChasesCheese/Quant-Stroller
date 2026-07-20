@@ -30,7 +30,7 @@ flowchart LR
 | 6 | [验证方法论](../reference/validation-methodology.md) | purged-CV → 成本 → regime → OOS |
 | 7 | [指标](../reference/metrics.md) · [回测指标大全](../reference/backtest-metrics.md) | 公式 + 怎么读 |
 | 8 | [实验框架 API](../reference/experiment-framework.md) · [API ref](../reference/api.md) | harness / mkdocstrings |
-| 9 | [因子风险模型](../reference/factor-risk-model.md) · [弱信号集成](../reference/signal-ensembling.md) | `r=Bf+e` / IC 组合 |
+| 9 | [因子风险模型](../reference/factor-risk-model.md) · [弱信号集成](../reference/signal-ensembling.md) · [Alpha League](../reference/alpha-league.md) | `r=Bf+e` / IC 组合 / vault 低相关入口 |
 | 10 | [策略家族图谱](../reference/strategy-families.md) | 拥挤度 + 实测判决 |
 | 11 | [公开 alpha 库(归档)](../reference/public-alpha-libraries.md) | Alpha101/191/qlib;**OSAP 未接入** |
 | 12 | [多空·中性·自融资](../concepts/long-short-and-neutral.md) | 组合约束语言 |

@@ -91,6 +91,7 @@
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
 | `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ **诚实前置闸默认开**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e;显式 `False` 可关)+ **BookCandidate** 走 `book_e2e_check`/`BookNautilusEngine`(单标的路径不变) | `promote` / `Candidate` / `BookCandidate` / `confirmed` |
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
+| `experiment.alpha_league`(G2.5 / qs-1yp.7) | **内部 Alpha League**:vault meta 信号目录 → 相关矩阵 → 一键喂 `ensemble_signals` / `gate_book`(低相关过滤) | `signal_catalog` / `strategy_corr_matrix` / `feed_ensemble` / `feed_gate_book` |
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
 | `experiment.decay_monitor` | **衰减侧车**(2026-07-18;qs-1yp.2 告警通道):`DecayMonitor` + `alert_decay_sink`(JSONL 全量 + 超阈 notify);daily patrol 常开 `promoted-decay`;desk 健康条读 `decay_alerts.jsonl` | `DefaultDecayMonitor` / `alert_decay_sink` / `evaluate_promoted_decay` |

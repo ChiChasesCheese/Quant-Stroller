@@ -30,6 +30,16 @@ see ``docs/concepts/multiple-testing.md``.
 
 from __future__ import annotations
 
+from quant.experiment.alpha_league import (
+    factor_corr_matrix,
+    factor_weight_panels,
+    feed_ensemble,
+    feed_gate_book,
+    load_strategy_returns,
+    select_low_corr,
+    signal_catalog,
+    strategy_corr_matrix,
+)
 from quant.experiment.book import BookResult, book_diversification_gate, gate_book
 from quant.experiment.capacity import (
     annual_turnover,
@@ -142,7 +152,11 @@ __all__ = [
     "deployability_metrics",
     "emit_tracking",
     "expected_max_sharpe",
+    "factor_corr_matrix",
+    "factor_weight_panels",
     "family_history",
+    "feed_ensemble",
+    "feed_gate_book",
     "file_decay_sink",
     "gate_book",
     "grid_size",
@@ -150,6 +164,7 @@ __all__ = [
     "honesty_report",
     "lo_annualized_sharpe",
     "load_ledger",
+    "load_strategy_returns",
     "max_trials",
     "minimum_backtest_length",
     "minimum_track_record_length",
@@ -166,9 +181,12 @@ __all__ = [
     "rolling_sharpe",
     "run_experiment",
     "scoreboard",
+    "select_low_corr",
     "select_params",
     "sharpe_annualization_factor",
     "sharpe_decay",
+    "signal_catalog",
+    "strategy_corr_matrix",
     "sweep",
     "sweep_and_pbo",
     "tracking_sink",
