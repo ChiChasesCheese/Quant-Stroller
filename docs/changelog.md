@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · Wallets 资本政策接入 run_track (qs-1yp.15)
+
+**新增**
+
+- `BookSpec.wallets` / `WalletsConfig`:`run_track` 在每次 `LiveEngine.tick` 前 compose
+  `Wallets.size_targets`(与 `research/wallets_dryrun.py` 同缝);yaml 经
+  `WalletsConfig.from_mapping` + `config/books/wallets_example.yaml` 可配。
+- 定仓只收缩 gross、永不杠杆放大;落盘/对账权重为 *sized* 书,对账仍量执行缝而非资本政策。
+
+(#0)
+
 ## 2026-07-21 · Almgren-Chriss 轨迹接入 LiveEngine 分批下单(qs-1yp.20)
 
 **新增**

@@ -99,7 +99,7 @@
 | `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
 | `execution.heartbeat` / `execution.trade_db` | **实盘外环**:while/cron 心跳调 `LiveEngine.tick` + sqlite 成交账本(幂等);非第二套 OMS | `LiveHeartbeat.run_once` / `run` / `TradeDB.record` |
-| `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral` | `run_track` / `BookSpec` / `cn_pead_neutral_book` |
+| `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral`。可选 `BookSpec.wallets`(`WalletsConfig` / yaml)在 tick 前 compose `Wallets.size_targets`(只收缩、不杠杆放大) | `run_track` / `BookSpec` / `WalletsConfig` / `cn_pead_neutral_book` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
 

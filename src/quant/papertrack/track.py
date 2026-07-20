@@ -30,6 +30,7 @@ from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
+from quant.execution.wallets import Wallets
 from quant.experiment.reconcile import ReconcileResult, reconcile
 from quant.papertrack.spec import BookSpec
 
@@ -96,6 +97,7 @@ def _replay(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
     engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    wallets: Wallets | None = spec.wallets.build() if spec.wallets is not None else None
     symbol_of = {c: Symbol.parse(f"{spec.market}.{c}") for c in spec.universe}
 
     targets: dict[Symbol, float] = {}
@@ -110,19 +112,29 @@ def _replay(
         # so risk.check never mixes naive/aware datetimes in its deque arithmetic.
         now = asof.tz_localize("UTC") if asof.tzinfo is None else asof
         for field in spec.mark_fields:
+            rebalanced = False
             if spec.schedule.fires(prev_bar, asof, field):
                 new = spec.target_weights(panel, asof, field)
                 if new is not None:  # None = keep current targets (warm-up)
                     targets = {symbol_of[c]: w for c, w in new.items()}
-                    wrows[(asof, field)] = dict(new)
+                    rebalanced = True
+            # Capital policy in front of the tick (freqtrade wallets composition):
+            # shrink-only size_targets; never lever up. Record *sized* weights so
+            # the expected stream matches the live path's capital policy.
+            if wallets is not None:
+                effective = wallets.size_targets(targets, router.account())
+            else:
+                effective = targets
+            if rebalanced:
+                wrows[(asof, field)] = {s.code: w for s, w in effective.items()}
             row = panel[field].loc[asof]
             held = {p.symbol.code for p in router.positions()}
             marks = {
                 symbol_of[c]: float(row[c])
-                for c in held | {s.code for s in targets}
+                for c in held | {s.code for s in effective}
                 if c in row.index and pd.notna(row[c]) and row[c] > 0
             }
-            tick = engine.tick(marks, targets, now=now, scenario=spec.cost_scenario)
+            tick = engine.tick(marks, effective, now=now, scenario=spec.cost_scenario)
             fills.extend(tick.fills)
             eq_index.append((asof, field))
             eq_values.append(router.account().equity)

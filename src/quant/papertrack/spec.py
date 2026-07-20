@@ -12,13 +12,53 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import pandas as pd
+
+from quant.execution.wallets import Wallets
 
 # Causal weight callback: (field-panels, asof, mark field) -> new target weights.
 # Return a dict to rebalance ({} = flatten to cash), or None to keep the current
 # targets (e.g. during signal warm-up). Only data at index <= asof may be read.
 WeightFn = Callable[[Mapping[str, pd.DataFrame], pd.Timestamp, str], dict[str, float] | None]
+
+
+@dataclass(frozen=True)
+class WalletsConfig:
+    """Declarative capital policy for a book — yaml / BookSpec seam for ``Wallets``.
+
+    ``None`` on :class:`BookSpec` keeps the legacy path (raw targets → tick).
+    When set, ``run_track`` builds a :class:`~quant.execution.wallets.Wallets` and
+    composes ``size_targets`` before every ``LiveEngine.tick`` — shrink-only.
+    """
+
+    tradable_balance_ratio: float = 1.0
+    max_open_trades: int | None = None
+    max_stake_ratio: float | None = None
+    min_stake_ratio: float = 0.0
+
+    @classmethod
+    def from_mapping(cls, data: Mapping[str, Any]) -> WalletsConfig:
+        """Load from a yaml-shaped mapping (``config/books/*.yaml`` ``wallets:`` block)."""
+        return cls(
+            tradable_balance_ratio=float(data.get("tradable_balance_ratio", 1.0)),
+            max_open_trades=(
+                int(data["max_open_trades"]) if data.get("max_open_trades") is not None else None
+            ),
+            max_stake_ratio=(
+                float(data["max_stake_ratio"]) if data.get("max_stake_ratio") is not None else None
+            ),
+            min_stake_ratio=float(data.get("min_stake_ratio", 0.0)),
+        )
+
+    def build(self) -> Wallets:
+        return Wallets(
+            tradable_balance_ratio=self.tradable_balance_ratio,
+            max_open_trades=self.max_open_trades,
+            max_stake_ratio=self.max_stake_ratio,
+            min_stake_ratio=self.min_stake_ratio,
+        )
 
 
 @dataclass(frozen=True)
@@ -78,6 +118,12 @@ class BookSpec:
     stream* the live replay is reconciled against; ``None`` resolves it from the
     market's measured :func:`~quant.core.cost_model.cost_bps` at
     ``cost_scenario`` — never a hard-coded number.
+
+    ``wallets`` is the optional capital-policy block (freqtrade ``wallets.py``
+    analogue). When set, ``run_track`` sizes raw signal weights through
+    :meth:`~quant.execution.wallets.Wallets.size_targets` before each tick;
+    recorded / expected-stream weights are the *sized* book so reconcile stays
+    an execution-mechanics gap, not a silent leverage amp.
     """
 
     name: str
@@ -93,3 +139,4 @@ class BookSpec:
     min_trade_notional: float = 500.0  # LiveEngine rebalance band
     cost_scenario: str = "central"  # cost_model scenario for the expected stream
     expected_fee_bps: float | None = None  # explicit override (tests / promoted configs)
+    wallets: WalletsConfig | None = None  # None = pass raw targets (legacy)
