@@ -20,7 +20,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.backtest.engine import SignalFn
+from quant.core.research import SignalFn
 from quant.strategy.base import Signal, Strategy
 from quant.strategy.portfolio_base import PortfolioStrategy
 

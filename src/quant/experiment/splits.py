@@ -3,7 +3,8 @@
 Two flavours:
 
 - ``purged_embargo_split`` — a single expanding walk-forward path (train grows, each test
-  fold tiles the back of the series).
+  fold tiles the back of the series). Owned by ``quant.core.research``; re-exported here
+  so existing ``from quant.experiment.splits import purged_embargo_split`` keeps working.
 - ``combinatorial_purged_split`` — Combinatorial Purged CV (AFML ch.12): every way of
   choosing ``k`` of ``N`` contiguous groups as the test set, each purged + embargoed, so the
   OOS estimate becomes a *distribution* over ``C(N-1, k-1)`` reconstructed paths rather than
@@ -19,26 +20,15 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
+from quant.core.research import purged_embargo_split
 
-def purged_embargo_split(
-    index: pd.DatetimeIndex, *, n_folds: int = 5, embargo: int
-) -> list[tuple[pd.DatetimeIndex, pd.DatetimeIndex]]:
-    """Expanding train window, each followed by an embargo gap, then a test fold.
-
-    The test folds tile the back portion of the series; the ``embargo`` rows immediately
-    before a test fold are purged from its training set so trailing-window features
-    can't straddle the boundary."""
-    n = len(index)
-    test_starts = np.linspace(n // 2, n, n_folds + 1, dtype=int)
-    folds: list[tuple[pd.DatetimeIndex, pd.DatetimeIndex]] = []
-    for i in range(n_folds):
-        lo, hi = int(test_starts[i]), int(test_starts[i + 1])
-        test = index[lo:hi]
-        train_end = max(lo - embargo, 0)
-        train = index[:train_end]
-        if len(train) and len(test):
-            folds.append((train, test))
-    return folds
+__all__ = [
+    "CombinatorialSplit",
+    "combinatorial_purged_split",
+    "n_backtest_paths",
+    "purged_embargo_split",
+    "reconstruct_cpcv_paths",
+]
 
 
 def n_backtest_paths(n_groups: int, n_test_groups: int) -> int:

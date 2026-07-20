@@ -118,6 +118,7 @@ deployability_metrics(weights, bundle, *, periods_per_year=252) -> dict
 ## `quant.experiment.splits`
 
 ```python
+# purged_embargo_split 的 SoT 在 quant.core.research(研究契约);此处 re-export。
 purged_embargo_split(index, *, n_folds=5, embargo) -> list[tuple[DatetimeIndex, DatetimeIndex]]
 # 扩张窗口 + 每个测试段前留 embargo 禁运间隔(防特征跨界偷看)
 combinatorial_purged_split(index, *, n_groups=6, n_test_groups=2, embargo) -> list[CombinatorialSplit]
