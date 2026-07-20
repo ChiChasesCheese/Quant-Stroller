@@ -12,6 +12,7 @@ from quant.risk.factor_model import FactorModel
 from quant.risk.market import market_exposures, risk_config
 from quant.risk.neutralize import factor_neutralize, neutralize_panel
 from quant.risk.optimize import optimize_portfolio
+from quant.risk.robust import mean_cvar_portfolio
 from quant.risk.spanning import SpanningResult, spanning_regression
 from quant.risk.transient import TransientFactor, propose_transient_factor, residual_returns
 
@@ -23,6 +24,7 @@ __all__ = [
     "attribute_pnl",
     "factor_neutralize",
     "market_exposures",
+    "mean_cvar_portfolio",
     "neutralize_panel",
     "optimize_portfolio",
     "propose_transient_factor",

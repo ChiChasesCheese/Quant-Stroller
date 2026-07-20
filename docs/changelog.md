@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
+
+**新增**
+
+- `quant.risk.mean_cvar_portfolio`(新模块 `src/quant/risk/robust.py`):在情景收益矩阵上
+  最小化组合损失的经验 CVaR_α,按 Rockafellar & Uryasev (2000) 精确化为线性规划求解;支持
+  满仓/美元中性预算、目标收益约束 `μᵀw ≥ r*`、单资产 box;不可行约束**直接 raise**,不吐
+  垃圾解。最优 ζ(= 经验 VaR_α)与目标值(= 经验 CVaR_α)随 `Series.attrs` 返回,下游闸门
+  可直接断言 CVaR 恒等式。
+- **依赖决策**:mean-CVaR 用 `scipy.optimize.linprog`(HiGHS)实现为 LP——**零新依赖,
+  刻意不为此路径引入 cvxpy**。Michaud 重采样前沿是票内另一路径,因 long-only QP 超出
+  scipy LP 能力而延后(见票 `qs-s9g` 关票说明)。
+- 测试 `tests/risk/test_robust.py`:手算 2 资产/4 情景教科书算例(推导写在注释里,
+  w\* = (17/32, 15/32)、CVaR\* = 0.0828125,≤1e-6 复现)+ 暴力网格最优性 + VaR/CVaR
+  恒等式 + 逐位确定性 + 约束 1e-8 精度 + 前沿单调性 + 不可行报错。
+
+(#369)
+
 ## 2026-07-19 · Gârleanu-Pedersen 多资产矩阵解(Riccati A_xx)
 
 **新增**
