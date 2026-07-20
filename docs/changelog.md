@@ -60,6 +60,17 @@ advisory),本页只记**能力与基础设施**的演进。
 - 阈值 `>` 改 `>=`:整数价 2:1 未复权拆股恰好 −50%(票内 NBL 案例 34.50→17.25),严格不等号会漏放。#402
 
 方向 (1)(fornax raw 归档侧修复/黑名单 8 名)仍留在票上。11 个新 hermetic 测试;tests/data 全套 569 绿。
+---
+
+## 2026-07-20 · 模块依赖图构建时自动生成(import AST → mermaid)
+
+**新增**
+
+- `quant.docsgov.module_graph`:AST 扫描 `src/quant` 顶层包 import 边 → 确定性
+  mermaid;`mkdocs_hooks/module_graph.py` 在 `mkdocs build` 注入
+  `docs/architecture/module-graph.md` 的 AUTOGEN 区。**生成边是 SoT**;DeepWiki /
+  LLM 图仅叙事。漂移闸:`tests/docsgov/test_module_graph.py`。与 `qs-gkh`
+  (import-linter 契约)概念协同、实现独立。
 
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 

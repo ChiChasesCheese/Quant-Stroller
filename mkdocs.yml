@@ -218,4 +218,5 @@ hooks:
   - mkdocs_hooks/ensure_full_git_history.py
   - mkdocs_hooks/research_reports.py
   - mkdocs_hooks/live_research.py
+  - mkdocs_hooks/module_graph.py
   - mkdocs_hooks/recent_doc_updates.py

@@ -51,8 +51,8 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 | **Scalar** | MIT | FastAPI 的 OpenAPI 挂上去一行出现代三栏 API 文档 + 内建 try-it 客户端(2026 年新项目的默认选择:OpenAPI 3.1 全支持,比 Swagger UI 现代、比 Redoc 多交互)。A 的后端已有 OpenAPI(类型契约就是从它生成的),`scalar-fastapi` 挂 `/api/docs` 即可 |
 | **mkdocstrings[python]** | ISC | 文档站已是 mkdocs-material——加此插件即可从 docstring 自动生成 API reference(四大 ABC、`run_experiment`、`quant.reports` 等),零新栈;`uv run --extra docs mkdocs build --strict` 关卡照旧 |
 | **GitDiagram / DeepWiki-Open / RepoWiki** | MIT 等 | LLM 生成 codebase wiki + Mermaid 架构图的开源实现。GitDiagram(~15k★)的管线值得直接借:文件树+README → 三步 LLM → 可点击(链到源码)的 Mermaid 图。闭源 **DeepWiki**(Cognition)对公开 repo 免费——零成本先挂个链接,不满意再自托管 DeepWiki-Open |
-| **Mermaid / D2 / Kroki** | MIT 等 | 图即代码。mkdocs-material 原生渲染 mermaid,与已有 mkdocs-drawio 并存;新架构图优先 mermaid(可 diff、LLM 可生成),drawio 留给手绘大图 |
-| **tach / import-linter + pydeps** | MIT | 模块依赖图生成 + 分层纪律 CI 的现成件。仓库已有手写 AST 版(`tests/data/test_layer_discipline.py`,raw 路径只许 data 层碰);这俩是通用等价物——**不急着换**(手写版规则更贴身),但 pydeps 的依赖图 SVG 可以直接喂给 C 的模块 drill-down 页 |
+| **Mermaid / D2 / Kroki** | MIT 等 | 图即代码。mkdocs-material 原生渲染 mermaid,与已有 mkdocs-drawio 并存;架构图优先 **AST 生成 mermaid**(见下),drawio 留给手绘大图。LLM mermaid **不是契约** |
+| **tach / import-linter + pydeps** | MIT | 分层纪律 CI → beads `qs-gkh`(import-linter)。**模块图 SoT** 已由 `quant.docsgov.module_graph` AST→mermaid 在 mkdocs build 注入 [`module-graph.md`](../architecture/module-graph.md)(`qs-80r`);pydeps SVG 可选增强,不另起第二套边 |
 
 ### 学习对象(闭源/重型)
 
@@ -62,8 +62,8 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 ### C 的 MVP(半天级,可先于 B 做)
 
 A 外壳加一个"架构"页:① 嵌 Scalar(`/api/docs`,复用现有 OpenAPI);② 链 mkdocs 站
-(加装 mkdocstrings 出 API reference);③ 模块图(pydeps SVG 或 GitDiagram 式 LLM 生成的
-mermaid,链到源码);④ DeepWiki 外链兜底。全部是现成件组装,无自研面。
+(加装 mkdocstrings 出 API reference);③ 模块图——**优先链**构建时 AST mermaid
+([`module-graph.md`](../architecture/module-graph.md),边为 SoT);LLM/DeepWiki 仅叙事兜底。
 
 ## 落点
 
