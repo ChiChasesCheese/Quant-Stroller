@@ -102,6 +102,15 @@ advisory),本页只记**能力与基础设施**的演进。
 
  (qs-m7l) #411
 
+## 2026-07-20 · OSAP zoo loader 确认暂不做(qs-aec)
+
+**变更**
+
+- [公开 alpha 库](reference/public-alpha-libraries.md):明确 **Chen-Zimmermann OSAP 无一等公民
+  `load_osap`/`FactorSpec`**,票 `qs-aec` **确认暂不做**(缺 PIT 字段覆盖 +
+  `compute_library` 仅 OHLCV 缝);jungle `seeds_crossmodal` 仅命名先验 ≠ zoo。
+- [因子目录](deep/factor-catalog.md):九源表注明 OSAP 不在 catalog origins。#406
+
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
 **新增**

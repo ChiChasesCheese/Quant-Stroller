@@ -48,6 +48,8 @@ ledger,就生成 `origin="ledger"` 行;`vault_<family>` 前缀被 join 看穿)�
 | scouted | 68 | 网络蒸馏种子(`research/alpha2026_candidates.json` + `alpha_seeds_*.json`) |
 | ledger | 55 | 手写研究轮的族(bab / fx_carry / capstone …) |
 
+**不在上表:** Chen-Zimmermann OSAP(~212)——无一等公民 `load_osap` / catalog origin(票 `qs-aec` 确认暂不做;见 [公开 alpha 库](../reference/public-alpha-libraries.md))。
+
 加第十个源的成本:一个 loader(`quant.alpha.library.load_*`,缺依赖 raise
 ImportError 即可)或一个 JSON seam,catalog、API、前端全部自动收录。依赖判决也
 记录在案:pandas-ta 在 numpy>=2 上依赖不可解析(已否决),ta 0.11 / tsfresh 0.21.2
