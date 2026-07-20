@@ -79,7 +79,7 @@ def promote(
     commission_bps: float | None = None,
     execution_min_sharpe: float = 0.0,
     family: str = "promotion",
-    require_honesty: bool = False,
+    require_honesty: bool = True,
     honesty_prob: float = 0.95,
     incubation_returns: dict[str, pd.Series] | None = None,
     incubation_min_days: int = 90,
@@ -93,14 +93,15 @@ def promote(
     ``commission_bps`` pins the e2e fee (see `NautilusEngine`); ``execution_min_sharpe``
     is the e2e Sharpe a survivor must beat to be confirmed.
 
-    ``require_honesty`` (off by default — behavior byte-for-byte unchanged) inserts the
-    anti-self-deception battery (:func:`honesty_report`: Lo-corrected Sharpe / PSR /
-    MinTRL / Harvey-Liu haircut) as a pre-gate between research and execution: a research
-    survivor whose OOS return stream is not ``significant`` at ``honesty_prob`` is rejected
-    *before* the expensive e2e gate runs (its :class:`~quant.experiment.stats.HonestyReport`
-    is stored under ``research.detail["honesty"]`` for inspection). This catches the failure
-    mode a single Deflated-Sharpe pass on a short sample misses — an edge that can't clear
-    its Minimum Track Record Length (our own residual-momentum study is exactly this case).
+    ``require_honesty`` (on by default — G1.3 / qs-1yp.1) inserts the anti-self-deception
+    battery (:func:`honesty_report`: Lo-corrected Sharpe / PSR / MinTRL / Harvey-Liu haircut)
+    as a pre-gate between research and execution: a research survivor whose OOS return stream
+    is not ``significant`` at ``honesty_prob`` is rejected *before* the expensive e2e gate
+    runs (its :class:`~quant.experiment.stats.HonestyReport` is stored under
+    ``research.detail["honesty"]`` for inspection). Pass ``require_honesty=False`` to opt
+    out (legacy / byte-compatible escape hatch). This catches the failure mode a single
+    Deflated-Sharpe pass on a short sample misses — an edge that can't clear its Minimum
+    Track Record Length (our own residual-momentum study is exactly this case).
 
     ``notify`` (default ``None`` = CI quiet) fans research + promotion verdicts through an
     optional :class:`~quant.notify.NotificationManager` — distinct from decay/daily patrol.
@@ -145,8 +146,8 @@ def promote(
 
         # Honesty pre-gate: a research survivor must also clear the anti-self-deception
         # battery on its own OOS return stream before we pay for the (expensive) execution
-        # gate. Off by default (require_honesty=False) so behavior is unchanged; when on, an
-        # edge that passes Deflated Sharpe on a short sample but can't clear its Minimum
+        # gate. On by default (require_honesty=True); opt out with require_honesty=False.
+        # An edge that passes Deflated Sharpe on a short sample but can't clear its Minimum
         # Track Record Length is stopped here, with the full report kept for inspection.
         if require_honesty:
             report = honesty_report(

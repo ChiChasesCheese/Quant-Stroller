@@ -2,15 +2,16 @@
 anti-self-deception battery (Lo / PSR / MinTRL / Harvey-Liu) on its own OOS return
 stream BEFORE the expensive execution gate runs.
 
-These tests are deliberately NautilusEngine-free: every case is designed so the
-honesty pre-gate (or the research gate) rejects first, so the e2e gate is never
-reached and ``nautilus_trader`` is never imported. That is exactly the feature —
-stop a false survivor before paying for execution. The honesty *statistics* are
-tested in ``test_stats.py``; here we test only that ``promote`` wires them in as a
-pre-gate, so we monkeypatch ``honesty_report`` to pin the verdict deterministically.
+Default is ``require_honesty=True`` (G1.3). Most cases stay NautilusEngine-free by
+rejecting at honesty (or research) before e2e; the explicit-off survivor case stubs
+``NautilusEngine`` so the opt-out path stays hermetic. Honesty *statistics* live in
+``test_stats`` / ``test_honesty_report``; here we only assert ``promote`` wiring.
 """
 
 from __future__ import annotations
+
+import sys
+import types
 
 import numpy as np
 import pandas as pd
@@ -79,6 +80,7 @@ def _stub_report(significant: bool) -> HonestyReport:
 def test_honesty_gate_blocks_research_survivor_before_execution(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     # ``_always_long`` passes the research gate; the honesty pre-gate then rejects it, so
     # the e2e gate never runs (execution is None) and NautilusEngine is never imported.
+    # Default is require_honesty=True (G1.3) — no explicit flag needed.
     captured: dict[str, object] = {}
 
     def fake(returns, *, n_trials, periods_per_year, prob):  # type: ignore[no-untyped-def]
@@ -91,7 +93,6 @@ def test_honesty_gate_blocks_research_survivor_before_execution(tmp_path, monkey
         [_candidate("good", _always_long)],
         ledger_root=tmp_path,
         n_trials=1,
-        require_honesty=True,
     )
     r = res[0]
     assert captured.get("called") is True  # honesty was consulted on the survivor
@@ -117,7 +118,6 @@ def test_research_reject_skips_honesty_and_execution(tmp_path, monkeypatch) -> N
         [_candidate("leaky", _leaky)],
         ledger_root=tmp_path,
         n_trials=1,
-        require_honesty=True,
     )
     r = res[0]
     assert called["n"] == 0  # honesty not run on a research reject
@@ -127,10 +127,9 @@ def test_research_reject_skips_honesty_and_execution(tmp_path, monkeypatch) -> N
     assert r.confirmed is False
 
 
-def test_honesty_off_by_default_is_not_consulted(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    # Default (require_honesty=False): the honesty pre-gate is inert — never called and no
-    # report attached. Uses a leaky signal so the research gate rejects first and the e2e
-    # gate (nautilus) is never reached, keeping this test standalone.
+def test_honesty_on_by_default_consults_survivor(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # Default (require_honesty=True): research survivors pay the honesty pre-gate cost.
+    # significant=False stops before e2e so this stays hermetic without nautilus.
     called = {"n": 0}
 
     def fake(*a, **k):  # type: ignore[no-untyped-def]
@@ -139,11 +138,48 @@ def test_honesty_off_by_default_is_not_consulted(tmp_path, monkeypatch) -> None:
 
     monkeypatch.setattr(promotion, "honesty_report", fake)
     res = promote(
-        [_candidate("leaky", _leaky)],
+        [_candidate("good", _always_long)],
         ledger_root=tmp_path,
         n_trials=1,
     )
-    r = res[0]
+    assert called["n"] == 1
+    assert "honesty" in res[0].research.detail
+    assert res[0].execution is None
+    assert res[0].confirmed is False
+
+
+def test_honesty_explicit_false_skips_on_survivor(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # Explicit require_honesty=False opts out on a research survivor: honesty never
+    # called, e2e proceeds. Stub NautilusEngine so the test stays hermetic.
+    called = {"n": 0}
+
+    def fake(*a, **k):  # type: ignore[no-untyped-def]
+        called["n"] += 1
+        return _stub_report(significant=False)
+
+    class _StubEngine:
+        def __init__(self, *a, **k) -> None:  # type: ignore[no-untyped-def]
+            pass
+
+        def run(self, *a, **k):  # type: ignore[no-untyped-def]
+            class _R:
+                def summary(self) -> dict[str, float]:
+                    return {"sharpe": 1.0}
+
+            return _R()
+
+    stub = types.ModuleType("quant.backtest.nautilus_engine")
+    stub.NautilusEngine = _StubEngine  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "quant.backtest.nautilus_engine", stub)
+    monkeypatch.setattr(promotion, "honesty_report", fake)
+    res = promote(
+        [_candidate("good", _always_long)],
+        ledger_root=tmp_path,
+        n_trials=1,
+        require_honesty=False,
+        commission_bps=1.0,
+    )
     assert called["n"] == 0
-    assert "honesty" not in r.research.detail
-    assert r.confirmed is False
+    assert "honesty" not in res[0].research.detail
+    assert res[0].execution is not None and res[0].execution.passed is True
+    assert res[0].confirmed is True

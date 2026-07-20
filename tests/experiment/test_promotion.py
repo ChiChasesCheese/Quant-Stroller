@@ -66,6 +66,7 @@ def test_confirms_when_both_gates_pass(tmp_path) -> None:  # type: ignore[no-unt
         ledger_root=tmp_path,
         n_trials=1,
         commission_bps=1.0,
+        require_honesty=False,  # isolate dual-gate; honesty default-on covered in test_promotion_honesty
     )
     assert len(res) == 1
     r = res[0]
@@ -102,6 +103,7 @@ def test_rejects_when_execution_below_threshold(tmp_path) -> None:  # type: igno
         n_trials=1,
         commission_bps=1.0,
         execution_min_sharpe=1e9,
+        require_honesty=False,  # isolate execution gate from honesty pre-gate
     )
     r = res[0]
     assert r.research.passed is True

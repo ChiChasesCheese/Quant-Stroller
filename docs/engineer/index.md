@@ -189,7 +189,7 @@ flowchart TB
 | 入口 | `engine_for("research")` | `engine_for("e2e")` | `book_e2e` |
 | 独有 | purged-CV / DSR / PBO | fills / commission | lot / 涨跌停 / 共享保证金 |
 
-`promote(..., require_honesty=False)`:可选诚实前置闸已接线(默认关,字节兼容)。衰减侧车:`DecayMonitor` + `TrackingSink` + daily decay patrol(2026-07-18)。
+`promote(..., require_honesty=True)`:诚实前置闸**默认开**(G1.3 / qs-1yp.1);显式 `require_honesty=False` 可关。衰减侧车:`DecayMonitor` + `TrackingSink` + daily decay patrol(2026-07-18)。
 
 ---
 

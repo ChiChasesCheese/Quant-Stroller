@@ -89,7 +89,7 @@
 | `experiment.stats` | DSR 底层统计 + **反推门槛三条腿**(给定其余两轴反解第三轴:过闸需多少 Sharpe / 一个 Sharpe 能扛几次试错 / 试 N 次后需多少年回测)+ **Harvey-Liu Sharpe 折价**(逐检验 Bonferroni p 校正,非线性折价) | `probabilistic_sharpe_ratio` / `expected_max_sharpe` / `breakeven_sharpe` / `max_trials` / `minimum_backtest_length` / `haircut_sharpe` |
 | `experiment.search` | 带 DSR 纪律的参数搜索(`n_trials = 网格大小`,机械计入多重检验) | `sweep` / `best` |
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
-| `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ 可选**诚实前置闸**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e) | `promote` / `Candidate` / `confirmed` |
+| `experiment.promotion` | **双闸晋级**(研究 AND 执行,`true AND true`)+ **诚实前置闸默认开**(`require_honesty=True`:研究幸存者先过 `honesty_report` 才掏钱跑 e2e;显式 `False` 可关) | `promote` / `Candidate` / `confirmed` |
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |

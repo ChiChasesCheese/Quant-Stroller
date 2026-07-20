@@ -27,6 +27,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (qs-1yp.11;#430)
 
+## 2026-07-20 · promote 诚实前置闸默认开(require_honesty=True)
+
+**变更**
+
+- `promote(..., require_honesty=True)` 现为默认(G1.3 / qs-1yp.1):研究幸存者先过
+  `honesty_report`(Lo 校正 Sharpe / PSR / MinTRL / Harvey-Liu haircut)才掏钱跑执行闸;
+  显式 `require_honesty=False` 可关(legacy 逃生舱)。双闸 AND 语义不变。
+  见 `experiment/promotion.py` + `tests/experiment/test_promotion_honesty.py`。
+
+(#435)
+
 ## 2026-07-20 · CCXTBroker 精度/最小名义对齐(qs-1yp.17)
 
 **新增**
