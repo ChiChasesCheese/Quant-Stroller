@@ -1,19 +1,3 @@
-# 更新日志 (Changelog)
-
-这一页是本框架的**单一事实来源变更记录**,面向研究者、工程师与未来的 AI agent:每次有能力
-边界变化(新数据层、新闸门、新 alpha 品类、重大修复)时在此登记,并**链到对应的深度页/概念页**,
-不重复正文。格式借鉴 [Keep a Changelog](https://keepachangelog.com):按发布日期倒序,条目分
-**新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
-
-维护约定(**机器强制,不再靠自觉**):**任何改动 `src/quant/**/*.py` 的 PR,必须在同一 PR
-更新本页**,新增条目须带 **PR link(`#NNN`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
-硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起,见本日条目)。条目分 **新增 / 变更 / 修复**,
-每条一句话说清"改了什么、为什么重要、去哪读细节",可追溯(链深度页 / `research/backlog` / ledger /
-`#NNN`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
-advisory),本页只记**能力与基础设施**的演进。
-
----
-
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**
@@ -224,6 +208,18 @@ advisory),本页只记**能力与基础设施**的演进。
   报错 + 入参校验。
 
 (票 `qs-4m3`;qs-s9g 延后路径补齐。PR #425)
+
+## 2026-07-19 · CROSSMODAL_SEEDS → proposer few-shot 先验(qs-qg3)
+
+**变更**
+
+- `seeds_crossmodal.FIELD_REQUIREMENTS` + `CrossModalSeed.requirements`:panel 键
+  (`net_income`) 映射到 `resolve_bundle` 轴(`fundamental`),种子可驱动 bundle 解析。
+- `mine()` 把适用种子公式注入 `RefineRequest.zoo_examples`(种子优先于 zoo.top),
+  跨模态搜索从 iteration 0 起就有文献先验;OHLCV-only 不变。
+- 测试:`tests/test_jungle_crossmodal_seeds_wiring.py` + proposer 侧 requirements 契约。
+
+(#TBD)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 

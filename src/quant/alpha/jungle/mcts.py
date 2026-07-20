@@ -200,7 +200,7 @@ def mine(
             formula=node.formula,
             score=node.score,
             dimension=dimension,
-            zoo_examples=[e.formula for e in zoo.top(8)],
+            zoo_examples=_zoo_examples_with_seed_priors(zoo, panels),
             forbidden=forbidden,
         )
 
@@ -240,6 +240,30 @@ def mine(
         evaluated=evaluated,
         failed_proposals=failed,
     )
+
+
+def _zoo_examples_with_seed_priors(
+    zoo: AlphaZoo, panels: dict[str, pd.DataFrame], *, top_n: int = 8
+) -> list[str]:
+    """Few-shot formulas for the proposer: literature cross-modal seeds first, then zoo tops.
+
+    :data:`~quant.alpha.jungle.seeds_crossmodal.CROSSMODAL_SEEDS` stay inert unless injected
+    here — an empty zoo at iteration 0 otherwise gives the LLM no economically-literate prior.
+    Only seeds whose panel fields are present in ``panels`` are included; OHLCV-only searches
+    are unchanged. Seeds precede zoo discoveries so the prompt's 8-slot budget prefers priors
+    until the search has filled the repository.
+    """
+    from quant.alpha.jungle.seeds_crossmodal import seed_formulas_for_panels
+
+    seeds = seed_formulas_for_panels(panels)
+    zoo_forms = [e.formula for e in zoo.top(top_n)]
+    out: list[str] = []
+    seen: set[str] = set()
+    for formula in [*seeds, *zoo_forms]:
+        if formula not in seen:
+            seen.add(formula)
+            out.append(formula)
+    return out
 
 
 def _proposer_field_vocab(bundle: dict[str, pd.DataFrame]) -> tuple[str, ...]:
