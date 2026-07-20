@@ -233,7 +233,7 @@ class FactorLabResponse(BaseModel):
 
 
 class DeskHealthResponse(BaseModel):
-    """24h research-desk health bar over decay + routine alert JSONL trails."""
+    """24h research-desk health bar over decay + calibration + routine alert JSONL trails."""
 
     hours: int
     total: int
@@ -241,6 +241,7 @@ class DeskHealthResponse(BaseModel):
     by_level: dict[str, int]
     decay_path: str
     routine_path: str
+    calibration_path: str = "research/ops/calibration_alerts.jsonl"
 
 
 class DecayReportView(BaseModel):
@@ -253,6 +254,21 @@ class DecayReportView(BaseModel):
     blocked_by: list[str] = []
     decay_ratio: float | None = None
     source: str = "decay_alerts"
+
+
+class CalibrationReportView(BaseModel):
+    """Wire projection of CalibrationReport for desk risk column (evidence)."""
+
+    book_id: str
+    verdict: str
+    who_loses: str
+    next_action: str
+    blocked_by: list[str] = []
+    median_ratio: float | None = None
+    frac_outside_band: float | None = None
+    n_periods: int = 0
+    family: str | None = None
+    source: str = "calibration_alerts"
 
 
 class ReportCardView(BaseModel):

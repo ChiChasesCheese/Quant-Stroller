@@ -20,12 +20,18 @@ from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.decay_monitor import BookDecayInput, file_decay_sink
+from quant.risk.calibration_patrol import (
+    BookCalibrationInput,
+    evaluate_from_table,
+    file_calibration_sink,
+)
 from quant.scheduler.flows.daily import (
     RoutineResult,
     daily_flow,
     evaluate_cross_source_reconcile,
     evaluate_data_health,
     evaluate_promoted_decay,
+    evaluate_risk_calibration,
     generate_signals,
     place_paper_orders,
     publish_routine_alerts,
@@ -285,6 +291,99 @@ def test_daily_flow_decay_breach_hits_webhook(tmp_path: Path) -> None:
     assert len(decay_posts) >= 1
     assert decay_posts[0]["data"]["book_id"] == "bk1"
     assert decay_posts[0]["level"] == "error"
+
+
+def _calib_table(ratios: list[float]) -> pd.DataFrame:
+    idx = pd.bdate_range("2020-01-01", periods=len(ratios), name="date")
+    return pd.DataFrame(
+        {
+            "predicted_vol": [0.01] * len(ratios),
+            "realized_vol": [0.01 * r for r in ratios],
+            "ratio": ratios,
+            "n_realized": [21] * len(ratios),
+        },
+        index=idx,
+    )
+
+
+def test_evaluate_risk_calibration_writes_alerts(tmp_path: Path) -> None:
+    path = tmp_path / "calibration_alerts.jsonl"
+
+    # Bypass FactorModel via a stub monitor that returns evaluate_from_table
+    class _StubMon:
+        def evaluate(self, **kwargs):  # type: ignore[no-untyped-def]
+            return evaluate_from_table(kwargs["book_id"], _calib_table([2.0, 2.1, 1.9]))
+
+    result = evaluate_risk_calibration(
+        [
+            BookCalibrationInput(
+                book_id="bk_cal",
+                returns=pd.DataFrame(),
+                exposures={},
+                weights=pd.DataFrame(),
+                family="xs_mom",
+            )
+        ],
+        monitor=_StubMon(),  # type: ignore[arg-type]
+        sink=file_calibration_sink(path),
+    )
+    assert result.name == "risk-calibration"
+    assert result.n_output == 1
+    assert result.ok is False
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["kind"] == "calibration"
+    assert rows[0]["data"]["book_id"] == "bk_cal"
+    assert rows[0]["data"]["verdict"] == "fail"
+
+
+def test_evaluate_risk_calibration_zero_books_is_zero_output() -> None:
+    result = evaluate_risk_calibration([])
+    assert result.ok is False
+    assert result.n_output == 0
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_seeded_patrol_writes_calibration_line(tmp_path: Path) -> None:
+    alert = tmp_path / "routine_alerts.jsonl"
+    calib = tmp_path / "calibration_alerts.jsonl"
+    health = RoutineResult("data-health", True, 2, "ok")
+    recon = RoutineResult("reconcile-eodhd-yahoo", True, 1, "ok")
+
+    class _StubMon:
+        def evaluate(self, **kwargs):  # type: ignore[no-untyped-def]
+            return evaluate_from_table(kwargs["book_id"], _calib_table([2.0, 2.2]))
+
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        _patch_store(_bars()),
+        patch("quant.scheduler.flows.daily.run_data_health", return_value=health),
+        patch("quant.scheduler.flows.daily.run_cross_source_reconcile", return_value=recon),
+        patch(
+            "quant.scheduler.flows.daily.DefaultCalibrationMonitor",
+            return_value=_StubMon(),
+        ),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            alert_path=alert,
+            run_patrol=True,
+            calibration_inputs=[
+                BookCalibrationInput(
+                    book_id="bk_cal",
+                    returns=pd.DataFrame(),
+                    exposures={},
+                    weights=pd.DataFrame(),
+                )
+            ],
+            calibration_alert_path=calib,
+        )
+    assert "risk-calibration" in {r.name for r in out}
+    calib_rows = [json.loads(line) for line in calib.read_text(encoding="utf-8").splitlines()]
+    assert len(calib_rows) == 1
+    assert calib_rows[0]["kind"] == "calibration"
+    assert calib_rows[0]["data"]["verdict"] == "fail"
 
 
 def test_generate_signals_returns_int_action_per_symbol() -> None:
