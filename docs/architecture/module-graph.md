@@ -7,9 +7,9 @@
 
 ## 依赖图
 
-箭头 = "import 谁"。同色块 = 同一职责 tier;`strategy ⇄ backtest` 的双向边是真实存在的
-(`strategy/adapter.py` 借 `SignalFn` 类型、`backtest/exit_backtest.py` 借 `ExitPolicy`),
-不是画错。
+箭头 = "import 谁"。同色块 = 同一职责 tier。`SignalFn` + `purged_embargo_split` 已下沉
+`quant.core.research`(qs-8sq),故 **strategy ↛ backtest**、**backtest.engine ↛ experiment**。
+仍保留的单向边:`backtest → strategy`(`ExitPolicy` / `NautilusEngine` 消费 Strategy ABC)。
 
 ```mermaid
 flowchart TB
@@ -51,8 +51,9 @@ flowchart TB
     data --> core
     data -.->|gates 类型| experiment
     vault --> config
-    strategy --> backtest
+    strategy --> core
     backtest --> strategy
+    backtest --> core
     backtest --> config
     macro --> portfolio
     experiment --> alpha
