@@ -29,6 +29,7 @@ def test_order_defaults() -> None:
     )
     assert o.status == "pending"
     assert o.filled_qty == 0.0
+    assert o.post_only is False
 
 
 def test_position_pnl() -> None:

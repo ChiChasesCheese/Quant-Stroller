@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · crypto maker/taker 执行政策缝(post-only)
+
+**新增**
+
+- `quant.execution.policy.ExecutionPolicy`(+ `OrderIntent`):Strategy↔Broker 一等公民
+  单型政策(taker / maker / post_only)。`plan_order` 产出 MARKET vs LIMIT+`post_only`;
+  `to_cost_model` / `savings_bps` 接到既有 `ExecutionModel`(crypto.perp post-only vs
+  taker = 8 bps/边)。`requires_fill_simulation()` 显式闸住诚实排队风险评估——前置票
+  `qs-m7l`(Nautilus/Paper limit 不成交路径)未落地前**不做伪 e2e**。
+- `Order.post_only`;`CCXTBroker.submit` 在 flag 时传 ccxt `params={"postOnly": True}`。
+
+(#TBD qs-k0v)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
