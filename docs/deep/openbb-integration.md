@@ -136,6 +136,7 @@ bars_5m = src.fetch_bars(Symbol.parse("us.etf.SPY"), start, end, timeframe="5m")
 |---|---|---|
 | `OpenBBSource` | `DataSource.fetch_bars` (含 `1d`/`5m`/`1h`…) | [`openbb/source.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/source.py) |
 | `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` | [`openbb/macro_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_src.py) |
+| `reconcile_catalog_openbb` | catalog `fred=` 宇宙 × OpenBB FRED 水平对账(`pit:false`) | [`openbb/macro_recon.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_recon.py);驱动 `research/xsource_openbb_macro_reconcile.py` |
 | `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`; live 默认 `obb.equity.fundamental.ratios/metrics`(provider=fmp);无 filed_date 不得 `pit:true`(探索轴;生产 PIT=EDGAR) | [`openbb/fundamental_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/fundamental_src.py) |
 | `archive_frame(...)` | 只写 `raw/openbb/<provider>/…` | [`openbb/archive.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/archive.py) |
 

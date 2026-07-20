@@ -280,6 +280,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (票 `qs-e2j`。PR #426)
 
+## 2026-07-20 · OpenBB FRED 宏观第二源对账入 catalog
+
+**新增**
+
+- `fred_backed_ids()` + `quant.data.macro.reconcile` 水平对账(corr / scale_ratio /
+  divergent share),专为收益率会误杀的 yield/index 序列。
+- `quant.data.openbb.macro_recon.reconcile_catalog_openbb`:以 catalog `fred=` 宇宙,
+  将 canonical `MacroSource` 与 `OpenBBMacroSource` 对账;**`pit: false`**(修正值仍走
+  ALFRED `vintage=`)。驱动脚本 `research/xsource_openbb_macro_reconcile.py`。
+- 细节:[OpenBB 接入](deep/openbb-integration.md) §5 / 契约 `openbb.macro_fred`。
+
+(qs-c3s;#429)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
