@@ -7,16 +7,19 @@ regime / benchmark all work unchanged.
 
 We don't rewrite strategies for Nautilus. We precompute `strategy.signals(bars)`
 (our existing contract, causality preserved) and a generic replay strategy submits
-market orders on those entry/exit bars. Nautilus produces the realistic *fills*;
-we reconstruct a per-bar mark-to-market equity curve from those fills + bar closes
-(Nautilus's account report is event-indexed, so it doesn't track per-bar unrealized
-PnL — but reconstructing NAV from real fills keeps the slippage/commission effect).
+market **or limit** orders on those entry/exit bars. Nautilus produces the
+realistic *fills* (including ``FillModel(prob_fill_on_limit=...)`` queue /
+resting-on-price non-fills — qs-m7l); we reconstruct a per-bar mark-to-market
+equity curve from those fills + bar closes (Nautilus's account report is
+event-indexed, so it doesn't track per-bar unrealized PnL — but reconstructing
+NAV from real fills keeps the slippage/commission effect).
 
 Requires the optional `[nautilus]` extra (`nautilus_trader`)."""
 
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 import pandas as pd
 
@@ -24,6 +27,8 @@ from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.strategy.base import Strategy
 
 _COMMISSION_RE = re.compile(r"([-+]?\d*\.?\d+)")
+
+OrderReplayType = Literal["market", "limit"]
 
 
 class NautilusEngine:
@@ -33,12 +38,25 @@ class NautilusEngine:
         starting_balance: float = 1_000_000.0,
         trade_fraction: float = 0.95,
         prob_slippage: float = 0.0,
+        prob_fill_on_limit: float = 1.0,
+        order_type: OrderReplayType = "market",
+        limit_offset_bps: float = 0.0,
         random_seed: int | None = None,
         commission_bps: float | None = None,
     ) -> None:
+        if order_type not in ("market", "limit"):
+            raise ValueError(f"order_type must be 'market' or 'limit', got {order_type!r}")
+        if not 0.0 <= prob_fill_on_limit <= 1.0:
+            raise ValueError(f"prob_fill_on_limit must be in [0, 1], got {prob_fill_on_limit}")
         self.starting_balance = starting_balance
         self.trade_fraction = trade_fraction
         self.prob_slippage = prob_slippage
+        # Nautilus FillModel: P(fill | market rests on limit). Trade-through still fills.
+        # Limit replay must wire this — never assume silent full fill (qs-m7l).
+        self.prob_fill_on_limit = prob_fill_on_limit
+        self.order_type: OrderReplayType = order_type
+        # Passive join offset: BUY limit = close*(1 - bps/1e4), SELL = close*(1 + bps/1e4).
+        self.limit_offset_bps = limit_offset_bps
         self.random_seed = random_seed
         # Per-fill commission (bps of notional) used in the reconstructed equity, so e2e
         # cost is calibratable to your venue. ``None`` defaults to the market yaml's per-side
@@ -46,6 +64,24 @@ class NautilusEngine:
         # the e2e cost is single-sourced with the vectorized path, not Nautilus's test-instrument
         # default. The replay sizes off the constant starting balance, so this fully determines cost.
         self.commission_bps = commission_bps
+
+    def _make_fill_model(self) -> object | None:
+        """Build Nautilus ``FillModel`` or ``None`` for the market-default path.
+
+        Limit replay always attaches a model (so ``prob_fill_on_limit`` is never
+        silently ignored). Market replay only attaches when ``prob_slippage > 0``,
+        matching the historical behaviour.
+        """
+        if self.order_type == "market" and self.prob_slippage <= 0.0:
+            return None
+        from nautilus_trader.backtest.models import FillModel
+
+        model: object = FillModel(
+            prob_fill_on_limit=self.prob_fill_on_limit,
+            prob_slippage=self.prob_slippage,
+            random_seed=self.random_seed,
+        )
+        return model
 
     def run(
         self,
@@ -84,10 +120,9 @@ class NautilusEngine:
         self, bars: pd.DataFrame, strategy: Strategy, symbol: str | None
     ) -> pd.DataFrame:
         from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
-        from nautilus_trader.backtest.models import FillModel
         from nautilus_trader.config import LoggingConfig
         from nautilus_trader.model.data import BarType
-        from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
+        from nautilus_trader.model.enums import AccountType, OmsType, OrderSide, TimeInForce
         from nautilus_trader.model.objects import Money
         from nautilus_trader.persistence.wranglers import BarDataWrangler
         from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
@@ -113,6 +148,8 @@ class NautilusEngine:
         short_exit_ns = _ns(sig.short_exits)
         frac = self.trade_fraction
         bal = self.starting_balance
+        use_limit = self.order_type == "limit"
+        offset = self.limit_offset_bps / 10_000.0
 
         bar_type = BarType.from_str(f"{instrument.id}-1-MINUTE-LAST-EXTERNAL")
 
@@ -124,31 +161,49 @@ class NautilusEngine:
                 self.instrument = self.cache.instrument(self.config.bar_type.instrument_id)
                 self.subscribe_bars(self.config.bar_type)
 
+            def _limit_px(self, side: OrderSide, close: float):  # type: ignore[no-untyped-def]
+                # Passive join: buy below / sell above by ``limit_offset_bps``.
+                raw = close * (1.0 - offset) if side == OrderSide.BUY else close * (1.0 + offset)
+                return self.instrument.make_price(raw)
+
+            def _submit(self, side: OrderSide, qty, close: float) -> None:  # type: ignore[no-untyped-def]
+                if use_limit:
+                    self.submit_order(
+                        self.order_factory.limit(
+                            self.instrument.id,
+                            side,
+                            qty,
+                            self._limit_px(side, close),
+                            time_in_force=TimeInForce.GTC,
+                        )
+                    )
+                else:
+                    self.submit_order(self.order_factory.market(self.instrument.id, side, qty))
+
             def on_bar(self, bar) -> None:  # type: ignore[no-untyped-def]
                 ts = bar.ts_event
                 flat = self.portfolio.is_flat(self.instrument.id)
+                close = float(bar.close)
                 if ts in entry_ns and flat:
-                    qty = self.instrument.make_qty(bal * frac / float(bar.close))
-                    self.submit_order(
-                        self.order_factory.market(self.instrument.id, OrderSide.BUY, qty)
-                    )
+                    qty = self.instrument.make_qty(bal * frac / close)
+                    self._submit(OrderSide.BUY, qty, close)
                 elif ts in short_entry_ns and flat:
                     # SELL-to-open (the MARGIN/NETTING account allows a negative position);
                     # equity reconstruction already marks a short to market.
-                    qty = self.instrument.make_qty(bal * frac / float(bar.close))
-                    self.submit_order(
-                        self.order_factory.market(self.instrument.id, OrderSide.SELL, qty)
-                    )
+                    qty = self.instrument.make_qty(bal * frac / close)
+                    self._submit(OrderSide.SELL, qty, close)
                 elif (ts in exit_ns or ts in short_exit_ns) and not flat:
-                    self.close_all_positions(self.instrument.id)
+                    if use_limit:
+                        net = float(self.portfolio.net_position(self.instrument.id))
+                        if net > 0:
+                            self._submit(OrderSide.SELL, self.instrument.make_qty(abs(net)), close)
+                        elif net < 0:
+                            self._submit(OrderSide.BUY, self.instrument.make_qty(abs(net)), close)
+                    else:
+                        self.close_all_positions(self.instrument.id)
 
         engine = BacktestEngine(
             config=BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True))
-        )
-        fill_model = (
-            FillModel(prob_slippage=self.prob_slippage, random_seed=self.random_seed)
-            if self.prob_slippage > 0
-            else None
         )
         engine.add_venue(
             venue=venue,
@@ -156,7 +211,7 @@ class NautilusEngine:
             account_type=AccountType.MARGIN,
             base_currency=currency,
             starting_balances=[Money(self.starting_balance, currency)],
-            fill_model=fill_model,
+            fill_model=self._make_fill_model(),
         )
         engine.add_instrument(instrument)
         engine.add_data(BarDataWrangler(bar_type=bar_type, instrument=instrument).process(df))

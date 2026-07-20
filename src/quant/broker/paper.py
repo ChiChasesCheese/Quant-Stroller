@@ -1,4 +1,9 @@
-"""Minimal in-memory paper broker. Fills market orders at a supplied mark price."""
+"""Minimal in-memory paper broker.
+
+Market orders fill immediately at the supplied mark (± slippage). Limit orders
+rest until the mark touches the limit (or until optional expire / chase) — there
+is **no** silent full-fill on submit (qs-m7l).
+"""
 
 from __future__ import annotations
 
@@ -14,30 +19,96 @@ class PaperBroker(BaseBroker):
     name = "paper"
     supported_markets = ("us.stock", "crypto.spot", "crypto.perp", "cn.stock", "onchain.eth")
 
-    def __init__(self, initial_cash: float = 100_000.0, slippage_bps: float = 2.0) -> None:
+    def __init__(
+        self,
+        initial_cash: float = 100_000.0,
+        slippage_bps: float = 2.0,
+        *,
+        limit_expire_marks: int | None = None,
+        chase_on_expire: bool = False,
+    ) -> None:
         self._cash = initial_cash
         self._positions: dict[str, Position] = {}
         self._orders: dict[str, Order] = {}
         self._marks: dict[str, float] = {}
         self.slippage = slippage_bps / 10_000
+        # Age resting LIMIT orders by ``set_mark`` calls on their symbol; expire
+        # after this many marks without a fill. ``None`` = never expire.
+        self.limit_expire_marks = limit_expire_marks
+        self.chase_on_expire = chase_on_expire
+        self._resting_age: dict[str, int] = {}
 
     def set_mark(self, symbol: Symbol, price: float) -> None:
-        self._marks[str(symbol)] = price
-        if (pos := self._positions.get(str(symbol))) is not None:
-            self._positions[str(symbol)] = pos.model_copy(update={"market_price": price})
+        key = str(symbol)
+        self._marks[key] = price
+        if (pos := self._positions.get(key)) is not None:
+            self._positions[key] = pos.model_copy(update={"market_price": price})
+        self._process_resting(symbol, price)
 
     def submit(self, order: Order) -> Order:
         mark = self._marks.get(str(order.symbol))
+        if order.type == OrderType.LIMIT:
+            return self._submit_limit(order, mark)
         if order.type != OrderType.MARKET:
             order.status = OrderStatus.REJECTED
             return order
         if mark is None:
             order.status = OrderStatus.REJECTED
             return order
-        slip = mark * self.slippage * (1 if order.side == OrderSide.BUY else -1)
-        fill = mark + slip
-        notional = fill * order.qty
+        return self._fill_market(order, mark)
 
+    def _submit_limit(self, order: Order, mark: float | None) -> Order:
+        if order.limit_price is None or order.limit_price <= 0:
+            order.status = OrderStatus.REJECTED
+            return order
+        if mark is None:
+            order.status = OrderStatus.REJECTED
+            return order
+        # Immediate fill only when already marketable; otherwise rest (no silent fill).
+        if self._limit_is_marketable(order, mark):
+            return self._fill_at(order, float(order.limit_price))
+        order.id = uuid4().hex
+        order.status = OrderStatus.SUBMITTED
+        order.filled_qty = 0.0
+        order.avg_fill_price = None
+        order.created_at = datetime.now(tz=UTC)
+        self._orders[order.id] = order
+        self._resting_age[order.id] = 0
+        return order
+
+    def _process_resting(self, symbol: Symbol, mark: float) -> None:
+        key = str(symbol)
+        for oid, order in list(self._orders.items()):
+            if str(order.symbol) != key or order.status != OrderStatus.SUBMITTED:
+                continue
+            if self._limit_is_marketable(order, mark):
+                self._fill_at(order, float(order.limit_price or mark))
+                self._resting_age.pop(oid, None)
+                continue
+            age = self._resting_age.get(oid, 0) + 1
+            self._resting_age[oid] = age
+            if self.limit_expire_marks is not None and age >= self.limit_expire_marks:
+                if self.chase_on_expire:
+                    self._fill_market(order, mark)
+                else:
+                    order.status = OrderStatus.CANCELED
+                self._resting_age.pop(oid, None)
+
+    @staticmethod
+    def _limit_is_marketable(order: Order, mark: float) -> bool:
+        px = order.limit_price
+        if px is None:
+            return False
+        if order.side == OrderSide.BUY:
+            return mark <= px
+        return mark >= px
+
+    def _fill_market(self, order: Order, mark: float) -> Order:
+        slip = mark * self.slippage * (1 if order.side == OrderSide.BUY else -1)
+        return self._fill_at(order, mark + slip)
+
+    def _fill_at(self, order: Order, fill: float) -> Order:
+        notional = fill * order.qty
         if order.side == OrderSide.BUY:
             if notional > self._cash:
                 order.status = OrderStatus.REJECTED
@@ -48,11 +119,12 @@ class PaperBroker(BaseBroker):
             self._cash += notional
             self._upsert_position(order.symbol, -order.qty, fill)
 
-        order.id = uuid4().hex
+        if order.id is None:
+            order.id = uuid4().hex
         order.status = OrderStatus.FILLED
         order.filled_qty = order.qty
         order.avg_fill_price = fill
-        order.created_at = datetime.now(tz=UTC)
+        order.created_at = order.created_at or datetime.now(tz=UTC)
         self._orders[order.id] = order
         return order
 
@@ -80,8 +152,12 @@ class PaperBroker(BaseBroker):
         )
 
     def cancel(self, order_id: str) -> None:
-        if (o := self._orders.get(order_id)) is not None and o.status == OrderStatus.PENDING:
+        if (o := self._orders.get(order_id)) is not None and o.status in (
+            OrderStatus.PENDING,
+            OrderStatus.SUBMITTED,
+        ):
             o.status = OrderStatus.CANCELED
+            self._resting_age.pop(order_id, None)
 
     def positions(self) -> list[Position]:
         return list(self._positions.values())
