@@ -24,7 +24,7 @@ advisory),本页只记**能力与基础设施**的演进。
   `isinstance` 分叉——分叉进适配器。HTB/borrow 轴预留(Protocol docstring / qs-1yp.12)。
   见 [高级架构 · 候选 3](architecture/advanced.md) · [扩展缝](architecture/seams.md)。
 
-(#PR)
+(#394)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
