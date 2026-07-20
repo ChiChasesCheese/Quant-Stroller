@@ -59,7 +59,17 @@ def run_alpha(
         return None
 
     try:
-        factor = compile_formula(alpha.formula, names=tuple(bundle))(bundle)
+        if alpha.source == "jungle" or alpha.extra.get("dialect") == "jungle":
+            # Jungle DSL (Ma/Rank/…) is a different grammar from formulaic pandas
+            # expressions — evaluate via the jungle seam, then the same panel_signal gate.
+            from quant.alpha.jungle.dsl import AlphaJungleError, evaluate, with_vwap
+
+            try:
+                factor = evaluate(alpha.formula, with_vwap(bundle))
+            except AlphaJungleError:
+                return None
+        else:
+            factor = compile_formula(alpha.formula, names=tuple(bundle))(bundle)
     except (FormulaError, ValueError, KeyError, TypeError):
         return None
 
