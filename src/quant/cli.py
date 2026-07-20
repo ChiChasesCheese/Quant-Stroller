@@ -442,6 +442,41 @@ def triage_reconcile_cmd(root: Path | None, as_json: bool) -> None:
         click.echo(f"{row['idea_id']}: {row['md_ticket_id']} -> {row['bd_ticket_id']}")
 
 
+@cli.command("triage-run")
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option(
+    "--reviewer",
+    default="rubric",
+    show_default=True,
+    help="写入 verdict.reviewer;bd actor=scout-triage:<reviewer>",
+)
+@click.option("--limit", type=int, default=None, help="本轮最多处理条数(默认全队列)")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON batch result")
+def triage_run_cmd(
+    root: Path | None,
+    reviewer: str,
+    limit: int | None,
+    as_json: bool,
+) -> None:
+    """定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
+
+    cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。Prefect 等价入口:
+    ``uv run python -m quant.scheduler.flows.triage``(flow name ``scout-triage``)。
+    """
+    import json as _json
+
+    from quant.scout.agent import run_triage_agent
+
+    batch = run_triage_agent(root=root, reviewer=reviewer, limit=limit)
+    if as_json:
+        click.echo(_json.dumps(batch.to_dict(), ensure_ascii=False, indent=2))
+        return
+    click.echo(
+        f"triage-run[{reviewer}]: queued={batch.n_queued} "
+        f"accept={batch.n_accept} reject={batch.n_reject} hold={batch.n_hold}"
+    )
+
+
 @cli.command("scout")
 @click.option("--source", type=click.Choice(["all", "arxiv", "github"]), default="all")
 @click.option("--arxiv-max", default=30, show_default=True, help="Max arXiv preprints")

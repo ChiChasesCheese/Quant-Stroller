@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 定时 triage agent(rubric→verdict→bd)(qs-1yp.5)
+
+**新增**
+
+- `quant.scout.rubric`:**可测**判决核(bd 去重 / scoreboard 饱和 / formula 存档 /
+  tooling 拒绝 / 小容量 tier-1 accept),上下文注入、零网络。
+- `quant.scout.agent.run_triage_agent`:消费 `triage_queue` → rubric → `apply_verdict`;
+  reject **留痕**;`reviewer` → bd actor `scout-triage:<name>`(`BEADS_ACTOR` 可覆盖)。
+- Prefect/cron:`quant.scheduler.flows.triage`(`scout-triage` flow)+ CLI
+  `quant triage-run`。
+
+(#447)
+
 ## 2026-07-20 · 订单状态机显式化(in-flight 确认屏障)
 
 **新增**
