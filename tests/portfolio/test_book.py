@@ -84,3 +84,33 @@ def test_gate_book_carries_the_allocation_audit() -> None:
     # and the book-level tail risk a central desk reads alongside the verdict
     assert res.detail["var_95"] > 0.0  # a positive loss magnitude
     assert res.detail["es_95"] >= res.detail["var_95"]  # ES is at least as deep as VaR
+    # no candidates → no marginal-contribution report (report layer is opt-in)
+    assert "marginal_contributions" not in res.detail
+
+
+def test_gate_book_attaches_candidate_marginal_report_without_changing_verdict() -> None:
+    # qs-r0c: gate_book layer reports candidate delta-Sharpe split; never a kill gate
+    pods = {"a": _stream(0.0010, 0.008, seed=1), "b": _stream(0.0010, 0.008, seed=2)}
+    # uncorrelated diversifier vs a near-copy of the book blend
+    candidate_div = _stream(0.0010, 0.008, seed=99)
+    baseline = gate_book(pods, n_trials=1, window=126, limits=_NO_KILL)
+    with_cand = gate_book(
+        pods,
+        n_trials=1,
+        window=126,
+        limits=_NO_KILL,
+        candidates={"div": candidate_div},
+        test_weights=(0.05, 0.10),
+    )
+    assert with_cand.verdict == baseline.verdict
+    assert with_cand.sharpe == baseline.sharpe
+    mcs = with_cand.detail["marginal_contributions"]
+    assert len(mcs) == 1
+    row = mcs[0]
+    assert row["candidate"] == "div"
+    assert "return_driven" in row and "diversification_driven" in row
+    assert [s["weight"] for s in row["sweep"]] == [0.05, 0.10]
+    assert "div" in with_cand.detail["marginal_contribution_report"]
+    assert "分散化驱动" in with_cand.detail["marginal_contribution_report"] or (
+        "收益驱动" in with_cand.detail["marginal_contribution_report"]
+    )

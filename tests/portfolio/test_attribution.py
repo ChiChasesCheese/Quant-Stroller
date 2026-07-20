@@ -11,8 +11,10 @@ import pandas as pd
 import pytest
 
 from quant.portfolio.attribution import (
+    candidate_marginal_contributions,
     marginal_contribution,
     marginal_contribution_report,
+    marginal_contribution_summary,
 )
 
 
@@ -108,3 +110,24 @@ def test_report_handles_degenerate() -> None:
     cand = _series([0.01], start="2021-01-01")
     md = marginal_contribution_report(marginal_contribution(book, cand))
     assert "公共交易日不足" in md
+
+
+def test_candidate_batch_preserves_names_and_split() -> None:
+    book, diversifier, redundant = _synthetic()
+    batch = candidate_marginal_contributions(
+        book, {"div": diversifier, "red": redundant}, test_weights=(0.1,)
+    )
+    assert [m.candidate for m in batch] == ["div", "red"]
+    by_name = {m.candidate: m for m in batch}
+    assert by_name["div"].diversification_driven > by_name["div"].return_driven
+    assert by_name["red"].correlation > 0.8
+    assert list(by_name["div"].sweep["weight"]) == [0.1]
+
+
+def test_summary_is_json_friendly() -> None:
+    book, cand, _ = _synthetic()
+    summary = marginal_contribution_summary(marginal_contribution(book, cand, name="x"))
+    assert summary["candidate"] == "x"
+    assert "return_driven" in summary and "diversification_driven" in summary
+    assert isinstance(summary["sweep"], list)
+    assert set(summary["sweep"][0]) >= {"weight", "combined_sharpe", "delta_sharpe"}

@@ -30,6 +30,11 @@ from quant.portfolio.allocation import (
     PodRiskLimits,
     allocate,
 )
+from quant.portfolio.attribution import (
+    candidate_marginal_contributions,
+    marginal_contribution_report,
+    marginal_contribution_summary,
+)
 from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 from quant.portfolio.sleeves import diversification_report
 
@@ -93,6 +98,8 @@ def gate_book(
     family: str = "book",
     ledger_root: Path | None = None,
     exp_id: str | None = None,
+    candidates: dict[str, pd.Series] | None = None,
+    test_weights: tuple[float, ...] = (0.05, 0.10, 0.20),
 ) -> BookResult:
     """Allocate a set of pods into a book and gate the combined firm return.
 
@@ -101,6 +108,10 @@ def gate_book(
     the true count or the DSR is too lenient) + a real-diversification check. A FAIL on
     any blocking gate => ``REJECT``. Returns the verdict alongside the full allocation
     audit trail.
+
+    Optional ``candidates`` attaches a **report-only** delta-Sharpe decomposition
+    (return-driven vs diversification-driven + fixed ``test_weights`` sweep) against the
+    allocated firm return — never a kill gate (qs-r0c).
 
     When ``ledger_root`` is given, the book's verdict / Sharpe / gate severities are recorded
     to the honest research ledger under ``family`` (schema-tolerant, so book rows sit beside
@@ -133,16 +144,28 @@ def gate_book(
             },
             root=ledger_root,
         )
+    detail: dict[str, Any] = {
+        "div_ratio": gates[1].detail["div_ratio"],
+        "metrics": metrics.summary(),
+        # tail risk a central risk desk always reads alongside the verdict (book-level VaR)
+        "var_95": value_at_risk(firm, level=0.05),
+        "es_95": expected_shortfall(firm, level=0.05),
+    }
+    if candidates:
+        mcs = candidate_marginal_contributions(
+            firm,
+            candidates,
+            test_weights=test_weights,
+            periods_per_year=periods_per_year,
+        )
+        detail["marginal_contributions"] = [marginal_contribution_summary(mc) for mc in mcs]
+        detail["marginal_contribution_report"] = "\n".join(
+            marginal_contribution_report(mc) for mc in mcs
+        )
     return BookResult(
         verdict=verdict,
         sharpe=float(metrics.sharpe),
         allocation=alloc,
         gates=gates,
-        detail={
-            "div_ratio": gates[1].detail["div_ratio"],
-            "metrics": metrics.summary(),
-            # tail risk a central risk desk always reads alongside the verdict (book-level VaR)
-            "var_95": value_at_risk(firm, level=0.05),
-            "es_95": expected_shortfall(firm, level=0.05),
-        },
+        detail=detail,
     )
