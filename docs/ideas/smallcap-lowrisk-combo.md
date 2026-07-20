@@ -47,9 +47,9 @@ off-diagonal |ρ|:median **0.60**、mean 0.63。**结构一眼可读:high52w / l
 
 | 组合 | 配权 | OOS Sharpe | CAGR | MaxDD | 累计 DSR(N=30) | 孤立 DSR@1 | 年换手 | 判决 |
 |---|---|---|---|---|---|---|---|---|
-| `smallcap_lowrisk_combo_ew` | 朴素等权(对照) | **0.86** | 6.3% | −24.1% | 0.741 | 0.979 | 3.06 | ❌ REJECT |
-| `smallcap_lowrisk_combo` | **逆波动率(预注册)** | 0.68 | 4.4% | −23.2% | **0.548** | 0.937 | 3.19 | ❌ REJECT |
-| `smallcap_lowrisk_combo_lowturn` | 逆波动 + 3 月持有 | 0.70 | 4.8% | −24.3% | 0.567 | 0.944 | **1.73** | ❌ REJECT |
+| `smallcap_lowrisk_combo_ew` | 朴素等权(对照) | **0.86** | 6.3% | −24.1% | 0.741 | 0.979 | 3.06 | REJECT |
+| `smallcap_lowrisk_combo` | **逆波动率(预注册)** | 0.68 | 4.4% | −23.2% | **0.548** | 0.937 | 3.19 | REJECT |
+| `smallcap_lowrisk_combo_lowturn` | 逆波动 + 3 月持有 | 0.70 | 4.8% | −24.3% | 0.567 | 0.944 | **1.73** | REJECT |
 
 判决数字以 ledger 为准(`research/ledger/smallcap_lowrisk_combo*.parquet`)。
 

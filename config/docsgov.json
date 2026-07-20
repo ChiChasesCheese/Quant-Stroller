@@ -155,12 +155,12 @@
   "pages": [
    {
     "path": "docs/for-agents.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 45
    },
    {
     "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 45
    },
    {
@@ -170,7 +170,7 @@
    },
    {
     "path": "docs/deep/data-layer-and-automation.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 60
    },
    {
@@ -241,155 +241,155 @@
    },
    {
     "path": "docs/catalog/01-momentum-trend.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/02-value-reversion.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/03-carry.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/04-lowrisk-quality.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/05-size-liquidity.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/06-volatility-options.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/07-event-fundamental.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/08-microstructure-intraday.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/09-macro-crossasset.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/10-altdata-ml.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/11-portfolio-risk.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/12-crypto-defi.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/catalog/index.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/architecture-and-data-flow.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/citadel-multi-pod-platform.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/crisis-convexity-vs-short-premium.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/domain-model.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/long-short-and-neutral.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/macro-regime-and-sizing.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/market-sentiment-factors.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/multiple-testing.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/quant-dev-multifactor-and-infra.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/risk-parity-and-all-weather.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/trading-101.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/video-scout-pipeline.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/concepts/why-backtests-lie.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/costs-and-prices.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/data-governance.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/data-pipeline.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/factor-catalog.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/factor-risk-and-idiosyncratic-alpha.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/index.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/parameters-and-hyperopt.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/qlib-alpha-lab.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/signal-engineering.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/slow-fast-layering.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/strategy-styles.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/where-alpha-comes-from.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/engineer/index.md",
@@ -405,31 +405,31 @@
    },
    {
     "path": "docs/guides/run-an-experiment.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/betting-against-beta.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/fx-value.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/high52w.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/index.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/multi-asset-book.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/residual-momentum.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/index.md",
@@ -437,59 +437,59 @@
    },
    {
     "path": "docs/playbook.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/quant/index.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/api.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/backtest-metrics.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/experiment-framework.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/factor-risk-model.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/glossary.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/intraday-strategy-report.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/metrics.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/public-alpha-libraries.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/signal-ensembling.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/strategy-families.md",
-    "last_reviewed": "2026-07-18"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/reference/validation-methodology.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/research-log.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "market_data/README.md",
@@ -501,95 +501,95 @@
    },
    {
     "path": "docs/guides/agent-ticket-workflow.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/guides/cloud-review-loop.md",
-    "last_reviewed": "2026-07-16"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-futures-carry.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/crypto-funding-carry.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/edgar-bulk-pead.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/finra-short-data.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/insider-form4.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/us-smallcap-universe.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/smallcap-lowrisk-combo.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/smallcap-orthogonal-evidence.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/smallcap-xaxis-combo.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/forex-model-audit.md",
-    "last_reviewed": "2026-07-14"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/high-dim-factor-timing.md",
-    "last_reviewed": "2026-07-17"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/alpha-jungle-llm-mcts.md",
-    "last_reviewed": "2026-07-15"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/sit-signature-transformer.md",
-    "last_reviewed": "2026-07-17"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/deep/openbb-integration.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-option-vrp-overlay.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/index-reconstitution.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/relief-gated-rotation.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-margin-flow.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-dragon-tiger-flow.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-earnings-preannouncement.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/cn-shareholder-count.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/agents/issue-tracker.md",
@@ -608,26 +608,41 @@
    },
    {
     "path": "docs/deep/data-warehouse.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 90
    },
    {
     "path": "docs/milestones/2026-07-19-eodhd-data-warehouse.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 365
    },
    {
     "path": "docs/ideas/expiry-day-intraday.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/ideas/us-commodity-carry.md",
-    "last_reviewed": "2026-07-19"
+    "last_reviewed": "2026-07-20"
    },
    {
     "path": "docs/milestones/2026-07-19-v0.3-week-review.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-07-20",
     "window_days": 365
+   },
+   {
+    "path": "docs/work-in-flight.md",
+    "last_reviewed": "2026-07-20",
+    "window_days": 45
+   },
+   {
+    "path": "docs/milestones/index.md",
+    "last_reviewed": "2026-07-20",
+    "window_days": 45
+   },
+   {
+    "path": "docs/diary/index.md",
+    "last_reviewed": "2026-07-20",
+    "window_days": 45
    }
   ]
  },

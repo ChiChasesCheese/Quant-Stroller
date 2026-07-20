@@ -46,7 +46,7 @@
 
 ## 我们实测的结果
 
-**结论:❌ 首轮 3 条预注册路径全部 REJECT(90 只 mega cap,2006–2026)。**
+**结论:首轮 3 条预注册路径全部 REJECT(90 只 mega cap,2006–2026)。**
 
 数据:SEC 季度数据集 81 季(2006q1→2026q1)、296,385 行归一化交易、74 只有内部人记录;成本用 us.stock central 实测档;累计 DSR 按 family 记账(`research/insider_form4_e2e.py`,ledger `research/ledger/insider_form4_*.parquet`):
 

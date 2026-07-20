@@ -14,6 +14,10 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20
+
+- **docs(audit):** 给量化研究 / 思路库 / 日记·里程碑 / 参考 / Agent 轨收尾——导航编号、假声明降级(FX value 非 lead、OSAP 未接入)、相关页面+深入阅读、研究实况/报告生成器中文导读页脚、emoji 清洗、`work-in-flight` 刷新。
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

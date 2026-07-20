@@ -70,10 +70,25 @@ pod 不只是资金分配的单位,也可以是**研究组织**的单位:把自�
 
 ## 诚实的局限
 
-"关停"目前是**永久 latch**(被关的 pod 不再复活,对齐"pod terminated")。真实平台靠**持续上新 pod 顶替**被关掉的来维持,本仓库这个"换 pod"闭环还没做(记在 `research/BACKLOG.md`)。所以长样本上一篮子高波动 pod 会逐个被关、把书跑空——研究时可调高 `kill_drawdown` 或缩短样本来隔离观察。
+"关停"目前是**永久 latch**(被关的 pod 不再复活,对齐"pod terminated")。真实平台靠**持续上新 pod 顶替**被关掉的来维持,本仓库这个「换 pod」闭环还没做(见 beads epic `qs-1yp` / allocate 相关票,勿写 markdown checkbox)。所以长样本上一篮子高波动 pod 会逐个被关、把书跑空——研究时可调高 `kill_drawdown` 或缩短样本来隔离观察。
 
 ## 想动手 / 看细节
 
 - **工程细节 + 设计图 + API/类定义**:[Pod book(中央风控+资金分配)](../architecture/citadel-pod-book.md)
 - **蓝图、缺口分析、来源**:[Citadel 式框架 PRD](../architecture/citadel-framework-prd.md)(含 `research/citadel_framework_research.md` 的全部出处)
 - **为什么需要那些统计闸门**:[为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md)
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** pod 机制

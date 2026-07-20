@@ -112,3 +112,18 @@ FX value 是**美元中性**:它不赌美元整体涨还是跌,只赌"哪些货�
 | 分散器 | 和现有持仓不相关的收益,拼进组合降波动/抬 Sharpe |
 
 延伸:[G10 FX value 思路讲解](../ideas/fx-value.md) · [指标(公式+怎么读)](../reference/metrics.md) · [alpha 从哪来](../deep/where-alpha-comes-from.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** 组合约束语言

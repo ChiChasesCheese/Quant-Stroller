@@ -14,12 +14,12 @@
 4. **执行 + 基差是真成本**。研究闸门之外,真实执行环(sizing/最小手数)+ A股股指期货**贴水**会再吃 edge。见 [PaperTrack 部署线](#部署线-papertrack--reconcile)。
 5. **活下来的都在窄缝里**,没有宽护城河——微盘/多资产分散,且都脆。
 
-## ✅ Confirmed / 存疑(仅 2 条,且都脆)
+## Confirmed / 存疑(仅 2 条,且都脆)
 
 | 方向 | 市场 | 数字 | 诚实现状 |
 |---|---|---|---|
-| **多资产组合 book** | US+CN+商品+加密 | 样本外 Sharpe ~1.0,危机稳健(2008 −5% vs SPY −38%) | ⭐ 本项目最强;**但 DSR 0.85 未认证**(结构性负偏),待新证据。见 [多资产 book](ideas/multi-asset-book.md) |
-| **zz1000 微盘月频 sleeve** | CN A股 | **全样本超额 ≈ 0;2017+ ≈ 0.9** | ⚠️ **1.39 是窗口 artifact**(见下"更正")——regime 依赖、崩盘尾、中性版被贴水杀 |
+| **多资产组合 book** | US+CN+商品+加密 | 样本外 Sharpe ~1.0,危机稳健(2008 −5% vs SPY −38%) | 本项目最强;**但 DSR 0.85 未认证**(结构性负偏),待新证据。见 [多资产 book](ideas/multi-asset-book.md) |
+| **zz1000 微盘月频 sleeve** | CN A股 | **全样本超额 ≈ 0;2017+ ≈ 0.9** | 注意:**1.39 是窗口 artifact**(见下"更正")——regime 依赖、崩盘尾、中性版被贴水杀 |
 
 ### zz1000 的诚实更正(2026-07-04)
 
@@ -36,7 +36,7 @@ F1 暴露扩充(PR #202,`size` 进风险模型)解锁的**防自欺**追问:一�
 
 **美股 SP500 PIT 微盘 analog(方法验真跑,数字不作干净结论)**(底 10% 市值,41 名/期中位、180 次月度调仓,2010-01-01→2024-12-31):sleeve 累计 +272.8%,拆开看 size 因子 −77.4%(size_share −28%),收益来自市场 beta(+185%)+ specific(+129%),short_reversal −105% 次大拖累。**这些数字仅证明 harness 端到端跑通,不是关于 size 溢价的干净结论——见下两条硬边界。**
 
-**⚠ 幸存者偏差(自查发现,2026-07-11,用户指出后量化)**:sleeve 按市值(= price * shares)排序选股,而 shares 静态表来自 Yahoo(今天),已退市/被并购/破产的老票 Yahoo 多已清除。实测 shares 覆盖 **仍在册 survivors 97%(506 名) vs 已离开指数 leavers 32%(307 名)**——~⅔ 离开指数的名字(尤其死掉的)**选不进 sleeve**(缺 shares 算不出市值),所以 sleeve 系统性排除了 loser,**+272.8% / specific +129% 被向上偏**。注意偏差**只从 sleeve 选股这一环进**:价格/universe 一侧是干净的(`sp500_close_panel` 幸存者无偏 PIT、EODHD 有退市价史、逐日遮罩),偏在"选股需要 shares 而死票没 shares"。本沙箱无幸存者无偏的 US 市值源(Yahoo 清死票、EODHD fundamentals 403),**US analog 无法就地修成幸存者无偏**。
+**幸存者偏差(自查发现,2026-07-11,用户指出后量化)**:sleeve 按市值(= price * shares)排序选股,而 shares 静态表来自 Yahoo(今天),已退市/被并购/破产的老票 Yahoo 多已清除。实测 shares 覆盖 **仍在册 survivors 97%(506 名) vs 已离开指数 leavers 32%(307 名)**——~⅔ 离开指数的名字(尤其死掉的)**选不进 sleeve**(缺 shares 算不出市值),所以 sleeve 系统性排除了 loser,**+272.8% / specific +129% 被向上偏**。注意偏差**只从 sleeve 选股这一环进**:价格/universe 一侧是干净的(`sp500_close_panel` 幸存者无偏 PIT、EODHD 有退市价史、逐日遮罩),偏在"选股需要 shares 而死票没 shares"。本沙箱无幸存者无偏的 US 市值源(Yahoo 清死票、EODHD fundamentals 403),**US analog 无法就地修成幸存者无偏**。
 
 **第二条硬边界**:SP500 底 decile 是**小/中盘**(最小成员仍 ~$3-10B),非绝对微盘;size 溢价的符号/量级本就是 universe×era 特定的(2010-2024 美股 mega-cap 主导、小盘跑输是 stylized fact)。
 
@@ -46,11 +46,11 @@ F1 暴露扩充(PR #202,`size` 进风险模型)解锁的**防自欺**追问:一�
 
 fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名,2014-11→2026-06,底 10% 市值等权月度 sleeve,10 因子 Barra-CNE5-lite:momentum/short_reversal/volatility/beta/market/size/nonlinear_size/value(B/P)/earnings_yield/liquidity(turnover))。**四个假设被自己的测试逐一推翻,最后钉死真相**:
 
-1. ❌ **不是 size 溢价收割** —— 线性 size 是 **−228%** 大拖累(反直觉)。
-2. ❌ **不是壳价值**(Lee-Qu-Shen 2017:A股小盘溢价多是借壳期权,2016-17 注册制改革该杀之)—— regime 测试:specific **2017 前 +134% / 后 +224%**,逐年 2015 +105 后每年稳定 **+14~37%,改革后没崩**。壳价值假说被否。
-3. ❌ **不是选股 skill** —— sleeve 机械、100 只等权,真 idiosyncratic 会被分散掉,可 specific 是 +358% 的**系统性**残差。
-4. ❌ **不是非线性 size 曲率** —— 加了 Barra NLS(本轮实现)只吸走 **−15pp**。
-5. ✅ **是「残差 size」——size-decile sweep 一锤定音**:sleeve 换成每个市值十分位,specific 从最小档 **+359%** 单调滑到最大档 **−369%**,与 size 因子(−228→+233)**跨分位 corr≈−0.99 完美镜像**。
+1. **不是 size 溢价收割** —— 线性 size 是 **−228%** 大拖累(反直觉)。
+2. **不是壳价值**(Lee-Qu-Shen 2017:A股小盘溢价多是借壳期权,2016-17 注册制改革该杀之)—— regime 测试:specific **2017 前 +134% / 后 +224%**,逐年 2015 +105 后每年稳定 **+14~37%,改革后没崩**。壳价值假说被否。
+3. **不是选股 skill** —— sleeve 机械、100 只等权,真 idiosyncratic 会被分散掉,可 specific 是 +358% 的**系统性**残差。
+4. **不是非线性 size 曲率** —— 加了 Barra NLS(本轮实现)只吸走 **−15pp**。
+5. **是「残差 size」——size-decile sweep 一锤定音**:sleeve 换成每个市值十分位,specific 从最小档 **+359%** 单调滑到最大档 **−369%**,与 size 因子(−228→+233)**跨分位 corr≈−0.99 完美镜像**。
 
 **真相**:A股 size-收益曲线**极度非线性**,线性 size 因子(即便加三次方 NLS)拟合不了,把一个 size 赌注人为劈成「size 因子 −228」+「size 形状的 specific +358」,合起来 ≈ **+130% 净小盘溢价**。**zz1000 sleeve 赚的钱全是 size,零 skill**;+358% "specific" 是尺子刻度不准的假象。这是**真实、持续(扛过 IPO 改革)、但机械/容量受限/会崩(2015)的风险溢价,不是 alpha**——和「regime 依赖方向性微盘多头」钉死。证据图(交互 dataviz,decile 镜像 + 逐年持续性):本轮 artifact。
 
@@ -71,7 +71,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | **qlib alpha 挖矿实验室** | 隔离环境系统化挖因子(算子搜索/表达式),独立于手搓 | 见 [qlib 挖矿实验室](deep/qlib-alpha-lab.md)(2026-07-04 起) |
 | **CN 慢信息下一扇门** | 基本面假设已全灭(见下),唯一没试的慢信息是**分析师预期 / 更细粒度事件** | data-gated(fornax 暂无) |
 
-> **⚠️ PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
+> **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
 ## 2026-07-19 批次(五票闭环)
 
@@ -85,7 +85,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | qs-16q [#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351) | 策略 | expiry-day 日内：**成本墙过、方向 REJECT** | [Expiry-day](ideas/expiry-day-intraday.md) · ledger `expiry_day_*` |
 | qs-07y [#353](https://github.com/ChiChasesCheese/Quant-Stroller/pull/353) | ledger | 股东户数 REJECT 正式入账(叙事早在 qs-h4s) | [股东户数](ideas/cn-shareholder-count.md) · ledger `podG_*_cn_shareholder` |
 
-## ❌ Rejected / 证伪
+## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
@@ -100,7 +100,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | **Relief-Gated 相对轮动(宏观门控 QQQ/DIA)**(2026-07-18,票 qs-i2c) | US | **门控=纯噪音**:门控版 Sharpe **0.788** vs 无门控孪生 baseline **0.789**→Δ **−0.0007**、门控 vs baseline 相关 **0.9955**(统计上与"什么都不做"无异);那 ~0.79 与 QQQ 买入持有相关 **0.957**=20 年科技 beta 非 alpha,GFC2008 **−0.55**(该防御不防御);universe 仅 2 标的(审计 WARN 非 basket)、2× 成本 0.733、最差 fold 0.36、n_trials=10(1+3×3 网格 DSR 已打折)。**证伪"条件化/门控是前沿"这一假设(至少对此门控设计);诚实教训:不是所有 conditioning 都有用。** 收据 `research/pods/podC_relief_rotation/`,note `research/rejected/relief_gated_rotation.md`;详见[思路页](ideas/relief-gated-rotation.md) |
 | **CN 融资融券余额流因子**(2026-07-18,票 qs-0ap) | CN(long-only) | 净融资流(环比标准化)残差化(剔近 20/60d 收益+size)后作横截面因子全 REJECT:残差 5 折 OOS **−0.16**(裸 −0.22,残差比裸 **+0.056**——残差化确实剥离价外信息但**不过零**)、最差 fold −0.58、与市场相关 **0.98(纯 beta)**、2× 成本 −0.34、2022 熊 −1.21、参数离散度 1.09(不稳)。**关键机制:残差 rank-IC −0.012(IC-IR −2.2)=融资流入是弱反向信号**——高融资余额增速→轻微跑输,符合"散户杠杆拥挤→未来跑输";研究 L/S −1.86。死因:融资流无可交易 alpha,残差化有帮助但不过零,0.98 相关=拿 beta;span 2010-2026,n_trials=5。收据 `research/pods/podD_margin_flow/`,note `research/rejected/margin_flow.md`;详见[思路页](ideas/cn-margin-flow.md) |
 | **CN 龙虎榜 informed-flow 事件因子**(2026-07-18,票 qs-zyh) | CN(long-only) | 机构专用席位净买(buy−sell)作事件流赌上榜后正收益,REJECT **且灾难**:5 折 OOS **−2.20**、最差 fold −2.94、2× 成本 −2.81、**全 regime 负**(2020-21 −2.08/2022 −2.01/2023-25 −1.80/pre-2020 −2.89)、maxDD **−100%(爆仓)**、与基准相关 0.60;raw 臂 −1.69/residual −2.20、L/S 诊断 ≈0.017。**关键机制:机构席位净买强烈预测下跌**→证伪"跟机构买"假设,经典**龙虎榜接盘陷阱**(散户追机构标记的异动名后亏钱;机构在榜上"买"常是对倒/出货)。死因:信号方向与假设相反且 long-only 导致爆仓,即便反向也在成本下不清晰;2434 事件跨 2005-2026,n_trials=4。收据 `research/pods/podE_billboard_flow/`,note `research/rejected/billboard_flow.md`;详见[思路页](ideas/cn-dragon-tiger-flow.md) |
-| **CN 业绩预告漂移因子**(2026-07-18,票 qs-1f9)⚠️ **weak-lead** | CN(long-only) | 业绩预告净利同比区间中点作惊喜、按 pub_date(非 end_date)严格 PIT 赌财报前漂移,**REJECT 但为这批 7 个 pod 里最接近、且唯一成本稳健的正 Sharpe**:5 折 OOS **0.28**(<1.0 不过闸)、**2× 成本仍 +0.126(>0,扛住翻倍成本)**、70/30 划分 +0.41;死因=量级不够 + 有一个灾难 fold(fold-3≈2018 **−1.25**,folds [0.19,−0.08,−1.25,0.62,1.52])+ 与等权篮相关 **0.85(大头 beta)** + 参数不稳(param-stable False)+ 2022 熊 −0.21。**edge 真实但弱**——值得**beta 中性化 / 窄 universe / 只交易极端惊喜分位 / gate 掉 2018 灾难 fold** 重试。span 2014-2026,44408 事件/2781 名,n_trials=5。收据 `research/pods/podF_preannounce_drift/`,note `research/rejected/earnings_preannouncement.md`;详见[思路页](ideas/cn-earnings-preannouncement.md) |
+| **CN 业绩预告漂移因子**(2026-07-18,票 qs-1f9)注意:**weak-lead** | CN(long-only) | 业绩预告净利同比区间中点作惊喜、按 pub_date(非 end_date)严格 PIT 赌财报前漂移,**REJECT 但为这批 7 个 pod 里最接近、且唯一成本稳健的正 Sharpe**:5 折 OOS **0.28**(<1.0 不过闸)、**2× 成本仍 +0.126(>0,扛住翻倍成本)**、70/30 划分 +0.41;死因=量级不够 + 有一个灾难 fold(fold-3≈2018 **−1.25**,folds [0.19,−0.08,−1.25,0.62,1.52])+ 与等权篮相关 **0.85(大头 beta)** + 参数不稳(param-stable False)+ 2022 熊 −0.21。**edge 真实但弱**——值得**beta 中性化 / 窄 universe / 只交易极端惊喜分位 / gate 掉 2018 灾难 fold** 重试。span 2014-2026,44408 事件/2781 名,n_trials=5。收据 `research/pods/podF_preannounce_drift/`,note `research/rejected/earnings_preannouncement.md`;详见[思路页](ideas/cn-earnings-preannouncement.md) |
 | **CN 股东户数变化因子**(2026-07-18,票 qs-h4s;ledger 落盘 2026-07-19 qs-07y/#353) | CN(long-only) | Δlog(股东户数)季度环比(pub_date PIT)、筹码集中(户数降)方向、残差化(剔近收益+size)作横截面因子,**信号≈零**全 REJECT:残差 5 折 OOS **0.04(≈零)**、裸 −0.01(残差比裸 **+0.055**——剥出一丝价外信息但**不过零**)、2× 成本 −0.02、folds [−0.48,−0.20,0.24,−0.15,0.77] 最差 −0.48、与市场相关 **0.98(纯 beta)**、2022 熊 −0.87、参数离散 0.39(不稳)。死因:低频滞后的筹码披露信息含量约等于零,残差化印证但救不活,0.98 相关=拿 beta;span 2005-2026,364253 事件/3555 名,n_trials=6。收据 `research/pods/podG_shareholder_count/` + committed ledger `podG_*_cn_shareholder.parquet`,note `research/rejected/shareholder_count.md`;详见[思路页](ideas/cn-shareholder-count.md) |
 | BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵(2026-07-09 PIT-adjusted universe 复核,同结论) |
 | 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著(2026-07-09 PIT-adjusted universe 复核,同结论) |
@@ -157,3 +157,17 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 - **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。
 - confirmed/lead/rejected 三态和 [研究生死地图(图)](ideas/index.md) 保持一致。
 - 量化明细走 `quant scoreboard`(ledger);待办和数据瓶颈走 `bd ready` / 票据看板快照。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](quant/index.md) · [playbook](playbook.md) |
+| 下游 | [想法库](ideas/index.md) · [里程碑](milestones/index.md) |
+| 同域 | [策略家族图谱](reference/strategy-families.md) · [能力速查](reference/capabilities.md) |
+| 实况 | 因子目录快照 / 票据看板(构建时)
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [为什么回测会撒谎](concepts/why-backtests-lie.md) · [给 AI Agent](for-agents.md)
+- **证据:** `research/ledger/*.parquet` · `uv run quant scoreboard`

@@ -70,3 +70,17 @@ CN 腿能跑，是因为 jqdata 提供了主力/指数等多序列可构造近�
 1. raw 下落盘 CME/ICE **多到期**结算价（或可靠 front/back continuous）。
 2. 适配器产出 panel：`near` / `next` / `carry = (near-next)/near`（定义写死并测）。
 3. 再用 `run_experiment` 开 `us_commodity_carry`，与 CN `cnfutcarry*` 分 market 记账，勿混 family 名。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog · Carry](../catalog/03-carry.md) |
+| 下游 | [CN 商品期货 carry](cn-futures-carry.md) · [研究总账](../research-log.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| concepts | [危机凸性](../concepts/crisis-convexity-vs-short-premium.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [数据仓库](../deep/data-warehouse.md) · DATA_GATED ≠ REJECT
+- **证据:** 页内探针 JSON;闸门 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)
