@@ -78,7 +78,10 @@ def register_default_sources() -> None:
 
     Idempotent and non-clobbering: an explicit prior registration for a market is left in
     place, so this can be called lazily on every ``default_source_for``. Markets whose yaml
-    has no ``data.source`` are skipped (no bars default registered)."""
+    has no ``data.source`` are skipped (no bars default registered).
+
+    This is the sole production writer of ``(market, "bars")`` into
+    :mod:`quant.data.registry` — adapters must not self-register."""
     for market in market_ids():
         if registry.is_registered(market, "bars"):
             continue

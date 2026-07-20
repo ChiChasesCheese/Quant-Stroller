@@ -13,7 +13,6 @@ from quant.data.base import DataSource
 from quant.data.openbb.client import require_openbb
 from quant.data.openbb.map_symbol import to_provider_symbol
 from quant.data.openbb.to_bars import empty_bars, to_bars
-from quant.data.registry import register
 
 FetchFn = Callable[..., pd.DataFrame]
 
@@ -109,7 +108,3 @@ def _interval(timeframe: str) -> str:
     if timeframe not in mapping:
         raise ValueError(f"unsupported timeframe for OpenBBSource: {timeframe}")
     return mapping[timeframe]
-
-
-# Opt-in only — markets/*.yaml defaults stay `raw`.
-register("us.stock", "openbb", lambda: OpenBBSource(provider="yfinance"))
