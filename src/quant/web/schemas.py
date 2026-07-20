@@ -265,3 +265,41 @@ class ReportCardView(BaseModel):
     n_trials: int
     blocked_by: list[str]
     next_action: str
+
+
+class TriageDepthView(BaseModel):
+    """派生投影:triage-queue 深度 = raw - verdicts(ADR-0005 读模型)。"""
+
+    queue_depth: int
+    raw_count: int
+    verdict_count: int
+    verdicts_by_decision: dict[str, int]
+
+
+class RecentRunView(BaseModel):
+    """One jungle JSON artifact or alpha-queue ledger row (read-only)."""
+
+    kind: str  # "jungle" | "queue"
+    label: str
+    family: str = ""
+    verdict: str = ""
+    pass_count: int = 0
+    reject_count: int = 0
+    path: str = ""
+
+
+class PromoteFunnelView(BaseModel):
+    """promote() dual-gate funnel counts projected from ledger rows (no re-run)."""
+
+    candidates: int
+    research_pass: int
+    research_reject: int
+    confirmed: int
+
+
+class ResearchOsResponse(BaseModel):
+    """研究 OS 漏斗只读投影:triage 深度 + jungle/queue 最近跑 + promote 计数。"""
+
+    triage: TriageDepthView
+    recent_runs: list[RecentRunView]
+    promote: PromoteFunnelView

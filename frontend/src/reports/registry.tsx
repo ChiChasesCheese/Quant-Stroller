@@ -8,6 +8,7 @@ import { FindingsPage } from "./findings/FindingsPage";
 import { InsightsPage } from "./insights/InsightsPage";
 import { MacroPage } from "./macro/MacroPage";
 import { MarketPage } from "./market/MarketPage";
+import { ResearchOsPage } from "./research-os/ResearchOsPage";
 import { ScoreboardPage } from "./scoreboard/ScoreboardPage";
 
 /** One entry per report page — the sidebar nav and the router both consume this,
@@ -16,6 +17,7 @@ export type ReportEntry = { path: string; label: string; element: ReactElement }
 
 export const REPORTS: ReportEntry[] = [
   { path: "/reports/desk", label: "研究台中栏", element: <DeskPage /> },
+  { path: "/reports/research-os", label: "研究 OS 漏斗", element: <ResearchOsPage /> },
   { path: "/reports/market", label: "行情回测与数据健康", element: <MarketPage /> },
   { path: "/reports/factor-lab", label: "因子风险实验室", element: <FactorLabPage /> },
   { path: "/reports/factor-zoo", label: "因子库", element: <FactorZooPage /> },

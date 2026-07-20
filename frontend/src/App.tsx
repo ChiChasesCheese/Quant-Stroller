@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   CandlestickChart,
   FlaskConical,
+  Funnel,
   Globe,
   History,
   LineChart,
@@ -26,6 +27,7 @@ type NavItem = { path: string; label: string; icon: LucideIcon };
 // table it decorates instead of leaking a UI concern into reports/registry.tsx.
 const REPORT_ICONS: Record<string, LucideIcon> = {
   "/reports/desk": Activity,
+  "/reports/research-os": Funnel,
   "/reports/market": CandlestickChart,
   "/reports/factor-lab": FlaskConical,
   "/reports/ensemble": Blend,
