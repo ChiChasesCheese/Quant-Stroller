@@ -14,5 +14,18 @@
 
 | 日期 | 里程碑 | 一句话 |
 | --- | --- | --- |
+| 2026-07-19 | [v0.3 周度总结(全部工作+差距)](2026-07-19-v0.3-week-review.md) | warehouse + 对账 + Alpha-Fleet 收口;能力面与 HF×AI 差距对照 |
 | 2026-07-19 | [EODHD 全档位 Data Warehouse + 治理/监控](2026-07-19-eodhd-data-warehouse.md) | 从「12/65 缺口图」到可回放数据仓库:全档位归档(65 所+bulk/fund/news)在 fornax 长跑 + cron 健康监控 + 动态监控页;crossmodal 情绪轴 e2e 全 REJECT;6 PR 全自主合 |
 | 2026-07-18 | [Alpha-Fleet 全功率 fan-out](2026-07-18-alpha-fleet.md) | 3 批 8 次 pod-run 全 REJECT（F 预告漂移是 near-miss）；沉淀隔离部署幂等 fleet harness + OpenBB 数据源解锁 |
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [首页](../index.md) · [更新日志](../changelog.md) |
+| 下游 | [v0.3 周度](2026-07-19-v0.3-week-review.md) · [EODHD warehouse](2026-07-19-eodhd-data-warehouse.md) |
+| 同域 | [Alpha-Fleet](2026-07-18-alpha-fleet.md) · [研究总账](../research-log.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [数据仓库状态](../deep/data-warehouse.md) · [在飞工作](../work-in-flight.md)

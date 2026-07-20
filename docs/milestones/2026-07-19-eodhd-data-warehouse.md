@@ -35,11 +35,11 @@
 
 | 图说「完全没下」 | fornax 实测 | 判定 |
 | --- | --- | --- |
-| dividends | `div/US/` 已 5,169 文件 | ❌图错,**早已有** |
-| intraday 1m/5m/1h | `intraday/` ~545 只 | ❌图错,**早已有** |
-| 全球指数 .INDX / 国债 .GBOND | 1,669 / 105 | ❌图错,**早已有** |
-| splits / news / fund NAV | 无 | ✅图对,真没下 |
-| 非美股票 EOD(65 所) | 仅 US | ✅图对,真缺口 |
+| dividends | `div/US/` 已 5,169 文件 | 图错,**早已有** |
+| intraday 1m/5m/1h | `intraday/` ~545 只 | 图错,**早已有** |
+| 全球指数 .INDX / 国债 .GBOND | 1,669 / 105 | 图错,**早已有** |
+| splits / news / fund NAV | 无 | 图对,真没下 |
+| 非美股票 EOD(65 所) | 仅 US | 图对,真缺口 |
 
 **教训锚点**:先对账库存,别把 vendor 目录当待办清单。
 
@@ -131,3 +131,15 @@
   [#338](https://github.com/ChiChasesCheese/Quant-Stroller/pull/338)(cron 健康监控)。
 - **深入**:[数据仓库状态页](../deep/data-warehouse.md)、[数据治理](../deep/data-governance.md)、
   ADR-0006(EODHD raw 归档契约)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [里程碑总览](index.md) · [ADR-0006](../adr/0006-eodhd-raw-archive-contract.md) |
+| 下游 | [数据仓库状态](../deep/data-warehouse.md) · [数据治理](../deep/data-governance.md) |
+| 同域 | [数据管线](../deep/data-pipeline.md) · [2 · 数据面](../architecture/data-flow.md)
+
+## 深入阅读 / 学习 / 拓展
+
+- **源码:** [`warehouse_report.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/warehouse_report.py) · `config/data_contracts/`

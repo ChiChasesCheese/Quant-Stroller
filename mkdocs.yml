@@ -60,30 +60,30 @@ nav:
           - "0005 · scout 想法漏斗:raw idea 事件日志 + agent 复审 triage": adr/0005-scout-idea-funnel-event-log-agent-triage.md
           - "0006 · EODHD raw archive 契约": adr/0006-eodhd-raw-archive-contract.md
   - 给量化研究:
-      - 总览: quant/index.md
-      - 研究总账(试过什么·结论): research-log.md
-      - 跑一个实验: guides/run-an-experiment.md
-      - Agent 自动接票开发: guides/agent-ticket-workflow.md
-      - Cloud Review 闭环(Bugbot→Agent): guides/cloud-review-loop.md
-      - 为什么回测会撒谎: concepts/why-backtests-lie.md
-      - 多重检验(为什么测试集不够): concepts/multiple-testing.md
-      - 验证方法论: reference/validation-methodology.md
-      - 指标(公式+怎么读): reference/metrics.md
-      - 回测与绩效指标大全: reference/backtest-metrics.md
-      - 实验框架 API: reference/experiment-framework.md
-      - API reference(自动生成): reference/api.md
-      - 因子风险模型 API: reference/factor-risk-model.md
-      - 弱信号集成 API: reference/signal-ensembling.md
-      - 策略家族图谱: reference/strategy-families.md
-      - 公开 alpha 因子库(归档): reference/public-alpha-libraries.md
-      - 多空·中性·自融资: concepts/long-short-and-neutral.md
-      - 宏观状态与仓位管理: concepts/macro-regime-and-sizing.md
-      - 市场情绪的因子化框架(2026 调研): concepts/market-sentiment-factors.md
-      - 危机凸性 vs 做空溢价: concepts/crisis-convexity-vs-short-premium.md
-      - 风险平价与全天候(桥水): concepts/risk-parity-and-all-weather.md
-      - 多策略平台(pod 机制): concepts/citadel-multi-pod-platform.md
-      - 一线量化开发者复盘(多因子模型+工程全景): concepts/quant-dev-multifactor-and-infra.md
-      - Scout 洞见管线(视频/抖音源 + beads 落账): concepts/video-scout-pipeline.md
+      - "0 · 总览": quant/index.md
+      - "0b · 研究总账(试过什么·结论)": research-log.md
+      - "1 · 跑一个实验": guides/run-an-experiment.md
+      - "2 · Agent 自动接票开发": guides/agent-ticket-workflow.md
+      - "3 · Cloud Review 闭环(Bugbot→Agent)": guides/cloud-review-loop.md
+      - "4 · 为什么回测会撒谎": concepts/why-backtests-lie.md
+      - "5 · 多重检验(为什么测试集不够)": concepts/multiple-testing.md
+      - "6 · 验证方法论": reference/validation-methodology.md
+      - "7 · 指标(公式+怎么读)": reference/metrics.md
+      - "7b · 回测与绩效指标大全": reference/backtest-metrics.md
+      - "8 · 实验框架 API": reference/experiment-framework.md
+      - "8b · API reference(自动生成)": reference/api.md
+      - "9 · 因子风险模型 API": reference/factor-risk-model.md
+      - "9b · 弱信号集成 API": reference/signal-ensembling.md
+      - "10 · 策略家族图谱": reference/strategy-families.md
+      - "11 · 公开 alpha 因子库(归档)": reference/public-alpha-libraries.md
+      - "12 · 多空·中性·自融资": concepts/long-short-and-neutral.md
+      - "13 · 宏观状态与仓位管理": concepts/macro-regime-and-sizing.md
+      - "13b · 市场情绪的因子化框架(2026 调研)": concepts/market-sentiment-factors.md
+      - "14 · 危机凸性 vs 做空溢价": concepts/crisis-convexity-vs-short-premium.md
+      - "15 · 风险平价与全天候(桥水)": concepts/risk-parity-and-all-weather.md
+      - "15b · 多策略平台(pod 机制)": concepts/citadel-multi-pod-platform.md
+      - "15c · 一线量化开发者复盘": concepts/quant-dev-multifactor-and-infra.md
+      - "16 · Scout 洞见管线(视频/抖音 + beads)": concepts/video-scout-pipeline.md
       - 深入理解:
           - 总览: deep/index.md
           - 数据管线 raw→bars→panel: deep/data-pipeline.md

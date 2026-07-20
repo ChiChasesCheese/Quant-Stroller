@@ -86,22 +86,49 @@ def _live_bd_rows() -> list[dict[str, Any]] | None:
     return rows or None
 
 
+def _live_footer(*, depth: str = "live") -> str:
+    """Footer links relative to generated page location.
+
+    ``live`` → ``live/*.md``; ``backlog`` → ``live/backlog/*.md``.
+    """
+    if depth == "backlog":
+        up, sib = "../..", ".."
+    else:
+        up, sib = "..", "."
+    return (
+        "\n## 相关页面\n\n"
+        "| 方向 | 页面 |\n"
+        "|---|---|\n"
+        f"| 上游 | [给 AI Agent]({up}/for-agents.md) · [在飞工作]({up}/work-in-flight.md) |\n"
+        f"| 下游 | [接票工作流]({up}/guides/agent-ticket-workflow.md) · "
+        f"[研究总账]({up}/research-log.md) |\n"
+        f"| 同域 | [因子目录快照]({sib}/factor-catalog.md) · "
+        f"[Scout 洞见流]({sib}/insights.md) |\n"
+        "\n"
+        "## 深入阅读 / 学习 / 拓展\n\n"
+        f"- **站内:** [ADR-0005 scout]({up}/adr/0005-scout-idea-funnel-event-log-agent-triage.md) · "
+        f"[公开 alpha 库]({up}/reference/public-alpha-libraries.md)\n"
+        "- **工具:** `bd ready` · `scripts/refresh_ticket_mirror.sh` · 本地 `npx beads-ui start`\n"
+    )
+
+
 def _gen_tickets() -> str:
     path = _ROOT / "research" / "backlog" / "tickets.jsonl"
     live = _live_bd_rows()
     lines = [
         "# 票据看板(自动)\n",
-        "> ⚙️ **自动纳入页**。**实时事实源是 `bd`**;本地看板:仓库目录 `npx beads-ui start`。\n",
+        "> **自动纳入页。** 实时事实源是 `bd`;无 bd 主机回落 `research/backlog/tickets.jsonl`。"
+        "本地看板:`npx beads-ui start`。表体勿手改。\n",
     ]
     if live is not None:
         lines.append(
-            "> ✅ **本页为构建时从 `bd` 直接读取的实时状态**"
+            "> **本页为构建时从 `bd` 直接读取的实时状态**"
             f"(构建于 {datetime.now(tz=UTC):%Y-%m-%d %H:%M} UTC)。\n"
         )
         rows = live
     elif path.exists():
         lines.append(
-            "> ⚠️ 本次构建的主机没有 `bd`,回落到 committed 审计镜像 "
+            "> **回落镜像:** 本次构建主机没有 `bd`,读 committed "
             "`research/backlog/tickets.jsonl`——**新鲜度以镜像提交日为准**。\n"
         )
         rows = [
@@ -109,6 +136,7 @@ def _gen_tickets() -> str:
         ]
     else:
         lines.append("(无 `bd`、亦无镜像 —— 跑 `scripts/refresh_ticket_mirror.sh`。)")
+        lines.append(_live_footer(depth="backlog"))
         return "\n".join(lines)
     by_id = {r["id"]: r for r in rows}
 
@@ -168,6 +196,7 @@ def _gen_tickets() -> str:
     _table("Ready(无阻塞可认领)", ready)
     _table("Blocked(等依赖)", blocked, extra="deps")
     _table("最近关闭(最新 10)", closed[:10])
+    lines.append(_live_footer(depth="backlog"))
     return "\n".join(lines)
 
 
@@ -178,9 +207,10 @@ def _gen_insights() -> str:
     root = _ROOT / "research" / "insights"
     lines = [
         "# Scout 洞见流\n",
-        "> ⚙️ **自动纳入页**:构建时取自 `research/insights/`(cloud routine 每日 01:30 UTC",
-        "> 直推 + agent 轮 curated)。分档 = 搜索预算定价,方法论编码于",
-        "> `quant.scout.insights`;交互版在 web 控制台 `/reports/insights`。\n",
+        "> **自动纳入页**(勿手改表体):构建时取自 `research/insights/`"
+        "(cloud routine 每日直推 + agent curated)。分档 = 搜索预算定价;"
+        "方法见 [Scout 洞见管线](../concepts/video-scout-pipeline.md);"
+        "交互版 web `/reports/insights`。\n",
     ]
     try:
         from quant.scout.insights import load_insights
@@ -190,6 +220,7 @@ def _gen_insights() -> str:
         df = None
     if df is None or df.empty:
         lines.append("(尚无归档 —— 跑 `uv run quant insights` 生成当日洞见。)")
+        lines.append(_live_footer(depth="live"))
         return "\n".join(lines)
     for day in sorted((str(d) for d in df["date"].dropna().unique()), reverse=True):
         items = df[df["date"] == day].sort_values("tier").to_dict("records")
@@ -212,6 +243,7 @@ def _gen_insights() -> str:
                 if body:
                     lines.append(f"  {_cell(body, 400)}")
         lines.append("")
+    lines.append(_live_footer(depth="live"))
     return "\n".join(lines)
 
 
@@ -227,12 +259,12 @@ _DOCS_SURFACE_ORIGINS = frozenset({"scouted", "vault", "ledger"})
 def _gen_catalog() -> str:
     lines = [
         "# 因子目录快照(研究面)\n",
-        "> ⚙️ **自动纳入页**:实体优先读 `research/catalog/`;判决每次构建对 committed ledger",
-        "> **现读现 join**。本页**只列研究面**(scouted / vault / ledger 已过闸)——",
-        "> generator 窗口网格、qlib/tsfresh/ta/Alpha101·191 等是 battery 原料或公开 zoo,",
-        "> 不是可部署 alpha 清单。全量交互表在 web `/reports/factor-zoo`;",
-        "> 方法见[统一因子目录](../deep/factor-catalog.md)·公开库归档见",
-        "> [公开 alpha 因子库](../reference/public-alpha-libraries.md)。\n",
+        "> **自动纳入页**(勿手改表体):实体优先读 `research/catalog/`;判决每次构建对",
+        "> committed ledger **现读现 join**。本页**只列研究面**(scouted / vault / ledger",
+        "> 已过闸)——generator 窗口网格、qlib/tsfresh/ta/Alpha101·191 等是 battery 原料或",
+        "> 公开 zoo,不是可部署 alpha 清单。全量交互表在 web `/reports/factor-zoo`;",
+        "> 方法见[统一因子目录](../deep/factor-catalog.md)·归档见",
+        "> [公开 alpha 因子库](../reference/public-alpha-libraries.md)(OSAP **未**一等公民接入)。\n",
     ]
     try:
         import pandas as pd
@@ -259,6 +291,7 @@ def _gen_catalog() -> str:
         table = join_ledger_status(entities, ledger)
     except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
         lines.append(f"(本次构建环境无法生成快照:`{type(e).__name__}: {e}`)")
+        lines.append(_live_footer(depth="live"))
         return "\n".join(lines)
 
     from_snapshot = (research / "catalog" / "entries.csv").exists()
@@ -321,6 +354,7 @@ def _gen_catalog() -> str:
                 f"| {_cell(r['id'], 40)} | {_cell(r['family'], 24)} | "
                 f"{_cell(r.get('tags', ''), 28)} | {_cell(r.get('mechanism', ''), 60)} |"
             )
+    lines.append(_live_footer(depth="live"))
     return "\n".join(lines)
 
 

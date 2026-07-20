@@ -69,3 +69,18 @@ res = run_experiment(my_signal, bundle, construct=MacroVolTarget(risk_off, targe
 ## 数据源与未来
 
 EODHD key(配在 `.env` 的 `EODHD_API_KEY`)是**付费层**,现在就能拉:收益率曲线、VIX、DXY、信用债、外汇、加密、情绪。`macro-indicator`(GDP/失业率)和 `economic-events`(经济日历)当前套餐 403——已用 `EODHDIndicatorSource` 桩铺路,开通后即用,可加一条与本轮"风险轴"正交的"增长轴"。不带 key 时整条链自动回落到免费的 Yahoo 源(VIX/收益率照常)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** 宏观=sizing 不是择时

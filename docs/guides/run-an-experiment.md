@@ -90,3 +90,17 @@ print(df[(df.verdict == "PASS")][["exp_id", "family", "sharpe"]])
 ---
 
 **参考**:完整 API → [实验框架参考](../reference/experiment-framework.md);术语 → [术语表](../reference/glossary.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [给 AI Agent](../for-agents.md) |
+| 下游 | [实验框架 API](../reference/experiment-framework.md) · [研究总账](../research-log.md) |
+| 同域 | [验证方法论](../reference/validation-methodology.md) · [指标](../reference/metrics.md) |
+| concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [接票工作流](agent-ticket-workflow.md) · [能力速查](../reference/capabilities.md)
+- **源码:** [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

@@ -40,12 +40,12 @@
 
 | 种子 | verdict | Sharpe | rankIC |
 |---|---|---|---|
-| `aj_vwap_disloc` | ❌ | −0.14 | **−0.0413** |
-| `aj_pv_mom_skew` | ❌ | −0.16 | **−0.0360** |
-| `aj_pv_mom_norm` | ❌ | −0.21 | **−0.0456** |
-| `aj_ret_relvol` | ❌ | −0.11 | **−0.0385** |
-| `aj_vwapvol_relvol` | ❌ | +0.21 | +0.0313 |
-| `aj_vwapgap_z` | ❌ | −0.13 | −0.0118 |
+| `aj_vwap_disloc` | | −0.14 | **−0.0413** |
+| `aj_pv_mom_skew` | | −0.16 | **−0.0360** |
+| `aj_pv_mom_norm` | | −0.21 | **−0.0456** |
+| `aj_ret_relvol` | | −0.11 | **−0.0385** |
+| `aj_vwapvol_relvol` | | +0.21 | +0.0313 |
+| `aj_vwapgap_z` | | −0.13 | −0.0118 |
 
 \|rankIC\| 从美股的 0.003 跳到 **0.012–0.046** —— 和论文报的 ~0.05 **同一量级**。信号在 A 股是真的。
 但**六条里四条 IC 为负**。这不是 bug:**论文的 IC 表是把 alpha 喂进 LightGBM/MLP 之后、模型输出的 IC**,

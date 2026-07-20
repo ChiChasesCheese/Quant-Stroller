@@ -68,14 +68,14 @@ worst-fold −1.21（fold-3 = 2022-12~2024-02 的 specific blow-up：EW 篮子�
 
 | 批次 | pod | 数据 | stack | 判决 |
 | --- | --- | --- | --- | --- |
-| 1 | A CN 期权 VRP overlay | `~/dataset/cn_options`（IV/greeks）+ 指数 | overlay | ❌ REJECT |
-| 1 | B 指数纳剔强制流 | PIT 成分（HS300/ZZ500/ZZ1000/SZ50）差分 | alpha | ❌ REJECT |
-| 1 | C relief-gated 轮动 | US QQQ/DIA + macro store（VIX/信用/期限） | alpha | ❌ REJECT |
-| 2 | D 融资融券流 | `mtss` + `margin_universe` | alpha | ❌ REJECT |
-| 2 | E 龙虎榜 informed-flow | `billboard`（机构专用席位） | alpha | ❌ REJECT |
-| 3 | F 业绩预告漂移 | `finance_extra/fin_forecast`（pub_date PIT） | alpha | ⚠️ weak-lead |
-| 3 | G 股东户数 | `finance_extra/holder_num`（pub_date PIT） | alpha | ❌ REJECT |
-| 3.5 | F-v2 预告漂移 beta 中性化 | 同 F + 5 臂消融 | alpha | ⚠️ near-miss |
+| 1 | A CN 期权 VRP overlay | `~/dataset/cn_options`（IV/greeks）+ 指数 | overlay | REJECT |
+| 1 | B 指数纳剔强制流 | PIT 成分（HS300/ZZ500/ZZ1000/SZ50）差分 | alpha | REJECT |
+| 1 | C relief-gated 轮动 | US QQQ/DIA + macro store（VIX/信用/期限） | alpha | REJECT |
+| 2 | D 融资融券流 | `mtss` + `margin_universe` | alpha | REJECT |
+| 2 | E 龙虎榜 informed-flow | `billboard`（机构专用席位） | alpha | REJECT |
+| 3 | F 业绩预告漂移 | `finance_extra/fin_forecast`（pub_date PIT） | alpha | 注意:weak-lead |
+| 3 | G 股东户数 | `finance_extra/holder_num`（pub_date PIT） | alpha | REJECT |
+| 3.5 | F-v2 预告漂移 beta 中性化 | 同 F + 5 臂消融 | alpha | 注意:near-miss |
 
 **首跑暴露 2 个真数据集成 bug（非机制判决）**：① jqdata 指数文件带 `.XSHG` 后缀（Pod A 的 index fallback 用了无后缀路径 → 空 book 假 REJECT）；② `audit_universe` 把 dict key 当 Symbol 解析，裸 jqdata 码 `000001.XSHE` 崩（需 `cn.stock.<code>` 格式）。修复后重跑得真实判决——**合成冒烟测逻辑，真数据才测集成，两者都要**。
 
@@ -85,11 +85,11 @@ worst-fold −1.21（fold-3 = 2022-12~2024-02 的 specific blow-up：EW 篮子�
 
 | 数据源 | 状态 | 对账证据 |
 | --- | --- | --- |
-| FRED 宏观（免费） | ✅ | DGS10 vs yfinance ^TNX corr **0.9991** |
-| yfinance 日线 + 5m（免费） | ✅ | — |
-| FMP 基本面 ratios/metrics | ✅ | AAPL 收盘 yfinance vs FMP corr **1.00000, max\|Δ\|=\$0.00** |
-| benzinga/tiingo 新闻 | ❌ 401 | key 失效待刷新 |
-| FMP earnings-calendar | ❌ 402 | premium 档 |
+| FRED 宏观（免费） | | DGS10 vs yfinance ^TNX corr **0.9991** |
+| yfinance 日线 + 5m（免费） | | — |
+| FMP 基本面 ratios/metrics | | AAPL 收盘 yfinance vs FMP corr **1.00000, max\|Δ\|=\$0.00** |
+| benzinga/tiingo 新闻 | 401 | key 失效待刷新 |
+| FMP earnings-calendar | 402 | premium 档 |
 
 **解锁**：qs-6td(FMP 基本面 → 免 \$99 EODHD 升档，解锁 qs-y58)、qs-oie(yfinance 5m → 解锁 qs-16q)、
 qs-c3s(FRED 第二源对账)。**诚实边界**：FMP 基本面 non-PIT、yfinance 5m 仅 ~60d 深度 → 只作发现/对账/探索，
@@ -193,3 +193,16 @@ scripts/pod_fleet.sh collect <pod...># rsync results.json 回本地
 - OpenBB 解锁票（qs-6td/oie/c3s）落地：FMP 基本面探索、yfinance 5m 日内、FRED 第二源对账。
 
 *逐 pod 完整数字见 `research/pods/BATCH_REPORT.md` 与各 `research/pods/*/results.json`（跑批生成、gitignore）。*
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [里程碑总览](index.md) · [研究总账](../research-log.md) |
+| 下游 | [业绩预告](../ideas/cn-earnings-preannouncement.md) · [想法库](../ideas/index.md) |
+| 同域 | [v0.3 周度](2026-07-19-v0.3-week-review.md)
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** OpenBB [接入页](../deep/openbb-integration.md)
+- **证据:** `research/pods/pod*` · ledger `pod*`

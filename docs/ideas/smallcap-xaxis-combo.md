@@ -47,8 +47,8 @@
 
 | 组合 | 配权 | 净 Sharpe | CAGR | MaxDD | 累计 DSR(N=36) | 孤立 DSR@1 | 年换手 | 与大盘相关 | 判决 |
 |---|---|---|---|---|---|---|---|---|---|
-| `smallcap_xaxis_combo_ew` | 朴素等权(对照) | **0.76** | 5.6% | −21.2% | 0.517 | 0.942 | 4.88 | 0.75 | ❌ REJECT |
-| `smallcap_xaxis_combo` | **逆波动率(预注册)** | 0.67 | 3.6% | −15.2% | **0.415** | 0.913 | 5.23 | 0.51 | ❌ REJECT |
+| `smallcap_xaxis_combo_ew` | 朴素等权(对照) | **0.76** | 5.6% | −21.2% | 0.517 | 0.942 | 4.88 | 0.75 | REJECT |
+| `smallcap_xaxis_combo` | **逆波动率(预注册)** | 0.67 | 3.6% | −15.2% | **0.415** | 0.913 | 5.23 | 0.51 | REJECT |
 
 判决数字以 ledger 为准(`research/ledger/smallcap_xaxis_combo*.parquet`);唯一失败闸门都是 `deflated_sharpe`(`data_quality`/`truncation`/`trade_mode` 全过)。
 

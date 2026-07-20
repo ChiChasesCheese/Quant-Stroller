@@ -99,3 +99,18 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 **所以:方向正确,高失败率不可避免——而且高失败率正是诚实的标志。** 我们框架最值钱的不是任何单一策略,是**它机械地保证你不会把那 42 个噪声当成发现**。
 
 > 延伸:[验证方法论](../reference/validation-methodology.md) · [为什么回测会撒谎](why-backtests-lie.md) · [G10 FX value 的六向验证](../ideas/fx-value.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** DSR/PBO 心智

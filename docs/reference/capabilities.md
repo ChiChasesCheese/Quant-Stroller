@@ -45,7 +45,8 @@
 | `portfolio.black_litterman` | **Black-Litterman**:用市场均衡先验(反向优化 `Π=δΣw`)+ 主动观点(`P/Q/Ω`)贝叶斯融合出后验预期收益,再喂优化器。无观点→先验;确定观点→观点精确成立 | `implied_equilibrium_returns` / `black_litterman` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
 | `portfolio.kelly` | **增长最优(Kelly)杠杆**:`f* = Σ⁻¹μ`,最大化对数增长;分数 Kelly 用增长换回撤(半 Kelly 保 75% 增长、1/4 方差),过度下注反而降增长——满 Kelly 是峰不是底。还报可达对数增长率本身 | `kelly_fraction` / `kelly_weights` / `kelly_growth_rate` |
-| `portfolio.factor_risk` | **因子/beta 中和**(留特异性收益,对冲大盘暴露)+ **多因子风险分解**(单流 loadings + R² + idio_vol)+ **因子风险模型 + 整本书风险归因**(拟合 `B/Σ_F/D` → 把组合方差拆成每因子贡献 vs 特异性)+ **整本书多因子中和**(把权重正交到全部 loadings,`B'w=0`,构造侧) | `rolling_beta` / `beta_hedge` / `factor_exposures` / `fit_factor_risk_model` / `factor_risk_decomposition` / `factor_neutralize` |
+| `portfolio.factor_risk` | **因子/beta 中和** + 多因子风险分解 + 整书归因 + **硬中性 `B'w=0`** + **暴露预算帽 `|B'w|≤c`**(`factor_budget_cap` / `factor_budget`) | `rolling_beta` / `beta_hedge` / `factor_exposures` / `fit_factor_risk_model` / `factor_risk_decomposition` / `factor_neutralize` / `factor_budget_cap` |
+| `risk.optimize` / `risk.robust` | **换手约束 MV**(QP · `constrained_mean_variance`)+ **mean-CVaR**(Rockafellar-Uryasev · `mean_cvar_portfolio`) | `constrained_mean_variance` / `mean_cvar_portfolio` |
 | `portfolio.construction`(风险分解+分散度) | **风险贡献分解**(每仓位占组合方差%,加总=1)+ **分散度量化**("分散才是产品":有效独立下注数 + 分散比率) | `risk_contributions` / `effective_number_of_bets` / `diversification_ratio` |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
@@ -65,7 +66,7 @@
 | `backtest.turnover` | **换手与成本拖累**(容量/衰减权衡的成本侧):单边换手率(1.0=每期换满一遍)+ 按实际成交名义额年化的回撤拖累。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `portfolio_turnover` / `cost_drag` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
 | `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
-| `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的"瞄准目标前方 + 部分成交"——交易速率由 成本/风险/贴现 闭式解出(非手调 EMA),aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本,常数对齐论文算例 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` |
+| `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的「瞄准目标前方 + 部分成交」——单资产闭式 + **多资产矩阵 Riccati**;aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` / `gp_trade_matrix` / `gp_aim_matrix` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |

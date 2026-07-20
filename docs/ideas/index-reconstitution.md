@@ -35,7 +35,7 @@
 
 ## 我们实测的结果
 
-**结论:❌ REJECT —— 西方 index effect 在 A 股被"做空约束 + 高成本"双杀。**
+**结论:REJECT —— 西方 index effect 在 A 股被"做空约束 + 高成本"双杀。**
 
 在 fornax 真实 PIT 成分 + cn.stock 摩擦上跑(long-only 可部署形态):
 

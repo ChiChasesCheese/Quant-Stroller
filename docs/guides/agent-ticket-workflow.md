@@ -83,9 +83,9 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 
 | 环境 | bd 可用性 | 用法 |
 |---|---|---|
-| 本地 Mac | ✅(brew,库在主仓根 `.beads/`,全 worktree 共享) | 全功能:挑/认领/关/同步 |
+| 本地 Mac | (brew,库在主仓根 `.beads/`,全 worktree 共享) | 全功能:挑/认领/关/同步 |
 | fornax | 待实测(票 `qs-g2y`;装用户空间,无 sudo) | 判定前:fornax 上跑的研究,票的 claim/close 由本地 session 代办 |
-| 云 session | ✅ 可达(票 `qs-24t` 已证明);cron 需把 bd 放进 `PATH` 或跑 `install.sh` | 全功能优先;若历史 accept 曾落 `.md` fallback,用 `quant triage-reconcile` 回灌 bd |
+| 云 session | 可达(票 `qs-24t` 已证明);cron 需把 bd 放进 `PATH` 或跑 `install.sh` | 全功能优先;若历史 accept 曾落 `.md` fallback,用 `quant triage-reconcile` 回灌 bd |
 
 ## 三库边界(改哪里,别搞混)
 
@@ -94,3 +94,17 @@ bd export > research/backlog/tickets.jsonl && bd dolt push   # ⑨ 镜像 + 同�
 `research/backlog/*.md` **已退役并 gitignore**——勿再写 `- [ ]`。
 单向指针:ticket `family:` label → ledger family。
 术语规范:`CONTEXT.md`「工作流」(ticket/claim/ready)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [给 AI Agent](../for-agents.md) · [0 · 研究总览](../quant/index.md) |
+| 下游 | [Cloud Review](cloud-review-loop.md) · [在飞工作](../work-in-flight.md) |
+| 同域 | [跑一个实验](run-an-experiment.md) · [ADR-0005](../adr/0005-scout-idea-funnel-event-log-agent-triage.md) |
+| 实况 | 站点票据看板(构建时 bd)
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [Scout 洞见管线](../concepts/video-scout-pipeline.md)
+- **源码:** `bd` CLI · [`quant.scout.triage`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scout)
