@@ -5939,6 +5939,9 @@ nautilus = [
     { name = "nautilus-trader", version = "1.221.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "nautilus-trader", version = "1.224.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
+opt = [
+    { name = "cvxpy" },
+]
 qlib = [
     { name = "pyqlib" },
 ]
@@ -5967,6 +5970,7 @@ requires-dist = [
     { name = "bottleneck", marker = "extra == 'alphas'", specifier = ">=1.3" },
     { name = "ccxt", specifier = ">=4.3" },
     { name = "click", specifier = ">=8.1" },
+    { name = "cvxpy", marker = "extra == 'opt'", specifier = ">=1.5" },
     { name = "duckdb", specifier = ">=1.0" },
     { name = "exchange-calendars", specifier = ">=4.5" },
     { name = "fastapi", marker = "extra == 'web'", specifier = ">=0.115" },
@@ -6023,7 +6027,7 @@ requires-dist = [
     { name = "youtube-transcript-api", marker = "extra == 'video'", specifier = ">=1.2" },
     { name = "yt-dlp", marker = "extra == 'video'", specifier = ">=2026.6.9" },
 ]
-provides-extras = ["backtest", "ml", "qlib", "llm", "ta", "alphas", "nautilus", "video", "app", "dev", "docs", "cloud", "web", "openbb", "trends"]
+provides-extras = ["backtest", "ml", "qlib", "llm", "ta", "alphas", "nautilus", "opt", "video", "app", "dev", "docs", "cloud", "web", "openbb", "trends"]
 
 [[package]]
 name = "quantstats"
