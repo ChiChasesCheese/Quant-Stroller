@@ -57,7 +57,8 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 **bundle**);**跨模态** jungle(`mine_from_requirements`)在价量之外搜基本面/做空/宏观,
 family=`crossmodal_jungle`。**测试队列**(`quant.experiment.alpha_queue`)数据无关地跑闸。
 加一条数据轴 = 加一个 provider,队列零改动。US 空头面板键是 **`short_interest`**(≠ CN
-`short_ratio`)。
+`short_ratio`)。US Fundamental/Short/Macro 与 CN peer 一样可自加载(EDGAR / FINRA /
+`macro_panel`);`resolve_bundle` 从 ohlcv ``close`` 推导 ``dates``/``codes`` 下传。
 
 **门禁侧**:`run_experiment` 五闸(数据质量/截断不变性/trade_mode/成本/DSR)→ `ledger`
 (append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。**DecayMonitor**

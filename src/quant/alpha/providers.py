@@ -11,10 +11,26 @@ source is registering a new provider here, nothing in the queue changes.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import ClassVar, Protocol, runtime_checkable
+from typing import ClassVar, Protocol, cast, runtime_checkable
 
 import numpy as np
 import pandas as pd
+
+
+def _kw_dates(
+    stored: pd.DatetimeIndex | None, kwargs: dict[str, object]
+) -> pd.DatetimeIndex | None:
+    raw = stored if stored is not None else kwargs.get("dates")
+    if raw is None:
+        return None
+    return pd.DatetimeIndex(cast(pd.DatetimeIndex, raw))
+
+
+def _kw_codes(stored: list[str] | None, kwargs: dict[str, object]) -> list[str] | None:
+    raw = stored if stored is not None else kwargs.get("codes")
+    if raw is None:
+        return None
+    return [str(c) for c in cast(list[object], raw)]
 
 
 @runtime_checkable
@@ -67,8 +83,12 @@ class FundamentalProvider:
     are those raw concepts plus the ratios computable from them alone (``roe``). Price-relative
     ratios (earnings yield, book/price, …) are intentionally NOT provided here — a cross-modal
     formula forms them by combining a raw fundamental panel with the ``ohlcv`` ``close`` panel
-    (e.g. ``net_income / close``), which is the whole point of the cross-modal miner. Both
-    backends can be injected (``panel`` for CN, ``records``/``dates`` for US) for hermetic tests.
+    (e.g. ``net_income / close``), which is the whole point of the cross-modal miner.
+
+    Injection for hermetic tests: ``panel`` (CN) or ``records``/``dates``/``codes`` (US). US also
+    lazy-loads via :class:`~quant.data.fundamentals.edgar.EdgarFundamentalSource` when
+    ``records`` is omitted (``source=`` injectable); ``dates``/``codes`` may arrive from
+    :func:`resolve_bundle` after it derives the ohlcv axis — same zero-call-site promise as CN.
 
     PIT invariant (both backends): a value is visible only on/after its filing date, and the
     *first* print of a period is used (restatements dropped, :func:`pit.first_announced`), so a
@@ -105,12 +125,16 @@ class FundamentalProvider:
         universe: str = "hs300+zz500",
         records: pd.DataFrame | None = None,
         dates: pd.DatetimeIndex | None = None,
+        codes: list[str] | None = None,
+        source: object | None = None,
     ) -> None:
         self.market = market
         self._panel = panel
         self.universe = universe
         self._records = records
         self._dates = dates
+        self._codes = codes
+        self._source = source
 
     def _cn_panel(self) -> object:
         if self._panel is None:
@@ -119,24 +143,47 @@ class FundamentalProvider:
             self._panel = cn_panel(self.universe)
         return self._panel
 
-    def _us_panels(self) -> dict[str, pd.DataFrame]:
+    def _load(self, codes: list[str]) -> pd.DataFrame:
+        """Lazy EDGAR fetch when ``records`` was not injected (CN peer: cn_ashare self-load)."""
+        if self._records is not None:
+            return self._records
+        from quant.data.fundamentals.base import FundamentalSource
+        from quant.data.fundamentals.edgar import EdgarFundamentalSource
+
+        source: FundamentalSource = (
+            cast(FundamentalSource, self._source)
+            if self._source is not None
+            else EdgarFundamentalSource()
+        )
+        concepts = list(dict.fromkeys(self._US_MAP.values()))
+        return source.fetch(list(codes), concepts)
+
+    def _us_panels(self, **kwargs: object) -> dict[str, pd.DataFrame]:
         """Build PIT fundamental panels from EDGAR records on the ``dates`` axis.
 
         ``records`` is the EdgarFundamentalSource frame (``ticker/concept/period_end/
-        filed_date/value``); ``dates`` is the trading-date axis to align onto (pass the same
-        axis the ``ohlcv`` panel uses so cross-modal formulas line up). Both are injectable.
+        filed_date/value``); ``dates``/``codes`` are the trading axis (ctor, kwargs from
+        :func:`resolve_bundle`, or both). Records lazy-load via :meth:`_load` when omitted.
         """
         from quant.data.fundamentals.pit import as_of_panel, first_announced
 
-        if self._records is None or self._dates is None:
+        dates_idx = _kw_dates(self._dates, kwargs)
+        codes = _kw_codes(self._codes, kwargs)
+        if dates_idx is None:
             raise ValueError(
-                "FundamentalProvider(us.stock) needs `records` (EDGAR facts) and `dates` "
-                "(trading-date axis); inject them or build via EdgarFundamentalSource upstream."
+                "FundamentalProvider(us.stock) needs `dates` (trading-date axis); inject them "
+                "or let resolve_bundle forward the ohlcv axis."
             )
-        recs = first_announced(self._records)  # drop restatements — first print only
-        raw = {
-            key: as_of_panel(recs, self._dates, concept) for key, concept in self._US_MAP.items()
-        }
+        if self._records is None:
+            if not codes:
+                raise ValueError(
+                    "FundamentalProvider(us.stock) needs `codes` (tickers) to autoload EDGAR "
+                    "records via EdgarFundamentalSource; inject records= or pass codes."
+                )
+            recs = first_announced(self._load(codes))
+        else:
+            recs = first_announced(self._records)
+        raw = {key: as_of_panel(recs, dates_idx, concept) for key, concept in self._US_MAP.items()}
         out: dict[str, pd.DataFrame] = dict(raw)
         # roe = net income / equity, both already PIT-masked to the same grid -> no lookahead.
         ni, eq = raw["net_income"], raw["equity"]
@@ -145,7 +192,7 @@ class FundamentalProvider:
 
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
         if market == "us.stock":
-            return self._us_panels()
+            return self._us_panels(**kwargs)
         if market != "cn.stock":
             raise NotImplementedError(f"FundamentalProvider: {market} not supported")
         panel = self._cn_panel()
@@ -303,9 +350,11 @@ class ShortInterestProvider:
     FINRA publishes short interest with a settlement + dissemination lag, so a value is only
     tradeable from its ``publication_date``. :func:`shortdata.pit_align` enforces exactly that
     (NaN before publication, ffill after). ``events`` (``symbol``/``publication_date``/
-    ``short_interest``) is injectable for hermetic tests; ``dates`` is the trading-date axis to
-    align onto. Panel key: ``short_interest`` (canonical; distinct from CN MarginProvider's
-    ``short_ratio`` = 融券余额占比)."""
+    ``short_interest``) is injectable for hermetic tests; when omitted, :meth:`_load` reads via
+    :func:`quant.data.shortdata.finra.load_short_interest`. ``dates``/``codes`` may be set on
+    the provider or forwarded by :func:`resolve_bundle` from the ohlcv axis. Panel key:
+    ``short_interest`` (canonical; distinct from CN MarginProvider's ``short_ratio`` =
+    融券余额占比)."""
 
     provides = ("short",)
 
@@ -315,24 +364,40 @@ class ShortInterestProvider:
         *,
         events: pd.DataFrame | None = None,
         dates: pd.DatetimeIndex | None = None,
+        codes: list[str] | None = None,
         value_col: str = "short_interest",
+        root: str | None = None,
     ) -> None:
         self.market = market
         self._events = events
         self._dates = dates
+        self._codes = codes
         self.value_col = value_col
+        self.root = root
+
+    def _load(self, codes: list[str] | None) -> pd.DataFrame:
+        if self._events is not None:
+            return self._events
+        from quant.data.raw import raw_root
+        from quant.data.shortdata.finra import load_short_interest
+
+        return load_short_interest(self.root or raw_root(), symbols=codes)
 
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
         from quant.data.shortdata.panels import pit_align
 
-        if self._events is None or self._dates is None:
+        dates_idx = _kw_dates(self._dates, kwargs)
+        codes = _kw_codes(self._codes, kwargs)
+        if dates_idx is None:
             raise ValueError(
-                "ShortInterestProvider needs `events` (FINRA short interest) and `dates` "
-                "(trading-date axis); inject them or build via the shortdata layer upstream."
+                "ShortInterestProvider needs `dates` (trading-date axis); inject them or let "
+                "resolve_bundle forward the ohlcv axis — events self-load via "
+                "finra.load_short_interest when omitted."
             )
-        if self._events.empty:
+        events = self._load(codes)
+        if events.empty:
             return {"short_interest": pd.DataFrame()}
-        panel = pit_align(self._events, self._dates, value_col=self.value_col)
+        panel = pit_align(events, dates_idx, value_col=self.value_col)
         return {"short_interest": panel}
 
 
@@ -347,10 +412,13 @@ class MacroProvider:
     business days, then ffilled onto the grid — never early. This is a **lag-shifted latest
     series**, not full vintage/as-released PIT (MacroStore vintages are a separate follow-up
     when the input itself is revised history). ``series`` (wide ``date x series_id``) and
-    ``dates`` / ``codes`` are injectable; panel keys are **namespaced** ``macro_<series_id>``
-    so a FRED id can never collide with an OHLCV/fundamental key when ``resolve_bundle`` merges
-    bundles. PIT lag (weekend-collision dedup + tz normalization) is delegated to
-    :func:`quant.data.macro.macro_pit_panel`; this provider only broadcasts across tickers."""
+    ``dates`` / ``codes`` are injectable; when ``series`` is omitted, :meth:`_load` calls
+    :func:`quant.data.macro.ingest.macro_panel` for ``series_ids``. ``dates``/``codes`` may
+    also arrive from :func:`resolve_bundle`'s ohlcv axis. Panel keys are **namespaced**
+    ``macro_<series_id>`` so a FRED id can never collide with an OHLCV/fundamental key when
+    ``resolve_bundle`` merges bundles. PIT lag (weekend-collision dedup + tz normalization)
+    is delegated to :func:`quant.data.macro.macro_pit_panel`; this provider only broadcasts
+    across tickers."""
 
     provides = ("macro",)
 
@@ -359,30 +427,56 @@ class MacroProvider:
         market: str,
         *,
         series: pd.DataFrame | None = None,
+        series_ids: list[str] | None = None,
         dates: pd.DatetimeIndex | None = None,
         codes: list[str] | None = None,
         lag_days: int = 1,
+        start: str | None = None,
     ) -> None:
         self.market = market
         self._series = series
+        self.series_ids = series_ids
         self._dates = dates
         self._codes = codes
         self.lag_days = lag_days
+        self.start = start
+
+    def _load(self, dates: pd.DatetimeIndex) -> pd.DataFrame:
+        if self._series is not None:
+            return self._series
+        if not self.series_ids:
+            raise ValueError(
+                "MacroProvider needs injected `series` or `series_ids` for macro_panel autoload."
+            )
+        from quant.data.macro.ingest import macro_panel
+
+        start = (
+            datetime.fromisoformat(self.start).replace(tzinfo=UTC)
+            if self.start
+            else dates.min().to_pydatetime()
+        )
+        end = dates.max().to_pydatetime()
+        return macro_panel(list(self.series_ids), start, end)
 
     def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
         from quant.data.macro.ingest import macro_pit_panel
 
-        if self._series is None or self._dates is None or not self._codes:
-            raise ValueError("MacroProvider needs `series`, `dates` and `codes` injected.")
-        wide = self._series
+        dates_idx = _kw_dates(self._dates, kwargs)
+        codes = _kw_codes(self._codes, kwargs)
+        if dates_idx is None or not codes:
+            raise ValueError(
+                "MacroProvider needs `dates` and `codes` (inject or resolve_bundle ohlcv axis) "
+                "plus either injected `series` or `series_ids` for macro_panel autoload."
+            )
+        wide = self._load(dates_idx)
         if wide.empty:
             # Keep declared series present (empty frames) so resolve_bundle consumers see the
             # macro axis was attempted — never silently drop the requirement's keys.
-            return {f"macro_{sid}": pd.DataFrame() for sid in wide.columns}
+            cols = list(wide.columns) if len(wide.columns) else list(self.series_ids or [])
+            return {f"macro_{sid}": pd.DataFrame() for sid in cols}
         # PIT lag lives in the data plane (dedup of weekend collisions + tz normalization);
         # this provider only broadcasts the aligned value across tickers.
-        aligned = macro_pit_panel(wide, pd.DatetimeIndex(self._dates), lag_days=self.lag_days)
-        codes = list(self._codes)
+        aligned = macro_pit_panel(wide, dates_idx, lag_days=self.lag_days)
         # keys namespaced `macro_<sid>` so a FRED id can never collide with an OHLCV/fundamental
         # key when resolve_bundle merges bundles (e.g. a series literally named "close").
         return {
@@ -675,16 +769,29 @@ def resolve_bundle(
     """Merge the panels from providers covering every requirement. Raises ``LookupError``
     if any requirement has no provider (fail loud, never silently drop declared data).
     Raises ``ValueError`` if two providers emit the same panel key (silent overwrite would
-    corrupt cross-modal formulas)."""
+    corrupt cross-modal formulas).
+
+    When ``ohlcv`` is among the requirements it is resolved **first**; its ``close`` index/
+    columns are forwarded as ``dates``/``codes`` kwargs to subsequent providers (explicit
+    caller kwargs still win). That is the US half of the "add provider, queue untouched"
+    promise — Fundamental / Short / Macro can self-load facts without each call site wiring
+    the trading axis.
+    """
+    ordered: tuple[str, ...] = (
+        ("ohlcv", *(r for r in requirements if r != "ohlcv"))
+        if "ohlcv" in requirements
+        else requirements
+    )
     bundle: dict[str, pd.DataFrame] = {}
-    for req in requirements:
+    call_kw: dict[str, object] = dict(kwargs)
+    for req in ordered:
         provider = next((p for p in providers if req in p.provides), None)
         if provider is None:
             raise LookupError(
                 f"no DataProvider for requirement {req!r} (have: "
                 f"{[k for p in providers for k in p.provides]})"
             )
-        panels = provider.panels(market, **kwargs)
+        panels = provider.panels(market, **call_kw)
         clash = set(panels) & set(bundle)
         if clash:
             raise ValueError(
@@ -692,4 +799,8 @@ def resolve_bundle(
                 f"{sorted(clash)}"
             )
         bundle.update(panels)
+        close = bundle.get("close")
+        if close is not None and not close.empty:
+            call_kw.setdefault("dates", pd.DatetimeIndex(close.index))
+            call_kw.setdefault("codes", [str(c) for c in close.columns])
     return bundle

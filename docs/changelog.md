@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · US providers 自加载路径(EDGAR/FINRA/macro)(qs-7ob)
+
+**变更**
+
+- `FundamentalProvider`(US)/`ShortInterestProvider`/`MacroProvider` 补 lazy `_load()`:
+  未注入 records/events/series 时分别回退 `EdgarFundamentalSource` /
+  `finra.load_short_interest` / `macro_panel`——对齐 CN peer 的「加进队列零改动」。
+- `resolve_bundle` 优先解析 `ohlcv`,从 `close` 推导 `dates`/`codes` 下传给后续
+  provider(显式 kwargs 仍优先)。
+- 测试:`tests/alpha/test_fundamental_provider_us.py`、
+  `tests/alpha/test_short_macro_providers.py`(autoload + axis 下传)。
+
+(#TBD)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
