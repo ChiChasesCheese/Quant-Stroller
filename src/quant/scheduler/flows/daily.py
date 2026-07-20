@@ -22,12 +22,19 @@ from prefect import flow, task
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import Order, OrderSide, OrderType
 from quant.data.health import HealthReport, ReconcileReport, cross_source_reconcile, health_report
 from quant.data.ingest import ingest
 from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
+from quant.execution.engine import LiveEngine
+from quant.execution.protections import (
+    ProtectionContext,
+    ProtectionManager,
+    default_live_protections,
+    protected_tick,
+)
 from quant.execution.risk import RiskManager
+from quant.execution.router import BrokerRouter
 from quant.experiment.decay_monitor import (
     DEFAULT_DECAY_ALERT_PATH,
     BookDecayInput,
@@ -312,41 +319,126 @@ def flow_risk_manager() -> RiskManager:
     )
 
 
+def flow_protection_manager() -> ProtectionManager:
+    """Production ProtectionManager for the daily schedule (qs-1yp.16).
+
+    Distinct from research gates; Trade DB / heartbeat persistence stays qs-1yp.3.
+    """
+    return default_live_protections()
+
+
+def signals_to_target_weights(
+    signals: dict[str, int],
+    broker: PaperBroker,
+    *,
+    equity: float,
+    marks: dict[str, float],
+    notional: float = 10_000,
+) -> dict[Symbol, float]:
+    """Map SMA entry/exit actions onto LiveEngine target weights.
+
+    Entry (1) → stake ``notional/equity``; exit (-1) → 0 (close long); 0 keeps
+    the current weight for held names so a flat signal does not liquidate.
+    """
+    if equity <= 0:
+        return {}
+    stake = notional / equity
+    held = {str(p.symbol): p.qty for p in broker.positions()}
+    targets: dict[Symbol, float] = {}
+    for sym_str, action in signals.items():
+        sym = Symbol.parse(sym_str)
+        mark = marks.get(sym_str)
+        if mark is None or mark <= 0:
+            continue
+        if action == 1:
+            targets[sym] = stake
+        elif action == -1:
+            targets[sym] = 0.0
+        elif held.get(sym_str, 0.0) > 0:
+            # Keep current weight so a zero signal does not force a flatten.
+            targets[sym] = (held[sym_str] * mark) / equity
+    return targets
+
+
 @task
 def place_paper_orders(
-    signals: dict[str, int], broker: PaperBroker, notional: float = 10_000
+    signals: dict[str, int],
+    broker: PaperBroker,
+    notional: float = 10_000,
+    *,
+    manager: ProtectionManager | None = None,
+    equity_curve: pd.Series | None = None,
+    now: datetime | None = None,
 ) -> None:
+    """Reconcile signal targets via LiveEngine + ProtectionManager (production path).
+
+    Each call is one schedule tick: ``manager.update`` → locked → ``tick(..., locked=)``.
+    ``manager=None`` skips locks (tests / opt-out); daily flow injects
+    :func:`flow_protection_manager` by default.
+    """
     rm = flow_risk_manager()
     store = DuckDBStore()
-    for sym_str, action in signals.items():
-        if action == 0:
-            continue
-        sym = Symbol.parse(sym_str)
-        bars = store.read_bars(sym, "1d")
-        mark = float(bars["close"].iloc[-1])
-        broker.set_mark(sym, mark)
-        side = OrderSide.BUY if action == 1 else OrderSide.SELL
-        qty = notional / mark
-        if side is OrderSide.SELL:
-            # action == -1 comes from `long_exits` (generate_signals; SmaCrossover has no
-            # short leg), so it means CLOSE a long, never open one. Cap the sell at the held
-            # long quantity and skip when flat/short — a long-exit signal must not open or
-            # extend a naked short on an empty book.
-            held = next((p.qty for p in broker.positions() if str(p.symbol) == sym_str), 0.0)
-            if held <= 0:
-                logger.info("Exit signal for {} but no long position held; skip", sym)
+    try:
+        marks: dict[Symbol, float] = {}
+        mark_by_key: dict[str, float] = {}
+        for sym_str in signals:
+            sym = Symbol.parse(sym_str)
+            bars = store.read_bars(sym, "1d")
+            if bars.empty:
                 continue
-            qty = min(qty, held)
-        order = Order(
-            client_id=f"daily-{sym_str}", symbol=sym, side=side, type=OrderType.MARKET, qty=qty
+            mark = float(bars["close"].iloc[-1])
+            broker.set_mark(sym, mark)
+            marks[sym] = mark
+            mark_by_key[sym_str] = mark
+        # Also mark held names so exits can value without a fresh signal row.
+        for p in broker.positions():
+            key = str(p.symbol)
+            if key in mark_by_key:
+                continue
+            bars = store.read_bars(p.symbol, "1d")
+            if bars.empty:
+                continue
+            mark = float(bars["close"].iloc[-1])
+            broker.set_mark(p.symbol, mark)
+            marks[p.symbol] = mark
+            mark_by_key[key] = mark
+
+        account = broker.account()
+        targets = signals_to_target_weights(
+            signals, broker, equity=account.equity, marks=mark_by_key, notional=notional
         )
-        check = rm.check(order, broker.account(), mark)
-        if not check.ok:
-            logger.warning("Risk block {}: {}", sym, check.reason)
-            continue
-        result = broker.submit(order)
-        logger.info("Order {} → {} status={}", sym, side.value, result.status)
-    store.close()
+        if not marks and not targets:
+            return
+
+        router = BrokerRouter([broker])
+        engine = LiveEngine(router, rm, dry_run=True, min_trade_notional=0.0)
+        tick_now = now or datetime.now(tz=UTC)
+        ctx: ProtectionContext | None = None
+        candidates: list[str] | None = None
+        if manager is not None:
+            eq = equity_curve
+            if eq is None:
+                eq = pd.Series([account.equity], index=[pd.Timestamp(tick_now)], name="equity")
+            ctx = ProtectionContext(now=tick_now, equity=eq)
+            candidates = sorted({*mark_by_key, *[str(s) for s in targets]})
+
+        result = protected_tick(
+            engine,
+            manager,
+            marks=marks,
+            target_weights=targets,
+            ctx=ctx,
+            candidates=candidates,
+            now=tick_now,
+        )
+        for order in result.submitted:
+            logger.info("Order {} → {} qty={}", order.symbol, order.side.value, order.qty)
+        for key in result.locked:
+            logger.info("Protection lock blocked entry/increase: {}", key)
+        for order, reason in result.blocked:
+            logger.warning("Risk block {}: {}", order.symbol, reason)
+    finally:
+        store.close()
 
 
 @task
@@ -402,7 +494,7 @@ def daily_flow(
     signals = generate_signals(parsed)
     logger.info("Signals: {}", signals)
     broker = PaperBroker(initial_cash=cash)
-    place_paper_orders(signals, broker)
+    place_paper_orders(signals, broker, manager=flow_protection_manager())
     acct = broker.account()
     logger.info("Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions))
 
