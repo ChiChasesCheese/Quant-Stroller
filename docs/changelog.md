@@ -25,7 +25,7 @@ advisory),本页只记**能力与基础设施**的演进。
   ALFRED `vintage=`)。驱动脚本 `research/xsource_openbb_macro_reconcile.py`。
 - 细节:[OpenBB 接入](deep/openbb-integration.md) §5 / 契约 `openbb.macro_fred`。
 
-(qs-c3s)
+(qs-c3s, #388)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
