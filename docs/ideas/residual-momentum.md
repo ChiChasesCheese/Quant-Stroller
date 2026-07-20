@@ -32,7 +32,7 @@
 
 ## 我们实测的结果
 
-**结论:❌ REJECT。** 在去偏差 PIT + 复权 + 稳健清洗数据上正式穿过 `run_experiment`:
+**结论:REJECT。** 在去偏差 PIT + 复权 + 稳健清洗数据上正式穿过 `run_experiment`:
 
 - 长多 tilt Sharpe **0.76**,但唯一失败闸门是 **Deflated Sharpe**(0.76 在多重检验下不显著)。
 - 与 cs_momentum / SPY 相关性高 → 长多版主要是**裹糖衣的股票 beta**;真正 beta 中性的残差多空价差几乎零收益。

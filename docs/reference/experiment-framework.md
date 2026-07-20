@@ -155,3 +155,17 @@ clean_panel(close, *, hard_return=1.0, max_hard_per_ticker=2, max_abs_return=0.5
 build_artifact(close, *, name, root, extra=None) -> dict   # 清洗 + 内容哈希 + 写 manifest
 load_artifact(name, version, *, root) -> DataFrame
 ```
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [能力速查](capabilities.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [API reference](api.md) |
+| 同域 | [实验框架](experiment-framework.md) · [策略家族图谱](strategy-families.md) |
+| concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [验证方法论](validation-methodology.md) · [公开 alpha 库](public-alpha-libraries.md)
+- **源码:** [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py)

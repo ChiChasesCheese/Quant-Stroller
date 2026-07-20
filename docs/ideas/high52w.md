@@ -26,7 +26,7 @@
 
 ## 我们实测的结果
 
-**结论:❌ REJECT —— 而且 George-Hwang"统治普通动量"的主张被证伪。** 两轮实验:
+**结论:REJECT —— 而且 George-Hwang"统治普通动量"的主张被证伪。** 两轮实验:
 
 1. **幸存者 universe**:长多 Sharpe 0.59,与普通动量 corr **0.82** 且更差 → "动量换皮"。
 2. **去偏差 PIT + 复权**(穿过 `run_experiment`):长多 Sharpe **0.45**,L/S 价差 −0.26,与普通动量 L/S corr 0.81,**incremental value 为负**。

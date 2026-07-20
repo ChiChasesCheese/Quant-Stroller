@@ -81,3 +81,18 @@ family=`crossmodal_jungle`。**测试队列**(`quant.experiment.alpha_queue`)数
   `macro_vol_target_momentum`,历史事故)会让记分板虚增 PASS 数、让累计多重检验 N 漏记。
 - **数据分段用名词 raw/bars/panel**("lake"/L0/L1/L2 已弃用,ADR-0002);策略维度说
   **stack**(ADR-0001);软件架构分层说 **tier**。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** 两条分层轴

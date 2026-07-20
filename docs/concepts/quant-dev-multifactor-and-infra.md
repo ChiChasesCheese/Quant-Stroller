@@ -224,7 +224,7 @@ Spark 的三个关键特性:
 | Point-in-time 纪律 | `SP500Universe`(生存者无偏 PIT 成分股)、`cn_ashare.CnPanel.fundamental()`(pubDate 对齐);`truncation_invariance` 闸门机械检测前视偏差 |
 | 调度(定时跑批) | `quant.scheduler.flows.daily`(Prefect flow),对应视频里 Databricks workflow 的角色 |
 | 列式/Parquet 存储 | `storage/base.py` 的 `ParquetStore`(可选二进制归档),`IntradayStore` 分区 parquet |
-| 研究记录/团队记忆 | `research/BACKLOG.md`(跨轮记忆)+ `quant.experiment` ledger(判决记录),功能上对应视频里的"Word 方法论文档 + pod 协作",但形式是 Markdown/parquet 而不是 Word |
+| 研究记录/团队记忆 | beads(`bd`)+ `docs/research-log.md` + `quant.experiment` ledger(判决记录),功能上对应视频里的"Word 方法论文档 + pod 协作",但形式是票/Markdown/parquet 而不是 Word |
 | 因子衰减 / 二次研究 | `deep/factor-risk-and-idiosyncratic-alpha.md` 的容量/衰减(F4/F5)分析,`factor-report` 的 transient 检测 |
 
 ### 8.2 我们做得更深、或视频完全没提到的地方(差异化优势)
@@ -250,4 +250,19 @@ Spark 的三个关键特性:
 8. **研究到生产的正式方法论交接文档规范**(视频里的"Word 文档",作为研究员/开发者/测试者协作的中枢——本仓库有 `research/` note 但没有统一的交接模板)。
 9. **按 vendor 独立的数据加载器框架**(每个数据源固定的接入频率/schema/转换 pipeline 抽象——目前 ingest 逻辑偏 ad hoc)。
 
-这些条目性质偏工程基础设施而非 alpha 挖掘,验收标准也和策略类 BACKLOG 条目("OOS Sharpe ≥ 0.5")不同,故单独开一个"backlog 的 backlog"文件存放、不与 `research/BACKLOG.md` 的策略选题混在一起。
+这些条目性质偏工程基础设施而非 alpha 挖掘,验收标准也和策略类选题("OOS Sharpe ≥ 0.5")不同——应开 beads 票(`type:eng` / `module:architecture`),勿与研究选题混写 checkbox 墓碑。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** 一线多因子工程复盘

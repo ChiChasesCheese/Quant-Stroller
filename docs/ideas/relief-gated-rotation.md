@@ -40,7 +40,7 @@
 - **回测四大谎**([为什么回测会骗你](../concepts/why-backtests-lie.md)):最危险的是**前视偏差**——门控绝不能偷看未来的宏观数据。我们为此写了专门的反例测试(扰动"明天"的 VIX,过去的仓位必须一字不变),外加运行期的截断不变性闸。
 - **门控其实是伪装的择时**:如果门控只是在偷偷做"牛市满仓成长"的 beta 择时,那它不是 alpha。所以要看它跟 QQQ 买入持有的相关性,以及去掉 beta 后还剩什么。
 
-**结论:❌ REJECT —— 门控是纯噪音(打不赢自己的无门控孪生兄弟),那 ~0.79 的 Sharpe 全是科技 beta 不是 alpha。**
+**结论:REJECT —— 门控是纯噪音(打不赢自己的无门控孪生兄弟),那 ~0.79 的 Sharpe 全是科技 beta 不是 alpha。**
 
 - 代码:`src/quant/strategy/relief_gated_rotation.py`;评测:`research/pods/podC_relief_rotation/eval.py`;完整数字表见仓库内 `research/pods/BATCH_REPORT.md`(跑批产出的 results.json 走 gitignore);票号 qs-i2c。
 - 真实数据(QQQ/DIA 2005→2025 日线 + 本仓已落地的宏观序列 VIX/UST/HYG/LQD)完整验收(fornax 跑)。

@@ -60,3 +60,17 @@ Long +0.185 / short −0.449：若存在任何结构，也不是对称可交易�
 ### 5. 和多重检验、数据深度
 
 OpenBB/yfinance 类 5m 往往只有约 60 日深度；本票走 EODHD/fornax 归档以拉长样本。即便如此，月度到期事件一年仅 ~12 个，有效独立样本少——DSR 对「扫了多种窗/方向」很敏感。诚实做法是预注册少量臂（本票 long/short），而不是穷举分钟偏移。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [想法库总览](index.md) · [catalog · 微观结构](../catalog/08-microstructure-intraday.md) |
+| 下游 | [研究总账](../research-log.md) · [跑一个实验](../guides/run-an-experiment.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [playbook](../playbook.md) |
+| concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [日内双引擎对照](../reference/intraday-strategy-report.md)
+- **证据:** ledger `expiry_day_*`;闸门 [`experiment/gates.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/gates.py)

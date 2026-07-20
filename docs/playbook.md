@@ -17,7 +17,7 @@
 | 4 | **1.20** |
 | 8 | **1.70** |
 
-### ⚠️ 关键前提:√N 只对"等质量"成立 {#equal-quality-premise}
+### 关键前提:√N 只对"等质量"成立 {#equal-quality-premise}
 
 `× √N` 偷偷假设了每个 sleeve **一样好**。质量不齐时,正确公式是(不相关、最优权重):
 
@@ -49,18 +49,18 @@ $$ S_\text{组合} = \sqrt{\textstyle\sum_i S_i^2} $$
 
 | sleeve | 单独 Sharpe | 和股票相关 | 性质 | 裁决 |
 |---|---|---|---|---|
-| **多资产组合 book** | **~1.0 OOS** | 低(多腿分散) | 危机相对抗跌 | ⭐ 项目最强;**DSR 0.85 未认证** |
-| G10 FX value | 旧窗 0.61 / 长窗 ~0.1 | ~0 | 曾 borderline | ❌ **证伪**(Fed H.10 不复现) |
-| 多资产 TSMOM(CTA) | 0.13 | -0.17 | 危机 alpha(2022 +0.77) | ❌ 弱;零相关不够当 lead |
-| 美股因子(动量/价值/质量/BAB…) | ~0 | 高 | 被套利干净 | ❌ 死 |
-| G10 FX carry | 0.28 | +0.04 | 危机崩 | ❌ 已试 REJECT |
+| **多资产组合 book** | **~1.0 OOS** | 低(多腿分散) | 危机相对抗跌 | 项目最强;**DSR 0.85 未认证** |
+| G10 FX value | 旧窗 0.61 / 长窗 ~0.1 | ~0 | 曾 borderline | **证伪**(Fed H.10 不复现) |
+| 多资产 TSMOM(CTA) | 0.13 | -0.17 | 危机 alpha(2022 +0.77) | 弱;零相关不够当 lead |
+| 美股因子(动量/价值/质量/BAB…) | ~0 | 高 | 被套利干净 | 死 |
+| G10 FX carry | 0.28 | +0.04 | 危机崩 | 已试 REJECT |
 | 美股篮子(纯 beta) | ~0.5(减无风险后) | =1 | 就是大盘 | 基准,非 sleeve |
 
 **关键**:分散化原料可以是真的,但**零相关不是充分条件** —— sleeve 还得够强,见[等质量前提](#equal-quality-premise)。旧叙事把 FX value 当唯一 lead,已被长样本打穿;勿再引用。
 
 > 详见可复现脚本 `research/sleeves_e2e.py`、`research/multiasset_tsmom_e2e.py`;组合工具 `quant.portfolio.sleeves`(相关矩阵 / 组合 / 分散化比率)。
 
-### ⚠️⚠️ 最大的软肋:危机时相关性会崩坏(correlation breakdown)
+### 最大的软肋:危机时相关性会崩坏(correlation breakdown)
 
 整个"攒不相关 sleeve"的前提是它们**保持**不相关。但**危机里平时 ~0 的相关性会突然飙向 +1,所有东西一起跌** —— 分散化恰恰在你最需要的那一刻蒸发。"相关性一直很低,直到它不低了。" 2008 年大批多策略基金正是栽在这:强制去杠杆 + risk-off 让"分散"的账本一起跌 → 赎回 → 逼着卖更多 → 投资者转回单管理人基金。
 
@@ -177,3 +177,17 @@ $$ S_\text{组合} = \sqrt{\textstyle\sum_i S_i^2} $$
 - **天花板**:免费数据 + 中周期 → 组合 Sharpe ~1-1.5,~15-25%/年。HFT 的更高天花板对个人焊死。
 - **落地**:静态配置 + 波动目标,不择时;市场中性自融资可叠加。
 - **最值钱的不是任一策略,是这套不让你骗自己的框架。**
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](quant/index.md) · [研究总账](research-log.md) |
+| 下游 | [多资产 book](ideas/multi-asset-book.md) · [想法库](ideas/index.md) |
+| 同域 | [危机凸性](concepts/crisis-convexity-vs-short-premium.md) · [策略家族](reference/strategy-families.md) |
+| 验证 | [多重检验](concepts/multiple-testing.md)
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [宏观 sizing](concepts/macro-regime-and-sizing.md) · [pod 机制](concepts/citadel-multi-pod-platform.md)
+- **源码:** [`portfolio/sleeves`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) · `research/sleeves_e2e.py`

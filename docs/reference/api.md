@@ -38,3 +38,17 @@ Streamlit、CLI 与 web 后端共用的 UI 无关报表函数(A 轮从旧 `app.v
 ::: quant.reports
     options:
       members: [factor_lab, ensemble_lab]
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [能力速查](capabilities.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [API reference](api.md) |
+| 同域 | [实验框架](experiment-framework.md) · [策略家族图谱](strategy-families.md) |
+| concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [验证方法论](validation-methodology.md) · [公开 alpha 库](public-alpha-libraries.md)
+- **源码:** mkdocstrings 从源码生成;手写深度见实验框架页

@@ -30,9 +30,26 @@ _DENY = frozenset(
     }
 )
 _BANNER = (
-    "> ⚙️ **自动纳入页**:本页在构建时直接取自 `research/{name}`——研究流水线的原始产物 /\n"
-    "> 调研笔记,部分会在重跑时覆盖。策展后的 canonical 结论见\n"
-    "> [qlib 挖矿实验室与诚实结果全览](../deep/qlib-alpha-lab.md) 与 [研究总账](../research-log.md)。\n\n"
+    "> **自动纳入页**(勿手改表体):构建时取自 `research/{name}`——流水线原始产物/调研笔记,\n"
+    "> 部分会在重跑时覆盖。策展结论见 [研究总账](../research-log.md) ·\n"
+    "> [qlib 挖矿实验室](../deep/qlib-alpha-lab.md) · [想法库](../ideas/index.md)。\n"
+    ">\n"
+    "> **怎么读:** 先看页首假设与样本窗,再对 ledger/`run_experiment` 判决;与 ideas 页冲突时以\n"
+    "> ledger + 研究总账为准。英文段落多为历史笔记原文,不在本 hook 里重写。\n\n"
+)
+
+_FOOTER = (
+    "\n\n## 相关页面\n\n"
+    "| 方向 | 页面 |\n"
+    "|---|---|\n"
+    "| 上游 | [研究报告总览](index.md) · [研究总账](../research-log.md) |\n"
+    "| 下游 | [想法库](../ideas/index.md) · [跑一个实验](../guides/run-an-experiment.md) |\n"
+    "| 同域 | [因子目录快照](../live/factor-catalog.md) · [策略家族](../reference/strategy-families.md) |\n"
+    "| deep | [qlib 挖矿实验室](../deep/qlib-alpha-lab.md) · [公开 alpha 库](../reference/public-alpha-libraries.md) |\n"
+    "\n"
+    "## 深入阅读 / 学习 / 拓展\n\n"
+    "- **站内:** [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md)\n"
+    "- **源码:** [`experiment/harness.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/harness.py) · `research/ledger/`\n"
 )
 
 
@@ -63,17 +80,35 @@ def on_files(files: Any, config: Any) -> Any:
         return files
     lines = [
         f"# {_SECTION}\n",
-        "``research/`` 下的**原始研究报告 / 调研笔记**(构建时动态纳入,不在 ``docs/`` 留副本)。",
-        "策展后的结论见 [qlib 挖矿实验室与诚实结果全览](../deep/qlib-alpha-lab.md) 与"
-        " [研究总账](../research-log.md)。\n",
+        "> **自动纳入索引。** `research/*.md` 是 per-run / 调研笔记(构建时动态挂载,不在"
+        " `docs/` 留副本)。策展结论以 [研究总账](../research-log.md) 与 [想法库](../ideas/index.md)"
+        " 为准;本列表含原始英文笔记——读数字前先核对 ledger。\n",
+        "",
+        "## 报告列表\n",
     ]
     lines += [f"- [{p.stem}]({p.stem}.md)" for p in reports]
+    lines += [
+        "",
+        "## 相关页面",
+        "",
+        "| 方向 | 页面 |",
+        "|---|---|",
+        "| 上游 | [0 · 研究总览](../quant/index.md) · [研究总账](../research-log.md) |",
+        "| 下游 | [想法库](../ideas/index.md) · [里程碑](../milestones/index.md) |",
+        "| 实况 | [因子目录快照](../live/factor-catalog.md) · [票据看板](../live/backlog/tickets.md) |",
+        "",
+        "## 深入阅读 / 学习 / 拓展",
+        "",
+        "- **站内:** [公开 alpha 库](../reference/public-alpha-libraries.md) · [能力速查](../reference/capabilities.md)",
+        "- **源码:** `research/` · [`experiment/ledger.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/ledger.py)",
+        "",
+    ]
     files.append(File.generated(config, "research/index.md", content="\n".join(lines)))
     for p in reports:
         body = p.read_text(encoding="utf-8")
         # Repo notes often link ``../docs/concepts/...``; on the site the page already
         # lives under ``research/``, so strip the extra ``docs/`` segment.
         body = body.replace("](../docs/", "](../")
-        content = _BANNER.format(name=p.name) + body
+        content = _BANNER.format(name=p.name) + body + _FOOTER
         files.append(File.generated(config, _uri(p), content=content))
     return files
