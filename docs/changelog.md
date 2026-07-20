@@ -29,7 +29,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - 测试:8 个暴露契约 + 1 个 hermetic e2e(阶跃 size 溢价 → decile 设计 |specific| ≪ 线性+NLS)
   + 2 个 market 接线。
 
-(PR pending)
+(#392)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
