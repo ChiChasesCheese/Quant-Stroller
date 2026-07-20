@@ -61,6 +61,38 @@ def _nonlinear_size(log_mcap: pd.DataFrame, size_factor: pd.DataFrame) -> pd.Dat
     return _cs_value_z(cube.sub(s.mul(b, axis=0)))
 
 
+def _size_decile_dummies(log_mcap: pd.DataFrame, *, n_deciles: int = 10) -> dict[str, pd.DataFrame]:
+    """Per-date market-cap decile one-hot panels — nonparametric size for XS residualization.
+
+    Rank names by ``ln(mcap)`` within each date (ties averaged), map ranks onto ``n_deciles``
+    equal-count buckets, and emit ``size_decile_0`` … ``size_decile_{n-1}`` as 0/1 panels
+    (0 = smallest). Names with NaN mcap are 0 in every bucket. Purely per-date ⇒ causal.
+
+    Dates with fewer than ``n_deciles`` finite names leave all buckets at 0 (degenerate — the
+    downstream ``lstsq`` fit will skip / min-norm the date). Like sector dummies, the full set
+    sums to the market intercept for covered names; ``lstsq`` absorbs the collinearity.
+    """
+    if n_deciles < 2:
+        raise ValueError(f"n_size_deciles must be >= 2, got {n_deciles}")
+
+    ranks = log_mcap.rank(axis=1, method="average", na_option="keep")
+    n_valid = log_mcap.notna().sum(axis=1).to_numpy(dtype=float)
+    rank_arr = ranks.to_numpy(dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        # equal-count buckets: floor((rank-1) * n / n_valid), clipped to [0, n-1]
+        decile = np.floor((rank_arr - 1.0) * n_deciles / n_valid[:, None])
+    decile = np.clip(decile, 0, n_deciles - 1)
+    invalid = ~np.isfinite(rank_arr) | (n_valid[:, None] < n_deciles)
+
+    out: dict[str, pd.DataFrame] = {}
+    for d in range(n_deciles):
+        flags = (decile == d) & ~invalid
+        out[f"size_decile_{d}"] = pd.DataFrame(
+            flags.astype(float), index=log_mcap.index, columns=log_mcap.columns
+        )
+    return out
+
+
 def style_exposures(
     close: pd.DataFrame,
     *,
@@ -77,6 +109,8 @@ def style_exposures(
     shares_outstanding: pd.Series | Mapping[str, float] | None = None,
     size: bool = False,
     nonlinear_size: bool = False,
+    size_decile: bool = False,
+    n_size_deciles: int = 10,
     sector_map: Mapping[str, str] | None = None,
     sector: bool = False,
 ) -> dict[str, pd.DataFrame]:
@@ -107,6 +141,16 @@ def style_exposures(
             True (default False, backward compatible). Raises ``ValueError`` if True without
             ``shares_outstanding``. size is a real style axis the base five happen to omit — the
             dominant unmeasured exposure of a micro-cap book.
+        nonlinear_size: Barra USE4 / CNE6 Mid-Cap curvature companion (default False).
+        size_decile: append nonparametric ``size_decile_0`` … ``size_decile_{n-1}`` one-hot
+            panels from per-date ``ln(mcap)`` ranks (default False). Use when a linear (+NLS)
+            size slope leaves a deep-tail residual on micro-cap books — A-share size-return is
+            extremely nonlinear; decile dummies clean the *cross-sectional* attribution lens.
+            Requires ``size=True``. Like sector dummies: 0/1, never z-scored, appended after
+            standardization. Skill verdicts still belong to time-series
+            :func:`~quant.risk.spanning.spanning_regression`; this only tightens the XS ruler.
+        n_size_deciles: number of equal-count size buckets when ``size_decile=True`` (default 10).
+            Must be ``>= 2``.
         sector_map: ``{ticker: sector}`` map (e.g. GICS); required when ``sector=True``.
         sector: append one-hot ``sector_<s>`` industry exposures via :func:`sector_dummies`
             (default False, backward compatible). Like ``market``, these categorical 0/1 level
@@ -120,6 +164,7 @@ def style_exposures(
     Returns:
         ``{factor_name: (dates x names)}`` — ``momentum``, ``short_reversal``, ``volatility``,
         ``beta``, when ``volume`` is given ``liquidity``, when ``size`` is True ``size``, when
+        ``nonlinear_size`` / ``size_decile`` are on the corresponding companions, when
         ``market_intercept`` is True ``market`` (constant 1.0), and when ``sector`` is True one
         ``sector_<s>`` panel per sector.
     """
@@ -129,6 +174,12 @@ def style_exposures(
         raise ValueError(
             "nonlinear_size=True requires size=True (it is derived from the size exposure)."
         )
+    if size_decile and not size:
+        raise ValueError(
+            "size_decile=True requires size=True (decile buckets are built from ln(mcap))."
+        )
+    if size_decile and n_size_deciles < 2:
+        raise ValueError(f"n_size_deciles must be >= 2, got {n_size_deciles}")
     if sector and sector_map is None:
         raise ValueError("sector=True requires sector_map (a {ticker: sector} mapping).")
 
@@ -157,6 +208,11 @@ def style_exposures(
         # styles; appended after standardization since it is itself a finished z-scored exposure.
         out = dict(out)
         out["nonlinear_size"] = _nonlinear_size(raw["size"], out["size"])
+    if size_decile:
+        # Nonparametric size buckets (0=smallest). Categorical 0/1 — never z-scored; same
+        # placement as sector / market intercept (after style standardization).
+        out = dict(out)
+        out.update(_size_decile_dummies(raw["size"], n_deciles=n_size_deciles))
     if market_intercept:
         out = dict(out)
         out["market"] = pd.DataFrame(1.0, index=close.index, columns=close.columns)

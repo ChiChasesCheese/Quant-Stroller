@@ -429,3 +429,141 @@ def test_nonlinear_size_is_causal_truncation_invariant() -> None:
     pd.testing.assert_frame_equal(
         full["nonlinear_size"].loc[:cut], trunc["nonlinear_size"], check_freq=False
     )
+
+
+# ---------------------------------------------------------------------------
+# size_decile — nonparametric size buckets for cleaner XS residualization
+# ---------------------------------------------------------------------------
+
+
+def test_size_decile_adds_n_dummy_panels_when_on() -> None:
+    close, shares = _cap_universe(n_names=50)
+    ex = style_exposures(
+        close, size=True, shares_outstanding=shares, size_decile=True, n_size_deciles=5
+    )
+    keys = [f"size_decile_{i}" for i in range(5)]
+    assert keys == [k for k in ex if k.startswith("size_decile_")]
+    assert "size_decile_0" not in style_exposures(close, size=True, shares_outstanding=shares)
+
+
+def test_size_decile_requires_size() -> None:
+    close, shares = _cap_universe()
+    with pytest.raises(ValueError, match="size_decile"):
+        style_exposures(close, size_decile=True)
+    with pytest.raises(ValueError, match="size_decile"):
+        style_exposures(close, shares_outstanding=shares, size_decile=True)
+
+
+def test_size_decile_rejects_too_few_buckets() -> None:
+    close, shares = _cap_universe()
+    with pytest.raises(ValueError, match="n_size_deciles"):
+        style_exposures(
+            close, size=True, shares_outstanding=shares, size_decile=True, n_size_deciles=1
+        )
+
+
+def test_size_decile_panels_are_one_hot_per_name() -> None:
+    # each name with a finite mcap sits in exactly one bucket; missing mcap → all zeros
+    close, shares = _cap_universe(n_names=40)
+    shares = shares.copy()
+    shares.iloc[0] = np.nan  # one name missing shares → no bucket
+    ex = style_exposures(
+        close, size=True, shares_outstanding=shares, size_decile=True, n_size_deciles=5
+    )
+    last = close.index[-1]
+    stack = pd.concat({k: ex[k].loc[last] for k in ex if k.startswith("size_decile_")}, axis=1)
+    row_sums = stack.sum(axis=1)
+    assert float(row_sums.iloc[0]) == 0.0  # missing shares
+    assert (row_sums.iloc[1:] == 1.0).all()
+    assert set(stack.to_numpy().ravel()).issubset({0.0, 1.0})
+
+
+def test_size_decile_orders_smallest_into_bucket_zero() -> None:
+    close, shares = _cap_universe(n_names=30)
+    # force a clear size order via shares (close ~ flat after cumprod noise — shares dominate)
+    shares = pd.Series(np.logspace(6, 12, len(close.columns)), index=close.columns)
+    ex = style_exposures(
+        close, size=True, shares_outstanding=shares, size_decile=True, n_size_deciles=5
+    )
+    last = close.index[-1]
+    # smallest three names must land in decile 0
+    small = list(close.columns[:3])
+    for name in small:
+        assert ex["size_decile_0"].loc[last, name] == 1.0
+        assert sum(ex[f"size_decile_{d}"].loc[last, name] for d in range(5)) == 1.0
+
+
+def test_size_decile_off_by_default_is_byte_identical() -> None:
+    close, shares = _cap_universe()
+    before = style_exposures(close, size=True, shares_outstanding=shares)
+    after = style_exposures(
+        close, size=True, shares_outstanding=shares, size_decile=False, n_size_deciles=10
+    )
+    assert set(before) == set(after)
+    for name in before:
+        pd.testing.assert_frame_equal(before[name], after[name])
+
+
+def test_size_decile_is_causal_truncation_invariant() -> None:
+    close, shares = _cap_universe(n_names=50)
+    full = style_exposures(
+        close, size=True, shares_outstanding=shares, size_decile=True, n_size_deciles=5
+    )
+    cut = close.index[60]
+    trunc = style_exposures(
+        close.loc[:cut],
+        size=True,
+        shares_outstanding=shares,
+        size_decile=True,
+        n_size_deciles=5,
+    )
+    for k in (k for k in full if k.startswith("size_decile_")):
+        pd.testing.assert_frame_equal(full[k].loc[:cut], trunc[k], check_freq=False)
+
+
+def test_size_decile_absorbs_step_size_premium_better_than_linear() -> None:
+    """Hermetic e2e: step-function size premium → decile dummies clean XS residual vs linear+NLS.
+
+    Returns are a pure size-bucket step (not linear in ln-mcap). A bottom-bucket long book then
+    looks like residual 'specific' under linear size (+NLS), but is absorbed as factor PnL once
+    nonparametric size_decile columns are on the design matrix — the engineering deliverable of
+    qs-e2j (skill still judged by time-series spanning; this only cleans the XS lens).
+    """
+    from quant.risk.attribution import attribute_pnl
+    from quant.risk.factor_model import FactorModel
+
+    rng = np.random.default_rng(7)
+    n_names, n_days, n_dec = 50, 80, 5
+    idx = pd.bdate_range("2020-01-01", periods=n_days)
+    names = [f"N{i:02d}" for i in range(n_names)]
+    # static wide mcap ladder; flat prices so size order is shares-driven and stable
+    close = pd.DataFrame(100.0, index=idx, columns=names)
+    shares = pd.Series(np.logspace(6, 12, n_names), index=names)
+    # per-name step premium from its size bucket (smallest = highest premium)
+    bucket = pd.Series(np.floor(np.arange(n_names) * n_dec / n_names).astype(int), index=names)
+    prem = (n_dec - 1 - bucket).astype(float) * 0.01  # 0..4 → 4%..0% per day
+    noise = rng.normal(0.0, 1e-4, (n_days, n_names))
+    returns = pd.DataFrame(prem.to_numpy() + noise, index=idx, columns=names)
+
+    ex = style_exposures(
+        close,
+        size=True,
+        shares_outstanding=shares,
+        nonlinear_size=True,
+        size_decile=True,
+        n_size_deciles=n_dec,
+        market_intercept=True,
+        standardize=True,
+    )
+    # bottom-bucket equal-weight book (rebalanced daily)
+    w = ex["size_decile_0"].div(ex["size_decile_0"].sum(axis=1), axis=0)
+
+    linear_keys = ["market", "size", "nonlinear_size"]
+    decile_keys = ["market", *[f"size_decile_{i}" for i in range(n_dec)]]
+    fm_lin = FactorModel.fit(returns, {k: ex[k] for k in linear_keys})
+    fm_dec = FactorModel.fit(returns, {k: ex[k] for k in decile_keys})
+    spec_lin = abs(float(attribute_pnl(w, returns, fm_lin).summary()["specific"]))
+    spec_dec = abs(float(attribute_pnl(w, returns, fm_dec).summary()["specific"]))
+    # decile design must absorb the step premium; linear+NLS leaves a large residual
+    assert spec_dec < 0.05 * spec_lin
+    assert spec_dec < 0.05  # near-zero absolute residual under the true design
