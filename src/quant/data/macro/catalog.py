@@ -29,6 +29,7 @@ class MacroSeries:
         None  # Deribit currency (DVOL implied-vol index), served by DeribitVolSource
     )
     fred: str | None = None  # FRED/ALFRED series id — enables vintage= PIT loads
+    structure: str | None = None  # structure-ratio adapter tag (qs-hcm)
 
 
 _SERIES = [
@@ -86,6 +87,53 @@ _SERIES = [
     MacroSeries("EEM", "price", "EEM.US", "EEM", 1.0, "Emerging-market equity (total return)"),
     MacroSeries("EURUSD", "price", "EURUSD.FOREX", "EURUSD=X", 1.0, "EUR/USD spot"),
     MacroSeries("BTC", "price", "BTC-USD.CC", "BTC-USD", 1.0, "Bitcoin / USD"),
+    # Market structure ratios (qs-hcm) — derivatives/spot activity as regime features.
+    # Extreme trailing-z drift triggers structure_window research, not auto-trades.
+    MacroSeries(
+        "PCR_TOTAL",
+        "index",
+        None,
+        None,
+        1.0,
+        "CBOE total put/call ratio (daily)",
+        structure="cboe_volume",
+    ),
+    MacroSeries(
+        "CBOE_OPT_VOL",
+        "index",
+        None,
+        None,
+        1.0,
+        "CBOE total options volume (contracts, daily)",
+        structure="cboe_volume",
+    ),
+    MacroSeries(
+        "CME_ES_VOL",
+        "index",
+        None,
+        None,
+        1.0,
+        "CME E-mini S&P volume (daily; fixture / mirrored CSV)",
+        structure="cme_volume",
+    ),
+    MacroSeries(
+        "US_DERIV_SPOT_VOL_RATIO",
+        "index",
+        None,
+        None,
+        1.0,
+        "Monthly (CBOE opt + CME ES) / SPY share volume",
+        structure="us_ratio",
+    ),
+    MacroSeries(
+        "CRYPTO_PERP_SPOT_VOL_RATIO",
+        "index",
+        None,
+        None,
+        1.0,
+        "Monthly OKX BTC perp quote vol / spot quote vol",
+        structure="okx",
+    ),
 ]
 
 SERIES: dict[str, MacroSeries] = {s.id: s for s in _SERIES}
