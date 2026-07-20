@@ -28,6 +28,8 @@ advisory),本页只记**能力与基础设施**的演进。
   `default_macro_source` 链首。
 - 设计：`docs/superpowers/specs/2026-07-20-macro-structure-ratios-design.md`；票 `qs-hcm`。
 
+(#389)
+
 
 
 **新增**
