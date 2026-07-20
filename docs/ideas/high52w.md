@@ -35,6 +35,23 @@
 
 **2026-07-20 复核(qs-jms 新闸门链 e2e)**:survivorship-free PIT + ADV≥$5M 掩码 + central 成本,anchor{126,252}×frac{0.1,0.2} 四配置全负(best −0.098),CSCV/CPCV pbo 0.72/0.67,DSR p=0.018 @n_eff=16 → 同判 REJECT。ledger `qsjms_c8_52w_high_*`。
 
+### ⚠️ 2026-07-20 更正(qs-5cu):那个 −0.098 有一半是账本在做空大盘
+
+`panel_signal` 建的是**美元**中性账本(Σw=0),不是 **beta** 中性账本。52wh 的空腿(离高点最远的票)系统性偏高 beta,于是整本书实现 **beta = −0.278**;同期等权市场 +14.10%/yr(Sharpe 0.774),光这段做空 beta 就是 **−3.9%/yr**。用因果(严格滞后)beta 中性构建重跑五类共 6 个变体:
+
+| 构造 | 实现 beta | 毛 Sharpe | 净 Sharpe | 年化换手 | OOS Sharpe | DSR p @N=62 |
+|---|---|---|---|---|---|---|
+| 原美元中性账本 | −0.278 | −0.041 | −0.073 | 10.7× | −0.098 | 0.006 |
+| **`factor_budget_cap(0.0)`** | −0.104 | **+0.309** | **+0.248** | 12.7× | **+0.302** | 0.069 |
+| 市场腿对冲 | −0.049 | +0.267 | +0.223 | 10.6× | +0.113 | 0.028 |
+| `optimize_portfolio(factor_neutral)` | −0.076 | +0.047 | −0.030 | 12.3× | +0.059 | 0.019 |
+
+**判决仍是 REJECT,理由更正**:不是"连正号都没有",而是 **beta 中性后残差信号真实(毛 +1.82%/yr)但太弱** —— OOS +0.302 扛得住成本(毛净差 0.06),过不了两轮 62 次试验的 DSR 通缩(p=0.069,需 ≥0.95)。
+
+顺带一条结构性发现:52wh **不是**风险因子,所以这里**横截面暴露压制**(`factor_budget_cap`,0.302)明显优于**市场腿对冲**(0.113)—— beta 在 52wh 上是杂质,把它从选股里挤出去比事后对冲更有效。(与 BAB/低波相反,那两个的 alpha 本身就是 beta/vol,横截面投影会把赌注删掉;见 [BAB 页](betting-against-beta.md)。)
+
+收据:`research/scout_gate_beta_neutral.py` · `research/scout_gate_qs5cu_results.json` · ledger `qs5cu_c8_52w_high_*`。
+
 细节:ledger 的 `high52w` family 判决(`uv run quant scoreboard` 可查);rejected note 未落盘,结论以 ledger 为准。
 
 ## 延伸

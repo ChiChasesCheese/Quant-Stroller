@@ -87,6 +87,9 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 ## 2026-07-20 · 新闸门链 e2e(票 qs-jms):scout 三候选复核,全 REJECT
 
+> **⚠️ 本条的推理已被同日 qs-5cu 更正(判决不变,理由作废)——先读下一节再引用本节数字。**
+> 下表那三个负 Sharpe 是**未对冲的做空 beta**造成的构建 artifact,不是"信号已死"的证据。
+
 用 #368–#373 新工具(`cpcv_pbo`/`roll_spread` 等)在 survivorship-free PIT S&P500
 (2010→2026,含退市票 + ADV≥$5M 流动性掩码)把 SCOUT_INBOX C8/C7/C3 走完整验尸链;
 诚实 n_trials=12(判决 run 有效计费 16)。**三方向 12 配置全部负 Sharpe**,与
@@ -106,6 +109,54 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 退市垃圾印,已落票)。收据 `research/scout_gate_report.md` +
 `scout_gate_qsjms_results.json`,ledger `qsjms_*`。
 
+> 更正:④"负 gross 信号无救"所以跳过阶段 (d) —— 前提不成立,qs-5cu 已补跑,见下节。
+
+## 2026-07-20 · **更正**(票 qs-5cu):qs-jms 的三个 REJECT 理由作废,判决仍是 REJECT
+
+**上一节测的是构建方式,不是信号。** `panel_signal` 建的是**美元**中性账本(Σw=0),
+不是 **beta** 中性账本(Σwβ=0);C7 排 −beta、C3 排 −vol、C8 空腿也偏高 beta,于是三本书
+实现 beta = **−0.28 / −0.54 / −0.37**。同期等权市场 **+14.10%/yr(Sharpe 0.774)**,
+光这段结构性做空 beta 就是 −3.9 / −7.6 / −5.2 %/yr —— **上表的负号几乎全是它**。
+
+用**因果**(严格 ≤ t−1 的滚动 beta / 滚动 3y 重拟合 `FactorModel`)beta 中性构建重测
+5 类共 19 个变体后:
+
+| 候选 | 最佳中性构建 | 实现 beta | 毛 Sharpe(全样本) | 净 Sharpe | **OOS Sharpe** | DSR p @N=62 | 判决 |
+|---|---|---|---|---|---|---|---|
+| C8 52w-high | `factor_budget_cap(0.0)` | −0.10 | **+0.309**(原 −0.041) | +0.248 | **+0.302** | 0.069 | **REJECT** |
+| C7 BAB | `fp_bab`(正宗 F-P,腿按 1/β 加杠杆) | +0.11 | **+0.459**(原 −0.303) | +0.452 | **+0.338** | 0.083 | **REJECT(weak-lead)** |
+| C3 low-vol | `mkt_overlay`(市场腿对冲) | +0.02 | **+0.410**(原 −0.231) | +0.399 | **+0.109** | 0.021 | **REJECT** |
+
+诚实 n_trials **46 = 12(第一轮)+ 19(本轮变体)+ 15(本轮阶段 d 预算)**;canonical run
+写回 `qsjms_*` family 吞并第一轮账本 → **有效 N=62**。`plain` 变体逐位复现 qs-jms
+(−0.0978 / −0.3556 / −0.3561),确认差异只来自 beta 处理。
+
+**死因更正:不是"没有信号",也不是成本**(毛 vs 净只差 0.01–0.06 Sharpe),**是量级 +
+多重检验** —— +1.5~4.9 %/yr 的毛 alpha、OOS 衰减到 0.11–0.34,在 N=62 的通缩下 p=0.02–0.10
+(需 ≥0.95)。**毛残差转正、扛住成本、死在通缩上,依然是干净的 REJECT。**
+
+三条可推广的教训(比判决值钱):
+
+1. **美元中性 ≠ beta 中性。** 因子只要与 beta 相关,等 gross 排序账本就带结构性 beta;
+   在 +14%/yr 的样本里它能把任何边际 alpha 的符号翻过去。**今后任何横截面多空判决,
+   报 Sharpe 必须同时报实现 beta**,否则读的是 beta 不是 alpha。
+2. **不能把 alpha 自己所在的因子中性化掉。** C7 的 alpha ∝ −beta、C3 ∝ −vol,
+   `optimize_portfolio(factor_neutral=True)` 一上就把赌注精确投影掉,剩噪音
+   (C7 OOS −0.134/换手 17×、C3 −0.662/换手 11×)。**风险排序因子的正确中性化是
+   对冲腿或腿加杠杆,不是横截面投影**;而 C8(52w 不是风险因子)反过来,横截面
+   `cap_0.0`(0.302)明显优于对冲腿(0.113)。
+3. **阶段 (d) 补跑的答案:换手控制救不活边际信号,而且 MV QP 会把 beta 装回去。**
+   `constrained_mean_variance` 默认 `factor_neutral=False`,τ ∈ {0.1,0.3,1.0,None} 的
+   净 Sharpe 全负(C8 −0.18…−0.03、C7 −0.60…−0.23),实现 beta 回到 −0.18…−0.83
+   —— 等于把第一轮的毛病重造一遍;只有再叠 `factor_budget_cap` 才压回 −0.04
+   (C8 τ=0.3+cap 是唯一非负格子 +0.067,量级已是噪音)。**换手 QP 不是中性化工具。**
+   可靠性声明:Clarabel 硬失败回落(持仓不动)C8 72/716(10%)、**C7 194/720(27%)——
+   C7 那一行 τ 扫频不可信,不要引用**。
+
+收据 `research/scout_gate_beta_neutral.py` + `scout_gate_qs5cu_results.json` +
+`research/scout_gate_report.md`(末节),ledger `qs5cu_*`(19 变体)+ `qsjms_*`
+(3 canonical)。
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
@@ -123,9 +174,9 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 | **CN 龙虎榜 informed-flow 事件因子**(2026-07-18,票 qs-zyh) | CN(long-only) | 机构专用席位净买(buy−sell)作事件流赌上榜后正收益,REJECT **且灾难**:5 折 OOS **−2.20**、最差 fold −2.94、2× 成本 −2.81、**全 regime 负**(2020-21 −2.08/2022 −2.01/2023-25 −1.80/pre-2020 −2.89)、maxDD **−100%(爆仓)**、与基准相关 0.60;raw 臂 −1.69/residual −2.20、L/S 诊断 ≈0.017。**关键机制:机构席位净买强烈预测下跌**→证伪"跟机构买"假设,经典**龙虎榜接盘陷阱**(散户追机构标记的异动名后亏钱;机构在榜上"买"常是对倒/出货)。死因:信号方向与假设相反且 long-only 导致爆仓,即便反向也在成本下不清晰;2434 事件跨 2005-2026,n_trials=4。收据 `research/pods/podE_billboard_flow/`,note `research/rejected/billboard_flow.md`;详见[思路页](ideas/cn-dragon-tiger-flow.md) |
 | **CN 业绩预告漂移因子**(2026-07-18,票 qs-1f9)注意:**weak-lead** | CN(long-only) | 业绩预告净利同比区间中点作惊喜、按 pub_date(非 end_date)严格 PIT 赌财报前漂移,**REJECT 但为这批 7 个 pod 里最接近、且唯一成本稳健的正 Sharpe**:5 折 OOS **0.28**(<1.0 不过闸)、**2× 成本仍 +0.126(>0,扛住翻倍成本)**、70/30 划分 +0.41;死因=量级不够 + 有一个灾难 fold(fold-3≈2018 **−1.25**,folds [0.19,−0.08,−1.25,0.62,1.52])+ 与等权篮相关 **0.85(大头 beta)** + 参数不稳(param-stable False)+ 2022 熊 −0.21。**edge 真实但弱**——值得**beta 中性化 / 窄 universe / 只交易极端惊喜分位 / gate 掉 2018 灾难 fold** 重试。span 2014-2026,44408 事件/2781 名,n_trials=5。收据 `research/pods/podF_preannounce_drift/`,note `research/rejected/earnings_preannouncement.md`;详见[思路页](ideas/cn-earnings-preannouncement.md) |
 | **CN 股东户数变化因子**(2026-07-18,票 qs-h4s;ledger 落盘 2026-07-19 qs-07y/#353) | CN(long-only) | Δlog(股东户数)季度环比(pub_date PIT)、筹码集中(户数降)方向、残差化(剔近收益+size)作横截面因子,**信号≈零**全 REJECT:残差 5 折 OOS **0.04(≈零)**、裸 −0.01(残差比裸 **+0.055**——剥出一丝价外信息但**不过零**)、2× 成本 −0.02、folds [−0.48,−0.20,0.24,−0.15,0.77] 最差 −0.48、与市场相关 **0.98(纯 beta)**、2022 熊 −0.87、参数离散 0.39(不稳)。死因:低频滞后的筹码披露信息含量约等于零,残差化印证但救不活,0.98 相关=拿 beta;span 2005-2026,364253 事件/3555 名,n_trials=6。收据 `research/pods/podG_shareholder_count/` + committed ledger `podG_*_cn_shareholder.parquet`,note `research/rejected/shareholder_count.md`;详见[思路页](ideas/cn-shareholder-count.md) |
-| BAB 押注低 Beta | US | 干净数据证伪,危机里也不灵(2026-07-09 PIT-adjusted universe 复核,同结论) |
+| **BAB 押注低 Beta** | US | REJECT,但 **2026-07-20 qs-5cu 更正了死因**:此前的负号来自**美元中性排序账本**(实现 beta −0.54),不是 BAB 本身。按正宗 Frazzini-Pedersen(两腿各按 1/β 加杠杆、构造上净 beta≡0)重建后 OOS **+0.338**、毛 +4.88%/yr、净 +4.80%/yr、换手仅 2.7×/yr,**但 DSR p=0.083 @有效 N=62 不过闸**,且其中 ~1.6%/yr 是残差 beta(滚动 β 低估)。**REJECT(weak-lead)——信号真实、量级不够**;详见[思路页](ideas/betting-against-beta.md) |
 | 残差动量 / 特质动量 | US | 裹糖衣的 beta,DSR 不显著(2026-07-09 PIT-adjusted universe 复核,同结论) |
-| 52 周高点 | US | 动量换皮,不胜普通动量(2026-07-09 PIT-adjusted universe 复核,同结论) |
+| **52 周高点** | US | 动量换皮,不胜普通动量;**2026-07-20 qs-5cu 更正**:qs-jms 的 −0.098 是账本做空 beta(−0.28)所致,`factor_budget_cap(0.0)` 因果中性后 OOS **+0.302**(毛 +0.309/净 +0.248),仍 REJECT(DSR p=0.069 @N=62)——**弱残差信号真实,过不了多重检验**;详见[思路页](ideas/high52w.md) |
 | 52 周高点单资产择时 | US | 过闸但不胜 MA200(edge −0.05),就是慢趋势滤波;紧阈值降险快=overlay 非 alpha |
 | 趋势跟随衰减梯度假说(scout tier-1 跟进) | US | SPX 6 个周期(10/20/50/100/150/252日)按 2012 分早晚期对比,梯度假说(短周期该比长周期衰减更多)被反驳——晚期 Sharpe 全面好于早期,短周期改善幅度反而最大;六周期全样本本身也全 REJECT(与既有 TSMOM/KAMA 一路)。诊断非策略提案。脚本 `research/trend_decay_horizon_e2e.py` |
 | G10 FX value(PPP 锚) | FX | 全样本边界 PASS@n_trials=2(Sharpe 0.61),诚实累计到 n_trials=3 即 REJECT;EM 确认版(0.24)/发表后 holdout(0.56)/carry 复合版(0.31)三条独立佐证均 REJECT——近似下面 FX 横截面反转的 near-miss 性质。脚本 `research/fx_value_e2e.py` 系列(5 变体) |
