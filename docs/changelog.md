@@ -28,7 +28,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - 测试 `tests/risk/test_crisis_cost.py`;能力表见
   [capabilities](reference/capabilities.md)。
 
-(PR pending)
+( [#387](https://github.com/ChiChasesCheese/Quant-Stroller/pull/387) )
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
