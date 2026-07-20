@@ -33,12 +33,12 @@
 
 | family / 配置 | OOS Sharpe(net) | 与等权小盘相关 | DSR | 判决 | 读法 |
 |---|---|---|---|---|---|
-| **`smallcap_sue_pead`** h21(SUE 五分位 L/S) | **+0.55** | **−0.25** | 0.848 | ❌ REJECT | 大盘 +0.06 死 → 小盘 +0.55,**真·市场中性**,离活边差一口气 |
-| `smallcap_sue_pead` h63(持有更久) | +0.55 | −0.25 | 0.848 | ❌ REJECT | 月频调仓主导,持有期几乎不改结果 |
-| `smallcap_sue_pead` mom 复合(SUE×12-1 动量) | +0.31 | −0.36 | 0.514 | ❌ REJECT | 加动量反而**变差**(与 CN PEAD"复合才有值"相反:纯 SUE 更强) |
-| **`smallcap_insider_netbuy`** lo_cmp(长仓,剔 routine) | +0.44 | **+0.98** | 0.801 | ❌ REJECT | 正的夏普 100% 是 **beta 打包**——长仓小盘=买小盘大盘 |
-| `smallcap_insider_netbuy` ls_cmp(中性 L/S,剔 routine) | **−0.20** | −0.08 | 0.124 | ❌ REJECT | 去掉 beta 就现原形:中性化后**负 alpha** |
-| `smallcap_insider_netbuy` ls_raw(中性 L/S,不剔 routine) | −0.26 | −0.10 | 0.046 | ❌ REJECT | CMP routine 过滤帮了一点点,但仍是负 |
+| **`smallcap_sue_pead`** h21(SUE 五分位 L/S) | **+0.55** | **−0.25** | 0.848 | REJECT | 大盘 +0.06 死 → 小盘 +0.55,**真·市场中性**,离活边差一口气 |
+| `smallcap_sue_pead` h63(持有更久) | +0.55 | −0.25 | 0.848 | REJECT | 月频调仓主导,持有期几乎不改结果 |
+| `smallcap_sue_pead` mom 复合(SUE×12-1 动量) | +0.31 | −0.36 | 0.514 | REJECT | 加动量反而**变差**(与 CN PEAD"复合才有值"相反:纯 SUE 更强) |
+| **`smallcap_insider_netbuy`** lo_cmp(长仓,剔 routine) | +0.44 | **+0.98** | 0.801 | REJECT | 正的夏普 100% 是 **beta 打包**——长仓小盘=买小盘大盘 |
+| `smallcap_insider_netbuy` ls_cmp(中性 L/S,剔 routine) | **−0.20** | −0.08 | 0.124 | REJECT | 去掉 beta 就现原形:中性化后**负 alpha** |
+| `smallcap_insider_netbuy` ls_raw(中性 L/S,不剔 routine) | −0.26 | −0.10 | 0.046 | REJECT | CMP routine 过滤帮了一点点,但仍是负 |
 
 ## 诚实读法
 

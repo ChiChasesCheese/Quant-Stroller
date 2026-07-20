@@ -45,14 +45,14 @@
 
 | family | 方向 | OOS Sharpe | 累计 DSR | 判决 | 卡在 |
 |---|---|---|---|---|---|
-| `smallcap_high52w` | 多 52 周高点近似(0.2 分位) | **+0.66** | 0.887 | ❌ REJECT | 累计 DSR<0.95 |
-| `smallcap_momentum_12_1` | 12-1 动量 L/S | **+0.59** | 0.854 | ❌ REJECT | 累计 DSR<0.95 |
-| `smallcap_lowvol_long` | 低波多头(0.2 分位) | **+0.58** | 0.832 | ❌ REJECT | 累计 DSR<0.95 |
-| `smallcap_size` | 内部再切、多最小 ADV | +0.41 | 0.675 | ❌ REJECT | 累计 DSR<0.95 |
-| `smallcap_bab` | 低波多 / 高波空 | +0.32 | 0.582 | ❌ REJECT | 累计 DSR<0.95 |
-| `smallcap_illiquidity` | 多高 Amihud 非流动 | **−0.30** | 0.032 | ❌ REJECT | 负号(成本墙) |
-| `smallcap_reversal_1w` | 1 周反转 L/S | **−0.37** | 0.011 | ❌ REJECT | 负号(成本墙) |
-| `smallcap_reversal_1m` | 1 月反转 L/S | **−0.73** | 0.000 | ❌ REJECT | 负号(成本墙) |
+| `smallcap_high52w` | 多 52 周高点近似(0.2 分位) | **+0.66** | 0.887 | REJECT | 累计 DSR<0.95 |
+| `smallcap_momentum_12_1` | 12-1 动量 L/S | **+0.59** | 0.854 | REJECT | 累计 DSR<0.95 |
+| `smallcap_lowvol_long` | 低波多头(0.2 分位) | **+0.58** | 0.832 | REJECT | 累计 DSR<0.95 |
+| `smallcap_size` | 内部再切、多最小 ADV | +0.41 | 0.675 | REJECT | 累计 DSR<0.95 |
+| `smallcap_bab` | 低波多 / 高波空 | +0.32 | 0.582 | REJECT | 累计 DSR<0.95 |
+| `smallcap_illiquidity` | 多高 Amihud 非流动 | **−0.30** | 0.032 | REJECT | 负号(成本墙) |
+| `smallcap_reversal_1w` | 1 周反转 L/S | **−0.37** | 0.011 | REJECT | 负号(成本墙) |
+| `smallcap_reversal_1m` | 1 月反转 L/S | **−0.73** | 0.000 | REJECT | 负号(成本墙) |
 
 判决数字以 ledger 为准(`research/ledger/smallcap_*.parquet`;`uv run quant scoreboard` 可查)。
 

@@ -58,3 +58,123 @@ def test_tiny_universe_warns_not_fails() -> None:
     rep = audit_panels({"close": close})
     sizes = [c for c in rep.checks if c.name == "panel_universe_size"]
     assert sizes and sizes[0].severity is Severity.WARN  # single name = selection-bias warning
+
+
+# ---- qs-1i0: volume cross-validation of phantom moves ---------------------------
+#
+# A survivorship-free panel necessarily contains REAL >50% one-day moves (SIVB/FRC
+# crashes, OXY/APA squeezes) — those trade enormous volume. An adjustment artifact
+# (unadjusted split / spinoff step / delisting junk print) does not: volume that day
+# is ordinary or missing. When a `volume` panel is present the phantom gate uses that
+# fingerprint: spike-volume moves become an informational `panel_real_jump` WARN,
+# no-volume steps stay FAIL. No volume panel -> behavior unchanged (conservative).
+
+
+def _with_jump(n: int = 90, day: int = 60, ret: float = -0.6) -> list[float]:
+    px = list(100 + np.arange(n) * 0.1)
+    px[day] = px[day - 1] * (1.0 + ret)
+    for i in range(day + 1, n):
+        px[i] = px[day]  # stays at the new level (a step, like a real crash or a bad adjust)
+    return px
+
+
+def _flat_volume(n: int = 90, base: float = 1e6) -> list[float]:
+    return [base] * n
+
+
+def test_real_crash_with_volume_spike_is_warn_not_fail() -> None:
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel({"SIVBLIKE": _with_jump(n, day), **{f"S{i}": good for i in range(5)}}, n)
+    vol = {f"S{i}": _flat_volume(n) for i in range(5)}
+    spike = _flat_volume(n)
+    spike[day] = 15e6  # 15x the trailing median — the whole street is trading it
+    vol["SIVBLIKE"] = spike
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    assert rep.ok  # no FAIL — the move is volume-corroborated as real
+    names = {c.name: c.severity for c in rep.checks}
+    assert names.get("panel_real_jump") is Severity.WARN
+    assert names.get("panel_phantom_move") is Severity.OK
+
+
+def test_no_volume_step_stays_fail() -> None:
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel({"NBLLIKE": _with_jump(n, day, -0.55), **{f"S{i}": good for i in range(5)}}, n)
+    vol = {c: _flat_volume(n) for c in close.columns}  # NO spike on the move day
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    assert not rep.ok
+    fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
+    assert "panel_phantom_move" in fails
+
+
+def test_missing_volume_panel_keeps_conservative_fail() -> None:
+    n = 90
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel({"X": _with_jump(n), **{f"S{i}": good for i in range(5)}}, n)
+    rep = audit_panels({"close": close})  # no volume panel at all
+    assert not rep.ok  # exactly the pre-qs-1i0 behavior
+
+
+def test_nan_volume_on_move_day_keeps_fail() -> None:
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel({"X": _with_jump(n, day), **{f"S{i}": good for i in range(5)}}, n)
+    vol = {c: _flat_volume(n) for c in close.columns}
+    x = _flat_volume(n)
+    x[day] = float("nan")  # cannot corroborate -> not exonerated
+    vol["X"] = x
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
+    assert "panel_phantom_move" in fails
+
+
+def test_mixed_real_and_artifact_split_correctly() -> None:
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel(
+        {
+            "REAL": _with_jump(n, day),
+            "FAKE": _with_jump(n, day, -0.55),
+            **{f"S{i}": good for i in range(4)},
+        },
+        n,
+    )
+    vol = {c: _flat_volume(n) for c in close.columns}
+    spike = _flat_volume(n)
+    spike[day] = 2e7
+    vol["REAL"] = spike
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    assert not rep.ok  # FAKE still fails
+    phantom = next(c for c in rep.checks if c.name == "panel_phantom_move")
+    assert phantom.severity is Severity.FAIL
+    assert "FAKE" in str(phantom.detail) and "REAL" not in str(phantom.detail)
+    real = next(c for c in rep.checks if c.name == "panel_real_jump")
+    assert "REAL" in str(real.detail)
+
+
+def test_spike_threshold_is_configurable() -> None:
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    close = _panel({"X": _with_jump(n, day), **{f"S{i}": good for i in range(5)}}, n)
+    vol = {c: _flat_volume(n) for c in close.columns}
+    x = _flat_volume(n)
+    x[day] = 4e6  # 4x median
+    vol["X"] = x
+    panels = {"close": close, "volume": _panel(vol, n)}
+    assert audit_panels(panels, real_volume_spike=3.0).ok  # 4x >= 3x -> real
+    assert not audit_panels(panels, real_volume_spike=5.0).ok  # 4x < 5x -> artifact
+
+
+def test_exact_half_move_2for1_split_is_caught() -> None:
+    # NBL 2013-05-29: 34.50 -> 17.25, EXACTLY -50% — a strict `>` threshold misses it
+    n, day = 90, 60
+    good = list(100 + np.arange(n) * 0.1)
+    px = list(34.50 for _ in range(n))
+    for i in range(day, n):
+        px[i] = 17.25
+    close = _panel({"NBL": px, **{f"S{i}": good for i in range(5)}}, n)
+    vol = {c: _flat_volume(n) for c in close.columns}  # no spike: artifact
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
+    assert "panel_phantom_move" in fails

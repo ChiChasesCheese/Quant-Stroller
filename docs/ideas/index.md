@@ -24,30 +24,30 @@
 | 思路 | 一句话 | 我们的结论 |
 |---|---|---|
 | [**多资产组合 book**](multi-asset-book.md) | 把多条不相关的弱因子+趋势按风险拼成一个 book | ⭐ **本项目最强结果**:样本外夏普 ~1.0、危机稳健;DSR 0.85 未认证(待新证据) |
-| [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | ❌ 干净数据上证伪(危机里也不灵) |
-| [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | ❌ 裹糖衣的 beta,DSR 不显著 |
-| [52 周高点](high52w.md) | 买接近年内高点的 | ❌ 动量换皮,不胜普通动量 |
-| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | ❌ 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
-| [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | ❌ 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
-| [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | ❌ mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);**[小盘复检](smallcap-orthogonal-evidence.md)也证伪**——长仓 0.44 相关 0.98 更彻底是 beta,中性化转负 |
-| [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | ❌ REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
-| [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | ❌ 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
-| [FINRA 空头数据](finra-short-data.md) | 跟着知情空头做:半月空头存量 Δ / 回补天数拥挤度 / 日度卖空流量尖峰 | ❌ 三条预注册路径大盘股上全 REJECT(ΔSI −0.40 / DTC +0.89 但 DSR 0.78 / SVR −0.17);ΔSI 清洗前的 +0.79 是数据伪影活教材 |
-| [美股小盘 universe](us-smallcap-universe.md) | 把大盘上死掉的因子(反转/低波/非流动性/size)搬到 survivorship-free 小盘复检(11,787 名、中位 1,721/日) | ❌ 8 个全 REJECT,但小盘**把低风险簇符号救活**:52w-high +0.66 / 动量 +0.59 / 低波 +0.58(大盘上死/负),累计 DSR 最高 0.887<0.95 差一口气;反转/非流动性负号(成本墙) |
-| [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | ❌ 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
-| [小盘正交证据(SUE-PEAD / 内部人)](smallcap-orthogonal-evidence.md) | 把两条**价格外**证据源(盈余惊喜 SUE / 内部人净买入)放到小盘,给低风险簇找第二根轴 | ❌ 两 family 全 REJECT,但意义相反:**SUE-PEAD 被小盘救活**(大盘 +0.06→小盘 **+0.55**,真市场中性相关 −0.25,DSR 0.848 差一口气)=美股侧第一个正且正交的 lead;**内部人净买入证伪**——长仓 +0.44 与小盘大盘相关 **0.98** 是 beta 打包,中性化转负(−0.20) |
-| [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | ❌ 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
-| [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | ❌ 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
-| [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | ❌ 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
-| [Relief-Gated 相对轮动(宏观门控 QQQ/DIA)](relief-gated-rotation.md) | 用宏观/波动率/信用"松口气"分门控 QQQ vs DIA 的相对轮动;裸动量拥挤会死,卖点是**门控带来的增量**(必须打赢无门控孪生 baseline) | ❌ REJECT(票 qs-i2c):门控 0.788 vs 无门控孪生 0.789,**Δ−0.0007、相关 0.9955 = 纯噪音**;那 0.79 Sharpe 与 QQQ 相关 0.957 全是科技 beta。**证伪"门控是前沿"** |
-| [CN 指数期权 VRP 降险 overlay](cn-option-vrp-overlay.md) | 用波动率风险溢价(IV−RV)给 50/300/500 指数多头仓踩刹车降险 | ❌ REJECT(票 qs-v0j):VRP 溢价真实(mean +0.03)但**做不成 overlay**——与买入持有相关 0.93、OOS −0.29、**2022 熊市 −1.60(防御性被证伪)**、扣成本前已负 |
-| [指数纳入/剔除强制流事件](index-reconstitution.md) | 提前站到被动基金调仓"被迫下单"的踩踏前面(纳入侧做多) | ❌ REJECT(票 qs-wkf):**做空约束砍掉半个机制**,long-only 残余 Sharpe 0.065、与市场相关 0.79(拿的是 beta)、持有窗放长即归零、data_quality+DSR 双闸 FAIL;西方 index effect 被 A 股**做空约束+高成本双杀** |
-| [CN 融资融券余额流因子](cn-margin-flow.md) | 买"借钱加杠杆买入最凶"的股,赌融资盘看好=会涨 | ❌ REJECT(票 qs-0ap):残差 OOS −0.16(残差比裸 +0.056 但不过零)、与市场相关 **0.98(纯 beta)**;真发现是**融资流入是弱反向信号**(残差 rank-IC −0.012)=散户杠杆拥挤→未来跑输 |
-| [CN 龙虎榜 informed-flow 事件因子](cn-dragon-tiger-flow.md) | 买"龙虎榜机构席位净买入最多"的股,赌跟机构买=会涨 | ❌ REJECT(灾难,票 qs-zyh):OOS **−2.20**、全 regime 负、long-only **爆仓 −100%**;**机构席位净买强烈预测下跌**=证伪"跟机构买",经典**龙虎榜接盘陷阱**(机构在榜上"买"常是对倒/出货) |
-| [CN 业绩预告漂移因子](cn-earnings-preannouncement.md) | 买"提前预告净利大幅上升"的股,赌财报前的剧透还没被消化会继续涨 | ⚠️ **weak-lead REJECT**(票 qs-1f9):OOS **0.28**<1.0 不过闸、最差 fold **−1.25**、与篮相关 0.85(大头 beta)、参数不稳;**但 2× 成本仍 +0.126——这批 7 个 pod 里唯一成本稳健的正 Sharpe**,值得 beta 中性化/窄 universe/极端惊喜分位重试 |
-| [CN 股东户数变化因子](cn-shareholder-count.md) | 买"股东户数减少(筹码集中)"的股,赌有人吸筹会涨 | ❌ REJECT(票 qs-h4s / ledger 落盘 qs-07y):OOS **0.04≈零**、2× 成本 −0.02、与市场相关 **0.98(纯 beta)**;ledger `podG_*_cn_shareholder` |
+| [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | 干净数据上证伪(危机里也不灵) |
+| [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | 裹糖衣的 beta,DSR 不显著 |
+| [52 周高点](high52w.md) | 买接近年内高点的 | 动量换皮,不胜普通动量 |
+| [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
+| [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
+| [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);**[小盘复检](smallcap-orthogonal-evidence.md)也证伪**——长仓 0.44 相关 0.98 更彻底是 beta,中性化转负 |
+| [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
+| [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
+| [FINRA 空头数据](finra-short-data.md) | 跟着知情空头做:半月空头存量 Δ / 回补天数拥挤度 / 日度卖空流量尖峰 | 三条预注册路径大盘股上全 REJECT(ΔSI −0.40 / DTC +0.89 但 DSR 0.78 / SVR −0.17);ΔSI 清洗前的 +0.79 是数据伪影活教材 |
+| [美股小盘 universe](us-smallcap-universe.md) | 把大盘上死掉的因子(反转/低波/非流动性/size)搬到 survivorship-free 小盘复检(11,787 名、中位 1,721/日) | 8 个全 REJECT,但小盘**把低风险簇符号救活**:52w-high +0.66 / 动量 +0.59 / 低波 +0.58(大盘上死/负),累计 DSR 最高 0.887<0.95 差一口气;反转/非流动性负号(成本墙) |
+| [小盘低风险簇 combo](smallcap-lowrisk-combo.md) | 把 #238 转正的 5 个低风险 sleeve 正确去相关拼成一本,看能否把差一口气的 DSR 0.887 补过 0.95 | 三个组合全 REJECT:52w高点/低波/size 相关 ρ≈0.9 是**同一根轴**,无独立广度;逆波动率(0.68)还输给朴素等权(0.86)因为它堆权进冗余低波三胞胎;降换手把换手砍 46% 但 DSR 不动——瓶颈是缺正交证据不是成本墙 |
+| [小盘正交证据(SUE-PEAD / 内部人)](smallcap-orthogonal-evidence.md) | 把两条**价格外**证据源(盈余惊喜 SUE / 内部人净买入)放到小盘,给低风险簇找第二根轴 | 两 family 全 REJECT,但意义相反:**SUE-PEAD 被小盘救活**(大盘 +0.06→小盘 **+0.55**,真市场中性相关 −0.25,DSR 0.848 差一口气)=美股侧第一个正且正交的 lead;**内部人净买入证伪**——长仓 +0.44 与小盘大盘相关 **0.98** 是 beta 打包,中性化转负(−0.20) |
+| [小盘双轴 combo(低风险 × SUE-PEAD)](smallcap-xaxis-combo.md) | 把两根**真正交**的小盘轴(高52周动量 × SUE-PEAD,月度相关 **−0.05**)拼成一本,问真去相关能否把差一口气的 DSR 补过 0.95 | 两组合全 REJECT,但败因和 [#240](smallcap-lowrisk-combo.md) 相反:去相关这次**是真的**(ρ=−0.05,非假广度),√广度前提第一次成立;可组合仍没过——因**两轴强弱悬殊**(gross Sharpe 0.79 vs 0.30),拼起来是稀释非放大,净 Sharpe 0.67~0.76、**连孤立 DSR@1(0.91~0.94)都 < 0.95**(不是搜索惩罚压的,原始 edge 就不够);逆波动率又输等权。**美股侧仍无可部署 lead** |
+| [Alpha-Jungle(LLM+MCTS 挖公式因子)](alpha-jungle-llm-mcts.md) | 让 LLM 提公式、MCTS 搜索、回测打分,把"人写公式机器筛"变成"AI 提假设人验证"（AAAI2026） | 论文六条种子搬到美股大盘全 REJECT、\|rankIC\|≈0（CN 中小盘挖的 alpha 不迁移）；落地的是可复用的**评估器 + 算子 DSL**,生成器留 backlog |
+| [SIT(签名 Transformer 端到端配置)](sit-signature-transformer.md) | 路径签名特征进注意力、CVaR 当损失,Transformer 直接输出组合权重(arXiv:2510.03129,官方代码复现) | 换 seed 后 SIT≈等权(官方数落在我们 seed 分布顶部),三池全 REJECT(deflated Sharpe,P(real)≈0.70,且是幸存者 universe+零成本顺风);落地的是可复用的**签名特征 + 端到端训练管线**(`src/quant/sit/`) |
+| [Relief-Gated 相对轮动(宏观门控 QQQ/DIA)](relief-gated-rotation.md) | 用宏观/波动率/信用"松口气"分门控 QQQ vs DIA 的相对轮动;裸动量拥挤会死,卖点是**门控带来的增量**(必须打赢无门控孪生 baseline) | REJECT(票 qs-i2c):门控 0.788 vs 无门控孪生 0.789,**Δ−0.0007、相关 0.9955 = 纯噪音**;那 0.79 Sharpe 与 QQQ 相关 0.957 全是科技 beta。**证伪"门控是前沿"** |
+| [CN 指数期权 VRP 降险 overlay](cn-option-vrp-overlay.md) | 用波动率风险溢价(IV−RV)给 50/300/500 指数多头仓踩刹车降险 | REJECT(票 qs-v0j):VRP 溢价真实(mean +0.03)但**做不成 overlay**——与买入持有相关 0.93、OOS −0.29、**2022 熊市 −1.60(防御性被证伪)**、扣成本前已负 |
+| [指数纳入/剔除强制流事件](index-reconstitution.md) | 提前站到被动基金调仓"被迫下单"的踩踏前面(纳入侧做多) | REJECT(票 qs-wkf):**做空约束砍掉半个机制**,long-only 残余 Sharpe 0.065、与市场相关 0.79(拿的是 beta)、持有窗放长即归零、data_quality+DSR 双闸 FAIL;西方 index effect 被 A 股**做空约束+高成本双杀** |
+| [CN 融资融券余额流因子](cn-margin-flow.md) | 买"借钱加杠杆买入最凶"的股,赌融资盘看好=会涨 | REJECT(票 qs-0ap):残差 OOS −0.16(残差比裸 +0.056 但不过零)、与市场相关 **0.98(纯 beta)**;真发现是**融资流入是弱反向信号**(残差 rank-IC −0.012)=散户杠杆拥挤→未来跑输 |
+| [CN 龙虎榜 informed-flow 事件因子](cn-dragon-tiger-flow.md) | 买"龙虎榜机构席位净买入最多"的股,赌跟机构买=会涨 | REJECT(灾难,票 qs-zyh):OOS **−2.20**、全 regime 负、long-only **爆仓 −100%**;**机构席位净买强烈预测下跌**=证伪"跟机构买",经典**龙虎榜接盘陷阱**(机构在榜上"买"常是对倒/出货) |
+| [CN 业绩预告漂移因子](cn-earnings-preannouncement.md) | 买"提前预告净利大幅上升"的股,赌财报前的剧透还没被消化会继续涨 |  **weak-lead REJECT**(票 qs-1f9):OOS **0.28**<1.0 不过闸、最差 fold **−1.25**、与篮相关 0.85(大头 beta)、参数不稳;**但 2× 成本仍 +0.126——这批 7 个 pod 里唯一成本稳健的正 Sharpe**,值得 beta 中性化/窄 universe/极端惊喜分位重试 |
+| [CN 股东户数变化因子](cn-shareholder-count.md) | 买"股东户数减少(筹码集中)"的股,赌有人吸筹会涨 | REJECT(票 qs-h4s / ledger 落盘 qs-07y):OOS **0.04≈零**、2× 成本 −0.02、与市场相关 **0.98(纯 beta)**;ledger `podG_*_cn_shareholder` |
 | [美/全球商品 carry(data-gated)](us-commodity-carry.md) | 吃商品期货曲线 roll yield 作股债卫星 | ⛔ DATA_GATED(票 qs-9o3):CN 腿已有 cnfutcarry；US/全球缺多到期/front-back 面板，现货与单 FUT 不能诚实估 roll — 见 `research/us_commodity_carry_data_gate.json` |
-| [Expiry-day 日内结构](expiry-day-intraday.md) | 期权到期日 ETF 5m 尾盘结构 | ❌ REJECT(票 qs-16q):成本墙过(尾盘 \|ret\| 13.2bps > 2× half-spread)，long Sharpe **+0.185** / short **−0.449** 均不过闸；ledger `expiry_day_*` |
+| [Expiry-day 日内结构](expiry-day-intraday.md) | 期权到期日 ETF 5m 尾盘结构 | REJECT(票 qs-16q):成本墙过(尾盘 \|ret\| 13.2bps > 2× half-spread)，long Sharpe **+0.185** / short **−0.449** 均不过闸；ledger `expiry_day_*` |
 | [逃顶(注意力/资金流顶部检测)](bull-top-detection.md) | 不看技术面基本面,用新股供给潮/搜索热度/利好推不动股价判牛市顶,到顶就给动量 book 降仓 | ❌ 四市场全 REJECT:美股发行 ΔMaxDD **+0.0%**、新闻弹性 +0.2%、加密资金费 +1.4%、A股上市潮 **−1.3%(更差)**;笨基线 MA200/波动率目标反而降 15.6%/18.1%。取证结论:该轴排序的是**尾部**不是均值(最热档前向126d 收益 5% 分位 −34.94%),线性减仓等于用中位数买只在尾部兑付的保险 |
 | [净增发(股本稀释)因子](net-share-issuance.md) | 买正在回购(股本变少)的、卖不停增发(股本变多)的,赚管理层择时与散户忽视股本变化的钱 | ❌ REJECT(S&P500 Sharpe **+0.15**,DSR 0.49):**方向对、量级不显著**;但大盘正是该异象最弱的场地(文献称集中于小盘),故此判**只清掉大盘不清掉该轴**,小盘复验票 qs-y7y |
 

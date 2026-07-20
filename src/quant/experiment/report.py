@@ -1,10 +1,11 @@
-"""Staged alpha report: the append-only ledger rendered as a phased Markdown narrative.
+"""Ledger → human Markdown projections (staged alpha report + docs scoreboard page).
 
-The human-facing end of the automated funnel (pull -> clean -> stage L2 -> mine -> gate
--> ledger -> HERE). Pure function over a ledger DataFrame so it regenerates
-deterministically from committed artifacts, with no filesystem or network. The research
-CLI (``research/alpha_report.py``) is the thin wrapper that loads the ledger and writes
-the file; the dashboard can call the same function.
+Pure functions over a ledger DataFrame so pages regenerate deterministically from
+committed ``research/ledger/*.parquet``, with no filesystem or network. Callers:
+
+* ``research/alpha_report.py`` — staged funnel narrative (alpha factory / scan dumps)
+* ``mkdocs_hooks/live_research.py`` — docs-site **研究记分板** (``File.generated``)
+* CLI ``quant scoreboard`` remains the terminal projection; this module does not replace it
 """
 
 from __future__ import annotations
@@ -15,13 +16,169 @@ from typing import Any
 import pandas as pd
 
 from quant.backtest.trades import monte_carlo_trade_paths
-from quant.experiment.ledger import scoreboard
+from quant.experiment.ledger import STACKS, scoreboard
 
 LEAD_SHARPE = 0.5  # deployment acceptance floor (net Sharpe), matches the BACKLOG bar
+
+_STACK_HEADINGS: dict[str, str] = {
+    "alpha": "alpha · 预测 edge(DSR vs 零假设)",
+    "overlay": "overlay · 风险覆盖(读 ΔSharpe vs 裸基准;PASS ≠ alpha)",
+    "book": "book · 组合拼装",
+}
+
+_SCOREBOARD_COLS = (
+    "market",
+    "family",
+    "aliases",
+    "sharpe",
+    "verdict",
+    "blocked_by",
+    "n_trials",
+    "cum_trials",
+    "dsr_prob",
+    "n_runs",
+)
 
 
 def _fmt(v: object) -> str:
     return f"{float(v):+.2f}" if isinstance(v, int | float) and pd.notna(v) else "—"
+
+
+def _md_cell(v: object, *, limit: int = 48) -> str:
+    s = str(v if v is not None and not (isinstance(v, float) and pd.isna(v)) else "—")
+    s = s.replace("|", "\\|").replace("\n", " ")
+    return s[: limit - 1] + "…" if len(s) > limit else s
+
+
+def scoreboard_markdown(
+    ledger: pd.DataFrame,
+    *,
+    generated_at: str | None = None,
+    title: str = "研究记分板(自动生成)",
+    rel_up: str = "..",
+    rel_sib: str = ".",
+) -> str:
+    """Honest stack-segmented scoreboard as a mkdocs page — **do not hand-edit the body**.
+
+    Projects via :func:`quant.experiment.ledger.scoreboard` (same API as CLI / web).
+    Chinese lead + footer live in this generator (warehouse_report pattern); table cells
+    are overwritten on every docs build from ``research/ledger/*.parquet``.
+    """
+    lines: list[str] = [
+        f"# {title}",
+        "",
+        "> 本页由 `mkdocs` 构建时从 `research/ledger/*.parquet` 经"
+        " `quant.experiment.ledger.scoreboard` 投影生成 —— **不要手改表体**。"
+        "数字 SoT 是 ledger 事件日志(ADR-0004);本页与 CLI `quant scoreboard` /"
+        " web `/reports/scoreboard` 同口径。重构建即刷新。",
+        "",
+    ]
+    if generated_at:
+        lines.append(f"- 生成时间(UTC):`{generated_at}`")
+        lines.append("")
+
+    lines += [
+        "## 怎么读本页",
+        "",
+        "按 **stack** 三段读:**alpha**(主张预测 edge)→ **overlay**(套在 book 上的风控/"
+        "仓位覆盖,PASS 常只是 beta+抹平)→ **book**(组合拼装)。**禁止**把三层 PASS 合成"
+        "「N 个 alpha 过闸」——那是 2026-07-07 混层事故。同层内按 `market` 分块;"
+        "`cum_trials` = 该方向累计多重检验 N;`blocked_by` = REJECT 时最先失败的闸。"
+        f"战役叙事仍在 [研究总账]({rel_up}/research-log.md);本页只摊开分母。",
+        "",
+    ]
+
+    if ledger.empty:
+        lines += [
+            "_账本为空 —— 尚无 committed ledger 行。跑过 `run_experiment` 并提交"
+            " `research/ledger/*.parquet` 后重构建即可。_",
+            "",
+        ]
+        lines.append(_scoreboard_footer(rel_up=rel_up, rel_sib=rel_sib))
+        return "\n".join(lines)
+
+    board = scoreboard(ledger)
+    n_runs = int(board["n_runs"].sum()) if "n_runs" in board.columns else len(ledger)
+    n_fam = len(board)
+    n_pass = int((board["verdict"] == "PASS").sum()) if "verdict" in board.columns else 0
+    lines.append(
+        f"**{n_runs}** runs · **{n_fam}** families(canonical) · "
+        f"**{n_pass}** PASS({(n_pass / n_fam) if n_fam else 0:.0%} of families)"
+    )
+    lines.append("")
+    if "stack" in board.columns and "verdict" in board.columns:
+        lines.append("| stack | families | PASS |")
+        lines.append("|---|---|---|")
+        for stack in STACKS:
+            sub = board[board["stack"] == stack]
+            if sub.empty:
+                continue
+            lines.append(f"| `{stack}` | {len(sub)} | {int((sub['verdict'] == 'PASS').sum())} |")
+        lines.append("")
+
+    blocked = (
+        board.loc[board["blocked_by"] != "-", "blocked_by"].value_counts()
+        if "blocked_by" in board.columns
+        else pd.Series(dtype=int)
+    )
+    if not blocked.empty:
+        lines.append("REJECT 首败闸:" + " · ".join(f"`{g}` x{int(c)}" for g, c in blocked.items()))
+        lines.append("")
+
+    cols = [c for c in _SCOREBOARD_COLS if c in board.columns]
+    for stack in STACKS:
+        sub = board[board["stack"] == stack] if "stack" in board.columns else board.iloc[0:0]
+        if sub.empty:
+            continue
+        lines.append(f"## {_STACK_HEADINGS.get(str(stack), str(stack))}")
+        lines.append("")
+        lines.append("| " + " | ".join(cols) + " |")
+        lines.append("|" + "|".join(["---"] * len(cols)) + "|")
+        for _, r in sub.iterrows():
+            cells: list[str] = []
+            for c in cols:
+                if c == "sharpe":
+                    cells.append(_fmt(r[c]))
+                elif c == "dsr_prob":
+                    cells.append(f"{float(r[c]):.2f}" if pd.notna(r.get(c)) else "—")
+                else:
+                    cells.append(_md_cell(r.get(c, "—")))
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+
+    lines.append(_scoreboard_footer(rel_up=rel_up, rel_sib=rel_sib))
+    return "\n".join(lines)
+
+
+def _scoreboard_footer(*, rel_up: str, rel_sib: str) -> str:
+    return "\n".join(
+        [
+            "## 相关页面",
+            "",
+            "| 方向 | 页面 |",
+            "|---|---|",
+            f"| 上游 | [实验框架]({rel_up}/reference/experiment-framework.md) · "
+            f"[多重检验]({rel_up}/concepts/multiple-testing.md) · "
+            f"[ADR-0004]({rel_up}/adr/0004-experiment-ledger-event-log-not-rdbms.md) |",
+            f"| 下游 | [研究总账]({rel_up}/research-log.md) · "
+            f"[策略思路库]({rel_up}/ideas/index.md) · "
+            f"[给 AI Agent]({rel_up}/for-agents.md) |",
+            f"| 同域 | [因子目录快照]({rel_sib}/factor-catalog.md) · "
+            f"[Scout 洞见流]({rel_sib}/insights.md) · "
+            f"[票据看板]({rel_sib}/backlog/tickets.md) |",
+            "",
+            "## 深入阅读 / 学习 / 拓展",
+            "",
+            f"- **站内:** [策略栈非 layer]({rel_up}/adr/0001-strategy-stack-not-layer.md) · "
+            f"[能力速查]({rel_up}/reference/capabilities.md)",
+            "- **源码:** `quant.experiment.ledger.scoreboard` · "
+            "`quant.experiment.report.scoreboard_markdown` · CLI `quant scoreboard`",
+            "- **维护:** agent **只写** `research/ledger/*.parquet`(经 `run_experiment`);"
+            f"勿在 docs 手抄记分板表。叙事结论写 [研究总账]({rel_up}/research-log.md) / "
+            f"[ideas]({rel_up}/ideas/index.md)。",
+            "",
+        ]
+    )
 
 
 def _markets(ledger: pd.DataFrame) -> pd.Series:

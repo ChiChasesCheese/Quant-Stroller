@@ -2,11 +2,11 @@
 
 本仓库 50+ 次实验跑过的所有策略家族,每个给:**机制(含数学)→ 谁在另一边亏钱 → 实测判决 → 拥挤/陷阱**。
 
-下面每个家族标了**拥挤度**(本仓库做过多少次)和**结论**。⚠️ 标记的是"除非有突破性新机制否则别再做"。
+下面每个家族标了**拥挤度**(本仓库做过多少次)和**结论**。注意:标记的是"除非有突破性新机制否则别再做"。
 
 ---
 
-## 1. 配对交易 / 协整(Pairs Trading / Cointegration)⚠️ 极度拥挤(~30 次)
+## 1. 配对交易 / 协整(Pairs Trading / Cointegration)注意:极度拥挤(~30 次)
 
 **机制**:找两个**长期一起走**的资产(如 KO/PEP、SPY/IWM、EUR/GBP),它们的价差(spread)短期偏离后会回归。做多被低估的、做空被高估的,赌价差收敛。市场中性(对冲掉大盘 beta)。
 
@@ -23,7 +23,7 @@
 
 ---
 
-## 2. 时序动量(Time-Series Momentum, TSMOM)⚠️ 拥挤(~16 次)
+## 2. 时序动量(Time-Series Momentum, TSMOM)注意:拥挤(~16 次)
 
 **机制**:一个资产**过去涨,未来倾向继续涨**(反之亦然)。看单个资产自己的历史(区别于横截面动量的"比较一堆资产")。
 
@@ -37,7 +37,7 @@
 
 ---
 
-## 3. 月末效应 / 日历季节性(Turn-of-Month)⚠️ 拥挤(~11 次)
+## 3. 月末效应 / 日历季节性(Turn-of-Month)注意:拥挤(~11 次)
 
 **机制**:股票在**月末最后几天 + 月初头几天**收益系统性偏高(养老金月度申购、薪资入市、窗口粉饰)。规则:只在每月最后 1 天到月初第 3 天持有 SPY,其余空仓。
 
@@ -67,7 +67,7 @@
 
 ---
 
-## 6. 波动率管理 / 波动率择时(Vol-Managed, Moreira-Muir)❌ 已 REJECT
+## 6. 波动率管理 / 波动率择时(Vol-Managed, Moreira-Muir)已 REJECT
 
 **机制**:**高波动时减仓、低波动时加仓**($w_t \propto 1/\sigma_t^2$)。Moreira-Muir 2017 声称能提升 Sharpe。
 
@@ -75,7 +75,7 @@
 
 ---
 
-## 7. 方差风险溢价(Variance Risk Premium, VRP)✅ 有效(降险 overlay,非 alpha)
+## 7. 方差风险溢价(Variance Risk Premium, VRP)有效(降险 overlay,非 alpha)
 
 **机制**:**隐含波动率系统性高于已实现波动率**(投资者为下行保险 overpay)。信号 = VIX² − 已实现方差;wedge 大时做多股票(你在收保险费)。Bollerslev-Tauchen-Zhou。
 
@@ -83,13 +83,13 @@
 
 ---
 
-## 8. Bollinger 均值回归(BB-Reversion)✅ 已落地
+## 8. Bollinger 均值回归(BB-Reversion)已落地
 
 **机制**:价格触下轨(均线 − k×σ)买入、**回到中轨**或满 `max_hold` 退出,赌回归中轨。配 200 日均线 regime 滤波(Connors-Alvarez:只在上升趋势里抄底)。已在 main(PR #1),走 `NautilusEngine` 或经 `strategy_signal_fn` 进 `run_experiment`。
 
 ---
 
-## 9. 横截面股票因子三剑客(本会话 fan-out)❌ 干净数据上全 REJECT
+## 9. 横截面股票因子三剑客(本会话 fan-out)干净数据上全 REJECT
 
 在**去偏差 PIT + 复权 + 稳健清洗**数据上正式跑过 `run_experiment`,全因 **Deflated Sharpe 不显著**被拒(数据/泄漏闸门都过):
 
@@ -103,7 +103,7 @@
 
 ## 10. FX carry(已试 · REJECT)
 
-**机制**:**做多高息货币、做空低息货币**,赚利差(carry)。premium harvest,危机里典型"压路机前捡钢镚"。数据瑕疵:本仓库多用 realized-carry 代理(缺干净利率表)。⚠️ 必剔 EUR/CHF 2011-2015 SNB 带 + 所有盯住货币(CNY/HKD)。
+**机制**:**做多高息货币、做空低息货币**,赚利差(carry)。premium harvest,危机里典型"压路机前捡钢镚"。数据瑕疵:本仓库多用 realized-carry 代理(缺干净利率表)。注意:必剔 EUR/CHF 2011-2015 SNB 带 + 所有盯住货币(CNY/HKD)。
 
 **判决**:已入 ledger / scoreboard,**REJECT**(弱且尾部崩)。**不是待做 P0**——不要再当开放选题推销。G10 FX value 同样已在长样本上证伪,见 [G10 FX value](../ideas/fx-value.md)。
 
@@ -113,13 +113,27 @@
 
 | 家族 | 机制一句话 | 拥挤 | 结论 |
 |---|---|---|---|
-| Pairs/Cointegration | 价差均值回归 | ⚠️⚠️⚠️ | 别再做 |
-| TSMOM | 自己过去涨→继续涨 | ⚠️⚠️ | 别再做变体 |
-| Turn-of-month | 月末月初收益高 | ⚠️⚠️ | 别再做 |
+| Pairs/Cointegration | 价差均值回归 | 注意:| 别再做 |
+| TSMOM | 自己过去涨→继续涨 | 注意:| 别再做变体 |
+| Turn-of-month | 月末月初收益高 | 注意:| 别再做 |
 | xs/cs-reversal | 短期超涨回落 | — | 连贯篮子上可行 |
-| OU reversion | 价差精细均值回归 | ⚠️ | 仍是 pairs |
-| Vol-managed | 高波动减仓 | ❌ | REJECT |
-| VRP | 收波动保险费 | ❌ | REJECT(需期权) |
-| BB-reversion | 触轨回归 | — | ✅ 已落地 |
-| BAB/残差动量/52wh | 横截面股票因子 | — | ❌ 干净数据全拒 |
-| FX value / FX carry | 汇率均值回归 / 高息买低息卖 | — | ❌ 均已 REJECT(value 为短窗 artifact) |
+| OU reversion | 价差精细均值回归 | 注意:| 仍是 pairs |
+| Vol-managed | 高波动减仓 | | REJECT |
+| VRP | 收波动保险费 | | REJECT(需期权) |
+| BB-reversion | 触轨回归 | — | 已落地 |
+| BAB/残差动量/52wh | 横截面股票因子 | — | 干净数据全拒 |
+| FX value / FX carry | 汇率均值回归 / 高息买低息卖 | — | 均已 REJECT(value 为短窗 artifact) |
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [能力速查](capabilities.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [API reference](api.md) |
+| 同域 | [实验框架](experiment-framework.md) · [策略家族图谱](strategy-families.md) |
+| concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [验证方法论](validation-methodology.md) · [公开 alpha 库](public-alpha-libraries.md)
+- **源码:** ledger + scoreboard;勿与 ideas 页数字冲突时以 ledger 为准

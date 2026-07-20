@@ -54,8 +54,8 @@
 ## 跨轮记忆在哪
 
 - `bd ready` / `research/backlog/tickets.jsonl` —— 开放票(唯一 SoT / 文档站快照)。
-- `docs/research-log.md` + `docs/ideas/` —— 战役结论与思路讲解。
-- `research/ledger/*.parquet` —— 结构化:每次实验的可查询记录(verdict / sharpe / 各闸门)。
+- `docs/research-log.md` + `docs/ideas/` —— 战役结论与思路讲解(**叙事**;勿手抄全量判决表)。
+- `research/ledger/*.parquet` —— 结构化判决 SoT;`mkdocs` 构建投影为 [研究记分板(自动)](live/scoreboard.md)(与 `quant scoreboard` 同口径)。**agent 禁止手维护记分板 markdown 表体**。
 - ~~`research/BACKLOG.md` / `backlog/*.md`~~ —— 已退役并 gitignore,勿再写。
 
 ## PR 开出之后:读 Cloud Reviewer

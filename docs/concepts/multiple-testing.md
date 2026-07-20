@@ -61,7 +61,7 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 | Purged + embargo CV | `experiment/splits.py::purged_embargo_split`(防时序泄漏的单条 walk-forward OOS 折)|
 | **Combinatorial Purged CV(CPCV,AFML ch.12)** | `experiment/splits.py::combinatorial_purged_split` —— N 组里每选 k 组当测试集(`C(N,k)` 种),各自 purge+embargo;`reconstruct_cpcv_paths` 把每个切分的 OOS 片段拼回 `C(N-1,k-1)` 条**全样本回测路径**,于是 OOS 指标(如 Sharpe)成了一个**分布**(PBO/DSR 想要的就是这个分布,而不是一个脆弱的点估计)。`n_backtest_paths(N,k)` 给路径数。|
 | PBO / CSCV(回测过拟合概率)| `experiment/overfitting.py::probability_of_backtest_overfitting`(对整个 sweep 测"IS 最优在 OOS 是否反转")|
-| 可见的分母(试了多少)| `experiment/ledger.py::scoreboard`(`quant scoreboard`)—— 把"开了几枪"摊开 |
+| 可见的分母(试了多少)| `experiment/ledger.py::scoreboard`(`quant scoreboard` / 文档站 [研究记分板(自动)](../live/scoreboard.md))—— 把"开了几枪"摊开 |
 | **诚实总报告(一站式前门)** | `stats.honesty_report` → `HonestyReport`:一次跑完整套(naive vs Lo 年化 Sharpe / PSR / MinTRL 需多少年 / Harvey-Liu 折价 / `significant` 总判决)。`research/grinold_pipeline_e2e.py` 手动跑的那套,封装成一个调用 |
 | 最小业绩记录长度(MinTRL,Bailey-LdP)| `stats.minimum_track_record_length` —— PSR 按样本长度反演:这个 Sharpe 要多少观测才对基准统计显著(含 skew/kurt);和 minBTL 互补(那个是多重检验角度,这个是单策略显著性) |
 | Sharpe 年化的序列相关修正(Lo 2002)| `stats.sharpe_annualization_factor` / `lo_annualized_sharpe` —— naive `√q` 年化假设 iid;正自相关的策略真年化 Sharpe **更低**(`η(q)=q/√(q+2Σ(q-k)ρ_k)`),又一处回测高估自己的地方 |
@@ -99,3 +99,18 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 **所以:方向正确,高失败率不可避免——而且高失败率正是诚实的标志。** 我们框架最值钱的不是任何单一策略,是**它机械地保证你不会把那 42 个噪声当成发现**。
 
 > 延伸:[验证方法论](../reference/validation-methodology.md) · [为什么回测会撒谎](why-backtests-lie.md) · [G10 FX value 的六向验证](../ideas/fx-value.md)。
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** DSR/PBO 心智

@@ -41,7 +41,7 @@ All Weather 依赖"债券低波 + 加杠杆"和"股债在危机中此消彼长"�
 1. **ERC pod 权重**:`portfolio/allocation.py` 现在支持 **ERC(等风险贡献)**权重,`portfolio/erc_weights.py` 提供独立的 ERC 权重计算器,`portfolio/allocation.py` 的 `allocate(scheme="erc")` 把 pod 间按风险贡献配平——把风险平价的思想用在 alpha pod 之间,改动小、book 层直接受益。
 2. **跨资产风险平价 sleeve**:股/长债/黄金/商品 ETF 的风险平价底仓,定位是小资金 propshop **闲置资本的 beta 底仓**——容量无限、执行简单、与 alpha pods 低相关。作为 beta 它不按 alpha 的 OOS Sharpe ≥ 0.5 标准验收,但必须给出与现有 book 的相关性 + 危机段实测。
 
-两条中 ERC pod 权重已落地;跨资产风险平价 sleeve 仍在 `research/BACKLOG.md` 的"框架高优先"区。`portfolio/construction.py` 已有单 sleeve 内的风险平价权重原语。
+两条中 ERC pod 权重已落地;跨资产风险平价 sleeve 的开放工作见 `bd ready`(搜 risk-parity / allweather),勿写 checkbox backlog。`portfolio/construction.py` 已有单 sleeve 内的风险平价权重原语。
 
 ## 延伸阅读
 
@@ -49,3 +49,18 @@ All Weather 依赖"债券低波 + 加杠杆"和"股债在危机中此消彼长"�
 - [多策略平台(pod 机制)](citadel-multi-pod-platform.md) —— 另一种范式的全景
 - [宏观状态与仓位管理](macro-regime-and-sizing.md) —— 为什么"不预测、只配平"和我们的宏观实测结论同源
 - [危机凸性 vs 做空溢价](crisis-convexity-vs-short-premium.md) —— 危机表现必须实测的配置纪律
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [0 · 研究总览](../quant/index.md) · [playbook](../playbook.md) |
+| 下游 | [研究总账](../research-log.md) · [深入理解](../deep/index.md) |
+| 同域 | [策略家族图谱](../reference/strategy-families.md) · [想法库](../ideas/index.md) |
+| 验证 | [为什么回测会撒谎](why-backtests-lie.md) · [多重检验](multiple-testing.md) |
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** [能力速查](../reference/capabilities.md) · [给 AI Agent](../for-agents.md)
+- **源码:** 页内模块路径均在 `src/quant/`;先 `rg` 再写文档
+- **注:** 桥水式风险平价

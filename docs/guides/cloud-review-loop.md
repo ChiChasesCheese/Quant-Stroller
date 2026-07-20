@@ -120,3 +120,17 @@ uv run quant review-merge-gate --pr N --json   # 只看本仓 GitHub Actions
 - 接票流水线: [Agent 自动接票开发](agent-ticket-workflow.md)(Step 8 已指向本命令)
 - Bugbot 规则: `.cursor/BUGBOT.md`
 - 模块: `quant.review` / CLI: `quant review-sync`
+
+## 相关页面
+
+| 方向 | 页面 |
+|---|---|
+| 上游 | [接票工作流](agent-ticket-workflow.md) · [给 AI Agent](../for-agents.md) |
+| 下游 | [在飞工作](../work-in-flight.md) |
+| 同域 | [跑一个实验](run-an-experiment.md) |
+| 工程 | [0 · 入职](../engineer/index.md)
+
+## 深入阅读 / 学习 / 拓展
+
+- **站内:** `/consume-review` skill · [能力速查 · review](../reference/capabilities.md)
+- **源码:** [`quant.review`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/review)
