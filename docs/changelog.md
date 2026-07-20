@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · F1 非参 size-decile 暴露(横截面残差清洁器)
+
+**新增**
+
+- `style_exposures(size_decile=True, n_size_deciles=10)`(`risk/exposures.py`):按日
+  `ln(市值)` 等计数分桶,产出 `size_decile_0`…`size_decile_{n-1}` 一热面板(0=最小市值)。
+  默认关、需 `size=True`;与行业哑变量同位置(标准化之后、不 z-score)。A 股 size–收益极度
+  非线性时,线性 size + Barra NLS 仍会把尾部溢价误记成 specific——decile 列把*横截面*
+  attribution 尺子收紧。判 skill 仍用时序 `spanning_regression`(已给诚实答案);本能力是
+  可选工程清洁器(票 `qs-e2j`)。
+- `market_exposures(..., size_decile=, n_size_deciles=)`:kwarg 覆盖或读 yaml
+  `risk.size_decile` / `risk.n_size_deciles`(缺省 False/10);白名单不误杀 `size_decile_*`。
+- 测试:8 个暴露契约 + 1 个 hermetic e2e(阶跃 size 溢价 → decile 设计 |specific| ≪ 线性+NLS)
+  + 2 个 market 接线。
+
+(PR pending)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

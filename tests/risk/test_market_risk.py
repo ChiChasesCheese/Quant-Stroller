@@ -163,3 +163,37 @@ def test_no_shares_no_sector_is_byte_identical() -> None:
     assert set(before) == set(after)
     for name in before:
         pd.testing.assert_frame_equal(before[name], after[name])
+
+
+def test_size_decile_kwarg_adds_dummies_and_survives_whitelist() -> None:
+    close = _close(n=100, cols=20)
+    shares = pd.Series({c: 1e9 * (i + 1) for i, c in enumerate(close.columns)})
+    got = market_exposures("us.stock", close, shares_outstanding=shares, size_decile=True)
+    assert {f"size_decile_{i}" for i in range(10)} <= set(got)
+    # default off keeps prior size+NLS path
+    assert not any(
+        k.startswith("size_decile_")
+        for k in market_exposures("us.stock", close, shares_outstanding=shares)
+    )
+
+
+def test_size_decile_yaml_flag(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import quant.risk.market as mkt
+
+    monkeypatch.setattr(
+        mkt,
+        "market_config",
+        lambda market: {
+            "risk": {
+                "style_factors": ["momentum"],
+                "market_intercept": True,
+                "size_decile": True,
+                "n_size_deciles": 5,
+            }
+        },
+    )
+    close = _close(n=80, cols=20)
+    shares = pd.Series({c: 1e8 * (i + 1) for i, c in enumerate(close.columns)})
+    got = market_exposures("xx.yy", close, shares_outstanding=shares)
+    assert {f"size_decile_{i}" for i in range(5)} <= set(got)
+    assert "size" in got and "nonlinear_size" in got and "market" in got
