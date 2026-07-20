@@ -45,3 +45,10 @@ uv run pytest tests/alpha/test_alpha_library.py -q
 ## Reopen when
 
 PIT panels cover OSAP formula field subset + independent definition transcription + real `load_osap*` + catalog origin + hermetic tests + ideas page (see public-alpha-libraries.md §决策).
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+Deferred OSAP zoo loader — no parallel queue API.
+
+**Deepened this round?** no (freeze / honest deliverable).
