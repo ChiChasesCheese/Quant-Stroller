@@ -2,12 +2,14 @@
 
 子项目 A(React 外壳 + FastAPI + 因子实验室页,见 [设计哲学与 seam 地图](../architecture/index.md)
 与 spec `docs/superpowers/specs/2026-07-07-quant-web-frontend-A-foundation-design.md`)已合 main。
-本页归档后续两个子项目的**外部标杆调研**:B(数据探索工作台,fornax 活数据)、C(架构/API
-文档浏览器)——哪些开源件可以**直接拿来用**,哪些闭源产品值得**抄思想**。结论先行:
+本页归档 B/C 的**外部标杆调研**——哪些开源件可以**直接拿来用**,哪些闭源产品值得**抄思想**。
+结论先行(落地状态以「落点」为准):
 
-- **C 是半天级**:全部件都是现成开源件往 A 外壳上挂,无自研。
-- **B 是真子项目**:核心开源件(Perspective)现成,但"fornax 活数据怎么进浏览器"需要先做
-  访问方式决策,值得完整 spec→plan→build 一轮。
+- **B 已落地**(一句):Perspective client-mode 数据工作台 + K 线页(`/data`),经 `/api/data/*`
+  拉 Arrow 切片;服务端 virtual/WS 与 R2 下推仍属后续。
+- **C 已落地**:Scalar(`/api/docs`)+ mkdocstrings API ref + 架构页外链(文档站 /
+  `module-graph` / DeepWiki)已有;**构建时从 import 图自动重生 mermaid** 也已落地
+  (#408 / `qs-80r`,父 epic `qs-9i7`;import-linter 契约闸仍开放 → `qs-gkh`)。
 
 ## B · 数据探索工作台
 
@@ -19,7 +21,7 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 | 部件 | 许可 | 为什么是它 · 和本仓库的对接点 |
 |---|---|---|
 | **FINOS Perspective** | Apache 2.0 | **核心候选**。J.P. Morgan 交易台出身、捐给 FINOS 的流式数据切片组件:C++ 查询引擎编译成 WASM(浏览器内 pivot/filter/聚合)+ datagrid/D3FC 图表插件,React 自定义元素直接嵌 A 外壳。关键是它的 **Python 服务端 virtual 模式**:数据留在服务端,浏览器经 WebSocket 拉 Apache Arrow 视图——正好匹配"大面板留 fornax、浏览器只看切片"的约束,FastAPI 加一个 WS 端点即可 |
-| **DuckDB(+httpfs)** | MIT | 已在栈内(`DuckDBStore` 是 canonical 本地存储)。httpfs 谓词下推/分区裁剪远程查 parquet,是 BACKLOG"intraday → R2"计划的同款思路;fornax 上直接对 data_lake 分区 parquet 建只读视图,B 的后端就是"DuckDB SQL → Arrow → Perspective" |
+| **DuckDB(+httpfs)** | MIT | 已在栈内(`DuckDBStore` 是 canonical 本地存储)。httpfs 谓词下推/分区裁剪远程查 parquet,是 beads「intraday → R2」类票的同款思路;fornax 上直接对 data_lake 分区 parquet 建只读视图,B 的后端就是"DuckDB SQL → Arrow → Perspective" |
 | **klinecharts** | Apache 2.0 | 金融 K 线/时序渲染(轻量、canvas 性能好)。B 的行情切片页选用它(替代原评估的 lightweight-charts);A 的组件套件加一个 `CandleChart` 即可 |
 | **marimo** | Apache 2.0 | git 友好的纯 `.py` 反应式 notebook,内建 SQL/DuckDB cell,可一键部署成 web app。研究员侧 ad-hoc 探索(现在散落在 `research/*.py` 冒烟脚本)的体面替代;与 B 的固定报表页互补,不冲突 |
 | **PyGWalker / Graphic Walker**(Kanaries) | Apache 2.0 | Tableau 式拖拽探索,React 组件可嵌 A 外壳、pandas DataFrame 直接喂。定位比 Perspective 轻(无流式),适合 L2 研究面板的一次性探索 |
@@ -37,8 +39,8 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 
 三选一,决定 B 的后端形态:① **SSH 隧道直连 fornax uvicorn**(A 的现状延伸,零新件,单用户);
 ② fornax 起只读数据 API(FastAPI 加 `/api/data/*`,Perspective WS 也挂这),本地/云端前端远程调
-——**推荐**,与 A 同栈;③ 数据同步出来(R2 parquet + DuckDB httpfs,BACKLOG 已有票)——规模最大,
-留给 intraday 上 R2 之后。
+——**推荐**,与 A 同栈;③ 数据同步出来(R2 parquet + DuckDB httpfs,开放工作见 beads)——规模最大,
+留给 intraday 上 R2 之后。现行落地走 ② 的 client-mode 切片(非 Perspective server virtual)。
 
 ## C · 架构/API 文档浏览器
 
@@ -59,16 +61,32 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 - **Spotify Backstage(TechDocs + software catalog)**:"docs-like-code + 组件目录"思想的标杆。对单 repo propshop 太重,**学概念不引入**——我们的等价物就是 mkdocs 站 + 本页这类 canonical 文档。
 - **Sourcegraph / OpenGrok**:代码搜索;单 repo 用 GitHub 自带搜索 + 本地 grep 够用,不引入。
 
-### C 的 MVP(半天级,可先于 B 做)
+### C 的落地对照(原 MVP)
 
-A 外壳加一个"架构"页:① 嵌 Scalar(`/api/docs`,复用现有 OpenAPI);② 链 mkdocs 站
-(加装 mkdocstrings 出 API reference);③ 模块图——**优先链**构建时 AST mermaid
-([`module-graph.md`](../architecture/module-graph.md),边为 SoT);LLM/DeepWiki 仅叙事兜底。
+A 外壳「架构」页 + docs 站组装(无自研面)。对照原四项:
+
+| 项 | 状态 |
+|---|---|
+| ① Scalar(`/api/docs`,复用 OpenAPI) | **已落地**(`ArchitecturePage` iframe + `scalar-fastapi`) |
+| ② mkdocs + mkdocstrings API reference | **已落地**([API ref](../reference/api.md)) |
+| ③ 模块图链到源码 | **已落地**:[module-graph](../architecture/module-graph.md)(构建时 AST 自动图)+ 外链 |
+| ④ DeepWiki 外链兜底 | **已落地**(架构页外链) |
+| 构建时从 import 图重生完整 mermaid | **已落地**(`quant.docsgov.module_graph`,#408 / `qs-80r`) |
+
+LLM/DeepWiki 图仅补充叙事,**不是**架构契约;确定性边以构建时生成图为准(SoT)。
 
 ## 落点
 
-两张票已入 `research/BACKLOG.md`(应用/前端模块):C 半天级可先做;B 需先决数据访问方式、
-单开 spec。本页只归档选型依据,不承载实施细节。
+开放工作以 **beads** 为准(`bd ready` / `bd show`;见 [issue tracker](../agents/issue-tracker.md))。
+`research/BACKLOG.md` 已退役,勿再把实施票写回该文件。
+
+| 子项目 | 状态 |
+|---|---|
+| **A** | 已合 main(外壳 + 因子实验室) |
+| **B** | 已落地:Perspective client-mode + K 线页;`/api/data/*` Arrow 切片 |
+| **C** | 已落地 — Scalar / mkdocstrings / 架构外链 + 构建时自动 mermaid(#408);import 契约闸开放 → `qs-gkh` |
+
+本页只归档选型依据,不承载实施细节。
 
 ## 相关页面
 
