@@ -14,9 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
+
+**新增**
+
+- `quant.experiment.report.scoreboard_markdown`:把 committed ledger 经既有
+  `scoreboard()` 投影成 stack 分段 Markdown(中文导读 + 相关页面/深入阅读页脚),
+  与 CLI `quant scoreboard` / web `/reports/scoreboard` **同口径**——不另起第二套
+  记分板 API。
+- `mkdocs_hooks/live_research.py` 新增构建时虚拟页 `live/scoreboard.md`(研究实况
+  nav);agent **禁止手抄/手改表体**,只写 `research/ledger/*.parquet`。研究总账 /
+  for-agents 已改指针。
+
+(#395)
+
 ## 2026-07-20
 
 - **docs(audit):** 给量化研究 / 思路库 / 日记·里程碑 / 参考 / Agent 轨收尾——导航编号、假声明降级(FX value 非 lead、OSAP 未接入)、相关页面+深入阅读、研究实况/报告生成器中文导读页脚、emoji 清洗、`work-in-flight` 刷新。
+
+(#376)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 

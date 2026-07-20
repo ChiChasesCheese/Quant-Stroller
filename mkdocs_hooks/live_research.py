@@ -1,4 +1,5 @@
-"""mkdocs hook — 研究实况页(因子目录快照 / Scout 洞见流 / beads 票据看板),构建时自动生成。
+"""mkdocs hook — 研究实况页(因子目录快照 / Scout 洞见流 / beads 票据看板 / 研究记分板),
+构建时自动生成。
 
 与 ``research_reports.py`` 同款 ``File.generated`` 虚拟页模式:零磁盘副本、单一真相源。
 CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所以 main 上任何一次
@@ -6,6 +7,9 @@ CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所�
 
 因子目录快照在构建环境里按可加载源如实生成(``alphas`` extra 缺失时 ta_cn/ta/tsfresh
 进 skipped 提示,与 web 端点同一契约);全量交互表在 web 控制台 ``/reports/factor-zoo``。
+
+研究记分板从 committed ``research/ledger/*.parquet`` 经 ``scoreboard()`` 投影 ——
+与 CLI ``quant scoreboard`` / web ``/reports/scoreboard`` 同口径;表体勿手改。
 
 2026-07-18:``research/backlog/*.md`` 叙事页已退役(gitignore);开放工作只渲染
 ``tickets.jsonl`` 看板。接活用 ``bd ready``。
@@ -25,6 +29,7 @@ from mkdocs.structure.files import File
 _ROOT = Path(__file__).resolve().parent.parent
 _SECTION = "研究实况(构建时自动生成)"
 _FLAT_PAGES = {
+    "研究记分板(ledger)": "live/scoreboard.md",
     "因子目录快照": "live/factor-catalog.md",
     "Scout 洞见流": "live/insights.md",
 }
@@ -353,6 +358,26 @@ def _gen_catalog() -> str:
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ scoreboard (ledger)
+
+
+def _gen_scoreboard() -> str:
+    """Build-time projection of ``research/ledger`` — agents must not hand-edit the body."""
+    stamp = f"{datetime.now(tz=UTC):%Y-%m-%d %H:%M}"
+    try:
+        from quant.experiment.ledger import load_ledger
+        from quant.experiment.report import scoreboard_markdown
+
+        ledger = load_ledger(_ROOT / "research" / "ledger")
+        return scoreboard_markdown(ledger, generated_at=stamp)
+    except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
+        return (
+            "# 研究记分板(自动生成)\n\n"
+            "> 本页由构建时从 `research/ledger/*.parquet` 投影 —— **不要手改表体**。\n\n"
+            f"(本次构建环境无法生成:`{type(e).__name__}: {e}`)\n"
+        )
+
+
 # ------------------------------------------------------------------ mkdocs hooks
 
 
@@ -370,6 +395,9 @@ def on_config(config: Any) -> Any:
 
 
 def on_files(files: Any, config: Any) -> Any:
+    files.append(
+        File.generated(config, _FLAT_PAGES["研究记分板(ledger)"], content=_gen_scoreboard())
+    )
     files.append(File.generated(config, _FLAT_PAGES["因子目录快照"], content=_gen_catalog()))
     files.append(File.generated(config, _FLAT_PAGES["Scout 洞见流"], content=_gen_insights()))
     files.append(File.generated(config, "live/backlog/tickets.md", content=_gen_tickets()))
