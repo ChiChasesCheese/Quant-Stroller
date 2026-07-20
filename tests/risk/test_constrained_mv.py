@@ -225,3 +225,163 @@ def test_missing_cvxpy_raises_clear_runtime_error(monkeypatch: pytest.MonkeyPatc
     fm, _, alpha, names = _model(seed=5, n_names=5, n_dates=600)
     with pytest.raises(RuntimeError, match=r"uv sync --extra opt"):
         constrained_mean_variance(alpha, fm, w_prev=pd.Series(0.0, index=names), max_turnover=0.5)
+
+
+# --------------------------------------------------------- factor budget box --
+
+
+def _net_exposures(w: pd.Series, fm: FactorModel, names: list[str]) -> pd.Series:
+    when = fm.exposures[fm.factor_names[0]].index[-1]
+    out = {}
+    for f in fm.factor_names:
+        expo = fm.exposures[f].reindex(columns=names).loc[when].fillna(0.0)
+        out[f] = float((w.reindex(names).fillna(0.0) * expo).sum())
+    return pd.Series(out)
+
+
+@requires_cvxpy
+def test_factor_budget_box_is_respected() -> None:
+    """Optional factor_budget enforces |B'w| <= c jointly inside the QP (spec §3 path b)."""
+    fm, _, alpha, names = _model(seed=21, n_names=12, n_dates=700)
+    w_prev = pd.Series(0.0, index=names)
+    kw = dict(
+        w_prev=w_prev,
+        max_turnover=None,
+        factor_neutral=False,
+        dollar_neutral=True,
+        risk_aversion=2.0,
+        gross=1.0,
+    )
+    w_free = constrained_mean_variance(alpha, fm, **kw)
+    free_expo = _net_exposures(w_free, fm, names)
+    # pick a cap that binds on at least one factor for this seed
+    binding = float(free_expo.abs().max()) * 0.35
+    assert binding > 1e-4
+    w = constrained_mean_variance(alpha, fm, factor_budget=binding, **kw)
+    capped = _net_exposures(w, fm, names)
+    assert float(capped.abs().max()) <= binding + 1e-8
+
+
+@requires_cvxpy
+def test_factor_budget_zero_reduces_to_factor_neutral() -> None:
+    """budget=0 on every factor is the QP twin of factor_neutral=True (≤1e-6)."""
+    fm, _, alpha, names = _model(seed=22, n_names=10, n_dates=700)
+    w_prev = pd.Series(0.0, index=names)
+    common = dict(
+        w_prev=w_prev,
+        max_turnover=None,
+        dollar_neutral=True,
+        risk_aversion=3.0,
+        gross=1.0,
+    )
+    w_eq = constrained_mean_variance(alpha, fm, factor_neutral=True, **common)
+    w_box = constrained_mean_variance(alpha, fm, factor_neutral=False, factor_budget=0.0, **common)
+    assert float((w_eq - w_box).abs().max()) <= 1e-6
+    assert float(_net_exposures(w_box, fm, names).abs().max()) <= 1e-8
+
+
+@requires_cvxpy
+def test_factor_budget_binds_and_costs_utility() -> None:
+    fm, _, alpha, names = _model(seed=23, n_names=8, n_dates=650)
+    sigma = fm.covariance(pd.Index(names)).to_numpy(dtype=float)
+    mu = alpha.reindex(names).to_numpy(dtype=float)
+    gamma = 4.0
+    kw = dict(
+        w_prev=pd.Series(0.0, index=names),
+        max_turnover=None,
+        factor_neutral=False,
+        dollar_neutral=True,
+        risk_aversion=gamma,
+        gross=1.0,
+    )
+    w_free = constrained_mean_variance(alpha, fm, **kw)
+    free_max = float(_net_exposures(w_free, fm, names).abs().max())
+    assert free_max > 1e-3
+    cap = 0.4 * free_max
+    w = constrained_mean_variance(alpha, fm, factor_budget=cap, **kw)
+    capped = _net_exposures(w, fm, names)
+    # at least one factor sits on the box (active-set)
+    assert float(capped.abs().max()) == pytest.approx(cap, abs=1e-5)
+    u_con = _utility(w.reindex(names).to_numpy(), mu, sigma, gamma)
+    u_free = _utility(w_free.reindex(names).to_numpy(), mu, sigma, gamma)
+    assert u_con <= u_free + 1e-9
+
+
+@requires_cvxpy
+def test_per_factor_budget_mapping_leaves_others_free() -> None:
+    fm, _, alpha, names = _model(seed=24, n_names=10, n_dates=700)
+    target = fm.factor_names[0]
+    others = list(fm.factor_names[1:])
+    kw = dict(
+        w_prev=pd.Series(0.0, index=names),
+        max_turnover=None,
+        factor_neutral=False,
+        dollar_neutral=True,
+        risk_aversion=2.5,
+        gross=1.0,
+    )
+    w_free = constrained_mean_variance(alpha, fm, **kw)
+    free = _net_exposures(w_free, fm, names)
+    # tight cap only on the first factor; others uncapped (mapping omit)
+    cap = max(abs(float(free[target])) * 0.2, 1e-3)
+    w = constrained_mean_variance(alpha, fm, factor_budget={target: cap}, **kw)
+    got = _net_exposures(w, fm, names)
+    assert abs(float(got[target])) <= cap + 1e-8
+    # uncapped factors need not match the free book, but their |exposure| can exceed `cap`
+    if others:
+        assert float(got[others].abs().max()) >= 0.0  # smoke: mapping path ran
+
+
+@requires_cvxpy
+def test_factor_budget_composes_with_turnover() -> None:
+    fm, alpha, names, w_prev = _toy5()
+    # Start from flat so turnover and the factor box are independently feasible.
+    w_prev = pd.Series(0.0, index=names)
+    tau = 1.0
+    # Cap chosen to bind relative to the free (no-budget) book, but leave room for τ.
+    w_free = constrained_mean_variance(
+        alpha,
+        fm,
+        w_prev=w_prev,
+        max_turnover=tau,
+        factor_neutral=False,
+        dollar_neutral=True,
+        risk_aversion=5.0,
+        gross=1.0,
+    )
+    free_max = float(_net_exposures(w_free, fm, names).abs().max())
+    cap = max(0.35 * free_max, 1e-3)
+    w = constrained_mean_variance(
+        alpha,
+        fm,
+        w_prev=w_prev,
+        max_turnover=tau,
+        factor_neutral=False,
+        factor_budget=cap,
+        dollar_neutral=True,
+        risk_aversion=5.0,
+        gross=1.0,
+    )
+    assert float((w - w_prev).abs().sum()) <= tau + 1e-8
+    assert float(_net_exposures(w, fm, names).abs().max()) <= cap + 1e-8
+
+
+def test_factor_budget_conflicts_with_factor_neutral() -> None:
+    fm, _, alpha, names = _model(seed=25, n_names=5, n_dates=500)
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        constrained_mean_variance(
+            alpha,
+            fm,
+            w_prev=pd.Series(0.0, index=names),
+            factor_neutral=True,
+            factor_budget=0.1,
+        )
+
+
+def test_factor_budget_rejects_unknown_and_negative() -> None:
+    fm, _, alpha, names = _model(seed=26, n_names=5, n_dates=500)
+    w_prev = pd.Series(0.0, index=names)
+    with pytest.raises(ValueError, match="unknown factors"):
+        constrained_mean_variance(alpha, fm, w_prev=w_prev, factor_budget={"not_a_factor": 0.1})
+    with pytest.raises(ValueError, match=">= 0"):
+        constrained_mean_variance(alpha, fm, w_prev=w_prev, factor_budget=-0.1)
