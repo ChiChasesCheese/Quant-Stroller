@@ -14,6 +14,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · US extended-hours session 开关(qs-3dx)
+
+**新增**
+
+- `clock.session_mask` / `is_session` 增加 opt-in `extended=`(及可选
+  `extended_open` / `extended_close` / `timezone`):XNYS 默认 04:00-20:00 ET 盘前盘后;
+  **默认 `extended=False` 仍走 `is_open_on_minute` RTH 路径,与历史结果 byte-level 一致**。
+- `config/markets/us_stock.yaml`(+ resolved)声明 `extended_open` / `extended_close`;
+  `SessionConfig` 接纳这两字段。
+
+**实测**
+
+- 本机无 fornax `~/workspace/zc/data_lake` replica,EODHD intraday 是否含盘前盘后条
+  **未在本 PR 用真数据复测**(票注 DEFER 项);hermetic 日历掩码测试钉死 RTH 字节锁 +
+  extended 含 pre/post、周末仍剔除。
+
+(#TBD)
+
+---
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

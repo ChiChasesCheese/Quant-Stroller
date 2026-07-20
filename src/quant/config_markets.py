@@ -72,6 +72,9 @@ class SessionConfig(_StrictModel):
     lunch_start: StrictStr | None = None
     lunch_end: StrictStr | None = None
     regular_close: StrictStr | None = None
+    # Opt-in extended-hours bounds (clock.session_mask(..., extended=True)); RTH default unchanged.
+    extended_open: StrictStr | None = None
+    extended_close: StrictStr | None = None
     timezone: StrictStr
 
 
