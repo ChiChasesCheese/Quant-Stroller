@@ -634,6 +634,14 @@
     "path": "docs/milestones/2026-07-19-v0.3-week-review.md",
     "last_reviewed": "2026-07-19",
     "window_days": 365
+   },
+   {
+    "path": "docs/ideas/bull-top-detection.md",
+    "last_reviewed": "2026-07-20"
+   },
+   {
+    "path": "docs/ideas/net-share-issuance.md",
+    "last_reviewed": "2026-07-20"
    }
   ]
  },
