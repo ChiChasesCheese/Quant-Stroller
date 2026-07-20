@@ -148,7 +148,10 @@
    "earnings_preannounce_neutral": "docs/ideas/cn-earnings-preannouncement.md",
    "shareholder_count": "docs/ideas/cn-shareholder-count.md",
    "us_commodity_carry": "docs/ideas/us-commodity-carry.md",
-   "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md"
+   "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md",
+   "qsjms_c8_52w_high": "docs/ideas/high52w.md",
+   "qsjms_c7_bab": "docs/ideas/betting-against-beta.md",
+   "qsjms_c3_lowvol": null
   }
  },
  "freshness": {

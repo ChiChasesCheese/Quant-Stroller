@@ -42,6 +42,8 @@ Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结�
 
 ## 我们实测的结果
 
+**2026-07-20 复核(qs-jms 新闸门链 e2e)**:rank-neutral 简化版(Vasicek 0.4 收缩,lb{126,252}×frac{0.1,0.2})在 PIT+流动性掩码宇宙四配置全负(best −0.356),CSCV/CPCV pbo 0.28/0.33(低 PBO=一致地烂,非 edge),DSR p=0.002 → 同判 REJECT。ledger `qsjms_c7_bab_*`。
+
 **结论:REJECT —— 而且"危机里能赚"的卖点被证伪。**
 
 我们在**去偏差的 point-in-time S&P 500**(含退市死票)上跑:

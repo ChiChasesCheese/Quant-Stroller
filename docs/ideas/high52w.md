@@ -33,6 +33,8 @@
 
 更宽、更干净的 universe **没救活它** —— 反而给了更干净的拒绝理由:在流动大盘股上,52wh 锚定效应早被套利,沦为一个相关、更低 Sharpe 的动量克隆。唯一失败闸门是 Deflated Sharpe(标准化口径),`data_quality`/`truncation` 都过。
 
+**2026-07-20 复核(qs-jms 新闸门链 e2e)**:survivorship-free PIT + ADV≥$5M 掩码 + central 成本,anchor{126,252}×frac{0.1,0.2} 四配置全负(best −0.098),CSCV/CPCV pbo 0.72/0.67,DSR p=0.018 @n_eff=16 → 同判 REJECT。ledger `qsjms_c8_52w_high_*`。
+
 细节:ledger 的 `high52w` family 判决(`uv run quant scoreboard` 可查);rejected note 未落盘,结论以 ledger 为准。
 
 ## 延伸

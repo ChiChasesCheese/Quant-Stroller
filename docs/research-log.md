@@ -85,6 +85,27 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 | qs-16q [#351](https://github.com/ChiChasesCheese/Quant-Stroller/pull/351) | 策略 | expiry-day 日内：**成本墙过、方向 REJECT** | [Expiry-day](ideas/expiry-day-intraday.md) · ledger `expiry_day_*` |
 | qs-07y [#353](https://github.com/ChiChasesCheese/Quant-Stroller/pull/353) | ledger | 股东户数 REJECT 正式入账(叙事早在 qs-h4s) | [股东户数](ideas/cn-shareholder-count.md) · ledger `podG_*_cn_shareholder` |
 
+## 2026-07-20 · 新闸门链 e2e(票 qs-jms):scout 三候选复核,全 REJECT
+
+用 #368–#373 新工具(`cpcv_pbo`/`roll_spread` 等)在 survivorship-free PIT S&P500
+(2010→2026,含退市票 + ADV≥$5M 流动性掩码)把 SCOUT_INBOX C8/C7/C3 走完整验尸链;
+诚实 n_trials=12(判决 run 有效计费 16)。**三方向 12 配置全部负 Sharpe**,与
+2026-07-09 死亡地图同判:
+
+| 候选 | best net Sharpe | CSCV / CPCV pbo | 判决 |
+|---|---|---|---|
+| C8 52w-high(anchor 126/frac 0.2) | −0.098 | 0.72 / 0.67 | REJECT(DSR p=0.018) |
+| C7 BAB 简化版(lb 252/frac 0.1) | −0.356 | 0.28 / 0.33 | REJECT(DSR p=0.002) |
+| C3 low-vol(lb 126/frac 0.2) | −0.356 | 0.85 / 0.80 | REJECT(DSR p=0.002) |
+
+方法学收获:①**CPCV 与 CSCV 判读一致**(新工具对照通过);②**低 PBO ≠ 有 edge**——
+PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日线 Roll 点差对大盘股
+不可用**(全 ADV 分位 50–110bps、无梯度、一半窗不 informative = 波动噪音非 bounce,
+只作宽上界,不构成对 cost_profile 三档的证伪);④换手 QP/暴露预算压力测试按规则跳过
+(负 gross 信号无救)。附带:揪出 raw 面板 8 个复权缺陷名(未复权拆股/spinoff 台阶/
+退市垃圾印,已落票)。收据 `research/scout_gate_report.md` +
+`scout_gate_qsjms_results.json`,ledger `qsjms_*`。
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
