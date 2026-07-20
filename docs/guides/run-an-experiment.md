@@ -71,6 +71,37 @@ close, membership, missing = sp500_close_panel(
 
 **任何一道 blocking 闸门 FAIL → verdict = REJECT。** 一个诚实的拒绝比自欺的通过有价值。
 
+## 可选:滚动重估 walk-forward(参数漂移)
+
+默认路径把一组固定参数塞进全部 purged OOS 折。若要问「重估流程能否持续产出」(Davey WF),
+打开 `reestimate=`:
+
+```python
+def make_mom(lookback: int, top: int):
+    def signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        r = bundle["close"].pct_change(lookback, fill_method=None)
+        sel = (r.rank(axis=1, ascending=False) <= top).astype(float)
+        return sel.div(sel.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+    return signal
+
+result = run_experiment(
+    None,
+    {"close": close},
+    family="xs_momentum_wf",
+    lookback=126,
+    holding=21,
+    n_trials=6,                      # 诚实 = 网格大小
+    ledger_root="research/ledger",
+    reestimate="rolling",            # 或 "once"(只在第一折训练窗拟合后冻结)
+    signal_factory=make_mom,
+    param_grid={"lookback": [63, 126, 252], "top": [20, 40]},
+)
+print(result.detail["param_drift"])  # 逐折所选参数 + IS/OOS Sharpe
+```
+
+`rolling` 每折重估;`once` 只在第一折训练窗选参后冻结。两者都在 `detail` 里留下
+`param_drift` / `sharpe_decay`,并挂一条 WARN 级 `decay` 闸(不单独否决 PASS)。
+
 ## 两个常见的坑
 
 1. **`pct_change` 默认会前向填充 NaN**(`fill_method='pad'`)。在按成分掩码的面板上,这会跨退市缺口用陈旧价造出**假收益**。永远写 `pct_change(..., fill_method=None)`。
