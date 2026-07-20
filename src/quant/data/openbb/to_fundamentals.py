@@ -38,9 +38,14 @@ def to_fundamentals(
     )
     if value_col is None:
         raise ValueError(f"OpenBB fundamental frame missing value column; got {list(df.columns)}")
-    period_end = df["period_end"] if "period_end" in df.columns else df.get("date")
+    if "period_end" in df.columns:
+        period_end = df["period_end"]
+    elif "period_ending" in df.columns:
+        period_end = df["period_ending"]
+    else:
+        period_end = df.get("date")
     if period_end is None:
-        raise ValueError("OpenBB fundamental frame missing period_end/date")
+        raise ValueError("OpenBB fundamental frame missing period_end/period_ending/date")
     filed = df["filed_date"] if "filed_date" in df.columns else pd.NaT
     has_filed = "filed_date" in df.columns and df["filed_date"].notna().any()
     if not has_filed and not allow_missing_filed_date:
