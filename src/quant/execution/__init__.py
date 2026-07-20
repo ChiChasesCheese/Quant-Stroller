@@ -1,4 +1,4 @@
-from quant.execution.engine import LiveEngine, TickResult
+from quant.execution.engine import AcBatchConfig, LiveEngine, TickResult
 from quant.execution.optimal_execution import (
     ExecutionSchedule,
     optimal_execution_trajectory,
@@ -16,6 +16,7 @@ from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA, aggregate_fills_to_profiles, write_cost_profiles
 
 __all__ = [
+    "AcBatchConfig",
     "BrokerRouter",
     "ExecutionPolicy",
     "ExecutionSchedule",
