@@ -23,7 +23,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Any
 
 import numpy as np
@@ -31,6 +30,7 @@ import numpy.typing as npt
 import pandas as pd
 
 from quant.config import market_config
+from quant.core.audit import Severity as Severity
 from quant.core.symbols import Symbol
 
 _REQUIRED = ["ts", "open", "high", "low", "close", "volume"]
@@ -41,11 +41,8 @@ _STRESS = {
     "Hike-2022": ("2022-01-01", "2022-12-31"),
 }
 
-
-class Severity(StrEnum):
-    OK = "ok"
-    WARN = "warn"
-    FAIL = "fail"
+# Severity lives in ``quant.core.audit`` (qs-5aq); ``as Severity`` is the explicit
+# mypy re-export so ``from quant.data.quality import Severity`` keeps working.
 
 
 @dataclass

@@ -3,30 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from quant.core.audit import GateResult as GateResult
+from quant.core.audit import Severity as Severity
 from quant.core.market_structure import (
     MarketStructure,
     TradeMode,
     short_gross_fraction,
     weights_mode,
 )
-from quant.data.quality import Severity
 from quant.experiment.ledger import load_ledger
 from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
 
-
-@dataclass
-class GateResult:
-    name: str
-    severity: Severity
-    message: str
-    detail: dict[str, Any] = field(default_factory=dict)
+# GateResult(+Severity) live in ``quant.core.audit`` (qs-5aq); ``as`` forms are
+# explicit mypy re-exports for ``from quant.experiment.gates import GateResult``.
 
 
 def truncation_invariance_gate(
