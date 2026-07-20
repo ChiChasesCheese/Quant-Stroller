@@ -1,12 +1,14 @@
-"""Desk API — DecayReport projection + 24h health bar + ReportCard (hermetic)."""
+"""Desk API — thin routes over DeskProjection (hermetic)."""
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from quant.experiment.desk_projection import FileDeskProjection
 from quant.web.app import create_app
 
 
@@ -14,16 +16,36 @@ def _client() -> TestClient:
     return TestClient(create_app())
 
 
-def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
+def _swap_projection(proj: FileDeskProjection):
     import quant.web.routers.desk as desk
 
-    orig_d, orig_r = desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH
-    desk._DECAY_ALERT_PATH = tmp_path / "missing_decay.jsonl"
-    desk._ROUTINE_ALERT_PATH = tmp_path / "missing_routine.jsonl"
+    orig = desk._projection
+    desk._projection = proj
+    return desk, orig
+
+
+def test_desk_router_hides_path_and_jsonl_details() -> None:
+    """DoD: desk routes must not scatter DEFAULT_DECAY_ALERT_PATH / JSONL I/O."""
+    import quant.web.routers.desk as desk
+
+    src = inspect.getsource(desk)
+    assert "DEFAULT_DECAY_ALERT_PATH" not in src
+    assert "json.loads" not in src
+    assert "_read_jsonl" not in src
+    assert "load_ledger" not in src
+    assert "DeskProjection" in src
+
+
+def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
+    proj = FileDeskProjection(
+        decay_alert_path=tmp_path / "missing_decay.jsonl",
+        routine_alert_path=tmp_path / "missing_routine.jsonl",
+    )
+    desk, orig = _swap_projection(proj)
     try:
         resp = _client().get("/api/reports/desk/health")
     finally:
-        desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = orig_d, orig_r
+        desk._projection = orig
     assert resp.status_code == 200
     body = resp.json()
     assert body["total"] == 0
@@ -32,8 +54,6 @@ def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
 
 
 def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
-    import quant.web.routers.desk as desk
-
     decay = tmp_path / "decay_alerts.jsonl"
     routine = tmp_path / "routine_alerts.jsonl"
     decay.write_text(
@@ -72,12 +92,13 @@ def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
         + "\n",
         encoding="utf-8",
     )
-    orig_d, orig_r = desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH
-    desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = decay, routine
+    desk, orig = _swap_projection(
+        FileDeskProjection(decay_alert_path=decay, routine_alert_path=routine)
+    )
     try:
         resp = _client().get("/api/reports/desk/health", params={"hours": 24})
     finally:
-        desk._DECAY_ALERT_PATH, desk._ROUTINE_ALERT_PATH = orig_d, orig_r
+        desk._projection = orig
     assert resp.status_code == 200
     body = resp.json()
     assert body["total"] == 2  # future-dated + recent; old 2000 excluded
@@ -88,8 +109,6 @@ def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
 
 
 def test_desk_decay_returns_latest_for_book(tmp_path: Path) -> None:
-    import quant.web.routers.desk as desk
-
     path = tmp_path / "decay_alerts.jsonl"
     lines = [
         {
@@ -117,12 +136,11 @@ def test_desk_decay_returns_latest_for_book(tmp_path: Path) -> None:
         },
     ]
     path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
-    orig = desk._DECAY_ALERT_PATH
-    desk._DECAY_ALERT_PATH = path
+    desk, orig = _swap_projection(FileDeskProjection(decay_alert_path=path))
     try:
         resp = _client().get("/api/reports/desk/decay", params={"book_id": "bk"})
     finally:
-        desk._DECAY_ALERT_PATH = orig
+        desk._projection = orig
     assert resp.status_code == 200
     body = resp.json()
     assert body["verdict"] == "fail"
@@ -132,14 +150,11 @@ def test_desk_decay_returns_latest_for_book(tmp_path: Path) -> None:
 
 
 def test_desk_decay_missing_book_degrades(tmp_path: Path) -> None:
-    import quant.web.routers.desk as desk
-
-    orig = desk._DECAY_ALERT_PATH
-    desk._DECAY_ALERT_PATH = tmp_path / "none.jsonl"
+    desk, orig = _swap_projection(FileDeskProjection(decay_alert_path=tmp_path / "none.jsonl"))
     try:
         resp = _client().get("/api/reports/desk/decay", params={"book_id": "ghost"})
     finally:
-        desk._DECAY_ALERT_PATH = orig
+        desk._projection = orig
     assert resp.status_code == 200
     body = resp.json()
     assert body["verdict"] == "warn"
@@ -147,14 +162,11 @@ def test_desk_decay_missing_book_degrades(tmp_path: Path) -> None:
 
 
 def test_desk_report_card_empty_ledger(tmp_path: Path) -> None:
-    import quant.web.routers.desk as desk
-
-    orig = desk._LEDGER_ROOT
-    desk._LEDGER_ROOT = tmp_path / "no-ledger"
+    desk, orig = _swap_projection(FileDeskProjection(ledger_root=tmp_path / "no-ledger"))
     try:
         resp = _client().get("/api/reports/desk/report-card", params={"family": "x"})
     finally:
-        desk._LEDGER_ROOT = orig
+        desk._projection = orig
     assert resp.status_code == 200
     body = resp.json()
     assert body["family"] == "x"

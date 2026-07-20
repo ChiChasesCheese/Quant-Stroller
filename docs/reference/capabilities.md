@@ -91,6 +91,7 @@
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
 | `experiment.decay_monitor` | **衰减侧车**(2026-07-18):把 live-vs-paper / tracking 证据收成 `DecayMonitor` + `TrackingSink`;daily patrol + 研究台 DecayReport | `DefaultDecayMonitor` / `evaluate` |
+| `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
 | `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral` | `run_track` / `BookSpec` / `cn_pead_neutral_book` |
 
