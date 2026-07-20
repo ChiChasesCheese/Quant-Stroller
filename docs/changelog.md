@@ -209,6 +209,20 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#439 qs-1yp.6)
 
+## 2026-07-21 · qlib_lab P3 无人值守闸门环
+
+**新增**
+
+- `quant.experiment.qlib_gate_loop`:vault 挖矿幸存者 → `gate_vault_factor`(``n_trials``=
+  mine ``n_candidates``)→ ledger;支持 ``--dry-run``;无绕闸出口。
+- `scripts/qlib_gate_loop.py` cron 入口 + hermetic ``--synthetic``(无 fornax)。
+- `qlib_lab/configs/synthetic_gate_hermetic.yaml` 合成 recipe 形状。
+
+异于 jungle autoloop(`qs-1yp.4`)/zoo queue(`qs-1xb`)/RD-Agent(`qs-g6c`)。
+全量 fornax CN panel e2e 仍需宿主机 data_lake——见票 note。
+
+(#451 qs-1yp.22)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**

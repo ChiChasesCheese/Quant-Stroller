@@ -7,6 +7,8 @@
 #
 #   scripts/fornax-qlab 'qlab list'
 #   scripts/fornax-qlab 'qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev'
+#   scripts/fornax-qlab 'qlab pipeline --recipe configs/cn_hs300zz500_ohlcv.yaml'
+#   # then gate survivors (main env / scripts/fornax): scripts/qlib_gate_loop.py
 #
 # Only COMMITTED code on the pushed branch syncs (same rule as scripts/fornax).
 # For long mining jobs prefer tmux on fornax directly.
