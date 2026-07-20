@@ -1,0 +1,11 @@
+{
+  "idea_id": "96d490f6b865",
+  "decision": "accept",
+  "rationale": "扩展 lexicon-learning 情绪抽取到 10-K 全文与 Item 1A risk-factor 段落,分 sector/portfolio/firm 三级聚合,同时对 return 与 volatility 标签训练(Nasdaq-100 tech, 2006-2023 样本证据)。跨模态、正交于价量;本仓已有结构化 EDGAR fundamentals 抓取(edgar_bulk_sue_pead 家族)但无全文/risk-factor 文本轴——需新增 raw/edgar_fulltext 归档端点 + 情绪打分管线,数据路径明确但工作量非小,故 priority=2(非 ready-path)。未与已有 REJECT 家族撞车(edgar_bulk_sue_pead 是结构化 SUE/PEAD,非文本情绪)。",
+  "priority": 2,
+  "module": "data",
+  "title": "10-K risk-factor 段落情绪打分:全文 vs Item 1A 波动率预测力",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-20",
+  "ticket_id": "✓ Created issue: qs-5wi — 10-K risk-factor 段落情绪打分:全文 vs Item 1A 波动率预测力\n  Priority: P2\n  Status: open\n\n💡 Tip: Install the beads plugin for automatic workflow context, or run 'bd setup claude' for CLI-only mode"
+}

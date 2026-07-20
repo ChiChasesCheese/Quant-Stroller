@@ -1,0 +1,11 @@
+{
+  "idea_id": "5cba42213094",
+  "decision": "reject",
+  "rationale": "Benchmarking-methodology paper (base-rate-honest directional-accuracy eval for LoRA-adapted TimesFM), not a proposed alpha or factor; the base-rate-honesty problem it flags is already what our deflated_sharpe/PBO/DSR gates enforce — no new testable signal or data path opened.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-20",
+  "ticket_id": ""
+}

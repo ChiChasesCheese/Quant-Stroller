@@ -1,0 +1,11 @@
+{
+  "idea_id": "696fbd6cf86a",
+  "decision": "reject",
+  "rationale": "Duplicate: this is arXiv 2607.09426v2, the same paper already triaged+accepted as v1 (idea 3422dfd7251a, arXiv 2607.09426v1) on 2026-07-14 → ticket at research/backlog/strategy-research.md ('加密期货 clock-phase 收益可预测性'). Only the version tag changed; no new mechanism. Not re-filing.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-20",
+  "ticket_id": ""
+}

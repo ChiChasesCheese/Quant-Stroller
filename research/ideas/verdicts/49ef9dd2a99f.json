@@ -1,0 +1,11 @@
+{
+  "idea_id": "49ef9dd2a99f",
+  "decision": "reject",
+  "rationale": "PINN/HJB continuous-time portfolio-optimization technique for large institutional investors — an optimization method, not a testable alpha signal; no AlphaDef-shaped mechanism or data path; institutional-scale framing mismatches <$0.5M propshop capacity thesis.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-20",
+  "ticket_id": ""
+}

@@ -1,0 +1,24 @@
+{
+  "idea_id": "696fbd6cf86a",
+  "source": "arxiv",
+  "title": "The Quarter-Hour Effect: Periodic Algorithmic Trading and Return Predictability in Cryptocurrency Futures",
+  "url": "http://arxiv.org/abs/2607.09426v2",
+  "summary": "Cryptocurrency markets exhibit periodic bursts in volatility and volume at one-minute, five-minute, and quarter-hour marks. Using trade data for six Binance perpetual contracts, we link these bursts to algorithmic participation: trade-size roundness declines sharply during them. The Autocorrelation Map, a clock-phase-resolved display, reveals serial dependence in order flow and returns at quarter-hour openings that conventional measures obscure. Opening returns are predictable out of sample, while opening order imbalance predicts returns over four to twelve hours, with much weaker effects at finer clock-time frequencies. Together, these findings characterize periodic algorithmic trading and its cross-frequency variation.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-07-20",
+  "raw": {
+    "arxiv_id": "2607.09426v2",
+    "title": "The Quarter-Hour Effect: Periodic Algorithmic Trading and Return Predictability in Cryptocurrency Futures",
+    "summary": "Cryptocurrency markets exhibit periodic bursts in volatility and volume at one-minute, five-minute, and quarter-hour marks. Using trade data for six Binance perpetual contracts, we link these bursts to algorithmic participation: trade-size roundness declines sharply during them. The Autocorrelation Map, a clock-phase-resolved display, reveals serial dependence in order flow and returns at quarter-hour openings that conventional measures obscure. Opening returns are predictable out of sample, while opening order imbalance predicts returns over four to twelve hours, with much weaker effects at finer clock-time frequencies. Together, these findings characterize periodic algorithmic trading and its cross-frequency variation.",
+    "authors": [
+      "Chan Kim",
+      "Peter Reinhard Hansen"
+    ],
+    "categories": [
+      "q-fin.TR"
+    ],
+    "published": "2026-07-10T13:55:07Z",
+    "updated": "2026-07-16T19:00:40Z",
+    "url": "http://arxiv.org/abs/2607.09426v2"
+  }
+}

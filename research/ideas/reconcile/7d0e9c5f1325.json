@@ -1,0 +1,9 @@
+{
+  "idea_id": "7d0e9c5f1325",
+  "md_ticket_id": "research/backlog/experiment.md",
+  "bd_ticket_id": "✓ Created issue: qs-69g — 评估 tsbootstrap 用于 backtest 指标(Sharpe/DSR)置信区间\n  Priority: P3\n  Status: open",
+  "title": "评估 tsbootstrap 用于 backtest 指标(Sharpe/DSR)置信区间",
+  "module": "experiment",
+  "priority": 3,
+  "external_ref": "idea:7d0e9c5f1325"
+}
