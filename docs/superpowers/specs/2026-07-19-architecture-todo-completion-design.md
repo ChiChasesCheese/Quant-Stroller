@@ -1,9 +1,10 @@
 # Architecture TODO completion — implementation spec (design only, no code)
 
-_2026-07-19. Status: PARTIALLY IMPLEMENTED — four of six landed same-day following this spec's
-build order: `qs-lcp` Roll (#368), `qs-2al` CPCV-PBO (#370), `qs-tnc` GP matrix (#371), `qs-s9g`
-mean-CVaR (#369). Remaining open: `qs-l5z` (turnover-QP) and `qs-2xm` (factor budget), both gated
-on the §0.1 solver decision. Scope: the six retired `citadel-framework-todo.md` gaps, now beads
+_2026-07-19. Status: IMPLEMENTED — all six landed following this spec's build order: `qs-lcp`
+Roll (#368), `qs-2al` CPCV-PBO (#370), `qs-tnc` GP matrix (#371), `qs-s9g` mean-CVaR (#369),
+`qs-2xm` factor-budget cap (#372), `qs-l5z` turnover-QP (#373). §0.1 resolved as **option B**:
+`cvxpy>=1.5` behind the optional `[opt]` extra, lazily imported, QP tests skip without it; the
+POCS / projection default paths stay dependency-free. Scope: the six retired `citadel-framework-todo.md` gaps, now beads
 `qs-tnc` / `qs-l5z` / `qs-2al` / `qs-2xm` / `qs-s9g` / `qs-lcp` (see PR #355). This document
 supplies, per item: the gap, evidence-grade sources, a concrete implementation design (files +
 signatures + algorithm + solver/deps), **strict acceptance criteria**, and an **e2e test**. It
