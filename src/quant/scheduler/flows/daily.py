@@ -1,4 +1,10 @@
-"""Daily pipeline: ingest → signals → paper orders + health/reconcile/decay patrol.
+"""Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol.
+
+Production path (qs-1yp.14): ``BookSpec`` / target weights reconcile through
+``LiveEngine.tick`` — the same execution seam ``papertrack.run_track`` uses.
+The legacy SMA crossover demo is opt-in via ``sma_demo=True`` (NON-PROD) and is
+itself wired through ``LiveEngine`` + ``ProtectionManager`` (qs-1yp.16) rather
+than raw broker orders.
 
 Run directly (`uv run python -m quant.scheduler.flows.daily`) or deploy via Prefect:
   prefect deployment run daily-signal
@@ -13,7 +19,7 @@ reads ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``. Does not write reconcil
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -29,7 +35,7 @@ from quant.data.health import HealthReport, ReconcileReport, cross_source_reconc
 from quant.data.ingest import ingest
 from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
-from quant.execution.engine import LiveEngine
+from quant.execution.engine import LiveEngine, TickResult
 from quant.execution.protections import (
     ProtectionContext,
     ProtectionManager,
@@ -56,6 +62,7 @@ from quant.notify import (
     NotificationSink,
     WebhookSink,
 )
+from quant.papertrack.spec import BookSpec
 from quant.risk.calibration_patrol import (
     DEFAULT_CALIBRATION_ALERT_PATH,
     BookCalibrationInput,
@@ -358,8 +365,178 @@ def fetch(symbols: list[str], lookback_days: int = 400) -> list[Symbol]:
     return parsed
 
 
+# ---------------------------------------------------------------------------
+# Production path: BookSpec → LiveEngine.tick (same seam as papertrack)
+# ---------------------------------------------------------------------------
+
+
+def book_engine(
+    spec: BookSpec,
+    *,
+    cash: float | None = None,
+) -> tuple[LiveEngine, PaperBroker, BrokerRouter]:
+    """Wire LiveEngine like ``papertrack.track._replay`` — identical knobs."""
+    broker = PaperBroker(
+        initial_cash=spec.initial_cash if cash is None else cash,
+        slippage_bps=spec.slippage_bps,
+    )
+    router = BrokerRouter([broker])
+    risk = RiskManager(
+        max_position_pct=spec.max_position_pct,
+        max_gross_exposure=spec.max_gross_exposure,
+    )
+    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    return engine, broker, router
+
+
+def resolve_book_targets(
+    spec: BookSpec,
+    panel: Mapping[str, pd.DataFrame],
+    asof: pd.Timestamp,
+    field: str = "close",
+) -> dict[Symbol, float] | None:
+    """Evaluate ``spec.target_weights`` → Symbol-keyed dict (``None`` = warm-up)."""
+    raw = spec.target_weights(panel, asof, field)
+    if raw is None:
+        return None
+    return {Symbol.parse(f"{spec.market}.{code}"): float(w) for code, w in raw.items()}
+
+
+def _normalize_weights(
+    spec: BookSpec, target_weights: Mapping[str, float] | Mapping[Symbol, float]
+) -> dict[Symbol, float]:
+    out: dict[Symbol, float] = {}
+    for key, w in target_weights.items():
+        if isinstance(key, Symbol):
+            out[key] = float(w)
+            continue
+        s = str(key)
+        if s.startswith(f"{spec.market}."):
+            out[Symbol.parse(s)] = float(w)
+        else:
+            out[Symbol.parse(f"{spec.market}.{s}")] = float(w)
+    return out
+
+
+def _normalize_marks(
+    marks: Mapping[str, float] | Mapping[Symbol, float],
+) -> dict[Symbol, float]:
+    out: dict[Symbol, float] = {}
+    for key, px in marks.items():
+        if isinstance(key, Symbol):
+            out[key] = float(px)
+        else:
+            out[Symbol.parse(str(key))] = float(px)
+    return out
+
+
+def rebalance_book(
+    spec: BookSpec,
+    *,
+    marks: Mapping[str, float] | Mapping[Symbol, float],
+    target_weights: Mapping[str, float] | Mapping[Symbol, float],
+    now: datetime | None = None,
+    cash: float | None = None,
+    broker: PaperBroker | None = None,
+) -> tuple[TickResult, PaperBroker]:
+    """One production reconcile tick via ``LiveEngine.tick``.
+
+    Engine wiring matches papertrack so hermetic same-weights compares are exact.
+    """
+    if broker is None:
+        engine, broker, _router = book_engine(spec, cash=cash)
+    else:
+        router = BrokerRouter([broker])
+        risk = RiskManager(
+            max_position_pct=spec.max_position_pct,
+            max_gross_exposure=spec.max_gross_exposure,
+        )
+        engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    result = engine.tick(
+        _normalize_marks(marks),
+        _normalize_weights(spec, target_weights),
+        now=now,
+    )
+    return result, broker
+
+
+def load_marks_from_store(spec: BookSpec, store: Any, field: str = "close") -> dict[Symbol, float]:
+    """Last bar ``field`` per universe member (skip empty / non-positive)."""
+    marks: dict[Symbol, float] = {}
+    for code in spec.universe:
+        sym = Symbol.parse(f"{spec.market}.{code}")
+        bars = store.read_bars(sym, "1d")
+        if bars.empty or field not in bars.columns:
+            continue
+        px = float(bars[field].iloc[-1])
+        if px > 0:
+            marks[sym] = px
+    return marks
+
+
+def load_close_panel(spec: BookSpec, store: Any) -> dict[str, pd.DataFrame]:
+    """Build a minimal ``{mark_field: date x code}`` panel from stored bars for weight callbacks."""
+    frames: dict[str, pd.DataFrame] = {}
+    for code in spec.universe:
+        df = store.read_bars(Symbol.parse(f"{spec.market}.{code}"), "1d")
+        if df.empty:
+            continue
+        frames[code] = df.set_index("ts").sort_index()
+    panels: dict[str, pd.DataFrame] = {}
+    for mark in spec.mark_fields:
+        if not frames:
+            panels[mark] = pd.DataFrame()
+            continue
+        panels[mark] = pd.DataFrame(
+            {code: df[mark] for code, df in frames.items() if mark in df.columns}
+        ).sort_index()
+    return panels
+
+
+@task
+def place_book_orders(
+    spec: Any,
+    marks: dict[str, float],
+    target_weights: dict[str, float],
+    broker: Any,
+    now: Any = None,
+) -> TickResult:
+    """Prefect task wrapper around :func:`rebalance_book` (mutates ``broker``).
+
+    ``spec``/``broker``/``now`` are ``Any`` so Prefect JSON schema skips BookSpec's
+    ``WeightFn`` callable (same reason as ``daily_flow``'s ``book`` param).
+    """
+    if not isinstance(spec, BookSpec):
+        raise TypeError(f"spec must be BookSpec, got {type(spec).__name__}")
+    if not isinstance(broker, PaperBroker):
+        raise TypeError(f"broker must be PaperBroker, got {type(broker).__name__}")
+    result, _ = rebalance_book(
+        spec,
+        marks=marks,
+        target_weights=target_weights,
+        now=now,
+        broker=broker,
+    )
+    for order in result.submitted:
+        logger.info(
+            "Book tick {} → {} qty={}",
+            order.symbol,
+            order.side.value,
+            order.qty,
+        )
+    for order, reason in result.blocked:
+        logger.warning("Risk block {}: {}", order.symbol, reason)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# NON-PROD: SMA crossover demo (explicit sma_demo=True only)
+# ---------------------------------------------------------------------------
+
+
 @task
 def generate_signals(symbols: list[Symbol], fast: int = 20, slow: int = 50) -> dict[str, int]:
+    """NON-PROD SMA demo: last-bar long entry/exit → {-1,0,1} actions."""
     store = DuckDBStore()
     strat = SmaCrossover(fast=fast, slow=slow)
     out: dict[str, int] = {}
@@ -444,11 +621,12 @@ def place_paper_orders(
     equity_curve: pd.Series | None = None,
     now: datetime | None = None,
 ) -> None:
-    """Reconcile signal targets via LiveEngine + ProtectionManager (production path).
+    """NON-PROD SMA demo: reconcile signal targets via LiveEngine + ProtectionManager.
 
     Each call is one schedule tick: ``manager.update`` → locked → ``tick(..., locked=)``.
     ``manager=None`` skips locks (tests / opt-out); daily flow injects
-    :func:`flow_protection_manager` by default.
+    :func:`flow_protection_manager` by default. Not a promoted-book path — see
+    ``book=BookSpec(...)`` on :func:`daily_flow` for the production weight-reconcile seam.
 
     Honest limit: without a persisted ``equity_curve`` (Trade DB, qs-1yp.3) the
     fallback is a single-point series from current account equity, so
@@ -569,11 +747,112 @@ def run_risk_calibration(
     return evaluate_risk_calibration(inputs, sink=file_calibration_sink(alert_path))
 
 
+def _run_book_path(
+    book: BookSpec,
+    *,
+    cash: float,
+    marks: Mapping[str, float] | None,
+    target_weights: Mapping[str, float] | None,
+    panel: Mapping[str, pd.DataFrame] | None,
+    asof: pd.Timestamp | None,
+    mark_field: str,
+    now: datetime | None,
+    fetch_lookback_days: int,
+) -> RoutineResult:
+    """Resolve marks/weights and tick LiveEngine; return a book-rebalance routine."""
+    store: Any | None = None
+    try:
+        need_store = marks is None or (target_weights is None and panel is None)
+        if need_store:
+            syms = [f"{book.market}.{c}" for c in book.universe]
+            fetch(syms, lookback_days=fetch_lookback_days)
+            store = DuckDBStore()
+
+        if marks is None:
+            assert store is not None
+            mark_syms = load_marks_from_store(book, store, field=mark_field)
+            marks_str = {str(s): px for s, px in mark_syms.items()}
+        else:
+            marks_str = dict(marks)
+
+        if target_weights is not None:
+            weights_str = dict(target_weights)
+        else:
+            if panel is None:
+                assert store is not None
+                panel = load_close_panel(book, store)
+            field = mark_field if mark_field in panel else book.mark_fields[0]
+            frame = panel[field]
+            if frame.empty:
+                return RoutineResult(
+                    name="book-rebalance",
+                    ok=False,
+                    n_output=0,
+                    detail="empty panel — cannot resolve BookSpec weights",
+                )
+            ts = asof if asof is not None else pd.Timestamp(frame.index[-1])
+            resolved = resolve_book_targets(book, panel, ts, field=field)
+            if resolved is None:
+                return RoutineResult(
+                    name="book-rebalance",
+                    ok=True,
+                    n_output=0,
+                    detail="BookSpec warm-up (target_weights returned None)",
+                    data={"weights": {}},
+                )
+            weights_str = {s.code: w for s, w in resolved.items()}
+
+        broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
+        tick = place_book_orders.fn(
+            book,
+            marks_str,
+            weights_str,
+            broker,
+            now=now,
+        )
+        pos = {str(p.symbol): p.qty for p in broker.positions()}
+        acct = broker.account()
+        logger.info(
+            "Book {} equity={} cash={} positions={}",
+            book.name,
+            acct.equity,
+            acct.cash,
+            len(acct.positions),
+        )
+        return RoutineResult(
+            name="book-rebalance",
+            ok=True,
+            n_output=len(tick.submitted),
+            detail=(
+                f"{book.name}: submitted={len(tick.submitted)} "
+                f"blocked={len(tick.blocked)} skipped={len(tick.skipped)}"
+            ),
+            data={
+                "book": book.name,
+                "positions": pos,
+                "equity": acct.equity,
+                "submitted": len(tick.submitted),
+                "blocked": len(tick.blocked),
+            },
+        )
+    finally:
+        if store is not None:
+            store.close()
+
+
 @flow(name="daily-signal")
 def daily_flow(
-    symbols: list[str],
+    symbols: list[str] | None = None,
     cash: float = 100_000.0,
     *,
+    book: Any = None,
+    marks: dict[str, float] | None = None,
+    target_weights: dict[str, float] | None = None,
+    panel: Any = None,
+    asof: Any = None,
+    mark_field: str = "close",
+    now: Any = None,
+    sma_demo: bool = False,
     alert_path: str | Path = DEFAULT_ALERT_PATH,
     webhook_url: str | None = None,
     run_patrol: bool = True,
@@ -581,38 +860,89 @@ def daily_flow(
     decay_alert_path: str | Path = DEFAULT_DECAY_ALERT_PATH,
     calibration_inputs: list[BookCalibrationInput] | None = None,
     calibration_alert_path: str | Path = DEFAULT_CALIBRATION_ALERT_PATH,
+    fetch_lookback_days: int = 400,
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
-    When patrol is on, ``promoted-decay`` always runs (empty inputs → ZERO heartbeat in
-    ``routine_alerts``). Seeded ``decay_inputs`` evaluate each book via DecayMonitor:
-    every verdict lands in ``decay_alert_path`` (desk 24h health bar); ``warn``/``fail``
-    also fan out through notify (console + optional webhook). Does **not** write
-    reconcile→ledger (that is ``qs-av1``).
+    **Production**: pass ``book=BookSpec(...)`` (optionally inject ``marks`` /
+    ``target_weights`` / ``panel`` for hermetic runs). Rebalance goes through
+    ``LiveEngine.tick``. ``book``/``panel``/``asof``/``now`` are typed as ``Any``
+    so Prefect's parameter JSON schema does not choke on ``WeightFn`` callables.
+
+    **NON-PROD**: ``sma_demo=True`` (with ``symbols=[...]``) keeps the legacy SMA
+    crossover → paper orders path for smoke demos only — not for promoted books.
+    ``symbols`` alone, without ``book=`` and without explicit ``sma_demo=True``,
+    is a caller error (raises) rather than a silent demo fallback: a scheduled
+    deployment that forgot ``book=`` must fail loud, not quietly place SMA orders.
+
+    When ``decay_inputs`` is supplied (promoted books + their paper/live streams), the
+    ``promoted-decay`` patrol runs alongside ``data-health``: each book's DecayReport is
+    appended to ``decay_alert_path`` and a summary joins the routine alert stream.
 
     When ``calibration_inputs`` is supplied (book panels for F1 predicted↔realized),
     the ``risk-calibration`` patrol emits :class:`~quant.risk.calibration_patrol.CalibrationReport`
     lines to ``calibration_alert_path`` and a summary joins the routine stream.
     """
-    parsed = fetch(symbols)
-    signals = generate_signals(parsed)
-    logger.info("Signals: {}", signals)
-    broker = PaperBroker(initial_cash=cash)
-    place_paper_orders(signals, broker, manager=flow_protection_manager())
-    acct = broker.account()
-    logger.info("Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions))
+    results: list[RoutineResult] = []
+    book_spec: BookSpec | None = book
+    panel_map: Mapping[str, pd.DataFrame] | None = panel
+    asof_ts: pd.Timestamp | None = asof
+    now_dt: datetime | None = now
 
-    signal_routine = RoutineResult(
-        name="signals",
-        ok=bool(signals),
-        n_output=len(signals),
-        detail=f"{len(signals)} symbols with actions" if signals else "zero signals produced",
-        data={"actions": signals},
-    )
-    results: list[RoutineResult] = [signal_routine]
+    if book_spec is not None:
+        if not isinstance(book_spec, BookSpec):
+            raise TypeError(f"book must be BookSpec, got {type(book_spec).__name__}")
+        results.append(
+            _run_book_path(
+                book_spec,
+                cash=cash,
+                marks=marks,
+                target_weights=target_weights,
+                panel=panel_map,
+                asof=asof_ts,
+                mark_field=mark_field,
+                now=now_dt,
+                fetch_lookback_days=fetch_lookback_days,
+            )
+        )
+        patrol_symbols = symbols or [f"{book_spec.market}.{c}" for c in book_spec.universe]
+    elif sma_demo:
+        if not symbols:
+            raise ValueError("sma_demo=True requires symbols=[...]")
+        logger.warning(
+            "NON-PROD: daily_flow sma_demo path (SmaCrossover) — not for promoted books; "
+            "use book=BookSpec(...) → LiveEngine.tick"
+        )
+        parsed = fetch(symbols)
+        signals = generate_signals(parsed)
+        logger.info("Signals: {}", signals)
+        broker = PaperBroker(initial_cash=cash)
+        place_paper_orders(signals, broker, manager=flow_protection_manager())
+        acct = broker.account()
+        logger.info(
+            "Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions)
+        )
+        results.append(
+            RoutineResult(
+                name="signals",
+                ok=bool(signals),
+                n_output=len(signals),
+                detail=(
+                    f"{len(signals)} symbols with actions" if signals else "zero signals produced"
+                ),
+                data={"actions": signals, "non_prod": True, "path": "sma_demo"},
+            )
+        )
+        patrol_symbols = symbols
+    else:
+        raise ValueError(
+            "daily_flow requires book=BookSpec(...) (production) or "
+            "sma_demo=True with symbols=[...] (NON-PROD demo)"
+        )
+
     if run_patrol:
-        results.append(run_data_health(symbols))
-        results.append(run_cross_source_reconcile(symbols))
+        results.append(run_data_health(patrol_symbols))
+        results.append(run_cross_source_reconcile(patrol_symbols))
         # Always run DecayMonitor channel so Prefect/cron daily makes breaches visible.
         results.append(
             run_promoted_decay(
@@ -630,4 +960,8 @@ def daily_flow(
 
 
 if __name__ == "__main__":
-    daily_flow(["us.stock.AAPL", "us.stock.MSFT", "crypto.spot.BTC/USDT"])
+    # NON-PROD smoke only — production callers pass book=BookSpec(...).
+    daily_flow(
+        ["us.stock.AAPL", "us.stock.MSFT", "crypto.spot.BTC/USDT"],
+        sma_demo=True,
+    )
