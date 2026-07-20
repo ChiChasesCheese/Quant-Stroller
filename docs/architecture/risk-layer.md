@@ -63,6 +63,8 @@ flowchart TD
 - ✅ **GLS 两遍拟合(已落地)**:`FactorModel.fit(method="gls")` 先 OLS 估特异方差、再按 1/特异方差 WLS 重拟合,异方差下把 `cov(f_hat)` 的 O(1/N) EIV 上偏显著压下(同方差下退化为 OLS)。是"加深"而非改接口(默认仍 OLS)。
 - ✅ **约束优化器的联合约束(已落地,依赖轻)**:`optimize_portfolio(iters=N)` 用 POCS 交替投影让单票上限 ∩ 中性同时成立(`iters=0` 仍是原来的"中性精确 + 最后 clip")。真正的 cvxpy 联合不等式 QP(挂 `[opt]` 开关)留作可选未来项——刻意不引重依赖,符合本仓库"依赖轻"纪律。
 - 端到端示例:`research/citadel_pipeline_demo.py`(committed 数据把 F1–F5 串起来跑)。
+- ✅ **危机成本压力档(已落地,票 `qs-g7i`)**:`risk.crisis_cost` —— 点差乘数 1×/3×/10× ×
+  `macro_risk_off_score`,对 promoted book 出一页压力报表;**不是杀闸**(与 capacity 同精神)。
 
 ## 定位与测试(2026-07-03 澄清)
 

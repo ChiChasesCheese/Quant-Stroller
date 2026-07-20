@@ -67,6 +67,7 @@
 | `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
 | `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的"瞄准目标前方 + 部分成交"——交易速率由 成本/风险/贴现 闭式解出(非手调 EMA),aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本,常数对齐论文算例 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
+| `risk.crisis_cost` | **危机成本压力档**(报表非闸门):点差乘数平静 1×/警戒 3×/危机 10× × 因果 `macro_risk_off_score`,重估 promoted book 换手拖累 | `crisis_cost_stress_report` / `crisis_spread_multiplier` / `CRISIS_SPREAD_MULTIPLIERS` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
 | `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |

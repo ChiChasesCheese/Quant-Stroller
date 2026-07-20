@@ -14,6 +14,22 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · 危机成本压力档(cost × macro_risk_state)
+
+**新增**
+
+- `quant.risk.crisis_cost`(票 `qs-g7i`):对 promoted book 用因果
+  `macro_risk_off_score` 驱动点差乘数 **平静 1× / 警戒 3× / 危机 10×**(事前定死不调参),
+  只放大 `spread_bps`,fee/impact 不动;出口 `crisis_cost_stress_report` 一页对照
+  base / state_linked / static_alert / static_crisis(`sharpe` / `total_return` /
+  `max_drawdown` / `mean_spread_mult` + `tier_days` + 信息性 `survives_crisis`)。
+- **报表非闸门**:`CrisisCostStressReport.is_kill_gate=False` 恒成立,不接入 `promote`
+  ——与 capacity(F4)"只报上界"同精神(scout execution-layer gap 3)。
+- 测试 `tests/risk/test_crisis_cost.py`;能力表见
+  [capabilities](reference/capabilities.md)。
+
+(PR pending)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

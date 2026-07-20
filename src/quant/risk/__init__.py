@@ -7,6 +7,15 @@ against factors, and attribute realized PnL. See
 """
 
 from quant.risk.attribution import PnlAttribution, attribute_pnl
+from quant.risk.crisis_cost import (
+    CRISIS_SPREAD_MULTIPLIERS,
+    CrisisCostStressReport,
+    apply_crisis_costs,
+    crisis_cost_stress_report,
+    crisis_spread_multiplier,
+    crisis_spread_tier,
+    stressed_one_way_bps,
+)
 from quant.risk.exposures import sector_dummies, style_exposures
 from quant.risk.factor_model import FactorModel
 from quant.risk.market import market_exposures, risk_config
@@ -17,12 +26,18 @@ from quant.risk.spanning import SpanningResult, spanning_regression
 from quant.risk.transient import TransientFactor, propose_transient_factor, residual_returns
 
 __all__ = [
+    "CRISIS_SPREAD_MULTIPLIERS",
+    "CrisisCostStressReport",
     "FactorModel",
     "PnlAttribution",
     "SpanningResult",
     "TransientFactor",
+    "apply_crisis_costs",
     "attribute_pnl",
     "constrained_mean_variance",
+    "crisis_cost_stress_report",
+    "crisis_spread_multiplier",
+    "crisis_spread_tier",
     "factor_neutralize",
     "market_exposures",
     "mean_cvar_portfolio",
@@ -33,5 +48,6 @@ __all__ = [
     "risk_config",
     "sector_dummies",
     "spanning_regression",
+    "stressed_one_way_bps",
     "style_exposures",
 ]
