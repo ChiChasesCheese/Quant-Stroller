@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
@@ -41,14 +43,58 @@ class CCXTBroker(BaseBroker):
             self._ex.set_sandbox_mode(True)
         self.exchange = exchange
 
+    def market_info(self, code: str) -> dict[str, Any]:
+        """Return the ccxt unified market dict (precision + limits) for ``code``.
+
+        Loads markets once when empty. Tests inject a pre-populated ``markets``
+        map on the mock exchange so this stays hermetic (no network).
+        """
+        markets = getattr(self._ex, "markets", None) or {}
+        if not markets:
+            self._ex.load_markets()
+        return self._ex.market(code)  # type: ignore[no-any-return]
+
     def submit(self, order: Order) -> Order:
+        code = order.symbol.code
         side = "buy" if order.side == OrderSide.BUY else "sell"
         otype = "market" if order.type == OrderType.MARKET else "limit"
-        price = order.limit_price if order.type == OrderType.LIMIT else None
+
+        # Round to venue precision *before* create_order so sandbox/live do not
+        # 400 on amount/price tick size (freqtrade Exchange B4 / Wave2.4).
+        qty = float(self._ex.amount_to_precision(code, order.qty))
+        price: float | None = None
+        if order.type == OrderType.LIMIT:
+            if order.limit_price is None:
+                raise ValueError("limit_price required for LIMIT order")
+            price = float(self._ex.price_to_precision(code, order.limit_price))
+
+        info = self.market_info(code)
+        limits = info.get("limits") or {}
+        min_amount = (limits.get("amount") or {}).get("min")
+        if min_amount is not None and qty < float(min_amount):
+            raise ValueError(f"{code} qty {qty} below exchange min amount {min_amount}")
+
+        min_cost = (limits.get("cost") or {}).get("min")
+        if min_cost is not None:
+            ref = price
+            if ref is None:
+                tkr = self._ex.fetch_ticker(code)
+                last = tkr.get("last") if isinstance(tkr, dict) else None
+                if last is None:
+                    raise ValueError(f"{code}: cannot check min cost without a reference price")
+                ref = float(last)
+            notional = qty * ref
+            if notional < float(min_cost):
+                raise ValueError(f"{code} notional {notional} below exchange min cost {min_cost}")
+
+        order.qty = qty
+        if price is not None:
+            order.limit_price = price
+
         params: dict[str, object] = {}
         if order.post_only:
             params["postOnly"] = True  # ccxt unified; venue rejects if it would take
-        resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price, params)
+        resp = self._ex.create_order(code, otype, side, qty, price, params)
         order.id = str(resp.get("id"))
         # Sync venue response = ack; never leave the local book in SUBMITTED (in-flight).
         filled = float(resp.get("filled") or 0.0)

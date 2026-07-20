@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · CCXTBroker 精度/最小名义对齐(qs-1yp.17)
+
+**新增**
+
+- `CCXTBroker.market_info` + `submit` 路径:`amount_to_precision` /
+  `price_to_precision` 按交易所 market 元数据 round qty/限价;低于
+  `limits.amount.min` / `limits.cost.min` 本地 `ValueError` 拒单,不打 venue
+  ——沙盒不再因精度/最小名义 400(freqtrade §6 B4 / Wave2.4)。异于订单状态机
+  (`qs-8ps`)与 maker/taker post-only(`qs-k0v`)。
+- 测试:`tests/broker/test_broker_adapters.py` hermetic mock markets(无网络)。
+
+(#445 qs-1yp.17)
+
 ## 2026-07-20 · 研究 OS Web 漏斗投影(triage / jungle·queue / promote)
 
 **新增**
