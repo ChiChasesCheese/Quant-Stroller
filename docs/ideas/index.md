@@ -48,6 +48,8 @@
 | [CN 股东户数变化因子](cn-shareholder-count.md) | 买"股东户数减少(筹码集中)"的股,赌有人吸筹会涨 | REJECT(票 qs-h4s / ledger 落盘 qs-07y):OOS **0.04≈零**、2× 成本 −0.02、与市场相关 **0.98(纯 beta)**;ledger `podG_*_cn_shareholder` |
 | [美/全球商品 carry(data-gated)](us-commodity-carry.md) | 吃商品期货曲线 roll yield 作股债卫星 | ⛔ DATA_GATED(票 qs-9o3):CN 腿已有 cnfutcarry；US/全球缺多到期/front-back 面板，现货与单 FUT 不能诚实估 roll — 见 `research/us_commodity_carry_data_gate.json` |
 | [Expiry-day 日内结构](expiry-day-intraday.md) | 期权到期日 ETF 5m 尾盘结构 | REJECT(票 qs-16q):成本墙过(尾盘 \|ret\| 13.2bps > 2× half-spread)，long Sharpe **+0.185** / short **−0.449** 均不过闸；ledger `expiry_day_*` |
+| [逃顶(注意力/资金流顶部检测)](bull-top-detection.md) | 不看技术面基本面,用新股供给潮/搜索热度/利好推不动股价判牛市顶,到顶就给动量 book 降仓 | ❌ 四市场全 REJECT:美股发行 ΔMaxDD **+0.0%**、新闻弹性 +0.2%、加密资金费 +1.4%、A股上市潮 **−1.3%(更差)**;笨基线 MA200/波动率目标反而降 15.6%/18.1%。取证结论:该轴排序的是**尾部**不是均值(最热档前向126d 收益 5% 分位 −34.94%),线性减仓等于用中位数买只在尾部兑付的保险 |
+| [净增发(股本稀释)因子](net-share-issuance.md) | 买正在回购(股本变少)的、卖不停增发(股本变多)的,赚管理层择时与散户忽视股本变化的钱 | ❌ REJECT(S&P500 Sharpe **+0.15**,DSR 0.49):**方向对、量级不显著**;但大盘正是该异象最弱的场地(文献称集中于小盘),故此判**只清掉大盘不清掉该轴**,小盘复验票 qs-y7y |
 
 *(这张表会随着每个新思路自动变长。完整的策略家族谱见 [策略家族图谱](../reference/strategy-families.md)。)*
 

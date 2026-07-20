@@ -144,6 +144,8 @@ nav:
       - CN 股东户数变化因子: ideas/cn-shareholder-count.md
       - 美/全球商品 carry(data-gated): ideas/us-commodity-carry.md
       - Expiry-day 日内结构: ideas/expiry-day-intraday.md
+      - 逃顶(注意力/资金流顶部检测): ideas/bull-top-detection.md
+      - 净增发(股本稀释)因子: ideas/net-share-issuance.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md
