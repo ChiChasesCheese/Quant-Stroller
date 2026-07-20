@@ -54,3 +54,12 @@ Beads: `qs-m7l` (unblocks `qs-k0v` honest maker queue-risk e2e).
 
 local_ready=yes
 ci_triggered=no
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+**Seam deepened:** Order lifecycle aligned with qs-8ps — `SUBMITTED`=in-flight, `OPEN`=resting LIMIT.
+PaperBroker cancel accepts `OPEN|PARTIAL`. No new FillModel ABC; BaseBroker remains the venue seam.
+**Depth:** resting fill locality stays in PaperBroker; status vocabulary no longer leaks across tickets.
+
+**Verification re-run:** `uv run pytest tests/broker/test_broker_paper.py tests/backtest/test_nautilus_fill_model.py -q` + ruff/mypy on touched paths

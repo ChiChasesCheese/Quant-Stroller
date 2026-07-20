@@ -64,11 +64,12 @@ class PaperBroker(BaseBroker):
         if mark is None:
             order.status = OrderStatus.REJECTED
             return order
-        # Immediate fill only when already marketable; otherwise rest (no silent fill).
+        # Immediate fill only when already marketable; otherwise rest as OPEN
+        # (venue-acked working). SUBMITTED is reserved for in-flight ack barrier (qs-8ps).
         if self._limit_is_marketable(order, mark):
             return self._fill_at(order, float(order.limit_price))
         order.id = uuid4().hex
-        order.status = OrderStatus.SUBMITTED
+        order.status = OrderStatus.OPEN
         order.filled_qty = 0.0
         order.avg_fill_price = None
         order.created_at = datetime.now(tz=UTC)
@@ -79,7 +80,7 @@ class PaperBroker(BaseBroker):
     def _process_resting(self, symbol: Symbol, mark: float) -> None:
         key = str(symbol)
         for oid, order in list(self._orders.items()):
-            if str(order.symbol) != key or order.status != OrderStatus.SUBMITTED:
+            if str(order.symbol) != key or order.status != OrderStatus.OPEN:
                 continue
             if self._limit_is_marketable(order, mark):
                 self._fill_at(order, float(order.limit_price or mark))
@@ -154,7 +155,8 @@ class PaperBroker(BaseBroker):
     def cancel(self, order_id: str) -> None:
         if (o := self._orders.get(order_id)) is not None and o.status in (
             OrderStatus.PENDING,
-            OrderStatus.SUBMITTED,
+            OrderStatus.OPEN,
+            OrderStatus.PARTIAL,
         ):
             o.status = OrderStatus.CANCELED
             self._resting_age.pop(order_id, None)

@@ -52,7 +52,8 @@ class OrderType(StrEnum):
 
 class OrderStatus(StrEnum):
     PENDING = "pending"
-    SUBMITTED = "submitted"
+    SUBMITTED = "submitted"  # in-flight: sent, venue ack not yet applied (qs-8ps)
+    OPEN = "open"  # venue-acked resting / working (paper LIMIT rests here)
     PARTIAL = "partial"
     FILLED = "filled"
     CANCELED = "canceled"

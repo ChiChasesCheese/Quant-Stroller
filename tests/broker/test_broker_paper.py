@@ -60,7 +60,7 @@ def test_paper_limit_rests_without_silent_fill() -> None:
         limit_price=95.0,  # passive — mark is above
     )
     out = b.submit(o)
-    assert out.status == OrderStatus.SUBMITTED
+    assert out.status == OrderStatus.OPEN
     assert out.id is not None
     assert out.filled_qty == 0.0
     assert b.positions() == []
@@ -81,7 +81,7 @@ def test_paper_limit_buy_fills_when_mark_touches() -> None:
             limit_price=95.0,
         )
     )
-    assert o.status == OrderStatus.SUBMITTED
+    assert o.status == OrderStatus.OPEN
     b.set_mark(s, 95.0)  # touch
     filled = b._orders[o.id]
     assert filled.status == OrderStatus.FILLED
@@ -106,9 +106,9 @@ def test_paper_limit_sell_fills_when_mark_reaches() -> None:
             limit_price=110.0,
         )
     )
-    assert sell.status == OrderStatus.SUBMITTED
+    assert sell.status == OrderStatus.OPEN
     b.set_mark(s, 105.0)  # not yet
-    assert b._orders[sell.id].status == OrderStatus.SUBMITTED
+    assert b._orders[sell.id].status == OrderStatus.OPEN
     b.set_mark(s, 110.0)
     assert b._orders[sell.id].status == OrderStatus.FILLED
     assert b.positions() == []
@@ -129,7 +129,7 @@ def test_paper_limit_expires_unfilled() -> None:
         )
     )
     b.set_mark(s, 99.0)  # age 1
-    assert b._orders[o.id].status == OrderStatus.SUBMITTED
+    assert b._orders[o.id].status == OrderStatus.OPEN
     b.set_mark(s, 98.0)  # age 2 → expire
     assert b._orders[o.id].status == OrderStatus.CANCELED
     assert b.positions() == []
