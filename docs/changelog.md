@@ -26,7 +26,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - 测试:`tests/alpha/test_fundamental_provider_us.py`、
   `tests/alpha/test_short_macro_providers.py`(autoload + axis 下传)。
 
-(#TBD)
+(#396)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
