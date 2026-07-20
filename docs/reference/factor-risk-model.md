@@ -164,7 +164,8 @@ w = optimize_portfolio(
 
 - `FactorModel.covariance(names=None, date=None)`:整条资产协方差 `Σ = B F B' + D`(和 `risk` 一致:`risk(w) == √(w'Σw)`)—— 优化器就吃它。
 - `optimize_portfolio(alpha, model, *, date=None, factor_neutral=True, dollar_neutral=True, gross=1.0, max_position=None)`:缺失 alpha / 无风险模型覆盖的名字权重记 0;空 alpha → 平 book。
-- **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影。`iters=0`(默认)只在中性投影后 clip 一次,**开了单票上限时中性化会被这次 clip 破坏**;传 `iters>0`(如 200)则跑 POCS 交替投影(投到中性子空间 → clip 到 box,反复),让**单票上限 ∩ 中性同时成立**(有 TDD)。真正的联合不等式 QP(`cvxpy` 挂 `[opt]` 开关)是可选的未来精确版。
+- **依赖轻**(只 numpy/pandas)。中性化是精确等式约束;gross/单票上限作为最后一步投影。`iters=0`(默认)只在中性投影后 clip 一次,**开了单票上限时中性化会被这次 clip 破坏**;传 `iters>0`(如 200)则跑 POCS 交替投影(投到中性子空间 → clip 到 box,反复),让**单票上限 ∩ 中性同时成立**(有 TDD)。
+- **联合不等式 QP**(可选 `[opt]`/cvxpy):`constrained_mean_variance` 在同一 QP 里联合施加换手预算 `Σ|w−w_prev| ≤ τ`、美元/因子中性、gross/单名 box,以及因子暴露预算盒 `factor_budget`(`|Bᵀw| ≤ c`,标量或 per-factor mapping;`budget=0` ≡ `factor_neutral`)。投影版 construct 钩子见 `quant.portfolio.factor_budget_cap`。
 
 ## PnL 归因(factor vs specific)
 
