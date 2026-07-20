@@ -19,7 +19,7 @@
 | 执行 | Nautilus e2e、LiveEngine 单 tick、TCA 票已开 | SOR / NBBO 最佳执行 | 心跳环 + Trade DB、TCA 回填(已有票) |
 | AI 进化 | scout→triage→bd、jungle、cross-modal、RD-Agent 评估票 | 用 LangGraph 重写核心 | **无人工 CLI 的 propose→gate→mutate 环** + 可审计 agent 状态机 |
 
-**差异化不变**：继续加深「你没法骗自己」的闸门与 PIT；执行/ML 只在 propshop 需要时补，不追 LEAN/Hummingbot 厚度。对照见 [`vs-mainstream.md`](vs-mainstream.md)、[`citadel-framework-todo.md`](citadel-framework-todo.md)。
+**差异化不变**：继续加深「你没法骗自己」的闸门与 PIT；执行/ML 只在 propshop 需要时补，不追 LEAN/Hummingbot 厚度。对照见 [`vs-mainstream.md`](vs-mainstream.md)（原 `citadel-framework-todo.md` 勾选页已退役，开放项迁 beads：`qs-tnc`/`qs-l5z`/`qs-2al`/`qs-2xm`/`qs-s9g`/`qs-lcp`）。
 
 ## 2. 对标来源（证据级）
 
@@ -187,7 +187,7 @@ Related（`bd dep relate`，不阻塞 ready）：`qs-av1` `qs-lop` `qs-2al` `qs-
 
 ## 7. 验收（整 epic）
 
-1. 本文件进 docs nav；`citadel-framework-todo.md` 顶注链到本计划。  
+1. 本文件进 docs nav（`citadel-framework-todo.md` 已随 docs-audit 退役，开放项在 beads）。  
 2. Epic + children 在 bd；`bd dolt push` + `tickets.jsonl` 镜像刷新。  
 3. Python 建票路径注入 `--actor`；triage 带 `origin:scout`；测试绿。  
 4. 卫生：开放孤儿补 label；`qs-9i7` 子票标题半角化；`qs-r8d`/`qs-vfx` defer 出 ready。  
