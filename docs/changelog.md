@@ -26,6 +26,8 @@ advisory),本页只记**能力与基础设施**的演进。
   nav);agent **禁止手抄/手改表体**,只写 `research/ledger/*.parquet`。研究总账 /
   for-agents 已改指针。
 
+(#395)
+
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
