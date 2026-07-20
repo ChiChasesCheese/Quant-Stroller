@@ -2,7 +2,7 @@
 
 > **这一页是所有研究方向 + 结论的集中痕迹,专门用来 tracing** —— "这个方向我们试过吗?结论是什么?数字多少?在哪看?" 一页答完,不用翻 60 个 PR。
 >
-> 配套(各司其职):`quant scoreboard`(从 ledger 自动生成的量化记录)· [研究生死地图(图)](ideas/index.md) · `bd ready`(开放票)· [策略思路库](ideas/index.md)(每条一篇零基础讲解)· [alpha 生死周期](deep/where-alpha-comes-from.md)。
+> 配套(各司其职):[研究记分板(自动)](live/scoreboard.md)(构建时从 ledger 投影,与 `quant scoreboard` 同口径)· [研究生死地图(图)](ideas/index.md) · `bd ready`(开放票)· [策略思路库](ideas/index.md)(每条一篇零基础讲解)· [alpha 生死周期](deep/where-alpha-comes-from.md)。
 >
 > 纪律:**只记诚实结论**。好看的毛 Sharpe 不算数;一条方向的"验收"是同时过样本外不衰减、扣真实成本还正、容量够、且**窗口稳健**。
 
@@ -145,7 +145,7 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 | tsmom / turn-of-month(数十个) | US/FX | 同上,零散未 confirmed |
 | KAMA 效率比趋势 | US | 不如固定 MA200(0.46 vs 0.89),掺进去稀释书=更差的第 17 个 TSMOM |
 
-*(完整逐条见 `quant scoreboard` 和已关闭的 `[strategy]`/`[research]` DRAFT PR —— 分支即档案,见 [在飞的工作](work-in-flight.md)。)*
+*(完整逐条见 [研究记分板(自动)](live/scoreboard.md) / `quant scoreboard` 和已关闭的 `[strategy]`/`[research]` DRAFT PR —— 分支即档案,见 [在飞的工作](work-in-flight.md)。)*
 
 ## 部署线:PaperTrack + reconcile {#部署线-papertrack--reconcile}
 
@@ -175,6 +175,6 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 
 ## 怎么维护这份账
 
-- **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。
+- **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。**不要**在本页手抄全量记分板——数字表体由 [研究记分板(自动)](live/scoreboard.md) 从 `research/ledger/*.parquet` 构建时生成。
 - confirmed/lead/rejected 三态和 [研究生死地图(图)](ideas/index.md) 保持一致。
-- 量化明细走 `quant scoreboard`(ledger);待办和数据瓶颈走 `bd ready` / 票据看板快照。
+- 量化明细走 ledger → 自动记分板;`quant scoreboard` / web `/reports/scoreboard` 同口径。待办和数据瓶颈走 `bd ready` / 票据看板。
