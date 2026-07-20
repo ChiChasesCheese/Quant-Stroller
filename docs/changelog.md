@@ -26,7 +26,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - 更新 [模块依赖图](architecture/module-graph.md):去掉 `strategy → backtest`;保留
   `backtest → strategy`(`ExitPolicy`)。契约测试:`tests/core/test_research_contracts.py`。
 
-(qs-8sq)
+(#384)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
