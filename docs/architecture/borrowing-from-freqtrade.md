@@ -141,7 +141,7 @@ flowchart TB
 我们的成本模型(Corwin-Schultz + 平方根冲击)其实比 freqtrade 强,但**假设是隐式的**(散在 `shift(1)`、`dw`、`fee` 里)。借鉴 freqtrade 把假设列成一张清单的纪律:
 
 - **显式化 fill-on-next-candle**:把 `signal_fn(...).shift(1)` 这条"今天信号明天成交"写进文档和测试,说明它就是我们的 next-candle 假设。
-- **把 [advanced.md 候选 3](advanced.md) 的 `CostModel` Protocol 提拔为显式缝**,让"成本假设"成为一等公民:`CostModel.cost(weight_change, bars) -> Series`,flat / realistic 是两个适配器。freqtrade 把 fee/slippage 写在 assumptions 页,我们应把成本假设写在 `CostModel` 接口旁。
+- **把 [advanced.md 候选 3](advanced.md) 的 `CostModel` Protocol 提拔为显式缝**(✅ qs-1yp.19):`CostModel.cost(weight_change, bars) -> Series`,flat / realistic 是适配器。freqtrade 把 fee/slippage 写在 assumptions 页,我们把成本假设写在 `CostModel` 接口旁。
 - **可选**:对单标的择时(世界 A),若要 freqtrade 式的真实止损,必须走事件式引擎 `NautilusEngine`(`engine_for("e2e")`),因为止损是 intrabar 路径依赖,向量化权重表达不了;声明式出场(ROI/止损/移动止损)的纯模拟器是 `strategy.exits.simulate_exits`。**不要**在横截面路径里硬塞止损 —— 那会污染 chokepoint。
 
 ### 提案 ③(✅ 已落地):把交易质量指标喂进 ledger
@@ -150,7 +150,7 @@ freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。�
 
 **捎带的加厚**:`NautilusEngine.run()` 现在也从真实成交(fills)配对出同一 schema 的逐笔清单(`_trades_from_fills`),挂在返回的 `BacktestResult.trades` 上——freqtrade 那批指标不再只属于向量化研究引擎,e2e 执行真实性闸门上也能读到(而且比权重段近似更真实:真实成交价、真实手续费,不是"权重×收益"的会计近似)。同一个 `trade_stats()` 函数不用改代码就能吃两种引擎的输出。
 
-**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);②(显式成交假设清单)是文档纪律 + 复用 `CostModel` 提案(候选 3,故意未做,仍是唯一剩余草图);③ 已完成(ledger 列 + NautilusEngine 加厚)。
+**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);②(显式成交假设清单 + CostModel Protocol)已完成(qs-1yp.19);③ 已完成(ledger 列 + NautilusEngine 加厚)。
 
 ---
 

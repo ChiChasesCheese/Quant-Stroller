@@ -479,6 +479,7 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 - **docs(audit):** 给量化研究 / 思路库 / 日记·里程碑 / 参考 / Agent 轨收尾——导航编号、假声明降级(FX value 非 lead、OSAP 未接入)、相关页面+深入阅读、研究实况/报告生成器中文导读页脚、emoji 清洗、`work-in-flight` 刷新。
 
 (#376)
+<<<<<<< HEAD
 ## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance`(qs-rgq,PR #419,supersedes #378)
 
 **新增**
@@ -648,6 +649,19 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 - 单测 `tests/notify/test_experiment_notify.py`:映射 + 默认安静 + harness/promote 接线。
 
 (#431)
+
+## 2026-07-19 · CostModel Protocol 缝(提拔 isinstance 分叉)
+
+**新增**
+
+- `quant.backtest.costs.CostModel` Protocol + `FlatCost` / `PanelCost` / `RealisticCost` /
+  `ProfileCost` / `ExecutionStyleCost`:`cost(weight_change, bars) -> Series`;
+  `run_experiment(..., cost_model=)` 一等公民入口;默认 `fee_bps` 路径经 `as_cost_model`
+  提拔,字节级不变。`VectorEngine` 不再对 fee 做 `isinstance` 分叉——分叉进适配器。
+  HTB/borrow 轴预留(Protocol docstring / qs-1yp.12)。见
+  [高级架构 · 候选 3](architecture/advanced.md) · [扩展缝](architecture/seams.md)。
+
+(#415 qs-1yp.19 — supersedes #394)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 

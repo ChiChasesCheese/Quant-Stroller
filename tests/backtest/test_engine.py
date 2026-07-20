@@ -72,7 +72,7 @@ def test_vector_engine_dataframe_fee_branch_preserved() -> None:  # type: ignore
 class _ZeroEngine:
     """A trivial custom engine: flat returns, no positions — proves dispatch."""
 
-    def oos_returns(self, signal_fn, bundle, *, n_folds, embargo, fee):  # type: ignore[no-untyped-def]
+    def oos_returns(self, signal_fn, bundle, *, n_folds, embargo, fee=0.0, cost_model=None):  # type: ignore[no-untyped-def]
         idx = bundle["close"].index
         zeros = pd.DataFrame(0.0, index=idx, columns=bundle["close"].columns)
         return pd.Series(0.0, index=idx), zeros, zeros
