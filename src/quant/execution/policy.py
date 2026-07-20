@@ -9,9 +9,11 @@ This module is the declarative policy object (peer of :class:`ExitPolicy`):
 
 * ``plan_order`` turns a desired size into an :class:`OrderIntent` (MARKET vs
   LIMIT + ``post_only``).
-* ``to_cost_model`` maps the same intent onto
+* ``to_execution_model`` maps the same intent onto
   :class:`~quant.backtest.execution.ExecutionModel` so the research gate can
-  price the style via ``cost_bps()`` / ``savings_bps()``.
+  price the style via ``cost_bps()`` / ``savings_bps()``. Wrap with
+  :class:`~quant.backtest.costs.ExecutionStyleCost` for the portfolio-drag
+  :class:`~quant.backtest.costs.CostModel` seam (do not confuse the names).
 
 Honest **queue / non-fill** evaluation is intentionally out of scope here —
 NautilusEngine currently replays MARKET only and PaperBroker rejects LIMIT.
@@ -84,11 +86,14 @@ class ExecutionPolicy:
         """True when honest queue-risk e2e needs the limit non-fill path (qs-m7l)."""
         return self.style in ("maker", "post_only")
 
-    def to_cost_model(self, market_full: str) -> ExecutionModel:
-        """Map policy style onto the signed-bps research cost model.
+    def to_execution_model(self, market_full: str) -> ExecutionModel:
+        """Map policy style onto the signed-bps research ExecutionModel.
 
         ``post_only`` prices as passive ``maker`` (same fee side); taker stays
         taker. Fill-prob / chase knobs pass through unchanged.
+
+        This is **not** :class:`~quant.backtest.costs.CostModel` — wrap with
+        :class:`~quant.backtest.costs.ExecutionStyleCost` for portfolio drag.
         """
         cost_style = "taker" if self.style == "taker" else "maker"
         return ExecutionModel.from_market(
@@ -98,6 +103,10 @@ class ExecutionPolicy:
             chase_unfilled=self.chase_unfilled,
         )
 
+    def to_cost_model(self, market_full: str) -> ExecutionModel:
+        """Deprecated alias for :meth:`to_execution_model` (name collided with CostModel)."""
+        return self.to_execution_model(market_full)
+
     def savings_bps(self, market_full: str) -> float:
         """One-way bps saved vs default taker on ``market_full`` (may be 0).
 
@@ -106,7 +115,7 @@ class ExecutionPolicy:
         deterministic fee gap the ticket cites (~8 bps on ``crypto.perp``).
         """
         taker = ExecutionModel.from_market(market_full, style="taker").cost_bps()
-        return taker - self.to_cost_model(market_full).cost_bps()
+        return taker - self.to_execution_model(market_full).cost_bps()
 
     def plan_order(
         self,

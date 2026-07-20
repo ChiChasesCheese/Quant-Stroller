@@ -167,3 +167,17 @@ def test_locked_symbol_cannot_increase_existing_position() -> None:
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.20}, locked={str(AAPL)})  # would add -> blocked
     assert res.submitted == []
     assert str(AAPL) in res.locked
+
+
+def test_tick_optional_taker_policy_plans_market() -> None:
+    """ExecutionPolicy seam: taker style still submits MARKET (legacy-compatible)."""
+    from quant.execution.policy import ExecutionPolicy
+
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
+    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="taker"))
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert len(res.submitted) == 1
+    assert res.submitted[0].type == OrderType.MARKET
+    assert res.submitted[0].qty == 100.0

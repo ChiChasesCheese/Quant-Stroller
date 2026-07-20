@@ -84,13 +84,15 @@ def test_sell_limit_offset_improves_price() -> None:
     assert intent.limit_price == pytest.approx(9_990.0)
 
 
-def test_to_cost_model_maps_post_only_to_maker_style() -> None:
+def test_to_execution_model_maps_post_only_to_maker_style() -> None:
     pol = ExecutionPolicy(style="post_only", maker_fill_prob=0.7, chase_unfilled=True)
-    model = pol.to_cost_model("crypto.perp")
+    model = pol.to_execution_model("crypto.perp")
     assert isinstance(model, ExecutionModel)
     assert model.style == "maker"
     assert model.maker_fill_prob == 0.7
     assert model.chase_unfilled is True
+    # Deprecated alias kept for one in-tree release.
+    assert pol.to_cost_model("crypto.perp").style == "maker"
 
 
 def test_crypto_perp_post_only_saves_about_eight_bps() -> None:
