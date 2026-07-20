@@ -14,7 +14,7 @@
 | 研究诚实 | `run_experiment` + DSR/PBO/截断/ledger + 双闸 | 1M-core 农场 / 专有研究 OS | CPCV-PBO、honesty 默认晋级、闭环 decay |
 | 数据 | raw→bars→panel、PIT、仓库治理、跨源对账引擎 | kdb/ITCH 级 SoT | tick/LOB 可选缝、借券、日内 alpha 首例 |
 | 风险 / book | F1–F5、pod allocate、gate_book | 全公司实时风险总线 | 因子预算(已有票)、realized 校准巡逻、CIO 容量资本 |
-| 执行 | Nautilus e2e、LiveEngine 单 tick、TCA 票已开 | SOR / NBBO 最佳执行 | 心跳环 + Trade DB、TCA 回填(已有票) |
+| 执行 | Nautilus e2e、LiveEngine 单 tick + `LiveHeartbeat`/`TradeDB`(G1.5)、TCA 票已开 | SOR / NBBO 最佳执行 | TCA 回填(已有票) |
 | AI 进化 | scout→triage→bd、jungle、cross-modal、RD-Agent 评估票 | 用 LangGraph 重写核心 | **无人工 CLI 的 propose→gate→mutate 环** + 可审计 agent 状态机 |
 
 **差异化不变**：继续加深「你没法骗自己」的闸门与 PIT；执行/ML 只在 propshop 需要时补，不追 LEAN/Hummingbot 厚度。对照见 [`vs-mainstream.md`](../../architecture/vs-mainstream.md)、[`citadel-framework-todo.md`](../../architecture/citadel-framework-todo.md)。
@@ -81,7 +81,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G1.2 | TCA 三价回填 cost_profiles | P1 | `qs-lop` |
 | G1.3 | `honesty_report` **默认** `promote(require_honesty=True)` | P1 | **新** |
 | G1.4 | DecayMonitor 日巡 → 告警通道（notify） | P1 | **新**（AC 对齐 `qs-av1`） |
-| G1.5 | LiveEngine 外环心跳 + Trade DB（幂等重放） | P1 | **新** |
+| G1.5 | LiveEngine 外环心跳 + Trade DB（幂等重放） | P1 | **`qs-1yp.3`**（`LiveHeartbeat` + `TradeDB`） |
 
 ### G2 — AI-evolved research OS
 
