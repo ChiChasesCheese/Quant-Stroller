@@ -35,7 +35,7 @@ def test_ccxt_submit_translates_order_and_maps_response() -> None:
     order = _ccxt_broker(mock).submit(_order())
     mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None)
     assert order.id == "o1"
-    assert order.status == OrderStatus.SUBMITTED
+    assert order.status == OrderStatus.PARTIAL  # sync ack + partial fill
     assert order.filled_qty == 0.5
     assert order.avg_fill_price == 100.0
 
@@ -122,7 +122,7 @@ def test_alpaca_submit_builds_request_and_maps_response() -> None:
     assert req.symbol == "AAPL"
     assert float(req.qty) == 3.0
     assert order.id == "a1"
-    assert order.status == OrderStatus.SUBMITTED  # unknown vendor status falls back
+    assert order.status == OrderStatus.OPEN  # unknown vendor status → acked resting
 
 
 def test_alpaca_positions_reshape_equity_and_crypto() -> None:

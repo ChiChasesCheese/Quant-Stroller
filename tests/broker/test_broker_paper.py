@@ -1,3 +1,6 @@
+import pytest
+
+from quant.broker.order_state import InFlightBarrierError
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
@@ -36,14 +39,26 @@ def test_paper_reject_no_mark() -> None:
     assert o.status == OrderStatus.REJECTED
 
 
-def test_paper_reject_non_market_order() -> None:
+def test_paper_limit_without_price_is_rejected() -> None:
     b = PaperBroker(initial_cash=10_000)
     s = Symbol.parse("us.stock.AAPL")
     b.set_mark(s, 100.0)
+    # _order helper omits limit_price → reject (not a silent in-flight)
     o = b.submit(_order(s, OrderSide.BUY, 1, otype=OrderType.LIMIT))
     assert o.status == OrderStatus.REJECTED
     assert b.positions() == []
     assert b.account().cash == 10_000
+
+
+def _limit(symbol: Symbol, side: OrderSide, qty: float, limit_price: float) -> Order:
+    return Order(
+        client_id="t",
+        symbol=symbol,
+        side=side,
+        type=OrderType.LIMIT,
+        qty=qty,
+        limit_price=limit_price,
+    )
 
 
 def test_paper_reject_buy_when_insufficient_cash() -> None:
@@ -109,3 +124,70 @@ def test_risk_blocks_oversize() -> None:
     rm = RiskManager(max_position_pct=0.10)
     check = rm.check(_order(s, OrderSide.BUY, 20), b.account(), mark_price=100.0)
     assert not check.ok  # 20 * 100 = 2000 > 10% of 10_000
+
+
+def test_paper_limit_enters_in_flight_then_ack_opens() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    assert o.status == OrderStatus.SUBMITTED
+    assert b.positions() == []
+    assert b.account().cash == 10_000
+
+    acked = b.acknowledge(o.id)
+    assert acked.status == OrderStatus.OPEN
+
+
+def test_paper_cancel_in_flight_raises_barrier_not_venue() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.status == OrderStatus.SUBMITTED
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError, match="cancel"):
+        b.cancel(o.id)
+    assert b.get_order(o.id) is not None
+    assert b.get_order(o.id).status == OrderStatus.SUBMITTED  # type: ignore[union-attr]
+
+
+def test_paper_modify_in_flight_raises_barrier() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError, match="modify"):
+        b.modify(o.id, qty=2.0)
+
+
+def test_paper_cancel_and_modify_after_ack() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    modified = b.modify(o.id, qty=3.0, limit_price=98.0)
+    assert modified.status == OrderStatus.OPEN
+    assert modified.qty == 3.0
+    assert modified.limit_price == 98.0
+    b.cancel(o.id)
+    assert b.get_order(o.id).status == OrderStatus.CANCELED  # type: ignore[union-attr]
+
+
+def test_router_cancel_and_modify_dispatch() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    r = BrokerRouter([b])
+    o = r.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError):
+        r.cancel(o.id)
+    r.acknowledge(o.id)
+    r.modify(o.id, qty=2.0)
+    r.cancel(o.id)
+    assert b.get_order(o.id).status == OrderStatus.CANCELED  # type: ignore[union-attr]

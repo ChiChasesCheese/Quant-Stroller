@@ -40,10 +40,17 @@ class CCXTBroker(BaseBroker):
         price = order.limit_price if order.type == OrderType.LIMIT else None
         resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price)
         order.id = str(resp.get("id"))
-        order.status = OrderStatus.SUBMITTED
-        order.filled_qty = float(resp.get("filled") or 0.0)
+        # Sync venue response = ack; never leave the local book in SUBMITTED (in-flight).
+        filled = float(resp.get("filled") or 0.0)
+        order.filled_qty = filled
         avg = resp.get("average")
         order.avg_fill_price = float(avg) if avg else None
+        if filled >= order.qty and order.qty > 0:
+            order.status = OrderStatus.FILLED
+        elif filled > 0:
+            order.status = OrderStatus.PARTIAL
+        else:
+            order.status = OrderStatus.OPEN
         return order
 
     def cancel(self, order_id: str) -> None:

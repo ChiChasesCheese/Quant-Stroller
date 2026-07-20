@@ -62,10 +62,13 @@ class AlpacaBroker(BaseBroker):
         # default raw_data=False, so it is an Order model.
         resp = cast(AlpacaOrder, self._client.submit_order(req))
         order.id = str(resp.id)
+        raw_status = str(resp.status).split(".")[-1].lower()
+        # Sync venue response = ack. Unknown vendor strings fall back to OPEN
+        # (acked resting), never SUBMITTED (in-flight barrier).
         order.status = (
-            OrderStatus(str(resp.status).split(".")[-1].lower())
-            if str(resp.status) in OrderStatus.__members__.values()
-            else OrderStatus.SUBMITTED
+            OrderStatus(raw_status)
+            if raw_status in OrderStatus.__members__.values()
+            else OrderStatus.OPEN
         )
         order.filled_qty = float(resp.filled_qty or 0.0)
         order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None

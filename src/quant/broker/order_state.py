@@ -1,0 +1,71 @@
+"""Explicit order lifecycle + in-flight confirmation barrier.
+
+In-flight = ``OrderStatus.SUBMITTED`` (message sent, venue ack not yet applied).
+Cancel/modify while in-flight raise :class:`InFlightBarrierError` — never defer
+to a venue error. Venue-acked resting orders use ``OrderStatus.OPEN``.
+"""
+
+from __future__ import annotations
+
+from quant.core.types import OrderStatus
+
+IN_FLIGHT: frozenset[OrderStatus] = frozenset({OrderStatus.SUBMITTED})
+
+MUTABLE: frozenset[OrderStatus] = frozenset(
+    {OrderStatus.PENDING, OrderStatus.OPEN, OrderStatus.PARTIAL}
+)
+
+TERMINAL: frozenset[OrderStatus] = frozenset(
+    {OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.REJECTED}
+)
+
+_ALLOWED: dict[OrderStatus, frozenset[OrderStatus]] = {
+    OrderStatus.PENDING: frozenset(
+        {OrderStatus.SUBMITTED, OrderStatus.REJECTED, OrderStatus.CANCELED, OrderStatus.FILLED}
+    ),
+    OrderStatus.SUBMITTED: frozenset(
+        {
+            OrderStatus.OPEN,
+            OrderStatus.PARTIAL,
+            OrderStatus.FILLED,
+            OrderStatus.REJECTED,
+        }
+    ),
+    OrderStatus.OPEN: frozenset({OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED}),
+    OrderStatus.PARTIAL: frozenset({OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED}),
+    OrderStatus.FILLED: frozenset(),
+    OrderStatus.CANCELED: frozenset(),
+    OrderStatus.REJECTED: frozenset(),
+}
+
+
+class InFlightBarrierError(RuntimeError):
+    """Cancel/modify rejected because the order is still awaiting venue ack."""
+
+
+class IllegalOrderTransitionError(ValueError):
+    """Requested status change is not allowed by the order state machine."""
+
+
+def is_in_flight(status: OrderStatus) -> bool:
+    return status in IN_FLIGHT
+
+
+def ensure_mutable(status: OrderStatus, *, action: str) -> None:
+    """Raise :class:`InFlightBarrierError` if *status* is still awaiting ack."""
+    if is_in_flight(status):
+        raise InFlightBarrierError(
+            f"cannot {action} in-flight order (status={status.value}); wait for venue ack"
+        )
+    if status in TERMINAL:
+        raise IllegalOrderTransitionError(f"cannot {action} terminal order (status={status.value})")
+    if status not in MUTABLE:
+        raise IllegalOrderTransitionError(f"cannot {action} order in status={status.value}")
+
+
+def transition(current: OrderStatus, new: OrderStatus) -> OrderStatus:
+    """Validate and return *new* if ``current → new`` is a legal transition."""
+    allowed = _ALLOWED.get(current, frozenset())
+    if new not in allowed:
+        raise IllegalOrderTransitionError(f"illegal transition {current.value} → {new.value}")
+    return new
