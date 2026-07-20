@@ -26,3 +26,10 @@ Beads: qs-9hj — leave open until PR merges; local_ready.
 
 
 Made with [Cursor](https://cursor.com)
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+Inventory-reviewed. Cross-cutting deepenings landed in Strong clusters (C1 core sinks, B1 OpenBB registry, Cost lifecycle, overlay_eval). This ticket: no additional code deepen this round unless listed in HTML report.
+
+**Deepened this round?** inventory-only.
