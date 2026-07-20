@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · CROSSMODAL_SEEDS → proposer few-shot 先验(qs-qg3)
+
+**变更**
+
+- `seeds_crossmodal.FIELD_REQUIREMENTS` + `CrossModalSeed.requirements`:panel 键
+  (`net_income`) 映射到 `resolve_bundle` 轴(`fundamental`),种子可驱动 bundle 解析。
+- `mine()` 把适用种子公式注入 `RefineRequest.zoo_examples`(种子优先于 zoo.top),
+  跨模态搜索从 iteration 0 起就有文献先验;OHLCV-only 不变。
+- 测试:`tests/test_jungle_crossmodal_seeds_wiring.py` + proposer 侧 requirements 契约。
+
+(#TBD)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

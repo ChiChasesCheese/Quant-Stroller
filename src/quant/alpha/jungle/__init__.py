@@ -65,10 +65,16 @@ from quant.alpha.jungle.proposer import (
     RefineRequest,
 )
 from quant.alpha.jungle.score import AlphaScore, rank_for_diversity, score_alpha
+from quant.alpha.jungle.seeds_crossmodal import (
+    CROSSMODAL_SEEDS,
+    CrossModalSeed,
+    seed_formulas_for_panels,
+)
 from quant.alpha.jungle.zoo import AlphaEntry, AlphaZoo
 
 __all__ = [
     "ALPHA_JUNGLE_SEEDS",
+    "CROSSMODAL_SEEDS",
     "DATA_FIELDS",
     "OPERATORS",
     "PROVIDERS",
@@ -77,6 +83,7 @@ __all__ = [
     "AlphaScore",
     "AlphaZoo",
     "ClaudeProposer",
+    "CrossModalSeed",
     "MineResult",
     "MutationProposer",
     "Node",
@@ -95,6 +102,7 @@ __all__ = [
     "save_zoo",
     "score_alpha",
     "seed_factor",
+    "seed_formulas_for_panels",
     "select_dimension",
     "violates",
     "with_vwap",
