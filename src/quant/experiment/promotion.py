@@ -22,6 +22,7 @@ from typing import Any
 import pandas as pd
 
 from quant.backtest.engine import SignalFn
+from quant.experiment.book_e2e import book_e2e_check
 from quant.experiment.capacity import deployability_metrics
 from quant.experiment.harness import run_experiment
 from quant.experiment.incubation import incubation_gate
@@ -47,6 +48,19 @@ class Candidate:
 
 
 @dataclass
+class BookCandidate(Candidate):
+    """XS / multi-name book shape — execution gate uses :func:`book_e2e_check`.
+
+    Research still runs on ``signal_fn`` + ``bundle``. Execution compares vectorized book
+    CAGR vs :class:`~quant.backtest.book_engine.BookNautilusEngine` and records the CAGR
+    gap on :attr:`PromotionResult.cagr_gap_bps` (qs-1yp.18)."""
+
+    weights: pd.DataFrame = field(default_factory=pd.DataFrame)
+    bars_by_code: dict[str, pd.DataFrame] = field(default_factory=dict)
+    market: str = "us.stock"
+
+
+@dataclass
 class GateOutcome:
     passed: bool
     sharpe: float
@@ -65,6 +79,8 @@ class PromotionResult:
     # 没有孵化 track 的候选永远不可部署,回测确认只是入场券。
     incubation: GateOutcome | None = None
     deployable: bool = False
+    # Whole-book execution gap (bps/yr); set only for :class:`BookCandidate` survivors.
+    cagr_gap_bps: float | None = None
 
 
 def promote(
@@ -85,6 +101,7 @@ def promote(
     incubation_min_days: int = 90,
     incubation_min_sharpe: float = 0.0,
     notify: NotificationManager | None = None,
+    book_warn_gap_bps: float = 200.0,
 ) -> list[PromotionResult]:
     """Run each candidate through research → (if it survives) execution; confirm on both.
 
@@ -92,6 +109,11 @@ def promote(
     pass the true number of configurations you tried, not 1, or DSR is too lenient.
     ``commission_bps`` pins the e2e fee (see `NautilusEngine`); ``execution_min_sharpe``
     is the e2e Sharpe a survivor must beat to be confirmed.
+
+    ``BookCandidate`` survivors take the whole-book execution path
+    (:func:`book_e2e_check` / ``BookNautilusEngine``); plain :class:`Candidate` keeps the
+    single-symbol ``NautilusEngine`` path. ``book_warn_gap_bps`` is the abs CAGR-gap
+    threshold for the book shape (default 200 bps/yr).
 
     ``require_honesty`` (on by default — G1.3 / qs-1yp.1) inserts the anti-self-deception
     battery (:func:`honesty_report`: Lo-corrected Sharpe / PSR / MinTRL / Harvey-Liu haircut)
@@ -172,12 +194,34 @@ def promote(
                 )
                 continue
 
-        e2e = NautilusEngine(commission_bps=commission_bps).run(
-            c.bars, c.strategy, symbol=c.symbol, periods_per_year=periods_per_year
-        )
-        summary = e2e.summary()
-        e2e_sharpe = float(summary["sharpe"])
-        execution = GateOutcome(e2e_sharpe >= execution_min_sharpe, e2e_sharpe, summary)
+        cagr_gap_bps: float | None = None
+        if isinstance(c, BookCandidate):
+            book = book_e2e_check(
+                c.weights,
+                c.bars_by_code,
+                market=c.market,
+                fee_bps=commission_bps,
+                warn_gap_bps=book_warn_gap_bps,
+                periods_per_year=periods_per_year,
+            )
+            cagr_gap_bps = float(book.gap_bps)
+            summary: dict[str, Any] = {
+                **book.book.summary(),
+                "vector_cagr": book.vector_cagr,
+                "e2e_cagr": book.e2e_cagr,
+                "gap_bps": book.gap_bps,
+                "book_verdict": book.verdict,
+            }
+            e2e_sharpe = float(book.book.metrics.sharpe)
+            passed = book.verdict == "ok" and e2e_sharpe >= execution_min_sharpe
+            execution = GateOutcome(passed, e2e_sharpe, summary)
+        else:
+            e2e = NautilusEngine(commission_bps=commission_bps).run(
+                c.bars, c.strategy, symbol=c.symbol, periods_per_year=periods_per_year
+            )
+            summary = dict(e2e.summary())
+            e2e_sharpe = float(summary["sharpe"])
+            execution = GateOutcome(e2e_sharpe >= execution_min_sharpe, e2e_sharpe, summary)
         is_confirmed = research.passed and execution.passed
         # incubation 第三闸:只有调用方提供了该候选决策后的 paper track 才可能 deployable。
         incubation: GateOutcome | None = None
@@ -205,6 +249,7 @@ def promote(
             dep,
             incubation=incubation,
             deployable=is_confirmed and incubation is not None and incubation.passed,
+            cagr_gap_bps=cagr_gap_bps,
         )
         results.append(outcome)
         emit_notify(
