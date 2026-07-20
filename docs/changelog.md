@@ -14,6 +14,21 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · crypto maker/taker 执行政策缝(post-only)
+
+**新增**
+
+- `quant.execution.policy.ExecutionPolicy`(+ `OrderIntent`):Strategy↔Broker 一等公民
+  单型政策(taker / maker / post_only)。`plan_order` 产出 MARKET vs LIMIT+`post_only`;
+  `to_execution_model` / `savings_bps` 接到既有 `ExecutionModel`(crypto.perp post-only vs
+  taker = 8 bps/边);`LiveEngine(policy=...)` 可选接入,缺省仍是纯 MARKET tick。
+  `requires_fill_simulation()` 显式闸住诚实排队风险评估——PaperBroker 无排队位置/无
+  post-only 拒单模型,回测 maker 节省是乐观上界;前置票 `qs-m7l` 完整成交路径落地前
+  **不做伪 e2e**。
+- `Order.post_only`;`CCXTBroker.submit` 在 flag 时传 ccxt `params={"postOnly": True}`。
+
+(#417 qs-k0v)
+
 ## 2026-07-20 · 定时 triage agent(rubric→verdict→bd)(qs-1yp.5)
 
 **新增**

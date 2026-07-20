@@ -45,7 +45,10 @@ class CCXTBroker(BaseBroker):
         side = "buy" if order.side == OrderSide.BUY else "sell"
         otype = "market" if order.type == OrderType.MARKET else "limit"
         price = order.limit_price if order.type == OrderType.LIMIT else None
-        resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price)
+        params: dict[str, object] = {}
+        if order.post_only:
+            params["postOnly"] = True  # ccxt unified; venue rejects if it would take
+        resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price, params)
         order.id = str(resp.get("id"))
         # Sync venue response = ack; never leave the local book in SUBMITTED (in-flight).
         filled = float(resp.get("filled") or 0.0)
