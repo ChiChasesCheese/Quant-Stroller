@@ -66,3 +66,10 @@ uv run mypy src/quant/data/registry.py src/quant/data/ingest.py \
 - `docs/architecture/advanced.md` 候选 4 正文仍保留历史「是孤儿」措辞（页眉已标 ✅ 落地）；未改叙事档案。
 - OpenBB 未加入 `_SOURCE_BUILDERS`：仍为显式构造的 opt-in adapter（符合「非默认源」），仅去掉死注册。
 - 未跑全量 `pytest`（scoped only）。
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+**Architecture confirmed (B1):** registry single-track via ingest — OpenBB self-register deleted. qs-oie rebased in this campaign to drop its remaining import-time register. Keep AST contract test as the seam lock.
+
+**Verification re-run:** `uv run pytest tests/data/test_registry.py -q` (prior)
