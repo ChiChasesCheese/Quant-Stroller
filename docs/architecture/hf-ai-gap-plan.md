@@ -92,7 +92,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G2.1 | RD-Agent(Q) 结构评估 | P2 | `qs-g6c` |
 | G2.2 | Jungle autoloop cron：propose→queue→gate→mutate | P1 | **落地** `run_autoloop` / `quant jungle-autoloop`（`qs-1yp.4`） |
 | G2.3 | 定时 triage agent（rubric→verdict→bd，带稳定 actor） | P1 | **新** |
-| G2.4 | 研究状态机（checkpoint / HITL / 回放），包现有 CLI 非重写 | P1 | **新** |
+| G2.4 | 研究状态机（checkpoint / HITL / 回放），包现有 CLI 非重写 | P1 | **落地** `quant.experiment.research_loop` + `quant research-loop`（ADR-0007） |
 | G2.5 | 内部 Alpha League（vault 信号共享 + 低相关组合入口） | P2 | **新** |
 | G2.6 | zoo battery + Prefect（算力入口） | P1 | `qs-1xb` |
 
@@ -174,7 +174,7 @@ Children：
 | `qs-1yp.3` | live-honesty | LiveEngine 心跳环 + Trade DB | 1 | open |
 | `qs-1yp.4` | ai-evolution | Jungle autoloop cron | 1 | open |
 | `qs-1yp.5` | ai-evolution | 定时 triage agent + 稳定 actor | 1 | open |
-| `qs-1yp.6` | ai-evolution | 研究状态机 checkpoint/HITL | 1 | open |
+| `qs-1yp.6` | ai-evolution | 研究状态机 checkpoint/HITL | 1 | **落地**(ADR-0007;关票随 PR) |
 | `qs-1yp.7` | ai-evolution | Alpha League vault 共享 | 2 | open |
 | `qs-1yp.8` | risk-ops | predicted↔realized 风险校准巡逻 | 1 | open |
 | `qs-1yp.9` | risk-ops | 容量感知 CIO 资本分配 | 1 | open |

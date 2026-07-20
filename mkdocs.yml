@@ -59,6 +59,7 @@ nav:
           - "0004 · 实验 ledger 保持事件日志不迁 RDBMS,scoreboard 是派生投影": adr/0004-experiment-ledger-event-log-not-rdbms.md
           - "0005 · scout 想法漏斗:raw idea 事件日志 + agent 复审 triage": adr/0005-scout-idea-funnel-event-log-agent-triage.md
           - "0006 · EODHD raw archive 契约": adr/0006-eodhd-raw-archive-contract.md
+          - "0007 · 研究状态机 checkpoint/HITL 包 CLI": adr/0007-research-loop-checkpoint-hitl-wrap-cli.md
   - 给量化研究:
       - "0 · 总览": quant/index.md
       - "0b · 研究总账(试过什么·结论)": research-log.md
