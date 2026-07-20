@@ -29,7 +29,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - 测试 `tests/risk/test_michaud.py`:Michaud 性质 + 逐位确定性 + 预算/long-only + 缺依赖
   报错 + 入参校验。
 
-(票 `qs-4m3`;qs-s9g 延后路径补齐)
+(票 `qs-4m3`;qs-s9g 延后路径补齐)([#386](https://github.com/ChiChasesCheese/Quant-Stroller/pull/386))
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
