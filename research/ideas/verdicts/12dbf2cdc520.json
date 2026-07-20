@@ -1,0 +1,11 @@
+{
+  "idea_id": "12dbf2cdc520",
+  "decision": "reject",
+  "rationale": "BTC/ETH 30日滚动比率 mean-reversion(不对称带:上轨+2std/下轨-1std),视频演示2023至今单窗口回测(final balance 2.13x vs buy-hold 1.8x),未计手续费滑点、无walk-forward、单pair精选。本质是pairs/cointegration族的加密变体——docs/reference/strategy-families.md §1已判决'~30次尝试,除非突破性机制,别再做'(含EUR/CHF黑名单陷阱同类:单pair精选=选择偏差)。无新机制,REJECT不追。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "",
+  "ticket_id": ""
+}

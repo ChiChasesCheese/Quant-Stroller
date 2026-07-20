@@ -1,0 +1,11 @@
+{
+  "idea_id": "9ce7e752e41f",
+  "decision": "reject",
+  "rationale": "月度调仓、300+币种universe、top-N trailing M月收益动量组合。视频还演示了window 1-12月网格搜索找'最优'8个月look-back——这正是同期视频(I Tested 100,000Strategies)自己批判的过拟合示范(样本内调参数直到好看)。策略本身与本仓ledgerfamily `crypto_xs_momentum` 完全重复(已REJECT,Sharpe 0.21,lookback=30/holding=7)。另外universe用'当前300+币种列表'非PIT,存在生存者偏差——本仓横截面纪律明确禁止用今日名单回填历史(CONTEXT.md)。无新增量,REJECT不追。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "",
+  "ticket_id": ""
+}

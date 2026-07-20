@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-20",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "零售大规模回测的walk-forward过滤阈值参考（Algovibes/XFocx6K4Ers）",
+ "body": "视频'I Tested 100,000 Trading Strategies'（Algovibes，58k播放，2026转录获取）：62策略×31标的×最多100组贝叶斯优化参数=131,441次回测，全部walk-forward (70%窗口内优化/30%样本外盲测，滚动窗口)。917条样本内看似有效，仅358条通过walk-forward，六道过滤后剩65条(0.05%存活率)。\n\n六道过滤器（可作为我们自己run_experiment之外的人工sanity-check参考值）：\n1. OOS max drawdown 优于-35%（现实中没人扛得住-70%回撤）\n2. OOS Sharpe > 0.5（低于此=噪声，统计不可分）\n3. OOS Sharpe < 2.5（日线级别超过这个几乎总是资产本身涨幅而非策略alpha）\n4. OOS Sharpe不能比IS Sharpe高出30%以上（样本外显著优于样本内=运气不是能力）\n5. 最少30笔交易（否则统计量无意义）\n6. IS Sharpe必须为正（基本sanity）\n\n按策略大类的验证存活率：Volume 38.7%，Mean Reversion 38.5%，Momentum 27.4%，Pattern Recognition 22%，Trend Following 18.2%（最低）。作者结论：'日线级别真实可验证edge的OOS Sharpe通常落在0.5-1.5区间；任何宣称Sharpe 3+/年化200%+的都是过拟合回测'。\n\n与本仓对照：与algovibes.md §5既有先验一致（公开公式策略族无一过闸），但这次给出了具体可引用的过滤阈值数字，可作为我们自己实验设计时的经验参考（例如OOS Sharpe > 2.5这种'高到可疑'的判断标准，或78%（917/131441）这类'表面有效但过拟合'的比例数量级）。未开新experiment：结论是对已有formula_spaceREJECT先验的量化确认，不是新增量。",
+ "source": "https://www.youtube.com/watch?v=XFocx6K4Ers",
+ "origin": "curated",
+ "next_action": "",
+ "module": "",
+ "ticket_id": ""
+}

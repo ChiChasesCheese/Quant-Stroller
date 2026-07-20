@@ -1,0 +1,11 @@
+{
+  "idea_id": "2f8871a490fd",
+  "decision": "hold",
+  "rationale": "机制:1h bar，若过去1h涨幅>=1%触发，TP=+2%/SL=-2%（对称，非本仓常见的risk:reward）。视频单资产BTC单窗口演示（33%累计2026年内，43%since 2022，未计手续费滑点，无walk-forward）。与ledger中`ohlcv_micro_donchian_breakout`(REJECT, Sharpe -0.92)和`dc_crypto*`Donchian族不完全相同（那些是通道突破，这个是固定阈值触发+固定TP/SL），是三个候选里机制最新颖的一个——值得起一个新family用run_experiment正式测（可直接复用src/quant/strategy/exits.py的xs_exits TP/SL primitives组合一个causal signal_fn，market=crypto.spot，走VectorEngine session_aware=True）。本session `bd ready`报'no beads database found'，无法开accept→bd ticket，先hold留spec，等有bd访问的session按module=strategy-research立票。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "",
+  "ticket_id": ""
+}

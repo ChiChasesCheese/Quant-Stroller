@@ -61,6 +61,15 @@ Algovibes(12.8 万订阅,310 条视频)是"Python + 金融/加密实操"教学�
 - **与本仓对照**: 与 §5 已有先验(公开公式策略无一过闸)完全一致,但这次有具体数字可引用:**成本地板经验值** BTC 5m round-trip ≈0.1%,可用作我们 `cost_profile` 合理性速查(任何 5m 频段策略如果预期 edge 低于这个数量级,不值得开 `run_experiment`)。已发 `post_insight`(origin=curated,2026-07-19,formula_space)。
 - **结论**: 不开新 experiment(信息量 = 已有先验的量化确认,不是新增量);若未来要碰蜡烛图方向,必须是"形态 + regime 过滤 + 跨资产"这类非朴素变体,单纯形态本身已被这次测试和我们自己 282 判决双重证伪。
 
+### 3.8 `XFocx6K4Ers` / `YB45lDG3FTc` / `XA5EI0rmYeA` / `YFRJ_9RVrz4`（2026-07-20 转录，4 条深读）
+
+- **`XFocx6K4Ers`**"I Tested 100,000 Trading Strategies"（此前 §2 表格第 3 行仅有标题元数据，本次转录到位）：62 策略×31 标的×最多 100 组贝叶斯优化参数=131,441 次回测，walk-forward（70/30 滚动窗口），六道过滤（OOS DD 优于-35%、OOS Sharpe∈(0.5,2.5)、OOS 不超 IS Sharpe 30%、≥30 笔交易、IS Sharpe>0）后仅 65/131,441 存活。按大类存活率：Volume 38.7%、Mean Reversion 38.5%、Momentum 27.4%、Pattern 22%、Trend Following 18.2%(最低)。已发 `post_insight`(formula_space, 2026-07-20)记录六道过滤阈值和存活率数字，作为我们自己实验设计的经验 sanity-check 参考；不开新 experiment(与 §5 已有先验一致，此次只是量化确认)。
+- **`YB45lDG3FTc`** BTC/ETH 比率均值回归(30 日滚动带,上轨+2std/下轨-1std)：单窗口(2023 至今)回测 final 2.13x vs buy-hold 1.8x,未计费用、无 walk-forward、单 pair 精选。经 idea 分诊 REJECT——是 pairs/cointegration 族的加密变体,`docs/reference/strategy-families.md` §1 已判决"~30 次尝试,除非突破性机制,别再做"。
+- **`YFRJ_9RVrz4`** 加密横截面动量(300+币种,月度调仓,top-N trailing M 月收益)：与本仓 ledger family `crypto_xs_momentum` 完全重复(已 REJECT, Sharpe 0.21)。另外视频用"当前 300+币种列表"回测三年历史,存在生存者偏差/非 PIT 问题。经 idea 分诊 REJECT。
+- **`XA5EI0rmYeA`** 日内动量突破(1h bar,过去 1h 涨幅≥1%触发,TP+2%/SL-2%)：单资产 BTC 单窗口演示,未计费用、无 walk-forward。三者中机制最新颖——不完全等同于 ledger 中已 REJECT 的 `ohlcv_micro_donchian_breakout`/`dc_crypto*`(那些是通道突破,这个是固定阈值+固定 TP/SL),数据和 TP/SL primitives(`src/quant/strategy/exits.py` xs_exits)都已具备。经 idea 分诊 **hold**(非 reject)：本 session `bd ready` 报 "no beads database found",无法走 accept→bd ticket 出口,留spec 待有 bd 访问的 session 按 `module=strategy-research` 立票、用 `run_experiment` 正式测。
+
+四条 idea 均已 `record_raw_idea` + `apply_verdict` 归档至 `research/ideas/{raw,verdicts}/`。
+
 ## 4. 对本仓的可用点
 
 ### 六档归类
