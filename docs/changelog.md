@@ -24,7 +24,7 @@ advisory),本页只记**能力与基础设施**的演进。
   跨模态搜索从 iteration 0 起就有文献先验;OHLCV-only 不变。
 - 测试:`tests/test_jungle_crossmodal_seeds_wiring.py` + proposer 侧 requirements 契约。
 
-(#TBD)
+(#382)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
