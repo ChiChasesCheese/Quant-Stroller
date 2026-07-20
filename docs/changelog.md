@@ -334,6 +334,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (票 `qs-rp0`。PR #416,supersedes #397)
 
+## 2026-07-20 · gate_book 候选 family 边际贡献报告(qs-r0c)
+
+**新增**
+
+- **`gate_book(..., candidates=, test_weights=)` 报告层接线**(接 #306 的
+  `marginal_contribution` 分解):可选 `candidates` 对已分配 `firm_return` 跑
+  `candidate_marginal_contributions`,把收益驱动 vs 分散化驱动 + 固定测试权重 ΔSharpe
+  写入 `BookResult.detail["marginal_contributions"]` / `marginal_contribution_report`。
+  **不改 verdict、不参与杀闸**——增量持仓决策的审计报告。
+- 辅助:`candidate_marginal_contributions` / `marginal_contribution_summary`(JSON 友好)。
+  见 [citadel-pod-book](architecture/citadel-pod-book.md)。
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

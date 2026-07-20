@@ -122,6 +122,45 @@ def marginal_contribution(
     )
 
 
+def candidate_marginal_contributions(
+    book_returns: pd.Series | pd.DataFrame | dict[str, pd.Series],
+    candidates: dict[str, pd.Series],
+    *,
+    test_weights: Sequence[float] = (0.05, 0.10, 0.20),
+    periods_per_year: int = 252,
+) -> list[MarginalContribution]:
+    """Batch :func:`marginal_contribution` for named candidate families.
+
+    Order follows ``candidates`` insertion order. Pure report helper — never decides
+    capital allocation.
+    """
+    return [
+        marginal_contribution(
+            book_returns,
+            series,
+            name=name,
+            test_weights=test_weights,
+            periods_per_year=periods_per_year,
+        )
+        for name, series in candidates.items()
+    ]
+
+
+def marginal_contribution_summary(mc: MarginalContribution) -> dict[str, object]:
+    """JSON-friendly dict of a :class:`MarginalContribution` (for ``BookResult.detail``)."""
+    return {
+        "candidate": mc.candidate,
+        "n_obs": mc.n_obs,
+        "base_sharpe": mc.base_sharpe,
+        "candidate_sharpe": mc.candidate_sharpe,
+        "correlation": mc.correlation,
+        "return_driven": mc.return_driven,
+        "diversification_driven": mc.diversification_driven,
+        "marginal_sharpe": mc.marginal_sharpe,
+        "sweep": mc.sweep.to_dict(orient="records"),
+    }
+
+
 def marginal_contribution_report(mc: MarginalContribution) -> str:
     """Render a :class:`MarginalContribution` as a Markdown report section."""
     lines = [f"## 增量持仓边际贡献 · `{mc.candidate}`(报告层,非闸门)", ""]

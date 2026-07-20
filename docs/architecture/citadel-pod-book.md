@@ -1,7 +1,7 @@
 # 6 · Pod book — 中央风控与资金分配
 
 !!! note "落地状态（与当前分支代码核对）"
-    **本页描述的 API 均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate` → [`quant.portfolio.allocation`](#api-ref)；`gate_book` / `book_diversification_gate` / `BookResult`（`.detail` 含 `var_95`/`es_95`）→ `quant.experiment.book`；`reconcile` / `ReconcileResult` → `quant.experiment.reconcile`；`rolling_beta` / `beta_hedge` / `factor_exposures` → `quant.portfolio.factor_risk`（`cap_weights` 在 `construction`，`allocate` 复用）。
+    **本页描述的 API 均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate` → [`quant.portfolio.allocation`](#api-ref)；`gate_book` / `book_diversification_gate` / `BookResult`（`.detail` 含 `var_95`/`es_95`；可选 `candidates=` 写入 `marginal_contributions` 报告层，非杀闸）→ `quant.experiment.book`；`reconcile` / `ReconcileResult` → `quant.experiment.reconcile`；`rolling_beta` / `beta_hedge` / `factor_exposures` → `quant.portfolio.factor_risk`（`cap_weights` 在 `construction`，`allocate` 复用）；增量持仓边际贡献 → `quant.portfolio.attribution`。
     **仍是路线图：** 连续上新 pod 顶替 kill（`relock` 仅为单槽复活近似）；`reconcile → ledger` 自动告警（`qs-av1`，需 live/paper feed）；因子暴露预算 cap（`qs-2xm`）。
 
 > 把一堆独立 alpha **pod**（收益流）收成 Citadel 式 **book** 的层：同时跑两层风控并决定每 pod 资本——且严格因果，整本书可再过 `run_experiment`。模块：[`quant.portfolio.allocation`](#api-ref)。蓝图见 [8 · 框架蓝图 PRD](citadel-framework-prd.md)。
