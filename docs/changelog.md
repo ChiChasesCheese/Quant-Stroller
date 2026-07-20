@@ -30,7 +30,7 @@ advisory),本页只记**能力与基础设施**的演进。
   **未在本 PR 用真数据复测**(票注 DEFER 项);hermetic 日历掩码测试钉死 RTH 字节锁 +
   extended 含 pre/post、周末仍剔除。
 
-(#TBD)
+(#393)
 
 ---
 
