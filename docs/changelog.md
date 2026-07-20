@@ -49,6 +49,25 @@ advisory),本页只记**能力与基础设施**的演进。
   `gp_aim_scale((1−ρ)φ, …)`,ρ=0 时与已交付标量版逐点一致——差异已写进模块 docstring。
 
 (#371)
+## 2026-07-19 · 因子暴露预算 cap:|B'w| ≤ c 而非完全中和 (#372)
+
+**新增**
+
+- `quant.portfolio.factor_risk.factor_budget_cap`:把书投影到凸盒 `{w : |B'w| ≤ c}`——
+  Dykstra 交替投影逐因子 slab,精确最小 L2 调整(纯 numpy 无新依赖);`budget=0` 退化为
+  `factor_neutralize`,标量预算广播、mapping 按因子设上限(缺省=不设限,未知因子名报错)。
+  保留有界的**有意暴露**而非归零(Grinold-Kahn / Barra 主动风险预算;票 `qs-2xm`,
+  [#372](https://github.com/ChiChasesCheese/Quant-Stroller/pull/372))。
+- `factor_budget(loadings, budget) → ConstructFn`:逐日 `construct=` 钩子形态,因果约定同
+  `quant.risk.neutralize.factor_neutralize`(严格单日内作用,loadings 须 ≤ t−1 估计);
+  无 loadings 的持仓名原样保留。
+- Hermetic 测试 `tests/portfolio/test_factor_budget.py`(16 项):预算逐元素满足、`budget=0`
+  ≤1e-9 复现完全中和、与精确 KKT 主动集枚举 ≤1e-6 吻合(最小失真)、盒内书原样返回、
+  钩子在面板上逐日暴露入带。
+
+**变更**
+
+- `optimize_portfolio` 的 QP 接线**不在本 PR**(该文件归票 `qs-l5z`,预算入 QP 为其后续)。
 
 ## 2026-07-19 · 跨 config CPCV-PBO(组合式 purged CV → PBO)
 

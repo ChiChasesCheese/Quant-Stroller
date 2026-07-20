@@ -9,15 +9,23 @@ factor-mimicking component, leaving the residual (idiosyncratic) return.
 Both are strictly CAUSAL: the beta used on day t is estimated from a trailing window
 through t-1 (lagged one day), so a factor move on day t cannot retroactively change the
 hedge applied to day t. Inputs are plain return Series sharing a Date index.
+
+Construction-side counterparts: :func:`factor_neutralize` projects a weight book to *zero*
+net factor exposure (``B'w = 0``), while :func:`factor_budget_cap` /:func:`factor_budget`
+only *cap* the exposures at a per-factor budget (``|B'w| <= c``) — keep a bounded,
+intentional tilt instead of zeroing it (Grinold-Kahn / Barra active-risk control).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from quant.core.market_structure import ConstructFn
 
 
 @dataclass
@@ -213,3 +221,96 @@ def factor_neutralize(weights: pd.Series, loadings: pd.DataFrame) -> pd.Series:
     b = loadings.to_numpy(dtype=float)
     projection = b @ np.linalg.pinv(b.T @ b) @ (b.T @ w)
     return pd.Series(w - projection, index=loadings.index)
+
+
+def _budget_vector(budget: Mapping[str, float] | float, factors: pd.Index) -> np.ndarray:
+    """Broadcast/validate a budget spec into a per-factor cap vector (``inf`` = uncapped)."""
+    if isinstance(budget, Mapping):
+        unknown = set(budget) - set(factors)
+        if unknown:
+            raise ValueError(f"budget names unknown factors: {sorted(unknown)}")
+        caps = np.array([float(budget.get(str(f), np.inf)) for f in factors], dtype=float)
+    else:
+        caps = np.full(len(factors), float(budget))
+    if np.isnan(caps).any() or (caps < 0.0).any():
+        raise ValueError("budget caps must be >= 0")
+    return caps
+
+
+def factor_budget_cap(
+    weights: pd.Series,
+    loadings: pd.DataFrame,
+    budget: Mapping[str, float] | float,
+    *,
+    tol: float = 1e-12,
+    max_iter: int = 100_000,
+) -> pd.Series:
+    """Cap a book's factor exposures at a *budget* (bounded, not fully neutralized).
+
+    Projects ``weights`` onto the convex box ``{w : |B'w| <= c}`` — the minimal-L2
+    adjustment that brings every factor exposure inside its budget, keeping the bounded,
+    *intentional* part of the tilt instead of zeroing it (Grinold-Kahn / Barra-style
+    active-risk control; ``budget=0`` degenerates to :func:`factor_neutralize`).
+
+    Uses Dykstra's alternating-projection algorithm over the per-factor slabs: for a
+    violated factor ``j`` with loading column ``b_j``, the exact projection onto
+    ``{w : b_j'w <= c_j}`` is ``w - ((b_j'w - c_j) / ||b_j||^2) * b_j`` (analogous for
+    the lower bound); Dykstra's correction terms make the cycle converge to the *exact*
+    L2 projection onto the intersection (the set is convex, nonempty — it contains the
+    fully neutralized book). Dependency-free (numpy only).
+
+    ``weights`` is aligned to ``loadings`` by label (missing → 0). ``budget`` is either a
+    scalar (broadcast to all factors) or a ``{factor: cap}`` mapping (missing factors are
+    left uncapped; unknown names raise). A zero-norm loading column constrains nothing and
+    is skipped. Purely cross-sectional — causal as long as ``loadings`` are estimated from
+    data through t-1 (same convention as :func:`factor_neutralize`)."""
+    caps = _budget_vector(budget, loadings.columns)
+    w = weights.reindex(loadings.index).fillna(0.0).to_numpy(dtype=float)
+    b = loadings.to_numpy(dtype=float)
+    norms2 = (b**2).sum(axis=0)
+    active = [j for j in range(b.shape[1]) if np.isfinite(caps[j]) and norms2[j] > 0.0]
+    x = w.copy()
+    corrections = np.zeros((len(active), len(w)))
+    for _ in range(max_iter):
+        x_prev = x.copy()
+        for i, j in enumerate(active):
+            y = x + corrections[i]
+            exposure = float(b[:, j] @ y)
+            if exposure > caps[j]:
+                x = y - ((exposure - caps[j]) / norms2[j]) * b[:, j]
+            elif exposure < -caps[j]:
+                x = y - ((exposure + caps[j]) / norms2[j]) * b[:, j]
+            else:
+                x = y
+            corrections[i] = y - x
+        if float(np.max(np.abs(x - x_prev), initial=0.0)) <= tol:
+            break
+    return pd.Series(x, index=loadings.index)
+
+
+def factor_budget(loadings: pd.DataFrame, budget: Mapping[str, float] | float) -> ConstructFn:
+    """A ``construct=`` hook that caps a weight book's factor exposures at a budget, per date.
+
+    The returned ``(weights, bundle) -> weights`` applies :func:`factor_budget_cap` to each
+    date's cross-section, so the book's exposure series stays inside ``[-c, +c]`` for every
+    factor on every date. Loadings are restricted to the names actually in the weight panel
+    (names without loadings pass through untouched — implicitly zero-loading, so the minimal
+    adjustment never moves them); NaN weights are treated as 0. Causal by the same
+    convention as :func:`quant.risk.neutralize.factor_neutralize`: the transform acts
+    strictly within a single date, and ``loadings`` must be estimated from data through
+    t-1 (the truncation-invariance gate would catch any leak)."""
+    caps_check = _budget_vector(budget, loadings.columns)  # fail fast on a bad budget spec
+    del caps_check
+
+    def construct(weights: pd.DataFrame, bundle: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
+        sub = loadings.reindex(weights.columns).dropna(how="any")
+        out = weights.fillna(0.0)
+        if sub.empty:
+            return out
+        held = list(sub.index)
+        for ts in out.index:
+            capped = factor_budget_cap(out.loc[ts, held], sub, budget)
+            out.loc[ts, held] = capped.to_numpy(dtype=float)
+        return out
+
+    return construct
