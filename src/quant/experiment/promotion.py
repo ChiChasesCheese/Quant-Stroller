@@ -26,6 +26,7 @@ from quant.experiment.capacity import deployability_metrics
 from quant.experiment.harness import run_experiment
 from quant.experiment.incubation import incubation_gate
 from quant.experiment.stats import honesty_report
+from quant.notify import NotificationManager, emit_notify, promotion_verdict
 from quant.strategy.base import Strategy
 
 
@@ -83,6 +84,7 @@ def promote(
     incubation_returns: dict[str, pd.Series] | None = None,
     incubation_min_days: int = 90,
     incubation_min_sharpe: float = 0.0,
+    notify: NotificationManager | None = None,
 ) -> list[PromotionResult]:
     """Run each candidate through research → (if it survives) execution; confirm on both.
 
@@ -98,7 +100,11 @@ def promote(
     *before* the expensive e2e gate runs (its :class:`~quant.experiment.stats.HonestyReport`
     is stored under ``research.detail["honesty"]`` for inspection). This catches the failure
     mode a single Deflated-Sharpe pass on a short sample misses — an edge that can't clear
-    its Minimum Track Record Length (our own residual-momentum study is exactly this case)."""
+    its Minimum Track Record Length (our own residual-momentum study is exactly this case).
+
+    ``notify`` (default ``None`` = CI quiet) fans research + promotion verdicts through an
+    optional :class:`~quant.notify.NotificationManager` — distinct from decay/daily patrol.
+    """
     from quant.backtest.nautilus_engine import NautilusEngine
 
     results: list[PromotionResult] = []
@@ -114,6 +120,7 @@ def promote(
             fee_bps=research_fee_bps,
             periods_per_year=periods_per_year,
             exp_id=f"{family}_{c.name}_research",
+            notify=notify,
         )
         research = GateOutcome(res.verdict == "PASS", res.sharpe, {"verdict": res.verdict})
         # F4: capital-allocator metrics (turnover / capacity / decay) on the candidate's book,
@@ -122,7 +129,18 @@ def promote(
             c.signal_fn(c.bundle), c.bundle, periods_per_year=periods_per_year
         )
         if not research.passed:
-            results.append(PromotionResult(c.name, research, None, False, dep))
+            outcome = PromotionResult(c.name, research, None, False, dep)
+            results.append(outcome)
+            emit_notify(
+                notify,
+                promotion_verdict(
+                    name=c.name,
+                    confirmed=False,
+                    research_sharpe=res.sharpe,
+                    execution_sharpe=None,
+                    family=family,
+                ),
+            )
             continue
 
         # Honesty pre-gate: a research survivor must also clear the anti-self-deception
@@ -139,7 +157,18 @@ def promote(
             )
             research.detail["honesty"] = report
             if not report.significant:
-                results.append(PromotionResult(c.name, research, None, False, dep))
+                outcome = PromotionResult(c.name, research, None, False, dep)
+                results.append(outcome)
+                emit_notify(
+                    notify,
+                    promotion_verdict(
+                        name=c.name,
+                        confirmed=False,
+                        research_sharpe=res.sharpe,
+                        execution_sharpe=None,
+                        family=family,
+                    ),
+                )
                 continue
 
         e2e = NautilusEngine(commission_bps=commission_bps).run(
@@ -167,16 +196,25 @@ def promote(
                     "reason": v.reason,
                 },
             )
-        results.append(
-            PromotionResult(
-                c.name,
-                research,
-                execution,
-                is_confirmed,
-                dep,
-                incubation=incubation,
-                deployable=is_confirmed and incubation is not None and incubation.passed,
-            )
+        outcome = PromotionResult(
+            c.name,
+            research,
+            execution,
+            is_confirmed,
+            dep,
+            incubation=incubation,
+            deployable=is_confirmed and incubation is not None and incubation.passed,
+        )
+        results.append(outcome)
+        emit_notify(
+            notify,
+            promotion_verdict(
+                name=c.name,
+                confirmed=is_confirmed,
+                research_sharpe=res.sharpe,
+                execution_sharpe=e2e_sharpe,
+                family=family,
+            ),
         )
     return results
 

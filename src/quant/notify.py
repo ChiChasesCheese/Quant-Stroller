@@ -152,3 +152,64 @@ def data_quality_alert(*, symbol: str, status: str, detail: str) -> Notification
         level=level,
         data={"symbol": symbol, "status": status},
     )
+
+
+DEFAULT_EXPERIMENT_ALERT_PATH = Path("research/ops/experiment_alerts.jsonl")
+
+
+def promotion_verdict(
+    *,
+    name: str,
+    confirmed: bool,
+    research_sharpe: float,
+    execution_sharpe: float | None = None,
+    family: str = "promotion",
+) -> Notification:
+    """Map a dual-gate promotion outcome to a :class:`Notification`."""
+    status = "CONFIRMED" if confirmed else "REJECTED"
+    parts = [f"research Sharpe {research_sharpe:.2f}"]
+    if execution_sharpe is not None:
+        parts.append(f"execution Sharpe {execution_sharpe:.2f}")
+    return Notification(
+        kind="promotion",
+        title=f"{status} — {name}",
+        body="; ".join(parts),
+        level=Level.INFO if confirmed else Level.WARN,
+        data={
+            "name": name,
+            "family": family,
+            "confirmed": confirmed,
+            "research_sharpe": research_sharpe,
+            "execution_sharpe": execution_sharpe,
+        },
+    )
+
+
+def build_notify_manager(
+    *,
+    console: bool = False,
+    path: Path | str | None = None,
+    webhook_url: str | None = None,
+) -> NotificationManager | None:
+    """Optional notify outlet for experiment/promote.
+
+    Default (no args) returns ``None`` — CI stays quiet. Pass ``console=True`` and/or
+    ``path=`` (FileSink JSONL) and/or ``webhook_url=`` to enable channels.
+    """
+    sinks: list[NotificationSink] = []
+    if console:
+        sinks.append(ConsoleSink(min_level=Level.INFO))
+    if path is not None:
+        sinks.append(FileSink(Path(path)))
+    if webhook_url:
+        sinks.append(WebhookSink(url=webhook_url))
+    if not sinks:
+        return None
+    return NotificationManager(sinks)
+
+
+def emit_notify(manager: NotificationManager | None, event: Notification) -> int:
+    """Fire one event when a manager is wired; no-op when ``None`` (default / CI quiet)."""
+    if manager is None:
+        return 0
+    return manager.notify(event)

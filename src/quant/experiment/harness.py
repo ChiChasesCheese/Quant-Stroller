@@ -35,6 +35,7 @@ from quant.experiment.walk_forward import (
     grid_combinations,
     reestimate_oos_returns,
 )
+from quant.notify import NotificationManager, emit_notify, experiment_verdict
 
 ReestimateArg = Literal["none", "once", "rolling"]
 
@@ -145,6 +146,7 @@ def run_experiment(
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
+    notify: NotificationManager | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -411,6 +413,11 @@ def run_experiment(
     # ADR-0004 sidecar: fire the tracking projection once, AFTER the ledger SoT write.
     # Default backend is null (no-op); any sink failure is swallowed and logged.
     emit_tracking(ledger_row)
+    # Optional outbound alert (default None = CI quiet). Distinct from decay/daily notify.
+    emit_notify(
+        notify,
+        experiment_verdict(exp_id=exp_id, family=family, verdict=verdict, sharpe=float(sharpe)),
+    )
     return ExperimentResult(
         exp_id,
         verdict,
