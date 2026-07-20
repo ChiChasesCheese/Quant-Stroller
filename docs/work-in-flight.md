@@ -6,9 +6,9 @@
 
 | # | 标题 | 分支 | 状态 |
 |---|---|---|---|
-| 375 | scout 三候选过新闸门链 e2e,全 REJECT(qs-jms) | `research/qs-jms-scout-gate` | open |
+| — | (暂无 open PR;以 `gh pr list --state open` 为准) | — | — |
 
-(列表会变;以 `gh pr list --state open` 为准。)
+最近合入参考:#375 scout 三候选新闸门链 e2e 全 REJECT(qs-jms)。
 
 ## 当前 beads ready(摘录,P1)
 
