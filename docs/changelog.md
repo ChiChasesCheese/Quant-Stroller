@@ -14,6 +14,22 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 滚动重估 walk-forward(参数漂移曲线)
+
+**新增**
+
+- `run_experiment(..., reestimate="once"|"rolling", signal_factory=..., param_grid=...)`
+  (票 `qs-rp0`):在每个 purged 训练窗内重估网格参数、只交易随后 OOS 折并拼接——Davey
+  walk-forward 的 purge/embargo 版。`detail["param_drift"]` 给出逐折所选参数 + IS/OOS
+  Sharpe;`decay` 闸(WARN)与 `detail["sharpe_decay"]` 回答「重估流程能否持续产出」。
+- 新模块 `quant.experiment.walk_forward`(`reestimate_oos_returns` / `select_params` /
+  `grid_size`);默认 `reestimate="none"` 路径字节级不变。
+- 验收:`tests/experiment/test_walk_forward.py`——合成参数漂移数据上 once-fit PASS,
+  rolling 暴露衰减且 `param_drift.window` 跨折变化。见
+  [实验框架参考](reference/experiment-framework.md)。
+
+(PR link pending)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

@@ -79,9 +79,10 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `experiment.harness` | **强制 chokepoint** + 4 道闸门 + construct 钩子 + 可换引擎 | `run_experiment` |
+| `experiment.harness` | **强制 chokepoint** + 4 道闸门 + construct 钩子 + 可换引擎;可选 **滚动重估**(`reestimate=`) | `run_experiment` |
 | `experiment.gates` | 截断(前瞻)/ 数据质量 / **Deflated Sharpe** / 拥挤 | `truncation_invariance_gate` / `deflated_sharpe_gate` |
 | `experiment.splits` | purged + embargo 交叉验证(单条 walk-forward)+ **CPCV 组合式 purged CV**(`C(N,k)` 切分 → `C(N-1,k-1)` 条回测路径分布,喂 PBO/DSR) | `purged_embargo_split` / `combinatorial_purged_split` / `n_backtest_paths` |
+| `experiment.walk_forward` | **滚动重估 WF**(qs-rp0):逐 purged 训练窗选参、OOS 拼接、`param_drift` 曲线 | `reestimate_oos_returns` / `select_params` |
 | `experiment.stats` | DSR 底层统计 + **反推门槛三条腿**(给定其余两轴反解第三轴:过闸需多少 Sharpe / 一个 Sharpe 能扛几次试错 / 试 N 次后需多少年回测)+ **Harvey-Liu Sharpe 折价**(逐检验 Bonferroni p 校正,非线性折价) | `probabilistic_sharpe_ratio` / `expected_max_sharpe` / `breakeven_sharpe` / `max_trials` / `minimum_backtest_length` / `haircut_sharpe` |
 | `experiment.search` | 带 DSR 纪律的参数搜索(`n_trials = 网格大小`,机械计入多重检验) | `sweep` / `best` |
 | `experiment.ledger` | 跨运行记忆(每个实验的 verdict 落盘,拥挤闸门读它) | `record` / `load_ledger` |
