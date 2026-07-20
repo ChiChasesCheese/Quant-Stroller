@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance` (#TBD)
+## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance` (#378)
 
 **新增**
 
