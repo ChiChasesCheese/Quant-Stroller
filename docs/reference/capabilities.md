@@ -7,6 +7,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
+| `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器 | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` |
 | `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
 | `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |

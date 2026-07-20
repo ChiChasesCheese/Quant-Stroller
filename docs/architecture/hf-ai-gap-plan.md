@@ -122,7 +122,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G5.2 | 慢+快 overlay | P2 | `qs-w3l` |
 | G5.3 | VPIN / Kyle / Roll | P3 | `qs-lcp` |
 | G5.4 | Phase-3 **首个**日内 alpha（session_aware 双闸） | P1 | **新** |
-| G5.5 | Tick/LOB 可选 DataSource 缝（非默认 SoT） | P2 | **新** |
+| G5.5 | Tick/LOB 可选 DataSource 缝（非默认 SoT） | P2 | **`qs-1yp.11`**（`TickLobSource` + `RecordedTickLobSource`） |
 | G5.6 | 借券 / HTB 数据轴 | P2 | **新** |
 
 ## 4. 不做（写进计划以免漂移）
