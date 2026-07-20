@@ -148,7 +148,13 @@
    "earnings_preannounce_neutral": "docs/ideas/cn-earnings-preannouncement.md",
    "shareholder_count": "docs/ideas/cn-shareholder-count.md",
    "us_commodity_carry": "docs/ideas/us-commodity-carry.md",
-   "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md"
+   "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md",
+   "top_overlay_rig": "docs/ideas/bull-top-detection.md",
+   "top_issuance_supply": "docs/ideas/bull-top-detection.md",
+   "top_news_elasticity": "docs/ideas/bull-top-detection.md",
+   "top_funding_saturation": "docs/ideas/bull-top-detection.md",
+   "top_cn_issuance": "docs/ideas/bull-top-detection.md",
+   "nsi_dilution": "docs/ideas/net-share-issuance.md"
   }
  },
  "freshness": {
@@ -1104,6 +1110,14 @@
    "docs/milestones/2026-07-19-v0.3-week-review.md": {
     "owner": "research",
     "type": "milestones"
+   },
+   "docs/ideas/bull-top-detection.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/net-share-issuance.md": {
+    "owner": "research",
+    "type": "idea"
    }
   }
  }

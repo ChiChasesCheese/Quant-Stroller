@@ -14,6 +14,38 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 顶部检测 overlay 层 + 首个逐股净增发因子
+
+**新增**
+
+- `quant.strategy.top_overlay.TopOverlay`(新模块 `src/quant/strategy/top_overlay.py`):把任意
+  `(dates,)` 的 [0,1] 顶部风险态变成因果的 `construct=` 钩子,镜像 `MacroRegimeOverlay` 的形状。
+  状态**当天发出**,一根 bar 的滞后由 overlay 自己施加——当天喊顶最早次日才动仓位,不依赖调用方
+  自觉;NaN/暖机读作 risk-on,绝不在数据缺口上减仓。测试断言零态逐位复现裸 book、末日状态无法
+  回溯影响任何权重。
+- `quant.alpha.top_states`(新包):三个诚实的市场级顶部态——发行供给(EDGAR 申报强度 z)、
+  新闻弹性(横截面情绪→次日收益弹性塌陷)、资金费饱和(永续杠杆拥挤),各自继承其数据轴的 PIT 死线。
+- `quant.alpha.net_share_issuance`(新模块):本仓**首个逐股净增发/稀释因子**——
+  `−Δlog(PIT 在外股本)`,股本在四个 companyfacts 概念间按优先级兜底,PIT 死线 = 每条事实的
+  `filed_date`,暖机期返回 NaN 而非 0.0(给 0 会让未测名字冒充"确实未增发"混进排序中位)。
+  此前仓内只有 Ken French 的聚合十分位**收益序列**,从无逐股构造。
+- 评测台 `research/top_overlay_e2e.py`:一次调用把任意顶部态对着预声明的笨三件套
+  (MA200 / 回撤保护 / 波动率目标)过 `run_experiment(stack="overlay")` 的净增益闸;
+  台子本身用前视 oracle 阶跃态验过(ΔSharpe +0.31),证明它**看得见**真实的顶部择时边际。
+- 失败取证台 `research/top_state_diagnosis.py`:lift(触发日与最痛十分位的重合度)/ 峰后
+  lead-lag / 条件前向收益——把"为什么 REJECT"从叙事变成可测量。
+
+**变更**
+
+- `docs/ideas/` 新增两页讲解([逃顶](ideas/bull-top-detection.md) /
+  [净增发](ideas/net-share-issuance.md)),六个新 ledger family 在 `config/docsgov.json`
+  的 `ideas.pages` 登记(五个市场变体共用逃顶页)。
+
+研究结论(四市场 REJECT、评分窗口只覆盖后半段导致 2008 从未被评分、供给轴是尾部预测器而非
+收益预测器)不进本页——见 [研究总账](research-log.md)、`research/top_detection_milestone.md`
+与 `research/rejected/`。PR #399。
+
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
