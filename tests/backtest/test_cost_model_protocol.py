@@ -11,13 +11,16 @@ import pandas as pd
 
 from quant.backtest.costs import (
     CostModel,
+    ExecutionStyleCost,
     FlatCost,
     PanelCost,
+    ProfileCost,
     RealisticCost,
     as_cost_model,
     realistic_cost_bps,
 )
 from quant.backtest.engine import VectorEngine
+from quant.backtest.execution import ExecutionModel
 from quant.experiment.harness import run_experiment
 
 
@@ -166,3 +169,24 @@ def test_cost_model_protocol_reserves_borrow_axis() -> None:
     """HTB/borrow is a reserved future adapter axis (qs-1yp.12) — documented on Protocol."""
     doc = CostModel.__doc__ or ""
     assert "borrow" in doc.lower() or "HTB" in doc
+
+
+def test_profile_cost_matches_flat_from_measured_bps() -> None:
+    """ProfileCost is the adapter from core.cost_model measurement → drag seam."""
+    _, _, close, _ = _bars()
+    dw = _dw(close)
+    model = ProfileCost("us.stock", "central")
+    got = model.cost(dw, {"close": close})
+    expected = dw.sum(axis=1) * (model.bps / 1e4)
+    pd.testing.assert_series_equal(got, expected)
+    assert model.bps > 0.0
+
+
+def test_execution_style_cost_wraps_execution_model() -> None:
+    _, _, close, _ = _bars()
+    dw = _dw(close)
+    em = ExecutionModel.from_market("crypto.perp", style="taker")
+    model: CostModel = ExecutionStyleCost(em)
+    got = model.cost(dw, {"close": close})
+    expected = dw.sum(axis=1) * (em.cost_bps() / 1e4)
+    pd.testing.assert_series_equal(got, expected)

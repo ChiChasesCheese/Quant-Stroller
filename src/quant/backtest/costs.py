@@ -10,13 +10,18 @@ already have (OHLCV), built from two standard, public formulas:
 - market impact: the square-root law (Almgren, Bouchaud, Kyle) — impact grows with
   the square root of participation (order value / average daily dollar volume).
 
-The explicit seam is :class:`CostModel` (``cost(weight_change, bars) -> Series``).
-:class:`FlatCost` / :class:`PanelCost` / :class:`RealisticCost` are the adapters;
+The explicit seam is :class:`CostModel` (``cost(weight_change, bars) -> Series``) —
+the sole **portfolio-drag** interface for VectorEngine / ``run_experiment``.
+Distinct from :mod:`quant.core.cost_model` (measurement SoT / CSV profiles).
+
+Adapters: :class:`FlatCost`, :class:`PanelCost`, :class:`RealisticCost`,
+:class:`ProfileCost` (wraps measured ``cost_profile``), :class:`ExecutionStyleCost`
+(wraps :class:`~quant.backtest.execution.ExecutionModel` signed bps).
 ``run_experiment(..., cost_model=)`` or ``fee_bps=`` (lifted via :func:`as_cost_model`)
 both land here. Parameters are literature priors fixed up front — never tuned to a
 result.
 
-Reserved future adapter axis (not wired): HTB / borrow-fee costs (see qs-1yp.12).
+Reserved future adapter axis: HTB / borrow-fee (qs-1yp.12); crisis spread mult (qs-g7i).
 """
 
 from __future__ import annotations
@@ -36,10 +41,9 @@ class CostModel(Protocol):
     ``weight_change`` is already ``|Δw|`` (as produced by ``VectorEngine``). Return a
     Series aligned to its index: portfolio return subtraction for that bar.
 
-    Adapters today: :class:`FlatCost`, :class:`PanelCost`, :class:`RealisticCost`.
-    Reserved future axis: HTB / borrow-fee (hard-to-borrow) costs — see qs-1yp.12;
-    do not fold borrow into FlatCost/RealisticCost; add a dedicated adapter when the
-    data axis lands.
+    Adapters today: :class:`FlatCost`, :class:`PanelCost`, :class:`RealisticCost`,
+    :class:`ProfileCost`, :class:`ExecutionStyleCost`.
+    Reserved future axis: HTB / borrow-fee (qs-1yp.12); crisis spread (qs-g7i).
     """
 
     def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series: ...
@@ -103,6 +107,43 @@ class RealisticCost:
             / 1e4
         )
         return (weight_change * fee).sum(axis=1)
+
+
+class ProfileCost:
+    """Adapter: :func:`quant.core.cost_model.cost_profile` → portfolio-drag :class:`CostModel`.
+
+    Measurement SoT stays in ``core.cost_model``; this module is the research seam.
+    """
+
+    def __init__(self, market: str, scenario: str = "central") -> None:
+        from quant.core.cost_model import cost_profile
+
+        self.market = market
+        self.scenario = scenario
+        self.bps = float(cost_profile(market).one_way_bps(scenario))
+
+    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
+        del bars
+        return weight_change.sum(axis=1) * (self.bps / 1e4)
+
+
+class ExecutionStyleCost:
+    """Adapter: :class:`~quant.backtest.execution.ExecutionModel` → :class:`CostModel`.
+
+    Bridges maker/taker style pricing (signed bps) onto the portfolio-drag seam
+    without a third ``fee_bps=`` hand path. Prefer
+    ``ExecutionPolicy(...).to_execution_model(market)`` then wrap here.
+    """
+
+    def __init__(self, model: object) -> None:
+        cost_bps = getattr(model, "cost_bps", None)
+        if not callable(cost_bps):
+            raise TypeError("ExecutionStyleCost expects an ExecutionModel-like with cost_bps()")
+        self.bps = float(cost_bps())
+
+    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
+        del bars
+        return weight_change.sum(axis=1) * (self.bps / 1e4)
 
 
 def as_cost_model(fee_bps: float | pd.DataFrame) -> CostModel:
