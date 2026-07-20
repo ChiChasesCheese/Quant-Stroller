@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 订单状态机显式化(in-flight 确认屏障)
+
+**新增**
+
+- `quant.broker.order_state`:把「已提交、未 ack」建模为 `OrderStatus.SUBMITTED`,对
+  in-flight 订单的 `cancel`/`modify` 抛 `InFlightBarrierError`(状态机拒绝),不再依赖
+  venue 报错兜底;venue-acked 挂单用 `OrderStatus.OPEN`。
+- Paper 切片:limit 进 `SUBMITTED`,`acknowledge` → `OPEN` 后才可改/撤;
+  `BrokerRouter` 补 `cancel`/`modify`/`acknowledge` 路由。同步 live 适配器
+  (CCXT/Alpaca)在拿到 venue 响应后落到 `OPEN`/`PARTIAL`/`FILLED`,不把本地账本留在
+  in-flight。
+
+(#380)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
