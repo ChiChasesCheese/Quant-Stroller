@@ -151,7 +151,26 @@
    "expiry_day_intraday": "docs/ideas/expiry-day-intraday.md",
    "qsjms_c8_52w_high": "docs/ideas/high52w.md",
    "qsjms_c7_bab": "docs/ideas/betting-against-beta.md",
-   "qsjms_c3_lowvol": null
+   "qsjms_c3_lowvol": null,
+   "qs5cu_c8_52w_high_plain": "docs/ideas/high52w.md",
+   "qs5cu_c8_52w_high_mkt_overlay": "docs/ideas/high52w.md",
+   "qs5cu_c8_52w_high_opt_neutral": "docs/ideas/high52w.md",
+   "qs5cu_c8_52w_high_cap_0.0": "docs/ideas/high52w.md",
+   "qs5cu_c8_52w_high_cap_0.05": "docs/ideas/high52w.md",
+   "qs5cu_c8_52w_high_cap_0.1": "docs/ideas/high52w.md",
+   "qs5cu_c7_bab_plain": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_mkt_overlay": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_fp_bab": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_opt_neutral": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_cap_0.0": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_cap_0.05": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c7_bab_cap_0.1": "docs/ideas/betting-against-beta.md",
+   "qs5cu_c3_lowvol_plain": null,
+   "qs5cu_c3_lowvol_mkt_overlay": null,
+   "qs5cu_c3_lowvol_opt_neutral": null,
+   "qs5cu_c3_lowvol_cap_0.0": null,
+   "qs5cu_c3_lowvol_cap_0.05": null,
+   "qs5cu_c3_lowvol_cap_0.1": null
   }
  },
  "freshness": {
