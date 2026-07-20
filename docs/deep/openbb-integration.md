@@ -129,6 +129,7 @@ df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv]
 |---|---|---|
 | `OpenBBSource` | `DataSource.fetch_bars` | [`openbb/source.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/source.py) |
 | `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` | [`openbb/macro_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_src.py) |
+| `reconcile_catalog_openbb` | catalog `fred=` 宇宙 × OpenBB FRED 水平对账(`pit:false`) | [`openbb/macro_recon.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_recon.py);驱动 `research/xsource_openbb_macro_reconcile.py` |
 | `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`;无 filed_date 不得 `pit:true` | [`openbb/fundamental_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/fundamental_src.py) |
 | `archive_frame(...)` | 只写 `raw/openbb/<provider>/…` | [`openbb/archive.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/archive.py) |
 

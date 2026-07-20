@@ -28,7 +28,7 @@ class MacroSeries:
     deribit: str | None = (
         None  # Deribit currency (DVOL implied-vol index), served by DeribitVolSource
     )
-    fred: str | None = None  # FRED/ALFRED series id — enables vintage= PIT loads
+    fred: str | None = None  # FRED/ALFRED id — vintage PIT + OpenBB second-source recon
 
 
 _SERIES = [
@@ -95,3 +95,13 @@ def get_series(series_id: str) -> MacroSeries:
     if series_id not in SERIES:
         raise KeyError(f"unknown macro series {series_id!r}; known: {sorted(SERIES)}")
     return SERIES[series_id]
+
+
+def fred_backed_ids() -> list[str]:
+    """Canonical ids with a FRED/ALFRED map — OpenBB second-source recon universe.
+
+    These ids are the catalog bridge for :class:`~quant.data.openbb.macro_src.OpenBBMacroSource`
+    and :func:`~quant.data.openbb.macro_recon.reconcile_catalog_openbb`. Latest FRED values
+    via OpenBB are **non-PIT**; revised aggregates still need ``vintage=`` / ALFRED.
+    """
+    return sorted(s.id for s in _SERIES if s.fred)
