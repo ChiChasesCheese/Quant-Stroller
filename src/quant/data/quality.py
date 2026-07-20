@@ -437,6 +437,8 @@ def audit_panels(
     panels: Mapping[str, pd.DataFrame],
     *,
     phantom_threshold: float = 0.5,
+    real_volume_spike: float = 3.0,
+    volume_window: int = 60,
     timeframe: str = "1d",
 ) -> DataQualityReport:
     """Audit the wide ``(date x code)`` panels themselves — the default read path's gate.
@@ -447,6 +449,14 @@ def audit_panels(
     **``panel_phantom_move``**: a |daily return| beyond ``phantom_threshold`` in a panel that is
     supposed to be *adjusted* means an unadjusted split/spinoff leaked in (the WMT 3:1 / MO
     Kraft-PMI class) — that is a FAIL, because every downstream return is then fiction.
+
+    A survivorship-free panel necessarily also contains *real* >threshold moves (SIVB/FRC-class
+    crashes, short squeezes) — those trade enormous volume, an adjustment artifact does not
+    (qs-1i0). When a ``volume`` panel is present, a hit whose same-day volume is at least
+    ``real_volume_spike`` x its trailing ``volume_window``-day median is reclassified as an
+    informational ``panel_real_jump`` WARN instead of a FAIL. Missing/NaN volume on the move
+    day is *not* exoneration — those hits keep the conservative FAIL, and without a ``volume``
+    panel the behavior is exactly the pre-qs-1i0 gate.
     """
     close = panels.get("close")
     if close is None or close.empty:
@@ -493,24 +503,63 @@ def audit_panels(
         )
 
     rets = close.pct_change()
-    hits = rets.abs() > phantom_threshold
+    # >= not >: an unadjusted 2:1 split on a round price is EXACTLY -50% (the qs-1i0 NBL
+    # case, 34.50 -> 17.25) and a strict inequality lets it walk straight through the gate.
+    hits = rets.abs() >= phantom_threshold
     if bool(hits.to_numpy().any()):
-        offenders: dict[str, str] = {}
+        # volume corroboration (qs-1i0): a spike-volume hit is a real market event, not an
+        # adjustment artifact. Computed only when a volume panel is aligned to the close panel.
+        volume = panels.get("volume")
+        corroborated = pd.DataFrame(False, index=hits.index, columns=hits.columns)
+        if volume is not None and not volume.empty and real_volume_spike > 0:
+            vol = volume.reindex(index=close.index, columns=close.columns)
+            # trailing median EXCLUDING the day itself — the spike must stand out vs history
+            med = vol.shift(1).rolling(volume_window, min_periods=volume_window // 3).median()
+            corroborated = hits & (vol >= real_volume_spike * med) & med.gt(0)
+
+        artifact_offenders: dict[str, str] = {}
+        real_offenders: dict[str, str] = {}
         for col in close.columns:
             col_hits = hits[col]
-            if bool(col_hits.any()):
-                offenders[str(col)] = str(col_hits[col_hits].index[0])[:10]
-            if len(offenders) >= 10:
-                break
-        checks.append(
-            Check(
-                "panel_phantom_move",
-                Severity.FAIL,
-                f"|daily return| > {phantom_threshold:.0%} in {len(offenders)}+ names — an "
-                "unadjusted split/spinoff leaked into an adjusted panel",
-                {"first_dates": offenders},
+            if not bool(col_hits.any()):
+                continue
+            col_real = corroborated[col]
+            col_artifact = col_hits & ~col_real
+            if bool(col_artifact.any()) and len(artifact_offenders) < 10:
+                artifact_offenders[str(col)] = str(col_artifact[col_artifact].index[0])[:10]
+            elif bool(col_real.any()) and len(real_offenders) < 10:
+                real_offenders[str(col)] = str(col_real[col_real].index[0])[:10]
+
+        if real_offenders:
+            checks.append(
+                Check(
+                    "panel_real_jump",
+                    Severity.WARN,
+                    f"|daily return| > {phantom_threshold:.0%} in {len(real_offenders)}+ names "
+                    f"but volume >= {real_volume_spike:g}x trailing median — real market event "
+                    "(crash/squeeze), kept in the panel",
+                    {"first_dates": real_offenders},
+                )
             )
-        )
+        if artifact_offenders:
+            checks.append(
+                Check(
+                    "panel_phantom_move",
+                    Severity.FAIL,
+                    f"|daily return| > {phantom_threshold:.0%} in {len(artifact_offenders)}+ "
+                    "names without a volume spike — an unadjusted split/spinoff leaked into "
+                    "an adjusted panel",
+                    {"first_dates": artifact_offenders},
+                )
+            )
+        else:
+            checks.append(
+                Check(
+                    "panel_phantom_move",
+                    Severity.OK,
+                    "all large moves volume-corroborated as real",
+                )
+            )
     else:
         checks.append(Check("panel_phantom_move", Severity.OK, "no phantom moves"))
 
