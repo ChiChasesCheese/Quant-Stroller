@@ -8,11 +8,13 @@ tests pin those invariants on injected data — no network.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from quant.alpha.providers import MacroProvider, ShortInterestProvider
+from quant.alpha.providers import MacroProvider, ShortInterestProvider, resolve_bundle
 
 
 def _dates(*days: str) -> pd.DatetimeIndex:
@@ -38,9 +40,36 @@ def test_short_interest_invisible_before_publication() -> None:
     assert panel.loc["2024-02-16", "AAA"] == 1500.0  # Feb publication supersedes
 
 
-def test_short_interest_requires_events_and_dates() -> None:
-    with pytest.raises(ValueError, match="events"):
+def test_short_interest_requires_dates_without_injection() -> None:
+    with pytest.raises(ValueError, match="dates"):
         ShortInterestProvider("us.stock").panels("us.stock")
+
+
+def test_short_interest_autoload_via_loader(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Zero call-site inject: finra.load_short_interest supplies events when omitted."""
+    events = pd.DataFrame(
+        {
+            "symbol": ["AAA"],
+            "publication_date": pd.to_datetime(["2024-01-15"]).tz_localize("UTC"),
+            "short_interest": [1000.0],
+        }
+    )
+    dates = _dates("2024-01-14", "2024-01-15")
+    called: dict[str, object] = {}
+
+    def _fake_load(root: object, *, symbols: list[str] | None = None) -> pd.DataFrame:
+        called["symbols"] = symbols
+        return events
+
+    monkeypatch.setattr("quant.data.shortdata.finra.load_short_interest", _fake_load)
+    panel = ShortInterestProvider(
+        "us.stock", root=str(tmp_path), dates=dates, codes=["AAA"]
+    ).panels("us.stock")["short_interest"]
+    assert called["symbols"] == ["AAA"]
+    assert np.isnan(panel.loc["2024-01-14", "AAA"])
+    assert panel.loc["2024-01-15", "AAA"] == 1000.0
 
 
 # --------------------------------------------------------------- macro (broadcast + lag)
@@ -94,6 +123,55 @@ def test_macro_normalizes_tz_naive_series_against_utc_grid() -> None:
     assert panel.loc["2024-01-03", "AAA"] == 4.0  # not NaN
 
 
-def test_macro_requires_series_dates_codes() -> None:
-    with pytest.raises(ValueError, match="series"):
-        MacroProvider("us.stock", dates=_dates("2024-01-01"), codes=["AAA"]).panels("us.stock")
+def test_macro_requires_dates_codes_or_series_ids() -> None:
+    with pytest.raises(ValueError, match=r"series|dates|codes|series_ids"):
+        MacroProvider("us.stock").panels("us.stock")
+
+
+def test_macro_autoload_via_macro_panel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zero call-site inject: macro_panel supplies the wide series when omitted."""
+    dates = _dates("2024-01-01", "2024-01-03")
+    wide = _macro_series()
+    called: dict[str, object] = {}
+
+    def _fake_panel(
+        series_ids: list[str], start: object, end: object = None, **_: object
+    ) -> pd.DataFrame:
+        called["series_ids"] = list(series_ids)
+        return wide
+
+    monkeypatch.setattr("quant.data.macro.ingest.macro_panel", _fake_panel)
+    panel = MacroProvider(
+        "us.stock", series_ids=["fed_funds"], dates=dates, codes=["AAA", "BBB"], lag_days=2
+    ).panels("us.stock")["macro_fed_funds"]
+    assert called["series_ids"] == ["fed_funds"]
+    assert np.isnan(panel.loc["2024-01-01", "AAA"])
+    assert panel.loc["2024-01-03", "AAA"] == 5.0
+    assert panel.loc["2024-01-03", "AAA"] == panel.loc["2024-01-03", "BBB"]
+
+
+def test_resolve_bundle_derives_dates_codes_from_ohlcv() -> None:
+    """US zero-change promise: ohlcv axis is forwarded so providers need no dates/codes inject."""
+    close = pd.DataFrame({"AAA": [1.0, 1.1]}, index=_dates("2024-01-14", "2024-01-15"))
+    events = pd.DataFrame(
+        {
+            "symbol": ["AAA"],
+            "publication_date": pd.to_datetime(["2024-01-15"]).tz_localize("UTC"),
+            "short_interest": [1000.0],
+        }
+    )
+
+    class _OHLCV:
+        provides = ("ohlcv",)
+
+        def panels(self, market: str, **_: object) -> dict[str, pd.DataFrame]:
+            return {"close": close, "open_": close, "high": close, "low": close, "volume": close}
+
+    # fundamental-before-ohlcv order must still work (ohlcv resolved first for the axis)
+    panel = resolve_bundle(
+        ("short", "ohlcv"),
+        "us.stock",
+        [_OHLCV(), ShortInterestProvider("us.stock", events=events)],
+    )["short_interest"]
+    assert panel.loc["2024-01-15", "AAA"] == 1000.0
+    assert np.isnan(panel.loc["2024-01-14", "AAA"])

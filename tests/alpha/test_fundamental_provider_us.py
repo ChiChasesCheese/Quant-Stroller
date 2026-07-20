@@ -78,6 +78,40 @@ def test_us_uses_first_print_not_restatement() -> None:
     assert ni.loc["2024-11-30", "AAA"] == 20.0  # restatement ignored, still the first print
 
 
-def test_us_requires_records_and_dates() -> None:
-    with pytest.raises(ValueError, match="records"):
+def test_us_requires_dates_and_codes_without_injection() -> None:
+    """Autoload still needs a trading axis + tickers (from inject or resolve_bundle)."""
+    with pytest.raises(ValueError, match=r"dates|codes"):
         FundamentalProvider("us.stock").panels("us.stock")
+
+
+def test_us_autoload_via_injected_source() -> None:
+    """Zero call-site inject: source.fetch supplies records when ``records=`` omitted."""
+    records = pd.DataFrame([_rec("AAA", "NetIncomeLoss", "2024-03-31", "2024-05-01", 42.0)])
+    dates = _dates("2024-04-30", "2024-05-01")
+
+    class _StubSrc:
+        def fetch(self, tickers: list[str], concepts: list[str], **_: object) -> pd.DataFrame:
+            assert tickers == ["AAA"]
+            assert "NetIncomeLoss" in concepts
+            return records
+
+    ni = FundamentalProvider("us.stock", source=_StubSrc(), dates=dates, codes=["AAA"]).panels(
+        "us.stock"
+    )["net_income"]
+    assert np.isnan(ni.loc["2024-04-30", "AAA"])
+    assert ni.loc["2024-05-01", "AAA"] == 42.0
+
+
+def test_us_autoload_accepts_dates_codes_from_panels_kwargs() -> None:
+    """resolve_bundle passes the ohlcv axis as kwargs — provider must honour them."""
+    records = pd.DataFrame([_rec("AAA", "NetIncomeLoss", "2024-03-31", "2024-05-01", 42.0)])
+
+    class _StubSrc:
+        def fetch(self, tickers: list[str], concepts: list[str], **_: object) -> pd.DataFrame:
+            return records
+
+    dates = _dates("2024-05-01")
+    ni = FundamentalProvider("us.stock", source=_StubSrc()).panels(
+        "us.stock", dates=dates, codes=["AAA"]
+    )["net_income"]
+    assert ni.loc["2024-05-01", "AAA"] == 42.0
