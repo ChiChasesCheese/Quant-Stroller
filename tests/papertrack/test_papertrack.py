@@ -91,9 +91,9 @@ class TestReplayClock:
         seen: list[pd.Timestamp | None] = []
         orig_tick = LiveEngine.tick
 
-        def spy(self, marks, targets, locked=None, now=None):  # type: ignore[no-untyped-def]
+        def spy(self, marks, targets, locked=None, now=None, **kwargs):  # type: ignore[no-untyped-def]
             seen.append(now)
-            return orig_tick(self, marks, targets, locked=locked, now=now)
+            return orig_tick(self, marks, targets, locked=locked, now=now, **kwargs)
 
         monkeypatch.setattr(LiveEngine, "tick", spy)
         return seen

@@ -154,6 +154,16 @@ run_experiment(signal, bundle, ..., fee_bps=cost)   # fee_bps 同时吃 float �
 
 **产物是 committed + 可重测的:** 三元组存在 `market_data/reference/cost_profiles.csv`(每市场 3 行,含 provenance 和测量日期),随 main 被每个 session 继承。`scripts/seed_cost_profiles.py` 重新测量并**和记录值并排对比、标记漂移**(不盲目覆盖,因为价差 level 需要判断)。
 
+**实测 TCA 闭环(qs-lop):** PaperTrack / LiveEngine 每笔 fill 携带决策价 / 到达中间价 / 成交价三价(`Order.decision_price` / `arrival_price` / `avg_fill_price`,汇总为 `FillTCA`)。`aggregate_fills_to_profiles` 按 `market × scenario` 取中位 trading→`spread_bps`、非负 delay→`impact_bps`(fee 保留费率表),`write_cost_profiles` 合并回 CSV。这把成本从「文献先验 + 一次性标定」升级为「自有成交可回填」——小资金唯一免费的执行研究数据源。详见 [`quant.execution.tca`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/tca.py)。
+
+```python
+from quant.execution.tca import aggregate_fills_to_profiles, write_cost_profiles
+
+# PaperTrack 回放后:
+measured = aggregate_fills_to_profiles(track.fills, fee_from="market_data/reference/cost_profiles.csv")
+write_cost_profiles("market_data/reference/cost_profiles.csv", measured, base="market_data/reference/cost_profiles.csv")
+```
+
 **默认档在 config 里定(不是硬编码):** `config/base.yaml` 的 `cost.default_scenario`(全局)+ 每个 `config/markets/<m>.yaml` 的 `cost:` 块(可单独覆盖)。当前四个市场都定为 `central`。
 
 **怎么用(全局同一套):**

@@ -22,8 +22,11 @@ Three scenarios per market, so a strategy is judged honestly:
 
 The numbers live in a committed, re-measurable artifact (``market_data/reference/
 cost_profiles.csv``) produced by ``scripts/seed_cost_profiles.py`` — so every session inherits
-the same honest costs and realized live cost can be diffed against the assumed band. A market
-absent from the artifact degrades gracefully to the yaml fee schedule (spread/impact 0)."""
+the same honest costs and realized live cost can be diffed against the assumed band. PaperTrack /
+LiveEngine fills carry decision/arrival/fill three prices (``quant.execution.tca``); aggregate by
+``market x scenario`` via ``aggregate_fills_to_profiles`` / ``write_cost_profiles`` to backfill the
+artifact from own trades. A market absent from the artifact degrades gracefully to the yaml fee
+schedule (spread/impact 0)."""
 
 from __future__ import annotations
 

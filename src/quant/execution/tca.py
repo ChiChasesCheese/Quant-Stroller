@@ -1,0 +1,177 @@
+"""Realized TCA — decision / arrival / fill three prices -> cost_profiles backfill.
+
+PaperTrack / LiveEngine record every fill with the three classical TCA prices
+(decision at sizing, arrival mid when the order hits the broker, fill VWAP).
+Aggregating by ``market x scenario`` yields the next measurement of
+``market_data/reference/cost_profiles.csv`` — the free propshop calibration loop
+the cost_model docstring already promised ("realized live cost can be diffed
+against the assumed band").
+
+Decomposition (one-way, side-signed so a buy that pays up and a sell that sells
+down are both positive costs):
+
+    delay_bps   = side * (arrival - decision) / decision * 1e4   # timing
+    trading_bps = side * (fill - arrival) / arrival * 1e4        # half-spread + clip impact
+    is_bps      = side * (fill - decision) / decision * 1e4      # implementation shortfall
+
+Aggregation maps ``median(trading)`` -> ``spread_bps`` and ``median(max(0, delay))``
+-> ``impact_bps`` (timing/impact residual); ``fee_bps`` stays on the yaml / prior
+artifact schedule (deterministic, not measurable from three prices alone).
+"""
+
+from __future__ import annotations
+
+import csv
+import statistics
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+from quant.core.cost_model import CostScenario
+from quant.core.types import OrderSide
+
+_SCENARIOS = ("aggressive", "central", "conservative")
+_CSV_FIELDS = (
+    "market",
+    "scenario",
+    "fee_bps",
+    "spread_bps",
+    "impact_bps",
+    "measured_on",
+    "source",
+)
+
+
+@dataclass(frozen=True)
+class FillTCA:
+    """One filled order with the three TCA prices."""
+
+    market: str
+    symbol: str
+    side: OrderSide
+    qty: float
+    decision_price: float
+    arrival_price: float
+    fill_price: float
+    scenario: str = "central"
+    ts: datetime | None = None
+
+    def _sign(self) -> float:
+        return 1.0 if self.side == OrderSide.BUY else -1.0
+
+    @property
+    def delay_bps(self) -> float:
+        if self.decision_price <= 0:
+            return 0.0
+        return self._sign() * (self.arrival_price - self.decision_price) / self.decision_price * 1e4
+
+    @property
+    def trading_bps(self) -> float:
+        if self.arrival_price <= 0:
+            return 0.0
+        return self._sign() * (self.fill_price - self.arrival_price) / self.arrival_price * 1e4
+
+    @property
+    def is_bps(self) -> float:
+        if self.decision_price <= 0:
+            return 0.0
+        return self._sign() * (self.fill_price - self.decision_price) / self.decision_price * 1e4
+
+
+def _median(xs: Sequence[float]) -> float:
+    if not xs:
+        return 0.0
+    return float(statistics.median(xs))
+
+
+def _read_fee_map(path: Path) -> dict[tuple[str, str], float]:
+    if not path.exists():
+        return {}
+    out: dict[tuple[str, str], float] = {}
+    with path.open(newline="") as f:
+        for row in csv.DictReader(f):
+            out[(row["market"], row["scenario"])] = float(row["fee_bps"])
+    return out
+
+
+def _read_rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def aggregate_fills_to_profiles(
+    fills: Iterable[FillTCA],
+    *,
+    fee_from: str | Path | None = None,
+) -> dict[tuple[str, str], CostScenario]:
+    """Group fills by ``(market, scenario)`` → measured ``CostScenario``.
+
+    ``fee_bps`` is taken from ``fee_from`` (existing cost_profiles.csv) when the
+    key is present; otherwise 0.0 (caller can stamp yaml fees later). Spread =
+    median trading cost; impact = median non-negative delay (timing residual).
+    """
+    buckets: dict[tuple[str, str], list[FillTCA]] = {}
+    for f in fills:
+        if f.scenario not in _SCENARIOS:
+            raise ValueError(f"scenario must be one of {_SCENARIOS}, got {f.scenario!r}")
+        buckets.setdefault((f.market, f.scenario), []).append(f)
+
+    fees = _read_fee_map(Path(fee_from)) if fee_from is not None else {}
+    measured: dict[tuple[str, str], CostScenario] = {}
+    for key, group in buckets.items():
+        trading = [g.trading_bps for g in group]
+        delays = [max(0.0, g.delay_bps) for g in group]
+        measured[key] = CostScenario(
+            fee_bps=fees.get(key, 0.0),
+            spread_bps=_median(trading),
+            impact_bps=_median(delays),
+        )
+    return measured
+
+
+def write_cost_profiles(
+    path: str | Path,
+    measured: Mapping[tuple[str, str], CostScenario],
+    *,
+    base: str | Path | None = None,
+    measured_on: str | None = None,
+    source: str = "realized TCA from PaperTrack/LiveEngine fills",
+) -> Path:
+    """Merge ``measured`` into a cost_profiles.csv (preserving unmeasured rows).
+
+    Rows whose ``(market, scenario)`` appear in ``measured`` are replaced; other
+    base rows are kept. Markets that only appear in ``measured`` get only the
+    scenarios that were actually observed (partial backfill is intentional —
+    seed/audit still owns the full triple until all three scenarios have fills).
+    """
+    out = Path(path)
+    on = measured_on or datetime.now(tz=UTC).date().isoformat()
+    base_rows = _read_rows(Path(base)) if base is not None else []
+    # Index base by (market, scenario); overwrite with measured.
+    by_key: dict[tuple[str, str], dict[str, str]] = {}
+    for row in base_rows:
+        by_key[(row["market"], row["scenario"])] = dict(row)
+    for (market, scenario), sc in measured.items():
+        by_key[(market, scenario)] = {
+            "market": market,
+            "scenario": scenario,
+            "fee_bps": f"{sc.fee_bps:.10g}",
+            "spread_bps": f"{sc.spread_bps:.10g}",
+            "impact_bps": f"{sc.impact_bps:.10g}",
+            "measured_on": on,
+            "source": source,
+        }
+
+    # Stable order: market alpha, then aggressive/central/conservative.
+    scenario_rank = {name: i for i, name in enumerate(_SCENARIOS)}
+    keys = sorted(by_key, key=lambda k: (k[0], scenario_rank.get(k[1], 99)))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(_CSV_FIELDS))
+        writer.writeheader()
+        for key in keys:
+            writer.writerow(by_key[key])
+    return out
