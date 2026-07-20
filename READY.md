@@ -17,19 +17,22 @@ docs: build-time AST import mermaid for module-graph (qs-80r)
 Closes beads ticket `qs-80r` (parent epic `qs-9i7`).
 
 ## Test plan
-- [x] `uv run pytest tests/docsgov/test_module_graph.py tests/docsgov/test_docsgov_module.py -q` (10 passed)
-- [x] `uv run ruff check` + `ruff format` + `mypy` on `src/quant/docsgov/module_graph.py`
-- [x] `uv run --extra docs mkdocs build --strict` → exit 0; `site/architecture/module-graph/index.html` contains injected mermaid (`flowchart TB`, 89 edges including `strategy --> backtest`, `experiment --> data`, `web --> reports`)
+- [x] `uv run pytest tests/docsgov/test_module_graph.py tests/docsgov/test_docsgov_module.py -q` → **10 passed**
+- [x] `uv run ruff check` + `ruff format --check` + `mypy` on `src/quant/docsgov/module_graph.py` (+ hook/test paths) → clean
+- [x] `uv run --extra docs mkdocs build --strict` → exit 0; `site/architecture/module-graph/index.html` embeds injected mermaid (`flowchart TB`, **89 edges** including `strategy --> backtest`, `experiment --> data`, `web --> reports`)
 
-## mkdocs evidence (local)
+## mkdocs evidence (local, re-verified)
 ```
-INFO  - Documentation built in 382.25 seconds
-site/architecture/module-graph/index.html embeds <pre class="mermaid"> after AUTOGEN markers
+INFO  - Documentation built in 26.59 seconds
+site/architecture/module-graph/index.html contains AUTOGEN markers + flowchart TB
 HTML-escaped edges include: strategy --> backtest, experiment --> data, web --> reports
-(collect_edges / injected page: 89 edges)
+collect_edges(src/quant) = 89 edges; inject_into_markdown simulation OK
 ```
 
-Beads: leave open until merge; note attached.
-
+## Local state
+- Branch: `agent/qs-80r-import-mermaid` @ `.claude/worktrees/qs-80r`
+- Commits: `2c7baa6` (+ READY evidence refresh below)
+- **NO push / NO PR** (NO_CI)
+- Beads: leave open until merge
 
 Made with [Cursor](https://cursor.com)
