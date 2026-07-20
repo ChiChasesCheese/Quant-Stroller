@@ -21,6 +21,7 @@ verdict 聚合(``ok`` / ``warn`` / ``fail``,fail>warn>ok)是本模块唯一的**
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -31,10 +32,13 @@ from quant.experiment.capacity import sharpe_decay
 from quant.experiment.incubation import IncubationVerdict, incubation_gate
 from quant.experiment.reconcile import ReconcileResult, reconcile
 from quant.notify import (
+    ConsoleSink,
     FileSink,
     Level,
     Notification,
     NotificationManager,
+    NotificationSink,
+    WebhookSink,
 )
 
 Verdict = Literal["ok", "warn", "fail"]
@@ -305,9 +309,69 @@ class NotifyDecaySink:
         self.manager.notify(decay_notification(report))
 
 
+@dataclass
+class FilteringDecaySink:
+    """只转发 ``verdicts`` 内的判决——日巡超阈值走告警通道时用。"""
+
+    inner: DecaySink
+    verdicts: frozenset[Verdict] = frozenset({"warn", "fail"})
+
+    def emit(self, report: DecayReport) -> None:
+        if report.verdict in self.verdicts:
+            self.inner.emit(report)
+
+
+@dataclass
+class FanoutDecaySink:
+    """扇出到多个 :class:`DecaySink`;单 sink 失败不阻断其余(与 NotificationManager 同形)。"""
+
+    sinks: tuple[DecaySink, ...]
+
+    def emit(self, report: DecayReport) -> None:
+        from loguru import logger
+
+        for sink in self.sinks:
+            try:
+                sink.emit(report)
+            except Exception as exc:  # one bad channel must not break the others
+                logger.warning("decay sink {} failed: {}", type(sink).__name__, exc)
+
+
 def file_decay_sink(path: Path | str = DEFAULT_DECAY_ALERT_PATH) -> NotifyDecaySink:
     """便捷构造:把判决追加进 ``decay_alerts.jsonl``(与 routine_alerts 同形)。"""
     return NotifyDecaySink(NotificationManager([FileSink(Path(path))]))
+
+
+def alert_decay_sink(
+    path: Path | str = DEFAULT_DECAY_ALERT_PATH,
+    *,
+    webhook_url: str | None = None,
+    console: bool = True,
+    webhook_transport: Callable[[str, dict[str, Any]], None] | None = None,
+) -> DecaySink:
+    """日巡出口:全部判决 → JSONL(desk 健康条);``warn``/``fail`` → console/webhook。
+
+    不写 ledger(那是 ``qs-av1`` reconcile→ledger 本体);本缝只管告警通道。
+    ``webhook_transport`` 可注入以便 hermetic 测试(默认走 :class:`~quant.notify.WebhookSink`
+    内置 ``requests.post``)。
+    """
+    file_sink: DecaySink = file_decay_sink(path)
+    alert_channels: list[NotificationSink] = []
+    if console:
+        # Console already filters below WARN; FilteringDecaySink is the semantic gate.
+        alert_channels.append(ConsoleSink(min_level=Level.WARN))
+    if webhook_url:
+        kwargs: dict[str, Any] = {"url": webhook_url}
+        if webhook_transport is not None:
+            kwargs["transport"] = webhook_transport
+        alert_channels.append(WebhookSink(**kwargs))
+    if not alert_channels:
+        return file_sink
+    breach_sink: DecaySink = FilteringDecaySink(
+        NotifyDecaySink(NotificationManager(alert_channels)),
+        verdicts=frozenset({"warn", "fail"}),
+    )
+    return FanoutDecaySink((file_sink, breach_sink))
 
 
 @dataclass(frozen=True)

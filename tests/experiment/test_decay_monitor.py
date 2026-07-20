@@ -16,12 +16,14 @@ from quant.experiment.decay_monitor import (
     DecayReport,
     DecaySink,
     DefaultDecayMonitor,
+    FilteringDecaySink,
     NotifyDecaySink,
     NullDecaySink,
+    alert_decay_sink,
     decay_notification,
     file_decay_sink,
 )
-from quant.notify import Level
+from quant.notify import Level, Notification, NotificationManager
 
 
 def _series(values: list[float], start: str = "2024-01-01") -> pd.Series:
@@ -227,3 +229,59 @@ def test_book_decay_input_defaults() -> None:
         decision_ts=inp.decision_ts,
     )
     assert rep.book_id == "b"
+
+
+# ---- qs-1yp.2: threshold breach → notify channel ---------------------------
+
+
+class _CaptureSink:
+    """Test double: collect Notification payloads without I/O."""
+
+    def __init__(self) -> None:
+        self.events: list[Notification] = []
+
+    def send(self, event: Notification) -> None:
+        self.events.append(event)
+
+
+def test_filtering_decay_sink_forwards_only_breaches() -> None:
+    captured = _CaptureSink()
+    sink = FilteringDecaySink(
+        NotifyDecaySink(NotificationManager([captured])),
+        verdicts=frozenset({"warn", "fail"}),
+    )
+    ok = DefaultDecayMonitor().evaluate(book_id="ok", paper_returns=_healthy())
+    fail = DefaultDecayMonitor().evaluate(book_id="fail", paper_returns=_decaying())
+    sink.emit(ok)
+    sink.emit(fail)
+    assert [e.data["book_id"] for e in captured.events] == ["fail"]
+    assert captured.events[0].level is Level.ERROR
+
+
+def test_alert_decay_sink_files_all_and_webhooks_breaches_only(tmp_path: Path) -> None:
+    path = tmp_path / "decay_alerts.jsonl"
+    posted: list[dict] = []
+
+    def transport(url: str, payload: dict) -> None:
+        assert url == "https://hooks.example/decay"
+        posted.append(payload)
+
+    sink = alert_decay_sink(
+        path,
+        webhook_url="https://hooks.example/decay",
+        console=False,
+        webhook_transport=transport,
+    )
+    assert isinstance(sink, DecaySink)
+    ok = DefaultDecayMonitor().evaluate(book_id="healthy", paper_returns=_healthy())
+    fail = DefaultDecayMonitor().evaluate(book_id="rotten", paper_returns=_decaying())
+    sink.emit(ok)
+    sink.emit(fail)
+
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert {r["data"]["book_id"] for r in rows} == {"healthy", "rotten"}
+    # Desk health sees every verdict; the alert channel only fires on breach.
+    assert len(posted) == 1
+    assert posted[0]["kind"] == "decay"
+    assert posted[0]["data"]["book_id"] == "rotten"
+    assert posted[0]["level"] == "error"
