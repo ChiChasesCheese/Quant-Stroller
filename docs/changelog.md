@@ -28,7 +28,7 @@ advisory),本页只记**能力与基础设施**的演进。
   rolling 暴露衰减且 `param_drift.window` 跨折变化。见
   [实验框架参考](reference/experiment-framework.md)。
 
-(PR link pending)
+([#397](https://github.com/ChiChasesCheese/Quant-Stroller/pull/397))
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
