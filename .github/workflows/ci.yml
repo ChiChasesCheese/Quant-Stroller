@@ -17,6 +17,7 @@ on:
       - "tests/**"
       - "pyproject.toml"
       - "uv.lock"
+      - ".importlinter"
       - "config/**"
       - "scripts/**"
       - "market_data/**"
@@ -27,6 +28,7 @@ on:
       - "tests/**"
       - "pyproject.toml"
       - "uv.lock"
+      - ".importlinter"
       - "config/**"
       - "scripts/**"
       - "market_data/**"
@@ -81,6 +83,13 @@ jobs:
 
       - name: Mypy (strict)
         run: uv run mypy src
+
+      # Package-tier import graph (qs-gkh): layers/forbidden/independence/acyclic
+      # from docs/architecture/module-graph.md. Complements raw-path AST gate
+      # tests/data/test_layer_discipline.py — do not replace it. Local parity:
+      #   uv run lint-imports
+      - name: Import-linter (module-graph tiers)
+        run: uv run lint-imports
 
       - name: Pytest
         run: uv run pytest -q

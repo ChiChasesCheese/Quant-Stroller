@@ -1,0 +1,98 @@
+# import-linter contracts — machine twin of docs/architecture/module-graph.md (qs-gkh).
+#
+# Local / CI parity:
+#   uv sync --extra dev
+#   uv run lint-imports
+#
+# Prefer import-linter (grimp). Do NOT also install tach.
+# Keep tests/data/test_layer_discipline.py (raw-path AST) — this file is package-tier only.
+#
+# Shrink-only ignore_imports (remove when the owning ticket lands — never grow):
+#   qs-5aq  GateResult(+Severity) sinks out of experiment → drop data→experiment ignore
+#   qs-8sq  SignalFn + purged_embargo_split move → drop strategy⇄backtest⇄experiment ignores
+#   qs-2ql  trades_from_weights ownership → drop portfolio↔backtest ignores
+# Pre-existing FAS edges below (config_markets/data/macro, alpha↔risk) are also
+# shrink-only — do not add new ignores without a ticket.
+
+[importlinter]
+root_package = quant
+# TYPE_CHECKING / string annotations stay out of the runtime graph.
+exclude_type_checking_imports = True
+
+# ---------------------------------------------------------------------------
+# layers — import-legal spine through module-graph.md tiers (high → low).
+# One representative module per tier so same-color cross-imports (e.g.
+# experiment→backtest) are not falsely treated as independent siblings.
+# Full mermaid blocks stay documented in module-graph.md; pydeps/mermaid
+# automation is qs-80r.
+# ---------------------------------------------------------------------------
+[importlinter:contract:module-graph-tiers]
+name = Module-graph tiers spine (shell > research > signal > data)
+type = layers
+layers =
+    quant.web
+    quant.reports
+    quant.experiment
+    quant.alpha
+    quant.data
+ignore_imports =
+    # qs-5aq — temporary until GateResult sinks; MUST remove when qs-5aq lands.
+    quant.data.fundamentals.quality -> quant.experiment.gates
+
+# ---------------------------------------------------------------------------
+# forbidden — hard "never" edges called out by qs-gkh DoD.
+# ---------------------------------------------------------------------------
+[importlinter:contract:forbid-data-to-experiment]
+name = data must not import experiment (GateResult belongs below data after qs-5aq)
+type = forbidden
+source_modules =
+    quant.data
+forbidden_modules =
+    quant.experiment
+# TEMPORARY (qs-5aq): remove this ignore when GateResult(+Severity) sinks out of
+# quant.experiment — the ignore list must only shrink, never grow.
+ignore_imports =
+    quant.data.fundamentals.quality -> quant.experiment.gates
+
+[importlinter:contract:forbid-alpha-to-web]
+name = alpha must not import web (presentation stays above signal)
+type = forbidden
+source_modules =
+    quant.alpha
+forbidden_modules =
+    quant.web
+
+# ---------------------------------------------------------------------------
+# independence — signal vs execution must not couple either way.
+# ---------------------------------------------------------------------------
+[importlinter:contract:alpha-broker-independent]
+name = alpha and broker stay independent (signal vs execution)
+type = independence
+modules =
+    quant.alpha
+    quant.broker
+
+# ---------------------------------------------------------------------------
+# acyclic — top-level quant.* siblings form a DAG (depth=0 = immediate children).
+# Known cycle-closing edges ignored shrink-only until sibling tickets land.
+# ---------------------------------------------------------------------------
+[importlinter:contract:quant-acyclic-siblings]
+name = quant top-level subpackages are acyclic
+type = acyclic_siblings
+ancestors =
+    quant
+depth = 0
+ignore_imports =
+    # qs-5aq — GateResult; delete when sunk.
+    quant.data.fundamentals.quality -> quant.experiment.gates
+    # qs-8sq — SignalFn / purged_embargo_split.
+    quant.strategy.adapter -> quant.backtest.engine
+    quant.backtest.engine -> quant.experiment.splits
+    # qs-2ql — trades_from_weights + reverse helper edge.
+    quant.portfolio.construction -> quant.backtest.trades
+    quant.backtest.regime -> quant.portfolio.risk_metrics
+    # Pre-existing FAS (shrink-only; not epic qs-9i7 children yet).
+    quant.alpha.margin_flow -> quant.risk.neutralize
+    quant.config_markets -> quant.data.ingest
+    quant.data.options.signals -> quant.macro.overlay
+    quant.data.options.signals -> quant.macro.indicators

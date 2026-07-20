@@ -1,11 +1,14 @@
 # 4 · 模块依赖图
 
-!!! note "构建时自动生成(边 = 事实来源)"
+!!! note "构建时自动生成(边 = 事实来源) + CI 契约(qs-gkh)"
     下方 mermaid 在每次 `mkdocs build` / docs CI 时由 AST 扫描 `src/quant` import 图重生
     (`quant.docsgov.module_graph` → `mkdocs_hooks/module_graph.py`)。**生成边是 SoT**；
-    DeepWiki / LLM 架构图仅叙事补充，**不是契约**。分层 forbid / 环闸见 beads `qs-gkh`
-    (import-linter)；raw 路径纪律仍由 `tests/data/test_layer_discipline.py` 强制。
+    DeepWiki / LLM 架构图仅叙事补充，**不是契约**。包级 tier / 禁止边 / 无环由
+    **import-linter** 强制(`.importlinter`,`uv run lint-imports`)——首选 grimp,勿再装 tach。
+    raw 路径纪律仍由 `tests/data/test_layer_discipline.py` 强制。
     术语:软件分层叫 **tier**；数据段用 **raw/bars/panel**(ADR-0001/0002)。
+    epic:`qs-9i7`。`data→experiment` 的 ignore 是临时的(GateResult 仍在 experiment);
+    **`qs-5aq` 合入后必须删掉该 ignore**(只减不增)。
 
 ## 依赖图
 
@@ -61,4 +64,5 @@ import 耦合(例如 `strategy ⇄ backtest`),不是画错。`GateResult`+`Sever
 
 - **站内:** [0 · 入职](../engineer/index.md) · [API reference](../reference/api.md) · [13 · Web 标杆](../engineer/web-console-benchmarks.md)(子项目 C)
 - **源码:** 上表各 `src/quant/<mod>` 链接;生成器 `src/quant/docsgov/module_graph.py`
-- **测试:** `tests/docsgov/test_module_graph.py`(漂移闸)+ `tests/data/test_layer_discipline.py`(raw 路径纪律)
+- **测试:** `tests/docsgov/test_module_graph.py`(漂移闸)+ `tests/data/test_layer_discipline.py`(raw 路径纪律) ·
+  `tests/architecture/test_import_linter_contract.py` + `uv run lint-imports`(包级 tier)

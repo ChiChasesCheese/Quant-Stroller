@@ -54,7 +54,7 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 | **mkdocstrings[python]** | ISC | 文档站已是 mkdocs-material——加此插件即可从 docstring 自动生成 API reference(四大 ABC、`run_experiment`、`quant.reports` 等),零新栈;`uv run --extra docs mkdocs build --strict` 关卡照旧 |
 | **GitDiagram / DeepWiki-Open / RepoWiki** | MIT 等 | LLM 生成 codebase wiki + Mermaid 架构图的开源实现。GitDiagram(~15k★)的管线值得直接借:文件树+README → 三步 LLM → 可点击(链到源码)的 Mermaid 图。闭源 **DeepWiki**(Cognition)对公开 repo 免费——零成本先挂个链接,不满意再自托管 DeepWiki-Open |
 | **Mermaid / D2 / Kroki** | MIT 等 | 图即代码。mkdocs-material 原生渲染 mermaid,与已有 mkdocs-drawio 并存;架构图优先 **AST 生成 mermaid**(见下),drawio 留给手绘大图。LLM mermaid **不是契约** |
-| **tach / import-linter + pydeps** | MIT | 分层纪律 CI → beads `qs-gkh`(import-linter)。**模块图 SoT** 已由 `quant.docsgov.module_graph` AST→mermaid 在 mkdocs build 注入 [`module-graph.md`](../architecture/module-graph.md)(`qs-80r`);pydeps SVG 可选增强,不另起第二套边 |
+| **import-linter + pydeps** | MIT | 包级 tier CI 已接 **import-linter**(`.importlinter`,`uv run lint-imports`,qs-gkh)——**勿双装 tach**。**模块图 SoT** 已由 `quant.docsgov.module_graph` AST→mermaid 在 mkdocs build 注入 [`module-graph.md`](../architecture/module-graph.md)(`qs-80r`);pydeps SVG 可选增强,不另起第二套边 |
 
 ### 学习对象(闭源/重型)
 

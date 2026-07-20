@@ -9,6 +9,7 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | --- | --- | --- |
 | `tests/alpha/` | `quant.alpha` | factors, providers, formulaic, smallcap… |
 | `tests/app/` | `quant.app` / reports UI | Streamlit/dashboard views |
+| `tests/architecture/` | repo import contracts | `.importlinter` / `lint-imports` (qs-gkh) |
 | `tests/backtest/` | `quant.backtest` | Vector/Nautilus engines, costs, metrics |
 | `tests/broker/` | `quant.broker` | |
 | `tests/cli/` | `quant.cli` | includes `baseline_data` marked tests |

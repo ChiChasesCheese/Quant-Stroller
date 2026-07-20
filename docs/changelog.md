@@ -162,6 +162,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 详见 [交易成本与价格](deep/costs-and-prices.md)#9。beads `qs-lop`。#412
 
+## 2026-07-20 · import-linter 包级 tier 契约(qs-gkh)
+
+**新增**
+
+- `dev` extra 接入 **import-linter**(grimp);根目录 `.importlinter` 把
+  [`module-graph.md`](architecture/module-graph.md) 的 tiers 写成
+  layers / forbidden / independence / acyclic CI 契约(`uv run lint-imports`,
+  CI `quality` job 同跑)。**不装 tach**。
+- 禁止边至少 `data↛experiment`、`alpha↛web`;`data→experiment` 的
+  `ignore_imports` 是临时债——**`qs-5aq`(GateResult 下沉)合入后必须删掉**(只减不增)。
+- 保留 `tests/data/test_layer_discipline.py`(raw 路径 AST);契约存在性 /
+  已知环 ignore 由 `tests/architecture/test_import_linter_contract.py` 钉死。
+
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
 **新增**
