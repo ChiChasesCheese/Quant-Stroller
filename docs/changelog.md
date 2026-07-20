@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · Michaud 重采样前沿(long-only QP / cvxpy)
+
+**新增**
+
+- `quant.risk.resampled_frontier` + `long_only_min_variance`(`src/quant/risk/robust.py`):
+  Michaud (1998) 重采样有效前沿——按 `sample_size` 参数化抽样 `(μ,Σ)`(MVN + Wishart),
+  每抽一次解 long-only 均值-方差前沿(GMVP → 最大收益),按 rank 平均权重;随机性强制
+  `seed`(同 seed → 逐位可复现)。判别性验收:病态 Σ 上重采样 GMVP 比 plug-in long-only
+  GMVP 更分散(更小 L∞、更多非零)。
+- **依赖决策**:long-only min-var 是凸 QP,走已有可选 extra **`[opt]` / cvxpy**(Clarabel);
+  mean-CVaR 仍保持 scipy-only LP。缺 cvxpy 时 `RuntimeError` 指向 `uv sync --extra opt`,
+  CI 不装 `[opt]`、相关测试 `requires_cvxpy` SKIP(镜像 `constrained_mean_variance`)。
+- 测试 `tests/risk/test_michaud.py`:Michaud 性质 + 逐位确定性 + 预算/long-only + 缺依赖
+  报错 + 入参校验。
+
+(票 `qs-4m3`;qs-s9g 延后路径补齐)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
