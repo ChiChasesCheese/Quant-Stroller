@@ -30,6 +30,14 @@ gate (ΔSharpe / ΔMaxDD vs the naked book), full `cost_profile`, per-market ann
 | #2 情绪见顶 (crypto analog) | crypto.spot | Binance perp funding, 28 symbols | 2020→2026 |
 | #4 analog | cn.stock | 4,164 A-share listing days from jqdata | 2005→2026 |
 
+> **Correction (2026-07-20, post-forensics).** The "sample" column above is the *panel*
+> span, not the graded one. `purged_embargo_split` tiles its test folds over the **back
+> half** of the series by design (`splits.py:32`, `test_starts = linspace(n//2, n, …)`), so
+> for the 2004→2026 US panel the OOS returns run **2015-03 → 2026 only** — which is why
+> every stress table above reads `gfc_2008: n/a`. **The largest top in the sample was never
+> graded.** The verdicts below are honest for 2015→2026 (COVID + 2022); see the GFC re-grade
+> below for what happens when the window is moved.
+
 ## Result — every gradeable state REJECTs, most fail to move drawdown at all
 
 ΔSharpe / ΔMaxDD are vs the **naked** book on the same folds. `derisk_1` = flatten fully
@@ -69,6 +77,107 @@ states do not.**
    elasticity, z-scored) and it still REJECTs — and loses to a plain %-above-MA200 breadth
    baseline on drawdown (+0.1% vs +11.4%). Sentiment stays a weak cross-sectional
    diversifier, not a timer, aggregated or not.
+
+## Forensics — what the states actually do (`research/top_state_diagnosis.py`)
+
+Three measurements per state on the raw series, no fitting. **lift** = share of the book's
+worst-decile drawdown days the state covers, over its unconditional on-rate (1.0 = no better
+than random). **med_lag** = trading days from each major peak (>15% fall) to the nearest
+activation; negative = fired before the top. **fwd63** = mean forward 63-day book return on
+state-on vs state-off days.
+
+| state | on% | lift | med_lag | fwd63 on / off |
+| --- | --- | --- | --- | --- |
+| issuance_supply (us) | 22% | **0.96** | 0 | +1.58% / +3.49% |
+| news_elasticity (us) | 12% | **0.04** | **+84** | +5.69% / +2.73% |
+| funding_saturation (crypto) | 7% | **0.00** | 0 | +18.52% / +6.34% |
+| base_ma200 (us) | 19% | 2.45 | +8 | +2.52% / +3.19% |
+| base_ddguard (us) | 9% | **7.30** | +34 | +3.15% / +3.06% |
+
+This is the mechanism behind the ΔMaxDD≈0 rows, and it is three different diseases:
+
+1. **Issuance fires on days that are statistically indistinguishable from random** with
+   respect to the book's pain (lift 0.96). It *does* carry forward-return information —
+   on-days earn less than half the off-days over 63 days — but that information does not
+   live in the drawdown days, so an instrument that only cuts exposure cannot monetize it.
+2. **News elasticity is not a top signal at all — it is a mid-bear coincident indicator.**
+   lift 0.04 (it is essentially *absent* from the worst days) and it fires a median **84
+   trading days after** the peak, by which time forward returns are *above* average. The
+   z-against-trailing-window construction guarantees this: "elasticity has collapsed" is only
+   detectable once the collapse is established.
+3. **Crypto funding saturation is sign-inverted for this purpose.** Hot funding precedes
+   *higher* forward returns (+18.5% vs +6.3% over 63d) — it is a trend-confirmation /
+   crowded-momentum gauge, and shorting it is the funding-carry trade already on the ledger,
+   not a top detector.
+
+By contrast the naive baselines score lift 2.45 / 7.30 — but that is mechanical, not
+insight: they are computed *from the price path*, so they overlap drawdown days by
+construction. That is exactly why they are the right bar to clear and exactly why an
+exogenous attention gauge struggles to clear it.
+
+### The GFC re-grade (diagnostic, not a verdict)
+
+Re-running the issuance state on a 2004→2012 sub-panel puts the OOS half at 2008-07, so the
+GFC finally lands inside the graded window. There the state *does* cut drawdown — derisk_1
+ΔSharpe +0.06, **ΔMaxDD +3.8%** — but `base_ma200` cuts it **+21.4%** and `base_voltarget`
+**+29.9%** on the same folds. The ordering is unchanged. **Caveat that makes this a
+diagnostic only:** in that short window *every* variant, including the raw baselines, fails
+`truncation_invariance` — the sub-sample is too short for the causality gate to certify, so
+no verdict is claimed and no row was written to `research/ledger`.
+
+### Why the mean/median split matters most
+
+Sorting forward book returns by market-level issuance-z: the **mean** is monotone
+(Q1 +9.70% → Q5 +3.59% over 126 days, Spearman −0.130) but the **median is not**
+(Q5 +8.45% > Q3 +4.39%). High-issuance days typically resolve fine and occasionally resolve
+terribly. A linear de-risk overlay pays the median away on every on-day to dodge a tail that
+shows up in a handful of episodes — a losing trade in Sharpe terms by construction. The
+right instruments for a mean-but-not-median effect are convexity (tail hedging) or the
+cross-section, **not** proportional exposure scaling.
+
+Note also that |Spearman| grows with horizon (0.050 @21d → 0.083 @63d → 0.130 @126d): the
+supply effect is slow, and the overlay was acting on a 21-day book.
+
+### The issuance axis is a TAIL predictor, not a return predictor
+
+Following the mean/median split to its conclusion — sorting *forward tail* statistics by the
+same market-level issuance-z (full sample, descriptive):
+
+| issuance-z quintile | worst day ahead (126d) | worst drawdown ahead (126d) | **5th pct of fwd 126d return** |
+| --- | --- | --- | --- |
+| Q1 (supply cold) | −3.81% | −9.79% | −1.92% |
+| Q3 | −2.80% | −8.33% | −2.92% |
+| **Q5 (supply hot)** | **−3.90%** | **−13.05%** | **−34.94%** |
+
+Spearman(z, worst-drawdown-ahead) = **−0.185** @63d, **−0.155** @126d. The left tail of the
+forward return distribution is an order of magnitude worse after hot issuance (−34.9% vs
+−2.9% at the 5th percentile) while the median is unchanged. Q1 is also mildly bad — low
+issuance happens *during* crashes — so the relation is U-shaped, but the Q5 tail is
+unambiguous on every measure.
+
+**This is why the overlay lost, stated precisely:** the signal carries information about the
+*fifth percentile*, and a proportional exposure cut charges that insurance premium against
+the *median* every single on-day. The instrument was mismatched to the moment.
+
+*Honesty bounds on this table:* full-sample and descriptive, with heavily overlapping
+rolling windows — the effective sample is far smaller than the row count and no p-value
+should be read off the Spearman. It is a hypothesis generator for the next experiment, not
+a graded result, and it has not been through `run_experiment`.
+
+## Where this points next
+
+1. **Convexity, not exposure** — a tail predictor belongs in tail-hedge sizing or a
+   CVaR-aware allocator, not a linear de-risk multiplier. Note the de-risk-overlay slot is
+   already occupied by something that works: the VRP overlays on the ledger PASS
+   (`e2e_vrp_mh_ewma` Sharpe +1.00, `e2e_vrp_vrpgt0` +0.82). Any new de-risk overlay's real
+   bar is VRP, not the naked book.
+2. **The cross-section** — the per-firm dilution effect the literature documents was never
+   built here (grep confirms: no NSI/dilution/buyback factor anywhere in `src/`). That is the
+   follow-up actually taken: `src/quant/alpha/net_share_issuance.py` +
+   `research/nsi_dilution_e2e.py`, graded as `stack="alpha"` under the deflated-Sharpe gate.
+3. **Do not revive news_elasticity as a top signal.** Its median 84-day lag after the peak is
+   structural, not a tuning problem: a z-score against a trailing window cannot detect a
+   collapse until the collapse is the trailing norm.
 
 ## Data-honesty outcomes (not results, but deliverables)
 
