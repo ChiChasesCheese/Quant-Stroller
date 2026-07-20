@@ -23,3 +23,10 @@ uv run mypy src/quant/data/sources/gecko_src.py
 ## Blockers
 
 主池选择偏差 / 生存分析 / fornax raw 归档路径未落地；live 限流未实测。
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+Vendor-eval stub — same as qs-263; RecordedBarsSource template optional later.
+
+**Deepened this round?** no (freeze / honest deliverable).
