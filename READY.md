@@ -27,3 +27,10 @@ Closes nothing yet — beads **qs-lop** left open for supervisor.
 `agent/qs-lop-tca-loop` @ worktree `.claude/worktrees/qs-lop` (ahead of origin/main, not pushed).
 
 Made with [Cursor](https://cursor.com)
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+TCA module is deep (measurement loop). Deferred: bridge aggregate → ProfileCost CostModel adapter; avoid growing Order with TCA-only fields.
+
+**Deepened this round?** notes-only (deferred implementation).
