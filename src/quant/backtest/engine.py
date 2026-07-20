@@ -13,9 +13,12 @@ the e2e gate.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import pandas as pd
+
+if TYPE_CHECKING:
+    from quant.backtest.costs import CostModel
 
 # NOTE: ``purged_embargo_split`` is imported lazily inside ``oos_returns`` rather than
 # at module level. ``quant.experiment`` eagerly imports ``harness`` (which imports this
@@ -33,6 +36,11 @@ class BacktestEngine(Protocol):
     return series, the per-fold held-weight panel, and the same-day asset-return
     panel aligned to those weights. The latter two feed ``trades_from_weights``
     for trade-quality stats. Implementations MUST be causal (no lookahead).
+
+    Cost: prefer ``cost_model=`` (:class:`~quant.backtest.costs.CostModel`); legacy
+    ``fee=`` (fraction or fraction panel) is lifted via
+    :func:`~quant.backtest.costs.fee_fraction_as_cost_model` when ``cost_model`` is
+    omitted. Custom engines may keep accepting only ``fee=``.
     """
 
     def oos_returns(
@@ -42,7 +50,8 @@ class BacktestEngine(Protocol):
         *,
         n_folds: int,
         embargo: int,
-        fee: float | pd.DataFrame,
+        fee: float | pd.DataFrame = 0.0,
+        cost_model: CostModel | None = None,
     ) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]: ...
 
 
@@ -71,6 +80,9 @@ class VectorEngine:
     ``session_aware=True`` masks cross-session (overnight/weekend) returns via
     :func:`session_returns` — the intraday mode (this absorbed the former
     ``IntradaySessionEngine``); the default is daily close-to-close.
+
+    Cost application goes through :class:`~quant.backtest.costs.CostModel` only —
+    the float-vs-panel ``isinstance`` fork is inside the adapters, not here.
     """
 
     def __init__(self, *, session_aware: bool = False) -> None:
@@ -83,7 +95,8 @@ class VectorEngine:
         *,
         n_folds: int,
         embargo: int,
-        fee: float | pd.DataFrame,
+        fee: float | pd.DataFrame = 0.0,
+        cost_model: CostModel | None = None,
     ) -> tuple[pd.Series, pd.DataFrame, pd.DataFrame]:
         """Out-of-sample portfolio returns plus the realized OOS weight/return panels.
 
@@ -91,8 +104,10 @@ class VectorEngine:
         panel the same-day asset returns aligned to those weights; concatenated over
         folds they feed ``trades_from_weights`` for trade-quality stats. No lookahead.
         """
+        from quant.backtest.costs import fee_fraction_as_cost_model
         from quant.experiment.splits import purged_embargo_split
 
+        model = cost_model if cost_model is not None else fee_fraction_as_cost_model(fee)
         close = bundle["close"]
         pieces: list[pd.Series] = []
         weight_pieces: list[pd.DataFrame] = []
@@ -103,13 +118,7 @@ class VectorEngine:
             w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)
             w_test = w.loc[test]
             dw = w_test.diff().abs().fillna(0.0)
-            if isinstance(fee, pd.DataFrame):
-                # per-(date, asset) cost fraction — realistic, name-specific
-                cost = (dw * fee.reindex(index=dw.index, columns=dw.columns).fillna(0.0)).sum(
-                    axis=1
-                )
-            else:
-                cost = dw.sum(axis=1) * fee
+            cost = model.cost(dw, win)
             rets_test = rets.loc[test]
             port = (w_test * rets_test).sum(axis=1) - cost
             pieces.append(port)

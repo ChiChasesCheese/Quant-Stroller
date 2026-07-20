@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-19 · CostModel Protocol 缝(提拔 isinstance 分叉)
+
+**新增**
+
+- `quant.backtest.costs.CostModel` Protocol + `FlatCost` / `PanelCost` / `RealisticCost`:
+  `cost(weight_change, bars) -> Series`;`run_experiment(..., cost_model=)` 一等公民入口;
+  默认 `fee_bps` 路径经 `as_cost_model` 提拔,字节级不变。`VectorEngine` 不再对 fee 做
+  `isinstance` 分叉——分叉进适配器。HTB/borrow 轴预留(Protocol docstring / qs-1yp.12)。
+  见 [高级架构 · 候选 3](architecture/advanced.md) · [扩展缝](architecture/seams.md)。
+
+(#PR)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

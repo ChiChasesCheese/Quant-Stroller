@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
@@ -29,6 +29,9 @@ from quant.experiment.gates import (
     truncation_invariance_gate,
 )
 from quant.experiment.tracking import emit_tracking
+
+if TYPE_CHECKING:
+    from quant.backtest.costs import CostModel
 
 # A stateless default engine instance, shared across calls (the vectorized
 # purged/embargo simulation that used to live inline as ``_oos_returns``).
@@ -122,6 +125,7 @@ def run_experiment(
     periods_per_year: int | None = None,
     fee_bps: float | pd.DataFrame | None = None,
     cost_scenario: str | None = None,
+    cost_model: CostModel | None = None,
     n_folds: int = 5,
     exp_id: str | None = None,
     construct: ConstructFn | None = None,
@@ -154,11 +158,14 @@ def run_experiment(
             except Exception:
                 periods_per_year = 252
     embargo = max(int(lookback), int(holding))
-    # Cost basis: an explicit fee_bps wins; else a named cost_scenario resolves to that market's
-    # MEASURED cost (market_data/reference/cost_profiles.csv); else the academic 5.0 default —
-    # so existing experiments (no fee_bps, no cost_scenario) are byte-for-byte unchanged.
-    fee_bps = resolve_fee_bps(fee_bps, market=market, scenario=cost_scenario)
-    fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
+    # Cost basis: an explicit ``cost_model`` wins; else ``fee_bps`` / ``cost_scenario`` /
+    # academic 5.0 default via resolve → as_cost_model. Existing experiments (no fee_bps,
+    # no cost_scenario, no cost_model) stay byte-for-byte unchanged (FlatCost(5.0)).
+    from quant.backtest.costs import as_cost_model
+
+    if cost_model is None:
+        fee_bps = resolve_fee_bps(fee_bps, market=market, scenario=cost_scenario)
+        cost_model = as_cost_model(fee_bps)
     close = bundle["close"]
 
     # The constructor (vol-target / turnover-reduction) is composed with the raw signal into the
@@ -207,7 +214,7 @@ def run_experiment(
         )
 
     oos, oos_weights, oos_asset_rets = engine.oos_returns(
-        effective_signal, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+        effective_signal, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
     )
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
@@ -235,7 +242,7 @@ def run_experiment(
         assert benchmark is not None  # narrowed by use_overlay_bench
         if callable(benchmark):
             bench_oos, _, _ = engine.oos_returns(
-                benchmark, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+                benchmark, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
             )
         else:
             bench_series: pd.Series = benchmark
