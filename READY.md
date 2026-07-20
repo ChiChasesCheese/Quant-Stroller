@@ -64,3 +64,10 @@ qs-w8h — 更新 web-console-benchmarks: 标注 C 半落地 + 自动图缺口
 1. `git push -u origin HEAD` from this worktree.
 2. `gh pr create` with body above (rebase-merge OK for docs-only if that is repo policy).
 3. After merge: `bd close qs-w8h`.
+
+
+## Architecture notes (campaign re-review 2026-07-20)
+
+Inventory-reviewed. Cross-cutting deepenings landed in Strong clusters (C1 core sinks, B1 OpenBB registry, Cost lifecycle, overlay_eval). This ticket: no additional code deepen this round unless listed in HTML report.
+
+**Deepened this round?** inventory-only.
