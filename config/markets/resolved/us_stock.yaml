@@ -6,6 +6,8 @@ calendar: XNYS
 session:
   regular_open: 09:30
   regular_close: '16:00'
+  extended_open: 04:00
+  extended_close: '20:00'
   timezone: America/New_York
 trading:
   settlement: T+1
