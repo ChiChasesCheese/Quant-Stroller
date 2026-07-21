@@ -14,6 +14,21 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · predicted↔realized 风险校准日巡(qs-1yp.8)
+
+**新增**
+
+- `quant.risk.calibration_patrol`:把既有 `quant.risk.calibration.predicted_vs_realized`
+  (causal 滚动窗口,`[:t]` 训练预测 `(t, t+window]` 已实现波动,零新数学)包成
+  `DefaultCalibrationMonitor`+`CalibrationReport`(ok/warn/fail);`file_calibration_sink`
+  写 `calibration_alerts.jsonl`。
+- daily flow `evaluate_risk_calibration`/`run_risk_calibration` + 可选 `calibration_inputs`:
+  任一 book `fail` 让 `risk-calibration` routine 不 ok,汇入统一 alert 流。
+- desk `GET /desk/calibration` + `desk/health` 聚合 calibration JSONL(只读投影,复用
+  `DeskProjection`/`FileDeskProjection`,不在请求路径重跑 monitor)。
+
+(#441 qs-1yp.8)
+
 ## 2026-07-21 · Wallets 资本政策接入 run_track (qs-1yp.15)
 
 **新增**
