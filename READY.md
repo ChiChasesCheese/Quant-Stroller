@@ -73,3 +73,13 @@ uv run mypy src/quant/data/registry.py src/quant/data/ingest.py \
 **Architecture confirmed (B1):** registry single-track via ingest — OpenBB self-register deleted. qs-oie rebased in this campaign to drop its remaining import-time register. Keep AST contract test as the seam lock.
 
 **Verification re-run:** `uv run pytest tests/data/test_registry.py -q` (prior)
+
+## Formal deployment review — 2026-07-20
+
+**Base reviewed:** `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5`  
+**Remote:** unpublished.  
+**Fresh verification:** 20 tests passed; ruff, format, and full mypy passed.
+
+**Verdict: READY_LOCAL.** The change removes OpenBB import-time self-registration and locks the
+single yaml → `_SOURCE_BUILDERS` → registry route without making OpenBB a default bars source.
+No parallel dispatch interface or raw/bars/panel violation remains in the reviewed diff.
