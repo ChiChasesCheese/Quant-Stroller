@@ -24,7 +24,34 @@ def _order(side: OrderSide = OrderSide.BUY, otype: OrderType = OrderType.MARKET)
 
 
 # ------------------------------------------------------------------- CCXTBroker
-def _ccxt_broker(mock: MagicMock) -> CCXTBroker:
+def _btc_market(
+    *,
+    amount_prec: float = 0.001,
+    price_prec: float = 0.01,
+    min_amount: float | None = 0.001,
+    min_cost: float | None = 10.0,
+) -> dict:
+    """Hermetic ccxt unified-market stub (precision + limits.cost/amount)."""
+    return {
+        "symbol": "BTC/USDT",
+        "precision": {"amount": amount_prec, "price": price_prec},
+        "limits": {
+            "amount": {"min": min_amount, "max": None},
+            "cost": {"min": min_cost, "max": None},
+        },
+    }
+
+
+def _ccxt_broker(mock: MagicMock, *, market: dict | None = None) -> CCXTBroker:
+    mkt = market if market is not None else _btc_market(min_cost=None, min_amount=None)
+    mock.markets = {mkt["symbol"]: mkt}
+    mock.market = MagicMock(return_value=mkt)
+    # Passthrough precision helpers unless a test already wired them. NB: compare
+    # `is not True` — plain `getattr` on a MagicMock auto-creates a truthy child
+    # mock, which would silently skip the wiring (float(MagicMock()) == 1.0).
+    if getattr(mock, "_precision_wired", False) is not True:
+        mock.amount_to_precision = MagicMock(side_effect=lambda _s, a: str(float(a)))
+        mock.price_to_precision = MagicMock(side_effect=lambda _s, p: str(float(p)))
     with patch("ccxt.binance", return_value=mock):
         return CCXTBroker(exchange="binance", api_key="k", api_secret="s", sandbox=False)
 
@@ -82,6 +109,69 @@ def test_ccxt_submit_passes_post_only_param() -> None:
     # Sync venue ack with no status and zero fill → acked resting (qs-8ps),
     # never left in-flight SUBMITTED.
     assert order.status == OrderStatus.OPEN
+
+
+def test_ccxt_submit_rounds_qty_via_amount_to_precision() -> None:
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o2", "filled": 0.0, "average": None}
+    mock.amount_to_precision = MagicMock(return_value="0.123")
+    mock._precision_wired = True
+    broker = _ccxt_broker(mock, market=_btc_market(min_cost=None))
+    order = broker.submit(_order())
+    mock.amount_to_precision.assert_called_once_with("BTC/USDT", 1.0)
+    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 0.123, None, {})
+    assert order.qty == 0.123
+
+
+def test_ccxt_submit_rounds_limit_price_via_price_to_precision() -> None:
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o3", "filled": 0.0, "average": None}
+    mock.amount_to_precision = MagicMock(return_value="1")
+    mock.price_to_precision = MagicMock(return_value="50123.4")
+    mock._precision_wired = True
+    broker = _ccxt_broker(mock, market=_btc_market(min_cost=None))
+    raw = Order(
+        client_id="c1",
+        symbol=Symbol.parse("crypto.spot.BTC/USDT"),
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=1.0,
+        limit_price=50123.456,
+    )
+    order = broker.submit(raw)
+    mock.price_to_precision.assert_called_once_with("BTC/USDT", 50123.456)
+    mock.create_order.assert_called_once_with("BTC/USDT", "limit", "buy", 1.0, 50123.4, {})
+    assert order.limit_price == 50123.4
+
+
+def test_ccxt_submit_rejects_below_min_cost() -> None:
+    mock = MagicMock()
+    mock.amount_to_precision = MagicMock(return_value="0.0001")
+    mock._precision_wired = True
+    mock.fetch_ticker.return_value = {"last": 100.0}  # notional = 0.01 << min_cost 10
+    broker = _ccxt_broker(mock, market=_btc_market(min_cost=10.0, min_amount=None))
+    with pytest.raises(ValueError, match="min cost"):
+        broker.submit(_order())
+    mock.create_order.assert_not_called()
+
+
+def test_ccxt_submit_rejects_below_min_amount() -> None:
+    mock = MagicMock()
+    mock.amount_to_precision = MagicMock(return_value="0.00001")
+    mock._precision_wired = True
+    broker = _ccxt_broker(mock, market=_btc_market(min_amount=0.001, min_cost=None))
+    with pytest.raises(ValueError, match="min amount"):
+        broker.submit(_order())
+    mock.create_order.assert_not_called()
+
+
+def test_ccxt_market_info_reads_mock_markets() -> None:
+    mock = MagicMock()
+    mkt = _btc_market(min_cost=5.0)
+    broker = _ccxt_broker(mock, market=mkt)
+    info = broker.market_info("BTC/USDT")
+    assert info["limits"]["cost"]["min"] == 5.0
+    mock.load_markets.assert_not_called()  # already populated
 
 
 def test_ccxt_positions_excludes_stablecoins_and_prices_via_ticker() -> None:
