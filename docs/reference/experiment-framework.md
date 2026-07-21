@@ -29,8 +29,14 @@ run_experiment(
     reestimate="none",       # "none" | "once" | "rolling" — 滚动重估 walk-forward(qs-rp0)
     signal_factory=None,     # reestimate 时必填:(**params) -> SignalFn
     param_grid=None,         # reestimate 时必填:参数网格(与 sweep 同形)
+    notify=None,             # 可选 NotificationManager;默认 None = CI 安静(qs-1yp.23)
 ) -> ExperimentResult
 ```
+
+**可选判决通知(2026-07-19, qs-1yp.23 / #431):**`run_experiment(..., notify=)` /
+`promote(..., notify=)` 接受可选 `NotificationManager`(`build_notify_manager` 构造:
+console / FileSink JSONL / webhook);判决后经 `experiment_verdict` / `promotion_verdict`
+扇出,sink 失败只 WARN 不影响实验结果。默认 `None`,与 daily/decay 巡警通道分离。
 
 **滚动重估 walk-forward(2026-07-20, qs-rp0):**`reestimate="rolling"` 时在每个 purged
 训练窗内对 `param_grid` 重估、只交易随后 OOS 折并拼接;`once` 只在第一折训练窗拟合后冻结。
