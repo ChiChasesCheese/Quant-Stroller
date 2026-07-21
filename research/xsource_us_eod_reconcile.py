@@ -12,6 +12,16 @@ Run:  EODHD_API_KEY=... PYTHONPATH=src python research/xsource_us_eod_reconcile.
 2026-07-19 result (12 names, 2005-2026): 10/12 corr 1.00000 / 0 divergent (EODHD↔Yahoo agree);
 MO FAIL corr 0.99248 / 13 divergent (Kraft/PMI spinoff — EODHD correct, Yahoo phantom), NVDA
 minor. Flagged 2/12.
+
+qs-thq (2026-07-21, live 3-source): plain majority vote flags NVDA (2/2 corroborators fail,
+corr≥0.9997, max|Δret|≤0.9%). Ground-truthed against NVDA's public splits (2021-07-20 4:1,
+2024-06-10 10:1) via ``check_split_boundary``: EODHD/Yahoo/FMP are ALL clean at both boundaries
+(no phantom jump) — EODHD's split adjustment is correct. The divergence is FMP's own
+2016-05→2020-03 dividend-adjustment-convention drift (self-corrects by 2020; same low-magnitude
+class also hits AAPL/MSFT/JPM/T/VZ/JNJ/WMT↔fmp in this same table) plus 4 isolated Yahoo blips
+(2008/2010, unrelated). Neither is MO-class (corr crash + 20%+ moves) — ``canonical_suspects_severe``
+correctly excludes NVDA while still catching MO. Verdict: EODHD not suspect; see
+docs/research-log.md and docs/deep/data-warehouse.md §5 for the full writeup.
 """
 
 from __future__ import annotations

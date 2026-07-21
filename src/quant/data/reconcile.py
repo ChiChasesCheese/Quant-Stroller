@@ -88,6 +88,35 @@ class DomainReconcileReport:
         majority = n_corr // 2 + 1  # strict majority: 2→2, 3→2, 4→3
         return sorted(s for s, n in self._fails_by_symbol().items() if n >= majority)
 
+    def canonical_suspects_severe(
+        self, *, corr_floor: float = 0.995, max_abs_diff_floor: float = 0.05
+    ) -> list[str]:
+        """``canonical_suspects``, but only counting a corroborator disagreement toward the
+        majority when it looks like a genuine adjustment bug rather than residual noise.
+
+        qs-thq (NVDA): the plain majority vote flags a symbol as soon as ≥2 corroborators
+        each have *any* divergent day above the recon threshold — but "divergent" per-day
+        just means |Δret| > 0.2%, which a handful of small legacy vendor quirks (an older
+        dividend-adjustment convention, since self-corrected) can trip without the canonical
+        being wrong at all. The MO Kraft/PMI spinoff class that motivated majority-vote
+        attribution looks nothing like that: correlation craters (≈0.60) and max|Δret| is
+        an order of magnitude larger (≈20%). Require *both* a real correlation drop and a
+        real-magnitude single-day gap before letting a corroborator's fail count toward the
+        canonical-suspect majority — this is what should have kept NVDA (corr ≥0.9997,
+        max|Δret| ≤0.9% on both pairs) off the suspect list while still catching MO.
+        """
+        n_corr = len(self.corroborators)
+        if n_corr < 2:
+            return []
+        majority = n_corr // 2 + 1
+        counts: dict[str, int] = {}
+        for p in self.pairs:
+            counts.setdefault(p.symbol, 0)
+            r = p.report
+            if p.failed and (r.correlation < corr_floor or r.max_abs_diff > max_abs_diff_floor):
+                counts[p.symbol] += 1
+        return sorted(s for s, n in counts.items() if n >= majority)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "domain": self.domain,
@@ -97,6 +126,7 @@ class DomainReconcileReport:
             "n_flagged": len(self.flagged_symbols),
             "flagged_symbols": self.flagged_symbols,
             "canonical_suspects": self.canonical_suspects,
+            "canonical_suspects_severe": self.canonical_suspects_severe(),
             "pairs": [p.to_dict() for p in self.pairs],
         }
 
@@ -114,6 +144,9 @@ class DomainReconcileReport:
                 )
         if self.canonical_suspects:
             lines.append(f"  canonical suspects (majority disagree): {self.canonical_suspects}")
+        severe = self.canonical_suspects_severe()
+        if severe != self.canonical_suspects:
+            lines.append(f"  canonical suspects (severe only, qs-thq gate): {severe}")
         return "\n".join(lines)
 
 
