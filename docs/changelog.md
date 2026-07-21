@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-20 · Wallets 资本政策接入 run_track (qs-1yp.15)
+## 2026-07-21 · Wallets 资本政策接入 run_track (qs-1yp.15)
 
 **新增**
 
@@ -22,8 +22,13 @@ advisory),本页只记**能力与基础设施**的演进。
   `Wallets.size_targets`(与 `research/wallets_dryrun.py` 同缝);yaml 经
   `WalletsConfig.from_mapping` + `config/books/wallets_example.yaml` 可配。
 - 定仓只收缩 gross、永不杠杆放大;落盘/对账权重为 *sized* 书,对账仍量执行缝而非资本政策。
+  只调整同一 `LiveEngine.tick` 入参的**权重**(fractional),不改 `tick`→`BrokerRouter`→
+  broker 这条既有提单路径本身。**已知缺口(此 PR 未新增、未收窄,review 时确认)**:该
+  papertrack/`LiveEngine` 路径目前没有手数取整(A股 100)也没有 `cost_profile` 佣金/
+  印花税——两者只在 `backtest/book_engine.py`(向量回测引擎)与 `portfolio/sizing.py` 里有;
+  paper 路径目前只有 `PaperBroker.slippage_bps`。
 
-(#0)
+(#449 qs-1yp.15)
 
 ## 2026-07-21 · Almgren-Chriss 轨迹接入 LiveEngine 分批下单(qs-1yp.20)
 
