@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-21 · 修复 EDGAR bulk 股本概念被 uom=USD 硬过滤丢弃 (#457)
+## 2026-07-21 · 修复 EDGAR bulk 股本概念被 uom=USD 硬过滤丢弃 (#460)
 
 **修复**
 - `quant.data.fundamentals.bulk.parse_quarter`(Financial Statement Data Sets 市场级批量解析
@@ -31,7 +31,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-21 · 发布后审计更正:撤回阶段 (d) 数字与「Clarabel 脆弱」误诊 (#457)
+## 2026-07-21 · 发布后审计更正:撤回阶段 (d) 数字与「Clarabel 脆弱」误诊 (#460)
 
 **变更**
 - 对抗式审计(v0.4 发布当天)判定 qs-5cu 阶段 (d) 的 QP 因 `risk_aversion=1.0` 配日频协方差而
