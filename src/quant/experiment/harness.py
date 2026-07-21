@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pandas as pd
 
@@ -19,6 +19,7 @@ from quant.core.cost_model import resolve_fee_bps
 from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
 from quant.data.quality import Severity
 from quant.experiment import ledger
+from quant.experiment.capacity import decay_gate, sharpe_decay
 from quant.experiment.gates import (
     GateResult,
     crowding_warn,
@@ -29,6 +30,13 @@ from quant.experiment.gates import (
     truncation_invariance_gate,
 )
 from quant.experiment.tracking import emit_tracking
+from quant.experiment.walk_forward import (
+    ReestimateMode,
+    grid_combinations,
+    reestimate_oos_returns,
+)
+
+ReestimateArg = Literal["none", "once", "rolling"]
 
 # A stateless default engine instance, shared across calls (the vectorized
 # purged/embargo simulation that used to live inline as ``_oos_returns``).
@@ -111,7 +119,7 @@ class ExperimentResult:
 
 
 def run_experiment(
-    signal_fn: SignalFn,
+    signal_fn: SignalFn | None,
     bundle: dict[str, pd.DataFrame],
     *,
     family: str,
@@ -134,6 +142,9 @@ def run_experiment(
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
+    reestimate: ReestimateArg = "none",
+    signal_factory: Callable[..., SignalFn] | None = None,
+    param_grid: Mapping[str, Sequence[Any]] | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -142,6 +153,21 @@ def run_experiment(
     if stack is not None and stack not in ledger.STACKS:
         raise ValueError(f"stack must be one of {ledger.STACKS}, got {stack!r}")
     stack = stack or ledger.infer_stack(family)
+    if reestimate not in ("none", "once", "rolling"):
+        raise ValueError(f"reestimate must be 'none'|'once'|'rolling', got {reestimate!r}")
+    if reestimate != "none":
+        if signal_factory is None or param_grid is None:
+            raise ValueError("reestimate requires signal_factory and param_grid")
+        # Honest multiple-testing accounting: every grid combination the walk-forward
+        # selector may pick is a trial the DSR gate must be charged for.
+        _n_grid = len(grid_combinations(param_grid))
+        if n_trials < _n_grid:
+            raise ValueError(
+                f"reestimate walk-forward: n_trials ({n_trials}) must be >= the parameter "
+                f"grid size ({_n_grid}) — the DSR gate is charged per grid candidate"
+            )
+    elif signal_fn is None:
+        raise ValueError("signal_fn is required when reestimate='none'")
     # annualization: an explicit periods_per_year wins; else derive it from the named market's
     # trading calendar (crypto 365 / FX 252 / A-share ≈243 / US ≈252); else fall back to 252.
     if periods_per_year is None:
@@ -161,12 +187,58 @@ def run_experiment(
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
     close = bundle["close"]
 
+    # Optional walk-forward re-estimation (qs-rp0): wrap the caller's factory so construct +
+    # market enforce apply to every fold's selected params the same way the frozen-signal path
+    # composes them once. Every grid candidate feeds the leak/trade_mode gates.
+    param_drift: pd.DataFrame | None = None
+    active_factory: Callable[..., SignalFn] | None = None
+    probe_intended_signal: SignalFn | None = None
+    grid_intended_signals: list[SignalFn] = []
+    grid_effective_signals: list[SignalFn] = []
+    if reestimate != "none":
+        assert signal_factory is not None and param_grid is not None
+        _raw_factory = signal_factory
+        _ms_re: MarketStructure | None = (
+            MarketStructure.from_market(market)
+            if market is not None and construct is None
+            else None
+        )
+        _hedges_re = tuple(hedge_cols)
+
+        def intended_factory(**params: Any) -> SignalFn:
+            raw = _raw_factory(**params)
+
+            def intended(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+                return construct(raw(b), b) if construct is not None else raw(b)
+
+            return intended
+
+        def active_factory(**params: Any) -> SignalFn:
+            intended = intended_factory(**params)
+            if _ms_re is None:
+                return intended
+
+            def enforced(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+                w = intended(b).copy()
+                free = [c for c in w.columns if c not in _hedges_re]
+                w[free] = _ms_re.enforce(w[free], b["close"][free])
+                return w
+
+            return enforced
+
+        combinations = grid_combinations(param_grid)
+        grid_intended_signals = [intended_factory(**params) for params in combinations]
+        grid_effective_signals = [active_factory(**params) for params in combinations]
+        probe_intended_signal = grid_intended_signals[0]
+        signal_fn = grid_effective_signals[0]
+
     # The constructor (vol-target / turnover-reduction) is composed with the raw signal into the
     # `intended_signal`: the book you MEANT to trade, before market physics constrain it. A leaky
     # constructor fails the truncation gate just as a leaky signal does. construct=None is the
     # identity, so behavior is byte-for-byte unchanged from before the hook existed.
-    intended_signal: SignalFn = signal_fn
-    if construct is not None:
+    assert signal_fn is not None  # narrowed: required, or built from factory probe above
+    intended_signal: SignalFn = probe_intended_signal or signal_fn
+    if reestimate == "none" and construct is not None:
 
         def intended_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
             return construct(signal_fn(b), b)
@@ -178,8 +250,8 @@ def run_experiment(
     # construct (the two could silently disagree). Permissive markets (US / crypto / FX:
     # allow_short, no price limit) make enforce a no-op, so only A-shares are affected. Declared
     # hedge legs (a futures short in a shortable venue) are exempt from the single-name no-short.
-    effective_signal: SignalFn = intended_signal
-    if market is not None and construct is None:
+    effective_signal: SignalFn = signal_fn if reestimate != "none" else intended_signal
+    if reestimate == "none" and market is not None and construct is None:
         _ms = MarketStructure.from_market(market)
         _hedges = tuple(hedge_cols)
 
@@ -189,30 +261,54 @@ def run_experiment(
             w[free] = _ms.enforce(w[free], b["close"][free])
             return w
 
-    gates: list[GateResult] = [
-        data_quality_gate(close),
-        truncation_invariance_gate(effective_signal, bundle),
-    ]
+    gated_effective_signals = grid_effective_signals or [effective_signal]
+    gates: list[GateResult] = [data_quality_gate(close)]
+    gates.extend(
+        truncation_invariance_gate(candidate_signal, bundle)
+        for candidate_signal in gated_effective_signals
+    )
     # capability awareness runs on the INTENDED (pre-enforce) book: shorting a no-short market
     # FAILs here even though `effective_signal` would trade it long-only — so an un-achievable
     # L/S headline surfaces instead of being silently enforced away.
     if market is not None:
-        gates.append(
+        gated_intended_signals = grid_intended_signals or [intended_signal]
+        gates.extend(
             trade_mode_gate(
-                intended_signal(bundle),
+                candidate_signal(bundle),
                 MarketStructure.from_market(market),
                 declared=declared_mode,
                 hedge_cols=hedge_cols,
             )
+            for candidate_signal in gated_intended_signals
         )
 
-    oos, oos_weights, oos_asset_rets = engine.oos_returns(
-        effective_signal, bundle, n_folds=n_folds, embargo=embargo, fee=fee
-    )
+    if reestimate != "none":
+        assert active_factory is not None and param_grid is not None
+        mode: ReestimateMode = "once" if reestimate == "once" else "rolling"
+        oos, oos_weights, oos_asset_rets, param_drift = reestimate_oos_returns(
+            active_factory,
+            bundle,
+            grid=param_grid,
+            n_folds=n_folds,
+            embargo=embargo,
+            fee=fee,
+            mode=mode,
+            periods_per_year=periods_per_year,
+        )
+    else:
+        oos, oos_weights, oos_asset_rets = engine.oos_returns(
+            effective_signal, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+        )
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
     trade_summary = trade_stats(trades)
+    decay_detail = (
+        sharpe_decay(oos, periods_per_year=periods_per_year) if param_drift is not None else None
+    )
+    if param_drift is not None:
+        # Advisory: rolling/once paths surface OOS half-life decay next to DSR (scout AC).
+        gates.append(decay_gate(oos, periods_per_year=periods_per_year, blocking=False))
     # Cumulative DSR (BACKLOG 框架高优先): charge the gate with EVERY trial this direction
     # ever spent, not just this call's sweep — prior runs live in the append-only ledger.
     # The realized Sharpe dispersion of those runs replaces the analytic null when deep
@@ -331,5 +427,14 @@ def run_experiment(
             # the concatenated OOS portfolio return series — lets regime/benchmark analysis
             # run on the experiment's actual gated returns (quant.backtest.regime/benchmark)
             "oos_returns": oos,
+            **(
+                {
+                    "param_drift": param_drift,
+                    "sharpe_decay": decay_detail,
+                    "reestimate": reestimate,
+                }
+                if param_drift is not None
+                else {}
+            ),
         },
     )

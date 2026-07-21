@@ -9,6 +9,7 @@
 ```python
 run_experiment(
     signal_fn,           # Callable[[dict[str, DataFrame]], DataFrame]:数据 bundle → 权重面板(严格因果)
+                         # reestimate!="none" 时可传 None(改用 signal_factory)
     bundle,              # dict[str, DataFrame]:键控面板,至少含 "close"(日期 × 标的);signal_fn 收到的是这个 dict
     *, family: str,      # 家族标签(查重/拥挤)
     lookback: int,       # 回看窗口(决定 embargo 大小)
@@ -25,8 +26,16 @@ run_experiment(
     stack="alpha",           # "alpha" | "overlay" | "book"(ledger 分段;影响闸门路由)
     benchmark=None,          # overlay 专用:裸基准 SignalFn 或已对齐的 OOS 收益 Series
     min_delta_sharpe=0.0,    # overlay+benchmark 时 ΔSharpe 门槛(默认只要不输基准即可)
+    reestimate="none",       # "none" | "once" | "rolling" — 滚动重估 walk-forward(qs-rp0)
+    signal_factory=None,     # reestimate 时必填:(**params) -> SignalFn
+    param_grid=None,         # reestimate 时必填:参数网格(与 sweep 同形)
 ) -> ExperimentResult
 ```
+
+**滚动重估 walk-forward(2026-07-20, qs-rp0):**`reestimate="rolling"` 时在每个 purged
+训练窗内对 `param_grid` 重估、只交易随后 OOS 折并拼接;`once` 只在第一折训练窗拟合后冻结。
+`detail["param_drift"]` 是逐折参数漂移曲线,并挂 WARN 级 `decay` 闸。默认
+`reestimate="none"` 行为不变。
 
 **Overlay 净增益闸(2026-07-19, qs-oqi / #347):**当 `stack="overlay"` **且**传入 `benchmark=` 时,
 研究闸用 `overlay_net_gain_gate` 判 **ΔSharpe = Sharpe(策略) − Sharpe(裸基准)**(并记录 ΔMaxDD),

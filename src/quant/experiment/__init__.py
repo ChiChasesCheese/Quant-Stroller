@@ -92,6 +92,12 @@ from quant.experiment.tracking import (
     emit_tracking,
     tracking_sink,
 )
+from quant.experiment.walk_forward import (
+    ReestimateMode,
+    grid_size,
+    reestimate_oos_returns,
+    select_params,
+)
 
 __all__ = [
     "BookDecayInput",
@@ -111,6 +117,7 @@ __all__ = [
     "NullTrackingSink",
     "PromotionResult",
     "ReconcileResult",
+    "ReestimateMode",
     "ReportCard",
     "TrackingSink",
     "WandbTrackingSink",
@@ -130,6 +137,7 @@ __all__ = [
     "family_history",
     "file_decay_sink",
     "gate_book",
+    "grid_size",
     "haircut_sharpe",
     "honesty_report",
     "lo_annualized_sharpe",
@@ -145,10 +153,12 @@ __all__ = [
     "reconcile",
     "reconstruct_cpcv_paths",
     "record",
+    "reestimate_oos_returns",
     "report_card_from_row",
     "rolling_sharpe",
     "run_experiment",
     "scoreboard",
+    "select_params",
     "sharpe_annualization_factor",
     "sharpe_decay",
     "sweep",
