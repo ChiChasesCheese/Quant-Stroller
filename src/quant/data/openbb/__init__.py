@@ -8,6 +8,8 @@ from __future__ import annotations
 from quant.data.openbb.client import OpenBBUnavailableError, ProviderCredentialError, require_openbb
 
 __all__ = [
+    "OPENBB_YF_5M_DATASET",
+    "YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS",
     "OpenBBSource",
     "OpenBBUnavailableError",
     "ProviderCredentialError",
@@ -16,8 +18,12 @@ __all__ = [
 
 
 def __getattr__(name: str) -> object:
-    if name == "OpenBBSource":
-        from quant.data.openbb.source import OpenBBSource
+    if name in {
+        "OpenBBSource",
+        "OPENBB_YF_5M_DATASET",
+        "YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS",
+    }:
+        from quant.data.openbb import source as _source
 
-        return OpenBBSource
+        return getattr(_source, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

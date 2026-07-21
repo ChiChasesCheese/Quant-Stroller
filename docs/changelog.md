@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · OpenBB yfinance 5m 日内路径(qs-oie)
+
+**新增**
+
+- `OpenBBSource` 的 `_interval` 映射补 `"5m"`,`timeframe="5m"` 经 yfinance 零 key 取 5 分钟
+  bars(实测 SPY 3042 行);归档路径 `raw/openbb/yfinance/equity_5m/`(`OPENBB_YF_5M_DATASET`)
+  + 契约 `openbb.equity_5m`。深度上限 ~60 日历日(`YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS`),
+  只能前向归档不可回填;仍为 opt-in,不改任何 `markets/*.yaml` 默认源,不替代 fornax EODHD 5m。
+  解锁 expiry-day 等短窗日内研究(qs-16q)。细节见 [OpenBB 接入 §5.1](deep/openbb-integration.md)。
+  PR #381。
+
 ## 2026-07-20 · 数据源 registry 收敛为单轨(qs-dzl)
 
 **修复**

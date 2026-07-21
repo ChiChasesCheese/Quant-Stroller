@@ -117,6 +117,7 @@ OpenBB 路由器(ODP Python)大致命名空间如下。单元格含义:
 config/data_contracts/
   openbb_facade.yaml          # 元契约:OpenBB 是 facade,不是 SoT
   openbb_equity_hist.yaml     # 示例物化轴(探针后填真实 schema)
+  openbb_equity_5m.yaml       # yfinance 5m 日内(深度~60d;前向归档)
   openbb_macro_fred.yaml      # 与 macro catalog 对齐的第二源
   openbb_<axis>.yaml          # 仅「晋升」后的轴才新增
 ```

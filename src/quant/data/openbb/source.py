@@ -1,4 +1,10 @@
-"""``OpenBBSource`` — thin DataSource adapter over OpenBB equity/price routes."""
+"""``OpenBBSource`` — thin DataSource adapter over OpenBB equity/price routes.
+
+Intraday (``5m``) via ``provider=yfinance`` is zero-key and useful for short-horizon
+research, but Yahoo retains only ~60 trading days of minute bars — archive forward
+into ``raw/openbb/yfinance/equity_5m/`` (see ``OPENBB_YF_5M_DATASET``); do not expect
+multi-year backfill.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +21,13 @@ from quant.data.openbb.map_symbol import to_provider_symbol
 from quant.data.openbb.to_bars import empty_bars, to_bars
 
 FetchFn = Callable[..., pd.DataFrame]
+
+# yfinance intraday history depth (calendar days of retained bars). Empirically ~60d
+# for 5m (probe 2026-07-18: SPY → 3042 rows). Forward-archive; cannot backfill older.
+YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS = 60
+
+# Promoted archive dataset stem under raw/openbb/yfinance/.
+OPENBB_YF_5M_DATASET = "equity_5m"
 
 
 class OpenBBSource(DataSource):
@@ -104,7 +117,14 @@ def _obb_price_historical(
 
 
 def _interval(timeframe: str) -> str:
-    mapping = {"1d": "1d", "1w": "1wk", "1wk": "1wk", "1m": "1m", "1h": "1h"}
+    mapping = {
+        "1d": "1d",
+        "1w": "1wk",
+        "1wk": "1wk",
+        "1m": "1m",
+        "5m": "5m",
+        "1h": "1h",
+    }
     if timeframe not in mapping:
         raise ValueError(f"unsupported timeframe for OpenBBSource: {timeframe}")
     return mapping[timeframe]

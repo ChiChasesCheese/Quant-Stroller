@@ -97,6 +97,7 @@ flowchart TB
 |---|---|
 | `openbb.facade` | 元契约:facade 纪律、路径前缀、禁止默认 SoT |
 | `openbb.equity_hist` | 股权史探针轴(schema 由 probe 填实) |
+| `openbb.equity_5m` | yfinance 5m 日内轴(零 key;深度 ~60d,需前向归档) |
 | `openbb.macro_fred` | FRED 经 OpenBB 的第二源宏序列 |
 
 查看:
@@ -120,19 +121,38 @@ Epic `qs-p45` **已关**(PR #330 子票齐):下列组件在 `src/quant/data/open
 ```python
 # opt-in:需隔离 OpenBB venv / extra,形状已钉死
 from quant.data.openbb import OpenBBSource
+from quant.data.openbb.source import OPENBB_YF_5M_DATASET, YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS
 
 src = OpenBBSource(provider="yfinance")
 df = src.fetch_bars(Symbol.parse("us.stock.AAPL"), start, end)  # → [ts,ohlcv] UTC
+
+# 5m 日内(零 key):timeframe="5m"; Yahoo 仅保留 ~60d(YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS)
+bars_5m = src.fetch_bars(Symbol.parse("us.etf.SPY"), start, end, timeframe="5m")
+# 物化: archive_frame(..., provider="yfinance", dataset=OPENBB_YF_5M_DATASET, key="SPY")
+# → raw/openbb/yfinance/equity_5m/SPY.parquet
 ```
 
 | 组件 | ABC / 契约 | 源码 |
 |---|---|---|
-| `OpenBBSource` | `DataSource.fetch_bars` | [`openbb/source.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/source.py) |
+| `OpenBBSource` | `DataSource.fetch_bars` (含 `1d`/`5m`/`1h`…) | [`openbb/source.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/source.py) |
 | `OpenBBMacroSource` | `MacroSource.fetch` → `MACRO_COLS` | [`openbb/macro_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/macro_src.py) |
 | `OpenBBFundamentalSource` | `FundamentalSource.fetch` → `RECORD_COLS`;无 filed_date 不得 `pit:true` | [`openbb/fundamental_src.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/fundamental_src.py) |
 | `archive_frame(...)` | 只写 `raw/openbb/<provider>/…` | [`openbb/archive.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/openbb/archive.py) |
 
 未安装 OpenBB → `OpenBBUnavailableError`(响亮失败,对标 `RawUnavailableError`)。
+
+### 5.1 yfinance 5m 日内深度(qs-oie)
+
+| | |
+|---|---|
+| 路由 | `obb.equity.price.historical(..., interval="5m", provider="yfinance")` |
+| 凭证 | 零 key |
+| 实测 | 2026-07-18 SPY → 3042 行 5m bars |
+| **深度上限** | **~60 日历日**(Yahoo 保留窗);常量 `YFINANCE_INTRADAY_MAX_LOOKBACK_DAYS` |
+| 归档路径 | `raw/openbb/yfinance/equity_5m/{symbol}.parquet` |
+| 契约 | `openbb.equity_5m` |
+| SLA | 无法回填 60d 以前 → **前向归档**才谈多年深度(同日内易腐纪律) |
+| 非目标 | 不替换 fornax EODHD 5m;不改 `markets/*.yaml` 默认 `data.source` |
 
 ---
 
@@ -236,6 +256,10 @@ Epic **`qs-p45`** OpenBB × data warehouse — **CLOSED**(子票 1–7 随 PR #3
 | `qs-p45.7` | MCP 侦察接线文档 | 已合 |
 
 开放工程债另走 beads(跨源对账=`qs-m74` 等);**禁止**把 OpenBB 改成默认 `data.source: raw` 的替代。
+
+后续:`qs-oie` 已把 yfinance **5m** 接进 `OpenBBSource` + `openbb.equity_5m` 契约(深度 ~60d
+文档化);研究票(如 expiry-day)可显式构造 `OpenBBSource(provider="yfinance")` 取 5m,无需
+EODHD 5m 订阅——样本仍受 60d/前向归档约束。
 
 ## 相关页面
 

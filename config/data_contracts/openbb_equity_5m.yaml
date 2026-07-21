@@ -1,0 +1,39 @@
+# OpenBB yfinance 5m equity/ETF bars — opt-in intraday axis (NOT us.stock SoT).
+# Probe 2026-07-18: obb.equity.price.historical(SPY, interval=5m, provider=yfinance)
+# → 3042 rows, zero key. Depth ~60d retained by Yahoo; forward-archive required.
+# Adapter: OpenBBSource(provider="yfinance").fetch_bars(..., timeframe="5m")
+# Archive: raw/openbb/yfinance/equity_5m/{symbol}.parquet (OPENBB_YF_5M_DATASET).
+
+id: openbb.equity_5m
+source: openbb
+stage: raw
+path: openbb/yfinance/equity_5m/{symbol}.parquet
+grain: symbol x datetime
+schema:
+  ts: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: rolling ~60d
+  end: rolling
+cadence: minute
+freshness_sla_days: null  # enable after forward-archive SLA is cron'd
+adjustment: none (raw intraday; provider-dependent)
+timezone: UTC
+pit: false
+legality:
+  min_rows: 50
+provenance: >
+  OpenBB route equity.price.historical interval=5m provider=yfinance (zero key).
+  Maps to DataSource bars [ts,ohlcv] UTC via OpenBBSource. Does not replace
+  EODHD intraday on fornax; unlocks short-horizon research (e.g. expiry-day)
+  without an EODHD 5m subscription when ~60d depth is enough or archived forward.
+owner: data-platform
+notes: >
+  DEPTH: yfinance retains ~60 calendar days of 5m history — cannot backfill older
+  bars; run scripts/openbb_archive.py (or accumulate) to grow depth forward.
+  MISUSE: treating this as multi-year intraday SoT; setting markets/*.yaml
+  data.source=openbb as default; assuming EODHD-equivalent depth (~600d for 5m).

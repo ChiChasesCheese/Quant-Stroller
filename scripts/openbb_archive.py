@@ -3,6 +3,12 @@
 
 Does NOT replace eodhd_archive. Only promoted axes should be cron'd.
 Hermetic default: pass --fixture-csv for offline dry runs / tests.
+
+Examples:
+  # daily equity hist
+  --provider yfinance --dataset equity_hist --key AAPL --fixture-csv …
+  # 5m intraday (qs-oie): Yahoo retains ~60d — cron this to grow depth forward
+  --provider yfinance --dataset equity_5m --key SPY --fixture-csv …
 """
 
 from __future__ import annotations
