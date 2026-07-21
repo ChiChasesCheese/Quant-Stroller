@@ -70,7 +70,7 @@ advisory),本页只记**能力与基础设施**的演进。
   mermaid;`mkdocs_hooks/module_graph.py` 在 `mkdocs build` 注入
   `docs/architecture/module-graph.md` 的 AUTOGEN 区。**生成边是 SoT**;DeepWiki /
   LLM 图仅叙事。漂移闸:`tests/docsgov/test_module_graph.py`。与 `qs-gkh`
-  (import-linter 契约)概念协同、实现独立。
+  (import-linter 契约)概念协同、实现独立。#408
 
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
