@@ -416,7 +416,7 @@ advisory),本页只记**能力与基础设施**的演进。
   FileSink JSONL(`research/ops/experiment_alerts.jsonl` 惯例路径常量)。
 - 单测 `tests/notify/test_experiment_notify.py`:映射 + 默认安静 + harness/promote 接线。
 
-(#TBD)
+(#431)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
