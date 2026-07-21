@@ -43,6 +43,11 @@ DATA_LAYER_TOOLS = {
     # against an independent source. Reading through the panel layer would hide exactly the
     # vendor bugs they exist to find (segment rows masquerading as totals, phantom splits).
     "research/xsource_fundamentals_reconcile.py",
+    # NVDA adj-divergence diagnosis (qs-thq): companion to xsource_us_eod_reconcile.py — only
+    # probes for ~/workspace/zc/data_lake's *presence* (never reads its contents) to report an
+    # honest FORNAX_E2E=BLOCKED/OK, and its --live path fetches the same raw EODHD/Yahoo/FMP
+    # vendor feeds that driver does. Same class, same reason for the exemption.
+    "research/diagnose_nvda_adj.py",
 }
 
 # Intraday research has no panel layer to read through — ohlcv_panels is daily-only — so these
