@@ -740,6 +740,17 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 ---
 
+## 2026-07-20 · qs-igq 关票对齐:Monte Carlo 报告层已在 main
+
+**变更**
+
+- 票 `qs-igq`(交易序列 Monte Carlo 报告层)代码早在 [#306](https://github.com/ChiChasesCheese/Quant-Stroller/pull/306)
+  落地(`monte_carlo_trade_paths` + `monte_carlo_section`,报告层非闸门);beads SoT 此前未关,
+  后续 mirror 刷新又把 `tickets.jsonl` 刷回 open。本条目记录关票 + mirror 同步 +
+  `docs/reference/capabilities.md` 补一行入口。
+
+(#377 qs-igq)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**

@@ -62,7 +62,7 @@
 | `backtest`(包) | **正典两引擎的统一入口**:`engine_for("research")`→VectorEngine、`engine_for("e2e")`→NautilusEngine | `engine_for` / `BacktestEngine` Protocol |
 | `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 + **Ulcer 指数**(回撤"深度×持续时间"RMS,比单点 maxdd 更贴合按回撤止损的风控)+ **Martin 比率**(CAGR/Ulcer,Calmar 的全路径版) | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day)/ `ulcer_index` / `martin_ratio` |
-| `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 | `trades_from_weights` / `trade_stats`(win rate/profit factor/expectancy) |
+| `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门) | `trades_from_weights` / `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` |
 | `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/RealisticCost; `run_experiment(cost_model=)`; HTB/borrow 轴预留) | `CostModel` / `FlatCost` / `RealisticCost` / `realistic_cost_bps` |
 | `backtest.turnover` | **换手与成本拖累**(容量/衰减权衡的成本侧):单边换手率(1.0=每期换满一遍)+ 按实际成交名义额年化的回撤拖累。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `portfolio_turnover` / `cost_drag` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
