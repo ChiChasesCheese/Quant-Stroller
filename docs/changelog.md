@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · ProtectionManager 接入生产调度(qs-1yp.16)
+
+**新增**
+
+- `quant.execution.protections.protected_tick` + `default_live_protections`:生产 tick
+  协议 `manager.update → locked_symbols → LiveEngine.tick(..., locked=)`(freqtrade
+  Worker 式外环);锁定期禁开仓/加仓、**仍允许减仓与退出**,e2e 覆盖 `MaxDrawdownStop`。
+- daily flow `place_paper_orders` 重写为 LiveEngine 对账路径并默认注入
+  `flow_protection_manager()`;RiskManager 每单照跑(无旁路)。**诚实边界**:Trade DB
+  (qs-1yp.3)落地前无持久 equity 曲线,回撤锁在生产里暂不可触发,协议先行。
+
+(#444 qs-1yp.16)
+
 ## 2026-07-21 · Tick/LOB 可选微结构缝(非 SoT)
 
 **新增**

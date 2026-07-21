@@ -375,6 +375,11 @@ def place_paper_orders(
     Each call is one schedule tick: ``manager.update`` → locked → ``tick(..., locked=)``.
     ``manager=None`` skips locks (tests / opt-out); daily flow injects
     :func:`flow_protection_manager` by default.
+
+    Honest limit: without a persisted ``equity_curve`` (Trade DB, qs-1yp.3) the
+    fallback is a single-point series from current account equity, so
+    ``MaxDrawdownStop`` has no history and cannot trigger — the protocol is wired,
+    but the drawdown kill-switch only becomes live once qs-1yp.3 supplies history.
     """
     rm = flow_risk_manager()
     store = DuckDBStore()
