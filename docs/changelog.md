@@ -27,7 +27,7 @@ advisory),本页只记**能力与基础设施**的演进。
   子模块导入(`quant.portfolio.sizing`),从不走包门面,所以 pytest/mypy/ruff 全都抓不到。
   红队验证过:撤掉修复,测试精确报出 `['LotAllocation', 'lot_allocate']`。
 
-## 2026-07-21 · 数据真相:NVDA 复权分歧根因判定,EODHD 无罪(qs-thq) (#PLACEHOLDER)
+## 2026-07-21 · 数据真相:NVDA 复权分歧根因判定,EODHD 无罪(qs-thq) (#459)
 
 **新增**
 - `quant.data.reconcile.check_split_boundary`:独立于任何供应商的 ground-truth 检验——给一个
