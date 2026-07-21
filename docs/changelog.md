@@ -56,7 +56,6 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (#414)
 
-
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**
@@ -373,6 +372,22 @@ advisory),本页只记**能力与基础设施**的演进。
 - 细节:[OpenBB 接入](deep/openbb-integration.md) §5 / 契约 `openbb.macro_fred`。
 
 (qs-c3s;#429)
+
+## 2026-07-20 · 市场结构比率入 macro store（衍生品/现货成交比）
+
+**新增**
+
+- `quant.data.macro.structure`：CBOE `totalpc.csv` / daily options JSON、CME volume CSV、
+  OKX monthly candles 的 hermetic 解析 + `monthly_sum` / `structure_ratio` /
+  `extreme_structure_drift`（因果 trailing-z，极端漂移触发 `structure_window` 调研）。
+- MacroSources：`CBOEVolumeSource`（`PCR_TOTAL` / `CBOE_OPT_VOL`）、`CMEVolumeSource`
+  （`CME_ES_VOL`，live 失败 degrade）、`OKXStructureSource`
+  （`CRYPTO_PERP_SPOT_VOL_RATIO`）、`USStructureRatioSource`
+  （`US_DERIV_SPOT_VOL_RATIO` = 月频 (CBOE+CME)/SPY volume）；已接入
+  `default_macro_source` 链首。
+- 设计：`docs/superpowers/specs/2026-07-20-macro-structure-ratios-design.md`；票 `qs-hcm`。
+
+(qs-hcm;#428)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 

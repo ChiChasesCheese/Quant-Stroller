@@ -15,26 +15,38 @@ from loguru import logger
 from quant.core.clock import to_utc
 from quant.data.macro.base import MacroSource
 from quant.data.macro.sources.cboe_src import CBOEIndexSource
+from quant.data.macro.sources.cboe_volume_src import CBOEVolumeSource
+from quant.data.macro.sources.cme_volume_src import CMEVolumeSource
 from quant.data.macro.sources.composite import CompositeMacroSource
 from quant.data.macro.sources.deribit_src import DeribitVolSource
 from quant.data.macro.sources.eodhd_src import EODHDMacroSource
+from quant.data.macro.sources.okx_structure_src import OKXStructureSource
+from quant.data.macro.sources.structure_ratio_src import USStructureRatioSource
 from quant.data.macro.sources.yahoo_src import YahooMacroSource
 from quant.data.macro.store import MacroStore
 
 
 def default_macro_source() -> MacroSource:
-    """Free-vendor chain: EODHD -> CBOE -> Deribit -> Yahoo, each filling only the gap.
+    """Free-vendor chain: structure ratios + EODHD -> CBOE -> Deribit -> Yahoo.
 
-    CBOE serves the equity vol indices (VIX9D/VIX3M/VIX6M/VVIX), Deribit the crypto
-    implied-vol indices (DVOL_BTC/ETH); Yahoo fills everything none of them can
-    (prices, DXY, FX). Each source skips ids it doesn't own, so the composite walks
-    down the chain per series."""
-    return CompositeMacroSource(
+    Structure-ratio adapters (CBOE volume/PCR, CME ES volume, OKX perp/spot,
+    US deriv/spot) sit first so regime features resolve without touching price
+    vendors. CBOE index source still serves VIX9D/3M/6M/VVIX; Deribit DVOL;
+    Yahoo fills residual prices/DXY/FX. Each source skips ids it doesn't own."""
+    structure = CompositeMacroSource(
+        CBOEVolumeSource(),
+        CompositeMacroSource(
+            CMEVolumeSource(),
+            CompositeMacroSource(OKXStructureSource(), USStructureRatioSource()),
+        ),
+    )
+    classic = CompositeMacroSource(
         EODHDMacroSource(),
         CompositeMacroSource(
             CBOEIndexSource(), CompositeMacroSource(DeribitVolSource(), YahooMacroSource())
         ),
     )
+    return CompositeMacroSource(structure, classic)
 
 
 def load_macro(
