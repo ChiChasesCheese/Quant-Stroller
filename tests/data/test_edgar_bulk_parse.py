@@ -188,3 +188,68 @@ def test_missing_segments_column_still_parses() -> None:
     """Pre-2025 zips have no ``segments`` column at all — absence must not break the parser."""
     num = _num([{"tag": "Revenues", "value": 100.0}]).drop(columns=["segments"], errors="ignore")
     assert len(parse_quarter(_sub([{}]), num)) == 1
+
+
+def test_share_count_fact_with_shares_uom_is_kept_as_its_own_concept() -> None:
+    """qs-aj8: CommonStockSharesOutstanding carries uom == "shares", not "USD" — it must
+    survive as its OWN canonical concept (not merged with the other share tags), since
+    quant.alpha.net_share_issuance.SHARE_CONCEPTS reads bulk records by this literal name."""
+    num = _num(
+        [{"tag": "CommonStockSharesOutstanding", "qtrs": 0, "uom": "shares", "value": 123456.0}]
+    )
+    df = parse_quarter(_sub([{}]), num)
+    assert len(df) == 1
+    row = df.iloc[0]
+    assert row["concept"] == "CommonStockSharesOutstanding"
+    assert row["unit"] == "shares"
+    assert row["value"] == 123456.0
+    assert pd.isna(row["period_start"])  # instant fact, like Assets
+
+
+def test_share_count_fact_is_case_insensitive_on_uom_but_rejects_non_share_units() -> None:
+    num = _num(
+        [
+            {"tag": "CommonStockSharesIssued", "qtrs": 0, "uom": "Shares", "value": 10.0},
+            # a share-count tag under a bogus non-share unit is not a usable count
+            {"tag": "CommonStockSharesIssued", "qtrs": 0, "uom": "USD", "value": 99.0},
+        ]
+    )
+    df = parse_quarter(_sub([{}]), num)
+    assert len(df) == 1
+    assert df.iloc[0]["value"] == 10.0
+
+
+def test_money_concept_still_rejects_shares_uom() -> None:
+    """The USD-prefix guard must still apply to non-share concepts — a NetIncomeLoss fact
+    mistakenly carrying uom "shares" is not a dollar amount and must be dropped."""
+    num = _num([{"tag": "NetIncomeLoss", "uom": "shares", "value": 42.0}])
+    assert parse_quarter(_sub([{}]), num).empty
+
+
+def test_all_four_share_tags_are_distinct_concepts_and_survive_together() -> None:
+    num = _num(
+        [
+            {"tag": "CommonStockSharesOutstanding", "qtrs": 0, "uom": "shares", "value": 1.0},
+            {
+                "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+                "qtrs": 1,
+                "uom": "shares",
+                "value": 2.0,
+            },
+            {
+                "tag": "WeightedAverageNumberOfSharesOutstandingBasic",
+                "qtrs": 1,
+                "uom": "shares",
+                "value": 3.0,
+            },
+            {"tag": "CommonStockSharesIssued", "qtrs": 0, "uom": "shares", "value": 4.0},
+        ]
+    )
+    df = parse_quarter(_sub([{}]), num)
+    assert len(df) == 4
+    assert set(df["concept"]) == {
+        "CommonStockSharesOutstanding",
+        "WeightedAverageNumberOfDilutedSharesOutstanding",
+        "WeightedAverageNumberOfSharesOutstandingBasic",
+        "CommonStockSharesIssued",
+    }

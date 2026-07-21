@@ -19,10 +19,16 @@ fundamentals`` — works unchanged on bulk data. PIT invariants carry over:
 * ``fy``/``fp`` are the FILER's fiscal labels, not calendar periods — we key on
   ``ddate`` (period end) + ``qtrs`` (duration) instead and never trust fy/fp.
 
-Tag drift is normalized into five canonical concepts (``CONCEPT_TAGS``): the
-same economic quantity moves across us-gaap tags over the years (Revenues →
+Tag drift is normalized into canonical concepts (``CONCEPT_TAGS``): the same
+economic quantity moves across us-gaap tags over the years (Revenues →
 RevenueFromContractWithCustomerExcludingAssessedTax after ASC 606, etc.); a
 preference-ordered mapping picks one fact per (cik, concept, period, filing).
+Five are USD money concepts (EPS/NetIncome/Revenues/StockholdersEquity/Assets);
+four more are share-count concepts (``_SHARE_CONCEPTS``, uom ``"shares"`` not
+``"USD"``) feeding :mod:`quant.alpha.net_share_issuance` — each kept as its own
+single-tag concept rather than merged into one bucket, since that factor reads
+them by literal tag name (mirroring the live per-CIK path's uncanonicalized
+concept column) and does its own most-specific-first coalescing.
 
 The raw zips live under ``<root>/raw/edgar/fsds/`` (vendor-verbatim, gitignored
 — the raw-zone convention of ``data/raw.py``); ``scripts/edgar_bulk_archive.py``
@@ -70,7 +76,32 @@ CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     ),
     "Assets": ("Assets",),
+    # Share-count facts (uom == "shares", not "USD" — see _SHARE_CONCEPTS below). Each
+    # tag is its OWN canonical concept (single-element tuple), not merged into one
+    # "Shares" bucket: quant.alpha.net_share_issuance.SHARE_CONCEPTS reads these as
+    # literal concept names (mirroring the live per-CIK companyfacts path, whose
+    # concept column is the raw us-gaap tag, uncanonicalized) and coalesces across
+    # them itself via combine_first fallback, most-specific tag first.
+    "CommonStockSharesOutstanding": ("CommonStockSharesOutstanding",),
+    "WeightedAverageNumberOfDilutedSharesOutstanding": (
+        "WeightedAverageNumberOfDilutedSharesOutstanding",
+    ),
+    "WeightedAverageNumberOfSharesOutstandingBasic": (
+        "WeightedAverageNumberOfSharesOutstandingBasic",
+    ),
+    "CommonStockSharesIssued": ("CommonStockSharesIssued",),
 }
+
+# concepts whose fact unit is a share count ("shares"), not a currency amount ("USD..."). Every
+# other concept keeps the USD-prefix filter (also covers "USD-per-shares" for EPS).
+_SHARE_CONCEPTS: frozenset[str] = frozenset(
+    {
+        "CommonStockSharesOutstanding",
+        "WeightedAverageNumberOfDilutedSharesOutstanding",
+        "WeightedAverageNumberOfSharesOutstandingBasic",
+        "CommonStockSharesIssued",
+    }
+)
 
 # tag -> (canonical concept, preference rank within that concept)
 _TAG_LOOKUP: dict[str, tuple[str, int]] = {
@@ -87,10 +118,14 @@ def parse_quarter(
     """One quarter's (sub.txt, num.txt) -> long-format records (``RECORD_COLS``).
 
     Filters: mapped tags only, standard us-gaap version (custom extension tags
-    carry version == adsh), parent-company facts only (``coreg`` empty), USD
-    units, finite values. Duration facts (``qtrs`` > 0) get a derived
+    carry version == adsh), parent-company facts only (``coreg`` empty),
+    finite values, and a unit check that is USD for money concepts but
+    "shares" for the share-count concepts (``_SHARE_CONCEPTS`` — otherwise a
+    stray non-share unit under the same tag would print as a bogus share
+    count). Duration facts (``qtrs`` > 0) get a derived
     ``period_start = ddate - 3*qtrs months`` so ``pit.select_duration`` windows
-    (quarterly ≈ 90d, annual ≈ 365d) apply unchanged; instant facts keep NaT.
+    (quarterly ≈ 90d, annual ≈ 365d) apply unchanged; instant facts keep NaT
+    (share counts are instants, like the balance sheet).
     ``ticker`` comes from ``cik_to_ticker`` (10-digit zero-padded cik keys) and
     falls back to the cik string itself so unmapped filers stay unique in the
     store's natural key.
@@ -106,7 +141,14 @@ def parse_quarter(
     # Pre-2025 zips have no `segments` column at all, hence the tolerant default.
     segments = df["segments"] if "segments" in df else pd.Series("", index=df.index)
     df = df[segments.isna() | (segments.astype(str).str.len() == 0)]
-    df = df[df["uom"].astype(str).str.startswith("USD")]
+
+    concept_of_tag = df["tag"].map(lambda tag: _TAG_LOOKUP[tag][0])
+    is_share = concept_of_tag.isin(_SHARE_CONCEPTS)
+    uom = df["uom"].astype(str)
+    # share concepts: uom must literally be "shares" (case-insensitive) — a share-outstanding
+    # fact tagged in a foreign or garbled unit is not a usable share count. Every other concept
+    # keeps the historical USD-prefix check (also matches EPS's "USD-per-shares").
+    df = df[(is_share & uom.str.lower().eq("shares")) | (~is_share & uom.str.startswith("USD"))]
     df = df[pd.to_numeric(df["value"], errors="coerce").notna()]
     if df.empty:
         return empty_records()
