@@ -14,6 +14,7 @@
 
 | 日期 | 里程碑 | 一句话 |
 | --- | --- | --- |
+| 2026-07-21 | [v0.4 闸门补全 · 构建缺陷自曝 · 评审浪潮](2026-07-21-v0.4-gate-stack-and-review-wave.md) | 六件闸门工具落地即实战,抓出**我们自己的构建缺陷**(美元中性≠beta中性,负 Sharpe 全来自未对冲做空 beta);判决撤回重审后仍全 REJECT 但理由更正;36 个 Cursor PR 逐个守门评审(6 个真 bug);架构约束机器化(import-linter/AST 图/反自注册契约) |
 | 2026-07-20 | [逃顶线全程:从小红书梗到诚实 REJECT](2026-07-20-taotop-honest-reject.md) | 一条热帖当天走完 spec→3 管道→评测台→四市场全 REJECT;架构 TODO 六项收官(#368–#373);phantom 闸学会分真崩盘与假台阶(#402) |
 | 2026-07-19 | [v0.3 周度总结(全部工作+差距)](2026-07-19-v0.3-week-review.md) | warehouse + 对账 + Alpha-Fleet 收口;能力面与 HF×AI 差距对照 |
 | 2026-07-19 | [EODHD 全档位 Data Warehouse + 治理/监控](2026-07-19-eodhd-data-warehouse.md) | 从「12/65 缺口图」到可回放数据仓库:全档位归档(65 所+bulk/fund/news)在 fornax 长跑 + cron 健康监控 + 动态监控页;crossmodal 情绪轴 e2e 全 REJECT;6 PR 全自主合 |
