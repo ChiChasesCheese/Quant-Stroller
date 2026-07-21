@@ -91,6 +91,24 @@ class TestLiveEngineThreePrices:
 
 
 class TestAggregateBackfill:
+    def test_favorable_price_improvement_never_writes_negative_cost(self) -> None:
+        fills = [
+            FillTCA(
+                market="us.stock",
+                symbol="us.stock.AAPL",
+                side=OrderSide.BUY,
+                qty=10.0,
+                decision_price=100.0,
+                arrival_price=100.0,
+                fill_price=99.9,
+                scenario="central",
+            )
+        ]
+
+        central = aggregate_fills_to_profiles(fills)[("us.stock", "central")]
+        assert central.spread_bps == 0.0
+        assert central.impact_bps == 0.0
+
     def test_aggregate_by_market_scenario_writes_csv(self, tmp_path: Path) -> None:
         fills = [
             FillTCA(

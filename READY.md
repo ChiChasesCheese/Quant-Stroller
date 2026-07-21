@@ -34,3 +34,14 @@ Made with [Cursor](https://cursor.com)
 TCA module is deep (measurement loop). Deferred: bridge aggregate → ProfileCost CostModel adapter; avoid growing Order with TCA-only fields.
 
 **Deepened this round?** notes-only (deferred implementation).
+
+## Formal deployment review — 2026-07-20
+
+- **Base:** rebased locally onto exact `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5`; branch is unpublished and no force update is needed.
+- **AC:** three-price fill capture, aggregation, profile writer, PaperTrack exposure, docs and tests are present.
+- **Seam:** `FillTCA` is the measurement interface; `aggregate_fills_to_profiles` localizes cost-profile calibration.
+- **Evidence:** regression reproduced negative `spread_bps` from favorable fills; final scoped run: 69 tests passed, ruff clean, 14 files format-clean, mypy clean, `git diff --check` clean.
+- **Risk:** timing delay is still stored in the existing `impact_bps` bucket; this is a calibration approximation, not a causal impact estimator.
+- **Rollback:** revert the local ticket/review commits; no artifact is written unless `write_cost_profiles` is explicitly called.
+- **Gaps:** production sample-size/confidence policy, atomic artifact replacement and CI.
+- **Verdict:** **READY_LOCAL_CONDITIONAL** — P1 fixed; publish as a new branch/PR and require review of the calibration approximation.

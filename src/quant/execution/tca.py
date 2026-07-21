@@ -126,7 +126,10 @@ def aggregate_fills_to_profiles(
         delays = [max(0.0, g.delay_bps) for g in group]
         measured[key] = CostScenario(
             fee_bps=fees.get(key, 0.0),
-            spread_bps=_median(trading),
+            # Favorable price improvement is alpha/noise, not a negative trading cost.
+            # CostProfile is consumed by conservative gates, so never let a lucky fill
+            # subsidize later backtests.
+            spread_bps=max(0.0, _median(trading)),
             impact_bps=_median(delays),
         )
     return measured
