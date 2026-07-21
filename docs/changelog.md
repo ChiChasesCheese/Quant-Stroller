@@ -219,7 +219,7 @@
   跨模态搜索从 iteration 0 起就有文献先验;OHLCV-only 不变。
 - 测试:`tests/test_jungle_crossmodal_seeds_wiring.py` + proposer 侧 requirements 契约。
 
-(#TBD)
+(#422)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
