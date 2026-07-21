@@ -34,8 +34,10 @@ from quant.portfolio.allocation import (
 )
 from quant.portfolio.attribution import (
     MarginalContribution,
+    candidate_marginal_contributions,
     marginal_contribution,
     marginal_contribution_report,
+    marginal_contribution_summary,
 )
 from quant.portfolio.black_litterman import (
     BlackLittermanResult,
@@ -101,6 +103,7 @@ __all__ = [
     "beta_hedge",
     "black_litterman",
     "bounded_max_sharpe",
+    "candidate_marginal_contributions",
     "cap_gross",
     "cap_weights",
     "correlation_penalty",
@@ -131,6 +134,7 @@ __all__ = [
     "ledoit_wolf_cov",
     "marginal_contribution",
     "marginal_contribution_report",
+    "marginal_contribution_summary",
     "maximum_diversification",
     "mean_variance",
     "minimum_variance",
