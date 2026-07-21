@@ -1,0 +1,21 @@
+# Hermetic / CI recipe shape for qs-1yp.22 qlib→gate loop.
+# NOT a live mining campaign: ``bundle.source: synthetic`` means the cron script
+# seeds vault factors via ``seed_synthetic_vault`` (no qlib dump, no fornax panel).
+# Real fornax runs use configs/cn_hs300zz500_ohlcv.yaml + ``qlab pipeline``.
+name: synhermetic
+universe: synthetic_hermetic
+region: us
+family: qlib_expr
+instruments: [S0, S1, S2, S3, S4, S5]
+start: "2022-01-03"
+end: "2023-12-29"
+eval_start: "2022-07-01"
+ic_threshold: 0.0
+expressions:
+  mom20: "Ref($close,20)/$close-1"
+  rev5: "$close/Ref($close,5)-1"
+  vol20: "Std($close/Ref($close,1)-1,20)"
+bundle:
+  source: synthetic
+  staging: .staging/synthetic_hermetic
+  qlib_dir: .qlib_data/synthetic_hermetic
