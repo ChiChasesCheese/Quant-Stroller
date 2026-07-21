@@ -94,6 +94,17 @@ advisory),本页只记**能力与基础设施**的演进。
 方向 (1)(fornax raw 归档侧修复/黑名单 8 名)仍留在票上。11 个新 hermetic 测试;tests/data 全套 569 绿。
 ---
 
+## 2026-07-20 · Desk 只读投影 adapter(DecayReport / 健康条)
+
+**变更**
+
+- `quant.experiment.desk_projection`:收拢 decay/routine JSONL + ledger →
+  `DeskHealthSnapshot` / `DecayEvidence` / `ReportCard` 的只读缝
+  (`DeskProjection` Protocol + `FileDeskProjection`);path/JSONL 细节不再散落在
+  web 路由。
+- `quant.web.routers.desk` 只依赖窄投影接口(缺文件仍空 200);测试经
+  `_projection` 注入 tmp paths。票 `qs-9hj`(epic `qs-9i7`)。#409
+
 ## 2026-07-20 · 模块依赖图构建时自动生成(import AST → mermaid)
 
 **新增**

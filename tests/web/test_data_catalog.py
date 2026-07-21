@@ -52,8 +52,13 @@ def test_committed_macro_dataset_is_available_here() -> None:
     assert ds["macro"]["available"] is True
 
 
-def test_fornax_only_panels_are_unavailable_here_with_reason() -> None:
-    # This sandbox has no lake / jqdata roots — the catalog must say so, not lie.
+def test_fornax_only_panels_are_unavailable_with_reason(monkeypatch) -> None:
+    # hermetic: force the data-tier probes to "absent" (CI may run on a host that
+    # actually has the roots, e.g. fornax runners) — the catalog must say so, not lie.
+    from quant.web import datasets
+
+    monkeypatch.setattr(datasets, "_raw_has", lambda exchange: False)
+    monkeypatch.setattr(datasets, "_cn_available", lambda: False)
     ds = _datasets()
     for panel_id in ("panel.us_stock", "panel.cn_stock", "panel.fx_spot", "panel.crypto_spot"):
         assert ds[panel_id]["available"] is False

@@ -38,6 +38,10 @@ def test_unknown_dataset_is_404() -> None:
     assert _client().get("/api/data/symbols", params={"dataset": "nope"}).status_code == 404
 
 
-def test_unavailable_dataset_is_503() -> None:
+def test_unavailable_dataset_is_503(monkeypatch) -> None:
+    # hermetic: force the raw-root probe to "absent" (host-independent; CI may run on fornax)
+    from quant.web import datasets
+
+    monkeypatch.setattr(datasets, "_raw_has", lambda exchange: False)
     resp = _client().get("/api/data/symbols", params={"dataset": "panel.us_stock"})
     assert resp.status_code == 503

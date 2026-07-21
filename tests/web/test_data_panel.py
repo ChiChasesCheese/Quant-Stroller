@@ -36,8 +36,12 @@ def test_panel_rejects_oversized_window() -> None:
     assert "1830" in resp.json()["detail"]
 
 
-def test_panel_unavailable_dataset_is_503_here() -> None:
-    # The sandbox has no lake root — the endpoint must refuse, matching the catalog.
+def test_panel_unavailable_dataset_is_503(monkeypatch) -> None:
+    # hermetic: force the raw-root probe to "absent" (host-independent; CI may run
+    # on fornax) — the endpoint must refuse, matching the catalog.
+    from quant.web import datasets
+
+    monkeypatch.setattr(datasets, "_raw_has", lambda exchange: False)
     resp = _client().get(
         "/api/data/panel",
         params={"market": "us.stock", "start": "2020-01-01", "end": "2020-06-01", "codes": "AAPL"},

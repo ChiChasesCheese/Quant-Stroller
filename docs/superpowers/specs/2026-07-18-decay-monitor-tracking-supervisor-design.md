@@ -232,9 +232,13 @@ scout → triage → ticket → implement → review → ledger 回写
 
 | 投影 | 入口 |
 |---|---|
-| 24h 健康条 | `GET /api/reports/desk/health` ← `decay_alerts.jsonl` + `routine_alerts.jsonl` |
-| DecayReport | `GET /api/reports/desk/decay?book_id=`（读告警投影,不重跑 monitor） |
-| ReportCard | `GET /api/reports/desk/report-card?family=` ← ledger/scoreboard |
+| 24h 健康条 | `GET /api/reports/desk/health` ← `DeskProjection.health` |
+| DecayReport | `GET /api/reports/desk/decay?book_id=` ← `DeskProjection.decay`(不重跑 monitor) |
+| ReportCard | `GET /api/reports/desk/report-card?family=` ← `DeskProjection.report_card` |
+
+只读投影 adapter(`quant.experiment.desk_projection`,票 `qs-9hj`):path / JSONL /
+ledger 细节收在 `FileDeskProjection`;web/desk 路由只依赖 `DeskProjection`
+Protocol,不直接碰 `DEFAULT_DECAY_ALERT_PATH`。
 
 `ReportCard` 字段与 `DecayReport` 对齐:
 `mechanism` · `who_loses` · `n_trials` · `blocked_by` · `next_action`。

@@ -93,7 +93,7 @@ export interface paths {
         };
         /**
          * Desk Health
-         * @description 24h health bar: aggregate ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``.
+         * @description 24h health bar: aggregate decay + routine alert trails via DeskProjection.
          */
         get: operations["desk_health_api_reports_desk_health_get"];
         put?: never;
@@ -113,7 +113,7 @@ export interface paths {
         };
         /**
          * Desk Decay
-         * @description Latest DecayReport projection for ``book_id`` from ``decay_alerts.jsonl``.
+         * @description Latest DecayReport projection for ``book_id`` (alert JSONL via adapter).
          */
         get: operations["desk_decay_api_reports_desk_decay_get"];
         put?: never;
@@ -256,6 +256,26 @@ export interface paths {
          * @description The committed ``docs/changelog.md``, verbatim; absent file -> empty, present=False.
          */
         get: operations["changelog_report_api_reports_changelog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/warehouse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Warehouse Report
+         * @description The live data-warehouse status report (contracts + reachability + market + monitoring).
+         */
+        get: operations["warehouse_report_api_reports_warehouse_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1083,6 +1103,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangelogResponse"];
+                };
+            };
+        };
+    };
+    warehouse_report_api_reports_warehouse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

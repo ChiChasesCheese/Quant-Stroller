@@ -184,6 +184,12 @@ ledger/scoreboard 行 → 研究台摘要卡,字段与 DecayReport 对齐
 `report_card_from_row` + `GET /api/reports/desk/report-card`。
 _Avoid_: 为 ideas/desk 另起一套叙事字段名
 
+**DeskProjection**:
+研究台只读缝——`health` / `decay` / `report_card` 把 decay+routine JSONL 与
+ledger 拼装成投影;`FileDeskProjection` 持有 path 细节。web/desk 路由只依赖
+`DeskProjection`,不直接碰 `DEFAULT_DECAY_ALERT_PATH` / JSONL I/O。
+_Avoid_: 在呈现 tier 散落 path/JSONL;在请求路径重跑 `DecayMonitor.evaluate`
+
 **TrackingSink**:
 MLflow/W&B 等实验追踪的 **sidecar**(ADR-0004:ledger 仍是 SoT)。默认 `NullTrackingSink`;
 未知 backend warn 后退回 Null,失败不得阻断研究闸。
