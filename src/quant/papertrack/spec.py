@@ -114,10 +114,13 @@ class BookSpec:
     causal (only panel data at index <= asof). Returning ``None`` keeps the
     current targets (signal warm-up); ``{}`` flattens the book to cash.
 
-    ``expected_fee_bps`` is the one-way cost charged to the *vectorized expected
-    stream* the live replay is reconciled against; ``None`` resolves it from the
+    ``expected_fee_bps`` is the one-way cost charged to BOTH the live replay
+    (``LiveEngine.tick(..., fee_bps=)``, qs-6b3) and the *vectorized expected
+    stream* it is reconciled against; ``None`` (default) resolves each from the
     market's measured :func:`~quant.core.cost_model.cost_bps` at
-    ``cost_scenario`` — never a hard-coded number.
+    ``cost_scenario`` — never a hard-coded number. Set it explicitly (e.g. ``0.0``)
+    to pin both streams to the same fixed rate for a frictionless-mechanics test —
+    not a way to silently under-cost a promoted book.
 
     ``wallets`` is the optional capital-policy block (freqtrade ``wallets.py``
     analogue). When set, ``run_track`` sizes raw signal weights through

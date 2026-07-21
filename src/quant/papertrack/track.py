@@ -134,7 +134,18 @@ def _replay(
                 for c in held | {s.code for s in effective}
                 if c in row.index and pd.notna(row[c]) and row[c] > 0
             }
-            tick = engine.tick(marks, effective, now=now, scenario=spec.cost_scenario)
+            # fee_bps=spec.expected_fee_bps: None resolves the SAME measured cost as
+            # the vectorized expected stream (cost_scenario); an explicit override
+            # (e.g. 0.0 for a frictionless synthetic spec) pins BOTH streams to the
+            # same rate so the live-vs-expected reconcile stays an execution-mechanics
+            # gap, never a cost-assumption mismatch (qs-6b3).
+            tick = engine.tick(
+                marks,
+                effective,
+                now=now,
+                scenario=spec.cost_scenario,
+                fee_bps=spec.expected_fee_bps,
+            )
             fills.extend(tick.fills)
             eq_index.append((asof, field))
             eq_values.append(router.account().equity)

@@ -38,6 +38,16 @@ class PaperBroker(BaseBroker):
         self.chase_on_expire = chase_on_expire
         self._resting_age: dict[str, int] = {}
 
+    def charge_fee(self, symbol: Symbol, amount: float) -> None:
+        """Debit a transaction cost (quote currency) not already in the fill price.
+
+        Optional duck-typed hook (mirrors ``set_mark``): ``LiveEngine.tick`` calls
+        this after every fill with the market's measured cost (qs-6b3) — real
+        venue brokers (Alpaca/CCXT) omit it because the venue already nets fees
+        into the account it reports."""
+        del symbol  # single shared cash account; kept for a future per-symbol ledger
+        self._cash -= amount
+
     def set_mark(self, symbol: Symbol, price: float) -> None:
         key = str(symbol)
         self._marks[key] = price

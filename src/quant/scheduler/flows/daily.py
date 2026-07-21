@@ -456,6 +456,8 @@ def rebalance_book(
         _normalize_marks(marks),
         _normalize_weights(spec, target_weights),
         now=now,
+        scenario=spec.cost_scenario,
+        fee_bps=spec.expected_fee_bps,
     )
     return result, broker
 

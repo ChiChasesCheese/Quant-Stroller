@@ -25,12 +25,27 @@ Optional ``AcBatchConfig`` wires the orphan Almgren-Chriss schedule
 (``optimal_execution_trajectory``) so a large |delta| becomes multi-tick child
 orders (slice sum = parent delta; risk-neutral ≈ TWAP). Distinct from qs-lop
 (TCA three-price fill → cost_profiles).
+
+Sizing/cost enforcement (qs-6b3): every target is rounded to the market's board
+lot (``quant.portfolio.sizing.target_shares``, ``lot`` from ``instrument_spec`` —
+A-share ``cn.stock`` = 100) and every fill is charged the market's measured
+one-way cost (``quant.core.cost_model.resolve_fee_bps``, the same seam the
+research gate/backtest engine use) via the broker's optional ``charge_fee``
+duck-typed hook — mirroring the existing optional ``set_mark`` hook. This is
+the ONE seam: previously only ``backtest/book_engine.py`` and
+``portfolio/sizing.py`` enforced lot/cost; the live/paper path had neither.
+Both are mandatory by default (``fee_bps=None`` resolves the market's real
+measured cost) — an explicit ``fee_bps=`` override (0.0 or otherwise) is the
+only opt-out, and is for hermetic frictionless-mechanics tests, never a silent
+production default.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+
+from loguru import logger
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
@@ -39,8 +54,40 @@ from quant.execution.policy import ExecutionPolicy
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
+from quant.portfolio.sizing import target_shares
 
 _QTY_EPS = 1e-12
+
+
+def _lot_size(market_full: str) -> float:
+    """Board lot for ``market_full`` (``instrument_spec``); 0.0 (fractional, no
+    rounding) for a market with no ``config/markets/*.yaml`` entry at all — never
+    crashes a tick over an unconfigured/experimental market."""
+    try:
+        from quant.core.instruments import instrument_spec
+
+        return instrument_spec(market_full).lot_size
+    except Exception:
+        logger.warning(
+            "qs-6b3: no lot_size config for market {!r} — no rounding applied", market_full
+        )
+        return 0.0
+
+
+def _resolve_cost_bps(
+    market_full: str, scenario: str, fee_bps: float | None, notional: float
+) -> float:
+    """The live-fill cost, in bps — the SAME seam (``resolve_fee_bps``) the
+    research/backtest cost gate reads, so live never silently under-charges."""
+    try:
+        from quant.core.cost_model import resolve_fee_bps
+
+        return float(
+            resolve_fee_bps(fee_bps, market=market_full, scenario=scenario, notional=notional)
+        )
+    except Exception:
+        logger.warning("qs-6b3: no cost config for market {!r} — zero cost applied", market_full)
+        return 0.0
 
 
 @dataclass(frozen=True)
@@ -91,6 +138,13 @@ class LiveEngine:
 
     ``ac_batch`` (optional): large |delta| → Almgren-Chriss schedule → one child
     order per tick until drained.
+
+    ``tick(..., scenario=, fee_bps=)`` (qs-6b3): every target is rounded to the
+    symbol's market board lot and every fill is charged the market's measured cost
+    by default — mandatory, not opt-in. ``fee_bps=None`` (default) resolves the
+    real cost from ``cost_profile(symbol.market_full).scenario(scenario)``;
+    passing an explicit ``fee_bps`` (e.g. 0.0) is the only way to bypass it, for
+    hermetic mechanics-only tests — never silent.
     """
 
     router: BrokerRouter
@@ -109,6 +163,7 @@ class LiveEngine:
         now: datetime | None = None,
         *,
         scenario: str = "central",
+        fee_bps: float | None = None,
     ) -> TickResult:
         # 1. Push marks so positions are valued and (paper) fills have a price.
         marks_by_key = {str(s): px for s, px in marks.items()}
@@ -140,7 +195,8 @@ class LiveEngine:
                 continue
 
             cur = current_qty.get(key, 0.0)
-            target_qty = weight * equity / mark
+            lot = _lot_size(sym.market_full)
+            target_qty = target_shares(equity, weight, mark, lot=lot)
             residual = target_qty - cur
 
             # The rebalance band gates *starting* a trade, not each already-committed
@@ -200,11 +256,31 @@ class LiveEngine:
                 continue
             filled = self.router.submit(order)
             result.submitted.append(filled)
+            self._charge_fill_cost(filled, sym, scenario=scenario, fee_bps=fee_bps)
             tca = _fill_tca(filled, scenario=scenario, now=now)
             if tca is not None:
                 result.fills.append(tca)
 
         return result
+
+    def _charge_fill_cost(
+        self, order: Order, sym: Symbol, *, scenario: str, fee_bps: float | None
+    ) -> None:
+        """Debit the market's measured transaction cost from the fill's account —
+        the broker boundary, so every consumer of ``tick`` inherits it (qs-6b3)."""
+        if order.status != OrderStatus.FILLED or order.avg_fill_price is None:
+            return
+        filled_qty = order.filled_qty or order.qty
+        notional = order.avg_fill_price * filled_qty
+        if notional <= 0:
+            return
+        bps = _resolve_cost_bps(sym.market_full, scenario, fee_bps, notional)
+        if bps <= 0:
+            return
+        fee = notional * bps / 1e4
+        charge_fee = getattr(self.router.for_symbol(sym), "charge_fee", None)
+        if callable(charge_fee):
+            charge_fee(sym, fee)
 
     def _next_trade_delta(self, key: str, residual: float, mark: float) -> float:
         """Pick this tick's signed delta: next AC child, or (re)batch residual, or dump."""

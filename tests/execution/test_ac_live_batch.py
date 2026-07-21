@@ -3,7 +3,11 @@
 Distinct from qs-lop (TCA three-price fill → cost_profiles). This wires the orphan
 ``optimal_execution_trajectory`` API into LiveEngine so a large |delta| is sliced
 across ticks; child qtys sum to the parent delta; risk-neutral ≈ TWAP.
-"""
+
+Every ``tick(...)`` passes ``fee_bps=0.0`` (qs-6b3): a real measured cost shrinks
+equity tick-over-tick, which would shift the lot-rounded ``target_qty`` recompute
+between AC ticks and could reopen a stray residual after the schedule drains —
+this file's cost model is the slicing math, isolated from cost accounting."""
 
 from __future__ import annotations
 
@@ -46,7 +50,7 @@ def _twap_ac(*, n_periods: int = 5, large_notional: float = 1_000.0) -> AcBatchC
 def test_small_delta_still_single_order() -> None:
     engine, broker = _engine(ac=_twap_ac(large_notional=50_000.0))
     # 10 shares * $100 = $1k << $50k threshold → dump in one tick
-    res = engine.tick({AAPL: 100.0}, {AAPL: 0.001})  # 0.001 * 1M / 100 = 10
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.001}, fee_bps=0.0)  # 0.001 * 1M / 100 = 10
 
     assert len(res.submitted) == 1
     assert res.submitted[0].qty == 10.0
@@ -56,7 +60,7 @@ def test_small_delta_still_single_order() -> None:
 def test_large_delta_emits_first_ac_child_only() -> None:
     engine, _broker = _engine(ac=_twap_ac(n_periods=5, large_notional=1_000.0))
     # target 1000 shares @ $100 = $100k notional >> threshold
-    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
 
     assert len(res.submitted) == 1
     assert res.submitted[0].side == OrderSide.BUY
@@ -70,7 +74,7 @@ def test_multi_tick_children_sum_to_parent_delta() -> None:
 
     qtys: list[float] = []
     for _ in range(5):
-        res = engine.tick(marks, weights)
+        res = engine.tick(marks, weights, fee_bps=0.0)
         assert len(res.submitted) == 1
         qtys.append(res.submitted[0].qty)
 
@@ -80,7 +84,7 @@ def test_multi_tick_children_sum_to_parent_delta() -> None:
     assert abs(pos[str(AAPL)] - parent_delta) < 1e-9
 
     # schedule drained — further tick with same target is a no-op
-    res = engine.tick(marks, weights)
+    res = engine.tick(marks, weights, fee_bps=0.0)
     assert res.submitted == []
 
 
@@ -98,7 +102,9 @@ def test_risk_neutral_children_match_ac_twap_schedule() -> None:
     )
     assert np.allclose(sched.trades, total / n)
 
-    child_qtys = [engine.tick({AAPL: 100.0}, {AAPL: 0.08}).submitted[0].qty for _ in range(n)]
+    child_qtys = [
+        engine.tick({AAPL: 100.0}, {AAPL: 0.08}, fee_bps=0.0).submitted[0].qty for _ in range(n)
+    ]
     assert np.allclose(child_qtys, sched.trades)
 
 
@@ -119,7 +125,7 @@ def test_risk_averse_front_loads_first_child() -> None:
         temporary_impact=ac.temporary_impact,
         risk_aversion=ac.risk_aversion,
     )
-    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
     assert len(res.submitted) == 1
     assert abs(res.submitted[0].qty - float(sched.trades[0])) < 1e-9
     assert res.submitted[0].qty > total / 5  # front-loaded vs TWAP
@@ -130,13 +136,13 @@ def test_sell_liquidation_batches_across_ticks() -> None:
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
     # seed 400 shares without batching
-    LiveEngine(router, risk, ac_batch=None).tick({AAPL: 100.0}, {AAPL: 0.04})
+    LiveEngine(router, risk, ac_batch=None).tick({AAPL: 100.0}, {AAPL: 0.04}, fee_bps=0.0)
     assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 400.0
 
     engine = LiveEngine(router, risk, ac_batch=_twap_ac(n_periods=4, large_notional=1_000.0))
     qtys: list[float] = []
     for _ in range(4):
-        res = engine.tick({AAPL: 100.0}, {})  # liquidate
+        res = engine.tick({AAPL: 100.0}, {}, fee_bps=0.0)  # liquidate
         assert len(res.submitted) == 1
         assert res.submitted[0].side == OrderSide.SELL
         qtys.append(res.submitted[0].qty)
@@ -155,7 +161,7 @@ def test_paper_e2e_ac_batch_reaches_target_weight() -> None:
 
     submitted_total = 0.0
     for _ in range(5):
-        res = engine.tick(marks, weights)
+        res = engine.tick(marks, weights, fee_bps=0.0)
         assert len(res.submitted) == 1
         submitted_total += res.submitted[0].qty
 
@@ -168,7 +174,7 @@ def test_paper_e2e_ac_batch_reaches_target_weight() -> None:
 
 def test_without_ac_config_dumps_full_delta() -> None:
     engine, broker = _engine(ac=None)
-    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
     assert len(res.submitted) == 1
     assert res.submitted[0].qty == 1000.0
     assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 1000.0
@@ -194,7 +200,7 @@ def test_min_trade_notional_bands_the_residual_not_each_ac_slice() -> None:
 
     qtys: list[float] = []
     for _ in range(5):
-        res = engine.tick({AAPL: 10.0}, {AAPL: 0.01})  # 0.01 * 1M / 10 = 1000 shares
+        res = engine.tick({AAPL: 10.0}, {AAPL: 0.01}, fee_bps=0.0)  # 0.01 * 1M / 10 = 1000 shares
         assert len(res.submitted) == 1, "each per-slice notional (2_000) is under the 2_500 band"
         qtys.append(res.submitted[0].qty)
 
