@@ -167,6 +167,58 @@ def test_once_fit_passes_while_rolling_exposes_decay(tmp_path) -> None:  # type:
     assert rolling.detail["param_drift"]["window"].nunique() >= 2
 
 
+def test_reestimate_gates_every_grid_candidate_for_lookahead(tmp_path) -> None:
+    """A leaky non-first grid candidate must not bypass truncation invariance."""
+    close = _drifting_panel(n=400)
+
+    def factory(kind: str) -> SignalFn:
+        if kind == "causal":
+            return make_window_signal(10)
+
+        def leaky(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+            future = bundle["close"]["S0"].pct_change(fill_method=None).shift(-1)
+            weights = pd.DataFrame(0.0, index=future.index, columns=bundle["close"].columns)
+            weights["S0"] = (future > 0).astype(float)
+            return weights
+
+        return leaky
+
+    result = run_experiment(
+        None,
+        {"close": close},
+        family="wf_grid_gate",
+        lookback=10,
+        holding=5,
+        n_trials=2,
+        ledger_root=tmp_path,
+        reestimate="rolling",
+        signal_factory=factory,
+        param_grid={"kind": ["causal", "leaky"]},
+    )
+
+    truncation_gates = [gate for gate in result.gates if gate.name == "truncation_invariance"]
+    assert len(truncation_gates) == 2
+    assert any(gate.severity.value == "fail" for gate in truncation_gates)
+    assert result.verdict == "REJECT"
+
+
+def test_reestimate_rejects_empty_grid_dimension(tmp_path) -> None:
+    close = _drifting_panel(n=400)
+    with pytest.raises(ValueError, match="non-empty"):
+        run_experiment(
+            None,
+            {"close": close},
+            family="wf_empty_grid",
+            lookback=10,
+            holding=5,
+            n_trials=1,
+            ledger_root=tmp_path,
+            reestimate="rolling",
+            signal_factory=_factory,
+            param_grid={"window": []},
+        )
+
+
 def test_default_path_unchanged_without_reestimate(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """Byte-stable default: fixed signal_fn, no param_drift key."""
 

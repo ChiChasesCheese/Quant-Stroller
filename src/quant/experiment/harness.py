@@ -30,7 +30,11 @@ from quant.experiment.gates import (
     truncation_invariance_gate,
 )
 from quant.experiment.tracking import emit_tracking
-from quant.experiment.walk_forward import ReestimateMode, reestimate_oos_returns
+from quant.experiment.walk_forward import (
+    ReestimateMode,
+    grid_combinations,
+    reestimate_oos_returns,
+)
 
 ReestimateArg = Literal["none", "once", "rolling"]
 
@@ -177,9 +181,12 @@ def run_experiment(
 
     # Optional walk-forward re-estimation (qs-rp0): wrap the caller's factory so construct +
     # market enforce apply to every fold's selected params the same way the frozen-signal path
-    # composes them once. Probe signal (first grid combo) feeds the leak/trade_mode gates.
+    # composes them once. Every grid candidate feeds the leak/trade_mode gates.
     param_drift: pd.DataFrame | None = None
     active_factory: Callable[..., SignalFn] | None = None
+    probe_intended_signal: SignalFn | None = None
+    grid_intended_signals: list[SignalFn] = []
+    grid_effective_signals: list[SignalFn] = []
     if reestimate != "none":
         assert signal_factory is not None and param_grid is not None
         _raw_factory = signal_factory
@@ -190,12 +197,16 @@ def run_experiment(
         )
         _hedges_re = tuple(hedge_cols)
 
-        def active_factory(**params: Any) -> SignalFn:
+        def intended_factory(**params: Any) -> SignalFn:
             raw = _raw_factory(**params)
 
             def intended(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 return construct(raw(b), b) if construct is not None else raw(b)
 
+            return intended
+
+        def active_factory(**params: Any) -> SignalFn:
+            intended = intended_factory(**params)
             if _ms_re is None:
                 return intended
 
@@ -207,16 +218,18 @@ def run_experiment(
 
             return enforced
 
-        # Probe = first grid corner (leak/trade_mode gates only; OOS uses per-fold selection).
-        probe_params = {k: next(iter(v)) for k, v in param_grid.items()}
-        signal_fn = active_factory(**probe_params)
+        combinations = grid_combinations(param_grid)
+        grid_intended_signals = [intended_factory(**params) for params in combinations]
+        grid_effective_signals = [active_factory(**params) for params in combinations]
+        probe_intended_signal = grid_intended_signals[0]
+        signal_fn = grid_effective_signals[0]
 
     # The constructor (vol-target / turnover-reduction) is composed with the raw signal into the
     # `intended_signal`: the book you MEANT to trade, before market physics constrain it. A leaky
     # constructor fails the truncation gate just as a leaky signal does. construct=None is the
     # identity, so behavior is byte-for-byte unchanged from before the hook existed.
     assert signal_fn is not None  # narrowed: required, or built from factory probe above
-    intended_signal: SignalFn = signal_fn
+    intended_signal: SignalFn = probe_intended_signal or signal_fn
     if reestimate == "none" and construct is not None:
 
         def intended_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -229,7 +242,7 @@ def run_experiment(
     # construct (the two could silently disagree). Permissive markets (US / crypto / FX:
     # allow_short, no price limit) make enforce a no-op, so only A-shares are affected. Declared
     # hedge legs (a futures short in a shortable venue) are exempt from the single-name no-short.
-    effective_signal: SignalFn = intended_signal
+    effective_signal: SignalFn = signal_fn if reestimate != "none" else intended_signal
     if reestimate == "none" and market is not None and construct is None:
         _ms = MarketStructure.from_market(market)
         _hedges = tuple(hedge_cols)
@@ -240,21 +253,25 @@ def run_experiment(
             w[free] = _ms.enforce(w[free], b["close"][free])
             return w
 
-    gates: list[GateResult] = [
-        data_quality_gate(close),
-        truncation_invariance_gate(effective_signal, bundle),
-    ]
+    gated_effective_signals = grid_effective_signals or [effective_signal]
+    gates: list[GateResult] = [data_quality_gate(close)]
+    gates.extend(
+        truncation_invariance_gate(candidate_signal, bundle)
+        for candidate_signal in gated_effective_signals
+    )
     # capability awareness runs on the INTENDED (pre-enforce) book: shorting a no-short market
     # FAILs here even though `effective_signal` would trade it long-only — so an un-achievable
     # L/S headline surfaces instead of being silently enforced away.
     if market is not None:
-        gates.append(
+        gated_intended_signals = grid_intended_signals or [intended_signal]
+        gates.extend(
             trade_mode_gate(
-                intended_signal(bundle),
+                candidate_signal(bundle),
                 MarketStructure.from_market(market),
                 declared=declared_mode,
                 hedge_cols=hedge_cols,
             )
+            for candidate_signal in gated_intended_signals
         )
 
     if reestimate != "none":

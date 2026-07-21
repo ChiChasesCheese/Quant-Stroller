@@ -30,10 +30,14 @@ ReestimateMode = Literal["once", "rolling"]
 SignalFactory = Callable[..., SignalFn]
 
 
-def _grid_combos(grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
+def grid_combinations(grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
+    """Materialize a non-empty parameter grid in deterministic insertion order."""
     keys = list(grid)
     if not keys:
         return [{}]
+    empty = [key for key in keys if not grid[key]]
+    if empty:
+        raise ValueError(f"parameter grid dimensions must be non-empty: {empty}")
     return [
         dict(zip(keys, values, strict=True))
         for values in itertools.product(*(grid[k] for k in keys))
@@ -42,12 +46,7 @@ def _grid_combos(grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
 
 def grid_size(grid: Mapping[str, Sequence[Any]]) -> int:
     """Cartesian product size of ``grid`` (at least 1 for an empty grid)."""
-    if not grid:
-        return 1
-    n = 1
-    for values in grid.values():
-        n *= max(len(values), 1)
-    return n
+    return len(grid_combinations(grid))
 
 
 def _sharpe(returns: pd.Series, periods_per_year: int) -> float:
@@ -98,7 +97,7 @@ def select_params(
     """Pick the grid combo with the best in-sample Sharpe on ``train`` only."""
     best_params: dict[str, Any] | None = None
     best_sr = float("-inf")
-    for params in _grid_combos(grid):
+    for params in grid_combinations(grid):
         signal_fn = signal_factory(**params)
         port, _, _ = _portfolio_on(signal_fn, bundle, train, fee=fee)
         sr = _sharpe(port, periods_per_year)
@@ -106,7 +105,7 @@ def select_params(
         if score > best_sr:
             best_sr = score
             best_params = params
-    if best_params is None:  # pragma: no cover - empty grid guarded by _grid_combos
+    if best_params is None:  # pragma: no cover - combinations are always non-empty
         best_params = {}
         best_sr = float("nan")
     return best_params, float(best_sr) if np.isfinite(best_sr) else float("nan")
