@@ -12,16 +12,32 @@
 | **国泰君安 Alpha191** | 191 | OHLCV + vwap + amount + benchmark | **已接入** [`load_alpha191()`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/library.py);benchmark 依赖式跳过并报告 | 实现:ta_cn(MIT);公式:GTJA 2017《基于短周期价量特征的多因子选股体系》 |
 | **qlib Alpha158 / Alpha360** | 158 / 360 | 滚动价量特征 | **已接入(设计复用)** [`alpha/systematic.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/systematic.py) + [`alpha/catalog.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/catalog.py)(JSON 表达式集);纯价量,CN/US 可算 | github.com/microsoft/qlib, MIT |
 | **社区 `ta` 指标** | 动量/趋势/波动/量能枚举 | OHLCV | **已接入** `load_ta()`(同 `library.py`) | ta(bukosabino, MIT) |
-| **Chen-Zimmermann OSAP** | ~212 已发表异象 | 价量 + 基本面(PIT) | **未接入一等公民 loader**(票 `qs-aec`)。jungle 种子仅引用 Chen-Zimmermann 命名(`alpha/jungle/seeds_crossmodal.py`);CN 有 PIT 财务可自建因子,但**不是** OSAP zoo。US 侧需 EDGAR/基本面轴 | openassetpricing.com;Chen & Zimmermann 2022, *Critical Finance Review* |
+| **Chen-Zimmermann OSAP** | ~212 已发表异象 | 价量 + 基本面(PIT) | **未接入;暂不做**(票 `qs-aec`,见下节)。jungle 种子仅引用命名,≠ zoo loader | openassetpricing.com;Chen & Zimmermann 2022, *Critical Finance Review* |
 | **学术因子集**(FF5+mom / AQR / q5) | 5–10 | 基本面 + 价量 | **部分在仓**(BAB/value/mom 等已按 family 实测;多数 REJECT)。无统一「学术 zoo」loader | Ken French · AQR · global-q.org |
 
 **开源纪律**:实现任何一套时,在因子 `tag`/docstring 注明**来源 + 论文/研报 + 原始许可**;我们的实现是「按公开公式的独立复现」,不搬运受限代码。
+
+## 决策(qs-aec):暂不做 OSAP 一等公民 zoo loader
+
+**结论(2026-07-19):** 确认**不做** `load_osap` / `FactorSpec` zoo / ideas 讲解页;保持文档「未接入」。不做假 loader。
+
+| 调查项 | 事实 |
+|---|---|
+| 代码入口 | `library.py` 仅有 `load_alpha101` / `load_alpha191` / `load_ta` / `load_tsfresh`;**无** `load_osap` |
+| catalog | `catalog.py` origins 不含 OSAP;`compute_library` 只解析 OHLCV(+vwap/returns/amount/advN),缺 industry/cap/benchmark/FF 即 skip |
+| jungle 种子 | `seeds_crossmodal.py` ~6 条跨模态先验,**引用** Chen-Zimmermann / Basu / FF / Novy-Marx **命名与公开定义**;不是 ~212 异象 zoo,也不走 `FactorSpec` |
+| PIT 输入 | CN:`FundamentalProvider`→jqdata PIT;US:EDGAR raw via PIT。两端都**不够**对齐 OSAP 全目录(多数 predictor 要 Compustat/CRSP 式字段、行业、滞后与发布日历) |
+| 外部包 | `openassetpricing` = 预计算 US 面板/收益(年更、死亡地图先验),**不是**本仓 fornax PIT 路径;包进 loader 会伪造「可算」 |
+
+**为何不做小 seam:** 没有真实 PIT 输入轴就挂 `FactorSpec`/`compute_library`,等于把参考目录伪装成已接入 zoo——比「未接入」更糟。小规模「仅命名引用」已在 jungle 种子完成(票 `qs-sr5`)。
+
+**何时重开:** (1) 有可 hermetic 注入的 PIT 基本面面板覆盖 OSAP 公式所需字段子集;(2) 对齐 openassetpricing **公开定义**(独立复现,不搬受限代码);(3) 新 `load_osap*` + catalog origin +  scoped 测试 + ideas 页。在此之前 OSAP = **参考目录 / 衰减先验**,不作生产 feed。
 
 ## 在我们数据上的可算性
 
 | 底座 | 有什么 | 适配 |
 |---|---|---|
-| **CN A-share**(fornax jqdata) | OHLCV + `money` + `avg`(≈vwap) + 市值 + PIT 财务三表 + PIT 指数成分 | **最富** —— Alpha101 / GTJA191 / qlib 系统特征可算;OSAP **需自建**(无现成 loader) |
+| **CN A-share**(fornax jqdata) | OHLCV + `money` + `avg`(≈vwap) + 市值 + PIT 财务三表 + PIT 指数成分 | **最富** —— Alpha101 / GTJA191 / qlib 系统特征可算;OSAP **无 loader**(可自建少数 value/quality,≠ OSAP zoo) |
 | **US / 全球 EOD**(raw / baseline) | OHLCV;cap/amount 视源 | Alpha101 大部分(vwap 近似)、qlib 系统特征;cap 依赖式略 |
 | **FX / 商品 / crypto** | 多为 close/OHLC,部分无 volume | alpha 工厂受限;更适合 TS / carry / value |
 
