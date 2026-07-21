@@ -334,8 +334,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (票 `qs-rp0`。PR #416,supersedes #397)
 
-## 2026-07-20 · gate_book 候选 family 边际贡献报告(qs-r0c)
-## 2026-07-20 · gate_book 候选 family 边际贡献报告(qs-r0c,[#391](https://github.com/ChiChasesCheese/Quant-Stroller/pull/391))
+## 2026-07-20 · gate_book 候选 family 边际贡献报告(qs-r0c,PR #418,supersedes #391)
 
 **新增**
 
