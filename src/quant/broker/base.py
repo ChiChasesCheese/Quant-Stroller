@@ -26,6 +26,20 @@ class BaseBroker(ABC):
     @abstractmethod
     def cancel(self, order_id: str) -> None: ...
 
+    def modify(
+        self,
+        order_id: str,
+        *,
+        qty: float | None = None,
+        limit_price: float | None = None,
+    ) -> Order:
+        """Amend a venue-acked order. In-flight orders must raise InFlightBarrierError."""
+        raise NotImplementedError(f"{type(self).__name__} does not support modify")
+
+    def acknowledge(self, order_id: str) -> Order:
+        """Apply venue ack (SUBMITTED → OPEN). Paper/sim only; live adapters no-op via sync submit."""
+        raise NotImplementedError(f"{type(self).__name__} does not support acknowledge")
+
     @abstractmethod
     def positions(self) -> list[Position]: ...
 

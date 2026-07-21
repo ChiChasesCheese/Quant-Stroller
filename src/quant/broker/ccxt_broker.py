@@ -6,6 +6,13 @@ from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 
+_CCXT_TERMINAL_STATUS: dict[str, OrderStatus] = {
+    "canceled": OrderStatus.CANCELED,
+    "cancelled": OrderStatus.CANCELED,
+    "expired": OrderStatus.CANCELED,
+    "rejected": OrderStatus.REJECTED,
+}
+
 
 class CCXTBroker(BaseBroker):
     name = "ccxt"
@@ -40,10 +47,20 @@ class CCXTBroker(BaseBroker):
         price = order.limit_price if order.type == OrderType.LIMIT else None
         resp = self._ex.create_order(order.symbol.code, otype, side, order.qty, price)
         order.id = str(resp.get("id"))
-        order.status = OrderStatus.SUBMITTED
-        order.filled_qty = float(resp.get("filled") or 0.0)
+        # Sync venue response = ack; never leave the local book in SUBMITTED (in-flight).
+        filled = float(resp.get("filled") or 0.0)
+        order.filled_qty = filled
         avg = resp.get("average")
         order.avg_fill_price = float(avg) if avg else None
+        raw_status = str(resp.get("status") or "").lower()
+        if raw_status in _CCXT_TERMINAL_STATUS:
+            order.status = _CCXT_TERMINAL_STATUS[raw_status]
+        elif raw_status == "closed" or (filled >= order.qty and order.qty > 0):
+            order.status = OrderStatus.FILLED
+        elif filled > 0:
+            order.status = OrderStatus.PARTIAL
+        else:
+            order.status = OrderStatus.OPEN
         return order
 
     def cancel(self, order_id: str) -> None:

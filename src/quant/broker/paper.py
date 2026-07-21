@@ -1,8 +1,9 @@
 """Minimal in-memory paper broker.
 
-Market orders fill immediately at the supplied mark (± slippage). Limit orders
-rest until the mark touches the limit (or until optional expire / chase) — there
-is **no** silent full-fill on submit (qs-m7l).
+Market orders fill immediately at the supplied mark (± slippage). Limit orders enter
+``SUBMITTED`` (in-flight) until :meth:`acknowledge` moves them to ``OPEN``; resting
+OPEN limits fill on mark touch (or optional expire/chase) — no silent full-fill on
+submit (qs-m7l / qs-8ps aligned vocabulary).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from quant.broker.base import BaseBroker
+from quant.broker.order_state import ensure_mutable, transition
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 
@@ -32,8 +34,6 @@ class PaperBroker(BaseBroker):
         self._orders: dict[str, Order] = {}
         self._marks: dict[str, float] = {}
         self.slippage = slippage_bps / 10_000
-        # Age resting LIMIT orders by ``set_mark`` calls on their symbol; expire
-        # after this many marks without a fill. ``None`` = never expire.
         self.limit_expire_marks = limit_expire_marks
         self.chase_on_expire = chase_on_expire
         self._resting_age: dict[str, int] = {}
@@ -45,39 +45,72 @@ class PaperBroker(BaseBroker):
             self._positions[key] = pos.model_copy(update={"market_price": price})
         self._process_resting(symbol, price)
 
-    def submit(self, order: Order) -> Order:
-        mark = self._marks.get(str(order.symbol))
-        if order.type == OrderType.LIMIT:
-            return self._submit_limit(order, mark)
-        if order.type != OrderType.MARKET:
-            order.status = OrderStatus.REJECTED
-            return order
-        if mark is None:
-            order.status = OrderStatus.REJECTED
-            return order
-        return self._fill_market(order, mark)
+    def get_order(self, order_id: str) -> Order | None:
+        return self._orders.get(order_id)
 
-    def _submit_limit(self, order: Order, mark: float | None) -> Order:
+    def submit(self, order: Order) -> Order:
+        if order.id is not None and order.id in self._orders:
+            return self._orders[order.id]  # retry-safe: no double-submit of a registered order
+        if order.type == OrderType.LIMIT:
+            return self._submit_limit(order)
+        return self._submit_market(order)
+
+    def _submit_limit(self, order: Order) -> Order:
         if order.limit_price is None or order.limit_price <= 0:
             order.status = OrderStatus.REJECTED
             return order
+        mark = self._marks.get(str(order.symbol))
         if mark is None:
             order.status = OrderStatus.REJECTED
             return order
         # TCA arrival mid = mark when the order hits the broker (qs-lop).
         order.arrival_price = mark
-        # Immediate fill only when already marketable; otherwise rest as OPEN
-        # (venue-acked working). SUBMITTED is reserved for in-flight ack barrier (qs-8ps).
-        if self._limit_is_marketable(order, mark):
-            return self._fill_at(order, float(order.limit_price))
         order.id = uuid4().hex
-        order.status = OrderStatus.OPEN
+        order.status = transition(OrderStatus.PENDING, OrderStatus.SUBMITTED)
         order.filled_qty = 0.0
         order.avg_fill_price = None
         order.created_at = datetime.now(tz=UTC)
         self._orders[order.id] = order
-        self._resting_age[order.id] = 0
         return order
+
+    def _submit_market(self, order: Order) -> Order:
+        mark = self._marks.get(str(order.symbol))
+        if mark is None:
+            order.status = OrderStatus.REJECTED
+            return order
+        return self._fill_market(order, mark)
+
+    def acknowledge(self, order_id: str) -> Order:
+        order = self._require(order_id)
+        if order.status in (OrderStatus.OPEN, OrderStatus.PARTIAL, OrderStatus.FILLED):
+            return order  # idempotent re-ack: ack already applied (or overtaken by fill)
+        order.status = transition(order.status, OrderStatus.OPEN)
+        mark = self._marks.get(str(order.symbol))
+        if mark is not None and self._limit_is_marketable(order, mark):
+            return self._fill_at(order, float(order.limit_price or mark))
+        self._resting_age[order_id] = 0
+        return order
+
+    def modify(
+        self,
+        order_id: str,
+        *,
+        qty: float | None = None,
+        limit_price: float | None = None,
+    ) -> Order:
+        order = self._require(order_id)
+        ensure_mutable(order.status, action="modify")
+        if qty is not None:
+            order.qty = qty
+        if limit_price is not None:
+            order.limit_price = limit_price
+        return order
+
+    def cancel(self, order_id: str) -> None:
+        order = self._require(order_id)
+        ensure_mutable(order.status, action="cancel")
+        order.status = transition(order.status, OrderStatus.CANCELED)
+        self._resting_age.pop(order_id, None)
 
     def _process_resting(self, symbol: Symbol, mark: float) -> None:
         key = str(symbol)
@@ -94,7 +127,7 @@ class PaperBroker(BaseBroker):
                 if self.chase_on_expire:
                     self._fill_market(order, mark)
                 else:
-                    order.status = OrderStatus.CANCELED
+                    order.status = transition(order.status, OrderStatus.CANCELED)
                 self._resting_age.pop(oid, None)
 
     @staticmethod
@@ -129,11 +162,18 @@ class PaperBroker(BaseBroker):
 
         if order.id is None:
             order.id = uuid4().hex
-        order.status = OrderStatus.FILLED
+        order.status = transition(order.status, OrderStatus.FILLED)
         order.filled_qty = order.qty
         order.avg_fill_price = fill
         order.created_at = order.created_at or datetime.now(tz=UTC)
         self._orders[order.id] = order
+        self._resting_age.pop(order.id, None)
+        return order
+
+    def _require(self, order_id: str) -> Order:
+        order = self._orders.get(order_id)
+        if order is None:
+            raise LookupError(f"unknown order_id={order_id}")
         return order
 
     def _upsert_position(self, symbol: Symbol, qty_delta: float, fill_price: float) -> None:
@@ -158,15 +198,6 @@ class PaperBroker(BaseBroker):
         self._positions[key] = Position(
             symbol=symbol, qty=new_qty, avg_price=avg, market_price=mark
         )
-
-    def cancel(self, order_id: str) -> None:
-        if (o := self._orders.get(order_id)) is not None and o.status in (
-            OrderStatus.PENDING,
-            OrderStatus.OPEN,
-            OrderStatus.PARTIAL,
-        ):
-            o.status = OrderStatus.CANCELED
-            self._resting_age.pop(order_id, None)
 
     def positions(self) -> list[Position]:
         return list(self._positions.values())
