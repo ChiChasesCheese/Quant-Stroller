@@ -13,6 +13,20 @@ from quant.config import settings
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 
+_ALPACA_STATUS_MAP: dict[str, OrderStatus] = {
+    "accepted": OrderStatus.OPEN,
+    "accepted_for_bidding": OrderStatus.OPEN,
+    "calculated": OrderStatus.OPEN,
+    "new": OrderStatus.OPEN,
+    "partially_filled": OrderStatus.PARTIAL,
+    "filled": OrderStatus.FILLED,
+    "canceled": OrderStatus.CANCELED,
+    "done_for_day": OrderStatus.CANCELED,
+    "expired": OrderStatus.CANCELED,
+    "rejected": OrderStatus.REJECTED,
+    "stopped": OrderStatus.CANCELED,
+}
+
 
 def _to_alpaca_symbol(symbol: Symbol) -> str:
     if symbol.market_full == "us.stock":
@@ -62,11 +76,10 @@ class AlpacaBroker(BaseBroker):
         # default raw_data=False, so it is an Order model.
         resp = cast(AlpacaOrder, self._client.submit_order(req))
         order.id = str(resp.id)
-        order.status = (
-            OrderStatus(str(resp.status).split(".")[-1].lower())
-            if str(resp.status) in OrderStatus.__members__.values()
-            else OrderStatus.SUBMITTED
-        )
+        raw_status = str(resp.status).split(".")[-1].lower()
+        # A synchronous response is acknowledged, but terminal venue states must
+        # remain terminal. Unknown non-terminal states conservatively stay OPEN.
+        order.status = _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN)
         order.filled_qty = float(resp.filled_qty or 0.0)
         order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None
         return order

@@ -1,3 +1,6 @@
+import pytest
+
+from quant.broker.order_state import InFlightBarrierError
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
@@ -36,127 +39,26 @@ def test_paper_reject_no_mark() -> None:
     assert o.status == OrderStatus.REJECTED
 
 
-def test_paper_reject_limit_without_price() -> None:
+def test_paper_limit_without_price_is_rejected() -> None:
     b = PaperBroker(initial_cash=10_000)
     s = Symbol.parse("us.stock.AAPL")
     b.set_mark(s, 100.0)
+    # _order helper omits limit_price → reject (not a silent in-flight)
     o = b.submit(_order(s, OrderSide.BUY, 1, otype=OrderType.LIMIT))
     assert o.status == OrderStatus.REJECTED
     assert b.positions() == []
     assert b.account().cash == 10_000
 
 
-def test_paper_limit_rests_without_silent_fill() -> None:
-    """LIMIT must not fill on submit — queue / non-fill is the honest path (qs-m7l)."""
-    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
-    s = Symbol.parse("us.stock.AAPL")
-    b.set_mark(s, 100.0)
-    o = Order(
+def _limit(symbol: Symbol, side: OrderSide, qty: float, limit_price: float) -> Order:
+    return Order(
         client_id="t",
-        symbol=s,
-        side=OrderSide.BUY,
+        symbol=symbol,
+        side=side,
         type=OrderType.LIMIT,
-        qty=10,
-        limit_price=95.0,  # passive — mark is above
+        qty=qty,
+        limit_price=limit_price,
     )
-    out = b.submit(o)
-    assert out.status == OrderStatus.OPEN
-    assert out.id is not None
-    assert out.filled_qty == 0.0
-    assert b.positions() == []
-    assert b.account().cash == 10_000  # no cash move until fill
-
-
-def test_paper_limit_buy_fills_when_mark_touches() -> None:
-    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
-    s = Symbol.parse("us.stock.AAPL")
-    b.set_mark(s, 100.0)
-    o = b.submit(
-        Order(
-            client_id="t",
-            symbol=s,
-            side=OrderSide.BUY,
-            type=OrderType.LIMIT,
-            qty=10,
-            limit_price=95.0,
-        )
-    )
-    assert o.status == OrderStatus.OPEN
-    b.set_mark(s, 95.0)  # touch
-    filled = b._orders[o.id]
-    assert filled.status == OrderStatus.FILLED
-    assert filled.filled_qty == 10.0
-    assert filled.avg_fill_price == 95.0
-    assert len(b.positions()) == 1
-    assert b.account().cash == 10_000 - 95.0 * 10
-
-
-def test_paper_limit_sell_fills_when_mark_reaches() -> None:
-    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
-    s = Symbol.parse("us.stock.AAPL")
-    b.set_mark(s, 100.0)
-    assert b.submit(_order(s, OrderSide.BUY, 5)).status == OrderStatus.FILLED
-    sell = b.submit(
-        Order(
-            client_id="t",
-            symbol=s,
-            side=OrderSide.SELL,
-            type=OrderType.LIMIT,
-            qty=5,
-            limit_price=110.0,
-        )
-    )
-    assert sell.status == OrderStatus.OPEN
-    b.set_mark(s, 105.0)  # not yet
-    assert b._orders[sell.id].status == OrderStatus.OPEN
-    b.set_mark(s, 110.0)
-    assert b._orders[sell.id].status == OrderStatus.FILLED
-    assert b.positions() == []
-
-
-def test_paper_limit_expires_unfilled() -> None:
-    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=2)
-    s = Symbol.parse("us.stock.AAPL")
-    b.set_mark(s, 100.0)
-    o = b.submit(
-        Order(
-            client_id="t",
-            symbol=s,
-            side=OrderSide.BUY,
-            type=OrderType.LIMIT,
-            qty=10,
-            limit_price=90.0,
-        )
-    )
-    b.set_mark(s, 99.0)  # age 1
-    assert b._orders[o.id].status == OrderStatus.OPEN
-    b.set_mark(s, 98.0)  # age 2 → expire
-    assert b._orders[o.id].status == OrderStatus.CANCELED
-    assert b.positions() == []
-    assert b.account().cash == 10_000
-
-
-def test_paper_limit_chase_on_expire_takes_market() -> None:
-    b = PaperBroker(
-        initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=1, chase_on_expire=True
-    )
-    s = Symbol.parse("us.stock.AAPL")
-    b.set_mark(s, 100.0)
-    o = b.submit(
-        Order(
-            client_id="t",
-            symbol=s,
-            side=OrderSide.BUY,
-            type=OrderType.LIMIT,
-            qty=10,
-            limit_price=90.0,
-        )
-    )
-    b.set_mark(s, 101.0)  # expire + chase at mark
-    filled = b._orders[o.id]
-    assert filled.status == OrderStatus.FILLED
-    assert filled.avg_fill_price == 101.0
-    assert len(b.positions()) == 1
 
 
 def test_paper_reject_buy_when_insufficient_cash() -> None:
@@ -222,3 +124,179 @@ def test_risk_blocks_oversize() -> None:
     rm = RiskManager(max_position_pct=0.10)
     check = rm.check(_order(s, OrderSide.BUY, 20), b.account(), mark_price=100.0)
     assert not check.ok  # 20 * 100 = 2000 > 10% of 10_000
+
+
+def test_paper_limit_enters_in_flight_then_ack_opens() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    assert o.status == OrderStatus.SUBMITTED
+    assert b.positions() == []
+    assert b.account().cash == 10_000
+
+    acked = b.acknowledge(o.id)
+    assert acked.status == OrderStatus.OPEN
+
+
+def test_paper_cancel_in_flight_raises_barrier_not_venue() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.status == OrderStatus.SUBMITTED
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError, match="cancel"):
+        b.cancel(o.id)
+    assert b.get_order(o.id) is not None
+    assert b.get_order(o.id).status == OrderStatus.SUBMITTED  # type: ignore[union-attr]
+
+
+def test_paper_modify_in_flight_raises_barrier() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError, match="modify"):
+        b.modify(o.id, qty=2.0)
+
+
+def test_paper_cancel_and_modify_after_ack() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    modified = b.modify(o.id, qty=3.0, limit_price=98.0)
+    assert modified.status == OrderStatus.OPEN
+    assert modified.qty == 3.0
+    assert modified.limit_price == 98.0
+    b.cancel(o.id)
+    assert b.get_order(o.id).status == OrderStatus.CANCELED  # type: ignore[union-attr]
+
+
+def test_router_cancel_and_modify_dispatch() -> None:
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    r = BrokerRouter([b])
+    o = r.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    with pytest.raises(InFlightBarrierError):
+        r.cancel(o.id)
+    r.acknowledge(o.id)
+    r.modify(o.id, qty=2.0)
+    r.cancel(o.id)
+    assert b.get_order(o.id).status == OrderStatus.CANCELED  # type: ignore[union-attr]
+
+
+def test_paper_acked_limit_rests_then_fills_on_touch() -> None:
+    """Restores qs-m7l coverage under the ack flow: no fill until mark touches limit."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=95.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    assert o.status == OrderStatus.OPEN
+    assert b.positions() == []
+    assert b.account().cash == 10_000  # no cash move until fill
+    b.set_mark(s, 96.0)  # not yet
+    assert o.status == OrderStatus.OPEN
+    b.set_mark(s, 95.0)  # touch
+    assert o.status == OrderStatus.FILLED
+    assert o.filled_qty == 10.0
+    assert o.avg_fill_price == 95.0
+    assert b.account().cash == 10_000 - 95.0 * 10
+
+
+def test_paper_acked_limit_sell_fills_when_mark_reaches() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    assert b.submit(_order(s, OrderSide.BUY, 5)).status == OrderStatus.FILLED
+    sell = b.submit(_limit(s, OrderSide.SELL, 5, limit_price=110.0))
+    assert sell.id is not None
+    b.acknowledge(sell.id)
+    b.set_mark(s, 105.0)
+    assert sell.status == OrderStatus.OPEN
+    b.set_mark(s, 110.0)
+    assert sell.status == OrderStatus.FILLED
+    assert b.positions() == []
+
+
+def test_paper_marketable_limit_fills_at_ack_not_submit() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=105.0))  # marketable
+    assert o.status == OrderStatus.SUBMITTED  # in-flight: not filled on submit
+    assert b.positions() == []
+    assert o.id is not None
+    b.acknowledge(o.id)
+    assert o.status == OrderStatus.FILLED
+    assert o.avg_fill_price == 105.0  # fills at limit (conservative), not mark
+
+
+def test_paper_acked_limit_expires_unfilled() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=2)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=90.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    b.set_mark(s, 99.0)  # age 1
+    assert o.status == OrderStatus.OPEN
+    b.set_mark(s, 98.0)  # age 2 → expire
+    assert o.status == OrderStatus.CANCELED
+    assert b.positions() == []
+
+
+def test_paper_chase_on_expire_fills_market_and_keeps_submit_arrival() -> None:
+    b = PaperBroker(
+        initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=1, chase_on_expire=True
+    )
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=90.0))
+    assert o.arrival_price == 100.0  # TCA arrival stamped at submit (qs-lop)
+    assert o.id is not None
+    b.acknowledge(o.id)
+    b.set_mark(s, 99.0)  # age 1 → chase: fill at market
+    assert o.status == OrderStatus.FILLED
+    assert o.avg_fill_price == 99.0
+    assert o.arrival_price == 100.0  # chase keeps submit-time arrival
+
+
+def test_paper_submit_retry_is_idempotent() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    again = b.submit(o)  # retry of a registered order must not mint a duplicate
+    assert again is o
+    assert again.status == OrderStatus.SUBMITTED
+    assert len(b._orders) == 1
+
+    m = b.submit(_order(s, OrderSide.BUY, 1))
+    assert m.status == OrderStatus.FILLED
+    cash_after = b.account().cash
+    assert b.submit(m) is m  # retry of a filled market order: no double fill
+    assert b.account().cash == cash_after
+
+
+def test_paper_double_acknowledge_is_idempotent() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=99.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    assert b.acknowledge(o.id).status == OrderStatus.OPEN  # re-ack: no raise, no reset
+    marketable = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=101.0))
+    assert marketable.id is not None
+    b.acknowledge(marketable.id)
+    assert b.acknowledge(marketable.id).status == OrderStatus.FILLED  # ack overtaken by fill

@@ -35,9 +35,31 @@ def test_ccxt_submit_translates_order_and_maps_response() -> None:
     order = _ccxt_broker(mock).submit(_order())
     mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None)
     assert order.id == "o1"
-    assert order.status == OrderStatus.SUBMITTED
+    assert order.status == OrderStatus.PARTIAL  # sync ack + partial fill
     assert order.filled_qty == 0.5
     assert order.avg_fill_price == 100.0
+
+
+@pytest.mark.parametrize(
+    ("venue_status", "expected"),
+    [
+        ("canceled", OrderStatus.CANCELED),
+        ("expired", OrderStatus.CANCELED),
+        ("rejected", OrderStatus.REJECTED),
+        ("closed", OrderStatus.FILLED),
+    ],
+)
+def test_ccxt_submit_preserves_terminal_venue_status(
+    venue_status: str, expected: OrderStatus
+) -> None:
+    mock = MagicMock()
+    mock.create_order.return_value = {
+        "id": "o1",
+        "status": venue_status,
+        "filled": 0.0,
+        "average": None,
+    }
+    assert _ccxt_broker(mock).submit(_order()).status is expected
 
 
 def test_ccxt_positions_excludes_stablecoins_and_prices_via_ticker() -> None:
@@ -122,7 +144,39 @@ def test_alpaca_submit_builds_request_and_maps_response() -> None:
     assert req.symbol == "AAPL"
     assert float(req.qty) == 3.0
     assert order.id == "a1"
-    assert order.status == OrderStatus.SUBMITTED  # unknown vendor status falls back
+    assert order.status == OrderStatus.OPEN  # unknown vendor status → acked resting
+
+
+@pytest.mark.parametrize(
+    ("venue_status", "expected"),
+    [
+        ("filled", OrderStatus.FILLED),
+        ("partially_filled", OrderStatus.PARTIAL),
+        ("canceled", OrderStatus.CANCELED),
+        ("expired", OrderStatus.CANCELED),
+        ("rejected", OrderStatus.REJECTED),
+    ],
+)
+def test_alpaca_submit_preserves_terminal_venue_status(
+    venue_status: str, expected: OrderStatus
+) -> None:
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1",
+        status=venue_status,
+        filled_qty=0.0,
+        filled_avg_price=None,
+    )
+    order = _alpaca_broker(client).submit(
+        Order(
+            client_id="c1",
+            symbol=Symbol.parse("us.stock.AAPL"),
+            side=OrderSide.BUY,
+            type=OrderType.MARKET,
+            qty=3.0,
+        )
+    )
+    assert order.status is expected
 
 
 def test_alpaca_positions_reshape_equity_and_crypto() -> None:
