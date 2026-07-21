@@ -31,6 +31,21 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 发布后审计更正:撤回阶段 (d) 数字与「Clarabel 脆弱」误诊 (#457)
+
+**变更**
+- 对抗式审计(v0.4 发布当天)判定 qs-5cu 阶段 (d) 的 QP 因 `risk_aversion=1.0` 配日频协方差而
+  退化成**角点解**(τ=0.1 只持 8/350 名、τ=1.0 只持 2 名),所列 τ 净 Sharpe / 实现 beta
+  **全部撤回**;同时撤回把求解失败归因于「Clarabel 数值脆弱」的侧结论——真因是调用方缩放
+  (票 `qs-6d25`)。更正横幅已加到 [研究总账](research-log.md)、
+  [v0.4 里程碑](milestones/2026-07-21-v0.4-gate-stack-and-review-wave.md) 与 `research/scout_gate_report.md`。
+- **三个 REJECT 与那次撤回不受影响**:阶段 (d) 是全样本、不作为裁决输入;审计量化了余量——
+  过闸需 OOS Sharpe ≥ 1.40,已发布最好值 0.302。
+
+**新增**
+- 审计同时立了三张框架票:`qs-ctdi`(P1,DSR 闸两条绕过路径)、`qs-owbg`(P1,前视闸对月频
+  组合 76% 失明)、`qs-pbbj`(PBO 死列 / 折入场换手免费 / 预算箱去均值 / plateau_ratio 全 NaN)。
+
 ## 2026-07-21 · 修复 quant.portfolio 公开 API 断裂 + 全仓 __all__ 契约测试 (#455)
 
 **修复**
