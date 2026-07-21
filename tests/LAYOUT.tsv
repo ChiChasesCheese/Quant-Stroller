@@ -130,6 +130,7 @@ data	test_universe.py
 data	test_universe_panel.py
 data	test_universe_pipeline.py
 data	test_us_ohlcv_panels.py
+architecture	test_import_linter_contract.py
 docsgov	test_check_docs_sync.py
 docsgov	test_docsgov_changelog.py
 docsgov	test_docsgov_freshness.py

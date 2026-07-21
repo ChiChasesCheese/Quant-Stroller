@@ -108,6 +108,8 @@ dev = [
     "types-requests>=2.31",
     "ipykernel>=6.29",
     "jupyterlab>=4.1",
+    # Module-graph tier CI (qs-gkh): prefer import-linter/grimp over tach — do not dual-install.
+    "import-linter>=2.1",
 ]
 docs = [
     "mkdocs-material>=9.5",
@@ -153,7 +155,12 @@ build-backend = "uv_build"
 line-length = 100
 target-version = "py311"
 # vendored-verbatim provenance scripts (xch's data-gen code, archived as-is)
-extend-exclude = ["research/forex_xch_audit/provenance", "tests/LAYOUT.tsv"]
+# .importlinter is INI, not Python — keep ruff off it.
+extend-exclude = [
+    "research/forex_xch_audit/provenance",
+    "tests/LAYOUT.tsv",
+    ".importlinter",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
