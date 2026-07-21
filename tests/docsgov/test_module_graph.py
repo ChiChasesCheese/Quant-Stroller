@@ -71,14 +71,12 @@ def test_inject_raises_when_markers_missing() -> None:
         mg.inject_into_markdown("# no markers\n", "x")
 
 
-def test_real_src_quant_edges_include_known_couplings() -> None:
-    """Drift guard: live tree must still expose the documented core cycles/edges."""
+def test_real_src_quant_edges_are_well_formed() -> None:
+    """The live scan works without pinning architectural debt as a requirement."""
     edges = mg.collect_edges(SRC_QUANT)
-    assert ("strategy", "backtest") in edges
-    assert ("backtest", "strategy") in edges
-    assert ("experiment", "data") in edges
-    assert ("data", "config") in edges
-    assert ("web", "reports") in edges
+    packages = mg.discover_packages(SRC_QUANT)
+    assert edges
+    assert all(src in packages and dst in packages and src != dst for src, dst in edges)
 
 
 def test_module_graph_md_has_autogen_markers_not_hand_edges() -> None:
