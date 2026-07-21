@@ -50,7 +50,10 @@ class GeckoTerminalSource(DataSource):
             raise ValueError(f"{self.name} does not support {symbol.market_full}")
         if not self.pool_address:
             raise ValueError("pool_address is required (main-pool selection is vendor-side)")
-        agg = {"1d": "day", "1h": "hour", "1m": "minute"}.get(timeframe, "day")
+        aggregations = {"1d": "day", "1h": "hour", "1m": "minute"}
+        if timeframe not in aggregations:
+            raise ValueError(f"unsupported timeframe: {timeframe}")
+        agg = aggregations[timeframe]
         url = f"{_GT_BASE}/networks/{self.network}/pools/{self.pool_address}/ohlcv/{agg}"
         owned = self._client is None
         cli = self._client or httpx.Client(timeout=_TIMEOUT)
@@ -75,7 +78,7 @@ class GeckoTerminalSource(DataSource):
                 pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
             )
             mask = (df["ts"] >= start_ts) & (df["ts"] <= end_ts)
-            out = df.loc[mask] if mask.any() else df
+            out = df.loc[mask]
             return out.loc[:, _COLS].sort_values("ts").reset_index(drop=True)
         finally:
             if owned:

@@ -71,3 +71,31 @@ def test_gecko_empty_payload_returns_empty_frame() -> None:
     )
     assert isinstance(df, pd.DataFrame)
     assert df.empty
+
+
+def test_gecko_returns_empty_when_payload_is_outside_requested_window() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_OHLCV_JSON)
+
+    src = GeckoTerminalSource(
+        network="solana",
+        pool_address="pool",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    df = src.fetch_bars(
+        Symbol.parse("crypto.spot.SOL/USDC"),
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 2, tzinfo=UTC),
+    )
+    assert df.empty
+
+
+def test_gecko_rejects_unknown_timeframe() -> None:
+    src = GeckoTerminalSource(network="solana", pool_address="pool")
+    with pytest.raises(ValueError, match="unsupported timeframe"):
+        src.fetch_bars(
+            Symbol.parse("crypto.spot.SOL/USDC"),
+            datetime(2023, 1, 1, tzinfo=UTC),
+            datetime(2023, 1, 2, tzinfo=UTC),
+            timeframe="5m",
+        )

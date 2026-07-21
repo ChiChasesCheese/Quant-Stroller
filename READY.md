@@ -30,3 +30,16 @@ uv run mypy src/quant/data/sources/gecko_src.py
 Vendor-eval stub — same as qs-263; RecordedBarsSource template optional later.
 
 **Deepened this round?** no (freeze / honest deliverable).
+
+## Formal deployment review — 2026-07-20
+
+**Base reviewed:** `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5`  
+**Remote:** unpublished.  
+**Review fix:** enforce the requested `[start, end]` window and reject unsupported timeframes;
+previously a zero-overlap response leaked all vendor bars and unknown intervals silently became
+daily bars.  
+**Fresh verification:** 5 tests passed; ruff, format, and full mypy passed.
+
+**Verdict: READY_LOCAL (evaluation adapter only).** The adapter remains opt-in and
+`is_sot=False`; this verdict does not approve a raw archive path, automatic pool selection, or
+research use before survivorship/main-pool bias is resolved.
