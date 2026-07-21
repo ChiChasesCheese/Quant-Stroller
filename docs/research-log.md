@@ -157,6 +157,40 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 `research/scout_gate_report.md`(末节),ledger `qs5cu_*`(19 变体)+ `qsjms_*`
 (3 canonical)。
 
+## 2026-07-21 · NVDA 复权分歧根因判定(票 qs-thq):EODHD 无罪,判决 fornax 三源 live 复现
+
+`us_eod` 对账(canonical=eodhd)里 NVDA 是唯一一个**两个独立源同时不一致**(yahoo
+ndiv=4、fmp ndiv=156)的标的,多数决把它标成 `canonical_suspects=['NVDA']` ——
+表面看像 EODHD 复权错了。用 NVDA 两次真实拆股(**2021-07-20 4:1**、
+**2024-06-10 10:1**,公开事实,不依赖任何一个供应商)做独立 ground truth:三源在
+两个拆股边界 ±3 天窗口内**全部干净**(`check_split_boundary`,`max|ret|` 分别
+0.043/0.036,远低于 20% 的"漏拆股/重复拆股"信号阈值)—— **EODHD 的拆股复权是对
+的**,三源在这两次真实拆股上完全一致。
+
+真正的分歧是另一件事:FMP 自己的 `dividend-adjusted` 端点在 **2016-05-13 →
+2020-03-13** 这段窗口有一个量级很小(单日 |Δret| 0.2%~0.9%,corr 仍
+0.9997)、会自愈的复权惯例漂移(`level_policy_drift`/`dividend_like`),之后
+到 2026-07 全程与 EODHD 完全吻合;这个类别**不是 NVDA 独有**——同一张表里
+AAPL(171 天)、MSFT(6 天)、JPM(7 天)、T(4 天)、VZ(9 天)、JNJ(3 天)、
+WMT(4 天)vs fmp 都是同一量级的小噪音,只是没有第二个源同时踩中而没被多数决
+标成 canonical suspect。NVDA vs yahoo 的 4 天分歧(2008/2010,maxΔ 0.35%)是孤立
+的、时间上无关的小噪音,恰好和 fmp 那次一起把 NVDA 推过了"2/2 corroborators
+fail"的多数决门槛——这是**巧合的双重踩线**,不是 EODHD 真的坏。
+
+对比 MO 的真·复权 bug(Kraft/PMI 分拆污染,corr 崩到 0.60、maxΔ 达 20%)—— 量级
+差两个数量级。据此在 `quant.data.reconcile.DomainReconcileReport` 加了
+`canonical_suspects_severe()`(corr<0.995 或 maxΔ>5% 才计入多数决),fornax live
+重跑(12 标的,2005-2026,`research/xsource_us_eod_reconcile.py --out`)确认:
+plain `canonical_suspects=['NVDA']`,**severe = `[]`** —— NVDA 被摘掉,MO 这类真
+bug 的判据不受影响(hermetic 测试锁死这一对比)。
+
+**判决:EODHD 无罪,不需要任何隔离/修复;是多数决对"任意 corroborator 越过
+0.2% 阈值都算 fail"过于敏感,不看量级**。收据:`research/diagnose_nvda_adj.py`
+(`check_split_boundary` + 三源诊断,fornax `--live` 输出见 PR)、
+`src/quant/data/reconcile.py`(`check_split_boundary` / `canonical_suspects_severe`)、
+hermetic 测试 `tests/data/test_adj_divergence_diagnose.py` +
+`tests/data/test_reconcile.py`(18 项新增/改)。
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |

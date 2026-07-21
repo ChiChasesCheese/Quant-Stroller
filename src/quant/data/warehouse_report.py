@@ -590,9 +590,13 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             lines.append(f"### {dom.get('domain')} — canonical `{dom.get('canonical')}` vs {corr}")
             n_pairs, n_flag = dom.get("n_pairs", 0), dom.get("n_flagged", 0)
             suspects = dom.get("canonical_suspects") or []
+            severe = dom.get("canonical_suspects_severe")
             summary = f"{n_pairs} 对 · {n_flag} 标红"
             if suspects:
-                summary += f" · **canonical 可疑**: {', '.join(suspects)}"
+                summary += f" · **canonical 可疑(多数决)**: {', '.join(suspects)}"
+                if severe is not None:
+                    tag = ", ".join(severe) if severe else "无(均为量级噪音,见 qs-thq)"
+                    summary += f" · **量级过闸后**: {tag}"
             lines.append(summary)
             fails = [p for p in dom.get("pairs", []) if p.get("verdict") == "fail"]
             if fails:

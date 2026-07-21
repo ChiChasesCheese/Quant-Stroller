@@ -27,6 +27,23 @@ advisory),本页只记**能力与基础设施**的演进。
   子模块导入(`quant.portfolio.sizing`),从不走包门面,所以 pytest/mypy/ruff 全都抓不到。
   红队验证过:撤掉修复,测试精确报出 `['LotAllocation', 'lot_allocate']`。
 
+## 2026-07-21 · 数据真相:NVDA 复权分歧根因判定,EODHD 无罪(qs-thq) (#PLACEHOLDER)
+
+**新增**
+- `quant.data.reconcile.check_split_boundary`:独立于任何供应商的 ground-truth 检验——给一个
+  已知拆股的公开事实(日期+比例),验证一条已复权序列在该边界是否连续(无「漏拆股/重复拆股」
+  的幽灵跳变)。`DomainReconcileReport.canonical_suspects_severe()`:多数决只在 corroborator
+  的分歧同时**相关系数够低或单日振幅够大**(MO Kraft/PMI 分拆级)时才计入,过滤掉 NVDA 这类
+  量级噪音(corr>0.999、maxΔ<1%)误报。
+- `research/diagnose_nvda_adj.py`:NVDA 三源(EODHD/Yahoo/FMP)诊断 harness,`--live` 模式在
+  fornax 实测复现;fornax e2e 缺失时诚实报 `FORNAX_E2E=BLOCKED`,不假绿。
+
+**判决(qs-thq)**:NVDA 被 EODHD↔Yahoo/FMP 多数决标成 `canonical_suspects`,但拿 NVDA 两次真实
+拆股(2021-07-20 4:1、2024-06-10 10:1)做独立验证,三源在两个边界**全部干净**——EODHD 复权无
+罪。真正的分歧是 FMP 自己 2016-05→2020-03 的小幅(≤0.9%)复权惯例漂移(会自愈,同类噪音也出现
+在 AAPL/MSFT/JPM 等 vs fmp)+ Yahoo 两天孤立小噪音的巧合叠加。详见
+[研究总账](research-log.md#2026-07-21-nvda-复权分歧根因判定票-qs-thqeodhd-无罪判决-fornax-三源-live-复现)。
+
 ## 2026-07-21 · v0.4 里程碑:闸门补全 · 构建缺陷自曝 · 评审浪潮 (#454)
 
 **新增**
