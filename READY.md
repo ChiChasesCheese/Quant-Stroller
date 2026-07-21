@@ -63,3 +63,14 @@ PaperBroker cancel accepts `OPEN|PARTIAL`. No new FillModel ABC; BaseBroker rema
 **Depth:** resting fill locality stays in PaperBroker; status vocabulary no longer leaks across tickets.
 
 **Verification re-run:** `uv run pytest tests/broker/test_broker_paper.py tests/backtest/test_nautilus_fill_model.py -q` + ruff/mypy on touched paths
+
+## Formal deployment review — 2026-07-20
+
+- **Base:** rebased locally onto exact `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5`; branch is unpublished.
+- **AC:** Nautilus fill probability, passive limit replay, PaperBroker resting/touch/expiry/chase behavior and tests are present.
+- **Seam:** venue fill behavior stays inside Nautilus `FillModel` and `PaperBroker`; no parallel broker interface was added.
+- **Evidence:** regression reproduced a stale GTC entry filling after exit (ending equity 997,630.92); final scoped run: 30 tests passed, ruff clean, 5 files format-clean, mypy clean, `git diff --check` clean.
+- **Risk:** PaperBroker remains a mark-touch approximation and does not model queue position or post-only reject-on-cross.
+- **Rollback:** configure MARKET replay / default PaperBroker options, or revert the local ticket/review commits.
+- **Gaps:** post-only integration with `qs-k0v`, partial fills, queue calibration and CI.
+- **Verdict:** **READY_LOCAL_CONDITIONAL** — P1 stale-order bug fixed; not yet execution-confirmed for maker claims.

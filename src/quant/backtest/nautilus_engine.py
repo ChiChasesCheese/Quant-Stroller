@@ -184,15 +184,23 @@ class NautilusEngine:
                 ts = bar.ts_event
                 flat = self.portfolio.is_flat(self.instrument.id)
                 close = float(bar.close)
-                if ts in entry_ns and flat:
+                open_orders = self.cache.orders_open(instrument_id=self.instrument.id)
+                exiting = ts in exit_ns or ts in short_exit_ns
+                # A GTC entry that never filled belongs to the old signal. Cancel it
+                # when that signal exits; otherwise a later trade-through can open a
+                # stale position after the strategy already said to be flat.
+                if flat and exiting and open_orders:
+                    self.cancel_orders(open_orders)
+                    return
+                if ts in entry_ns and flat and not open_orders:
                     qty = self.instrument.make_qty(bal * frac / close)
                     self._submit(OrderSide.BUY, qty, close)
-                elif ts in short_entry_ns and flat:
+                elif ts in short_entry_ns and flat and not open_orders:
                     # SELL-to-open (the MARGIN/NETTING account allows a negative position);
                     # equity reconstruction already marks a short to market.
                     qty = self.instrument.make_qty(bal * frac / close)
                     self._submit(OrderSide.SELL, qty, close)
-                elif (ts in exit_ns or ts in short_exit_ns) and not flat:
+                elif exiting and not flat and not open_orders:
                     if use_limit:
                         net = float(self.portfolio.net_position(self.instrument.id))
                         if net > 0:

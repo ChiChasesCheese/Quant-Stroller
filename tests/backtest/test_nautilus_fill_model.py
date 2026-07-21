@@ -110,3 +110,37 @@ def test_limit_replay_prob_one_fills_when_resting() -> None:
     assert len(res.equity) > 0
     # With fill + flat rest, cash→shares→mark at same px ≈ starting balance
     assert res.equity.iloc[-1] == pytest.approx(1_000_000.0, rel=1e-6)
+
+
+@pytest.mark.nautilus
+def test_exit_signal_cancels_unfilled_gtc_entry_before_later_trade_through() -> None:
+    """An expired signal must not become a position after its exit date."""
+    pytest.importorskip("nautilus_trader")
+    idx = pd.date_range("2024-01-01", periods=10, freq="1min", tz="UTC")
+    px = np.array([40_100.0] * 7 + [39_900.0] * 3)
+    bars = pd.DataFrame(
+        {"ts": idx, "open": px, "high": px, "low": px, "close": px, "volume": 100.0}
+    )
+
+    class _ExitBeforeTradeThrough(Strategy):
+        name = "exit_before_trade_through"
+
+        def signals(self, bars: pd.DataFrame) -> Signal:
+            entries = pd.Series(False, index=bars.index)
+            exits = pd.Series(False, index=bars.index)
+            entries.iloc[2] = True
+            exits.iloc[5] = True
+            return Signal(long_entries=entries, long_exits=exits)
+
+    offset = (40_100.0 - 40_000.0) / 40_100.0 * 10_000.0
+    res = NautilusEngine(
+        order_type="limit",
+        prob_fill_on_limit=0.0,
+        limit_offset_bps=offset,
+        random_seed=7,
+        commission_bps=0.0,
+    ).run(bars, _ExitBeforeTradeThrough(), periods_per_year=252)
+
+    assert res.equity.iloc[-1] == pytest.approx(1_000_000.0)
+    assert res.trades is not None
+    assert res.trades.empty
