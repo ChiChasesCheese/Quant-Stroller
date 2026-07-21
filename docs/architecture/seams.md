@@ -23,6 +23,21 @@ class DataSource(ABC):
 
 默认分派:[`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) `default_source_for` ← yaml `data.source` → [`data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py)(已接线,非孤儿)。
 
+## `TickLobSource` —— 可选微结构缝(**非 SoT**)
+
+源码:[`src/quant/data/tick/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/tick) · G5.5 / `qs-1yp.11`
+
+```python
+class TickLobSource(ABC):
+    is_sot: ClassVar[bool] = False  # always
+    def fetch_ticks(self, symbol, start, end) -> pd.DataFrame  # [ts,price,size,side]
+    def fetch_lob(self, symbol, start, end) -> pd.DataFrame    # [ts,bid_px,bid_sz,ask_px,ask_sz]
+```
+
+- **定位**:与 OHLCV `DataSource` **并行**的 typed family(分笔/盘口),**不是** `raw→bars→panel` 的默认 SoT,也**不进** `ingest._SOURCE_BUILDERS` / 市场 yaml `data.source`。
+- **适配器**:`RecordedTickLobSource`(纸面/录制回放:内存 dict 或 `<root>/<symbol>/{ticks,lob}.parquet`)。活源(ITCH/交易所 WS)按需再加,不追 kdb。
+- **删除测试**:删掉则微结构读者各自发明 schema → 复杂度回散;有缝则 VPIN/Kyle 等(`qs-lcp`)有稳定入口。
+
 ## `BarStore` —— Protocol 真缝
 
 源码:[`src/quant/data/storage/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/storage)
@@ -81,6 +96,7 @@ Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。实盘细节(精度/限频)仍
 | 缝 | 现状一句话 |
 |---|---|
 | DataSource / BarStore / BaseBroker | 深真缝 |
+| TickLobSource | 可选微结构缝;**非 SoT**、不进默认 ingest |
 | FundamentalSource | 深、适配器偏少 |
 | CostModel | 隐式真缝,待提拔 ABC |
 | Strategy + adapter | 健康;研究主路径可桥 |
