@@ -331,6 +331,18 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#440 qs-1yp.7)
 
+## 2026-07-20 · 容量感知 CIO 资本分配(F4 上界进 allocate)
+
+**新增**
+
+- `quant.portfolio.allocation.apply_capacity_bounds`:按 F4 `capacity_usd / firm_nav` 封顶
+  pod 权重,溢出资本按 headroom 瀑布重分——**上界缩放,不是杀闸**(propshop 纪律)。
+- `allocate(..., capacity_usd=, firm_nav=)` / `gate_book(..., capacity_usd=, firm_nav=)`:可选
+  接线;缺省行为与旧路径兼容。书级 hermetic 测试见
+  `tests/portfolio/test_allocation_capacity.py`。细节:[Pod book](architecture/citadel-pod-book.md)。
+
+(#442 qs-1yp.9)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**

@@ -121,6 +121,11 @@ deployability_metrics(weights, bundle, *, periods_per_year=252) -> dict
 
 这几个指标让 promotion 排序从"只看夏普"升级为"**容量 × 净 edge × 不衰减**"。**已 rollout**:`promote()` 对每个候选调 `deployability_metrics`,把结果挂在 `PromotionResult.deployability` 上;也可从 CLI 一把跑 `quant factor-report`(见 [因子风险模型](factor-risk-model.md))。见 `tests/risk/test_capacity.py` / `tests/experiment/test_promotion.py`。
 
+**CIO 资本层**(票 `qs-1yp.9`):F4 `capacity_usd` 也可作为 **上界** 进入
+`allocate(..., capacity_usd=, firm_nav=)` / `gate_book(...)`——按 `capacity/firm_nav` 缩放
+pod 权重并瀑布重分, **不作杀闸**(缺省不传则与旧路径兼容)。见
+[Pod book](../architecture/citadel-pod-book.md) · `tests/portfolio/test_allocation_capacity.py`。
+
 ## `quant.experiment.splits`
 
 ```python
