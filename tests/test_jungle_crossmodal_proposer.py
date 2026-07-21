@@ -92,3 +92,30 @@ def test_parse_check_admits_dsl_base_fields_beyond_the_proposer_emission_set() -
     _parse_check("close - open_")  # open_ alias -> ok
     with pytest.raises(AlphaJungleError, match="unknown name"):
         _parse_check("Rank(roe)")  # cross-modal field still gated on being declared
+
+
+# ------------------------------------------------------ qs-qg3: requirements + few-shot priors
+def test_seed_requirements_map_panel_fields_to_data_requirements() -> None:
+    """Panel keys (net_income) are not resolve_bundle keys — seeds must expose the provider
+    requirement axis (fundamental) so a caller can unlock the right bundle."""
+    from quant.alpha.jungle.seeds_crossmodal import FIELD_REQUIREMENTS
+
+    assert FIELD_REQUIREMENTS["net_income"] == "fundamental"
+    assert FIELD_REQUIREMENTS["equity"] == "fundamental"
+    seed = CROSSMODAL_SEEDS["earnings_yield"]
+    assert "fundamental" in seed.requirements
+    assert "ohlcv" in seed.requirements
+    # every public seed is a price x fundamental prior today
+    for s in CROSSMODAL_SEEDS.values():
+        assert s.requirements == ("ohlcv", "fundamental")
+
+
+def test_seed_formulas_for_panels_only_when_fields_present() -> None:
+    from quant.alpha.jungle.seeds_crossmodal import seed_formulas_for_panels
+
+    ohlcv_only = {"close", "open", "high", "low", "volume"}
+    assert seed_formulas_for_panels(ohlcv_only) == []
+    with_ni = ohlcv_only | {"net_income"}
+    formulas = seed_formulas_for_panels(with_ni)
+    assert CROSSMODAL_SEEDS["earnings_yield"].formula in formulas
+    assert CROSSMODAL_SEEDS["gross_profitability"].formula not in formulas  # needs assets too
