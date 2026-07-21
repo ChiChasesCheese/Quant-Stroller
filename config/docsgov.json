@@ -880,6 +880,10 @@
     "owner": "data",
     "type": "data"
    },
+   "docs/data/htb-lending-axis.md": {
+    "owner": "data",
+    "type": "data"
+   },
    "docs/deep/factor-catalog.md": {
     "owner": "research",
     "type": "deep"

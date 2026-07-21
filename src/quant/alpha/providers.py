@@ -336,6 +336,49 @@ class ShortInterestProvider:
         return {"short_interest": panel}
 
 
+class LendingProvider:
+    """Securities lending / HTB fee + utilization as a PIT data axis (G5.6 / qs-1yp.12).
+
+    Distinct from :class:`ShortInterestProvider` (crowding) and strategy-level
+    ``borrow_bps_per_year`` constants. Inject ``events`` with ``symbol`` /
+    ``asof_date`` / ``borrow_fee_bps`` (optional ``utilization``). Strategies that
+    declare ``data_requirements=("lending",)`` skip when panels are empty via
+    :func:`quant.data.lending.borrow_cost_bps`.
+    """
+
+    provides = ("lending",)
+
+    def __init__(
+        self,
+        *,
+        events: pd.DataFrame | None = None,
+        dates: pd.DatetimeIndex | None = None,
+    ) -> None:
+        self._events = events
+        self._dates = dates
+
+    def panels(self, market: str, **kwargs: object) -> dict[str, pd.DataFrame]:
+        from quant.data.lending import pit_lending_panel
+
+        if self._events is None or self._dates is None:
+            raise ValueError(
+                "LendingProvider needs `events` (lending prints) and `dates` "
+                "(trading-date axis); inject them for hermetic use or wire a vendor upstream."
+            )
+        if self._events.empty:
+            return {"borrow_fee_bps": pd.DataFrame()}
+        out: dict[str, pd.DataFrame] = {
+            "borrow_fee_bps": pit_lending_panel(
+                self._events, self._dates, value_col="borrow_fee_bps"
+            )
+        }
+        if "utilization" in self._events.columns:
+            out["utilization"] = pit_lending_panel(
+                self._events, self._dates, value_col="utilization"
+            )
+        return out
+
+
 class MacroProvider:
     """Macro series as market-wide panels — a regime axis (rates / VIX / spreads).
 
