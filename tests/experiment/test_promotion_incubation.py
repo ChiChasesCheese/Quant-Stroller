@@ -61,7 +61,11 @@ def test_promote_deployable_requires_incubation(tmp_path) -> None:  # type: igno
 
     # without an incubation track: confirmed can be True, deployable stays False
     res = promote(
-        [_candidate("good", _always_long)], ledger_root=tmp_path, n_trials=1, commission_bps=1.0
+        [_candidate("good", _always_long)],
+        ledger_root=tmp_path,
+        n_trials=1,
+        commission_bps=1.0,
+        require_honesty=False,  # isolate incubation; honesty default-on in test_promotion_honesty
     )[0]
     assert res.confirmed is True
     assert res.incubation is None
@@ -73,6 +77,7 @@ def test_promote_deployable_requires_incubation(tmp_path) -> None:  # type: igno
         ledger_root=tmp_path,
         n_trials=1,
         commission_bps=1.0,
+        require_honesty=False,
         incubation_returns={"good": _paper_returns(120, 0.001)},
     )[0]
     assert res2.confirmed is True
@@ -85,6 +90,7 @@ def test_promote_deployable_requires_incubation(tmp_path) -> None:  # type: igno
         ledger_root=tmp_path,
         n_trials=1,
         commission_bps=1.0,
+        require_honesty=False,
         incubation_returns={"good": _paper_returns(20, 0.001)},
     )[0]
     assert res3.confirmed is True
