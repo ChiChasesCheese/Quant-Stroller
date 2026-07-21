@@ -14,6 +14,7 @@ through just because its parts looked good apart.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -95,6 +96,8 @@ def gate_book(
     periods_per_year: int = 252,
     decorrelate: bool = False,
     max_weight: float | None = None,
+    capacity_usd: Mapping[str, float] | None = None,
+    firm_nav: float | None = None,
     family: str = "book",
     ledger_root: Path | None = None,
     exp_id: str | None = None,
@@ -103,11 +106,12 @@ def gate_book(
 ) -> BookResult:
     """Allocate a set of pods into a book and gate the combined firm return.
 
-    Pipeline: ``allocate`` (two-tier risk + dynamic capital) -> deflated-Sharpe gate on
-    the book's firm return (``n_trials`` = how many book configurations you tried — pass
-    the true count or the DSR is too lenient) + a real-diversification check. A FAIL on
-    any blocking gate => ``REJECT``. Returns the verdict alongside the full allocation
-    audit trail.
+    Pipeline: ``allocate`` (two-tier risk + dynamic capital + optional F4 capacity
+    upper-bound scale) -> deflated-Sharpe gate on the book's firm return (``n_trials`` =
+    how many book configurations you tried — pass the true count or the DSR is too
+    lenient) + a real-diversification check. A FAIL on any blocking gate => ``REJECT``.
+    Capacity is forwarded to ``allocate`` as a weight scaler only — it never becomes a
+    book-level kill gate. Returns the verdict alongside the full allocation audit trail.
 
     Optional ``candidates`` attaches a **report-only** delta-Sharpe decomposition
     (return-driven vs diversification-driven + fixed ``test_weights`` sweep) against the
@@ -124,6 +128,8 @@ def gate_book(
         periods_per_year=periods_per_year,
         decorrelate=decorrelate,
         max_weight=max_weight,
+        capacity_usd=capacity_usd,
+        firm_nav=firm_nav,
     )
     firm = alloc.firm_return.dropna()
     metrics = compute_metrics((1.0 + firm).cumprod(), periods_per_year=periods_per_year)

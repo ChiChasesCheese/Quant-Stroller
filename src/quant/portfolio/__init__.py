@@ -8,7 +8,8 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
   bounded-weight concentration cap + the bounded-regression alpha blend (static & rolling).
 - `allocation`: the central two-tier risk + dynamic capital-allocation "pod book"
   (`allocate`) — per-pod drawdown stop-out (with `relock` replacement), Sharpe-keyed +
-  de-correlated capital, per-pod + firm-gross caps. See `docs/architecture/citadel-pod-book.md`.
+  de-correlated capital, optional F4 capacity upper-bound scale (`apply_capacity_bounds`),
+  per-pod + firm-gross caps. See `docs/architecture/citadel-pod-book.md`.
 - `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return —
   plus the factor exposure *budget* cap (`factor_budget_cap` / `factor_budget`): bound
   ``|B'w|`` per factor instead of fully neutralizing.
@@ -23,6 +24,7 @@ from quant.portfolio.allocation import (
     AllocationResult,
     PodRiskLimits,
     allocate,
+    apply_capacity_bounds,
     cap_gross,
     correlation_penalty,
     erc_from_cov,
@@ -100,6 +102,7 @@ __all__ = [
     "MarginalContribution",
     "PodRiskLimits",
     "allocate",
+    "apply_capacity_bounds",
     "beta_hedge",
     "black_litterman",
     "bounded_max_sharpe",

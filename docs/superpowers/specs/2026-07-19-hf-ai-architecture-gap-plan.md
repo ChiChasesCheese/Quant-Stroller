@@ -30,7 +30,7 @@
 | Proprietary risk model under review | `quant.risk` F1–F5 | predicted↔realized 巡逻未常态 |
 | Beta/factor neutrality mandatory | neutralize / POCS | 预算 cap `qs-2xm`；非完全中和路径 |
 | Attribution = number | `attribute_pnl` | desk 投影收拢 `qs-9hj` |
-| Capital follows performance | Sharpe 比例 allocate | 容量感知 CIO 资本瀑布缺失 |
+| Capital follows performance | Sharpe 比例 allocate + F4 容量上界缩放（`qs-1yp.9`） | — |
 | Massively parallel research | Prefect / fornax | jungle / zoo 未 cron 化无人值守 |
 | Optiver/HRT 微结构深度 | Amihud、日内 bar、Nautilus | 无 tick/LOB；VPIN 等 `qs-lcp` |
 
@@ -103,7 +103,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G3.3 | G-P 多资产矩阵 | P2 | `qs-tnc` |
 | G3.4 | Michaud / mean-CVaR | P3 | `qs-s9g` |
 | G3.5 | predicted↔realized 风险校准巡逻 | P1 | **新** |
-| G3.6 | 容量感知 CIO 资本分配（F4 上界进 allocate） | P1 | **新** |
+| G3.6 | 容量感知 CIO 资本分配（F4 上界进 allocate） | P1 | **落地**（`apply_capacity_bounds` / `allocate`+`gate_book`；`qs-1yp.9` / #442） |
 
 ### G4 — Research gates 补完
 

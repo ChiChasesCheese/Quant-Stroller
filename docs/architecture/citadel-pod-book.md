@@ -1,7 +1,7 @@
 # 6 · Pod book — 中央风控与资金分配
 
 !!! note "落地状态（与当前分支代码核对）"
-    **本页描述的 API 均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate` → [`quant.portfolio.allocation`](#api-ref)；`gate_book` / `book_diversification_gate` / `BookResult`（`.detail` 含 `var_95`/`es_95`；可选 `candidates=` 写入 `marginal_contributions` 报告层，非杀闸）→ `quant.experiment.book`；`reconcile` / `ReconcileResult` → `quant.experiment.reconcile`；`rolling_beta` / `beta_hedge` / `factor_exposures` → `quant.portfolio.factor_risk`（`cap_weights` 在 `construction`，`allocate` 复用）；增量持仓边际贡献 → `quant.portfolio.attribution`。
+    **本页描述的 API 均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `apply_capacity_bounds` / `allocate` → [`quant.portfolio.allocation`](#api-ref)；`gate_book` / `book_diversification_gate` / `BookResult`（`.detail` 含 `var_95`/`es_95`；可选 `candidates=` 写入 `marginal_contributions` 报告层，非杀闸）→ `quant.experiment.book`；`reconcile` / `ReconcileResult` → `quant.experiment.reconcile`；`rolling_beta` / `beta_hedge` / `factor_exposures` → `quant.portfolio.factor_risk`（`cap_weights` 在 `construction`，`allocate` 复用）；增量持仓边际贡献 → `quant.portfolio.attribution`。
     **仍是路线图：** 连续上新 pod 顶替 kill（`relock` 仅为单槽复活近似）；`reconcile → ledger` 自动告警（`qs-av1`，需 live/paper feed）；因子暴露预算 cap（`qs-2xm`）。
 
 > 把一堆独立 alpha **pod**（收益流）收成 Citadel 式 **book** 的层：同时跑两层风控并决定每 pod 资本——且严格因果，整本书可再过 `run_experiment`。模块：[`quant.portfolio.allocation`](#api-ref)。蓝图见 [8 · 框架蓝图 PRD](citadel-framework-prd.md)。
@@ -54,15 +54,19 @@ sequenceDiagram
   participant A as allocate()
   participant S as pod_stopout (per pod)
   participant W as rolling_sharpe_weights
+  participant Cap as apply_capacity_bounds
   participant C as cap_gross
-  U->>A: pod_returns, window, limits, max_gross
+  U->>A: pod_returns, window, limits, max_gross [, capacity_usd, firm_nav]
   A->>A: 对齐收益面板（日期 inner-join）
   A->>S: 每 pod 回撤止损（因果、kill 锁存）
   A->>W: 滚动 Sharpe 资本权重（因果、lag-1）
+  A->>Cap: 可选 F4 容量上界缩放（非杀闸）
   A->>A: effective = base_weights × stopout
   A->>C: firm 毛敞口上限（只降不升）
   A->>U: AllocationResult(firm_return, weights, stopout)
 ```
+
+F4 容量进 allocate 是 **上界缩放**：`capacity_usd[pod] / firm_nav` 封顶单 pod 权重，溢出资本瀑布给仍有 headroom 的 pod。缺省 `capacity_usd` 时路径与旧版字节兼容；**从不**因容量把 pod 锁死为 0，也**从不**单独因容量让 `gate_book` REJECT（propshop：capacity 只报上界，不作杀闸）。
 
 ### 不变量：因果
 
@@ -103,8 +107,9 @@ sequenceDiagram
 | `cap_gross(weights, *, max_gross=1.0)` | `pd.DataFrame` | 将当日书**向下**缩放到毛敞口 ≤ `max_gross`；已在限内不动（从不加杠杆） |
 | `rolling_sharpe_weights(returns, *, window, periods_per_year=252)` | `pd.DataFrame` | 因果 lag-1 资本权重 ∝ 滚动 Sharpe（≤0 → 0）；行内正权重和为 1（全非正则 0） |
 | `correlation_penalty(returns, *, window)` | `pd.DataFrame` | 因果 lag-1 乘数 ∈ `[0,1]` = `1 − mean‖corr‖`；独立 pod 满权，冗余趋 0 |
+| `apply_capacity_bounds(weights, capacity_usd, *, firm_nav)` | `pd.DataFrame` | F4 上界缩放：每 pod 权重 ≤ `capacity/firm_nav`，溢出按 headroom 瀑布重分；缺省 pod = 无界。**非杀闸** |
 | `cap_weights(weights, *, bound)` | `pd.Series` | 单名权重上限，超额均分，总和不变；不可行 → 等权 |
-| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None)` | `AllocationResult` | 全管线：stop-out → Sharpe 权重（×相关惩罚 / 单名上限）→ 毛敞口 → 书收益。`pod_returns` 为 `{name: series}` 或对齐 DataFrame |
+| `allocate(pod_returns, *, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, scheme="rolling_sharpe", capacity_usd=None, firm_nav=None)` | `AllocationResult` | 全管线：stop-out → Sharpe/ERC 权重（×相关惩罚 / 单名上限 / 可选容量上界）→ 毛敞口 → 书收益。`capacity_usd` 需同时给 `firm_nav` |
 
 ## 给书写闸 — 统计杀上一层
 
@@ -125,7 +130,7 @@ flowchart LR
 | 签名 | 返回 | 契约 |
 |---|---|---|
 | `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | `div_ratio ≤ 1` → WARN（分散幻觉）；否则 OK |
-| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, family="book", ledger_root=None)` | `BookResult` | allocate → DSR + 分散度 → `PASS`/`REJECT`，携带完整 `AllocationResult`（+ `.detail` 尾部）；`ledger_root` 时写入研究 ledger（scoreboard 可见） |
+| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, capacity_usd=None, firm_nav=None, family="book", ledger_root=None)` | `BookResult` | allocate → DSR + 分散度 → `PASS`/`REJECT`，携带完整 `AllocationResult`（+ `.detail` 尾部）；`capacity_usd`/`firm_nav` 原样转给 allocate（缩放权重，非杀闸）；`ledger_root` 时写入研究 ledger（scoreboard 可见） |
 
 ### 部署后 — sim vs live 对账
 

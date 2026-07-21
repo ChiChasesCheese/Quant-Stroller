@@ -251,7 +251,9 @@ def test_desk_health_includes_calibration_alerts(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     desk, orig = _swap_projection(
-        FileDeskProjection(decay_alert_path=decay, calibration_alert_path=calib, routine_alert_path=routine)
+        FileDeskProjection(
+            decay_alert_path=decay, calibration_alert_path=calib, routine_alert_path=routine
+        )
     )
     try:
         resp = _client().get("/api/reports/desk/health", params={"hours": 24})

@@ -6,7 +6,9 @@ Citadel-style book. It is *superordinate* to any single pod and runs two tiers o
 control at once — per-pod drawdown stop-outs (the documented Millennium
 5%->de-risk / 7.5%->kill pattern) and a firm-aggregate gross cap — on top of
 dynamic, Sharpe-keyed capital allocation (capital flows to the high-Sharpe
-survivors, away from the limit-breachers).
+survivors, away from the limit-breachers). Optional F4 ``capacity_usd`` /
+``firm_nav`` scale weights by deployability upper bounds (CIO waterfall) — never a
+kill latch and never a book-level REJECT.
 
 Every decision is strictly CAUSAL: the capital/risk applied on day t is a function
 of returns observed only through t-1 (mirrors ``portfolio.construction.vol_target``
@@ -17,6 +19,7 @@ gates — a leaky allocator fails the truncation gate exactly like a leaky signa
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -255,6 +258,66 @@ def correlation_penalty(returns: pd.DataFrame, *, window: int) -> pd.DataFrame:
     return penalty.shift(1)
 
 
+def apply_capacity_bounds(
+    weights: pd.DataFrame,
+    capacity_usd: Mapping[str, float],
+    *,
+    firm_nav: float,
+) -> pd.DataFrame:
+    """Scale pod capital weights by F4 capacity upper bounds (CIO waterfall, not a kill).
+
+    Each pod's weight is capped at ``capacity_usd[pod] / firm_nav``. Residual capital from
+    caps is redistributed to pods with remaining headroom, proportional to that headroom
+    (iterate until stable). A pod missing from ``capacity_usd`` is treated as unbounded
+    (``+inf``) — never silently zeroed. This is an *upper-bound scaler*: it never latches a
+    pod flat the way :func:`pod_stopout` does, and it never rejects a book.
+
+    Rows that are entirely NaN (warmup) pass through unchanged. If the sum of all capacity
+    fractions is less than the row's invested weight, leftover capital stays undeployed
+    (under-invest) rather than forcing leverage into capacity-bound pods.
+    """
+    if firm_nav <= 0.0:
+        raise ValueError("firm_nav must be positive")
+    caps = pd.Series(
+        {
+            str(c): float(capacity_usd[c]) / firm_nav if c in capacity_usd else float("inf")
+            for c in weights.columns
+        },
+        dtype=float,
+    )
+    if (caps < 0.0).any():
+        raise ValueError("capacity_usd values must be non-negative")
+
+    out = weights.astype(float).copy()
+    for idx, row in out.iterrows():
+        valid = row.notna()
+        if not valid.any():
+            continue  # warmup / all-NaN row — leave untouched
+        cols = row.index[valid]
+        w = row.loc[cols].to_numpy(dtype=float)
+        target = float(w.sum())  # preserve this row's invested gross
+        if target <= 0.0:
+            out.loc[idx, cols] = 0.0
+            continue
+        # Clip +inf capacity to the row's invested gross: no pod needs more than 100% of
+        # the book, and finite maths avoid inf/inf → NaN when redistributing residual.
+        cap = np.minimum(caps.reindex(cols).to_numpy(dtype=float), target)
+        for _ in range(len(w) + 2):
+            capped = np.minimum(w, cap)
+            residual = target - float(capped.sum())
+            if residual <= 1e-12:
+                w = capped
+                break
+            headroom = np.maximum(cap - capped, 0.0)
+            headroom_sum = float(headroom.sum())
+            if headroom_sum <= 1e-12:
+                w = capped  # no room left — leave residual undeployed
+                break
+            w = capped + residual * (headroom / headroom_sum)
+        out.loc[idx, cols] = w
+    return out
+
+
 def allocate(
     pod_returns: dict[str, pd.Series] | pd.DataFrame,
     *,
@@ -265,18 +328,26 @@ def allocate(
     decorrelate: bool = False,
     max_weight: float | None = None,
     scheme: str = "rolling_sharpe",
+    capacity_usd: Mapping[str, float] | None = None,
+    firm_nav: float | None = None,
 ) -> AllocationResult:
     """Run a set of pod return streams through the full two-tier book.
 
     Pipeline (all causal): per-pod drawdown stop-out (tier 1) -> dynamic
-    Sharpe-keyed capital weights -> firm-aggregate gross cap (tier 2) -> aggregate
-    book return. ``pod_returns`` may be a ``{name: return_series}`` mapping (inner-joined
-    on common dates) or an aligned return DataFrame. With ``decorrelate=True`` the capital
-    weights are additionally tilted by :func:`correlation_penalty` (capital flows to pods
-    that diversify the book, away from redundant ones) before the stop-out and gross cap.
-    ``max_weight`` (if set) caps each pod's share of capital via
-    :func:`quant.portfolio.construction.cap_weights` — the single-pod concentration limit a
-    central risk desk imposes so no one pod owns the book.
+    Sharpe-keyed capital weights -> optional F4 capacity upper-bound scale ->
+    firm-aggregate gross cap (tier 2) -> aggregate book return. ``pod_returns`` may be a
+    ``{name: return_series}`` mapping (inner-joined on common dates) or an aligned return
+    DataFrame. With ``decorrelate=True`` the capital weights are additionally tilted by
+    :func:`correlation_penalty` (capital flows to pods that diversify the book, away from
+    redundant ones) before the stop-out and gross cap. ``max_weight`` (if set) caps each
+    pod's share of capital via :func:`quant.portfolio.construction.cap_weights` — the
+    single-pod concentration limit a central risk desk imposes so no one pod owns the book.
+
+    ``capacity_usd`` + ``firm_nav`` (optional) apply :func:`apply_capacity_bounds` after
+    Sharpe/ERC (+ decorrelate / max_weight): each pod's weight is capped at
+    ``capacity / firm_nav`` and residual capital waterfalls to pods with headroom. Capacity
+    is an **upper-bound scaler**, never a kill latch and never a book-level REJECT gate
+    (propshop: F4 reports the ceiling; capital still follows performance within it).
 
     Note: the kill is a permanent latch (a terminated pod never returns), so over a
     long sample a book of volatile pods will steadily lose members — the real platform
@@ -317,6 +388,10 @@ def allocate(
             ),
             axis=1,
         )
+    if capacity_usd is not None:
+        if firm_nav is None:
+            raise ValueError("firm_nav required when capacity_usd is set")
+        base = apply_capacity_bounds(base, capacity_usd, firm_nav=firm_nav)
     effective = base * stop
     # tier 2 — firm-aggregate gross cap (only ever de-levers)
     effective = cap_gross(effective, max_gross=max_gross)
