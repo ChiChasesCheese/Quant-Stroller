@@ -167,3 +167,14 @@ def test_sma_demo_path_is_explicit_non_prod(monkeypatch: pytest.MonkeyPatch) -> 
         )
     assert "signals" in {r.name for r in out}
     assert "book-rebalance" not in {r.name for r in out}
+
+
+def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
+    """The SMA demo must be actually retired from the production entrypoint: passing
+    ``symbols=`` alone (no ``book=``, no explicit ``sma_demo=True``) must raise, not
+    silently fall back to demo trades — the exact misconfiguration risk this ticket
+    exists to close off (a scheduled deployment forgetting ``book=`` must fail loud,
+    not quietly place SMA-crossover paper orders).
+    """
+    with pytest.raises(ValueError, match="sma_demo=True"):
+        daily_flow(["us.stock.AAPL"], cash=100_000.0, run_patrol=False)

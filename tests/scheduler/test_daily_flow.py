@@ -80,6 +80,7 @@ def test_daily_flow_runs_end_to_end() -> None:
             ["us.stock.AAPL", "us.stock.MSFT"],
             cash=100_000.0,
             run_patrol=False,
+            sma_demo=True,
         )
     assert ing.called  # the fetch task ran the (mocked) ingest
 
@@ -100,6 +101,7 @@ def test_daily_flow_patrol_publishes_to_alert_jsonl(tmp_path: Path) -> None:
             cash=100_000.0,
             alert_path=alert,
             run_patrol=True,
+            sma_demo=True,
         )
     assert {r.name for r in out} >= {"signals", "data-health", "reconcile-eodhd-yahoo"}
     lines = [json.loads(line) for line in alert.read_text(encoding="utf-8").splitlines()]
@@ -223,6 +225,7 @@ def test_daily_flow_seeded_patrol_writes_decay_line(tmp_path: Path) -> None:
             run_patrol=True,
             decay_inputs=[BookDecayInput(book_id="bk1", paper_returns=_decaying_returns())],
             decay_alert_path=decay,
+            sma_demo=True,
         )
     assert "promoted-decay" in {r.name for r in out}
     decay_rows = [json.loads(line) for line in decay.read_text(encoding="utf-8").splitlines()]
