@@ -239,6 +239,24 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#451 qs-1yp.22)
 
+## 2026-07-21 · DecayMonitor 日巡 → notify 告警通道(qs-1yp.2)
+
+**新增**
+
+- `alert_decay_sink` / `FilteringDecaySink` / `FanoutDecaySink`:日巡出口把全部
+  `DecayReport` 写入 `decay_alerts.jsonl`(desk 24h 健康条),仅 ``warn``/``fail``
+  超阈值扇出到 notify(console + 可选 webhook)。不写 reconcile→ledger(留给
+  `qs-av1`)。见
+  [DecayMonitor 设计](superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md)。
+
+**变更**
+
+- `daily_flow` patrol **始终**跑 `promoted-decay`(空输入 → `ZERO — promoted-decay`
+  心跳进 `routine_alerts`);`webhook_url` 同时喂 routine 与 decay 告警通道。
+  Prefect:`prefect deployment run daily-signal`。
+
+(#436 qs-1yp.2)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**

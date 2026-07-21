@@ -224,6 +224,69 @@ def test_daily_flow_seeded_patrol_writes_decay_line(tmp_path: Path) -> None:
     assert decay_rows[0]["data"]["verdict"] in {"ok", "warn", "fail"}
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_patrol_always_runs_promoted_decay(tmp_path: Path) -> None:
+    """qs-1yp.2: Prefect/cron daily always includes DecayMonitor (empty → ZERO heartbeat)."""
+    alert = tmp_path / "routine_alerts.jsonl"
+    health = RoutineResult("data-health", True, 2, "ok")
+    recon = RoutineResult("reconcile-eodhd-yahoo", True, 1, "ok")
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        _patch_store(_bars()),
+        patch("quant.scheduler.flows.daily.run_data_health", return_value=health),
+        patch("quant.scheduler.flows.daily.run_cross_source_reconcile", return_value=recon),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            alert_path=alert,
+            run_patrol=True,
+            # no decay_inputs → still run promoted-decay so desk health sees the channel
+        )
+    names = {r.name for r in out}
+    assert "promoted-decay" in names
+    decay = next(r for r in out if r.name == "promoted-decay")
+    assert decay.ok is False
+    assert decay.n_output == 0
+    lines = [json.loads(line) for line in alert.read_text(encoding="utf-8").splitlines()]
+    assert any(r["title"].startswith("ZERO — promoted-decay") for r in lines)
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_decay_breach_hits_webhook(tmp_path: Path) -> None:
+    """qs-1yp.2: threshold breach fans out via notify WebhookSink (injectable transport)."""
+    alert = tmp_path / "routine_alerts.jsonl"
+    decay = tmp_path / "decay_alerts.jsonl"
+    health = RoutineResult("data-health", True, 2, "ok")
+    recon = RoutineResult("reconcile-eodhd-yahoo", True, 1, "ok")
+    posted: list[dict] = []
+
+    def transport(url: str, payload: dict) -> None:
+        posted.append({"url": url, **payload})
+
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        _patch_store(_bars()),
+        patch("quant.scheduler.flows.daily.run_data_health", return_value=health),
+        patch("quant.scheduler.flows.daily.run_cross_source_reconcile", return_value=recon),
+        patch("quant.scheduler.flows.daily._webhook_transport", transport),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            alert_path=alert,
+            webhook_url="https://hooks.example/ops",
+            run_patrol=True,
+            decay_inputs=[BookDecayInput(book_id="bk1", paper_returns=_decaying_returns())],
+            decay_alert_path=decay,
+        )
+    assert any(r.name == "promoted-decay" and r.ok is False for r in out)
+    decay_posts = [p for p in posted if p.get("kind") == "decay"]
+    assert len(decay_posts) >= 1
+    assert decay_posts[0]["data"]["book_id"] == "bk1"
+    assert decay_posts[0]["level"] == "error"
+
+
 def test_generate_signals_returns_int_action_per_symbol() -> None:
     syms = [Symbol.parse("us.stock.AAPL")]
     with _patch_store(_bars()):

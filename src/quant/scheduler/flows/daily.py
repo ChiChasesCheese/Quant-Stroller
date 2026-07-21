@@ -1,11 +1,14 @@
-"""Daily pipeline: ingest → signals → paper orders + health/reconcile patrol.
+"""Daily pipeline: ingest → signals → paper orders + health/reconcile/decay patrol.
 
 Run directly (`uv run python -m quant.scheduler.flows.daily`) or deploy via Prefect:
   prefect deployment run daily-signal
 
-Patrol tasks (qs-f99): ``data-health`` + cross-source reconcile always run; failures
-and zero-output land on the unified notify outlet (console + JSONL FileSink, optional
-webhook) so a dead routine is visible within the next daily cycle (~24h).
+Patrol tasks: ``data-health`` + cross-source reconcile + ``promoted-decay`` (DecayMonitor)
+always run when patrol is on; failures / zero-output / threshold breaches land on the
+unified notify outlet (console + JSONL FileSink, optional webhook) so a dead routine or
+decaying promoted book is visible within the next daily cycle (~24h). Desk health bar
+reads ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``. Does not write reconcile→ledger
+(that remains ``qs-av1``).
 """
 
 from __future__ import annotations
@@ -42,7 +45,7 @@ from quant.experiment.decay_monitor import (
     DecaySink,
     DefaultDecayMonitor,
     NullDecaySink,
-    file_decay_sink,
+    alert_decay_sink,
 )
 from quant.notify import (
     ConsoleSink,
@@ -57,6 +60,9 @@ from quant.strategy.sma_crossover import SmaCrossover
 
 DEFAULT_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
 PairFetcher = Callable[[str], tuple[pd.DataFrame, pd.DataFrame] | None]
+
+# Injectable webhook transport for hermetic tests (daily decay breach → notify).
+_webhook_transport: Callable[[str, dict[str, Any]], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -266,7 +272,10 @@ def publish_routine_alerts(
     """
     sinks: list[NotificationSink] = [ConsoleSink(min_level=Level.INFO), FileSink(Path(alert_path))]
     if webhook_url:
-        sinks.append(WebhookSink(url=webhook_url))
+        if _webhook_transport is not None:
+            sinks.append(WebhookSink(url=webhook_url, transport=_webhook_transport))
+        else:
+            sinks.append(WebhookSink(url=webhook_url))
     mgr = NotificationManager(sinks)
     sent = 0
     for result in results:
@@ -474,8 +483,16 @@ def run_promoted_decay(
     inputs: list[BookDecayInput],
     *,
     alert_path: str | Path = DEFAULT_DECAY_ALERT_PATH,
+    webhook_url: str | None = None,
 ) -> RoutineResult:
-    return evaluate_promoted_decay(inputs, sink=file_decay_sink(alert_path))
+    """DecayMonitor patrol → JSONL (desk health) + threshold breaches → notify."""
+    sink = alert_decay_sink(
+        alert_path,
+        webhook_url=webhook_url,
+        console=True,
+        webhook_transport=_webhook_transport,
+    )
+    return evaluate_promoted_decay(inputs, sink=sink)
 
 
 @flow(name="daily-signal")
@@ -491,9 +508,11 @@ def daily_flow(
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
-    When ``decay_inputs`` is supplied (promoted books + their paper/live streams), the
-    ``promoted-decay`` patrol runs alongside ``data-health``: each book's DecayReport is
-    appended to ``decay_alert_path`` and a summary joins the routine alert stream.
+    When patrol is on, ``promoted-decay`` always runs (empty inputs → ZERO heartbeat in
+    ``routine_alerts``). Seeded ``decay_inputs`` evaluate each book via DecayMonitor:
+    every verdict lands in ``decay_alert_path`` (desk 24h health bar); ``warn``/``fail``
+    also fan out through notify (console + optional webhook). Does **not** write
+    reconcile→ledger (that is ``qs-av1``).
     """
     parsed = fetch(symbols)
     signals = generate_signals(parsed)
@@ -514,8 +533,14 @@ def daily_flow(
     if run_patrol:
         results.append(run_data_health(symbols))
         results.append(run_cross_source_reconcile(symbols))
-        if decay_inputs:
-            results.append(run_promoted_decay(decay_inputs, alert_path=decay_alert_path))
+        # Always run DecayMonitor channel so Prefect/cron daily makes breaches visible.
+        results.append(
+            run_promoted_decay(
+                list(decay_inputs or []),
+                alert_path=decay_alert_path,
+                webhook_url=webhook_url,
+            )
+        )
     publish_routine_alerts(results, alert_path=alert_path, webhook_url=webhook_url)
     return results
 

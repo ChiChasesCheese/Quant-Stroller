@@ -1,8 +1,9 @@
 # DecayMonitor · TrackingSink · Supervisor 编排 —— 架构定稿
 
 - 日期:2026-07-18
-- 状态:**IMPLEMENTED**（`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` + daily patrol +
-  研究台中栏 `qs-pc6`/`qs-uxg` = `#328` `/reports/desk`）
+- 状态:**IMPLEMENTED**(qs-1yp.2):`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` +
+  daily patrol 常开 `promoted-decay` + `alert_decay_sink`(超阈 → notify) +
+  研究台中栏 `qs-pc6`/`qs-uxg` = `#328` `/reports/desk`
 - 决策人:用户确认（三栏研究台 / alpha decay monitoring / MLflow·W&B sidecar /
   supervisor–worker 默认 / Claude Protocol 可配置）
 - 约束:ADR-0004（ledger 事件日志 SoT）· ADR-0001–0005 · `CONTEXT.md` 术语 ·
@@ -108,14 +109,16 @@ class DecayMonitor(Protocol):
 |---|---|
 | `FileDecaySink` | append `research/ops/decay_alerts.jsonl`（与 `routine_alerts` 同形） |
 | `NotifyDecaySink` | 复用 `NotificationManager` |
+| `alert_decay_sink` | 日巡:JSONL 全量 + `FilteringDecaySink(warn/fail)` → console/webhook |
 | Web projection | 研究台「24h 健康」条 + book 页读 `DecayReport` |
 | `NullSink` | 默认 |
 
 **接入点（不平行新 CLI）**:
 
 1. `papertrack.run_track` 结束后可选 `monitor.evaluate(...)`。
-2. `scheduler.flows.daily` patrol 增加「promoted books decay」任务（与 data-health 并列）。
-3. 日后 desk 中栏直接渲染 `DecayReport`。
+2. `scheduler.flows.daily` patrol **常开** `promoted-decay`(空输入 → ZERO 心跳;有
+   `decay_inputs` → 超阈走 notify)。
+3. desk 中栏渲染 `DecayReport` + 24h 健康条(`#328`)。
 
 ### 2.4 深度检验
 

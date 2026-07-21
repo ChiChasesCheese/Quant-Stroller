@@ -93,7 +93,7 @@
 | `experiment.book` | **把统计关卡用在整本 pod book 上**:allocate → Deflated-Sharpe + 分散度闸门 → PASS/REJECT(带分配审计) | `gate_book` / `BookResult` / `book_diversification_gate` |
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E` |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
-| `experiment.decay_monitor` | **衰减侧车**(2026-07-18):把 live-vs-paper / tracking 证据收成 `DecayMonitor` + `TrackingSink`;daily patrol + 研究台 DecayReport | `DefaultDecayMonitor` / `evaluate` |
+| `experiment.decay_monitor` | **衰减侧车**(2026-07-18;qs-1yp.2 告警通道):`DecayMonitor` + `alert_decay_sink`(JSONL 全量 + 超阈 notify);daily patrol 常开 `promoted-decay`;desk 健康条读 `decay_alerts.jsonl` | `DefaultDecayMonitor` / `alert_decay_sink` / `evaluate_promoted_decay` |
 | `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
 | `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实 | `run_alpha` / `run_queue` |
 | `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
