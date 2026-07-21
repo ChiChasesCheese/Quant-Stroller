@@ -1,0 +1,8 @@
+# Example capital-policy block for a paper-track BookSpec (qs-1yp.15).
+# Load via: WalletsConfig.from_mapping(yaml.safe_load(...)["wallets"])
+# then pass wallets=... into BookSpec(...).
+wallets:
+  tradable_balance_ratio: 0.80
+  max_open_trades: 5
+  max_stake_ratio: 0.20
+  min_stake_ratio: 0.02

@@ -13,6 +13,10 @@ ratio. It is a pure function, so it composes in front of ``LiveEngine.tick``:
     sized = wallets.size_targets(raw_weights, router.account())
     engine.tick(marks, sized, locked=locked)
 
+Production path: ``run_track`` / ``BookSpec.wallets`` (``WalletsConfig``, yaml via
+``from_mapping``) applies this composition before every tick. The research
+``research/wallets_dryrun.py`` script is the same seam, offline.
+
 Sizing only ever *shrinks* exposure (cap / drop / scale-down); it never levers up.
 """
 
