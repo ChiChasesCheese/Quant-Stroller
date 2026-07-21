@@ -28,11 +28,16 @@ class PaperBroker(BaseBroker):
         *,
         limit_expire_marks: int | None = None,
         chase_on_expire: bool = False,
+        positions: list[Position] | None = None,
     ) -> None:
         self._cash = initial_cash
-        self._positions: dict[str, Position] = {}
+        self._positions: dict[str, Position] = {str(p.symbol): p for p in positions or []}
         self._orders: dict[str, Order] = {}
-        self._marks: dict[str, float] = {}
+        # Seed marks from any restored positions' last-known price so account()/
+        # equity is sane before the first set_mark of a resumed session (qs-1kr).
+        self._marks: dict[str, float] = {
+            key: p.market_price for key, p in self._positions.items() if p.market_price is not None
+        }
         self.slippage = slippage_bps / 10_000
         self.limit_expire_marks = limit_expire_marks
         self.chase_on_expire = chase_on_expire

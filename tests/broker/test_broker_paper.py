@@ -3,7 +3,7 @@ import pytest
 from quant.broker.order_state import InFlightBarrierError
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+from quant.core.types import Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 
@@ -31,6 +31,28 @@ def test_paper_buy_sell_roundtrip() -> None:
     assert sell.status == OrderStatus.FILLED
     assert b.positions() == []
     assert b.account().cash > 10_000  # profit from 100→110
+
+
+def test_paper_broker_seeds_positions_and_marks_from_constructor() -> None:
+    """qs-1kr: a resumed session restores yesterday's holdings via positions=,
+    and account()/equity is sane immediately (marks seeded from market_price),
+    before any fresh set_mark call."""
+    s = Symbol.parse("us.stock.AAPL")
+    seeded = [Position(symbol=s, qty=100.0, avg_price=150.0, market_price=155.0)]
+    b = PaperBroker(initial_cash=87_500.0, positions=seeded)
+
+    assert b.positions() == seeded
+    acct = b.account()
+    assert acct.cash == 87_500.0
+    assert acct.equity == pytest.approx(87_500.0 + 100.0 * 155.0)
+
+    # A further fill composes correctly on top of the restored position.
+    b.set_mark(s, 160.0)
+    sell = b.submit(_order(s, OrderSide.SELL, 40))
+    assert sell.status == OrderStatus.FILLED
+    remaining = b.positions()[0]
+    assert remaining.qty == 60.0
+    assert remaining.avg_price == 150.0  # shrinking keeps the restored avg_price
 
 
 def test_paper_reject_no_mark() -> None:

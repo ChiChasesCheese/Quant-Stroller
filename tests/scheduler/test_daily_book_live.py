@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -276,6 +277,61 @@ def test_daily_flow_book_path_injects_flow_protection_manager(
     pos = book_routines[0].data["positions"]
     assert pos[str(aaa)] == pytest.approx(500.0)
     assert pos[str(bbb)] == pytest.approx(800.0)
+
+
+def test_daily_flow_book_path_persists_broker_across_calls(tmp_path: Path) -> None:
+    """qs-1kr: daily_flow(book=..., trade_db_path=...) must actually run day-over-day
+    — a scheduled Prefect call is a FRESH process each time, so without persistence
+    every "day" silently restarts at cash=... with zero prior holdings.
+
+    Proof by a price move between "days": day1 opens 500 shares @ 100 (cash 100k,
+    weight 0.5). Day2 keeps the SAME 0.5 target but the mark doubles to 200 — if
+    the broker is a genuine continuation, equity is now 150k (50k cash + 100k
+    position) and the target shrinks to 375 shares -> a SELL of 125. A
+    fresh-broker-per-call bug would instead see cash=100k again and BUY toward
+    250 shares -> opposite side, different size. The SELL is the only outcome
+    consistent with real persistence.
+    """
+    db_path = tmp_path / "book_trades.db"
+    spec = _spec(expected_fee_bps=0.0, slippage_bps=0.0)
+    aaa = Symbol.parse("us.stock.AAA")
+
+    day1 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 100.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    day1_pos = next(r for r in day1 if r.name == "book-rebalance").data["positions"]
+    assert day1_pos[str(aaa)] == pytest.approx(500.0)
+
+    day2 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 200.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,  # ignored — a snapshot exists, so this must NOT reset state
+        run_patrol=False,
+        now=datetime(2024, 6, 4, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    day2_routine = next(r for r in day2 if r.name == "book-rebalance")
+    day2_pos = day2_routine.data["positions"]
+    assert day2_pos[str(aaa)] == pytest.approx(375.0)
+    assert day2_routine.data["equity"] == pytest.approx(150_000.0)
+
+    from quant.execution.trade_db import TradeDB
+
+    db = TradeDB(db_path)
+    saved = db.load_account()
+    assert saved is not None
+    cash, positions = saved
+    assert cash == pytest.approx(day2_routine.data["equity"] - 375.0 * 200.0)
+    assert {str(p.symbol): p.qty for p in positions}[str(aaa)] == pytest.approx(375.0)
+    # every submitted order across both days landed in the ledger (audit trail)
+    assert len(db.orders()) >= 2
 
 
 def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
