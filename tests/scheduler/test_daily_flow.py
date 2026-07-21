@@ -383,6 +383,7 @@ def test_daily_flow_seeded_patrol_writes_calibration_line(tmp_path: Path) -> Non
                 )
             ],
             calibration_alert_path=calib,
+            sma_demo=True,
         )
     assert "risk-calibration" in {r.name for r in out}
     calib_rows = [json.loads(line) for line in calib.read_text(encoding="utf-8").splitlines()]
