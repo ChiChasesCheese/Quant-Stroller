@@ -46,8 +46,10 @@ def _ccxt_broker(mock: MagicMock, *, market: dict | None = None) -> CCXTBroker:
     mkt = market if market is not None else _btc_market(min_cost=None, min_amount=None)
     mock.markets = {mkt["symbol"]: mkt}
     mock.market = MagicMock(return_value=mkt)
-    # Passthrough precision helpers unless a test already wired them.
-    if not getattr(mock, "_precision_wired", False):
+    # Passthrough precision helpers unless a test already wired them. NB: compare
+    # `is not True` — plain `getattr` on a MagicMock auto-creates a truthy child
+    # mock, which would silently skip the wiring (float(MagicMock()) == 1.0).
+    if getattr(mock, "_precision_wired", False) is not True:
         mock.amount_to_precision = MagicMock(side_effect=lambda _s, a: str(float(a)))
         mock.price_to_precision = MagicMock(side_effect=lambda _s, p: str(float(p)))
     with patch("ccxt.binance", return_value=mock):
