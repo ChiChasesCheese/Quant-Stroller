@@ -172,3 +172,31 @@ def test_without_ac_config_dumps_full_delta() -> None:
     assert len(res.submitted) == 1
     assert res.submitted[0].qty == 1000.0
     assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 1000.0
+
+
+def test_min_trade_notional_bands_the_residual_not_each_ac_slice() -> None:
+    """Regression: the rebalance band must gate the *overall* rebalance need.
+
+    Before the fix, ``min_trade_notional`` was checked against each individual
+    AC child's notional. With a big-enough parent delta sliced into small-enough
+    children, every single child could fall under the band and get silently
+    dropped forever — the schedule would never complete even though the total
+    rebalance need was well above the band. Gating on the residual instead means
+    a legitimately large (and intentionally sliced) trade still executes.
+    """
+    broker = PaperBroker(initial_cash=1_000_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
+    ac = _twap_ac(n_periods=5, large_notional=1_000.0)
+    # mark=10 -> parent notional = 1000 shares * 10 = 10_000; each TWAP child is
+    # 200 shares * 10 = 2_000 notional. Band sits strictly between the two.
+    engine = LiveEngine(router, risk, ac_batch=ac, min_trade_notional=2_500.0)
+
+    qtys: list[float] = []
+    for _ in range(5):
+        res = engine.tick({AAPL: 10.0}, {AAPL: 0.01})  # 0.01 * 1M / 10 = 1000 shares
+        assert len(res.submitted) == 1, "each per-slice notional (2_000) is under the 2_500 band"
+        qtys.append(res.submitted[0].qty)
+
+    assert abs(sum(qtys) - 1000.0) < 1e-9
+    assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 1000.0

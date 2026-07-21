@@ -14,6 +14,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · Almgren-Chriss 轨迹接入 LiveEngine 分批下单(qs-1yp.20)
+
+**新增**
+
+- `quant.execution.engine.AcBatchConfig`(可选,默认 `None`):`|delta|` notional 超过
+  `large_notional` 时,把孤儿 API `optimal_execution_trajectory` 接进 `LiveEngine.tick`,
+  切成多拍子单;切片和精确等于父 delta(浮点误差压在末片);`risk_aversion=0` ≈ TWAP,
+  目标反向翻转时丢弃在制品排程按当前残差重排;`n_periods<=1` 退化为单笔市价单。
+  不引入第二套 OMS——仍是 router → broker 一条提单路径。
+- `quant.execution` 导出补 `AcBatchConfig` / `LiveEngine` / `TickResult`,
+  `tests/integration/test_public_api.py` 锁定该表面。
+- 测试:`tests/execution/test_ac_live_batch.py`(阈值旁路 / 多拍求和 / risk-averse
+  前载 / 卖出清仓 / paper e2e)。
+- 修复:rebalance band(`min_trade_notional`)只在**启动新交易**时门残差,排程一旦
+  在制品(in-flight)就不再逐拍重新过 band——否则残差随拍数递减到只剩末片大小,或单个
+  切片本身,都可能被 band 静默拦下、永久丢单,破坏"切片和 = delta"这条契约。回归测试见
+  `test_min_trade_notional_bands_the_residual_not_each_ac_slice`。
+
+(#450 qs-1yp.20)
+
 ## 2026-07-21 · LiveEngine 心跳环 + Trade DB(G1.5 / qs-1yp.3)
 
 **新增**

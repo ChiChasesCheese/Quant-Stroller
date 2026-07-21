@@ -251,6 +251,7 @@ class LiveEngine:
             self._pending.pop(key, None)
         return first
 
+
 def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA | None:
     """Build a FillTCA from a submitted order when the three prices are present."""
     if order.status != OrderStatus.FILLED:
@@ -269,4 +270,3 @@ def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA |
         scenario=scenario,
         ts=now or order.created_at,
     )
-
