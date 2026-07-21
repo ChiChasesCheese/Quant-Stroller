@@ -17,7 +17,7 @@
 
 这些主流有、我们仍薄 —— 不是不能做,是还没做重:
 
-1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `execution/engine.py` 的 `LiveEngine` 只做一次 reconcile tick(目标权重→对账→sizing→`RiskManager`→`BrokerRouter` 提单),**没有外层实时循环/心跳** —— 调度仍靠 Prefect flow / cron。
+1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `LiveEngine` 仍是一次 reconcile tick;外环 while/cron + 成交持久化已由 `LiveHeartbeat` + `TradeDB` 补上(G1.5/`qs-1yp.3`,propshop 级 sqlite,非 LEAN 全栈)。
 2. **完整 QP 优化器**:有 dependency-light 优化(见下"我们有"),但**没有 cvxpy 式不等式约束联合 QP**;`risk/optimize.py` 用 POCS 交替投影近似"中性 + 仓位封顶"联解,代码里明说完整 QP 是 deferred。
 3. **逐笔成交微结构**:`NautilusEngine` 给事件驱动真实成交/滑点/佣金,向量引擎用 turnover×bps + Corwin-Schultz/sqrt-impact 成本;但都**没有 zipline/LEAN 的成交量份额 / 队列位置**撮合模型。
 4. **ML 模型库**:`model/combine.py` 有 IC 加权 / rolling ridge(CLI `factor-report` 驱动),但**没有 qlib 式 GBDT/NN 模型库 + 训练/推理 pipeline**。

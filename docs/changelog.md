@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · LiveEngine 心跳环 + Trade DB(G1.5 / qs-1yp.3)
+
+**新增**
+
+- `quant.execution.heartbeat.LiveHeartbeat`:外环 while/cron 心跳,每拍调用既有
+  `LiveEngine.tick`(不另起第二套 OMS),再把 submitted 订单记入 Trade DB。
+- `quant.execution.trade_db.TradeDB`:sqlite 持久化 orders/fills(freqtrade
+  `persistence` 对应物);主键 `order.id`,重放幂等。与 experiment ledger 分职
+  (成交账本 ≠ 研究 verdict)。
+- 测试:`tests/execution/test_trade_db.py` + `test_live_heartbeat.py`(paper 券商
+  端到端一笔成交 + while `max_ticks` 环)。
+
+(#437 qs-1yp.3)
+
 ## 2026-07-20 · Jungle autoloop cron(propose→queue→mutate)
 
 **新增**

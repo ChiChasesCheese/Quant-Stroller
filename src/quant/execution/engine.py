@@ -16,6 +16,10 @@ left to the caller (a Prefect flow or cron); this class is the one honest tick.
 Every filled order is recorded as a :class:`~quant.execution.tca.FillTCA` with
 the classical three prices (decision / arrival / fill) so PaperTrack can
 aggregate realized costs back into ``cost_profiles.csv``.
+
+The outer while/cron heartbeat + fill journal live in
+``quant.execution.heartbeat.LiveHeartbeat`` / ``quant.execution.trade_db.TradeDB``;
+this class remains the one honest tick.
 """
 
 from __future__ import annotations
