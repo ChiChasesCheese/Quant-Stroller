@@ -65,7 +65,7 @@ quadrantChart
 
 | 他们常见 | 我们已有 | 我们仍缺(有票) |
 |---|---|---|
-| LLM 编排研究对话 | scout→triage→bd;jungle LLM/mutation proposer | **无人值守** propose→gate→mutate(`qs-1yp.4`) |
+| LLM 编排研究对话 | scout→triage→bd;jungle LLM/mutation proposer | **无人值守** propose→gate→mutate(`run_autoloop` / `qs-1yp.4`) |
 | 状态机 / HITL | supervisor–worker + beads lease | durable 研究状态机(`qs-1yp.6`),禁止第二套判决 API |
 | 内嵌助手 UI | desk DecayReport / insights 只读 | triage/jungle/promote 漏斗投影已落地(`/reports/research-os`,票 `qs-1yp.21`) |
 | qlib / RD-Agent 挖矿 | `qlib_lab` + `vault_gate`;`qs-g6c` | P3 无人值守进 ledger(`qs-1yp.22`) |

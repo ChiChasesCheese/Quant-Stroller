@@ -1,0 +1,217 @@
+"""Spec for jungle autoloop — unattended propose→run_queue→ledger→mutate.
+
+AC (qs-1yp.4 / G2.2): one unattended round wires proposer → run_queue → ledger →
+mutate rejects and re-propose; n_trials is honest for the campaign; dry-run plans
+without gating; never bypasses the research gates.
+
+Hermetic: MutationProposer + synthetic OHLCV providers; zero network / fornax.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from quant.alpha.jungle.proposer import MutationProposer
+from quant.alpha.spec import AlphaDef
+from quant.experiment.alpha_queue import run_alpha
+from quant.experiment.harness import ExperimentResult
+from quant.experiment.jungle_autoloop import AutoloopConfig, run_autoloop
+
+IDX = pd.date_range("2021-01-01", periods=400, freq="B", tz="UTC")
+COLS = [f"S{i}" for i in range(8)]
+
+
+def _close() -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    return pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0, 0.01, (400, 8)), axis=0)), index=IDX, columns=COLS
+    )
+
+
+class _OHLCVFake:
+    provides = ("ohlcv",)
+
+    def __init__(self, close: pd.DataFrame) -> None:
+        self._c = close
+
+    def panels(self, market: str, **_: object) -> dict[str, pd.DataFrame]:
+        c = self._c
+        return {
+            "open_": c * 0.999,
+            "high": c * 1.01,
+            "low": c * 0.99,
+            "close": c,
+            "volume": c * 0 + 1e6,
+        }
+
+
+def test_jungle_dialect_runs_through_run_alpha(tmp_path: Path) -> None:
+    """Jungle DSL formulas enter the same queue seam (source=jungle → evaluate)."""
+    close = _close()
+    alpha = AlphaDef(
+        name="ma5",
+        formula="Ma(close, 5)",
+        market="us.stock",
+        family="jungle_autoloop",
+        source="jungle",
+        n_trials=3,
+        extra={"dialect": "jungle"},
+    )
+    res = run_alpha(alpha, providers=[_OHLCVFake(close)], ledger_root=tmp_path)
+    assert res is not None and res.verdict in {"PASS", "REJECT"}
+    assert (tmp_path / f"{alpha.content_id()}.parquet").exists()
+
+
+def test_dry_run_proposes_and_plans_mutate_without_ledger(tmp_path: Path) -> None:
+    close = _close()
+    calls: list[int] = []
+
+    def _forbidden_queue(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        calls.append(len(alphas))
+        raise AssertionError("dry-run must not call run_queue / gates")
+
+    report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=tmp_path,
+        proposer=MutationProposer(seed=0),
+        config=AutoloopConfig(batch_size=3, seed=0),
+        dry_run=True,
+        run_queue_fn=_forbidden_queue,
+    )
+    assert report.dry_run is True
+    assert len(report.proposed) == 3
+    assert len(report.mutated) == 3  # plan mutate of every proposal (as-if reject)
+    assert report.n_trials == 6  # honest campaign size = propose + mutate
+    assert report.gated == () and report.re_gated == ()
+    assert calls == []
+    assert list(tmp_path.iterdir()) == []  # no ledger writes
+
+
+def test_autoloop_gates_via_run_queue_mutates_rejects_and_regates(tmp_path: Path) -> None:
+    close = _close()
+    queue_batches: list[list[str]] = []
+
+    def _tracking_queue(
+        alphas: list[AlphaDef],
+        *,
+        providers: list[Any],
+        ledger_root: Path,
+        **kwargs: Any,
+    ) -> list[ExperimentResult]:
+        from quant.experiment.alpha_queue import run_queue
+
+        queue_batches.append([a.formula for a in alphas])
+        return run_queue(alphas, providers=providers, ledger_root=ledger_root, **kwargs)
+
+    report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=tmp_path,
+        proposer=MutationProposer(seed=1),
+        config=AutoloopConfig(batch_size=2, seed=1),
+        dry_run=False,
+        run_queue_fn=_tracking_queue,
+    )
+    assert report.dry_run is False
+    assert len(report.proposed) == 2
+    assert len(queue_batches) >= 1
+    # First wave always gated through run_queue
+    assert queue_batches[0] == [a.formula for a in report.proposed]
+    assert len(report.gated) == 2
+    assert all(r.verdict in {"PASS", "REJECT"} for r in report.gated)
+    # Ledger rows for gated alphas
+    assert any(tmp_path.glob("*.parquet"))
+
+    rejects = [r for r in report.gated if r.verdict == "REJECT"]
+    if rejects:
+        assert len(report.mutated) == len(rejects)
+        assert len(queue_batches) == 2
+        assert len(report.re_gated) == len(rejects)
+        assert report.n_trials == len(report.proposed) + len(report.mutated)
+    else:
+        # All PASS: no mutate wave, still honest n_trials == first batch
+        assert report.mutated == ()
+        assert report.n_trials == len(report.proposed)
+
+
+def test_n_trials_honest_on_every_gated_alpha(tmp_path: Path) -> None:
+    """Every AlphaDef submitted to the queue carries the campaign n_trials bill."""
+    close = _close()
+    seen_n_trials: list[int] = []
+
+    def _capture_queue(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen_n_trials.extend(a.n_trials for a in alphas)
+        # Return synthetic REJECT so mutate wave always fires (no real gate needed here).
+        return [
+            ExperimentResult(exp_id=a.content_id(), verdict="REJECT", sharpe=0.0) for a in alphas
+        ]
+
+    report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=tmp_path,
+        proposer=MutationProposer(seed=2),
+        config=AutoloopConfig(batch_size=2, seed=2),
+        dry_run=False,
+        run_queue_fn=_capture_queue,
+    )
+    assert report.n_trials == 4  # 2 propose + 2 mutate
+    # Wave 1 may still be batch-sized; wave 2 must carry full campaign bill.
+    assert seen_n_trials[-2:] == [4, 4]
+    assert all(t >= 2 for t in seen_n_trials)
+
+
+def test_autoloop_never_marks_pass_from_search_score(tmp_path: Path) -> None:
+    """Search score is not a verdict — dry-run and live both refuse to invent PASS."""
+    close = _close()
+    report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=tmp_path,
+        proposer=MutationProposer(seed=3),
+        config=AutoloopConfig(batch_size=2, seed=3),
+        dry_run=True,
+    )
+    assert report.gated == ()
+    # Mutated formulas must differ from parents (proposer advanced the search).
+    parents = {a.formula for a in report.proposed}
+    children = {a.formula for a in report.mutated}
+    assert parents.isdisjoint(children) or len(children) == 0
+
+
+def test_run_queue_kwargs_forwarded(tmp_path: Path) -> None:
+    close = _close()
+    seen: dict[str, Any] = {}
+
+    def _spy(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen.update(kwargs)
+        return [ExperimentResult(exp_id=a.content_id(), verdict="PASS", sharpe=1.0) for a in alphas]
+
+    run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=tmp_path,
+        proposer=MutationProposer(seed=0),
+        config=AutoloopConfig(batch_size=1, seed=0),
+        dry_run=False,
+        run_queue_fn=_spy,
+        use_ledger_trials=False,
+    )
+    assert seen.get("use_ledger_trials") is False
+
+
+def test_scheduler_flow_dry_run_is_cron_safe(tmp_path: Path) -> None:
+    """Prefect/cron entry delegates to run_autoloop; dry-run writes nothing."""
+    from quant.scheduler.flows.jungle_autoloop import jungle_autoloop_flow
+
+    report = jungle_autoloop_flow(
+        market="us.stock",
+        batch_size=2,
+        seed=0,
+        dry_run=True,
+        ledger_root=tmp_path,
+        providers=[_OHLCVFake(_close())],
+    )
+    assert report.dry_run is True
+    assert report.n_trials == 4
+    assert list(tmp_path.iterdir()) == []

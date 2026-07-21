@@ -95,6 +95,8 @@
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
 | `experiment.decay_monitor` | **衰减侧车**(2026-07-18):把 live-vs-paper / tracking 证据收成 `DecayMonitor` + `TrackingSink`;daily patrol + 研究台 DecayReport | `DefaultDecayMonitor` / `evaluate` |
 | `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
+| `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实 | `run_alpha` / `run_queue` |
+| `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
 | `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral` | `run_track` / `BookSpec` / `cn_pead_neutral_book` |
 
@@ -105,6 +107,7 @@
 | 入口 | 用途 |
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book / openbb` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决;`quant openbb probe` = OpenBB 发现面,见 [OpenBB 接入](../deep/openbb-integration.md)) |
+| `quant jungle-autoloop` | Jungle cron:`proposer → run_queue → mutate`(可 `--dry-run`);见 [Alpha-Jungle](../ideas/alpha-jungle-llm-mcts.md) |
 | `data.openbb` | OpenBB ODP 薄 facade(`OpenBBSource` / macro·fundamental 桥 / `raw/openbb` archive);永不默认 SoT |
 | `quant allweather` | 全天候因子择时书:标准化因子库(US/CN/CNIDX/FX/CRYPTO 一个 store)→ 三层收缩择时 → OOS 证据 + λ 风控仪表盘(stable/unstable/pinned_max)+ 可部署目标书(gross=1;`--json`/`--exclude`) |
 | `quant scout-harvest / triage-queue / triage-run / triage-apply / triage-reconcile` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕;`triage-run` 定时消费 queue → 确定性 rubric(`quant.scout.rubric`,零网络可测)→ apply,bd actor `scout-triage:<reviewer>`(Prefect flow `scout-triage`);`scout-harvest --include-video` 把 catalog 新增视频也送进同一 triage 队列(逐频道先经 `record_fn` 落 raw 再推进 catalog 去重,崩溃窗口内不丢线索);`triage-reconcile` 回灌历史 `.md` fallback accept 到 bd sidecar 映射(损坏 sidecar 视同缺席并原子重写,不再永久卡死) |

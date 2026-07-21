@@ -735,6 +735,73 @@ def video_insights_cmd(
     click.echo(report.summary_line())
 
 
+@cli.command("jungle-autoloop")
+@click.option("--market", default="us.stock", show_default=True)
+@click.option("--batch-size", default=3, show_default=True, type=int)
+@click.option("--seed", default=0, show_default=True, type=int)
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Plan propose+mutate waves without calling run_queue / writing ledger",
+)
+@click.option(
+    "--ledger-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Ledger root (default research/ledger/jungle_autoloop)",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent / cron)")
+def jungle_autoloop_cmd(
+    market: str,
+    batch_size: int,
+    seed: int,
+    dry_run: bool,
+    ledger_root: Path | None,
+    as_json: bool,
+) -> None:
+    """Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+
+    不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。
+    Related: qs-1xb (zoo Prefect) / qs-g6c (RD-Agent) — 不在本命令范围。
+    """
+    import json as _json
+
+    from quant.scheduler.flows.jungle_autoloop import DEFAULT_LEDGER, jungle_autoloop_flow
+
+    report = jungle_autoloop_flow(
+        market=market,
+        batch_size=batch_size,
+        seed=seed,
+        dry_run=dry_run,
+        ledger_root=ledger_root or DEFAULT_LEDGER,
+    )
+    if as_json:
+        click.echo(
+            _json.dumps(
+                {
+                    "dry_run": report.dry_run,
+                    "n_trials": report.n_trials,
+                    "n_proposed": len(report.proposed),
+                    "n_gated": len(report.gated),
+                    "n_mutated": len(report.mutated),
+                    "n_re_gated": len(report.re_gated),
+                    "summary": report.summary_line(),
+                    "formulas_proposed": [a.formula for a in report.proposed],
+                    "formulas_mutated": [a.formula for a in report.mutated],
+                },
+                ensure_ascii=False,
+            )
+        )
+        return
+    click.echo(report.summary_line())
+    for a in report.proposed:
+        click.echo(f"  propose: {a.formula}")
+    for a in report.mutated:
+        click.echo(f"  mutate:  {a.formula}")
+    for r in (*report.gated, *report.re_gated):
+        click.echo(f"  gate:    {r.exp_id} {r.verdict} sharpe={r.sharpe:.3f}")
+
+
 @cli.command("experiment")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · Jungle autoloop cron(propose→queue→mutate)
+
+**新增**
+
+- `quant.experiment.jungle_autoloop.run_autoloop`:无人值守一轮
+  proposer → `run_queue` → ledger → REJECT 变异再提;campaign `n_trials` 诚实;
+  `dry_run` 只规划不落账;搜索分永不冒充判决。
+- `run_alpha` 识别 `source="jungle"` / `extra.dialect=jungle`,走 jungle DSL
+  `evaluate` 再进同一 `panel_signal` 闸门(不另起第二套队列)。
+- Cron / Prefect 入口:`quant.scheduler.flows.jungle_autoloop` + CLI
+  `quant jungle-autoloop --dry-run`。
+
+Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
+详 [Alpha-Jungle](ideas/alpha-jungle-llm-mcts.md) · [HF×AI gap G2.2](architecture/hf-ai-gap-plan.md)。
+
+(#438)
+
 ## 2026-07-21 · ProtectionManager 接入生产调度(qs-1yp.16)
 
 **新增**

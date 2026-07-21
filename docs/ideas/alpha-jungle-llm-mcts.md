@@ -101,6 +101,17 @@ ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(102 测试,`Proposer` 是
 离线 `MutationProposer` / `ClaudeProposer` / `OpenAICompatProposer`)。
 来源:Shi et al., *Navigating the Alpha Jungle*, AAAI2026, [arXiv:2505.11122](https://arxiv.org/abs/2505.11122)。
 
+### ④ 无人值守闭环(G2.2 / qs-1yp.4)
+
+挖矿器与闸门之间原先仍要人工 CLI。`quant.experiment.jungle_autoloop.run_autoloop` 补上 cron
+友好的一轮:`proposer → run_queue → ledger → REJECT 变异再提`。`n_trials` = 本轮
+campaign 规模;`--dry-run` 只规划不落账;搜索分永不冒充判决。入口:
+
+```bash
+uv run quant jungle-autoloop --dry-run --batch-size 3
+uv run python -m quant.scheduler.flows.jungle_autoloop --dry-run
+```
+
 ## 延伸
 
 - [为什么回测会骗你](../concepts/why-backtests-lie.md)（多重检验 / DSR）

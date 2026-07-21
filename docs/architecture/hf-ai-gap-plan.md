@@ -90,7 +90,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | ID | 项 | 严重度 | 已有 / 新 |
 |---|---|---|---|
 | G2.1 | RD-Agent(Q) 结构评估 | P2 | `qs-g6c` |
-| G2.2 | Jungle autoloop cron：propose→queue→gate→mutate | P1 | **新** |
+| G2.2 | Jungle autoloop cron：propose→queue→gate→mutate | P1 | **落地** `run_autoloop` / `quant jungle-autoloop`（`qs-1yp.4`） |
 | G2.3 | 定时 triage agent（rubric→verdict→bd，带稳定 actor） | P1 | **新** |
 | G2.4 | 研究状态机（checkpoint / HITL / 回放），包现有 CLI 非重写 | P1 | **新** |
 | G2.5 | 内部 Alpha League（vault 信号共享 + 低相关组合入口） | P2 | **新** |
