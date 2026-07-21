@@ -100,7 +100,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - `tests/backtest/test_nautilus_fill_model.py`（FillModel mock + optional nautilus
   integration）
 
- (qs-m7l)
+ (qs-m7l) #411
 
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
