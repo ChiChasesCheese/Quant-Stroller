@@ -28,6 +28,21 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (#437 qs-1yp.3)
 
+## 2026-07-21 · 借券/HTB 数据轴(securities lending 缝)
+
+**新增**
+
+- `quant.data.lending`:`pit_lending_panel`(vendor 事件 → PIT 宽 panel,复用
+  `shortdata.panels.pit_align` 同一无前视契约:`asof_date` 起可见后 ffill)+
+  `borrow_cost_bps`(panel 缺失/空 → `None`,策略据此跳过)。
+- `alpha.providers.LendingProvider`(`provides=("lending",)`):`borrow_fee_bps`
+  (+ 可选 `utilization`)panels,进 `resolve_bundle`。**诚实声明:尚无接线的
+  lending vendor**(IHS Markit / DataLend 皆付费),当前仅注入事件可用——见
+  [docs/data/htb-lending-axis.md](data/htb-lending-axis.md)。区别于策略级
+  `borrow_bps_per_year` 常量与 `ShortInterestProvider`(拥挤度)。G5.6 / `qs-1yp.12`。
+
+(qs-1yp.12;#443)
+
 ## 2026-07-20 · Jungle autoloop cron(propose→queue→mutate)
 
 **新增**
