@@ -176,6 +176,19 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#446 qs-1yp.18)
 
+## 2026-07-21 · 研究状态机 checkpoint/HITL(包现有 CLI)
+
+**新增**
+
+- `quant.experiment.research_loop`:durable 漏斗
+  `harvest→triage→propose→gate→promote→patrol`,JSON checkpoint、HITL
+  `approve`、`replay()`;相位只调现有 CLI(`scout-harvest` / `triage-queue` /
+  `experiment`),**不**产生 PASS/REJECT(ADR-0007,票 `qs-1yp.6` / G2.4)。
+- CLI:`quant research-loop {status,tick,approve,replay}`(默认 checkpoint
+  `research/ops/research_loop.json`)。
+
+(#439 qs-1yp.6)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**

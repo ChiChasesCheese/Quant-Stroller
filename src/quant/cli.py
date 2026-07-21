@@ -23,6 +23,8 @@ from quant.data.macro.ingest import load_macro
 if TYPE_CHECKING:
     import pandas as pd
 
+    from quant.experiment.research_loop import PhaseResult, ResearchLoop
+
 # The "1" in the 12-1 momentum: skip the most recent month so the formation
 # return excludes the short-term reversal window.
 _MOM_SKIP = 21
@@ -1555,3 +1557,129 @@ def allweather(
     for fid, w in result.target_weights.sort_values(key=lambda x: -x.abs()).items():
         click.echo(f"    {fid:16s} {w:+.4f}")
     click.echo(f"  gross by market: {s['target_gross_by_market']}")
+
+
+_DEFAULT_RESEARCH_LOOP_CKPT = Path("research/ops/research_loop.json")
+
+
+class ClickPhaseRunner:
+    """In-process ``quant`` CLI invoker — wraps existing click commands, no new judgment.
+
+    Lives in ``quant.cli`` (not ``quant.experiment.research_loop``): the module-graph
+    tiers spine is shell > research > signal > data, so the shell-tier CLI module may
+    import the research tier, never the reverse (import-linter contract, qs-gkh/#413).
+    """
+
+    def run(self, phase: str, argv: tuple[str, ...]) -> PhaseResult:
+        from click.testing import CliRunner
+
+        from quant.experiment.research_loop import PhaseResult
+
+        result = CliRunner().invoke(cli, list(argv), catch_exceptions=True)
+        code = 0 if result.exit_code is None else int(result.exit_code)
+        meta: dict[str, object] = {"phase": phase}
+        if result.exception is not None:
+            meta["exception"] = repr(result.exception)
+        return PhaseResult(exit_code=code, stdout=result.output or "", meta=meta)
+
+
+@cli.group("research-loop")
+def research_loop_group() -> None:
+    """研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+
+    漏斗:harvest → triage → propose → gate → promote → patrol。
+    判决仍只走 ``run_experiment`` / ledger / ``promote``;本命令只编排与持久化。
+    """
+
+
+def _research_loop(checkpoint: Path) -> ResearchLoop:
+    from quant.experiment.research_loop import CheckpointStore, ResearchLoop
+
+    return ResearchLoop(store=CheckpointStore(checkpoint), runner=ClickPhaseRunner())
+
+
+@research_loop_group.command("status")
+@click.option(
+    "--checkpoint",
+    type=click.Path(path_type=Path),
+    default=_DEFAULT_RESEARCH_LOOP_CKPT,
+    show_default=True,
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit checkpoint JSON")
+def research_loop_status(checkpoint: Path, as_json: bool) -> None:
+    """Show durable research-loop phase + status."""
+    import json as _json
+
+    loop = _research_loop(checkpoint)
+    ck = loop.checkpoint()
+    if as_json:
+        click.echo(_json.dumps(ck.to_dict(), indent=2, ensure_ascii=False))
+        return
+    click.echo(
+        f"research-loop[{ck.run_id}]: phase={ck.phase} status={ck.status} events={len(ck.history)}"
+    )
+
+
+@research_loop_group.command("tick")
+@click.option(
+    "--checkpoint",
+    type=click.Path(path_type=Path),
+    default=_DEFAULT_RESEARCH_LOOP_CKPT,
+    show_default=True,
+)
+def research_loop_tick(checkpoint: Path) -> None:
+    """Run current phase once (CLI wrap or park at HITL)."""
+    from quant.experiment.research_loop import HitlRequiredError
+
+    loop = _research_loop(checkpoint)
+    try:
+        ck = loop.tick()
+    except HitlRequiredError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"tick → phase={ck.phase} status={ck.status}")
+
+
+@research_loop_group.command("approve")
+@click.option(
+    "--checkpoint",
+    type=click.Path(path_type=Path),
+    default=_DEFAULT_RESEARCH_LOOP_CKPT,
+    show_default=True,
+)
+@click.option("--note", default="", help="HITL note (why approved / what ran externally)")
+def research_loop_approve(checkpoint: Path, note: str) -> None:
+    """HITL: approve current phase and advance."""
+    from quant.experiment.research_loop import HitlRequiredError
+
+    loop = _research_loop(checkpoint)
+    try:
+        ck = loop.approve(note=note)
+    except HitlRequiredError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"approve → phase={ck.phase} status={ck.status}")
+
+
+@research_loop_group.command("replay")
+@click.option(
+    "--checkpoint",
+    type=click.Path(path_type=Path),
+    default=_DEFAULT_RESEARCH_LOOP_CKPT,
+    show_default=True,
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit history JSON")
+def research_loop_replay(checkpoint: Path, as_json: bool) -> None:
+    """Replay append-only phase history from the checkpoint."""
+    import json as _json
+    from dataclasses import asdict
+
+    loop = _research_loop(checkpoint)
+    events = loop.replay()
+    if as_json:
+        click.echo(_json.dumps([asdict(e) for e in events], indent=2, ensure_ascii=False))
+        return
+    if not events:
+        click.echo("(empty history)")
+        return
+    for e in events:
+        extra = e.note or e.stdout[:60]
+        click.echo(f"{e.ts}  {e.kind:12s}  {e.phase:8s}  exit={e.exit_code}  {extra}")
