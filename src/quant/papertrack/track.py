@@ -27,6 +27,7 @@ from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
 from quant.data.storage.base import BarStore
 from quant.execution.engine import LiveEngine
+from quant.execution.protections import ProtectionContext, ProtectionManager, protected_tick
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
@@ -88,9 +89,19 @@ def _mark_dates(panel: Mapping[str, pd.DataFrame], fields: tuple[str, ...]) -> p
 
 
 def _replay(
-    spec: BookSpec, panel: Mapping[str, pd.DataFrame], dates: pd.DatetimeIndex
+    spec: BookSpec,
+    panel: Mapping[str, pd.DataFrame],
+    dates: pd.DatetimeIndex,
+    *,
+    manager: ProtectionManager | None = None,
 ) -> tuple[pd.Series, pd.DataFrame, list[FillTCA]]:
-    """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows, fills)."""
+    """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows, fills).
+
+    ``manager=None`` (default) skips locks — same opt-in convention as
+    ``daily.rebalance_book`` / ``place_paper_orders``. When set, each tick's
+    ``ProtectionContext`` uses the equity built up so far *this replay* (not a
+    single-point fallback), so ``MaxDrawdownStop`` gets real multi-tick history
+    within one ``run_track`` call (qs-jl1)."""
     broker = PaperBroker(initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps)
     router = BrokerRouter([broker])
     risk = RiskManager(
@@ -134,14 +145,27 @@ def _replay(
                 for c in held | {s.code for s in effective}
                 if c in row.index and pd.notna(row[c]) and row[c] > 0
             }
+            ctx: ProtectionContext | None = None
+            candidates: list[str] | None = None
+            if manager is not None:
+                # Equity built up so far THIS replay (causal: excludes this tick's
+                # own outcome) — real history, not the single-point fallback
+                # daily.rebalance_book/place_paper_orders need across-call.
+                eq = pd.Series(eq_values, index=[ts for ts, _ in eq_index], name="equity")
+                ctx = ProtectionContext(now=now, equity=eq)
+                candidates = sorted({*(str(s) for s in marks), *(str(s) for s in effective)})
             # fee_bps=spec.expected_fee_bps: None resolves the SAME measured cost as
             # the vectorized expected stream (cost_scenario); an explicit override
             # (e.g. 0.0 for a frictionless synthetic spec) pins BOTH streams to the
             # same rate so the live-vs-expected reconcile stays an execution-mechanics
             # gap, never a cost-assumption mismatch (qs-6b3).
-            tick = engine.tick(
-                marks,
-                effective,
+            tick = protected_tick(
+                engine,
+                manager,
+                marks=marks,
+                target_weights=effective,
+                ctx=ctx,
+                candidates=candidates,
                 now=now,
                 scenario=spec.cost_scenario,
                 fee_bps=spec.expected_fee_bps,
@@ -257,19 +281,27 @@ def run_track(
     store: BarStore | None = None,
     panel: Mapping[str, pd.DataFrame] | None = None,
     out_root: Path | None = DEFAULT_OUT_ROOT,
+    manager: ProtectionManager | None = None,
 ) -> TrackResult:
     """Replay ``spec`` over [start, end] and reconcile live vs expected.
 
     Data comes either from ``store`` (a provisioned :class:`BarStore` replica;
     ``start``/``end`` slice it) or from a pre-built ``panel`` of mark-field
     frames (fornax-side books whose panels don't live in a BarStore). Pass
-    ``out_root=None`` to skip persistence."""
+    ``out_root=None`` to skip persistence.
+
+    ``manager=None`` (default) is backward-compatible: no protection locks, same
+    as before qs-jl1. Pass a :class:`~quant.execution.protections.ProtectionManager`
+    (e.g. :func:`~quant.execution.protections.default_live_protections`) for the
+    production entrypoint — ``run_track`` IS that entrypoint for papertrack (there
+    is no separate flow wrapper the way ``daily_flow`` wraps the book path), so
+    the caller (a ``research/paper_track*.py`` script) opts in explicitly."""
     if panel is None:
         if store is None or start is None or end is None:
             raise ValueError("run_track needs either a pre-built panel or (store, start, end)")
         panel = load_field_panels(spec, start, end, store)
     dates = _mark_dates(panel, spec.mark_fields)
-    equity, weights, fills = _replay(spec, panel, dates)
+    equity, weights, fills = _replay(spec, panel, dates, manager=manager)
     expected = _expected_returns(spec, panel, weights, dates)
     live = equity.pct_change(fill_method=None).dropna()
     ppy = periods_per_year_for(spec)

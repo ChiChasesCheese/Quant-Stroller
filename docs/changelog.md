@@ -14,6 +14,28 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 统一 ProtectionManager 接线:book 路径 + papertrack (qs-jl1) (#463)
+
+**修复**
+- `rebalance_book`(daily.py 生产 book 路径)与 `run_track`/`_replay`(papertrack)此前都是裸
+  `LiveEngine.tick`,不过 `ProtectionManager`——而正在退役的 SMA demo 路径(`place_paper_orders`,
+  #444)反而接了保护,net 效果是新生产路径比被淘汰的演示路径更不安全。两条路径现在都改走
+  `protected_tick`(与 demo 同一协议:`manager.update` → `locked_symbols` →
+  `tick(..., locked=)`),`manager=None` 默认关闭(与 demo 相同的 opt-in 惯例,零测试破坏);
+  `_run_book_path` 现在无条件注入 `flow_protection_manager()`(与 demo 完全同源,不是"某处存在
+  保护"而是同一份生产默认)。
+- `run_track` 是 papertrack 自己的生产入口(没有 `daily_flow` 那层 flow 包装),所以
+  `research/paper_track*.py`(5 个脚本,含 `us_diversified`/`overnight_etf`/`zz1000`/
+  `cn_pead_neutral`/`cn_papertrack_extend`)显式传入 `manager=default_live_protections()`。
+- `_replay` 内部用**本次 replay 累积的真实 equity 曲线**喂 `ProtectionContext`(不是
+  `place_paper_orders` 那种单点 equity fallback),所以 `MaxDrawdownStop` 在**一次** `run_track`
+  调用内就有真实多 tick 回撤历史——新增红队测试:合成 -30% 崩盘后,同月加仓被 lock 挡下、
+  下月清仓依然放行。
+- `protected_tick` 新增 `scenario=`/`fee_bps=` 透传给 `LiveEngine.tick`(qs-6b3 的成本闸不能被
+  保护层悄悄丢弃)。
+
+---
+
 ## 2026-07-21 · 实盘路径补齐 A股手数取整 + cost_profile 佣金/印花税 (qs-6b3) (#462)
 
 **修复**

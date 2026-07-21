@@ -433,6 +433,78 @@ class TestRunTrackInputs:
             run_track(spec, out_root=None)
 
 
+def _crash_then_flat_panel(n_days: int = 90) -> pd.DataFrame:
+    """Flat 100 for the first ~3 weeks, then a sharp -30% crash, then flat."""
+    idx = pd.bdate_range("2024-01-02", periods=n_days, tz="UTC")
+    prices = np.full(n_days, 100.0)
+    prices[15:] = 70.0
+    return pd.DataFrame({"AAA": prices}, index=idx)
+
+
+def _step_up_then_exit(
+    panel: Mapping[str, pd.DataFrame], asof: pd.Timestamp, field: str
+) -> dict[str, float]:
+    """Jan: enter 0.5. Feb: try to increase to 0.9 (post-crash -> should get locked).
+    Mar+: flatten (exit must still work even while locked)."""
+    if asof.month == 1:
+        return {"AAA": 0.5}
+    if asof.month == 2:
+        return {"AAA": 0.9}
+    return {"AAA": 0.0}
+
+
+class TestRunTrackProtection:
+    def test_manager_blocks_post_crash_entry_increase_but_allows_exit(self, tmp_path: Path) -> None:
+        """qs-jl1: run_track (papertrack's own production entrypoint — there is no
+        separate flow wrapper the way daily_flow wraps the book path) must accept
+        the SAME ProtectionManager wiring the book path now has. The replay's own
+        incrementally-built equity curve (not a single-point fallback) gives
+        MaxDrawdownStop real multi-tick history within one call."""
+        from datetime import timedelta
+
+        from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+        spec = BookSpec(
+            name="synthetic_crash",
+            market="us.stock",
+            universe=("AAA",),
+            target_weights=_step_up_then_exit,
+            schedule=Schedule.monthly(),
+            initial_cash=1_000_000.0,
+            max_position_pct=0.95,
+            max_gross_exposure=1.0,
+            slippage_bps=0.0,
+            min_trade_notional=0.0,
+            expected_fee_bps=0.0,
+        )
+        mgr = ProtectionManager(
+            [
+                MaxDrawdownStop(
+                    max_drawdown=0.08, lookback=timedelta(days=45), lock=timedelta(days=20)
+                )
+            ]
+        )
+        panel = {"close": _crash_then_flat_panel()}
+        res = run_track(spec, panel=panel, out_root=tmp_path, manager=mgr)
+
+        # ``weights`` records the *desired* (pre-lock) target, not the locked
+        # outcome — the real proof is in the fills: Feb's attempted increase to
+        # 0.9 must be BLOCKED (locked -> skipped, never reaches the broker), so
+        # NO fill lands in February; March's exit-to-zero must still fill despite
+        # the still-active lock (protections always allow reductions/exits).
+        fills_by_month = {pd.Timestamp(f.ts).month for f in res.fills if f.ts is not None}
+        assert 1 in fills_by_month  # January entry filled
+        assert 2 not in fills_by_month  # February increase BLOCKED
+        assert 3 in fills_by_month  # March exit still filled
+
+    def test_manager_none_is_backward_compatible_default(self, tmp_path: Path) -> None:
+        """No manager= -> identical to pre-qs-jl1 behavior (no locks at all)."""
+        spec = _frictionless_spec(tmp_path)
+        panel = {"close": _close_panel()}
+        res = run_track(spec, panel=panel, out_root=tmp_path)
+        assert len(res.live_returns) > 50
+
+
 def test_cn_pead_book_callback_surfaces_the_long_leg() -> None:
     """The one assertion tests/alpha/test_cn_pead_book.py does not carry: the book
     callback's latest rebalance row holds the long top-surprise leg (the alpha-side

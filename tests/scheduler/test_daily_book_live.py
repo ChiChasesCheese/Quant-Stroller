@@ -173,6 +173,111 @@ def test_sma_demo_path_is_explicit_non_prod(monkeypatch: pytest.MonkeyPatch) -> 
     assert "book-rebalance" not in {r.name for r in out}
 
 
+def test_rebalance_book_with_manager_blocks_entry_on_drawdown() -> None:
+    """qs-jl1: rebalance_book must accept the SAME ProtectionManager protocol
+    place_paper_orders (the retiring SMA demo) already had — the production book
+    path must not be LESS safe than the demo it replaces."""
+    from datetime import timedelta
+
+    from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+    spec = _spec(max_gross_exposure=1.0)
+    aaa = Symbol.parse("us.stock.AAA")
+    marks = {aaa: 100.0}
+    mgr = ProtectionManager(
+        [MaxDrawdownStop(max_drawdown=0.05, lookback=timedelta(days=30), lock=timedelta(days=3))]
+    )
+
+    # Open while equity is flat (no breach).
+    eq_ok = pd.Series(
+        [spec.initial_cash, spec.initial_cash],
+        index=pd.to_datetime(["2020-01-01", "2020-01-02"], utc=True),
+    )
+    res1, broker = rebalance_book(
+        spec,
+        marks=marks,
+        target_weights={aaa: 0.10},
+        now=datetime(2020, 1, 2, tzinfo=UTC),
+        manager=mgr,
+        equity_curve=eq_ok,
+    )
+    assert len(res1.submitted) == 1
+    assert broker.positions()
+
+    # Breach drawdown -> entry increase blocked; exit still submits.
+    eq_dd = pd.Series(
+        [spec.initial_cash, spec.initial_cash * 1.1, spec.initial_cash * 0.9],
+        index=pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-03"], utc=True),
+    )
+    res2, _ = rebalance_book(
+        spec,
+        marks=marks,
+        target_weights={aaa: 0.50},  # would increase
+        now=datetime(2020, 1, 3, tzinfo=UTC),
+        broker=broker,
+        manager=mgr,
+        equity_curve=eq_dd,
+    )
+    assert res2.submitted == []
+    assert str(aaa) in res2.locked
+
+    res3, _ = rebalance_book(
+        spec,
+        marks=marks,
+        target_weights={aaa: 0.0},  # full exit still allowed
+        now=datetime(2020, 1, 3, tzinfo=UTC),
+        broker=broker,
+        manager=mgr,
+        equity_curve=eq_dd,
+    )
+    assert len(res3.submitted) == 1
+    assert res3.submitted[0].side.value == "sell"
+    assert broker.positions() == []
+
+
+def test_daily_flow_book_path_injects_flow_protection_manager(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """qs-jl1 AC: the production book path (daily_flow(book=...)) must inject
+    the same flow_protection_manager() default the (now non-prod) SMA demo path
+    already gets — parity in the safe direction, not just "protection exists
+    somewhere in the call chain"."""
+    import quant.scheduler.flows.daily as daily_mod
+
+    spec = _spec()
+    aaa = Symbol.parse("us.stock.AAA")
+    bbb = Symbol.parse("us.stock.BBB")
+    marks = {"us.stock.AAA": 100.0, "us.stock.BBB": 50.0}
+    weights = {"AAA": 0.50, "BBB": 0.40}
+
+    calls: list[object] = []
+    real_manager = daily_mod.flow_protection_manager()
+
+    def _spy() -> object:
+        calls.append(real_manager)
+        return real_manager
+
+    monkeypatch.setattr(daily_mod, "flow_protection_manager", _spy)
+
+    out = daily_flow(
+        book=spec,
+        marks=marks,
+        target_weights=weights,
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+    )
+    assert len(calls) == 1  # the book path built (and used) the production manager
+    book_routines = [r for r in out if r.name == "book-rebalance"]
+    assert len(book_routines) == 1
+    assert book_routines[0].ok is True
+    # unaffected by the (fresh, single-point) manager: identical to the pre-qs-jl1
+    # positions, since MaxDrawdownStop has no history on a first tick.
+    pos = book_routines[0].data["positions"]
+    assert pos[str(aaa)] == pytest.approx(500.0)
+    assert pos[str(bbb)] == pytest.approx(800.0)
+
+
 def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
     """The SMA demo must be actually retired from the production entrypoint: passing
     ``symbols=`` alone (no ``book=``, no explicit ``sma_demo=True``) must raise, not

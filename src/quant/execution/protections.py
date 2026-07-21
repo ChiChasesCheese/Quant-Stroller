@@ -182,12 +182,17 @@ def protected_tick(
     ctx: ProtectionContext | None = None,
     candidates: list[str] | None = None,
     now: datetime | None = None,
+    scenario: str = "central",
+    fee_bps: float | None = None,
 ) -> TickResult:
     """Production tick protocol: ``manager.update`` → locked → ``engine.tick(..., locked=)``.
 
     The outer schedule / heartbeat owns this sequence (freqtrade Worker style).
     Pass ``manager=None`` for a plain reconcile (no locks). When ``manager`` is
     set, ``ctx`` is required. Does **not** touch Trade DB — that stays qs-1yp.3.
+
+    ``scenario``/``fee_bps`` pass straight through to ``LiveEngine.tick`` (qs-6b3
+    lot/cost enforcement) — the protection wrapper must never silently drop it.
     """
     locked: set[str] | None = None
     tick_now = now
@@ -198,4 +203,6 @@ def protected_tick(
         cands = candidates if candidates is not None else [str(s) for s in target_weights]
         locked = manager.locked_symbols(cands, ctx.now)
         tick_now = now if now is not None else ctx.now
-    return engine.tick(marks, target_weights, locked=locked, now=tick_now)
+    return engine.tick(
+        marks, target_weights, locked=locked, now=tick_now, scenario=scenario, fee_bps=fee_bps
+    )

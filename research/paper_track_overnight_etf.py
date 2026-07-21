@@ -31,6 +31,7 @@ import pandas as pd
 
 from quant.core.symbols import Symbol
 from quant.data.sources.eodhd_eod_src import EODHDEODSource
+from quant.execution.protections import default_live_protections
 from quant.papertrack import run_track
 from quant.papertrack.books import OVERNIGHT_ETF_SYMS, overnight_etf_book
 
@@ -96,7 +97,9 @@ def _pivot(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
 def main() -> None:
     spec = overnight_etf_book()  # promoted: window=40 overnight momentum, gross 0.95
-    res = run_track(spec, panel=overnight_marks_panel())
+    # qs-jl1: production entrypoint (no separate flow wrapper) — same protection
+    # default daily_flow's book path now injects.
+    res = run_track(spec, panel=overnight_marks_panel(), manager=default_live_protections())
 
     m, rc = res.metrics, res.reconcile
     print(f"\n=== paper-track: {spec.name} (close→open holds, {res.periods_per_year} marks/yr) ===")

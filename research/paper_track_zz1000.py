@@ -26,6 +26,7 @@ import pandas as pd
 from quant.core.cost_model import cost_bps
 from quant.core.market_structure import MarketStructure
 from quant.data.cn_ashare import cn_panel
+from quant.execution.protections import default_live_protections
 from quant.experiment.reconcile import reconcile
 from quant.papertrack import BookSpec, Schedule, run_track
 
@@ -87,7 +88,9 @@ def main() -> None:
     w, close = w.loc[start:], close.loc[start:]
     print(f"zz1000 panel {close.shape[1]} names x {close.shape[0]} days  central {CENTRAL:.0f}bps")
 
-    res = run_track(zz1000_book(w), panel={"close": close})
+    # qs-jl1: production entrypoint (no separate flow wrapper) — same protection
+    # default daily_flow's book path now injects.
+    res = run_track(zz1000_book(w), panel={"close": close}, manager=default_live_protections())
     live_ret = res.live_returns.droplevel("mark")
 
     # promotion-honesty extras: excess vs equal-weight microcap, central vs the 10bps promo

@@ -30,6 +30,7 @@ from quant.data.cn_ashare import (
     cn_spliced_close_panel,
     cn_spliced_guidance,
 )
+from quant.execution.protections import default_live_protections
 from quant.papertrack.cn_pead import cn_pead_neutral_book, pead_neutral_weights
 from quant.papertrack.track import run_track
 
@@ -75,7 +76,14 @@ def main(argv: list[str] | None = None) -> None:
     close_h.to_parquet(EXT_DIR / "cn_pead_neutral_close.parquet")  # forward-accumulated, gitignored
 
     book = cn_pead_neutral_book(weights, universe=tuple(close_h.columns))
-    res = run_track(book, panel={"close": close_h}, out_root=Path(args.out_root))
+    # qs-jl1: production entrypoint (no separate flow wrapper) — same protection
+    # default daily_flow's book path now injects.
+    res = run_track(
+        book,
+        panel={"close": close_h},
+        out_root=Path(args.out_root),
+        manager=default_live_protections(),
+    )
     m = res.metrics
     last_ts = res.equity.index[-1][0]
     print(

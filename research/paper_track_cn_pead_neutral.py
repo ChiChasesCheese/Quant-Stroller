@@ -38,6 +38,7 @@ from quant.backtest.metrics import compute_metrics
 from quant.core.market_structure import MarketStructure
 from quant.data.cn_ashare import cn_fin_forecast
 from quant.data.crossasset import cn_futures_continuous
+from quant.execution.protections import default_live_protections
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.harness import run_experiment
 from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book, market_index_close
@@ -252,7 +253,11 @@ def paper_track() -> dict:
         cost_scenario="central",  # cn 实测中位成本(印花税/点差/佣金全额)
     )
     print(f"\npaper-track panel {close.shape[1]} names x {close.shape[0]} days", flush=True)
-    res = run_track(spec, panel={"close": close}, out_root=OUT.parent)
+    # qs-jl1: production entrypoint (no separate flow wrapper) — same protection
+    # default daily_flow's book path now injects.
+    res = run_track(
+        spec, panel={"close": close}, out_root=OUT.parent, manager=default_live_protections()
+    )
     live = res.live_returns.droplevel("mark")  # 多头股腿实现日收益(执行环后)
     live = live.groupby(live.index).last()
 
