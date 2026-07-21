@@ -56,6 +56,15 @@ from quant.notify import (
     NotificationSink,
     WebhookSink,
 )
+from quant.risk.calibration_patrol import (
+    DEFAULT_CALIBRATION_ALERT_PATH,
+    BookCalibrationInput,
+    CalibrationMonitor,
+    CalibrationSink,
+    DefaultCalibrationMonitor,
+    NullCalibrationSink,
+    file_calibration_sink,
+)
 from quant.strategy.sma_crossover import SmaCrossover
 
 DEFAULT_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
@@ -252,6 +261,62 @@ def evaluate_promoted_decay(
     )
     return RoutineResult(
         name="promoted-decay",
+        ok=not fails,
+        n_output=n,
+        detail=detail,
+        data={"verdicts": verdicts, "fails": fails},
+    )
+
+
+def evaluate_risk_calibration(
+    inputs: list[BookCalibrationInput],
+    *,
+    monitor: CalibrationMonitor | None = None,
+    sink: CalibrationSink | None = None,
+) -> RoutineResult:
+    """Run :class:`CalibrationMonitor` over books; emit each report to the calib sink.
+
+    Each :class:`~quant.risk.calibration_patrol.CalibrationReport` lands in
+    ``calibration_alerts.jsonl`` (via ``sink``); the returned :class:`RoutineResult`
+    joins the unified ``routine_alerts`` stream (``ok=False`` when any book's
+    verdict is ``fail`` — predicted↔realized drift is visible within one daily cycle).
+    """
+    if not inputs:
+        return RoutineResult(
+            name="risk-calibration",
+            ok=False,
+            n_output=0,
+            detail="zero books to calibrate",
+        )
+    mon = monitor or DefaultCalibrationMonitor()
+    csink = sink or NullCalibrationSink()
+    verdicts = {"ok": 0, "warn": 0, "fail": 0}
+    fails: list[str] = []
+    for inp in inputs:
+        rep = mon.evaluate(
+            book_id=inp.book_id,
+            returns=inp.returns,
+            exposures=inp.exposures,
+            weights=inp.weights,
+            window=inp.window,
+            min_train=inp.min_train,
+            method=inp.method,
+            band=inp.band,
+            fail_frac=inp.fail_frac,
+            family=inp.family,
+        )
+        csink.emit(rep)
+        verdicts[rep.verdict] += 1
+        if rep.verdict == "fail":
+            fails.append(f"{inp.book_id}: {rep.who_loses}")
+    n = len(inputs)
+    detail = (
+        "; ".join(fails)
+        if fails
+        else f"{n} books ok/warn (ok={verdicts['ok']} warn={verdicts['warn']})"
+    )
+    return RoutineResult(
+        name="risk-calibration",
         ok=not fails,
         n_output=n,
         detail=detail,
@@ -495,6 +560,15 @@ def run_promoted_decay(
     return evaluate_promoted_decay(inputs, sink=sink)
 
 
+@task
+def run_risk_calibration(
+    inputs: list[BookCalibrationInput],
+    *,
+    alert_path: str | Path = DEFAULT_CALIBRATION_ALERT_PATH,
+) -> RoutineResult:
+    return evaluate_risk_calibration(inputs, sink=file_calibration_sink(alert_path))
+
+
 @flow(name="daily-signal")
 def daily_flow(
     symbols: list[str],
@@ -505,6 +579,8 @@ def daily_flow(
     run_patrol: bool = True,
     decay_inputs: list[BookDecayInput] | None = None,
     decay_alert_path: str | Path = DEFAULT_DECAY_ALERT_PATH,
+    calibration_inputs: list[BookCalibrationInput] | None = None,
+    calibration_alert_path: str | Path = DEFAULT_CALIBRATION_ALERT_PATH,
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
@@ -513,6 +589,10 @@ def daily_flow(
     every verdict lands in ``decay_alert_path`` (desk 24h health bar); ``warn``/``fail``
     also fan out through notify (console + optional webhook). Does **not** write
     reconcile→ledger (that is ``qs-av1``).
+
+    When ``calibration_inputs`` is supplied (book panels for F1 predicted↔realized),
+    the ``risk-calibration`` patrol emits :class:`~quant.risk.calibration_patrol.CalibrationReport`
+    lines to ``calibration_alert_path`` and a summary joins the routine stream.
     """
     parsed = fetch(symbols)
     signals = generate_signals(parsed)
@@ -541,6 +621,10 @@ def daily_flow(
                 webhook_url=webhook_url,
             )
         )
+        if calibration_inputs:
+            results.append(
+                run_risk_calibration(calibration_inputs, alert_path=calibration_alert_path)
+            )
     publish_routine_alerts(results, alert_path=alert_path, webhook_url=webhook_url)
     return results
 

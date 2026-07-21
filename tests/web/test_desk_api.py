@@ -30,6 +30,7 @@ def test_desk_router_hides_path_and_jsonl_details() -> None:
 
     src = inspect.getsource(desk)
     assert "DEFAULT_DECAY_ALERT_PATH" not in src
+    assert "DEFAULT_CALIBRATION_ALERT_PATH" not in src
     assert "json.loads" not in src
     assert "_read_jsonl" not in src
     assert "load_ledger" not in src
@@ -39,6 +40,7 @@ def test_desk_router_hides_path_and_jsonl_details() -> None:
 def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
     proj = FileDeskProjection(
         decay_alert_path=tmp_path / "missing_decay.jsonl",
+        calibration_alert_path=tmp_path / "missing_calib.jsonl",
         routine_alert_path=tmp_path / "missing_routine.jsonl",
     )
     desk, orig = _swap_projection(proj)
@@ -55,6 +57,7 @@ def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:
 
 def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
     decay = tmp_path / "decay_alerts.jsonl"
+    calib = tmp_path / "calibration_alerts.jsonl"
     routine = tmp_path / "routine_alerts.jsonl"
     decay.write_text(
         json.dumps(
@@ -69,6 +72,7 @@ def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
         + "\n",
         encoding="utf-8",
     )
+    calib.write_text("", encoding="utf-8")
     routine.write_text(
         json.dumps(
             {
@@ -93,7 +97,9 @@ def test_desk_health_aggregates_recent_alerts(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     desk, orig = _swap_projection(
-        FileDeskProjection(decay_alert_path=decay, routine_alert_path=routine)
+        FileDeskProjection(
+            decay_alert_path=decay, calibration_alert_path=calib, routine_alert_path=routine
+        )
     )
     try:
         resp = _client().get("/api/reports/desk/health", params={"hours": 24})
@@ -159,6 +165,104 @@ def test_desk_decay_missing_book_degrades(tmp_path: Path) -> None:
     body = resp.json()
     assert body["verdict"] == "warn"
     assert body["source"] == "empty"
+
+
+def test_desk_calibration_returns_latest_for_book(tmp_path: Path) -> None:
+    path = tmp_path / "calibration_alerts.jsonl"
+    lines = [
+        {
+            "kind": "calibration",
+            "level": "info",
+            "data": {
+                "book_id": "bk",
+                "verdict": "ok",
+                "who_loses": "calibration within band",
+                "next_action": "OK — continue track",
+                "blocked_by": [],
+                "median_ratio": 1.02,
+                "frac_outside_band": 0.0,
+                "n_periods": 4,
+                "family": "xs_mom",
+            },
+        },
+        {
+            "kind": "calibration",
+            "level": "error",
+            "data": {
+                "book_id": "bk",
+                "verdict": "fail",
+                "who_loses": "risk model understates vol (median ratio=1.90)",
+                "next_action": "inspect FactorModel / propose_transient_factor (F5)",
+                "blocked_by": ["median_ratio"],
+                "median_ratio": 1.9,
+                "frac_outside_band": 1.0,
+                "n_periods": 3,
+                "family": "xs_mom",
+            },
+        },
+    ]
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    desk, orig = _swap_projection(FileDeskProjection(calibration_alert_path=path))
+    try:
+        resp = _client().get("/api/reports/desk/calibration", params={"book_id": "bk"})
+    finally:
+        desk._projection = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["verdict"] == "fail"
+    assert "understates" in body["who_loses"]
+    assert body["blocked_by"] == ["median_ratio"]
+    assert body["median_ratio"] == 1.9
+    assert body["family"] == "xs_mom"
+    assert body["source"] == "calibration_alerts"
+
+
+def test_desk_calibration_missing_book_degrades(tmp_path: Path) -> None:
+    desk, orig = _swap_projection(
+        FileDeskProjection(calibration_alert_path=tmp_path / "none.jsonl")
+    )
+    try:
+        resp = _client().get("/api/reports/desk/calibration", params={"book_id": "ghost"})
+    finally:
+        desk._projection = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["verdict"] == "warn"
+    assert body["source"] == "empty"
+
+
+def test_desk_health_includes_calibration_alerts(tmp_path: Path) -> None:
+    decay = tmp_path / "decay_alerts.jsonl"
+    calib = tmp_path / "calibration_alerts.jsonl"
+    routine = tmp_path / "routine_alerts.jsonl"
+    decay.write_text("", encoding="utf-8")
+    routine.write_text("", encoding="utf-8")
+    calib.write_text(
+        json.dumps(
+            {
+                "kind": "calibration",
+                "title": "FAIL — b1",
+                "level": "error",
+                "ts": "2099-01-01T00:00:00+00:00",
+                "data": {"book_id": "b1", "verdict": "fail"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    desk, orig = _swap_projection(
+        FileDeskProjection(decay_alert_path=decay, calibration_alert_path=calib, routine_alert_path=routine)
+    )
+    try:
+        resp = _client().get("/api/reports/desk/health", params={"hours": 24})
+    finally:
+        desk._projection = orig
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 1
+    assert body["by_kind"]["calibration"] == 1
+    assert body["by_level"]["error"] == 1
+    assert "calibration" in body["calibration_path"]
 
 
 def test_desk_report_card_empty_ledger(tmp_path: Path) -> None:
