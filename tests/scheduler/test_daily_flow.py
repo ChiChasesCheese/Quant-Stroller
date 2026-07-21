@@ -313,3 +313,58 @@ def test_exit_signal_closes_an_existing_long() -> None:
     # round-trip returns cash minus transaction cost — crucially BELOW the start, never
     # above it (a naked short, the old bug, credited cash to > 100k).
     assert 99_000.0 < acct.cash < 100_000.0
+
+
+def test_place_paper_orders_with_manager_blocks_entry_on_drawdown() -> None:
+    """Production schedule tick: MaxDrawdownStop lock still allows later sells."""
+    from datetime import UTC, datetime, timedelta
+
+    from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    mgr = ProtectionManager(
+        [MaxDrawdownStop(max_drawdown=0.05, lookback=timedelta(days=30), lock=timedelta(days=3))]
+    )
+    # Open while equity is flat (no breach).
+    eq_ok = pd.Series(
+        [100_000.0, 100_000.0],
+        index=pd.to_datetime(["2020-01-01", "2020-01-02"], utc=True),
+    )
+    with _patch_store(_bars(last_close=100.0)):
+        place_paper_orders.fn(
+            {"us.stock.AAPL": 1},
+            broker,
+            notional=10_000.0,
+            manager=mgr,
+            equity_curve=eq_ok,
+            now=datetime(2020, 1, 2, tzinfo=UTC),
+        )
+    assert len(broker.positions()) == 1
+
+    # Breach drawdown → entry increase blocked; exit still submits.
+    eq_dd = pd.Series(
+        [100_000.0, 110_000.0, 99_000.0],
+        index=pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-03"], utc=True),
+    )
+    cash_before = broker.account().cash
+    with _patch_store(_bars(last_close=100.0)):
+        place_paper_orders.fn(
+            {"us.stock.AAPL": 1},
+            broker,
+            notional=20_000.0,  # would increase stake
+            manager=mgr,
+            equity_curve=eq_dd,
+            now=datetime(2020, 1, 3, tzinfo=UTC),
+        )
+    assert broker.account().cash == cash_before  # no additional buy
+
+    with _patch_store(_bars(last_close=100.0)):
+        place_paper_orders.fn(
+            {"us.stock.AAPL": -1},
+            broker,
+            notional=10_000.0,
+            manager=mgr,
+            equity_curve=eq_dd,
+            now=datetime(2020, 1, 3, tzinfo=UTC),
+        )
+    assert broker.positions() == []

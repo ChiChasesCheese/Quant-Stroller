@@ -19,9 +19,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import pandas as pd
+
+if TYPE_CHECKING:
+    from quant.core.symbols import Symbol
+    from quant.execution.engine import LiveEngine, TickResult
 
 
 @dataclass(frozen=True)
@@ -151,3 +155,47 @@ class ProtectionManager:
 
     def locked_symbols(self, candidates: list[str], now: datetime) -> set[str]:
         return {s for s in candidates if self.is_locked(s, now)}
+
+
+def default_live_protections(
+    *,
+    max_drawdown: float = 0.15,
+    lookback: timedelta = timedelta(days=60),
+    lock: timedelta = timedelta(days=5),
+) -> ProtectionManager:
+    """Production-default protections for the live schedule (not research gates).
+
+    Starts with ``MaxDrawdownStop`` — the propshop kill-switch that stops new
+    entries after a book drawdown breach while still allowing exits.
+    """
+    return ProtectionManager(
+        [MaxDrawdownStop(max_drawdown=max_drawdown, lookback=lookback, lock=lock)]
+    )
+
+
+def protected_tick(
+    engine: LiveEngine,
+    manager: ProtectionManager | None,
+    *,
+    marks: dict[Symbol, float],
+    target_weights: dict[Symbol, float],
+    ctx: ProtectionContext | None = None,
+    candidates: list[str] | None = None,
+    now: datetime | None = None,
+) -> TickResult:
+    """Production tick protocol: ``manager.update`` → locked → ``engine.tick(..., locked=)``.
+
+    The outer schedule / heartbeat owns this sequence (freqtrade Worker style).
+    Pass ``manager=None`` for a plain reconcile (no locks). When ``manager`` is
+    set, ``ctx`` is required. Does **not** touch Trade DB — that stays qs-1yp.3.
+    """
+    locked: set[str] | None = None
+    tick_now = now
+    if manager is not None:
+        if ctx is None:
+            raise ValueError("protected_tick requires ctx when manager is set")
+        manager.update(ctx)
+        cands = candidates if candidates is not None else [str(s) for s in target_weights]
+        locked = manager.locked_symbols(cands, ctx.now)
+        tick_now = now if now is not None else ctx.now
+    return engine.tick(marks, target_weights, locked=locked, now=tick_now)
