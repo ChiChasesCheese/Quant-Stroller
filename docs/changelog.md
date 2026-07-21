@@ -222,8 +222,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - **docs(audit):** 给量化研究 / 思路库 / 日记·里程碑 / 参考 / Agent 轨收尾——导航编号、假声明降级(FX value 非 lead、OSAP 未接入)、相关页面+深入阅读、研究实况/报告生成器中文导读页脚、emoji 清洗、`work-in-flight` 刷新。
 
 (#376)
-## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance` (#TBD)
-## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance` (#378)
+## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance`(qs-rgq,PR #419,supersedes #378)
 
 **新增**
 
