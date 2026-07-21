@@ -23,7 +23,7 @@ from quant.data.macro.ingest import load_macro
 if TYPE_CHECKING:
     import pandas as pd
 
-    from quant.experiment.research_loop import ResearchLoop
+    from quant.experiment.research_loop import PhaseResult, ResearchLoop
 
 # The "1" in the 12-1 momentum: skip the most recent month so the formation
 # return excludes the short-term reversal window.
@@ -1562,6 +1562,27 @@ def allweather(
 _DEFAULT_RESEARCH_LOOP_CKPT = Path("research/ops/research_loop.json")
 
 
+class ClickPhaseRunner:
+    """In-process ``quant`` CLI invoker — wraps existing click commands, no new judgment.
+
+    Lives in ``quant.cli`` (not ``quant.experiment.research_loop``): the module-graph
+    tiers spine is shell > research > signal > data, so the shell-tier CLI module may
+    import the research tier, never the reverse (import-linter contract, qs-gkh/#413).
+    """
+
+    def run(self, phase: str, argv: tuple[str, ...]) -> PhaseResult:
+        from click.testing import CliRunner
+
+        from quant.experiment.research_loop import PhaseResult
+
+        result = CliRunner().invoke(cli, list(argv), catch_exceptions=True)
+        code = 0 if result.exit_code is None else int(result.exit_code)
+        meta: dict[str, object] = {"phase": phase}
+        if result.exception is not None:
+            meta["exception"] = repr(result.exception)
+        return PhaseResult(exit_code=code, stdout=result.output or "", meta=meta)
+
+
 @cli.group("research-loop")
 def research_loop_group() -> None:
     """研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
@@ -1572,7 +1593,7 @@ def research_loop_group() -> None:
 
 
 def _research_loop(checkpoint: Path) -> ResearchLoop:
-    from quant.experiment.research_loop import CheckpointStore, ClickPhaseRunner, ResearchLoop
+    from quant.experiment.research_loop import CheckpointStore, ResearchLoop
 
     return ResearchLoop(store=CheckpointStore(checkpoint), runner=ClickPhaseRunner())
 

@@ -156,22 +156,6 @@ def _next_phase(phase: PhaseName) -> PhaseName | None:
     return PHASES[idx + 1]
 
 
-class ClickPhaseRunner:
-    """In-process ``quant`` CLI invoker — wraps existing click commands, no new judgment."""
-
-    def run(self, phase: str, argv: tuple[str, ...]) -> PhaseResult:
-        from click.testing import CliRunner
-
-        from quant.cli import cli
-
-        result = CliRunner().invoke(cli, list(argv), catch_exceptions=True)
-        code = 0 if result.exit_code is None else int(result.exit_code)
-        meta: dict[str, object] = {"phase": phase}
-        if result.exception is not None:
-            meta["exception"] = repr(result.exception)
-        return PhaseResult(exit_code=code, stdout=result.output or "", meta=meta)
-
-
 class ResearchLoop:
     """Thin harvest→…→patrol orchestrator with durable checkpoint + HITL gates."""
 
