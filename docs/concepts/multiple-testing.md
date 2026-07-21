@@ -56,7 +56,7 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 | 文献机制 | 我们的实现 |
 |---|---|
-| Deflated Sharpe(按 N 的期望最大值折扣,**序统计**视角)| `experiment/gates.py::deflated_sharpe_gate` + `experiment/stats.py::expected_max_sharpe`(就是上面的公式)|
+| Deflated Sharpe(按 N 的期望最大值折扣,**序统计**视角)| `experiment/gates.py::deflated_sharpe_gate` + `experiment/stats.py::expected_max_sharpe`(就是上面的公式;返回的 `GateResult` 类型住在 `quant.core.audit`,qs-5aq)|
 | **Harvey-Liu Sharpe 折价(按 N 校正 p 值,**逐检验**视角)** | `experiment/stats.py::haircut_sharpe` —— 把观测 Sharpe 的 t 值转单边 p、Bonferroni 放大 N 倍、再反解"幸存"的 Sharpe。Harvey-Liu 的题眼:折价是**非线性**的 —— 强信号几乎不掉、边缘信号几乎被砍光(`haircut_ratio`∈[0,1]),民间"砍一半"的规则是错的。和 Deflated Sharpe 是同一件事的两个角度(期望最大值 vs 逐检验 p 校正)。|
 | Purged + embargo CV | `experiment/splits.py::purged_embargo_split`(防时序泄漏的单条 walk-forward OOS 折)|
 | **Combinatorial Purged CV(CPCV,AFML ch.12)** | `experiment/splits.py::combinatorial_purged_split` —— N 组里每选 k 组当测试集(`C(N,k)` 种),各自 purge+embargo;`reconstruct_cpcv_paths` 把每个切分的 OOS 片段拼回 `C(N-1,k-1)` 条**全样本回测路径**,于是 OOS 指标(如 Sharpe)成了一个**分布**(PBO/DSR 想要的就是这个分布,而不是一个脆弱的点估计)。`n_backtest_paths(N,k)` 给路径数。|
