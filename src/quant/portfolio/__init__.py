@@ -91,6 +91,7 @@ from quant.portfolio.factor_risk import (
 )
 from quant.portfolio.kelly import kelly_fraction, kelly_growth_rate, kelly_weights
 from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
+from quant.portfolio.sizing import LotAllocation, lot_allocate
 
 __all__ = [
     "AllocationResult",
@@ -135,6 +136,7 @@ __all__ = [
     "kelly_growth_rate",
     "kelly_weights",
     "ledoit_wolf_cov",
+    "lot_allocate",
     "marginal_contribution",
     "marginal_contribution_report",
     "marginal_contribution_summary",

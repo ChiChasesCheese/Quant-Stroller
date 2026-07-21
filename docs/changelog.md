@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 修复 quant.portfolio 公开 API 断裂 + 全仓 __all__ 契约测试 (#455)
+
+**修复**
+- `quant.portfolio.__all__` 宣称 `LotAllocation` 却从未 import(#442 的 lot-aware sizing 只加了
+  `__all__` 条目),包级访问抛 `AttributeError`;`lot_allocate` 更是完全未导出。补上
+  `from quant.portfolio.sizing import LotAllocation, lot_allocate` 并把 `lot_allocate` 加进 `__all__`。
+
+**新增**
+- `tests/architecture/test_public_api_contract.py`:遍历 `quant` 及其所有子包,断言 `__all__` 里
+  每个名字都能解析、且无重复条目。这是**并行合并大量 PR 时才会出现的缺陷类**——调用方和测试都从
+  子模块导入(`quant.portfolio.sizing`),从不走包门面,所以 pytest/mypy/ruff 全都抓不到。
+  红队验证过:撤掉修复,测试精确报出 `['LotAllocation', 'lot_allocate']`。
+
 ## 2026-07-21 · v0.4 里程碑:闸门补全 · 构建缺陷自曝 · 评审浪潮 (#454)
 
 **新增**
