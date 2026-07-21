@@ -138,7 +138,7 @@ advisory),本页只记**能力与基础设施**的演进。
   **协调 qs-gkh:** 合入后必须删除 `.importlinter` 里三处
   `quant.data.fundamentals.quality -> quant.experiment.gates` ignore(只减不增)。
 
-(PR pending — qs-5aq)
+(qs-5aq) #410
 
 ## 2026-07-20 · OSAP zoo loader 确认暂不做(qs-aec)
 
