@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from quant.data.storage.csv_store import CsvBarStore
+from quant.execution.protections import default_live_protections
 from quant.papertrack import run_track
 from quant.papertrack.books import us_diversified_book
 
@@ -33,7 +34,10 @@ END = datetime(2026, 6, 25, tzinfo=UTC)
 
 def main() -> None:
     spec = us_diversified_book()
-    res = run_track(spec, START, END, store=CsvBarStore())
+    # qs-jl1: this script IS the production entrypoint for this book (no separate
+    # flow wrapper) — inject the same drawdown protection daily_flow's book path
+    # now gets by default.
+    res = run_track(spec, START, END, store=CsvBarStore(), manager=default_live_protections())
 
     m, rc = res.metrics, res.reconcile
     print(f"\n=== paper-track: {spec.name} (LiveEngine execution path) ===")

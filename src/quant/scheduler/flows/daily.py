@@ -438,10 +438,22 @@ def rebalance_book(
     now: datetime | None = None,
     cash: float | None = None,
     broker: PaperBroker | None = None,
+    manager: ProtectionManager | None = None,
+    equity_curve: pd.Series | None = None,
 ) -> tuple[TickResult, PaperBroker]:
-    """One production reconcile tick via ``LiveEngine.tick``.
+    """One production reconcile tick via ``protected_tick`` (``LiveEngine.tick`` + locks).
 
     Engine wiring matches papertrack so hermetic same-weights compares are exact.
+
+    ``manager=None`` (default) skips locks — same opt-in convention as
+    ``place_paper_orders``; ``_run_book_path`` injects :func:`flow_protection_manager`
+    for the production entrypoint (qs-jl1: the book path must not be less safe than
+    the retiring SMA demo, which already had this wiring via #444).
+
+    Honest limit (matches ``place_paper_orders``): without a persisted
+    ``equity_curve`` the fallback is a single-point series from current account
+    equity, so ``MaxDrawdownStop`` has no history and cannot trigger on a single
+    call — real multi-day history needs qs-1kr's persistence.
     """
     if broker is None:
         engine, broker, _router = book_engine(spec, cash=cash)
@@ -452,9 +464,28 @@ def rebalance_book(
             max_gross_exposure=spec.max_gross_exposure,
         )
         engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
-    result = engine.tick(
-        _normalize_marks(marks),
-        _normalize_weights(spec, target_weights),
+
+    normalized_marks = _normalize_marks(marks)
+    normalized_weights = _normalize_weights(spec, target_weights)
+    ctx: ProtectionContext | None = None
+    candidates: list[str] | None = None
+    if manager is not None:
+        tick_now = now or datetime.now(tz=UTC)
+        eq = equity_curve
+        if eq is None:
+            eq = pd.Series([broker.account().equity], index=[pd.Timestamp(tick_now)], name="equity")
+        ctx = ProtectionContext(now=tick_now, equity=eq)
+        candidates = sorted(
+            {*(str(s) for s in normalized_marks), *(str(s) for s in normalized_weights)}
+        )
+
+    result = protected_tick(
+        engine,
+        manager,
+        marks=normalized_marks,
+        target_weights=normalized_weights,
+        ctx=ctx,
+        candidates=candidates,
         now=now,
         scenario=spec.cost_scenario,
         fee_bps=spec.expected_fee_bps,
@@ -502,11 +533,16 @@ def place_book_orders(
     target_weights: dict[str, float],
     broker: Any,
     now: Any = None,
+    *,
+    manager: Any = None,
+    equity_curve: Any = None,
 ) -> TickResult:
     """Prefect task wrapper around :func:`rebalance_book` (mutates ``broker``).
 
-    ``spec``/``broker``/``now`` are ``Any`` so Prefect JSON schema skips BookSpec's
-    ``WeightFn`` callable (same reason as ``daily_flow``'s ``book`` param).
+    ``spec``/``broker``/``now``/``manager``/``equity_curve`` are ``Any`` so
+    Prefect JSON schema skips BookSpec's ``WeightFn`` callable and
+    ``ProtectionManager``'s stateful lock list (same reason as ``daily_flow``'s
+    ``book`` param).
     """
     if not isinstance(spec, BookSpec):
         raise TypeError(f"spec must be BookSpec, got {type(spec).__name__}")
@@ -518,6 +554,8 @@ def place_book_orders(
         target_weights=target_weights,
         now=now,
         broker=broker,
+        manager=manager,
+        equity_curve=equity_curve,
     )
     for order in result.submitted:
         logger.info(
@@ -805,12 +843,15 @@ def _run_book_path(
             weights_str = {s.code: w for s, w in resolved.items()}
 
         broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
+        # qs-jl1: the production book path must not be LESS safe than the
+        # (now non-prod) SMA demo, which already injects this same manager (#444).
         tick = place_book_orders.fn(
             book,
             marks_str,
             weights_str,
             broker,
             now=now,
+            manager=flow_protection_manager(),
         )
         pos = {str(p.symbol): p.qty for p in broker.positions()}
         acct = broker.account()

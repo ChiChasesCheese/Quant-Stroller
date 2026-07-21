@@ -124,3 +124,29 @@ def test_protected_tick_without_manager_is_plain_tick() -> None:
     )
     assert len(res.submitted) == 1
     assert broker.positions()
+
+
+def test_protected_tick_forwards_scenario_and_fee_bps_to_engine() -> None:
+    """qs-jl1: protected_tick must not drop qs-6b3's cost enforcement — a caller
+    routing through the protection wrapper still gets the measured cost (or an
+    explicit override), never a silent bypass back to zero-cost."""
+    engine, broker = _engine()
+    protected_tick(
+        engine,
+        None,
+        marks={AAPL: 100.0},
+        target_weights={AAPL: 0.10},
+        fee_bps=0.0,
+    )
+    # explicit fee_bps=0.0 -> no cost charged, exact notional
+    assert broker.account().cash == 100_000.0 - 100.0 * 100.0
+
+    engine2, broker2 = _engine()
+    protected_tick(
+        engine2,
+        None,
+        marks={AAPL: 100.0},
+        target_weights={AAPL: 0.10},
+    )
+    # default (fee_bps=None) -> real measured us.stock cost is charged
+    assert broker2.account().cash < 100_000.0 - 100.0 * 100.0
