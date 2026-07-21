@@ -14,7 +14,9 @@ Three OSS fee semantics motivate the shape:
   side off the order (``LiquiditySide.MAKER`` / ``TAKER``); it is the only
   framework that *probabilistically* models passive (maker) fills, via
   ``FillModel(prob_fill_on_limit=...)`` — the queue-position / adverse-selection
-  proxy mirrored here by ``maker_fill_prob``.
+  proxy mirrored here by ``maker_fill_prob``. ``NautilusEngine(order_type="limit",
+  prob_fill_on_limit=...)`` wires that model on the replay path (qs-m7l); the
+  research-gate cost model here stays the signed-bps summary, not a book sim.
 - **freqtrade** collapses to a single ``fee`` charged twice (entry + exit) and,
   when unset, pulls ``max(maker, taker)`` from ccxt — i.e. conservatively assumes
   the taker side. That conservatism is our default ``style="taker"``.

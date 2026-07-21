@@ -73,7 +73,7 @@
 | `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |
 | `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
-| `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真" | `NautilusEngine.run(bars, strategy)` |
+| `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真"。limit replay(`order_type="limit"` + `prob_fill_on_limit` + `limit_offset_bps`)接线 `FillModel`,resting 不成交是诚实路径,过期信号的 GTC 挂单在 exit 时撤单 | `NautilusEngine.run(bars, strategy)` |
 | `backtest.book_engine`(`[nautilus]` extra,2026-07-10) | **整书事件引擎**:整个权重面板一次过 Nautilus——共享 $0.5M MARGIN 账户、NAV 定仓、lot 整手、涨跌停封锁、fills/skipped/constraints 审计 | `BookNautilusEngine.run(weights, bars_by_code, market=)` |
 
 ## 实验框架 —— 反自欺的核心(`quant.experiment`)

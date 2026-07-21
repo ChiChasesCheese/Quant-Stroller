@@ -87,6 +87,11 @@ def synthetic_baseline_cache(
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
+        "nautilus: exercises the optional nautilus_trader integration "
+        "(importorskip'd; deselectable with -m 'not nautilus').",
+    )
+    config.addinivalue_line(
+        "markers",
         "baseline_data: reads the research bars baseline (the vendor-provisioned local "
         "cache — the only tests allowed to touch the network, and only to provision "
         "that cache when EODHD_API_KEY is set; skipped without the key). Keep these in "

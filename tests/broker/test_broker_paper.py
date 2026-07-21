@@ -36,7 +36,7 @@ def test_paper_reject_no_mark() -> None:
     assert o.status == OrderStatus.REJECTED
 
 
-def test_paper_reject_non_market_order() -> None:
+def test_paper_reject_limit_without_price() -> None:
     b = PaperBroker(initial_cash=10_000)
     s = Symbol.parse("us.stock.AAPL")
     b.set_mark(s, 100.0)
@@ -44,6 +44,119 @@ def test_paper_reject_non_market_order() -> None:
     assert o.status == OrderStatus.REJECTED
     assert b.positions() == []
     assert b.account().cash == 10_000
+
+
+def test_paper_limit_rests_without_silent_fill() -> None:
+    """LIMIT must not fill on submit — queue / non-fill is the honest path (qs-m7l)."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = Order(
+        client_id="t",
+        symbol=s,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=10,
+        limit_price=95.0,  # passive — mark is above
+    )
+    out = b.submit(o)
+    assert out.status == OrderStatus.OPEN
+    assert out.id is not None
+    assert out.filled_qty == 0.0
+    assert b.positions() == []
+    assert b.account().cash == 10_000  # no cash move until fill
+
+
+def test_paper_limit_buy_fills_when_mark_touches() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(
+        Order(
+            client_id="t",
+            symbol=s,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10,
+            limit_price=95.0,
+        )
+    )
+    assert o.status == OrderStatus.OPEN
+    b.set_mark(s, 95.0)  # touch
+    filled = b._orders[o.id]
+    assert filled.status == OrderStatus.FILLED
+    assert filled.filled_qty == 10.0
+    assert filled.avg_fill_price == 95.0
+    assert len(b.positions()) == 1
+    assert b.account().cash == 10_000 - 95.0 * 10
+
+
+def test_paper_limit_sell_fills_when_mark_reaches() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    assert b.submit(_order(s, OrderSide.BUY, 5)).status == OrderStatus.FILLED
+    sell = b.submit(
+        Order(
+            client_id="t",
+            symbol=s,
+            side=OrderSide.SELL,
+            type=OrderType.LIMIT,
+            qty=5,
+            limit_price=110.0,
+        )
+    )
+    assert sell.status == OrderStatus.OPEN
+    b.set_mark(s, 105.0)  # not yet
+    assert b._orders[sell.id].status == OrderStatus.OPEN
+    b.set_mark(s, 110.0)
+    assert b._orders[sell.id].status == OrderStatus.FILLED
+    assert b.positions() == []
+
+
+def test_paper_limit_expires_unfilled() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=2)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(
+        Order(
+            client_id="t",
+            symbol=s,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10,
+            limit_price=90.0,
+        )
+    )
+    b.set_mark(s, 99.0)  # age 1
+    assert b._orders[o.id].status == OrderStatus.OPEN
+    b.set_mark(s, 98.0)  # age 2 → expire
+    assert b._orders[o.id].status == OrderStatus.CANCELED
+    assert b.positions() == []
+    assert b.account().cash == 10_000
+
+
+def test_paper_limit_chase_on_expire_takes_market() -> None:
+    b = PaperBroker(
+        initial_cash=10_000, slippage_bps=0.0, limit_expire_marks=1, chase_on_expire=True
+    )
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(
+        Order(
+            client_id="t",
+            symbol=s,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10,
+            limit_price=90.0,
+        )
+    )
+    b.set_mark(s, 101.0)  # expire + chase at mark
+    filled = b._orders[o.id]
+    assert filled.status == OrderStatus.FILLED
+    assert filled.avg_fill_price == 101.0
+    assert len(b.positions()) == 1
 
 
 def test_paper_reject_buy_when_insufficient_cash() -> None:
