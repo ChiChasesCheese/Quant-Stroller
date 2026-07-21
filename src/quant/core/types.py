@@ -70,6 +70,7 @@ class Order(BaseModel):
     type: OrderType
     qty: float
     limit_price: float | None = None
+    post_only: bool = False  # maker-guarantee; venue rejects if order would take
     status: OrderStatus = OrderStatus.PENDING
     filled_qty: float = 0.0
     avg_fill_price: float | None = None

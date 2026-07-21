@@ -33,7 +33,7 @@ def test_ccxt_submit_translates_order_and_maps_response() -> None:
     mock = MagicMock()
     mock.create_order.return_value = {"id": "o1", "filled": 0.5, "average": 100.0}
     order = _ccxt_broker(mock).submit(_order())
-    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None)
+    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None, {})
     assert order.id == "o1"
     assert order.status == OrderStatus.PARTIAL  # sync ack + partial fill
     assert order.filled_qty == 0.5
@@ -60,6 +60,28 @@ def test_ccxt_submit_preserves_terminal_venue_status(
         "average": None,
     }
     assert _ccxt_broker(mock).submit(_order()).status is expected
+
+
+def test_ccxt_submit_passes_post_only_param() -> None:
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o2", "filled": 0.0, "average": None}
+    o = Order(
+        client_id="c1",
+        symbol=Symbol.parse("crypto.spot.BTC/USDT"),
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=1.0,
+        limit_price=99.0,
+        post_only=True,
+    )
+    order = _ccxt_broker(mock).submit(o)
+    mock.create_order.assert_called_once_with(
+        "BTC/USDT", "limit", "buy", 1.0, 99.0, {"postOnly": True}
+    )
+    assert order.id == "o2"
+    # Sync venue ack with no status and zero fill → acked resting (qs-8ps),
+    # never left in-flight SUBMITTED.
+    assert order.status == OrderStatus.OPEN
 
 
 def test_ccxt_positions_excludes_stablecoins_and_prices_via_ticker() -> None:

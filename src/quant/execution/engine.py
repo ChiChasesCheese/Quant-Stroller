@@ -25,6 +25,7 @@ from datetime import datetime
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+from quant.execution.policy import ExecutionPolicy
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
@@ -50,12 +51,17 @@ class LiveEngine:
 
     ``min_trade_notional`` is a rebalance band: deltas worth less than it are
     skipped, so tiny weight drift does not churn the book (freqtrade avoids this
-    via order minimums + ``adjust_trade_position``; we do it with one band)."""
+    via order minimums + ``adjust_trade_position``; we do it with one band).
+
+    Optional ``policy`` (:class:`ExecutionPolicy`) plans MARKET vs LIMIT via
+    ``plan_order`` — default None keeps legacy MARKET-only ticks.
+    """
 
     router: BrokerRouter
     risk: RiskManager
     dry_run: bool = True
     min_trade_notional: float = 0.0
+    policy: ExecutionPolicy | None = None
 
     def tick(
         self,
@@ -113,14 +119,27 @@ class LiveEngine:
                     result.locked.append(key)
                     continue
 
-            order = Order(
-                client_id=f"live-{key}",
-                symbol=sym,
-                side=OrderSide.BUY if delta > 0 else OrderSide.SELL,
-                type=OrderType.MARKET,
-                qty=abs(delta),
-                decision_price=float(mark),
-            )
+            side = OrderSide.BUY if delta > 0 else OrderSide.SELL
+            qty = abs(delta)
+            if self.policy is not None:
+                order = self.policy.plan_order(
+                    client_id=f"live-{key}",
+                    symbol=sym,
+                    side=side,
+                    qty=qty,
+                    ref_price=mark,
+                ).to_order()
+            else:
+                order = Order(
+                    client_id=f"live-{key}",
+                    symbol=sym,
+                    side=side,
+                    type=OrderType.MARKET,
+                    qty=qty,
+                )
+            # TCA decision price = mark at reconcile decision, on BOTH the policy
+            # and legacy paths (qs-lop three-price contract).
+            order.decision_price = float(mark)
             check = self.risk.check(order, account, mark, now=now)
             if not check.ok:
                 result.blocked.append((order, check.reason))
