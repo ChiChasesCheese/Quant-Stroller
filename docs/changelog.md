@@ -14,6 +14,39 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · daily Prefect flow 切 BookSpec/LiveEngine 对账路径(qs-1yp.14)
+
+**新增**
+
+- `daily_flow(book=BookSpec(...))`:生产 rebalance 走与 `papertrack.run_track` 同一条缝
+  (`BookSpec` → 解析权重 → `LiveEngine.tick`);可注入 `marks`/`target_weights`/`panel`/`asof`
+  做 hermetic 跑,缺省从 DuckDB 取。新增 `book_engine` / `resolve_book_targets` /
+  `rebalance_book` / `place_book_orders` / `_run_book_path`。
+- 测试:`tests/scheduler/test_daily_book_live.py` 锁 `daily_flow(book=...)` 与 papertrack
+  引擎装配同权重下持仓一致(hermetic twin)。
+
+**变更**
+
+- 旧 SMA crossover → paper orders 路径**真退役为 NON-PROD**:必须显式
+  `sma_demo=True` 才可走(`__main__` 已改);仅传 `symbols=` 不再静默 fallback 到 demo——
+  改为响亮 `ValueError`,堵住"忘记传 book= 时线上悄悄跑 demo 单"的误配置风险
+  (`test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable`)。
+
+**诚实边界**(review 时确认,均非本 PR 引入,均未收窄——留作后续票据)
+
+- `daily_flow(book=...)` 每次调用都现建一个内存 `PaperBroker`(`initial_cash=cash`、
+  空仓)——Prefect 调用之间**不持久化仓位/现金**。当前只验证了"权重解析 → 单次 tick"
+  这条机制与 papertrack 装配一致;要真正当作可重复调度的每日 production 任务跑,还需要
+  接一个跨调用持久化的 broker/账本(候选:qs-1yp.3 的 `TradeDB`),否则每天都会从零
+  现金重新买入目标权重。
+- 新 BookSpec 路径(`rebalance_book`/`place_book_orders`)是裸 `LiveEngine.tick`,**不**
+  像同文件里的 SMA 路径那样接 `ProtectionManager`/`protected_tick`(qs-1yp.16)——因为
+  AC 要求与 `papertrack.run_track` 装配严格一致,而 papertrack 本身也未接 protections。
+  结果是:即将退役的 demo 路径反而比新 production 路径多一层回撤/锁定保护。跟进票据
+  应让 book 路径与 papertrack 一起补上 protections,而不是各走各的。
+
+(#448 qs-1yp.14)
+
 ## 2026-07-21 · predicted↔realized 风险校准日巡(qs-1yp.8)
 
 **新增**

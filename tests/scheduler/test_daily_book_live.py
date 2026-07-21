@@ -1,0 +1,180 @@
+"""Hermetic: daily Prefect book path == papertrack LiveEngine for same weights.
+
+AC (qs-1yp.14): daily_flow takes BookSpec / target weights through LiveEngine.tick;
+SMA demo is non-prod; positions must match papertrack wiring for identical inputs.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import UTC, datetime
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.broker.paper import PaperBroker
+from quant.core.symbols import Symbol
+from quant.execution.engine import LiveEngine
+from quant.execution.risk import RiskManager
+from quant.execution.router import BrokerRouter
+from quant.papertrack import BookSpec, Schedule
+from quant.scheduler.flows.daily import (
+    book_engine,
+    daily_flow,
+    rebalance_book,
+    resolve_book_targets,
+)
+
+
+def _fixed_blend(
+    panel: Mapping[str, pd.DataFrame], asof: pd.Timestamp, field: str
+) -> dict[str, float]:
+    return {"AAA": 0.50, "BBB": 0.40}
+
+
+def _spec(**overrides: object) -> BookSpec:
+    kwargs: dict[str, object] = dict(
+        name="daily_vs_papertrack",
+        market="us.stock",
+        universe=("AAA", "BBB"),
+        target_weights=_fixed_blend,
+        schedule=Schedule.daily(),
+        initial_cash=100_000.0,
+        max_position_pct=0.60,
+        max_gross_exposure=1.0,
+        slippage_bps=0.0,
+        min_trade_notional=0.0,
+        expected_fee_bps=0.0,
+    )
+    kwargs.update(overrides)
+    return BookSpec(**kwargs)  # type: ignore[arg-type]
+
+
+def _papertrack_engine(spec: BookSpec) -> tuple[LiveEngine, PaperBroker]:
+    """Mirror papertrack.track._replay engine wiring (the hermetic twin)."""
+    broker = PaperBroker(initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps)
+    router = BrokerRouter([broker])
+    risk = RiskManager(
+        max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
+    )
+    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    return engine, broker
+
+
+def test_book_engine_matches_papertrack_knobs() -> None:
+    spec = _spec()
+    engine, broker, router = book_engine(spec)
+    assert engine.min_trade_notional == spec.min_trade_notional
+    assert broker.account().cash == spec.initial_cash
+    assert router.account().equity == spec.initial_cash
+
+
+def test_rebalance_book_matches_papertrack_same_weights() -> None:
+    """Same BookSpec + marks + weights → identical positions vs papertrack twin."""
+    spec = _spec()
+    aaa = Symbol.parse("us.stock.AAA")
+    bbb = Symbol.parse("us.stock.BBB")
+    marks = {aaa: 100.0, bbb: 50.0}
+    weights = {aaa: 0.50, bbb: 0.40}
+    now = datetime(2024, 6, 3, 16, 0, tzinfo=UTC)
+
+    daily_res, daily_broker = rebalance_book(spec, marks=marks, target_weights=weights, now=now)
+
+    pt_engine, pt_broker = _papertrack_engine(spec)
+    pt_res = pt_engine.tick(marks, weights, now=now)
+
+    assert len(daily_res.submitted) == len(pt_res.submitted) == 2
+    daily_pos = {str(p.symbol): p.qty for p in daily_broker.positions()}
+    pt_pos = {str(p.symbol): p.qty for p in pt_broker.positions()}
+    assert daily_pos == pt_pos
+    assert daily_pos[str(aaa)] == pytest.approx(500.0)  # 0.50 * 100k / 100
+    assert daily_pos[str(bbb)] == pytest.approx(800.0)  # 0.40 * 100k / 50
+    assert daily_broker.account().equity == pytest.approx(pt_broker.account().equity)
+
+
+def test_resolve_book_targets_uses_spec_callback() -> None:
+    idx = pd.bdate_range("2024-01-02", periods=3, tz="UTC")
+    panel = {
+        "close": pd.DataFrame(
+            {"AAA": [100.0, 101.0, 102.0], "BBB": [50.0, 51.0, 52.0]},
+            index=idx,
+        )
+    }
+    spec = _spec()
+    out = resolve_book_targets(spec, panel, idx[-1], field="close")
+    assert out is not None
+    assert {str(s): w for s, w in out.items()} == {
+        "us.stock.AAA": 0.50,
+        "us.stock.BBB": 0.40,
+    }
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_daily_flow_book_path_ticks_live_engine() -> None:
+    """daily_flow(book=...) production path: LiveEngine.tick, not SMA signals."""
+    spec = _spec()
+    aaa = Symbol.parse("us.stock.AAA")
+    bbb = Symbol.parse("us.stock.BBB")
+    marks = {"us.stock.AAA": 100.0, "us.stock.BBB": 50.0}
+    weights = {"AAA": 0.50, "BBB": 0.40}
+
+    out = daily_flow(
+        book=spec,
+        marks=marks,
+        target_weights=weights,
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+    )
+    book_routines = [r for r in out if r.name == "book-rebalance"]
+    assert len(book_routines) == 1
+    assert book_routines[0].ok is True
+    assert book_routines[0].n_output == 2  # two submits
+    assert "signals" not in {r.name for r in out}  # SMA path not taken
+    # injected marks/weights — no ingest needed; positions recorded in routine data
+    pos = book_routines[0].data["positions"]
+    assert pos[str(aaa)] == pytest.approx(500.0)
+    assert pos[str(bbb)] == pytest.approx(800.0)
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_sma_demo_path_is_explicit_non_prod(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SMA path only when sma_demo=True; still hermetic with mocked store/ingest."""
+    from unittest.mock import MagicMock, patch
+
+    bars = pd.DataFrame(
+        {
+            "ts": pd.date_range("2024-01-01", periods=80, freq="D", tz="UTC"),
+            "open": np.linspace(60, 100, 80),
+            "high": np.linspace(61, 101, 80),
+            "low": np.linspace(59, 99, 80),
+            "close": np.linspace(60, 100, 80),
+            "volume": 1e6,
+        }
+    )
+    store = MagicMock()
+    store.read_bars.return_value = bars
+    with (
+        patch("quant.scheduler.flows.daily.ingest"),
+        patch("quant.scheduler.flows.daily.DuckDBStore", return_value=store),
+    ):
+        out = daily_flow(
+            ["us.stock.AAPL"],
+            cash=100_000.0,
+            run_patrol=False,
+            sma_demo=True,
+        )
+    assert "signals" in {r.name for r in out}
+    assert "book-rebalance" not in {r.name for r in out}
+
+
+def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
+    """The SMA demo must be actually retired from the production entrypoint: passing
+    ``symbols=`` alone (no ``book=``, no explicit ``sma_demo=True``) must raise, not
+    silently fall back to demo trades — the exact misconfiguration risk this ticket
+    exists to close off (a scheduled deployment forgetting ``book=`` must fail loud,
+    not quietly place SMA-crossover paper orders).
+    """
+    with pytest.raises(ValueError, match="sma_demo=True"):
+        daily_flow(["us.stock.AAPL"], cash=100_000.0, run_patrol=False)
