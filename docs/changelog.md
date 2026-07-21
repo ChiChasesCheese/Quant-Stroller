@@ -231,7 +231,7 @@
   继续 EDGAR。详见 [OpenBB 集成](deep/openbb-integration.md)。
 - `to_fundamentals` 识别 FMP 的 `period_ending` 列;测试全部 mock、零网络。
 
-(#TBD)
+(#424)
 
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
