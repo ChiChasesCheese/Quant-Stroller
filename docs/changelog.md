@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · Tick/LOB 可选微结构缝(非 SoT)
+
+**新增**
+
+- `quant.data.tick`:`TickLobSource` ABC(`fetch_ticks` → `[ts,price,size,side]`,
+  `fetch_lob` → `[ts,bid_px,bid_sz,ask_px,ask_sz]`,UTC 升序;`is_sot=False` 恒定)+
+  纸面/录制回放适配器 `RecordedTickLobSource`(内存 dict 或
+  `<root>/<symbol>/{ticks,lob}.parquet`)。**不进** `ingest._SOURCE_BUILDERS` / 市场 yaml,
+  默认 `raw→bars→panel` 路径不变(契约测试锁死)。缝地图见
+  [seams](architecture/seams.md);G5.5 / `qs-1yp.11`。
+
+(qs-1yp.11;#430)
+
 ## 2026-07-20 · CCXTBroker 精度/最小名义对齐(qs-1yp.17)
 
 **新增**

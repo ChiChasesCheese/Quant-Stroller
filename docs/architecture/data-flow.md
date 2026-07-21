@@ -78,6 +78,7 @@ flowchart TD
 - `BarStore` 是 **Protocol(结构化类型)**:`coverage / read_bars / write_bars`,3 个后端(DuckDB/CSV/Parquet)都满足,无需继承。
 - 返回前用 `audit_bars(df)` 做数据质量闸(schema / OHLC 合理性 / PIT / staleness),FAIL 即数据不可用。
 - 基本面是并行的 typed family:`FundamentalSource`(EDGAR)→ `FundamentalStore` → `pit.as_of_panel`(filed_date 对齐)→ 进 bundle。
+- **Tick/LOB**(`data/tick.TickLobSource`)是另一条并行可选缝(分笔/盘口);`is_sot=False`,**永不**替换默认 `raw→bars` / `default_source_for`。纸面适配器:`RecordedTickLobSource`。
 - **DuckDB 在三处各干一件事**(统一的本地列式查询/缓存引擎,不是建模依赖):local 是 `DuckDBStore`(`load_bars` 默认缓存,gitignored);离线/CI 基线走 `ensure_remote_baseline()` → `.baseline_cache/`(+ 契约测试里的 `CsvBarStore`);`experiment/ledger.py` 用 `read_parquet(union_by_name)` 对 parquet ledger 做 schema 容忍的只读查询;fornax 的 `zc` 环境装 duckdb 属数据栈,对 jqdata parquet / sweep ledger 做 ad-hoc SQL。
 - **时区约定**:`DataSource` 契约是 ts 一律 UTC,日线时间戳统一 floor 到 **UTC midnight**(`CNStockSource` 与 US 源一致),跨市场 join 天然对齐;各市场本地交易时段/时区在 `config/markets/*.yaml` 的 `session` 块(cn: `Asia/Shanghai` 9:30–15:00 含午休,us: `America/New_York`),日内隔夜缺口由 `session_mask` 处理。注意 "UTC midnight" 是**存储键的约定,不是真实成交时刻**——同一"日期"的 bar,A 股 07:00 UTC 已收盘,美股 21:00 UTC 才收。跨市场同日信号的因果纪律:A 股今天可以用美股**昨天**的收盘,不能用同日。
 
