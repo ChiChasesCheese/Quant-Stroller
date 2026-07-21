@@ -61,7 +61,7 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 - **横截面 Barra(`attribute_pnl`)对尾部集中策略系统性自欺**:OLS 横截面因子收益用全体名字等权拟合,吸不掉极端 size 尾部,小盘共同溢价漏进最小名字的 specific。
 - **时序 Fama-French(`spanning_regression`,本轮新增工具)才是对的镜头**:sleeve 日收益回归在因子*收益*上——**R²≈95%**,sleeve = **MKT(β0.89)+SMB(β0.52)+ 深微盘尾部(bottom10−bottom30,β0.58,t26)** 的杠杆组合;**扣 30bps 成本后 α +3.2%/t 1.93 ⇒ SPANNED**(残差不显著)。残差 α 每加一层更极端 size 切片就缩一块——**size all the way down / 自相似**:永远能定义更极端尾部,残差永远是「下一层 size」,不是选股 skill(sleeve 机械等权、根本不选股)。收据 `research/spanning_zz1000.py`(须 fornax)。
 
-**方法学教训(本项目沉淀)**:①**大而系统的 specific 首先是「归因镜头选错 / 因子集不全」的信号,不是 skill 证据**;要证 skill,先过时序 spanning 回归 + 扣成本 + OOS/DSR。②对**集中在某特征极端**的策略,横截面 Barra 归因把 pervasive 因子溢价误记成 specific——必须用**时序 spanning**(`spanning_regression`)判是否被因子解释。③decile/分桶 sweep 是判「残差 X vs 真 idio」的决定性诊断(残差单调于 X ⇒ 残差就是 X)。**F1/F3 收获**:非线性 size(Barra NLS,已落地)+ 时序 spanning 工具(已落地)。剩余 backlog:分段/spline/decile size 把横截面残差也吸干净(见 backlog risk)。
+**方法学教训(本项目沉淀)**:①**大而系统的 specific 首先是「归因镜头选错 / 因子集不全」的信号,不是 skill 证据**;要证 skill,先过时序 spanning 回归 + 扣成本 + OOS/DSR。②对**集中在某特征极端**的策略,横截面 Barra 归因把 pervasive 因子溢价误记成 specific——必须用**时序 spanning**(`spanning_regression`)判是否被因子解释。③decile/分桶 sweep 是判「残差 X vs 真 idio」的决定性诊断(残差单调于 X ⇒ 残差就是 X)。**F1/F3 收获**:非线性 size(Barra NLS,已落地)+ 时序 spanning 工具(已落地)+ 非参 `size_decile` 横截面清洁器(票 `qs-e2j`,可选:`style_exposures(size_decile=True)` / yaml `risk.size_decile`;判 skill 仍用 spanning)。
 
 ## ⏳ Lead / 待验(经济上和已死价量不同的轴)
 

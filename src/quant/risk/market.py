@@ -47,6 +47,8 @@ def market_exposures(
     volume: pd.DataFrame | None = None,
     shares_outstanding: pd.Series | Mapping[str, float] | None = None,
     sector_map: Mapping[str, str] | None = None,
+    size_decile: bool | None = None,
+    n_size_deciles: int | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Build the F1 style exposures with the named market's configured windows.
 
@@ -62,6 +64,12 @@ def market_exposures(
         sector_map: optional ``{ticker: sector}`` map; when given, appends one-hot ``sector_<s>``
             industry exposures. Both are **additive** — a market's ``style_factors`` whitelist
             filters only the price/vol *spreads*, never ``size`` / ``market`` / ``sector_*``.
+        size_decile: optional override for nonparametric size-decile dummies. ``None`` (default)
+            reads ``risk.size_decile`` from the market yaml (absent → False). Only applies when
+            ``shares_outstanding`` is given (needs ``size``). Opt-in cleaner for deep-tail
+            micro-cap XS attribution; default off keeps byte-compat with prior reports.
+        n_size_deciles: optional override for bucket count; ``None`` reads
+            ``risk.n_size_deciles`` (absent → 10).
 
     Returns:
         ``{factor: (dates x names)}`` exposures: the market's configured style spreads, plus the
@@ -78,6 +86,8 @@ def market_exposures(
     intercept = bool(cfg.get("market_intercept", False))
     want_size = shares_outstanding is not None
     want_sector = sector_map is not None
+    want_decile = bool(cfg.get("size_decile", False) if size_decile is None else size_decile)
+    n_deciles = int(cfg.get("n_size_deciles", 10) if n_size_deciles is None else n_size_deciles)
     exposures = style_exposures(
         close,
         volume=volume,
@@ -91,6 +101,8 @@ def market_exposures(
         size=want_size,
         shares_outstanding=shares_outstanding,
         nonlinear_size=want_size,  # Barra's standard size companion; rides in whenever size does
+        size_decile=want_size and want_decile,
+        n_size_deciles=n_deciles,
         sector=want_sector,
         sector_map=sector_map,
     )
@@ -104,6 +116,7 @@ def market_exposures(
                 name in keep
                 or (intercept and name == "market")
                 or (want_size and name in ("size", "nonlinear_size"))
+                or (want_size and want_decile and name.startswith("size_decile_"))
                 or (want_sector and name.startswith("sector_"))
             )
 

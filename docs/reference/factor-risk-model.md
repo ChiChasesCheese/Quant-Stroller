@@ -138,7 +138,12 @@ construct = factor_neutralize(ex)                                # 或直接拿�
 - `style_exposures(close, *, volume=None, market=False, size=False, market_cap=None, standardize=True, mom_lookback=252, mom_gap=21, reversal_window=21, vol_window=60, beta_window=252, liquidity_window=60)`:
   - `momentum` = 12-1(`close.shift(21)/close.shift(252)-1`);`short_reversal` = 近 1 月反向;`volatility` = 收益滚动 std;`beta` = 对等权市场的滚动 beta;`liquidity` = log 滚动美元成交额(**给了 `volume` 才有**)。
   - `market=True` 加全 1 暴露列(市场截距,让模型捕获普涨/普跌的共同水平);`size=True` 加 `ln(market_cap)` 列(需传 `market_cap` 参数,默认不加)。
-  - 非线性 size(Barra CNE6 Mid-Cap):通过 `nl_size=True` 激活,`= size × abs(size_exposure)` 的正交化残差,捕捉微盘凸性。
+  - 非线性 size(Barra CNE6 Mid-Cap):通过 `nonlinear_size=True` 激活(value 标准化 ln 市值 →
+    winsorize → 立方 → 对模型 `size` 正交),捕捉线性斜率抓不住的曲率。
+  - 非参 size-decile:`size_decile=True` 按日等计数分桶产出 `size_decile_0`…一热列(可选
+    `n_size_deciles`,默认 10)。深尾微盘 book 横截面 attribution 清洁器——线性+NLS 仍漏残差
+    size 时启用;判 skill 仍走时序 `spanning_regression`。`market_exposures` 可读 yaml
+    `risk.size_decile`(默认关)。
   - 每个因子按日做横截面 z-score(`standardize=True`,复用 `alpha.features.cs_zscore`),便于比较、回归不失衡;`standardize=False` 拿原始值(便于检查)。
   - 全部只用 `t` 及之前的数据(滚动窗 + shift)⇒ **严格因果**,截断不变(有测试保证)。
 - `sector_dummies(sector_map, index, columns)`:每个行业一个 `(日期 × 名字)` 的 0/1 面板;无行业的名字全 0。CN 用申万一级 PIT(`industry_pit.parquet`),US 用静态 GICS 映射。
