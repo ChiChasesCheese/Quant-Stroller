@@ -5,7 +5,7 @@ Run directly::
     uv run python -m quant.scheduler.flows.jungle_autoloop --dry-run
 
 Or deploy via Prefect (observability only — gate logic stays in
-:func:`~quant.alpha.jungle.autoloop.run_autoloop`, not a parallel API)::
+:func:`~quant.experiment.jungle_autoloop.run_autoloop`, not a parallel API)::
 
     prefect deployment run jungle-autoloop
 
@@ -19,9 +19,9 @@ from typing import Any
 
 from loguru import logger
 
-from quant.alpha.jungle.autoloop import AutoloopConfig, AutoloopReport, run_autoloop
 from quant.alpha.jungle.proposer import MutationProposer
 from quant.alpha.providers import OHLCVProvider
+from quant.experiment.jungle_autoloop import AutoloopConfig, AutoloopReport, run_autoloop
 
 DEFAULT_LEDGER = Path("research/ledger/jungle_autoloop")
 

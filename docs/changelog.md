@@ -18,7 +18,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 **新增**
 
-- `quant.alpha.jungle.autoloop.run_autoloop`:无人值守一轮
+- `quant.experiment.jungle_autoloop.run_autoloop`:无人值守一轮
   proposer → `run_queue` → ledger → REJECT 变异再提;campaign `n_trials` 诚实;
   `dry_run` 只规划不落账;搜索分永不冒充判决。
 - `run_alpha` 识别 `source="jungle"` / `extra.dialect=jungle`,走 jungle DSL

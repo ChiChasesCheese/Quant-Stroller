@@ -15,11 +15,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.jungle.autoloop import AutoloopConfig, run_autoloop
 from quant.alpha.jungle.proposer import MutationProposer
 from quant.alpha.spec import AlphaDef
 from quant.experiment.alpha_queue import run_alpha
 from quant.experiment.harness import ExperimentResult
+from quant.experiment.jungle_autoloop import AutoloopConfig, run_autoloop
 
 IDX = pd.date_range("2021-01-01", periods=400, freq="B", tz="UTC")
 COLS = [f"S{i}" for i in range(8)]

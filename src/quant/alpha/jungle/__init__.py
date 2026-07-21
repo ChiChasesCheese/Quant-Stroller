@@ -24,8 +24,6 @@ The package splits along the paper's own seams — each module deep behind a sma
   (:class:`ClaudeProposer`).
 * :mod:`~quant.alpha.jungle.mcts` — the search itself (UCT select / expand / evaluate /
   backprop).
-* :mod:`~quant.alpha.jungle.autoloop` — cron-friendly **propose → run_queue → mutate**
-  ring (one unattended round; dry-run safe; honest ``n_trials``).
 
 Division of labour with the rest of the repo: **jungle proposes, our gates dispose.** A mined
 formula is only a candidate; it earns a verdict from ``run_experiment`` (purged-CV / DSR /
@@ -34,7 +32,6 @@ PBO), never from its own search score.
 
 from __future__ import annotations
 
-from quant.alpha.jungle.autoloop import AutoloopConfig, AutoloopReport, run_autoloop
 from quant.alpha.jungle.dsl import (
     ALPHA_JUNGLE_SEEDS,
     DATA_FIELDS,
@@ -85,8 +82,6 @@ __all__ = [
     "AlphaJungleError",
     "AlphaScore",
     "AlphaZoo",
-    "AutoloopConfig",
-    "AutoloopReport",
     "ClaudeProposer",
     "CrossModalSeed",
     "MineResult",
@@ -104,7 +99,6 @@ __all__ = [
     "mine",
     "mine_from_requirements",
     "rank_for_diversity",
-    "run_autoloop",
     "save_zoo",
     "score_alpha",
     "seed_factor",

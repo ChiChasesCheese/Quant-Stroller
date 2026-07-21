@@ -103,7 +103,7 @@ ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(102 测试,`Proposer` 是
 
 ### ④ 无人值守闭环(G2.2 / qs-1yp.4)
 
-挖矿器与闸门之间原先仍要人工 CLI。`quant.alpha.jungle.autoloop.run_autoloop` 补上 cron
+挖矿器与闸门之间原先仍要人工 CLI。`quant.experiment.jungle_autoloop.run_autoloop` 补上 cron
 友好的一轮:`proposer → run_queue → ledger → REJECT 变异再提`。`n_trials` = 本轮
 campaign 规模;`--dry-run` 只规划不落账;搜索分永不冒充判决。入口:
 

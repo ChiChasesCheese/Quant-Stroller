@@ -96,7 +96,7 @@
 | `experiment.decay_monitor` | **衰减侧车**(2026-07-18):把 live-vs-paper / tracking 证据收成 `DecayMonitor` + `TrackingSink`;daily patrol + 研究台 DecayReport | `DefaultDecayMonitor` / `evaluate` |
 | `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
 | `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实 | `run_alpha` / `run_queue` |
-| `alpha.jungle.autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
+| `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
 | `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral` | `run_track` / `BookSpec` / `cn_pead_neutral_book` |
 
