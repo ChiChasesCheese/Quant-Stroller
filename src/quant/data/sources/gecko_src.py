@@ -64,7 +64,10 @@ class GeckoTerminalSource(DataSource):
                 raise RuntimeError(f"geckoterminal unreachable: {exc}") from exc
             if resp.status_code >= 400:
                 raise RuntimeError(f"geckoterminal HTTP {resp.status_code}: {resp.text[:200]}")
-            rows = resp.json().get("data", {}).get("attributes", {}).get("ohlcv_list") or []
+            payload = resp.json() or {}
+            data = payload.get("data") or {}
+            attributes = data.get("attributes") or {}
+            rows = attributes.get("ohlcv_list") or []
             if not rows:
                 return pd.DataFrame(columns=_COLS)
             df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
@@ -78,8 +81,8 @@ class GeckoTerminalSource(DataSource):
                 pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
             )
             mask = (df["ts"] >= start_ts) & (df["ts"] <= end_ts)
-            out = df.loc[mask]
-            return out.loc[:, _COLS].sort_values("ts").reset_index(drop=True)
+            out = df.loc[mask, _COLS].sort_values("ts").drop_duplicates("ts")
+            return out.reset_index(drop=True)
         finally:
             if owned:
                 cli.close()

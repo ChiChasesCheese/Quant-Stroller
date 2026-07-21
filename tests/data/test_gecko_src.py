@@ -73,6 +73,25 @@ def test_gecko_empty_payload_returns_empty_frame() -> None:
     assert df.empty
 
 
+def test_gecko_null_data_payload_returns_empty_frame() -> None:
+    """JSON ``data: null`` must not crash the fetch (Bugbot #404 finding)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": None})
+
+    src = GeckoTerminalSource(
+        network="solana",
+        pool_address="pool",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    df = src.fetch_bars(
+        Symbol.parse("crypto.spot.SOL/USDC"),
+        datetime(2023, 1, 1, tzinfo=UTC),
+        datetime(2023, 1, 2, tzinfo=UTC),
+    )
+    assert df.empty
+
+
 def test_gecko_returns_empty_when_payload_is_outside_requested_window() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_OHLCV_JSON)
