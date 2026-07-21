@@ -253,12 +253,15 @@ risk	test_stress_report.py
 risk	test_transient.py
 risk	test_wallets.py
 scheduler	test_daily_flow.py
+scheduler	test_triage_flow.py
 scout	test_scout.py
 scout	test_scout_backlog_ticket.py
 scout	test_scout_douyin.py
 scout	test_scout_insights.py
+scout	test_scout_rubric.py
 scout	test_scout_social.py
 scout	test_scout_triage.py
+scout	test_scout_triage_agent.py
 scout	test_scout_video.py
 scout	test_scout_video_pipeline.py
 sentiment	test_sentiment_indicators.py

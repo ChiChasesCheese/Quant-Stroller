@@ -87,6 +87,11 @@ scout 源 → raw idea 事件日志 → agent 复审(triage) → accept: bd 票(
 30 条 harvested、agent 判出 accept 4 / reject 21(理由 grounded,甚至抓到「已被别的
 session 认领」的饱和方向)。
 
+**工程落点(G2.3 / qs-1yp.5):** 确定性默认法官是 `quant.scout.rubric.score_idea`;
+批处理入口 `quant triage-run` / Prefect flow `scout-triage`
+(`python -m quant.scheduler.flows.triage`)。actor 稳定为 `scout-triage:<reviewer>`。
+LLM/cloud agent 仍可走同一 `apply_verdict` 缝替换 `judge`。
+
 ### 源可用性:cron vs 交互式(尤其 GitHub)
 
 | 源 | cron 云会话 | 依据 |
