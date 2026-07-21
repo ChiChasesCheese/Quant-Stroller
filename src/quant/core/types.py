@@ -73,6 +73,11 @@ class Order(BaseModel):
     status: OrderStatus = OrderStatus.PENDING
     filled_qty: float = 0.0
     avg_fill_price: float | None = None
+    # TCA three prices (optional; PaperTrack/LiveEngine stamp these on fills):
+    # decision = mark used to size; arrival = mid when the order hits the broker;
+    # fill = avg_fill_price. Absent on pre-TCA call sites / reject paths.
+    decision_price: float | None = None
+    arrival_price: float | None = None
     created_at: datetime | None = None
 
 

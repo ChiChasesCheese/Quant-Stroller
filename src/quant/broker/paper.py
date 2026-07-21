@@ -64,6 +64,8 @@ class PaperBroker(BaseBroker):
         if mark is None:
             order.status = OrderStatus.REJECTED
             return order
+        # TCA arrival mid = mark when the order hits the broker (qs-lop).
+        order.arrival_price = mark
         # Immediate fill only when already marketable; otherwise rest as OPEN
         # (venue-acked working). SUBMITTED is reserved for in-flight ack barrier (qs-8ps).
         if self._limit_is_marketable(order, mark):
@@ -105,6 +107,11 @@ class PaperBroker(BaseBroker):
         return mark >= px
 
     def _fill_market(self, order: Order, mark: float) -> Order:
+        # Arrival mid = mark when the order hits the broker (paper is instantaneous;
+        # live brokers may see a different mid). Decision is stamped upstream by
+        # LiveEngine. Guarded so an expire-chase keeps the submit-time arrival.
+        if order.arrival_price is None:
+            order.arrival_price = mark
         slip = mark * self.slippage * (1 if order.side == OrderSide.BUY else -1)
         return self._fill_at(order, mark + slip)
 

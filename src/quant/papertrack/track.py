@@ -29,6 +29,7 @@ from quant.data.storage.base import BarStore
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
+from quant.execution.tca import FillTCA
 from quant.experiment.reconcile import ReconcileResult, reconcile
 from quant.papertrack.spec import BookSpec
 
@@ -48,6 +49,7 @@ class TrackResult:
     metrics: BacktestResult  # realized-track metrics (Sharpe/CAGR/MaxDD...)
     periods_per_year: int  # mark intervals per year (daily calendar x marks/bar)
     out_dir: Path | None  # where the three-piece set was written (None = not persisted)
+    fills: list[FillTCA]  # decision/arrival/fill three prices for cost_profiles backfill
 
 
 def load_field_panels(
@@ -86,8 +88,8 @@ def _mark_dates(panel: Mapping[str, pd.DataFrame], fields: tuple[str, ...]) -> p
 
 def _replay(
     spec: BookSpec, panel: Mapping[str, pd.DataFrame], dates: pd.DatetimeIndex
-) -> tuple[pd.Series, pd.DataFrame]:
-    """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows)."""
+) -> tuple[pd.Series, pd.DataFrame, list[FillTCA]]:
+    """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows, fills)."""
     broker = PaperBroker(initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps)
     router = BrokerRouter([broker])
     risk = RiskManager(
@@ -101,6 +103,7 @@ def _replay(
     eq_index: list[tuple[pd.Timestamp, str]] = []
     eq_values: list[float] = []
     wrows: dict[tuple[pd.Timestamp, str], dict[str, float]] = {}
+    fills: list[FillTCA] = []
     for asof in dates:
         # Replay clock: risk (rate windows etc.) must run on simulated bar time,
         # not wall clock. Panels may carry a naive index — normalize to UTC-aware
@@ -119,7 +122,8 @@ def _replay(
                 for c in held | {s.code for s in targets}
                 if c in row.index and pd.notna(row[c]) and row[c] > 0
             }
-            engine.tick(marks, targets, now=now)
+            tick = engine.tick(marks, targets, now=now, scenario=spec.cost_scenario)
+            fills.extend(tick.fills)
             eq_index.append((asof, field))
             eq_values.append(router.account().equity)
         prev_bar = asof
@@ -132,7 +136,7 @@ def _replay(
     weights = pd.DataFrame(list(wrows.values()), index=windex, columns=list(spec.universe)).fillna(
         0.0
     )
-    return equity, weights
+    return equity, weights, fills
 
 
 def _mark_prices(
@@ -242,7 +246,7 @@ def run_track(
             raise ValueError("run_track needs either a pre-built panel or (store, start, end)")
         panel = load_field_panels(spec, start, end, store)
     dates = _mark_dates(panel, spec.mark_fields)
-    equity, weights = _replay(spec, panel, dates)
+    equity, weights, fills = _replay(spec, panel, dates)
     expected = _expected_returns(spec, panel, weights, dates)
     live = equity.pct_change(fill_method=None).dropna()
     ppy = periods_per_year_for(spec)
@@ -258,6 +262,7 @@ def run_track(
         metrics=metrics,
         periods_per_year=ppy,
         out_dir=None,
+        fills=fills,
     )
     if out_root is not None:
         result.out_dir = _persist(spec, out_root, result)

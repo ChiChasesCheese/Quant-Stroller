@@ -133,6 +133,19 @@ advisory),本页只记**能力与基础设施**的演进。
   `compute_library` 仅 OHLCV 缝);jungle `seeds_crossmodal` 仅命名先验 ≠ zoo。
 - [因子目录](deep/factor-catalog.md):九源表注明 OSAP 不在 catalog origins。#406
 
+## 2026-07-20 · 实测 TCA 闭环(三价 fill → cost_profiles)
+
+**新增**
+
+- `quant.execution.tca.FillTCA`:每笔 fill 记 decision / arrival / fill 三价,派生
+  delay / trading / implementation-shortfall(bps,侧向符号)。
+- `aggregate_fills_to_profiles` + `write_cost_profiles`:按 `market × scenario` 聚合
+  回填 `cost_profiles.csv`(fee 保留费率表;spread←median trading;impact←median delay)。
+- `LiveEngine.tick(..., scenario=)` 与 `PaperBroker` 在成交路径上戳三价;
+  `TrackResult.fills` 暴露 PaperTrack 回放的 TCA 轨迹。
+
+详见 [交易成本与价格](deep/costs-and-prices.md)#9。beads `qs-lop`。#412
+
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
 **新增**

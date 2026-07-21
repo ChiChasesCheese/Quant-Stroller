@@ -12,6 +12,10 @@ Dry-run vs live is just *which broker is behind the router* (``PaperBroker`` for
 dry-run, a real ``BaseBroker`` for live) — the reconcile logic is identical, so
 what you validate on paper is exactly what runs live. The throttle/scheduling is
 left to the caller (a Prefect flow or cron); this class is the one honest tick.
+
+Every filled order is recorded as a :class:`~quant.execution.tca.FillTCA` with
+the classical three prices (decision / arrival / fill) so PaperTrack can
+aggregate realized costs back into ``cost_profiles.csv``.
 """
 
 from __future__ import annotations
@@ -20,9 +24,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from quant.core.symbols import Symbol
-from quant.core.types import Order, OrderSide, OrderType
+from quant.core.types import Order, OrderSide, OrderStatus, OrderType
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
+from quant.execution.tca import FillTCA
 
 _QTY_EPS = 1e-12
 
@@ -35,6 +40,7 @@ class TickResult:
     blocked: list[tuple[Order, str]] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     locked: list[str] = field(default_factory=list)
+    fills: list[FillTCA] = field(default_factory=list)
     equity: float = 0.0
 
 
@@ -57,6 +63,8 @@ class LiveEngine:
         target_weights: dict[Symbol, float],
         locked: set[str] | None = None,
         now: datetime | None = None,
+        *,
+        scenario: str = "central",
     ) -> TickResult:
         # 1. Push marks so positions are valued and (paper) fills have a price.
         marks_by_key = {str(s): px for s, px in marks.items()}
@@ -111,11 +119,36 @@ class LiveEngine:
                 side=OrderSide.BUY if delta > 0 else OrderSide.SELL,
                 type=OrderType.MARKET,
                 qty=abs(delta),
+                decision_price=float(mark),
             )
             check = self.risk.check(order, account, mark, now=now)
             if not check.ok:
                 result.blocked.append((order, check.reason))
                 continue
-            result.submitted.append(self.router.submit(order))
+            filled = self.router.submit(order)
+            result.submitted.append(filled)
+            tca = _fill_tca(filled, scenario=scenario, now=now)
+            if tca is not None:
+                result.fills.append(tca)
 
         return result
+
+
+def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA | None:
+    """Build a FillTCA from a submitted order when the three prices are present."""
+    if order.status != OrderStatus.FILLED:
+        return None
+    if order.avg_fill_price is None or order.decision_price is None:
+        return None
+    arrival = order.arrival_price if order.arrival_price is not None else order.decision_price
+    return FillTCA(
+        market=order.symbol.market_full,
+        symbol=str(order.symbol),
+        side=order.side,
+        qty=order.filled_qty or order.qty,
+        decision_price=float(order.decision_price),
+        arrival_price=float(arrival),
+        fill_price=float(order.avg_fill_price),
+        scenario=scenario,
+        ts=now or order.created_at,
+    )
