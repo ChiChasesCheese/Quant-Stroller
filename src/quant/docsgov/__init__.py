@@ -11,6 +11,9 @@ CLI:``uv run python -m quant.docsgov all``.
 - ``freshness``  注册表 + inventory 自动发现;per-type 默认窗口(概念60/参考45/深入90/思路365)
                  超窗 WARN / 超 2x FAIL;auto-touch on merge—— 硬闸
 - ``impact``     code glob → docs 映射;代码改了但文档没跟 → WARN/FAIL—— 硬闸
+- ``changelog``  改 src/quant 代码必须同 PR 更新 changelog(PR link + bullet)—— 硬闸
+- ``preamble``   changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 无冲突
+                 标记(qs-4dk)—— 硬闸
 - ``narrative``  changelog / research-log 叙述性软提醒(advisory)
 """
 

@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · CI 硬闸:changelog 前言完整性检查(qs-4dk) (#461)
+
+**新增**
+- `quant.docsgov.preamble`:两条新硬闸,进 `docsgov all` + 独立 `docsgov preamble` 子命令。
+  (1) `docs/changelog.md` 必须以 `# 更新日志 (Changelog)` 开头且只出现一次(防复制标题),
+  标题与第一条日志之间的**维护约定**段落必须还在(读文件当前状态而非 diff——被吞掉的前言
+  在 diff 里是"删除行",纯 diff 检查会漏掉);(2) `docs/**` 下任意文件不得含未解决的 git
+  冲突标记(`<<<<<<<` / 整行恰为 `=======` / `>>>>>>>`)。
+- 起因:v0.4 评审浪潮里,Cursor 舰队重建 review 分支的 cherry-pick 工具反复吞掉 changelog
+  前言或复制标题(一条评审链 6 张 PR 里 4 张中招),还有一次 `=======` 冲突标记直接躺进
+  `main` 未被 `mkdocs --strict` 发现——两者都是结构性缺陷,`docsgov.changelog`(逐条 PR
+  link/bullet 校验)管不到。
+- `tests/docsgov/test_docsgov_preamble.py`:14 个 hermetic 用例,镜像
+  `test_docsgov_changelog.py` / `test_docsgov_refs.py` 写法。红队实测:对真实
+  `docs/changelog.md` 临时吞前言/复制标题、对真实 `docs/for-agents.md` 注入三种冲突标记,
+  均正确 FAIL 且报文可操作;复原后 `docsgov preamble` 回到 clean。
+
 ## 2026-07-21 · 拆 portfolio↔backtest 环:trades_from_weights 归位 quant.portfolio.core (qs-2ql) (#458)
 
 **变更**
