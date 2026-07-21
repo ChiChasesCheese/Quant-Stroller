@@ -54,6 +54,7 @@ from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import family_history, load_ledger, record, scoreboard
 from quant.experiment.overfitting import cpcv_pbo, probability_of_backtest_overfitting
 from quant.experiment.promotion import (
+    BookCandidate,
     Candidate,
     GateOutcome,
     PromotionResult,
@@ -100,6 +101,7 @@ from quant.experiment.walk_forward import (
 )
 
 __all__ = [
+    "BookCandidate",
     "BookDecayInput",
     "BookResult",
     "Candidate",

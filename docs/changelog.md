@@ -151,6 +151,16 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#414)
 
+## 2026-07-21 · promote 支持 book_e2e 双形状(qs-1yp.18)
+
+**新增**
+
+- `BookCandidate` + `promote(..., book_warn_gap_bps=)`:XS book 幸存者走
+  `book_e2e_check`/`BookNautilusEngine`;`PromotionResult.cagr_gap_bps` 记录 CAGR 差;
+  单标的 `Candidate` 路径不变。
+
+(#446 qs-1yp.18)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**
