@@ -9,7 +9,7 @@ also asks before funding it:
 * **decay** — is the edge fading out-of-sample (the alpha-zoo "decay test is the last gate")?
 
 A high-Sharpe but tiny-capacity, fast-decaying signal must not outrank a durable, scalable one.
-:func:`decay_gate` returns a :class:`~quant.experiment.gates.GateResult` so it slots next to
+:func:`decay_gate` returns a :class:`~quant.core.audit.GateResult` so it slots next to
 DSR/PBO in the funnel (advisory by default; ``blocking=True`` makes a faded edge a FAIL).
 """
 
@@ -20,8 +20,7 @@ from collections.abc import Mapping
 import numpy as np
 import pandas as pd
 
-from quant.data.quality import Severity
-from quant.experiment.gates import GateResult
+from quant.core.audit import GateResult, Severity
 
 
 def annual_turnover(weights: pd.DataFrame, *, periods_per_year: int = 252) -> float:

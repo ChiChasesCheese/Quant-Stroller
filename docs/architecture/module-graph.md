@@ -10,7 +10,9 @@
 ## 依赖图
 
 箭头 = "import 谁"。同色块 = 同一职责 tier(仅排版,非 CI 闸)。双向边若出现在生成图中,是真实
-import 耦合(例如 `strategy ⇄ backtest`),不是画错。
+import 耦合(例如 `strategy ⇄ backtest`),不是画错。`GateResult`+`Severity` 住在
+`quant.core.audit`(foundation),data/experiment 两侧 re-export——**无** `data → experiment`
+边(qs-5aq)。
 
 <!-- AUTOGEN:MODULE_GRAPH:BEGIN -->
 <!-- edges injected at mkdocs build — do not hand-edit -->
@@ -24,7 +26,7 @@ import 耦合(例如 `strategy ⇄ backtest`),不是画错。
 | 模块 | 一句话职责 | 源码 | 深入 |
 |---|---|---|---|
 | `config` | pydantic-settings + `config/*.yaml` 读取 | [src/quant/config.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/config.py) | — |
-| `core` | Symbol / 交易日历 / MarketStructure(T+1、涨跌停、no-short) | [src/quant/core](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/core) | [市场结构](seams.md) |
+| `core` | Symbol / 交易日历 / MarketStructure / audit(`GateResult`+`Severity`) | [src/quant/core](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/core) | [市场结构](seams.md) |
 | `data` | DataSource ABC + 各 vendor 源 + BarStore 存储 + 质量体检 + PIT universe | [src/quant/data](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data) | [数据分层](../deep/data-layer-and-automation.md) |
 | `vault` | 因子/策略/book 研究工件库(parquet+meta) | [src/quant/vault.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/vault.py) | [qlib 实验室](../deep/qlib-alpha-lab.md) |
 | `alpha` | Factor ABC + 横截面因子 + 公式编译闸 + 生成器 | [src/quant/alpha](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/alpha) | [API reference](../reference/api.md) |

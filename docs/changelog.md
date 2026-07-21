@@ -124,6 +124,22 @@ advisory),本页只记**能力与基础设施**的演进。
 
  (qs-m7l) #411
 
+## 2026-07-20 · 审计类型下沉:`GateResult`+`Severity` → `core.audit`
+
+**变更**
+
+- 新增 `quant.core.audit`:承载跨包审计词汇 `Severity` 与 `GateResult`,拆掉
+  `data.fundamentals.quality → experiment.gates` 造成的 data↔experiment 环。
+- `data.quality` / `experiment.gates` / `experiment.capacity` 改为消费该模块;旧路径
+  (`from quant.data.quality import Severity`、`from quant.experiment.gates import GateResult`)
+  仍 re-export,行为不变。
+- 更新 [模块依赖图](architecture/module-graph.md):去掉 `data -.-> experiment`。
+  契约测试:`tests/core/test_audit_contracts.py`。
+  **协调 qs-gkh:** 合入后必须删除 `.importlinter` 里三处
+  `quant.data.fundamentals.quality -> quant.experiment.gates` ignore(只减不增)。
+
+(qs-5aq) #410
+
 ## 2026-07-20 · OSAP zoo loader 确认暂不做(qs-aec)
 
 **变更**

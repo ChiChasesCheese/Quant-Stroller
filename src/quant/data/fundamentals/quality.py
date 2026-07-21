@@ -7,9 +7,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from quant.core.audit import GateResult, Severity
 from quant.data.fundamentals.base import RECORD_COLS
-from quant.data.quality import Severity
-from quant.experiment.gates import GateResult
 
 _KEY = ["ticker", "concept", "period_start", "period_end", "filed_date"]
 

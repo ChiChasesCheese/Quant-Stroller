@@ -50,7 +50,7 @@ run_experiment(
 ## `quant.experiment.gates`
 
 ```python
-GateResult(name, severity, message, detail)              # severity: quant.data.quality.Severity
+GateResult(name, severity, message, detail)              # 住在 quant.core.audit(qs-5aq);gates / data.quality re-export
 truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9)  # blocking:抓前瞻(对 dict bundle 截断重算)
 data_quality_gate(close, *, max_abs_return=1.0)          # blocking:单日 |return|>100%(价格翻倍)判残留腐坏
 deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
