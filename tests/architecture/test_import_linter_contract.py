@@ -20,14 +20,19 @@ CONTRACT = REPO / ".importlinter"
 
 # Temporary debt documented in .importlinter; entries leave only when the owning
 # ticket sinks the type/helper (shrink-only). qs-5aq (GateResult → core.audit,
-# #410) already landed — its data→experiment ignore is gone and must stay gone.
+# #410) and qs-8sq (SignalFn + purged_embargo_split → core.research, #421)
+# already landed — their ignores are gone and must stay gone.
 KNOWN_CYCLE_IGNORES = (
-    # qs-8sq — SignalFn / purged_embargo_split cross strategy⇄backtest⇄experiment.
-    "quant.strategy.adapter -> quant.backtest.engine",
-    "quant.backtest.engine -> quant.experiment.splits",
     # qs-2ql — trades_from_weights still under backtest; portfolio.construction imports it.
     "quant.portfolio.construction -> quant.backtest.trades",
     "quant.backtest.regime -> quant.portfolio.risk_metrics",
+)
+
+# Ignores retired by landed tickets; they must never come back.
+RETIRED_CYCLE_IGNORES = (
+    # qs-8sq (#421) — SignalFn / purged_embargo_split sank to quant.core.research.
+    "quant.strategy.adapter -> quant.backtest.engine",
+    "quant.backtest.engine -> quant.experiment.splits",
 )
 
 
@@ -77,6 +82,13 @@ def test_known_cycle_ignores_are_listed() -> None:
     text = _contract_text()
     missing = [edge for edge in KNOWN_CYCLE_IGNORES if edge not in text]
     assert not missing, f"known cycle ignores missing from .importlinter: {missing}"
+
+
+def test_retired_cycle_ignores_stay_removed() -> None:
+    """qs-8sq landed (#421): the strategy⇄backtest⇄experiment ignores must never come back."""
+    text = _contract_text()
+    present = [edge for edge in RETIRED_CYCLE_IGNORES if edge in text]
+    assert not present, f"retired cycle ignores resurfaced in .importlinter: {present}"
 
 
 @pytest.mark.skipif(
