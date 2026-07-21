@@ -71,3 +71,18 @@ qs-w8h — 更新 web-console-benchmarks: 标注 C 半落地 + 自动图缺口
 Inventory-reviewed. Cross-cutting deepenings landed in Strong clusters (C1 core sinks, B1 OpenBB registry, Cost lifecycle, overlay_eval). This ticket: no additional code deepen this round unless listed in HTML report.
 
 **Deepened this round?** inventory-only.
+
+## Formal deployment review — 2026-07-20
+
+| Field | Value |
+|---|---|
+| review_base / head | `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5` / `658b24380e229d33b76a205c71918aa194edd4b0` |
+| ticket / branch | `qs-w8h` / `agent/qs-w8h-web-benchmarks` |
+| remote | unpublished; no PR; rebased cleanly onto review base |
+| diff | docs-only benchmark landing/status correction |
+| worktree | clean after rebase, before this READY update |
+| verification | `uv run --extra docs mkdocs build --strict` exited 0 |
+| research / execution | docs-only; dual gate not applicable |
+| blocking findings | none |
+| verdict | **REVIEW_READY** |
+| next action | Await authorized push/PR; do not close the ticket before merge. |
