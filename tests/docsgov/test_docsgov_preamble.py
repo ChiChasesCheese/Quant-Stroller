@@ -1,11 +1,13 @@
-"""Spec for the changelog-preamble + docs-conflict-marker hard gates (docsgov preamble, qs-4dk).
+"""Spec for the changelog-preamble + docs-conflict-marker + skip-ci hard gates
+(docsgov preamble, qs-4dk / qs-cdk7 item 1).
 
 Evidence (v0.4 review wave): the Cursor fleet's branch-rebuild/cherry-pick tooling repeatedly
 ate `docs/changelog.md`'s title/maintenance-convention preamble, or duplicated the header — 4 of
 6 PRs in one review chain, plus one `=======` conflict marker that landed on `main` undetected
-because `mkdocs --strict` doesn't scan for merge-conflict markers. These are *structural* checks
-on the file as it stands (not a diff), mirroring `test_docsgov_changelog.py`'s hermetic,
-list/text-in style.
+because `mkdocs --strict` doesn't scan for merge-conflict markers, plus `[skip ci]` leaking from
+squashed commit titles into at least 7 merge-commit bodies (silently suppressing main's push CI).
+These are *structural* checks on the file/branch as it stands (not narrative), mirroring
+`test_docsgov_changelog.py`'s hermetic, list/text-in style.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from quant.docsgov.preamble import (
     REQUIRED_TITLE,
     check_changelog_preamble,
     check_no_conflict_markers,
+    check_no_skip_ci_directives,
 )
 
 _GOOD_CHANGELOG = f"""{REQUIRED_TITLE}
@@ -136,3 +139,47 @@ class TestNoConflictMarkers:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x01\x02\xff\xfe")
         assert check_no_conflict_markers(tmp_path) == []
+
+
+class TestNoSkipCiDirectives:
+    """The qs-cdk7-item-1 leak: `[skip ci]` on an intermediate commit surviving into a
+    squash-merge body that GitHub's default concatenation carries onto main, silently
+    suppressing that push's CI."""
+
+    def test_clean_commits_pass(self) -> None:
+        messages = ["fix(data): reconcile NVDA adjustment\n\nbody text.\n", "docs: changelog entry"]
+        assert check_no_skip_ci_directives(messages) == []
+
+    def test_skip_ci_bracket_form_fails(self) -> None:
+        findings = check_no_skip_ci_directives(["wip: iterate on fixture [skip ci]"])
+        assert [f.kind for f in findings] == ["skip-ci-directive"]
+
+    def test_ci_skip_variant_fails(self) -> None:
+        findings = check_no_skip_ci_directives(["wip [ci skip]"])
+        assert [f.kind for f in findings] == ["skip-ci-directive"]
+
+    def test_skip_actions_and_no_ci_variants_fail(self) -> None:
+        for msg in ["wip [skip actions]", "wip [actions skip]", "wip [no ci]"]:
+            findings = check_no_skip_ci_directives([msg])
+            assert [f.kind for f in findings] == ["skip-ci-directive"], msg
+
+    def test_case_insensitive(self) -> None:
+        findings = check_no_skip_ci_directives(["wip [SKIP CI]"])
+        assert [f.kind for f in findings] == ["skip-ci-directive"]
+
+    def test_directive_in_body_not_just_subject_fails(self) -> None:
+        """GitHub scans the whole commit message, not only the first line — so must we."""
+        findings = check_no_skip_ci_directives(["fix: real title\n\nforgot to remove [skip ci]"])
+        assert [f.kind for f in findings] == ["skip-ci-directive"]
+
+    def test_multiple_offending_commits_each_reported(self) -> None:
+        findings = check_no_skip_ci_directives(["a [skip ci]", "b clean", "c [ci skip]"])
+        assert [f.kind for f in findings] == ["skip-ci-directive", "skip-ci-directive"]
+
+    def test_empty_list_passes(self) -> None:
+        assert check_no_skip_ci_directives([]) == []
+
+    def test_finding_detail_names_the_offending_commit_subject(self) -> None:
+        findings = check_no_skip_ci_directives(["fix: wip thing [skip ci]\n\nlonger body"])
+        assert findings[0].target == "fix: wip thing [skip ci]"
+        assert "--subject" in findings[0].detail and "--body" in findings[0].detail

@@ -13,7 +13,8 @@ CLI:``uv run python -m quant.docsgov all``.
 - ``impact``     code glob → docs 映射;代码改了但文档没跟 → WARN/FAIL—— 硬闸
 - ``changelog``  改 src/quant 代码必须同 PR 更新 changelog(PR link + bullet)—— 硬闸
 - ``preamble``   changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 无冲突
-                 标记(qs-4dk)—— 硬闸
+                 标记 + 当前分支提交消息无 skip-ci 指令(防 squash body 泄漏静默压
+                 main CI,qs-4dk / qs-cdk7 项 1)—— 硬闸
 - ``narrative``  changelog / research-log 叙述性软提醒(advisory)
 """
 
