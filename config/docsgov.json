@@ -679,6 +679,10 @@
    {
     "path": "docs/ideas/net-share-issuance.md",
     "last_reviewed": "2026-07-20"
+   },
+   {
+    "path": "docs/reference/alpha-league.md",
+    "last_reviewed": "2026-07-21"
    }
   ]
  },
@@ -979,6 +983,10 @@
    "docs/quant/index.md": {
     "owner": "research",
     "type": "quant"
+   },
+   "docs/reference/alpha-league.md": {
+    "owner": "infra",
+    "type": "reference"
    },
    "docs/reference/api.md": {
     "owner": "infra",
