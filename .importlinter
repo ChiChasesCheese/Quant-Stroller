@@ -9,7 +9,7 @@
 #
 # Shrink-only ignore_imports (remove when the owning ticket lands — never grow):
 #   qs-5aq  DONE — GateResult(+Severity) sank to core.audit (#410); ignore removed.
-#   qs-8sq  SignalFn + purged_embargo_split move → drop strategy⇄backtest⇄experiment ignores
+#   qs-8sq  DONE — SignalFn + purged_embargo_split sank to core.research (#421); ignores removed.
 #   qs-2ql  trades_from_weights ownership → drop portfolio↔backtest ignores
 # Pre-existing FAS edges below (config_markets/data/macro, alpha↔risk) are also
 # shrink-only — do not add new ignores without a ticket.
@@ -76,9 +76,6 @@ ancestors =
     quant
 depth = 0
 ignore_imports =
-    # qs-8sq — SignalFn / purged_embargo_split.
-    quant.strategy.adapter -> quant.backtest.engine
-    quant.backtest.engine -> quant.experiment.splits
     # qs-2ql — trades_from_weights + reverse helper edge.
     quant.portfolio.construction -> quant.backtest.trades
     quant.backtest.regime -> quant.portfolio.risk_metrics

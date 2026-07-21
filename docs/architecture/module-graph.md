@@ -12,10 +12,12 @@
 
 ## 依赖图
 
-箭头 = "import 谁"。同色块 = 同一职责 tier(仅排版,非 CI 闸)。双向边若出现在生成图中,是真实
-import 耦合(例如 `strategy ⇄ backtest`),不是画错。`GateResult`+`Severity` 住在
+箭头 = "import 谁"。同色块 = 同一职责 tier(仅排版,非 CI 闸)。`GateResult`+`Severity` 住在
 `quant.core.audit`(foundation),data/experiment 两侧 re-export——**无** `data → experiment`
-边(qs-5aq)。
+边(qs-5aq)。`SignalFn` + `purged_embargo_split` 已下沉 `quant.core.research`(qs-8sq),故
+**strategy ↛ backtest**、**backtest.engine ↛ experiment**。仍保留的单向边:`backtest →
+strategy`(`ExitPolicy` / `NautilusEngine` 消费 Strategy ABC)。双向边若仍出现在生成图中,
+是真实 import 耦合,不是画错。
 
 <!-- AUTOGEN:MODULE_GRAPH:BEGIN -->
 <!-- edges injected at mkdocs build — do not hand-edit -->

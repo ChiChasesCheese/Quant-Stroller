@@ -260,6 +260,21 @@ advisory),本页只记**能力与基础设施**的演进。
 - Hermetic 测试扩 `tests/risk/test_constrained_mv.py`:盒约束满足、budget=0 归约、紧约束
   绑定+效用代价、per-factor mapping、与换手联合、未知/负预算/互斥报错(无 cvxpy 也可跑)。
 
+## 2026-07-20 · 研究契约下沉:`SignalFn` + `purged_embargo_split` → `core.research`
+
+**变更**
+
+- 新增 `quant.core.research`:承载跨包研究契约 `SignalFn` 与 `purged_embargo_split`,拆掉
+  `strategy⇄backtest`(类型别名)与 `backtest↔experiment`(懒导入 splitter)双环。
+- `strategy.adapter` / `backtest.engine` / `experiment.splits` 改为消费该模块;旧路径
+  (`from quant.backtest.engine import SignalFn`、`from quant.experiment.splits import
+  purged_embargo_split`)仍 re-export,行为不变。
+- 更新 [模块依赖图](architecture/module-graph.md):去掉 `strategy → backtest`;保留
+  `backtest → strategy`(`ExitPolicy`)。契约测试:`tests/core/test_research_contracts.py`;
+  `.importlinter` 相应 shrink(qs-8sq 两条 acyclic ignore 移除)。
+
+(qs-8sq, #421)
+
 ## 2026-07-20 · Michaud 重采样前沿(long-only QP / cvxpy)
 
 **新增**
