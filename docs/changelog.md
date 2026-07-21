@@ -251,6 +251,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 (#422)
 
+## 2026-07-20 · OpenBB FMP 基本面 live 源(探索轴)
+
+**新增**
+
+- `OpenBBFundamentalSource` 默认 `fetch_fn=None` 时走 live
+  `obb.equity.fundamental.ratios` / `metrics`(provider=fmp):ROA/EV/margin 等质量·价值
+  探索可免 EODHD All-In-One $99 升档;无可靠 `filed_date` → 仍禁 `pit:true`,生产 PIT
+  继续 EDGAR。详见 [OpenBB 集成](deep/openbb-integration.md)。
+- `to_fundamentals` 识别 FMP 的 `period_ending` 列;测试全部 mock、零网络。
+
+(#424)
+
 ## 2026-07-19 · 稳健组合构建:mean-CVaR LP(Rockafellar–Uryasev)
 
 **新增**
