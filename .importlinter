@@ -8,7 +8,7 @@
 # Keep tests/data/test_layer_discipline.py (raw-path AST) — this file is package-tier only.
 #
 # Shrink-only ignore_imports (remove when the owning ticket lands — never grow):
-#   qs-5aq  GateResult(+Severity) sinks out of experiment → drop data→experiment ignore
+#   qs-5aq  DONE — GateResult(+Severity) sank to core.audit (#410); ignore removed.
 #   qs-8sq  SignalFn + purged_embargo_split move → drop strategy⇄backtest⇄experiment ignores
 #   qs-2ql  trades_from_weights ownership → drop portfolio↔backtest ignores
 # Pre-existing FAS edges below (config_markets/data/macro, alpha↔risk) are also
@@ -35,24 +35,17 @@ layers =
     quant.experiment
     quant.alpha
     quant.data
-ignore_imports =
-    # qs-5aq — temporary until GateResult sinks; MUST remove when qs-5aq lands.
-    quant.data.fundamentals.quality -> quant.experiment.gates
 
 # ---------------------------------------------------------------------------
 # forbidden — hard "never" edges called out by qs-gkh DoD.
 # ---------------------------------------------------------------------------
 [importlinter:contract:forbid-data-to-experiment]
-name = data must not import experiment (GateResult belongs below data after qs-5aq)
+name = data must not import experiment (GateResult lives in core.audit, qs-5aq)
 type = forbidden
 source_modules =
     quant.data
 forbidden_modules =
     quant.experiment
-# TEMPORARY (qs-5aq): remove this ignore when GateResult(+Severity) sinks out of
-# quant.experiment — the ignore list must only shrink, never grow.
-ignore_imports =
-    quant.data.fundamentals.quality -> quant.experiment.gates
 
 [importlinter:contract:forbid-alpha-to-web]
 name = alpha must not import web (presentation stays above signal)
@@ -83,8 +76,6 @@ ancestors =
     quant
 depth = 0
 ignore_imports =
-    # qs-5aq — GateResult; delete when sunk.
-    quant.data.fundamentals.quality -> quant.experiment.gates
     # qs-8sq — SignalFn / purged_embargo_split.
     quant.strategy.adapter -> quant.backtest.engine
     quant.backtest.engine -> quant.experiment.splits

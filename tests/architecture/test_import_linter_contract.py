@@ -19,10 +19,9 @@ REPO = Path(__file__).resolve().parents[2]
 CONTRACT = REPO / ".importlinter"
 
 # Temporary debt documented in .importlinter; entries leave only when the owning
-# ticket sinks the type/helper (shrink-only).
+# ticket sinks the type/helper (shrink-only). qs-5aq (GateResult → core.audit,
+# #410) already landed — its data→experiment ignore is gone and must stay gone.
 KNOWN_CYCLE_IGNORES = (
-    # qs-5aq — GateResult lives in experiment; data.fundamentals.quality imports it.
-    "quant.data.fundamentals.quality -> quant.experiment.gates",
     # qs-8sq — SignalFn / purged_embargo_split cross strategy⇄backtest⇄experiment.
     "quant.strategy.adapter -> quant.backtest.engine",
     "quant.backtest.engine -> quant.experiment.splits",
@@ -68,12 +67,10 @@ def test_forbidden_covers_data_experiment_and_alpha_web() -> None:
     )
 
 
-def test_data_to_experiment_ignore_is_documented_for_qs_5aq() -> None:
-    """Shrink-only: remove this ignore when GateResult sinks (qs-5aq)."""
+def test_data_to_experiment_ignore_stays_removed_after_qs_5aq() -> None:
+    """qs-5aq landed (#410): the data→experiment ignore must never come back."""
     text = _contract_text()
-    assert KNOWN_CYCLE_IGNORES[0] in text
-    assert "qs-5aq" in text
-    assert "GateResult" in text
+    assert "quant.data.fundamentals.quality -> quant.experiment.gates" not in text
 
 
 def test_known_cycle_ignores_are_listed() -> None:

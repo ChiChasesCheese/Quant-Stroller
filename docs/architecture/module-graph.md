@@ -7,8 +7,8 @@
     **import-linter** 强制(`.importlinter`,`uv run lint-imports`)——首选 grimp,勿再装 tach。
     raw 路径纪律仍由 `tests/data/test_layer_discipline.py` 强制。
     术语:软件分层叫 **tier**；数据段用 **raw/bars/panel**(ADR-0001/0002)。
-    epic:`qs-9i7`。`data→experiment` 的 ignore 是临时的(GateResult 仍在 experiment);
-    **`qs-5aq` 合入后必须删掉该 ignore**(只减不增)。
+    epic:`qs-9i7`。`data→experiment` **无 ignore**——GateResult 已下沉 `core.audit`
+    (`qs-5aq`,#410);其余 ignore 只减不增。
 
 ## 依赖图
 
