@@ -91,7 +91,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G2.2 | Jungle autoloop cron：propose→queue→gate→mutate | P1 | **落地** `run_autoloop` / `quant jungle-autoloop`（`qs-1yp.4`） |
 | G2.3 | 定时 triage agent（rubric→verdict→bd，带稳定 actor） | P1 | **新** |
 | G2.4 | 研究状态机（checkpoint / HITL / 回放），包现有 CLI 非重写 | P1 | **落地** `quant.experiment.research_loop` + `quant research-loop`（ADR-0007） |
-| G2.5 | 内部 Alpha League（vault 信号共享 + 低相关组合入口） | P2 | **新** |
+| G2.5 | 内部 Alpha League（vault 信号共享 + 低相关组合入口） | P2 | **落地** `quant.experiment.alpha_league`（qs-1yp.7） |
 | G2.6 | zoo battery + Prefect（算力入口） | P1 | `qs-1xb` |
 
 ### G3 — Risk / capital ops

@@ -75,6 +75,7 @@ nav:
       - "8b · API reference(自动生成)": reference/api.md
       - "9 · 因子风险模型 API": reference/factor-risk-model.md
       - "9b · 弱信号集成 API": reference/signal-ensembling.md
+      - "9c · Alpha League(vault 组合入口)": reference/alpha-league.md
       - "10 · 策略家族图谱": reference/strategy-families.md
       - "11 · 公开 alpha 因子库(归档)": reference/public-alpha-libraries.md
       - "12 · 多空·中性·自融资": concepts/long-short-and-neutral.md

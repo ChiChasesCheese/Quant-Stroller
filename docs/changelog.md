@@ -319,6 +319,18 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
 
 (#436 qs-1yp.2)
 
+## 2026-07-20 · Alpha League:vault 信号共享 + 低相关组合入口(G2.5)
+
+**新增**
+
+- `quant.experiment.alpha_league`:内部信号目录(`signal_catalog` 读 vault meta)、
+  策略/因子收益流相关矩阵、`select_low_corr`、一键 `feed_ensemble` /
+  `feed_gate_book`(复用既有 ensemble + gate_book,不另起平行 API)。
+- 文档:`docs/reference/alpha-league.md`;capabilities / signal-ensembling / gap-plan G2.5
+  标落地。测试:`tests/experiment/test_alpha_league.py`。
+
+(#440 qs-1yp.7)
+
 ## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
 
 **新增**

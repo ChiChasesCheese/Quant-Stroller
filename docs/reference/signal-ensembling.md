@@ -57,6 +57,7 @@ book = ensemble_signals(
 
 - 已 TDD(`tests/model/test_ensemble.py`):三种 scheme 的权重数学、`min_variance` 对高相关冗余信号降权、`signal_returns` 滞后、等权==信号均值、windowed 版截断不变、**两个独立信号合成后 PnL 波动低于任一单腿**(分散化本身)。
 - 相关性在压力期会崩(risk-off 时一起跌);合成前建议看 `portfolio.sleeves.stress_correlation` 的压力期相关性,别只信平均相关性。
+- **从 vault 一键喂入**:见 [内部 Alpha League](alpha-league.md)(`feed_ensemble` / `feed_gate_book`)——目录 + 相关矩阵 + 低相关过滤后再调本页 API。
 - 后续(PRD):F4 容量·换手·衰减 promotion、F5 瞬态因子。
 
 ## 相关页面
@@ -64,7 +65,7 @@ book = ensemble_signals(
 | 方向 | 页面 |
 |---|---|
 | 上游 | [0 · 研究总览](../quant/index.md) · [能力速查](capabilities.md) |
-| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [API reference](api.md) |
+| 下游 | [跑一个实验](../guides/run-an-experiment.md) · [API reference](api.md) · [Alpha League](alpha-league.md) |
 | 同域 | [实验框架](experiment-framework.md) · [策略家族图谱](strategy-families.md) |
 | concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
 
