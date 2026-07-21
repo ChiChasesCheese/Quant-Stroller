@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 - `NautilusEngine.run(self, bars, strategy: Strategy, symbol=...)` —— 事件驱动(NautilusTrader),真实撮合/滑点/佣金,是**执行保真 e2e 闸**(可选 `[nautilus]` extra)。
-- `strategy_signal_fn(strategy, bars, code=...)`(`strategy/adapter.py`)把单标的 `Strategy` 编译成横截面 `SignalFn`(截断时因果重算),于是择时策略也能穿过世界 B 的研究闸门。
+- `strategy_signal_fn(strategy, bars, code=...)`(`strategy/adapter.py`)把单标的 `Strategy` 编译成横截面 `SignalFn`(截断时因果重算),于是择时策略也能穿过世界 B 的研究闸门。`SignalFn` 契约本身住在 `quant.core.research`(qs-8sq),adapter/engine 只是消费方。
 - 适用:单标的择时策略(如 `bb_reversion`、`dual_momentum`)—— 既能走 NautilusEngine e2e,又能经 adapter 走 run_experiment 研究闸。
 - 历史:`VBTEngine` / `BTEngine` / `GridEngine` / `PortfolioEngine` / `IntradaySessionEngine` 已在引擎收敛中退役并物理删除(`vectorbt`/`backtrader` 也从依赖移除),见 `engine-consolidation-design.md`。
 

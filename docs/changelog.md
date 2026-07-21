@@ -256,9 +256,10 @@ advisory),本页只记**能力与基础设施**的演进。
   (`from quant.backtest.engine import SignalFn`、`from quant.experiment.splits import
   purged_embargo_split`)仍 re-export,行为不变。
 - 更新 [模块依赖图](architecture/module-graph.md):去掉 `strategy → backtest`;保留
-  `backtest → strategy`(`ExitPolicy`)。契约测试:`tests/core/test_research_contracts.py`。
+  `backtest → strategy`(`ExitPolicy`)。契约测试:`tests/core/test_research_contracts.py`;
+  `.importlinter` 相应 shrink(qs-8sq 两条 acyclic ignore 移除)。
 
-(qs-8sq)
+(qs-8sq, #421)
 
 ## 2026-07-20 · Michaud 重采样前沿(long-only QP / cvxpy)
 
