@@ -250,6 +250,7 @@ def test_daily_flow_patrol_always_runs_promoted_decay(tmp_path: Path) -> None:
             cash=100_000.0,
             alert_path=alert,
             run_patrol=True,
+            sma_demo=True,
             # no decay_inputs → still run promoted-decay so desk health sees the channel
         )
     names = {r.name for r in out}
@@ -288,6 +289,7 @@ def test_daily_flow_decay_breach_hits_webhook(tmp_path: Path) -> None:
             run_patrol=True,
             decay_inputs=[BookDecayInput(book_id="bk1", paper_returns=_decaying_returns())],
             decay_alert_path=decay,
+            sma_demo=True,
         )
     assert any(r.name == "promoted-decay" and r.ok is False for r in out)
     decay_posts = [p for p in posted if p.get("kind") == "decay"]
