@@ -100,6 +100,7 @@
 | `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实 | `run_alpha` / `run_queue` |
 | `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
+| `execution.engine`(qs-6b3,2026-07-21) | **实盘手数/成本闸(强制)**:`LiveEngine.tick` 的每次 target 按 `instrument_spec(market).lot_size` 取整(与 `backtest.book_engine` 共享 `target_shares`,不再各写一份),每笔成交按市场 `cost_profile` 经 `PaperBroker.charge_fee` 扣佣金/印花税——默认强制,唯一旁路是显式 `fee_bps=` | `LiveEngine.tick(..., scenario=, fee_bps=)` |
 | `execution.heartbeat` / `execution.trade_db` | **实盘外环**:while/cron 心跳调 `LiveEngine.tick` + sqlite 成交账本(幂等);非第二套 OMS | `LiveHeartbeat.run_once` / `run` / `TradeDB.record` |
 | `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral`。可选 `BookSpec.wallets`(`WalletsConfig` / yaml)在 tick 前 compose `Wallets.size_targets`(只收缩、不杠杆放大) | `run_track` / `BookSpec` / `WalletsConfig` / `cn_pead_neutral_book` |
 
