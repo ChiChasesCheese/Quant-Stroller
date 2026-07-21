@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 修复 EDGAR bulk 股本概念被 uom=USD 硬过滤丢弃 (#457)
+
+**修复**
+- `quant.data.fundamentals.bulk.parse_quarter`(Financial Statement Data Sets 市场级批量解析
+  路径)对每条数值事实一律要求 `uom.startswith("USD")`,股本事实(uom == "shares")被静默丢弃
+  ——`CONCEPT_TAGS` 此前只有 5 个 USD 概念(EPS/NetIncome/Revenues/StockholdersEquity/Assets),
+  完全没有股本。
+- 新增 4 个股本概念(`CommonStockSharesOutstanding` /
+  `WeightedAverageNumberOfDiluted(Basic)SharesOutstanding` / `CommonStockSharesIssued`),each 作为
+  独立单标签概念(不合并成一个桶——`quant.alpha.net_share_issuance.SHARE_CONCEPTS` 按字面标签名读
+  bulk 记录,与 live per-CIK companyfacts 路径未规范化的 concept 列对齐),uom 过滤按概念分流。
+- 解锁 `qs-y7y`(NSI 净增发因子小盘全域复验)——批量市场级路径是覆盖数千小盘名股本的唯一现实
+  路径;逐 CIK companyfacts 路径 733 只 S&P 名字约 15 分钟,数千小盘名不现实。详见
+  `research/rejected/nsi_dilution.md`。
+
+---
+
 ## 2026-07-21 · 修复 quant.portfolio 公开 API 断裂 + 全仓 __all__ 契约测试 (#455)
 
 **修复**
