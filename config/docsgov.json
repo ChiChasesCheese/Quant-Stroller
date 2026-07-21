@@ -224,6 +224,10 @@
     "last_reviewed": "2026-07-19"
    },
    {
+    "path": "docs/architecture/live-and-event-driven.md",
+    "last_reviewed": "2026-07-21"
+   },
+   {
     "path": "docs/architecture/borrowing-from-freqtrade.md",
     "last_reviewed": "2026-07-19"
    },
@@ -705,6 +709,10 @@
     "type": "top"
    },
    "docs/architecture/advanced.md": {
+    "owner": "infra",
+    "type": "architecture"
+   },
+   "docs/architecture/live-and-event-driven.md": {
     "owner": "infra",
     "type": "architecture"
    },
