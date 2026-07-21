@@ -158,6 +158,14 @@ def run_experiment(
     if reestimate != "none":
         if signal_factory is None or param_grid is None:
             raise ValueError("reestimate requires signal_factory and param_grid")
+        # Honest multiple-testing accounting: every grid combination the walk-forward
+        # selector may pick is a trial the DSR gate must be charged for.
+        _n_grid = len(grid_combinations(param_grid))
+        if n_trials < _n_grid:
+            raise ValueError(
+                f"reestimate walk-forward: n_trials ({n_trials}) must be >= the parameter "
+                f"grid size ({_n_grid}) — the DSR gate is charged per grid candidate"
+            )
     elif signal_fn is None:
         raise ValueError("signal_fn is required when reestimate='none'")
     # annualization: an explicit periods_per_year wins; else derive it from the named market's

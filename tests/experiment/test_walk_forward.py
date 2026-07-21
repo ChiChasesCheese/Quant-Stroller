@@ -87,6 +87,24 @@ def test_reestimate_requires_factory_and_grid(tmp_path) -> None:  # type: ignore
         )
 
 
+def test_reestimate_rejects_dishonest_n_trials(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Honest n_trials: every grid combination is a trial the DSR gate is charged for."""
+    close = _drifting_panel(n=400)
+    with pytest.raises(ValueError, match="grid size"):
+        run_experiment(
+            None,
+            {"close": close},
+            family="wf_dishonest",
+            lookback=40,
+            holding=5,
+            n_trials=1,
+            ledger_root=tmp_path,
+            reestimate="rolling",
+            signal_factory=_factory,
+            param_grid={"window": [10, 20, 40]},
+        )
+
+
 def test_rolling_emits_param_drift_curve(tmp_path) -> None:  # type: ignore[no-untyped-def]
     close = _drifting_panel()
     grid = {"window": [10, 20, 40, 60]}
