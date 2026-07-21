@@ -17,9 +17,9 @@ Every filled order is recorded as a :class:`~quant.execution.tca.FillTCA` with
 the classical three prices (decision / arrival / fill) so PaperTrack can
 aggregate realized costs back into ``cost_profiles.csv``.
 
-what you validate on paper is exactly what runs live. The outer while/cron
-heartbeat + fill journal live in ``quant.execution.heartbeat.LiveHeartbeat`` /
-``quant.execution.trade_db.TradeDB``; this class remains the one honest tick.
+The outer while/cron heartbeat + fill journal live in
+``quant.execution.heartbeat.LiveHeartbeat`` / ``quant.execution.trade_db.TradeDB``;
+this class remains the one honest tick.
 """
 
 from __future__ import annotations

@@ -11,6 +11,7 @@ Experiment ledger stays separate: ledger = research verdicts; TradeDB = fills.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -62,10 +63,13 @@ class TradeDB:
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._conn() as conn:
+        with closing(self._conn()) as conn, conn:
             conn.executescript(_SCHEMA)
 
     def _conn(self) -> sqlite3.Connection:
+        # Callers wrap with ``closing(...)`` — sqlite3's ``with conn`` only
+        # commits/rolls back; it never closes, which would leak handles in a
+        # long-running heartbeat loop.
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         return conn
@@ -79,7 +83,7 @@ class TradeDB:
         if not order.id:
             return
         created = order.created_at.isoformat() if order.created_at is not None else None
-        with self._conn() as conn:
+        with closing(self._conn()) as conn, conn:
             conn.execute(
                 """
                 INSERT INTO orders (
@@ -129,7 +133,7 @@ class TradeDB:
                 )
 
     def orders(self) -> list[Order]:
-        with self._conn() as conn:
+        with closing(self._conn()) as conn:
             rows = conn.execute("SELECT * FROM orders ORDER BY created_at, order_id").fetchall()
         out: list[Order] = []
         for r in rows:
@@ -151,7 +155,7 @@ class TradeDB:
         return out
 
     def fills(self) -> list[FillRecord]:
-        with self._conn() as conn:
+        with closing(self._conn()) as conn:
             rows = conn.execute("SELECT * FROM fills ORDER BY created_at, fill_id").fetchall()
         return [
             FillRecord(
