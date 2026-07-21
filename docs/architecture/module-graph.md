@@ -15,9 +15,12 @@
 箭头 = "import 谁"。同色块 = 同一职责 tier(仅排版,非 CI 闸)。`GateResult`+`Severity` 住在
 `quant.core.audit`(foundation),data/experiment 两侧 re-export——**无** `data → experiment`
 边(qs-5aq)。`SignalFn` + `purged_embargo_split` 已下沉 `quant.core.research`(qs-8sq),故
-**strategy ↛ backtest**、**backtest.engine ↛ experiment**。仍保留的单向边:`backtest →
-strategy`(`ExitPolicy` / `NautilusEngine` 消费 Strategy ABC)。双向边若仍出现在生成图中,
-是真实 import 耦合,不是画错。
+**strategy ↛ backtest**、**backtest.engine ↛ experiment**。`trades_from_weights` 已下沉
+`quant.portfolio.core`(qs-2ql),`quant.backtest.trades` 仅 re-export——**portfolio ↛
+backtest**;`backtest → portfolio` 仍是允许的单向边(`backtest.regime` 消费
+`portfolio.risk_metrics`)。仍保留的单向边:`backtest → strategy`(`ExitPolicy` /
+`NautilusEngine` 消费 Strategy ABC)。双向边若仍出现在生成图中,是真实 import 耦合,不是
+画错。
 
 <!-- AUTOGEN:MODULE_GRAPH:BEGIN -->
 <!-- edges injected at mkdocs build — do not hand-edit -->
@@ -42,7 +45,7 @@ strategy`(`ExitPolicy` / `NautilusEngine` 消费 Strategy ABC)。双向边若仍
 | `papertrack` | 前推纸面轨迹(BookSpec / run_track) | [src/quant/papertrack](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/papertrack) | — |
 | `risk` | 因子风险模型 F1-F5 | [src/quant/risk](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) | [5 · 风险层](risk-layer.md) |
 | `model` | 弱信号集成 | [src/quant/model](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/model) | [信号集成 API](../reference/signal-ensembling.md) |
-| `portfolio` | 协方差/构造/pod allocate | [src/quant/portfolio](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) | [6 · Pod book](citadel-pod-book.md) |
+| `portfolio` | 协方差/构造/pod allocate;纯变换 `core.trades_from_weights` | [src/quant/portfolio](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) | [6 · Pod book](citadel-pod-book.md) |
 | `execution` | LiveEngine.tick | [src/quant/execution](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/execution) | — |
 | `broker` | BaseBroker + Router + RiskManager | [src/quant/broker](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/broker) | [3 · 扩展缝](seams.md) |
 | `reports` | UI 无关报表 | [src/quant/reports.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/reports.py) | [API reference](../reference/api.md) |

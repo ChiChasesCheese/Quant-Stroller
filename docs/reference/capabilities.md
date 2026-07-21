@@ -41,6 +41,7 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
+| `portfolio.core` | 权重→**逐笔交易清单**(纯变换;`portfolio ↛ backtest`,qs-2ql) | `trades_from_weights` |
 | `portfolio.covariance` | 协方差估计:样本 / **Ledoit-Wolf 收缩** / **因子模型结构化**(Barra 式 `Σ=B·Σ_F·B'+D`,低秩因子+对角特异风险,name≈obs 时远比样本协方差良态) | `sample_cov` / `ledoit_wolf_cov` / `factor_model_covariance` / `portfolio_vol` |
 | `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP** + **前沿组合**(全局最小方差 `Σ⁻¹1`、最大分散 `Σ⁻¹σ`,均不需收益预测)+ **风险预算**(Roncalli,risk parity 的一般化:RC_i ∝ 给定预算) | `vol_target` / `risk_parity` / `risk_budget` / `mean_variance` / `minimum_variance` / `maximum_diversification` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
 | `portfolio.black_litterman` | **Black-Litterman**:用市场均衡先验(反向优化 `Π=δΣw`)+ 主动观点(`P/Q/Ω`)贝叶斯融合出后验预期收益,再喂优化器。无观点→先验;确定观点→观点精确成立 | `implied_equilibrium_returns` / `black_litterman` |
@@ -62,7 +63,7 @@
 | `backtest`(包) | **正典两引擎的统一入口**:`engine_for("research")`→VectorEngine、`engine_for("e2e")`→NautilusEngine | `engine_for` / `BacktestEngine` Protocol |
 | `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 + **Ulcer 指数**(回撤"深度×持续时间"RMS,比单点 maxdd 更贴合按回撤止损的风控)+ **Martin 比率**(CAGR/Ulcer,Calmar 的全路径版) | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day)/ `ulcer_index` / `martin_ratio` |
-| `backtest.trades` | 从权重派生**逐笔交易清单** + 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门) | `trades_from_weights` / `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` |
+| `backtest.trades` | 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门);再导出 `portfolio.core.trades_from_weights` | `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` / `trades_from_weights`(re-export) |
 | `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/RealisticCost; `run_experiment(cost_model=)`; HTB/borrow 轴预留) | `CostModel` / `FlatCost` / `RealisticCost` / `realistic_cost_bps` |
 | `backtest.turnover` | **换手与成本拖累**(容量/衰减权衡的成本侧):单边换手率(1.0=每期换满一遍)+ 按实际成交名义额年化的回撤拖累。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `portfolio_turnover` / `cost_drag` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |

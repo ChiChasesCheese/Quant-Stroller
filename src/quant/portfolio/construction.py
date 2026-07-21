@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.backtest.trades import trades_from_weights
+from quant.portfolio.core import trades_from_weights
 from quant.portfolio.covariance import ledoit_wolf_cov, sample_cov
 from quant.portfolio.sleeves import align_returns
 
@@ -117,7 +117,7 @@ def expectancy_weight(
     (freqtrade-full-comparison.md §12).
 
     Strictly CAUSAL: a ticker's scale on date t is derived only from that ticker's trades
-    (via :func:`quant.backtest.trades.trades_from_weights`) whose ``exit_date`` is strictly
+    (via :func:`quant.portfolio.core.trades_from_weights`) whose ``exit_date`` is strictly
     before t, within the trailing `window` bars — an in-flight or future trade cannot inform
     today's size. A ticker with fewer than `min_trades` such closed trades keeps `floor` (not
     enough history to trust an edge estimate yet — freqtrade's Edge module likewise refuses to
