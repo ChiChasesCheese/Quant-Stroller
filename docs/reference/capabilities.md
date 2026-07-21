@@ -23,7 +23,7 @@
 | `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |
 | `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
 | `data.sources.akshare_cn_src` + `data.sources.spliced_cn_src` + `data.cn_splice` | **CN 存量解冻**:AkShare 免费增量(hfq 日线 East-money→Sina 兜底 + 业绩预告→fin_forecast schema)拼接冻结的 jqdata 骨架。**单一 DataSource-级 seam**(消费者透明,禁止研究脚本各自 concat);收益空间标量 rebase → 拼接边界无跳空 | `SplicedCnSource.fetch_bars` / `cn_spliced_close_panel` / `cn_spliced_guidance` |
-| `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码** | `bars_per_year` / `session_mask`(切隔夜跳空) |
+| `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码**;US `extended=True` 含盘前盘后(默认 RTH 字节不变) | `bars_per_year` / `session_mask` / `is_session(..., extended=)` |
 
 ## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
 

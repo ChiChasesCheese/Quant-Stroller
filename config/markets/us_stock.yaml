@@ -6,6 +6,11 @@ calendar: XNYS                     # exchange_calendars code (NYSE)
 session:
   regular_open: "09:30"
   regular_close: "16:00"
+  # US extended hours (pre 04:00-09:30 + post 16:00-20:00 ET). Opt-in via
+  # clock.session_mask(..., extended=True) / is_session(..., extended=True);
+  # default RTH path is unchanged at byte level.
+  extended_open: "04:00"
+  extended_close: "20:00"
   timezone: America/New_York
 trading:                          # MarketStructure reads this block; only cn.stock is non-trivial today
   settlement: T+1

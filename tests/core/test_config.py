@@ -65,6 +65,9 @@ def test_market_config_us_stock() -> None:
     cfg = market_config("us.stock")
     assert cfg["calendar"] == "XNYS"
     assert cfg["session"]["regular_open"] == "09:30"
+    # Extended-hours window is declared but opt-in at the clock seam (default RTH).
+    assert cfg["session"]["extended_open"] == "04:00"
+    assert cfg["session"]["extended_close"] == "20:00"
 
 
 def test_market_config_crypto_24x7() -> None:

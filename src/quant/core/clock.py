@@ -99,11 +99,43 @@ def is_24x7(calendar: str) -> bool:
     return calendar.lower() in {"24x7", "24/7", "crypto"}
 
 
-def is_session(calendar: str, ts: datetime | None = None) -> bool:
+# Default US equity extended-hours window (ET). Overridable via kwargs or market yaml.
+_DEFAULT_EXTENDED: dict[str, tuple[str, str, str]] = {
+    "XNYS": ("04:00", "20:00", "America/New_York"),
+    "NYSE": ("04:00", "20:00", "America/New_York"),
+}
+
+
+def is_session(
+    calendar: str,
+    ts: datetime | None = None,
+    *,
+    extended: bool = False,
+    extended_open: str | None = None,
+    extended_close: str | None = None,
+    timezone: str | None = None,
+) -> bool:
+    """Whether ``ts`` falls inside a trading session for ``calendar``.
+
+    Default is regular trading hours (RTH) via ``exchange_calendars``. Pass
+    ``extended=True`` to also include pre/post for calendars that declare an
+    extended window (XNYS defaults to 04:00-20:00 America/New_York).
+    """
     if is_24x7(calendar):
         return True
     ts = ts or datetime.now(tz=UTC)
-    return bool(_xcal(calendar).is_open_on_minute(ts))
+    if not extended:
+        return bool(_xcal(calendar).is_open_on_minute(ts))
+    return bool(
+        session_mask(
+            pd.DatetimeIndex([pd.Timestamp(ts)]),
+            calendar,
+            extended=True,
+            extended_open=extended_open,
+            extended_close=extended_close,
+            timezone=timezone,
+        ).iloc[0]
+    )
 
 
 def sessions_in_range(calendar: str, start: date, end: date) -> list[date]:
@@ -163,14 +195,87 @@ def daily_periods_per_year(calendar: str) -> int:
         return 252
 
 
-def session_mask(index: pd.DatetimeIndex, calendar: str) -> pd.Series:
+def session_mask(
+    index: pd.DatetimeIndex,
+    calendar: str,
+    *,
+    extended: bool = False,
+    extended_open: str | None = None,
+    extended_close: str | None = None,
+    timezone: str | None = None,
+) -> pd.Series:
     """Boolean Series over ``index``: True where the bar falls inside a trading session.
 
-    Always True for 24x7. For an exchange calendar a bar is in-session when its
-    timestamp is an open trading minute — this drops overnight / weekend gaps so
-    that downstream return calculations never bridge a non-trading span."""
+    Always True for 24x7. Default (``extended=False``) is RTH-only via
+    ``exchange_calendars.is_open_on_minute`` — byte-identical to the historical
+    path so existing backtests do not drift. ``extended=True`` widens the window
+    to pre/post on session days (XNYS defaults 04:00-20:00 ET; override with
+    ``extended_open`` / ``extended_close`` / ``timezone``).
+    """
     if is_24x7(calendar):
         return pd.Series(True, index=index)
     cal = _xcal(calendar)
-    flags = [bool(cal.is_open_on_minute(ts)) for ts in index]
+    if not extended:
+        # Keep this branch a pure is_open_on_minute map — RTH byte-level lock.
+        flags = [bool(cal.is_open_on_minute(ts)) for ts in index]
+        return pd.Series(flags, index=index)
+    open_s, close_s, tz = _resolve_extended_window(
+        calendar,
+        extended_open=extended_open,
+        extended_close=extended_close,
+        timezone=timezone,
+    )
+    open_t = _parse_hhmm(open_s)
+    close_t = _parse_hhmm(close_s)
+    flags = [_in_extended_session(cal, ts, open_t, close_t, tz) for ts in index]
     return pd.Series(flags, index=index)
+
+
+def _resolve_extended_window(
+    calendar: str,
+    *,
+    extended_open: str | None,
+    extended_close: str | None,
+    timezone: str | None,
+) -> tuple[str, str, str]:
+    defaults = _DEFAULT_EXTENDED.get(calendar.upper())
+    if defaults is None and (extended_open is None or extended_close is None or timezone is None):
+        raise ValueError(
+            f"extended session for calendar {calendar!r} needs extended_open/"
+            "extended_close/timezone (or a known default like XNYS)"
+        )
+    d_open, d_close, d_tz = defaults or ("04:00", "20:00", "UTC")
+    return (
+        extended_open or d_open,
+        extended_close or d_close,
+        timezone or d_tz,
+    )
+
+
+def _parse_hhmm(value: str) -> tuple[int, int]:
+    hour, minute = value.split(":")
+    return int(hour), int(minute)
+
+
+def _in_extended_session(
+    cal: object,
+    ts: pd.Timestamp,
+    open_t: tuple[int, int],
+    close_t: tuple[int, int],
+    tz: str,
+) -> bool:
+    """True if ``ts`` is on a calendar session day and inside [open, close) local time."""
+    stamp = pd.Timestamp(ts)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize(UTC)
+    local = stamp.tz_convert(tz)
+    # Use the exchange-local calendar date — minute_to_session remaps weekends/holidays
+    # onto adjacent sessions, which would falsely keep Saturday pre/post bars.
+    day = local.normalize().tz_localize(None)
+    try:
+        if not bool(cal.is_session(day)):  # type: ignore[attr-defined]
+            return False
+    except Exception:
+        return False
+    hm = (local.hour, local.minute)
+    return open_t <= hm < close_t

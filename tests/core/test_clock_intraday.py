@@ -57,6 +57,53 @@ def test_session_mask_equity_drops_weekend() -> None:
     assert not session_mask(idx, "XNYS").iloc[0]
 
 
+def test_session_mask_default_is_rth_byte_identical() -> None:
+    # Default (and extended=False) must stay RTH-only — byte-level identity with
+    # the historical is_open_on_minute path so existing backtests do not drift.
+    idx = pd.date_range("2024-01-03 12:00", periods=24, freq="30min", tz="UTC")
+    default = session_mask(idx, "XNYS")
+    explicit = session_mask(idx, "XNYS", extended=False)
+    assert default.to_numpy().tobytes() == explicit.to_numpy().tobytes()
+    import exchange_calendars as xc
+
+    cal = xc.get_calendar("XNYS")
+    legacy = pd.Series([bool(cal.is_open_on_minute(ts)) for ts in idx], index=idx)
+    assert default.to_numpy().tobytes() == legacy.to_numpy().tobytes()
+
+
+def test_session_mask_extended_keeps_pre_and_post() -> None:
+    # Winter Wednesday: EST=UTC-5. Extended US window is 04:00-20:00 ET.
+    idx = pd.to_datetime(
+        [
+            "2024-01-03 08:00",  # 03:00 ET — before pre-market
+            "2024-01-03 10:00",  # 05:00 ET pre-market
+            "2024-01-03 16:00",  # 11:00 ET RTH
+            "2024-01-03 22:00",  # 17:00 ET after-hours
+            "2024-01-04 01:30",  # 20:30 ET — after extended close
+        ],
+        utc=True,
+    )
+    rth = session_mask(idx, "XNYS")
+    ext = session_mask(idx, "XNYS", extended=True)
+    assert rth.tolist() == [False, False, True, False, False]
+    assert ext.tolist() == [False, True, True, True, False]
+
+
+def test_session_mask_extended_still_drops_weekend() -> None:
+    idx = pd.to_datetime(["2024-01-06 16:00"], utc=True)  # Saturday 11:00 ET
+    assert not session_mask(idx, "XNYS", extended=True).iloc[0]
+
+
+def test_is_session_extended_opt_in() -> None:
+    from datetime import UTC, datetime
+
+    from quant.core.clock import is_session
+
+    pre = datetime(2024, 1, 3, 10, 0, tzinfo=UTC)  # 05:00 ET
+    assert is_session("XNYS", pre) is False
+    assert is_session("XNYS", pre, extended=True) is True
+
+
 def test_require_tz_aware_rejects_naive() -> None:
     # Minute-grain naive timestamps are ambiguous — refuse rather than guess UTC.
     with pytest.raises(TypeError, match="tz-naive"):
