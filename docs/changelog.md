@@ -14,6 +14,39 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · CI 硬闸:changelog 前言完整性检查 + skip-ci 泄漏检查(qs-4dk / qs-cdk7 项 1) (#461)
+
+**新增**
+- `quant.docsgov.preamble`:三条新硬闸,进 `docsgov all` + 独立 `docsgov preamble` 子命令。
+  (1) `docs/changelog.md` 必须以 `# 更新日志 (Changelog)` 开头且只出现一次(防复制标题),
+  标题与第一条日志之间的**维护约定**段落必须还在(读文件当前状态而非 diff——被吞掉的前言
+  在 diff 里是"删除行",纯 diff 检查会漏掉);(2) `docs/**` 下任意文件不得含未解决的 git
+  冲突标记(反引号内三个尖括号连写的开头标记 / 整行恰为七个等号 / 三个尖括号连写的结尾
+  标记);(3) 当前分支(`origin/main..HEAD`)每条提交消息不得含 GitHub 承认的 skip-ci 指令
+  (方括号包住 `skip ci` / `ci skip` / `skip actions` / `actions skip` / `no ci`,大小写
+  不敏感)——squash 合并若不手动覆盖 `--subject`/`--body`,GitHub 默认拼接的 body 会把指令
+  带进 main 那次合并提交,**静默压掉 main 推送本该跑的 CI**。
+- 起因:v0.4 评审浪潮里,Cursor 舰队重建 review 分支的 cherry-pick 工具反复吞掉 changelog
+  前言或复制标题(一条评审链 6 张 PR 里 4 张中招),还有一次冲突标记直接躺进 `main` 未被
+  `mkdocs --strict` 发现;同一评审浪潮里另一批(至少 7 次)合并把中间提交标题上的 skip-ci
+  指令原样带进了 main 的 squash 提交消息——三者都是结构性缺陷,`docsgov.changelog`(逐条
+  PR link/bullet 校验)管不到,收编进同一个 `preamble` 模块(第 3 条本立在独立票 `qs-cdk7`
+  项 1,因机制同源、成本更低而并入此票)。
+- `tests/docsgov/test_docsgov_preamble.py`:23 个 hermetic 用例,镜像
+  `test_docsgov_changelog.py` / `test_docsgov_refs.py` 写法。红队实测:对真实
+  `docs/changelog.md` 临时吞前言/复制标题、对真实 `docs/for-agents.md` 注入三种冲突标记、
+  对本分支临时加一条带 skip-ci 指令的空提交,均正确 FAIL 且报文可操作;复原后
+  `docsgov preamble` 回到 clean(skip-ci 检查甚至在开发过程中抓到了本 PR 自己一条提交
+  消息里以说明文字形式出现的指令文本,红队即是实测)。
+- **已知局限**(记入模块 docstring):若触发这次 CI 的 push 本身的 HEAD 提交就带 skip-ci
+  指令,GitHub 直接不会为该 push 排它的工作流,这条新闸也就跟着被压——这是 skip-ci
+  机制本身的自指盲区,不是任何 CI 内检查能覆盖的;常见场景(只有中间提交带指令、最终
+  推送不带)仍然能抓到。同一现象的另一面在本 PR 开发过程中也实测撞见过:一次只改了
+  `docs/changelog.md` 的 push 完全没有触发新的 workflow run(`docs.yml` 的路径过滤器
+  明明包含 `docs/**`)——**"CI 没被排"和"CI 还没跑完"从外观上完全一样**,比"CI 跑了但
+  FAIL"更危险;把多条提交合成一条并强制推送后才重新触发,原因待查(疑似 GitHub 事件
+  处理的偶发问题,不是本仓库配置问题)。
+
 ## 2026-07-21 · 拆 portfolio↔backtest 环:trades_from_weights 归位 quant.portfolio.core (qs-2ql) (#458)
 
 **变更**

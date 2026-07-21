@@ -1,9 +1,11 @@
 """CLI:``python -m quant.docsgov <check>``.
 
-- ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog``: stdlib-only;
+- ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog`` / ``preamble``: stdlib-only;
 - ``changelog``: 改 src/quant 代码必须同 PR 更新 changelog(带 PR link + bullet)硬闸;
+- ``preamble``: changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 不得含冲突标记
+  + 当前分支提交消息不得含 skip-ci 指令(防 squash body 泄漏静默压 CI)(qs-4dk / qs-cdk7 项 1);
 - ``ideas``: 需要 pandas 读 ledger;
-- ``all``: 五个硬闸 + impact + changelog;freshness-warn 只打印不置红;
+- ``all``: 六个硬闸 + impact + changelog + preamble;freshness-warn 只打印不置红;
 - ``narrative --base <ref>``: advisory 报告;
 - ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
 - ``touch --all-reviewed``: 批量刷新所有已注册页;
@@ -31,6 +33,13 @@ from quant.docsgov.ideas import check_ideas, collect_families
 from quant.docsgov.impact import check_impact
 from quant.docsgov.inventory import check_inventory
 from quant.docsgov.narrative import changed_files, render
+from quant.docsgov.preamble import (
+    CHANGELOG_PATH,
+    check_changelog_preamble,
+    check_no_conflict_markers,
+    check_no_skip_ci_directives,
+    commit_messages,
+)
 from quant.docsgov.refs import Finding, check_repo_refs
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -84,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             "inventory",
             "impact",
             "changelog",
+            "preamble",
             "narrative",
             "all",
             "touch",
@@ -143,6 +153,17 @@ def main(argv: list[str] | None = None) -> int:
         findings += check_changelog(
             cl_changed, changelog_added_lines=added_changelog_lines(args.base)
         )
+    if args.check in ("preamble", "all"):
+        # State checks (not diff checks): read the file as it stands on disk so a
+        # cherry-pick that *removed* the header — which wouldn't show as an "added"
+        # changelog line — still gets caught.
+        changelog_file = ROOT / CHANGELOG_PATH
+        if changelog_file.is_file():
+            findings += check_changelog_preamble(changelog_file.read_text(encoding="utf-8"))
+        findings += check_no_conflict_markers(ROOT)
+        # Diff check (not state): only the *current branch's* new commits matter — a
+        # skip-ci directive already merged into main's history isn't this PR's problem.
+        findings += check_no_skip_ci_directives(commit_messages(args.base, cwd=ROOT))
 
     hard, soft = _report(findings, use_json=args.use_json)
     if not findings and not args.use_json:
