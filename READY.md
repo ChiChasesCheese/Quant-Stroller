@@ -52,3 +52,12 @@ PIT panels cover OSAP formula field subset + independent definition transcriptio
 Deferred OSAP zoo loader — no parallel queue API.
 
 **Deepened this round?** no (freeze / honest deliverable).
+
+## Formal deployment review — 2026-07-20
+
+**Base reviewed:** `a910507ba1dbe5b80cf0b7eb03c99970d6c576b5`  
+**Remote:** unpublished; local branch is 2 commits ahead of base.  
+**Fresh verification:** 35 passed, 1 expected skip.
+
+**Verdict: READY_LOCAL (docs-only honest deferral).** No runtime capability is claimed or
+deployed. Ticket remains open because this review is explicitly forbidden from closing tickets.
