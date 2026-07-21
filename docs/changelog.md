@@ -222,6 +222,16 @@ advisory),本页只记**能力与基础设施**的演进。
 - **docs(audit):** 给量化研究 / 思路库 / 日记·里程碑 / 参考 / Agent 轨收尾——导航编号、假声明降级(FX value 非 lead、OSAP 未接入)、相关页面+深入阅读、研究实况/报告生成器中文导读页脚、emoji 清洗、`work-in-flight` 刷新。
 
 (#376)
+## 2026-07-20 · factor budget 入 QP:`constrained_mean_variance`(qs-rgq,PR #419,supersedes #378)
+
+**新增**
+
+- `constrained_mean_variance(..., factor_budget=...)`:把 `|Bᵀw| ≤ c` 作为凸盒约束接进
+  换手约束 MV QP(票 `qs-rgq`;qs-2xm 投影路径的 QP 孪生,spec §3 path b)。标量广播 /
+  `{factor: cap}` mapping(缺省=不设限);`factor_budget=0` 与 `factor_neutral=True` 重合
+  ≤1e-6;`factor_neutral` 与 `factor_budget` 互斥。仍走已有 `[opt]`/cvxpy,无新依赖。
+- Hermetic 测试扩 `tests/risk/test_constrained_mv.py`:盒约束满足、budget=0 归约、紧约束
+  绑定+效用代价、per-factor mapping、与换手联合、未知/负预算/互斥报错(无 cvxpy 也可跑)。
 
 ## 2026-07-20 · Michaud 重采样前沿(long-only QP / cvxpy)
 
@@ -350,7 +360,8 @@ advisory),本页只记**能力与基础设施**的演进。
 
 **变更**
 
-- `optimize_portfolio` 的 QP 接线**不在本 PR**(该文件归票 `qs-l5z`,预算入 QP 为其后续)。
+- `optimize_portfolio` / QP 接线刻意不在本 PR(投影路径先行);QP 盒约束见票 `qs-rgq`
+  (`constrained_mean_variance(..., factor_budget=...)`)。
 
 ## 2026-07-19 · 跨 config CPCV-PBO(组合式 purged CV → PBO)
 

@@ -14,20 +14,40 @@ Dependency-light (numpy/pandas). The gross/position caps are applied as a final 
 so with a per-name cap active the neutrality is approximate (a full inequality-constrained QP
 — e.g. via ``cvxpy`` behind a flag — is the exact-joint refinement, deferred).
 
-:func:`constrained_mean_variance` is that refinement's sibling for the constraint POCS cannot
-express: a general turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ τ`` (plus the same neutrality / gross /
-per-name box, all enforced jointly). It needs a real convex-QP solver, so it lazy-imports
-``cvxpy`` from the optional ``[opt]`` extra; the core module stays numpy/pandas-only.
+:func:`constrained_mean_variance` is that refinement's sibling for the constraints POCS cannot
+express jointly: a general turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ τ`` and an optional factor-
+exposure budget box ``|Bᵀw| ≤ c`` (plus the same neutrality / gross / per-name box, all
+enforced jointly). It needs a real convex-QP solver, so it lazy-imports ``cvxpy`` from the
+optional ``[opt]`` extra; the core module stays numpy/pandas-only.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from quant.risk.factor_model import FactorModel
+
+
+def _factor_budget_caps(budget: Mapping[str, float] | float, factor_names: list[str]) -> np.ndarray:
+    """Broadcast/validate a budget spec into per-factor caps (``inf`` = uncapped).
+
+    Mirrors ``quant.portfolio.factor_risk._budget_vector`` so the QP path stays free of a
+    risk→portfolio import cycle; unknown names and negative caps raise.
+    """
+    if isinstance(budget, Mapping):
+        unknown = set(budget) - set(factor_names)
+        if unknown:
+            raise ValueError(f"budget names unknown factors: {sorted(unknown)}")
+        caps = np.array([float(budget.get(str(f), np.inf)) for f in factor_names], dtype=float)
+    else:
+        caps = np.full(len(factor_names), float(budget))
+    if np.isnan(caps).any() or (caps < 0.0).any():
+        raise ValueError("budget caps must be >= 0")
+    return caps
 
 
 def optimize_portfolio(
@@ -117,6 +137,7 @@ def constrained_mean_variance(
     max_turnover: float | None = None,
     date: pd.Timestamp | None = None,
     factor_neutral: bool = False,
+    factor_budget: Mapping[str, float] | float | None = None,
     dollar_neutral: bool = True,
     gross: float = 1.0,
     max_position: float | None = None,
@@ -125,12 +146,17 @@ def constrained_mean_variance(
     """Turnover-constrained mean-variance QP for a single date (cvxpy, ``[opt]`` extra).
 
     Solves ``min ½·risk_aversion·wᵀΣw - alphaᵀw`` subject to (each optional):
-    ``Σwᵢ = 0`` (dollar_neutral), ``Bᵀw = 0`` (factor_neutral), ``Σ|wᵢ| ≤ gross``,
-    ``|wᵢ| ≤ max_position``, and the turnover budget ``Σ|wᵢ - w_prevᵢ| ≤ max_turnover``.
-    The absolute-value constraints are the standard convex reformulation (cvxpy ``norm1``,
-    i.e. the non-negative buy/sell leg split), so the problem stays a convex QP and all
-    constraints hold **jointly** at the optimum — unlike :func:`optimize_portfolio`'s
-    sequential POCS projections.
+    ``Σwᵢ = 0`` (dollar_neutral), ``Bᵀw = 0`` (factor_neutral), ``|Bᵀw| ≤ c``
+    (factor_budget), ``Σ|wᵢ| ≤ gross``, ``|wᵢ| ≤ max_position``, and the turnover budget
+    ``Σ|wᵢ - w_prevᵢ| ≤ max_turnover``. The absolute-value constraints are the standard
+    convex reformulation (cvxpy ``norm1`` / ``abs``, i.e. buy/sell legs and signed box),
+    so the problem stays a convex QP and all constraints hold **jointly** at the optimum
+    — unlike :func:`optimize_portfolio`'s sequential POCS projections.
+
+    ``factor_budget`` is the QP twin of :func:`quant.portfolio.factor_risk.factor_budget_cap`
+    (spec §3 path b): a scalar broadcasts to every factor; a ``{factor: cap}`` mapping
+    leaves omitted factors uncapped. ``factor_budget=0`` reproduces ``factor_neutral=True``.
+    ``factor_neutral`` and ``factor_budget`` are mutually exclusive.
 
     Note the two deliberate differences from :func:`optimize_portfolio`: ``gross`` is an
     inequality budget here (not a post-hoc rescale), and sizing comes from ``risk_aversion``
@@ -149,6 +175,7 @@ def constrained_mean_variance(
             constraint entirely.
         date: exposure/covariance date; defaults to the model's latest.
         factor_neutral: enforce ``Bᵀw = 0`` (no net style/sector bet).
+        factor_budget: optional per-factor exposure box ``|Bᵀw| ≤ c`` (scalar or mapping).
         dollar_neutral: enforce ``Σ wᵢ = 0`` (long-short, cash-neutral).
         gross: gross-exposure budget ``Σ|wᵢ| ≤ gross``.
         max_position: optional per-name box ``|wᵢ| ≤ max_position``.
@@ -159,8 +186,19 @@ def constrained_mean_variance(
 
     Raises:
         RuntimeError: cvxpy is not installed (``uv sync --extra opt``).
-        ValueError: the declared constraints are infeasible (or the solver fails).
+        ValueError: the declared constraints are infeasible (or the solver fails), or
+            ``factor_neutral`` and ``factor_budget`` are both set.
     """
+    if factor_neutral and factor_budget is not None:
+        raise ValueError(
+            "factor_neutral and factor_budget are mutually exclusive; "
+            "use factor_budget=0 for full neutralization via the box, or factor_neutral=True"
+        )
+    # Validate the budget spec before touching cvxpy so CI (no [opt]) still exercises the
+    # reject paths; caps are reused below when building the QP.
+    budget_caps: np.ndarray | None = None
+    if factor_budget is not None:
+        budget_caps = _factor_budget_caps(factor_budget, list(model.factor_names))
     try:
         import cvxpy
     except ImportError as exc:
@@ -193,6 +231,13 @@ def constrained_mean_variance(
         for f in model.factor_names:
             expo = model.exposures[f].reindex(columns=names).loc[when]
             constraints.append(np.nan_to_num(expo.to_numpy(dtype=float)) @ w == 0)
+    elif budget_caps is not None:
+        for f, cap in zip(model.factor_names, budget_caps, strict=True):
+            if not np.isfinite(cap):
+                continue
+            expo = model.exposures[f].reindex(columns=names).loc[when]
+            b = np.nan_to_num(expo.to_numpy(dtype=float))
+            constraints.append(cp.abs(b @ w) <= float(cap))
     if max_position is not None:
         constraints.append(cp.abs(w) <= max_position)
     if max_turnover is not None:
