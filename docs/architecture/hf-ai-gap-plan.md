@@ -207,7 +207,7 @@ Related（`bd dep relate`，不阻塞 ready）：`qs-av1` `qs-lop` `qs-2al` `qs-
 | `qs-1yp.18` | live-honesty | promote 支持 book_e2e | 1 |
 | `qs-1yp.19` | research-seams | CostModel Protocol 缝 | 2 |
 | `qs-1yp.20` | live-honesty | AC 轨迹接 LiveEngine 分批 | 2 |
-| `qs-1yp.21` | ai-evolution | Web 投影 triage/jungle/promote | 2 |
+| `qs-1yp.21` | ai-evolution | Web 投影 triage/jungle/promote (`/reports/research-os` landed local) | 2 |
 | `qs-1yp.22` | ai-evolution | qlib_lab P3 无人值守环 | 1 |
 | `qs-1yp.23` | live-honesty | promote/experiment 判决接 notify | 2 |
 

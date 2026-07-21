@@ -144,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/research-os": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research Os Report
+         * @description Triage queue depth + recent jungle/queue runs + promote funnel counts.
+         */
+        get: operations["research_os_report_api_reports_research_os_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/factor-catalog": {
         parameters: {
             query?: never;
@@ -663,6 +683,55 @@ export interface components {
             term_spread: components["schemas"]["SeriesFrame"] | null;
         };
         /**
+         * PromoteFunnelView
+         * @description promote() dual-gate funnel counts projected from ledger rows (no re-run).
+         */
+        PromoteFunnelView: {
+            /** Candidates */
+            candidates: number;
+            /** Research Pass */
+            research_pass: number;
+            /** Research Reject */
+            research_reject: number;
+            /** Confirmed */
+            confirmed: number;
+        };
+        /**
+         * RecentRunView
+         * @description One jungle JSON artifact or alpha-queue ledger row (read-only).
+         */
+        RecentRunView: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Family
+             * @default
+             */
+            family: string;
+            /**
+             * Verdict
+             * @default
+             */
+            verdict: string;
+            /**
+             * Pass Count
+             * @default 0
+             */
+            pass_count: number;
+            /**
+             * Reject Count
+             * @default 0
+             */
+            reject_count: number;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+        };
+        /**
          * ReportCardView
          * @description Ledger → summary card; fields aligned with DecayReport (spec §5).
          */
@@ -681,6 +750,16 @@ export interface components {
             blocked_by: string[];
             /** Next Action */
             next_action: string;
+        };
+        /**
+         * ResearchOsResponse
+         * @description 研究 OS 漏斗只读投影:triage 深度 + jungle/queue 最近跑 + promote 计数。
+         */
+        ResearchOsResponse: {
+            triage: components["schemas"]["TriageDepthView"];
+            /** Recent Runs */
+            recent_runs: components["schemas"]["RecentRunView"][];
+            promote: components["schemas"]["PromoteFunnelView"];
         };
         /**
          * ScoreboardResponse
@@ -743,6 +822,22 @@ export interface components {
             oos_explained: number;
             /** Baseline */
             baseline: number;
+        };
+        /**
+         * TriageDepthView
+         * @description 派生投影:triage-queue 深度 = raw - verdicts(ADR-0005 读模型)。
+         */
+        TriageDepthView: {
+            /** Queue Depth */
+            queue_depth: number;
+            /** Raw Count */
+            raw_count: number;
+            /** Verdict Count */
+            verdict_count: number;
+            /** Verdicts By Decision */
+            verdicts_by_decision: {
+                [key: string]: number;
+            };
         };
         /** ValidationError */
         ValidationError: {
@@ -961,6 +1056,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportCardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_os_report_api_reports_research_os_get: {
+        parameters: {
+            query?: {
+                recent_limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchOsResponse"];
                 };
             };
             /** @description Validation Error */

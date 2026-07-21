@@ -254,3 +254,17 @@ export function insightsQueryOptions() {
     },
   });
 }
+
+export type ResearchOsResponse =
+  paths["/api/reports/research-os"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export function researchOsQueryOptions() {
+  return queryOptions({
+    queryKey: ["research-os"] as const,
+    queryFn: async (): Promise<ResearchOsResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/research-os");
+      if (error) throw new Error("research-os request failed");
+      return data;
+    },
+  });
+}

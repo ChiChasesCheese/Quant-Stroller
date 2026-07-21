@@ -292,6 +292,7 @@ web	test_macro_api.py
 web	test_market_api.py
 web	test_pages_api.py
 web	test_reports_api.py
+web	test_research_os_api.py
 web	test_schemas.py
 web	test_scoreboard_api.py
 web	test_serialize.py

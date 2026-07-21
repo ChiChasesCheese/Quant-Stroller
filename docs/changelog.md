@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 研究 OS Web 漏斗投影(triage / jungle·queue / promote)
+
+**新增**
+
+- `GET /api/reports/research-os`:只读投影 triage 队列深度(`raw − verdicts`)、
+  `research/aj_*.json` jungle + ledger `aq_*` 最近跑、`family=promotion` 漏斗计数
+  (candidates / research PASS·REJECT / `*_confirmed`)。空态 200;不调用
+  `promote` / `triage-apply` / `run_queue`(禁止第二写路径)。
+- 前端 `/reports/research-os`「研究 OS 漏斗」页(对齐 desk/insights Card 模式)。
+  desk 仍只管 decay;insights 仍拒建票。见 [capabilities](reference/capabilities.md) ·
+  [vs-mainstream](architecture/vs-mainstream.md)。票 `qs-1yp.21`。
+
+(#452)
+
 ## 2026-07-20 · crypto maker/taker 执行政策缝(post-only)
 
 **新增**
@@ -332,6 +346,7 @@ advisory),本页只记**能力与基础设施**的演进。
   + 2 个 market 接线。
 
 (票 `qs-e2j`。PR #426)
+
 ## 2026-07-19 · 危机成本压力档(cost × macro_risk_state)
 
 **新增**
