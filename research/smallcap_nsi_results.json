@@ -1,0 +1,63 @@
+{
+  "smallcap_nsi_h126": {
+    "verdict": "REJECT",
+    "gross_sharpe": 0.325,
+    "net_sharpe": 0.227,
+    "cagr": 0.0155,
+    "max_dd": -0.2779,
+    "dsr_prob": 0.351,
+    "n_trials_effective": 4,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "realized_beta_median": -0.115,
+    "realized_beta_abs_p95": 0.408,
+    "corr_vs_ew_market": -0.252,
+    "net_exposure_median": 0.0,
+    "net_exposure_abs_p95": 0.0662,
+    "gross_notional_median": 1.0
+  },
+  "smallcap_nsi_annual": {
+    "verdict": "REJECT",
+    "gross_sharpe": 0.467,
+    "net_sharpe": 0.452,
+    "cagr": 0.0192,
+    "max_dd": -0.1439,
+    "dsr_prob": 0.551,
+    "n_trials_effective": 5,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "realized_beta_median": 0.023,
+    "realized_beta_abs_p95": 0.197,
+    "corr_vs_ew_market": 0.067,
+    "net_exposure_median": 0.0,
+    "net_exposure_abs_p95": 0.0437,
+    "gross_notional_median": 1.0
+  },
+  "smallcap_nsi_mom_h126": {
+    "verdict": "REJECT",
+    "gross_sharpe": 0.161,
+    "net_sharpe": -0.166,
+    "cagr": -0.0165,
+    "max_dd": -0.2881,
+    "dsr_prob": 0.039,
+    "n_trials_effective": 6,
+    "blocked_by": [
+      "deflated_sharpe"
+    ],
+    "realized_beta_median": -0.143,
+    "realized_beta_abs_p95": 0.331,
+    "corr_vs_ew_market": -0.404,
+    "net_exposure_median": 0.0,
+    "net_exposure_abs_p95": 0.0,
+    "gross_notional_median": 1.0
+  },
+  "_overfitting_crosscheck": {
+    "cscv_pbo": 0.184,
+    "cscv_n_splits": 12,
+    "cpcv_pbo": 0.133,
+    "cpcv_n_paths": 5,
+    "n_configs": 3
+  }
+}
