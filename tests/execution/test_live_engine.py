@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType
@@ -181,3 +183,28 @@ def test_tick_optional_taker_policy_plans_market() -> None:
     assert len(res.submitted) == 1
     assert res.submitted[0].type == OrderType.MARKET
     assert res.submitted[0].qty == 100.0
+    # qs-lop three-price contract must survive the policy path: decision price
+    # stamped on the planned order, so the TCA fill is still produced.
+    assert res.submitted[0].decision_price == pytest.approx(100.0)
+    assert len(res.fills) == 1
+    assert res.fills[0].decision_price == pytest.approx(100.0)
+
+
+def test_tick_maker_policy_plans_limit_in_flight() -> None:
+    """Maker policy → LIMIT enters SUBMITTED (qs-8ps in-flight); no silent fill,
+    decision price still stamped for TCA when it eventually fills."""
+    from quant.core.types import OrderStatus
+    from quant.execution.policy import ExecutionPolicy
+
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
+    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="post_only"))
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert len(res.submitted) == 1
+    o = res.submitted[0]
+    assert o.type == OrderType.LIMIT
+    assert o.post_only is True
+    assert o.status == OrderStatus.SUBMITTED  # awaiting ack; caller owns acknowledge
+    assert o.decision_price == pytest.approx(100.0)
+    assert res.fills == []  # honest: no fill claimed while in-flight

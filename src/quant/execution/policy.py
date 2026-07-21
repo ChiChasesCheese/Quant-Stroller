@@ -16,10 +16,12 @@ This module is the declarative policy object (peer of :class:`ExitPolicy`):
   :class:`~quant.backtest.costs.CostModel` seam (do not confuse the names).
 
 Honest **queue / non-fill** evaluation is intentionally out of scope here —
-NautilusEngine currently replays MARKET only and PaperBroker rejects LIMIT.
-Until that path lands (beads ``qs-m7l``), ``requires_fill_simulation()`` is the
-explicit gate: maker/post_only styles may be cost-priced under an assumed
-``maker_fill_prob``, but must not be sold as e2e-confirmed.
+NautilusEngine currently replays MARKET only, and PaperBroker (qs-m7l/qs-8ps)
+rests LIMIT orders on a touch-fill mark model with **no queue position and no
+post-only reject**, so backtested maker savings are optimistic.
+``requires_fill_simulation()`` is the explicit gate: maker/post_only styles may
+be cost-priced under an assumed ``maker_fill_prob``, but must not be sold as
+e2e-confirmed.
 """
 
 from __future__ import annotations
