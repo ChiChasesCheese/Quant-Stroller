@@ -825,7 +825,7 @@ export interface components {
         };
         /**
          * TriageDepthView
-         * @description 派生投影:triage-queue 深度 = raw − verdicts(ADR-0005 读模型)。
+         * @description 派生投影:triage-queue 深度 = raw - verdicts(ADR-0005 读模型)。
          */
         TriageDepthView: {
             /** Queue Depth */
