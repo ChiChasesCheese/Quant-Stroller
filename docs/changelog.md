@@ -90,7 +90,7 @@ advisory),本页只记**能力与基础设施**的演进。
   `limit_offset_bps` 被动挂价）+ `_make_fill_model()` 显式接线 Nautilus
   `FillModel`。resting-on-price 时 `prob_fill_on_limit=0` **不会**静默全成
   （qs-m7l；解锁 qs-k0v maker 排队风险诚实评估）。
-- `PaperBroker`：LIMIT 挂单 resting（`SUBMITTED`），`set_mark` 触价成交；可选
+- `PaperBroker`：LIMIT 挂单 resting（`OPEN`），`set_mark` 触价成交；可选
   `limit_expire_marks` / `chase_on_expire`（超时撤单或转市价）。缺 `limit_price`
   仍 REJECT；提交时不再假设立刻全成。
 
@@ -100,7 +100,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - `tests/backtest/test_nautilus_fill_model.py`（FillModel mock + optional nautilus
   integration）
 
- (qs-m7l; local_ready — NO_CI)
+ (qs-m7l)
 
 ## 2026-07-20 · 研究记分板动态渲染(ledger → mkdocs)
 
