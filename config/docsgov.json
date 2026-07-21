@@ -876,6 +876,10 @@
     "owner": "data",
     "type": "deep"
    },
+   "docs/data/geckoterminal-solana-eval.md": {
+    "owner": "data",
+    "type": "data"
+   },
    "docs/deep/factor-catalog.md": {
     "owner": "research",
     "type": "deep"

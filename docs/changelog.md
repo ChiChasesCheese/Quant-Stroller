@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · GeckoTerminal Solana 链上 DEX OHLCV 评估适配器(qs-dhj)
+
+**新增**
+
+- `quant.data.sources.gecko_src.GeckoTerminalSource` — Solana DEX pool OHLCV 的**评估级**
+  `DataSource` 薄适配器(hermetic 测试注入 `httpx.MockTransport`,不依赖 live API):
+  UTC 排序去重、显式 `[start, end]` 截窗、未知 timeframe/缺 `pool_address` 响亮报错。
+  **非 SoT、不进 `_SOURCE_BUILDERS` 默认分派**;主池选择偏差/生存偏差/raw 归档路径未解决前
+  不得用于研究结论,kill/caution 清单见
+  [GeckoTerminal Solana 评估](data/geckoterminal-solana-eval.md)。PR #404。
+
 ## 2026-07-20 · OpenBB yfinance 5m 日内路径(qs-oie)
 
 **新增**
