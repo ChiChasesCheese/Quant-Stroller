@@ -20,19 +20,19 @@ CONTRACT = REPO / ".importlinter"
 
 # Temporary debt documented in .importlinter; entries leave only when the owning
 # ticket sinks the type/helper (shrink-only). qs-5aq (GateResult → core.audit,
-# #410) and qs-8sq (SignalFn + purged_embargo_split → core.research, #421)
-# already landed — their ignores are gone and must stay gone.
-KNOWN_CYCLE_IGNORES = (
-    # qs-2ql — trades_from_weights still under backtest; portfolio.construction imports it.
-    "quant.portfolio.construction -> quant.backtest.trades",
-    "quant.backtest.regime -> quant.portfolio.risk_metrics",
-)
+# #410), qs-8sq (SignalFn + purged_embargo_split → core.research, #421), and
+# qs-2ql (trades_from_weights → portfolio.core) already landed — their ignores
+# are gone and must stay gone.
+KNOWN_CYCLE_IGNORES: tuple[str, ...] = ()
 
 # Ignores retired by landed tickets; they must never come back.
 RETIRED_CYCLE_IGNORES = (
     # qs-8sq (#421) — SignalFn / purged_embargo_split sank to quant.core.research.
     "quant.strategy.adapter -> quant.backtest.engine",
     "quant.backtest.engine -> quant.experiment.splits",
+    # qs-2ql — trades_from_weights sank to quant.portfolio.core; portfolio ↛ backtest.
+    "quant.portfolio.construction -> quant.backtest.trades",
+    "quant.backtest.regime -> quant.portfolio.risk_metrics",
 )
 
 

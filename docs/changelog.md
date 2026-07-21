@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 拆 portfolio↔backtest 环:trades_from_weights 归位 quant.portfolio.core (qs-2ql) (#458)
+
+**变更**
+- `trades_from_weights`(权重面板→逐笔交易清单,纯变换)从 `quant.backtest.trades` 下沉到
+  `quant.portfolio.core`——`portfolio.construction`(Edge sizing)原来要导入 `backtest.trades`
+  才能用它,叠加既有的 `backtest.regime -> portfolio.risk_metrics` 边,闭合成
+  `portfolio↔backtest` 环。`quant.backtest.trades` 用 `as`-form 显式再导出(镜像 qs-5aq/qs-8sq
+  的写法),`experiment.harness` 等既有调用方无需改动。
+- `.importlinter` 去掉这条环对应的两条 shrink-only `ignore_imports`;`uv run lint-imports`
+  **5/5 契约保持通过**(`quant top-level subpackages are acyclic` 不再需要豁免)。
+- 新增 `tests/portfolio/test_import_discipline.py`:AST 扫描钉 `portfolio ↛ backtest` + 再导出
+  身份(`backtest.trades.trades_from_weights is portfolio.core.trades_from_weights`)。
+- epic `qs-9i7`(模块解耦 + 架构图可机读)的最后一个未关子票,随此 PR 落地清零。
+
 ## 2026-07-21 · 修复 EDGAR bulk 股本概念被 uom=USD 硬过滤丢弃 (#460)
 
 **修复**
