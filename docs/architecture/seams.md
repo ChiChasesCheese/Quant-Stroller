@@ -59,12 +59,13 @@ DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache
 - 适配器仍偏少(EDGAR + OpenBB 桥)→ 诚实标「底座真、第二实现仍薄」,不是假功能。
 - 配套深点:`pit.as_of_panel` / `first_announced`(PEAD)。
 
-## `CostModel` —— 隐式真缝,尚未提拔为 ABC
+## `CostModel` —— 显式真缝(Protocol)
 
 源码:[`src/quant/backtest/costs.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/backtest/costs.py)
 
-`run_experiment(fee_bps: float | DataFrame)` 已同时吃常数与面板(Corwin-Schultz + 平方根冲击)。事实 ≥2 适配器 → 够格真缝;仍靠 `isinstance` 分叉,**未抽显式 ABC**(提拔候选见 [12 · 高级架构](advanced.md))。
-
+`CostModel.cost(weight_change, bars) -> Series`;适配器 `FlatCost` / `PanelCost` / `RealisticCost`。
+`run_experiment(cost_model=)` 或遗留 `fee_bps=`(经 `as_cost_model` 提拔)。`VectorEngine` 不再
+`isinstance` 分叉。HTB/borrow 轴预留(qs-1yp.12)。
 ## `Strategy` —— 健康;研究主路径另有 `signal_fn`
 
 源码:[`src/quant/strategy/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/base.py) · 桥:[`adapter.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/adapter.py)
@@ -98,7 +99,7 @@ Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。实盘细节(精度/限频)仍
 | DataSource / BarStore / BaseBroker | 深真缝 |
 | TickLobSource | 可选微结构缝;**非 SoT**、不进默认 ingest |
 | FundamentalSource | 深、适配器偏少 |
-| CostModel | 隐式真缝,待提拔 ABC |
+| CostModel | **显式真缝**(Protocol + FlatCost/RealisticCost) |
 | Strategy + adapter | 健康;研究主路径可桥 |
 | Factor | 浅;用 `features` |
 | registry | **已接线** |

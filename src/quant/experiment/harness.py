@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import pandas as pd
 
@@ -38,6 +38,9 @@ from quant.experiment.walk_forward import (
 from quant.notify import NotificationManager, emit_notify, experiment_verdict
 
 ReestimateArg = Literal["none", "once", "rolling"]
+
+if TYPE_CHECKING:
+    from quant.backtest.costs import CostModel
 
 # A stateless default engine instance, shared across calls (the vectorized
 # purged/embargo simulation that used to live inline as ``_oos_returns``).
@@ -131,6 +134,7 @@ def run_experiment(
     periods_per_year: int | None = None,
     fee_bps: float | pd.DataFrame | None = None,
     cost_scenario: str | None = None,
+    cost_model: CostModel | None = None,
     n_folds: int = 5,
     exp_id: str | None = None,
     construct: ConstructFn | None = None,
@@ -182,11 +186,20 @@ def run_experiment(
             except Exception:
                 periods_per_year = 252
     embargo = max(int(lookback), int(holding))
-    # Cost basis: an explicit fee_bps wins; else a named cost_scenario resolves to that market's
-    # MEASURED cost (market_data/reference/cost_profiles.csv); else the academic 5.0 default —
-    # so existing experiments (no fee_bps, no cost_scenario) are byte-for-byte unchanged.
+    # Cost basis: an explicit ``cost_model`` wins for the non-reestimate ``VectorEngine`` path;
+    # else ``fee_bps`` / ``cost_scenario`` / academic 5.0 default via resolve → as_cost_model.
+    # Existing experiments (no fee_bps, no cost_scenario, no cost_model) stay byte-for-byte
+    # unchanged (FlatCost(5.0)). ``fee_bps`` is always resolved too (byte-stable) because the
+    # walk-forward re-estimation path (``reestimate!="none"``) calls ``reestimate_oos_returns``,
+    # which does not yet accept ``cost_model`` (qs-1yp.19 scope is the primary VectorEngine path
+    # only) — an explicit ``cost_model`` combined with ``reestimate!="none"`` is silently unused
+    # by the walk-forward sub-calls; pass ``fee_bps=``/``cost_scenario=`` there instead.
+    from quant.backtest.costs import as_cost_model
+
     fee_bps = resolve_fee_bps(fee_bps, market=market, scenario=cost_scenario)
     fee = fee_bps / 10_000.0  # float -> fraction, or (date x asset) bps panel -> fraction panel
+    if cost_model is None:
+        cost_model = as_cost_model(fee_bps)
     close = bundle["close"]
 
     # Optional walk-forward re-estimation (qs-rp0): wrap the caller's factory so construct +
@@ -299,7 +312,7 @@ def run_experiment(
         )
     else:
         oos, oos_weights, oos_asset_rets = engine.oos_returns(
-            effective_signal, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+            effective_signal, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
         )
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
@@ -333,7 +346,7 @@ def run_experiment(
         assert benchmark is not None  # narrowed by use_overlay_bench
         if callable(benchmark):
             bench_oos, _, _ = engine.oos_returns(
-                benchmark, bundle, n_folds=n_folds, embargo=embargo, fee=fee
+                benchmark, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
             )
         else:
             bench_series: pd.Series = benchmark
