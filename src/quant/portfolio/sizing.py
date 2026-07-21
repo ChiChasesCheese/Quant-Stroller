@@ -25,6 +25,25 @@ import pandas as pd
 from quant.core.cost_model import min_fee_floor_bps
 
 
+def target_shares(nav: float, weight: float, price: float, *, lot: float) -> float:
+    """Shares needed to hold ``weight`` of ``nav`` at ``price``, truncated toward zero
+    to a whole multiple of the board ``lot`` (config/markets/<market>.yaml ``lot_size``).
+
+    ``lot=0.0`` means fractional sizing (crypto / FX) — no rounding. Truncation (not
+    round-half-up) is deliberate: a book must never exceed its target, and a position
+    worth less than one lot is undeployable — the small-capital granularity constraint
+    both :class:`~quant.backtest.book_engine.BookNautilusEngine` (backtest) and
+    :class:`~quant.execution.engine.LiveEngine` (live/paper) share via this one function,
+    so a board-lot rule is never re-derived at each call site (qs-6b3)."""
+    if price <= 0:
+        return 0.0
+    raw = nav * weight / price
+    if lot <= 0:
+        return raw
+    lots = int(raw / lot)  # int() truncates toward zero, for both signs
+    return lots * lot
+
+
 def cap_position(weights: pd.DataFrame, *, max_weight: float = 0.1) -> pd.DataFrame:
     """Clip each name's |weight| to ``max_weight`` (per-name exposure cap), keeping sign.
 

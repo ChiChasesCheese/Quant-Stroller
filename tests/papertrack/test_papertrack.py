@@ -70,14 +70,19 @@ class TestRunTrackReplay:
         panel = {"close": _close_panel()}
         res = run_track(spec, panel=panel, out_root=tmp_path)
 
-        # both streams exist on the common mark index and agree to float precision
+        # both streams exist on the common mark index and agree closely — but not
+        # to float precision any more: qs-6b3 mandatory board-lot rounding (lot=1
+        # for us.stock) leaves a small, real, permanent cash-drag gap vs the
+        # continuous-weight vectorized stream even with zero cost/slippage. That
+        # gap is exactly the capital-granularity reality this ticket exists to
+        # surface, not a regression to paper over.
         aligned = pd.concat(
             [res.live_returns.rename("live"), res.expected_returns.rename("paper")], axis=1
         ).dropna()
         assert len(aligned) > 50
-        assert np.allclose(aligned["live"], aligned["paper"], atol=1e-10)
+        assert np.allclose(aligned["live"], aligned["paper"], atol=1e-5)
         assert res.reconcile.correlation > 0.9999
-        assert abs(res.reconcile.mean_drift) < 1e-6
+        assert abs(res.reconcile.mean_drift) < 2e-4
 
 
 class TestReplayClock:
@@ -166,8 +171,10 @@ class TestOvernightBook:
                 (dates[i - 1], "close")
             ]
             overnight_ret = 0.5 * (panel["open"].iloc[i, 0] / panel["close"].iloc[i - 1, 0] - 1.0)
-            # position is ON between close and next open...
-            assert held_overnight == pytest.approx(overnight_ret, abs=1e-12)
+            # position is ON between close and next open... (abs=1e-6, not 1e-12:
+            # qs-6b3 mandatory whole-share rounding leaves a tiny real granularity
+            # gap vs the continuous 0.5-weight formula, even frictionless)
+            assert held_overnight == pytest.approx(overnight_ret, abs=1e-6)
             # ...and OFF between open and close of the same day (flat intraday)
             assert eq[(dates[i], "close")] == pytest.approx(eq[(dates[i], "open")], abs=1e-6)
 
@@ -190,11 +197,13 @@ class TestOvernightBook:
         panel = _open_close_panel()
         res = run_track(spec, panel=panel, out_root=tmp_path)
 
-        # frictionless: live and expected agree tick-for-tick on the mark sequence
+        # frictionless: live and expected agree tick-for-tick on the mark sequence,
+        # modulo qs-6b3 mandatory whole-share rounding (a real, small granularity
+        # gap vs the continuous-weight vectorized stream — not float noise).
         aligned = pd.concat(
             [res.live_returns.rename("live"), res.expected_returns.rename("paper")], axis=1
         ).dropna()
-        assert np.allclose(aligned["live"], aligned["paper"], atol=1e-10)
+        assert np.allclose(aligned["live"], aligned["paper"], atol=1e-6)
         # intraday (open -> close) legs carry exactly zero weight in the paper stream
         intraday = aligned.xs("close", level="mark")["paper"].iloc[1:]
         assert np.allclose(intraday, 0.0, atol=1e-12)

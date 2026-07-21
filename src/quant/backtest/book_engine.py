@@ -43,6 +43,9 @@ from quant.core.market_structure import (
     enforce_t_plus_1_intraday,
     short_gross_fraction,
 )
+from quant.portfolio.sizing import (
+    target_shares,
+)
 
 
 def rebalance_dates(weights: pd.DataFrame, *, tol: float = 1e-9) -> pd.Series:
@@ -55,23 +58,6 @@ def rebalance_dates(weights: pd.DataFrame, *, tol: float = 1e-9) -> pd.Series:
     prev = weights.shift(1, fill_value=0.0)
     changed = (weights - prev).abs().gt(tol).any(axis=1)
     return changed
-
-
-def target_shares(nav: float, weight: float, price: float, *, lot: float) -> float:
-    """Shares needed to hold ``weight`` of ``nav`` at ``price``, truncated toward zero
-    to a whole multiple of the board ``lot`` (config/markets/<market>.yaml ``lot_size``).
-
-    ``lot=0.0`` means fractional sizing (crypto / FX) — no rounding. Truncation (not
-    round-half-up) is deliberate: a book must never exceed its target, and a position
-    worth less than one lot is undeployable — the small-capital granularity constraint
-    this engine exists to surface."""
-    if price <= 0:
-        return 0.0
-    raw = nav * weight / price
-    if lot <= 0:
-        return raw
-    lots = int(raw / lot)  # int() truncates toward zero, for both signs
-    return lots * lot
 
 
 def reconstruct_book_equity(

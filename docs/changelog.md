@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 实盘路径补齐 A股手数取整 + cost_profile 佣金/印花税 (qs-6b3) (#462)
+
+**修复**
+- `LiveEngine.tick` 新增 `scenario=`/`fee_bps=` 强制成本闸:每次 reconcile 的 `target_qty`
+  经 `quant.portfolio.sizing.target_shares`(与 `book_engine.py` 共享同一函数,不再各写一份)
+  按 `instrument_spec(market).lot_size` 取整(cn.stock=100/us.stock=1/crypto·fx=0 分数仓);
+  每笔成交经 `quant.core.cost_model.resolve_fee_bps` 按市场 `cost_profile` 扣佣金(含印花税
+  摊销、min_fee 地板),经 `PaperBroker.charge_fee`(仿 `set_mark` 的可选 duck-typed 钩子)记账。
+  之前只有 `backtest/book_engine.py` 与 `portfolio/sizing.py` 强制此约束,`papertrack` /
+  `LiveEngine` / `PaperBroker` 实盘路径完全无成本无手数——任何走这条路径的 book 实盘对账不可信。
+- 默认强制(`fee_bps=None` 解出真实成本),唯一旁路是显式 `fee_bps=`(如 0.0)——仅用于隔离
+  机制的摩擦测试,不是生产开关。`papertrack.BookSpec.expected_fee_bps` 现在同时驱动 live 与
+  vectorized-expected 两条流(此前只喂 expected 流,导致 reconcile 系统性低估 live 成本)。
+- 代价:`us.stock`(lot=1)整股取整让"frictionless"回放测试不再是浮点精度级的严格相等——
+  松了三处回放测试的容差(`atol`/`abs` 从 1e-10/1e-12 提到 1e-5/1e-6),这是真实的小额资金颗粒度
+  缺口(该 ticket 存在的意义),不是回归。
+
+---
+
 ## 2026-07-21 · CI 硬闸:changelog 前言完整性检查 + skip-ci 泄漏检查(qs-4dk / qs-cdk7 项 1) (#461)
 
 **新增**
@@ -46,6 +65,8 @@ advisory),本页只记**能力与基础设施**的演进。
   明明包含 `docs/**`)——**"CI 没被排"和"CI 还没跑完"从外观上完全一样**,比"CI 跑了但
   FAIL"更危险;把多条提交合成一条并强制推送后才重新触发,原因待查(疑似 GitHub 事件
   处理的偶发问题,不是本仓库配置问题)。
+
+---
 
 ## 2026-07-21 · 拆 portfolio↔backtest 环:trades_from_weights 归位 quant.portfolio.core (qs-2ql) (#458)
 

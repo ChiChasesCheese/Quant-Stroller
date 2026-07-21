@@ -36,9 +36,17 @@ class LiveHeartbeat:
         target_weights: dict[Symbol, float],
         locked: set[str] | None = None,
         now: datetime | None = None,
+        *,
+        scenario: str = "central",
+        fee_bps: float | None = None,
     ) -> TickResult:
-        """One cron-style heartbeat: tick → journal submitted orders."""
-        result = self.engine.tick(marks, target_weights, locked=locked, now=now)
+        """One cron-style heartbeat: tick → journal submitted orders.
+
+        ``scenario``/``fee_bps`` pass straight through to ``LiveEngine.tick``
+        (qs-6b3 lot/cost enforcement) — real measured cost by default."""
+        result = self.engine.tick(
+            marks, target_weights, locked=locked, now=now, scenario=scenario, fee_bps=fee_bps
+        )
         for order in result.submitted:
             self.trade_db.record(order)
         return result
@@ -53,6 +61,8 @@ class LiveHeartbeat:
         locked_fn: Callable[[], set[str] | None] | None = None,
         stop: _StopFlag | None = None,
         now_fn: Callable[[], datetime | None] | None = None,
+        scenario: str = "central",
+        fee_bps: float | None = None,
     ) -> int:
         """``while`` loop heartbeat. Returns number of ticks executed.
 
@@ -67,7 +77,9 @@ class LiveHeartbeat:
                 break
             locked = locked_fn() if locked_fn is not None else None
             now = now_fn() if now_fn is not None else None
-            self.run_once(marks_fn(), weights_fn(), locked=locked, now=now)
+            self.run_once(
+                marks_fn(), weights_fn(), locked=locked, now=now, scenario=scenario, fee_bps=fee_bps
+            )
             n += 1
             if max_ticks is not None and n >= max_ticks:
                 break

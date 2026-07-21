@@ -61,12 +61,16 @@ def test_run_once_idempotent_replay_does_not_duplicate(tmp_path: Path) -> None:
 def test_while_loop_runs_max_ticks_and_persists(tmp_path: Path) -> None:
     hb, broker, db = _heartbeat(tmp_path)
     marks = {AAPL: 100.0}
-    # tick0 opens 10%; tick1+ hold same target → no new delta (band)
+    # tick0 opens 10%; tick1+ hold same target → no new delta (band). fee_bps=0.0:
+    # isolate the while-loop/idempotent-persist mechanics from cost drag — a real
+    # measured fee shrinks equity tick-over-tick, which would otherwise reopen a
+    # (tiny, correct) rebalancing delta on the "unchanged" target (qs-6b3).
     n = hb.run(
         marks_fn=lambda: marks,
         weights_fn=lambda: {AAPL: 0.10},
         interval_sec=0.0,
         max_ticks=3,
+        fee_bps=0.0,
     )
     assert n == 3
     assert len(db.fills()) == 1  # only first tick submits

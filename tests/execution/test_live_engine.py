@@ -51,9 +51,13 @@ def test_tick_opens_target_weight_position() -> None:
 
 
 def test_tick_rebalances_existing_position_down() -> None:
+    # fee_bps=0.0 (frictionless): isolate rebalance-sizing mechanics from cost drag —
+    # the prior tick's cost would otherwise shrink equity and shift the second
+    # target's rounded share count (see test_tick_charges_measured_cost_on_fill for
+    # the cost-accounting assertion itself).
     engine, broker = _engine()
-    engine.tick({AAPL: 100.0}, {AAPL: 0.10})  # 100 shares
-    res = engine.tick({AAPL: 100.0}, {AAPL: 0.05})  # target 50 shares -> sell 50
+    engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)  # 100 shares
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.05}, fee_bps=0.0)  # target 50 shares -> sell 50
 
     assert len(res.submitted) == 1
     o = res.submitted[0]
@@ -188,6 +192,61 @@ def test_tick_optional_taker_policy_plans_market() -> None:
     assert res.submitted[0].decision_price == pytest.approx(100.0)
     assert len(res.fills) == 1
     assert res.fills[0].decision_price == pytest.approx(100.0)
+
+
+CN_STOCK = Symbol.parse("cn.stock.000001")
+
+
+def test_tick_rounds_target_to_a_board_lot_for_cn_stock() -> None:
+    """qs-6b3: cn.stock lot_size=100 — a raw 137-share target must round down to 100,
+    never left as a naked odd lot the live path forgot to enforce."""
+    broker = PaperBroker(initial_cash=1_000_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
+    engine = LiveEngine(router, risk, min_trade_notional=0.0)
+
+    # weight * equity / mark = 0.137 * 1_000_000 / 10.0 = 13_700 shares raw ->
+    # truncated to a multiple of the 100-share board lot -> 13_700 is already a
+    # multiple of 100, so pick a weight that ISN'T: 0.1371 -> 13_710 -> 13_700.
+    res = engine.tick({CN_STOCK: 10.0}, {CN_STOCK: 0.1371})
+    assert len(res.submitted) == 1
+    o = res.submitted[0]
+    assert o.qty == pytest.approx(13_700.0)  # rounded DOWN to the nearest 100-lot
+    pos = {str(p.symbol): p.qty for p in broker.positions()}
+    assert pos[str(CN_STOCK)] == pytest.approx(13_700.0)
+
+
+def test_tick_lot_rounding_is_a_noop_for_us_stock_lot_one() -> None:
+    """us.stock lot_size=1 — plain whole-share rounding, no behavior change vs before."""
+    engine, _broker = _engine()
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert res.submitted[0].qty == pytest.approx(100.0)
+
+
+def test_tick_charges_measured_cost_on_fill() -> None:
+    """qs-6b3: the live path must deduct the SAME cost the research gate charges
+    (quant.core.cost_model.cost_profile), not zero — the propshop cost/lot rule
+    CLAUDE.md says must never be waived for small capital."""
+    from quant.core.cost_model import cost_profile
+
+    engine, broker = _engine(cash=100_000.0)
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert len(res.submitted) == 1
+    notional = 100.0 * 100.0  # 100 shares @ $100
+    bps = cost_profile("us.stock").scenario("central").effective_total_bps(notional)
+    expected_fee = notional * bps / 1e4
+    assert bps > 0  # sanity: us.stock central cost is not zero
+    expected_cash = 100_000.0 - notional - expected_fee
+    assert broker.account().cash == pytest.approx(expected_cash)
+
+
+def test_tick_explicit_fee_bps_zero_is_frictionless_by_choice() -> None:
+    """The only way to get zero cost is an explicit, visible override — never the
+    silent default (opt-out-proof: qs-6b3 design bar)."""
+    engine, broker = _engine(cash=100_000.0)
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
+    assert len(res.submitted) == 1
+    assert broker.account().cash == pytest.approx(100_000.0 - 100.0 * 100.0)
 
 
 def test_tick_maker_policy_plans_limit_in_flight() -> None:

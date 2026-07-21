@@ -82,7 +82,11 @@ def test_rebalance_book_matches_papertrack_same_weights() -> None:
     daily_res, daily_broker = rebalance_book(spec, marks=marks, target_weights=weights, now=now)
 
     pt_engine, pt_broker = _papertrack_engine(spec)
-    pt_res = pt_engine.tick(marks, weights, now=now)
+    # scenario/fee_bps must match rebalance_book's wiring for true parity (qs-6b3):
+    # rebalance_book now threads spec.cost_scenario/expected_fee_bps into tick().
+    pt_res = pt_engine.tick(
+        marks, weights, now=now, scenario=spec.cost_scenario, fee_bps=spec.expected_fee_bps
+    )
 
     assert len(daily_res.submitted) == len(pt_res.submitted) == 2
     daily_pos = {str(p.symbol): p.qty for p in daily_broker.positions()}
