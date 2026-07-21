@@ -32,7 +32,7 @@ env:
 jobs:
   web-frontend:
     name: web frontend (tests · build · type contract)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, fornax]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
