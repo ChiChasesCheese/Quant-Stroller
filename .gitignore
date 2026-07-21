@@ -128,3 +128,9 @@ research/pods/**/results.json
 research/pods/**/*.log
 research/logs/pod_*.log
 .venv-openbb/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
