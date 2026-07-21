@@ -44,6 +44,7 @@ from quant.execution.protections import (
 )
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
+from quant.execution.trade_db import TradeDB
 from quant.experiment.decay_monitor import (
     DEFAULT_DECAY_ALERT_PATH,
     BookDecayInput,
@@ -798,9 +799,20 @@ def _run_book_path(
     mark_field: str,
     now: datetime | None,
     fetch_lookback_days: int,
+    trade_db_path: str | Path | None = None,
 ) -> RoutineResult:
-    """Resolve marks/weights and tick LiveEngine; return a book-rebalance routine."""
+    """Resolve marks/weights and tick LiveEngine; return a book-rebalance routine.
+
+    ``trade_db_path=None`` (default) keeps the pre-qs-1kr behavior: a fresh
+    in-memory ``PaperBroker`` every call — fine for hermetic tests, useless for
+    a real daily schedule (no positions/cash survive across Prefect invocations).
+    Passing a path makes this genuinely day-over-day: the broker resumes from
+    :meth:`TradeDB.load_account`'s last snapshot (falling back to ``cash`` only
+    on the very first call for this book) and persists the post-tick snapshot
+    + submitted orders (:class:`TradeDB`, qs-1yp.3) before returning.
+    """
     store: Any | None = None
+    db = TradeDB(trade_db_path) if trade_db_path is not None else None
     try:
         need_store = marks is None or (target_weights is None and panel is None)
         if need_store:
@@ -842,7 +854,16 @@ def _run_book_path(
                 )
             weights_str = {s.code: w for s, w in resolved.items()}
 
-        broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
+        # qs-1kr: resume yesterday's (cash, positions) snapshot when persisted;
+        # first-ever tick for this book (or no trade_db_path) starts fresh at cash.
+        snapshot = db.load_account() if db is not None else None
+        if snapshot is not None:
+            snap_cash, snap_positions = snapshot
+            broker = PaperBroker(
+                initial_cash=snap_cash, slippage_bps=book.slippage_bps, positions=snap_positions
+            )
+        else:
+            broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
         # qs-jl1: the production book path must not be LESS safe than the
         # (now non-prod) SMA demo, which already injects this same manager (#444).
         tick = place_book_orders.fn(
@@ -862,6 +883,10 @@ def _run_book_path(
             acct.cash,
             len(acct.positions),
         )
+        if db is not None:
+            db.save_account(acct.cash, broker.positions())
+            for order in tick.submitted:
+                db.record(order)
         return RoutineResult(
             name="book-rebalance",
             ok=True,
@@ -904,6 +929,7 @@ def daily_flow(
     calibration_inputs: list[BookCalibrationInput] | None = None,
     calibration_alert_path: str | Path = DEFAULT_CALIBRATION_ALERT_PATH,
     fetch_lookback_days: int = 400,
+    trade_db_path: str | Path | None = None,
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
@@ -911,6 +937,13 @@ def daily_flow(
     ``target_weights`` / ``panel`` for hermetic runs). Rebalance goes through
     ``LiveEngine.tick``. ``book``/``panel``/``asof``/``now`` are typed as ``Any``
     so Prefect's parameter JSON schema does not choke on ``WeightFn`` callables.
+
+    ``trade_db_path`` (qs-1kr): when set, the book path resumes/persists its
+    (cash, positions) snapshot via :class:`~quant.execution.trade_db.TradeDB` at
+    that sqlite path, so a real cron/Prefect schedule (a fresh process each
+    call) actually compounds day-over-day instead of restarting at ``cash``
+    every time. ``None`` (default) keeps the pre-qs-1kr fresh-broker-per-call
+    behavior — unchanged for hermetic tests / one-shot runs.
 
     **NON-PROD**: ``sma_demo=True`` (with ``symbols=[...]``) keeps the legacy SMA
     crossover → paper orders path for smoke demos only — not for promoted books.
@@ -946,6 +979,7 @@ def daily_flow(
                 mark_field=mark_field,
                 now=now_dt,
                 fetch_lookback_days=fetch_lookback_days,
+                trade_db_path=trade_db_path,
             )
         )
         patrol_symbols = symbols or [f"{book_spec.market}.{c}" for c in book_spec.universe]

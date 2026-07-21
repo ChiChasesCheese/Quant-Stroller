@@ -14,6 +14,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · daily_flow(book=) 持久化 broker/ledger (qs-1kr) (#465)
+
+**修复**
+- `_run_book_path` 此前每次调用都新建内存 `PaperBroker`——跨 Prefect 调用无持仓/现金延续,
+  `daily_flow(book=...)` 无法真正日复日运行(每次都从 `cash=` 重新开始,昨天的持仓消失)。
+  新增 `daily_flow(..., trade_db_path=)`/`_run_book_path(..., trade_db_path=)`:提供路径时,
+  经 `TradeDB.load_account()` 恢复上次的 `(cash, positions)` 快照(首次调用或未提供路径 ->
+  回落到既有的全新 broker 行为,零测试破坏),tick 结束后 `TradeDB.save_account(...)` 落盘
+  + 逐笔 `TradeDB.record(order)` 记账(与 `LiveHeartbeat` 同一账本约定)。
+- `TradeDB` 新增 `account_state` 单行表(`save_account`/`load_account`):持久化的是**当前真实
+  post-tick 状态整体覆盖**,不是逐笔重放历史 fills 重建——天然幂等,也不需要在 qs-6b3 成本模型
+  变化时重新推导每笔历史手续费。
+- `PaperBroker` 新增 `positions=` 构造参数(从快照恢复持仓 + 用 `market_price` 预置
+  `_marks`,恢复会话首次 `account()`/`equity` 就正确,不必等第一次 `set_mark`)。
+- 红队测试:同一 `trade_db_path` 连续两次 `daily_flow(book=...)` 调用,day2 价格翻倍后目标
+  权重不变——若 broker 真被持久化,应缩仓卖出;若像修前那样每次重来,会反而在新一天买入更
+  多。观测到卖出(而非买入)即证明跨调用状态延续。
+
+---
+
 ## 2026-07-21 · 统一 ProtectionManager 接线:book 路径 + papertrack (qs-jl1) (#463)
 
 **修复**

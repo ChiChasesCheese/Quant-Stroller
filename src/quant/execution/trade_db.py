@@ -6,17 +6,27 @@ persists what already executed, so a crash can be audited / replayed
 idempotently (primary key = broker ``order.id``).
 
 Experiment ledger stays separate: ledger = research verdicts; TradeDB = fills.
+
+``save_account``/``load_account`` (qs-1kr) additionally persist a single
+(cash, positions) account snapshot — the book-level ledger a scheduled
+``daily_flow(book=...)`` call needs so a fresh ``PaperBroker`` each Prefect
+invocation does not lose yesterday's holdings. One row, upsert-only: each save
+fully replaces the prior snapshot with the CURRENT true post-tick state, so it
+is idempotent by construction (not by fill-level replay/dedup) and independent
+of how the cost model evolves (qs-6b3's fees are already netted into ``cash``).
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from quant.core.symbols import Symbol
-from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+from quant.core.types import Order, OrderSide, OrderStatus, OrderType, Position
 
 
 @dataclass(frozen=True)
@@ -53,6 +63,12 @@ CREATE TABLE IF NOT EXISTS fills (
     qty REAL NOT NULL,
     price REAL NOT NULL,
     created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS account_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    cash REAL NOT NULL,
+    positions_json TEXT NOT NULL,
+    updated_at TEXT
 );
 """
 
@@ -169,3 +185,56 @@ class TradeDB:
             )
             for r in rows
         ]
+
+    def save_account(
+        self, cash: float, positions: list[Position], *, updated_at: datetime | None = None
+    ) -> None:
+        """Persist the CURRENT (cash, positions) snapshot — single row, upsert.
+
+        Overwrites the prior snapshot wholesale (idempotent by construction: the
+        same true state saved twice is a no-op, and a crash mid-day at worst loses
+        that day's progress, never corrupts an earlier day's)."""
+        payload = json.dumps(
+            [
+                {
+                    "symbol": str(p.symbol),
+                    "qty": p.qty,
+                    "avg_price": p.avg_price,
+                    "market_price": p.market_price,
+                }
+                for p in positions
+            ]
+        )
+        ts = (updated_at or datetime.now(tz=UTC)).isoformat()
+        with closing(self._conn()) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO account_state (id, cash, positions_json, updated_at)
+                VALUES (1, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    cash=excluded.cash,
+                    positions_json=excluded.positions_json,
+                    updated_at=excluded.updated_at
+                """,
+                (cash, payload, ts),
+            )
+
+    def load_account(self) -> tuple[float, list[Position]] | None:
+        """The last-saved ``(cash, positions)`` snapshot, or ``None`` if never saved
+        (first-ever tick for this book — the caller falls back to a fresh broker)."""
+        with closing(self._conn()) as conn:
+            row = conn.execute(
+                "SELECT cash, positions_json FROM account_state WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return None
+        positions = [
+            Position(
+                symbol=Symbol.parse(p["symbol"]),
+                qty=float(p["qty"]),
+                avg_price=float(p["avg_price"]),
+                market_price=(None if p.get("market_price") is None else float(p["market_price"])),
+            )
+            for p in json.loads(row["positions_json"])
+        ]
+        return float(row["cash"]), positions
