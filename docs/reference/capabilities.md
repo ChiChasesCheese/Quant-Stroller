@@ -7,8 +7,8 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
-| `data.registry` | 声明式源注册表(替代硬编码分派) | `register` / `source_for` |
-| `data.ingest` | cache-first 取数,只补缺口 | `load_bars` |
+| `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
+| `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
 | `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
 | `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` |

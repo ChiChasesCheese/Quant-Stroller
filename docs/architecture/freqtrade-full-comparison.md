@@ -68,7 +68,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | **实盘环 / Worker** | `worker.py` · `freqtradebot.py:process()` | throttle 循环,dry-run/live 切换,每轮拉价→选币→进出场→下单 | `scheduler/flows/daily.py`(Prefect,跑一次)+ `BrokerRouter`/`RiskManager`(零件) | **大**:没有 `while True` 实时引擎、没有 dry-run 钱包 | §3 —— 把零件接成 `LiveEngine` 缝 |
 | **IStrategy 接口** | `strategy/interface.py` | `populate_indicators/entry/exit` + 一堆回调 | `Strategy.signals(bars)→Signal`(单标的)/ `signal_fn(bundle)→权重`(横截面) | 我们**信号契约更窄更干净**;缺回调(刻意) | §4 —— 不照搬回调全家桶 |
-| **动态加载 / Resolver** | `resolvers/iresolver.py` | 按名字从目录动态加载策略/pairlist/protection 类 | `data/registry.py`(**孤儿**,0 调用者) | 我们建了一半没接 | §5 —— 接上 registry(= [advanced 候选 4](advanced.md)) |
+| **动态加载 / Resolver** | `resolvers/iresolver.py` | 按名字从目录动态加载策略/pairlist/protection 类 | `data/registry.py` + `ingest.register_default_sources`(**已接线**) | 无热加载 Resolver;加源= yaml + `_SOURCE_BUILDERS` | §5 —— 单轨已闭;勿再平行自注册 |
 | **Exchange 抽象** | `exchange/exchange.py` | ccxt 包一层:精度/限频/市场/dry 钱包/下单 | `DataSource`(取价)+ `BaseBroker`/`CCXTBroker`(下单),**拆成两条缝** | 我们没有"精度/最小下单量/限频"这层实盘细节 | §6 —— 实盘前需补 precision/limits |
 | **Pairlist 管线** | `plugins/pairlist/*` | 可链式的选币过滤器(成交量/年龄/价差/波动…) | `data/universe.SP500Universe`(PIT 成员)+ `quality.audit_*` | 我们有**更强的 PIT/去幸存者**,但**不是可组合管线** | §7 —— 抽 `UniverseFilter` 管线缝 ⭐ |
 | **Protections** | `plugins/protections/*` | 触发后**锁仓**:止损守卫/最大回撤/低利对/冷却 | `RiskManager`(黑名单+敞口上限,**仅 pre-trade**) | 我们没有"触发后锁定一段时间"的状态机 | §8 —— `Protection` 缝(实盘相关)|

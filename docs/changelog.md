@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-20 · 数据源 registry 收敛为单轨(qs-dzl)
+
+**修复**
+
+- 删除 `OpenBBSource` 的 import-time 自注册旁路，并用契约测试锁定
+  `config/markets/*.yaml → _SOURCE_BUILDERS → registry → default_source_for` 的唯一生产路由；
+  OpenBB 继续作为显式构造的 opt-in adapter，不会静默替代 fornax raw SOT。PR #405。
+
+---
+
 ## 2026-07-20 · 顶部检测 overlay 层 + 首个逐股净增发因子
 
 **新增**

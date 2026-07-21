@@ -68,7 +68,7 @@ DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache
 
 源码:[`src/quant/data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py)
 
-`register_default_sources()` 按 `config/markets/*.yaml` 的 `data.source` 注册;`default_source_for` 查表。历史「0 调用者」已关闭。
+`register_default_sources()` 按 `config/markets/*.yaml` 的 `data.source` → `_SOURCE_BUILDERS` 注册;`default_source_for` 查表。历史「0 调用者」已关闭。**禁止**适配器 import-time 自注册进 `registry`(第二套分派)。
 
 ## `BaseBroker` —— 真缝
 

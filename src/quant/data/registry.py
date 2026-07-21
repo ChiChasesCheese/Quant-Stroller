@@ -1,6 +1,9 @@
-"""Declarative source registry keyed by (market_full, mode), replacing the
-hardcoded if/else dispatch. Sources self-register so adding a source/mode is one
-call, not an edit to a central function."""
+"""Backing lookup for market→source factories, keyed by ``(market_full, mode)``.
+
+Not a second public dispatch API. Bars defaults are installed only by
+``quant.data.ingest.register_default_sources`` from yaml ``data.source`` →
+``_SOURCE_BUILDERS``. Callers resolve defaults via ``ingest.default_source_for``;
+do not self-register adapters into this table."""
 
 from __future__ import annotations
 
