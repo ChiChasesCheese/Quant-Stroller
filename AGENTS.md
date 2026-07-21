@@ -55,3 +55,34 @@ uv run mypy src   # if src changed
 ```
 
 Resolve old flat names via `tests/LAYOUT.tsv` or `find tests -name 'test_<name>.py'`.
+
+## Cursor Cloud specific instructions
+
+The update script installs `uv`, runs `uv sync` with the canonical agent extras
+(`dev backtest app nautilus web docs`, same set as `scripts/cloud-bootstrap.sh`), sets
+`core.hooksPath .githooks`, and runs `npm ci` in `frontend/`. `uv` lands in `~/.local/bin`
+and `~/.bashrc` already sources `~/.local/bin/env`, so login shells get `uv` automatically;
+one-off/non-login shells may need `export PATH="$HOME/.local/bin:$PATH"` first.
+
+Standard lint/test/build/run commands are in `CLAUDE.md` and `README.md` — don't duplicate
+them. Non-obvious caveats worth remembering:
+
+- **Web research desk = two dev processes.** Backend `uv run uvicorn quant.web.app:app --port 8000`;
+  frontend `cd frontend && npm run dev` (`:5173`, proxies `/api` → `:8000`). The backend also
+  serves the built `frontend/dist` SPA directly on `:8000`, so `npm run build` + backend alone
+  is a single-process alternative to the Vite dev server.
+- **Report pages work with zero data provisioning.** `/api/reports/*` (scoreboard, factor-catalog,
+  changelog, macro, ensemble, findings) read the committed research ledger, so those pages render
+  real data out of the box.
+- **Data pages need a baseline cache.** `/api/data/*` (Data Workbench, K线 candles, market backtest)
+  read *committed baseline bars* that require `EODHD_API_KEY` to provision `.baseline_cache/`.
+  Without it those pages render blank and the UI backtest button returns
+  `回测请求失败 -- symbol 是否有 committed 路线?`. This is a data gap, not an app bug.
+- **CLI bars ≠ web bars.** `quant ingest` writes to the local DuckDB store (`quant backtest`/`show`
+  read it); the web `/api/data` datasets are a separate committed-bars path.
+- **Crypto ingest exchange gotcha (off-fornax).** `us.stock`/`fx`/`crypto` default to `RawSource`
+  which raises `RawUnavailableError` off the fornax host. For a live smoke test use ccxt with
+  `--exchange coinbase` (works); `binance` is geo-blocked (HTTP 451), `okx` hits a ccxt keysort bug,
+  and `kraken` returns 0 daily rows.
+- **Expected pytest skips.** ~14 skips are normal here (`alphas`/`ml`/`opt` extras not installed,
+  and `baseline_data` tests need `EODHD_API_KEY`).
