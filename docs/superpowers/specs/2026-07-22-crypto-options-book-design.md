@@ -1,7 +1,9 @@
 # Crypto options book — from VRP diagnostic to a gated sell-vol pod
 
-_2026-07-22. Status: PROPOSED. Parent ticket `qs-cob` (mirror: `research/backlog/tickets.jsonl`);
-phase tickets `qs-cob0`..`qs-cob5`._
+_2026-07-22. Status: IN PROGRESS. Parent `qs-cob`; phases `qs-cob0`..`qs-cob5` + `qs-cob-eth`.
+Landed (#477, cloud, fornax-independent): `qs-cob2` Black-Scholes pricing/greeks core
+(`quant.data.options.black_scholes`) + `qs-cob0` option-code grammar
+(`quant.data.options.instrument`) — the pure halves. Remaining phases need fornax (see Relay)._
 _Handoff target: **fornax** for every data/execution phase (the raw option chain and the
 book-level e2e both need the SOT host); the pure pricing/greeks phase (`qs-cob2`) is
 weak-model-safe (hermetic, tests-as-spec)._
@@ -169,6 +171,22 @@ panel`, ADR-0002): **only raw is materialized**; IV/greeks panels are schema-on-
 
 ## Relay
 
-bd is unavailable on the cloud build host, so the parent + phase tickets are mirrored into
-`research/backlog/tickets.jsonl` (the documented fallback, `CLAUDE.md` §beads). On a bd host,
-`bd import` / re-create them and drop the mirror rows.
+bd is unavailable on the cloud build host. **Correction to the original plan:** the mirror
+`research/backlog/tickets.jsonl` is a *read-only projection* of bd —
+`scripts/refresh_ticket_mirror.sh` (`bd export`) regenerates it wholesale, so rows written
+straight into the mirror do **not** persist. (The `qs-cob*` rows added to the mirror in #474 were
+overwritten by the next `bd export` in #476 — exactly this failure mode.) So the durable ticket
+source is **this document** (phases + acceptance above); create the bd tickets **on a fornax host**,
+one per phase, and the mirror will pick them up on the next refresh.
+
+Status for the seed (mark landed as closed, the rest open):
+
+| Ticket | Phase | State |
+| --- | --- | --- |
+| `qs-cob0` | crypto.option Symbol grammar + market yaml | **code grammar landed (#477)**; market-yaml registration remains |
+| `qs-cob2` | pricing + greeks | **BS core landed (#477)**; greeks-vs-`mark_iv` reconciliation remains (needs chain) |
+| `qs-cob1` | Deribit chain raw + adapter | open — **DATA-BLOCKED** on historical backfill |
+| `qs-cob3` | options order model in `BaseBroker` | open (fornax/live) |
+| `qs-cob4` | sell-vol `Strategy` + research gate | open (fornax) |
+| `qs-cob5` | `book_e2e` execution gate + promote | open (fornax) |
+| `qs-cob-eth` | ETH VRP extension (seed ETH spot) | open |
