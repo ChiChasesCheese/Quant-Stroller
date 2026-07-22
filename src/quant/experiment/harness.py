@@ -164,16 +164,25 @@ def run_experiment(
     if reestimate != "none":
         if signal_factory is None or param_grid is None:
             raise ValueError("reestimate requires signal_factory and param_grid")
-        # Honest multiple-testing accounting: every grid combination the walk-forward
-        # selector may pick is a trial the DSR gate must be charged for.
+    elif signal_fn is None:
+        raise ValueError("signal_fn is required when reestimate='none'")
+    # qs-ctdi: this floor used to fire ONLY on the reestimate!='none' walk-forward path — a
+    # FROZEN signal_fn chosen from a grid explored outside the harness (e.g. by hand, or by a
+    # caller that doesn't route through quant.experiment.search.sweep) could declare any
+    # n_trials it liked, including 1, with nothing checking it against the grid it was actually
+    # picked from. Whenever a caller discloses that grid (``param_grid``, with or without
+    # ``reestimate``), the same honest-accounting floor applies: n_trials can never undercut the
+    # declared search size. Callers that never declare a grid are unaffected (unchanged from
+    # before) — this closes the checkable half of the bypass, not the unknowable half (a grid
+    # search the caller never tells the harness about at all has no structural fix).
+    if param_grid is not None:
         _n_grid = len(grid_combinations(param_grid))
         if n_trials < _n_grid:
             raise ValueError(
-                f"reestimate walk-forward: n_trials ({n_trials}) must be >= the parameter "
-                f"grid size ({_n_grid}) — the DSR gate is charged per grid candidate"
+                f"n_trials ({n_trials}) must be >= the declared parameter grid size "
+                f"({_n_grid}) — the DSR gate is charged per grid candidate the signal was "
+                "chosen from"
             )
-    elif signal_fn is None:
-        raise ValueError("signal_fn is required when reestimate='none'")
     # annualization: an explicit periods_per_year wins; else derive it from the named market's
     # trading calendar (crypto 365 / FX 252 / A-share ≈243 / US ≈252); else fall back to 252.
     if periods_per_year is None:
@@ -351,11 +360,16 @@ def run_experiment(
         else:
             bench_series: pd.Series = benchmark
             bench_oos = bench_series.reindex(oos.index)
+        # qs-ctdi: overlay+benchmark used to skip multiple-testing accounting entirely (the
+        # net-gain gate took no n_trials). Charge the SAME cumulative-DSR trials/dispersion the
+        # alpha-stack path would have paid — computed above regardless of which branch runs.
         net_gain = overlay_net_gain_gate(
             oos,
             bench_oos,
             min_delta_sharpe=min_delta_sharpe,
             periods_per_year=periods_per_year,
+            n_trials=effective_trials,
+            trials_sr_std=realized_sr_std,
         )
         gates.append(net_gain)
     else:
@@ -404,7 +418,11 @@ def run_experiment(
         "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
         "dsr_prob": float(dsr.detail.get("prob", float("nan")))
         if dsr is not None
-        else float("nan"),
+        else (
+            float(net_gain.detail.get("prob", float("nan")))
+            if net_gain is not None
+            else float("nan")
+        ),
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
