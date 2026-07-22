@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-22",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "Regime检测器方法论交叉验证：aggregate效应真实但0/2400 config存活多重校正（Algovibes/8NCrBzKeK54）",
+ "body": "视频《Everyone Says Market Regimes Fix Trading Strategies. I Tested It.》（Algovibes，2026-07-22转录获取）：作者延续其131,000次回测研究，从中筛出walk-forward存活的两个family（momentum、mean reversion，各5组config），单独跑（无regime层）基线：momentum平均Sharpe仅0.07，mean reversion为-0.23——起点本身接近零。\n\n四个regime检测器，从笨到精：(1) 收盘价在200日均线上/下；(2) 波动率相对自身历史高/低；(3) 稻草人对照——今日涨/跌/横盘的裸标签，无拟合；(4) 高斯隐马尔可夫模型（Hamilton 1989同族，每个训练窗口重新拟合）。用20个随机日期+替换未来为随机噪声重新打标签的方法验证无前视——20/20标签未变。\n\n31标的×10策略×4检测器×3种用法（只在好regime交易/按regime切换family/故意反向映射当对照），共2,400次回测。核心发现两层：(a) 平均而言，4个检测器中3个（含最笨的200日均线）显示统计显著的改善，p值极小，非偶然；(b) 但对2,400个具体config做严格多重比较校正后，**0个存活**——没有一个具体recipe可以明天直接去交易。两者不矛盾：aggregate效应真实，但无法从中挑出哪个具体config是真edge而非运气（作者的类比：2,400台老虎机，平均在绿灯时赔率更高是真实可测的模式，但你挑不出哪一台明天必赢）。\n\n反直觉细节：最简单的200日均线检测器（0.359平均Sharpe提升）跑赢了拟合的高斯HMM（0.265）——复杂度没有换来收益，反而略微更差；naive稻草人检测器则让两个策略都变差，说明regime分类分错方向不是中性的，是主动侵蚀收益。\n\n与本仓对照：本仓已有200日均线regime滤波实践（Connors-Alvarez mean-reversion family，docs/reference/strategy-families.md），此视频的方法论（(a)/(b)双重结论 + 严格多重比较校正 + 主动反前视检验）与本仓run_experiment闸门（purged-CV/DSR/PBO + 禁cherry-pick）完全同构，是一个很好的第三方交叉验证：即使方法论严谨如此，regime-switching在具体config层面也很难幸存多重检验——进一步佐证本仓'REJECT是交付物'的纪律不是过度保守，而是行业里少数认真测过这个问题的人也得到同样结论。未开新experiment（本仓regime滤波已在用且已过闸的Connors-Alvarez之外，没有可得的新数据/新机制增量，这是方法论确认而非新增量）；有讨论价值的地方：本仓做regime-switching类实验时，应把'aggregate改善'和'单一config是否survive correction'分开报告，不要因为aggregate显著就直接promote某个具体规则。",
+ "source": "https://www.youtube.com/watch?v=8NCrBzKeK54",
+ "origin": "curated",
+ "next_action": "",
+ "module": "",
+ "ticket_id": ""
+}
