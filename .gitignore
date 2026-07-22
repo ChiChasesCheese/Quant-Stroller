@@ -134,3 +134,15 @@ research/logs/pod_*.log
 *.db
 .beads-credential-key
 .beads/proxieddb/
+
+# fleet agent handoff/scratch files (qs-cdk7 item 2): the Cursor fleet repeatedly
+# committed these at repo root across the v0.4 review wave (READY.md alone landed
+# in dozens of PRs — grep `git log --all --diff-filter=A --name-only -- READY.md`);
+# every gatekeeper had to notice and delete them by hand. Handoff/scratch notes
+# belong in the session scratch dir (or a PR description), never the repo root —
+# see AGENTS.md "Agent handoff / scratch files". Root-anchored so a legitimately
+# nested doc of the same basename (e.g. docs/**/ready.md) is unaffected.
+/READY.md
+/NO_CI.md
+/HANDOFF.md
+/SCRATCH.md

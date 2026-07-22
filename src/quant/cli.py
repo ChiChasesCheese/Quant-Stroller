@@ -1410,6 +1410,47 @@ def review_merge_gate_cmd(pr: int, repo: str | None, as_json: bool) -> None:
     raise SystemExit(review_main(argv))
 
 
+@cli.command("review-check-guard")
+@click.option("--pr", type=int, required=True)
+@click.option("--repo", default=None, help="owner/name (default: gh remote)")
+@click.option(
+    "--check",
+    "expected",
+    multiple=True,
+    help='expected check-run name (repeatable; default "lint · type · test")',
+)
+@click.option("--timeout-minutes", type=float, default=10.0, show_default=True)
+@click.option("--poll-seconds", type=float, default=20.0, show_default=True)
+@click.option("--json", "as_json", is_flag=True)
+def review_check_guard_cmd(
+    pr: int,
+    repo: str | None,
+    expected: tuple[str, ...],
+    timeout_minutes: float,
+    poll_seconds: float,
+    as_json: bool,
+) -> None:
+    """Alert if the expected check-suite never appears within a timeout (qs-cdk7).
+
+    Distinguishes never-dispatched (real CI-infra alert, exit 1) from still-pending
+    (exit 0) from conflicting/dirty (exit 2, rebase first) — see
+    ``quant.review.check_guard``. "CI was never scheduled" looks identical to "CI
+    hasn't started yet" in the GitHub UI; this closes that gap.
+    """
+    from quant.review.__main__ import main as review_main
+
+    argv = ["check-guard", "--pr", str(pr)]
+    if repo:
+        argv.extend(["--repo", repo])
+    for name in expected:
+        argv.extend(["--check", name])
+    argv.extend(["--timeout-minutes", str(timeout_minutes)])
+    argv.extend(["--poll-seconds", str(poll_seconds)])
+    if as_json:
+        argv.append("--json")
+    raise SystemExit(review_main(argv))
+
+
 @cli.group("openbb")
 def openbb_group() -> None:
     """OpenBB ODP facade — probe / discovery (never the warehouse SoT)."""

@@ -14,6 +14,34 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · CI/协作卫生:交接文件 gitignore + 预期检查告警 + 分支保护落档(qs-cdk7, #482)
+
+**新增**
+
+- `quant.review.check_guard`(`evaluate_dispatch` / `wait_for_dispatch`):2026-07-21 一天
+  攒够三种 CI 不可见故障——`[skip ci]` 泄漏静默压 CI(已修,qs-4dk)、路径过滤命中却零
+  Actions 调度、全仓派发停摆 8 分钟——共性危险是**"CI 从没被调度"在界面上和"CI 还没
+  开始"长得一模一样**。本模块给定 PR 号,轮询预期 check-suite(默认 `lint · type · test`)
+  是否出现,超时未出现则告警(非零退出),并用 `mergeable_state` 把 `CONFLICTING`
+  (dirty/blocked,rebase 先)与真正的 `NEVER_DISPATCHED`(退出 1,真告警)区分开,
+  介于两者之间的 `PENDING`/`DISPATCHED` 退出 0。复用 `quant.review.gh` 既有的
+  `Fetcher` 注入缝(零网络可测),同包解耦纪律不变(stdlib-only 顶层、只 import
+  `quant.review.*`)。CLI:`uv run quant review-check-guard --pr N` /
+  `python -m quant.review check-guard --pr N`。测试:
+  `tests/review/test_review_check_guard.py`(假 clock/sleep,状态机四态 + 轮询循环)、
+  `tests/review/test_review_check_guard_cli.py`(退出码 0/1/2)。
+- `.gitignore`:根 `READY.md` / `NO_CI.md` / `HANDOFF.md` / `SCRATCH.md` ——v0.4 评审浪潮
+  里舰队反复往仓库根提交这类交接文件,每条守门链都要顺手删(见
+  `docs/milestones/2026-07-21-v0.4-gate-stack-and-review-wave.md` §8.3)。`AGENTS.md`
+  新增「Agent handoff / scratch files」一节说明该放哪(会话 scratch 目录 / PR 描述,
+  不是仓库根)。
+- `docs/guides/cloud-review-loop.md`:新增「分支保护(main)」一节,落档推荐配置
+  (必需检查 `lint · type · test`、`strict: false`、`enforce_admins: false`、禁
+  force-push/删除)+ 可直接执行的 `gh api PUT .../branches/main/protection` 命令——
+  仓库设置改动需要 repo-admin 权限,Claude Code 调用该 API 被权限分类器拦下,故只
+  落档、不代执行。开启后 `gh pr merge --auto` 才可用,消除
+  `rebase→等 CI→main 已动→白等` 的竞态。
+
 ## 2026-07-22 · TCA→cost_profile 校准巡逻:测漂移、只报告不改档(qs-2cm8)
 
 **新增**
