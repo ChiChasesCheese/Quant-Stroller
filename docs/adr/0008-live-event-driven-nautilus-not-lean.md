@@ -61,3 +61,30 @@ Nautilus 在本仓也只用了 `BacktestEngine`,其 `TradingNode`(实盘节点)�
   核。`TradingNode` 单进程单例(并行=多进程)。这些在 `qs-lve.7` spike 中证伪/证实。
 - 云端无 beads 库,子票先写文档化回落镜像 `research/backlog/tickets.jsonl`;bd 主机上按镜像
   `import` 进 beads(SoT)后 `bd dolt push`。
+
+## Addendum(2026-07-22,qs-lve.8):event-driven 引擎路线定案 = B(采用 Nautilus TradingNode)
+
+`qs-lve.7` spike(`research/nautilus_live_spike.md`)在本仓 hermetic 证明:给 `NautilusEngine` 加
+`signal_source="incremental"`(第 k 根 bar 策略只看 `bars[:k+1]`,即 live `TradingNode` 的截断语义)后,
+**因果策略的 incremental 源与 precompute 源产出逐笔相同成交 + 逐点相同净值**——即同一个 `Strategy`
+已经能在 Nautilus 里 event-driven 地跑且与回测一致。基于此证据,定案:
+
+- **路线 B(采用 `TradingNode`)**,不走路线 A(把 `LiveHeartbeat` 自扩成完整 feed 事件环)。理由:
+  A 等于重造 Nautilus 已有且经生产验证的 OMS 事件总线 / ExecEngine / RiskEngine / 对账;B 直接复用
+  spike 已证的策略类,并白拿 backtest-live parity、多 venue adapter、`TradingState` 风控、四报告对账。
+- **parity 判据**:只对**过 `truncation_invariance` 闸的因果策略**保证 live==backtest;前视策略 diverge
+  且本就被研究闸拒——两套纪律对齐,不额外造判据。
+- **日频不动**:横截面日频保持 `LiveEngine` reconcile-tick;`TradingNode` 只承载分钟/秒/tick 的
+  event-driven 路径(频率阶梯 `qs-lve.12`)。**不双开两套 live 引擎**——按 cadence 分流。
+
+**定案的前置门(gating checklist,未过则回退重议,不默认推进)**:
+
+1. **sandbox socket 实测**(需 creds + 网络,非 hermetic):`TradingNode` → OKX testnet / Alpaca paper
+   跑通一条 `data→signal→order→fill` 闭环(`qs-lve.7` AC①的剩余手动步骤)。
+2. 依赖件到位:`qs-lve.10`(live feed `DataClient`)、`qs-lve.3`(开机对账,复用 Nautilus
+   `generate_*_reports`)、`qs-lve.4`(实时 RiskEngine 闸)。
+3. **重衍生品缺口复核**:若 0.6 后续重心转向上市期权/期货组合保证金,Nautilus 仅 per-instrument
+   `margin_init/maint`(无 SPAN)——那一刻须重开 LEAN 对比(ADR 正文「唯一 LEAN 真赢」条)。
+
+在 1–2 未实测通过前,B 是**证据支持的方向**而非**已验收的实现**;`qs-lve.9`(Strategy 事件回调)
+按 B 推进,但 `TradingNode` 生产接线的验收系于上述 checklist。

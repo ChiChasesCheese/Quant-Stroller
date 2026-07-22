@@ -113,3 +113,75 @@ def test_account_snapshot_save_is_idempotent_overwrite(tmp_path: Path) -> None:
     assert cash == 99_000.0
     assert len(pos) == 1
     assert pos[0].qty == 20.0
+
+
+# --- qs-lve.5: order-lifecycle journal (client_id keyed) + idempotent recovery ---
+
+
+def _submitted(
+    client_id: str = "live-AAPL-1",
+    order_id: str | None = None,
+    status: OrderStatus = OrderStatus.SUBMITTED,
+) -> Order:
+    return Order(
+        id=order_id,
+        client_id=client_id,
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=10.0,
+        status=status,
+    )
+
+
+def test_record_submit_is_known_and_recovers_open_order(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted())  # pre-ack: no venue order_id yet
+    assert db.is_recorded("live-AAPL-1")
+    assert not db.is_recorded("never-sent")
+
+    # crash → a fresh TradeDB on the same file (what a restarted process sees)
+    reopened = TradeDB(tmp_path / "t.db")
+    opens = reopened.open_orders()
+    assert len(opens) == 1
+    assert opens[0].client_id == "live-AAPL-1"
+    assert opens[0].status == OrderStatus.SUBMITTED
+    # still known after restart → a replay must NOT double-submit
+    assert reopened.is_recorded("live-AAPL-1")
+
+
+def test_record_submit_idempotent_on_client_id(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted())
+    db.record_submit(_submitted())  # replay
+    assert len(db.open_orders()) == 1
+
+
+def test_lifecycle_update_to_terminal_leaves_open_set(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted())
+    assert len(db.open_orders()) == 1
+    # same client_id transitions to FILLED (venue id now known) → no longer open
+    db.record_submit(_submitted(order_id="ord-9", status=OrderStatus.FILLED))
+    assert db.open_orders() == []
+    # but still known (idempotency holds across the whole lifecycle)
+    assert db.is_recorded("live-AAPL-1")
+
+
+def test_open_orders_keeps_venue_id_across_a_later_null_update(tmp_path: Path) -> None:
+    # once the venue order_id is known it must not be lost by a later update
+    # that happens to carry no id (COALESCE, not overwrite-with-null).
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted(order_id="ord-2", status=OrderStatus.OPEN))
+    db.record_submit(_submitted(order_id=None, status=OrderStatus.PARTIAL))
+    got = db.open_orders()[0]
+    assert got.id == "ord-2"
+    assert got.status == OrderStatus.PARTIAL
+
+
+def test_record_submit_does_not_disturb_orders_and_fills(tmp_path: Path) -> None:
+    # the lifecycle journal is separate from record()'s fills/orders tables.
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted())
+    assert db.orders() == []
+    assert db.fills() == []

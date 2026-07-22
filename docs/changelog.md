@@ -100,6 +100,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · 实时 RiskEngine 闸 + 订单状态机幂等恢复 + 引擎路线定案 (qs-lve.4/.5/.8) (#469)
+
+**新增**
+- **qs-lve.4** `RiskManager` 实时控制(SEC 15c3-5 式 correctness 闸):`TradingState`
+  (`ACTIVE`/`REDUCING`/`HALTED`)+ `halt()`/`set_reducing()`/`resume()` kill-switch;
+  `max_intraday_drawdown_pct` 日内回撤**熔断**(跨 tick 跟峰值,越限**latch** 到 HALTED 直到显式
+  resume);`max_order_notional` 绝对 fat-finger 名义上限。既有 price_band/仓位/gross/per-symbol/
+  限速不变;默认(不传新参)行为字节级不变。测试 `tests/execution/test_risk_trading_state.py`。
+- **qs-lve.5** `TradeDB` 订单生命周期幂等恢复:新增 `order_lifecycle` 表(**client_id 为幂等键**,
+  additive——不动既有 orders/fills/account 表与 `record`)。`record_submit`(提交即落,先于 venue ack)
+  / `is_recorded`(崩溃重放去重,不重复下单)/ `open_orders`(非终态在飞单,供重启对账)。venue id
+  一旦知晓不被后续空更新覆盖(COALESCE)。测试 `tests/execution/test_trade_db.py`。
+
+**变更**
+- **qs-lve.8** ADR-0008 加 addendum:基于 qs-lve.7 parity 证明,**定案引擎路线 B(采用 Nautilus
+  `TradingNode`)**,非自扩 LiveHeartbeat;附前置门 checklist(sandbox socket 实测需 creds + 依赖
+  qs-lve.10/.3/.4;重衍生品转向则重开 LEAN 对比)。
+
+---
+
 ## 2026-07-22 · NautilusEngine incremental(live-shaped)signal source + parity 证明 (qs-lve.7) (#469)
 
 **新增**

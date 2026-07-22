@@ -87,7 +87,29 @@ CREATE TABLE IF NOT EXISTS equity_curve (
     ts TEXT PRIMARY KEY,
     equity REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS order_lifecycle (
+    client_id TEXT PRIMARY KEY,
+    order_id TEXT,
+    symbol TEXT NOT NULL,
+    side TEXT NOT NULL,
+    type TEXT NOT NULL,
+    qty REAL NOT NULL,
+    status TEXT NOT NULL,
+    filled_qty REAL NOT NULL,
+    avg_fill_price REAL,
+    limit_price REAL,
+    created_at TEXT,
+    updated_at TEXT
+);
 """
+
+# Terminal order states — an order in one of these is no longer in-flight, so it
+# drops out of ``open_orders`` (recovery / reconciliation only cares about live ones).
+_TERMINAL_STATUS: tuple[str, ...] = (
+    OrderStatus.FILLED.value,
+    OrderStatus.CANCELED.value,
+    OrderStatus.REJECTED.value,
+)
 
 
 class TradeDB:
@@ -164,6 +186,85 @@ class TradeDB:
                         created,
                     ),
                 )
+
+    def record_submit(self, order: Order, *, updated_at: datetime | None = None) -> None:
+        """Journal an order by its ``client_id`` (our idempotency key) for crash recovery.
+
+        Unlike :meth:`record` (keyed on the *venue* ``order.id`` and skipping pre-ack
+        orders), this captures an order from the moment we SUBMIT it — before any venue
+        ack — so a crash mid-flight is recoverable: :meth:`open_orders` lists the still
+        in-flight orders to reconcile against the venue, and :meth:`is_recorded` lets a
+        replay skip anything already sent (never double-submit). Idempotent upsert on
+        ``client_id``; call it on submit and on each subsequent status update. A later
+        update carrying no venue id keeps the id already known (``COALESCE``)."""
+        created = order.created_at.isoformat() if order.created_at is not None else None
+        ts = (updated_at or datetime.now(tz=UTC)).isoformat()
+        with closing(self._conn()) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO order_lifecycle (
+                    client_id, order_id, symbol, side, type, qty,
+                    status, filled_qty, avg_fill_price, limit_price, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(client_id) DO UPDATE SET
+                    order_id=COALESCE(excluded.order_id, order_lifecycle.order_id),
+                    status=excluded.status,
+                    filled_qty=excluded.filled_qty,
+                    avg_fill_price=excluded.avg_fill_price,
+                    limit_price=COALESCE(excluded.limit_price, order_lifecycle.limit_price),
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    order.client_id,
+                    order.id,
+                    str(order.symbol),
+                    order.side.value,
+                    order.type.value,
+                    order.qty,
+                    order.status.value,
+                    order.filled_qty,
+                    order.avg_fill_price,
+                    order.limit_price,
+                    created,
+                    ts,
+                ),
+            )
+
+    def is_recorded(self, client_id: str) -> bool:
+        """Whether ``client_id`` was ever submitted (crash-replay dedup key)."""
+        with closing(self._conn()) as conn:
+            row = conn.execute(
+                "SELECT 1 FROM order_lifecycle WHERE client_id = ?", (client_id,)
+            ).fetchone()
+        return row is not None
+
+    def open_orders(self) -> list[Order]:
+        """In-flight (non-terminal) orders from the lifecycle journal — the set a
+        restart must reconcile against the venue before submitting anything new."""
+        placeholders = ", ".join("?" for _ in _TERMINAL_STATUS)
+        with closing(self._conn()) as conn:
+            rows = conn.execute(
+                f"SELECT * FROM order_lifecycle WHERE status NOT IN ({placeholders}) "
+                "ORDER BY created_at, client_id",
+                _TERMINAL_STATUS,
+            ).fetchall()
+        return [
+            Order(
+                id=r["order_id"],
+                client_id=r["client_id"],
+                symbol=Symbol.parse(r["symbol"]),
+                side=OrderSide(r["side"]),
+                type=OrderType(r["type"]),
+                qty=float(r["qty"]),
+                status=OrderStatus(r["status"]),
+                filled_qty=float(r["filled_qty"]),
+                avg_fill_price=(
+                    None if r["avg_fill_price"] is None else float(r["avg_fill_price"])
+                ),
+                limit_price=(None if r["limit_price"] is None else float(r["limit_price"])),
+            )
+            for r in rows
+        ]
 
     def orders(self) -> list[Order]:
         with closing(self._conn()) as conn:
