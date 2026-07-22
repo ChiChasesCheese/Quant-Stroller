@@ -114,12 +114,6 @@ def short_pressure_score(sec_value: pd.DataFrame, *, lookback: int = 5) -> pd.Da
     return sec_value.pct_change(lookback, fill_method=None)
 
 
-def _drop_all_nan(panel: pd.DataFrame) -> pd.DataFrame:
-    """Trim leading/trailing all-NaN rows and empty columns from a score panel (convenience for
-    downstream weighting, which wants a dense-ish grid). Pure reshape, no value change."""
-    return panel.dropna(how="all", axis=0).dropna(how="all", axis=1)
-
-
 def align_grids(*panels: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     """Reindex every panel onto the shared (union date x union code) grid so
     :func:`residual_margin_flow_score` sees ``fin_value`` and ``close`` on one calendar.

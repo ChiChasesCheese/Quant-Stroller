@@ -67,10 +67,6 @@ def _n_trials(meta: vault.FactorMeta) -> int:
     return int(meta.extra.get("n_candidates", 1))
 
 
-def _default_exp_id(factor_id: str) -> str:
-    return f"qlib_gate_{factor_id}"
-
-
 def plan_vault_gates(
     *,
     vault_root: Path | None = None,

@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 精简:删除三处零调用死代码 (#470)
+
+**变更**
+- 代码精简审计(bias-to-delete,逐个 `git grep` 证零调用):删除三处全仓库零引用的死函数——
+  `_default_exp_id`(`src/quant/experiment/qlib_gate_loop.py`,私有,无调用方)、
+  `_drop_all_nan`(`src/quant/alpha/margin_flow.py`,私有 reshape helper,无调用方)、
+  `run_scout_triage`(`src/quant/scheduler/flows/triage.py`,孤立 `@task`——`triage_flow` 直调
+  `run_triage_agent`,该 task 从不 submit,亦无测试;顺带移除失效的 `prefect.task` import)。
+  纯删除,无行为变化;全闸(pytest/ruff/mypy/lint-imports/docsgov)绿。
+
 ## 2026-07-21 · constrained_mean_variance 缩放闸(qs-5qi 纠偏) (#467)
 
 **修复**
