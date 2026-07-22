@@ -100,6 +100,28 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · broker 工厂 + venue_mode paper/sandbox/live 开关 (qs-lve.2) (#469)
+
+**新增**
+- `quant.execution.broker_factory`:`venue_mode`(`paper`/`sandbox`/`live`)→ `list[BaseBroker]`
+  注入 `BrokerRouter`——dry-run↔live 的唯一开关(「router 后面挂哪个 broker」,ADR-0008)。此前
+  `src/` 生产路径硬编码 `PaperBroker`,真券商 `CCXTBroker`/`AlpacaBroker` 只在 tests 里实例化,
+  没有 config 开关注入真 venue。这是 0.6 实盘落地的全局阻塞项。
+- `sandbox`/`live` **key-gated 硬拒**(`LiveBrokerConfigError`):缺 key、mode 与 endpoint 矛盾
+  (如 `live` 但 `ALPACA_BASE_URL` 指向 paper)、或该 market 无 live 适配器 → 拒绝,绝不静默连真实
+  券商。crypto 默认 venue = okx(CLAUDE.md),us.stock → Alpaca。
+- `Settings.venue_mode`(默认 `paper`);新术语登记进 `CONTEXT.md`「市场与执行」,与既有
+  `trade_mode`(多空模式闸)明确区分。
+
+**变更**
+- `scheduler/flows/daily.py::book_engine` 与 `papertrack/track.py::_replay` 改走 broker 工厂
+  (不再硬编码 `PaperBroker`);二者是注入式 marks 的 paper *模拟*驱动,故要求 `venue_mode=paper`,
+  真实 venue 需 live 行情 feed 路径(`qs-lve.10`,未落地)。**默认 paper 路径行为不变。**
+- 决策与 rollout 见 [ADR-0008](adr/0008-live-event-driven-nautilus-not-lean.md) /
+  [13 · 实盘 & event-driven 引擎](architecture/live-and-event-driven.md);epic `qs-lve`。
+
+---
+
 ## 2026-07-21 · constrained_mean_variance 缩放闸(qs-5qi 纠偏) (#467)
 
 **修复**
