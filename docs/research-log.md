@@ -30,6 +30,27 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### 真实期指对冲判决(2026-07-22,票 qs-9zt):REJECT,与贴水更正互证
+
+上面①③的"合成代理 + 猜贴水"版本,这轮换成 **真实** IF8888/IC8888/IM8888 连续合约收盘价
+(`quant.data.crossasset.cn_futures_continuous`,roll+基差已内嵌,不用再猜),并首次过**正式双闸**
+(`run_experiment(market="cn.stock", hedge_cols=...)` + 累计 ledger DSR + **CSCV 与 CPCV 双 PBO**
++ `book_e2e_check` 股腿执行闸)而非独立脚本裸跑数字。**四个对冲标的(IF/IC/IM/合成等权)研究闸全
+REJECT**(net Sharpe 0.28–0.71,dsr_prob 0.22–0.48@n_trials_eff=5,真实 ledger 累计)——且**扫描本身高度过拟合**:
+CSCV PBO **0.913**、CPCV PBO **0.867**(均逼近"纯运气"上限),连"哪个期指对冲最好"这个问题本身
+在此样本上都不可靠回答。**因果滚动 beta 对冲方法论本身达标**(残差 beta 四个标的均 ±0.01 以内,
+vs 美元中性 1:1 硬对冲的 −0.07~−0.20,证明微盘书对各指数真实 beta < 1),但这是诊断用的
+report-only 数字,未过 DSR/PBO 闸,不能当作 confirmed 结果引用。**数据可得性硬约束**:IM8888(与
+zz1000/中证1000 经济上最匹配的对冲标的)真实历史仅 2022-07-25 起(949 条),样本长度撑不起
+MinTRL。**执行闸(股腿)首次过现役 book_e2e**(1951 只曾持有过的名字全跑,`BookNautilusEngine`
+@50万美元起始资金):向量化 CAGR +5.48% vs 整书 e2e CAGR +3.83%,gap **−165bps/年**,verdict=ok——
+干净但救不了已被研究闸判死的候选;股腿+因果滚动 beta 期指 overlay 组合 Sharpe 0.82(扣~1bp 期指
+佣金后 0.80),同属未过闸的诊断数字,不是 confirmed 结果。判决与①③互证:合成代理猜贴水 vs 真实
+期指数据,两条独立证据都指向同一处死——不是猜错了贴水,是这条对冲线本身撑不起统计显著性,且与
+下方「归因判决」(sleeve 收益本质是 size 风险溢价、非选股 skill)一致——对冲掉市场 beta 救不了
+一本主要暴露在另一个未对冲风险因子(size)上的书。详见
+`research/rejected/zz1000_futures_hedge.md`,ledger family `cn_zz1000_futures_hedge`。
+
 ### size 归因体检(2026-07-11):微盘 sleeve 的钱是 size 溢价,还是选股?
 
 F1 暴露扩充(PR #202,`size` 进风险模型)解锁的**防自欺**追问:一个"买最小市值那一头"的 sleeve,赚的钱究竟是**收割 size 溢价**(factor)还是**选股技能**(specific)?若 size 因子占 PnL 大头,衰减监控对象就该是 **size 溢价本身**,不是选股 alpha。方法 = `style_exposures(size=True)` 建含 size 的风险模型 → `FactorModel.fit` → 构造微盘 sleeve(月度调仓、取当日市值最小档等权做多)→ `attribute_pnl` 拆 factor/specific(纯复用已测原语,`research/size_attribution_e2e.py`,核心 `size_attribution()` 是 market-agnostic 的)。
@@ -232,6 +253,7 @@ hermetic 测试 `tests/data/test_adj_divergence_diagnose.py` +
 | MAX 彩票效应 | US | 大盘篮子失效 |
 | bond carry / term premium(TLT/LQD/HYG) | 跨资产 | 篮子 OOS Sharpe −0.07(2026-07-09 补测 2022 regime,同结论 ≈0) |
 | A股中大盘价量 | CN | pre-2017 +2.27 → 2017+ −0.38(被量化私募套利) |
+| **zz1000 微盘 + 真实 IF/IC/IM 期指对冲(市场中性)**(2026-07-22,票 qs-9zt) | CN(market-neutral) | 真实期指连续合约(roll+基差内嵌)替代此前猜贴水的合成代理,过正式双闸:四标的研究闸全 REJECT(net Sharpe 0.28–0.71,dsr_prob 0.22–0.48@n_trials_eff=5),**扫描自身 CSCV PBO 0.913 / CPCV PBO 0.867**(逼近纯运气);**执行闸(股腿,1951 名,book_e2e)干净 ok**(gap −165bps/年)但救不回已判死的研究闸;因果滚动 beta 对冲方法论达标(残差 beta ±0.01 内,组合诊断 Sharpe 0.82)但非 gated 数字;IM8888 真实历史仅 949 条(2022-07+)。与既有"贴水杀死中性版"更正互证,亦与「size 溢价非选股」归因判决一致。收据 `research/zz1000_futures_hedge_e2e.py`,note `research/rejected/zz1000_futures_hedge.md`,ledger `cn_zz1000_futures_hedge` |
 | **PEAD(净利同比)** | CN | yoy 是弱惊喜代理,LEVEL +0.35 / 事件窗 −0.08(老"0.74 lead"是覆盖率 bug artifact)→ 封存 |
 | **基本面 composite**(ROE/quality/value) | CN | bug 修后干净数据全 REJECT(0.06/−0.00) |
 | US 横截面价量 | US | IC≈0,从未有过 |
