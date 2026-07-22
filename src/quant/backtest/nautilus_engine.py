@@ -5,9 +5,14 @@ entry/exit signal through NautilusTrader's matching engine (real fills, slippage
 commissions) and returns a `BacktestResult` like the other engines, so reports /
 regime / benchmark all work unchanged.
 
-We don't rewrite strategies for Nautilus. We precompute `strategy.signals(bars)`
-(our existing contract, causality preserved) and a generic replay strategy submits
-market **or limit** orders on those entry/exit bars. Nautilus produces the
+We don't rewrite strategies for Nautilus. A generic replay strategy submits
+market **or limit** orders on the strategy's entry/exit bars. The signal source is
+pluggable (``signal_source``): ``precompute`` (default) evaluates
+`strategy.signals(bars)` over the full history once; ``incremental`` (qs-lve.7,
+live-shaped) re-evaluates on ``bars[:k+1]`` at each bar ``k`` — the same truncation
+semantics a live ``TradingNode`` sees — so the SAME strategy runs event-driven with
+**backtest-live parity** (identical trades for causal strategies; non-causal ones
+diverge and are already rejected by the research gate). Nautilus produces the
 realistic *fills* (including ``FillModel(prob_fill_on_limit=...)`` queue /
 resting-on-price non-fills — qs-m7l); we reconstruct a per-bar mark-to-market
 equity curve from those fills + bar closes (Nautilus's account report is
@@ -29,6 +34,10 @@ from quant.strategy.base import Strategy
 _COMMISSION_RE = re.compile(r"([-+]?\d*\.?\d+)")
 
 OrderReplayType = Literal["market", "limit"]
+# Where entry/exit decisions come from. ``precompute`` = signals over the full
+# history once (backtest); ``incremental`` = re-evaluate on bars[:k+1] each bar,
+# the live TradingNode truncation semantics (qs-lve.7 backtest-live parity).
+SignalSource = Literal["precompute", "incremental"]
 
 
 class NautilusEngine:
@@ -43,9 +52,14 @@ class NautilusEngine:
         limit_offset_bps: float = 0.0,
         random_seed: int | None = None,
         commission_bps: float | None = None,
+        signal_source: SignalSource = "precompute",
     ) -> None:
         if order_type not in ("market", "limit"):
             raise ValueError(f"order_type must be 'market' or 'limit', got {order_type!r}")
+        if signal_source not in ("precompute", "incremental"):
+            raise ValueError(
+                f"signal_source must be 'precompute' or 'incremental', got {signal_source!r}"
+            )
         if not 0.0 <= prob_fill_on_limit <= 1.0:
             raise ValueError(f"prob_fill_on_limit must be in [0, 1], got {prob_fill_on_limit}")
         self.starting_balance = starting_balance
@@ -58,6 +72,7 @@ class NautilusEngine:
         # Passive join offset: BUY limit = close*(1 - bps/1e4), SELL = close*(1 + bps/1e4).
         self.limit_offset_bps = limit_offset_bps
         self.random_seed = random_seed
+        self.signal_source: SignalSource = signal_source
         # Per-fill commission (bps of notional) used in the reconstructed equity, so e2e
         # cost is calibratable to your venue. ``None`` defaults to the market yaml's per-side
         # fee (config/markets/<market>.yaml via instrument_spec) when a symbol is given — so
@@ -132,20 +147,47 @@ class NautilusEngine:
         venue = instrument.id.venue
         currency = instrument.quote_currency
 
-        sig = strategy.signals(bars)
         df = bars  # already cleaned + ts-indexed by run()
 
-        def _ns(flags: pd.Series | None) -> frozenset[int]:
-            if flags is None:
-                return frozenset()
-            return frozenset(
-                int(ts.value) for ts, v in zip(df.index, flags.to_numpy(), strict=False) if v
-            )
+        # Entry/exit decision per bar → (enter_long, enter_short, exiting). The
+        # order-submission logic in on_bar is identical across sources; only where
+        # the decision comes from differs (qs-lve.7 backtest-live parity).
+        if self.signal_source == "precompute":
+            sig = strategy.signals(bars)
 
-        entry_ns = _ns(sig.long_entries)
-        exit_ns = _ns(sig.long_exits)
-        short_entry_ns = _ns(sig.short_entries)
-        short_exit_ns = _ns(sig.short_exits)
+            def _ns(flags: pd.Series | None) -> frozenset[int]:
+                if flags is None:
+                    return frozenset()
+                return frozenset(
+                    int(ts.value) for ts, v in zip(df.index, flags.to_numpy(), strict=False) if v
+                )
+
+            entry_ns = _ns(sig.long_entries)
+            exit_ns = _ns(sig.long_exits)
+            short_entry_ns = _ns(sig.short_entries)
+            short_exit_ns = _ns(sig.short_exits)
+
+            def _decide(bar) -> tuple[bool, bool, bool]:  # type: ignore[no-untyped-def]
+                ts = bar.ts_event
+                return (ts in entry_ns, ts in short_entry_ns, ts in exit_ns or ts in short_exit_ns)
+        else:
+            # incremental: at bar k the strategy sees only bars[:k+1] — the same
+            # truncation a live TradingNode sees (on_bar fires once per bar, in order).
+            _seen = {"k": 0}
+
+            def _last(flags: pd.Series | None) -> bool:
+                return bool(flags.iloc[-1]) if flags is not None and len(flags) else False
+
+            def _decide(bar) -> tuple[bool, bool, bool]:  # type: ignore[no-untyped-def]
+                k = _seen["k"]
+                _seen["k"] = k + 1
+                s = strategy.signals(df.iloc[: k + 1])
+                return (
+                    _last(s.long_entries),
+                    _last(s.short_entries),
+                    _last(s.long_exits) or _last(s.short_exits),
+                )
+
         frac = self.trade_fraction
         bal = self.starting_balance
         use_limit = self.order_type == "limit"
@@ -181,21 +223,20 @@ class NautilusEngine:
                     self.submit_order(self.order_factory.market(self.instrument.id, side, qty))
 
             def on_bar(self, bar) -> None:  # type: ignore[no-untyped-def]
-                ts = bar.ts_event
                 flat = self.portfolio.is_flat(self.instrument.id)
                 close = float(bar.close)
                 open_orders = self.cache.orders_open(instrument_id=self.instrument.id)
-                exiting = ts in exit_ns or ts in short_exit_ns
+                enter_long, enter_short, exiting = _decide(bar)
                 # A GTC entry that never filled belongs to the old signal. Cancel it
                 # when that signal exits; otherwise a later trade-through can open a
                 # stale position after the strategy already said to be flat.
                 if flat and exiting and open_orders:
                     self.cancel_orders(open_orders)
                     return
-                if ts in entry_ns and flat and not open_orders:
+                if enter_long and flat and not open_orders:
                     qty = self.instrument.make_qty(bal * frac / close)
                     self._submit(OrderSide.BUY, qty, close)
-                elif ts in short_entry_ns and flat and not open_orders:
+                elif enter_short and flat and not open_orders:
                     # SELL-to-open (the MARGIN/NETTING account allows a negative position);
                     # equity reconstruction already marks a short to market.
                     qty = self.instrument.make_qty(bal * frac / close)

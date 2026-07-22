@@ -152,3 +152,59 @@ def test_instrument_for_cn_stock_with_exchange_suffix() -> None:
     assert ins.id.symbol.value == "001309"
     assert ins.id.venue.value == "XSHE"
     assert _instrument_for("cn.stock.600000.XSHG").id.venue.value == "XSHG"
+
+
+# --- qs-lve.7: incremental (live-shaped) signal source + backtest-live parity ----
+
+
+class _ThresholdCross(Strategy):
+    """Causal: long on an up-cross of ``enter_at``, exit on an up-cross of
+    ``exit_at`` (``exit_at > enter_at`` → a completed round trip on a rising path).
+
+    Reads only ``close`` and ``close.shift(1)`` — no lookahead — so computing on
+    ``bars[:k+1]`` (the incremental / live-shaped source) yields the same flag at
+    bar ``k`` as computing on the full history. Non-causal strategies would diverge.
+    """
+
+    name = "threshold"
+
+    def __init__(self, enter_at: float, exit_at: float) -> None:
+        self.enter_at = enter_at
+        self.exit_at = exit_at
+
+    def signals(self, bars: pd.DataFrame) -> Signal:
+        close = bars["close"]
+        prev = close.shift(1)
+        long_entries = (prev <= self.enter_at) & (close > self.enter_at)
+        long_exits = (prev <= self.exit_at) & (close > self.exit_at)
+        return Signal(long_entries=long_entries.fillna(False), long_exits=long_exits.fillna(False))
+
+
+def test_signal_source_validation() -> None:
+    with pytest.raises(ValueError):
+        NautilusEngine(signal_source="bogus")  # type: ignore[arg-type]
+
+
+def test_incremental_source_produces_the_trade() -> None:
+    # Crosses 42k on the way up (exit threshold never reached) → enter and hold
+    # into the rise. The incremental (live-shaped) source must actually trade.
+    res = NautilusEngine(signal_source="incremental").run(
+        _rising_bars(), _ThresholdCross(enter_at=42000.0, exit_at=1e12), periods_per_year=252
+    )
+    assert res.equity.iloc[-1] > res.equity.iloc[0]
+
+
+def test_incremental_matches_precompute_for_causal_strategy() -> None:
+    """Backtest-live parity (qs-lve.7): for a *causal* strategy the incremental
+    signal source (bar k sees only bars[:k+1], the live truncation semantics)
+    makes the SAME completed trades and the SAME equity curve as precompute."""
+    bars = _rising_bars()
+    pre = NautilusEngine(signal_source="precompute").run(
+        bars, _ThresholdCross(enter_at=42000.0, exit_at=43500.0), periods_per_year=252
+    )
+    inc = NautilusEngine(signal_source="incremental").run(
+        bars, _ThresholdCross(enter_at=42000.0, exit_at=43500.0), periods_per_year=252
+    )
+    pd.testing.assert_series_equal(pre.equity, inc.equity)
+    assert len(pre.trades) == len(inc.trades) >= 1
+    pd.testing.assert_frame_equal(pre.trades, inc.trades)

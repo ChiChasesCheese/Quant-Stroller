@@ -100,6 +100,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · NautilusEngine incremental(live-shaped)signal source + parity 证明 (qs-lve.7) (#469)
+
+**新增**
+- `NautilusEngine` 加 `signal_source`(`precompute` 默认 / `incremental`):`incremental` 在第 k 根
+  bar 上策略只看 `bars[:k+1]`——live `TradingNode` 的截断语义;下单逻辑与 precompute 完全相同,只
+  换决策来源。这是 qs-lve.7 Nautilus TradingNode spike 的 hermetic 载体。
+- **backtest-live parity 证明**(`tests/backtest/test_nautilus_engine.py`):对因果策略,incremental
+  源与 precompute 源产出逐笔相同成交(`assert_frame_equal`)+ 逐点相同净值(`assert_series_equal`)。
+  关键:`signals(bars[:k+1]).iloc[-1] == signals(full)[k]` 对因果策略恒成立,正是 `run_experiment`
+  的 truncation_invariance 闸已强制的性质——过研究闸的策略天然拿到 parity,前视策略 diverge 且本就被
+  拒。同一 Strategy 已能在 Nautilus 里 event-driven 跑且与回测一致。
+- spike 报告 `research/nautilus_live_spike.md`:可行性 verdict(可行,推荐引擎路线 B=TradingNode)+
+  剩余(sandbox socket 需 creds,依赖 qs-lve.10/.3/.4)+ 坑(单进程单例 / 无 SPAN / 期权无 L2 队列)
+  → 输入给 `qs-lve.8` 引擎路线定案 + ADR-0008 addendum。
+
+---
+
 ## 2026-07-22 · broker 工厂 + venue_mode paper/sandbox/live 开关 (qs-lve.2) (#469)
 
 **新增**
