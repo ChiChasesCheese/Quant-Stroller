@@ -72,6 +72,23 @@ class TestTargetShares:
         # crypto/FX: lot 0.0 = fractional sizing untouched.
         assert target_shares(1000.0, 0.5, 400.0, lot=0.0) == 1.25
 
+    def test_negative_nav_flattens_instead_of_flipping_sign(self) -> None:
+        # A blown-out account (nav <= 0) must size EVERY target to flat (0), never
+        # a share count: raw = nav*weight/price flips sign when nav is negative, so
+        # a short (weight < 0) at negative nav would otherwise compute a large
+        # POSITIVE target — sizing UP a wrong-direction position off a margin-call
+        # nav, exactly backwards. Found re-running cn_pead_neutral's dollar-neutral
+        # long+short-index book through the hardened live path: an unhedged
+        # drawdown drove nav negative and the pre-fix formula spiraled (reconcile
+        # correlation collapsed to 0.09, MaxDD printed -152%) instead of flattening.
+        assert target_shares(-50_000.0, -0.10, 37.0, lot=100.0) == 0.0
+        assert target_shares(-50_000.0, 0.10, 37.0, lot=100.0) == 0.0
+        assert target_shares(0.0, 0.5, 400.0, lot=0.0) == 0.0
+
+    def test_zero_nav_is_flat_even_without_lot_rounding(self) -> None:
+        # nav==0 must not slip through the lot<=0 (fractional) branch either.
+        assert target_shares(0.0, -1.0, 100.0, lot=0.0) == 0.0
+
 
 class TestReconstructBookEquity:
     def _close(self) -> pd.DataFrame:

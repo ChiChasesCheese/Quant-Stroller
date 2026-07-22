@@ -91,7 +91,18 @@ class RiskManager:
         sym_key = str(order.symbol)
         if sym_key in self.blacklist:
             return RiskCheck(False, f"{order.symbol} is blacklisted")
-        if account.equity <= 0:
+        if account.equity <= 0 and not self._is_reducing(order, account):
+            # A blown/negative account must still be able to CLOSE what it holds —
+            # a real margin call liquidates, it does not additionally freeze the
+            # book open. Blocking every order unconditionally here (found
+            # re-running cn_pead_neutral through the hardened path: an unhedged
+            # drawdown drove equity negative and every subsequent flatten order —
+            # including quant.portfolio.sizing.target_shares' own nav<=0 -> 0.0
+            # floor — was rejected right here) stranded the position at whatever
+            # size it was when equity crossed zero, so it kept mark-to-market
+            # swinging for weeks with no way to exit (reconcile correlation
+            # collapsed to 0.09, MaxDD printed -152%). Reducing/exit orders must
+            # still pass; only NEW or INCREASING exposure is refused.
             return RiskCheck(False, "non-positive equity")
         if mark_price <= 0:
             # A zero/garbage mark would zero out every notional check below,
@@ -150,7 +161,19 @@ class RiskManager:
                     f"{self.max_symbol_position_pct:.0%} per-symbol position limit",
                 )
         notional = order.qty * mark_price
-        if order.side == OrderSide.BUY:
+        if order.side == OrderSide.BUY and not self._is_reducing(order, account):
+            # Reducing orders (covering a short, trimming a long) are exempt —
+            # same "the exit door stays open" rule max_symbol_position_pct
+            # already applies just above. Without this, a short that grows
+            # oversized relative to a SHRUNKEN equity (the exact propshop
+            # failure mode this cap exists for) can never be covered: the
+            # covering BUY's notional is, by construction, close to the
+            # position's ORIGINAL (pre-drawdown) size, so it trips this same
+            # cap and gets rejected — trapping the position open while the
+            # loss keeps compounding (found re-running cn_pead_neutral: the
+            # book's -1.0 INDEX short grew to ~10x max_position_pct of the
+            # shrunken equity and every covering attempt was refused for
+            # weeks). A blocked exit is strictly worse than an oversized one.
             if notional / account.equity > self.max_position_pct:
                 return RiskCheck(
                     False,

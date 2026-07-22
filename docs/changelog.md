@@ -14,6 +14,60 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑,揪出四层组合级 bug (#483)
+
+**修复**
+- **组合级 bug(重跑 promoted book 揪出)**:`quant.papertrack.track._replay` 给
+  `ProtectionContext(now=...)` 喂的是 RiskManager 专用、强制 UTC 化的 `now`,但 `eq`(喂给
+  `MaxDrawdownStop` 的权益序列)自己的索引用的是面板原始 `asof`(CN book 显式 `tz_localize(None)`
+  之后就是 naive)——两者 tz convention 不一致。`qs-jl1` 把 `default_live_protections()` 强制接进
+  5 个 `research/paper_track*.py` 脚本后,**任何 tz-naive 面板的 book 一进入回撤 lookback 非空的
+  第二个 tick 就必定 `TypeError: Cannot compare tz-naive and tz-aware datetime-like objects` 崩溃**——
+  `cn_pead_neutral`(`cn_papertrack_extend.py`)、`zz1000_microcap` 都命中。旧 `reconcile.txt`
+  (as_of 2026-06-26~07-15)全部产自 `manager=None`(qs-jl1 之前),从未真正跑过这条路径。
+  修复:`ctx.now` 改用 `asof`(与 `eq` 自身 convention 一致),RiskManager 的 `now`/`tick_now`
+  不受影响。回归测试 `test_manager_survives_a_tz_naive_panel_index` 钉死。
+- **更严重的第二个组合级 bug(修完上面那个才暴露出来)**:`quant.portfolio.sizing.target_shares`
+  的 `raw = nav * weight / price` 在 `nav`(账户当前权益)转负之后**翻符号**——一个空头
+  (`weight < 0`)在负权益下算出一个大额**正**目标,即"账户已爆仓"被读成"该加仓"、方向还错,
+  真实券商的强平只会砍仓,绝不会反手加杠杆。`cn_pead_neutral`(裸对冲、无 vol_target 降杠杆的
+  多头篮子 + 空头合成指数腿)重跑硬化路径时权益多次转负(2015 年 + 2026 年各一次),
+  `LiveEngine.tick` 每天都用**当日**权益对同一批 `weight` 重新计算 target_qty(不只在月度再平衡
+  时),权益一转负就开始按错误符号反复调仓,把已经很差的回撤炸成 MaxDD **-151.79%**、
+  reconcile correlation 从 0.98 崩到 **0.086**(执行机制本身脱轨,不再是策略层面的坏 regime)。
+  修复:`target_shares` 增加 `nav <= 0` 直接返回 0.0(旗下每个 symbol 目标归零,下一 tick 提交的
+  是清仓单,不会是方向错误的新开仓)——`BookNautilusEngine`(回测)与 `LiveEngine`(实盘/纸面)
+  共享这一个函数,两条路径同时补上。回归测试
+  `TestTargetShares::test_negative_nav_flattens_instead_of_flipping_sign` /
+  `test_zero_nav_is_flat_even_without_lot_rounding` 钉死。
+- **第三个组合级 bug(上面的修复本身被这个挡住了)**:补完 `target_shares` 之后重跑,
+  `cn_pead_neutral` 的 MaxDD/correlation **完全没变**——因为 `RiskManager.check` 对
+  `account.equity <= 0` 是**无条件拒绝**,连"清仓"单也一起拒了。于是权益一转负,
+  `target_shares` 算出的"归零"目标产生的平仓单在这里就被打回,持仓**卡死在转负那一刻的
+  仓位上**,接下来好几周只能被动跟着行情继续标记浮盈浮亏(正是实测看到的:权益连续
+  十几天在 -20 万量级缓慢演化,而不是转负后立刻拉平)。修复:`equity <= 0` 时只挡
+  **新开/加仓**订单,复用已有的 `_is_reducing` 判断放行**减仓/平仓**订单——真实券商的
+  强平是"清算你的仓位",不是"额外把你焊死在仓位里"。回归测试
+  `test_non_positive_equity_still_allows_closing_a_held_position` /
+  `test_non_positive_equity_blocks_a_fresh_entry_with_no_position` 钉死。
+- **第四个、也是真正的根因(前三个修复合起来 MaxDD/correlation 仍然一动不动,加了带
+  monkeypatch 的诊断探针逐单打印才挖到)**:`RiskManager.check` 的单笔名义仓位上限
+  (`max_position_pct`)只判 `order.side == BUY`,**没有 `max_symbol_position_pct` 早就有的
+  "减仓单永远放行"豁免**,而且 `notional / account.equity` 在 `account.equity` 转负后**符号
+  也翻了**。空头腿在权益健康时按 `weight=-1.0` 建仓(名义值 ≈ 当时的满仓权益),后续回撤把
+  权益缩水到几千块之后,**平掉这条腿所需的补回单名义值天然接近建仓时的原始规模**——正是这
+  个上限本该防的"单笔太大",于是补仓单被这同一道闸拒绝,仓位被焊死在原地继续按市值浮亏,
+  直到权益转负、除法符号翻转,该闸才形同虚设地放行。也就是说:**在权益还是小额正数的那几
+  周,平仓单一直被挡;权益真的转负之后,闸门反而失效"误放行"**——前面两个修复(target_shares
+  归零 + RiskManager 放行减仓)在这个更早的闸门面前根本轮不到起作用。修复:仿照
+  `max_symbol_position_pct` 的写法,给这道 BUY 侧名义/gross 检查也加上减仓豁免(`_is_reducing`)。
+  回归测试 `test_covering_a_short_bypasses_the_single_trade_notional_cap` 钉死。
+- 详见 [研究总账](research-log.md) 的重跑记录:六件 v0.5 硬化(qs-6b3 手数/成本、qs-jl1 保护接线、
+  qs-1kr/qs-84th 是 daily book 路径专属、不影响 papertrack、qs-d847、qs-yjt6)对四个 promoted book
+  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述四个层层揭出的组合级 bug。
+
+---
+
 ## 2026-07-22 · CI/协作卫生:交接文件 gitignore + 预期检查告警 + 分支保护落档(qs-cdk7, #482)
 
 **新增**

@@ -1,19 +1,19 @@
-as_of=2026-06-26  book=zz1000_microcap  central=21bps  AUM=$400,000
-paper-track ABS (long-only microcap, exec path): Sharpe 0.59 CAGR +11.00% MaxDD -34.18%
-paper-track EXCESS vs equal-weight microcap: Sharpe 0.86
-reconcile_execmech.n=2074.0000
-reconcile_execmech.correlation=0.9971
-reconcile_execmech.tracking_error=0.0053
-reconcile_execmech.mean_drift=-0.0050
-reconcile_execmech.paper_sharpe=0.9293
-reconcile_execmech.live_sharpe=0.8487
-reconcile_execmech.sharpe_decay=-0.0806
-reconcile_execmech.hit_rate=0.9899
+as_of=2026-06-26  book=zz1000_microcap
+paper-track (LiveEngine execution path): Sharpe 0.13  CAGR +0.78%  MaxDD -20.85%  final $426,008
+reconcile.n=2074.0000
+reconcile.correlation=0.9593
+reconcile.tracking_error=0.1107
+reconcile.mean_drift=-0.1136
+reconcile.paper_sharpe=0.5946
+reconcile.live_sharpe=0.1255
+reconcile.sharpe_decay=-0.4692
+reconcile.hit_rate=0.9209
+aum=$400,000  central=21bps
 reconcile_cost_vs_promo.n=2075.0000
 reconcile_cost_vs_promo.correlation=0.9966
 reconcile_cost_vs_promo.tracking_error=0.0058
-reconcile_cost_vs_promo.mean_drift=-0.0205
-reconcile_cost_vs_promo.paper_sharpe=1.2761
-reconcile_cost_vs_promo.live_sharpe=0.9684
-reconcile_cost_vs_promo.sharpe_decay=-0.3077
+reconcile_cost_vs_promo.mean_drift=-0.0204
+reconcile_cost_vs_promo.paper_sharpe=1.2769
+reconcile_cost_vs_promo.live_sharpe=0.9706
+reconcile_cost_vs_promo.sharpe_decay=-0.3064
 reconcile_cost_vs_promo.hit_rate=0.9933

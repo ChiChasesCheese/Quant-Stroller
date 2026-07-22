@@ -245,6 +245,95 @@ bug 的判据不受影响(hermetic 测试锁死这一对比)。
 hermetic 测试 `tests/data/test_adj_divergence_diagnose.py` +
 `tests/data/test_reconcile.py`(18 项新增/改)。
 
+## 2026-07-22 · v0.5 收尾:四个 promoted book 全量过硬化执行环重跑,挖出四层组合级 bug
+
+v0.5 这个 session 落地了六件实盘执行环硬化(qs-6b3 A股手数+成本、qs-jl1 `ProtectionManager`
+统一接线、qs-1kr/qs-84th 是 **daily book 调度路径**专属的跨调用持久化、qs-d847 realized-beta
+闸、qs-yjt6 post-only/排队成交模型),但四条 `research/paper_track/*/reconcile.txt` 全部产自
+硬化**之前**(as_of 2026-06-26~07-15)。本轮把 `us_diversified`/`overnight_etf`/
+`zz1000_microcap`/`cn_pead_neutral` 全部重新跑过硬化后的 `LiveEngine → RiskManager →
+PaperBroker` 执行环,先说清一个容易搞混的地方:**qs-1kr/qs-84th 是 `scheduler/flows/daily.py`
+的 daily book 调度路径专属(TradeDB 跨进程持久化),不碰 `quant.papertrack.run_track`**——
+papertrack 自己的权益历史在**同一次 `run_track` 调用内**逐 tick 累积,这条是 qs-jl1 一次性带
+进来的,不是这两张票补的。真正对 papertrack 四本账都生效的硬化是 qs-6b3(手数/成本)和
+qs-jl1(第一次把 `ProtectionManager` 接进 papertrack——**旧 reconcile 全部是 `manager=None`
+跑的,回撤保护此前根本没跑过**)。
+
+### 结果表(旧 → 新,同口径 reconcile)
+
+| book | 口径 | Sharpe | MaxDD | tracking_error | mean_drift | correlation |
+|---|---|---|---|---|---|---|
+| `us_diversified` | 旧(07-15,pre-硬化) | 1.09 | −25.58% | 0.46% | −0.05% | 0.999 |
+| `us_diversified` | 新(07-13,硬化后) | 1.07 | −25.49% | 0.55% | −0.37% | 0.999 |
+| `overnight_etf` | 旧(07-15,pre-硬化) | 0.76 | −25.69% | 0.01% | +0.35% | 1.000 |
+| `overnight_etf` | 新(07-13,硬化后) | **0.40** | −29.78% | 0.05% | **−2.10%** | 1.000 |
+| `zz1000_microcap`(execmech) | 旧(06-26,pre-硬化) | 0.59(ABS)/0.86(超额) | −34.18% | 0.53% | −0.50% | 0.997 |
+| `zz1000_microcap`(execmech) | 新(06-26,硬化后,**同窗口**) | **0.13(ABS)/−0.37(超额)** | −20.85% | **11.07%** | **−11.36%** | **0.959** |
+| `cn_pead_neutral` | 旧(07-14,manager=None) | −0.21 | −73.78% | 3.65% | +0.80% | 0.980 |
+| `cn_pead_neutral` | 新(07-22,硬化后,+4 bug 修复) | −0.40 | **−67.17%** | 5.16% | +0.20% | 0.947 |
+
+**`us_diversified`**:几乎无感——lot=1(美股)、无 A股约束,qs-6b3 的手数分支是 no-op,只有
+"live 侧现在真的记账 cost"这一件事在动,mean_drift 从 −0.05% 挪到 −0.37%,decay 仍 ≈0。**执行
+环仍然干净。**
+
+**`overnight_etf`**:硬化前,live 侧的成本记账其实是**假的**——`LiveEngine.tick` 只吃
+`PaperBroker.slippage_bps`,qs-6b3 之前压根不调用 `cost_model.resolve_fee_bps` 记这笔账,
+只有**向量孪生**(`_expected_returns`)算了成本。这本 close→open 高换手(504 marks/年)的
+book 恰恰是"promoted 时用 c0(零成本)才 PASS"的那一个(family 里唯一 PASS),现在 live 侧
+第一次真的按 aggressive 成本记账,Sharpe 从 0.76 掉到 **0.40**,mean_drift 从 +0.35%/年翻成
+**−2.10%/年**,decay 从 +0.05 变成 **−0.30**。**这是硬化暴露的真实、不好看的结果,不是
+bug**——promoted 判决本来就标注了"c0 是重点,诚实问题是执行环收多少成本",现在有答案了:
+不少。
+
+**`zz1000_microcap`**:同一个窗口(06-26 冻结,数据没动),唯一变量是硬化路径。A股 lot=100
++ 实测 21bps 成本首次在 **live 侧**强制生效(此前 live 侧同样没记成本、也没做手数取整),
+ABS Sharpe 从 0.59 掉到 **0.13**,EXCESS 从 +0.86 翻成 **−0.37**,execmech reconcile 的
+correlation 从 0.997 崩到 **0.959**、tracking_error 从 0.53% 炸到 **11.07%/年**。propshop 规模
+($400k AUM)+ 微盘多标的(月频 top 10% of ~2700 名)正是"单笔金额小、手数取整咬得最狠"的
+组合——这不是执行 bug,是硬化第一次让这个 book 在 live 侧真实承受它一直该承受的成本/取整,
+诚实结论是**这本账在真实执行约束下比此前报的弱得多**,需要重新判断是否还值得部署。
+
+### `cn_pead_neutral`:四层组合级 bug,层层剥开才看到底
+
+这本账(市场中性:多头猜想 guidance 篮子 + 空头合成 `INDEX`,`cn_papertrack_extend.py`,
+hs300 前 120 名子集、无 vol-target 降杠杆——`NOTE.md` 早就标注这是粗糙对冲原型)是本轮
+最大的收获,不是数字,是**四个层层嵌套的执行层 bug**,只有真的把硬化后的路径跑起来才会
+暴露(旧的 `manager=None` 跑法从来没有走到这几处代码):
+
+1. **`_replay` tz 崩溃**:`ProtectionContext(now=...)` 喂的是 RiskManager 专用、强制 UTC 化
+   的 `now`,`eq`(权益序列)自己的索引却是面板原始、可能 tz-naive 的 `asof`——两者一比较就
+   `TypeError`。qs-jl1 把 `default_live_protections()` 接进 papertrack 后,**任何 tz-naive
+   面板的 book 一进入回撤 lookback 非空的第二个 tick 就必崩**,`cn_pead_neutral`/
+   `zz1000_microcap` 全中招。
+2. **`target_shares` 符号翻转**:`nav*weight/price` 在 `nav`(账户权益)转负后翻符号——空头
+   在负权益下算出一个大额**正**目标,方向直接反了。
+3. **`RiskManager.check` 对 `equity<=0` 无条件拒绝**:连清仓单也一起拒,持仓被焊死在权益
+   转负那一刻,后面只能被动挨市值波动。
+4. **`max_position_pct` 单笔名义仓位上限没有减仓豁免、且除以负权益时符号也翻**(真正的根因,
+   前三个修完 MaxDD/correlation **纹丝不动**才顺着 monkeypatch 逐单探针挖出来的):空头腿在
+   权益健康时按 100% 权重建仓,回撤把权益缩水到几千块之后,**补回这条腿所需的名义值天然接近
+   建仓时的原始规模**——这正是这道闸要防的"单笔太大",于是补仓单被同一道闸拒绝,仓位在权益
+   还是小额正数的那几周就已经被焊死,等权益真的转负、除法符号翻转,闸门反而"误放行"——但为
+   时已晚。
+
+四个 bug 全部修完(`src/quant/papertrack/track.py` / `src/quant/portfolio/sizing.py` /
+`src/quant/execution/risk.py`,各带回归测试)后重跑,MaxDD 从荒谬的 **−151.79%**(权益连续
+121 个交易日为负,单日"收益率"出现 +5608%/−3406% 这种明显是除以接近零权益的数值噪音)收敛回
+**−67.17%**、correlation 从 **0.086** 恢复到 **0.947**、mean_drift 从 **+77.5%/年** 落回
+**+0.20%/年**——**回到一个诚实、可解释的数字**,与 `NOTE.md` 原本记录的"粗糙子集 + 粗糙对冲 +
+无降杠杆"定性一致(−67% 比旧账的 −73.78% 还差一点,但这两次窗口/宇宙/OOS 天数并不完全相同,
+不能直接线性对比,只能说**同属"这个配置在这类 regime 里活不下来"的同一个诚实现象,不是硬化
+带来的新伪影**)。
+
+**四个 bug 的教训**:`max_position_pct`/`max_gross_exposure`/`equity<=0` 门禁没有"减仓/清仓
+永远放行"的豁免,在小 AUM + 无降杠杆的 book 上是真实的生产风险——**它们会在最需要平仓的时候
+把仓位焊死在原地**,而不是在最不需要加仓的时候拦一下加仓。这四层 bug 在 papertrack 硬化之前
+从来没被真正执行过(`manager=None`),现在全部有回归测试钉死。
+
+收据:`research/paper_track/{us_diversified,overnight_etf,zz1000_microcap,cn_pead_neutral}/`
+三件套(reconcile.txt/equity.csv/target_*.csv)、四个源码修复 + 回归测试(见
+[changelog](changelog.md) 同日条目)、诊断用的 monkeypatch 探针(未提交,临时脚本)。
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
@@ -292,10 +381,17 @@ hermetic 测试 `tests/data/test_adj_divergence_diagnose.py` +
 
 把 promoted book 回放过**完整执行环**(`LiveEngine.tick` → router → risk → PaperBroker),再 `reconcile` 对回测流量执行漂移/衰减。committed、带日期、可向前延伸。
 
-| book | 结果 |
+**2026-07-22 全量过硬化执行环重跑**(六件 v0.5 硬化落地后,详见下方同日条目)——四本账
+`us_diversified` / `overnight_etf` / `zz1000_microcap` / `cn_pead_neutral` 全部重跑,`cn_pead_neutral`
+额外揪出并修了四层组合级执行 bug(tz 崩溃 / 负权益符号翻转 / 清仓单被无条件拒 / 单笔仓位上限
+没有减仓豁免)。
+
+| book | 结果(硬化后,2026-07-22) |
 |---|---|
-| `us_diversified`(低波+动量) | 执行环**干净**:reconcile corr 0.999、mean-drift −0.04%/年、decay 0 → 用 LiveEngine 部署已去风险 |
-| `zz1000_microcap` | 执行机制在成本外再吃 **−0.5%/年**;真实成本 vs promoted 1.28→0.97;**+ 上面的窗口/贴水更正** |
+| `us_diversified`(低波+动量) | 执行环**仍然干净**:reconcile corr 0.999、mean-drift −0.37%/年(硬化前 −0.05%,唯一变量是 live 侧现在真记成本)、decay ≈0 |
+| `overnight_etf` | c0(零成本)promoted 的唯一 PASS 家族成员——硬化前 live 侧其实**没记成本**,现在真记了:Sharpe **0.76→0.40**,mean-drift **+0.35%→−2.10%/年** |
+| `zz1000_microcap` | 同窗口(数据未动)硬化前后对比:A股 lot=100+21bps 成本首次在 live 侧生效,ABS Sharpe **0.59→0.13**,execmech correlation **0.997→0.959**,tracking-err 炸到 **11.07%/年** |
+| `cn_pead_neutral` | 四 bug 修复前 MaxDD 一度炸到 **−151.79%**(权益连续 121 天为负,correlation 崩到 0.086);全部修完后收敛回 **−67.17%**、correlation **0.947**——诚实、可解释,与 `NOTE.md` 原有定性一致 |
 
 ## 🔧 基础设施:反自欺机器(项目真正的护城河)
 

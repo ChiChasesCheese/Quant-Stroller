@@ -37,7 +37,7 @@ from quant.papertrack.books import OVERNIGHT_ETF_SYMS, overnight_etf_book
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
 # END sits inside the provisioned marks cache (bump + refresh to extend the track).
-END = datetime(2026, 6, 25, tzinfo=UTC)
+END = datetime(2026, 7, 13, tzinfo=UTC)
 MARKS_CACHE = Path("research/data_cache/overnight_etf_marks.csv")
 
 
