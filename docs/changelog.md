@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑 + `_replay` tz 崩溃修复
+## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑 + `_replay` tz 崩溃修复 (#483)
 
 **修复**
 - **组合级 bug(重跑 promoted book 揪出)**:`quant.papertrack.track._replay` 给
