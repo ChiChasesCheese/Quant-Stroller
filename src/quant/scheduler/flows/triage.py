@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from loguru import logger
-from prefect import flow, task
+from prefect import flow
 
 from quant.scheduler.flows.daily import (
     DEFAULT_ALERT_PATH,
@@ -63,21 +63,6 @@ def evaluate_triage_pass(
         n_output=batch.n_applied,
         detail=detail,
         data=batch.to_dict(),
-    )
-
-
-@task
-def run_scout_triage(
-    root: str | None = None,
-    reviewer: str = "rubric",
-    limit: int | None = None,
-    reviewed_at: str | None = None,
-) -> RoutineResult:
-    return evaluate_triage_pass(
-        root=root,
-        reviewer=reviewer,
-        limit=limit,
-        reviewed_at=reviewed_at,
     )
 
 
