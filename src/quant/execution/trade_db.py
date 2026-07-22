@@ -14,6 +14,17 @@ invocation does not lose yesterday's holdings. One row, upsert-only: each save
 fully replaces the prior snapshot with the CURRENT true post-tick state, so it
 is idempotent by construction (not by fill-level replay/dedup) and independent
 of how the cost model evolves (qs-6b3's fees are already netted into ``cash``).
+
+``save_equity_point``/``load_equity_curve`` (qs-84th) persist the book's
+realized equity, one row per tick timestamp. qs-1kr's account snapshot alone
+gives every fresh ``daily_flow(book=..., trade_db_path=...)`` call a
+single-point equity series (today's number, no history), so
+``MaxDrawdownStop``'s ``lookback`` window can never see real cross-day
+drawdown — ProtectionManager was wired into the call chain (qs-jl1) but
+functionally inert for the persisted book path. This closes that gap: the
+caller loads the curve before a tick (causal — excludes this tick's own
+outcome) and appends the post-tick point after, mirroring how
+``papertrack.track._replay`` builds its in-process equity history.
 """
 
 from __future__ import annotations
@@ -24,6 +35,8 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+import pandas as pd
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType, Position
@@ -69,6 +82,10 @@ CREATE TABLE IF NOT EXISTS account_state (
     cash REAL NOT NULL,
     positions_json TEXT NOT NULL,
     updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS equity_curve (
+    ts TEXT PRIMARY KEY,
+    equity REAL NOT NULL
 );
 """
 
@@ -238,3 +255,28 @@ class TradeDB:
             for p in json.loads(row["positions_json"])
         ]
         return float(row["cash"]), positions
+
+    def save_equity_point(self, ts: datetime, equity: float) -> None:
+        """Append (or overwrite) one point of the book's realized equity curve.
+
+        Keyed by ISO timestamp; a same-timestamp re-save overwrites (idempotent),
+        matching ``save_account``'s semantics for the current point."""
+        with closing(self._conn()) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO equity_curve (ts, equity) VALUES (?, ?)
+                ON CONFLICT(ts) DO UPDATE SET equity=excluded.equity
+                """,
+                (ts.isoformat(), equity),
+            )
+
+    def load_equity_curve(self) -> pd.Series:
+        """The full persisted equity history, sorted, as a ``pd.Series`` (empty —
+        not ``None`` — if never saved, so callers can feed it straight into
+        :class:`~quant.execution.protections.ProtectionContext` without a branch)."""
+        with closing(self._conn()) as conn:
+            rows = conn.execute("SELECT ts, equity FROM equity_curve ORDER BY ts").fetchall()
+        if not rows:
+            return pd.Series(dtype=float, name="equity")
+        idx = pd.to_datetime([r["ts"] for r in rows], utc=True)
+        return pd.Series([float(r["equity"]) for r in rows], index=idx, name="equity")

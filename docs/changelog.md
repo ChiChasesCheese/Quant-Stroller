@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · book-drill 发现:回撤保护跨调用失效,补权益曲线持久化 (#472)
+
+**修复**
+- **组合级 bug(qs-84th book-drill 揪出)**:qs-jl1 把 `ProtectionManager` 接进了 book 路径、
+  qs-1kr 用 `TradeDB` 跨 `daily_flow(book=)` 调用持久化了现金/持仓——但**权益曲线没被持久化**,
+  于是每次新调用只给 `rebalance_book` 一个单点权益序列,`MaxDrawdownStop` 永远看不到跨日回撤:
+  保护**在链上却对回撤完全失效**。三个 lane-A 票各自单测都绿,合起来这个安全件是死的。
+- 修复:`TradeDB` 增 `equity_curve` 表 + `save_equity_point`/`load_equity_curve`(幂等,ISO 时间戳键);
+  `_run_book_path` 在 tick 前载入因果权益历史喂给 `place_book_orders(equity_curve=)`。
+  hermetic 回归测试 `test_daily_flow_book_path_persists_equity_curve_for_protections` 钉死:
+  跨日 >5% 回撤现在能 halt 新一天的加仓。
+
+**新增**
+- `research/qs_84th_book_drill.py`:book 部署 e2e 演练脚本(cn_pead_neutral,验持久化 + 三约束 + 执行漂移)。
+
+---
+
 ## 2026-07-21 · 补 DSR 多重检验闸两条绕过路径(qs-ctdi) (#471)
 
 **修复**
