@@ -14,6 +14,35 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · TCA→cost_profile 校准巡逻:测漂移、只报告不改档(qs-2cm8)
+
+**新增**
+
+- `quant.execution.cost_drift`:把 `#412`(qs-lop)留下的手工回流补成常态化巡逻——
+  `evaluate_cost_drift` 从新鲜 `FillTCA` 记录按 `(market, scenario)` 重新估计单边
+  成本(复用 `#412` 的 `aggregate_fills_to_profiles`,fee 沿用 committed 值不测),
+  与 `market_data/reference/cost_profiles.csv` 的 committed 档位比对;`run_cost_drift_patrol`
+  是周期任务入口(仿 `#436` DecayMonitor 日巡的调用形状),把每个 `CostDriftReport`
+  经 `#431` 的可选 notify 缝(`NotificationManager`/`emit_notify`,默认 `None` 静默)
+  发出去。
+- 漂移阈值按比例(`DEFAULT_RELATIVE_THRESHOLD=0.25`,即 committed 总成本的 25%),
+  并设绝对地板(`DEFAULT_ABSOLUTE_FLOOR_BPS=1.0bps`)防止 committed 值接近 0(如
+  crypto aggressive impact=0)时比例带塌缩到 0 而对任何测量都报警——us.stock
+  central(~2.8bps)与 cn.stock central(~21.1bps)量级差一个数量级,固定绝对阈值
+  没法同时服务两者。
+- **只报告不自动改档**:本模块任何函数都不调用 `write_cost_profiles`——改档位会
+  改变所有历史裁决的可比性,必须人工过目后手动回流。结构性地在
+  `tests/execution/test_cost_drift.py::TestReportOnly` 断言(含 csv 字节级不变、
+  `cost_profile()` 读回值 patrol 前后一致)。
+- 复用 `#412` 作者的提醒:`impact_bps` 桶存的是 timing delay 的**校准近似**,不是
+  因果冲击估计——本模块只把它当"已实现成本"用于拟合档位,不当因果量使用。
+- 测试:`tests/execution/test_cost_drift.py`(合成 fill round-trip 复现已知档位、
+  人为注入漂移触发 WARN 告警、比例/绝对阈值边界、report-only 结构性断言)。
+
+(#480 qs-2cm8)
+
+---
+
 ## 2026-07-22 · PaperBroker 排队位/post-only 拒单模型:给 maker 节省上账(qs-yjt6)
 
 **新增**
