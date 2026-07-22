@@ -96,11 +96,16 @@ GOLDEN = {
     # gate layer — the verdict the researcher actually reads
     "gates/verdict": "REJECT",
     "gates/sharpe": 0.585771,
+    # regolded qs-d847: run_experiment now always appends a realized_beta advisory gate
+    # (causal rolling beta report for cross-sectional L/S books). low_vol_long is
+    # long-only here, so it is out of scope ("ok", not eligible) — verdict/Sharpe/every
+    # other gate are byte-identical; this is the new field, not a behavior change.
     "gates/severities": [
         ("data_quality", "ok"),
         ("truncation_invariance", "ok"),
         ("deflated_sharpe", "fail"),
         ("crowding", "ok"),
+        ("realized_beta", "ok"),
     ],
 }
 

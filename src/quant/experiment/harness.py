@@ -26,6 +26,7 @@ from quant.experiment.gates import (
     data_quality_gate,
     deflated_sharpe_gate,
     overlay_net_gain_gate,
+    realized_beta_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
@@ -142,6 +143,8 @@ def run_experiment(
     market: str | None = None,
     declared_mode: TradeMode | None = None,
     hedge_cols: Sequence[str] = (),
+    beta_window: int = 126,
+    beta_threshold: float = 0.15,
     use_ledger_trials: bool = True,
     stack: str | None = None,
     risk_report: bool = False,
@@ -385,6 +388,25 @@ def run_experiment(
         gates.append(dsr)
     gates.append(crowding_warn(family, root=ledger_root))
 
+    # qs-d847: automatic causal realized-beta report for cross-sectional long/short books
+    # (v0.4 lesson — dollar-neutral != beta-neutral). The EW-market proxy is every name in
+    # the traded universe (same convention as quant.experiment.market_neutral / the qs-jms
+    # and qs-5cu diagnostics); realized_beta_gate itself scopes to LONG_SHORT multi-asset
+    # books and only WARNs when the book declared market-neutral (declared_mode=LONG_SHORT
+    # or a non-empty hedge_cols) and the beta exceeds beta_threshold. Never FAILs — pure
+    # add-field + advisory, byte-identical verdicts for every existing caller.
+    market_returns = close.pct_change(fill_method=None).mean(axis=1)
+    beta_gate = realized_beta_gate(
+        oos,
+        market_returns,
+        oos_weights,
+        window=beta_window,
+        threshold=beta_threshold,
+        declared_mode=declared_mode,
+        hedge_cols=hedge_cols,
+    )
+    gates.append(beta_gate)
+
     blocked = any(g.severity is Severity.FAIL for g in gates)
     verdict = "REJECT" if blocked else "PASS"
 
@@ -426,6 +448,8 @@ def run_experiment(
             if net_gain is not None
             else float("nan")
         ),
+        "realized_beta": float(beta_gate.detail.get("realized_beta", float("nan"))),
+        "realized_beta_eligible": bool(beta_gate.detail.get("eligible", False)),
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),

@@ -19,6 +19,7 @@ from quant.core.market_structure import (
 )
 from quant.experiment.ledger import load_ledger
 from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
+from quant.portfolio.factor_risk import rolling_beta
 
 # GateResult(+Severity) live in ``quant.core.audit`` (qs-5aq); ``as`` forms are
 # explicit mypy re-exports for ``from quant.experiment.gates import GateResult``.
@@ -234,6 +235,92 @@ def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateRes
             {"family_count": n},
         )
     return GateResult("crowding", Severity.OK, f"{n} prior '{family_tag}'", {"family_count": n})
+
+
+def realized_beta_gate(
+    oos_returns: pd.Series,
+    market_returns: pd.Series,
+    weights: pd.DataFrame,
+    *,
+    window: int = 126,
+    threshold: float = 0.15,
+    declared_mode: TradeMode | None = None,
+    hedge_cols: Sequence[str] = (),
+) -> GateResult:
+    """Causal rolling realized beta for a cross-sectional long/short book (qs-d847).
+
+    v0.4's headline lesson: an equal-**dollar** long/short book (``weights_mode ==
+    TradeMode.LONG_SHORT``) is NOT thereby beta-neutral. qs-jms's three candidates carried
+    -0.27..-0.49 realized beta to the EW market purely from construction (long the low-beta
+    leg, short the high-beta leg, no hedge) — their negative Sharpes were 100% that unhedged
+    short-beta bleed, and the judgment was voided and re-tried beta-neutral (qs-5cu / PR
+    #401). This had been a researcher-run diagnostic (``research/scout_gate_beta_neutral.py``
+    ``book_diagnostics``, deliberately full-sample OLS there because it audits the
+    CONSTRUCTION after the fact); this gate makes the check automatic and strictly causal so
+    the next cross-sectional L/S experiment cannot silently repeat the mistake.
+
+    Scope: only cross-sectional books — ``weights`` must span more than one asset AND
+    actually trade both directions (:func:`~quant.core.market_structure.weights_mode` is
+    ``LONG_SHORT``). A single-symbol timing book has no cross-sectional "market" to be
+    neutral against, so it is reported ``Severity.OK`` with ``eligible=False`` and a NaN
+    beta rather than skipped silently.
+
+    The realized beta is the MEAN of the trailing rolling beta
+    (:func:`quant.portfolio.factor_risk.rolling_beta`, itself ``shift(1)`` — the estimate
+    dated t uses only the ``window`` observations ending at t-1) of the book's realized OOS
+    return against the equal-weighted return of every name in the traded universe (the same
+    EW-market proxy ``quant.experiment.market_neutral`` and the qs-jms/qs-5cu diagnostics
+    use) — NEVER a full-sample OLS, which would need future returns to size a hedge no one
+    could have applied at the time.
+
+    This is WARN-only (never FAIL, like ``plateau_ratio`` / ``crowding_warn`` — an advisory
+    that never itself blocks a verdict) and fires only when the book has DECLARED itself
+    market-neutral: ``declared_mode=TradeMode.LONG_SHORT`` (the dollar-neutral L/S
+    convention this codebase uses to mean "market-neutral claim") or a non-empty
+    ``hedge_cols`` (an explicit index-futures beta hedge leg, PR #245's guidance-PEAD
+    pattern) — AND ``|realized beta| > threshold``.
+    """
+    eligible = weights.shape[1] > 1 and weights_mode(weights) is TradeMode.LONG_SHORT
+    declared_neutral = declared_mode is TradeMode.LONG_SHORT or bool(hedge_cols)
+    detail: dict[str, Any] = {
+        "realized_beta": float("nan"),
+        "window": window,
+        "threshold": threshold,
+        "declared_neutral": declared_neutral,
+        "eligible": eligible,
+    }
+    if not eligible:
+        return GateResult(
+            "realized_beta",
+            Severity.OK,
+            "not a cross-sectional long/short book; realized beta skipped",
+            detail,
+        )
+    beta_series = rolling_beta(oos_returns, market_returns, window=window).dropna()
+    if beta_series.empty:
+        return GateResult(
+            "realized_beta",
+            Severity.OK,
+            f"insufficient history for a {window}-obs rolling beta; skipped",
+            detail,
+        )
+    beta = float(beta_series.mean())
+    detail = {**detail, "realized_beta": beta, "n_obs": len(beta_series)}
+    if declared_neutral and abs(beta) > threshold:
+        return GateResult(
+            "realized_beta",
+            Severity.WARN,
+            f"declared market-neutral but realized beta {beta:+.2f} exceeds threshold "
+            f"{threshold:g} — dollar-neutral is not beta-neutral (qs-jms lesson)",
+            detail,
+        )
+    return GateResult(
+        "realized_beta",
+        Severity.OK,
+        f"realized beta {beta:+.2f}"
+        + (f" (declared neutral, within {threshold:g})" if declared_neutral else ""),
+        detail,
+    )
 
 
 def overlay_net_gain_gate(
