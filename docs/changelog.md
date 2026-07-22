@@ -14,6 +14,30 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · PaperBroker 排队位/post-only 拒单模型:给 maker 节省上账(qs-yjt6)
+
+**新增**
+
+- `PaperBroker` 拒单即穿透(reject-on-cross):`post_only` 单在提交时若已穿透当前
+  mark(严格 through,不含"恰好贴 touch"——PaperBroker 无 bid/ask,贴 touch 视为
+  合法被动挂单)会被直接 `REJECTED`,不再进 in-flight/OPEN,更不会被静默成交。
+- `queue_ahead_multiple`(默认 0.0,legacy 行为不变)+ `set_mark(..., volume=)`:
+  同价位排队近似——新挂单假设排在它前面的量 = `qty * queue_ahead_multiple`,
+  由后续 tick 传入的 `volume` 消耗;贴价不再意味着立即成交,直到排队耗尽(或
+  `limit_expire_marks` 到期后按 `chase_on_expire` 转市价)。显式非目标:不做
+  partial 成交、不做逆向选择/毒性建模、不是 L3 book 模拟器——一个诚实标注的
+  排队量近似。
+- **qs-k0v 8bps 主张判决**:用同一 `ExecutionPolicy`/`ExecutionModel` 公式,把
+  排队模型跑出的**实测** maker fill_prob(确定性场景,6/10 单在到期前排空、
+  4/10 到期转市价 = 0.6)喂回去 → 测得 savings ≈ 4.8bps,而非声称的 8bps
+  (taker 10bps − 乐观 maker 2bps)。**方向对、量级乐观**:post-only 仍净省钱,
+  但约 3.2bps 属于此前未建模的排队风险,已在 qs-k0v 条目补记。
+- 测试:`tests/broker/test_broker_paper.py`(拒单穿透/贴 touch 边界/排队消耗/
+  无 volume 数据的悲观默认),`tests/execution/test_maker_taker_queue_measured.py`
+  (可复现的 maker vs taker 量级对比 + 判决)。
+
+(#480 qs-yjt6)
+
 ## 2026-07-22 · realized-beta 闸:横截面 L/S 因果滚动实现 beta + 市场中性告警 (#478)
 
 **新增**
@@ -619,6 +643,11 @@ Related: `qs-1xb`(zoo Prefect 并行)、`qs-g6c`(RD-Agent)不在本切片。
   post-only 拒单模型,回测 maker 节省是乐观上界;前置票 `qs-m7l` 完整成交路径落地前
   **不做伪 e2e**。
 - `Order.post_only`;`CCXTBroker.submit` 在 flag 时传 ccxt `params={"postOnly": True}`。
+
+**2026-07-22 更新(qs-yjt6,见下方条目)**:上述 8bps 是 `maker_fill_prob=1.0`
+假设下的乐观上界——`PaperBroker` 补齐排队位/拒单模型后,同一公式喂入**实测**
+fill_prob 测出约 4.8bps(诚实排队场景下)。**判决:方向对、量级乐观**——post-only
+仍净省钱,但不到声称的 8-10bps。
 
 (#417 qs-k0v)
 
