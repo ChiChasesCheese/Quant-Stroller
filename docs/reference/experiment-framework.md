@@ -28,7 +28,8 @@ run_experiment(
     min_delta_sharpe=0.0,    # overlay+benchmark 时 ΔSharpe 门槛(默认只要不输基准即可)
     reestimate="none",       # "none" | "once" | "rolling" — 滚动重估 walk-forward(qs-rp0)
     signal_factory=None,     # reestimate 时必填:(**params) -> SignalFn
-    param_grid=None,         # reestimate 时必填:参数网格(与 sweep 同形)
+    param_grid=None,         # reestimate 时必填;冻结路径(reestimate="none")选填 ——
+                             # 一旦给出,n_trials 必须 >= 网格大小(qs-ctdi,见下)
     notify=None,             # 可选 NotificationManager;默认 None = CI 安静(qs-1yp.23)
 ) -> ExperimentResult
 ```
@@ -43,12 +44,25 @@ console / FileSink JSONL / webhook);判决后经 `experiment_verdict` / `promoti
 `detail["param_drift"]` 是逐折参数漂移曲线,并挂 WARN 级 `decay` 闸。默认
 `reestimate="none"` 行为不变。
 
-**Overlay 净增益闸(2026-07-19, qs-oqi / #347):**当 `stack="overlay"` **且**传入 `benchmark=` 时,
-研究闸用 `overlay_net_gain_gate` 判 **ΔSharpe = Sharpe(策略) − Sharpe(裸基准)**(并记录 ΔMaxDD),
-**不再**用「相对零收益的 DSR」冒充 overlay edge。不传 `benchmark=` 时存量 DSR 路径不变;
-`stack="alpha"` 时忽略 `benchmark=`。SignalFn 型基准走同一 engine/folds/fees,但**不**套
-`MarketStructure.enforce`(刻意保留裸基准)。ledger 可多写 `delta_sharpe` /
-`benchmark_sharpe` / `delta_max_dd`(schema 宽容)。
+**`n_trials >= grid_size` 地板不再局限于 walk-forward(2026-07-21, qs-ctdi / #471):**PR #416
+加的这条硬闸最初只在 `reestimate != "none"` 时触发——冻结信号路径(默认 `reestimate="none"`)
+完全无闸,调用方可对一个从外部网格里挑出的 `signal_fn` 随意声明 `n_trials`。现在只要**声明了
+`param_grid`**(无论 `reestimate` 是否为 `"none"`),该地板就生效:`n_trials` 必须不小于
+`len(grid_combinations(param_grid))`,否则 `ValueError`。不声明 `param_grid` 的调用不受影响
+(该场景结构上无法核实——harness 看不到调用方在别处试了多少次)。
+
+**Overlay 净增益闸(2026-07-19, qs-oqi / #347;多重检验补丁 2026-07-21, qs-ctdi / #471):**当
+`stack="overlay"` **且**传入 `benchmark=` 时,研究闸用 `overlay_net_gain_gate` 判
+**ΔSharpe = Sharpe(策略) − Sharpe(裸基准)**(并记录 ΔMaxDD),**不再**用「相对零收益的 DSR」
+冒充 overlay edge。不传 `benchmark=` 时存量 DSR 路径不变;`stack="alpha"` 时忽略
+`benchmark=`。SignalFn 型基准走同一 engine/folds/fees,但**不**套 `MarketStructure.enforce`
+(刻意保留裸基准)。ledger 可多写 `delta_sharpe` / `benchmark_sharpe` / `delta_max_dd`(schema
+宽容)。**这不是「跳过多重检验」**:`overlay_net_gain_gate` 现在也接 `n_trials`/`trials_sr_std`
+(`run_experiment` 总是把 alpha 栈会付的同一套累计值传进去),对 excess-over-benchmark
+(策略 − 基准)收益流套用与 `deflated_sharpe_gate` 相同的 `expected_max_sharpe` /
+`probabilistic_sharpe_ratio` 折扣;`dsr_prob` 因而从实际跑的那个闸(`deflated_sharpe` 或
+`overlay_net_gain`)取值,不再对 overlay+benchmark 行写死 NaN。之前 overlay+benchmark 曾是完全
+绕开多重检验的洞(见 [概念页](../concepts/multiple-testing.md) 与 qs-ctdi 修复说明)。
 
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
