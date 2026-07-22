@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -70,24 +71,24 @@ def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 1.0) -> Ga
     return GateResult("data_quality", Severity.OK, "no impossible returns", {"n_bad": 0})
 
 
-def deflated_sharpe_gate(
-    returns: pd.Series,
+def _dsr_prob_detail(
+    r: pd.Series,
     n_trials: int,
     *,
-    min_prob: float = 0.95,
-    periods_per_year: int = 252,
-    trials_sr_std: float | None = None,
-) -> GateResult:
-    """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
+    periods_per_year: int,
+    trials_sr_std: float | None,
+) -> dict[str, Any] | None:
+    """Shared deflated-Sharpe machinery: the expected-max-Sharpe-over-``n_trials`` null and
+    the probabilistic Sharpe ratio against it. ``None`` for a degenerate series (zero std or
+    < 30 obs) — the caller FAILs outright, same as the historical ``deflated_sharpe_gate``.
 
-    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws.
-    ``trials_sr_std`` is the dispersion of those draws: pass the REALIZED std of the
-    direction's recorded Sharpes (the DSR paper's estimate; see ``ledger.family_history``)
-    when history is deep enough, or ``None`` for the analytic null SD of an annualized
-    Sharpe over this many observations (sqrt(periods_per_year / n_obs))."""
-    r = returns.dropna()
+    Factored out so BOTH mandatory chokepoints that certify a return stream — the alpha-stack
+    ``deflated_sharpe_gate`` (vs zero) and the overlay-stack ``overlay_net_gain_gate`` (vs a
+    benchmark, charged on the excess) — apply the identical n_trials haircut (qs-ctdi: overlay
+    used to skip this machinery entirely when a benchmark was given).
+    """
     if r.std() == 0 or len(r) < 30:
-        return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
+        return None
     sr = float(r.mean() / r.std() * np.sqrt(periods_per_year))
     skew = float(r.skew())
     kurt = float(r.kurt() + 3.0)
@@ -104,19 +105,44 @@ def deflated_sharpe_gate(
         sr_std_source = "realized" if sr_std > null_std else "analytic-null-floor"
     benchmark = expected_max_sharpe(n_trials, sr_std)
     prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
-    sev = Severity.OK if prob >= min_prob else Severity.FAIL
+    return {
+        "sharpe": sr,
+        "prob": prob,
+        "n_trials": n_trials,
+        "benchmark_sr": benchmark,
+        "trials_sr_std": sr_std,
+        "trials_sr_std_source": sr_std_source,
+    }
+
+
+def deflated_sharpe_gate(
+    returns: pd.Series,
+    n_trials: int,
+    *,
+    min_prob: float = 0.95,
+    periods_per_year: int = 252,
+    trials_sr_std: float | None = None,
+) -> GateResult:
+    """Block if the best-of-n_trials Sharpe doesn't beat the expected max under the null.
+
+    The null benchmark is the expected maximum annualized Sharpe over ``n_trials`` draws.
+    ``trials_sr_std`` is the dispersion of those draws: pass the REALIZED std of the
+    direction's recorded Sharpes (the DSR paper's estimate; see ``ledger.family_history``)
+    when history is deep enough, or ``None`` for the analytic null SD of an annualized
+    Sharpe over this many observations (sqrt(periods_per_year / n_obs))."""
+    r = returns.dropna()
+    detail = _dsr_prob_detail(
+        r, n_trials, periods_per_year=periods_per_year, trials_sr_std=trials_sr_std
+    )
+    if detail is None:
+        return GateResult("deflated_sharpe", Severity.FAIL, "degenerate / too few returns", {})
+    sev = Severity.OK if detail["prob"] >= min_prob else Severity.FAIL
     return GateResult(
         "deflated_sharpe",
         sev,
-        f"Sharpe {sr:.2f}, P(real|{n_trials} trials)={prob:.2f} (need {min_prob})",
-        {
-            "sharpe": sr,
-            "prob": prob,
-            "n_trials": n_trials,
-            "benchmark_sr": benchmark,
-            "trials_sr_std": sr_std,
-            "trials_sr_std_source": sr_std_source,
-        },
+        f"Sharpe {detail['sharpe']:.2f}, P(real|{n_trials} trials)={detail['prob']:.2f} "
+        f"(need {min_prob})",
+        detail,
     )
 
 
@@ -178,12 +204,24 @@ def overlay_net_gain_gate(
     *,
     min_delta_sharpe: float = 0.0,
     periods_per_year: int = 252,
+    n_trials: int | None = None,
+    min_prob: float = 0.95,
+    trials_sr_std: float | None = None,
 ) -> GateResult:
     """Overlay verdict vs a naked benchmark — ΔSharpe (and recorded tail delta), not DSR-vs-zero.
 
     Overlay claims reshaped risk, not standalone edge. A positive Sharpe that merely matches
     (or underperforms) the un-overlaid book is a FAIL even when ``deflated_sharpe_gate`` would
     pass. Matches the 52wh-vs-MA200 guard in ``research/high52w_timing_e2e.py``.
+
+    qs-ctdi: replacing the DSR-vs-zero gate with this one used to be a complete multiple-testing
+    bypass — an ``overlay``-stack family plus a ``benchmark=`` bought a free pass from ``n_trials``
+    altogether. When ``n_trials`` is given (the harness always passes it now), the EXCESS return
+    stream (``returns - benchmark_returns``) is charged the identical ``expected_max_sharpe`` /
+    ``probabilistic_sharpe_ratio`` haircut ``deflated_sharpe_gate`` applies — so a family that
+    picks its winner from many overlay variants must still show its incremental edge survives
+    that many trials, not just that the point-estimate ΔSharpe is positive. ``n_trials=None``
+    (the default for direct callers) skips this and is byte-identical to the pre-qs-ctdi gate.
     """
     aligned = pd.concat(
         {"strat": returns, "bench": benchmark_returns}, axis=1, join="inner"
@@ -216,19 +254,37 @@ def overlay_net_gain_gate(
     # max_dd is ≤0; positive delta_dd means less severe drawdown (tail improvement)
     delta_dd = dd - dd_b
     sev = Severity.OK if delta >= min_delta_sharpe else Severity.FAIL
-    return GateResult(
-        "overlay_net_gain",
-        sev,
+    msg = (
         f"ΔSharpe {delta:+.2f} (strat {sr:+.2f} vs bench {sr_b:+.2f}); "
-        f"ΔMaxDD {delta_dd:+.1%} (need ΔSharpe≥{min_delta_sharpe:g})",
-        {
-            "sharpe": sr,
-            "benchmark_sharpe": sr_b,
-            "delta_sharpe": delta,
-            "max_dd": dd,
-            "benchmark_max_dd": dd_b,
-            "delta_max_dd": delta_dd,
-            "min_delta_sharpe": min_delta_sharpe,
-            "n_obs": len(aligned),
-        },
+        f"ΔMaxDD {delta_dd:+.1%} (need ΔSharpe≥{min_delta_sharpe:g})"
     )
+    detail: dict[str, Any] = {
+        "sharpe": sr,
+        "benchmark_sharpe": sr_b,
+        "delta_sharpe": delta,
+        "max_dd": dd,
+        "benchmark_max_dd": dd_b,
+        "delta_max_dd": delta_dd,
+        "min_delta_sharpe": min_delta_sharpe,
+        "n_obs": len(aligned),
+    }
+    if n_trials is not None:
+        excess = (strat - bench).dropna()
+        dsr_detail = _dsr_prob_detail(
+            excess, n_trials, periods_per_year=periods_per_year, trials_sr_std=trials_sr_std
+        )
+        if dsr_detail is None:
+            sev = Severity.FAIL
+            detail["prob"] = float("nan")
+            detail["n_trials"] = n_trials
+            msg += "; excess-over-benchmark degenerate/too few obs for DSR"
+        else:
+            detail["prob"] = dsr_detail["prob"]
+            detail["n_trials"] = n_trials
+            detail["benchmark_sr"] = dsr_detail["benchmark_sr"]
+            detail["trials_sr_std"] = dsr_detail["trials_sr_std"]
+            detail["trials_sr_std_source"] = dsr_detail["trials_sr_std_source"]
+            if dsr_detail["prob"] < min_prob:
+                sev = Severity.FAIL
+            msg += f"; P(excess real|{n_trials} trials)={dsr_detail['prob']:.2f} (need {min_prob})"
+    return GateResult("overlay_net_gain", sev, msg, detail)

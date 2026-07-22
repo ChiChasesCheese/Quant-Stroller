@@ -73,7 +73,13 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 **Overlay 例外(净增益,非 vs 零):**`stack="overlay"` 且传入裸 `benchmark=` 时,blocking 闸切到
 `overlay_net_gain_gate`(ΔSharpe / 记录 ΔMaxDD)。原因:overlay 声称的是「相对未叠加层的净增益」,
 不是「相对现金的绝对 edge」——用 DSR-vs-零会让「基准本身就正 Sharpe + 风控抹平曲线」假 PASS。
-见 [实验框架 · overlay 净增益闸](../reference/experiment-framework.md) 与 PR #347。
+见 [实验框架 · overlay 净增益闸](../reference/experiment-framework.md) 与 PR #347。**这不等于
+overlay 逃过多重检验**:2026-07-21 对抗审计发现该切换曾是完整绕过(`overlay_net_gain_gate`
+不接 `n_trials`,`dsr_prob` 写 NaN);qs-ctdi(#471)修复后,`overlay_net_gain_gate` 对
+excess-over-benchmark 收益流套用与 `deflated_sharpe_gate` 相同的 n_trials 折扣——ΔSharpe 门槛
+和多重检验门槛都要过。同一票也把 `n_trials >= grid_size` 地板从「只在 walk-forward
+(`reestimate!='none'`)生效」扩到「只要声明了 `param_grid` 就生效」(冻结路径此前可无限制
+声明任意 `n_trials`)。
 
 ### N 跨轮累计:已落地(2026-07-04),原理与用法
 
