@@ -88,6 +88,19 @@ advisory),本页只记**能力与基础设施**的演进。
 - ledger 新增 schema 宽容列 `realized_beta` / `realized_beta_eligible`,历史 book 可回溯体检。
 - 细节见 [实验框架 · realized_beta_gate](reference/experiment-framework.md) 与
   [多重检验 · realized_beta_gate 不是多重检验机制](concepts/multiple-testing.md)。
+## 2026-07-22 · crypto 期权定价核 + Deribit 合约名解析(qs-cob2/qs-cob0,延续 #474)
+
+**新增**
+- `quant.data.options.black_scholes`:全 Black-Scholes 定价 + greeks(delta/gamma/vega/theta)
+  + 带真实 spot 的隐含波动率 Newton 反演——纯向量化、hermitic 单测(put-call parity、ATM delta、
+  vega/gamma 符号、跨行权价 IV round-trip)。是 `provider.bs_implied_vol` 的 ATM `spot≈strike`
+  捷径的全曲面推广(provider 那个不动,仍服务 CN ATM-IV panel);crypto 走 Black-76 惯例=传 forward
+  作 spot、`r=0`。期权 book(spec `2026-07-22-crypto-options-book-design.md` Phase qs-cob2)的复用数学核。
+- `quant.data.options.instrument`:`OptionContract` + `parse_option_code`/`parse_option_symbol`——
+  Deribit 期权名 `BTC-28MAR25-100000-C` ↔ 结构化合约无损 round-trip,畸形输入严格 raise(镜像
+  `Symbol.parse`)。`crypto.option` Symbol 的 code 语法(Phase qs-cob0 纯半);市场 yaml 注册 +
+  链适配器仍是 fornax 门控的独立 phase(qs-cob1)。
+- 均不触碰市场注册/数据源,纯函数 + tests-as-spec,不需要 fornax。
 
 ## 2026-07-22 · crypto VRP 卖波动 carry 诊断 + 期权 book 设计 spec (#474)
 
