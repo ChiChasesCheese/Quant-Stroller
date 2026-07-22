@@ -74,6 +74,7 @@ uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→r
 uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
 uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
 uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
+uv run quant review-check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
 uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
