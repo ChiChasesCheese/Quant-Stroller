@@ -30,6 +30,29 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### C7 FP-BAB weak-lead 复核结案(2026-07-22,票 qs-a0ek):清算为干净 REJECT
+
+qs-5cu 把 C7 FP-BAB 记为 **REJECT(weak-lead)**(OOS Sharpe +0.34、DSR p=0.083),自曝三条负债:
+19 变体的 argmax、+4.88%/年毛收益里约 1.6% 是残差 beta(滚动 beta 低估)、参数未重扫。weak-lead
+是个**没有后续的悬案**——容易几周后被当"差点成功"重新捡起却丢掉多重检验负债。本轮按新立的
+[weak-lead 复核协议](for-agents.md#weak-lead-复核协议)结案。
+
+**先修偏差再重判**:用 **Dimson(1979)/Scholes-Williams 因果 beta**(加 lag-1 市场回归 + 自相关
+修正,故意丢掉需前视的 lead 项)替换 qs-5cu 那个低估的滚动 OLS 对冲 beta,并叠一层显式残差对冲
+overlay;**预注册选择规则**=哪个构造实现 beta 更接近零就写 ledger(不 cherry-pick Sharpe)。
+胜出的 dimson+显式对冲把实现 beta 从残留 +0.13 压到 **−0.034**(gate 因果 beta −0.017,severity ok
+——beta 真中性了)。
+
+**重扫 lookback×frac 6 配置,续记 n_trials 到 69(从 qs-5cu 的 N=62 往上加,不重置)**:六配置
+**全 REJECT**(deflated_sharpe),最优 lookback=252/frac=0.1 OOS Sharpe **0.317**、DSR p=**0.0675**。
+CSCV PBO 0.060 / CPCV PBO 0.0——但那是「网格均匀平庸」特征(低 PBO≠edge,审计教训),六配置全在
+0.21–0.44 窄带内。
+
+**结案定性**:qs-5cu 的 +0.34 有一部分是残差 beta 假象;修掉偏差 + beta 真归零后掉到 0.317,
+仍 REJECT。**weak-lead 清算——不再是「差点成功」的悬案,是过不了 DSR 的干净 REJECT。**
+收据 `research/scout_gate_c7_readjudicate.py` + `research/paper_track/c7_bab_readjudicate/results.json`,
+ledger family 续 `qsa0ek_c7_fp_bab_dimson_*`(7 parquet)。
+
 ### 真实期指对冲判决(2026-07-22,票 qs-9zt):REJECT,与贴水更正互证
 
 上面①③的"合成代理 + 猜贴水"版本,这轮换成 **真实** IF8888/IC8888/IM8888 连续合约收盘价

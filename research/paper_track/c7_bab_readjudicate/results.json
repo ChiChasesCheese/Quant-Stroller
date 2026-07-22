@@ -1,0 +1,278 @@
+{
+  "campaign": "qs-a0ek \u2014 weak-lead re-adjudication of C7 FP-BAB (qs-5cu REJECT(weak-lead))",
+  "family": "qsjms_c7_bab",
+  "fix_applied": "(1) Dimson(1979)/Scholes-Williams(1977) backward-only causal beta (drops the lookahead-requiring lead term); replaces plain rolling-OLS hedge beta used for FP-BAB leg scaling. (2) belt-and-suspenders: explicit causal rolling-beta hedge overlaid on top, netting out whatever residual the estimator fix left.",
+  "grid": {
+    "lookback": [
+      126,
+      252
+    ],
+    "frac": [
+      0.1,
+      0.2,
+      0.3
+    ]
+  },
+  "prior_cumulative_n_trials": 62,
+  "this_round_new_trials": 7,
+  "cumulative_n_trials_after_this_round": 69,
+  "sweep": [
+    {
+      "lookback": 252,
+      "frac": 0.1,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_3",
+      "verdict": "REJECT",
+      "sharpe": 0.436080539798551,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    },
+    {
+      "lookback": 252,
+      "frac": 0.2,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_4",
+      "verdict": "REJECT",
+      "sharpe": 0.3109167141173991,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    },
+    {
+      "lookback": 252,
+      "frac": 0.3,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_5",
+      "verdict": "REJECT",
+      "sharpe": 0.29698652743406107,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    },
+    {
+      "lookback": 126,
+      "frac": 0.3,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_2",
+      "verdict": "REJECT",
+      "sharpe": 0.2646148968706526,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    },
+    {
+      "lookback": 126,
+      "frac": 0.1,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_0",
+      "verdict": "REJECT",
+      "sharpe": 0.251190188562148,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    },
+    {
+      "lookback": 126,
+      "frac": 0.2,
+      "exp_id": "qsa0ek_c7_fp_bab_dimson_1",
+      "verdict": "REJECT",
+      "sharpe": 0.20809351964277292,
+      "n_trials": 6,
+      "prior_trials": 62,
+      "charged_n_trials": 69,
+      "failing_gate": "deflated_sharpe"
+    }
+  ],
+  "cscv_pbo": {
+    "pbo": 0.05952380952380952,
+    "n_splits": 12,
+    "n_configs": 6
+  },
+  "cpcv_pbo": {
+    "pbo": 0.0,
+    "n_splits": 15,
+    "n_paths": 5,
+    "n_configs": 6,
+    "n_groups": 6,
+    "n_test_groups": 2,
+    "embargo": 21
+  },
+  "best_params": {
+    "lookback": 252,
+    "frac": 0.1
+  },
+  "dimson_only_construction": {
+    "realized_beta_vs_ew_mkt": 0.1256,
+    "gross_sharpe_fullsample": 0.5386,
+    "net_sharpe_fullsample": 0.5312,
+    "gross_ann_return_pct": 5.5945,
+    "net_ann_return_pct": 5.518,
+    "ann_oneway_turnover": 2.7278,
+    "avg_gross_exposure": 0.9895,
+    "avg_net_exposure": 0.6467
+  },
+  "dimson_hedged_construction": {
+    "realized_beta_vs_ew_mkt": -0.0342,
+    "gross_sharpe_fullsample": 0.4353,
+    "net_sharpe_fullsample": 0.4236,
+    "gross_ann_return_pct": 4.3938,
+    "net_ann_return_pct": 4.2757,
+    "ann_oneway_turnover": 4.21,
+    "avg_gross_exposure": 1.0895,
+    "avg_net_exposure": 0.5573
+  },
+  "hedged_check_verdict": {
+    "verdict": "REJECT",
+    "sharpe": 0.31717536781855055,
+    "failing_gates": [
+      "deflated_sharpe"
+    ],
+    "warn_gates": [
+      "crowding"
+    ],
+    "dsr_prob": 0.06747015185247711,
+    "n_trials": 69,
+    "n_trials_effective": 69,
+    "realized_beta_causal": -0.017486337821448657,
+    "realized_beta_gate_severity": "ok"
+  },
+  "final_construction_used": "dimson+hedge",
+  "verdict": {
+    "verdict": "REJECT",
+    "sharpe": 0.31717536781855055,
+    "failing_gates": [
+      "deflated_sharpe"
+    ],
+    "warn_gates": [
+      "crowding"
+    ],
+    "dsr_prob": 0.055894764504114146,
+    "n_trials": 76,
+    "n_trials_effective": 76,
+    "realized_beta_causal": -0.017486337821448657,
+    "realized_beta_gate_severity": "ok"
+  },
+  "residual_beta_ann_pct_of_gross": -0.48051000000000005,
+  "manual_audit": {
+    "excluded_artifact_names": [
+      "EP",
+      "GR",
+      "CBE",
+      "MYL",
+      "NBL",
+      "DHR",
+      "ARNC",
+      "RRD"
+    ],
+    "phantom_offenders_kept": [
+      {
+        "code": "APA",
+        "date": "2020-03-09",
+        "ret": -0.5386,
+        "px_window": [
+          20.8223,
+          17.7084,
+          8.1698,
+          9.2306,
+          7.0577
+        ]
+      },
+      {
+        "code": "FRC",
+        "date": "2023-03-13",
+        "ret": -0.6183,
+        "px_window": [
+          96.01,
+          81.76,
+          31.21,
+          39.63,
+          31.16
+        ]
+      },
+      {
+        "code": "GL",
+        "date": "2024-04-11",
+        "ret": -0.5314,
+        "px_window": [
+          105.5095,
+          102.8818,
+          48.2102,
+          57.9366,
+          54.7206
+        ]
+      },
+      {
+        "code": "GMCR",
+        "date": "2015-12-07",
+        "ret": 0.7193,
+        "px_window": [
+          54.1048,
+          51.5142,
+          88.5705,
+          89.3278,
+          89.1783
+        ]
+      },
+      {
+        "code": "MFE",
+        "date": "2010-08-19",
+        "ret": 0.5707,
+        "px_window": [
+          29.92,
+          29.93,
+          47.01,
+          47.03,
+          47.1
+        ]
+      },
+      {
+        "code": "OXY",
+        "date": "2020-03-09",
+        "ret": -0.5201,
+        "px_window": [
+          28.4645,
+          24.287,
+          11.6544,
+          13.3593,
+          10.993
+        ]
+      },
+      {
+        "code": "PCG",
+        "date": "2019-01-14",
+        "ret": -0.5236,
+        "px_window": [
+          17.4554,
+          17.2884,
+          8.2363,
+          6.7915,
+          6.9094
+        ]
+      },
+      {
+        "code": "SIVB",
+        "date": "2023-03-09",
+        "ret": -0.6041,
+        "px_window": [
+          267.39,
+          267.83,
+          106.04
+        ]
+      },
+      {
+        "code": "THC",
+        "date": "2010-12-10",
+        "ret": 0.5501,
+        "px_window": [
+          17.04,
+          17.16,
+          26.6,
+          25.96,
+          25.92
+        ]
+      }
+    ],
+    "note": "manual audit: artifact names dropped; every remaining >50% move is a hand-verified genuine crash/acquisition (whitelist), else the run aborts"
+  }
+}
