@@ -91,7 +91,18 @@ class RiskManager:
         sym_key = str(order.symbol)
         if sym_key in self.blacklist:
             return RiskCheck(False, f"{order.symbol} is blacklisted")
-        if account.equity <= 0:
+        if account.equity <= 0 and not self._is_reducing(order, account):
+            # A blown/negative account must still be able to CLOSE what it holds —
+            # a real margin call liquidates, it does not additionally freeze the
+            # book open. Blocking every order unconditionally here (found
+            # re-running cn_pead_neutral through the hardened path: an unhedged
+            # drawdown drove equity negative and every subsequent flatten order —
+            # including quant.portfolio.sizing.target_shares' own nav<=0 -> 0.0
+            # floor — was rejected right here) stranded the position at whatever
+            # size it was when equity crossed zero, so it kept mark-to-market
+            # swinging for weeks with no way to exit (reconcile correlation
+            # collapsed to 0.09, MaxDD printed -152%). Reducing/exit orders must
+            # still pass; only NEW or INCREASING exposure is refused.
             return RiskCheck(False, "non-positive equity")
         if mark_price <= 0:
             # A zero/garbage mark would zero out every notional check below,

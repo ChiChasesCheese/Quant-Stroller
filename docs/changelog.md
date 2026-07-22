@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑 + `_replay` tz 崩溃修复 (#483)
+## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑,揪出三层组合级 bug (#483)
 
 **修复**
 - **组合级 bug(重跑 promoted book 揪出)**:`quant.papertrack.track._replay` 给
@@ -40,9 +40,19 @@ advisory),本页只记**能力与基础设施**的演进。
   共享这一个函数,两条路径同时补上。回归测试
   `TestTargetShares::test_negative_nav_flattens_instead_of_flipping_sign` /
   `test_zero_nav_is_flat_even_without_lot_rounding` 钉死。
+- **第三个组合级 bug(上面的修复本身被这个挡住了)**:补完 `target_shares` 之后重跑,
+  `cn_pead_neutral` 的 MaxDD/correlation **完全没变**——因为 `RiskManager.check` 对
+  `account.equity <= 0` 是**无条件拒绝**,连"清仓"单也一起拒了。于是权益一转负,
+  `target_shares` 算出的"归零"目标产生的平仓单在这里就被打回,持仓**卡死在转负那一刻的
+  仓位上**,接下来好几周只能被动跟着行情继续标记浮盈浮亏(正是实测看到的:权益连续
+  十几天在 -20 万量级缓慢演化,而不是转负后立刻拉平)。修复:`equity <= 0` 时只挡
+  **新开/加仓**订单,复用已有的 `_is_reducing` 判断放行**减仓/平仓**订单——真实券商的
+  强平是"清算你的仓位",不是"额外把你焊死在仓位里"。回归测试
+  `test_non_positive_equity_still_allows_closing_a_held_position` /
+  `test_non_positive_equity_blocks_a_fresh_entry_with_no_position` 钉死。
 - 详见 [研究总账](research-log.md) 的重跑记录:六件 v0.5 硬化(qs-6b3 手数/成本、qs-jl1 保护接线、
   qs-1kr/qs-84th 是 daily book 路径专属、不影响 papertrack、qs-d847、qs-yjt6)对四个 promoted book
-  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述两个新发现的组合级 bug。
+  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述三个层层揭出的组合级 bug。
 
 ---
 

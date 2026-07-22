@@ -58,6 +58,36 @@ def test_reducing_state_allows_reducing_blocks_opening() -> None:
     assert "reduce-only" in blocked.reason.lower()
 
 
+# --- non-positive equity: liquidate, never freeze open ------------------------
+def test_non_positive_equity_still_allows_closing_a_held_position() -> None:
+    """A blown/negative account must still be closeable — a real margin call
+    liquidates, it does not additionally strand the book open. Found re-running
+    cn_pead_neutral through the hardened path: an unhedged drawdown drove equity
+    negative and every subsequent flatten order (including
+    quant.portfolio.sizing.target_shares' own nav<=0 -> 0.0 floor) was rejected
+    right here, stranding the position at whatever size it was when equity
+    crossed zero for weeks (reconcile correlation collapsed to 0.09, MaxDD
+    printed -152%)."""
+    rm = RiskManager()
+    held = Position(symbol=AAPL, qty=100.0, avg_price=100.0, market_price=100.0)
+    acc = _acct(equity=-50_000.0, positions=(held,))
+    # SELL shrinks the long toward flat -> still allowed despite equity <= 0
+    assert rm.check(_sell(50.0), acc, mark_price=100.0).ok
+    assert rm.check(_sell(100.0), acc, mark_price=100.0).ok  # full flatten
+    # BUY (increasing the long further) -> still blocked
+    blocked = rm.check(_buy(10.0), acc, mark_price=100.0)
+    assert not blocked.ok
+    assert "non-positive equity" in blocked.reason.lower()
+
+
+def test_non_positive_equity_blocks_a_fresh_entry_with_no_position() -> None:
+    rm = RiskManager()
+    acc = _acct(equity=0.0)
+    blocked = rm.check(_buy(10.0), acc, mark_price=100.0)
+    assert not blocked.ok
+    assert "non-positive equity" in blocked.reason.lower()
+
+
 # --- drawdown circuit breaker --------------------------------------------------
 def test_drawdown_breaker_trips_and_latches() -> None:
     rm = RiskManager(max_intraday_drawdown_pct=0.10)
