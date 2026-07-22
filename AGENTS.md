@@ -14,6 +14,16 @@ Agent operating manual: `docs/for-agents.md`. Architecture: `CLAUDE.md`.
 
 Cursor-scoped rules (do not duplicate CLAUDE): `.cursor/rules/*.mdc`.
 
+## Agent handoff / scratch files
+
+Do **not** commit handoff/status notes (`READY.md`, `NO_CI.md`, `HANDOFF.md`, `SCRATCH.md`, …) at
+the repo root — the v0.4 review wave saw the fleet commit these repeatedly, and every gatekeeper
+had to delete them by hand (qs-cdk7). These filenames are now `.gitignore`d at root so a stray one
+won't land in a diff, but the right fix is to not write it there in the first place: put session
+scratch/handoff notes in your session scratch dir (e.g. `.claude/worktrees/<name>/`, or whatever
+local staging area your tool gives you), or say it in the PR description — never as a tracked
+repo-root file.
+
 ## Model routing (Cursor Auto/Composer vs Claude Code)
 
 When Claude / frontier quota is exhausted, keep shipping **maintenance** on Cursor **Auto** or

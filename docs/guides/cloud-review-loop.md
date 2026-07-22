@@ -61,6 +61,10 @@ uv run quant review-rubric \
   --changed-file src/quant/newmod/__init__.py \
   --changed-file docs/changelog.md \
   --json
+
+# push 后阻塞轮询:预期检查(默认 lint · type · test)N 分钟内没出现就报警退出非 0
+# (0=已派发/仍在等待,1=从未派发的真告警,2=conflicting/dirty——先 rebase)
+uv run quant review-check-guard --pr 42 --timeout-minutes 10 --json
 ```
 
 ## 新模块硬标准(rubric = Bugbot 同款)
@@ -92,6 +96,58 @@ uv run quant review-merge-gate --pr N --json   # 只看本仓 GitHub Actions
 | 真实 Bugbot/人类 inline finding | 不挡合并;best-effort 清 inbox |
 
 **禁止**把 `Cursor Bugbot` 配成 branch protection required check。
+
+## 分支保护(main)—— 需要 repo-admin 手动执行(qs-cdk7 item 3)
+
+实测(2026-07-21):`main` **无分支保护**(`GET .../branches/main/protection` → 404
+Branch not protected;rulesets 0)。后果是 `gh pr merge --auto` 被 GitHub 拒绝 ——
+auto-merge 只在合并**被一个必需检查阻塞**时才可用,没有必需检查就没有东西可以
+"等它变绿再合",于是四条评审链反复踩 `rebase → 等 CI → main 已动 → 白等` 的竞态
+(见 `docs/milestones/2026-07-21-v0.4-gate-stack-and-review-wave.md` §8.2/§10.4)。
+
+**推荐配置**(理由随每项列出):
+
+| 字段 | 值 | 理由 |
+|---|---|---|
+| 必需检查(context) | `lint · type · test` | 唯一真正门控质量的 job(见 `.github/workflows/ci.yml`);**不要**加 `Cursor Bugbot`(usage-based,会失联,见上一节) |
+| `strict` | `false` | **不要求分支与 main 保持最新**——严格模式会让 main 每前进一次,所有排队 PR 的「已通过检查」失效,反而**加剧**上面那种 rebase 抖动竞态,而不是解决它 |
+| `enforce_admins` | `false` | 保留紧急放行通道——本仓用 fornax self-hosted runner(会抖,偶发需要 `gh run rerun`),管理员需要能在 runner 卡死时不被自己的规则锁死 |
+| 强制推送 / 删除分支 | 禁止 | 标准仓库卫生,防止历史被重写 |
+
+**开启后**:`gh pr merge --auto` 变得可用(不再报错),消除上面的竞态——squash-merge
+排队后自动等 `lint · type · test` 变绿再合并,agent 不再需要手工 rebase→等待→撞车重试。
+
+**Claude Code 曾尝试直接调用 `gh api PUT .../branches/main/protection` 但被权限分类器拦下
+——这一步需要一个有 repo-admin 权限的人来跑。** 不要绕过分类器重试;把下面的命令交给
+人类运营者:
+
+```bash
+gh api --method PUT repos/ChiChasesCheese/Quant-Stroller/branches/main/protection \
+  -H "Accept: application/vnd.github+json" \
+  --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": false,
+    "checks": [
+      {"context": "lint · type · test"}
+    ]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
+```
+
+跑完后用 `gh api repos/ChiChasesCheese/Quant-Stroller/branches/main/protection` 确认非
+404,并实测一次 `gh pr merge <N> --auto --squash` 在一张真实 PR 上确实排队等待而不是
+报 "not required to be up to date / no required checks" 之类的错误。
+
+配套:`quant.review check-guard --pr N`(qs-cdk7 item 4)在**必需检查本身迟迟不出现**
+时告警——分支保护解决的是"检查存在但还没等到"的竞态,check-guard 解决的是"检查从没被
+调度过"这个更危险、界面上完全看不出区别的失效模式,两者互补,见下方「命令」小节。
 
 ## Prop-shop 过滤(对冲基金级噪声控制)
 
