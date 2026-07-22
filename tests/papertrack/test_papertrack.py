@@ -504,6 +504,34 @@ class TestRunTrackProtection:
         res = run_track(spec, panel=panel, out_root=tmp_path)
         assert len(res.live_returns) > 50
 
+    def test_manager_survives_a_tz_naive_panel_index(self, tmp_path: Path) -> None:
+        """Regression: the CN books (``research/paper_track_zz1000.py``,
+        ``research/cn_papertrack_extend.py``) localize their close panel to a
+        tz-naive index before calling ``run_track``. ``_replay`` used to build
+        ``ProtectionContext(now=...)`` from a separately UTC-forced ``now``
+        while ``eq``'s own index kept the panel's original (naive) ``asof`` —
+        so ``MaxDrawdownStop.evaluate``'s ``eq.index >= ctx.now - lookback``
+        raised ``TypeError: Cannot compare tz-naive and tz-aware datetime-like
+        objects`` the first time the lookback window was non-empty. Found
+        re-running the v0.5 paper-tracks through the now-mandatory
+        ``default_live_protections()`` wiring (qs-jl1) — every tz-naive-panel
+        book crashed on tick 2+. Fixed by keying ``ctx.now`` off ``asof``
+        (matching ``eq``'s own convention) instead of the RiskManager-only
+        forced-UTC ``now``."""
+        from datetime import timedelta
+
+        from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+        spec = _frictionless_spec(tmp_path)
+        naive = _close_panel(n_days=10)
+        naive.index = naive.index.tz_localize(None)
+        mgr = ProtectionManager(
+            [MaxDrawdownStop(max_drawdown=0.5, lookback=timedelta(days=45), lock=timedelta(days=5))]
+        )
+        # must not raise
+        res = run_track(spec, panel={"close": naive}, out_root=tmp_path, manager=mgr)
+        assert len(res.live_returns) > 5
+
 
 def test_cn_pead_book_callback_surfaces_the_long_leg() -> None:
     """The one assertion tests/alpha/test_cn_pead_book.py does not carry: the book

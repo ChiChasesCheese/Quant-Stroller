@@ -29,7 +29,7 @@ from quant.papertrack.books import us_diversified_book
 START = datetime(2010, 1, 1, tzinfo=UTC)
 # END sits inside the provisioned baseline replica so the replay never needs a fetch.
 # Refreshing the replica + bumping this date is what extends the track forward.
-END = datetime(2026, 6, 25, tzinfo=UTC)
+END = datetime(2026, 7, 13, tzinfo=UTC)
 
 
 def main() -> None:

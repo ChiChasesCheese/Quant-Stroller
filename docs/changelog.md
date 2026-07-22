@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑 + `_replay` tz 崩溃修复
+
+**修复**
+- **组合级 bug(重跑 promoted book 揪出)**:`quant.papertrack.track._replay` 给
+  `ProtectionContext(now=...)` 喂的是 RiskManager 专用、强制 UTC 化的 `now`,但 `eq`(喂给
+  `MaxDrawdownStop` 的权益序列)自己的索引用的是面板原始 `asof`(CN book 显式 `tz_localize(None)`
+  之后就是 naive)——两者 tz convention 不一致。`qs-jl1` 把 `default_live_protections()` 强制接进
+  5 个 `research/paper_track*.py` 脚本后,**任何 tz-naive 面板的 book 一进入回撤 lookback 非空的
+  第二个 tick 就必定 `TypeError: Cannot compare tz-naive and tz-aware datetime-like objects` 崩溃**——
+  `cn_pead_neutral`(`cn_papertrack_extend.py`)、`zz1000_microcap` 都命中。旧 `reconcile.txt`
+  (as_of 2026-06-26~07-15)全部产自 `manager=None`(qs-jl1 之前),从未真正跑过这条路径。
+  修复:`ctx.now` 改用 `asof`(与 `eq` 自身 convention 一致),RiskManager 的 `now`/`tick_now`
+  不受影响。回归测试 `test_manager_survives_a_tz_naive_panel_index` 钉死。
+- 详见 [研究总账](research-log.md) 的重跑记录:六件 v0.5 硬化(qs-6b3 手数/成本、qs-jl1 保护接线、
+  qs-1kr/qs-84th 是 daily book 路径专属、不影响 papertrack、qs-d847、qs-yjt6)对四个 promoted book
+  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果。
+
+---
+
 ## 2026-07-22 · CI/协作卫生:交接文件 gitignore + 预期检查告警 + 分支保护落档(qs-cdk7, #482)
 
 **新增**

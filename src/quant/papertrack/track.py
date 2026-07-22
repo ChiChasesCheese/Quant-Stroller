@@ -165,8 +165,17 @@ def _replay(
                 # Equity built up so far THIS replay (causal: excludes this tick's
                 # own outcome) — real history, not the single-point fallback
                 # daily.rebalance_book/place_paper_orders need across-call.
+                # ctx.now MUST match eq_index's own tz-convention (asof, whatever
+                # the panel gave us — often tz-naive for CN books), NOT the
+                # RiskManager-only forced-UTC `now`: MaxDrawdownStop.evaluate does
+                # eq.index >= ctx.now - lookback, and comparing an asof-typed
+                # (possibly naive) index against a forced-aware Timestamp raises
+                # TypeError ("Cannot compare tz-naive and tz-aware datetime-like
+                # objects") the first time the lookback window is non-empty —
+                # i.e. every book with a tz-naive panel index crashes as soon as
+                # a manager is wired in (found re-running paper-track post qs-jl1).
                 eq = pd.Series(eq_values, index=[ts for ts, _ in eq_index], name="equity")
-                ctx = ProtectionContext(now=now, equity=eq)
+                ctx = ProtectionContext(now=asof, equity=eq)
                 candidates = sorted({*(str(s) for s in marks), *(str(s) for s in effective)})
             # fee_bps=spec.expected_fee_bps: None resolves the SAME measured cost as
             # the vectorized expected stream (cost_scenario); an explicit override
