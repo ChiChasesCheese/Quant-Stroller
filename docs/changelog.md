@@ -27,9 +27,22 @@ advisory),本页只记**能力与基础设施**的演进。
   (as_of 2026-06-26~07-15)全部产自 `manager=None`(qs-jl1 之前),从未真正跑过这条路径。
   修复:`ctx.now` 改用 `asof`(与 `eq` 自身 convention 一致),RiskManager 的 `now`/`tick_now`
   不受影响。回归测试 `test_manager_survives_a_tz_naive_panel_index` 钉死。
+- **更严重的第二个组合级 bug(修完上面那个才暴露出来)**:`quant.portfolio.sizing.target_shares`
+  的 `raw = nav * weight / price` 在 `nav`(账户当前权益)转负之后**翻符号**——一个空头
+  (`weight < 0`)在负权益下算出一个大额**正**目标,即"账户已爆仓"被读成"该加仓"、方向还错,
+  真实券商的强平只会砍仓,绝不会反手加杠杆。`cn_pead_neutral`(裸对冲、无 vol_target 降杠杆的
+  多头篮子 + 空头合成指数腿)重跑硬化路径时权益多次转负(2015 年 + 2026 年各一次),
+  `LiveEngine.tick` 每天都用**当日**权益对同一批 `weight` 重新计算 target_qty(不只在月度再平衡
+  时),权益一转负就开始按错误符号反复调仓,把已经很差的回撤炸成 MaxDD **-151.79%**、
+  reconcile correlation 从 0.98 崩到 **0.086**(执行机制本身脱轨,不再是策略层面的坏 regime)。
+  修复:`target_shares` 增加 `nav <= 0` 直接返回 0.0(旗下每个 symbol 目标归零,下一 tick 提交的
+  是清仓单,不会是方向错误的新开仓)——`BookNautilusEngine`(回测)与 `LiveEngine`(实盘/纸面)
+  共享这一个函数,两条路径同时补上。回归测试
+  `TestTargetShares::test_negative_nav_flattens_instead_of_flipping_sign` /
+  `test_zero_nav_is_flat_even_without_lot_rounding` 钉死。
 - 详见 [研究总账](research-log.md) 的重跑记录:六件 v0.5 硬化(qs-6b3 手数/成本、qs-jl1 保护接线、
   qs-1kr/qs-84th 是 daily book 路径专属、不影响 papertrack、qs-d847、qs-yjt6)对四个 promoted book
-  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果。
+  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述两个新发现的组合级 bug。
 
 ---
 

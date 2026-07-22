@@ -34,8 +34,22 @@ def target_shares(nav: float, weight: float, price: float, *, lot: float) -> flo
     worth less than one lot is undeployable — the small-capital granularity constraint
     both :class:`~quant.backtest.book_engine.BookNautilusEngine` (backtest) and
     :class:`~quant.execution.engine.LiveEngine` (live/paper) share via this one function,
-    so a board-lot rule is never re-derived at each call site (qs-6b3)."""
-    if price <= 0:
+    so a board-lot rule is never re-derived at each call site (qs-6b3).
+
+    ``nav <= 0`` returns flat (0.0), never a share count: ``raw = nav * weight /
+    price`` FLIPS SIGN when ``nav`` is negative, so a would-be short (``weight <
+    0``) at negative nav computes a large POSITIVE target — i.e. the formula
+    reads a blown-out account as a reason to size UP a now-wrong-direction
+    position, exactly backwards from what any real broker's margin call would
+    do (liquidate, don't re-lever). No engine caller currently floors equity at
+    zero, so an unhedged/under-hedged book that ever marks negative (found
+    re-running ``cn_pead_neutral`` through the hardened path — a crude
+    synthetic-index short leg with no vol-target de-lever, MaxDD run to -152%,
+    reconcile correlation collapsing to 0.09 from the sign-flipping daily
+    resize) spirals instead of flattening. This is the floor: once the account
+    is wiped out, every symbol's target is 0 — the engine's next tick submits
+    exit orders for whatever is still held, never a fresh (mis-signed) entry."""
+    if price <= 0 or nav <= 0:
         return 0.0
     raw = nav * weight / price
     if lot <= 0:
