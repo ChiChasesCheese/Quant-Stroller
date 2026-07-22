@@ -13,7 +13,7 @@ run_experiment(
     bundle,              # dict[str, DataFrame]:键控面板,至少含 "close"(日期 × 标的);signal_fn 收到的是这个 dict
     *, family: str,      # 家族标签(查重/拥挤)
     lookback: int,       # 回看窗口(决定 embargo 大小)
-    holding: int,        # 持有期
+    holding: int,        # 持有期(决定 embargo 大小;qs-owbg 起也驱动 truncation_invariance_gate 的扫描宽度)
     n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
     ledger_root: Path,
     periods_per_year=None,   # None → 由 market= 的交易日历推断(否则回落 252)
@@ -80,7 +80,11 @@ console / FileSink JSONL / webhook);判决后经 `experiment_verdict` / `promoti
 
 ```python
 GateResult(name, severity, message, detail)              # 住在 quant.core.audit(qs-5aq);gates / data.quality re-export
-truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9)  # blocking:抓前瞻(对 dict bundle 截断重算)
+truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9, holding=1)
+    # blocking:抓前瞻(对 dict bundle 截断重算)。qs-owbg(2026-07-21):holding>1 时按
+    # [truncate, truncate+holding) 扫一整个再平衡周期的截断边界,任一边界命中即 FAIL——
+    # 单一固定边界对月频再平衡+ffill 的组合按日历相位撞运气(审计复现仅 ~1/holding 命中率),
+    # 扫描后与相位无关。holding=1(默认)字节级不变。
 data_quality_gate(close, *, max_abs_return=1.0)          # blocking:单日 |return|>100%(价格翻倍)判残留腐坏
 deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
 crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
