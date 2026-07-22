@@ -85,6 +85,13 @@ excess-over-benchmark 收益流套用与 `deflated_sharpe_gate` 相同的 n_tria
 (`reestimate!='none'`)生效」扩到「只要声明了 `param_grid` 就生效」(冻结路径此前可无限制
 声明任意 `n_trials`)。
 
+**`realized_beta_gate` 不是多重检验机制,别混:**2026-07-22(qs-d847)新增到同一
+`experiment/gates.py` 的 `realized_beta_gate` 答的是另一个正交问题——横截面多空账本对
+EW 市场的因果滚动实现 beta 是否在声明的中性阈值内(v0.4 教训:美元中性 ≠ beta 中性,qs-jms
+的负 Sharpe 100% 来自未对冲的空头 beta)。它**不消耗、不折扣 `n_trials`**,WARN 也**不**
+计入 blocking 判决(与本页上面讲的 DSR/PBO/CPCV 是两条独立的闸)。细节见
+[实验框架 · realized_beta_gate](../reference/experiment-framework.md)。
+
 ### N 跨轮累计:已落地(2026-07-04),原理与用法
 
 跨多轮研究同一个方向时,如果每轮只被"本轮试验数"折扣,历史试验就被遗忘,闸门系统性偏松——像重考 10 次只报最好那次还声称"一考即过"。现在 **N 默认跨轮累计**,机制:
