@@ -59,6 +59,7 @@
    "fx_value_em": null,
    "fx_value_forward_oos": null,
    "fx_value_full": null,
+   "cn_zz1000_futures_hedge": "docs/ideas/zz1000-index-futures-hedge.md",
    "high52w": "docs/ideas/high52w.md",
    "high52w_timing": null,
    "illiquidity_costaware": null,
@@ -687,6 +688,10 @@
    {
     "path": "docs/reference/alpha-league.md",
     "last_reviewed": "2026-07-21"
+   },
+   {
+    "path": "docs/ideas/zz1000-index-futures-hedge.md",
+    "last_reviewed": "2026-07-22"
    }
   ]
  },
@@ -961,6 +966,10 @@
     "type": "idea"
    },
    "docs/ideas/fx-value.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/zz1000-index-futures-hedge.md": {
     "owner": "research",
     "type": "idea"
    },
