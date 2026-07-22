@@ -1,0 +1,52 @@
+#!/bin/sh
+# 本地第二道闸(pre-push):push 前按 CI 口径跑 pre-commit 漏掉的**累积**文档/配置闸,
+# 把「本地绿、CI 红」挡在 push 之前。pre-commit 是逐 commit 的(ruff/mypy/mkdocs),
+# 但 docsgov 的 changelog-missing / inventory-missing 是「整分支 vs main」的累积判定
+# ——changelog 可能在后一个 commit 才补,放 pre-commit 会误报,故归 pre-push。
+#
+# 启用:git config core.hooksPath .githooks(与 pre-commit 同一次设置即可)
+# 逃生门:git push --no-verify(赶进度可跳过,CI 仍会兜底)
+# 约定:只 fail-loud,绝不自动改文件(修复动作留给你)。
+#
+# 跑什么(对齐 CI `lint · type · test` 的非 pytest 步骤):
+#   - quant.docsgov all            —— 改 src 必更 changelog;新 doc 页必登记 inventory/freshness
+#   - scripts.resolve_market_configs --check —— 改 config/markets 或相关 src 后 resolved 快照须同步
+# 不跑 pytest(3000+ 用例太慢,交给 CI;历次卡点是文档闸不是测试)。
+
+set -e
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "[pre-push] uv 不在 PATH,跳过本地闸(CI 兜底)" >&2
+    exit 0
+fi
+
+# 本次 push 相对 origin/main 的累积改动(与 CI 的 base 对齐)。origin/main 不存在时跳过。
+base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+[ -z "$base" ] && { echo "[pre-push] 无 origin/main 基线,跳过(CI 兜底)" >&2; exit 0; }
+
+changed=$(git diff --name-only "$base"...HEAD || true)
+[ -z "$changed" ] && exit 0
+
+src_changed=$(echo "$changed" | grep -E '^src/quant/.*\.py$' || true)
+docs_changed=$(echo "$changed" | grep -E '^(docs/|mkdocs\.yml$|mkdocs_hooks/)' || true)
+mkt_changed=$(echo "$changed" | grep -E '^(config/markets/|src/quant/config)' || true)
+
+fail() {
+    echo "" >&2
+    echo "[pre-push] ✗ $1 —— 修好再 push,或 git push --no-verify 跳过(CI 仍会查)" >&2
+    exit 1
+}
+
+# docsgov 是全局判定(读整棵树 + 与 main 比 changelog),src 或 docs 改了就跑。
+if [ -n "$src_changed" ] || [ -n "$docs_changed" ]; then
+    echo "[pre-push] docsgov all(changelog/​inventory 累积闸)"
+    uv run python -m quant.docsgov all || fail "docsgov all"
+fi
+
+# resolved market-config 快照:改了 config/markets 或 config 代码后须同步。
+if [ -n "$mkt_changed" ]; then
+    echo "[pre-push] resolve_market_configs --check(resolved 快照同步)"
+    uv run python -m scripts.resolve_market_configs --check >/dev/null || fail "resolve_market_configs --check"
+fi
+
+echo "[pre-push] ✓ 本地闸全绿"

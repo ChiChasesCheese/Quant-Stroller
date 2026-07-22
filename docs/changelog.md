@@ -119,6 +119,9 @@ advisory),本页只记**能力与基础设施**的演进。
   真实 venue 需 live 行情 feed 路径(`qs-lve.10`,未落地)。**默认 paper 路径行为不变。**
 - 决策与 rollout 见 [ADR-0008](adr/0008-live-event-driven-nautilus-not-lean.md) /
   [13 · 实盘 & event-driven 引擎](architecture/live-and-event-driven.md);epic `qs-lve`。
+- 工作流:新增 `.githooks/pre-push`,push 前按 CI 口径跑 `docsgov all` + `resolve_market_configs
+  --check`——pre-commit 是逐 commit 的 ruff/mypy/mkdocs,漏了 docsgov 的「整分支 vs main」累积闸
+  (changelog-missing / inventory-missing),故本地绿 CI 红;pre-push 补齐。逃生门 `git push --no-verify`。
 
 ---
 
