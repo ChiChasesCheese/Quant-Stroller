@@ -70,6 +70,13 @@ Algovibes(12.8 万订阅,310 条视频)是"Python + 金融/加密实操"教学�
 
 四条 idea 均已 `record_raw_idea` + `apply_verdict` 归档至 `research/ideas/{raw,verdicts}/`。
 
+### 3.9 `8NCrBzKeK54` — "Everyone Says Market Regimes Fix Trading Strategies. I Tested It."（2026-07-22 转录）
+
+- **方法**: 从其131,000次回测研究中筛出walk-forward存活的两个family（momentum、mean reversion，各5组config；单独跑，无regime层，基线Sharpe分别为0.07/-0.23，接近零）。四个regime检测器（笨到精）：200日均线上/下、波动率历史分位、涨跌横盘稻草人（无拟合对照）、高斯HMM（每窗口重拟合）。用"20个随机日期+替换未来为噪声重打标签"验证无前视（20/20未变）。31标的×10策略×4检测器×3种用法=2,400次回测。
+- **结果（两层，互不矛盾）**: (a) 平均而言4个检测器中3个（含最笨的200日均线）显示统计显著改善，p值极小；(b) 对2,400个具体config做严格多重比较校正后**0个存活**——没有一个具体recipe可以直接拿去交易。反直觉细节：最简单的200日均线检测器（Sharpe提升0.359）跑赢了拟合的高斯HMM（0.265），复杂度没有换来收益；naive稻草人检测器让两个策略都变差（分类分错方向是主动侵蚀，不是中性）。
+- **与本仓对照**: 本仓已有200日均线regime滤波实践（Connors-Alvarez mean-reversion family，见 `docs/reference/strategy-families.md`）。此视频的方法论（aggregate显著 vs 具体config能否survive多重校正分开报告 + 主动反前视检验）与本仓 `run_experiment` 闸门（purged-CV/DSR/PBO + 禁cherry-pick）完全同构，是第三方交叉验证：方法论严谨如此仍然0/2400 config存活，佐证本仓"REJECT是交付物"纪律不是过度保守。已发 `post_insight`(origin=curated, formula_space, `research/insights/items/eac18ea94508.json`)。
+- **结论**: 不开新experiment(本仓Connors-Alvarez之外没有新数据/新机制增量，属方法论确认)；已归档的经验教训是，本仓做regime-switching类实验时应把aggregate改善与单一config是否survive correction分开报告，不能因aggregate显著就直接promote某个具体规则。
+
 ## 4. 对本仓的可用点
 
 ### 六档归类
