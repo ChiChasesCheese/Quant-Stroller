@@ -7,7 +7,7 @@ SMA demo is non-prod; positions must match papertrack wiring for identical input
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -332,6 +332,91 @@ def test_daily_flow_book_path_persists_broker_across_calls(tmp_path: Path) -> No
     assert {str(p.symbol): p.qty for p in positions}[str(aaa)] == pytest.approx(375.0)
     # every submitted order across both days landed in the ledger (audit trail)
     assert len(db.orders()) >= 2
+
+
+def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Path) -> None:
+    """qs-84th book-drill finding: qs-1kr's TradeDB persisted (cash, positions) but
+    NOT the equity curve, so every fresh ``daily_flow(book=..., trade_db_path=...)``
+    call only ever handed ``rebalance_book`` a single-point equity series — real
+    enough to prove ProtectionManager sits on the call chain (qs-jl1), but not
+    enough for ``MaxDrawdownStop`` to ever see cross-day drawdown: it was wired in
+    but functionally inert for the one path that is supposed to run day after day.
+
+    Day1 opens a 90%-weight position. Day2's mark crashes 100 -> 70 (a real
+    equity drawdown well past a 5% threshold, at this exposure); day3 (a
+    brand-new ``daily_flow`` call — no explicit ``equity_curve=`` from the
+    caller) tries to INCREASE exposure further and must be blocked purely from
+    what TradeDB persisted, proving the curve — not just the lock list —
+    survives the process boundary."""
+    import quant.scheduler.flows.daily as daily_mod
+    from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+    db_path = tmp_path / "book_trades.db"
+    spec = _spec(
+        expected_fee_bps=0.0, slippage_bps=0.0, max_gross_exposure=1.0, max_position_pct=0.95
+    )
+    aaa = Symbol.parse("us.stock.AAA")
+
+    tiny_drawdown_mgr = ProtectionManager(
+        [MaxDrawdownStop(max_drawdown=0.05, lookback=timedelta(days=30), lock=timedelta(days=3))]
+    )
+
+    orig = daily_mod.flow_protection_manager
+    daily_mod.flow_protection_manager = lambda: tiny_drawdown_mgr  # type: ignore[assignment]
+    try:
+        day1 = daily_flow(
+            book=spec,
+            marks={"us.stock.AAA": 100.0, "us.stock.BBB": 50.0},
+            target_weights={"AAA": 0.90, "BBB": 0.0},
+            cash=100_000.0,
+            run_patrol=False,
+            now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+            trade_db_path=db_path,
+        )
+        r1 = next(r for r in day1 if r.name == "book-rebalance")
+        assert r1.data["submitted"] == 1  # no history yet -> opens clean
+        assert r1.data["positions"][str(aaa)] == pytest.approx(900.0)  # 0.90*100k/100
+        assert r1.data["equity"] == pytest.approx(100_000.0)
+
+        # Day2: mark crashes 100 -> 70 at 90% exposure -> a real ~27% equity
+        # drawdown from day1's 100k peak. Same target weight, so this tick is
+        # never itself locked (causal: sees only history BEFORE this tick) —
+        # but its post-tick equity point is exactly what day3 must see.
+        day2 = daily_flow(
+            book=spec,
+            marks={"us.stock.AAA": 70.0, "us.stock.BBB": 50.0},
+            target_weights={"AAA": 0.90, "BBB": 0.0},
+            cash=100_000.0,
+            run_patrol=False,
+            now=datetime(2024, 6, 4, 16, 0, tzinfo=UTC),
+            trade_db_path=db_path,
+        )
+        r2 = next(r for r in day2 if r.name == "book-rebalance")
+        assert r2.data["equity"] < 100_000.0 * 0.95  # genuine breach vs day1's equity
+
+        # Day3: fresh daily_flow call, no explicit equity_curve= from the caller —
+        # try to INCREASE AAA further. Must be blocked purely from TradeDB-persisted
+        # history — position must be exactly wherever day2 left it, unchanged.
+        day3 = daily_flow(
+            book=spec,
+            marks={"us.stock.AAA": 70.0, "us.stock.BBB": 50.0},
+            target_weights={"AAA": 0.95, "BBB": 0.0},
+            cash=100_000.0,
+            run_patrol=False,
+            now=datetime(2024, 6, 5, 16, 0, tzinfo=UTC),
+            trade_db_path=db_path,
+        )
+        r3 = next(r for r in day3 if r.name == "book-rebalance")
+        assert r3.data["submitted"] == 0
+        assert r3.data["positions"][str(aaa)] == pytest.approx(r2.data["positions"][str(aaa)])
+    finally:
+        daily_mod.flow_protection_manager = orig  # type: ignore[assignment]
+
+    from quant.execution.trade_db import TradeDB
+
+    db = TradeDB(db_path)
+    curve = db.load_equity_curve()
+    assert len(curve) == 3  # one point per day, causal (loaded before, saved after each tick)
 
 
 def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:

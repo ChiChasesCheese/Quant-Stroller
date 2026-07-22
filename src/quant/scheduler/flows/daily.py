@@ -810,6 +810,15 @@ def _run_book_path(
     :meth:`TradeDB.load_account`'s last snapshot (falling back to ``cash`` only
     on the very first call for this book) and persists the post-tick snapshot
     + submitted orders (:class:`TradeDB`, qs-1yp.3) before returning.
+
+    Also loads/appends the book's persisted equity curve (:meth:`TradeDB.
+    load_equity_curve` / ``save_equity_point``, qs-84th) around the tick and
+    feeds it to :func:`place_book_orders` as ``equity_curve=``: without this,
+    every fresh call only ever sees a single-point equity series (today's
+    number), so ``MaxDrawdownStop``'s lookback window can never see real
+    cross-day drawdown — the qs-84th book-drill found ProtectionManager wired
+    into this path (qs-jl1) but functionally inert against drawdown once
+    persistence (qs-1kr) was the only thing carried across calls.
     """
     store: Any | None = None
     db = TradeDB(trade_db_path) if trade_db_path is not None else None
@@ -864,6 +873,10 @@ def _run_book_path(
             )
         else:
             broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
+        # qs-84th: equity history BEFORE this tick (causal — excludes this tick's
+        # own outcome), so a persisted MaxDrawdownStop gets real lookback across
+        # calls instead of the single-point fallback rebalance_book falls back to.
+        eq_hist = db.load_equity_curve() if db is not None else None
         # qs-jl1: the production book path must not be LESS safe than the
         # (now non-prod) SMA demo, which already injects this same manager (#444).
         tick = place_book_orders.fn(
@@ -873,6 +886,7 @@ def _run_book_path(
             broker,
             now=now,
             manager=flow_protection_manager(),
+            equity_curve=eq_hist,
         )
         pos = {str(p.symbol): p.qty for p in broker.positions()}
         acct = broker.account()
@@ -885,6 +899,7 @@ def _run_book_path(
         )
         if db is not None:
             db.save_account(acct.cash, broker.positions())
+            db.save_equity_point(now or datetime.now(UTC), acct.equity)
             for order in tick.submitted:
                 db.record(order)
         return RoutineResult(
