@@ -26,6 +26,10 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 
 **唯一真正干净的"测试集" = 搜索时还不存在的数据**(forward / 出设计期)。现有数据怎么切都可污染;真正没碰过的未来数据才是金标准——这就是为什么我们对 FX value 反复强调 forward 验证、并专门测了"发表后(≥2013)有没有衰减"。
 
+**这跟前视(lookahead)是两回事,别混:** 多重检验管的是"试了几次、挑了最好那个"——就算每次都严格因果、零泄漏,试得多了照样能刷出假 Sharpe。真正的前视(信号用到了不该看见的未来数据)由另一道机制闸 `truncation_invariance_gate` 独立堵——见
+[实验框架 · truncation_invariance_gate](../reference/experiment-framework.md) 与
+[为什么回测会撒谎 · 陷阱 2](why-backtests-lie.md)。两道闸都是 `run_experiment` 的强制收口点,缺一不可(qs-owbg,2026-07-21:该闸对月频再平衡组合曾有 76% 的检测盲区,已修复为按 `holding` 扫描整个再平衡周期)。
+
 ## 3. 学术支撑(可引用)
 
 **核心("好回测不知道 N 就没意义"):**

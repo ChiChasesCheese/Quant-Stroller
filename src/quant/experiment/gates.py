@@ -30,29 +30,67 @@ def truncation_invariance_gate(
     *,
     truncate: int = 20,
     tol: float = 1e-9,
+    holding: int = 1,
 ) -> GateResult:
     """Recompute the signal on a future-truncated bundle (every panel cut to the same
-    earlier dates); if values on shared dates change, the signal peeks ahead → FAIL."""
-    trunc_bundle = {k: v.iloc[:-truncate] for k, v in bundle.items()}
-    trunc = signal_fn(trunc_bundle)
-    full = signal_fn(bundle).loc[trunc.index]
-    # A 1-bar lookahead only shows up at the truncation boundary, where the leaky
-    # value is finite in `full` but NaN in `trunc` (the future bar it needed was
-    # removed). So a flip in NaN-pattern on shared dates is itself a lookahead tell;
-    # deeper leaks also drift the values where both are finite.
-    finite_mismatch = int((full.notna().to_numpy() != trunc.notna().to_numpy()).sum())
-    both = full.notna() & trunc.notna()
-    vdiff = (full - trunc).abs().where(both)
-    max_diff = float(np.nanmax(vdiff.to_numpy())) if bool(both.to_numpy().any()) else 0.0
-    if finite_mismatch > 0 or max_diff > tol:
-        return GateResult(
-            "truncation_invariance",
-            Severity.FAIL,
-            f"signal changes when future bars removed (NaN-flips={finite_mismatch}, "
-            f"max value diff={max_diff:.2e}) — lookahead",
-            {"finite_mismatch": finite_mismatch, "max_diff": max_diff},
-        )
-    return GateResult("truncation_invariance", Severity.OK, "no lookahead", {"max_diff": max_diff})
+    earlier dates); if values on shared dates change, the signal peeks ahead → FAIL.
+
+    qs-owbg: a SINGLE fixed truncation boundary is (nearly) blind to a period-rebalanced,
+    ffilled book. Between rebalances the output just repeats the last decision, so a
+    lookahead is only visible in the comparison when the nearest rebalance date *before*
+    the boundary sits within the leak's own horizon of it — for a monthly book that's
+    true for only ~1 boundary offset in ``holding`` (audit repro: fixed truncate=20 caught
+    a 5-bar lookahead in a monthly book only 5/21 of the time it was tried, ~76% blind).
+    Bumping the truncate depth by a constant does NOT fix this — the alignment between
+    "truncation boundary" and "nearest preceding rebalance" is a function of calendar
+    phase, not of how many bars are removed (verified empirically: truncate=20 and
+    truncate=22 caught the exact same 5/21 and 10/21 cases in the audit repro).
+    The sound fix is to SWEEP the boundary across one full ``holding``-bar cycle
+    (``truncate .. truncate+holding-1``) and FAIL if ANY tested boundary shows a
+    mismatch — this guarantees at least one boundary lands within the leak's horizon of
+    a rebalance date regardless of phase (verified: 21/21 catch rate for every leak depth
+    tested, vs 5/21-10/21 for a single fixed boundary). ``holding=1`` (the default — no
+    known rebalance cadence, or an already-daily-rebalanced book) sweeps a single point
+    and is byte-identical to the pre-qs-owbg gate.
+    """
+    period = max(1, int(holding))
+    full_signal = signal_fn(bundle)
+    worst_max_diff = 0.0
+    for t in range(truncate, truncate + period):
+        trunc_bundle = {k: v.iloc[:-t] for k, v in bundle.items()}
+        trunc = signal_fn(trunc_bundle)
+        full = full_signal.loc[trunc.index]
+        # A 1-bar lookahead only shows up at the truncation boundary, where the leaky
+        # value is finite in `full` but NaN in `trunc` (the future bar it needed was
+        # removed). So a flip in NaN-pattern on shared dates is itself a lookahead tell;
+        # deeper leaks also drift the values where both are finite.
+        finite_mismatch = int((full.notna().to_numpy() != trunc.notna().to_numpy()).sum())
+        both = full.notna() & trunc.notna()
+        vdiff = (full - trunc).abs().where(both)
+        max_diff = float(np.nanmax(vdiff.to_numpy())) if bool(both.to_numpy().any()) else 0.0
+        worst_max_diff = max(worst_max_diff, max_diff)
+        if finite_mismatch > 0 or max_diff > tol:
+            return GateResult(
+                "truncation_invariance",
+                Severity.FAIL,
+                f"signal changes when future bars removed at truncate={t} "
+                f"(swept {truncate}..{truncate + period - 1}): NaN-flips={finite_mismatch}, "
+                f"max value diff={max_diff:.2e} — lookahead",
+                {
+                    "finite_mismatch": finite_mismatch,
+                    "max_diff": max_diff,
+                    "truncate": t,
+                    "holding": period,
+                },
+            )
+    return GateResult(
+        "truncation_invariance",
+        Severity.OK,
+        "no lookahead"
+        if period == 1
+        else f"no lookahead (swept truncate {truncate}..{truncate + period - 1})",
+        {"max_diff": worst_max_diff},
+    )
 
 
 def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 1.0) -> GateResult:

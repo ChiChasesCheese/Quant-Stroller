@@ -288,7 +288,10 @@ def run_experiment(
     gated_effective_signals = grid_effective_signals or [effective_signal]
     gates: list[GateResult] = [data_quality_gate(close)]
     gates.extend(
-        truncation_invariance_gate(candidate_signal, bundle)
+        # qs-owbg: `holding` doubles as the caller's declared rebalance/holding cadence —
+        # the gate sweeps a full holding-bar cycle of truncation boundaries so a
+        # period-rebalanced, ffilled book can't hide a lookahead behind calendar-phase luck.
+        truncation_invariance_gate(candidate_signal, bundle, holding=holding)
         for candidate_signal in gated_effective_signals
     )
     # capability awareness runs on the INTENDED (pre-enforce) book: shorting a no-short market

@@ -31,6 +31,35 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · truncation_invariance_gate 按再平衡周期扫描,修复月频组合检测盲区(qs-owbg) (#473)
+
+**修复**
+- 对抗式审计发现 `truncation_invariance_gate`(`src/quant/experiment/gates.py`)固定截断
+  **20 bar**,对月初再平衡+ffill 的组合**近乎失明**:非再平衡日只是原样复制上一次决策,
+  前视只有在"截断边界恰好落在最近一次再平衡的泄漏窗内"才可见——单一固定边界能否命中纯靠
+  日历相位运气。审计复现(30 标的合成面板,月初美元中性组合,故意 `shift(-k)` 前视):
+  5 bar 前视仅 **5/21**(约 24%)面板结束日被抓到,~76% 蒙混过关;对照日频再平衡 +
+  1 bar 前视则每次都正确 FAIL(该闸对日频组合原本就工作正常,bug 只在周期性再平衡)。
+- 先验证了票据建议的直接修法 `max(20, holding+1)`(单纯把截断深度加大到再平衡周期),
+  **实测证伪**:`truncate=20` 与 `truncate=22` 在同一组 21 个面板结束日上抓到**完全相同**的
+  5/21、10/21 子集——把边界平移一个常数不改变它与再平衡日历的相位关系,那才是真正决定
+  能否命中的变量。
+- 真正的修法:`truncation_invariance_gate` 新增可选 `holding=1`(默认,字节级不变),
+  当 `holding>1` 时把截断边界改为在 `[truncate, truncate+holding)` 区间内**扫描**,任一
+  边界命中即 FAIL——与相位无关,实测每种前视深度都做到 **21/21** 全部抓到。
+  `run_experiment` 早已要求调用方声明 `holding=`(供 embargo 定界用),现在同一个值也
+  驱动这个扫描,调用方无需新增参数;`src/quant/experiment/harness.py` 只是把已有的
+  `holding` 透传进闸门调用。
+- 回归见 `tests/experiment/test_truncation_gate_rebalance_blindness.py`:复现审计的确切
+  repro 形状(30 标的合成面板、月初美元中性组合、故意 `shift(-k)` 前视)——钉死
+  `holding=1`(未声明周期)保留旧行为(含其盲区,非回归);声明 `holding=21` 后同一泄漏
+  被抓到;21 个面板相位全扫、多个前视深度参数化,均 21/21;`run_experiment(...,
+  holding=21, ...)` 端到端经 `gate_truncation_invariance` REJECT;日频对照组不受影响。
+  全量 `tests/experiment`(290)与全仓库 `pytest`(3162)通过,无既存 PASS/REJECT 断言
+  翻转、无既存生产调用因新增扫描而变慢到不可接受(全仓库测试耗时 77s,增量可忽略)。
+
+---
+
 ## 2026-07-21 · 补 DSR 多重检验闸两条绕过路径(qs-ctdi) (#471)
 
 **修复**
