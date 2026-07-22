@@ -14,6 +14,29 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · constrained_mean_variance 缩放闸(qs-5qi 纠偏) (#467)
+
+**修复**
+- qs-5qi 原诊断("Clarabel 数值脆弱,350 名标的 10-27% 硬失败")经对抗审计(2026-07-21)确认为
+  **误诊**:真实病因是调用方缩放——`research/scout_gate_beta_neutral.py` 以
+  `risk_aversion=1.0` 把 O(1) 的横截面 z-score alpha 喂给**日频** Sigma(对角线 ~4e-4),
+  目标函数中风险项比 alpha 项小约 1e4 倍,QP 退化成 gross-budget L1 球上的 LP,最优解是顶点
+  (350 名里只留 2 名)——求解器如实报告,不是它的锅。
+- `constrained_mean_variance`(`src/quant/risk/optimize.py`)新增缩放条件数闸门
+  `_corner_solution_kappa`:预测到顶点解时 `UserWarning`(不是静默返回一本 2 名的书);
+  `auto_scale_risk_aversion=True`(默认关)可选自动把 `risk_aversion` 缩放到 gross 约束刚好
+  不起作用的边界(kappa=1)。350 名合成复现:γ=1→2 名持仓,γ=1e4→13 名,γ=1e5→78 名,
+  γ=1e6→350 名全部持仓,与诊断吻合。
+- 新增 Clarabel→OSQP→SCS 求解器回退链(`_solve_with_fallback`)作为**从属**防御层——干净的
+  `INFEASIBLE` 判定立即信任、不重试(弱求解器不可能把真不可行的 QP 变可行)。
+- docstring 补齐 `factor_neutral=False` 默认值的显著警示(qs-jms 的 beta 回流陷阱)——
+  **默认值未改**,新增回归测试锁定。
+- `research/scout_gate_beta_neutral.py` / `scout_gate_stack_e2e.py` 调用点补充注释:纠正后的
+  诊断 + `w_prev.reindex(...).fillna(0.0)` 求解失败兜底路径静默丢弃出局标的的说明。
+- 详见 `tests/risk/test_constrained_mv.py` 新增的缩放闸/回退链/beta 默认值测试段。
+
+---
+
 ## 2026-07-21 · daily_flow(book=) 持久化 broker/ledger (qs-1kr) (#465)
 
 **修复**

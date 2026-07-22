@@ -15,15 +15,17 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import warnings
 from functools import lru_cache
 from itertools import pairwise
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from quant.risk import FactorModel, constrained_mean_variance, style_exposures
-from quant.risk.optimize import optimize_portfolio
+from quant.risk.optimize import _corner_solution_kappa, optimize_portfolio
 
 requires_cvxpy = pytest.mark.skipif(
     importlib.util.find_spec("cvxpy") is None, reason="cvxpy not installed ([opt] extra)"
@@ -225,6 +227,210 @@ def test_missing_cvxpy_raises_clear_runtime_error(monkeypatch: pytest.MonkeyPatc
     fm, _, alpha, names = _model(seed=5, n_names=5, n_dates=600)
     with pytest.raises(RuntimeError, match=r"uv sync --extra opt"):
         constrained_mean_variance(alpha, fm, w_prev=pd.Series(0.0, index=names), max_turnover=0.5)
+
+
+# --------------------------------------------------------------------- scale guard (qs-5qi) --
+#
+# qs-5qi: an adversarial audit found the ticket's original "Clarabel is fragile" premise was a
+# misdiagnosis. The real cause was caller-side scaling — research/scout_gate_beta_neutral.py
+# calls constrained_mean_variance(z, model, ..., risk_aversion=1.0) with a z-scored (O(1))
+# alpha against a raw DAILY Sigma (diag ~O(1e-4)); the risk term is ~1e4x smaller than the
+# alpha term, so the QP degenerates into an LP vertex (2-16 names held out of 350, not solver
+# fragility). These tests reproduce that at ~350 names and pin the guard's behavior.
+
+
+@requires_cvxpy
+def test_zscore_alpha_realistic_sigma_warns_and_corners() -> None:
+    """The caller's literal pattern (z-scored alpha, daily Sigma, risk_aversion=1.0) at 350
+    names: pytest.warns fires AND the book is concentrated in far fewer than N/5 names —
+    exactly the qs-5qi failure mode, made reproducible and pinned as a regression guard.
+    """
+    fm, _, alpha, names = _model(seed=42, n_names=350, n_dates=900)
+    n = len(names)
+    with pytest.warns(UserWarning, match="corner"):
+        w = constrained_mean_variance(
+            alpha,
+            fm,
+            w_prev=pd.Series(0.0, index=names),
+            max_turnover=None,
+            dollar_neutral=True,
+            gross=1.0,
+            risk_aversion=1.0,
+        )
+    held = int((w.abs() > 1e-8).sum())
+    assert held < n // 5  # well under the "diversified" bar -- this IS the corner regime
+
+
+@requires_cvxpy
+def test_scaled_risk_aversion_no_warning_and_diversified_book() -> None:
+    """The same universe/alpha, but with risk_aversion scaled comfortably past kappa=1 (the
+    exact non-binding boundary derived in `_corner_solution_kappa`'s docstring): no warning,
+    and the book holds >= N/5 names (a genuinely diversified book), confirming the guard's
+    threshold tracks real diversification and isn't just noise. risk_aversion is DERIVED from
+    kappa (not a hardcoded magic number) so this test doesn't depend on the random realization.
+    """
+    fm, _, alpha, names = _model(seed=42, n_names=350, n_dates=900)
+    n = len(names)
+    sigma = fm.covariance(pd.Index(names)).to_numpy(dtype=float)
+    mu = alpha.reindex(names).to_numpy(dtype=float)
+    kappa_at_unit_gamma = _corner_solution_kappa(mu, sigma, [np.ones(n)], 1.0, 1.0)
+    gamma = 3.0 / kappa_at_unit_gamma  # kappa scales linearly in risk_aversion -> target kappa=3
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        w = constrained_mean_variance(
+            alpha,
+            fm,
+            w_prev=pd.Series(0.0, index=names),
+            max_turnover=None,
+            dollar_neutral=True,
+            gross=1.0,
+            risk_aversion=gamma,
+        )
+    held = int((w.abs() > 1e-8).sum())
+    assert held >= n // 5
+
+
+@requires_cvxpy
+def test_auto_scale_risk_aversion_repairs_corner_solution() -> None:
+    """auto_scale_risk_aversion=True: still warns (describing the correction applied) but the
+    RESULT is a diversified book, not a silent 2-name corner -- the opt-in fix actually fixes.
+    """
+    fm, _, alpha, names = _model(seed=42, n_names=350, n_dates=900)
+    n = len(names)
+    with pytest.warns(UserWarning, match="auto_scale_risk_aversion=True"):
+        w = constrained_mean_variance(
+            alpha,
+            fm,
+            w_prev=pd.Series(0.0, index=names),
+            max_turnover=None,
+            dollar_neutral=True,
+            gross=1.0,
+            risk_aversion=1.0,
+            auto_scale_risk_aversion=True,
+        )
+    held = int((w.abs() > 1e-8).sum())
+    assert held >= n // 5
+    assert abs(float(w.sum())) <= 1e-8  # dollar-neutral still holds after the auto-scale
+
+
+@requires_cvxpy
+def test_no_warning_when_risk_aversion_already_conditioned() -> None:
+    """The existing POCS-reduction calibration (gamma set so the QP optimum exactly lands on
+    the gross budget, kappa==1 by construction) must NOT trip the guard -- it's the boundary
+    of "budget binds at all", not a corner. Regression guard against a too-aggressive threshold
+    breaking test_no_turnover_reduces_to_pocs_solution's existing calibration.
+    """
+    fm, _, alpha, names = _model(seed=1)
+    x_proj = _projected_direction(fm, alpha, names)
+    gamma = float(np.abs(x_proj).sum())  # kappa == 1 exactly, by the same construction as above
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        constrained_mean_variance(
+            alpha,
+            fm,
+            w_prev=pd.Series(0.0, index=names),
+            max_turnover=None,
+            factor_neutral=True,
+            dollar_neutral=True,
+            gross=1.0,
+            risk_aversion=gamma,
+        )
+
+
+# ---------------------------------------------------------- solver fallback (defence-in-depth) --
+
+
+@requires_cvxpy
+def test_solver_fallback_recovers_from_clarabel_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A simulated Clarabel crash falls through to OSQP and still returns an optimal solve."""
+    import cvxpy as cp
+
+    from quant.risk.optimize import _solve_with_fallback
+
+    orig_solve = cp.Problem.solve
+
+    def flaky_solve(self: Any, *args: Any, **kwargs: Any) -> None:
+        if kwargs.get("solver") == cp.CLARABEL:
+            raise RuntimeError("simulated Clarabel failure")
+        orig_solve(self, *args, **kwargs)
+
+    monkeypatch.setattr(cp.Problem, "solve", flaky_solve)
+    w = cp.Variable(3)
+    problem = cp.Problem(cp.Minimize(cp.sum_squares(w - 1)), [cp.sum(w) == 0])
+    status, note = _solve_with_fallback(problem, cp)
+    assert status in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE)
+    assert note == "OSQP"
+
+
+@requires_cvxpy
+def test_solver_fallback_trusts_clean_infeasible_without_retrying(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A clean INFEASIBLE verdict from Clarabel is returned immediately -- OSQP/SCS are never
+    invoked, since a weaker solver retried on a genuinely infeasible QP can't make it feasible.
+    """
+    import cvxpy as cp
+
+    from quant.risk.optimize import _solve_with_fallback
+
+    w = cp.Variable(2)
+    # sum(w) == 1 and sum(w) == 0 simultaneously -> genuinely infeasible.
+    problem = cp.Problem(cp.Minimize(cp.sum_squares(w)), [cp.sum(w) == 1, cp.sum(w) == 0])
+
+    calls: list[str] = []
+    orig_solve = cp.Problem.solve
+
+    def tracked_solve(self: Any, *args: Any, **kwargs: Any) -> None:
+        solver = kwargs.get("solver")
+        calls.append(str(solver))
+        orig_solve(self, *args, **kwargs)
+
+    monkeypatch.setattr(cp.Problem, "solve", tracked_solve)
+    status, note = _solve_with_fallback(problem, cp)
+    assert status == cp.INFEASIBLE
+    assert note == "CLARABEL"
+    assert len(calls) == 1  # OSQP/SCS never attempted
+
+
+# ------------------------------------------------------------ beta-reload trap (qs-jms/qs-5qi) --
+
+
+@requires_cvxpy
+def test_factor_neutral_defaults_to_false_and_leaves_beta_exposed() -> None:
+    """Pin the documented (deliberately unchanged) default: factor_neutral=False lets a
+    directionally-skewed alpha keep nonzero net beta. This is the qs-jms trap the docstring
+    now warns about; this test locks in that the default has NOT silently flipped, and that
+    factor_neutral=True (the fix a caller must opt into) actually drives beta to ~0.
+    """
+    fm, ex, _, names = _model(seed=9, n_names=60, n_dates=700)
+    # A strongly long-skewed alpha -> a directional (non-dollar-neutral net-of-hedge) beta bet.
+    rng = np.random.default_rng(9)
+    alpha = pd.Series(rng.uniform(0.2, 1.0, size=len(names)), index=names)  # all long-biased
+    beta_loadings = ex["beta"].iloc[-1].reindex(names).fillna(0.0)
+
+    w_default = constrained_mean_variance(
+        alpha,
+        fm,
+        w_prev=pd.Series(0.0, index=names),
+        max_turnover=None,
+        dollar_neutral=True,
+        risk_aversion=1e4,  # well-conditioned; isolates the beta question from the scale guard
+    )
+    net_beta_default = float((w_default.reindex(names) * beta_loadings).sum())
+    assert abs(net_beta_default) > 1e-3  # default factor_neutral=False: beta reloads, as documented
+
+    w_neutral = constrained_mean_variance(
+        alpha,
+        fm,
+        w_prev=pd.Series(0.0, index=names),
+        max_turnover=None,
+        dollar_neutral=True,
+        factor_neutral=True,
+        risk_aversion=1e4,
+    )
+    net_beta_neutral = float((w_neutral.reindex(names) * beta_loadings).sum())
+    assert abs(net_beta_neutral) <= 1e-6  # factor_neutral=True: exact Bt.w=0
 
 
 # --------------------------------------------------------- factor budget box --

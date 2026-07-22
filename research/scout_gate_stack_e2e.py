@@ -330,6 +330,11 @@ def stress_candidate(
         for tau in STRESS_TAUS:
             v = f"cmv_tau_{tau}"
             try:
+                # NOTE (qs-5qi): z is a cross-sectional z-score (O(1)) against `model`'s DAILY
+                # Sigma (diag ~O(1e-4)) -> risk_aversion=1.0 is deep in the corner-solution
+                # regime (constrained_mean_variance now WARNs here); the resulting
+                # tight-tau ValueErrors are mostly genuine infeasibility from that scale
+                # mismatch, not solver fragility (see src/quant/risk/optimize.py docstring).
                 w = constrained_mean_variance(
                     z,
                     model,
@@ -342,6 +347,8 @@ def stress_candidate(
                 )
             except ValueError:
                 skipped_infeasible += 1
+                # NOTE (qs-5qi): silently drops positions in names that left this month's
+                # universe (not a liquidation) -- turnover/cost accounting doesn't see it.
                 w = prev[v].reindex(z.index).fillna(0.0)
             rows[v].append((t, w))
             if tau == 0.3:

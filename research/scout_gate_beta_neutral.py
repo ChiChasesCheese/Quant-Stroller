@@ -369,6 +369,16 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
         for tau in STRESS_TAUS:
             v = f"tau_{tau}"
             try:
+                # NOTE (qs-5qi): z is a cross-sectional z-score (O(1)) but `model`'s Sigma is a
+                # DAILY covariance (diag ~O(1e-4)) -> at risk_aversion=1.0 this is deep in the
+                # corner-solution regime (constrained_mean_variance now WARNs on every call
+                # here). The original diagnosis for this loop's failures was Clarabel numerical
+                # fragility; an adversarial audit corrected that -- the dominant cause is this
+                # scale mismatch producing genuinely-infeasible tight-tau requests from a stale
+                # few-name corner book, not solver fragility. Left as risk_aversion=1.0
+                # deliberately: this stage is a full-sample CONSTRUCTION STRESS (not a verdict,
+                # see module docstring), and the corner/infeasible behavior at this scale is
+                # itself part of what's being stress-tested.
                 w = constrained_mean_variance(
                     z,
                     model,
@@ -380,11 +390,14 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
                     risk_aversion=1.0,
                 )
             except Exception:  # ValueError (infeasible) OR a raw cvxpy SolverError
-                # A tight tau from a stale w_prev is genuinely infeasible, and Clarabel also
-                # hard-fails on some ill-conditioned dates at 350 names / tol 1e-11. Both mean
+                # A tight tau from a stale w_prev is genuinely infeasible (see NOTE above) ->
                 # "no new target this month" -> hold the book. Counted and reported: a large
                 # count would make the tau sweep unreliable, so it must not be swallowed.
                 failed += 1
+                # NOTE (qs-5qi): reindexing prev[v] onto this month's `names` silently DROPS
+                # positions in names that left the universe (survivorship-style truncation, not
+                # a liquidation) -- turnover/cost accounting never sees that drop. Acceptable
+                # for a construction stress but would understate turnover in a real book path.
                 w = prev[v].reindex(names).fillna(0.0)
             rows[v].append((t, w))
             prev[v] = w
