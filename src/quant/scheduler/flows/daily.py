@@ -35,6 +35,12 @@ from quant.data.health import HealthReport, ReconcileReport, cross_source_reconc
 from quant.data.ingest import ingest
 from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
+from quant.execution.broker_factory import (
+    LiveBrokerConfigError,
+    VenueMode,
+    resolve_brokers,
+    venue_mode,
+)
 from quant.execution.engine import LiveEngine, TickResult
 from quant.execution.protections import (
     ProtectionContext,
@@ -375,13 +381,30 @@ def book_engine(
     spec: BookSpec,
     *,
     cash: float | None = None,
+    mode: VenueMode | None = None,
 ) -> tuple[LiveEngine, PaperBroker, BrokerRouter]:
-    """Wire LiveEngine like ``papertrack.track._replay`` — identical knobs."""
-    broker = PaperBroker(
+    """Wire LiveEngine like ``papertrack.track._replay`` — identical knobs.
+
+    Broker construction goes through ``broker_factory.resolve_brokers`` so the
+    dry-run↔live switch lives in one place (ADR-0008 / qs-lve.2). This function
+    is the injected-marks paper *simulation* driver, so it requires
+    ``venue_mode='paper'`` (the default): a real venue needs the live
+    market-data feed path (``qs-lve.10``), not yet wired.
+    """
+    brokers = resolve_brokers(
+        spec.market,
+        mode=mode,
         initial_cash=spec.initial_cash if cash is None else cash,
         slippage_bps=spec.slippage_bps,
     )
-    router = BrokerRouter([broker])
+    broker = brokers[0]
+    if not isinstance(broker, PaperBroker):
+        raise LiveBrokerConfigError(
+            f"book_engine drives the injected-marks paper simulation; "
+            f"venue_mode={mode or venue_mode()!r} needs the live market-data feed "
+            f"path (qs-lve.10), not yet wired"
+        )
+    router = BrokerRouter(brokers)
     risk = RiskManager(
         max_position_pct=spec.max_position_pct,
         max_gross_exposure=spec.max_gross_exposure,

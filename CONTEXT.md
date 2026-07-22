@@ -244,6 +244,14 @@ _Avoid_: "全中性化然后抓 alpha"(没有真选股 edge 的 book,中性化�
 市场的结构性约束(T+1/涨跌停/无做空),causal 地钳制 book;`trade_mode` 闸拦下
 在不可做空市场硬塞单股空头的信号。
 
+**venue_mode(券商模式)**:
+执行落到哪个 broker 的开关——`paper`(内存 `PaperBroker`,默认,dry-run)/ `sandbox`
+(券商 testnet:CCXT `set_sandbox_mode` / Alpaca paper URL)/ `live`(真实成交)。
+dry-run↔live 的唯一开关是「router 后面挂哪个 broker」(ADR-0008),由 `broker_factory`
+按此模式解析;`sandbox`/`live` 缺 key 或 endpoint 与模式矛盾即**硬拒**(`LiveBrokerConfigError`),
+绝不静默连真实券商。与 `trade_mode`(多空模式闸)是两码事,勿混。
+_Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层
+
 **construct**:
 信号 → book 的构造钩子(vol-target/降换手),在闸门内与信号一起受前视检验。
 

@@ -71,6 +71,15 @@ def test_book_engine_matches_papertrack_knobs() -> None:
     assert router.account().equity == spec.initial_cash
 
 
+def test_book_engine_rejects_non_paper_venue_mode() -> None:
+    """book_engine drives the injected-marks paper sim; a non-paper venue_mode
+    must hard-reject (real venue needs the live feed path, qs-lve.10)."""
+    from quant.execution.broker_factory import LiveBrokerConfigError
+
+    with pytest.raises(LiveBrokerConfigError):
+        book_engine(_spec(), mode="live")
+
+
 def test_rebalance_book_matches_papertrack_same_weights() -> None:
     """Same BookSpec + marks + weights → identical positions vs papertrack twin."""
     spec = _spec()

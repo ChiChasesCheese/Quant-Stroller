@@ -100,6 +100,68 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · 实时 RiskEngine 闸 + 订单状态机幂等恢复 + 引擎路线定案 (qs-lve.4/.5/.8) (#469)
+
+**新增**
+- **qs-lve.4** `RiskManager` 实时控制(SEC 15c3-5 式 correctness 闸):`TradingState`
+  (`ACTIVE`/`REDUCING`/`HALTED`)+ `halt()`/`set_reducing()`/`resume()` kill-switch;
+  `max_intraday_drawdown_pct` 日内回撤**熔断**(跨 tick 跟峰值,越限**latch** 到 HALTED 直到显式
+  resume);`max_order_notional` 绝对 fat-finger 名义上限。既有 price_band/仓位/gross/per-symbol/
+  限速不变;默认(不传新参)行为字节级不变。测试 `tests/execution/test_risk_trading_state.py`。
+- **qs-lve.5** `TradeDB` 订单生命周期幂等恢复:新增 `order_lifecycle` 表(**client_id 为幂等键**,
+  additive——不动既有 orders/fills/account 表与 `record`)。`record_submit`(提交即落,先于 venue ack)
+  / `is_recorded`(崩溃重放去重,不重复下单)/ `open_orders`(非终态在飞单,供重启对账)。venue id
+  一旦知晓不被后续空更新覆盖(COALESCE)。测试 `tests/execution/test_trade_db.py`。
+
+**变更**
+- **qs-lve.8** ADR-0008 加 addendum:基于 qs-lve.7 parity 证明,**定案引擎路线 B(采用 Nautilus
+  `TradingNode`)**,非自扩 LiveHeartbeat;附前置门 checklist(sandbox socket 实测需 creds + 依赖
+  qs-lve.10/.3/.4;重衍生品转向则重开 LEAN 对比)。
+
+---
+
+## 2026-07-22 · NautilusEngine incremental(live-shaped)signal source + parity 证明 (qs-lve.7) (#469)
+
+**新增**
+- `NautilusEngine` 加 `signal_source`(`precompute` 默认 / `incremental`):`incremental` 在第 k 根
+  bar 上策略只看 `bars[:k+1]`——live `TradingNode` 的截断语义;下单逻辑与 precompute 完全相同,只
+  换决策来源。这是 qs-lve.7 Nautilus TradingNode spike 的 hermetic 载体。
+- **backtest-live parity 证明**(`tests/backtest/test_nautilus_engine.py`):对因果策略,incremental
+  源与 precompute 源产出逐笔相同成交(`assert_frame_equal`)+ 逐点相同净值(`assert_series_equal`)。
+  关键:`signals(bars[:k+1]).iloc[-1] == signals(full)[k]` 对因果策略恒成立,正是 `run_experiment`
+  的 truncation_invariance 闸已强制的性质——过研究闸的策略天然拿到 parity,前视策略 diverge 且本就被
+  拒。同一 Strategy 已能在 Nautilus 里 event-driven 跑且与回测一致。
+- spike 报告 `research/nautilus_live_spike.md`:可行性 verdict(可行,推荐引擎路线 B=TradingNode)+
+  剩余(sandbox socket 需 creds,依赖 qs-lve.10/.3/.4)+ 坑(单进程单例 / 无 SPAN / 期权无 L2 队列)
+  → 输入给 `qs-lve.8` 引擎路线定案 + ADR-0008 addendum。
+
+---
+
+## 2026-07-22 · broker 工厂 + venue_mode paper/sandbox/live 开关 (qs-lve.2) (#469)
+
+**新增**
+- `quant.execution.broker_factory`:`venue_mode`(`paper`/`sandbox`/`live`)→ `list[BaseBroker]`
+  注入 `BrokerRouter`——dry-run↔live 的唯一开关(「router 后面挂哪个 broker」,ADR-0008)。此前
+  `src/` 生产路径硬编码 `PaperBroker`,真券商 `CCXTBroker`/`AlpacaBroker` 只在 tests 里实例化,
+  没有 config 开关注入真 venue。这是 0.6 实盘落地的全局阻塞项。
+- `sandbox`/`live` **key-gated 硬拒**(`LiveBrokerConfigError`):缺 key、mode 与 endpoint 矛盾
+  (如 `live` 但 `ALPACA_BASE_URL` 指向 paper)、或该 market 无 live 适配器 → 拒绝,绝不静默连真实
+  券商。crypto 默认 venue = okx(CLAUDE.md),us.stock → Alpaca。
+- `Settings.venue_mode`(默认 `paper`);新术语登记进 `CONTEXT.md`「市场与执行」,与既有
+  `trade_mode`(多空模式闸)明确区分。
+
+**变更**
+- `scheduler/flows/daily.py::book_engine` 与 `papertrack/track.py::_replay` 改走 broker 工厂
+  (不再硬编码 `PaperBroker`);二者是注入式 marks 的 paper *模拟*驱动,故要求 `venue_mode=paper`,
+  真实 venue 需 live 行情 feed 路径(`qs-lve.10`,未落地)。**默认 paper 路径行为不变。**
+- 决策与 rollout 见 [ADR-0008](adr/0008-live-event-driven-nautilus-not-lean.md) /
+  [13 · 实盘 & event-driven 引擎](architecture/live-and-event-driven.md);epic `qs-lve`。
+- 工作流:新增 `.githooks/pre-push`,push 前按 CI 口径跑 `docsgov all` + `resolve_market_configs
+  --check`——pre-commit 是逐 commit 的 ruff/mypy/mkdocs,漏了 docsgov 的「整分支 vs main」累积闸
+  (changelog-missing / inventory-missing),故本地绿 CI 红;pre-push 补齐。逃生门 `git push --no-verify`。
+
+---
+
 ## 2026-07-21 · constrained_mean_variance 缩放闸(qs-5qi 纠偏) (#467)
 
 **修复**

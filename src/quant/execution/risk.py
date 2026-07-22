@@ -5,8 +5,22 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 
 from quant.core.types import Account, Order, OrderSide
+
+
+class TradingState(StrEnum):
+    """Kill-switch state (Nautilus ``TradingState`` analog, qs-lve.4).
+
+    ``ACTIVE`` = normal; ``REDUCING`` = only position-reducing orders pass
+    (reduce-only); ``HALTED`` = all new orders denied. The drawdown circuit
+    breaker latches to ``HALTED`` until an explicit :meth:`RiskManager.resume`.
+    """
+
+    ACTIVE = "active"
+    REDUCING = "reducing"
+    HALTED = "halted"
 
 
 @dataclass
@@ -25,6 +39,9 @@ class RiskManager:
         max_orders_per_window: int | None = None,
         rate_window_sec: float = 60.0,
         max_symbol_position_pct: float | None = None,
+        state: TradingState = TradingState.ACTIVE,
+        max_order_notional: float | None = None,
+        max_intraday_drawdown_pct: float | None = None,
     ) -> None:
         self.max_position_pct = max_position_pct
         self.max_gross_exposure = max_gross_exposure
@@ -33,7 +50,36 @@ class RiskManager:
         self.max_orders_per_window = max_orders_per_window
         self.rate_window_sec = rate_window_sec
         self.max_symbol_position_pct = max_symbol_position_pct
+        # qs-lve.4 real-time controls.
+        self.state = state
+        self.max_order_notional = max_order_notional  # absolute fat-finger size cap
+        self.max_intraday_drawdown_pct = max_intraday_drawdown_pct  # latching circuit breaker
+        self._peak_equity = 0.0
+        self._halt_reason = ""
         self._approved_at: deque[datetime] = deque()
+
+    # -- kill-switch / trading-state (qs-lve.4) --------------------------------
+    def halt(self, reason: str = "") -> None:
+        """Kill-switch: deny all new orders until :meth:`resume`."""
+        self.state = TradingState.HALTED
+        self._halt_reason = reason
+
+    def set_reducing(self) -> None:
+        """Reduce-only: only position-reducing orders pass."""
+        self.state = TradingState.REDUCING
+
+    def resume(self) -> None:
+        """Clear halt/reduce-only back to ACTIVE (also re-arms the breaker)."""
+        self.state = TradingState.ACTIVE
+        self._halt_reason = ""
+
+    def _is_reducing(self, order: Order, account: Account) -> bool:
+        """True iff ``order`` shrinks |net position| for its symbol (no zero-cross flip)."""
+        sym_key = str(order.symbol)
+        cur = sum(p.qty for p in account.positions if str(p.symbol) == sym_key)
+        delta = order.qty if order.side == OrderSide.BUY else -order.qty
+        resulting = cur + delta
+        return abs(resulting) < abs(cur) and resulting * cur >= 0
 
     def check(
         self,
@@ -51,6 +97,32 @@ class RiskManager:
             # A zero/garbage mark would zero out every notional check below,
             # silently waving any order size through.
             return RiskCheck(False, f"non-positive mark price {mark_price}")
+
+        # Intraday drawdown circuit breaker (qs-lve.4): track peak equity across
+        # ticks; a breach latches to HALTED (stays until an explicit resume()).
+        if self.max_intraday_drawdown_pct is not None:
+            self._peak_equity = max(self._peak_equity, account.equity)
+            if self._peak_equity > 0:
+                dd = (self._peak_equity - account.equity) / self._peak_equity
+                if dd > self.max_intraday_drawdown_pct and self.state != TradingState.HALTED:
+                    self.state = TradingState.HALTED
+                    self._halt_reason = (
+                        f"intraday drawdown {dd:.1%} > {self.max_intraday_drawdown_pct:.1%}"
+                    )
+
+        # Trading-state gate (kill-switch / reduce-only).
+        if self.state == TradingState.HALTED:
+            return RiskCheck(False, f"trading halted ({self._halt_reason or 'kill-switch'})")
+        if self.state == TradingState.REDUCING and not self._is_reducing(order, account):
+            return RiskCheck(False, "reduce-only: opening/increasing orders blocked")
+
+        # Absolute fat-finger notional cap (independent of equity-relative caps).
+        if self.max_order_notional is not None and order.qty * mark_price > self.max_order_notional:
+            return RiskCheck(
+                False,
+                f"fat-finger: order notional {order.qty * mark_price:.0f} > cap "
+                f"{self.max_order_notional:.0f}",
+            )
         if (
             self.price_band_pct is not None
             and order.limit_price is not None
