@@ -14,6 +14,34 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-21 · 补 DSR 多重检验闸两条绕过路径(qs-ctdi) (#471)
+
+**修复**
+- 对抗式审计发现 `run_experiment` 强制收口点上的多重检验闸有两个洞:
+  1. PR #416 的 `n_trials >= grid_size` 硬闸只在 `reestimate != 'none'`(walk-forward)路径
+     触发;**冻结信号路径完全无闸**——signal_fn 若从外部(harness 之外)探索的网格里挑出,
+     调用方可随意声明 `n_trials`(哪怕是 1)。
+  2. `stack == 'overlay'` 且 `benchmark is not None` 时,`overlay_net_gain_gate` 整个替代
+     `deflated_sharpe_gate` 且不接 `n_trials`——`dsr_prob` 写 NaN,overlay 家族挂个 benchmark
+     就能完全逃过多重检验,不论实际试了多少个变体。
+- `src/quant/experiment/harness.py`:`n_trials >= grid_size` 地板检查解耦出
+  `reestimate != 'none'` 分支——只要调用方声明了 `param_grid`(无论是否 `reestimate`)就触发,
+  堵住冻结路径可核实的那一半绕过(未声明网格的部分结构上无法核实,代码注释明确记为残留
+  限制,不是被悄悄忽略)。
+- `src/quant/experiment/gates.py`:`overlay_net_gain_gate` 新增可选 `n_trials`/`trials_sr_std`,
+  对 excess-over-benchmark(strat − bench)收益流套用与 `deflated_sharpe_gate` **完全相同**的
+  `expected_max_sharpe`/`probabilistic_sharpe_ratio` 折扣(共享新提取的 `_dsr_prob_detail`);
+  `n_trials=None` 时字节级不变(既有 `overlay_net_gain_gate` 单测不受影响)。`run_experiment`
+  现在始终把 alpha 栈会付的同一套累计 `n_trials`/`trials_sr_std` 传给它,`dsr_prob` 改从实际
+  跑的那个闸取值(不再对 overlay+benchmark 行写死 NaN)。
+- 回归见 `tests/experiment/test_dsr_gate_integrity.py`:两条路径均红队复现——冻结信号声明网格
+  但少报 `n_trials` 现在 `ValueError`;overlay+benchmark 实验在 ΔSharpe 完全相同、仍强正的情况
+  下,充分计入试验数后正确从 PASS 翻转为 REJECT,两侧 `dsr_prob` 均不再是 NaN。既有
+  `tests/experiment` 全量 274 通过,无既存 PASS/REJECT 断言翻转(被堵住的两个绕过场景均为
+  新测试构造,不是既有用例)。
+
+---
+
 ## 2026-07-21 · 精简:删除三处零调用死代码 (#470)
 
 **变更**
@@ -23,6 +51,8 @@ advisory),本页只记**能力与基础设施**的演进。
   `run_scout_triage`(`src/quant/scheduler/flows/triage.py`,孤立 `@task`——`triage_flow` 直调
   `run_triage_agent`,该 task 从不 submit,亦无测试;顺带移除失效的 `prefect.task` import)。
   纯删除,无行为变化;全闸(pytest/ruff/mypy/lint-imports/docsgov)绿。
+
+---
 
 ## 2026-07-21 · constrained_mean_variance 缩放闸(qs-5qi 纠偏) (#467)
 
