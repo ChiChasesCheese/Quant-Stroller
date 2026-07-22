@@ -36,7 +36,7 @@ advisory),本页只记**能力与基础设施**的演进。
   无 volume 数据的悲观默认),`tests/execution/test_maker_taker_queue_measured.py`
   (可复现的 maker vs taker 量级对比 + 判决)。
 
-(#480 qs-yjt6)
+(#479 qs-yjt6)
 
 ## 2026-07-22 · realized-beta 闸:横截面 L/S 因果滚动实现 beta + 市场中性告警 (#478)
 
