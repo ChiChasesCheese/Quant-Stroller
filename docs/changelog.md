@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · crypto VRP 卖波动 carry 诊断 + 期权 book 设计 spec (#474)
+
+**新增**
+- `quant.macro.indicators.short_variance_carry`:裸 1 日卖方差("保险卖方")的每日 PnL 诊断——
+  卖昨日隐含方差、付今日已实现平方收益,剥掉 spot delta 的纯 VRP 收割。`implied_vol.shift(1)`
+  严格因果。**明确是 diagnostic 不是可交易回测**:真实收割需期权链 + delta 对冲,崩盘是真实
+  short-gamma 损失。是既有 `variance_risk_premium` 的同源扩展。
+- `research/crypto_vrp_harvest_e2e.py`:crypto VRP 卖波动收割诊断脚本。
+- `docs/superpowers/specs/2026-07-22-crypto-options-book-design.md`:期权 book 设计 spec(scoping)。
+
 ## 2026-07-22 · book-drill 发现:回撤保护跨调用失效,补权益曲线持久化 (#472)
 
 **修复**

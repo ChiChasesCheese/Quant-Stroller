@@ -47,6 +47,32 @@ def variance_risk_premium(vix: pd.Series, realized_var: pd.Series) -> pd.Series:
     return implied_var - realized_var
 
 
+def short_variance_carry(
+    returns: pd.Series, implied_vol: pd.Series, *, periods_per_year: int = 365
+) -> pd.Series:
+    """Daily PnL of a naked 1-day short-variance ("insurance seller") position.
+
+    Each day you *sell* variance at yesterday's implied level and *pay* today's
+    realized squared return — the pure variance-risk-premium harvest, stripped of
+    any spot delta. Both legs are per-day variance (not annualized):
+
+        pnl(t) = (implied_vol(t-1) / 100) ** 2 / periods_per_year  -  returns(t) ** 2
+
+    ``implied_vol`` is an annualized implied-vol *index* in percent (VIX / DVOL),
+    lagged one bar so the premium sold at ``t`` uses only information known at the
+    close of ``t-1`` (same causal discipline as the rest of this module). The unit
+    is variance (return²) per day; cumulate it for the seller's equity path.
+
+    This is a DIAGNOSTIC of whether the premium exists and how fat its left tail
+    is — NOT a tradable backtest: harvesting it for real needs an option chain and
+    delta hedging (the crash that pays out here is a real short-gamma loss). A long
+    positive drift punctuated by sharp negative spikes is the signature of the
+    "collect rent monthly, blow up in a crash" short-vol payoff."""
+    implied_daily_var = (implied_vol.shift(1) / 100.0) ** 2 / periods_per_year
+    realized_daily = returns.reindex(implied_vol.index) ** 2
+    return implied_daily_var - realized_daily
+
+
 def macro_vol_forecast(
     returns: pd.Series,
     risk_off: pd.Series,

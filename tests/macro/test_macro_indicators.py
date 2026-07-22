@@ -13,6 +13,7 @@ from quant.macro.indicators import (
     realized_variance,
     realized_volatility,
     rolling_z,
+    short_variance_carry,
     term_spread,
     variance_risk_premium,
     vol_term_structure,
@@ -59,6 +60,42 @@ def test_variance_risk_premium_formula() -> None:
     rv = pd.Series([0.02], index=_idx(1))
     vrp = variance_risk_premium(vix, rv)
     assert vrp.iloc[0] == pytest.approx(0.04 - 0.02)
+
+
+def test_short_variance_carry_collects_premium_when_realized_is_calm() -> None:
+    # implied 40% annualized, realized dead calm (zero returns): seller keeps the
+    # full per-day implied variance every day after the one-bar warm-up.
+    idx = _idx(5)
+    iv = pd.Series(40.0, index=idx)  # 0.40**2 = 0.16 annualized implied var
+    rets = pd.Series(0.0, index=idx)
+    carry = short_variance_carry(rets, iv, periods_per_year=365)
+    assert np.isnan(carry.iloc[0])  # first day has no lagged implied
+    assert carry.iloc[1] == pytest.approx(0.40**2 / 365)
+
+
+def test_short_variance_carry_pays_out_in_a_vol_spike() -> None:
+    # A single -30% crash day makes the realized leg (0.09) dwarf the tiny implied
+    # premium: the seller's carry goes sharply negative that day (the left tail).
+    idx = _idx(3)
+    iv = pd.Series(50.0, index=idx)
+    rets = pd.Series([0.0, 0.0, -0.30], index=idx)
+    carry = short_variance_carry(rets, iv, periods_per_year=365)
+    assert carry.iloc[-1] < 0
+    assert carry.iloc[-1] == pytest.approx(0.50**2 / 365 - 0.30**2)
+
+
+def test_short_variance_carry_is_causal() -> None:
+    # Uses only implied at t-1 and return at t: perturbing the LAST implied value
+    # cannot change any earlier carry (implied enters lagged).
+    idx = _idx(50)
+    rng = np.random.default_rng(3)
+    iv = pd.Series(rng.uniform(30, 90, 50), index=idx)
+    rets = pd.Series(rng.normal(0, 0.03, 50), index=idx)
+    base = short_variance_carry(rets, iv)
+    iv2 = iv.copy()
+    iv2.iloc[-1] = 999.0
+    perturbed = short_variance_carry(rets, iv2)
+    pd.testing.assert_series_equal(base.iloc[:-1], perturbed.iloc[:-1])
 
 
 def test_credit_spread_proxy_rises_when_hy_underperforms() -> None:
