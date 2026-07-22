@@ -30,6 +30,31 @@ def test_buy_blocked_when_gross_exposure_would_exceed() -> None:
     assert "gross exposure" in check.reason
 
 
+def test_covering_a_short_bypasses_the_single_trade_notional_cap() -> None:
+    """A short sized when equity was healthy (e.g. weight * $450k) can become
+    many times max_position_pct of equity after a drawdown shrinks it — the
+    exact propshop failure mode the cap exists for. Before this fix, the
+    covering BUY's notional (close to the position's ORIGINAL size) tripped
+    the same single-trade cap and was rejected, trapping the position open
+    while the loss kept compounding (found re-running cn_pead_neutral: its
+    -1.0 INDEX short grew to ~10x max_position_pct of the shrunken equity and
+    every covering attempt was refused for weeks). Covering must always pass,
+    mirroring the exemption max_symbol_position_pct already has."""
+    rm = RiskManager(max_position_pct=1.0, max_gross_exposure=1.5)
+    # short 500 shares @ ~1200 (mv -600k) against a shrunken 3k equity account
+    held = Position(symbol=AAPL, qty=-500.0, avg_price=1200.0, market_price=1300.0)
+    acc = Account(cash=603_000.0, equity=3_000.0, positions=[held])
+    cover = Order(client_id="t", symbol=AAPL, side=OrderSide.BUY, type=OrderType.MARKET, qty=500.0)
+    check = rm.check(cover, acc, mark_price=1300.0)
+    assert check.ok, check.reason
+
+    # a FRESH long (not reducing anything) at the same notional is still capped
+    fresh = Order(client_id="t", symbol=MSFT, side=OrderSide.BUY, type=OrderType.MARKET, qty=500.0)
+    blocked = rm.check(fresh, acc, mark_price=1300.0)
+    assert not blocked.ok
+    assert "single-trade notional" in blocked.reason
+
+
 def test_max_stake_ratio_clamps_short_weight_magnitude() -> None:
     # negative clamp path: |w| capped, sign preserved.
     w = Wallets(max_stake_ratio=0.15, tradable_balance_ratio=1.0)

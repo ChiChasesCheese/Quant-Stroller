@@ -161,7 +161,19 @@ class RiskManager:
                     f"{self.max_symbol_position_pct:.0%} per-symbol position limit",
                 )
         notional = order.qty * mark_price
-        if order.side == OrderSide.BUY:
+        if order.side == OrderSide.BUY and not self._is_reducing(order, account):
+            # Reducing orders (covering a short, trimming a long) are exempt —
+            # same "the exit door stays open" rule max_symbol_position_pct
+            # already applies just above. Without this, a short that grows
+            # oversized relative to a SHRUNKEN equity (the exact propshop
+            # failure mode this cap exists for) can never be covered: the
+            # covering BUY's notional is, by construction, close to the
+            # position's ORIGINAL (pre-drawdown) size, so it trips this same
+            # cap and gets rejected — trapping the position open while the
+            # loss keeps compounding (found re-running cn_pead_neutral: the
+            # book's -1.0 INDEX short grew to ~10x max_position_pct of the
+            # shrunken equity and every covering attempt was refused for
+            # weeks). A blocked exit is strictly worse than an oversized one.
             if notional / account.equity > self.max_position_pct:
                 return RiskCheck(
                     False,

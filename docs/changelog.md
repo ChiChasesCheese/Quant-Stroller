@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑,揪出三层组合级 bug (#483)
+## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑,揪出四层组合级 bug (#483)
 
 **修复**
 - **组合级 bug(重跑 promoted book 揪出)**:`quant.papertrack.track._replay` 给
@@ -50,9 +50,21 @@ advisory),本页只记**能力与基础设施**的演进。
   强平是"清算你的仓位",不是"额外把你焊死在仓位里"。回归测试
   `test_non_positive_equity_still_allows_closing_a_held_position` /
   `test_non_positive_equity_blocks_a_fresh_entry_with_no_position` 钉死。
+- **第四个、也是真正的根因(前三个修复合起来 MaxDD/correlation 仍然一动不动,加了带
+  monkeypatch 的诊断探针逐单打印才挖到)**:`RiskManager.check` 的单笔名义仓位上限
+  (`max_position_pct`)只判 `order.side == BUY`,**没有 `max_symbol_position_pct` 早就有的
+  "减仓单永远放行"豁免**,而且 `notional / account.equity` 在 `account.equity` 转负后**符号
+  也翻了**。空头腿在权益健康时按 `weight=-1.0` 建仓(名义值 ≈ 当时的满仓权益),后续回撤把
+  权益缩水到几千块之后,**平掉这条腿所需的补回单名义值天然接近建仓时的原始规模**——正是这
+  个上限本该防的"单笔太大",于是补仓单被这同一道闸拒绝,仓位被焊死在原地继续按市值浮亏,
+  直到权益转负、除法符号翻转,该闸才形同虚设地放行。也就是说:**在权益还是小额正数的那几
+  周,平仓单一直被挡;权益真的转负之后,闸门反而失效"误放行"**——前面两个修复(target_shares
+  归零 + RiskManager 放行减仓)在这个更早的闸门面前根本轮不到起作用。修复:仿照
+  `max_symbol_position_pct` 的写法,给这道 BUY 侧名义/gross 检查也加上减仓豁免(`_is_reducing`)。
+  回归测试 `test_covering_a_short_bypasses_the_single_trade_notional_cap` 钉死。
 - 详见 [研究总账](research-log.md) 的重跑记录:六件 v0.5 硬化(qs-6b3 手数/成本、qs-jl1 保护接线、
   qs-1kr/qs-84th 是 daily book 路径专属、不影响 papertrack、qs-d847、qs-yjt6)对四个 promoted book
-  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述三个层层揭出的组合级 bug。
+  reconcile 的实测影响,含 `cn_pead_neutral` 回撤保护结果 + 上述四个层层揭出的组合级 bug。
 
 ---
 
