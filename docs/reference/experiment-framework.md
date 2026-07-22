@@ -23,6 +23,7 @@ run_experiment(
     construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
+    beta_window=126, beta_threshold=0.15,  # realized_beta_gate 的因果滚动窗口 / 中性阈值(qs-d847)
     stack="alpha",           # "alpha" | "overlay" | "book"(ledger 分段;影响闸门路由)
     benchmark=None,          # overlay 专用:裸基准 SignalFn 或已对齐的 OOS 收益 Series
     min_delta_sharpe=0.0,    # overlay+benchmark 时 ΔSharpe 门槛(默认只要不输基准即可)
@@ -64,6 +65,29 @@ console / FileSink JSONL / webhook);判决后经 `experiment_verdict` / `promoti
 `overlay_net_gain`)取值,不再对 overlay+benchmark 行写死 NaN。之前 overlay+benchmark 曾是完全
 绕开多重检验的洞(见 [概念页](../concepts/multiple-testing.md) 与 qs-ctdi 修复说明)。
 
+**Realized-beta 闸(2026-07-22, qs-d847):**v0.4 的头条教训——美元中性 ≠ beta 中性:qs-jms
+三个候选都是等额多空(`declared_mode=TradeMode.LONG_SHORT`),但排序方式让空腿系统性偏高
+beta,整本书带着 -0.27~-0.49 的实现 beta,负 Sharpe 100% 来自这段未对冲的做空 beta(判决
+因此撤回重审,见 qs-5cu)。这条闸把「跑完实验手动查一遍实现 beta」的自觉约定变成机制:
+`run_experiment` 现在对**每个**实验都算 `realized_beta_gate`——**因果滚动**(`rolling_beta`,
+`shift(1)`,估计值只用到 t-1 为止的 `beta_window` 天窗口,绝不是全样本 OLS)对 EW 市场
+(traded 全 universe 等权收益,与 `quant.experiment.market_neutral` / qs-jms/qs-5cu 诊断脚本
+同一口径)的账本收益 beta。只在**横截面多空**(`weights` 超过一个标的 且
+`weights_mode(weights) is TradeMode.LONG_SHORT`)时才有意义,否则报 `eligible=False` +
+`NaN`(单标的择时没有"横截面市场"可言)。
+
+**只 WARN,不进 blocking 闸**(与 `plateau_ratio`/`crowding_warn` 同一先例):当策略**声明**
+market-neutral——`declared_mode=TradeMode.LONG_SHORT`(本仓约定:等额多空即隐含市场中性主张)
+或非空 `hedge_cols`(PR #245 的期指对冲腿模式)——且 `|realized beta| > beta_threshold` 时
+才 WARN。默认 `beta_threshold=0.15`:qs-jms 实测违规在 -0.27~-0.49,一个真正因果对冲的账本
+(逐月按滚动 beta 估计值缩放多空腿,qs-5cu 的 Frazzini-Pedersen 式构造)残留噪音通常在 0.15
+以内(见 `tests/experiment/test_realized_beta_gate.py`)——0.15 卡在"对冲噪音地板"之上、
+"最小已知违规幅度(0.27)"之下,既不误报纯噪音也不放过真实未对冲暴露。`beta_window=126`
+(约半年交易日):足够稳定的 beta 估计,又比研究脚本(`scout_gate_beta_neutral.py` 的
+`BETA_WINDOW=252`,配 15 年样本)短,适配 `run_experiment` 较短的 purged-CV OOS 窗口。ledger
+新增 schema 宽容列 `realized_beta` / `realized_beta_eligible`,历史 book 可回溯体检。纯增
+字段 + WARN——不改变任何既有判决。
+
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
 内部流程(每个回测都必过这条关卡链):
@@ -88,6 +112,11 @@ truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9, holding=
 data_quality_gate(close, *, max_abs_return=1.0)          # blocking:单日 |return|>100%(价格翻倍)判残留腐坏
 deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
 crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
+realized_beta_gate(oos_returns, market_returns, weights, *,
+                    window=126, threshold=0.15, declared_mode=None, hedge_cols=())
+    # advisory(qs-d847):横截面 L/S 因果滚动实现 beta——weights_mode(weights)!=LONG_SHORT
+    # 或单标的时 eligible=False(报 NaN,不 WARN);declared_mode=LONG_SHORT 或非空
+    # hedge_cols(声明市场中性)且 |beta|>threshold 才 WARN,从不 FAIL。见上文详述。
 ```
 
 ## `quant.experiment.stats`

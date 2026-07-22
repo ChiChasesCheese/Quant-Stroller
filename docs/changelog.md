@@ -14,6 +14,28 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · realized-beta 闸:横截面 L/S 因果滚动实现 beta + 市场中性告警 (#478)
+
+**新增**
+- `quant.experiment.gates.realized_beta_gate`:把 v0.4 头条教训(美元中性 ≠ beta 中性——
+  qs-jms 三个候选带着 -0.27~-0.49 的未对冲空头 beta,负 Sharpe 100% 来自这段 bleed,判决
+  撤回重审见 qs-5cu)从写死的约定变成机制。`run_experiment` 现在对每个实验都算这个
+  advisory 闸:对**横截面多空**账本(`weights` 超过一个标的 且 `weights_mode==LONG_SHORT`)
+  用**因果滚动** beta(`quant.portfolio.factor_risk.rolling_beta`,`shift(1)`,绝非全样本
+  OLS)对 EW 市场(traded 全 universe 等权收益)算实现 beta;只在策略**声明** market-neutral
+  (`declared_mode=TradeMode.LONG_SHORT` 或非空 `hedge_cols`,PR #245 期指对冲腿模式)且
+  `|beta| > beta_threshold`(默认 `0.15`,依据见下)时才 WARN——**只 WARN 不进 blocking 闸**
+  (`plateau_ratio`/`crowding_warn` 同一先例),纯增字段,不改变任何既有判决。
+- `run_experiment(beta_window=126, beta_threshold=0.15)`:阈值默认 0.15——qs-jms 实测违规
+  在 -0.27~-0.49,一个真正因果对冲的账本(qs-5cu 的 Frazzini-Pedersen 式滚动对冲构造)残留
+  噪音通常 < 0.15(见 `tests/experiment/test_realized_beta_gate.py`),卡在噪音地板之上、
+  最小已知违规幅度之下。窗口默认 126 个交易日(约半年):比研究脚本
+  `scout_gate_beta_neutral.py` 的 `BETA_WINDOW=252`(配 15 年样本)短,适配较短的
+  purged-CV OOS 窗口,同时足够稳定。
+- ledger 新增 schema 宽容列 `realized_beta` / `realized_beta_eligible`,历史 book 可回溯体检。
+- 细节见 [实验框架 · realized_beta_gate](reference/experiment-framework.md) 与
+  [多重检验 · realized_beta_gate 不是多重检验机制](concepts/multiple-testing.md)。
+
 ## 2026-07-22 · crypto VRP 卖波动 carry 诊断 + 期权 book 设计 spec (#474)
 
 **新增**
