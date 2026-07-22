@@ -42,6 +42,12 @@ class Settings(BaseSettings):
         env_prefix="",
     )
 
+    # Execution venue mode (qs-lve.2 / ADR-0008): which broker the router routes to.
+    # paper (in-memory sim, default) / sandbox (venue testnet) / live (real fills).
+    # live is default-off + key-gated in quant.execution.broker_factory. Distinct
+    # from trade_mode (the long/short market-structure gate) — see CONTEXT.md.
+    venue_mode: Literal["paper", "sandbox", "live"] = "paper"
+
     alpaca_api_key: str = ""
     alpaca_api_secret: str = ""
     alpaca_base_url: str = "https://paper-api.alpaca.markets"

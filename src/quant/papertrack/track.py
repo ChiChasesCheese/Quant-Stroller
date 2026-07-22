@@ -26,6 +26,11 @@ from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
 from quant.data.storage.base import BarStore
+from quant.execution.broker_factory import (
+    LiveBrokerConfigError,
+    resolve_brokers,
+    venue_mode,
+)
 from quant.execution.engine import LiveEngine
 from quant.execution.protections import ProtectionContext, ProtectionManager, protected_tick
 from quant.execution.risk import RiskManager
@@ -102,8 +107,17 @@ def _replay(
     ``ProtectionContext`` uses the equity built up so far *this replay* (not a
     single-point fallback), so ``MaxDrawdownStop`` gets real multi-tick history
     within one ``run_track`` call (qs-jl1)."""
-    broker = PaperBroker(initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps)
-    router = BrokerRouter([broker])
+    brokers = resolve_brokers(
+        spec.market, initial_cash=spec.initial_cash, slippage_bps=spec.slippage_bps
+    )
+    broker = brokers[0]
+    if not isinstance(broker, PaperBroker):
+        raise LiveBrokerConfigError(
+            f"papertrack replay drives the injected-marks paper simulation; "
+            f"venue_mode={venue_mode()!r} needs the live market-data feed path "
+            f"(qs-lve.10), not yet wired"
+        )
+    router = BrokerRouter(brokers)
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
