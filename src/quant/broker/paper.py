@@ -4,6 +4,28 @@ Market orders fill immediately at the supplied mark (± slippage). Limit orders 
 ``SUBMITTED`` (in-flight) until :meth:`acknowledge` moves them to ``OPEN``; resting
 OPEN limits fill on mark touch (or optional expire/chase) — no silent full-fill on
 submit (qs-m7l / qs-8ps aligned vocabulary).
+
+**post-only reject-on-cross** (qs-yjt6): a ``post_only=True`` LIMIT order that would
+take liquidity at submission (its limit already crosses the current mark) is
+REJECTED outright — mirroring real venues, which never let a maker-only order rest
+*and* never silently fill it. This is checked once, synchronously, at ``submit()``;
+an order priced away from the market rests normally and may still be filled later
+(as an ordinary maker touch-fill) once the market moves to it.
+
+**queue-position approximation** (qs-yjt6, ``queue_ahead_multiple``): PaperBroker has
+no L2/L3 order book, so it cannot know a real queue position. Instead it uses a
+simple, explicitly-approximate proxy: a freshly-resting order is assumed to have
+``queue_ahead_multiple * order.qty`` worth of same-price volume ahead of it (default
+0.0 = disabled, exactly the legacy immediate touch-fill). That queue is drained by
+the ``volume`` optionally passed to :meth:`set_mark` on ticks where the mark touches
+the order's limit; the order only fills once the queue reaches zero. This makes
+maker fill *not* a constant 100% — it is now a function of how much competing volume
+trades through the price before expiry (and, with ``chase_on_expire``, converts to a
+taker fill instead). Explicit non-goals: no partial fills as the queue drains (all-
+or-nothing once queue hits zero), no adverse-selection/toxicity model, no per-price-
+level book depth — this is a queue-ahead-volume heuristic, not a book simulator. A
+caller that enables the model but never supplies ``volume`` gets the pessimistic
+(never-drains) side of the assumption rather than an optimistic default.
 """
 
 from __future__ import annotations
@@ -28,6 +50,7 @@ class PaperBroker(BaseBroker):
         *,
         limit_expire_marks: int | None = None,
         chase_on_expire: bool = False,
+        queue_ahead_multiple: float = 0.0,
         positions: list[Position] | None = None,
     ) -> None:
         self._cash = initial_cash
@@ -41,7 +64,10 @@ class PaperBroker(BaseBroker):
         self.slippage = slippage_bps / 10_000
         self.limit_expire_marks = limit_expire_marks
         self.chase_on_expire = chase_on_expire
+        self.queue_ahead_multiple = queue_ahead_multiple
         self._resting_age: dict[str, int] = {}
+        # order_id -> remaining same-price queue-ahead qty (qs-yjt6 approximation).
+        self._queue_ahead: dict[str, float] = {}
 
     def charge_fee(self, symbol: Symbol, amount: float) -> None:
         """Debit a transaction cost (quote currency) not already in the fill price.
@@ -53,12 +79,20 @@ class PaperBroker(BaseBroker):
         del symbol  # single shared cash account; kept for a future per-symbol ledger
         self._cash -= amount
 
-    def set_mark(self, symbol: Symbol, price: float) -> None:
+    def set_mark(self, symbol: Symbol, price: float, volume: float = 0.0) -> None:
+        """Push a new mark (and, optionally, the volume traded at/around it).
+
+        ``volume`` (qs-yjt6) feeds the queue-position approximation: on a tick
+        where the mark touches a resting order's limit, it is subtracted from
+        that order's remaining queue-ahead qty. Omitted (default 0.0) — the
+        legacy immediate touch-fill behavior is unaffected unless the broker was
+        also constructed with ``queue_ahead_multiple > 0``.
+        """
         key = str(symbol)
         self._marks[key] = price
         if (pos := self._positions.get(key)) is not None:
             self._positions[key] = pos.model_copy(update={"market_price": price})
-        self._process_resting(symbol, price)
+        self._process_resting(symbol, price, volume)
 
     def get_order(self, order_id: str) -> Order | None:
         return self._orders.get(order_id)
@@ -76,6 +110,12 @@ class PaperBroker(BaseBroker):
             return order
         mark = self._marks.get(str(order.symbol))
         if mark is None:
+            order.status = OrderStatus.REJECTED
+            return order
+        if order.post_only and self._crosses_market(order, mark):
+            # Reject-on-cross (qs-yjt6): a maker-only order that would take
+            # liquidity right now is refused synchronously at submit — never
+            # rested and never silently filled, matching real venue semantics.
             order.status = OrderStatus.REJECTED
             return order
         # TCA arrival mid = mark when the order hits the broker (qs-lop).
@@ -104,6 +144,8 @@ class PaperBroker(BaseBroker):
         if mark is not None and self._limit_is_marketable(order, mark):
             return self._fill_at(order, float(order.limit_price or mark))
         self._resting_age[order_id] = 0
+        if self.queue_ahead_multiple > 0.0:
+            self._queue_ahead[order_id] = self.queue_ahead_multiple * order.qty
         return order
 
     def modify(
@@ -126,15 +168,29 @@ class PaperBroker(BaseBroker):
         ensure_mutable(order.status, action="cancel")
         order.status = transition(order.status, OrderStatus.CANCELED)
         self._resting_age.pop(order_id, None)
+        self._queue_ahead.pop(order_id, None)
 
-    def _process_resting(self, symbol: Symbol, mark: float) -> None:
+    def _process_resting(self, symbol: Symbol, mark: float, volume: float = 0.0) -> None:
         key = str(symbol)
         for oid, order in list(self._orders.items()):
             if str(order.symbol) != key or order.status != OrderStatus.OPEN:
                 continue
+            fillable = False
             if self._limit_is_marketable(order, mark):
+                queue = self._queue_ahead.get(oid, 0.0)
+                if queue > 0.0:
+                    # Queue-ahead approximation (qs-yjt6): touching the price is
+                    # necessary but not sufficient — consume the queue by the
+                    # volume traded at this mark; fill only once it clears.
+                    remaining = max(0.0, queue - volume)
+                    self._queue_ahead[oid] = remaining
+                    fillable = remaining <= 0.0
+                else:
+                    fillable = True
+            if fillable:
                 self._fill_at(order, float(order.limit_price or mark))
                 self._resting_age.pop(oid, None)
+                self._queue_ahead.pop(oid, None)
                 continue
             age = self._resting_age.get(oid, 0) + 1
             self._resting_age[oid] = age
@@ -144,15 +200,37 @@ class PaperBroker(BaseBroker):
                 else:
                     order.status = transition(order.status, OrderStatus.CANCELED)
                 self._resting_age.pop(oid, None)
+                self._queue_ahead.pop(oid, None)
 
     @staticmethod
     def _limit_is_marketable(order: Order, mark: float) -> bool:
+        """Inclusive touch test: has the market reached this limit's price at all?
+
+        Used for resting-order fills (a limit resting at exactly the mark has
+        been *touched*, so a already-queued order may now be at the front)."""
         px = order.limit_price
         if px is None:
             return False
         if order.side == OrderSide.BUY:
             return mark <= px
         return mark >= px
+
+    @staticmethod
+    def _crosses_market(order: Order, mark: float) -> bool:
+        """Strict cross test: would this order take liquidity right now?
+
+        Distinct from :meth:`_limit_is_marketable`'s inclusive touch test — a
+        post-only order priced exactly AT the current mark is joining the touch
+        (legitimate passive rest, not a cross); one priced *through* it would
+        take liquidity immediately and is what reject-on-cross (qs-yjt6) guards
+        against. PaperBroker has no bid/ask, only a single ``mark``, so this is
+        an approximation of "through the touch" using strict inequality."""
+        px = order.limit_price
+        if px is None:
+            return False
+        if order.side == OrderSide.BUY:
+            return mark < px
+        return mark > px
 
     def _fill_market(self, order: Order, mark: float) -> Order:
         # Arrival mid = mark when the order hits the broker (paper is instantaneous;

@@ -310,6 +310,128 @@ def test_paper_submit_retry_is_idempotent() -> None:
     assert b.account().cash == cash_after
 
 
+def _post_only(symbol: Symbol, side: OrderSide, qty: float, limit_price: float) -> Order:
+    return Order(
+        client_id="t",
+        symbol=symbol,
+        side=side,
+        type=OrderType.LIMIT,
+        qty=qty,
+        limit_price=limit_price,
+        post_only=True,
+    )
+
+
+def test_post_only_buy_rejected_when_limit_crosses_market() -> None:
+    """qs-yjt6: a post-only BUY strictly through the current mark would take
+    liquidity at submission — real venues reject it outright rather than
+    resting/filling it."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 100.0)
+    o = b.submit(_post_only(s, OrderSide.BUY, 1, limit_price=105.0))  # strictly through (> mark)
+    assert o.status == OrderStatus.REJECTED
+    assert b.positions() == []
+    assert b.account().cash == 10_000
+
+
+def test_post_only_sell_rejected_when_limit_crosses_market() -> None:
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 100.0)
+    o = b.submit(_post_only(s, OrderSide.SELL, 1, limit_price=95.0))  # strictly through (< mark)
+    assert o.status == OrderStatus.REJECTED
+
+
+def test_post_only_at_the_touch_rests_instead_of_rejecting() -> None:
+    """A post-only order priced exactly AT the current mark is joining the touch
+    (legitimate passive rest — PaperBroker has no bid/ask to distinguish "the
+    touch" from "through the touch"), not a cross: it must be accepted and enter
+    the normal in-flight -> ack -> OPEN lifecycle, not be rejected."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 100.0)
+    o = b.submit(_post_only(s, OrderSide.BUY, 1, limit_price=100.0))
+    assert o.status == OrderStatus.SUBMITTED
+
+
+def test_post_only_non_crossing_order_rests_normally() -> None:
+    """A post-only order priced away from the market is unaffected: normal
+    SUBMITTED → ack → OPEN resting-limit lifecycle."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 100.0)
+    o = b.submit(_post_only(s, OrderSide.BUY, 1, limit_price=95.0))  # away from market
+    assert o.status == OrderStatus.SUBMITTED
+    assert o.id is not None
+    acked = b.acknowledge(o.id)
+    assert acked.status == OrderStatus.OPEN
+    b.set_mark(s, 95.0)
+    assert acked.status == OrderStatus.FILLED  # ordinary touch-fill once it rests
+
+
+def test_queue_ahead_blocks_fill_until_consumed_volume_clears_it() -> None:
+    """qs-yjt6 queue-position approximation: with queue_ahead_multiple=1.0 a fresh
+    resting order is assumed to have ``qty`` worth of same-price volume ahead of
+    it. Touching the price does not fill it until enough volume has traded
+    through that level (passed via ``set_mark(..., volume=...)``)."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0, queue_ahead_multiple=1.0)
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=95.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    assert o.status == OrderStatus.OPEN
+
+    b.set_mark(s, 95.0, volume=4.0)  # touches, but only 4 of 10 queue-ahead consumed
+    assert o.status == OrderStatus.OPEN
+    assert o.filled_qty == 0.0
+
+    b.set_mark(s, 95.0, volume=5.0)  # 9/10 consumed — still queued
+    assert o.status == OrderStatus.OPEN
+
+    b.set_mark(s, 95.0, volume=1.0)  # queue fully drained — now at the front
+    assert o.status == OrderStatus.FILLED
+    assert o.avg_fill_price == 95.0
+
+
+def test_queue_ahead_multiple_zero_is_legacy_immediate_touch_fill() -> None:
+    """Default queue_ahead_multiple=0.0 must not change any pre-existing
+    PaperBroker behavior (backward compatible: no queue call sites pass volume)."""
+    b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=95.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    b.set_mark(s, 95.0)  # no volume arg at all — touch fills immediately, as before
+    assert o.status == OrderStatus.FILLED
+
+
+def test_queue_ahead_without_volume_data_never_drains_but_can_still_expire_chase() -> None:
+    """Honest pessimism: if the caller enables the queue model but never supplies
+    volume, we do not assume progress — the order stays queued (never optimistic-
+    fills) until it expires and (optionally) chases as a taker."""
+    b = PaperBroker(
+        initial_cash=10_000,
+        slippage_bps=0.0,
+        queue_ahead_multiple=1.0,
+        limit_expire_marks=2,
+        chase_on_expire=True,
+    )
+    s = Symbol.parse("crypto.perp.BTC/USDT:USDT")
+    b.set_mark(s, 101.0)  # away from the limit so it rests instead of ack-filling
+    o = b.submit(_limit(s, OrderSide.BUY, 10, limit_price=100.0))
+    assert o.id is not None
+    b.acknowledge(o.id)
+    assert o.status == OrderStatus.OPEN
+    b.set_mark(s, 100.0)  # touching every tick, but volume defaults to 0.0 -> no progress
+    assert o.status == OrderStatus.OPEN
+    b.set_mark(s, 100.0)  # age hits limit_expire_marks -> chase to market
+    assert o.status == OrderStatus.FILLED
+    assert o.avg_fill_price == 100.0  # chased at mark (slippage_bps=0.0)
+
+
 def test_paper_double_acknowledge_is_idempotent() -> None:
     b = PaperBroker(initial_cash=10_000, slippage_bps=0.0)
     s = Symbol.parse("us.stock.AAPL")
