@@ -46,6 +46,14 @@ class BaseBroker(ABC):
     @abstractmethod
     def account(self) -> Account: ...
 
+    def open_orders(self) -> list[Order]:
+        """Venue-side resting / in-flight orders — the set startup boot-reconcile
+        (qs-lve.3) diffs against the local TradeDB before allowing the first tick.
+        Default is empty: a broker with no venue-side order book (or no way to query
+        it) reports none. Real venue adapters (CCXT / Alpaca) override this to fetch
+        live open orders; PaperBroker exposes its resting limit orders."""
+        return []
+
     def market_buy(self, symbol: Symbol, qty: float, client_id: str) -> Order:
         from quant.core.types import Order
 
