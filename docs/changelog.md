@@ -14,6 +14,21 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · TradeDB 订单状态机单调化:乱序/重复 venue 消息不能倒退状态 (#489)
+
+**变更**
+- `TradeDB.record_submit`(qs-lve.5):从盲目覆盖升级为**单调状态机**。持久化 status 只前进、
+  `filled_qty` 只增长——延迟到达的 `OPEN`(在 `FILLED` 之后)不会把订单退回未成交,重投的 `PARTIAL`
+  不会缩小成交量。终态(FILLED/CANCELED/REJECTED)冻结:先落地的终态胜(FILLED 不会被后到的 CANCELED
+  改写)。这是实盘订单全生命周期 durable 落盘的 correctness 前提(client_id 幂等键,乱序/重复消息安全)。
+- 新 `_STATE_RANK`(PENDING<SUBMITTED<OPEN<PARTIAL<终态)+ `status_of(client_id)` 读取助手。
+
+**新增**
+- 9 hermetic 测试(qs-lve.5 AC②③④):完整生命周期推进、OPEN-after-FILLED 不倒退、filled_qty 单调、
+  首个终态胜、REJECTED/CANCELED 终态、open_orders 只列 in-flight、**幂等重放不重复记录**、
+  崩溃重启恢复 in-flight 状态。与幂等 TradeDB(qs-1yp.3)、开机对账(qs-lve.3)配套:重启后
+  open_orders() 列在途单去和 venue 对账,is_recorded() 去重不重复下单。
+
 ## 2026-07-23 · 决策闸收口:event-driven 引擎路线定案 = Nautilus `TradingNode`(qs-lve.8, #488)
 
 **变更**

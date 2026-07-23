@@ -185,3 +185,99 @@ def test_record_submit_does_not_disturb_orders_and_fills(tmp_path: Path) -> None
     db.record_submit(_submitted())
     assert db.orders() == []
     assert db.fills() == []
+
+
+# ---- qs-lve.5: monotonic order state machine + idempotent crash replay ---------
+
+
+def _lc(client_id: str, status: OrderStatus, *, filled: float = 0.0, oid: str | None = None):
+    """A lifecycle order snapshot keyed by client_id."""
+    return Order(
+        id=oid,
+        client_id=client_id,
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=10.0,
+        limit_price=100.0,
+        status=status,
+        filled_qty=filled,
+    )
+
+
+def test_status_advances_through_the_lifecycle(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    for st, fill in [
+        (OrderStatus.SUBMITTED, 0.0),
+        (OrderStatus.OPEN, 0.0),
+        (OrderStatus.PARTIAL, 4.0),
+        (OrderStatus.FILLED, 10.0),
+    ]:
+        db.record_submit(_lc("c1", st, filled=fill))
+    assert db.status_of("c1") == OrderStatus.FILLED
+    assert db.open_orders() == []  # terminal drops out of in-flight
+
+
+def test_out_of_order_open_after_filled_does_not_regress(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("c1", OrderStatus.FILLED, filled=10.0))
+    # a delayed OPEN message arrives late — must NOT un-fill the order
+    db.record_submit(_lc("c1", OrderStatus.OPEN, filled=0.0))
+    assert db.status_of("c1") == OrderStatus.FILLED  # not un-filled by the late OPEN
+
+
+def test_filled_qty_is_monotonic(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("c1", OrderStatus.PARTIAL, filled=6.0))
+    db.record_submit(_lc("c1", OrderStatus.PARTIAL, filled=3.0))  # re-delivered, smaller
+    (o,) = [o for o in db.open_orders() if o.client_id == "c1"]
+    assert o.filled_qty == 6.0  # never shrank
+
+
+def test_first_terminal_wins_over_later_terminal(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("c1", OrderStatus.FILLED, filled=10.0))
+    db.record_submit(_lc("c1", OrderStatus.CANCELED))  # spurious late cancel
+    assert db.status_of("c1") == OrderStatus.FILLED
+
+
+def test_rejected_and_canceled_are_terminal(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("rej", OrderStatus.SUBMITTED))
+    db.record_submit(_lc("rej", OrderStatus.REJECTED))
+    db.record_submit(_lc("can", OrderStatus.OPEN))
+    db.record_submit(_lc("can", OrderStatus.CANCELED))
+    assert db.status_of("rej") == OrderStatus.REJECTED
+    assert db.status_of("can") == OrderStatus.CANCELED
+    assert db.open_orders() == []  # both terminal
+
+
+def test_open_orders_lists_only_in_flight(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("open1", OrderStatus.OPEN))
+    db.record_submit(_lc("part1", OrderStatus.PARTIAL, filled=2.0))
+    db.record_submit(_lc("done1", OrderStatus.FILLED, filled=10.0))
+    inflight = {o.client_id for o in db.open_orders()}
+    assert inflight == {"open1", "part1"}
+
+
+def test_idempotent_replay_never_double_records(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    o = _lc("c1", OrderStatus.SUBMITTED)
+    db.record_submit(o)
+    # a crash-replay re-submits the SAME client_id — is_recorded dedups, one row only
+    assert db.is_recorded("c1") is True
+    db.record_submit(o)
+    assert len([x for x in db.open_orders() if x.client_id == "c1"]) == 1
+
+
+def test_crash_restart_recovers_in_flight_state(tmp_path: Path) -> None:
+    # process journaled an in-flight order then died.
+    TradeDB(tmp_path / "t.db").record_submit(_lc("c1", OrderStatus.OPEN, oid="venue-9"))
+    # a fresh process (new TradeDB, same file) recovers the in-flight order to reconcile,
+    # and knows not to re-submit it (is_recorded).
+    restarted = TradeDB(tmp_path / "t.db")
+    (recovered,) = restarted.open_orders()
+    assert recovered.client_id == "c1" and recovered.status == OrderStatus.OPEN
+    assert recovered.id == "venue-9"
+    assert restarted.is_recorded("c1") is True
