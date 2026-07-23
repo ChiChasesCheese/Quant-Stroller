@@ -1,0 +1,78 @@
+{
+  "ppy": 242,
+  "threshold": 0.15,
+  "ahead_window": 60,
+  "book": {
+    "n_obs": 1416,
+    "ann_return": 0.042580453877173685,
+    "ann_vol": 0.2256289213610954,
+    "sharpe": 0.18482753983738825,
+    "skew": -0.26609058698014015,
+    "excess_kurtosis": 8.106756146759865,
+    "max_dd": -0.4346439949575045,
+    "worst_day": -0.11266163430558991,
+    "hit_rate": 0.530367231638418
+  },
+  "ew_basket": {
+    "n_obs": 1416,
+    "ann_return": 0.03650969556853867,
+    "ann_vol": 0.22581790019136566,
+    "sharpe": 0.1588078883293511,
+    "skew": -0.26063002939307495,
+    "excess_kurtosis": 8.13863184135592,
+    "max_dd": -0.44363137595765356,
+    "worst_day": -0.11286319881159901,
+    "hit_rate": 0.5261299435028248
+  },
+  "excess": {
+    "n_obs": 1416,
+    "ann_return": 0.005857794260109239,
+    "ann_vol": 0.0029208468709856442,
+    "sharpe": 1.999685308050702,
+    "skew": -0.10417570522689026,
+    "excess_kurtosis": 1.0548850086072634,
+    "max_dd": -0.0029511089079000685,
+    "worst_day": -0.0008798694909031447,
+    "hit_rate": 0.5557909604519774
+  },
+  "corr_book_vs_ew": 0.9999166294554137,
+  "corr_excess_vs_ew": -0.07114020196771796,
+  "dsr_on_excess": {
+    "42": {
+      "severity": "ok",
+      "message": "Sharpe 2.00, P(real|42 trials)=0.99 (need 0.95)",
+      "detail": {
+        "sharpe": 1.999685308050702,
+        "prob": 0.9945036382619798,
+        "n_trials": 42,
+        "benchmark_sr": 0.9130856341848249,
+        "trials_sr_std": 0.4134053154015559,
+        "trials_sr_std_source": "analytic-null"
+      }
+    },
+    "84": {
+      "severity": "ok",
+      "message": "Sharpe 2.00, P(real|84 trials)=0.99 (need 0.95)",
+      "detail": {
+        "sharpe": 1.999685308050702,
+        "prob": 0.9890309790405286,
+        "n_trials": 84,
+        "benchmark_sr": 1.0205483612404869,
+        "trials_sr_std": 0.4134053154015559,
+        "trials_sr_std_source": "analytic-null"
+      }
+    }
+  },
+  "dsr_on_book_for_contrast": {
+    "severity": "fail",
+    "message": "Sharpe 0.18, P(real|84 trials)=0.02 (need 0.95)",
+    "detail": {
+      "sharpe": 0.18482753983738825,
+      "prob": 0.02402424650860927,
+      "n_trials": 84,
+      "benchmark_sr": 1.0205483612404869,
+      "trials_sr_std": 0.4134053154015559,
+      "trials_sr_std_source": "analytic-null"
+    }
+  }
+}
