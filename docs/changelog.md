@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · live/dry-run 贯穿测试计划:P0 闸门组合闭环 e2e (#490)
+
+**新增**
+- `tests/execution/test_live_dry_run_e2e.py`(qs-lve.16):把 v0.6 五件 P0 correctness 闸门**组合**成
+  一条 dry-run 闭环——config→broker_factory→开机对账→LiveEngine tick→下单→成交→TradeDB 生命周期→
+  再对账,跑在 hermetic **paper venue**(零网络)。守 v0.5 book-drill 的教训:各自绿的闸合起来仍可能
+  失败,只有真闭环能暴露。含 kill-switch halt 闭环 + **sandbox e2e 脚手架**(有 testnet creds 才跑,
+  CI 无 creds 自动跳过——无网络硬依赖,AC④)。
+- `tests/README.md` 新增「Live/dry-run engine 测试计划」布局表(AC⑤):逐闸测试文件 + parity 测试
+  (`test_incremental_matches_precompute` 已随 qs-lve.7 落地,AC③)+ 本组合 e2e 的映射。sandbox socket
+  实测是 follow-up qs-lve.17。
+
 ## 2026-07-22 · TradeDB 订单状态机单调化:乱序/重复 venue 消息不能倒退状态 (#489)
 
 **变更**
