@@ -146,3 +146,6 @@ research/logs/pod_*.log
 /NO_CI.md
 /HANDOFF.md
 /SCRATCH.md
+
+# live-arming sandbox-smoke attestations (qs-lve.6) — operator-local, never committed
+/.live_arming/

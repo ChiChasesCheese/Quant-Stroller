@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · live-arming 护栏:venue_mode=live 之外的独立 arming + sandbox 冒烟前置 (#485)
+
+**新增**
+- `quant.execution.live_arming`(qs-lve.6):实盘真钱路径的 **fail-closed 护栏**——`venue_mode="live"`
+  单独**不足以**下真单。`resolve_brokers` 在构造真 broker 前强制两道独立前置:①`Settings.live_armed=True`
+  显式 arming(默认 False);②该 venue 有一次已记录的 sandbox 冒烟(`record_sandbox_smoke`)。任一缺失
+  硬拒(`LiveArmingError`,`LiveBrokerConfigError` 子类),绝不静默降级到 paper。sandbox(testnet 无真钱)
+  仍只 key-gated、不需 arming。`Settings` 加 `live_armed`/`live_arming_dir`;attestation 目录进 gitignore。
+- 每道护栏分支有 hermetic 测试(`tests/execution/test_live_arming.py`);既有 broker_factory 的 key/url
+  门测试在新契约下改为 patch 掉 arming(arming 由专测覆盖),保持各自聚焦。
+
 ## 2026-07-22 · v0.5 收尾:promoted book 全量过硬化实盘执行环重跑,揪出四层组合级 bug (#483)
 
 **修复**

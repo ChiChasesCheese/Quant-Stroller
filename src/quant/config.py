@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     # live is default-off + key-gated in quant.execution.broker_factory. Distinct
     # from trade_mode (the long/short market-structure gate) — see CONTEXT.md.
     venue_mode: Literal["paper", "sandbox", "live"] = "paper"
+    # live-arming guardrail (qs-lve.6): venue_mode="live" is NOT sufficient to trade
+    # real money — the operator must independently set live_armed=True AND have a
+    # recorded sandbox smoke for the venue. Fail-closed: any missing precondition is
+    # a hard reject, never a silent downgrade. See quant.execution.live_arming.
+    live_armed: bool = False
+    live_arming_dir: str = ".live_arming"
 
     alpaca_api_key: str = ""
     alpaca_api_secret: str = ""
