@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from quant.core.audit import GateResult
+from quant.experiment.battery import RealizedBetaReport, measure_realized_beta
 from quant.experiment.promotion import Candidate, confirmed, promote
 from quant.strategy.base import Signal, Strategy
 
@@ -91,6 +93,30 @@ def test_skips_execution_when_research_rejects(tmp_path) -> None:  # type: ignor
     assert r.execution is None  # e2e gate skipped — no point paying for it
     assert r.confirmed is False
     assert confirmed(res) == []
+
+
+def test_propagates_realized_beta_gate_into_research_detail(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # qs-kuuy.1: promote must carry the causal realized_beta gate out through the collapsed
+    # research outcome so the batch harness can read it. Propagation happens BEFORE the
+    # research-reject early exit, so even a rejected book carries its beta gate — and this
+    # path needs no nautilus (never reaches the execution gate).
+    res = promote([_candidate("leaky", _leaky)], ledger_root=tmp_path, n_trials=1)
+    r = res[0]
+    assert r.research.passed is False  # rejected, yet still propagated
+    gate = r.research.detail["realized_beta_gate"]
+    assert isinstance(gate, GateResult) and gate.name == "realized_beta"
+    # single-symbol timing book → no cross-sectional market → gate reports ineligible
+    assert gate.detail["eligible"] is False
+
+
+def test_promoted_beta_gate_feeds_battery_measure_realized_beta(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # The seam that unblocks run_batch: the exact gate object promote stashes is consumable by
+    # battery.measure_realized_beta with NO key remapping, minting a sealed RealizedBetaReport.
+    res = promote([_candidate("leaky", _leaky)], ledger_root=tmp_path, n_trials=1)
+    gate = res[0].research.detail["realized_beta_gate"]
+    report = measure_realized_beta(gate)
+    assert isinstance(report, RealizedBetaReport)
+    assert report.eligible is False and report.window == 126  # keys aligned to the real gate
 
 
 @requires_nautilus

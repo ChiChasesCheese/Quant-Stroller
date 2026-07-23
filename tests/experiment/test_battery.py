@@ -36,11 +36,13 @@ def _exp(verdict: str = "PASS") -> ExperimentResult:
 
 
 def _beta_gate(beta: float = -0.35, *, eligible: bool = True) -> GateResult:
+    # Mirror the exact detail keys quant.experiment.gates.realized_beta_gate emits
+    # (realized_beta / window / eligible) — this is a contract fixture, not an invented shape.
     return GateResult(
         name="realized_beta",
         severity=Severity.WARN if abs(beta) > 0.15 else Severity.OK,
         message=f"realized beta {beta}",
-        detail={"realized_beta": beta, "beta_window": 126, "beta_eligible": eligible},
+        detail={"realized_beta": beta, "window": 126, "eligible": eligible, "threshold": 0.15},
     )
 
 

@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · promote 透传 realized_beta gate + 对齐 battery 键(解阻 run_batch) (#498)
+
+**变更**
+- `quant.experiment.promotion.promote`:把 run_experiment 产出的因果 `realized_beta` gate 透传进
+  `PromotionResult.research.detail["realized_beta_gate"]`(qs-kuuy.1)。原先 promote 把 `res` 塌缩成
+  `GateOutcome(passed, sharpe, {"verdict": ...})`,丢掉了 `res.gates`——qs-pdt5 的 batch harness 因此
+  拿不到每个横截面 book 的实现 beta。现在在塌缩点(reject/honesty 早退**之前**)挑出 `res.gates` 里的
+  `realized_beta` gate 挂上,镜像已有的 `research.detail["honesty"]` 做法;单标的 timing book 也带
+  (eligible=False + NaN),被拒的 book 也保留 beta 供 scoreboard。这是 `run_batch` 编排器给横截面 book
+  铸 sealed `RealizedBetaReport` 的前置缝。
+
+**修复**
+- `quant.experiment.battery.measure_realized_beta`:改读真实 gate 的 detail 键 `window`/`eligible`
+  (原脊柱错写成 `beta_window`/`beta_eligible`——测试 fixture 是编的假键,接真 gate 会静默读成
+  window=0/eligible=False)。现在 promote 透传的 gate 无需任何键重映射即可被 battery 直接消费;battery
+  测试 fixture 同步改成真实键,成为对 `realized_beta_gate` 的忠实契约测试。
+- 新增 seam 测试:`promote` 产出的 gate → `measure_realized_beta` 铸出 sealed report,证明接线闭合
+  (`tests/experiment/test_promotion.py`);`_Res` 桩补 `gates` 字段忠实于 `ExperimentResult` 契约。
+
 ## 2026-07-23 · Alpha-Fleet 第二轮:六个 fornax pod + 一个会造假 alpha 的复权 bug (#495)
 
 **修复**

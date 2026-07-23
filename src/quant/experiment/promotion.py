@@ -146,6 +146,16 @@ def promote(
             notify=notify,
         )
         research = GateOutcome(res.verdict == "PASS", res.sharpe, {"verdict": res.verdict})
+        # Propagate the causal realized-beta gate (qs-d847) into the collapsed research
+        # outcome, so the batch harness (quant.experiment.battery.measure_realized_beta) can
+        # attach a sealed RealizedBetaReport to every cross-sectional L/S book WITHOUT
+        # re-running a (non-causal) OLS. run_experiment always emits one "realized_beta" gate
+        # — eligible=False + NaN for single-asset timing books — so this is set for every
+        # candidate, before the research-reject / honesty-reject early exits below (a rejected
+        # book still carries its beta for the scoreboard). Mirrors research.detail["honesty"].
+        beta_gate = next((g for g in res.gates if g.name == "realized_beta"), None)
+        if beta_gate is not None:
+            research.detail["realized_beta_gate"] = beta_gate
         # F4: capital-allocator metrics (turnover / capacity / decay) on the candidate's book,
         # so promotion can rank on "capacity x net edge x no-decay", not raw Sharpe alone.
         dep = deployability_metrics(

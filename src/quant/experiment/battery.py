@@ -115,12 +115,18 @@ class RealizedBetaReport:
 def measure_realized_beta(gate: GateResult) -> RealizedBetaReport:
     """Mint a :class:`RealizedBetaReport` from the causal ``realized_beta_gate`` output.
     The gate stamps the causal rolling beta into ``detail``; this is the ONLY mint, so a
-    non-causal (full-sample) beta has no path into a result."""
+    non-causal (full-sample) beta has no path into a result.
+
+    The ``detail`` keys read here are exactly those ``quant.experiment.gates.realized_beta_gate``
+    emits — ``realized_beta`` / ``window`` / ``eligible`` — so a gate handed straight from
+    ``promote`` (via ``PromotionResult.research.detail["realized_beta_gate"]``) is consumed
+    without any key remapping. ``.get`` defaults keep a malformed gate from crashing the mint,
+    but a real gate always carries all three."""
     detail = gate.detail if isinstance(gate.detail, dict) else {}
     return RealizedBetaReport(
         beta=float(detail.get("realized_beta", float("nan"))),
-        window=int(detail.get("beta_window", 0)),
-        eligible=bool(detail.get("beta_eligible", False)),
+        window=int(detail.get("window", 0)),
+        eligible=bool(detail.get("eligible", False)),
         severity=str(getattr(gate.severity, "value", gate.severity)),
         _seal=_SEAL,
     )
