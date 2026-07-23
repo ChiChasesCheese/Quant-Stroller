@@ -1,4 +1,25 @@
-"""Pre-trade risk checks. Keep it boring and obvious."""
+"""Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious.
+
+Two distinct risk layers, wired ONCE each (qs-lve.4 AC ⑤ — not double-implemented):
+
+- ``RiskManager`` (this module) is the **per-order pre-trade gate**: every order the
+  live/paper engine is about to submit passes ``check()`` (wired in
+  ``execution.engine.LiveEngine`` — ``self.risk.check(order, account, mark)``). It
+  enforces the SEC 15c3-5-style order-level controls: kill-switch / halt, reduce-only,
+  fat-finger notional cap, price band, per-symbol + gross exposure caps, an order-rate
+  throttle, a blacklist, and a latching intraday-drawdown breaker. It is a pure
+  checker/generator — it never itself submits.
+- ``execution.protections.ProtectionManager`` (qs-jl1) is the **book/strategy-level
+  guard**: freqtrade-style entry/exit locks over a book's realized trades + equity
+  curve (``StoplossGuard`` / ``MaxDrawdownStop`` / ``CooldownPeriod``), applied via
+  ``protected_tick`` at the reconcile/book layer, not per venue order.
+
+They are complementary, at different layers (one order, one book), each wired at a
+single site — a per-order gate and a per-book guard, not two copies of the same control.
+The drawdown concepts differ accordingly: ``max_intraday_drawdown_pct`` here is an
+order-gate breaker on live equity; ``MaxDrawdownStop`` there is a peak-to-current
+book-drawdown lock over a lookback.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +28,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from quant.core.types import Account, Order, OrderSide
+from quant.core.types import Account, Order, OrderSide, OrderType
 
 
 class TradingState(StrEnum):
@@ -72,6 +93,34 @@ class RiskManager:
         """Clear halt/reduce-only back to ACTIVE (also re-arms the breaker)."""
         self.state = TradingState.ACTIVE
         self._halt_reason = ""
+
+    def flatten_orders(self, account: Account, *, client_prefix: str = "flatten") -> list[Order]:
+        """The kill-switch's OPTIONAL flatten (qs-lve.4 AC ①): the reduce-only MARKET
+        orders that close every open position. RiskManager stays a pure generator — it
+        returns the orders; the engine submits them.
+
+        Workflow: a "kill-switch WITH flatten" is :meth:`set_reducing` (stop all new /
+        opening orders) followed by submitting these — they are reduce-only, so they
+        clear the ``REDUCING`` gate while every opening order is refused. A hard
+        :meth:`halt` (``HALTED``) is instead a total freeze that holds everything,
+        including exits, and does NOT pass its own flatten (use it when you want to stop
+        and hold, not liquidate). A long is closed with a SELL, a short with a BUY; flat
+        positions are skipped."""
+        orders: list[Order] = []
+        for pos in account.positions:
+            if pos.qty == 0:
+                continue
+            side = OrderSide.SELL if pos.qty > 0 else OrderSide.BUY
+            orders.append(
+                Order(
+                    client_id=f"{client_prefix}-{pos.symbol}",
+                    symbol=pos.symbol,
+                    side=side,
+                    type=OrderType.MARKET,
+                    qty=abs(pos.qty),
+                )
+            )
+        return orders
 
     def _is_reducing(self, order: Order, account: Account) -> bool:
         """True iff ``order`` shrinks |net position| for its symbol (no zero-cross flip)."""

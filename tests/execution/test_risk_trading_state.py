@@ -124,3 +124,112 @@ def test_default_state_is_active_and_passes_sane_order() -> None:
     rm = RiskManager()
     assert rm.state == TradingState.ACTIVE
     assert rm.check(_buy(), _acct(equity=100_000.0), mark_price=100.0).ok
+
+
+# --- rate limiter (qs-lve.4 AC ③) ---------------------------------------------
+def test_rate_limiter_blocks_burst_then_recovers_after_window() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    rm = RiskManager(max_orders_per_window=2, rate_window_sec=60.0)
+    t0 = datetime(2026, 7, 22, tzinfo=UTC)
+    acct = _acct()
+    assert rm.check(_buy(), acct, mark_price=100.0, now=t0).ok
+    assert rm.check(_buy(), acct, mark_price=100.0, now=t0).ok
+    # third within the window is throttled
+    third = rm.check(_buy(), acct, mark_price=100.0, now=t0)
+    assert not third.ok and "rate limit" in third.reason
+    # once the window rolls past, quota frees again
+    assert rm.check(_buy(), acct, mark_price=100.0, now=t0 + timedelta(seconds=61)).ok
+
+
+def test_rate_limiter_only_counts_orders_that_clear_other_checks() -> None:
+    # a rejected order must NOT consume rate quota (throttle runs last).
+    from datetime import UTC, datetime
+
+    rm = RiskManager(max_orders_per_window=1, max_order_notional=500.0)
+    t0 = datetime(2026, 7, 22, tzinfo=UTC)
+    acct = _acct()
+    # oversized order rejected on fat-finger, does not use the single-slot window
+    assert not rm.check(_buy(100.0), acct, mark_price=100.0, now=t0).ok
+    # a sane order still gets the slot
+    assert rm.check(_buy(1.0), acct, mark_price=100.0, now=t0).ok
+
+
+# --- price band ----------------------------------------------------------------
+def test_price_band_blocks_limit_far_from_mark() -> None:
+    rm = RiskManager(price_band_pct=0.05)
+    far = Order(
+        client_id="t",
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=1.0,
+        limit_price=120.0,
+    )
+    chk = rm.check(far, _acct(), mark_price=100.0)  # 20% above mark, band is 5%
+    assert not chk.ok and "price band" in chk.reason
+    near = Order(
+        client_id="t",
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=1.0,
+        limit_price=103.0,
+    )
+    assert rm.check(near, _acct(), mark_price=100.0).ok
+
+
+# --- per-symbol position cap ---------------------------------------------------
+def test_per_symbol_cap_blocks_oversized_but_allows_reducing() -> None:
+    rm = RiskManager(max_symbol_position_pct=0.20)
+    held = Position(symbol=AAPL, qty=180.0, avg_price=100.0, market_price=100.0)
+    acct = _acct(equity=100_000.0, positions=(held,))
+    # buying 100 more → 280 * 100 = 28k = 28% > 20% cap
+    assert not rm.check(_buy(100.0), acct, mark_price=100.0).ok
+    # selling (reducing) always allowed, even already over the cap
+    assert rm.check(_sell(50.0), acct, mark_price=100.0).ok
+
+
+# --- blacklist -----------------------------------------------------------------
+def test_blacklist_blocks_symbol() -> None:
+    rm = RiskManager(symbol_blacklist=(str(AAPL),))
+    chk = rm.check(_buy(), _acct(), mark_price=100.0)
+    assert not chk.ok and "blacklist" in chk.reason
+
+
+# --- kill-switch optional flatten (qs-lve.4 AC ①) -----------------------------
+def test_flatten_orders_generates_reduce_only_closes() -> None:
+    msft = Symbol.parse("us.stock.MSFT")
+    acct = _acct(
+        positions=(
+            Position(symbol=AAPL, qty=100.0, avg_price=150.0, market_price=155.0),
+            Position(symbol=msft, qty=-50.0, avg_price=300.0, market_price=295.0),
+            Position(symbol=Symbol.parse("us.stock.NVDA"), qty=0.0, avg_price=0.0),  # flat: skip
+        )
+    )
+    rm = RiskManager()
+    orders = rm.flatten_orders(acct)
+    by_sym = {str(o.symbol): o for o in orders}
+    assert set(by_sym) == {str(AAPL), str(msft)}  # flat NVDA skipped
+    assert by_sym[str(AAPL)].side == OrderSide.SELL and by_sym[str(AAPL)].qty == 100.0
+    assert by_sym[str(msft)].side == OrderSide.BUY and by_sym[str(msft)].qty == 50.0
+
+
+def test_flatten_orders_pass_in_reducing_state() -> None:
+    # the "kill-switch WITH flatten" workflow: set_reducing() stops all new/opening
+    # orders, and the reduce-only flatten orders still clear the gate to exit.
+    acct = _acct(positions=(Position(symbol=AAPL, qty=100.0, avg_price=150.0, market_price=100.0),))
+    rm = RiskManager()
+    rm.set_reducing()
+    assert not rm.check(_buy(10.0), acct, mark_price=100.0).ok  # opening blocked
+    for o in rm.flatten_orders(acct):
+        assert rm.check(o, acct, mark_price=100.0).ok, f"flatten order {o.client_id} was blocked"
+
+
+def test_hard_halt_freezes_even_flatten() -> None:
+    # a hard halt() is a total freeze (stop AND hold) — it does not pass its own flatten;
+    # that is the deliberate difference from the reduce-only flatten workflow above.
+    acct = _acct(positions=(Position(symbol=AAPL, qty=100.0, avg_price=150.0, market_price=100.0),))
+    rm = RiskManager()
+    rm.halt("total freeze")
+    assert not rm.check(rm.flatten_orders(acct)[0], acct, mark_price=100.0).ok

@@ -38,6 +38,22 @@ advisory),本页只记**能力与基础设施**的演进。
   `.10`(live feed)/`.11`(bar 聚合)/`.13`(首个日内策略到 paper)/`.14`(实时 PnL)逐一核对过
   `bd show`,范围不重叠,不需拆分或合并,只有「三件接成一个可跑 node 并过 sandbox 实测」此前无票,
   故新开。
+## 2026-07-22 · 实时 RiskEngine 收口:可选平仓 + 每闸测试 + 与 ProtectionManager 分层文档 (#487)
+
+**新增**
+- `RiskManager.flatten_orders(account)`(qs-lve.4 AC①):kill-switch 的**可选平仓**——生成关闭每个
+  持仓的 reduce-only MARKET 单。RiskManager 保持纯生成器(不自己下单)。工作流:`set_reducing()`
+  停所有新/开仓单,再提交这些平仓单(reduce-only 过闸);硬 `halt()`(HALTED)是总冻结、连平仓也
+  不放(停并持有)。
+
+**变更**
+- `execution.risk` 模块 docstring 明确 **RiskManager(逐单 pre-trade 闸)vs ProtectionManager(book 级
+  guard)的分层关系**(qs-lve.4 AC⑤,非双实现):前者每单过 `check()`(LiveEngine 接线),后者经
+  `protected_tick` 在 book 层管 entry/exit 锁。两个回撤概念在不同层——`max_intraday_drawdown_pct`
+  是逐单闸熔断,`MaxDrawdownStop` 是 book peak-to-current 锁。
+- 补齐每道闸的 hermetic 测试(qs-lve.4 AC⑥):限速器(突发拦截+窗口恢复+拒单不占额)、价带、单标的
+  仓位上限(reduce 豁免)、黑名单、flatten 生成+工作流。RiskManager 的其余闸(halt/reduce-only/回撤
+  熔断/fat-finger)v0.5 已建并接进 engine.py。
 
 ## 2026-07-22 · 开机对账:live boot 前 venue vs 本地状态 diff,漂移则 halt (#486)
 
