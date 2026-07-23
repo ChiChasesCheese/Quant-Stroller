@@ -15,7 +15,7 @@ from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.boot_reconcile import (
-    BootReconcileHalt,
+    BootReconcileHaltError,
     reconcile_boot,
     require_aligned_boot,
 )
@@ -106,7 +106,7 @@ def test_orphan_venue_order_is_drift_and_halts(tmp_path: Path) -> None:
     result = reconcile_boot(broker, db)
     assert result.aligned is False
     assert [o.client_id for o in result.drift.orphan_venue_orders] == ["venue_only"]
-    with pytest.raises(BootReconcileHalt, match="orphan_venue_orders=1"):
+    with pytest.raises(BootReconcileHaltError, match="orphan_venue_orders=1"):
         require_aligned_boot(broker, db)
 
 
@@ -122,7 +122,7 @@ def test_local_inflight_missing_on_venue_is_drift(tmp_path: Path) -> None:
     result = reconcile_boot(broker, db)
     assert result.aligned is False
     assert [o.client_id for o in result.drift.missing_venue_orders] == ["gone"]
-    with pytest.raises(BootReconcileHalt, match="missing_venue_orders=1"):
+    with pytest.raises(BootReconcileHaltError, match="missing_venue_orders=1"):
         require_aligned_boot(broker, db)
 
 
@@ -194,7 +194,7 @@ def test_crash_restart_recovers_consistent_state(tmp_path: Path) -> None:
 
     # but if the venue filled the order while we were down, the restart detects drift.
     broker_after_fill = FakeBroker(positions=pos, open_orders=[])
-    with pytest.raises(BootReconcileHalt):
+    with pytest.raises(BootReconcileHaltError):
         require_aligned_boot(broker_after_fill, restarted)
 
 
