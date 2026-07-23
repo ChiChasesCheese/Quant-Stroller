@@ -63,6 +63,29 @@ advisory),本页只记**能力与基础设施**的演进。
 从首次运行起**前向累积**。可回测深度需付费 vendor(Tardis/Amberdata/Laevitas)回填——那一半
 仍是 DATA-BLOCKED,**不得拿几个月自采快照冒充回测**。
 
+## 2026-07-23 · batch harness 正确性脊柱:三桩历史事故变成「构造不出的状态」 (#494)
+
+**新增**
+- `src/quant/experiment/battery.py`(qs-pdt5):大批量策略 harness 的**正确性脊柱**——把本仓已经
+  踩过的三桩事故从「reviewer 要抓的 lint 规则」升级成「类型上根本构造不出的状态」(correctness by
+  construction)。三道防线:(1) DSR 少记(qs-ctdi)——试验数是 branded `HonestTrials`,**只能**由
+  `charge_batch(n_candidates, direction_search=)` 从批量大小派生(方向双搜 x2),调用方拿不到
+  `n_trials` 参数,40 候选无法被洗成 `n_trials=1`;(2) 空报的 short-beta(qs-jms / 美元中性≠beta
+  中性)——横截面 L/S 结果是 `CrossSectionalResult`,其 `realized_beta` 是**必填字段**(无默认、无
+  `None`),而 `RealizedBetaReport` 只能由 `measure_realized_beta()`(裹严格因果的 `realized_beta_gate`)
+  铸造,伪造即 `TypeError`;单标的 `TimingResult` 结构上**没有** beta 槽,"漏报 beta"根本无从说起;
+  (3) 伪造的 PASS——`Confirmed` 是密封 token,只能由 `certify_confirmed()`(要求 PASS verdict)在闸链
+  内铸,调用方 `Confirmed(confirmed=True)` 造不出来。
+- 密封机制诚实标注 Python 的边界:`_Seal` 是模块私有 capability(非语言级密封构造器),牙齿 =
+  `_seal is _SEAL` 运行时检查 + 待接的 import-linter 契约(CI 强度,非编译器强度);`HonestTrials`/
+  `PITVerified` 是 `NewType`(mypy-only,运行时擦除,靠 seal 检查兜底)。senior 取舍:只 brand「错值会
+  静默产出貌似合理结果」的标量(DSR 计数 / realized beta / confirmed token),其余 branding 是仪式。
+- `tests/experiment/test_battery.py`:14 条「你无法伪造一个 PASS」的运行时证明,tests-as-spec。
+
+**待办(立独立票,epic qs-kuuy)**:`run_batch` 编排器(组合 `run_queue`→`promote`→
+`measure_realized_beta`→`certify_confirmed`)需先让 `promote` 把 `realized_beta` gate 透传进
+`research.detail`(现塌缩成 `{"verdict": ...}` 丢了 gates)——那是 `promote` 契约改动 + 其测试,独立于本脊柱。
+
 ## 2026-07-22 · live/dry-run 贯穿测试计划:P0 闸门组合闭环 e2e (#490)
 
 **新增**
