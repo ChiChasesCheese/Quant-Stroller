@@ -14,6 +14,27 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · run_batch 编排器:一批候选 → 双闸 → 不可伪造的 confirmed 集 (#499)
+
+**新增**
+- `quant.experiment.battery.run_batch(candidates, *, family, ledger_root, direction_search=,
+  **promote_kwargs) -> BatchReport`(qs-pdt5):batch harness 的**深入口**,把 N 个手写
+  `research/*_battery.py` 脚本各自的池→循环→计费→scoreboard 收敛成一条组合链。组合
+  `charge_batch`(整批 honest DSR,无 `n_trials` 旋钮)→ `promote`(双闸)→ `measure_realized_beta`
+  (消费 #498 透传的因果 beta gate)→ `certify_confirmed`。正确性全由类型承载:整批只记一个
+  `HonestTrials`(派生自 `len(candidates)`,方向双搜 x2);每个横截面 survivor 带密封
+  `RealizedBetaReport`;`confirmed` 是密封 token 一个不多。
+
+**变更**
+- `TimingResult` / `CrossSectionalResult` 的证据字段 `research: ExperimentResult` → `promotion:
+  PromotionResult`——scoreboard 行本就该记**双闸**证据(research AND execution),而非单闸的
+  ExperimentResult(接线 run_batch 时发现的占位错配)。脊柱测试同步更新;`verdict` 由 `confirmed`
+  派生(双闸通过才 PASS,certify_confirmed 只收确认的)。
+
+**明确推迟(qs-pdt5 剩余 / 立子票)**:声明式 manifest→Candidate 解析层(上层薄糖,用 catalog/
+providers 把声明解析成带 bundle 的 Candidate);迁一个现有 battery(library/seeds)证行为等价;
+DataSnapshot/PIT 冻结原语;import-linter 禁 `_SEAL`(qs-kuuy.2)。
+
 ## 2026-07-23 · promote 透传 realized_beta gate + 对齐 battery 键(解阻 run_batch) (#498)
 
 **变更**

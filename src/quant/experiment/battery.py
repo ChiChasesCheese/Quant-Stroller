@@ -35,10 +35,12 @@ Everywhere else branding is ceremony a propshop erodes under deadline.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Final, NewType, final
+from datetime import UTC, datetime
+from typing import Any, Final, NewType, final
 
 from quant.experiment.gates import GateResult
-from quant.experiment.harness import ExperimentResult
+from quant.experiment.promotion import Candidate, PromotionResult, promote
+from quant.vault import current_git_sha
 
 # --------------------------------------------------------------------- the seal
 
@@ -139,13 +141,16 @@ def measure_realized_beta(gate: GateResult) -> RealizedBetaReport:
 @dataclass(frozen=True, slots=True)
 class TimingResult:
     """A single-asset timing book. Structurally has NO realized-beta slot: there is no
-    cross-sectional market to be neutral to, so 'missing beta' is not even sayable."""
+    cross-sectional market to be neutral to, so 'missing beta' is not even sayable.
+
+    ``promotion`` is the full DUAL-gate evidence (research AND execution), not a research-only
+    ``ExperimentResult`` — a scoreboard row records what both gates said."""
 
     name: str
     provenance: Provenance
     honest_trials: HonestTrials
-    verdict: str  # "PASS" | "REJECT"
-    research: ExperimentResult
+    verdict: str  # "PASS" (both gates confirmed) | "REJECT"
+    promotion: PromotionResult
 
 
 @final
@@ -159,7 +164,7 @@ class CrossSectionalResult:
     provenance: Provenance
     honest_trials: HonestTrials
     verdict: str
-    research: ExperimentResult
+    promotion: PromotionResult
     realized_beta: RealizedBetaReport  # <-- the single highest-leverage line
 
 
@@ -222,3 +227,88 @@ def charge_batch(n_candidates: int, *, direction_search: bool = False) -> Honest
     if n_candidates < 1:
         raise ValueError("an empty batch has nothing to charge DSR against")
     return HonestTrials(n_candidates * (2 if direction_search else 1))
+
+
+# ----------------------------------------------------------------- the orchestrator
+
+
+def _classify(
+    result: PromotionResult, provenance: Provenance, honest: HonestTrials
+) -> StrategyResult:
+    """Map one dual-gate :class:`PromotionResult` to the correctly-shaped battery result.
+
+    The realized_beta gate (propagated by ``promote`` into ``research.detail`` since qs-kuuy.1)
+    decides the SHAPE: an eligible (cross-sectional L/S) book becomes a
+    :class:`CrossSectionalResult` carrying a REQUIRED :class:`RealizedBetaReport`; everything
+    else is a single-asset :class:`TimingResult` with no beta slot. ``verdict`` reflects the
+    DUAL gate (``confirmed``), so ``certify_confirmed`` accepts exactly the confirmed books."""
+    verdict = "PASS" if result.confirmed else "REJECT"
+    gate = result.research.detail.get("realized_beta_gate")
+    eligible = bool(
+        gate is not None and isinstance(gate.detail, dict) and gate.detail.get("eligible")
+    )
+    if eligible and gate is not None:
+        return CrossSectionalResult(
+            name=result.name,
+            provenance=provenance,
+            honest_trials=honest,
+            verdict=verdict,
+            promotion=result,
+            realized_beta=measure_realized_beta(gate),
+        )
+    return TimingResult(
+        name=result.name,
+        provenance=provenance,
+        honest_trials=honest,
+        verdict=verdict,
+        promotion=result,
+    )
+
+
+def run_batch(
+    candidates: list[Candidate],
+    *,
+    family: str,
+    ledger_root: Any,
+    direction_search: bool = False,
+    **promote_kwargs: Any,
+) -> BatchReport:
+    """Run a batch of candidates through the dual gate and return an UNFORGEABLE report.
+
+    The one deep entry the N hand-written ``research/*_battery.py`` scripts collapse into. It
+    composes the existing engines and — the point — every correctness property is carried by
+    the TYPES, not by caller discipline:
+
+    - **honest batch DSR**: the whole campaign is charged ONE :data:`HonestTrials` derived from
+      ``len(candidates)`` (x2 if ``direction_search``); it is what ``promote`` charges every
+      candidate's Deflated Sharpe. A caller cannot under-charge — there is no ``n_trials`` knob.
+    - **causal realized beta per L/S book**: each cross-sectional survivor carries a sealed
+      :class:`RealizedBetaReport` minted from the causal gate ``promote`` propagated (qs-kuuy.1);
+      a L/S Sharpe without its realized beta is unconstructible.
+    - **no fabricated pass**: ``confirmed`` are :class:`Confirmed` tokens minted only here via
+      :func:`certify_confirmed`, one per dual-gate survivor.
+
+    ``candidates`` arrive with their bundles already resolved (same grain as ``run_queue``'s
+    ``AlphaDef`` list — a declarative manifest → ``Candidate`` layer sits ABOVE this, its own
+    ticket). ``promote_kwargs`` forwards the dual-gate knobs (``commission_bps``,
+    ``execution_min_sharpe``, ``require_honesty``, book/incubation params, …) verbatim."""
+    honest = charge_batch(len(candidates), direction_search=direction_search)
+    provenance = Provenance(
+        family=family,
+        code_sha=current_git_sha(),
+        ran_at=datetime.now(UTC).isoformat(),
+    )
+    results = promote(
+        candidates,
+        ledger_root=ledger_root,
+        n_trials=int(honest),
+        family=family,
+        **promote_kwargs,
+    )
+    scoreboard = tuple(_classify(r, provenance, honest) for r in results)
+    confirmed = tuple(
+        certify_confirmed(s) for s, r in zip(scoreboard, results, strict=True) if r.confirmed
+    )
+    return BatchReport(
+        family=family, honest_trials=honest, scoreboard=scoreboard, confirmed=confirmed
+    )
