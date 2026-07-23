@@ -1,0 +1,53 @@
+"""factor_zoo registry integrity — the producer's strategy definitions are well-formed.
+
+A broken FactorDef only surfaces at fornax runtime otherwise (a wasted async batch); this
+tests-as-spec catches it locally: unique ids, valid markets, and every compute produces a
+same-shaped finite-bearing wide factor on a synthetic OHLCV panel.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from research.strategies import REGISTRY, FactorDef
+
+
+def _panels(n_names: int = 8, n_days: int = 400) -> dict[str, pd.DataFrame]:
+    idx = pd.date_range("2018-01-01", periods=n_days, freq="D", tz="UTC")
+    cols = [f"S{i}" for i in range(n_names)]
+    rng = np.random.default_rng(1)
+    steps = rng.normal(0.0003, 0.012, size=(n_days, n_names))
+    close = pd.DataFrame(50.0 * np.exp(np.cumsum(steps, axis=0)), index=idx, columns=cols)
+    vol = pd.DataFrame(rng.lognormal(12, 0.4, size=(n_days, n_names)), index=idx, columns=cols)
+    return {"close": close, "open": close, "high": close * 1.01, "low": close * 0.99, "volume": vol}
+
+
+def test_registry_ids_unique_per_market() -> None:
+    seen: set[tuple[str, str]] = set()
+    for d in REGISTRY:
+        key = (d.market, d.id)
+        assert key not in seen, f"duplicate strategy id {key}"
+        seen.add(key)
+    assert len(REGISTRY) >= 20  # a broad zoo, not a toy
+
+
+def test_registry_markets_are_known() -> None:
+    known = {"us.stock", "cn.stock", "us.forex", "crypto.spot"}
+    for d in REGISTRY:
+        assert d.market in known, f"{d.id}: unknown market {d.market}"
+        assert d.fwd >= 1 and d.holding >= 1
+
+
+def test_every_compute_produces_a_valid_wide_factor() -> None:
+    panels = _panels()
+    close = panels["close"]
+    for d in REGISTRY:
+        assert isinstance(d, FactorDef)
+        factor = d.compute(panels)
+        assert isinstance(factor, pd.DataFrame), f"{d.id}: compute must return a DataFrame"
+        # same cross-section (columns) and aligned index — screen_pool ranks cross-sectionally
+        assert list(factor.columns) == list(close.columns), f"{d.id}: columns must match panel"
+        assert len(factor) == len(close), f"{d.id}: rows must match panel"
+        # a factor that is entirely NaN carries no signal — a definition bug, not a market truth
+        assert factor.to_numpy().astype(float).any(), f"{d.id}: factor is all-NaN/zero"

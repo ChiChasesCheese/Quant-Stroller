@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · 策略清单 producer/consumer:定义与执行分离,增量跑批 (#501)
+
+**新增**
+- `research/strategies/`(**producer**,声明层)+ `research/run_manifest.py`(**consumer**,执行层):
+  策略定义与执行分离的 producer/consumer 结构。`factor_zoo.REGISTRY` = 声明式横截面因子清单
+  (`FactorDef(id/market/family/compute: panels→宽因子/fwd/holding)`,首批 27 条:动量/反转/低波/
+  流动性/彩票/趋势 多族多 horizon);`run_manifest.py` 读 REGISTRY → 按 market 分组 → 每 market
+  加载面板一次 → 按闸 horizon 分组过 `screen_pool` → ledger。
+- **增量协议**:ledger exp_id(`mf_<market>_<id>`)幂等 = producer append 新策略后 consumer 重跑
+  只做新的;方向搜索 x2,honest DSR 用 `external_search` 钉住整个 market campaign(不因分组/`--limit`
+  减免)。fornax 可异步跑批(tmux),本地只读 ledger + 更新。
+- `tests/experiment/test_factor_zoo.py`:注册表完整性(唯一 id / 已知 market / 每个 compute 在合成
+  面板产出同形有效宽因子)——坏定义本地就红,不浪费 fornax 跑批。
+
+本地验证:US committed 基线(823 名)6 因子过 screen_pool(全 REJECT——大盘动量墓地,符合 alpha 地图)、
+exp_id `mf_us_*`、campaign 计费、重跑幂等。**cn.stock(A股战场)DATA-BLOCKED**:`ohlcv_panels("cn.stock")`
+在 `panel_phantom_move` 审计失败(未复权拆股/spinoff 漏进复权面板),另立票修数据面。
+
 ## 2026-07-23 · screen_pool:research-gate 因子筛选漏斗深模块 + 迁 library_battery (#500)
 
 **新增**
