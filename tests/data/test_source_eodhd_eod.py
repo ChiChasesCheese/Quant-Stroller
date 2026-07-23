@@ -58,6 +58,23 @@ def test_close_is_vendor_close_by_default_adjusted_optin() -> None:
     assert _fetch("SPY", adjusted=True)["close"].iloc[0] == raw[0]["adjusted_close"]
 
 
+def test_adjusted_rescales_ohl_onto_the_close_basis() -> None:
+    """One bar, one price basis. The vendor only adjusts ``close``; leaving open/high/low
+    raw would put a bar on two bases, and ``open / close.shift(1)`` would then manufacture
+    phantom overnight returns of tens of percent per day."""
+    raw = _recorded("SPY.US")
+    verbatim, adj = _fetch("SPY"), _fetch("SPY", adjusted=True)
+    scale = raw[0]["adjusted_close"] / raw[0]["close"]
+    assert scale < 0.999, "fixture must contain a real adjustment to make this test bite"
+    for col in ("open", "high", "low"):
+        assert adj[col].iloc[0] == pytest.approx(raw[0][col] * scale)
+        assert adj[col].iloc[0] != pytest.approx(verbatim[col].iloc[0])
+    # intraday shape is basis-invariant: rescaling cancels within a bar
+    assert (adj["close"] / adj["open"]).iloc[0] == pytest.approx(
+        (verbatim["close"] / verbatim["open"]).iloc[0]
+    )
+
+
 def test_unsupported_market_rejected() -> None:
     with pytest.raises(ValueError, match=r"cn\.stock"):
         EODHDEODSource(api_key="tok").fetch_bars(

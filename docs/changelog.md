@@ -14,6 +14,29 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · Alpha-Fleet 第二轮:六个 fornax pod + 一个会造假 alpha 的复权 bug (#495)
+
+**修复**
+- `quant.data.sources.eodhd_eod_src`:`EODHDEODSource(adjusted=True)` 过去返回**复权 `close` +
+  未复权 `open`/`high`/`low`**,同一根 bar 骑在两套价格基准上;而 `quant.data.provision` 正是用
+  这个开关建 bars baseline 缓存,所以 `.baseline_cache/` 里每根 bar 都带着它。混用两者(隔夜/日内
+  分解就是典型)会凭空造出收益:fornax EODHD 实测 SPY 隔夜日均 **3.37bps → 2114.85bps**、四 ETF
+  等权篮子 Sharpe **0.813 → 20.657**。现按 `quant.data.raw`(`basis="adjusted"`)已确立的约定用
+  `adjusted_close/close` 同因子缩放 open/high/low,并加测试钉死"一根 bar 一套基准"。
+
+**新增**
+- `quant.alpha.cn_lockup_supply` / `cn_call_auction` / `cn_option_variance` / `cn_futures_member` /
+  `earnings_preannouncement_tail` / `overnight_execution`:六个 pod 的可复用信号层,各配 hermetic
+  单测(零网络)。判决与收据见[研究总账](research-log.md)与各 `research/pods/pod*/results_*.json`。
+- 五篇思路讲解页([限售解禁](ideas/cn-lockup-expiry.md) / [隔夜异象](ideas/overnight-anomaly.md) /
+  [集合竞价](ideas/cn-call-auction.md) / [期权卖方波动率收割](ideas/cn-option-variance-harvest.md) /
+  [期货席位流](ideas/cn-futures-member-flow.md)),接进 nav + `ideas/index.md` + `docsgov.ideas.pages`
+  + inventory;并偿还 `overnight_anom_ts_etf` 的 grandfather `null` 债务。
+
+**变更**
+- `research/pods/podO_overnight_recheck/eval.py` 不再自持 raw 根路径常量 —— 由
+  `quant.data.raw.raw_root` 统一解析 `QUANT_RAW_ROOT`,恢复分层边界(`tests/data/test_layer_discipline.py`
+  的 allowlist 只减不增,故修调用方而非豁免 pod)。
 ## 2026-07-23 · Deribit 期权链 raw zone:crypto 期权 book 的数据基座(qs-cob1,#492)
 
 **新增**

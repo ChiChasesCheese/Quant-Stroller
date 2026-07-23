@@ -84,14 +84,25 @@ class EODHDEODSource(DataSource):
         if not rows:
             return _empty()
         df = pd.DataFrame(rows)
-        close = df["adjusted_close"] if self.adjusted else df["close"]
+        raw_close = pd.to_numeric(df["close"], errors="coerce")
+        ohl = {c: pd.to_numeric(df[c], errors="coerce") for c in ("open", "high", "low")}
+        close = raw_close
+        if self.adjusted:
+            # ``adjusted_close`` folds splits/dividends/spinoffs but the vendor leaves
+            # open/high/low as raw prints. Returning one adjusted and three raw columns
+            # puts a single bar on two price bases — mixing them (overnight =
+            # open/close.shift(1)) then manufactures enormous phantom returns. Rescale
+            # by the same factor, matching ``quant.data.raw`` (basis="adjusted").
+            close = pd.to_numeric(df["adjusted_close"], errors="coerce")
+            scale = close / raw_close.replace(0.0, pd.NA)
+            ohl = {c: s * scale for c, s in ohl.items()}
         out = pd.DataFrame(
             {
                 "ts": pd.to_datetime(df["date"], utc=True),
-                "open": pd.to_numeric(df["open"], errors="coerce"),
-                "high": pd.to_numeric(df["high"], errors="coerce"),
-                "low": pd.to_numeric(df["low"], errors="coerce"),
-                "close": pd.to_numeric(close, errors="coerce"),
+                "open": ohl["open"],
+                "high": ohl["high"],
+                "low": ohl["low"],
+                "close": close,
                 "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64"),
             }
         )

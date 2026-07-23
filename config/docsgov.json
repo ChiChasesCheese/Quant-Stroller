@@ -95,7 +95,7 @@
    "ohlcv_composite": null,
    "ohlcv_fitted_composite": null,
    "ohlcv_microstructure": null,
-   "overnight_anom_ts_etf": null,
+   "overnight_anom_ts_etf": "docs/ideas/overnight-anomaly.md",
    "overnight_momentum": null,
    "pipeline_riskwire_smoke": null,
    "quality_roe": null,
@@ -177,7 +177,11 @@
    "top_news_elasticity": "docs/ideas/bull-top-detection.md",
    "top_funding_saturation": "docs/ideas/bull-top-detection.md",
    "top_cn_issuance": "docs/ideas/bull-top-detection.md",
-   "nsi_dilution": "docs/ideas/net-share-issuance.md"
+   "nsi_dilution": "docs/ideas/net-share-issuance.md",
+   "cn_lockup_supply": "docs/ideas/cn-lockup-expiry.md",
+   "cn_call_auction": "docs/ideas/cn-call-auction.md",
+   "cn_option_var_harvest": "docs/ideas/cn-option-variance-harvest.md",
+   "cn_futures_member": "docs/ideas/cn-futures-member-flow.md"
   }
  },
  "freshness": {
@@ -692,6 +696,26 @@
    {
     "path": "docs/ideas/zz1000-index-futures-hedge.md",
     "last_reviewed": "2026-07-22"
+   },
+   {
+    "path": "docs/ideas/cn-lockup-expiry.md",
+    "last_reviewed": "2026-07-23"
+   },
+   {
+    "path": "docs/ideas/overnight-anomaly.md",
+    "last_reviewed": "2026-07-23"
+   },
+   {
+    "path": "docs/ideas/cn-call-auction.md",
+    "last_reviewed": "2026-07-23"
+   },
+   {
+    "path": "docs/ideas/cn-option-variance-harvest.md",
+    "last_reviewed": "2026-07-23"
+   },
+   {
+    "path": "docs/ideas/cn-futures-member-flow.md",
+    "last_reviewed": "2026-07-23"
    }
   ]
  },
@@ -1202,6 +1226,26 @@
     "type": "idea"
    },
    "docs/ideas/net-share-issuance.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-lockup-expiry.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/overnight-anomaly.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-call-auction.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-option-variance-harvest.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-futures-member-flow.md": {
     "owner": "research",
     "type": "idea"
    }

@@ -1,0 +1,2434 @@
+{
+  "label": "us_etf_git-baseline",
+  "span": [
+    "2004-01-02",
+    "2026-06-26"
+  ],
+  "n_bars": 5656,
+  "n_etfs": 4,
+  "periods_per_year": 252,
+  "headline_one_way_bps": 1.1,
+  "arms": {
+    "recheck_full_cost": {
+      "name": "recheck_full_cost_w40",
+      "shape": "plain",
+      "window": 40,
+      "quantile": 0.0,
+      "n_names": 4,
+      "codes": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA"
+      ],
+      "one_way_bps": 1.1,
+      "sharpe_5f_oos": 0.6534922052583669,
+      "worst_fold": -0.6123984862759635,
+      "per_fold_oos_sharpe": [
+        -0.25250607359334565,
+        -0.14738985215701786,
+        1.7852510182203076,
+        -0.6123984862759635,
+        1.439713213643716
+      ],
+      "sharpe_2x_cost": 0.13899041986687577,
+      "corr_vs_benchmark": 0.40905712931150034,
+      "beta_vs_benchmark": 0.15479218878303594,
+      "alpha_ann_vs_benchmark": 0.026202865005537035,
+      "excess_over_benchmark_sharpe": -0.49117225841886697,
+      "max_dd": -0.1329725771218997,
+      "turnover_sides_per_year": 356.3019801980198,
+      "n_obs": 2828,
+      "holdout_70_30_sharpe": 1.1098128436030936,
+      "mean_drift_ann": 0.017759144136240357,
+      "gross_ann_return": 0.05636260162931861,
+      "breakeven_one_way_bps": 1.6200765183232053,
+      "regime_sharpe": {
+        "pre_gfc_2004_2007": null,
+        "gfc_2008_2009": null,
+        "qe_2010_2019": 0.02488522186685311,
+        "covid_2020_2021": 1.6948252707447367,
+        "hikes_2022": -1.479915672172472,
+        "post_2023": 1.0304343803584248
+      },
+      "verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok"
+        }
+      ],
+      "dsr_prob": 0.29894298170593697,
+      "param_stability": {
+        "window=20": 0.5107057835139651,
+        "window=40": 0.6534922052583669,
+        "window=60": 0.5714074360278177
+      }
+    },
+    "liquid_core": {
+      "name": "liquid_core_k4",
+      "shape": "plain",
+      "window": 40,
+      "quantile": 0.0,
+      "n_names": 4,
+      "codes": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "XLF"
+      ],
+      "one_way_bps": 1.1,
+      "sharpe_5f_oos": 0.6435455338887816,
+      "worst_fold": -0.7775717487097547,
+      "per_fold_oos_sharpe": [
+        -0.22525547123257633,
+        -0.15263252889949644,
+        1.8397321851261772,
+        -0.7775717487097547,
+        1.450894276515466
+      ],
+      "sharpe_2x_cost": 0.16387200929633647,
+      "corr_vs_benchmark": 0.4166230451087126,
+      "beta_vs_benchmark": 0.15991796057111243,
+      "alpha_ann_vs_benchmark": 0.026921452330328055,
+      "excess_over_benchmark_sharpe": -0.4725974521087478,
+      "max_dd": -0.1436839606230883,
+      "turnover_sides_per_year": 355.09900990099015,
+      "n_obs": 2828,
+      "holdout_70_30_sharpe": 1.0608271687027384,
+      "mean_drift_ann": 0.021463353041783595,
+      "gross_ann_return": 0.06007350192308958,
+      "breakeven_one_way_bps": 1.729539878704222,
+      "regime_sharpe": {
+        "pre_gfc_2004_2007": null,
+        "gfc_2008_2009": null,
+        "qe_2010_2019": 0.010277498431546546,
+        "covid_2020_2021": 1.7764268548312838,
+        "hikes_2022": -1.6296557497686133,
+        "post_2023": 0.9967847567554006
+      },
+      "verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok"
+        }
+      ],
+      "dsr_prob": 0.2874766537894403,
+      "frontier": [
+        {
+          "k": 2,
+          "codes": [
+            "SPY",
+            "QQQ"
+          ],
+          "span": [
+            "2004-01-02",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.4523546666380911,
+          "excess_over_benchmark_sharpe": -0.6907450741619096,
+          "mean_drift_ann": 0.015421538938444668,
+          "breakeven_one_way_bps": 1.5439775067812755,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 3,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM"
+          ],
+          "span": [
+            "2004-01-02",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.6402414866872345,
+          "excess_over_benchmark_sharpe": -0.49701516657460865,
+          "mean_drift_ann": 0.024293946413809664,
+          "breakeven_one_way_bps": 1.799927900623471,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 4,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM",
+            "XLF"
+          ],
+          "span": [
+            "2004-01-02",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.6435455338887816,
+          "excess_over_benchmark_sharpe": -0.4725974521087478,
+          "mean_drift_ann": 0.021463353041783595,
+          "breakeven_one_way_bps": 1.729539878704222,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 6,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM",
+            "XLF",
+            "XLE",
+            "GLD"
+          ],
+          "span": [
+            "2004-11-18",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.7824427947063691,
+          "excess_over_benchmark_sharpe": -0.5396357342418745,
+          "mean_drift_ann": 0.019508400647996638,
+          "breakeven_one_way_bps": 1.68925472668036,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 8,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM",
+            "XLF",
+            "XLE",
+            "GLD",
+            "DIA",
+            "TLT"
+          ],
+          "span": [
+            "2004-11-18",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.7166888696937646,
+          "excess_over_benchmark_sharpe": -0.5465186200906752,
+          "mean_drift_ann": 0.010900339235203838,
+          "breakeven_one_way_bps": 1.4480351146422905,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 12,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM",
+            "XLF",
+            "XLE",
+            "GLD",
+            "DIA",
+            "TLT",
+            "XLI",
+            "XLV",
+            "XLU",
+            "XLP"
+          ],
+          "span": [
+            "2004-11-18",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.5895478420672937,
+          "excess_over_benchmark_sharpe": -0.6016631562336264,
+          "mean_drift_ann": 0.01126070089181197,
+          "breakeven_one_way_bps": 1.4702869112494465,
+          "verdict": "REJECT"
+        },
+        {
+          "k": 16,
+          "codes": [
+            "SPY",
+            "QQQ",
+            "IWM",
+            "XLF",
+            "XLE",
+            "GLD",
+            "DIA",
+            "TLT",
+            "XLI",
+            "XLV",
+            "XLU",
+            "XLP",
+            "XLK",
+            "XLY",
+            "XLB",
+            "DBC"
+          ],
+          "span": [
+            "2006-02-06",
+            "2026-06-26"
+          ],
+          "sharpe_5f_oos": 0.6172738086849416,
+          "excess_over_benchmark_sharpe": -0.6042583054373297,
+          "mean_drift_ann": 0.008413871500744685,
+          "breakeven_one_way_bps": 1.3786409686768335,
+          "verdict": "REJECT"
+        }
+      ]
+    },
+    "conditional_hold": {
+      "name": "conditional_hold_carry_q0.0_overnight",
+      "shape": "carry",
+      "window": 40,
+      "quantile": 0.0,
+      "n_names": 4,
+      "codes": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA"
+      ],
+      "one_way_bps": 1.1,
+      "sharpe_5f_oos": 0.7420409645220084,
+      "worst_fold": -0.10035709905669349,
+      "per_fold_oos_sharpe": [
+        0.5204859638147304,
+        -0.10035709905669349,
+        1.6201415762645488,
+        0.3810669825336087,
+        0.9782072487496235
+      ],
+      "sharpe_2x_cost": 0.7291951838193177,
+      "corr_vs_benchmark": 0.6851040111929184,
+      "beta_vs_benchmark": 0.4101118777061734,
+      "alpha_ann_vs_benchmark": 0.029122641510478164,
+      "excess_over_benchmark_sharpe": -0.3298187943209463,
+      "max_dd": -0.22961125251752268,
+      "turnover_sides_per_year": 15.037128712871286,
+      "n_obs": 2828,
+      "holdout_70_30_sharpe": 1.12769994519781,
+      "mean_drift_ann": 0.05873901748740784,
+      "gross_ann_return": 0.06040362400454957,
+      "breakeven_one_way_bps": 41.06077739033098,
+      "regime_sharpe": {
+        "pre_gfc_2004_2007": null,
+        "gfc_2008_2009": null,
+        "qe_2010_2019": 0.2986441243271299,
+        "covid_2020_2021": 1.595068874705044,
+        "hikes_2022": -0.9814627091274786,
+        "post_2023": 1.1230698013703335
+      },
+      "verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok"
+        }
+      ],
+      "dsr_prob": 0.4101201780134801,
+      "variants": [
+        {
+          "shape": "plain",
+          "quantile": 0.0,
+          "momentum_source": "overnight",
+          "sharpe_5f_oos": 0.6534922052583669,
+          "excess_over_benchmark_sharpe": -0.49117225841886697,
+          "alpha_ann_vs_benchmark": 0.026202865005537035,
+          "turnover_sides_per_year": 356.3019801980198,
+          "mean_drift_ann": 0.017759144136240357,
+          "corr_vs_benchmark": 0.40905712931150034,
+          "breakeven_one_way_bps": 1.6200765183232053,
+          "verdict": "REJECT"
+        },
+        {
+          "shape": "plain",
+          "quantile": 0.5,
+          "momentum_source": "overnight",
+          "sharpe_5f_oos": 0.41988187804310295,
+          "excess_over_benchmark_sharpe": -0.6170737785486698,
+          "alpha_ann_vs_benchmark": 0.009606991931844444,
+          "turnover_sides_per_year": 240.259900990099,
+          "mean_drift_ann": -0.0011641706945708652,
+          "corr_vs_benchmark": 0.34338610613339576,
+          "breakeven_one_way_bps": 1.0489655217595797,
+          "verdict": "REJECT"
+        },
+        {
+          "shape": "carry",
+          "quantile": 0.0,
+          "momentum_source": "overnight",
+          "sharpe_5f_oos": 0.7420409645220084,
+          "excess_over_benchmark_sharpe": -0.3298187943209463,
+          "alpha_ann_vs_benchmark": 0.029122641510478164,
+          "turnover_sides_per_year": 15.037128712871286,
+          "mean_drift_ann": 0.05873901748740784,
+          "corr_vs_benchmark": 0.6851040111929184,
+          "breakeven_one_way_bps": 41.06077739033098,
+          "verdict": "REJECT"
+        },
+        {
+          "shape": "carry",
+          "quantile": 0.5,
+          "momentum_source": "overnight",
+          "sharpe_5f_oos": 0.6785335760088717,
+          "excess_over_benchmark_sharpe": -0.463738354529962,
+          "alpha_ann_vs_benchmark": 0.024237843628077682,
+          "turnover_sides_per_year": 21.007425742574256,
+          "mean_drift_ann": 0.03622572988760542,
+          "corr_vs_benchmark": 0.5527511835206249,
+          "breakeven_one_way_bps": 18.932049703845294,
+          "verdict": "REJECT"
+        },
+        {
+          "shape": "carry",
+          "quantile": 0.0,
+          "momentum_source": "total",
+          "sharpe_5f_oos": 1.2255790921641165,
+          "excess_over_benchmark_sharpe": -0.031504663117046416,
+          "alpha_ann_vs_benchmark": 0.08102171746800146,
+          "turnover_sides_per_year": 17.50990099009901,
+          "mean_drift_ann": 0.1158693300890119,
+          "corr_vs_benchmark": 0.6382823903979171,
+          "breakeven_one_way_bps": 67.02217453417711,
+          "verdict": "REJECT"
+        }
+      ],
+      "overnight_signal_control": {
+        "carry_overnight_momentum_sharpe": 0.7420409645220084,
+        "carry_total_momentum_sharpe": 1.2255790921641165,
+        "delta_sharpe": -0.48353812764210813,
+        "verdict": "the overnight gate adds nothing \u2014 this is plain time-series momentum wearing the anomaly's name"
+      }
+    },
+    "overnight_minus_intraday": {
+      "name": "overnight_minus_intraday",
+      "shape": "short_intraday",
+      "window": 40,
+      "quantile": 0.0,
+      "n_names": 4,
+      "codes": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA"
+      ],
+      "one_way_bps": 1.1,
+      "sharpe_5f_oos": 0.05316278643290481,
+      "worst_fold": -1.0228277360386073,
+      "per_fold_oos_sharpe": [
+        -0.9401725857953653,
+        -0.03461764205507474,
+        0.7534287004876661,
+        -1.0228277360386073,
+        0.7278606834412525
+      ],
+      "sharpe_2x_cost": -0.5559487747487978,
+      "corr_vs_benchmark": -0.18222651189718336,
+      "beta_vs_benchmark": -0.1164814534244715,
+      "alpha_ann_vs_benchmark": 0.022328174401529788,
+      "excess_over_benchmark_sharpe": -0.5162878448149002,
+      "max_dd": -0.27311827432293045,
+      "turnover_sides_per_year": 712.559405940594,
+      "n_obs": 2828,
+      "holdout_70_30_sharpe": 0.2134430061240715,
+      "mean_drift_ann": -0.027483139524574263,
+      "gross_ann_return": 0.047694279155798824,
+      "breakeven_one_way_bps": 0.6883434559123182,
+      "regime_sharpe": {
+        "pre_gfc_2004_2007": null,
+        "gfc_2008_2009": null,
+        "qe_2010_2019": -0.27715359584866167,
+        "covid_2020_2021": 0.6599282716833423,
+        "hikes_2022": -0.3780967760631541,
+        "post_2023": 0.057112232110537745
+      },
+      "verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail"
+        },
+        {
+          "name": "crowding",
+          "severity": "warn"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok"
+        }
+      ],
+      "dsr_prob": 0.005462533747480856
+    }
+  },
+  "breakeven_scan": {
+    "curves": {
+      "plain": [
+        {
+          "one_way_bps": 0.0,
+          "sharpe": 0.8074514655903505,
+          "ann_return": 0.05645037138339104
+        },
+        {
+          "one_way_bps": 0.25,
+          "sharpe": 0.6831622448844671,
+          "ann_return": 0.04755222476107912
+        },
+        {
+          "one_way_bps": 0.5,
+          "sharpe": 0.5588284261114175,
+          "ann_return": 0.03872872949846906
+        },
+        {
+          "one_way_bps": 0.75,
+          "sharpe": 0.4344574213854667,
+          "ann_return": 0.02997926177922805
+        },
+        {
+          "one_way_bps": 1.0,
+          "sharpe": 0.31005665415240863,
+          "ann_return": 0.02130320297926014
+        },
+        {
+          "one_way_bps": 1.25,
+          "sharpe": 0.18563355697831324,
+          "ann_return": 0.012699939623603385
+        },
+        {
+          "one_way_bps": 1.5,
+          "sharpe": 0.061195569331857456,
+          "ann_return": 0.0041688633436851585
+        },
+        {
+          "one_way_bps": 1.75,
+          "sharpe": -0.06324986463832426,
+          "ann_return": -0.00429062916478784
+        },
+        {
+          "one_way_bps": 2.0,
+          "sharpe": -0.18769529832951798,
+          "ann_return": -0.012679136184154838
+        },
+        {
+          "one_way_bps": 2.25,
+          "sharpe": -0.31213328491260983,
+          "ann_return": -0.02099725101624128
+        },
+        {
+          "one_way_bps": 2.5,
+          "sharpe": -0.4365563795600642,
+          "ann_return": -0.029245562023601845
+        },
+        {
+          "one_way_bps": 2.75,
+          "sharpe": -0.5609571416724533,
+          "ann_return": -0.037424652670639436
+        },
+        {
+          "one_way_bps": 3.0,
+          "sharpe": -0.6853281371022075,
+          "ann_return": -0.045535101564138425
+        },
+        {
+          "one_way_bps": 3.25,
+          "sharpe": -0.8096619403728627,
+          "ann_return": -0.05357748249346583
+        },
+        {
+          "one_way_bps": 3.5,
+          "sharpe": -0.9339511368924232,
+          "ann_return": -0.061552364470707
+        },
+        {
+          "one_way_bps": 3.75,
+          "sharpe": -1.0581883251590454,
+          "ann_return": -0.06946031177007084
+        },
+        {
+          "one_way_bps": 4.0,
+          "sharpe": -1.1823661189578598,
+          "ann_return": -0.07730188396736615
+        },
+        {
+          "one_way_bps": 4.25,
+          "sharpe": -1.306477149547157,
+          "ann_return": -0.08507763597888807
+        },
+        {
+          "one_way_bps": 4.5,
+          "sharpe": -1.430514067832458,
+          "ann_return": -0.09278811809998633
+        },
+        {
+          "one_way_bps": 4.75,
+          "sharpe": -1.5544695465271614,
+          "ann_return": -0.10043387604357035
+        },
+        {
+          "one_way_bps": 5.0,
+          "sharpe": -1.6783362822980374,
+          "ann_return": -0.10801545097791387
+        },
+        {
+          "one_way_bps": 5.25,
+          "sharpe": -1.8021069978943474,
+          "ann_return": -0.1155333795645519
+        },
+        {
+          "one_way_bps": 5.5,
+          "sharpe": -1.9257744442590243,
+          "ann_return": -0.1229881939954639
+        },
+        {
+          "one_way_bps": 5.75,
+          "sharpe": -2.0493314026204965,
+          "ann_return": -0.13038042203032274
+        },
+        {
+          "one_way_bps": 6.0,
+          "sharpe": -2.1727706865638923,
+          "ann_return": -0.13771058703318706
+        },
+        {
+          "one_way_bps": 6.25,
+          "sharpe": -2.296085144080119,
+          "ann_return": -0.1449792080088944
+        },
+        {
+          "one_way_bps": 6.5,
+          "sharpe": -2.4192676595915277,
+          "ann_return": -0.1521867996393933
+        },
+        {
+          "one_way_bps": 6.75,
+          "sharpe": -2.5423111559529716,
+          "ann_return": -0.15933387231941554
+        },
+        {
+          "one_way_bps": 7.0,
+          "sharpe": -2.6652085964267687,
+          "ann_return": -0.166420932192211
+        },
+        {
+          "one_way_bps": 7.25,
+          "sharpe": -2.7879529866305153,
+          "ann_return": -0.17344848118474998
+        },
+        {
+          "one_way_bps": 7.5,
+          "sharpe": -2.9105373764564364,
+          "ann_return": -0.18041701704263668
+        },
+        {
+          "one_way_bps": 7.75,
+          "sharpe": -3.0329548619611355,
+          "ann_return": -0.18732703336496492
+        },
+        {
+          "one_way_bps": 8.0,
+          "sharpe": -3.1551985872245756,
+          "ann_return": -0.19417901963854045
+        },
+        {
+          "one_way_bps": 8.25,
+          "sharpe": -3.2772617461772033,
+          "ann_return": -0.20097346127218652
+        },
+        {
+          "one_way_bps": 8.5,
+          "sharpe": -3.3991375843941527,
+          "ann_return": -0.2077108396304026
+        },
+        {
+          "one_way_bps": 8.75,
+          "sharpe": -3.5208194008554776,
+          "ann_return": -0.21439163206708356
+        },
+        {
+          "one_way_bps": 9.0,
+          "sharpe": -3.6423005496714156,
+          "ann_return": -0.22101631195873417
+        },
+        {
+          "one_way_bps": 9.25,
+          "sharpe": -3.7635744417718042,
+          "ann_return": -0.22758534873741243
+        },
+        {
+          "one_way_bps": 9.5,
+          "sharpe": -3.8846345465586434,
+          "ann_return": -0.2340992079236186
+        },
+        {
+          "one_way_bps": 9.75,
+          "sharpe": -4.005474393520981,
+          "ann_return": -0.24055835115858537
+        },
+        {
+          "one_way_bps": 10.0,
+          "sharpe": -4.1260875738113345,
+          "ann_return": -0.2469632362366263
+        },
+        {
+          "one_way_bps": 10.25,
+          "sharpe": -4.246467741782778,
+          "ann_return": -0.25331431713700014
+        },
+        {
+          "one_way_bps": 10.5,
+          "sharpe": -4.366608616486041,
+          "ann_return": -0.2596120440555152
+        },
+        {
+          "one_way_bps": 10.75,
+          "sharpe": -4.486503983125948,
+          "ann_return": -0.2658568634360804
+        },
+        {
+          "one_way_bps": 11.0,
+          "sharpe": -4.606147694476346,
+          "ann_return": -0.2720492180016837
+        },
+        {
+          "one_way_bps": 11.25,
+          "sharpe": -4.725533672253242,
+          "ann_return": -0.27818954678544483
+        },
+        {
+          "one_way_bps": 11.5,
+          "sharpe": -4.844655908445306,
+          "ann_return": -0.2842782851610829
+        },
+        {
+          "one_way_bps": 11.75,
+          "sharpe": -4.963508466601369,
+          "ann_return": -0.2903158648734385
+        },
+        {
+          "one_way_bps": 12.0,
+          "sharpe": -5.082085483074443,
+          "ann_return": -0.29630271406853925
+        },
+        {
+          "one_way_bps": 12.25,
+          "sharpe": -5.200381168221755,
+          "ann_return": -0.3022392573234193
+        },
+        {
+          "one_way_bps": 12.5,
+          "sharpe": -5.318389807560555,
+          "ann_return": -0.30812591567588965
+        },
+        {
+          "one_way_bps": 12.75,
+          "sharpe": -5.436105762879213,
+          "ann_return": -0.3139631066537666
+        },
+        {
+          "one_way_bps": 13.0,
+          "sharpe": -5.553523473303458,
+          "ann_return": -0.31975124430415247
+        },
+        {
+          "one_way_bps": 13.25,
+          "sharpe": -5.670637456317406,
+          "ann_return": -0.32549073922227845
+        },
+        {
+          "one_way_bps": 13.5,
+          "sharpe": -5.787442308739237,
+          "ann_return": -0.33118199858011155
+        },
+        {
+          "one_way_bps": 13.75,
+          "sharpe": -5.903932707651384,
+          "ann_return": -0.3368254261549136
+        },
+        {
+          "one_way_bps": 14.0,
+          "sharpe": -6.020103411285057,
+          "ann_return": -0.3424214223572819
+        },
+        {
+          "one_way_bps": 14.25,
+          "sharpe": -6.135949259859103,
+          "ann_return": -0.34797038425925586
+        },
+        {
+          "one_way_bps": 14.5,
+          "sharpe": -6.251465176373134,
+          "ann_return": -0.35347270562189625
+        },
+        {
+          "one_way_bps": 14.75,
+          "sharpe": -6.366646167354946,
+          "ann_return": -0.3589287769229115
+        },
+        {
+          "one_way_bps": 15.0,
+          "sharpe": -6.481487323562354,
+          "ann_return": -0.3643389853838712
+        },
+        {
+          "one_way_bps": 15.25,
+          "sharpe": -6.595983820639388,
+          "ann_return": -0.369703714997198
+        },
+        {
+          "one_way_bps": 15.5,
+          "sharpe": -6.7101309197271615,
+          "ann_return": -0.3750233465531131
+        },
+        {
+          "one_way_bps": 15.75,
+          "sharpe": -6.823923968029513,
+          "ann_return": -0.3802982576660925
+        },
+        {
+          "one_way_bps": 16.0,
+          "sharpe": -6.937358399333566,
+          "ann_return": -0.38552882280137
+        },
+        {
+          "one_way_bps": 16.25,
+          "sharpe": -7.0504297344856415,
+          "ann_return": -0.3907154133010433
+        },
+        {
+          "one_way_bps": 16.5,
+          "sharpe": -7.163133581822602,
+          "ann_return": -0.3958583974099682
+        },
+        {
+          "one_way_bps": 16.75,
+          "sharpe": -7.275465637559116,
+          "ann_return": -0.4009581403016067
+        },
+        {
+          "one_way_bps": 17.0,
+          "sharpe": -7.387421686131123,
+          "ann_return": -0.40601500410340796
+        },
+        {
+          "one_way_bps": 17.25,
+          "sharpe": -7.498997600495885,
+          "ann_return": -0.4110293479222483
+        },
+        {
+          "one_way_bps": 17.5,
+          "sharpe": -7.610189342389124,
+          "ann_return": -0.4160015278693937
+        },
+        {
+          "one_way_bps": 17.75,
+          "sharpe": -7.7209929625395946,
+          "ann_return": -0.42093189708550405
+        },
+        {
+          "one_way_bps": 18.0,
+          "sharpe": -7.831404600841619,
+          "ann_return": -0.42582080576526515
+        },
+        {
+          "one_way_bps": 18.25,
+          "sharpe": -7.941420486486213,
+          "ann_return": -0.43066860118181927
+        },
+        {
+          "one_way_bps": 18.5,
+          "sharpe": -8.051036938051087,
+          "ann_return": -0.435475627711153
+        },
+        {
+          "one_way_bps": 18.75,
+          "sharpe": -8.160250363550373,
+          "ann_return": -0.44024222685604386
+        },
+        {
+          "one_way_bps": 19.0,
+          "sharpe": -8.26905726044446,
+          "ann_return": -0.44496873727004715
+        },
+        {
+          "one_way_bps": 19.25,
+          "sharpe": -8.377454215610717,
+          "ann_return": -0.4496554947811252
+        },
+        {
+          "one_way_bps": 19.5,
+          "sharpe": -8.485437905275585,
+          "ann_return": -0.4543028324150836
+        },
+        {
+          "one_way_bps": 19.75,
+          "sharpe": -8.593005094908804,
+          "ann_return": -0.45891108041896633
+        },
+        {
+          "one_way_bps": 20.0,
+          "sharpe": -8.700152639080466,
+          "ann_return": -0.4634805662840278
+        }
+      ],
+      "carry": [
+        {
+          "one_way_bps": 0.0,
+          "sharpe": 0.5058969523371156,
+          "ann_return": 0.060778710375970046
+        },
+        {
+          "one_way_bps": 0.25,
+          "sharpe": 0.502802228377836,
+          "ann_return": 0.060400028588651455
+        },
+        {
+          "one_way_bps": 0.5,
+          "sharpe": 0.4997077631342888,
+          "ann_return": 0.06002148144869124
+        },
+        {
+          "one_way_bps": 0.75,
+          "sharpe": 0.49661355932738216,
+          "ann_return": 0.05964306890840376
+        },
+        {
+          "one_way_bps": 1.0,
+          "sharpe": 0.4935196196762318,
+          "ann_return": 0.05926479092012027
+        },
+        {
+          "one_way_bps": 1.25,
+          "sharpe": 0.49042594689816016,
+          "ann_return": 0.05888664743618821
+        },
+        {
+          "one_way_bps": 1.5,
+          "sharpe": 0.48733254370868423,
+          "ann_return": 0.0585086384089728
+        },
+        {
+          "one_way_bps": 1.75,
+          "sharpe": 0.4842394128215001,
+          "ann_return": 0.058130763790855466
+        },
+        {
+          "one_way_bps": 2.0,
+          "sharpe": 0.4811465569484708,
+          "ann_return": 0.05775302353423428
+        },
+        {
+          "one_way_bps": 2.25,
+          "sharpe": 0.4780539787996342,
+          "ann_return": 0.05737541759152487
+        },
+        {
+          "one_way_bps": 2.5,
+          "sharpe": 0.47496168108316095,
+          "ann_return": 0.056997945915099546
+        },
+        {
+          "one_way_bps": 2.75,
+          "sharpe": 0.47186966650535944,
+          "ann_return": 0.05662060845752559
+        },
+        {
+          "one_way_bps": 3.0,
+          "sharpe": 0.4687779377706788,
+          "ann_return": 0.05624340517120929
+        },
+        {
+          "one_way_bps": 3.25,
+          "sharpe": 0.4656864975816664,
+          "ann_return": 0.05586633600863289
+        },
+        {
+          "one_way_bps": 3.5,
+          "sharpe": 0.4625953486389824,
+          "ann_return": 0.05548940092229504
+        },
+        {
+          "one_way_bps": 3.75,
+          "sharpe": 0.45950449364137763,
+          "ann_return": 0.05511259986471195
+        },
+        {
+          "one_way_bps": 4.0,
+          "sharpe": 0.45641393528568774,
+          "ann_return": 0.05473593278841604
+        },
+        {
+          "one_way_bps": 4.25,
+          "sharpe": 0.4533236762668161,
+          "ann_return": 0.054359399645956374
+        },
+        {
+          "one_way_bps": 4.5,
+          "sharpe": 0.4502337192777268,
+          "ann_return": 0.053983000389899116
+        },
+        {
+          "one_way_bps": 4.75,
+          "sharpe": 0.447144067009442,
+          "ann_return": 0.053606734972826864
+        },
+        {
+          "one_way_bps": 5.0,
+          "sharpe": 0.4440547221510054,
+          "ann_return": 0.05323060334733931
+        },
+        {
+          "one_way_bps": 5.25,
+          "sharpe": 0.4409656873894984,
+          "ann_return": 0.05285460546605214
+        },
+        {
+          "one_way_bps": 5.5,
+          "sharpe": 0.4378769654100201,
+          "ann_return": 0.052478741281598795
+        },
+        {
+          "one_way_bps": 5.75,
+          "sharpe": 0.4347885588956747,
+          "ann_return": 0.052103010746628264
+        },
+        {
+          "one_way_bps": 6.0,
+          "sharpe": 0.4317004705275579,
+          "ann_return": 0.05172741381380752
+        },
+        {
+          "one_way_bps": 6.25,
+          "sharpe": 0.4286127029847498,
+          "ann_return": 0.05135195043581908
+        },
+        {
+          "one_way_bps": 6.5,
+          "sharpe": 0.425525258944308,
+          "ann_return": 0.05097662056530394
+        },
+        {
+          "one_way_bps": 6.75,
+          "sharpe": 0.4224381410812506,
+          "ann_return": 0.05060142415509605
+        },
+        {
+          "one_way_bps": 7.0,
+          "sharpe": 0.41935135206854923,
+          "ann_return": 0.05022636115786949
+        },
+        {
+          "one_way_bps": 7.25,
+          "sharpe": 0.4162648945771122,
+          "ann_return": 0.0498514315263745
+        },
+        {
+          "one_way_bps": 7.5,
+          "sharpe": 0.41317877127578234,
+          "ann_return": 0.04947663521337686
+        },
+        {
+          "one_way_bps": 7.75,
+          "sharpe": 0.41009298483132384,
+          "ann_return": 0.049101972171660124
+        },
+        {
+          "one_way_bps": 8.0,
+          "sharpe": 0.407007537908407,
+          "ann_return": 0.0487274423540236
+        },
+        {
+          "one_way_bps": 8.25,
+          "sharpe": 0.40392243316960347,
+          "ann_return": 0.048353045713283915
+        },
+        {
+          "one_way_bps": 8.5,
+          "sharpe": 0.4008376732753697,
+          "ann_return": 0.04797878220227392
+        },
+        {
+          "one_way_bps": 8.75,
+          "sharpe": 0.3977532608840408,
+          "ann_return": 0.0476046517738431
+        },
+        {
+          "one_way_bps": 9.0,
+          "sharpe": 0.39466919865182587,
+          "ann_return": 0.04723065438085805
+        },
+        {
+          "one_way_bps": 9.25,
+          "sharpe": 0.3915854892327746,
+          "ann_return": 0.046856789976201574
+        },
+        {
+          "one_way_bps": 9.5,
+          "sharpe": 0.38850213527880345,
+          "ann_return": 0.0464830585127729
+        },
+        {
+          "one_way_bps": 9.75,
+          "sharpe": 0.3854191394396507,
+          "ann_return": 0.046109459943488584
+        },
+        {
+          "one_way_bps": 10.0,
+          "sharpe": 0.3823365043628784,
+          "ann_return": 0.04573599422128116
+        },
+        {
+          "one_way_bps": 10.25,
+          "sharpe": 0.37925423269387715,
+          "ann_return": 0.04536266129909983
+        },
+        {
+          "one_way_bps": 10.5,
+          "sharpe": 0.376172327075824,
+          "ann_return": 0.04498946112991087
+        },
+        {
+          "one_way_bps": 10.75,
+          "sharpe": 0.3730907901497019,
+          "ann_return": 0.044616393666637943
+        },
+        {
+          "one_way_bps": 11.0,
+          "sharpe": 0.37000962455427727,
+          "ann_return": 0.044243458862397445
+        },
+        {
+          "one_way_bps": 11.25,
+          "sharpe": 0.3669288329260888,
+          "ann_return": 0.04387065667014656
+        },
+        {
+          "one_way_bps": 11.5,
+          "sharpe": 0.36384841789943245,
+          "ann_return": 0.0434979870429173
+        },
+        {
+          "one_way_bps": 11.75,
+          "sharpe": 0.3607683821063633,
+          "ann_return": 0.043125449933758775
+        },
+        {
+          "one_way_bps": 12.0,
+          "sharpe": 0.35768872817667596,
+          "ann_return": 0.042753045295736314
+        },
+        {
+          "one_way_bps": 12.25,
+          "sharpe": 0.3546094587379005,
+          "ann_return": 0.042380773081931666
+        },
+        {
+          "one_way_bps": 12.5,
+          "sharpe": 0.3515305764152866,
+          "ann_return": 0.04200863324544368
+        },
+        {
+          "one_way_bps": 12.75,
+          "sharpe": 0.34845208383179793,
+          "ann_return": 0.0416366257393872
+        },
+        {
+          "one_way_bps": 13.0,
+          "sharpe": 0.3453739836080994,
+          "ann_return": 0.04126475051689371
+        },
+        {
+          "one_way_bps": 13.25,
+          "sharpe": 0.3422962783625444,
+          "ann_return": 0.04089300753111158
+        },
+        {
+          "one_way_bps": 13.5,
+          "sharpe": 0.33921897071117546,
+          "ann_return": 0.040521396735205384
+        },
+        {
+          "one_way_bps": 13.75,
+          "sharpe": 0.3361420632676982,
+          "ann_return": 0.04014991808235635
+        },
+        {
+          "one_way_bps": 14.0,
+          "sharpe": 0.33306555864348814,
+          "ann_return": 0.03977857152576214
+        },
+        {
+          "one_way_bps": 14.25,
+          "sharpe": 0.3299894594475622,
+          "ann_return": 0.039407357018636846
+        },
+        {
+          "one_way_bps": 14.5,
+          "sharpe": 0.3269137682865896,
+          "ann_return": 0.03903627451421121
+        },
+        {
+          "one_way_bps": 14.75,
+          "sharpe": 0.32383848776486734,
+          "ann_return": 0.038665323965674236
+        },
+        {
+          "one_way_bps": 15.0,
+          "sharpe": 0.3207636204843138,
+          "ann_return": 0.0382945053264061
+        },
+        {
+          "one_way_bps": 15.25,
+          "sharpe": 0.3176891690444496,
+          "ann_return": 0.037923818549628896
+        },
+        {
+          "one_way_bps": 15.5,
+          "sharpe": 0.31461513604241975,
+          "ann_return": 0.037553263588639085
+        },
+        {
+          "one_way_bps": 15.75,
+          "sharpe": 0.31154152407293767,
+          "ann_return": 0.037182840396749794
+        },
+        {
+          "one_way_bps": 16.0,
+          "sharpe": 0.3084683357283151,
+          "ann_return": 0.03681254892729058
+        },
+        {
+          "one_way_bps": 16.25,
+          "sharpe": 0.30539557359842795,
+          "ann_return": 0.036442389133607644
+        },
+        {
+          "one_way_bps": 16.5,
+          "sharpe": 0.302323240270717,
+          "ann_return": 0.03607236096906363
+        },
+        {
+          "one_way_bps": 16.75,
+          "sharpe": 0.2992513383301793,
+          "ann_return": 0.03570246438703739
+        },
+        {
+          "one_way_bps": 17.0,
+          "sharpe": 0.29617987035934457,
+          "ann_return": 0.03533269934092442
+        },
+        {
+          "one_way_bps": 17.25,
+          "sharpe": 0.29310883893829137,
+          "ann_return": 0.03496306578413644
+        },
+        {
+          "one_way_bps": 17.5,
+          "sharpe": 0.29003824664460676,
+          "ann_return": 0.0345935636701018
+        },
+        {
+          "one_way_bps": 17.75,
+          "sharpe": 0.28696809605340623,
+          "ann_return": 0.03422419295226531
+        },
+        {
+          "one_way_bps": 18.0,
+          "sharpe": 0.28389838973729914,
+          "ann_return": 0.03385495358408819
+        },
+        {
+          "one_way_bps": 18.25,
+          "sharpe": 0.28082913026639106,
+          "ann_return": 0.03348584551904765
+        },
+        {
+          "one_way_bps": 18.5,
+          "sharpe": 0.27776032020827823,
+          "ann_return": 0.033116868710638236
+        },
+        {
+          "one_way_bps": 18.75,
+          "sharpe": 0.2746919621280283,
+          "ann_return": 0.03274802311237002
+        },
+        {
+          "one_way_bps": 19.0,
+          "sharpe": 0.2716240585881766,
+          "ann_return": 0.03237930867771199
+        },
+        {
+          "one_way_bps": 19.25,
+          "sharpe": 0.2685566121487188,
+          "ann_return": 0.03201072536032301
+        },
+        {
+          "one_way_bps": 19.5,
+          "sharpe": 0.2654896253670871,
+          "ann_return": 0.03164227311370471
+        },
+        {
+          "one_way_bps": 19.75,
+          "sharpe": 0.262423100798159,
+          "ann_return": 0.03127395189143334
+        },
+        {
+          "one_way_bps": 20.0,
+          "sharpe": 0.25935704099424867,
+          "ann_return": 0.030905761647100904
+        }
+      ],
+      "short_intraday": [
+        {
+          "one_way_bps": 0.0,
+          "sharpe": 0.3870955178621721,
+          "ann_return": 0.047497307904206476
+        },
+        {
+          "one_way_bps": 0.25,
+          "sharpe": 0.24598559101202463,
+          "ann_return": 0.029926352249438404
+        },
+        {
+          "one_way_bps": 0.5,
+          "sharpe": 0.10485699482590774,
+          "ann_return": 0.012648985730473239
+        },
+        {
+          "one_way_bps": 0.75,
+          "sharpe": -0.03627973469024741,
+          "ann_return": -0.00433967794909107
+        },
+        {
+          "one_way_bps": 1.0,
+          "sharpe": -0.17741405847152283,
+          "ann_return": -0.02104444408157935
+        },
+        {
+          "one_way_bps": 1.25,
+          "sharpe": -0.3185354383284948,
+          "ann_return": -0.0374700382924994
+        },
+        {
+          "one_way_bps": 1.5,
+          "sharpe": -0.45963334088099034,
+          "ann_return": -0.053621107856256955
+        },
+        {
+          "one_way_bps": 1.75,
+          "sharpe": -0.6006972414876806,
+          "ann_return": -0.06950222299006292
+        },
+        {
+          "one_way_bps": 2.0,
+          "sharpe": -0.7417166281680578,
+          "ann_return": -0.08511787812658422
+        },
+        {
+          "one_way_bps": 2.25,
+          "sharpe": -0.8826810055133926,
+          "ann_return": -0.10047249316565976
+        },
+        {
+          "one_way_bps": 2.5,
+          "sharpe": -1.0235798985833617,
+          "ann_return": -0.11557041470542395
+        },
+        {
+          "one_way_bps": 2.75,
+          "sharpe": -1.1644028567847857,
+          "ann_return": -0.13041591725317514
+        },
+        {
+          "one_way_bps": 3.0,
+          "sharpe": -1.305139457729395,
+          "ann_return": -0.14501320441632148
+        },
+        {
+          "one_way_bps": 3.25,
+          "sharpe": -1.4457793110671187,
+          "ann_return": -0.15936641007372987
+        },
+        {
+          "one_way_bps": 3.5,
+          "sharpe": -1.5863120622917062,
+          "ann_return": -0.1734795995278
+        },
+        {
+          "one_way_bps": 3.75,
+          "sharpe": -1.7267273965154357,
+          "ann_return": -0.1873567706375786
+        },
+        {
+          "one_way_bps": 4.0,
+          "sharpe": -1.8670150422097436,
+          "ann_return": -0.20100185493322542
+        },
+        {
+          "one_way_bps": 4.25,
+          "sharpe": -2.007164774908672,
+          "ann_return": -0.21441871871213614
+        },
+        {
+          "one_way_bps": 4.5,
+          "sharpe": -2.147166420871983,
+          "ann_return": -0.22761116411702298
+        },
+        {
+          "one_way_bps": 4.75,
+          "sharpe": -2.2870098607050604,
+          "ann_return": -0.24058293019624888
+        },
+        {
+          "one_way_bps": 5.0,
+          "sharpe": -2.426685032932519,
+          "ann_return": -0.2533376939467067
+        },
+        {
+          "one_way_bps": 5.25,
+          "sharpe": -2.566181937522749,
+          "ann_return": -0.26587907133952815
+        },
+        {
+          "one_way_bps": 5.5,
+          "sharpe": -2.7054906393605784,
+          "ann_return": -0.27821061832890603
+        },
+        {
+          "one_way_bps": 5.75,
+          "sharpe": -2.8446012716653284,
+          "ann_return": -0.2903358318443052
+        },
+        {
+          "one_way_bps": 6.0,
+          "sharpe": -2.9835040393515997,
+          "ann_return": -0.3022581507663352
+        },
+        {
+          "one_way_bps": 6.25,
+          "sharpe": -3.122189222330283,
+          "ann_return": -0.31398095688655225
+        },
+        {
+          "one_way_bps": 6.5,
+          "sharpe": -3.260647178747297,
+          "ann_return": -0.3255075758514554
+        },
+        {
+          "one_way_bps": 6.75,
+          "sharpe": -3.3988683481577286,
+          "ann_return": -0.3368412780909339
+        },
+        {
+          "one_way_bps": 7.0,
+          "sharpe": -3.536843254633034,
+          "ann_return": -0.3479852797314227
+        },
+        {
+          "one_way_bps": 7.25,
+          "sharpe": -3.6745625097991788,
+          "ann_return": -0.35894274349401667
+        },
+        {
+          "one_way_bps": 7.5,
+          "sharpe": -3.812016815803627,
+          "ann_return": -0.36971677957778926
+        },
+        {
+          "one_way_bps": 7.75,
+          "sharpe": -3.949196968209138,
+          "ann_return": -0.38031044652856005
+        },
+        {
+          "one_way_bps": 8.0,
+          "sharpe": -4.086093858812615,
+          "ann_return": -0.3907267520933475
+        },
+        {
+          "one_way_bps": 8.25,
+          "sharpe": -4.222698478387151,
+          "ann_return": -0.4009686540607451
+        },
+        {
+          "one_way_bps": 8.5,
+          "sharpe": -4.359001919345615,
+          "ann_return": -0.41103906108744903
+        },
+        {
+          "one_way_bps": 8.75,
+          "sharpe": -4.4949953783242735,
+          "ann_return": -0.42094083351116574
+        },
+        {
+          "one_way_bps": 9.0,
+          "sharpe": -4.630670158684956,
+          "ann_return": -0.43067678415012334
+        },
+        {
+          "one_way_bps": 9.25,
+          "sharpe": -4.766017672934444,
+          "ann_return": -0.4402496790894064
+        },
+        {
+          "one_way_bps": 9.5,
+          "sharpe": -4.901029445059919,
+          "ann_return": -0.4496622384543294
+        },
+        {
+          "one_way_bps": 9.75,
+          "sharpe": -5.035697112779245,
+          "ann_return": -0.4589171371710645
+        },
+        {
+          "one_way_bps": 10.0,
+          "sharpe": -5.1700124297052295,
+          "ann_return": -0.4680170057147286
+        },
+        {
+          "one_way_bps": 10.25,
+          "sharpe": -5.3039672674228004,
+          "ann_return": -0.4769644308451402
+        },
+        {
+          "one_way_bps": 10.5,
+          "sharpe": -5.437553617478522,
+          "ann_return": -0.48576195633044417
+        },
+        {
+          "one_way_bps": 10.75,
+          "sharpe": -5.570763593281649,
+          "ann_return": -0.49441208365880795
+        },
+        {
+          "one_way_bps": 11.0,
+          "sharpe": -5.703589431916184,
+          "ann_return": -0.5029172727383808
+        },
+        {
+          "one_way_bps": 11.25,
+          "sharpe": -5.836023495863533,
+          "ann_return": -0.5112799425857124
+        },
+        {
+          "one_way_bps": 11.5,
+          "sharpe": -5.968058274635419,
+          "ann_return": -0.5195024720028181
+        },
+        {
+          "one_way_bps": 11.75,
+          "sharpe": -6.0996863863167565,
+          "ann_return": -0.5275872002430786
+        },
+        {
+          "one_way_bps": 12.0,
+          "sharpe": -6.23090057901849,
+          "ann_return": -0.5355364276661562
+        },
+        {
+          "one_way_bps": 12.25,
+          "sharpe": -6.36169373224024,
+          "ann_return": -0.5433524163821095
+        },
+        {
+          "one_way_bps": 12.5,
+          "sharpe": -6.4920588581429195,
+          "ann_return": -0.5510373908848833
+        },
+        {
+          "one_way_bps": 12.75,
+          "sharpe": -6.621989102731523,
+          "ann_return": -0.5585935386753474
+        },
+        {
+          "one_way_bps": 13.0,
+          "sharpe": -6.751477746948251,
+          "ann_return": -0.566023010874058
+        },
+        {
+          "one_way_bps": 13.25,
+          "sharpe": -6.880518207676568,
+          "ann_return": -0.5733279228239085
+        },
+        {
+          "one_way_bps": 13.5,
+          "sharpe": -7.009104038656371,
+          "ann_return": -0.5805103546828376
+        },
+        {
+          "one_way_bps": 13.75,
+          "sharpe": -7.137228931311118,
+          "ann_return": -0.5875723520067563
+        },
+        {
+          "one_way_bps": 14.0,
+          "sharpe": -7.264886715487373,
+          "ann_return": -0.5945159263228568
+        },
+        {
+          "one_way_bps": 14.25,
+          "sharpe": -7.392071360107602,
+          "ann_return": -0.6013430556934589
+        },
+        {
+          "one_way_bps": 14.5,
+          "sharpe": -7.518776973737002,
+          "ann_return": -0.6080556852705405
+        },
+        {
+          "one_way_bps": 14.75,
+          "sharpe": -7.644997805065292,
+          "ann_return": -0.6146557278411704
+        },
+        {
+          "one_way_bps": 15.0,
+          "sharpe": -7.770728243304419,
+          "ann_return": -0.6211450643638274
+        },
+        {
+          "one_way_bps": 15.25,
+          "sharpe": -7.895962818503253,
+          "ann_return": -0.6275255444959768
+        },
+        {
+          "one_way_bps": 15.5,
+          "sharpe": -8.020696201780353,
+          "ann_return": -0.6337989871128824
+        },
+        {
+          "one_way_bps": 15.75,
+          "sharpe": -8.14492320547611,
+          "ann_return": -0.6399671808178645
+        },
+        {
+          "one_way_bps": 16.0,
+          "sharpe": -8.268638783225372,
+          "ann_return": -0.6460318844441318
+        },
+        {
+          "one_way_bps": 16.25,
+          "sharpe": -8.391838029951984,
+          "ann_return": -0.651994827548329
+        },
+        {
+          "one_way_bps": 16.5,
+          "sharpe": -8.514516181786567,
+          "ann_return": -0.6578577108959334
+        },
+        {
+          "one_way_bps": 16.75,
+          "sharpe": -8.636668615908999,
+          "ann_return": -0.6636222069386353
+        },
+        {
+          "one_way_bps": 17.0,
+          "sharpe": -8.758290850317058,
+          "ann_return": -0.6692899602838362
+        },
+        {
+          "one_way_bps": 17.25,
+          "sharpe": -8.879378543522805,
+          "ann_return": -0.6748625881563912
+        },
+        {
+          "one_way_bps": 17.5,
+          "sharpe": -8.999927494178207,
+          "ann_return": -0.6803416808527244
+        },
+        {
+          "one_way_bps": 17.75,
+          "sharpe": -9.119933640631707,
+          "ann_return": -0.6857288021874443
+        },
+        {
+          "one_way_bps": 18.0,
+          "sharpe": -9.239393060417315,
+          "ann_return": -0.6910254899325805
+        },
+        {
+          "one_way_bps": 18.25,
+          "sharpe": -9.358301969678031,
+          "ann_return": -0.6962332562495646
+        },
+        {
+          "one_way_bps": 18.5,
+          "sharpe": -9.476656722525181,
+          "ann_return": -0.701353588114073
+        },
+        {
+          "one_way_bps": 18.75,
+          "sharpe": -9.59445381033555,
+          "ann_return": -0.7063879477338513
+        },
+        {
+          "one_way_bps": 19.0,
+          "sharpe": -9.711689860988018,
+          "ann_return": -0.7113377729596334
+        },
+        {
+          "one_way_bps": 19.25,
+          "sharpe": -9.828361638041496,
+          "ann_return": -0.7162044776892718
+        },
+        {
+          "one_way_bps": 19.5,
+          "sharpe": -9.944466039856074,
+          "ann_return": -0.7209894522651872
+        },
+        {
+          "one_way_bps": 19.75,
+          "sharpe": -10.060000098659104,
+          "ann_return": -0.7256940638652508
+        },
+        {
+          "one_way_bps": 20.0,
+          "sharpe": -10.174960979558142,
+          "ann_return": -0.7303196568872059
+        }
+      ]
+    },
+    "summary": {
+      "plain": {
+        "breakeven_one_way_bps": 1.6229374899929947,
+        "breakeven_per_fold": [
+          0.6986889018295345,
+          0.8745797220166442,
+          5.370103036102622,
+          -0.2544503323840796,
+          3.992543471811274
+        ],
+        "breakeven_fold_min": -0.2544503323840796,
+        "breakeven_fold_median": 0.8745797220166442,
+        "breakeven_fold_max": 5.370103036102622,
+        "turnover_sides_per_year": 356.2128712871287,
+        "gross_sharpe": 0.8074514655903505,
+        "gross_ann_return": 0.05645037138339104,
+        "sharpe_at_1_bps": 0.31005665415240863,
+        "sharpe_at_headline": 0.26028741528277044,
+        "sharpe_at_central": -0.5858313407584043,
+        "sharpe_at_conservative": -3.9813064241285128,
+        "cost_where_sharpe_crosses_1": NaN,
+        "cost_where_sharpe_crosses_0": 1.6229365501399604
+      },
+      "carry": {
+        "breakeven_one_way_bps": 41.30840333290249,
+        "breakeven_per_fold": [
+          28.831216788192513,
+          -5.785035797811899,
+          308.91420328751514,
+          26.94085188187148,
+          155.2695010744613
+        ],
+        "breakeven_fold_min": -5.785035797811899,
+        "breakeven_fold_median": 28.831216788192513,
+        "breakeven_fold_max": 308.91420328751514,
+        "turnover_sides_per_year": 15.037128712871286,
+        "gross_sharpe": 0.5058969523371156,
+        "gross_ann_return": 0.060778710375970046,
+        "sharpe_at_1_bps": 0.4935196196762318,
+        "sharpe_at_headline": 0.49228215056500313,
+        "sharpe_at_central": 0.4712513207584233,
+        "sharpe_at_conservative": 0.3860357386074813,
+        "cost_where_sharpe_crosses_1": NaN,
+        "cost_where_sharpe_crosses_0": NaN
+      },
+      "short_intraday": {
+        "breakeven_one_way_bps": 0.6857368864270524,
+        "breakeven_per_fold": [
+          -0.20010622091356456,
+          1.0750293108525948,
+          2.4729941832910605,
+          -1.0833404843256922,
+          2.308328328039751
+        ],
+        "breakeven_fold_min": -1.0833404843256922,
+        "breakeven_fold_median": 1.0750293108525948,
+        "breakeven_fold_max": 2.4729941832910605,
+        "turnover_sides_per_year": 712.3811881188119,
+        "gross_sharpe": 0.3870955178621721,
+        "gross_ann_return": 0.047497307904206476,
+        "sharpe_at_1_bps": -0.17741405847152283,
+        "sharpe_at_headline": -0.23386261041431167,
+        "sharpe_at_central": -1.1925501769737077,
+        "sharpe_at_conservative": -5.00876357923538,
+        "cost_where_sharpe_crosses_1": NaN,
+        "cost_where_sharpe_crosses_0": 0.6857365463713423
+      }
+    }
+  },
+  "diagnostics": {
+    "promoted_exp_id": "overnight_anom_ts_etf_w40_c0",
+    "promoted_gate_cost_bps": 0.0,
+    "promoted_gate_sharpe": 1.167121,
+    "note_promoted": "the family's ONLY PASS; exp_id suffix c0 = the gate was run at ZERO cost. Every 5bps/10bps sibling in the same 12-config sweep printed Sharpe -1.17..-3.60.",
+    "vector_twin_cost_bps": 0.6,
+    "vector_twin_source": "papertrack._expected_returns -> cost_bps('us.stock','aggressive')",
+    "live_leg_cost_bps": 1.1,
+    "live_leg_source": "LiveEngine._charge_fill_cost -> resolve_fee_bps(aggressive)=0.6 PLUS PaperBroker._fill_market moving the fill price by slippage_bps=0.5",
+    "double_counted_component_bps": 0.5,
+    "double_count_explanation": "cost_profile('us.stock').aggressive is fee 0.0 + spread 0.5 + impact 0.1; PaperBroker.slippage_bps=0.5 is ALSO a half-spread. The live leg therefore crosses the spread twice while the vector twin crosses it once.",
+    "pod_unified_cost_bps": 1.1,
+    "predicted_mean_drift_from_gap": -0.01692434405940594,
+    "observed_mean_drift_papertrack": -0.021,
+    "drift_reconciles": true,
+    "us_stock_profile_bps": {
+      "aggressive": 0.6,
+      "central": 2.8000000000000003,
+      "conservative": 9.7
+    },
+    "promoted_data_path_provenance": {
+      "loader_used_by_promoted_run": "research/overnight_anomaly_e2e.py -> CsvBarStore(root='market_data'), i.e. the git-committed bars baseline retired in commit 7043cc5f (#195)",
+      "basis_consistent": true,
+      "evidence": "measured on the retired baseline read back out of git at 7043cc5f^: log(open/close) drift SPY -0.006%/yr, QQQ -0.014%/yr, IWM -0.010%/yr, DIA -0.004%/yr (a mixed basis would drift by the dividend yield and jump on splits); overnight means SPY +2.59, QQQ +4.42, IWM +4.43, DIA +2.07 bp/day, matching the independent 2005-2026 EODHD-raw measurement (+3.37/+4.55/+4.76/+2.96 bp/day); NVDA's largest 'overnight' prints land on real earnings gaps (2023-05-25 +26.1%), not on split dates",
+      "conclusion": "the +1.17 PASS did NOT come from the EODHDEODSource adjusted-open bug \u2014 the committed baseline it used carried fully-adjusted OHLC. That PASS is invalid for a different and simpler reason: it was gated at ZERO cost (exp_id ..._c0) and was the maximum of a 12-config sweep whose every non-zero-cost sibling printed Sharpe -1.17..-3.60.",
+      "note_for_new_runs": "the CURRENT default baseline (.baseline_cache via provision -> EODHDEODSource(adjusted=True)) IS mixed-basis and must never be used for session decomposition; use quant.data.raw.raw_bars(basis='adjusted')."
+    },
+    "adjustment_audit": {
+      "ok": true,
+      "failures": [],
+      "warnings": [],
+      "n_codes_checked": 16,
+      "thresholds": {
+        "max_abs_mean_overnight": 0.005,
+        "warn_abs_mean_overnight": 0.001,
+        "max_log_ratio_drift_per_year": 0.005
+      },
+      "per_code": {
+        "SPY": {
+          "log_open_close_drift_per_year": -2.1218812493982707e-05,
+          "mean_overnight_per_day": 0.00025026503032928406,
+          "max_abs_overnight": 0.10448542211184986,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "QQQ": {
+          "log_open_close_drift_per_year": -7.578364475161679e-05,
+          "mean_overnight_per_day": 0.0004313307401371848,
+          "max_abs_overnight": 0.09457212637901502,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "IWM": {
+          "log_open_close_drift_per_year": -2.7953602411199264e-05,
+          "mean_overnight_per_day": 0.0004193162122528393,
+          "max_abs_overnight": 0.09916427318331689,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "DIA": {
+          "log_open_close_drift_per_year": 2.2669795741743856e-05,
+          "mean_overnight_per_day": 0.00019941127719255857,
+          "max_abs_overnight": 0.11033561907288802,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLK": {
+          "log_open_close_drift_per_year": -9.587019222754154e-05,
+          "mean_overnight_per_day": 0.00043640223795885375,
+          "max_abs_overnight": 0.148117363809104,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLF": {
+          "log_open_close_drift_per_year": 4.833837054424201e-06,
+          "mean_overnight_per_day": 0.0003237381629028369,
+          "max_abs_overnight": 0.2093952577824265,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLE": {
+          "log_open_close_drift_per_year": -4.9395682476590395e-05,
+          "mean_overnight_per_day": 0.0003024238837076838,
+          "max_abs_overnight": 0.17482353659237138,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLV": {
+          "log_open_close_drift_per_year": -3.470928460365938e-05,
+          "mean_overnight_per_day": 0.00018245032630898517,
+          "max_abs_overnight": 0.08978608747227546,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLI": {
+          "log_open_close_drift_per_year": 2.8885981463549503e-05,
+          "mean_overnight_per_day": 0.0003531148155028162,
+          "max_abs_overnight": 0.10676831192611735,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLY": {
+          "log_open_close_drift_per_year": 2.378174008584606e-05,
+          "mean_overnight_per_day": 0.00038570422550862984,
+          "max_abs_overnight": 0.1099706712062184,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLP": {
+          "log_open_close_drift_per_year": 5.5076400641338104e-05,
+          "mean_overnight_per_day": 9.540267535957456e-05,
+          "max_abs_overnight": 0.09291648259174612,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLU": {
+          "log_open_close_drift_per_year": 7.297204405636282e-05,
+          "mean_overnight_per_day": 0.00016328243041047256,
+          "max_abs_overnight": 0.09034158574463391,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "XLB": {
+          "log_open_close_drift_per_year": 1.942516248256009e-05,
+          "mean_overnight_per_day": 0.00028776490795935677,
+          "max_abs_overnight": 0.1896366375644597,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "TLT": {
+          "log_open_close_drift_per_year": -3.49863452388171e-05,
+          "mean_overnight_per_day": -0.00011097602462811197,
+          "max_abs_overnight": 0.07393416990570145,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "GLD": {
+          "log_open_close_drift_per_year": 0.000101498647325711,
+          "mean_overnight_per_day": 0.0004387569899887464,
+          "max_abs_overnight": 0.05979026872638682,
+          "n_abs_overnight_gt_50pct": 0.0
+        },
+        "DBC": {
+          "log_open_close_drift_per_year": -3.128205368082603e-05,
+          "mean_overnight_per_day": 0.00014552022425090363,
+          "max_abs_overnight": 0.0778443105223614,
+          "n_abs_overnight_gt_50pct": 0.0
+        }
+      }
+    },
+    "audit_bars_promoted": {
+      "SPY": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 5656,
+        "span_years": 22.48,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "22.5y, min detectable Sharpe \u2248 0.4",
+            "n_bars": 5656,
+            "span_years": 22.48,
+            "min_detectable_sharpe": 0.41
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 2,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+            "start": "2004-01-02",
+            "end": "2026-06-26",
+            "stress_regimes_covered": [
+              "GFC-2008",
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      },
+      "QQQ": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 5656,
+        "span_years": 22.48,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "22.5y, min detectable Sharpe \u2248 0.4",
+            "n_bars": 5656,
+            "span_years": 22.48,
+            "min_detectable_sharpe": 0.41
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 3,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+            "start": "2004-01-02",
+            "end": "2026-06-26",
+            "stress_regimes_covered": [
+              "GFC-2008",
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      },
+      "IWM": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 5656,
+        "span_years": 22.48,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "22.5y, min detectable Sharpe \u2248 0.4",
+            "n_bars": 5656,
+            "span_years": 22.48,
+            "min_detectable_sharpe": 0.41
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 2,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+            "start": "2004-01-02",
+            "end": "2026-06-26",
+            "stress_regimes_covered": [
+              "GFC-2008",
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      },
+      "DIA": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 5656,
+        "span_years": 22.48,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "22.5y, min detectable Sharpe \u2248 0.4",
+            "n_bars": 5656,
+            "span_years": 22.48,
+            "min_detectable_sharpe": 0.41
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 2,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-06-26, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+            "start": "2004-01-02",
+            "end": "2026-06-26",
+            "stress_regimes_covered": [
+              "GFC-2008",
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      }
+    },
+    "liquidity_rank": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "XLF",
+      "XLE",
+      "GLD",
+      "DIA",
+      "TLT",
+      "XLI",
+      "XLV",
+      "XLU",
+      "XLP",
+      "XLK",
+      "XLY",
+      "XLB",
+      "DBC"
+    ],
+    "promoted_universe": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "DIA"
+    ],
+    "benchmark": "equal-weight buy-and-hold of the promoted 4-ETF basket",
+    "benchmark_sharpe": 0.5702911936208757,
+    "benchmark_ann_return": 0.11825964659680799,
+    "session_decomposition": {
+      "overnight": {
+        "sharpe": 0.7414560961737258,
+        "ann_return": 0.08879164061858713,
+        "mean_bps_per_day": 3.3763037603936836
+      },
+      "intraday": {
+        "sharpe": 0.1700537796216051,
+        "ann_return": 0.026503477221223593,
+        "mean_bps_per_day": 1.0380834376420687
+      }
+    },
+    "n_trials_accounting": {
+      "prior_family_trials": 144,
+      "pod_trials": 32,
+      "total": 176,
+      "note": "re-adjudication protocol: the family's cumulative trial charge does NOT reset. use_ledger_trials=False because N_TRIALS already IS the cumulative number (a pod-local ledger would otherwise re-accumulate it per call)."
+    },
+    "short_leg_disclosure": "overnight_minus_intraday's short leg lives inside the synthetic asset return, not the weight panel, so trade_mode_gate sees a long-only book. us.stock allows shorting so nothing is hidden, but the gate is not the check here."
+  },
+  "pod": "podO_overnight_recheck",
+  "family": "overnight_anom_ts_etf",
+  "market": "us.stock",
+  "n_trials": 176,
+  "generated_at": "2026-07-23T04:04:28.850929+00:00",
+  "self_judgement": {
+    "verdict": "REJECT",
+    "blocked_by": "5f-OOS Sharpe 0.65 < 1.0; worst fold -0.61 < 0; corr vs buy-and-hold 0.41 >= 0.4 (disguised beta; beta 0.15, excess-over-hold Sharpe -0.49); harness verdict REJECT (failed: deflated_sharpe)",
+    "A_recheck_passes": false,
+    "A_reasons": [
+      "5f-OOS Sharpe 0.65 < 1.0",
+      "worst fold -0.61 < 0",
+      "corr vs buy-and-hold 0.41 >= 0.4 (disguised beta; beta 0.15, excess-over-hold Sharpe -0.49)",
+      "harness verdict REJECT (failed: deflated_sharpe)"
+    ],
+    "A_recommendation": "DEMOTE \u2014 the c0 PASS does not survive honest cost",
+    "B_any_rescue_shape_passes": false,
+    "B_rescue_detail": [
+      {
+        "arm": "liquid_core",
+        "passes": false,
+        "sharpe_5f_oos": 0.6435455338887816,
+        "excess_over_benchmark_sharpe": -0.4725974521087478,
+        "turnover_sides_per_year": 355.09900990099015,
+        "breakeven_one_way_bps": 1.729539878704222,
+        "reasons": [
+          "5f-OOS Sharpe 0.64 < 1.0",
+          "worst fold -0.78 < 0",
+          "corr vs buy-and-hold 0.42 >= 0.4 (disguised beta; beta 0.16, excess-over-hold Sharpe -0.47)",
+          "harness verdict REJECT (failed: deflated_sharpe)"
+        ]
+      },
+      {
+        "arm": "conditional_hold",
+        "passes": false,
+        "sharpe_5f_oos": 0.7420409645220084,
+        "excess_over_benchmark_sharpe": -0.3298187943209463,
+        "turnover_sides_per_year": 15.037128712871286,
+        "breakeven_one_way_bps": 41.06077739033098,
+        "reasons": [
+          "5f-OOS Sharpe 0.74 < 1.0",
+          "worst fold -0.10 < 0",
+          "corr vs buy-and-hold 0.69 >= 0.4 (disguised beta; beta 0.41, excess-over-hold Sharpe -0.33)",
+          "harness verdict REJECT (failed: deflated_sharpe)"
+        ]
+      },
+      {
+        "arm": "overnight_minus_intraday",
+        "passes": false,
+        "sharpe_5f_oos": 0.05316278643290481,
+        "excess_over_benchmark_sharpe": -0.5162878448149002,
+        "turnover_sides_per_year": 712.559405940594,
+        "breakeven_one_way_bps": 0.6883434559123182,
+        "reasons": [
+          "5f-OOS Sharpe 0.05 < 1.0",
+          "worst fold -1.02 < 0",
+          "dies at 2x cost (-0.56)",
+          "harness verdict REJECT (failed: deflated_sharpe)"
+        ]
+      }
+    ],
+    "best_breakeven_one_way_bps": 41.30840333290249,
+    "user_cost_band_bps": {
+      "aggressive_profile": 0.6,
+      "aggressive_plus_paper_slippage": 1.1,
+      "central_profile": 2.8000000000000003,
+      "conservative_profile": 9.7
+    }
+  },
+  "verdict": "REJECT",
+  "blocked_by": "5f-OOS Sharpe 0.65 < 1.0; worst fold -0.61 < 0; corr vs buy-and-hold 0.41 >= 0.4 (disguised beta; beta 0.15, excess-over-hold Sharpe -0.49); harness verdict REJECT (failed: deflated_sharpe)",
+  "notes": "\u673a\u5236:\u7f8e\u80a1 ETF \u9694\u591c\u6ea2\u4ef7(close\u2192open)\u771f\u5b9e\u5b58\u5728(gross \u5c42\u9762),\u65e5\u5185\u8fd1\u4e4e\u4e3a\u96f6\u3002\u6b7b\u56e0\u4e0d\u662f\u4fe1\u53f7,\u662f\u6267\u884c\u5f62\u6001\u2014\u2014\u6734\u7d20\u5f62\u6001\u6bcf\u5929\u4e24\u6b21\u6362\u624b \u2248504 sides/yr,\u628a gross edge \u6309 bp \u4e00\u5200\u5200\u524a\u5149\u3002\u76c8\u4e8f\u5e73\u8861\u5355\u8fb9\u6210\u672c\u89c1 breakeven_scan\u3002\u539f PASS(+1.17)\u662f c0(\u96f6\u6210\u672c)\u4e14\u662f 12 \u7ec4\u914d\u7f6e\u91cc\u7684\u6700\u5927\u503c,\u672c pod \u7528\u5411\u91cf\u95f8\u4e0e\u5b9e\u76d8\u817f\u4e00\u81f4\u7684\u6210\u672c\u53e3\u5f84\u91cd\u88c1\u3002",
+  "arms_summary": [
+    {
+      "name": "recheck_full_cost",
+      "sharpe_5f_oos": 0.6534922052583669,
+      "worst_fold": -0.6123984862759635,
+      "sharpe_2x_cost": 0.13899041986687577,
+      "corr_vs_benchmark": 0.40905712931150034,
+      "max_dd": -0.1329725771218997,
+      "turnover": 356.3019801980198,
+      "n_obs": 2828,
+      "verdict": "REJECT"
+    },
+    {
+      "name": "liquid_core",
+      "sharpe_5f_oos": 0.6435455338887816,
+      "worst_fold": -0.7775717487097547,
+      "sharpe_2x_cost": 0.16387200929633647,
+      "corr_vs_benchmark": 0.4166230451087126,
+      "max_dd": -0.1436839606230883,
+      "turnover": 355.09900990099015,
+      "n_obs": 2828,
+      "verdict": "REJECT"
+    },
+    {
+      "name": "conditional_hold",
+      "sharpe_5f_oos": 0.7420409645220084,
+      "worst_fold": -0.10035709905669349,
+      "sharpe_2x_cost": 0.7291951838193177,
+      "corr_vs_benchmark": 0.6851040111929184,
+      "max_dd": -0.22961125251752268,
+      "turnover": 15.037128712871286,
+      "n_obs": 2828,
+      "verdict": "REJECT"
+    },
+    {
+      "name": "overnight_minus_intraday",
+      "sharpe_5f_oos": 0.05316278643290481,
+      "worst_fold": -1.0228277360386073,
+      "sharpe_2x_cost": -0.5559487747487978,
+      "corr_vs_benchmark": -0.18222651189718336,
+      "max_dd": -0.27311827432293045,
+      "turnover": 712.559405940594,
+      "n_obs": 2828,
+      "verdict": "REJECT"
+    }
+  ],
+  "headline": {
+    "name": "recheck_full_cost_w40",
+    "shape": "plain",
+    "window": 40,
+    "quantile": 0.0,
+    "n_names": 4,
+    "codes": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "DIA"
+    ],
+    "one_way_bps": 1.1,
+    "sharpe_5f_oos": 0.6534922052583669,
+    "worst_fold": -0.6123984862759635,
+    "per_fold_oos_sharpe": [
+      -0.25250607359334565,
+      -0.14738985215701786,
+      1.7852510182203076,
+      -0.6123984862759635,
+      1.439713213643716
+    ],
+    "sharpe_2x_cost": 0.13899041986687577,
+    "corr_vs_benchmark": 0.40905712931150034,
+    "beta_vs_benchmark": 0.15479218878303594,
+    "alpha_ann_vs_benchmark": 0.026202865005537035,
+    "excess_over_benchmark_sharpe": -0.49117225841886697,
+    "max_dd": -0.1329725771218997,
+    "turnover_sides_per_year": 356.3019801980198,
+    "n_obs": 2828,
+    "holdout_70_30_sharpe": 1.1098128436030936,
+    "mean_drift_ann": 0.017759144136240357,
+    "gross_ann_return": 0.05636260162931861,
+    "breakeven_one_way_bps": 1.6200765183232053,
+    "regime_sharpe": {
+      "pre_gfc_2004_2007": null,
+      "gfc_2008_2009": null,
+      "qe_2010_2019": 0.02488522186685311,
+      "covid_2020_2021": 1.6948252707447367,
+      "hikes_2022": -1.479915672172472,
+      "post_2023": 1.0304343803584248
+    },
+    "verdict": "REJECT",
+    "gates": [
+      {
+        "name": "data_quality",
+        "severity": "ok"
+      },
+      {
+        "name": "truncation_invariance",
+        "severity": "ok"
+      },
+      {
+        "name": "trade_mode",
+        "severity": "ok"
+      },
+      {
+        "name": "deflated_sharpe",
+        "severity": "fail"
+      },
+      {
+        "name": "crowding",
+        "severity": "warn"
+      },
+      {
+        "name": "realized_beta",
+        "severity": "ok"
+      }
+    ],
+    "dsr_prob": 0.29894298170593697,
+    "param_stability": {
+      "window=20": 0.5107057835139651,
+      "window=40": 0.6534922052583669,
+      "window=60": 0.5714074360278177
+    }
+  }
+}
