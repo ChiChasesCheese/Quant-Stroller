@@ -14,6 +14,30 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · screen_pool:research-gate 因子筛选漏斗深模块 + 迁 library_battery (#500)
+
+**新增**
+- `quant.experiment.screen.screen_pool(recipes, panels, *, market, ledger_root, exp_id_prefix,
+  ic_threshold=, search_direction=, external_search=, ...) -> ScreenReport`(qs-kuuy.3):
+  batter 的 **peer 深模块**。7 个手写 `research/*` 脚本(library/seeds/alpha_factory/p3_gate_cn/
+  alpha_jungle_mine_e2e/crossmodal_jungle_smoke/qlib_vault_showcase)各自重复的**同一漏斗**——
+  因子 recipe 池 →[IC 预筛]→ 方向选 → `vault.save_factor` → `gate_vault_factor`(**research 单闸**
+  over 横截面因子面板)→ ledger 幂等——收敛成一条。`FactorRecipe`(id/name/family/`compute:
+  panels→宽因子`/fixed_direction)是唯一变化点。诚实边界见 docstring:screen_pool=便宜的上界读
+  (无 nautilus,不 confirm 任何东西),`run_batch`=survivors 的双闸晋级;两者共享 research 核
+  (底层都是 run_experiment)与**同一 honest DSR 品牌**(`charge_batch`)。
+- `charge_batch` 加 `external_search`:上游蒸馏/smoke 限流的**诚实过量计费地板**(`max(derived,
+  external_search)`,只能抬高不能压低——反少记保证不破)。library_battery `--limit 5` 仍记
+  n_trials=2×77=154(全池),不因 smoke 减免。
+- `tests/experiment/test_screen.py`:4 条 hermetic 测试(合成横截面面板过真实 research 闸):honest
+  池 DSR、compute 错误记录不静默丢、IC 预筛、ledger 幂等。
+
+**变更**
+- `research/library_battery.py` 迁到 screen_pool(收敛的首个 battery):只剩池构建(load_ta →
+  FactorRecipe)+ 面板加载 + 每 spec 墙钟预算,漏斗逻辑全下沉。**真实基线行为等价已验**:committed
+  US 基线(823 名)`--limit 5` 跑出 exp_id `tabat_us_ta_momentum_kama`、n_trials=154(全池)、
+  IC 预筛跳 4、gate REJECT、重跑幂等不重复计数——与老脚本 exp_id/n_trials/gate 参数逐项一致。
+
 ## 2026-07-23 · run_batch 编排器:一批候选 → 双闸 → 不可伪造的 confirmed 集 (#499)
 
 **新增**
