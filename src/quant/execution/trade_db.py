@@ -111,6 +111,21 @@ _TERMINAL_STATUS: tuple[str, ...] = (
     OrderStatus.REJECTED.value,
 )
 
+# Monotonic order-lifecycle rank (qs-lve.5). A durable state machine must not let an
+# out-of-order or duplicate venue message REGRESS an order — e.g. a delayed "OPEN"
+# arriving after "FILLED" must not un-fill it. Persisted status only ever advances to a
+# higher rank; terminal states (rank 4) freeze. Rank ties among terminals keep whichever
+# terminal landed first (FILLED never becomes CANCELED and vice-versa).
+_STATE_RANK: dict[str, int] = {
+    OrderStatus.PENDING.value: 0,
+    OrderStatus.SUBMITTED.value: 1,
+    OrderStatus.OPEN.value: 2,
+    OrderStatus.PARTIAL.value: 3,
+    OrderStatus.FILLED.value: 4,
+    OrderStatus.CANCELED.value: 4,
+    OrderStatus.REJECTED.value: 4,
+}
+
 
 class TradeDB:
     """Append-ish sqlite store; ``record`` is idempotent on ``order.id``."""
@@ -194,12 +209,35 @@ class TradeDB:
         orders), this captures an order from the moment we SUBMIT it — before any venue
         ack — so a crash mid-flight is recoverable: :meth:`open_orders` lists the still
         in-flight orders to reconcile against the venue, and :meth:`is_recorded` lets a
-        replay skip anything already sent (never double-submit). Idempotent upsert on
-        ``client_id``; call it on submit and on each subsequent status update. A later
-        update carrying no venue id keeps the id already known (``COALESCE``)."""
+        replay skip anything already sent (never double-submit). Call it on submit and on
+        each subsequent status update.
+
+        MONOTONIC state machine (qs-lve.5): the persisted status only ever ADVANCES and
+        ``filled_qty`` only ever grows, so an out-of-order or duplicate venue message
+        cannot regress an order — a delayed ``OPEN`` after ``FILLED`` does not un-fill it,
+        a re-delivered ``PARTIAL`` does not shrink the fill. Terminal states
+        (FILLED/CANCELED/REJECTED) freeze: whichever terminal landed first wins. A later
+        update carrying no venue id keeps the id already known."""
         created = order.created_at.isoformat() if order.created_at is not None else None
         ts = (updated_at or datetime.now(tz=UTC)).isoformat()
+        new_status = order.status.value
+        new_filled = order.filled_qty
         with closing(self._conn()) as conn, conn:
+            prior = conn.execute(
+                "SELECT status, filled_qty, avg_fill_price, updated_at "
+                "FROM order_lifecycle WHERE client_id = ?",
+                (order.client_id,),
+            ).fetchone()
+            if prior is not None:
+                old_status = str(prior["status"])
+                old_rank = _STATE_RANK.get(old_status, 0)
+                # terminal freezes; otherwise status advances only to a >= rank.
+                if old_rank >= 4:
+                    new_status = old_status
+                    ts = str(prior["updated_at"])  # done — don't bump on spurious late msgs
+                elif _STATE_RANK.get(new_status, 0) < old_rank:
+                    new_status = old_status  # ignore a backward (out-of-order) transition
+                new_filled = max(new_filled, float(prior["filled_qty"]))
             conn.execute(
                 """
                 INSERT INTO order_lifecycle (
@@ -210,7 +248,7 @@ class TradeDB:
                     order_id=COALESCE(excluded.order_id, order_lifecycle.order_id),
                     status=excluded.status,
                     filled_qty=excluded.filled_qty,
-                    avg_fill_price=excluded.avg_fill_price,
+                    avg_fill_price=COALESCE(excluded.avg_fill_price, order_lifecycle.avg_fill_price),
                     limit_price=COALESCE(excluded.limit_price, order_lifecycle.limit_price),
                     updated_at=excluded.updated_at
                 """,
@@ -221,8 +259,8 @@ class TradeDB:
                     order.side.value,
                     order.type.value,
                     order.qty,
-                    order.status.value,
-                    order.filled_qty,
+                    new_status,
+                    new_filled,
                     order.avg_fill_price,
                     order.limit_price,
                     created,
@@ -237,6 +275,15 @@ class TradeDB:
                 "SELECT 1 FROM order_lifecycle WHERE client_id = ?", (client_id,)
             ).fetchone()
         return row is not None
+
+    def status_of(self, client_id: str) -> OrderStatus | None:
+        """The persisted lifecycle status of ``client_id`` (``None`` if never recorded).
+        Reflects the monotonic guard — never a regressed/stale status."""
+        with closing(self._conn()) as conn:
+            row = conn.execute(
+                "SELECT status FROM order_lifecycle WHERE client_id = ?", (client_id,)
+            ).fetchone()
+        return None if row is None else OrderStatus(row["status"])
 
     def open_orders(self) -> list[Order]:
         """In-flight (non-terminal) orders from the lifecycle journal — the set a
