@@ -220,13 +220,21 @@ class BatchReport:
         return [s for s in self.scoreboard if s.verdict == "REJECT"]
 
 
-def charge_batch(n_candidates: int, *, direction_search: bool = False) -> HonestTrials:
+def charge_batch(
+    n_candidates: int, *, direction_search: bool = False, external_search: int = 0
+) -> HonestTrials:
     """The ONLY mint of :data:`HonestTrials`. The Deflated-Sharpe charge is DERIVED from the
     campaign size (x2 if the sign is searched both ways) — a caller cannot pass a trials
-    count, so a 40-candidate batch can never be laundered as ``n_trials=1`` (qs-ctdi)."""
+    count, so a 40-candidate batch can never be laundered as ``n_trials=1`` (qs-ctdi).
+
+    ``external_search`` is an honest OVER-charge for selection that happened UPSTREAM of the
+    pool: a distilled pool (e.g. 3 formulaic seeds kept from scanning 30 papers) pays for the
+    whole scan, not the 3 survivors. It is a floor the derived count is ``max``'d against —
+    it can only RAISE the charge, never lower it, so the anti-under-charge guarantee holds."""
     if n_candidates < 1:
         raise ValueError("an empty batch has nothing to charge DSR against")
-    return HonestTrials(n_candidates * (2 if direction_search else 1))
+    derived = n_candidates * (2 if direction_search else 1)
+    return HonestTrials(max(derived, external_search))
 
 
 # ----------------------------------------------------------------- the orchestrator
