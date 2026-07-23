@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-23",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "Algovibes: vectorized backtest validity checks — overlapping trades, survivorship bias, fee drag",
+ "body": "Concrete backtest-engine correctness techniques from a Bollinger-band pullback replication (Rayner Teo strategy, Russell 1000, 2015-2021, vectorized/no-loop trade construction): (1) overlapping-trade detection — when buy/sell signals are computed independently per row, a new buy can fire before the prior sell closes, double-counting exposure; fix is `shift(buy_date, -1) > sell_date` (boolean mask), then keep only rows where the shifted check confirms no overlap — cheap vectorized filter, though it can undercount ~5-10 valid trades at cluster boundaries (single-row lookback misses a valid trade if the *prior* row also overlaps) — a full non-overlap solve needs a loop or interval-scheduling algorithm, not this shortcut. (2) sanity-check outlier trades by holding-period length — a -62% single-trade loss surfaced as invalid once holding days were computed (`sell_date - buy_date`); it exceeded the strategy's stated 10-day max-hold exit by ~6 days, meaning the vectorized signal builder let a trade run past its own exit rule. (3) survivorship bias from using today's index constituent list (Wikipedia table) to backfill historical universe is *not* eliminated by a shorter backtest window — only diminished; full PIT correctness needs actual point-in-time constituent history (this repo already enforces PIT universe via SP500Universe / ohlcv_panels — video confirms via a from-scratch replication why the shortcut is wrong, no code change implied here). (4) fees modeled as flat bps taken 2x per round-trip (buy + sell) meaningfully compress the equity curve (198% -> 148% cumulative in this replication at 0.5% one-way).",
+ "source": "https://www.youtube.com/watch?v=d4WgOIrby5Q",
+ "origin": "curated",
+ "next_action": "archive only — confirms existing PIT/backtest-hygiene rules already enforced in this repo",
+ "module": "",
+ "ticket_id": ""
+}

@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-23",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "Algovibes: viral \"233% return / 2yr\" AI-trading claim — overfitting red flags",
+ "body": "Critique of a viral (~100k views) \"built in 10min with Claude\" HMM trading video claiming 233% total return / 2yr, 200% alpha vs buy-hold, Sharpe 1.46, win rate 54%, 99 trades, -58% max DD. Red flags worth encoding as a sanity checklist for any inbound backtest claim: (1) trade-count mismatch — summary claims 99 round trips but the shown trade log only has 2 trades, both ~2yr old, nothing since; (2) no out-of-sample split disclosed — \"tuned on the same data it's tested on\" is the presenter's own diagnosis; (3) headline Sharpe/return with a tiny N (2 trades) is not statistically meaningful. Underlying model class (Hidden Markov Models for regime detection) is legitimate and used by real quant funds — the critique targets the unfalsifiable presentation, not HMMs themselves. No new alpha lead; useful only as an inbound-claim triage checklist (trade-count vs summary-stat consistency, OOS disclosure, N-trades floor before trusting Sharpe).",
+ "source": "https://www.youtube.com/watch?v=zG_3KQ57LpQ",
+ "origin": "curated",
+ "next_action": "archive only — methodology/checklist note, not a new alpha lead",
+ "module": "",
+ "ticket_id": ""
+}

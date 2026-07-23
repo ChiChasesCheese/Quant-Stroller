@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-23",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "Algovibes: cascade cross-sectional momentum (top50/12mo -> top30/6mo -> top10/3mo), monthly rebalance",
+ "body": "Concrete public-formula-space strategy (paid submission, replicated on NASDAQ tickers from 2010, monthly rebalance, equal-weight): three-stage cascade momentum filter — rank universe by trailing 12-month return, keep top 50; within that subset rank by trailing 6-month return, keep top 30; within that subset rank by trailing 3-month return, keep top 10; hold equal-weight for 1 month, repeat. Presenter's own replication (survivorship-biased — used current NASDAQ constituents backfilled to 2010, exactly the PIT violation this repo's rules forbid) still shows ~6x net-of-1%-fees over 2010-2023 vs ~4x buy-and-hold NASDAQ. This is standard public cross-sectional momentum (multi-timeframe cascade is a filter/selection detail, not a new factor) — per this repo's 2026-07-08 factor-battle conclusion (282 gate verdicts: public formula space is arbitraged clean, US large-cap especially), a from-scratch retest through the research gates is unlikely to add anything not already covered by existing momentum factors/experiments in the ledger. Archiving the concrete cascade parameterization (50/30/10 over 12/6/3mo) for reference in case a properly PIT-correct universe becomes available and someone wants a quick negative-result confirmation, not opening a new experiment for it.",
+ "source": "https://www.youtube.com/watch?v=bUejGzheCac",
+ "origin": "curated",
+ "next_action": "archive only per public-formula-space doctrine; would need PIT NASDAQ constituent history to retest at all",
+ "module": "",
+ "ticket_id": ""
+}
