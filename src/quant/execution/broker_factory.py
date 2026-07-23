@@ -75,6 +75,15 @@ def resolve_brokers(
     if m == "paper":
         return [PaperBroker(initial_cash=initial_cash, slippage_bps=slippage_bps)]
 
+    # live real-money path: enforce the qs-lve.6 arming guardrails (explicit live_armed
+    # + a recorded sandbox smoke) BEFORE any real broker is constructed. sandbox (venue
+    # testnet, no real money) is key-gated below but needs no arming. Lazy import keeps
+    # the live_arming → broker_factory dependency one-directional.
+    if m == "live":
+        from quant.execution.live_arming import require_live_armed
+
+        require_live_armed(market, settings=cfg)
+
     if market in _CRYPTO_MARKETS:
         return [_ccxt_broker(cfg, sandbox=(m == "sandbox"))]
     if market in _ALPACA_MARKETS:

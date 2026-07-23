@@ -8,6 +8,7 @@ self-hosted runner that may carry real keys).
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
@@ -21,6 +22,15 @@ from quant.execution.broker_factory import (
     venue_mode,
 )
 from quant.execution.router import BrokerRouter
+
+
+@contextmanager
+def _arming_bypassed():
+    """broker_factory tests cover the key/url gate, not live-arming (qs-lve.6, tested
+    in test_live_arming.py). Patch the arming guardrail to a no-op so these stay focused
+    on what they assert — every live path still goes through arming in production."""
+    with patch("quant.execution.live_arming.require_live_armed", lambda *a, **k: None):
+        yield
 
 
 def _settings(**kw: object) -> Settings:
@@ -72,7 +82,7 @@ def test_sandbox_crypto_builds_ccxt_sandbox_with_okx_keys() -> None:
 
 def test_live_crypto_builds_ccxt_live_no_passphrase() -> None:
     s = _settings(venue_mode="live", okx_api_key="k", okx_api_secret="sec")
-    with patch("quant.execution.broker_factory.CCXTBroker") as mock_ccxt:
+    with _arming_bypassed(), patch("quant.execution.broker_factory.CCXTBroker") as mock_ccxt:
         resolve_brokers("crypto.perp", settings=s)
     _, kwargs = mock_ccxt.call_args
     assert kwargs["sandbox"] is False
@@ -80,7 +90,7 @@ def test_live_crypto_builds_ccxt_live_no_passphrase() -> None:
 
 
 def test_live_crypto_without_keys_hard_rejects() -> None:
-    with pytest.raises(LiveBrokerConfigError, match="OKX API credentials"):
+    with _arming_bypassed(), pytest.raises(LiveBrokerConfigError, match="OKX API credentials"):
         resolve_brokers("crypto.spot", settings=_settings(venue_mode="live"))
 
 
@@ -104,7 +114,7 @@ def test_live_equity_with_live_url_builds() -> None:
         alpaca_api_secret="sec",
         alpaca_base_url="https://api.alpaca.markets",
     )
-    with patch("quant.execution.broker_factory.AlpacaBroker") as mock_alpaca:
+    with _arming_bypassed(), patch("quant.execution.broker_factory.AlpacaBroker") as mock_alpaca:
         resolve_brokers("us.stock", settings=s)
     mock_alpaca.assert_called_once_with()
 
@@ -116,7 +126,7 @@ def test_live_equity_with_paper_url_hard_rejects() -> None:
         alpaca_api_secret="sec",
         alpaca_base_url="https://paper-api.alpaca.markets",
     )
-    with pytest.raises(LiveBrokerConfigError, match="points at paper"):
+    with _arming_bypassed(), pytest.raises(LiveBrokerConfigError, match="points at paper"):
         resolve_brokers("us.stock", settings=s)
 
 
@@ -132,13 +142,13 @@ def test_sandbox_equity_with_live_url_hard_rejects() -> None:
 
 
 def test_live_equity_without_keys_hard_rejects() -> None:
-    with pytest.raises(LiveBrokerConfigError, match="Alpaca API credentials"):
+    with _arming_bypassed(), pytest.raises(LiveBrokerConfigError, match="Alpaca API credentials"):
         resolve_brokers("us.stock", settings=_settings(venue_mode="live"))
 
 
 # ------------------------------------------------------------------- unsupported market
 def test_live_unsupported_market_hard_rejects() -> None:
-    with pytest.raises(LiveBrokerConfigError, match="no live broker adapter"):
+    with _arming_bypassed(), pytest.raises(LiveBrokerConfigError, match="no live broker adapter"):
         resolve_brokers("cn.stock", settings=_settings(venue_mode="live"))
 
 
