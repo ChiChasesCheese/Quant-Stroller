@@ -5,9 +5,17 @@ name: CI
 # —— 私有仓 Actions 分钟是真钱,docs-only PR 不该付 8 个 job 的钱。
 # 2026-07-18 补齐 qs-11b:此前 docs/frontend/qlib job 的**副本仍留在本文件**,每个
 # src/tests PR 都白跑一遍 mkdocs + npm build + qlib 装环境(billing 主因)。现已删除,
-# 这三面只由 docs.yml / frontend.yml / qlib.yml 按路径触发。main 无分支保护、无 required
-# check,删除不会卡住不碰这些路径的 PR。
+# 这三面只由 docs.yml / frontend.yml / qlib.yml 按路径触发。
 # 本地 pre-commit 钩子(.githooks/)是第一道闸,这里是中立复核。
+#
+# 2026-07-23:`pull_request` 上的 **workflow 级 `paths:` 过滤已移除**。上面那句
+# 「main 无分支保护、无 required check」自 qs-cdk7(#482)起不再成立 —— `lint · type · test`
+# 现在是 main 的**必需检查**。「workflow 级路径过滤 + 必需检查」是一个死锁:只碰 docs/ 或
+# research/ 的 PR 永远不会**调度**这个 check,于是永远停在 "Expected — Waiting for status to
+# be reported",既合不了也没有任何东西能让它变绿(首例 #496)。
+# 解法是 GitHub 对这种情形的标准做法 —— **workflow 永远跑、昂贵的步骤按路径跳过**:check
+# 总会上报(docs-only PR 上是秒级空转),省下的是 runner 占用而不是 check 的存在性。
+# `push` 侧保留 `paths:`(main 上没有必需检查要满足,省 runner 是净收益)。
 
 on:
   push:
@@ -23,16 +31,6 @@ on:
       - "market_data/**"
       - ".github/workflows/ci.yml"
   pull_request:
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".importlinter"
-      - "config/**"
-      - "scripts/**"
-      - "market_data/**"
-      - ".github/workflows/ci.yml"
 
 # Cancel superseded runs on the same ref (new push to a PR stops the old run).
 concurrency:
@@ -60,7 +58,27 @@ jobs:
         with:
           fetch-depth: 0   # docsgov's `changed_files()` diffs against origin/main
 
+      # The check must always REPORT (it is a required check — see the header note),
+      # but it only has to DO anything when a core path moved. On a docs-only PR this
+      # job ends here in seconds. Mirrors the workflow-level `paths:` list that used to
+      # live in `on.pull_request` — keep the two in sync when either changes.
+      - name: Detect core-path changes
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "core=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git fetch -q origin "${{ github.base_ref }}"
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$changed" | grep -qE '^(src/|tests/|config/|scripts/|market_data/|pyproject\.toml|uv\.lock|\.importlinter|\.github/workflows/ci\.yml)'; then
+            echo "core=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "core=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::no core paths touched — quality gates skipped, docs.yml owns this diff"
+          fi
+
       - name: Install uv
+        if: steps.scope.outputs.core == 'true'
         uses: astral-sh/setup-uv@v5
         with:
           version: ${{ env.UV_VERSION }}
@@ -68,6 +86,7 @@ jobs:
           enable-cache: true
 
       - name: Sync dependencies
+        if: steps.scope.outputs.core == 'true'
         # All extras that ship pip wheels (no system libs): backtest/app/nautilus
         # for the core suite (scipy/streamlit/NautilusTrader); alphas (ta_cn +
         # ta-lib 0.6, which bundles its C lib) and ta (freqtrade `technical`) so the
@@ -76,12 +95,15 @@ jobs:
         run: uv sync --extra dev --extra backtest --extra app --extra nautilus --extra alphas --extra ta --extra web
 
       - name: Ruff lint
+        if: steps.scope.outputs.core == 'true'
         run: uv run ruff check .
 
       - name: Ruff format check
+        if: steps.scope.outputs.core == 'true'
         run: uv run ruff format --check .
 
       - name: Mypy (strict)
+        if: steps.scope.outputs.core == 'true'
         run: uv run mypy src
 
       # Package-tier import graph (qs-gkh): layers/forbidden/independence/acyclic
@@ -89,9 +111,11 @@ jobs:
       # tests/data/test_layer_discipline.py — do not replace it. Local parity:
       #   uv run lint-imports
       - name: Import-linter (module-graph tiers)
+        if: steps.scope.outputs.core == 'true'
         run: uv run lint-imports
 
       - name: Pytest
+        if: steps.scope.outputs.core == 'true'
         run: uv run pytest -q
 
       # docsgov hard gates (src/quant/docsgov): backtick refs in docs must exist
@@ -100,10 +124,12 @@ jobs:
       # pages must be re-reviewed within their window. Deterministic by design.
       # 双挂:src 改动在这里查(删/改代码破坏 docs 引用),docs 改动在 docs.yml 里查。
       - name: Market resolved-config drift check
+        if: steps.scope.outputs.core == 'true'
         # qs-vte / qs-4ly: fail if config/markets/resolved/* lags accessor defaults
         run: uv run python -m scripts.resolve_market_configs --check
 
       - name: Docs governance gates
+        if: steps.scope.outputs.core == 'true'
         run: uv run python -m quant.docsgov all
 
   # 两个 advisory 提醒合并为一个 job(2026-07-13):每个 job 最低计费 1 分钟,

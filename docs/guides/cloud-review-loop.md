@@ -117,6 +117,22 @@ auto-merge 只在合并**被一个必需检查阻塞**时才可用,没有必需�
 **开启后**:`gh pr merge --auto` 变得可用(不再报错),消除上面的竞态——squash-merge
 排队后自动等 `lint · type · test` 变绿再合并,agent 不再需要手工 rebase→等待→撞车重试。
 
+### ⚠️ 必需检查与 workflow 级 `paths:` 过滤不能共存(2026-07-23 修复)
+
+开启分支保护后暴露的死锁,**首例 #496**:`ci.yml` 当时在 `on.pull_request` 上带 `paths:` 过滤
+(只覆盖 `src/**`、`tests/**`、`config/**`、`scripts/**` 等,2026-07-13 为省 runner 占用而加)。
+一个只碰 `docs/**` 和 `research/**` 的 PR **根本不会调度** `lint · type · test`,于是它永远停在
+"Expected — Waiting for status to be reported":**既不能合并,也没有任何操作能让它变绿**
+(`gh run rerun` 无 run 可重跑;`--auto` 也只会一直等)。界面上看起来和"CI 还没跑完"一模一样。
+
+**修法**(已落地,见 `.github/workflows/ci.yml` 头部注释):`pull_request` 上**移除 workflow 级
+`paths:`**,改为 job 内第一步 `Detect core-path changes` 算出是否碰了核心路径,后续昂贵步骤全部
+`if: steps.scope.outputs.core == 'true'`。于是 check **总会上报**(docs-only PR 上是秒级空转),
+省下的是 runner 占用而不是 check 的存在性。`push` 侧保留 `paths:` —— main 上没有必需检查要满足。
+
+**改 `ci.yml` 的路径清单时**,记得同步 job 内那条 `grep -qE` 正则(两处都在同一文件,注释已互相指认)。
+**新增必需检查前**先确认它对应的 workflow 在**所有** PR 上都会调度,否则就是又造一个同样的死锁。
+
 **Claude Code 曾尝试直接调用 `gh api PUT .../branches/main/protection` 但被权限分类器拦下
 ——这一步需要一个有 repo-admin 权限的人来跑。** 不要绕过分类器重试;把下面的命令交给
 人类运营者:
