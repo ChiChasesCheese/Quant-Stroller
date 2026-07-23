@@ -36,6 +36,24 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | `tests/fixtures/` | shared fixtures | not tests |
 | `tests/conftest.py` | suite-wide | still applies to all subdirs |
 
+## Live/dry-run engine test plan (v0.6, qs-lve.16)
+
+The P0 correctness gates are tested per-gate, then COMPOSED — the v0.5 book-drill lesson
+is that each-green gates can still fail together, so an integration loop guards it.
+
+| File | Gate | Covers |
+| --- | --- | --- |
+| `tests/execution/test_live_arming.py` | qs-lve.6 | live-arming guardrails, fail-closed (arm flag + sandbox smoke) |
+| `tests/execution/test_broker_factory.py` | qs-lve.2 | `venue_mode` paper/sandbox/live resolution, key-gating |
+| `tests/execution/test_boot_reconcile.py` | qs-lve.3 | startup venue↔local drift → halt |
+| `tests/execution/test_risk_trading_state.py` | qs-lve.4 | kill-switch / reduce-only / breaker / limits / rate |
+| `tests/execution/test_trade_db.py` | qs-lve.5 | monotonic order state machine + idempotent replay |
+| `tests/backtest/test_nautilus_engine.py` | qs-lve.7 | backtest↔live parity (`incremental` vs `precompute`) |
+| **`tests/execution/test_live_dry_run_e2e.py`** | **qs-lve.16** | **the above COMPOSED**: hermetic paper closed loop + kill-switch + a network-guarded sandbox e2e scaffold (skips without testnet creds — no CI network dependency) |
+
+The sandbox test runs only when `OKX_API_KEY`/`ALPACA_API_KEY` are set; wiring a real
+`TradingNode` socket round-trip is the follow-up qs-lve.17.
+
 ## Path lookup (old → new)
 
 Old docs/backlog often say `tests/test_foo.py`. Resolve with:
