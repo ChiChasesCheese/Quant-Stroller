@@ -14,6 +14,31 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · 决策闸收口:event-driven 引擎路线定案 = Nautilus `TradingNode`(qs-lve.8, #488)
+
+**变更**
+- `docs/adr/0008-live-event-driven-nautilus-not-lean.md` 追加「0.6 engine-route 定案(qs-lve.8,
+  2026-07-23)」小节:正式确认路线 **B(采用 Nautilus `TradingNode`)**,不追加评估路线 A(自扩
+  `LiveHeartbeat` 为完整 feed 事件环)。依据 `qs-lve.7` spike(`research/nautilus_live_spike.md`)
+  的 hermetic 证明——过 `truncation_invariance` 研究闸的因果策略,`incremental` signal source
+  (live 的 `bars[:k+1]` 截断语义)与 `precompute` 全量回放逐笔成交、逐点净值恒等,parity 对被闸门
+  接受的策略是「免费」的,不需要额外证明。
+- 显式记录两个诚实的未证/未消解项:①`TradingNode` 单进程单例(并行 = 多进程,非 node 内多路复用);
+  ②sandbox 真实 socket 闭环(`TradingNode` → OKX testnet / Alpaca paper 的 data→signal→order→fill)
+  尚未在 hermetic 环境外实测——`qs-lve.7` 只证明了 `BacktestEngine` 内两条 signal source 的 parity,
+  没有实例化过 `TradingNode`。
+- 划清双引擎边界(不双开两套 live 引擎):`LiveHeartbeat`/`LiveEngine` reconcile-tick **永久保留**
+  为日频路径;`TradingNode` 承载全部 intraday/event-driven(分钟/秒/tick)路径,按 cadence 分流,
+  不是过渡期并存以后二选一。
+
+**新增**
+- 新 beads 票 `qs-lve.17`(parent `qs-lve`,依赖 `qs-lve.4`/`.9`/`.10`,阻塞 `qs-lve.13`):把
+  Strategy 组装进真正的 `TradingNode`(接 live `DataClient` + 一个包 `broker_factory` 的 live
+  `ExecutionClient`),补上 gating checklist 第①条「sandbox socket 实测」——`qs-lve.9`(事件回调)/
+  `.10`(live feed)/`.11`(bar 聚合)/`.13`(首个日内策略到 paper)/`.14`(实时 PnL)逐一核对过
+  `bd show`,范围不重叠,不需拆分或合并,只有「三件接成一个可跑 node 并过 sandbox 实测」此前无票,
+  故新开。
+
 ## 2026-07-22 · 开机对账:live boot 前 venue vs 本地状态 diff,漂移则 halt (#486)
 
 **新增**
