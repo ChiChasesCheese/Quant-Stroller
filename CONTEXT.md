@@ -209,6 +209,16 @@ alpha-zoo 纯量价 REJECT 指出的空间;PASS 非目标,诚实 `n_trials`=搜�
 未过闸但机制可信、值得追加验证的强信号(内部行话,如 guidance PEAD×动量)。
 _Avoid_: 把 lead 当 confirmed 部署
 
+**weak-lead**:
+判为 REJECT 但**尚未死透**的候选——OOS 有边、DSR 差一口气。**不是一个可以无限期挂着的状态**:
+复核必须走协议(续记累计 `n_trials` 不重置、先修已知测量偏差、结论无论正负回写研究总账)。
+_Avoid_: 几周后把 weak-lead 当「差点成功」重新捡起,却丢掉原有的多重检验负债
+
+**construction death(构建死)**:
+第三种死法(区别于过拟合死、成本墙死):信号与 alpha 都在,但**组合构造本身携带未意识到的暴露**
+导致净收益为负。典型:美元中性 ≠ beta 中性,横截面多空的负 Sharpe 其实是未对冲的做空 beta。
+_Avoid_: 把构建死误判成「异象无效」;报横截面多空 Sharpe 时不同时报**实现 beta**(因果滚动,绝不全样本)
+
 ### 风险与归因
 
 **factor(风险因子/共同因子)**:
@@ -252,6 +262,27 @@ dry-run↔live 的唯一开关是「router 后面挂哪个 broker」(ADR-0008),�
 绝不静默连真实券商。与 `trade_mode`(多空模式闸)是两码事,勿混。
 _Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层
 
+**live-arming**:
+`venue_mode="live"` 之外的**独立**安全前置——真钱路径要求 `live_armed=True` **且**该 venue 有一次
+已记录的 sandbox 冒烟。fail-closed:任一缺失硬拒,绝不静默降级到 paper。
+_Avoid_: 把「配了 key + venue_mode=live」当作可以下真单
+
+**boot-reconcile(开机对账)**:
+live 引擎重启后发第一单**之前**,拉 venue 真实持仓+挂单与本地 TradeDB diff(孤儿挂单/缺失挂单/
+持仓不符);漂移则 halt,需操作者显式 override 才继续。
+_Avoid_: 在本地与 venue 状态分歧上继续交易(重启翻倍仓位/和手工干预对打)
+
+**RiskManager vs ProtectionManager**:
+两个正交的风控层。**RiskManager** = 逐单 pre-trade 闸(kill-switch/reduce-only/fat-finger/敞口上限/
+限速/回撤熔断),每单过 `check()`。**ProtectionManager** = book/策略级 entry-exit guard(freqtrade 式锁),
+经 `protected_tick`。一个管订单、一个管账本,单一接线,不是同一控制的两份实现。
+
+**order lifecycle(订单生命周期)**:
+TradeDB 里按 `client_id`(幂等键)持久化的**单调状态机**:status 只前进
+(PENDING<SUBMITTED<OPEN<PARTIAL<终态)、`filled_qty` 只增长、终态冻结。乱序/重复 venue 消息**不能倒退**
+持久化状态——崩溃重放不重复下单、不丢成交的前提。
+_Avoid_: 让延迟到达的 OPEN 把 FILLED 退回未成交
+
 **construct**:
 信号 → book 的构造钩子(vol-target/降换手),在闸门内与信号一起受前视检验。
 
@@ -260,6 +291,8 @@ _Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `ve
 
 **cost_profile**:
 每市场三档**实测**单边成本(us 1/3/10、cn 10/20/45 bps),硬约束,不因资金小而放宽。
+实测成本随 TCA 记录漂移时由 **cost_drift** 巡逻告警(report-only,绝不自动改档——改档会破坏历史
+裁决可比性)。
 
 **breadth(宽度)**:
 横截面里独立下注的标的数;`IR = IC × √Breadth`,信号弱时宽度就是天花板。
