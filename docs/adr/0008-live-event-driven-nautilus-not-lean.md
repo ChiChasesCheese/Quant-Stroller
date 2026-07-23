@@ -88,3 +88,61 @@ Nautilus 在本仓也只用了 `BacktestEngine`,其 `TradingNode`(实盘节点)�
 
 在 1–2 未实测通过前,B 是**证据支持的方向**而非**已验收的实现**;`qs-lve.9`(Strategy 事件回调)
 按 B 推进,但 `TradingNode` 生产接线的验收系于上述 checklist。
+
+### 0.6 engine-route 定案(qs-lve.8,2026-07-23)——决策闸正式收口
+
+上面的 addendum 由 `qs-lve.7` 的 PR(#469)在提交 spike 时预写,内容已成立;本节是决策闸票
+`qs-lve.8` 对它的**正式确认 + 收口**(AC①②③④),把「证据支持的方向」钉成「团队定案」,并把
+spike 未覆盖的坑显式转成待验票据,不留隐含假设。
+
+**定案:路线 B(采用 Nautilus `TradingNode`)。** 不追加评估路线 A。理由不变:`qs-lve.7` 已
+hermetic 证明——对**过 `truncation_invariance` 闸的因果策略**,`bars[:k+1]` 截断语义(live 的
+逐 bar 触发)与 `precompute` 全量回放产出逐笔相同成交、逐点相同净值。这不是「大概率一致」而是
+**同一份代码路径的数学恒等**(`signals(bars[:k+1]).iloc[-1] == signals(full_bars)[k]` 对因果策略
+恒成立,正是研究闸已强制的性质)。从「同一 `Strategy` 已经在 Nautilus 里 event-driven 跑且与回测
+逐笔一致」延伸到 `TradingNode`,只是换一个 live `DataClient` + live `ExecutionClient`,不是重新
+证明 parity。路线 A(把 `LiveHeartbeat` 从 cron 升级成完整 feed 事件环)意味着**手搓一遍 Nautilus
+已经生产验证过的 OMS 事件总线 / ExecEngine / RiskEngine / 四类对账报告**——重造轮子且拿不到
+parity 的免费证明,ROI 为负。
+
+**诚实的权衡与已知未证项(不美化)**:
+
+- **`TradingNode` 单进程单例**:一个进程只能挂一个 node;要并行多策略/多账户 = 多进程各起一个
+  node,不是 node 内部原生多路复用。这是运维成本,不是 blocker,但部署形态(systemd/容器数量)
+  要按这个假设设计,不能默认「一个 node 打天下」。
+  <br>比路线 A 更公平地说:路线 A 若自建事件环,同样要解决多策略并行,只是把这个问题从「起几个
+  进程」换成「自己的事件环怎么调度」——并不天然更省,只是把成本转移到了我们自己头上而已。
+- **sandbox socket 真实闭环还没跑通**。`qs-lve.7` 证明的是 hermetic 环境下 `NautilusEngine`
+  内部两条 signal source(`precompute` vs `incremental`)在 `BacktestEngine` 上的逐笔一致
+  ——**不是** `TradingNode` 连真实 OKX testnet / Alpaca paper 的 socket 往返。后者需要 creds +
+  网络,spike 明确留白(见上方「剩余」)。在这条被实测跑通前,B 是**证据支持的方向**,不是
+  **已验收的实现**——决策本身不因此改变(证据的方向性已经很强),但生产上线门槛没有降低。
+  新开 `qs-lve.17` 补this 缺口(见下)。
+- **重衍生品**(上市期权/期货组合保证金 SPAN)仍是路线 B 唯一的真实短板,ADR 正文已记录;0.6
+  当前重心不在这里,先不因此改判。
+
+**不双开两套 live 引擎(边界明确)**:
+
+- **`LiveHeartbeat` / `LiveEngine` reconcile-tick 保留**,作为**日频**路径——横截面日频调仓的
+  reconcile-tick 形状本就正确(拉一次目标持仓、diff、发单、收工),没有理由为它套一层事件循环。
+  这不是「路线 A 的残留」,是两个不同 cadence 的正确工具:日频用 tick,分钟/秒/tick 用事件。
+- **`TradingNode` 承载全部 intraday/event-driven 路径**(分钟/秒/tick,频率阶梯 `qs-lve.12`)。
+  两者不是「过渡期并存,以后二选一收敛」——是**永久性的按 cadence 分流**,同时只有一个事件驱动
+  引擎(TradingNode),不会有第二套自建的事件循环与它并行竞争同一职责。任何新 issue 若提议给
+  `LiveHeartbeat` 加 feed 订阅/事件回调,视为违反本决策,先回来改这份 ADR。
+
+**下游子票地图**(`qs-lve` epic 下,均已存在或本票新开,均标注依赖路线 B):
+
+| 票 | 内容 | 状态 |
+|---|---|---|
+| `qs-lve.9` | Strategy ABC 事件回调 `on_bar`/`on_tick`/`on_quote`,批路径不动 | 已存在,依赖本票 |
+| `qs-lve.10` | live L1 feed handler(`TradingNode` 的 `DataClient` 数据源) | 已存在 |
+| `qs-lve.11` | tick→bar 聚合,评估直接用 Nautilus `BarAggregator` | 已存在 |
+| `qs-lve.13` | 首个日内策略双闸后跑到 paper(event-driven 落地证据件) | 已存在,依赖 `.9/.11`,新增依赖 `.17` |
+| `qs-lve.14` | 实时持仓/PnL + reconcile → ledger | 已存在 |
+| **`qs-lve.17`** | **新开**:把 Strategy 组装进真正的 `TradingNode`(接 `.10` 的 `DataClient` + 一个包 `broker_factory`/`qs-lve.2` 的 live `ExecutionClient`),补上 gating checklist 第①条的 sandbox socket 实测 | 新增,parent `qs-lve`,依赖 `.4/.9/.10`,阻塞 `.13` |
+
+`qs-lve.9`/`.10`/`.11`/`.13`/`.14` 逐一核对过 `bd show`,范围与本决策不重叠、无需拆分或合并。
+唯一缺口是「把三件(Strategy 事件回调 + live feed + live exec)真正接成一个可跑的 `TradingNode`
+并过 sandbox 实测」——这段此前没有专属票据(`qs-lve.7` 的 spike 只在 `BacktestEngine` 内部验证
+了 signal source 的因果 parity,从未实例化 `TradingNode`),故新开 `qs-lve.17`。
