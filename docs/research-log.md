@@ -30,6 +30,74 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### Alpha-Fleet 第二轮:6 pod 全 fornax 真数据(2026-07-23)
+
+一次 fan-out:6 个 net-new / 复裁 pod,全部在 fornax `~/dataset` + `data_lake` 上跑真数据,零 traceback。
+**1 个机制 confirmed(形态待验)、4 个 REJECT、1 个 promoted 降级**,外加一个会造假 alpha 的数据 bug。
+
+| pod | 方向 | 判决 |
+|---|---|---|
+| podI | [CN 限售解禁供给冲击](ideas/cn-lockup-expiry.md) | **机制 confirmed / 形态待验** |
+| podO | [美股隔夜异象复裁](ideas/overnight-anomaly.md) | **DEMOTE**(票 qs-z2m8) |
+| podL | [CN 业绩预告漂移三刷](ideas/cn-earnings-preannouncement.md) | **永久 REJECT** |
+| podK | [CN 商品期货席位流 + carry 复核](ideas/cn-futures-member-flow.md) | REJECT + 修正旧数字 |
+| podJ | [CN 开盘集合竞价失衡](ideas/cn-call-auction.md) | REJECT(成本墙) |
+| podH | [CN 期权卖方波动率收割](ideas/cn-option-variance-harvest.md) | REJECT(样本受限,未终审) |
+
+**唯一活着的:限售解禁筛选。** 剂量-反应十档 spearman **−0.84** 单调,顶档(解禁量 = 1.47× 流通盘)
+前瞻 20 日超额 **−2.78%**;沪深300 上仅 −0.22 且不单调 —— **小盘有、大盘无**,供给冲击该有的规模不对称。
+
+判决口径是本条的关键教训:**一个"回避型筛选"必须按超额于它所筛的篮子来评,不能按裸 Sharpe**。
+筛选后的 book 与等权篮子相关 **1.00**(本来就是同一批票减几只),裸 Sharpe 0.185 几乎全是继承的微盘 beta,
+harness 据此判 `deflated_sharpe` FAIL —— **对的闸,错的序列**。用超额序列重评(`excess_dsr.py`,实测
+偏度 −0.10 / 超额峰度 1.05,非正态假设):
+
+| 序列 | Sharpe | 有效试验 | 门槛 | P(DSR) | 判决 |
+|---|---|---|---|---|---|
+| 超额/等权 | 2.000 | 84 | 1.021 | **0.989** | ok |
+| 裸 book | 0.185 | 84 | 1.021 | 0.024 | fail |
+
+**但量级和资金规模是硬约束**:超额 **+0.586%/年**、跟踪误差 **0.292%/年**、与基准相关 −0.07、换手 2×/年。
+而 A 股 100 股一手下,中证 1000 每只买 1 手就要 CNY 3,668,339 ≈ **$509,492 > 全部本金**;持满 1000 只只有
+78.5% 买得起一手、权重偏离等权 **45.8%**。**edge 活在 0.29%/年的 TE 里,而抽样噪音远大于它。**
+→ 未认证。明确下一步:在 200–500 只、满足整手约束的可实现 book 上复验。
+
+**podO 结案 qs-z2m8:建议撤销 promoted。** 原 +1.17 的 exp_id 以 `_c0` 结尾 —— **零成本档,且是 12 组配置
+的最大值**。fornax 权威 raw 源一致成本口径下 5f-OOS **0.79**、最差 fold −0.21、与买入持有相关 0.41、
+盈亏平衡 **1.91 bp/边**。根因对上账:向量孪生 0.6bp vs 实盘腿 1.1bp —— **0.5bp 价差被重复计**,
+预测漂移 −1.72%/年 vs 观测 −2.10%/年,reconciles=True。
+**决定性证伪对照**:唯一扛得住成本的 carry 形态(换手 361→14 次/年、盈亏平衡抬到 49bp)用**全天动量
+1.226 > 隔夜动量 0.742**(Δ−0.484)——"隔夜"那道门在减分,活下来的是拥挤的时序动量,且与买入持有
+相关 0.71、超额于买入持有 −0.39。附带更正:**"日内收益为负"在正确复权口径下不成立**(日内 +0.62bp/天)。
+
+**podL 结案:业绩预告漂移永久 REJECT。** 二刷留下的唯一血栓是 worst-fold −1.214,三刷按其自述方向加
+尾部层 —— 全部让超额下降。尸检定性:fold-3 **不是尾部事件,是符号翻转**(区间内 rank-IC −0.0043 /
+区间外 +0.0393),且 |z|≥1.5 筛选把持仓饿到平均 **1.42 只**、5 只票承担 76% 亏损。**尾部层修不了符号
+翻转**。累计试验 20 旧 + 21 新 = 41。翻案触发条件必须是新机制,不是"再试一个尾部层"。
+
+**podK 修正一个虚高的旧数字**:ledger 里 `cn_fut_carry` 的 Sharpe **1.15 大部分是主力连续换月跳空假象**。
+本轮弃用 8888 连续序列,改从单合约做比率回溯调整拼接(主力=最大持仓量 + 不回头 + 10% 滞后带,
+4263 次换月,**记账收益永远在同一合约内**),carry 掉到 **0.318**。席位持仓信号是**负的**
+(net_tilt −0.495 / flow_change −1.083),与[龙虎榜](ideas/cn-dragon-tiger-flow.md)同一"跟大户=接盘"
+模式 —— 证明它不是 A 股股票特有。
+
+**podJ 把成本墙的位置量出来了**:全网格最高盈亏平衡 **31.3bps**(zz1000)/ 32.2bps(hs300),A 股中枢
+21.1bps;12 个格子 gross 全正,仅 4 个扣成本后为正。决定性一条:把成交从开盘推迟到当日收盘,
+Sharpe **−0.16 → −0.84** —— alpha 全在开盘那几分钟,拿不到。
+
+**podH 未终审**:买方对照臂累计 **−99.3% 爆仓**,证明 VRP 方向真实;但卖方那侧被买卖价差吃光
+(delta 中性卖跨式中枢 −0.22 / 悲观 −1.25),唯一正 Sharpe 的 putwrite 1.05 与买入持有相关 0.82 且
+**跑输**同期买入持有的 1.17。⚠️ 样本仅 2023-08 → 2026-07(三标的交集所限),**不足以终审**;
+复审触发条件 = 只做 50ETF 期权(2015 起、含 2015 股灾与 2018 熊市)。
+
+**顺带修掉一个会造假 alpha 的数据 bug**:`EODHDEODSource(adjusted=True)` 返回**复权 close + 未复权
+open/high/low**,而 baseline 缓存正是用这个开关建的。混用(隔夜/日内分解就是典型)后果实测:SPY 隔夜
+日均 3.37bp → **2114.85bp**,等权篮子 Sharpe 0.813 → **20.657**。已按 `quant.data.raw` 已有的正确约定
+(`scale = adjusted_close/close` 同因子缩放)修复并补钉死测试。
+
+代码与收据:`research/pods/pod{H,I,J,K,L,O}_*/`(各 `results_*.json` 为 fornax 真跑收据)、
+`src/quant/alpha/{cn_lockup_supply,cn_call_auction,cn_option_variance,cn_futures_member,earnings_preannouncement_tail,overnight_execution}.py`。
+
 ### C7 FP-BAB weak-lead 复核结案(2026-07-22,票 qs-a0ek):清算为干净 REJECT
 
 qs-5cu 把 C7 FP-BAB 记为 **REJECT(weak-lead)**(OOS Sharpe +0.34、DSR p=0.083),自曝三条负债:
