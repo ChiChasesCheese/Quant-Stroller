@@ -14,6 +14,32 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-23 · Deribit 期权链 raw zone:crypto 期权 book 的数据基座(qs-cob1,#492)
+
+**新增**
+- `quant.data.options.deribit_chain`:Deribit 期权链快照的 raw 采集与读取。两个免密公开
+  调用(`get_book_summary_by_currency` + `get_instruments`)合成一张快照——前者给报价/
+  `mark_price`/`mark_iv`/OI/成交与标的价,后者给 summary 缺的合约元数据(行权价/到期/
+  call-put/合约与最小变动单位),按 `instrument_name` 内连接;只在两个 payload 都出现的
+  合约才落盘(不知道行权价的报价无用,没报价的挂牌合约无可记)。落盘路径
+  `<raw_root>/raw/deribit_options/<ccy>/<YYYY-MM-DD>/<HHMMSS>.parquet`,**只物化 raw**
+  (ADR-0002),单位保持厂商原样(`mark_iv` 是百分数 54.13=54.13%,价格以币本位计)。
+- **greeks 不采集、按需派生**:用 #477 的 `black_scholes` 模块从存下来的 `mark_iv`/标的价/
+  行权价/到期 schema-on-read 算(Black-76:forward 当 spot、r=0),省掉每合约一次 ticker
+  调用。实测 842 个 BTC 合约一次算完,delta∈[-1,+1]、vega≥0。
+- `DeribitOptionChainStore`:`.available()`/`days()`/`read_day()`/`coverage()`,off-fornax
+  厂商目录不存在时返回空帧而非 raise(镜像 `OptionVolProvider` 的降级契约)。
+- `scripts/deribit_chain_archive.py`:前向累积 archiver(`--dry-run`/`--coverage`),
+  单币种失败不拖垮整轮。实测 Deribit **从 fornax 可达**,BTC 842/ETH 662 合约、各 11 个到期日。
+- 测试 `tests/data/test_options_deribit_chain.py`:payload 连接、null bid 必须是 NaN 不是 0、
+  `mark_iv` 厂商原样、空 payload 给空规范帧、写读 round-trip、off-host 降级;并有一条把
+  #477 的 `parse_option_code` 与厂商元数据对账的 tests-as-spec(合约名与 strike/expiry/right
+  必须一致,交易所改命名会红而不是静默给错行权价)。
+
+**已知边界(DATA-BLOCKED,不得掩盖)**:Deribit 公开 API 只给**当前**链、无历史,所以本模块
+从首次运行起**前向累积**。可回测深度需付费 vendor(Tardis/Amberdata/Laevitas)回填——那一半
+仍是 DATA-BLOCKED,**不得拿几个月自采快照冒充回测**。
+
 ## 2026-07-22 · live/dry-run 贯穿测试计划:P0 闸门组合闭环 e2e (#490)
 
 **新增**

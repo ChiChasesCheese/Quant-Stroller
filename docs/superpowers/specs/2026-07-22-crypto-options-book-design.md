@@ -176,8 +176,26 @@ bd is unavailable on the cloud build host. **Correction to the original plan:** 
 `scripts/refresh_ticket_mirror.sh` (`bd export`) regenerates it wholesale, so rows written
 straight into the mirror do **not** persist. (The `qs-cob*` rows added to the mirror in #474 were
 overwritten by the next `bd export` in #476 — exactly this failure mode.) So the durable ticket
-source is **this document** (phases + acceptance above); create the bd tickets **on a fornax host**,
-one per phase, and the mirror will pick them up on the next refresh.
+source is **this document** (phases + acceptance above), and the remaining phases are handed off as
+a batch seeder: **`scripts/seed_crypto_options_tickets.sh`** — run it once **on a fornax/bd host**
+to create the whole epic + phase graph (correct priorities, `blocked-by` edges, DATA-BLOCKED
+label, per-ticket acceptance/context), then `bd dolt push`. It supports `--dry-run`, and was
+validated against a throwaway bd DB so `bd ready` surfaces exactly the startable set
+(`qs-cob0` market-yaml, `qs-cob1` chain-data, `qs-cob-eth`) with `qs-cob2..5` gated open. Another
+session can then work the graph end to end.
+
+Dependency graph the seeder builds (→ = blocked-by):
+
+```
+qs-cob (epic)
+├─ qs-cob0  market yaml + MarketStructure option mode   (ready; parser landed #477)
+├─ qs-cob1  Deribit chain raw + adapter  [DATA-BLOCKED] (ready; live-forward can start, backfill blocked)
+├─ qs-cob2  greeks ↔ mark_iv reconciliation  → qs-cob1  (core landed #477)
+├─ qs-cob3  options order model in BaseBroker → qs-cob0
+├─ qs-cob4  sell-vol Strategy + research gate → qs-cob1, qs-cob3
+├─ qs-cob5  book_e2e execution gate + promote → qs-cob4
+└─ qs-cob-eth  ETH VRP extension (seed ETH spot)        (ready; independent, P3)
+```
 
 Status for the seed (mark landed as closed, the rest open):
 
