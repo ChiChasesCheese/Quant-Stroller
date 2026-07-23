@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-23 · 决策闸收口:event-driven 引擎路线定案 = Nautilus `TradingNode`(qs-lve.8, #PR_NUMBER)
+## 2026-07-23 · 决策闸收口:event-driven 引擎路线定案 = Nautilus `TradingNode`(qs-lve.8, #488)
 
 **变更**
 - `docs/adr/0008-live-event-driven-nautilus-not-lean.md` 追加「0.6 engine-route 定案(qs-lve.8,
