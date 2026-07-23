@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-22 · 开机对账:live boot 前 venue vs 本地状态 diff,漂移则 halt (#486)
+
+**新增**
+- `quant.execution.boot_reconcile`(qs-lve.3):机构级崩溃恢复 correctness 闸。live 引擎重启后
+  发第一单前,`require_aligned_boot(broker, trade_db)` 拉 venue 真实**持仓 + 挂单**,与本地 TradeDB
+  diff 三类漂移:孤儿挂单(venue 有 local 不知)、缺失挂单(local 以为在途 venue 已无——外部成交/撤单)、
+  持仓不符(同标的数量差超容差)。**fail-closed**:任一漂移默认 `BootReconcileHaltError` 拒绝首个 tick,
+  需操作者显式 `allow_drift=True` 才继续,绝不静默。纯查询+diff,不下单;修复(撤孤儿单/adopt 持仓)
+  是操作者对上报漂移的动作,非本闸自动做。
+- `BaseBroker.open_orders()` 缝(默认返回 `[]`;真 venue 适配器 override 拉 live 挂单)。
+- 10 hermetic 测试覆盖每类漂移分支 + halt/override 语义 + 崩溃重启恢复(pairs with 幂等 TradeDB qs-1yp.3
+  + live-arming qs-lve.6)。
+
 ## 2026-07-22 · live-arming 护栏:venue_mode=live 之外的独立 arming + sandbox 冒烟前置 (#485)
 
 **新增**
