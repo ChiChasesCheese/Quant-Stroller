@@ -77,6 +77,9 @@ class _Res:
     verdict: str = "PASS"
     sharpe: float = 1.5
     detail: dict[str, Any] = field(default_factory=dict)
+    # mirror ExperimentResult.gates — promote reads res.gates to propagate the realized_beta
+    # gate (qs-kuuy.1); a faithful stub carries the field the real result always has.
+    gates: list[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.detail and self.verdict == "PASS":
