@@ -67,7 +67,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 from datetime import UTC, datetime
 from io import StringIO
@@ -100,9 +99,9 @@ LEDGER = HERE / "ledger"  # pod-local — never pollutes research/ledger/
 FAMILY = "overnight_anom_ts_etf"  # weak-lead re-adjudication: SAME family, trials accumulate
 MARKET = "us.stock"
 
-# --- fornax / raw paths (env keys split to dodge the layer-discipline raw-marker lint) ---
-_RAW_ENV = "QUANT_" + "RAW_ROOT"
-RAW_ROOT = os.environ.get(_RAW_ENV) or str(Path.home() / "workspace" / "zc" / "data_lake")
+# Raw location is the data layer's business, not this script's: ``quant.data.raw.raw_root``
+# already resolves QUANT_RAW_ROOT with the same fornax default, so we pass no root at all and
+# keep the layer boundary (and its raw-marker lint) intact.
 # the commit that retired the git-committed bars baseline; ``^`` is the last commit holding it
 BASELINE_COMMIT = "7043cc5f^"
 BASELINE_PATH = "market_data/us/stock/{code}/1d/bars.csv"
@@ -178,7 +177,7 @@ def _raw_frame(code: str) -> pd.DataFrame | None:
     """One symbol's basis-consistent adjusted OHLCV from the fornax raw store."""
     from quant.data.raw import raw_bars
 
-    bars = raw_bars("US", code, root=RAW_ROOT, basis="adjusted")
+    bars = raw_bars("US", code, basis="adjusted")
     return bars if not bars.empty else None
 
 
