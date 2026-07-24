@@ -106,6 +106,10 @@ GOLDEN = {
         ("deflated_sharpe", "fail"),
         ("crowding", "ok"),
         ("realized_beta", "ok"),
+        # qs-kuuy.6: run_experiment now emits the mandatory benchmark-relative tearsheet and its
+        # report_gate (WARN-only). This is the new gate in the list, not a verdict change —
+        # verdict stays REJECT and every prior gate is byte-identical.
+        ("report_beta_dominated", "warn"),
     ],
 }
 
