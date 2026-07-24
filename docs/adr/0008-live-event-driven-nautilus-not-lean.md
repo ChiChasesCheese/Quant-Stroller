@@ -121,15 +121,38 @@ parity 的免费证明,ROI 为负。
 - **重衍生品**(上市期权/期货组合保证金 SPAN)仍是路线 B 唯一的真实短板,ADR 正文已记录;0.6
   当前重心不在这里,先不因此改判。
 
-**不双开两套 live 引擎(边界明确)**:
+**不双开两套 event-driven 引擎(边界明确)**:
 
-- **`LiveHeartbeat` / `LiveEngine` reconcile-tick 保留**,作为**日频**路径——横截面日频调仓的
+- **`LiveHeartbeat` / `LiveEngine` reconcile-tick** 作为**日频**路径——横截面日频调仓的
   reconcile-tick 形状本就正确(拉一次目标持仓、diff、发单、收工),没有理由为它套一层事件循环。
-  这不是「路线 A 的残留」,是两个不同 cadence 的正确工具:日频用 tick,分钟/秒/tick 用事件。
+  这不是「路线 A 的残留」。
 - **`TradingNode` 承载全部 intraday/event-driven 路径**(分钟/秒/tick,频率阶梯 `qs-lve.12`)。
-  两者不是「过渡期并存,以后二选一收敛」——是**永久性的按 cadence 分流**,同时只有一个事件驱动
-  引擎(TradingNode),不会有第二套自建的事件循环与它并行竞争同一职责。任何新 issue 若提议给
-  `LiveHeartbeat` 加 feed 订阅/事件回调,视为违反本决策,先回来改这份 ADR。
+  同时只有一个事件驱动引擎(TradingNode),不会有第二套自建的事件循环与它并行竞争同一职责。
+  任何新 issue 若提议给 `LiveHeartbeat` 加 feed 订阅/事件回调,视为违反本决策,先回来改这份 ADR。
+
+### Addendum(2026-07-24)·日频 tick 非永久:冻新功能 → parity → deprecate
+
+架构复审修正上文「永久性的按 cadence 分流」的**终点语义**(能力分工仍对;寿命不是永远两套):
+
+1. **v0.6 期间**:`LiveEngine.tick` **冻新功能**(只修 correctness / 接线 bug);日频 papertrack /
+   Prefect book 仍走它。`TradingNode` 是关键路径(`.9→.10→.11→.17→.13`)。
+2. **验收后**:日频 XS book 也须能经 Node(或薄封装)跑通 paper;保留 tick↔Node **parity 金样**。
+3. **终态**:`LiveEngine.tick` **deprecate 删除**;执行底座统一到 Nautilus `TradingNode`。
+   研究闸仍是便宜的 `VectorEngine`(本 ADR 决策 2 不变)。
+4. **删除前置**(缺一不可):① `.17`+`.13` 绿;② 日频 book 经 Node paper;③ papertrack/scheduler
+   迁走;④ parity 金样入库。未满足前禁止删 tick。
+
+配套总览页:[14 · vectorbt / Nautilus 与本仓引擎搭配](../architecture/vectorbt-nautilus-and-our-engines.md)。
+计划票占位(phase 后再开 bd):`plan-deprecate-liveengine` 等,见该页 §6.2。
+
+**v0.6 完成定义(2026-07-24 复审,硬关闸)**:
+
+| 关闸 | 票 | 备注 |
+|---|---|---|
+| TradingNode 链 + 首个日内 paper | `qs-lve.9`…`.17`→`.13` | 验收猪方向:隔夜动量的**日内执行腿**(`qs-1yp.10`) |
+| overnight 真成本重裁 | `qs-z2m8` | 未重裁前不得把 overnight_etf 当 confirmed |
+| Clarabel 误诊洗净 | `qs-6d25` | 撤回叙事 + 正确 γ 重跑 |
+| 非硬关闸 | `qs-kuuy` 批量 / `qs-y1na` 期权 | 并行或 post-v0.6 |
 
 **下游子票地图**(`qs-lve` epic 下,均已存在或本票新开,均标注依赖路线 B):
 

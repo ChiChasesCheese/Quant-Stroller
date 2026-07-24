@@ -76,13 +76,16 @@ quadrantChart
 
 不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**继续加深已独特的线**:横截面研究路径已是深核(`strategy/adapter.py` 桥接)、`alpha/features.py`、风险模型/`construct=` 钩子、**pod `allocate` + `gate_book` + `reconcile`/`DecayMonitor` 已落地**。仍薄:常驻实时环、cvxpy 级 QP(`qs-l5z`)、qlib 级 ML 训练库、对账入 ledger 常态化(`qs-av1`)。见 [12 · 高级架构](advanced.md) · [8 · 蓝图 PRD](citadel-framework-prd.md)。
 
+引擎怎么和本仓研究闸 / dry-run / live 分工、vectorbt 为何不回归、Nautilus 监控怎么挂——见
+[14 · vectorbt / Nautilus 与本仓引擎搭配](vectorbt-nautilus-and-our-engines.md)。
+
 ## 相关页面
 
 | 方向 | 页面 |
 |---|---|
 | 上游 | [1 · 设计哲学](index.md) · [0 · 入职](../engineer/index.md) |
 | 下游 | [10 · 借鉴 freqtrade](borrowing-from-freqtrade.md) · [11 · 全对照](freqtrade-full-comparison.md) |
-| 同域 | [12 · 高级](advanced.md) · [3 · 扩展缝](seams.md) |
+| 同域 | [12 · 高级](advanced.md) · [3 · 扩展缝](seams.md) · [14 · vectorbt/Nautilus](vectorbt-nautilus-and-our-engines.md) |
 | ADR / concepts / deep | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
 
 ## 深入阅读 / 学习 / 拓展

@@ -114,7 +114,7 @@ flowchart TB
 |---|---|
 | 上游 | [1 · 设计哲学](index.md) · [0 · 入职](../engineer/index.md) |
 | 下游 | [3 · 扩展缝](seams.md) · [实验框架](../reference/experiment-framework.md) |
-| 同域 | [4 · 模块图](module-graph.md) · [9 · vs 主流](vs-mainstream.md) |
+| 同域 | [4 · 模块图](module-graph.md) · [9 · vs 主流](vs-mainstream.md) · [14 · vectorbt/Nautilus 搭配](vectorbt-nautilus-and-our-engines.md) |
 | ADR / concepts / deep | [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) · [架构概念版](../concepts/architecture-and-data-flow.md) · [数据管线](../deep/data-pipeline.md) · [数据治理](../deep/data-governance.md) |
 
 ## 深入阅读 / 学习 / 拓展
