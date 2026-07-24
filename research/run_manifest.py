@@ -34,12 +34,28 @@ from quant.experiment.screen import FactorRecipe, ScreenResult, screen_pool  # n
 from research.strategies import REGISTRY, FactorDef  # noqa: E402
 
 
-def load_panels(market: str, start: str, cn_universe: str) -> dict[str, pd.DataFrame]:
+def load_panels(
+    market: str, start: str, cn_universe: str, *, us_universe: str, broad_path: str | None
+) -> dict[str, pd.DataFrame]:
     if market == "cn.stock":
         from quant.data.panel import ohlcv_panels
 
         since = datetime.fromisoformat(start).replace(tzinfo=UTC)
         return ohlcv_panels("cn.stock", since, datetime.now(tz=UTC), cn_universe=cn_universe)
+    if us_universe == "broad":
+        # 宽 US universe(含小盘,survivorship-free)走 canonical 正门:RawSource adjusted +
+        # clean_panel + audit,而不是裸读 raw。小盘 = illiquidity/size 溢价所在(大盘篮子里没有)。
+        from quant.data.panel import ohlcv_panels
+        from quant.data.universe import BroadUSUniverse
+
+        if not broad_path:
+            raise ValueError(
+                "--us-universe broad 需要 --broad-universe-path(build_broad_us_universe 产出)"
+            )
+        since = datetime.fromisoformat(start).replace(tzinfo=UTC)
+        return ohlcv_panels(
+            "us.stock", since, datetime.now(tz=UTC), universe=BroadUSUniverse(broad_path)
+        )
     from quant.data.baseline import load_us_stock_panels
 
     return load_us_stock_panels()
@@ -60,10 +76,12 @@ def run_market(
     start: str,
     cn_universe: str,
     ic_threshold: float,
+    us_universe: str = "baseline",
+    broad_path: str | None = None,
 ) -> list[ScreenResult]:
     """Drain one market's registry through screen_pool. Honest charge spans the whole
     market campaign (external_search = 2 x market registry size), grouped by gate horizon."""
-    panels = load_panels(market, start, cn_universe)
+    panels = load_panels(market, start, cn_universe, us_universe=us_universe, broad_path=broad_path)
     close = panels["close"]
     campaign = 2 * len(defs)  # whole-market honest DSR floor (x2 = direction searched)
     long_short = market != "cn.stock"  # A股无个股做空
@@ -116,6 +134,17 @@ def main() -> None:
     ap.add_argument("--vault-root", type=Path, default=None)
     ap.add_argument("--ic-threshold", type=float, default=0.0, help=">0 开 IC 预筛;0 = 全过闸")
     ap.add_argument("--limit", type=int, default=None, help="每 market 只跑前 N 条(smoke)")
+    ap.add_argument(
+        "--us-universe",
+        default="baseline",
+        choices=["baseline", "broad"],
+        help="baseline=committed 大盘篮子;broad=宽 US(含小盘,走 BroadUSUniverse 正门)",
+    )
+    ap.add_argument(
+        "--broad-universe-path",
+        default=None,
+        help="broad 的 membership CSV(build_broad_us_universe 产出)",
+    )
     args = ap.parse_args()
 
     by_market: dict[str, list[FactorDef]] = defaultdict(list)
@@ -139,6 +168,8 @@ def main() -> None:
             start=args.start,
             cn_universe=args.cn_universe,
             ic_threshold=args.ic_threshold,
+            us_universe=args.us_universe,
+            broad_path=args.broad_universe_path,
         )
         all_scored.extend(scored)
 

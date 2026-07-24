@@ -79,6 +79,73 @@ class SP500Universe:
         return out
 
 
+class BroadUSUniverse(SP500Universe):
+    """A liquidity-screened BROAD US universe (small-caps included, survivorship-free).
+
+    The antidote to the large-cap-only graveyard: SP500 / the committed baseline are ~500-800
+    large caps, so the illiquidity / size premia that live in small caps are simply absent — a
+    price-volume factor screen on them reads as a graveyard even when the effect is real and
+    large in the broad tape (dollar-volume/amihud lit up at Sharpe ~2 on the 2400-name broad
+    universe, invisible on SP500). Same ``(ticker, start_date, end_date)`` membership mechanics
+    as :class:`SP500Universe`, but membership = each name's TRADING period (first→last bar in
+    the EODHD lake) over a set filtered by trailing liquidity — so it flows through the exact
+    ``us_ohlcv_panels`` gate (RawSource adjusted + ``clean_panel`` + audit), NOT a hand-built
+    raw read. Built by :func:`build_broad_us_universe`; the artifact is not committed (fornax
+    lake-derived). Membership-by-trading-period carries a mild ever-liquid selection bias; a
+    PIT trailing-liquidity mask is the documented refinement (see qs-kuuy follow-up)."""
+
+
+def build_broad_us_universe(
+    *,
+    lake_dir: Path | str,
+    out_path: Path | str,
+    min_dollar_vol: float = 2e6,
+    min_price: float = 3.0,
+    min_rows: int = 750,
+    top_n: int = 2500,
+) -> pd.DataFrame:
+    """Scan the EODHD ``eod/US`` lake, keep liquid common stocks, write the broad-universe
+    membership CSV (``ticker, start_date, end_date`` = each name's first→last traded bar).
+
+    Universe construction legitimately reads the raw lake (like SP500's constituents file) —
+    it is the PANEL that must flow through the gate, which :class:`BroadUSUniverse` +
+    ``us_ohlcv_panels`` then does. Run on fornax where the lake lives."""
+    import os
+    import re
+
+    import numpy as np
+
+    common = re.compile(r"^[A-Z]{1,5}\.parquet$")  # common-stock ticker; excludes 0P.../funds
+    ld = Path(lake_dir)
+    rows: list[dict[str, object]] = []
+    for fn in os.listdir(ld):
+        if not common.match(fn):
+            continue
+        try:
+            d = pd.read_parquet(ld / fn, columns=["date", "close", "volume"])
+        except Exception:
+            continue
+        if len(d) < min_rows:
+            continue
+        recent = d.tail(252)
+        dv = float((recent["close"] * recent["volume"]).median())
+        if (
+            float(recent["close"].iloc[-1]) < min_price
+            or not np.isfinite(dv)
+            or dv < min_dollar_vol
+        ):
+            continue
+        dates = pd.to_datetime(d["date"])
+        rows.append(
+            {"ticker": fn[:-8], "start_date": dates.min(), "end_date": dates.max(), "_dv": dv}
+        )
+    df = pd.DataFrame(rows).sort_values("_dv", ascending=False).head(top_n)
+    out = df[["ticker", "start_date", "end_date"]].reset_index(drop=True)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(out_path, index=False)
+    return out
+
+
 def sp500_close_panel(
     start: datetime | str | pd.Timestamp,
     end: datetime | str | pd.Timestamp,

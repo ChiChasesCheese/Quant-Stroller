@@ -84,3 +84,20 @@ def test_sp500_close_panel_masks_and_reports_missing(tmp_path) -> None:  # type:
     assert close.loc["2020-01-01", "AAA"] == 1.0
     assert pd.isna(close.loc["2020-01-01", "BBB"])
     assert close.loc["2020-04-01", "BBB"] == 1.0
+
+
+def test_broad_us_universe_is_a_membership_universe(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # qs-kuuy: BroadUSUniverse reuses the (ticker,start_date,end_date) mechanics but membership
+    # = each name's TRADING period, so a broad small-cap panel flows through us_ohlcv_panels.
+    from quant.data.universe import BroadUSUniverse
+
+    csv = tmp_path / "broad.csv"
+    csv.write_text("ticker,start_date,end_date\nSMALL,2015-01-02,2019-06-30\nBIG,2010-01-04,\n")
+    uni = BroadUSUniverse(csv)
+    assert set(uni.tickers_in_range("2016-01-01", "2016-12-31")) == {"SMALL", "BIG"}
+    # SMALL delisted 2019-06 → not a member after (survivorship-free: held only while trading)
+    assert uni.members_on("2020-01-01") == {"BIG"}
+    dates = pd.date_range("2015-01-05", "2020-01-06", freq="YS", tz="UTC")
+    m = uni.membership_matrix(dates)
+    assert bool(m.loc[dates[0], "SMALL"]) and not bool(m.loc[dates[-1], "SMALL"])
+    assert m["BIG"].all()  # BIG trades the whole span

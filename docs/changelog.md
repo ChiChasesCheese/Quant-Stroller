@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-24 · BroadUSUniverse:宽 US universe(含小盘)走默认关口 (#506)
+
+**新增**
+- `quant.data.universe.BroadUSUniverse` + `build_broad_us_universe`(qs-kuuy):流动性筛选的**宽 US
+  universe**(含小盘、survivorship-free),复用 `SP500Universe` 的 `(ticker,start_date,end_date)`
+  成分机制,membership = 每只票的**交易期**(EODHD lake first→last bar)。关键:让宽篮子走 **canonical
+  `us_ohlcv_panels` 正门**(RawSource adjusted + `clean_panel` + audit),**而非裸读 raw parquet**。
+- 动机:SP500(500)/ committed 基线(823)都是大盘,illiquidity/size 溢价活的小盘根本不在里面——
+  价量因子在大盘上读成墓地。宽 universe(2400 名)上 dollar-volume/amihud 亮到 Sharpe ~2、DSR 显著
+  (SP500 上不可见)。`build_broad_us_universe` 扫 lake 产出 membership CSV(fornax lake-derived,不提交)。
+- `research/run_manifest.py`:加 `--us-universe {baseline,broad}` + `--broad-universe-path`,broad 走
+  `ohlcv_panels("us.stock", universe=BroadUSUniverse(...))`。membership-by-交易期有轻微 ever-liquid
+  选择偏差,PIT trailing-liquidity 掩码是记录在案的后续精修。
+
 ## 2026-07-24 · 修 audit_panels 假跳:PIT 调仓重入 ≠ 未复权拆股(解锁 A股面板) (#502)
 
 **修复**
