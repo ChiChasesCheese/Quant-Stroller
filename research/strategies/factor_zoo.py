@@ -202,6 +202,75 @@ def pv_divergence(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataF
     return f
 
 
+def t1_gap_resid(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """T+1 特质隔夜跳空(小红书线索,qs-kuuy):A股 T+1 下,个股隔夜跳空 = 集合竞价+开盘定价里
+    新增的**个股特质信息**,该与日内收益分开。因子 = (open/prev_close - 1) 减当日横截面均值隔夜
+    (≈减大盘隔夜),即「逆市高开」的特质跳空。方向由 IC 搜(线索说高开是正 alpha=动量);
+    lookback=1 是单日跳空信号,>1 取滚动均值。短 horizon(fwd=1)贴合 T+1 微观结构。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        overnight = p["open"] / p["close"].shift(1) - 1.0  # 每股隔夜跳空(集合竞价定价)
+        resid = overnight.sub(overnight.mean(axis=1), axis=0)  # 减大盘隔夜 = 特质跳空
+        return resid if lookback <= 1 else resid.rolling(lookback).mean()
+
+    return f
+
+
+def t1_intraday_resid(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """T+1 特质日内收益(隔夜的对照):(close/open - 1) 减横截面均值。与隔夜跳空正交(T+1
+    锁仓下日内买家不能当日卖出,两段收益动力不同)——测两段是否反号/互补。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        intraday = p["close"] / p["open"] - 1.0
+        resid = intraday.sub(intraday.mean(axis=1), axis=0)
+        return resid if lookback <= 1 else resid.rolling(lookback).mean()
+
+    return f
+
+
+def ret_kurtosis(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """收益峰度(肥尾):高峰度 = 跳跃风险,通常要溢价补偿。"""
+    return lambda p: _ret(p).rolling(lookback).kurt()
+
+
+def volume_vol(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """成交量波动率:量变的滚动 std(关注度/不确定性代理)。"""
+    return lambda p: (
+        p["volume"]
+        .pct_change(fill_method=None)
+        .replace([np.inf, -np.inf], np.nan)
+        .rolling(lookback)
+        .std()
+    )
+
+
+def low_proximity(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """距 lookback 日最低价的接近度(close/min;52 周低反转/抄底)。"""
+    return lambda p: p["close"] / p["close"].rolling(lookback).min()
+
+
+def roll_spread(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """Roll(1984)有效价差估计:2·sqrt(-cov(Δp_t, Δp_{t-1}))(负自协方差 = 价差)。流动性代理。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        dp = p["close"].diff()
+        cov = dp.rolling(lookback).cov(dp.shift(1))
+        return 2.0 * np.sqrt(cov.clip(upper=0.0).abs())
+
+    return f
+
+
+def coskewness(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """协偏度:滚动 corr(个股收益, 市场收益平方)(系统性偏度暴露,Harvey-Siddique)。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        r = _ret(p)
+        mkt2 = (r.mean(axis=1)) ** 2
+        return r.rolling(lookback).corr(mkt2)
+
+    return f
+
+
 # --------------------------------------------------- 因子谱系(market-agnostic,跨市场展开)
 
 # 一条 spec = (id, family, compute, fwd, holding);compute 是纯 panel 函数,市场无关,所以同一
@@ -250,6 +319,86 @@ _SPECS: list[_Spec] = [
     ("resid_rev_5", "ortho", resid_reversal(5), 5, 21),
     ("accel_63", "ortho", acceleration(63), 5, 21),
     ("pvdiv_21", "ortho", pv_divergence(21), 5, 21),
+    # --- 扩展到 ~100:更多 horizon + 新族(2026-07-24 批量) ---
+    # momentum grid
+    ("mom_5", "momentum", momentum(5), 5, 21),
+    ("mom_10", "momentum", momentum(10), 5, 21),
+    ("mom_42", "momentum", momentum(42), 5, 21),
+    ("mom_189", "momentum", momentum(189), 5, 21),
+    ("mom_378", "momentum", momentum(378), 5, 21),
+    ("mom_63skip21", "momentum", momentum_skip(63, 21), 5, 21),
+    ("mom_189skip21", "momentum", momentum_skip(189, 21), 5, 21),
+    ("mom_378skip21", "momentum", momentum_skip(378, 21), 5, 21),
+    # reversal grid
+    ("rev_3", "reversal", reversal(3), 3, 21),
+    ("rev_42", "reversal", reversal(42), 5, 21),
+    ("rev_63", "reversal", reversal(63), 5, 21),
+    # lowvol grid
+    ("vol_10", "lowvol", realized_vol(10), 5, 21),
+    ("vol_42", "lowvol", realized_vol(42), 5, 21),
+    ("vol_189", "lowvol", realized_vol(189), 5, 21),
+    ("vol_252", "lowvol", realized_vol(252), 5, 21),
+    ("downvol_21", "lowvol", downside_vol(21), 5, 21),
+    ("downvol_126", "lowvol", downside_vol(126), 5, 21),
+    ("volofvol_42", "lowvol", vol_of_vol(42), 5, 21),
+    ("volofvol_126", "lowvol", vol_of_vol(126), 5, 21),
+    # lottery / skew / kurtosis grid
+    ("maxret_10", "lottery", max_lottery(10), 5, 21),
+    ("maxret_42", "lottery", max_lottery(42), 5, 21),
+    ("maxret_63", "lottery", max_lottery(63), 5, 21),
+    ("skew_21", "lottery", ret_skew(21), 5, 21),
+    ("skew_252", "lottery", ret_skew(252), 5, 21),
+    ("kurt_63", "lottery", ret_kurtosis(63), 5, 21),
+    ("kurt_126", "lottery", ret_kurtosis(126), 5, 21),
+    ("kurt_252", "lottery", ret_kurtosis(252), 5, 21),
+    # liquidity / volume grid
+    ("amihud_10", "liquidity", amihud_illiq(10), 5, 21),
+    ("amihud_42", "liquidity", amihud_illiq(42), 5, 21),
+    ("amihud_126", "liquidity", amihud_illiq(126), 5, 21),
+    ("dollarvol_10", "liquidity", dollar_vol_trend(10), 5, 21),
+    ("dollarvol_63", "liquidity", dollar_vol_trend(63), 5, 21),
+    ("dollarvol_126", "liquidity", dollar_vol_trend(126), 5, 21),
+    ("voltrend_10", "liquidity", volume_trend(10), 5, 21),
+    ("voltrend_63", "liquidity", volume_trend(63), 5, 21),
+    ("volvol_21", "liquidity", volume_vol(21), 5, 21),
+    ("volvol_63", "liquidity", volume_vol(63), 5, 21),
+    ("hlrange_5", "liquidity", hl_range(5), 5, 21),
+    ("hlrange_10", "liquidity", hl_range(10), 5, 21),
+    ("hlrange_63", "liquidity", hl_range(63), 5, 21),
+    ("roll_21", "liquidity", roll_spread(21), 5, 21),
+    ("roll_63", "liquidity", roll_spread(63), 5, 21),
+    # trend grid
+    ("ma_dist_10", "trend", ma_distance(10), 5, 21),
+    ("ma_dist_20", "trend", ma_distance(20), 5, 21),
+    ("ma_dist_100", "trend", ma_distance(100), 5, 21),
+    ("high_63", "trend", high_proximity(63), 5, 21),
+    ("high_126", "trend", high_proximity(126), 5, 21),
+    ("low_63", "trend", low_proximity(63), 5, 21),
+    ("low_252", "trend", low_proximity(252), 5, 21),
+    ("trendr2_63", "trend", trend_r2(63), 5, 21),
+    ("trendr2_252", "trend", trend_r2(252), 5, 21),
+    # ortho grid
+    ("longrev_504", "ortho", long_reversal(504), 5, 21),
+    ("longrev_1008", "ortho", long_reversal(1008), 5, 21),
+    ("overnight_rev_10", "ortho", overnight_rev(10), 5, 21),
+    ("overnight_rev_63", "ortho", overnight_rev(63), 5, 21),
+    ("intraday_rev_10", "ortho", intraday_rev(10), 5, 21),
+    ("intraday_rev_63", "ortho", intraday_rev(63), 5, 21),
+    ("resid_rev_3", "ortho", resid_reversal(3), 3, 21),
+    ("resid_rev_10", "ortho", resid_reversal(10), 5, 21),
+    ("resid_rev_21", "ortho", resid_reversal(21), 5, 21),
+    ("accel_21", "ortho", acceleration(21), 5, 21),
+    ("accel_126", "ortho", acceleration(126), 5, 21),
+    ("pvdiv_10", "ortho", pv_divergence(10), 5, 21),
+    ("pvdiv_63", "ortho", pv_divergence(63), 5, 21),
+    ("coskew_63", "ortho", coskewness(63), 5, 21),
+    ("coskew_252", "ortho", coskewness(252), 5, 21),
+    # --- T+1 特质跳空(小红书线索;短 horizon fwd=1 贴合 T+1 微观结构)---
+    ("t1gap_resid_1", "t1", t1_gap_resid(1), 1, 5),
+    ("t1gap_resid_3", "t1", t1_gap_resid(3), 1, 5),
+    ("t1gap_resid_5", "t1", t1_gap_resid(5), 1, 5),
+    ("t1intra_resid_1", "t1", t1_intraday_resid(1), 1, 5),
+    ("t1intra_resid_5", "t1", t1_intraday_resid(5), 1, 5),
 ]
 
 # 展开的市场(A股是散户驱动、价量因子原生场;US 大盘作上界读)。cn.stock 需 fornax jqdata 面板。

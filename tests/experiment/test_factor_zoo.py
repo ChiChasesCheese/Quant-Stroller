@@ -20,7 +20,10 @@ def _panels(n_names: int = 8, n_days: int = 400) -> dict[str, pd.DataFrame]:
     steps = rng.normal(0.0003, 0.012, size=(n_days, n_names))
     close = pd.DataFrame(50.0 * np.exp(np.cumsum(steps, axis=0)), index=idx, columns=cols)
     vol = pd.DataFrame(rng.lognormal(12, 0.4, size=(n_days, n_names)), index=idx, columns=cols)
-    return {"close": close, "open": close, "high": close * 1.01, "low": close * 0.99, "volume": vol}
+    # open != close (a real intraday gap) so intraday / overnight-gap factors aren't degenerate
+    gap = pd.DataFrame(rng.normal(0.0, 0.006, size=(n_days, n_names)), index=idx, columns=cols)
+    open_ = close.shift(1).fillna(close.iloc[0]) * (1.0 + gap)
+    return {"close": close, "open": open_, "high": close * 1.01, "low": close * 0.99, "volume": vol}
 
 
 def test_registry_ids_unique_per_market() -> None:
@@ -29,7 +32,10 @@ def test_registry_ids_unique_per_market() -> None:
         key = (d.market, d.id)
         assert key not in seen, f"duplicate strategy id {key}"
         seen.add(key)
-    assert len(REGISTRY) >= 20  # a broad zoo, not a toy
+    distinct = {d.id for d in REGISTRY}
+    assert len(distinct) >= 95  # the ~100-strategy zoo (2026-07-24 batch)
+    families = {d.family for d in REGISTRY}
+    assert {"momentum", "reversal", "lowvol", "lottery", "liquidity", "trend", "ortho"} <= families
 
 
 def test_registry_markets_are_known() -> None:
