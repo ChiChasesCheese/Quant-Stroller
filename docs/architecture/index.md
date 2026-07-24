@@ -2,7 +2,7 @@
 
 程序员向架构剖析——经得起 `grep` 的真实结构。词汇:**模块 · 接口 · 深度 · 缝 · 适配器 · 删除测试**。
 
-配套:[2 · 数据面与流](data-flow.md) · [3 · 扩展缝](seams.md) · [4 · 模块图](module-graph.md) · [8b · HF×AI 差距总计划](hf-ai-gap-plan.md) · [9 · vs 主流](vs-mainstream.md) · [12 · 高级](advanced.md)。入职总览:[0 · 工程师入职](../engineer/index.md)。
+配套:[2 · 数据面与流](data-flow.md) · [3 · 扩展缝](seams.md) · [4 · 模块图](module-graph.md) · [8b · HF×AI 差距总计划](hf-ai-gap-plan.md) · [9 · vs 主流](vs-mainstream.md) · [12 · 高级](advanced.md) · [13 · 实盘引擎](live-and-event-driven.md) · [14 · vectorbt/Nautilus 搭配](vectorbt-nautilus-and-our-engines.md)。入职总览:[0 · 工程师入职](../engineer/index.md)。
 
 ## 一句话哲学
 
@@ -102,7 +102,7 @@ flowchart TD
 |---|---|
 | 上游 | [0 · 工程师入职](../engineer/index.md) · [首页](../index.md) |
 | 下游 | [2 · 数据面](data-flow.md) · [3 · 扩展缝](seams.md) · [4 · 模块图](module-graph.md) |
-| 同域 | [5 · 风险层](risk-layer.md) · [6 · Pod book](citadel-pod-book.md) · [12 · 高级](advanced.md) |
+| 同域 | [5 · 风险层](risk-layer.md) · [6 · Pod book](citadel-pod-book.md) · [12 · 高级](advanced.md) · [14 · vectorbt/Nautilus](vectorbt-nautilus-and-our-engines.md) |
 | ADR / concepts / deep | [ADR-0001 stack](../adr/0001-strategy-stack-not-layer.md) · [领域模型](../concepts/domain-model.md) · [架构概念版](../concepts/architecture-and-data-flow.md) |
 
 ## 深入阅读 / 学习 / 拓展

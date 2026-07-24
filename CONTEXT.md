@@ -262,6 +262,14 @@ dry-run↔live 的唯一开关是「router 后面挂哪个 broker」(ADR-0008),�
 绝不静默连真实券商。与 `trade_mode`(多空模式闸)是两码事,勿混。
 _Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层
 
+**execution cadence(执行节奏)**:
+日频横截面再平衡走 **reconcile-tick**(`LiveEngine`);分钟/秒/tick 走 Nautilus **`TradingNode`**。
+日频路径在 Node 能扛日频 paper + parity 金样之前保留并**冻新功能**,之后 **deprecate**——
+不是两套 event-driven OMS 永久并存(ADR-0008 2026-07-24 addendum)。研究闸永远是
+`VectorEngine`,与 cadence 无关。
+_Avoid_: 把 cadence 分流读成「永远两套 live 引擎」;给 `LiveHeartbeat` 加 feed 事件环(路线 A,已否);
+用 TradingNode/Nautilus 报表替代 ledger 判决
+
 **live-arming**:
 `venue_mode="live"` 之外的**独立**安全前置——真钱路径要求 `live_armed=True` **且**该 venue 有一次
 已记录的 sandbox 冒烟。fail-closed:任一缺失硬拒,绝不静默降级到 paper。

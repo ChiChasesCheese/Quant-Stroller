@@ -17,14 +17,15 @@
 
 - `LiveEngine`(`execution/engine.py`)= **一次 reconcile tick**:拿 marks + 目标权重,对账
   broker 持仓,按实时 equity 定量,过 `RiskManager`,经 `BrokerRouter` 下单。
-- **dry-run vs live = router 后面挂哪个 broker**(`PaperBroker` vs 真 `BaseBroker`);reconcile
-  逻辑相同,「纸面验证 = 实盘行为」。外环 while/cron + 成交幂等落 `TradeDB` 由 `LiveHeartbeat`
-  提供(`qs-1yp.3`)。
-- **断点**:真 broker(`CCXTBroker`/`AlpacaBroker`)**只在 tests 里被构造**,`src/` 生产 flow
-  (`scheduler/flows/daily.py`、`papertrack/track.py`)都硬编码 `PaperBroker`;**没有 config
-  开关**注入真 broker。`LiveEngine.dry_run` 字段**从不被 `tick()` 读**(vestigial)。
-- **频率**:横截面日频再平衡;无实时 feed、无 tick→bar 聚合、无事件回调。
-- Nautilus 在本仓**只用了 `BacktestEngine`**(回测保真闸);`TradingNode`(实盘节点)为零。
+- **dry-run vs live = router 后面挂哪个 broker**(`venue_mode` → `broker_factory`;P0
+  `qs-lve.2`/`.6` 已关)。外环 while/cron + 成交幂等落 `TradeDB`;开机对账 /
+  单调订单状态机 / RiskEngine 已硬化(`qs-lve.3`/`.5`/`.4`),hermetic 组合于 `.16`。
+- **`LiveEngine.dry_run` 字段**仍 vestigial(`qs-v7m0`);真开关是 broker 身份。
+- **频率**:横截面日频再平衡仍走 tick;**无**生产 TradingNode、无实时 feed、无 Strategy
+  事件回调(欠 `.9`/`.10`/`.11`/`.17`)。
+- Nautilus 在本仓已用 `BacktestEngine` 路径(`NautilusEngine` / book e2e)做确认闸;
+  **`TradingNode`(实盘节点)仍为零**——定案见 ADR-0008;`tick` 终态 deprecate 见
+  ADR 2026-07-24 addendum 与 [14 · 引擎搭配](vectorbt-nautilus-and-our-engines.md)。
 
 ## 2. 机构级交易引擎需求 · 逐项打分
 
@@ -235,7 +236,7 @@ blocks 依赖成图。血脉回指 `qs-1yp`;related `qs-jl1`/`qs-1kr`/`qs-av1`/`
 |---|---|
 | 决策 | [ADR-0008](../adr/0008-live-event-driven-nautilus-not-lean.md) |
 | 上游 | [9 · 与主流框架差异](vs-mainstream.md) · [8b · HF×AI 差距计划](hf-ai-gap-plan.md) |
-| 同域 | [10 · 借鉴 freqtrade](borrowing-from-freqtrade.md) · [3 · 扩展缝](seams.md) · [12 · 高级](advanced.md) |
+| 同域 | [10 · 借鉴 freqtrade](borrowing-from-freqtrade.md) · [3 · 扩展缝](seams.md) · [12 · 高级](advanced.md) · [14 · vectorbt/Nautilus 搭配](vectorbt-nautilus-and-our-engines.md) |
 
 ## 外部来源
 

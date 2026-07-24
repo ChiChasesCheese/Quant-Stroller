@@ -52,6 +52,7 @@ nav:
       - "11 · freqtrade 全架构对照": architecture/freqtrade-full-comparison.md
       - "12 · 优化 / 高级架构": architecture/advanced.md
       - "13 · 实盘 & event-driven 引擎(0.6)": architecture/live-and-event-driven.md
+      - "14 · vectorbt / Nautilus 与本仓引擎搭配": architecture/vectorbt-nautilus-and-our-engines.md
       - "13 · Web 研究台选型标杆": engineer/web-console-benchmarks.md
       - 架构决策记录 (ADR):
           - "0001 · 策略维度叫 stack 不叫 layer": adr/0001-strategy-stack-not-layer.md
