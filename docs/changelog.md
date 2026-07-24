@@ -6,15 +6,15 @@
 **新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
 
 维护约定(**机器强制,不再靠自觉**):**任何改动 `src/quant/**/*.py` 的 PR,必须在同一 PR
-更新本页**,新增条目须带 **PR link(`#NNN`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
+更新本页**,新增条目须带 **PR link(`#508`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
 硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起,见本日条目)。条目分 **新增 / 变更 / 修复**,
 每条一句话说清"改了什么、为什么重要、去哪读细节",可追溯(链深度页 / `research/backlog` / ledger /
-`#NNN`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
+`#508`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
 advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-24 · tearsheet 接进 run_experiment:每个过闸策略强制产出标准报告 (#NNN)
+## 2026-07-24 · tearsheet 接进 run_experiment:每个过闸策略强制产出标准报告 (#508)
 
 **变更**
 - `quant.experiment.harness.run_experiment`(qs-kuuy.6):把 `strategy_tearsheet`(#507)接成
