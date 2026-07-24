@@ -1,0 +1,11 @@
+{
+  "idea_id": "622c7ca097d6",
+  "decision": "reject",
+  "rationale": "microsoft/qlib is a general AI-quant research platform/framework, not a specific testable alpha signal or new data source — repo already deeply integrated in this codebase as qlib_lab/ (isolated uv env, own design spec docs/superpowers/specs/2026-07-04-qlib-alpha-lab-design.md). Saturated/duplicate; tool not testable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-24",
+  "ticket_id": ""
+}
