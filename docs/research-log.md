@@ -30,6 +30,29 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### 截面价量因子无法自我分散(2026-07-24,producer/consumer 66 因子批):同 universe 共线是硬墙
+
+用新的 producer/consumer harness(声明层 `research/strategies/factor_zoo` + 执行层 `run_manifest` →
+`screen_pool`)在 **US committed 基线(823 名)+ A股 jqdata(hs300+zz500 1408 名)** 各跑一整批横截面
+价量因子,诚实闸(n_trials=整批 campaign 计费 + 全成本 + A股 long-only):
+
+- **US 27 因子:全 REJECT**。最佳 gross Sharpe hlrange 0.60,但 |IC|<0.02,大盘=效率墓地。
+- **A股 27 因子:全 REJECT,但信号质地强得多**——25/27 正 Sharpe,最佳 mom_252skip 0.52,|IC| 到
+  0.045(散户驱动,横截面信号真实)。方向:高波/高换手/彩票/赢家**跑输**(散户追高反转)。
+
+**组合分析(回答"低相关 sleeve 组合"论点)——两次实证判死同 universe 自我分散:**
+
+- A股 27 因子平均 |成对相关| **0.87**(US 0.41),最小成对相关 0.64,分散比 1.07(≈零分散)。等权组合
+  Sharpe 0.23 < 最佳单个 0.52,maxDD −32%。**27 个价量因子在 A股是同一个散户反转 bet 的马甲。**
+- 追加 **6 个"真正不同 driver"因子**(长期反转/隔夜/日内/残差反转/加速度/量价背离)后:corr **纹丝不动**
+  0.873,LowCorr-greedy 仍只选出 1 个。各自有信号(pvdiv IC +0.042、resid_rev +0.038)但和 cluster
+  还是 0.87 相关——**纸面 driver 不同,实盘同一笔交易**。
+
+**定论(强化元结论 #1)**:低相关组合论点理论正确,但**正交食材不可能来自同一股票 universe 的价量
+因子**——它们必然共线。真正交 pod 必须**跨资产类 / 跨构造**。本项目已有的正交实现是[多资产 book]
+(ideas/multi-asset-book.md)(US+CN+商品+加密,OOS ~1.0,危机稳健,DSR 0.85 未认证)——**那才是这个
+论点的落地**,不是加更多股票因子。脚本:`research/run_manifest.py` + `research/strategies/`。
+
 ### Alpha-Fleet 第二轮:6 pod 全 fornax 真数据(2026-07-23)
 
 一次 fan-out:6 个 net-new / 复裁 pod,全部在 fornax `~/dataset` + `data_lake` 上跑真数据,零 traceback。

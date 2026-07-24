@@ -39,6 +39,19 @@ def test_registry_markets_are_known() -> None:
         assert d.fwd >= 1 and d.holding >= 1
 
 
+def test_families_span_both_markets_including_ortho_attempt() -> None:
+    # every family (incl. the qs-kuuy 'ortho' different-driver set) is registered on both the
+    # US baseline and the A-share battleground, so a run --market <m> screens the full zoo there.
+    by_family_market: dict[tuple[str, str], int] = {}
+    for d in REGISTRY:
+        by_family_market[(d.family, d.market)] = by_family_market.get((d.family, d.market), 0) + 1
+    families = {fam for fam, _ in by_family_market}
+    assert "ortho" in families  # the orthogonal-driver family exists
+    for fam in families:
+        for market in ("us.stock", "cn.stock"):
+            assert by_family_market.get((fam, market), 0) > 0, f"{fam} missing on {market}"
+
+
 def test_every_compute_produces_a_valid_wide_factor() -> None:
     panels = _panels()
     close = panels["close"]
