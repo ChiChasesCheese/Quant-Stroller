@@ -230,7 +230,11 @@
    },
    {
     "path": "docs/architecture/live-and-event-driven.md",
-    "last_reviewed": "2026-07-21"
+    "last_reviewed": "2026-07-24"
+   },
+   {
+    "path": "docs/architecture/vectorbt-nautilus-and-our-engines.md",
+    "last_reviewed": "2026-07-24"
    },
    {
     "path": "docs/architecture/borrowing-from-freqtrade.md",
@@ -742,6 +746,10 @@
     "type": "architecture"
    },
    "docs/architecture/live-and-event-driven.md": {
+    "owner": "infra",
+    "type": "architecture"
+   },
+   "docs/architecture/vectorbt-nautilus-and-our-engines.md": {
     "owner": "infra",
     "type": "architecture"
    },
