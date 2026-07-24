@@ -14,6 +14,19 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-24 · tearsheet 接进 run_experiment:每个过闸策略强制产出标准报告 (#NNN)
+
+**变更**
+- `quant.experiment.harness.run_experiment`(qs-kuuy.6):把 `strategy_tearsheet`(#507)接成
+  **pipeline 强制闸**——每个过闸实验现在必带标准化基准相对报告 `res.detail["tearsheet"]`
+  (`Tearsheet.summary()` 全字段:收益/风险/绝对风险调整/**基准相对 beta·alpha·IR·alpha_sharpe**/
+  诚实 `n_trials·n_obs`),再没有「只报绝对 Sharpe、含 beta 幻觉」的路径。基准复用
+  `realized_beta_gate` 用的**同一 EW-市场 proxy**(`close.pct_change().mean(axis=1)`,横截面篮子
+  等权;单标的 timing book 该均值即自身 buy-hold 回退),`n_trials` 取累计 DSR 计费的 `effective_trials`。
+- `report_gate(ts)` 加进 gate 列表——**WARN-only**(`Severity.WARN/OK`,只 `Severity.FAIL` 阻断
+  verdict),既有 PASS/REJECT 语义字节不变。tearsheet 计算包在防御性 `try/except`(基准算不出的 book
+  形态优雅跳过、绝不 crash 实验,mirror 风险步的 passenger 约定)。细节见 `docs/changelog.md` #507 条。
+
 ## 2026-07-24 · 标准化策略报告(tearsheet):基准相对 by construction (#507)
 
 **新增**

@@ -30,6 +30,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.tearsheet import report_gate, strategy_tearsheet
 from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
     ReestimateMode,
@@ -407,6 +408,28 @@ def run_experiment(
     )
     gates.append(beta_gate)
 
+    # qs-kuuy.6: MANDATORY standardized benchmark-relative Tearsheet for every gated strategy.
+    # Reuses the SAME equal-weighted market proxy realized_beta_gate uses above (``market_returns``
+    # = the mean per-bar return of the traded universe) as the benchmark — so alpha/beta separation
+    # is always on record. For a single-asset timing book that mean is the asset's own buy-hold
+    # return (the graceful fallback). The report is a passenger: any failure (e.g. <2 aligned
+    # observations) skips the tearsheet without crashing the ride, mirroring the risk step.
+    # ``report_gate`` is WARN-only (Severity.WARN/OK) so it can never flip a PASS/REJECT verdict —
+    # only Severity.FAIL blocks (see ``blocked`` below).
+    tearsheet_summary: dict[str, Any] | None = None
+    try:
+        _ts = strategy_tearsheet(
+            oos,
+            benchmark=market_returns,
+            family=family,
+            n_trials=effective_trials,
+            periods_per_year=periods_per_year,
+        )
+        tearsheet_summary = _ts.summary()
+        gates.append(report_gate(_ts))
+    except Exception:  # pragma: no cover - defensive: the report is a passenger, not the ride
+        tearsheet_summary = None
+
     blocked = any(g.severity is Severity.FAIL for g in gates)
     verdict = "REJECT" if blocked else "PASS"
 
@@ -483,6 +506,9 @@ def run_experiment(
         gates,
         {
             **({"risk": risk_detail} if risk_detail is not None else {}),
+            # qs-kuuy.6: the standardized benchmark-relative report (ts.summary()); absent only
+            # when the benchmark could not be built for this book shape (degraded, never crashed).
+            **({"tearsheet": tearsheet_summary} if tearsheet_summary is not None else {}),
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": metrics.max_drawdown,
             "trades": trade_summary,
