@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-24 · 标准化策略报告(tearsheet):基准相对 by construction (#507)
+
+**新增**
+- `quant.experiment.tearsheet.Tearsheet` + `strategy_tearsheet(returns, *, benchmark, ...)`
+  (qs-kuuy):**唯一标准化的策略报告**,对标 hedge-fund 惯例(GIPS 每策略必带基准;~89% 机构用多个
+  风险调整指标专门区分真 alpha vs beta)。标准指标集(稳定):收益 `cagr`;风险 `ann_vol/max_drawdown/
+  var_95/cvar_95`(尾部);绝对风险调整 `sharpe/sortino/calmar`;**基准相对(强制)** `beta/alpha_ann/
+  information_ratio/alpha_sharpe/correlation`;诚实 `n_trials/n_obs`。**`benchmark` 是必填参数**——
+  没有 alpha/beta 分离就没有报告,结构上杜绝「绝对 Sharpe 含 beta 幻觉」(本仓刚踩:long-only A股 book
+  报 0.40 Sharpe,超额/残差 alpha 完全不同)。
+- `alpha_sharpe` = **appraisal ratio**(alpha_ann / 特质残差波动),不是残差 Sharpe——后者尺度不变,
+  会被 1.5x 杠杆指数骗(残差 ∝ 基准、Sharpe 不变);appraisal 对纯 beta ≈0。`beta_dominated` 据此判别。
+- `report_gate(tearsheet)`:beta 主导(残差 alpha < 半个绝对 Sharpe)→ WARN,把「这个 Sharpe 大半是
+  beta」摊到记录上(不 FAIL,beta-tilt pod 合法)。复用 `compute_metrics`;quantstats(已在 deps)留给
+  人看的 HTML tearsheet,不进确定性闸路。
+
+**待接(qs-kuuy 后续)**:把 tearsheet 接进 screen_pool/promote/run_batch,让每个策略强制产出标准报告
+(现在是可强制的原语);US-broad 路径成熟化(phantom-audit broad 模式 qs-kuuy.5 + ragged 面板 book)。
+
 ## 2026-07-24 · BroadUSUniverse:宽 US universe(含小盘)走默认关口 (#506)
 
 **新增**
