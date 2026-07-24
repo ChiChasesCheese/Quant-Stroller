@@ -20,7 +20,10 @@ def _panels(n_names: int = 8, n_days: int = 400) -> dict[str, pd.DataFrame]:
     steps = rng.normal(0.0003, 0.012, size=(n_days, n_names))
     close = pd.DataFrame(50.0 * np.exp(np.cumsum(steps, axis=0)), index=idx, columns=cols)
     vol = pd.DataFrame(rng.lognormal(12, 0.4, size=(n_days, n_names)), index=idx, columns=cols)
-    return {"close": close, "open": close, "high": close * 1.01, "low": close * 0.99, "volume": vol}
+    # open != close (a real intraday gap) so intraday / overnight-gap factors aren't degenerate
+    gap = pd.DataFrame(rng.normal(0.0, 0.006, size=(n_days, n_names)), index=idx, columns=cols)
+    open_ = close.shift(1).fillna(close.iloc[0]) * (1.0 + gap)
+    return {"close": close, "open": open_, "high": close * 1.01, "low": close * 0.99, "volume": vol}
 
 
 def test_registry_ids_unique_per_market() -> None:
