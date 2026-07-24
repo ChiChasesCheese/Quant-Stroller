@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-24 · 修 audit_panels 假跳:PIT 调仓重入 ≠ 未复权拆股(解锁 A股面板) (#502)
+
+**修复**
+- `quant.data.quality.audit_panels`:`panel_phantom_move` 检测改用 `close.pct_change(fill_method=None)`
+  (原 pandas padding 默认)(qs-kuuy.4)。PIT 成分掩码把一只票**不在指数期间**的收盘 NaN 掉;pandas
+  默认 pct_change **向前填充**这些 NaN,于是票**重入指数**(CSI 半年度调仓)时算出「重入日/退出前收盘-1」
+  的跨期巨幅收益,被误判成未复权拆股。cn hs300+zz500 **每年 7/12 月调仓必挂**(+1000% 级假跳,而原始
+  jqdata 里这些票连续正常交易)。**非复权 bug**——CNStockSource 的 pre_close 累积复权是对的,是审计自己的
+  pct_change 造的假。`fill_method=None` 让跨掩码 gap 的收益留 NaN(跨不可交易期的「收益」不是收益),与
+  全仓因子算收益的方式一致。真实检测不削弱:未复权拆股是**相邻两个交易日**的跳变,padding 从不触及
+  (回归测试双钉:重入不假跳 + 拆股仍抓)。fornax 验证:`ohlcv_panels("cn.stock")` 现在过审计
+  (hs300+zz500 1408 名 x 2189 天)。
+
+**变更**
+- `research/strategies/factor_zoo.py`:因子谱系与市场解耦(`_SPECS` market-agnostic + 跨 `_MARKETS`
+  展开),REGISTRY 从 27(us)扩到 **54**(us.stock + **cn.stock**)。A股是散户驱动 = 这些价量因子的
+  原生战场;审计解锁后 `run_manifest --market cn.stock` 即可在 fornax 异步跑 A股批。
+
 ## 2026-07-23 · 策略清单 producer/consumer:定义与执行分离,增量跑批 (#501)
 
 **新增**

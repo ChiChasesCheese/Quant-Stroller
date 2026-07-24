@@ -41,6 +41,36 @@ def test_phantom_split_move_is_flagged() -> None:
         rep.raise_if_failed()
 
 
+def test_pit_mask_reentry_is_not_a_phantom_move() -> None:
+    """qs-kuuy.4: a PIT-membership panel NaNs a name while it is out of the index; when it
+    RE-ENTERS (higher, because it moved while out) the return across the mask gap is not a
+    real one-day move. pandas' default (padding) pct_change fabricated a +100% phantom here —
+    cn hs300+zz500 lit up every semi-annual rebalance. fill_method=None leaves it NaN."""
+    n = 40
+    good = list(100 + np.arange(n) * 0.1)
+    reenter = good.copy()
+    for i in range(10, 25):  # masked out of the index for 15 sessions
+        reenter[i] = float("nan")
+    for i in range(25, n):  # re-enters ~2x higher (it doubled while out)
+        reenter[i] = 200 + (i - 25) * 0.1
+    close = _panel({"REENTRANT": reenter, **{f"S{i}": good for i in range(5)}}, n)
+    rep = audit_panels({"close": close})
+    fails = [c.name for c in rep.checks if c.severity is Severity.FAIL]
+    assert "panel_phantom_move" not in fails, "mask-gap re-entry must not be a phantom move"
+    rep.raise_if_failed()  # no raise
+
+
+def test_phantom_split_still_flagged_across_the_fix() -> None:
+    """The fill_method=None fix must NOT weaken real detection: a genuine unadjusted split is a
+    jump between two CONSECUTIVE traded (non-NaN) days, which padding never touched."""
+    good = list(100 + np.arange(30) * 0.1)
+    bad = good.copy()
+    bad[15] = bad[14] / 2.0  # consecutive-day 2:1 unadjusted split -> -50%
+    close = _panel({"SPLIT": bad, **{f"S{i}": good for i in range(5)}}, 30)
+    rep = audit_panels({"close": close})
+    assert "panel_phantom_move" in [c.name for c in rep.checks if c.severity is Severity.FAIL]
+
+
 def test_nonpositive_and_all_nan_columns_flagged() -> None:
     good = list(100 + np.arange(30) * 0.1)
     neg = good.copy()

@@ -499,7 +499,14 @@ def audit_panels(
             )
         )
 
-    rets = close.pct_change()
+    # fill_method=None (NOT pandas' padding default): a PIT-membership panel NaNs out a name's
+    # cells for every date it was not an index member, and pandas' default pct_change forward-
+    # fills those gaps — so a name RE-ENTERING the index (e.g. the semi-annual CSI rebalance)
+    # computes re-entry_close / last_pre-exit_close - 1, a huge multi-period return that is a
+    # phantom (qs-kuuy.4: cn hs300+zz500 lit up every July/Dec rebalance with +1000%-class
+    # "moves" although the raw prices traded continuously). A return across a mask gap is not a
+    # return; leaving it NaN also matches how every factor here computes returns.
+    rets = close.pct_change(fill_method=None)
     # >= not >: an unadjusted 2:1 split on a round price is EXACTLY -50% (the qs-1i0 NBL
     # case, 34.50 -> 17.25) and a strict inequality lets it walk straight through the gate.
     hits = rets.abs() >= phantom_threshold

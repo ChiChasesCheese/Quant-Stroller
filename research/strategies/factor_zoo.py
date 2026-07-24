@@ -134,47 +134,54 @@ def trend_r2(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]
     return f
 
 
-# ------------------------------------------------------------------ 注册表(增量 append)
+# --------------------------------------------------- 因子谱系(market-agnostic,跨市场展开)
 
+# 一条 spec = (id, family, compute, fwd, holding);compute 是纯 panel 函数,市场无关,所以同一
+# 谱系在 us.stock 和 cn.stock 都注册(A股散户驱动 = 这些价量因子的原生战场)。market-specific 的
+# long_short / construct 由 consumer(run_manifest)按 market 处理,不进 spec。
+_Spec = tuple[str, str, "Callable[[dict[str, pd.DataFrame]], pd.DataFrame]", int, int]
 
-def _us(defs: list[FactorDef]) -> list[FactorDef]:
-    return defs
-
-
-_FACTORS: list[FactorDef] = [
+_SPECS: list[_Spec] = [
     # momentum
-    FactorDef("mom_21", "us.stock", "momentum", momentum(21)),
-    FactorDef("mom_63", "us.stock", "momentum", momentum(63)),
-    FactorDef("mom_126", "us.stock", "momentum", momentum(126)),
-    FactorDef("mom_252", "us.stock", "momentum", momentum(252)),
-    FactorDef("mom_252skip21", "us.stock", "momentum", momentum_skip(252, 21)),
-    FactorDef("mom_126skip21", "us.stock", "momentum", momentum_skip(126, 21)),
+    ("mom_21", "momentum", momentum(21), 5, 21),
+    ("mom_63", "momentum", momentum(63), 5, 21),
+    ("mom_126", "momentum", momentum(126), 5, 21),
+    ("mom_252", "momentum", momentum(252), 5, 21),
+    ("mom_252skip21", "momentum", momentum_skip(252, 21), 5, 21),
+    ("mom_126skip21", "momentum", momentum_skip(126, 21), 5, 21),
     # reversal
-    FactorDef("rev_1", "us.stock", "reversal", reversal(1), fwd=1),
-    FactorDef("rev_5", "us.stock", "reversal", reversal(5), fwd=5),
-    FactorDef("rev_10", "us.stock", "reversal", reversal(10), fwd=5),
-    FactorDef("rev_21", "us.stock", "reversal", reversal(21), fwd=5),
+    ("rev_1", "reversal", reversal(1), 1, 21),
+    ("rev_5", "reversal", reversal(5), 5, 21),
+    ("rev_10", "reversal", reversal(10), 5, 21),
+    ("rev_21", "reversal", reversal(21), 5, 21),
     # low vol / risk
-    FactorDef("vol_21", "us.stock", "lowvol", realized_vol(21)),
-    FactorDef("vol_63", "us.stock", "lowvol", realized_vol(63)),
-    FactorDef("vol_126", "us.stock", "lowvol", realized_vol(126)),
-    FactorDef("downvol_63", "us.stock", "lowvol", downside_vol(63)),
-    FactorDef("volofvol_63", "us.stock", "lowvol", vol_of_vol(63)),
+    ("vol_21", "lowvol", realized_vol(21), 5, 21),
+    ("vol_63", "lowvol", realized_vol(63), 5, 21),
+    ("vol_126", "lowvol", realized_vol(126), 5, 21),
+    ("downvol_63", "lowvol", downside_vol(63), 5, 21),
+    ("volofvol_63", "lowvol", vol_of_vol(63), 5, 21),
     # lottery / skew
-    FactorDef("maxret_21", "us.stock", "lottery", max_lottery(21)),
-    FactorDef("skew_63", "us.stock", "lottery", ret_skew(63)),
-    FactorDef("skew_126", "us.stock", "lottery", ret_skew(126)),
+    ("maxret_21", "lottery", max_lottery(21), 5, 21),
+    ("skew_63", "lottery", ret_skew(63), 5, 21),
+    ("skew_126", "lottery", ret_skew(126), 5, 21),
     # liquidity / volume
-    FactorDef("amihud_21", "us.stock", "liquidity", amihud_illiq(21)),
-    FactorDef("amihud_63", "us.stock", "liquidity", amihud_illiq(63)),
-    FactorDef("dollarvol_21", "us.stock", "liquidity", dollar_vol_trend(21)),
-    FactorDef("voltrend_21", "us.stock", "liquidity", volume_trend(21)),
-    FactorDef("hlrange_21", "us.stock", "liquidity", hl_range(21)),
+    ("amihud_21", "liquidity", amihud_illiq(21), 5, 21),
+    ("amihud_63", "liquidity", amihud_illiq(63), 5, 21),
+    ("dollarvol_21", "liquidity", dollar_vol_trend(21), 5, 21),
+    ("voltrend_21", "liquidity", volume_trend(21), 5, 21),
+    ("hlrange_21", "liquidity", hl_range(21), 5, 21),
     # trend
-    FactorDef("ma_dist_50", "us.stock", "trend", ma_distance(50)),
-    FactorDef("ma_dist_200", "us.stock", "trend", ma_distance(200)),
-    FactorDef("high_252", "us.stock", "trend", high_proximity(252)),
-    FactorDef("trendr2_126", "us.stock", "trend", trend_r2(126)),
+    ("ma_dist_50", "trend", ma_distance(50), 5, 21),
+    ("ma_dist_200", "trend", ma_distance(200), 5, 21),
+    ("high_252", "trend", high_proximity(252), 5, 21),
+    ("trendr2_126", "trend", trend_r2(126), 5, 21),
 ]
 
-REGISTRY: list[FactorDef] = _us(_FACTORS)
+# 展开的市场(A股是散户驱动、价量因子原生场;US 大盘作上界读)。cn.stock 需 fornax jqdata 面板。
+_MARKETS: tuple[str, ...] = ("us.stock", "cn.stock")
+
+REGISTRY: list[FactorDef] = [
+    FactorDef(fid, market, family, compute, fwd=fwd, holding=holding)
+    for market in _MARKETS
+    for (fid, family, compute, fwd, holding) in _SPECS
+]
