@@ -134,6 +134,74 @@ def trend_r2(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]
     return f
 
 
+# --- 正交尝试:驱动机制与截面价量 cluster 不同的因子(qs-kuuy,实测是否真低相关)---
+
+
+def long_reversal(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """De Bondt-Thaler 长期反转:过去 lookback 天(~2-3 年)累计收益取负。驱动 = 长周期
+    过度反应均值回归,与短期(1-21 天)反转是不同的行为效应。"""
+    return lambda p: -p["close"].pct_change(lookback, fill_method=None)
+
+
+def overnight_rev(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """隔夜反转:-(open/prev_close - 1) 的滚动均值。驱动 = 隔夜新闻/情绪过度反应,与
+    close-close 的日频反转是不同的微观窗口(隔夜 vs 日内混合)。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        overnight = p["open"] / p["close"].shift(1) - 1.0
+        return -overnight.rolling(lookback).mean()
+
+    return f
+
+
+def intraday_rev(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """日内反转:-(close/open - 1) 的滚动均值。驱动 = 日内做市/流动性,与隔夜正交(两段
+    收益常反号)。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        intraday = p["close"] / p["open"] - 1.0
+        return -intraday.rolling(lookback).mean()
+
+    return f
+
+
+def resid_reversal(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """特质反转:先去掉当日横截面均值收益(≈去市场 beta),对残差做短期反转。驱动 = 特质
+    过度反应,理论上比 raw 反转更正交于市场共同波动。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        r = p["close"].pct_change(fill_method=None)
+        resid = r.sub(r.mean(axis=1), axis=0)  # 去横截面均值 = 去市场 beta
+        return -resid.rolling(lookback).sum()
+
+    return f
+
+
+def acceleration(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """动量加速度:近 lookback 动量 - 上一段 lookback 动量(价格的二阶变化)。驱动 = 趋势
+    的曲率,与动量水平(一阶)不同。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        c = p["close"]
+        recent = c.pct_change(lookback, fill_method=None)
+        prior = c.shift(lookback).pct_change(lookback, fill_method=None)
+        return recent - prior
+
+    return f
+
+
+def pv_divergence(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """量价背离:滚动 corr(收益, 量变)取负(Alpha101 #6 风格)。驱动 = 量价确认/背离,
+    与纯价格因子正交。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        r = p["close"].pct_change(fill_method=None)
+        dv = p["volume"].pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
+        return -r.rolling(lookback).corr(dv)
+
+    return f
+
+
 # --------------------------------------------------- 因子谱系(market-agnostic,跨市场展开)
 
 # 一条 spec = (id, family, compute, fwd, holding);compute 是纯 panel 函数,市场无关,所以同一
@@ -175,6 +243,13 @@ _SPECS: list[_Spec] = [
     ("ma_dist_200", "trend", ma_distance(200), 5, 21),
     ("high_252", "trend", high_proximity(252), 5, 21),
     ("trendr2_126", "trend", trend_r2(126), 5, 21),
+    # 正交尝试(不同 driver — 实测是否真低相关于上面的截面价量 cluster)
+    ("longrev_756", "ortho", long_reversal(756), 5, 21),
+    ("overnight_rev_21", "ortho", overnight_rev(21), 5, 21),
+    ("intraday_rev_21", "ortho", intraday_rev(21), 5, 21),
+    ("resid_rev_5", "ortho", resid_reversal(5), 5, 21),
+    ("accel_63", "ortho", acceleration(63), 5, 21),
+    ("pvdiv_21", "ortho", pv_divergence(21), 5, 21),
 ]
 
 # 展开的市场(A股是散户驱动、价量因子原生场;US 大盘作上界读)。cn.stock 需 fornax jqdata 面板。
