@@ -14,6 +14,23 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-24 · panel_phantom_move 宽 universe 感知:散点真事件不再误判 (qs-kuuy.5, #509)
+
+**修复**
+- `quant.data.quality.audit_panels` 的 `panel_phantom_move` 闸原对 **any 未 corroborate 的
+  >50% 日移动 = FAIL**——该前提只对**大盘 basket**成立,对宽 survivorship-free universe
+  系统性误判:`BroadUSUniverse`(1737 名)实测 179 个未 corroborate 的 >50% 移动**散在 156 个
+  交易日**,全是真事件(CHWY/CRWD IPO 首日无 trailing 基线、2020-03 COVID 崩盘 trailing 量已抬高
+  不到 3× median、DGAZ 3× 杠杆 ETN),无一是漏复权拆股。
+- 现在 broad-universe-aware:(1)**IPO/短史豁免**——prior 交易日 < `_IPO_HISTORY_MIN`(5)的名字
+  首移动无基线可核,豁免为 `panel_phantom_ipo_exempt` info,不再进 artifact 桶;(2)**散点 vs 聚集**
+  ——`>= _BROAD_UNIVERSE_MIN`(50)名的宽 universe 仅在未 corroborate 移动**单日聚集**(≥ `max(5, 5%×N)`
+  名同一日 = 系统性漏复权签名)或**占比过半**时才 FAIL,否则降级 `panel_phantom_scattered` WARN(真
+  波动,保留)。小 basket(<50 名)保持 conservative any-move FAIL。真实漏复权检测**未削弱**:连续两个
+  已成交日在**一只票**上的拆股跳变仍 FAIL(`test_phantom_split_move_is_flagged` 等回归照旧红)。
+- 影响:宽篮子(#506 BroadUSUniverse)可走完整 `ohlcv_panels` 正门而不被误挡。回归见
+  `tests/data/test_audit_panels.py`(散点/IPO 首日/聚集漏复权/连续拆股四组)。
+
 ## 2026-07-24 · tearsheet 接进 run_experiment:每个过闸策略强制产出标准报告 (#508)
 
 **变更**
