@@ -88,6 +88,15 @@ market-neutral——`declared_mode=TradeMode.LONG_SHORT`(本仓约定:等额多�
 新增 schema 宽容列 `realized_beta` / `realized_beta_eligible`,历史 book 可回溯体检。纯增
 字段 + WARN——不改变任何既有判决。
 
+同理(qs-kuuy.6),`run_experiment` 现在对**每个**过闸实验强制产出标准化基准相对报告
+`strategy_tearsheet`(见 [标准化策略报告](../changelog.md) #507):`res.detail["tearsheet"]`
+带全字段(收益/风险/绝对风险调整/**基准相对 beta·alpha·IR·alpha_sharpe**/诚实 `n_trials·n_obs`),
+基准复用 `realized_beta_gate` 用的**同一 EW-市场 proxy**(`close.pct_change().mean(axis=1)`;单标的
+timing book 该均值即自身 buy-hold 回退),`n_trials` 取累计 DSR 计费的 `effective_trials`。同时把
+`report_gate(ts)` 加进 `gates`——**WARN-only**(残差 alpha < 半个绝对 Sharpe 即 beta 主导 → WARN,
+从不 FAIL),tearsheet 计算包在防御性 `try/except`,基准算不出的 book 形态优雅跳过、绝不 crash。纯增
+字段 + WARN——不改变任何既有判决。
+
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
 内部流程(每个回测都必过这条关卡链):
@@ -117,6 +126,9 @@ realized_beta_gate(oos_returns, market_returns, weights, *,
     # advisory(qs-d847):横截面 L/S 因果滚动实现 beta——weights_mode(weights)!=LONG_SHORT
     # 或单标的时 eligible=False(报 NaN,不 WARN);declared_mode=LONG_SHORT 或非空
     # hedge_cols(声明市场中性)且 |beta|>threshold 才 WARN,从不 FAIL。见上文详述。
+report_gate(tearsheet)                                   # advisory(qs-kuuy.6):strategy_tearsheet
+    # 的 report_beta_dominated——残差 alpha < 半个绝对 Sharpe(beta 主导)→ WARN,从不 FAIL。
+    # run_experiment 对每个实验强制算 tearsheet(基准=EW 市场),挂 detail["tearsheet"]。见上文。
 ```
 
 ## `quant.experiment.stats`

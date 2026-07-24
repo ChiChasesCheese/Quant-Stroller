@@ -310,6 +310,53 @@ def test_harness_annualizes_from_market_calendar(tmp_path) -> None:  # type: ign
     assert abs(auto.sharpe - default.sharpe) > 1e-6
 
 
+def test_harness_emits_mandatory_tearsheet_and_report_gate(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # qs-kuuy.6: every gated strategy MUST carry the standardized benchmark-relative Tearsheet
+    # in detail["tearsheet"] (full standard field set) and the WARN-only report_beta_dominated
+    # gate must be appended — without ever flipping the PASS/REJECT verdict.
+    res = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        lookback=20,
+        holding=5,
+        n_trials=3,
+        ledger_root=tmp_path,
+    )
+    ts = res.detail["tearsheet"]
+    # the whole standard set travels with the report (comparability): return / risk /
+    # risk-adjusted / the mandatory benchmark-relative half / the honesty count.
+    assert set(ts) >= {
+        "family",
+        "benchmark",
+        "cagr",
+        "ann_vol",
+        "sharpe",
+        "sortino",
+        "calmar",
+        "max_drawdown",
+        "var_95",
+        "cvar_95",
+        "beta",
+        "alpha_ann",
+        "information_ratio",
+        "alpha_sharpe",
+        "correlation",
+        "n_trials",
+        "n_obs",
+        "beta_dominated",
+    }
+    # the report_gate landed in the gate list, and it is WARN-only (never FAIL)
+    report_gates = [g for g in res.gates if g.name == "report_beta_dominated"]
+    assert len(report_gates) == 1
+    assert report_gates[0].severity.value in {"warn", "ok"}
+    # WARN-only: the tearsheet gate does not change the verdict (only Severity.FAIL blocks)
+    assert res.verdict in {"PASS", "REJECT"}
+    assert not any(
+        g.name == "report_beta_dominated" and g.severity.value == "fail" for g in res.gates
+    )
+
+
 def test_harness_named_market_applies_measured_cost_by_default(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # The "全聚德" global default: naming a market with no explicit fee_bps charges that market's
     # config-default measured cost (cn.stock central ~21bps), NOT the academic 5.0 — so the realized
