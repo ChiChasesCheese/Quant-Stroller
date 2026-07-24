@@ -29,7 +29,10 @@ def test_registry_ids_unique_per_market() -> None:
         key = (d.market, d.id)
         assert key not in seen, f"duplicate strategy id {key}"
         seen.add(key)
-    assert len(REGISTRY) >= 20  # a broad zoo, not a toy
+    distinct = {d.id for d in REGISTRY}
+    assert len(distinct) >= 95  # the ~100-strategy zoo (2026-07-24 batch)
+    families = {d.family for d in REGISTRY}
+    assert {"momentum", "reversal", "lowvol", "lottery", "liquidity", "trend", "ortho"} <= families
 
 
 def test_registry_markets_are_known() -> None:
