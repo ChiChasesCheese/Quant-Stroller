@@ -430,6 +430,31 @@ def _longest_equal_run(arr: npt.NDArray[Any]) -> int:
     return longest
 
 
+# qs-kuuy.5: broad-universe-aware phantom-move gate.
+# A hand-picked basket and a broad survivorship-free universe cannot use the same premise. In a
+# small basket a single uncorroborated >threshold move is a genuine concern (unadjusted split), so
+# stay conservative. In a broad universe scattered >threshold moves are INEVITABLE and real (IPO
+# first days with no baseline, COVID-class crashes whose trailing volume is already elevated, 3x
+# leveraged ETNs) — a true vendor adjustment LEAK is instead systematic: it clusters MANY names on
+# the SAME corporate-action date. So above a breadth cutoff the gate FAILs only on a date-cluster
+# (or a pervasive share), and downgrades idiosyncratic scatter to an informational WARN.
+_IPO_HISTORY_MIN = 5  # <1 trading-week of prior sessions -> no baseline to corroborate (IPO)
+_BROAD_UNIVERSE_MIN = 50  # >= this many names = broad survivorship-free universe, not a basket
+_CLUSTER_MIN_ABS = 5  # absolute floor for "many names on one date" = a systematic leak
+_CLUSTER_FRAC = 0.05  # ... or 5% of the universe sharing one date, whichever is larger
+# an uncorroborated move in >= half the names is a pipeline failure, not scatter
+_PERVASIVE_FRAC = 0.5
+
+
+def _first_offense_dates(mask: pd.DataFrame, cols: list[str], limit: int = 10) -> dict[str, str]:
+    """First offending date (YYYY-MM-DD) per name, capped at ``limit`` names for the report."""
+    out: dict[str, str] = {}
+    for col in cols[:limit]:
+        col_mask = mask[col]
+        out[str(col)] = str(col_mask[col_mask].index[0])[:10]
+    return out
+
+
 def audit_panels(
     panels: Mapping[str, pd.DataFrame],
     *,
@@ -454,6 +479,14 @@ def audit_panels(
     informational ``panel_real_jump`` WARN instead of a FAIL. Missing/NaN volume on the move
     day is *not* exoneration — those hits keep the conservative FAIL, and without a ``volume``
     panel the behavior is exactly the pre-qs-1i0 gate.
+
+    For a **broad survivorship-free universe** (>= ``_BROAD_UNIVERSE_MIN`` names) the FAIL-on-any
+    premise is wrong: scattered uncorroborated >threshold moves are inevitable and real (qs-kuuy.5).
+    A move whose name has fewer than ``_IPO_HISTORY_MIN`` prior sessions (an IPO with no baseline)
+    is exempted; the remaining uncorroborated moves FAIL only when they are date-**clustered** (a
+    systematic vendor adjustment leak lights up many names on the same corporate-action date) or
+    pervasive, and otherwise downgrade to an informational ``panel_phantom_scattered`` WARN. A small
+    basket (< ``_BROAD_UNIVERSE_MIN`` names) keeps the conservative any-uncorroborated-move FAIL.
     """
     close = panels.get("close")
     if close is None or close.empty:
@@ -521,47 +554,99 @@ def audit_panels(
             med = vol.shift(1).rolling(volume_window, min_periods=volume_window // 3).median()
             corroborated = hits & (vol >= real_volume_spike * med) & med.gt(0)
 
-        artifact_offenders: dict[str, str] = {}
-        real_offenders: dict[str, str] = {}
-        for col in close.columns:
-            col_hits = hits[col]
-            if not bool(col_hits.any()):
-                continue
-            col_real = corroborated[col]
-            col_artifact = col_hits & ~col_real
-            if bool(col_artifact.any()) and len(artifact_offenders) < 10:
-                artifact_offenders[str(col)] = str(col_artifact[col_artifact].index[0])[:10]
-            elif bool(col_real.any()) and len(real_offenders) < 10:
-                real_offenders[str(col)] = str(col_real[col_real].index[0])[:10]
+        # IPO / short-history exemption (qs-kuuy.5): a name with fewer than _IPO_HISTORY_MIN prior
+        # traded sessions (a fresh IPO — CHWY/CRWD first days) has NO trailing baseline to
+        # corroborate against, so a big early move can be neither proven a market event nor a vendor
+        # artifact. Exempt it (info), never conservative-FAIL it — this also subsumes the NaN
+        # trailing-volume-median case the pre-fix ``med.gt(0)`` wrongly funnelled into the artifact
+        # bucket. Uses the close panel so it holds even with no volume panel.
+        trailing_obs = close.notna().shift(1).rolling(volume_window, min_periods=1).sum()
+        ipo_exempt = hits & (trailing_obs < _IPO_HISTORY_MIN)
 
-        if real_offenders:
+        artifact = hits & ~corroborated & ~ipo_exempt
+        real = hits & corroborated
+
+        real_cols = [str(c) for c in close.columns if bool(real[c].to_numpy().any())]
+        artifact_cols = [str(c) for c in close.columns if bool(artifact[c].to_numpy().any())]
+        n_artifact = len(artifact_cols)
+        n_exempt = int(ipo_exempt.any(axis=0).to_numpy().sum())
+
+        if real_cols:
             checks.append(
                 Check(
                     "panel_real_jump",
                     Severity.WARN,
-                    f"|daily return| > {phantom_threshold:.0%} in {len(real_offenders)}+ names "
+                    f"|daily return| > {phantom_threshold:.0%} in {len(real_cols)} names "
                     f"but volume >= {real_volume_spike:g}x trailing median — real market event "
                     "(crash/squeeze), kept in the panel",
-                    {"first_dates": real_offenders},
+                    {"first_dates": _first_offense_dates(real, real_cols)},
                 )
             )
-        if artifact_offenders:
+        if n_exempt:
             checks.append(
                 Check(
-                    "panel_phantom_move",
-                    Severity.FAIL,
-                    f"|daily return| > {phantom_threshold:.0%} in {len(artifact_offenders)}+ "
-                    "names without a volume spike — an unadjusted split/spinoff leaked into "
-                    "an adjusted panel",
-                    {"first_dates": artifact_offenders},
+                    "panel_phantom_ipo_exempt",
+                    Severity.OK,
+                    f"{n_exempt} name(s) had a >{phantom_threshold:.0%} move with "
+                    f"<{_IPO_HISTORY_MIN} prior sessions (IPO/short-history) — no baseline to "
+                    "corroborate, exempted (neither real jump nor phantom artifact)",
+                    {"n_names": n_exempt},
                 )
             )
-        else:
+
+        # A true unadjusted-split / spinoff LEAK is systematic: a vendor adjustment failure lights
+        # up MANY names on the SAME corporate-action date. Real small-cap / ETN / crash volatility
+        # scatters idiosyncratically across dates. So in a broad universe FAIL only on a date
+        # cluster (or a pervasive share); a small basket keeps the conservative any-move FAIL.
+        per_date = artifact.sum(axis=1)
+        max_cluster = int(per_date.max()) if len(per_date) else 0
+        cluster_threshold = max(_CLUSTER_MIN_ABS, int(np.ceil(_CLUSTER_FRAC * n_cols)))
+        narrow = n_cols < _BROAD_UNIVERSE_MIN
+        clustered = max_cluster >= cluster_threshold
+        pervasive = n_artifact >= _PERVASIVE_FRAC * n_cols
+
+        if n_artifact == 0:
             checks.append(
                 Check(
                     "panel_phantom_move",
                     Severity.OK,
-                    "all large moves volume-corroborated as real",
+                    "all large moves volume-corroborated, IPO-exempt, or scattered real events",
+                )
+            )
+        elif narrow or clustered or pervasive:
+            if clustered:
+                reason = f"cluster of {max_cluster} names on one date (systematic adjustment leak)"
+            elif pervasive:
+                reason = f"{n_artifact} of {n_cols} names (pervasive)"
+            else:
+                reason = f"narrow {n_cols}-name basket (cannot distinguish from a leak)"
+            checks.append(
+                Check(
+                    "panel_phantom_move",
+                    Severity.FAIL,
+                    f"|daily return| > {phantom_threshold:.0%} without a volume spike in "
+                    f"{n_artifact} name(s) — {reason}: an unadjusted split/spinoff leaked into "
+                    "an adjusted panel",
+                    {"first_dates": _first_offense_dates(artifact, artifact_cols)},
+                )
+            )
+        else:
+            n_dates = int((per_date > 0).to_numpy().sum())
+            checks.append(
+                Check(
+                    "panel_phantom_move",
+                    Severity.OK,
+                    "large moves scattered across dates — no systematic adjustment leak",
+                )
+            )
+            checks.append(
+                Check(
+                    "panel_phantom_scattered",
+                    Severity.WARN,
+                    f"{n_artifact} names have an uncorroborated |return| > {phantom_threshold:.0%} "
+                    f"scattered across {n_dates} dates (max {max_cluster}/date) — real "
+                    "small-cap/ETN/crash volatility in a broad survivorship-free universe, kept",
+                    {"first_dates": _first_offense_dates(artifact, artifact_cols)},
                 )
             )
     else:

@@ -208,3 +208,92 @@ def test_exact_half_move_2for1_split_is_caught() -> None:
     rep = audit_panels({"close": close, "volume": _panel(vol, n)})
     fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
     assert "panel_phantom_move" in fails
+
+
+# ---- qs-kuuy.5: broad survivorship-free universes -------------------------------
+#
+# A hand-picked basket and a broad small-cap universe cannot share the FAIL-on-any-
+# uncorroborated-move premise. A broad, survivorship-free universe (BroadUSUniverse,
+# 1737 names) has MANY legitimate >50% one-day moves that carry no 3x volume spike —
+# IPO first days (no trailing baseline), COVID-class crashes (trailing volume already
+# elevated), 3x-leveraged ETNs. Those scatter idiosyncratically across dates. A true
+# unadjusted-split / spinoff LEAK is instead systematic: it clusters many names on the
+# SAME corporate-action date. So above a breadth cutoff the gate FAILs only on a
+# date-cluster (or a pervasive share) and downgrades scatter to a WARN — while a small
+# basket, and any date-clustered leak, keep the hard FAIL.
+
+
+def _broad_good(n: int, n_names: int, start: int = 0) -> dict[str, list[float]]:
+    return {f"B{i}": list(100 + np.arange(n) * 0.1) for i in range(start, start + n_names)}
+
+
+def test_broad_universe_scattered_moves_do_not_fail() -> None:
+    """(a) A broad universe with legitimate >50% moves in DIFFERENT names on DIFFERENT dates,
+    none volume-corroborated, must NOT FAIL — a scattered WARN at most."""
+    n = 120
+    values = _broad_good(n, 60)
+    # 6 real crashes: distinct names, distinct dates, no volume spike (the real broad-universe
+    # signature — none of these clusters on a single corporate-action date).
+    for k, day in enumerate((20, 35, 50, 65, 80, 95)):
+        col = f"B{k}"
+        px = values[col].copy()
+        px[day] = px[day - 1] * 0.4  # -60%
+        for i in range(day + 1, n):
+            px[i] = px[day]
+        values[col] = px
+    close = _panel(values, n)
+    rep = audit_panels({"close": close})  # no volume panel — still must not conservative-FAIL
+    assert rep.ok, [(c.name, c.severity) for c in rep.checks if c.severity is Severity.FAIL]
+    names = {c.name: c.severity for c in rep.checks}
+    assert names.get("panel_phantom_move") is Severity.OK
+    assert names.get("panel_phantom_scattered") is Severity.WARN
+
+
+def test_ipo_first_day_move_is_not_a_phantom() -> None:
+    """(b) An IPO-style first-day >50% move (name lists late, no trailing history) must NOT be a
+    phantom FAIL — it cannot be corroborated, so it is exempted, not conservatively failed."""
+    n = 90
+    good = list(100 + np.arange(n) * 0.1)
+    ipo = [float("nan")] * n
+    ipo[85] = 20.0  # first traded session
+    ipo[86] = 33.0  # +65% on its second session — no trailing baseline exists yet
+    for i in range(87, n):
+        ipo[i] = 33.0
+    close = _panel({"IPO": ipo, **{f"S{i}": good for i in range(5)}}, n)
+    rep = audit_panels({"close": close})
+    fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
+    assert "panel_phantom_move" not in fails
+    assert rep.ok
+    assert any(c.name == "panel_phantom_ipo_exempt" for c in rep.checks)
+
+
+def test_clustered_systematic_leak_still_fails() -> None:
+    """(c) A systematic leak — MANY names taking an uncorroborated >50% step on the SAME date —
+    must still FAIL even in a broad universe: that is the vendor-adjustment-failure signature."""
+    n, day = 120, 40
+    values = _broad_good(n, 60)
+    for k in range(8):  # 8 names all step down on the SAME date, no volume spike
+        col = f"B{k}"
+        px = values[col].copy()
+        for i in range(day, n):
+            px[i] = px[day - 1] * 0.4  # -60% step
+        values[col] = px
+    close = _panel(values, n)
+    vol = {c: _flat_volume(n) for c in values}  # flat volume: nothing corroborated
+    rep = audit_panels({"close": close, "volume": _panel(vol, n)})
+    assert not rep.ok
+    fails = {c.name for c in rep.checks if c.severity is Severity.FAIL}
+    assert "panel_phantom_move" in fails
+
+
+def test_consecutive_day_split_in_a_basket_still_fails() -> None:
+    """(d) The genuine unadjusted split — a jump between two CONSECUTIVE traded days on one name
+    in a small basket — must still FAIL; the broad-universe carve-out never weakens this."""
+    n = 30
+    good = list(100 + np.arange(n) * 0.1)
+    bad = good.copy()
+    bad[15] = bad[14] / 2.0  # consecutive-day 2:1 unadjusted split -> -50%
+    close = _panel({"SPLIT": bad, **{f"S{i}": good for i in range(5)}}, n)
+    rep = audit_panels({"close": close})
+    assert not rep.ok
+    assert "panel_phantom_move" in {c.name for c in rep.checks if c.severity is Severity.FAIL}
