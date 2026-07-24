@@ -202,6 +202,32 @@ def pv_divergence(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataF
     return f
 
 
+def t1_gap_resid(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """T+1 特质隔夜跳空(小红书线索,qs-kuuy):A股 T+1 下,个股隔夜跳空 = 集合竞价+开盘定价里
+    新增的**个股特质信息**,该与日内收益分开。因子 = (open/prev_close - 1) 减当日横截面均值隔夜
+    (≈减大盘隔夜),即「逆市高开」的特质跳空。方向由 IC 搜(线索说高开是正 alpha=动量);
+    lookback=1 是单日跳空信号,>1 取滚动均值。短 horizon(fwd=1)贴合 T+1 微观结构。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        overnight = p["open"] / p["close"].shift(1) - 1.0  # 每股隔夜跳空(集合竞价定价)
+        resid = overnight.sub(overnight.mean(axis=1), axis=0)  # 减大盘隔夜 = 特质跳空
+        return resid if lookback <= 1 else resid.rolling(lookback).mean()
+
+    return f
+
+
+def t1_intraday_resid(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
+    """T+1 特质日内收益(隔夜的对照):(close/open - 1) 减横截面均值。与隔夜跳空正交(T+1
+    锁仓下日内买家不能当日卖出,两段收益动力不同)——测两段是否反号/互补。"""
+
+    def f(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        intraday = p["close"] / p["open"] - 1.0
+        resid = intraday.sub(intraday.mean(axis=1), axis=0)
+        return resid if lookback <= 1 else resid.rolling(lookback).mean()
+
+    return f
+
+
 def ret_kurtosis(lookback: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
     """收益峰度(肥尾):高峰度 = 跳跃风险,通常要溢价补偿。"""
     return lambda p: _ret(p).rolling(lookback).kurt()
@@ -367,6 +393,12 @@ _SPECS: list[_Spec] = [
     ("pvdiv_63", "ortho", pv_divergence(63), 5, 21),
     ("coskew_63", "ortho", coskewness(63), 5, 21),
     ("coskew_252", "ortho", coskewness(252), 5, 21),
+    # --- T+1 特质跳空(小红书线索;短 horizon fwd=1 贴合 T+1 微观结构)---
+    ("t1gap_resid_1", "t1", t1_gap_resid(1), 1, 5),
+    ("t1gap_resid_3", "t1", t1_gap_resid(3), 1, 5),
+    ("t1gap_resid_5", "t1", t1_gap_resid(5), 1, 5),
+    ("t1intra_resid_1", "t1", t1_intraday_resid(1), 1, 5),
+    ("t1intra_resid_5", "t1", t1_intraday_resid(5), 1, 5),
 ]
 
 # 展开的市场(A股是散户驱动、价量因子原生场;US 大盘作上界读)。cn.stock 需 fornax jqdata 面板。
