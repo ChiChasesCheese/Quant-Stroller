@@ -31,7 +31,7 @@ advisory),本页只记**能力与基础设施**的演进。
 `tests/alpha/test_zoo_queue.py` / `tests/scheduler/test_alpha_queue_flow.py`。
 fornax 墙钟 ≈/N 待有 `~/workspace/zc/data_lake` 的主机实测。
 
-(qs-1xb; PR pending)
+(qs-1xb) #516
 
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
