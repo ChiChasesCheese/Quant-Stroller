@@ -56,6 +56,20 @@ forbidden_modules =
     quant.web
 
 # ---------------------------------------------------------------------------
+# protected — battery mint seal (qs-kuuy.2). import-linter is module-graph only;
+# symbol-level ``from battery import _SEAL`` is caught by the AST guard in
+# tests/architecture/test_import_linter_contract.py.
+# ---------------------------------------------------------------------------
+[importlinter:contract:protect-battery-seal]
+name = battery seal module may only be imported by battery (qs-kuuy.2)
+type = protected
+protected_modules =
+    quant.experiment._battery_seal
+allowed_importers =
+    quant.experiment.battery
+as_packages = False
+
+# ---------------------------------------------------------------------------
 # independence — signal vs execution must not couple either way.
 # ---------------------------------------------------------------------------
 [importlinter:contract:alpha-broker-independent]
