@@ -24,6 +24,15 @@ advisory),本页只记**能力与基础设施**的演进。
   confirmed 已挂 papertrack 的运维态)。
 - 调用方用 `incubation_returns_for_confirmed(out_root=…)` 拼进 `promote(incubation_returns=…)`(import-linter: experiment 不 import papertrack);scoreboard / ReportCard 露出 `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
 
+## 2026-07-25 · import-linter 保护 battery mint seal (qs-kuuy.2, #518)
+
+**新增**
+- `quant.experiment._battery_seal` 承载 `_Seal` / `_SEAL`;`.importlinter` 契约
+  `protect-battery-seal` 只允许 `quant.experiment.battery` 导入该模块。
+- AST 守卫 + 反例测试证明非 battery importer 会破契约(符号级
+  `from battery import _SEAL` 也拦)。`uv run lint-imports` 现为 6 契约全绿。
+
+
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
 **新增**
