@@ -13,7 +13,7 @@ from quant.cli import cli
 def test_macro_lists_catalog() -> None:
     result = CliRunner().invoke(cli, ["macro"])
     assert result.exit_code == 0
-    for sid in ("UST10Y", "VIX", "HYG", "BTC"):
+    for sid in ("UST10Y", "VIX", "HYG", "BTC", "ETH"):
         assert sid in result.output
 
 

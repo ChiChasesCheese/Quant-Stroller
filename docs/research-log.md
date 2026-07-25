@@ -433,10 +433,33 @@ hs300 前 120 名子集、无 vol-target 降杠杆——`NOTE.md` 早就标注�
 三件套(reconcile.txt/equity.csv/target_*.csv)、四个源码修复 + 回归测试(见
 [changelog](changelog.md) 同日条目)、诊断用的 monkeypatch 探针(未提交,临时脚本)。
 
+## 2026-07-25 · crypto VRP ETH 扩展(票 qs-y1na.7):第二标的全 REJECT,分散价值弱
+
+`DVOL_ETH` 早已 seed;本轮把 **ETH 现货价**进 macro catalog/store(`ETH` ← Yahoo
+`ETH-USD`,EODHD `ETH-USD.CC` 无 key 时走 Yahoo),并把
+`research/crypto_vrp_e2e.py` / `crypto_vrp_harvest_e2e.py` 扩到 BTC+ETH。
+
+**研究闸(timing overlay,`family=crypto_vrp`,n_trials=2,365d/yr):**
+
+| 标的 | 变体 | 判决 | OOS Sharpe | MaxDD | vs BH corr |
+|---|---|---|---|---|---|
+| BTC | vrp>0 / vrp_z>-1 / BH | 全 REJECT | +0.74 / +0.83 / +0.65 | −42% / −46% / −53% | 0.88 / 0.92 |
+| ETH | vrp>0 / vrp_z>-1 / BH | 全 REJECT | +0.16 / +0.36 / +0.27 | −71% / −59% / −68% | 0.83 / 0.92 |
+
+**裸短方差 carry 诊断(非闸门,上界):** BTC naked Sharpe **+2.63**(80% 正日) vs ETH
+**+0.65**(77.6% 正日);ETH 左尾更肥(最差日 −0.069,≈抹掉 2.6 个月租金;2021-05 cascade
+整窗 carry −0.11)。BTC↔ETH:现货日收益 corr **+0.83**,timing OOS corr **+0.73~0.81**,
+裸 carry corr **+0.66**——第二标的**不是**正交 pod,至多是同卖权书的第二条腿。
+
+**判决:** ETH VRP 择时同样过不了 DSR(短 DVOL 样本);卖方保费在 ETH 上更薄、尾更肥。
+Path B(真链+对冲+成本)仍 DATA-BLOCKED 于 fornax deribit_options 历史链,禁止用薄快照冒充。
+收据:committed ledger `e2e_cvrp_{btc,eth}_*.parquet` + macro `market_data/macro/ETH.csv`。
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
 |---|---|---|
+| **crypto VRP 择时(BTC/ETH DVOL)**(2026-07-25,票 qs-y1na.7) | crypto | 研究闸全 REJECT(n_trials=2):BTC OOS Sharpe 0.74/0.83 仍过不了 DSR(短样本+~0.9 spot beta);ETH 更弱(0.16/0.36)且 MaxDD 更深。现货 corr 0.83 / 策略 OOS corr 0.73–0.81 → ETH **不提供**低相关分散。裸短方差 carry 上界 BTC Sharpe 2.63 vs ETH 0.65(诊断非交易 Sharpe)。脚本 `research/crypto_vrp_e2e.py` / `crypto_vrp_harvest_e2e.py`,ledger `crypto_vrp` |
 | **净增发(股本稀释)因子**(大盘 2026-07-20;小盘复验 2026-07-21,票 qs-y7y)注意:**weak-lead** | US 大盘(S&P500)+ 小盘全域 | 两轮同 family="nsi_dilution" 累计 DSR 闸(诚实 n_trials **3→6**,不重开计数),两轮全 REJECT:大盘 Sharpe **+0.15**/DSR 0.49;小盘(10574 名,2390 名≥1 次 NSI,日活中位 613)三臂——申报驱动 h126 net **+0.23**/DSR 0.35(n_trials=4)、**年度真调仓臂 net +0.45/DSR 0.55(n_trials=5,量级是大盘的 3 倍,方向印证「效应集中小盘」,仍不过 0.95 门槛)**、动量复合臂 net **−0.17**/DSR 0.04(n_trials=6,与大盘一致地印证复合帮倒忙)。3 臂 battery 内部 CSCV PBO 0.184 / CPCV PBO 0.133(均 <0.5,但**低 PBO 不是有 edge 的证据**,判决仍看逐臂 DSR)。诚实体检:滚动 252 日**因果** beta 三臂 −0.12~+0.02(非 qs-5cu/BAB −0.54 级别的结构性暴露);净敞口 Σw 中位数严格 **0.000**、abs p95 ≤0.066(vs gross notional 1.0,无 63.5%-net-long 式隐藏方向仓),但 harness 不计融资成本,非零净敞口即便小也是未建模成本。本轮真正修了上一轮 h63/h126"同一本账"的 battery 缺陷(年度冻结 vs 申报驱动是真正不同的调仓机制)。数据侧解锁:`quant.data.fundamentals.bulk` 的 `uom` 硬过滤此前把股本事实(`uom=="shares"`)静默丢弃,票 qs-aj8/#457 修复(CONCEPT_TAGS 增 4 个股本概念+按概念分流过滤),市场级批量解析才能覆盖上万小盘名。收据 `research/smallcap_nsi_e2e.py`,ledger `nsi_dilution_*`/`smallcap_nsi_*`;详见[思路页](ideas/net-share-issuance.md) |
 | **Expiry-day 日内结构**(2026-07-19,票 qs-16q) | US ETF 5m | 尾盘成本墙过(\|ret\| 13.2bps > 2bps),但 long **+0.185** / short **−0.449** 均 REJECT;日频代理非 bar 级 session_aware。ledger `expiry_day_*`;详见[思路页](ideas/expiry-day-intraday.md) |
 | CN 商品期货 carry(两轮封存,2026-07-13,票 qs-cj7) | CN futures | 一轮 0.99@5bps 但 DSR 0.92;二轮三条预注册路径全 REJECT:历史前推 2005→ net 0.67/DSR 0.83(一轮 0.99 部分是时段运气);OI 远月瞬时斜率 **−1.46**(教科书斜率被近月价差噪音主导反向;顺带发现 jqdata 9999=未复权主力价,一轮 carry 实为累计展期收益);tranche 化 K=4 net **1.15/1.04@2×**、最差 fold +0.07 仍倒在累计 DSR 0.153(effective trials 7)。收据 `research/cn_fut_carry_round2.py` + `cn_fut_round2_report.html`,ledger `cnfut2*`;详见[思路页](ideas/cn-futures-carry.md) |

@@ -87,6 +87,7 @@ _SERIES = [
     MacroSeries("EEM", "price", "EEM.US", "EEM", 1.0, "Emerging-market equity (total return)"),
     MacroSeries("EURUSD", "price", "EURUSD.FOREX", "EURUSD=X", 1.0, "EUR/USD spot"),
     MacroSeries("BTC", "price", "BTC-USD.CC", "BTC-USD", 1.0, "Bitcoin / USD"),
+    MacroSeries("ETH", "price", "ETH-USD.CC", "ETH-USD", 1.0, "Ethereum / USD"),
     # Market structure ratios (qs-hcm) — derivatives/spot activity as regime features.
     # Extreme trailing-z drift triggers structure_window research, not auto-trades.
     MacroSeries(
