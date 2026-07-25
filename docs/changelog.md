@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · screen_pool survivors → run_batch adapter (qs-7mm6, #519)
+
+**新增**
+- `quant.experiment.batch_adapt.survivors_to_candidates`：把 `screen_pool` 的 PASS 行映射为
+  dual-gate `Candidate` / `BookCandidate`（`stack=book`）；`candidate_content_id` 保证同
+  family/name/stack 幂等。
+- `screen_then_batch`：薄消费者 = adapt → `run_batch`（诚实 batch DSR；无第二套闸、无
+  `DryRunReady` seal）。`confirmed` ≠ `deployable`。Hermetic 测试
+  `tests/experiment/test_survivors_to_candidates.py` /
+  `test_run_batch_from_screen.py`。
+
 ## 2026-07-25 · import-linter 保护 battery mint seal (qs-kuuy.2, #518)
 
 **新增**
