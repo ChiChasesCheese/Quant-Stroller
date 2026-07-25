@@ -1,0 +1,5 @@
+as_of=2026-07-13  book=overnight_etf  ticket=qs-z2m8
+verdict=REJECT  confirmed=False
+research_aggressive=REJECT  research_central=REJECT
+live_sharpe=0.4019  mean_drift=-0.0209  paper_sharpe=0.7052
+reason=research@REJECT (Sharpe +1.04, DSR ~0, n_eff=146); execution live_sharpe=+0.40, mean_drift=-2.09%/yr — prior c0 PASS does not survive measured cost

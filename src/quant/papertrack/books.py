@@ -71,15 +71,14 @@ def _lowvol_momentum_blend(
     return {c: _GROSS * w / s for c, w in blend.items()}
 
 
-# --- overnight_etf: the ledger's one PASS alpha (overnight_anom_ts_etf_w40) ---
+# --- overnight_etf: demoted (qs-z2m8) — was the sole c0 PASS, fails true cost ---
 #
 # Buy at every close, sell at the next open, gated per-name on trailing
-# ``window``-day overnight momentum (Lou-Polk-Skouras persistence). Promoted as
-# exp_id ``overnight_anom_ts_etf_w40_c0`` (Sharpe +1.17, the only PASS in the
-# family); the c0 in the exp_id is why the honest paper track exists — the
-# expected stream here charges the measured *aggressive* scenario (mega-liquid
-# ETFs, tiny propshop clips) and the live path pays broker slippage on top, so
-# the reconcile drift IS the cost-wall the promotion couldn't see.
+# ``window``-day overnight momentum (Lou-Polk-Skouras persistence). Historically
+# ``overnight_anom_ts_etf_w40_c0`` PASSed at zero cost (Sharpe +1.17); qs-z2m8
+# re-adjudicated under cost_profile (aggressive 0.6 / central 2.8 bps one-way):
+# research REJECT (DSR, n_eff≈146) and live paper-track Sharpe ≈0.40 / mean_drift
+# ~-2.1%/yr. Kept as a paper-track specimen of the cost wall — not confirmed.
 
 OVERNIGHT_ETF_SYMS = ("SPY", "QQQ", "IWM", "DIA")
 
@@ -89,7 +88,7 @@ def overnight_etf_book(
     window: int = 40,
     gross: float = 0.95,
 ) -> BookSpec:
-    """The promoted overnight-anomaly ETF book: close→open holds, per-name
+    """Overnight-anomaly ETF book (demoted qs-z2m8): close→open holds, per-name
     ``window``-day overnight-momentum gate, equal ``gross/N`` slots."""
     n = len(universe)
 

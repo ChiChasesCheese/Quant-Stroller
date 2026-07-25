@@ -150,7 +150,7 @@ parity 的免费证明,ROI 为负。
 | 关闸 | 票 | 备注 |
 |---|---|---|
 | TradingNode 链 + 首个日内 paper | `qs-lve.9`…`.17`→`.13` | 验收猪方向:隔夜动量的**日内执行腿**(`qs-1yp.10`) |
-| overnight 真成本重裁 | `qs-z2m8` | 未重裁前不得把 overnight_etf 当 confirmed |
+| overnight 真成本重裁 | `qs-z2m8` | **已结:REJECT** — research DSR fail @aggressive/central; live Sharpe 0.40; 撤销 confirmed |
 | Clarabel 误诊洗净 | `qs-6d25` | 撤回叙事 + 正确 γ 重跑 |
 | 非硬关闸 | `qs-kuuy` 批量 / `qs-y1na` 期权 | 并行或 post-v0.6 |
 
