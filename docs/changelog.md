@@ -22,8 +22,7 @@ advisory),本页只记**能力与基础设施**的演进。
   equity 收益喂给 `incubation_gate` / `promote(incubation_returns=)`;`deployable` =
   confirmed AND incubation.passed。**不**发明 DryRunReady 第四密封(kuuy「dry-run-ready」=
   confirmed 已挂 papertrack 的运维态)。
-- `promote(..., papertrack_root=)` 自动加载 registry 收益;scoreboard / ReportCard 露出
-  `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
+- 调用方用 `incubation_returns_for_confirmed(out_root=…)` 拼进 `promote(incubation_returns=…)`(import-linter: experiment 不 import papertrack);scoreboard / ReportCard 露出 `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
 
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
