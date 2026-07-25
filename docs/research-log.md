@@ -292,22 +292,18 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
    方向性结论仍成立——`constrained_mean_variance` 默认 `factor_neutral=False`,调用里确实
    没有任何 beta 约束,只有再叠 `factor_budget_cap` 才压得住。
 
-   > ⚠️ **更正(2026-07-21 对抗式审计,票 `qs-6d25`):本条的所有数字已撤回,勿引用。**
+   > ⚠️ **更正(2026-07-21 对抗式审计 + 2026-07-25 qs-6d25 重跑结案):原 γ=1.0 数字已撤回。**
    > 阶段 (d) 的 QP 调用用 `risk_aversion=1.0` 配**日频**协方差(diag≈4e-4)与 O(1) 的横截面
-   > z-score alpha,风险项比 alpha 项小约 10⁴ 倍,QP 退化成 `{‖w‖₁≤1, Σw=0}` 上的 LP,
-   > 最优解是**顶点**:τ=0.1 只持 8/350 名、τ=1.0 只持 2/350 名(γ 扫描:1→2 名、1e3→3、
-   > 1e4→16、1e5→75)。所以原文的 τ 净 Sharpe(C8 −0.18…−0.03、C7 −0.60…−0.23)、
-   > 实现 beta(−0.18…−0.83)与「唯一非负格 +0.067」**都是 2–8 只股票组合的数字,不构成
-   > 均值-方差组合的证据**。
-   > 同时**撤回**原「可靠性声明」中把 Clarabel 硬失败(C8 72/716、C7 194/720)归因于
-   > **求解器数值脆弱**的判断——审计判定那是**误诊**:真因是调用方缩放,从 2 名角点书出发的
-   > τ=0.1 换手预算在标的集 churn 下经常真的不可行,求解器报的是实情。
-   > 重跑(γ≈1e4–1e5 或把 alpha 归一到收益量纲)见票 `qs-6d25`。
+   > z-score alpha,风险项比 alpha 项小约 10⁴ 倍,QP 退化成角点解(复现:C7/C3 median_n_held=2,
+   > C8 failed_solves=71)。「Clarabel 数值脆弱」=**误诊**(真因调用方缩放;qs-5qi 护栏已落地)。
    >
-   > **判决不受影响**:阶段 (d) 是全样本、明确不作为裁决输入,三个 REJECT 与本轮撤回照旧。
+   > **qs-6d25 fornax 重跑(γ=1e5,SP500 PIT 4150d×787)**:failed_solves→0–1;C7/C3 净 Sharpe
+   > 仍全负(−0.19…−0.57);C8 全样本可达 +0.2…+0.35——**构造压力非 OOS 闸**,不升级存活者。
+   > 三候选闸门 REJECT 不变。收据 `research/scout_gate_stage_d_qs6d25.py` +
+   > `scout_gate_qs6d25_stage_d.json`。**未写新 ledger 行**(stage (d) 非裁决;n_trials 不另记)。
 
 收据 `research/scout_gate_beta_neutral.py` + `scout_gate_qs5cu_results.json` +
-`research/scout_gate_report.md`(末节),ledger `qs5cu_*`(19 变体)+ `qsjms_*`
+`scout_gate_qs6d25_stage_d.json` + `research/scout_gate_report.md`(末节),ledger `qs5cu_*`(19 变体)+ `qsjms_*`
 (3 canonical)。
 
 ## 2026-07-21 · NVDA 复权分歧根因判定(票 qs-thq):EODHD 无罪,判决 fornax 三源 live 复现
