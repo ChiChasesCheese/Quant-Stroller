@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
+
+**新增**
+- `quant.data.macro.catalog` 注册 `ETH` 现货价(`ETH-USD.CC` / Yahoo `ETH-USD`),与已有
+  `DVOL_ETH` 配对;`scripts/seed_macro_data` 默认核把 `BTC`/`ETH` 纳入可 seed 集;committed
+  baseline `market_data/macro/ETH.csv`(2017-11→今)。
+- `research/crypto_vrp_e2e.py` / `crypto_vrp_harvest_e2e.py` 扩到 BTC+ETH:研究闸
+  `family=crypto_vrp` 全 REJECT;报 BTC↔ETH 现货/策略/裸 carry 相关(分散价值弱)。详见
+  [研究总账](research-log.md) 同日条目。
+
 ## 2026-07-24 · panel_phantom_move 宽 universe 感知:散点真事件不再误判 (qs-kuuy.5, #509)
 
 **修复**
