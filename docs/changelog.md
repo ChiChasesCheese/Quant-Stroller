@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · manifest → run_batch 双闸批入口 (qs-pdt5, #523)
+
+**新增**
+- `quant.experiment.manifest_batch`:`recipes_to_book_candidates` + `run_manifest_batch`——
+  声明式 `FactorRecipe` 池 → 分位 L/S `BookCandidate` → `run_batch`(诚实 `charge_batch`,
+  方向搜索 x2)。无第二闸 API;无 DryRunReady。
+- `research/run_dual_batch.py`:读 `research.strategies.REGISTRY` 跑双闸批(对称于单闸
+  `run_manifest.py`)。US smoke:`QUANT_DATA_CACHE=… uv run python research/run_dual_batch.py
+  --market us.stock --limit 5`。
+
 ## 2026-07-25 · overnight_etf 真成本双闸重裁:REJECT / 撤销 confirmed (qs-z2m8, #522)
 
 **变更**
