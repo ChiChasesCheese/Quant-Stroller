@@ -100,6 +100,7 @@ def promote(
     incubation_returns: dict[str, pd.Series] | None = None,
     incubation_min_days: int = 90,
     incubation_min_sharpe: float = 0.0,
+    papertrack_root: Path | None = None,
     notify: NotificationManager | None = None,
     book_warn_gap_bps: float = 200.0,
 ) -> list[PromotionResult]:
@@ -127,8 +128,22 @@ def promote(
 
     ``notify`` (default ``None`` = CI quiet) fans research + promotion verdicts through an
     optional :class:`~quant.notify.NotificationManager` — distinct from decay/daily patrol.
+
+    ``papertrack_root`` (qs-av1): when set, auto-loads post-decision returns for
+    registered confirmed names via
+    :func:`~quant.papertrack.incubation_feed.incubation_returns_for_confirmed`.
+    Explicit ``incubation_returns`` entries win on name collision.
     """
     from quant.backtest.nautilus_engine import NautilusEngine
+
+    fed: dict[str, pd.Series] = {}
+    if papertrack_root is not None:
+        from quant.papertrack.incubation_feed import incubation_returns_for_confirmed
+
+        fed.update(incubation_returns_for_confirmed(out_root=papertrack_root))
+    if incubation_returns is not None:
+        fed.update(incubation_returns)
+    incubation_returns = fed or None
 
     results: list[PromotionResult] = []
     for c in candidates:
