@@ -1,13 +1,15 @@
-"""Spec for the import-linter CI contract (qs-gkh).
+"""Spec for the import-linter CI contract (qs-gkh / qs-kuuy.2).
 
 ``docs/architecture/module-graph.md`` is prose; this suite pins the machine-readable
-twin (``.importlinter``): tiers + forbidden edges + independence + acyclic siblings.
-Known cycles stay as shrink-only ``ignore_imports`` until sibling tickets land
-(``qs-5aq`` GateResult sink removes the data→experiment ignore).
+twin (``.importlinter``): tiers + forbidden edges + independence + acyclic siblings
++ the battery-seal ``protected`` contract. Known cycles stay as shrink-only
+``ignore_imports`` until sibling tickets land (``qs-5aq`` GateResult sink removes
+the data→experiment ignore).
 """
 
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 import sys
@@ -17,6 +19,16 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 CONTRACT = REPO / ".importlinter"
+SRC_QUANT = REPO / "src" / "quant"
+BATTERY_SEAL_MODULE = "quant.experiment._battery_seal"
+BATTERY_MODULE = "quant.experiment.battery"
+# Only these files may name the seal (module or symbols).
+_SEAL_ALLOWLIST = frozenset(
+    {
+        SRC_QUANT / "experiment" / "_battery_seal.py",
+        SRC_QUANT / "experiment" / "battery.py",
+    }
+)
 
 # Temporary debt documented in .importlinter; entries leave only when the owning
 # ticket sinks the type/helper (shrink-only). qs-5aq (GateResult → core.audit,
@@ -55,6 +67,24 @@ def test_contract_declares_all_four_contract_types() -> None:
         )
 
 
+def test_protect_battery_seal_contract_declared() -> None:
+    """qs-kuuy.2: seal lives in a private module; only battery may import it."""
+    text = _contract_text()
+    assert re.search(r"^\[importlinter:contract:protect-battery-seal\]\s*$", text, re.M)
+    assert re.search(r"^type\s*=\s*protected\s*$", text, re.M)
+    assert BATTERY_SEAL_MODULE in text
+    assert re.search(
+        rf"protected_modules\s*=\s*{re.escape(BATTERY_SEAL_MODULE)}\s*$",
+        text,
+        re.M,
+    )
+    assert re.search(
+        rf"allowed_importers\s*=\s*{re.escape(BATTERY_MODULE)}\s*$",
+        text,
+        re.M,
+    )
+
+
 def test_forbidden_covers_data_experiment_and_alpha_web() -> None:
     text = _contract_text()
     assert "quant.data" in text and "quant.experiment" in text
@@ -91,14 +121,19 @@ def test_retired_cycle_ignores_stay_removed() -> None:
     assert not present, f"retired cycle ignores resurfaced in .importlinter: {present}"
 
 
+def _importlinter_available() -> bool:
+    return (
+        subprocess.run(
+            [sys.executable, "-c", "import importlinter"],
+            check=False,
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+
+
 @pytest.mark.skipif(
-    subprocess.run(
-        [sys.executable, "-c", "import importlinter"],
-        check=False,
-        capture_output=True,
-    ).returncode
-    != 0,
-    reason="import-linter not installed (uv sync --extra dev)",
+    not _importlinter_available(), reason="import-linter not installed (uv sync --extra dev)"
 )
 def test_lint_imports_passes() -> None:
     proc = subprocess.run(
@@ -110,4 +145,95 @@ def test_lint_imports_passes() -> None:
     )
     assert proc.returncode == 0, (
         f"lint-imports failed:\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
+    )
+
+
+@pytest.mark.skipif(
+    not _importlinter_available(), reason="import-linter not installed (uv sync --extra dev)"
+)
+def test_external_seal_import_breaks_protect_battery_seal_contract() -> None:
+    """Anti-example (qs-kuuy.2): a non-battery importer of ``_battery_seal`` fails the contract."""
+    from grimp import ImportGraph
+    from importlinter.contracts.protected import ProtectedContract
+
+    graph = ImportGraph()
+    for name in (
+        "quant",
+        "quant.experiment",
+        BATTERY_SEAL_MODULE,
+        BATTERY_MODULE,
+        "quant.experiment.forger",
+    ):
+        graph.add_module(name)
+    graph.add_import(
+        importer=BATTERY_MODULE,
+        imported=BATTERY_SEAL_MODULE,
+        line_number=1,
+        line_contents="from quant.experiment._battery_seal import _SEAL",
+    )
+    graph.add_import(
+        importer="quant.experiment.forger",
+        imported=BATTERY_SEAL_MODULE,
+        line_number=1,
+        line_contents="from quant.experiment._battery_seal import _SEAL",
+    )
+    contract = ProtectedContract(
+        name="battery seal module may only be imported by battery (qs-kuuy.2)",
+        session_options={"root_packages": ["quant"]},
+        contract_options={
+            "protected_modules": [BATTERY_SEAL_MODULE],
+            "allowed_importers": [BATTERY_MODULE],
+            "as_packages": "False",
+        },
+    )
+    broken = contract.check(graph, verbose=False)
+    assert not broken.kept, "forger → _battery_seal must break protect-battery-seal"
+
+    clean = ImportGraph()
+    for name in ("quant", "quant.experiment", BATTERY_SEAL_MODULE, BATTERY_MODULE):
+        clean.add_module(name)
+    clean.add_import(
+        importer=BATTERY_MODULE,
+        imported=BATTERY_SEAL_MODULE,
+        line_number=1,
+        line_contents="from quant.experiment._battery_seal import _SEAL",
+    )
+    kept = contract.check(clean, verbose=False)
+    assert kept.kept, "battery → _battery_seal alone must keep protect-battery-seal"
+
+
+def _seal_symbol_imports(path: Path) -> list[str]:
+    """Return human-readable hits of seal module/symbol imports outside the allowlist."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    hits: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            names = {alias.name for alias in node.names}
+            if mod == BATTERY_SEAL_MODULE or mod.endswith("._battery_seal"):
+                hits.append(f"{path.relative_to(REPO)}:{node.lineno}: import from {mod}")
+            if mod in {BATTERY_MODULE, "quant.experiment.battery"} and names & {
+                "_SEAL",
+                "_Seal",
+            }:
+                hits.append(
+                    f"{path.relative_to(REPO)}:{node.lineno}: "
+                    f"from {mod} import {sorted(names & {'_SEAL', '_Seal'})}"
+                )
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == BATTERY_SEAL_MODULE or alias.name.endswith("._battery_seal"):
+                    hits.append(f"{path.relative_to(REPO)}:{node.lineno}: import {alias.name}")
+    return hits
+
+
+def test_no_src_module_imports_battery_seal_except_battery() -> None:
+    """Symbol-level guard: import-linter cannot see ``from battery import _SEAL``."""
+    offenders: list[str] = []
+    for path in SRC_QUANT.rglob("*.py"):
+        if path in _SEAL_ALLOWLIST:
+            continue
+        offenders.extend(_seal_symbol_imports(path))
+    assert not offenders, (
+        "only battery.py may import the seal (qs-kuuy.2); offenders:\n" + "\n".join(offenders)
     )
