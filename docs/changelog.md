@@ -33,6 +33,24 @@ advisory),本页只记**能力与基础设施**的演进。
 - AST 守卫 + 反例测试证明非 battery importer 会破契约(符号级
   `from battery import _SEAL` 也拦)。`uv run lint-imports` 现为 6 契约全绿。
 
+## 2026-07-25 · zoo battery ↔ run_queue(n_jobs=) + Prefect flow(qs-1xb)
+
+**新增**
+
+- `zoo_alphas` 源:Alpha101+GTJA191 `FactorSpec` → `AlphaDef(extra["library"])` ,经同一
+  `run_queue` 过闸(不另起 API);`research/alpha_queue_run.py --sources zoo [--prefect]`。
+- `quant.scheduler.flows.alpha_queue.alpha_queue_flow`:Prefect 包 `run_queue`(重试/可观测)。
+- `compute_library(..., n_jobs=)` + `alpha_zoo_cn_full_e2e.py --n-jobs`(ensemble 特征并行)。
+
+**变更**
+
+- `run_queue` 并行 worker 用 `run_id` 命名空间 bundle 缓存,避免 loky 进程复用串台。
+
+**验收**:hermetic 并行≡串行(verdict/Sharpe + feature panels);
+`tests/alpha/test_zoo_queue.py` / `tests/scheduler/test_alpha_queue_flow.py`。
+fornax 墙钟 ≈/N 待有 `~/workspace/zc/data_lake` 的主机实测。
+
+(qs-1xb) #517
 
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 

@@ -12,6 +12,9 @@ execution. This run attacks each leak, honestly:
   * Gates + honesty_report on every book; mean|beta| feature importance for interpretability.
 
     scripts/fornax 'python research/alpha_zoo_cn_full_e2e.py'   (tmux; ~30-60 min)
+    scripts/fornax 'python research/alpha_zoo_cn_full_e2e.py --n-jobs 8'  # compute_library parallel
+    # per-factor zoo gate (not the ensemble) via the decoupled queue:
+    #   python research/alpha_queue_run.py --market cn.stock --sources zoo --n-jobs 8 [--prefect]
 """
 
 from __future__ import annotations
@@ -94,12 +97,41 @@ def _book(pnl: pd.Series, label: str) -> None:
 
 
 def main() -> None:
+    import argparse
     import sys
 
-    universe = sys.argv[1] if len(sys.argv) > 1 else "hs300+zz500"
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("universe", nargs="?", default="hs300+zz500")
+    ap.add_argument(
+        "hold",
+        nargs="?",
+        type=int,
+        default=None,
+        help="holding period (default 5); e.g. 21 monthly — cuts turnover/cost ~4x vs weekly",
+    )
+    ap.add_argument(
+        "--n-jobs",
+        type=int,
+        default=1,
+        help="parallel FactorSpec eval in compute_library (CPU-bound; wall-clock ≈/N)",
+    )
+    ap.add_argument(
+        "extra",
+        nargs="*",
+        help="optional tokens (e.g. 'fund' for PIT fundamentals)",
+    )
+    # backward-compat: python script.py hs300+zz500 21 fund
+    argv = sys.argv[1:]
+    if argv and not argv[0].startswith("-") and "--" not in argv[0]:
+        # legacy positional form still works via parse_known_args + manual
+        pass
+    args = ap.parse_args()
+    universe = args.universe
     global HOLD
-    if len(sys.argv) > 2:
-        HOLD = int(sys.argv[2])  # e.g. 21: monthly holding — cuts turnover/cost ~4x vs weekly
+    if args.hold is not None:
+        HOLD = args.hold
+    extra = list(args.extra)
+
     b = cn_ohlcv_panels(universe)
     close = b["close"]
     ret = close.pct_change(fill_method=None)  # pre_close-adjusted; price limits bound daily moves
@@ -109,10 +141,12 @@ def main() -> None:
     )
 
     member = close.notna()  # PIT membership mask — the honest denominator and selection filter
-    lib_feats, skipped = compute_library({**load_alpha101(), **load_alpha191()}, b)
+    lib_feats, skipped = compute_library(
+        {**load_alpha101(), **load_alpha191()}, b, n_jobs=args.n_jobs
+    )
     sys_feats = systematic.systematic_features(b, (10, 20, 60))
     raw = {**lib_feats, **sys_feats}
-    if "fund" in sys.argv[3:]:
+    if "fund" in extra:
         # PIT fundamentals (pubDate-aligned, no lookahead) — the slow-information augmentation
         from quant.data.cn_ashare import cn_panel as _cnp
 
@@ -134,6 +168,7 @@ def main() -> None:
     print(
         f"features: {len(raw)} computed ({len(lib_feats)} library + {len(sys_feats)} systematic); "
         f"{len(skipped)} specs skipped; {len(dropped)} dropped by coverage<40% -> {len(feats)} used"
+        f" [n_jobs={args.n_jobs}]"
     )
 
     # horizon-matched target: 5-day forward return, observable only at t+5.

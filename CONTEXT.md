@@ -99,6 +99,10 @@ _Avoid_: 把跨模态写成第二套 miner API;在 OHLCV-only proposer 上假装
 
 **测试队列(queue)**:
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
+`n_jobs>1` 多进程并行(joblib loky);并行 verdict/Sharpe 与串行逐位一致。Zoo 源
+(`zoo_alphas` / `extra["library"]`)经同一队列,不另起 API。编排入口
+`quant.scheduler.flows.alpha_queue.alpha_queue_flow`(Prefect)。
+_Avoid_: 手写串行 `run_experiment` 循环跑 zoo;另起 Celery/RQ
 
 ### 工作流(backlog)
 
