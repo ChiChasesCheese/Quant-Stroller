@@ -12,6 +12,11 @@ Sharpe 达标。重采样闸防"过拟合历史",incubation 防"历史本身已�
 —— ``confirmed``(research AND execution)语义不变;新增 ``deployable`` =
 confirmed AND incubation.passed。没有 incubation track 的候选永远
 ``deployable=False``:回测确认只是入场券,不是部署许可。
+
+Papertrack feed(qs-av1):``register_confirmed`` → daily ``run_track`` /
+``write_paper_returns`` → ``feed_incubation_from_papertrack(name, since)`` →
+``incubation_returns=``。kuuy「dry-run-ready」= confirmed 已挂 papertrack,
+**不是**第四密封类型。
 """
 
 from __future__ import annotations

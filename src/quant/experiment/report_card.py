@@ -24,6 +24,8 @@ class ReportCard:
     next_action: str
     family: str = ""
     verdict: str = ""
+    # deployable = confirmed AND incubation.passed (CONTEXT.md); None when unknown.
+    deployable: bool | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -34,6 +36,7 @@ class ReportCard:
             "n_trials": self.n_trials,
             "blocked_by": list(self.blocked_by),
             "next_action": self.next_action,
+            "deployable": self.deployable,
         }
 
 
@@ -72,8 +75,35 @@ def _n_trials(row: Mapping[str, Any]) -> int:
     return 0
 
 
-def _next_action(verdict: str, blocked: tuple[str, ...]) -> str:
+def _as_bool(row: Mapping[str, Any], *keys: str) -> bool | None:
+    for key in keys:
+        val = row.get(key)
+        if val is None or (isinstance(val, float) and val != val):  # NaN
+            continue
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, (int, float)):
+            return bool(val)
+        text = str(val).strip().lower()
+        if text in {"true", "1", "yes"}:
+            return True
+        if text in {"false", "0", "no"}:
+            return False
+    return None
+
+
+def _next_action(
+    verdict: str,
+    blocked: tuple[str, ...],
+    *,
+    deployable: bool | None = None,
+    confirmed: bool | None = None,
+) -> str:
     v = verdict.upper()
+    if deployable is True:
+        return "OK — deployable (incubation passed)"
+    if deployable is False and (confirmed is True or v == "PASS"):
+        return "continue papertrack incubation"
     if v == "PASS":
         return "OK — continue track"
     if blocked:
@@ -110,8 +140,12 @@ def report_card_from_row(row: Mapping[str, Any]) -> ReportCard:
 
     verdict = _as_str(row, "verdict")
     blocked = _blocked_tuple(row)
+    deployable = _as_bool(row, "deployable")
+    confirmed = _as_bool(row, "confirmed")
     # Prefer an explicit next_action (e.g. joined from a DecayReport projection).
-    next_action = _as_str(row, "next_action") or _next_action(verdict, blocked)
+    next_action = _as_str(row, "next_action") or _next_action(
+        verdict, blocked, deployable=deployable, confirmed=confirmed
+    )
     who = _as_str(row, "who_loses") or _who_loses(verdict, blocked, mechanism)
 
     return ReportCard(
@@ -122,4 +156,5 @@ def report_card_from_row(row: Mapping[str, Any]) -> ReportCard:
         n_trials=_n_trials(row),
         blocked_by=blocked,
         next_action=next_action,
+        deployable=deployable,
     )

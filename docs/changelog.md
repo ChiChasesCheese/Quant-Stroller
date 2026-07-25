@@ -24,6 +24,56 @@ advisory),本页只记**能力与基础设施**的演进。
   脚本与收据:`research/overnight_etf_truecost_e2e.py` + ledger +
   `truecost_adjudication.txt`。详见 [研究总账](research-log.md)。
 
+## 2026-07-25 · Confirmed → papertrack → incubation feed (qs-av1, #520)
+
+**新增**
+- `quant.papertrack.incubation_feed`:`register_confirmed` + `feed_incubation_from_papertrack`
+  + `incubation_returns_for_confirmed`——双闸 `confirmed` 挂上 papertrack 后,按决策日切片
+  equity 收益喂给 `incubation_gate` / `promote(incubation_returns=)`;`deployable` =
+  confirmed AND incubation.passed。**不**发明 DryRunReady 第四密封(kuuy「dry-run-ready」=
+  confirmed 已挂 papertrack 的运维态)。
+- 调用方用 `incubation_returns_for_confirmed(out_root=…)` 拼进 `promote(incubation_returns=…)`(import-linter: experiment 不 import papertrack);scoreboard / ReportCard 露出 `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
+
+## 2026-07-25 · screen_pool survivors → run_batch adapter (qs-7mm6, #519)
+
+**新增**
+- `quant.experiment.batch_adapt.survivors_to_candidates`：把 `screen_pool` 的 PASS 行映射为
+  dual-gate `Candidate` / `BookCandidate`（`stack=book`）；`candidate_content_id` 保证同
+  family/name/stack 幂等。
+- `screen_then_batch`：薄消费者 = adapt → `run_batch`（诚实 batch DSR；无第二套闸、无
+  `DryRunReady` seal）。`confirmed` ≠ `deployable`。Hermetic 测试
+  `tests/experiment/test_survivors_to_candidates.py` /
+  `test_run_batch_from_screen.py`。
+
+
+## 2026-07-25 · import-linter 保护 battery mint seal (qs-kuuy.2, #518)
+
+**新增**
+- `quant.experiment._battery_seal` 承载 `_Seal` / `_SEAL`;`.importlinter` 契约
+  `protect-battery-seal` 只允许 `quant.experiment.battery` 导入该模块。
+- AST 守卫 + 反例测试证明非 battery importer 会破契约(符号级
+  `from battery import _SEAL` 也拦)。`uv run lint-imports` 现为 6 契约全绿。
+
+## 2026-07-25 · zoo battery ↔ run_queue(n_jobs=) + Prefect flow(qs-1xb)
+
+**新增**
+
+- `zoo_alphas` 源:Alpha101+GTJA191 `FactorSpec` → `AlphaDef(extra["library"])` ,经同一
+  `run_queue` 过闸(不另起 API);`research/alpha_queue_run.py --sources zoo [--prefect]`。
+- `quant.scheduler.flows.alpha_queue.alpha_queue_flow`:Prefect 包 `run_queue`(重试/可观测)。
+- `compute_library(..., n_jobs=)` + `alpha_zoo_cn_full_e2e.py --n-jobs`(ensemble 特征并行)。
+
+**变更**
+
+- `run_queue` 并行 worker 用 `run_id` 命名空间 bundle 缓存,避免 loky 进程复用串台。
+
+**验收**:hermetic 并行≡串行(verdict/Sharpe + feature panels);
+`tests/alpha/test_zoo_queue.py` / `tests/scheduler/test_alpha_queue_flow.py`。
+fornax 墙钟 ≈/N 待有 `~/workspace/zc/data_lake` 的主机实测。
+
+(qs-1xb) #517
+
+
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
 **新增**
