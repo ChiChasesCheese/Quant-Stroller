@@ -161,11 +161,12 @@ def raw_ohlcv_panels(
     }
 
 
-# -- corporate-actions & sentiment axes ----------------------------------------
+# -- corporate-actions & sentiment / news axes ---------------------------------
 # Endpoints archived alongside eod by scripts/eodhd_archive.py (t2 div/splits, t3
-# sentiments) as ``raw/eodhd/<kind>/US/<code>.json`` — see ADR-0006. These read-time
-# views turn the vendor-verbatim JSON into canonical, PIT-safe frames. They are NOT on
-# the bars critical path (return-adjustment is baked into ``adjusted_close``); they feed
+# sentiments, news tier) as ``raw/eodhd/<kind>/US/<code>.json`` — see ADR-0006 /
+# ``config/data_contracts/us_news.yaml``. These read-time views turn the
+# vendor-verbatim JSON into canonical, PIT-safe frames. They are NOT on the bars
+# critical path (return-adjustment is baked into ``adjusted_close``); they feed
 # their own research axes via DataProviders (dividend yield, news sentiment) and the
 # splits view is an adjustment-audit control.
 
@@ -283,5 +284,62 @@ def raw_sentiments(
         out.dropna(subset=["normalized"])
         .drop_duplicates(subset=["ts"], keep="last")
         .sort_values("ts")
+    )
+    return _clip(out[cols], start, end)
+
+
+def _article_sentiment_field(sent: object, key: str) -> float:
+    """Pull one numeric key from an EODHD per-article ``sentiment`` object."""
+    if not isinstance(sent, dict):
+        return float("nan")
+    try:
+        return float(sent[key])
+    except (KeyError, TypeError, ValueError):
+        return float("nan")
+
+
+def raw_news(
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.DataFrame:
+    """US news articles (fulltext + per-article sentiment) for one instrument.
+
+    Empty typed frame if not archived. Path ``raw/eodhd/news/US/{code}.json``
+    (``us.news`` contract). Columns ``ts`` (article timestamp, UTC), ``title``,
+    ``content``, ``link`` (dedup key — last revision wins), ``symbols``, ``tags``,
+    and flattened sentiment ``polarity`` / ``neg`` / ``neu`` / ``pos``. **PIT**: an
+    article dated *t* is knowable at *t*; tradeable consumers must apply the same
+    ≥next-session lag as :func:`raw_sentiments`.
+    """
+    cols = [
+        "ts",
+        "title",
+        "content",
+        "link",
+        "symbols",
+        "tags",
+        "polarity",
+        "neg",
+        "neu",
+        "pos",
+    ]
+    rows = _raw_events("news", code, root)
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    df = pd.DataFrame(rows)
+    out = pd.DataFrame({"ts": pd.to_datetime(df["date"], utc=True)})
+    out["title"] = df["title"] if "title" in df.columns else None
+    out["content"] = df["content"] if "content" in df.columns else None
+    out["link"] = df["link"] if "link" in df.columns else None
+    out["symbols"] = df["symbols"] if "symbols" in df.columns else None
+    out["tags"] = df["tags"] if "tags" in df.columns else None
+    sent = df["sentiment"] if "sentiment" in df.columns else pd.Series([None] * len(df))
+    for key in ("polarity", "neg", "neu", "pos"):
+        out[key] = sent.map(lambda s, k=key: _article_sentiment_field(s, k))
+    out = (
+        out.dropna(subset=["link"]).drop_duplicates(subset=["link"], keep="last").sort_values("ts")
     )
     return _clip(out[cols], start, end)
