@@ -21,8 +21,9 @@ become states you cannot construct, not lint rules a reviewer must catch:
 Honest about Python's limits (say it, don't imply language-level safety):
 - :class:`_Seal` is a module-private capability, not a true sealed constructor — a determined
   caller can reach ``battery._SEAL``. The teeth are (a) the runtime ``_seal is _SEAL`` check
-  in every ``__post_init__`` and (b) an import-linter contract banning imports of ``_SEAL``
-  (the repo already machine-enforces tier contracts) — CI-strength, not compiler-strength.
+  in every ``__post_init__`` and (b) the **wired** import-linter ``protect-battery-seal``
+  contract (``.importlinter``, qs-kuuy.2) plus AST grep: only this module may import
+  :mod:`quant.experiment._battery_seal` / ``_SEAL`` — CI-strength, not compiler-strength.
 - :data:`HonestTrials` / :data:`PITVerified` are ``NewType`` — erased at runtime, mypy-only.
   The runtime seal checks are the actual enforcement; the brands are the static belt.
 - ``frozen=True`` is accident-resistance, not tamper-proofing (``object.__setattr__`` bypasses).
@@ -36,34 +37,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Final, NewType, final
+from typing import Any, NewType, final
 
+from quant.experiment._battery_seal import _SEAL, _Seal
 from quant.experiment.gates import GateResult
 from quant.experiment.promotion import Candidate, PromotionResult, promote
 from quant.vault import current_git_sha
 
-# --------------------------------------------------------------------- the seal
-
-_SEAL_SENTINEL = object()
-
-
-@final
-class _Seal:
-    """Module-private mint capability. The one instance is :data:`_SEAL`; it is never
-    exported. Every proof-carrying type demands it and refuses construction otherwise.
-    See the module docstring on why this is CI-strength (import-linter), not
-    compiler-strength."""
-
-    __slots__ = ()
-
-    def __init__(self, _token: object = None) -> None:
-        if _token is not _SEAL_SENTINEL:
-            raise TypeError(
-                "_Seal cannot be instantiated; the single mint capability is battery._SEAL"
-            )
-
-
-_SEAL: Final = _Seal(_SEAL_SENTINEL)
+# Seal lives in :mod:`quant.experiment._battery_seal` (import-linter protected).
+# Re-bound here so mint sites and forge-prevention tests keep ``battery._SEAL``.
 
 
 # ------------------------------------------------------- branded scalars (static belt)
