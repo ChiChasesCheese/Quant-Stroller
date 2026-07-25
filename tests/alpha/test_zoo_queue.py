@@ -140,6 +140,6 @@ def test_zoo_run_queue_parallel_equals_serial(tmp_path) -> None:  # type: ignore
     pd.testing.assert_frame_equal(_by_id(serial_root), _by_id(par_root))
     assert len(serial) == len(par) == 3
     # leave no process-local registry residue for sibling tests in the same session
-    from quant.experiment.alpha_queue import set_library_registry
+    from quant.alpha.library import set_library_registry
 
     set_library_registry(None)

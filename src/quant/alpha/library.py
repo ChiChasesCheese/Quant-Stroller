@@ -319,3 +319,30 @@ def compute_library(
         elif panel is not None:
             feats[name] = panel
     return feats, skipped
+
+
+# Process-local FactorSpec registry so zoo_alphas / parallel run_queue workers / hermetic
+# tests can inject specs without re-loading ta_cn. Lives in alpha (signal tier) so sources
+# can seed without importing experiment (import-linter spine).
+class _LibraryRegistry:
+    def __init__(self) -> None:
+        self._specs: dict[str, object] | None = None
+
+    def get(self) -> dict[str, object] | None:
+        return self._specs
+
+    def set(self, specs: dict[str, object] | None) -> None:
+        self._specs = specs
+
+
+_LIBRARY_REGISTRY = _LibraryRegistry()
+
+
+def set_library_registry(specs: dict[str, object] | None) -> None:
+    """Seed / clear the process-local FactorSpec registry (tests + zoo battery)."""
+    _LIBRARY_REGISTRY.set(specs)
+
+
+def get_library_registry() -> dict[str, object] | None:
+    """Return the process-local FactorSpec registry, or None if unset."""
+    return _LIBRARY_REGISTRY.get()

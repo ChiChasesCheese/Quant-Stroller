@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from quant.alpha.formulaic import FormulaError, compile_formula
+from quant.alpha.library import get_library_registry, set_library_registry
 from quant.alpha.providers import DataProvider, resolve_bundle
 from quant.alpha.spec import AlphaDef
 from quant.experiment.harness import ExperimentResult, run_experiment
@@ -102,7 +103,7 @@ def _factor_panel(alpha: AlphaDef, bundle: dict[str, pd.DataFrame]) -> pd.DataFr
         from quant.alpha.library import FactorSpec, compute_library, load_alpha101, load_alpha191
 
         # Prefer a process-local registry seeded by zoo_alphas / tests; fall back to full load.
-        registry = _LIBRARY_REGISTRY.get()
+        registry = get_library_registry()
         spec = registry.get(lib) if registry is not None else None
         if spec is None:
             pool = {**load_alpha101(), **load_alpha191()}
@@ -120,26 +121,7 @@ def _factor_panel(alpha: AlphaDef, bundle: dict[str, pd.DataFrame]) -> pd.DataFr
     return compile_formula(alpha.formula, names=tuple(bundle))(bundle)
 
 
-# Process-local FactorSpec registry so parallel workers / hermetic tests can inject
-# specs without re-loading ta_cn (and so fake specs survive loky child processes via
-# the AlphaDef.extra key + this cache seeded before run_queue).
-class _LibraryRegistry:
-    def __init__(self) -> None:
-        self._specs: dict[str, object] | None = None
-
-    def get(self) -> dict[str, object] | None:
-        return self._specs
-
-    def set(self, specs: dict[str, object] | None) -> None:
-        self._specs = specs
-
-
-_LIBRARY_REGISTRY = _LibraryRegistry()
-
-
-def set_library_registry(specs: dict[str, object] | None) -> None:
-    """Seed / clear the process-local FactorSpec registry (tests + zoo battery)."""
-    _LIBRARY_REGISTRY.set(specs)
+# FactorSpec registry: quant.alpha.library.set_library_registry / get_library_registry
 
 
 # process-local bundle cache: each worker resolves a (run_id, market, requirements) bundle
@@ -215,7 +197,7 @@ def run_queue(
         return []
 
     # Prefer explicit arg; else whatever zoo_alphas / set_library_registry seeded.
-    specs = library_specs if library_specs is not None else _LIBRARY_REGISTRY.get()
+    specs = library_specs if library_specs is not None else get_library_registry()
 
     if n_jobs == 1:
         return _run_serial(pending, providers, ledger_root, done, experiment_kwargs)

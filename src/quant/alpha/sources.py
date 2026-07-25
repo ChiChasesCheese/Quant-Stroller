@@ -248,11 +248,10 @@ def zoo_alphas(
     ``compute_library`` (ta_cn callables), not the formulaic compiler — the zoo formulas
     are not formulaic strings. Pass ``specs=`` to inject a hermetic subset in tests;
     default loads the full libraries (needs ``[alphas]``). ``cn.stock`` is long-only.
-    Also seeds the process-local library registry so ``run_queue(n_jobs>)`` workers can
-    resolve the same specs without re-loading ta_cn.
+    Also seeds :func:`quant.alpha.library.set_library_registry` so ``run_queue(n_jobs>)``
+    workers can resolve the same specs without re-loading ta_cn.
     """
-    from quant.alpha.library import load_alpha101, load_alpha191
-    from quant.experiment.alpha_queue import set_library_registry
+    from quant.alpha.library import load_alpha101, load_alpha191, set_library_registry
 
     pool: dict[str, FactorSpec] = (
         dict(specs) if specs is not None else {**load_alpha101(), **load_alpha191()}
