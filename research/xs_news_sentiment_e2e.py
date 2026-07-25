@@ -9,11 +9,14 @@ Prior (docs/concepts/market-sentiment-factors.md): sentiment belongs in the
 REJECT proxies: qs-byn (crossmodal smoke linear rank), qs-tp1 (news-elasticity
 top-state).
 
-Pre-declared grid (honest ``n_trials`` = len(ALPHAS), no cherry-pick):
+Pre-declared grid (honest ``n_trials`` = len(SPECS), no cherry-pick):
   * tail reverse via ``-sentiment_norm`` + quantile book (frac 0.1 / 0.2)
   * |cs-z| masks (1.5 / 2.0) then reverse
   * attention-gated reverse (count ≥ row median)
   * sign-control (+sentiment_norm) and short-horizon Δsentiment reverse
+
+Uses ``run_experiment`` with unique ``exp_id=qs_b4b_<name>`` (not ``AlphaDef.content_id``,
+which hashes formula only and would collapse frac/horizon variants).
 
 Target: OOS Sharpe ≥ 0.5 net + research AND execution (book_e2e). REJECT is a
 legal delivery. Data window notes are printed — qs-554v refresh may extend the
@@ -29,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -36,10 +40,9 @@ import pandas as pd
 
 from quant.alpha.formulaic import compile_formula
 from quant.alpha.providers import SentimentProvider
-from quant.alpha.spec import AlphaDef
 from quant.data.raw import raw_bars, raw_ohlcv_panels, raw_root
-from quant.experiment.alpha_queue import run_alpha
 from quant.experiment.book_e2e import book_e2e_check
+from quant.experiment.harness import run_experiment
 from quant.experiment.vault_gate import panel_signal
 
 ROOT = str(raw_root())
@@ -48,7 +51,6 @@ OUT = Path(os.environ.get("XS_SENT_OUT", "research/logs/xs_news_sentiment_e2e.js
 FAMILY = "news_sentiment"
 START = datetime(2016, 1, 1, tzinfo=UTC)
 
-# Pre-declared search — n_trials charged to every AlphaDef equals this count.
 _Z15 = (
     "(lambda z: (-sentiment_norm).where(z.abs() >= 1.5))"
     "(sentiment_norm.sub(sentiment_norm.mean(axis=1), axis=0)"
@@ -61,23 +63,26 @@ _Z20 = (
 )
 _ATTN = "(-sentiment_norm).where(sentiment_count.ge(sentiment_count.median(axis=1), axis=0))"
 
-_SPECS: list[tuple[str, str, int, float]] = [
-    # name, formula, horizon, frac
-    ("xs_tail_rev_f10_h5", "-sentiment_norm", 5, 0.1),
-    ("xs_tail_rev_f20_h5", "-sentiment_norm", 5, 0.2),
-    ("xs_tail_rev_f10_h21", "-sentiment_norm", 21, 0.1),
-    ("xs_z15_rev_f20_h5", _Z15, 5, 0.2),
-    ("xs_z20_rev_f20_h5", _Z20, 5, 0.2),
-    ("xs_attn_rev_f20_h5", _ATTN, 5, 0.2),
-    ("xs_tail_mom_f20_h5", "sentiment_norm", 5, 0.2),  # sign control
-    (
-        "xs_delta_rev_f20_h5",
-        "-(sentiment_norm - sentiment_norm.shift(5))",
-        5,
-        0.2,
-    ),
-]
-N_TRIALS = len(_SPECS)
+
+@dataclass(frozen=True)
+class Spec:
+    name: str
+    formula: str
+    horizon: int
+    frac: float
+
+
+SPECS: tuple[Spec, ...] = (
+    Spec("xs_tail_rev_f10_h5", "-sentiment_norm", 5, 0.1),
+    Spec("xs_tail_rev_f20_h5", "-sentiment_norm", 5, 0.2),
+    Spec("xs_tail_rev_f10_h21", "-sentiment_norm", 21, 0.1),
+    Spec("xs_z15_rev_f20_h5", _Z15, 5, 0.2),
+    Spec("xs_z20_rev_f20_h5", _Z20, 5, 0.2),
+    Spec("xs_attn_rev_f20_h5", _ATTN, 5, 0.2),
+    Spec("xs_tail_mom_f20_h5", "sentiment_norm", 5, 0.2),  # sign control
+    Spec("xs_delta_rev_f20_h5", "-(sentiment_norm - sentiment_norm.shift(5))", 5, 0.2),
+)
+N_TRIALS = len(SPECS)
 
 
 def _universe(root: str) -> list[str]:
@@ -95,23 +100,6 @@ def _universe(root: str) -> list[str]:
     if len(codes) < 50:
         raise SystemExit(f"sentiment∩eod too thin: {len(codes)} names under {root}")
     return codes
-
-
-def _alphas() -> list[AlphaDef]:
-    return [
-        AlphaDef(
-            name=name,
-            formula=formula,
-            market="us.stock",
-            data_requirements=("ohlcv", "sentiment"),
-            horizon=horizon,
-            long_short=True,
-            frac=frac,
-            n_trials=N_TRIALS,
-            family=FAMILY,
-        )
-        for name, formula, horizon, frac in _SPECS
-    ]
 
 
 def _data_window(sent_norm: pd.DataFrame) -> dict[str, object]:
@@ -132,18 +120,34 @@ def _data_window(sent_norm: pd.DataFrame) -> dict[str, object]:
     }
 
 
+def _run_spec(spec: Spec, bundle: dict[str, pd.DataFrame]):
+    factor = compile_formula(spec.formula, names=tuple(bundle))(bundle)
+    signal_fn = panel_signal(factor, frac=spec.frac, long_short=True)
+    return run_experiment(
+        signal_fn,
+        {"close": bundle["close"]},
+        family=f"qs_b4b_{FAMILY}",
+        lookback=spec.horizon,
+        holding=spec.horizon,
+        n_trials=N_TRIALS,
+        ledger_root=LEDGER,
+        market="us.stock",
+        exp_id=f"qs_b4b_{spec.name}",
+        use_ledger_trials=False,  # charge only this pre-declared grid
+    )
+
+
 def _execution_gate(
-    alpha: AlphaDef,
+    spec: Spec,
     bundle: dict[str, pd.DataFrame],
     *,
     root: str,
 ) -> dict[str, object]:
-    """Whole-book Nautilus gap check for a research survivor (or best REJECT probe)."""
-    factor = compile_formula(alpha.formula, names=tuple(bundle))(bundle)
-    signal_fn = panel_signal(factor, frac=alpha.frac, long_short=alpha.long_short)
+    """Whole-book Nautilus gap check for a research survivor."""
+    factor = compile_formula(spec.formula, names=tuple(bundle))(bundle)
+    signal_fn = panel_signal(factor, frac=spec.frac, long_short=True)
     weights = signal_fn({"close": bundle["close"]})
     held = sorted(c for c in weights.columns if (weights[c].abs() > 0).any())
-    # Cap names for wall-clock: book_e2e on 500 names is heavy; keep names ever held.
     bars_by_code: dict[str, pd.DataFrame] = {}
     for code in held:
         b = raw_bars("US", code, root=root, start=START)
@@ -192,24 +196,20 @@ def main() -> None:
     }
 
     rows: list[dict[str, object]] = []
-    print("\n=== research gate (VectorEngine / run_alpha) ===")
-    for a in _alphas():
-        res = run_alpha(a, bundle=bundle, ledger_root=LEDGER)
-        if res is None:
-            print(f"  {a.name:22s}  SKIPPED (idempotent / insufficient)")
-            rows.append({"name": a.name, "verdict": "SKIPPED", "sharpe": float("nan")})
-            continue
-        print(f"  {a.name:22s}  {res.verdict:8s}  sharpe={res.sharpe:+.3f}")
+    print("\n=== research gate (VectorEngine / run_experiment) ===")
+    for spec in SPECS:
+        res = _run_spec(spec, bundle)
+        print(f"  {spec.name:22s}  {res.verdict:8s}  sharpe={res.sharpe:+.3f}")
         rows.append(
             {
-                "name": a.name,
+                "name": spec.name,
                 "exp_id": res.exp_id,
                 "verdict": res.verdict,
                 "sharpe": float(res.sharpe),
                 "max_dd": float(res.detail.get("max_dd", float("nan"))),
-                "frac": a.frac,
-                "horizon": a.horizon,
-                "formula": a.formula,
+                "frac": spec.frac,
+                "horizon": spec.horizon,
+                "formula": spec.formula,
             }
         )
 
@@ -218,15 +218,13 @@ def main() -> None:
     best = max(scored, key=lambda r: float(r["sharpe"])) if scored else None
 
     exec_result: dict[str, object] = {"skipped": True, "reason": "no research survivor"}
-    target_name: str | None = None
     if survivors:
         target_name = str(max(survivors, key=lambda r: float(r["sharpe"]))["name"])
         print(f"\n=== execution gate (book_e2e) on survivor {target_name} ===")
-        alpha = next(a for a in _alphas() if a.name == target_name)
-        exec_result = _execution_gate(alpha, bundle, root=ROOT)
+        spec = next(s for s in SPECS if s.name == target_name)
+        exec_result = _execution_gate(spec, bundle, root=ROOT)
         print(f"  {exec_result}")
     elif best is not None:
-        # Honest: research REJECT → skip expensive e2e, but record why.
         print(
             f"\n=== execution gate SKIPPED (research REJECT; best={best['name']} "
             f"sharpe={float(best['sharpe']):+.3f}) ==="
