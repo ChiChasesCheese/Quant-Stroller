@@ -1,19 +1,23 @@
 """Alpha sources — every authoring path emits ``AlphaDef``s into the one queue.
 
 The decoupling made concrete: the combinatorial generator, the web-scouted candidates,
-and the fundamental-factor library are just three functions returning ``list[AlphaDef]``.
-The queue (:mod:`quant.experiment.alpha_queue`) consumes them identically. Adding a new
-authoring path (or a new data axis like fundamentals) is a new source function here — the
-queue and gate are untouched.
+the fundamental-factor library, and the public alpha-zoo (Alpha101+GTJA191) are just
+functions returning ``list[AlphaDef]``. The queue (:mod:`quant.experiment.alpha_queue`)
+consumes them identically. Adding a new authoring path (or a new data axis like
+fundamentals) is a new source function here — the queue and gate are untouched.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from quant.alpha.generator import generate_formulas
 from quant.alpha.spec import AlphaDef
+
+if TYPE_CHECKING:
+    from quant.alpha.library import FactorSpec
 
 _SCOUTED = Path(__file__).resolve().parents[3] / "research" / "alpha2026_candidates.json"
 _SCOUTED_APPLIES = {
@@ -229,3 +233,50 @@ def fundamental_alphas(market: str, *, horizon: int = 21) -> list[AlphaDef]:
         )
         for name, formula, mech in _FUNDAMENTAL
     ]
+
+
+def zoo_alphas(
+    market: str,
+    *,
+    horizon: int = 21,
+    specs: dict[str, FactorSpec] | None = None,
+    limit: int | None = None,
+) -> list[AlphaDef]:
+    """Public alpha-zoo (Alpha101 + GTJA191 FactorSpecs) as AlphaDefs for ``run_queue``.
+
+    Each alpha carries ``extra["library"]=spec.name`` so :func:`run_alpha` evaluates via
+    ``compute_library`` (ta_cn callables), not the formulaic compiler — the zoo formulas
+    are not formulaic strings. Pass ``specs=`` to inject a hermetic subset in tests;
+    default loads the full libraries (needs ``[alphas]``). ``cn.stock`` is long-only.
+    Also seeds the process-local library registry so ``run_queue(n_jobs>)`` workers can
+    resolve the same specs without re-loading ta_cn.
+    """
+    from quant.alpha.library import load_alpha101, load_alpha191
+    from quant.experiment.alpha_queue import set_library_registry
+
+    pool: dict[str, FactorSpec] = (
+        dict(specs) if specs is not None else {**load_alpha101(), **load_alpha191()}
+    )
+    names = sorted(pool)[:limit]
+    n = len(names)
+    long_short = market != "cn.stock"
+    out: list[AlphaDef] = []
+    for name in names:
+        spec = pool[name]
+        out.append(
+            AlphaDef(
+                name=spec.name,
+                # content_id payload: stable library key (not the human docstring)
+                formula=f"__lib__:{spec.name}",
+                market=market,
+                horizon=horizon,
+                long_short=long_short,
+                n_trials=n,
+                family=spec.family,
+                source="zoo_library",
+                mechanism=spec.formula[:200],
+                extra={"library": spec.name},
+            )
+        )
+    set_library_registry(dict(pool))
+    return out

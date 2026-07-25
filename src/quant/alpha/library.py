@@ -236,18 +236,40 @@ def _resolve(param: str, wide: dict[str, Panel]) -> Panel | None:
     return None  # industry / cap / benchmark / MKT / SMB / HML / DTM / DBM — unavailable
 
 
+def _eval_spec(
+    spec: FactorSpec,
+    kwargs: dict[str, pd.Series],
+    *,
+    skip_errors: bool,
+) -> tuple[str, Panel | None, str | None]:
+    """Evaluate one FactorSpec against pre-stacked long inputs (picklable for joblib)."""
+    try:
+        res = spec.fn(**kwargs)
+        panel = res.unstack() if isinstance(res, pd.Series) else pd.DataFrame(res)
+        return spec.name, panel.replace([np.inf, -np.inf], np.nan), None
+    except Exception as e:
+        if not skip_errors:
+            raise
+        return spec.name, None, f"{type(e).__name__}: {e}"
+
+
 def compute_library(
     specs: Iterable[FactorSpec] | dict[str, FactorSpec],
     bundle: Bundle,
     *,
     skip_errors: bool = True,
+    n_jobs: int = 1,
 ) -> tuple[dict[str, Panel], dict[str, str]]:
     """Run every computable spec on a wide OHLCV bundle.
 
     Returns ``(features, skipped)``: feature panels keyed by spec name, and the specs that
     could not run mapped to the reason (missing input / formula error) — reported, never
     silently dropped. Inputs are stacked to ta_cn's long format once per distinct key and
-    reused across formulas."""
+    reused across formulas.
+
+    ``n_jobs > 1`` evaluates specs in parallel PROCESSES (ta_cn formulas are CPU-bound).
+    Long inputs are built once in the parent then shared; feature panels must be
+    bit-identical to ``n_jobs=1`` (pinned by test)."""
     if isinstance(specs, dict):
         specs = list(specs.values())
     wide = _derived(bundle)
@@ -264,6 +286,7 @@ def compute_library(
         long_cache[param] = _to_long(panel)
         return long_cache[param]
 
+    ready: list[tuple[FactorSpec, dict[str, pd.Series]]] = []
     for spec in specs:
         kwargs: dict[str, pd.Series] = {}
         missing = None
@@ -276,12 +299,23 @@ def compute_library(
         if missing is not None:
             skipped[spec.name] = f"missing input: {missing}"
             continue
-        try:
-            res = spec.fn(**kwargs)
-            panel = res.unstack() if isinstance(res, pd.Series) else pd.DataFrame(res)
-            feats[spec.name] = panel.replace([np.inf, -np.inf], np.nan)
-        except Exception as e:
-            if not skip_errors:
-                raise
-            skipped[spec.name] = f"{type(e).__name__}: {e}"
+        ready.append((spec, kwargs))
+
+    if not ready:
+        return feats, skipped
+
+    if n_jobs == 1:
+        results = [_eval_spec(spec, kwargs, skip_errors=skip_errors) for spec, kwargs in ready]
+    else:
+        from joblib import Parallel, delayed
+
+        results = Parallel(n_jobs=n_jobs, backend="loky")(
+            delayed(_eval_spec)(spec, kwargs, skip_errors=skip_errors) for spec, kwargs in ready
+        )
+
+    for name, panel, err in results:
+        if err is not None:
+            skipped[name] = err
+        elif panel is not None:
+            feats[name] = panel
     return feats, skipped
