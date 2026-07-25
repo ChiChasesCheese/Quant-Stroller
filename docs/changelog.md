@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · Confirmed → papertrack → incubation feed (qs-av1)
+
+**新增**
+- `quant.papertrack.incubation_feed`:`register_confirmed` + `feed_incubation_from_papertrack`
+  + `incubation_returns_for_confirmed`——双闸 `confirmed` 挂上 papertrack 后,按决策日切片
+  equity 收益喂给 `incubation_gate` / `promote(incubation_returns=)`;`deployable` =
+  confirmed AND incubation.passed。**不**发明 DryRunReady 第四密封(kuuy「dry-run-ready」=
+  confirmed 已挂 papertrack 的运维态)。
+- `promote(..., papertrack_root=)` 自动加载 registry 收益;scoreboard / ReportCard 露出
+  `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
+
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
 **新增**
