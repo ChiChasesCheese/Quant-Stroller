@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-25 · Confirmed → papertrack → incubation feed (qs-av1)
+## 2026-07-25 · Confirmed → papertrack → incubation feed (qs-av1, #520)
 
 **新增**
 - `quant.papertrack.incubation_feed`:`register_confirmed` + `feed_incubation_from_papertrack`
