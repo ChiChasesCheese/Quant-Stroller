@@ -331,13 +331,25 @@ def _gate_summary(res: Any) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- stage (d)
-def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> dict[str, Any]:
+def stage_d(
+    bundle: dict[str, pd.DataFrame],
+    candidate: str,
+    *,
+    cap: float,
+    risk_aversion: float = 1.0,
+    auto_scale_risk_aversion: bool = False,
+) -> dict[str, Any]:
     """(d) turnover-constrained MV QP sweep, net of central US costs.
 
     Same causal rolling ``FactorModel`` as the gate variants; ``max_turnover`` tau sweep plus a
     ``factor_budget_cap`` overlay on the tau=0.3 book. Weights are held flat between monthly
     rebalances and costs are charged on realized turnover. Full-sample (a construction stress,
     not a verdict) — the honest OOS number for this direction is the gate run's.
+
+    ``risk_aversion`` / ``auto_scale_risk_aversion`` (qs-6d25): the historical default
+    ``risk_aversion=1.0`` against daily Σ is a corner-solution stress (2-8 names held). Pass
+    ``risk_aversion≈1e4-1e5`` or ``auto_scale_risk_aversion=True`` for the scale-correct
+    re-adjudication; do not cite corner-regime Sharpes as stage-(d) evidence.
     """
     ctx = risk_context(bundle)
     factor = ctx.factor(candidate)
@@ -347,6 +359,7 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
     variants = [*[f"tau_{t}" for t in STRESS_TAUS], "tau_0.3_budget"]
     prev: dict[str, pd.Series] = {v: pd.Series(dtype=float) for v in variants}
     rows: dict[str, list[tuple[pd.Timestamp, pd.Series]]] = {v: [] for v in variants}
+    n_held: dict[str, list[int]] = {v: [] for v in variants}
     failed = 0  # infeasible-or-solver-failed rebalances (fallback: hold the book)
 
     for i in np.flatnonzero(_month_start(idx)):
@@ -369,16 +382,12 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
         for tau in STRESS_TAUS:
             v = f"tau_{tau}"
             try:
-                # NOTE (qs-5qi): z is a cross-sectional z-score (O(1)) but `model`'s Sigma is a
-                # DAILY covariance (diag ~O(1e-4)) -> at risk_aversion=1.0 this is deep in the
-                # corner-solution regime (constrained_mean_variance now WARNs on every call
-                # here). The original diagnosis for this loop's failures was Clarabel numerical
-                # fragility; an adversarial audit corrected that -- the dominant cause is this
-                # scale mismatch producing genuinely-infeasible tight-tau requests from a stale
-                # few-name corner book, not solver fragility. Left as risk_aversion=1.0
-                # deliberately: this stage is a full-sample CONSTRUCTION STRESS (not a verdict,
-                # see module docstring), and the corner/infeasible behavior at this scale is
-                # itself part of what's being stress-tested.
+                # NOTE (qs-5qi / qs-6d25): z is a cross-sectional z-score (O(1)) but `model`'s
+                # Sigma is a DAILY covariance (diag ~O(1e-4)) -> at risk_aversion=1.0 this is
+                # deep in the corner-solution regime. Original "Clarabel fragility" diagnosis
+                # was a misdiagnosis; dominant cause is caller-side scale mismatch. Default
+                # risk_aversion=1.0 remains available as an explicit corner-stress; qs-6d25
+                # re-adjudication passes risk_aversion≈1e4-1e5 or auto_scale_risk_aversion.
                 w = constrained_mean_variance(
                     z,
                     model,
@@ -387,7 +396,8 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
                     date=t,
                     dollar_neutral=True,
                     gross=1.0,
-                    risk_aversion=1.0,
+                    risk_aversion=risk_aversion,
+                    auto_scale_risk_aversion=auto_scale_risk_aversion,
                 )
             except Exception:  # ValueError (infeasible) OR a raw cvxpy SolverError
                 # A tight tau from a stale w_prev is genuinely infeasible (see NOTE above) ->
@@ -401,16 +411,20 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
                 w = prev[v].reindex(names).fillna(0.0)
             rows[v].append((t, w))
             prev[v] = w
+            n_held[v].append(int((w.abs() > 1e-8).sum()))
             if tau == 0.3:
                 w_cap = factor_budget_cap(w, loadings, cap)
                 rows["tau_0.3_budget"].append((t, w_cap))
                 prev["tau_0.3_budget"] = w_cap
+                n_held["tau_0.3_budget"].append(int((w_cap.abs() > 1e-8).sum()))
 
     cost_frac = cost_profile("us.stock").one_way_bps("central") / 1e4
     out: dict[str, Any] = {
         "n_rebalances": len(rows["tau_0.3"]),
         "failed_solves": failed,
         "budget_cap": cap,
+        "risk_aversion": risk_aversion,
+        "auto_scale_risk_aversion": auto_scale_risk_aversion,
     }
     years = max((idx[-1] - idx[0]).days / 365.25, 1e-9)
     for v in variants:
@@ -432,11 +446,14 @@ def stage_d(bundle: dict[str, pd.DataFrame], candidate: str, *, cap: float) -> d
             prev_w = x
         first = rows[v][0][0]
         g = gross.loc[first:]
+        held_arr = np.asarray(n_held[v], dtype=float)
         out[v] = {
             "gross_sharpe": _sharpe(g),
             "net_sharpe": _sharpe((gross - cost).loc[first:]),
             "realized_beta_vs_ew_mkt": _beta_vs(g, ctx.mkt),
             "ann_oneway_turnover": _f(turn_sum / years),
+            "median_n_held": _f(float(np.median(held_arr))) if len(held_arr) else None,
+            "mean_n_held": _f(float(held_arr.mean())) if len(held_arr) else None,
         }
     return out
 
