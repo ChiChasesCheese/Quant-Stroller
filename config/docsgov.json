@@ -117,6 +117,7 @@
    "vault_xs_trend_10d_demise": null,
    "vrp_multihorizon_realvol": null,
    "vrp_timing": null,
+   "crypto_vrp": null,
    "xs_momentum": null,
    "xs_momentum_vt": null,
    "xs_reversal": null,

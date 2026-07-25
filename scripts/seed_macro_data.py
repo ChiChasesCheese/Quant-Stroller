@@ -33,6 +33,8 @@ DEFAULT_SERIES = [
     "VVIX",  # vol term structure + vol-of-vol (CBOE)
     "DVOL_BTC",
     "DVOL_ETH",  # crypto implied-vol indices (Deribit)
+    "BTC",
+    "ETH",  # crypto spot refs for VRP / short-variance diagnostics (qs-y1na.7)
     "DXY",
     "HYG",
     "LQD",

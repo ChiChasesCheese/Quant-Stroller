@@ -37,10 +37,12 @@ def test_rate_series_yahoo_scale_is_tenth() -> None:
 def test_cross_market_risk_reference_series() -> None:
     # Global risk-asset references for the cross-market consistency study:
     # different markets (US equity / EM equity / FX / crypto), all priced.
-    for sid in ("SPX", "EEM", "EURUSD", "BTC"):
+    for sid in ("SPX", "EEM", "EURUSD", "BTC", "ETH"):
         assert sid in SERIES, sid
         assert SERIES[sid].kind == "price"
     assert SERIES["BTC"].eodhd == "BTC-USD.CC"
+    assert SERIES["ETH"].eodhd == "ETH-USD.CC"
+    assert SERIES["ETH"].yahoo == "ETH-USD"
     assert SERIES["EURUSD"].eodhd == "EURUSD.FOREX"
 
 
