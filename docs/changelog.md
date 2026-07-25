@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-25 · overnight_etf 真成本双闸重裁:REJECT / 撤销 confirmed (qs-z2m8)
+## 2026-07-25 · overnight_etf 真成本双闸重裁:REJECT / 撤销 confirmed (qs-z2m8, #522)
 
 **变更**
 - `overnight_etf` 不再以 confirmed/promoted 自称:`papertrack.books` /
