@@ -91,8 +91,8 @@ def _universe(root: str) -> list[str]:
     eod_dir = Path(root) / "raw" / "eodhd" / "eod" / "US"
     if not sent_dir.is_dir():
         raise SystemExit(
-            f"no sentiments under {sent_dir} — set QUANT_RAW_ROOT to the archive "
-            "(fornax: ~/workspace/zc/data_lake). Blocked on qs-554v / data_lake."
+            f"no sentiments under {sent_dir} — set QUANT_RAW_ROOT to the fornax "
+            "archive root (qs-554v refresh is optional; first round used materialized t3)."
         )
     codes = sorted(
         p.stem for p in sent_dir.glob("*.json") if (eod_dir / f"{p.stem}.parquet").exists()
