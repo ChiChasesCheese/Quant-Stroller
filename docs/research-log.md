@@ -429,6 +429,23 @@ hs300 前 120 名子集、无 vol-target 降杠杆——`NOTE.md` 早就标注�
 三件套(reconcile.txt/equity.csv/target_*.csv)、四个源码修复 + 回归测试(见
 [changelog](changelog.md) 同日条目)、诊断用的 monkeypatch 探针(未提交,临时脚本)。
 
+## 2026-07-25 · US zoo 双闸批(票 qs-pdt5 接线 + 战役):**17/17 REJECT,confirmed=0**
+
+首次把 `factor_zoo` 声明池直接喂进双闸(`run_batch` / 后来的 `run_dual_batch`),US baseline
+823 名、流动性截断 40 名、分位 L/S `frac=0.2`、诚实 `n_trials`=战役规模(5 或 12;CLI 方向搜索
+时 x2)。
+
+| 战役 | n | best Sharpe | confirmed | 主失败轴 |
+|---|---:|---:|---:|---|
+| 五族正交(mom/rev/vol/lottery/amihud) | 5 | maxret_21 **+0.85** | 0 | research DSR |
+| 十二因子扩批(含 mom_126 **+1.16**) | 12 | mom_126 **+1.16** | 0 | research DSR |
+| CLI `run_dual_batch --limit 5`(n_trials=10) | 5 | maxret_21 **+0.85** | 0 | research DSR |
+
+**结论:** 同 universe 价量横截面在双闸下仍然全灭——毛 Sharpe 到 1.16 也扛不住诚实 DSR。与
+2026-07-24 单闸 zoo 结论一致;本轮补的是**执行闸路径已接线但研究闸未放行故 e2e 跳过**的证据。
+本地 ledger:`research/logs/wave_dual_us_zoo*` / `dual_cli_smoke`(不入库)。下一步正交食材仍是
+跨资产 book / 机制筛选(限售解禁),不是再加股票价量马甲。
+
 ## 2026-07-25 · overnight_etf 真成本双闸重裁(票 qs-z2m8):**REJECT / 撤销 confirmed**
 
 v0.5 硬化已暴露 live Sharpe **0.76→0.40**、mean_drift **−2.10%/yr**(见上节)。本轮按
