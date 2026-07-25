@@ -1,13 +1,11 @@
-"""PaperTrack — overnight_etf: the ledger's one PASS alpha, on the real execution loop.
+"""PaperTrack — overnight_etf (demoted qs-z2m8): cost-wall specimen on the live path.
 
-The promoted configuration is ``overnight_anom_ts_etf_w40_c0`` (Sharpe +1.17, the only
-PASS in the family): hold SPY/QQQ/IWM/DIA overnight (buy at close, sell at the next
-open), gated per-name on trailing 40d overnight momentum. The ``c0`` in the exp_id is
-the point of this track — the anomaly only PASSed at zero cost, so the honest question
-is exactly what the execution loop charges for the close→open round trip. The framework
-runs TWO mark points per bar (open + close are first-class ticks), pays PaperBroker
-slippage on every fill, and reconciles against the vectorized stream at the measured
-*aggressive* cost scenario (mega-liquid ETFs, propshop-size clips).
+Historically ``overnight_anom_ts_etf_w40_c0`` PASSed research at zero cost (Sharpe +1.17).
+qs-z2m8 re-ran dual-gate under ``cost_profile``: research REJECT at aggressive/central;
+this track's live Sharpe ~0.40 with mean_drift ~-2.1%/yr. Hold SPY/QQQ/IWM/DIA overnight
+(buy close, sell next open), gated per-name on trailing 40d overnight momentum. The
+framework runs TWO mark points per bar, pays measured cost + PaperBroker slippage, and
+reconciles against the vectorized *aggressive* stream.
 
 Data note (the reason this script has its own loader): the baseline replica stores
 ``close := adjusted_close`` but keeps ``open`` as the raw as-traded print (repo-wide

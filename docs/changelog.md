@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · overnight_etf 真成本双闸重裁:REJECT / 撤销 confirmed (qs-z2m8)
+
+**变更**
+- `overnight_etf` 不再以 confirmed/promoted 自称:`papertrack.books` /
+  `research/paper_track_overnight_etf.py` 注释改为 demoted 标本。
+- 研究闸续记 family `overnight_anom_ts_etf`:`w40_aggressive` / `w40_central` 均
+  REJECT(DSR, n_eff 146/148);执行闸 live Sharpe +0.40、mean_drift −2.09%/yr。
+  脚本与收据:`research/overnight_etf_truecost_e2e.py` + ledger +
+  `truecost_adjudication.txt`。详见 [研究总账](research-log.md)。
+
 ## 2026-07-25 · macro catalog 增 ETH 现货 + crypto VRP BTC/ETH 诊断 (qs-y1na.7, #513)
 
 **新增**

@@ -196,7 +196,7 @@ flowchart LR
 
 | 缺口 | 级 | 现状 | 备注 |
 |---|---|---|---|
-| 唯一 promoted book 真成本重裁 | [NN]-诚实 | 开票 `qs-z2m8` | overnight_etf 0.76→0.40 |
+| 唯一 promoted book 真成本重裁 | [NN]-诚实 | **`qs-z2m8` REJECT** | overnight_etf 0.76→0.40; DSR fail n_eff≈146 |
 | Clarabel 误诊叙事洗净 | [NN]-总账 | 开票 `qs-6d25` | 工程缩放已修；欠撤回+重跑 |
 | 微结构队列/成交量份额撮合 | [SCALE] | ❌ | 向量+Nautilus 皆浅 |
 | cvxpy 级完整不等式 QP | [SCALE] | 🟡 | 有约束优化；完整 QP 曾 defer |
@@ -220,7 +220,7 @@ flowchart LR
 |---|---|
 | `qs-lve.9`→`.10`→`.11`→`.17`→`.13` | 事件回调 → feed → bar → TradingNode sandbox → 首个日内 paper |
 | `qs-1yp.10` | 首个 session_aware 日内 alpha（验收猪方向：隔夜动量的**日内执行腿**） |
-| `qs-z2m8` | overnight_etf 真成本双闸重裁 |
+| `qs-z2m8` | overnight_etf 真成本双闸重裁 — **REJECT(已结)** |
 | `qs-6d25` | Clarabel 误诊撤回 + 正确 γ 重跑 |
 
 并行不挡关：`qs-kuuy` / batch harness、crypto 期权 `qs-y1na`（历史 DATA-BLOCKED → **post-v0.6**）。

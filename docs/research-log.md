@@ -429,6 +429,23 @@ hs300 前 120 名子集、无 vol-target 降杠杆——`NOTE.md` 早就标注�
 三件套(reconcile.txt/equity.csv/target_*.csv)、四个源码修复 + 回归测试(见
 [changelog](changelog.md) 同日条目)、诊断用的 monkeypatch 探针(未提交,临时脚本)。
 
+## 2026-07-25 · overnight_etf 真成本双闸重裁(票 qs-z2m8):**REJECT / 撤销 confirmed**
+
+v0.5 硬化已暴露 live Sharpe **0.76→0.40**、mean_drift **−2.10%/yr**(见上节)。本轮按
+`cost_profiles.csv` + yaml `cost.default_scenario=central` 重跑**研究闸 + 执行闸**,family
+`overnight_anom_ts_etf` 续记 prior_trials=144。
+
+| 闸 | 配置 | 数字 | 判决 |
+|---|---|---|---|
+| Research | w40 × aggressive 0.6bps/side | Sharpe **+1.04**, DSR≈0, n_eff=**146** | **REJECT** |
+| Research | w40 × central 2.8bps/side | Sharpe **−0.00**, DSR≈0, n_eff=**148** | **REJECT** |
+| Execution | `overnight_etf_book` paper-track | live Sharpe **+0.40**, CAGR +2.56%, mean_drift **−2.09%/yr**, corr 1.000 | 路径 ok,不足救研究闸 |
+
+**结论:** 历史 `*_w40_c0` 零成本 PASS **不得**再当 confirmed/promoted。学术 5bps 臂(`*_c5`)
+早已 REJECT,本轮未再作主臂。收据:`research/overnight_etf_truecost_e2e.py` /
+`overnight_etf_truecost_results.json` / `paper_track/overnight_etf/truecost_adjudication.txt`
++ ledger `overnight_anom_ts_etf_w40_{aggressive,central}`.
+
 ## 2026-07-25 · crypto VRP ETH 扩展(票 qs-y1na.7):第二标的全 REJECT,分散价值弱
 
 `DVOL_ETH` 早已 seed;本轮把 **ETH 现货价**进 macro catalog/store(`ETH` ← Yahoo

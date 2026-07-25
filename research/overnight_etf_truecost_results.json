@@ -1,0 +1,67 @@
+{
+  "ticket": "qs-z2m8",
+  "as_of": "2026-07-13",
+  "market": "us.stock",
+  "yaml_default_scenario": "central",
+  "cost_profile_one_way_bps": {
+    "aggressive": 0.6,
+    "central": 2.8000000000000003,
+    "conservative": 9.7
+  },
+  "family": "overnight_anom_ts_etf",
+  "prior_trials": 144,
+  "window": 40,
+  "gross_overnight_basket": {
+    "sharpe": 0.8686938970099605,
+    "cagr": 0.09689440614708222
+  },
+  "research": [
+    {
+      "exp_id": "overnight_anom_ts_etf_w40_aggressive",
+      "scenario": "aggressive",
+      "fee_per_side_bps": 0.6,
+      "verdict": "REJECT",
+      "sharpe": 1.0420665285186972,
+      "max_dd": -0.42845540954936545,
+      "dsr_prob": 5.92829557183369e-43,
+      "n_trials": 2,
+      "n_trials_effective": 146,
+      "gates_failed": "deflated_sharpe"
+    },
+    {
+      "exp_id": "overnight_anom_ts_etf_w40_central",
+      "scenario": "central",
+      "fee_per_side_bps": 2.8000000000000003,
+      "verdict": "REJECT",
+      "sharpe": -0.0023661962140247516,
+      "max_dd": -0.750070705011922,
+      "dsr_prob": 1.5857407053867527e-69,
+      "n_trials": 2,
+      "n_trials_effective": 148,
+      "gates_failed": "deflated_sharpe"
+    }
+  ],
+  "execution": {
+    "book": "overnight_etf",
+    "cost_scenario": "aggressive",
+    "expected_one_way_bps": 0.6,
+    "live_sharpe": 0.4019271525921031,
+    "live_cagr": 0.02564892542400532,
+    "live_max_dd": -0.29780488665457494,
+    "paper_sharpe": 0.7052403876754881,
+    "reconcile_live_sharpe": 0.4019449083031357,
+    "mean_drift": -0.02094981133308647,
+    "sharpe_decay": -0.30329547937235246,
+    "correlation": 0.9999730602246862,
+    "tracking_error": 0.0005099570647911523,
+    "execution_passed": true
+  },
+  "adjudication": {
+    "verdict": "REJECT",
+    "confirmed": false,
+    "research_aggressive": "REJECT",
+    "research_central": "REJECT",
+    "execution_passed": true,
+    "reason": "research@REJECT (Sharpe +1.04, DSR ~0, n_eff=146); execution live_sharpe=+0.40, mean_drift=-2.09%/yr \u2014 prior c0 PASS does not survive measured cost"
+  }
+}
