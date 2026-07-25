@@ -179,6 +179,14 @@ _Avoid_: 把投影当事实来源持久化(会漂移);把"每读全表重算"当
 research 闸(VectorEngine:purged-CV/DSR/成本)AND execution 闸(NautilusEngine:真实
 成交)。`confirmed` = 两者皆真;单过研究闸只是候选。
 
+**deployable**:
+`confirmed AND incubation.passed`——回测双闸只是入场券;决策后须在 papertrack
+(broker=`paper`)上度过真实日历孵化期才许可部署。见 `incubation_gate` /
+`promote(..., incubation_returns=)`。
+_Avoid_: 把 confirmed 当可上真钱;发明第四密封类型(如 DryRunReady)与 paper dry-run /
+confirmed / deployable 撞名——kuuy 口语「dry-run-ready」= confirmed 后已挂上
+papertrack 的运维就绪态,不是新 seal。
+
 **DecayMonitor / DecayReport**:
 把 OOS `sharpe_decay` + live-vs-paper `reconcile` + `incubation_gate` 收成一个深模块出口
 (`evaluate → DecayReport`:verdict/who_loses/next_action)。patrol / 研究台吃投影,不另起算法。
