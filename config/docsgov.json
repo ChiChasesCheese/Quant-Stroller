@@ -182,7 +182,8 @@
    "cn_lockup_supply": "docs/ideas/cn-lockup-expiry.md",
    "cn_call_auction": "docs/ideas/cn-call-auction.md",
    "cn_option_var_harvest": "docs/ideas/cn-option-variance-harvest.md",
-   "cn_futures_member": "docs/ideas/cn-futures-member-flow.md"
+   "cn_futures_member": "docs/ideas/cn-futures-member-flow.md",
+   "qs_b4b_news_sentiment": "docs/ideas/xs-news-sentiment.md"
   }
  },
  "freshness": {
@@ -721,6 +722,10 @@
    {
     "path": "docs/ideas/cn-futures-member-flow.md",
     "last_reviewed": "2026-07-23"
+   },
+   {
+    "path": "docs/ideas/xs-news-sentiment.md",
+    "last_reviewed": "2026-07-25"
    }
   ]
  },
@@ -1255,6 +1260,10 @@
     "type": "idea"
    },
    "docs/ideas/cn-futures-member-flow.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/xs-news-sentiment.md": {
     "owner": "research",
     "type": "idea"
    }

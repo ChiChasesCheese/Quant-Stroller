@@ -1,0 +1,117 @@
+{
+  "ticket": "qs-b4b",
+  "family": "news_sentiment",
+  "n_trials": 8,
+  "universe_n": 501,
+  "data_window": {
+    "n_names_with_signal": 501,
+    "panel_start": "2016-01-04",
+    "panel_end": "2026-07-02",
+    "median_name_obs": 1350,
+    "coverage_note": "us.news_sentiment archive as of qs-554v filing (~501 files, newest raw day ~2026-07-18). First-round research uses materialized sentiments; refresh (qs-554v) may extend the window."
+  },
+  "research": [
+    {
+      "name": "xs_tail_rev_f10_h5",
+      "exp_id": "qs_b4b_xs_tail_rev_f10_h5",
+      "verdict": "REJECT",
+      "sharpe": 0.22836695107480906,
+      "max_dd": -0.0862410219662173,
+      "frac": 0.1,
+      "horizon": 5,
+      "formula": "-sentiment_norm"
+    },
+    {
+      "name": "xs_tail_rev_f20_h5",
+      "exp_id": "qs_b4b_xs_tail_rev_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": 0.42300255456819885,
+      "max_dd": -0.056953499905947114,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "-sentiment_norm"
+    },
+    {
+      "name": "xs_tail_rev_f10_h21",
+      "exp_id": "qs_b4b_xs_tail_rev_f10_h21",
+      "verdict": "REJECT",
+      "sharpe": 0.22836695107480906,
+      "max_dd": -0.0862410219662173,
+      "frac": 0.1,
+      "horizon": 21,
+      "formula": "-sentiment_norm"
+    },
+    {
+      "name": "xs_z15_rev_f20_h5",
+      "exp_id": "qs_b4b_xs_z15_rev_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": -0.7196364950819968,
+      "max_dd": -0.4990606459861221,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "(lambda z: (-sentiment_norm).where(z.abs() >= 1.5))(sentiment_norm.sub(sentiment_norm.mean(axis=1), axis=0).div(sentiment_norm.std(axis=1).replace(0, float('nan')), axis=0))"
+    },
+    {
+      "name": "xs_z20_rev_f20_h5",
+      "exp_id": "qs_b4b_xs_z20_rev_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": 0.26698960094519975,
+      "max_dd": -0.19162573642233016,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "(lambda z: (-sentiment_norm).where(z.abs() >= 2.0))(sentiment_norm.sub(sentiment_norm.mean(axis=1), axis=0).div(sentiment_norm.std(axis=1).replace(0, float('nan')), axis=0))"
+    },
+    {
+      "name": "xs_attn_rev_f20_h5",
+      "exp_id": "qs_b4b_xs_attn_rev_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": 0.47884203293133554,
+      "max_dd": -0.06078851823110365,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "(-sentiment_norm).where(sentiment_count.ge(sentiment_count.median(axis=1), axis=0))"
+    },
+    {
+      "name": "xs_tail_mom_f20_h5",
+      "exp_id": "qs_b4b_xs_tail_mom_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": -0.7415780281604037,
+      "max_dd": -0.14497468182040285,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "sentiment_norm"
+    },
+    {
+      "name": "xs_delta_rev_f20_h5",
+      "exp_id": "qs_b4b_xs_delta_rev_f20_h5",
+      "verdict": "REJECT",
+      "sharpe": -0.622297053443032,
+      "max_dd": -0.1455717394380891,
+      "frac": 0.2,
+      "horizon": 5,
+      "formula": "-(sentiment_norm - sentiment_norm.shift(5))"
+    }
+  ],
+  "execution": {
+    "skipped": true,
+    "reason": "research REJECT \u2014 e2e not charged",
+    "best_name": "xs_attn_rev_f20_h5",
+    "best_sharpe": 0.47884203293133554
+  },
+  "best": {
+    "name": "xs_attn_rev_f20_h5",
+    "exp_id": "qs_b4b_xs_attn_rev_f20_h5",
+    "verdict": "REJECT",
+    "sharpe": 0.47884203293133554,
+    "max_dd": -0.06078851823110365,
+    "frac": 0.2,
+    "horizon": 5,
+    "formula": "(-sentiment_norm).where(sentiment_count.ge(sentiment_count.median(axis=1), axis=0))"
+  },
+  "research_pass": false,
+  "execution_ok": false,
+  "confirmed": false,
+  "oos_sharpe_target": 0.5,
+  "meets_target": false,
+  "verdict": "REJECT"
+}
