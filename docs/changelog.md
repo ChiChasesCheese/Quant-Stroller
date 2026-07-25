@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-25 · screen_pool survivors → run_batch adapter (qs-7mm6, #518)
+## 2026-07-25 · screen_pool survivors → run_batch adapter (qs-7mm6, #519)
 
 **新增**
 - `quant.experiment.batch_adapt.survivors_to_candidates`：把 `screen_pool` 的 PASS 行映射为
