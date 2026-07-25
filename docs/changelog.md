@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-25 · Confirmed → papertrack → incubation feed (qs-av1, #520)
+
+**新增**
+- `quant.papertrack.incubation_feed`:`register_confirmed` + `feed_incubation_from_papertrack`
+  + `incubation_returns_for_confirmed`——双闸 `confirmed` 挂上 papertrack 后,按决策日切片
+  equity 收益喂给 `incubation_gate` / `promote(incubation_returns=)`;`deployable` =
+  confirmed AND incubation.passed。**不**发明 DryRunReady 第四密封(kuuy「dry-run-ready」=
+  confirmed 已挂 papertrack 的运维态)。
+- 调用方用 `incubation_returns_for_confirmed(out_root=…)` 拼进 `promote(incubation_returns=…)`(import-linter: experiment 不 import papertrack);scoreboard / ReportCard 露出 `deployable`;`book_decay_inputs_from_papertrack` 供 DecayMonitor 日巡接线。
+
 ## 2026-07-25 · screen_pool survivors → run_batch adapter (qs-7mm6, #519)
 
 **新增**
@@ -24,6 +34,7 @@ advisory),本页只记**能力与基础设施**的演进。
   `DryRunReady` seal）。`confirmed` ≠ `deployable`。Hermetic 测试
   `tests/experiment/test_survivors_to_candidates.py` /
   `test_run_batch_from_screen.py`。
+
 
 ## 2026-07-25 · import-linter 保护 battery mint seal (qs-kuuy.2, #518)
 

@@ -127,6 +127,7 @@ def promote(
 
     ``notify`` (default ``None`` = CI quiet) fans research + promotion verdicts through an
     optional :class:`~quant.notify.NotificationManager` — distinct from decay/daily patrol.
+
     """
     from quant.backtest.nautilus_engine import NautilusEngine
 

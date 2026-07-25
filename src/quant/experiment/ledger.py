@@ -244,6 +244,10 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     best["market"] = best["market"].fillna("")
     inferred = best["family"].map(infer_market)
     best.loc[best["market"] == "", "market"] = inferred[best["market"] == ""]
+    # deployable = confirmed AND incubation.passed (CONTEXT.md / qs-av1). Absent
+    # on legacy rows → NA so the desk column always exists without inventing True.
+    if "deployable" not in best.columns:
+        best["deployable"] = pd.NA
     cols = [
         "stack",
         "market",
@@ -256,6 +260,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "cum_trials",
         "dsr_prob",
         "n_runs",
+        "deployable",
     ]
     best["_stack_order"] = best["stack"].map(list(STACKS).index)
     out = best.sort_values(["_stack_order", "market", "sharpe"], ascending=[True, True, False])
