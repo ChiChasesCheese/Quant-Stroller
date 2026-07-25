@@ -158,4 +158,4 @@ def test_scoreboard_includes_deployable_column() -> None:
     assert bool(by_fam["fx_carry"]) is False
 
 
-# import-linter: experiment must not import papertrack (qs-av1).
+# qs-av1: compose incubation_returns via papertrack feed (no experiment→papertrack import).
