@@ -24,6 +24,15 @@ advisory),本页只记**能力与基础设施**的演进。
   `family=crypto_vrp` 全 REJECT;报 BTC↔ETH 现货/策略/裸 carry 相关(分散价值弱)。详见
   [研究总账](research-log.md) 同日条目。
 
+## 2026-07-25 · raw_news:EODHD 全文新闻读时视图 (qs-7xa3.1, #512)
+
+**新增**
+- `quant.data.raw.raw_news(code, …)`:schema-on-read `raw/eodhd/news/US/{code}.json`
+  (`config/data_contracts/us_news.yaml`)→ 规范列 `ts/title/content/link/symbols/tags` +
+  扁平 `polarity/neg/neu/pos`;缺失返 typed 空帧;link 去重(修订覆盖);share-class
+  dot→dash 与 `raw_sentiments` 同缝。父票 qs-7xa3 fornax 落盘未完成时仍可合(fixture)。
+- Hermetic 回归 `tests/data/test_raw_news.py`(mirror `test_raw_events` sentiments 契约)。
+
 ## 2026-07-24 · panel_phantom_move 宽 universe 感知:散点真事件不再误判 (qs-kuuy.5, #509)
 
 **修复**
