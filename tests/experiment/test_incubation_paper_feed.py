@@ -156,3 +156,6 @@ def test_scoreboard_includes_deployable_column() -> None:
     by_fam = dict(zip(sb["family"], sb["deployable"], strict=True))
     assert bool(by_fam["fx_value"]) is True
     assert bool(by_fam["fx_carry"]) is False
+
+
+# import-linter: experiment must not import papertrack (qs-av1).
