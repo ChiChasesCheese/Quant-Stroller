@@ -14,6 +14,16 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · 标准报告落 ledger:ts_* 列让报告可查询可排序 (#529)
+
+**变更**
+- `quant.experiment.harness.run_experiment`(qs-kuuy):把标准 Tearsheet 的数值字段**展平进 ledger 行**
+  (`ts_beta` / `ts_alpha_ann` / `ts_information_ratio` / `ts_alpha_sharpe` / `ts_var_95` / `ts_cvar_95` /
+  `ts_beta_dominated` …),镜像 `risk_*` / `trade_*` 惯例(schema-tolerant,老行读 NULL)。**报告标准化的
+  最后一块**:此前 tearsheet 只活在 `res.detail`(内存),跨 run 不可查询/排序——scoreboard 因此只能按
+  **绝对 Sharpe** 排名,而那可能大半是 beta。现在可直接按 **alpha**(`ts_alpha_sharpe` / `ts_alpha_ann`)
+  排名与筛选。测试钉 ledger 行必带 ts_* 关键字段。
+
 ## 2026-07-26 · tick→bar 聚合(时间/tick/volume bar) (qs-lve.11, #528)
 
 **新增**

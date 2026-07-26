@@ -350,6 +350,17 @@ def test_harness_emits_mandatory_tearsheet_and_report_gate(tmp_path) -> None:  #
     report_gates = [g for g in res.gates if g.name == "report_beta_dominated"]
     assert len(report_gates) == 1
     assert report_gates[0].severity.value in {"warn", "ok"}
+
+    # qs-kuuy: the standard report must be QUERYABLE — the numeric fields are flattened into
+    # the ledger row as ts_*, so a scoreboard can rank on ALPHA, not an absolute Sharpe that
+    # may be mostly beta. A report that only lives in memory is not a standard.
+    from quant.experiment.ledger import load_ledger
+
+    row = load_ledger(tmp_path)
+    assert len(row) == 1
+    cols = set(row.columns)
+    assert {"ts_beta", "ts_alpha_ann", "ts_information_ratio", "ts_alpha_sharpe"} <= cols
+    assert {"ts_var_95", "ts_cvar_95", "ts_sharpe", "ts_beta_dominated"} <= cols
     # WARN-only: the tearsheet gate does not change the verdict (only Severity.FAIL blocks)
     assert res.verdict in {"PASS", "REJECT"}
     assert not any(

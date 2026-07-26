@@ -489,6 +489,16 @@ def run_experiment(
         # ledger couldn't be filtered/sorted by win rate or profit factor. Schema-tolerant
         # (union_by_name in ledger.load_ledger), so pre-existing rows just read NULL here.
         **{f"trade_{k}": v for k, v in trade_summary.items()},
+        # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
+        # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
+        # ts_* columns (beta / alpha_ann / information_ratio / alpha_sharpe / var_95 / cvar_95 /
+        # beta_dominated ...) so the scoreboard can rank on ALPHA instead of an absolute Sharpe
+        # that may be mostly market beta. Schema-tolerant (union_by_name), so old rows read NULL.
+        **(
+            {f"ts_{k}": v for k, v in tearsheet_summary.items() if not isinstance(v, str)}
+            if tearsheet_summary is not None
+            else {}
+        ),
     }
     ledger.record(ledger_row, root=ledger_root)
     # ADR-0004 sidecar: fire the tracking projection once, AFTER the ledger SoT write.

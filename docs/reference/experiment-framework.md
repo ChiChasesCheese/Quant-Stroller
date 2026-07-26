@@ -97,6 +97,11 @@ timing book 该均值即自身 buy-hold 回退),`n_trials` 取累计 DSR 计费�
 从不 FAIL),tearsheet 计算包在防御性 `try/except`,基准算不出的 book 形态优雅跳过、绝不 crash。纯增
 字段 + WARN——不改变任何既有判决。
 
+报告的数值字段还会**展平进 ledger 行**为 `ts_*` 列(`ts_beta` / `ts_alpha_ann` / `ts_information_ratio` /
+`ts_alpha_sharpe` / `ts_var_95` / `ts_cvar_95` / `ts_beta_dominated` …,镜像 `risk_*`/`trade_*` 惯例,
+schema-tolerant 老行读 NULL)。这是报告标准化的最后一块:**报告必须可查询、可排序**——否则 scoreboard
+只能按绝对 Sharpe 排名,而那可能大半是市场 beta。按 **alpha** 排名从此是一次查询,不是手算。
+
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
 内部流程(每个回测都必过这条关卡链):
