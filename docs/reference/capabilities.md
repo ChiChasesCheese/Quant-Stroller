@@ -7,7 +7,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
-| `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器 | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` |
+| `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器。**tick→bar 聚合**(qs-lve.11):时间(分/秒)/tick/volume bar,输出即**规范 bars 契约**(`[ts,ohlcv]` UTC 升序),两条诚实规则——`drop_partial` 默认不发未完成 bar(live 侧等价于防前视)、无成交的区间**不造**合成 bar | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` / `time_bars` / `tick_bars` / `volume_bars` |
 | `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
