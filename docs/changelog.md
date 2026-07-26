@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · Strategy ABC 事件回调 on_bar(event-native 实盘路径) (qs-lve.9, #528)
+
+**新增**
+- `Strategy.on_bar(bar) -> Signal | None`(默认 None,opt-in)+ `supports_events()`:event-driven
+  实盘路径(Nautilus `signal_source='incremental'`;将来 `TradingNode` qs-lve.17)逐根调 `on_bar`,
+  让**有状态**策略反应单根新 bar 而不重算全史;批 `signals()` 仍是研究/闸门路径,不受影响。实现两路的
+  策略须保持一致——该一致性即 qs-lve.7 证的 backtest-live parity。
+- `NautilusEngine` incremental 源:策略若 `supports_events()` 则优先走 `on_bar`,否则回退
+  `signals(bars[:k+1])`(默认行为不变)。
+- 测试:`tests/strategy/test_event_callbacks.py`(on_bar 逐根 == signals 批,hermetic)+
+  `tests/backtest/test_nautilus_engine.py`(event-native 策略经引擎与其 signals 孪生逐笔+净值一致)。
+
 ## 2026-07-25 · manifest → run_batch 双闸批入口 (qs-pdt5, #523)
 
 **新增**
