@@ -30,6 +30,26 @@
 
 **三重脆弱**:① 全样本零(2015 崩盘抹平);② 即便顺风期也有亏损年(2021/2024);③ **市场中性版被 IM 贴水杀**——@0% 贴水 Sharpe 0.75/MaxDD −13%,但现实 −6%/年贴水下**转负**(A股小盘中性经典陷阱)。**定性:regime 依赖的方向性微盘多头,不是稳健 alpha。** 脚本:`research/zz1000_baseline_windows.py` / `zz1000_hedged.py` / `zz1000_truecost_e2e.py`。
 
+### 104 因子批量(2026-07-26,producer/consumer 全量跑):扩因子数不产生新 alpha
+
+把 factor_zoo 从 33 扩到 **104 个 distinct 因子**(新增 5 族:`ret_kurtosis` 肥尾 / `volume_vol` 量波动 /
+`low_proximity` 距低点 / `roll_spread` Roll 有效价差 / `coskewness` Harvey-Siddique 协偏度,外加各族
+horizon 网格),在 A股 hs300+zz500(fornax jqdata,canonical 面板)一次跑满:**104/104 全 REJECT**
+(campaign n_trials=208 的诚实 DSR + 全成本 + long-only)。
+
+榜首(绝对 Sharpe,含 beta):`overnight_rev_63` 0.52 · `vol_252`/`vol_189` 0.44/0.39 · `dollarvol_63/126`
+0.39 · `volvol_63`/`volofvol_126`/`hlrange_63`/`amihud_126` 0.37 · `kurt_63/126`(新族)0.35。
+**低波/流动性/波动族继续占满榜首,与 27/33 因子批完全一致——扩到 104 没冒出任何新东西**,只是同一
+cluster 的更多马甲。与[截面价量因子无法自我分散](#截面价量因子无法自我分散2026-07-24producerconsumer-66-因子批同-universe共线是硬墙)
+的 0.87 相关性结论互为印证:**在 A股价量空间里,增加因子数量不产生新 alpha,只增加多重检验负债**
+(DSR 罚随 campaign 规模上升,反而更难过闸——这正是诚实计费该有的样子)。
+
+**方法学收获(比结果更重要)**:这一轮跑批全程走标准化报告链(`strategy_tearsheet` 基准必填 →
+`report_gate` WARN → ledger `ts_*` 列),所以「绝对 Sharpe 榜」从此可以一键换成「**alpha 榜**」
+(`ts_alpha_sharpe`),不会再把 beta 当 alpha 读。批量基础设施:`research/strategies/factor_zoo.py`
+(producer)+ `research/run_manifest.py`(consumer,ledger 幂等=增量)。运维:fornax 长跑批要写仓外
+`~/workspace/zc/bscratch/`——`research/logs` 是 gitignored scratch,会被 CI runner 的 git clean 清掉。
+
 ### T+1 特质隔夜跳空(2026-07-26,小红书线索复核):真 alpha,死于单日衰减 x 换手
 
 线索(小红书笔记)称 A股 T+1 下「个股逆市高开」本身是 alpha——跳空是集合竞价里新增的**个股特质
