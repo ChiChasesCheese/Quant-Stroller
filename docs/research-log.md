@@ -485,6 +485,17 @@ v0.5 硬化已暴露 live Sharpe **0.76→0.40**、mean_drift **−2.10%/yr**(�
 Path B(真链+对冲+成本)仍 DATA-BLOCKED 于 fornax deribit_options 历史链,禁止用薄快照冒充。
 收据:committed ledger `e2e_cvrp_{btc,eth}_*.parquet` + macro `market_data/macro/ETH.csv`。
 
+## 2026-07-26 · session-slice 双闸 overnight/intraday 分解(票 qs-zica):22/22 REJECT,US 基线无效
+
+fornax @ `281f8784`,11 个 REGISTRY FactorDef(overnight/intraday 反转 + t1 gap/intra 残差)×
+`us.stock`+`cn.stock`,`direction_search=True`,诚实 `n_trials`。CN `hs300` panel **2788×657** 全
+REJECT;最好 **t1intra_resid_1** research Sharpe **+0.731** 仍不过 DSR/执行闸。**US** 经
+`load_us_stock_panels()` 只得 **5283×2**(`.baseline_cache` 里仅 **DIA+QQQ**),横截面分解因子
+research Sharpe **全 0**——**不是 US session-slice 的诚实 REJECT,是 fornax 未按
+`config/baseline_universe.yaml`(~90 名)provision 研究 baseline**(跟进 eng 票 **qs-49bj**)。
+收据 fornax `research/logs/dual_session_us/`、`research/logs/dual_session_cn/`(gitignored parquet);驱动脚本仅在 fornax 主机、未 PR。**confirmed=0**;本 run 以 **CN 数字**为 informative leg。
+
+
 ## Rejected / 证伪
 
 | 方向 | 市场 | 死因 |
