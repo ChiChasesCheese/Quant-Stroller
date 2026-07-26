@@ -208,3 +208,52 @@ def test_incremental_matches_precompute_for_causal_strategy() -> None:
     pd.testing.assert_series_equal(pre.equity, inc.equity)
     assert len(pre.trades) == len(inc.trades) >= 1
     pd.testing.assert_frame_equal(pre.trades, inc.trades)
+
+
+# --- qs-lve.9: event-native Strategy (on_bar) runs through the incremental source --
+
+
+class _EventThresholdCross(Strategy):
+    """Event-native twin of _ThresholdCross: same causal cross logic, but decided
+    in a STATEFUL on_bar (remembers prev close) instead of batch signals()."""
+
+    name = "event-threshold"
+
+    def __init__(self, enter_at: float, exit_at: float) -> None:
+        self.enter_at = enter_at
+        self.exit_at = exit_at
+        self._prev: float | None = None
+
+    def signals(self, bars: pd.DataFrame) -> Signal:
+        close = bars["close"]
+        prev = close.shift(1)
+        le = (prev <= self.enter_at) & (close > self.enter_at)
+        lx = (prev <= self.exit_at) & (close > self.exit_at)
+        return Signal(long_entries=le.fillna(False), long_exits=lx.fillna(False))
+
+    def on_bar(self, bar: pd.Series) -> Signal | None:
+        c = float(bar["close"])
+        p = self._prev
+        self._prev = c
+        le = p is not None and p <= self.enter_at < c
+        lx = p is not None and p <= self.exit_at < c
+        idx = pd.Index([bar.name])
+        return Signal(
+            long_entries=pd.Series([le], index=idx),
+            long_exits=pd.Series([lx], index=idx),
+        )
+
+
+def test_event_native_strategy_matches_signals_twin_via_incremental() -> None:
+    """qs-lve.9: an on_bar event strategy, driven per-bar by the incremental source,
+    makes the SAME trades + equity as its batch-signals twin (_ThresholdCross)."""
+    bars = _rising_bars()
+    sig_twin = NautilusEngine(signal_source="incremental").run(
+        bars, _ThresholdCross(enter_at=42000.0, exit_at=43500.0), periods_per_year=252
+    )
+    event = NautilusEngine(signal_source="incremental").run(
+        bars, _EventThresholdCross(enter_at=42000.0, exit_at=43500.0), periods_per_year=252
+    )
+    pd.testing.assert_series_equal(sig_twin.equity, event.equity)
+    assert len(sig_twin.trades) == len(event.trades) >= 1
+    pd.testing.assert_frame_equal(sig_twin.trades, event.trades)

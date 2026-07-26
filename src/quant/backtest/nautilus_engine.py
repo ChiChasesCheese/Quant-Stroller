@@ -173,7 +173,10 @@ class NautilusEngine:
         else:
             # incremental: at bar k the strategy sees only bars[:k+1] — the same
             # truncation a live TradingNode sees (on_bar fires once per bar, in order).
+            # An event-native strategy (qs-lve.9 on_bar) reacts to the single new bar
+            # holding its own state; otherwise we recompute signals over the prefix.
             _seen = {"k": 0}
+            _events = strategy.supports_events()
 
             def _last(flags: pd.Series | None) -> bool:
                 return bool(flags.iloc[-1]) if flags is not None and len(flags) else False
@@ -181,7 +184,12 @@ class NautilusEngine:
             def _decide(bar) -> tuple[bool, bool, bool]:  # type: ignore[no-untyped-def]
                 k = _seen["k"]
                 _seen["k"] = k + 1
-                s = strategy.signals(df.iloc[: k + 1])
+                if _events:
+                    s = strategy.on_bar(df.iloc[k])
+                    if s is None:
+                        return (False, False, False)
+                else:
+                    s = strategy.signals(df.iloc[: k + 1])
                 return (
                     _last(s.long_entries),
                     _last(s.short_entries),

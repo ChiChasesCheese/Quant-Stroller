@@ -1,0 +1,148 @@
+"""qs-lve.11 — tick → bar aggregation (time / tick / volume bars).
+
+Output must be the CANONICAL bars contract (``[ts, open, high, low, close, volume]``,
+UTC, ascending) so minute/second bars feed the same downstream as historical bars.
+Causality: a still-forming bar is never emitted as complete (``drop_partial``).
+Hermetic — pure frames in, frames out.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from quant.data.tick.aggregate import BAR_COLS, tick_bars, time_bars, volume_bars
+
+
+def _ts(s: str) -> pd.Timestamp:
+    return pd.Timestamp(s, tz="UTC")
+
+
+def _ticks() -> pd.DataFrame:
+    # 14:30:00-14:30:02 -> minute bar 14:30; 14:31:00-14:31:01 -> minute bar 14:31
+    return pd.DataFrame(
+        {
+            "ts": [
+                _ts("2024-01-02 14:30:00"),
+                _ts("2024-01-02 14:30:01"),
+                _ts("2024-01-02 14:30:02"),
+                _ts("2024-01-02 14:31:00"),
+                _ts("2024-01-02 14:31:01"),
+            ],
+            "price": [100.0, 101.0, 99.0, 102.0, 103.0],
+            "size": [1.0, 2.0, 3.0, 4.0, 5.0],
+            "side": ["B", "S", "B", "B", "S"],
+        }
+    )
+
+
+# ------------------------------------------------------------------ schema
+def test_output_matches_canonical_bar_contract() -> None:
+    bars = time_bars(_ticks(), "1min", drop_partial=False)
+    assert list(bars.columns) == BAR_COLS
+    assert str(bars["ts"].dt.tz) == "UTC"
+    assert bars["ts"].is_monotonic_increasing
+
+
+def test_empty_ticks_give_empty_canonical_frame() -> None:
+    empty = pd.DataFrame(columns=["ts", "price", "size", "side"])
+    for out in (
+        time_bars(empty, "1min"),
+        tick_bars(empty, 2),
+        volume_bars(empty, 10.0),
+    ):
+        assert list(out.columns) == BAR_COLS
+        assert out.empty
+
+
+# ------------------------------------------------------------------ time bars
+def test_time_bars_ohlcv_values() -> None:
+    bars = time_bars(_ticks(), "1min", drop_partial=False)
+    assert len(bars) == 2
+    first = bars.iloc[0]
+    assert first["ts"] == _ts("2024-01-02 14:30:00")  # left-labelled (bar start)
+    assert first["open"] == 100.0
+    assert first["high"] == 101.0
+    assert first["low"] == 99.0
+    assert first["close"] == 99.0
+    assert first["volume"] == 6.0  # 1+2+3
+    second = bars.iloc[1]
+    assert second["open"] == 102.0
+    assert second["close"] == 103.0
+    assert second["volume"] == 9.0
+
+
+def test_time_bars_second_resolution() -> None:
+    bars = time_bars(_ticks(), "1s", drop_partial=False)
+    # five ticks at five distinct seconds -> five 1s bars
+    assert len(bars) == 5
+    assert bars["volume"].tolist() == [1.0, 2.0, 3.0, 4.0, 5.0]
+
+
+def test_time_bars_skips_empty_intervals_no_synthetic_bars() -> None:
+    """No trades in an interval = no bar (never fabricate a flat synthetic bar)."""
+    t = _ticks()
+    t.loc[len(t)] = [_ts("2024-01-02 14:35:00"), 105.0, 1.0, "B"]
+    bars = time_bars(t, "1min", drop_partial=False)
+    # 14:30, 14:31, 14:35 — the silent 14:32-14:34 minutes are absent
+    assert bars["ts"].tolist() == [
+        _ts("2024-01-02 14:30:00"),
+        _ts("2024-01-02 14:31:00"),
+        _ts("2024-01-02 14:35:00"),
+    ]
+
+
+def test_time_bars_drop_partial_drops_still_forming_last_bar() -> None:
+    """Causality: the final interval is still forming unless ticks reach its end,
+    so by default it is NOT emitted as a complete bar."""
+    full = time_bars(_ticks(), "1min", drop_partial=False)
+    dropped = time_bars(_ticks(), "1min")  # drop_partial=True is the default
+    assert len(full) == 2
+    assert len(dropped) == 1
+    assert dropped["ts"].tolist() == [_ts("2024-01-02 14:30:00")]
+
+
+def test_time_bars_sorts_unsorted_input() -> None:
+    shuffled = _ticks().iloc[::-1].reset_index(drop=True)
+    bars = time_bars(shuffled, "1min", drop_partial=False)
+    assert bars["ts"].is_monotonic_increasing
+    assert bars.iloc[0]["open"] == 100.0  # earliest tick opens the first bar
+
+
+# ------------------------------------------------------------------ tick bars
+def test_tick_bars_group_every_n_ticks() -> None:
+    bars = tick_bars(_ticks(), 2)
+    # 5 ticks / 2 -> two complete bars; the 5th tick is a partial bucket -> dropped
+    assert len(bars) == 2
+    assert bars.iloc[0]["open"] == 100.0
+    assert bars.iloc[0]["close"] == 101.0
+    assert bars.iloc[0]["volume"] == 3.0
+    assert bars.iloc[1]["open"] == 99.0
+    assert bars.iloc[1]["close"] == 102.0
+    # bar ts = timestamp of the bucket's FIRST tick (left-labelled, like time bars)
+    assert bars.iloc[0]["ts"] == _ts("2024-01-02 14:30:00")
+
+
+def test_tick_bars_keeps_partial_when_asked() -> None:
+    bars = tick_bars(_ticks(), 2, drop_partial=False)
+    assert len(bars) == 3
+    assert bars.iloc[2]["volume"] == 5.0  # the lone trailing tick
+
+
+# ------------------------------------------------------------------ volume bars
+def test_volume_bars_close_when_threshold_reached() -> None:
+    # sizes 1,2,3,4,5; threshold 5 -> bucket1 = 1+2+3 (>=5 at the 3rd tick),
+    # bucket2 = 4+5 (>=5 at the 5th tick)
+    bars = volume_bars(_ticks(), 5.0)
+    assert len(bars) == 2
+    assert bars.iloc[0]["volume"] == 6.0
+    assert bars.iloc[0]["open"] == 100.0
+    assert bars.iloc[0]["close"] == 99.0
+    assert bars.iloc[1]["volume"] == 9.0
+
+
+def test_volume_bars_drops_unfinished_bucket() -> None:
+    # threshold 100 is never reached -> no complete bar at all
+    assert volume_bars(_ticks(), 100.0).empty
+    kept = volume_bars(_ticks(), 100.0, drop_partial=False)
+    assert len(kept) == 1
+    assert kept.iloc[0]["volume"] == 15.0

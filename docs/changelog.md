@@ -14,6 +14,32 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · tick→bar 聚合(时间/tick/volume bar) (qs-lve.11, #528)
+
+**新增**
+- `quant.data.tick.aggregate`:`time_bars`(任意 pandas 频率,分/秒)/ `tick_bars`(每 N 笔)/
+  `volume_bars`(累计成交量阈值,López de Prado 式信息等量抽样)。输出即**规范 bars 契约**
+  (`[ts, open, high, low, close, volume]`,UTC,升序),左标签(`ts`=桶起点),与历史 bars 同 schema
+  ——频率阶梯(日→分→秒→tick)因此不分裂成两套数据形状。
+- **两条诚实规则(均有测试锁定)**:①`drop_partial=True`(默认)**不把未完成的桶当完整 bar 发出**
+  ——时间桶未走完 / tick 或成交量阈值未达即扣住,这在 live 侧等价于防前视;②**不造合成 bar**
+  ——无成交的区间不产生行,需要规整网格的下游自己 reindex(从而显式声明该假设)。
+- 测试 `tests/data/test_tick_aggregate.py`(11 例:schema 契约、OHLCV 数值、秒级、跳空区间、
+  partial 扣留、乱序输入、tick/volume 分桶与尾桶处理)。挂在既有 `data.tick` 非-SoT 缝上,
+  不进默认 ingest。
+
+## 2026-07-26 · Strategy ABC 事件回调 on_bar(event-native 实盘路径) (qs-lve.9, #528)
+
+**新增**
+- `Strategy.on_bar(bar) -> Signal | None`(默认 None,opt-in)+ `supports_events()`:event-driven
+  实盘路径(Nautilus `signal_source='incremental'`;将来 `TradingNode` qs-lve.17)逐根调 `on_bar`,
+  让**有状态**策略反应单根新 bar 而不重算全史;批 `signals()` 仍是研究/闸门路径,不受影响。实现两路的
+  策略须保持一致——该一致性即 qs-lve.7 证的 backtest-live parity。
+- `NautilusEngine` incremental 源:策略若 `supports_events()` 则优先走 `on_bar`,否则回退
+  `signals(bars[:k+1])`(默认行为不变)。
+- 测试:`tests/strategy/test_event_callbacks.py`(on_bar 逐根 == signals 批,hermetic)+
+  `tests/backtest/test_nautilus_engine.py`(event-native 策略经引擎与其 signals 孪生逐笔+净值一致)。
+
 ## 2026-07-25 · manifest → run_batch 双闸批入口 (qs-pdt5, #523)
 
 **新增**

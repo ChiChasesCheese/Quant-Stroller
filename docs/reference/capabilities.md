@@ -7,7 +7,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
-| `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器 | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` |
+| `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器。**tick→bar 聚合**(qs-lve.11):时间(分/秒)/tick/volume bar,输出即**规范 bars 契约**(`[ts,ohlcv]` UTC 升序),两条诚实规则——`drop_partial` 默认不发未完成 bar(live 侧等价于防前视)、无成交的区间**不造**合成 bar | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` / `time_bars` / `tick_bars` / `volume_bars` |
 | `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
@@ -76,7 +76,7 @@
 | `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |
 | `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
-| `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真"。limit replay(`order_type="limit"` + `prob_fill_on_limit` + `limit_offset_bps`)接线 `FillModel`,resting 不成交是诚实路径,过期信号的 GTC 挂单在 exit 时撤单。`signal_source=`(`precompute` 默认 / `incremental`):`incremental` 在第 k 根 bar 只让策略看 `bars[:k+1]`——live `TradingNode` 的截断语义,对因果策略与 precompute 逐笔一致(**backtest-live parity**,qs-lve.7;详 `research/nautilus_live_spike.md`) | `NautilusEngine(signal_source=).run(bars, strategy)` |
+| `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真"。limit replay(`order_type="limit"` + `prob_fill_on_limit` + `limit_offset_bps`)接线 `FillModel`,resting 不成交是诚实路径,过期信号的 GTC 挂单在 exit 时撤单。`signal_source=`(`precompute` 默认 / `incremental`):`incremental` 在第 k 根 bar 只让策略看 `bars[:k+1]`——live `TradingNode` 的截断语义,对因果策略与 precompute 逐笔一致(**backtest-live parity**,qs-lve.7;详 `research/nautilus_live_spike.md`)。event-native 策略(实现 `Strategy.on_bar`,qs-lve.9)在 `incremental` 下由引擎逐根调 `on_bar`(有状态、不重算全史),与其批 `signals` 孪生逐笔一致 | `NautilusEngine(signal_source=).run(bars, strategy)` |
 | `backtest.book_engine`(`[nautilus]` extra,2026-07-10) | **整书事件引擎**:整个权重面板一次过 Nautilus——共享 $0.5M MARGIN 账户、NAV 定仓、lot 整手、涨跌停封锁、fills/skipped/constraints 审计 | `BookNautilusEngine.run(weights, bars_by_code, market=)` |
 
 ## 实验框架 —— 反自欺的核心(`quant.experiment`)
