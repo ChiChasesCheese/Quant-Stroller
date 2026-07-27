@@ -135,9 +135,17 @@ _REPO = Path(__file__).resolve().parents[2]
 
 
 def test_committed_ledger_vault_xref_is_clean() -> None:
-    """Hard gate: committed research/ledger + research/vault stay xref-clean (qs-4ly)."""
+    """Hard gate: the committed ledger + research/vault stay xref-clean (qs-4ly).
+
+    qs-ldg / ADR-0009: the ledger the REPO carries is now the derived single-file snapshot
+    (the canonical per-run log lives outside the worktree). The legacy directory remains the
+    fallback for checkouts predating the migration. Auditing the developer's machine-local
+    canonical ledger would make this gate depend on how much research that box had done —
+    CI must only police what the repo itself ships."""
+    snapshot = _REPO / "research" / "ledger_snapshot.parquet"
+    legacy = _REPO / "research" / "ledger"
     findings = check_xref(
-        ledger_root=_REPO / "research" / "ledger",
+        ledger_root=snapshot if snapshot.exists() else legacy,
         vault_root=_REPO / "research" / "vault",
     )
     assert findings == [], findings
