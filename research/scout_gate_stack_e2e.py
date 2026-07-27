@@ -43,7 +43,7 @@ from quant.backtest.engine import SignalFn
 from quant.core.cost_model import cost_profile
 from quant.data.liquidity import apply_liquidity_filter, liquidity_mask, roll_spread
 from quant.data.panel import ohlcv_panels
-from quant.data.quality import Severity
+from quant.data.quality import Severity, audit_panels
 from quant.experiment.harness import run_experiment
 from quant.experiment.overfitting import cpcv_pbo, probability_of_backtest_overfitting
 from quant.experiment.search import _run_grid
@@ -99,82 +99,36 @@ FRACS = [0.1, 0.2]
 N_TRIALS_CAMPAIGN = sum(len(c["values"]) * len(FRACS) for c in CANDIDATES.values())  # 12
 
 
-# 2010-now 面板全部 >50% 单日移动的人工分类(2026-07-20 逐名核对,px 窗口见 run.log):
-# 数据 artifact -> 整名剔除(clean_panel 漏网;audit_panels 硬闸报警是对的):
-#   EP/GR = 错标度垃圾段(EP 2010-12 报 $0.86-7.45,实际 $12-20;GR 报 ~$1,实际 ~$60);
-#   CBE/MYL = 并购退市末日垃圾印(79.4->0.07 / 15.86->0.08);
-#   NBL = 2013-05-29 未复权 2:1 拆股(106->53)+ 2020-10 并购末印;
-#   DHR(2016 Fortive)/ARNC(2020 Howmet)/RRD = spinoff 台阶漏进 adjusted 面板。
-EXCLUDE_ARTIFACT_NAMES = ["EP", "GR", "CBE", "MYL", "NBL", "DHR", "ARNC", "RRD"]
-# 真实暴跌/收购溢价(历史事实核对过;survivorship-free 面板本来就该包含它们):
-KNOWN_GENUINE_MOVES = {
-    ("APA", "2020-03-09"),  # 油价崩盘日 -54%
-    ("OXY", "2020-03-09"),  # 同日 -52%
-    ("FRC", "2023-03-13"),  # 银行挤兑 -62%
-    ("SIVB", "2023-03-09"),  # 硅谷银行 -60%
-    ("PCG", "2019-01-14"),  # 破产公告 -52%
-    ("GL", "2024-04-11"),  # 做空报告 -53%
-    ("GMCR", "2015-12-07"),  # JAB 收购溢价 +72%
-    ("MFE", "2010-08-19"),  # Intel 收购溢价 +57%
-    ("THC", "2010-12-10"),  # 敌意收购要约 +55%
-}
-
-
 # --------------------------------------------------------------------------- data
 def build_data(start: str, end: str | None) -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
-    """PIT US panel + manual audit (audit=False + strict re-audit).
+    """PIT US panel straight off the canonical read path — no per-script universe surgery.
 
-    ``audit_panels`` hard-FAILs the whole panel on ANY 2+ names with a >50% daily move.
-    On 2010-now that mixes two very different things: genuine crashes (SIVB/FRC bank
-    runs, 2020-03-09 oil crash, PCG bankruptcy...) — which a survivorship-free panel
-    MUST contain — and 8 names with true adjustment artifacts (unadjusted split /
-    spinoff step / terminal merger garbage prints; see EXCLUDE_ARTIFACT_NAMES).
-    Handling: drop the artifact names, keep the crashes, and ABORT if any >50% move
-    appears that is not in the hand-verified KNOWN_GENUINE_MOVES whitelist. The
-    non-positive-print check is reproduced as-is."""
+    qs-yhs1: this used to drop 8 tickers (EP/GR/CBE/MYL/NBL/DHR/ARNC/RRD) from the *entire*
+    2010-2026 history because each carried one bad print, and to abort against a hardcoded
+    ``(ticker, date)`` whitelist of hand-verified crashes. Both were wrong here:
+
+    * the exclusion criterion (">50% single-day move") is a function of **realized returns**,
+      so whole-name removal is outcome-correlated selection — and three of the eight (CBE /
+      MYL / NBL) were merger delistings, exactly what a survivorship-free panel exists to
+      carry, while DHR was a 16-year winner deleted over a single 2016 spinoff step;
+    * the whitelist froze one snapshot of the lake: any panel refresh aborted the script until
+      a human hand-edited the literal.
+
+    Both jobs now live in the data layer and act per **date**, not per name:
+    :func:`quant.data.artifacts.repair_adjustment_artifacts` back-adjusts a leaked split /
+    spinoff step and drops only a terminal garbage print, and :func:`audit_panels` — already
+    the hard gate on ``ohlcv_panels`` — decides what still counts as an artifact using volume
+    corroboration rather than a frozen list. The audit report is carried into the results file
+    verbatim, so the run still states on the record what its data looked like."""
     since = datetime.fromisoformat(start).replace(tzinfo=UTC)
     until = datetime.fromisoformat(end).replace(tzinfo=UTC) if end else datetime.now(tz=UTC)
-    panels = ohlcv_panels("us.stock", since, until, audit=False)
+    panels = ohlcv_panels("us.stock", since, until)  # audit=True: the gate is the data layer's
     close, volume = panels["close"], panels["volume"]
     if close.empty or close.shape[1] < US_MIN_MEMBERS:
         raise SystemExit(
             f"US panel too narrow ({close.shape}); raw lake incomplete — diagnose, don't fall back"
         )
-    drop = [c for c in EXCLUDE_ARTIFACT_NAMES if c in close.columns]
-    close = close.drop(columns=drop)
-    volume = volume.drop(columns=drop)
-    nonpos = close.le(0).any()
-    if bool(nonpos.any()):
-        raise SystemExit(f"close <= 0 in {list(nonpos[nonpos].index)[:10]} — bad vendor print")
-    rets = close.pct_change(fill_method=None)
-    big = rets.abs() > 0.5
-    offenders = []
-    unknown = []
-    for col in close.columns[big.any()]:
-        for d in rets.index[big[col]]:
-            s = close[col].dropna()
-            i = s.index.get_loc(d)
-            entry = {
-                "code": str(col),
-                "date": str(d.date()),
-                "ret": _f(rets.loc[d, col]),
-                "px_window": [_f(x) for x in s.iloc[max(0, i - 2) : i + 3]],
-            }
-            offenders.append(entry)
-            if (str(col), str(d.date())) not in KNOWN_GENUINE_MOVES:
-                unknown.append(entry)
-    if unknown:
-        raise SystemExit(
-            f"unverified >50% moves (not in KNOWN_GENUINE_MOVES) — classify first: {unknown}"
-        )
-    audit_note = {
-        "excluded_artifact_names": drop,
-        "phantom_offenders_kept": offenders,
-        "note": (
-            "manual audit: artifact names dropped; every remaining >50% move is a "
-            "hand-verified genuine crash/acquisition (whitelist), else the run aborts"
-        ),
-    }
+    audit_note = audit_panels(panels).to_dict()
     mask = liquidity_mask(close, volume, min_dollar_volume=MIN_ADV_USD, window=21)
     return {
         "close": close,  # full PIT close: return computation / engine bundle
@@ -488,12 +442,10 @@ def main() -> None:
     np.random.seed(0)
     data, audit_note = build_data(args.start, args.end)
     close = data["close"]
-    print(
-        f"[audit] dropped artifact names {audit_note['excluded_artifact_names']}; "
-        f"{len(audit_note['phantom_offenders_kept'])} genuine >50% moves kept (whitelisted)"
-    )
-    for o in audit_note["phantom_offenders_kept"]:
-        print("   ", o)
+    print(f"[audit] panel gate worst={audit_note['worst']} (no names excluded — qs-yhs1)")
+    for check in audit_note["checks"]:
+        if check["severity"] != "ok":
+            print("   ", check)
     print(
         f"[data] us.stock PIT panel {close.shape[0]} d x {close.shape[1]} names "
         f"({close.index[0].date()} -> {close.index[-1].date()}); "

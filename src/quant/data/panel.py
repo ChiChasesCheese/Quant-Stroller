@@ -116,6 +116,17 @@ def ohlcv_panels(
     return panels
 
 
+def _rescale_prices(field: pd.DataFrame, scale: pd.DataFrame, name: str) -> pd.DataFrame:
+    """Apply the artifact repair's price multiplier to a *price* field (qs-yhs1).
+
+    ``open/high/low`` must be back-adjusted by the same factor as ``close``, else a rescaled
+    close would sit outside its own unrescaled high/low. ``volume`` is a share count, not a
+    price, and is left alone (the repaired cells are NaN'd by the shared cell mask anyway)."""
+    if name == "volume" or scale.empty:
+        return field
+    return field * scale.reindex(index=field.index, columns=field.columns)
+
+
 def _raw_basket_panels(
     exchange: str,
     codes: list[str],
@@ -125,21 +136,27 @@ def _raw_basket_panels(
     end: datetime,
 ) -> dict[str, pd.DataFrame]:
     """L2 for a fixed basket (FX/crypto): lake L1 (adjusted) + clean, no PIT mask."""
-    from quant.data.artifacts import clean_panel
+    from quant.data.artifacts import clean_panel, repair_adjustment_artifacts
     from quant.data.raw import raw_ohlcv_panels
 
     panels = raw_ohlcv_panels(exchange, codes, root=raw_root, start=start, end=end)
     empty = {f: pd.DataFrame() for f in [*_OHLCV, "vwap"]}
     if panels["close"].empty:
         return empty
-    cleaned, _n, dropped = clean_panel(panels["close"])
+    # qs-yhs1: date-local adjustment repair BEFORE the cleaner, so an unadjusted split costs one
+    # bar's return instead of the instrument's whole history. ``scale`` carries the same
+    # multiplier to open/high/low so the OHLC bar stays internally coherent.
+    repaired, scale, _repairs = repair_adjustment_artifacts(panels["close"], panels["volume"])
+    cleaned, _n, dropped = clean_panel(repaired)
     cleaned = cleaned[[c for c in cleaned.columns if c not in set(dropped)]]
     cleaned = cleaned.dropna(how="all", axis=1).dropna(how="all", axis=0)
     if cleaned.empty:
         return empty
     cell = cleaned.notna()
     out = {
-        f: panels[f].reindex(index=cleaned.index, columns=cleaned.columns).where(cell)
+        f: _rescale_prices(panels[f], scale, f)
+        .reindex(index=cleaned.index, columns=cleaned.columns)
+        .where(cell)
         for f in _OHLCV
     }
     out["close"] = cleaned
@@ -170,7 +187,7 @@ def us_ohlcv_panels(
     Returns ``{open,high,low,close,volume,vwap}`` on one aligned (date x code) grid, so
     the same universe feeds qlib mining, ``run_experiment`` gating, and deployment —
     no caller re-masks L1 by hand. ``vwap`` is the typical price (H+L+C)/3."""
-    from quant.data.artifacts import clean_panel
+    from quant.data.artifacts import clean_panel, repair_adjustment_artifacts
     from quant.data.raw import raw_ohlcv_panels
     from quant.data.universe import SP500Universe
 
@@ -184,14 +201,24 @@ def us_ohlcv_panels(
     idx = close.index
     assert isinstance(idx, pd.DatetimeIndex)
     members = uni.membership_matrix(idx).reindex(columns=close.columns, fill_value=False)
-    cleaned, _n, dropped = clean_panel(close.where(members))
+    # qs-yhs1: repair adjustment artifacts per DATE before cleaning. A leaked split / spinoff
+    # step / terminal merger print used to cost the name its entire history (whole-ticker
+    # exclusion) — an outcome-correlated edit, since the criterion is a realized return and the
+    # names it deletes are disproportionately the merger delistings a survivorship-free panel
+    # exists to carry. The volume panel supplies the evidence that separates artifact from event.
+    masked_close = close.where(members)
+    masked_volume = panels["volume"].reindex(columns=close.columns).where(members)
+    repaired, scale, _repairs = repair_adjustment_artifacts(masked_close, masked_volume)
+    cleaned, _n, dropped = clean_panel(repaired)
     keep_cols = [c for c in cleaned.columns if c not in set(dropped)]
     cleaned = cleaned[keep_cols].dropna(how="all", axis=1).dropna(how="all", axis=0)
     if cleaned.empty:
         return empty
     cell_mask = cleaned.notna()  # PIT + clean, coherent across fields
     out = {
-        f: panels[f].reindex(index=cleaned.index, columns=cleaned.columns).where(cell_mask)
+        f: _rescale_prices(panels[f], scale, f)
+        .reindex(index=cleaned.index, columns=cleaned.columns)
+        .where(cell_mask)
         for f in _OHLCV
     }
     out["close"] = cleaned
