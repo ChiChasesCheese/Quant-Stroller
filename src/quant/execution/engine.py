@@ -42,6 +42,7 @@ production default.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -57,6 +58,33 @@ from quant.execution.tca import FillTCA
 from quant.portfolio.sizing import target_shares
 
 _QTY_EPS = 1e-12
+
+
+#: Fraction of cash held back when sizing a BUY. The fill price exceeds the mark by the venue's
+#: slippage and a fee is charged after it, neither of which the engine can read from the broker
+#: interface. Sizing to the last cent therefore produces the rejection this trimming exists to
+#: prevent. 0.5% is generous next to realistic slippage (1-30 bps) and costs a rounding
+#: remainder of exposure.
+_CASH_HEADROOM = 0.005
+
+
+def _affordable_qty(qty: float, mark: float, broker: object, lot: float) -> float:
+    """Trim a BUY to what the account can pay for, rounded down to a whole lot.
+
+    Returns 0.0 when not even one lot is affordable -- the caller reports that rather than
+    submitting an order the venue will refuse."""
+    account = getattr(broker, "account", None)
+    if not callable(account) or mark <= 0:
+        return qty
+    try:
+        cash = float(account().cash)
+    except Exception:  # a broker that cannot answer must not silently block trading
+        return qty
+    budget = cash * (1.0 - _CASH_HEADROOM)
+    if qty * mark <= budget:
+        return qty
+    lots = math.floor(budget / (mark * lot)) if lot > 0 else 0.0
+    return max(0.0, float(lots) * lot)
 
 
 def _lot_size(market_full: str) -> float:
@@ -236,6 +264,21 @@ class LiveEngine:
 
             side = OrderSide.BUY if trade_delta > 0 else OrderSide.SELL
             qty = abs(trade_delta)
+            if side == OrderSide.BUY:
+                # Sizing against EQUITY is right for a target weight; the order is paid for in
+                # CASH, and the fill lands above the mark by the venue's slippage. So a
+                # fully-invested book asks for exactly one slippage more than it holds on its
+                # last leg, and the venue refuses the whole leg (qs-8zjb: 250 of 490 orders,
+                # book left ~30% in cash with nothing reporting it).
+                #
+                # Trim to what is affordable rather than submit a doomed order: a leg short by
+                # a rounding remainder is far closer to the requested weight than no leg at
+                # all. `_CASH_HEADROOM` covers the slippage and fee charged after the fill;
+                # sizing to the last cent guarantees the refusal it is meant to avoid.
+                qty = _affordable_qty(qty, mark, self.router.for_symbol(sym), lot)
+                if qty <= _QTY_EPS:
+                    result.skipped.append(key)
+                    continue
             if self.policy is not None:
                 order = self.policy.plan_order(
                     client_id=f"live-{key}",

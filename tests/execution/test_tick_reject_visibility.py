@@ -21,6 +21,7 @@ import pandas as pd
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
+from quant.core.types import OrderStatus
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -39,29 +40,39 @@ def _engine(cash: float, slippage_bps: float) -> tuple[LiveEngine, BrokerRouter]
 
 
 def test_a_venue_reject_is_reported_not_silently_absent() -> None:
-    """The core of the finding. Two orders that together spend the whole account: with
-    slippage the second cannot be paid for, and its rejection must be visible."""
-    a, b = Symbol.parse("us.stock.AAA"), Symbol.parse("us.stock.BBB")
-    engine, _router = _engine(1_000_000.0, slippage_bps=10.0)
+    """Every submitted order must end up somewhere.
 
-    tick = engine.tick(
-        {a: 100.0, b: 50.0},
-        {a: 0.7, b: 0.3},
-        now=pd.Timestamp("2024-01-02", tz="UTC"),
-        fee_bps=0.0,
+    The scenario that first exposed this -- a fully-invested book whose last leg overdrew by
+    exactly the slippage -- is now prevented upstream by affordability trimming, so it can no
+    longer produce a reject. The invariant it revealed outlives it: venues refuse orders for
+    reasons we cannot pre-empt (halts, tick size, margin), and a refusal that lands in none of
+    fills/blocked/skipped is a book quietly failing to trade. A broker that always refuses
+    keeps that pinned."""
+
+    class _RefusingBroker(PaperBroker):
+        def submit(self, order):  # type: ignore[no-untyped-def]
+            order.status = OrderStatus.REJECTED
+            return order
+
+    a = Symbol.parse("us.stock.AAA")
+    broker = _RefusingBroker(initial_cash=1_000_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    engine = LiveEngine(
+        router,
+        RiskManager(max_position_pct=1.0, max_gross_exposure=1.5),
+        dry_run=True,
+        min_trade_notional=0.0,
     )
 
-    assert hasattr(tick, "rejected"), (
-        "TickResult has blocked (risk refused) and skipped (below band) but nowhere for "
-        "'the venue refused' — so a reject vanishes from the result entirely"
-    )
+    tick = engine.tick({a: 100.0}, {a: 1.0}, now=pd.Timestamp("2024-01-02", tz="UTC"), fee_bps=0.0)
+
+    assert tick.rejected, "a venue refusal must be reported, not absent"
     n_accounted = len(tick.fills) + len(tick.blocked) + len(tick.skipped) + len(tick.rejected)
     assert n_accounted == len(tick.submitted), (
         f"every submitted order must end up somewhere: submitted={len(tick.submitted)} "
         f"filled={len(tick.fills)} blocked={len(tick.blocked)} skipped={len(tick.skipped)} "
         f"rejected={len(tick.rejected)}"
     )
-    assert tick.rejected, "the second order cannot be paid for at mark x (1 + slippage)"
 
 
 def test_with_no_slippage_the_same_book_fills_everything() -> None:
@@ -78,3 +89,41 @@ def test_with_no_slippage_the_same_book_fills_everything() -> None:
     )
     assert not tick.rejected
     assert len(tick.fills) == len(tick.submitted)
+
+
+def test_a_buy_is_trimmed_to_what_the_account_can_actually_pay_for() -> None:
+    """The root cause behind the rejects, not just their visibility.
+
+    Sizing against *equity* is right for a target weight, but the order has to be paid for in
+    *cash*, and the fill lands at ``mark x (1 + slippage)``. A fully-invested book therefore
+    asks for exactly one slippage more than it holds on its last leg. Rejecting the whole leg
+    leaves the book far from target (30% in cash here); trimming it leaves the book within a
+    rounding error of target. Trimming is strictly closer to what was asked for."""
+    a, b = Symbol.parse("us.stock.AAA"), Symbol.parse("us.stock.BBB")
+    engine, router = _engine(1_000_000.0, slippage_bps=10.0)
+
+    tick = engine.tick(
+        {a: 100.0, b: 50.0},
+        {a: 0.7, b: 0.3},
+        now=pd.Timestamp("2024-01-02", tz="UTC"),
+        fee_bps=0.0,
+    )
+
+    assert not tick.rejected, "an unpayable order should be trimmed, not submitted and refused"
+    assert len(tick.fills) == 2, "both legs must establish"
+    # Cash left over must be a rounding remainder, not a whole missing leg.
+    assert router.account().cash < 1_000_000.0 * 0.01, (
+        f"book should be ~fully invested; {router.account().cash:,.0f} left in cash means a "
+        f"leg silently failed to establish"
+    )
+
+
+def test_a_buy_with_no_affordable_lot_is_reported_rather_than_submitted_to_be_refused() -> None:
+    """When even one lot is unaffordable there is nothing to trim to. That must surface as a
+    named outcome -- sending a doomed order to the venue just relocates the silence."""
+    a = Symbol.parse("us.stock.AAA")
+    engine, _r = _engine(50.0, slippage_bps=10.0)  # 50 dollars, price 100 -> not one share
+
+    tick = engine.tick({a: 100.0}, {a: 1.0}, now=pd.Timestamp("2024-01-02", tz="UTC"), fee_bps=0.0)
+    assert not tick.fills
+    assert tick.skipped or tick.rejected, "an unaffordable target must be reported somewhere"
