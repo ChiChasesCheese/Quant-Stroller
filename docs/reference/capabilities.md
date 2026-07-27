@@ -63,7 +63,7 @@
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
 | `backtest`(包) | **正典两引擎的统一入口**:`engine_for("research")`→VectorEngine、`engine_for("e2e")`→NautilusEngine | `engine_for` / `BacktestEngine` Protocol |
-| `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine) | `VectorEngine` / `session_returns` |
+| `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine);换手对**跨折结转的账本**计量 —— 第 1 折从现金建仓、后续折按上一折收盘仓位换手,**没有免费入场**(qs-pbbj) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 + **Ulcer 指数**(回撤"深度×持续时间"RMS,比单点 maxdd 更贴合按回撤止损的风控)+ **Martin 比率**(CAGR/Ulcer,Calmar 的全路径版) | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day)/ `ulcer_index` / `martin_ratio` |
 | `backtest.trades` | 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门);再导出 `portfolio.core.trades_from_weights` | `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` / `trades_from_weights`(re-export) |
 | `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/RealisticCost; `run_experiment(cost_model=)`; HTB/borrow 轴预留) | `CostModel` / `FlatCost` / `RealisticCost` / `realistic_cost_bps` |

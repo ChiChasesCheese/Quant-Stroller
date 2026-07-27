@@ -242,6 +242,7 @@ def factor_budget_cap(
     loadings: pd.DataFrame,
     budget: Mapping[str, float] | float,
     *,
+    demean: bool = False,
     tol: float = 1e-12,
     max_iter: int = 100_000,
 ) -> pd.Series:
@@ -263,8 +264,22 @@ def factor_budget_cap(
     scalar (broadcast to all factors) or a ``{factor: cap}`` mapping (missing factors are
     left uncapped; unknown names raise). A zero-norm loading column constrains nothing and
     is skipped. Purely cross-sectional — causal as long as ``loadings`` are estimated from
-    data through t-1 (same convention as :func:`factor_neutralize`)."""
+    data through t-1 (same convention as :func:`factor_neutralize`).
+
+    **Dollar exposure.** Each projection step moves the book along ``b_j``, so ``sum(w)``
+    shifts by ``-lambda * sum(b_j)`` — a book that went in dollar-neutral comes out with a
+    net long/short tilt unless every loading column sums to zero *over the names being
+    projected*. Exposures standardized on the full cross-section and then reindexed to a
+    held subset do NOT satisfy that (the subset mean is not the universe mean), which is
+    how a "beta-capped" sleeve silently acquires net exposure. ``demean=True`` subtracts
+    each column's mean over ``loadings.index`` first, i.e. projects inside the subspace
+    orthogonal to ``1`` — the box analogue of ``factor_neutralize(add_intercept=True)``.
+    For a dollar-neutral book this caps the *identical* exposure (``b'w == (b - mean)'w``
+    when ``sum(w) == 0``); for a net-long book it caps the demeaned exposure instead, so
+    it is opt-in rather than the default."""
     caps = _budget_vector(budget, loadings.columns)
+    if demean:
+        loadings = loadings - loadings.mean()
     w = weights.reindex(loadings.index).fillna(0.0).to_numpy(dtype=float)
     b = loadings.to_numpy(dtype=float)
     norms2 = (b**2).sum(axis=0)
@@ -288,7 +303,9 @@ def factor_budget_cap(
     return pd.Series(x, index=loadings.index)
 
 
-def factor_budget(loadings: pd.DataFrame, budget: Mapping[str, float] | float) -> ConstructFn:
+def factor_budget(
+    loadings: pd.DataFrame, budget: Mapping[str, float] | float, *, demean: bool = False
+) -> ConstructFn:
     """A ``construct=`` hook that caps a weight book's factor exposures at a budget, per date.
 
     The returned ``(weights, bundle) -> weights`` applies :func:`factor_budget_cap` to each
@@ -298,7 +315,12 @@ def factor_budget(loadings: pd.DataFrame, budget: Mapping[str, float] | float) -
     adjustment never moves them); NaN weights are treated as 0. Causal by the same
     convention as :func:`quant.risk.neutralize.factor_neutralize`: the transform acts
     strictly within a single date, and ``loadings`` must be estimated from data through
-    t-1 (the truncation-invariance gate would catch any leak)."""
+    t-1 (the truncation-invariance gate would catch any leak).
+
+    ``demean=True`` is forwarded to :func:`factor_budget_cap` and matters here in particular:
+    the hook restricts ``loadings`` to the names present in the weight panel, so a column
+    standardized over a wider universe is not zero-mean on that restriction and the
+    projection would drift ``sum(w)``."""
     caps_check = _budget_vector(budget, loadings.columns)  # fail fast on a bad budget spec
     del caps_check
 
@@ -309,7 +331,7 @@ def factor_budget(loadings: pd.DataFrame, budget: Mapping[str, float] | float) -
             return out
         held = list(sub.index)
         for ts in out.index:
-            capped = factor_budget_cap(out.loc[ts, held], sub, budget)
+            capped = factor_budget_cap(out.loc[ts, held], sub, budget, demean=demean)
             out.loc[ts, held] = capped.to_numpy(dtype=float)
         return out
 

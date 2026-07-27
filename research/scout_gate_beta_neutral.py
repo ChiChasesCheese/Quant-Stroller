@@ -249,10 +249,16 @@ def build_book(bundle: dict[str, pd.DataFrame], *, candidate: str, variant: str)
                 continue
             if cap is not None:
                 # bounded beta box on the plain book: {w : |b'w| <= cap}, b = z-scored beta.
-                # b is cross-sectionally demeaned, so the projection leaves sum(w) untouched
-                # -> dollar-neutrality survives, and dollar + z-beta neutral => RAW-beta neutral.
+                # ctx.expos["beta"] is zero-mean over the FULL cross-section, but this row is
+                # reindexed to the <= OPT_MAX_NAMES held subset, where it is NOT — so the raw
+                # projection would shift sum(w) by -lambda*sum(b) and quietly hand the book a
+                # net long/short tilt (qs-pbbj). demean=True re-centers b within the held names:
+                # identical cap for a dollar-neutral book, and sum(w) survives -> dollar +
+                # z-beta neutral => RAW-beta neutral.
                 loadings = ctx.expos["beta"].loc[t].reindex(z.index).fillna(0.0).to_frame("beta")
-                capped = _renorm(factor_budget_cap(_quantile_row(z, frac), loadings, cap))
+                capped = _renorm(
+                    factor_budget_cap(_quantile_row(z, frac), loadings, cap, demean=True)
+                )
                 row.loc[capped.index] = capped
             else:
                 model = ctx.model(t)
