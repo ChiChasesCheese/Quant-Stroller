@@ -33,7 +33,6 @@ def _engine(cash: float, slippage_bps: float) -> tuple[LiveEngine, BrokerRouter]
     engine = LiveEngine(
         router,
         RiskManager(max_position_pct=1.0, max_gross_exposure=1.5),
-        dry_run=True,
         min_trade_notional=0.0,
     )
     return engine, router
@@ -60,7 +59,6 @@ def test_a_venue_reject_is_reported_not_silently_absent() -> None:
     engine = LiveEngine(
         router,
         RiskManager(max_position_pct=1.0, max_gross_exposure=1.5),
-        dry_run=True,
         min_trade_notional=0.0,
     )
 
