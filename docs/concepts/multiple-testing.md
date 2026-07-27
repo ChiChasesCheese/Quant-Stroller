@@ -115,6 +115,19 @@ EW 市场的因果滚动实现 beta 是否在声明的中性阈值内(v0.4 教�
 
 **所以:方向正确,高失败率不可避免——而且高失败率正是诚实的标志。** 我们框架最值钱的不是任何单一策略,是**它机械地保证你不会把那 42 个噪声当成发现**。
 
+### 一个 DSR 抓不到的表兄:实验从没评分过自己的主题(qs-qqk)
+
+多重检验管的是「你试了太多次,最好那次是运气」。还有一种更朴素的自欺,DSR 完全看不见:
+**实验根本没测过它声称在测的东西。** `purged_embargo_split` 的测试折按设计只铺序列后半段,
+所以 2004→2026 的面板 OOS 实为 2015→2026 —— 一个自称「2008 危机 alpha」的研究可以跑到底、
+拿到漂亮的 DSR,而 2008 从头到尾在训练半区。压力表里那行 `n/a` 看起来和「数据里没这段」
+一模一样。
+
+`scoring_coverage_gate`(`quant.experiment.gates`)把它变成硬闸:危机/顶部类研究用
+`run_experiment(..., target_events=[...])` **声明**目标事件,落在训练半区就 FAIL。
+`oos_start` / `oos_end` 无条件入 ledger,报告再也没法拿面板跨度冒充评分跨度。
+详见[验证方法论 §6.1](../reference/validation-methodology.md#61-qs-qqk)。
+
 > 延伸:[验证方法论](../reference/validation-methodology.md) · [为什么回测会撒谎](why-backtests-lie.md) · [G10 FX value 的六向验证](../ideas/fx-value.md)。
 
 ## 相关页面

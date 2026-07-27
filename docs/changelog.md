@@ -14,6 +14,32 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · 评分窗覆盖守卫:面板跨度 ≠ 评分跨度 (qs-qqk, #557)
+
+**新增**
+- `quant.experiment.gates.scoring_coverage_gate()`:危机/顶部类研究**声明**自己打的是哪个事件,
+  守卫验证它确实落在 OOS 半区。落在训练半区 → **FAIL**(经 `run_experiment` 变成 REJECT),
+  且明确区分 `train half`(数据在、切分没测到 → 改切面板)与 `outside panel`(数据不在 →
+  另一个问题)。事件名取自 `DEFAULT_REGIMES`,或直接给 `{name: (start, end)}` 显式窗口。
+- `run_experiment(..., target_events=)`:守卫挂在 harness 这条缝上——它是唯一同时知道**面板**
+  和**引擎实际产出的 OOS index** 的地方,也已经是"FAIL 闸 → REJECT 裁决 → 写 ledger"的
+  chokepoint。挂在压力表渲染处就晚了:裁决那时已经落账。
+
+**变更**
+- `regime_breakdown` / `stress_report` 新增 **`status`** 列 + 可选 `data_index=`。此前一行全 NaN
+  同时意味着两件事:「切分从没评分这段」和「这段根本不在数据里」——只有前者是必须先修的方法论
+  bug。取值:`graded` / `not graded (train half)` / `no data` / `not graded (coverage unknown)`
+  (没传 `data_index` 时如实承认无法分辨,而不是暗示更强的结论)。
+- ledger 行 + `result.detail["oos_coverage"]` 无条件带上 `oos_start` / `oos_end` /
+  `oos_n_bars`(**实际**评分区间)。不声明 target_events 也照记——报告从此无法拿面板跨度冒充
+  评分跨度。
+- 文档:`docs/reference/validation-methodology.md` §6.1 写清做危机类研究前的四步。
+
+**背景**:`purged_embargo_split` 的测试折按设计只铺后半段(`splits.py:32`,
+`test_starts = linspace(n // 2, n, ...)`),所以 US 面板 2004→2026 的 OOS 实为 2015→2026,
+**2008 GFC 从未被评分**,所有压力表里 `gfc_2008` 恒为 n/a——而 PR #399 第一版报告把面板范围
+当成了评分范围。一个从没评分过自己主题的实验,不能对那个主题发言。
+
 ## 2026-07-27 · cost_drift 巡逻接上日巡 —— 顺带发现纸面成交的「成本」是配置不是测量 (qs-ddil, #563)
 
 **新增**

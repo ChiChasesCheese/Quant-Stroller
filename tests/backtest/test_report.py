@@ -206,3 +206,13 @@ def test_empty_oos_returns_omits_blocks() -> None:
     out = format_report(_result(oos_returns=pd.Series(dtype=float)))
     assert "REGIME" not in out
     assert "BENCHMARK" not in out
+
+
+def test_ungraded_regime_row_says_why_instead_of_dashes() -> None:
+    """qs-qqk: a row of ``—`` reads as "no data" to every reader, but the usual cause is that
+    the split never graded that window. The report must name which one it is."""
+    out = format_report(_result(oos_returns=_oos_series()))
+    assert "gfc_2008" in out
+    gfc_line = next(ln for ln in out.splitlines() if "gfc_2008" in ln)
+    assert "not graded (coverage unknown)" in gfc_line, gfc_line
+    assert "Sharpe" not in gfc_line, "an ungraded window must not render a metric row"

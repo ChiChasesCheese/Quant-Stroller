@@ -32,8 +32,17 @@ run_experiment(
     param_grid=None,         # reestimate 时必填;冻结路径(reestimate="none")选填 ——
                              # 一旦给出,n_trials 必须 >= 网格大小(qs-ctdi,见下)
     notify=None,             # 可选 NotificationManager;默认 None = CI 安静(qs-1yp.23)
+    target_events=None,      # 危机/顶部类研究声明打的是哪个事件(qs-qqk):DEFAULT_REGIMES 里的
+                             # 名字(["gfc_2008"]),或 {name: (start, end)} 显式窗口。
+                             # 落在训练半区 = FAIL;不声明则只记录评分区间,不 block
 ) -> ExperimentResult
 ```
+
+**评分区间恒入账(qs-qqk)**:`purged_embargo_split` 的测试折按设计只铺后半段,所以
+**面板跨度 ≠ 评分跨度**(2004→2026 的面板,OOS 实为 2015→2026)。`run_experiment` 现在无条件
+把 `oos_start` / `oos_end` / `oos_n_bars` 写进 ledger 行和 `detail["oos_coverage"]`;声明了
+`target_events` 且切分没评到该事件时,`scoring_coverage_gate` FAIL → REJECT。做危机/顶部类
+研究前的完整流程见 [验证方法论 §6.1](validation-methodology.md#61-qs-qqk)。
 
 **可选判决通知(2026-07-19, qs-1yp.23 / #431):**`run_experiment(..., notify=)` /
 `promote(..., notify=)` 接受可选 `NotificationManager`(`build_notify_manager` 构造:
@@ -126,6 +135,10 @@ truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9, holding=
 data_quality_gate(close, *, max_abs_return=1.0)          # blocking:单日 |return|>100%(价格翻倍)判残留腐坏
 deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
 crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
+scoring_coverage_gate(oos_index, *, target_events, data_index=None, min_scored_bars=1)
+    # 声明式 blocking(qs-qqk):危机/顶部类研究声明目标事件,守卫验证它确实落在 OOS 半区。
+    # 未评到 → FAIL,并区分 "train half"(数据在、切分没测到 → 改切面板)与 "outside panel"
+    # (数据不在)。不声明 target_events = 显式 OK,但 detail 里的 oos_start/oos_end 照记。
 realized_beta_gate(oos_returns, market_returns, weights, *,
                     window=126, threshold=0.15, declared_mode=None, hedge_cols=())
     # advisory(qs-d847):横截面 L/S 因果滚动实现 beta——weights_mode(weights)!=LONG_SHORT

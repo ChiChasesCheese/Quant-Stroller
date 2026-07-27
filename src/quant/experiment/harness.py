@@ -27,6 +27,7 @@ from quant.experiment.gates import (
     deflated_sharpe_gate,
     overlay_net_gain_gate,
     realized_beta_gate,
+    scoring_coverage_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
@@ -155,6 +156,7 @@ def run_experiment(
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
     notify: NotificationManager | None = None,
+    target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
 ) -> ExperimentResult:
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
@@ -389,6 +391,17 @@ def run_experiment(
         gates.append(dsr)
     gates.append(crowding_warn(family, root=ledger_root))
 
+    # qs-qqk: the scoring window is NOT the panel window. `purged_embargo_split` tiles its test
+    # folds over the back half by design, so a 2004→2026 panel is graded only from ~2015 and a
+    # crisis-targeted study can run to completion without its target event ever being scored
+    # (every stress row read `gfc_2008 = n/a`, indistinguishable from "not in the data"). The
+    # gate is unconditional so `oos_start`/`oos_end` are always on the record; it only BLOCKS
+    # when the caller declared what it is aiming at and the scorer never got there.
+    coverage = scoring_coverage_gate(
+        oos.index, target_events=target_events or (), data_index=close.index
+    )
+    gates.append(coverage)
+
     # qs-d847: automatic causal realized-beta report for cross-sectional long/short books
     # (v0.4 lesson — dollar-neutral != beta-neutral). The EW-market proxy is every name in
     # the traded universe (same convention as quant.experiment.market_neutral / the qs-jms
@@ -473,6 +486,11 @@ def run_experiment(
         ),
         "realized_beta": float(beta_gate.detail.get("realized_beta", float("nan"))),
         "realized_beta_eligible": bool(beta_gate.detail.get("eligible", False)),
+        # qs-qqk: the REALIZED scoring interval, queryable. Reading a ledger row's panel span
+        # as its scoring span is how a 2004→2026 study got reported as covering 2008 GFC.
+        "oos_start": coverage.detail["oos_start"],
+        "oos_end": coverage.detail["oos_end"],
+        "oos_n_bars": coverage.detail["oos_n_bars"],
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
@@ -519,6 +537,10 @@ def run_experiment(
             # qs-kuuy.6: the standardized benchmark-relative report (ts.summary()); absent only
             # when the benchmark could not be built for this book shape (degraded, never crashed).
             **({"tearsheet": tearsheet_summary} if tearsheet_summary is not None else {}),
+            # qs-qqk: the scoring window (and, if declared, whether the target event landed in
+            # it) next to the returns, so a report built off `detail` cannot fall back on the
+            # panel's span.
+            "oos_coverage": coverage.detail,
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": metrics.max_drawdown,
             "trades": trade_summary,

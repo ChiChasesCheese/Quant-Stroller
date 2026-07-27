@@ -10,7 +10,10 @@ from quant.backtest.regime import (
     worst_regime,
 )
 
-_COLS = ["start", "end", "n_days", "total_return", "sharpe", "max_drawdown"]
+# qs-qqk added ``status``: an all-NaN row used to conflate "the scorer never graded this
+# window" with "this window isn't in the data", and only the first of those is a methodology
+# bug you must fix before believing the run.
+_COLS = ["start", "end", "n_days", "total_return", "sharpe", "max_drawdown", "status"]
 
 
 def _series(start: str, end: str, *, tz: str | None = "UTC", seed: int = 0) -> pd.Series:

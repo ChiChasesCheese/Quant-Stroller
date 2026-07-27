@@ -52,6 +52,30 @@
 
 如果你的卖点是"抗跌/危机 alpha",那 2008/2022 **必须是实测正贡献**,而不是"如实报告其为负"。本仓库的 BAB/VRP 都死在这一条(三压力 regime 全负)。
 
+### 6.1 先确认目标事件在**评分窗**里(qs-qqk)
+
+**面板跨度 ≠ 评分跨度。** `purged_embargo_split` 的测试折按设计只铺序列**后半段**
+(`test_starts = linspace(n // 2, n, ...)`),所以一个 2004→2026 的美股面板,OOS 实际上只有
+2015→2026——**2008 GFC 从未被评分**。压力表里 `gfc_2008` 恒为 `n/a`,而 `n/a` 和"这段根本不在
+数据里"长得一模一样;PR #399 第一版报告就是把面板范围读成了评分范围。
+
+做危机/顶部类研究,动手前按这个顺序走:
+
+1. **先声明目标事件**,别等跑完再看压力表。`run_experiment(..., target_events=["gfc_2008"])`
+   接受 `DEFAULT_REGIMES` 里的名字,或显式的 `{"nasdaq_top_2021": ("2021-11-01", "2022-01-31")}`
+   窗口(逃顶类研究打的往往不是那三个经典危机)。
+2. **目标事件落在训练半区 = FAIL。** `scoring_coverage_gate` 会把实验判成 REJECT,并区分
+   `train half`(数据在、切分没测到 → **改切面板**或换切分)与 `outside panel`(数据压根不在
+   → 另一个问题)。不声明目标事件不受影响(显式 OK),只是 `oos_start`/`oos_end` 照样入账。
+3. **改切面板**是标准解:把面板起点往前挪,让目标顶落进后半段。例:1998→2009 的面板,2008 就
+   在评分窗内。
+4. **读压力表看 `status` 列**,不要只看 `sharpe` 是不是 NaN:`graded` / `not graded (train half)`
+   / `no data` 是三件不同的事。`regime_breakdown(oos, data_index=close.index)` 传入面板 index
+   才能区分后两者;不传就老实标 `not graded (coverage unknown)`。
+
+实际的评分区间(`oos_start` / `oos_end` / `oos_n_bars`)现在无条件写进 ledger 行和
+`result.detail["oos_coverage"]`——报告再也没法拿面板跨度冒充评分跨度。
+
 ## 7. 多重检验自查(最容易被忽略的)
 
 报告你**大概试了多少个标的/参数组合**。如果 headline 是从 N 个里挑出最好那个,明确说,并对 Sharpe 打 haircut(或报 [Deflated Sharpe](metrics.md))。试 50 个策略挑最优 = 那个"最优"有一大半是运气。这是本框架 `deflated_sharpe_gate` 强制的。
