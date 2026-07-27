@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-27 · 常驻实时持仓/PnL + reconcile→ledger 自动告警 (qs-lve.14, #000)
+## 2026-07-27 · 常驻实时持仓/PnL + reconcile→ledger 自动告警 (qs-lve.14, #533)
 
 **新增**
 - `quant.execution.positions`:`PositionKeeper` 把 `LiveEngine`/`TradeDB` 的成交按
