@@ -129,6 +129,21 @@ def annual_turnover(weights: pd.DataFrame, *, periods_per_year: int = 252) -> fl
     """Annualized one-way turnover: mean per-bar ``½·Σ|Δw|`` scaled by ``periods_per_year``.
 
     A fraction — 1.0 means the book is replaced once per year on average. The headline cost knob:
-    a reversal book turns over many times a year, a monthly low-risk book a handful."""
-    dq = 0.5 * weights.fillna(0.0).diff().abs().sum(axis=1)
-    return float(dq.mean() * periods_per_year)
+    a reversal book turns over many times a year, a monthly low-risk book a handful. Canonical
+    definition for the whole repo; :mod:`quant.experiment.capacity` re-exports this one (qs-1vg6).
+
+    **The NaN contract**, because a (date x code) weight panel has two different kinds of hole:
+
+    * a NaN *cell* on a bar that has other data = the name is outside that day's PIT universe,
+      so we hold **none** of it. Filling it with 0 is the point: a name joining or leaving the
+      universe is a real trade we pay for, and skipping the cell would model it as free.
+    * an **all-NaN bar** = no observation for that day at all. It is dropped, not zero-filled —
+      reading a data hole as "flat book" invents a liquidation and a re-entry that never happened.
+    * the **first surviving bar** has no prior book to difference against, so it is excluded from
+      the mean rather than scored as a 0-turnover bar (which would drag the mean by ``(N-1)/N``).
+
+    A book with fewer than two observed bars has no measurable turnover and returns ``nan``."""
+    book = weights.dropna(how="all").fillna(0.0)
+    # min_count=1 keeps the first (all-NaN diff) row NaN instead of a spurious 0-turnover bar.
+    one_way = 0.5 * book.diff().abs().sum(axis=1, min_count=1)
+    return float(one_way.mean(skipna=True) * periods_per_year)

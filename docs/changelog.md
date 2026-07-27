@@ -14,6 +14,28 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · `annual_turnover` 两处近重复实现合一——先对齐 NaN 语义(数值有小幅变动,如实登记) (qs-1vg6, #553)
+
+**变更**
+- `quant.alpha.combo.annual_turnover` 与 `quant.experiment.capacity.annual_turnover` 是两份
+  DataFrame→float 单边换手实现,**同一本账按你 import 哪个会给出不同的数**。合并成一份,定义放
+  `quant.alpha.combo`(module-graph 里 experiment 在 alpha 之上,只能这个方向),`capacity` 改为
+  re-export,历史 import 路径不变。
+- **合并前先对齐 NaN 语义**——两者的分歧远不止「NaN 处理不同」,连**一个 NaN 都没有**的面板都不同:
+  旧 combo 把首行(diff 全 NaN)算成「0 换手的一根 bar」计入均值,使结果被系统性拉低 `(N-1)/N`
+  (4 行的全翻转账本:combo 189 vs capacity 252,真值 252)。
+- 定下的语义(权重面板有两种「洞」,计费方式不同):
+  1. **有数据的 bar 上的 NaN 格** = 该名字不在当日 PIT 成分内,即**一股不持有**。填 0 并照常计费——
+     名字进出成分是真要下的单。旧 capacity 跳过该格,等于**把建仓当成免费的**(测例:B 从成分外
+     直接买满,capacity 记 42、真值 84)。
+  2. **整行 NaN 的 bar** = 当天根本没有观测。**丢弃该行**,不填 0——把数据洞读成「空仓」会凭空造出
+     一次清仓 + 一次重建(测例:一本从不调仓的账本,旧 combo 记 63、真值 0)。
+  3. **首个存活 bar** 无前一日账本可差分,**排除**出均值而非记 0。
+  少于两根可观测 bar 的账本返回 `nan`(旧 capacity 已是此行为)。
+- **数值影响,如实登记**:在一个仿 PIT 的面板(252×50、月度调仓、10 个名字中途入池)上,
+  `capacity` 7.8813 → **7.9315**(+0.6%),`combo` 7.9000 → **7.9315**(+0.4%)。方向一致——旧实现
+  **低估**换手/成本。已存 ledger / scoreboard 里的历史 `annual_turnover` 数字未重算,重跑会略高。
+  `promote` / `deployability_metrics` / web `Deployability` / dashboard 的调用签名与字段不变。
 ## 2026-07-27 · IV 反解换成 vollib(Jäckel 有理逼近)——手写定点 Newton 在短到期高波翼上返回**种子值** (qs-o5l1, #549)
 
 **修复**

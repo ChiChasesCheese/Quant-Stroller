@@ -20,19 +20,21 @@ from collections.abc import Mapping
 import numpy as np
 import pandas as pd
 
+from quant.alpha.combo import annual_turnover
 from quant.core.audit import GateResult, Severity
 
-
-def annual_turnover(weights: pd.DataFrame, *, periods_per_year: int = 252) -> float:
-    """Annualized one-way turnover: mean per-period ``0.5·Σ|Δw|`` times ``periods_per_year``.
-
-    A constant book is 0; a book that fully rotates every period is ~1.0 one-way per period.
-    """
-    # min_count=1 keeps the first (all-NaN diff) row NaN instead of a spurious 0-turnover
-    # period that would dilute the mean.
-    dw = weights.diff().abs().sum(axis=1, min_count=1)
-    one_way = 0.5 * dw
-    return float(one_way.mean(skipna=True) * periods_per_year)
+#: One-way turnover is defined once, in the signal tier (``quant.alpha.combo``), and re-exported
+#: here so the F4 deployability bundle keeps its historical import path. Before qs-1vg6 the two
+#: modules carried near-duplicate implementations that disagreed on NaN handling, so the same
+#: book scored differently depending on which one you imported; see that docstring for the
+#: (now single) NaN contract.
+__all__ = [
+    "annual_turnover",
+    "capacity_usd",
+    "decay_gate",
+    "deployability_metrics",
+    "sharpe_decay",
+]
 
 
 def capacity_usd(weights: pd.DataFrame, adv: pd.DataFrame, *, participation: float = 0.10) -> float:
