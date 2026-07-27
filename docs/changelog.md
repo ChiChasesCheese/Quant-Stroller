@@ -14,6 +14,32 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · sell-vol 成本校准 + 回测入口 & 期权栈贯穿 e2e(qs-cob4 / qs-cob0..3, #543)
+
+**新增**
+- `quant.alpha.deribit_variance`:Deribit 期权链 → 既有 variance-harvest 模拟器的**薄适配层**。
+  **不是第二个模拟器**——`cn_option_variance.simulate_variance_harvest` 已在跑因果日频、带交易所
+  保证金/换月/按价内外缩放价差/ruin 上报的 delta 对冲卖方 book;本模块只编码三个场馆事实:
+  ①**权利金是币本位**(0.0038 BTC 的 put 是 $248 不是 $0.0038,搞错会让卖方看起来一分收不到);
+  ②Deribit 保证金 `premium + max(15% − OTM/underlying, 10%) × underlying`,正好套现有 `MarginRule`
+  形状(floor 按 spot、无现金担保上限);③合约乘数 1 币,**读场馆字段不假设**。
+- `measure_spread_tier`:成本档**从真实 bid/ask 拟合**(ATM / max / 价内外斜率),不硬编码。只计
+  双边报价——**缺 bid 是「没有报价」不是「零价差」**,把那些行算进去会压低估计,而那个方向恰好是
+  **美化卖方**的方向。这补上了 #541 `strategy/sell_vol.py` 里 `max_half_spread_pct` 阈值的实测来源。
+- `research/crypto_straddle_hedge_e2e.py`:在真实累积链上跑,深度不足时**报 DATA-BLOCKED 而非判决**。
+- `tests/integration/test_crypto_options_chain_to_broker_e2e.py`:卖方栈各件分散在 #492/#477/#536/
+  #537/#540 合入、各自都绿;v0.5 book-drill 的教训是**各自绿的闸合起来仍可能是死的**,所以本测试把
+  **一张真实链快照**顺序走完五道缝:厂商 payload → 规范链 → 合约名语法 → Black-76 greeks →
+  `crypto.option` MarketStructure → `PaperOptionsBroker` 下单 + 到期结算。fixture 是**从实盘场馆抓取
+  的逐字 payload**(同 `tests/fixtures/polymarket` 惯例),CI 无网络无 fornax 也能跑。
+- 钉住一条不显然的真实性质:**卖 ATM 跨式在建仓瞬间不是 delta 中性的**。挂牌行权价离散,最近的那个
+  偏离 spot,临近到期时这点偏离把 delta 劈开(真实切片 call +0.27 / put −0.73,净 **−0.47**,而行权价
+  只高于 spot 0.35%)。**不做对冲的卖方 book 跑的是方向性头寸,不是波动率头寸。**
+- fornax 深度校验:全部累积快照 **12,346 个真实合约,合约名 100% 解析,greeks 全部合规**。
+
+**当前判决(qs-cob4):DATA-BLOCKED,既非 PASS 也非 REJECT** —— 模拟器需 ≥60 个日期观测,前向档案
+只有 4 天(07-23 起 cron 累积)。4 天平静样本不得包装成结论。
+
 ## 2026-07-26 · sell-vol 可交易结构:链快照 → 卖 ATM 跨式 + delta 对冲单 (qs-y1na, #541)
 
 **新增**
