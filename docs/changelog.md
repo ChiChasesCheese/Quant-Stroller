@@ -14,6 +14,41 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · 实时行情 feed handler:L1 订阅 + 归一 + gap 检测 + 重连 (qs-lve.10, #532)
+
+**新增**
+- `quant.data.feed`:实时 L1 行情缝。`LiveFeed` ABC(与 `TickLobSource` **并列**的 typed
+  family,非 SoT、不进 `_SOURCE_BUILDERS`)+ `FeedTransport`(唯一 vendor-specific 的一层)
+  + `ReconnectingFeed`(纪律 + staleness + 有界退避重订阅)。详见
+  [13 · 实盘 & event-driven §5.1](architecture/live-and-event-driven.md)。
+- 归一事件族 `TradeTick`/`QuoteTick`:字段与 `quant.data.tick.base` 的 `TICK_COLS`/`LOB_COLS`
+  **1:1**,`trades_to_frame`/`quotes_to_frame` 直出规范帧——**不另起第二套 schema**。
+  venue 时间(`ts`)与本地接收时间(`recv_ts`)分开保存,`skew_sec` 可观测;录制回放没有本地
+  时钟就写 `None`,不伪造。
+- `FeedSequencer`:每 symbol 单调非降时间戳;乱序/重复 **丢弃且发 `DroppedEvent` 记录**
+  (不重排——live 没有未来缓冲);`FeedGap(sequence|stale|disconnect|reconnect)` 是**流内
+  一等记录**而非 log 行,`.14`/`.15` 可直接消费;**绝不跨 gap 插值**。
+- `BackoffPolicy`:有界指数退避 + jitter(`rand`/`sleep` 可注入 → 确定性);重连后发**显式
+  reconnect gap marker**(断线期间的消息就是丢了,**不声称连续性**);预算耗尽抛
+  `FeedUnrecoverableError`,不假装还活着。
+- `ReplayFeed` / `ReplayTransport`:确定性 `LiveFeed`,吃事件带或录制的 `TICK_COLS`/`LOB_COLS`
+  帧,可脚本化断线。**一等交付物**——`qs-lve.13`/`.17` 无 creds 的 hermetic driver。
+- `FeedMarks` + `pump_marks`:live marks 视图,`marks_fn()` 直接塞
+  `LiveHeartbeat.run(marks_fn=…)`。**stale / gapped / skewed 一律拒服务**:`marks()` 省略
+  (`LiveEngine` 记 `skipped` → 不动作),`marks_strict()` 抛 `StaleMarkError` 点名。
+- 测试 `tests/data/feed/`(61 例,零网络):归一往返、乱序/重复、staleness gap、sequence gap、
+  disconnect→退避→重订阅→gap marker、stale mark 拒服务,以及 e2e
+  `ReplayFeed → FeedMarks → LiveHeartbeat.run_once → PaperBroker → TradeDB`。
+
+**变更**
+- `docs/architecture/live-and-event-driven.md` §2.1 打分表 + §1 现状据实更新(三行 feed 相关
+  能力从 ❌/🟡 改为已落地**纪律层**),新增 §5.1;`docs/reference/capabilities.md` 新增
+  `data.feed` 行。
+
+**未验证(需 creds + 网络,归 `qs-lve.17`)**:仓内**没有** vendor transport——真实 venue 的
+wire format / `seq` 语义 / heartbeat-ping 帧 / 真实网络分区下的重连行为一概未验。本 PR 只证明
+**纪律层**正确,不证明**某家 venue 的适配**正确。
+
 ## 2026-07-26 · sell-vol paper-forward 环:真实链快照上的第一份执行记录 (qs-y1na, #542)
 
 **新增**

@@ -8,6 +8,7 @@
 |---|---|---|
 | `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
 | `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器。**tick→bar 聚合**(qs-lve.11):时间(分/秒)/tick/volume bar,输出即**规范 bars 契约**(`[ts,ohlcv]` UTC 升序),两条诚实规则——`drop_partial` 默认不发未完成 bar(live 侧等价于防前视)、无成交的区间**不造**合成 bar | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` / `time_bars` / `tick_bars` / `volume_bars` |
+| `data.feed` | **实时 L1 行情 feed handler**(**非 SoT**;不进默认 ingest):归一到 `TICK_COLS`/`LOB_COLS` 同一契约、venue/本地双时钟 + skew 可观测、单调非降时间戳(乱序/重复**丢弃并留记录**)、gap(sequence/stale/disconnect/reconnect)为**流内一等记录**(绝不跨 gap 插值)、有界指数退避+jitter 重连与重订阅;`ReplayFeed` 为 `.13`/`.17` 的 hermetic driver;`FeedMarks` 出 live marks 喂 `LiveHeartbeat.run(marks_fn=…)`,**stale/gapped 拒服务** | `LiveFeed` / `FeedTransport` / `ReplayFeed` / `FeedSequencer` / `FeedGap` / `FeedMarks` / `pump_marks` |
 | `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
