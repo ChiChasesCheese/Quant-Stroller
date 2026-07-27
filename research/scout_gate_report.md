@@ -118,7 +118,17 @@ beta 在这段里单是拖累就 −3.9 / −7.6 / −5.2 %/yr。**`plain` 的�
 | `mkt_overlay` | 排序账本 + 等权市场腿,权重 = −(Σwβ̂)/N,β̂ = 252d 滚动 beta `.shift(1)` |
 | `fp_bab`(仅 C7) | 正宗 Frazzini-Pedersen:两腿各按 **1/自己的 beta** 缩放 → 构造上净 beta≡0 |
 | `opt_neutral` | 滚动 3y 因果重拟合 `FactorModel`(beta/vol/mom) + `optimize_portfolio(factor_neutral=True, dollar_neutral=True, gross=1)` |
-| `cap_{0.0,0.05,0.1}` | `factor_budget_cap` 把 **beta 暴露列**压进 box \|b′w\| ≤ c(z 单位);b 已横截面去均值,故 Σw 不变 → 美元中性 + z-beta 中性 ⇒ **原始 beta 中性** |
+| `cap_{0.0,0.05,0.1}` | `factor_budget_cap` 把 **beta 暴露列**压进 box \|b′w\| ≤ c(z 单位) |
+
+> **更正(qs-pbbj,2026-07-27)**:本轮跑批时上表这一行原写「b 已横截面去均值,故 Σw 不变 →
+> 美元中性 + z-beta 中性 ⇒ 原始 beta 中性」——**该断言是错的**。`ctx.expos["beta"]` 在**全**
+> 横截面 z-score,再 reindex 到 ≤350 名持仓子集后**不再零均值**,于是投影把 Σw 推偏
+> `−λ·Σb`:published `cap_0.0` 的净敞口是 −0.0081 / −0.0055 / **−0.0580**(C8/C7/C3),
+> 实现 beta 也因此没归零(下表 −0.104 / +0.008 / −0.094 即已如实记录)。脚本已改为
+> `factor_budget_cap(..., demean=True)`(持仓子集内再中心化;对美元中性账本压的是同一个
+> 暴露)。**方向性影响**:C8 那条 +0.302 带着 −0.10 的 beta,在 +14.1 %/yr 的市场里被低估
+> 约 1.4 %/yr,修正后约 0.4——**离通过所需的 1.40 仍差 3.5 倍,三候选判决全部不变**,
+> 变的只是「cap_* 是干净的 beta 中性构建」这个措辞:它不是,它是带残差净敞口的近似。
 
 所有变体 gross 归一到 1(Sharpe 对缩放不变:收益与换手成本同比例缩放)。
 风险模型每个截断面板独立重建(harness 会在完整/截尾/5 折共 ~7 个截断上各调一次信号),

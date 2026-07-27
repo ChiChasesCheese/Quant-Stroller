@@ -56,7 +56,11 @@ def test_default_engine_pins_verdict_and_sharpe(tmp_path) -> None:  # type: igno
         ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"
-    assert res.sharpe == pytest.approx(-1.5206790949421223)
+    # Re-golded (qs-pbbj) from -1.5206790949421223: the engine used to fill the NaN diff on
+    # the first bar of every fold with 0, so 5 fold entries were executed free of charge.
+    # Charging them against the book carried across the boundary makes this Sharpe strictly
+    # more conservative — the pipeline stopped subsidizing entry, it did not regress.
+    assert res.sharpe == pytest.approx(-1.543716679028735)
     assert res.detail["trades"]["n_trades"] == 391.0
 
 

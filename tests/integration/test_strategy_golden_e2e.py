@@ -74,13 +74,21 @@ GOLDEN = {
     # factor layer
     "factor/low_vol_weights": "77209d67e67ffcbb",
     "factor/nonzero_cells": 1950,
-    # engine layer (cross-sectional)
-    "engine/xs_oos_returns": "0efcad914eaa98e2",
-    "engine/xs_total_return": 0.42999138,
-    "engine/xs_daily_mean_bps": 4.197445,
-    # engine layer (single-asset strategy path)
+    # engine layer (cross-sectional) — regolded 2026-07-27 (qs-pbbj) from
+    # 0efcad914eaa98e2 / 0.42999138 / 4.197445. VectorEngine used to compute fold turnover
+    # as `w_test.diff().fillna(0)`, so the first bar of each of the 5 OOS folds — the bar
+    # that actually builds or rolls the book — was traded for free. Turnover is now measured
+    # against the book carried across the fold boundary, which can only ADD cost: total
+    # return falls 0.43 -> 0.4286 at this fixture's 10bps fee. A backtest that stopped
+    # subsidizing its own entries is a pipeline gain, not a regression.
+    "engine/xs_oos_returns": "629803b83e2f84bd",
+    "engine/xs_total_return": 0.42856322,
+    "engine/xs_daily_mean_bps": 4.187505,
+    # engine layer (single-asset strategy path) — same qs-pbbj regold; the weight digest is
+    # UNCHANGED (positions identical), only the cost side moved: 0.00285275 -> 0.00185118,
+    # i.e. exactly the 10bps entry into the 0/1 book that used to be free.
     "engine/sma_weights": "05f0a608af8dfaf8",
-    "engine/sma_total_return": 0.00285275,
+    "engine/sma_total_return": 0.00185118,
     # audit layer — the data-quality report on the fixture
     "audit/ok": True,
     "audit/checks": [

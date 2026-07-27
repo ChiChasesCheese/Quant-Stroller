@@ -125,6 +125,35 @@ advisory),本页只记**能力与基础设施**的演进。
   `halt()` 硬冻结)的语义,避免下次审计时误以为是漏洞。
 
 ---
+## 2026-07-27 · 闸门数值稳健性四则:PBO 死列 / 折入场换手 / 预算箱去均值 / plateau 静默 NaN (qs-pbbj, #555)
+
+**修复**
+- `_col_sharpe`(`quant.experiment.overfitting`)对**零方差列**返回 `-inf` 而非 `0.0`。此前一个
+  恒零的「现金」列(网格里任何退化成平账本的配置都会产生)在每个分割上既是 IS 最优又是 OOS 最优,
+  于是**一整片全亏配置的 sweep 报 `pbo = 0.0`**——看起来毫无过拟合。复现见
+  `tests/experiment/test_overfitting.py`:4 个全负配置 + 1 个恒零列,CSCV 与 CPCV 都从 0.0 回到
+  去掉该列时的 ~0.39/0.40。**不动策略的列不该改变 sweep 的过拟合判决。**
+- `VectorEngine` 的**折入场换手不再免费**(`quant.backtest.engine`)。`w_test.diff().fillna(0)`
+  把每个 OOS 折首个 bar 的 NaN 填成 0,建仓/跨折换仓 5 次一分钱不收;换手现在对**跨折结转的账本**
+  计量(第 1 折从现金进场,后续折按上一折收盘仓位换手)。低换手账本此前被系统性高估。
+- `factor_budget_cap` / `factor_budget` 新增 `demean=`(`quant.portfolio.factor_risk`)。box 投影
+  每步沿 `b_j` 移动,`sum(w)` 随之偏移 `-λ·Σb_j`——全横截面 z-score 后 reindex 到持仓子集的
+  暴露列**不再零均值**,于是「beta 中性」的美元中性账本悄悄带上净敞口。`demean=True` 在被投影的
+  名单内重新中心化(box 版的 `factor_neutralize(add_intercept=True)`);对美元中性账本压的是
+  **同一个暴露**,故 opt-in 而非默认。已发布的 qs-5cu `cap_0.0` 净敞口 −0.0081/−0.0055/−0.0580
+  即此故,更正见 `research/scout_gate_report.md`(**三候选判决不变**,变的是措辞)。
+- `plateau_ratio` 的 NaN 不再静默:`_plateau_gate` 的 detail / sweep frame / ledger / report 一律
+  带 `plateau_reason`(`measured` / `best_sharpe_not_positive` / `no_neighbors` / …)。此前两个
+  已发布 sweep 每一行都是 `NaN` + 严重度 `ok`,「量过且没问题」与「根本没量」无法区分。
+
+**变更**
+- PBO 报告(CSCV 与 CPCV)新增 `pbo_rank_resolution = 1/(n_configs+1)` 与
+  `pbo_interpretable`(阈值 `MIN_INTERPRETABLE_CONFIGS = 8`):4 列网格上的 PBO 只是 5 档阶梯,
+  再拿它当「两套工具交叉验证通过」就是高估一致性。
+- 两处 golden 重新 gold(`tests/experiment/test_experiment_bundle.py`、
+  `tests/integration/test_strategy_golden_e2e.py`),差异**全部来自入场计费**且方向唯一——成本
+  只增不减(xs 总收益 0.42999 → 0.42856;SMA 0.00285 → 0.00185,权重摘要不变)。回测停止补贴
+  自己的建仓是管线增益,不是回归。
 
 ## 2026-07-27 · cost_drift 巡逻接上日巡 —— 顺带发现纸面成交的「成本」是配置不是测量 (qs-ddil, #563)
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
@@ -193,6 +194,63 @@ def test_plateau_gate_ok_on_synthetic_plateau_grid() -> None:
 
     assert gate.severity is Severity.OK
     assert gate.detail["plateau_ratio"] > 0.9
+
+
+def test_plateau_nan_carries_the_reason_it_was_skipped() -> None:
+    # Reproduction: the qs-jms / qs-5cu sweeps reported plateau_ratio = NaN on EVERY row and
+    # gate severity "ok", with nothing anywhere saying why — a diagnostic that failed silently
+    # is indistinguishable from one that ran. The ratio is genuinely undefined here (dividing
+    # a neighbor mean by a NEGATIVE best Sharpe flips its sign), so the fix is to say so.
+    frame = pd.DataFrame(
+        [
+            {"anchor": 126, "frac": 0.2, "sharpe": -0.0978, "exp_id": "a"},
+            {"anchor": 126, "frac": 0.1, "sharpe": -0.1261, "exp_id": "b"},
+            {"anchor": 252, "frac": 0.2, "sharpe": -0.1379, "exp_id": "c"},
+            {"anchor": 252, "frac": 0.1, "sharpe": -0.1498, "exp_id": "d"},
+        ]
+    )
+    gate = _plateau_gate(frame, grid={"anchor": [126, 252], "frac": [0.1, 0.2]})
+    assert gate.severity is Severity.OK  # still advisory-only, never a verdict
+    assert np.isnan(gate.detail["plateau_ratio"])
+    assert gate.detail["plateau_reason"] == "best_sharpe_not_positive"
+
+
+@pytest.mark.parametrize(
+    ("frame", "grid", "expected"),
+    [
+        (pd.DataFrame(), {"fast": [5, 10]}, "empty_grid"),
+        (pd.DataFrame([{"sharpe": 1.0, "exp_id": "a"}]), {}, "no_parameter_axes"),
+        (
+            pd.DataFrame([{"fast": 5, "sharpe": float("nan"), "exp_id": "a"}]),
+            {"fast": [5, 10]},
+            "no_finite_sharpe",
+        ),
+        (
+            pd.DataFrame([{"fast": 5, "sharpe": 2.0, "exp_id": "a"}]),
+            {"fast": [5]},
+            "no_neighbors",
+        ),
+    ],
+    ids=["empty", "no_axes", "all_nan", "single_cell"],
+)
+def test_every_plateau_skip_path_names_itself(frame, grid, expected) -> None:  # type: ignore[no-untyped-def]
+    # Each way the gate can decline must be distinguishable from "measured and fine".
+    gate = _plateau_gate(frame, grid=grid)
+    assert gate.severity is Severity.OK
+    assert gate.detail["plateau_reason"] == expected
+
+
+def test_measured_plateau_reason_is_ok() -> None:
+    frame = pd.DataFrame(
+        [
+            {"fast": 10, "sharpe": 4.0, "exp_id": "best"},
+            {"fast": 5, "sharpe": 3.8, "exp_id": "n"},
+            {"fast": 15, "sharpe": 3.9, "exp_id": "n"},
+        ]
+    )
+    gate = _plateau_gate(frame, grid={"fast": [5, 10, 15]})
+    assert gate.detail["plateau_reason"] == "measured"
+    assert not np.isnan(gate.detail["plateau_ratio"])
 
 
 def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[no-untyped-def]

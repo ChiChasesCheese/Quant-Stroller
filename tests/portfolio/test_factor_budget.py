@@ -236,3 +236,66 @@ def test_construct_hook_fills_nan_weights_as_zero() -> None:
     out = construct(weights, {})
     assert out.iloc[0, 0] == 0.0
     assert not out.isna().to_numpy().any()
+
+
+# ------------------------------------------------- 6. dollar-neutrality under the projection
+
+
+def _held_subset_book(n_universe: int = 200, n_held: int = 60) -> tuple[pd.Series, pd.DataFrame]:
+    """A dollar-neutral book on a HELD SUBSET, with loadings z-scored over the FULL universe.
+
+    This is the shape every cross-sectional L/S sleeve has: exposures are standardized on the
+    whole cross-section, then reindexed to the names actually held. Zero mean over the
+    universe does NOT survive that reindex — the held subset's loading column has a nonzero
+    mean, which is exactly what leaks into ``sum(w)``."""
+    rng = np.random.default_rng(101)
+    names = [f"s{i}" for i in range(n_universe)]
+    raw_beta = pd.Series(rng.normal(1.0, 0.35, n_universe), index=names)
+    z = (raw_beta - raw_beta.mean()) / raw_beta.std(ddof=0)  # zero mean over the FULL universe
+    signal = pd.Series(rng.normal(0.0, 1.0, n_universe), index=names)
+    k = n_held // 2
+    longs, shorts = signal.nlargest(k).index, signal.nsmallest(k).index
+    held = [*longs, *shorts]
+    w = pd.Series(0.0, index=held, dtype=float)
+    w.loc[longs] = 0.5 / k
+    w.loc[shorts] = -0.5 / k  # gross 1.0, dollar-neutral by construction
+    return w, z.reindex(held).to_frame("beta")
+
+
+def test_projection_on_non_demeaned_loadings_breaks_dollar_neutrality() -> None:
+    # Reproduction of the audit finding: the beta box is applied with the universe-z-scored
+    # loading column restricted to the held names. That column is no longer zero-mean, so the
+    # projection w -> w - lambda*b moves sum(w) by -lambda*sum(b) and the book stops being
+    # dollar-neutral — silently, since the exposure cap it was asked for IS satisfied.
+    w, loadings = _held_subset_book()
+    assert abs(float(w.sum())) < 1e-15  # dollar-neutral going in
+    assert abs(float(loadings["beta"].mean())) > 0.01  # held subset is NOT zero-mean
+
+    # closed form for the single-slab projection: sum(w) moves by -(b'w / ||b||^2) * sum(b)
+    leaked = factor_budget_cap(w, loadings, 0.0)
+    assert abs(float(leaked.sum())) > 0.005  # >0.5% of gross drifts out of dollar neutrality
+    # same order as the published qs-5cu cap_0.0 books (net exposure -0.0081/-0.0055/-0.0580)
+
+
+def test_demeaned_loadings_cap_the_same_exposure_without_moving_sum_w() -> None:
+    # The fix: demean the loading column over the projected universe (the box analogue of
+    # `factor_neutralize(add_intercept=True)`). For a dollar-neutral book b'w == (b - mean)'w
+    # exactly, so this caps the IDENTICAL exposure — it only removes the sum(w) leak.
+    w, loadings = _held_subset_book()
+    b = loadings["beta"]
+    assert float(b @ w) == pytest.approx(float((b - b.mean()) @ w), abs=1e-15)
+
+    out = factor_budget_cap(w, loadings, 0.0, demean=True)
+    assert abs(float(out.sum())) < 1e-12  # dollar neutrality survives the projection
+    assert abs(float((b - b.mean()) @ out)) < 1e-8  # and the demeaned beta exposure is capped
+
+
+def test_demean_leaves_an_already_zero_mean_loading_column_alone() -> None:
+    # When the caller already demeaned over the held names, `demean=True` is a no-op:
+    # the flag is a guard, not a second transform.
+    loadings = _loadings(9, 3, seed=3)
+    loadings = loadings - loadings.mean()
+    w = _tilted_book(loadings, sigmas=2.0, seed=5)
+    plain = factor_budget_cap(w, loadings, 0.3)
+    guarded = factor_budget_cap(w, loadings, 0.3, demean=True)
+    assert np.allclose(plain.to_numpy(), guarded.to_numpy(), atol=1e-12)

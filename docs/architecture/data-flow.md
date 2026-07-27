@@ -68,6 +68,7 @@ flowchart TD
 - 入口:`run_experiment(signal_fn, bundle, *, family, lookback, holding, n_trials, ledger_root, fee_bps=None, cost_scenario=None, n_folds=5, market=None, construct=None, engine=VectorEngine(), ...)`。`fee_bps=None` 时由 `resolve_fee_bps` 按 `market`/`cost_scenario` 解析成本,不显式给则市场默认。
 - `signal_fn: Callable[[dict[str,DataFrame]], DataFrame]` —— **横截面、权重**(多正空负)。
 - **关键事实**:`harness.py` **不 import** `Strategy`、`Factor` 或 `NautilusEngine`(执行 e2e 引擎);它只依赖 `compute_metrics` + `BacktestEngine` 缝后的 `VectorEngine`(默认引擎,`engine=` 可注入)。回测力学走 `VectorEngine.oos_returns`(原内嵌的 `_oos_returns` 已抽出为可换引擎)。
+- **成本计量**:每折的换手对**跨折结转的账本**算 `|Δw|` —— 第 1 折从现金建仓、后续折按上一折收盘仓位换手。折的首个 bar 与其他 bar 同等计费,**没有免费入场**(qs-pbbj;此前 `diff().fillna(0)` 让 5 次建仓/换仓全免,系统性高估低换手账本)。
 - 闸门:`truncation_invariance` / `data_quality` / `deflated_sharpe` / `crowding_warn`,以及命名 `market=` 时的 `trade_mode`(禁空市场提前 FAIL 做空信号)。`market=` 还是市场结构的**单一真相**:它驱动年化、`trade_mode` 闸,并在无自定义 `construct` 时自动施加无做空 / 涨跌停 enforcement。
 
 ## 数据层:cache-first(两个世界共享的唯一地基)

@@ -73,6 +73,11 @@ class VectorEngine:
     return. ``fee`` is a flat fraction (``float``) or a per-(date, asset) fraction
     panel (``DataFrame``). Folds are concatenated into the returned panels.
 
+    Turnover is measured against the book carried across the fold boundary, so the
+    first bar of a fold is charged like any other bar: fold 1 pays to enter from cash,
+    later folds pay the rebalance out of the previous fold's closing weights. (Charging
+    nothing there made every entry free — an outright subsidy for low-turnover books.)
+
     ``session_aware=True`` masks cross-session (overnight/weekend) returns via
     :func:`session_returns` — the intraday mode (this absorbed the former
     ``IntradaySessionEngine``); the default is daily close-to-close.
@@ -108,11 +113,19 @@ class VectorEngine:
         weight_pieces: list[pd.DataFrame] = []
         return_pieces: list[pd.DataFrame] = []
         rets = session_returns(close) if self.session_aware else close.pct_change(fill_method=None)
+        held = pd.Series(0.0, index=close.columns, dtype=float)  # book carried across folds
         for _train, test in purged_embargo_split(close.index, n_folds=n_folds, embargo=embargo):
             win = {k: v.loc[: test.max()] for k, v in bundle.items()}
             w = signal_fn(win).shift(1).reindex(close.loc[: test.max()].index).fillna(0.0)
             w_test = w.loc[test]
-            dw = w_test.diff().abs().fillna(0.0)
+            # The first bar of a fold is a real trade: entering from cash (fold 1) or
+            # rebalancing out of the previous fold's closing book (folds 2..n). ``diff()``
+            # leaves it NaN, and filling that with 0 used to make every fold entry free.
+            dw = w_test.diff()
+            if len(dw):
+                dw.iloc[0] = w_test.iloc[0] - held.reindex(w_test.columns).fillna(0.0)
+                held = w_test.iloc[-1]
+            dw = dw.abs().fillna(0.0)
             cost = model.cost(dw, win)
             rets_test = rets.loc[test]
             port = (w_test * rets_test).sum(axis=1) - cost

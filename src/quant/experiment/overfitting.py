@@ -35,8 +35,31 @@ from quant.experiment.splits import (
 
 
 def _col_sharpe(block: pd.DataFrame) -> pd.Series:
+    """Per-config Sharpe on a block; a zero-variance (inert) column scores ``-inf``.
+
+    Scoring a flat column 0.0 would rank "hold cash" ABOVE every loss-making config, so the
+    IS-argmax selects the non-strategy and PBO degenerates to the rank stability of cash
+    (a sweep of pure losers reported ``pbo = 0.0``). A column that never moves has an
+    undefined Sharpe, not a zero one, and must never win the in-sample selection."""
     sd = block.std(ddof=0)
-    return (block.mean() / sd.replace(0.0, np.nan)).fillna(0.0)
+    scored = block.mean() / sd.replace(0.0, np.nan)
+    return scored.fillna(-np.inf)
+
+
+MIN_INTERPRETABLE_CONFIGS = 8
+"""Below this many configs the PBO staircase is coarser than the effect it is meant to show.
+
+PBO is the frequency with which the IS-best lands below the OOS MEDIAN, so its entire
+resolution is the rank grid ``1/(n_configs + 1)``. On a 4-cell grid every split contributes
+one of 4 possible ranks and the estimate moves in 20-point steps — close enough to noise
+that reporting it as a cross-validation of the CSCV number overstates the agreement."""
+
+
+def _resolution_flags(n_configs: int) -> dict[str, object]:
+    return {
+        "pbo_rank_resolution": 1.0 / (n_configs + 1) if n_configs > 0 else float("nan"),
+        "pbo_interpretable": n_configs >= MIN_INTERPRETABLE_CONFIGS,
+    }
 
 
 def _logit_rank(oos: pd.Series, best: object) -> float:
@@ -52,10 +75,17 @@ def probability_of_backtest_overfitting(
     """PBO for a matrix of per-config return streams (rows = time, columns = configurations).
 
     Returns the PBO (0 = no overfitting, ~0.5 = pure luck, ->1 = the IS winner systematically
-    reverses OOS), the (evened) split count, and the number of configs."""
+    reverses OOS), the (evened) split count, the number of configs, and the rank-resolution
+    flags (``pbo_rank_resolution`` / ``pbo_interpretable``, see
+    :data:`MIN_INTERPRETABLE_CONFIGS`)."""
     m = returns_matrix.dropna(how="any")
     if m.shape[1] < 2 or len(m) < 4:
-        return {"pbo": float("nan"), "n_splits": 0, "n_configs": int(m.shape[1])}
+        return {
+            "pbo": float("nan"),
+            "n_splits": 0,
+            "n_configs": int(m.shape[1]),
+            **_resolution_flags(int(m.shape[1])),
+        }
     s = n_splits if n_splits % 2 == 0 else n_splits + 1
     s = min(s, len(m))
     if s % 2:
@@ -71,7 +101,12 @@ def probability_of_backtest_overfitting(
         oos = _col_sharpe(m.iloc[oos_rows])
         lambdas.append(_logit_rank(oos, n_star))
     arr = np.array(lambdas)
-    return {"pbo": float((arr <= 0).mean()), "n_splits": s, "n_configs": int(m.shape[1])}
+    return {
+        "pbo": float((arr <= 0).mean()),
+        "n_splits": s,
+        "n_configs": int(m.shape[1]),
+        **_resolution_flags(int(m.shape[1])),
+    }
 
 
 def _series_sharpe(x: pd.Series) -> float:
@@ -107,6 +142,7 @@ def cpcv_pbo(
         "n_groups": n_groups,
         "n_test_groups": n_test_groups,
         "embargo": embargo,
+        **_resolution_flags(n_configs),
     }
     if n_configs < 2 or len(m) < 2 * n_groups:
         return degenerate
@@ -159,6 +195,7 @@ def cpcv_pbo(
         "path_sharpe": path_sharpe,
         "path_splits": path_splits,
         "splits": splits,
+        **_resolution_flags(n_configs),
     }
 
 

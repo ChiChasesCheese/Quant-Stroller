@@ -179,6 +179,11 @@ def _plateau_gate(
     ``plateau_ratio`` is the mean Sharpe of the Chebyshev-1 neighbors around the best
     parameter cell divided by the best Sharpe. A low value means the sweep found a spike
     rather than a broad plateau. This is WARN-only: it never participates in verdicts.
+
+    The gate declines to measure on several shapes (all-negative grid, single cell, no finite
+    Sharpe, ...). A bare NaN ratio made those indistinguishable from a diagnostic that never
+    ran — two published sweeps carried ``plateau_ratio = NaN`` on every row with no trace of
+    why — so ``plateau_reason`` always names the branch that produced the number.
     """
     empty_detail = {
         "plateau_ratio": float("nan"),
@@ -186,20 +191,32 @@ def _plateau_gate(
         "best_sharpe": float("nan"),
         "n_neighbors": 0,
         "min_ratio": float(min_ratio),
+        "plateau_reason": "measured",
     }
     if frame.empty:
-        return GateResult("plateau", Severity.OK, "empty grid; plateau skipped", empty_detail)
+        return GateResult(
+            "plateau",
+            Severity.OK,
+            "empty grid; plateau skipped",
+            {**empty_detail, "plateau_reason": "empty_grid"},
+        )
     keys = list(grid)
     if not keys:
         return GateResult(
-            "plateau", Severity.OK, "no parameter axes; plateau skipped", empty_detail
+            "plateau",
+            Severity.OK,
+            "no parameter axes; plateau skipped",
+            {**empty_detail, "plateau_reason": "no_parameter_axes"},
         )
 
     sharpes = pd.to_numeric(frame["sharpe"], errors="coerce")
     if sharpes.dropna().empty:
         # all-NaN grid: idxmax would raise — an advisory WARN gate must never kill a sweep.
         return GateResult(
-            "plateau", Severity.OK, "no finite Sharpe values; plateau skipped", empty_detail
+            "plateau",
+            Severity.OK,
+            "no finite Sharpe values; plateau skipped",
+            {**empty_detail, "plateau_reason": "no_finite_sharpe"},
         )
     best_label = sharpes.idxmax()
     best_idx = int(sharpes.index.get_loc(best_label))
@@ -211,11 +228,13 @@ def _plateau_gate(
         "best_exp_id": str(best.get("exp_id", "")),
     }
     if not np.isfinite(best_sharpe) or best_sharpe <= 0:
+        # dividing a neighbor mean by a non-positive best flips the ratio's sign — undefined,
+        # not zero. Say so explicitly instead of emitting a bare NaN.
         return GateResult(
             "plateau",
             Severity.OK,
             "best Sharpe is not positive; plateau ratio not meaningful",
-            detail,
+            {**detail, "plateau_reason": "best_sharpe_not_positive"},
         )
 
     positions = [_grid_position(row, grid=grid, keys=keys) for _, row in frame.iterrows()]
@@ -230,7 +249,7 @@ def _plateau_gate(
             "plateau",
             Severity.OK,
             "no Chebyshev-1 neighbors; plateau skipped",
-            {**detail, "n_neighbors": 0},
+            {**detail, "n_neighbors": 0, "plateau_reason": "no_neighbors"},
         )
 
     neighbor_mean = float(pd.to_numeric(neighbors, errors="coerce").mean())
@@ -276,6 +295,7 @@ def _grid_position(
 def _annotate_plateau(frame: pd.DataFrame, gate: GateResult) -> None:
     frame["plateau_ratio"] = float(gate.detail["plateau_ratio"])
     frame["gate_plateau"] = gate.severity.value
+    frame["plateau_reason"] = str(gate.detail["plateau_reason"])
 
 
 def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
@@ -291,6 +311,7 @@ def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
         updated = stored.iloc[0].to_dict()
         updated["plateau_ratio"] = float(row["plateau_ratio"])
         updated["gate_plateau"] = str(row["gate_plateau"])
+        updated["plateau_reason"] = str(row["plateau_reason"])
         record(updated, root=ledger_root)
 
 
@@ -299,9 +320,11 @@ def _with_plateau_report(report: dict[str, object], frame: pd.DataFrame) -> dict
     if frame.empty or "plateau_ratio" not in frame:
         out["plateau_ratio"] = float("nan")
         out["gate_plateau"] = Severity.OK.value
+        out["plateau_reason"] = "empty_grid"
         return out
     out["plateau_ratio"] = float(frame["plateau_ratio"].iloc[0])
     out["gate_plateau"] = str(frame["gate_plateau"].iloc[0])
+    out["plateau_reason"] = str(frame["plateau_reason"].iloc[0])
     return out
 
 
