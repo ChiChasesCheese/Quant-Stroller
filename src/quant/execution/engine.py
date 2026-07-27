@@ -42,6 +42,7 @@ production default.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -57,6 +58,33 @@ from quant.execution.tca import FillTCA
 from quant.portfolio.sizing import target_shares
 
 _QTY_EPS = 1e-12
+
+
+#: Fraction of cash held back when sizing a BUY. The fill price exceeds the mark by the venue's
+#: slippage and a fee is charged after it, neither of which the engine can read from the broker
+#: interface. Sizing to the last cent therefore produces the rejection this trimming exists to
+#: prevent. 0.5% is generous next to realistic slippage (1-30 bps) and costs a rounding
+#: remainder of exposure.
+_CASH_HEADROOM = 0.005
+
+
+def _affordable_qty(qty: float, mark: float, broker: object, lot: float) -> float:
+    """Trim a BUY to what the account can pay for, rounded down to a whole lot.
+
+    Returns 0.0 when not even one lot is affordable -- the caller reports that rather than
+    submitting an order the venue will refuse."""
+    account = getattr(broker, "account", None)
+    if not callable(account) or mark <= 0:
+        return qty
+    try:
+        cash = float(account().cash)
+    except Exception:  # a broker that cannot answer must not silently block trading
+        return qty
+    budget = cash * (1.0 - _CASH_HEADROOM)
+    if qty * mark <= budget:
+        return qty
+    lots = math.floor(budget / (mark * lot)) if lot > 0 else 0.0
+    return max(0.0, float(lots) * lot)
 
 
 def _lot_size(market_full: str) -> float:
@@ -119,6 +147,11 @@ class TickResult:
 
     submitted: list[Order] = field(default_factory=list)
     blocked: list[tuple[Order, str]] = field(default_factory=list)
+    # The VENUE refused (insufficient cash, bad tick size, halt) — distinct from `blocked`
+    # (our risk manager refused) and `skipped` (below the rebalance band). Without this a
+    # reject was reported nowhere: not filled, not blocked, not skipped, just absent, so a
+    # book could fail to establish half its positions and the tick still read as normal.
+    rejected: list[tuple[Order, str]] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     locked: list[str] = field(default_factory=list)
     fills: list[FillTCA] = field(default_factory=list)
@@ -231,6 +264,21 @@ class LiveEngine:
 
             side = OrderSide.BUY if trade_delta > 0 else OrderSide.SELL
             qty = abs(trade_delta)
+            if side == OrderSide.BUY:
+                # Sizing against EQUITY is right for a target weight; the order is paid for in
+                # CASH, and the fill lands above the mark by the venue's slippage. So a
+                # fully-invested book asks for exactly one slippage more than it holds on its
+                # last leg, and the venue refuses the whole leg (qs-8zjb: 250 of 490 orders,
+                # book left ~30% in cash with nothing reporting it).
+                #
+                # Trim to what is affordable rather than submit a doomed order: a leg short by
+                # a rounding remainder is far closer to the requested weight than no leg at
+                # all. `_CASH_HEADROOM` covers the slippage and fee charged after the fill;
+                # sizing to the last cent guarantees the refusal it is meant to avoid.
+                qty = _affordable_qty(qty, mark, self.router.for_symbol(sym), lot)
+                if qty <= _QTY_EPS:
+                    result.skipped.append(key)
+                    continue
             if self.policy is not None:
                 order = self.policy.plan_order(
                     client_id=f"live-{key}",
@@ -256,6 +304,14 @@ class LiveEngine:
                 continue
             filled = self.router.submit(order)
             result.submitted.append(filled)
+            if filled.status == OrderStatus.REJECTED:
+                # Measured on the first end-to-end dry run (qs-8zjb): a fully-invested book
+                # sizes against equity while the fill lands at mark x (1 + slippage), so its
+                # last order overdraws by exactly the slippage and the venue refuses. 250 of
+                # 490 orders were rejected across one track and NOTHING reported it — the
+                # book simply sat ~30% in cash, which in a falling market read as skill.
+                result.rejected.append((filled, "venue rejected (insufficient cash or venue rule)"))
+                continue
             self._charge_fill_cost(filled, sym, scenario=scenario, fee_bps=fee_bps)
             tca = _fill_tca(filled, scenario=scenario, now=now)
             if tca is not None:
@@ -334,14 +390,17 @@ def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA |
         return None
     if order.avg_fill_price is None or order.decision_price is None:
         return None
-    arrival = order.arrival_price if order.arrival_price is not None else order.decision_price
+    # Do NOT fall back to decision_price: that makes "delay unmeasured" identical to
+    # "delay was zero", and the unobserved cost then lands in drift attribution's residual --
+    # the bucket labelled alpha decay. A data gap must not read as a dead edge.
+    arrival = order.arrival_price
     return FillTCA(
         market=order.symbol.market_full,
         symbol=str(order.symbol),
         side=order.side,
         qty=order.filled_qty or order.qty,
         decision_price=float(order.decision_price),
-        arrival_price=float(arrival),
+        arrival_price=float(arrival) if arrival is not None else None,
         fill_price=float(order.avg_fill_price),
         scenario=scenario,
         ts=now or order.created_at,

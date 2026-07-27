@@ -52,7 +52,10 @@ class FillTCA:
     side: OrderSide
     qty: float
     decision_price: float
-    arrival_price: float
+    # None = the venue never told us when the order arrived. Distinct from "arrival equalled
+    # decision", which a paper broker legitimately reports (paper fills are instantaneous).
+    # Collapsing the two makes an unmeasured delay indistinguishable from a genuine zero.
+    arrival_price: float | None
     fill_price: float
     scenario: str = "central"
     ts: datetime | None = None
@@ -61,19 +64,31 @@ class FillTCA:
         return 1.0 if self.side == OrderSide.BUY else -1.0
 
     @property
+    def arrival_known(self) -> bool:
+        """Whether the venue stamped an arrival price. ``False`` means delay is UNMEASURED --
+        its cost is real but invisible, and lands in whatever bucket absorbs the remainder."""
+        return self.arrival_price is not None
+
+    @property
     def delay_bps(self) -> float:
-        if self.decision_price <= 0:
+        if self.decision_price <= 0 or self.arrival_price is None:
             return 0.0
         return self._sign() * (self.arrival_price - self.decision_price) / self.decision_price * 1e4
 
     @property
     def trading_bps(self) -> float:
-        if self.arrival_price <= 0:
+        """Arrival -> fill. With no arrival, the split is unknowable, so the WHOLE
+        decision -> fill move is reported here rather than dropped: losing the delay must not
+        also lose the slippage."""
+        base = self.arrival_price if self.arrival_price is not None else self.decision_price
+        if base <= 0:
             return 0.0
-        return self._sign() * (self.fill_price - self.arrival_price) / self.arrival_price * 1e4
+        return self._sign() * (self.fill_price - base) / base * 1e4
 
     @property
     def is_bps(self) -> float:
+        """Implementation shortfall: decision -> fill. Always measurable — it needs no
+        arrival, which is why it stays trustworthy when the venue stamps nothing."""
         if self.decision_price <= 0:
             return 0.0
         return self._sign() * (self.fill_price - self.decision_price) / self.decision_price * 1e4

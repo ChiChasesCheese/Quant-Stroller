@@ -53,6 +53,27 @@ _FX_EXCHANGE = "IDEALPRO"
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
+#: Seconds between historical requests. IB's documented pacing is ~60 requests / 10 minutes,
+#: so 11s keeps a sustained batch under it with margin. There is no error to react to when the
+#: limit is crossed -- IB simply stops answering -- so the spacing has to be ours.
+DEFAULT_MIN_REQUEST_INTERVAL = 11.0
+
+#: Consecutive empty responses before we call it an outage rather than a data gap. A holiday
+#: range legitimately returns nothing, so a couple in a row is normal; a run of them is what a
+#: throttled connection looks like.
+DEFAULT_EMPTY_STREAK_LIMIT = 3
+
+
+class IBPacingSuspectedError(RuntimeError):
+    """Consecutive empty responses that look like throttling, not absent data.
+
+    Raised rather than returned, because the two are indistinguishable in the payload and the
+    consequences are opposite: an empty window is a fact a backtest should model, while a
+    throttled connection is an outage it must not mistake for one. IB's own signal is useless
+    here -- past the limit it surfaces as ``Unable to resolve contract details``, a message
+    about the CONTRACT for a problem about the RATE."""
+
+
 #: IB bar-spec for the timeframes we ask for. IB's vocabulary is its own; an unmapped timeframe
 #: must raise rather than silently fetch a different resolution.
 _BAR_SPECS: dict[str, str] = {
@@ -106,9 +127,22 @@ class IBSource(DataSource):
         host: str = "127.0.0.1",
         port: int = 4002,
         client_id: int = 51,
+        min_request_interval: float = DEFAULT_MIN_REQUEST_INTERVAL,
+        empty_streak_limit: int = DEFAULT_EMPTY_STREAK_LIMIT,
+        _now: Callable[[], float] | None = None,
+        _sleep: Callable[[float], None] | None = None,
     ) -> None:
         self._fetch_fn = fetch_fn
         self._host, self._port, self._client_id = host, port, client_id
+        self._min_interval = float(min_request_interval)
+        self._empty_streak_limit = int(empty_streak_limit)
+        self._empty_streak = 0
+        self._last_request_at: float | None = None
+        # Injected so the throttle is testable without spending wall-clock seconds.
+        import time as _time
+
+        self._now = _now or _time.monotonic
+        self._sleep = _sleep or _time.sleep
         # One client per source, built lazily — see _fetch_from_gateway for why constructing
         # one per call is fatal rather than merely wasteful.
         self._loop: Any = None
@@ -121,6 +155,7 @@ class IBSource(DataSource):
         end: datetime,
         timeframe: str = "1d",
     ) -> pd.DataFrame:
+        self._wait_for_pacing_slot()
         raw = (self._fetch_fn or self._fetch_from_gateway)(
             instrument_id=instrument_id_for_symbol(symbol),
             bar_spec=bar_spec_for(timeframe),
@@ -128,7 +163,17 @@ class IBSource(DataSource):
             end=end,
         )
         if not raw:
+            self._empty_streak += 1
+            if self._empty_streak >= self._empty_streak_limit:
+                raise IBPacingSuspectedError(
+                    f"{self._empty_streak} consecutive empty responses from IB "
+                    f"(latest: {symbol}) — this is what pacing looks like, and an empty list "
+                    f"is indistinguishable from a genuine no-trade window. Refusing to hand "
+                    f"a backtest a hole that is really an outage; wait out the limit "
+                    f"(~10 min) or raise min_request_interval."
+                )
             return pd.DataFrame(columns=_COLUMNS)
+        self._empty_streak = 0
 
         df = pd.DataFrame(
             {
@@ -148,6 +193,19 @@ class IBSource(DataSource):
         hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
         df = df[(df["ts"] >= lo) & (df["ts"] <= hi)]
         return df.sort_values("ts").reset_index(drop=True)[_COLUMNS]
+
+    def _wait_for_pacing_slot(self) -> None:
+        """Space requests. IB gives no error when the limit is crossed -- it just stops
+        answering -- so waiting is the only way to stay under it."""
+        if self._min_interval <= 0:
+            self._last_request_at = self._now()
+            return
+        last = self._last_request_at
+        if last is not None:
+            elapsed = self._now() - last
+            if elapsed < self._min_interval:
+                self._sleep(self._min_interval - elapsed)
+        self._last_request_at = self._now()
 
     def _fetch_from_gateway(
         self, *, instrument_id: str, bar_spec: str, start: datetime, end: datetime

@@ -283,6 +283,131 @@ advisory),本页只记**能力与基础设施**的演进。
   `_US_MAP`/`_CN_MAP` 改名);②**AST 扫描** `providers.py`,把每个 provider 所有 return 分支上
   的字面 panel key 都断言有卡——因为喂空数据的 fixture 只会走 degenerate 早返回,`short_int`
   当年正是这样溜过去的。两条闸各用一个变异实测确认会挂。
+## 2026-07-27 · 执行漂移归因:把 sim→live 的差距拆成能动手的原因 (qs-lve.13 AC3, #NNN)
+## 2026-07-27 · 执行漂移归因:把 sim→live 的差距拆成能动手的原因 (qs-lve.13 AC3, #554)
+
+**新增**
+- `quant.execution.drift_attribution`:`attribute_drift()` / `DriftAttribution`。
+  `experiment.reconcile` 已经**度量**了 sim→live 差距(tracking error / mean drift / Sharpe 衰减),
+  但说不出**为什么**——而运维上那才是全部问题:滑点造成的漂移靠改交易方式修,alpha 衰减造成的
+  漂移再怎么改执行都没用、book 该下线。**一个既可能是这个又可能是那个的数字,正是死策略能一直
+  跑下去的原因。**
+- 五个桶,每个对应一根可动的杠杆:`delay`(决策价→到达价:缩短决策到下单的链路)、
+  `trading`(到达价→成交价:换交易方式/规模/紧迫度)、`fees`(换场所,不是靠手艺谈下来的)、
+  `unfilled`(下单规模/手数取整/被拒)、`residual`(**edge 本身**——alpha 衰减)。
+- **各项精确加总到总差距**:`residual` 定义为总额减去所有具名项,恒等式按构造成立,报告可审计。
+  这是刻意的弱主张;强主张是**具名项全部由实测价量算出**,所以换算错了会让残差**鼓起来**而不是
+  藏进余量里。测试正钉这一点:用手算的滑点造出漂移,必须落进 `trading` 且残差 ≈ 0。
+- `dominant_cause` **把 residual 一起参与排名**——「这笔差距我们大部分解释不了」是对账能告诉
+  运维的最重要的一句话,只排具名项会把它埋掉。
+
+**修复(实现中被测试抓出)**
+- 逐笔 bps→组合收益的换算必须**用各分量自己的基准价**:`delay_bps` 除以决策价、`trading_bps`
+  除以到达价。统一按决策价加权会差一个 delay 本身的量(20bps 移动上差 0.2%)——小到像舍入误差,
+  错得恰好是本模块存在的理由。
+
+- **residual 是上界,不是测量值**(#563 worker 对抗式复核揪出):`engine._fill_tca` 在 broker 没盖
+  mid 时会把 `arrival_price` 回落成 `decision_price`,于是「真的没延迟」与「延迟没测」**长得一模一样**,
+  那份未观测的延迟成本会落进 `residual`——也就是被标成「alpha 衰减」的那个桶。**静默这样报,等于把
+  数据缺口归咎于 edge 已死,让人为错误的理由撤下一个活着的 book**,恰是本模块存在要防的误归因。
+  新增 `n_fills_without_arrival` / `delay_is_measured`,并在 caveat 里明说「residual 是 alpha 衰减的
+  上界,别只凭这个数退役一个 book」。
+
+- **接进 papertrack,闭合 dry-run 主链**:`TrackResult` 新增 `drift` 字段。`run_track` 此前**已经**
+  测出差距(`reconcile`)、**也已经**收集了解释差距所需的三价成交(`FillTCA`),但**两半从未接上**——
+  于是一条 paper track 能告诉运维「book 跑输了回测」,却说不出该拉哪根杠杆。而两根杠杆的方向是
+  相反的:滑点靠改交易方式修,残差意味着 edge 衰减、**再怎么改执行都没用,book 该下线**。
+  归因就是那个 join;不接上,收集来的成交就没有任何人读。
+- 没有时间戳的成交**被丢弃而不是猜一个周期**:猜错会把一笔真实成本挪到错误的日子,在调仓边界上
+  还会挪到差距的另一侧。
+
+**修复:venue 拒单不再静默消失**(dry-run 首跑抓到,qs-8zjb)
+- `TickResult` 新增 `rejected`。此前它只有 `blocked`(**我们的**风控拒了)和 `skipped`(低于调仓带宽),
+  **没有任何位置装「venue 拒了」** —— 于是 `PaperBroker` 因现金不足产生的拒单彻底消失:没成交、
+  没被拦、没被跳过,就是不存在。
+- 实测(首次端到端 dry-run):一个满仓两标的 book 在 10bps 滑点下 **submitted=490 / fills=240**,
+  另外 250 笔全部因现金不足被拒。根因是引擎按**权益**定量,而成交发生在 `mark x (1+滑点)`,
+  所以满仓 book 的**最后一笔必然透支恰好一个滑点**。结果这个 book 全程躺着约 30% 现金,
+  **而结果里没有任何地方说出来** —— 在下跌市里它甚至看起来像跑赢了。
+- 「订单去哪了」现在必须闭合:`fills + blocked + skipped + rejected == submitted`(写进测试)。
+
+**修复:BUY 按现金裁剪,不再提交付不起的单**(同一根因的另一半)
+- 按**权益**定量对目标权重是对的,但订单要用**现金**支付,而成交价高于 mark 一个滑点。
+  于是满仓 book 的**最后一腿必然透支恰好一个滑点**,整条腿被 venue 拒掉。
+- 改为**裁剪到付得起的整手**:少一个舍入零头的腿,比完全没有这条腿离目标近得多。
+  连一手都买不起时如实报告,而不是发一张注定被拒的单(那只是把沉默换个地方)。
+- **修复前后对比**(同一价格路径、静态 0.7/0.3):
+
+  | slippage | 成交 | 期末权益 |
+  |---|---|---|
+  | 修前 0bps | 369 | 746,566 |
+  | 修前 10bps | **240** | **785,842**(加了成本反而多赚 5.3%) |
+  | 修后 0bps | 454 | 746,449 |
+  | 修后 10bps | 440 | **745,088**(更低,方向正确) |
+
+- 主链三档验收:差距随滑点**单调变负**;`trading` 桶 10→30bps 恰好 **2.98 倍**(线性);
+  主因从 `residual` 正确翻转为 `trading`。**管线现在说真话了。**
+- 341 条(执行 + papertrack + integration golden)零回归——说明既有账本没有跑在拒单路径上,
+  历史判决不受影响。
+
+**修复:未盖章的 arrival 不再被伪造成 decision**(根因,连带纠正一个我自己的假警报)
+- `engine._fill_tca` 此前把缺失的 `arrival_price` 填成 `decision_price`,于是「延迟**未测**」和
+  「延迟**确实为零**」变得一模一样(都是 `delay_bps == 0`)。两个消费者以不同方式读到同一个谎:
+  成本漂移巡逻少报延迟;漂移归因把未观测的延迟成本放进 `residual`——它标成 **alpha 衰减**的那个桶。
+- `FillTCA.arrival_price` 改为 `float | None` + 新增 `arrival_known`。**None = venue 没告诉我们**。
+  丢了延迟不能连滑点一起丢:无 arrival 时 `trading_bps` 报**整段 decision→fill**,而不是归零。
+  `is_bps`(实施缺口)不依赖 arrival,所以在 venue 什么都不盖时仍然可信。
+- **连带纠正**:`PaperBroker` **确实**盖 `arrival = mark`(paper 是瞬时成交),所以那些
+  `arrival == decision` 是**真实测量出的零**。我先前用 `==` 当判据,在**每一条 paper track 上都
+  误报**「延迟未测」。改用 `arrival_known` 后,真数据 dry-run 的 `delay_measured` 从 False 变 True,
+  **归因数值一字未变** —— 这正是纠正一个报告缺陷该有的样子。
+
+**修复:IBSource 自带节流,并且不把「被限流的沉默」读成「没有数据」**
+- 实测(2026-07-27):连打若干历史请求后 IB **停止应答**。之后每个请求挂约 2 分钟,然后浮出
+  `Unable to resolve contract details` —— 一条关于**合约**的消息,而问题出在**速率**上。
+  `request_bars` 把它变成空列表,而空列表在下游读起来是「这个标的那段时间没交易」。
+  **回测看到的是一个数据缺口,而不是一次故障。**
+- 两条性质,第二条才是要害:
+  ①请求间隔 `DEFAULT_MIN_REQUEST_INTERVAL=11s`(IB 文档约 60 请求/10 分钟,留余量)——
+  越限时 IB **不报错**,所以间隔只能由我们自己保证;
+  ②连续空响应达阈值抛 `IBPacingSuspected` 而**不是返回空**。两者在数据里无法区分,但后果相反:
+  空窗口是回测**该建模**的事实,被限流是它**绝不能误当成事实**的故障。一次成功即清零,
+  否则长跑里零散的假期最终也会把守卫触发,把一次正常拉取变成假故障。
+- 节流的时钟与 sleep 可注入,所以测试不用真花墙钟时间。
+
+**修复:敞口差归位到 `unfilled`,residual 恢复成它声称的东西**
+- dry-run 套件(5 配置 x 3 滑点档)抓到归因的**核心前提在高换手策略上失效**:`residual` 随滑点漂移
+  (reversal 0.0041、BOOK 0.0030,约为其自身量级的一半),而滑点是纯成本、本该整个落进 `trading`。
+- 机制不是记账错误:**成本改变的是成交路径本身** —— 滑点改变成交价 ⇒ 改变持仓量 ⇒ 改变下一期
+  delta ⇒ 在 `min_trade_notional` 带宽附近翻转「交易/跳过」。于是 live 腿**真的**持有了不同的东西,
+  而那是一个**敞口差**——`unfilled` 桶的定义正是「paper 有而 live 没建上的敞口」。它此前恒为 0,
+  因为从没人去算,于是差额无处可归、落进标着 alpha 衰减的 `residual`。
+- `_replay` 现在记录**实际持仓权重**(`TrackResult.realized_weights`):`weights` 说的是要什么,
+  只有它说得出拿到了什么。`_attribute` 用两者之差 x 次期收益填 `unfilled`。
+- **决定性验证:0bps 时 residual 恰好为 0.00000**(全部 5 个配置)。零成本下 live 与 paper 的
+  唯一差异就是敞口,归因现在精确地这么说。
+- 符号错过一次并被数字抓回来:第一版取成 `(target - realized)`,于是 residual 变成 gap 的**两倍**,
+  而自洽检查**仍然通过**——稳定且错误。正确的是 `(realized - target)`,因为每个桶都是对
+  `live - paper` 的贡献。
+
+**测试卫生(顺带发现)**:`100.0 + pd.Series(range(n))` 产生**整数索引**的 Series,放进
+`DataFrame(index=日期)` 时按索引对齐 ⇒ **整列 NaN**,半个 universe 静默消失而断言照样通过。
+本仓既有的 `test_wallets_run_track.py` fixture 用的是同一模式。
+
+**新增:阴性对照闸常驻测试套件**
+- 一个**已知零 edge** 的信号必须从管线里出来仍是零。这是唯一能抓到管线**凭空造收益**的测试
+  (前视 / 成本未计 / 撮合过宽)—— 活策略当不了这个对照:它赚钱时你分不清是 edge 还是假象。
+- **断言方向就是全部要点**:这里出现可观正 Sharpe 是**失败**,不是发现。
+- 三条:①零 edge 信号跑完 10bps 成本后 |Sharpe| < 1.0;②Sharpe **绝不随成本上升**
+  (成本不可能让人赚钱,若看起来会,那是成本在改变收益水平之外的东西);
+  ③无 edge 可衰减时,`residual` 必须小于实测 `trading` 成本——否则归因是在把它解释不了的东西
+  算成 alpha 衰减。
+- 这条闸的现实依据见 `research/fx_negative_control.py`:forex 模型在 G10 主流对上命中率
+  **恰好 0.5000**,可交易期望已知为零。
+
+**诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
+日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
+`verify_parity` 交付。票据保持 blocked 而非宣布完成。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
