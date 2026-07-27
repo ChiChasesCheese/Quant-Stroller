@@ -16,6 +16,43 @@ from pydantic import (
 
 Number = StrictInt | StrictFloat
 
+# --- cadence ladder vocabulary (qs-lve.12) ----------------------------------------
+# The *vocabulary* lives here, in the schema module, and the *behaviour* lives in
+# ``quant.core.cadence`` (which imports these). Not the other way round: this module
+# must not import ``quant.core``, because ``quant.core`` imports ``quant.config``
+# imports this module — an import-linter acyclicity violation
+# (tests/architecture/test_import_linter_contract.py).
+CADENCE_VALUES: tuple[str, ...] = ("daily", "minute", "second", "tick")
+"""The frequency ladder, coarse to fine. The tuple order IS the ladder order."""
+
+DEFAULT_CADENCE_VALUE = "daily"
+"""What a market/book declaring nothing gets — the shape every book had pre-qs-lve.12."""
+
+# Unambiguous pandas offset aliases accepted as config input. "1m" is deliberately
+# ABSENT: pandas reads it as month-end, humans read it as one minute.
+CADENCE_ALIASES: dict[str, str] = {
+    "1d": "daily",
+    "1day": "daily",
+    "1min": "minute",
+    "1s": "second",
+    "1sec": "second",
+}
+
+
+def normalize_cadence(value: str) -> str:
+    """Canonical ladder name for a config token, or raise. The one parser."""
+    if not isinstance(value, str):
+        raise TypeError(f"cadence must be a string, got {type(value).__name__}: {value!r}")
+    token = value.strip().lower()
+    token = CADENCE_ALIASES.get(token, token)
+    if token not in CADENCE_VALUES:
+        raise ValueError(
+            f"unknown cadence {value!r}; expected one of {list(CADENCE_VALUES)} "
+            f"(aliases: {sorted(CADENCE_ALIASES)})"
+        )
+    return token
+
+
 _FALLBACK_DATA_SOURCES = frozenset(
     {
         "ccxt",
@@ -125,11 +162,20 @@ class MarketConfig(_StrictModel):
     market: StrictStr
     data: DataConfig
     calendar: StrictStr
+    # Rebalance-frequency ladder (qs-lve.12). Absent == "daily" — the shape every
+    # market had before the axis existed. Drives the live engine path, the
+    # annualization factor and the session edges together (quant.core.cadence).
+    cadence: StrictStr | None = None
     session: SessionConfig
     trading: TradingConfig
     fees: FeesConfig
     cost: CostConfig | None = None
     risk: RiskConfig | None = None
+
+    @field_validator("cadence")
+    @classmethod
+    def _cadence_must_be_on_the_ladder(cls, value: str | None) -> str | None:
+        return None if value is None else normalize_cadence(value)
 
 
 def data_source_names() -> tuple[str, ...]:
@@ -180,6 +226,7 @@ def resolve_market_config(
         "market": str(raw["market"]),
         "data": _resolve_data(dict(raw["data"])),
         "calendar": str(raw["calendar"]),
+        "cadence": normalize_cadence(str(raw.get("cadence") or DEFAULT_CADENCE_VALUE)),
         "session": dict(raw["session"]),
         "trading": _resolve_trading(dict(raw["trading"])),
         "fees": _resolve_fees(dict(raw["fees"])),

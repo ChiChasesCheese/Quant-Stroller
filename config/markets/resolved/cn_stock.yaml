@@ -2,6 +2,7 @@ market: cn.stock
 data:
   source: jqdata
 calendar: XSHG
+cadence: daily
 session:
   regular_open: 09:30
   lunch_start: '11:30'

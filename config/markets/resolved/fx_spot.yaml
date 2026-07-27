@@ -3,6 +3,7 @@ data:
   source: raw
   adjusted: true
 calendar: 24x5
+cadence: daily
 session:
   timezone: UTC
 trading:

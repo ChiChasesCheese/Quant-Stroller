@@ -3,6 +3,7 @@ data:                             # local default bar source (registry); panels 
   source: raw                     # fornax raw store (EODHD CC, USD-priced) only; off-host raises. --exchange opts into CCXT.
   adjusted: true
 calendar: 24x7
+cadence: daily                    # 频率阶梯档位 (qs-lve.12): 日频 → cron reconcile-tick;年化=365(24/7 无休市)
 session:
   timezone: UTC
 trading:

@@ -148,34 +148,45 @@ def sessions_in_range(calendar: str, start: date, end: date) -> list[date]:
 
 
 @lru_cache(maxsize=16)
-def _equity_session_minutes(calendar: str) -> int:
-    """Length of a regular trading session in minutes, from a representative session."""
-    cal = _xcal(calendar)
-    sess = cal.sessions_in_range("2024-01-02", "2024-01-10")[0]
-    delta = cal.session_close(sess) - cal.session_open(sess)
-    return int(delta.total_seconds() // 60)
-
-
-@lru_cache(maxsize=16)
 def _sessions_per_year(calendar: str) -> int:
     """Trading sessions in a representative recent full year."""
     return len(_xcal(calendar).sessions_in_range("2024-01-01", "2024-12-31"))
 
 
+@lru_cache(maxsize=16)
+def trading_minutes_per_year(calendar: str) -> int:
+    """REAL tradeable minutes in a representative recent full year (2024).
+
+    The honest denominator for intraday annualization (the cadence axis, qs-lve.12).
+    Counted from the calendar itself rather than ``session_close - session_open``, so
+    it is right where the crude difference lies:
+
+    - **midday breaks** — XSHG is 09:30-11:30 + 13:00-15:00 = **240** min/session, not
+      the 330 minutes spanned by open→close (a 37.5% over-count, i.e. a ~17% inflated
+      annualized Sharpe);
+    - **half sessions** — XNYS 2024 had three 13:00 closes (Jul 3, Nov 29, Dec 24), so
+      the year is 97_740 minutes, not the nominal 390 x 252 = 98_280.
+
+    ``24x7`` (crypto) is 1440 x 365; ``24x5`` (FX) is 1440 x the weekday session count.
+    An unknown calendar **raises** — there is no defensible fallback session length,
+    and a guessed one is a fabricated Sharpe."""
+    if is_24x7(calendar):
+        return 1440 * 365
+    if calendar.lower() in {"24x5", "24/5"}:
+        return 1440 * daily_periods_per_year(calendar)
+    cal = _xcal(calendar)
+    return len(cal.minutes_in_range("2024-01-01", "2024-12-31 23:59"))
+
+
 def bars_per_year(calendar: str, timeframe: str) -> int:
     """Number of bars of ``timeframe`` in a year, for annualizing intraday metrics.
 
-    24x7 markets run 1440 min/day x 365; an exchange calendar uses its regular
-    session length x sessions/year. ``1d`` returns one bar per session (365 for
-    24x7)."""
-    if is_24x7(calendar):
-        if timeframe == "1d":
-            return 365
-        return (1440 // _TF_MINUTES[timeframe]) * 365
+    24x7 markets run 1440 min/day x 365; an exchange calendar uses its REAL tradeable
+    minutes (:func:`trading_minutes_per_year` — breaks and half-days included) divided
+    by the timeframe. ``1d`` returns one bar per session (365 for 24x7)."""
     if timeframe == "1d":
-        return _sessions_per_year(calendar)
-    per_session = _equity_session_minutes(calendar) // _TF_MINUTES[timeframe]
-    return per_session * _sessions_per_year(calendar)
+        return 365 if is_24x7(calendar) else _sessions_per_year(calendar)
+    return trading_minutes_per_year(calendar) // _TF_MINUTES[timeframe]
 
 
 def daily_periods_per_year(calendar: str) -> int:

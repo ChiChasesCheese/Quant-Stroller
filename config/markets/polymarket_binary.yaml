@@ -2,6 +2,7 @@ market: polymarket.binary
 data:                             # local default bar source (registry)
   source: polymarket              # PolymarketSource (event-market daily probability bars)
 calendar: 24x7                     # 365 年化(run_experiment market= 自动)
+cadence: daily                     # 频率阶梯档位 (qs-lve.12): 日频 → cron reconcile-tick;年化=365(24/7)
 session:
   timezone: UTC
 trading:

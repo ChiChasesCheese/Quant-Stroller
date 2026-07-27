@@ -166,23 +166,73 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 `margin_init/maint`,无 SPAN/组合保证金证据;期权撮合 quote-driven 无 L2 队列;每 venue adapter
 订单类型需逐页核;`TradingNode` **单进程单例**(并行=多进程,一 node 内挂多策略)。
 
-## 4. 频率阶梯(日 → 分 → 秒 → tick)
+## 4. 频率阶梯(日 → 分 → 秒 → tick)—— **已落地**(`qs-lve.12`)
 
-把「再平衡频率」做成一等 **cadence 轴**(`qs-lve.12`),不是一刀切:
+「再平衡频率」是一等 **cadence 轴**,不是一刀切。**一个配置字段同时定死三件事**
+(引擎路径 / 年化因子 / session 边界),它们因此**不可能各自漂移**:
 
-| 档 | 触发 | 引擎路径 | 数据 | 典型 |
-|---|---|---|---|---|
-| **日频** | EOD cron | reconcile-tick(**保持**,那形状本就对) | 日 bar/panel | 横截面 L/S、慢因子 |
-| **分钟** | 分钟 bar 事件 | event-driven | tick→time bar 聚合 | 日内 session_aware |
-| **秒** | 秒 bar / quote 事件 | event-driven | tick→秒 bar / quote | 快日内 overlay |
-| **tick** | trade/quote 事件 | event-driven | raw tick / L1-L2 | 微结构(data-gated) |
+| 档 | 触发 | 引擎路径(已解析) | `bar_freq` | 年化 `periods_per_year` | session |
+|---|---|---|---|---|---|
+| **`daily`** | EOD cron | `reconcile_tick`(**保持不动**) | `1D` | 市场真实 session 数 | n/a(一根 bar 即一天) |
+| **`minute`** | 分钟 bar 事件 | `event_driven` | `1min` | **真实可交易分钟数** | RTH 掩码 |
+| **`second`** | 秒 bar / quote 事件 | `event_driven` | `1s` | 分钟数 x 60 | RTH 掩码 |
+| **`tick`** | trade/quote 事件 | `event_driven` | **无**(裸事件流) | **无 —— 直接 raise** | RTH 掩码 |
 
-- 日频**不动**:横截面权重天然「EOD 算权重→对账下单」,cron reconcile-tick 是对的,不强上事件环。
-- 分钟/秒/tick 走 event-driven:Nautilus `BarAggregation`(time/tick/volume/value + imbalance/runs
-  + Renko;INTERNAL 自建或 EXTERNAL venue 提供;纳秒分辨率)聚合,喂事件回调。
-- cadence 进 `market_config`/`BookSpec`,同时驱动**年化因子**与 **session 边界**。
+代码入口:`quant.core.cadence`(`Cadence` / `EnginePath` / `CadencePlan.resolve(market, cadence=)`)。
+词表(合法档位 + 别名)住在 `quant.config_markets`(schema 模块),**行为**住在 `quant.core.cadence`
+——反过来会闭合 `core → config → config_markets` 的导入环(import-linter `acyclic` 闸)。
+
+### 4.1 config 与优先级
+
+`config/markets/<market>.yaml` 增顶层 `cadence:`(缺省 = `daily`,已在六个 market yaml 与
+`config/markets/resolved/` 快照里显式写死);`BookSpec.cadence` 可覆盖。
+**优先级(越具体越优先)**:`BookSpec.cadence` > market yaml `cadence:` > `daily`。
+市场声明的是「该 venue 的默认节奏」,book 允许比它更细(日频股票市场上挂一条日内 overlay),
+所以 book 有最终发言权。非法档位在**构造/校验期**就炸,不会带着错年化跑到指标里。
+
+### 4.2 年化:从真实日历导出,导不出就 raise
+
+「一个你导不出来的年化因子就是谎」。三条形状取舍:
+
+- **日频不动**:`daily` 直接委托既有 `clock.daily_periods_per_year`(XNYS 252 / XSHG ~242 /
+  24x7 365 / 24x5 252 / 未知回落 252)。**所有既有日频回测数字逐位不变**,有回归测试钉住。
+- **日内是 session-bounded,不是 wall-clock**:`clock.trading_minutes_per_year` 直接数日历的
+  真实可交易分钟——**含午休、含半日市**。XNYS 2024 = **97 740** 分钟(不是 `365*24*60=525 600`,
+  也不是名义 `390*252=98 280`——2024 有三个 13:00 半日:7/3、11/29、12/24);
+  XSHG = 242 x 240 = **58 080**(午休 11:30-13:00 被扣掉;按 open→close 的 330 分钟算会高估 37.5%,
+  即把年化 Sharpe 吹高 ~17%);FX `24x5` = 252 x 1440 = **362 880**。
+- **crypto 24/7 就是 24/7**:`crypto.spot`/`crypto.perp` 没有休市,`minute` = 1440 x 365 =
+  **525 600** 是**真的**。同一 cadence,US 与 crypto 差 **5.38x**——这正是硬编码 252(或硬编码
+  `365*24*60`)会烙进净值的错。
+- **`tick` 不给年化**:tick 到达不规则,「每年多少 tick」是**行情带**的属性不是日历的属性,
+  所以 `periods_per_year` 对 `tick` **抛 `CadenceAnnualizationError`**;`CadencePlan.periods_per_year`
+  记 `None`(「不存在诚实因子」),不是 0、不是猜。日内 cadence 落在**无法解析的日历**上同样 raise
+  ——日频那条 252 回落在日内没有对应物。
+
+`compute_metrics(equity, cadence=..., market=...)` 是消费端:不传则沿用 `DEFAULT_PERIODS_PER_YEAR
+= 252`(遗留默认,逐位不变);同时传显式 `periods_per_year` 与 `cadence` 视为**歧义,直接拒**。
+
+### 4.3 session 边界
+
+`cadence_session_mask(index, cadence, market=, extended=)` 复用既有 `clock.session_mask`
+(**不另起日历实现**),extended 窗口读 market yaml 的 `session:` 块。`daily` 全 True——日 bar
+本身就是 session,再按 minute-of-day 掩一遍无意义;`minute`/`second`/`tick` 走 RTH 掩码
+(`session_aware=True`,即 `VectorEngine(session_aware=True)` 那条日内路径)。
+
+### 4.4 引擎路径:解析成决策,不重写 LiveEngine
+
+- **日频不动**:横截面权重天然「EOD 算权重 → 对账下单」,cron reconcile-tick 是对的,
+  **不强上事件环**。`run_track`(papertrack 的日频重放)对非 daily 的 book **直接
+  `NotImplementedError`**——用日历年化一条分钟 book 会把 Sharpe 悄悄吹 ~20x;日内重放是 `qs-lve.13`。
+- **分钟/秒/tick 走 event-driven**:tick → `quant.data.tick.aggregate.time_bars(ticks, plan.bar_freq)`
+  → `Strategy.on_bar`(`qs-lve.9` 的事件回调,`supports_events()` 为真才走)。Nautilus
+  `BarAggregation`(time/tick/volume/value + imbalance/runs + Renko;INTERNAL 自建或 EXTERNAL
+  venue 提供;纳秒分辨率)是 `qs-lve.17` 接 `TradingNode` 时的聚合后端。
+- 本票**只解析决策**(`CadencePlan`),**不重写** `LiveEngine`/`LiveHeartbeat`;`qs-lve.17` 消费
+  `plan.engine_path` 去配 `TradingNode`。
 - related:`qs-1yp.11`(Tick/LOB 缝已落地录制侧)、`qs-2f6`(日内 R2 持久化)、`qs-w3l`(慢+快
   overlay)、`qs-3dx`(盘前盘后 session)、`qs-1yp.10`(首个日内 alpha)。
+
 
 ## 5. Event-driven 架构(目标形态)
 
@@ -268,7 +318,7 @@ blocks 依赖成图。血脉回指 `qs-1yp`;related `qs-jl1`/`qs-1kr`/`qs-av1`/`
 | `qs-lve.9` | 1 | event-driven | Strategy ABC 事件回调(保留批 signals 路径) | .8 |
 | `qs-lve.10` | 1 | market-data | 实时行情 feed handler:L1 订阅 + 归一 + gap 检测 | .2 |
 | `qs-lve.11` | 1 | frequency-ladder | Bar 聚合:tick→时间/tick/volume bar(分/秒) | .10 |
-| `qs-lve.12` | 2 | frequency-ladder | 频率阶梯 config:cadence 轴驱动再平衡 + 年化 | .9,.11 |
+| `qs-lve.12` | 2 | frequency-ladder | 频率阶梯 config:cadence 轴驱动再平衡 + 年化(**已落地**,§4) | .9,.11 |
 | `qs-lve.13` | 1 | frequency-ladder | 首个日内 event-driven 策略跑到 paper(双闸) | .9,.11 |
 | `qs-lve.14` | 1 | live-enablement | 实时持仓/PnL + reconcile→ledger 告警(解阻 qs-av1) | .5,.10 |
 | `qs-lve.15` | 2 | ops | Live ops 加固:心跳监控/延迟埋点/重启 runbook/密钥轮换 | .5,.14 |

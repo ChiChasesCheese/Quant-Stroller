@@ -24,7 +24,8 @@
 | `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |
 | `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
 | `data.sources.akshare_cn_src` + `data.sources.spliced_cn_src` + `data.cn_splice` | **CN 存量解冻**:AkShare 免费增量(hfq 日线 East-money→Sina 兜底 + 业绩预告→fin_forecast schema)拼接冻结的 jqdata 骨架。**单一 DataSource-级 seam**(消费者透明,禁止研究脚本各自 concat);收益空间标量 rebase → 拼接边界无跳空 | `SplicedCnSource.fetch_bars` / `cn_spliced_close_panel` / `cn_spliced_guidance` |
-| `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码**;US `extended=True` 含盘前盘后(默认 RTH 字节不变) | `bars_per_year` / `session_mask` / `is_session(..., extended=)` |
+| `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码**;US `extended=True` 含盘前盘后(默认 RTH 字节不变)。`trading_minutes_per_year` 数日历**真实可交易分钟**(含午休/半日市:XNYS 2024=97 740、XSHG=58 080),供日内年化 | `bars_per_year` / `trading_minutes_per_year` / `daily_periods_per_year` / `session_mask` / `is_session(..., extended=)` |
+| `core.cadence` | **频率阶梯轴**(qs-lve.12,日→分→秒→tick):一个 config 字段同时驱动 ①live 引擎路径(daily=cron reconcile-tick 不动;分/秒/tick=event-driven `Strategy.on_bar`)②年化因子(**从真实日历导出**;`tick` 无诚实因子→raise)③session 边界(复用 `clock.session_mask`)。优先级 `BookSpec.cadence` > market yaml `cadence:` > `daily` | `Cadence` / `EnginePath` / `CadencePlan.resolve` / `periods_per_year` / `cadence_session_mask` |
 
 ## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
 
@@ -104,7 +105,7 @@
 | `execution.engine`(qs-6b3,2026-07-21) | **实盘手数/成本闸(强制)**:`LiveEngine.tick` 的每次 target 按 `instrument_spec(market).lot_size` 取整(与 `backtest.book_engine` 共享 `target_shares`,不再各写一份),每笔成交按市场 `cost_profile` 经 `PaperBroker.charge_fee` 扣佣金/印花税——默认强制,唯一旁路是显式 `fee_bps=` | `LiveEngine.tick(..., scenario=, fee_bps=)` |
 | `execution.heartbeat` / `execution.trade_db` | **实盘外环**:while/cron 心跳调 `LiveEngine.tick` + sqlite 成交账本(幂等);非第二套 OMS | `LiveHeartbeat.run_once` / `run` / `TradeDB.record` |
 | `execution.positions`(qs-lve.14,2026-07-27) | **常驻实时持仓 / PnL / 对账**:成交按平均成本增量折进本地账(`fill_id` 幂等,崩溃重放不重复计数)→ mark-to-market 拆已实现/未实现(**缺 mark、陈旧 mark 一律报 `unmarkable`,不按成本充数**)→ 多币种按 quote 分账、缺 FX 拒给报告币种总额(不默认 1.0)→ 与 broker `positions()`/`account()` 常驻对账,产出带类型的 `ReconcileReport`(quantity/price/unknown_position/pnl/unmarkable/missing_fx)→ **每次(含 clean)写 `research/ops/reconcile_ledger`** + 超 `ReconcileTolerance` 才 notify。marks 由外部注入(生产供给方 = `qs-lve.10` feed),非第二套 OMS/store | `PositionKeeper.observe` / `mark_to_market` / `LivePositionMonitor.reconcile` |
-| `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral`。可选 `BookSpec.wallets`(`WalletsConfig` / yaml)在 tick 前 compose `Wallets.size_targets`(只收缩、不杠杆放大) | `run_track` / `BookSpec` / `WalletsConfig` / `cn_pead_neutral_book` |
+| `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral`。可选 `BookSpec.wallets`(`WalletsConfig` / yaml)在 tick 前 compose `Wallets.size_targets`(只收缩、不杠杆放大)。`BookSpec.cadence`(qs-lve.12)选频率档,`run_track` 是**日频** reconcile-tick 重放——非 daily book 直接 `NotImplementedError` 而不是错年化 | `run_track` / `BookSpec` / `BookSpec.cadence_plan` / `WalletsConfig` / `cn_pead_neutral_book` |
 
 `run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
 

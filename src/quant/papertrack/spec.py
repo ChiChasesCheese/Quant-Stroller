@@ -16,6 +16,7 @@ from typing import Any
 
 import pandas as pd
 
+from quant.core.cadence import Cadence, CadencePlan
 from quant.execution.wallets import Wallets
 
 # Causal weight callback: (field-panels, asof, mark field) -> new target weights.
@@ -127,6 +128,15 @@ class BookSpec:
     :meth:`~quant.execution.wallets.Wallets.size_targets` before each tick;
     recorded / expected-stream weights are the *sized* book so reconcile stays
     an execution-mechanics gap, not a silent leverage amp.
+
+    ``cadence`` (qs-lve.12) is the book's rung on the frequency ladder
+    (``daily``/``minute``/``second``/``tick``). ``None`` (default) inherits the
+    market yaml's declared cadence — **precedence: book > market yaml > daily** —
+    so every pre-cadence book keeps its exact shape. It is one knob driving three
+    things at once (:class:`~quant.core.cadence.CadencePlan`): which live engine
+    runs the book (daily = the cron reconcile-tick ``run_track`` replays; finer =
+    the event-driven ``Strategy.on_bar`` path), the annualization factor, and the
+    session edges. Declaring it wrong is a hard error, not a silent mis-annualization.
     """
 
     name: str
@@ -143,3 +153,20 @@ class BookSpec:
     cost_scenario: str = "central"  # cost_model scenario for the expected stream
     expected_fee_bps: float | None = None  # explicit override (tests / promoted configs)
     wallets: WalletsConfig | None = None  # None = pass raw targets (legacy)
+    cadence: str | Cadence | None = None  # None = inherit the market yaml (daily today)
+
+    def __post_init__(self) -> None:
+        # Fail at construction, not at annualization time — a bad cadence must never
+        # reach a metric.
+        if self.cadence is not None:
+            Cadence.parse(self.cadence)
+
+    @property
+    def resolved_cadence(self) -> Cadence:
+        """This book's cadence: its own declaration, else the market yaml's, else daily."""
+        return self.cadence_plan.cadence
+
+    @property
+    def cadence_plan(self) -> CadencePlan:
+        """Engine path + annualization + session edges implied by this book's cadence."""
+        return CadencePlan.resolve(self.market, cadence=self.cadence)

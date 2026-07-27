@@ -14,6 +14,46 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · cadence 轴:频率阶梯(日→分→秒→tick)进 config,驱动引擎路径+年化+session (qs-lve.12, #NNN)
+
+**新增**
+- `quant.core.cadence`:`Cadence`(`daily`/`minute`/`second`/`tick`,含解析、别名、**按阶梯排序**
+  ——拒绝与裸字符串比较,免得继承自 `str` 的字典序碰巧「看着对」)+ `EnginePath` +
+  `CadencePlan.resolve(market, cadence=)`。**一个配置字段同时定死三件事**:live 引擎路径、
+  回测年化因子、session 边界——它们因此不可能各自漂移。详见
+  [13 · 实盘 & event-driven §4](architecture/live-and-event-driven.md)。
+- **config 轴**:`config/markets/<market>.yaml` 增顶层 `cadence:`(六个 market 全部显式写
+  `daily` + `config/markets/resolved/` 快照同步);`BookSpec.cadence` 可覆盖。
+  **优先级:`BookSpec.cadence` > market yaml > `daily`**;非法档位在构造/校验期就炸。
+- `quant.core.clock.trading_minutes_per_year`:数日历的**真实可交易分钟**(含午休、含半日市)。
+  XNYS 2024 = **97 740**(不是 `365*24*60=525 600`,也不是名义 `390*252=98 280`——三个 13:00 半日);
+  XSHG = 242x240 = **58 080**(午休被扣掉);24x7 = **525 600**;24x5 = **362 880**。
+- `compute_metrics(equity, cadence=, market=)`:年化因子从市场真实日历导出,取代裸 `252`。
+- 测试:**99 例**——`tests/core/test_cadence.py`(54)、`tests/core/test_cadence_config.py`(20,schema/resolved 快照)、
+  `tests/backtest/test_metrics_cadence.py`(13,**日频逐位回归钉子**)、`tests/papertrack/test_cadence_book.py`(12)
+  (e2e:分钟 book → `time_bars` → `Strategy.on_bar` 事件路径;日频 book → `run_track` reconcile-tick)。
+
+**变更**
+- `quant.core.clock.bars_per_year` 日内档改走 `trading_minutes_per_year`(原实现按
+  `session_close - session_open` 取一根「代表性 session」,**吞掉午休**:XSHG `1m` 从 79 860 →
+  **58 080**,原值高估 37.5%、把年化 Sharpe 吹高 ~17%;XNYS `1m` 98 280 → 97 740,`1h` 1638 → 1629)。
+  `1d` 档与 24x7 全部档位数值不变;src 内唯一消费者是 24x7 研究脚本,因此**无既有净值/指标位移**。
+  同时删掉被取代的私有 `_equity_session_minutes`。
+- `papertrack.track.periods_per_year_for`:非 daily 的 `BookSpec` 直接 `NotImplementedError`
+  ——用日历年化一条分钟 book 会把 Sharpe 悄悄吹 ~20x。日内重放是 `qs-lve.13`。
+- **日频行为零回归**:`daily` 委托既有 `daily_periods_per_year`;`compute_metrics()` 不传参
+  仍是 `DEFAULT_PERIODS_PER_YEAR = 252`,与显式 `252` **逐位(`float.hex()`)相同**,有测试钉住。
+- cadence 词表(合法档位+别名)落在 `quant.config_markets`(schema 模块)、行为落在
+  `quant.core.cadence`——反向会闭合 `core → config → config_markets` 导入环(import-linter 闸)。
+
+**诚实边界**
+- **`tick` 档没有年化因子**:tick 到达不规则,「每年多少 tick」是行情带属性不是日历属性,
+  `periods_per_year` 直接抛 `CadenceAnnualizationError`,`CadencePlan.periods_per_year` 记 `None`
+  (「不存在诚实因子」),不是 0、不是猜。日内 cadence 落在无法解析的日历上同样 raise。
+- 本票**只解析决策**,不重写 `LiveEngine`/`LiveHeartbeat`;真正把 `plan.engine_path` 接到
+  Nautilus `TradingNode` 是 `qs-lve.17`,首条日内 book 跑到 paper 是 `qs-lve.13`。六个 market
+  今天**全是 `daily`**——有测试钉住这个「现状声明」。
+
 ## 2026-07-27 · batch↔event parity 验证器:静默分叉变成部署前的大声失败 (qs-lve.13, #544)
 
 **新增**
