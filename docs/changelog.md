@@ -140,6 +140,19 @@ Nautilus 的 `DockerizedIBGateway` **把容器环境写死**,而我们需要的�
   `ibapi` 当即答复 `reqContractDetails`,证明 gateway 健康)。TradingNode 内由 factory 代劳,
   所以文档路径永远碰不到,而任何直接驱动 client 的人每次都会踩。
 
+- **IB 进 `DataSource` 缝**(`quant.data.sources.ib_source.IBSource`):IB 行情走和其他 vendor
+  同一条缝,ingest/panel/两个引擎都能用,不必各自知道 IB 存在。两个 IB 特有的坑都是**静默**的:
+  ① **IB 会把请求窗口撑大** —— 要 2025 年 1–3 月,回来的数据从 **2024-11-20** 开始(它按自己的
+  duration 单位向上取整)。原样透传等于给回测喂了声明起点**之前**的 bar,这是引擎看不见的前视,
+  因为那些多出来的 bar 长得完全正常。现已裁剪到请求区间并有测试钉死。
+  ② **交易所是合约身份的一部分** —— `AAPL` 不是 IB 的合约,`AAPL.NASDAQ` 才是;SPY 在 ARCA。
+  从 ticker 推不出交易所,所以未登记的代码**直接报错**,而不是解析成一个看起来合理的猜测
+  (猜错不会报错,只会返回空序列,而空序列在下游读起来像「那周没交易」)。
+- **client 每个 source 建一次,不是每次调用建一次**:Nautilus 在构造 client 时初始化 Rust 日志
+  子系统,而那一个进程只能做一次——第二次构造直接 panic。所以「建 client → 跑 → 丢掉」这个最自然
+  的写法**只对第一个标的有效,第二个就把进程带走**。是连续取两个标的时真跑出来的,任何 mock 都
+  复现不了。
+
 **诚实划界**:mac 与 fornax 可**都配置好,但不能同时跑**——IBKR 会把先登录的踢掉。这是账户属性,
 本模块无法遮掩。
 
