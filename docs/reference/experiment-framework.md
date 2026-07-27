@@ -111,6 +111,17 @@ timing book 该均值即自身 buy-hold 回退),`n_trials` 取累计 DSR 计费�
 schema-tolerant 老行读 NULL)。这是报告标准化的最后一块:**报告必须可查询、可排序**——否则 scoreboard
 只能按绝对 Sharpe 排名,而那可能大半是市场 beta。按 **alpha** 排名从此是一次查询,不是手算。
 
+**融资披露(qs-mrf2)**:标准报告还有两个**必填**字段 `net_exposure` / `financing_rate`
+(→ ledger 列 `ts_net_exposure` / `ts_financing_rate` / `ts_financing_undisclosed`)。
+`net_exposure` 由 `run_experiment` 从**实际 OOS 权重**量出(`quant.portfolio.allocation.net_exposure`
+的均值),**不由调用方申报**;直接调 `strategy_tearsheet` 而不传则记 **NaN = 未披露**,同样报警——
+**沉默不算「自融资」声明**。为什么要这一列:`compute_metrics` 的 `risk_free=0.0` 只对**自融资**
+(净敞口≈0)账本成立,净敞口非零还按 0 计,等于白拿那部分资金的无风险利率;C7 FP-BAB 那条
+weak-lead 就是拿 **+0.635 净多头**报 +4.88%/yr,而同信号美元+beta 双中性版本是 −0.06%/yr。
+`financing_gate` 把这件事写进闸列表(WARN-only)。**harness 刻意不代收这笔融资费**——收了会改动
+DSR 闸所依据的 Sharpe 本身、静默移动全账本历史判决;本层只负责让「没收」显式上账,要计费请在
+调用方显式传 `risk_free=`。因此纯多头账本会稳定看到一条 `financing_disclosure` WARN:那是实情。
+
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
 内部流程(每个回测都必过这条关卡链):
@@ -147,6 +158,9 @@ realized_beta_gate(oos_returns, market_returns, weights, *,
 report_gate(tearsheet)                                   # advisory(qs-kuuy.6):strategy_tearsheet
     # 的 report_beta_dominated——残差 alpha < 半个绝对 Sharpe(beta 主导)→ WARN,从不 FAIL。
     # run_experiment 对每个实验强制算 tearsheet(基准=EW 市场),挂 detail["tearsheet"]。见上文。
+financing_gate(tearsheet)                                # advisory(qs-mrf2):financing_disclosure
+    # ——净敞口 |Σw|>0.05 却按 financing_rate=0 报比率(Sharpe 不是超额 Sharpe),或净敞口
+    # 根本没披露(NaN)→ WARN,从不 FAIL。见下文。
 ```
 
 ## `quant.experiment.stats`

@@ -116,6 +116,11 @@ GOLDEN = {
         # report_gate (WARN-only). This is the new gate in the list, not a verdict change —
         # verdict stays REJECT and every prior gate is byte-identical.
         ("report_beta_dominated", "warn"),
+        # qs-mrf2: ... and the financing disclosure that qualifies that Sharpe. low_vol_long is
+        # fully invested long (net exposure ~+1.0) while the harness charges 0%/yr financing, so
+        # 0.586 is NOT an excess Sharpe — WARN says so. Again a new advisory field: WARN never
+        # blocks, verdict stays REJECT and every prior gate is byte-identical.
+        ("financing_disclosure", "warn"),
     ],
 }
 
