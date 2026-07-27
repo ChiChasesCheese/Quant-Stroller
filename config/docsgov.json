@@ -40,6 +40,7 @@
    "cn_fut_carrymom": null,
    "cn_fut_xsmom": null,
    "country_value": null,
+   "crossasset_factor_sleeve": "docs/ideas/crossasset-factor-sleeve.md",
    "crypto_basis_carry": "docs/ideas/crypto-funding-carry.md",
    "crypto_funding_carry": "docs/ideas/crypto-funding-carry.md",
    "crypto_xs_momentum": null,
@@ -726,6 +727,10 @@
    {
     "path": "docs/ideas/xs-news-sentiment.md",
     "last_reviewed": "2026-07-25"
+   },
+   {
+    "path": "docs/ideas/crossasset-factor-sleeve.md",
+    "last_reviewed": "2026-07-27"
    }
   ]
  },
@@ -1000,6 +1005,10 @@
     "type": "guide"
    },
    "docs/ideas/betting-against-beta.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/crossasset-factor-sleeve.md": {
     "owner": "research",
     "type": "idea"
    },

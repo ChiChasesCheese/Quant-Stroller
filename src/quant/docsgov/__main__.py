@@ -138,7 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.check in ("refs", "all"):
         findings += check_repo_refs(ROOT, cfg)
     if args.check in ("ideas", "all"):
-        findings += check_ideas(ROOT, cfg, families=collect_families(ROOT / "research/ledger"))
+        # The git mirror, not the retired in-repo dir: since ADR-0009 the canonical ledger
+        # lives outside the worktree, and CI/docs builds only ever have the mirror.
+        findings += check_ideas(
+            ROOT, cfg, families=collect_families(ROOT / "research/ledger_snapshot.parquet")
+        )
     if args.check in ("inventory", "all"):
         findings += check_inventory(ROOT, cfg)
     if args.check in ("freshness", "all"):

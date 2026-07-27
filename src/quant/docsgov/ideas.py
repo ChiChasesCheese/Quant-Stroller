@@ -18,12 +18,20 @@ from typing import Any
 from quant.docsgov.refs import Finding
 
 
-def collect_families(ledger_dir: Path) -> set[str]:
-    """Distinct ``family`` values across all ledger parquet files (lazy pandas)."""
+def collect_families(ledger: Path) -> set[str]:
+    """Distinct ``family`` values in a ledger (lazy pandas).
+
+    Accepts either the single-file git mirror (``research/ledger_snapshot.parquet``) or a
+    directory of per-run parquets — the same two shapes
+    :func:`quant.experiment.ledger.load_ledger` reads. The mirror is what CI and the docs
+    build have: since ADR-0009 the canonical ledger lives OUTSIDE the worktree
+    (``~/.quant/ledger``), so pointing this gate at the old in-repo ``research/ledger/``
+    directory silently collected zero families and the gate passed vacuously."""
     import pandas as pd  # the module's single third-party touchpoint, CLI-only
 
+    files = [ledger] if ledger.is_file() else sorted(ledger.glob("*.parquet"))
     families: set[str] = set()
-    for p in sorted(ledger_dir.glob("*.parquet")):
+    for p in files:
         try:
             col = pd.read_parquet(p, columns=["family"])["family"]
         except Exception:

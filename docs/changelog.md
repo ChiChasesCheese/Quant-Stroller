@@ -14,6 +14,18 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · 修好一道空转的硬闸:docsgov ideas 改读 ledger git 镜像 (#545)
+
+**修复**
+- `quant.docsgov.ideas.collect_families` 一直在 glob **已废弃的** `research/ledger/` 目录。
+  自 ADR-0009 把规范 ledger 迁出 worktree(`$QUANT_LEDGER`,默认 `~/.quant/ledger`)之后,
+  那个目录在仓库里根本不存在 → 收集到 **0 个 family** → 「每个 ledger family 必须有讲解页」
+  这道硬闸**空转恒绿**,新 family 全部漏检。
+- 改读 git 镜像 `research/ledger_snapshot.parquet`(CI 与文档站唯一拿得到的形态,正是 ADR-0009
+  给云端消费者的设计),并让 `collect_families` 同时接受**单文件镜像或目录**——与
+  `quant.experiment.ledger.load_ledger` 读的两种形态一致。
+- **零破坏**:恢复效力后存量 136 个 family 均已在 `config/docsgov.json` 登记,唯一未登记的
+  就是同 PR 新增的 `crossasset_factor_sleeve`。闸门失效期间没有积累债务。
 ## 2026-07-27 · 评分窗覆盖守卫:面板跨度 ≠ 评分跨度 (qs-qqk, #557)
 
 **新增**
