@@ -87,3 +87,30 @@ def test_replay_is_deterministic(tmp_path: Path) -> None:
 def test_missing_currency_yields_an_empty_track_not_a_crash(tmp_path: Path) -> None:
     track = replay_forward(currency="BTC", root=tmp_path / "nothing")
     assert track.days == [] and track.equity_curve.empty
+
+
+def test_persisted_track_round_trips_and_rewrites_idempotently(tmp_path: Path) -> None:
+    # the track is a DERIVED projection: re-running rewrites the same rows plus any new ones,
+    # so a second persist must not corrupt or duplicate what a reader sees.
+    from quant.papertrack.sellvol_forward import load_track, persist_track
+
+    root = _store(
+        tmp_path,
+        {"2026-07-01": _snapshot("2026-07-01"), "2026-07-02": _snapshot("2026-07-02")},
+    )
+    store_root = tmp_path / "track"
+    track = replay_forward(currency="BTC", root=root)
+
+    persist_track(track, root=store_root, name="sellvol_btc")
+    first = load_track("sellvol_btc", root=store_root)
+    persist_track(replay_forward(currency="BTC", root=root), root=store_root, name="sellvol_btc")
+    second = load_track("sellvol_btc", root=store_root)
+
+    assert len(first) == 2
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_load_track_is_empty_before_the_first_run(tmp_path: Path) -> None:
+    from quant.papertrack.sellvol_forward import load_track
+
+    assert load_track("sellvol_btc", root=tmp_path / "nothing").empty

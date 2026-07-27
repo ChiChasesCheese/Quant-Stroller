@@ -24,6 +24,7 @@ the same gap). So this measures *structure and spread cost*, not the full P&L of
 
 from __future__ import annotations
 
+import os
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -160,3 +161,43 @@ def replay_forward(
             )
         )
     return track
+
+
+#: Where the forward track lives. Outside any git worktree, same reasoning as the canonical
+#: ledger (ADR-0009): one record per machine, shared by every worktree, and `git clean` on a
+#: CI checkout cannot delete it. Override with ``$QUANT_PAPERTRACK``.
+TRACK_ENV = "QUANT_PAPERTRACK"
+DEFAULT_TRACK_ROOT = Path.home() / ".quant" / "papertrack"
+
+
+def track_root(root: Path | str | None = None) -> Path:
+    """Resolve the forward-track store: explicit arg, else ``$QUANT_PAPERTRACK``, else default."""
+    if root is not None:
+        return Path(root)
+    env = os.environ.get(TRACK_ENV)
+    return Path(env).expanduser() if env else DEFAULT_TRACK_ROOT
+
+
+def persist_track(track: ForwardTrack, *, root: Path | str | None = None, name: str) -> Path:
+    """Write the track as one parquet, atomically. Returns the file path.
+
+    Rewriting is the point, not a hazard: the track is a DERIVED projection of the immutable
+    snapshot log, so a re-run reproduces every earlier row and appends the new ones. The
+    atomic replace means a reader (a dashboard, the next cron tick) never sees a half file —
+    the same discipline the ledger's per-run writes use."""
+    out_dir = track_root(root)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{name}.parquet"
+    frame = track.to_frame()
+    if frame.empty:
+        return path
+    tmp = out_dir / f".{name}.{os.getpid()}.tmp"
+    frame.to_parquet(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def load_track(name: str, *, root: Path | str | None = None) -> pd.DataFrame:
+    """Read a persisted forward track; empty frame when it does not exist yet."""
+    path = track_root(root) / f"{name}.parquet"
+    return pd.read_parquet(path) if path.exists() else pd.DataFrame()

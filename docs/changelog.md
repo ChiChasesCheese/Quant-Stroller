@@ -31,7 +31,14 @@ advisory),本页只记**能力与基础设施**的演进。
 (**−122 = 真实半价差的即时代价**),4 天后 100,190,保证金占用 22.6%。**样本量 1、未平仓——
 除了"管道是通的"什么都不能推断**;它的价值在于此后每天自动增长。
 
-4 条 hermetic 测试(合成 store):开仓→持有、no-trade 留痕、**重放确定性**、缺币种不崩。
+6 条 hermetic 测试(合成 store):开仓→持有、no-trade 留痕、**重放确定性**、缺币种不崩、
+持久化 round-trip 幂等、首跑前读空。
+
+**每日自动化**:`scripts/sellvol_forward_track.py` + fornax cron `0 9 * * *`(在 08:30 抓链之后)。
+track 落 `$QUANT_PAPERTRACK`(默认 `~/.quant/papertrack`)——**仓外**,与主账 ledger 同一理由
+(ADR-0009):CI checkout 的 `git clean` 删不掉;日志同样写仓外。**这份记录不是 ledger 行**:
+ledger 记**闸的判决**,这里记 **paper book 实际做了什么**;混为一谈会让一条实盘记录冒充过闸——
+而这个 pod 并没有过闸。流水线:07:50/08:30 抓链 → 09:00 重放记账。
 
 ## 2026-07-26 · sell-vol 成本校准 + 回测入口 & 期权栈贯穿 e2e(qs-cob4 / qs-cob0..3, #543)
 
