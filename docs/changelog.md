@@ -14,6 +14,26 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · TradingNode 组装:无凭据闭合 ADR-0008 的 sandbox 层 (qs-lve.17, #547)
+
+**新增**
+- `quant.execution.trading_node`:`build_sandbox_node_config` / `build_sandbox_node` —— 把策略装进
+  **真正的 Nautilus live `TradingNode`**(1.221),执行端用 Nautilus 自带的 **credential-free**
+  `SandboxExecutionClient`(节点内模拟撮合)。ADR-0008 gating checklist 里「sandbox socket 实测」
+  这一项此前因 qs-lve.7 spike 无凭据而空缺,**sandbox 层现在无需任何 API key 即可 build 到 READY**。
+- **诚实划界**(写进模块 docstring 与测试):本层证明的是**节点组装**——config 合法、factory 解析、
+  strategy 到达 trader、节点 build 成功。把 DATA client 指向真实交易所 socket 仍需 testnet 凭据,
+  **该部分在票上保持 open**,不悄悄宣布完成。
+- **venue adapter 分叉刻意不在此处定案**:Nautilus 自带 okx/binance/bybit/IB/polymarket 适配器,与
+  我们的 `BaseBroker` 实现重叠。「包 BaseBroker 做 ExecutionClient」(单执行缝、自维护 venue 代码)
+  vs「用 Nautilus 原生适配器」(复用、但**两条执行路径可能静默分叉**——正是 `verify_parity` 要抓的
+  危险)——两者都需要 live 凭据才能验证,现在定就是**没有证据的猜测冒充架构**。
+- venue 必须显式命名(空值 `ValueError`):静默默认会让节点对着没人选的 venue 报价成交,而 venue
+  身份决定合约解析/费率/OMS 语义。
+
+4 条测试(nautilus 缺失时 skip):config 合法 · **无凭据** · 节点 build 且 strategy 已注册 ·
+未知 venue 被拒。ruff/mypy(437)/lint-imports(6 契约)绿。
+
 ## 2026-07-27 · cadence 轴:频率阶梯(日→分→秒→tick)进 config,驱动引擎路径+年化+session (qs-lve.12, #534)
 
 **新增**
