@@ -21,8 +21,9 @@
   `qs-lve.2`/`.6` 已关)。外环 while/cron + 成交幂等落 `TradeDB`;开机对账 /
   单调订单状态机 / RiskEngine 已硬化(`qs-lve.3`/`.5`/`.4`),hermetic 组合于 `.16`。
 - **`LiveEngine.dry_run` 字段**仍 vestigial(`qs-v7m0`);真开关是 broker 身份。
-- **频率**:横截面日频再平衡仍走 tick;**无**生产 TradingNode、无实时 feed、无 Strategy
-  事件回调(欠 `.9`/`.10`/`.11`/`.17`)。
+- **频率**:横截面日频再平衡仍走 tick;**无**生产 TradingNode、无 Strategy 事件回调
+  (欠 `.9`/`.11`/`.17`)。实时 feed 的**纪律层**已落地(`qs-lve.10` → `quant.data.feed`,§5.1),
+  但仓内仍**无** vendor transport,marks 仍由调用方注入。
 - Nautilus 在本仓已用 `BacktestEngine` 路径(`NautilusEngine` / book e2e)做确认闸;
   **`TradingNode`(实盘节点)仍为零**——定案见 ADR-0008;`tick` 终态 deprecate 见
   ADR 2026-07-24 addendum 与 [14 · 引擎搭配](vectorbt-nautilus-and-our-engines.md)。
@@ -37,9 +38,9 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| feed handler:venue 原生→归一 schema | [NN] | 🟡 历史 raw→bars 有;无实时 | ✅ DataEngine + venue adapter | ✅ |
-| tick/quote/trade 归一 | [NN] | ❌ | ✅ QuoteTick/TradeTick/OrderBookDelta | ✅ |
-| 序列 gap 检测 + 重连恢复 | [NN] | ❌ | ✅ | ✅ |
+| feed handler:venue 原生→归一 schema | [NN] | 🟡 `data.feed` 纪律层已落地(`qs-lve.10`,§5.1);**仓内无 vendor transport**(`.17`) | ✅ DataEngine + venue adapter | ✅ |
+| tick/quote/trade 归一 | [NN] | ✅ `TradeTick`/`QuoteTick` ≡ `TICK_COLS`/`LOB_COLS`(`qs-lve.10`) | ✅ QuoteTick/TradeTick/OrderBookDelta | ✅ |
+| 序列 gap 检测 + 重连恢复 | [NN] | 🟡 `FeedGap` + 有界退避重订阅,hermetic 已验;**真 socket 未验**(`.17`) | ✅ | ✅ |
 | L1/L2/L3 订单簿 | L1[NN] | ❌ | ✅ L1/L2/L3 + OrderBookDepth10 | ✅ L1/L2 |
 | 历史+实时统一(同一代码路径) | [NN] | 🟡 回测统一,实盘缺 | ✅ 三环共架构 | ✅ |
 | 纳秒时间戳 / PTP 时钟同步 | [LAT] | ⛔ defer | 🟡 纳秒分辨率 | 🟡 |
@@ -177,6 +178,38 @@ Nautilus 事件流(据官方文档),映射我们的 Strategy:
 - **确定性单线程核**给回测-实盘 parity;网络 I/O/持久化在别的线程经 MessageBus 回灌。
 - 引擎路线(A 自扩 `LiveHeartbeat` 为 feed 事件驱动 / B 采用 `TradingNode`)由 `qs-lve.8` 在
   `qs-lve.7` spike 证据上定夺,回写 ADR-0008 addendum——**不预设**、**不双开两套 live 引擎**。
+
+### 5.1 实时行情 feed handler(`qs-lve.10`,已落地)
+
+`src/quant/data/feed/` —— §2.1 打分表里 `feed handler / tick-quote 归一 / 序列 gap + 重连`
+三行的**我方实现**(此前全 ❌)。它是 `.17` 那个 Nautilus live `DataClient` 的数据源,
+也是 `.11` bar 聚合的输入;`.14`/`.15` 消费它的 gap 记录。
+
+```
+FeedTransport(一次 venue 会话,唯一 vendor-specific 的部分)
+  → ReconnectingFeed(时间戳纪律 + staleness + 有界退避/重订阅)
+  → LiveFeed 消费者(FeedMarks → LiveHeartbeat.run(marks_fn=…);qs-lve.17 的 DataClient)
+```
+
+| 件 | 落法 |
+|---|---|
+| 归一事件族 | `TradeTick` / `QuoteTick`,字段与 `quant.data.tick.base` 的 `TICK_COLS`/`LOB_COLS` **1:1**;`trades_to_frame`/`quotes_to_frame` 直出规范帧。**不另起第二套 schema** |
+| 双时钟 | `ts`=venue 事件时间、`recv_ts`=本地接收时间(录制回放**无**本地时钟 → `None`,不伪造);`skew_sec` 可观测 |
+| 顺序纪律 | 每 symbol **单调非降**(等时间戳合法);乱序 → **丢弃,绝不重排**,并发 `DroppedEvent` 记录 |
+| 去重 | 有 `seq` 时精确(`seq == last_seq`);无 `seq` 时「同时间戳 + 同 payload」判重——**已知假阳性风险,写在 docstring 里**,能区分的 venue 必须给 `seq` |
+| gap | `FeedGap(reason=sequence\|stale\|disconnect\|reconnect)` 是**流里的一等记录**,不是 log 行;**绝不跨 gap 插值** |
+| 重连 | 有界指数退避 + jitter(`BackoffPolicy`,可注入 `rand`/`sleep`),重订阅,并发**显式 reconnect gap marker**——断线期间 venue 发过什么就是丢了,**不声称连续性**;退避预算耗尽 → `FeedUnrecoverableError`(大声死,不假装活着) |
+| `ReplayFeed` | 确定性 `LiveFeed`,吃事件带或录制的 `TICK_COLS`/`LOB_COLS` 帧,可脚本化断线。**一等交付物**——`.13`/`.17` 无 creds 的 hermetic driver |
+| marks | `FeedMarks` 出 `dict[Symbol, float]`,直接塞 `LiveHeartbeat.run(marks_fn=…)`。**stale/gapped/skewed 一律拒服务**:`marks()` 省略(`LiveEngine` 记 `skipped` → 不动作,正确的失败模式),`marks_strict()` 抛 `StaleMarkError` 点名 |
+
+**边界**(勿越):`LiveFeed` 是与 `TickLobSource`(历史/录制)**并列的 typed family**,不往它上面
+硬挂 live;永不进 `quant.data.ingest._SOURCE_BUILDERS`,bars SoT 仍是 `raw → bars → panel`。
+这里**不**给 `LiveHeartbeat` 加 feed 事件环(那是被 ADR-0008 否掉的路线 A)——feed 只是把
+marks 喂进现有 reconcile-tick,event-driven 环归 `TradingNode`。
+
+**未 hermetic 验证**(需 creds + 网络,归 `qs-lve.17`):任何真实 venue 的 wire format /
+`seq` 语义 / heartbeat-ping 帧 / 真实网络分区下的重连行为。本仓 0 网络测试只证明**纪律层**
+正确,不证明**某家 venue 的适配**正确——仓内没有 vendor transport,`.17` 实现 `FeedTransport` 补上。
 
 ## 6. 测试计划(tests-as-spec,`qs-lve.16`)
 
