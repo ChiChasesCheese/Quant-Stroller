@@ -311,7 +311,11 @@ def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
         updated = stored.iloc[0].to_dict()
         updated["plateau_ratio"] = float(row["plateau_ratio"])
         updated["gate_plateau"] = str(row["gate_plateau"])
-        updated["plateau_reason"] = str(row["plateau_reason"])
+        # `plateau_reason` is newer than the other two. A caller holding a frame written before
+        # it existed must not crash on the backfill -- production code that KeyErrors on a
+        # column added after it was written turns schema evolution into an outage.
+        if "plateau_reason" in row.index:
+            updated["plateau_reason"] = str(row["plateau_reason"])
         record(updated, root=ledger_root)
 
 
