@@ -108,6 +108,7 @@ advisory),本页只记**能力与基础设施**的演进。
   论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #NNN)
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #)
+## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #565)
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
