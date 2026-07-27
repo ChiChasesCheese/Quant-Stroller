@@ -59,7 +59,7 @@ def _papertrack_engine(spec: BookSpec) -> tuple[LiveEngine, PaperBroker]:
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
     return engine, broker
 
 

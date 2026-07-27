@@ -104,7 +104,7 @@ def run_sim(panel: pd.DataFrame, wallets: Wallets | None) -> RunStats:
     # Ceilings sit above any legitimate single/gross target so risk never blocks the
     # demo; the *sizing* (not risk) is what we are showcasing.
     risk = RiskManager(max_position_pct=0.30, max_gross_exposure=1.50)
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=MIN_TRADE_NOTIONAL)
+    engine = LiveEngine(router, risk, min_trade_notional=MIN_TRADE_NOTIONAL)
 
     raw_targets: dict[Symbol, float] = {}
     last_rebal_month: tuple[int, int] | None = None

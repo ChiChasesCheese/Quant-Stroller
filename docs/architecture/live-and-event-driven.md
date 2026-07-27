@@ -20,7 +20,8 @@
 - **dry-run vs live = router 后面挂哪个 broker**(`venue_mode` → `broker_factory`;P0
   `qs-lve.2`/`.6` 已关)。外环 while/cron + 成交幂等落 `TradeDB`;开机对账 /
   单调订单状态机 / RiskEngine 已硬化(`qs-lve.3`/`.5`/`.4`),hermetic 组合于 `.16`。
-- **`LiveEngine.dry_run` 字段**仍 vestigial(`qs-v7m0`);真开关是 broker 身份。
+- **`LiveEngine.dry_run` 字段已删除**(`qs-v7m0`):它从不被 `tick()` 读,却让 4 个生产点看起来
+  像在空跑。唯一开关就是 broker 身份;"这一 tick 什么都别提交" 写作 `risk.halt(...)`。
 - **频率**:横截面日频再平衡仍走 tick;**无**生产 TradingNode、无 Strategy 事件回调
   (欠 `.9`/`.11`/`.17`)。实时 feed 的**纪律层**已落地(`qs-lve.10` → `quant.data.feed`,§5.1),
   但仓内仍**无** vendor transport,marks 仍由调用方注入。

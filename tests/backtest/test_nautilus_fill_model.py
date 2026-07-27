@@ -27,6 +27,11 @@ def _flat_then_rest(n: int = 20, high: float = 40100.0, rest: float = 40000.0) -
 
 
 def test_make_fill_model_wires_prob_fill_on_limit() -> None:
+    # These patch nautilus_trader.backtest.models, so they need the [nautilus] extra just as
+    # much as their guarded neighbours below. Without the guard they HARD-FAIL under the
+    # documented default setup (dev+backtest+app) -- and a suite that is permanently red
+    # trains people to ignore red.
+    pytest.importorskip("nautilus_trader")
     eng = NautilusEngine(prob_fill_on_limit=0.35, prob_slippage=0.1, random_seed=9)
     with patch("nautilus_trader.backtest.models.FillModel") as fm_cls:
         fm_cls.return_value = MagicMock(name="FillModel")
@@ -46,6 +51,11 @@ def test_make_fill_model_none_when_market_default_and_no_slippage() -> None:
 
 
 def test_make_fill_model_always_for_limit_path() -> None:
+    # These patch nautilus_trader.backtest.models, so they need the [nautilus] extra just as
+    # much as their guarded neighbours below. Without the guard they HARD-FAIL under the
+    # documented default setup (dev+backtest+app) -- and a suite that is permanently red
+    # trains people to ignore red.
+    pytest.importorskip("nautilus_trader")
     eng = NautilusEngine(order_type="limit", prob_fill_on_limit=0.0, random_seed=1)
     with patch("nautilus_trader.backtest.models.FillModel") as fm_cls:
         fm_cls.return_value = MagicMock()
