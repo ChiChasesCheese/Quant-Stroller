@@ -757,7 +757,11 @@ def video_insights_cmd(
     default=1,
     show_default=True,
     type=int,
-    help="loky processes for run_queue (1 = serial; each alpha writes its own ledger row)",
+    help=(
+        "loky processes for run_queue (1 = serial). NOTE: the autoloop stamps ONE family on "
+        "the whole campaign, so >1 is currently refused — parallel would under-charge the "
+        "cumulative DSR gate (qs-u201)"
+    ),
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent / cron)")
 def jungle_autoloop_cmd(
@@ -772,21 +776,28 @@ def jungle_autoloop_cmd(
     """Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
 
     不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。
-    ``--n-jobs`` 只是 ``run_queue`` 的执行档位(loky 进程),不改判决路径。
+    ``--n-jobs`` 只是 ``run_queue`` 的执行档位(loky 进程),不改判决路径——但本环把整轮候选
+    压在同一个 family 下,并行会少计累计 DSR 的 n_trials(闸门变松),故 >1 目前被拒(qs-u201)。
     Related: qs-1xb (zoo Prefect) / qs-g6c (RD-Agent) — 不在本命令范围。
     """
     import json as _json
 
+    from quant.experiment.alpha_queue import SameFamilyParallelError
     from quant.scheduler.flows.jungle_autoloop import DEFAULT_LEDGER, jungle_autoloop_flow
 
-    report = jungle_autoloop_flow(
-        market=market,
-        batch_size=batch_size,
-        seed=seed,
-        dry_run=dry_run,
-        ledger_root=ledger_root or DEFAULT_LEDGER,
-        n_jobs=n_jobs,
-    )
+    try:
+        report = jungle_autoloop_flow(
+            market=market,
+            batch_size=batch_size,
+            seed=seed,
+            dry_run=dry_run,
+            ledger_root=ledger_root or DEFAULT_LEDGER,
+            n_jobs=n_jobs,
+        )
+    except SameFamilyParallelError as exc:
+        # Refusing is the correct outcome, not a crash — render it as a CLI error so a cron
+        # log shows the reason instead of a traceback. The rule itself lives in run_queue.
+        raise click.ClickException(str(exc)) from exc
     if as_json:
         click.echo(
             _json.dumps(

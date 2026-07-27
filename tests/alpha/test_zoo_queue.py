@@ -1,8 +1,10 @@
-"""Zoo battery ↔ run_queue(n_jobs=) — hermetic parallel ≡ serial (qs-1xb).
+"""Zoo battery ↔ run_queue(n_jobs=) — where parallel is safe, and where it is refused.
 
-Pins: (1) ``compute_library(n_jobs>)`` feature panels bit-identical to serial;
-(2) ``zoo_alphas`` → ``run_queue`` verdict/Sharpe bit-identical under ``n_jobs>1``
-(reuses the ledger-frame equivalence pattern from ``test_alpha_sources``).
+Pins: (1) ``compute_library(n_jobs>)`` feature panels bit-identical to serial — pure
+computation, no ledger, so parallelism really is an execution detail there;
+(2) ``zoo_alphas`` → ``run_queue`` with ``n_jobs>1`` is REFUSED (qs-u201): the zoo shares
+``FactorSpec.family`` across thousands of factors, and the cumulative DSR charge is a
+dependency on ledger write order that a process pool cannot reproduce.
 No fornax / ta_cn — synthetic FactorSpecs only.
 """
 
@@ -10,11 +12,12 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.alpha.library import FactorSpec, compute_library
 from quant.alpha.sources import zoo_alphas
 from quant.alpha.spec import AlphaDef
-from quant.experiment.alpha_queue import run_queue
+from quant.experiment.alpha_queue import SameFamilyParallelError, run_queue
 
 IDX = pd.date_range("2021-01-01", periods=300, freq="B", tz="UTC")
 COLS = [f"S{i}" for i in range(6)]
@@ -116,29 +119,42 @@ def test_zoo_alphas_emit_library_extra() -> None:
     assert len({a.content_id() for a in alphas}) == 3
 
 
-def test_zoo_run_queue_parallel_equals_serial(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """Reuse ledger-frame equivalence: parallel verdict/Sharpe == serial bit-identical."""
+def test_zoo_run_queue_refuses_parallel_because_the_zoo_shares_families(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The zoo is the WORST case for ``n_jobs>1``, not the showcase for it (qs-u201).
+
+    ``zoo_alphas`` takes each alpha's family from its ``FactorSpec.family``, so the whole
+    public zoo collapses into two ledger families (``alpha101`` / ``alpha191``) — thousands
+    of factors sharing a cumulative DSR charge. Parallel workers read the ledger before
+    their siblings have written, so the charge is both too low AND non-reproducible:
+    measured on an 8-alpha same-family batch, serial charges ``[8,16,24,32,40,48,56,64]``
+    while two identical parallel runs gave ``[8,8,8,8,16,24,24,24]`` and
+    ``[8,8,8,8,16,16,24,24]`` — the same input, two different gates.
+
+    This test previously asserted parallel == serial and was GREEN. That green was an
+    artifact: it compared only ``verdict`` / ``sharpe`` / the LOCAL ``n_trials`` column, never
+    ``n_trials_effective`` where the cumulative charge lands, and with only 3 alphas joblib
+    batched them into a single worker call so no concurrency happened at all. It is now a
+    refusal test — the honest statement of what this path can and cannot promise.
+    """
     close = _close()
     specs = _fake_specs()
     batch = zoo_alphas("us.stock", specs=specs)
-    serial_root, par_root = tmp_path / "serial", tmp_path / "par"
+    assert len({a.family for a in batch}) < len(batch)  # the collision that forces the refusal
+
+    with pytest.raises(SameFamilyParallelError, match="qs-u201"):
+        run_queue(
+            batch,
+            providers=[_OHLCVFake(close)],
+            ledger_root=tmp_path / "par",
+            n_jobs=2,
+            library_specs=specs,
+        )
+
+    serial_root = tmp_path / "serial"
     serial = run_queue(
         batch, providers=[_OHLCVFake(close)], ledger_root=serial_root, library_specs=specs
     )
-    par = run_queue(
-        batch,
-        providers=[_OHLCVFake(close)],
-        ledger_root=par_root,
-        n_jobs=2,
-        library_specs=specs,
-    )
-
-    def _by_id(root):  # type: ignore[no-untyped-def]
-        led = pd.concat([pd.read_parquet(p) for p in root.glob("*.parquet")])
-        return led.set_index("exp_id")[["verdict", "sharpe", "n_trials"]].sort_index()
-
-    pd.testing.assert_frame_equal(_by_id(serial_root), _by_id(par_root))
-    assert len(serial) == len(par) == 3
+    assert len(serial) == 3  # serial is unaffected — the zoo still runs, just on one core
     # leave no process-local registry residue for sibling tests in the same session
     from quant.alpha.library import set_library_registry
 

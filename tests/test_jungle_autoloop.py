@@ -14,10 +14,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.alpha.jungle.proposer import MutationProposer
 from quant.alpha.spec import AlphaDef
-from quant.experiment.alpha_queue import run_alpha
+from quant.experiment.alpha_queue import SameFamilyParallelError, run_alpha
 from quant.experiment.harness import ExperimentResult
 from quant.experiment.jungle_autoloop import AutoloopConfig, run_autoloop
 
@@ -264,3 +265,23 @@ def test_flow_defaults_to_serial(tmp_path: Path, monkeypatch) -> None:  # type: 
         providers=[_OHLCVFake(_close())],
     )
     assert seen and seen[0]["n_jobs"] == 1
+
+
+def test_autoloop_batch_is_single_family_so_parallel_is_refused(tmp_path: Path) -> None:
+    """The autoloop campaign is ONE family by construction → n_jobs>1 hits the qs-u201 guard.
+
+    Evidence for the claim in ``--n-jobs``'s help text: ``_to_alpha`` stamps every proposal
+    with ``config.family``, so the whole round shares a ledger family and parallel workers
+    would each be under-charged. Uses the REAL ``run_queue`` (no spy) so the guard is
+    exercised end to end, and asserts nothing was gated before the refusal.
+    """
+    with pytest.raises(SameFamilyParallelError, match="qs-u201"):
+        run_autoloop(
+            providers=[_OHLCVFake(_close())],
+            ledger_root=tmp_path,
+            proposer=MutationProposer(seed=1),
+            config=AutoloopConfig(batch_size=3, seed=1),
+            dry_run=False,
+            n_jobs=2,
+        )
+    assert list(tmp_path.glob("*.parquet")) == []

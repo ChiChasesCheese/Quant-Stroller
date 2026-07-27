@@ -198,11 +198,33 @@ advisory),本页只记**能力与基础设施**的演进。
   成本」一节(FP-BAB 原式跑在 `r−r_f` 上正是为了收这笔费;美元+beta 双中性对照组 `cap_0.0` 是
   −0.06%/yr);[研究总账](research-log.md) BAB 行同步更正。
 ## 2026-07-27 · `jungle-autoloop --n-jobs`;并写下 run_batch/screen_pool 不能并行的证据 (qs-nglo/qs-vjlk/qs-fgat, #558)
+## 2026-07-27 · `run_queue` 同 family 并行护栏(止血 qs-u201);`jungle-autoloop --n-jobs` (qs-nglo/qs-vjlk/qs-fgat, #558)
+
+**修复**
+- **`run_queue(n_jobs>1)` 在同 family 批次上会静默放宽 DSR 闸门**——`run_experiment` 每次读
+  `family_history` 把**同 family 已落盘兄弟行**加进 `effective_trials`,串行收费 `N, 2N, 3N, 4N`
+  且第 3 个兄弟起从解析零假设切到已实现 Sharpe 离散度;并行 worker 在兄弟落盘前读账本,每个只收
+  `N` + 解析零假设(实测 4 候选 campaign:DSR `prob` 0.268 vs 0.086,**松 ~3 倍**)。更糟的是
+  **不可复现**:8 个同 family 候选,串行收 `[8,16,24,32,40,48,56,64]`,两次完全相同的并行跑分别收
+  `[8,8,8,8,16,24,24,24]` 与 `[8,8,8,8,16,16,24,24]`——同一份输入被两个不同的闸门判。
+  新增 `SameFamilyParallelError`:队列里若有多个候选共享账本 family(按 `aq_<family or name>`
+  + `canonical_family` 折别名),`n_jobs>1` **直接拒跑**并指向 qs-u201;跨 family 队列照常并行。
+  检查放在幂等跳过之后、任何闸门工作之前——被拒的批次不会在盘上留下半个 campaign。
+  **原则:宁可不并行,不可静默放宽闸门。**
+- `tests/alpha/test_alpha_sources.py::test_run_queue_parallel_equals_serial` 的**覆盖盲区**已写明:
+  它用三个**不同** family,永远碰不到这条路径(这正是 bug 活到今天的原因),且只比 local `n_trials`
+  而非 `n_trials_effective`。补了同 family 拒跑 / 跨 family 放行 / `family=None` 回落到 name 三条用例。
+- `tests/alpha/test_zoo_queue.py::test_zoo_run_queue_parallel_equals_serial` 同样是假绿(3 个 alpha
+  被 joblib 打成一个 worker 调用,根本没并发),改写成拒跑测试。**alpha zoo 是这条 bug 的最坏受害者**:
+  `zoo_alphas` 从 `FactorSpec.family` 取 family,2321 个因子塌成 `alpha101`/`alpha191` 两个 family,
+  正是 qs-1xb 想用 `--n-jobs 8` 跑的那条路。
 
 **新增**
 - `quant jungle-autoloop --n-jobs`(默认 1)把 loky 并行档位透传到 `run_queue`——
   `jungle_autoloop_flow(n_jobs=)` → `run_autoloop(**queue_kwargs)` → `run_queue(n_jobs=)`,
-  判决路径一条不变(每个 alpha 仍写自己的 `<content_id>.parquet` 账本行)。
+  判决路径一条不变(每个 alpha 仍写自己的 `<content_id>.parquet` 账本行)。**注意**:autoloop
+  把整轮候选都盖上同一个 `config.family`,所以本命令的 `--n-jobs>1` 目前**必被拒**(渲染成干净的
+  CLI 错误而非 traceback),等 qs-u201 修好 harness 才可用——已在 `--help` 与 docstring 写明。
 - 累计 DSR 新增两条**刻画测试**:同 family 批次的收费是**写入顺序的强数据依赖**
   (`N, 2N, 3N, 4N`,且第 3 个兄弟起闸门从解析零假设切到已实现 Sharpe 离散度),
   空账本上的同一候选只被收 `N`——即**天真并行只会让闸门更松**。这是 qs-vjlk
