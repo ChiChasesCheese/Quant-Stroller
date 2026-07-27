@@ -114,7 +114,7 @@
 | 入口 | 用途 |
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book / openbb` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决;`quant openbb probe` = OpenBB 发现面,见 [OpenBB 接入](../deep/openbb-integration.md)) |
-| `quant jungle-autoloop` | Jungle cron:`proposer → run_queue → mutate`(可 `--dry-run`);见 [Alpha-Jungle](../ideas/alpha-jungle-llm-mcts.md) |
+| `quant jungle-autoloop` | Jungle cron:`proposer → run_queue → mutate`(可 `--dry-run`;`--n-jobs` 透传 loky 并行档位,默认 1);见 [Alpha-Jungle](../ideas/alpha-jungle-llm-mcts.md) |
 | `data.openbb` | OpenBB ODP 薄 facade(`OpenBBSource` / macro·fundamental 桥 / `raw/openbb` archive);永不默认 SoT |
 | `quant allweather` | 全天候因子择时书:标准化因子库(US/CN/CNIDX/FX/CRYPTO 一个 store)→ 三层收缩择时 → OOS 证据 + λ 风控仪表盘(stable/unstable/pinned_max)+ 可部署目标书(gross=1;`--json`/`--exclude`) |
 | `quant scout-harvest / triage-queue / triage-run / triage-apply / triage-reconcile` | scout 想法漏斗(ADR-0005):raw idea 事件日志 → agent 复审 → accept 建 bd 票(优先级由 agent 判定)/ reject 归档留痕;`triage-run` 定时消费 queue → 确定性 rubric(`quant.scout.rubric`,零网络可测)→ apply,bd actor `scout-triage:<reviewer>`(Prefect flow `scout-triage`);`scout-harvest --include-video` 把 catalog 新增视频也送进同一 triage 队列(逐频道先经 `record_fn` 落 raw 再推进 catalog 去重,崩溃窗口内不丢线索);`triage-reconcile` 回灌历史 `.md` fallback accept 到 bd sidecar 映射(损坏 sidecar 视同缺席并原子重写,不再永久卡死) |

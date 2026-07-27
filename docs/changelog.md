@@ -197,6 +197,19 @@ advisory),本页只记**能力与基础设施**的演进。
 - 研究记录更正:`research/scout_gate_report.md` 结果总表补 **净敞口 Σw** 列 + 新增「净敞口与融资
   成本」一节(FP-BAB 原式跑在 `r−r_f` 上正是为了收这笔费;美元+beta 双中性对照组 `cap_0.0` 是
   −0.06%/yr);[研究总账](research-log.md) BAB 行同步更正。
+## 2026-07-27 · `jungle-autoloop --n-jobs`;并写下 run_batch/screen_pool 不能并行的证据 (qs-nglo/qs-vjlk/qs-fgat, #558)
+
+**新增**
+- `quant jungle-autoloop --n-jobs`(默认 1)把 loky 并行档位透传到 `run_queue`——
+  `jungle_autoloop_flow(n_jobs=)` → `run_autoloop(**queue_kwargs)` → `run_queue(n_jobs=)`,
+  判决路径一条不变(每个 alpha 仍写自己的 `<content_id>.parquet` 账本行)。
+- 累计 DSR 新增两条**刻画测试**:同 family 批次的收费是**写入顺序的强数据依赖**
+  (`N, 2N, 3N, 4N`,且第 3 个兄弟起闸门从解析零假设切到已实现 Sharpe 离散度),
+  空账本上的同一候选只被收 `N`——即**天真并行只会让闸门更松**。这是 qs-vjlk
+  (`run_batch` / `screen_pool` 并行)标 blocked 的证据,不是性能问题而是研究诚实问题。
+- `research-loop` 新增守卫测试:`DEFAULT_PHASE_CLI` 里任何**非空** argv 必须对应真实存在的
+  `quant` 子命令。`quant promote` / `quant patrol` 目前**都不存在**,把 phase 指过去只会让
+  `tick()` 拿到 exit code 2 → `status="failed"`,比现在的 HITL 停靠更差(qs-fgat 因此 blocked)。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。

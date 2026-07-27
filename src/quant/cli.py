@@ -752,6 +752,13 @@ def video_insights_cmd(
     default=None,
     help="Ledger root (default research/ledger/jungle_autoloop)",
 )
+@click.option(
+    "--n-jobs",
+    default=1,
+    show_default=True,
+    type=int,
+    help="loky processes for run_queue (1 = serial; each alpha writes its own ledger row)",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent / cron)")
 def jungle_autoloop_cmd(
     market: str,
@@ -759,11 +766,13 @@ def jungle_autoloop_cmd(
     seed: int,
     dry_run: bool,
     ledger_root: Path | None,
+    n_jobs: int,
     as_json: bool,
 ) -> None:
     """Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
 
     不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。
+    ``--n-jobs`` 只是 ``run_queue`` 的执行档位(loky 进程),不改判决路径。
     Related: qs-1xb (zoo Prefect) / qs-g6c (RD-Agent) — 不在本命令范围。
     """
     import json as _json
@@ -776,6 +785,7 @@ def jungle_autoloop_cmd(
         seed=seed,
         dry_run=dry_run,
         ledger_root=ledger_root or DEFAULT_LEDGER,
+        n_jobs=n_jobs,
     )
     if as_json:
         click.echo(

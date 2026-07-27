@@ -37,3 +37,26 @@ def test_research_loop_tick_uses_click_runner_not_judgment(tmp_path: Path) -> No
     assert result.exit_code == 0, result.output
     run.assert_called_once_with("harvest", ("scout-harvest",))
     assert "triage" in result.output  # auto-advanced past non-HITL harvest
+
+
+def test_every_wired_phase_argv_names_a_real_cli_command() -> None:
+    """A phase may only be wired to a verb ``quant`` actually has (qs-fgat).
+
+    ``ClickPhaseRunner`` invokes ``cli`` with the mapped argv, and click answers an unknown
+    verb with exit code 2 — which ``ResearchLoop.tick`` records as ``status="failed"``. So
+    pointing a phase at a CLI that was never built is strictly worse than the empty-argv HITL
+    park it would replace: the loop stops advancing instead of waiting for a human.
+    Phases whose deep entry has no CLI yet (``propose`` / ``promote`` / ``patrol``) must stay
+    empty until the verb exists, and this guard is what makes that a red test, not a review note.
+    """
+    import click
+
+    from quant.experiment.research_loop import DEFAULT_PHASE_CLI
+
+    ctx = click.Context(cli)
+    for phase, argv in DEFAULT_PHASE_CLI.items():
+        if not argv:
+            continue
+        assert cli.get_command(ctx, argv[0]) is not None, (
+            f"phase {phase!r} is wired to `quant {argv[0]}`, which does not exist"
+        )

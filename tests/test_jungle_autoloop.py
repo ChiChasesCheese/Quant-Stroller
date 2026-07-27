@@ -215,3 +215,52 @@ def test_scheduler_flow_dry_run_is_cron_safe(tmp_path: Path) -> None:
     assert report.dry_run is True
     assert report.n_trials == 4
     assert list(tmp_path.iterdir()) == []
+
+
+def test_flow_forwards_n_jobs_to_run_queue(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """qs-nglo: the cron/Prefect entry must hand ``n_jobs`` down to ``run_queue``.
+
+    Parallelism is an execution knob on the ONE queue seam — the flow may not grow a
+    second gate path, so the assertion is on the kwargs ``run_queue`` actually receives.
+    """
+    from quant.scheduler.flows import jungle_autoloop as flow_mod
+
+    seen: list[dict[str, Any]] = []
+
+    def _spy(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen.append(dict(kwargs))
+        return [ExperimentResult(exp_id=a.content_id(), verdict="PASS", sharpe=1.0) for a in alphas]
+
+    monkeypatch.setattr("quant.experiment.jungle_autoloop.run_queue", _spy)
+    flow_mod.jungle_autoloop_flow(
+        market="us.stock",
+        batch_size=2,
+        seed=0,
+        dry_run=False,
+        ledger_root=tmp_path,
+        providers=[_OHLCVFake(_close())],
+        n_jobs=3,
+    )
+    assert seen and seen[0]["n_jobs"] == 3
+
+
+def test_flow_defaults_to_serial(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Default stays serial (n_jobs=1) — opting into processes is always explicit."""
+    from quant.scheduler.flows import jungle_autoloop as flow_mod
+
+    seen: list[dict[str, Any]] = []
+
+    def _spy(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen.append(dict(kwargs))
+        return [ExperimentResult(exp_id=a.content_id(), verdict="PASS", sharpe=1.0) for a in alphas]
+
+    monkeypatch.setattr("quant.experiment.jungle_autoloop.run_queue", _spy)
+    flow_mod.jungle_autoloop_flow(
+        market="us.stock",
+        batch_size=1,
+        seed=0,
+        dry_run=False,
+        ledger_root=tmp_path,
+        providers=[_OHLCVFake(_close())],
+    )
+    assert seen and seen[0]["n_jobs"] == 1

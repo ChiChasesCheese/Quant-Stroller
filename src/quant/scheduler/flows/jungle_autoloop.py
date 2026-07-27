@@ -40,8 +40,14 @@ def jungle_autoloop_flow(
     dry_run: bool = False,
     ledger_root: Path | str = DEFAULT_LEDGER,
     providers: list[Any] | None = None,
+    n_jobs: int = 1,
 ) -> AutoloopReport:
-    """One unattended jungle round for cron / Prefect."""
+    """One unattended jungle round for cron / Prefect.
+
+    ``n_jobs`` is handed straight to :func:`~quant.experiment.alpha_queue.run_queue`
+    (loky processes, default serial) — an execution knob on the ONE queue seam, never a
+    second gate path. Each alpha still writes its own ``<content_id>.parquet`` ledger row.
+    """
     root = Path(ledger_root)
     root.mkdir(parents=True, exist_ok=True)
     report = run_autoloop(
@@ -50,6 +56,7 @@ def jungle_autoloop_flow(
         proposer=MutationProposer(seed=seed),
         config=AutoloopConfig(market=market, batch_size=batch_size, seed=seed),
         dry_run=dry_run,
+        n_jobs=n_jobs,
     )
     logger.info(report.summary_line())
     return report
@@ -72,6 +79,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--ledger-root", type=Path, default=DEFAULT_LEDGER)
+    ap.add_argument("--n-jobs", type=int, default=1, help="loky processes for run_queue")
     args = ap.parse_args(argv)
     jungle_autoloop_flow(
         market=args.market,
@@ -79,6 +87,7 @@ def main(argv: list[str] | None = None) -> None:
         seed=args.seed,
         dry_run=args.dry_run,
         ledger_root=args.ledger_root,
+        n_jobs=args.n_jobs,
     )
 
 
