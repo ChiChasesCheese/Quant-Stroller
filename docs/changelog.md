@@ -283,6 +283,31 @@ advisory),本页只记**能力与基础设施**的演进。
   `_US_MAP`/`_CN_MAP` 改名);②**AST 扫描** `providers.py`,把每个 provider 所有 return 分支上
   的字面 panel key 都断言有卡——因为喂空数据的 fixture 只会走 degenerate 早返回,`short_int`
   当年正是这样溜过去的。两条闸各用一个变异实测确认会挂。
+## 2026-07-27 · 执行漂移归因:把 sim→live 的差距拆成能动手的原因 (qs-lve.13 AC3, #NNN)
+
+**新增**
+- `quant.execution.drift_attribution`:`attribute_drift()` / `DriftAttribution`。
+  `experiment.reconcile` 已经**度量**了 sim→live 差距(tracking error / mean drift / Sharpe 衰减),
+  但说不出**为什么**——而运维上那才是全部问题:滑点造成的漂移靠改交易方式修,alpha 衰减造成的
+  漂移再怎么改执行都没用、book 该下线。**一个既可能是这个又可能是那个的数字,正是死策略能一直
+  跑下去的原因。**
+- 五个桶,每个对应一根可动的杠杆:`delay`(决策价→到达价:缩短决策到下单的链路)、
+  `trading`(到达价→成交价:换交易方式/规模/紧迫度)、`fees`(换场所,不是靠手艺谈下来的)、
+  `unfilled`(下单规模/手数取整/被拒)、`residual`(**edge 本身**——alpha 衰减)。
+- **各项精确加总到总差距**:`residual` 定义为总额减去所有具名项,恒等式按构造成立,报告可审计。
+  这是刻意的弱主张;强主张是**具名项全部由实测价量算出**,所以换算错了会让残差**鼓起来**而不是
+  藏进余量里。测试正钉这一点:用手算的滑点造出漂移,必须落进 `trading` 且残差 ≈ 0。
+- `dominant_cause` **把 residual 一起参与排名**——「这笔差距我们大部分解释不了」是对账能告诉
+  运维的最重要的一句话,只排具名项会把它埋掉。
+
+**修复(实现中被测试抓出)**
+- 逐笔 bps→组合收益的换算必须**用各分量自己的基准价**:`delay_bps` 除以决策价、`trading_bps`
+  除以到达价。统一按决策价加权会差一个 delay 本身的量(20bps 移动上差 0.2%)——小到像舍入误差,
+  错得恰好是本模块存在的理由。
+
+**诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
+日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
+`verify_parity` 交付。票据保持 blocked 而非宣布完成。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
