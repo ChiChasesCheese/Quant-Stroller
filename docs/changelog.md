@@ -394,6 +394,17 @@ advisory),本页只记**能力与基础设施**的演进。
 `DataFrame(index=日期)` 时按索引对齐 ⇒ **整列 NaN**,半个 universe 静默消失而断言照样通过。
 本仓既有的 `test_wallets_run_track.py` fixture 用的是同一模式。
 
+**新增:阴性对照闸常驻测试套件**
+- 一个**已知零 edge** 的信号必须从管线里出来仍是零。这是唯一能抓到管线**凭空造收益**的测试
+  (前视 / 成本未计 / 撮合过宽)—— 活策略当不了这个对照:它赚钱时你分不清是 edge 还是假象。
+- **断言方向就是全部要点**:这里出现可观正 Sharpe 是**失败**,不是发现。
+- 三条:①零 edge 信号跑完 10bps 成本后 |Sharpe| < 1.0;②Sharpe **绝不随成本上升**
+  (成本不可能让人赚钱,若看起来会,那是成本在改变收益水平之外的东西);
+  ③无 edge 可衰减时,`residual` 必须小于实测 `trading` 成本——否则归因是在把它解释不了的东西
+  算成 alpha 衰减。
+- 这条闸的现实依据见 `research/fx_negative_control.py`:forex 模型在 G10 主流对上命中率
+  **恰好 0.5000**,可交易期望已知为零。
+
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。
