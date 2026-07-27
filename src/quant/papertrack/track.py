@@ -133,7 +133,7 @@ def _replay(
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
     wallets: Wallets | None = spec.wallets.build() if spec.wallets is not None else None
     symbol_of = {c: Symbol.parse(f"{spec.market}.{c}") for c in spec.universe}
 

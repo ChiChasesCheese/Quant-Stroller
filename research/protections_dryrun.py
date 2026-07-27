@@ -125,7 +125,7 @@ def run_simulation(panel: pd.DataFrame, *, manager: ProtectionManager | None) ->
     broker = PaperBroker(initial_cash=INITIAL_CASH, slippage_bps=2.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.20, max_gross_exposure=0.95)
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=MIN_TRADE_NOTIONAL)
+    engine = LiveEngine(router, risk, min_trade_notional=MIN_TRADE_NOTIONAL)
 
     target_weights: dict[Symbol, float] = {}
     last_rebal_month: tuple[int, int] | None = None

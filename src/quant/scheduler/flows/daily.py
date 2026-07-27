@@ -499,7 +499,7 @@ def book_engine(
         max_position_pct=spec.max_position_pct,
         max_gross_exposure=spec.max_gross_exposure,
     )
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
     return engine, broker, router
 
 
@@ -577,7 +577,7 @@ def rebalance_book(
             max_position_pct=spec.max_position_pct,
             max_gross_exposure=spec.max_gross_exposure,
         )
-        engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=spec.min_trade_notional)
+        engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
 
     normalized_marks = _normalize_marks(marks)
     normalized_weights = _normalize_weights(spec, target_weights)
@@ -822,7 +822,7 @@ def place_paper_orders(
             return
 
         router = BrokerRouter([broker])
-        engine = LiveEngine(router, rm, dry_run=True, min_trade_notional=0.0)
+        engine = LiveEngine(router, rm, min_trade_notional=0.0)
         tick_now = now or datetime.now(tz=UTC)
         ctx: ProtectionContext | None = None
         candidates: list[str] | None = None

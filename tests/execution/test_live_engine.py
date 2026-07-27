@@ -267,3 +267,37 @@ def test_tick_maker_policy_plans_limit_in_flight() -> None:
     assert o.status == OrderStatus.SUBMITTED  # awaiting ack; caller owns acknowledge
     assert o.decision_price == pytest.approx(100.0)
     assert res.fills == []  # honest: no fill claimed while in-flight
+
+
+def test_no_dry_run_flag_the_broker_behind_the_router_is_the_only_seam() -> None:
+    """qs-v7m0: ``LiveEngine`` has exactly ONE paper↔live seam — which broker the
+    router resolves to (``broker_factory.resolve_brokers`` / ``venue_mode``, ADR-0008).
+
+    A ``dry_run=`` constructor flag was a second, *silent* seam: ``tick()`` never
+    read it, so every caller that passed ``dry_run=True`` meaning "plan but do not
+    really trade" was submitting for real. It is gone; passing it must now fail
+    loudly rather than lie quietly.
+
+    The two real ways to make a tick submit nothing are asserted below so the
+    deleted flag is not mistaken for a lost capability.
+    """
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
+
+    with pytest.raises(TypeError):
+        LiveEngine(router, risk, dry_run=True)  # type: ignore[call-arg]
+
+    # A default-constructed engine really trades — what "dry_run=True" never prevented.
+    engine = LiveEngine(router, risk)
+    assert engine.tick({AAPL: 100.0}, {AAPL: 0.10}).submitted
+
+    # Suppression is spelled by the risk gate (halt), not by an engine flag …
+    halted = LiveEngine(router, RiskManager(max_position_pct=0.25, max_gross_exposure=2.0))
+    halted.risk.halt("kill-switch")
+    res = halted.tick({MSFT: 100.0}, {MSFT: 0.10})
+    assert not res.submitted
+    assert res.blocked  # reported, never silently dropped
+
+    # … and paper-vs-live is spelled by the broker identity behind the router.
+    assert isinstance(router.for_symbol(AAPL), PaperBroker)

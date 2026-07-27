@@ -99,7 +99,7 @@ def main() -> None:
     # max_position_pct must exceed a single equal-weight slot (~0.90/6 = 0.15) so the
     # legitimate target sizes are not blocked; gross ceiling sits just above GROSS_TARGET.
     risk = RiskManager(max_position_pct=0.20, max_gross_exposure=0.95)
-    engine = LiveEngine(router, risk, dry_run=True, min_trade_notional=MIN_TRADE_NOTIONAL)
+    engine = LiveEngine(router, risk, min_trade_notional=MIN_TRADE_NOTIONAL)
 
     target_weights: dict[Symbol, float] = {}
     last_rebal_month: tuple[int, int] | None = None

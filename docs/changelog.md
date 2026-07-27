@@ -408,6 +408,22 @@ advisory),本页只记**能力与基础设施**的演进。
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。
+## 2026-07-27 · 删掉 `LiveEngine.dry_run` 死字段——一个"以为在空跑"的假开关 (qs-v7m0, #556)
+
+**变更**
+- `LiveEngine` 不再有 `dry_run` 字段。它被 4 个生产点(`papertrack/track.py`、
+  `scheduler/flows/daily.py` ×3)+ 1 测试 + 3 个 `research/*_dryrun.py` 脚本设置,但 `tick()`
+  **从不读它**——一个名叫 dry_run 的旗子挂在那里却零效力(ADR-0008 已记为 vestigial)。
+  调查结论:那 4 个生产点并非"以为不会真下单"——它们**依赖**订单真的打到 broker(papertrack
+  的净值曲线就是纸面成交堆出来的),`dry_run=True` 只是对"我走的是 paper 路"的冗余复述,
+  而那件事早已由 `broker_factory.resolve_brokers` / `venue_mode` 结构性保证(4 处全部静态
+  绑定 `PaperBroker`,不是就 `LiveBrokerConfigError`)。故删而非接线:接线反而会让默认
+  (`dry_run=True`)的引擎从此不下单,而仓内**没有任何**调用点传过 `dry_run=False`。
+- 唯一的 paper↔live 缝仍是 **router 后面挂哪个 broker**;"这一 tick 什么都别提交"写作
+  `risk.halt(...)`(照旧报进 `TickResult.blocked`,不静默吞)。契约钉在
+  `tests/execution/test_live_engine.py::test_no_dry_run_flag_the_broker_behind_the_router_is_the_only_seam`
+  ——再传 `dry_run=` 会 `TypeError` 大声失败,不再悄悄说谎。细节见
+  [13 · 实盘 & event-driven 引擎](architecture/live-and-event-driven.md)。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。

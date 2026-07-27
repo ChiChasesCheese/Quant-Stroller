@@ -9,9 +9,12 @@ positions, sizes each delta off live account equity, runs the same pre-trade
 ``RiskManager`` the daily flow uses, and submits through the ``BrokerRouter``.
 
 Dry-run vs live is just *which broker is behind the router* (``PaperBroker`` for
-dry-run, a real ``BaseBroker`` for live) — the reconcile logic is identical, so
-what you validate on paper is exactly what runs live. The throttle/scheduling is
-left to the caller (a Prefect flow or cron); this class is the one honest tick.
+dry-run, a real ``BaseBroker`` for live), resolved once in
+``quant.execution.broker_factory`` from ``venue_mode`` (ADR-0008) — the reconcile
+logic is identical, so what you validate on paper is exactly what runs live. That
+is the ONLY paper↔live seam: this class carries no ``dry_run`` flag, because an
+engine-level flag would be a second, silent one (qs-v7m0). The throttle/scheduling
+is left to the caller (a Prefect flow or cron); this class is the one honest tick.
 
 Every filled order is recorded as a :class:`~quant.execution.tca.FillTCA` with
 the classical three prices (decision / arrival / fill) so PaperTrack can
@@ -178,11 +181,14 @@ class LiveEngine:
     real cost from ``cost_profile(symbol.market_full).scenario(scenario)``;
     passing an explicit ``fee_bps`` (e.g. 0.0) is the only way to bypass it, for
     hermetic mechanics-only tests — never silent.
+
+    There is deliberately no ``dry_run`` knob (qs-v7m0): paper↔live is the broker
+    behind the router, and "submit nothing" is ``risk.halt(...)``. A tick always
+    really submits to whatever broker it was handed.
     """
 
     router: BrokerRouter
     risk: RiskManager
-    dry_run: bool = True
     min_trade_notional: float = 0.0
     policy: ExecutionPolicy | None = None
     ac_batch: AcBatchConfig | None = None
