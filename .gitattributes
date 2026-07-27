@@ -1,0 +1,26 @@
+# Merge policy — see tests/architecture/test_merge_attributes.py for the spec.
+#
+# WHY: across the last 80 commits on main, docs/changelog.md was touched by 53 of them and
+# docs/research-log.md by 17. Both are append-at-top logs, so every pair of concurrent PRs
+# collides on the same hunk. Landing one PR dirties every other one in flight, each of which
+# then needs a rebase and a full CI rerun — N parallel PRs cost O(N^2) CI for O(N) work. On a
+# four-runner self-hosted pool that is the binding limit on parallel throughput.
+#
+# merge=union is git's built-in answer: on a conflicting hunk, keep BOTH sides. For an
+# append-only log that is not a heuristic — it is the correct merge, because two independent
+# entries genuinely were both added.
+#
+# THE LIMIT, stated because it is easy to over-apply: union keeps both sides verbatim. That is
+# right for append-only prose and wrong for everything else — a unioned JSON/YAML file stops
+# parsing, a unioned keyed record file (tickets.jsonl) carries one id on two lines, a unioned
+# glossary carries a contradiction nobody adjudicated. Those failures surface far from the merge
+# that caused them. Do not widen these patterns to silence a conflict; config/docsgov.json,
+# mkdocs.yml, pyproject.toml, research/backlog/tickets.jsonl and CONTEXT.md are pinned as
+# never-union by the test suite for exactly that reason.
+#
+# Union also means that if two PRs edit the SAME existing line, both versions survive rather
+# than raising a conflict. In an append-only log that shows up as a visible duplicate in review,
+# which is an acceptable trade for the throughput; in a structured file it would not be.
+
+docs/changelog.md     merge=union
+docs/research-log.md  merge=union

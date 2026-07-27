@@ -14,6 +14,30 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · changelog/research-log 改 append-only 合并——并行 PR 的 CI 成本从 O(N²) 降回 O(N) (#562)
+
+**变更**
+- 新增 `.gitattributes`:`docs/changelog.md` 与 `docs/research-log.md` 标 **`merge=union`**。
+- **为什么**(实测,不是推测):main 最近 80 个 commit 里 changelog 被改了 **53 次**、research-log
+  **17 次**。两者都是「新条目插在顶部」的日志,于是**任意两个并发 PR 必然撞同一处 hunk**。合入
+  一个就把在飞的其余 N−1 个全部打成 DIRTY,每个都要 rebase + 重跑完整 CI ⇒ **N 个并行 PR 要烧
+  O(N²) 次 CI 做 O(N) 的活**。在 4 个自托管 runner 上,这就是并行吞吐的硬上限(本轮 11 个 PR
+  排队时暴露;单个 worker 为此 rebase 了三次)。
+- `merge=union` 是 git 内建解法:冲突 hunk **两边都留**。对 append-only 日志这不是启发式,**它就是
+  正确的合并**——两条独立条目确实都被加了。
+
+**刻意不做的**(union 极易被过度应用,故在测试里钉死)
+- `config/docsgov.json` / `mkdocs.yml` / `pyproject.toml`:union 会产出**不再可解析**的 JSON/YAML/TOML。
+- `research/backlog/tickets.jsonl`:同一 ticket id 出现在两行,**没有任何读取方会报警**——它只会把
+  一张票显示两次,甚至带着两个不同状态。
+- `CONTEXT.md`:重复的术语条目正是**应该由人裁决**的东西。
+
+**测试写了什么**(`tests/architecture/test_merge_attributes.py`,10 条)
+- 不只断言属性设了值,而是**跑一次真实的冲突合并**证明 union 确实两边都留、且无冲突标记。
+- 反向也证明:一条测试演示 JSON 在 union 下**真的会坏**。这里有个「近失手」值得记下——两边各
+  **前插**一整行完整的 `"key": value,`,union 拼出来**恰好仍是合法 JSON**;真正会坏的是在对象
+  **末尾追加**(需要给前一行补逗号,union 于是留下两份)。**危险是间歇性的**,试一次简单情形会
+  误以为 union 对 JSON 安全——这正是这条规则值得一条测试而不是一句断言的原因。
 ## 2026-07-26 · 修好一道空转的硬闸:docsgov ideas 改读 ledger git 镜像 (#545)
 
 **修复**
