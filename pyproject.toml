@@ -78,6 +78,12 @@ alphas = [
 nautilus = [
     "nautilus_trader>=1.220",
 ]
+# Interactive Brokers via Nautilus's native adapter (qs-lve.19). Pulls `ibapi` (repackaged by
+# NautilusTrader) plus the docker client the headless DockerizedIBGateway drives. Opt-in: IBKR
+# is one venue among several and the core install stays free of a broker SDK it may never use.
+ib = [
+    "nautilus_trader[ib,docker]>=1.220",
+]
 # Convex-optimization solver stack for the turnover-constrained mean-variance QP
 # (quant.risk.optimize.constrained_mean_variance). A general |w - w_prev| budget needs
 # a real convex-QP solver — hand-rolling on scipy SLSQP was rejected for robustness.

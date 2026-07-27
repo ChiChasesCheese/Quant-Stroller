@@ -106,6 +106,56 @@ advisory),本页只记**能力与基础设施**的演进。
   同一类 bug:跑一次测试就往桌面真实成本样本里注入假成交,是不行的。
 - 巡逻窗口 `DEFAULT_COST_DRIFT_LOOKBACK_DAYS = 63`(一个交易季):tier 是关于**当下**市场的
   论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
+## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #NNN)
+## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #)
+## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #565)
+
+**新增**
+- `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
+  **真账户实测通过**:paper 账户 `DUR308300`(净值 $250k / 购买力 $1M),从真 IB 拉回真合约——
+  SPY.ARCA tick=0.01、AAPL.NASDAQ tick=0.01、EUR/USD.IDEALPRO tick=0.00005 lot=0.01。
+- **live 走既有武装闸,不另开门**:`live_arming`(qs-lve.6)抽出 venue 形式
+  (`require_live_armed_venue` / `record_sandbox_smoke_venue`),`require_live_armed(market)` 委托给它,
+  于是**通往真钱的门只有一扇**。原 market→venue 映射是单值的,IB 与 Alpaca 都做 us.stock 后不够用了。
+  存证仍是**按 venue** 的:Alpaca 的 sandbox 往返不会解锁 IB。
+- **默认禁单**:`read_only_api=True`,要下单必须显式 `orders_enabled=True`。
+- **账号是发现的不是猜的**:`account_id=None` 表示问 gateway;编一个号会在连接时报「账户不符」,
+  而不是报「你编的」。
+
+**变更:gateway 容器由我们管,不用 Nautilus 的**(`dockerized=False` 默认)
+Nautilus 的 `DockerizedIBGateway` **把容器环境写死**,而我们需要的三个设置都不在其中:
+- `EXISTING_SESSION_DETECTED_ACTION` —— IBKR **一个用户名只允许一个会话**。别处有会话时 IBC 弹模态框,
+  默认 `manual` 就**永远等下去**。实测表现极具误导性:gateway 报告自己已登录、`is_logged_in()` 返回
+  True,但 **API 端口永不打开**,客户端只看到一句光秃秃的 connection refused。
+- `TZ=UTC` —— IB 文档要求 gateway 以 UTC 输出行情时间戳,容器用本地时区会产生**静默偏移的 bar**,
+  回测看不出来。
+- `restart_policy` —— Nautilus 设 `always`;在**借来的** fornax 上,一个「停掉后自己复活」的容器
+  正是我们承诺不留下的污染。改 `--restart no`,并打 watchtower 排除标签(该机上有别人的 watchtower)。
+
+**修复(自查揪出)**
+- 客户端键**从库常量读,不手写**:我第一版写 `"InteractiveBrokers"`,库里是 `"INTERACTIVE_BROKERS"`。
+  测试之所以绿,是因为它断言的是**我自己定义的那个常量**——自洽,且自洽地错。现在断言库的 `IB`。
+- `connect_ib_provider()` 把一个**静默失败**封成缝:`client.start()` 才启动请求任务,
+  `wait_until_ready()` 只等 socket。**不 start 则每个请求静默空转**——`load_ids_async` 正常返回、
+  provider 零合约、不抛不记日志。实测绕了三种 id 格式、两个 loader 方法才定位到(同端口的原生
+  `ibapi` 当即答复 `reqContractDetails`,证明 gateway 健康)。TradingNode 内由 factory 代劳,
+  所以文档路径永远碰不到,而任何直接驱动 client 的人每次都会踩。
+
+- **IB 进 `DataSource` 缝**(`quant.data.sources.ib_source.IBSource`):IB 行情走和其他 vendor
+  同一条缝,ingest/panel/两个引擎都能用,不必各自知道 IB 存在。两个 IB 特有的坑都是**静默**的:
+  ① **IB 会把请求窗口撑大** —— 要 2025 年 1–3 月,回来的数据从 **2024-11-20** 开始(它按自己的
+  duration 单位向上取整)。原样透传等于给回测喂了声明起点**之前**的 bar,这是引擎看不见的前视,
+  因为那些多出来的 bar 长得完全正常。现已裁剪到请求区间并有测试钉死。
+  ② **交易所是合约身份的一部分** —— `AAPL` 不是 IB 的合约,`AAPL.NASDAQ` 才是;SPY 在 ARCA。
+  从 ticker 推不出交易所,所以未登记的代码**直接报错**,而不是解析成一个看起来合理的猜测
+  (猜错不会报错,只会返回空序列,而空序列在下游读起来像「那周没交易」)。
+- **client 每个 source 建一次,不是每次调用建一次**:Nautilus 在构造 client 时初始化 Rust 日志
+  子系统,而那一个进程只能做一次——第二次构造直接 panic。所以「建 client → 跑 → 丢掉」这个最自然
+  的写法**只对第一个标的有效,第二个就把进程带走**。是连续取两个标的时真跑出来的,任何 mock 都
+  复现不了。
+
+**诚实划界**:mac 与 fornax 可**都配置好,但不能同时跑**——IBKR 会把先登录的踢掉。这是账户属性,
+本模块无法遮掩。
 
 ## 2026-07-27 · 面板 artifact 改为**按日期局部修复**,不再整名剔除 (qs-yhs1, #551)
 

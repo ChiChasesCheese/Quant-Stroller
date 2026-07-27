@@ -46,6 +46,12 @@ _VENUE_FOR_MARKET: dict[str, str] = {
     "us.stock": "alpaca",
 }
 
+# Venues that can be armed directly, without going through a market. The market->venue map
+# above is single-valued, which stopped being sufficient once two live venues served the same
+# market (IBKR and Alpaca both trade us.stock, qs-lve.19). A node-level integration picks its
+# venue directly rather than inferring one from a market, so it arms by venue.
+_ARMABLE_VENUES: frozenset[str] = frozenset({"okx", "alpaca", "ib"})
+
 
 class LiveArmingError(LiveBrokerConfigError):
     """``venue_mode="live"`` but a live-arming precondition is unmet (not armed, or no
@@ -64,6 +70,12 @@ def venue_for_market(market: str) -> str:
         ) from None
 
 
+def _require_armable_venue(venue: str) -> str:
+    if venue not in _ARMABLE_VENUES:
+        raise LiveArmingError(f"venue {venue!r} is not armable (known: {sorted(_ARMABLE_VENUES)})")
+    return venue
+
+
 def _attestation_path(cfg: Settings, venue: str) -> Path:
     return Path(cfg.live_arming_dir) / f"{venue}.smoke.json"
 
@@ -79,8 +91,25 @@ def record_sandbox_smoke(
     :func:`require_live_armed` checks. Written by an operator smoke command AFTER a real
     sandbox round-trip; this function only records the fact. ``when`` is injectable for
     deterministic tests. Returns the attestation path."""
+    return record_sandbox_smoke_venue(
+        venue_for_market(market), settings=settings, when=when, detail=detail
+    )
+
+
+def record_sandbox_smoke_venue(
+    venue: str,
+    *,
+    settings: Settings | None = None,
+    when: datetime | None = None,
+    detail: str = "",
+) -> Path:
+    """Attest a sandbox round-trip for ``venue`` directly.
+
+    The venue form exists because a market no longer identifies a venue uniquely: IBKR and
+    Alpaca both trade ``us.stock``. Attestations stay per-VENUE either way, so one venue's
+    smoke never arms another."""
     cfg = settings or _settings()
-    venue = venue_for_market(market)
+    _require_armable_venue(venue)
     path = _attestation_path(cfg, venue)
     path.parent.mkdir(parents=True, exist_ok=True)
     stamp = (when or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -93,8 +122,12 @@ def record_sandbox_smoke(
 
 def has_sandbox_smoke(market: str, *, settings: Settings | None = None) -> bool:
     """Whether a sandbox-smoke attestation exists for ``market``'s venue."""
+    return has_sandbox_smoke_venue(venue_for_market(market), settings=settings)
+
+
+def has_sandbox_smoke_venue(venue: str, *, settings: Settings | None = None) -> bool:
+    """Whether a sandbox-smoke attestation exists for ``venue``."""
     cfg = settings or _settings()
-    venue = venue_for_market(market)
     path = _attestation_path(cfg, venue)
     if not path.is_file():
         return False
@@ -109,8 +142,21 @@ def require_live_armed(market: str, *, settings: Settings | None = None) -> None
     on the first unmet precondition. Called by ``broker_factory.resolve_brokers`` only for
     ``venue_mode="live"``. Fail-closed: no silent downgrade — an unmet precondition stops
     the live path, it does not fall back to paper."""
+    require_live_armed_venue(venue_for_market(market), settings=settings, label=market)
+
+
+def require_live_armed_venue(
+    venue: str, *, settings: Settings | None = None, label: str | None = None
+) -> None:
+    """Enforce the same two guardrails for a venue chosen directly (qs-lve.19).
+
+    :func:`require_live_armed` delegates here, so there is exactly ONE gate to real money --
+    a second implementation for a new venue would be an unguarded door that looks identical
+    to the guarded one. ``label`` only shapes the message (a market name reads better than a
+    venue when the caller had one)."""
     cfg = settings or _settings()
-    venue = venue_for_market(market)  # raises for a non-armable market
+    _require_armable_venue(venue)
+    market = label or venue
 
     if not cfg.live_armed:
         logger.error(
@@ -123,7 +169,7 @@ def require_live_armed(market: str, *, settings: Settings | None = None) -> None
             "is a second, independent switch; venue_mode alone never trades real money"
         )
 
-    if not has_sandbox_smoke(market, settings=cfg):
+    if not has_sandbox_smoke_venue(venue, settings=cfg):
         logger.error(
             "live-arming: venue_mode='live' + armed for {} but no recorded sandbox smoke — "
             "refusing to go live on a venue that never round-tripped in sandbox",
