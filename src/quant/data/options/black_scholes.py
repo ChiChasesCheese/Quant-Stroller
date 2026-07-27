@@ -146,6 +146,8 @@ def implied_vol(
     sig = np.full(np.broadcast(s, k, tt, target, call).shape, float(sigma0))
     for _ in range(n_iter):
         g = black_scholes_greeks(s, k, tt, sig, is_call=call, r=r)
-        step = np.where(g.vega > 1e-10, (g.price - target) / g.vega, 0.0)
+        # divide only where vega is usable — np.where would still evaluate the 0-vega
+        # division and emit a divide-by-zero warning on every wing contract.
+        step = np.divide(g.price - target, g.vega, out=np.zeros_like(sig), where=g.vega > 1e-10)
         sig = np.clip(sig - step, 1e-4, 5.0)
     return sig
