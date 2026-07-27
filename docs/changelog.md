@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-27 · changelog/research-log 改 append-only 合并——并行 PR 的 CI 成本从 O(N²) 降回 O(N) (#NNN)
+## 2026-07-27 · changelog/research-log 改 append-only 合并——并行 PR 的 CI 成本从 O(N²) 降回 O(N) (#562)
 
 **变更**
 - 新增 `.gitattributes`:`docs/changelog.md` 与 `docs/research-log.md` 标 **`merge=union`**。
