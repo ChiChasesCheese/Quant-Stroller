@@ -14,6 +14,7 @@ from pathlib import Path
 from quant.data.contract import load_catalog
 from quant.data.warehouse_report import (
     DECLARED_ONLY,
+    ENDPOINT_ONLY,
     FRESH,
     FROZEN,
     STALE,
@@ -213,6 +214,126 @@ def test_legacy_zones_shape_bridges_by_path_token(tmp_path: Path) -> None:
     assert by_id["us.eod"]["match_key"] == "eod"
     assert by_id["us.eod"]["freshness"] == UNKNOWN  # files present, but no max_date/last_fetched
     assert "us.eod" in report["monitoring"]["unknown"]
+
+
+# -------------------------------------------------- axis != archive endpoint (qs-2fgw)
+#
+# 一条**数据轴**的新鲜度 ≠ 某个**归档端点**最后一次被拉的时间。最危险的情形正是两者背离而
+# 页面一切正常:vendor 停更 / schema 变了,轴上最新观测停在三个月前,而 cron 每天照拉不误。
+# 下面三个测试把这个区分钉死:时间上(抓取时间不能冒充观测日期)、身份上(一个被多个契约
+# 共用的归档 key 是端点,不是轴)。
+
+
+def _sla_catalog(tmp_path: Path) -> Path:
+    """Two FINRA-shaped contracts under one shared archive dir + one id-matched axis."""
+    d = tmp_path / "contracts_sla"
+    d.mkdir()
+    _write_contract(d, "us.short_volume", path="raw/finra/regsho/CNMSshvol{yyyymmdd}.txt")
+    _write_contract(
+        d, "us.short_interest", path="raw/finra/short_interest/consolidated_{settle}.csv"
+    )
+    return d
+
+
+def test_endpoint_fetched_yesterday_cannot_hide_a_three_month_stale_axis(tmp_path: Path) -> None:
+    # THE scenario: the cron pulled the archive endpoint yesterday (last_fetched 2026-07-17)
+    # but the newest observation on the axis is 2026-04-18 — three months back, SLA 7d.
+    # Verdict must be STALE (measured on the axis), never OK (measured on the fetch).
+    catalog = load_catalog(_catalog(tmp_path))
+    inv = Inventory.from_dict(
+        {
+            "as_of": "2026-07-18T03:00:00+00:00",
+            "axes": {
+                "us.eod": {
+                    "files": 5511,
+                    "mb": 10.0,
+                    "min_date": "2004-01-05",
+                    "max_date": "2026-04-18",  # the AXIS stopped three months ago
+                    "last_fetched": "2026-07-17T03:00:00+00:00",  # the ENDPOINT ran yesterday
+                }
+            },
+        }
+    )
+    by_id = {c["id"]: c for c in build_report(catalog, inv, asof=date(2026, 7, 18))["contracts"]}
+    assert by_id["us.eod"]["freshness"] == STALE
+    assert by_id["us.eod"]["lag_days"] == 91  # 2026-04-18 -> 2026-07-18, NOT 1 day
+    assert by_id["us.eod"]["last_fetched"] == "2026-07-17T03:00:00+00:00"  # endpoint still shown
+
+
+def test_a_recent_fetch_with_no_axis_observation_date_is_not_fresh(tmp_path: Path) -> None:
+    # The silent-failure shape actually on the committed page today (us.edgar_fundamentals:
+    # "🟢 fresh, lag 5, max_date —"): the axis carries NO observation date at all, so the
+    # freshness verdict was being read off `last_fetched`. A fetch timestamp is evidence that
+    # the cron ran, never evidence that the DATA is current — with a 240d SLA such an axis
+    # would look green forever while the vendor sat dead.
+    catalog = load_catalog(_catalog(tmp_path))
+    inv = Inventory.from_dict(
+        {
+            "as_of": "2026-07-18T03:00:00+00:00",
+            "axes": {"us.eod": {"files": 65, "mb": 5576.2, "last_fetched": "2026-07-17T03:00:00Z"}},
+        }
+    )
+    report = build_report(catalog, inv, asof=date(2026, 7, 18))
+    by_id = {c["id"]: c for c in report["contracts"]}
+    assert by_id["us.eod"]["reachable"] is True  # the files ARE on disk
+    assert by_id["us.eod"]["freshness"] == ENDPOINT_ONLY
+    assert by_id["us.eod"]["freshness"] != FRESH
+    assert by_id["us.eod"]["lag_days"] is None  # no lag can be computed against the SLA
+    assert "us.eod" in report["monitoring"]["endpoint_only"]
+    assert report["summary"]["n_endpoint_only"] == 1
+
+
+def test_one_archive_key_claimed_by_two_contracts_is_an_endpoint_not_an_axis(
+    tmp_path: Path,
+) -> None:
+    # scripts/finra_archive.py writes BOTH the daily Reg SHO short-volume files and the
+    # half-monthly short-interest partitions under raw/finra/. An inventory that scans the
+    # directory emits ONE key `finra` — whose dates belong to whichever axis is still moving.
+    # Attributing them to both would let the daily flow archive vouch for a dead half-monthly
+    # stock axis, which is precisely the failure this ticket names.
+    catalog = load_catalog(_sla_catalog(tmp_path))
+    inv = Inventory.from_dict(
+        {
+            "as_of": "2026-07-18T03:00:00+00:00",
+            "axes": {
+                "finra": {"files": 2100, "mb": 900.0, "max_date": "2026-07-17"},
+            },
+        }
+    )
+    report = build_report(catalog, inv, asof=date(2026, 7, 18))
+    by_id = {c["id"]: c for c in report["contracts"]}
+    for cid in ("us.short_volume", "us.short_interest"):
+        assert by_id[cid]["reachable"] is True  # something is on disk...
+        assert by_id[cid]["freshness"] == ENDPOINT_ONLY  # ...but not per-axis evidence
+        assert by_id[cid]["match_key"] == "finra"
+    assert report["summary"]["n_fresh"] == 0
+
+
+def test_short_and_edgar_axes_carry_their_declared_sla_off_host() -> None:
+    # AC: the report shows freshness vs the CONTRACT SLA for the FINRA short + EDGAR axes,
+    # and says so when the verdict is declared-only. Numbers come from the committed
+    # config/data_contracts/*.yaml, not from this test.
+    report, markdown = generate(inventory_path=None)
+    by_id = {c["id"]: c for c in report["contracts"]}
+    for cid, sla in (
+        ("us.short_volume", 5),
+        ("us.short_interest", 30),
+        ("us.edgar_fundamentals", 240),
+    ):
+        assert by_id[cid]["freshness_sla_days"] == sla
+        assert by_id[cid]["freshness"] == DECLARED_ONLY  # no fornax scan off-host
+    # the SLA is on the PAGE next to the verdict, not only in the JSON
+    assert "SLA(d)" in markdown
+    assert "declared-only" in markdown
+
+
+def test_monitoring_table_separates_axis_max_date_from_endpoint_fetch(tmp_path: Path) -> None:
+    catalog = load_catalog(_catalog(tmp_path))
+    report = build_report(catalog, Inventory.from_dict(_inventory_dict()), asof=date(2026, 7, 18))
+    md = render_markdown(report)
+    header = next(line for line in md.split("\n") if line.startswith("| id | freshness"))
+    for col in ("SLA(d)", "max_date(轴)", "last_fetched(端点)"):
+        assert col in header, f"{col} missing from the monitoring table header: {header}"
 
 
 # ---------------------------------------------------------------- end-to-end generate
