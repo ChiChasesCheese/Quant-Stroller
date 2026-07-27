@@ -151,3 +151,9 @@ cn.stock、fx.spot、crypto.spot。
 uv run python research/crossasset_factor_sleeve_e2e.py
 uv run python scripts/refresh_ledger_mirror.py     # 判决进 git 镜像
 ```
+
+**表中 DSR 对应 family 的首轮计费(累计 10 次试验)。** ledger 按 `exp_id` 去重(重跑不会
+变成 20 行),但 `n_trials_effective` 会把重跑也累计进多重检验负债——这是框架**刻意的保守
+方向**(宁可多计不可少计),所以原地重跑会看到 DSR 单调下降(x3/erc 0.49 → 0.43)而 Sharpe /
+相关 / 分散比逐位不变。**判决在任何计费下都恒为 REJECT**;要复现表中数字,先清掉该 family
+的 ledger 记录再跑。
