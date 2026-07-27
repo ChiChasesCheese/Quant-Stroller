@@ -14,6 +14,25 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · batch↔event parity 验证器:静默分叉变成部署前的大声失败 (qs-lve.13, #544)
+
+**新增**
+- `quant.strategy.event_window`:`EventWindowStrategy`(用有界滚动窗把批量策略逐 bar 驱动)
+  + **`verify_parity(strategy, bars, window) -> ParityReport`**。
+- **它刻意不承诺 parity,而是为具体的 (策略, 窗口) 在真实 bar 上*证明或证伪*它**。v0.6
+  event-driven 重写的全部承诺是「**上线交易的策略 = 过闸的那个策略**」,而破坏它是**静默的**:
+  不报错,回测只是悄悄不再描述在交易的那个 book。
+- **TDD 过程中被自己的测试打脸(值得记)**:最初的适配器「滚动窗重跑 signals()」看似能保证
+  parity,首轮测试还全绿——但那份 fixture 上策略**一个信号都没触发**,断言全是 `False == False`
+  的空洞比较。换成真会触发的数据后,**立刻在 bar 53 抓到真分叉**:`BBReversion` 用 `ffill` 把
+  持仓状态跨全历史前推、又用 `max_hold` 数持有 bar 数,**记忆长于任何固定窗口**,50 根窗口
+  重现不了窗口之前种下的状态。于是设计从「假装能保证」改成「能证明就证明,不能就大声拒绝」。
+- `ParityReport.informative` 把「这次比较有没有意义」摆上台面(批量路径一个信号都没发时,
+  agreement 是空洞的),免得下一个人重犯同样的空洞测试。
+
+5 条 hermetic 测试:窗口纯策略**证明** parity;路径依赖策略**被抓到**(不是静默错);预热不
+乱答;窗口有界(常驻进程不泄漏)。ruff/mypy(426)绿。
+
 ## 2026-07-27 · 常驻实时持仓/PnL + reconcile→ledger 自动告警 (qs-lve.14, #533)
 
 **新增**
