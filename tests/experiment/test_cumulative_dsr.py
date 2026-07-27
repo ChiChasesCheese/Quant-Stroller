@@ -216,3 +216,78 @@ def test_tiny_realized_spread_cannot_loosen_the_gate() -> None:
     wide = deflated_sharpe_gate(r, 10, trials_sr_std=1.0)
     assert wide.detail["trials_sr_std_source"] == "realized"
     assert wide.detail["benchmark_sr"] > analytic.detail["benchmark_sr"]
+
+
+def _run_family(tmp_path: Path, exp_id: str, family: str, n_trials: int, k: int):  # type: ignore[no-untyped-def]
+    """One cross-sectional run in ``family`` whose signal (and so Sharpe) varies with ``k``."""
+    rng = np.random.default_rng(11)
+    idx = pd.date_range("2020-01-01", periods=400, freq="B", tz="UTC")
+    close = pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0004, 0.01, (400, 6)), axis=0),
+        index=idx,
+        columns=list("ABCDEF"),
+    )
+
+    def signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        c = b["close"]
+        mom = c.shift(1) / c.shift(1 + k) - 1
+        return mom.rank(axis=1, pct=True).sub(0.5).div(3.0)
+
+    return run_experiment(
+        signal,
+        {"close": close},
+        family=family,
+        lookback=k,
+        holding=5,
+        n_trials=n_trials,
+        ledger_root=tmp_path,
+        exp_id=exp_id,
+    )
+
+
+def test_same_family_batch_charge_is_order_dependent(tmp_path: Path) -> None:
+    """A same-family batch's DSR charge depends on siblings ALREADY on disk (qs-vjlk).
+
+    ``run_batch`` / ``screen_pool`` gate every candidate of a campaign under ONE family, so
+    each run's ``family_history`` read sees the rows its predecessors just wrote. Charges are
+    therefore a running sum (``N``, ``2N``, ``3N``, …) and — from the 3rd sibling on — the
+    gate also switches from the analytic null to the family's REALIZED Sharpe dispersion.
+
+    Both are strict data dependencies on write order, which a process pool cannot reproduce:
+    parallel workers all read the ledger before any sibling has written, so every candidate
+    would be charged only ``N`` with an analytic null — a systematically LOOSER gate than
+    serial. This test is the blocker evidence for parallelising those two entries.
+    """
+    n = 4
+    charges = []
+    sources = []
+    for i, k in enumerate((5, 10, 20, 40)):
+        res = _run_family(tmp_path, f"batch_{i}", "one_campaign", n, k)
+        gate = _dsr_gate(res)
+        charges.append(int(gate.detail["n_trials"]))
+        sources.append(str(gate.detail["trials_sr_std_source"]))
+
+    # max-of-union prior + own N  =>  N, 2N, 3N, 4N (hand-derived from _cumulative_trials)
+    assert charges == [4, 8, 12, 16]
+    # first two runs have <3 prior rows -> analytic null; later ones are driven by siblings
+    assert sources[0] == "analytic-null"
+    assert sources[-1] != "analytic-null"
+
+
+def test_fresh_ledger_run_is_charged_less_than_its_serial_position(tmp_path: Path) -> None:
+    """The parallel counterfactual: the same candidate on an empty ledger pays only ``N``.
+
+    Pins the DIRECTION of the divergence — a worker that has not seen its siblings is charged
+    LESS (4 vs 16), i.e. naive parallelism can only make the gate more lenient, never stricter.
+    """
+    for i, k in enumerate((5, 10, 20)):
+        _run_family(tmp_path, f"batch_{i}", "one_campaign", 4, k)
+    serial_fourth = _dsr_gate(_run_family(tmp_path, "batch_3", "one_campaign", 4, 40))
+
+    fresh = tmp_path / "worker"
+    parallel_fourth = _dsr_gate(_run_family(fresh, "batch_3", "one_campaign", 4, 40))
+
+    assert int(parallel_fourth.detail["n_trials"]) == 4
+    assert int(serial_fourth.detail["n_trials"]) == 16
+    # not a rounding difference: P(real) is ~3x on the under-charged (parallel) side
+    assert float(parallel_fourth.detail["prob"]) > 2 * float(serial_fourth.detail["prob"])

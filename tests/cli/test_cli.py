@@ -318,3 +318,46 @@ def test_scoreboard_command(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert result.exit_code == 0, result.output
     assert "fx_value" in result.output and "deflated_sharpe" in result.output
     assert "1 cleared all four gates" in result.output  # the multiple-testing summary line
+
+
+def test_jungle_autoloop_cli_forwards_n_jobs(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """qs-nglo: ``--n-jobs`` reaches the flow (which hands it to ``run_queue``)."""
+    with patch("quant.scheduler.flows.jungle_autoloop.jungle_autoloop_flow") as flow:
+        flow.return_value.summary_line.return_value = "ok"
+        flow.return_value.proposed = ()
+        result = CliRunner().invoke(
+            cli,
+            ["jungle-autoloop", "--dry-run", "--n-jobs", "4", "--ledger-root", str(tmp_path)],
+        )
+    assert result.exit_code == 0, result.output
+    assert flow.call_args.kwargs["n_jobs"] == 4
+
+
+def test_jungle_autoloop_cli_defaults_to_serial(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Default is serial — opting into loky processes is always explicit."""
+    with patch("quant.scheduler.flows.jungle_autoloop.jungle_autoloop_flow") as flow:
+        flow.return_value.summary_line.return_value = "ok"
+        flow.return_value.proposed = ()
+        result = CliRunner().invoke(
+            cli, ["jungle-autoloop", "--dry-run", "--ledger-root", str(tmp_path)]
+        )
+    assert result.exit_code == 0, result.output
+    assert flow.call_args.kwargs["n_jobs"] == 1
+
+
+def test_jungle_autoloop_cli_refuses_parallel_cleanly(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """qs-u201: the autoloop stamps ONE family on the whole campaign, so --n-jobs>1 is
+    always the under-charging case. It must surface as a clean CLI error naming the
+    ticket, not a traceback — and must not be reachable by accident."""
+    from quant.experiment.alpha_queue import SameFamilyParallelError
+
+    def _boom(*_a: object, **_k: object) -> None:
+        raise SameFamilyParallelError("n_jobs=2 refused: ... Tracking ticket: qs-u201.")
+
+    monkeypatch.setattr("quant.experiment.jungle_autoloop.run_queue", _boom)
+    result = CliRunner().invoke(
+        cli, ["jungle-autoloop", "--n-jobs", "2", "--ledger-root", str(tmp_path)]
+    )
+    assert result.exit_code != 0
+    assert "qs-u201" in result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)

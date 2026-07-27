@@ -20,9 +20,59 @@ from quant.alpha.formulaic import FormulaError, compile_formula
 from quant.alpha.library import get_library_registry, set_library_registry
 from quant.alpha.providers import DataProvider, resolve_bundle
 from quant.alpha.spec import AlphaDef
+from quant.experiment.family_aliases import canonical_family
 from quant.experiment.harness import ExperimentResult, run_experiment
 from quant.experiment.ledger import load_ledger
 from quant.experiment.vault_gate import panel_signal
+
+
+class SameFamilyParallelError(RuntimeError):
+    """``n_jobs>1`` over a batch that shares a ledger family would UNDER-CHARGE the gate.
+
+    Raised INSTEAD of running, because the failure mode is silent leniency, not a crash:
+    ``run_experiment`` charges every run its family's cumulative DSR history
+    (:func:`quant.experiment.ledger.family_history`), so serial siblings pay a running sum
+    and, from the third on, are judged against the family's realized Sharpe dispersion
+    rather than the analytic null. Parallel workers all read the ledger before any sibling
+    has written, so each pays only this batch's ``n_trials`` against the analytic null —
+    measurably looser (~3x higher P(real) on a 4-candidate campaign) AND not reproducible:
+    on an 8-alpha same-family batch, serial charged ``[8,16,24,32,40,48,56,64]`` while two
+    identical parallel runs charged ``[8,8,8,8,16,24,24,24]`` and ``[8,8,8,8,16,16,24,24]``
+    — the same input judged by two different gates. Tracked as qs-u201.
+    """
+
+
+def _ledger_family(alpha: AlphaDef) -> str:
+    """The family string :func:`run_alpha` actually writes — the key collisions happen on.
+
+    Not ``AlphaDef.family``: an alpha with no family falls back to its NAME, so two
+    unnamed-family alphas do not collide. Alias spellings are folded to one direction
+    (:func:`~quant.experiment.family_aliases.canonical_family`), matching what
+    ``family_history`` counts as the same research direction (qs-dgj)."""
+    return canonical_family(f"aq_{alpha.family or alpha.name}")
+
+
+def _refuse_same_family_parallel(pending: list[AlphaDef], n_jobs: int) -> None:
+    """Guardrail (qs-u201): refuse process-parallelism that would silently loosen the gate."""
+    counts: dict[str, int] = {}
+    for alpha in pending:
+        fam = _ledger_family(alpha)
+        counts[fam] = counts.get(fam, 0) + 1
+    shared = sorted((f for f, c in counts.items() if c > 1), key=lambda f: (-counts[f], f))
+    if not shared:
+        return
+    worst = shared[0]
+    raise SameFamilyParallelError(
+        f"n_jobs={n_jobs} refused: {counts[worst]} pending alphas share the ledger family "
+        f"{worst!r}"
+        + (f" (and {len(shared) - 1} more family/families collide)" if len(shared) > 1 else "")
+        + ". run_experiment charges each run its family's cumulative DSR history, which is a "
+        "strict dependency on ledger WRITE ORDER; parallel workers read the ledger before "
+        "any sibling has written, so every candidate would be under-charged and judged "
+        "against the analytic null — a systematically LOOSER gate than serial, not an "
+        "equivalent one. Run this batch with n_jobs=1, or split it so each worker's alphas "
+        "have distinct families. Tracking ticket: qs-u201."
+    )
 
 
 def run_alpha(
@@ -172,10 +222,11 @@ def run_queue(
     campaign, not each alpha for itself). Idempotent (already-ledgered alphas skip).
 
     ``n_jobs > 1`` gates factors in parallel PROCESSES (run_experiment is CPU-bound —
-    the GIL rules out threads). Safe because each factor writes its own ledger file and
-    parallelism is an execution detail, never a result change (pinned by test). Serial
-    (``n_jobs == 1``) shares one process-local bundle cache; parallel resolves once per
-    worker process.
+    the GIL rules out threads). Each factor writes its own ledger file, so the WRITE is
+    safe; the CHARGE is not, whenever two pending alphas share a ledger family — see
+    :class:`SameFamilyParallelError`, which refuses that batch rather than silently
+    loosening the DSR gate (qs-u201). Serial (``n_jobs == 1``) shares one process-local
+    bundle cache; parallel resolves once per worker process.
 
     ``library_specs`` seeds the FactorSpec registry for zoo / ``extra["library"]`` alphas
     (required for hermetic subsets; full ta_cn load is the fallback when unset)."""
@@ -201,6 +252,11 @@ def run_queue(
 
     if n_jobs == 1:
         return _run_serial(pending, providers, ledger_root, done, experiment_kwargs)
+
+    # qs-u201: parallelism is only an execution detail while no two pending alphas share a
+    # ledger family. Checked here — after the idempotent skip, before any gating work — so a
+    # refused batch leaves nothing half-charged on disk.
+    _refuse_same_family_parallel(pending, n_jobs)
 
     from joblib import Parallel, delayed
 

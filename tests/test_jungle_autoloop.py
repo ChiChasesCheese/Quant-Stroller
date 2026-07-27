@@ -14,10 +14,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.alpha.jungle.proposer import MutationProposer
 from quant.alpha.spec import AlphaDef
-from quant.experiment.alpha_queue import run_alpha
+from quant.experiment.alpha_queue import SameFamilyParallelError, run_alpha
 from quant.experiment.harness import ExperimentResult
 from quant.experiment.jungle_autoloop import AutoloopConfig, run_autoloop
 
@@ -215,3 +216,72 @@ def test_scheduler_flow_dry_run_is_cron_safe(tmp_path: Path) -> None:
     assert report.dry_run is True
     assert report.n_trials == 4
     assert list(tmp_path.iterdir()) == []
+
+
+def test_flow_forwards_n_jobs_to_run_queue(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """qs-nglo: the cron/Prefect entry must hand ``n_jobs`` down to ``run_queue``.
+
+    Parallelism is an execution knob on the ONE queue seam — the flow may not grow a
+    second gate path, so the assertion is on the kwargs ``run_queue`` actually receives.
+    """
+    from quant.scheduler.flows import jungle_autoloop as flow_mod
+
+    seen: list[dict[str, Any]] = []
+
+    def _spy(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen.append(dict(kwargs))
+        return [ExperimentResult(exp_id=a.content_id(), verdict="PASS", sharpe=1.0) for a in alphas]
+
+    monkeypatch.setattr("quant.experiment.jungle_autoloop.run_queue", _spy)
+    flow_mod.jungle_autoloop_flow(
+        market="us.stock",
+        batch_size=2,
+        seed=0,
+        dry_run=False,
+        ledger_root=tmp_path,
+        providers=[_OHLCVFake(_close())],
+        n_jobs=3,
+    )
+    assert seen and seen[0]["n_jobs"] == 3
+
+
+def test_flow_defaults_to_serial(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Default stays serial (n_jobs=1) — opting into processes is always explicit."""
+    from quant.scheduler.flows import jungle_autoloop as flow_mod
+
+    seen: list[dict[str, Any]] = []
+
+    def _spy(alphas: list[AlphaDef], **kwargs: Any) -> list[ExperimentResult]:
+        seen.append(dict(kwargs))
+        return [ExperimentResult(exp_id=a.content_id(), verdict="PASS", sharpe=1.0) for a in alphas]
+
+    monkeypatch.setattr("quant.experiment.jungle_autoloop.run_queue", _spy)
+    flow_mod.jungle_autoloop_flow(
+        market="us.stock",
+        batch_size=1,
+        seed=0,
+        dry_run=False,
+        ledger_root=tmp_path,
+        providers=[_OHLCVFake(_close())],
+    )
+    assert seen and seen[0]["n_jobs"] == 1
+
+
+def test_autoloop_batch_is_single_family_so_parallel_is_refused(tmp_path: Path) -> None:
+    """The autoloop campaign is ONE family by construction → n_jobs>1 hits the qs-u201 guard.
+
+    Evidence for the claim in ``--n-jobs``'s help text: ``_to_alpha`` stamps every proposal
+    with ``config.family``, so the whole round shares a ledger family and parallel workers
+    would each be under-charged. Uses the REAL ``run_queue`` (no spy) so the guard is
+    exercised end to end, and asserts nothing was gated before the refusal.
+    """
+    with pytest.raises(SameFamilyParallelError, match="qs-u201"):
+        run_autoloop(
+            providers=[_OHLCVFake(_close())],
+            ledger_root=tmp_path,
+            proposer=MutationProposer(seed=1),
+            config=AutoloopConfig(batch_size=3, seed=1),
+            dry_run=False,
+            n_jobs=2,
+        )
+    assert list(tmp_path.glob("*.parquet")) == []
