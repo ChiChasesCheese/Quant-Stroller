@@ -107,6 +107,35 @@ advisory),本页只记**能力与基础设施**的演进。
 - 巡逻窗口 `DEFAULT_COST_DRIFT_LOOKBACK_DAYS = 63`(一个交易季):tier 是关于**当下**市场的
   论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
 
+## 2026-07-27 · BaseBroker→Nautilus 执行客户端桥:Deribit/Alpaca 装进 TradingNode (qs-lve.18, #NNN)
+
+**新增**
+- `quant.execution.broker_exec_client`:把任意 `BaseBroker` 包成真正的 Nautilus
+  `LiveExecutionClient`。ADR-0008 把实盘押在 Nautilus,但它只对 okx/binance/bybit/IB/polymarket
+  有原生适配器——**没有 Alpaca、没有 Deribit**。Deribit 不是边角:那是 crypto sell-vol pod
+  (qs-y1na) 必须交易的场所。没有这座桥,我们的 broker 与 Nautilus 就是两条永不相交的执行路径,
+  要么 v0.6 白干,要么静默分叉(正是 `verify_parity` 要抓的危险)。
+- **承重的一半是对账,不是转单**。转单几行就完了;决定实盘 book 安不安全的是 Nautilus 在开机与
+  按需时问的三个问题——venue 上挂着什么 / 这一单现在什么状态 / 有哪些仓位——它们正落在
+  `open_orders` / `acknowledge` / `positions` 上(同日 #548 修的两个洞就是这层的承重墙)。
+  这些答案**必须来自 venue**:对着自己的 cache 对账永远自洽,一文不值。
+- **拒绝猜测**:`InstrumentId` 带 venue 和 code,**不带我们的市场分类**。Alpaca 同时服务
+  us.stock 和 crypto.spot,按 code 形状猜(「有 `/` 就是 crypto」)会静默把单发到错的市场。
+  多市场 broker 必须显式传 `symbol_resolver=`,否则报错并指名解法。解析失败发
+  **OrderDenied**(我们这侧拒绝)而非 OrderRejected(venue 拒绝)——Nautilus 分得清,运维读起来
+  是两回事;让异常逃出去则会连坐这个 client 管的所有订单。
+- 状态映射**全覆盖且显式**:`OrderStatus` 每个成员都在表里,漏一个就抛,不做
+  `dict.get(x, DEFAULT)`——静默默认会让新增状态在实盘里对账成任意值。
+- `client_id` 含 `-` 时在**我们的语言里**拒绝:Nautilus 用 `-` 切 `AccountId` 的 issuer 并断言它
+  等于 client_id,`ClientId("QUANT-BRIDGE")` 会在 Cython 深处炸出一条只说 `id.value` 的谜语。
+
+**诚实划界**(写进 docstring 与测试,不糊过去):
+- `BaseBroker` **没有成交历史缝**,故 `generate_fill_reports` 返回空,Nautilus 退回用订单状态
+  (`filled_qty` + `avg_px`)对账——这对多笔成交是**有损的**:逐笔价格与佣金通过本接口拿不到。
+  用均价合成一笔假成交会看起来像数据。
+- 测试跑在**真缝**上:真的 `LiveExecutionClient` + 真 Nautilus msgbus/cache/clock,不 mock 基类
+  (mock 被测对象只能证明我们对 Nautilus 形状的臆想)。9 条测试;Nautilus 全程懒导入,
+  `[nautilus]` extra 保持真可选。
 ## 2026-07-27 · 面板 artifact 改为**按日期局部修复**,不再整名剔除 (qs-yhs1, #551)
 
 **新增**
