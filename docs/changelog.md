@@ -14,6 +14,34 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · 面板 artifact 改为**按日期局部修复**,不再整名剔除 (qs-yhs1, #551)
+
+**新增**
+- `quant.data.artifacts.repair_adjustment_artifacts()`:把漏进「已复权」面板的 split / spinoff
+  台阶、并购退市末日垃圾印**按日期**修掉,而不是删掉整个标的。三种修法:`step`(可信公司行动
+  比例 → 把该日之前的价格整体乘以比例,和 vendor 后复权一模一样,只有那一条虚构收益消失)、
+  `terminal`(后面没有续存历史 → 只 NaN 掉末尾几根)、`drop_bar`(比例极端到不可能是任何公司
+  行动 → 只 NaN 那一根)。返回 `(repaired, price_scale, repairs)`,`price_scale` 是
+  (date x code) 乘数面板,`open/high/low` 用同一乘数缩放,OHLC 不会自相矛盾。
+- `quant.data.artifacts.volume_corroborated()`:成交量佐证(qs-1i0 的判据)抽成**唯一实现**,
+  `audit_panels` 的探测端与 `clean_panel` 的修复端共用它——闸门认定的 artifact 和清洗器修的
+  东西从此不可能是两套定义。
+
+**变更**
+- `clean_panel(..., volume=)` 新增第 0 号机制,在原有三条之前跑局部修复。**成交量就是区分
+  artifact 与真实事件的证据**,不传 volume 就不修——所有旧调用方逐字节不变。
+- `us_ohlcv_panels` / `_raw_basket_panels` 现在把 volume 面板喂给清洗器,并把 `price_scale`
+  应用到 `open/high/low`。
+
+**修复**
+- `research/scout_gate_stack_e2e.py` 删掉 `EXCLUDE_ARTIFACT_NAMES`(8 名从 2010-2026 **整段**
+  历史剔除)与硬编码的 `KNOWN_GENUINE_MOVES` 白名单。前者的剔除准则(「>50% 单日移动」)是
+  **实现收益的函数** → outcome-correlated 选择,而被删的八个里 CBE/MYL/NBL 恰是并购退市名字
+  ——正是 survivorship-free 面板存在的理由,DHR 更是只因 2016 spinoff 台阶就丢掉 16 年历史;
+  后者把一份 lake 快照冻进字面量,面板一刷新脚本就 abort 直到有人手改。两件事都下沉到数据层。
+- 边界由测试钉死(`tests/data/test_panel_artifact_repair.py`):只有一天是 artifact 的标的
+  **其余历史必须还在**;而 COVID 级别、有 10x 成交量佐证的真实 -50% 崩盘**不许被抹掉**。
+
 ## 2026-07-27 · `annual_turnover` 两处近重复实现合一——先对齐 NaN 语义(数值有小幅变动,如实登记) (qs-1vg6, #553)
 
 **变更**

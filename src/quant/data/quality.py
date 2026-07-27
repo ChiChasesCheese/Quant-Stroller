@@ -32,6 +32,7 @@ import pandas as pd
 from quant.config import market_config
 from quant.core.audit import Severity as Severity
 from quant.core.symbols import Symbol
+from quant.data.artifacts import volume_corroborated
 
 _REQUIRED = ["ts", "open", "high", "low", "close", "volume"]
 # Major stress regimes a long backtest should be able to point at.
@@ -546,13 +547,16 @@ def audit_panels(
     if bool(hits.to_numpy().any()):
         # volume corroboration (qs-1i0): a spike-volume hit is a real market event, not an
         # adjustment artifact. Computed only when a volume panel is aligned to the close panel.
-        volume = panels.get("volume")
-        corroborated = pd.DataFrame(False, index=hits.index, columns=hits.columns)
-        if volume is not None and not volume.empty and real_volume_spike > 0:
-            vol = volume.reindex(index=close.index, columns=close.columns)
-            # trailing median EXCLUDING the day itself — the spike must stand out vs history
-            med = vol.shift(1).rolling(volume_window, min_periods=volume_window // 3).median()
-            corroborated = hits & (vol >= real_volume_spike * med) & med.gt(0)
+        # qs-yhs1: the detector here and the date-local repairer in ``quant.data.artifacts``
+        # share ONE implementation, so what this gate calls an artifact is exactly what the
+        # cleaner repairs — the two cannot drift into different definitions of "artifact".
+        corroborated = volume_corroborated(
+            close,
+            panels.get("volume"),
+            hits,
+            real_volume_spike=real_volume_spike,
+            volume_window=volume_window,
+        )
 
         # IPO / short-history exemption (qs-kuuy.5): a name with fewer than _IPO_HISTORY_MIN prior
         # traded sessions (a fresh IPO — CHWY/CRWD first days) has NO trailing baseline to
