@@ -14,6 +14,34 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · IV 反解换成 vollib(Jäckel 有理逼近)——手写定点 Newton 在短到期高波翼上返回**种子值** (qs-o5l1, #549)
+
+**修复**
+- `quant.data.options.black_scholes.implied_vol` 此前是 **50 次定点 vega-Newton**,种子 σ₀=0.8、
+  结果钳在 `[1e-4, 5.0]`,vega≈0 处「冻结」该元素。冻结的后果不是「精度差一点」,而是**把种子当
+  答案返回**:红测试钉死的一组真实报价——forward=100、1 天到期、K=150、真实 σ=3.0(事件前的 1D
+  crypto 完全正常)、权利金 0.0297(远高于一个 tick)——旧实现返回 **0.800000**,误差 2.2 个波动率单位;
+  K=200/σ=4.0、K=50 put/σ=4.0 同样返回 0.8。原因是在种子 σ=0.8 处 d₁≈-9.7,vega≈1e-21 < 阈值 1e-10,
+  Newton 步长恒为 0,50 次迭代一步没动。
+- 改为委托 **vollib**(Peter Jäckel "Let's be rational" 有理逼近,一次到机器精度,不 stall)。
+  BSM(spot, r) 与 Black-76 的等价关系是精确的——把 forward `spot·e^{rt}` 交给库即可,正好匹配
+  本仓 Deribit 的 forward 口径。上述全部 case 误差降到 ~1e-16。
+
+**变更**(行为差异,调用点已对齐)
+- **无解 → `NaN`,不再是钳住的数**:权利金低于内在价值、高于 forward、非正、或已到期的元素,
+  库抛 `VolatilityValueException`,我们**逐元素**捕获后写 `NaN`——一行套利违反不会中断整条 chain 的
+  向量化反解。这与同仓的姊妹反解器 `quant.alpha.cn_option_variance.implied_vol`(早已返回 NaN)对齐。
+  旧行为返回 `1e-4` / `5.0`,下游有把它误读成「0.01% 波动率合约」的风险。`reconcile.chain_implied_vol`
+  的 `converged` 判据对 NaN 天然为 False,故 `invertible` 结果不变(reconcile 测试全绿,数值未动)。
+- `implied_vol` 去掉已无意义的 `n_iter` / `sigma0` 形参;`chain_implied_vol` 同步去掉 `n_iter`
+  (此前无任何调用点传过非默认值)。
+- 新增 `[options]` 可选 extra(`vollib>=1.0.11`,纯 Python ~1MB,依赖的 numpy/scipy 已在核心),
+  lazy-import,缺失时抛指向 `uv sync --extra options` 的 `RuntimeError`(同 cvxpy `[opt]` 惯例)。
+  **CI 装这个 extra**——IV 反解在 crypto options book 的主路径上,不装会让 ~15 个 reconcile 契约测试
+  静默跳过;本地不装 extra 时相关测试 `importorskip` 干净跳过。
+- **未动**:`black_scholes_greeks` 保留手写闭式实现——它是向量化的、已被解析恒等式测死,而 vollib 的
+  greeks 只有标量接口,折进去是无缺陷可修的性能倒退。
+
 ## 2026-07-27 · Alpaca 补上 `acknowledge` / `open_orders`——真账户探测抓出的重复下单风险 (qs-lve, #548)
 
 **修复**

@@ -19,6 +19,7 @@ per year (divide by 365 for per calendar day)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -120,6 +121,22 @@ def black_scholes_greeks(
     return Greeks(price=price, delta=delta, gamma=gamma, vega=vega, theta=theta)
 
 
+def _black_iv_solver() -> tuple[Callable[..., float], type[BaseException]]:
+    """Lazy handle on vollib's Black-76 inverter + its "no solution" exception base.
+
+    Kept out of module import so the core install stays extra-free (same pattern as cvxpy in
+    ``quant.risk.optimize``); the error names the exact command that fixes a missing extra."""
+    try:
+        from py_lets_be_rational.exceptions import VolatilityValueException
+        from vollib.black.implied_volatility import implied_volatility
+    except ImportError as exc:  # pragma: no cover - exercised only without the extra
+        raise RuntimeError(
+            "implied_vol needs the [options] extra (vollib, Jäckel 'Let's be rational'). "
+            "Install it with `uv sync --extra options`."
+        ) from exc
+    return implied_volatility, VolatilityValueException
+
+
 def implied_vol(
     spot: ArrayLike,
     strike: ArrayLike,
@@ -128,26 +145,62 @@ def implied_vol(
     *,
     is_call: ArrayLike,
     r: float = 0.0,
-    n_iter: int = 50,
-    sigma0: float = 0.8,
 ) -> NDArray[np.float64]:
-    """Invert the BS price for sigma by Newton's method on vega (real spot, full surface).
+    """Invert the BS price for sigma, elementwise, via vollib ([options] extra).
 
-    Unlike the ATM ``spot ≈ strike`` inversion in ``provider.bs_implied_vol``, this uses
-    the genuine spot/forward and strike, so away-from-money strikes invert correctly.
-    ``sigma0=0.8`` seeds near crypto's typical level; sigma is clipped to ``[1e-4, 5.0]``.
-    A zero-vega step (deep ITM/OTM or expired) freezes that element rather than dividing
-    by ~0, so the result degrades gracefully instead of exploding."""
-    s = np.asarray(spot, dtype=float)
-    k = np.asarray(strike, dtype=float)
-    tt = np.asarray(t, dtype=float)
-    target = np.asarray(price, dtype=float)
-    call = np.asarray(is_call, dtype=bool)
-    sig = np.full(np.broadcast(s, k, tt, target, call).shape, float(sigma0))
-    for _ in range(n_iter):
-        g = black_scholes_greeks(s, k, tt, sig, is_call=call, r=r)
-        # divide only where vega is usable — np.where would still evaluate the 0-vega
-        # division and emit a divide-by-zero warning on every wing contract.
-        step = np.divide(g.price - target, g.vega, out=np.zeros_like(sig), where=g.vega > 1e-10)
-        sig = np.clip(sig - step, 1e-4, 5.0)
-    return sig
+    Unlike the ATM ``spot ≈ strike`` inversion in ``provider.bs_implied_vol``, this uses the
+    genuine spot/forward and strike, so away-from-money strikes invert correctly. The solver is
+    Peter Jäckel's "Let's be rational" rational approximation (one shot to machine precision) on
+    the Black-76 form: a BSM price on ``spot`` with rate ``r`` is exactly the discounted Black-76
+    price on the forward ``spot·e^{rt}``, which is what gets handed to the library.
+
+    **No solution -> NaN, never a fabricated number.** An element whose premium is below
+    intrinsic, above the forward, non-positive, or already expired has no implied vol, and gets
+    ``nan`` rather than a clipped bound — matching the sibling inverter
+    :func:`quant.alpha.cn_option_variance.implied_vol`. Bad elements are isolated: the library's
+    per-quote exception is caught elementwise so one arbitrage-violating row cannot abort a
+    whole chain inversion."""
+    solve, no_solution = _black_iv_solver()
+    s, k, tt, target, call = np.broadcast_arrays(
+        np.asarray(spot, dtype=float),
+        np.asarray(strike, dtype=float),
+        np.asarray(t, dtype=float),
+        np.asarray(price, dtype=float),
+        np.asarray(is_call, dtype=bool),
+    )
+    with np.errstate(over="ignore", invalid="ignore"):
+        forward = s * np.exp(r * tt)
+    well_posed = (
+        np.isfinite(s)
+        & np.isfinite(k)
+        & np.isfinite(tt)
+        & np.isfinite(target)
+        & np.isfinite(forward)
+        & (s > 0.0)
+        & (k > 0.0)
+        & (tt > 0.0)
+        & (target > 0.0)
+    )
+    out = np.full(s.shape, np.nan, dtype=np.float64)
+    for idx in np.ndindex(out.shape):
+        if not well_posed[idx]:
+            continue
+        try:
+            # the rational approximation divides by intermediates that underflow on dead
+            # wings; the result is still exact there, so the warning is noise.
+            with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+                sigma = float(
+                    solve(
+                        float(target[idx]),
+                        float(forward[idx]),
+                        float(k[idx]),
+                        r,
+                        float(tt[idx]),
+                        "c" if call[idx] else "p",
+                    )
+                )
+        except no_solution:
+            continue
+        if np.isfinite(sigma) and sigma > 0.0:
+            out[idx] = sigma
+    return out

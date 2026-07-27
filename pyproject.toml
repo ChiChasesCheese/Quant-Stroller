@@ -86,6 +86,15 @@ nautilus = [
 opt = [
     "cvxpy>=1.5",
 ]
+# Implied-vol inversion for the crypto options book (quant.data.options.black_scholes.
+# implied_vol). vollib wraps Peter Jäckel's "Let's be rational" rational approximation —
+# machine-precision in one shot, no stalling on short-dated high-vol wings where a
+# fixed-iteration vega-Newton has vega ~ 1e-21 and silently freezes at its seed.
+# (The `py_vollib` name in the ticket is now a deprecation shim that re-exports `vollib`.)
+# Lazy-imported, mirroring the cvxpy [opt] pattern; pure Python + already-core numpy/scipy.
+options = [
+    "vollib>=1.0.11",
+]
 # Video scout (quant.scout.video): channel listings/search via yt-dlp (metadata
 # only, never downloads media) + subtitle/CC text via youtube-transcript-api.
 video = [

@@ -44,9 +44,10 @@ from quant.data.options.black_scholes import black_scholes_greeks, implied_vol
 #: Deribit's ACT/365 year, in seconds — expiries are UTC settlement instants (08:00).
 YEAR_SECONDS = 365.0 * 24.0 * 3600.0
 
-#: Solver clip bounds in :func:`quant.data.options.black_scholes.implied_vol` (vol fraction).
-#: A solution landing *on* a bound is a non-inversion (price at/through the no-arbitrage
-#: boundary), not a 0.01%-vol contract, and must be excluded rather than compared.
+#: Plausibility band for an inverted vol (fraction). The solver itself no longer clips — it
+#: returns NaN when no arbitrage-free sigma exists — but a solution this far out is a quote
+#: at/through the no-arbitrage boundary, not a real 0.01%/500%-vol contract, so it is excluded
+#: from the mark-IV comparison rather than compared.
 _SIGMA_FLOOR = 1e-4
 _SIGMA_CAP = 5.0
 
@@ -174,7 +175,6 @@ def chain_implied_vol(
     chain: pd.DataFrame,
     *,
     r: float = 0.0,
-    n_iter: int = 100,
     tick_vol_pts_max: float = 0.5,
     price_tol_frac: float = 1e-6,
 ) -> pd.DataFrame:
@@ -218,9 +218,7 @@ def chain_implied_vol(
     safe_k = np.where(well_posed, strike, 1.0)
     safe_px = np.where(well_posed, price_usd, 0.5)
 
-    sigma = implied_vol(
-        safe_fwd, safe_k, safe_t, safe_px, is_call=is_call, r=r, n_iter=n_iter
-    ).astype(float)
+    sigma = implied_vol(safe_fwd, safe_k, safe_t, safe_px, is_call=is_call, r=r).astype(float)
     repriced = black_scholes_greeks(safe_fwd, safe_k, safe_t, sigma, is_call=is_call, r=r).price
     converged = np.abs(np.asarray(repriced, dtype=float) - safe_px) <= price_tol_frac * safe_fwd
     at_bound = (sigma <= _SIGMA_FLOOR * (1.0 + 1e-9)) | (sigma >= _SIGMA_CAP * (1.0 - 1e-9))
