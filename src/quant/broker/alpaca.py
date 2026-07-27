@@ -28,6 +28,13 @@ _ALPACA_STATUS_MAP: dict[str, OrderStatus] = {
 }
 
 
+def _from_alpaca_symbol(code: str) -> Symbol:
+    """Venue code -> :class:`Symbol`. Heuristic: Alpaca crypto codes contain '/'."""
+    if "/" in code:
+        return Symbol(market="crypto", kind="spot", code=code)
+    return Symbol(market="us", kind="stock", code=code)
+
+
 def _to_alpaca_symbol(symbol: Symbol) -> str:
     if symbol.market_full == "us.stock":
         return symbol.code
@@ -87,6 +94,51 @@ class AlpacaBroker(BaseBroker):
     def cancel(self, order_id: str) -> None:
         self._client.cancel_order_by_id(order_id)
 
+    def _to_order(self, raw: object) -> Order:
+        """One venue order -> our :class:`Order`, sharing ``_ALPACA_STATUS_MAP`` with ``submit``
+        so a status is never interpreted two different ways on the two read paths."""
+        raw_status = str(getattr(raw, "status", "")).split(".")[-1].lower()
+        side_raw = str(getattr(getattr(raw, "side", ""), "value", getattr(raw, "side", ""))).lower()
+        limit = getattr(raw, "limit_price", None)
+        filled_avg = getattr(raw, "filled_avg_price", None)
+        oid = str(getattr(raw, "id", ""))
+        return Order(
+            id=oid,
+            client_id=str(getattr(raw, "client_order_id", None) or oid),
+            symbol=_from_alpaca_symbol(str(getattr(raw, "symbol", ""))),
+            side=OrderSide.SELL if side_raw.endswith("sell") else OrderSide.BUY,
+            type=OrderType.LIMIT if limit is not None else OrderType.MARKET,
+            qty=float(getattr(raw, "qty", 0.0) or 0.0),
+            limit_price=float(limit) if limit is not None else None,
+            status=_ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN),
+            filled_qty=float(getattr(raw, "filled_qty", 0.0) or 0.0),
+            avg_fill_price=float(filled_avg) if filled_avg is not None else None,
+        )
+
+    def acknowledge(self, order_id: str) -> Order:
+        """Poll the venue for an order's CURRENT state.
+
+        A live loop cannot close without this: a resting order fills on the venue's clock,
+        not ours. This stayed unimplemented (inheriting the base ``NotImplementedError``)
+        until a probe against the real paper account hit it -- no hermetic test could have
+        found it, because nothing local ever asked the venue anything."""
+        return self._to_order(self._client.get_order_by_id(order_id))
+
+    def open_orders(self) -> list[Order]:
+        """Venue-side resting / in-flight orders, for boot-reconcile (qs-lve.3).
+
+        Must ASK the venue with the OPEN query status. A probe order submitted pre-market
+        sat at venue status ``accepted`` while this returned the inherited empty default --
+        live and invisible. Boot-reconcile diffs this set against the local TradeDB before
+        the first tick, so an order the venue holds but we cannot see is exactly how a live
+        engine double-submits. Alpaca's ``QueryOrderStatus.OPEN`` covers new / accepted /
+        partially_filled, which is why the set is queried rather than filtered locally."""
+        from alpaca.trading.enums import QueryOrderStatus
+        from alpaca.trading.requests import GetOrdersRequest
+
+        raw = self._client.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN))
+        return [self._to_order(o) for o in cast("list[object]", raw)]
+
     def positions(self) -> list[Position]:
         from alpaca.trading.models import Position as AlpacaPosition
 
@@ -94,15 +146,9 @@ class AlpacaBroker(BaseBroker):
         # get_all_positions returns list[Position] | RawData(dict) with the
         # default raw_data=False, so it is a list of Position models.
         for p in cast("list[AlpacaPosition]", self._client.get_all_positions()):
-            code = p.symbol
-            # Heuristic: Alpaca crypto codes contain '/'
-            if "/" in code:
-                sym = Symbol(market="crypto", kind="spot", code=code)
-            else:
-                sym = Symbol(market="us", kind="stock", code=code)
             out.append(
                 Position(
-                    symbol=sym,
+                    symbol=_from_alpaca_symbol(p.symbol),
                     qty=float(p.qty),
                     avg_price=float(p.avg_entry_price),
                     market_price=float(p.current_price) if p.current_price else None,

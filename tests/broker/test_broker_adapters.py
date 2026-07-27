@@ -313,3 +313,52 @@ def test_alpaca_account_maps_cash_equity_and_positions() -> None:
     assert acct.cash == 5000.0
     assert acct.equity == 5200.0
     assert acct.currency == "USD"
+
+
+def test_alpaca_open_orders_includes_accepted_not_just_new() -> None:
+    """Real-account probe (2026-07-27): a limit order submitted pre-market sat at venue
+    status ``accepted`` and ``open_orders()`` returned NOTHING — the order was live and
+    invisible. Boot-reconcile (qs-lve.3) diffs this set against the local TradeDB before
+    the first tick, so a resting order the venue holds but we cannot see is how a live
+    engine DOUBLE-SUBMITS. Alpaca's OPEN query status covers new/accepted/partially_filled;
+    the adapter must ask for it rather than inherit the empty default."""
+    client = MagicMock()
+    client.get_orders.return_value = [
+        MagicMock(
+            id="o-accepted",
+            symbol="SPY",
+            side=MagicMock(value="buy"),
+            qty="1",
+            status="accepted",
+            filled_qty="0",
+            filled_avg_price=None,
+            limit_price="1.0",
+        )
+    ]
+    broker = _alpaca_broker(client)
+    orders = broker.open_orders()
+    assert [o.id for o in orders] == ["o-accepted"]
+    assert client.get_orders.called, "must query the venue, not return the empty default"
+
+
+def test_alpaca_acknowledge_polls_the_venue_for_current_state() -> None:
+    """A live engine has to learn that a resting order filled. Without ``acknowledge`` the
+    adapter raised NotImplementedError (found by probing the real paper account), leaving
+    the OMS loop unable to close."""
+    client = MagicMock()
+    client.get_order_by_id.return_value = MagicMock(
+        id="o1",
+        symbol="SPY",
+        side=MagicMock(value="buy"),
+        qty="2",
+        status="filled",
+        filled_qty="2",
+        filled_avg_price="410.5",
+        limit_price=None,
+    )
+    broker = _alpaca_broker(client)
+    got = broker.acknowledge("o1")
+    assert got.id == "o1"
+    assert got.status is OrderStatus.FILLED
+    assert got.filled_qty == 2.0
+    assert got.avg_fill_price == 410.5
