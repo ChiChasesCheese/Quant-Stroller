@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · Alpaca 补上 `acknowledge` / `open_orders`——真账户探测抓出的重复下单风险 (qs-lve, #548)
+
+**修复**
+- `AlpacaBroker.open_orders()` 此前**继承 base 的空默认**:真账户探测发现,盘前提交的限价单在
+  venue 侧停在 `accepted` 状态,而这里返回空列表——**单子活着却看不见**。boot-reconcile(qs-lve.3)
+  正是拿这个集合与本地 TradeDB 对差后才放行第一个 tick,所以「venue 挂着我们查不到」就是实盘
+  **重复下单**的成因(真钱风险)。改为向 venue 查询 `QueryOrderStatus.OPEN`(覆盖
+  new/accepted/partially_filled),而不是本地过滤后自欺。
+- `AlpacaBroker.acknowledge()` 此前直接抛 `NotImplementedError`:挂单在 venue 的时钟上成交,
+  不轮询状态,live loop 根本闭不上环。改为 `get_order_by_id` 回读。
+- 两条读路径与 `submit` **共用 `_ALPACA_STATUS_MAP`**,避免同一状态在两处被解释成两个含义;
+  symbol 反解抽出 `_from_alpaca_symbol`,与 `positions()` 共用同一条启发式。
+
+**诚实划界**:这两个洞 **hermetic 测试抓不到**——本地从没向 venue 问过任何问题,是拿真 paper
+账户探测才暴露的。补的两条测试把症状钉死(`accepted` 必须出现在 `open_orders`、`acknowledge`
+必须回读到 filled 明细),并在真账户上端到端验过一轮:submit → acknowledge(`open`)→
+open_orders 可见 → cancel → acknowledge(`canceled`),账户复原为 0 挂单。
+
 ## 2026-07-27 · TradingNode 组装:无凭据闭合 ADR-0008 的 sandbox 层 (qs-lve.17, #547)
 
 **新增**
