@@ -9,6 +9,12 @@
 4. **数据监控(monitoring)** —— 新鲜度(最后更新 vs ``freshness_sla_days``)、陈旧告警、
    以及 ``_state/failures.jsonl`` 汇总的抓取失败。
 
+**轴 ≠ 归档端点(qs-2fgw)**:一条数据轴的新鲜度**只**由轴上最新观测(``max_date``)判定,
+``last_fetched``(cron 最后一次拉端点的时间)**不作证据**。两者背离正是最危险的情形 ——
+vendor 停发或 schema 变了、轴上数据停在三个月前,而端点每天照拉不误,页面一片绿。拿不到
+可归属于本轴的 ``max_date``(包括匹配到的是被多个契约共用的归档目录这种"端点非轴"情形)
+一律记 :data:`ENDPOINT_ONLY`:SLA **未被验证**,而未验证的 SLA 不算达标。
+
 纯逻辑、零网络。**离 fornax 也能跑**:库存不可用时优雅降级为「只有声明」的契约表,并在页首
 标注 ``inventory: unavailable off-host``。生成两份产物:一份机器 JSON(:func:`build_report`)、
 一份 mkdocs 人读页(:func:`render_markdown`)。
@@ -120,8 +126,18 @@ class AxisInventory:
         }
 
     def last_obs_date(self) -> date | None:
-        """Best available "as-of" date for this axis: ``max_date``, else ``last_fetched``'s date."""
-        return _parse_date(self.max_date) or _parse_date(self.last_fetched)
+        """Date of the newest OBSERVATION on this axis — ``max_date``, and nothing else.
+
+        Deliberately does NOT fall back to ``last_fetched`` (qs-2fgw). A fetch timestamp says
+        the cron ran; it says nothing about whether the vendor still publishes. The dangerous
+        state is exactly the divergence — endpoint pulled last night, newest datum three months
+        old — and a fallback would paint it green. No ``max_date`` ⇒ freshness is *unverified*
+        (:data:`ENDPOINT_ONLY`), never fresh."""
+        return _parse_date(self.max_date)
+
+    def last_fetch_date(self) -> date | None:
+        """Date the ARCHIVE ENDPOINT was last pulled. Liveness of the cron, not of the data."""
+        return _parse_date(self.last_fetched)
 
 
 @dataclass
@@ -219,6 +235,11 @@ STALE = "stale"
 UNKNOWN = "unknown"
 DECLARED_ONLY = "declared-only"
 FROZEN = "frozen"
+#: The axis is materialized and its archive endpoint was pulled, but nothing proves the DATA is
+#: current: either the scan carries no ``max_date`` at all, or the matched key is a shared archive
+#: directory serving several contracts (an endpoint, not an axis), so its dates cannot be
+#: attributed to this one. Never counted as fresh — an unverified SLA is not a met SLA (qs-2fgw).
+ENDPOINT_ONLY = "endpoint-only"
 
 
 @dataclass
@@ -261,8 +282,18 @@ class ContractStatus:
         }
 
 
-def _classify(contract: Contract, axis: AxisInventory | None, asof: date) -> tuple[str, int | None]:
-    """Freshness verdict for one contract given its matched axis (if any) and the as-of date."""
+def _classify(
+    contract: Contract,
+    axis: AxisInventory | None,
+    asof: date,
+    *,
+    axis_is_endpoint: bool = False,
+) -> tuple[str, int | None]:
+    """Freshness verdict for one contract given its matched axis (if any) and the as-of date.
+
+    ``axis_is_endpoint`` marks a match whose inventory key is a shared ARCHIVE DIRECTORY rather
+    than this contract's own axis (see :func:`_endpoint_keys`) — its dates describe whichever
+    axis under that directory is still moving, so they cannot vouch for this one."""
     if axis is None or axis.files <= 0:
         return DECLARED_ONLY, None
     end = str(contract.coverage.get("end", "")).lower()
@@ -270,16 +301,43 @@ def _classify(contract: Contract, axis: AxisInventory | None, asof: date) -> tup
         return FROZEN, None
     last = axis.last_obs_date()
     if last is None:
-        return UNKNOWN, None
+        # nothing at all is known about the data's recency: no observation date, no fetch stamp
+        return (ENDPOINT_ONLY if axis.last_fetch_date() else UNKNOWN), None
+    if axis_is_endpoint:
+        return ENDPOINT_ONLY, None
     lag = (asof - last).days
     return (STALE if lag > contract.freshness_sla_days else FRESH), lag
 
 
-def status_for(contract: Contract, inventory: Inventory, asof: date) -> ContractStatus:
+def _endpoint_keys(catalog: Mapping[str, Contract], inventory: Inventory) -> set[str]:
+    """Inventory keys that several contracts bridge to — archive endpoints, not data axes.
+
+    ``scripts/finra_archive.py`` writes the daily Reg SHO short-VOLUME files and the half-monthly
+    short-INTEREST partitions under one ``raw/finra/`` tree; a directory-level scan emits a single
+    ``finra`` key. Letting it vouch for both would allow the still-running flow archive to certify
+    a dead stock axis. An id-exact match is never an endpoint — that key names one contract."""
+    if not inventory.available:
+        return set()
+    claims: dict[str, int] = {}
+    for contract in catalog.values():
+        axis = _match_axis(contract, inventory)
+        if axis is not None and axis.key != contract.id:
+            claims[axis.key] = claims.get(axis.key, 0) + 1
+    return {key for key, n in claims.items() if n > 1}
+
+
+def status_for(
+    contract: Contract,
+    inventory: Inventory,
+    asof: date,
+    *,
+    endpoint_keys: frozenset[str] | set[str] = frozenset(),
+) -> ContractStatus:
     """Join one contract against the inventory into a :class:`ContractStatus`."""
     axis = _match_axis(contract, inventory) if inventory.available else None
     reachable = axis is not None and axis.files > 0
-    freshness, lag = _classify(contract, axis, asof)
+    is_endpoint = axis is not None and axis.key != contract.id and axis.key in endpoint_keys
+    freshness, lag = _classify(contract, axis, asof, axis_is_endpoint=is_endpoint)
     return ContractStatus(
         contract=contract,
         market=market_of(contract.id),
@@ -303,7 +361,11 @@ def build_report(
     Pure and network-free. ``asof`` defaults to the inventory's snapshot date (or today UTC
     off-host). The returned dict is the JSON artifact and the input to :func:`render_markdown`."""
     asof = asof or inventory.asof_date()
-    statuses = [status_for(c, inventory, asof) for _, c in sorted(catalog.items())]
+    endpoint_keys = _endpoint_keys(catalog, inventory)
+    statuses = [
+        status_for(c, inventory, asof, endpoint_keys=endpoint_keys)
+        for _, c in sorted(catalog.items())
+    ]
 
     # per-market rollup (axes only counted once, from reachable contracts)
     markets: dict[str, dict[str, Any]] = {}
@@ -331,6 +393,7 @@ def build_report(
     stale = [st for st in statuses if st.freshness == STALE]
     unknown = [st for st in statuses if st.freshness == UNKNOWN]
     fresh = [st for st in statuses if st.freshness == FRESH]
+    endpoint_only = [st for st in statuses if st.freshness == ENDPOINT_ONLY]
 
     report: dict[str, Any] = {
         "generated_at": datetime.now(tz=UTC).isoformat(timespec="seconds"),
@@ -345,6 +408,7 @@ def build_report(
             "n_fresh": len(fresh),
             "n_stale": len(stale),
             "n_unknown": len(unknown),
+            "n_endpoint_only": len(endpoint_only),
             "n_failures": len(inventory.failures),
         },
         "contracts": [st.to_dict() for st in statuses],
@@ -360,6 +424,7 @@ def build_report(
                 for st in stale
             ],
             "unknown": [st.contract.id for st in unknown],
+            "endpoint_only": [st.contract.id for st in endpoint_only],
             "failures": inventory.failures[-20:],
         },
         "cross_validation": cross_validation or [],
@@ -396,6 +461,7 @@ _FRESH_BADGE = {
     UNKNOWN: "🟡 unknown",
     DECLARED_ONLY: "⚪ declared-only",
     FROZEN: "🔵 frozen",
+    ENDPOINT_ONLY: "🟠 endpoint-only",
 }
 
 
@@ -442,7 +508,8 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lines.append(
         f"契约 **{s['n_contracts']}** · 已落盘 **{s['n_reachable']}** · 仅声明 "
         f"**{s['n_declared_only']}** | 新鲜 **{s['n_fresh']}** · 陈旧 **{s['n_stale']}** · "
-        f"未知 **{s['n_unknown']}** | 抓取失败 **{s['n_failures']}**"
+        f"SLA 未验证 **{s.get('n_endpoint_only', 0)}** · 未知 **{s['n_unknown']}** | "
+        f"抓取失败 **{s['n_failures']}**"
     )
     lines.append("")
     lines.append("## 怎么读本页")
@@ -546,14 +613,53 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     # 4. monitoring
     lines.append("## 4. 数据监控(Monitoring / Freshness)")
     lines.append("")
-    lines.append("每个 rolling 契约的新鲜度:最后一条观测 vs `freshness_sla_days`。")
+    lines.append(
+        "每个 rolling 契约的新鲜度:**轴上最后一条观测**(`max_date`)vs 契约声明的 "
+        "`freshness_sla_days`。"
+    )
+    lines.append("")
+    lines.append(
+        "**轴 ≠ 归档端点**:`last_fetched` 是 cron 最后一次拉端点的时间,**不作新鲜度证据** —— "
+        "端点天天照拉、轴上数据早已停更(vendor 停发 / schema 变了)是最危险的情形,看起来一切正常。"
+        "拿不到 `max_date`(或匹配到的是被多个契约共用的归档目录,那是端点不是轴)一律记 "
+        "🟠 **endpoint-only**:SLA **未被验证**,而未验证的 SLA 不算达标。"
+        "⚪ **declared-only** = 契约声明了 SLA,但 fornax 上没有落盘,同样**没有**被验证过。"
+    )
     lines.append("")
     fresh_rows = [
-        [c["id"], _FRESH_BADGE.get(c["freshness"], c["freshness"]), c["lag_days"], c["max_date"]]
+        [
+            c["id"],
+            _FRESH_BADGE.get(c["freshness"], c["freshness"]),
+            c["lag_days"],
+            c["freshness_sla_days"],
+            c["max_date"],
+            c["last_fetched"],
+        ]
         for c in report["contracts"]
     ]
-    lines.append(_md_table(["id", "freshness", "lag(d)", "max_date"], fresh_rows))
+    lines.append(
+        _md_table(
+            ["id", "freshness", "lag(d)", "SLA(d)", "max_date(轴)", "last_fetched(端点)"],
+            fresh_rows,
+        )
+    )
     lines.append("")
+    if mon_endpoint_only := report["monitoring"].get("endpoint_only"):
+        lines.append("### SLA 未验证(endpoint-only)")
+        lines.append("")
+        lines.append(
+            "这些轴在 fornax 上有文件、端点也在跑,但**没有可归属于本轴的观测日期**,"
+            "因此它们的 `freshness_sla_days` 从未被真正检验过。要么让归档扫描按**轴**"
+            "(而非目录)上报 `max_date`,要么承认这条轴的新鲜度处于未知状态。"
+        )
+        lines.append("")
+        endpoint_rows = [
+            [c["id"], c["match_key"], c["freshness_sla_days"], c["last_fetched"]]
+            for c in report["contracts"]
+            if c["id"] in set(mon_endpoint_only)
+        ]
+        lines.append(_md_table(["id", "match_key", "SLA(d)", "last_fetched(端点)"], endpoint_rows))
+        lines.append("")
     mon = report["monitoring"]
     if mon["stale"]:
         lines.append("### 陈旧告警(超 SLA)")

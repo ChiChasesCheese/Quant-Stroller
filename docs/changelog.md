@@ -134,6 +134,26 @@ advisory),本页只记**能力与基础设施**的演进。
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #NNN)
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #)
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #565)
+## 2026-07-27 · warehouse-report:数据轴新鲜度 SLA ——「轴 ≠ 归档端点」(qs-2fgw, #564)
+
+**修复**
+- `quant.data.warehouse_report`:新鲜度**只**由轴上最新观测(`max_date`)判定,
+  `AxisInventory.last_obs_date()` **不再回落到 `last_fetched`**。抓取时间只证明 cron 跑过,
+  不证明数据还在更新;两者背离(端点昨天刚拉、轴上数据停在三个月前)恰恰是最危险的情形。
+  这在**当前已发布的状态页上就有实例**:`us.edgar_fundamentals` 显示「🟢 fresh · lag 5 ·
+  max_date —」,那个 lag 是**抓取时间**算出来的,而它的 SLA 是 240 天 —— vendor 真停发也能
+  绿上很久。修复后该轴记 🟠 `endpoint-only`。
+
+**新增**
+- 新分类 `ENDPOINT_ONLY`(🟠 endpoint-only)+ `monitoring.endpoint_only` /
+  `summary.n_endpoint_only` / 页面「SLA 未验证」小节:**未被验证的 SLA 不算达标**。
+- **身份维度的同一区分**:被多个契约桥接到的库存 key 是**归档目录(端点)**而不是一条轴
+  (`scripts/finra_archive.py` 把日频 Reg SHO short volume 与半月频 short interest 都写在
+  `raw/finra/` 下,目录级扫描只出一个 `finra` key)——其日期不再被算到任一契约头上,
+  否则还在跑的流量归档会替一条已死的存量轴担保。id 精确匹配不受影响。
+- 监控表补 `SLA(d)` / `max_date(轴)` / `last_fetched(端点)` 三列,并写明 `declared-only`
+  = 声明了 SLA 但 fornax 上没落盘、**同样未被验证**。FINRA short(5d / 30d)与 EDGAR
+  (240d)两条轴的 SLA 从此在页面上与判定并排可见。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
