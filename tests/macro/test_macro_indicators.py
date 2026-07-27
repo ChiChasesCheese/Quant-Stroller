@@ -10,6 +10,7 @@ from quant.macro.indicators import (
     credit_spread_proxy,
     macro_risk_off_score,
     macro_risk_state,
+    net_variance_carry,
     realized_variance,
     realized_volatility,
     rolling_z,
@@ -158,3 +159,38 @@ def test_macro_risk_state_is_causal() -> None:
     perturbed = macro_risk_state(spread2, vix2, credit)
 
     pd.testing.assert_series_equal(base.iloc[:-1], perturbed.iloc[:-1])
+
+
+def test_net_variance_carry_charges_the_spread_on_the_implied_level() -> None:
+    """The seller sells at the BID, not mid — and premium is quadratic in vol, so a vol-point
+    haircut must bite on the LEVEL, not be subtracted from the PnL afterwards (qs-y1na.5)."""
+    idx = pd.date_range("2024-01-01", periods=5, freq="D", tz="UTC")
+    iv = pd.Series([60.0] * 5, index=idx)  # flat 60-vol
+    rets = pd.Series([0.0] * 5, index=idx)  # no realized move: PnL is the collected premium
+
+    gross = short_variance_carry(rets, iv, periods_per_year=365).dropna()
+    net = net_variance_carry(rets, iv, vol_spread_points=2.0, periods_per_year=365).dropna()
+
+    # sold at 58 instead of 60 => the premium given up is QUADRATIC in the haircut
+    expected = (0.58**2 - 0.60**2) / 365
+    assert np.allclose((net - gross).to_numpy(), expected)
+    assert (net < gross).all()
+
+
+def test_net_variance_carry_zero_friction_matches_the_naked_carry() -> None:
+    idx = pd.date_range("2024-01-01", periods=6, freq="D", tz="UTC")
+    iv = pd.Series([50, 55, 60, 58, 52, 49], index=idx, dtype=float)
+    rets = pd.Series([0.01, -0.02, 0.03, -0.01, 0.0, 0.02], index=idx)
+    pd.testing.assert_series_equal(
+        short_variance_carry(rets, iv, periods_per_year=365),
+        net_variance_carry(rets, iv, vol_spread_points=0.0, periods_per_year=365),
+    )
+
+
+def test_net_variance_carry_cannot_sell_negative_variance() -> None:
+    # a haircut wider than the quoted vol clamps the level at zero — never a negative strike
+    idx = pd.date_range("2024-01-01", periods=4, freq="D", tz="UTC")
+    iv = pd.Series([5.0] * 4, index=idx)
+    rets = pd.Series([0.0] * 4, index=idx)
+    net = net_variance_carry(rets, iv, vol_spread_points=20.0, periods_per_year=365).dropna()
+    assert (net <= 0.0).all() and net.notna().all()

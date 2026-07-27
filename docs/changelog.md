@@ -14,6 +14,24 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · sell-vol 摩擦闸:VRP 扣掉真实卖方成本后是刀刃 (qs-y1na.5, #538)
+
+**新增**
+- `quant.macro.indicators.net_variance_carry`:给裸卖变异 carry charge **卖方真实摩擦**。期权买卖
+  价差按 **vol 点**报价,所以成本落在实际卖出的**隐含水平**上(`(iv - haircut)²`),而非事后从 PnL
+  里减——权利金是波动率的**二次**函数,这个区别咬得很深。另有独立的 `hedge_drag_bps`(对冲滑点/
+  保证金,刻意与价差分开,不许藏在一起);haircut 超过报价时 clamp 到零(不能卖负方差)。
+- `research/crypto_sellvol_gate_e2e.py`:sell-vol pod 的研究闸。**不走 `run_experiment`**——变异
+  carry 不是横截面权重 book,硬塞进权重 harness 是给它穿戏服;序列级的 `honesty_report`
+  (Lo-Sharpe/PSR/MinTRL/Harvey-Liu)+ 强制基准相对的 `strategy_tearsheet` 才是对的闸,
+  n_trials = 扫描规模(扫描本身就是搜索)。
+
+**研究结论(详见 research-log)**:BTC+DVOL 1952 天扫描——裸上界 2.63 → 现实点(6 vol 点)
+**0.76 且勉强显著** → 7.5 点即**不显著**。决定性成本不是买卖价差而是**期限结构错配**:DVOL 是
+30 天指数却给 1 天方差定价,实测链快照 ~1-3d IV 比 ~30d **低 4.5 个 vol 点**(比典型价差还大)。
+两条诚实边界写进脚本与总账:**beta≈0 不是正交性**(carry 是基准的二次函数,线性 beta 对短 gamma
+结构性失明);报的 MaxDD 依赖所述波动目标。**定性:knife-edge lead,非 confirmed pod。**
+
 ## 2026-07-26 · 主账 ledger 移出 worktree,git 只留派生快照 (qs-ldg, ADR-0009, #535)
 
 **变更**
