@@ -11,12 +11,18 @@ It is built to drop into the gated research pipeline as a ``construct=`` hook
 rules compose with the signal and are checked for lookahead by the truncation-invariance
 gate — no engine changes. Rules are read from ``config/markets/<market>.yaml`` (`trading:`),
 so US (`allow_short: true`, no limit) is a no-op and behavior there is unchanged.
+
+Derivative markets add a second axis (:class:`InstrumentKind`): an option is not a linear
+claim on the underlying, so its short side needs no borrow but does lock margin, and its
+columns have a finite tradeable life. Those rules live on this same seam rather than in a
+parallel options stack.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 import pandas as pd
@@ -36,6 +42,26 @@ class TradeMode(StrEnum):
     LONG_ONLY = "long_only"
     LONG_SHORT = "long_short"
     SHORT_ONLY = "short_only"
+
+
+class InstrumentKind(StrEnum):
+    """*What* a market trades — orthogonal to :class:`TradeMode` (which *direction*).
+
+    ``LINEAR`` (spot, perp, equity, FX) is the implicit default everywhere today: one unit of
+    the traded thing is one unit of the underlying, and a short needs someone to lend you that
+    unit. ``OPTION`` is structurally different in three ways that a spot backtest gets wrong:
+
+    1. **A short needs no borrow.** Writing an option creates the contract; there is no locate
+       and no borrow fee. So a short-premium book is achievable here even though the same
+       ``short_only`` weights are un-tradeable in ``cn.stock``.
+    2. **Size is per contract.** ``contract_size`` units of the underlying per contract
+       (Deribit BTC/ETH options: 1), so notional is contracts x size x underlying, not shares.
+    3. **The short side is margined.** A written option locks initial margin
+       (``short_margin_pct`` of the underlying's notional) — the constraint that actually caps
+       a seller book's size, and the one the naked-carry diagnostic ignored."""
+
+    LINEAR = "linear"
+    OPTION = "option"
 
 
 def weights_mode(weights: pd.DataFrame, *, tol: float = 1e-9) -> TradeMode:
@@ -66,16 +92,38 @@ class MarketStructure:
     allow_short: bool = True
     price_limit_pct: float | None = None
     same_day_resell: bool = True
+    instrument_kind: InstrumentKind = InstrumentKind.LINEAR
+    contract_size: float = 1.0
+    short_margin_pct: float | None = None
 
     @classmethod
     def from_market(cls, market_full: str) -> MarketStructure:
         """Read the ``trading:`` block of ``config/markets/<market>.yaml`` (e.g. ``cn.stock``)."""
         trading = market_config(market_full).get("trading", {})
+        margin = trading.get("short_margin_pct")
         return cls(
             allow_short=bool(trading.get("allow_short", True)),
             price_limit_pct=trading.get("price_limit_pct"),
             same_day_resell=bool(trading.get("same_day_resell", True)),
+            instrument_kind=InstrumentKind(trading.get("instrument_kind", "linear")),
+            contract_size=float(trading.get("contract_size", 1.0)),
+            short_margin_pct=None if margin is None else float(margin),
         )
+
+    @property
+    def is_option(self) -> bool:
+        """Whether this market trades options (per-contract, borrow-free shorts, margined)."""
+        return self.instrument_kind is InstrumentKind.OPTION
+
+    @property
+    def short_requires_borrow(self) -> bool:
+        """Whether going short here means borrowing the underlying from somebody.
+
+        True for a shortable *linear* market (equities/FX/perps need a locate or a lender);
+        False for options, where a short is a contract you *write*. This is why an option
+        market answers ``supports(SHORT_ONLY)`` with a plain yes — selling premium is the
+        base case, not an exotic permission."""
+        return self.allow_short and not self.is_option
 
     @property
     def max_mode(self) -> TradeMode:
@@ -87,6 +135,21 @@ class MarketStructure:
         if mode in (TradeMode.LONG_SHORT, TradeMode.SHORT_ONLY):
             return self.allow_short
         return True
+
+    def short_margin(self, weights: pd.DataFrame) -> pd.Series:
+        """Initial margin locked by the short leg of ``weights``, per date, as a fraction of NAV.
+
+        ``short_margin_pct`` x the short gross of the book: on an option market a written
+        contract is not "free negative exposure", it ties up collateral, and that is what caps
+        how much premium a small account can actually sell. Raises when the market declares no
+        margin schedule — a silent 0.0 would read as "margin is free", which is never true;
+        markets that need one must put ``short_margin_pct`` in their yaml."""
+        if self.short_margin_pct is None:
+            raise ValueError(
+                "market declares no trading.short_margin_pct — cannot compute short margin"
+            )
+        short_gross = weights.clip(upper=0.0).abs().sum(axis=1)
+        return short_gross * self.short_margin_pct
 
     def enforce(self, weights: pd.DataFrame, close: pd.DataFrame) -> pd.DataFrame:
         """Constrain a (date x asset) weight panel to what this market actually allows.
@@ -111,6 +174,37 @@ class MarketStructure:
             return self.enforce(weights, bundle["close"])
 
         return _construct
+
+
+def enforce_contract_life(
+    weights: pd.DataFrame,
+    expiry: Mapping[str, date | pd.Timestamp],
+    *,
+    listed: Mapping[str, date | pd.Timestamp] | None = None,
+) -> pd.DataFrame:
+    """Zero any weight on a dated contract outside its tradeable life (options, futures).
+
+    Two ways a naive option panel cheats and neither is caught by the usual gates: holding a
+    contract *after* it expired (the column simply stops moving, so the backtest carries a
+    free position), and holding one *before* it listed (a PIT violation — that strike did not
+    exist yet, so the signal that picked it saw the future). Columns are matched by name (the
+    option code, ``BTC-28MAR25-100000-C``); a column absent from ``expiry`` is left untouched.
+
+    Dates compare at day granularity in UTC. The expiry date itself is tradeable — Deribit
+    settles at 08:00 UTC *on* that date, so a daily bar stamped that day is the last real one."""
+    days = pd.DatetimeIndex(weights.index)
+    if days.tz is not None:
+        days = days.tz_convert("UTC").tz_localize(None)
+    days = days.normalize()
+    out = weights.copy()
+    for col in out.columns:
+        alive = pd.Series(True, index=out.index)
+        if col in expiry:
+            alive &= pd.Series(days <= pd.Timestamp(expiry[col]).normalize(), index=out.index)
+        if listed is not None and col in listed:
+            alive &= pd.Series(days >= pd.Timestamp(listed[col]).normalize(), index=out.index)
+        out[col] = out[col].where(alive, 0.0)
+    return out
 
 
 def enforce_t_plus_1_intraday(weights: pd.DataFrame, index: pd.DatetimeIndex) -> pd.DataFrame:
