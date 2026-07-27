@@ -3,6 +3,7 @@ data:                             # local/interactive default bar source (regist
   source: raw                     # fornax raw store (EODHD) only; off-host raises (no silent EODHD). EODHD is opt-in (CI baseline / archiver).
   adjusted: true                  # close := adjusted_close (splits+div+spinoff folded)
 calendar: XNYS                     # exchange_calendars code (NYSE)
+cadence: daily                      # 频率阶梯档位 (qs-lve.12): 日频横截面 → cron reconcile-tick;年化=XNYS 真实 session 数 (252)
 session:
   regular_open: "09:30"
   regular_close: "16:00"

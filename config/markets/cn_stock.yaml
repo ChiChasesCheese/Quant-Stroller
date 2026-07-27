@@ -2,6 +2,7 @@ market: cn.stock
 data:                             # local default bar source (registry)
   source: jqdata                  # fornax jqdata parquet (~/dataset/cn_stock); total-return via pre_close. Fornax-resident, no vendor fallback.
 calendar: XSHG                     # exchange_calendars code (Shanghai Stock Exchange)
+cadence: daily                     # 频率阶梯档位 (qs-lve.12): 日频横截面 → cron reconcile-tick;年化=XSHG 真实 session 数 (~242)
 session:
   regular_open: "09:30"
   lunch_start: "11:30"            # A-share midday break

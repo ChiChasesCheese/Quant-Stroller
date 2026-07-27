@@ -2,6 +2,7 @@ market: polymarket.binary
 data:
   source: polymarket
 calendar: 24x7
+cadence: daily
 session:
   timezone: UTC
 trading:

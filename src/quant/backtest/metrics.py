@@ -7,6 +7,16 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
+from quant.core.cadence import Cadence, CadencePlan
+
+DEFAULT_PERIODS_PER_YEAR = 252
+"""Legacy default: US daily sessions. Kept so every pre-cadence caller is byte-identical.
+
+Prefer ``cadence=``/``market=`` (qs-lve.12) — that derives the factor from the market's
+real calendar (crypto daily is 365, a US minute book is 97_740, tick has none at all)
+instead of assuming a US equity day.
+"""
+
 
 @dataclass
 class BacktestResult:
@@ -34,7 +44,12 @@ class BacktestResult:
 
 
 def compute_metrics(
-    equity: pd.Series, periods_per_year: int = 252, risk_free: float = 0.0
+    equity: pd.Series,
+    periods_per_year: int | None = None,
+    risk_free: float = 0.0,
+    *,
+    cadence: str | Cadence | None = None,
+    market: str | None = None,
 ) -> BacktestResult:
     """Performance metrics from an equity curve.
 
@@ -43,7 +58,15 @@ def compute_metrics(
     Default 0.0 is correct for a self-financing market-neutral long/short book (it ties up
     no net cash, so its return is already excess); pass e.g. 0.04 for a net-long strategy
     whose capital could otherwise earn the risk-free rate. Absolute metrics (CAGR, total
-    return, drawdown) are unaffected."""
+    return, drawdown) are unaffected.
+
+    Annualization (qs-lve.12): pass ``market=`` (and optionally ``cadence=`` to override
+    the market's declared tier) to DERIVE ``periods_per_year`` from the real trading
+    calendar — a crypto daily book is 365, a US minute book 97_740, a tick book has no
+    honest factor and raises. Passing ``periods_per_year`` explicitly still works and is
+    unchanged; passing both is ambiguous and rejected. Passing neither keeps the legacy
+    :data:`DEFAULT_PERIODS_PER_YEAR` (252)."""
+    periods_per_year = _resolve_periods_per_year(periods_per_year, cadence, market)
     equity = equity.dropna()
     if equity.empty:
         return BacktestResult(equity=equity, returns=pd.Series(dtype=float))
@@ -95,6 +118,31 @@ def compute_metrics(
         avg_daily_return=avg_daily_return,
         win_day_pct=win_day_pct,
     )
+
+
+def _resolve_periods_per_year(
+    periods_per_year: int | None,
+    cadence: str | Cadence | None,
+    market: str | None,
+) -> int:
+    """Explicit factor, or one derived from the market calendar — never both."""
+    if periods_per_year is not None:
+        if cadence is not None or market is not None:
+            raise ValueError(
+                "compute_metrics got both an explicit periods_per_year and a "
+                "cadence/market to derive it from — pick one (the derived factor is "
+                "the honest default; the explicit one is for hermetic tests)."
+            )
+        return periods_per_year
+    if market is None:
+        if cadence is not None:
+            raise ValueError(
+                f"cadence={cadence!r} needs a market= to annualize against: the factor "
+                "is derived from that market's trading calendar (a minute book on "
+                "us.stock and on crypto.spot differ by ~5.4x)."
+            )
+        return DEFAULT_PERIODS_PER_YEAR
+    return CadencePlan.resolve(market, cadence=cadence).require_periods_per_year()
 
 
 def ulcer_index(equity: pd.Series) -> float:

@@ -22,6 +22,7 @@ import pandas as pd
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.broker.paper import PaperBroker
 from quant.config import market_config
+from quant.core.cadence import Cadence
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
@@ -247,7 +248,22 @@ def _expected_returns(
 
 
 def periods_per_year_for(spec: BookSpec) -> int:
-    """Mark intervals per year: the market's real daily calendar times marks per bar."""
+    """Mark intervals per year: the market's real daily calendar times marks per bar.
+
+    ``run_track`` IS the daily reconcile-tick replay (qs-lve.12 cadence ``daily``).
+    An intraday book is refused rather than annualized on the daily calendar — doing
+    that would inflate a minute book's Sharpe by ~sqrt(97_740/252) ≈ 20x. The
+    event-driven replay for finer cadences is qs-lve.13.
+    """
+    cadence = spec.resolved_cadence
+    if cadence is not Cadence.DAILY:
+        raise NotImplementedError(
+            f"book {spec.name!r} declares cadence {cadence.value!r}, but run_track is the "
+            "DAILY reconcile-tick replay (LiveEngine.tick, one mark per bar). Annualizing "
+            "it on the daily calendar would silently inflate its Sharpe. The event-driven "
+            "replay for minute/second/tick books is qs-lve.13 — see "
+            "docs/architecture/live-and-event-driven.md section 4."
+        )
     calendar = str(market_config(spec.market).get("calendar", ""))
     return daily_periods_per_year(calendar) * len(spec.mark_fields)
 

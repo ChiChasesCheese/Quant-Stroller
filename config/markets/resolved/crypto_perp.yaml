@@ -3,6 +3,7 @@ data:
   source: ccxt
   exchange: okx
 calendar: 24x7
+cadence: daily
 session:
   timezone: UTC
 trading:

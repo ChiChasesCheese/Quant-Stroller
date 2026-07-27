@@ -3,6 +3,7 @@ data:                             # local default bar source (registry); panels 
   source: raw                     # fornax raw store (EODHD FOREX) only; off-host raises. EODHD is opt-in.
   adjusted: true
 calendar: 24x5                    # FX trades ~24h Mon–Fri (Sun 21:00 → Fri 21:00 UTC)
+cadence: daily                    # 频率阶梯档位 (qs-lve.12): 日频 → cron reconcile-tick;年化=252(24x5 工作日连续)
 session:
   timezone: UTC
 trading:

@@ -3,6 +3,7 @@ data:
   source: raw
   adjusted: true
 calendar: XNYS
+cadence: daily
 session:
   regular_open: 09:30
   regular_close: '16:00'
