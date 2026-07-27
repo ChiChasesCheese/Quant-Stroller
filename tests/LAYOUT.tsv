@@ -22,6 +22,7 @@ alpha	test_cross_section.py
 alpha	test_crossasset.py
 alpha	test_directional_change.py
 alpha	test_features.py
+alpha	test_field_catalog.py
 alpha	test_formulaic.py
 alpha	test_grinold_forecast.py
 alpha	test_guidance_provider.py

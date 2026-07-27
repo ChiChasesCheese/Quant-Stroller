@@ -232,6 +232,28 @@ advisory),本页只记**能力与基础设施**的演进。
 - `research-loop` 新增守卫测试:`DEFAULT_PHASE_CLI` 里任何**非空** argv 必须对应真实存在的
   `quant` 子命令。`quant promote` / `quant patrol` 目前**都不存在**,把 phase 指过去只会让
   `tick()` 拿到 exit code 2 → `status="failed"`,比现在的 HITL 停靠更差(qs-fgat 因此 blocked)。
+## 2026-07-27 · FIELD_CARDS 迁到 provider 自己身上——28 个字段里 12 个早已漏卡 (qs-06b, #559)
+
+**变更**
+- LLM proposer 的字段语义卡(单位/频率/PIT/符号)不再住在 `alpha/jungle/proposer.py` 的中心
+  dict 里,而是挂到**发出该字段的 provider 类**上(`CARDS: ClassVar[dict[str, str]]`),
+  新增 `quant.alpha.field_catalog` 只做聚合(`card_for` / `known_fields` / `render_cards` /
+  `owner_of`)。名字和卡片同居一处,改名是一处编辑。
+- 顺带补齐 12 张一直缺的卡:`ps` / `npgrowth` / `fin_flow` / `guidance` / `hot_net` /
+  `borrow_fee_bps` / `utilization` / `sentiment_norm` / `sentiment_count` / `div_ttm` /
+  `issuance_z` / `search_saturation`。
+
+**修复**
+- 静默 desync:字段名归 providers 所有、卡片归 proposer 所有,两边没有任何东西把它们绑在
+  一起。漏卡不报错——`_card_for` 回落成 `"a supplied panel"`,模型拿到一个没有单位、没有
+  频率、没有符号约定的裸名字,提案照样返回,日志里什么都没有。票面记的 `short_int` 只是第一
+  例;实测下来**28 个 provider 真实吐出的字段里有 12 个(43%)没有卡**——自那以后新加的 7 个
+  provider 无一补卡。
+- 新增 `tests/alpha/test_field_catalog.py` 让 desync 不再可能,两道互补的闸:
+  ①**运行**每个 provider 拿真实 `panels()` 键,双向断言「卡集合 == 字段集合」(捕捉动态
+  `_US_MAP`/`_CN_MAP` 改名);②**AST 扫描** `providers.py`,把每个 provider 所有 return 分支上
+  的字面 panel key 都断言有卡——因为喂空数据的 fixture 只会走 degenerate 早返回,`short_int`
+  当年正是这样溜过去的。两条闸各用一个变异实测确认会挂。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。

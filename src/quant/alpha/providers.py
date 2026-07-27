@@ -96,6 +96,43 @@ class FundamentalProvider:
 
     provides = ("fundamental",)
 
+    #: Panel key -> LLM semantic card (qs-06b: cards live with the names they describe; the
+    #: catalog in ``quant.alpha.field_catalog`` only aggregates). Keys MUST equal the union of
+    #: the panel keys :meth:`panels` emits across markets — pinned by
+    #: ``tests/alpha/test_field_catalog.py``, which runs the provider and reads them back.
+    CARDS: ClassVar[dict[str, str]] = {
+        # US EDGAR raw fundamentals (level, quarterly step; combine with price for a ratio)
+        "net_income": (
+            "USD, quarterly step (PIT). Earnings level; net_income/close ≈ earnings yield (value)."
+        ),
+        "equity": "USD, quarterly step (PIT). Book value; equity/close ≈ book/price (value).",
+        "revenue": (
+            "USD, quarterly step (PIT). Sales; revenue/close ≈ sales/price; "
+            "Pct(revenue,252)=growth."
+        ),
+        "assets": "USD, quarterly step (PIT). Total assets; net_income/assets ≈ ROA (quality).",
+        "roe": (
+            "ratio, quarterly step (PIT). Net income / equity — profitability (quality). "
+            "Higher=better."
+        ),
+        # CN jqdata valuation ratios (daily, already price-relative)
+        "pe": "P/E ratio, daily (PIT). Lower=cheaper; -pe or 1/pe is the long-value sign.",
+        "pb": "P/B ratio, daily (PIT). Lower=cheaper (value).",
+        "ps": (
+            "P/S ratio, daily (PIT). Lower=cheaper on sales; survives loss-makers where pe "
+            "goes undefined (value)."
+        ),
+        "mcap": "market cap, daily. Size; small mcap = small-cap premium in retail markets.",
+        "turnover": (
+            "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal."
+        ),
+        "npgrowth": (
+            "YoY net-profit growth %, quarterly step at pubDate (PIT, jqdata "
+            "inc_net_profit_year_on_year). Growth axis; stair-step, so prefer DaysSince/Rank "
+            "over short ts windows."
+        ),
+    }
+
     # our stable name -> (accessor, field). valuation = daily PIT-masked; fundamental = pubDate.
     _CN_MAP: ClassVar[dict[str, tuple[str, str]]] = {
         "pe": ("valuation", "pe_ratio"),
@@ -212,6 +249,15 @@ class GuidanceProvider:
 
     provides = ("guidance",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "guidance": (
+            "CN 业绩预告 surprise: midpoint forecast YoY net-profit change %, visible only "
+            "from pub_date, ffilled `window` (60) trading days then NaN. Positive = upside "
+            "pre-announcement; the drift horizon is the point, so DaysSince/OnUpdate beat "
+            "short ts windows on this stair-step panel."
+        ),
+    }
+
     def __init__(
         self,
         market: str,
@@ -265,6 +311,21 @@ class MarginProvider:
 
     provides = ("margin",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "margin_bal": (
+            "financing balance LEVEL (融资余额, CNY), daily, shift(1) — disclosed after close. "
+            "Leverage demand; a sentiment gauge that runs hot into tops."
+        ),
+        "short_ratio": (
+            "ratio in [0,1], daily, shift(1). CN 融券余额占比 sec/(fin+sec); high = crowded "
+            "short / squeeze risk. Distinct from US short_interest."
+        ),
+        "fin_flow": (
+            "net financing INFLOW (融资买入 - 偿还, CNY), daily, shift(1). The flow whose stock "
+            "is margin_bal: an impulse, so it mean-reverts where the level trends."
+        ),
+    }
+
     def __init__(
         self, market: str, *, mtss: pd.DataFrame | None = None, root: str | None = None
     ) -> None:
@@ -313,6 +374,14 @@ class BillboardProvider:
 
     provides = ("billboard",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "hot_net": (
+            "CN 龙虎榜 aggregate net seat buying (CNY), daily, shift(1) — disclosed after "
+            "close — then ffilled `window` days as attention decays. Hot-money attention; "
+            "extremes mark crowding, not direction."
+        ),
+    }
+
     def __init__(
         self,
         market: str,
@@ -357,6 +426,13 @@ class ShortInterestProvider:
     融券余额占比)."""
 
     provides = ("short",)
+
+    CARDS: ClassVar[dict[str, str]] = {
+        "short_interest": (
+            "shares or ratio, FINRA PIT (publication_date), semi-monthly stair-step. US "
+            "short crowding / squeeze fuel. Distinct from CN short_ratio."
+        ),
+    }
 
     def __init__(
         self,
@@ -413,6 +489,18 @@ class LendingProvider:
 
     provides = ("lending",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "borrow_fee_bps": (
+            "annualized securities-lending fee, bps, PIT as-of print. Hard-to-borrow cost — "
+            "simultaneously a real short-side cost and a crowding signal, so a long-short "
+            "formula should not treat it as free alpha."
+        ),
+        "utilization": (
+            "lending utilization in [0,1], PIT as-of print. Share of lendable supply already "
+            "on loan; approaching 1 = recall / squeeze risk."
+        ),
+    }
+
     def __init__(
         self,
         *,
@@ -464,6 +552,26 @@ class MacroProvider:
     across tickers."""
 
     provides = ("macro",)
+
+    #: Keyed by BARE FRED series_id — panels are namespaced ``macro_<series_id>`` and
+    #: ``field_catalog.card_for`` strips the prefix. Unlisted ids still get the shape caveat.
+    CARDS: ClassVar[dict[str, str]] = {
+        "fed_funds": (
+            "policy rate level, lag-shifted latest series (NOT full vintage PIT). Regime / "
+            "discount rate; broadcast, so cross-sectionally flat."
+        ),
+        "gdp_yoy": (
+            "YoY growth %, lag-shifted then broadcast. Growth regime; flat cross-sectionally, "
+            "so its edge is the INTERACTION with a per-name signal."
+        ),
+        "cpi_yoy": (
+            "YoY inflation %, lag-shifted then broadcast. Inflation regime; flat cross-sectionally."
+        ),
+        "rate_10y": (
+            "10Y yield level %, lag-shifted then broadcast. Term / discount regime; flat "
+            "cross-sectionally."
+        ),
+    }
 
     def __init__(
         self,
@@ -548,6 +656,18 @@ class SentimentProvider:
 
     provides = ("sentiment",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "sentiment_norm": (
+            "news-tone polarity in ~[-1,1], daily, made visible the NEXT day then ffilled "
+            "`window` days. Prior: works in the cross-section and contrarian at extremes, "
+            "not as single-name timing — consume as a weak diversifier."
+        ),
+        "sentiment_count": (
+            "news article count per day, visible the next day. Attention, not direction; "
+            "pairs with sentiment_norm as its confidence weight."
+        ),
+    }
+
     def __init__(
         self,
         market: str,
@@ -622,6 +742,14 @@ class DividendProvider:
     ``[code, ts, value]``) is injectable for hermetic tests."""
 
     provides = ("dividend",)
+
+    CARDS: ClassVar[dict[str, str]] = {
+        "div_ttm": (
+            "trailing-12-month cash dividend per share (USD), daily on the trading grid, "
+            "visible only the day after each ex-date (PIT). RAW, not a yield: form "
+            "div_ttm/close for shareholder yield, mirroring the fundamentals contract."
+        ),
+    }
 
     def __init__(
         self,
@@ -702,6 +830,15 @@ class IssuanceProvider:
 
     provides = ("issuance",)
 
+    CARDS: ClassVar[dict[str, str]] = {
+        "issuance_z": (
+            "trailing-z new-equity-supply intensity (S-1 / 424B4), daily, MARKET-WIDE and "
+            "broadcast to every ticker (PIT: a filing is never counted before it "
+            "disseminated). Cross-sectional rank is flat by construction — use it as a "
+            "regime/overlay interaction. High = supply draining the marginal buyer."
+        ),
+    }
+
     def __init__(
         self,
         market: str,
@@ -764,6 +901,14 @@ class SearchTrendProvider:
     ``search_saturation``."""
 
     provides = ("search_trend",)
+
+    CARDS: ClassVar[dict[str, str]] = {
+        "search_saturation": (
+            "concept-keyword search attention saturation (mean trailing RoC of the basket), "
+            "MARKET-WIDE and broadcast to every ticker (as-of snapshots, no re-normalized "
+            "future pull). Cross-sectionally flat; rolling over = attention saturated."
+        ),
+    }
 
     def __init__(
         self,

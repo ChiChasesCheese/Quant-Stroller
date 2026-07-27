@@ -186,65 +186,20 @@ RULES:
    windows of Std/Corr — a constant panel makes naive ts ops noise."""
 
 
-# Semantic cards for the non-price fields a cross-modal bundle can carry. Each line tells the
-# model the unit, update cadence, sign convention and economic meaning — the priors a mutation
-# proposer has no way to know but an LLM can use. Keys match the provider panel names
-# (FundamentalProvider / MarginProvider / macro). A field absent from a card still validates;
-# the card just makes the proposal economically literate.
-FIELD_CARDS: dict[str, str] = {
-    # US EDGAR raw fundamentals (level, quarterly step; combine with price for a ratio)
-    "net_income": "USD, quarterly step (PIT). Earnings level; net_income/close ≈ earnings yield (value).",
-    "equity": "USD, quarterly step (PIT). Book value; equity/close ≈ book/price (value).",
-    "revenue": "USD, quarterly step (PIT). Sales; revenue/close ≈ sales/price; Pct(revenue,252)=growth.",
-    "assets": "USD, quarterly step (PIT). Total assets; net_income/assets ≈ ROA (quality).",
-    "roe": "ratio, quarterly step (PIT). Net income / equity — profitability (quality). Higher=better.",
-    # CN jqdata valuation ratios (daily, already price-relative)
-    "pe": "P/E ratio, daily (PIT). Lower=cheaper; -pe or 1/pe is the long-value sign.",
-    "pb": "P/B ratio, daily (PIT). Lower=cheaper (value).",
-    "mcap": "market cap, daily. Size; small mcap = small-cap premium in retail markets.",
-    "turnover": "daily turnover ratio. Attention/liquidity; extreme high often precedes reversal.",
-    # short / margin (leverage & short-interest axis)
-    "short_ratio": (
-        "ratio, daily (PIT, t-1). CN MarginProvider 融券余额占比; high = crowded short / "
-        "squeeze risk. Distinct from US short_interest."
-    ),
-    "short_interest": (
-        "shares or ratio, FINRA PIT (publication_date). US ShortInterestProvider; high = "
-        "crowded short / squeeze risk. Distinct from CN short_ratio."
-    ),
-    "margin_bal": "financing balance level, daily (t-1). Leverage demand; a sentiment gauge.",
-    # macro (broadcast regime axes; keys = series_ids from MacroProvider)
-    "fed_funds": "rate, lag-shifted latest series (not full vintage PIT). Regime / discount rate.",
-    "gdp_yoy": "YoY growth, lag-shifted then broadcast. Growth regime.",
-    "cpi_yoy": "YoY inflation, lag-shifted then broadcast. Inflation regime.",
-    "rate_10y": "10Y yield level, lag-shifted then broadcast. Term / discount regime.",
-}
-
-
-def _card_for(field: str) -> str:
-    """Semantic card for a field. Macro panels arrive namespaced ``macro_<series_id>`` (see
-    MacroProvider), so strip the prefix and look up the series card, falling back to a generic
-    macro description — keeping the cards in step with the namespaced panel keys."""
-    if field in FIELD_CARDS:
-        return FIELD_CARDS[field]
-    if field.startswith("macro_"):
-        return FIELD_CARDS.get(
-            field[len("macro_") :],
-            "macro regime level (PIT, lag-shifted then broadcast) — flat cross-sectionally, so "
-            "its edge is in the INTERACTION with a per-name signal.",
-        )
-    return "a supplied panel"
-
-
 def _render_system(fields: tuple[str, ...]) -> str:
     """Build the proposer system prompt for ``fields``. An OHLCV-only vocabulary returns the
     base prompt byte-for-byte (so the cache prefix and existing behaviour are unchanged); any
     extra fields append an EXTRA FIELDS section carrying their semantic cards, so the model
-    proposes cross-modal formulas that are economically motivated rather than random."""
+    proposes cross-modal formulas that are economically motivated rather than random.
+
+    The cards come from :mod:`quant.alpha.field_catalog`, which reads them off the provider
+    class that emits each field — this module deliberately keeps no copy (qs-06b)."""
+    from quant.alpha.field_catalog import render_cards
+
     extra = [f for f in fields if f not in _FIELDS]
     if not extra:
         return _SYSTEM
-    cards = "\n".join(f"  {f}: {_card_for(f)}" for f in extra)
+    cards = render_cards(extra)
     return (
         _SYSTEM
         + "\n\nEXTRA FIELDS (cross-modal — slow-moving vs daily price; a formula's edge often "
