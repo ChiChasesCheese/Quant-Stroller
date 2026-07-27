@@ -14,6 +14,37 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · 常驻实时持仓/PnL + reconcile→ledger 自动告警 (qs-lve.14, #000)
+
+**新增**
+- `quant.execution.positions`:`PositionKeeper` 把 `LiveEngine`/`TradeDB` 的成交按
+  **平均成本**增量折进常驻持仓(部分平仓不动均价、反手先了结再按成交价重开),以
+  `fill_id`(venue id → `client_id`,qs-lve.5 幂等键)去重——崩溃重放/重复 venue 消息
+  **不重复计数**。
+- `mark_to_market`:已实现/未实现拆分 + 多币种。**缺 mark 不是 0、陈旧 mark 不是 mark**
+  ——`missing_mark`/`stale_mark`/`undated_mark`/`bad_mark` 一律报 `unmarkable`,该腿
+  未实现 PnL 与账面总额均为 `None`,绝不按成本充数;跨币种必须经注入的 FX 才聚合,
+  缺汇率进 `missing_fx` 并**拒绝**给报告币种总额(可 `raise_if_incomplete()` 硬报错),
+  永不默认 1.0。
+- `LivePositionMonitor.reconcile`:内部账 vs broker `positions()`/`account()` 的常驻对账,
+  产出**带类型**的 `ReconcileReport`(`BreakKind` = quantity / price / unknown_position /
+  pnl / unmarkable / missing_fx),不是 bool。阈值是显式 `ReconcileTolerance`
+  (`qty_abs` 与 `boot_reconcile._QTY_TOL` 同源,不另立一套「相等」)。
+- **对账结果常态落 ledger**:复用 `quant.experiment.ledger.record` 写进独立 root
+  `research/ops/reconcile_ledger`(不与研究判决同表),**clean 也写**——没有偏差是证据
+  而非沉默;这正是 `qs-av1` 缺的 live/paper reconcile→ledger 闭环。超阈值经既有
+  `NotificationManager` 发 `live_reconcile` 告警(clean 默认静默,`notify_clean=` 可开)。
+- 成交费按 `cost_model.resolve_fee_bps` **同一条缝**(qs-6b3)折进 realized(`fees` /
+  `gross_realized_pnl` 分列),小资金不放宽成本。
+- 测试:`tests/execution/test_positions.py`(均价折叠/反手/幂等重放/缺 mark/陈旧 mark/
+  多币种与缺 FX/每类 break/clean+break 双写 ledger/阈值内不告警)+
+  `tests/execution/test_positions_e2e.py`(paper broker → `LiveHeartbeat` → keeper →
+  对账 → ledger + 告警,含"未经引擎直达 venue 的孤儿成交"破口)。
+
+**变更**
+- [13 · 实盘 & event-driven 引擎](architecture/live-and-event-driven.md) §2.5/§2.6 打分
+  按本次落地更新(实时持仓、每 tick MtM、多币种、幂等重放)。
+
 ## 2026-07-26 · 实时行情 feed handler:L1 订阅 + 归一 + gap 检测 + 重连 (qs-lve.10, #532)
 
 **新增**
