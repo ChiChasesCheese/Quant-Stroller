@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ from quant.execution.broker_factory import (
     resolve_brokers,
     venue_mode,
 )
+from quant.execution.drift_attribution import DriftAttribution, attribute_drift
 from quant.execution.engine import LiveEngine
 from quant.execution.protections import ProtectionContext, ProtectionManager, protected_tick
 from quant.execution.risk import RiskManager
@@ -58,6 +60,11 @@ class TrackResult:
     periods_per_year: int  # mark intervals per year (daily calendar x marks/bar)
     out_dir: Path | None  # where the three-piece set was written (None = not persisted)
     fills: list[FillTCA]  # decision/arrival/fill three prices for cost_profiles backfill
+    # WHY the gap exists, not only how big it is. reconcile() measures; this names the cause,
+    # and the two point at opposite actions -- slippage is fixed by trading differently, a
+    # residual means the edge decayed and no execution change helps. None when the streams do
+    # not overlap at all (nothing to attribute).
+    drift: DriftAttribution | None = None
 
 
 def load_field_panels(
@@ -345,6 +352,7 @@ def run_track(
     live = equity.pct_change(fill_method=None).dropna()
     ppy = periods_per_year_for(spec)
     rc = reconcile(live, expected, periods_per_year=ppy)
+    drift = _attribute(spec, live, expected, fills, ppy)
     metrics = compute_metrics(equity, periods_per_year=ppy)
     result = TrackResult(
         book=spec.name,
@@ -357,7 +365,43 @@ def run_track(
         periods_per_year=ppy,
         out_dir=None,
         fills=fills,
+        drift=drift,
     )
     if out_root is not None:
         result.out_dir = _persist(spec, out_root, result)
     return result
+
+
+def _attribute(
+    spec: BookSpec,
+    live: pd.Series,
+    expected: pd.Series,
+    fills: list[FillTCA],
+    periods_per_year: int,
+) -> DriftAttribution | None:
+    """Join the fills this track already collected onto the gap it already measured.
+
+    ``attribute_drift`` keys fills by the period they happened in, so a fill with no timestamp
+    cannot be placed and is dropped -- deliberately, since guessing a period would move a real
+    cost onto the wrong day and, at a rebalance boundary, into the wrong side of the gap.
+    ``capital`` is the book's declared starting cash: the bps-to-return conversion is only
+    meaningful against the base the weights were sized on."""
+    if live.empty or expected.empty:
+        return None
+    by_ts: dict[Any, list[FillTCA]] = {}
+    for f in fills:
+        if f.ts is None:
+            continue
+        by_ts.setdefault(pd.Timestamp(f.ts), []).append(f)
+    try:
+        return attribute_drift(
+            live,
+            expected,
+            fills=by_ts,
+            capital=float(spec.initial_cash),
+            periods_per_year=periods_per_year,
+        )
+    except ValueError:
+        # No overlap between the streams — reconcile() already reports that condition; an
+        # attribution of an undefined gap would be a number with no referent.
+        return None

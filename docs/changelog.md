@@ -313,6 +313,14 @@ advisory),本页只记**能力与基础设施**的演进。
   新增 `n_fills_without_arrival` / `delay_is_measured`,并在 caveat 里明说「residual 是 alpha 衰减的
   上界,别只凭这个数退役一个 book」。
 
+- **接进 papertrack,闭合 dry-run 主链**:`TrackResult` 新增 `drift` 字段。`run_track` 此前**已经**
+  测出差距(`reconcile`)、**也已经**收集了解释差距所需的三价成交(`FillTCA`),但**两半从未接上**——
+  于是一条 paper track 能告诉运维「book 跑输了回测」,却说不出该拉哪根杠杆。而两根杠杆的方向是
+  相反的:滑点靠改交易方式修,残差意味着 edge 衰减、**再怎么改执行都没用,book 该下线**。
+  归因就是那个 join;不接上,收集来的成交就没有任何人读。
+- 没有时间戳的成交**被丢弃而不是猜一个周期**:猜错会把一笔真实成本挪到错误的日子,在调仓边界上
+  还会挪到差距的另一侧。
+
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。

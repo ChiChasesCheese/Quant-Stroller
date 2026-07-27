@@ -228,3 +228,18 @@ def test_a_genuinely_measured_zero_delay_is_not_flagged_as_missing() -> None:
 
     assert att.delay_is_measured, "half the fills carry a distinct arrival; delay IS observable"
     assert "unmeasured" not in att.caveat.lower()
+
+
+def test_papertrack_says_why_the_gap_exists_not_only_how_big_it_is() -> None:
+    """The loop this module was built to close.
+
+    ``run_track`` already reports the sim-to-live gap (``TrackResult.reconcile``) and already
+    carries the three-price fills that explain it -- but nothing joined them, so a paper track
+    could tell an operator that the book underperformed its backtest and not which lever to
+    pull. Attribution is the join; without it the fills are collected and never read."""
+    from quant.papertrack.track import TrackResult
+
+    assert "drift" in TrackResult.__annotations__, (
+        "TrackResult carries fills and a reconcile gap but no attribution — the two halves "
+        "of the answer sit next to each other unjoined"
+    )
