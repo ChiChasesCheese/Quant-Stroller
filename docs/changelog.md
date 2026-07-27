@@ -100,6 +100,31 @@ advisory),本页只记**能力与基础设施**的演进。
 - `scripts/fornax` 现在给远端跑批导出 `QUANT_LEDGER=$HOME/workspace/zc/.quant/ledger`(仍在
   `~/workspace/zc` 内,合借用机铁律),落在 checkout 之外 → CI `git clean` 再也吃不掉一轮判决
   (它已经吃过 33 条)。细节见 [ADR-0009](adr/0009-canonical-ledger-outside-worktree-git-mirror.md)。
+## 2026-07-27 · RiskManager 全量 cap 的 reduce-only 豁免审计——出场门必须永远开着 (qs-5hjo, #552)
+
+**修复**
+- `RiskManager` 的**绝对 fat-finger 名义上限** `max_order_notional` 此前对**所有**订单
+  一视同仁,没有 reduce-only 豁免:一旦持仓本身大于该上限(健康权益时建的仓、或做空后标的
+  上涨),**平仓单永远发不出去**——和 PR #483 修掉的 `max_position_pct` 是同一类灾难
+  (仓位卡死无法退出)。现在只对订单中**增加敞口的那部分**计费。
+- **跨零订单**(用 BUY 700 覆盖 500 的空头 = 减 500 + 开 200)此前按「整笔非减仓」处理,
+  把出场的那一半也算成新敞口:`max_position_pct`(单笔名义)与 `max_gross_exposure`
+  (总敞口)都会误拒一个**降低**该标的风险的订单。三个 cap 现在统一按新的
+  `RiskManager._exposure_split()` 只对 opening 部分计费;gross 改用**成交后的 gross**
+  (`current_gross + (|resulting| - |cur|) * mark`),纯开仓时与旧式恒等。
+
+**变更**
+- reduce-only 判定收敛到**单一定义**(`_exposure_split` → `_is_reducing`),不再由
+  `max_symbol_position_pct` 各自内联一份;判定依据是「该标的绝对敞口是否变小」,
+  **不看 `order.side`**。
+
+**新增**
+- `tests/execution/test_risk_reduce_only_audit.py`:逐 cap 的系统性回归审计——每个
+  「防建仓过大」的 cap 都有「超限持仓可以全平」+「跨零订单的开仓部分仍受限」两个方向的
+  测试;并**显式钉死**那几个刻意不豁免的门(blacklist / 限速 / price band / 非正 mark /
+  `halt()` 硬冻结)的语义,避免下次审计时误以为是漏洞。
+
+---
 
 ## 2026-07-27 · cost_drift 巡逻接上日巡 —— 顺带发现纸面成交的「成本」是配置不是测量 (qs-ddil, #563)
 
