@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.alpha.combo import (
     annual_turnover,
@@ -83,6 +84,50 @@ def test_combine_sleeves_is_the_alpha_weighted_sum() -> None:
     combined = combine_sleeves({"s1": w1, "s2": w2}, alpha)
     assert abs(combined["X"].iloc[0] - 0.25) < 1e-12
     assert abs(combined["Y"].iloc[0] - 0.75) < 1e-12
+
+
+# --- annual_turnover: the NaN contract -------------------------------------------------
+# A (date x code) weight panel carries two different kinds of hole, and they bill differently:
+#   * a NaN *cell* on a bar that has other data = the name is not in that day's PIT universe,
+#     i.e. we hold NONE of it. Entering/leaving is a real trade we pay for.
+#   * an all-NaN *bar* = the panel has no observation for that day at all. Reading it as "flat"
+#     invents a liquidation and a re-entry that never happened.
+# Both public entry points (``alpha.combo`` and ``experiment.capacity``) must agree — they are
+# one implementation, and this is the semantics it implements.
+
+
+def test_annual_turnover_excludes_the_first_bar_rather_than_scoring_it_zero() -> None:
+    # A book that fully flips A<->B every bar turns over 1.0 one-way per bar, so the annualized
+    # figure is exactly ``periods_per_year``. The first bar has no prior book to difference
+    # against; scoring it as a 0-turnover bar (instead of excluding it) drags the mean by
+    # (N-1)/N and silently under-reports the cost of any short panel.
+    idx = _idx(4)
+    w = pd.DataFrame(
+        [[1.0, 0.0], [0.0, 1.0], [1.0, 0.0], [0.0, 1.0]], index=idx, columns=["A", "B"]
+    )
+    assert annual_turnover(w, periods_per_year=252) == pytest.approx(252.0, rel=1e-9)
+
+
+def test_annual_turnover_charges_a_name_entering_from_outside_the_universe() -> None:
+    # B is outside the universe (NaN) for two bars, then the book swaps entirely into it.
+    # We really do buy 100% of B and sell 100% of A, so that bar costs 1.0 one-way. Treating
+    # B's NaN->1.0 step as "no data, skip this cell" would model the purchase as free.
+    idx = _idx(4)
+    w = pd.DataFrame(
+        [[1.0, np.nan], [1.0, np.nan], [0.0, 1.0], [0.0, 1.0]], index=idx, columns=["A", "B"]
+    )
+    # scored bars (bar 1 excluded): 0.0, then 0.5*(|0-1| + |1-0|) = 1.0, then 0.0 -> mean 1/3
+    assert annual_turnover(w, periods_per_year=252) == pytest.approx(84.0, rel=1e-9)
+
+
+def test_annual_turnover_treats_an_all_nan_bar_as_missing_data_not_a_liquidation() -> None:
+    # The book holds A throughout and never trades; bar 2 is simply not observed. Filling that
+    # bar with zeros manufactures a full sell-then-buy round trip out of a data hole.
+    idx = _idx(4)
+    w = pd.DataFrame(
+        [[1.0, 0.0], [np.nan, np.nan], [1.0, 0.0], [1.0, 0.0]], index=idx, columns=["A", "B"]
+    )
+    assert annual_turnover(w, periods_per_year=252) == pytest.approx(0.0, abs=1e-12)
 
 
 def test_extend_hold_cuts_rebalance_frequency_and_turnover() -> None:

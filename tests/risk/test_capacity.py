@@ -27,6 +27,16 @@ def _dates(n: int) -> pd.DatetimeIndex:
     return pd.date_range("2018-01-01", periods=n, freq="B", tz="UTC")
 
 
+def test_turnover_is_the_alpha_combo_implementation_not_a_second_one() -> None:
+    # qs-1vg6: this module and quant.alpha.combo each carried a DataFrame->float one-way
+    # turnover, differing only in NaN handling — so the same book scored differently depending
+    # on which import you reached for. experiment sits above alpha in the module-graph tiers,
+    # so alpha.combo owns the definition and this is a re-export, not a copy.
+    from quant.alpha.combo import annual_turnover as combo_annual_turnover
+
+    assert annual_turnover is combo_annual_turnover
+
+
 def test_constant_book_has_zero_turnover() -> None:
     dates = _dates(50)
     w = pd.DataFrame(0.5, index=dates, columns=["A", "B"])
