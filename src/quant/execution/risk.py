@@ -122,13 +122,32 @@ class RiskManager:
             )
         return orders
 
-    def _is_reducing(self, order: Order, account: Account) -> bool:
-        """True iff ``order`` shrinks |net position| for its symbol (no zero-cross flip)."""
+    def _exposure_split(self, order: Order, account: Account) -> tuple[float, float, float]:
+        """``(current, resulting, opening)`` net quantities for ``order``'s symbol.
+
+        ``opening`` is the part of the order that *increases* ``|net position|`` —
+        the only part a "don't open too much" cap may charge (qs-5hjo). The
+        distinction cannot be made from ``order.side``: a BUY against a short is
+        an exit, and an order that crosses zero is both halves at once (covering
+        a 500 short with a BUY 700 reduces 500 and opens 200). Treating
+        reduce-only as all-or-nothing would then charge the exit half for
+        exposure it is removing, so the two halves are split here and every cap
+        below charges ``opening`` only.
+        """
         sym_key = str(order.symbol)
         cur = sum(p.qty for p in account.positions if str(p.symbol) == sym_key)
         delta = order.qty if order.side == OrderSide.BUY else -order.qty
         resulting = cur + delta
-        return abs(resulting) < abs(cur) and resulting * cur >= 0
+        if cur == 0.0 or (delta >= 0.0) == (cur > 0.0):
+            opening = abs(delta)  # nothing to net against: the whole order opens
+        else:
+            opening = max(0.0, abs(delta) - abs(cur))  # covers first, opens the rest
+        return cur, resulting, opening
+
+    def _is_reducing(self, order: Order, account: Account) -> bool:
+        """True iff ``order`` shrinks |net position| for its symbol (no zero-cross flip)."""
+        _cur, _resulting, opening = self._exposure_split(order, account)
+        return order.qty > 0 and opening == 0.0
 
     def check(
         self,
@@ -176,11 +195,18 @@ class RiskManager:
         if self.state == TradingState.REDUCING and not self._is_reducing(order, account):
             return RiskCheck(False, "reduce-only: opening/increasing orders blocked")
 
+        cur, resulting, opening_qty = self._exposure_split(order, account)
+        opening_notional = opening_qty * mark_price
+
         # Absolute fat-finger notional cap (independent of equity-relative caps).
-        if self.max_order_notional is not None and order.qty * mark_price > self.max_order_notional:
+        # Charged on the OPENING part: a typo ("SELL 100000" for "SELL 1000")
+        # still shows up as new exposure, while unwinding a position that is
+        # itself larger than the cap must not be refused — the cap is there to
+        # stop bad orders going out, not to weld an existing position shut.
+        if self.max_order_notional is not None and opening_notional > self.max_order_notional:
             return RiskCheck(
                 False,
-                f"fat-finger: order notional {order.qty * mark_price:.0f} > cap "
+                f"fat-finger: opening notional {opening_notional:.0f} > cap "
                 f"{self.max_order_notional:.0f}",
             )
         if (
@@ -193,43 +219,48 @@ class RiskManager:
                 f"limit {order.limit_price} outside price band "
                 f"±{self.price_band_pct:.0%} of mark {mark_price}",
             )
-        if self.max_symbol_position_pct is not None:
-            cur = sum(p.qty for p in account.positions if str(p.symbol) == sym_key)
-            delta = order.qty if order.side == OrderSide.BUY else -order.qty
-            resulting = cur + delta
-            # Risk-reducing orders always pass: the exit door stays open even
-            # when the position is already over the cap.
-            reducing = abs(resulting) < abs(cur) and resulting * cur >= 0
-            if (
-                not reducing
-                and abs(resulting) * mark_price / account.equity > self.max_symbol_position_pct
-            ):
-                return RiskCheck(
-                    False,
-                    f"resulting position {resulting:.0f} x {mark_price} exceeds "
-                    f"{self.max_symbol_position_pct:.0%} per-symbol position limit",
-                )
-        notional = order.qty * mark_price
-        if order.side == OrderSide.BUY and not self._is_reducing(order, account):
-            # Reducing orders (covering a short, trimming a long) are exempt —
-            # same "the exit door stays open" rule max_symbol_position_pct
-            # already applies just above. Without this, a short that grows
-            # oversized relative to a SHRUNKEN equity (the exact propshop
-            # failure mode this cap exists for) can never be covered: the
-            # covering BUY's notional is, by construction, close to the
-            # position's ORIGINAL (pre-drawdown) size, so it trips this same
-            # cap and gets rejected — trapping the position open while the
-            # loss keeps compounding (found re-running cn_pead_neutral: the
+        # Risk-reducing orders always pass this one: the exit door stays open even
+        # when the position is already over the cap. A zero-crossing order is not
+        # reducing, and is capped on the position it would LEAVE.
+        if (
+            self.max_symbol_position_pct is not None
+            and not self._is_reducing(order, account)
+            and abs(resulting) * mark_price / account.equity > self.max_symbol_position_pct
+        ):
+            return RiskCheck(
+                False,
+                f"resulting position {resulting:.0f} x {mark_price} exceeds "
+                f"{self.max_symbol_position_pct:.0%} per-symbol position limit",
+            )
+        if order.side == OrderSide.BUY and opening_qty > 0:
+            # Only the OPENING part of the order is charged — same "the exit door
+            # stays open" rule max_symbol_position_pct already applies just above.
+            # Without it, a short that grows oversized relative to a SHRUNKEN
+            # equity (the exact propshop failure mode this cap exists for) can
+            # never be covered: the covering BUY's notional is, by construction,
+            # close to the position's ORIGINAL (pre-drawdown) size, so it trips
+            # this same cap and gets rejected — trapping the position open while
+            # the loss keeps compounding (found re-running cn_pead_neutral: the
             # book's -1.0 INDEX short grew to ~10x max_position_pct of the
-            # shrunken equity and every covering attempt was refused for
-            # weeks). A blocked exit is strictly worse than an oversized one.
-            if notional / account.equity > self.max_position_pct:
+            # shrunken equity and every covering attempt was refused for weeks).
+            # A blocked exit is strictly worse than an oversized one.
+            # NOTE: the `side == BUY` test is the pre-existing sell-side exposure
+            # bypass (pinned by tests/risk/test_risk_router.py) — a separate,
+            # opposite-direction gap (short opens escape these two caps), not the
+            # reduce-only exemption audited here.
+            if opening_notional / account.equity > self.max_position_pct:
                 return RiskCheck(
                     False,
-                    f"single-trade notional {notional:.0f} > {self.max_position_pct:.0%} of equity",
+                    f"single-trade notional {opening_notional:.0f} > "
+                    f"{self.max_position_pct:.0%} of equity",
                 )
             current_gross = sum(abs(p.market_value or 0.0) for p in account.positions)
-            if (current_gross + notional) / account.equity > self.max_gross_exposure:
+            # Gross AFTER the fill: charging the raw notional would double-count
+            # a zero-crossing order's covering half as fresh exposure. Identical
+            # to `current_gross + notional` for a pure open (|resulting| - |cur|
+            # == qty), and never blocks an order that lowers gross.
+            gross_after = current_gross + (abs(resulting) - abs(cur)) * mark_price
+            if gross_after / account.equity > self.max_gross_exposure:
                 return RiskCheck(False, "gross exposure would exceed limit")
         # Rate throttle last: it guards venue message rate, so only orders that
         # clear every other check consume window quota.
