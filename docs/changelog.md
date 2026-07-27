@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-27 · cadence 轴:频率阶梯(日→分→秒→tick)进 config,驱动引擎路径+年化+session (qs-lve.12, #NNN)
+## 2026-07-27 · cadence 轴:频率阶梯(日→分→秒→tick)进 config,驱动引擎路径+年化+session (qs-lve.12, #534)
 
 **新增**
 - `quant.core.cadence`:`Cadence`(`daily`/`minute`/`second`/`tick`,含解析、别名、**按阶梯排序**
