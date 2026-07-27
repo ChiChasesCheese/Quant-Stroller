@@ -29,6 +29,11 @@ N_NAMES, N_YEARS, N_HOLD = 20, 4, 5
 #: 纯相对阈值会在 residual 本身接近零时必然触发 —— 一个总在报警的检查等于没有检查。
 RESIDUAL_ABS_FLOOR = 0.001
 
+#: residual 漂移相对于「它要分离的那笔成本」的上限。敞口差归位后 residual 在 0bps 恰好为 0,
+#: 所以相对自身的口径必然爆表;有意义的问题是「未解释的部分相对成本有多大」。25% 以内视为
+#: 线性成本计量 vs 复利权益路径的二阶残差。
+RESIDUAL_VS_COST = 0.25
+
 
 def _load(codes: list[str]) -> pd.DataFrame:
     cols = {}
@@ -148,14 +153,20 @@ def main() -> int:
             problems.append(f"{name}: trading 桶未随滑点单调变负 {trs}")
         ress = [r[4] for r in rows]
         spread = max(ress) - min(ress)
+        worst_trading = abs(min(r[3] for r in rows))
         # 两个条件都要满足才算问题。纯相对阈值在 residual 本身接近零时必然触发(equalwt 的
         # residual 全是 7e-5 量级的噪声,相对漂移看起来 >100%,绝对上毫无意义)——一个总在
         # 报警的检查等于没有检查。绝对下限取 10bps/年:低于它的漂移无法与取整噪声区分。
-        if spread > RESIDUAL_ABS_FLOOR and spread > 0.5 * abs(max(ress, key=abs) or 1.0):
+        # 判据是「未解释的部分相对于它要分离的成本有多大」,不是相对于 residual 自身。
+        # 敞口差归位后 residual 在 0bps 上**恰好为 0**,任何从 0 起的增长在相对口径下都是
+        # 100%,那个阈值只会永远报警。剩余的随滑点增长是二阶效应:成本按 bps x 名义额线性
+        # 计量,而权益是复利路径,两者不可能逐位抵消。
+        if spread > RESIDUAL_ABS_FLOOR and spread > RESIDUAL_VS_COST * max(worst_trading, 1e-9):
             problems.append(
-                f"{name}: residual 随滑点漂移 {spread:.5f}(>{RESIDUAL_ABS_FLOOR:.4f} 且 >50%) "
-                f"{[round(x, 5) for x in ress]} —— 成本正在改变**成交路径**本身,"
-                f"两条腿不再只差成本"
+                f"{name}: residual 随滑点漂移 {spread:.5f},达最大 trading 成本 "
+                f"{worst_trading:.5f} 的 {spread / max(worst_trading, 1e-9):.0%}"
+                f"(>{RESIDUAL_VS_COST:.0%}){[round(x, 5) for x in ress]} —— "
+                f"成本正在改变**成交路径**本身,两条腿不再只差成本"
             )
 
     sleeve_gaps = [v for k, v in gaps_at_5.items() if k != "BOOK(4-sleeve)"]

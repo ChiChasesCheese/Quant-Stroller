@@ -53,6 +53,10 @@ class TrackResult:
     book: str
     equity: pd.Series  # realized equity, MultiIndex (ts, mark)
     weights: pd.DataFrame  # target weights at each rebalance mark
+    # What the book actually HELD after each tick. `weights` says what was asked for; only this
+    # says what was achieved, and their difference is the exposure gap the attribution reports
+    # as `unfilled` instead of burying in `residual`.
+    realized_weights: pd.DataFrame
     live_returns: pd.Series  # equity.pct_change() over the mark sequence
     expected_returns: pd.Series  # vectorized same-weights stream at expected_fee_bps
     reconcile: ReconcileResult  # live vs expected (the execution-mechanics gap)
@@ -107,7 +111,7 @@ def _replay(
     dates: pd.DatetimeIndex,
     *,
     manager: ProtectionManager | None = None,
-) -> tuple[pd.Series, pd.DataFrame, list[FillTCA]]:
+) -> tuple[pd.Series, pd.DataFrame, list[FillTCA], pd.DataFrame]:
     """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows, fills).
 
     ``manager=None`` (default) skips locks — same opt-in convention as
@@ -138,6 +142,10 @@ def _replay(
     eq_index: list[tuple[pd.Timestamp, str]] = []
     eq_values: list[float] = []
     wrows: dict[tuple[pd.Timestamp, str], dict[str, float]] = {}
+    # What the book ACTUALLY held after each tick, as weights. The target rows above say what
+    # was asked for; only these say what was achieved, and the difference is the exposure gap
+    # that would otherwise land in the attribution's residual (qs path-perturbation).
+    rrows: dict[tuple[pd.Timestamp, str], dict[str, float]] = {}
     fills: list[FillTCA] = []
     for asof in dates:
         # Replay clock: risk (rate windows etc.) must run on simulated bar time,
@@ -203,18 +211,28 @@ def _replay(
             )
             fills.extend(tick.fills)
             eq_index.append((asof, field))
-            eq_values.append(router.account().equity)
+            acct = router.account()
+            eq_values.append(acct.equity)
+            eq_now = acct.equity or 1.0
+            rrows[(asof, field)] = {
+                p.symbol.code: (p.qty * float(marks.get(p.symbol, p.avg_price))) / eq_now
+                for p in router.positions()
+            }
         prev_bar = asof
 
     index = pd.MultiIndex.from_tuples(eq_index, names=["ts", "mark"])
     equity = pd.Series(eq_values, index=index, name="equity")
     # NOTE not DataFrame.from_dict: it silently drops rows whose value is {} —
     # and a flatten-to-cash rebalance (an overnight book at the open) is exactly {}.
+    rindex = pd.MultiIndex.from_tuples(list(rrows), names=["ts", "mark"])
+    realized = pd.DataFrame(list(rrows.values()), index=rindex, columns=list(spec.universe)).fillna(
+        0.0
+    )
     windex = pd.MultiIndex.from_tuples(list(wrows), names=["ts", "mark"])
     weights = pd.DataFrame(list(wrows.values()), index=windex, columns=list(spec.universe)).fillna(
         0.0
     )
-    return equity, weights, fills
+    return equity, weights, fills, realized
 
 
 def _mark_prices(
@@ -347,17 +365,18 @@ def run_track(
             raise ValueError("run_track needs either a pre-built panel or (store, start, end)")
         panel = load_field_panels(spec, start, end, store)
     dates = _mark_dates(panel, spec.mark_fields)
-    equity, weights, fills = _replay(spec, panel, dates, manager=manager)
+    equity, weights, fills, realized = _replay(spec, panel, dates, manager=manager)
     expected = _expected_returns(spec, panel, weights, dates)
     live = equity.pct_change(fill_method=None).dropna()
     ppy = periods_per_year_for(spec)
     rc = reconcile(live, expected, periods_per_year=ppy)
-    drift = _attribute(spec, live, expected, fills, ppy)
+    drift = _attribute(spec, live, expected, fills, ppy, realized, weights, panel)
     metrics = compute_metrics(equity, periods_per_year=ppy)
     result = TrackResult(
         book=spec.name,
         equity=equity,
         weights=weights,
+        realized_weights=realized,
         live_returns=live,
         expected_returns=expected,
         reconcile=rc,
@@ -372,12 +391,45 @@ def run_track(
     return result
 
 
+def _exposure_gap_returns(
+    realized: pd.DataFrame,
+    targets: pd.DataFrame,
+    panel: Mapping[str, pd.DataFrame],
+    field: str,
+) -> pd.Series:
+    """Per-period return of (what paper held) minus (what live actually held).
+
+    Cost changes the execution PATH, not just the level: a slipped fill shifts the achieved
+    quantity, which shifts the next delta, which flips trade/skip near the rebalance band. The
+    live book therefore holds something genuinely different from its vectorised twin. That is
+    an EXPOSURE difference -- which ``unfilled`` already names -- and leaving it uncomputed is
+    what pushed it into ``residual``, the bucket labelled alpha decay."""
+    close = panel[field]
+    rets = close.pct_change(fill_method=None).fillna(0.0)
+    tgt = targets.droplevel("mark") if "mark" in (targets.index.names or []) else targets
+    real = realized.droplevel("mark") if "mark" in (realized.index.names or []) else realized
+    tgt = tgt[~tgt.index.duplicated(keep="last")].reindex(close.index).ffill().fillna(0.0)
+    real = real[~real.index.duplicated(keep="last")].reindex(close.index).ffill().fillna(0.0)
+    cols = [c for c in tgt.columns if c in rets.columns]
+    # Held through the period, so the gap earns the NEXT bar's return (shift avoids crediting
+    # a difference with the move that produced it).
+    # Sign: every bucket is a contribution to (live - paper). Holding LESS than paper of a
+    # rising asset makes live earn less, so the contribution is (live_w - paper_w) x return,
+    # not the other way round. Getting this backwards leaves a residual of twice the gap
+    # while still looking "stable" across slippage -- stable and wrong.
+    gap = (real[cols] - tgt[cols]).shift(1).fillna(0.0)
+    return (gap * rets[cols]).sum(axis=1)
+
+
 def _attribute(
     spec: BookSpec,
     live: pd.Series,
     expected: pd.Series,
     fills: list[FillTCA],
     periods_per_year: int,
+    realized: pd.DataFrame | None = None,
+    targets: pd.DataFrame | None = None,
+    panel: Mapping[str, pd.DataFrame] | None = None,
 ) -> DriftAttribution | None:
     """Join the fills this track already collected onto the gap it already measured.
 
@@ -393,12 +445,20 @@ def _attribute(
         if f.ts is None:
             continue
         by_ts.setdefault(pd.Timestamp(f.ts), []).append(f)
+    unfilled: dict[Any, float] | None = None
+    if realized is not None and targets is not None and panel is not None:
+        try:
+            gap = _exposure_gap_returns(realized, targets, panel, spec.mark_fields[0])
+            unfilled = {ts: float(v) for ts, v in gap.items()}
+        except (KeyError, ValueError):
+            unfilled = None  # an unmeasurable gap must not be reported as a measured zero
     try:
         return attribute_drift(
             live,
             expected,
             fills=by_ts,
             capital=float(spec.initial_cash),
+            unfilled=unfilled,
             periods_per_year=periods_per_year,
         )
     except ValueError:

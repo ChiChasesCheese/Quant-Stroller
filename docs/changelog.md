@@ -375,6 +375,25 @@ advisory),本页只记**能力与基础设施**的演进。
   否则长跑里零散的假期最终也会把守卫触发,把一次正常拉取变成假故障。
 - 节流的时钟与 sleep 可注入,所以测试不用真花墙钟时间。
 
+**修复:敞口差归位到 `unfilled`,residual 恢复成它声称的东西**
+- dry-run 套件(5 配置 x 3 滑点档)抓到归因的**核心前提在高换手策略上失效**:`residual` 随滑点漂移
+  (reversal 0.0041、BOOK 0.0030,约为其自身量级的一半),而滑点是纯成本、本该整个落进 `trading`。
+- 机制不是记账错误:**成本改变的是成交路径本身** —— 滑点改变成交价 ⇒ 改变持仓量 ⇒ 改变下一期
+  delta ⇒ 在 `min_trade_notional` 带宽附近翻转「交易/跳过」。于是 live 腿**真的**持有了不同的东西,
+  而那是一个**敞口差**——`unfilled` 桶的定义正是「paper 有而 live 没建上的敞口」。它此前恒为 0,
+  因为从没人去算,于是差额无处可归、落进标着 alpha 衰减的 `residual`。
+- `_replay` 现在记录**实际持仓权重**(`TrackResult.realized_weights`):`weights` 说的是要什么,
+  只有它说得出拿到了什么。`_attribute` 用两者之差 x 次期收益填 `unfilled`。
+- **决定性验证:0bps 时 residual 恰好为 0.00000**(全部 5 个配置)。零成本下 live 与 paper 的
+  唯一差异就是敞口,归因现在精确地这么说。
+- 符号错过一次并被数字抓回来:第一版取成 `(target - realized)`,于是 residual 变成 gap 的**两倍**,
+  而自洽检查**仍然通过**——稳定且错误。正确的是 `(realized - target)`,因为每个桶都是对
+  `live - paper` 的贡献。
+
+**测试卫生(顺带发现)**:`100.0 + pd.Series(range(n))` 产生**整数索引**的 Series,放进
+`DataFrame(index=日期)` 时按索引对齐 ⇒ **整列 NaN**,半个 universe 静默消失而断言照样通过。
+本仓既有的 `test_wallets_run_track.py` fixture 用的是同一模式。
+
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。
