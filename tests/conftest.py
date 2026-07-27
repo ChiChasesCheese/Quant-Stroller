@@ -128,3 +128,15 @@ def _isolated_canonical_ledger(tmp_path_factory, monkeypatch):  # type: ignore[n
     empty canonical ledger unless it sets QUANT_LEDGER itself.
     """
     monkeypatch.setenv("QUANT_LEDGER", str(tmp_path_factory.mktemp("canonical_ledger")))
+
+
+@pytest.fixture(autouse=True)
+def _isolated_fill_log(tmp_path_factory, monkeypatch):  # type: ignore[no-untyped-def]
+    """Point the realized-fill log at a throwaway file for every test (qs-ddil).
+
+    Same bug class as the ledger fixture above: ``daily_flow``'s book path appends every
+    ``FillTCA`` to ``research/ops/fills.jsonl``, which the cost-drift patrol re-estimates the
+    committed cost tier from. A test run must not inject synthetic fills into a production
+    measurement — nor read whatever the developer's last live run happened to leave there.
+    """
+    monkeypatch.setenv("QUANT_FILL_LOG", str(tmp_path_factory.mktemp("fill_log") / "fills.jsonl"))
