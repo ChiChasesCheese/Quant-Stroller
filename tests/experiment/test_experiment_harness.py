@@ -368,6 +368,49 @@ def test_harness_emits_mandatory_tearsheet_and_report_gate(tmp_path) -> None:  #
     )
 
 
+def test_harness_discloses_net_exposure_from_the_realized_weights(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    # qs-mrf2: how much capital the book tied up is MEASURED from the realized OOS weights, never
+    # declared by the caller — the C7 FP-BAB lead reported +4.88%/yr on a +0.635 net-long book with
+    # a zero financing charge, and nothing in the pipeline said so. Long-only momentum runs net
+    # +1.0 by construction; the dollar-neutral L/S book runs ~0.0 and IS self-financing.
+    from quant.core.audit import Severity
+    from quant.experiment.ledger import load_ledger
+
+    common = dict(lookback=20, holding=5, n_trials=3)
+    long_only = run_experiment(
+        momentum_weights,
+        {"close": _panel()},
+        family="mom",
+        ledger_root=tmp_path / "lo",
+        **common,  # type: ignore[arg-type]
+    )
+    ts = long_only.detail["tearsheet"]
+    assert ts["net_exposure"] == pytest.approx(1.0, abs=0.02)  # fully invested, all long
+    assert ts["financing_rate"] == 0.0
+    assert ts["financing_undisclosed"] is True  # rf=0 on a net-long book is not an excess Sharpe
+    fin = [g for g in long_only.gates if g.name == "financing_disclosure"]
+    assert len(fin) == 1 and fin[0].severity is Severity.WARN
+    assert "+1.00" in fin[0].message  # the size is in the message, not buried
+    # queryable, like the rest of the standard report
+    assert load_ledger(tmp_path / "lo")["ts_net_exposure"].iloc[0] == pytest.approx(1.0, abs=0.02)
+
+    neutral = run_experiment(
+        long_short_weights,
+        {"close": _panel()},
+        family="ls",
+        ledger_root=tmp_path / "ls",
+        **common,  # type: ignore[arg-type]
+    )
+    assert neutral.detail["tearsheet"]["net_exposure"] == pytest.approx(0.0, abs=0.02)
+    assert neutral.detail["tearsheet"]["financing_undisclosed"] is False
+    fin_n = [g for g in neutral.gates if g.name == "financing_disclosure"]
+    assert len(fin_n) == 1 and fin_n[0].severity is Severity.OK
+    # WARN-only: disclosure never flips a verdict (only Severity.FAIL blocks)
+    assert not any(
+        g.name == "financing_disclosure" and g.severity is Severity.FAIL for g in long_only.gates
+    )
+
+
 def test_harness_named_market_applies_measured_cost_by_default(tmp_path) -> None:  # type: ignore[no-untyped-def]
     # The "全聚德" global default: naming a market with no explicit fee_bps charges that market's
     # config-default measured cost (cn.stock central ~21bps), NOT the academic 5.0 — so the realized

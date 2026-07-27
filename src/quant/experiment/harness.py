@@ -31,7 +31,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
-from quant.experiment.tearsheet import report_gate, strategy_tearsheet
+from quant.experiment.tearsheet import financing_gate, report_gate, strategy_tearsheet
 from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
     ReestimateMode,
@@ -39,6 +39,7 @@ from quant.experiment.walk_forward import (
     reestimate_oos_returns,
 )
 from quant.notify import NotificationManager, emit_notify, experiment_verdict
+from quant.portfolio.allocation import net_exposure
 
 ReestimateArg = Literal["none", "once", "rolling"]
 
@@ -429,17 +430,27 @@ def run_experiment(
     # observations) skips the tearsheet without crashing the ride, mirroring the risk step.
     # ``report_gate`` is WARN-only (Severity.WARN/OK) so it can never flip a PASS/REJECT verdict —
     # only Severity.FAIL blocks (see ``blocked`` below).
+    # qs-mrf2: the financing half of the report. ``net_exposure`` is MEASURED from the realized
+    # OOS weights (the mean signed sum — quant.portfolio.allocation.net_exposure), never declared
+    # by the caller, and travels with the Sharpe it qualifies. The harness charges no financing
+    # rate (0.0, unchanged) — charging one here would re-base the very Sharpe the DSR gate is
+    # computed on and silently move every verdict in the ledger. What changes is that the omission
+    # is now stated: ``financing_disclosure`` WARNs when a book with material net exposure reports
+    # ratios as if it were self-financing (the C7 FP-BAB trap: +4.88%/yr on +0.635 net long).
     tearsheet_summary: dict[str, Any] | None = None
     try:
+        _net_exposure = float(net_exposure(oos_weights).mean())
         _ts = strategy_tearsheet(
             oos,
             benchmark=market_returns,
             family=family,
             n_trials=effective_trials,
             periods_per_year=periods_per_year,
+            net_exposure=_net_exposure,
         )
         tearsheet_summary = _ts.summary()
         gates.append(report_gate(_ts))
+        gates.append(financing_gate(_ts))
     except Exception:  # pragma: no cover - defensive: the report is a passenger, not the ride
         tearsheet_summary = None
 

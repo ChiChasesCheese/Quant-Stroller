@@ -19,6 +19,18 @@ comparability of every report):
   ``alpha_sharpe``, ``correlation``
 - **honesty**: ``n_trials``, ``n_obs`` (the Deflated-Sharpe multiple-testing count travels WITH
   the report — a Sharpe with no ``n_trials`` is not a result here)
+- **financing (MANDATORY, qs-mrf2)**: ``net_exposure``, ``financing_rate`` — see below
+
+The second trap, same shape as the first: a Sharpe computed with ``risk_free=0.0`` on a book that
+is NOT self-financing. :func:`quant.backtest.metrics.compute_metrics` says so in its own docstring
+("Default 0.0 is correct for a self-financing market-neutral long/short book"), but nothing checked
+it. The C7 FP-BAB "weak lead" (``research/scout_gate_qs5cu_results.json``) reported +4.88%/yr while
+running ``avg_net_exposure = +0.635``: it kept 63.5% of the book net long and charged zero for the
+capital that ties up. The control was in the same file — the SAME signal dollar+beta-neutralised
+(``cap_0.0``, net -0.006) earned -0.06%/yr, i.e. the headline WAS the tilt. So ``net_exposure`` and
+``financing_rate`` are required fields: a report either states what the book was net long and what
+it paid for it, or it is not a report. ``net_exposure`` defaults to NaN — *undisclosed*, which is
+itself flagged; there is no way to claim self-financing by saying nothing.
 
 Reuses :func:`quant.backtest.metrics.compute_metrics` for the absolute risk-adjusted set (the
 repo's tested definitions); quantstats is available for the human HTML tearsheet (presentation),
@@ -36,6 +48,11 @@ import pandas as pd
 from quant.backtest.metrics import compute_metrics
 from quant.core.audit import GateResult, Severity
 
+#: |net exposure| at or below this is a self-financing book — it ties up no net capital, so a
+#: zero financing rate IS the right rate for its excess-return ratios. The qs-5cu dollar+beta
+#: neutral control sat at -0.0055; the FP-BAB variant it corrected sat at +0.6348.
+NET_EXPOSURE_TOL = 0.05
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -48,6 +65,9 @@ class Tearsheet:
     periods_per_year: int
     n_obs: int
     n_trials: int
+    # financing (mandatory — what the book was net long, and what it paid for it)
+    net_exposure: float  # mean signed sum of weights; NaN = NOT disclosed (itself a flag)
+    financing_rate: float  # ANNUAL rate charged against that net exposure in the ratios below
     # return / risk
     cagr: float
     ann_vol: float
@@ -74,6 +94,26 @@ class Tearsheet:
         zero residual alpha. This is the single flag that catches the 0.40-Sharpe-is-beta trap."""
         return self.sharpe > 0.05 and self.alpha_sharpe < 0.5 * self.sharpe
 
+    @property
+    def financing_undisclosed(self) -> bool:
+        """True when the risk-adjusted ratios were computed as if the book were self-financing
+        and it demonstrably was not — or when nobody said what it was.
+
+        Two ways to earn the flag: (1) ``net_exposure`` is NaN, i.e. the book never disclosed how
+        much capital it tied up, so the ``financing_rate`` cannot be checked against anything;
+        (2) it ran materially net long or net short (``|net| > NET_EXPOSURE_TOL``) with
+        ``financing_rate == 0``, i.e. the Sharpe pocketed the risk-free rate on borrowed money.
+        This is the flag that catches the +4.88%/yr-is-63.5%-net-long trap (qs-mrf2)."""
+        if not np.isfinite(self.net_exposure):
+            return True
+        return abs(self.net_exposure) > NET_EXPOSURE_TOL and self.financing_rate == 0.0
+
+    @property
+    def financing_drag_ann(self) -> float:
+        """Annual financing cost actually booked into the ratios: ``net_exposure * rate``. NaN
+        when the exposure was never disclosed."""
+        return float(self.net_exposure * self.financing_rate)
+
     def summary(self) -> dict[str, float | str | int | bool]:
         return {
             "family": self.family,
@@ -94,6 +134,9 @@ class Tearsheet:
             "n_trials": self.n_trials,
             "n_obs": self.n_obs,
             "beta_dominated": self.beta_dominated,
+            "net_exposure": round(self.net_exposure, 4),
+            "financing_rate": round(self.financing_rate, 4),
+            "financing_undisclosed": self.financing_undisclosed,
         }
 
 
@@ -113,13 +156,20 @@ def strategy_tearsheet(
     periods_per_year: int = 252,
     n_trials: int = 1,
     risk_free: float = 0.0,
+    net_exposure: float = float("nan"),
 ) -> Tearsheet:
     """Compute THE standardized report. ``benchmark`` is REQUIRED — there is no path to a report
     without the alpha/beta separation, by design. ``returns`` and ``benchmark`` are per-period
     return series; they are inner-joined on their common dates before any statistic is computed.
 
     ``n_trials`` (the honest Deflated-Sharpe multiple-testing count) travels with the report so a
-    Sharpe is never quoted without the campaign size that earned it."""
+    Sharpe is never quoted without the campaign size that earned it.
+
+    ``net_exposure`` is the book's mean signed exposure (``weights.sum(axis=1).mean()`` —
+    :func:`quant.portfolio.allocation.net_exposure`) and ``risk_free`` the ANNUAL rate charged
+    against it in the Sharpe/Sortino. Leaving ``net_exposure`` out records NaN = *undisclosed*,
+    which :attr:`Tearsheet.financing_undisclosed` flags: silence is not a self-financing claim
+    (qs-mrf2)."""
     df = pd.concat({"r": returns, "b": benchmark}, axis=1).dropna()
     if len(df) < 2:
         raise ValueError("need >=2 aligned (returns, benchmark) observations for a report")
@@ -151,6 +201,8 @@ def strategy_tearsheet(
         periods_per_year=periods_per_year,
         n_obs=n,
         n_trials=n_trials,
+        net_exposure=float(net_exposure),
+        financing_rate=float(risk_free),
         cagr=float(m.cagr),
         ann_vol=ann_vol,
         max_drawdown=float(m.max_drawdown),
@@ -187,4 +239,54 @@ def report_gate(report: Tearsheet) -> GateResult:
         Severity.OK,
         f"alpha Sharpe {report.alpha_sharpe:+.2f} (alpha survives the benchmark)",
         {"alpha_sharpe": report.alpha_sharpe, "beta": report.beta},
+    )
+
+
+def financing_gate(report: Tearsheet) -> GateResult:
+    """Pipeline gate: the risk-adjusted ratios assumed a self-financing book that wasn't (qs-mrf2).
+
+    WARN — like ``report_beta_dominated``, never a FAIL: a deliberate net-long book is legitimate
+    (a long-only pod runs net +1.0 by construction), and a WARN can never flip a PASS/REJECT
+    verdict. What it does is put the two numbers a reader needs on the record, in the message,
+    every time: how much capital the book actually tied up, and what it was charged for it. The
+    C7 FP-BAB weak lead had both available in its own results file and neither in its headline."""
+    detail: dict[str, float | bool] = {
+        "net_exposure": report.net_exposure,
+        "financing_rate": report.financing_rate,
+        "financing_drag_ann": report.financing_drag_ann,
+        "tolerance": NET_EXPOSURE_TOL,
+    }
+    if not np.isfinite(report.net_exposure):
+        return GateResult(
+            "financing_disclosure",
+            Severity.WARN,
+            f"net exposure NOT disclosed — Sharpe {report.sharpe:+.2f} was computed at a "
+            f"{report.financing_rate:.2%}/yr financing rate against an unknown book; "
+            "pass net_exposure=weights.sum(axis=1).mean()",
+            detail,
+        )
+    if report.financing_undisclosed:
+        return GateResult(
+            "financing_disclosure",
+            Severity.WARN,
+            f"book runs {report.net_exposure:+.2f} net exposure but its ratios charge "
+            f"0.00%/yr financing — Sharpe {report.sharpe:+.2f} is NOT an excess Sharpe; at a "
+            f"4%/yr funding rate that is ~{abs(report.net_exposure) * 0.04:.2%}/yr unbooked "
+            "(compute_metrics: risk_free=0 holds only for a self-financing book)",
+            detail,
+        )
+    if abs(report.net_exposure) <= NET_EXPOSURE_TOL:
+        return GateResult(
+            "financing_disclosure",
+            Severity.OK,
+            f"self-financing: net exposure {report.net_exposure:+.3f} within "
+            f"{NET_EXPOSURE_TOL:g}, so a {report.financing_rate:.2%}/yr rate is the right rate",
+            detail,
+        )
+    return GateResult(
+        "financing_disclosure",
+        Severity.OK,
+        f"net exposure {report.net_exposure:+.2f} financed at {report.financing_rate:.2%}/yr "
+        f"({report.financing_drag_ann:.2%}/yr charged into the ratios)",
+        detail,
     )

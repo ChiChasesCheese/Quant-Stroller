@@ -179,6 +179,24 @@ advisory),本页只记**能力与基础设施**的演进。
 - 监控表补 `SLA(d)` / `max_date(轴)` / `last_fetched(端点)` 三列,并写明 `declared-only`
   = 声明了 SLA 但 fornax 上没落盘、**同样未被验证**。FINRA short(5d / 30d)与 EDGAR
   (240d)两条轴的 SLA 从此在页面上与判定并排可见。
+## 2026-07-27 · 标准报告强制披露净敞口与融资假设(qs-mrf2, #561)
+
+**新增**
+- `quant.experiment.tearsheet`:`Tearsheet` 增两个**必填**字段 `net_exposure` / `financing_rate`,
+  外加 `financing_undisclosed` 标志与新闸 `financing_gate`(闸名 `financing_disclosure`,**WARN-only**,
+  与 `report_beta_dominated` 同级,永不翻判决)。`net_exposure` 默认 **NaN = 未披露**并同样报警——
+  **沉默不算「自融资」声明**。堵的洞:`compute_metrics` 的 docstring 早写明 `risk_free=0.0` 只对
+  **自融资市场中性**账本成立,但没有任何东西检查它;C7 FP-BAB 那条 weak-lead 就是拿 +0.635 的净多头
+  按 0 融资报 +4.88%/yr,要人去翻 `research/scout_gate_qs5cu_results.json` 才看得见。
+
+**变更**
+- `run_experiment`:从**实际 OOS 权重**量净敞口(`quant.portfolio.allocation.net_exposure` 的均值,
+  不由调用方申报)写进标准报告与账本列 `ts_net_exposure`,并追加 `financing_disclosure` 闸。
+  刻意**不**在此处收融资费——那会改动 DSR 闸所依据的 Sharpe 本身、静默移动全账本的历史判决;
+  本轮只让「没收这笔费」这件事显式上账。净多头账本因此会稳定看到一条 WARN:那是实情,不是回归。
+- 研究记录更正:`research/scout_gate_report.md` 结果总表补 **净敞口 Σw** 列 + 新增「净敞口与融资
+  成本」一节(FP-BAB 原式跑在 `r−r_f` 上正是为了收这笔费;美元+beta 双中性对照组 `cap_0.0` 是
+  −0.06%/yr);[研究总账](research-log.md) BAB 行同步更正。
 
 **新增**
 - `quant.execution.ib_node` + `scripts/ib_gateway.sh` + `research/ib_smoke.py`,`[ib]` opt-in extra。
