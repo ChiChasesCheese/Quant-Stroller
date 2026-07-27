@@ -85,6 +85,12 @@ class TradingConfig(_StrictModel):
     price_limit_pct: Number | None = None
     lot_size: Number | None = None
     tick_size: Number | None = None
+    # Derivative structure (qs-cob0). Absent/`linear` = one unit of the traded thing is one
+    # unit of the underlying (spot, perp, equity) and these are inert. `option` markets are
+    # per-contract and margin their short side — see quant.core.market_structure.
+    instrument_kind: StrictStr | None = None
+    contract_size: Number | None = None
+    short_margin_pct: Number | None = None
 
 
 class FeesConfig(_StrictModel):
@@ -201,6 +207,9 @@ def _resolve_trading(trading: dict[str, Any]) -> dict[str, Any]:
         "price_limit_pct": trading.get("price_limit_pct"),
         "lot_size": float(trading.get("lot_size", 1.0)),
         "tick_size": float(trading.get("tick_size", 0.01)),
+        "instrument_kind": str(trading.get("instrument_kind", "linear")),
+        "contract_size": float(trading.get("contract_size", 1.0)),
+        "short_margin_pct": trading.get("short_margin_pct"),
     }
 
 

@@ -1,0 +1,44 @@
+market: crypto.option
+data:                             # local default bar source (registry). The tradable datum is the
+  source: raw                     # option *chain*, materialized by quant.data.options.deribit_chain
+  adjusted: true                  # (raw/deribit_options/, qs-cob1); `raw` here keeps the registry
+                                  # contract uniform and raises RawUnavailableError off-fornax —
+                                  # same fail-loud posture as crypto.spot, never a vendor fallback.
+calendar: 24x7                    # Deribit trades continuously → 365 年化 (run_experiment market=)
+session:
+  timezone: UTC                   # expiries settle 08:00 UTC on the named date
+trading:
+  instrument_kind: option         # not linear: per-contract, short = write premium, shorts margined
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true               # selling premium IS the strategy — a written option needs no
+                                  # borrow/locate (unlike A-share equity, allow_short: false)
+  price_limit_pct: null           # no exchange price limit
+  contract_size: 1.0              # Deribit BTC/ETH option: 1 contract = 1 unit of the underlying,
+                                  # premium quoted in that coin (BTC-denominated, not USD)
+  lot_size: 0.1                   # Deribit minimum order amount / increment = 0.1 contracts —
+                                  # a hard structural floor; NOT relaxed for small capital
+  tick_size: 0.0005               # 0.0005 BTC minimum price increment on the premium
+  short_margin_pct: 0.15          # initial margin a SHORT contract locks, as a fraction of the
+                                  # underlying's notional. Deribit's schedule tapers this toward a
+                                  # 0.10 floor for deep-OTM strikes; 0.15 (the ATM rate) is the
+                                  # conservative market-level number. The exact per-contract
+                                  # formula (+ portfolio margin) belongs to the broker (qs-cob3).
+fees:                             # standardized per-side bps block (taker/maker/slippage) read by
+  taker_bps: 3                    # ExecutionModel. Deribit option fee = 0.03% of the UNDERLYING
+  maker_bps: 3                    # (not of the premium), same both sides, capped at 12.5% of the
+                                  # premium — the cap is not expressible in this block and is left
+                                  # to the broker; ignoring it is conservative (over-charges).
+  slippage_bps: 50                # PRIOR, not measured: option books are far thinner than spot, so
+                                  # the spot 5bps haircut would be a lie. Replace with the measured
+                                  # Deribit chain spread (qs-cob1 snapshots carry bid/ask) before
+                                  # any verdict is claimed.
+
+cost:
+  default_scenario: central   # crypto.option is absent from market_data/reference/cost_profiles.csv,
+                              # so cost_model falls back to this yaml fee schedule (spread/impact 0)
+                              # — an explicit under-estimate until the chain is measured (qs-cob1).
+
+# No `risk:` block: F1 per-market style exposures (momentum/reversal/beta/…) are a
+# cross-sectional *equity* model and have no meaning across strikes and expiries of one
+# underlying. Mirrors polymarket.binary. Defaults resolve, nothing consumes them here.

@@ -129,6 +129,10 @@ def test_resolve_market_config_materializes_accessor_defaults(
         "price_limit_pct": None,
         "lot_size": 1.0,
         "tick_size": 0.01,
+        # derivative structure defaults: a market that says nothing is linear, 1:1, unmargined
+        "instrument_kind": "linear",
+        "contract_size": 1.0,
+        "short_margin_pct": None,
     }
     assert resolved["fees"]["taker_bps"] == 0.0
     assert resolved["fees"]["maker_bps"] == 0.0
@@ -189,6 +193,9 @@ def test_resolved_market_configs_cross_check_the_real_accessors() -> None:
         assert resolved["trading"]["allow_short"] == structure.allow_short, market
         assert resolved["trading"]["price_limit_pct"] == structure.price_limit_pct, market
         assert resolved["trading"]["same_day_resell"] == structure.same_day_resell, market
+        assert resolved["trading"]["instrument_kind"] == structure.instrument_kind.value, market
+        assert resolved["trading"]["contract_size"] == structure.contract_size, market
+        assert resolved["trading"]["short_margin_pct"] == structure.short_margin_pct, market
 
         data = resolved["data"]
         raw_data = dict(market_config(market)["data"])

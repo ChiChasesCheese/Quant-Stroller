@@ -14,6 +14,47 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#536)
+
+**新增**
+- `config/markets/crypto_option.yaml`:期权 book 终于能和其它市场走**同一套闸门**——
+  `market_config("crypto.option")` / `instrument_spec` / `FeeSpec` / `cost_profile` /
+  `run_experiment(market=...)` 的 365 天年化全部直接可用,不需要任何特判分支。
+  结构约束照 Deribit 实盘写死且**不因小资金放宽**:1 张合约 = 1 个标的币(币本位计价)、
+  最小下单 0.1 张、最小变动价位 0.0005 BTC、卖方初始保证金 15%(标的名义)。
+  数据源先指 `raw`(off-fornax 抛 `RawUnavailableError`,同 `crypto.spot`,绝不静默回落);
+  真正的链数据走 #492 的 `raw/deribit_options/`。
+- `quant.core.market_structure.InstrumentKind`:市场结构层的**第二根轴**——`TradeMode` 说
+  「往哪个方向做」,`InstrumentKind` 说「做的是什么东西」。`linear`(现货/永续/股票/外汇)
+  是隐式默认,行为一字未变;`option` 记录期权与线性品种**结构上**的三点不同:
+  (1) 卖出无需融券——期权空头是**写出**一张合约,没有 locate 没有借券费,所以
+  `short_requires_borrow` 对期权是 False、对 `us.stock` 是 True(A 股压根不能空);
+  (2) 按张计量(`contract_size`);(3) 空头占保证金(`short_margin_pct`)。
+  由此 `trade_mode_gate` 对一个纯卖权 book 判 **OK**,而同样的权重在 `cn.stock` 依旧 FAIL——
+  卖 premium 是期权 book 的基本盘,不该被当成 A 股式的不可实现空头毙掉。
+- `MarketStructure.short_margin(weights)`:空头腿锁定的初始保证金(占 NAV 比例)。市场没在
+  yaml 里声明 `short_margin_pct` 就**抛错而不是返回 0.0**——静默的 0 会被读成「保证金免费」,
+  而这恰恰是裸卖波动率诊断(研究总账 2026-07-22,~2.6 naked Sharpe)最不能忽略的约束:
+  真正卡住小资金卖方 book 规模的是保证金,不是手续费。
+- `enforce_contract_life(weights, expiry, listed=...)`:按合约名把**到期后**和**挂牌前**的
+  权重归零(与 `enforce_t_plus_1_intraday` 同一种「面板级结构规则」写法)。这堵住期权面板
+  两种常规闸门抓不到的作弊:持有已到期合约(列不再变动 = 白送仓位),以及持有当时还没挂牌的
+  行权价(PIT 前视)。到期日当天仍可交易(Deribit 当日 08:00 UTC 结算)。
+- 测试 `tests/core/test_market_structure.py` 新增九条 tests-as-spec(yaml 载入、期权 vs
+  A 股/美股的融券三态、卖权 book 过 `trade_mode_gate`、保证金随空头 gross 缩放、无 schedule
+  必须抛错、线性市场默认值不变、到期/挂牌门);`tests/core/test_config.py` 的
+  resolved↔accessor 交叉核对同步覆盖三个新字段,防止 yaml 与代码默认值悄悄漂移。
+
+**变更**
+- `quant.config_markets.TradingConfig` 增 `instrument_kind` / `contract_size` /
+  `short_margin_pct` 三个字段(schema 仍 `extra="forbid"`),`config/markets/resolved/*.yaml`
+  全量重生成——已有六个市场解析出 `linear` / `1.0` / `null`,行为等价。
+
+设计见 spec `docs/superpowers/specs/2026-07-22-crypto-options-book-design.md` Phase 0。期权
+book 距离「可交易」仍差 broker 期权订单路径(qs-cob3)与双闸,本条**只记基础设施**。
+
+---
+
 ## 2026-07-26 · sell-vol 摩擦闸:VRP 扣掉真实卖方成本后是刀刃 (qs-y1na.5, #538)
 
 **新增**

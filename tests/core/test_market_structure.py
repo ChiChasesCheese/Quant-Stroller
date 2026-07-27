@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from quant.core.market_structure import (
+    InstrumentKind,
     MarketStructure,
     TradeMode,
+    enforce_contract_life,
     enforce_t_plus_1_intraday,
     short_gross_fraction,
     weights_mode,
@@ -116,3 +119,101 @@ def test_short_gross_fraction() -> None:
     assert short_gross_fraction(_wide([[1.0, -1.0]])) == 0.5  # gross 2, short 1
     assert short_gross_fraction(_wide([[1.0, 1.0]])) == 0.0  # all long
     assert short_gross_fraction(_wide([[0.0, 0.0]])) == 0.0  # flat (no div-by-zero)
+
+
+# --- option markets (qs-cob0) ------------------------------------------------------------
+
+
+def test_crypto_option_market_config_loads() -> None:
+    from quant.config import market_config
+
+    cfg = market_config("crypto.option")
+    assert cfg["market"] == "crypto.option"
+    assert cfg["calendar"] == "24x7"  # 365-day annualization, like the rest of crypto
+
+
+def test_from_market_crypto_option_reads_contract_structure() -> None:
+    ms = MarketStructure.from_market("crypto.option")
+    assert ms.instrument_kind is InstrumentKind.OPTION
+    assert ms.is_option
+    assert ms.contract_size == 1.0  # Deribit: 1 contract = 1 BTC/ETH of the underlying
+    assert ms.short_margin_pct == 0.15
+    assert ms.price_limit_pct is None
+
+
+def test_option_short_needs_no_borrow_unlike_equity() -> None:
+    """The structural point of an option market: a short is *written*, not borrowed."""
+    option = MarketStructure.from_market("crypto.option")
+    cn = MarketStructure.from_market("cn.stock")
+    us = MarketStructure.from_market("us.stock")
+
+    assert option.allow_short is True and cn.allow_short is False
+    assert option.short_requires_borrow is False  # writing a contract needs no locate
+    assert us.short_requires_borrow is True  # shortable, but only against a borrow
+    assert cn.short_requires_borrow is False  # can't short at all -> no borrow question
+    assert option.max_mode is TradeMode.LONG_SHORT
+    assert option.supports(TradeMode.SHORT_ONLY)
+
+
+def test_option_enforce_passes_short_premium_weights_through() -> None:
+    ms = MarketStructure.from_market("crypto.option")
+    close = _close([100, 101, 102])
+    out = ms.enforce(_w([-1.0, -1.0, -0.5], close.index), close)
+    assert out["A"].tolist() == [-1.0, -1.0, -0.5]  # a sold-premium book survives intact
+
+
+def test_short_option_book_passes_trade_mode_gate() -> None:
+    """A short-only option book must NOT be rejected the way a short A-share book is."""
+    from quant.experiment.gates import Severity, trade_mode_gate
+
+    weights = _wide([[-0.5, -0.5], [-0.5, -0.5]])  # short both wings of a strangle
+    option = trade_mode_gate(weights, MarketStructure.from_market("crypto.option"))
+    assert option.severity is Severity.OK
+    assert option.detail["used"] == TradeMode.SHORT_ONLY.value
+
+    cn = trade_mode_gate(weights, MarketStructure.from_market("cn.stock"))
+    assert cn.severity is Severity.FAIL  # same weights, un-shortable market
+
+
+def test_short_margin_scales_with_short_gross() -> None:
+    ms = MarketStructure.from_market("crypto.option")
+    margin = ms.short_margin(_wide([[-0.5, -0.5], [1.0, -1.0], [1.0, 1.0]]))
+    assert margin.tolist() == [0.15, 0.15, 0.0]  # long legs lock no initial margin
+
+
+def test_short_margin_raises_when_market_declares_no_schedule() -> None:
+    """Silent 0.0 would read as 'margin is free' — markets must declare the number."""
+    with pytest.raises(ValueError, match="short_margin_pct"):
+        MarketStructure.from_market("crypto.spot").short_margin(_wide([[-1.0, 0.0]]))
+
+
+def test_linear_markets_keep_default_contract_structure() -> None:
+    for market in ("us.stock", "cn.stock", "crypto.spot", "fx.spot"):
+        ms = MarketStructure.from_market(market)
+        assert ms.instrument_kind is InstrumentKind.LINEAR, market
+        assert ms.contract_size == 1.0, market
+        assert ms.short_margin_pct is None, market
+        assert ms.is_option is False, market
+
+
+def test_contract_life_zeroes_weights_after_expiry_and_before_listing() -> None:
+    idx = pd.date_range("2024-01-01", periods=4, freq="D", tz="UTC")
+    w = pd.DataFrame(
+        {"BTC-3JAN24-100000-C": [1.0, 1.0, 1.0, 1.0], "BTC-4JAN24-90000-P": [1.0] * 4},
+        index=idx,
+    )
+    out = enforce_contract_life(
+        w,
+        expiry={"BTC-3JAN24-100000-C": pd.Timestamp("2024-01-03")},
+        listed={"BTC-4JAN24-90000-P": pd.Timestamp("2024-01-02")},
+    )
+    # expiry date itself is tradeable (settles 08:00 UTC that day); the day after is not
+    assert out["BTC-3JAN24-100000-C"].tolist() == [1.0, 1.0, 1.0, 0.0]
+    # a strike that had not listed yet can't be held -- that would be a PIT leak
+    assert out["BTC-4JAN24-90000-P"].tolist() == [0.0, 1.0, 1.0, 1.0]
+
+
+def test_contract_life_leaves_unknown_columns_untouched() -> None:
+    close = _close([100, 101])
+    w = _w([1.0, 1.0], close.index)
+    assert enforce_contract_life(w, expiry={})["A"].tolist() == [1.0, 1.0]
