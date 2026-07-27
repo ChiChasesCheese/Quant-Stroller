@@ -75,6 +75,31 @@ advisory),本页只记**能力与基础设施**的演进。
 `test_starts = linspace(n // 2, n, ...)`),所以 US 面板 2004→2026 的 OOS 实为 2015→2026,
 **2008 GFC 从未被评分**,所有压力表里 `gfc_2008` 恒为 n/a——而 PR #399 第一版报告把面板范围
 当成了评分范围。一个从没评分过自己主题的实验,不能对那个主题发言。
+## 2026-07-27 · ledger 跨机同步:先证伪「rsync 永不冲突」,再落 conflict-detecting 的同步 (qs-kuuy.8, #560)
+
+**新增**
+- `quant.experiment.ledger_sync`:两个 ledger 目录的**双向合并**。只有一侧有的行直接互补(99% 的
+  情况,幂等、无序),同 `exp_id` 两侧都有则**比内容**(丢 null 格再哈希——`load_ledger` 用
+  `union_by_name` 读,「列缺失」与「列为 NULL」是同一句话,必须同哈希;比字节会把不同 pyarrow
+  版本写的同一行都误报成冲突)。
+- `scripts/sync_ledger.sh`:本地 ↔ fornax 双向同步。rsync 只做**运输**(拉对端到 staging、把新行推
+  回),裁决全部在 `ledger_sync` 里,所以能用两个临时目录在本地跑完验收、不必碰那台借来的机器。
+  `--peer-dir` 让同一条路径也能对着 rclone/S3 挂载点跑(ADR-0009 说的对象存储 adapter 的接口)。
+
+**修复**
+- **ADR-0009 里「文件不可变且按 `exp_id` 定名 → rsync 永不冲突」是错的**,`tests/experiment/
+  test_ledger_sync.py` 对着生产代码钉住了两条反例:(1) `ledger.record()` 的 `ledger_scope` 按
+  **传入的 root** 盖章,同一次实验在本地 canonical 与 fornax scratch 下写出的字节不同;
+  (2) `search._record_plateau()` 会**重写已存在的 `exp_id`** 追加 sweep 列,所以 ledger 文件
+  「每次跑批写一次」但**不是不可变**。前提一旦不成立,`rsync --ignore-existing` 不是「避免冲突」
+  而是**按到达顺序静默裁决冲突**、丢掉一条判决——累计 DSR 计费最不能承受的失败模式(qs-ldg 同类,
+  换成从复制路径进来)。
+- 因此:`ledger_scope` 归 provenance(单独报告、不算冲突——`promote_scratch` 本来就把 scratch 盖章
+  的行留在主账里),其余不一致 = 真冲突 → **两份都留**(对端副本进 `_conflicts/` 子目录,
+  `load_ledger` 非递归 glob 看不见,重复 `exp_id` 永不虚增 `n_runs`/计费)+ 报警 + 非零退出。
+- `scripts/fornax` 现在给远端跑批导出 `QUANT_LEDGER=$HOME/workspace/zc/.quant/ledger`(仍在
+  `~/workspace/zc` 内,合借用机铁律),落在 checkout 之外 → CI `git clean` 再也吃不掉一轮判决
+  (它已经吃过 33 条)。细节见 [ADR-0009](adr/0009-canonical-ledger-outside-worktree-git-mirror.md)。
 
 ## 2026-07-27 · cost_drift 巡逻接上日巡 —— 顺带发现纸面成交的「成本」是配置不是测量 (qs-ddil, #563)
 

@@ -14,6 +14,11 @@ set -euo pipefail
 
 HOST="${FORNAX_HOST:-chi-chenheng}"
 GPUS="${FORNAX_GPUS:-4,5,6,7}"
+# Where fornax's canonical ledger lives (ADR-0009 / qs-kuuy.8). Inside ~/workspace/zc, which
+# is the only area we may touch on that borrowed machine, and OUTSIDE the checked-out repo so
+# a CI `git clean` cannot wipe a batch round's verdicts (it already ate 33 of them once).
+# Replicate it with scripts/sync_ledger.sh.
+LEDGER="${FORNAX_LEDGER:-\$HOME/workspace/zc/.quant/ledger}"
 cmd="$*"
 [ -z "$cmd" ] && { echo "usage: scripts/fornax '<command>'" >&2; exit 2; }
 
@@ -32,5 +37,5 @@ fi
 #    Full conda path on purpose: non-interactive SSH doesn't source ~/.bashrc,
 #    so `conda` is not on PATH.
 exec ssh -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "$HOST" \
-  "cd ~/workspace/zc/quant && CUDA_VISIBLE_DEVICES=$GPUS \
+  "cd ~/workspace/zc/quant && CUDA_VISIBLE_DEVICES=$GPUS QUANT_LEDGER=\"$LEDGER\" \
    ~/miniconda3/bin/conda run --no-capture-output -n zc bash -c '$cmd'"
