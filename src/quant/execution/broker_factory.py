@@ -30,6 +30,7 @@ from quant.broker.alpaca import AlpacaBroker
 from quant.broker.base import BaseBroker
 from quant.broker.ccxt_broker import CCXTBroker
 from quant.broker.paper import PaperBroker
+from quant.broker.paper_options import PaperOptionsBroker
 from quant.config import Settings
 from quant.config import settings as _settings
 from quant.execution.router import BrokerRouter
@@ -41,6 +42,10 @@ VenueMode = Literal["paper", "sandbox", "live"]
 # exists (cn.stock / onchain.eth have none).
 _CRYPTO_MARKETS: tuple[str, ...] = ("crypto.spot", "crypto.perp")
 _ALPACA_MARKETS: tuple[str, ...] = ("us.stock",)
+# Markets whose paper venue is NOT the generic cash PaperBroker. `crypto.option` needs a
+# margined, expiring, two-sided-quote venue (qs-cob3) — PaperBroker would silently model a
+# written option as free negative exposure that never expires.
+_OPTION_MARKETS: tuple[str, ...] = ("crypto.option",)
 
 
 class LiveBrokerConfigError(RuntimeError):
@@ -63,7 +68,11 @@ def resolve_brokers(
 ) -> list[BaseBroker]:
     """Resolve ``market`` + ``venue_mode`` into the broker(s) behind a router.
 
-    ``paper`` → in-memory ``PaperBroker`` (no venue, no keys). ``sandbox`` /
+    ``paper`` → in-memory ``PaperBroker`` (no venue, no keys), except ``crypto.option``,
+    which gets the margined :class:`~quant.broker.paper_options.PaperOptionsBroker`
+    (``slippage_bps`` is ignored there — an option's cost is the bid/ask it crosses, not a
+    bps haircut on a mid). No live/sandbox options venue exists yet, so those modes still
+    raise for ``crypto.option``. ``sandbox`` /
     ``live`` → the real adapter for ``market`` (CCXT testnet/live for crypto,
     Alpaca paper/live for us.stock). Missing keys or a mode/endpoint mismatch
     raise :class:`LiveBrokerConfigError` — the switch never *silently* connects
@@ -73,6 +82,8 @@ def resolve_brokers(
     m: VenueMode = mode or cfg.venue_mode
 
     if m == "paper":
+        if market in _OPTION_MARKETS:
+            return [PaperOptionsBroker(initial_cash=initial_cash, market=market)]
         return [PaperBroker(initial_cash=initial_cash, slippage_bps=slippage_bps)]
 
     # live real-money path: enforce the qs-lve.6 arming guardrails (explicit live_armed

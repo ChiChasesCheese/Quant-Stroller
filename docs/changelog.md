@@ -14,6 +14,46 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · `crypto.option` 期权订单路径:paper-first 的保证金/到期/点差 broker(qs-cob3,#NNN)
+
+**新增**
+- `quant.broker.paper_options.PaperOptionsBroker`:`crypto.option.*` 的**执行路线**,
+  完全 hermetic(无场馆、无网络、无 key)。这条线现在就落地的理由很实在——可交易的结构
+  (卖 ATM straddle + delta 对冲)**不是**被回测的那个结构(variance carry),补上这个缺口
+  需要我们还没有的期权链**历史**(目前只有约 4 天、正在向前累积)。所以先把执行路线建好、
+  让链继续累积,pod 可以先在 paper 上跑,而不必等一个当下不可能存在的回测。
+  它建模了现货 paper broker 结构上会搞错的三件事:
+  (1) **空头占保证金**——`trading.short_margin_pct` × 标的名义 + 当前 mark 负债(对齐 Deribit
+  schedule 里的 `+ mark_price` 项);卡住卖方 book 规模的是抵押品,不是现金,
+  `margin_used()` / `free_collateral()` 把这个数摆到台面上;
+  (2) **合约会死**——到期按标的指数现金结算(多头收 intrinsic、空头被指派付出),
+  头寸不会静默留存,过期合约的新单与挂单一律拒绝/撤销;
+  (3) **盘口是宽的**——买卖价双边报价是一等公民,taker 买吃 ask、卖砸 bid,挂单要等**真实
+  对手价**穿过限价才成交(比 mid-touch 严格)。链上实测:卖方真正会碰的合约(<10d、ATM±5%)
+  中位半价差 **1.20 vol points**、p75 ≈ 27(研究总账 2026-07-26)——比现货 12 bps 高一个量级。
+  另加一条粗粒度的**强平 gap-through**:权益跌破维持保证金时把空头一次性买回,成交价穿过
+  报价 `gap_through_pct`(默认 20%),现金/权益允许转负——爆掉的账户必须显示为爆掉。
+- `BaseBroker.margin_used()`(默认 `0.0`):ABC 上的**同一个问句**,现金/现货场馆恒为 0,
+  被保证金约束的场馆(写出的期权、期货空头)覆写。刻意加在四缝之一上,而不是另起一个平行的
+  期权 broker 接口。
+- 测试 `tests/broker/test_broker_options_paper.py`(26 条,镜像 `test_broker_paper.py` 的
+  adapter-contract 写法):路由派发、币本位 premium ↔ 结算币换算、点差与手续费的往返损耗、
+  保证金封顶 book 规模、0.1 张手数底线、到期指派/作废、强平穿价、限价单生命周期与 tick 对齐。
+
+**变更**
+- `quant.execution.broker_factory.resolve_brokers`:`paper` 模式下 `crypto.option` 返回
+  `PaperOptionsBroker` 而不是现金 `PaperBroker`(后者会把写出的期权当成「永不到期的免费负敞口」);
+  `sandbox` / `live` 仍然硬拒——Deribit 实盘 adapter 尚未存在,绝不静默回落到 paper。
+
+**已知简化(一律取保守方向,只会多收不会少收)**:保证金用 ATM 档 15% 平摊、不做 Deribit 的
+OTM 递减与 portfolio margin 抵扣(即我们允许卖的 premium **比 Deribit 更少**);手续费按标的
+名义 3 bps、**不实现** 12.5% premium 上限(只会多收);结算价取最后一次已知指数,而非 Deribit
+到期前 30 分钟均价;**delta 对冲腿的 funding 完全不在这里**——那是 `crypto.perp` 的单子,按 spec
+对冲是 `Strategy` 而非 broker 特判,只看这个 broker 的 P&L 等于在看一个没对冲的 book。
+设计见 spec `docs/superpowers/specs/2026-07-22-crypto-options-book-design.md` Phase 3。
+
+---
+
 ## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#536)
 
 ## 2026-07-26 · 期权定价核对账 Deribit 自家 mark_iv (qs-y1na.3 / qs-cob2, #537)
