@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#NNN)
+## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#536)
 
 ## 2026-07-26 · 期权定价核对账 Deribit 自家 mark_iv (qs-y1na.3 / qs-cob2, #537)
 
