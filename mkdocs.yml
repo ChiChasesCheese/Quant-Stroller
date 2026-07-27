@@ -126,6 +126,7 @@ nav:
       - 总纲: playbook.md
       - 总览(随研究增长): ideas/index.md
       - 多资产组合 book(最强结果): ideas/multi-asset-book.md
+      - "跨资产因子组合(分散的对照组 · REJECT)": ideas/crossasset-factor-sleeve.md
       - Betting Against Beta: ideas/betting-against-beta.md
       - 残差动量: ideas/residual-momentum.md
       - "zz1000 期指对冲(市场中性 · REJECT)": ideas/zz1000-index-futures-hedge.md
