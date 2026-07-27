@@ -73,6 +73,43 @@ def short_variance_carry(
     return implied_daily_var - realized_daily
 
 
+def net_variance_carry(
+    returns: pd.Series,
+    implied_vol: pd.Series,
+    *,
+    vol_spread_points: float = 0.0,
+    hedge_drag_bps: float = 0.0,
+    periods_per_year: int = 365,
+) -> pd.Series:
+    """:func:`short_variance_carry` with the seller's REAL execution frictions charged.
+
+    The naked carry is an upper bound because it assumes you sell variance AT the mid
+    implied level. You do not: you sell options at the bid, and an option bid/ask is quoted
+    in **vol points**. Selling a 60-vol straddle with a 2-point spread means you actually
+    sell at 59 — and because the premium is quadratic in vol, that haircut bites harder than
+    it looks. This charges it where it is actually incurred, on the implied level itself:
+
+        pnl(t) = ((iv(t-1) - vol_spread_points) / 100)² / periods_per_year
+                 - returns(t)²  -  hedge_drag
+
+    * ``vol_spread_points`` — HALF the quoted bid/ask in vol points (what a seller gives up
+      versus mid). Deribit BTC majors sit around 1-3 points on liquid strikes and widen in
+      exactly the stressed tape where the short-vol book is already hurting, so this belongs
+      in a sweep, not as one blessed number. A haircut that drives the level below zero
+      clamps at zero (you cannot sell negative variance).
+    * ``hedge_drag_bps`` — a flat per-day charge (in bps of variance units) standing in for
+      delta-rehedging slippage and margin funding. Deliberately crude and separate: it is a
+      DIFFERENT cost from the spread and must not hide inside it.
+
+    Sharpe/PSR are scale-invariant, so the honest question this answers — *does the variance
+    risk premium survive the cost of actually selling it?* — does not depend on how the book
+    is levered. Drawdown does, so report the vol target alongside any drawdown number."""
+    level = (implied_vol.shift(1) - float(vol_spread_points)).clip(lower=0.0)
+    implied_daily_var = (level / 100.0) ** 2 / periods_per_year
+    realized_daily = returns.reindex(implied_vol.index) ** 2
+    return implied_daily_var - realized_daily - float(hedge_drag_bps) / 1e4
+
+
 def macro_vol_forecast(
     returns: pd.Series,
     risk_off: pd.Series,
