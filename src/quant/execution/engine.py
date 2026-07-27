@@ -119,6 +119,11 @@ class TickResult:
 
     submitted: list[Order] = field(default_factory=list)
     blocked: list[tuple[Order, str]] = field(default_factory=list)
+    # The VENUE refused (insufficient cash, bad tick size, halt) — distinct from `blocked`
+    # (our risk manager refused) and `skipped` (below the rebalance band). Without this a
+    # reject was reported nowhere: not filled, not blocked, not skipped, just absent, so a
+    # book could fail to establish half its positions and the tick still read as normal.
+    rejected: list[tuple[Order, str]] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     locked: list[str] = field(default_factory=list)
     fills: list[FillTCA] = field(default_factory=list)
@@ -256,6 +261,14 @@ class LiveEngine:
                 continue
             filled = self.router.submit(order)
             result.submitted.append(filled)
+            if filled.status == OrderStatus.REJECTED:
+                # Measured on the first end-to-end dry run (qs-8zjb): a fully-invested book
+                # sizes against equity while the fill lands at mark x (1 + slippage), so its
+                # last order overdraws by exactly the slippage and the venue refuses. 250 of
+                # 490 orders were rejected across one track and NOTHING reported it — the
+                # book simply sat ~30% in cash, which in a falling market read as skill.
+                result.rejected.append((filled, "venue rejected (insufficient cash or venue rule)"))
+                continue
             self._charge_fill_cost(filled, sym, scenario=scenario, fee_bps=fee_bps)
             tca = _fill_tca(filled, scenario=scenario, now=now)
             if tca is not None:
