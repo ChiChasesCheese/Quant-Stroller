@@ -14,6 +14,32 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · 主账 ledger 移出 worktree,git 只留派生快照 (qs-ldg, ADR-0009, #535)
+
+**变更**
+- **`quant.experiment.ledger.LedgerRoot`**:把「写哪本账」变成类型。`canonical()`(`$QUANT_LEDGER`,
+  默认 `~/.quant/ledger`,**仓外**、同机所有 worktree/session 共享、`git clean` 清不掉)vs
+  `scratch(path)`(一次性沙盒);裸 `Path` 一律按沙盒处理(保守方向),每行盖 `ledger_scope`。
+  **写模型一字不改**(ADR-0004:不可变 parquet-per-run + 原子 rename = 无锁并行写)。
+- **never-lenient 跨账读(正确性修复)**:`family_history` 在沙盒 root 上**同时读主账**——换个
+  ledger root 永远买不到更便宜的 DSR 罚。此前 `ledger_root` 是自由 `Path`(219 个调用点),run
+  可静默落在主账外,而累计计费**派生自**主账历史 → **DSR 静默少记**(qs-ctdi 那类灾难从存储拓扑
+  钻进来)。反向(沙盒搜索计入未来)必须显式 `promote_scratch`(幂等,不重复计)。
+- **git 里只留派生单文件快照** `research/ledger_snapshot.parquet`(374 行 → 45 KB,替代 374 个
+  提交的 parquet),供**云端只读消费者**(web scoreboard/factor-catalog、docs 构建——那里没有 `~/`)
+  读;`readable_ledger()` 一处 seam 解析「主账 → 快照 → legacy」。与 beads 的
+  `tickets.jsonl` 镜像**同构**(dolt=SoT,git 镜像给云端)。
+- 脚本:`scripts/migrate_ledger.py`(**可回滚**:只复制 + `git rm --cached`,不删盘)、
+  `scripts/refresh_ledger_mirror.py`(发布前刷新)。
+
+**修复**
+- `tests/conftest.py` autouse fixture 把 `$QUANT_LEDGER` 指向 tmp——never-lenient 跨账读会让测试
+  读到**开发者真实主账**(本地/CI 结论不一致)。能读家目录的测试套件本身就是 bug,顺手修掉。
+
+实测:374 行迁入主账 + 快照生成 + legacy 出 git 索引(文件留盘);全套件 **3583 passed**;
+ruff/mypy(421 文件)/docsgov 绿。设计见
+`docs/superpowers/specs/2026-07-26-ledger-canonical-location-design.md` 与 ADR-0009。
+
 ## 2026-07-26 · 标准报告落 ledger:ts_* 列让报告可查询可排序 (#529)
 
 **变更**

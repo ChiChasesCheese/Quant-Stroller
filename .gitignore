@@ -44,9 +44,13 @@ notebooks/_scratch/
 .coverage
 htmlcov/
 
-# experiment ledger (committed despite *.parquet rule)
-!research/ledger/
-!research/ledger/*.parquet
+# experiment ledger (qs-ldg / ADR-0009): the canonical ledger lives OUTSIDE the worktree
+# ($QUANT_LEDGER, default ~/.quant/ledger) — shared by every worktree/session, safe from
+# `git clean`. The repo carries only the DERIVED single-file snapshot that cloud-side
+# read-only consumers (web console, docs build) read; refresh it with
+# scripts/refresh_ledger_mirror.py. The legacy per-run dir stays ignored (kept on disk).
+research/ledger/
+!research/ledger_snapshot.parquet
 
 # showcase vault (committed despite *.parquet rule): the git-tracked slice of
 # quant.vault that docs + the Streamlit console display (factor values / equity
