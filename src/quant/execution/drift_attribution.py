@@ -25,6 +25,14 @@ the strong one is that the NAMED buckets are computed from measured prices and q
 scaling mistake would swell the residual rather than hide in slack. The tests pin exactly that:
 a drift built from a hand-worked slippage must land in ``trading`` with a residual near zero.
 
+**The residual is an upper bound, not a measurement.** ``engine._fill_tca`` falls back to
+``arrival_price = decision_price`` when the broker never stamped a mid, so a fill with no delay
+and a fill whose delay was never observed look identical. The unobserved delay cost then lands
+in ``residual`` -- the bucket labelled *alpha decay*. Reporting that silently would blame a data
+gap on a dead edge and take a live book off for the wrong reason, which is the precise
+mis-attribution this module exists to prevent. :attr:`DriftAttribution.delay_is_measured` and
+the caveat say so out loud whenever arrival prices are absent.
+
 **Sign convention:** every bucket is a contribution to ``live - paper`` in annualized return
 units. Costs are therefore negative. ``residual`` may be either sign -- a live book that
 outperformed its paper (better fills than modeled, or luck) shows a positive residual, which is
@@ -60,6 +68,11 @@ class DriftAttribution:
 
     n: int
     n_fills: int
+    #: Fills whose arrival price equals the decision price exactly. ``engine._fill_tca`` uses
+    #: that equality as its fallback when the broker never stamped a mid, so such a fill is
+    #: indistinguishable from one that genuinely had no delay -- and its unmeasured delay cost
+    #: silently lands in ``residual``.
+    n_fills_without_arrival: int
     total_drift: float
     delay: float
     trading: float
@@ -67,6 +80,17 @@ class DriftAttribution:
     unfilled: float
     residual: float
     caveat: str
+
+    @property
+    def delay_is_measured(self) -> bool:
+        """Whether ANY fill carries an arrival price distinct from its decision price.
+
+        If none does, the venue never told us when the order arrived, and ``delay`` is zero by
+        absence of evidence. Since ``residual`` is the plug, that unmeasured delay is sitting in
+        the bucket this module labels alpha decay -- so a data gap would read as a dead edge and
+        an operator would pull a live book for the wrong reason. This is the exact
+        mis-attribution the module exists to prevent, turned on itself."""
+        return self.n_fills > 0 and self.n_fills_without_arrival < self.n_fills
 
     @property
     def dominant_cause(self) -> str:
@@ -88,6 +112,8 @@ class DriftAttribution:
         return {
             "n": self.n,
             "n_fills": self.n_fills,
+            "n_fills_without_arrival": self.n_fills_without_arrival,
+            "delay_is_measured": self.delay_is_measured,
             "total_drift": self.total_drift,
             "delay": self.delay,
             "trading": self.trading,
@@ -168,6 +194,13 @@ def attribute_drift(
     total_drift = float((live - paper).mean()) * periods_per_year
 
     n_fills = sum(len(v) for k, v in fills.items() if k in idx)
+    n_no_arrival = sum(
+        1
+        for k, v in fills.items()
+        if k in idx
+        for f in v
+        if float(f.arrival_price) == float(f.decision_price)
+    )
     delay = float(_cost_series(idx, fills, capital, "delay_bps").mean()) * periods_per_year
     trading = float(_cost_series(idx, fills, capital, "trading_bps").mean()) * periods_per_year
 
@@ -193,6 +226,19 @@ def attribute_drift(
             "no fill records for the overlap, so every execution bucket is zero by absence of "
             "evidence, not by evidence of absence -- read the whole gap as unexplained"
         )
+    if n_fills > 0 and n_no_arrival == n_fills:
+        caveats.append(
+            f"delay is UNMEASURED: all {n_fills} fills carry arrival == decision, which is what "
+            f"engine._fill_tca writes when the broker stamped no mid. Their delay cost is "
+            f"therefore sitting in residual, so residual is an UPPER BOUND on alpha decay, not "
+            f"a measurement of it -- do not retire a book on this number alone"
+        )
+    elif n_no_arrival:
+        caveats.append(
+            f"{n_no_arrival} of {n_fills} fills carry arrival == decision (no mid stamped); "
+            f"their delay cost is folded into residual"
+        )
+
     dropped = max(len(live_returns), len(paper_returns)) - n
     if dropped > 0:
         caveats.append(
@@ -203,6 +249,7 @@ def attribute_drift(
     return DriftAttribution(
         n=n,
         n_fills=n_fills,
+        n_fills_without_arrival=n_no_arrival,
         total_drift=total_drift,
         delay=delay,
         trading=trading,

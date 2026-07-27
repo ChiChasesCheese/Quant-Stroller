@@ -180,3 +180,51 @@ def test_misaligned_streams_reconcile_on_their_overlap_and_say_how_much_was_drop
 
     assert att.n == 50
     assert "50" in att.caveat
+
+
+def test_unmeasured_delay_is_not_silently_reported_as_alpha_decay() -> None:
+    """The failure this module exists to prevent, applied to itself.
+
+    ``engine._fill_tca`` falls back to ``arrival_price = decision_price`` when the broker never
+    stamped a mid. Those fills then look identical to fills that genuinely had zero delay, so
+    their delay cost lands in ``residual`` -- which this module labels "the edge itself, alpha
+    decay". A missing measurement would be reported as a dead strategy, and the operator would
+    take a live book off for the wrong reason.
+
+    The attribution cannot recover the number, but it must refuse to present the residual as if
+    delay had been measured."""
+    from quant.execution.drift_attribution import attribute_drift
+
+    capital = 1_000_000.0
+    paper = _flat_paper()
+    # arrival == decision exactly: the broker stamped no mid, so delay is UNKNOWN, not zero
+    fills = {ts: [_fill(decision=100.0, arrival=100.0, fill=100.10)] for ts in paper.index}
+    live = paper - 100.0 * 0.10 / capital
+
+    att = attribute_drift(live, paper, fills=fills, capital=capital)
+
+    assert att.n_fills_without_arrival == att.n_fills
+    assert not att.delay_is_measured
+    assert "delay" in att.caveat.lower() and "unmeasured" in att.caveat.lower()
+    assert att.dominant_cause != "residual" or "unmeasured" in att.caveat.lower()
+
+
+def test_a_genuinely_measured_zero_delay_is_not_flagged_as_missing() -> None:
+    """The other half: a broker that DID stamp a mid which happened to equal the decision price
+    must not be smeared with the same caveat, or the warning becomes noise everyone ignores.
+    Distinguishing them needs the arrival to differ on at least some fills -- which is what a
+    real venue produces."""
+    from quant.execution.drift_attribution import attribute_drift
+
+    capital = 1_000_000.0
+    paper = _flat_paper()
+    fills = {
+        ts: [_fill(decision=100.0, arrival=100.0 if i % 2 else 100.02, fill=100.10)]
+        for i, ts in enumerate(paper.index)
+    }
+    live = paper - 100.0 * 0.10 / capital
+
+    att = attribute_drift(live, paper, fills=fills, capital=capital)
+
+    assert att.delay_is_measured, "half the fills carry a distinct arrival; delay IS observable"
+    assert "unmeasured" not in att.caveat.lower()

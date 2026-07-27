@@ -306,6 +306,13 @@ advisory),本页只记**能力与基础设施**的演进。
   除以到达价。统一按决策价加权会差一个 delay 本身的量(20bps 移动上差 0.2%)——小到像舍入误差,
   错得恰好是本模块存在的理由。
 
+- **residual 是上界,不是测量值**(#563 worker 对抗式复核揪出):`engine._fill_tca` 在 broker 没盖
+  mid 时会把 `arrival_price` 回落成 `decision_price`,于是「真的没延迟」与「延迟没测」**长得一模一样**,
+  那份未观测的延迟成本会落进 `residual`——也就是被标成「alpha 衰减」的那个桶。**静默这样报,等于把
+  数据缺口归咎于 edge 已死,让人为错误的理由撤下一个活着的 book**,恰是本模块存在要防的误归因。
+  新增 `n_fills_without_arrival` / `delay_is_measured`,并在 caveat 里明说「residual 是 alpha 衰减的
+  上界,别只凭这个数退役一个 book」。
+
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。
