@@ -14,6 +14,30 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-26 · 期权定价核对账 Deribit 自家 mark_iv (qs-y1na.3 / qs-cob2, #NNN)
+
+**新增**
+- `quant.data.options.reconcile`:把 `black_scholes` 定价核与 **Deribit 自己公布的 `mark_iv`**
+  对账——从 `mark_price` 用 Black-76(forward 作 spot、`r=0`、ACT/365)反解 IV,与厂商值逐 strike
+  比较,报 median / p95 / max|Δ|(vol 点)+ greeks 恒等式(delta ∈ [-1,1]、vega ≥ 0)。
+  这是 book 建在定价核上**之前**的可信性闸:`reconcile_chain_iv(chain)` 一帧进、一个
+  `ChainReconcileReport`(`Severity` + message + 分布 + 结构化 `IvDivergence` findings)出。
+- **诚实口径写进模块**:Deribit 报价落在 `tick_size` 网格上,远翼/临到期合约**一个 tick 就值几十个
+  vol 点**——所以报告同时给「无条件分布」与「可分辨子集」(一 tick < 0.5 vol 点)的分布,判决取后者
+  并把前者原样列出(归因,不是隐藏);穿越无套利边界(mark 低于内在值)的合约标 **不可反解**、剔除
+  而非拿 clip 值硬比。
+- **真数据实测**(fornax `raw/deribit_options`,2026-07-23…26 共 16 个快照;链是前向累积,**没有历史**):
+  BTC 6918 行 / 6512 可反解 / 4058 可分辨 → median **0.0042** vol 点、p95 **0.114**、max **1.81**;
+  ETH 5428 / 5169 / 3130 → median **0.0040**、p95 **0.117**、max **1.32**;两边 greeks 恒等式
+  **零违反**,verdict **OK**。无条件 p95 3.01(BTC)/ 1.88(ETH)、max 251/259 全部来自到期前几分钟与
+  远翼的报价量化,非模型偏差(中位有符号差 +0.0005 / +0.0002,无系统性偏移)。
+- 测试 `tests/data/test_options_reconcile.py`(14 例,**全 hermetic**:合成链、错 `mark_iv` → 结构化
+  finding、系统性偏移 → FAIL、量化远翼 → 报告但不判、穿越内在值 → 剔除、空链 → WARN 不抛)。
+
+**修复**
+- `quant.data.options.black_scholes.implied_vol`:零 vega 步长改用 `np.divide(..., where=)`,
+  原 `np.where` 仍会先算 0 除并在每个远翼合约上刷 RuntimeWarning。
+
 ## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#536)
 
 **新增**
