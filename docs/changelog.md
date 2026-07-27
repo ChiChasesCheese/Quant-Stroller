@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-26 · 实时行情 feed handler:L1 订阅 + 归一 + gap 检测 + 重连 (qs-lve.10, #NNN)
+## 2026-07-26 · 实时行情 feed handler:L1 订阅 + 归一 + gap 检测 + 重连 (qs-lve.10, #532)
 
 **新增**
 - `quant.data.feed`:实时 L1 行情缝。`LiveFeed` ABC(与 `TickLobSource` **并列**的 typed
