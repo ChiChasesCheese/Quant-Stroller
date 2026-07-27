@@ -390,14 +390,17 @@ def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA |
         return None
     if order.avg_fill_price is None or order.decision_price is None:
         return None
-    arrival = order.arrival_price if order.arrival_price is not None else order.decision_price
+    # Do NOT fall back to decision_price: that makes "delay unmeasured" identical to
+    # "delay was zero", and the unobserved cost then lands in drift attribution's residual --
+    # the bucket labelled alpha decay. A data gap must not read as a dead edge.
+    arrival = order.arrival_price
     return FillTCA(
         market=order.symbol.market_full,
         symbol=str(order.symbol),
         side=order.side,
         qty=order.filled_qty or order.qty,
         decision_price=float(order.decision_price),
-        arrival_price=float(arrival),
+        arrival_price=float(arrival) if arrival is not None else None,
         fill_price=float(order.avg_fill_price),
         scenario=scenario,
         ts=now or order.created_at,

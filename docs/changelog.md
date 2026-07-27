@@ -350,6 +350,18 @@ advisory),本页只记**能力与基础设施**的演进。
 - 341 条(执行 + papertrack + integration golden)零回归——说明既有账本没有跑在拒单路径上,
   历史判决不受影响。
 
+**修复:未盖章的 arrival 不再被伪造成 decision**(根因,连带纠正一个我自己的假警报)
+- `engine._fill_tca` 此前把缺失的 `arrival_price` 填成 `decision_price`,于是「延迟**未测**」和
+  「延迟**确实为零**」变得一模一样(都是 `delay_bps == 0`)。两个消费者以不同方式读到同一个谎:
+  成本漂移巡逻少报延迟;漂移归因把未观测的延迟成本放进 `residual`——它标成 **alpha 衰减**的那个桶。
+- `FillTCA.arrival_price` 改为 `float | None` + 新增 `arrival_known`。**None = venue 没告诉我们**。
+  丢了延迟不能连滑点一起丢:无 arrival 时 `trading_bps` 报**整段 decision→fill**,而不是归零。
+  `is_bps`(实施缺口)不依赖 arrival,所以在 venue 什么都不盖时仍然可信。
+- **连带纠正**:`PaperBroker` **确实**盖 `arrival = mark`(paper 是瞬时成交),所以那些
+  `arrival == decision` 是**真实测量出的零**。我先前用 `==` 当判据,在**每一条 paper track 上都
+  误报**「延迟未测」。改用 `arrival_known` 后,真数据 dry-run 的 `delay_measured` 从 False 变 True,
+  **归因数值一字未变** —— 这正是纠正一个报告缺陷该有的样子。
+
 **诚实划界**:这只交付 qs-lve.13 的 **AC③**。AC①(日内策略过双闸后在 paper 跑通)缺一个过闸的
 日内 alpha(qs-1yp.10 至今没有),AC②(realized vs expected 对账)需要真跑;AC④ 已由 #544
 `verify_parity` 交付。票据保持 blocked 而非宣布完成。

@@ -68,10 +68,10 @@ class DriftAttribution:
 
     n: int
     n_fills: int
-    #: Fills whose arrival price equals the decision price exactly. ``engine._fill_tca`` uses
-    #: that equality as its fallback when the broker never stamped a mid, so such a fill is
-    #: indistinguishable from one that genuinely had no delay -- and its unmeasured delay cost
-    #: silently lands in ``residual``.
+    #: Fills the venue never stamped an arrival price for. Their delay cost is real but
+    #: unobservable, so it lands in ``residual`` -- the bucket labelled alpha decay. A paper
+    #: broker that stamps ``arrival == decision`` is NOT counted here: that is a measured zero,
+    #: and treating it as missing produced a false alarm on every paper track.
     n_fills_without_arrival: int
     total_drift: float
     delay: float
@@ -150,7 +150,10 @@ def _cost_series(
         total = 0.0
         for f in day_fills:
             bps = float(getattr(f, component))
-            notional = f.qty * float(getattr(f, base_attr))
+            base = getattr(f, base_attr)
+            if base is None:  # unstamped arrival: weight by the price we do have
+                base = f.decision_price
+            notional = f.qty * float(base)
             total += bps / 1e4 * notional
         out.loc[ts] = -total / capital  # a cost reduces the live stream
     return out
@@ -194,13 +197,7 @@ def attribute_drift(
     total_drift = float((live - paper).mean()) * periods_per_year
 
     n_fills = sum(len(v) for k, v in fills.items() if k in idx)
-    n_no_arrival = sum(
-        1
-        for k, v in fills.items()
-        if k in idx
-        for f in v
-        if float(f.arrival_price) == float(f.decision_price)
-    )
+    n_no_arrival = sum(1 for k, v in fills.items() if k in idx for f in v if not f.arrival_known)
     delay = float(_cost_series(idx, fills, capital, "delay_bps").mean()) * periods_per_year
     trading = float(_cost_series(idx, fills, capital, "trading_bps").mean()) * periods_per_year
 

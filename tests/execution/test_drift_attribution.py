@@ -33,7 +33,7 @@ def _flat_paper(n: int = 252, daily: float = 0.0004) -> pd.Series:
     return pd.Series(np.full(n, daily), index=idx)
 
 
-def _fill(*, decision: float, arrival: float, fill: float, qty: float = 100.0) -> FillTCA:
+def _fill(*, decision: float, arrival: float | None, fill: float, qty: float = 100.0) -> FillTCA:
     return FillTCA(
         market="us.stock",
         symbol="SPY",
@@ -197,8 +197,10 @@ def test_unmeasured_delay_is_not_silently_reported_as_alpha_decay() -> None:
 
     capital = 1_000_000.0
     paper = _flat_paper()
-    # arrival == decision exactly: the broker stamped no mid, so delay is UNKNOWN, not zero
-    fills = {ts: [_fill(decision=100.0, arrival=100.0, fill=100.10)] for ts in paper.index}
+    # arrival is None: the venue stamped no mid, so delay is UNKNOWN. (An arrival that was
+    # stamped and happens to equal decision is a MEASURED zero — a paper broker reports that
+    # legitimately, and counting it as missing produced a false alarm on every paper track.)
+    fills = {ts: [_fill(decision=100.0, arrival=None, fill=100.10)] for ts in paper.index}
     live = paper - 100.0 * 0.10 / capital
 
     att = attribute_drift(live, paper, fills=fills, capital=capital)
@@ -219,7 +221,7 @@ def test_a_genuinely_measured_zero_delay_is_not_flagged_as_missing() -> None:
     capital = 1_000_000.0
     paper = _flat_paper()
     fills = {
-        ts: [_fill(decision=100.0, arrival=100.0 if i % 2 else 100.02, fill=100.10)]
+        ts: [_fill(decision=100.0, arrival=None if i % 2 else 100.02, fill=100.10)]
         for i, ts in enumerate(paper.index)
     }
     live = paper - 100.0 * 0.10 / capital
