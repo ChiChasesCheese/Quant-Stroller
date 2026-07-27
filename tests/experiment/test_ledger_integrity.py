@@ -17,11 +17,19 @@ import pandas as pd
 
 from quant.experiment.ledger import load_ledger
 
-_ROOT = Path(__file__).resolve().parents[2] / "research" / "ledger"
+_REPO = Path(__file__).resolve().parents[2]
+# qs-ldg / ADR-0009: the canonical ledger now lives OUTSIDE the worktree, so what a fresh CI
+# checkout can audit is the git-tracked derived snapshot (the legacy per-run directory stays
+# the fallback for checkouts predating the migration). The discipline is unchanged — every
+# row that reaches the repo must be well-formed and un-forgeable — it just reads the mirror
+# the repo actually carries. Deliberately NOT LedgerRoot.canonical(): that is the developer's
+# machine-local history, which CI must never depend on.
+_SNAPSHOT = _REPO / "research" / "ledger_snapshot.parquet"
+_LEGACY = _REPO / "research" / "ledger"
 
 
 def _ledger() -> pd.DataFrame:
-    return load_ledger(_ROOT)
+    return load_ledger(_SNAPSHOT if _SNAPSHOT.exists() else _LEGACY)
 
 
 def test_ledger_loads_without_error() -> None:

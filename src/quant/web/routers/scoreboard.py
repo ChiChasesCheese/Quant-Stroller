@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter
 
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import load_ledger, readable_ledger
 from quant.experiment.ledger import scoreboard as build_scoreboard
 from quant.experiment.report import staged_alpha_report
 from quant.reports import vault_equity_curves, vault_factor_table, vault_strategy_table
@@ -26,7 +26,8 @@ from quant.web.serialize import frame_to_series, frame_to_table
 router = APIRouter()
 
 # Module-level so tests can point them at an empty tmp_path to exercise the empty-state path.
-_LEDGER_ROOT = Path("research/ledger")
+# qs-ldg: one seam decides canonical(仓外) → git snapshot(云端) → legacy dir.
+_LEDGER_ROOT = readable_ledger()
 _VAULT_ROOT = Path("research/vault")
 
 _EMPTY_TABLE = Table(columns=[], rows=[])

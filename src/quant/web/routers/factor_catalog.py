@@ -18,14 +18,15 @@ import pandas as pd
 from fastapi import APIRouter
 
 from quant.alpha.catalog import join_ledger_status, load_or_build_entries_table
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import load_ledger, readable_ledger
 from quant.web.schemas import CatalogCounts, FactorCatalogResponse, Table
 from quant.web.serialize import frame_to_table
 
 router = APIRouter()
 
 # Module-level so tests can point them at a tmp_path to exercise degraded states.
-_LEDGER_ROOT = Path("research/ledger")
+# qs-ldg: one seam decides canonical(仓外) → git snapshot(云端) → legacy dir.
+_LEDGER_ROOT = readable_ledger()
 _CATALOG_SNAPSHOT_ROOT = Path("research/catalog")  # export_catalog output, may be absent
 _CANDIDATES_PATH = Path("research/alpha2026_candidates.json")
 _SEEDS_DIR = Path("research")  # alpha_seeds_*.json — later scout rounds

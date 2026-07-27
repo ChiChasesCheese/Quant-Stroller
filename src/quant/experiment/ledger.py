@@ -1,47 +1,168 @@
-"""Append-only experiment ledger: one parquet file per run, DuckDB read-only query."""
+"""Append-only experiment ledger: one parquet file per run, DuckDB read-only query.
+
+Where the ledger LIVES is a domain decision, not a caller's free choice (ADR-0009 / qs-ldg):
+
+* the **canonical ledger** is the single source of truth for verdicts AND the base for the
+  cumulative multiple-testing charge. It lives OUTSIDE any git worktree (``$QUANT_LEDGER``,
+  default ``~/.quant/ledger``) so every worktree and session on a machine shares one history
+  and ``git clean`` can never wipe it;
+* a **scratch ledger** is a throwaway root in the same format (a sandbox sweep, a CI tmp dir).
+
+Both used to be a bare ``root: Path``, so a run could silently land outside the canonical
+history — and because :func:`family_history` derives the honest cumulative trials count from
+that history, a fragmented ledger SILENTLY UNDER-CHARGES the Deflated Sharpe (the qs-ctdi
+disaster class, re-entering through storage topology). :class:`LedgerRoot` makes the two
+sayable and the write path stamps which one produced each row; the never-lenient rule in
+:func:`family_history` reads the canonical prior even when writing to scratch.
+
+The write model itself is unchanged (ADR-0004): immutable parquet-per-run + atomic
+``os.replace`` = lock-free parallel writes. The git repo keeps only a DERIVED single-file
+snapshot for cloud-side read-only consumers (web console / docs build) — exactly the beads
+pattern (dolt is the SoT, ``research/backlog/tickets.jsonl`` the git mirror).
+"""
 
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, final
 
 import duckdb
 import pandas as pd
 
 from quant.experiment.family_aliases import canonical_family, names_for_family
 
+#: Env var that overrides where the canonical ledger lives.
+LEDGER_ENV = "QUANT_LEDGER"
+#: Default canonical location — outside any git worktree, shared by every worktree/session.
+DEFAULT_CANONICAL = Path.home() / ".quant" / "ledger"
+#: The derived, git-tracked snapshot cloud consumers read (single file, union of all rows).
+MIRROR_SNAPSHOT = Path("research/ledger_snapshot.parquet")
 
-def record(row: dict[str, Any], *, root: Path) -> Path:
-    root.mkdir(parents=True, exist_ok=True)
+LedgerScope = Literal["canonical", "scratch"]
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class LedgerRoot:
+    """WHICH ledger a run writes to — the canonical history, or a throwaway sandbox.
+
+    A bare ``Path`` cannot say this, which is how runs silently landed outside the canonical
+    history and left the cumulative DSR charge under-counted. Construct with
+    :meth:`canonical` (the shared source of truth) or :meth:`scratch` (explicit throwaway);
+    :meth:`coerce` accepts a legacy bare path and treats it as scratch — conservative by
+    design, since an unknown root is exactly the case that must not be trusted as history."""
+
+    path: Path
+    scope: LedgerScope
+
+    @classmethod
+    def canonical(cls) -> LedgerRoot:
+        """The one shared ledger: ``$QUANT_LEDGER`` else ``~/.quant/ledger``."""
+        env = os.environ.get(LEDGER_ENV)
+        return cls(Path(env).expanduser() if env else DEFAULT_CANONICAL, "canonical")
+
+    @classmethod
+    def scratch(cls, path: Path | str) -> LedgerRoot:
+        """An explicit throwaway root (sandbox sweep, CI tmp dir). Its rows never silently
+        become canonical history — promote them with :func:`promote_scratch`."""
+        return cls(Path(path), "scratch")
+
+    @classmethod
+    def coerce(cls, root: LedgerRoot | Path | str) -> LedgerRoot:
+        """Accept the legacy ``root: Path`` at the 200+ existing call sites. An unnamed path
+        is SCRATCH: trusting an unknown directory as canonical history is the lenient
+        direction, and leniency is the one thing the charge must never be."""
+        return root if isinstance(root, LedgerRoot) else cls.scratch(root)
+
+
+def record(row: dict[str, Any], *, root: LedgerRoot | Path | str) -> Path:
+    lr = LedgerRoot.coerce(root)
+    lr.path.mkdir(parents=True, exist_ok=True)
     exp_id = str(row["exp_id"])
-    path = root / f"{exp_id}.parquet"
+    path = lr.path / f"{exp_id}.parquet"
+    # which ledger produced this row — so "where did this verdict live?" is queryable data,
+    # not a convention someone has to remember (qs-ldg).
+    row = {**row, "ledger_scope": lr.scope}
     # Atomic write: to a unique temp file then os.replace. A concurrent reader
     # (family_history's load_ledger globs the whole dir) must never see a half-written
     # parquet — os.replace is atomic on POSIX, so any file that EXISTS is complete.
     # This makes the ledger safe under parallel run_queue workers (each writes its own
     # exp_id, and the rename means no partial-file reads).
-    tmp = root / f".{exp_id}.{os.getpid()}.tmp"
+    tmp = lr.path / f".{exp_id}.{os.getpid()}.tmp"
     pd.DataFrame([row]).to_parquet(tmp, index=False)
     os.replace(tmp, path)
     return path
 
 
-def load_ledger(root: Path) -> pd.DataFrame:
-    files = sorted(Path(root).glob("*.parquet"))
+def load_ledger(root: LedgerRoot | Path | str) -> pd.DataFrame:
+    """Read a ledger. Accepts a directory of per-run parquets (the live write model) OR a
+    single snapshot file (the git mirror cloud consumers read) — same rows either way."""
+    p = LedgerRoot.coerce(root).path
+    if p.is_file():  # the derived single-file mirror (research/ledger_snapshot.parquet)
+        return duckdb.sql(f"SELECT * FROM read_parquet('{p}', union_by_name=true)").df()
+    files = sorted(Path(p).glob("*.parquet"))
     if not files:
         return pd.DataFrame()
-    glob = str(Path(root) / "*.parquet")
+    glob = str(Path(p) / "*.parquet")
     # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
     # optional trade_mode gate only exists when an experiment named a market), and a row
     # missing a column reads as NULL instead of failing the whole load.
     return duckdb.sql(f"SELECT * FROM read_parquet('{glob}', union_by_name=true)").df()
 
 
+def readable_ledger() -> LedgerRoot | Path:
+    """Where a READ-ONLY consumer (web console, docs build, scoreboard) should read from.
+
+    One seam, three grounds, in order: the canonical ledger when this machine has one; else
+    the git-tracked snapshot (the cloud case — CI and the docs build have a repo but no
+    ``~/``); else the legacy in-repo directory, so a checkout made before the migration still
+    renders. Readers must never care which one answered."""
+    canonical = LedgerRoot.canonical()
+    if canonical.path.exists() and any(canonical.path.glob("*.parquet")):
+        return canonical
+    if MIRROR_SNAPSHOT.exists():
+        return MIRROR_SNAPSHOT
+    return Path("research/ledger")
+
+
+def promote_scratch(src: LedgerRoot | Path | str, *, dst: LedgerRoot | None = None) -> int:
+    """Copy a scratch ledger's rows into the canonical history; returns the number added.
+
+    The explicit, auditable way a sandbox sweep's multiple-testing charge becomes visible to
+    future runs. Safe by construction: rows are immutable files named by ``exp_id``, so this
+    is a copy with no merge semantics, and re-running is idempotent (an ``exp_id`` already in
+    canonical is left alone rather than double-counted)."""
+    import shutil
+
+    source = LedgerRoot.coerce(src).path
+    target = (dst or LedgerRoot.canonical()).path
+    target.mkdir(parents=True, exist_ok=True)
+    added = 0
+    for f in sorted(source.glob("*.parquet")):
+        out = target / f.name
+        if out.exists():
+            continue
+        tmp = target / f".{f.stem}.{os.getpid()}.promote.tmp"
+        shutil.copyfile(f, tmp)
+        os.replace(tmp, out)
+        added += 1
+    return added
+
+
 def family_history(
-    root: Path, family: str, *, exclude_exp_id: str | None = None
+    root: LedgerRoot | Path | str, family: str, *, exclude_exp_id: str | None = None
 ) -> tuple[int, float | None]:
     """Cumulative multiple-testing history for one research direction (BACKLOG: 累计 DSR).
+
+    **Never lenient across ledgers (qs-ldg)**: when ``root`` is a SCRATCH ledger, the
+    canonical history is read too and the two are combined by the same never-lenient rule.
+    A sandbox sweep therefore still pays for every prior search of that direction — moving to
+    a different ledger root can never buy a cheaper charge, which was the storage-topology
+    hole equivalent of the qs-ctdi under-charge. (The reverse direction — making a scratch
+    sweep's own charge visible to future canonical runs — is the explicit, auditable
+    :func:`promote_scratch`, never implicit.)
 
     Returns ``(prior_trials, realized_sr_std)`` over every ledger run of ``family``:
 
@@ -57,9 +178,23 @@ def family_history(
     ``exclude_exp_id`` drops the current experiment's own (about-to-be-overwritten) row, so
     re-running one exp_id never charges itself as history.
     """
-    ledger = load_ledger(root)
+    lr = LedgerRoot.coerce(root)
+    frames = [load_ledger(lr)]
+    if lr.scope == "scratch":
+        # never-lenient: a sandbox sweep still owes the canonical history's charge. Reading
+        # a second, disjoint ledger is safe precisely because rows are immutable and keyed by
+        # exp_id — de-duplicated below, so a row present in both is counted once.
+        canon = LedgerRoot.canonical()
+        if canon.path != lr.path and canon.path.exists():
+            frames.append(load_ledger(canon))
+    nonempty = [f for f in frames if not f.empty]
+    if not nonempty:
+        return 0, None
+    ledger = nonempty[0] if len(nonempty) == 1 else pd.concat(nonempty, ignore_index=True)
     if ledger.empty or "family" not in ledger.columns:
         return 0, None
+    if "exp_id" in ledger.columns:
+        ledger = ledger.drop_duplicates(subset="exp_id", keep="first")
     # Alias spellings count as the same direction (qs-dgj) — no parquet rewrite.
     rows = ledger[ledger["family"].isin(names_for_family(family))]
     if exclude_exp_id is not None and "exp_id" in rows.columns:

@@ -114,3 +114,17 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     if not _provisioned:
         ensure_remote_baseline()
         _provisioned = True
+
+
+@pytest.fixture(autouse=True)
+def _isolated_canonical_ledger(tmp_path_factory, monkeypatch):  # type: ignore[no-untyped-def]
+    """Point the canonical ledger at a throwaway dir for every test (qs-ldg / ADR-0009).
+
+    ``family_history`` reads the canonical ledger even when a test writes to its own tmp root
+    (the never-lenient rule: switching ledgers must never buy a cheaper multiple-testing
+    charge). Without this fixture that rule would make the suite read the DEVELOPER'S real
+    ~/.quant/ledger — tests would pass or fail depending on how much research that machine
+    had done, and CI would disagree with local. Hermetic beats convenient: every test gets an
+    empty canonical ledger unless it sets QUANT_LEDGER itself.
+    """
+    monkeypatch.setenv("QUANT_LEDGER", str(tmp_path_factory.mktemp("canonical_ledger")))

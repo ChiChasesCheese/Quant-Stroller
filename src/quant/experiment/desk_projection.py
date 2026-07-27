@@ -15,13 +15,14 @@ from typing import Any, Protocol, runtime_checkable
 import pandas as pd
 
 from quant.experiment.decay_monitor import DEFAULT_DECAY_ALERT_PATH
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import load_ledger, readable_ledger
 from quant.experiment.ledger import scoreboard as build_scoreboard
 from quant.experiment.report_card import ReportCard, report_card_from_row
 from quant.risk.calibration_patrol import DEFAULT_CALIBRATION_ALERT_PATH
 
 _DEFAULT_ROUTINE_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
-_DEFAULT_LEDGER_ROOT = Path("research/ledger")
+# qs-ldg / ADR-0009: one seam resolves canonical(仓外) → git snapshot(云端) → legacy dir.
+_DEFAULT_LEDGER_ROOT = readable_ledger()
 
 
 @dataclass(frozen=True)

@@ -163,9 +163,18 @@ _Avoid_: 同一策略起多个 family 名
 单项检验(数据质量/截断不变/trade_mode/成本/DSR)/ 汇总判决(PASS/REJECT)。
 **PASS 的语义随 stack 不同**:alpha 的 PASS = 有 edge;overlay 的 PASS ≠ alpha。
 
+**主账 / 沙盒账(canonical / scratch ledger)**:
+两者**格式相同、地位不同**,由 `LedgerRoot` 类型区分(ADR-0009)。**主账**是唯一 SoT
+**且是累计多重检验计费的基底**,住在 git worktree **之外**(`$QUANT_LEDGER`,默认
+`~/.quant/ledger`)——同机所有 worktree/session 共享,`git clean` 清不掉。**沙盒账**是一次性
+跑批目录;裸 `Path` 一律按沙盒处理(保守方向)。铁律 **never-lenient**:沙盒账算计费时**连主账
+一起读**,所以换个 root 永远买不到更便宜的 DSR 罚;反向(沙盒的搜索计入未来)必须显式
+`promote_scratch`。git 仓里只留**派生**的单文件快照 `research/ledger_snapshot.parquet`,供云端
+只读消费者(web/docs)读——与 beads 的 `tickets.jsonl` 镜像同构。
+
 **ledger(实验总账)**:
 append-only 的判决记录,是判决数字的**唯一事实来源**——**一次 run 一个不可变 parquet**
-(`research/ledger/{exp_id}.parquet`),即一条**事件日志(写模型)**:无锁并行写、幂等、可直推
+(`{exp_id}.parquet`),即一条**事件日志(写模型)**:无锁并行写、幂等、可直推
 main。ledger 记**判决**,vault 记**对象**。**刻意不迁 RDBMS/单可变库**(会请回写竞争;
 感知到的"难维护"是别名/引用/schema 语义问题,非存储问题),见 ADR-0004。
 _Avoid_: 把 ledger 想成一张可变数据库表(它是不可变事件日志)
