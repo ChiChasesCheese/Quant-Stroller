@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#NNN)
+## 2026-07-26 · `crypto.option` 市场注册 + `MarketStructure` 期权模式(qs-cob0,#536)
 
 **新增**
 - `config/markets/crypto_option.yaml`:期权 book 终于能和其它市场走**同一套闸门**——
