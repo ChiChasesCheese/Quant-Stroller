@@ -284,6 +284,7 @@ advisory),本页只记**能力与基础设施**的演进。
   的字面 panel key 都断言有卡——因为喂空数据的 fixture 只会走 degenerate 早返回,`short_int`
   当年正是这样溜过去的。两条闸各用一个变异实测确认会挂。
 ## 2026-07-27 · 执行漂移归因:把 sim→live 的差距拆成能动手的原因 (qs-lve.13 AC3, #NNN)
+## 2026-07-27 · 执行漂移归因:把 sim→live 的差距拆成能动手的原因 (qs-lve.13 AC3, #554)
 
 **新增**
 - `quant.execution.drift_attribution`:`attribute_drift()` / `DriftAttribution`。
