@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-26 · `crypto.option` 期权订单路径:paper-first 的保证金/到期/点差 broker(qs-cob3,#NNN)
+## 2026-07-26 · `crypto.option` 期权订单路径:paper-first 的保证金/到期/点差 broker(qs-cob3,#540)
 
 **新增**
 - `quant.broker.paper_options.PaperOptionsBroker`:`crypto.option.*` 的**执行路线**,
