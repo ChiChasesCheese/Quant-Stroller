@@ -108,6 +108,7 @@ advisory),本页只记**能力与基础设施**的演进。
   论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
 
 ## 2026-07-27 · BaseBroker→Nautilus 执行客户端桥:Deribit/Alpaca 装进 TradingNode (qs-lve.18, #NNN)
+## 2026-07-27 · BaseBroker→Nautilus 执行客户端桥:Deribit/Alpaca 装进 TradingNode (qs-lve.18, #550)
 
 **新增**
 - `quant.execution.broker_exec_client`:把任意 `BaseBroker` 包成真正的 Nautilus
