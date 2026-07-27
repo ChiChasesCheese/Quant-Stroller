@@ -62,3 +62,22 @@ beads:`dolt` 是 SoT,`research/backlog/tickets.jsonl` 是**给云端构建读的
 
 跨机耐久层:文件不可变且内容定名 → `rsync` 永不冲突、无需 merge。对象存储(R2/S3,零 egress)
 是同一 seam 的后续 adapter。
+
+### 更正(qs-kuuy.8,2026-07-27):上一段的「永不冲突」是错的
+
+跨机同步落地时先去验这个前提,**它不成立**——写路径有两处会让同一 `exp_id` 在两台机器上不同:
+
+1. `ledger.record()` 把 `ledger_scope` 按**传入的 root** 盖章(不是按实验),同一次跑批在本地
+   canonical / fornax scratch 下会写出两个不同的 `ledger_scope`;
+2. `search._record_plateau()` 会**重写已存在的 `exp_id`**、追加 sweep 级列——所以 ledger 文件是
+   「每次跑批写一次」,**不是不可变**,跑过 sweep 的那台机器持有严格更丰富的一行。
+
+这不是学术问题:前提一旦不成立,`rsync --ignore-existing` 就不是「避免冲突」而是**静默按到达
+顺序裁决冲突**,丢掉一条判决——这正是累计 DSR 计费最不能承受的失败模式(qs-ldg 的同类,只是
+从存储拓扑换成了复制路径)。
+
+因此同步落在 `quant.experiment.ledger_sync`:**比内容不比字节**(parquet 字节随 writer 版本变),
+`ledger_scope` 归为 provenance(单独报告、不算冲突,因为 `promote_scratch` 本来就会把 scratch
+盖章的行留在主账目录里),其余不一致 = 真冲突 → **两份都留**(对端副本进 `_conflicts/` 子目录,
+`load_ledger` 的非递归 glob 看不见,所以重复 `exp_id` 永远不会虚增 `n_runs` 或计费)+ 报警 +
+非零退出,由人裁决。`scripts/sync_ledger.sh` 里 rsync 只负责运输。
