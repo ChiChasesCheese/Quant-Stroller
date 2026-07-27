@@ -10,11 +10,16 @@ Run directly (`uv run python -m quant.scheduler.flows.daily`) or deploy via Pref
   prefect deployment run daily-signal
 
 Patrol tasks: ``data-health`` + cross-source reconcile + ``promoted-decay`` (DecayMonitor)
-always run when patrol is on; failures / zero-output / threshold breaches land on the
-unified notify outlet (console + JSONL FileSink, optional webhook) so a dead routine or
-decaying promoted book is visible within the next daily cycle (~24h). Desk health bar
-reads ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``. Does not write reconcile→ledger
++ ``cost-drift`` always run when patrol is on; failures / zero-output / threshold breaches
+land on the unified notify outlet (console + JSONL FileSink, optional webhook) so a dead
+routine or decaying promoted book is visible within the next daily cycle (~24h). Desk health
+bar reads ``decay_alerts.jsonl`` + ``routine_alerts.jsonl``. Does not write reconcile→ledger
 (that remains ``qs-av1``).
+
+The book path also appends every realized fill (three TCA prices) to
+:mod:`quant.execution.fill_log`, which is what makes ``cost-drift`` schedulable: a Prefect run
+is a fresh process, so the patrol needs a rolling window on disk rather than the single tick
+it just ran (qs-ddil, closing qs-2cm8/#480's missing data source).
 """
 
 from __future__ import annotations
@@ -30,6 +35,7 @@ from loguru import logger
 from prefect import flow, task
 
 from quant.broker.paper import PaperBroker
+from quant.core.cost_model import COST_PROFILE_ARTIFACT
 from quant.core.symbols import Symbol
 from quant.data.health import HealthReport, ReconcileReport, cross_source_reconcile, health_report
 from quant.data.ingest import ingest
@@ -41,7 +47,15 @@ from quant.execution.broker_factory import (
     resolve_brokers,
     venue_mode,
 )
+from quant.execution.cost_drift import CostDriftReport, run_cost_drift_patrol
 from quant.execution.engine import LiveEngine, TickResult
+from quant.execution.fill_log import (
+    append_fills,
+    broker_source,
+    default_fill_log_path,
+    load_fills,
+    measurable_fills,
+)
 from quant.execution.protections import (
     ProtectionContext,
     ProtectionManager,
@@ -82,6 +96,11 @@ from quant.risk.calibration_patrol import (
 from quant.strategy.sma_crossover import SmaCrossover
 
 DEFAULT_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
+DEFAULT_COST_DRIFT_ALERT_PATH = Path("research/ops/cost_drift_alerts.jsonl")
+#: How far back the cost-drift patrol pools fills. A tier is a claim about the CURRENT market:
+#: too short and every day's handful of fills is noise, too long and a resolved drift alarm
+#: never clears. One trading quarter is the compromise (qs-ddil).
+DEFAULT_COST_DRIFT_LOOKBACK_DAYS = 63
 PairFetcher = Callable[[str], tuple[pd.DataFrame, pd.DataFrame] | None]
 
 # Injectable webhook transport for hermetic tests (daily decay breach → notify).
@@ -279,6 +298,77 @@ def evaluate_promoted_decay(
         n_output=n,
         detail=detail,
         data={"verdicts": verdicts, "fails": fails},
+    )
+
+
+def evaluate_cost_drift_routine(
+    *,
+    fill_log_path: str | Path | None = None,
+    committed_path: str | Path = COST_PROFILE_ARTIFACT,
+    lookback_days: int = DEFAULT_COST_DRIFT_LOOKBACK_DAYS,
+    notify: NotificationManager | None = None,
+    now: datetime | None = None,
+) -> RoutineResult:
+    """Re-estimate realized cost from the recent fill log and diff it against the committed tier.
+
+    The data source qs-2cm8/#480 deliberately did not build: ``fills`` come from
+    :mod:`quant.execution.fill_log`, which the book path now appends to on every tick, so a
+    fresh Prefect process sees a rolling window instead of the single tick it just ran.
+
+    ``lookback_days`` bounds that window because a cost tier is a claim about *today's*
+    market — without it a drift alarm from last quarter never clears, and a genuine regime
+    change takes months to become visible under the weight of stale fills.
+
+    **Synthetic fills are excluded, not silently averaged in.** A PaperBroker fill's cost is
+    the book's own ``slippage_bps`` plus a structural zero delay (see
+    :mod:`quant.execution.fill_log`), so including it would diff the committed tier against a
+    config value and would fire the day someone tunes that config. When the window holds only
+    such fills the routine reports ``ok=False`` / ``n_output=0`` and says so — the same shape
+    ``evaluate_promoted_decay`` uses for "zero books to monitor", and the same reason: a desk
+    must be able to tell "no drift" from "nothing measurable was looked at".
+
+    Report-only end to end: :func:`~quant.execution.cost_drift.run_cost_drift_patrol` never
+    writes ``cost_profiles.csv``, and putting it on a cron does not change that.
+    """
+    since = (now or datetime.now(UTC)) - timedelta(days=lookback_days)
+    records = load_fills(fill_log_path or default_fill_log_path(), since=since)
+    fills = measurable_fills(records)
+    n_synthetic = len(records) - len(fills)
+    if not fills:
+        detail = (
+            f"{n_synthetic} paper/simulated fills in the last {lookback_days}d and no venue "
+            "fills — measured cost there is the configured slippage_bps, not a measurement"
+            if n_synthetic
+            else f"zero fills in the last {lookback_days}d"
+        )
+        return RoutineResult(
+            name="cost-drift",
+            ok=False,
+            n_output=0,
+            detail=detail,
+            data={"n_measurable": 0, "n_synthetic": n_synthetic, "drifted": []},
+        )
+
+    reports: list[CostDriftReport] = run_cost_drift_patrol(
+        fills, committed_path=committed_path, notify=notify
+    )
+    drifted = [f"{r.market}/{r.scenario}" for r in reports if r.drifted]
+    detail = (
+        f"drift: {', '.join(drifted)} (report-only — cost_profiles.csv unchanged)"
+        if drifted
+        else f"{len(reports)} market/scenario tiers within band ({len(fills)} venue fills)"
+    )
+    return RoutineResult(
+        name="cost-drift",
+        ok=not drifted,
+        n_output=len(reports),
+        detail=detail,
+        data={
+            "n_measurable": len(fills),
+            "n_synthetic": n_synthetic,
+            "drifted": drifted,
+            "report_only": True,
+        },
     )
 
 
@@ -803,6 +893,30 @@ def run_promoted_decay(
 
 
 @task
+def run_cost_drift(
+    *,
+    fill_log_path: str | Path | None = None,
+    committed_path: str | Path = COST_PROFILE_ARTIFACT,
+    alert_path: str | Path = DEFAULT_COST_DRIFT_ALERT_PATH,
+    lookback_days: int = DEFAULT_COST_DRIFT_LOOKBACK_DAYS,
+) -> RoutineResult:
+    """TCA→cost_profile drift patrol → JSONL audit trail + WARN to console on drift.
+
+    Same three-layer shape as ``run_promoted_decay``: a pure evaluator, this thin Prefect
+    ``@task``, and the ``daily_flow`` patrol block. ``ConsoleSink(min_level=WARN)`` keeps the
+    in-band days quiet in CI while every report — drifted or not — lands in the file, so the
+    audit trail shows the patrol ran rather than only that it complained."""
+    Path(alert_path).parent.mkdir(parents=True, exist_ok=True)
+    notify = NotificationManager([FileSink(Path(alert_path)), ConsoleSink(min_level=Level.WARN)])
+    return evaluate_cost_drift_routine(
+        fill_log_path=fill_log_path,
+        committed_path=committed_path,
+        lookback_days=lookback_days,
+        notify=notify,
+    )
+
+
+@task
 def run_risk_calibration(
     inputs: list[BookCalibrationInput],
     *,
@@ -823,6 +937,7 @@ def _run_book_path(
     now: datetime | None,
     fetch_lookback_days: int,
     trade_db_path: str | Path | None = None,
+    fill_log_path: str | Path | None = None,
 ) -> RoutineResult:
     """Resolve marks/weights and tick LiveEngine; return a book-rebalance routine.
 
@@ -925,6 +1040,17 @@ def _run_book_path(
             db.save_equity_point(now or datetime.now(UTC), acct.equity)
             for order in tick.submitted:
                 db.record(order)
+        # qs-ddil: tick.fills carries the three TCA prices and used to die with the process,
+        # which is why the cost-drift patrol (qs-2cm8/#480) shipped with no data source. The
+        # log is stamped with WHICH broker filled, so a downstream patrol can tell a venue
+        # print from a slippage_bps knob (see quant.execution.fill_log).
+        n_fills = 0
+        if tick.fills:
+            n_fills = append_fills(
+                fill_log_path or default_fill_log_path(),
+                tick.fills,
+                source=broker_source(broker),
+            )
         return RoutineResult(
             name="book-rebalance",
             ok=True,
@@ -939,6 +1065,7 @@ def _run_book_path(
                 "equity": acct.equity,
                 "submitted": len(tick.submitted),
                 "blocked": len(tick.blocked),
+                "fills_logged": n_fills,
             },
         )
     finally:
@@ -968,6 +1095,9 @@ def daily_flow(
     calibration_alert_path: str | Path = DEFAULT_CALIBRATION_ALERT_PATH,
     fetch_lookback_days: int = 400,
     trade_db_path: str | Path | None = None,
+    fill_log_path: str | Path | None = None,
+    cost_drift_alert_path: str | Path = DEFAULT_COST_DRIFT_ALERT_PATH,
+    cost_drift_lookback_days: int = DEFAULT_COST_DRIFT_LOOKBACK_DAYS,
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
@@ -992,6 +1122,13 @@ def daily_flow(
     When ``decay_inputs`` is supplied (promoted books + their paper/live streams), the
     ``promoted-decay`` patrol runs alongside ``data-health``: each book's DecayReport is
     appended to ``decay_alert_path`` and a summary joins the routine alert stream.
+
+    ``fill_log_path`` (qs-ddil): where the book path appends its realized :class:`FillTCA`
+    records, and where the always-on ``cost-drift`` patrol reads them back from.
+    ``None`` (default) resolves ``$QUANT_FILL_LOG`` else ``research/ops/fills.jsonl`` at call
+    time — per call, not at import, so the test suite can redirect it away from the desk's
+    real cost sample. Paper-broker fills are logged but never counted as a cost *measurement*
+    (see :mod:`quant.execution.fill_log`).
 
     When ``calibration_inputs`` is supplied (book panels for F1 predicted↔realized),
     the ``risk-calibration`` patrol emits :class:`~quant.risk.calibration_patrol.CalibrationReport`
@@ -1018,6 +1155,7 @@ def daily_flow(
                 now=now_dt,
                 fetch_lookback_days=fetch_lookback_days,
                 trade_db_path=trade_db_path,
+                fill_log_path=fill_log_path,
             )
         )
         patrol_symbols = symbols or [f"{book_spec.market}.{c}" for c in book_spec.universe]
@@ -1064,6 +1202,16 @@ def daily_flow(
                 list(decay_inputs or []),
                 alert_path=decay_alert_path,
                 webhook_url=webhook_url,
+            )
+        )
+        # qs-ddil: always-on like promoted-decay — the desk must be able to tell "cost is in
+        # band" from "nobody re-estimated it". Reads the fill log the book path just appended
+        # to, so it works from a cold Prefect process. Report-only: never rewrites a tier.
+        results.append(
+            run_cost_drift(
+                fill_log_path=fill_log_path,
+                alert_path=cost_drift_alert_path,
+                lookback_days=cost_drift_lookback_days,
             )
         )
         if calibration_inputs:

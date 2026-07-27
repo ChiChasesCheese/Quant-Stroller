@@ -38,9 +38,14 @@ from pathlib import Path
 import pandas as pd
 
 _SCENARIOS = ("aggressive", "central", "conservative")
-_DEFAULT_ARTIFACT = (
+#: The committed cost artifact every gate is judged against. Resolved from ``__file__``, not
+#: cwd, so a cron/Prefect process finds it from any working directory. Public because the
+#: cost-drift patrol has to name it explicitly (``evaluate_cost_drift(committed_path=...)``)
+#: and must diff against the same file the gates read, never a second copy.
+COST_PROFILE_ARTIFACT = (
     Path(__file__).resolve().parents[3] / "market_data" / "reference" / "cost_profiles.csv"
 )
+_DEFAULT_ARTIFACT = COST_PROFILE_ARTIFACT
 
 
 def min_fee_floor_bps(min_fee: float, notional: float) -> float:

@@ -14,6 +14,37 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-27 · cost_drift 巡逻接上日巡 —— 顺带发现纸面成交的「成本」是配置不是测量 (qs-ddil, #563)
+
+**新增**
+- `quant.execution.fill_log`:成交的**持久化**日志(`research/ops/fills.jsonl`,一行一笔)。
+  qs-2cm8(#480)的 `run_cost_drift_patrol` 之所以「交付了但没接调度」,缺的就是数据源——
+  `TickResult.fills` 只活在内存里,而 Prefect 每天是**全新进程**,一本 book 一天的成交也远
+  不够重估一档成本。行里**逐字**存 `FillTCA` 的每个字段(含 `ts`),不预先算 bps:存
+  `delay_bps` 而丢掉它背后的两个价,会让 `evaluate_cost_drift` 与 #554 的 `attribute_drift`
+  从同一笔成交算出不同的数、且**谁都不会发现**。
+- `daily_flow` 的 `cost-drift` 日巡(`evaluate_cost_drift_routine` + `@task run_cost_drift`),
+  照 `promoted-decay` 的三层形状(纯评估器 → Prefect task → patrol block)。**常开**——桌面
+  必须能区分「成本在带内」和「没人重估过」。仍是 report-only:上了 cron 也绝不改 tier。
+
+**修复**
+- `daily_flow` 的生产 book 路径(`_run_book_path`)一直把 `tick.fills` **丢在地上**——三价
+  齐全的 TCA 记录跑完即焚,既喂不了成本巡逻,也喂不了 #554 的漂移归因。现在落盘。
+- **纸面成交不能当成本测量,巡逻显式拒收**(`SYNTHETIC_SOURCES`)。`LiveEngine` 盖
+  `decision_price = mark`,`PaperBroker` 盖 `arrival_price = mark`(纸面是瞬时的)、成交在
+  `mark*(1 ± slippage)` —— 所以 `delay_bps` 是**结构性的 0**、`trading_bps` **恒等于配置的
+  `slippage_bps`**。把这些聚合成「实测成本」去对 committed tier,是拿我们自己选的两个数互比:
+  永远测不到真实漂移,却会在有人调 `slippage_bps` 的那天**报一次假警**。测试
+  `test_paper_fill_cost_is_the_config_not_a_measurement` 对着真 broker 钉住了这一点。
+  纸面成交仍然入库(它是真实执行记录,#554 的 live-vs-paper 归因要用),只是不算价格发现。
+- 每笔成交按 **broker 类**盖 `source`(`broker_source()`)而不是在调用点写死字面量:写死
+  `"paper"` 会在这条路径接上真实 venue 的那天继续自称 paper,于是**真实测量被静默剔除**、
+  巡逻看着健康实则什么都没测。
+- `tests/conftest.py` 加 autouse fixture 把 `$QUANT_FILL_LOG` 指向 tmp —— 与 `$QUANT_LEDGER`
+  同一类 bug:跑一次测试就往桌面真实成本样本里注入假成交,是不行的。
+- 巡逻窗口 `DEFAULT_COST_DRIFT_LOOKBACK_DAYS = 63`(一个交易季):tier 是关于**当下**市场的
+  论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
+
 ## 2026-07-27 · 面板 artifact 改为**按日期局部修复**,不再整名剔除 (qs-yhs1, #551)
 
 **新增**
