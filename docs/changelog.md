@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-26 · 期权定价核对账 Deribit 自家 mark_iv (qs-y1na.3 / qs-cob2, #NNN)
+## 2026-07-26 · 期权定价核对账 Deribit 自家 mark_iv (qs-y1na.3 / qs-cob2, #537)
 
 **新增**
 - `quant.data.options.reconcile`:把 `black_scholes` 定价核与 **Deribit 自己公布的 `mark_iv`**
