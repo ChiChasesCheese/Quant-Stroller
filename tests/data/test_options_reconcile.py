@@ -18,6 +18,7 @@ from quant.core.audit import Severity
 from quant.data.options.black_scholes import black_scholes_price
 from quant.data.options.deribit_chain import CHAIN_COLUMNS
 from quant.data.options.reconcile import (
+    DIAGNOSTIC_COLUMNS,
     ChainReconcileReport,
     chain_implied_vol,
     chain_year_fraction,
@@ -86,6 +87,12 @@ def synthetic_chain(
 def test_fixture_matches_the_raw_chain_contract() -> None:
     # the reconciler consumes exactly what DeribitOptionChainStore emits
     assert list(synthetic_chain().columns) == CHAIN_COLUMNS
+
+
+def test_enrichment_appends_the_declared_diagnostic_columns_and_nothing_else() -> None:
+    # raw stays verbatim; every derived column is declared (schema-on-read contract)
+    for chain in (synthetic_chain(), pd.DataFrame(columns=CHAIN_COLUMNS)):
+        assert list(chain_implied_vol(chain).columns) == CHAIN_COLUMNS + DIAGNOSTIC_COLUMNS
 
 
 def test_year_fraction_is_act_365_to_the_settlement_instant() -> None:

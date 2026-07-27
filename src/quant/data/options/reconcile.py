@@ -335,11 +335,11 @@ def reconcile_enriched_chain(
     ``min_resolvable`` guards the other failure mode: if too few contracts are resolvable the
     snapshot cannot verify anything, and the verdict is WARN with that stated — not a silent OK.
     """
-    chain = enriched
-    currency = str(chain["currency"].iloc[0]) if len(chain) and "currency" in chain else ""
-    ts = pd.to_datetime(chain["ts"], utc=True) if len(chain) else pd.Series(dtype="datetime64[ns]")
-    ts_first = str(ts.min()) if len(chain) else None
-    ts_last = str(ts.max()) if len(chain) else None
+    n_rows = len(enriched)
+    currency = str(enriched["currency"].iloc[0]) if n_rows and "currency" in enriched else ""
+    ts = pd.to_datetime(enriched["ts"], utc=True) if n_rows else pd.Series(dtype="datetime64[ns]")
+    ts_first = str(ts.min()) if n_rows else None
+    ts_last = str(ts.max()) if n_rows else None
 
     inv = enriched[enriched["invertible"].astype(bool)]
     res = enriched[enriched["resolvable"].astype(bool)]
@@ -408,7 +408,7 @@ def reconcile_enriched_chain(
         currency=currency,
         ts_first=ts_first,
         ts_last=ts_last,
-        n_rows=len(chain),
+        n_rows=n_rows,
         n_invertible=len(inv),
         n_resolvable=len(res),
         median_abs_diff_all=_stat(d_all, None),
