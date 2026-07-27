@@ -27,6 +27,9 @@ from quant.data.options.reconcile import (
     reconcile_enriched_chain,
 )
 
+# Every test here inverts a chain, which routes through the [options] extra (vollib).
+pytest.importorskip("vollib", reason="[options] extra absent — `uv sync --extra options`")
+
 TS = pd.Timestamp("2026-07-23 08:00", tz="UTC")
 EXPIRY = pd.Timestamp("2026-08-22 08:00", tz="UTC")  # 30d
 FORWARD = 65000.0

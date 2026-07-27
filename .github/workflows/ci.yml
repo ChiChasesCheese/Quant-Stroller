@@ -91,8 +91,9 @@ jobs:
         # for the core suite (scipy/streamlit/NautilusTrader); alphas (ta_cn +
         # ta-lib 0.6, which bundles its C lib) and ta (freqtrade `technical`) so the
         # alpha-library and freqtrade-parity tests RUN instead of skipping — full
-        # coverage, zero skips.
-        run: uv sync --extra dev --extra backtest --extra app --extra nautilus --extra alphas --extra ta --extra web
+        # coverage, zero skips. options (vollib, pure Python ~1MB) keeps the crypto
+        # options-book IV-inversion contract tests running rather than skipping.
+        run: uv sync --extra dev --extra backtest --extra app --extra nautilus --extra alphas --extra ta --extra web --extra options
 
       - name: Ruff lint
         if: steps.scope.outputs.core == 'true'
