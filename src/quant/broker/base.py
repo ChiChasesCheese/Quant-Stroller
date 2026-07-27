@@ -46,6 +46,18 @@ class BaseBroker(ABC):
     @abstractmethod
     def account(self) -> Account: ...
 
+    def margin_used(self) -> float:
+        """Collateral currently locked by margined positions, in the account currency.
+
+        Zero for every cash/spot venue (buying a share or a coin locks nothing beyond
+        the cash already spent), which is why the default is 0.0 rather than abstract.
+        A margined venue — a written option on ``crypto.option``, a futures short —
+        overrides it, because there the binding constraint on book size is *collateral*,
+        not cash: ``account().equity - margin_used()`` is what is actually deployable.
+        Kept on this ABC (rather than a parallel options broker interface) so upper
+        layers ask one question of every venue (qs-cob3)."""
+        return 0.0
+
     def open_orders(self) -> list[Order]:
         """Venue-side resting / in-flight orders — the set startup boot-reconcile
         (qs-lve.3) diffs against the local TradeDB before allowing the first tick.
