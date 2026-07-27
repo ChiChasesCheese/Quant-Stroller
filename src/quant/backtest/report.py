@@ -121,13 +121,21 @@ def print_report(result: ExperimentResult, *, benchmark: pd.Series | None = None
     print(format_report(result, benchmark=benchmark))
 
 
-def _regime_block(returns: pd.Series) -> list[str]:
-    """Per-regime rows (Sharpe / total return / max drawdown) from the gated OOS
-    returns. Empty/NaN regime windows render ``—`` rather than being dropped."""
-    breakdown = regime_breakdown(returns)
+def _regime_block(returns: pd.Series, data_index: pd.Index | None = None) -> list[str]:
+    """Per-regime rows (Sharpe / total return / max drawdown) from the gated OOS returns.
+
+    qs-qqk: an empty window prints **why** it is empty instead of a row of dashes. Dashes read
+    as "no data" to every reader, but the usual cause is that ``purged_embargo_split`` grades
+    only the back half of the series, so a crisis sitting in the training half was never scored
+    — a methodology problem, not a data gap. ``data_index`` (the panel index the OOS series was
+    carved out of) is what separates the two; without it the row says coverage is unknown."""
+    breakdown = regime_breakdown(returns, data_index=data_index)
     lines = ["-" * _RULE_W, "  REGIME", "-" * _RULE_W]
     name_w = max((len(str(name)) for name in breakdown.index), default=1)
     for name, row in breakdown.iterrows():
+        if not int(row.get("n_days") or 0):
+            lines.append(f"  {name!s:<{name_w}}  {row.get('status')}")
+            continue
         sharpe = _num(row.get("sharpe"), "{:.2f}")
         ret = _pct(row.get("total_return"), 2)
         dd = _pct(row.get("max_drawdown"), 2)

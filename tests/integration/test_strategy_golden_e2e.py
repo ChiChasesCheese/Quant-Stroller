@@ -105,6 +105,12 @@ GOLDEN = {
         ("truncation_invariance", "ok"),
         ("deflated_sharpe", "fail"),
         ("crowding", "ok"),
+        # regolded qs-qqk: run_experiment now always appends the scoring-coverage gate, so the
+        # realized OOS interval (oos_start/oos_end) is on the record for every run — the panel's
+        # span can no longer be mistaken for the scoring span. It only BLOCKS when the caller
+        # declares `target_events`; this fixture declares none, so it is "ok". Verdict, Sharpe
+        # and every other gate are byte-identical: a new field, not a behavior change.
+        ("scoring_coverage", "ok"),
         ("realized_beta", "ok"),
         # qs-kuuy.6: run_experiment now emits the mandatory benchmark-relative tearsheet and its
         # report_gate (WARN-only). This is the new gate in the list, not a verdict change —

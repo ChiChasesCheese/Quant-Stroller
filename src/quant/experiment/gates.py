@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -108,6 +108,115 @@ def data_quality_gate(close: pd.DataFrame, *, max_abs_return: float = 1.0) -> Ga
             {"n_bad": bad},
         )
     return GateResult("data_quality", Severity.OK, "no impossible returns", {"n_bad": 0})
+
+
+def scoring_coverage_gate(
+    oos_index: pd.Index,
+    *,
+    target_events: Mapping[str, tuple[str, str]] | Sequence[str],
+    data_index: pd.Index | None = None,
+    min_scored_bars: int = 1,
+) -> GateResult:
+    """The declared target event(s) must actually fall inside the **scored** window (qs-qqk).
+
+    ``purged_embargo_split`` tiles its test folds over the back half of the series *by design*
+    (``test_starts = linspace(n // 2, n, ...)``), so a 2004→2026 panel is graded only from
+    ~2015. A crisis- or top-targeted study run on such a panel produces an experiment that never
+    contained its own subject: every stress row for ``gfc_2008`` reads ``n/a``, which looks
+    exactly like "the panel doesn't cover 2008" and reads as coverage to anyone who checked the
+    panel's span instead of the scoring span. That is the confusion PR #399 shipped.
+
+    So: crisis/top research **declares** what it is aiming at, and this gate checks the claim.
+    ``target_events`` is either names from :data:`quant.backtest.regime.DEFAULT_REGIMES` or an
+    explicit ``{name: (start, end)}`` mapping (逃顶 studies target specific tops, not only the
+    three canonical crises). An event the scorer never graded is a **FAIL**, distinguishing
+    ``"train half"`` (the data was there, the split never tested it → re-slice the panel or
+    change the split) from ``"outside panel"`` (the data isn't there at all → a different fix).
+
+    ``detail`` always carries ``oos_start`` / ``oos_end`` / ``oos_n_bars`` — the realized scoring
+    interval — whether or not any event was declared, so no report can quietly substitute the
+    panel's span for it again. Declaring nothing is an explicit OK, not an error: most
+    experiments do not aim at a specific historical episode.
+    """
+    from quant.backtest.regime import DEFAULT_REGIMES
+
+    windows = _resolve_target_windows(target_events)
+    detail: dict[str, Any] = {
+        "oos_start": str(pd.Timestamp(oos_index[0]).date()) if len(oos_index) else None,
+        "oos_end": str(pd.Timestamp(oos_index[-1]).date()) if len(oos_index) else None,
+        "oos_n_bars": len(oos_index),
+        "scored": {},
+        "not_scored": {},
+    }
+    if not windows:
+        detail["known_events"] = sorted(DEFAULT_REGIMES)
+        return GateResult(
+            "scoring_coverage",
+            Severity.OK,
+            f"no target event declared; scored {detail['oos_start']}..{detail['oos_end']}",
+            detail,
+        )
+
+    for name, (start, end) in windows.items():
+        n_scored = _n_in_window(oos_index, start, end)
+        if n_scored >= min_scored_bars:
+            detail["scored"][name] = n_scored
+        else:
+            in_data = data_index is not None and _n_in_window(data_index, start, end) > 0
+            detail["not_scored"][name] = "train half" if in_data else "outside panel"
+
+    if detail["not_scored"]:
+        missed = ", ".join(f"{k} ({v})" for k, v in sorted(detail["not_scored"].items()))
+        return GateResult(
+            "scoring_coverage",
+            Severity.FAIL,
+            f"declared target event(s) never scored: {missed} — the OOS window is "
+            f"{detail['oos_start']}..{detail['oos_end']}, not the panel's span. Re-slice the "
+            "panel (or change the split) so the target event lands out-of-sample; an experiment "
+            "that never graded its own subject cannot speak about it.",
+            detail,
+        )
+    return GateResult(
+        "scoring_coverage",
+        Severity.OK,
+        f"target event(s) {sorted(detail['scored'])} scored inside "
+        f"{detail['oos_start']}..{detail['oos_end']}",
+        detail,
+    )
+
+
+def _resolve_target_windows(
+    target_events: Mapping[str, tuple[str, str]] | Sequence[str],
+) -> dict[str, tuple[str, str]]:
+    """Names resolve against ``DEFAULT_REGIMES``; an explicit mapping is taken as-is."""
+    from quant.backtest.regime import DEFAULT_REGIMES
+
+    if isinstance(target_events, Mapping):
+        return {str(k): (str(v[0]), str(v[1])) for k, v in target_events.items()}
+    windows: dict[str, tuple[str, str]] = {}
+    for name in target_events:
+        if name not in DEFAULT_REGIMES:
+            raise ValueError(
+                f"unknown target event {name!r} — use one of {sorted(DEFAULT_REGIMES)} or pass an "
+                "explicit {name: (start, end)} mapping"
+            )
+        windows[str(name)] = DEFAULT_REGIMES[name]
+    return windows
+
+
+def _n_in_window(index: pd.Index, start: str, end: str) -> int:
+    """Bars of ``index`` inside the inclusive ``[start, end]`` window, tz-matched."""
+    if len(index) == 0:
+        return 0
+    tz = getattr(index, "tz", None)
+
+    def _align(ts: pd.Timestamp) -> pd.Timestamp:
+        if tz is None:
+            return ts
+        return ts.tz_localize(tz) if ts.tzinfo is None else ts.tz_convert(tz)
+
+    lo, hi = _align(pd.Timestamp(start)), _align(pd.Timestamp(end))
+    return int(((index >= lo) & (index <= hi)).sum())
 
 
 def _dsr_prob_detail(
