@@ -14,6 +14,33 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
+
+**变更:删掉手搓的 async→sync 桥**
+- `DataSource.fetch_bars` 契约是**同步**的,Nautilus 的 IB 客户端是**异步**的。此前在 adapter 里
+  手搓了一个同步包装器,今晚所有故障**全都住在里面**,而且**每一种都表现为「返回空列表」**——
+  与「IB 那段时间没数据」不可区分,是数据适配器最坏的失败形态:
+  ①**农场未就绪**(API 端口开 ≠ 可用;IB 后端农场 2104/2106/2158 在 socket 之后才连上,
+  之前发的请求挂约 4 分钟后报 `Unable to resolve contract details` —— 一条关于**合约**的消息,
+  而问题是**就绪**,这把一次诊断带进了「限流」死胡同);②**事件循环绑定**(client 绑定到构造时的
+  当前循环,用另一个循环驱动则协程永不完成);③循环已关闭(修 ② 时引入)。
+- 决定性对照:同样参数用**文档写法**(`asyncio.run` 内 `connect` → `sleep` → `request_bars`)
+  **全部成功**(90/88/115 根,含近期数据)。所以 Nautilus 和 IB 都没问题,是那座桥的问题。
+
+**新增:`fetch_ib_close_panel` —— 一次请求拿整个 universe**
+- `request_bars` 接受 `instrument_ids` **列表**。一次请求同时解决三件事:**不触发限流**
+  (1 个请求而非 N 个;IB 对限流的回应是**沉默**不是报错)、**没有跨循环绑定**
+  (单个 `asyncio.run` 拥有 connect/request/disconnect 全程)、**只 settle 一次**。
+- `bars_to_close_panel` 保留了原先真正有价值的那一半:裁掉 IB 的 padding(它按自己的 duration
+  单位向上取整,会返回声明起点**之前**的 bar —— 引擎看不见的前视),以及「IB 没给数据的标的
+  **缺列而非全 NaN 列**」(静默的 NaN 列会让 book 带着零权重的名字跑而无人察觉)。
+
+**前推 dry-run 启动**:`scripts/us_book_forward_track.py` + `us_diversified` book(25 标的,
+低波×动量混合,月频,2bps)。首跑用真 IB 数据 **25/25 标的 · 615 根 · 2024-02-12→2026-07-27**:
+equity 1,138,162.93 · Sharpe +0.578 · CAGR +5.45% · MaxDD −16.01%;
+gap −0.00392,归因 trading −0.00069 / **unfilled −0.00212** / residual −0.00111 → 主因 `unfilled`
+(手数取整 + 500 美元调仓带宽的敞口差),量级与 2bps 月频调仓相符。
+
 ## 2026-07-27 · changelog/research-log 改 append-only 合并——并行 PR 的 CI 成本从 O(N²) 降回 O(N) (#562)
 
 **变更**

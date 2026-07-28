@@ -22,8 +22,9 @@ the other vendor adapters in this package are tested.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pandas as pd
@@ -46,6 +47,23 @@ IB_EXCHANGES: dict[str, str] = {
     "GOOGL": "NASDAQ",
     "META": "NASDAQ",
     "TSLA": "NASDAQ",
+    # SPDR sector ETFs + TLT/GLD: added when us_diversified_book went to forward dry-run,
+    # per the rule above (map an instrument when it is actually traded, not speculatively).
+    "XLB": "ARCA",
+    "XLE": "ARCA",
+    "XLF": "ARCA",
+    "XLI": "ARCA",
+    "XLK": "ARCA",
+    "XLP": "ARCA",
+    "XLU": "ARCA",
+    "XLV": "ARCA",
+    "XLY": "ARCA",
+    "GLD": "ARCA",
+    "TLT": "NASDAQ",
+    "JPM": "NYSE",
+    "XOM": "NYSE",
+    "JNJ": "NYSE",
+    "V": "NYSE",
 }
 
 #: FX pairs route through IDEALPRO regardless of pair.
@@ -62,6 +80,11 @@ DEFAULT_MIN_REQUEST_INTERVAL = 11.0
 #: range legitimately returns nothing, so a couple in a row is normal; a run of them is what a
 #: throttled connection looks like.
 DEFAULT_EMPTY_STREAK_LIMIT = 3
+
+#: Seconds to let a fresh connection settle before the first request, per Nautilus's own
+#: example ("Allow connection to stabilize"). Generous versus the doc's 2s because the farms
+#: are what actually gate usability and they take longer than the socket.
+SETTLE_SECONDS = 20.0
 
 
 class IBPacingSuspectedError(RuntimeError):
@@ -210,56 +233,130 @@ class IBSource(DataSource):
     def _fetch_from_gateway(
         self, *, instrument_id: str, bar_spec: str, start: datetime, end: datetime
     ) -> list[Any]:
-        """Pull bars from a live gateway, reusing one client and one event loop.
+        """One-shot pull for a single symbol, via the same native batch path.
 
-        **The client is created once per source, not once per call.** Nautilus initialises its
-        Rust logging subsystem on client construction, and that can only happen once per
-        process -- a second construction panics with ``attempted to set a logger after the
-        logging system was already initialized``. So the obvious shape (build a client, run,
-        drop it) works exactly once and then takes the process down on the second symbol.
-        Found by fetching two symbols in a row against the real gateway; no mocked fetch could
-        have surfaced it. Reuse is also what IB's pacing limits want."""
-        loop = self._loop_and_client()
-        bars = loop.run_until_complete(
-            self._client.request_bars(
-                bar_specifications=[bar_spec],
-                start_date_time=start.replace(tzinfo=None),
-                end_date_time=end.replace(tzinfo=None),
-                tz_name="UTC",
-                contracts=[],
-                instrument_ids=[instrument_id],
-            )
-        )
-        return list(bars)
-
-    def _loop_and_client(self) -> Any:
-        """The one loop and one connected client this source owns (built on first use)."""
+        Kept so :class:`IBSource` still satisfies the synchronous ``DataSource`` contract, but
+        it is NOT the path a real pull should take: it pays a full connect + settle per symbol.
+        Use :func:`fetch_ib_close_panel` for a universe -- ``request_bars`` accepts a list, and
+        one request for everything is both the documented shape and what keeps IB's pacing
+        limit out of reach."""
         import asyncio
 
-        if self._loop is None:
-            self._loop = asyncio.new_event_loop()
-        if self._client is None:
-            from ibapi.common import MarketDataTypeEnum
-            from nautilus_trader.adapters.interactive_brokers.historical.client import (
-                HistoricInteractiveBrokersClient,
-            )
-
-            self._client = HistoricInteractiveBrokersClient(
+        panel = asyncio.run(
+            _request_close_panel(
+                [instrument_id],
+                start=start,
+                end=end,
+                bar_spec=bar_spec,
                 host=self._host,
                 port=self._port,
                 client_id=self._client_id,
-                # Delayed data needs no paid subscription. Real-time must be a deliberate
-                # choice: a silent fallback to delayed while a strategy assumes real-time
-                # produces a backtest-shaped lie.
-                market_data_type=MarketDataTypeEnum.DELAYED_FROZEN,
-                log_level="ERROR",
             )
-            self._loop.run_until_complete(self._client.connect())
-        return self._loop
+        )
+        code = instrument_id.split(".")[0]
+        if panel.empty or code not in panel.columns:
+            return []
+        col = panel[code].dropna()
+        return [
+            SimpleNamespace(ts_event=int(ts.value), open=v, high=v, low=v, close=v, volume=0.0)
+            for ts, v in col.items()
+        ]
 
     def close(self) -> None:
-        """Release the loop this source owns. The gateway itself is managed separately
-        (``scripts/ib_gateway.sh``) and deliberately outlives any one source."""
-        if self._loop is not None:
-            self._loop.close()
-            self._loop, self._client = None, None
+        """No-op: each pull owns its own event loop for its lifetime (``asyncio.run``), so
+        there is nothing to release. The gateway is managed separately
+        (``scripts/ib_gateway.sh``) and deliberately outlives any source."""
+        return None
+
+
+def instrument_ids_for(universe: Sequence[str]) -> list[str]:
+    """Ticker list -> IB instrument ids. Refuses an unmapped code (see
+    :func:`instrument_id_for_symbol` for why a guess is worse than an error)."""
+    return [instrument_id_for_symbol(Symbol.parse(f"us.stock.{c}")) for c in universe]
+
+
+def bars_to_close_panel(bars: Sequence[Any], *, start: datetime, end: datetime) -> pd.DataFrame:
+    """Flat bar list from one ``request_bars`` -> wide close panel, one column per ticker.
+
+    Clips IB's padding: it rounds a request up to its own duration units and returns bars from
+    before the requested start, which would hand a backtest data from before its declared start
+    -- a look-ahead nothing downstream can see, because the extra bars look ordinary.
+
+    A symbol IB returned nothing for is simply ABSENT, never an all-NaN column: a silent NaN
+    column would ride along in the book at zero weight with nobody seeing it drop out."""
+    rows: dict[str, dict[pd.Timestamp, float]] = {}
+    for b in bars:
+        code = str(b.bar_type.instrument_id).split(".")[0]
+        ts = pd.Timestamp(int(b.ts_event), unit="ns", tz="UTC")
+        rows.setdefault(code, {})[ts] = float(b.close)
+    if not rows:
+        return pd.DataFrame()
+    panel = pd.DataFrame({c: pd.Series(v) for c, v in sorted(rows.items())}).sort_index()
+    lo = pd.Timestamp(start).tz_convert("UTC") if start.tzinfo else pd.Timestamp(start, tz="UTC")
+    hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
+    return panel.loc[(panel.index >= lo) & (panel.index <= hi)]
+
+
+async def _request_close_panel(
+    instrument_ids: Sequence[str],
+    *,
+    start: datetime,
+    end: datetime,
+    bar_spec: str = "1-DAY-LAST",
+    host: str = "127.0.0.1",
+    port: int = 4002,
+    client_id: int = 51,
+    settle: float = SETTLE_SECONDS,
+) -> pd.DataFrame:
+    """The documented Nautilus flow, once, for the whole universe.
+
+    ``connect`` -> settle -> ONE ``request_bars`` with every instrument id -> panel. The batch
+    is the point: N separate requests is how a universe pull earns a pacing violation, and IB
+    answers a violation with silence rather than an error."""
+    import asyncio
+
+    from ibapi.common import MarketDataTypeEnum
+    from nautilus_trader.adapters.interactive_brokers.historical.client import (
+        HistoricInteractiveBrokersClient,
+    )
+
+    client = HistoricInteractiveBrokersClient(
+        host=host,
+        port=port,
+        client_id=client_id,
+        # Delayed data needs no paid subscription. Real-time must be a deliberate choice: a
+        # silent fallback while a strategy assumes real-time is a backtest-shaped lie.
+        market_data_type=MarketDataTypeEnum.DELAYED_FROZEN,
+        log_level="ERROR",
+    )
+    await client.connect()
+    # IB's back-end farms (2104 usfarm / 2106 ushmds / 2158 secdefil) connect AFTER the socket.
+    # A request issued before them hangs ~4 minutes and fails with "Unable to resolve contract
+    # details" -- a message about the CONTRACT for a problem about READINESS. Nautilus's own
+    # example does the same thing ("Allow connection to stabilize") and exposes no readiness
+    # API, so waiting is the documented answer rather than something to invent around.
+    await asyncio.sleep(settle)
+    bars = await client.request_bars(
+        bar_specifications=[bar_spec],
+        start_date_time=start.replace(tzinfo=None),
+        end_date_time=end.replace(tzinfo=None),
+        tz_name="America/New_York",
+        contracts=[],
+        instrument_ids=list(instrument_ids),
+    )
+    return bars_to_close_panel(list(bars), start=start, end=end)
+
+
+def fetch_ib_close_panel(
+    universe: Sequence[str], *, start: datetime, end: datetime, **kwargs: Any
+) -> pd.DataFrame:
+    """Synchronous entry point: one connect, one request, one loop, for a whole universe.
+
+    ``asyncio.run`` owns the loop for the call's lifetime, so the client is never driven by a
+    loop it was not constructed on -- a mismatch that silently returned empty lists and was
+    indistinguishable from IB having no data."""
+    import asyncio
+
+    return asyncio.run(
+        _request_close_panel(instrument_ids_for(universe), start=start, end=end, **kwargs)
+    )

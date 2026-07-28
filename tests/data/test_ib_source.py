@@ -110,24 +110,41 @@ def test_an_empty_ib_response_is_an_empty_contract_frame_not_a_crash() -> None:
     assert list(out.columns) == ["ts", "open", "high", "low", "close", "volume"]
 
 
-def test_the_gateway_client_is_built_once_per_source_not_once_per_call() -> None:
-    """A source-level guard for a crash that only appears on the SECOND call.
+def test_a_pull_owns_its_event_loop_end_to_end() -> None:
+    """A source-level guard for a failure that only shows up against a live gateway.
 
-    Nautilus initialises its Rust logging subsystem when a client is constructed, and that can
-    happen only once per process -- constructing a second one panics with "attempted to set a
-    logger after the logging system was already initialized". The natural shape (build a
-    client, run, drop it) therefore works for exactly one symbol and then kills the process on
-    the next. Found by fetching two symbols in a row against a real gateway; no injectable
-    fetch reproduces it, so what is pinned here is that construction stays inside the cached
-    accessor rather than in the per-call path."""
+    The Nautilus client binds to whatever loop is CURRENT when it is constructed. The earlier
+    shape here built the client once and drove it from a separately-created loop -- so every
+    request was driven by a loop the client was not attached to, the coroutine never completed,
+    and ``request_bars`` returned an empty list. Indistinguishable from "IB has no data", which
+    is the worst way for a data adapter to fail.
+
+    ``asyncio.run`` owning connect, request and disconnect makes the mismatch impossible. No
+    hermetic test can reproduce the original bug, so what is pinned is that construction and
+    driving stay inside the same ``asyncio.run``."""
     import inspect
 
     from quant.data.sources import ib_source
 
-    per_call = inspect.getsource(ib_source.IBSource._fetch_from_gateway)
-    assert "HistoricInteractiveBrokersClient(" not in per_call, (
-        "constructing the client per call re-initialises Nautilus logging and panics on the "
-        "second fetch"
+    src = inspect.getsource(ib_source._request_close_panel)
+    assert "await client.connect()" in src and "await client.request_bars(" in src, (
+        "connect and request must live in the same coroutine, hence the same loop"
     )
-    cached = inspect.getsource(ib_source.IBSource._loop_and_client)
-    assert "HistoricInteractiveBrokersClient(" in cached
+    entry = inspect.getsource(ib_source.fetch_ib_close_panel)
+    assert "asyncio.run(" in entry
+    assert not hasattr(ib_source.IBSource, "_loop_and_client"), (
+        "the hand-rolled sync-over-async bridge is gone; every failure it produced looked "
+        "like an empty response"
+    )
+
+
+def test_one_request_covers_the_whole_universe_not_one_per_symbol() -> None:
+    """The batch shape is what keeps IB's pacing limit out of reach: N separate requests is how
+    a universe pull earns a violation, and IB answers a violation with silence."""
+    import inspect
+
+    from quant.data.sources import ib_source
+
+    src = inspect.getsource(ib_source._request_close_panel)
+    assert "instrument_ids=list(instrument_ids)" in src
+    assert src.count("request_bars(") == 1
