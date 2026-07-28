@@ -68,6 +68,26 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
   `overnight_etf` 在本地 `.baseline_cache` 上因 open/close 复权基准不一致而爆表——诊断见 PR,
   未在此修(不是执行层 bug),已用 `xfail` 诚实标注而非放宽阈值。
 
+## 2026-07-28 · bar 时间戳约定钉死:CONTEXT.md 术语 + 断言测试 (qs-6gv8) (#574)
+
+**新增**
+- `CONTEXT.md` 新增术语「bar 时刻(bar timestamp convention)」:bar 的时间戳 = **收盘**
+  时刻,区间左开右闭 `(start, end]`,对齐 NautilusTrader 的 `ts_init` 语义;
+  `src/quant/data/base.py`(`DataSource.fetch_bars` 契约)同步落一处代码级 docstring。
+- `tests/backtest/test_bar_timestamp_convention.py`:钉死 NautilusTrader 的
+  `BarDataWrangler` 对我们给的索引**不做任何验证/位移**(ts_event=ts_init=原样);
+  钉死 `book_engine.py` 键在 `bar.ts_event` 上的目标查找与面板索引一致时才生效,
+  并用一条 canary 测试证实——面板索引与 bar 时间戳一旦错位,`BookNautilusEngine`
+  会**静默**把整本 book 归零重仓为"从未成交",不报错不告警。
+- `tests/data/test_bar_timestamp_convention.py`:参数化遍历 `data/sources/*.py` 全部
+  12 个 adapter(+ `spliced_cn_src` 显式 skip + 理由),逐个钉死"该 vendor 归一到什么、
+  已知/未知程度如何"。**发现**:多数 adapter 是未经验证的原样透传(vendor 真实开/收盘
+  语义 UNDOCUMENTED);`yahoo_chart_src.py` 是唯一显式声明语义的 adapter,且它自己的
+  注释承认 daily/intraday 都是**开盘**时刻,与本票钉的收盘约定**矛盾**——`.dt.normalize()`
+  只是把它 floor 到日期做去重键,不是转收盘;ccxt 更严重,同一适配器下不同交易所
+  connect 到底是开盘还是收盘时刻**没有统一约定**(ccxt 自己的 issue 追踪器已确认)。
+  以上均**未修正**(会静默改变历史回测结果),留给人判断,详见 PR #574 描述。
+
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
 **更正**

@@ -60,6 +60,17 @@ _Avoid_: 直接用 vendor `close`(未复权,含幻影跳空)。
 任何值只在其公布日之后可见。指数成员、基本面、业绩预告都按 PIT 对齐,违者即前视。
 _Avoid_: 用当今名单回填历史(生存者偏差)
 
+**bar 时刻(bar timestamp convention)**:
+一根 bar 的时间戳代表该 bar 的**收盘**时刻,而非开盘;bar 覆盖的区间是**左开右闭**
+`(start, end]`。这对齐 NautilusTrader 的规定——排序与防前视唯一依据 `ts_init`
+(stable sort),且 `ts_init` 必须是收盘时刻(官方理由即 prevents look-ahead bias),
+`time_bars_interval_type` 默认也是 `(start, end]`。全仓的 `raw/bars/panel` 索引、
+`book_engine`/`nautilus_engine` 键在 `bar.ts_event` 上的路径,都必须遵守同一约定;
+换一个 vendor 若其原始时间戳语义不同(开盘 vs 收盘),归一到这个约定是 adapter 的
+责任,不是下游的责任。
+_Avoid_: 假定某 vendor 的原始时间戳"显然"是收盘时刻而不加验证；把开盘时刻的
+timestamp 未经归一直接透传给 `ts_event`/panel 索引
+
 **bundle**:
 一次实验的数据面板集(`close/high/...` + 声明的非价量面板),由 provider 解析注入。
 
