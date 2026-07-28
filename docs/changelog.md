@@ -14,6 +14,12 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · 决策序列 replay + 比对器:重构前后行为一致性证据(qs-x8s7,#571)
+
+- `quant.experiment.replay_decisions`(纯函数 replay + `diff_sequences` 比对器,默认精确相等)
+  + `quant.papertrack.golden_decisions` + `research/golden/decisions/*.jsonl` + `quant replay-decisions`
+  CLI——qs-jao4/qs-wnok/qs-df69 三张执行层重构票的验收判据。
+
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
 **更正**

@@ -41,6 +41,7 @@ from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
 from quant.execution.wallets import Wallets
 from quant.experiment.reconcile import ReconcileResult, reconcile
+from quant.experiment.replay_decisions import mark_dates
 from quant.papertrack.spec import BookSpec
 
 DEFAULT_OUT_ROOT = Path("research/paper_track")
@@ -95,14 +96,6 @@ def load_field_panels(
     for field in spec.mark_fields:
         panels[field] = pd.DataFrame({code: df[field] for code, df in frames.items()}).sort_index()
     return panels
-
-
-def _mark_dates(panel: Mapping[str, pd.DataFrame], fields: tuple[str, ...]) -> pd.DatetimeIndex:
-    """The bar dates every mark field agrees on (each bar must have all its marks)."""
-    idx = panel[fields[0]].dropna(how="all").index
-    for field in fields[1:]:
-        idx = idx.intersection(panel[field].dropna(how="all").index)
-    return pd.DatetimeIndex(idx).sort_values()
 
 
 def _replay(
@@ -364,7 +357,7 @@ def run_track(
         if store is None or start is None or end is None:
             raise ValueError("run_track needs either a pre-built panel or (store, start, end)")
         panel = load_field_panels(spec, start, end, store)
-    dates = _mark_dates(panel, spec.mark_fields)
+    dates = mark_dates(panel, spec.mark_fields)
     equity, weights, fills, realized = _replay(spec, panel, dates, manager=manager)
     expected = _expected_returns(spec, panel, weights, dates)
     live = equity.pct_change(fill_method=None).dropna()
