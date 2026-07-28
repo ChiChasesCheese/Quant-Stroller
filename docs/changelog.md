@@ -28,6 +28,7 @@ advisory),本页只记**能力与基础设施**的演进。
   无需改动。Golden/注册 book 面板不经过这条聚合路径(日频面板走 `ohlcv_panels`,不走 tick 聚合),
   不受影响。阻塞 `qs-6vwx`/`qs-spuj`/`qs-v1nr`/`qs-l8e2` 等 cadence 派生实现票。
 ## 2026-07-28 · `OrderStatus` 补 `EXPIRED`——三处 adapter + paper_options 对称修复(qs-2c17)
+## 2026-07-28 · `OrderStatus` 补 `EXPIRED`——三处 adapter + paper_options 对称修复(qs-2c17,#581)
 
 - 落地 qs-df69 裁决:`OrderStatus` 加 `EXPIRED` 成员,`alpaca.py`/`ccxt_broker.py`/`paper.py`
   三处把「过期」窄化成 `CANCELED` 的 adapter 改为 `EXPIRED`;`order_state.py` TERMINAL
