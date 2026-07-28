@@ -18,6 +18,18 @@ forever after.
 
 The fetch is injectable (``fetch_fn``) so the contract is testable with no gateway, matching how
 the other vendor adapters in this package are tested.
+
+**Raw bars are typed structurally, not as a bare ``Any`` (qs-jao4).** The classes below
+(:class:`_RawBar`, :class:`_TaggedBar`) are :class:`~typing.Protocol` s, not Nautilus's own
+``Bar`` -- a real Nautilus ``Bar`` satisfies them, and so does the ``SimpleNamespace`` stand-in
+the adapter tests use, which is the whole point of the injectable ``fetch_fn`` seam above.
+Pinning the parameter to Nautilus's own type would make that seam a lie (mypy would reject the
+very test doubles the module docstring says this is designed around). Note this module's one
+genuine ``nautilus_trader`` import, inside :func:`_request_panels`, deliberately stays lazy: it
+reaches ``nautilus_trader.adapters.interactive_brokers.historical.client``, which itself imports
+``ibapi`` at module scope -- ``ibapi`` ships only with the still-optional ``[ib]`` extra, so
+hoisting this one would make importing this module fail without it, breaking the very tests
+this docstring just described.
 """
 
 from __future__ import annotations
@@ -25,12 +37,38 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Protocol
 
 import pandas as pd
 
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
+
+
+class _RawBar(Protocol):
+    """Structural shape :meth:`IBSource.fetch_bars` reads off one raw bar."""
+
+    ts_event: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+
+
+class _BarTypeLike(Protocol):
+    """Only ``instrument_id`` is read, and only via ``str()`` -- so it is typed as ``object``
+    rather than pinned to Nautilus's own (Cython, unstubbed) ``InstrumentId``."""
+
+    instrument_id: object
+
+
+class _TaggedBar(_RawBar, Protocol):
+    """A raw bar tagged with its instrument -- what one ``request_bars`` call returns, real or
+    (in tests) a ``SimpleNamespace`` stand-in."""
+
+    bar_type: _BarTypeLike
+
 
 #: Symbol code -> IB exchange. There is no derivable rule (SPY is ARCA, AAPL is NASDAQ, and an
 #: ADR may be somewhere else entirely), so this is a lookup, and an unknown code is an error
@@ -146,7 +184,7 @@ class IBSource(DataSource):
     def __init__(
         self,
         *,
-        fetch_fn: Callable[..., list[Any]] | None = None,
+        fetch_fn: Callable[..., list[_RawBar]] | None = None,
         host: str = "127.0.0.1",
         port: int = 4002,
         client_id: int = 51,
@@ -232,7 +270,7 @@ class IBSource(DataSource):
 
     def _fetch_from_gateway(
         self, *, instrument_id: str, bar_spec: str, start: datetime, end: datetime
-    ) -> list[Any]:
+    ) -> list[_RawBar]:
         """One-shot pull for a single symbol, via the same native batch path.
 
         Kept so :class:`IBSource` still satisfies the synchronous ``DataSource`` contract, but
@@ -276,7 +314,9 @@ def instrument_ids_for(universe: Sequence[str]) -> list[str]:
     return [instrument_id_for_symbol(Symbol.parse(f"us.stock.{c}")) for c in universe]
 
 
-def bars_to_close_panel(bars: Sequence[Any], *, start: datetime, end: datetime) -> pd.DataFrame:
+def bars_to_close_panel(
+    bars: Sequence[_TaggedBar], *, start: datetime, end: datetime
+) -> pd.DataFrame:
     """Flat bar list from one ``request_bars`` -> wide close panel, one column per ticker.
 
     Clips IB's padding: it rounds a request up to its own duration units and returns bars from
@@ -299,7 +339,7 @@ def bars_to_close_panel(bars: Sequence[Any], *, start: datetime, end: datetime) 
 
 
 def bars_to_panels(
-    bars: Sequence[Any], *, start: datetime, end: datetime
+    bars: Sequence[_TaggedBar], *, start: datetime, end: datetime
 ) -> dict[str, pd.DataFrame]:
     """Flat bar list -> ``{open, high, low, close, volume}`` wide panels sharing one index.
 

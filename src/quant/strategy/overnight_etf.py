@@ -20,6 +20,10 @@ design choice made wrongly the first time, not an inherent live/backtest diverge
 
 The pure functions here (:func:`select_longs`, :func:`target_qty`) carry the whole decision, so
 the Nautilus subclass stays thin enough to read and the logic stays testable as arithmetic.
+
+``nautilus_trader`` is a hard dependency (ADR-0010, qs-jao4): :class:`OvernightEtfStrategy` is a
+normal module-level class rather than a factory built on first use to dodge a module-level
+import.
 """
 
 from __future__ import annotations
@@ -31,6 +35,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from nautilus_trader.model.enums import OrderSide
+from nautilus_trader.trading.strategy import Strategy
 
 #: Lookback for the overnight-momentum gate, unchanged from the demoted book.
 DEFAULT_WINDOW = 40
@@ -80,133 +86,127 @@ def target_qty(*, equity: float, n_slots: int, price: float, gross: float = DEFA
     return math.floor(equity * gross / n_slots / price)
 
 
-def build_strategy_class() -> type:
-    """Define the Nautilus subclass on first use, keeping ``nautilus_trader`` a lazy import
-    (the ``[nautilus]`` extra stays optional, as everywhere else in this package)."""
-    from nautilus_trader.model.enums import OrderSide
-    from nautilus_trader.trading.strategy import Strategy
+class OvernightEtfStrategy(Strategy):  # type: ignore[misc]
+    """Daily-bar rebalance: flatten, then take the current overnight-momentum selection.
 
-    class OvernightEtfStrategy(Strategy):  # type: ignore[misc]
-        """Daily-bar rebalance: flatten, then take the current overnight-momentum selection."""
+    A normal module-level class, not a factory built on first use -- ``nautilus_trader`` is a
+    hard dependency (ADR-0010, qs-jao4), so the lazy-construction workaround this class used to
+    need (to keep the old ``[nautilus]`` extra genuinely optional) no longer applies. The
+    ``# type: ignore[misc]`` stays: Nautilus's ``Strategy`` is a Cython class with no stub, so
+    mypy sees its own type as ``Any`` regardless of import timing -- unrelated to optionality."""
 
-        def __init__(self, book: Any) -> None:
-            # Nautilus's Strategy enforces that `config` is a StrategyConfig, so the BOOK is
-            # not passed through it -- Nautilus's config is Nautilus's contract, and smuggling
-            # our own object through it would fail a type check that exists for good reason.
-            # The book is injected as a plain attribute instead.
-            super().__init__()
-            self.book = book
-            self._bars: dict[str, list[Any]] = {}
-            self._quotes: dict[str, float] = {}
+    def __init__(self, book: Any) -> None:
+        # Nautilus's Strategy enforces that `config` is a StrategyConfig, so the BOOK is
+        # not passed through it -- Nautilus's config is Nautilus's contract, and smuggling
+        # our own object through it would fail a type check that exists for good reason.
+        # The book is injected as a plain attribute instead.
+        super().__init__()
+        self.book = book
+        self._bars: dict[str, list[Any]] = {}
+        self._quotes: dict[str, float] = {}
 
-        def on_start(self) -> None:
-            for bar_type in self.book.bar_types:
-                self.subscribe_bars(bar_type)
-                # Quote ticks alongside the daily bars: the SIGNAL is daily (overnight returns
-                # need one open and one close), but the PRICE used to size an order should be
-                # the live quote, not a close that is minutes stale by the time we act.
-                self.subscribe_quote_ticks(bar_type.instrument_id)
-            # Moments come from the BOOK crossed with the market calendar, never from
-            # constants here — a strategy with its own idea of when to trade has already
-            # forked from the book it is supposed to be running (see quant.strategy.contract).
-            for moment in self.book.moments:
-                fire = moment.next_utc()
-                self.clock.set_timer(
-                    name=moment.field,
-                    interval=dt.timedelta(days=1),
-                    start_time=fire,
-                    callback=self._on_moment,
-                )
-                self.log.info(f"{moment.field} moment {moment.at} {moment.tz} → {fire.isoformat()}")
-
-        def on_quote_tick(self, tick: Any) -> None:
-            """Freshest tradable price per name. Bars say what happened; the quote says what we
-            can actually transact at right now, and the two differ by exactly the gap that
-            turns a backtest fill into a live one."""
-            self._quotes[str(tick.instrument_id.symbol)] = (
-                float(tick.bid_price + tick.ask_price) / 2
+    def on_start(self) -> None:
+        for bar_type in self.book.bar_types:
+            self.subscribe_bars(bar_type)
+            # Quote ticks alongside the daily bars: the SIGNAL is daily (overnight returns
+            # need one open and one close), but the PRICE used to size an order should be
+            # the live quote, not a close that is minutes stale by the time we act.
+            self.subscribe_quote_ticks(bar_type.instrument_id)
+        # Moments come from the BOOK crossed with the market calendar, never from
+        # constants here — a strategy with its own idea of when to trade has already
+        # forked from the book it is supposed to be running (see quant.strategy.contract).
+        for moment in self.book.moments:
+            fire = moment.next_utc()
+            self.clock.set_timer(
+                name=moment.field,
+                interval=dt.timedelta(days=1),
+                start_time=fire,
+                callback=self._on_moment,
             )
+            self.log.info(f"{moment.field} moment {moment.at} {moment.tz} → {fire.isoformat()}")
 
-        def on_bar(self, bar: Any) -> None:
-            """Accumulate history only. Bars no longer TRIGGER trading -- the clock does.
+    def on_quote_tick(self, tick: Any) -> None:
+        """Freshest tradable price per name. Bars say what happened; the quote says what we
+        can actually transact at right now, and the two differ by exactly the gap that
+        turns a backtest fill into a live one."""
+        self._quotes[str(tick.instrument_id.symbol)] = float(tick.bid_price + tick.ask_price) / 2
 
-            A daily bar reaches a live node after the close, so acting on its arrival would put
-            the entry after the moment it is supposed to happen and leave the exit with nothing
-            to fire on at all."""
-            self._bars.setdefault(str(bar.bar_type.instrument_id.symbol), []).append(bar)
+    def on_bar(self, bar: Any) -> None:
+        """Accumulate history only. Bars no longer TRIGGER trading -- the clock does.
 
-        def _on_moment(self, event: Any) -> None:
-            # The timer is named after the mark field it realises, so the book's own
-            # declaration decides what happens — "open" flattens, "close" enters.
-            field = str(getattr(event, "name", ""))
-            if field == "open":
-                self.log.info("open moment — flattening")
-                self._flatten()
-                return
-            self._enter()
+        A daily bar reaches a live node after the close, so acting on its arrival would put
+        the entry after the moment it is supposed to happen and leave the exit with nothing
+        to fire on at all."""
+        self._bars.setdefault(str(bar.bar_type.instrument_id.symbol), []).append(bar)
 
-        def _enter(self) -> None:
-            n = len(self.book.bar_types)
-            if len(self._bars) != n or len({len(v) for v in self._bars.values()}) != 1:
-                self.log.info(f"entry skipped: {len(self._bars)}/{n} names have history")
-                return
-            opens = pd.DataFrame({c: [float(b.open) for b in v] for c, v in self._bars.items()})
-            closes = pd.DataFrame({c: [float(b.close) for b in v] for c, v in self._bars.items()})
-            picks = select_longs(opens, closes, window=self.book.window)
-            if picks is None:
-                self.log.info(f"warm-up: {len(opens)}/{self.book.window} bars")
-                return
-
-            equity = self._equity()
-            self.log.info(f"entry moment: picks={picks} equity={equity:,.0f}")
+    def _on_moment(self, event: Any) -> None:
+        # The timer is named after the mark field it realises, so the book's own
+        # declaration decides what happens — "open" flattens, "close" enters.
+        field = str(getattr(event, "name", ""))
+        if field == "open":
+            self.log.info("open moment — flattening")
             self._flatten()
-            for code in picks:
-                # Live quote first; the last close is the fallback when no quote has arrived.
-                price = self._quotes.get(code) or float(self._bars[code][-1].close)
-                qty = target_qty(
-                    equity=equity, n_slots=len(picks), price=price, gross=self.book.gross
+            return
+        self._enter()
+
+    def _enter(self) -> None:
+        n = len(self.book.bar_types)
+        if len(self._bars) != n or len({len(v) for v in self._bars.values()}) != 1:
+            self.log.info(f"entry skipped: {len(self._bars)}/{n} names have history")
+            return
+        opens = pd.DataFrame({c: [float(b.open) for b in v] for c, v in self._bars.items()})
+        closes = pd.DataFrame({c: [float(b.close) for b in v] for c, v in self._bars.items()})
+        picks = select_longs(opens, closes, window=self.book.window)
+        if picks is None:
+            self.log.info(f"warm-up: {len(opens)}/{self.book.window} bars")
+            return
+
+        equity = self._equity()
+        self.log.info(f"entry moment: picks={picks} equity={equity:,.0f}")
+        self._flatten()
+        for code in picks:
+            # Live quote first; the last close is the fallback when no quote has arrived.
+            price = self._quotes.get(code) or float(self._bars[code][-1].close)
+            qty = target_qty(equity=equity, n_slots=len(picks), price=price, gross=self.book.gross)
+            if qty <= 0:
+                self.log.warning(
+                    f"{code}: no usable price — skipping rather than sending "
+                    f"an order at an invented one"
                 )
-                if qty <= 0:
-                    self.log.warning(
-                        f"{code}: no usable price — skipping rather than sending "
-                        f"an order at an invented one"
-                    )
-                    continue
-                self._market(code, OrderSide.BUY, qty)
+                continue
+            self._market(code, OrderSide.BUY, qty)
 
-        # ------------------------------------------------------------------ helpers
+    # ---------------------------------------------------------------------- helpers
 
-        def _equity(self) -> float:
-            account = self.portfolio.account(self.book.venue_obj)
-            if account is None:
-                return 0.0
-            total = account.balances_total()
-            return float(next(iter(total.values())).as_double()) if total else 0.0
+    def _equity(self) -> float:
+        account = self.portfolio.account(self.book.venue_obj)
+        if account is None:
+            return 0.0
+        total = account.balances_total()
+        return float(next(iter(total.values())).as_double()) if total else 0.0
 
-        def _flatten(self) -> None:
-            """Close every open position before taking the new selection. A position that
-            survives a rebalance is exposure nobody chose this bar."""
-            for pos in self.cache.positions_open(strategy_id=self.id):
-                self.close_position(pos)
+    def _flatten(self) -> None:
+        """Close every open position before taking the new selection. A position that
+        survives a rebalance is exposure nobody chose this bar."""
+        for pos in self.cache.positions_open(strategy_id=self.id):
+            self.close_position(pos)
 
-        def _market(self, code: str, side: Any, qty: int) -> None:
-            from nautilus_trader.model.identifiers import InstrumentId
-            from nautilus_trader.model.objects import Quantity
+    def _market(self, code: str, side: Any, qty: int) -> None:
+        from nautilus_trader.model.identifiers import InstrumentId
+        from nautilus_trader.model.objects import Quantity
 
-            iid = next(
-                (
-                    bt.instrument_id
-                    for bt in self.book.bar_types
-                    if str(bt.instrument_id.symbol) == code
-                ),
-                None,
-            )
-            if iid is None or not isinstance(iid, InstrumentId):
-                return
-            order = self.order_factory.market(
-                instrument_id=iid, order_side=side, quantity=Quantity.from_int(qty)
-            )
-            self.submit_order(order)
-            self.log.info(f"submitted {side} {qty} {iid}")
-
-    return OvernightEtfStrategy
+        iid = next(
+            (
+                bt.instrument_id
+                for bt in self.book.bar_types
+                if str(bt.instrument_id.symbol) == code
+            ),
+            None,
+        )
+        if iid is None or not isinstance(iid, InstrumentId):
+            return
+        order = self.order_factory.market(
+            instrument_id=iid, order_side=side, quantity=Quantity.from_int(qty)
+        )
+        self.submit_order(order)
+        self.log.info(f"submitted {side} {qty} {iid}")

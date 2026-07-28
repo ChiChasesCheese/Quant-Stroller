@@ -107,7 +107,7 @@ def main() -> int:
     from quant.data.sources.ib_source import instrument_ids_for
     from quant.execution.ib_node import build_ib_node_config
     from quant.papertrack.books import certify_book, overnight_etf_book
-    from quant.strategy.overnight_etf import build_strategy_class
+    from quant.strategy.overnight_etf import OvernightEtfStrategy
 
     # Gateway up and ANSWERING before the node is constructed. `TradingNode.build()` starts its
     # own connect/reconnect loop immediately, so building first means the node spends its
@@ -138,8 +138,6 @@ def main() -> int:
     node.add_exec_client_factory(IB, InteractiveBrokersLiveExecClientFactory)
     node.build()
 
-    strategy_cls = build_strategy_class()
-
     # SimpleNamespace, not a class body: a class body does NOT close over the enclosing
     # function's locals, so `bar_types = tuple(bar_types)` inside one raises NameError.
     cfg_obj = SimpleNamespace(
@@ -152,7 +150,7 @@ def main() -> int:
         moments=tuple(_token.moments),
     )
 
-    strategy = strategy_cls(cfg_obj)
+    strategy = OvernightEtfStrategy(cfg_obj)
     node.trader.add_strategy(strategy)
 
     mode = "ARMED — will submit real orders" if args.arm else "READ-ONLY — logs only"

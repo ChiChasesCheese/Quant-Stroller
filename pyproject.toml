@@ -26,6 +26,19 @@ dependencies = [
     "httpx>=0.27",
     "requests>=2.31",
     "joblib>=1.3",
+    # Event-driven, execution-realistic backtest engine and the live/real-money path
+    # (ADR-0008/ADR-0010, qs-jao4). Was an opt-in `[nautilus]` extra; promoted to a hard
+    # dependency because "optional" bought three regression-prone lazy-class-factory /
+    # `-> Any` escape hatches across the execution layer and had no consumer of a
+    # nautilus-free install (CI already installed the extra; only fornax and one mac run
+    # this repo). Floor pinned at the version this migration was verified against
+    # (nautilus_trader==1.221.0): its Rust core has a 15th `OrderStatus` variant, `VOIDED`,
+    # that the Python-facing enum in `nautilus_trader.model.enums` does not expose (14
+    # members) -- a future version bump that surfaces it must extend
+    # `broker_exec_client.to_nautilus_order_status`'s table, not silently inherit a default.
+    # Upgrades beyond this floor go through a dedicated PR that reruns
+    # `quant replay-decisions --against golden` for every `BOOK_REGISTRY` book (ADR-0010).
+    "nautilus_trader>=1.220",
 ]
 
 [project.optional-dependencies]
@@ -73,11 +86,12 @@ alphas = [
     # exposed as rolling-window factors via quant.alpha.library.load_tsfresh.
     "tsfresh>=0.20",
 ]
-# Event-driven, execution-realistic backtest engine (also a live path). Used as the
-# fidelity gate alongside the vectorized gated research engine. Optional extra.
-nautilus = [
-    "nautilus_trader>=1.220",
-]
+# DEPRECATED empty shell (qs-jao4): `nautilus_trader` moved to the core `dependencies` above
+# (ADR-0010). Kept as a no-op install target -- rather than deleting the extra outright -- so
+# `uv sync --extra nautilus` in existing muscle memory / this file's own Commands section /
+# CI workflows (ci.yml, baseline.yml) keeps working unchanged; it installs nothing because
+# there is nothing left to add.
+nautilus = []
 # Interactive Brokers via Nautilus's native adapter (qs-lve.19). Pulls `ibapi` (repackaged by
 # NautilusTrader) plus the docker client the headless DockerizedIBGateway drives. Opt-in: IBKR
 # is one venue among several and the core install stays free of a broker SDK it may never use.
