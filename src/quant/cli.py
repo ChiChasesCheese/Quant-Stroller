@@ -924,6 +924,103 @@ def book(window: int, max_weight: float, ledger: str | None) -> None:
         click.echo(f"  gate {g.name:16s}: {g.severity.value:4s} - {g.message}")
 
 
+@cli.command("replay-decisions")
+@click.option(
+    "--book", "book_name", required=True, help="a name in quant.papertrack.books.BOOK_REGISTRY"
+)
+@click.option(
+    "--against",
+    default=None,
+    help='compare against "golden" (research/golden/decisions/<book>.jsonl, same panel window '
+    "gen_golden_decisions.py used) or a path to a previously-written decision-sequence jsonl "
+    "file (built from your own --start/--end -- the fingerprint check rejects a mismatch)",
+)
+@click.option(
+    "--out", type=click.Path(path_type=Path), default=None, help="write the replayed sequence here"
+)
+@click.option(
+    "--start",
+    default=None,
+    help="YYYY-MM-DD (default: full local baseline history); ignored with --against golden",
+)
+@click.option(
+    "--end", default=None, help="YYYY-MM-DD (default: now); ignored with --against golden"
+)
+@click.option("--weight-atol", type=float, default=0.0, show_default=True)
+def replay_decisions_cmd(
+    book_name: str,
+    against: str | None,
+    out: Path | None,
+    start: str | None,
+    end: str | None,
+    weight_atol: float,
+) -> None:
+    """Replay a registered book's decision sequence; diff it against a golden/file (qs-x8s7).
+
+    This is the evidence tool the qs-jao4 / qs-wnok / qs-df69 execution-layer refactors are
+    gated on: same BookSpec, same panel -> the decision sequence (timestamp, target weights)
+    must match bit-for-bit. Returns are never compared -- two wrong executions can average to
+    the same P&L, they cannot both replay to the same decisions by accident. Exits non-zero and
+    prints the first divergence on any mismatch.
+    """
+    from quant.experiment.replay_decisions import PanelFingerprintMismatchError
+    from quant.experiment.replay_decisions import diff_sequences as _diff_sequences
+    from quant.experiment.replay_decisions import read_jsonl as _read_jsonl
+    from quant.experiment.replay_decisions import replay_decisions as _replay_decisions
+    from quant.experiment.replay_decisions import write_jsonl as _write_jsonl
+    from quant.papertrack.books import BOOK_REGISTRY
+
+    if book_name not in BOOK_REGISTRY:
+        raise click.ClickException(
+            f"unknown book {book_name!r} — registered: {sorted(BOOK_REGISTRY)}"
+        )
+    spec = BOOK_REGISTRY[book_name]()
+
+    against_path: Path | None
+    if against == "golden":
+        from quant.papertrack.golden_decisions import golden_path, replay_for_golden
+
+        fresh = replay_for_golden(book_name)
+        against_path = golden_path(book_name)
+    else:
+        from quant.data.storage.csv_store import CsvBarStore
+        from quant.papertrack.track import load_field_panels
+
+        start_dt = _parse_date(start) if start else datetime(2000, 1, 1, tzinfo=UTC)
+        end_dt = _parse_date(end) if end else datetime.now(UTC)
+        panel = load_field_panels(spec, start_dt, end_dt, CsvBarStore())
+        fresh = _replay_decisions(spec, panel)
+        against_path = Path(against) if against else None
+
+    if out is not None:
+        _write_jsonl(fresh, out)
+        click.echo(f"wrote {out} ({len(fresh.decisions)} decisions)")
+
+    if against_path is None:
+        click.echo(f"{book_name}: replayed {len(fresh.decisions)} decisions (no --against given)")
+        return
+
+    baseline = _read_jsonl(against_path)
+    try:
+        diff = _diff_sequences(baseline, fresh, weight_atol=weight_atol)
+    except PanelFingerprintMismatchError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if diff.ok:
+        click.echo(f"{book_name}: matches {against_path} ({len(fresh.decisions)} decisions)")
+        return
+    click.echo(f"{book_name}: DIVERGED from {against_path} — {diff.kind.value}")
+    click.echo(f"  {diff.detail}")
+    if diff.first_divergence_moment is not None:
+        click.echo(
+            f"  first divergence: {diff.first_divergence_moment} / {diff.first_divergence_field}"
+        )
+        click.echo(f"  a (baseline): {diff.weights_a}")
+        click.echo(f"  b (fresh):    {diff.weights_b}")
+        click.echo(f"  max_abs_deviation: {diff.max_abs_deviation}")
+    sys.exit(1)
+
+
 @cli.command("factor-report")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

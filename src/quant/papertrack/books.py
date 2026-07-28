@@ -64,9 +64,17 @@ def _lowvol_momentum_blend(
     mom = hist.iloc[-_MOM_SKIP - 1] / hist.iloc[-(_MOM_LB + _MOM_SKIP) - 1] - 1.0
     winners = set(mom.nlargest(max(1, int(len(mom) * _FRAC))).index)
     blend: dict[str, float] = {}
-    for code in lowvol:
+    # sorted(), not the raw set: a plain `set` iterates in an order that depends on
+    # PYTHONHASHSEED (randomized per process by default), which changes the accumulation
+    # order of the float sum below by up to ~1e-17 per weight across two otherwise-identical
+    # runs. Immaterial financially, but it broke the "same spec + same panel -> byte-identical
+    # replay" invariant paper_track.py's docstring promises — caught by qs-x8s7's decision-
+    # sequence golden test comparing two separate process launches, which a same-process rerun
+    # (e.g. run_track called twice in one test) can never see since PYTHONHASHSEED is constant
+    # within a process.
+    for code in sorted(lowvol):
         blend[code] = blend.get(code, 0.0) + 0.5 / len(lowvol)
-    for code in winners:
+    for code in sorted(winners):
         blend[code] = blend.get(code, 0.0) + 0.5 / len(winners)
     s = sum(blend.values())
     return {c: _GROSS * w / s for c, w in blend.items()}

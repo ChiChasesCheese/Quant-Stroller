@@ -79,6 +79,7 @@ uv run quant review-check-guard --pr N --timeout-minutes 10 --json  # 预期 che
 uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
+uv run quant replay-decisions --book us_diversified --against golden  # 决策序列 replay vs golden(qs-x8s7,重构前后行为一致性证据;分歧非零退出)
 ```
 
 `scout-harvest → triage-queue → triage-run/triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →

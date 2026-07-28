@@ -114,6 +114,7 @@
 | 入口 | 用途 |
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book / openbb` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决;`quant openbb probe` = OpenBB 发现面,见 [OpenBB 接入](../deep/openbb-integration.md)) |
+| `quant replay-decisions --book <name> --against golden\|文件` | `BOOK_REGISTRY` 决策序列 replay + 比对(`quant.experiment.replay_decisions`,qs-x8s7):同 spec+同面板重放,默认精确相等,分歧非零退出并打印第一处分歧——qs-jao4/qs-wnok/qs-df69 执行层重构的验收判据 |
 | `quant jungle-autoloop` | Jungle cron:`proposer → run_queue → mutate`(可 `--dry-run`;`--n-jobs` 透传 loky 并行档位,默认 1);见 [Alpha-Jungle](../ideas/alpha-jungle-llm-mcts.md) |
 | `data.openbb` | OpenBB ODP 薄 facade(`OpenBBSource` / macro·fundamental 桥 / `raw/openbb` archive);永不默认 SoT |
 | `quant allweather` | 全天候因子择时书:标准化因子库(US/CN/CNIDX/FX/CRYPTO 一个 store)→ 三层收缩择时 → OOS 证据 + λ 风控仪表盘(stable/unstable/pinned_max)+ 可部署目标书(gross=1;`--json`/`--exclude`) |
