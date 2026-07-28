@@ -1,4 +1,4 @@
-## 2026-07-28 · changelog 改成 towncrier 式碎片目录(qs-t2s2,#PR_PLACEHOLDER)
+## 2026-07-28 · changelog 改成 towncrier 式碎片目录(qs-t2s2,#583)
 
 - **变更**:`docs/changelog.md` 不再是编辑现场——任何改 `src/quant/**/*.py` 的 PR 现在
   在 `changelog.d/<ticket-or-#PR>.md` 新增一个碎片文件(模板 `changelog.d/_template.md`),
