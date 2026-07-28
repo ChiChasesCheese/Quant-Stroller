@@ -30,9 +30,14 @@ advisory),本页只记**能力与基础设施**的演进。
   是特性不是冗余。
 - `BookSpec`(一份定义多种执行的载体)· `Symbol`(Nautilus 不建模 cn.stock 一类)。
 
+**`BaseBroker` 定论(初判错了,已更正)**:**留,且是一等公民**。初判把它和状态映射表当成同一症状,
+但**「重复」和「翻译」不是一回事**——映射表是同一概念**两套模型**,桥是**两个层之间的翻译**,
+而两个层各自都必须存在。**Nautilus 永远不会覆盖所有场所**,而我们要的恰好包括它没覆盖的:
+Deribit 无原生适配器,crypto 期权 sell-vol pod 必须走它。结构是「原生适配器有就用,没有就
+BaseBroker + 桥」,**对策略完全一样**。
+
 **待审的,附症状**
 `core.types.Order` + `to_nautilus_order_status` 映射表(映射表的存在本身就是两套模型的证据)·
-`BaseBroker` + 桥(**但 Deribit 无原生适配器**,退役前必须先答 crypto 期权怎么走)·
 `LiveEngine`(与 Nautilus 执行引擎重叠,**但它承载了 `rejected` 可见性与可支付性裁剪**——
 2026-07-27 那两个真钱 bug 的修复)。
 
