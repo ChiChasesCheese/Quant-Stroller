@@ -43,13 +43,41 @@ not among them:
 
 ``scripts/ib_gateway.sh`` runs it instead, and this module connects to it by host/port. Passing
 ``dockerized=True`` restores the library's behaviour for anyone who wants it.
-"""
+
+**Why the functions below still import Nautilus lazily, even though ``nautilus_trader`` is now
+a hard dependency (ADR-0010, qs-jao4).** Every runtime import in this module reaches into
+``nautilus_trader.adapters.interactive_brokers.*``, and that adapter package itself imports
+``ibapi`` at module scope -- ``ibapi`` ships only with the still-optional ``[ib]`` extra
+(``nautilus_trader[ib,docker]``, kept optional on purpose: it is one venue's SDK, not "is
+Nautilus itself optional"). An unconditional module-level import here would make merely
+``import quant.execution.ib_node`` fail with ``ModuleNotFoundError: ibapi`` in any environment
+without ``[ib]`` -- exactly the environment ``tests/execution/test_ib_node.py`` (skipped, not
+uncollectable, when ``ibapi`` is absent) and CI's default job run in. What *did* change: the
+``-> Any`` return types below are now the real Nautilus/IB types, resolved through a
+``TYPE_CHECKING``-only import block -- ``from __future__ import annotations`` makes every
+annotation a lazy string, so mypy can resolve these names from Nautilus's shipped sources
+without ``ibapi`` ever needing to be importable, and Python never evaluates the block at
+runtime."""
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from quant.execution.live_arming import require_live_armed_venue
+
+if TYPE_CHECKING:  # pragma: no cover - typing only, see module docstring
+    from nautilus_trader.adapters.interactive_brokers.client import InteractiveBrokersClient
+    from nautilus_trader.adapters.interactive_brokers.config import (
+        DockerizedIBGatewayConfig,
+        InteractiveBrokersDataClientConfig,
+        InteractiveBrokersExecClientConfig,
+        InteractiveBrokersInstrumentProviderConfig,
+    )
+    from nautilus_trader.adapters.interactive_brokers.providers import (
+        InteractiveBrokersInstrumentProvider,
+    )
+    from nautilus_trader.config import ImportableStrategyConfig, TradingNodeConfig
+    from nautilus_trader.live.node import TradingNode
 
 TradingMode = Literal["paper", "live"]
 
@@ -94,7 +122,7 @@ def build_ib_gateway_config(
     trading_mode: TradingMode = "paper",
     orders_enabled: bool = False,
     timeout: int = 300,
-) -> Any:
+) -> DockerizedIBGatewayConfig:
     """A :class:`DockerizedIBGatewayConfig` for a headless gateway container.
 
     ``trading_mode="live"`` is refused unless the operator has independently armed IB through
@@ -121,7 +149,7 @@ def build_ib_gateway_config(
 
 def build_instrument_provider_config(
     *, load_ids: frozenset[str] | None = None, cache_validity_days: int = 1
-) -> Any:
+) -> InteractiveBrokersInstrumentProviderConfig:
     """Instrument provider scoped to an explicit id list.
 
     IB does not support loading its full universe, and asking for a broad set is how a session
@@ -146,7 +174,7 @@ def build_ib_data_config(
     load_ids: frozenset[str] | None = None,
     dockerized: bool = False,
     timeout: int = 300,
-) -> Any:
+) -> InteractiveBrokersDataClientConfig:
     """Market-data client config.
 
     Defaults to ``DELAYED_FROZEN`` data: real-time IB data needs paid subscriptions, and a node
@@ -186,7 +214,7 @@ def build_ib_exec_config(
     load_ids: frozenset[str] | None = None,
     dockerized: bool = False,
     timeout: int = 300,
-) -> Any:
+) -> InteractiveBrokersExecClientConfig:
     """Execution client config. ``account_id=None`` means discover it from the gateway."""
     from nautilus_trader.adapters.interactive_brokers.config import (
         InteractiveBrokersExecClientConfig,
@@ -216,9 +244,9 @@ def build_ib_node_config(
     account_id: str | None = None,
     orders_enabled: bool = False,
     load_ids: frozenset[str] | None = None,
-    strategies: list[Any] | None = None,
+    strategies: list[ImportableStrategyConfig] | None = None,
     dockerized: bool = False,
-) -> Any:
+) -> TradingNodeConfig:
     """A :class:`TradingNodeConfig` with IB wired for both data and execution."""
     from nautilus_trader.config import LiveExecEngineConfig, TradingNodeConfig
 
@@ -249,7 +277,7 @@ def build_ib_node_config(
     )
 
 
-def build_ib_node(**kwargs: Any) -> Any:
+def build_ib_node(**kwargs: Any) -> TradingNode:
     """Build (not start) a live node with both IB factories registered."""
     from nautilus_trader.adapters.interactive_brokers.factories import (
         InteractiveBrokersLiveDataClientFactory,
@@ -272,7 +300,7 @@ async def connect_ib_provider(
     trading_mode: TradingMode = "paper",
     client_id: int = 41,
     timeout: int = 60,
-) -> tuple[Any, Any]:
+) -> tuple[InteractiveBrokersClient, InteractiveBrokersInstrumentProvider]:
     """Connect an IB client outside a ``TradingNode`` and load ``load_ids``.
 
     Returns ``(client, provider)``; the caller owns shutdown.

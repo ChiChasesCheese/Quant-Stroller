@@ -9,7 +9,9 @@ ADR-0008 选定 Nautilus 作为实盘/事件驱动路线,但把它留在 `[nauti
 
 **「可选」的代价,三处实证:**
 
-- `ib_source._client_class()` —— 惰性类工厂,**只为了不在模块顶层 import**;
+- `broker_exec_client._client_class()` —— 惰性类工厂,**只为了不在模块顶层 import**
+  (取证更正,qs-jao4:本行原写 `ib_source._client_class()`,`ib_source.py` 里没有这个函数,
+  真实位置是 `execution/broker_exec_client.py:129`);
 - `overnight_etf.build_strategy_class()` —— 同样的花招,第二次;
 - `ib_node.py` 通篇 `-> Any` —— 签名里不能出现 Nautilus 类型,**mypy 因此在执行层基本失明**,
   而那恰是最该被检查的一层。
