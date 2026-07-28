@@ -44,6 +44,22 @@ layers =
 # a registered BookSpec — which is precisely how a live path diverges from the measured one:
 # the bypass is invisible, because nothing about it looks different from ordinary code. Books
 # are the only sanctioned route from research to execution, so the edge itself is forbidden.
+# Only  may mint permission to trade. Without this a live node could import the seal
+# and certify its own book, which is the same bypass the registry exists to prevent — just one
+# layer down. Mirrors protect-battery-seal (qs-kuuy.2).
+[importlinter:contract:protect-tradable-seal]
+name = tradable seal module may only be imported by quant.strategy.contract
+type = forbidden
+source_modules =
+    quant.execution
+    quant.alpha
+    quant.experiment
+forbidden_modules =
+    quant.strategy._tradable_seal
+# papertrack is NOT listed: it reaches the seal only THROUGH certify_tradable, which is the
+# sanctioned door. Forbidding it would forbid using the contract at all, which is the opposite
+# of the intent — the rule is "nobody mints their own permission", not "nobody may ask".
+
 [importlinter:contract:forbid-alpha-to-execution]
 name = alpha must not import execution (books are the only route from research to a broker)
 type = forbidden

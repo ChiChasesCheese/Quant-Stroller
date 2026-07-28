@@ -88,8 +88,7 @@ def main() -> int:
 
     from quant.data.sources.ib_source import instrument_ids_for
     from quant.execution.ib_node import build_ib_node_config
-    from quant.papertrack.books import overnight_etf_book
-    from quant.strategy.contract import decision_moments
+    from quant.papertrack.books import certify_book, overnight_etf_book
     from quant.strategy.overnight_etf import build_strategy_class
 
     # Gateway up and ANSWERING before the node is constructed. `TradingNode.build()` starts its
@@ -99,6 +98,14 @@ def main() -> int:
     if not args.no_gateway:
         _gateway("up")
     _wait_until_ib_answers()
+
+    # Certify BEFORE anything else: if this book may not trade, nothing downstream should run.
+    _token = certify_book(overnight_etf_book(universe=UNIVERSE))
+    print(
+        f"book certified: {_token.spec.name} · moments "
+        + ", ".join(f"{m.field}@{m.at}" for m in _token.moments),
+        file=sys.stderr,
+    )
 
     ids = instrument_ids_for(UNIVERSE)
     bar_types = [BarType.from_str(f"{i}-1-DAY-LAST-EXTERNAL") for i in ids]
@@ -123,9 +130,11 @@ def main() -> int:
         window = args.window
         gross = args.gross
         venue_obj = IB_VENUE
-        # Derived from the BOOK, not chosen here: the live node trades the same moments the
-        # measured track did (quant.strategy.contract).
-        moments = tuple(decision_moments(overnight_etf_book(universe=UNIVERSE)))
+        # A CERTIFIED book, not a raw spec: certify_book refuses anything unregistered, or
+        # frictionless, or whose moments cannot be placed on a clock. The node therefore
+        # cannot be handed a book that never passed the contract — it fails to construct,
+        # rather than failing a review that may not happen.
+        moments = tuple(_token.moments)
 
     strategy = strategy_cls(_Cfg())
     node.trader.add_strategy(strategy)

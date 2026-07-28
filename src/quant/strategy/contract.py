@@ -22,11 +22,13 @@ the opening bell chases the auction print that sets the open.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Container
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
 
 from quant.config import market_config
+from quant.strategy._tradable_seal import _SEAL, _Seal
 
 
 @runtime_checkable
@@ -38,8 +40,11 @@ class TradableBook(Protocol):
     attributes. It also keeps the contract honest about its actual requirement: any object that
     names a market and declares its session mark points can be placed on a clock."""
 
-    market: str
-    mark_fields: tuple[str, ...]
+    @property
+    def market(self) -> str: ...
+
+    @property
+    def mark_fields(self) -> tuple[str, ...]: ...
 
 
 #: How far inside the session boundary each decision sits. Entering 5 minutes before the close
@@ -98,3 +103,62 @@ def decision_moments(spec: TradableBook) -> list[DecisionMoment]:
                 f"backtest never measured"
             )
     return moments
+
+
+@dataclass(frozen=True, slots=True)
+class TradableToken:
+    """Proof that a book passed the book/live contract.
+
+    A live node takes one of these rather than a raw spec, so a book that never went through
+    :func:`certify_tradable` cannot be run -- not "will fail CI", cannot be constructed. CI is
+    not in the loop at 3am when someone reaches for a raw spec to test something quickly; the
+    constructor is.
+
+    **Honest strength**: this is CI-strength, not compiler-strength. ``_SEAL`` lives in a
+    module-private file guarded by an import-linter ``protected`` contract, so a determined
+    caller can still reach it. The teeth are the runtime identity check plus that contract --
+    enough to make the bypass deliberate and visible, which is the whole point."""
+
+    spec: TradableBook
+    moments: tuple[DecisionMoment, ...]
+    _seal: _Seal
+
+    def __post_init__(self) -> None:
+        if self._seal is not _SEAL:
+            raise ValueError(
+                "TradableToken carries a seal that only certify_tradable() can mint — it is "
+                "proof a book passed the contract, and a token made by hand proves nothing."
+            )
+
+
+def certify_tradable(spec: TradableBook, *, sanctioned: Container[str]) -> TradableToken:
+    """Check a book against the contract and mint proof, or refuse.
+
+    Three checks, each guarding a different way a book reaches a broker without meaning to:
+
+    * it is in the registry -- being well-formed is not being sanctioned, and a one-off spec
+      that passes every mechanical check has still not been through whatever review put the
+      others on the list;
+    * it charges costs -- a frictionless spec is a mechanics test, and letting one trade is the
+      most expensive mistake available here;
+    * its moments can be placed on a clock -- a book that cannot be scheduled cannot reproduce
+      the track it was measured on.
+    """
+    # `sanctioned` is INJECTED and required. Who is allowed to trade is papertrack's registry
+    # to own, and importing it here -- even inside the function -- puts quant.strategy ->
+    # quant.papertrack in the module graph and breaks the acyclic contract. The check needs a
+    # set of names, not a package.
+    name = getattr(spec, "name", None)
+    if name not in sanctioned:
+        raise ValueError(
+            f"book {name!r} is not in BOOK_REGISTRY — the registry is the set of books allowed "
+            f"near a broker, not a catalogue of everything that backtests"
+        )
+    slippage = float(getattr(spec, "slippage_bps", 0.0))
+    fee = getattr(spec, "expected_fee_bps", None)
+    if slippage <= 0.0 or (fee is not None and float(fee) <= 0.0):
+        raise ValueError(
+            f"book {name!r} charges no cost (slippage_bps={slippage}, expected_fee_bps={fee}) — "
+            f"that is a frictionless mechanics test, not a tradable book"
+        )
+    return TradableToken(spec=spec, moments=tuple(decision_moments(spec)), _seal=_SEAL)

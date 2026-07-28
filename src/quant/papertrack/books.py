@@ -9,6 +9,7 @@ weight math testable on synthetic panels.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from typing import Any
 
 import pandas as pd
 
@@ -153,3 +154,14 @@ BOOK_REGISTRY: dict[str, Callable[[], BookSpec]] = {
     "overnight_etf": overnight_etf_book,
     "us_diversified": us_diversified_book,
 }
+
+
+def certify_book(spec: BookSpec) -> Any:
+    """Certify ``spec`` against the book/live contract using THIS registry.
+
+    The thin wrapper exists because ownership splits cleanly: ``quant.strategy.contract`` knows
+    what the checks are, papertrack knows who is sanctioned. Keeping the registry out of the
+    contract module is also what keeps the module graph acyclic."""
+    from quant.strategy.contract import certify_tradable
+
+    return certify_tradable(spec, sanctioned=BOOK_REGISTRY)
