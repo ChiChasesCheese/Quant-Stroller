@@ -24,6 +24,7 @@ advisory),本页只记**能力与基础设施**的演进。
   `EXPIRED` 信息损失(`alpaca.py:25`/`ccxt_broker.py:14`/`paper.py:201` 把「过期」和「我们主动
   撤单」塌成同一状态)裁为**补**,开执行票 qs-2c17(独立行为变更,验收=语义消费者核查,不是
   单挂 replay 比对)。`PENDING_CANCEL`/`PENDING_REPLACE` 因零生产者暂不扩态。
+
 ## 2026-07-28 · cadence 不变性契约设计:panel_view + 复权缝 + as-of 语义(qs-jcra,设计票)
 
 - `docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`:一个 `panel_view` 纯
