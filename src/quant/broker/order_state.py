@@ -16,7 +16,7 @@ MUTABLE: frozenset[OrderStatus] = frozenset(
 )
 
 TERMINAL: frozenset[OrderStatus] = frozenset(
-    {OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.REJECTED}
+    {OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.REJECTED, OrderStatus.EXPIRED}
 )
 
 _ALLOWED: dict[OrderStatus, frozenset[OrderStatus]] = {
@@ -29,13 +29,19 @@ _ALLOWED: dict[OrderStatus, frozenset[OrderStatus]] = {
             OrderStatus.PARTIAL,
             OrderStatus.FILLED,
             OrderStatus.REJECTED,
+            OrderStatus.EXPIRED,  # e.g. the underlying contract settles before venue ack
         }
     ),
-    OrderStatus.OPEN: frozenset({OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED}),
-    OrderStatus.PARTIAL: frozenset({OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED}),
+    OrderStatus.OPEN: frozenset(
+        {OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.EXPIRED}
+    ),
+    OrderStatus.PARTIAL: frozenset(
+        {OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.CANCELED, OrderStatus.EXPIRED}
+    ),
     OrderStatus.FILLED: frozenset(),
     OrderStatus.CANCELED: frozenset(),
     OrderStatus.REJECTED: frozenset(),
+    OrderStatus.EXPIRED: frozenset(),
 }
 
 

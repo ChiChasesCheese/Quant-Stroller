@@ -28,6 +28,19 @@ advisory),本页只记**能力与基础设施**的演进。
   无需改动。Golden/注册 book 面板不经过这条聚合路径(日频面板走 `ohlcv_panels`,不走 tick 聚合),
   不受影响。阻塞 `qs-6vwx`/`qs-spuj`/`qs-v1nr`/`qs-l8e2` 等 cadence 派生实现票。
 
+## 2026-07-28 · `OrderStatus` 补 `EXPIRED`——三处 adapter + paper_options 对称修复(qs-2c17,#581)
+
+- 落地 qs-df69 裁决:`OrderStatus` 加 `EXPIRED` 成员,`alpaca.py`/`ccxt_broker.py`/`paper.py`
+  三处把「过期」窄化成 `CANCELED` 的 adapter 改为 `EXPIRED`;`order_state.py` TERMINAL
+  +1(`SUBMITTED`/`OPEN`/`PARTIAL` → `EXPIRED`);`broker_exec_client.to_nautilus_order_status`
+  映射表 +1 行(完全性测试强制);`trade_db.py` `_TERMINAL_STATUS`/`_STATE_RANK` +1(TEXT 列无
+  迁移)。**消费者核查新增发现**:`paper_options.py` 的限价单超时(:405)与到期合约强制清仓
+  未成交挂单(:584,`settle_expiries`)两处也把「过期」记成 `CANCELED`——df69 的踩点只查了
+  `paper.py`,漏了 `paper_options.py` 这一个内存撮合的同构分支,而这恰是本票动机点名的
+  Deribit 期权(qs-y1na)最高风险路径,一并修正(两处既有测试的名字本就叫
+  `..._is_expired_...`,断言却是 `CANCELED`——名实不符,现已对齐)。验收=语义消费者清单核查
+  （详见 PR），不是单挂 replay 比对(replay 发生在记账上游,对本票 trivially 零 diff)。
+
 ## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
 
 - ADR-0010 两处"待审,疑似退"给出终裁:`core.types.Order`+`to_nautilus_order_status` 映射表

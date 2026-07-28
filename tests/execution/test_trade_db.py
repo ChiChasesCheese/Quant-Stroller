@@ -252,6 +252,17 @@ def test_rejected_and_canceled_are_terminal(tmp_path: Path) -> None:
     assert db.open_orders() == []  # both terminal
 
 
+def test_expired_is_terminal_and_distinct_from_canceled(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("exp", OrderStatus.OPEN))
+    db.record_submit(_lc("exp", OrderStatus.EXPIRED))
+    assert db.status_of("exp") == OrderStatus.EXPIRED
+    assert db.open_orders() == []  # terminal, drops out of the in-flight set
+    # a later spurious CANCELED must not overwrite the terminal EXPIRED record
+    db.record_submit(_lc("exp", OrderStatus.CANCELED))
+    assert db.status_of("exp") == OrderStatus.EXPIRED
+
+
 def test_open_orders_lists_only_in_flight(tmp_path: Path) -> None:
     db = TradeDB(tmp_path / "t.db")
     db.record_submit(_lc("open1", OrderStatus.OPEN))

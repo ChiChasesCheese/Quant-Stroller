@@ -22,7 +22,7 @@ _ALPACA_STATUS_MAP: dict[str, OrderStatus] = {
     "filled": OrderStatus.FILLED,
     "canceled": OrderStatus.CANCELED,
     "done_for_day": OrderStatus.CANCELED,
-    "expired": OrderStatus.CANCELED,
+    "expired": OrderStatus.EXPIRED,
     "rejected": OrderStatus.REJECTED,
     "stopped": OrderStatus.CANCELED,
 }

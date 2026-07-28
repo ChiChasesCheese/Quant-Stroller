@@ -206,7 +206,7 @@ def test_order_on_an_expired_contract_is_rejected() -> None:
     assert b.submit(_order(CALL, OrderSide.SELL, 1.0)).status == OrderStatus.REJECTED
 
 
-def test_resting_order_on_an_expired_contract_is_canceled_at_settlement() -> None:
+def test_resting_order_on_an_expired_contract_is_expired_at_settlement() -> None:
     b = _broker()
     b.set_quote(CALL, bid=0.04, ask=0.06, underlying=90_000.0)
     o = b.submit(_order(CALL, OrderSide.SELL, 1.0, OrderType.LIMIT, limit_price=0.10))
@@ -214,7 +214,7 @@ def test_resting_order_on_an_expired_contract_is_canceled_at_settlement() -> Non
     b.acknowledge(o.id)
     assert o.status == OrderStatus.OPEN
     b.set_time(AFTER_EXPIRY)
-    assert o.status == OrderStatus.CANCELED
+    assert o.status == OrderStatus.EXPIRED  # contract's clock ran out, not ours (qs-2c17)
 
 
 # --------------------------------------------------------------- liquidation
@@ -311,7 +311,7 @@ def test_resting_limit_expires_unfilled() -> None:
     b.set_quote(CALL, bid=0.039, ask=0.059, underlying=90_000.0)
     assert o.status == OrderStatus.OPEN
     b.set_quote(CALL, bid=0.038, ask=0.058, underlying=90_000.0)
-    assert o.status == OrderStatus.CANCELED
+    assert o.status == OrderStatus.EXPIRED  # timed out, not canceled (qs-2c17)
 
 
 def test_account_equity_is_cash_plus_signed_option_value() -> None:

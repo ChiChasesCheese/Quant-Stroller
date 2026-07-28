@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 
 from quant.broker.order_state import (
+    TERMINAL,
     IllegalOrderTransitionError,
     InFlightBarrierError,
     ensure_mutable,
@@ -48,6 +49,9 @@ def test_ensure_mutable_allows_acked_and_local() -> None:
         (OrderStatus.OPEN, OrderStatus.CANCELED),
         (OrderStatus.OPEN, OrderStatus.PARTIAL),
         (OrderStatus.PARTIAL, OrderStatus.FILLED),
+        (OrderStatus.SUBMITTED, OrderStatus.EXPIRED),
+        (OrderStatus.OPEN, OrderStatus.EXPIRED),
+        (OrderStatus.PARTIAL, OrderStatus.EXPIRED),
     ],
 )
 def test_legal_transitions(src: OrderStatus, dst: OrderStatus) -> None:
@@ -57,3 +61,16 @@ def test_legal_transitions(src: OrderStatus, dst: OrderStatus) -> None:
 def test_cannot_cancel_while_in_flight_via_transition() -> None:
     with pytest.raises(IllegalOrderTransitionError):
         transition(OrderStatus.SUBMITTED, OrderStatus.CANCELED)
+
+
+def test_expired_is_terminal_and_distinct_from_canceled() -> None:
+    """EXPIRED (venue/clock timeout) and CANCELED (we asked for it) are both terminal,
+    but must not collapse into each other -- that is the whole point of qs-2c17."""
+    assert OrderStatus.EXPIRED in TERMINAL
+    assert OrderStatus.EXPIRED != OrderStatus.CANCELED
+    with pytest.raises(IllegalOrderTransitionError):
+        transition(OrderStatus.EXPIRED, OrderStatus.CANCELED)
+    with pytest.raises(IllegalOrderTransitionError):
+        transition(
+            OrderStatus.PENDING, OrderStatus.EXPIRED
+        )  # not in df69's SUBMITTED/OPEN/PARTIAL list

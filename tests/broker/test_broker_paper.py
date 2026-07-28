@@ -273,7 +273,7 @@ def test_paper_acked_limit_expires_unfilled() -> None:
     b.set_mark(s, 99.0)  # age 1
     assert o.status == OrderStatus.OPEN
     b.set_mark(s, 98.0)  # age 2 → expire
-    assert o.status == OrderStatus.CANCELED
+    assert o.status == OrderStatus.EXPIRED  # timed out, not canceled (qs-2c17)
     assert b.positions() == []
 
 
