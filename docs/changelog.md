@@ -14,6 +14,20 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · 修 `quant.data.tick.aggregate` bar 时间戳基准(qs-uupk,#580)
+
+- `time_bars`/`tick_bars`/`volume_bars` 的 `ts` 从 bucket **起点**(left-labelled)改为**收盘
+  时刻**——`time_bars` 用桶终点(`floor(ts)+freq`),`tick_bars`/`volume_bars` 用触发闭桶的**最后
+  一笔** tick 时刻,对齐 CONTEXT.md「bar 时刻」`(start,end]` 约定与 qs-6gv8 钉死的仓库级规则。这
+  是 qs-jcra cadence 设计核查(`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`
+  §1.2)坐实的一个具体不一致——旧实现会让聚合出的粗节奏 bar 与 moment/panel 网格错位一根 bar。
+  `tests/data/test_tick_aggregate.py` 断言随之改为收盘时刻语义(不是迁就实现改约定),并新增三条
+  显式守卫(`ts == 收盘,永不 == 开盘`)。消费者排查(`grep -rn time_bars|tick_bars|volume_bars
+  src/ tests/`):仅 `tests/papertrack/test_cadence_book.py`(时间戳未做字面断言,session mask 校
+  验仍绿)与 `src/quant/core/cadence.py`(docstring 引用,无行为依赖)——均不依赖旧的桶起点语义,
+  无需改动。Golden/注册 book 面板不经过这条聚合路径(日频面板走 `ohlcv_panels`,不走 tick 聚合),
+  不受影响。阻塞 `qs-6vwx`/`qs-spuj`/`qs-v1nr`/`qs-l8e2` 等 cadence 派生实现票。
+
 ## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
 
 - ADR-0010 两处"待审,疑似退"给出终裁:`core.types.Order`+`to_nautilus_order_status` 映射表
