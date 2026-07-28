@@ -40,7 +40,7 @@ advisory),本页只记**能力与基础设施**的演进。
   Deribit 期权(qs-y1na)最高风险路径,一并修正(两处既有测试的名字本就叫
   `..._is_expired_...`,断言却是 `CANCELED`——名实不符,现已对齐)。验收=语义消费者清单核查
   （详见 PR），不是单挂 replay 比对(replay 发生在记账上游,对本票 trivially 零 diff)。
-## 2026-07-28 · .baseline_cache open/close 复权基准修复 + audit 断言 + CI 持久缓存修复(qs-3qyx,PR #TBD)
+
 ## 2026-07-28 · .baseline_cache open/close 复权基准修复 + audit 断言 + CI 持久缓存修复(qs-3qyx,#582)
 
 - **修复**:`.baseline_cache` 里 SPY/QQQ/IWM/DIA 的 `open` 停在 vendor 原始价、`close` 已按
