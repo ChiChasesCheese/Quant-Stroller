@@ -32,8 +32,10 @@ import argparse
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parents[1]
 UNIVERSE = ("SPY", "QQQ", "IWM", "DIA")
@@ -43,31 +45,47 @@ def _gateway(action: str) -> None:
     subprocess.run([str(REPO / "scripts" / "ib_gateway.sh"), action, "paper"], check=action == "up")
 
 
-def _wait_until_ib_answers(tries: int = 6) -> None:
-    """Do not start the node until IB actually answers a request.
+def _wait_until_ib_answers(tries: int = 8) -> None:
+    """Do not start the node until IB actually answers, and probe with RAW ibapi.
 
-    An open API port is not readiness: IB's back-end farms connect after the socket, and a node
-    started in that window fails with ``Couldn't connect to TWS`` -- a message about TWS
-    CONFIGURATION for a problem about TIMING, which is exactly as misleading as the
-    "Unable to resolve contract details" this project already chased once.
+    Two constraints collide here. An open API port is not readiness: IB's back-end farms
+    connect after the socket, and a node started in that window fails with
+    ``Couldn't connect to TWS`` -- a message about TWS CONFIGURATION for a problem about
+    TIMING. But probing through anything that builds a Nautilus client is worse: Nautilus
+    initialises its Rust logging subsystem on client construction, once per process, so the
+    probe would leave TradingNode unable to start at all ("attempted to set a logger after the
+    logging system was already initialized").
 
-    The probe reuses the native batch path rather than inventing a readiness API: if one real
-    request for one symbol comes back, IB is up."""
-    from datetime import UTC, datetime, timedelta
+    Raw ibapi touches neither. It answers the only question that matters -- is IB replying --
+    and leaves the process clean for Nautilus to own."""
+    from ibapi.client import EClient
+    from ibapi.wrapper import EWrapper
 
-    from quant.data.sources.ib_source import fetch_ib_panels
+    class _Probe(EWrapper, EClient):  # type: ignore[misc]
+        def __init__(self) -> None:
+            EClient.__init__(self, self)
+            self.ready = threading.Event()
 
-    end = datetime.now(UTC)
+        def nextValidId(self, orderId: int) -> None:  # noqa: N802,N803 - ibapi spelling
+            self.ready.set()
+
+        def error(self, *args: object) -> None:
+            return None
+
     for attempt in range(1, tries + 1):
+        probe = _Probe()
         try:
-            panels = fetch_ib_panels(("SPY",), start=end - timedelta(days=10), end=end)
-            if panels.get("close", None) is not None and not panels["close"].empty:
+            probe.connect("127.0.0.1", 4002, clientId=900 + attempt)
+            threading.Thread(target=probe.run, daemon=True).start()
+            if probe.ready.wait(20):
                 print(f"IB answering (attempt {attempt})", file=sys.stderr)
+                probe.disconnect()
+                time.sleep(2)  # let the socket close before Nautilus claims its own client id
                 return
-        except Exception as exc:
-            print(f"  probe {attempt}: {type(exc).__name__}", file=sys.stderr)
-        time.sleep(15)
-    raise SystemExit("IB never answered a probe request — not starting the node")
+        finally:
+            probe.disconnect()
+        time.sleep(10)
+    raise SystemExit("IB never answered a probe connection — not starting the node")
 
 
 def main() -> int:
@@ -122,21 +140,19 @@ def main() -> int:
 
     strategy_cls = build_strategy_class()
 
-    class _Cfg:
-        """Minimal config object the strategy reads. Kept local so the strategy module never
-        imports Nautilus at module scope."""
+    # SimpleNamespace, not a class body: a class body does NOT close over the enclosing
+    # function's locals, so `bar_types = tuple(bar_types)` inside one raises NameError.
+    cfg_obj = SimpleNamespace(
+        bar_types=tuple(bar_types),
+        window=args.window,
+        gross=args.gross,
+        venue_obj=IB_VENUE,
+        # Derived from the BOOK, not chosen here: the live node trades the same moments the
+        # measured track did (quant.strategy.contract).
+        moments=tuple(_token.moments),
+    )
 
-        bar_types = tuple(bar_types)
-        window = args.window
-        gross = args.gross
-        venue_obj = IB_VENUE
-        # A CERTIFIED book, not a raw spec: certify_book refuses anything unregistered, or
-        # frictionless, or whose moments cannot be placed on a clock. The node therefore
-        # cannot be handed a book that never passed the contract — it fails to construct,
-        # rather than failing a review that may not happen.
-        moments = tuple(_token.moments)
-
-    strategy = strategy_cls(_Cfg())
+    strategy = strategy_cls(cfg_obj)
     node.trader.add_strategy(strategy)
 
     mode = "ARMED — will submit real orders" if args.arm else "READ-ONLY — logs only"
