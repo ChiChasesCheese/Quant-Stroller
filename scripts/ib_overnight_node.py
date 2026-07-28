@@ -13,11 +13,11 @@ default:
   (``EXISTING_SESSION_DETECTED_ACTION=primary``). That is the cost of resident, and it is a
   choice, not a surprise.
 
-**Known live/backtest divergence.** The measured book buys at the close and sells at the next
-open. A node fed daily bars only hears from the venue after the close, so this rebalances once
-per daily bar -- flatten, then take the new selection -- and therefore HOLDS THROUGH THE
-INTRADAY SESSION the backtest deliberately avoided. It is a different book; the paper track
-will show the difference as a gap rather than hide it. A separate open-time trigger is the fix.
+**Trades at two scheduled moments, not on bar arrival.** 15:55 ET to enter, 09:31 ET to
+flatten -- the book's own close->open shape, written down. Daily bars reach a live node only
+AFTER the close, so a bar-driven version would put the entry past its moment and leave the exit
+with nothing to fire on; the clock removes that entirely. Sizing uses the live quote when one
+has arrived, falling back to the last close.
 
 Usage::
 

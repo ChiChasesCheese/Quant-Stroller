@@ -87,3 +87,36 @@ def test_no_price_means_no_order_rather_than_a_stale_one() -> None:
 
     assert target_qty(equity=400_000.0, n_slots=4, price=0.0, gross=0.95) == 0
     assert target_qty(equity=400_000.0, n_slots=0, price=100.0, gross=0.95) == 0
+
+
+def test_the_two_trading_moments_are_scheduled_times_not_bar_arrivals() -> None:
+    """The book is close->open, so the strategy must act at the CLOCK, not when a bar shows up.
+
+    Driving it off bar arrival was my mistake and it silently changed the book: daily bars only
+    reach a live node after the close, so a bar-driven strategy holds through the intraday
+    session the measured book deliberately avoids. Writing the two moments down fixes it --
+    that is a design choice, not an inherent live/backtest divergence.
+
+    Times are US/Eastern because that is when the venue opens and closes; a UTC constant would
+    silently drift by an hour twice a year."""
+    from quant.strategy.overnight_etf import ENTRY_ET, EXIT_ET
+
+    assert (ENTRY_ET.hour, ENTRY_ET.minute) == (15, 55), "buy just before the 16:00 ET close"
+    assert (EXIT_ET.hour, EXIT_ET.minute) == (9, 31), "sell just after the 09:30 ET open"
+
+
+def test_next_fire_rolls_to_the_following_day_once_the_moment_has_passed() -> None:
+    """A timer set to a time already gone today must not fire immediately and trade at the
+    wrong moment -- it has to wait for tomorrow."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    from quant.strategy.overnight_etf import ENTRY_ET, next_fire_utc
+
+    et = ZoneInfo("America/New_York")
+    before = dt.datetime(2026, 7, 28, 10, 0, tzinfo=et)
+    after = dt.datetime(2026, 7, 28, 17, 0, tzinfo=et)
+
+    assert next_fire_utc(ENTRY_ET, now=before).astimezone(et).date() == before.date()
+    assert next_fire_utc(ENTRY_ET, now=after).astimezone(et).date() == dt.date(2026, 7, 29)
+    assert next_fire_utc(ENTRY_ET, now=before).tzinfo is dt.UTC

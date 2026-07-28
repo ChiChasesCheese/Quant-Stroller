@@ -11,13 +11,15 @@ on real IB data reads Sharpe +1.33 / CAGR +10.0%, but alongside that: trading co
 with the wrong sign, which on a book with no established edge means cost is perturbing the
 execution path. Paper trading is how those get settled -- it is not a claim that they are.
 
-**The live/backtest divergence, stated rather than hidden.** The measured book marks on BOTH
-open and close: buy at the close, sell at the next open. A live node fed DAILY bars only hears
-from the venue after the close, so the exit cannot be placed at the open from a bar callback
-alone. :class:`OvernightEtfStrategy` therefore rebalances once per daily bar -- flatten, then
-take the new selection -- which holds through the intraday session the backtest deliberately
-avoided. That is a DIFFERENT book, and the paper track will show it as a gap; wiring a
-separate open-time trigger is the fix, not pretending the two are the same.
+**Two scheduled moments, not bar arrivals.** The book is close->open, so the strategy acts on
+the CLOCK: buy at :data:`ENTRY_ET` (just before the close) and flatten at :data:`EXIT_ET` (just
+after the open). Driving it off bar arrival instead silently changes the book -- daily bars
+only reach a live node AFTER the close, so a bar-driven version holds through the intraday
+session the measured book deliberately avoids. Writing the two moments down is the fix; there
+is no inherent live/backtest divergence here, only a design choice made wrongly the first time.
+
+Times are US/Eastern, not UTC: a UTC constant silently drifts by an hour twice a year, which
+would move the entry off the close every spring and autumn without anything failing.
 
 The pure functions here (:func:`select_longs`, :func:`target_qty`) carry the whole decision, so
 the Nautilus subclass stays thin enough to read and the logic stays testable as arithmetic.
@@ -25,15 +27,39 @@ the Nautilus subclass stays thin enough to read and the logic stays testable as 
 
 from __future__ import annotations
 
+import datetime as dt
 import math
+from datetime import time as _time
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
+
+#: The two moments the book actually trades, in exchange time. 15:55 leaves room to fill before
+#: the 16:00 close; 09:31 is after the opening auction has cleared, so the exit is not chasing
+#: the print that sets the open.
+ENTRY_ET = _time(15, 55)
+EXIT_ET = _time(9, 31)
 
 #: Lookback for the overnight-momentum gate, unchanged from the demoted book.
 DEFAULT_WINDOW = 40
 #: Gross exposure when fully invested, unchanged from the demoted book.
 DEFAULT_GROSS = 0.95
+
+
+_EXCHANGE_TZ = ZoneInfo("America/New_York")
+
+
+def next_fire_utc(at: _time, *, now: dt.datetime | None = None) -> dt.datetime:
+    """The next UTC instant at which exchange-local ``at`` occurs.
+
+    Rolls to tomorrow once the moment has passed, so a timer set after the fact waits rather
+    than firing immediately and trading at the wrong moment."""
+    now = (now or dt.datetime.now(dt.UTC)).astimezone(_EXCHANGE_TZ)
+    fire = now.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    if fire <= now:
+        fire += dt.timedelta(days=1)
+    return fire.astimezone(dt.UTC)
 
 
 def select_longs(
@@ -75,21 +101,54 @@ def build_strategy_class() -> type:
         def __init__(self, config: Any) -> None:
             super().__init__(config)
             self._bars: dict[str, list[Any]] = {}
+            self._quotes: dict[str, float] = {}
 
         def on_start(self) -> None:
             for bar_type in self.config.bar_types:
                 self.subscribe_bars(bar_type)
-                self.log.info(f"subscribed {bar_type}")
+                # Quote ticks alongside the daily bars: the SIGNAL is daily (overnight returns
+                # need one open and one close), but the PRICE used to size an order should be
+                # the live quote, not a close that is minutes stale by the time we act.
+                self.subscribe_quote_ticks(bar_type.instrument_id)
+            for name, at in (("entry", ENTRY_ET), ("exit", EXIT_ET)):
+                fire = next_fire_utc(at)
+                self.clock.set_timer(
+                    name=name,
+                    interval=dt.timedelta(days=1),
+                    start_time=fire,
+                    callback=self._on_moment,
+                )
+                self.log.info(f"{name} scheduled {at} ET (next {fire.isoformat()})")
+
+        def on_quote_tick(self, tick: Any) -> None:
+            """Freshest tradable price per name. Bars say what happened; the quote says what we
+            can actually transact at right now, and the two differ by exactly the gap that
+            turns a backtest fill into a live one."""
+            self._quotes[str(tick.instrument_id.symbol)] = (
+                float(tick.bid_price + tick.ask_price) / 2
+            )
 
         def on_bar(self, bar: Any) -> None:
-            code = str(bar.bar_type.instrument_id.symbol)
-            self._bars.setdefault(code, []).append(bar)
-            # Act once all names have reported the same day, so a selection is never made from
-            # a partial cross-section -- that would rank today's names against yesterday's.
-            n = len(self.config.bar_types)
-            if len({len(v) for v in self._bars.values()}) != 1 or len(self._bars) != n:
-                return
+            """Accumulate history only. Bars no longer TRIGGER trading -- the clock does.
 
+            A daily bar reaches a live node after the close, so acting on its arrival would put
+            the entry after the moment it is supposed to happen and leave the exit with nothing
+            to fire on at all."""
+            self._bars.setdefault(str(bar.bar_type.instrument_id.symbol), []).append(bar)
+
+        def _on_moment(self, event: Any) -> None:
+            name = str(getattr(event, "name", ""))
+            if name == "exit":
+                self.log.info("exit moment — flattening")
+                self._flatten()
+                return
+            self._enter()
+
+        def _enter(self) -> None:
+            n = len(self.config.bar_types)
+            if len(self._bars) != n or len({len(v) for v in self._bars.values()}) != 1:
+                self.log.info(f"entry skipped: {len(self._bars)}/{n} names have history")
+                return
             opens = pd.DataFrame({c: [float(b.open) for b in v] for c, v in self._bars.items()})
             closes = pd.DataFrame({c: [float(b.close) for b in v] for c, v in self._bars.items()})
             picks = select_longs(opens, closes, window=self.config.window)
@@ -98,20 +157,18 @@ def build_strategy_class() -> type:
                 return
 
             equity = self._equity()
-            last = {c: float(v[-1].close) for c, v in self._bars.items()}
-            self.log.info(f"rebalance: picks={picks} equity={equity:,.0f}")
+            self.log.info(f"entry moment: picks={picks} equity={equity:,.0f}")
             self._flatten()
             for code in picks:
+                # Live quote first; the last close is the fallback when no quote has arrived.
+                price = self._quotes.get(code) or float(self._bars[code][-1].close)
                 qty = target_qty(
-                    equity=equity,
-                    n_slots=len(picks),
-                    price=last.get(code, 0.0),
-                    gross=self.config.gross,
+                    equity=equity, n_slots=len(picks), price=price, gross=self.config.gross
                 )
                 if qty <= 0:
                     self.log.warning(
-                        f"{code}: no price or no slot — skipping rather than "
-                        f"sending an order at an invented price"
+                        f"{code}: no usable price — skipping rather than sending "
+                        f"an order at an invented one"
                     )
                     continue
                 self._market(code, OrderSide.BUY, qty)
