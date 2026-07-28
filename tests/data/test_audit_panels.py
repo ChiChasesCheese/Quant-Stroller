@@ -297,3 +297,73 @@ def test_consecutive_day_split_in_a_basket_still_fails() -> None:
     rep = audit_panels({"close": close})
     assert not rep.ok
     assert "panel_phantom_move" in {c.name for c in rep.checks if c.severity is Severity.FAIL}
+
+
+# ---- qs-spuj §2.4: panel_field_basis_consistency (cross-field, unwaivable) -----------------
+#
+# qs-3qyx delivered the single-symbol version of this statistic (``ohlc_basis_consistency`` in
+# ``audit_bars``); the cadence-invariant panel contract's §2.4 requires it at the PANEL shape a
+# cadence-invariance comparison actually consumes (a Mapping[str, DataFrame], cross-symbol). The
+# fixture below is the panel-shaped twin of ``tests/data/test_quality.py::test_basis_mismatch_
+# fails`` — the exact SPY/QQQ/IWM/DIA ``.baseline_cache`` phantom-dividend failure mode, just one
+# level up (many columns instead of one symbol's df).
+
+
+def _basis_mismatch_columns(n: int, seed: int) -> tuple[list[float], list[float]]:
+    """One column's (close, open) pair with open on the RAW as-traded basis while close is on a
+    shrinking total-return-adjustment basis — the qs-3qyx phantom-dividend shape."""
+    rng = np.random.default_rng(seed)
+    raw_close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, n))
+    factor = np.linspace(0.85, 1.0, n)  # oldest bars carry the most future-dividend folding
+    adjusted_close = raw_close * factor
+    open_ = np.empty(n)
+    open_[0] = raw_close[0]
+    open_[1:] = raw_close[:-1] * (1 + rng.normal(0.0, 0.001, n - 1))  # raw open, tiny real gap
+    return adjusted_close.tolist(), open_.tolist()
+
+
+def _basis_consistent_columns(n: int, seed: int) -> tuple[list[float], list[float]]:
+    """One column's (close, open) pair on the SAME basis with only a genuine tiny overnight
+    drift — must never trip the gate."""
+    rng = np.random.default_rng(seed)
+    close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, n))
+    open_ = np.empty(n)
+    open_[0] = close[0]
+    open_[1:] = close[:-1] * (1 + rng.normal(0.0004, 0.001, n - 1))
+    return close.tolist(), open_.tolist()
+
+
+def test_panel_field_basis_consistency_fails_on_mismatched_open_close() -> None:
+    n = 1500
+    bad_close, bad_open = _basis_mismatch_columns(n, seed=2)
+    good_close, good_open = _basis_consistent_columns(n, seed=3)
+    close = _panel({"BADBASIS": bad_close, "GOOD": good_close}, n)
+    open_ = _panel({"BADBASIS": bad_open, "GOOD": good_open}, n)
+    rep = audit_panels({"close": close, "open": open_})
+    basis = next(c for c in rep.checks if c.name == "panel_field_basis_consistency")
+    assert basis.severity is Severity.FAIL
+    assert basis.detail["columns"] == ["BADBASIS"]
+    assert not rep.ok
+    with pytest.raises(DataQualityError):
+        rep.raise_if_failed()
+
+
+def test_panel_field_basis_consistency_passes_when_all_columns_agree() -> None:
+    n = 1500
+    close_a, open_a = _basis_consistent_columns(n, seed=4)
+    close_b, open_b = _basis_consistent_columns(n, seed=5)
+    close = _panel({"A": close_a, "B": close_b}, n)
+    open_ = _panel({"A": open_a, "B": open_b}, n)
+    rep = audit_panels({"close": close, "open": open_})
+    basis = next(c for c in rep.checks if c.name == "panel_field_basis_consistency")
+    assert basis.severity is Severity.OK
+    rep.raise_if_failed()  # no raise — unwaivable check, but this fixture legitimately passes it
+
+
+def test_panel_field_basis_consistency_is_ok_with_no_open_panel() -> None:
+    """A close-only panel (no open field requested) has nothing cross-field to check — OK, not a
+    false FAIL for a caller that never materialized ``open``."""
+    close = _panel({"A": list(100 + np.arange(30) * 0.1)}, 30)
+    rep = audit_panels({"close": close})
+    basis = next(c for c in rep.checks if c.name == "panel_field_basis_consistency")
+    assert basis.severity is Severity.OK

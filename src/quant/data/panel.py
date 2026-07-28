@@ -30,7 +30,7 @@ book's decision cadence — see :func:`panel_view`'s own docstring for the full 
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -354,6 +354,42 @@ def panel_view(
         scale = _scale_frame(adjustment_scale, days, codes)
         out = {field: _rescale_prices(out[field], scale, field) for field in out}
 
+    return out
+
+
+def eodhd_adjustment_scale(
+    symbols: Iterable[Symbol],
+    *,
+    exchange: str = "US",
+    root: str | Path | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> dict[Symbol, pd.Series]:
+    """§2.2's scale LOOKUP, bridged into :func:`panel_view`'s own ``adjustment_scale`` shape
+    (design: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`` §2.2).
+
+    For each symbol, looks up the exact vendor ``adjusted_close/close`` multiplier
+    :func:`quant.data.raw.raw_adjustment_scale` already computes from ``data/raw.py``'s own
+    vendor-conversion pass — no scale is re-derived here, this is a table lookup keyed by
+    ``(code, trading day)`` plus a ``Symbol``-keying wrapper (``panel_view``'s ``bars``/
+    ``adjustment_scale`` are ``Mapping[Symbol, ...]``; ``raw.py`` itself is vendor-native and
+    works in plain exchange/code strings, since it predates ``Symbol`` and is also CN's/FX's raw
+    backend). The result is passed straight through as ``panel_view(..., adjustment_scale=...)``.
+
+    Not the right lookup for crypto/fx — those have no split/dividend concept (§2.3); pass
+    ``adjustment_scale=None`` to ``panel_view`` for them instead of calling this. A symbol with
+    no archived vendor scale (or no ``adjusted_close`` column) is simply omitted from the
+    result — matching ``panel_view``'s own contract that a symbol absent from
+    ``adjustment_scale`` is left at whatever ``_rescale_prices`` does for a symbol column not in
+    the scale frame (NaN via ``reindex``, i.e. explicitly "no factor known" rather than a
+    silently-assumed identity scale)."""
+    from quant.data.raw import raw_adjustment_scale
+
+    out: dict[Symbol, pd.Series] = {}
+    for sym in symbols:
+        scale = raw_adjustment_scale(exchange, sym.code, root=root, start=start, end=end)
+        if not scale.empty:
+            out[sym] = scale
     return out
 
 

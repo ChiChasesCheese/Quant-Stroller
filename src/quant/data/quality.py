@@ -514,6 +514,55 @@ def _first_offense_dates(mask: pd.DataFrame, cols: list[str], limit: int = 10) -
     return out
 
 
+def _check_panel_field_basis_consistency(
+    panels: Mapping[str, pd.DataFrame], max_abs_overnight_bias: float = 0.005
+) -> Check:
+    """Cross-field, panel-level generalization of :func:`_check_basis_consistency` (qs-3qyx
+    delivered that check at the single-symbol ``audit_bars`` level only; the cadence-invariant
+    panel contract's §2.4 requires the SAME statistic at the shape a cadence-invariance
+    comparison actually consumes — a ``Mapping[str, DataFrame]`` panel, not one symbol's df).
+
+    NOT a new definition: reuses :func:`_check_basis_consistency`'s own per-column open/close
+    overnight-return statistic column-by-column, so "one column's basis check" and "the panel's
+    basis check" cannot silently drift into two different definitions of what counts as a
+    mismatch. **This check is unwaivable (§2.4)** — a cadence-invariance comparison MUST run
+    this (via ``audit_panels(...).raise_if_failed()``) before trusting either side's panel; the
+    only waivable case in the whole contract is §2.3 (stock intraday cadence across an ex-date),
+    which is a completely separate axis from this one."""
+    close = panels.get("close")
+    open_ = panels.get("open")
+    if close is None or open_ is None or close.empty or open_.empty:
+        return Check(
+            "panel_field_basis_consistency",
+            Severity.OK,
+            "no open/close panel pair to compare — nothing to check",
+            {},
+        )
+    shared = [c for c in close.columns if c in open_.columns]
+    bad: dict[str, dict[str, Any]] = {}
+    for col in shared:
+        sub = pd.DataFrame({"close": close[col], "open": open_[col]}).dropna()
+        if sub.empty:
+            continue
+        col_check = _check_basis_consistency(sub, max_abs_overnight_bias)
+        if col_check.severity is Severity.FAIL:
+            bad[str(col)] = col_check.detail
+    if bad:
+        return Check(
+            "panel_field_basis_consistency",
+            Severity.FAIL,
+            f"{len(bad)} of {len(shared)} columns disagree on open/close adjustment basis "
+            "(phantom-dividend artifact, qs-3qyx) — not waivable (§2.4)",
+            {"columns": sorted(bad)[:10]},
+        )
+    return Check(
+        "panel_field_basis_consistency",
+        Severity.OK,
+        f"open/close adjustment basis consistent across {len(shared)} shared columns",
+        {"n_columns": len(shared)},
+    )
+
+
 def audit_panels(
     panels: Mapping[str, pd.DataFrame],
     *,
@@ -557,6 +606,10 @@ def audit_panels(
 
     checks: list[Check] = []
     n_rows, n_cols = close.shape
+
+    # §2.4 (qs-spuj): same-panel field-to-field adjustment-basis agreement — unwaivable, always
+    # runs regardless of universe size/basket vs. broad-universe branching below.
+    checks.append(_check_panel_field_basis_consistency(panels))
 
     # universe size — a hand-picked single name is selection bias, not a basket result
     checks.append(

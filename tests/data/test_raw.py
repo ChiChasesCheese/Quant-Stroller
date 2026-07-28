@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from quant.data.raw import raw_bars, raw_ohlcv_panels, raw_universe
+from quant.data.raw import raw_adjustment_scale, raw_bars, raw_ohlcv_panels, raw_universe
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -118,6 +118,30 @@ def test_panels_align_and_skip_missing(lake: Path) -> None:
     assert list(close.columns) == ["PLAIN", "SPLITCO"]  # GHOST skipped
     assert len(close) == 4  # union calendar
     assert close["PLAIN"].dropna().tolist() == [10.0, 11.0]
+
+
+def test_raw_adjustment_scale_matches_raw_bars_own_rescale(lake: Path) -> None:
+    """qs-spuj §2.2's LOOKUP seam: the exact per-day multiplier ``raw_bars`` already applies to
+    open/high/low under ``basis="adjusted"`` must be independently retrievable by (code, day) —
+    same numbers, not a parallel derivation."""
+    scale = raw_adjustment_scale("US", "SPLITCO", root=lake)
+    assert scale.tolist() == pytest.approx([0.5, 0.5, 1.0, 1.0])
+    assert str(scale.index.tz) == "UTC"
+    # cross-check against raw_bars' own math: raw close * scale == adjusted_close it returns
+    raw_basis = raw_bars("US", "SPLITCO", root=lake, basis="raw")
+    adjusted = raw_bars("US", "SPLITCO", root=lake, basis="adjusted")
+    implied = raw_basis["close"].to_numpy() * scale.to_numpy()
+    assert implied.tolist() == pytest.approx(adjusted["close"].to_numpy().tolist())
+
+
+def test_raw_adjustment_scale_is_flat_one_when_no_vendor_adjustment(lake: Path) -> None:
+    scale = raw_adjustment_scale("US", "PLAIN", root=lake)
+    assert scale.tolist() == pytest.approx([1.0, 1.0])
+
+
+def test_raw_adjustment_scale_empty_for_missing_symbol(lake: Path) -> None:
+    scale = raw_adjustment_scale("US", "GHOST", root=lake)
+    assert scale.empty
 
 
 def test_str_start_end_window_filters(lake: Path) -> None:
