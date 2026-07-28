@@ -160,6 +160,12 @@ Design: `docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-des
 rebase-merge. Site deploy is **manual** (touch `.cf-deploy-trigger` only when user asks
 to publish).
 
+**Changelog:** any PR touching `src/quant/**/*.py` adds a new `changelog.d/<ticket-or-#PR>.md`
+fragment (template: `changelog.d/_template.md`) instead of editing `docs/changelog.md` directly
+— one file per PR is structurally conflict-free, unlike the old top-of-file insert (qs-t2s2).
+Aggregation into `docs/changelog.md` is a manual `scripts/changelog_compile.sh` doc-knowledge
+round, same rebase-merge flow as above.
+
 ## Agent skills
 
 Config the matt-pocock engineering skills (`to-tickets`/`triage`/`to-spec`/`qa`/`wayfinder`)

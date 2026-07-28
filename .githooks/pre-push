@@ -1,15 +1,15 @@
 #!/bin/sh
 # 本地第二道闸(pre-push):push 前按 CI 口径跑 pre-commit 漏掉的**累积**文档/配置闸,
 # 把「本地绿、CI 红」挡在 push 之前。pre-commit 是逐 commit 的(ruff/mypy/mkdocs),
-# 但 docsgov 的 changelog-missing / inventory-missing 是「整分支 vs main」的累积判定
-# ——changelog 可能在后一个 commit 才补,放 pre-commit 会误报,故归 pre-push。
+# 但 docsgov 的 changelog-fragment-missing / inventory-missing 是「整分支 vs main」的累积判定
+# ——changelog 碎片可能在后一个 commit 才补,放 pre-commit 会误报,故归 pre-push。
 #
 # 启用:git config core.hooksPath .githooks(与 pre-commit 同一次设置即可)
 # 逃生门:git push --no-verify(赶进度可跳过,CI 仍会兜底)
 # 约定:只 fail-loud,绝不自动改文件(修复动作留给你)。
 #
 # 跑什么(对齐 CI `lint · type · test` 的非 pytest 步骤):
-#   - quant.docsgov all            —— 改 src 必更 changelog;新 doc 页必登记 inventory/freshness
+#   - quant.docsgov all            —— 改 src 必加 changelog.d/*.md 碎片;新 doc 页必登记 inventory/freshness
 #   - scripts.resolve_market_configs --check —— 改 config/markets 或相关 src 后 resolved 快照须同步
 # 不跑 pytest(3000+ 用例太慢,交给 CI;历次卡点是文档闸不是测试)。
 

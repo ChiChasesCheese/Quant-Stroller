@@ -17,6 +17,8 @@ on:
       - "research/ledger/**"
       - "src/quant/docsgov/**"
       - "config/docsgov.json"
+      - "changelog.d/**"
+      - "scripts/changelog_compile.py"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
@@ -30,6 +32,8 @@ on:
       - "research/ledger/**"
       - "src/quant/docsgov/**"
       - "config/docsgov.json"
+      - "changelog.d/**"
+      - "scripts/changelog_compile.py"
       - ".github/workflows/docs.yml"
 
 concurrency:
