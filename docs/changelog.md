@@ -60,6 +60,13 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
   2.5k→500k 行/标的),确认 tick 原生支持只到执行层,永不到研究闸。详见
   `docs/adr/0011-*.md` + `docs/superpowers/specs/2026-07-28-moment-primitive-unification.md`。
 - `CONTEXT.md` 补齐 moment / cadence / decision sequence / tradable token 术语。
+## 2026-07-28 · dry-run 套件改走 BOOK_REGISTRY + certify_book,接进 CI (qs-n5ud, #573)
+
+- `research/dryrun_book_suite.py` 不再就地构造 `BookSpec` 绕过认证:改为遍历
+  `BOOK_REGISTRY` 经 `certify_book` 拿 token 再跑(合成 sleeve 探针保留,报告里标注非认证路径);
+  新增 `tests/papertrack/test_dryrun_book_suite.py` 接入 CI。接上真实 book 后发现
+  `overnight_etf` 在本地 `.baseline_cache` 上因 open/close 复权基准不一致而爆表——诊断见 PR,
+  未在此修(不是执行层 bug),已用 `xfail` 诚实标注而非放宽阈值。
 
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
