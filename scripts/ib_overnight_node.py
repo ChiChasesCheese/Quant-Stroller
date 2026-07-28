@@ -13,11 +13,12 @@ default:
   (``EXISTING_SESSION_DETECTED_ACTION=primary``). That is the cost of resident, and it is a
   choice, not a surprise.
 
-**Trades at two scheduled moments, not on bar arrival.** 15:55 ET to enter, 09:31 ET to
-flatten -- the book's own close->open shape, written down. Daily bars reach a live node only
-AFTER the close, so a bar-driven version would put the entry past its moment and leave the exit
-with nothing to fire on; the clock removes that entirely. Sizing uses the live quote when one
-has arrived, falling back to the last close.
+**Trades the moments the BOOK declares.** ``quant.strategy.contract.decision_moments`` derives
+them from ``overnight_etf_book()``'s ``mark_fields`` crossed with the market's session config,
+so this node cannot drift from the track it is supposed to reproduce. Daily bars reach a live
+node only AFTER the close, so a bar-driven version would put the entry past its moment and
+leave the exit with nothing to fire on; the clock removes that. Sizing prefers the live quote,
+falling back to the last close.
 
 Usage::
 
@@ -87,6 +88,8 @@ def main() -> int:
 
     from quant.data.sources.ib_source import instrument_ids_for
     from quant.execution.ib_node import build_ib_node_config
+    from quant.papertrack.books import overnight_etf_book
+    from quant.strategy.contract import decision_moments
     from quant.strategy.overnight_etf import build_strategy_class
 
     # Gateway up and ANSWERING before the node is constructed. `TradingNode.build()` starts its
@@ -120,6 +123,9 @@ def main() -> int:
         window = args.window
         gross = args.gross
         venue_obj = IB_VENUE
+        # Derived from the BOOK, not chosen here: the live node trades the same moments the
+        # measured track did (quant.strategy.contract).
+        moments = tuple(decision_moments(overnight_etf_book(universe=UNIVERSE)))
 
     strategy = strategy_cls(_Cfg())
     node.trader.add_strategy(strategy)

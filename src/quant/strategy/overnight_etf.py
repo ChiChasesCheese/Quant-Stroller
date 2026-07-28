@@ -11,15 +11,12 @@ on real IB data reads Sharpe +1.33 / CAGR +10.0%, but alongside that: trading co
 with the wrong sign, which on a book with no established edge means cost is perturbing the
 execution path. Paper trading is how those get settled -- it is not a claim that they are.
 
-**Two scheduled moments, not bar arrivals.** The book is close->open, so the strategy acts on
-the CLOCK: buy at :data:`ENTRY_ET` (just before the close) and flatten at :data:`EXIT_ET` (just
-after the open). Driving it off bar arrival instead silently changes the book -- daily bars
-only reach a live node AFTER the close, so a bar-driven version holds through the intraday
-session the measured book deliberately avoids. Writing the two moments down is the fix; there
-is no inherent live/backtest divergence here, only a design choice made wrongly the first time.
-
-Times are US/Eastern, not UTC: a UTC constant silently drifts by an hour twice a year, which
-would move the entry off the close every spring and autumn without anything failing.
+**Scheduled moments, not bar arrivals, and the schedule is the BOOK'S.**
+:func:`quant.strategy.contract.decision_moments` derives them from the spec's ``mark_fields``
+crossed with the market's own session config, so this module holds no times of its own. Driving
+off bar arrival instead silently changed the book -- daily bars reach a live node only AFTER the
+close, so the entry landed past its moment and the exit had nothing to fire on. That was a
+design choice made wrongly the first time, not an inherent live/backtest divergence.
 
 The pure functions here (:func:`select_longs`, :func:`target_qty`) carry the whole decision, so
 the Nautilus subclass stays thin enough to read and the logic stays testable as arithmetic.
@@ -34,12 +31,6 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-
-#: The two moments the book actually trades, in exchange time. 15:55 leaves room to fill before
-#: the 16:00 close; 09:31 is after the opening auction has cleared, so the exit is not chasing
-#: the print that sets the open.
-ENTRY_ET = _time(15, 55)
-EXIT_ET = _time(9, 31)
 
 #: Lookback for the overnight-momentum gate, unchanged from the demoted book.
 DEFAULT_WINDOW = 40
@@ -110,15 +101,18 @@ def build_strategy_class() -> type:
                 # need one open and one close), but the PRICE used to size an order should be
                 # the live quote, not a close that is minutes stale by the time we act.
                 self.subscribe_quote_ticks(bar_type.instrument_id)
-            for name, at in (("entry", ENTRY_ET), ("exit", EXIT_ET)):
-                fire = next_fire_utc(at)
+            # Moments come from the BOOK crossed with the market calendar, never from
+            # constants here — a strategy with its own idea of when to trade has already
+            # forked from the book it is supposed to be running (see quant.strategy.contract).
+            for moment in self.config.moments:
+                fire = moment.next_utc()
                 self.clock.set_timer(
-                    name=name,
+                    name=moment.field,
                     interval=dt.timedelta(days=1),
                     start_time=fire,
                     callback=self._on_moment,
                 )
-                self.log.info(f"{name} scheduled {at} ET (next {fire.isoformat()})")
+                self.log.info(f"{moment.field} moment {moment.at} {moment.tz} → {fire.isoformat()}")
 
         def on_quote_tick(self, tick: Any) -> None:
             """Freshest tradable price per name. Bars say what happened; the quote says what we
@@ -137,9 +131,11 @@ def build_strategy_class() -> type:
             self._bars.setdefault(str(bar.bar_type.instrument_id.symbol), []).append(bar)
 
         def _on_moment(self, event: Any) -> None:
-            name = str(getattr(event, "name", ""))
-            if name == "exit":
-                self.log.info("exit moment — flattening")
+            # The timer is named after the mark field it realises, so the book's own
+            # declaration decides what happens — "open" flattens, "close" enters.
+            field = str(getattr(event, "name", ""))
+            if field == "open":
+                self.log.info("open moment — flattening")
                 self._flatten()
                 return
             self._enter()
