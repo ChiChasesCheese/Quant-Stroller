@@ -33,8 +33,31 @@ ADR-0008 选定 Nautilus 作为实盘/事件驱动路线,但把它留在 `[nauti
 | `BookSpec` | **留** | 声明式,驱动全部三个引擎;是「一份定义多种执行」的载体 |
 | `Symbol` | **留** | Nautilus 不建模 `cn.stock` 一类市场分类 |
 | `core.types.Order` + 状态映射 | **待审,疑似退** | `to_nautilus_order_status` 这张映射表的存在本身,就是「同一件事有两套模型」的证据 |
-| `BaseBroker` + Nautilus 桥 | **待审** | 桥是同一症状。但 **Deribit 无原生适配器**,退役前必须先确认 crypto 期权路径怎么走 |
+| `BaseBroker` + Nautilus 桥 | **留,且是一等公民** | 见下节——不是过渡物 |
 | `LiveEngine` | **待审,疑似重叠** | 与 Nautilus 执行引擎职责重叠;但它承载了 `rejected`/可支付性裁剪等本仓特有闸,不能直接丢 |
+
+## `BaseBroker` 的定论(2026-07-28 补)
+
+初判把它列为「疑似退」,理由是那座桥看起来和状态映射表是同一症状。**这个判断错了**,
+正确的结构是:
+
+```
+              Strategy(只认 BookSpec)
+                      │
+              Nautilus 执行层
+            ┌─────────┴─────────┐
+   原生适配器                BaseBroker + 桥(#550)
+  IB / OKX / Binance        Deribit / Alpaca / 未来的
+```
+
+**对策略完全一样。** Nautilus 有原生适配器就用它;没有的用 `BaseBroker` 实现,经桥变成一个
+Nautilus venue。这不是权宜——**Nautilus 永远不会覆盖所有场所**,而我们需要的恰好包括它没覆盖的:
+**Deribit 无原生适配器,而 crypto 期权 sell-vol pod(qs-y1na)必须走它**。
+
+所以 `BaseBroker` 是**扩展点**,和四个 ABC 缝同性质;桥是它接入 Nautilus 的适配器,不是债。
+
+真正该退的仍然是**状态映射表**那一类:同一个概念两套模型。桥不同——它是**两个层之间的翻译**,
+而两个层各自都必须存在。**「重复」和「翻译」不是一回事**,初判把它们混了。
 
 ## 后果
 
