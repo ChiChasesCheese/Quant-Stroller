@@ -4,6 +4,12 @@ Output must be the CANONICAL bars contract (``[ts, open, high, low, close, volum
 UTC, ascending) so minute/second bars feed the same downstream as historical bars.
 Causality: a still-forming bar is never emitted as complete (``drop_partial``).
 Hermetic — pure frames in, frames out.
+
+qs-uupk: ``ts`` is the bar's CLOSE — the bucket's completion instant, interval
+``(start, end]`` — per CONTEXT.md "bar 时刻" / ``quant.data.base.DataSource.fetch_bars``.
+An earlier revision stamped ``ts`` at the bucket's START ("left-labelled"), which
+contradicted that repo-wide convention; the assertions below pin the corrected
+(close-time) behavior, not the old one.
 """
 
 from __future__ import annotations
@@ -59,7 +65,7 @@ def test_time_bars_ohlcv_values() -> None:
     bars = time_bars(_ticks(), "1min", drop_partial=False)
     assert len(bars) == 2
     first = bars.iloc[0]
-    assert first["ts"] == _ts("2024-01-02 14:30:00")  # left-labelled (bar start)
+    assert first["ts"] == _ts("2024-01-02 14:31:00")  # close-time = bucket end (14:30 + 1min)
     assert first["open"] == 100.0
     assert first["high"] == 101.0
     assert first["low"] == 99.0
@@ -83,11 +89,12 @@ def test_time_bars_skips_empty_intervals_no_synthetic_bars() -> None:
     t = _ticks()
     t.loc[len(t)] = [_ts("2024-01-02 14:35:00"), 105.0, 1.0, "B"]
     bars = time_bars(t, "1min", drop_partial=False)
-    # 14:30, 14:31, 14:35 — the silent 14:32-14:34 minutes are absent
+    # buckets 14:30, 14:31, 14:35 close at 14:31, 14:32, 14:36 — the silent
+    # 14:32-14:34 minutes are absent
     assert bars["ts"].tolist() == [
-        _ts("2024-01-02 14:30:00"),
         _ts("2024-01-02 14:31:00"),
-        _ts("2024-01-02 14:35:00"),
+        _ts("2024-01-02 14:32:00"),
+        _ts("2024-01-02 14:36:00"),
     ]
 
 
@@ -98,7 +105,7 @@ def test_time_bars_drop_partial_drops_still_forming_last_bar() -> None:
     dropped = time_bars(_ticks(), "1min")  # drop_partial=True is the default
     assert len(full) == 2
     assert len(dropped) == 1
-    assert dropped["ts"].tolist() == [_ts("2024-01-02 14:30:00")]
+    assert dropped["ts"].tolist() == [_ts("2024-01-02 14:31:00")]  # 14:30 bucket's close
 
 
 def test_time_bars_sorts_unsorted_input() -> None:
@@ -118,8 +125,9 @@ def test_tick_bars_group_every_n_ticks() -> None:
     assert bars.iloc[0]["volume"] == 3.0
     assert bars.iloc[1]["open"] == 99.0
     assert bars.iloc[1]["close"] == 102.0
-    # bar ts = timestamp of the bucket's FIRST tick (left-labelled, like time bars)
-    assert bars.iloc[0]["ts"] == _ts("2024-01-02 14:30:00")
+    # bar ts = timestamp of the bucket's LAST (closing) tick — count-clocked buckets have
+    # no wall-clock boundary, so completion IS the arrival of that tick.
+    assert bars.iloc[0]["ts"] == _ts("2024-01-02 14:30:01")
 
 
 def test_tick_bars_keeps_partial_when_asked() -> None:
@@ -137,7 +145,10 @@ def test_volume_bars_close_when_threshold_reached() -> None:
     assert bars.iloc[0]["volume"] == 6.0
     assert bars.iloc[0]["open"] == 100.0
     assert bars.iloc[0]["close"] == 99.0
+    # bar ts = the tick that crossed the threshold (closing tick), not the first.
+    assert bars.iloc[0]["ts"] == _ts("2024-01-02 14:30:02")
     assert bars.iloc[1]["volume"] == 9.0
+    assert bars.iloc[1]["ts"] == _ts("2024-01-02 14:31:01")
 
 
 def test_volume_bars_drops_unfinished_bucket() -> None:
@@ -146,3 +157,32 @@ def test_volume_bars_drops_unfinished_bucket() -> None:
     kept = volume_bars(_ticks(), 100.0, drop_partial=False)
     assert len(kept) == 1
     assert kept.iloc[0]["volume"] == 15.0
+
+
+# ------------------------------------------------------------------ qs-uupk guard
+# Canary in the style of tests/data/test_bar_timestamp_convention.py and
+# tests/backtest/test_bar_timestamp_convention.py (qs-6gv8): pin that every aggregator's
+# ``ts`` is the bucket's CLOSE — never its open — so the convention cannot silently
+# regress back to left-labelling.
+def test_time_bars_ts_is_close_never_open() -> None:
+    bars = time_bars(_ticks(), "1min", drop_partial=False)
+    bucket_open = _ts("2024-01-02 14:30:00")
+    bucket_close = _ts("2024-01-02 14:31:00")
+    assert bars.iloc[0]["ts"] == bucket_close
+    assert bars.iloc[0]["ts"] != bucket_open
+
+
+def test_tick_bars_ts_is_close_never_open() -> None:
+    bars = tick_bars(_ticks(), 2)
+    group_open = _ts("2024-01-02 14:30:00")  # first tick in the bucket
+    group_close = _ts("2024-01-02 14:30:01")  # tick that completed the bucket
+    assert bars.iloc[0]["ts"] == group_close
+    assert bars.iloc[0]["ts"] != group_open
+
+
+def test_volume_bars_ts_is_close_never_open() -> None:
+    bars = volume_bars(_ticks(), 5.0)
+    group_open = _ts("2024-01-02 14:30:00")  # first tick in the bucket
+    group_close = _ts("2024-01-02 14:30:02")  # tick that crossed the threshold
+    assert bars.iloc[0]["ts"] == group_close
+    assert bars.iloc[0]["ts"] != group_open

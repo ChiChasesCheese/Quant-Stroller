@@ -15,8 +15,21 @@ Two honesty rules, both encoded as tests:
    fabricate a flat bar to make the index regular. Downstream that needs a regular
    grid reindexes explicitly (and thereby states the assumption).
 
-Bars are **left-labelled** (``ts`` = start of the bucket), matching the historical
-bars convention; a bar is only actionable once the next one starts.
+Bars are stamped at their **close** — ``ts`` = the instant the bucket is known to have
+completed, interval ``(start, end]`` — matching the repo-wide bar timestamp convention
+(CONTEXT.md "bar 时刻"; ``quant.data.base.DataSource.fetch_bars``; NautilusTrader's
+``ts_init``, which is defined as the bar's close and is the sole key used for sort order
+and look-ahead guards). For :func:`time_bars` the close is the fixed wall-clock bucket
+boundary (``floor(ts) + freq``), not the timestamp of whichever tick happened to trade
+last inside it. For :func:`tick_bars`/:func:`volume_bars`, buckets have no wall-clock
+boundary at all — the bucket's completion IS the arrival of the tick that crossed the
+count/volume threshold, so the close instant is that tick's own timestamp (the group's
+LAST row, not its first).
+
+Qs-uupk / qs-6gv8: earlier revisions of this module stamped ``ts`` at the bucket's
+**start** ("left-labelled"), which directly contradicted the close-time convention above
+and would silently misalign any moment/panel grid built on top of it by one bucket. Do
+not reintroduce start-labelling here.
 """
 
 from __future__ import annotations
@@ -67,12 +80,13 @@ def time_bars(
     t = _prepared(ticks)
     delta = pd.Timedelta(freq)
     buckets = t["ts"].dt.floor(freq)
-    rows = [_ohlcv(g, ts) for ts, g in t.groupby(buckets, sort=True)]
+    # ts = the bucket's CLOSE (start + freq), not its start — bar time = close, (start, end].
+    rows = [_ohlcv(g, start + delta) for start, g in t.groupby(buckets, sort=True)]
     if drop_partial and rows:
         # The final interval is still forming unless a tick landed at/after its end.
-        last_start = rows[-1]["ts"]
-        assert isinstance(last_start, pd.Timestamp)
-        if t["ts"].iloc[-1] < last_start + delta - pd.Timedelta(1, "ns"):
+        last_end = rows[-1]["ts"]
+        assert isinstance(last_end, pd.Timestamp)
+        if t["ts"].iloc[-1] < last_end - pd.Timedelta(1, "ns"):
             rows.pop()
     return pd.DataFrame(rows, columns=BAR_COLS) if rows else _empty_bars()
 
@@ -89,7 +103,9 @@ def tick_bars(ticks: pd.DataFrame, n: int, *, drop_partial: bool = True) -> pd.D
         g = t.iloc[start : start + n]
         if drop_partial and len(g) < n:
             break
-        rows.append(_ohlcv(g, g["ts"].iloc[0]))
+        # ts = the closing (Nth) tick, not the first — the bucket has no wall-clock
+        # boundary, so its completion IS the arrival of the tick that closed it.
+        rows.append(_ohlcv(g, g["ts"].iloc[-1]))
     return pd.DataFrame(rows, columns=BAR_COLS) if rows else _empty_bars()
 
 
@@ -113,10 +129,11 @@ def volume_bars(
         cum += float(size)
         if cum >= threshold:
             g = t.iloc[start : i + 1]
-            rows.append(_ohlcv(g, g["ts"].iloc[0]))
+            # ts = the tick that crossed the threshold (closing tick), not the first.
+            rows.append(_ohlcv(g, g["ts"].iloc[-1]))
             start = i + 1
             cum = 0.0
     if not drop_partial and start < len(t):
         g = t.iloc[start:]
-        rows.append(_ohlcv(g, g["ts"].iloc[0]))
+        rows.append(_ohlcv(g, g["ts"].iloc[-1]))
     return pd.DataFrame(rows, columns=BAR_COLS) if rows else _empty_bars()
