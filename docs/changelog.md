@@ -14,6 +14,34 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · IBKR 常驻节点只读跑通:契约在真链路上端到端成立 (qs-lve.19, #NNN)
+
+**修复(三个,都是「真把节点对着 live gateway 起起来」才发现的)**
+- **就绪探测把 Nautilus 日志占了**:探测用 `fetch_ib_panels`,它**构造 Nautilus client 就初始化
+  Rust 日志**,而那一个进程只能做一次 —— 于是 `TradingNode` 根本起不来
+  (`attempted to set a logger after the logging system was already initialized`)。
+  改用**原生 ibapi** 探测:只回答唯一要紧的问题(IB 回不回应),既不碰 Nautilus 也不碰它的日志。
+- **类体不闭包外层局部变量**:`class _Cfg: bar_types = tuple(bar_types)` 抛 `NameError` ——
+  类体读不到外层函数的同名变量。
+- **book 不该塞进 Nautilus 的 config**:`Strategy.__init__` 强制 `config` 必须是 `StrategyConfig`,
+  那个位置是 **Nautilus 的契约**,不是通用口袋。book 改为普通属性注入。
+
+**只读实测,端到端**
+```
+book certified: overnight_etf · moments open@09:31:00, close@15:55:00
+OvernightEtfStrategy: READY · Registered
+open  moment 09:31 America/New_York → 2026-07-28T13:31:00+00:00
+close moment 15:55 America/New_York → 2026-07-28T19:55:00+00:00
+Subscribed SPY.ARCA / QQQ.NASDAQ 日线 bars **且** quotes
+DataClient + ExecClient: Connected
+AccountState(DUR308300, MARGIN, 250,000.00 USD)   ← IB 自报
+```
+**时点从 book 声明推导 → 换算 UTC → 装成真实 timer**,契约层在真链路上成立。
+bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** —— 那个差就是回测成交与实盘成交的距离。
+
+**另记**:error 10141 的免责声明**不是 API Settings 里的勾选项**(翻完整页没有),
+它是**首次 API 连接时弹出的模态框**,现已不再拦截。先前的指引是错的。
+
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
 **更正**

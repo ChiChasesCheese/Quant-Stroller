@@ -89,13 +89,18 @@ def build_strategy_class() -> type:
     class OvernightEtfStrategy(Strategy):  # type: ignore[misc]
         """Daily-bar rebalance: flatten, then take the current overnight-momentum selection."""
 
-        def __init__(self, config: Any) -> None:
-            super().__init__(config)
+        def __init__(self, book: Any) -> None:
+            # Nautilus's Strategy enforces that `config` is a StrategyConfig, so the BOOK is
+            # not passed through it -- Nautilus's config is Nautilus's contract, and smuggling
+            # our own object through it would fail a type check that exists for good reason.
+            # The book is injected as a plain attribute instead.
+            super().__init__()
+            self.book = book
             self._bars: dict[str, list[Any]] = {}
             self._quotes: dict[str, float] = {}
 
         def on_start(self) -> None:
-            for bar_type in self.config.bar_types:
+            for bar_type in self.book.bar_types:
                 self.subscribe_bars(bar_type)
                 # Quote ticks alongside the daily bars: the SIGNAL is daily (overnight returns
                 # need one open and one close), but the PRICE used to size an order should be
@@ -104,7 +109,7 @@ def build_strategy_class() -> type:
             # Moments come from the BOOK crossed with the market calendar, never from
             # constants here — a strategy with its own idea of when to trade has already
             # forked from the book it is supposed to be running (see quant.strategy.contract).
-            for moment in self.config.moments:
+            for moment in self.book.moments:
                 fire = moment.next_utc()
                 self.clock.set_timer(
                     name=moment.field,
@@ -141,15 +146,15 @@ def build_strategy_class() -> type:
             self._enter()
 
         def _enter(self) -> None:
-            n = len(self.config.bar_types)
+            n = len(self.book.bar_types)
             if len(self._bars) != n or len({len(v) for v in self._bars.values()}) != 1:
                 self.log.info(f"entry skipped: {len(self._bars)}/{n} names have history")
                 return
             opens = pd.DataFrame({c: [float(b.open) for b in v] for c, v in self._bars.items()})
             closes = pd.DataFrame({c: [float(b.close) for b in v] for c, v in self._bars.items()})
-            picks = select_longs(opens, closes, window=self.config.window)
+            picks = select_longs(opens, closes, window=self.book.window)
             if picks is None:
-                self.log.info(f"warm-up: {len(opens)}/{self.config.window} bars")
+                self.log.info(f"warm-up: {len(opens)}/{self.book.window} bars")
                 return
 
             equity = self._equity()
@@ -159,7 +164,7 @@ def build_strategy_class() -> type:
                 # Live quote first; the last close is the fallback when no quote has arrived.
                 price = self._quotes.get(code) or float(self._bars[code][-1].close)
                 qty = target_qty(
-                    equity=equity, n_slots=len(picks), price=price, gross=self.config.gross
+                    equity=equity, n_slots=len(picks), price=price, gross=self.book.gross
                 )
                 if qty <= 0:
                     self.log.warning(
@@ -172,7 +177,7 @@ def build_strategy_class() -> type:
         # ------------------------------------------------------------------ helpers
 
         def _equity(self) -> float:
-            account = self.portfolio.account(self.config.venue_obj)
+            account = self.portfolio.account(self.book.venue_obj)
             if account is None:
                 return 0.0
             total = account.balances_total()
@@ -191,7 +196,7 @@ def build_strategy_class() -> type:
             iid = next(
                 (
                     bt.instrument_id
-                    for bt in self.config.bar_types
+                    for bt in self.book.bar_types
                     if str(bt.instrument_id.symbol) == code
                 ),
                 None,
