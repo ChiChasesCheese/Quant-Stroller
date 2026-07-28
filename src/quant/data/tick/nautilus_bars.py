@@ -33,21 +33,26 @@ no shift/patch was needed to align them. ``build_with_no_updates=False`` is pass
 explicitly (its class default is ``True``) to match ``time_bars``' "no synthetic bars"
 rule (an interval with zero trades must not emit a flat bar).
 
-Requires the optional ``[nautilus]`` extra (``nautilus_trader``) — imported lazily
-inside the function body, same convention as ``quant.backtest.nautilus_engine``, so
-importing this module does not hard-require the extra.
+``nautilus_trader`` is a hard dependency of this repo (qs-jao4, #575 — the `[nautilus]`
+extra is now an empty compatibility shell), so its imports below are module-level like
+everywhere else post-jao4, not lazy/function-local.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import pandas as pd
+from nautilus_trader.common.component import TestClock
+from nautilus_trader.data.aggregation import TimeBarAggregator
+from nautilus_trader.model.data import BarType, TradeTick
+from nautilus_trader.model.enums import AggressorSide
+from nautilus_trader.model.identifiers import TradeId
+from nautilus_trader.model.instruments import Instrument
+from nautilus_trader.model.objects import Price, Quantity
+from nautilus_trader.test_kit.providers import TestInstrumentProvider
 
 from quant.data.tick.aggregate import BAR_COLS, BarFreq, _empty_bars, _prepared
-
-if TYPE_CHECKING:  # pragma: no cover - typing only
-    from nautilus_trader.model.instruments import Instrument
 
 # (step, Nautilus BarAggregation name) for the largest whole unit that evenly divides
 # ``delta`` — finest fallback is MILLISECOND, which always divides evenly (pandas
@@ -78,8 +83,6 @@ def _default_instrument() -> Instrument:
     # round-trip without truncation; qs-l8e2's canary fixtures use small integer sizes,
     # for which any precision choice is exact — this just widens what the SAME
     # driver can hermetically compare against without callers needing to know that.
-    from nautilus_trader.test_kit.providers import TestInstrumentProvider
-
     return TestInstrumentProvider.btcusdt_binance()
 
 
@@ -99,13 +102,6 @@ def nautilus_time_bars(
     to supply Nautilus's required price/size precision; pass one explicitly for a
     tighter/wider precision fixture.
     """
-    from nautilus_trader.common.component import TestClock
-    from nautilus_trader.data.aggregation import TimeBarAggregator
-    from nautilus_trader.model.data import BarType, TradeTick
-    from nautilus_trader.model.enums import AggressorSide
-    from nautilus_trader.model.identifiers import TradeId
-    from nautilus_trader.model.objects import Price, Quantity
-
     if ticks.empty:
         return _empty_bars()
     t = _prepared(ticks)

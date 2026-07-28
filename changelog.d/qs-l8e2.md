@@ -12,7 +12,12 @@
   `TimeBarAggregator`(`BarType` 聚合来源 `INTERNAL`,已核实
   `nautilus-trader==1.221.0` 的 `is_internally_aggregated()==True`)——"照单采用,不重
   实现"(qs-jcra notes)。用 `TestClock` + `advance_time()`/`handle()` 手动驱动(没有
-  batch DataFrame 入口,这是 hermetic 驱动 Nautilus 自带聚合器最小的路径)。
+  batch DataFrame 入口,这是 hermetic 驱动 Nautilus 自带聚合器最小的路径)。全部
+  `nautilus_trader` import 在模块顶层(qs-jao4/#575 之后 `nautilus_trader` 已是硬依赖,
+  `[nautilus]` extra 只剩空壳,函数体内惰性 import 正是 jao4 系统性消灭的形态——评审
+  发现后修正,不能在新代码回潮)。**顺带记录(只记不改,不扩本票 diff)**:
+  `src/quant/backtest/nautilus_engine.py` 里还残留 7 处函数体内 `nautilus_trader`
+  import(:92,137-144,404),是 jao4 清单遗漏,留给后续票清理。
 - **验证(canary parity)**:扩展 `tests/data/test_bar_timestamp_convention.py`(新增
   `tick_aggregator` case,不重复 `test_tick_aggregate.py` 已有的完整 pin)与
   `tests/backtest/test_bar_timestamp_convention.py`(新增 R vs N 五维度逐项比对 +
