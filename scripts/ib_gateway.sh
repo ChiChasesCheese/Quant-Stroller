@@ -66,11 +66,18 @@ case "${1:-}" in
     echo "started $NAME (127.0.0.1:${HOST_PORT}); waiting for the API port"
     for _ in $(seq 1 90); do
       if docker exec "$NAME" bash -c "exec 3<>/dev/tcp/127.0.0.1/${HOST_PORT}" 2>/dev/null; then
-        echo "API ready on 127.0.0.1:${HOST_PORT}"; exit 0
+        echo "API port open on 127.0.0.1:${HOST_PORT} (NOT yet usable — see below)"; exit 0
       fi
       sleep 2
     done
-    echo "API did not come up in 180s — check: scripts/ib_gateway.sh logs $MODE" >&2
+    # AN OPEN PORT IS NOT READINESS. IB's back-end farms connect after the socket does, and a
+    # request made in that window hangs ~4 minutes then fails with "Unable to resolve contract
+    # details" -- a message about the CONTRACT for a problem about READINESS. The farm-OK
+    # signals (2104 usfarm / 2106 ushmds / 2158 secdefil) are delivered to the API CLIENT, not
+    # to this container's stdout, so a shell script cannot see them. The real wait therefore
+    # lives in IBSource.wait_until_ready(), where every consumer gets it -- not just this
+    # script. Measured 2026-07-27.
+    echo "API port did not open in 180s — check: scripts/ib_gateway.sh logs $MODE" >&2
     exit 1
     ;;
   down)   docker rm -f "$NAME" >/dev/null 2>&1 && echo "removed $NAME" || echo "$NAME not running" ;;
