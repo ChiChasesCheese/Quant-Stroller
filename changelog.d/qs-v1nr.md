@@ -1,4 +1,4 @@
-## 2026-07-28 · panel_view — cadence-generic field-panel primitive (qs-v1nr,#PR_PLACEHOLDER)
+## 2026-07-28 · panel_view — cadence-generic field-panel primitive (qs-v1nr,#584)
 
 - **新增**:`quant.data.panel.panel_view(bars, moments, fields, *, adjustment_scale=None)` ——
   the cadence-generic `field -> (moment x code) DataFrame` builder the cadence-invariance design
