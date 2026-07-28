@@ -1,4 +1,4 @@
-## 2026-07-28 · 复权缝落地:panel_view 聚合后处理 + ex-date 窗口豁免 + 面板级基准一致性闸(qs-spuj)
+## 2026-07-28 · 复权缝落地:panel_view 聚合后处理 + ex-date 窗口豁免 + 面板级基准一致性闸(qs-spuj,#587)
 
 - **新增(§2.2 scale 查表)**:`quant.data.raw.raw_adjustment_scale(exchange, code, ...)`——
   按 (code, 交易日) 查表返回 `adjusted_close/close` 这一个乘子,复用 `raw_bars` 内部已经在
@@ -24,7 +24,7 @@
   必抛;好 fixture 必 OK。cadence 不变性比较前置调用 `audit_panels(...).raise_if_failed()`
   即可拿到这道闸——端到端测试里也这样示范用法。
 - **验证**:`uv run pytest tests/data -q`(825 passed / 9 skipped，跳过项均为既有
-  `--extra options`/composite-adapter 原因，与本票无关）+ ruff + ruff format + `mypy
-  src/quant/data/{raw,panel,quality}.py`(全量 `mypy src` 里另有 24 个 `src/quant/web/**`
-  的 `untyped-decorator` 报错，与本票文件无关，环境未装 `--extra web` 时的既有底噪）+
-  `lint-imports`（8 kept / 0 broken）全绿。
+  `--extra options`/composite-adapter 原因，与本票无关）+ ruff + ruff format +
+  `mypy src`(补装 `--extra web` 后 451 files 全绿，之前缺该 extra 时 `src/quant/web/**`
+  报 24 个既有 `untyped-decorator` 底噪，与本票文件无关）+ `lint-imports`（8 kept /
+  0 broken）全绿。
