@@ -67,7 +67,8 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
   新增 `tests/papertrack/test_dryrun_book_suite.py` 接入 CI。接上真实 book 后发现
   `overnight_etf` 在本地 `.baseline_cache` 上因 open/close 复权基准不一致而爆表——诊断见 PR,
   未在此修(不是执行层 bug),已用 `xfail` 诚实标注而非放宽阈值。
-## 2026-07-28 · bar 时间戳约定钉死:CONTEXT.md 术语 + 断言测试 (qs-6gv8) (#573)
+
+## 2026-07-28 · bar 时间戳约定钉死:CONTEXT.md 术语 + 断言测试 (qs-6gv8) (#574)
 
 **新增**
 - `CONTEXT.md` 新增术语「bar 时刻(bar timestamp convention)」:bar 的时间戳 = **收盘**
@@ -85,7 +86,7 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
   注释承认 daily/intraday 都是**开盘**时刻,与本票钉的收盘约定**矛盾**——`.dt.normalize()`
   只是把它 floor 到日期做去重键,不是转收盘;ccxt 更严重,同一适配器下不同交易所
   connect 到底是开盘还是收盘时刻**没有统一约定**(ccxt 自己的 issue 追踪器已确认)。
-  以上均**未修正**(会静默改变历史回测结果),留给人判断,详见 PR #573 描述。
+  以上均**未修正**(会静默改变历史回测结果),留给人判断,详见 PR #574 描述。
 
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
