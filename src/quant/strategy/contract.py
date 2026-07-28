@@ -23,10 +23,24 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
 
 from quant.config import market_config
-from quant.papertrack.spec import BookSpec
+
+
+@runtime_checkable
+class TradableBook(Protocol):
+    """What the contract needs from a book -- and nothing more.
+
+    Structural rather than nominal on purpose: importing ``BookSpec`` here would make the
+    strategy tier depend on papertrack and put a cycle in the module graph, for the sake of two
+    attributes. It also keeps the contract honest about its actual requirement: any object that
+    names a market and declares its session mark points can be placed on a clock."""
+
+    market: str
+    mark_fields: tuple[str, ...]
+
 
 #: How far inside the session boundary each decision sits. Entering 5 minutes before the close
 #: leaves room to fill at it; exiting 1 minute after the open lets the opening auction clear
@@ -60,7 +74,7 @@ def _hhmm(value: str) -> dt.time:
     return dt.time(int(hh), int(mm))
 
 
-def decision_moments(spec: BookSpec) -> list[DecisionMoment]:
+def decision_moments(spec: TradableBook) -> list[DecisionMoment]:
     """The wall-clock moments ``spec`` trades at.
 
     ``mark_fields`` says WHICH session points ("open" / "close"); the market yaml says WHEN.

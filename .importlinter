@@ -39,6 +39,20 @@ layers =
 # ---------------------------------------------------------------------------
 # forbidden — hard "never" edges called out by qs-gkh DoD.
 # ---------------------------------------------------------------------------
+# The book/live contract, enforced structurally rather than by review (qs-lve.19).
+# A research module that imports the execution layer can reach a broker WITHOUT going through
+# a registered BookSpec — which is precisely how a live path diverges from the measured one:
+# the bypass is invisible, because nothing about it looks different from ordinary code. Books
+# are the only sanctioned route from research to execution, so the edge itself is forbidden.
+[importlinter:contract:forbid-alpha-to-execution]
+name = alpha must not import execution (books are the only route from research to a broker)
+type = forbidden
+source_modules =
+    quant.alpha
+forbidden_modules =
+    quant.execution
+    quant.broker
+
 [importlinter:contract:forbid-data-to-experiment]
 name = data must not import experiment (GateResult lives in core.audit, qs-5aq)
 type = forbidden
