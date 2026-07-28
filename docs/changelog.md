@@ -38,7 +38,7 @@ advisory),本页只记**能力与基础设施**的演进。
   已完成 bar,不用部分 bar,VectorEngine/Nautilus 两侧同一种。性能边界直引 ADR-0011 实测
   (9.6x→56.9x)。派生 6 张实现票(`qs-uupk`/`qs-v1nr`/`qs-l8e2`/`qs-spuj`/`qs-6vwx`/`qs-uou4`,
   依赖顺序见 spec §7)。零 `src/` 改动。
-## 2026-07-28 · `[ib]` extra 提为硬依赖,消除 ib_source/ib_node 剩余惰性 import(qs-k3ob,#577)
+
 ## 2026-07-28 · `[ib]` extra 提为硬依赖,消除 ib_source/ib_node 剩余惰性 import(qs-k3ob,#578)
 
 - 用户拍板:`nautilus_trader[ib,docker]` 从 qs-jao4(#575)留下的可选 `[ib]` extra 提为核心硬
