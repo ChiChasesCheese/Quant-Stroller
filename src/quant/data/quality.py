@@ -130,6 +130,7 @@ def audit_bars(
     min_years_fail: float = 2.0,
     max_flat_run: int = 5,
     max_abs_logret: float = 0.5,
+    max_abs_overnight_bias: float = 0.005,
 ) -> DataQualityReport:
     """Audit one OHLCV series. Thresholds are daily-equity defaults; tune per market."""
     checks: list[Check] = []
@@ -146,6 +147,7 @@ def audit_bars(
     checks.append(_check_constant(df))
     checks.append(_check_staleness(df, max_flat_run))
     checks.append(_check_outliers(df, max_abs_logret))
+    checks.append(_check_basis_consistency(df, max_abs_overnight_bias))
     checks.append(_check_freshness_and_regimes(df, span_years))
     if symbol is not None:
         checks.append(_check_calendar_gaps(df, symbol))
@@ -321,6 +323,62 @@ def _check_outliers(df: pd.DataFrame, max_abs: float) -> Check:
             detail,
         )
     return Check("outliers", Severity.OK, f"no |log-return|>{max_abs:.0%} jumps", detail)
+
+
+def _check_basis_consistency(df: pd.DataFrame, max_abs_overnight_bias: float) -> Check:
+    """OHLC columns must share ONE adjustment basis (qs-3qyx, the cadence-invariant panel
+    contract's "复权缝" §2 — same-panel field-to-field basis agreement is NOT waivable).
+
+    A vendor bug (or a stale cache predating a vendor-bug fix) can leave ``close`` on the
+    adjusted basis (splits/dividends folded) while ``open``/``high``/``low`` stay raw
+    as-traded prints. Mixing bases inside a close→open return then manufactures a
+    "phantom dividend": qs-3qyx measured +120..+330 bps/DAY on ``.baseline_cache``
+    SPY/QQQ/IWM/DIA from exactly this mismatch (a stale local cache written before commit
+    8423f164 added the open/high/low rescale to ``EODHDEODSource(adjusted=True)`` — the
+    fix landed at the source, but the already-cached historical rows were never rewritten
+    since ``ensure_remote_baseline``/``load_bars`` only fetch missing head/tail gaps).
+
+    Genuine overnight risk premium is real but small — published estimates for a
+    broad-market ETF sit at low single-digit bps/day (SPY's documented overnight drift is
+    on the order of ``+3..+5bps/day``, per the close-to-open anomaly literature). A median
+    close→open return whose magnitude clears ``max_abs_overnight_bias`` (50bps/day
+    default — ~10x the real effect, ~1/5 of the qs-3qyx bug's smallest observed magnitude)
+    is not "unusually large overnight premium"; it is two columns disagreeing on what
+    "price" means for the same bar. Median (not mean) so one large earnings-gap outlier
+    cannot single-handedly trip the gate the way a persistent basis mismatch does."""
+    close = df["close"].to_numpy(dtype="float64")
+    open_ = df["open"].to_numpy(dtype="float64")
+    if len(close) < 60:
+        return Check(
+            "ohlc_basis_consistency",
+            Severity.OK,
+            "too few bars to judge basis drift",
+            {"n": len(close)},
+        )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        overnight = open_[1:] / close[:-1] - 1.0
+    overnight = overnight[np.isfinite(overnight)]
+    if len(overnight) < 60:
+        return Check(
+            "ohlc_basis_consistency",
+            Severity.OK,
+            "too few finite close→open returns to judge basis drift",
+            {"n": len(overnight)},
+        )
+    med = float(np.median(overnight))
+    detail = {"median_overnight_return": round(med, 5), "n": len(overnight)}
+    if abs(med) > max_abs_overnight_bias:
+        return Check(
+            "ohlc_basis_consistency",
+            Severity.FAIL,
+            f"median close→open return {med:+.2%}/day (threshold {max_abs_overnight_bias:.2%}) "
+            "— open/close disagree on adjustment basis (phantom-dividend artifact), not real "
+            "overnight premium",
+            detail,
+        )
+    return Check(
+        "ohlc_basis_consistency", Severity.OK, f"median close→open return {med:+.3%}/day", detail
+    )
 
 
 def _check_freshness_and_regimes(df: pd.DataFrame, span_years: float) -> Check:

@@ -110,6 +110,60 @@ def test_truncated_source_warn() -> None:
     assert "GFC-2008" in fresh.detail["stress_regimes_covered"]
 
 
+def test_basis_mismatch_fails() -> None:
+    """qs-3qyx: ``open`` raw as-traded vs ``close`` on a shrinking total-return-adjustment
+    basis (the exact SPY/QQQ/IWM/DIA ``.baseline_cache`` failure mode) must FAIL, not warn."""
+    idx = pd.bdate_range("2018-01-01", periods=1500, tz="UTC")
+    rng = np.random.default_rng(2)
+    raw_close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, 1500))
+    # adjustment factor decaying from 0.85 (oldest bars, most future dividends folded in) to
+    # 1.0 (most recent bar, ~nothing left to fold in) — the total-return-adjustment shape.
+    factor = np.linspace(0.85, 1.0, 1500)
+    adjusted_close = raw_close * factor
+    open_ = np.empty(1500)
+    open_[0] = raw_close[0]
+    open_[1:] = raw_close[:-1] * (1 + rng.normal(0.0, 0.001, 1499))  # raw open, tiny real gap
+    df = pd.DataFrame(
+        {
+            "ts": idx,
+            "open": open_,
+            "high": np.maximum(open_, adjusted_close) * 1.002,
+            "low": np.minimum(open_, adjusted_close) * 0.998,
+            "close": adjusted_close,
+            "volume": np.full(1500, 1e6),
+        }
+    )
+    rep = audit_bars(df)
+    basis = next(c for c in rep.checks if c.name == "ohlc_basis_consistency")
+    assert basis.severity is Severity.FAIL
+    assert not rep.ok
+    assert basis.detail["median_overnight_return"] > 0.005
+
+
+def test_basis_consistent_small_overnight_drift_ok() -> None:
+    """A genuine, small, SAME-basis overnight premium (~4bps/day, orders of magnitude below
+    the qs-3qyx phantom-dividend bug) must not trip the basis-consistency gate."""
+    idx = pd.bdate_range("2018-01-01", periods=1500, tz="UTC")
+    rng = np.random.default_rng(3)
+    close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, 1500))
+    open_ = np.empty(1500)
+    open_[0] = close[0]
+    open_[1:] = close[:-1] * (1 + rng.normal(0.0004, 0.001, 1499))
+    df = pd.DataFrame(
+        {
+            "ts": idx,
+            "open": open_,
+            "high": np.maximum(open_, close) * 1.002,
+            "low": np.minimum(open_, close) * 0.998,
+            "close": close,
+            "volume": np.full(1500, 1e6),
+        }
+    )
+    rep = audit_bars(df)
+    basis = next(c for c in rep.checks if c.name == "ohlc_basis_consistency")
+    assert basis.severity is Severity.OK
+
+
 def test_min_detectable_sharpe() -> None:
     assert min_detectable_sharpe(4.0) == pytest.approx(1.96 / 2.0, rel=1e-6)
     assert min_detectable_sharpe(0.0) == float("inf")

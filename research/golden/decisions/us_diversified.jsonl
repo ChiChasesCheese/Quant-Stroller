@@ -1,4 +1,4 @@
-{"book": "us_diversified", "panel_fingerprint": "4dbd1aed78efdd04fbce950ae7fd9d4fa6a02370688c0c032adb82a0a3af1b5f"}
+{"book": "us_diversified", "panel_fingerprint": "6d2ca5f811cfeedf08558f4a1199b33c2d9e95cd50565fed442d37c1d9a1bf5a"}
 {"moment_utc": "2023-01-03T00:00:00+00:00", "mark_field": "close", "weights": {"DIA": 0.075, "GLD": 0.075, "JNJ": 0.15, "XLE": 0.075, "XLI": 0.075, "XLP": 0.15, "XLU": 0.075, "XLV": 0.15, "XOM": 0.075}}
 {"moment_utc": "2023-02-01T00:00:00+00:00", "mark_field": "close", "weights": {"DIA": 0.075, "GLD": 0.075, "JNJ": 0.15, "XLE": 0.075, "XLI": 0.075, "XLP": 0.15, "XLU": 0.075, "XLV": 0.15, "XOM": 0.075}}
 {"moment_utc": "2023-03-01T00:00:00+00:00", "mark_field": "close", "weights": {"DIA": 0.07499999999999998, "GLD": 0.07499999999999998, "JNJ": 0.07499999999999998, "JPM": 0.07499999999999998, "XLB": 0.07499999999999998, "XLE": 0.07499999999999998, "XLF": 0.07499999999999998, "XLI": 0.07499999999999998, "XLP": 0.14999999999999997, "XLV": 0.07499999999999998, "XOM": 0.07499999999999998}}

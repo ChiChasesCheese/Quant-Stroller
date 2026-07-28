@@ -18,15 +18,16 @@
 
 任何一条不成立 = 管线有问题,而不是发现了 alpha。
 
-**已知发现(qs-n5ud,未修——诊断见该票 PR 描述)**:接上①后 ``overnight_etf`` 在本地
-``.baseline_cache`` 上单调爆表(qty/equity 指数增长)。根因是面板本身:
-``(open/close.shift(1)-1)`` 对 SPY/QQQ/IWM/DIA 均值 +1.2%~+3.3%/**天**——不是任何合理的隔夜收益,
-是 open/close 两栏复权基准不一致产生的幻影收益(``research/paper_track_overnight_etf.py`` 的数据
-注释早已描述过这个失败模式,并用一次性 EODHD 双基准重取来规避)。**不是** overnight_etf_book /
-run_track / LiveEngine 的 bug,是 ``.baseline_cache`` 这份缓存数据(或它相对 EODHDEODSource
-``adjusted=True`` 改动的陈旧度)的问题——本票范围之外,不在此修。``main()`` 因此仍会诚实地在
-本地这份缓存上返回非零(见 ``tests/papertrack/test_dryrun_book_suite.py`` 里对这条已知发现的
-xfail 处理,而不是在这里悄悄放宽判据)。
+**已修复的发现(qs-n5ud -> qs-3qyx)**:接上①后曾发现 ``overnight_etf`` 在本地 ``.baseline_cache``
+上单调爆表(qty/equity 指数增长)。根因不是 overnight_etf_book / run_track / LiveEngine 的 bug,
+是 ``.baseline_cache`` 缓存数据陈旧:``EODHDEODSource(adjusted=True)`` 的 open/high/low 未按
+adjusted_close 同基准重标的 vendor 侧 bug 已在 commit ``8423f164`` 修复,但
+``ensure_remote_baseline``/``load_bars`` 只增量补 head/tail 缺口,修复前已写入的历史行从未被
+重写——SPY/QQQ/IWM/DIA 因此仍带着 +1.2%~+3.3%/天 的幻影隔夜收益(open 未重标、close 已按
+adjusted_close 重标的两栏基准不一致)。qs-3qyx 用已修好的 source 重建了这四个代码的缓存,并在
+``audit_bars`` 加了 ``ohlc_basis_consistency`` 永久断言(同类陈旧/回归下次在数据入口就会被抓,
+不必等到这里的 residual 判据显形)。``tests/papertrack/test_dryrun_book_suite.py`` 的
+``_KNOWN_FINDINGS`` 不再有 ``overnight_etf`` 条目。
 """
 
 from __future__ import annotations

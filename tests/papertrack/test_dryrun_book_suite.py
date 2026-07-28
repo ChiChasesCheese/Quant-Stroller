@@ -18,19 +18,32 @@ key); every test here skips outright when that cache has not been provisioned lo
 (``ensure_remote_baseline`` / ``tests/data/test_provision.py``) rather than failing on a
 missing fixture.
 
-**Known finding, not a suite bug (qs-n5ud):** wiring the REAL ``overnight_etf`` book into the
+**Resolved finding (qs-n5ud -> qs-3qyx):** wiring the REAL ``overnight_etf`` book into the
 certification path — for the first time, since the old suite only ever built synthetic
-close-only specs — immediately turns up a data problem the synthetic probes could never
-reach: on this local ``.baseline_cache``, ``open`` and ``close`` disagree on adjustment basis
+close-only specs — immediately turned up a data problem the synthetic probes could never
+reach: on this local ``.baseline_cache``, ``open`` and ``close`` disagreed on adjustment basis
 for SPY/QQQ/IWM/DIA (mean overnight return +1.2%..+3.3%/DAY — a phantom-dividend artifact,
-compounding to an exploding qty/equity over the sweep). ``research/paper_track_overnight_etf.py``
-already documents and works around exactly this failure mode with a bespoke EODHD re-fetch;
-the generic cache-only loader here has no such correction. This is a ``.baseline_cache`` data
-problem, not a bug in ``overnight_etf_book``/``run_track``/``LiveEngine`` — and per the ticket's
-own hard rule, it is reported here (``_KNOWN_FINDINGS`` + ``xfail``), NOT silenced by loosening
-``RESIDUAL_ABS_FLOOR``/``RESIDUAL_VS_COST`` (unchanged — see the PR description for the full
-diagnosis and a repro). An ``xfail`` that unexpectedly starts passing (data refreshed / the
-mismatch fixed) is the signal to remove its entry below.
+compounding to an exploding qty/equity over the sweep). Root cause (qs-3qyx): the vendor-side
+bug was already fixed upstream (commit ``8423f164``, ``EODHDEODSource(adjusted=True)`` now
+rescales ``open``/``high``/``low`` onto the ``adjusted_close`` basis) — but ``.baseline_cache``
+is filled incrementally (``ensure_remote_baseline``/``load_bars`` only fetch missing head/tail
+date ranges) so the historical rows fetched *before* that fix were never rewritten. Rebuilding
+the four tickers' cache through the already-fixed source resolved it; ``audit_bars`` now has a
+permanent ``ohlc_basis_consistency`` check (qs-3qyx) so a future staleness/regression of this
+shape is caught at the data-audit entry point rather than surfacing here as a residual-sweep
+finding. ``RESIDUAL_ABS_FLOOR``/``RESIDUAL_VS_COST`` were not touched by this fix.
+
+**New finding, still open (qs-3qyx, follow-up ticket filed):** with the phantom-dividend bug
+gone, ``overnight_etf`` still trips ``_check_self_consistency`` on a DIFFERENT axis — residual
+drifts 32% of the worst-case trading cost across the 0/5/15bps sweep (25% cap). All four
+synthetic sleeves and ``us_diversified`` — every one of them ``Schedule.monthly()`` — pass
+clean; ``overnight_etf`` is the only ``Schedule.daily()`` spec this check has ever run against
+a real registered book. ``RESIDUAL_VS_COST``/``RESIDUAL_ABS_FLOOR`` were calibrated only against
+monthly cadence, so this looks like a cadence dependency (daily rebalancing compounds the
+already-acknowledged "linear bps cost vs. compounding equity path" second-order effect ~20x
+faster than monthly does — 250 marks/yr vs ~12), not a new data bug — but that is exactly the
+kind of near-miss the ticket's own hard rule says not to reason away by adjusting a threshold.
+See ``_KNOWN_FINDINGS["overnight_etf"]`` below for the numbers and the follow-up ticket.
 """
 
 from __future__ import annotations
@@ -50,16 +63,28 @@ needs_baseline_cache = pytest.mark.skipif(
     reason="no .baseline_cache/us/stock provisioned locally — see tests/data/test_provision.py",
 )
 
-#: Findings already diagnosed and written up (qs-n5ud PR description) — keyed by the
-#: ``BOOK_REGISTRY`` name the problem string starts with (``_check_self_consistency`` always
-#: formats problems as ``f"{name}: ..."``). NOT a threshold change, NOT a fix: a book/problem
-#: pair moves from "unexplained failure" to "documented, xfail'd" only once it has a written
-#: diagnosis a human can point to — see the module docstring above.
-_KNOWN_FINDINGS = {
+#: Findings already diagnosed and written up — keyed by the ``BOOK_REGISTRY`` name the problem
+#: string starts with (``_check_self_consistency`` always formats problems as
+#: ``f"{name}: ..."``). NOT a threshold change, NOT a fix: a book/problem pair moves from
+#: "unexplained failure" to "documented, xfail'd" only once it has a written diagnosis a human
+#: can point to. The one entry this held before qs-3qyx (``overnight_etf``, qs-n5ud: the
+#: ``.baseline_cache`` open/close basis mismatch) was removed once the underlying data was fixed
+#: and the xfail started passing clean — see the module docstring above. It was replaced by a
+#: DIFFERENT finding the fix then exposed (below), not reopened for the same reason.
+_KNOWN_FINDINGS: dict[str, str] = {
     "overnight_etf": (
-        "qs-n5ud: .baseline_cache open/close bases disagree for SPY/QQQ/IWM/DIA on this "
-        "window (phantom-dividend overnight return, not an execution-path bug) — see the "
-        "module docstring and the PR description for the full diagnosis"
+        "qs-3qyx -> qs-5lya: residual drifts 32% of worst-case trading cost across the "
+        "0/5/15bps sweep (RESIDUAL_VS_COST=0.25 cap; residual values [-0.00293, 0.10174, "
+        "-0.04626], spread 0.14800 vs worst_trading 0.46554) — NOT the .baseline_cache basis "
+        "bug (that is fixed; every synthetic sleeve + us_diversified pass clean). Cadence "
+        "dependency, not (yet) a proven data/strategy bug: overnight_etf is the only "
+        "Schedule.daily() spec ever run through this check — every other spec here is "
+        "Schedule.monthly(), and RESIDUAL_VS_COST/RESIDUAL_ABS_FLOOR were calibrated only "
+        "against that cadence. Follow-up qs-5lya either makes the check cadence-aware or "
+        "proves this is a genuine cost-path effect of overnight_etf's momentum gate — "
+        "RESIDUAL_VS_COST/RESIDUAL_ABS_FLOOR stay untouched here either way. Remove this entry "
+        "once qs-5lya lands (whichever way it resolves) and the xfail either goes clean or gets "
+        "explicitly re-diagnosed."
     ),
 }
 

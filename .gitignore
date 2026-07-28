@@ -98,8 +98,16 @@ frontend/dist/
 # Playwright MCP screenshots (local only)
 .playwright-mcp/
 
-# remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision)
-.baseline_cache/
+# remote-provisioned baseline cache (QUANT_DATA_MODE=remote, quant.data.provision).
+# No trailing slash (qs-3qyx): the trailing-slash form only matches a DIRECTORY —
+# a local worktree convention of symlinking this path to a shared real cache (so N
+# parallel worktrees don't each duplicate the download) got `git add`-ed as a
+# committed symlink blob to a machine-specific absolute path (qs-lve.13, #554) and
+# went straight through the old pattern's gap. Every fresh checkout then inherited
+# a dangling symlink at this path instead of a fresh directory `CsvBarStore` could
+# populate — including every self-hosted CI runner (see qs-3qyx PR for the
+# `PanelFingerprintMismatchError` risk this caused).
+.baseline_cache
 
 # dbt-duckdb warehouse build artifacts (*.duckdb already ignored)
 warehouse/target/
