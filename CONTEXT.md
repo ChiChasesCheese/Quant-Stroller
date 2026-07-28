@@ -291,6 +291,38 @@ _Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `ve
 _Avoid_: 把 cadence 分流读成「永远两套 live 引擎」;给 `LiveHeartbeat` 加 feed 事件环(路线 A,已否);
 用 TradingNode/Nautilus 报表替代 ledger 判决
 
+**moment(决策时点)**:
+一本 book「什么时候要重新决策」的原语——`SessionMoment`(锚在开盘/收盘)、`PeriodicMoment`
+(每隔固定周期,盘中或 24x7)、`EventMoment`(行情事件触发,如逐笔成交/报价)三种形状之一。
+只回答 WHEN,不回答这次决策看到的数据切片以哪个知晓时刻冻结(那是 `asof`,正交维度,见
+ADR-0011)。见 ADR-0011。
+_Avoid_: 用 bar 字段(`"open"`/`"close"`)本身当作时点声明——字段是某个引擎对时点的一种
+渲染,tick 没有字段可渲染
+
+**cadence(频率阶梯档位)**:
+`daily`/`minute`/`second`/`tick` 这类粗粒度频率标签,是 **moment 的构造器/语法糖**,不是
+和 moment 平行的第二套时间模型——展开成一组具体的 moment(如 `minute` → 每分钟一个
+`PeriodicMoment`)。market yaml / `BookSpec` 上的 `cadence:` 声明,是「未显式声明 moment 时」
+的默认值来源。见 ADR-0011;与上面的 **execution cadence** 词条(cadence 决定走哪个 live 引擎)
+是同一概念的不同侧面,不是两个词。
+_Avoid_: 把 cadence 当成可以脱离 moment 单独声明、单独漂移的字段
+
+**decision sequence(决策序列)**:
+把一本 book 的 moment 声明在一份面板上逐点重放,得到的 `(时点, mark_field, 目标权重)` 有序
+序列。重构前后**决策序列逐条相同**才算行为不变——收益相同可能是两个错误互相抵消,决策相同
+才是真的没变。见生命周期契约 spec §4、ADR-0011。
+_Avoid_: 用收益/净值曲线是否相近代替决策序列逐条比对来判断重构有没有改变行为
+
+**tradable token**:
+`certify_tradable()` 铸造的凭证(`TradableToken`),证明一本 book 通过了「book/live 契约」
+(在 `BOOK_REGISTRY` 里、收真实成本、moment 能被安上一只钟)。一个未过契约的 spec 不能构造出
+它,因此不能被 live 节点接受——不是编译期强制,是运行时身份检查 + import-linter `protected`
+契约。**与 confirmed / deployable 是两个正交的轴**:tradable token 回答「这本书能否被安全地
+安上钟、跑在 live 节点上」,confirmed/deployable 回答「这本书是否已经挣得了真钱的授权」——
+一本书可以是 tradable(能被调度)但远未 confirmed(没过双闸),两者不可互相替代。
+_Avoid_: 把 tradable token 当成 confirmed/deployable 密封链上的一环;混淆「能调度」与
+「有授权」
+
 **live-arming**:
 `venue_mode="live"` 之外的**独立**安全前置——真钱路径要求 `live_armed=True` **且**该 venue 有一次
 已记录的 sandbox 冒烟。fail-closed:任一缺失硬拒,绝不静默降级到 paper。
