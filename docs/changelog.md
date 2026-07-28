@@ -41,6 +41,7 @@ advisory),本页只记**能力与基础设施**的演进。
   `..._is_expired_...`,断言却是 `CANCELED`——名实不符,现已对齐)。验收=语义消费者清单核查
   （详见 PR），不是单挂 replay 比对(replay 发生在记账上游,对本票 trivially 零 diff)。
 ## 2026-07-28 · .baseline_cache open/close 复权基准修复 + audit 断言 + CI 持久缓存修复(qs-3qyx,PR #TBD)
+## 2026-07-28 · .baseline_cache open/close 复权基准修复 + audit 断言 + CI 持久缓存修复(qs-3qyx,#582)
 
 - **修复**:`.baseline_cache` 里 SPY/QQQ/IWM/DIA 的 `open` 停在 vendor 原始价、`close` 已按
   `adjusted_close` 重标,基准不一致产生幻影隔夜收益(4y 窗口均值 +1.2%~+3.3%/天,SPY 2004-01-02
