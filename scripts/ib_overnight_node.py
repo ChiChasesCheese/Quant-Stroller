@@ -35,10 +35,8 @@ import sys
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parents[1]
-UNIVERSE = ("SPY", "QQQ", "IWM", "DIA")
 
 
 def _gateway(action: str) -> None:
@@ -91,8 +89,6 @@ def _wait_until_ib_answers(tries: int = 8) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", action="store_true", help="submit real orders to the paper account")
-    ap.add_argument("--window", type=int, default=40)
-    ap.add_argument("--gross", type=float, default=0.95)
     ap.add_argument("--no-gateway", action="store_true")
     args = ap.parse_args()
 
@@ -107,7 +103,7 @@ def main() -> int:
     from quant.data.sources.ib_source import instrument_ids_for
     from quant.execution.ib_node import build_ib_node_config
     from quant.papertrack.books import certify_book, overnight_etf_book
-    from quant.strategy.overnight_etf import OvernightEtfStrategy
+    from quant.strategy.book_strategy import BookStrategy
 
     # Gateway up and ANSWERING before the node is constructed. `TradingNode.build()` starts its
     # own connect/reconnect loop immediately, so building first means the node spends its
@@ -118,14 +114,15 @@ def main() -> int:
     _wait_until_ib_answers()
 
     # Certify BEFORE anything else: if this book may not trade, nothing downstream should run.
-    _token = certify_book(overnight_etf_book(universe=UNIVERSE))
+    spec = overnight_etf_book()
+    _token = certify_book(spec)
     print(
         f"book certified: {_token.spec.name} · moments "
         + ", ".join(f"{m.field}@{m.at}" for m in _token.moments),
         file=sys.stderr,
     )
 
-    ids = instrument_ids_for(UNIVERSE)
+    ids = instrument_ids_for(spec.universe)
     bar_types = [BarType.from_str(f"{i}-1-DAY-LAST-EXTERNAL") for i in ids]
 
     cfg = build_ib_node_config(
@@ -138,23 +135,15 @@ def main() -> int:
     node.add_exec_client_factory(IB, InteractiveBrokersLiveExecClientFactory)
     node.build()
 
-    # SimpleNamespace, not a class body: a class body does NOT close over the enclosing
-    # function's locals, so `bar_types = tuple(bar_types)` inside one raises NameError.
-    cfg_obj = SimpleNamespace(
-        bar_types=tuple(bar_types),
-        window=args.window,
-        gross=args.gross,
-        venue_obj=IB_VENUE,
-        # Derived from the BOOK, not chosen here: the live node trades the same moments the
-        # measured track did (quant.strategy.contract).
-        moments=tuple(_token.moments),
-    )
-
-    strategy = OvernightEtfStrategy(cfg_obj)
+    # BookStrategy is generic: it takes the certified TOKEN (moments + target_weights) plus the
+    # broker-specific bar types/venue this script derived above -- no per-book Nautilus Strategy
+    # subclass, no window/gross/universe restated here (all three used to be duplicated across
+    # this script, overnight_etf.py and books.py; qs-wnok retired the duplicate two).
+    strategy = BookStrategy(_token, bar_types=tuple(bar_types), venue=IB_VENUE)
     node.trader.add_strategy(strategy)
 
     mode = "ARMED — will submit real orders" if args.arm else "READ-ONLY — logs only"
-    print(f"overnight_etf node · {mode} · universe {UNIVERSE}", file=sys.stderr)
+    print(f"overnight_etf node · {mode} · universe {spec.universe}", file=sys.stderr)
     print(
         "resident node holds the IBKR session; you cannot log in elsewhere while it runs",
         file=sys.stderr,

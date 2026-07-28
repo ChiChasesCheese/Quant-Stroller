@@ -15,15 +15,14 @@ impossible:
   config, never from constants inside a strategy;
 * the market yaml is the single source of session times -- a strategy that restates 09:30/16:00
   has already forked from the calendar it is supposed to follow;
-* the live strategy and the backtest book must select the same names from the same data.
+* the live strategy calls ``BookSpec.target_weights`` directly (``quant.strategy.book_strategy``,
+  qs-wnok) -- there is no second, hand-written selection left to fork from it in the first place.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 
-import numpy as np
-import pandas as pd
 import pytest
 
 
@@ -46,57 +45,39 @@ def test_decision_moments_come_from_the_book_and_the_market_calendar() -> None:
 def test_a_strategy_may_not_restate_session_times() -> None:
     """A hardcoded 09:30/16:00 inside a strategy has already forked from the calendar it is
     meant to follow -- and forks silently, since nothing fails when the exchange changes hours
-    or a holiday shortens the session."""
+    or a holiday shortens the session.
+
+    Targets ``quant.strategy.book_strategy`` (qs-wnok): ``overnight_etf.py``'s hand-written
+    Nautilus strategy -- the thing this test used to scan -- is retired; ``BookStrategy`` is the
+    one Nautilus strategy every registered book drives through now, so it is the one place a
+    restated session time could reappear."""
     import inspect
 
-    from quant.strategy import overnight_etf
+    from quant.strategy import book_strategy
 
-    src = inspect.getsource(overnight_etf)
+    src = inspect.getsource(book_strategy)
     for banned in ('"09:30"', '"16:00"', "time(16, 0)", "time(9, 30)"):
         assert banned not in src, (
             f"{banned} restates the market calendar; derive it from market_config instead"
         )
 
 
-def test_live_selection_matches_the_backtest_book_on_the_same_data() -> None:
-    """The parity that makes the contract real.
+def test_overnight_etf_module_is_retired() -> None:
+    """The parity test this replaces
+    (``test_live_selection_matches_the_backtest_book_on_the_same_data``) asserted a hand-copied
+    ``overnight_etf.select_longs`` picked the same names as ``overnight_etf_book().target_weights``
+    -- i.e. it asserted two INDEPENDENT implementations happened to agree. qs-wnok deletes the
+    copy entirely: ``BookStrategy`` (``quant.strategy.book_strategy``) calls ``target_weights``
+    directly, with no reimplementation for a parity test to compare against any more (see
+    ``tests/strategy/test_book_strategy.py`` and ``tests/papertrack/test_papertrack.py``'s
+    ``test_close_tick_holds_only_names_with_positive_overnight_momentum`` for where that behavior
+    is still pinned -- once, at the book layer). Pinning "the module is gone" is the honest
+    replacement here, not a runtime spy on ``target_weights``: ``BookSpec`` is
+    ``dataclass(frozen=True)``, so its fields cannot be monkeypatched to observe calls."""
+    import importlib
 
-    ``BookSpec.target_weights`` is what the measured track ran. The live strategy's
-    ``select_longs`` must pick the same names from the same panel -- otherwise the thing being
-    paper-traded is not the thing that was measured, and every number carried over from the
-    backtest is about a different book."""
-    from quant.papertrack.books import OVERNIGHT_ETF_SYMS, overnight_etf_book
-    from quant.strategy.overnight_etf import select_longs
-
-    rng = np.random.default_rng(5)
-    n = 120
-    idx = pd.bdate_range("2024-01-02", periods=n, tz="UTC")
-    closes = pd.DataFrame(
-        {c: 100 * np.cumprod(1 + rng.normal(0.0, 0.01, n)) for c in OVERNIGHT_ETF_SYMS},
-        index=idx,
-    )
-    # Overnight gaps that differ per name, so the two implementations have something to
-    # disagree ABOUT -- a panel where every name qualifies would agree vacuously.
-    opens = closes.shift(1) * (
-        1
-        + pd.DataFrame(
-            {c: rng.normal(0.0003 * (i - 1.5), 0.004, n) for i, c in enumerate(OVERNIGHT_ETF_SYMS)},
-            index=idx,
-        )
-    )
-    panel = {"open": opens.bfill(), "close": closes}
-
-    spec = overnight_etf_book()
-    asof = idx[-1]
-    book_w = spec.target_weights(panel, asof, "close")
-    live_picks = select_longs(panel["open"].loc[:asof], panel["close"].loc[:asof], window=40)
-
-    assert book_w is not None and live_picks is not None
-    book_picks = sorted(c for c, w in book_w.items() if w > 0)
-    assert sorted(live_picks) == book_picks, (
-        f"live strategy picks {sorted(live_picks)} but the measured book picks {book_picks} — "
-        f"paper trading a different book than the one that was measured"
-    )
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("quant.strategy.overnight_etf")
 
 
 def test_the_exit_moment_exists_only_when_the_book_declares_one() -> None:
