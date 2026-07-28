@@ -1,4 +1,4 @@
-{"book": "overnight_etf", "panel_fingerprint": "959f41efe7721ce86de1130852fd9c1363e43f12f3ef54c5e3c56dcf7397d6fe"}
+{"book": "overnight_etf", "panel_fingerprint": "7c8c88f2017531a45bc29e1e0a52711d27831e9fe973ffc19635e3b55edb2f5d"}
 {"moment_utc": "2023-01-03T00:00:00+00:00", "mark_field": "open", "weights": {}}
 {"moment_utc": "2023-01-03T00:00:00+00:00", "mark_field": "close", "weights": {"DIA": 0.2375, "IWM": 0.2375, "QQQ": 0.2375, "SPY": 0.2375}}
 {"moment_utc": "2023-01-04T00:00:00+00:00", "mark_field": "open", "weights": {}}

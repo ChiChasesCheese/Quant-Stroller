@@ -43,7 +43,42 @@ from quant.papertrack import BookSpec, Schedule, run_track
 from quant.papertrack.books import BOOK_REGISTRY, certify_book
 
 CACHE = Path(__file__).resolve().parents[1] / ".baseline_cache" / "us" / "stock"
-N_NAMES, N_YEARS, N_HOLD = 20, 4, 5
+N_YEARS, N_HOLD = 4, 5
+
+#: Fixed universe for the synthetic slippage-sensitivity probes (qs-3qyx). Previously computed
+#: as "the first N_NAMES names alphabetically available in .baseline_cache" — an
+#: ENVIRONMENT-DEPENDENT selection: a laptop with 90+ names cached picks an all-"A"-ticker
+#: universe (this one), while a CI runner whose cache only carries the 25 names
+#: BOOK_REGISTRY's registered books need picks a completely different (and, after the
+#: alphabetic cutoff, smaller) universe. Same code, same thresholds, different residual-vs-cost
+#: outcome purely from which names happened to sort first in whatever cache was on disk — this
+#: passed clean locally and failed on the runner (qs-5lya notes it as a second
+#: self-consistency-check robustness data point, alongside the cadence dependency). Pinned to
+#: the exact 20 codes this suite is calibrated and known to run clean against; the CI baseline
+#: cache carries these 20 too (see `research/logs/qs3qyx_rebuild_baseline.py` and the fornax
+#: `~/workspace/zc/baseline_cache_shared` provisioning note in the qs-3qyx PR).
+SLEEVE_UNIVERSE = (
+    "A",
+    "AABA",
+    "AAL",
+    "AAP",
+    "AAPL",
+    "ABBV",
+    "ABC",
+    "ABMD",
+    "ABNB",
+    "ABT",
+    "ACGL",
+    "ACN",
+    "ADBE",
+    "ADI",
+    "ADM",
+    "ADP",
+    "ADS",
+    "ADSK",
+    "ADT",
+    "AEE",
+)
 #: Slippage sweep every self-consistency check runs over — shared by both the registry books
 #: and the synthetic probes so the two report the same shape.
 SLIP_SWEEP = (0.0, 5.0, 15.0)
@@ -230,7 +265,7 @@ def _run_suite() -> list[str]:
     list rather than an exit code, so a caller (``main()``, or a test) can tell an EMPTY list
     apart from ONE THAT ONLY CONTAINS an already-diagnosed finding, instead of collapsing both
     into the same "nonzero" outcome."""
-    codes = sorted(p.name for p in CACHE.iterdir() if (p / "1d" / "bars.csv").exists())[:N_NAMES]
+    codes = [c for c in SLEEVE_UNIVERSE if (CACHE / c / "1d" / "bars.csv").exists()]
     close = _load(codes)
     if close.empty:
         print("no baseline data", file=sys.stderr)

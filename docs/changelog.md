@@ -75,6 +75,29 @@ advisory),本页只记**能力与基础设施**的演进。
   不留 home 顶层污染),每次 job 都会重建,不再依赖它在树里存活。fornax 侧已手动用本 PR 验证
   过的 25 个 `us_diversified`/`overnight_etf` 代码重建了该持久缓存(与本 PR 的新 golden 同源,
   逐字节一致)。
+- **修复(CI 第二轮红,三个独立根因)**:
+  1. `tests/integration/test_strategy_golden_e2e.py::test_audit_layer_golden`——`audit_bars`
+     新增 `ohlc_basis_consistency` 检查项后遗漏重铸,已显式重铸(fixture 一致返回
+     `("ohlc_basis_consistency", "ok")`,新检查项加入是预期行为变更,不是回归)。
+  2. `test_replay_matches_committed_golden[overnight_etf]` fingerprint 不匹配——**根因不是
+     缓存陈旧也不是 CI 拉网**(EODHD_API_KEY 在 CI 里未设置,逐字节 sha256 核对过本地与 fornax
+     的 SPY/QQQ/IWM/DIA `bars.csv` 完全一致),是 **`pandas.read_csv` 默认 C 解析器的浮点精度
+     不跨平台确定**:同一段 CSV 文本,x86_64 Linux(fornax)与 ARM64 macOS 对约 15% 的
+     `open`/`high`/`low`(`close` 恰好未中招)解析出不同的最后一位 float64 比特(用 Python
+     内建 `float()`/`numpy.float64()` 解析同一字符串两端结果一致,证明不是平台级浮点运算差异,
+     是 pandas C 解析器自身的问题)。`CsvBarStore._read_raw` 加 `float_precision="round_trip"`
+     (委托给 Python 自带、跨平台确定的 `float()`),两端 fingerprint 现已在 fornax 上直接验证
+     逐位相同。`overnight_etf`/`us_diversified` golden 相应重铸(决策序列逐位不变,只有
+     `us_diversified` 的 fingerprint 因只读 `close` 字段而未受影响;`overnight_etf` fingerprint
+     变了但 500 条决策全部逐位相同——纯粹是过去用的是"某台机器恰好解析对的"浮点值,现在两端都
+     用可复现的正确值)。
+  3. 四条合成滑点探针在 runner 上超阈、本地全绿——`research/dryrun_book_suite.py` 的宇宙曾是
+     "`.baseline_cache` 里按字母序排前 20 个名字"(环境依赖):本地(90+ 名缓存)选出全
+     A 开头 20 个名字,fornax(仅 25 个 registry 代码)按字母序选出完全不同的 20 个,同一套
+     判据从全绿变全红(29%-37% vs 25%)。宇宙显式钉死为 `SLEEVE_UNIVERSE`(本地跑绿的那 20
+     个代码),fornax 共享缓存补齐这 20 个。`RESIDUAL_VS_COST`/`RESIDUAL_ABS_FLOOR` 全程一个
+     数字未动;「残差判据对宇宙选取敏感」追加进 qs-5lya 的 notes,作为 cadence 依赖之外的第二
+     个判据鲁棒性数据点。
 
 ## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
 
