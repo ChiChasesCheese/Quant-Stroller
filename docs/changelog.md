@@ -14,6 +14,28 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · 策略生命周期契约:一份定义多种执行 + 频率从形状变回参数 (qs-lve.19, #566)
+
+**新增**
+- `quant.strategy.contract`:**时点是声明,bar 字段是渲染**。`mark_fields=("open","close")` 原本
+  是关于 **bar** 的陈述,实盘要反推墙钟时刻——日线能用,分钟/tick 就塌(**tick 没有「open 字段」**)。
+  翻转后 book 声明 `SessionAnchor`,每个引擎自己渲染:日线→bar 字段、分钟→覆盖该分钟的 bar、
+  **tick/实盘→时点本身,价格取当时报价**。一份声明三种实现,**频率从形状变回参数**。
+- `BOOK_REGISTRY` + 枚举契约、import-linter 禁 research→execution、`TradableToken` 凭证、
+  `quant.strategy.research_adapter`(研究信号默认可上实盘 + `assert_causal` 抓前视)。
+- 设计与重构路线:`docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md`。
+
+**为什么会走成这样**(写进 spec,否则重构只治表面):研究漏斗先成熟,围绕
+`SignalFn=(bundle)->DataFrame`(全历史、向量化);执行侧后长出来,是
+`(panel, asof, field)->dict`(单时点、结构因果)。**两个形状各自都对,但没人负责让它们相等** ——
+于是上实盘 = 重写,而重写就是分叉入口。
+
+**行业对照**:一线做法是**同一个交易二进制换 venue**,仿真时接假交易所回放原始带时间戳数据,
+**差异在结构上不可能存在**。Nautilus 本就提供这个性质,我们在它上面却没用到。
+
+**迁移安全性质**:整个注册表上断言「推导出的时点 == 直接声明的时点」——若不等,迁移一个 book
+会**悄悄改变它的交易时刻**,正是本契约要防的那类 bug。
+
 ## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #566)
 ## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
 
