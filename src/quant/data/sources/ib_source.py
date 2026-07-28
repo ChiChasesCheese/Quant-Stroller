@@ -24,12 +24,13 @@ the other vendor adapters in this package are tested.
 ``Bar`` -- a real Nautilus ``Bar`` satisfies them, and so does the ``SimpleNamespace`` stand-in
 the adapter tests use, which is the whole point of the injectable ``fetch_fn`` seam above.
 Pinning the parameter to Nautilus's own type would make that seam a lie (mypy would reject the
-very test doubles the module docstring says this is designed around). Note this module's one
-genuine ``nautilus_trader`` import, inside :func:`_request_panels`, deliberately stays lazy: it
-reaches ``nautilus_trader.adapters.interactive_brokers.historical.client``, which itself imports
-``ibapi`` at module scope -- ``ibapi`` ships only with the still-optional ``[ib]`` extra, so
-hoisting this one would make importing this module fail without it, breaking the very tests
-this docstring just described.
+very test doubles the module docstring says this is designed around).
+
+This module's one genuine ``nautilus_trader`` import, inside :func:`_request_panels`, reaches
+``nautilus_trader.adapters.interactive_brokers.historical.client``, which itself imports
+``ibapi`` at module scope -- both now sit at module scope here too (qs-k3ob): ``[ib]``
+(``nautilus_trader[ib,docker]``) was promoted from an optional extra to a hard dependency, so
+every install has ``ibapi`` present and there is no environment left for a lazy import to guard.
 """
 
 from __future__ import annotations
@@ -40,6 +41,10 @@ from types import SimpleNamespace
 from typing import Any, Protocol
 
 import pandas as pd
+from ibapi.common import MarketDataTypeEnum
+from nautilus_trader.adapters.interactive_brokers.historical.client import (
+    HistoricInteractiveBrokersClient,
+)
 
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
@@ -385,11 +390,6 @@ async def _request_panels(
     is the point: N separate requests is how a universe pull earns a pacing violation, and IB
     answers a violation with silence rather than an error."""
     import asyncio
-
-    from ibapi.common import MarketDataTypeEnum
-    from nautilus_trader.adapters.interactive_brokers.historical.client import (
-        HistoricInteractiveBrokersClient,
-    )
 
     client = HistoricInteractiveBrokersClient(
         host=host,

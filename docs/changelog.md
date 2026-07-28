@@ -39,6 +39,15 @@ advisory),本页只记**能力与基础设施**的演进。
   (9.6x→56.9x)。派生 6 张实现票(`qs-uupk`/`qs-v1nr`/`qs-l8e2`/`qs-spuj`/`qs-6vwx`/`qs-uou4`,
   依赖顺序见 spec §7)。零 `src/` 改动。
 
+## 2026-07-28 · `[ib]` extra 提为硬依赖,消除 ib_source/ib_node 剩余惰性 import(qs-k3ob,#578)
+
+- 用户拍板:`nautilus_trader[ib,docker]` 从 qs-jao4(#575)留下的可选 `[ib]` extra 提为核心硬
+  依赖;该 extra 改为空壳(与 `[nautilus]` 同款处理)。`ib_source._request_panels` 与
+  `ib_node.py` 全部 8 处函数体懒 import(`ibapi` + `nautilus_trader.adapters.interactive_
+  brokers.*`)提升到模块顶层,`ib_node.py` 的 `TYPE_CHECKING` 类型块随之移除。
+  `tests/execution/test_ib_node.py` 原 `[ib]`-gated 的 `skipif` 门去掉,9 条测试在默认环境
+  常跑。纯 import 形态迁移,不碰任何决策路径,故未跑决策序列 replay 比对。
+
 ## 2026-07-28 · nautilus_trader 提为硬依赖,消除三处惰性工厂(qs-jao4,#575)
 
 - ADR-0010:`[nautilus]` extra 提为核心硬依赖(版本下限仍 `>=1.220`);
