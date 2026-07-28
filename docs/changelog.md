@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
+
+- ADR-0010 两处"待审,疑似退"给出终裁:`core.types.Order`+`to_nautilus_order_status` 映射表
+  = **留**(单向窄化翻译 + 完全性测试兜底,推翻 ADR-0010 原「两套模型」的错误依据);
+  `LiveEngine` = **收窄为 `BaseBroker` venue 专用执行壳**,长期与 qs-wnok 的通用 `BookStrategy`
+  按 venue 能力分岔并存,不收敛成一条——详见
+  `docs/superpowers/specs/2026-07-28-parallel-abstraction-audit.md`。
+  `EXPIRED` 信息损失(`alpaca.py:25`/`ccxt_broker.py:14`/`paper.py:201` 把「过期」和「我们主动
+  撤单」塌成同一状态)裁为**补**,开执行票 qs-2c17(独立行为变更,验收=语义消费者核查,不是
+  单挂 replay 比对)。`PENDING_CANCEL`/`PENDING_REPLACE` 因零生产者暂不扩态。
+
 ## 2026-07-28 · nautilus_trader 提为硬依赖,消除三处惰性工厂(qs-jao4,#575)
 
 - ADR-0010:`[nautilus]` extra 提为核心硬依赖(版本下限仍 `>=1.220`);

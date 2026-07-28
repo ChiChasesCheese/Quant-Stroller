@@ -34,9 +34,10 @@ ADR-0008 选定 Nautilus 作为实盘/事件驱动路线,但把它留在 `[nauti
 | `VectorEngine` | **留** | 实测 5.6ms(20 标的 × 5 折 purged-CV)vs NautilusEngine 417ms(**1** 标的)= **74x**。研究闸必须便宜到能诚实跑几千次,否则 `n_trials` 开始撒谎——**那比慢严重得多** |
 | `BookSpec` | **留** | 声明式,驱动全部三个引擎;是「一份定义多种执行」的载体 |
 | `Symbol` | **留** | Nautilus 不建模 `cn.stock` 一类市场分类 |
-| `core.types.Order` + 状态映射 | **待审,疑似退** | `to_nautilus_order_status` 这张映射表的存在本身,就是「同一件事有两套模型」的证据 |
+| `core.types.Order` + 状态映射 | **留**(qs-df69 裁决,2026-07-28) | 映射表是**单向窄化翻译**(1 个生产调用点 + 完全性测试兜底),不是「同一件事两套模型」——下方 2026-07-28 补节更正了本行原判断的依据 |
 | `BaseBroker` + Nautilus 桥 | **留,且是一等公民** | 见下节——不是过渡物 |
-| `LiveEngine` | **待审,疑似重叠** | 与 Nautilus 执行引擎职责重叠;但它承载了 `rejected`/可支付性裁剪等本仓特有闸,不能直接丢 |
+| `LiveEngine` | **收窄(不退役),长期与 `BookStrategy` 并存**(qs-df69 裁决,2026-07-28) | 与 Nautilus 执行引擎职责部分重叠(`rejected` 可见性有原生对应),但可支付性裁剪/Protections/fail-closed boot reconcile 是 Nautilus 原生真空;瘦身为「`BaseBroker` venue 专用执行壳」,按 venue 能力与走 Nautilus 原生适配器的 `BookStrategy` 路径分岔,不收敛成一条。详见 `docs/superpowers/specs/2026-07-28-parallel-abstraction-audit.md` |
+| `order_state.py` 状态转移机 | **保留其机制,不并入 Nautilus 的状态机**(qs-df69 裁决,2026-07-28) | 域内规则闸(判「我们 7 态内这个转移合法吗」)与 Nautilus 的跨系统聚合状态机语义不同构;`InFlightBarrierError` 的拒绝式并发控制是有意保留的本仓特性,不是历史遗留。同一份 spec 里的 `EXPIRED` 缺员(qs-2c17)已裁「补」,`PENDING_CANCEL`/`PENDING_REPLACE` 因零生产者暂不扩 |
 
 ## `BaseBroker` 的定论(2026-07-28 补)
 
@@ -58,8 +59,34 @@ Nautilus venue。这不是权宜——**Nautilus 永远不会覆盖所有场所*
 
 所以 `BaseBroker` 是**扩展点**,和四个 ABC 缝同性质;桥是它接入 Nautilus 的适配器,不是债。
 
-真正该退的仍然是**状态映射表**那一类:同一个概念两套模型。桥不同——它是**两个层之间的翻译**,
-而两个层各自都必须存在。**「重复」和「翻译」不是一回事**,初判把它们混了。
+~~真正该退的仍然是状态映射表那一类:同一个概念两套模型。~~ **这句话本身也被证否了
+(qs-df69,2026-07-28 补,见下节)**——桥和映射表**都**是翻译,不是重复;初判把「翻译」和
+「重复」混了不止一次。
+
+## `core.types.Order` + 状态映射的定论(2026-07-28 补,qs-df69)
+
+上面这行原判断——"映射表的存在本身,就是「同一件事有两套模型」的证据"——**已被证否**。
+`docs/superpowers/specs/2026-07-28-parallel-abstraction-audit.md` §1b/§4 的复核:
+
+1. `to_nautilus_order_status` 只有 **1 个生产调用点**(`broker_exec_client.py`),是**单向
+   窄化翻译**(我们 7 态 → Nautilus 14 态子集),不是「同一件事」被两套模型各自维护。
+2. 它是**全量显式表 + `NotImplementedError` 兜底**(`test_every_broker_order_status_maps_
+   to_nautilus_with_no_silent_default` 遍历枚举做完全性测试),不是 `dict.get` 静默默认——
+   新增状态忘了扩表会当场炸,而不是悄悄错误对账一个 live book。这个设计在同一份 spec 裁决的
+   `EXPIRED` 缺员修复(qs-2c17)上正好被验证:表不加行,测试立刻失败。
+3. Nautilus 官方文档从未声明其 `OrderStatus` 派生自 FIX `OrdStatus`(tag 39)——只声明
+   `OrderType` 映射 FIX `OrdType<40>`。三层(FIX 线上协议 / Nautilus 内部聚合状态机 / 我们的
+   内部聚合)天然不同构,不同构不等于错,不构成"应统一"的依据。
+
+**结论:`core.types.Order` 本体 + 状态映射表 = 留。** `order_state.py` 的转移机制同样保留——
+它是**域内规则闸**(判"我们 7 态内这个转移合法吗"),和 Nautilus 的跨系统聚合状态机语义不
+同构,`InFlightBarrierError` 的拒绝式并发控制是有意保留的本仓特性。唯一的实质缺陷是
+`EXPIRED` 成员缺失(三处 adapter 把"过期"和"我们主动撤单"塌成同一个值,信息损失是实证的,
+非平行抽象问题)——裁决为补,执行票 qs-2c17。`PENDING_CANCEL`/`PENDING_REPLACE` 扩态因
+**零生产者**(全部 cancel 路径同步,无异步 ack 窗口)暂不做,触发条件写在 spec 里。
+
+`LiveEngine` 的裁决(收窄,长期与 qs-wnok 的 `BookStrategy` 并存,按 venue 能力分岔)同样详见
+该 spec §5,不在此重复。
 
 ## 后果
 
