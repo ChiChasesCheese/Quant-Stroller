@@ -42,6 +42,19 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
 **另记**:error 10141 的免责声明**不是 API Settings 里的勾选项**(翻完整页没有),
 它是**首次 API 连接时弹出的模态框**,现已不再拦截。先前的指引是错的。
 
+## 2026-07-28 · ADR-0011:DecisionMoment 统一时间原语,Cadence 降为构造器(设计,qs-r03j)
+
+**设计(不含 `src/` 改动)**
+- `SessionAnchor`/`DecisionMoment`(`strategy/contract.py`)与 `Cadence`/`CadencePlan`
+  (`core/cadence.py`)是两套彼此零引用的时间模型;`BookSpec` 至今没有 `moments` 字段,声明式
+  路径存在但消费者是零。ADR-0011 判定合并成立(两张差异对照表,见 spec),`DecisionMoment`
+  两层结构:`TimerMoment`(`SessionMoment`/`PeriodicMoment`,编译到 Nautilus `Clock.set_timer`)
+  + `EventMoment`(反应型,编译到订阅+节流回调,不假装是定时器)。
+- 实测 tick 尺度下 VectorEngine vs NautilusEngine 的比值随数据量单调恶化(9.6x→56.9x,
+  2.5k→500k 行/标的),确认 tick 原生支持只到执行层,永不到研究闸。详见
+  `docs/adr/0011-*.md` + `docs/superpowers/specs/2026-07-28-moment-primitive-unification.md`。
+- `CONTEXT.md` 补齐 moment / cadence / decision sequence / tradable token 术语。
+
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
 **更正**
