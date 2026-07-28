@@ -44,40 +44,48 @@ not among them:
 ``scripts/ib_gateway.sh`` runs it instead, and this module connects to it by host/port. Passing
 ``dockerized=True`` restores the library's behaviour for anyone who wants it.
 
-**Why the functions below still import Nautilus lazily, even though ``nautilus_trader`` is now
-a hard dependency (ADR-0010, qs-jao4).** Every runtime import in this module reaches into
+**The functions below used to import Nautilus lazily even after ``nautilus_trader`` became a
+hard dependency (ADR-0010, qs-jao4), because every runtime import here reaches into
 ``nautilus_trader.adapters.interactive_brokers.*``, and that adapter package itself imports
-``ibapi`` at module scope -- ``ibapi`` ships only with the still-optional ``[ib]`` extra
-(``nautilus_trader[ib,docker]``, kept optional on purpose: it is one venue's SDK, not "is
-Nautilus itself optional"). An unconditional module-level import here would make merely
-``import quant.execution.ib_node`` fail with ``ModuleNotFoundError: ibapi`` in any environment
-without ``[ib]`` -- exactly the environment ``tests/execution/test_ib_node.py`` (skipped, not
-uncollectable, when ``ibapi`` is absent) and CI's default job run in. What *did* change: the
-``-> Any`` return types below are now the real Nautilus/IB types, resolved through a
-``TYPE_CHECKING``-only import block -- ``from __future__ import annotations`` makes every
-annotation a lazy string, so mypy can resolve these names from Nautilus's shipped sources
-without ``ibapi`` ever needing to be importable, and Python never evaluates the block at
-runtime."""
+``ibapi`` at module scope -- ``ibapi`` shipped only with the then-optional ``[ib]`` extra
+(``nautilus_trader[ib,docker]``). qs-k3ob promoted ``[ib]`` to a hard dependency too (the user
+overruled the "one venue's SDK stays opt-in" stance), so ``ibapi`` is now present in every
+install and that guard no longer protects anything -- the imports below are plain module-level
+imports, and the ``TYPE_CHECKING``-only block they used to hide behind is gone."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Literal
+import asyncio
+from typing import Any, Literal
+
+from ibapi.common import MarketDataTypeEnum
+from nautilus_trader.adapters.interactive_brokers.client import InteractiveBrokersClient
+from nautilus_trader.adapters.interactive_brokers.common import IB
+from nautilus_trader.adapters.interactive_brokers.config import (
+    DockerizedIBGatewayConfig,
+    InteractiveBrokersDataClientConfig,
+    InteractiveBrokersExecClientConfig,
+    InteractiveBrokersInstrumentProviderConfig,
+    SymbologyMethod,
+)
+from nautilus_trader.adapters.interactive_brokers.factories import (
+    InteractiveBrokersLiveDataClientFactory,
+    InteractiveBrokersLiveExecClientFactory,
+)
+from nautilus_trader.adapters.interactive_brokers.providers import (
+    InteractiveBrokersInstrumentProvider,
+)
+from nautilus_trader.cache.cache import Cache
+from nautilus_trader.common.component import LiveClock, MessageBus
+from nautilus_trader.config import (
+    ImportableStrategyConfig,
+    LiveExecEngineConfig,
+    TradingNodeConfig,
+)
+from nautilus_trader.live.node import TradingNode
+from nautilus_trader.model.identifiers import InstrumentId, TraderId
 
 from quant.execution.live_arming import require_live_armed_venue
-
-if TYPE_CHECKING:  # pragma: no cover - typing only, see module docstring
-    from nautilus_trader.adapters.interactive_brokers.client import InteractiveBrokersClient
-    from nautilus_trader.adapters.interactive_brokers.config import (
-        DockerizedIBGatewayConfig,
-        InteractiveBrokersDataClientConfig,
-        InteractiveBrokersExecClientConfig,
-        InteractiveBrokersInstrumentProviderConfig,
-    )
-    from nautilus_trader.adapters.interactive_brokers.providers import (
-        InteractiveBrokersInstrumentProvider,
-    )
-    from nautilus_trader.config import ImportableStrategyConfig, TradingNodeConfig
-    from nautilus_trader.live.node import TradingNode
 
 TradingMode = Literal["paper", "live"]
 
@@ -97,8 +105,6 @@ def ib_client_id() -> str:
     against the same hand-written constant -- self-consistent, and self-consistently wrong. The
     config key, the factory registration and Nautilus's ``IB_VENUE`` all have to agree, so the
     only safe source is the library."""
-    from nautilus_trader.adapters.interactive_brokers.common import IB
-
     return str(IB)
 
 
@@ -131,8 +137,6 @@ def build_ib_gateway_config(
 
     ``orders_enabled`` maps to the inverse of IB's ``read_only_api``: off by default, so a node
     that was merely built cannot trade."""
-    from nautilus_trader.adapters.interactive_brokers.config import DockerizedIBGatewayConfig
-
     if trading_mode not in IB_GATEWAY_PORTS:
         gateway_port(trading_mode)  # raises with the explanation
     if trading_mode == "live":
@@ -154,11 +158,6 @@ def build_instrument_provider_config(
 
     IB does not support loading its full universe, and asking for a broad set is how a session
     earns a pacing violation -- so the caller names what it trades."""
-    from nautilus_trader.adapters.interactive_brokers.config import (
-        InteractiveBrokersInstrumentProviderConfig,
-        SymbologyMethod,
-    )
-
     return InteractiveBrokersInstrumentProviderConfig(
         symbology_method=SymbologyMethod.IB_SIMPLIFIED,
         load_ids=load_ids or frozenset(),
@@ -184,11 +183,6 @@ def build_ib_data_config(
     # Nautilus only re-exports ibapi's own MarketDataTypeEnum, which trips mypy's
     # implicit-reexport check. Take it from ibapi, where it is actually defined -- verified
     # to be the identical object.
-    from ibapi.common import MarketDataTypeEnum
-    from nautilus_trader.adapters.interactive_brokers.config import (
-        InteractiveBrokersDataClientConfig,
-    )
-
     return InteractiveBrokersDataClientConfig(
         ibg_host=host,
         ibg_port=gateway_port(trading_mode),
@@ -216,10 +210,6 @@ def build_ib_exec_config(
     timeout: int = 300,
 ) -> InteractiveBrokersExecClientConfig:
     """Execution client config. ``account_id=None`` means discover it from the gateway."""
-    from nautilus_trader.adapters.interactive_brokers.config import (
-        InteractiveBrokersExecClientConfig,
-    )
-
     return InteractiveBrokersExecClientConfig(
         ibg_host=host,
         ibg_port=gateway_port(trading_mode),
@@ -248,8 +238,6 @@ def build_ib_node_config(
     dockerized: bool = False,
 ) -> TradingNodeConfig:
     """A :class:`TradingNodeConfig` with IB wired for both data and execution."""
-    from nautilus_trader.config import LiveExecEngineConfig, TradingNodeConfig
-
     return TradingNodeConfig(
         trader_id=trader_id,
         exec_engine=LiveExecEngineConfig(reconciliation=True),
@@ -279,12 +267,6 @@ def build_ib_node_config(
 
 def build_ib_node(**kwargs: Any) -> TradingNode:
     """Build (not start) a live node with both IB factories registered."""
-    from nautilus_trader.adapters.interactive_brokers.factories import (
-        InteractiveBrokersLiveDataClientFactory,
-        InteractiveBrokersLiveExecClientFactory,
-    )
-    from nautilus_trader.live.node import TradingNode
-
     cid = ib_client_id()
     node = TradingNode(config=build_ib_node_config(**kwargs))
     node.add_data_client_factory(cid, InteractiveBrokersLiveDataClientFactory)
@@ -316,16 +298,6 @@ async def connect_ib_provider(
     Inside a ``TradingNode`` the factories do this for you, which is why the documented path
     never hits it -- and why anyone driving the client directly, as a smoke test or a one-off
     instrument dump does, hits it every time."""
-    import asyncio
-
-    from nautilus_trader.adapters.interactive_brokers.client import InteractiveBrokersClient
-    from nautilus_trader.adapters.interactive_brokers.providers import (
-        InteractiveBrokersInstrumentProvider,
-    )
-    from nautilus_trader.cache.cache import Cache
-    from nautilus_trader.common.component import LiveClock, MessageBus
-    from nautilus_trader.model.identifiers import InstrumentId, TraderId
-
     clock = LiveClock()
     client = InteractiveBrokersClient(
         loop=asyncio.get_running_loop(),

@@ -38,7 +38,13 @@ dependencies = [
     # `broker_exec_client.to_nautilus_order_status`'s table, not silently inherit a default.
     # Upgrades beyond this floor go through a dedicated PR that reruns
     # `quant replay-decisions --against golden` for every `BOOK_REGISTRY` book (ADR-0010).
-    "nautilus_trader>=1.220",
+    # `[ib,docker]` (Interactive Brokers via Nautilus's native adapter, qs-lve.19) was kept as
+    # a separate opt-in `[ib]` extra when the above landed, on the theory that IBKR is one venue
+    # among several. qs-k3ob: user overruled that -- just add it. Folded in here rather than
+    # left split, so `ib_source._request_panels` and every `ib_node` builder can import `ibapi`
+    # / the adapter's Nautilus classes at module scope instead of behind a lazy-import guard for
+    # an environment (`[ib]`-less) that no longer exists.
+    "nautilus_trader[ib,docker]>=1.220",
 ]
 
 [project.optional-dependencies]
@@ -92,12 +98,12 @@ alphas = [
 # CI workflows (ci.yml, baseline.yml) keeps working unchanged; it installs nothing because
 # there is nothing left to add.
 nautilus = []
-# Interactive Brokers via Nautilus's native adapter (qs-lve.19). Pulls `ibapi` (repackaged by
-# NautilusTrader) plus the docker client the headless DockerizedIBGateway drives. Opt-in: IBKR
-# is one venue among several and the core install stays free of a broker SDK it may never use.
-ib = [
-    "nautilus_trader[ib,docker]>=1.220",
-]
+# DEPRECATED empty shell (qs-k3ob): `nautilus_trader[ib,docker]` moved to the core
+# `dependencies` above (user overruled the opt-in stance from qs-lve.19 -- see the comment
+# there). Kept as a no-op install target, mirroring `nautilus = []` above, so
+# `uv sync --extra ib` in existing muscle memory keeps working unchanged; it installs nothing
+# because there is nothing left to add.
+ib = []
 # Convex-optimization solver stack for the turnover-constrained mean-variance QP
 # (quant.risk.optimize.constrained_mean_variance). A general |w - w_prev| budget needs
 # a real convex-QP solver — hand-rolling on scipy SLSQP was rejected for robustness.

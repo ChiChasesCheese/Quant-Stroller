@@ -21,16 +21,7 @@ loudly on connect, whereas a missing arming check fails silently and expensively
 
 from __future__ import annotations
 
-import importlib.util
-
 import pytest
-
-requires_ib = pytest.mark.skipif(
-    importlib.util.find_spec("nautilus_trader") is None
-    or importlib.util.find_spec("ibapi") is None,
-    reason="needs the [nautilus] and [ib] extras (nautilus_trader + ibapi)",
-)
-pytestmark = requires_ib
 
 
 def test_paper_is_the_default_and_maps_to_the_paper_gateway_port() -> None:

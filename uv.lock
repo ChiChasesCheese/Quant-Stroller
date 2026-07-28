@@ -6087,8 +6087,8 @@ dependencies = [
     { name = "httpx" },
     { name = "joblib" },
     { name = "loguru" },
-    { name = "nautilus-trader", version = "1.221.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "nautilus-trader", version = "1.224.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "nautilus-trader", version = "1.221.0", source = { registry = "https://pypi.org/simple" }, extra = ["docker", "ib"], marker = "python_full_version < '3.12'" },
+    { name = "nautilus-trader", version = "1.224.0", source = { registry = "https://pypi.org/simple" }, extra = ["docker", "ib"], marker = "python_full_version >= '3.12'" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyarrow" },
@@ -6141,10 +6141,6 @@ docs = [
     { name = "mkdocs-git-revision-date-localized-plugin" },
     { name = "mkdocs-material" },
     { name = "mkdocstrings", extra = ["python"] },
-]
-ib = [
-    { name = "nautilus-trader", version = "1.221.0", source = { registry = "https://pypi.org/simple" }, extra = ["docker", "ib"], marker = "python_full_version < '3.12'" },
-    { name = "nautilus-trader", version = "1.224.0", source = { registry = "https://pypi.org/simple" }, extra = ["docker", "ib"], marker = "python_full_version >= '3.12'" },
 ]
 llm = [
     { name = "openai" },
@@ -6206,8 +6202,7 @@ requires-dist = [
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.5" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=0.27" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "nautilus-trader", specifier = ">=1.220" },
-    { name = "nautilus-trader", extras = ["ib", "docker"], marker = "extra == 'ib'", specifier = ">=1.220" },
+    { name = "nautilus-trader", extras = ["ib", "docker"], specifier = ">=1.220" },
     { name = "numba", marker = "extra == 'alphas'", specifier = ">=0.59" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "openai", marker = "extra == 'llm'", specifier = ">=1.40" },
