@@ -24,6 +24,19 @@ advisory),本页只记**能力与基础设施**的演进。
   `EXPIRED` 信息损失(`alpaca.py:25`/`ccxt_broker.py:14`/`paper.py:201` 把「过期」和「我们主动
   撤单」塌成同一状态)裁为**补**,开执行票 qs-2c17(独立行为变更,验收=语义消费者核查,不是
   单挂 replay 比对)。`PENDING_CANCEL`/`PENDING_REPLACE` 因零生产者暂不扩态。
+## 2026-07-28 · cadence 不变性契约设计:panel_view + 复权缝 + as-of 语义(qs-jcra,设计票)
+
+- `docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`:一个 `panel_view` 纯
+  函数同时服务 `VectorEngine`(批量)与 papertrack(增量);细→粗聚合子步骤才是真正需要「双实现
+  + parity 守卫」的地方(`quant.data.tick.aggregate.time_bars` vs Nautilus BarType INTERNAL)——
+  核查中发现前者当前 bar 时间戳是 bucket 起点(left-labelled),与 qs-6gv8 刚钉死的收盘时刻
+  `(start,end]` 约定矛盾,派生实现票修复(不在本票改)。复权缝结论:因子只在 `data/raw.py`
+  (vendor 折算)+ `data/panel.py`(`_rescale_prices`/`repair_adjustment_artifacts`,qs-yhs1 残留
+  修复)两层持有,IB/tick 侧永远原始价,细节奏路径借用同一 `(code,date)` 因子并复用同一函数;
+  股票日内跨除权日显式豁免(不假装无缝),同面板字段间基准一致性(qs-3qyx)不可豁免。as-of 裁决:
+  已完成 bar,不用部分 bar,VectorEngine/Nautilus 两侧同一种。性能边界直引 ADR-0011 实测
+  (9.6x→56.9x)。派生 6 张实现票(`qs-uupk`/`qs-v1nr`/`qs-l8e2`/`qs-spuj`/`qs-6vwx`/`qs-uou4`,
+  依赖顺序见 spec §7)。零 `src/` 改动。
 
 ## 2026-07-28 · nautilus_trader 提为硬依赖,消除三处惰性工厂(qs-jao4,#575)
 
