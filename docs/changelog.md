@@ -71,9 +71,10 @@ advisory),本页只记**能力与基础设施**的演进。
   已 `git rm --cached` 并把 `.gitignore` 改成同时匹配文件/目录;`ci.yml` 新增一步在
   `actions/checkout`(默认 `clean: true` 会 `git clean -ffdx`,连 gitignore 的路径也一并清掉)
   之后,把 `.baseline_cache` 重新链到 runner 磁盘上、checkout 目录之外的持久缓存
-  (`~/baseline_cache_shared`),每次 job 都会重建,不再依赖它在树里存活。fornax 侧已手动用本
-  PR 验证过的 25 个 `us_diversified`/`overnight_etf` 代码重建了该持久缓存(与本 PR 的新 golden
-  同源,逐字节一致)。
+  (`~/workspace/zc/baseline_cache_shared`——borrowed-fornax 铁律只准碰 `~/workspace/zc`,
+  不留 home 顶层污染),每次 job 都会重建,不再依赖它在树里存活。fornax 侧已手动用本 PR 验证
+  过的 25 个 `us_diversified`/`overnight_etf` 代码重建了该持久缓存(与本 PR 的新 golden 同源,
+  逐字节一致)。
 
 ## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
 
