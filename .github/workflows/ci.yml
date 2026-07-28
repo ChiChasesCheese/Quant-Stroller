@@ -58,6 +58,24 @@ jobs:
         with:
           fetch-depth: 0   # docsgov's `changed_files()` diffs against origin/main
 
+      # qs-3qyx: `.baseline_cache` was briefly a committed symlink to a machine-specific
+      # absolute path (qs-lve.13, #554) — a `.gitignore` gap (`.baseline_cache/` only matched
+      # a directory, not a symlink FILE) let it slip in. `actions/checkout`'s default
+      # `clean: true` runs `git clean -ffdx` (removes ignored paths too), so anything left at
+      # this path from a previous job is wiped before every checkout — a runner-local
+      # baseline cache can never survive INSIDE the tree. Re-link it from the persistent,
+      # runner-local cache OUTSIDE the checkout (`git clean` never reaches there) on every run
+      # instead. No-op (leaves the path absent, same as before) if that cache was never
+      # provisioned on this runner — `tests/experiment/test_replay_decisions_golden.py` /
+      # `tests/papertrack/test_dryrun_book_suite.py` already skip cleanly on a missing cache.
+      # Lives under `~/workspace/zc` (fornax borrowed-machine rule: only that directory is
+      # ours to write — never bare `$HOME`), not `$HOME` directly.
+      - name: Link persistent baseline cache (self-hosted fornax runners only)
+        run: |
+          if [ -d "$HOME/workspace/zc/baseline_cache_shared" ]; then
+            ln -sfn "$HOME/workspace/zc/baseline_cache_shared" .baseline_cache
+          fi
+
       # The check must always REPORT (it is a required check — see the header note),
       # but it only has to DO anything when a core path moved. On a docs-only PR this
       # job ends here in seconds. Mirrors the workflow-level `paths:` list that used to

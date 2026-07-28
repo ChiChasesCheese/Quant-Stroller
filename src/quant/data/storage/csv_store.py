@@ -38,7 +38,20 @@ class CsvBarStore:
         return self._path(symbol, timeframe).with_name("meta.json")
 
     def _read_raw(self, path: Path) -> pd.DataFrame:
-        df = pd.read_csv(path)
+        # qs-3qyx: pandas' default C-parser float precision ("high") is NOT bit-identical
+        # across platforms — the same CSV text (byte-identical, confirmed via sha256) parsed
+        # a ~15% of ``open``/``high``/``low`` cells to a different last-bit float64 on an
+        # x86_64 Linux box vs an ARM64 Mac (``close`` happened to be unaffected on this
+        # fixture, which is why the bug hid for months). Harmless for anything that reads
+        # values back through normal arithmetic, but ``panel_fingerprint``
+        # (``quant.experiment.replay_decisions``) hashes the raw float64 bytes, so a 1-ULP
+        # difference is enough to flip a golden-fixture comparison across machines even when
+        # every underlying number is "the same" to any decimal precision anyone would ever
+        # print. ``float_precision="round_trip"`` delegates to Python's own correctly-rounded
+        # ``float()`` (verified identical bit patterns on both machines for the affected
+        # strings) instead of the C engine's fast/lossy parser — deterministic across
+        # platforms by construction, not just empirically on the two machines checked here.
+        df = pd.read_csv(path, float_precision="round_trip")
         df["ts"] = pd.to_datetime(df["ts"], utc=True)
         return df
 

@@ -41,6 +41,64 @@ advisory),本页只记**能力与基础设施**的演进。
   `..._is_expired_...`,断言却是 `CANCELED`——名实不符,现已对齐)。验收=语义消费者清单核查
   （详见 PR），不是单挂 replay 比对(replay 发生在记账上游,对本票 trivially 零 diff)。
 
+## 2026-07-28 · .baseline_cache open/close 复权基准修复 + audit 断言 + CI 持久缓存修复(qs-3qyx,#582)
+
+- **修复**:`.baseline_cache` 里 SPY/QQQ/IWM/DIA 的 `open` 停在 vendor 原始价、`close` 已按
+  `adjusted_close` 重标,基准不一致产生幻影隔夜收益(4y 窗口均值 +1.2%~+3.3%/天,SPY 2004-01-02
+  `open=111.74` vs `close=73.6416` 是具体实例)。根因:vendor 侧 bug 已在 commit `8423f164` 修
+  好(`EODHDEODSource(adjusted=True)` 现在把 `open/high/low` 按 `adjusted_close/close` 同基准重
+  标),但 `ensure_remote_baseline`/`load_bars` 只增量补 head/tail,该修复前写入的历史行从未被
+  重写。用已修好的 source 重建了这四个代码的缓存(脚本见 `research/logs/qs3qyx_rebuild_baseline.py`),
+  4y 窗口均值降到 +0.02%~+0.06%/天。
+- **新增**:`audit_bars`(`src/quant/data/quality.py`)新增 `ohlc_basis_consistency` 断言——median
+  close→open return 超过 50bps/天(~10x 真实溢价、~1/5 最小观测 bug 量级)即 FAIL,同面板字段间
+  复权基准不一致下次在数据入口就被抓,不必等到 dry-run 的 residual 判据里显形
+  (`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md` §复权缝)。
+- **修复**:`tests/papertrack/test_dryrun_book_suite.py` 的 `_KNOWN_FINDINGS["overnight_etf"]`
+  (qs-n5ud 的幽灵股息条目)删除;数据修复后 `research/golden/decisions/overnight_etf.jsonl`
+  显式重生成(150/500 决策变化——修复前幽灵偏置让 4 个名字每天动量都"虚假为正",book 恒定满仓
+  四标的,修复后动量真实分选出子集,是预期的行为变化)。`us_diversified.jsonl` 只有
+  `panel_fingerprint` 变了(DIA `adjusted_close` 因两次抓取间隔的正常股息重算漂移约 $0.15,
+  决策序列逐位相同,不是回归)。
+- **发现(未解,已开票 qs-5lya)**:数据修好后 `overnight_etf` 仍触发 residual-vs-cost 判据
+  (32% vs `RESIDUAL_VS_COST=0.25`),但四条合成滑点探针 + `us_diversified` 全部通过——
+  `overnight_etf` 是这个判据第一次跑在一个 `Schedule.daily()` 的注册 book 上(其余全是
+  `Schedule.monthly()`),疑似 cadence 依赖而非新数据 bug。`_KNOWN_FINDINGS["overnight_etf"]`
+  换成这条新发现的诚实记录;`RESIDUAL_VS_COST`/`RESIDUAL_ABS_FLOOR` 数值未动。
+- **修复(CI 基础设施)**:`.baseline_cache` 曾被误提交为指向本机 Mac 绝对路径的符号链接
+  blob(qs-lve.13,#554——`.gitignore` 的 `.baseline_cache/`只匹配目录,漏过了符号链接文件),
+  导致所有 4 个 fornax self-hosted CI runner 的 `.baseline_cache` 都是指向不存在路径的死链接。
+  已 `git rm --cached` 并把 `.gitignore` 改成同时匹配文件/目录;`ci.yml` 新增一步在
+  `actions/checkout`(默认 `clean: true` 会 `git clean -ffdx`,连 gitignore 的路径也一并清掉)
+  之后,把 `.baseline_cache` 重新链到 runner 磁盘上、checkout 目录之外的持久缓存
+  (`~/workspace/zc/baseline_cache_shared`——borrowed-fornax 铁律只准碰 `~/workspace/zc`,
+  不留 home 顶层污染),每次 job 都会重建,不再依赖它在树里存活。fornax 侧已手动用本 PR 验证
+  过的 25 个 `us_diversified`/`overnight_etf` 代码重建了该持久缓存(与本 PR 的新 golden 同源,
+  逐字节一致)。
+- **修复(CI 第二轮红,三个独立根因)**:
+  1. `tests/integration/test_strategy_golden_e2e.py::test_audit_layer_golden`——`audit_bars`
+     新增 `ohlc_basis_consistency` 检查项后遗漏重铸,已显式重铸(fixture 一致返回
+     `("ohlc_basis_consistency", "ok")`,新检查项加入是预期行为变更,不是回归)。
+  2. `test_replay_matches_committed_golden[overnight_etf]` fingerprint 不匹配——**根因不是
+     缓存陈旧也不是 CI 拉网**(EODHD_API_KEY 在 CI 里未设置,逐字节 sha256 核对过本地与 fornax
+     的 SPY/QQQ/IWM/DIA `bars.csv` 完全一致),是 **`pandas.read_csv` 默认 C 解析器的浮点精度
+     不跨平台确定**:同一段 CSV 文本,x86_64 Linux(fornax)与 ARM64 macOS 对约 15% 的
+     `open`/`high`/`low`(`close` 恰好未中招)解析出不同的最后一位 float64 比特(用 Python
+     内建 `float()`/`numpy.float64()` 解析同一字符串两端结果一致,证明不是平台级浮点运算差异,
+     是 pandas C 解析器自身的问题)。`CsvBarStore._read_raw` 加 `float_precision="round_trip"`
+     (委托给 Python 自带、跨平台确定的 `float()`),两端 fingerprint 现已在 fornax 上直接验证
+     逐位相同。`overnight_etf`/`us_diversified` golden 相应重铸(决策序列逐位不变,只有
+     `us_diversified` 的 fingerprint 因只读 `close` 字段而未受影响;`overnight_etf` fingerprint
+     变了但 500 条决策全部逐位相同——纯粹是过去用的是"某台机器恰好解析对的"浮点值,现在两端都
+     用可复现的正确值)。
+  3. 四条合成滑点探针在 runner 上超阈、本地全绿——`research/dryrun_book_suite.py` 的宇宙曾是
+     "`.baseline_cache` 里按字母序排前 20 个名字"(环境依赖):本地(90+ 名缓存)选出全
+     A 开头 20 个名字,fornax(仅 25 个 registry 代码)按字母序选出完全不同的 20 个,同一套
+     判据从全绿变全红(29%-37% vs 25%)。宇宙显式钉死为 `SLEEVE_UNIVERSE`(本地跑绿的那 20
+     个代码),fornax 共享缓存补齐这 20 个。`RESIDUAL_VS_COST`/`RESIDUAL_ABS_FLOOR` 全程一个
+     数字未动;「残差判据对宇宙选取敏感」追加进 qs-5lya 的 notes,作为 cadence 依赖之外的第二
+     个判据鲁棒性数据点。
+
 ## 2026-07-28 · 平行抽象裁决:Order 状态映射留、LiveEngine 收窄(qs-df69,零 src 改动)
 
 - ADR-0010 两处"待审,疑似退"给出终裁:`core.types.Order`+`to_nautilus_order_status` 映射表

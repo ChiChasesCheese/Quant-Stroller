@@ -98,6 +98,12 @@ GOLDEN = {
         ("constant_series", "ok"),
         ("staleness", "ok"),
         ("outliers", "ok"),
+        # regolded qs-3qyx: audit_bars gained a new ohlc_basis_consistency check (catches
+        # open/close columns disagreeing on adjustment basis — the .baseline_cache
+        # phantom-dividend bug qs-3qyx fixed). The AAPL/MSFT/SPY golden fixture is on one
+        # consistent basis throughout, so this new check reports "ok" — a new field
+        # appearing, not a behavior change to any prior check.
+        ("ohlc_basis_consistency", "ok"),
         ("freshness_regimes", "ok"),
         ("calendar_gaps", "ok"),
     ],

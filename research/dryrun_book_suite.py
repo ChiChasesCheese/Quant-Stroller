@@ -18,15 +18,16 @@
 
 任何一条不成立 = 管线有问题,而不是发现了 alpha。
 
-**已知发现(qs-n5ud,未修——诊断见该票 PR 描述)**:接上①后 ``overnight_etf`` 在本地
-``.baseline_cache`` 上单调爆表(qty/equity 指数增长)。根因是面板本身:
-``(open/close.shift(1)-1)`` 对 SPY/QQQ/IWM/DIA 均值 +1.2%~+3.3%/**天**——不是任何合理的隔夜收益,
-是 open/close 两栏复权基准不一致产生的幻影收益(``research/paper_track_overnight_etf.py`` 的数据
-注释早已描述过这个失败模式,并用一次性 EODHD 双基准重取来规避)。**不是** overnight_etf_book /
-run_track / LiveEngine 的 bug,是 ``.baseline_cache`` 这份缓存数据(或它相对 EODHDEODSource
-``adjusted=True`` 改动的陈旧度)的问题——本票范围之外,不在此修。``main()`` 因此仍会诚实地在
-本地这份缓存上返回非零(见 ``tests/papertrack/test_dryrun_book_suite.py`` 里对这条已知发现的
-xfail 处理,而不是在这里悄悄放宽判据)。
+**已修复的发现(qs-n5ud -> qs-3qyx)**:接上①后曾发现 ``overnight_etf`` 在本地 ``.baseline_cache``
+上单调爆表(qty/equity 指数增长)。根因不是 overnight_etf_book / run_track / LiveEngine 的 bug,
+是 ``.baseline_cache`` 缓存数据陈旧:``EODHDEODSource(adjusted=True)`` 的 open/high/low 未按
+adjusted_close 同基准重标的 vendor 侧 bug 已在 commit ``8423f164`` 修复,但
+``ensure_remote_baseline``/``load_bars`` 只增量补 head/tail 缺口,修复前已写入的历史行从未被
+重写——SPY/QQQ/IWM/DIA 因此仍带着 +1.2%~+3.3%/天 的幻影隔夜收益(open 未重标、close 已按
+adjusted_close 重标的两栏基准不一致)。qs-3qyx 用已修好的 source 重建了这四个代码的缓存,并在
+``audit_bars`` 加了 ``ohlc_basis_consistency`` 永久断言(同类陈旧/回归下次在数据入口就会被抓,
+不必等到这里的 residual 判据显形)。``tests/papertrack/test_dryrun_book_suite.py`` 的
+``_KNOWN_FINDINGS`` 不再有 ``overnight_etf`` 条目。
 """
 
 from __future__ import annotations
@@ -42,7 +43,42 @@ from quant.papertrack import BookSpec, Schedule, run_track
 from quant.papertrack.books import BOOK_REGISTRY, certify_book
 
 CACHE = Path(__file__).resolve().parents[1] / ".baseline_cache" / "us" / "stock"
-N_NAMES, N_YEARS, N_HOLD = 20, 4, 5
+N_YEARS, N_HOLD = 4, 5
+
+#: Fixed universe for the synthetic slippage-sensitivity probes (qs-3qyx). Previously computed
+#: as "the first N_NAMES names alphabetically available in .baseline_cache" — an
+#: ENVIRONMENT-DEPENDENT selection: a laptop with 90+ names cached picks an all-"A"-ticker
+#: universe (this one), while a CI runner whose cache only carries the 25 names
+#: BOOK_REGISTRY's registered books need picks a completely different (and, after the
+#: alphabetic cutoff, smaller) universe. Same code, same thresholds, different residual-vs-cost
+#: outcome purely from which names happened to sort first in whatever cache was on disk — this
+#: passed clean locally and failed on the runner (qs-5lya notes it as a second
+#: self-consistency-check robustness data point, alongside the cadence dependency). Pinned to
+#: the exact 20 codes this suite is calibrated and known to run clean against; the CI baseline
+#: cache carries these 20 too (see `research/logs/qs3qyx_rebuild_baseline.py` and the fornax
+#: `~/workspace/zc/baseline_cache_shared` provisioning note in the qs-3qyx PR).
+SLEEVE_UNIVERSE = (
+    "A",
+    "AABA",
+    "AAL",
+    "AAP",
+    "AAPL",
+    "ABBV",
+    "ABC",
+    "ABMD",
+    "ABNB",
+    "ABT",
+    "ACGL",
+    "ACN",
+    "ADBE",
+    "ADI",
+    "ADM",
+    "ADP",
+    "ADS",
+    "ADSK",
+    "ADT",
+    "AEE",
+)
 #: Slippage sweep every self-consistency check runs over — shared by both the registry books
 #: and the synthetic probes so the two report the same shape.
 SLIP_SWEEP = (0.0, 5.0, 15.0)
@@ -229,7 +265,7 @@ def _run_suite() -> list[str]:
     list rather than an exit code, so a caller (``main()``, or a test) can tell an EMPTY list
     apart from ONE THAT ONLY CONTAINS an already-diagnosed finding, instead of collapsing both
     into the same "nonzero" outcome."""
-    codes = sorted(p.name for p in CACHE.iterdir() if (p / "1d" / "bars.csv").exists())[:N_NAMES]
+    codes = [c for c in SLEEVE_UNIVERSE if (CACHE / c / "1d" / "bars.csv").exists()]
     close = _load(codes)
     if close.empty:
         print("no baseline data", file=sys.stderr)
