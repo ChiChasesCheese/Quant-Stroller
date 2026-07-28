@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-28 · IBKR 常驻节点只读跑通:契约在真链路上端到端成立 (qs-lve.19, #NNN)
+## 2026-07-28 · IBKR 常驻节点只读跑通:契约在真链路上端到端成立 (qs-lve.19, #570)
 
 **修复(三个,都是「真把节点对着 live gateway 起起来」才发现的)**
 - **就绪探测把 Nautilus 日志占了**:探测用 `fetch_ib_panels`,它**构造 Nautilus client 就初始化
@@ -109,7 +109,7 @@ bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** �
 会**悄悄改变它的交易时刻**,正是本契约要防的那类 bug。
 
 ## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #566)
-## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
+## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #570)
 
 **变更:删掉手搓的 async→sync 桥**
 - `DataSource.fetch_bars` 契约是**同步**的,Nautilus 的 IB 客户端是**异步**的。此前在 adapter 里
