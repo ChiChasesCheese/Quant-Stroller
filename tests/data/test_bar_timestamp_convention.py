@@ -352,6 +352,27 @@ def _case_npz_matrix(tmp_path: Path) -> tuple[pd.Timestamp, str]:
     )
 
 
+def _case_tick_aggregator() -> tuple[pd.Timestamp, str]:
+    """qs-l8e2: the one producer in this registry that DERIVES the close-time convention
+    itself rather than passing a vendor field through unshifted — worth a case here
+    precisely because it is the exception to every other row's "identity passthrough,
+    vendor semantics unknown" story. See ``tests/data/test_tick_aggregate.py`` for the
+    full pin (this is a one-line cross-reference, not a duplicate of that suite) and
+    ``tests/backtest/test_bar_timestamp_convention.py`` for the R vs Nautilus-INTERNAL
+    parity canary this ticket adds."""
+    from quant.data.tick.aggregate import time_bars
+
+    ticks = pd.DataFrame(
+        {"ts": [pd.Timestamp("2024-01-02 14:30:00", tz="UTC")], "price": [100.0], "size": [1.0]}
+    )
+    bars = time_bars(ticks, "1min", drop_partial=False)
+    return (
+        bars["ts"].iloc[0],
+        "tick.aggregate.time_bars: ts = bucket close (start + freq), COMPUTED not passed "
+        "through -- qs-uupk fixed this from an earlier left-labelled (bucket start) revision",
+    )
+
+
 CASES: list[tuple[str, object]] = [
     ("yfinance", _case_yfinance),
     ("ccxt", _case_ccxt),
@@ -365,6 +386,7 @@ CASES: list[tuple[str, object]] = [
     ("akshare_cn", _case_akshare_cn),
     ("raw_src", _case_raw_src),
     ("npz_matrix", _case_npz_matrix),
+    ("tick_aggregator", _case_tick_aggregator),
 ]
 
 _NEEDS_TMP_PATH = {"cn_stock", "raw_src", "npz_matrix"}

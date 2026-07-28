@@ -34,10 +34,22 @@ not reintroduce start-labelling here.
 
 from __future__ import annotations
 
+import datetime as dt
+from typing import TypeAlias
+
 import pandas as pd
 
 # The canonical bars contract (``quant.data.base.DataSource.fetch_bars``).
 BAR_COLS = ["ts", "open", "high", "low", "close", "volume"]
+
+#: qs-l8e2: ``time_bars``' bucket width, widened beyond bare offset-alias strings so a
+#: caller holding a ``PeriodicMoment.every`` (``datetime.timedelta``, ADR-0011/qs-r03j —
+#: not yet landed in code, but already typed in the design docs) can pass it straight
+#: through without a string round-trip. ``pd.Timedelta(freq)`` below already accepts all
+#: three shapes (it is the identity/coercion function for ``pd.Timedelta`` and
+#: ``datetime.timedelta``, and parses any pandas offset-alias string), so this is a type
+#: widening, not a behavior change — every pre-existing ``str`` caller is unaffected.
+BarFreq: TypeAlias = str | pd.Timedelta | dt.timedelta
 
 
 def _empty_bars() -> pd.DataFrame:
@@ -67,19 +79,23 @@ def _ohlcv(group: pd.DataFrame, ts: pd.Timestamp) -> dict[str, float | pd.Timest
 
 
 def time_bars(
-    ticks: pd.DataFrame, freq: str = "1min", *, drop_partial: bool = True
+    ticks: pd.DataFrame, freq: BarFreq = "1min", *, drop_partial: bool = True
 ) -> pd.DataFrame:
     """Aggregate trade prints into fixed-interval OHLCV bars.
 
-    ``freq`` is any pandas offset alias (``"1min"``, ``"1s"``, ``"5min"``…).
-    Intervals with no trades are omitted. With ``drop_partial`` the last bucket is
-    kept only when the ticks reached its end (i.e. the interval fully elapsed).
+    ``freq`` is any pandas offset-alias string (``"1min"``, ``"1s"``, ``"5min"``…) OR a
+    ``pd.Timedelta``/``datetime.timedelta`` of ARBITRARY width — not limited to the two
+    literal strings ``cadence.py``'s ``_BAR_FREQ`` table exposes today (qs-l8e2: this is
+    the shape a future ``PeriodicMoment(every=Δ)`` — ADR-0011, not yet landed — will hand
+    in directly, without round-tripping through a string). Intervals with no trades are
+    omitted. With ``drop_partial`` the last bucket is kept only when the ticks reached its
+    end (i.e. the interval fully elapsed).
     """
     if ticks.empty:
         return _empty_bars()
     t = _prepared(ticks)
     delta = pd.Timedelta(freq)
-    buckets = t["ts"].dt.floor(freq)
+    buckets = t["ts"].dt.floor(delta)
     # ts = the bucket's CLOSE (start + freq), not its start — bar time = close, (start, end].
     rows = [_ohlcv(g, start + delta) for start, g in t.groupby(buckets, sort=True)]
     if drop_partial and rows:

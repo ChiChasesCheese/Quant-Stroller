@@ -14,6 +14,8 @@ contradicted that repo-wide convention; the assertions below pin the corrected
 
 from __future__ import annotations
 
+import datetime as dt
+
 import pandas as pd
 
 from quant.data.tick.aggregate import BAR_COLS, tick_bars, time_bars, volume_bars
@@ -113,6 +115,41 @@ def test_time_bars_sorts_unsorted_input() -> None:
     bars = time_bars(shuffled, "1min", drop_partial=False)
     assert bars["ts"].is_monotonic_increasing
     assert bars.iloc[0]["open"] == 100.0  # earliest tick opens the first bar
+
+
+# ------------------------------------------------------------------ qs-l8e2: arbitrary every
+# ``freq`` is no longer limited to the two cadence-ladder literals ("1min"/"1s",
+# ``cadence.py``'s ``_BAR_FREQ`` table) -- it accepts a ``pd.Timedelta`` or plain
+# ``datetime.timedelta`` of ANY width directly, matching the shape a future
+# ``PeriodicMoment(every=Δ)`` (ADR-0011, not yet landed) will hand in without a string
+# round-trip. ``str`` offset aliases keep working unchanged (every case above uses them).
+def test_time_bars_accepts_pd_timedelta_freq_equivalent_to_str() -> None:
+    str_bars = time_bars(_ticks(), "1min", drop_partial=False)
+    td_bars = time_bars(_ticks(), pd.Timedelta(minutes=1), drop_partial=False)
+    pd.testing.assert_frame_equal(str_bars, td_bars)
+
+
+def test_time_bars_accepts_stdlib_timedelta_freq_equivalent_to_str() -> None:
+    str_bars = time_bars(_ticks(), "1min", drop_partial=False)
+    td_bars = time_bars(_ticks(), dt.timedelta(minutes=1), drop_partial=False)
+    pd.testing.assert_frame_equal(str_bars, td_bars)
+
+
+def test_time_bars_accepts_a_width_not_on_the_cadence_ladder() -> None:
+    """90 seconds is neither "1min" nor "1s" -- the two literals ``cadence.py``'s
+    ``_BAR_FREQ`` table exposes today; this is exactly the "every N" shape qs-uci7's
+    finding said the old fixed ladder could not express."""
+    t = _ticks()
+    t.loc[len(t)] = [pd.Timestamp("2024-01-02 14:32:05", tz="UTC"), 104.0, 1.0, "B"]
+    bars = time_bars(t, pd.Timedelta(seconds=90), drop_partial=False)
+    # 90s buckets floor from epoch to 14:30:00 -> first bucket [14:30:00,14:31:30) covers
+    # all five original ticks (14:30:00..14:31:01); the appended 14:32:05 tick falls in the
+    # next bucket, [14:31:30,14:33:00) -- alone in its own bar.
+    assert bars["ts"].tolist() == [
+        pd.Timestamp("2024-01-02 14:31:30", tz="UTC"),
+        pd.Timestamp("2024-01-02 14:33:00", tz="UTC"),
+    ]
+    assert bars["volume"].tolist() == [15.0, 1.0]
 
 
 # ------------------------------------------------------------------ tick bars
