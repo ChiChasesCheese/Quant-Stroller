@@ -113,10 +113,10 @@ def test_a_moment_rolls_to_tomorrow_once_it_has_passed() -> None:
     time -- which is exactly what a restart in the afternoon would otherwise do."""
     from zoneinfo import ZoneInfo
 
-    from quant.strategy.contract import DecisionMoment
+    from quant.strategy.contract import DecisionMoment, SessionAnchor
 
     et = ZoneInfo("America/New_York")
-    m = DecisionMoment("close", dt.time(15, 55), et)
+    m = DecisionMoment(SessionAnchor.CLOSE, "close", dt.time(15, 55), et)
     before = dt.datetime(2026, 7, 28, 10, 0, tzinfo=et)
     after = dt.datetime(2026, 7, 28, 17, 0, tzinfo=et)
 

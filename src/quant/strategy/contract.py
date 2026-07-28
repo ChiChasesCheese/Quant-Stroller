@@ -24,6 +24,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Container
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
 
@@ -54,11 +55,34 @@ ENTRY_INSET = dt.timedelta(minutes=5)
 EXIT_INSET = dt.timedelta(minutes=1)
 
 
+class SessionAnchor(StrEnum):
+    """WHEN a book decides, said in terms of the trading day rather than of bars.
+
+    This is the inversion. ``mark_fields=("open","close")`` was a statement about BARS, so the
+    live path had to reverse-engineer wall-clock times from it -- which works for daily bars and
+    stops working the moment the same book runs on minute bars or ticks, because a tick has no
+    "open field". An anchor is a fact about the session; each engine renders it its own way:
+
+    ==============  ==========================================================
+    daily bars      the bar field standing for it ("open" / "close")
+    minute bars     the bar covering that minute
+    ticks / live    the moment itself; price is whatever is quoted then
+    ==============  ==========================================================
+
+    One declaration, three realisations -- which is what lets a book move down the frequency
+    ladder without being rewritten. Rewriting is what forked the live book from the measured
+    one in the first place."""
+
+    OPEN = "open"
+    CLOSE = "close"
+
+
 @dataclass(frozen=True, slots=True)
 class DecisionMoment:
-    """One wall-clock moment at which a book decides, derived rather than declared."""
+    """One wall-clock moment at which a book decides."""
 
-    field: str  #: the ``mark_fields`` entry this moment realises ("open" / "close")
+    anchor: SessionAnchor  #: the session point this realises
+    field: str  #: bar field a BAR engine renders it as — an implementation detail, not the decl
     at: dt.time  #: exchange-local time
     tz: ZoneInfo  #: the exchange's timezone, from the market config
 
@@ -79,30 +103,62 @@ def _hhmm(value: str) -> dt.time:
     return dt.time(int(hh), int(mm))
 
 
-def decision_moments(spec: TradableBook) -> list[DecisionMoment]:
-    """The wall-clock moments ``spec`` trades at.
+def moments_from_anchors(market: str, anchors: tuple[SessionAnchor, ...]) -> list[DecisionMoment]:
+    """Place session anchors on the clock using the market's own session config.
 
-    ``mark_fields`` says WHICH session points ("open" / "close"); the market yaml says WHEN.
-    Neither belongs in strategy code, and a book that marks only on the close gets exactly one
-    moment -- scheduling an exit for it would invent a trade the measured book never made."""
-    session = market_config(spec.market)["session"]
+    This is the primary construction: a book states WHEN it decides and this renders it. The
+    market yaml is the only source of session times -- a strategy that restates 09:30 has
+    already left the calendar it is supposed to follow."""
+    session = market_config(market).get("session") or {}
+    if not session.get("regular_open") or not session.get("regular_close"):
+        raise ValueError(
+            f"market {market!r} declares no regular session, so a session anchor cannot be "
+            f"placed on a clock; a book that cannot be scheduled cannot reproduce the track it "
+            f"was measured on"
+        )
     tz = ZoneInfo(str(session["timezone"]))
-    open_at = dt.datetime.combine(dt.date.today(), _hhmm(str(session["regular_open"])))
-    close_at = dt.datetime.combine(dt.date.today(), _hhmm(str(session["regular_close"])))
+    today = dt.date.today()
+    open_at = dt.datetime.combine(today, _hhmm(str(session["regular_open"])))
+    close_at = dt.datetime.combine(today, _hhmm(str(session["regular_close"])))
 
-    moments: list[DecisionMoment] = []
-    for field in spec.mark_fields:
-        if field == "open":
-            moments.append(DecisionMoment("open", (open_at + EXIT_INSET).time(), tz))
-        elif field == "close":
-            moments.append(DecisionMoment("close", (close_at - ENTRY_INSET).time(), tz))
+    out: list[DecisionMoment] = []
+    for anchor in anchors:
+        if anchor is SessionAnchor.OPEN:
+            out.append(DecisionMoment(anchor, "open", (open_at + EXIT_INSET).time(), tz))
         else:
-            raise ValueError(
-                f"mark field {field!r} has no session anchor; a moment that cannot be placed on "
-                f"the clock cannot be traded live, and inventing one would run a book the "
-                f"backtest never measured"
-            )
-    return moments
+            out.append(DecisionMoment(anchor, "close", (close_at - ENTRY_INSET).time(), tz))
+    return out
+
+
+def moments_of(spec: TradableBook) -> list[DecisionMoment]:
+    """A book's decision moments, however it declares them.
+
+    Prefers an explicit ``moments`` declaration; falls back to deriving anchors from
+    ``mark_fields`` so every existing book keeps working unchanged. The fallback is the
+    migration path, not the design -- and a test asserts the two agree, because if they did not,
+    migrating a book would silently move when it trades."""
+    declared = getattr(spec, "moments", None)
+    if declared:
+        return moments_from_anchors(spec.market, tuple(SessionAnchor(a) for a in declared))
+    try:
+        anchors = tuple(SessionAnchor(f) for f in spec.mark_fields)
+    except ValueError:
+        raise ValueError(
+            f"mark fields {spec.mark_fields!r} contain one with no session anchor; a moment that "
+            f"cannot be placed on the clock cannot be traded live, and inventing one would run a "
+            f"book the backtest never measured"
+        ) from None
+    return moments_from_anchors(spec.market, anchors)
+
+
+def bar_fields_for(moments: list[DecisionMoment]) -> tuple[str, ...]:
+    """How a BAR engine renders these moments. Derived, so it can never disagree."""
+    return tuple(m.field for m in moments)
+
+
+#: Backwards-compatible alias. ``moments_of`` is the name that says what it does now that the
+#: declaration is the moment rather than the bar field.
+decision_moments = moments_of
 
 
 @dataclass(frozen=True, slots=True)
