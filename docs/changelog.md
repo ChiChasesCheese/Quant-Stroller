@@ -19,6 +19,7 @@ advisory),本页只记**能力与基础设施**的演进。
 - `quant.experiment.replay_decisions`(纯函数 replay + `diff_sequences` 比对器,默认精确相等)
   + `quant.papertrack.golden_decisions` + `research/golden/decisions/*.jsonl` + `quant replay-decisions`
   CLI——qs-jao4/qs-wnok/qs-df69 三张执行层重构票的验收判据。
+
 ## 2026-07-28 · IBKR 常驻节点只读跑通:契约在真链路上端到端成立 (qs-lve.19, #570)
 
 **修复(三个,都是「真把节点对着 live gateway 起起来」才发现的)**
