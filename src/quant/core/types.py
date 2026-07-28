@@ -56,8 +56,11 @@ class OrderStatus(StrEnum):
     OPEN = "open"  # venue-acked resting / working
     PARTIAL = "partial"
     FILLED = "filled"
-    CANCELED = "canceled"
+    CANCELED = "canceled"  # we (or the caller) actively canceled/modified it away
     REJECTED = "rejected"
+    EXPIRED = "expired"  # venue/local clock judged it unfillable (GTD timeout, contract
+    # expiry) -- distinct from CANCELED: nobody asked for this, the price/window just
+    # ran out. Conflating the two erases a TCA/reconcile signal (qs-2c17).
 
 
 class Order(BaseModel):

@@ -71,7 +71,7 @@ def test_ccxt_submit_translates_order_and_maps_response() -> None:
     ("venue_status", "expected"),
     [
         ("canceled", OrderStatus.CANCELED),
-        ("expired", OrderStatus.CANCELED),
+        ("expired", OrderStatus.EXPIRED),
         ("rejected", OrderStatus.REJECTED),
         ("closed", OrderStatus.FILLED),
     ],
@@ -265,7 +265,7 @@ def test_alpaca_submit_builds_request_and_maps_response() -> None:
         ("filled", OrderStatus.FILLED),
         ("partially_filled", OrderStatus.PARTIAL),
         ("canceled", OrderStatus.CANCELED),
-        ("expired", OrderStatus.CANCELED),
+        ("expired", OrderStatus.EXPIRED),
         ("rejected", OrderStatus.REJECTED),
     ],
 )

@@ -198,7 +198,7 @@ class PaperBroker(BaseBroker):
                 if self.chase_on_expire:
                     self._fill_market(order, mark)
                 else:
-                    order.status = transition(order.status, OrderStatus.CANCELED)
+                    order.status = transition(order.status, OrderStatus.EXPIRED)
                 self._resting_age.pop(oid, None)
                 self._queue_ahead.pop(oid, None)
 

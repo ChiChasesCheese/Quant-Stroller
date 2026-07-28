@@ -11,7 +11,7 @@ from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, 
 _CCXT_TERMINAL_STATUS: dict[str, OrderStatus] = {
     "canceled": OrderStatus.CANCELED,
     "cancelled": OrderStatus.CANCELED,
-    "expired": OrderStatus.CANCELED,
+    "expired": OrderStatus.EXPIRED,
     "rejected": OrderStatus.REJECTED,
 }
 

@@ -87,6 +87,7 @@ def to_nautilus_order_status(status: OrderStatus) -> NautilusOrderStatus:
         OrderStatus.FILLED: NautilusOrderStatus.FILLED,
         OrderStatus.CANCELED: NautilusOrderStatus.CANCELED,
         OrderStatus.REJECTED: NautilusOrderStatus.REJECTED,
+        OrderStatus.EXPIRED: NautilusOrderStatus.EXPIRED,
     }
     try:
         return table[status]

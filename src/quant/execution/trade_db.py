@@ -109,6 +109,7 @@ _TERMINAL_STATUS: tuple[str, ...] = (
     OrderStatus.FILLED.value,
     OrderStatus.CANCELED.value,
     OrderStatus.REJECTED.value,
+    OrderStatus.EXPIRED.value,
 )
 
 # Monotonic order-lifecycle rank (qs-lve.5). A durable state machine must not let an
@@ -124,6 +125,7 @@ _STATE_RANK: dict[str, int] = {
     OrderStatus.FILLED.value: 4,
     OrderStatus.CANCELED.value: 4,
     OrderStatus.REJECTED.value: 4,
+    OrderStatus.EXPIRED.value: 4,
 }
 
 
@@ -216,7 +218,7 @@ class TradeDB:
         ``filled_qty`` only ever grows, so an out-of-order or duplicate venue message
         cannot regress an order — a delayed ``OPEN`` after ``FILLED`` does not un-fill it,
         a re-delivered ``PARTIAL`` does not shrink the fill. Terminal states
-        (FILLED/CANCELED/REJECTED) freeze: whichever terminal landed first wins. A later
+        (FILLED/CANCELED/REJECTED/EXPIRED) freeze: whichever terminal landed first wins. A later
         update carrying no venue id keeps the id already known."""
         created = order.created_at.isoformat() if order.created_at is not None else None
         ts = (updated_at or datetime.now(tz=UTC)).isoformat()

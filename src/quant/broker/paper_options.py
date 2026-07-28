@@ -407,7 +407,7 @@ class PaperOptionsBroker(BaseBroker):
                     taker_px = ask if order.side == OrderSide.BUY else bid
                     self._fill_at(order, taker_px, taker=True)
                 else:
-                    order.status = transition(order.status, OrderStatus.CANCELED)
+                    order.status = transition(order.status, OrderStatus.EXPIRED)
                 self._resting_age.pop(oid, None)
 
     # ------------------------------------------------------------------ accounting
@@ -581,12 +581,14 @@ class PaperOptionsBroker(BaseBroker):
             )
             settled.append(record)
             self.settlements.append(record)
-        # Resting orders on a dead contract cannot fill; cancel them rather than leak.
+        # Resting orders on a dead contract cannot fill; expire them rather than leak.
+        # The contract's clock ran out, not ours or the caller's cancel -- EXPIRED, not
+        # CANCELED (qs-2c17).
         for oid, order in list(self._orders.items()):
             if order.status not in (OrderStatus.SUBMITTED, OrderStatus.OPEN):
                 continue
             if clock >= _settlement_ts(parse_option_symbol(order.symbol)):
-                order.status = transition(order.status, OrderStatus.CANCELED)
+                order.status = transition(order.status, OrderStatus.EXPIRED)
                 self._resting_age.pop(oid, None)
         return settled
 
