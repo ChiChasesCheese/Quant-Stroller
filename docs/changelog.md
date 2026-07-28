@@ -19,6 +19,46 @@ advisory),本页只记**能力与基础设施**的演进。
 - `quant.experiment.replay_decisions`(纯函数 replay + `diff_sequences` 比对器,默认精确相等)
   + `quant.papertrack.golden_decisions` + `research/golden/decisions/*.jsonl` + `quant replay-decisions`
   CLI——qs-jao4/qs-wnok/qs-df69 三张执行层重构票的验收判据。
+## 2026-07-28 · IBKR 常驻节点只读跑通:契约在真链路上端到端成立 (qs-lve.19, #570)
+
+**修复(三个,都是「真把节点对着 live gateway 起起来」才发现的)**
+- **就绪探测把 Nautilus 日志占了**:探测用 `fetch_ib_panels`,它**构造 Nautilus client 就初始化
+  Rust 日志**,而那一个进程只能做一次 —— 于是 `TradingNode` 根本起不来
+  (`attempted to set a logger after the logging system was already initialized`)。
+  改用**原生 ibapi** 探测:只回答唯一要紧的问题(IB 回不回应),既不碰 Nautilus 也不碰它的日志。
+- **类体不闭包外层局部变量**:`class _Cfg: bar_types = tuple(bar_types)` 抛 `NameError` ——
+  类体读不到外层函数的同名变量。
+- **book 不该塞进 Nautilus 的 config**:`Strategy.__init__` 强制 `config` 必须是 `StrategyConfig`,
+  那个位置是 **Nautilus 的契约**,不是通用口袋。book 改为普通属性注入。
+
+**只读实测,端到端**
+```
+book certified: overnight_etf · moments open@09:31:00, close@15:55:00
+OvernightEtfStrategy: READY · Registered
+open  moment 09:31 America/New_York → 2026-07-28T13:31:00+00:00
+close moment 15:55 America/New_York → 2026-07-28T19:55:00+00:00
+Subscribed SPY.ARCA / QQQ.NASDAQ 日线 bars **且** quotes
+DataClient + ExecClient: Connected
+AccountState(DUR308300, MARGIN, 250,000.00 USD)   ← IB 自报
+```
+**时点从 book 声明推导 → 换算 UTC → 装成真实 timer**,契约层在真链路上成立。
+bar 与 quote 都订:**bar 说发生了什么,quote 说现在能成交在哪** —— 那个差就是回测成交与实盘成交的距离。
+
+**另记**:error 10141 的免责声明**不是 API Settings 里的勾选项**(翻完整页没有),
+它是**首次 API 连接时弹出的模态框**,现已不再拦截。先前的指引是错的。
+
+## 2026-07-28 · ADR-0011:DecisionMoment 统一时间原语,Cadence 降为构造器(设计,qs-r03j)
+
+**设计(不含 `src/` 改动)**
+- `SessionAnchor`/`DecisionMoment`(`strategy/contract.py`)与 `Cadence`/`CadencePlan`
+  (`core/cadence.py`)是两套彼此零引用的时间模型;`BookSpec` 至今没有 `moments` 字段,声明式
+  路径存在但消费者是零。ADR-0011 判定合并成立(两张差异对照表,见 spec),`DecisionMoment`
+  两层结构:`TimerMoment`(`SessionMoment`/`PeriodicMoment`,编译到 Nautilus `Clock.set_timer`)
+  + `EventMoment`(反应型,编译到订阅+节流回调,不假装是定时器)。
+- 实测 tick 尺度下 VectorEngine vs NautilusEngine 的比值随数据量单调恶化(9.6x→56.9x,
+  2.5k→500k 行/标的),确认 tick 原生支持只到执行层,永不到研究闸。详见
+  `docs/adr/0011-*.md` + `docs/superpowers/specs/2026-07-28-moment-primitive-unification.md`。
+- `CONTEXT.md` 补齐 moment / cadence / decision sequence / tradable token 术语。
 
 ## 2026-07-28 · ADR-0010 更正:BaseBroker 是一等扩展点,不是债 (#568)
 
@@ -87,7 +127,7 @@ advisory),本页只记**能力与基础设施**的演进。
 会**悄悄改变它的交易时刻**,正是本契约要防的那类 bug。
 
 ## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #566)
-## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
+## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #570)
 
 **变更:删掉手搓的 async→sync 桥**
 - `DataSource.fetch_bars` 契约是**同步**的,Nautilus 的 IB 客户端是**异步**的。此前在 adapter 里
