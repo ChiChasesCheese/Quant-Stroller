@@ -21,6 +21,21 @@
 # Also labels the container so the host's watchtower (someone else's, already running on
 # fornax) will not pull a new image and restart our gateway mid-session.
 #
+# ONE-TIME SETUP: IB requires the paper-trading API disclaimer to be accepted before it will
+# hold an API session (error 10141, "Paper trading disclaimer must first be accepted for API
+# connection"). IBC auto-accepts the LOGIN warning but not this one -- it lives in the
+# gateway's own API settings dialog, which a headless container has no way to click. Expose
+# VNC once, click it, and it stays accepted:
+#
+#   VNC_PASSWORD=<pick one> scripts/ib_gateway.sh up paper
+#   # connect a VNC client to 127.0.0.1:5900, then in the gateway window:
+#   #   Configure -> Settings -> API -> Settings -> tick the disclaimer / "Enable ActiveX and
+#   #   Socket Clients", OK
+#   scripts/ib_gateway.sh down paper     # afterwards run without VNC_PASSWORD as usual
+#
+# Symptom before it is accepted: connections succeed briefly and are then cut, which reads as
+# intermittent network trouble rather than a missing checkbox.
+#
 # Usage: scripts/ib_gateway.sh up|down|status|logs [paper|live]
 set -euo pipefail
 
@@ -62,6 +77,7 @@ case "${1:-}" in
       -e EXISTING_SESSION_DETECTED_ACTION=primary \
       -e TZ=UTC \
       -e TWOFA_TIMEOUT_ACTION=restart \
+      ${VNC_PASSWORD:+-e VNC_SERVER_PASSWORD="$VNC_PASSWORD" -p 127.0.0.1:5900:5900} \
       "$IMAGE" >/dev/null
     echo "started $NAME (127.0.0.1:${HOST_PORT}); waiting for the API port"
     for _ in $(seq 1 90); do
