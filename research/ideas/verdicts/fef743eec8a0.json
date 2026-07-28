@@ -1,0 +1,11 @@
+{
+  "idea_id": "fef743eec8a0",
+  "decision": "reject",
+  "rationale": "端到端 RL(CNN-GRU+PPO)market-neutral 策略,学术 RL 回测复现成本高/可靠性低,论文未见成本压力测试;非清晰可证伪假设,复现价值/成本比低。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

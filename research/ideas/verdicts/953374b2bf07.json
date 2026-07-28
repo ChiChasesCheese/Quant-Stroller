@@ -1,0 +1,11 @@
+{
+  "idea_id": "953374b2bf07",
+  "decision": "hold",
+  "rationale": "RECOMMEND ACCEPT p3 module=risk title='相关矩阵谱塌缩 + 波动率排名马尔可夫持续性 crisis-precursor overlay'——用现有 daily OHLCV 横截面(ohlcv_panels)可直接复现,但证据混合(仅 2008 内生危机有效,2020 外生冲击未预测到),speculative-park。bd workspace 本 session 不可用,留 hold 待复核建票。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

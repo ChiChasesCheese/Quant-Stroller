@@ -1,0 +1,11 @@
+{
+  "idea_id": "13a498cacb00",
+  "decision": "reject",
+  "rationale": "预测市场 AMM 机制设计理论(LVR 定价函数),非可测信号;无预测市场数据/执行接入。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

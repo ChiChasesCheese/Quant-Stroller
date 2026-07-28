@@ -1,0 +1,11 @@
+{
+  "idea_id": "f66d45a1ef6e",
+  "decision": "reject",
+  "rationale": "订单簿流动性锚定与传染的 agent-based 仿真/理论研究,无真实市场数据集,非可直接测试的信号或数据路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

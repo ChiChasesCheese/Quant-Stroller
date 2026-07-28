@@ -1,0 +1,11 @@
+{
+  "idea_id": "a8c285d1cbc7",
+  "decision": "hold",
+  "rationale": "RECOMMEND ACCEPT p1 module=risk title='CD-DFM: characteristic-driven 隐因子协方差模型(基本面驱动,非纯收益history)'——数据路径已有(fundamental DataProvider),论文对 S&P500 vs Gaussian baseline 有实证优势,正交于价量、zero-shot 新标的 onboarding,ready data path AND credible edge。bd workspace 本 session 不可用(bd list 失败,无 .beads 工作区),留 hold 待 bd-equipped session 复核建票——建议下次复核时优先处理(p1)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

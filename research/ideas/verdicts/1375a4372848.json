@@ -1,0 +1,11 @@
+{
+  "idea_id": "1375a4372848",
+  "decision": "reject",
+  "rationale": "AMM/DEX 路由执行效率评测(非订单流信号);无链上池/swap 数据源可用;不属于本仓交易标的范围(execution-only methodology, off-thesis)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

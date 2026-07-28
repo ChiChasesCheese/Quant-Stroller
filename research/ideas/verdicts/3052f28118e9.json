@@ -1,0 +1,11 @@
+{
+  "idea_id": "3052f28118e9",
+  "decision": "reject",
+  "rationale": "外部复现的零结果(oscillator/candlestick/volume/calendar 信号成本后 REFUTE);无新可测机制,是对已知失败家族的严谨确认而非新想法——留作对照证据,非票据。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "fc5361300fb3",
+  "decision": "reject",
+  "rationale": "量子 ML 时序预测基准研究,结论是'无量子优势'的零结果,且非金融专属(NARMA-10 基准为主);无可操作信号或数据路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

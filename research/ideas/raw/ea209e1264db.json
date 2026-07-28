@@ -1,0 +1,26 @@
+{
+  "idea_id": "ea209e1264db",
+  "source": "arxiv",
+  "title": "Neural Network-Driven Volatility Drag Mitigation under Aggressive Leverage",
+  "url": "http://arxiv.org/abs/2607.23068v1",
+  "summary": "This paper introduces a compact reformulation of a modular end-to-end neural network for global minimum-variance portfolio optimization that decouples model complexity from both look-back window length and universe size. A five-parameter hyperbolic weighted moving average combined with a saturating exponential replaces the original 2,400-parameter lag-transformation layer, and a bidirectional gated-recurrent-unit eigencleaning module together with a streamlined marginal-volatility network reduce total learnable parameters from 39,586 to just 2,175. In out-of-sample tests against state-of-the-art nonlinear-shrinkage and risk-parity benchmarks, the compact network attains the lowest realized portfolio variance without compromising expected return. Under long-only constraints, the variance reduction supports substantially higher leverage while maintaining comparable drawdown control. Validation in a high-fidelity trading simulator that incorporates realistic margin-call dynamics confirms enhanced over-leverage resilience. These findings demonstrate that end-to-end variance-minimization architectures can achieve substantial parameter efficiency and robust capital-efficiency gains without sacrificing risk-adjusted performance.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-28",
+  "raw": {
+    "arxiv_id": "2607.23068v1",
+    "title": "Neural Network-Driven Volatility Drag Mitigation under Aggressive Leverage",
+    "summary": "This paper introduces a compact reformulation of a modular end-to-end neural network for global minimum-variance portfolio optimization that decouples model complexity from both look-back window length and universe size. A five-parameter hyperbolic weighted moving average combined with a saturating exponential replaces the original 2,400-parameter lag-transformation layer, and a bidirectional gated-recurrent-unit eigencleaning module together with a streamlined marginal-volatility network reduce total learnable parameters from 39,586 to just 2,175. In out-of-sample tests against state-of-the-art nonlinear-shrinkage and risk-parity benchmarks, the compact network attains the lowest realized portfolio variance without compromising expected return. Under long-only constraints, the variance reduction supports substantially higher leverage while maintaining comparable drawdown control. Validation in a high-fidelity trading simulator that incorporates realistic margin-call dynamics confirms enhanced over-leverage resilience. These findings demonstrate that end-to-end variance-minimization architectures can achieve substantial parameter efficiency and robust capital-efficiency gains without sacrificing risk-adjusted performance.",
+    "authors": [
+      "Christian Bongiorno",
+      "Efstratios Manolakis",
+      "Rosario Nunzio Mantegna"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "cs.LG"
+    ],
+    "published": "2026-07-25T06:32:26Z",
+    "updated": "2026-07-25T06:32:26Z",
+    "url": "http://arxiv.org/abs/2607.23068v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "461889691e3f",
+  "decision": "reject",
+  "rationale": "分布鲁棒 NMVM 混合模型组合决策理论,与已有 qs-s9g(稳健/重采样组合 Michaud/mean-CVaR)重叠;实现复杂度高、边际正交价值不明。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

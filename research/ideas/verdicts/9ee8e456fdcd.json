@@ -1,0 +1,11 @@
+{
+  "idea_id": "9ee8e456fdcd",
+  "decision": "hold",
+  "rationale": "RECOMMEND ACCEPT p3 module=portfolio title='TDA 拓扑聚类 + 新闻情绪(用现有 EODHD sentiment 轴,跳过 FinBERT 原文)组合分散化'——正交证据(拓扑+情绪而非纯价),情绪数据轴已在建(qs-554v/qs-0yn.4 续跑中);TDA 依赖(gudhi/ripser)+复杂度较高,speculative-park。bd workspace 本 session 不可用,留 hold 待复核建票。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

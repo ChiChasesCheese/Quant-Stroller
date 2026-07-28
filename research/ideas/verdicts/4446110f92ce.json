@@ -1,0 +1,11 @@
+{
+  "idea_id": "4446110f92ce",
+  "decision": "reject",
+  "rationale": "工具/框架(PyTorch 回测栈 + 213 因子库,A 股),非具体可测信号——tool not testable alpha。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

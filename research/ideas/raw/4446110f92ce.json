@@ -1,0 +1,39 @@
+{
+  "idea_id": "4446110f92ce",
+  "source": "github",
+  "title": "initial-d/ml-quant-trading",
+  "url": "https://github.com/initial-d/ml-quant-trading",
+  "summary": "PyTorch research stack for ML multi-factor trading: 213 factors, bias correction, portfolio optimization, and vectorized backtesting.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-07-28",
+  "raw": {
+    "full_name": "initial-d/ml-quant-trading",
+    "description": "PyTorch research stack for ML multi-factor trading: 213 factors, bias correction, portfolio optimization, and vectorized backtesting.",
+    "url": "https://github.com/initial-d/ml-quant-trading",
+    "stars": 56,
+    "pushed_at": "2026-07-28T02:25:53Z",
+    "language": "Python",
+    "topics": [
+      "a-shares",
+      "algorithmic-trading",
+      "alpha-factors",
+      "backtesting",
+      "china-stock-market",
+      "cross-sectional",
+      "data-augmentation",
+      "deep-learning",
+      "factor-investing",
+      "gpu-computing",
+      "machine-learning",
+      "multi-factor-model",
+      "portfolio-optimization",
+      "pytorch",
+      "quantitative-finance",
+      "quantitative-trading",
+      "reproducibility",
+      "research-software",
+      "stock-prediction",
+      "transformer"
+    ]
+  }
+}

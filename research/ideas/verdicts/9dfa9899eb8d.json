@@ -1,0 +1,11 @@
+{
+  "idea_id": "9dfa9899eb8d",
+  "decision": "reject",
+  "rationale": "预测市场做市 HJB 控制理论,标的市场(Polymarket/Kalshi 类)不在本仓 broker/data 覆盖范围——无接入路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}

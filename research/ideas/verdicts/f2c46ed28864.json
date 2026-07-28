@@ -1,0 +1,11 @@
+{
+  "idea_id": "f2c46ed28864",
+  "decision": "reject",
+  "rationale": "纯随机控制/PDE 理论(expectation-constraint 效用最大化),仅 toy numerical example,无实证应用、无数据需求、无近期可落地信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-07-28",
+  "ticket_id": ""
+}
