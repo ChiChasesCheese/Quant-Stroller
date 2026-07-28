@@ -5,12 +5,18 @@
 不重复正文。格式借鉴 [Keep a Changelog](https://keepachangelog.com):按发布日期倒序,条目分
 **新增 / 变更 / 修复**;每条一句话说清"改了什么、为什么重要、去哪读细节"。
 
-维护约定(**机器强制,不再靠自觉**):**任何改动 `src/quant/**/*.py` 的 PR,必须在同一 PR
-更新本页**,新增条目须带 **PR link(`#NNN`)+ bullet 列改动**——否则 `quant.docsgov.changelog`
-硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起,见本日条目)。条目分 **新增 / 变更 / 修复**,
+维护约定(**机器强制,不再靠自觉**;qs-t2s2 起改成碎片目录,**不再直接编辑本页**):**任何
+改动 `src/quant/**/*.py` 的 PR,必须在同一 PR 新增一个 `changelog.d/<ticket-or-#PR>.md` 碎片
+文件**(模板见 `changelog.d/_template.md`),新增条目须带 **PR link(`#NNN`)+ bullet 列改动**
+——否则 `quant.docsgov.changelog` 硬闸让 `docsgov all` FAIL、CI 置红(2026-07-14 起硬闸,
+qs-t2s2 改判据为"碎片而非本页")。旧版本(2026-07-14~2026-07-28)要求直接在本页顶部插入条
+目——单文件顶部插入天生是并行开发的串行点(同时开的 PR 全部互碰同一行,一合入就集体
+DIRTY),碎片目录让每个 PR 各写各的新文件,结构上零冲突。条目分 **新增 / 变更 / 修复**,
 每条一句话说清"改了什么、为什么重要、去哪读细节",可追溯(链深度页 / `research/backlog` / ledger /
-`#NNN`)。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的职责(仍走软
-advisory),本页只记**能力与基础设施**的演进。
+`#NNN`)。碎片发布时由 `scripts/changelog_compile.sh`(手动运行,产出一个 docs-only PR)按
+条目日期倒序聚合进本页、并删除已聚合的碎片——本页仍是唯一事实来源产物,只是编辑现场换到了
+`changelog.d/`。研究结论(哪些 alpha 活/死)不进这里——那是 [研究总账](research-log.md) 的
+职责(仍走软 advisory),本页只记**能力与基础设施**的演进。
 
 ---
 

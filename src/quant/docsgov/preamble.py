@@ -63,7 +63,10 @@ def check_changelog_preamble(text: str, *, doc: str = CHANGELOG_PATH) -> list[Fi
 
     ``text`` is the full current file content (not a diff) — a bad cherry-pick that eats the
     header shows up as *removed* lines, which a diff-only check would miss; reading the actual
-    file state is what catches it.
+    file state is what catches it. Note: since qs-t2s2, ``docs/changelog.md`` is a compiled
+    artifact (fragments live in ``changelog.d/``, see :mod:`quant.docsgov.changelog`), so this
+    check runs against the compiled file's on-disk state either way — same call site, same
+    reasoning, the fragment/compile split doesn't change this gate at all.
     """
     findings: list[Finding] = []
     lines = text.splitlines()
@@ -153,7 +156,7 @@ def commit_messages(base: str, *, cwd: Path | None = None) -> list[str]:
 
     Degrades to ``[]`` on any git failure (shallow checkout missing ``base``, detached
     HEAD with no such ref, etc.) — same graceful-empty policy as
-    :func:`quant.docsgov.changelog.added_changelog_lines`; a check that can't get the
+    :func:`quant.docsgov.changelog.added_fragment_lines`; a check that can't get the
     diff must not crash ``docsgov all``.
     """
     out = subprocess.run(

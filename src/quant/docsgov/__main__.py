@@ -1,7 +1,9 @@
 """CLI:``python -m quant.docsgov <check>``.
 
 - ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog`` / ``preamble``: stdlib-only;
-- ``changelog``: 改 src/quant 代码必须同 PR 更新 changelog(带 PR link + bullet)硬闸;
+- ``changelog``: 改 src/quant 代码必须同 PR 新增 ``changelog.d/*.md`` 碎片(带 PR link +
+  bullet)硬闸(qs-t2s2:碎片目录,发布时 ``scripts/changelog_compile.py`` 聚合进
+  ``docs/changelog.md``,避免单文件顶部插入的并行冲突);
 - ``preamble``: changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 不得含冲突标记
   + 当前分支提交消息不得含 skip-ci 指令(防 squash body 泄漏静默压 CI)(qs-4dk / qs-cdk7 项 1);
 - ``ideas``: 需要 pandas 读 ledger;
@@ -22,7 +24,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from quant.docsgov.changelog import added_changelog_lines, check_changelog
+from quant.docsgov.changelog import added_fragment_lines, check_changelog
 from quant.docsgov.freshness import (
     auto_touch_on_merge,
     check_freshness,
@@ -155,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         # 独立 `changelog` 与 `all` 都用真 diff(dev 本地也能自查);拿不到 diff → 优雅退空
         cl_changed, _ = changed_files(args.base)
         findings += check_changelog(
-            cl_changed, changelog_added_lines=added_changelog_lines(args.base)
+            cl_changed, fragment_added_lines=added_fragment_lines(args.base)
         )
     if args.check in ("preamble", "all"):
         # State checks (not diff checks): read the file as it stands on disk so a
