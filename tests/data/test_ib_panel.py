@@ -100,3 +100,42 @@ def test_instrument_ids_for_a_universe_round_trip() -> None:
     assert ids == ["SPY.ARCA", "QQQ.NASDAQ", "TLT.NASDAQ"]
     with pytest.raises(ValueError, match="exchange"):
         instrument_ids_for(("SPY", "ZZZZ_UNKNOWN"))
+
+
+def test_multiple_fields_come_from_the_same_single_request() -> None:
+    """A daily book that trades close->open needs BOTH marks, and they must come from one
+    request: two requests would double the pacing exposure and could straddle a data update,
+    leaving open and close describing different snapshots of the same day."""
+    from quant.data.sources.ib_source import bars_to_panels
+
+    bars = [
+        SimpleNamespace(
+            bar_type=SimpleNamespace(instrument_id="SPY.ARCA"),
+            ts_event=D1,
+            open=1.0,
+            high=1.5,
+            low=0.9,
+            close=1.2,
+            volume=10.0,
+        ),
+        SimpleNamespace(
+            bar_type=SimpleNamespace(instrument_id="SPY.ARCA"),
+            ts_event=D2,
+            open=2.0,
+            high=2.5,
+            low=1.8,
+            close=2.2,
+            volume=20.0,
+        ),
+    ]
+    panels = bars_to_panels(
+        bars, start=datetime(2025, 1, 1, tzinfo=UTC), end=datetime(2025, 1, 31, tzinfo=UTC)
+    )
+
+    assert set(panels) >= {"open", "close"}
+    assert panels["open"]["SPY"].tolist() == [1.0, 2.0]
+    assert panels["close"]["SPY"].tolist() == [1.2, 2.2]
+    assert panels["open"].index.equals(panels["close"].index), (
+        "open and close must share an index — a book marking on both would otherwise be "
+        "reading two different days"
+    )

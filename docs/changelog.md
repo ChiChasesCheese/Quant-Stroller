@@ -14,7 +14,57 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · ADR-0010:Nautilus 提为硬依赖,并逐个退役平行抽象 (#566)
+
+**决定**
+- ADR-0008 选了 Nautilus 却把它留在 `[nautilus]` extra。接入 IBKR 的过程给了这条决定一次实测,
+  **「可选」的代价有三处实证,都是规避而非设计**:`_client_class()` 惰性类工厂、
+  `build_strategy_class()` 同样的花招、`ib_node.py` 通篇 `-> Any` ——
+  **mypy 因此在执行层基本失明,而那恰是最该被检查的一层**。
+  买到的那点轻量核心安装**没有消费者**(CI 本就装该 extra,使用者只有 fornax 和一台 mac)。
+- 平行抽象的判据定为「**删掉它,Nautilus 能否原生做到,代价是什么**」,不是「看起来重复」。
+
+**留下的,附依据**
+- `VectorEngine`:实测 **5.6ms(20 标的 × 5 折 purged-CV)vs NautilusEngine 417ms(1 标的)= 74x**。
+  研究闸必须便宜到能诚实跑几千次,否则 `n_trials` 开始撒谎——**那比慢严重得多**。双闸的独立性
+  是特性不是冗余。
+- `BookSpec`(一份定义多种执行的载体)· `Symbol`(Nautilus 不建模 cn.stock 一类)。
+
+**待审的,附症状**
+`core.types.Order` + `to_nautilus_order_status` 映射表(映射表的存在本身就是两套模型的证据)·
+`BaseBroker` + 桥(**但 Deribit 无原生适配器**,退役前必须先答 crypto 期权怎么走)·
+`LiveEngine`(与 Nautilus 执行引擎重叠,**但它承载了 `rejected` 可见性与可支付性裁剪**——
+2026-07-27 那两个真钱 bug 的修复)。
+
+**明确不做**:不引第三个引擎;不把研究闸并进 Nautilus(74x 不是「慢一点」,是没人会再跑全量)。
+
+**每一步的验收都是决策序列逐条比对** —— 退役平行抽象会改动通往真钱的路径,
+「测试都绿」是间接证据,不够。
+
+## 2026-07-28 · 策略生命周期契约:一份定义多种执行 + 频率从形状变回参数 (qs-lve.19, #566)
+
+**新增**
+- `quant.strategy.contract`:**时点是声明,bar 字段是渲染**。`mark_fields=("open","close")` 原本
+  是关于 **bar** 的陈述,实盘要反推墙钟时刻——日线能用,分钟/tick 就塌(**tick 没有「open 字段」**)。
+  翻转后 book 声明 `SessionAnchor`,每个引擎自己渲染:日线→bar 字段、分钟→覆盖该分钟的 bar、
+  **tick/实盘→时点本身,价格取当时报价**。一份声明三种实现,**频率从形状变回参数**。
+- `BOOK_REGISTRY` + 枚举契约、import-linter 禁 research→execution、`TradableToken` 凭证、
+  `quant.strategy.research_adapter`(研究信号默认可上实盘 + `assert_causal` 抓前视)。
+- 设计与重构路线:`docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md`。
+
+**为什么会走成这样**(写进 spec,否则重构只治表面):研究漏斗先成熟,围绕
+`SignalFn=(bundle)->DataFrame`(全历史、向量化);执行侧后长出来,是
+`(panel, asof, field)->dict`(单时点、结构因果)。**两个形状各自都对,但没人负责让它们相等** ——
+于是上实盘 = 重写,而重写就是分叉入口。
+
+**行业对照**:一线做法是**同一个交易二进制换 venue**,仿真时接假交易所回放原始带时间戳数据,
+**差异在结构上不可能存在**。Nautilus 本就提供这个性质,我们在它上面却没用到。
+
+**迁移安全性质**:整个注册表上断言「推导出的时点 == 直接声明的时点」——若不等,迁移一个 book
+会**悄悄改变它的交易时刻**,正是本契约要防的那类 bug。
+
 ## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #566)
+## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
 
 **变更:删掉手搓的 async→sync 桥**
 - `DataSource.fetch_bars` 契约是**同步**的,Nautilus 的 IB 客户端是**异步**的。此前在 adapter 里

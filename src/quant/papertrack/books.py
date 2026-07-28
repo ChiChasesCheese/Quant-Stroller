@@ -8,7 +8,8 @@ weight math testable on synthetic panels.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import pandas as pd
 
@@ -137,3 +138,30 @@ def us_diversified_book(universe: tuple[str, ...] = US_DIVERSIFIED_SYMS) -> Book
         min_trade_notional=500.0,
         cost_scenario="central",
     )
+
+
+#: Every book that exists, by name. A registry is what makes the book/live contract
+#: ENFORCEABLE rather than exemplary: ``tests/strategy/test_contract_is_universal.py``
+#: enumerates it, so a book added tomorrow either satisfies the contract or fails CI. Without
+#: it a contract can only be tested against a hand-written list, and the next book is covered
+#: by nothing -- which is exactly how a live strategy diverged from its measured book (the
+#: strategy was new, so no test knew to look at it).
+#:
+#: Register a book here when it is meant to be TRADED. A research sweep that never reaches an
+#: execution path does not belong -- the registry is the set of things allowed near a broker,
+#: not a catalogue of everything ever backtested.
+BOOK_REGISTRY: dict[str, Callable[[], BookSpec]] = {
+    "overnight_etf": overnight_etf_book,
+    "us_diversified": us_diversified_book,
+}
+
+
+def certify_book(spec: BookSpec) -> Any:
+    """Certify ``spec`` against the book/live contract using THIS registry.
+
+    The thin wrapper exists because ownership splits cleanly: ``quant.strategy.contract`` knows
+    what the checks are, papertrack knows who is sanctioned. Keeping the registry out of the
+    contract module is also what keeps the module graph acyclic."""
+    from quant.strategy.contract import certify_tradable
+
+    return certify_tradable(spec, sanctioned=BOOK_REGISTRY)

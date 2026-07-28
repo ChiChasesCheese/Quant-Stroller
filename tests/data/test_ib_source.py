@@ -126,11 +126,11 @@ def test_a_pull_owns_its_event_loop_end_to_end() -> None:
 
     from quant.data.sources import ib_source
 
-    src = inspect.getsource(ib_source._request_close_panel)
+    src = inspect.getsource(ib_source._request_panels)
     assert "await client.connect()" in src and "await client.request_bars(" in src, (
         "connect and request must live in the same coroutine, hence the same loop"
     )
-    entry = inspect.getsource(ib_source.fetch_ib_close_panel)
+    entry = inspect.getsource(ib_source.fetch_ib_panels)
     assert "asyncio.run(" in entry
     assert not hasattr(ib_source.IBSource, "_loop_and_client"), (
         "the hand-rolled sync-over-async bridge is gone; every failure it produced looked "
@@ -145,6 +145,6 @@ def test_one_request_covers_the_whole_universe_not_one_per_symbol() -> None:
 
     from quant.data.sources import ib_source
 
-    src = inspect.getsource(ib_source._request_close_panel)
+    src = inspect.getsource(ib_source._request_panels)
     assert "instrument_ids=list(instrument_ids)" in src
     assert src.count("request_bars(") == 1

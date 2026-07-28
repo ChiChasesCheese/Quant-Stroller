@@ -243,7 +243,7 @@ class IBSource(DataSource):
         import asyncio
 
         panel = asyncio.run(
-            _request_close_panel(
+            _request_panels(
                 [instrument_id],
                 start=start,
                 end=end,
@@ -253,6 +253,7 @@ class IBSource(DataSource):
                 client_id=self._client_id,
             )
         )
+        panel = panel["close"]
         code = instrument_id.split(".")[0]
         if panel.empty or code not in panel.columns:
             return []
@@ -297,7 +298,37 @@ def bars_to_close_panel(bars: Sequence[Any], *, start: datetime, end: datetime) 
     return panel.loc[(panel.index >= lo) & (panel.index <= hi)]
 
 
-async def _request_close_panel(
+def bars_to_panels(
+    bars: Sequence[Any], *, start: datetime, end: datetime
+) -> dict[str, pd.DataFrame]:
+    """Flat bar list -> ``{open, high, low, close, volume}`` wide panels sharing one index.
+
+    A daily book that trades close->open marks on both, so the two must come from the SAME
+    request: separate pulls double the pacing exposure and can straddle a data update, leaving
+    open and close describing different snapshots of the same day."""
+    fields = ("open", "high", "low", "close", "volume")
+    acc: dict[str, dict[str, dict[pd.Timestamp, float]]] = {f: {} for f in fields}
+    for b in bars:
+        code = str(b.bar_type.instrument_id).split(".")[0]
+        ts = pd.Timestamp(int(b.ts_event), unit="ns", tz="UTC")
+        for f in fields:
+            acc[f].setdefault(code, {})[ts] = float(getattr(b, f))
+    if not acc["close"]:
+        return {f: pd.DataFrame() for f in fields}
+
+    lo = pd.Timestamp(start).tz_convert("UTC") if start.tzinfo else pd.Timestamp(start, tz="UTC")
+    hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
+    out: dict[str, pd.DataFrame] = {}
+    index: pd.Index | None = None
+    for f in fields:
+        df = pd.DataFrame({c: pd.Series(v) for c, v in sorted(acc[f].items())}).sort_index()
+        df = df.loc[(df.index >= lo) & (df.index <= hi)]
+        index = df.index if index is None else index
+        out[f] = df.reindex(index)  # one shared index across fields, by construction
+    return out
+
+
+async def _request_panels(
     instrument_ids: Sequence[str],
     *,
     start: datetime,
@@ -307,7 +338,7 @@ async def _request_close_panel(
     port: int = 4002,
     client_id: int = 51,
     settle: float = SETTLE_SECONDS,
-) -> pd.DataFrame:
+) -> dict[str, pd.DataFrame]:
     """The documented Nautilus flow, once, for the whole universe.
 
     ``connect`` -> settle -> ONE ``request_bars`` with every instrument id -> panel. The batch
@@ -344,12 +375,12 @@ async def _request_close_panel(
         contracts=[],
         instrument_ids=list(instrument_ids),
     )
-    return bars_to_close_panel(list(bars), start=start, end=end)
+    return bars_to_panels(list(bars), start=start, end=end)
 
 
-def fetch_ib_close_panel(
+def fetch_ib_panels(
     universe: Sequence[str], *, start: datetime, end: datetime, **kwargs: Any
-) -> pd.DataFrame:
+) -> dict[str, pd.DataFrame]:
     """Synchronous entry point: one connect, one request, one loop, for a whole universe.
 
     ``asyncio.run`` owns the loop for the call's lifetime, so the client is never driven by a
@@ -358,5 +389,12 @@ def fetch_ib_close_panel(
     import asyncio
 
     return asyncio.run(
-        _request_close_panel(instrument_ids_for(universe), start=start, end=end, **kwargs)
+        _request_panels(instrument_ids_for(universe), start=start, end=end, **kwargs)
     )
+
+
+def fetch_ib_close_panel(
+    universe: Sequence[str], *, start: datetime, end: datetime, **kwargs: Any
+) -> pd.DataFrame:
+    """Close-only convenience over :func:`fetch_ib_panels`."""
+    return fetch_ib_panels(universe, start=start, end=end, **kwargs)["close"]
