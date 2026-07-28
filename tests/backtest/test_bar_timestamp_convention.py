@@ -18,6 +18,16 @@ the two seams that would silently diverge first:
    rebalance — exactly the "错位一根 bar" hazard qs-6gv8 describes, and exactly the class of bug
    the overnight_etf incident (docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md
    §1) already produced once.
+3. qs-l8e2 (T3 of ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``):
+   the fine-to-coarse tick AGGREGATION sub-step itself has two candidate implementations —
+   R (``quant.data.tick.aggregate.time_bars``, pure pandas, what the research gate uses) and N
+   (``quant.data.tick.nautilus_bars.nautilus_time_bars``, a thin driver around Nautilus's own
+   ``TimeBarAggregator`` with ``BarType`` aggregation source ``INTERNAL`` — the SAME aggregator
+   an execution-side ``TradingNode``/``BacktestEngine`` already runs). §1.2 of that spec's
+   five-dimension table (bar timestamp / interval open-closed / unfinished-bucket handling /
+   no-trade-interval handling / OHLC calculation) is pinned as a canary below: a real
+   divergence here is a DISCOVERY to report in the PR, not a difference to silently paper over
+   by changing one side to match the other.
 """
 
 from __future__ import annotations
@@ -126,3 +136,88 @@ def test_offset_panel_index_silently_drops_every_rebalance() -> None:
         "misaligned panel/bar timestamps must not silently no-op a fully-invested book; "
         "this documents the CURRENT (silent) behavior — see qs-6gv8 PR description"
     )
+
+
+# ---------------------------------------------------------------------------
+# 3. qs-l8e2 — R (time_bars) vs N (Nautilus INTERNAL aggregation) canary parity.
+# ---------------------------------------------------------------------------
+
+
+def _synthetic_ticks() -> pd.DataFrame:
+    """One fixture exercising all five §1.2 dimensions at once:
+
+    - two full 1-minute buckets back to back (14:30, 14:31) -> OHLC calc + close-time ts
+    - a THREE-minute gap with zero trades (14:32-14:34) -> no synthetic bar for that span
+    - one more tick at 14:35:05, alone in its bucket, never reaching 14:36 -> still-forming
+      last bucket, only present when the caller asks to keep it (``drop_partial=False``)
+    """
+    ts = pd.to_datetime(
+        [
+            "2024-01-02 14:30:00",
+            "2024-01-02 14:30:20",
+            "2024-01-02 14:30:50",
+            "2024-01-02 14:31:10",
+            "2024-01-02 14:31:40",
+            "2024-01-02 14:35:05",
+        ],
+        utc=True,
+    )
+    return pd.DataFrame(
+        {
+            "ts": ts,
+            "price": [100.0, 101.0, 99.0, 102.0, 103.0, 105.0],
+            "size": [1.0, 2.0, 3.0, 4.0, 5.0, 1.0],
+            "side": ["B", "S", "B", "B", "S", "B"],
+        }
+    )
+
+
+@pytest.mark.parametrize("drop_partial", [True, False], ids=["drop_partial", "keep_partial"])
+def test_time_bars_vs_nautilus_internal_aggregation_matches_on_five_dimensions(
+    drop_partial: bool,
+) -> None:
+    """R and N must agree row-for-row: same bar count, same ``ts`` (close-time, so this
+    also pins interval open/closed alignment), same OHLCV values, and the same treatment
+    of the still-forming last bucket (``drop_partial``) and the three-minute no-trade gap.
+
+    A mismatch here is the finding qs-l8e2's design doc calls out (§1.2): report it with a
+    diff table in the PR, do NOT silently adjust one side's parameters to force a match.
+    """
+    from quant.data.tick.aggregate import time_bars
+    from quant.data.tick.nautilus_bars import nautilus_time_bars
+
+    ticks = _synthetic_ticks()
+    r = time_bars(ticks, "1min", drop_partial=drop_partial)
+    n = nautilus_time_bars(ticks, "1min", drop_partial=drop_partial)
+
+    # bar count (dimension: unfinished-bucket handling + no-trade-interval handling)
+    assert len(r) == len(n), f"bar count diverges: R={len(r)} N={len(n)}\nR:\n{r}\nN:\n{n}"
+    # bar timestamp + interval open/closed (both stamp at bucket close; if R and N disagreed
+    # on which side of the boundary is inclusive, the close-time ts values would differ)
+    assert r["ts"].tolist() == n["ts"].tolist()
+    # OHLCV values (dimension: OHLC calculation)
+    pd.testing.assert_frame_equal(r.reset_index(drop=True), n.reset_index(drop=True))
+    # no-trade-interval: the 14:32/14:33/14:34 buckets must be silently absent, not
+    # synthesized as flat bars, on BOTH sides.
+    missing = pd.to_datetime(
+        ["2024-01-02 14:33:00", "2024-01-02 14:34:00", "2024-01-02 14:35:00"], utc=True
+    )
+    assert not set(missing) & set(r["ts"])
+    assert not set(missing) & set(n["ts"])
+
+
+def test_time_bars_vs_nautilus_internal_aggregation_arbitrary_freq_parity() -> None:
+    """qs-l8e2: ``time_bars`` (and the Nautilus driver) accept ANY bucket width, not just
+    the two cadence-ladder literals ("1min"/"1s") — this pins parity at a width (90s) that
+    is neither, using a ``pd.Timedelta`` rather than a string to also exercise the widened
+    ``BarFreq`` type (a stand-in for a future ``PeriodicMoment.every: datetime.timedelta``,
+    ADR-0011, not yet landed in code)."""
+    from quant.data.tick.aggregate import time_bars
+    from quant.data.tick.nautilus_bars import nautilus_time_bars
+
+    ticks = _synthetic_ticks()
+    freq = pd.Timedelta(seconds=90)
+    r = time_bars(ticks, freq, drop_partial=False)
+    n = nautilus_time_bars(ticks, freq, drop_partial=False)
+    assert len(r) > 0
+    pd.testing.assert_frame_equal(r.reset_index(drop=True), n.reset_index(drop=True))
