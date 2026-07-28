@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -86,6 +87,31 @@ def raw_universe(
     return sorted(codes)
 
 
+def _eod_path(exchange: str, code: str, root: Path | str | None) -> Path | None:
+    """Resolve the archived EOD parquet path for one instrument, or None if not archived.
+
+    Shared by :func:`raw_bars` and :func:`raw_adjustment_scale` so the share-class dot/dash
+    fallback (index files carry a dot — BRK.B, BF.B — but EODHD archives them with a dash,
+    BRK-B) lives in exactly one place."""
+    eod = raw_root(root) / "raw" / "eodhd" / "eod" / exchange
+    path = eod / f"{code}.parquet"
+    if not path.exists() and "." in code:
+        alt = eod / f"{code.replace('.', '-')}.parquet"
+        if alt.exists():
+            path = alt
+    return path if path.exists() else None
+
+
+def _vendor_adjustment_scale(raw: pd.DataFrame) -> pd.Series:
+    """``adjusted_close / close`` — the ONE per-row vendor multiplier :func:`raw_bars` applies
+    to open/high/low under ``basis="adjusted"`` (module docstring, the WMT lesson). Extracted
+    into its own function so :func:`raw_adjustment_scale` can look this exact multiplier up
+    without a second derivation (qs-spuj §2.2: the scale is computed in exactly one place)."""
+    return pd.to_numeric(raw["adjusted_close"], errors="coerce") / pd.to_numeric(
+        raw["close"], errors="coerce"
+    )
+
+
 def raw_bars(
     exchange: str,
     code: str,
@@ -96,24 +122,15 @@ def raw_bars(
     end: datetime | str | None = None,
 ) -> pd.DataFrame:
     """Canonical bars for one instrument from the raw (empty frame if not archived)."""
-    eod = raw_root(root) / "raw" / "eodhd" / "eod" / exchange
-    path = eod / f"{code}.parquet"
-    if not path.exists() and "." in code:
-        # share-class tickers: index files use a dot (BRK.B, BF.B) but EODHD archives
-        # them with a dash (BRK-B). Recovers large-caps like Berkshire from the universe.
-        alt = eod / f"{code.replace('.', '-')}.parquet"
-        if alt.exists():
-            path = alt
-    if not path.exists():
+    path = _eod_path(exchange, code, root)
+    if path is None:
         return pd.DataFrame(columns=_COLS)
     raw = pd.read_parquet(path)
     if raw.empty:
         return pd.DataFrame(columns=_COLS)
     out = pd.DataFrame({"ts": pd.to_datetime(raw["date"], utc=True)})
     if basis == "adjusted" and "adjusted_close" in raw.columns:
-        scale = pd.to_numeric(raw["adjusted_close"], errors="coerce") / pd.to_numeric(
-            raw["close"], errors="coerce"
-        )
+        scale = _vendor_adjustment_scale(raw)
         for col in ("open", "high", "low"):
             out[col] = pd.to_numeric(raw[col], errors="coerce") * scale
         out["close"] = pd.to_numeric(raw["adjusted_close"], errors="coerce")
@@ -127,6 +144,43 @@ def raw_bars(
     if end is not None:
         out = out[out["ts"] <= to_utc(end)]
     return out[_COLS].reset_index(drop=True)
+
+
+def raw_adjustment_scale(
+    exchange: str,
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.Series:
+    """Date-indexed vendor adjustment scale for one instrument — the cadence-invariant panel
+    contract's §2.2 LOOKUP seam (design:
+    ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``).
+
+    Returns exactly the ``adjusted_close/close`` multiplier :func:`raw_bars` already applies to
+    open/high/low under ``basis="adjusted"`` — computed by the SAME
+    :func:`_vendor_adjustment_scale` helper, never re-derived. A caller that needs the
+    multiplier ITSELF (to apply to bars from a DIFFERENT source at the same (code, trading day)
+    — e.g. a fine-cadence IB/tick aggregate with no vendor ``adjusted_close`` of its own, qs-spuj
+    §2.2) looks it up here by (code, day) instead of reimplementing the ratio. Empty series if
+    the instrument is not archived or carries no ``adjusted_close`` column (nothing to look
+    up — vendor-side news/basket feeds without a corporate-action basis)."""
+    path = _eod_path(exchange, code, root)
+    if path is None:
+        return pd.Series(dtype="float64")
+    raw = pd.read_parquet(path)
+    if raw.empty or "adjusted_close" not in raw.columns:
+        return pd.Series(dtype="float64")
+    ts = pd.to_datetime(raw["date"], utc=True)
+    scale = _vendor_adjustment_scale(raw)
+    out = pd.Series(scale.to_numpy(), index=pd.DatetimeIndex(ts)).dropna()
+    out = out[~out.index.duplicated(keep="last")].sort_index()
+    if start is not None:
+        out = out[out.index >= to_utc(start)]
+    if end is not None:
+        out = out[out.index <= to_utc(end)]
+    return out
 
 
 def raw_ohlcv_panels(
@@ -256,6 +310,68 @@ def raw_splits(
     out["ratio"] = df["split"].map(_split_ratio)
     out = out.dropna(subset=["ratio"]).drop_duplicates(subset=["ts"], keep="last").sort_values("ts")
     return _clip(out[cols], start, end)
+
+
+def raw_ex_dates(
+    code: str,
+    *,
+    root: Path | str | None = None,
+    start: datetime | str | None = None,
+    end: datetime | str | None = None,
+) -> pd.DatetimeIndex:
+    """Known corporate-action ex-dates (splits + cash dividends) for one instrument in
+    [start,end] — a sorted union of :func:`raw_splits`'/:func:`raw_dividends`' own ``ts``
+    columns, not a new corporate-action detector. Feeds :func:`ex_date_free_window` (qs-spuj
+    §2.3's window-selection guard for the cadence-invariance contract)."""
+    splits = raw_splits(code, root=root, start=start, end=end)
+    divs = raw_dividends(code, root=root, start=start, end=end)
+    parts = [s["ts"] for s in (splits, divs) if not s.empty]
+    if not parts:
+        return pd.DatetimeIndex([], tz="UTC")
+    combined = pd.concat(parts, ignore_index=True)
+    return pd.DatetimeIndex(sorted(pd.DatetimeIndex(combined).unique()))
+
+
+@dataclass(frozen=True)
+class ExDateWindowCheck:
+    """One instrument's eligibility for a cadence-invariance comparison over some [start,end]
+    window — the §2.3 exemption is a WINDOW-SELECTION decision, never a silent runtime skip."""
+
+    code: str
+    ex_dates: tuple[pd.Timestamp, ...]
+
+    @property
+    def eligible(self) -> bool:
+        """True if the window contains no known ex-date for this instrument."""
+        return not self.ex_dates
+
+
+def ex_date_free_window(
+    codes: list[str],
+    start: datetime | str,
+    end: datetime | str,
+    *,
+    root: Path | str | None = None,
+) -> dict[str, ExDateWindowCheck]:
+    """§2.3's explicit window-selection guard, reusable by cadence-invariance fixture/test code
+    (qs-uou4): for each code, whether ``[start, end]`` contains a KNOWN split/dividend ex-date.
+
+    A cadence-invariance test builds its book x window pairs so
+    ``all(c.eligible for c in ex_date_free_window(codes, start, end).values())`` holds BEFORE
+    treating a daily-vs-aggregated comparison as unqualified (per the design's §2.3: stock
+    intraday cadence-invariance is not (yet) supported across an ex-date, because the vendor
+    adjustment table has no intraday resolution — there is no honest answer for "which factor
+    applies at 10:30 on split day"). A window that fails eligibility must either be shrunk to
+    dodge the offending date(s) this function names, or the comparison explicitly marked
+    ``pytest.xfail(strict=True)`` with a reason pointing at them (see
+    ``tests/papertrack/test_dryrun_book_suite.py``'s ``_KNOWN_FINDINGS`` for the established
+    pattern) — never silently skipped at runtime. crypto/fx codes have no ex-date concept; this
+    helper is only meaningful for equities and always returns ``eligible=True`` (no ex-dates
+    exist to find) for a code with no archived splits/dividends."""
+    return {
+        code: ExDateWindowCheck(code, tuple(raw_ex_dates(code, root=root, start=start, end=end)))
+        for code in codes
+    }
 
 
 def raw_sentiments(
