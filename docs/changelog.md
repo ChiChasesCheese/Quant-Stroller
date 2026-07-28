@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-28 · 决策序列 replay + 比对器:重构前后行为一致性证据(qs-x8s7,#571)
+## 2026-07-28 · 决策序列 replay + 比对器:重构前后行为一致性证据(qs-x8s7,#572)
 
 - `quant.experiment.replay_decisions`(纯函数 replay + `diff_sequences` 比对器,默认精确相等)
   + `quant.papertrack.golden_decisions` + `research/golden/decisions/*.jsonl` + `quant replay-decisions`
