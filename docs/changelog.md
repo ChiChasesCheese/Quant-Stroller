@@ -14,6 +14,17 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
+## 2026-07-28 · nautilus_trader 提为硬依赖,消除三处惰性工厂(qs-jao4,#575)
+
+- ADR-0010:`[nautilus]` extra 提为核心硬依赖(版本下限仍 `>=1.220`);
+  `broker_exec_client._client_class()` / `overnight_etf.build_strategy_class()` 两处惰性类
+  工厂改回模块级类定义,`ib_node.py` 8 处 `-> Any` 换成真实 Nautilus/IB 类型
+  (`TYPE_CHECKING` 解析,函数体运行时 import 因 `ibapi`([ib] extra)仍可选而保持惰性),
+  `ib_source.py` 的 `Sequence[Any]` 换成结构化 `Protocol`(`_RawBar`/`_TaggedBar`)。
+  `src/quant/execution/` + `data/sources/ib_source.py` 的 `Any` 出现次数 61 → 31。
+  `quant replay-decisions --against golden` 对 `BOOK_REGISTRY` 全体 book 逐条相同,证明行为
+  未变;顺手修正 ADR-0010 一处取证错误(`_client_class()` 的真实文件位置)。
+
 ## 2026-07-28 · 决策序列 replay + 比对器:重构前后行为一致性证据(qs-x8s7,#572)
 
 - `quant.experiment.replay_decisions`(纯函数 replay + `diff_sequences` 比对器,默认精确相等)
