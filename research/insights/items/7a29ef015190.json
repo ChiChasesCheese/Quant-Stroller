@@ -1,0 +1,12 @@
+{
+ "date": "2026-07-28",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "StochRSI cross + EMA8/14/50 trend-stack entry, 2x/3xATR bracket exit (Algovibes, video lJlkMXxsuZk)",
+ "body": "Fully specified retail strategy from transcript research/video_scout/data/transcripts/lJlkMXxsuZk.txt: long entry when close>EMA8>EMA14>EMA50 (trend alignment) AND StochRSI %K crosses above %D; exit at entry_close+2*ATR14 (TP) or entry_close-3*ATR14 (SL). Author backtested naively (no walk-forward, no costs, win-rate only, matched trades via a diff-based mask) on EURUSD 1h since 2021 (win rate ~54%%, n=195), BTCUSD 1h (~60%%), SPX 1h (~63%%). TP:SL=2:3 is an unfavorable ratio -> breakeven win rate is 60%%, so all three reported win rates are marginal-to-losing once realistic costs are added. No StochRSI implementation or EMA-stack trend filter exists in src/quant/alpha or src/quant/strategy today (checked trend_following.py, kama_trend_e2e.py) - no name collision. Framework gap: run_experiment (src/quant/experiment/harness.py) consumes a continuous weight panel, not discrete TP/SL-at-entry brackets; this strategy shape needs quant.strategy.exits.ExitPolicy + simulate_exits (src/quant/strategy/exits.py), but that path is not currently routed through run_experiment/the ledger (per docs/superpowers/specs/2026-06-28-freqtrade-parity-slice-design.md, marked optional-later). ATR-scaled per-trade TP/SL also does not map onto ExitPolicy stoploss/minimal_roi (fixed fractions).",
+ "source": "https://www.youtube.com/watch?v=lJlkMXxsuZk",
+ "origin": "curated",
+ "next_action": "bd is unavailable in this cloud routine session (bd where -> no active workspace), so this could not be filed as a beads ticket per quant.scout.backlog.file_ticket. A future session with bd access should: file a module=strategy-research ticket proposing either (a) an ATR-scaled bracket extension to ExitPolicy/simulate_exits wired into run_experiment+ledger, or (b) approximate the TP/SL bracket as an entry-time weight-decay signal_fn so it can go through run_experiment directly with market=fx.spot.EURUSD (and crypto.spot.BTC/USDT as a second market), full cost_profile, and session_aware=True VectorEngine gates. Suggested family name: stochrsi_ema_trend_atr_bracket (no collision in config/family_aliases.json). Expect REJECT is plausible given the unfavorable TP:SL ratio and thin reported win rates.",
+ "module": "strategy-research",
+ "ticket_id": ""
+}
