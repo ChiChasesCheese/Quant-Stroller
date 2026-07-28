@@ -14,7 +14,7 @@ advisory),本页只记**能力与基础设施**的演进。
 
 ---
 
-## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #NNN)
+## 2026-07-28 · IB 取数改回 Nautilus 原生批量:一次请求拿整个 universe;us_diversified 进入前推 dry-run (qs-lve.19, #566)
 
 **变更:删掉手搓的 async→sync 桥**
 - `DataSource.fetch_bars` 契约是**同步**的,Nautilus 的 IB 客户端是**异步**的。此前在 adapter 里
@@ -212,7 +212,7 @@ gap −0.00392,归因 trading −0.00069 / **unfilled −0.00212** / residual �
   同一类 bug:跑一次测试就往桌面真实成本样本里注入假成交,是不行的。
 - 巡逻窗口 `DEFAULT_COST_DRIFT_LOOKBACK_DAYS = 63`(一个交易季):tier 是关于**当下**市场的
   论断,窗口太短每天几笔全是噪声,太长则一次已经消失的漂移警报永远不会自己解除。
-## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #NNN)
+## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #566)
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #)
 ## 2026-07-27 · IBKR 接入打通:Nautilus 原生适配器 + 自管 headless gateway (qs-lve.19, #565)
 ## 2026-07-27 · warehouse-report:数据轴新鲜度 SLA ——「轴 ≠ 归档端点」(qs-2fgw, #564)
