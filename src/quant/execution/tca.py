@@ -35,6 +35,7 @@ _SCENARIOS = ("aggressive", "central", "conservative")
 _CSV_FIELDS = (
     "market",
     "scenario",
+    "cadence",
     "fee_bps",
     "spread_bps",
     "impact_bps",
@@ -106,6 +107,14 @@ def _read_fee_map(path: Path) -> dict[tuple[str, str], float]:
     out: dict[tuple[str, str], float] = {}
     with path.open(newline="") as f:
         for row in csv.DictReader(f):
+            # qs-uci7: the artifact can carry both a daily and a minute row for the same
+            # (market, scenario) now. FillTCA/aggregate_fills_to_profiles has no cadence
+            # concept yet (no minute PaperTrack book exists to record minute fills) — it is
+            # implicitly daily-cadence-only, so only daily rows are eligible fee donors here.
+            # Without this filter a minute row could silently win the dict (file order) and
+            # backfill the wrong (much larger, e.g. taker-forced) fee onto a daily scenario.
+            if (row.get("cadence") or "daily") != "daily":
+                continue
             out[(row["market"], row["scenario"])] = float(row["fee_bps"])
     return out
 
@@ -164,18 +173,27 @@ def write_cost_profiles(
     base rows are kept. Markets that only appear in ``measured`` get only the
     scenarios that were actually observed (partial backfill is intentional —
     seed/audit still owns the full triple until all three scenarios have fills).
+
+    ``measured``'s keys stay ``(market, scenario)`` (this function's public contract is
+    unchanged) because ``FillTCA`` has no cadence field yet — every write here is a daily-
+    cadence backfill. Internally rows are indexed by ``(market, scenario, cadence)`` so a
+    base artifact carrying a separate minute tier (qs-uci7) round-trips untouched instead of
+    colliding with — and silently dropping — the daily row for the same ``(market, scenario)``.
     """
     out = Path(path)
     on = measured_on or datetime.now(tz=UTC).date().isoformat()
     base_rows = _read_rows(Path(base)) if base is not None else []
-    # Index base by (market, scenario); overwrite with measured.
-    by_key: dict[tuple[str, str], dict[str, str]] = {}
+    by_key: dict[tuple[str, str, str], dict[str, str]] = {}
     for row in base_rows:
-        by_key[(row["market"], row["scenario"])] = dict(row)
+        cadence = row.get("cadence") or "daily"
+        br = dict(row)
+        br.setdefault("cadence", "daily")
+        by_key[(row["market"], row["scenario"], cadence)] = br
     for (market, scenario), sc in measured.items():
-        by_key[(market, scenario)] = {
+        by_key[(market, scenario, "daily")] = {
             "market": market,
             "scenario": scenario,
+            "cadence": "daily",
             "fee_bps": f"{sc.fee_bps:.10g}",
             "spread_bps": f"{sc.spread_bps:.10g}",
             "impact_bps": f"{sc.impact_bps:.10g}",
@@ -183,9 +201,9 @@ def write_cost_profiles(
             "source": source,
         }
 
-    # Stable order: market alpha, then aggressive/central/conservative.
+    # Stable order: market alpha, then aggressive/central/conservative, then cadence.
     scenario_rank = {name: i for i, name in enumerate(_SCENARIOS)}
-    keys = sorted(by_key, key=lambda k: (k[0], scenario_rank.get(k[1], 99)))
+    keys = sorted(by_key, key=lambda k: (k[0], scenario_rank.get(k[1], 99), k[2]))
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(_CSV_FIELDS))

@@ -26,7 +26,25 @@ the same honest costs and realized live cost can be diffed against the assumed b
 LiveEngine fills carry decision/arrival/fill three prices (``quant.execution.tca``); aggregate by
 ``market x scenario`` via ``aggregate_fills_to_profiles`` / ``write_cost_profiles`` to backfill the
 artifact from own trades. A market absent from the artifact degrades gracefully to the yaml fee
-schedule (spread/impact 0)."""
+schedule (spread/impact 0).
+
+Cadence axis (qs-uci7, ADR-0011): every scenario triple above is a **daily** calibration —
+built from daily bars, daily ADV clips, and a patient (work-the-order-over-the-day) execution
+assumption. Reusing it for a minute-frequency book silently understates cost: real 1m EODHD
+measurement (``research/logs/adhoc_measure_ushape.py``) shows the classic microstructure
+U-shape — the first 30 minutes of the US session trade at ~1.6-2.6x the midday Corwin-Schultz
+half-spread (SPY 1.63x, AAPL 2.65x, own-measured, not a literature guess) — and a minute
+strategy cannot patiently work an order across a full session the way the daily-central
+assumption implicitly allows. ``cost_profile(market, cadence="minute")`` reads a *separate*
+artifact tier (same CSV, extra ``cadence`` column) calibrated at ~2x the daily spread+impact
+legs (fee stays schedule-driven, frequency-invariant) — see the CSV ``source`` column on the
+``cadence=minute`` rows for the exact derivation per market. A ``(market, cadence)`` pair not
+in the artifact **raises** rather than degrading to a flat fee — silently returning a cheap
+fallback for an unmeasured minute market would recreate exactly the false-pass the cadence axis
+exists to prevent. Only ``us.stock`` and ``crypto.spot`` are measured today; ``cn.stock``
+(fornax jqdata is daily-only — no intraday CN source wired yet) and ``fx.spot`` (Corwin-Schultz
+is already documented as meaningless for dealer-quoted FX at daily grain, and minute-grain FX
+tick/quote data isn't available here) are explicit TODOs, not filled with invented numbers."""
 
 from __future__ import annotations
 
@@ -98,7 +116,12 @@ class CostScenario:
 
 @dataclass(frozen=True)
 class CostProfile:
-    """The measured cost triple for one market, plus provenance."""
+    """The measured cost triple for one market, plus provenance.
+
+    ``cadence`` (default ``"daily"``) names which execution-frequency calibration this triple
+    is: the daily default is the original single-cadence artifact, byte-identical to before the
+    cadence axis existed. ``"minute"`` is a distinct, separately-measured tier (qs-uci7) — never
+    the same numbers scaled in code, so the CSV stays the one place the calibration lives."""
 
     market: str
     aggressive: CostScenario
@@ -106,6 +129,7 @@ class CostProfile:
     conservative: CostScenario
     measured_on: str = ""
     source: str = ""
+    cadence: str = "daily"
 
     def scenario(self, name: str = "central") -> CostScenario:
         if name not in _SCENARIOS:
@@ -120,8 +144,11 @@ class CostProfile:
         return 2.0 * self.one_way_bps(scenario)
 
 
-def _fallback_profile(market: str) -> CostProfile:
-    """Market not in the measured artifact -> flat yaml fee as all three scenarios (spread/impact 0)."""
+def _fallback_profile(market: str, cadence: str = "daily") -> CostProfile:
+    """Market not in the measured artifact -> flat yaml fee as all three scenarios (spread/impact 0).
+
+    Only ever called for ``cadence="daily"`` (:func:`cost_profile` raises instead of falling back
+    for any other cadence — see its docstring)."""
     from quant.core.instruments import instrument_spec
 
     fee = instrument_spec(market).fee_bps
@@ -132,37 +159,44 @@ def _fallback_profile(market: str) -> CostProfile:
         central=flat,
         conservative=flat,
         source="fallback: yaml fee schedule (market not measured — run scripts/seed_cost_profiles.py)",
+        cadence=cadence,
     )
 
 
 @cache
-def _load_artifact(path: str) -> dict[str, CostProfile]:
+def _load_artifact(path: str) -> dict[tuple[str, str], CostProfile]:
+    """Parse the committed CSV into ``(market, cadence) -> CostProfile``.
+
+    ``cadence`` is an optional column (qs-uci7): rows written before the cadence axis existed —
+    or any external/test fixture CSV that never mentions it — read back as ``"daily"``, so this
+    stays byte-for-byte compatible with every pre-existing artifact."""
     p = Path(path)
     if not p.exists():
         return {}
-    rows: dict[str, dict[str, CostScenario]] = {}
-    meta: dict[str, tuple[str, str]] = {}
+    rows: dict[tuple[str, str], dict[str, CostScenario]] = {}
+    meta: dict[tuple[str, str], tuple[str, str]] = {}
     with p.open(newline="") as f:
         for r in csv.DictReader(f):
-            market = r["market"]
-            rows.setdefault(market, {})[r["scenario"]] = CostScenario(
+            key = (r["market"], r.get("cadence") or "daily")
+            rows.setdefault(key, {})[r["scenario"]] = CostScenario(
                 fee_bps=float(r["fee_bps"]),
                 spread_bps=float(r["spread_bps"]),
                 impact_bps=float(r["impact_bps"]),
             )
-            meta[market] = (r.get("measured_on", ""), r.get("source", ""))
-    profiles: dict[str, CostProfile] = {}
-    for market, sc in rows.items():
+            meta[key] = (r.get("measured_on", ""), r.get("source", ""))
+    profiles: dict[tuple[str, str], CostProfile] = {}
+    for (market, cadence), sc in rows.items():
         if not all(name in sc for name in _SCENARIOS):
-            continue  # skip a market missing any scenario row
-        measured_on, source = meta.get(market, ("", ""))
-        profiles[market] = CostProfile(
+            continue  # skip a (market, cadence) missing any scenario row
+        measured_on, source = meta.get((market, cadence), ("", ""))
+        profiles[(market, cadence)] = CostProfile(
             market=market,
             aggressive=sc["aggressive"],
             central=sc["central"],
             conservative=sc["conservative"],
             measured_on=measured_on,
             source=source,
+            cadence=cadence,
         )
     return profiles
 
@@ -192,24 +226,48 @@ def _with_min_fee(profile: CostProfile, min_fee: float) -> CostProfile:
     )
 
 
-def cost_profile(market: str, *, artifact: str | Path | None = None) -> CostProfile:
-    """The measured cost triple for ``market`` (e.g. ``"cn.stock"``).
+def cost_profile(
+    market: str, *, cadence: str = "daily", artifact: str | Path | None = None
+) -> CostProfile:
+    """The measured cost triple for ``market`` (e.g. ``"cn.stock"``) at a given ``cadence``.
 
-    Reads the committed ``market_data/reference/cost_profiles.csv``; markets not present there
-    degrade to the yaml fee schedule (a flat fee as all three scenarios). The per-order minimum
-    commission (``fees.min_fee`` in the market yaml) is stamped onto every scenario so a caller with
-    a single-order notional can floor the fee via :meth:`CostScenario.effective_total_bps`."""
+    Reads the committed ``market_data/reference/cost_profiles.csv``. ``cadence="daily"``
+    (the default — every existing caller is unaffected) degrades a market not present there to
+    the yaml fee schedule (a flat fee as all three scenarios), exactly as before qs-uci7. Any
+    OTHER cadence (currently only ``"minute"``) has no such fallback: a ``(market, cadence)``
+    pair absent from the artifact raises :class:`ValueError` rather than silently returning a
+    cheap flat-fee profile — reusing the daily fallback (or worse, the daily numbers themselves)
+    for an unmeasured minute market is exactly the false-pass this cadence axis exists to
+    prevent (see the module docstring's "Cadence axis" section). The per-order minimum
+    commission (``fees.min_fee`` in the market yaml, cadence-invariant — it is a broker schedule
+    fact) is stamped onto every scenario so a caller with a single-order notional can floor the
+    fee via :meth:`CostScenario.effective_total_bps`."""
     path = str(artifact) if artifact is not None else str(_DEFAULT_ARTIFACT)
     profiles = _load_artifact(path)
-    profile = profiles.get(market) or _fallback_profile(market)
+    profile = profiles.get((market, cadence))
+    if profile is None:
+        if cadence == "daily":
+            profile = _fallback_profile(market)
+        else:
+            raise ValueError(
+                f"no {cadence!r} cost profile measured for market {market!r} — "
+                "see the cost_model module docstring's 'Cadence axis' section (qs-uci7): "
+                "either it genuinely hasn't been measured yet (TODO, not a bug) or you meant "
+                "cadence='daily'"
+            )
     return _with_min_fee(profile, market_min_fee(market))
 
 
 def cost_bps(
-    market: str, scenario: str = "central", *, artifact: str | Path | None = None
+    market: str,
+    scenario: str = "central",
+    *,
+    cadence: str = "daily",
+    artifact: str | Path | None = None,
 ) -> float:
-    """One-way all-in cost (bps) for ``market`` under ``scenario`` — the scalar most callers want."""
-    return cost_profile(market, artifact=artifact).one_way_bps(scenario)
+    """One-way all-in cost (bps) for ``market`` under ``scenario``/``cadence`` — the scalar most
+    callers want."""
+    return cost_profile(market, cadence=cadence, artifact=artifact).one_way_bps(scenario)
 
 
 def default_cost_scenario(market: str) -> str:
