@@ -1,4 +1,4 @@
-## 2026-07-29 · book_e2e 风控归属裁决:venue 帽豁免,spec 风控可选接入(qs-snpp)
+## 2026-07-29 · book_e2e 风控归属裁决:venue 帽豁免,spec 风控可选接入(qs-snpp,#601)
 
 - **裁决**: `BookNautilusEngine`(`src/quant/backtest/book_engine.py`)/`book_e2e_check`
   (`src/quant/experiment/book_e2e.py`)此前对 Nautilus `RiskEngine` 和本仓
