@@ -8,6 +8,7 @@ import pytest
 
 from quant.core.symbols import Symbol
 from quant.data.quality import (
+    Check,
     DataQualityError,
     Severity,
     audit_bars,
@@ -212,3 +213,57 @@ def test_audit_universe_flags_small_and_survivorship() -> None:
     assert len(reports) == 2
     assert any(c.name == "universe_size" and c.severity is Severity.WARN for c in universe)
     assert any(c.name == "survivorship" and c.severity is Severity.WARN for c in universe)
+
+
+# --------------------------------------------------------------- qs-ip49: ccxt exchange whitelist
+
+
+def _ccxt_check(df: pd.DataFrame, *, exchange: str, weight_bearing: bool = False) -> Check:
+    rep = audit_bars(df, source="ccxt", exchange=exchange, weight_bearing=weight_bearing)
+    return next(c for c in rep.checks if c.name == "ccxt_exchange_verified")
+
+
+def test_no_ccxt_check_when_source_is_not_ccxt() -> None:
+    """The overwhelming majority of audit_bars callers are not crypto — no source= at all (the
+    default) must not carry a permanently-inapplicable ccxt check."""
+    df = _clean(2)
+    rep = audit_bars(df)
+    assert not any(c.name == "ccxt_exchange_verified" for c in rep.checks)
+    rep_other_source = audit_bars(df, source="eodhd", exchange="anything")
+    assert not any(c.name == "ccxt_exchange_verified" for c in rep_other_source.checks)
+
+
+def test_no_ccxt_check_when_exchange_is_missing() -> None:
+    """source='ccxt' with no exchange identity has nothing to check against the whitelist —
+    a caller gap, not a data-quality finding."""
+    rep = audit_bars(_clean(2), source="ccxt")
+    assert not any(c.name == "ccxt_exchange_verified" for c in rep.checks)
+
+
+def test_whitelisted_ccxt_exchange_is_ok() -> None:
+    """okx (qs-3jxz's live-probed exchange) is in the whitelist -- OK regardless of
+    weight_bearing, since it is empirically verified, not merely trusted."""
+    df = _clean(2)
+    assert _ccxt_check(df, exchange="okx", weight_bearing=False).severity is Severity.OK
+    assert _ccxt_check(df, exchange="okx", weight_bearing=True).severity is Severity.OK
+
+
+def test_unverified_ccxt_exchange_warns_on_exploration_path() -> None:
+    """weight_bearing=False (the default -- research/ad-hoc reads) downgrades an unwhitelisted
+    exchange to WARN, not a hard reject: exploring data whose ts semantics are merely unchecked
+    is a materially lower bar than putting real money behind it."""
+    check = _ccxt_check(_clean(2), exchange="binance", weight_bearing=False)
+    assert check.severity is Severity.WARN
+    assert "binance" in check.message
+
+
+def test_unverified_ccxt_exchange_fails_on_weight_bearing_path() -> None:
+    """weight_bearing=True (a caller building/promoting a real book) FAILs an unwhitelisted
+    exchange outright -- unverified ccxt candle-timestamp semantics must not silently reach a
+    live decision (qs-ip49, following up qs-3jxz's #599 recommendation)."""
+    df = _clean(2)
+    check = _ccxt_check(df, exchange="binance", weight_bearing=True)
+    assert check.severity is Severity.FAIL
+    rep = audit_bars(df, source="ccxt", exchange="binance", weight_bearing=True)
+    with pytest.raises(DataQualityError):
+        rep.raise_if_failed()

@@ -17,9 +17,13 @@ plane for that market, not an opt-in convenience):
   by one bar width to land on close, matching CONTEXT.md's convention.
 * **every other exchange: unverified, left as vendor-native passthrough.** No shift is applied
   and none should be inferred from okx's result -- ccxt's own issue tracker is explicit that
-  exchanges disagree. A follow-up ticket should wire an ``audit_bars``-level reject for
-  non-whitelisted ccxt exchanges (not done here: it needs a source-identity channel audit_bars
-  does not currently have, and is a separate, nontrivial seam)."""
+  exchanges disagree. qs-ip49 wired the ``audit_bars``-level reject this module's docstring used
+  to flag as a follow-up: pass ``audit_bars(df, source="ccxt", exchange=self.exchange, ...)`` and
+  a non-whitelisted exchange WARNs on the exploration path / FAILs on the weight-bearing path
+  (``weight_bearing=True``) -- see ``quant.data.quality._check_ccxt_exchange_verified``.
+
+``_OPEN_STAMPED_VERIFIED_EXCHANGES`` below is that whitelist -- the SAME constant both the
+timestamp-shift above and ``audit_bars``'s gate read, not two copies that could drift apart."""
 
 from __future__ import annotations
 
