@@ -65,7 +65,9 @@ class TradableBook(Protocol):
     Structural rather than nominal on purpose: importing ``BookSpec`` here would make the
     strategy tier depend on papertrack and put a cycle in the module graph, for the sake of two
     attributes. It also keeps the contract honest about its actual requirement: any object that
-    names a market and declares its session mark points can be placed on a clock."""
+    names a market and declares its session mark points can be placed on a clock. See
+    ``CONTEXT.md``'s "Protocol 解环" entry for the general pattern (one of four instances listed
+    there) and why a Protocol rather than ``Any``/a merged Protocol."""
 
     @property
     def market(self) -> str: ...

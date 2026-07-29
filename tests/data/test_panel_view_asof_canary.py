@@ -33,7 +33,7 @@ import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
-from quant.data.panel import panel_view
+from quant.data.panel_view import panel_view
 from quant.data.tick.aggregate import time_bars
 from quant.data.tick.nautilus_bars import nautilus_time_bars
 from quant.strategy.contract import DecisionMoment, SessionAnchor

@@ -100,7 +100,9 @@ class ReplayableBook(Protocol):
     note"): any object with these four members replays, ``BookSpec`` included, with zero import
     between the two packages. Declared as read-only ``@property`` (not plain attributes) so a
     ``frozen`` dataclass like ``BookSpec`` — whose fields mypy treats as read-only — satisfies
-    the protocol structurally; a mutable-attribute declaration here would reject it."""
+    the protocol structurally; a mutable-attribute declaration here would reject it. See
+    ``CONTEXT.md``'s "Protocol 解环" entry for the general pattern (one of four instances
+    listed there)."""
 
     @property
     def name(self) -> str: ...

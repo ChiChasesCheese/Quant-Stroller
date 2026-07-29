@@ -71,7 +71,8 @@ class RiskGate(Protocol):
     import-linter contract (``.importlinter``) forbids between top-level ``quant.*``
     siblings. A Protocol lets :class:`BookNautilusEngine` call an object shaped like
     :class:`~quant.execution.risk.RiskManager` -- i.e. a real ``RiskManager`` instance,
-    unchanged -- without either package naming the other (qs-snpp)."""
+    unchanged -- without either package naming the other (qs-snpp). See ``CONTEXT.md``'s
+    "Protocol 解环" entry for the general pattern (one of four instances listed there)."""
 
     def check(
         self, order: Order, account: Account, mark_price: float, now: Any = None

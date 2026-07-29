@@ -570,6 +570,7 @@ def audit_panels(
     real_volume_spike: float = 3.0,
     volume_window: int = 60,
     timeframe: str = "1d",
+    max_abs_overnight_bias: float = 0.005,
 ) -> DataQualityReport:
     """Audit the wide ``(date x code)`` panels themselves — the default read path's gate.
 
@@ -595,6 +596,12 @@ def audit_panels(
     systematic vendor adjustment leak lights up many names on the same corporate-action date) or
     pervasive, and otherwise downgrade to an informational ``panel_phantom_scattered`` WARN. A small
     basket (< ``_BROAD_UNIVERSE_MIN`` names) keeps the conservative any-uncorroborated-move FAIL.
+
+    ``max_abs_overnight_bias`` threads through to :func:`_check_panel_field_basis_consistency`'s
+    §2.4 open/close basis check — symmetric to :func:`audit_bars`'s own parameter of the same
+    name at the single-symbol level. A caller that has already calibrated a non-default
+    ``audit_bars`` threshold for a market/vendor no longer has to accept the panel-level check's
+    hardcoded default just because it happens to run through this entry point instead.
     """
     close = panels.get("close")
     if close is None or close.empty:
@@ -609,7 +616,7 @@ def audit_panels(
 
     # §2.4 (qs-spuj): same-panel field-to-field adjustment-basis agreement — unwaivable, always
     # runs regardless of universe size/basket vs. broad-universe branching below.
-    checks.append(_check_panel_field_basis_consistency(panels))
+    checks.append(_check_panel_field_basis_consistency(panels, max_abs_overnight_bias))
 
     # universe size — a hand-picked single name is selection bias, not a basket result
     checks.append(

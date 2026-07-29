@@ -32,7 +32,7 @@ import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
-from quant.data.panel import eodhd_adjustment_scale, panel_view
+from quant.data.panel_view import eodhd_adjustment_scale, panel_view
 from quant.data.quality import audit_panels
 from quant.data.raw import raw_bars
 from quant.strategy.contract import DecisionMoment, SessionAnchor
