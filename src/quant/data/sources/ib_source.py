@@ -31,6 +31,22 @@ This module's one genuine ``nautilus_trader`` import, inside :func:`_request_pan
 ``ibapi`` at module scope -- both now sit at module scope here too (qs-k3ob): ``[ib]``
 (``nautilus_trader[ib,docker]``) was promoted from an optional extra to a hard dependency, so
 every install has ``ibapi`` present and there is no environment left for a lazy import to guard.
+
+**qs-3jxz: this adapter reads ``ts_init``, not ``ts_event`` -- a real bar-timestamp
+misalignment, not a documentation gap.** Verified by reading Nautilus's own IB integration
+(``nautilus_trader/adapters/interactive_brokers/client/market_data.py``, installed package,
+``_ib_bar_to_ts_event``/``_ib_bar_to_ts_init``/``_convert_ib_bar_date_to_unix_nanos``): IB's raw
+``BarData.date`` is the bar's **start** (IB's own documented historical-bar convention); Nautilus
+converts it to ``ts_event = start`` (its own docstring: "ts_event is set to the start of the bar
+period") and ``ts_init = start + bar_duration`` (its own docstring: "ts_init is set to the end of
+the bar period"). ``ts_init`` is therefore Nautilus's close-time field -- the one CONTEXT.md's
+"bar 时刻" convention and ``tests/backtest/test_bar_timestamp_convention.py`` both key on. An
+earlier revision of this module read ``ts_event`` (bar OPEN) in :meth:`IBSource.fetch_bars`,
+:func:`bars_to_close_panel` and :func:`bars_to_panels` -- every IB-sourced bar was keyed one bar
+width early. Fixed here; see the qs-3jxz PR description for the blast-radius check (no
+registered book's golden decisions read IB data -- ``ib`` is not in ``config/markets/*.yaml``
+``data.source``, and the only production readers are the forward-track scripts
+(``scripts/us_book_forward_track.py``, ``scripts/ib_overnight_node.py``), not a pinned fixture).
 """
 
 from __future__ import annotations
@@ -51,9 +67,15 @@ from quant.data.base import DataSource
 
 
 class _RawBar(Protocol):
-    """Structural shape :meth:`IBSource.fetch_bars` reads off one raw bar."""
+    """Structural shape :meth:`IBSource.fetch_bars` reads off one raw bar.
+
+    Both ``ts_event`` (IB bar START, per Nautilus's IB integration) and ``ts_init`` (bar END /
+    close, qs-3jxz) are required: the adapter keys bars on ``ts_init`` to match the close-time
+    convention; ``ts_event`` is kept in the Protocol only because a real Nautilus ``Bar`` always
+    carries both, not because this module reads it."""
 
     ts_event: int
+    ts_init: int
     open: float
     high: float
     low: float
@@ -243,7 +265,8 @@ class IBSource(DataSource):
 
         df = pd.DataFrame(
             {
-                "ts": pd.to_datetime([b.ts_event for b in raw], unit="ns", utc=True),
+                # ts_init = bar CLOSE (qs-3jxz) -- ts_event is IB's bar-open, see module docstring.
+                "ts": pd.to_datetime([b.ts_init for b in raw], unit="ns", utc=True),
                 "open": [float(b.open) for b in raw],
                 "high": [float(b.high) for b in raw],
                 "low": [float(b.low) for b in raw],
@@ -301,8 +324,19 @@ class IBSource(DataSource):
         if panel.empty or code not in panel.columns:
             return []
         col = panel[code].dropna()
+        # `panel`'s index is already close-time (bars_to_panels keys on ts_init) -- carry it
+        # into both fields so this synthetic bar satisfies _RawBar the same way a real one does;
+        # fetch_bars reads .ts_init.
         return [
-            SimpleNamespace(ts_event=int(ts.value), open=v, high=v, low=v, close=v, volume=0.0)
+            SimpleNamespace(
+                ts_event=int(ts.value),
+                ts_init=int(ts.value),
+                open=v,
+                high=v,
+                low=v,
+                close=v,
+                volume=0.0,
+            )
             for ts, v in col.items()
         ]
 
@@ -333,7 +367,8 @@ def bars_to_close_panel(
     rows: dict[str, dict[pd.Timestamp, float]] = {}
     for b in bars:
         code = str(b.bar_type.instrument_id).split(".")[0]
-        ts = pd.Timestamp(int(b.ts_event), unit="ns", tz="UTC")
+        # ts_init = bar CLOSE (qs-3jxz) -- see module docstring.
+        ts = pd.Timestamp(int(b.ts_init), unit="ns", tz="UTC")
         rows.setdefault(code, {})[ts] = float(b.close)
     if not rows:
         return pd.DataFrame()
@@ -355,7 +390,8 @@ def bars_to_panels(
     acc: dict[str, dict[str, dict[pd.Timestamp, float]]] = {f: {} for f in fields}
     for b in bars:
         code = str(b.bar_type.instrument_id).split(".")[0]
-        ts = pd.Timestamp(int(b.ts_event), unit="ns", tz="UTC")
+        # ts_init = bar CLOSE (qs-3jxz) -- see module docstring.
+        ts = pd.Timestamp(int(b.ts_init), unit="ns", tz="UTC")
         for f in fields:
             acc[f].setdefault(code, {})[ts] = float(getattr(b, f))
     if not acc["close"]:

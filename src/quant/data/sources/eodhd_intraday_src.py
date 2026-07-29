@@ -10,7 +10,19 @@ error) — deeper history comes from forward-accumulation or a coarser timeframe
 
 Symbol → EODHD code: ``us.stock.AAPL -> AAPL.US``, ``crypto.spot.BTC/USDT ->
 BTC-USD.CC`` (EODHD prices crypto in USD), ``fx.spot.EURUSD -> EURUSD.FOREX``.
-Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call."""
+Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call.
+
+**qs-3jxz bar-timestamp verdict: OPEN-stamped, confirmed empirically, now shifted to close.**
+``research/logs/qs-3jxz_eodhd_intraday_probe.py`` / ``.json`` / ``.txt`` pulled AAPL 1m bars
+for an ordinary trading day and looked at the bars around the 09:30 ET regular-session open
+(13:30 UTC on a DST day): the bar timestamped ``13:30:00`` carried the ~1.29M-share opening-
+auction volume spike (vs ~10-90k on the adjacent pre-market minutes and ~200-300k on the
+following minutes) — the auction print falls INSIDE the bar labeled ``13:30:00``, which is only
+possible if the vendor labels a bar by its START. A close-time label would have put that print
+in the bar timestamped ``13:29:00`` instead. This is priority-#1 in qs-3jxz (this source feeds
+``quant.data.intraday_accumulate`` and the CLI's intraday ingest route — not the daily
+``.baseline_cache``, which is ``EODHDEODSource`` only, see that module's docstring). Fixed here:
+``fetch_bars`` shifts every returned ``ts`` by one bar width (open + width = close)."""
 
 from __future__ import annotations
 
@@ -30,6 +42,12 @@ _BASE = "https://eodhd.com/api/intraday"
 _TF_MAP = {"1m": "1m", "5m": "5m", "1h": "1h"}
 # max days per request, per timeframe — keeps each response within the endpoint cap
 _CHUNK_DAYS = {"1m": 7, "5m": 30, "1h": 120}
+# qs-3jxz: bar width per timeframe, added to the vendor's OPEN-stamped ts to land on close.
+_TF_WIDTH = {
+    "1m": pd.Timedelta(minutes=1),
+    "5m": pd.Timedelta(minutes=5),
+    "1h": pd.Timedelta(hours=1),
+}
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 
@@ -82,7 +100,7 @@ class EODHDIntradaySource(DataSource):
             hi = min(lo + chunk, end)
             rows = self._get(code, interval, lo, hi)
             if rows:
-                frames.append(_parse(rows))
+                frames.append(_parse(rows, _TF_WIDTH[timeframe]))
             lo = hi
         if not frames:
             return _empty()
@@ -116,11 +134,13 @@ class EODHDIntradaySource(DataSource):
         return rows or []
 
 
-def _parse(rows: list[dict[str, Any]]) -> pd.DataFrame:
+def _parse(rows: list[dict[str, Any]], bar_width: pd.Timedelta) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     out = pd.DataFrame(
         {
-            "ts": pd.to_datetime(df["timestamp"], unit="s", utc=True),
+            # qs-3jxz: vendor `timestamp` is the bar's OPEN (empirically confirmed, see module
+            # docstring) -- shift by one bar width to land on close, matching CONTEXT.md.
+            "ts": pd.to_datetime(df["timestamp"], unit="s", utc=True) + bar_width,
             "open": pd.to_numeric(df["open"], errors="coerce"),
             "high": pd.to_numeric(df["high"], errors="coerce"),
             "low": pd.to_numeric(df["low"], errors="coerce"),

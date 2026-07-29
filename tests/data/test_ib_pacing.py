@@ -23,7 +23,11 @@ from quant.core.symbols import Symbol
 
 
 def _bar(ts_ns: int) -> SimpleNamespace:
-    return SimpleNamespace(ts_event=ts_ns, open=1.0, high=1.0, low=1.0, close=1.0, volume=1.0)
+    # ts_init (qs-3jxz: bar CLOSE) is what IBSource.fetch_bars reads; ts_event (bar OPEN) is
+    # kept too so this stand-in matches a real Nautilus Bar's shape.
+    return SimpleNamespace(
+        ts_event=ts_ns, ts_init=ts_ns, open=1.0, high=1.0, low=1.0, close=1.0, volume=1.0
+    )
 
 
 def test_requests_are_spaced_by_the_configured_minimum() -> None:

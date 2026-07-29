@@ -55,11 +55,18 @@ def _case_yfinance() -> tuple[pd.Timestamp, str]:
     )
     with patch("yfinance.download", return_value=mock_df):
         df = YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
-    # UNDOCUMENTED: nothing in yfinance_src.py or its upstream states whether yfinance's
-    # daily index marks open or close; the adapter only tz-localizes, no shift.
-    return df["ts"].iloc[
-        0
-    ], "yfinance: identity passthrough (tz-localize only); vendor open/close semantics UNDOCUMENTED"
+    # qs-3jxz VERDICT: yfinance's daily ``yf.download()`` index is date-only (tz-naive, no
+    # time-of-day component at all -- see the fixture above), so it falls in the same
+    # self-consistent "midnight of trading date" bucket as eodhd_eod/raw_src/cn_stock/akshare_cn
+    # (_case_eodhd_eod). Lower-priority than those: this adapter is not referenced by
+    # ``ingest._SOURCE_BUILDERS`` or the CLI at all (only yahoo_chart_src.py's docstring
+    # mentions it, as a dedup-key comparison point) -- dormant/library-level, never a registry
+    # default, so no exclude-vs-normalize decision is actually live for it.
+    return (
+        df["ts"].iloc[0],
+        "yfinance: date-only index (tz-localize only) -- same self-consistent daily-date "
+        "convention as the other daily sources; not wired anywhere as a registry default",
+    )
 
 
 def _case_ccxt() -> tuple[pd.Timestamp, str]:
@@ -76,10 +83,37 @@ def _case_ccxt() -> tuple[pd.Timestamp, str]:
     # DOCUMENTED ELSEWHERE, NOT HERE: ccxt itself has no universal convention across the 150+
     # exchanges it wraps — some stamp candle START, others candle END/close (confirmed via
     # ccxt's own GitHub issue tracker, e.g. #2206, #3034). This adapter applies zero shift for
-    # ANY exchange, so the true semantics vary by `exchange=` and this adapter cannot know it.
+    # any UNVERIFIED exchange (binance here is a stand-in for "not on the verified list"), so
+    # the true semantics vary by `exchange=` and this adapter cannot know it. See
+    # ``_case_ccxt_okx`` below for the one exchange qs-3jxz DID verify and normalize.
     return (
         df["ts"].iloc[0],
-        "ccxt: identity passthrough; NO universal vendor convention (open vs close varies by exchange)",
+        "ccxt (unverified exchange, e.g. binance): identity passthrough; NO universal vendor "
+        "convention (open vs close varies by exchange) — audit_bars-level reject for "
+        "non-whitelisted exchanges is a recommended follow-up, not yet wired",
+    )
+
+
+def _case_ccxt_okx() -> tuple[pd.Timestamp, str]:
+    from quant.data.sources.ccxt_src import CCXTSource
+
+    open_ms = int(pd.Timestamp("2024-01-02", tz="UTC").value // 1_000_000)
+    with patch("ccxt.okx") as ex_cls:
+        mock = MagicMock()
+        mock.fetch_ohlcv.side_effect = [[[open_ms, 100.0, 101.0, 99.0, 100.5, 10.0]], []]
+        mock.parse_timeframe.return_value = 86400  # "1d" -> seconds, real ccxt behavior
+        ex_cls.return_value = mock
+        df = CCXTSource(exchange="okx").fetch_bars(
+            Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END, timeframe="1d"
+        )
+    # qs-3jxz: okx is empirically confirmed OPEN-stamped (research/logs/qs-3jxz_okx_ts_probe.*)
+    # and is a real registry default for crypto.perp (config/markets/crypto_perp.yaml), not an
+    # opt-in convenience — so this adapter SHIFTS okx by one bar width (here: +1 day) rather
+    # than excluding it. The fixture's raw vendor ts is 2024-01-02 00:00 UTC; the produced ts
+    # must be 2024-01-03 00:00 UTC (open + 1 bar width = close).
+    return (
+        df["ts"].iloc[0],
+        "ccxt (okx, verified+shifted): open-stamped vendor ts normalized to close (+1 bar width)",
     )
 
 
@@ -93,11 +127,24 @@ def _case_eodhd_eod() -> tuple[pd.Timestamp, str]:
         df = EODHDEODSource(api_key="tok").fetch_bars(
             Symbol.parse("us.stock.AAPL"), start=_START, end=_END
         )
-    # UNDOCUMENTED: EODHD's /api/eod `date` is a calendar date with no time-of-day at all —
-    # neither "open" nor "close" is expressible; the adapter passes it through as UTC midnight.
-    return df["ts"].iloc[
-        0
-    ], "eodhd_eod: identity passthrough of a date-only field (no time-of-day); UNDOCUMENTED"
+    # qs-3jxz VERDICT (was UNDOCUMENTED): EODHD's /api/eod `date` is a calendar date with no
+    # time-of-day at all -- neither "open" nor "close" is literally expressible, so there is
+    # nothing to shift. The adapter keys it to UTC midnight of the trading date, which is the
+    # SAME encoding every other daily 承重 (raw-backed) producer uses verbatim: raw_src (this
+    # source archived), cn_stock/jqdata, akshare_cn all independently do "midnight of the
+    # trading date" for exactly the same reason (a date-only vendor field). Because every
+    # producer in the daily raw/bars/panel path agrees on this encoding, book_engine's
+    # ts_event-keyed reindex (tests/backtest/test_bar_timestamp_convention.py) never sees a
+    # cross-vendor mismatch here -- this is a DELIBERATE, self-consistent date-key convention,
+    # not a violation of the close-time rule (which is about picking a side of an
+    # (start, end] interval; a date-only field has no interval to pick a side of). No shift
+    # applied; this is the accepted daily-EOD encoding across this codebase.
+    return (
+        df["ts"].iloc[0],
+        "eodhd_eod: date-only field keyed to UTC midnight -- self-consistent daily-date "
+        "convention shared by every 承重 daily source (raw_src/cn_stock/akshare_cn), NOT a "
+        "close-time violation (no time-of-day exists to violate it with)",
+    )
 
 
 def _case_eodhd_intraday() -> tuple[pd.Timestamp, str]:
@@ -120,11 +167,16 @@ def _case_eodhd_intraday() -> tuple[pd.Timestamp, str]:
         df = EODHDIntradaySource(api_key="tok").fetch_bars(
             Symbol.parse("us.stock.AAPL"), start=_START, end=_END, timeframe="1m"
         )
-    # UNDOCUMENTED: the module docstring covers chunking/pagination only, never what the
-    # unix `timestamp` field marks on the bar it describes.
-    return df["ts"].iloc[
-        0
-    ], "eodhd_intraday: identity passthrough of vendor unix timestamp; UNDOCUMENTED"
+    # qs-3jxz FIXED a real misalignment here (was: identity passthrough of vendor unix
+    # `timestamp`). Empirically confirmed OPEN-stamped via a volume-spike-at-session-open probe
+    # (research/logs/qs-3jxz_eodhd_intraday_probe.py/.json/.txt — the ~1.29M-share opening-
+    # auction print landed inside the bar timestamped 13:30:00 UTC, not 13:29:00, which is only
+    # possible if the vendor labels a bar by its start). fetch_bars now shifts every ts by one
+    # bar width (+1m here) to land on close.
+    return (
+        df["ts"].iloc[0],
+        "eodhd_intraday: vendor unix timestamp shifted +1 bar width (open -> close), fixed qs-3jxz",
+    )
 
 
 def _case_gecko() -> tuple[pd.Timestamp, str]:
@@ -144,9 +196,17 @@ def _case_gecko() -> tuple[pd.Timestamp, str]:
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     df = src.fetch_bars(Symbol.parse("crypto.spot.SOL/USDC"), _START, _END)
-    # UNDOCUMENTED: GeckoTerminal's own API docs are not reproduced/cited anywhere in this
-    # adapter; the code only converts unix-seconds -> UTC, no shift.
-    return df["ts"].iloc[0], "gecko: identity passthrough; vendor open/close semantics UNDOCUMENTED"
+    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized. GeckoTerminal's own API docs
+    # are not reproduced/cited anywhere in this adapter, and verifying them was not worth the
+    # cost here: the module docstring already states "Not SoT" / "Not registered in
+    # ingest._SOURCE_BUILDERS" / ``is_sot: ClassVar[bool] = False`` -- structurally excluded
+    # from every market's registry default already, so exclusion is free (no yaml references
+    # it). Left unverified+excluded rather than assumed-consistent.
+    return (
+        df["ts"].iloc[0],
+        "gecko: identity passthrough, vendor semantics UNVERIFIED -- DECISION: excluded "
+        "(is_sot=False, never a registry default; module docstring states this explicitly)",
+    )
 
 
 def _case_yahoo_chart_daily() -> tuple[pd.Timestamp, str]:
@@ -179,17 +239,20 @@ def _case_yahoo_chart_daily() -> tuple[pd.Timestamp, str]:
     resp.json.return_value = payload
     with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=resp):
         df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
-    # DISCOVERED INCONSISTENCY (see PR description): yahoo_chart_src.py's own comment (line 66)
-    # states v8 daily bars are "stamped at the session OPEN" — i.e. this vendor's raw daily
-    # timestamp is documented as OPEN time, contradicting the close-time convention in
-    # data/base.py. The adapter's ``.dt.normalize()`` only floors it to a trading-DATE key (so
-    # it dedups against YFinanceSource); it does NOT convert open -> close. This is the one
-    # adapter in the repo with an explicit, code-level statement of vendor semantics, and that
-    # statement says the convention is currently violated for daily bars too (floored to
-    # midnight, which is before both the session's open AND close).
+    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized -- yahoo_chart_src.py's own
+    # comment states v8 daily bars are "stamped at the session OPEN"; ``.dt.normalize()`` floors
+    # that to a trading-DATE key (so it dedups against YFinanceSource), which happens to LAND on
+    # the same UTC-midnight value every daily 承重 source uses (_case_eodhd_eod) -- but arrives
+    # there by flooring a documented open-time stamp, not from a genuinely date-only vendor
+    # field, so it is not the same guarantee. Combined with the intraday case below (a genuine,
+    # unfloored open-time violation on the SAME adapter), the ticket's bias for opt-in sources
+    # applies: confirmed NOT a registry default in any config/markets/*.yaml (verified qs-3jxz;
+    # only ``raw``/``jqdata``/``ccxt``/``polymarket`` are), so exclusion costs nothing. See
+    # yahoo_chart_src.py's module docstring for the explicit "do not wire as a default" note.
     return (
         df["ts"].iloc[0],
-        "yahoo_chart(daily): floors documented OPEN-time to midnight — NOT close time (discovered violation)",
+        "yahoo_chart(daily): floors documented OPEN-time to midnight -- DECISION: excluded "
+        "(never a registry default; cheap to keep that way rather than normalize)",
     )
 
 
@@ -225,35 +288,50 @@ def _case_yahoo_chart_intraday() -> tuple[pd.Timestamp, str]:
         df = YahooChartSource().fetch_bars(
             Symbol.parse("us.stock.AAPL"), start=_START, end=_END, timeframe="1h"
         )
-    # DISCOVERED INCONSISTENCY: "Intraday bars keep their time" (yahoo_chart_src.py line 69) —
-    # so an intraday bar's ts is passed through as the documented OPEN time, unshifted. This
-    # directly contradicts the close-time convention: an hourly bar here is keyed on when the
-    # hour STARTED, not when it closed.
+    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized. "Intraday bars keep their
+    # time" (yahoo_chart_src.py) -- an intraday bar's ts is passed through as the documented
+    # OPEN time, unshifted; unlike the daily case this does NOT coincidentally land on a
+    # convention-matching value. Same exclusion reasoning as the daily case above: never a
+    # registry default (verified), so excluding the whole adapter is free.
     return (
         df["ts"].iloc[0],
-        "yahoo_chart(intraday): ts = documented OPEN time, unshifted — NOT close time (discovered violation)",
+        "yahoo_chart(intraday): ts = documented OPEN time, unshifted -- DECISION: excluded "
+        "(never a registry default; cheap to keep that way rather than normalize)",
     )
 
 
 def _case_ib_source() -> tuple[pd.Timestamp, str]:
     from quant.data.sources.ib_source import IBSource
 
-    ts_ns = int(pd.Timestamp("2024-01-02 14:30", tz="UTC").value)
+    ts_open_ns = int(pd.Timestamp("2024-01-02 14:30", tz="UTC").value)
+    ts_close_ns = int(pd.Timestamp("2024-01-02 14:31", tz="UTC").value)  # +1 bar width
 
     def _fake_fetch(**_kwargs: object) -> list[object]:
         return [
-            SimpleNamespace(ts_event=ts_ns, open=1.0, high=1.1, low=0.9, close=1.05, volume=100.0)
+            SimpleNamespace(
+                ts_event=ts_open_ns,  # IB bar START (Nautilus's own IB adapter docs this)
+                ts_init=ts_close_ns,  # IB bar END/close (Nautilus's own close-time field)
+                open=1.0,
+                high=1.1,
+                low=0.9,
+                close=1.05,
+                volume=100.0,
+            )
         ]
 
     df = IBSource(fetch_fn=_fake_fetch).fetch_bars(
         Symbol.parse("us.stock.AAPL"), start=_START, end=_END
     )
-    # UNDOCUMENTED: ib_source.py passes IB's ts_event straight through (no shift anywhere in
-    # this file); what IB's ts_event itself marks (bar open vs close) is not stated in our
-    # code and was not verified against IB's API docs for this ticket.
+    # qs-3jxz FIXED a real misalignment here (was: identity passthrough of ts_event = bar
+    # OPEN). Verified against Nautilus's own IB integration
+    # (nautilus_trader/adapters/interactive_brokers/client/market_data.py,
+    # ``_ib_bar_to_ts_event``/``_ib_bar_to_ts_init``): IB's raw historical-bar date is the bar's
+    # START; Nautilus computes ts_event=start, ts_init=start+duration (its own docstrings say
+    # so explicitly). ib_source.py now reads ts_init -- the close-time field -- matching this
+    # convention. See ib_source.py's module docstring for the full evidence trail.
     return df["ts"].iloc[
         0
-    ], "ib_source: identity passthrough of IB's ts_event; vendor semantics UNDOCUMENTED in-repo"
+    ], "ib_source: reads ts_init (bar CLOSE); ts_event (bar OPEN) fixed qs-3jxz"
 
 
 def _case_cn_stock(tmp_path: Path) -> tuple[pd.Timestamp, str]:
@@ -276,11 +354,18 @@ def _case_cn_stock(tmp_path: Path) -> tuple[pd.Timestamp, str]:
     df = CNStockSource(root=tmp_path).fetch_bars(
         Symbol.parse("cn.stock.000001"), start=_START, end=_END
     )
-    # UNDOCUMENTED: jqdata's `date` is a calendar date (no time-of-day); the adapter's
-    # docstring covers back-adjustment math only, never timestamp semantics.
-    return df["ts"].iloc[
-        0
-    ], "cn_stock (jqdata): identity passthrough of a date-only field; UNDOCUMENTED"
+    # qs-3jxz VERDICT (was UNDOCUMENTED): jqdata's `date` is a calendar date, no time-of-day --
+    # same self-consistent "midnight of trading date" encoding as eodhd_eod/raw_src/akshare_cn
+    # (see _case_eodhd_eod above for the full reasoning). cn_stock_src.py's own docstring
+    # already states the intent explicitly ("daily timestamps floored to UTC midnight so they
+    # key identically to the other daily sources") -- this case just confirms fetch_bars
+    # actually does that. No shift; this is the accepted daily-EOD encoding.
+    return (
+        df["ts"].iloc[0],
+        "cn_stock (jqdata): date-only field keyed to UTC midnight -- same self-consistent "
+        "daily-date convention as eodhd_eod/raw_src/akshare_cn, deliberately documented in the "
+        "adapter's own docstring, NOT a close-time violation",
+    )
 
 
 def _case_akshare_cn() -> tuple[pd.Timestamp, str]:
@@ -304,9 +389,15 @@ def _case_akshare_cn() -> tuple[pd.Timestamp, str]:
 
     src = AksharedCNSource(hist_fn=_fake_hist)
     df = src.fetch_bars(Symbol.parse("cn.stock.000001"), start=_START, end=_END)
-    # UNDOCUMENTED: same as jqdata — a calendar date, no time-of-day; the adapter's docstring
-    # covers hfq adjustment only.
-    return df["ts"].iloc[0], "akshare_cn: identity passthrough of a date-only field; UNDOCUMENTED"
+    # qs-3jxz VERDICT (was UNDOCUMENTED): same as jqdata -- a calendar date, no time-of-day,
+    # keyed to UTC midnight; see _case_eodhd_eod above for the full self-consistency reasoning
+    # (akshare_cn normalizes to the jqdata schema specifically so quant.data.cn_splice can chain
+    # the two series, so it MUST share this encoding, not just happen to).
+    return (
+        df["ts"].iloc[0],
+        "akshare_cn: date-only field keyed to UTC midnight -- same self-consistent daily-date "
+        "convention as jqdata (by design: it splices onto jqdata), NOT a close-time violation",
+    )
 
 
 def _case_raw_src(tmp_path: Path) -> tuple[pd.Timestamp, str]:
@@ -328,11 +419,19 @@ def _case_raw_src(tmp_path: Path) -> tuple[pd.Timestamp, str]:
     df = RawSource(raw_root=str(tmp_path)).fetch_bars(
         Symbol.parse("us.stock.AAPL"), start=_START, end=_END
     )
-    # Same ambiguity as eodhd_eod, inherited: the raw store archives EODHD's `date` field
-    # verbatim (this ticket did not additionally verify the archiver applies any shift).
+    # qs-3jxz VERDICT (was "did not additionally verify"): confirmed by reading
+    # scripts/eodhd_archive.py directly -- it asserts the archived `date` column stays
+    # tz-NAIVE ("timezone: naive (exchange date)", `_assert_dates_naive`) and refuses to write
+    # if a vendor response ever comes back tz-aware, i.e. the archiver applies NO shift and
+    # stores EODHD's date-only field verbatim (L0 immutability is the explicit design goal
+    # there). raw_bars (quant/data/raw.py) then keys it to UTC midnight on read -- same
+    # self-consistent daily-date convention as eodhd_eod/cn_stock/akshare_cn (_case_eodhd_eod
+    # above). Not a violation: inherited-and-verified, not inherited-and-unknown.
     return (
         df["ts"].iloc[0],
-        "raw (RawSource): identity passthrough of archived EODHD date field; UNDOCUMENTED (inherits eodhd_eod's gap)",
+        "raw (RawSource): archived EODHD date field verbatim (archiver keeps it tz-naive, "
+        "verified via scripts/eodhd_archive.py's own naive-date assertion), keyed to UTC "
+        "midnight on read -- same self-consistent daily-date convention, NOT a violation",
     )
 
 
@@ -343,12 +442,19 @@ def _case_npz_matrix(tmp_path: Path) -> tuple[pd.Timestamp, str]:
     np.save(tmp_path / "timestamps.npy", np.array(["2024-01-02"], dtype="datetime64[ns]"))
     np.savez(tmp_path / "adjusted_close.npz", data=np.array([[10.0]], dtype=float))
     df = NpzMatrixSource(tmp_path).fetch_bars(Symbol.parse("us.stock.AAA"), start=_START, end=_END)
-    # The `timestamps.npy` date axis is built by an external fornax pipeline, not read live
-    # from a vendor by this file — its provenance/semantics are simply not this adapter's to
-    # know; it is used verbatim as the panel's date axis.
+    # qs-3jxz VERDICT: the `timestamps.npy` date axis is built by an external fornax pipeline,
+    # not read live from a vendor by this file, and is (like every other npz-matrix field)
+    # date-only -- so the same "midnight of trading date, no time-of-day to violate" reasoning
+    # as _case_eodhd_eod applies BY CONSTRUCTION, but this ticket cannot independently verify the
+    # external pipeline's own construction the way it could read scripts/eodhd_archive.py for
+    # raw_src. Decision: EXCLUDED from any close-time-sensitive path by construction already --
+    # this source is explicitly "not wired into default_source_for" (module docstring) and
+    # constructed only explicitly (like CNStockSource on fornax), so no market yaml can pick it
+    # up silently. Left unverified+excluded rather than assumed-consistent.
     return (
         df["ts"].iloc[0],
-        "npz_matrix: identity passthrough of an externally-built date axis; provenance outside this adapter",
+        "npz_matrix: externally-built date axis, provenance outside this adapter -- unverified, "
+        "and structurally excluded (never a registry default; explicit construction only)",
     )
 
 
@@ -376,6 +482,7 @@ def _case_tick_aggregator() -> tuple[pd.Timestamp, str]:
 CASES: list[tuple[str, object]] = [
     ("yfinance", _case_yfinance),
     ("ccxt", _case_ccxt),
+    ("ccxt_okx", _case_ccxt_okx),
     ("eodhd_eod", _case_eodhd_eod),
     ("eodhd_intraday", _case_eodhd_intraday),
     ("gecko", _case_gecko),

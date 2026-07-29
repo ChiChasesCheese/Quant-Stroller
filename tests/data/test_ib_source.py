@@ -25,15 +25,42 @@ import pytest
 
 from quant.core.symbols import Symbol
 
+_ONE_DAY_NS = 86_400_000_000_000
 
-def _bar(ts_ns: int, o: float, h: float, lo: float, c: float, v: float) -> SimpleNamespace:
-    """A stand-in for a Nautilus ``Bar`` -- only the attributes the source reads."""
-    return SimpleNamespace(ts_event=ts_ns, open=o, high=h, low=lo, close=c, volume=v)
+
+def _bar(
+    ts_open_ns: int,
+    o: float,
+    h: float,
+    lo: float,
+    c: float,
+    v: float,
+    *,
+    ts_close_ns: int | None = None,
+) -> SimpleNamespace:
+    """A stand-in for a Nautilus ``Bar`` -- only the attributes the source reads.
+
+    ``ts_open_ns`` is IB's raw bar-start stamp (``ts_event``, per Nautilus's own IB adapter);
+    ``ts_close_ns`` defaults to one day later, standing in for Nautilus's ``ts_init`` (bar END).
+    qs-3jxz: :class:`IBSource` keys bars on ``ts_init`` (close), not ``ts_event`` (open) -- the
+    two are deliberately DIFFERENT values in these fixtures so a regression back to reading
+    ``ts_event`` would be caught by the timestamp assertions below, not silently pass because
+    both fields happened to hold the same number."""
+    return SimpleNamespace(
+        ts_event=ts_open_ns,
+        ts_init=ts_close_ns if ts_close_ns is not None else ts_open_ns + _ONE_DAY_NS,
+        open=o,
+        high=h,
+        low=lo,
+        close=c,
+        volume=v,
+    )
 
 
 def _fake_fetch(**_kwargs: object) -> list[object]:
-    # 2025-01-02, 2025-01-03 (UTC midnight), deliberately returned newest-first so the
-    # sort is actually exercised rather than accidentally satisfied.
+    # bar-open stamps 2025-01-02, 2025-01-03 (UTC midnight); ts_init (close, what fetch_bars
+    # actually reads) is one day later -- deliberately returned newest-first so the sort is
+    # actually exercised rather than accidentally satisfied.
     return [
         _bar(1735862400_000000000, 2.0, 2.5, 1.8, 2.2, 200),
         _bar(1735776000_000000000, 1.0, 1.5, 0.9, 1.1, 100),
@@ -55,6 +82,28 @@ def test_fetch_bars_returns_the_datasource_contract() -> None:
     assert out["close"].iloc[-1] == 2.2
 
 
+def test_fetch_bars_keys_on_ts_init_the_close_not_ts_event_the_open() -> None:
+    """qs-3jxz: pins the corrected behavior directly. IB's raw bar date is the bar's START
+    (Nautilus's own IB integration documents ``ts_event`` as "start of the bar period"); a bar
+    labeled by its start violates CONTEXT.md's close-time convention and is exactly the
+    "错位一根 bar" hazard ``tests/backtest/test_bar_timestamp_convention.py`` warns about for
+    ``book_engine``. ``ts_init`` (Nautilus's own close-time field) is one full day later in this
+    fixture -- if the adapter ever regresses to reading ``ts_event`` again, this bar's ``ts``
+    would come back as 2025-01-02 instead of 2025-01-03, failing the assertion below."""
+    from quant.data.sources.ib_source import IBSource
+
+    def _one_bar(**_kwargs: object) -> list[object]:
+        return [_bar(1735776000_000000000, 1.0, 1.5, 0.9, 1.1, 100)]  # open 2025-01-02
+
+    out = IBSource(fetch_fn=_one_bar).fetch_bars(
+        Symbol.parse("us.stock.AAPL"),
+        datetime(2025, 1, 1, tzinfo=UTC),
+        datetime(2025, 1, 10, tzinfo=UTC),
+    )
+    assert len(out) == 1
+    assert out["ts"].iloc[0] == pd.Timestamp("2025-01-03", tz="UTC")  # ts_init, not ts_event
+
+
 def test_bars_outside_the_requested_window_are_dropped() -> None:
     """IB pads a request to its own duration units: asking for Jan-Mar 2025 returned data from
     2024-11-20. Passing that through hands a backtest bars from before its declared start --
@@ -63,10 +112,12 @@ def test_bars_outside_the_requested_window_are_dropped() -> None:
 
     def _padded(**_kwargs: object) -> list[object]:
         return [
-            _bar(1732060800_000000000, 9.0, 9.0, 9.0, 9.0, 1),  # 2024-11-20, before start
-            _bar(1735776000_000000000, 1.0, 1.5, 0.9, 1.1, 100),  # 2025-01-02
-            _bar(1735862400_000000000, 2.0, 2.5, 1.8, 2.2, 200),  # 2025-01-03
-            _bar(1740000000_000000000, 8.0, 8.0, 8.0, 8.0, 2),  # 2025-02-19, after end
+            # ts_init (close) explicit so the window clip -- which reads ts_init -- lands each
+            # bar unambiguously inside/outside [start, end], independent of the +1day default.
+            _bar(1732060800_000000000, 9.0, 9.0, 9.0, 9.0, 1, ts_close_ns=1732060800_000000000),
+            _bar(1735776000_000000000, 1.0, 1.5, 0.9, 1.1, 100, ts_close_ns=1735776000_000000000),
+            _bar(1735862400_000000000, 2.0, 2.5, 1.8, 2.2, 200, ts_close_ns=1735862400_000000000),
+            _bar(1740000000_000000000, 8.0, 8.0, 8.0, 8.0, 2, ts_close_ns=1740000000_000000000),
         ]
 
     out = IBSource(fetch_fn=_padded).fetch_bars(
