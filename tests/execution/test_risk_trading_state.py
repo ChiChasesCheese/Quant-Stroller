@@ -89,16 +89,28 @@ def test_non_positive_equity_blocks_a_fresh_entry_with_no_position() -> None:
 
 
 # --- drawdown circuit breaker --------------------------------------------------
-def test_drawdown_breaker_trips_and_latches() -> None:
+def test_drawdown_breaker_trips_and_latches_to_reducing_not_halted() -> None:
+    """qs-cyre: the AUTOMATIC breaker's latch target changed from HALTED to
+    REDUCING. Renamed from ``test_drawdown_breaker_trips_and_latches`` (which
+    asserted ``TradingState.HALTED`` here) — this pinned the old, deliberately
+    chosen behavior, so the rename+rewrite is not a silent loosening, it is the
+    ticket's whole point. Evidence: Nautilus ``risk/engine.pyx`` (v1.221.0)
+    denies reduce-only under HALTED but passes it under REDUCING, and our
+    ``TradingState`` is a documented analog of Nautilus's enum — so a book that
+    trips its OWN drawdown breaker should still be able to exit, matching a
+    real margin-call liquidation, not freeze solid until a human calls
+    resume(). HALTED remains available (unchanged) for a deliberate manual
+    "stop and hold" — see test_hard_halt_freezes_even_flatten below."""
     rm = RiskManager(max_intraday_drawdown_pct=0.10)
     # peak established at 100k
     assert rm.check(_buy(), _acct(equity=100_000.0), mark_price=100.0).ok
-    # equity down 12% from peak -> breaker trips -> deny + HALTED
+    # equity down 12% from peak -> breaker trips -> opening order denied, latches to REDUCING
     tripped = rm.check(_buy(), _acct(equity=88_000.0), mark_price=100.0)
     assert not tripped.ok
     assert "drawdown" in tripped.reason.lower()
-    assert rm.state == TradingState.HALTED
-    # latches: recovered equity still halted until an explicit resume()
+    assert rm.state == TradingState.REDUCING
+    # latches: recovered equity still reduce-only (opening still denied) until an
+    # explicit resume() — this order is a BUY on a flat account, i.e. opening.
     assert not rm.check(_buy(), _acct(equity=100_000.0), mark_price=100.0).ok
 
 
@@ -108,6 +120,110 @@ def test_drawdown_breaker_does_not_trip_within_threshold() -> None:
     # 8% drawdown < 10% threshold -> still active
     assert rm.check(_buy(), _acct(equity=92_000.0), mark_price=100.0).ok
     assert rm.state == TradingState.ACTIVE
+
+
+def test_drawdown_breaker_reducing_state_passes_reduce_only_and_blocks_opening() -> None:
+    """The core qs-cyre behavior change: once tripped to REDUCING, a held
+    position stays exitable (even the very order that trips the breaker, if it
+    is itself reduce-only), while opening/increasing orders are denied — same
+    contract as manual set_reducing(), and matching Nautilus REDUCING."""
+    rm = RiskManager(max_intraday_drawdown_pct=0.10)
+    held = Position(symbol=AAPL, qty=100.0, avg_price=100.0, market_price=100.0)
+    acct_peak = _acct(equity=100_000.0, positions=(held,))
+    assert rm.check(_sell(1.0), acct_peak, mark_price=100.0).ok  # establishes peak, no trip yet
+
+    acct_dd = _acct(equity=88_000.0, positions=(held,))  # -12% -> breach
+    # the tripping order itself is a SELL (reduce-only) -> still passes despite the trip
+    tripped = rm.check(_sell(10.0), acct_dd, mark_price=100.0)
+    assert tripped.ok, "reduce-only order must clear the gate even on the tripping tick"
+    assert rm.state == TradingState.REDUCING
+
+    # opening/increasing (BUY, grows the long) is blocked, and the trip reason surfaces
+    blocked = rm.check(_buy(10.0), acct_dd, mark_price=100.0)
+    assert not blocked.ok
+    assert "reduce-only" in blocked.reason.lower()
+    assert "drawdown" in blocked.reason.lower()
+
+    # a full flatten (closes the remaining 90) is still fine
+    assert rm.check(_order(OrderSide.SELL, 90.0), acct_dd, mark_price=100.0).ok
+
+
+def test_drawdown_breaker_reducing_allows_covering_a_short() -> None:
+    """Reduce-only is symmetric: a BUY that covers a short must pass too."""
+    rm = RiskManager(max_intraday_drawdown_pct=0.10)
+    short = Position(symbol=AAPL, qty=-100.0, avg_price=100.0, market_price=100.0)
+    acct_peak = _acct(equity=100_000.0, positions=(short,))
+    assert rm.check(_buy(1.0), acct_peak, mark_price=100.0).ok  # covering BUY, establishes peak
+
+    acct_dd = _acct(equity=88_000.0, positions=(short,))
+    cover = rm.check(_buy(10.0), acct_dd, mark_price=100.0)
+    assert cover.ok
+    assert rm.state == TradingState.REDUCING
+
+    # SELL grows the short further -> blocked
+    grow_short = rm.check(_sell(10.0), acct_dd, mark_price=100.0)
+    assert not grow_short.ok
+
+
+def test_drawdown_breaker_reducing_denies_flip_through_flat() -> None:
+    """``_is_reducing`` (and therefore REDUCING) matches Nautilus reduce-only
+    strictly: an order that would flip the position through zero into the
+    opposite side both closes the old side AND opens a new one, so it is not
+    reduce-only and must still be denied — same rule as manual REDUCING
+    (test_reducing_state_allows_reducing_blocks_opening), just also exercised
+    post-breaker-trip here."""
+    rm = RiskManager(max_intraday_drawdown_pct=0.10)
+    held = Position(symbol=AAPL, qty=100.0, avg_price=100.0, market_price=100.0)
+    acct_peak = _acct(equity=100_000.0, positions=(held,))
+    assert rm.check(_sell(1.0), acct_peak, mark_price=100.0).ok
+
+    acct_dd = _acct(equity=88_000.0, positions=(held,))
+    assert rm.check(_sell(10.0), acct_dd, mark_price=100.0).ok  # trips via a reduce-only order
+    assert rm.state == TradingState.REDUCING
+
+    flip = rm.check(
+        _order(OrderSide.SELL, 200.0), acct_dd, mark_price=100.0
+    )  # closes 100 long + opens 100 short
+    assert not flip.ok
+
+
+def test_drawdown_breaker_does_not_downgrade_a_manual_halt_to_reducing() -> None:
+    """The auto-trip only escalates from ACTIVE; it must never soften an
+    operator's explicit halt() into the lighter REDUCING state — a manual
+    "stop and hold" stays a full freeze regardless of what the equity curve
+    does next."""
+    rm = RiskManager(max_intraday_drawdown_pct=0.10)
+    assert rm.check(_buy(1.0), _acct(equity=100_000.0), mark_price=100.0).ok  # establish peak
+    rm.halt("manual: investigating a data feed issue")
+
+    # -50% would trip the breaker if the book were ACTIVE
+    blocked = rm.check(_buy(1.0), _acct(equity=50_000.0), mark_price=100.0)
+    assert not blocked.ok
+    assert rm.state == TradingState.HALTED
+    assert "halt" in blocked.reason.lower()
+
+
+def test_manual_halt_still_freezes_reduce_only_even_after_a_breaker_trip() -> None:
+    """HALTED remains the heavier, fully-frozen state — unaffected by this
+    ticket (qs-cyre only retargets the AUTOMATIC drawdown breaker). A manual
+    halt() escalation on top of an auto-REDUCING book still blocks exits too,
+    matching Nautilus HALTED (denies reduce-only) — see
+    test_hard_halt_freezes_even_flatten for the single-call baseline."""
+    rm = RiskManager(max_intraday_drawdown_pct=0.10)
+    held = Position(symbol=AAPL, qty=100.0, avg_price=100.0, market_price=100.0)
+    acct_peak = _acct(equity=100_000.0, positions=(held,))
+    assert rm.check(_sell(1.0), acct_peak, mark_price=100.0).ok
+
+    acct_dd = _acct(equity=88_000.0, positions=(held,))
+    assert rm.check(
+        _sell(10.0), acct_dd, mark_price=100.0
+    ).ok  # auto-trip -> REDUCING, exit still open
+    assert rm.state == TradingState.REDUCING
+
+    rm.halt("manual escalation to full freeze")
+    assert rm.state == TradingState.HALTED
+    frozen = rm.check(_sell(10.0), acct_dd, mark_price=100.0)
+    assert not frozen.ok  # even reduce-only denied now
 
 
 # --- absolute fat-finger notional cap -----------------------------------------
@@ -229,6 +345,9 @@ def test_flatten_orders_pass_in_reducing_state() -> None:
 def test_hard_halt_freezes_even_flatten() -> None:
     # a hard halt() is a total freeze (stop AND hold) — it does not pass its own flatten;
     # that is the deliberate difference from the reduce-only flatten workflow above.
+    # Unchanged by qs-cyre: only the AUTOMATIC drawdown breaker's latch target moved to
+    # REDUCING; a manual halt() is still the heavier, fully-frozen HALTED state, matching
+    # Nautilus HALTED (denies reduce-only too, risk/engine.pyx v1.221.0).
     acct = _acct(positions=(Position(symbol=AAPL, qty=100.0, avg_price=150.0, market_price=100.0),))
     rm = RiskManager()
     rm.halt("total freeze")
