@@ -154,6 +154,57 @@ def test_instrument_for_cn_stock_with_exchange_suffix() -> None:
     assert _instrument_for("cn.stock.600000.XSHG").id.venue.value == "XSHG"
 
 
+# --- qs-30mv: instrument_spec is the source of truth for lot/tick, not a -------------
+# --- TestInstrumentProvider fixture coincidence --------------------------------------
+
+
+def test_instrument_for_us_stock_lot_and_tick_match_instrument_spec() -> None:
+    """us.stock's yaml says lot_size=1; ``TestInstrumentProvider.equity()`` used to
+    return lot_size=100 regardless of market -- a silent mismatch qs-30mv found on the
+    one market where the wrong constant is loudest (whole-share US names)."""
+    from quant.backtest.nautilus_engine import _instrument_for
+    from quant.core.instruments import instrument_spec
+
+    spec = instrument_spec("us.stock")
+    ins = _instrument_for("us.stock.AAPL")
+    assert float(ins.lot_size) == spec.lot_size == 1.0
+    assert float(ins.price_increment) == spec.tick_size
+
+
+def test_instrument_for_cn_stock_lot_and_tick_match_instrument_spec() -> None:
+    """cn.stock's board-lot of 100 must come FROM instrument_spec, not from
+    ``TestInstrumentProvider.equity()`` happening to default to 100 for every market it
+    is asked for (qs-30mv: the old code passed this test by coincidence, not design --
+    it would have returned 100 even if the yaml said otherwise)."""
+    from quant.backtest.nautilus_engine import _instrument_for
+    from quant.core.instruments import instrument_spec
+
+    spec = instrument_spec("cn.stock")
+    ins = _instrument_for("cn.stock.600000.XSHG")
+    assert float(ins.lot_size) == spec.lot_size == 100.0
+    assert float(ins.price_increment) == spec.tick_size
+
+
+def test_nautilus_lot_size_is_documented_decorative_not_enforced() -> None:
+    """qs-30mv's central finding: nautilus-trader 1.221.0's ``Instrument.make_qty``
+    quantizes to the size_increment's DECIMAL PRECISION only (0 decimal places for an
+    integer increment) -- never to an integer multiple/step of it, and ``Equity``
+    additionally hardcodes ``size_increment=1`` regardless of ``lot_size``. A 150-share
+    order on a lot_size=100 instrument is accepted unrounded by Nautilus itself.
+
+    This is why ``target_shares`` (``quant.portfolio.sizing``) remains the SOLE board-lot
+    enforcement layer in both the backtest (``BookNautilusEngine._replay``) and the live
+    (``LiveEngine``) paths: Nautilus's own Instrument fields are correct, spec-sourced
+    metadata now (see the two tests above) but not an enforcement mechanism -- see
+    ``_instrument_for``'s docstring for the full writeup and the upstream evidence."""
+    from quant.backtest.nautilus_engine import _instrument_for
+
+    ins = _instrument_for("cn.stock.600000.XSHG")
+    assert float(ins.lot_size) == 100.0
+    # Nautilus passes a non-lot-multiple straight through -- no quantization happens here.
+    assert float(ins.make_qty(150)) == 150.0
+
+
 # --- qs-lve.7: incremental (live-shaped) signal source + backtest-live parity ----
 
 

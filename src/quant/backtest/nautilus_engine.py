@@ -439,12 +439,69 @@ def _clean_ohlc(bars: pd.DataFrame) -> pd.DataFrame:
 _CRYPTO_PROVIDERS = {"BTC": "btcusdt_binance", "ETH": "ethusdt_binance", "ADA": "adausdt_binance"}
 
 
+def _price_precision_for(tick_size: float) -> int:
+    """Decimal places implied by a yaml ``tick_size`` (0.01 -> 2, 1.0 -> 0)."""
+    from decimal import Decimal
+
+    exponent = Decimal(str(tick_size)).as_tuple().exponent
+    return max(0, -int(exponent)) if isinstance(exponent, int) else 0
+
+
+def _equity_from_spec(market_full: str, code: str, venue: str):  # type: ignore[no-untyped-def]
+    """Build a Nautilus ``Equity`` whose id/venue/price_increment/lot_size all come from
+    ``instrument_spec(market_full)`` (config/markets/<market>.yaml) -- the SAME source of
+    truth :func:`quant.portfolio.sizing.target_shares` uses, instead of
+    ``TestInstrumentProvider.equity()``'s market-blind fixture defaults (qs-30mv)."""
+    from nautilus_trader.model.currencies import USD
+    from nautilus_trader.model.identifiers import InstrumentId, Symbol, Venue
+    from nautilus_trader.model.instruments import Equity
+    from nautilus_trader.model.objects import Price, Quantity
+
+    from quant.core.instruments import instrument_spec
+
+    spec = instrument_spec(market_full)
+    precision = _price_precision_for(spec.tick_size)
+    return Equity(
+        instrument_id=InstrumentId(symbol=Symbol(code), venue=Venue(venue)),
+        raw_symbol=Symbol(code),
+        currency=USD,  # no per-market currency in the yaml today; USD matches prior behavior
+        price_precision=precision,
+        price_increment=Price(spec.tick_size, precision=precision),
+        lot_size=Quantity.from_int(int(spec.lot_size)),
+        ts_event=0,
+        ts_init=0,
+    )
+
+
 def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
     """Map a ``<market>.<kind>.<code>`` symbol to a Nautilus instrument.
 
-    ``None`` defaults to BTC/USDT (back-compat). crypto.spot uses the known
-    USDT-quoted test pairs; us.stock builds an Equity (USD, whole shares); fx.spot
-    a CurrencyPair. Venue and quote currency are read off the returned instrument."""
+    ``None`` defaults to BTC/USDT (back-compat). crypto.spot uses the known USDT-quoted
+    test pairs; fx.spot a CurrencyPair (both still ``TestInstrumentProvider`` fixtures --
+    out of this ticket's scope, see qs-odmp for crypto options). us.stock / cn.stock build
+    a real ``Equity`` from ``instrument_spec(market)`` (:func:`_equity_from_spec`) so
+    ``price_increment``/``lot_size`` reflect the market yaml rather than a fixture default
+    that happened to read 100 for every market regardless of what the yaml said (qs-30mv:
+    this is why the old cn.stock board lot "worked" -- lot_size=100 was the fixture's
+    constant, not something the yaml drove -- while us.stock silently got the same wrong
+    100, just with no test loud enough to notice).
+
+    **Nautilus's own Instrument fields are correct now, but they remain metadata, not
+    enforcement.** nautilus-trader 1.221.0's ``Instrument.make_qty`` quantizes to the
+    ``size_increment``'s DECIMAL PRECISION only (0 decimal places for an integer
+    increment) -- never to an integer multiple/step of it -- and ``Equity`` additionally
+    hardcodes ``size_increment=1`` regardless of ``lot_size`` (see
+    ``nautilus_trader/model/instruments/equity.pyx``). A 150-share order against a
+    lot_size=100 instrument is accepted unrounded by Nautilus itself; verified in
+    ``tests/backtest/test_nautilus_engine.py::test_nautilus_lot_size_is_documented_decorative_not_enforced``.
+    So retiring :func:`quant.portfolio.sizing.target_shares`'s Python-side lot rounding in
+    favor of native Nautilus enforcement (qs-30mv's first-choice remedy, in full) is not
+    achievable with this nautilus-trader version -- it is a genuine upstream limitation,
+    not a design choice we made. ``target_shares`` stays the SOLE board-lot enforcement
+    layer for both :class:`~quant.backtest.book_engine.BookNautilusEngine` (backtest) and
+    :class:`~quant.execution.engine.LiveEngine` (live/paper); the two must never disagree
+    on ``lot_size`` (that's a ``spec.lot_size == instrument.lot_size`` invariant, tested).
+    Venue and quote currency are read off the returned instrument."""
     from nautilus_trader.test_kit.providers import TestInstrumentProvider
 
     if symbol is None:
@@ -463,13 +520,12 @@ def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
             )
         return getattr(TestInstrumentProvider, _CRYPTO_PROVIDERS[base])()
     if market_full == "us.stock":
-        return TestInstrumentProvider.equity(symbol=code, venue="XNAS")
+        return _equity_from_spec(market_full, code, "XNAS")
     if market_full == "cn.stock":
-        # A-share equity: exchange suffix (.XSHE/.XSHG) becomes the venue; board-lot realism
-        # (100-share lots) is approximated by whole shares, same as the us.stock mapping.
+        # A-share equity: exchange suffix (.XSHE/.XSHG) becomes the venue.
         base, _, suffix = code.partition(".")
         venue = "XSHG" if suffix == "XSHG" else "XSHE"
-        return TestInstrumentProvider.equity(symbol=base, venue=venue)
+        return _equity_from_spec(market_full, base, venue)
     if market_full == "fx.spot":
         pair = code if "/" in code else f"{code[:3]}/{code[3:]}"
         return TestInstrumentProvider.default_fx_ccy(pair)
