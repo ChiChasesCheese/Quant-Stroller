@@ -421,3 +421,19 @@ class TestCnStockConstraints:
         # one deployment buy of ~500k at cn taker_bps=2.5 -> ~¥125 commission drag
         notional = float((priced.fills["qty"] * priced.fills["px"]).abs().sum())
         assert drag == pytest.approx(notional * 2.5 / 1e4, rel=0.05)
+
+
+@pytest.mark.parametrize(("market", "code"), [("us.stock", "AAPL"), ("cn.stock", "600000.XSHG")])
+def test_book_engine_lot_matches_nautilus_instrument_lot(market: str, code: str) -> None:
+    """qs-30mv acceptance: the `lot` this engine enforces via `target_shares` (Python
+    side) and the `lot_size` Nautilus's own instrument reports must never silently
+    disagree -- both are built from the SAME `instrument_spec(market)` now
+    (`_instrument_for`'s docstring has the full writeup of why Nautilus's field is
+    correct metadata but not itself an enforcement mechanism)."""
+    pytest.importorskip("nautilus_trader")
+    from quant.backtest.nautilus_engine import _instrument_for
+    from quant.core.instruments import instrument_spec
+
+    spec = instrument_spec(market)
+    ins = _instrument_for(f"{market}.{code}")
+    assert float(ins.lot_size) == spec.lot_size

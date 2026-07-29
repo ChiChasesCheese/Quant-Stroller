@@ -305,6 +305,12 @@ class BookNautilusEngine:
         lot = spec.lot_size
         codes = [str(c) for c in weights.columns]
         instruments = {c: _instrument_for(f"{market}.{c}") for c in codes}
+        # qs-30mv: instruments are built FROM instrument_spec too (see _instrument_for's
+        # docstring), so `lot` above and `ins.lot_size` below can never silently disagree
+        # -- but ENFORCEMENT still happens only via `lot` (target_shares, below).
+        # nautilus-trader 1.221.0's own Instrument.make_qty does not quantize to lot
+        # multiples (only to size_increment's decimal precision), so instrument.lot_size
+        # is correct, spec-sourced metadata but not a substitute for the Python rounding.
         iid_to_code = {ins.id: c for c, ins in instruments.items()}
         bar_types = {
             c: BarType.from_str(f"{ins.id}-1-MINUTE-LAST-EXTERNAL")
