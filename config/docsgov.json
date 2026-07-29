@@ -444,6 +444,14 @@
     "last_reviewed": "2026-07-19"
    },
    {
+    "path": "docs/onboarding/v05-to-v07-evolution.md",
+    "last_reviewed": "2026-07-29"
+   },
+   {
+    "path": "docs/onboarding/architecture-tour.md",
+    "last_reviewed": "2026-07-29"
+   },
+   {
     "path": "docs/getting-started.md",
     "last_reviewed": "2026-07-19"
    },
@@ -989,6 +997,14 @@
     "type": "engineer"
    },
    "docs/engineer/web-console-benchmarks.md": {
+    "owner": "infra",
+    "type": "engineer"
+   },
+   "docs/onboarding/v05-to-v07-evolution.md": {
+    "owner": "infra",
+    "type": "engineer"
+   },
+   "docs/onboarding/architecture-tour.md": {
     "owner": "infra",
     "type": "engineer"
    },
