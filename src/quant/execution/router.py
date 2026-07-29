@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderStatus, Position
+from quant.execution.trade_db import TradeDB
 
 
 @dataclass(frozen=True)
@@ -145,7 +146,9 @@ class BrokerRouter:
             )
         return results
 
-    def flatten_all(self, *, client_prefix: str = "kill-flatten") -> FlattenSweepResult:
+    def flatten_all(
+        self, *, client_prefix: str = "kill-flatten", trade_db: TradeDB | None = None
+    ) -> FlattenSweepResult:
         """Best-effort flatten (close every position) on every configured broker.
 
         Runs :meth:`cancel_all` first — a resting limit could otherwise fight the
@@ -162,6 +165,14 @@ class BrokerRouter:
         exposure/rate/drawdown gates a kill is invoked to escape (REDUCING and HALTED
         both leave the exit door open — see qs-cyre / PR #591). Not an atomic
         cross-venue transaction — see :class:`BrokerActionResult`.
+
+        ``trade_db`` (qs-offm, optional): when given, every order that actually
+        reached the venue (submit didn't raise) is journaled with ``book="kill"`` —
+        an explicit, queryable marker that this fill came from the kill switch, not
+        a book's normal rebalance path. ``None`` (default) keeps the pre-qs-offm
+        behavior: ``flatten_all`` writes nothing durable on its own, same as before
+        this ticket (the caller — a book's own persisted trade_db, if any — already
+        owns the normal audit trail via ``LiveEngine.tick``).
         """
         cancel_results = self.cancel_all()
         from quant.execution.risk import RiskManager  # local: avoid import-time coupling
@@ -190,6 +201,8 @@ class BrokerRouter:
                     continue
                 if result.id is not None:
                     self._order_broker[result.id] = broker
+                if trade_db is not None:
+                    trade_db.record(result, book="kill")
                 succeeded.append(result.id or result.client_id)
             flatten_results.append(
                 BrokerActionResult(

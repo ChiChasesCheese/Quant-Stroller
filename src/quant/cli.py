@@ -1616,7 +1616,17 @@ def openbb_probe_cmd(snapshot: str | None) -> None:
     help="Required together with --flatten: explicit confirmation for a real position close.",
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit a machine-readable JSON report")
-def kill(flatten: bool, confirmed: bool, as_json: bool) -> None:
+@click.option(
+    "--trade-db-path",
+    "trade_db_path",
+    default=None,
+    type=click.Path(dir_okay=False),
+    help="Journal --flatten's closing orders to this TradeDB sqlite file under "
+    "book='kill' (qs-offm), so a kill-triggered fill shows up in the same audit "
+    "trail as a book's normal orders instead of only in this command's own log. "
+    "Optional; cancel-only mode ignores it (cancel creates no new order to journal).",
+)
+def kill(flatten: bool, confirmed: bool, as_json: bool, trade_db_path: str | None) -> None:
     """Kill switch: cancel every open order (and, with --flatten, close every position)
     on every configured broker — an entry point independent of Prefect/daily_flow/
     LiveEngine, so a jammed scheduler process cannot make this command unable to run
@@ -1650,7 +1660,12 @@ def kill(flatten: bool, confirmed: bool, as_json: bool) -> None:
 
     router = build_kill_router()
     if flatten:
-        sweep = router.flatten_all()
+        trade_db = None
+        if trade_db_path is not None:
+            from quant.execution.trade_db import TradeDB
+
+            trade_db = TradeDB(trade_db_path)
+        sweep = router.flatten_all(trade_db=trade_db)
         legs = [("cancel", sweep.cancel), ("flatten", sweep.flatten)]
         ok = sweep.ok
     else:

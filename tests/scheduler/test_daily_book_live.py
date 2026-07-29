@@ -341,6 +341,11 @@ def test_daily_flow_book_path_persists_broker_across_calls(tmp_path: Path) -> No
     assert {str(p.symbol): p.qty for p in positions}[str(aaa)] == pytest.approx(375.0)
     # every submitted order across both days landed in the ledger (audit trail)
     assert len(db.orders()) >= 2
+    # qs-offm: every one of those orders is attributed to THIS book, not just
+    # distinguishable-by-which-sqlite-file-you-pointed-at.
+    for order in db.orders():
+        assert order.id is not None
+        assert db.book_of(order.id) == spec.name
 
 
 def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Path) -> None:

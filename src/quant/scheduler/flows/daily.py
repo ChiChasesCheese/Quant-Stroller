@@ -1039,7 +1039,9 @@ def _run_book_path(
             db.save_account(acct.cash, broker.positions())
             db.save_equity_point(now or datetime.now(UTC), acct.equity)
             for order in tick.submitted:
-                db.record(order)
+                # qs-offm: book attribution — the only thing that made TWO books
+                # accidentally sharing a trade_db_path indistinguishable before.
+                db.record(order, book=book.name)
         # qs-ddil: tick.fills carries the three TCA prices and used to die with the process,
         # which is why the cost-drift patrol (qs-2cm8/#480) shipped with no data source. The
         # log is stamped with WHICH broker filled, so a downstream patrol can tell a venue
