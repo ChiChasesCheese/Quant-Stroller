@@ -1023,6 +1023,57 @@ def replay_decisions_cmd(
     sys.exit(1)
 
 
+@cli.command("shadow-diff")
+@click.option("--shadow", "shadow_path", required=True, type=click.Path(path_type=Path))
+@click.option("--replay", "replay_path", required=True, type=click.Path(path_type=Path))
+@click.option(
+    "--weight-atol",
+    type=float,
+    default=1e-9,
+    show_default=True,
+    help="see quant.experiment.replay_decisions.diff_shadow_replay's docstring for why this "
+    "default is non-zero, unlike replay-decisions' own --weight-atol",
+)
+def shadow_diff_cmd(shadow_path: Path, replay_path: Path, weight_atol: float) -> None:
+    """Divergence-rate REPORT between a shadow-recorded decision sequence and an offline replay
+    of the same book/window (qs-x7u0, the design spec's §4B).
+
+    ``--shadow`` is a jsonl written by
+    :class:`~quant.experiment.replay_decisions.DecisionRecorder` (see
+    ``quant.papertrack.shadow.build_shadow_node``'s docstring for the manual runbook that
+    produces one). ``--replay`` is a jsonl produced by ``quant replay-decisions --out`` covering
+    (nominally) the same book and session.
+
+    Unlike ``replay-decisions``, this command NEVER exits non-zero on a divergence and prints no
+    "DIVERGED" verdict: a shadow run only proves consistency on the timepoints it happens to
+    share with the replay (see the design spec's §5 "necessary, not sufficient" framing, and
+    ``diff_shadow_replay``'s own docstring for the two concrete reasons the moment sets routinely
+    differ even when nothing is wrong). The report is for a human to read, not a gate to pass.
+    """
+    from quant.experiment.replay_decisions import diff_shadow_replay, read_jsonl
+
+    shadow = read_jsonl(shadow_path)
+    replay = read_jsonl(replay_path)
+    try:
+        report = diff_shadow_replay(shadow, replay, weight_atol=weight_atol)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    click.echo(f"{report.book}: shadow={shadow_path} replay={replay_path}")
+    click.echo(
+        f"  matched {report.matched} timepoints; {len(report.divergences)} diverged "
+        f"({report.divergence_rate:.2%})"
+    )
+    click.echo(
+        f"  only in shadow: {len(report.only_in_shadow)}; only in replay: "
+        f"{len(report.only_in_replay)}"
+    )
+    for d in report.divergences:
+        click.echo(f"  {d.moment_utc} / {d.mark_field}: max_abs_deviation={d.max_abs_deviation}")
+        click.echo(f"    shadow: {d.shadow_weights}")
+        click.echo(f"    replay: {d.replay_weights}")
+
+
 @cli.command("factor-report")
 @click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
 @click.option(

@@ -60,3 +60,51 @@ def test_unknown_venue_is_refused_rather_than_silently_defaulted() -> None:
 
     with pytest.raises(ValueError, match="venue"):
         build_sandbox_node_config(trader_id="QUANT-001", venue="")
+
+
+class TestLiveStrategies:
+    """``live_strategies`` (qs-x7u0): registering an ALREADY-CONSTRUCTED Nautilus ``Strategy``
+    object -- e.g. a :class:`~quant.strategy.shadow_recorder.ShadowRecorder` built around a live
+    ``TradableToken`` -- rather than a declarative ``ImportableStrategyConfig``. Extends
+    ``build_sandbox_node`` (qs-lve.17), does not fork it."""
+
+    def _dummy_strategy(self) -> object:
+        from nautilus_trader.examples.strategies.subscribe import (
+            SubscribeStrategy,
+            SubscribeStrategyConfig,
+        )
+
+        return SubscribeStrategy(SubscribeStrategyConfig(instrument_id="BTCUSDT-PERP.OKX"))
+
+    def test_a_live_strategy_object_reaches_the_trader(self) -> None:
+        from quant.execution.trading_node import build_sandbox_node
+
+        strategy = self._dummy_strategy()
+        node = build_sandbox_node(trader_id="QUANT-001", venue="OKX", live_strategies=[strategy])
+        try:
+            assert node.trader.strategies() == [strategy]
+        finally:
+            node.dispose()
+
+    def test_omitting_both_strategies_and_live_strategies_keeps_the_stock_default(self) -> None:
+        """Unchanged behavior from before qs-x7u0: no arguments still builds the stock example
+        strategy this module has always defaulted to."""
+        from quant.execution.trading_node import build_sandbox_node
+
+        node = build_sandbox_node(trader_id="QUANT-001", venue="OKX")
+        try:
+            assert node.trader.strategies()
+        finally:
+            node.dispose()
+
+    def test_live_strategies_alone_does_not_also_build_the_stock_default(self) -> None:
+        """A caller that only wants ITS strategy on the node (e.g. a shadow run) must not also
+        get the stock ``SubscribeStrategy`` registered alongside it unasked."""
+        from quant.execution.trading_node import build_sandbox_node
+
+        strategy = self._dummy_strategy()
+        node = build_sandbox_node(trader_id="QUANT-001", venue="OKX", live_strategies=[strategy])
+        try:
+            assert len(node.trader.strategies()) == 1
+        finally:
+            node.dispose()

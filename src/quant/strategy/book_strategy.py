@@ -236,11 +236,29 @@ class BookStrategy(Strategy):  # type: ignore[misc]
         if asof is None:
             return
         weights = self._spec.target_weights(panel, asof, field)
+        # `asof` is already UTC-aware here: `_panel()` builds every index with `tz="UTC"`.
+        self._on_decision(asof, field, weights)
         if weights is None:
             self.log.info(f"{self._spec.name}: warm-up at {field}")
             return
         self.log.info(f"{self._spec.name}: {field} moment weights={dict(weights)}")
         self._rebalance(weights)
+
+    def _on_decision(
+        self, moment_utc: pd.Timestamp, field: str, weights: Mapping[str, float] | None
+    ) -> None:
+        """Extension point: fires for EVERY evaluated decision, including a warm-up ``None`` --
+        called unconditionally, before ``_rebalance`` ever runs (qs-x7u0).
+
+        No-op here: :class:`BookStrategy` IS the trading path and needs no observer of its own
+        decisions. :class:`~quant.strategy.shadow_recorder.ShadowRecorder` overrides this to
+        record ``(moment_utc, field, weights)`` in the same vocabulary
+        :mod:`quant.experiment.replay_decisions` uses (``Decision``), and ALSO overrides
+        ``_rebalance`` to never reach ``_market``/``submit_order`` -- so shadow mode is
+        structurally incapable of trading (the code path is replaced, not gated by a runtime
+        flag), not merely told not to. See
+        ``docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md`` §4B."""
+        return None
 
     def _panel(self) -> dict[str, pd.DataFrame]:
         """The accumulated bars, reshaped into the same ``(field -> DataFrame)`` panel shape

@@ -24,6 +24,7 @@ dressed as architecture.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -74,24 +75,42 @@ def build_sandbox_node(
     venue: str,
     starting_balances: tuple[str, ...] = DEFAULT_BALANCES,
     strategies: list[Any] | None = None,
+    live_strategies: Sequence[Any] = (),
 ) -> Any:
     """Build (not start) a live :class:`TradingNode` around the sandbox venue.
 
     Building is the verifiable claim at this tier: the config is valid, the factories resolve,
     and the strategies reach the trader. Starting it against a real socket is the part that
-    needs credentials."""
+    needs credentials.
+
+    ``strategies`` (unchanged from before qs-x7u0) are declarative
+    :class:`~nautilus_trader.config.ImportableStrategyConfig` entries -- Nautilus resolves and
+    constructs them itself from a JSON-primitive ``config`` dict, which is why the stock example
+    strategy this function defaults to when both arguments are empty (``_default_strategy_config``)
+    works that way. ``live_strategies`` (qs-x7u0) is for the opposite case: an ALREADY-CONSTRUCTED
+    Nautilus ``Strategy`` object -- e.g. a
+    :class:`~quant.strategy.shadow_recorder.ShadowRecorder` built around a live
+    ``TradableToken``/``bar_types``/``venue`` triple, none of which are JSON-primitive config a
+    declarative ``ImportableStrategyConfig`` could carry. Each is registered via
+    ``node.trader.add_strategy(...)`` after ``node.build()`` -- the SAME mechanism
+    ``scripts/ib_overnight_node.py`` already uses to attach a live ``BookStrategy`` to its own
+    hand-built node, not a new one invented here."""
     from nautilus_trader.adapters.sandbox.factory import SandboxLiveExecClientFactory
     from nautilus_trader.live.node import TradingNode
 
+    if strategies is None:
+        strategies = [] if live_strategies else [_default_strategy_config()]
     config = build_sandbox_node_config(
         trader_id=trader_id,
         venue=venue,
         starting_balances=starting_balances,
-        strategies=strategies if strategies is not None else [_default_strategy_config()],
+        strategies=strategies,
     )
     node = TradingNode(config=config)
     node.add_exec_client_factory(venue, SandboxLiveExecClientFactory)
     node.build()
+    for strategy in live_strategies:
+        node.trader.add_strategy(strategy)
     return node
 
 
