@@ -51,16 +51,45 @@ from __future__ import annotations
 import pytest
 
 from quant.papertrack.books import BOOK_REGISTRY
-from research.dryrun_book_suite import CACHE, _run_registry_book, _run_suite, main
+from research.dryrun_book_suite import CACHE, SLEEVE_UNIVERSE, _run_registry_book, _run_suite, main
 
-_CACHE_PRESENT = CACHE.exists() and any(CACHE.iterdir())
+
+def _missing_cache_tickers() -> list[str]:
+    """Every ticker this suite actually reads that has no ``bars.csv`` in the local
+    ``.baseline_cache`` yet: the fixed 20-name ``SLEEVE_UNIVERSE`` the synthetic sleeve probes
+    share, plus each ``BOOK_REGISTRY`` book's own declared universe (mirrors the precise
+    per-ticker probe ``tests/experiment/test_replay_decisions_golden.py``'s
+    ``_baseline_cache_ready()`` already uses, rather than reinventing a third pattern).
+
+    The old probe (``CACHE.exists() and any(CACHE.iterdir())``) only asked "is the directory
+    non-empty" — fooled by a *partial* fill. A full, unscoped ``uv run pytest -q`` run can
+    provision ``.baseline_cache`` incrementally as unrelated tests run (some call
+    ``ensure_remote_baseline()`` for THEIR OWN symbols), so by the time this file's tests run
+    the cache directory holds e.g. only ``BOOK_REGISTRY``'s own tickers (VZ/AMZN/SPY/...) with
+    none of ``SLEEVE_UNIVERSE`` present — non-empty, but still not what ``_run_suite`` needs,
+    which still hits its "no baseline data" path (qs-rueg)."""
+    missing: list[str] = []
+    for code in SLEEVE_UNIVERSE:
+        if not (CACHE / code / "1d" / "bars.csv").exists():
+            missing.append(code)
+    for factory in BOOK_REGISTRY.values():
+        for code in factory().universe:
+            if code not in missing and not (CACHE / code / "1d" / "bars.csv").exists():
+                missing.append(code)
+    return missing
+
+
+_CACHE_MISSING = _missing_cache_tickers()
 
 #: Only the tests that actually replay real cached bars need this — ``TestMainExitCodeWiring``
 #: and the registry-not-empty check are pure structure/unit tests and should still run (and
 #: still catch a real regression) on a CI box with no baseline cache provisioned.
 needs_baseline_cache = pytest.mark.skipif(
-    not _CACHE_PRESENT,
-    reason="no .baseline_cache/us/stock provisioned locally — see tests/data/test_provision.py",
+    bool(_CACHE_MISSING),
+    reason=(
+        "`.baseline_cache/us/stock` missing tickers this suite needs "
+        f"({len(_CACHE_MISSING)}): {', '.join(_CACHE_MISSING)} — see tests/data/test_provision.py"
+    ),
 )
 
 #: Findings already diagnosed and written up — keyed by the ``BOOK_REGISTRY`` name the problem
