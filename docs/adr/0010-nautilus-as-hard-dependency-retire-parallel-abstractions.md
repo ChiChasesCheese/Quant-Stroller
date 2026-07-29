@@ -55,9 +55,11 @@ ADR-0008 选定 Nautilus 作为实盘/事件驱动路线,但把它留在 `[nauti
 
 **对策略完全一样。** Nautilus 有原生适配器就用它;没有的用 `BaseBroker` 实现,经桥变成一个
 Nautilus venue。这不是权宜——**Nautilus 永远不会覆盖所有场所**,而我们需要的恰好包括它没覆盖的:
-**Deribit 无原生适配器,而 crypto 期权 sell-vol pod(qs-y1na)必须走它**。
+~~Deribit 无原生适配器,而 crypto 期权 sell-vol pod(qs-y1na)必须走它~~ **这行判词已被证伪,
+见下面 qs-lwdv 补节——Deribit 原生适配器 1.222.0 起就存在,而且期权覆盖不是零。**
 
-所以 `BaseBroker` 是**扩展点**,和四个 ABC 缝同性质;桥是它接入 Nautilus 的适配器,不是债。
+所以 `BaseBroker` 是**扩展点**,和四个 ABC 缝同性质;桥是它接入 Nautilus 的适配器,不是债——
+但 Deribit 这一格具体走桥还是走原生适配器,现在是一个需要权衡的选择,不是别无选择。
 
 ~~真正该退的仍然是状态映射表那一类:同一个概念两套模型。~~ **这句话本身也被证否了
 (qs-df69,2026-07-28 补,见下节)**——桥和映射表**都**是翻译,不是重复;初判把「翻译」和
@@ -87,6 +89,52 @@ Nautilus venue。这不是权宜——**Nautilus 永远不会覆盖所有场所*
 
 `LiveEngine` 的裁决(收窄,长期与 qs-wnok 的 `BookStrategy` 并存,按 venue 能力分岔)同样详见
 该 spec §5,不在此重复。
+
+## Deribit 判词更正 + 升级评估(2026-07-29 补,qs-lwdv,as-of nautilus_trader==1.230.0)
+
+上面「`Deribit 无原生适配器`」这行判词写下当天就已过期——`nautilus_trader` 1.222.0
+(2026 年内发布)起就带原生 Deribit adapter。隔离 py3.12 venv 装 1.230.0(2026-06-29,PyPI
+latest)做了源码 + 运行时实测,而不是转述 changelog:
+
+**期权覆盖不是零。** `nautilus_trader.core.nautilus_pyo3.DeribitProductType` 有
+`FUTURE`/`FUTURE_COMBO`/`OPTION`/`OPTION_COMBO`/`SPOT` 五个变体;
+`DeribitInstrumentProvider.load_all_async` 按 `product_type` 请求 instrument,
+`model/instruments/base.pyx` 里显式 `elif isinstance(pyo3_instrument, nautilus_pyo3.
+CryptoOption): CryptoOption.from_pyo3_c(...)`(还有 `CryptoOptionSpread` 分支)——期权
+instrument 能被原生 load。`adapters/deribit/data.py` 有期权专属的
+`_subscribe_option_greeks`/`_unsubscribe_option_greeks`(streaming Greeks);订单簿/quote/
+trade 订阅与 `execution.py` 的 `_submit_order`/`_submit_order_list` 都是通用路径,不按品类
+过滤。模块 docstring 原话:"Instrument definitions for futures, options, spot, and combo
+instruments."
+
+**但升级本身现在不做——不是"能不能"的问题,是三个独立门槛,任一不满足都不该动:**
+
+1. **Python 下限**:`nautilus_trader==1.222.0`(Deribit adapter 首次出现的版本)起
+   `requires-python` 变成 `>=3.12,<3.15`(逐版本 `uv pip install --dry-run` 核实
+   1.222/1.223/1.224/1.230 全部拒绝 py3.11)。升级到 1.222 以上 = 项目
+   `requires-python` 被迫从 `>=3.11` 提到 `>=3.12`,牵连本地 pyenv 3.11.5 开发机 + CI
+   矩阵(`.github/workflows/ci.yml` 硬编码 `"3.11"`)——这是项目级决定,不该是"顺手升级
+   nautilus"的副作用。
+2. **真实回归**:同一个隔离 py3.12 venv 里对照 1.221→1.224→1.230(只换 nautilus 一个包,
+   pandas/numpy 版本与 `uv.lock` 完全一致),`nautilus_time_bars()`
+   (`src/quant/data/tick/nautilus_bars.py`,包 Nautilus `BarAggregator`/`TestClock`)与
+   `panel_view` 的 `aggregated_N` 路径在 1.221 下全绿、1.224 与 1.230 下逐字节相同地失败
+   ——`TestClock.advance_time_c` 抛 `ValueError: to_time_ns was < time_ns (not
+   monotonic)`,drop_partial 场景产出 0 根 bar(参照 2 根)。这是 Nautilus 自己的 bar
+   聚合器/时钟内部行为在 1.221→1.224 之间变了,是需要先排查修复的真实工作量,不是"跑一遍
+   测试就好"。
+3. **没有紧迫性**:覆盖存在只是"以后可以考虑迁移"的输入——qs-y1na 的 `BaseBroker` 桥
+   已经建好、已经在用、没有被卡住。
+
+`nautilus_trader.model.enums.OrderStatus` 与 `nautilus_pyo3.OrderStatus` 在 1.230.0 里
+核实仍是 14 个成员(wheel 内容扫描无 "voided" 字样)——jao4 记录的 `VOIDED` 枚举分歧风险
+窗口还没打开,不需要现在扩 `broker_exec_client.to_nautilus_order_status` 的映射表。
+
+**裁决:不升(等 X)**——X = qs-eiy0(团队单独决定是否把项目 python 下限提到 3.12,收拢
+prefect/anyio、replay golden cp312 ULP、CI 矩阵等 py3.12-only 阻塞项)+ qs-bwsq(排查清楚
+1.221→1.224 之间的 bar 聚合器/`TestClock` 回归根因,判断上游 bug 还是我们驱动方式依赖了
+未承诺行为)。两票都过前,继续钉在 1.221.0。详细的三档对照数据、失败分类、Deribit 源码
+取证见 `bd show qs-lwdv` notes。
 
 ## 后果
 
