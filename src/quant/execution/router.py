@@ -2,9 +2,48 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
-from quant.core.types import Account, Order, Position
+from quant.core.types import Account, Order, OrderStatus, Position
+
+
+@dataclass(frozen=True)
+class BrokerActionResult:
+    """Per-broker outcome of a :meth:`BrokerRouter.cancel_all` /
+    :meth:`~BrokerRouter.flatten_all` sweep (qs-nl2f).
+
+    The sweep is a **python-level loop over every configured broker, not an atomic
+    cross-venue transaction**: one broker raising (network down, key revoked) never
+    stops the others — this is best-effort, and every per-order failure is reported
+    here rather than raised. ``error`` is set only when the broker-level *discovery*
+    call itself failed (its ``open_orders()``/``account()`` raised), in which case
+    ``attempted`` is 0 and no individual order could even be tried.
+    """
+
+    broker: str
+    attempted: int
+    succeeded: list[str] = field(default_factory=list)
+    failed: list[tuple[str, str]] = field(default_factory=list)
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None and not self.failed
+
+
+@dataclass(frozen=True)
+class FlattenSweepResult:
+    """:meth:`BrokerRouter.flatten_all` always cancels resting orders first — an
+    unfilled limit could otherwise fight the flatten fill — so it reports both legs."""
+
+    cancel: list[BrokerActionResult]
+    flatten: list[BrokerActionResult]
+
+    @property
+    def ok(self) -> bool:
+        return all(r.ok for r in (*self.cancel, *self.flatten))
 
 
 class BrokerRouter:
@@ -66,3 +105,95 @@ class BrokerRouter:
             positions.extend(a.positions)
             ccy = a.currency
         return Account(cash=cash, equity=eq, currency=ccy, positions=positions)
+
+    # -- kill switch: aggregate cancel/flatten (qs-nl2f) -------------------------
+
+    def cancel_all(self) -> list[BrokerActionResult]:
+        """Best-effort cancel of every open order on every configured broker.
+
+        Deliberately does **not** consult ``_order_broker``: a kill often runs after
+        a crash/restart or in a brand-new process (the ``quant kill`` CLI) that never
+        saw the original submits, so that in-memory map is empty or stale. Instead it
+        queries each broker's own :meth:`~quant.broker.base.BaseBroker.open_orders`
+        — the same venue-truth source ``boot_reconcile`` uses — and cancels whatever
+        comes back. This is a loop over ``self._brokers``, **not an atomic cross-venue
+        transaction**: see :class:`BrokerActionResult` for the best-effort contract.
+        """
+        results: list[BrokerActionResult] = []
+        for broker in self._brokers:
+            try:
+                orders = broker.open_orders()
+            except Exception as exc:
+                results.append(BrokerActionResult(broker=broker.name, attempted=0, error=str(exc)))
+                continue
+            succeeded: list[str] = []
+            failed: list[tuple[str, str]] = []
+            for order in orders:
+                if order.id is None:
+                    failed.append((order.client_id, "order has no venue id — cannot cancel"))
+                    continue
+                try:
+                    broker.cancel(order.id)
+                    succeeded.append(order.id)
+                    self._order_broker.pop(order.id, None)
+                except Exception as exc:
+                    failed.append((order.id, str(exc)))
+            results.append(
+                BrokerActionResult(
+                    broker=broker.name, attempted=len(orders), succeeded=succeeded, failed=failed
+                )
+            )
+        return results
+
+    def flatten_all(self, *, client_prefix: str = "kill-flatten") -> FlattenSweepResult:
+        """Best-effort flatten (close every position) on every configured broker.
+
+        Runs :meth:`cancel_all` first — a resting limit could otherwise fight the
+        flatten fill — then, per broker, builds reduce-only MARKET orders from
+        :meth:`quant.execution.risk.RiskManager.flatten_orders` (its first production
+        call site: qs-lve.4 shipped it as a pure generator with zero callers) and
+        submits them **directly against that broker** (``broker.submit``, not
+        ``BrokerRouter.submit``/``for_symbol``-based routing) — this matters because
+        two brokers in the same router can both nominally support a market (e.g. two
+        paper venues), and routing-by-symbol could hand the closing order to a broker
+        that never held the position. The closing orders bypass
+        ``RiskManager.check`` / ``LiveEngine`` entirely and are submitted straight to
+        the venue: kill-switch exits must never be blocked by the same
+        exposure/rate/drawdown gates a kill is invoked to escape (REDUCING and HALTED
+        both leave the exit door open — see qs-cyre / PR #591). Not an atomic
+        cross-venue transaction — see :class:`BrokerActionResult`.
+        """
+        cancel_results = self.cancel_all()
+        from quant.execution.risk import RiskManager  # local: avoid import-time coupling
+
+        risk = RiskManager()  # only used for flatten_orders(); .check() is never called
+        flatten_results: list[BrokerActionResult] = []
+        for broker in self._brokers:
+            try:
+                account = broker.account()
+            except Exception as exc:
+                flatten_results.append(
+                    BrokerActionResult(broker=broker.name, attempted=0, error=str(exc))
+                )
+                continue
+            orders = risk.flatten_orders(account, client_prefix=client_prefix)
+            succeeded: list[str] = []
+            failed: list[tuple[str, str]] = []
+            for order in orders:
+                try:
+                    result = broker.submit(order)
+                except Exception as exc:
+                    failed.append((str(order.symbol), str(exc)))
+                    continue
+                if result.status == OrderStatus.REJECTED:
+                    failed.append((str(order.symbol), "broker rejected the flatten order"))
+                    continue
+                if result.id is not None:
+                    self._order_broker[result.id] = broker
+                succeeded.append(result.id or result.client_id)
+            flatten_results.append(
+                BrokerActionResult(
+                    broker=broker.name, attempted=len(orders), succeeded=succeeded, failed=failed
+                )
+            )
+        return FlattenSweepResult(cancel=cancel_results, flatten=flatten_results)

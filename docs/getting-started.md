@@ -81,6 +81,8 @@ uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.js
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
 uv run quant replay-decisions --book us_diversified --against golden  # 决策序列 replay vs golden(qs-x8s7,重构前后行为一致性证据;分歧非零退出)
+uv run quant kill                    # 独立 kill switch:撤所有已配置 broker 的挂单(cancel-only 默认)
+uv run quant kill --flatten --yes    # 撤单后平掉所有持仓(reduce-only 市价单,需 --yes 二次确认)
 ```
 
 `scout-harvest → triage-queue → triage-run/triage-apply` 是 scout 想法漏斗(ADR-0005):raw idea 事件日志 →

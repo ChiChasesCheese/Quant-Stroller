@@ -170,6 +170,19 @@ class PaperBroker(BaseBroker):
         self._resting_age.pop(order_id, None)
         self._queue_ahead.pop(order_id, None)
 
+    def open_orders(self) -> list[Order]:
+        """Resting limit orders (qs-nl2f) — venue-acked (``OPEN``) only.
+
+        ``SUBMITTED`` (in-flight, awaiting :meth:`acknowledge`) is deliberately
+        excluded: it mirrors :func:`~quant.broker.order_state.MUTABLE`'s in-flight
+        barrier — an order not yet acked isn't "resting" the way a boot-reconcile or
+        a kill sweep means it, and attempting to cancel it would just raise
+        ``InFlightBarrierError``. Since this broker is a plain in-memory dict, a
+        *fresh* ``PaperBroker`` built in a new process (e.g. the ``quant kill`` CLI)
+        starts empty — there is nothing to discover across a process boundary,
+        unlike a real venue where the order book lives on the venue's servers."""
+        return [o for o in self._orders.values() if o.status == OrderStatus.OPEN]
+
     def _process_resting(self, symbol: Symbol, mark: float, volume: float = 0.0) -> None:
         key = str(symbol)
         for oid, order in list(self._orders.items()):
