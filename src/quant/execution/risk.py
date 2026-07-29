@@ -35,8 +35,17 @@ class TradingState(StrEnum):
     """Kill-switch state (Nautilus ``TradingState`` analog, qs-lve.4).
 
     ``ACTIVE`` = normal; ``REDUCING`` = only position-reducing orders pass
-    (reduce-only); ``HALTED`` = all new orders denied. The drawdown circuit
-    breaker latches to ``HALTED`` until an explicit :meth:`RiskManager.resume`.
+    (reduce-only); ``HALTED`` = all new orders denied, INCLUDING reduce-only —
+    a total freeze. This mirrors Nautilus's own semantics exactly (verified
+    against ``risk/engine.pyx`` v1.221.0, qs-cyre): HALTED denies every
+    Submit/Modify, REDUCING passes reduce-only and denies opening/increasing.
+
+    The AUTOMATIC intraday-drawdown circuit breaker latches to ``REDUCING``
+    (qs-cyre — changed from ``HALTED``): a stopped-out book should still be
+    able to exit, same as a real margin-call liquidation, not freeze solid
+    until a human calls :meth:`RiskManager.resume`. ``HALTED`` stays reserved
+    for a deliberate MANUAL "stop and hold" via :meth:`RiskManager.halt` — the
+    breaker never sets it, and never downgrades an existing manual HALTED.
     """
 
     ACTIVE = "active"
@@ -178,13 +187,19 @@ class RiskManager:
             return RiskCheck(False, f"non-positive mark price {mark_price}")
 
         # Intraday drawdown circuit breaker (qs-lve.4): track peak equity across
-        # ticks; a breach latches to HALTED (stays until an explicit resume()).
+        # ticks; a breach latches to REDUCING (qs-cyre — stays until an explicit
+        # resume(); reduce-only stays open so a stopped-out book can still exit,
+        # matching a real margin-call liquidation rather than freezing solid).
+        # Only escalates from ACTIVE: it must never downgrade an operator's
+        # explicit halt() (HALTED stays HALTED), and once already latched to
+        # REDUCING there is nothing heavier to escalate to, so re-tripping is a
+        # no-op (first trip's reason is kept, same latching feel as before).
         if self.max_intraday_drawdown_pct is not None:
             self._peak_equity = max(self._peak_equity, account.equity)
             if self._peak_equity > 0:
                 dd = (self._peak_equity - account.equity) / self._peak_equity
-                if dd > self.max_intraday_drawdown_pct and self.state != TradingState.HALTED:
-                    self.state = TradingState.HALTED
+                if dd > self.max_intraday_drawdown_pct and self.state == TradingState.ACTIVE:
+                    self.state = TradingState.REDUCING
                     self._halt_reason = (
                         f"intraday drawdown {dd:.1%} > {self.max_intraday_drawdown_pct:.1%}"
                     )
@@ -193,7 +208,8 @@ class RiskManager:
         if self.state == TradingState.HALTED:
             return RiskCheck(False, f"trading halted ({self._halt_reason or 'kill-switch'})")
         if self.state == TradingState.REDUCING and not self._is_reducing(order, account):
-            return RiskCheck(False, "reduce-only: opening/increasing orders blocked")
+            detail = f" ({self._halt_reason})" if self._halt_reason else ""
+            return RiskCheck(False, f"reduce-only: opening/increasing orders blocked{detail}")
 
         cur, resulting, opening_qty = self._exposure_split(order, account)
         opening_notional = opening_qty * mark_price
