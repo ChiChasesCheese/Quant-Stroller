@@ -1,4 +1,4 @@
-## 2026-07-29 · Nautilus Instrument 手数/tick 接对 instrument_spec,发现原生强制的上限(qs-30mv,#PR_NUMBER)
+## 2026-07-29 · Nautilus Instrument 手数/tick 接对 instrument_spec,发现原生强制的上限(qs-30mv,#600)
 
 - **修复**:`NautilusEngine._instrument_for`(`src/quant/backtest/nautilus_engine.py`)
   的 us.stock / cn.stock 分支不再用 `TestInstrumentProvider.equity()`——那个夹具无论
