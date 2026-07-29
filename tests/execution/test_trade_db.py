@@ -5,6 +5,7 @@ Not a second OMS: records what already passed LiveEngine → BrokerRouter.
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from quant.core.symbols import Symbol
@@ -292,3 +293,123 @@ def test_crash_restart_recovers_in_flight_state(tmp_path: Path) -> None:
     assert recovered.client_id == "c1" and recovered.status == OrderStatus.OPEN
     assert recovered.id == "venue-9"
     assert restarted.is_recorded("c1") is True
+
+
+# ---- qs-offm: book attribution column (orders + order_lifecycle) ---------------
+
+
+def test_fresh_db_has_book_column_on_both_tables(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    with sqlite3.connect(db.path) as conn:
+        orders_cols = {r[1] for r in conn.execute("PRAGMA table_info(orders)")}
+        lifecycle_cols = {r[1] for r in conn.execute("PRAGMA table_info(order_lifecycle)")}
+    assert "book" in orders_cols
+    assert "book" in lifecycle_cols
+
+
+def test_record_persists_book_and_book_of_reads_it_back(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_filled(), book="us_diversified")
+    assert db.book_of("ord-1") == "us_diversified"
+
+
+def test_record_without_book_leaves_it_unattributed(tmp_path: Path) -> None:
+    """A caller that genuinely doesn't know its book (e.g. the generic
+    LiveHeartbeat loop) must not get a fabricated default -- None is honest."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_filled())
+    assert db.book_of("ord-1") is None
+
+
+def test_book_of_unknown_order_id_is_none(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    assert db.book_of("never-recorded") is None
+
+
+def test_record_replay_without_book_does_not_blank_out_prior_attribution(
+    tmp_path: Path,
+) -> None:
+    """A later status-only update (replay, or a caller that only has the order,
+    not the book) must not erase attribution a prior call already established."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_filled(), book="us_diversified")
+    db.record(_filled())  # replay carrying no book
+    assert db.book_of("ord-1") == "us_diversified"
+
+
+def test_record_lifecycle_persists_book(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted(), book="us_diversified")
+    with sqlite3.connect(db.path) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT book FROM order_lifecycle WHERE client_id = ?", ("live-AAPL-1",)
+        ).fetchone()
+    assert row["book"] == "us_diversified"
+
+
+def test_record_lifecycle_replay_without_book_keeps_prior_attribution(tmp_path: Path) -> None:
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_submitted(), book="us_diversified")
+    db.record_submit(_submitted(order_id="ord-9", status=OrderStatus.FILLED))  # no book
+    with sqlite3.connect(db.path) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT book FROM order_lifecycle WHERE client_id = ?", ("live-AAPL-1",)
+        ).fetchone()
+    assert row["book"] == "us_diversified"
+
+
+def test_book_column_migration_from_pre_book_schema(tmp_path: Path) -> None:
+    """A DB file created before qs-offm has no ``book`` column at all -- opening it
+    with the current TradeDB must migrate in place (ALTER TABLE ADD COLUMN), not
+    crash, and pre-existing rows come back with book=None (honest: unknown)."""
+    path = tmp_path / "legacy.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE orders (
+                order_id TEXT PRIMARY KEY,
+                client_id TEXT NOT NULL,
+                symbol TEXT NOT NULL,
+                side TEXT NOT NULL,
+                type TEXT NOT NULL,
+                qty REAL NOT NULL,
+                status TEXT NOT NULL,
+                filled_qty REAL NOT NULL,
+                avg_fill_price REAL,
+                created_at TEXT
+            );
+            CREATE TABLE order_lifecycle (
+                client_id TEXT PRIMARY KEY,
+                order_id TEXT,
+                symbol TEXT NOT NULL,
+                side TEXT NOT NULL,
+                type TEXT NOT NULL,
+                qty REAL NOT NULL,
+                status TEXT NOT NULL,
+                filled_qty REAL NOT NULL,
+                avg_fill_price REAL,
+                limit_price REAL,
+                created_at TEXT,
+                updated_at TEXT
+            );
+            """
+        )
+        conn.execute(
+            "INSERT INTO orders (order_id, client_id, symbol, side, type, qty, status, "
+            "filled_qty, avg_fill_price, created_at) VALUES "
+            "('legacy-1', 'live-us.stock.AAPL', 'us.stock.AAPL', 'buy', 'market', 10.0, "
+            "'filled', 10.0, 100.0, NULL)"
+        )
+        conn.commit()
+
+    db = TradeDB(path)  # must not raise -- migrates in place
+    assert db.book_of("legacy-1") is None  # pre-existing row: honest "unknown"
+    orders = db.orders()
+    assert len(orders) == 1
+    assert orders[0].id == "legacy-1"  # old row still readable
+
+    # and the migrated DB now accepts book-attributed writes going forward
+    db.record(_filled(order_id="new-1"), book="us_diversified")
+    assert db.book_of("new-1") == "us_diversified"

@@ -9,10 +9,13 @@ never stops the rest, and every per-order failure is reported rather than raised
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.router import BrokerRouter
+from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
 BTC = Symbol.parse("crypto.spot.BTC/USDT")
@@ -279,6 +282,46 @@ def test_flatten_all_no_positions_submits_nothing() -> None:
     result = router.flatten_all()
     assert result.flatten[0].attempted == 0
     assert result.ok is True
+
+
+def test_flatten_all_journals_to_trade_db_with_book_kill(tmp_path: Path) -> None:
+    """qs-offm: an operator running --flatten with --trade-db-path gets the closing
+    orders into the SAME audit trail a book's normal rebalance uses, tagged as
+    coming from the kill switch (not a book's regular target-weight reconcile)."""
+    broker = FakeBroker("paper", positions=[Position(symbol=AAPL, qty=5.0, avg_price=100.0)])
+    router = BrokerRouter([broker])
+    db = TradeDB(tmp_path / "kill.db")
+
+    result = router.flatten_all(trade_db=db)
+
+    assert result.ok is True
+    (order_id,) = result.flatten[0].succeeded
+    assert db.book_of(order_id) == "kill"
+
+
+def test_flatten_all_without_trade_db_journals_nothing(tmp_path: Path) -> None:
+    """Default (no trade_db=) keeps pre-qs-offm behavior: flatten_all writes nothing
+    durable on its own -- unaffected callers see no new side effect."""
+    broker = FakeBroker("paper", positions=[Position(symbol=AAPL, qty=5.0, avg_price=100.0)])
+    router = BrokerRouter([broker])
+
+    result = router.flatten_all()
+
+    assert result.ok is True  # no trade_db passed -> no journaling attempted, no crash
+
+
+def test_flatten_all_rejected_close_is_not_journaled(tmp_path: Path) -> None:
+    broker = FakeBroker(
+        "paper",
+        positions=[Position(symbol=AAPL, qty=1.0, avg_price=100.0)],
+        submit_rejects_for={str(AAPL)},
+    )
+    router = BrokerRouter([broker])
+    db = TradeDB(tmp_path / "kill.db")
+
+    router.flatten_all(trade_db=db)
+
+    assert db.orders() == []  # rejected close never reached the venue -- nothing to journal
 
 
 def test_flatten_all_never_calls_risk_check() -> None:

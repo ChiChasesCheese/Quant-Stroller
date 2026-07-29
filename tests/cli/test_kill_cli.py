@@ -9,6 +9,8 @@ always surfaced rather than silently implying full coverage.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from click.testing import CliRunner
 
 from quant.broker.base import BaseBroker
@@ -16,6 +18,7 @@ from quant.cli import cli
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.router import BrokerRouter
+from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
 
@@ -118,6 +121,39 @@ def test_kill_flatten_with_yes_cancels_then_closes_positions(monkeypatch) -> Non
     assert broker.submitted[0].qty == 5.0
     assert "[cancel]" in result.output
     assert "[flatten]" in result.output
+
+
+def test_kill_flatten_with_trade_db_path_journals_book_kill(monkeypatch, tmp_path: Path) -> None:
+    """qs-offm: --trade-db-path lets an operator recover the flatten's closing
+    orders in the same audit trail a book's normal rebalance uses, tagged as
+    coming from the kill switch."""
+    broker = FakeBroker(positions=[Position(symbol=AAPL, qty=5.0, avg_price=100.0)])
+    _patch_router(monkeypatch, BrokerRouter([broker]))
+    db_path = tmp_path / "kill.db"
+
+    result = CliRunner().invoke(
+        cli, ["kill", "--flatten", "--yes", "--trade-db-path", str(db_path)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert len(broker.submitted) == 1
+    db = TradeDB(db_path)
+    (order_id,) = [o.id for o in db.orders() if o.id is not None]
+    assert db.book_of(order_id) == "kill"
+
+
+def test_kill_cancel_only_ignores_trade_db_path(monkeypatch, tmp_path: Path) -> None:
+    """Cancel-only mode creates no new order -- there's nothing to journal, and
+    passing --trade-db-path must not change cancel-only's behavior."""
+    broker = FakeBroker(open_orders=[_order("c1", order_id="o1")])
+    _patch_router(monkeypatch, BrokerRouter([broker]))
+    db_path = tmp_path / "kill.db"
+
+    result = CliRunner().invoke(cli, ["kill", "--trade-db-path", str(db_path)])
+
+    assert result.exit_code == 0, result.output
+    assert broker.canceled == ["o1"]
+    assert broker.submitted == []
 
 
 def test_kill_exits_nonzero_when_any_broker_reports_a_failure(monkeypatch) -> None:

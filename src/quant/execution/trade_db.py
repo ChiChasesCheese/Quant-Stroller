@@ -25,6 +25,27 @@ functionally inert for the persisted book path. This closes that gap: the
 caller loads the curve before a tick (causal — excludes this tick's own
 outcome) and appends the post-tick point after, mirroring how
 ``papertrack.track._replay`` builds its in-process equity history.
+
+``book`` column on ``orders``/``order_lifecycle`` (qs-offm, closing qs-p8js Q4):
+before this, "book attribution" was purely the external convention of which
+sqlite *file* a caller pointed ``trade_db_path`` at — nothing inside the DB
+recorded it, so two books accidentally sharing a path were indistinguishable
+at the schema level. ``record``/``record_submit`` now take an optional
+``book=`` that lands in a plain nullable TEXT column: nullable because a
+pre-migration row (or a caller that genuinely doesn't know its book —
+``LiveHeartbeat``'s generic tick loop, e.g.) has no attribution, and NULL is
+the honest representation of that, not an empty-string lie. Existing DB files
+predate the column, so ``__init__`` runs a one-time ``ALTER TABLE ... ADD
+COLUMN`` migration (see ``_ensure_book_column``) — cheap on sqlite and
+non-destructive, versus a read-time compatibility branch that would have to
+special-case every query site instead of once at open time.
+
+Linking a persisted ``Order``/fill back to the *decision* that produced it
+(``quant.experiment.decision_sequence.DecisionSequence``, qs-x8s7's replay/
+compare tool) is explicitly NOT done here — qs-x8s7 is a research-side pure
+function over historical panels, not an execution-side persistence concern,
+and coupling them would make TradeDB depend on research replay determinism.
+Left as a follow-up ticket if ever needed, not silently bundled into ``book``.
 """
 
 from __future__ import annotations
@@ -66,7 +87,8 @@ CREATE TABLE IF NOT EXISTS orders (
     status TEXT NOT NULL,
     filled_qty REAL NOT NULL,
     avg_fill_price REAL,
-    created_at TEXT
+    created_at TEXT,
+    book TEXT
 );
 CREATE TABLE IF NOT EXISTS fills (
     fill_id TEXT PRIMARY KEY,
@@ -99,9 +121,16 @@ CREATE TABLE IF NOT EXISTS order_lifecycle (
     avg_fill_price REAL,
     limit_price REAL,
     created_at TEXT,
-    updated_at TEXT
+    updated_at TEXT,
+    book TEXT
 );
 """
+
+# Tables/columns added after the original schema — a DB file created before qs-offm
+# has ``CREATE TABLE IF NOT EXISTS`` no-op past it, so the column never appears without
+# an explicit migration. (order_id, client_id) pairs each column with the table whose
+# PRAGMA table_info() must be checked.
+_BOOK_COLUMN_TABLES: tuple[str, ...] = ("orders", "order_lifecycle")
 
 # Terminal order states — an order in one of these is no longer in-flight, so it
 # drops out of ``open_orders`` (recovery / reconciliation only cares about live ones).
@@ -137,6 +166,25 @@ class TradeDB:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._conn()) as conn, conn:
             conn.executescript(_SCHEMA)
+            self._ensure_book_column(conn)
+
+    def _ensure_book_column(self, conn: sqlite3.Connection) -> None:
+        """Additive migration for DB files created before qs-offm's ``book`` column.
+
+        ``CREATE TABLE IF NOT EXISTS`` (above) is a no-op on a table that already
+        exists, so a pre-existing file never picks up a schema change that way — an
+        explicit ``ALTER TABLE ... ADD COLUMN`` is required. Chosen over a read-time
+        compatibility branch (e.g. every SELECT falling back when the column is
+        missing): sqlite's ADD COLUMN is O(1) metadata-only (no table rewrite) for a
+        nullable column with no default, so paying the migration cost once at open
+        time is strictly simpler than re-deriving "is this an old DB?" on every query.
+        Existing rows get ``book = NULL`` — an honest "attribution unknown", not a
+        fabricated default.
+        """
+        for table in _BOOK_COLUMN_TABLES:
+            cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            if "book" not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN book TEXT")
 
     def _conn(self) -> sqlite3.Connection:
         # Callers wrap with ``closing(...)`` — sqlite3's ``with conn`` only
@@ -146,11 +194,18 @@ class TradeDB:
         conn.row_factory = sqlite3.Row
         return conn
 
-    def record(self, order: Order) -> None:
+    def record(self, order: Order, *, book: str | None = None) -> None:
         """Persist an order; if FILLED with a price, also upsert a fill row.
 
         Skips orders that never received a broker ``id`` (still pending / rejected
         before venue ack) — nothing durable to journal yet.
+
+        ``book`` (qs-offm) is the caller-supplied book name (e.g. ``BookSpec.name``,
+        or ``"kill"`` for a ``BrokerRouter.flatten_all`` sweep) — ``None`` (default)
+        leaves it unattributed rather than guessing. On a replay of an already-known
+        ``order_id`` the column keeps whichever book was recorded first
+        (``COALESCE``): a later status-only update that doesn't pass ``book=`` must
+        not blank out attribution a prior call already established.
         """
         if not order.id:
             return
@@ -160,13 +215,14 @@ class TradeDB:
                 """
                 INSERT INTO orders (
                     order_id, client_id, symbol, side, type, qty,
-                    status, filled_qty, avg_fill_price, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    status, filled_qty, avg_fill_price, created_at, book
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(order_id) DO UPDATE SET
                     status=excluded.status,
                     filled_qty=excluded.filled_qty,
                     avg_fill_price=excluded.avg_fill_price,
-                    created_at=excluded.created_at
+                    created_at=excluded.created_at,
+                    book=COALESCE(orders.book, excluded.book)
                 """,
                 (
                     order.id,
@@ -179,6 +235,7 @@ class TradeDB:
                     order.filled_qty,
                     order.avg_fill_price,
                     created,
+                    book,
                 ),
             )
             if (
@@ -204,7 +261,9 @@ class TradeDB:
                     ),
                 )
 
-    def record_submit(self, order: Order, *, updated_at: datetime | None = None) -> None:
+    def record_submit(
+        self, order: Order, *, book: str | None = None, updated_at: datetime | None = None
+    ) -> None:
         """Journal an order by its ``client_id`` (our idempotency key) for crash recovery.
 
         Unlike :meth:`record` (keyed on the *venue* ``order.id`` and skipping pre-ack
@@ -219,7 +278,11 @@ class TradeDB:
         cannot regress an order — a delayed ``OPEN`` after ``FILLED`` does not un-fill it,
         a re-delivered ``PARTIAL`` does not shrink the fill. Terminal states
         (FILLED/CANCELED/REJECTED/EXPIRED) freeze: whichever terminal landed first wins. A later
-        update carrying no venue id keeps the id already known."""
+        update carrying no venue id keeps the id already known.
+
+        ``book`` (qs-offm): same attribution/COALESCE semantics as :meth:`record` —
+        ``None`` leaves it unattributed, and a later call that omits it never blanks
+        out a book already recorded on this ``client_id``."""
         created = order.created_at.isoformat() if order.created_at is not None else None
         ts = (updated_at or datetime.now(tz=UTC)).isoformat()
         new_status = order.status.value
@@ -244,15 +307,16 @@ class TradeDB:
                 """
                 INSERT INTO order_lifecycle (
                     client_id, order_id, symbol, side, type, qty,
-                    status, filled_qty, avg_fill_price, limit_price, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    status, filled_qty, avg_fill_price, limit_price, created_at, updated_at, book
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(client_id) DO UPDATE SET
                     order_id=COALESCE(excluded.order_id, order_lifecycle.order_id),
                     status=excluded.status,
                     filled_qty=excluded.filled_qty,
                     avg_fill_price=COALESCE(excluded.avg_fill_price, order_lifecycle.avg_fill_price),
                     limit_price=COALESCE(excluded.limit_price, order_lifecycle.limit_price),
-                    updated_at=excluded.updated_at
+                    updated_at=excluded.updated_at,
+                    book=COALESCE(order_lifecycle.book, excluded.book)
                 """,
                 (
                     order.client_id,
@@ -267,6 +331,7 @@ class TradeDB:
                     order.limit_price,
                     created,
                     ts,
+                    book,
                 ),
             )
 
@@ -286,6 +351,16 @@ class TradeDB:
                 "SELECT status FROM order_lifecycle WHERE client_id = ?", (client_id,)
             ).fetchone()
         return None if row is None else OrderStatus(row["status"])
+
+    def book_of(self, order_id: str) -> str | None:
+        """The ``book`` recorded against ``order_id`` in :meth:`record`'s ``orders``
+        table — ``None`` both when the order was never journaled AND when it was
+        journaled without attribution (qs-offm); the two aren't distinguished here
+        because :attr:`Order` doesn't carry a book field, so callers that need to
+        tell them apart already have ``order_id in {o.id for o in db.orders()}``."""
+        with closing(self._conn()) as conn:
+            row = conn.execute("SELECT book FROM orders WHERE order_id = ?", (order_id,)).fetchone()
+        return None if row is None else row["book"]
 
     def open_orders(self) -> list[Order]:
         """In-flight (non-terminal) orders from the lifecycle journal — the set a
