@@ -29,6 +29,15 @@ bullet)也和 towncrier 的 issue-number 文件名 + 类别后缀模型对不上
 (``changed`` 里匹配 ``changelog.d/*.md`` 且非保留名的那些)+ 这些碎片的新增行
 (``added_fragment_lines``),输出结构化 :class:`Finding`。研究结论(哪些 alpha 活/死)
 仍走 research-log 的软 advisory,不在此闸。
+
+PR-link 判据加固(review 修复批次,继 qs-t2s2 之后):原判据只要求碎片新增行里出现"任意
+``#\\d+``",qs-uou4 曾靠碎片里一句"复用 qs-x8s7 的 …(qs-spuj,#587)"混过闸——那是引用
+**别的票**的 PR 号,不是自己的。CI 在 ``pull_request`` 事件里把
+``${{ github.event.pull_request.number }}`` 通过 ``DOCSGOV_PR_NUMBER`` env var 传进来(见
+``.github/workflows/ci.yml`` 与 ``__main__.py``),``check_changelog`` 收到就把判据收紧成
+"必须是这条 PR 自己的号"(:func:`check_changelog` 的 ``expected_pr`` 参数)。本地跑/拿不到
+PR 号时(``expected_pr=None``)退回原判据——硬闸不能因为本地环境缺一个 CI-only 变量就挡住
+合法的本地自查。
 """
 
 from __future__ import annotations
@@ -99,6 +108,7 @@ def check_changelog(
     changed: list[str],
     *,
     fragment_added_lines: list[str] | None = None,
+    expected_pr: str | None = None,
 ) -> list[Finding]:
     """改了 src/quant 代码却没在同 PR 新增 changelog 碎片(带 PR link + bullet)→ 硬 finding。
 
@@ -106,6 +116,13 @@ def check_changelog(
         changed: 本 PR 改动的文件列表(``narrative.changed_files``)。
         fragment_added_lines: 本 PR 触碰的 ``changelog.d/*.md`` 碎片的新增行
             (``added_fragment_lines``)。
+        expected_pr: 本 PR 在 GitHub 上的号码(纯数字字符串,来自 CI 的
+            ``DOCSGOV_PR_NUMBER`` env var,见 ``__main__.py``)。给了就把判据从"随便一个
+            ``#\\d+``"收紧成"必须是**这条 PR 自己**的号"——否则像 qs-uou4 那样,碎片里引用
+            了别的票的 PR 号(如"复用 qs-x8s7 的 …,见 #587")也能糊弄过关,而它自己的 PR
+            号根本没写进碎片。本地跑(没有 PR 号,``expected_pr=None``)时退回原判据:只要求
+            "碎片里出现任意 ``#\\d+``",因为本地开发阶段 PR 号可能还不存在——这条闸是硬闸,
+            不能因为本地跑不了而挡住合法的本地自查。
     """
     if not touched_capability_code(changed):
         return []  # 非代码改动(纯 docs/tests/config)——不强制 changelog
@@ -126,13 +143,22 @@ def check_changelog(
 
     lines = fragment_added_lines or []
     has_bullet = any(line.lstrip().startswith("- ") for line in lines)
-    has_pr = any(_PR_REF.search(line) for line in lines)
+    if expected_pr is not None:
+        own_pr_re = re.compile(rf"(?:#|/pull/){re.escape(expected_pr)}(?!\d)")
+        has_pr = any(own_pr_re.search(line) for line in lines)
+    else:
+        has_pr = any(_PR_REF.search(line) for line in lines)
     if has_bullet and has_pr:
         return []
 
     missing = []
     if not has_pr:
-        missing.append("PR link(#NNN)")
+        missing.append(
+            f"本 PR 自己的 PR link(#{expected_pr})——碎片里出现的号码必须是这条 PR 自己的,"
+            "引用别的票的 PR 号不算"
+            if expected_pr is not None
+            else "PR link(#NNN)"
+        )
     if not has_bullet:
         missing.append("bullet(- …)")
     return [

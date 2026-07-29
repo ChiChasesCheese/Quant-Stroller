@@ -51,6 +51,9 @@ sys.path.insert(0, str(ROOT / "src"))  # path bootstrap must run before the quan
 from quant.docsgov.changelog import CHANGELOG_PATH, FRAGMENT_DIR, discover_fragments  # noqa: E402
 
 _ENTRY_DATE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})", re.MULTILINE)
+#: Same regex family as ``quant.docsgov.changelog._PR_REF``, but capturing the digits — used
+#: here to recover a *number* to sort by, not just to detect presence of a link.
+_PR_REF = re.compile(r"#(\d+)|/pull/(\d+)")
 
 
 def _entry_date(text: str) -> str:
@@ -59,14 +62,34 @@ def _entry_date(text: str) -> str:
     return m.group(1) if m else ""
 
 
+def _pr_number(text: str) -> int | None:
+    """Highest PR number referenced anywhere in a fragment's text, or ``None`` if none found.
+
+    A fragment can mention more than one PR number — its own (in the ``(ticket,#NNN)`` title
+    convention, per ``changelog.d/_template.md``) plus, in passing, sibling tickets it built on
+    top of (e.g. "... 复用 qs-x8s7,#587"). The fragment's OWN PR is always the highest number
+    mentioned: a cross-reference points backward to an already-merged PR, never forward to one
+    that doesn't exist yet at the time this fragment was written. Taking the max is therefore a
+    correct — not just convenient — way to recover "which PR does this fragment belong to" from
+    free text, and it's robust to a fragment that (by omission or bug) never states its own PR
+    number in the conventional slot, as long as it's mentioned anywhere in the body.
+    """
+    nums = [int(a or b) for a, b in _PR_REF.findall(text)]
+    return max(nums) if nums else None
+
+
 def compile_fragments(root: Path = ROOT) -> tuple[list[Path], str]:
     """Read fragments + the current changelog, return (fragments compiled, new changelog text).
 
     Pure/no side effects (no writes, no deletes) — callable from tests with a tmp_path root.
-    Newest-first: fragments are sorted by their own ``## YYYY-MM-DD`` date, descending, tied
-    broken by filename, then spliced in right before the first existing ``## `` entry (i.e.
-    right after the preamble) — same "newest entry on top" convention the file already used
-    when it was edited by hand.
+    Newest-first: fragments are sorted by their own ``## YYYY-MM-DD`` date, descending, ties
+    broken by PR number (:func:`_pr_number`), descending — same-day fragments compile in merge
+    order, which filename alphabetical order does NOT track (e.g. ``qs-cyre.md`` (#591) would
+    sort ahead of ``qs-l8e2.md`` (#585) by filename despite merging six PRs later). A fragment
+    with no parsable PR number anywhere in its body sorts last within its date bucket (warned to
+    stderr) rather than silently landing at an arbitrary position. Spliced in right before the
+    first existing ``## `` entry (i.e. right after the preamble) — same "newest entry on top"
+    convention the file already used when it was edited by hand.
     """
     fragments = discover_fragments(root)
     changelog_path = root / CHANGELOG_PATH
@@ -75,7 +98,20 @@ def compile_fragments(root: Path = ROOT) -> tuple[list[Path], str]:
         return [], original
 
     entries = [(p, p.read_text(encoding="utf-8").strip()) for p in fragments]
-    entries.sort(key=lambda pe: (_entry_date(pe[1]), pe[0].name), reverse=True)
+
+    def _sort_key(entry: tuple[Path, str]) -> tuple[str, int]:
+        path, text = entry
+        pr = _pr_number(text)
+        if pr is None:
+            print(
+                f"WARNING: {path.name} has no parsable PR number (#NNN or /pull/NNN) anywhere "
+                "in its body; sorting last within its date bucket",
+                file=sys.stderr,
+            )
+            pr = -1
+        return (_entry_date(text), pr)
+
+    entries.sort(key=_sort_key, reverse=True)
     block = "\n\n".join(text for _, text in entries) + "\n\n"
 
     lines = original.splitlines(keepends=True)

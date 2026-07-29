@@ -149,6 +149,11 @@ jobs:
 
       - name: Docs governance gates
         if: steps.scope.outputs.core == 'true'
+        # DOCSGOV_PR_NUMBER: only set on pull_request events (empty on push-to-main, where
+        # there's no PR object) — quant.docsgov.changelog treats empty/unset as "no PR number
+        # available" and falls back to its lenient any-#NNN check_changelog default.
+        env:
+          DOCSGOV_PR_NUMBER: ${{ github.event.pull_request.number }}
         run: uv run python -m quant.docsgov all
 
   # 两个 advisory 提醒合并为一个 job(2026-07-13):每个 job 最低计费 1 分钟,
