@@ -1,4 +1,9 @@
-"""EODHDIntradaySource parses /api/intraday into standard bars. No network."""
+"""EODHDIntradaySource parses /api/intraday into standard bars. No network.
+
+qs-3jxz: EODHD's vendor `timestamp` is empirically OPEN-stamped (see the module docstring's
+volume-spike-at-session-open probe) -- ``fetch_bars`` now shifts every ``ts`` by one bar width
+so the fixtures below (raw vendor ts, e.g. ``13:30``) produce a close-time ``ts`` one bar width
+later (``13:31`` for a 1m bar)."""
 
 from __future__ import annotations
 
@@ -53,7 +58,8 @@ def test_fetch_parses_intraday_shape() -> None:
     assert list(df.columns) == _COLS
     assert df["close"].tolist() == [100.0, 101.0]
     assert df["ts"].dt.tz is not None
-    assert df["ts"].iloc[0] == pd.Timestamp("2024-06-25 13:30", tz="UTC")
+    # qs-3jxz: vendor raw ts (bar OPEN) is 13:30; produced ts (bar CLOSE) is +1 bar width (1m).
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-06-25 13:31", tz="UTC")
 
 
 def test_fetch_chunks_long_range_and_dedups() -> None:
