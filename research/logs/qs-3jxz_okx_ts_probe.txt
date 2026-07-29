@@ -1,0 +1,10 @@
+OKX ts probe (BTC/USDT), 3 polls 20s apart
+poll 0 server_now=2026-07-29T08:29:13.990000+00:00
+  1m last candle ts=2026-07-29T08:29:00+00:00 (now - ts = 14.0s)
+  1d last candle ts=2026-07-29T00:00:00+00:00 (now - ts = 30554.0s)
+poll 1 server_now=2026-07-29T08:29:35.751000+00:00
+  1m last candle ts=2026-07-29T08:29:00+00:00 (now - ts = 35.8s)
+  1d last candle ts=2026-07-29T00:00:00+00:00 (now - ts = 30575.8s)
+poll 2 server_now=2026-07-29T08:29:56.106000+00:00
+  1m last candle ts=2026-07-29T08:29:00+00:00 (now - ts = 56.1s)
+  1d last candle ts=2026-07-29T00:00:00+00:00 (now - ts = 30596.1s)
