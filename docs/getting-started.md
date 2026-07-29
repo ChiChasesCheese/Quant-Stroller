@@ -71,7 +71,8 @@ uv run quant triage-run              # 定时:queue→rubric→apply(actor=scout
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
 uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→run_queue→REJECT 变异再提(dry-run 只规划不落账)
-uv run quant jungle-autoloop --n-jobs 8   # 同一条判决路径,只把 run_queue 换成 8 个 loky 进程(默认 1=串行)
+uv run quant jungle-autoloop --n-jobs 8   # 同一条判决路径,只把 run_queue 换成 8 个 loky 进程(默认 1=串行);
+                                           # qs-u201 起对同 family 批次也安全并行(账本计费段永远串行、按队列序执行)
 uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
 uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
 uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸

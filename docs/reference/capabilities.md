@@ -99,7 +99,7 @@
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
 | `experiment.decay_monitor` | **衰减侧车**(2026-07-18;qs-1yp.2 告警通道):`DecayMonitor` + `alert_decay_sink`(JSONL 全量 + 超阈 notify);daily patrol 常开 `promoted-decay`;desk 健康条读 `decay_alerts.jsonl` | `DefaultDecayMonitor` / `alert_decay_sink` / `evaluate_promoted_decay` |
 | `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
-| `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实 | `run_alpha` / `run_queue` |
+| `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实;`run_queue(n_jobs>1)`(qs-u201)把 `run_experiment` 的段 A(OOS 收益+非账本闸)丢进 worker 池,段 B(family_history 计费+DSR 闸+落账)在主进程按队列序串行——同 family 批次并行也不再少计 | `run_alpha` / `run_queue` |
 | `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
 | `execution.engine`(qs-6b3,2026-07-21) | **实盘手数/成本闸(强制)**:`LiveEngine.tick` 的每次 target 按 `instrument_spec(market).lot_size` 取整(与 `backtest.book_engine` 共享 `target_shares`,不再各写一份),每笔成交按市场 `cost_profile` 经 `PaperBroker.charge_fee` 扣佣金/印花税——默认强制,唯一旁路是显式 `fee_bps=` | `LiveEngine.tick(..., scenario=, fee_bps=)` |
