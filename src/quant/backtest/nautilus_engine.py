@@ -19,7 +19,10 @@ equity curve from those fills + bar closes (Nautilus's account report is
 event-indexed, so it doesn't track per-bar unrealized PnL — but reconstructing
 NAV from real fills keeps the slippage/commission effect).
 
-Requires the optional `[nautilus]` extra (`nautilus_trader`)."""
+``nautilus_trader`` is a hard dependency of this repo (qs-jao4, #575 — the `[nautilus]`
+extra is now an empty compatibility shell), so its imports below are module-level like
+everywhere else post-jao4, not lazy/function-local (qs-6y5a: this file was jao4's
+checklist miss, fixed here)."""
 
 from __future__ import annotations
 
@@ -27,6 +30,19 @@ import re
 from typing import Literal
 
 import pandas as pd
+from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
+from nautilus_trader.backtest.models import FillModel, LatencyModel
+from nautilus_trader.config import LoggingConfig
+from nautilus_trader.model.currencies import USD
+from nautilus_trader.model.data import BarType
+from nautilus_trader.model.enums import AccountType, OmsType, OrderSide, TimeInForce
+from nautilus_trader.model.identifiers import InstrumentId, Symbol, Venue
+from nautilus_trader.model.instruments import Equity
+from nautilus_trader.model.objects import Money, Price, Quantity
+from nautilus_trader.persistence.wranglers import BarDataWrangler
+from nautilus_trader.test_kit.providers import TestInstrumentProvider
+from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
+from nautilus_trader.trading.strategy import StrategyConfig
 
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.strategy.base import Strategy
@@ -102,8 +118,6 @@ class NautilusEngine:
         """
         if self.order_type == "market" and self.prob_slippage <= 0.0:
             return None
-        from nautilus_trader.backtest.models import FillModel
-
         model: object = FillModel(
             prob_fill_on_limit=self.prob_fill_on_limit,
             prob_slippage=self.prob_slippage,
@@ -136,8 +150,6 @@ class NautilusEngine:
         """
         if self.latency_model_base_nanos <= 0:
             return None
-        from nautilus_trader.backtest.models import LatencyModel
-
         model: object = LatencyModel(base_latency_nanos=int(self.latency_model_base_nanos))
         return model
 
@@ -177,15 +189,6 @@ class NautilusEngine:
     def _nautilus_fills(
         self, bars: pd.DataFrame, strategy: Strategy, symbol: str | None
     ) -> pd.DataFrame:
-        from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
-        from nautilus_trader.config import LoggingConfig
-        from nautilus_trader.model.data import BarType
-        from nautilus_trader.model.enums import AccountType, OmsType, OrderSide, TimeInForce
-        from nautilus_trader.model.objects import Money
-        from nautilus_trader.persistence.wranglers import BarDataWrangler
-        from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
-        from nautilus_trader.trading.strategy import StrategyConfig
-
         instrument = _instrument_for(symbol)
         venue = instrument.id.venue
         currency = instrument.quote_currency
@@ -452,11 +455,6 @@ def _equity_from_spec(market_full: str, code: str, venue: str):  # type: ignore[
     ``instrument_spec(market_full)`` (config/markets/<market>.yaml) -- the SAME source of
     truth :func:`quant.portfolio.sizing.target_shares` uses, instead of
     ``TestInstrumentProvider.equity()``'s market-blind fixture defaults (qs-30mv)."""
-    from nautilus_trader.model.currencies import USD
-    from nautilus_trader.model.identifiers import InstrumentId, Symbol, Venue
-    from nautilus_trader.model.instruments import Equity
-    from nautilus_trader.model.objects import Price, Quantity
-
     from quant.core.instruments import instrument_spec
 
     spec = instrument_spec(market_full)
@@ -502,8 +500,6 @@ def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
     :class:`~quant.execution.engine.LiveEngine` (live/paper); the two must never disagree
     on ``lot_size`` (that's a ``spec.lot_size == instrument.lot_size`` invariant, tested).
     Venue and quote currency are read off the returned instrument."""
-    from nautilus_trader.test_kit.providers import TestInstrumentProvider
-
     if symbol is None:
         return TestInstrumentProvider.btcusdt_binance()
     parts = symbol.split(".", 2)  # code may itself contain dots (cn "001309.XSHE")

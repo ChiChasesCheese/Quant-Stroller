@@ -27,13 +27,14 @@ def _flat_then_rest(n: int = 20, high: float = 40100.0, rest: float = 40000.0) -
 
 
 def test_make_fill_model_wires_prob_fill_on_limit() -> None:
-    # These patch nautilus_trader.backtest.models, so they need the [nautilus] extra just as
-    # much as their guarded neighbours below. Without the guard they HARD-FAIL under the
-    # documented default setup (dev+backtest+app) -- and a suite that is permanently red
-    # trains people to ignore red.
+    # nautilus_trader is a hard dependency (qs-jao4) and nautilus_engine imports FillModel
+    # at module level (qs-6y5a), so the mock must patch the name bound in that module's
+    # namespace, not the (already-imported-from) source module -- patching the source
+    # after the `from ... import FillModel` binding has run would leave the reference
+    # nautilus_engine actually calls unpatched. importorskip stays as a defensive guard.
     pytest.importorskip("nautilus_trader")
     eng = NautilusEngine(prob_fill_on_limit=0.35, prob_slippage=0.1, random_seed=9)
-    with patch("nautilus_trader.backtest.models.FillModel") as fm_cls:
+    with patch("quant.backtest.nautilus_engine.FillModel") as fm_cls:
         fm_cls.return_value = MagicMock(name="FillModel")
         out = eng._make_fill_model()
         fm_cls.assert_called_once_with(
@@ -51,13 +52,11 @@ def test_make_fill_model_none_when_market_default_and_no_slippage() -> None:
 
 
 def test_make_fill_model_always_for_limit_path() -> None:
-    # These patch nautilus_trader.backtest.models, so they need the [nautilus] extra just as
-    # much as their guarded neighbours below. Without the guard they HARD-FAIL under the
-    # documented default setup (dev+backtest+app) -- and a suite that is permanently red
-    # trains people to ignore red.
+    # See test_make_fill_model_wires_prob_fill_on_limit above: patch the module-level
+    # name nautilus_engine binds (qs-6y5a), not the upstream source module.
     pytest.importorskip("nautilus_trader")
     eng = NautilusEngine(order_type="limit", prob_fill_on_limit=0.0, random_seed=1)
-    with patch("nautilus_trader.backtest.models.FillModel") as fm_cls:
+    with patch("quant.backtest.nautilus_engine.FillModel") as fm_cls:
         fm_cls.return_value = MagicMock()
         assert eng._make_fill_model() is fm_cls.return_value
         assert fm_cls.call_args.kwargs["prob_fill_on_limit"] == 0.0
