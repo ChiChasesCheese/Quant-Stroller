@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from quant.papertrack.spec import BookSpec, Schedule
+from quant.strategy.contract import ENTRY_INSET, EXIT_INSET, SessionAnchor, session_moment
 
 # --- us_diversified: the US-tradeable core (equal blend of two long-only sleeves) ---
 
@@ -114,13 +115,23 @@ def overnight_etf_book(
         mom = overnight.iloc[-window:].sum()
         return {code: gross / n for code in universe if mom.get(code, 0.0) > 0.0}
 
+    market = "us.stock"
     return BookSpec(
         name="overnight_etf",
-        market="us.stock",
+        market=market,
         universe=universe,
         target_weights=weights,
         schedule=Schedule.daily(fields=("open", "close")),
-        mark_fields=("open", "close"),
+        # ADR-0011 decision 1 (qs-ohjv): inset is THIS book's own declaration, not inherited
+        # from a hidden anchor->inset table — overnight_etf EXITS at the open (1min inset, let
+        # the opening auction clear first) and ENTERS at the close (5min inset, leave room to
+        # fill before the session ends). Explicit here so a future book with the OPPOSITE
+        # direction (enter at open, exit at close) cannot silently inherit these values by
+        # sharing the same anchor -- see contract.py's module docstring for the bug this fixes.
+        moments=(
+            session_moment(market, SessionAnchor.OPEN, inset=EXIT_INSET),
+            session_moment(market, SessionAnchor.CLOSE, inset=ENTRY_INSET),
+        ),
         initial_cash=400_000.0,  # propshop scale (AUM < $0.5M)
         max_position_pct=0.30,
         max_gross_exposure=1.0,
@@ -133,12 +144,17 @@ def overnight_etf_book(
 def us_diversified_book(universe: tuple[str, ...] = US_DIVERSIFIED_SYMS) -> BookSpec:
     """The first paper-track instance: 60d low-vol + 12-1 momentum blend, monthly,
     on the committed US baseline (see ``research/paper_track.py``)."""
+    market = "us.stock"
     return BookSpec(
         name="us_diversified",
-        market="us.stock",
+        market=market,
         universe=universe,
         target_weights=_lowvol_momentum_blend,
         schedule=Schedule.monthly(),
+        # A close-only book (ADR-0011 decision 1/3, qs-ohjv): declared explicitly rather than
+        # left at moments=None so this book's live schedule is never one implicit default away
+        # from silently drifting — the same reasoning overnight_etf's two moments are explicit.
+        moments=(session_moment(market, SessionAnchor.CLOSE),),
         initial_cash=1_000_000.0,
         max_position_pct=0.25,
         max_gross_exposure=0.95,

@@ -18,6 +18,17 @@ import pandas as pd
 import pytest
 
 from quant.papertrack import BookSpec, Schedule, run_track
+from quant.strategy.contract import ENTRY_INSET, EXIT_INSET, SessionAnchor, session_moment
+
+#: The two-moment declaration ``mark_fields=("open", "close")`` used to express directly
+#: (ADR-0011 decision 3, qs-ohjv: ``mark_fields`` is now derived FROM ``moments``, never
+#: hand-set — see ``BookSpec.mark_fields``'s docstring). Same insets ``overnight_etf_book``
+#: declares (open = exit, close = entry): these synthetic specs model the identical
+#: close->open holding shape.
+_OPEN_CLOSE_MOMENTS = (
+    session_moment("us.stock", SessionAnchor.OPEN, inset=EXIT_INSET),
+    session_moment("us.stock", SessionAnchor.CLOSE, inset=ENTRY_INSET),
+)
 
 
 def _ts(day: str) -> pd.Timestamp:
@@ -154,7 +165,7 @@ class TestOvernightBook:
             universe=("AAA",),
             target_weights=_overnight_weights,
             schedule=Schedule.daily(fields=("open", "close")),
-            mark_fields=("open", "close"),
+            moments=_OPEN_CLOSE_MOMENTS,
             max_position_pct=0.60,
             max_gross_exposure=1.0,
             slippage_bps=0.0,
@@ -187,7 +198,7 @@ class TestOvernightBook:
             universe=("AAA",),
             target_weights=_overnight_weights,
             schedule=Schedule.daily(fields=("open", "close")),
-            mark_fields=("open", "close"),
+            moments=_OPEN_CLOSE_MOMENTS,
             max_position_pct=0.60,
             max_gross_exposure=1.0,
             slippage_bps=0.0,
@@ -408,7 +419,7 @@ class TestLoadFieldPanels:
             universe=("AAA", "BBB"),
             target_weights=_fixed_blend,
             schedule=Schedule.monthly(),
-            mark_fields=("open", "close"),
+            moments=_OPEN_CLOSE_MOMENTS,
         )
         panels = load_field_panels(
             spec,

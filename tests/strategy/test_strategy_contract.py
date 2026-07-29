@@ -108,12 +108,22 @@ def test_a_moment_rolls_to_tomorrow_once_it_has_passed() -> None:
 
 def test_an_unanchorable_mark_field_is_refused_rather_than_guessed() -> None:
     """A mark point with no place on the clock cannot be traded live. Inventing one would run a
-    book the backtest never measured."""
-    import dataclasses
+    book the backtest never measured.
 
-    from quant.papertrack.books import us_diversified_book
+    Changed by qs-ohjv (ADR-0011 decision 3): ``BookSpec.mark_fields`` is now a property DERIVED
+    from ``moments``, so it can no longer be hand-set to an invalid string via
+    ``dataclasses.replace(spec, mark_fields=...)`` -- ``BookSpec`` itself now makes the bug class
+    this test used to construct unreachable (a book either declares ``moments`` built through
+    :func:`~quant.strategy.contract.session_moment`, which validates the anchor against the
+    market at construction time, or gets the always-placeable ``("close",)`` default). The
+    fallback path this test exercises (``moments_of`` deriving anchors FROM ``mark_fields``) is
+    still real -- it is how any OTHER structural :class:`~quant.strategy.contract.TradableBook`
+    implementer (not necessarily a ``BookSpec``) reaches ``decision_moments`` -- so the guard
+    moves to a minimal stand-in that can still express the invalid state directly."""
+    from types import SimpleNamespace
+
     from quant.strategy.contract import decision_moments
 
-    spec = dataclasses.replace(us_diversified_book(), mark_fields=("vwap",))
+    stub = SimpleNamespace(market="us.stock", mark_fields=("vwap",))
     with pytest.raises(ValueError, match="session anchor"):
-        decision_moments(spec)
+        decision_moments(stub)

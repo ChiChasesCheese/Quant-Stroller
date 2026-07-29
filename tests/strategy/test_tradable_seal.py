@@ -39,12 +39,24 @@ def test_a_book_with_no_costs_cannot_be_certified() -> None:
 
 
 def test_a_book_whose_moments_cannot_be_placed_cannot_be_certified() -> None:
-    import dataclasses
+    """Changed by qs-ohjv (ADR-0011 decision 3): ``BookSpec.mark_fields`` is now derived FROM
+    ``moments``, so it can no longer be hand-set to an invalid string via
+    ``dataclasses.replace(spec, mark_fields=...)`` -- a real ``BookSpec`` cannot express this bad
+    state any more (see ``test_strategy_contract.test_an_unanchorable_mark_field_is_refused...``
+    for the fuller explanation). ``certify_tradable`` takes any structural
+    :class:`~quant.strategy.contract.TradableBook`, though, not just ``BookSpec`` -- a stand-in
+    with the same attributes still exercises the exact refusal path."""
+    from types import SimpleNamespace
 
     from quant.papertrack.books import certify_book as certify_tradable
-    from quant.papertrack.books import overnight_etf_book
 
-    odd = dataclasses.replace(overnight_etf_book(), mark_fields=("vwap",))
+    odd = SimpleNamespace(
+        name="overnight_etf",  # in BOOK_REGISTRY, so the sanction check passes first
+        market="us.stock",
+        mark_fields=("vwap",),
+        slippage_bps=0.5,
+        expected_fee_bps=1.0,
+    )
     with pytest.raises(ValueError, match="session anchor"):
         certify_tradable(odd)
 

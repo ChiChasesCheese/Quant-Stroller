@@ -18,6 +18,7 @@ import pandas as pd
 
 from quant.core.cadence import Cadence, CadencePlan
 from quant.execution.wallets import Wallets
+from quant.strategy.contract import PeriodicMoment, SessionMoment, bar_fields_for
 
 # Causal weight callback: (field-panels, asof, mark field) -> new target weights.
 # Return a dict to rebalance ({} = flatten to cash), or None to keep the current
@@ -105,11 +106,18 @@ class Schedule:
 class BookSpec:
     """Everything that defines one book on the paper track — as data.
 
-    ``mark_fields`` is the ordered sequence of price fields the execution loop
-    ticks at within each bar (session order). The default ``("close",)`` is the
-    classic one-mark-a-day book; ``("open", "close")`` gives an overnight book
-    two first-class mark points, so "buy at close, sell at next open" is just a
-    schedule + weight callback, not a hack.
+    ``moments`` (ADR-0011 decision 3, qs-ohjv) is the first-class declaration of WHEN this book
+    decides — a tuple of :class:`~quant.strategy.contract.SessionMoment`/
+    :class:`~quant.strategy.contract.PeriodicMoment`, usually built with
+    :func:`~quant.strategy.contract.session_moment`. ``mark_fields`` — the ordered price fields
+    the execution loop ticks at within each bar (session order) — is now DERIVED from it
+    (:attr:`mark_fields`, never hand-set): ``moments=None`` (the default) gets the pre-ADR-0011
+    default ``("close",)``, the classic one-mark-a-day book; a book that declares two
+    ``SessionMoment``s (open + close) gets ``("open", "close")``, so "buy at close, sell at next
+    open" is a schedule + weight callback + two moments, not a hack. A book built from
+    ``PeriodicMoment``s has no ``mark_fields`` at all (:func:`~quant.strategy.contract.bar_fields_for`
+    raises) — an honest capability boundary: a "every 15 minutes" moment is not "the close" or
+    "the open" of any single OHLC bar.
 
     ``target_weights`` is re-evaluated whenever ``schedule.fires``; it must be
     causal (only panel data at index <= asof). Returning ``None`` keeps the
@@ -144,7 +152,7 @@ class BookSpec:
     universe: tuple[str, ...]
     target_weights: WeightFn
     schedule: Schedule
-    mark_fields: tuple[str, ...] = ("close",)
+    moments: tuple[SessionMoment | PeriodicMoment, ...] | None = None  # None = ("close",)-shaped
     initial_cash: float = 1_000_000.0
     max_position_pct: float = 0.25  # RiskManager: single-trade notional cap
     max_gross_exposure: float = 0.95  # RiskManager: gross ceiling on BUYs
@@ -160,6 +168,26 @@ class BookSpec:
         # reach a metric.
         if self.cadence is not None:
             Cadence.parse(self.cadence)
+
+    @property
+    def mark_fields(self) -> tuple[str, ...]:
+        """Ordered bar fields the execution loop ticks at — DERIVED from ``moments``, never
+        hand-set (ADR-0011 decision 3, qs-ohjv: keeping this settable independently of
+        ``moments`` was the second source of truth that let a migrated book's live schedule
+        silently drift from its declared moments — see ``bar_fields_for``'s docstring).
+
+        ``moments=None`` (a book that declares neither) keeps the pre-ADR-0011 default:
+        ``("close",)``, the classic one-mark-a-day book. A declared ``moments`` tuple made
+        entirely of :class:`~quant.strategy.contract.SessionMoment` renders as the ordered
+        tuple of their ``.field``s; one containing a
+        :class:`~quant.strategy.contract.PeriodicMoment` has no single bar field to render as
+        and :func:`~quant.strategy.contract.bar_fields_for` raises — a periodic/event book has
+        moved past ``mark_fields`` and any caller still reading it needs to say so instead of
+        being handed a guess.
+        """
+        if self.moments is None:
+            return ("close",)
+        return bar_fields_for(list(self.moments))
 
     @property
     def resolved_cadence(self) -> Cadence:
