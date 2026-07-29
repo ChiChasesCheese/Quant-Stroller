@@ -4,7 +4,23 @@ Talks to ``query{1,2}.finance.yahoo.com/v8/finance/chart`` directly over plain
 ``requests`` instead of going through the ``yfinance`` library. yfinance's
 crumb/cookie handshake gets HTTP 429'd under light load; the raw v8 JSON
 endpoint only needs a browser ``User-Agent`` and is not rate-limited the same
-way. Single JSON host, no API key — easy to allowlist in a locked-down sandbox."""
+way. Single JSON host, no API key — easy to allowlist in a locked-down sandbox.
+
+**qs-3jxz bar-timestamp DECISION: excluded, not normalized.** Both bar shapes here violate
+CONTEXT.md's close-time convention and are NOT shifted:
+
+* daily/weekly bars are documented (below, ``fetch_bars``) as vendor-stamped at the session
+  OPEN, then floored to a trading-date midnight for dedup against ``YFinanceSource`` -- this
+  happens to land on the same UTC-midnight value every daily raw/bars/panel producer uses, but
+  arrives there by flooring an open-time stamp, not from a genuinely date-only vendor field;
+* intraday bars keep the vendor's OPEN-time stamp completely unshifted.
+
+This adapter is a CLI-selectable / opt-in convenience (``--source yahoo``) and is **never** a
+market's registry default: confirmed by reading every ``config/markets/*.yaml`` (only
+``raw``/``jqdata``/``ccxt``/``polymarket`` are configured as a ``data.source``). Because
+exclusion costs nothing structurally, do not add ``source: yahoo`` to any market yaml without
+first fixing both shapes above -- the ticket's own priority order treats an opt-in adapter this
+way as cheaper to exclude than to normalize."""
 
 from __future__ import annotations
 
