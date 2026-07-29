@@ -1,4 +1,4 @@
-## 2026-07-29 · 订单归属可追溯:TradeDB 加 `book` 列(qs-offm，closing qs-p8js Q4）
+## 2026-07-29 · 订单归属可追溯:TradeDB 加 `book` 列(qs-offm,closing qs-p8js Q4,#598)
 
 - **新增**:`TradeDB`（`src/quant/execution/trade_db.py`）的 `orders` / `order_lifecycle`
   两张表各加一列可空 `book TEXT`——之前"哪个 book 下的单"纯粹是 `trade_db_path`
