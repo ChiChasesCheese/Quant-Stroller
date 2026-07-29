@@ -14,11 +14,10 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.alpha.jungle.proposer import MutationProposer
 from quant.alpha.spec import AlphaDef
-from quant.experiment.alpha_queue import SameFamilyParallelError, run_alpha
+from quant.experiment.alpha_queue import run_alpha
 from quant.experiment.harness import ExperimentResult
 from quant.experiment.jungle_autoloop import AutoloopConfig, run_autoloop
 
@@ -267,21 +266,45 @@ def test_flow_defaults_to_serial(tmp_path: Path, monkeypatch) -> None:  # type: 
     assert seen and seen[0]["n_jobs"] == 1
 
 
-def test_autoloop_batch_is_single_family_so_parallel_is_refused(tmp_path: Path) -> None:
-    """The autoloop campaign is ONE family by construction → n_jobs>1 hits the qs-u201 guard.
+def test_autoloop_parallel_equals_serial_even_though_the_batch_is_one_family(
+    tmp_path: Path,
+) -> None:
+    """qs-u201 real fix, pinned at the autoloop entry point.
 
-    Evidence for the claim in ``--n-jobs``'s help text: ``_to_alpha`` stamps every proposal
-    with ``config.family``, so the whole round shares a ledger family and parallel workers
-    would each be under-charged. Uses the REAL ``run_queue`` (no spy) so the guard is
-    exercised end to end, and asserts nothing was gated before the refusal.
+    Replaces the old refusal pin (``SameFamilyParallelError`` / PR #558 stopgap): ``_to_alpha``
+    stamps every proposal with ``config.family``, so the whole round shares a ledger family —
+    exactly the shape the guardrail used to refuse outright. Now that ``run_experiment`` is
+    split into ``precompute_experiment`` (parallel) + ``finish_experiment`` (serial,
+    queue-ordered ledger write), that shape is safe: uses the REAL ``run_queue`` (no spy) for
+    both ``n_jobs=1`` and ``n_jobs=2`` — same seeds, so the SAME formulas are proposed — and
+    compares the resulting ledger rows field for field.
     """
-    with pytest.raises(SameFamilyParallelError, match="qs-u201"):
-        run_autoloop(
-            providers=[_OHLCVFake(_close())],
-            ledger_root=tmp_path,
-            proposer=MutationProposer(seed=1),
-            config=AutoloopConfig(batch_size=3, seed=1),
-            dry_run=False,
-            n_jobs=2,
-        )
-    assert list(tmp_path.glob("*.parquet")) == []
+    close = _close()
+    serial_root, par_root = tmp_path / "serial", tmp_path / "par"
+    serial_report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=serial_root,
+        proposer=MutationProposer(seed=1),
+        config=AutoloopConfig(batch_size=3, seed=1),
+        dry_run=False,
+        n_jobs=1,
+    )
+    par_report = run_autoloop(
+        providers=[_OHLCVFake(close)],
+        ledger_root=par_root,
+        proposer=MutationProposer(seed=1),
+        config=AutoloopConfig(batch_size=3, seed=1),
+        dry_run=False,
+        n_jobs=2,
+    )
+    assert serial_report.n_trials == par_report.n_trials
+    assert {r.exp_id for r in serial_report.gated} == {r.exp_id for r in par_report.gated}
+    assert any(serial_root.glob("*.parquet")) and any(par_root.glob("*.parquet"))
+
+    cols = ["verdict", "sharpe", "n_trials", "n_trials_effective", "dsr_prob"]
+
+    def _by_id(root: Path):  # type: ignore[no-untyped-def]
+        led = pd.concat([pd.read_parquet(p) for p in root.glob("*.parquet")])
+        return led.set_index("exp_id")[cols].sort_index()
+
+    pd.testing.assert_frame_equal(_by_id(serial_root), _by_id(par_root))

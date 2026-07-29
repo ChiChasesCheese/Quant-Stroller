@@ -1,4 +1,15 @@
-"""run_experiment — the mandatory chokepoint every backtest goes through."""
+"""run_experiment — the mandatory chokepoint every backtest goes through.
+
+qs-u201: internally, ``run_experiment`` is exactly two stages composed —
+:func:`precompute_experiment` (OOS returns + every gate that never reads the ledger,
+embarrassingly parallel, ~99% of the CPU) followed by :func:`finish_experiment`
+(family_history charge, DSR/net-gain gate, ledger write — serial and cheap, a strict
+write-order dependency). ``run_experiment``'s own signature and single-call behavior are
+UNCHANGED (dozens of existing call sites); the split exists so a batch runner
+(``quant.experiment.alpha_queue.run_queue``) can run stage A in a worker pool and stage B
+serially, in queue order, in the main process — the real fix for the same-family
+under-charge the old ``SameFamilyParallelError`` guardrail used to refuse outright.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +22,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import pandas as pd
 
 from quant.backtest.engine import BacktestEngine, SignalFn, VectorEngine
-from quant.backtest.metrics import compute_metrics
+from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
@@ -54,6 +65,12 @@ _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 # taking the raw weights AND the bundle so it can read prices for risk scaling) is defined once
 # in ``quant.core.market_structure`` — the same module that produces one via ``as_construct`` —
 # and imported here, so the seam contract has a single home.
+
+#: ``run_experiment`` kwargs that belong to stage B (:func:`finish_experiment`) — the ledger
+#: interaction, never part of stage A. ``quant.experiment.alpha_queue`` reads this to split its
+#: own ``**experiment_kwargs`` between the two stages when it runs ``precompute_experiment`` in
+#: a worker pool (qs-u201); listed here so the two modules cannot silently drift apart.
+STAGE_B_KWARGS: frozenset[str] = frozenset({"use_ledger_trials", "notify"})
 
 
 def _risk_report_detail(
@@ -126,7 +143,62 @@ class ExperimentResult:
     detail: dict[str, Any] = field(default_factory=dict)
 
 
-def run_experiment(
+@dataclass
+class PrecomputedExperiment:
+    """Stage A output (qs-u201): the embarrassingly-parallel ~99% of ``run_experiment`` — OOS
+    returns plus every gate that does not read the ledger.
+
+    Produced by :func:`precompute_experiment`. Touches only ``signal_fn``/``bundle``, never the
+    ledger — safe to compute in a worker process. Consumed by :func:`finish_experiment` (stage
+    B): the family_history charge, the DSR/net-gain gate, and the ledger write, which ARE a
+    strict write-order dependency (``family_history`` sums every prior ledger row of the same
+    family — see ``quant.experiment.ledger.family_history``) and must run serially, one
+    candidate at a time, in the batch's declared order — never completion order. That is the
+    split ``quant.experiment.alpha_queue.run_queue`` uses: a worker pool runs
+    ``precompute_experiment`` per candidate (any order, any process); the main process runs
+    ``finish_experiment`` on the results ONE AT A TIME in queue order.
+
+    Every field here is picklable (plain dataclasses / pandas / dict / list) — required to
+    cross a ``joblib``/loky process boundary. Deliberately does NOT carry ``oos_weights`` /
+    ``oos_asset_rets`` (the full per-asset panels): everything stage B needs from them
+    (``trade_summary``, ``net_exposure``, the realized-beta gate) is already reduced to small
+    values here, so the parallel round-trip pickles a few series/floats, not a ~350MB panel.
+    """
+
+    exp_id: str
+    family: str
+    stack: str
+    market: str | None
+    lookback: int
+    holding: int
+    n_trials: int
+    periods_per_year: int
+    oos: pd.Series
+    sharpe: float
+    metrics: BacktestResult
+    trade_summary: dict[str, Any]
+    # every FAIL-capable / advisory gate that does NOT read the ledger AND that
+    # run_experiment historically placed BEFORE the ledger-dependent gates: data_quality,
+    # truncation_invariance(s), trade_mode(s), decay (advisory, only when reestimate!="none").
+    # coverage/beta are computed here too (no ledger dependency) but held in their OWN fields
+    # below, not appended here — run_experiment historically built them AFTER dsr/crowding,
+    # and a golden gate-report test pins that exact order; finish_experiment reproduces it by
+    # inserting pre.coverage_gate / pre.beta_gate at the same point dsr/crowding land.
+    gates: list[GateResult]
+    coverage_gate: GateResult  # scoring_coverage_gate(...) — .detail has oos_start/end/n_bars
+    beta_gate: GateResult  # realized_beta_gate(...) — .detail has realized_beta/eligible
+    market_returns: pd.Series  # EW proxy — tearsheet benchmark AND the beta gate's benchmark
+    net_exposure: float  # mean signed sum of oos_weights — tearsheet financing disclosure
+    use_overlay_bench: bool  # stack == "overlay" and benchmark is not None
+    bench_oos: pd.Series | None  # precomputed benchmark OOS returns when use_overlay_bench
+    min_delta_sharpe: float
+    risk_detail: dict[str, Any] | None
+    param_drift: pd.DataFrame | None
+    decay_detail: dict[str, object] | None
+    reestimate: ReestimateArg
+
+
+def precompute_experiment(
     signal_fn: SignalFn | None,
     bundle: dict[str, pd.DataFrame],
     *,
@@ -134,13 +206,12 @@ def run_experiment(
     lookback: int,
     holding: int,
     n_trials: int,
-    ledger_root: Path,
+    exp_id: str | None = None,
     periods_per_year: int | None = None,
     fee_bps: float | pd.DataFrame | None = None,
     cost_scenario: str | None = None,
     cost_model: CostModel | None = None,
     n_folds: int = 5,
-    exp_id: str | None = None,
     construct: ConstructFn | None = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
     market: str | None = None,
@@ -148,7 +219,6 @@ def run_experiment(
     hedge_cols: Sequence[str] = (),
     beta_window: int = 126,
     beta_threshold: float = 0.15,
-    use_ledger_trials: bool = True,
     stack: str | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
@@ -156,9 +226,14 @@ def run_experiment(
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
-    notify: NotificationManager | None = None,
     target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
-) -> ExperimentResult:
+) -> PrecomputedExperiment:
+    """Stage A (qs-u201): every ``run_experiment`` input except the three stage-B/ledger args
+    (``ledger_root``, ``use_ledger_trials``, ``notify`` — :data:`STAGE_B_KWARGS`). Pass the
+    result to :func:`finish_experiment` for the same :class:`ExperimentResult`
+    ``run_experiment`` would have produced — ``run_experiment`` IS
+    ``finish_experiment(precompute_experiment(...))``, the split is purely internal structure.
+    """
     exp_id = exp_id or uuid.uuid4().hex[:12]
     # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
     # 还是组合拼装。不传则按 family 名回填(legacy 兼容)。scoreboard 按层分组呈现,
@@ -343,24 +418,13 @@ def run_experiment(
     if param_drift is not None:
         # Advisory: rolling/once paths surface OOS half-life decay next to DSR (scout AC).
         gates.append(decay_gate(oos, periods_per_year=periods_per_year, blocking=False))
-    # Cumulative DSR (BACKLOG 框架高优先): charge the gate with EVERY trial this direction
-    # ever spent, not just this call's sweep — prior runs live in the append-only ledger.
-    # The realized Sharpe dispersion of those runs replaces the analytic null when deep
-    # enough (≥3 runs). Fresh ledgers (every test's tmp_path) have zero history, so the
-    # default is byte-identical there; use_ledger_trials=False restores the local count.
-    effective_trials = int(n_trials)
-    realized_sr_std: float | None = None
-    if use_ledger_trials:
-        prior_trials, realized_sr_std = ledger.family_history(
-            ledger_root, family, exclude_exp_id=exp_id
-        )
-        effective_trials = int(n_trials) + prior_trials
 
-    # Overlay + explicit naked benchmark → net-gain gate (ΔSharpe / recorded ΔMaxDD).
-    # Otherwise keep the historical DSR-vs-zero path byte-identical (qs-oqi AC).
+    # qs-u201: the overlay net-gain gate's benchmark OOS run is the second CPU-heavy backtest
+    # a caller can ask for (another engine.oos_returns pass) — precompute it here (stage A)
+    # even though the GATE itself (needs effective_trials, only known after the ledger charge)
+    # is built in finish_experiment (stage B). Deciding use_overlay_bench needs no ledger.
     use_overlay_bench = stack == "overlay" and benchmark is not None
-    dsr: GateResult | None = None
-    net_gain: GateResult | None = None
+    bench_oos: pd.Series | None = None
     if use_overlay_bench:
         assert benchmark is not None  # narrowed by use_overlay_bench
         if callable(benchmark):
@@ -370,46 +434,18 @@ def run_experiment(
         else:
             bench_series: pd.Series = benchmark
             bench_oos = bench_series.reindex(oos.index)
-        # qs-ctdi: overlay+benchmark used to skip multiple-testing accounting entirely (the
-        # net-gain gate took no n_trials). Charge the SAME cumulative-DSR trials/dispersion the
-        # alpha-stack path would have paid — computed above regardless of which branch runs.
-        net_gain = overlay_net_gain_gate(
-            oos,
-            bench_oos,
-            min_delta_sharpe=min_delta_sharpe,
-            periods_per_year=periods_per_year,
-            n_trials=effective_trials,
-            trials_sr_std=realized_sr_std,
-        )
-        gates.append(net_gain)
-    else:
-        dsr = deflated_sharpe_gate(
-            oos,
-            effective_trials,
-            periods_per_year=periods_per_year,
-            trials_sr_std=realized_sr_std,
-        )
-        gates.append(dsr)
-    gates.append(crowding_warn(family, root=ledger_root))
 
-    # qs-qqk: the scoring window is NOT the panel window. `purged_embargo_split` tiles its test
-    # folds over the back half by design, so a 2004→2026 panel is graded only from ~2015 and a
-    # crisis-targeted study can run to completion without its target event ever being scored
-    # (every stress row read `gfc_2008 = n/a`, indistinguishable from "not in the data"). The
-    # gate is unconditional so `oos_start`/`oos_end` are always on the record; it only BLOCKS
-    # when the caller declared what it is aiming at and the scorer never got there.
-    coverage = scoring_coverage_gate(
+    # qs-qqk: the scoring window is NOT the panel window (see scoring_coverage_gate docstring).
+    # No ledger dependency — computed here (stage A) but NOT appended to `gates` yet:
+    # run_experiment historically built this gate AFTER dsr/crowding, and a golden gate-report
+    # test pins the exact order, so finish_experiment inserts it at that same position.
+    coverage_gate = scoring_coverage_gate(
         oos.index, target_events=target_events or (), data_index=close.index
     )
-    gates.append(coverage)
 
     # qs-d847: automatic causal realized-beta report for cross-sectional long/short books
-    # (v0.4 lesson — dollar-neutral != beta-neutral). The EW-market proxy is every name in
-    # the traded universe (same convention as quant.experiment.market_neutral / the qs-jms
-    # and qs-5cu diagnostics); realized_beta_gate itself scopes to LONG_SHORT multi-asset
-    # books and only WARNs when the book declared market-neutral (declared_mode=LONG_SHORT
-    # or a non-empty hedge_cols) and the beta exceeds beta_threshold. Never FAILs — pure
-    # add-field + advisory, byte-identical verdicts for every existing caller.
+    # (v0.4 lesson — dollar-neutral != beta-neutral). No ledger dependency. Same ordering note
+    # as coverage_gate above — appended by finish_experiment, not here.
     market_returns = close.pct_change(fill_method=None).mean(axis=1)
     beta_gate = realized_beta_gate(
         oos,
@@ -420,33 +456,130 @@ def run_experiment(
         declared_mode=declared_mode,
         hedge_cols=hedge_cols,
     )
-    gates.append(beta_gate)
+
+    # qs-mrf2: the financing half of the report — MEASURED from the realized OOS weights, never
+    # declared by the caller. No ledger dependency; the tearsheet itself (needs effective_trials)
+    # is built in finish_experiment.
+    _net_exposure = float(net_exposure(oos_weights).mean())
+
+    # Opt-in F1 fit + F3 attribution on the realized OOS book (risk_report=True). No ledger
+    # dependency — degrades to {"skipped": <reason>} rather than crashing (see
+    # _risk_report_detail); finish_experiment derives the two ledger columns from this.
+    risk_detail: dict[str, Any] | None = None
+    if risk_report:
+        risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
+
+    return PrecomputedExperiment(
+        exp_id=exp_id,
+        family=family,
+        stack=stack,
+        market=market,
+        lookback=int(lookback),
+        holding=int(holding),
+        n_trials=int(n_trials),
+        periods_per_year=int(periods_per_year),
+        oos=oos,
+        sharpe=float(sharpe),
+        metrics=metrics,
+        trade_summary=trade_summary,
+        gates=gates,
+        coverage_gate=coverage_gate,
+        beta_gate=beta_gate,
+        market_returns=market_returns,
+        net_exposure=_net_exposure,
+        use_overlay_bench=use_overlay_bench,
+        bench_oos=bench_oos,
+        min_delta_sharpe=min_delta_sharpe,
+        risk_detail=risk_detail,
+        param_drift=param_drift,
+        decay_detail=decay_detail,
+        reestimate=reestimate,
+    )
+
+
+def finish_experiment(
+    pre: PrecomputedExperiment,
+    *,
+    ledger_root: Path,
+    use_ledger_trials: bool = True,
+    notify: NotificationManager | None = None,
+) -> ExperimentResult:
+    """Stage B (qs-u201): family_history charge, DSR/net-gain gate, ledger write.
+
+    The serial, cheap ~1% of ``run_experiment`` — but the part that MUST run in queue order.
+    ``family_history`` sums every PRIOR ledger row of the family (:func:`quant.experiment.
+    ledger.family_history`) and ``crowding_warn`` reads the ledger's current row count for the
+    family — both read-then-charge on the shared ledger, so calling this function for the same
+    family out of order (or from concurrent processes that each read before any sibling has
+    written) silently under-charges the Deflated Sharpe gate (the qs-u201 bug). Callers that
+    need parallelism (``quant.experiment.alpha_queue.run_queue``) run
+    :func:`precompute_experiment` in a worker pool and then call THIS function from the main
+    process, one candidate at a time, in the batch's declared order.
+    """
+    exp_id = pre.exp_id
+    family = pre.family
+    gates: list[GateResult] = list(pre.gates)
+
+    # Cumulative DSR (BACKLOG 框架高优先): charge the gate with EVERY trial this direction
+    # ever spent, not just this call's sweep — prior runs live in the append-only ledger.
+    # The realized Sharpe dispersion of those runs replaces the analytic null when deep
+    # enough (≥3 runs). Fresh ledgers (every test's tmp_path) have zero history, so the
+    # default is byte-identical there; use_ledger_trials=False restores the local count.
+    effective_trials = int(pre.n_trials)
+    realized_sr_std: float | None = None
+    if use_ledger_trials:
+        prior_trials, realized_sr_std = ledger.family_history(
+            ledger_root, family, exclude_exp_id=exp_id
+        )
+        effective_trials = int(pre.n_trials) + prior_trials
+
+    # Overlay + explicit naked benchmark → net-gain gate (ΔSharpe / recorded ΔMaxDD).
+    # Otherwise keep the historical DSR-vs-zero path byte-identical (qs-oqi AC).
+    dsr: GateResult | None = None
+    net_gain: GateResult | None = None
+    if pre.use_overlay_bench:
+        assert pre.bench_oos is not None  # narrowed by use_overlay_bench
+        # qs-ctdi: overlay+benchmark used to skip multiple-testing accounting entirely (the
+        # net-gain gate took no n_trials). Charge the SAME cumulative-DSR trials/dispersion the
+        # alpha-stack path would have paid.
+        net_gain = overlay_net_gain_gate(
+            pre.oos,
+            pre.bench_oos,
+            min_delta_sharpe=pre.min_delta_sharpe,
+            periods_per_year=pre.periods_per_year,
+            n_trials=effective_trials,
+            trials_sr_std=realized_sr_std,
+        )
+        gates.append(net_gain)
+    else:
+        dsr = deflated_sharpe_gate(
+            pre.oos,
+            effective_trials,
+            periods_per_year=pre.periods_per_year,
+            trials_sr_std=realized_sr_std,
+        )
+        gates.append(dsr)
+    gates.append(crowding_warn(family, root=ledger_root))
+    # qs-u201: coverage/beta were computed in stage A (no ledger dependency) but held out of
+    # pre.gates so they land HERE — the exact position run_experiment always built them at,
+    # pinned by tests/integration/test_strategy_golden_e2e.py::test_gate_report_golden.
+    gates.append(pre.coverage_gate)
+    gates.append(pre.beta_gate)
 
     # qs-kuuy.6: MANDATORY standardized benchmark-relative Tearsheet for every gated strategy.
-    # Reuses the SAME equal-weighted market proxy realized_beta_gate uses above (``market_returns``
-    # = the mean per-bar return of the traded universe) as the benchmark — so alpha/beta separation
-    # is always on record. For a single-asset timing book that mean is the asset's own buy-hold
-    # return (the graceful fallback). The report is a passenger: any failure (e.g. <2 aligned
-    # observations) skips the tearsheet without crashing the ride, mirroring the risk step.
-    # ``report_gate`` is WARN-only (Severity.WARN/OK) so it can never flip a PASS/REJECT verdict —
-    # only Severity.FAIL blocks (see ``blocked`` below).
-    # qs-mrf2: the financing half of the report. ``net_exposure`` is MEASURED from the realized
-    # OOS weights (the mean signed sum — quant.portfolio.allocation.net_exposure), never declared
-    # by the caller, and travels with the Sharpe it qualifies. The harness charges no financing
-    # rate (0.0, unchanged) — charging one here would re-base the very Sharpe the DSR gate is
-    # computed on and silently move every verdict in the ledger. What changes is that the omission
-    # is now stated: ``financing_disclosure`` WARNs when a book with material net exposure reports
-    # ratios as if it were self-financing (the C7 FP-BAB trap: +4.88%/yr on +0.635 net long).
+    # qs-mrf2: net_exposure travels with it (financing disclosure). The report is a passenger:
+    # any failure (e.g. <2 aligned observations) skips the tearsheet without crashing the ride.
+    # ``report_gate``/``financing_gate`` are WARN-only so they can never flip a PASS/REJECT
+    # verdict — only Severity.FAIL blocks (see ``blocked`` below).
     tearsheet_summary: dict[str, Any] | None = None
     try:
-        _net_exposure = float(net_exposure(oos_weights).mean())
         _ts = strategy_tearsheet(
-            oos,
-            benchmark=market_returns,
+            pre.oos,
+            benchmark=pre.market_returns,
             family=family,
             n_trials=effective_trials,
-            periods_per_year=periods_per_year,
-            net_exposure=_net_exposure,
+            periods_per_year=pre.periods_per_year,
+            net_exposure=pre.net_exposure,
         )
         tearsheet_summary = _ts.summary()
         gates.append(report_gate(_ts))
@@ -457,32 +590,25 @@ def run_experiment(
     blocked = any(g.severity is Severity.FAIL for g in gates)
     verdict = "REJECT" if blocked else "PASS"
 
-    # Opt-in F1 fit + F3 attribution on the realized OOS book (risk_report=True). A compact
-    # summary rides in detail["risk"] and two schema-tolerant ledger columns; any reason it
-    # can't run honestly (no market named, cross-section narrower than the market's
-    # min_names, ...) degrades to {"skipped": <reason>} — never a crash, never a degenerate fit.
-    risk_detail: dict[str, Any] | None = None
     risk_ledger: dict[str, Any] = {}
-    if risk_report:
-        risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
-        if "factor_share" in risk_detail:
-            risk_ledger = {
-                "risk_factor_share": float(risk_detail["factor_share"]),
-                "risk_top_factor": str(risk_detail["top_factor"]),
-            }
+    if pre.risk_detail is not None and "factor_share" in pre.risk_detail:
+        risk_ledger = {
+            "risk_factor_share": float(pre.risk_detail["factor_share"]),
+            "risk_top_factor": str(pre.risk_detail["top_factor"]),
+        }
 
     ledger_row: dict[str, Any] = {
         "exp_id": exp_id,
         "family": family,
-        "stack": stack,
-        "market": str(market) if market else "",
+        "stack": pre.stack,
+        "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
-        "sharpe": float(sharpe),
-        "lookback": int(lookback),
-        "holding": int(holding),
+        "sharpe": float(pre.sharpe),
+        "lookback": int(pre.lookback),
+        "holding": int(pre.holding),
         # local count on purpose: family_history SUMS this column across runs, so the
         # stored value must be this run's own budget (the effective figure is derived).
-        "n_trials": int(n_trials),
+        "n_trials": int(pre.n_trials),
         "n_trials_effective": effective_trials,
         # scope 标记(qs-dgj 修复):family-union 行的 effective 在写入时已吞并整个
         # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
@@ -495,13 +621,13 @@ def run_experiment(
             if net_gain is not None
             else float("nan")
         ),
-        "realized_beta": float(beta_gate.detail.get("realized_beta", float("nan"))),
-        "realized_beta_eligible": bool(beta_gate.detail.get("eligible", False)),
+        "realized_beta": float(pre.beta_gate.detail.get("realized_beta", float("nan"))),
+        "realized_beta_eligible": bool(pre.beta_gate.detail.get("eligible", False)),
         # qs-qqk: the REALIZED scoring interval, queryable. Reading a ledger row's panel span
         # as its scoring span is how a 2004→2026 study got reported as covering 2008 GFC.
-        "oos_start": coverage.detail["oos_start"],
-        "oos_end": coverage.detail["oos_end"],
-        "oos_n_bars": coverage.detail["oos_n_bars"],
+        "oos_start": pre.coverage_gate.detail["oos_start"],
+        "oos_end": pre.coverage_gate.detail["oos_end"],
+        "oos_n_bars": pre.coverage_gate.detail["oos_n_bars"],
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
@@ -513,11 +639,11 @@ def run_experiment(
         ),
         **{f"gate_{g.name}": g.severity.value for g in gates},
         **risk_ledger,
-        # freqtrade-comparison A7: trade_summary was already computed (line above) and
-        # exposed via detail["trades"], but never reached cross-run memory — so the
-        # ledger couldn't be filtered/sorted by win rate or profit factor. Schema-tolerant
-        # (union_by_name in ledger.load_ledger), so pre-existing rows just read NULL here.
-        **{f"trade_{k}": v for k, v in trade_summary.items()},
+        # freqtrade-comparison A7: trade_summary was already computed (stage A) and exposed
+        # via detail["trades"], but never reached cross-run memory — so the ledger couldn't be
+        # filtered/sorted by win rate or profit factor. Schema-tolerant (union_by_name in
+        # ledger.load_ledger), so pre-existing rows just read NULL here.
+        **{f"trade_{k}": v for k, v in pre.trade_summary.items()},
         # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
         # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
         # ts_* columns (beta / alpha_ann / information_ratio / alpha_sharpe / var_95 / cvar_95 /
@@ -536,39 +662,113 @@ def run_experiment(
     # Optional outbound alert (default None = CI quiet). Distinct from decay/daily notify.
     emit_notify(
         notify,
-        experiment_verdict(exp_id=exp_id, family=family, verdict=verdict, sharpe=float(sharpe)),
+        experiment_verdict(exp_id=exp_id, family=family, verdict=verdict, sharpe=float(pre.sharpe)),
     )
     return ExperimentResult(
         exp_id,
         verdict,
-        float(sharpe),
+        float(pre.sharpe),
         gates,
         {
-            **({"risk": risk_detail} if risk_detail is not None else {}),
+            **({"risk": pre.risk_detail} if pre.risk_detail is not None else {}),
             # qs-kuuy.6: the standardized benchmark-relative report (ts.summary()); absent only
             # when the benchmark could not be built for this book shape (degraded, never crashed).
             **({"tearsheet": tearsheet_summary} if tearsheet_summary is not None else {}),
             # qs-qqk: the scoring window (and, if declared, whether the target event landed in
             # it) next to the returns, so a report built off `detail` cannot fall back on the
             # panel's span.
-            "oos_coverage": coverage.detail,
+            "oos_coverage": pre.coverage_gate.detail,
             # legacy keys (backward-compat — existing tests / e2e read these directly)
-            "max_dd": metrics.max_drawdown,
-            "trades": trade_summary,
+            "max_dd": pre.metrics.max_drawdown,
+            "trades": pre.trade_summary,
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
-            "metrics": metrics.summary(),
+            "metrics": pre.metrics.summary(),
             # the concatenated OOS portfolio return series — lets regime/benchmark analysis
             # run on the experiment's actual gated returns (quant.backtest.regime/benchmark)
-            "oos_returns": oos,
+            "oos_returns": pre.oos,
             **(
                 {
-                    "param_drift": param_drift,
-                    "sharpe_decay": decay_detail,
-                    "reestimate": reestimate,
+                    "param_drift": pre.param_drift,
+                    "sharpe_decay": pre.decay_detail,
+                    "reestimate": pre.reestimate,
                 }
-                if param_drift is not None
+                if pre.param_drift is not None
                 else {}
             ),
         },
+    )
+
+
+def run_experiment(
+    signal_fn: SignalFn | None,
+    bundle: dict[str, pd.DataFrame],
+    *,
+    family: str,
+    lookback: int,
+    holding: int,
+    n_trials: int,
+    ledger_root: Path,
+    periods_per_year: int | None = None,
+    fee_bps: float | pd.DataFrame | None = None,
+    cost_scenario: str | None = None,
+    cost_model: CostModel | None = None,
+    n_folds: int = 5,
+    exp_id: str | None = None,
+    construct: ConstructFn | None = None,
+    engine: BacktestEngine = _DEFAULT_ENGINE,
+    market: str | None = None,
+    declared_mode: TradeMode | None = None,
+    hedge_cols: Sequence[str] = (),
+    beta_window: int = 126,
+    beta_threshold: float = 0.15,
+    use_ledger_trials: bool = True,
+    stack: str | None = None,
+    risk_report: bool = False,
+    benchmark: SignalFn | pd.Series | None = None,
+    min_delta_sharpe: float = 0.0,
+    reestimate: ReestimateArg = "none",
+    signal_factory: Callable[..., SignalFn] | None = None,
+    param_grid: Mapping[str, Sequence[Any]] | None = None,
+    notify: NotificationManager | None = None,
+    target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
+) -> ExperimentResult:
+    """The mandatory chokepoint every backtest goes through — signature UNCHANGED by qs-u201.
+
+    Internally exactly ``finish_experiment(precompute_experiment(...))`` (see module
+    docstring); a single call behaves byte-for-byte as before the split. Batch runners that
+    want the parallel half should call :func:`precompute_experiment` /
+    :func:`finish_experiment` directly instead (``quant.experiment.alpha_queue.run_queue``).
+    """
+    pre = precompute_experiment(
+        signal_fn,
+        bundle,
+        family=family,
+        lookback=lookback,
+        holding=holding,
+        n_trials=n_trials,
+        exp_id=exp_id,
+        periods_per_year=periods_per_year,
+        fee_bps=fee_bps,
+        cost_scenario=cost_scenario,
+        cost_model=cost_model,
+        n_folds=n_folds,
+        construct=construct,
+        engine=engine,
+        market=market,
+        declared_mode=declared_mode,
+        hedge_cols=hedge_cols,
+        beta_window=beta_window,
+        beta_threshold=beta_threshold,
+        stack=stack,
+        risk_report=risk_report,
+        benchmark=benchmark,
+        min_delta_sharpe=min_delta_sharpe,
+        reestimate=reestimate,
+        signal_factory=signal_factory,
+        param_grid=param_grid,
+        target_events=target_events,
+    )
+    return finish_experiment(
+        pre, ledger_root=ledger_root, use_ledger_trials=use_ledger_trials, notify=notify
     )

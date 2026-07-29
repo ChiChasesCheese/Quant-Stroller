@@ -345,10 +345,15 @@ def test_jungle_autoloop_cli_defaults_to_serial(tmp_path) -> None:  # type: igno
     assert flow.call_args.kwargs["n_jobs"] == 1
 
 
-def test_jungle_autoloop_cli_refuses_parallel_cleanly(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """qs-u201: the autoloop stamps ONE family on the whole campaign, so --n-jobs>1 is
-    always the under-charging case. It must surface as a clean CLI error naming the
-    ticket, not a traceback — and must not be reachable by accident."""
+def test_jungle_autoloop_cli_renders_same_family_parallel_error_cleanly(
+    tmp_path, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    """qs-u201: ``SameFamilyParallelError`` is no longer raised by the real ``run_queue``
+    (the real fix — ``run_experiment`` split into a parallel stage A + a serial,
+    queue-ordered stage B — removed the reason it existed), but the CLI's ``except`` clause
+    for it is retained defensively. Pin that IF it were ever raised, it still surfaces as a
+    clean CLI error naming the ticket, not a traceback — not reachable via ``run_queue``
+    itself anymore, only via this direct monkeypatch."""
     from quant.experiment.alpha_queue import SameFamilyParallelError
 
     def _boom(*_a: object, **_k: object) -> None:

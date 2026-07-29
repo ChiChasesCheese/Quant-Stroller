@@ -12,12 +12,11 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.alpha.providers import FundamentalProvider, resolve_bundle
 from quant.alpha.sources import fundamental_alphas, generated_alphas, scouted_alphas
 from quant.alpha.spec import AlphaDef
-from quant.experiment.alpha_queue import SameFamilyParallelError, run_queue
+from quant.experiment.alpha_queue import run_queue
 
 IDX = pd.date_range("2021-01-01", periods=300, freq="B", tz="UTC")
 COLS = [f"S{i}" for i in range(8)]
@@ -112,16 +111,11 @@ def test_run_queue_parallel_equals_serial(tmp_path) -> None:  # type: ignore[no-
     execution detail, never a result change. Each factor writes its own exp_id.parquet
     (no shared write), so process-parallel is safe by construction.
 
-    **Scope, stated because this test's blind spot hid a real bug until qs-u201:** the
-    equivalence holds only because ``rev`` / ``mom`` / ``lv`` are three DISTINCT ledger
-    families. A same-family batch is NOT equivalent — each run is charged its family's
-    cumulative history, which depends on ledger write order — and is now refused outright
-    by ``test_run_queue_refuses_parallel_when_the_batch_shares_a_ledger_family``. Do not
-    generalise this test's green into "parallel is always equivalent"; it never exercised
-    the same-family path.
-
-    It also compares the LOCAL ``n_trials`` column, not ``n_trials_effective`` — the latter
-    is where the cumulative charge lands, so it would not have caught the divergence either.
+    Distinct families here (``rev``/``mom``/``lv``); the same-family case — the one that hid
+    the qs-u201 bug (parallel workers each reading the ledger before any sibling had
+    written, under-charging the cumulative DSR gate) — has its own dedicated equivalence
+    test below, ``test_run_queue_parallel_equals_serial_when_batch_shares_a_ledger_family``,
+    now that ``run_experiment``'s stage split makes the two cases equally safe.
     """
     close = _close()
     batch = [
@@ -145,6 +139,62 @@ def test_run_queue_parallel_equals_serial(tmp_path) -> None:  # type: ignore[no-
     assert len(serial) == len(par) == 3
 
 
+def test_run_queue_parallel_equals_serial_when_batch_shares_a_ledger_family(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """qs-u201 real fix, pinned at the queue seam (the guardrail this test replaces used to
+    REFUSE this exact batch shape — see ``SameFamilyParallelError``'s docstring).
+
+    Every candidate below shares the ledger family ``aq_shared``, which used to be exactly
+    the under-charge shape: ``run_experiment`` charged each run its family's cumulative
+    history (a running sum + a switch to the family's REALIZED Sharpe dispersion from the
+    3rd sibling on), and parallel workers all read the ledger before any sibling had
+    written. Now ``run_queue`` runs each candidate's OOS-return computation
+    (``precompute_experiment``) in the worker pool and the ledger charge/write
+    (``finish_experiment``) serially in the main process, in queue order — so ``n_jobs=4``
+    must land on ledger rows IDENTICAL to ``n_jobs=1``, field for field, including
+    ``n_trials_effective`` (where the cumulative charge lands) and ``dsr_prob`` (which
+    depends on the family's realized Sharpe dispersion once ≥3 siblings exist).
+    """
+    rng = np.random.default_rng(3)
+    idx = pd.date_range("2020-01-01", periods=260, freq="B", tz="UTC")
+    close = pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0, 0.01, (260, 6)), axis=0)),
+        index=idx,
+        columns=[f"S{i}" for i in range(6)],
+    )
+    batch = [
+        AlphaDef(
+            name=f"shared{i}",
+            formula=f"(close.shift(1)/close.shift({w})-1).rank(axis=1)",
+            family="shared",
+        )
+        for i, w in enumerate((5, 10, 20, 40))
+    ]
+    serial_root, par_root = tmp_path / "serial", tmp_path / "par"
+    serial = run_queue(batch, providers=[_OHLCVFake(close)], ledger_root=serial_root)
+    par = run_queue(batch, providers=[_OHLCVFake(close)], ledger_root=par_root, n_jobs=4)
+    assert len(serial) == len(par) == 4
+
+    cols = [
+        "verdict",
+        "sharpe",
+        "n_trials",
+        "n_trials_effective",
+        "n_trials_effective_scope",
+        "dsr_prob",
+    ]
+
+    def _by_id(root):  # type: ignore[no-untyped-def]
+        led = pd.concat([pd.read_parquet(p) for p in root.glob("*.parquet")])
+        return led.set_index("exp_id")[cols].sort_index()
+
+    serial_led = _by_id(serial_root)
+    par_led = _by_id(par_root)
+    pd.testing.assert_frame_equal(serial_led, par_led)
+    # not a degenerate all-equal-because-nothing-accumulated pin: the cumulative charge
+    # really did grow across siblings (4, 8, 12, 16 — the qs-u201 bug's own shape).
+    assert sorted(serial_led["n_trials_effective"].tolist()) == [4, 8, 12, 16]
+
+
 def test_run_queue_parallel_writes_all_ledger_files(tmp_path) -> None:  # type: ignore[no-untyped-def]
     close = _close()
     batch = [
@@ -160,15 +210,16 @@ def test_run_queue_parallel_writes_all_ledger_files(tmp_path) -> None:  # type: 
         assert (tmp_path / f"{a.content_id()}.parquet").exists()
 
 
-def test_run_queue_refuses_parallel_when_the_batch_shares_a_ledger_family(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """Same-family batch + ``n_jobs>1`` must REFUSE, not run (qs-u201 guardrail).
-
-    ``run_experiment`` charges every run the cumulative DSR history of its ledger family, so
-    in serial the k-th sibling pays for the k-1 rows its predecessors just wrote (and from
-    the 3rd on, the gate switches to the family's realized Sharpe dispersion). Parallel
-    workers all read the ledger before any sibling has written, so each is charged only this
-    batch's ``n_trials`` against an analytic null — a systematically LOOSER gate. Refusing
-    is the only safe answer until qs-u201 splits compute from the gate/ledger write.
+def test_run_queue_no_longer_refuses_parallel_when_the_batch_shares_a_ledger_family(  # type: ignore[no-untyped-def]
+    tmp_path,
+) -> None:
+    """Same-family batch + ``n_jobs>1`` used to REFUSE outright (the PR #558 stopgap,
+    ``SameFamilyParallelError``). qs-u201's real fix — ``run_experiment`` split into
+    ``precompute_experiment`` (parallel) + ``finish_experiment`` (serial, queue-ordered
+    ledger charge) — removed the reason that guardrail existed, so this is now a plain
+    "it runs, both candidates land in the ledger" smoke test. The field-by-field
+    parallel-equals-serial pin lives in
+    ``test_run_queue_parallel_equals_serial_when_batch_shares_a_ledger_family`` above.
     """
     close = _close()
     batch = [
@@ -177,14 +228,14 @@ def test_run_queue_refuses_parallel_when_the_batch_shares_a_ledger_family(tmp_pa
             name="b", formula="(close.shift(1)/close.shift(60)-1).rank(axis=1)", family="shared"
         ),
     ]
-    with pytest.raises(SameFamilyParallelError, match="qs-u201"):
-        run_queue(batch, providers=[_OHLCVFake(close)], ledger_root=tmp_path, n_jobs=2)
-    # refused BEFORE any gating happened — no half-charged campaign left on disk
-    assert list(tmp_path.glob("*.parquet")) == []
+    results = run_queue(batch, providers=[_OHLCVFake(close)], ledger_root=tmp_path, n_jobs=2)
+    assert len(results) == 2
+    assert len(list(tmp_path.glob("*.parquet"))) == 2
 
 
 def test_run_queue_same_family_still_runs_serially(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """The guardrail is about PARALLELISM, not about the batch shape: n_jobs=1 is fine."""
+    """n_jobs=1 on a same-family batch always worked — pinned independently of the n_jobs>1
+    path above so a future regression in either path is caught in isolation."""
     close = _close()
     batch = [
         AlphaDef(name="a", formula="-(close/close.shift(20)-1).rank(axis=1)", family="shared"),

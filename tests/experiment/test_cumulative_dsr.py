@@ -218,8 +218,10 @@ def test_tiny_realized_spread_cannot_loosen_the_gate() -> None:
     assert wide.detail["benchmark_sr"] > analytic.detail["benchmark_sr"]
 
 
-def _run_family(tmp_path: Path, exp_id: str, family: str, n_trials: int, k: int):  # type: ignore[no-untyped-def]
-    """One cross-sectional run in ``family`` whose signal (and so Sharpe) varies with ``k``."""
+def _bundle_and_signal(k: int):  # type: ignore[no-untyped-def]
+    """The (bundle, signal_fn) pair ``_run_family`` trades — factored out so the qs-u201
+    split tests below can feed the IDENTICAL book to ``precompute_experiment`` directly and
+    still land on the exact same Sharpes/charges as the ``run_experiment`` serial baseline."""
     rng = np.random.default_rng(11)
     idx = pd.date_range("2020-01-01", periods=400, freq="B", tz="UTC")
     close = pd.DataFrame(
@@ -233,9 +235,15 @@ def _run_family(tmp_path: Path, exp_id: str, family: str, n_trials: int, k: int)
         mom = c.shift(1) / c.shift(1 + k) - 1
         return mom.rank(axis=1, pct=True).sub(0.5).div(3.0)
 
+    return {"close": close}, signal
+
+
+def _run_family(tmp_path: Path, exp_id: str, family: str, n_trials: int, k: int):  # type: ignore[no-untyped-def]
+    """One cross-sectional run in ``family`` whose signal (and so Sharpe) varies with ``k``."""
+    bundle, signal = _bundle_and_signal(k)
     return run_experiment(
         signal,
-        {"close": close},
+        bundle,
         family=family,
         lookback=k,
         holding=5,
@@ -291,3 +299,140 @@ def test_fresh_ledger_run_is_charged_less_than_its_serial_position(tmp_path: Pat
     assert int(serial_fourth.detail["n_trials"]) == 16
     # not a rounding difference: P(real) is ~3x on the under-charged (parallel) side
     assert float(parallel_fourth.detail["prob"]) > 2 * float(serial_fourth.detail["prob"])
+
+
+# ---------------------------------------------------------------------------------------
+# qs-u201 real fix: run_experiment split into precompute_experiment (stage A — OOS returns +
+# every non-ledger gate, embarrassingly parallel) + finish_experiment (stage B — family_history
+# charge, DSR gate, ledger write — serial, must run in queue order). The two tests above
+# (``test_same_family_batch_charge_is_order_dependent`` /
+# ``test_fresh_ledger_run_is_charged_less_than_its_serial_position``) are the BUG evidence this
+# fix closes; the tests below pin the FIX at the harness level (queue-level pins live in
+# tests/alpha/test_alpha_sources.py and tests/alpha/test_zoo_queue.py).
+# ---------------------------------------------------------------------------------------
+
+
+def test_precompute_then_finish_matches_run_experiment_single_call(tmp_path: Path) -> None:
+    """``run_experiment`` IS ``finish_experiment(precompute_experiment(...))`` — the split
+    must not change single-call behavior (the hard "signature stays byte-compatible" AC)."""
+    from quant.experiment.harness import finish_experiment, precompute_experiment
+
+    bundle, signal = _bundle_and_signal(15)
+    direct = run_experiment(
+        signal,
+        bundle,
+        family="split_check",
+        lookback=15,
+        holding=5,
+        n_trials=6,
+        ledger_root=tmp_path / "direct",
+        exp_id="solo",
+    )
+    pre = precompute_experiment(
+        signal, bundle, family="split_check", lookback=15, holding=5, n_trials=6, exp_id="solo"
+    )
+    composed = finish_experiment(pre, ledger_root=tmp_path / "composed")
+
+    assert composed.verdict == direct.verdict
+    assert composed.sharpe == pytest.approx(direct.sharpe)
+    assert composed.exp_id == direct.exp_id
+    assert [(g.name, g.severity.value, g.message) for g in composed.gates] == [
+        (g.name, g.severity.value, g.message) for g in direct.gates
+    ]
+    direct_led = load_ledger(tmp_path / "direct").drop(columns=["ledger_scope"])
+    composed_led = load_ledger(tmp_path / "composed").drop(columns=["ledger_scope"])
+    pd.testing.assert_frame_equal(direct_led, composed_led)
+
+
+def test_stage_split_reproduces_serial_charge_regardless_of_stage_a_order(tmp_path: Path) -> None:
+    """The qs-u201 fix, pinned at the harness level.
+
+    ``test_fresh_ledger_run_is_charged_less_than_its_serial_position`` above is the bug: a
+    worker that computes stage A with no visibility into siblings (the old un-split
+    ``run_experiment``, which read the ledger AS PART OF the parallel-unsafe computation) pays
+    only ``N`` instead of the running total. Here, ``precompute_experiment`` is called in the
+    WORST-CASE order (reversed — no relation to queue order, standing in for "whichever worker
+    happened to finish first"), touching no ledger at all; ``finish_experiment`` then runs
+    serially in QUEUE order on the SAME shared ledger root. The charges, the realized-dispersion
+    source flip at the 3rd sibling, and the DSR probabilities land EXACTLY on the serial values
+    (``test_same_family_batch_charge_is_order_dependent``: ``[4, 8, 12, 16]``) — the ordering of
+    stage A no longer matters, only the order ``finish_experiment`` is called in.
+    """
+    from quant.experiment.harness import finish_experiment, precompute_experiment
+
+    exp_ids = [f"batch_{i}" for i in range(4)]
+    ks = (5, 10, 20, 40)
+
+    serial_root = tmp_path / "serial"
+    serial_charges = []
+    serial_sources = []
+    for exp_id, k in zip(exp_ids, ks, strict=True):
+        res = _run_family(serial_root, exp_id, "one_campaign", 4, k)
+        gate = _dsr_gate(res)
+        serial_charges.append(int(gate.detail["n_trials"]))
+        serial_sources.append(str(gate.detail["trials_sr_std_source"]))
+    assert serial_charges == [4, 8, 12, 16]  # matches test_same_family_batch_charge_is_order_...
+
+    split_root = tmp_path / "split"
+    precomputed = {}
+    for exp_id, k in reversed(list(zip(exp_ids, ks, strict=True))):  # worst-case stage-A order
+        bundle, signal = _bundle_and_signal(k)
+        precomputed[exp_id] = precompute_experiment(
+            signal, bundle, family="one_campaign", lookback=k, holding=5, n_trials=4, exp_id=exp_id
+        )
+    split_charges = []
+    split_sources = []
+    for exp_id in exp_ids:  # QUEUE order — never the (reversed) stage-A compute order above
+        res = finish_experiment(precomputed[exp_id], ledger_root=split_root)
+        gate = _dsr_gate(res)
+        split_charges.append(int(gate.detail["n_trials"]))
+        split_sources.append(str(gate.detail["trials_sr_std_source"]))
+
+    assert split_charges == serial_charges == [4, 8, 12, 16]
+    assert split_sources == serial_sources
+    led_serial = load_ledger(serial_root).sort_values("exp_id").reset_index(drop=True)
+    led_split = load_ledger(split_root).sort_values("exp_id").reset_index(drop=True)
+    # exp_id values differ in name only by construction (same "batch_i" scheme) — compare the
+    # numeric charge/verdict columns the whole point of qs-u201 is about.
+    for col in ("n_trials_effective", "n_trials_effective_scope", "verdict", "sharpe", "dsr_prob"):
+        pd.testing.assert_series_equal(
+            led_serial[col].reset_index(drop=True),
+            led_split[col].reset_index(drop=True),
+            check_names=False,
+        )
+
+
+def test_stage_split_two_parallel_runs_are_mutually_reproducible(tmp_path: Path) -> None:
+    """The ticket's headline reproducibility claim: TWO different stage-A orderings (standing
+    in for two different parallel runs whose workers happened to finish in different orders)
+    must land on the IDENTICAL stage-B charge sequence — not merely each matching serial, but
+    matching EACH OTHER. This is what the old bug broke (two identical parallel runs of an
+    8-candidate same-family batch produced two DIFFERENT charge sequences — the ticket's
+    ``[8,8,8,8,16,24,24,24]`` vs ``[8,8,8,8,16,16,24,24]``)."""
+    from quant.experiment.harness import finish_experiment, precompute_experiment
+
+    exp_ids = [f"c{i}" for i in range(6)]
+    ks = (5, 10, 20, 40, 60, 80)
+
+    def _charges_for_order(root: Path, order: list[int]) -> list[int]:
+        precomputed = {}
+        for i in order:  # stage A in this (arbitrary) order — no ledger touched
+            bundle, signal = _bundle_and_signal(ks[i])
+            precomputed[exp_ids[i]] = precompute_experiment(
+                signal,
+                bundle,
+                family="repro_campaign",
+                lookback=ks[i],
+                holding=5,
+                n_trials=6,
+                exp_id=exp_ids[i],
+            )
+        charges = []
+        for exp_id in exp_ids:  # stage B always in QUEUE order
+            res = finish_experiment(precomputed[exp_id], ledger_root=root)
+            charges.append(int(_dsr_gate(res).detail["n_trials"]))
+        return charges
+
+    run_a = _charges_for_order(tmp_path / "run_a", [0, 1, 2, 3, 4, 5])
+    run_b = _charges_for_order(tmp_path / "run_b", [5, 3, 1, 4, 0, 2])  # a different worker order
+    assert run_a == run_b == [6, 12, 18, 24, 30, 36]
