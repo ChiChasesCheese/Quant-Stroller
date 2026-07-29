@@ -7,6 +7,17 @@ provider registry, compiles its formula against that bundle, and runs the standa
 ledger. Idempotent by :meth:`AlphaDef.content_id` so re-submitting an identical alpha (or
 re-running the queue) never double-counts. The counterpart to the coupled
 ``research/alpha_factory.py`` — same honest funnel, but design and test are decoupled.
+
+qs-u201: ``run_queue(n_jobs>1)`` splits each candidate's ``run_experiment`` into the two
+stages ``quant.experiment.harness`` exposes — :func:`~quant.experiment.harness.
+precompute_experiment` (OOS returns + non-ledger gates, embarrassingly parallel) and
+:func:`~quant.experiment.harness.finish_experiment` (family_history charge, DSR/net-gain
+gate, ledger write). A worker pool runs stage A per alpha in ANY order; the main process
+runs stage B ONE AT A TIME in the batch's declared (queue) order — never completion order.
+That is what makes ``n_jobs>1`` safe even when every alpha in the batch shares a ledger
+family (the alpha-zoo shape: thousands of factors collapsed into ``alpha101``/``alpha191``),
+which the old ``SameFamilyParallelError`` stopgap (PR #558) used to refuse outright because
+the un-split ``run_experiment`` had no way to guarantee write order across processes.
 """
 
 from __future__ import annotations
@@ -20,59 +31,36 @@ from quant.alpha.formulaic import FormulaError, compile_formula
 from quant.alpha.library import get_library_registry, set_library_registry
 from quant.alpha.providers import DataProvider, resolve_bundle
 from quant.alpha.spec import AlphaDef
-from quant.experiment.family_aliases import canonical_family
-from quant.experiment.harness import ExperimentResult, run_experiment
+from quant.experiment.harness import (
+    STAGE_B_KWARGS,
+    ExperimentResult,
+    PrecomputedExperiment,
+    finish_experiment,
+    precompute_experiment,
+)
 from quant.experiment.ledger import load_ledger
 from quant.experiment.vault_gate import panel_signal
 
 
 class SameFamilyParallelError(RuntimeError):
-    """``n_jobs>1`` over a batch that shares a ledger family would UNDER-CHARGE the gate.
+    """Retained for API compatibility (import sites / ``except`` clauses); never raised.
 
-    Raised INSTEAD of running, because the failure mode is silent leniency, not a crash:
-    ``run_experiment`` charges every run its family's cumulative DSR history
-    (:func:`quant.experiment.ledger.family_history`), so serial siblings pay a running sum
-    and, from the third on, are judged against the family's realized Sharpe dispersion
-    rather than the analytic null. Parallel workers all read the ledger before any sibling
-    has written, so each pays only this batch's ``n_trials`` against the analytic null —
-    measurably looser (~3x higher P(real) on a 4-candidate campaign) AND not reproducible:
-    on an 8-alpha same-family batch, serial charged ``[8,16,24,32,40,48,56,64]`` while two
-    identical parallel runs charged ``[8,8,8,8,16,24,24,24]`` and ``[8,8,8,8,16,16,24,24]``
-    — the same input judged by two different gates. Tracked as qs-u201.
+    Was the stopgap (PR #558, tracked as qs-u201): ``run_queue(n_jobs>1)`` refused a batch
+    outright whenever two pending alphas shared a ledger family, because the un-split
+    ``run_experiment`` had every gate (including the ledger-dependent ones) inside one
+    function running in a worker process — parallel workers would each read the ledger
+    before any sibling had written, silently under-charging the cumulative DSR gate (~3x
+    higher P(real) measured on a 4-candidate campaign) and non-reproducibly (two identical
+    parallel runs of an 8-alpha same-family batch charged ``[8,8,8,8,16,24,24,24]`` and
+    ``[8,8,8,8,16,16,24,24]`` — the same input judged by two different gates).
+
+    The real fix (qs-u201) split ``run_experiment`` into ``precompute_experiment`` (stage A,
+    embarrassingly parallel, no ledger I/O) and ``finish_experiment`` (stage B, serial,
+    ledger-dependent); ``run_queue`` now runs stage B in the main process, one candidate at
+    a time, in queue order, regardless of ``n_jobs`` — so the reason this error existed is
+    gone. The class stays importable (``quant.cli`` still names it in an ``except`` clause)
+    so nothing that references it breaks; it is simply never constructed anymore.
     """
-
-
-def _ledger_family(alpha: AlphaDef) -> str:
-    """The family string :func:`run_alpha` actually writes — the key collisions happen on.
-
-    Not ``AlphaDef.family``: an alpha with no family falls back to its NAME, so two
-    unnamed-family alphas do not collide. Alias spellings are folded to one direction
-    (:func:`~quant.experiment.family_aliases.canonical_family`), matching what
-    ``family_history`` counts as the same research direction (qs-dgj)."""
-    return canonical_family(f"aq_{alpha.family or alpha.name}")
-
-
-def _refuse_same_family_parallel(pending: list[AlphaDef], n_jobs: int) -> None:
-    """Guardrail (qs-u201): refuse process-parallelism that would silently loosen the gate."""
-    counts: dict[str, int] = {}
-    for alpha in pending:
-        fam = _ledger_family(alpha)
-        counts[fam] = counts.get(fam, 0) + 1
-    shared = sorted((f for f, c in counts.items() if c > 1), key=lambda f: (-counts[f], f))
-    if not shared:
-        return
-    worst = shared[0]
-    raise SameFamilyParallelError(
-        f"n_jobs={n_jobs} refused: {counts[worst]} pending alphas share the ledger family "
-        f"{worst!r}"
-        + (f" (and {len(shared) - 1} more family/families collide)" if len(shared) > 1 else "")
-        + ". run_experiment charges each run its family's cumulative DSR history, which is a "
-        "strict dependency on ledger WRITE ORDER; parallel workers read the ledger before "
-        "any sibling has written, so every candidate would be under-charged and judged "
-        "against the analytic null — a systematically LOOSER gate than serial, not an "
-        "equivalent one. Run this batch with n_jobs=1, or split it so each worker's alphas "
-        "have distinct families. Tracking ticket: qs-u201."
-    )
 
 
 def run_alpha(
@@ -89,8 +77,12 @@ def run_alpha(
 
     Pass ``providers`` to resolve the declared data, or a pre-resolved ``bundle`` (the
     batch runner shares one bundle across alphas with the same requirements). Returns the
-    :class:`ExperimentResult`, or ``None`` when the alpha is already ledgered (idempotent
-    skip), the data is insufficient, or the formula fails to evaluate.
+    :class:`~quant.experiment.harness.ExperimentResult`, or ``None`` when the alpha is
+    already ledgered (idempotent skip), the data is insufficient, or the formula fails to
+    evaluate.
+
+    Internally ``finish_experiment(precompute_experiment(...))`` (qs-u201) — same two-stage
+    composition ``run_experiment`` itself uses; a single call is byte-for-byte unchanged.
     """
     exp_id = alpha.content_id()
     if _done is None:
@@ -105,6 +97,43 @@ def run_alpha(
         if providers is None:
             raise ValueError("run_alpha needs either providers or a pre-resolved bundle")
         bundle = resolve_bundle(alpha.data_requirements, alpha.market, providers)
+
+    stage_a_kwargs, stage_b_kwargs, _ = _split_stage_kwargs(
+        {**experiment_kwargs, "min_names": min_names}
+    )
+    pre = _stage_a_precompute(alpha, bundle, min_names, stage_a_kwargs)
+    if pre is None:
+        return None
+    return finish_experiment(pre, ledger_root=ledger_root, **stage_b_kwargs)
+
+
+def _split_stage_kwargs(kwargs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], int]:
+    """Split ``run_alpha``/``run_queue``'s ``**experiment_kwargs`` at the qs-u201 seam.
+
+    ``min_names`` is a ``run_alpha``-only guard (never forwarded to ``run_experiment`` at
+    all); :data:`~quant.experiment.harness.STAGE_B_KWARGS` (``use_ledger_trials``/
+    ``notify``) belong to :func:`~quant.experiment.harness.finish_experiment`; everything
+    else is a :func:`~quant.experiment.harness.precompute_experiment` kwarg.
+    """
+    min_names = int(kwargs.get("min_names", 5))
+    stage_b = {k: v for k, v in kwargs.items() if k in STAGE_B_KWARGS}
+    stage_a = {k: v for k, v in kwargs.items() if k not in STAGE_B_KWARGS and k != "min_names"}
+    return stage_a, stage_b, min_names
+
+
+def _stage_a_precompute(
+    alpha: AlphaDef,
+    bundle: dict[str, pd.DataFrame],
+    min_names: int,
+    stage_a_kwargs: dict[str, Any],
+) -> PrecomputedExperiment | None:
+    """Stage A (qs-u201): resolve the alpha's factor → signal_fn, then run the
+    embarrassingly-parallel half of ``run_experiment``. Mirrors ``run_alpha``'s exact skip
+    conditions (insufficient data / bad formula / unresolvable jungle expr) but calls
+    :func:`~quant.experiment.harness.precompute_experiment` instead of the full
+    ``run_experiment`` — touches neither the ledger nor any other shared state, so it is
+    safe to call from a worker process.
+    """
     close = bundle.get("close")
     if close is None or close.empty or close.shape[1] < min_names:
         return None
@@ -127,17 +156,16 @@ def run_alpha(
         return None
 
     signal_fn = panel_signal(factor, frac=alpha.frac, long_short=alpha.long_short)
-    return run_experiment(
+    return precompute_experiment(
         signal_fn,
         {"close": close},
         family=f"aq_{alpha.family or alpha.name}",
         lookback=alpha.horizon,
         holding=alpha.horizon,
         n_trials=alpha.n_trials,
-        ledger_root=ledger_root,
         market=alpha.market,
-        exp_id=exp_id,
-        **experiment_kwargs,
+        exp_id=alpha.content_id(),
+        **stage_a_kwargs,
     )
 
 
@@ -184,18 +212,19 @@ _BUNDLE_CACHE: dict[tuple[str, str, tuple[str, ...]], dict[str, pd.DataFrame]] =
 def _worker(
     alpha: AlphaDef,
     providers: list[DataProvider],
-    ledger_root: Path,
     kwargs: dict[str, Any],
     library_specs: dict[str, object] | None = None,
     run_id: str = "",
-) -> ExperimentResult | None:
-    """Top-level (picklable) worker: resolve bundle from the process-local cache, run.
+) -> PrecomputedExperiment | None:
+    """Top-level (picklable) worker: STAGE A ONLY (qs-u201) — resolve bundle from the
+    process-local cache, then :func:`_stage_a_precompute`. No ledger read or write happens
+    in a worker process; the main process runs stage B (:func:`~quant.experiment.harness.
+    finish_experiment`) serially, in queue order, after every worker call returns.
 
-    Process-safe by construction — each alpha writes its OWN ``<content_id>.parquet``
-    ledger row (no shared file), so concurrent workers never collide. ``library_specs``
-    re-seeds the FactorSpec registry in the child (loky does not inherit parent globals).
-    ``run_id`` namespaces the bundle cache so loky-reused workers never serve a stale
-    panel from a previous ``run_queue`` call (different providers / fixtures)."""
+    ``library_specs`` re-seeds the FactorSpec registry in the child (loky does not inherit
+    parent globals). ``run_id`` namespaces the bundle cache so loky-reused workers never
+    serve a stale panel from a previous ``run_queue`` call (different providers / fixtures).
+    """
     if library_specs is not None:
         set_library_registry(library_specs)
     key = (run_id, alpha.market, tuple(sorted(alpha.data_requirements)))
@@ -203,7 +232,8 @@ def _worker(
     if bundle is None:
         bundle = resolve_bundle(alpha.data_requirements, alpha.market, providers)
         _BUNDLE_CACHE[key] = bundle
-    return run_alpha(alpha, bundle=bundle, ledger_root=ledger_root, _done=set(), **kwargs)
+    stage_a_kwargs, _stage_b_kwargs, min_names = _split_stage_kwargs(kwargs)
+    return _stage_a_precompute(alpha, bundle, min_names, stage_a_kwargs)
 
 
 def run_queue(
@@ -222,10 +252,18 @@ def run_queue(
     campaign, not each alpha for itself). Idempotent (already-ledgered alphas skip).
 
     ``n_jobs > 1`` gates factors in parallel PROCESSES (run_experiment is CPU-bound —
-    the GIL rules out threads). Each factor writes its own ledger file, so the WRITE is
-    safe; the CHARGE is not, whenever two pending alphas share a ledger family — see
-    :class:`SameFamilyParallelError`, which refuses that batch rather than silently
-    loosening the DSR gate (qs-u201). Serial (``n_jobs == 1``) shares one process-local
+    the GIL rules out threads). qs-u201: the parallel path runs each candidate's stage A
+    (:func:`~quant.experiment.harness.precompute_experiment` — OOS returns + non-ledger
+    gates) in the worker pool, in any order, then runs stage B
+    (:func:`~quant.experiment.harness.finish_experiment` — the family_history charge, the
+    DSR/net-gain gate, the ledger write) SERIALLY in the main process, ONE CANDIDATE AT A
+    TIME, in the batch's declared order (``joblib.Parallel`` returns results in call order,
+    not completion order, so this lines up automatically). That makes ``n_jobs>1``
+    equivalent to ``n_jobs=1`` even when every alpha in the batch shares a ledger family —
+    the family_history charge sees exactly the same prior siblings serial would have,
+    regardless of which worker computed which candidate or in what order they finished.
+    Each factor still writes its own ledger file, so the WRITE was always process-safe;
+    what qs-u201 fixed was the CHARGE. Serial (``n_jobs == 1``) shares one process-local
     bundle cache; parallel resolves once per worker process.
 
     ``library_specs`` seeds the FactorSpec registry for zoo / ``extra["library"]`` alphas
@@ -253,20 +291,27 @@ def run_queue(
     if n_jobs == 1:
         return _run_serial(pending, providers, ledger_root, done, experiment_kwargs)
 
-    # qs-u201: parallelism is only an execution detail while no two pending alphas share a
-    # ledger family. Checked here — after the idempotent skip, before any gating work — so a
-    # refused batch leaves nothing half-charged on disk.
-    _refuse_same_family_parallel(pending, n_jobs)
-
     from joblib import Parallel, delayed
 
     run_id = uuid.uuid4().hex
     _BUNDLE_CACHE.clear()
-    out = Parallel(n_jobs=n_jobs, backend="loky")(
-        delayed(_worker)(a, providers, ledger_root, experiment_kwargs, specs, run_id)
-        for a in pending
+    # Stage A: embarrassingly parallel, no ledger I/O. joblib.Parallel preserves the INPUT
+    # order in its returned list regardless of which worker finished first, so `precomputed`
+    # lines up 1:1 with `pending` — the property stage B's write-order guarantee depends on.
+    precomputed = Parallel(n_jobs=n_jobs, backend="loky")(
+        delayed(_worker)(a, providers, experiment_kwargs, specs, run_id) for a in pending
     )
-    return [r for r in out if r is not None]
+    # Stage B: serial, in the main process, in QUEUE order — never completion order. This
+    # is the actual qs-u201 fix: every candidate's cumulative-DSR charge sees exactly the
+    # siblings before it in the batch, identically to n_jobs=1, no matter how many workers
+    # ran stage A or in what order they happened to finish.
+    _, stage_b_kwargs, _ = _split_stage_kwargs(experiment_kwargs)
+    out: list[ExperimentResult] = []
+    for pre in precomputed:
+        if pre is None:
+            continue
+        out.append(finish_experiment(pre, ledger_root=ledger_root, **stage_b_kwargs))
+    return out
 
 
 def _run_serial(

@@ -38,6 +38,17 @@ run_experiment(
 ) -> ExperimentResult
 ```
 
+**两段结构,单跑行为不变(2026-07-28, qs-u201):**`run_experiment` 内部就是
+`finish_experiment(precompute_experiment(...))` —— 段 A `precompute_experiment`(OOS 收益 +
+全部不读 ledger 的闸:data_quality / truncation_invariance / trade_mode / decay,
+embarrassingly parallel,占 ~99% CPU)+ 段 B `finish_experiment`(`family_history` 累计计费、
+DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。单跑签名/行为逐字节不变
+——这只是内部结构,不是新 API。价值在批跑:`quant.experiment.alpha_queue.run_queue(n_jobs>1)`
+把段 A 丢进 worker 池(任意完成序),段 B 永远在主进程按**队列序**(不是完成序)逐个串行跑
+——同 family 批次并行时 `n_trials_effective` / `dsr_prob` / `verdict` 与 `n_jobs=1` 逐字段
+相同(此前并行会读到空/旧 ledger,少计 `n_trials`、且不可复现——PR #558 的
+`SameFamilyParallelError` 止血护栏因此不再需要触发,类保留但不再被构造)。
+
 **评分区间恒入账(qs-qqk)**:`purged_embargo_split` 的测试折按设计只铺后半段,所以
 **面板跨度 ≠ 评分跨度**(2004→2026 的面板,OOS 实为 2015→2026)。`run_experiment` 现在无条件
 把 `oos_start` / `oos_end` / `oos_n_bars` 写进 ledger 行和 `detail["oos_coverage"]`;声明了
