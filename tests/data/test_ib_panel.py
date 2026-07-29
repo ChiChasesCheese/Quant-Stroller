@@ -23,10 +23,17 @@ import pytest
 
 
 def _bar(iid: str, ts_ns: int, close: float) -> SimpleNamespace:
-    """Shape of a Nautilus Bar: bar_type carries the instrument id."""
+    """Shape of a Nautilus Bar: bar_type carries the instrument id.
+
+    ``ts_ns`` stands in for ``ts_init`` (bar close, qs-3jxz) -- what
+    :func:`~quant.data.sources.ib_source.bars_to_close_panel`/``bars_to_panels`` actually key
+    the panel index on. ``ts_event`` (bar open) is also set, matching a real Nautilus ``Bar``
+    shape, but these panel-plumbing tests don't exercise open-vs-close distinctness (that is
+    pinned directly in ``tests/data/test_ib_source.py``)."""
     return SimpleNamespace(
         bar_type=SimpleNamespace(instrument_id=iid),
         ts_event=ts_ns,
+        ts_init=ts_ns,
         open=close,
         high=close,
         low=close,
@@ -112,6 +119,7 @@ def test_multiple_fields_come_from_the_same_single_request() -> None:
         SimpleNamespace(
             bar_type=SimpleNamespace(instrument_id="SPY.ARCA"),
             ts_event=D1,
+            ts_init=D1,
             open=1.0,
             high=1.5,
             low=0.9,
@@ -121,6 +129,7 @@ def test_multiple_fields_come_from_the_same_single_request() -> None:
         SimpleNamespace(
             bar_type=SimpleNamespace(instrument_id="SPY.ARCA"),
             ts_event=D2,
+            ts_init=D2,
             open=2.0,
             high=2.5,
             low=1.8,
