@@ -304,6 +304,22 @@ class BookStrategy(Strategy):  # type: ignore[misc]
         return float(next(iter(total.values())).as_double()) if total else 0.0
 
     def _market(self, code: str, side: Any, qty: float, *, lot: float) -> None:
+        """Submit straight to Nautilus -- this class carries no risk gate of its own
+        (qs-snpp, 2026-07-29 adjudication).
+
+        Every order this method builds goes through ``self.submit_order()`` with no
+        :class:`~quant.execution.risk.RiskManager` call anywhere in between. That is not an
+        oversight: :class:`BookStrategy` is Nautilus-native (it runs inside whatever
+        ``TradingNode``/``BacktestEngine`` its caller registered it on), and its ONLY
+        pre-trade risk protection is whatever Nautilus ``RiskEngine`` that node was built
+        with. For the sole current caller (``scripts/ib_overnight_node.py`` via
+        :func:`quant.execution.ib_node.build_ib_node`), that is
+        :func:`~quant.execution.ib_node.build_ib_node_config`'s
+        ``LiveRiskEngineConfig(max_notional_per_order=...)`` (qs-9d0t, #593) -- see
+        ``quant.execution.ib_node``'s module docstring for the full three-shell risk table.
+        A future caller that registers this class on a node with an unconfigured
+        ``RiskEngineConfig`` gets that node's (weaker) default, not a silent gap this method
+        would otherwise plug -- the gate lives at the node, not here, by design."""
         iid = self._iid_by_code.get(code)
         if iid is None:
             return

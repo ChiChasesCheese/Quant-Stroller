@@ -293,6 +293,92 @@ class TestBookNautilusEngine:
         assert set(res.summary()) >= {"sharpe", "max_drawdown", "cagr"}
 
 
+class TestRiskGate:
+    """qs-snpp: the repo's own ``RiskManager`` is opt-in via ``risk=`` -- ``None`` by
+    default (every pre-qs-snpp caller unaffected); the venue-level Nautilus fat-finger
+    notional cap stays explicitly EXEMPT from this engine (see the class docstring's
+    adjudication). Both halves of that verdict need a guard test, not just a docstring."""
+
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    def _engine(self, **kw: object):  # type: ignore[no-untyped-def]
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        return BookNautilusEngine(**kw)  # type: ignore[arg-type]
+
+    def _two_name_book(self, n: int = 60) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+        bars = {"AAA": _bars(n, 100.0, 120.0), "BBB": _bars(n, 50.0, 55.0)}
+        w = _panel(bars, {"AAA": [0.5] * n, "BBB": [0.5] * n})
+        return bars, w
+
+    def test_no_risk_default_matches_pre_qs_snpp_behavior(self) -> None:
+        # risk=None (the default) must reproduce the exact fills every risk-naive test
+        # above already asserts -- the opt-in must never silently turn itself on.
+        bars, w = self._two_name_book()
+        implicit = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        explicit = self._engine(starting_balance=500_000.0, commission_bps=0.0, risk=None).run(
+            w, bars, market="us.stock"
+        )
+        assert len(implicit.fills) == len(explicit.fills) == 2
+        assert (implicit.equity == explicit.equity).all()
+
+    def test_generous_risk_caps_do_not_distort_a_well_sized_book(self) -> None:
+        # a RiskManager with caps wide of what this book actually needs must let the
+        # SAME deployment through unchanged -- wiring the gate must not, by itself,
+        # change a well-sized book's fills.
+        from quant.execution.risk import RiskManager
+
+        bars, w = self._two_name_book()
+        free = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        gated = self._engine(
+            starting_balance=500_000.0,
+            commission_bps=0.0,
+            risk=RiskManager(max_position_pct=1.0, max_gross_exposure=2.0),
+        ).run(w, bars, market="us.stock")
+        assert len(gated.fills) == len(free.fills) == 2
+        assert (gated.equity == free.equity).all()
+
+    def test_risk_denies_an_opening_order_over_max_position_pct_and_audits_it(self) -> None:
+        # each leg wants $250k of a $500k book (0.5 weight) -- a 0.3 max_position_pct
+        # caps a single opening trade at $150k, so BOTH legs must be refused, exactly
+        # what run_track's live RiskManager.check() would do for the same decision.
+        from quant.execution.risk import RiskManager
+
+        bars, w = self._two_name_book()
+        res = self._engine(
+            starting_balance=500_000.0,
+            commission_bps=0.0,
+            risk=RiskManager(max_position_pct=0.3),
+        ).run(w, bars, market="us.stock")
+        assert len(res.fills) == 0
+        denied = res.skipped[res.skipped["reason"] == "risk_denied"]
+        assert set(denied["code"]) == {"AAA", "BBB"}
+        # nothing traded -> the book sat in cash at its starting balance throughout.
+        assert (res.equity == 500_000.0).all()
+
+    def test_ib_venue_notional_cap_is_exempt_from_this_gate(self) -> None:
+        # a $500k opening trade would trip the IB TradingNode shell's $125k fat-finger
+        # cap (settings().ib_max_notional_per_order_usd) -- but that cap is deliberately
+        # NOT reproduced here (qs-snpp): with risk=None, the identical order must still
+        # fill, proving the exemption is real and not just a docstring claim.
+        n = 60
+        bars = {"AAA": _bars(n, 100.0, 120.0)}
+        w = _panel(bars, {"AAA": [1.0] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="us.stock"
+        )
+        assert len(res.fills) == 1
+        assert res.fills.iloc[0]["qty"] * res.fills.iloc[0]["px"] == pytest.approx(
+            500_000.0, rel=0.02
+        )
+
+
 class TestCnStockConstraints:
     """A-share structural rules must flow from config/markets/cn_stock.yaml — board lot
     100, no single-stock shorts, ±10% price limit, T+1 — with zero rules hardcoded in

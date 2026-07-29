@@ -11,6 +11,13 @@ execution gaps (see docs/changelog.md).
 Both paths read the same config: fees from ``instrument_spec(market)``, structural
 constraints from ``MarketStructure.from_market(market)``, annualization from the
 market calendar — so the gap measures *execution*, never a config disagreement.
+
+**Risk-gate scope (qs-snpp).** ``book_e2e_check(..., risk=...)`` opts a spec-level
+:class:`~quant.execution.risk.RiskManager` INTO this gate (``None`` by default — no
+prior caller's behavior changes); the IB TradingNode shell's venue-specific fat-finger
+notional cap stays deliberately OUT of it. Full adjudication and rationale live on
+:class:`~quant.backtest.book_engine.BookNautilusEngine`'s class docstring — read that
+first before assuming either mechanism belongs here.
 """
 
 from __future__ import annotations
@@ -21,7 +28,12 @@ from typing import Protocol
 import numpy as np
 import pandas as pd
 
-from quant.backtest.book_engine import BookBacktestResult, BookNautilusEngine, naive_panel
+from quant.backtest.book_engine import (
+    BookBacktestResult,
+    BookNautilusEngine,
+    RiskGate,
+    naive_panel,
+)
 from quant.backtest.metrics import compute_metrics
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
@@ -80,6 +92,7 @@ def book_e2e_check(
     periods_per_year: int | None = None,
     rebalance_on: pd.DatetimeIndex | None = None,
     engine: _BookEngine | None = None,
+    risk: RiskGate | None = None,
 ) -> BookE2E:
     """Run the book whole through the event engine and compare against the vectorized book.
 
@@ -87,7 +100,17 @@ def book_e2e_check(
     basis); ``engine=None`` builds a :class:`BookNautilusEngine` at ``starting_balance``
     (default the propshop $0.5M, so board-lot granularity is measured at deployment
     scale). The vectorized side applies the same ``MarketStructure`` constraints the
-    engine applies, so the gap isolates execution fidelity."""
+    engine applies, so the gap isolates execution fidelity.
+
+    ``risk`` (qs-snpp) is the repo's own :class:`~quant.execution.risk.RiskManager` --
+    opt-in, ``None`` by default (no gate, unchanged pre-qs-snpp behavior). Pass one built
+    off the SAME ``BookSpec`` values ``quant.papertrack.track.run_track`` uses
+    (``RiskManager(max_position_pct=spec.max_position_pct, max_gross_exposure=
+    spec.max_gross_exposure)``) to make this gate's e2e path track what the live path
+    would actually let trade -- see ``BookNautilusEngine``'s class docstring for the full
+    adjudication (venue-level Nautilus notional caps stay explicitly OUT of this gate;
+    spec-level position/gross caps do not). Ignored when ``engine`` is supplied directly
+    -- the caller owns that engine's construction."""
     spec = instrument_spec(market)
     fee = spec.fee_bps if fee_bps is None else fee_bps
     if periods_per_year is None:
@@ -98,7 +121,9 @@ def book_e2e_check(
         except Exception:
             periods_per_year = 252
     if engine is None:
-        engine = BookNautilusEngine(starting_balance=starting_balance, commission_bps=fee)
+        engine = BookNautilusEngine(
+            starting_balance=starting_balance, commission_bps=fee, risk=risk
+        )
 
     priced = {str(c): b for c, b in bars_by_code.items() if str(c) in map(str, weights.columns)}
     close = naive_panel(priced, "close") if priced else pd.DataFrame()

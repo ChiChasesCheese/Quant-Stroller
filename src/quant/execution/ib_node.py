@@ -53,28 +53,59 @@ overruled the "one venue's SDK stays opt-in" stance), so ``ibapi`` is now presen
 install and that guard no longer protects anything -- the imports below are plain module-level
 imports, and the ``TYPE_CHECKING``-only block they used to hide behind is gone.
 
-**The two live shells cover risk asymmetrically, and neither knows it (qs-p8js, 2026-07-28).**
-Nautilus's own ``RiskEngine`` (``max_order_submit_rate`` / ``max_order_modify_rate`` /
+**Three shells cover risk asymmetrically, and none of them knows it (qs-p8js, 2026-07-28;
+extended to a third shell and adjudicated, qs-snpp, 2026-07-29).** Nautilus's own
+``RiskEngine`` (``max_order_submit_rate`` / ``max_order_modify_rate`` /
 ``max_notional_per_order``) and this repo's :class:`~quant.execution.risk.RiskManager`
 (``price_band_pct`` / ``max_symbol_position_pct`` / ``max_order_notional`` / drawdown breaker)
 protect different shells, not the same one twice:
 
-=====================================  ==============================================  =========================
-Shell                                  Nautilus ``RiskEngine``                          Repo ``RiskManager``
-=====================================  ==============================================  =========================
-LiveEngine / BrokerRouter               unavailable -- never builds a Nautilus Kernel/   wired in (``engine.py``)
-(``execution/engine.py``, CCXT/Alpaca)  TradingNode, so ``RiskEngineConfig`` is unused
-Nautilus TradingNode                    rate limits: on by default (library default).    not wired -- ``ib_node.py``
-(``execution/ib_node.py``, IBKR)        ``max_notional_per_order``: explicit as of       / ``book_e2e.py`` never
-                                         qs-9d0t (see :func:`build_ib_node_config`);      construct one
-                                         previously empty = unbounded
-=====================================  ==============================================  =========================
+- **LiveEngine / BrokerRouter** (``execution/engine.py``, CCXT/Alpaca) -- never builds a
+  Nautilus Kernel/TradingNode, so ``RiskEngineConfig`` is simply unused. Repo
+  ``RiskManager``: wired (``self.risk.check(order, account, mark)`` in ``LiveEngine.tick``).
+- **Nautilus TradingNode** (this module, IBKR; also :class:`~quant.strategy.book_strategy.
+  BookStrategy` whenever it is driven by :func:`build_ib_node`) -- Nautilus ``RiskEngine``:
+  rate limits on by library default; ``max_notional_per_order`` explicit as of qs-9d0t (see
+  :func:`build_ib_node_config`; previously empty dict = unbounded). Repo ``RiskManager``: NOT
+  wired -- ``BookStrategy._market()`` submits straight to ``self.submit_order()``, relying
+  entirely on whatever Nautilus ``RiskEngine`` the node it is registered to was built with
+  (for the only current caller, ``build_ib_node``'s ``LiveRiskEngineConfig`` above) -- see
+  that method's own docstring.
+- **BookNautilusEngine** (backtest gate, ``experiment/book_e2e.py`` /
+  ``backtest/book_engine.py``) -- Nautilus ``RiskEngine``: library default
+  (``BacktestEngineConfig()`` built unconfigured): rate limits on, ``max_notional_per_order=
+  {}`` i.e. NO cap -- **exempt on purpose** (qs-snpp): the $125k IB fat-finger cap is an
+  IB-venue-specific number (``settings().ib_max_notional_per_order_usd``), and this gate runs
+  every market the repo supports (cn.stock/crypto/fx/...), most of which never touch IB --
+  baking one venue's constant into a market-agnostic gate would be the parallel-API problem
+  CLAUDE.md warns against. Repo ``RiskManager``: wired, but **opt-in** via ``risk=`` (qs-snpp)
+  -- ``None`` by default, so every pre-qs-snpp caller is unaffected. A caller passing the SAME
+  ``max_position_pct``/``max_gross_exposure`` ``run_track`` uses makes this gate track the
+  live path instead of silently disagreeing with it.
 
 This is the natural result of qs-df69 (LiveEngine narrows but does not retire; venues keep
-separate shells), not a bug -- but it means neither shell's config, read on its own, tells you
-what actually guards it. ``max_notional_per_order`` closed the one gap that mattered: IB is the
-real-money venue and, before qs-9d0t, had no absolute per-order notional cap at all.
-Merging the two risk stacks is out of scope here and stays qs-df69's call, not this module's."""
+separate shells), not a bug -- but it means no shell's config, read on its own, tells you what
+actually guards it. ``max_notional_per_order`` closed the one gap that mattered for the IB
+TradingNode shell: IB is the real-money venue and, before qs-9d0t, had no absolute per-order
+notional cap at all. Merging the risk stacks stays out of scope and is qs-df69's call, not
+this module's.
+
+**Why the backtest gate's two mechanisms get opposite verdicts, not just "wired or not".** The
+IB notional cap is a fat-finger BACKSTOP scaled to one venue's config
+(``ib_max_notional_per_order_usd = 125_000 == 0.25 * the $500k propshop AUM ceiling`` -- see
+``quant.config``'s field docstring); a correctly-sized book should never legitimately need to
+trip it, so reproducing it inside a market-agnostic backtest gate would test a venue-specific
+policy knob, not execution fidelity. ``max_position_pct``/``max_gross_exposure`` are different
+in kind: they are NOT baked into any book's ``target_weights()`` output (no book's weight
+function clips to its own spec's cap) -- ``RiskManager.check()`` is the ONLY place that
+enforces them, and it runs on every order in ``run_track``'s live path. A backtest gate that
+never applies that check can pass a decision the live path would have partially refused --
+a genuine execution-fidelity gap this gate exists to catch, not a config-scope question the
+way the IB cap is. Full adjudication, the ``RiskGate`` Protocol (a structural type, not a
+concrete cross-package import -- see its own docstring for the acyclic-siblings constraint
+that rules out importing ``RiskManager`` here), and the audit-trail convention
+(``reason="risk_denied"``) live on :class:`~quant.backtest.book_engine.BookNautilusEngine`'s
+class docstring."""
 
 from __future__ import annotations
 
