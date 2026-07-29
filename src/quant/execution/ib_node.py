@@ -51,11 +51,35 @@ hard dependency (ADR-0010, qs-jao4), because every runtime import here reaches i
 (``nautilus_trader[ib,docker]``). qs-k3ob promoted ``[ib]`` to a hard dependency too (the user
 overruled the "one venue's SDK stays opt-in" stance), so ``ibapi`` is now present in every
 install and that guard no longer protects anything -- the imports below are plain module-level
-imports, and the ``TYPE_CHECKING``-only block they used to hide behind is gone."""
+imports, and the ``TYPE_CHECKING``-only block they used to hide behind is gone.
+
+**The two live shells cover risk asymmetrically, and neither knows it (qs-p8js, 2026-07-28).**
+Nautilus's own ``RiskEngine`` (``max_order_submit_rate`` / ``max_order_modify_rate`` /
+``max_notional_per_order``) and this repo's :class:`~quant.execution.risk.RiskManager`
+(``price_band_pct`` / ``max_symbol_position_pct`` / ``max_order_notional`` / drawdown breaker)
+protect different shells, not the same one twice:
+
+=====================================  ==============================================  =========================
+Shell                                  Nautilus ``RiskEngine``                          Repo ``RiskManager``
+=====================================  ==============================================  =========================
+LiveEngine / BrokerRouter               unavailable -- never builds a Nautilus Kernel/   wired in (``engine.py``)
+(``execution/engine.py``, CCXT/Alpaca)  TradingNode, so ``RiskEngineConfig`` is unused
+Nautilus TradingNode                    rate limits: on by default (library default).    not wired -- ``ib_node.py``
+(``execution/ib_node.py``, IBKR)        ``max_notional_per_order``: explicit as of       / ``book_e2e.py`` never
+                                         qs-9d0t (see :func:`build_ib_node_config`);      construct one
+                                         previously empty = unbounded
+=====================================  ==============================================  =========================
+
+This is the natural result of qs-df69 (LiveEngine narrows but does not retire; venues keep
+separate shells), not a bug -- but it means neither shell's config, read on its own, tells you
+what actually guards it. ``max_notional_per_order`` closed the one gap that mattered: IB is the
+real-money venue and, before qs-9d0t, had no absolute per-order notional cap at all.
+Merging the two risk stacks is out of scope here and stays qs-df69's call, not this module's."""
 
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from ibapi.common import MarketDataTypeEnum
@@ -80,11 +104,14 @@ from nautilus_trader.common.component import LiveClock, MessageBus
 from nautilus_trader.config import (
     ImportableStrategyConfig,
     LiveExecEngineConfig,
+    LiveRiskEngineConfig,
     TradingNodeConfig,
 )
 from nautilus_trader.live.node import TradingNode
 from nautilus_trader.model.identifiers import InstrumentId, TraderId
 
+from quant.config import settings
+from quant.execution.broker_factory import LiveBrokerConfigError
 from quant.execution.live_arming import require_live_armed_venue
 
 TradingMode = Literal["paper", "live"]
@@ -227,6 +254,28 @@ def build_ib_exec_config(
     )
 
 
+def default_ib_max_notional_per_order(
+    load_ids: frozenset[str] | None, *, cap_usd: int | None = None
+) -> dict[str, int]:
+    """Flat fat-finger notional cap (USD), one entry per id in ``load_ids``.
+
+    Scoped to ``load_ids`` -- the instruments this node was actually built to trade -- rather
+    than a hardcoded universe restated here: a name added to a book's universe but missed here
+    would silently trade uncapped, which is the exact failure this ticket (qs-9d0t) exists to
+    close. When the caller builds a node for ``us_diversified`` (25 symbols,
+    :data:`quant.papertrack.books.US_DIVERSIFIED_SYMS`) via ``load_ids=
+    frozenset(instrument_ids_for(spec.universe))`` -- see ``scripts/ib_overnight_node.py`` for
+    the pattern -- this covers exactly that universe. ``load_ids=None`` (nothing to trade)
+    yields an empty cap, same as an empty ``load_ids``.
+
+    ``cap_usd`` defaults to ``settings().ib_max_notional_per_order_usd`` -- see that field's
+    docstring for where the number comes from. Every instrument gets the SAME flat cap: this is
+    a fat-finger backstop, not a position-sizing model (that stays on the BrokerRouter shell's
+    ``RiskManager``, not wired into this shell -- see the module docstring)."""
+    cap = settings().ib_max_notional_per_order_usd if cap_usd is None else cap_usd
+    return {instrument_id: cap for instrument_id in (load_ids or frozenset())}
+
+
 def build_ib_node_config(
     *,
     trader_id: str = "QUANT-IB-001",
@@ -236,11 +285,30 @@ def build_ib_node_config(
     load_ids: frozenset[str] | None = None,
     strategies: list[ImportableStrategyConfig] | None = None,
     dockerized: bool = False,
+    max_notional_per_order: Mapping[str, int] | None = None,
 ) -> TradingNodeConfig:
-    """A :class:`TradingNodeConfig` with IB wired for both data and execution."""
+    """A :class:`TradingNodeConfig` with IB wired for both data and execution.
+
+    ``max_notional_per_order`` feeds Nautilus's own pre-trade ``RiskEngine`` -- the only
+    absolute per-order notional guard this shell has (see the module docstring's shell table).
+    ``None`` (the default) fills in :func:`default_ib_max_notional_per_order` for ``load_ids``.
+    An explicit empty mapping is refused the moment ``orders_enabled=True``: fail-closed, same
+    stance as ``read_only_api`` above -- an armed node with no notional cap would run truly
+    unbounded, and a config typo that dropped the cap must raise loudly here rather than arm
+    silently."""
+    if max_notional_per_order is None:
+        max_notional_per_order = default_ib_max_notional_per_order(load_ids)
+    if orders_enabled and not max_notional_per_order:
+        raise LiveBrokerConfigError(
+            "orders_enabled=True with an empty max_notional_per_order: the IB TradingNode shell "
+            "has no other absolute-money order-size guard (qs-9d0t) -- pass a non-empty mapping, "
+            "or leave max_notional_per_order=None with a non-empty load_ids to get "
+            "default_ib_max_notional_per_order()'s default, rather than arming with no cap"
+        )
     return TradingNodeConfig(
         trader_id=trader_id,
         exec_engine=LiveExecEngineConfig(reconciliation=True),
+        risk_engine=LiveRiskEngineConfig(max_notional_per_order=dict(max_notional_per_order)),
         # IB's connect and reconcile are slow enough that the library defaults time out; these
         # are the values its own paper-trading example uses.
         timeout_connection=90.0,

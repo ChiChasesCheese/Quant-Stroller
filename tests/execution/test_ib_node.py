@@ -122,6 +122,65 @@ def test_the_client_key_comes_from_nautilus_not_from_a_hand_written_copy() -> No
     assert IB in cfg.exec_clients
 
 
+def test_max_notional_per_order_defaults_from_load_ids_not_hardcoded(monkeypatch) -> None:
+    """qs-9d0t: Nautilus's own RiskEngine is the ONLY absolute per-order notional guard on this
+    shell (the repo's RiskManager is not wired into a Nautilus TradingNode). A node built for a
+    real universe must come out with that universe capped, without the default having to be
+    kept in sync by hand against every book that adds IB coverage."""
+    from quant.config import settings
+    from quant.execution.ib_node import build_ib_node_config
+
+    monkeypatch.setenv("IB_MAX_NOTIONAL_PER_ORDER_USD", "125000")
+    settings.cache_clear()
+    try:
+        load_ids = frozenset({"AAPL.NASDAQ", "SPY.ARCA"})
+        cfg = build_ib_node_config(load_ids=load_ids, orders_enabled=True)
+        cap = cfg.risk_engine.max_notional_per_order
+        assert cap == {"AAPL.NASDAQ": 125_000, "SPY.ARCA": 125_000}
+    finally:
+        settings.cache_clear()
+
+
+def test_max_notional_per_order_covers_the_us_diversified_universe() -> None:
+    """The concrete scenario the ticket names: a node built for the us_diversified book (25
+    symbols) gets all 25 capped, sourced from the book's own universe -- not a second, easily
+    stale copy of the symbol list living in this module."""
+    from quant.data.sources.ib_source import instrument_ids_for
+    from quant.execution.ib_node import build_ib_node_config
+    from quant.papertrack.books import US_DIVERSIFIED_SYMS
+
+    assert len(US_DIVERSIFIED_SYMS) == 25
+    ids = frozenset(instrument_ids_for(US_DIVERSIFIED_SYMS))
+    cfg = build_ib_node_config(load_ids=ids, orders_enabled=True)
+    cap = cfg.risk_engine.max_notional_per_order
+    assert set(cap) == ids
+    assert all(v > 0 for v in cap.values())
+
+
+def test_an_explicit_empty_cap_is_refused_the_moment_orders_are_enabled() -> None:
+    """Fail-closed, same stance as ``read_only_api`` defaulting off: a config that resolves to
+    an empty ``max_notional_per_order`` while armed to submit orders must raise rather than
+    silently run with no fat-finger guard -- the failure mode this ticket exists to close."""
+    from quant.execution.broker_factory import LiveBrokerConfigError
+    from quant.execution.ib_node import build_ib_node_config
+
+    with pytest.raises(LiveBrokerConfigError):
+        build_ib_node_config(max_notional_per_order={}, orders_enabled=True)
+
+    # Same thing implicitly: orders_enabled=True with no load_ids has nothing to default from.
+    with pytest.raises(LiveBrokerConfigError):
+        build_ib_node_config(load_ids=None, orders_enabled=True)
+
+
+def test_an_empty_cap_is_fine_when_orders_are_not_enabled() -> None:
+    """A read-only (observe-only) node has nothing to fat-finger, so an empty cap is not an
+    error -- only arming (``orders_enabled=True``) makes the missing guard dangerous."""
+    from quant.execution.ib_node import build_ib_node_config
+
+    cfg = build_ib_node_config(max_notional_per_order={}, orders_enabled=False)
+    assert cfg.risk_engine.max_notional_per_order == {}
+
+
 def test_the_gateway_container_is_ours_by_default_not_the_librarys() -> None:
     """Nautilus's DockerizedIBGateway hardcodes the container environment, and the setting that
     decides whether the API port ever opens -- ``EXISTING_SESSION_DETECTED_ACTION`` -- is not
