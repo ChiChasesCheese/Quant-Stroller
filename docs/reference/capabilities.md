@@ -116,6 +116,7 @@
 |---|---|
 | `quant ingest / backtest / symbols / scout / experiment / book / openbb` | CLI(`quant experiment` 跑 chokepoint;`quant book` 在 committed 数据上跑 Citadel 式 pod book → gate_book 判决;`quant openbb probe` = OpenBB 发现面,见 [OpenBB 接入](../deep/openbb-integration.md)) |
 | `quant replay-decisions --book <name> --against golden\|文件` | `BOOK_REGISTRY` 决策序列 replay + 比对(`quant.experiment.replay_decisions`,qs-x8s7):同 spec+同面板重放,默认精确相等,分歧非零退出并打印第一处分歧——qs-jao4/qs-wnok/qs-df69 执行层重构的验收判据 |
+| `quant shadow-diff --shadow <jsonl> --replay <jsonl>` | shadow 并跑(`quant.strategy.shadow_recorder.ShadowRecorder`,qs-x7u0):新旧路径同消费实时流,shadow 只记录不下单(`_rebalance`/`_market` 结构性替换,不是运行时判断);`quant.experiment.replay_decisions.diff_shadow_replay` 按 `(moment_utc, mark_field)` 键比对(默认 `weight_atol=1e-9`,与 x8s7 的 `atol=0` 是两类比对——跨环境一致性观察,非同路径重构等价),报分歧率,**从不非零退出**,人读判断;`quant.papertrack.shadow.build_shadow_node` 是并跑组装(`build_sandbox_node(live_strategies=...)`),真连接见其模块文档的手动 runbook |
 | `quant jungle-autoloop` | Jungle cron:`proposer → run_queue → mutate`(可 `--dry-run`;`--n-jobs` 透传 loky 并行档位,默认 1);见 [Alpha-Jungle](../ideas/alpha-jungle-llm-mcts.md) |
 | `quant kill`(qs-nl2f) | 独立 kill switch:`--cancel-only`(默认)/`--flatten`(平仓,需 `--yes`)/`--json`;不依赖 Prefect/`daily_flow`/`LiveEngine` 心跳,卡死的 scheduler 进程杀不掉这条命令能跑;逐 broker 人类可读报告,任何失败非零退出;报告总列出 Nautilus TradingNode/IBKR 为未覆盖 venue。可选 `--trade-db-path`(qs-offm)把 `--flatten` 的平仓单落进该 TradeDB,`book="kill"`;cancel-only 不产新单,忽略该选项 |
 | `data.openbb` | OpenBB ODP 薄 facade(`OpenBBSource` / macro·fundamental 桥 / `raw/openbb` archive);永不默认 SoT |

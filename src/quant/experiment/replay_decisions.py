@@ -48,10 +48,30 @@ NOT a tool for comparing across engines (e.g. ``VectorEngine`` vs ``NautilusEngi
 legitimately reduce floating-point operations in different orders and WILL disagree in the last
 few bits even when both are correct, so exact equality there would manufacture false positives.
 Cross-engine parity needs its own criterion (a tolerance derived from the engines' own numerics,
-not this module's) — a different ticket, not a wider default here.
+not this module's) — a different ticket, not a wider default here. That different criterion has
+now landed as :func:`diff_shadow_replay` (qs-x7u0) below -- ``diff_sequences``'s own default is
+UNCHANGED by it.
 
 See ``docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md`` §4 for the
 replay-vs-shadow split (this is replay -- offline, cheap; shadow is qs-x7u0).
+
+**qs-x7u0 addendum — shadow is a second, deliberately weaker comparator, not a wider
+``diff_sequences``.** :class:`~quant.strategy.shadow_recorder.ShadowRecorder` records the SAME
+``Decision`` vocabulary against a REAL-TIME feed rather than a fixed historical panel, so it has
+no single panel to fingerprint — :func:`diff_shadow_replay` compares two
+:class:`DecisionSequence` by their ``(moment_utc, mark_field)`` KEYS instead of requiring the
+panel fingerprints or even the full moment sets to match (unlike :func:`diff_sequences`, which
+raises :class:`PanelFingerprintMismatchError` on any panel mismatch and treats a moment-set
+mismatch itself as the failure). Two honest reasons neither of those checks would work here:
+(1) a live feed's timestamps are never byte-identical to a stored panel's, so ANY panel
+fingerprint concept is meaningless for shadow's side; (2) :class:`~quant.strategy.book_strategy.
+BookStrategy`'s clock timer fires the DAILY schedule regardless of a book's own monthly/weekly
+``Schedule.freq`` (``target_weights`` is the thing that decides whether anything material
+changed on a given fire), so a shadow run legitimately emits MORE decision timepoints than an
+offline replay of the same window for such a book — an expected divergence in volume, not a bug.
+This is why the design spec's §5 calls shadow a NECESSARY, not SUFFICIENT, check: it proves
+consistency on the timepoints both sides happen to share, and reports (never gates on) the rest
+for a human to read.
 """
 
 from __future__ import annotations
@@ -451,4 +471,161 @@ def read_jsonl(path: Path) -> DecisionSequence:
         book=str(header["book"]),
         panel_fingerprint=str(header["panel_fingerprint"]),
         decisions=decisions,
+    )
+
+
+# ============================================================================================
+# Shadow (qs-x7u0) -- recording a live decision stream, and comparing it against an offline
+# replay. See the module docstring's "qs-x7u0 addendum" for why this is a SEPARATE, deliberately
+# weaker comparator rather than a wider ``diff_sequences``.
+# ============================================================================================
+
+#: A shadow run has no single fixed panel to fingerprint (its "panel" is whatever bars a live
+#: feed happened to deliver by the time each decision fired) -- this sentinel makes that fact
+#: loud rather than silent. It can never equal a real ``panel_fingerprint`` (those are 64-hex-char
+#: sha256 digests; this is neither hex nor that length), so a caller that mistakenly reaches for
+#: ``diff_sequences`` on a shadow sequence gets ``PanelFingerprintMismatchError`` -- an honest,
+#: informative failure pointing at :func:`diff_shadow_replay` -- instead of a comparison that
+#: silently means something different than it looks like it means.
+SHADOW_PANEL_FINGERPRINT = "shadow:no-fixed-panel"
+
+
+class DecisionRecorder:
+    """In-process sink for a live/shadow strategy's decisions -- the thing
+    :class:`~quant.strategy.shadow_recorder.ShadowRecorder`'s ``on_decision`` callback is wired
+    to (by :mod:`quant.papertrack.shadow`, which is allowed to import both packages).
+
+    Every call to :meth:`record` is also, if ``path`` was given, flushed to disk immediately by
+    rewriting the whole (small -- a handful of decisions a day) file: a shadow run that crashes
+    mid-session loses at most its newest decision, never the ones already recorded, and there is
+    exactly one on-disk representation to go stale, not an in-memory log plus a separate
+    forgot-to-flush copy."""
+
+    def __init__(self, book: str, *, path: Path | None = None) -> None:
+        self.book = book
+        self._path = path
+        self._decisions: list[Decision] = []
+
+    def record(
+        self, moment_utc: pd.Timestamp, field: str, weights: Mapping[str, float] | None
+    ) -> None:
+        self._decisions.append(
+            Decision(
+                moment_utc=_to_utc(pd.Timestamp(moment_utc)),
+                mark_field=field,
+                weights=None if weights is None else dict(weights),
+            )
+        )
+        if self._path is not None:
+            write_jsonl(self.sequence(), self._path)
+
+    def sequence(self) -> DecisionSequence:
+        """The decisions recorded so far, wrapped with :data:`SHADOW_PANEL_FINGERPRINT` -- never
+        a real content hash, because there is no single panel this sequence was measured over."""
+        return DecisionSequence(
+            book=self.book,
+            panel_fingerprint=SHADOW_PANEL_FINGERPRINT,
+            decisions=tuple(self._decisions),
+        )
+
+    def flush(self, path: Path) -> Path:
+        """Write the full recorded sequence to ``path`` (in addition to, or instead of, the
+        per-``record`` writes ``path=`` at construction already does)."""
+        write_jsonl(self.sequence(), path)
+        return path
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowDivergence:
+    """One ``(moment_utc, mark_field)`` present in BOTH a shadow and a replay sequence, where the
+    two disagree -- the per-timepoint unit :func:`diff_shadow_replay` reports (never just a
+    pass/fail, per the design spec's §5 "human reads it" framing)."""
+
+    moment_utc: pd.Timestamp
+    mark_field: str
+    shadow_weights: Mapping[str, float] | None
+    replay_weights: Mapping[str, float] | None
+    max_abs_deviation: float  # inf marks a categorical mismatch (None-vs-dict, or changed codes)
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowDiffReport:
+    """The result of :func:`diff_shadow_replay` -- a REPORT, not a verdict.
+
+    Deliberately carries no ``ok``/pass-fail property the way :class:`SequenceDiff` does: the
+    design spec's §5 is explicit that shadow proves consistency only on the timepoints it
+    happened to run over, and a moment present in only one side is EXPECTED for any book whose
+    ``Schedule.freq`` fires less often than :class:`~quant.strategy.book_strategy.BookStrategy`'s
+    daily clock timer (see the module docstring's "qs-x7u0 addendum") -- collapsing that into a
+    boolean would manufacture a false failure out of an honest, documented gap. A human reads
+    :attr:`divergences` and :attr:`divergence_rate` and judges; nothing here exits non-zero on
+    its own (the CLI wraps this report, it does not gate on it)."""
+
+    book: str
+    matched: int
+    only_in_shadow: tuple[tuple[pd.Timestamp, str], ...]
+    only_in_replay: tuple[tuple[pd.Timestamp, str], ...]
+    divergences: tuple[ShadowDivergence, ...]
+
+    @property
+    def divergence_rate(self) -> float:
+        """Divergences as a fraction of MATCHED timepoints (the only ones a disagreement is even
+        meaningful for) -- 0.0 when nothing matched rather than raising, since "no overlap yet"
+        is a real, reportable state for a shadow run that just started."""
+        return len(self.divergences) / self.matched if self.matched else 0.0
+
+
+def diff_shadow_replay(
+    shadow: DecisionSequence, replay: DecisionSequence, *, weight_atol: float = 1e-9
+) -> ShadowDiffReport:
+    """Compare a shadow-recorded sequence against an offline replay of (nominally) the same book
+    and window -- the "B. Shadow" comparator of the design spec's §4, deliberately NOT
+    :func:`diff_sequences` (see the module docstring's "qs-x7u0 addendum" for why panel
+    fingerprints and full moment-set equality are both the wrong check here).
+
+    ``weight_atol`` defaults to ``1e-9``, NOT ``0.0``: even when both sides evaluate the exact
+    same ``target_weights`` at the exact same ``(asof, field)``, the panel each side built that
+    call from was assembled by two different code paths reading two different data sources (a
+    live feed's accumulated bars vs. a stored historical panel) -- they are not guaranteed
+    bit-identical the way two calls in the SAME process on the SAME in-memory panel are (which is
+    what makes ``diff_sequences``'s ``atol=0.0`` correct for ITS narrower job). A real behavior
+    difference is still orders of magnitude above this floor; widen it with a documented reason,
+    never past "real position-sizing difference" (basis points of gross, ``>= 1e-4``).
+
+    Only keys present in BOTH sequences are compared for equality; keys present in only one are
+    reported separately (:attr:`~ShadowDiffReport.only_in_shadow` /
+    :attr:`~ShadowDiffReport.only_in_replay`) and never treated as a failure by this function --
+    see :class:`ShadowDiffReport`'s docstring for why."""
+    if shadow.book != replay.book:
+        raise ValueError(
+            f"comparing different books ({shadow.book!r} vs {replay.book!r}) -- a shadow-vs-"
+            f"replay diff is only meaningful for the SAME book's own decisions"
+        )
+    by_shadow = {(d.moment_utc, d.mark_field): d for d in shadow.decisions}
+    by_replay = {(d.moment_utc, d.mark_field): d for d in replay.decisions}
+    keys_shadow, keys_replay = set(by_shadow), set(by_replay)
+    common = sorted(keys_shadow & keys_replay)
+    only_shadow = tuple(sorted(keys_shadow - keys_replay))
+    only_replay = tuple(sorted(keys_replay - keys_shadow))
+
+    divergences: list[ShadowDivergence] = []
+    for key in common:
+        da, db = by_shadow[key], by_replay[key]
+        equal, _changed, dev = _weight_delta(da.weights, db.weights, weight_atol)
+        if not equal:
+            divergences.append(
+                ShadowDivergence(
+                    moment_utc=key[0],
+                    mark_field=key[1],
+                    shadow_weights=da.weights,
+                    replay_weights=db.weights,
+                    max_abs_deviation=dev,
+                )
+            )
+    return ShadowDiffReport(
+        book=shadow.book,
+        matched=len(common),
+        only_in_shadow=only_shadow,
+        only_in_replay=only_replay,
+        divergences=tuple(divergences),
     )

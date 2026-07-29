@@ -155,3 +155,75 @@ class TestTimerKwargs:
 
         with pytest.raises(TypeError, match="EventMoment"):
             _timer_kwargs(SimpleNamespace(), "us.stock")  # type: ignore[arg-type]
+
+
+def _fake_bar(
+    bar_type: object,
+    ts_event: int,
+    *,
+    o: float = 100.0,
+    h: float = 101.0,
+    lo: float = 99.0,
+    c: float = 100.5,
+    v: float = 1000.0,
+) -> object:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        bar_type=bar_type, ts_event=ts_event, open=o, high=h, low=lo, close=c, volume=v
+    )
+
+
+def _build_strategy(name: str) -> tuple[object, list[object]]:
+    from nautilus_trader.model.data import BarType
+
+    from quant.backtest.nautilus_engine import _instrument_for
+    from quant.papertrack.books import BOOK_REGISTRY, certify_book
+    from quant.strategy.book_strategy import BookStrategy
+
+    spec = BOOK_REGISTRY[name]()
+    token = certify_book(spec)
+    instruments = {code: _instrument_for(f"{spec.market}.{code}") for code in spec.universe}
+    bar_types = [BarType.from_str(f"{ins.id}-1-DAY-LAST-EXTERNAL") for ins in instruments.values()]
+    venue = next(iter(instruments.values())).id.venue
+    return BookStrategy(token, bar_types=bar_types, venue=venue), bar_types
+
+
+class TestOnDecisionHook:
+    """``_on_decision`` (qs-x7u0): a hook ``_decide`` calls for EVERY evaluated decision --
+    including a warm-up ``None`` -- before ``_rebalance`` ever runs. A no-op on ``BookStrategy``
+    itself: this is the extension point ``ShadowRecorder``
+    (``tests/strategy/test_shadow_recorder.py``) overrides to record instead of trade."""
+
+    def test_default_hook_is_a_no_op(self) -> None:
+        import pandas as pd
+
+        strategy, _ = _build_strategy(sorted(BOOK_REGISTRY)[0])
+        moment = pd.Timestamp("2023-01-03", tz="UTC")
+        assert strategy._on_decision(moment, "close", None) is None
+        assert strategy._on_decision(moment, "close", {"AAA": 0.5}) is None
+
+    def test_decide_calls_the_hook_even_during_warmup(self) -> None:
+        """A single day of history is certainly not enough for any registered book's lookback --
+        ``target_weights`` returns ``None`` (warm-up) -- and the hook must still fire with that
+        ``None``: a warm-up IS a decision (keep current targets), not a gap, mirroring
+        ``Decision``'s own docstring in ``quant.experiment.replay_decisions``."""
+        import pandas as pd
+
+        name = sorted(BOOK_REGISTRY)[0]
+        strategy, bar_types = _build_strategy(name)
+        seen: list[tuple[object, object, object]] = []
+        strategy._on_decision = lambda moment, field, weights: seen.append(  # type: ignore[method-assign]
+            (moment, field, weights)
+        )
+
+        ts = int(pd.Timestamp("2023-01-03", tz="UTC").value)
+        for bt in bar_types:
+            strategy.on_bar(_fake_bar(bt, ts))
+        strategy._decide("close")
+
+        assert len(seen) == 1
+        moment, field, weights = seen[0]
+        assert moment == pd.Timestamp("2023-01-03", tz="UTC")
+        assert field == "close"
+        assert weights is None  # one day of history -- certainly warm-up

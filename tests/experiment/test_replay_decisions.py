@@ -16,12 +16,15 @@ import pandas as pd
 import pytest
 
 from quant.experiment.replay_decisions import (
+    SHADOW_PANEL_FINGERPRINT,
     Decision,
+    DecisionRecorder,
     DecisionSequence,
     DiffKind,
     MagnitudeBucket,
     PanelFingerprintMismatchError,
     diff_sequences,
+    diff_shadow_replay,
     panel_fingerprint,
     read_jsonl,
     replay_decisions,
@@ -310,3 +313,175 @@ class TestJsonlRoundtrip:
         write_jsonl(seq, path)
         loaded = read_jsonl(path)
         assert loaded == seq
+
+
+class TestDecisionRecorder:
+    """The sink :class:`~quant.strategy.shadow_recorder.ShadowRecorder`'s ``on_decision``
+    callback is wired to (qs-x7u0) -- lives in this module (not ``quant.strategy``) so it can
+    reuse ``Decision``/``write_jsonl`` directly; see the module docstring's "qs-x7u0 addendum"."""
+
+    def test_record_appends_decisions_in_order(self) -> None:
+        rec = DecisionRecorder(book="mybook")
+        rec.record(pd.Timestamp("2024-01-02", tz="UTC"), "close", None)
+        rec.record(pd.Timestamp("2024-01-03", tz="UTC"), "close", {"AAA": 0.5})
+
+        seq = rec.sequence()
+        assert seq.book == "mybook"
+        assert seq.panel_fingerprint == SHADOW_PANEL_FINGERPRINT
+        assert seq.decisions == (
+            _dec("2024-01-02", None),
+            _dec("2024-01-03", {"AAA": 0.5}),
+        )
+
+    def test_record_flushes_to_path_immediately_when_given_one(self, tmp_path: Path) -> None:
+        """Durability: a crash after the Nth decision must not lose the first N-1 -- so every
+        ``record()`` call, not just a final explicit flush, rewrites the file."""
+        path = tmp_path / "shadow.jsonl"
+        rec = DecisionRecorder(book="mybook", path=path)
+
+        rec.record(pd.Timestamp("2024-01-02", tz="UTC"), "close", None)
+        after_first = read_jsonl(path)
+        assert len(after_first.decisions) == 1
+
+        rec.record(pd.Timestamp("2024-01-03", tz="UTC"), "close", {"AAA": 0.5})
+        after_second = read_jsonl(path)
+        assert len(after_second.decisions) == 2
+        assert after_second == rec.sequence()
+
+    def test_flush_writes_the_full_sequence_to_an_explicit_path(self, tmp_path: Path) -> None:
+        rec = DecisionRecorder(book="mybook")
+        rec.record(pd.Timestamp("2024-01-02", tz="UTC"), "close", {"AAA": 0.5})
+        path = tmp_path / "out.jsonl"
+        returned = rec.flush(path)
+        assert returned == path
+        assert read_jsonl(path) == rec.sequence()
+
+    def test_shadow_panel_fingerprint_never_collides_with_a_real_sha256_digest(self) -> None:
+        """A real ``panel_fingerprint`` is always a 64-hex-char sha256 digest -- this sentinel
+        must be neither, so it can never accidentally equal one."""
+        assert len(SHADOW_PANEL_FINGERPRINT) != 64 or not all(
+            c in "0123456789abcdef" for c in SHADOW_PANEL_FINGERPRINT
+        )
+
+    def test_diff_sequences_refuses_a_shadow_sequence_loudly(self) -> None:
+        """Reaching for the WRONG comparator (``diff_sequences``, qs-x8s7) on a shadow sequence
+        must fail loudly with ``PanelFingerprintMismatchError`` -- pointing a reader at
+        ``diff_shadow_replay`` -- rather than silently comparing two things that were never
+        measured over the same panel."""
+        rec = DecisionRecorder(book="b")
+        rec.record(pd.Timestamp("2024-01-02", tz="UTC"), "close", {"AAA": 0.5})
+        replay = _seq(
+            (_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="a-real-fingerprint", book="b"
+        )
+
+        with pytest.raises(PanelFingerprintMismatchError):
+            diff_sequences(rec.sequence(), replay)
+
+
+class TestDiffShadowReplay:
+    """``diff_shadow_replay`` (qs-x7u0) -- the honestly weaker, cross-environment comparator.
+    See ``quant.experiment.replay_decisions``'s "qs-x7u0 addendum" for why it compares by
+    ``(moment_utc, mark_field)`` KEY instead of requiring the panel fingerprint or the full
+    moment set to match the way ``diff_sequences`` does."""
+
+    def test_identical_matching_moments_report_zero_divergence(self) -> None:
+        shadow = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint=SHADOW_PANEL_FINGERPRINT)
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert report.matched == 1
+        assert report.divergences == ()
+        assert report.divergence_rate == 0.0
+        assert report.only_in_shadow == ()
+        assert report.only_in_replay == ()
+
+    def test_a_real_weight_difference_at_a_shared_moment_is_reported(self) -> None:
+        shadow = _seq((_dec("2024-01-02", {"AAA": 0.9}),), fingerprint=SHADOW_PANEL_FINGERPRINT)
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert report.matched == 1
+        assert len(report.divergences) == 1
+        assert report.divergence_rate == 1.0
+        d = report.divergences[0]
+        assert d.shadow_weights == {"AAA": 0.9}
+        assert d.replay_weights == {"AAA": 0.5}
+        assert d.max_abs_deviation == pytest.approx(0.4)
+
+    def test_tiny_float_noise_within_the_default_tolerance_is_not_a_divergence(self) -> None:
+        """Unlike ``diff_sequences``'s ``atol=0.0``, ``diff_shadow_replay`` defaults to a small
+        non-zero tolerance -- see its docstring for why a live-feed panel and a stored-panel
+        replay are not expected to be bit-identical even when both are "correct"."""
+        shadow = _seq(
+            (_dec("2024-01-02", {"AAA": 0.5 + 1e-12}),), fingerprint=SHADOW_PANEL_FINGERPRINT
+        )
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+        assert report.divergences == ()
+
+    def test_moments_only_in_shadow_are_reported_not_treated_as_a_failure(self) -> None:
+        """Expected shape for a book whose ``Schedule.freq`` fires less often than
+        ``BookStrategy``'s daily clock timer (see the module docstring's "qs-x7u0 addendum"):
+        shadow legitimately has MORE timepoints than an offline replay of the same window."""
+        shadow = _seq(
+            (
+                _dec("2024-01-02", {"AAA": 0.5}),
+                _dec("2024-01-03", {"AAA": 0.5}),
+            ),
+            fingerprint=SHADOW_PANEL_FINGERPRINT,
+        )
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert report.matched == 1
+        assert report.divergences == ()
+        assert report.only_in_shadow == ((pd.Timestamp("2024-01-03", tz="UTC"), "close"),)
+        assert report.only_in_replay == ()
+
+    def test_moments_only_in_replay_are_reported_not_treated_as_a_failure(self) -> None:
+        shadow = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint=SHADOW_PANEL_FINGERPRINT)
+        replay = _seq(
+            (
+                _dec("2024-01-02", {"AAA": 0.5}),
+                _dec("2024-01-03", {"AAA": 0.5}),
+            ),
+            fingerprint="fp-real",
+        )
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert report.only_in_replay == ((pd.Timestamp("2024-01-03", tz="UTC"), "close"),)
+
+    def test_divergence_rate_is_zero_with_nothing_matched_rather_than_raising(self) -> None:
+        shadow = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint=SHADOW_PANEL_FINGERPRINT)
+        replay = _seq((_dec("2024-02-01", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert report.matched == 0
+        assert report.divergence_rate == 0.0
+
+    def test_none_vs_dict_at_a_shared_moment_is_a_categorical_divergence(self) -> None:
+        """A warm-up ``None`` on one side and a real rebalance on the other at the SAME moment
+        is exactly the "stopped holding cash and started holding AAPL" case
+        ``diff_sequences``'s own docstring calls out -- no numeric magnitude applies."""
+        shadow = _seq((_dec("2024-01-02", None),), fingerprint=SHADOW_PANEL_FINGERPRINT)
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real")
+
+        report = diff_shadow_replay(shadow, replay)
+
+        assert len(report.divergences) == 1
+        assert report.divergences[0].max_abs_deviation == float("inf")
+
+    def test_different_books_are_refused_rather_than_silently_diffed(self) -> None:
+        shadow = _seq(
+            (_dec("2024-01-02", {"AAA": 0.5}),), fingerprint=SHADOW_PANEL_FINGERPRINT, book="book_a"
+        )
+        replay = _seq((_dec("2024-01-02", {"AAA": 0.5}),), fingerprint="fp-real", book="book_b")
+
+        with pytest.raises(ValueError, match="different books"):
+            diff_shadow_replay(shadow, replay)
