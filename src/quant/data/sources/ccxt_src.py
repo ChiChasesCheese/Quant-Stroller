@@ -1,4 +1,25 @@
-"""ccxt-based crypto data source (150+ exchanges, unified API)."""
+"""ccxt-based crypto data source (150+ exchanges, unified API).
+
+**qs-3jxz bar-timestamp verdict.** ccxt has no universal candle-timestamp convention across the
+150+ exchanges it wraps (confirmed by ccxt's own issue tracker, e.g. GH #2206/#3034 -- some
+exchanges stamp candle START, others END). Verifying all of them is not viable, so this module
+verifies only the exchange actually used by default (``crypto.perp``'s ``config/markets/
+crypto_perp.yaml`` sets ``data.source: ccxt`` / ``exchange: okx`` -- ccxt/okx is the ONLY data
+plane for that market, not an opt-in convenience):
+
+* **okx: OPEN-stamped, confirmed empirically** (``research/logs/qs-3jxz_okx_ts_probe.py`` /
+  ``.json`` / ``.txt`` -- polled OKX's live ``fetch_ohlcv`` three times 20s apart; the LAST
+  returned 1m and 1d candle's ``ts`` was the STILL-FORMING current bucket's start, e.g. a poll at
+  08:29:56 UTC returned a 1m candle timestamped 08:29:00 that was still 4s from closing, and a
+  1d candle timestamped 00:00:00 UTC the same still-in-progress day -- unambiguous proof of
+  open-time stamping, not a documentation-only inference). Because okx is a real registry
+  default (not cheap to exclude the way an opt-in adapter is), this module SHIFTS okx timestamps
+  by one bar width to land on close, matching CONTEXT.md's convention.
+* **every other exchange: unverified, left as vendor-native passthrough.** No shift is applied
+  and none should be inferred from okx's result -- ccxt's own issue tracker is explicit that
+  exchanges disagree. A follow-up ticket should wire an ``audit_bars``-level reject for
+  non-whitelisted ccxt exchanges (not done here: it needs a source-identity channel audit_bars
+  does not currently have, and is a separate, nontrivial seam)."""
 
 from __future__ import annotations
 
@@ -8,6 +29,11 @@ import pandas as pd
 
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
+
+#: Exchanges whose candle-open convention has been empirically verified (see module docstring)
+#: and are therefore shifted to close-time here. Extend only after the same live-probe method
+#: confirms a new exchange -- do NOT add an exchange on the assumption "it's probably like okx".
+_OPEN_STAMPED_VERIFIED_EXCHANGES = frozenset({"okx"})
 
 
 class CCXTSource(DataSource):
@@ -56,6 +82,14 @@ class CCXTSource(DataSource):
 
         df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
         df["ts"] = pd.to_datetime(df["ts"], unit="ms", utc=True)
+        if self.exchange in _OPEN_STAMPED_VERIFIED_EXCHANGES:
+            # qs-3jxz: okx's candle ts is the bar's OPEN (empirically confirmed, see module
+            # docstring) -- shift to CLOSE (open + one bar width) to match CONTEXT.md's
+            # convention. Applied AFTER pagination (which must stay in vendor-native ms, since
+            # `since`/`cursor` above talk to `fetch_ohlcv` in the vendor's own terms) and BEFORE
+            # the `end` trim below, so a bar whose close now falls past the requested window is
+            # correctly excluded rather than kept on its stale open-time stamp.
+            df["ts"] = df["ts"] + pd.Timedelta(seconds=self._ex.parse_timeframe(timeframe))
         end_ts = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
         df = df[df["ts"] <= end_ts]
         return df.drop_duplicates(subset=["ts"]).sort_values("ts").reset_index(drop=True)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
+import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
@@ -64,3 +65,44 @@ def test_fetch_bars_unsupported_market() -> None:
 def test_unknown_exchange() -> None:
     with pytest.raises(ValueError):
         CCXTSource(exchange="definitely_not_an_exchange_xyz")
+
+
+def test_okx_ts_is_shifted_from_open_to_close_qs_3jxz() -> None:
+    """qs-3jxz: okx's candle ts is empirically OPEN-stamped (research/logs/qs-3jxz_okx_ts_probe.*
+    -- a live probe caught OKX returning a still-forming candle timestamped at its own start).
+    okx is crypto.perp's only data plane (config/markets/crypto_perp.yaml), a real registry
+    default, so this adapter normalizes it to close (open + one bar width) rather than
+    excluding it the way an opt-in adapter would be."""
+    with patch("ccxt.okx") as ex_cls:
+        mock = MagicMock()
+        raw_open_ms = 1704153600000  # 2024-01-02T00:00:00Z
+        mock.fetch_ohlcv.side_effect = [[[raw_open_ms, 100.0, 101.0, 99.0, 100.5, 10.0]], []]
+        mock.parse_timeframe.return_value = 86400  # "1d" in seconds
+        ex_cls.return_value = mock
+        df = CCXTSource(exchange="okx").fetch_bars(
+            Symbol.parse("crypto.spot.BTC/USDT"),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 10, tzinfo=UTC),
+            timeframe="1d",
+        )
+    assert len(df) == 1
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-01-03", tz="UTC")  # open + 1 day = close
+
+
+def test_non_whitelisted_exchange_ts_is_left_unshifted() -> None:
+    """binance (or any exchange not on the verified list) keeps the vendor-native ts: shifting
+    without verification would be guessing, and ccxt's own issue tracker says exchanges
+    disagree on the convention (qs-3jxz)."""
+    with patch("ccxt.binance") as ex_cls:
+        mock = MagicMock()
+        raw_open_ms = 1704153600000  # 2024-01-02T00:00:00Z
+        mock.fetch_ohlcv.side_effect = [[[raw_open_ms, 100.0, 101.0, 99.0, 100.5, 10.0]], []]
+        ex_cls.return_value = mock
+        df = CCXTSource(exchange="binance").fetch_bars(
+            Symbol.parse("crypto.spot.BTC/USDT"),
+            start=datetime(2024, 1, 1, tzinfo=UTC),
+            end=datetime(2024, 1, 10, tzinfo=UTC),
+            timeframe="1d",
+        )
+    assert len(df) == 1
+    assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02", tz="UTC")  # unshifted
