@@ -1599,6 +1599,105 @@ def openbb_probe_cmd(snapshot: str | None) -> None:
     click.echo(_json.dumps(report, indent=2, default=str))
 
 
+@cli.command("kill")
+@click.option(
+    "--flatten",
+    "flatten",
+    is_flag=True,
+    help="Also close every position (reduce-only MARKET orders) after canceling open "
+    "orders. Default is cancel-only.",
+)
+@click.option(
+    "--yes",
+    "confirmed",
+    is_flag=True,
+    help="Required together with --flatten: explicit confirmation for a real position close.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit a machine-readable JSON report")
+def kill(flatten: bool, confirmed: bool, as_json: bool) -> None:
+    """Kill switch: cancel every open order (and, with --flatten, close every position)
+    on every configured broker — an entry point independent of Prefect/daily_flow/
+    LiveEngine, so a jammed scheduler process cannot make this command unable to run
+    (qs-nl2f, closing qs-p8js Q1/Q2).
+
+    \b
+    Scope and honest limits:
+    - This is a python-level loop over BrokerRouter.cancel_all()/flatten_all() —
+      best-effort PER BROKER, not an atomic cross-venue transaction: one broker
+      erroring never stops the sweep on the others, and every per-order failure is
+      reported, never silently swallowed.
+    - NOT a true out-of-band channel: it shares the same network/API keys a stuck
+      scheduler would also be using. Its value is process independence, not network
+      independence — a real network partition or revoked key needs an exchange-side
+      manual runbook, not another in-process "second connection" (that was evaluated
+      and deliberately rejected — see qs-p8js's notes).
+    - The Nautilus TradingNode/IBKR shell (execution/ib_node.py) is a SEPARATE
+      process/message-bus and is never reachable from here — always reported below
+      as an uncovered venue rather than silently treated as swept.
+    - --flatten's closing MARKET orders bypass RiskManager.check / LiveEngine
+      entirely and submit straight to each broker: exit paths stay open through
+      REDUCING and HALTED alike (qs-cyre / PR #591) — a kill switch must never be
+      blocked by the very gates it exists to escape.
+    """
+    if flatten and not confirmed:
+        raise click.ClickException(
+            "--flatten closes real positions with MARKET orders — pass --yes to confirm"
+        )
+
+    from quant.execution.broker_factory import UNCOVERED_KILL_VENUES, build_kill_router
+
+    router = build_kill_router()
+    if flatten:
+        sweep = router.flatten_all()
+        legs = [("cancel", sweep.cancel), ("flatten", sweep.flatten)]
+        ok = sweep.ok
+    else:
+        cancel_results = router.cancel_all()
+        legs = [("cancel", cancel_results)]
+        ok = all(r.ok for r in cancel_results)
+
+    if as_json:
+        import json as _json
+
+        payload: dict[str, object] = {
+            leg_name: [
+                {
+                    "broker": r.broker,
+                    "attempted": r.attempted,
+                    "succeeded": r.succeeded,
+                    "failed": [{"target": t, "error": e} for t, e in r.failed],
+                    "error": r.error,
+                    "ok": r.ok,
+                }
+                for r in results
+            ]
+            for leg_name, results in legs
+        }
+        payload["uncovered_venues"] = list(UNCOVERED_KILL_VENUES)
+        payload["ok"] = ok
+        click.echo(_json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        click.echo(f"quant kill: {'cancel+flatten' if flatten else 'cancel-only'}")
+        for leg_name, results in legs:
+            click.echo(f"[{leg_name}]")
+            for r in results:
+                if r.error is not None:
+                    click.echo(f"  {r.broker}: ERROR discovering targets — {r.error}")
+                    continue
+                click.echo(
+                    f"  {r.broker}: attempted={r.attempted} "
+                    f"succeeded={len(r.succeeded)} failed={len(r.failed)}"
+                )
+                for target, err in r.failed:
+                    click.echo(f"    FAILED {target}: {err}")
+        click.echo("uncovered venues (not reachable from this process):")
+        for v in UNCOVERED_KILL_VENUES:
+            click.echo(f"  - {v}")
+
+    if not ok:
+        sys.exit(1)
+
+
 def main() -> None:
     cli(standalone_mode=True)
 

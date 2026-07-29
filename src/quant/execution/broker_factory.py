@@ -47,6 +47,22 @@ _ALPACA_MARKETS: tuple[str, ...] = ("us.stock",)
 # written option as free negative exposure that never expires.
 _OPTION_MARKETS: tuple[str, ...] = ("crypto.option",)
 
+# One representative market per live adapter (qs-nl2f, `quant kill`'s router): CCXTBroker
+# already supports both crypto.spot AND crypto.perp from a single instance, so resolving
+# "crypto.spot" is enough to cover both — resolving "crypto.perp" too would just build a
+# SECOND, redundant CCXTBroker.
+_KILL_MARKETS: tuple[str, ...] = ("crypto.spot", "us.stock")
+
+# Venues the kill CLI can never reach because they don't run inside this process's
+# BrokerRouter at all: the Nautilus TradingNode shell (`execution/ib_node.py`, IBKR real-
+# money path) is a separate execution engine with its own message bus (qs-p8js Q2 finding
+# — kill and submit already share one path *within* a shell; TradingNode is a second shell
+# entirely). `quant kill` must report this rather than silently pretending coverage.
+UNCOVERED_KILL_VENUES: tuple[str, ...] = (
+    "ib (Nautilus TradingNode — separate process/message-bus, not reachable from "
+    "BrokerRouter; see execution/ib_node.py)",
+)
+
 
 class LiveBrokerConfigError(RuntimeError):
     """``venue_mode`` is ``sandbox``/``live`` but the broker config is missing or
@@ -125,6 +141,35 @@ def build_broker_router(
             settings=settings,
         )
     )
+
+
+def build_kill_router(
+    *,
+    mode: VenueMode | None = None,
+    settings: Settings | None = None,
+) -> BrokerRouter:
+    """Build the ``BrokerRouter`` behind ``quant kill`` (qs-nl2f): every broker this
+    process can reach, resolved fresh from config — never the in-flight one a live
+    engine happens to be holding, since a kill must work from an *independent*
+    process (qs-p8js Q2: a stuck scheduler must not be able to make itself
+    uncancellable).
+
+    ``paper`` mode collapses to a single ``PaperBroker`` — it already supports every
+    paper market from one instance (see :data:`_KILL_MARKETS`'s comment), and since
+    it is in-memory only, a fresh instance in a new process starts with nothing to
+    kill anyway (documented on ``PaperBroker.open_orders``). ``sandbox``/``live``
+    build one adapter per live venue (CCXT for crypto, Alpaca for us.stock) via the
+    same key-gated :func:`resolve_brokers` path everything else uses — a kill never
+    gets a laxer credential check than a normal order.
+    """
+    cfg = settings or _settings()
+    m: VenueMode = mode or cfg.venue_mode
+    if m == "paper":
+        return BrokerRouter(resolve_brokers("us.stock", mode=m, settings=cfg))
+    brokers: list[BaseBroker] = []
+    for market in _KILL_MARKETS:
+        brokers.extend(resolve_brokers(market, mode=m, settings=cfg))
+    return BrokerRouter(brokers)
 
 
 def _ccxt_broker(cfg: Settings, *, sandbox: bool) -> CCXTBroker:

@@ -9,15 +9,19 @@ self-hosted runner that may carry real keys).
 from __future__ import annotations
 
 from contextlib import contextmanager
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
+from quant.broker.alpaca import AlpacaBroker
+from quant.broker.ccxt_broker import CCXTBroker
 from quant.broker.paper import PaperBroker
 from quant.config import Settings
 from quant.execution.broker_factory import (
+    UNCOVERED_KILL_VENUES,
     LiveBrokerConfigError,
     build_broker_router,
+    build_kill_router,
     resolve_brokers,
     venue_mode,
 )
@@ -157,3 +161,50 @@ def test_build_broker_router_paper_returns_router() -> None:
     router = build_broker_router("us.stock", settings=_settings())
     assert isinstance(router, BrokerRouter)
     assert router.account().equity == 100_000.0
+
+
+# ------------------------------------------------------------------- build_kill_router
+def test_build_kill_router_paper_mode_is_a_single_paper_broker() -> None:
+    """paper mode collapses to ONE PaperBroker (it already supports every paper market
+    from one instance) rather than one-per-market duplicates that would misroute a
+    flatten's by-symbol lookups (qs-nl2f)."""
+    router = build_kill_router(settings=_settings())
+    assert len(router._brokers) == 1
+    assert isinstance(router._brokers[0], PaperBroker)
+
+
+def test_build_kill_router_sandbox_covers_crypto_and_equity_via_broker_factory() -> None:
+    s = _settings(
+        venue_mode="sandbox",
+        okx_api_key="k",
+        okx_api_secret="sec",
+        alpaca_api_key="k",
+        alpaca_api_secret="sec",
+    )
+    with (
+        patch("quant.execution.broker_factory.CCXTBroker") as mock_ccxt,
+        patch("quant.execution.broker_factory.AlpacaBroker") as mock_alpaca,
+    ):
+        mock_ccxt.return_value = MagicMock(spec=CCXTBroker)
+        mock_alpaca.return_value = MagicMock(spec=AlpacaBroker)
+        router = build_kill_router(settings=s)
+    assert len(router._brokers) == 2
+    mock_ccxt.assert_called_once()
+    mock_alpaca.assert_called_once()
+
+
+def test_build_kill_router_live_without_keys_hard_rejects_same_as_normal_orders() -> None:
+    """A kill must never get a LAXER credential gate than a normal submit -- it goes
+    through the same resolve_brokers key-gated path."""
+    with (
+        _arming_bypassed(),
+        pytest.raises(LiveBrokerConfigError, match=r"OKX API credentials|Alpaca API credentials"),
+    ):
+        build_kill_router(settings=_settings(venue_mode="live"))
+
+
+def test_uncovered_kill_venues_names_the_ib_tradingnode_shell() -> None:
+    # Static, mode-independent fact: the kill router can never reach the Nautilus
+    # TradingNode shell (separate process/message-bus, qs-p8js Q2) -- the CLI must
+    # report this rather than silently pretending full coverage.
+    assert any("TradingNode" in v for v in UNCOVERED_KILL_VENUES)

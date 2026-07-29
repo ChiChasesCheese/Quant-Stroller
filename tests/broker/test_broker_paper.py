@@ -444,3 +444,23 @@ def test_paper_double_acknowledge_is_idempotent() -> None:
     assert marketable.id is not None
     b.acknowledge(marketable.id)
     assert b.acknowledge(marketable.id).status == OrderStatus.FILLED  # ack overtaken by fill
+
+
+def test_paper_open_orders_reports_only_acked_resting() -> None:
+    """qs-nl2f: cancel_all/boot-reconcile discover targets via open_orders(), so it must
+    reflect exactly the resting (venue-acked OPEN) set -- not the still in-flight
+    SUBMITTED order, which cancel would reject anyway (InFlightBarrierError)."""
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    in_flight = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=90.0))
+    resting = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=91.0))
+    assert in_flight.id is not None and resting.id is not None
+    b.acknowledge(resting.id)  # only this one becomes OPEN; in_flight stays SUBMITTED
+    assert b.open_orders() == [b.get_order(resting.id)]
+
+
+def test_paper_open_orders_empty_on_a_fresh_broker() -> None:
+    # A new-process PaperBroker (e.g. quant kill's default paper mode) starts with no
+    # persisted state to discover -- documented behavior, not a bug.
+    assert PaperBroker(initial_cash=10_000).open_orders() == []

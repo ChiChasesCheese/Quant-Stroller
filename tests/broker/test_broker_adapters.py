@@ -200,6 +200,38 @@ def test_ccxt_supports_only_crypto() -> None:
     assert not broker.supports(Symbol.parse("us.stock.AAPL"))
 
 
+def test_ccxt_open_orders_maps_fetch_open_orders() -> None:
+    """qs-nl2f: cancel_all discovers targets via open_orders() -- must actually ask the
+    venue (fetch_open_orders), not inherit BaseBroker's empty default."""
+    mock = MagicMock()
+    mock.fetch_open_orders.return_value = [
+        {
+            "id": "o-open",
+            "clientOrderId": "c-open",
+            "symbol": "BTC/USDT",
+            "side": "buy",
+            "type": "limit",
+            "amount": 1.0,
+            "filled": 0.0,
+            "average": None,
+            "price": 99.0,
+            "status": "open",
+        }
+    ]
+    orders = _ccxt_broker(mock).open_orders()
+    assert [o.id for o in orders] == ["o-open"]
+    assert orders[0].client_id == "c-open"
+    assert orders[0].status == OrderStatus.OPEN
+    assert orders[0].limit_price == 99.0
+    mock.fetch_open_orders.assert_called_once()
+
+
+def test_ccxt_open_orders_empty_when_none_resting() -> None:
+    mock = MagicMock()
+    mock.fetch_open_orders.return_value = []
+    assert _ccxt_broker(mock).open_orders() == []
+
+
 def test_ccxt_positions_survives_ticker_error() -> None:
     mock = MagicMock()
     mock.fetch_balance.return_value = {"total": {"BTC": 0.5, "USDT": 1000.0}}

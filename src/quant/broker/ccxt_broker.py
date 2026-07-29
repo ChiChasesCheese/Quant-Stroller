@@ -16,6 +16,19 @@ _CCXT_TERMINAL_STATUS: dict[str, OrderStatus] = {
 }
 
 
+def _status_from_ccxt(raw_status: str, *, filled: float, qty: float) -> OrderStatus:
+    """Shared by :meth:`CCXTBroker.submit` and :meth:`CCXTBroker.open_orders` so a
+    venue status string is never interpreted two different ways on the two read
+    paths (mirrors ``AlpacaBroker._to_order`` sharing ``_ALPACA_STATUS_MAP``)."""
+    if raw_status in _CCXT_TERMINAL_STATUS:
+        return _CCXT_TERMINAL_STATUS[raw_status]
+    if raw_status == "closed" or (filled >= qty and qty > 0):
+        return OrderStatus.FILLED
+    if filled > 0:
+        return OrderStatus.PARTIAL
+    return OrderStatus.OPEN
+
+
 class CCXTBroker(BaseBroker):
     name = "ccxt"
     supported_markets = ("crypto.spot", "crypto.perp")
@@ -102,18 +115,51 @@ class CCXTBroker(BaseBroker):
         avg = resp.get("average")
         order.avg_fill_price = float(avg) if avg else None
         raw_status = str(resp.get("status") or "").lower()
-        if raw_status in _CCXT_TERMINAL_STATUS:
-            order.status = _CCXT_TERMINAL_STATUS[raw_status]
-        elif raw_status == "closed" or (filled >= order.qty and order.qty > 0):
-            order.status = OrderStatus.FILLED
-        elif filled > 0:
-            order.status = OrderStatus.PARTIAL
-        else:
-            order.status = OrderStatus.OPEN
+        order.status = _status_from_ccxt(raw_status, filled=filled, qty=order.qty)
         return order
 
     def cancel(self, order_id: str) -> None:
         self._ex.cancel_order(order_id)
+
+    def open_orders(self) -> list[Order]:
+        """Venue-side resting orders (qs-nl2f), for boot-reconcile and the aggregate
+        kill sweep (:meth:`~quant.execution.router.BrokerRouter.cancel_all`).
+
+        ccxt's unified ``fetch_open_orders()`` already filters to non-terminal orders
+        venue-side, so every row it returns is, by construction, cancellable — unlike
+        Alpaca's adapter this needs no explicit status filter param. Kind is hardcoded
+        to ``spot`` on the return :class:`Symbol`, same simplification as
+        :meth:`positions` — this venue's spot/perp split is not yet round-tripped from
+        a raw ccxt response (tracked, not solved, in this ticket)."""
+        raw = self._ex.fetch_open_orders()
+        out: list[Order] = []
+        for o in raw:
+            code = str(o.get("symbol") or "")
+            side = OrderSide.BUY if str(o.get("side") or "").lower() == "buy" else OrderSide.SELL
+            otype = (
+                OrderType.LIMIT if str(o.get("type") or "").lower() == "limit" else OrderType.MARKET
+            )
+            qty = float(o.get("amount") or 0.0)
+            filled = float(o.get("filled") or 0.0)
+            avg = o.get("average")
+            price = o.get("price")
+            raw_status = str(o.get("status") or "").lower()
+            oid = str(o.get("id"))
+            out.append(
+                Order(
+                    id=oid,
+                    client_id=str(o.get("clientOrderId") or oid),
+                    symbol=Symbol(market="crypto", kind="spot", code=code),
+                    side=side,
+                    type=otype,
+                    qty=qty,
+                    limit_price=float(price) if price else None,
+                    status=_status_from_ccxt(raw_status, filled=filled, qty=qty),
+                    filled_qty=filled,
+                    avg_fill_price=float(avg) if avg else None,
+                )
+            )
+        return out
 
     def positions(self) -> list[Position]:
         bal = self._ex.fetch_balance()
