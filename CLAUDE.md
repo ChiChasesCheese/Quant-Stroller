@@ -91,7 +91,7 @@ Extension points = four ABCs (swap impl, leave upper layers alone):
 ```
 CLI / Web / Streamlit(legacy) / Prefect
   → Strategy → Factor → DataSource → BarStore (DuckDB / CsvBarStore / …)
-  → BrokerRouter → Paper / Alpaca / CCXT   (+ RiskManager on BUY)
+  → BrokerRouter → Paper / Alpaca / CCXT   (+ RiskManager exposure gate)
 ```
 
 **Engines** (`quant.backtest.engine_for`): `VectorEngine` = research gates (purged-CV/DSR/PBO;
@@ -119,7 +119,9 @@ Book-level e2e: `BookNautilusEngine` via `quant.experiment.book_e2e` (not `engin
 
 ### Tests as the spec
 
-Adapter contracts live in `tests/` (column order, tz, pagination dedup, sell-side exposure bypass).
+Adapter contracts live in `tests/` (column order, tz, pagination dedup, RiskManager's
+reduce-only exposure exemption — gated on exposure via `_is_reducing`/`_exposure_split`,
+never on `order.side`; qs-243k).
 Change adapter → read its test first; add adapter → mirror a peer (`mirror-adapter-test` skill).
 No network in tests (mock yfinance/ccxt; Alpaca via constructor).
 

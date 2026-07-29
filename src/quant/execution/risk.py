@@ -248,28 +248,42 @@ class RiskManager:
                 f"resulting position {resulting:.0f} x {mark_price} exceeds "
                 f"{self.max_symbol_position_pct:.0%} per-symbol position limit",
             )
-        if order.side == OrderSide.BUY and opening_qty > 0:
+        if opening_qty > 0:
+            # Gated on EXPOSURE via `opening_qty` (qs-243k), not on order.side —
+            # closes qs-5hjo's mirror-image gap. Before this fix the gate was
+            # `order.side == OrderSide.BUY`, so ANY sell — including a naked
+            # short opened from flat — bypassed both caps outright; the default
+            # papertrack config (max_position_pct=0.25 / max_gross_exposure=0.95)
+            # then left short notional literally uncapped in every live/paper
+            # path (pinned, now rewritten, by tests/risk/test_risk_router.py::
+            # test_sell_opening_a_short_is_capped_by_max_position_pct).
+            #
             # Only the OPENING part of the order is charged — same "the exit door
-            # stays open" rule max_symbol_position_pct already applies just above.
-            # Without it, a short that grows oversized relative to a SHRUNKEN
-            # equity (the exact propshop failure mode this cap exists for) can
-            # never be covered: the covering BUY's notional is, by construction,
-            # close to the position's ORIGINAL (pre-drawdown) size, so it trips
-            # this same cap and gets rejected — trapping the position open while
-            # the loss keeps compounding (found re-running cn_pead_neutral: the
+            # stays open" rule max_symbol_position_pct/max_order_notional already
+            # apply just above, extended here for consistency (one split rule
+            # across every cap in this file, not a bespoke fourth one). Without
+            # it, a position that grows oversized relative to a SHRUNKEN equity
+            # (the exact propshop failure mode this cap exists for) can never be
+            # closed: the closing order's notional is, by construction, close to
+            # the position's ORIGINAL (pre-drawdown) size, so it would trip this
+            # same cap and get rejected — trapping the position open while the
+            # loss keeps compounding (found re-running cn_pead_neutral: the
             # book's -1.0 INDEX short grew to ~10x max_position_pct of the
             # shrunken equity and every covering attempt was refused for weeks).
-            # A blocked exit is strictly worse than an oversized one.
-            # NOTE: the `side == BUY` test is the pre-existing sell-side exposure
-            # bypass (pinned by tests/risk/test_risk_router.py) — a separate,
-            # opposite-direction gap (short opens escape these two caps), not the
-            # reduce-only exemption audited here.
+            # A blocked exit is strictly worse than an oversized one. A
+            # flip-through-flat order is charged only on the excess past flat
+            # (`opening_qty`), same split as the per-symbol/fat-finger caps.
             if opening_notional / account.equity > self.max_position_pct:
                 return RiskCheck(
                     False,
                     f"single-trade notional {opening_notional:.0f} > "
                     f"{self.max_position_pct:.0%} of equity",
                 )
+            # abs() per LEG, not net across the book (qs-243k) — a 0.5 long +
+            # 0.5 short account already counts as 1.0 gross here, never 0; this
+            # was already correct before qs-243k (only the `opening_qty > 0`
+            # gate above it was side-gated), verified by
+            # test_gross_exposure_counts_long_and_short_absolute_not_net.
             current_gross = sum(abs(p.market_value or 0.0) for p in account.positions)
             # Gross AFTER the fill: charging the raw notional would double-count
             # a zero-crossing order's covering half as fresh exposure. Identical
