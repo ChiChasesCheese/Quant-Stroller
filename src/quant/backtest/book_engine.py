@@ -30,7 +30,7 @@ module level so they are testable without the [nautilus] extra.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 import pandas as pd
 
@@ -43,9 +43,39 @@ from quant.core.market_structure import (
     enforce_t_plus_1_intraday,
     short_gross_fraction,
 )
+from quant.core.symbols import Symbol
+from quant.core.types import Account, Order
+from quant.core.types import OrderSide as CoreOrderSide
+from quant.core.types import OrderType as CoreOrderType
+from quant.core.types import Position as CorePosition
 from quant.portfolio.sizing import (
     target_shares,
 )
+
+
+class _RiskVerdict(Protocol):
+    """Structural twin of :class:`~quant.execution.risk.RiskCheck` -- a Protocol, not an
+    import (see :class:`RiskGate`'s docstring for why)."""
+
+    ok: bool
+    reason: str
+
+
+class RiskGate(Protocol):
+    """Structural twin of :class:`~quant.execution.risk.RiskManager`'s ``check`` method,
+    accepted here as a Protocol rather than imported concretely.
+
+    ``quant.backtest`` cannot import ``quant.execution`` (:class:`RiskManager` lives there):
+    ``quant.execution.policy`` already imports ``quant.backtest.execution`` (research-cost
+    seam), so the reverse edge would close a cycle the ``quant-acyclic-siblings``
+    import-linter contract (``.importlinter``) forbids between top-level ``quant.*``
+    siblings. A Protocol lets :class:`BookNautilusEngine` call an object shaped like
+    :class:`~quant.execution.risk.RiskManager` -- i.e. a real ``RiskManager`` instance,
+    unchanged -- without either package naming the other (qs-snpp)."""
+
+    def check(
+        self, order: Order, account: Account, mark_price: float, now: Any = None
+    ) -> _RiskVerdict: ...
 
 
 def rebalance_dates(weights: pd.DataFrame, *, tol: float = 1e-9) -> pd.Series:
@@ -152,7 +182,37 @@ class BookNautilusEngine:
     changes, sizing each order off the book's live NAV and the market's board lot.
     All market parameters come from ``config/markets/<market>.yaml`` — fee via
     ``instrument_spec``, structural constraints via ``MarketStructure`` — never from
-    this class."""
+    this class.
+
+    **Risk-gate adjudication (qs-snpp, 2026-07-29).** This engine wires two DIFFERENT
+    risk mechanisms and deliberately treats them differently:
+
+    - Nautilus's own per-order ``RiskEngine`` runs unconfigured (``BacktestEngineConfig``'s
+      library default: rate limits on, ``max_notional_per_order={}`` i.e. no cap). It stays
+      that way on purpose. The IB TradingNode shell's ``$125k`` fat-finger cap
+      (``settings().ib_max_notional_per_order_usd``, qs-9d0t) is an IB-venue-specific
+      backstop; ``book_e2e``/this engine runs every market this repo supports
+      (cn.stock/crypto/fx/...), most of which never touch IB — baking one venue's constant
+      into a market-agnostic gate would be exactly the parallel-API problem CLAUDE.md warns
+      against, and would make a portfolio-level execution gate's verdict depend on an
+      unrelated venue's config. See ``quant.execution.ib_node``'s two-shell table for the
+      live-side accounting this defers to.
+    - The repo's OWN :class:`~quant.execution.risk.RiskManager` (``max_position_pct`` /
+      ``max_gross_exposure`` / ...) IS wired, but opt-in via ``risk=`` — never on by default
+      (``risk=None`` preserves every pre-qs-snpp caller's behavior exactly). Unlike the IB
+      notional cap, ``max_position_pct``/``max_gross_exposure`` are NOT baked into
+      ``target_weights()`` output anywhere (verified: no book's weight function clips to its
+      own spec's cap) — they are enforced ONLY by ``RiskManager.check()`` at runtime, in
+      ``quant.papertrack.track.run_track``'s live path. Omitting them from ``book_e2e`` would
+      let the gate pass a decision the live path would have partially refused — silently
+      measuring a scenario that will never actually deploy. A caller building ``risk=`` off
+      the SAME ``BookSpec`` values ``run_track`` uses (``RiskManager(max_position_pct=
+      spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure)``) makes this
+      engine's verdict track the live gate instead of silently disagreeing with it. A denial
+      records into :attr:`BookBacktestResult.skipped` with ``reason="risk_denied"`` — same
+      audit convention as ``"lot"``/``"price_limit"`` — so "chose not to trade" (weight=0)
+      stays visually distinct from "risk refused it" (weight nonzero, order denied). Accepted
+      via the :class:`RiskGate` Protocol, never a concrete import (see its docstring)."""
 
     def __init__(
         self,
@@ -162,6 +222,7 @@ class BookNautilusEngine:
         leverage: float = 2.0,
         prob_slippage: float = 0.0,
         random_seed: int | None = None,
+        risk: RiskGate | None = None,
     ) -> None:
         # $0.5M default: the propshop capital ceiling (CLAUDE.md 资金规模约束) — board-lot
         # granularity must be measured at the capital that will actually trade the book.
@@ -170,6 +231,7 @@ class BookNautilusEngine:
         self.leverage = leverage  # venue margin headroom; gross > 1 books (L/S) need > 1
         self.prob_slippage = prob_slippage
         self.random_seed = random_seed
+        self.risk = risk  # None -> no repo RiskManager gate (see class docstring, qs-snpp)
 
     def run(
         self,
@@ -253,6 +315,7 @@ class BookNautilusEngine:
             tol=tol,
             limit_blocked=limit_blocked,
             rebalance_on=rebalance_on,
+            risk=self.risk,
         )
         skipped.extend(lot_audit)
         constraints["lot_truncated_notional"] = truncated_notional
@@ -286,6 +349,7 @@ class BookNautilusEngine:
         tol: float,
         limit_blocked: dict[str, set[int]] | None = None,
         rebalance_on: pd.DatetimeIndex | None = None,
+        risk: RiskGate | None = None,
     ) -> tuple[pd.DataFrame, list[dict[str, Any]], float]:
         from decimal import Decimal
 
@@ -389,6 +453,47 @@ class BookNautilusEngine:
                 delta = tgt - pos[code]
                 if abs(delta) < max(lot, 1.0):
                     return
+                if risk is not None:
+                    # The repo's OWN RiskManager (qs-snpp) -- opt-in, structural (RiskGate
+                    # Protocol, see the class docstring for why this stays a Protocol and not
+                    # a concrete import). Denial records into lot_audit (same "the account
+                    # couldn't do this" audit convention as a lot/price-limit skip) and
+                    # leaves `pos[code]` untouched -- exactly what a real order rejection
+                    # does: nothing fills, nothing else about the book changes.
+                    verdict = risk.check(
+                        Order(
+                            client_id=f"book-{code}",
+                            symbol=Symbol.parse(f"{market}.{code}"),
+                            side=CoreOrderSide.BUY if delta > 0 else CoreOrderSide.SELL,
+                            type=CoreOrderType.MARKET,
+                            qty=abs(delta),
+                        ),
+                        Account(
+                            cash=cash[0],
+                            equity=nav,
+                            positions=[
+                                CorePosition(
+                                    symbol=Symbol.parse(f"{market}.{c}"),
+                                    qty=q,
+                                    avg_price=last_close.get(c, px),
+                                    market_price=last_close.get(c, px),
+                                )
+                                for c, q in pos.items()
+                                if q != 0.0
+                            ],
+                        ),
+                        px,
+                    )
+                    if not verdict.ok:
+                        lot_audit.append(
+                            {
+                                "ts": pd.Timestamp(bar.ts_event, unit="ns", tz="UTC"),
+                                "code": code,
+                                "reason": "risk_denied",
+                                "detail": verdict.reason,
+                            }
+                        )
+                        return
                 instrument = instruments[code]
                 qty = instrument.make_qty(abs(delta))
                 side = OrderSide.BUY if delta > 0 else OrderSide.SELL

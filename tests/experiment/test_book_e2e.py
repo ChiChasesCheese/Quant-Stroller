@@ -102,6 +102,50 @@ class TestVerdictLogic:
         assert res.gap_bps < -200
 
 
+class TestRiskGateThreading:
+    """qs-snpp: ``risk=`` opts the repo's own RiskManager INTO the default
+    ``BookNautilusEngine`` this function builds; it is ignored when the caller supplies
+    ``engine=`` directly (that engine's own construction already decided its risk gate)."""
+
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    def test_risk_gates_the_default_engine_and_the_denial_is_audited(self) -> None:
+        from quant.execution.risk import RiskManager
+
+        n = 60
+        bars = {"AAA": _bars(n, 100.0, 118.0, seed=1)}
+        idx = pd.DatetimeIndex(bars["AAA"]["ts"]).tz_localize(None)
+        w = pd.DataFrame({"AAA": [1.0] * n}, index=idx)
+        # a $500k book fully deployed into one name is a $500k opening trade; a 5%
+        # max_position_pct caps a single trade at $25k -- the same order run_track's
+        # live RiskManager.check() would also refuse.
+        res = book_e2e_check(
+            w, bars, market="us.stock", fee_bps=0.0, risk=RiskManager(max_position_pct=0.05)
+        )
+        assert len(res.book.fills) == 0
+        denied = res.book.skipped[res.book.skipped["reason"] == "risk_denied"]
+        assert "AAA" in set(denied["code"])
+
+    def test_risk_is_ignored_when_engine_is_supplied_directly(self) -> None:
+        from quant.execution.risk import RiskManager
+
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        vec = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        fake = TestVerdictLogic._FakeEngine(vec + 0.001, pd.DatetimeIndex(close.index))
+        res = book_e2e_check(
+            w,
+            bars,
+            market="us.stock",
+            fee_bps=0.0,
+            engine=fake,
+            risk=RiskManager(max_position_pct=0.0),  # would deny everything, if it were used
+        )
+        assert res.book is fake._res  # untouched: `risk` never reached this engine
+
+
 class TestExistingStrategiesWholeBook:
     """Framework before/after parity on real strategy shapes: the whole-book event run
     must land near the vectorized book (same weights, same closes, same fee basis)."""
