@@ -1,4 +1,4 @@
-## 2026-07-29 · shadow 并跑:新旧路径同消费实时流,新路径只记录不下单(qs-x7u0)
+## 2026-07-29 · shadow 并跑:新旧路径同消费实时流,新路径只记录不下单(qs-x7u0,#602)
 
 - **新增**: `quant.strategy.shadow_recorder.ShadowRecorder` —
   `BookStrategy`(qs-wnok)的记录模式变体:每个 moment 照常算 `target_weights`,但
@@ -19,8 +19,8 @@
   build_shadow_node(book, venue=...)` 是并跑组装:`BOOK_REGISTRY` 证书 + `ShadowRecorder`
   + `DecisionRecorder` + `build_sandbox_node`,一步到位;真连接的手动 runbook 在其模块
   docstring。
-- **新增**: `quant shadow-diff --shadow <jsonl> --replay <jsonl>` CLI——**从不非零退出**
-  (与 `replay-decisions` 的硬闸相反),打印分歧率报告给人读。
+- **新增**: `quant shadow-diff --shadow <jsonl> --replay <jsonl>` CLI(#602)——**从不非零
+  退出**(与 `replay-decisions` 的硬闸相反),打印分歧率报告给人读。
 - hermetic 测试全绿:`tests/strategy/test_shadow_recorder.py` /
   `tests/strategy/test_book_strategy.py::TestOnDecisionHook` /
   `tests/experiment/test_replay_decisions.py::TestDecisionRecorder`/
