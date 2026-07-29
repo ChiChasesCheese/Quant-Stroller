@@ -1,4 +1,4 @@
-## 2026-07-28 · drawdown breaker latches to REDUCING, not HALTED (qs-cyre,#TBD)
+## 2026-07-28 · drawdown breaker latches to REDUCING, not HALTED (qs-cyre,#591)
 
 - **变更**: `RiskManager.max_intraday_drawdown_pct` 的 AUTOMATIC circuit breaker 触发后，
   `TradingState` latch 目标从 `HALTED` 改为 `REDUCING`（`src/quant/execution/risk.py`）——
