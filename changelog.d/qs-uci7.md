@@ -1,4 +1,4 @@
-## 2026-07-28 · 分钟档成本 cadence + LatencyModel 接线——v0.7 分钟研究闸的钥匙(qs-uci7, ADR-0011)
+## 2026-07-28 · 分钟档成本 cadence + LatencyModel 接线——v0.7 分钟研究闸的钥匙(qs-uci7, ADR-0011, #590)
 
 - **新增**:`quant.core.cost_model.cost_profile`/`cost_bps` 加 `cadence: str = "daily"` 轴(默认
   值保证既有调用零变化)。`market_data/reference/cost_profiles.csv` 加 `cadence` 列,同一 seam
