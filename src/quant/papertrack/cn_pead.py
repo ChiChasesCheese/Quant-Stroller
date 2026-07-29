@@ -99,8 +99,14 @@ def cn_pead_neutral_book(
         target_weights=target_weights,
         schedule=Schedule.monthly(),
         initial_cash=initial_cash,  # propshop scale (AUM < $0.5M)
-        max_position_pct=1.0,  # a degenerate one-name basket must not be clipped by the replay
-        max_gross_exposure=1.5,  # long basket gross ~1.0; ceiling only bites BUYs
+        # qs-243k: RiskManager's max_position_pct/max_gross_exposure now cap SELLs
+        # too (previously "ceiling only bites BUYs" — the INDEX short leg below
+        # was literally uncapped). This book's true target gross is long ~1.0 +
+        # short 1.0 = ~2.0, and a single-name basket (min_names=1) or the INDEX
+        # leg alone can be up to 100% of equity in one order — both caps are
+        # sized with headroom for that now that they actually apply to the short.
+        max_position_pct=1.05,  # one INDEX short (or degenerate 1-name basket) = ~100%
+        max_gross_exposure=2.5,  # long basket ~1.0 + short INDEX ~1.0 = ~2.0 target gross
         slippage_bps=2.0,
         min_trade_notional=500.0,
         cost_scenario="central",  # measured A-share single-side central cost

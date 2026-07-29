@@ -71,3 +71,16 @@ def test_book_callback_reads_latest_row_causally() -> None:
     assert early is None
     assert late is not None
     assert late["INDEX"] == -1.0
+
+
+def test_book_risk_caps_have_headroom_for_the_now_charged_short_leg() -> None:
+    """qs-243k: RiskManager's max_position_pct/max_gross_exposure used to skip
+    SELL orders entirely, so the -1.0 INDEX short leg above was never actually
+    charged against these caps. Now that it is, the caps must be sized for the
+    book's real target gross (long ~1.0 + short ~1.0 = ~2.0) and for a single
+    order that is ~100% of equity (one INDEX short, or a degenerate 1-name
+    basket) — not the pre-qs-243k values that silently relied on the bypass."""
+    w = pead_neutral_weights(_close_panel(), _guidance(), frac=0.5, index_col="INDEX")
+    book = cn_pead_neutral_book(w, universe=tuple(_close_panel().columns))
+    assert book.max_position_pct >= 1.0
+    assert book.max_gross_exposure >= 2.0

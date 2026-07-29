@@ -306,6 +306,86 @@ def test_per_symbol_cap_blocks_oversized_but_allows_reducing() -> None:
     assert rm.check(_sell(50.0), acct, mark_price=100.0).ok
 
 
+# --- sell-side exposure cap (qs-243k) -------------------------------------------
+# Before this ticket, max_position_pct/max_gross_exposure were gated on
+# `order.side == OrderSide.BUY`, so ANY sell — including a naked short opened
+# from flat — bypassed both caps outright (qs-5hjo's mirror-image gap: that
+# ticket fixed reduce-only orders being wrongly BLOCKED, this one fixes
+# opening orders being wrongly ALLOWED). These tests pin the fix: the gate is
+# now EXPOSURE (opening vs reducing), never order.side.
+def test_sell_opening_short_from_flat_beyond_position_pct_rejected() -> None:
+    rm = RiskManager(max_position_pct=0.01)
+    chk = rm.check(_sell(10.0), _acct(equity=10_000.0), mark_price=100.0)
+    assert not chk.ok
+    assert "single-trade notional" in chk.reason
+
+
+def test_sell_opening_short_from_flat_within_position_pct_allowed() -> None:
+    rm = RiskManager(max_position_pct=0.5)
+    assert rm.check(_sell(10.0), _acct(equity=100_000.0), mark_price=100.0).ok
+
+
+def test_sell_reducing_a_long_bypasses_position_pct_even_over_cap() -> None:
+    # qs-5hjo precedent must survive: shrinking an existing long is an exit,
+    # not new exposure, so it stays exempt even against a cap that would
+    # otherwise reject its raw notional many times over.
+    rm = RiskManager(max_position_pct=0.001)
+    held = Position(symbol=AAPL, qty=100.0, avg_price=100.0, market_price=100.0)
+    acct = _acct(equity=100_000.0, positions=(held,))
+    assert rm.check(_sell(10.0), acct, mark_price=100.0).ok
+
+
+def test_sell_growing_an_existing_short_beyond_gross_exposure_rejected() -> None:
+    rm = RiskManager(max_position_pct=1.0, max_gross_exposure=0.6)
+    short = Position(symbol=AAPL, qty=-50.0, avg_price=100.0, market_price=100.0)
+    acct = _acct(equity=10_000.0, positions=(short,))
+    # current gross = 5_000 (50%); growing the short by 20 -> 7_000 (70%) > 60% cap.
+    chk = rm.check(_sell(20.0), acct, mark_price=100.0)
+    assert not chk.ok
+    assert "gross exposure" in chk.reason
+
+
+def test_gross_exposure_counts_long_and_short_absolute_not_net() -> None:
+    # A 0.5-long + 0.5-short book is 1.0 gross, never 0 net — abs() per leg,
+    # not a net sum across the book. Long AAPL 50%, short MSFT 50%, equity 10k:
+    # current gross is already 100% of equity, right at a 1.0 cap.
+    msft = Symbol.parse("us.stock.MSFT")
+    long_leg = Position(symbol=AAPL, qty=50.0, avg_price=100.0, market_price=100.0)
+    short_leg = Position(symbol=msft, qty=-50.0, avg_price=100.0, market_price=100.0)
+    rm = RiskManager(max_position_pct=1.0, max_gross_exposure=1.0)
+    acct = _acct(equity=10_000.0, positions=(long_leg, short_leg))
+    # Adding even 1 more share of the long pushes gross past 1.0 -> rejected.
+    # If gross were computed as a NET sum (5_000 - 5_000 = 0) this would pass.
+    chk = rm.check(_buy(1.0), acct, mark_price=100.0)
+    assert not chk.ok
+    assert "gross exposure" in chk.reason
+
+
+def test_sell_flip_through_flat_charges_only_the_opening_leg_past_flat() -> None:
+    # Flip-through-flat (long -> short in one order) is not "reducing" (sign
+    # crosses zero), but qs-243k charges only the OPENING leg past flat against
+    # max_position_pct -- same _exposure_split() precedent already used by
+    # max_symbol_position_pct/max_order_notional, not the whole order notional.
+    held = Position(symbol=AAPL, qty=50.0, avg_price=100.0, market_price=100.0)
+    acct = _acct(equity=10_000.0, positions=(held,))
+    rm = RiskManager(max_position_pct=0.5, max_gross_exposure=5.0)
+    # SELL 80: closes the 50 long, opens a 30 short. Opening leg notional =
+    # 30*100 = 3_000 = 30% of equity <= 50% cap -> passes, even though the
+    # FULL order's notional (80*100=8_000=80%) would have blown the cap.
+    assert rm.check(_sell(80.0), acct, mark_price=100.0).ok
+
+
+def test_sell_flip_through_flat_rejected_when_opening_leg_itself_over_cap() -> None:
+    held = Position(symbol=AAPL, qty=50.0, avg_price=100.0, market_price=100.0)
+    acct = _acct(equity=10_000.0, positions=(held,))
+    rm = RiskManager(max_position_pct=0.3, max_gross_exposure=5.0)
+    # SELL 200: closes the 50 long, opens a 150 short. Opening leg notional =
+    # 150*100 = 15_000 = 150% of equity > 30% cap -> rejected.
+    chk = rm.check(_sell(200.0), acct, mark_price=100.0)
+    assert not chk.ok
+    assert "single-trade notional" in chk.reason
+
+
 # --- blacklist -----------------------------------------------------------------
 def test_blacklist_blocks_symbol() -> None:
     rm = RiskManager(symbol_blacklist=(str(AAPL),))

@@ -71,7 +71,7 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| 盘前校验闸:不过则不达 venue | [NN] | 🟡 RiskManager 仅 BUY 前单检 | ✅ RiskEngine → OrderDenied | ✅ |
+| 盘前校验闸:不过则不达 venue | [NN] | 🟡 RiskManager 前单检(qs-243k 起按敞口方向双边生效,非仅 BUY) | ✅ RiskEngine → OrderDenied | ✅ |
 | 仓位/gross-net/名义上限 | [NN] | 🟡 部分 | ✅ max_notional_per_order + instrument max | ✅ |
 | fat-finger(价格 collar/最大单量) | [NN] | ❌ | ✅ 精度/量界/价校验 | ✅ |
 | 下单限速 | [NN] | ❌ | ✅ submit/modify 限速 | ✅ |
