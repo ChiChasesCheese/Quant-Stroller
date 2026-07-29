@@ -347,7 +347,13 @@ def diff_sequences(
             f"panel_fingerprint differs ({a.panel_fingerprint!r} vs {b.panel_fingerprint!r}) — "
             f"these two decision sequences were computed on different panels, so a diff between "
             f"them carries no information about whether the book's behavior changed; rebuild "
-            f"both sequences from the SAME panel before comparing"
+            f"both sequences from the SAME panel before comparing. If neither side's CODE "
+            f"changed, check first whether `.baseline_cache` was cold-rebuilt/re-provisioned in "
+            f"between: a vendor's adjusted price series can shift wholesale on a new split/"
+            f"dividend event, which changes the panel (and therefore its fingerprint) with zero "
+            f"code diff on either side (see `csv_store.py`'s cross-platform float-parsing "
+            f"precedent, qs-3qyx, for the same shape of bug — external cause, spurious "
+            f"fingerprint mismatch, not a real behavior regression)"
         )
     if len(a.decisions) != len(b.decisions):
         return SequenceDiff(

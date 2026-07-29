@@ -1,4 +1,4 @@
-## 2026-07-28 · cadence 不变性 CI 测试矩阵:book x 节奏对 x hermetic 样本(qs-uou4)
+## 2026-07-28 · cadence 不变性 CI 测试矩阵:book x 节奏对 x hermetic 样本(qs-uou4,#588)
 
 - **新增**:`tests/experiment/test_cadence_invariance.py` —— 落地 cadence 不变性契约设计
   (`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md` §4)的完整测试矩阵,

@@ -20,6 +20,13 @@ that seal (through ``certify_book``); ``quant.experiment`` is not.
 See ``quant.experiment.replay_decisions`` for the book-agnostic replay/diff primitives this
 module applies to one committed convention: which panel window feeds each registered book's
 golden fixture under ``research/golden/decisions/<book>.jsonl``.
+
+Debugging note: a ``PanelFingerprintMismatchError`` against these fixtures does not always mean
+a book's behavior changed. First check whether ``.baseline_cache`` was cold-rebuilt/
+re-provisioned since the fixture was last generated — a vendor's adjusted price series can shift
+wholesale on a new split/dividend event, moving the panel (and its fingerprint) with zero code
+diff on either side (see ``quant.experiment.replay_decisions``'s error message for the same
+cross-platform-precedent framing).
 """
 
 from __future__ import annotations

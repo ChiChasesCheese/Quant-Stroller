@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.changelog_compile import compile_fragments
+import pytest
+
+from scripts.changelog_compile import _pr_number, compile_fragments
 
 _CHANGELOG_HEAD = """# 更新日志 (Changelog)
 
@@ -73,6 +75,50 @@ def test_multiple_fragments_sorted_newest_first(tmp_path: Path) -> None:
     assert (
         new_text.index("2026-07-27") < new_text.index("2026-07-20") < new_text.index("2026-07-01")
     )
+
+
+def test_same_day_fragments_sorted_by_pr_number_not_filename(tmp_path: Path) -> None:
+    """qs-uou4 review finding: 10 same-day fragments used to tie-break on filename, which has
+    nothing to do with merge order. ``qs-zzz-early.md`` (alphabetically last, but the LOWER PR
+    number / earlier merge) must compile ahead of ``qs-aaa-late.md`` (alphabetically first, but
+    the HIGHER PR number / later merge) — i.e. PR-number descending wins over filename."""
+    root = _make_root(tmp_path)
+    (root / "changelog.d" / "qs-zzz-early.md").write_text(
+        "## 2026-07-28 · 较早合入但文件名靠后(qs-zzz-early,#585)\n\n- 早 (#585)\n"
+    )
+    (root / "changelog.d" / "qs-aaa-late.md").write_text(
+        "## 2026-07-28 · 较晚合入但文件名靠前(qs-aaa-late,#592)\n\n- 晚 (#592)\n"
+    )
+    fragments, new_text = compile_fragments(root)
+    assert [p.name for p in fragments] == ["qs-aaa-late.md", "qs-zzz-early.md"]
+    assert new_text.index("#592") < new_text.index("#585")
+
+
+def test_same_day_fragment_missing_pr_number_sorts_last_and_warns(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _make_root(tmp_path)
+    (root / "changelog.d" / "qs-aaa-nopr.md").write_text(
+        "## 2026-07-28 · 忘了写自己 PR 号的碎片(qs-aaa-nopr)\n\n- 没有 PR 号的 bullet\n"
+    )
+    (root / "changelog.d" / "qs-zzz-haspr.md").write_text(
+        "## 2026-07-28 · 有 PR 号的碎片(qs-zzz-haspr,#593)\n\n- 有 (#593)\n"
+    )
+    fragments, new_text = compile_fragments(root)
+    # alphabetically qs-aaa-nopr would sort first — must NOT, since it has no PR number.
+    assert [p.name for p in fragments] == ["qs-zzz-haspr.md", "qs-aaa-nopr.md"]
+    assert new_text.index("#593") < new_text.index("忘了写自己 PR 号")
+    assert "qs-aaa-nopr.md has no parsable PR number" in capsys.readouterr().err
+
+
+def test_pr_number_takes_max_of_multiple_references() -> None:
+    # 自引用总是文本里最大的号(引用别的票只会指向已合的旧 PR,不会指向未来)。
+    text = "## 标题(qs-uou4,#588)\n\n- 复用 qs-spuj 的 ex_date_free_window (qs-spuj,#587)\n"
+    assert _pr_number(text) == 588
+
+
+def test_pr_number_none_when_absent() -> None:
+    assert _pr_number("## 标题(qs-abc1)\n\n- 忘了写 PR 号\n") is None
 
 
 def test_two_parallel_fragments_are_independent_files(tmp_path: Path) -> None:

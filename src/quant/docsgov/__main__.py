@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -156,8 +157,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.check in ("changelog", "all"):
         # 独立 `changelog` 与 `all` 都用真 diff(dev 本地也能自查);拿不到 diff → 优雅退空
         cl_changed, _ = changed_files(args.base)
+        # DOCSGOV_PR_NUMBER: CI 在 pull_request 事件里传 github.event.pull_request.number
+        # (见 .github/workflows/ci.yml)——给了就把 PR-link 判据收紧成"必须是本 PR 自己的
+        # 号",不能靠引用别的票混过闸。本地/push 事件没有这个变量时 `or None` 退回宽松判据。
         findings += check_changelog(
-            cl_changed, fragment_added_lines=added_fragment_lines(args.base)
+            cl_changed,
+            fragment_added_lines=added_fragment_lines(args.base),
+            expected_pr=os.environ.get("DOCSGOV_PR_NUMBER") or None,
         )
     if args.check in ("preamble", "all"):
         # State checks (not diff checks): read the file as it stands on disk so a

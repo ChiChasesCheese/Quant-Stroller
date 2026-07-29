@@ -79,6 +79,47 @@ def test_multiple_fragments_only_need_one_valid() -> None:
     assert check_changelog(changed, fragment_added_lines=added) == []
 
 
+def test_expected_pr_own_number_passes() -> None:
+    changed = ["src/quant/cli.py", "changelog.d/qs-uou4.md"]
+    added = ["## 标题(qs-uou4,#588)", "- 新增 X (#588)"]
+    assert check_changelog(changed, fragment_added_lines=added, expected_pr="588") == []
+
+
+def test_expected_pr_rejects_cross_reference_to_a_different_ticket() -> None:
+    # qs-uou4 review finding: the fragment's only `#\\d+` was a cross-reference to a SIBLING
+    # ticket's PR (qs-spuj, #587), not its own (#588) — the lenient any-match gate let it
+    # through. With `expected_pr` set, that must now fail.
+    changed = ["src/quant/cli.py", "changelog.d/qs-uou4.md"]
+    added = [
+        "## 标题(qs-uou4)",
+        "- 复用 ex_date_free_window(qs-spuj,#587)",
+    ]
+    findings = check_changelog(changed, fragment_added_lines=added, expected_pr="588")
+    assert [f.kind for f in findings] == ["changelog-malformed"]
+    assert "#588" in findings[0].detail
+
+
+def test_expected_pr_none_falls_back_to_lenient_any_match() -> None:
+    # No PR number available (local run / push event) — old lenient behavior preserved.
+    changed = ["src/quant/cli.py", "changelog.d/qs-uou4.md"]
+    added = ["## 标题(qs-uou4)", "- 复用 …(qs-spuj,#587)"]
+    assert check_changelog(changed, fragment_added_lines=added, expected_pr=None) == []
+
+
+def test_expected_pr_matches_pull_url_form() -> None:
+    changed = ["src/quant/cli.py", "changelog.d/qs-abc1.md"]
+    added = ["- 新命令 (https://github.com/ChiChasesCheese/Quant-Stroller/pull/246)"]
+    assert check_changelog(changed, fragment_added_lines=added, expected_pr="246") == []
+
+
+def test_expected_pr_does_not_match_a_number_that_merely_contains_it() -> None:
+    # #246 must not satisfy expected_pr="24" or "2460" — substring false positives.
+    changed = ["src/quant/cli.py", "changelog.d/qs-abc1.md"]
+    added = ["- 新命令 (#246)"]
+    assert check_changelog(changed, fragment_added_lines=added, expected_pr="24") != []
+    assert check_changelog(changed, fragment_added_lines=added, expected_pr="2460") != []
+
+
 def test_is_changelog_fragment() -> None:
     assert is_changelog_fragment("changelog.d/qs-t2s2.md") is True
     assert is_changelog_fragment("changelog.d/571.md") is True

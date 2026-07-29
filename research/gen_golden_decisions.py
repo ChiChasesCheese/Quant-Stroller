@@ -16,6 +16,12 @@ refactor moved behavior and the PR must say so explicitly, not silently absorb a
 Data: read-only from the local ``.baseline_cache`` (``CsvBarStore()``, zero network — provision
 it first with ``uv run pytest -m baseline_data`` or ``ensure_remote_baseline()``).
 
+If this script (or the golden-fixture CI test) blows up with ``PanelFingerprintMismatchError``
+and neither side's code actually changed, suspect a COLD ``.baseline_cache`` rebuild before
+reaching for a real diff: re-provisioning pulls the vendor's current adjusted price series,
+which can shift wholesale on a new split/dividend event and change the panel fingerprint with
+zero code diff (see the error message and :mod:`quant.experiment.replay_decisions` for detail).
+
     uv run python research/gen_golden_decisions.py
 """
 
