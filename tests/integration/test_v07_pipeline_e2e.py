@@ -43,7 +43,7 @@ from quant.core.cadence import Cadence
 from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType, Position
-from quant.data.panel import eodhd_adjustment_scale, panel_view
+from quant.data.panel_view import eodhd_adjustment_scale, panel_view
 from quant.data.quality import Severity, audit_panels
 from quant.execution.risk import RiskManager, TradingState
 from quant.experiment.replay_decisions import diff_sequences, replay_decisions
@@ -95,7 +95,7 @@ def _splitco_raw_close(n: int) -> list[float]:
 
 def _instant(day: pd.Timestamp, at: dt.time, tz: ZoneInfo) -> pd.Timestamp:
     """The exact UTC instant a session moment occurs on ``day`` — same construction
-    ``quant.data.panel._project_instants`` uses internally, mirrored here (not imported: a test
+    ``quant.data.panel_view._project_instants`` uses internally, mirrored here (not imported: a test
     module reaching into another test module's private helpers is more fragile than four lines
     of timestamp arithmetic) so a fine-bar "real" row lands exactly on panel_view's own query."""
     local = dt.datetime.combine(day.date(), at).replace(tzinfo=tz)

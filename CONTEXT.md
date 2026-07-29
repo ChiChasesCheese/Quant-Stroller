@@ -368,3 +368,23 @@ _Avoid_: 让延迟到达的 OPEN 把 FILLED 退回未成交
 
 **breadth(宽度)**:
 横截面里独立下注的标的数;`IR = IC × √Breadth`,信号弱时宽度就是天花板。
+
+### 工程惯用法(engineering idioms)
+
+**Protocol 解环(structural protocol decoupling)**:
+两个顶层 `quant.*` 包互相需要对方一个具体类型,但 import-linter 的 acyclic-siblings 契约
+(`.importlinter`)不允许反向 import 时的标准解法——不是把两个包合并,也不是退化成 `Any`,
+而是在**消费方**声明一个 `@runtime_checkable class _XxxLike(Protocol)`,只列出自己实际读取的
+字段/方法(结构类型,不是名义类型),真实具体类型(通常是某个 `frozen dataclass`)天然满足它,
+不需要显式声明实现、不需要任何 import。字段一律 `@property`(只读),因为 `frozen` dataclass
+的字段在 mypy 眼里是只读的,一个可写属性声明反而会被结构化拒绝。四处已用同一模式(各自
+docstring 引用本条,不重复论证):
+`quant.strategy.contract.TradableBook` / `quant.strategy.book_strategy._TokenSpec`(避免
+`quant.strategy` 反向 import `quant.papertrack.spec.BookSpec`)、
+`quant.experiment.replay_decisions.ReplayableBook`(同一问题,`quant.experiment` 侧)、
+`quant.data.panel_view._MomentLike`(避免 `quant.data` 反向 import
+`quant.strategy.contract.DecisionMoment`)、`quant.backtest.book_engine.RiskGate`(避免
+`quant.backtest` 反向 import `quant.execution.risk.RiskManager`)。
+_Avoid_: 为了避环而改用 `Any`(丢类型检查);把两个协议字段集强行合并成一个「万能 Protocol」
+(各消费方只该声明自己真正读的字段);当作可以脱离"哪条边被 import-linter 禁止"这个具体理由
+凭空使用的通用花活

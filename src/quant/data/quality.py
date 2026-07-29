@@ -33,6 +33,7 @@ from quant.config import market_config
 from quant.core.audit import Severity as Severity
 from quant.core.symbols import Symbol
 from quant.data.artifacts import volume_corroborated
+from quant.data.sources.ccxt_src import _OPEN_STAMPED_VERIFIED_EXCHANGES
 
 _REQUIRED = ["ts", "open", "high", "low", "close", "volume"]
 # Major stress regimes a long backtest should be able to point at.
@@ -131,13 +132,28 @@ def audit_bars(
     max_flat_run: int = 5,
     max_abs_logret: float = 0.5,
     max_abs_overnight_bias: float = 0.005,
+    source: str | None = None,
+    exchange: str | None = None,
+    weight_bearing: bool = False,
 ) -> DataQualityReport:
-    """Audit one OHLCV series. Thresholds are daily-equity defaults; tune per market."""
+    """Audit one OHLCV series. Thresholds are daily-equity defaults; tune per market.
+
+    ``source``/``exchange`` (qs-ip49) name the vendor/exchange these bars came from — the
+    "source-identity channel" ``audit_bars`` did not have when qs-3jxz verified ccxt candle-
+    timestamp semantics per-exchange (only ``source="ccxt"`` currently does anything with it;
+    every other source is unaffected and these two kwargs are simply ignored). ``weight_bearing``
+    says which side of the research/promote line this call is on: ``False`` (the default,
+    correct for ad-hoc/exploratory reads) downgrades an unverified ccxt exchange to WARN;
+    ``True`` (a caller building/promoting a real book) FAILs it instead — see
+    :func:`_check_ccxt_exchange_verified`."""
     checks: list[Check] = []
     sym_str = str(symbol) if symbol else None
 
     schema = _check_schema(df)
     checks.append(schema)
+    ccxt_check = _check_ccxt_exchange_verified(source, exchange, weight_bearing=weight_bearing)
+    if ccxt_check is not None:
+        checks.append(ccxt_check)
     if schema.severity is Severity.FAIL:
         return DataQualityReport(sym_str, timeframe, len(df), 0.0, checks)
 
@@ -381,6 +397,52 @@ def _check_basis_consistency(df: pd.DataFrame, max_abs_overnight_bias: float) ->
     )
 
 
+def _check_ccxt_exchange_verified(
+    source: str | None, exchange: str | None, *, weight_bearing: bool
+) -> Check | None:
+    """qs-ip49: ccxt wraps 150+ exchanges with no universal candle-timestamp convention (ccxt's
+    own issue tracker, #2206/#3034 — some stamp candle OPEN, others CLOSE). qs-3jxz verified
+    exactly one by live probe (okx — ``research/logs/qs-3jxz_okx_ts_probe.py``) and left every
+    other exchange unshifted/unverified rather than guess; this is the "audit_bars-level reject
+    for non-whitelisted ccxt exchanges" that PR (#599) flagged as a recommended follow-up once
+    a source-identity channel existed. The whitelist is
+    :data:`quant.data.sources.ccxt_src._OPEN_STAMPED_VERIFIED_EXCHANGES` (one constant, not a
+    second copy here) — extend it only via the same live-probe method, never by assumption.
+
+    Returns ``None`` when ``source`` isn't ``"ccxt"`` (nothing to check — the overwhelming
+    majority of ``audit_bars`` calls are not crypto, and they should not carry a permanently
+    inapplicable "OK" check) or ``exchange`` was not supplied at all (the caller has no identity
+    to check, which is a caller gap, not a data-quality finding).
+
+    ``weight_bearing`` decides the severity for an exchange NOT in the whitelist: ``True`` (a
+    caller building/promoting a real book) FAILs — this data must not silently reach a decision.
+    ``False`` (the default — research/exploration) WARNs instead: the ts convention is unknown,
+    but rejecting outright would block ad-hoc/backtest exploration over data whose semantics
+    just haven't been checked yet, which is a materially lower bar than putting real money
+    behind it."""
+    if source != "ccxt" or exchange is None:
+        return None
+    if exchange in _OPEN_STAMPED_VERIFIED_EXCHANGES:
+        return Check(
+            "ccxt_exchange_verified",
+            Severity.OK,
+            f"{exchange!r} candle-timestamp convention verified by live probe (qs-3jxz)",
+            {"exchange": exchange},
+        )
+    severity = Severity.FAIL if weight_bearing else Severity.WARN
+    path = (
+        "weight-bearing" if weight_bearing else "exploration (pass weight_bearing=True to reject)"
+    )
+    return Check(
+        "ccxt_exchange_verified",
+        severity,
+        f"{exchange!r} is not in ccxt's verified-timestamp whitelist "
+        f"({sorted(_OPEN_STAMPED_VERIFIED_EXCHANGES)!r}) — candle open/close convention unknown "
+        f"(ccxt #2206/#3034: no universal convention across its 150+ exchanges) — {path} path",
+        {"exchange": exchange, "verified": sorted(_OPEN_STAMPED_VERIFIED_EXCHANGES)},
+    )
+
+
 def _check_freshness_and_regimes(df: pd.DataFrame, span_years: float) -> Check:
     lo, hi = df["ts"].min(), df["ts"].max()
     covered = [
@@ -570,6 +632,7 @@ def audit_panels(
     real_volume_spike: float = 3.0,
     volume_window: int = 60,
     timeframe: str = "1d",
+    max_abs_overnight_bias: float = 0.005,
 ) -> DataQualityReport:
     """Audit the wide ``(date x code)`` panels themselves — the default read path's gate.
 
@@ -595,6 +658,12 @@ def audit_panels(
     systematic vendor adjustment leak lights up many names on the same corporate-action date) or
     pervasive, and otherwise downgrade to an informational ``panel_phantom_scattered`` WARN. A small
     basket (< ``_BROAD_UNIVERSE_MIN`` names) keeps the conservative any-uncorroborated-move FAIL.
+
+    ``max_abs_overnight_bias`` threads through to :func:`_check_panel_field_basis_consistency`'s
+    §2.4 open/close basis check — symmetric to :func:`audit_bars`'s own parameter of the same
+    name at the single-symbol level. A caller that has already calibrated a non-default
+    ``audit_bars`` threshold for a market/vendor no longer has to accept the panel-level check's
+    hardcoded default just because it happens to run through this entry point instead.
     """
     close = panels.get("close")
     if close is None or close.empty:
@@ -609,7 +678,7 @@ def audit_panels(
 
     # §2.4 (qs-spuj): same-panel field-to-field adjustment-basis agreement — unwaivable, always
     # runs regardless of universe size/basket vs. broad-universe branching below.
-    checks.append(_check_panel_field_basis_consistency(panels))
+    checks.append(_check_panel_field_basis_consistency(panels, max_abs_overnight_bias))
 
     # universe size — a hand-picked single name is selection bias, not a basket result
     checks.append(

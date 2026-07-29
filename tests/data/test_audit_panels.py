@@ -367,3 +367,25 @@ def test_panel_field_basis_consistency_is_ok_with_no_open_panel() -> None:
     rep = audit_panels({"close": close})
     basis = next(c for c in rep.checks if c.name == "panel_field_basis_consistency")
     assert basis.severity is Severity.OK
+
+
+def test_max_abs_overnight_bias_kwarg_threads_through_to_the_panel_check() -> None:
+    """``audit_panels``'s own ``max_abs_overnight_bias`` (symmetric to ``audit_bars``'s
+    parameter of the same name) must actually reach ``_check_panel_field_basis_consistency``,
+    not just sit on the signature unused. ``_basis_consistent_columns`` has a genuine ~4bps/day
+    overnight drift — OK against the 0.005 (50bps) default, but a caller-supplied tighter
+    threshold below that drift must flip it to FAIL; the caller-supplied threshold must be the
+    one that actually governs, not the hardcoded default underneath it."""
+    n = 1500
+    close, open_ = _basis_consistent_columns(n, seed=4)
+    close_panel = _panel({"A": close}, n)
+    open_panel = _panel({"A": open_}, n)
+    panels = {"close": close_panel, "open": open_panel}
+
+    default_rep = audit_panels(panels)
+    default_basis = next(c for c in default_rep.checks if c.name == "panel_field_basis_consistency")
+    assert default_basis.severity is Severity.OK
+
+    tight_rep = audit_panels(panels, max_abs_overnight_bias=0.0002)
+    tight_basis = next(c for c in tight_rep.checks if c.name == "panel_field_basis_consistency")
+    assert tight_basis.severity is Severity.FAIL

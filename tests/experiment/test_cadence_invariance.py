@@ -62,7 +62,7 @@ import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
-from quant.data.panel import panel_view
+from quant.data.panel_view import panel_view
 from quant.data.quality import audit_panels
 from quant.data.raw import ex_date_free_window
 from quant.experiment.replay_decisions import SequenceDiff, diff_sequences, replay_decisions
@@ -136,7 +136,7 @@ def _trading_days(n_days: int, start: str = "2024-01-02") -> pd.DatetimeIndex:
 
 
 def _instant(day: pd.Timestamp, at: dt.time, tz: ZoneInfo) -> pd.Timestamp:
-    """The same construction :func:`quant.data.panel._project_instants` uses internally for one
+    """The same construction :func:`quant.data.panel_view._project_instants` uses internally for one
     day's governing-moment instant — mirrored here (not re-derived via a different pandas path)
     so a fine-bar "real" row's ``ts`` lands EXACTLY on the instant panel_view will query for,
     with no risk of an independent tz-conversion path drifting by a nanosecond."""

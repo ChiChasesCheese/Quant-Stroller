@@ -83,8 +83,9 @@ class _TokenSpec(TradableBook, Protocol):
     Deliberately NOT ``quant.papertrack.spec.BookSpec`` by name: ``quant.papertrack`` already
     imports ``quant.strategy.contract`` (for ``certify_tradable``), so importing ``BookSpec``
     back from here would close a cycle ``uv run lint-imports``'s acyclic-siblings contract
-    forbids. Mirrors ``quant.experiment.replay_decisions.ReplayableBook``, the same solution to
-    the same seam."""
+    forbids. See ``CONTEXT.md``'s "Protocol 解环" entry for the general pattern -- this and
+    ``quant.experiment.replay_decisions.ReplayableBook`` are the same solution to the same
+    seam, two of four instances listed there."""
 
     @property
     def name(self) -> str: ...

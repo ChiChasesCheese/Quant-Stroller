@@ -33,7 +33,8 @@ import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
-from quant.data.panel import panel_view, us_ohlcv_panels
+from quant.data.panel import us_ohlcv_panels
+from quant.data.panel_view import panel_view
 from quant.data.raw import raw_bars
 from quant.data.universe import SP500Universe
 from quant.strategy.contract import DecisionMoment, SessionAnchor, moments_from_anchors
@@ -130,7 +131,7 @@ def test_deterministic_across_separate_processes() -> None:
         f"import sys; sys.path.insert(0, {src_dir!r})",
         "import pandas as pd",
         "from quant.core.symbols import Symbol",
-        "from quant.data.panel import panel_view",
+        "from quant.data.panel_view import panel_view",
         "from quant.strategy.contract import DecisionMoment, SessionAnchor",
         "from zoneinfo import ZoneInfo",
         "import datetime as dt",
@@ -277,19 +278,63 @@ def test_adjustment_scale_rescales_price_fields_not_volume() -> None:
     """§2.2's placement contract: applied AFTER the asof read, to open/high/low/close only,
     reusing the SAME ``_rescale_prices`` the daily path already carries its own scale through —
     this test only exercises the parameter SHAPE and application point (T2's scope); deriving a
-    real vendor scale from raw.py is qs-spuj's job."""
+    real vendor scale from raw.py is qs-spuj's job. The scale step is kept below qs-08jf's
+    double-apply guard's jump threshold (a synthetic shape-only scale has no real split behind
+    it, so ``bars`` shows no offsetting move — a bigger step would trip the guard as a false
+    positive; the guard's own dedicated tests below cover the real-split-shaped case)."""
     sym = Symbol.parse("us.stock.AAA")
     bars = {sym: _daily_bars(2, base=10.0)}  # close = [10.1, 11.1]
     moment = _close_moment()
     day0 = pd.Timestamp("2024-01-01", tz="UTC")
     day1 = pd.Timestamp("2024-01-02", tz="UTC")
-    scale = pd.Series([1.0, 2.0], index=[day0, day1])
+    scale = pd.Series([1.0, 1.05], index=[day0, day1])
     out = panel_view(bars, (moment,), ("close", "volume"), adjustment_scale={sym: scale})
     assert out["close"].loc[day0, "AAA"] == pytest.approx(10.1)
-    assert out["close"].loc[day1, "AAA"] == pytest.approx(11.1 * 2.0)
+    assert out["close"].loc[day1, "AAA"] == pytest.approx(11.1 * 1.05)
     # volume is a share count, never rescaled (mirrors _rescale_prices's own rule)
     unscaled = panel_view(bars, (moment,), ("volume",))
     pd.testing.assert_frame_equal(out["volume"], unscaled["volume"], check_exact=True)
+
+
+def _bars_with_close(
+    codes_and_closes: dict[Symbol, list[float]], days: int
+) -> dict[Symbol, pd.DataFrame]:
+    idx = pd.date_range("2024-01-01", periods=days, freq="D", tz="UTC")
+    out: dict[Symbol, pd.DataFrame] = {}
+    for sym, close in codes_and_closes.items():
+        out[sym] = pd.DataFrame(
+            {"ts": idx, "open": close, "high": close, "low": close, "close": close}
+        )
+    return out
+
+
+def test_adjustment_scale_double_apply_is_rejected_when_bars_already_smooth() -> None:
+    """qs-08jf double-apply guard: ``bars`` here is ALREADY on the adjusted basis (a smooth
+    close, no split-shaped move) while ``scale`` records a real 2:1-style factor step (0.5 ->
+    1.0). Rescaling reintroduces the exact jump the scale claims to remove — the double-apply
+    signature — and must be rejected rather than silently corrupting the panel."""
+    sym = Symbol.parse("us.stock.AAA")
+    bars = _bars_with_close({sym: [100.0, 101.0, 102.0]}, days=3)  # smooth — already adjusted
+    idx = pd.date_range("2024-01-01", periods=3, freq="D", tz="UTC")
+    scale = {sym: pd.Series([0.5, 0.5, 1.0], index=idx)}  # a real factor step on day 3
+    moment = _close_moment()
+    with pytest.raises(ValueError, match="double-applied"):
+        panel_view(bars, (moment,), ("close",), adjustment_scale=scale)
+
+
+def test_adjustment_scale_correct_usage_with_offsetting_split_is_not_rejected() -> None:
+    """The mirror-image, correct case: ``bars`` is AS-TRADED (the raw close genuinely halves on
+    the split date, exactly what an unadjusted split does to a traded price) and ``scale``
+    records the matching factor step. The two cancel — rescaled close is smooth — so the guard
+    must not fire; this is the ordinary, intended use of ``adjustment_scale``."""
+    sym = Symbol.parse("us.stock.AAA")
+    bars = _bars_with_close({sym: [100.0, 100.0, 50.0]}, days=3)  # as-traded: halves on day 3
+    idx = pd.date_range("2024-01-01", periods=3, freq="D", tz="UTC")
+    scale = {sym: pd.Series([0.5, 0.5, 1.0], index=idx)}
+    moment = _close_moment()
+    out = panel_view(bars, (moment,), ("close",), adjustment_scale=scale)
+    rescaled = out["close"]["AAA"]
+    assert rescaled.pct_change().abs().max() < 0.01  # smooth — no phantom jump reintroduced
 
 
 def test_no_adjustment_scale_is_identity() -> None:
