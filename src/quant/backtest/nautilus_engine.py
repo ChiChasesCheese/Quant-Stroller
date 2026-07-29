@@ -53,6 +53,7 @@ class NautilusEngine:
         random_seed: int | None = None,
         commission_bps: float | None = None,
         signal_source: SignalSource = "precompute",
+        latency_model_base_nanos: int = 0,
     ) -> None:
         if order_type not in ("market", "limit"):
             raise ValueError(f"order_type must be 'market' or 'limit', got {order_type!r}")
@@ -62,6 +63,10 @@ class NautilusEngine:
             )
         if not 0.0 <= prob_fill_on_limit <= 1.0:
             raise ValueError(f"prob_fill_on_limit must be in [0, 1], got {prob_fill_on_limit}")
+        if latency_model_base_nanos < 0:
+            raise ValueError(
+                f"latency_model_base_nanos must be >= 0, got {latency_model_base_nanos}"
+            )
         self.starting_balance = starting_balance
         self.trade_fraction = trade_fraction
         self.prob_slippage = prob_slippage
@@ -79,6 +84,14 @@ class NautilusEngine:
         # the e2e cost is single-sourced with the vectorized path, not Nautilus's test-instrument
         # default. The replay sizes off the constant starting balance, so this fully determines cost.
         self.commission_bps = commission_bps
+        # qs-uci7: order-submission round-trip latency (nanoseconds) fed into Nautilus's
+        # ``LatencyModel``. Default 0 == no LatencyModel object is attached at all (see
+        # _make_latency_model) — the historical backtest behavior (implicit zero latency) is
+        # UNCHANGED, this is opt-in only. A daily-cadence book has never needed this (a 100ms
+        # order-ack delay is noise against a full trading day); a minute-cadence book should
+        # pass a real measured value — see _make_latency_model's docstring for the measurement
+        # this repo has today.
+        self.latency_model_base_nanos = latency_model_base_nanos
 
     def _make_fill_model(self) -> object | None:
         """Build Nautilus ``FillModel`` or ``None`` for the market-default path.
@@ -96,6 +109,36 @@ class NautilusEngine:
             prob_slippage=self.prob_slippage,
             random_seed=self.random_seed,
         )
+        return model
+
+    def _make_latency_model(self) -> object | None:
+        """Build Nautilus ``LatencyModel`` or ``None`` (qs-uci7).
+
+        ``latency_model_base_nanos<=0`` (the default) returns ``None`` — no object is attached
+        to the venue at all, which is Nautilus's own zero-latency simulation path, so daily-
+        cadence golden backtests are byte-for-byte unchanged (never construct
+        ``LatencyModel()`` with its own defaults here: that class defaults to a 1-SECOND base
+        latency, which would silently change every existing result).
+
+        No measured value is wired as a *default* — this stays explicit opt-in per book. For a
+        caller who does want a real number: this repo has no IB Gateway installation, IB
+        broker adapter, or gateway start/stop script (contrary to what an earlier ticket note
+        assumed) to ping directly, so qs-uci7 measured the closest real, reachable proxy
+        instead — round-trip HTTPS latency to Alpaca's paper-trading REST API (the broker this
+        repo actually integrates, ``src/quant/broker/alpaca.py``), from this environment:
+        warm/keep-alive connection ~75ms, cold (fresh TCP+TLS) ~235ms (8-sample curl probe,
+        2026-07-28; not committed as a script — a one-off ``curl -w '%{time_total}'`` loop, no
+        local process was started so there was nothing to stop). ~75-100ms is a defensible
+        starting point for a minute book's ``latency_model_base_nanos=``; treat it as a
+        transport-layer lower bound (real order-matching adds queueing/processing on top), not
+        a load-bearing calibration — recalibrate from real fills once a minute PaperTrack book
+        exists.
+        """
+        if self.latency_model_base_nanos <= 0:
+            return None
+        from nautilus_trader.backtest.models import LatencyModel
+
+        model: object = LatencyModel(base_latency_nanos=int(self.latency_model_base_nanos))
         return model
 
     def run(
@@ -269,6 +312,7 @@ class NautilusEngine:
             base_currency=currency,
             starting_balances=[Money(self.starting_balance, currency)],
             fill_model=self._make_fill_model(),
+            latency_model=self._make_latency_model(),
         )
         engine.add_instrument(instrument)
         engine.add_data(BarDataWrangler(bar_type=bar_type, instrument=instrument).process(df))

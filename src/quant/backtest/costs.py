@@ -112,15 +112,19 @@ class RealisticCost:
 class ProfileCost:
     """Adapter: :func:`quant.core.cost_model.cost_profile` → portfolio-drag :class:`CostModel`.
 
-    Measurement SoT stays in ``core.cost_model``; this module is the research seam.
+    Measurement SoT stays in ``core.cost_model``; this module is the research seam. ``cadence``
+    (default ``"daily"``, unchanged behavior) selects which execution-frequency calibration to
+    read — pass ``cadence="minute"`` for a minute-frequency book (qs-uci7); an unmeasured
+    ``(market, cadence)`` raises rather than silently reusing the daily numbers.
     """
 
-    def __init__(self, market: str, scenario: str = "central") -> None:
+    def __init__(self, market: str, scenario: str = "central", *, cadence: str = "daily") -> None:
         from quant.core.cost_model import cost_profile
 
         self.market = market
         self.scenario = scenario
-        self.bps = float(cost_profile(market).one_way_bps(scenario))
+        self.cadence = cadence
+        self.bps = float(cost_profile(market, cadence=cadence).one_way_bps(scenario))
 
     def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
         del bars

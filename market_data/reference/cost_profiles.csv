@@ -1,13 +1,19 @@
-market,scenario,fee_bps,spread_bps,impact_bps,measured_on,source
-us.stock,aggressive,0.0,0.5,0.1,2026-07-02,SPY/mega-cap TAQ effective-spread floor; Alpaca commission-free; impact @ $100k clip
-us.stock,central,0.2,2.0,0.6,2026-07-02,typical liquid effective half-spread; SEC/TAF amortized; impact @ $1M clip (CS p50=14.9 vol-contaminated=upper bound only)
-us.stock,conservative,0.2,8.0,1.5,2026-07-02,less-liquid/stress half-spread below vol-inflated CS p90=22.4; impact @ $10M clip p90
-cn.stock,aggressive,5.0,5.0,0.4,2026-07-02,fee=commission 2.5 + amortized 5bps sell-stamp; liquid HS300 spread floor; impact @ $100k p50
-cn.stock,central,5.0,12.0,4.1,2026-07-02,measured CS p10=31.7 de-biased to liquid effective; impact @ $10M p50=4.1 (HS300+ZZ500 2006 names)
-cn.stock,conservative,5.0,30.0,11.3,2026-07-02,thin ZZ500 approaching CS p50=41.5; impact @ $10M p90=11.3
-crypto.spot,aggressive,2.0,1.0,0.0,2026-07-02,maker/VIP fee; BTC/ETH effective spread ~1bp
-crypto.spot,central,10.0,2.0,0.0,2026-07-02,Binance spot taker 10bps; major-pair spread ~2bps
-crypto.spot,conservative,10.0,5.0,5.0,2026-07-02,taker + alt-coin spread + size impact
-fx.spot,aggressive,0.0,1.0,0.0,2026-07-02,G10 major dealer spread floor (bar-untestable; CS meaningless for FX)
-fx.spot,central,0.0,2.0,0.0,2026-07-02,typical G10 major spot spread ~2bps
-fx.spot,conservative,0.0,5.0,0.0,2026-07-02,crosses/stress-regime spread
+market,scenario,cadence,fee_bps,spread_bps,impact_bps,measured_on,source
+us.stock,aggressive,daily,0.0,0.5,0.1,2026-07-02,SPY/mega-cap TAQ effective-spread floor; Alpaca commission-free; impact @ $100k clip
+us.stock,central,daily,0.2,2.0,0.6,2026-07-02,typical liquid effective half-spread; SEC/TAF amortized; impact @ $1M clip (CS p50=14.9 vol-contaminated=upper bound only)
+us.stock,conservative,daily,0.2,8.0,1.5,2026-07-02,less-liquid/stress half-spread below vol-inflated CS p90=22.4; impact @ $10M clip p90
+cn.stock,aggressive,daily,5.0,5.0,0.4,2026-07-02,fee=commission 2.5 + amortized 5bps sell-stamp; liquid HS300 spread floor; impact @ $100k p50
+cn.stock,central,daily,5.0,12.0,4.1,2026-07-02,measured CS p10=31.7 de-biased to liquid effective; impact @ $10M p50=4.1 (HS300+ZZ500 2006 names)
+cn.stock,conservative,daily,5.0,30.0,11.3,2026-07-02,thin ZZ500 approaching CS p50=41.5; impact @ $10M p90=11.3
+crypto.spot,aggressive,daily,2.0,1.0,0.0,2026-07-02,maker/VIP fee; BTC/ETH effective spread ~1bp
+crypto.spot,central,daily,10.0,2.0,0.0,2026-07-02,Binance spot taker 10bps; major-pair spread ~2bps
+crypto.spot,conservative,daily,10.0,5.0,5.0,2026-07-02,taker + alt-coin spread + size impact
+fx.spot,aggressive,daily,0.0,1.0,0.0,2026-07-02,G10 major dealer spread floor (bar-untestable; CS meaningless for FX)
+fx.spot,central,daily,0.0,2.0,0.0,2026-07-02,typical G10 major spot spread ~2bps
+fx.spot,conservative,daily,0.0,5.0,0.0,2026-07-02,crosses/stress-regime spread
+us.stock,aggressive,minute,0.0,1.0,0.2,2026-07-28,qs-uci7: daily aggressive spread+impact x2.0 (own 1m EODHD Corwin-Schultz U-shape measurement: first-30min/midday half-spread ratio SPY=1.63x AAPL=2.65x mean~2.1x rounded to 2.0x; research/logs/adhoc_measure_ushape.py adhoc_measure_minute_spread.py); fee unchanged (schedule is frequency-invariant); minute urgency means even the optimistic tier cannot assume the daily-aggressive patient-execution regime
+us.stock,central,minute,0.2,4.0,1.2,2026-07-28,qs-uci7: daily central spread+impact x2.0 (same U-shape measurement as aggressive row); a minute strategy samples the wide open/close windows every day (it trades every bar) instead of once at a chosen time, and cannot patiently work an order across the full session the way the daily-central calibration assumes; total 5.4bps vs daily 2.8bps (1.93x)
+us.stock,conservative,minute,0.2,16.0,3.0,2026-07-28,qs-uci7: daily conservative spread+impact x2.0; total 19.2bps vs daily 9.7bps (1.98x) — gate minute books on this tier
+crypto.spot,aggressive,minute,10.0,2.0,0.0,2026-07-28,qs-uci7: fee bumped maker 2.0->taker 10.0bps (minute urgency cannot wait for a passive maker fill); spread x2.0 (equity U-shape multiplier extrapolated cross-market — own weekday-vs-weekend BTC/ETH 1m CS-spread probe found no consistent crypto-specific liquidity-cycle premium in this window, research/logs/adhoc_measure_crypto_cycle.py, so no crypto-specific number to use instead); total 12.0bps vs daily 3.0bps (4.0x)
+crypto.spot,central,minute,10.0,4.0,0.0,2026-07-28,qs-uci7: fee already taker at daily central (unchanged); spread x2.0 (see aggressive row note); total 14.0bps vs daily 12.0bps (1.17x) — smaller relative jump than us.stock because crypto's daily-central already prices in urgent/taker execution, so the frequency penalty shows up mostly in equities where the daily baseline assumed patient execution
+crypto.spot,conservative,minute,10.0,10.0,10.0,2026-07-28,qs-uci7: fee unchanged (already taker); spread+impact x2.0; total 30.0bps vs daily 20.0bps (1.5x)
