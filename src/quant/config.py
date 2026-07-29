@@ -53,6 +53,16 @@ class Settings(BaseSettings):
     # a hard reject, never a silent downgrade. See quant.execution.live_arming.
     live_armed: bool = False
     live_arming_dir: str = ".live_arming"
+    # Fat-finger per-order notional cap (USD) for the IB Nautilus TradingNode shell (qs-9d0t).
+    # That shell's own RiskEngine (nautilus_trader RiskEngineConfig.max_notional_per_order) is
+    # its ONLY absolute-money order-size guard -- the BrokerRouter shell's RiskManager
+    # (price_band_pct / max_symbol_position_pct / drawdown breaker) is not wired into Nautilus
+    # TradingNode, and qs-df69 keeps the two shells separate rather than merged. Default =
+    # 0.25 * the propshop AUM ceiling (<$0.5M, CLAUDE.md "资金规模"), mirroring the
+    # max_symbol_position_pct=0.25 flow_production_risk_manager() already uses on the other
+    # shell (quant.scheduler.flows.daily) rather than picking an unrelated number. Whole
+    # dollars -- Nautilus's own RiskEngineConfig.max_notional_per_order is typed dict[str, int].
+    ib_max_notional_per_order_usd: int = 125_000
 
     alpaca_api_key: str = ""
     alpaca_api_secret: str = ""
