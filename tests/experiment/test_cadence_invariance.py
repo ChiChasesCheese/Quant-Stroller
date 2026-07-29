@@ -276,27 +276,33 @@ def _crypto_min_book() -> BookSpec:
         winner = str(ret5.idxmax())
         return {winner: 0.5}
 
+    # crypto.spot has no exchange session (config/markets/crypto_spot.yaml: calendar 24x7, no
+    # regular_open/regular_close) — moments_of()/market_config would raise ValueError ("declares
+    # no regular session") for a market with no session boundaries to anchor OPEN/CLOSE to. A
+    # fixed daily UTC mark (23:59 UTC — "end of the UTC trading day") is THIS TEST's own,
+    # explicit convention, not a claim about any real/registered crypto book's schedule.
+    #
+    # Built here (not `mark_fields=("close",)`, qs-ohjv/ADR-0011 decision 3: `mark_fields` is
+    # now derived FROM `moments`, never hand-set) and passed to BookSpec directly as a declared
+    # `moments` tuple — `spec.mark_fields` below then derives to exactly `("close",)` via
+    # `bar_fields_for`, so this fixture keeps its old shape with zero behavior change.
+    moment = DecisionMoment(
+        anchor=SessionAnchor.CLOSE, field="close", at=dt.time(23, 59), tz=ZoneInfo("UTC")
+    )
     return BookSpec(
         name="crypto_min_book",
         market="crypto.spot",
         universe=universe,
         target_weights=weights,
         schedule=Schedule.daily(fields=("close",)),
-        mark_fields=("close",),
+        moments=(moment,),
     )
 
 
 def _crypto_fixture() -> _FixtureBundle:
     spec = _crypto_min_book()
-    # crypto.spot has no exchange session (config/markets/crypto_spot.yaml: calendar 24x7, no
-    # regular_open/regular_close) — moments_of()/market_config would raise ValueError ("declares
-    # no regular session") for a market with no session boundaries to anchor OPEN/CLOSE to. A
-    # fixed daily UTC mark (23:59 UTC — "end of the UTC trading day") is THIS TEST's own,
-    # explicit convention, not a claim about any real/registered crypto book's schedule.
-    moment = DecisionMoment(
-        anchor=SessionAnchor.CLOSE, field="close", at=dt.time(23, 59), tz=ZoneInfo("UTC")
-    )
-    moments = (moment,)
+    assert spec.moments is not None
+    moments = spec.moments
     fields = spec.mark_fields
     n_days = 20  # > the book's 6-day warm-up, with repeated real decisions after
     days = _trading_days(n_days)
@@ -305,7 +311,7 @@ def _crypto_fixture() -> _FixtureBundle:
     for i, code in enumerate(_CRYPTO_SYMS):
         sym = Symbol.parse(f"crypto.spot.{code}")
         close = _close_series(n_days, seed=i, base=20_000.0 + 5_000.0 * i)
-        d, f = _synth_bars(days, [_FieldSeries(moment, close)])
+        d, f = _synth_bars(days, [_FieldSeries(moments[0], close)])
         daily[sym] = d
         fine[sym] = f
     return spec, moments, fields, daily, fine

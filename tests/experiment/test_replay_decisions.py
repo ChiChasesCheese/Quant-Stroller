@@ -28,6 +28,7 @@ from quant.experiment.replay_decisions import (
     write_jsonl,
 )
 from quant.papertrack import BookSpec, Schedule
+from quant.strategy.contract import ENTRY_INSET, EXIT_INSET, SessionAnchor, session_moment
 
 
 def _close_panel(n_days: int = 400) -> pd.DataFrame:
@@ -105,7 +106,12 @@ class TestReplayDecisions:
         spec = _spec(
             target_weights=flatten_then_hold,
             schedule=Schedule.daily(fields=("open", "close")),
-            mark_fields=("open", "close"),
+            # ADR-0011 decision 3 (qs-ohjv): mark_fields is derived FROM moments now, never
+            # hand-set — declare the two moments directly instead.
+            moments=(
+                session_moment("us.stock", SessionAnchor.OPEN, inset=EXIT_INSET),
+                session_moment("us.stock", SessionAnchor.CLOSE, inset=ENTRY_INSET),
+            ),
         )
         panel = {
             "open": _close_panel(5),

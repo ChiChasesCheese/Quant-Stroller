@@ -62,7 +62,13 @@ from nautilus_trader.trading.strategy import Strategy
 
 from quant.core.instruments import instrument_spec
 from quant.portfolio.sizing import target_shares
-from quant.strategy.contract import TradableBook, TradableToken
+from quant.strategy.contract import (
+    PeriodicMoment,
+    SessionMoment,
+    TradableBook,
+    TradableToken,
+    session_bounds_utc,
+)
 
 #: Causal weight callback, same shape as ``quant.papertrack.spec.WeightFn`` -- redeclared
 #: rather than imported (see ``_TokenSpec`` docstring below for why).
@@ -96,6 +102,55 @@ def size_target(*, equity: float, weight: float, price: float, lot: float) -> fl
     ``target_weights`` already computed and hand it straight to the primitive every other engine
     in this repo already sizes with."""
     return target_shares(equity, weight, price, lot=lot)
+
+
+def _align_to_boundary(now: dt.datetime, every: dt.timedelta) -> dt.datetime:
+    """The next UTC instant on an ``every``-spaced grid anchored at the UTC epoch, at or after
+    ``now``. A 24x7 :class:`PeriodicMoment` has no session open to count from, so it counts from
+    a fixed, market-independent origin instead — this keeps two 24x7 books declaring the same
+    ``every`` firing in lock-step regardless of when either one happened to start."""
+    epoch = dt.datetime(1970, 1, 1, tzinfo=dt.UTC)
+    elapsed = (now - epoch) % every
+    return now if elapsed == dt.timedelta(0) else now + (every - elapsed)
+
+
+def _timer_kwargs(
+    moment: SessionMoment | PeriodicMoment, market: str, *, now: dt.datetime | None = None
+) -> dict[str, Any]:
+    """Compile ONE declared moment into :meth:`Clock.set_timer`'s kwargs (ADR-0011 decision 4).
+
+    Both :class:`SessionMoment` and :class:`PeriodicMoment` are ``TimerMoment``s — this is the
+    one place either shape becomes a real Nautilus timer call, so a book cannot express a moment
+    ``BookStrategy`` cannot schedule (an ``EventMoment`` -- reactive, subscription-driven, not a
+    ``Clock`` timer at all -- raises here rather than being silently ignored; it is not landed
+    by this ticket).
+
+    * :class:`SessionMoment` -- unchanged shape from before this ticket: fires once a day
+      (``interval=timedelta(days=1)``, now read off ``moment.interval`` instead of a literal),
+      no ``stop_time`` (a single daily fire needs no window to clip).
+    * :class:`PeriodicMoment` -- ``interval=moment.every``; ``within="session"`` bounds the
+      timer to the market's own open/close via ``stop_time`` (Nautilus's OWN native window
+      clipping — see ``Clock.set_timer``'s signature — so nobody here rebuilds an RTH mask);
+      ``within="24x7"`` has no session to bound to, so ``stop_time=None`` (unbounded) and the
+      start aligns to the next ``every``-spaced UTC boundary instead of a session open.
+    """
+    if isinstance(moment, SessionMoment):
+        return {
+            "interval": moment.interval,
+            "start_time": moment.next_utc(now=now),
+            "stop_time": None,
+        }
+    if isinstance(moment, PeriodicMoment):
+        if moment.within == "24x7":
+            start = _align_to_boundary(now or dt.datetime.now(dt.UTC), moment.every)
+            return {"interval": moment.every, "start_time": start, "stop_time": None}
+        open_utc, close_utc = session_bounds_utc(market)
+        return {"interval": moment.every, "start_time": open_utc, "stop_time": close_utc}
+    raise TypeError(
+        f"BookStrategy cannot compile {moment!r} to a Nautilus timer -- an EventMoment compiles "
+        f"to a subscription + throttled callback, not Clock.set_timer, and is not landed by this "
+        f"ticket (ADR-0011)"
+    )
 
 
 def _quantity(qty: float, *, lot: float) -> Any:
@@ -143,21 +198,11 @@ class BookStrategy(Strategy):  # type: ignore[misc]
         # Moments come from the TOKEN -- i.e. from the book crossed with the market calendar,
         # never from constants here. A strategy with its own idea of when to trade has already
         # forked from the book it is supposed to run (quant.strategy.contract).
-        for moment in self._token.moments:
-            fire = moment.next_utc()
-            self.clock.set_timer(
-                name=moment.field,
-                # DecisionMoment has no `interval` field yet -- every moment today is daily
-                # (qs-r03j/ADR-0011 designs TimerMoment/PeriodicMoment for finer cadences;
-                # landing that is qs-ohjv's job, explicitly out of scope here).
-                interval=dt.timedelta(days=1),
-                start_time=fire,
-                callback=self._on_moment,
-            )
-            self.log.info(
-                f"{self._spec.name}: {moment.field} moment {moment.at} {moment.tz} "
-                f"-> {fire.isoformat()}"
-            )
+        for i, moment in enumerate(self._token.moments):
+            name = moment.field if isinstance(moment, SessionMoment) else f"periodic_{i}"
+            kwargs = _timer_kwargs(moment, self._spec.market)
+            self.clock.set_timer(name=name, callback=self._on_moment, **kwargs)
+            self.log.info(f"{self._spec.name}: {name} moment -> {kwargs!r}")
 
     def on_quote_tick(self, tick: Any) -> None:
         """Freshest tradable price per name. Bars say what happened; the quote says what we

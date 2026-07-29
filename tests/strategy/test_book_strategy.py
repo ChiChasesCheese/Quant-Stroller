@@ -14,10 +14,18 @@ directly -- the SAME function ``BookStrategy._decide`` now calls with zero reimp
 two -- "sizes off the account, not a constant" and "no price -> no order" -- migrate below,
 against ``size_target`` (the tested seam ``BookStrategy._rebalance`` calls, itself a thin,
 directly-testable name for the shared ``quant.portfolio.sizing.target_shares``).
+
+**qs-ohjv (ADR-0011 decision 4) additions.** ``_timer_kwargs``/``_align_to_boundary`` are the
+pure functions that compile a declared moment into ``Clock.set_timer``'s kwargs -- tested
+directly here (no running ``TradingNode`` needed) for both ``SessionMoment`` (the pre-existing
+shape, now reading ``moment.interval`` instead of a literal ``timedelta(days=1)``) and the new
+``PeriodicMoment`` (``within="session"``/``"24x7"``), including the crypto 24x7 path that has no
+market session to bound to.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 
 import pytest
@@ -79,3 +87,71 @@ def test_every_registered_book_builds_a_book_strategy(name: str) -> None:
     strategy = BookStrategy(token, bar_types=bar_types, venue=venue)
 
     assert strategy is not None
+
+
+class TestTimerKwargs:
+    """``_timer_kwargs`` compiles ONE declared moment into ``Clock.set_timer``'s kwargs
+    (ADR-0011 decision 4) -- the one place ``SessionMoment``/``PeriodicMoment`` become a real
+    Nautilus timer call."""
+
+    def test_session_moment_fires_once_a_day_unbounded(self) -> None:
+        """Unchanged shape from before qs-ohjv: ``overnight_etf.py`` already called
+        ``set_timer(interval=timedelta(days=1), start_time=moment.next_utc(), ...)`` -- the only
+        change is reading ``interval`` off ``moment.interval`` instead of a literal."""
+        from quant.strategy.book_strategy import _timer_kwargs
+        from quant.strategy.contract import SessionAnchor, session_moment
+
+        moment = session_moment("us.stock", SessionAnchor.CLOSE)
+        now = dt.datetime(2026, 7, 28, 10, 0, tzinfo=dt.UTC)
+        kwargs = _timer_kwargs(moment, "us.stock", now=now)
+
+        assert kwargs["interval"] == dt.timedelta(days=1)
+        assert kwargs["start_time"] == moment.next_utc(now=now)
+        assert kwargs["stop_time"] is None
+
+    def test_periodic_moment_within_session_bounds_to_the_markets_own_open_close(self) -> None:
+        """``stop_time`` is Nautilus's OWN native window clipping (ADR-0011 decision 4: "session
+        窗口用 stop_time 原生裁剪,不自建 RTH 遮罩") -- nobody here rebuilds an RTH mask."""
+        from quant.strategy.book_strategy import _timer_kwargs
+        from quant.strategy.contract import PeriodicMoment, session_bounds_utc
+
+        moment = PeriodicMoment(every=dt.timedelta(minutes=5), within="session")
+        kwargs = _timer_kwargs(moment, "us.stock")
+
+        open_utc, close_utc = session_bounds_utc("us.stock")
+        assert kwargs["interval"] == dt.timedelta(minutes=5)
+        assert kwargs["start_time"] == open_utc
+        assert kwargs["stop_time"] == close_utc
+
+    def test_periodic_moment_within_24x7_never_touches_market_session_config(self) -> None:
+        """The crypto path (item 5): ``crypto.spot`` has no ``regular_open``/``regular_close`` --
+        a ``SessionMoment`` refuses it (``session_bounds_utc``/``session_moment`` both raise, see
+        ``tests/strategy/test_moment_primitive.py``), but ``within="24x7"`` never asks, so it
+        compiles cleanly on exactly the market a ``SessionMoment`` cannot serve."""
+        from quant.strategy.book_strategy import _timer_kwargs
+        from quant.strategy.contract import PeriodicMoment
+
+        moment = PeriodicMoment(every=dt.timedelta(minutes=1), within="24x7")
+        now = dt.datetime(2026, 7, 28, 10, 30, 17, tzinfo=dt.UTC)
+        kwargs = _timer_kwargs(moment, "crypto.spot", now=now)
+
+        assert kwargs["interval"] == dt.timedelta(minutes=1)
+        assert kwargs["stop_time"] is None  # unbounded -- 24x7 has no session edge to stop at
+        # aligned to the next whole-minute UTC boundary, not `now` itself
+        assert kwargs["start_time"] == dt.datetime(2026, 7, 28, 10, 31, 0, tzinfo=dt.UTC)
+
+    def test_align_to_boundary_is_idempotent_exactly_on_a_boundary(self) -> None:
+        from quant.strategy.book_strategy import _align_to_boundary
+
+        on_boundary = dt.datetime(2026, 7, 28, 10, 31, 0, tzinfo=dt.UTC)
+        assert _align_to_boundary(on_boundary, dt.timedelta(minutes=1)) == on_boundary
+
+    def test_an_event_moment_shaped_object_is_refused_not_silently_skipped(self) -> None:
+        """``EventMoment`` is not landed by this ticket -- ``_timer_kwargs`` must say so loudly
+        rather than pretend an unrecognized moment shape schedules fine."""
+        from types import SimpleNamespace
+
+        from quant.strategy.book_strategy import _timer_kwargs
+
+        with pytest.raises(TypeError, match="EventMoment"):
+            _timer_kwargs(SimpleNamespace(), "us.stock")  # type: ignore[arg-type]
