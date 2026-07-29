@@ -1,4 +1,4 @@
-## 2026-07-28 · IB TradingNode 壳补 max_notional_per_order fat-finger 帽(qs-9d0t)
+## 2026-07-28 · IB TradingNode 壳补 max_notional_per_order fat-finger 帽(qs-9d0t,#593)
 
 - **修复**: `build_ib_node_config`(`src/quant/execution/ib_node.py`)现在给 Nautilus
   `RiskEngineConfig.max_notional_per_order` 显式赋值——qs-p8js 取证发现 IB
