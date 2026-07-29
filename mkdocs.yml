@@ -38,6 +38,8 @@ nav:
   - 更新日志 (Changelog): changelog.md
   - 给工程师:
       - "0 · 入职总览(propshop)": engineer/index.md
+      - "0a · v0.5→v0.7 演进史(病—诊断—药—证据)": onboarding/v05-to-v07-evolution.md
+      - "0b · 架构导览(跟 overnight_etf 走全程)": onboarding/architecture-tour.md
       - "1 · 设计哲学与 seam 地图": architecture/index.md
       - "2 · 数据面与流": architecture/data-flow.md
       - "3 · 扩展缝(ABC)逐个剖析": architecture/seams.md
