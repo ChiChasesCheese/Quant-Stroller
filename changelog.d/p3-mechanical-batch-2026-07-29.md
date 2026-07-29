@@ -1,4 +1,4 @@
-## 2026-07-29 · P3 机械批:四张小票打包(qs-6y5a/qs-rueg/qs-08jf/qs-ip49)
+## 2026-07-29 · P3 机械批:四张小票打包(qs-6y5a/qs-rueg/qs-08jf/qs-ip49,#604)
 
 - **修复**:`nautilus_engine.py` 残留 7 处函数体内 `nautilus_trader` import 提升为模块
   顶层(qs-6y5a)——jao4(#575)清单遗漏,qs-l8e2 评审记录待后续票清理。纯形态迁移,决策
