@@ -494,10 +494,21 @@ Sharpe 0.139 的 REJECT**:那次用 12 只 ETF、2007–2025 共 19 年,而 19 �
 29.5 年);③ 全样本 PASS ≠ 可部署,长样本买的是「溢价是否存在」而非「现在还能不能收」。
 
 
-### 同轮最重要的单个数字:旗舰 overnight_etf 的 PASS 是**零成本臂**(qs-pg3r)
+### 更正 + 新发现:ledger 的旗舰头条(c0 零成本臂)与 #522 已作出的裁决矛盾(qs-pg3r)
 
-审计后本项目唯一站得住的独立 alpha PASS 是 `overnight_anom_ts_etf`(Sharpe 1.167)。把它按
-**累计 148 trials** 复验(需在 fornax 上显式 `QUANT_LEDGER`,见下),逐成本档的数字是:
+**先更正**:overnight_etf 的 true-cost 双闸 REJECT **不是本轮的发现** —— 它早在
+`21012fe0`(PR #522 / 票 qs-z2m8,as_of 2026-07-13)就已裁决并提交,
+`research/paper_track/overnight_etf/truecost_adjudication.txt` 原文就写着
+「prior c0 PASS does not survive measured cost」。本轮只是**复现**了它,数字逐项一致
+(Sharpe +1.04 / live +0.40 / drift −2.09%/yr / n_eff 146)。
+
+**真正新的是这条矛盾**:那份裁决已存在一年多的三分之一,而 **ledger 与 scoreboard 至今仍把
+`overnight_anom_ts_etf_w40_c0`(零成本臂,Sharpe 1.167)当作这个 family 的 PASS 头条** ——
+带成本的两个臂在 ledger 里本来就是 REJECT(`n_eff` 146/148)。也就是说**死亡地图的头条与已作出
+的裁决直接矛盾**,而本轮 Phase 0 清点「31 个 PASS」时读到的正是这个过期头条。这是 qs-9fp2 那条
+病(异质臂冒充家族成果)的第三次咬人。
+
+逐成本档的数字(本轮复现):
 
 | 成本档(单边) | 0 bps | aggressive 0.6 | **central 2.8** | 5 bps | 10 bps |
 | --- | --- | --- | --- | --- | --- |
@@ -517,10 +528,12 @@ Sharpe 0.139 的 REJECT**:那次用 12 只 ETF、2007–2025 共 19 年,而 19 �
    只在同档内估),**不是调阈值** —— 绝不能为了救结果而放宽。
 3. **`sync_ledger.sh` 推到 `~/workspace/zc/.quant/ledger`(守借用机器铁律),而框架读
    `LedgerRoot.canonical()` = `~/.quant/ledger`** —— 两条路径不相交,fornax 上累计计费**恒为 0**
-   (首跑实测 `prior_trials=0`,补 `QUANT_LEDGER` 后才变 148)。这是 qs-ldg 的复制通道版本。
+   (首跑实测 `prior_trials=0`,补 `QUANT_LEDGER` 后才变 148)。这是 qs-ldg 的复制通道版本,
+   本轮实测发现;两机账本已用 `sync_ledger.sh` 合并(386 行,2 处内容冲突已核对为同判决、
+   仅累计计数不同)。
 
-**净结论:本项目当前没有任何 confirmed 的独立 alpha sleeve。** 此前的 confirmed 状态建立在
-零成本/aggressive 成本档 + `prior_trials=0` 之上。
+**净结论:本项目当前没有任何 confirmed 的独立 alpha sleeve** —— 这一点 #522 已经裁决,本轮的
+贡献是把它**从 scoreboard 上也变成真的**(在此之前记分板还在报 1.167 的 PASS)。
 
 ## 2026-07-19 批次(五票闭环)
 
