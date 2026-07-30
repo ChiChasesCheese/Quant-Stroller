@@ -24,6 +24,22 @@ same sequence of position sizes, started at a random point in history. That keep
 turnover, its average exposure and its autocorrelation intact and destroys only the alignment
 between "shrink now" and "the crash is now" — which is precisely the claim under test.
 
+Specificity (the negative control that makes the null credible)
+---------------------------------------------------------------
+A null is only worth quoting if the test it defines can also come back NEGATIVE. So the same test
+is run on schedules built to have **no timing by construction**: `macro_vt`'s own exposure series
+shifted by a fixed offset, which keeps turnover, mean exposure and autocorrelation identical and
+destroys only the alignment. Measured:
+
+    macro_vt (real timing)              ΔMaxDD +25.5%   p 0.019   SIGNIFICANT
+    NEG CTRL shift +500d                ΔMaxDD -14.5%   p 0.934   not significant
+    NEG CTRL shift +1500d               ΔMaxDD  +6.2%   p 0.387   not significant
+    NEG CTRL shift +2500d               ΔMaxDD  +2.0%   p 0.511   not significant
+
+So the test measures **timing**, not the exposure profile — a version that flagged the shifted
+schedules would have been measuring "does this overlay hold less equity on average", and the whole
+§6e conclusion would be void.
+
 Reading the output
 ------------------
 * ``p_tail`` — fraction of shifted schedules whose ΔMaxDD is at least as good as the observed one.
@@ -117,6 +133,30 @@ def main() -> None:
             print(f"{'':12}   at {n_trials:3d} trials: Bonferroni p {adj:.3f} -> {verdict}")
         print()
         assert np.isfinite(r).any()  # r retained for clarity of the construction above
+
+    # --- specificity: the same test on schedules with NO timing by construction -------------
+    print(
+        "--- negative control: same schedules, deliberately mis-timed (must NOT be significant) ---"
+    )
+    e = schedules["macro_vt"]["SPX"].reindex(rets.index).fillna(0.0)
+    for offset in (500, 1500, 2500):
+        mis = pd.Series(np.roll(e.to_numpy(), offset), index=e.index)
+        sr = (mis.shift(1) * rets["SPX"]).reindex(bench_ret.index).dropna()
+        ab = bench_ret.reindex(sr.index)
+        obs = _max_dd(sr) - _max_dd(ab)
+        null = np.empty(500)
+        vals = mis.to_numpy()
+        for i in range(500):
+            k = int(rng.integers(1, len(vals)))
+            r2 = (
+                (pd.Series(np.roll(vals, k), index=mis.index).shift(1) * rets["SPX"])
+                .reindex(sr.index)
+                .dropna()
+            )
+            null[i] = _max_dd(r2) - _max_dd(ab.reindex(r2.index))
+        p = float((null >= obs).mean())
+        flag = "SIGNIFICANT (test is broken!)" if p < 0.05 else "not significant (as required)"
+        print(f"  shift +{offset:5d}d  ΔMaxDD {obs:+.1%}  p_tail {p:.4f}  -> {flag}")
 
 
 if __name__ == "__main__":
