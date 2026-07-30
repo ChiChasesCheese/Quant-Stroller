@@ -614,6 +614,11 @@ def finish_experiment(
         # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
         # 预算,绝不能被当成全量计费读取。
         "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
+        # qs-psrppy: the calendar the Sharpe/DSR were computed on. Without it a later change to
+        # the gate's math cannot be audited against history — the PSR ppy fix had to reconstruct
+        # this column from `market` by hand, and the 25 legacy PASS rows that carry neither a
+        # market nor a probability stayed permanently unauditable.
+        "periods_per_year": int(pre.periods_per_year),
         "dsr_prob": float(dsr.detail.get("prob", float("nan")))
         if dsr is not None
         else (

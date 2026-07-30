@@ -13,13 +13,27 @@ _EULER = 0.5772156649
 
 
 def probabilistic_sharpe_ratio(
-    sr: float, n_obs: int, sr_benchmark: float = 0.0, skew: float = 0.0, kurt: float = 3.0
+    sr: float,
+    n_obs: int,
+    sr_benchmark: float = 0.0,
+    skew: float = 0.0,
+    kurt: float = 3.0,
+    *,
+    periods_per_year: float = 252.0,
 ) -> float:
-    """P(true Sharpe > benchmark). ``sr``/``sr_benchmark`` are annualized (252)."""
+    """P(true Sharpe > benchmark). ``sr``/``sr_benchmark`` are annualized by ``periods_per_year``.
+
+    The statistic is built on the *per-observation* Sharpe, so the annualized inputs must be
+    de-annualized by the SAME calendar that annualized them. Passing a ``periods_per_year`` that
+    does not match the caller's bar cadence rescales ``z`` by ``sqrt(ppy_true / ppy_used)`` and
+    destroys the test's calibration: at 1-minute bars (ppy 98280) the historical hardcoded 252
+    turned a true P=0.56 into a reported 0.999, i.e. the multiple-testing haircut silently
+    vanished for intraday cadences (qs-psrppy). Daily (252) is unchanged — that is the value the
+    hardcode assumed, so every existing daily verdict is bit-identical."""
     if n_obs < 2:
         return 0.0
-    srp = sr / np.sqrt(252)  # de-annualize to per-observation
-    bp = sr_benchmark / np.sqrt(252)
+    srp = sr / np.sqrt(periods_per_year)  # de-annualize to per-observation
+    bp = sr_benchmark / np.sqrt(periods_per_year)
     denom = np.sqrt(1.0 - skew * srp + (kurt - 1.0) / 4.0 * srp**2)
     z = (srp - bp) * np.sqrt(n_obs - 1) / denom
     return float(norm.cdf(z))
@@ -120,8 +134,11 @@ def honesty_report(
     if n < 2 or sd <= 0.0 or r.nunique() <= 1:
         return HonestyReport(n, years, 0.0, 0.0, 0.0, float("inf"), 1.0, 0.0, False)
     naive = float(r.mean()) / sd * np.sqrt(periods_per_year)
-    psr = probabilistic_sharpe_ratio(naive, n)
-    required = minimum_track_record_length(naive, prob=prob) / periods_per_year
+    psr = probabilistic_sharpe_ratio(naive, n, periods_per_year=periods_per_year)
+    required = (
+        minimum_track_record_length(naive, prob=prob, periods_per_year=periods_per_year)
+        / periods_per_year
+    )
     hc = haircut_sharpe(naive, n_obs=n, n_tests=n_trials, periods_per_year=periods_per_year)
     significant = bool(psr >= prob and hc.haircut_sharpe > 0.0)
     return HonestyReport(
@@ -144,6 +161,7 @@ def minimum_track_record_length(
     prob: float = 0.95,
     skew: float = 0.0,
     kurt: float = 3.0,
+    periods_per_year: float = 252.0,
 ) -> float:
     """Minimum Track Record Length (Bailey & López de Prado) — the PSR inverted for sample length.
 
@@ -157,8 +175,9 @@ def minimum_track_record_length(
     multiple-testing hurdle); this is single-strategy significance against a benchmark."""
     if sr <= sr_benchmark:
         return float("inf")
-    srp = sr / np.sqrt(252)  # de-annualize to per-observation, matching probabilistic_sharpe_ratio
-    bp = sr_benchmark / np.sqrt(252)
+    # de-annualize on the caller's calendar, matching probabilistic_sharpe_ratio
+    srp = sr / np.sqrt(periods_per_year)
+    bp = sr_benchmark / np.sqrt(periods_per_year)
     z = float(norm.ppf(prob))
     variance_term = 1.0 - skew * srp + (kurt - 1.0) / 4.0 * srp**2
     return float(1.0 + variance_term * (z / (srp - bp)) ** 2)
@@ -239,12 +258,18 @@ def breakeven_sharpe(
     trials_sr_std = float(np.sqrt(periods_per_year / n_obs))
     benchmark = expected_max_sharpe(n_trials, trials_sr_std)
     # PSR is monotonic in sr: 0.5 at sr==benchmark, -> 1 above. Bracket and solve.
-    if probabilistic_sharpe_ratio(benchmark + 10.0, n_obs, benchmark) < min_prob:
+    ppy = float(periods_per_year)
+    # The bracket must scale with the calendar: at intraday cadences the annualized Sharpe that
+    # clears the gate can sit far above benchmark+10 (a 1-minute benchmark is already ~1.1).
+    hi = benchmark + 10.0 * max(1.0, np.sqrt(ppy / 252.0))
+    if probabilistic_sharpe_ratio(hi, n_obs, benchmark, periods_per_year=ppy) < min_prob:
         # PSR saturates below min_prob at this sample length (e.g. n_obs == 2): no finite
         # Sharpe clears the gate, so the breakeven is unreachable rather than a bracket error.
         return float("inf")
-    f = lambda sr: probabilistic_sharpe_ratio(sr, n_obs, benchmark) - min_prob  # noqa: E731
-    return float(brentq(f, benchmark, benchmark + 10.0))
+    f = lambda sr: (  # noqa: E731
+        probabilistic_sharpe_ratio(sr, n_obs, benchmark, periods_per_year=ppy) - min_prob
+    )
+    return float(brentq(f, benchmark, hi))
 
 
 def max_trials(
@@ -263,7 +288,10 @@ def max_trials(
     n = 0
     while n < cap:
         benchmark = expected_max_sharpe(n + 1, trials_sr_std)
-        if probabilistic_sharpe_ratio(sr, n_obs, benchmark) < min_prob:
+        if (
+            probabilistic_sharpe_ratio(sr, n_obs, benchmark, periods_per_year=periods_per_year)
+            < min_prob
+        ):
             return n
         n += 1
     return n
