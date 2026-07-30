@@ -274,12 +274,26 @@ def _check_sample_size(df: pd.DataFrame, span_years: float, warn: float, fail: f
     )
 
 
+#: Relative tolerance for the OHLC ordering comparisons (qs-ohlctol). Adjusted prices reach the
+#: four fields by different arithmetic paths — the close is the adjustment anchor while
+#: open/high/low are rescaled — so ``high >= close`` fails by one or two ULP on bars where the two
+#: are mathematically equal. Measured on the raw US zone: **SPY, QQQ, EEM, LQD, IEF, TLT, DBC and
+#: VNQ all FAIL** ``ohlc_sanity`` with violations of **1e-15 absolute / 1e-16 relative** — i.e. the
+#: most liquid instruments in the universe were unusable on any path that audits, because
+#: ``raise_if_failed`` is fatal. This is not a loosened criterion: a real OHLC violation (a vendor
+#: misprint, an unadjusted split leaking into one field) is ~1e-4 relative or larger, twelve orders
+#: of magnitude above this floor, and ``test_ohlc_tolerance`` pins that such a violation still FAILs.
+_OHLC_RTOL = 1e-9
+
+
 def _check_ohlc(df: pd.DataFrame) -> Check:
     o, h, low, c = df["open"], df["high"], df["low"], df["close"]
     nonpos = int((df[["open", "high", "low", "close"]] <= 0).any(axis=1).sum())
-    hl = int((h < low).sum())
-    hi_viol = int((h < o).sum() + (h < c).sum())
-    lo_viol = int((low > o).sum() + (low > c).sum())
+    # Scale the tolerance by the bar's own price level so it means the same thing at $3 and $600.
+    tol = df[["open", "high", "low", "close"]].abs().max(axis=1) * _OHLC_RTOL
+    hl = int((h < low - tol).sum())
+    hi_viol = int((h < o - tol).sum() + (h < c - tol).sum())
+    lo_viol = int((low > o + tol).sum() + (low > c + tol).sum())
     bad = nonpos + hl + hi_viol + lo_viol
     detail = {
         "nonpositive": nonpos,
