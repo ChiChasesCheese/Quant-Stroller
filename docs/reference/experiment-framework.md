@@ -55,6 +55,14 @@ DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。�
 `target_events` 且切分没评到该事件时,`scoring_coverage_gate` FAIL → REJECT。做危机/顶部类
 研究前的完整流程见 [验证方法论 §6.1](validation-methodology.md#61-qs-qqk)。
 
+**年化换手恒入账(qs-igbe)**:`run_experiment` 把 `turnover_ann`(每根 bar 的 `sum|Δw|` 年化)写进
+ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记录过**(只有 `trade_n_trades` 这类
+成交统计),于是「**名义月频、实际日频**」的错位无处可查:一个声明 `holding=21` 的书,因为信号里的
+逆波动权重每天重算,以 **23.9x** 年化换手运行、在 3bps 下付掉 **0.19 的 Sharpe**(毛 0.296 → 净
+0.105)。**`holding=` 只告诉引擎多久「允许」换仓,它不会替你把权重钉住** —— 要真的钉住得在
+`construct=` 里做。一个没有报出换手的 net Sharpe 是不可读的:读者分不清「信号弱」和「构造把边际
+交易掉了」。
+
 **可选判决通知(2026-07-19, qs-1yp.23 / #431):**`run_experiment(..., notify=)` /
 `promote(..., notify=)` 接受可选 `NotificationManager`(`build_notify_manager` 构造:
 console / FileSink JSONL / webhook);判决后经 `experiment_verdict` / `promotion_verdict`
