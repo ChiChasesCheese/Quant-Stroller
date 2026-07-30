@@ -244,6 +244,7 @@ def cross_market_close_panel(
     *,
     exchange: str = "INDX",
     min_years: float = 0.0,
+    max_abs_return: float | None = 1.0,
     root: Path | str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
     """``(close, traded, audit)`` for a basket spanning MULTIPLE trading calendars.
@@ -262,6 +263,16 @@ def cross_market_close_panel(
       forward-filled zeros are not realized observations: counting them deflates the volatility
       estimate and hence inflates whatever position sizes on it. This is the failure mode that
       makes a naive global panel look less risky than the sum of its parts.
+
+    ``max_abs_return`` drops any series carrying a physically impossible daily move (default: a
+    100% one-day change in an *index* is a vendor misprint, not a market). This exists because
+    :func:`quant.data.quality.audit_bars` rates a **single** bad tick only WARN at series level
+    while the harness's panel-level ``data_quality`` gate FAILs on any such bar — so a helper whose
+    job is to hand the harness a clean panel has to apply the stricter rule itself. Measured cost of
+    not doing so: ``BCOMPR`` prints 224.50 -> 1496.35 on 2023-12-25 (**+567% on Christmas Day**),
+    which sailed through the per-series audit as WARN and then failed the experiment's own data
+    gate, voiding the run. Pass ``None`` to disable — appropriate for crypto, where >100% days are
+    real.
 
     ``min_years`` drops series shorter than a bar-count threshold (252 bars/year) and records the
     reason in the returned audit dict. Every kept series is passed through
@@ -289,6 +300,17 @@ def cross_market_close_panel(
         if years < min_years:
             audit[code] = {"kept": False, "years": round(years, 1), "reason": f"< {min_years:g}y"}
             continue
+        close_col = bars.set_index("ts")["close"].astype(float)
+        if max_abs_return is not None:
+            worst = float(close_col.pct_change(fill_method=None).abs().max())
+            if worst > max_abs_return:
+                when = close_col.pct_change(fill_method=None).abs().idxmax()
+                audit[code] = {
+                    "kept": False,
+                    "years": round(years, 1),
+                    "reason": f"impossible {worst:+.0%} move on {str(when)[:10]}",
+                }
+                continue
         rep = audit_bars(bars)
         rep.raise_if_failed()  # a FAIL on a series we ARE keeping is fatal, as it should be
         audit[code] = {
@@ -299,7 +321,7 @@ def cross_market_close_panel(
             "audit": rep.worst.value,
             "warn_checks": [c.name for c in rep.checks if c.severity is Severity.WARN],
         }
-        series[code] = bars.set_index("ts")["close"].astype(float)
+        series[code] = close_col
     if not series:
         return pd.DataFrame(), pd.DataFrame(), audit
     close = pd.DataFrame(series).sort_index()
