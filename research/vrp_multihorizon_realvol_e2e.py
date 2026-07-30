@@ -110,10 +110,18 @@ def main() -> None:
 
     rows = []
     for tag, fn in variants.items():
+        # qs-9fp2: the comment above always said buy-hold was "the benchmark, not a trial", but it
+        # was registered as an ordinary strategy arm and the two VRP arms were scored DSR-vs-zero
+        # — never against it. A de-risking overlay on a long equity book clears DSR-vs-zero on
+        # beta alone, so that verdict measured nothing. Now buy-hold IS the control and the
+        # overlays are judged on ΔSharpe against it, charged the same n_trials haircut.
+        is_control = fn is buy_hold
         res = run_experiment(
             fn,
             bundle,
             family="vrp_multihorizon_realvol",
+            arm="control" if is_control else "strategy",
+            benchmark=None if is_control else buy_hold,
             lookback=63,  # longest of the blended horizons
             holding=1,
             n_trials=n_trials,

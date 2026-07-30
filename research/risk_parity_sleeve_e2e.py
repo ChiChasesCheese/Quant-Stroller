@@ -27,6 +27,7 @@ from quant.backtest.metrics import compute_metrics
 from quant.backtest.regime import regime_breakdown
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
+from quant.data.provision import resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -46,7 +47,8 @@ def sleeve_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def main() -> None:
-    store = CsvBarStore(root="market_data")
+    # qs-q3dn: the committed baseline retired 2026-07-11; the cache holds the same layout.
+    store = CsvBarStore(root=resolve_baseline_root())
     close = pd.DataFrame(
         {
             t: store.read_bars(Symbol(market="us", kind="stock", code=t), "1d").set_index("ts")[

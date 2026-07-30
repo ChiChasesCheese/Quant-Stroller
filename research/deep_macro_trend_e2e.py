@@ -217,6 +217,11 @@ def main() -> None:
         f"gate-required length at Sharpe {res.sharpe:.3f}: "
         f"{minimum_gate_length(charged, res.sharpe) / 252:.1f}y"
     )
+    # The bar that actually applied: computed on the REALIZED OOS length, not the panel.
+    print(
+        f"real bar at {charged} trials x {len(oos) / 252:.1f}y OOS: "
+        f"{breakeven_sharpe(charged, len(oos)):.3f}  (measured {res.sharpe:.3f})"
+    )
     print("\n=== Sharpe by decade (the decay question) ===")
     table = _decade_table(oos)
     print(table.to_string(index=False))

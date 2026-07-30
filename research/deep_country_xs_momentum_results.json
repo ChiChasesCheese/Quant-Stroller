@@ -1,0 +1,182 @@
+{
+  "generated": "2026-07-30T07:22:52.565743+00:00",
+  "universe": {
+    "GSPC": "US equity",
+    "N225": "Japan equity",
+    "GDAXI": "Germany equity",
+    "HSI": "Hong Kong equity",
+    "KS11": "Korea equity",
+    "TWII": "Taiwan equity",
+    "AORD": "Australia equity",
+    "GSPTSE": "Canada equity",
+    "AEX": "Netherlands equity",
+    "SPGSCI": "Commodities",
+    "NYICDX": "US dollar"
+  },
+  "audit": {
+    "GSPC": {
+      "kept": true,
+      "bars": 24743,
+      "years": 98.2,
+      "start": "1927-12-30",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "N225": {
+      "kept": true,
+      "bars": 15791,
+      "years": 62.7,
+      "start": "1965-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "GDAXI": {
+      "kept": true,
+      "bars": 11899,
+      "years": 47.2,
+      "start": "1980-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "HSI": {
+      "kept": true,
+      "bars": 10986,
+      "years": 43.6,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "KS11": {
+      "kept": true,
+      "bars": 10857,
+      "years": 43.1,
+      "start": "1983-05-03",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "TWII": {
+      "kept": true,
+      "bars": 14880,
+      "years": 59.0,
+      "start": "1970-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "AORD": {
+      "kept": true,
+      "bars": 11424,
+      "years": 45.3,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "GSPTSE": {
+      "kept": true,
+      "bars": 12050,
+      "years": 47.8,
+      "start": "1979-06-29",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "AEX": {
+      "kept": true,
+      "bars": 11138,
+      "years": 44.2,
+      "start": "1983-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SPGSCI": {
+      "kept": true,
+      "bars": 14297,
+      "years": 56.7,
+      "start": "1970-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "NYICDX": {
+      "kept": true,
+      "bars": 14063,
+      "years": 55.8,
+      "start": "1971-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    }
+  },
+  "charge": {
+    "prior_trials": 11,
+    "charged": 12
+  },
+  "verdict": "REJECT",
+  "sharpe": 0.28695831443043157,
+  "max_dd": -0.22355462543840965,
+  "cagr": 0.014253939245077785,
+  "gates": {
+    "data_quality": "ok",
+    "truncation_invariance": "ok",
+    "deflated_sharpe": "fail",
+    "crowding": "ok",
+    "scoring_coverage": "ok",
+    "realized_beta": "ok",
+    "report_beta_dominated": "ok",
+    "financing_disclosure": "ok"
+  },
+  "decades": [
+    {
+      "decade": "1970s",
+      "n_days": 452,
+      "sharpe": -0.31741331986245586,
+      "total_return": -0.034691645132684856
+    },
+    {
+      "decade": "1980s",
+      "n_days": 3108,
+      "sharpe": 0.49761222582747017,
+      "total_return": 0.36739471387617684
+    },
+    {
+      "decade": "1990s",
+      "n_days": 2862,
+      "sharpe": 0.6068703410715025,
+      "total_return": 0.4403718022462271
+    },
+    {
+      "decade": "2000s",
+      "n_days": 2617,
+      "sharpe": 0.11055456943030606,
+      "total_return": 0.054005587989056636
+    },
+    {
+      "decade": "2010s",
+      "n_days": 2617,
+      "sharpe": -0.07695098175228968,
+      "total_return": -0.043977009937953504
+    },
+    {
+      "decade": "2020s",
+      "n_days": 1756,
+      "sharpe": 0.33165619758573434,
+      "total_return": 0.11461998216869485
+    }
+  ]
+}
