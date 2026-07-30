@@ -47,6 +47,11 @@ Reading the output
 * ``null_sd`` — the spread of ΔMaxDD achievable by pure luck at this sample length. This is the
   **resolution**: an overlay whose true tail effect is much smaller than this cannot be
   distinguished on 22 years no matter how the gate is written.
+* ``null mean`` — note it is POSITIVE (+2.0% / +3.3%), not zero: holding less than 100% equity on
+  average mechanically shrinks the drawdown, so even a randomly-timed de-risking schedule improves
+  MaxDD by 2-3pt. That is why the observed value must be compared **to this distribution** and
+  never to zero — testing +25.5% against 0 would score the pure low-exposure effect as timing
+  skill. It is the single most reusable point about this construction.
 """
 
 from __future__ import annotations
