@@ -1,0 +1,119 @@
+{
+  "generated": "2026-07-30T09:57:59.989745+00:00",
+  "audit": {
+    "SPY": {
+      "kept": true,
+      "bars": 8413,
+      "years": 33.4,
+      "start": "1993-01-29",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "QQQ": {
+      "kept": true,
+      "bars": 6871,
+      "years": 27.3,
+      "start": "1999-03-10",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "EFA": {
+      "kept": true,
+      "bars": 6254,
+      "years": 24.8,
+      "start": "2001-08-17",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "EEM": {
+      "kept": true,
+      "bars": 5843,
+      "years": 23.2,
+      "start": "2003-04-11",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "TLT": {
+      "kept": true,
+      "bars": 6022,
+      "years": 23.9,
+      "start": "2002-07-26",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "IEF": {
+      "kept": true,
+      "bars": 6022,
+      "years": 23.9,
+      "start": "2002-07-26",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "LQD": {
+      "kept": true,
+      "bars": 6022,
+      "years": 23.9,
+      "start": "2002-07-26",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "GLD": {
+      "kept": true,
+      "bars": 5438,
+      "years": 21.6,
+      "start": "2004-11-18",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "SLV": {
+      "kept": true,
+      "bars": 5076,
+      "years": 20.1,
+      "start": "2006-04-28",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "DBC": {
+      "kept": true,
+      "bars": 5134,
+      "years": 20.4,
+      "start": "2006-02-03",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "USO": {
+      "kept": true,
+      "bars": 5089,
+      "years": 20.2,
+      "start": "2006-04-10",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "VNQ": {
+      "kept": true,
+      "bars": 5474,
+      "years": 21.7,
+      "start": "2004-09-29",
+      "audit": "ok",
+      "warn_checks": []
+    }
+  },
+  "arms": {
+    "daily_drift": {
+      "verdict": "REJECT",
+      "sharpe": 0.5197218943343909,
+      "turnover_ann": 13.648295948445023,
+      "max_dd": -0.17146819458985751,
+      "oos_years": 16.694444444444443,
+      "bar": 0.6602937439516666
+    },
+    "true_monthly": {
+      "verdict": "REJECT",
+      "sharpe": 0.5897121821506875,
+      "turnover_ann": 3.229489045099408,
+      "max_dd": -0.1806986468822228,
+      "oos_years": 16.694444444444443,
+      "bar": 0.6602937439516666
+    }
+  }
+}
