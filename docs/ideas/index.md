@@ -27,6 +27,7 @@
 | [**跨资产因子组合**](crossasset-factor-sleeve.md) | 把美股/A股/外汇/加密的同类因子按风险拼成一条 sleeve | **上面那条 book 的对照组**:跨资产分散是真的(相关 0.09–0.14、分散比 3.36 vs 同池 1.07),但**没有趋势腿**就只有 0.44、DSR 0.49 全 REJECT — 分散放大食材,不能无中生有 |
 | [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | 干净数据上证伪(危机里也不灵) |
 | [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | 裹糖衣的 beta,DSR 不显著 |
+| [跨资产时序动量(趋势跟踪)](cross-asset-trend.md) | 涨的继续涨、跌的继续跌,十一个市场等风险 | 53 年 OOS 确认溢价(0.61,扣融资 0.42),但 2010s 是 −0.11 —— 研究闸 PASS,不作独立 sleeve 进 dry-run |
 | [52 周高点](high52w.md) | 买接近年内高点的 | 动量换皮,不胜普通动量 |
 | [zz1000 期指对冲](zz1000-index-futures-hedge.md) | 微盘 sleeve + 做空股指期货 = 市场中性 | 对冲修好构建但信号量级不够;PBO 0.87–0.91 近纯运气,NOT CONFIRMED |
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
