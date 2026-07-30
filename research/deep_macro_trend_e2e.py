@@ -72,8 +72,7 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
-from quant.data.quality import Severity, audit_bars
-from quant.data.raw import raw_bars, raw_has_exchange
+from quant.data.panel import cross_market_close_panel
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot, family_history
 from quant.experiment.stats import breakeven_sharpe, minimum_gate_length
@@ -105,53 +104,35 @@ FEE_BPS = 3.0  # liquid index future, round trip
 
 
 def _load() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
-    """``(close, traded, audit)`` on the union calendar.
+    """``(close, traded, audit)`` via the data layer's cross-calendar panel builder.
 
-    ``close`` is forward-filled across other markets' holidays (a shut market's price does not
-    move); ``traded`` marks each series' own sessions so volatility is measured only where the
-    market was actually open.
+    The calendar seam (forward-fill the close across other markets' holidays, but keep each
+    series' own session mask so volatility is never measured on the inserted zeros) is a
+    data-correctness rule, not a strategy choice — so it lives in
+    :func:`quant.data.panel.cross_market_close_panel`, not here. Research code may not read the
+    raw zone at all (`tests/data/test_layer_discipline.py`), and the first draft of this script
+    did exactly that; moving the logic down also means the next cross-calendar study inherits
+    the handling instead of re-deriving it.
     """
-    if not raw_has_exchange("INDX"):
+    close, traded, audit = cross_market_close_panel(list(UNIVERSE), min_years=MIN_YEARS)
+    if close.empty:
         raise SystemExit(
-            "raw/eodhd/eod/INDX is absent — this study reads the fornax raw zone "
-            "(scripts/fornax 'PYTHONPATH=src python research/deep_macro_trend_e2e.py')"
+            "the INDX exchange is not archived on this host — this study reads the fornax data "
+            "zone (scripts/fornax 'PYTHONPATH=src python research/deep_macro_trend_e2e.py')"
         )
-    raw: dict[str, pd.Series] = {}
-    audit: dict[str, dict[str, object]] = {}
-    for code in UNIVERSE:
-        bars = raw_bars("INDX", code)
-        if bars.empty:
-            print(f"  {code:8} MISSING — dropped")
+    for code, info in audit.items():
+        if not info.get("kept"):
+            print(f"  {code:8} dropped — {info.get('reason', 'n/a')}")
             continue
-        years = len(bars) / 252.0
-        # The data audit is mandatory (docs/for-agents.md rule 3), so read the report's real
-        # field — `DataQualityReport.worst`, not a guessed `.severity` behind a hasattr. The
-        # first version of this script guessed, the guess was wrong, and every series printed
-        # "data-audit n/a": a required check that silently degrades to "n/a" is not a check.
-        rep = audit_bars(bars)
-        audit[code] = {
-            "bars": len(bars),
-            "years": round(years, 1),
-            "start": str(bars["ts"].iloc[0])[:10],
-            "audit": rep.worst.value,
-            "failed_checks": [c.name for c in rep.checks if c.severity is Severity.FAIL],
-        }
-        # FAIL-grade data is unusable, not a warning to scroll past.
-        rep.raise_if_failed()
-        if years < MIN_YEARS:
-            print(
-                f"  {code:8} {years:5.1f}y  < {MIN_YEARS:.0f}y — dropped by the pre-registered rule"
-            )
-            continue
-        raw[code] = bars.set_index("ts")["close"].astype(float)
         print(
-            f"  {code:8} {years:5.1f}y  {audit[code]['start']} -> data-audit {audit[code]['audit']}"
+            f"  {code:8} {info['years']:5.1f}y  {info['start']} -> data-audit {info['audit']}"
+            + (f" {info['warn_checks']}" if info.get("warn_checks") else "")
         )
-    if len(raw) < 5:
-        raise SystemExit(f"only {len(raw)} series cleared the 35y rule — not a cross-asset study")
-    close = pd.DataFrame(raw).sort_index()
-    traded = close.notna()
-    return close.ffill(), traded, audit
+    if close.shape[1] < 5:
+        raise SystemExit(
+            f"only {close.shape[1]} series cleared the {MIN_YEARS:g}y rule — not a cross-asset study"
+        )
+    return close, traded, audit
 
 
 def tsmom(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:

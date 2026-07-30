@@ -31,6 +31,7 @@ full contract.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -236,3 +237,65 @@ def us_ohlcv_panels(
     out["close"] = cleaned
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
     return out
+
+
+def cross_market_close_panel(
+    codes: Sequence[str],
+    *,
+    exchange: str = "INDX",
+    min_years: float = 0.0,
+    root: Path | str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
+    """``(close, traded, audit)`` for a basket spanning MULTIPLE trading calendars.
+
+    The multi-country / multi-asset panel builder: ``ohlcv_panels`` keys off a single market and
+    therefore a single calendar, but a global-macro study reads eleven exchanges at once and the
+    calendar seam is the whole difficulty. It lives in the data layer (and not in the research
+    script that needed it) for two reasons — the layer discipline forbids research code from
+    reading the raw zone at all, and the seam below is a data-correctness rule, not a strategy
+    choice, so every future cross-calendar study must inherit the same handling:
+
+    * ``close`` is forward-filled across the union index. A market that is shut does not move, so
+      holding its last print is the correct mark — it is not a fabricated observation.
+    * ``traded`` marks each series' OWN sessions. Any per-series statistic that averages over
+      time — realized volatility above all — must be computed on this mask, because the
+      forward-filled zeros are not realized observations: counting them deflates the volatility
+      estimate and hence inflates whatever position sizes on it. This is the failure mode that
+      makes a naive global panel look less risky than the sum of its parts.
+
+    ``min_years`` drops series shorter than a bar-count threshold (252 bars/year) and records the
+    reason in the returned audit dict. Every kept series is passed through
+    :func:`quant.data.quality.audit_bars` and its worst severity reported; a FAIL raises, because
+    FAIL-grade data is unusable rather than a warning to scroll past.
+    """
+    from quant.data.quality import Severity, audit_bars
+    from quant.data.raw import raw_bars, raw_has_exchange
+
+    if not raw_has_exchange(exchange, root=root):
+        return pd.DataFrame(), pd.DataFrame(), {}
+    series: dict[str, pd.Series] = {}
+    audit: dict[str, dict[str, object]] = {}
+    for code in codes:
+        bars = raw_bars(exchange, code, root=root)
+        if bars.empty:
+            audit[code] = {"kept": False, "reason": "missing"}
+            continue
+        years = len(bars) / 252.0
+        rep = audit_bars(bars)
+        rep.raise_if_failed()
+        audit[code] = {
+            "kept": years >= min_years,
+            "bars": len(bars),
+            "years": round(years, 1),
+            "start": str(bars["ts"].iloc[0])[:10],
+            "audit": rep.worst.value,
+            "warn_checks": [c.name for c in rep.checks if c.severity is Severity.WARN],
+        }
+        if years >= min_years:
+            series[code] = bars.set_index("ts")["close"].astype(float)
+        else:
+            audit[code]["reason"] = f"< {min_years:g}y"
+    if not series:
+        return pd.DataFrame(), pd.DataFrame(), audit
+    close = pd.DataFrame(series).sort_index()
+    return close.ffill(), close.notna(), audit
