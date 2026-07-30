@@ -1,5 +1,5 @@
 {
-  "generated": "2026-07-30T05:23:33.344030+00:00",
+  "generated": "2026-07-30T05:35:50.796127+00:00",
   "universe": {
     "GSPC": "US equity",
     "N225": "Japan equity",
@@ -18,67 +18,78 @@
       "bars": 24743,
       "years": 98.2,
       "start": "1927-12-30",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "N225": {
       "bars": 15791,
       "years": 62.7,
       "start": "1965-01-05",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "GDAXI": {
       "bars": 11899,
       "years": 47.2,
       "start": "1980-01-02",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "HSI": {
       "bars": 10986,
       "years": 43.6,
       "start": "1982-01-04",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "KS11": {
       "bars": 10857,
       "years": 43.1,
       "start": "1983-05-03",
-      "audit": "n/a"
+      "audit": "ok",
+      "failed_checks": []
     },
     "TWII": {
       "bars": 14880,
       "years": 59.0,
       "start": "1970-01-05",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "AORD": {
       "bars": 11424,
       "years": 45.3,
       "start": "1982-01-04",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "GSPTSE": {
       "bars": 12050,
       "years": 47.8,
       "start": "1979-06-29",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "AEX": {
       "bars": 11138,
       "years": 44.2,
       "start": "1983-01-03",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "SPGSCI": {
       "bars": 14297,
       "years": 56.7,
       "start": "1970-01-02",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     },
     "NYICDX": {
       "bars": 14063,
       "years": 55.8,
       "start": "1971-01-04",
-      "audit": "n/a"
+      "audit": "warn",
+      "failed_checks": []
     }
   },
   "panel": {
@@ -88,8 +99,8 @@
     "n_series": 11
   },
   "charge": {
-    "prior_trials": 0,
-    "charged": 1,
+    "prior_trials": 1,
+    "charged": 2,
     "required_sharpe": 0.20981987034157681
   },
   "verdict": "PASS",
