@@ -493,6 +493,35 @@ Sharpe 0.139 的 REJECT**:那次用 12 只 ETF、2007–2025 共 19 年,而 19 �
 历史的实验不要做;② 宽扫 + 诚实 `n_trials` 会把门槛抬到数据买不起(386 trials 在 SR 0.85 上要
 29.5 年);③ 全样本 PASS ≠ 可部署,长样本买的是「溢价是否存在」而非「现在还能不能收」。
 
+
+### 同轮最重要的单个数字:旗舰 overnight_etf 的 PASS 是**零成本臂**(qs-pg3r)
+
+审计后本项目唯一站得住的独立 alpha PASS 是 `overnight_anom_ts_etf`(Sharpe 1.167)。把它按
+**累计 148 trials** 复验(需在 fornax 上显式 `QUANT_LEDGER`,见下),逐成本档的数字是:
+
+| 成本档(单边) | 0 bps | aggressive 0.6 | **central 2.8** | 5 bps | 10 bps |
+| --- | --- | --- | --- | --- | --- |
+| Sharpe | **+1.167** | +1.042 | **−0.002** | −1.171 | −3.486 |
+
+**完美单调,盈亏平衡成本 ≈ 2.8 bps/side —— 恰好等于 `cost_profile` 的 `us.stock` central 档。**
+也就是说 ledger 里那行旗舰 PASS 是一个**零成本回测**,而在实测成本下 Sharpe ≈ 0。paper track
+侧一致:live Sharpe **+0.40** vs paper 0.71(decay −0.30,drift −2.09%/yr)。判决
+`confirmed=False`。**这条结论不需要任何统计争论,它就是成本墙。**
+
+三个衍生缺陷(已开票):
+
+1. **零成本臂当了家族头条** —— 与 qs-9fp2 同源(异质臂冒充家族成果);`c0` 应标 `arm="control"`。
+2. **`family_history` 的 `sr_std=1.9125` 把不同成本假设当成不同试验**:14 行 Sharpe 从 −3.60 到
+   +1.17,而这个跨度是**确定性的成本差异**,不是抽样噪声。它进 `expected_max_sharpe(150, 1.91)`
+   后把门槛抬到 ~5.7,任何策略都不可能过。修法是「成本档是不同的东西」(进 family 身份,或离散度
+   只在同档内估),**不是调阈值** —— 绝不能为了救结果而放宽。
+3. **`sync_ledger.sh` 推到 `~/workspace/zc/.quant/ledger`(守借用机器铁律),而框架读
+   `LedgerRoot.canonical()` = `~/.quant/ledger`** —— 两条路径不相交,fornax 上累计计费**恒为 0**
+   (首跑实测 `prior_trials=0`,补 `QUANT_LEDGER` 后才变 148)。这是 qs-ldg 的复制通道版本。
+
+**净结论:本项目当前没有任何 confirmed 的独立 alpha sleeve。** 此前的 confirmed 状态建立在
+零成本/aggressive 成本档 + `prior_trials=0` 之上。
+
 ## 2026-07-19 批次(五票闭环)
 
 工程 + 研究各有交付；**REJECT / DATA_GATED 都是合法交付**。
