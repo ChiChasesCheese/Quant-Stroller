@@ -262,6 +262,18 @@ def _cumulative_trials(rows: pd.DataFrame) -> int:
 #   book    — 组合层拼装(risk-parity / ERC / 多 sleeve):该问 组合质量 + 尾部
 STACKS: tuple[str, ...] = ("alpha", "overlay", "book")
 
+# 一次实验在自己家族里扮演的角色(qs-armc)。同一个 e2e 脚本通常同时注册**策略臂**和
+# **对照臂**(buy-and-hold、未叠加的 raw 腿、MA200 过滤器),两者都值得归档——数字可复现
+# 才谈得上对账。但它们绝不是同一种东西:对照臂不是候选策略,把它当成家族成果上榜就是
+# 报告撒谎。实测代价:审计前 8 个家族的「最佳一行」是它自己的对照,31 个 PASS 里 7 行
+# 本身就是基准(macro_vol_target 簇的 raw 腿、vrp_timing 的 buy-and-hold),而
+# macro_vol_target / macro_overlay / mvt_ / high52w_timing 这四族的策略臂**打不过自己
+# 声明的对照**却全部记为 PASS。
+#
+# 刻意**不**做的事:对照臂照旧计入 family_history 的 trial 费用。把它剔除会让闸门变松,
+# 而 family_history 的契约是「绝不放宽」;多收一点费是保守方向,安全。
+ARMS: tuple[str, ...] = ("strategy", "control")
+
 # family 名前缀 -> stack 的回填映射(legacy 行没有 stack 列;新实验可显式传 stack=)。
 _STACK_PREFIXES: tuple[tuple[str, str], ...] = (
     ("macro_overlay", "overlay"),
@@ -350,7 +362,23 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     df = ledger.copy()
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
     df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
-    best = df.loc[df.groupby("_canonical")["sharpe"].idxmax()].copy()
+    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。legacy 行没有 arm 列 →
+    # 视为策略臂(不静默追认标注:受影响的脚本显式声明 arm 后重跑,行按 exp_id 自愈)。
+    if "arm" not in df.columns:
+        df["arm"] = "strategy"
+    df["arm"] = df["arm"].fillna("strategy")
+
+    def _headline_idx(sub: pd.DataFrame) -> Any:
+        """The row that represents this family: its best STRATEGY arm.
+
+        Per-family, not global: a family that only ever ledgered a control still gets a row
+        (silently dropping it would hide work) — the ``control_sharpe`` / ``beats_control``
+        columns then say so.
+        """
+        s = sub[sub["arm"] == "strategy"]
+        return (s if not s.empty else sub)["sharpe"].idxmax()
+
+    best = df.loc[[_headline_idx(sub) for _, sub in df.groupby("_canonical")]].copy()
     best["family"] = best["_canonical"]
     best["n_runs"] = df.groupby("_canonical").size().reindex(best["_canonical"]).to_numpy()
     # Visible alias debt: other spellings present in the ledger for this direction.
@@ -383,6 +411,23 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     # on legacy rows → NA so the desk column always exists without inventing True.
     if "deployable" not in best.columns:
         best["deployable"] = pd.NA
+    # 对照臂的成绩(qs-armc):家族自己声明的基准跑出多少。beats_control 为 False 的行
+    # 是**该家族的思路失败了**,与它记着什么 verdict 无关——一个打不过 buy-and-hold 的
+    # 择时规则、或打不过裸腿的 overlay,DSR-vs-零 照样能给它 PASS。<NA> = 没声明对照,
+    # 即「无人验证过它比什么都不做更好」,和 True 不是一回事。
+    ctrl_best = (
+        df[df["arm"] == "control"].groupby("_canonical")["sharpe"].max()
+        if (df["arm"] == "control").any()
+        else pd.Series(dtype=float)
+    )
+    best["control_sharpe"] = best["_canonical"].map(ctrl_best).to_numpy()
+    best["beats_control"] = pd.array(
+        [
+            pd.NA if pd.isna(c) else bool(s > c)
+            for s, c in zip(best["sharpe"], best["control_sharpe"], strict=True)
+        ],
+        dtype="boolean",
+    )
     cols = [
         "stack",
         "market",
@@ -394,6 +439,8 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "n_trials",
         "cum_trials",
         "dsr_prob",
+        "control_sharpe",
+        "beats_control",
         "n_runs",
         "deployable",
     ]
