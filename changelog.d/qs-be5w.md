@@ -1,4 +1,4 @@
-## 2026-07-30 · 融资从 WARN 变成真费用:净敞口书的 Sharpe 现在是超额 Sharpe (qs-be5w,#614)
+## 2026-07-30 · 融资从 WARN 变成真费用:净敞口书的 Sharpe 现在是超额 Sharpe (qs-be5w,#613)
 
 - **变更**:`run_experiment` 现在把**融资成本扣进 OOS 收益**,在任何闸门给它打分**之前**。
   `financing_gate` 从 qs-mrf2 起就用文字说对了这件事(「Sharpe +0.61 is NOT an excess Sharpe」),
