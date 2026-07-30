@@ -41,6 +41,7 @@ from quant.experiment.gates import (
     overlay_net_gain_gate,
     realized_beta_gate,
     scoring_coverage_gate,
+    tail_gain_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
@@ -197,6 +198,8 @@ class PrecomputedExperiment:
     use_overlay_bench: bool  # stack == "overlay" and benchmark is not None
     bench_oos: pd.Series | None  # precomputed benchmark OOS returns when use_overlay_bench
     min_delta_sharpe: float
+    overlay_claim: str
+    oos_weights: pd.DataFrame
     risk_detail: dict[str, Any] | None
     param_drift: pd.DataFrame | None
     decay_detail: dict[str, object] | None
@@ -230,6 +233,7 @@ def precompute_experiment(
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
+    overlay_claim: Literal["sharpe", "tail"] = "sharpe",
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
@@ -540,6 +544,8 @@ def precompute_experiment(
         use_overlay_bench=use_overlay_bench,
         bench_oos=bench_oos,
         min_delta_sharpe=min_delta_sharpe,
+        overlay_claim=overlay_claim,
+        oos_weights=oos_weights,
         risk_detail=risk_detail,
         param_drift=param_drift,
         decay_detail=decay_detail,
@@ -587,7 +593,20 @@ def finish_experiment(
     # Otherwise keep the historical DSR-vs-zero path byte-identical (qs-oqi AC).
     dsr: GateResult | None = None
     net_gain: GateResult | None = None
-    if pre.use_overlay_bench:
+    if pre.use_overlay_bench and pre.overlay_claim == "tail":
+        # qs-32gd: the overlay DECLARED it is making a tail claim, so it is judged on the tail —
+        # never as a fallback after the Sharpe question went against it. That ordering is the
+        # whole safeguard: a criterion you can switch to after seeing the answer is not a gate.
+        assert pre.bench_oos is not None
+        gates.append(
+            tail_gain_gate(
+                pre.oos,
+                pre.bench_oos,
+                pre.oos_weights.abs().sum(axis=1),
+                n_trials=effective_trials,
+            )
+        )
+    elif pre.use_overlay_bench:
         assert pre.bench_oos is not None  # narrowed by use_overlay_bench
         # qs-ctdi: overlay+benchmark used to skip multiple-testing accounting entirely (the
         # net-gain gate took no n_trials). Charge the SAME cumulative-DSR trials/dispersion the
@@ -653,6 +672,7 @@ def finish_experiment(
         "family": family,
         "stack": pre.stack,
         "arm": pre.arm,
+        "overlay_claim": pre.overlay_claim,
         "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
         "sharpe": float(pre.sharpe),
@@ -800,6 +820,7 @@ def run_experiment(
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
+    overlay_claim: Literal["sharpe", "tail"] = "sharpe",
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
@@ -839,6 +860,7 @@ def run_experiment(
         risk_report=risk_report,
         benchmark=benchmark,
         min_delta_sharpe=min_delta_sharpe,
+        overlay_claim=overlay_claim,
         reestimate=reestimate,
         signal_factory=signal_factory,
         param_grid=param_grid,
