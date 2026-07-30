@@ -42,9 +42,10 @@ from quant.data.funding import (
     load_klines_close,
 )
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 ROOT = Path("data/funding")
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FAMILY = "crypto_basis_carry"
 LOOKBACK = 7
 FRAC = 0.25

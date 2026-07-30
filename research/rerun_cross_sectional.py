@@ -8,16 +8,15 @@ This is the definitive verdict: clean data, automatic leakage gate, deflated Sha
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
 from quant.data.artifacts import load_artifact
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 ARTIFACT_VERSION = "9bea68f524e0ce91"  # sp500_pit_adjusted, see research/pit_data_quality.md
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 TOP_K = 80
 
 

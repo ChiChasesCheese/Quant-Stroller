@@ -23,6 +23,7 @@ from quant.data.fundamentals.quality import audit_fundamentals
 from quant.data.fundamentals.store import FundamentalStore
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 CONCEPTS = ["NetIncomeLoss", "StockholdersEquity"]
 MAX_TICKERS = 40  # cap EDGAR fetches for a snappy production test
@@ -84,7 +85,7 @@ def main() -> None:
         lookback=1,
         holding=21,
         n_trials=5,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="e2e_quality_roe",
     )
     print(

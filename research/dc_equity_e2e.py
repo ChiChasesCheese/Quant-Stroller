@@ -33,6 +33,7 @@ from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.sleeves import correlation_matrix, diversification_report
 
 # Liquid macro ETFs (committed: SPY/QQQ/TLT/GLD; fetched: EFA/EEM) + a dozen committed
@@ -47,7 +48,7 @@ FX_DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
 FX_INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
 
 START, END = datetime(2007, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _close_panel() -> pd.DataFrame:

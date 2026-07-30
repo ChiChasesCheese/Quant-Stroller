@@ -40,9 +40,10 @@ from quant.data.fundamentals.bulk import (
 )
 from quant.data.smallcap import smallcap_ohlcv_panels
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 LAKE = Path(os.environ.get("EDGAR_LAKE", "research/data_cache/edgar_lake")).expanduser()
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 COST = "conservative"  # US small-cap: wider spreads — the honest (never-relaxed) cost 档
 ADV_WINDOW, ADV_FLOOR, PRICE_FLOOR, BOTTOM_FRAC = 63, 5.0e5, 2.0, 0.5
 STALE_DAYS = 120  # a SUE expires if no fresh filing (delisting / stopped reporting)

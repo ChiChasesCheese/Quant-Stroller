@@ -25,7 +25,6 @@ the point is the pipeline runs end-to-end on FX and the leakage/truncation gate 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -34,6 +33,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # G10 vs USD. Yahoo quote convention is encoded in the ticker itself:
 #   xxxUSD=X -> USD per 1 unit foreign (already "foreign value in USD")
@@ -51,7 +51,7 @@ PAIRS = [
 ]
 START = datetime(2015, 1, 1, tzinfo=UTC)
 END = datetime(2025, 6, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _foreign_ccy(code: str) -> str:

@@ -21,6 +21,7 @@ from quant.backtest.regime import regime_breakdown
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 STORE = CsvBarStore(root="market_data")
 
@@ -53,7 +54,7 @@ def main() -> None:
         lookback=252,
         holding=21,
         n_trials=1,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="e2e_regime_benchmark",
     )
     oos = res.detail["oos_returns"]

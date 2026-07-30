@@ -13,7 +13,6 @@ real factor, not G10-specific luck. Pegged / structurally-devaluing currencies a
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,6 +21,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # Liquid, floating EM vs USD (all quoted USDxxx → invert to foreign-in-USD).
 # Excluded: CNY/HKD (pegs/managed), TRY/ARS (hyper-devaluation = permanent "cheap" trap).
@@ -75,7 +75,7 @@ def main() -> None:
         lookback=756,
         holding=21,
         n_trials=2,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="fx_value_em",
     )
     print("\n" + format_report(res))

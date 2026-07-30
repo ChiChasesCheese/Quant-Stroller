@@ -28,7 +28,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -38,8 +37,9 @@ from quant.data.insider.pit import apply_amendments, drop_routine_trades, net_bu
 from quant.data.insider.store import InsiderStore
 from quant.data.smallcap import smallcap_ohlcv_panels
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 COST = "conservative"
 ADV_WINDOW, ADV_FLOOR, PRICE_FLOOR, BOTTOM_FRAC = 63, 5.0e5, 2.0, 0.5
 WINDOW_MONTHS = 6

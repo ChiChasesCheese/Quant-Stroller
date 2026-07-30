@@ -18,6 +18,7 @@ import pandas as pd
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import vol_target
 
 STORE = CsvBarStore(root="market_data")
@@ -58,7 +59,7 @@ def main() -> None:
             lookback=252,
             holding=21,
             n_trials=3,
-            ledger_root=Path("research/ledger"),
+            ledger_root=LedgerRoot.canonical(),
             exp_id=f"e2e_vt_{tag.split()[0]}",
             construct=construct,
         )

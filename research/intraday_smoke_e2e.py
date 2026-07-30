@@ -15,7 +15,6 @@ live (intraday data is not committed), so it needs EODHD_API_KEY.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pandas as pd
 
@@ -27,10 +26,11 @@ from quant.data.ingest import load_bars
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
 from quant.data.storage.intraday_store import IntradayStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.strategy.sma_crossover import SmaCrossover
 
 SYM = "crypto.spot.BTC/USDT"
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _bundle() -> dict[str, pd.DataFrame]:

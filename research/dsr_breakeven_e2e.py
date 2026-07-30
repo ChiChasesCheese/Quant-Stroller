@@ -11,9 +11,7 @@ most generous question — how many families would clear even ONE honest look (n
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from quant.experiment.ledger import load_ledger, scoreboard
+from quant.experiment.ledger import LedgerRoot, load_ledger, scoreboard
 from quant.experiment.stats import breakeven_sharpe, max_trials
 
 N_OBS_REF = 4000  # ~16y of daily data, typical of our OOS windows
@@ -31,7 +29,7 @@ def main() -> None:
     print("  the bar jumps to ~1.0+. With only ~4y the bar is far higher — why a decent")
     print("  in-sample Sharpe on a short out-of-sample window still rejects.")
 
-    led = load_ledger(Path("research/ledger"))
+    led = load_ledger(LedgerRoot.canonical())
     if led.empty:
         return
     sb = scoreboard(led)

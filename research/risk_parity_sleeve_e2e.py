@@ -21,8 +21,6 @@ Runs OFFLINE on the committed baseline (DBC was seeded once via scripts.seed_mar
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
@@ -31,6 +29,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.allocation import erc_weights
 
 ETFS = ["SPY", "TLT", "GLD", "DBC"]  # equity / long bonds / gold / commodities
@@ -101,7 +100,7 @@ def main() -> None:
         lookback=WINDOW,
         holding=21,
         n_trials=1,  # exactly one configuration was evaluated
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="risk_parity_sleeve",
         market="us.stock",
     )

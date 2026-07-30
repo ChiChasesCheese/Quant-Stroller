@@ -44,7 +44,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
 
@@ -52,9 +51,10 @@ from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 # Small, deliberately comparable family: sign-of-N-day-return trend at three
 # horizon buckets. Two lookbacks per bucket, not a fine sweep — the point is the

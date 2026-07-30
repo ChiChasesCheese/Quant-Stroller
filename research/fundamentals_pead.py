@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
 
@@ -34,6 +33,7 @@ from quant.data.fundamentals.store import FundamentalStore
 from quant.data.ingest import load_bars
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 SECTORS = {
     "semis": [
@@ -147,7 +147,7 @@ def main() -> None:
         lookback=1,
         holding=63,
         n_trials=5,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id=f"pead_{which or 'all'}",
     )
     print(

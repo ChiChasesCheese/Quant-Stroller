@@ -39,6 +39,7 @@ from quant.data.fundamentals.bulk import (
 from quant.data.fundamentals.pit import first_announced, select_duration
 from quant.data.universe import SP500Universe
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 LAKE = Path(os.environ.get("EDGAR_LAKE", "research/data_cache/edgar_lake")).expanduser()
 CACHE = Path(os.environ.get("QUANT_DATA_CACHE", ".baseline_cache")).expanduser()
@@ -177,7 +178,7 @@ def main() -> None:
             lookback=1,
             holding=holding,
             n_trials=1,  # preregistered config; cumulative DSR adds the sweep via the ledger
-            ledger_root=Path("research/ledger"),
+            ledger_root=LedgerRoot.canonical(),
             exp_id=f"edgar_bulk_pead_h{holding}",
             market="us.stock",
         )

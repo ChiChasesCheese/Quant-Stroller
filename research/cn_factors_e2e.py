@@ -23,12 +23,13 @@ import numpy as np
 import pandas as pd
 
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
 PRICE = DATASET / "daily" / "price"
 VAL = DATASET / "daily" / "valuation"
 IND = DATASET / "financials" / "indicator.parquet"
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FRAC = 0.2  # top/bottom quintile each leg
 N_TRIALS = 5  # we test 5 distinct factors -> honest multiple-testing count for the DSR gate
 

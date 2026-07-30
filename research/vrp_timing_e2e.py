@@ -17,7 +17,6 @@ behavior, not a story.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,10 +25,11 @@ from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.macro.indicators import realized_variance, rolling_z, variance_risk_premium
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _bundle() -> dict[str, pd.DataFrame]:
@@ -73,12 +73,19 @@ def main() -> None:
     variants = {"vrp>0": vrp_positive, "vrp_z>-1": vrp_zscore, "buy_hold": buy_hold}
     n_trials = 2  # two genuine VRP timing rules tried (buy-hold is the benchmark, not a trial)
 
+    # qs-9fp2: the line above always said buy-hold was "the benchmark, not a trial" — but it was
+    # registered as an ordinary strategy arm, so it landed in the ledger as a PASS of family
+    # vrp_timing (Sharpe 0.805) and the timing rules were scored against ZERO, never against it.
+    # Saying it in a comment is not saying it to the machine.
     rows = []
     for tag, fn in variants.items():
+        is_control = fn is buy_hold
         res = run_experiment(
             fn,
             bundle,
             family="vrp_timing",
+            arm="control" if is_control else "strategy",
+            benchmark=None if is_control else buy_hold,
             lookback=21,
             holding=1,
             n_trials=n_trials,

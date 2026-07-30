@@ -35,8 +35,9 @@ from quant.data.artifacts import clean_panel
 from quant.data.shortdata import finra, panels
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LED = Path("research/ledger")
+LED = LedgerRoot.canonical()
 START, END = "2018-01-01", "2026-07-10"
 
 

@@ -23,6 +23,7 @@ from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.sleeves import correlation_matrix, stress_correlation
 
 COUNTRIES = ["EWJ", "EWG", "EWU", "EWA", "EWC", "EWL", "EWQ", "EWP", "EWD", "EWN", "EWH", "EWS"]
@@ -72,7 +73,7 @@ def main() -> None:
         lookback=756,
         holding=21,
         n_trials=3,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="country_value",
     )
     print("\n" + format_report(res))

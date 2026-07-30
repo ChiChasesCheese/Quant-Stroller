@@ -34,7 +34,7 @@ from quant.core.cost_model import cost_bps, cost_profile, default_cost_scenario
 from quant.data.raw import raw_ohlcv_panels
 from quant.execution.protections import default_live_protections
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import family_history, load_ledger
+from quant.experiment.ledger import LedgerRoot, family_history, load_ledger
 from quant.papertrack import run_track
 from quant.papertrack.books import OVERNIGHT_ETF_SYMS, overnight_etf_book
 
@@ -45,7 +45,7 @@ MARKET = "us.stock"
 SCENARIOS = ("aggressive", "central")
 START = datetime(2004, 1, 1, tzinfo=UTC)
 END = datetime(2026, 7, 13, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 OUT_JSON = Path("research/overnight_etf_truecost_results.json")
 NOTE_PATH = Path("research/paper_track/overnight_etf/truecost_adjudication.txt")
 

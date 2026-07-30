@@ -20,13 +20,14 @@ import pandas as pd
 
 from quant.backtest.report import format_report
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
 PRICE_DIR = DATASET / "daily" / "price"
 HS300 = DATASET / "index" / "components_hs300.parquet"
 # A-share round-trip cost proxy: ~2.5bps commission/side + 5bps sell-side stamp duty + spread.
 FEE_BPS = 15.0
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _pit_membership() -> pd.DataFrame:

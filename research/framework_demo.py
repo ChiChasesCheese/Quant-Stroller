@@ -19,7 +19,7 @@ import pandas as pd
 
 from quant.data.artifacts import build_artifact, load_artifact
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import LedgerRoot, load_ledger
 
 
 def xs_momentum(
@@ -47,7 +47,7 @@ def main() -> None:
     )
     clean = load_artifact("sp500_pit_close", manifest["version"], root=art_root)
 
-    ledger_root = Path("research/ledger")
+    ledger_root = LedgerRoot.canonical()
     res = run_experiment(
         xs_momentum,
         {"close": clean},

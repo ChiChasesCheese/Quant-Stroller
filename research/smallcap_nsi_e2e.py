@@ -65,12 +65,13 @@ from quant.data.fundamentals.bulk import (
 )
 from quant.data.smallcap import smallcap_ohlcv_panels
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.overfitting import cpcv_pbo
 from quant.experiment.overfitting import probability_of_backtest_overfitting as cscv_pbo
 from quant.portfolio.factor_risk import rolling_beta
 
 LAKE = Path(os.environ.get("EDGAR_LAKE", "research/data_cache/edgar_lake")).expanduser()
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 COST = "conservative"  # US small-cap: wider spreads — the honest (never-relaxed) cost 档
 ADV_WINDOW, ADV_FLOOR, PRICE_FLOOR, BOTTOM_FRAC = 63, 5.0e5, 2.0, 0.5
 FAMILY = "nsi_dilution"  # SAME family as the large-cap round — continues the trial count

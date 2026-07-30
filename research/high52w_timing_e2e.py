@@ -18,7 +18,6 @@ a bare positive Sharpe.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,9 +26,10 @@ from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 HIGH_WINDOW = 252  # ~52 weeks of trading days
 MA_WINDOW = 200
 
@@ -79,21 +79,31 @@ def main() -> None:
         f"{bundle['close'].index[-1].date()}\n"
     )
 
-    # two genuine 52wh timing rules are the trials; MA200 and buy-hold are benchmarks.
+    # two genuine 52wh timing rules are the trials; MA200 and buy-hold are CONTROLS (qs-9fp2).
+    # Declaring that is not bookkeeping: before it, all four arms were independent DSR-vs-zero
+    # runs in one family, so the scoreboard headlined MA200's 0.887 as "high52w_timing's best
+    # result" and both 52wh arms booked PASS at 0.774/0.832 — i.e. the family's own pre-declared
+    # guard ("52wh must beat MA200") had already FAILED, and nothing in the machine said so.
+    # The rule switches between SPX and cash, so its claim is incremental to holding SPX: that
+    # makes it an overlay, and MA200 — the tougher control, and the declared guard — its
+    # benchmark. The guard is now the verdict.
     variants = {
-        "near_high_10%": near_high_10,
-        "near_high_5%": near_high_05,
-        "ma200_filter": ma200_filter,
-        "buy_hold": buy_hold,
+        "near_high_10%": (near_high_10, "strategy"),
+        "near_high_5%": (near_high_05, "strategy"),
+        "ma200_filter": (ma200_filter, "control"),
+        "buy_hold": (buy_hold, "control"),
     }
     n_trials = 2
 
     results = {}
-    for tag, fn in variants.items():
+    for tag, (fn, arm) in variants.items():
         res = run_experiment(
             fn,
             bundle,
             family="high52w_timing",
+            arm=arm,
+            stack="overlay" if arm == "strategy" else "alpha",
+            benchmark=ma200_filter if arm == "strategy" else None,
             lookback=HIGH_WINDOW,
             holding=1,
             n_trials=n_trials,

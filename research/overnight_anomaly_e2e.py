@@ -51,10 +51,11 @@ from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 STORE = CsvBarStore(root="market_data")
 UNIVERSE = ("SPY", "QQQ", "IWM", "DIA")  # 4 traditional US broad-market ETFs
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 NOTE_JSON = Path("research/overnight_anomaly_results.json")
 
 

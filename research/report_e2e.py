@@ -12,7 +12,6 @@ real gates and real trade stats.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -21,6 +20,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 UNIVERSE = [
     "AAPL",
@@ -41,7 +41,7 @@ UNIVERSE = [
 ]
 START = datetime(2010, 1, 1, tzinfo=UTC)
 END = datetime(2024, 12, 31, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def load_close_panel(symbols: list[str]) -> pd.DataFrame:

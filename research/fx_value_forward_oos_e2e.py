@@ -19,7 +19,6 @@ it does not add to the multiple-testing count of the FX family.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,6 +26,7 @@ import pandas as pd
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # LOCKED design (do not tune)
 LOOKBACK, FRAC_N, HOLDING = 756, 3, 21
@@ -35,7 +35,7 @@ END = datetime(2025, 12, 31, tzinfo=UTC)
 FETCH_START = datetime(2009, 1, 1, tzinfo=UTC)  # 4y lead-in so the 756d anchor is warm at 2013
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
 INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def fx_value_signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:

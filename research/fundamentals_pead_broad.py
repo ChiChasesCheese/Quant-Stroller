@@ -23,6 +23,7 @@ from quant.data.fundamentals.store import FundamentalStore
 from quant.data.ingest import load_bars
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # reuse the universe/mask + SUE helpers from sibling research scripts
 sys.path.insert(0, str(Path(__file__).parent))
@@ -74,7 +75,7 @@ def main() -> None:
         lookback=1,
         holding=63,
         n_trials=5,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="pead_broad",
     )
     print(

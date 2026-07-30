@@ -11,7 +11,6 @@ documented robust factors, so this is a fresh-universe research test, not FX-var
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
 
@@ -19,6 +18,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 PAIRS = [
     "BTC/USD",
@@ -73,7 +73,7 @@ def main() -> None:
         lookback=30,
         holding=7,
         n_trials=2,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="crypto_xs_momentum",
     )
     print("\n" + format_report(res))

@@ -29,7 +29,6 @@ both multi-horizon variants should beat (or at least tie) the single-window
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -38,10 +37,11 @@ from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.macro.indicators import realized_variance, variance_risk_premium
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 HORIZONS = (5, 21, 63)
 EWMA_WEIGHTS = (0.5, 0.3, 0.2)  # short/mid/long, sums to 1.0
 

@@ -20,8 +20,9 @@ import pandas as pd
 
 from quant.data.crossasset import cn_futures_panel
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 OUT_JSON = Path("research/cn_fut_strats_results.json")
 
 
