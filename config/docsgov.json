@@ -743,6 +743,10 @@
    {
     "path": "docs/ideas/cross-asset-trend.md",
     "last_reviewed": "2026-07-30"
+   },
+   {
+    "path": "docs/guides/research-campaign-playbook.md",
+    "last_reviewed": "2026-07-30"
    }
   ]
  },
@@ -1299,6 +1303,10 @@
    "docs/ideas/cross-asset-trend.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/guides/research-campaign-playbook.md": {
+    "owner": "research",
+    "type": "guide"
    }
   }
  }

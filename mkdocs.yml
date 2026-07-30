@@ -69,6 +69,7 @@ nav:
       - "0 · 总览": quant/index.md
       - "0b · 研究总账(试过什么·结论)": research-log.md
       - "1 · 跑一个实验": guides/run-an-experiment.md
+      - "1b · 研究战役 playbook": guides/research-campaign-playbook.md
       - "2 · Agent 自动接票开发": guides/agent-ticket-workflow.md
       - "3 · Cloud Review 闭环(Bugbot→Agent)": guides/cloud-review-loop.md
       - "4 · 为什么回测会撒谎": concepts/why-backtests-lie.md
