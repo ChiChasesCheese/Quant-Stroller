@@ -281,20 +281,25 @@ def cross_market_close_panel(
             audit[code] = {"kept": False, "reason": "missing"}
             continue
         years = len(bars) / 252.0
+        # Length filter BEFORE the audit, deliberately: a series that this call is about to
+        # discard for being too short must not be able to abort the whole panel. The first
+        # version audited first and a 1.2-year member of a 59-code enumeration raised
+        # DataQualityError("too short to claim alpha") — a FAIL about a series nobody was going
+        # to use, which made the helper unusable for exactly the broad baskets it exists for.
+        if years < min_years:
+            audit[code] = {"kept": False, "years": round(years, 1), "reason": f"< {min_years:g}y"}
+            continue
         rep = audit_bars(bars)
-        rep.raise_if_failed()
+        rep.raise_if_failed()  # a FAIL on a series we ARE keeping is fatal, as it should be
         audit[code] = {
-            "kept": years >= min_years,
+            "kept": True,
             "bars": len(bars),
             "years": round(years, 1),
             "start": str(bars["ts"].iloc[0])[:10],
             "audit": rep.worst.value,
             "warn_checks": [c.name for c in rep.checks if c.severity is Severity.WARN],
         }
-        if years >= min_years:
-            series[code] = bars.set_index("ts")["close"].astype(float)
-        else:
-            audit[code]["reason"] = f"< {min_years:g}y"
+        series[code] = bars.set_index("ts")["close"].astype(float)
     if not series:
         return pd.DataFrame(), pd.DataFrame(), audit
     close = pd.DataFrame(series).sort_index()
