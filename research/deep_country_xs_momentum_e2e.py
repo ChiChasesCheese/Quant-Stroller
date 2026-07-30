@@ -156,8 +156,10 @@ def main() -> None:
     charged = prior + 1
     print(f"family {FAMILY!r} prior charge: {prior} trials (realized SR std {sr_std})")
     print(
-        f"at {charged} cumulative trials and {len(close) / 252:.1f}y the gate needs Sharpe "
-        f"{breakeven_sharpe(charged, len(close)):.3f}\n"
+        f"PLANNING estimate — at {charged} cumulative trials and the FULL PANEL "
+        f"({len(close) / 252:.1f}y) the bar would be Sharpe "
+        f"{breakeven_sharpe(charged, len(close)):.3f}; the gate scores the shorter OOS slice, so "
+        f"the real bar is higher and is reported after the run\n"
     )
 
     res = run_experiment(
@@ -183,6 +185,11 @@ def main() -> None:
     print(
         f"gate-required length at Sharpe {res.sharpe:.3f}: "
         f"{minimum_gate_length(charged, res.sharpe) / 252:.1f}y"
+    )
+    # The bar that actually applied: computed on the REALIZED OOS length, not the panel.
+    print(
+        f"real bar at {charged} trials x {len(oos) / 252:.1f}y OOS: "
+        f"{breakeven_sharpe(charged, len(oos)):.3f}  (measured {res.sharpe:.3f})"
     )
     print("\n=== Sharpe by decade (the decay question — a different clock from TS momentum) ===")
     table = _decade_table(oos)
