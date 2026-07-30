@@ -720,6 +720,9 @@ def finish_experiment(
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": pre.metrics.max_drawdown,
             "trades": pre.trade_summary,
+            # qs-igbe: annualized turnover travels with the result too, not just the ledger row —
+            # a caller comparing two constructions must be able to read what each actually traded.
+            "turnover_ann": pre.turnover_ann,
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
             "metrics": pre.metrics.summary(),

@@ -61,7 +61,10 @@ ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记
 逆波动权重每天重算,以 **23.9x** 年化换手运行、在 3bps 下付掉 **0.19 的 Sharpe**(毛 0.296 → 净
 0.105)。**`holding=` 只告诉引擎多久「允许」换仓,它不会替你把权重钉住** —— 要真的钉住得在
 `construct=` 里做。一个没有报出换手的 net Sharpe 是不可读的:读者分不清「信号弱」和「构造把边际
-交易掉了」。
+交易掉了」。同一个值也在 `res.detail["turnover_ann"]` —— 比较两种构造的调用方(如
+`research/tradable_tsmom_true_monthly_e2e.py` 的 daily-drift vs true-monthly 两臂)必须能直接读到
+各自实际交易了多少,而不是回头去查 ledger。**实测这个修复值多少**:可交易趋势书从换手 13.6x /
+Sharpe +0.520 变成 3.2x / **+0.590**(Δ **+0.070**,两臂同数据,归因干净)。
 
 **可选判决通知(2026-07-19, qs-1yp.23 / #431):**`run_experiment(..., notify=)` /
 `promote(..., notify=)` 接受可选 `NotificationManager`(`build_notify_manager` 构造:

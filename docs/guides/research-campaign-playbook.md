@@ -382,6 +382,35 @@ minute 档 2.0× 成本乘子),**换手是这个项目里比信号更值得优�
 高于单块,不成立),再说「问题在等 gross 的合并规则」(三块波动 7.1/6.7/5.1% 接近,等 gross ≈
 等风险,也不成立)。**逐块归因和成本归因各花一次运行就否掉了两个先验。**
 
+## 6g · 本地 docsgov 绿 ≠ CI docsgov 绿
+
+一个小但会反复咬人的坑,本轮实测到:**本地 `docsgov all` 判的是「未提交/本分支的改动」,CI 判的是
+「整条 PR vs main」。** 于是这个序列会红:
+
+1. PR #610 里改了 `src/quant/experiment/harness.py` **并**同步了 `docs/reference/experiment-framework.md`
+   —— 两者都在同一条 PR,`impact-warn` 满意;
+2. #610 合入 main,那份文档改动进了 main;
+3. PR #611 **又**改了 `harness.py`,而文档已经在 main、**不在这条 PR 的 diff 里** ⇒ `impact-warn` FAIL。
+
+本地跑不出来,因为本地看不到「这条 PR 的边界」。**这不是误报**:同一份代码面被连续两条 PR 改动时,
+第二条确实需要自己同步一次文档(否则文档只反映第一次改动)。
+
+**做法**:连续改同一个 src 模块时,**每条 PR 都要带上对应文档的一处改动**;别指望上一条 PR 的文档
+改动能替这一条顶账。收工前用 `DOCSGOV_PR_NUMBER=<本PR号> uv run python -m quant.docsgov all` 跑一遍
+**并且**记住它仍看不到 PR 边界 —— 真正的判据在 CI。
+
+### 同源的第二个坑:squash-merge 之后别在同一分支上继续
+
+同一次踩到的还有:**把分支 squash-merge 掉之后,继续在那条分支上提交**。squash 在 main 上造了一个
+内容相同但 SHA 不同的提交,于是分支与 main 的 merge-base 停在合并之前 —— 后续提交在 GitHub 看来会
+把 #610 的改动**再应用一次**,PR 直接变成 `CONFLICTING`,而 **GitHub 对 CONFLICTING 的 PR 根本不跑
+checks**(表现是「没有任何 run 被注册」,很容易误读成 CI 排队慢)。本地 `git diff origin/main..HEAD`
+反而是干净的,所以更容易被骗。
+
+**做法**:合并后**立刻**从新的 `origin/main` 开分支。已经踩了的话,`git diff origin/main..HEAD >
+patch` → 新分支 → `git apply`,比 rebase 干净。诊断口径:`gh pr view <N> --json mergeable`,
+`CONFLICTING` 就是「没 run」的原因,不要去查 runner。
+
 ## 7 · 检查清单(照着做)
 
 ```text
@@ -403,6 +432,7 @@ minute 档 2.0× 成本乘子),**换手是这个项目里比信号更值得优�
 [ ] 9. ideas 页(PASS 和 REJECT 都要写)+ research note + ledger + bd close
 [ ] 9b. 若要提一条新判据:先算它自己的门槛与分辨力,并让它付同样的多重检验账(§6e)
 [ ] 10. 收工绿灯:scoped pytest + ruff + mypy src + docsgov
+[ ] 10b. 连续两条 PR 改同一个 src 模块时,第二条也要带文档改动——本地 docsgov 看不到 PR 边界(§6g)
 ```
 
 ## 8 · 反模式(那轮实测出来的)
