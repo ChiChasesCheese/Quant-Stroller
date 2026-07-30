@@ -244,6 +244,7 @@ def cross_market_close_panel(
     *,
     exchange: str = "INDX",
     min_years: float = 0.0,
+    max_abs_return: float | None = 1.0,
     root: Path | str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
     """``(close, traded, audit)`` for a basket spanning MULTIPLE trading calendars.
@@ -263,6 +264,16 @@ def cross_market_close_panel(
       estimate and hence inflates whatever position sizes on it. This is the failure mode that
       makes a naive global panel look less risky than the sum of its parts.
 
+    ``max_abs_return`` drops any series carrying a physically impossible daily move (default: a
+    100% one-day change in an *index* is a vendor misprint, not a market). This exists because
+    :func:`quant.data.quality.audit_bars` rates a **single** bad tick only WARN at series level
+    while the harness's panel-level ``data_quality`` gate FAILs on any such bar — so a helper whose
+    job is to hand the harness a clean panel has to apply the stricter rule itself. Measured cost of
+    not doing so: ``BCOMPR`` prints 224.50 -> 1496.35 on 2023-12-25 (**+567% on Christmas Day**),
+    which sailed through the per-series audit as WARN and then failed the experiment's own data
+    gate, voiding the run. Pass ``None`` to disable — appropriate for crypto, where >100% days are
+    real.
+
     ``min_years`` drops series shorter than a bar-count threshold (252 bars/year) and records the
     reason in the returned audit dict. Every kept series is passed through
     :func:`quant.data.quality.audit_bars` and its worst severity reported; a FAIL raises, because
@@ -281,20 +292,36 @@ def cross_market_close_panel(
             audit[code] = {"kept": False, "reason": "missing"}
             continue
         years = len(bars) / 252.0
+        # Length filter BEFORE the audit, deliberately: a series that this call is about to
+        # discard for being too short must not be able to abort the whole panel. The first
+        # version audited first and a 1.2-year member of a 59-code enumeration raised
+        # DataQualityError("too short to claim alpha") — a FAIL about a series nobody was going
+        # to use, which made the helper unusable for exactly the broad baskets it exists for.
+        if years < min_years:
+            audit[code] = {"kept": False, "years": round(years, 1), "reason": f"< {min_years:g}y"}
+            continue
+        close_col = bars.set_index("ts")["close"].astype(float)
+        if max_abs_return is not None:
+            worst = float(close_col.pct_change(fill_method=None).abs().max())
+            if worst > max_abs_return:
+                when = close_col.pct_change(fill_method=None).abs().idxmax()
+                audit[code] = {
+                    "kept": False,
+                    "years": round(years, 1),
+                    "reason": f"impossible {worst:+.0%} move on {str(when)[:10]}",
+                }
+                continue
         rep = audit_bars(bars)
-        rep.raise_if_failed()
+        rep.raise_if_failed()  # a FAIL on a series we ARE keeping is fatal, as it should be
         audit[code] = {
-            "kept": years >= min_years,
+            "kept": True,
             "bars": len(bars),
             "years": round(years, 1),
             "start": str(bars["ts"].iloc[0])[:10],
             "audit": rep.worst.value,
             "warn_checks": [c.name for c in rep.checks if c.severity is Severity.WARN],
         }
-        if years >= min_years:
-            series[code] = bars.set_index("ts")["close"].astype(float)
-        else:
-            audit[code]["reason"] = f"< {min_years:g}y"
+        series[code] = close_col
     if not series:
         return pd.DataFrame(), pd.DataFrame(), audit
     close = pd.DataFrame(series).sort_index()

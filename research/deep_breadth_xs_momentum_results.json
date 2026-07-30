@@ -1,0 +1,568 @@
+{
+  "generated": "2026-07-30T09:05:32.261316+00:00",
+  "blocks": {
+    "country": [
+      "GSPC",
+      "N225",
+      "GDAXI",
+      "HSI",
+      "KS11",
+      "TWII",
+      "AORD",
+      "GSPTSE",
+      "AEX"
+    ],
+    "commodity": [
+      "BCOMBO",
+      "BCOMCO",
+      "BCOMCT",
+      "BCOMFC",
+      "BCOMGO",
+      "BCOMIN",
+      "BCOMKC",
+      "BCOMLH",
+      "BCOMNG",
+      "BCOMOJ",
+      "BCOMRB",
+      "BCOMSB",
+      "BCOMSM",
+      "BCOMSO",
+      "BCOMSY",
+      "BCOMWH",
+      "BCOMZS"
+    ],
+    "sector": [
+      "SP500-15",
+      "SP500-20",
+      "SP500-25",
+      "SP500-30",
+      "SP500-35",
+      "SP500-40",
+      "SP500-45",
+      "SP500-50",
+      "SP500-55"
+    ]
+  },
+  "breadth": 35,
+  "audit": {
+    "GSPC": {
+      "kept": true,
+      "bars": 24743,
+      "years": 98.2,
+      "start": "1927-12-30",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "N225": {
+      "kept": true,
+      "bars": 15791,
+      "years": 62.7,
+      "start": "1965-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "GDAXI": {
+      "kept": true,
+      "bars": 11899,
+      "years": 47.2,
+      "start": "1980-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "HSI": {
+      "kept": true,
+      "bars": 10986,
+      "years": 43.6,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "KS11": {
+      "kept": true,
+      "bars": 10857,
+      "years": 43.1,
+      "start": "1983-05-03",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "TWII": {
+      "kept": true,
+      "bars": 14880,
+      "years": 59.0,
+      "start": "1970-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "AORD": {
+      "kept": true,
+      "bars": 11424,
+      "years": 45.3,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "GSPTSE": {
+      "kept": true,
+      "bars": 12050,
+      "years": 47.8,
+      "start": "1979-06-29",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "AEX": {
+      "kept": true,
+      "bars": 11138,
+      "years": 44.2,
+      "start": "1983-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMAG": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMAL": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMBO": {
+      "kept": true,
+      "bars": 8905,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMCC": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMCL": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMCN": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMCO": {
+      "kept": true,
+      "bars": 8924,
+      "years": 35.4,
+      "start": "1990-12-31",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMCT": {
+      "kept": true,
+      "bars": 8901,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMEN": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMFC": {
+      "kept": true,
+      "bars": 8938,
+      "years": 35.5,
+      "start": "1990-12-31",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMGC": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMGO": {
+      "kept": true,
+      "bars": 8945,
+      "years": 35.5,
+      "start": "1990-12-31",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMGR": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMHG": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMHO": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMIN": {
+      "kept": true,
+      "bars": 8922,
+      "years": 35.4,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMKC": {
+      "kept": true,
+      "bars": 8905,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMKW": {
+      "kept": false,
+      "years": 13.6,
+      "reason": "< 30y"
+    },
+    "BCOMLC": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMLH": {
+      "kept": true,
+      "bars": 8904,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMLI": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMNG": {
+      "kept": true,
+      "bars": 8915,
+      "years": 35.4,
+      "start": "1991-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMNI": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMOJ": {
+      "kept": true,
+      "bars": 8939,
+      "years": 35.5,
+      "start": "1990-12-31",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMPA": {
+      "kept": false,
+      "years": 7.2,
+      "reason": "< 30y"
+    },
+    "BCOMPB": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMPE": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMPL": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMPR": {
+      "kept": false,
+      "years": 36.0,
+      "reason": "impossible +567% move on 2023-12-25"
+    },
+    "BCOMRB": {
+      "kept": true,
+      "bars": 8902,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMSB": {
+      "kept": true,
+      "bars": 8904,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMSI": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMSM": {
+      "kept": true,
+      "bars": 8947,
+      "years": 35.5,
+      "start": "1990-12-31",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMSN": {
+      "kept": false,
+      "years": 24.8,
+      "reason": "< 30y"
+    },
+    "BCOMSO": {
+      "kept": true,
+      "bars": 8910,
+      "years": 35.4,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMSP": {
+      "kept": false,
+      "years": 1.2,
+      "reason": "< 30y"
+    },
+    "BCOMSY": {
+      "kept": true,
+      "bars": 8904,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMTR": {
+      "kept": false,
+      "years": 17.0,
+      "reason": "< 30y"
+    },
+    "BCOMWH": {
+      "kept": true,
+      "bars": 8905,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "BCOMZS": {
+      "kept": true,
+      "bars": 8897,
+      "years": 35.3,
+      "start": "1991-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-15": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-20": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-25": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-30": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-35": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-40": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-45": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-50": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-55": {
+      "kept": true,
+      "bars": 8349,
+      "years": 33.1,
+      "start": "1993-05-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SP500-60": {
+      "kept": false,
+      "years": 24.4,
+      "reason": "< 30y"
+    }
+  },
+  "charge": {
+    "prior_trials": 13,
+    "charged": 14
+  },
+  "verdict": "REJECT",
+  "sharpe": 0.1051867406417351,
+  "max_dd": -0.3025892559050838,
+  "cagr": 0.0032600702689786765,
+  "real_bar": 0.4643546771414644,
+  "gates": {
+    "data_quality": "ok",
+    "truncation_invariance": "ok",
+    "deflated_sharpe": "fail",
+    "crowding": "ok",
+    "scoring_coverage": "ok",
+    "realized_beta": "ok",
+    "report_beta_dominated": "ok",
+    "financing_disclosure": "ok"
+  },
+  "decades": [
+    {
+      "decade": "1970s",
+      "n_days": 483,
+      "sharpe": -0.8281160459911723
+    },
+    {
+      "decade": "1980s",
+      "n_days": 3108,
+      "sharpe": 0.10876238996838951
+    },
+    {
+      "decade": "1990s",
+      "n_days": 2862,
+      "sharpe": 0.9384846174315743
+    },
+    {
+      "decade": "2000s",
+      "n_days": 2617,
+      "sharpe": 0.05552157197995297
+    },
+    {
+      "decade": "2010s",
+      "n_days": 2617,
+      "sharpe": -0.4123198608216224
+    },
+    {
+      "decade": "2020s",
+      "n_days": 1694,
+      "sharpe": -0.032816573553843736
+    }
+  ]
+}

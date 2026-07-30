@@ -51,6 +51,26 @@ def raw_has_exchange(exchange: str, *, root: Path | str | None = None) -> bool:
     return (raw_root(root) / "raw" / "eodhd" / "eod" / exchange).is_dir()
 
 
+def raw_exchange_codes(exchange: str, *, root: Path | str | None = None) -> list[str]:
+    """Every code this host has archived EOD bars for, on one exchange.
+
+    The sibling of :func:`raw_has_exchange`: that one answers "is this exchange here at all", this
+    one answers "which series". It reads the directory rather than a symbol list because
+    ``raw/eodhd/symbol_lists`` only covers ``US`` — an INDX or GBOND study has no manifest to read,
+    and enumerating a basket is exactly what a cross-sectional study must do before it can declare
+    a universe. It belongs here (and not in the research script that wanted it) because globbing
+    the raw zone is a data-layer privilege: ``tests/data/test_layer_discipline.py`` forbids research
+    code from touching those paths at all.
+
+    Empty list off-host — same contract as every other reader here, so a caller can distinguish
+    "no such exchange" from "no matching codes" via :func:`raw_has_exchange`.
+    """
+    eod = raw_root(root) / "raw" / "eodhd" / "eod" / exchange
+    if not eod.is_dir():
+        return []
+    return sorted(p.stem for p in eod.glob("*.parquet"))
+
+
 def raw_symbol_records(
     exchange: str,
     *,
