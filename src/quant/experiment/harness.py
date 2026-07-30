@@ -178,6 +178,7 @@ class PrecomputedExperiment:
     sharpe: float
     metrics: BacktestResult
     trade_summary: dict[str, Any]
+    turnover_ann: float
     # every FAIL-capable / advisory gate that does NOT read the ledger AND that
     # run_experiment historically placed BEFORE the ledger-dependent gates: data_quality,
     # truncation_invariance(s), trade_mode(s), decay (advisory, only when reestimate!="none").
@@ -430,6 +431,17 @@ def precompute_experiment(
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
     trade_summary = trade_stats(trades)
+    # qs-igbe: annualized turnover — sum|Δw| per bar, annualized. Nothing recorded this before,
+    # which is how a book that *declared* a monthly rebalance (holding=21) but recomputed its
+    # inverse-vol weights EVERY DAY ran at 23.9x annual turnover unnoticed, paying away 0.19 of
+    # Sharpe (gross 0.296 -> net 0.105 at 3bps). `holding=` only tells the engine how often it MAY
+    # trade; it does not pin the weights. A net Sharpe whose turnover is unstated is not readable,
+    # so this travels with every verdict from here on.
+    turnover_ann = (
+        float(oos_weights.diff().abs().sum(axis=1).mean() * periods_per_year)
+        if not oos_weights.empty
+        else float("nan")
+    )
     decay_detail = (
         sharpe_decay(oos, periods_per_year=periods_per_year) if param_drift is not None else None
     )
@@ -501,6 +513,7 @@ def precompute_experiment(
         sharpe=float(sharpe),
         metrics=metrics,
         trade_summary=trade_summary,
+        turnover_ann=turnover_ann,
         gates=gates,
         coverage_gate=coverage_gate,
         beta_gate=beta_gate,
@@ -668,6 +681,7 @@ def finish_experiment(
         # via detail["trades"], but never reached cross-run memory — so the ledger couldn't be
         # filtered/sorted by win rate or profit factor. Schema-tolerant (union_by_name in
         # ledger.load_ledger), so pre-existing rows just read NULL here.
+        "turnover_ann": pre.turnover_ann,
         **{f"trade_{k}": v for k, v in pre.trade_summary.items()},
         # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
         # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
