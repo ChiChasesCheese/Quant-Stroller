@@ -69,7 +69,7 @@ import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.data.panel import cross_market_close_panel
-from quant.data.raw import raw_symbol_records
+from quant.data.raw import raw_exchange_codes
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot, family_history
 from quant.experiment.stats import breakeven_sharpe, minimum_gate_length
@@ -89,13 +89,13 @@ FEE_BPS = 3.0
 
 
 def _block_members(root: Path | str | None = None) -> dict[str, list[str]]:
-    """The three blocks, resolved from the exchange's own symbol list where possible."""
-    codes: list[str] = []
-    try:
-        recs = raw_symbol_records("INDX", root=root)
-        codes = [str(r.get("Code", "")) for r in recs]
-    except Exception:
-        codes = []
+    """The three blocks, resolved from what the host has actually archived.
+
+    Enumerated with :func:`quant.data.raw.raw_exchange_codes`, not from a symbol list:
+    ``raw/eodhd/symbol_lists`` only covers ``US``, so an INDX study has no manifest and the first
+    draft of this script silently produced two empty blocks.
+    """
+    codes = raw_exchange_codes("INDX", root=root)
     blocks: dict[str, list[str]] = {"country": list(COUNTRY)}
     for name, pat in BLOCK_PATTERNS.items():
         rx = re.compile(rf"^{pat}$")
