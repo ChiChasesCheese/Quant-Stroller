@@ -399,6 +399,18 @@ minute 档 2.0× 成本乘子),**换手是这个项目里比信号更值得优�
 改动能替这一条顶账。收工前用 `DOCSGOV_PR_NUMBER=<本PR号> uv run python -m quant.docsgov all` 跑一遍
 **并且**记住它仍看不到 PR 边界 —— 真正的判据在 CI。
 
+### 同源的第二个坑:squash-merge 之后别在同一分支上继续
+
+同一次踩到的还有:**把分支 squash-merge 掉之后,继续在那条分支上提交**。squash 在 main 上造了一个
+内容相同但 SHA 不同的提交,于是分支与 main 的 merge-base 停在合并之前 —— 后续提交在 GitHub 看来会
+把 #610 的改动**再应用一次**,PR 直接变成 `CONFLICTING`,而 **GitHub 对 CONFLICTING 的 PR 根本不跑
+checks**(表现是「没有任何 run 被注册」,很容易误读成 CI 排队慢)。本地 `git diff origin/main..HEAD`
+反而是干净的,所以更容易被骗。
+
+**做法**:合并后**立刻**从新的 `origin/main` 开分支。已经踩了的话,`git diff origin/main..HEAD >
+patch` → 新分支 → `git apply`,比 rebase 干净。诊断口径:`gh pr view <N> --json mergeable`,
+`CONFLICTING` 就是「没 run」的原因,不要去查 runner。
+
 ## 7 · 检查清单(照着做)
 
 ```text
