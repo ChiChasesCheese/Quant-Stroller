@@ -27,7 +27,9 @@ from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
+from quant.core.financing import FinancingCharge, financing_charge
 from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
+from quant.data.macro.rates import short_rate_series
 from quant.data.quality import Severity
 from quant.experiment import ledger
 from quant.experiment.capacity import decay_gate, sharpe_decay
@@ -39,6 +41,7 @@ from quant.experiment.gates import (
     overlay_net_gain_gate,
     realized_beta_gate,
     scoring_coverage_gate,
+    tail_gain_gate,
     trade_mode_gate,
     truncation_invariance_gate,
 )
@@ -179,6 +182,7 @@ class PrecomputedExperiment:
     metrics: BacktestResult
     trade_summary: dict[str, Any]
     turnover_ann: float
+    financing: FinancingCharge
     # every FAIL-capable / advisory gate that does NOT read the ledger AND that
     # run_experiment historically placed BEFORE the ledger-dependent gates: data_quality,
     # truncation_invariance(s), trade_mode(s), decay (advisory, only when reestimate!="none").
@@ -194,6 +198,8 @@ class PrecomputedExperiment:
     use_overlay_bench: bool  # stack == "overlay" and benchmark is not None
     bench_oos: pd.Series | None  # precomputed benchmark OOS returns when use_overlay_bench
     min_delta_sharpe: float
+    overlay_claim: str
+    oos_weights: pd.DataFrame
     risk_detail: dict[str, Any] | None
     param_drift: pd.DataFrame | None
     decay_detail: dict[str, object] | None
@@ -223,9 +229,11 @@ def precompute_experiment(
     beta_threshold: float = 0.15,
     stack: str | None = None,
     arm: str = "strategy",
+    financing_rate: float | pd.Series | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
+    overlay_claim: Literal["sharpe", "tail"] = "sharpe",
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
@@ -427,6 +435,19 @@ def precompute_experiment(
         oos, oos_weights, oos_asset_rets = engine.oos_returns(
             effective_signal, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
         )
+    # qs-be5w: charge financing on net exposure BEFORE anything scores these returns, so the
+    # Sharpe every gate reads is a genuine EXCESS Sharpe. A dollar-neutral book pays ~nothing by
+    # construction (the charge is proportional to net exposure), so this needs no opt-out — which
+    # is the point: it cannot be forgotten. Measured cost of it having been a WARN: risk_parity
+    # sat in the ledger as a PASS at 0.944 while running +1.00 net exposure, i.e. paying away
+    # 0.437 of Sharpe it never booked.
+    _rate: float | pd.Series | None = financing_rate
+    if _rate is None:
+        _rate, _ = short_rate_series(oos.index)  # data layer resolves WHAT the rate was
+    financing = financing_charge(
+        oos_weights, oos.index, periods_per_year=periods_per_year, annual_rate=_rate
+    )
+    oos = (oos - financing.cost.reindex(oos.index).fillna(0.0)).astype(float)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
@@ -514,6 +535,7 @@ def precompute_experiment(
         metrics=metrics,
         trade_summary=trade_summary,
         turnover_ann=turnover_ann,
+        financing=financing,
         gates=gates,
         coverage_gate=coverage_gate,
         beta_gate=beta_gate,
@@ -522,6 +544,8 @@ def precompute_experiment(
         use_overlay_bench=use_overlay_bench,
         bench_oos=bench_oos,
         min_delta_sharpe=min_delta_sharpe,
+        overlay_claim=overlay_claim,
+        oos_weights=oos_weights,
         risk_detail=risk_detail,
         param_drift=param_drift,
         decay_detail=decay_detail,
@@ -569,7 +593,20 @@ def finish_experiment(
     # Otherwise keep the historical DSR-vs-zero path byte-identical (qs-oqi AC).
     dsr: GateResult | None = None
     net_gain: GateResult | None = None
-    if pre.use_overlay_bench:
+    if pre.use_overlay_bench and pre.overlay_claim == "tail":
+        # qs-32gd: the overlay DECLARED it is making a tail claim, so it is judged on the tail —
+        # never as a fallback after the Sharpe question went against it. That ordering is the
+        # whole safeguard: a criterion you can switch to after seeing the answer is not a gate.
+        assert pre.bench_oos is not None
+        gates.append(
+            tail_gain_gate(
+                pre.oos,
+                pre.bench_oos,
+                pre.oos_weights.abs().sum(axis=1),
+                n_trials=effective_trials,
+            )
+        )
+    elif pre.use_overlay_bench:
         assert pre.bench_oos is not None  # narrowed by use_overlay_bench
         # qs-ctdi: overlay+benchmark used to skip multiple-testing accounting entirely (the
         # net-gain gate took no n_trials). Charge the SAME cumulative-DSR trials/dispersion the
@@ -612,6 +649,7 @@ def finish_experiment(
             n_trials=effective_trials,
             periods_per_year=pre.periods_per_year,
             net_exposure=pre.net_exposure,
+            financing_rate=pre.financing.mean_rate,  # disclosure only; returns already charged
         )
         tearsheet_summary = _ts.summary()
         gates.append(report_gate(_ts))
@@ -634,6 +672,7 @@ def finish_experiment(
         "family": family,
         "stack": pre.stack,
         "arm": pre.arm,
+        "overlay_claim": pre.overlay_claim,
         "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
         "sharpe": float(pre.sharpe),
@@ -682,6 +721,10 @@ def finish_experiment(
         # filtered/sorted by win rate or profit factor. Schema-tolerant (union_by_name in
         # ledger.load_ledger), so pre-existing rows just read NULL here.
         "turnover_ann": pre.turnover_ann,
+        # qs-be5w: what was charged, at what rate, from where — all three queryable.
+        "financing_rate": pre.financing.mean_rate,
+        "financing_drag_ann": pre.financing.drag_ann,
+        "financing_source": pre.financing.source,
         **{f"trade_{k}": v for k, v in pre.trade_summary.items()},
         # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
         # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
@@ -723,6 +766,12 @@ def finish_experiment(
             # qs-igbe: annualized turnover travels with the result too, not just the ledger row —
             # a caller comparing two constructions must be able to read what each actually traded.
             "turnover_ann": pre.turnover_ann,
+            "financing": {
+                "rate": pre.financing.mean_rate,
+                "drag_ann": pre.financing.drag_ann,
+                "net_exposure": pre.financing.mean_net_exposure,
+                "source": pre.financing.source,
+            },
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
             "metrics": pre.metrics.summary(),
@@ -767,9 +816,11 @@ def run_experiment(
     use_ledger_trials: bool = True,
     stack: str | None = None,
     arm: str = "strategy",
+    financing_rate: float | pd.Series | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
+    overlay_claim: Literal["sharpe", "tail"] = "sharpe",
     reestimate: ReestimateArg = "none",
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
@@ -805,9 +856,11 @@ def run_experiment(
         beta_threshold=beta_threshold,
         stack=stack,
         arm=arm,
+        financing_rate=financing_rate,
         risk_report=risk_report,
         benchmark=benchmark,
         min_delta_sharpe=min_delta_sharpe,
+        overlay_claim=overlay_claim,
         reestimate=reestimate,
         signal_factory=signal_factory,
         param_grid=param_grid,

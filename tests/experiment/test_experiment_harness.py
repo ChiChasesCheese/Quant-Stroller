@@ -386,11 +386,16 @@ def test_harness_discloses_net_exposure_from_the_realized_weights(tmp_path) -> N
     )
     ts = long_only.detail["tearsheet"]
     assert ts["net_exposure"] == pytest.approx(1.0, abs=0.02)  # fully invested, all long
-    assert ts["financing_rate"] == 0.0
-    assert ts["financing_undisclosed"] is True  # rf=0 on a net-long book is not an excess Sharpe
+    # qs-be5w flipped this block from pinning the DEFECT to pinning the FIX. It used to assert
+    # `financing_rate == 0.0` and `financing_undisclosed is True` and a WARN — i.e. it pinned the
+    # fact that a fully-invested book paid nothing to borrow and the gate merely grumbled. Now the
+    # charge is taken out of the returns before anything scores them, so the rate is real, the
+    # book is no longer "undisclosed", and the gate has nothing left to warn about.
+    assert ts["financing_rate"] > 0.0, "a net-long book must be charged a real rate"
+    assert ts["financing_undisclosed"] is False
     fin = [g for g in long_only.gates if g.name == "financing_disclosure"]
-    assert len(fin) == 1 and fin[0].severity is Severity.WARN
-    assert "+1.00" in fin[0].message  # the size is in the message, not buried
+    assert len(fin) == 1 and fin[0].severity is Severity.OK
+    assert "+1.00" in fin[0].message  # the size is still in the message, not buried
     # queryable, like the rest of the standard report
     assert load_ledger(tmp_path / "lo")["ts_net_exposure"].iloc[0] == pytest.approx(1.0, abs=0.02)
 

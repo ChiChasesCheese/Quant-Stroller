@@ -72,6 +72,7 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 | 反推门槛(三条腿)| `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)/ `stats.minimum_gate_length`(**本仓闸门**对样本长度的精确反解:这个 Sharpe 在这么多次搜索后需要多长记录才能过闸)|
 | ⚠️ minBTL ≠ 本仓闸门要求 | `stats.minimum_backtest_length` 是 Bailey & López de Prado 2014 的经验闭式 `(E[max SR_N]/sr)²`,假定 trial 离散度为 1 且**从不计算 PSR**,因此把本仓 `deflated_sharpe_gate` 的真实要求**低估 2.4×(386 trials)到 17×(1 trial)**。问「这个 Sharpe 算不算过拟合的期望值」用 minBTL;问「我们这道闸会不会认」用 `minimum_gate_length`。后者解的是**不动点**:expected-max benchmark 由 `√(ppy/n_obs)` 构成,加长记录同时降门槛并锐化估计——**加长样本买两次证据** |
 | 校准的前提:日历要对 | `probabilistic_sharpe_ratio` 建立在**每根 bar 的** Sharpe 上,所以 `periods_per_year` 必须是调用方 bar 的日历。传错会把 `z` 重缩放 `√(ppy_真/ppy_用)`,闸门不是变松变紧而是**失去校准**:硬编码 252 曾让 1min(ppy≈98280)把真 P=0.56 报成 **0.999**,多重检验 haircut 实质失效(qs-jniu)。**一个只会输出 0 或 1 的闸门没有判别力** |
+| **尾部主张也要付账(qs-32gd)** | `gates.tail_gain_gate` —— 降险 overlay 按**尾部**判而非 ΔSharpe(因为 ΔSharpe 0.18 要 **320 年**才能建立,而回撤改善又大又可复现)。它**不是**一道更松的闸:零假设是「同一敞口计划、**没有真实择时**」(循环位移),经验 p 再过一遍 **Bonferroni**。结果:23.7 年上对**一次预注册**假设显著(p 0.018–0.025),而在现有 overlay 家族已花掉的 **6+ 次**搜索下**不显著**(0.108–0.153)。**已经被搜索过的东西不能靠换一条判据重新变成 PASS** —— 加上「必须 `overlay_claim="tail"` 事先声明、不能答错后切换」,两条一起才让它是闸而不是软门 |
 | 真正的样本外 | 强调 forward / 出设计期验证(见 [FX value](../ideas/fx-value.md) 的 holdout)|
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。

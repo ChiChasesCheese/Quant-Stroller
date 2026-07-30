@@ -140,9 +140,29 @@ schema-tolerant 老行读 NULL)。这是报告标准化的最后一块:**报告�
 **沉默不算「自融资」声明**。为什么要这一列:`compute_metrics` 的 `risk_free=0.0` 只对**自融资**
 (净敞口≈0)账本成立,净敞口非零还按 0 计,等于白拿那部分资金的无风险利率;C7 FP-BAB 那条
 weak-lead 就是拿 **+0.635 净多头**报 +4.88%/yr,而同信号美元+beta 双中性版本是 −0.06%/yr。
-`financing_gate` 把这件事写进闸列表(WARN-only)。**harness 刻意不代收这笔融资费**——收了会改动
-DSR 闸所依据的 Sharpe 本身、静默移动全账本历史判决;本层只负责让「没收」显式上账,要计费请在
-调用方显式传 `risk_free=`。因此纯多头账本会稳定看到一条 `financing_disclosure` WARN:那是实情。
+**融资现在是真费用,不再只是披露(2026-07-30, qs-be5w —— 这条推翻了上面那个决定,用户拍板)。**
+原来的设计写着「harness 刻意不代收这笔融资费,收了会改动 DSR 闸所依据的 Sharpe 本身、静默移动全
+账本历史判决」。那个顾虑是对的,但代价被量出来之后不成立了:`risk_parity` 以 **PASS / Sharpe
+0.944** 躺在 ledger 里同时跑着 **+1.00 净敞口**,4%/yr 打在 9.21% 波动上是 **0.437 的 Sharpe** ——
+比这个仓库在找的多数 alpha 都大;扣完 0.507 而它自己 10.2 年样本的门槛是 0.678,**本该 REJECT**
+(`ts_beta` 0.939 / IR **−0.407**:它就是市场,带着负 alpha)。**一条能吞掉 0.44 Sharpe 的检查不该
+是 WARN。**
+
+所以 `run_experiment` 现在把融资扣进 OOS 收益,**在任何闸门打分之前**,于是每个闸读到的都是真正的
+**超额 Sharpe**。「静默移动历史判决」那半顾虑用**显式重 gold** 处理:三处 golden/语义钉逐一更新并
+各自写明理由,最能说明问题的是 golden e2e 的 **0.585771 → 0.357108** —— 一个没人觉得它加了杠杆的
+long-only fixture,融资吃掉 **0.229 Sharpe**。那笔钱一直在花,只是从来没被记账。
+
+* **利率**:`quant.data.macro.rates.short_rate_series` 读 `market_data/macro/UST3M.csv`(1990 起
+  日度),**时变** —— 拍死 4% 在 2009 与 2023 各错约 400bp,而这笔费用大到那个误差本身就值好几个
+  alpha。算术在 `quant.core.financing`(纯函数);拆成两半是因为 `core` import `data` 会让顶层包
+  成环、`lint-imports` 拒绝,而它拒绝得对。
+* **不需要豁免**:收费与净敞口成正比,美元中性账本按构造付近乎零。
+* **逃生口仍在但会留痕**:`run_experiment(..., financing_rate=0.0)` —— **零不再是默认值,而是被写
+  出来且被 ledger 记录的选择**(`financing_source="explicit"`)。旧的零是你不去想它就会得到的东西,
+  这是全部区别。合法用途:受控对照(见 `tests/experiment/test_minute_cadence_gate_demo.py`)。
+* **新 ledger 列**:`financing_rate` / `financing_drag_ann` / `financing_source`;
+  `res.detail["financing"]` 同步带这四项。纯多头账本因此不再稳定 WARN —— 它现在**付钱**。
 
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 

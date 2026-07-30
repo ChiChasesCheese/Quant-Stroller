@@ -524,3 +524,113 @@ def overlay_net_gain_gate(
                 sev = Severity.FAIL
             msg += f"; P(excess real|{n_trials} trials)={dsr_detail['prob']:.2f} (need {min_prob})"
     return GateResult("overlay_net_gain", sev, msg, detail)
+
+
+#: Draws in the tail gate's empirical null. 1000 puts the Monte-Carlo error on a p-value near the
+#: 0.05 decision boundary at ~0.007 — well inside the Bonferroni step that actually decides.
+TAIL_NULL_DRAWS = 1000
+
+
+def tail_gain_gate(
+    strategy_returns: pd.Series,
+    benchmark_returns: pd.Series,
+    exposure: pd.Series,
+    *,
+    n_trials: int = 1,
+    min_prob: float = 0.95,
+    n_draws: int = TAIL_NULL_DRAWS,
+    seed: int = 0,
+) -> GateResult:
+    """A de-risking overlay judged on its TAIL rather than on ΔSharpe (qs-32gd).
+
+    Why a second gate instead of a softer first one
+    -----------------------------------------------
+    ``overlay_net_gain_gate`` asks the Sharpe question, and for de-risking overlays that question is
+    unanswerable on the samples this repo has: every overlay in the ledger shows ΔSharpe in
+    [-0.09, +0.18], while 22.6 years can only establish >=0.455, and **establishing ΔSharpe = 0.18
+    would take ~320 years** at 10 trials. Meanwhile the same overlays cut drawdown hard and
+    reproducibly — ``macro_vt`` takes SPX's max drawdown from -33.7% to -19.2% and COVID from -9.2%
+    to -4.7%. So the tail is where the claim lives, and it needs its own gate — **not a relaxed
+    version of the Sharpe one**. An experiment must DECLARE it is making the tail claim
+    (``overlay_claim="tail"``); it cannot fall back to this gate after failing the other.
+
+    The null
+    --------
+    "An exposure schedule with this overlay's own marginal distribution and persistence, but **no
+    genuine timing**" — implemented as a circular shift of the realized exposure series, i.e. the
+    same sequence of position sizes started at a random point in history. It keeps turnover, mean
+    exposure and autocorrelation intact and destroys only the alignment between "shrink now" and
+    "the crash is now", which is exactly the claim under test.
+
+    Two properties were measured before this gate was written (``research/overlay_tail_resolvability.py``):
+
+    * **specificity** — the same schedule deliberately mis-timed by a fixed offset comes back NOT
+      significant (p = 0.94 / 0.41 / 0.52 at +500d / +1500d / +2500d) while the real one is 0.019.
+      A version that flagged those would be measuring "does this overlay hold less equity on
+      average", and the gate would be worthless;
+    * **the null mean is POSITIVE** (+2.0% / +3.3%), because holding less than 100% equity
+      mechanically shrinks drawdown. That is why the observed value is compared **to this
+      distribution** and never to zero — testing +25.5% against 0 would score the pure low-exposure
+      effect as timing skill.
+
+    It pays the same multiple-testing charge
+    ----------------------------------------
+    Bonferroni on the empirical p, exactly as the Sharpe path pays ``expected_max_sharpe``. This is
+    what keeps it from being a softer door into the same room: at 23.7 years the tail claim is
+    significant for **one pre-registered hypothesis** (p 0.018-0.025) and NOT significant at the 6+
+    trials the existing overlay families have already spent (0.108-0.153). **An overlay that has
+    already been searched cannot be rescued by switching criteria** — that would be the real
+    back door.
+    """
+    aligned = pd.concat(
+        {"strat": strategy_returns, "bench": benchmark_returns, "exp": exposure},
+        axis=1,
+        join="inner",
+    ).dropna()
+    detail: dict[str, Any] = {"n_obs": len(aligned), "n_trials": n_trials, "claim": "tail"}
+    if len(aligned) < 250:
+        return GateResult(
+            "tail_gain",
+            Severity.FAIL,
+            "degenerate / too few overlapping bars for a tail null",
+            detail,
+        )
+
+    def _max_dd(r: pd.Series) -> float:
+        eq = (1.0 + r).cumprod()
+        return float((eq / eq.cummax() - 1.0).min())
+
+    bench = aligned["bench"]
+    dd_bench = _max_dd(bench)
+    observed = _max_dd(aligned["strat"]) - dd_bench
+
+    rng = np.random.default_rng(seed)
+    vals = aligned["exp"].to_numpy()
+    null = np.empty(n_draws)
+    for i in range(n_draws):
+        k = int(rng.integers(1, len(vals)))
+        shifted = pd.Series(np.roll(vals, k), index=aligned.index).shift(1).fillna(0.0)
+        null[i] = _max_dd(shifted * bench) - dd_bench
+    p = float((null >= observed).mean())
+    p_adj = min(p * max(int(n_trials), 1), 1.0)
+    resolution = float(1.645 * null.std())
+
+    detail.update(
+        {
+            "delta_max_dd": observed,
+            "null_mean": float(null.mean()),
+            "null_sd": float(null.std()),
+            "resolution": resolution,
+            "p_tail": p,
+            "p_adjusted": p_adj,
+        }
+    )
+    sev = Severity.OK if observed > 0.0 and p_adj < (1.0 - min_prob) else Severity.FAIL
+    return GateResult(
+        "tail_gain",
+        sev,
+        f"ΔMaxDD {observed:+.1%} vs a re-timed null of the same schedule "
+        f"({null.mean():+.1%}±{null.std():.1%}); p {p:.3f} -> {p_adj:.3f} after {n_trials} trials "
+        f"(need <{1 - min_prob:g}); resolution at this length ~{resolution:.1%}",
+        detail,
+    )

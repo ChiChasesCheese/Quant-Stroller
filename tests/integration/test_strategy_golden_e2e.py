@@ -109,7 +109,14 @@ GOLDEN = {
     ],
     # gate layer — the verdict the researcher actually reads
     "gates/verdict": "REJECT",
-    "gates/sharpe": 0.585771,
+    # Regolded qs-be5w, 0.585771 -> 0.357108: this fixture is a LONG-ONLY book, and financing on
+    # its net exposure is now charged into the returns before any gate scores them, so this is an
+    # excess Sharpe for the first time. **The charge is 0.229 of Sharpe** — on a fixture nobody
+    # thought of as leveraged. That is the whole argument for the change: the money was always
+    # being spent, it just was not being counted. Verdict is unchanged (REJECT); the only other
+    # movement is financing_disclosure warn -> ok, because the cost it used to complain about is
+    # now actually paid.
+    "gates/sharpe": 0.357108,
     # regolded qs-d847: run_experiment now always appends a realized_beta advisory gate
     # (causal rolling beta report for cross-sectional L/S books). low_vol_long is
     # long-only here, so it is out of scope ("ok", not eligible) — verdict/Sharpe/every
@@ -134,7 +141,9 @@ GOLDEN = {
         # fully invested long (net exposure ~+1.0) while the harness charges 0%/yr financing, so
         # 0.586 is NOT an excess Sharpe — WARN says so. Again a new advisory field: WARN never
         # blocks, verdict stays REJECT and every prior gate is byte-identical.
-        ("financing_disclosure", "warn"),
+        # qs-be5w: was "warn" — the gate objected that a net-long book charged 0%/yr financing.
+        # It is now charged, so there is nothing left to object to.
+        ("financing_disclosure", "ok"),
     ],
 }
 
