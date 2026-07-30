@@ -11,10 +11,13 @@ changed a verdict.
 Measured cost of leaving it a WARN:
 
 * ``risk_parity`` sits in the ledger as a PASS at Sharpe 0.944 while running **+1.00 net
-  exposure**. At a 4%/yr rate on 9.21% volatility that is **0.437 of Sharpe** — larger than most
-  alphas this repo hunts. Financing-adjusted it is 0.507 against its own 10.2-year bar of 0.678,
-  i.e. **it should have been REJECT**. Its ``ts_beta`` is 0.939 and its information ratio is
-  **-0.407**: it is the market, with negative alpha, wearing a strategy's clothes.
+  exposure** — a book that is 94% market beta (``ts_beta`` 0.939) with **negative** alpha.
+  **Measured after the change: 0.944 -> 0.69**, charged at **2.35%/yr** — the realized average
+  UST3M over its own 2016-2026 scoring window, most of which was ZIRP. It **still passes**, at
+  ``dsr_prob`` exactly 0.95, and its information ratio deepens to **-1.43** (financing hits the
+  book but not its benchmark). Worth recording as a correction: this module was first written
+  asserting a flat 4% would make it **REJECT** — that prediction was wrong, and it is exactly why
+  the rate is time-varying. **A flat 4% would have killed a book the real curve does not.**
 * The tradable trend book measures 0.590 with **+0.40 net exposure**; charged, it is 0.39-0.46
   against a 0.660 bar — the difference between "short by 0.07" and "short by 0.20-0.27".
 
