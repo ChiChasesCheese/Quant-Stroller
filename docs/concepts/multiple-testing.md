@@ -69,7 +69,9 @@ $$ \mathbb{E}[\max SR_N] \approx \sigma_{SR}\Big[(1-\gamma)\,Z^{-1}\!\big(1-\tfr
 | **诚实总报告(一站式前门)** | `stats.honesty_report` → `HonestyReport`:一次跑完整套(naive vs Lo 年化 Sharpe / PSR / MinTRL 需多少年 / Harvey-Liu 折价 / `significant` 总判决)。`research/grinold_pipeline_e2e.py` 手动跑的那套,封装成一个调用 |
 | 最小业绩记录长度(MinTRL,Bailey-LdP)| `stats.minimum_track_record_length` —— PSR 按样本长度反演:这个 Sharpe 要多少观测才对基准统计显著(含 skew/kurt);和 minBTL 互补(那个是多重检验角度,这个是单策略显著性) |
 | Sharpe 年化的序列相关修正(Lo 2002)| `stats.sharpe_annualization_factor` / `lo_annualized_sharpe` —— naive `√q` 年化假设 iid;正自相关的策略真年化 Sharpe **更低**(`η(q)=q/√(q+2Σ(q-k)ρ_k)`),又一处回测高估自己的地方 |
-| 反推门槛(三条腿)| `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)/ `stats.minimum_backtest_length`(试了 N 次后,这个 Sharpe 需要多少年回测才不算 N 次试错的期望最大值,Bailey & López de Prado minBTL)|
+| 反推门槛(三条腿)| `stats.breakeven_sharpe`(过闸门需多少 Sharpe)/ `stats.max_trials`(一个 Sharpe 能扛几次试错)/ `stats.minimum_gate_length`(**本仓闸门**对样本长度的精确反解:这个 Sharpe 在这么多次搜索后需要多长记录才能过闸)|
+| ⚠️ minBTL ≠ 本仓闸门要求 | `stats.minimum_backtest_length` 是 Bailey & López de Prado 2014 的经验闭式 `(E[max SR_N]/sr)²`,假定 trial 离散度为 1 且**从不计算 PSR**,因此把本仓 `deflated_sharpe_gate` 的真实要求**低估 2.4×(386 trials)到 17×(1 trial)**。问「这个 Sharpe 算不算过拟合的期望值」用 minBTL;问「我们这道闸会不会认」用 `minimum_gate_length`。后者解的是**不动点**:expected-max benchmark 由 `√(ppy/n_obs)` 构成,加长记录同时降门槛并锐化估计——**加长样本买两次证据** |
+| 校准的前提:日历要对 | `probabilistic_sharpe_ratio` 建立在**每根 bar 的** Sharpe 上,所以 `periods_per_year` 必须是调用方 bar 的日历。传错会把 `z` 重缩放 `√(ppy_真/ppy_用)`,闸门不是变松变紧而是**失去校准**:硬编码 252 曾让 1min(ppy≈98280)把真 P=0.56 报成 **0.999**,多重检验 haircut 实质失效(qs-jniu)。**一个只会输出 0 或 1 的闸门没有判别力** |
 | 真正的样本外 | 强调 forward / 出设计期验证(见 [FX value](../ideas/fx-value.md) 的 holdout)|
 
 每个进入 `run_experiment` 的想法都必须把"试了几次"作为 `n_trials` 传进 DSR 闸门——**门槛随搜索规模机械抬高,不靠自觉**。
