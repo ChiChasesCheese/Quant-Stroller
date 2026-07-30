@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
 import requests
@@ -31,6 +30,7 @@ from quant.data.fundamentals.store import FundamentalStore
 from quant.data.ingest import load_bars
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 CONCEPTS = ["NetIncomeLoss", "StockholdersEquity"]
 START, END = datetime(2014, 1, 1, tzinfo=UTC), datetime(2024, 12, 31, tzinfo=UTC)
@@ -108,7 +108,7 @@ def main() -> None:
         lookback=1,
         holding=21,
         n_trials=10,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="smallcap_quality_roe",
     )
     print(

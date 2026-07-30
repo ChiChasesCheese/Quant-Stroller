@@ -177,7 +177,11 @@ financing_gate(tearsheet)                                # advisory(qs-mrf2):fin
 ## `quant.experiment.stats`
 
 ```python
-probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0.0, skew=0.0, kurt=3.0) -> float
+# `periods_per_year` 必须是**调用方 bar 的日历**:统计量建立在每根 bar 的 Sharpe 上,年化与
+# 反年化必须同一把尺。传错会把 z 重缩放 √(ppy_真/ppy_用),闸门不是变松变紧而是**失去校准**
+# ——历史上这里硬编码 252,于是 1min(ppy≈98280)把真 P=0.56 报成 0.999(qs-jniu)。
+probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0.0, skew=0.0, kurt=3.0,
+                           *, periods_per_year=252.0) -> float
 expected_max_sharpe(n_trials, trials_sr_std) -> float
 # Lo(2002)序列相关修正的年化(naive √q 假设 iid;正自相关→真年化 Sharpe 更低):
 sharpe_annualization_factor(returns, q) -> float   # η(q)=q/√(q+2Σ(q-k)ρ_k);iid→√q
@@ -185,9 +189,17 @@ lo_annualized_sharpe(returns, q) -> float          # 周期 Sharpe × η(q)
 # 反推门槛三条腿(固定两轴解第三轴):
 breakeven_sharpe(n_trials, n_obs, *, min_prob=0.95, periods_per_year=252) -> float   # 解 Sharpe(不可达→inf)
 max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000) -> int     # 解 N
-minimum_backtest_length(n_trials, sr, *, periods_per_year=1.0) -> float              # 解 T(年);sr<=0→inf
+# 解 T:两个不同的答案,别混用 ——
+minimum_gate_length(n_trials, sr, *, min_prob=0.95, periods_per_year=252,
+                    skew=0.0, kurt=3.0, max_years=500.0) -> float   # 本仓闸门的精确反解(观测数)
+minimum_backtest_length(n_trials, sr, *, periods_per_year=1.0) -> float   # 2014 论文经验闭式(年)
+# minBTL 假定 trial 离散度=1 且从不计算 PSR,把本仓闸门的真实要求**低估 2.4×(386 trials)到
+# 17×(1 trial)**;要问「我们这道闸会不会认」用 minimum_gate_length。后者解的是不动点而非公式:
+# expected-max benchmark 由 √(ppy/n_obs) 构成,所以加长记录同时降门槛并锐化估计——加长样本买两次
+# 证据。它给的是「最小够用整数根数」(这么多根过闸、少一根不过),整数二分求解。
 # PSR 的样本长度反演(单策略对基准显著需多少观测,考虑 skew/kurt;≠ minBTL 的多重检验角度):
-minimum_track_record_length(sr, sr_benchmark=0.0, *, prob=0.95, skew=0.0, kurt=3.0) -> float
+minimum_track_record_length(sr, sr_benchmark=0.0, *, prob=0.95, skew=0.0, kurt=3.0,
+                            periods_per_year=252.0) -> float
 # 一站式诚实总报告(把上面这些跑成一个判决):
 honesty_report(returns, *, n_trials=1, periods_per_year=252, prob=0.95) -> HonestyReport
 # HonestyReport(n_obs, observed_years, naive_sharpe, lo_sharpe, psr, required_years,

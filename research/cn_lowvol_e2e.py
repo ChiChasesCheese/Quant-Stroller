@@ -18,8 +18,6 @@ equal-weight index.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 from quant.alpha.cross_section import low_vol_long as _low_vol_long
@@ -28,8 +26,9 @@ from quant.backtest.report import format_report
 from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import cn_panel
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FEE_BPS = 10.0  # A-share per-turnover: ~commission 2.5 + slippage 5 + amortized sell-side stamp
 VOL_LB, FRAC = 60, 0.2
 

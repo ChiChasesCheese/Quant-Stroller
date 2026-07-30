@@ -14,7 +14,6 @@ SPY) + gates.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -23,11 +22,12 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 STORE = CsvBarStore(root="market_data")
 START = datetime(2008, 1, 1, tzinfo=UTC)
 END = datetime(2024, 12, 31, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 UNIVERSE = [
     "AAPL",

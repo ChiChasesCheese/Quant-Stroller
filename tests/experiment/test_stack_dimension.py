@@ -40,6 +40,12 @@ def _mom(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 # ---------------------------------------------------------------- infer_stack
 
 
+def _cash(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Flat/no-position benchmark — the cheapest naked leg an overlay can be measured against."""
+    close = bundle["close"]
+    return pd.DataFrame(0.0, index=close.index, columns=close.columns)
+
+
 def test_infer_stack_classifies_overlay_families() -> None:
     # 风险覆盖:vol-target / VRP 降险 / macro overlay(吃 beta + 抹平曲线,不主张选股 edge)
     for fam in (
@@ -83,6 +89,9 @@ def test_run_experiment_records_explicit_stack(tmp_path) -> None:  # type: ignor
         n_trials=3,
         ledger_root=tmp_path,
         stack="overlay",
+        # qs-armc: an overlay must name the naked leg it improves on. This test only cares that
+        # the `stack` column is recorded, so the cheapest honest benchmark will do.
+        benchmark=_cash,
         exp_id="stack_explicit",
     )
     row = pd.read_parquet(tmp_path / "stack_explicit.parquet").iloc[0]
@@ -98,6 +107,7 @@ def test_run_experiment_infers_stack_from_family(tmp_path) -> None:  # type: ign
         holding=5,
         n_trials=3,
         ledger_root=tmp_path,
+        benchmark=_cash,  # qs-armc: inferred overlay stack still owes a benchmark
         exp_id="stack_inferred",
     )
     row = pd.read_parquet(tmp_path / "stack_inferred.parquet").iloc[0]

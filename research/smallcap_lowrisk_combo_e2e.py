@@ -52,7 +52,6 @@ The equal-weight control logs under smallcap_lowrisk_combo_ew.
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -76,8 +75,9 @@ from quant.alpha.cross_section import (
 from quant.data.smallcap import smallcap_ohlcv_panels
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 COST = "conservative"  # US small-cap: wide spreads — the honest, never-relaxed cost档
 ADV_WINDOW, ADV_FLOOR, PRICE_FLOOR, BOTTOM_FRAC = 63, 5.0e5, 2.0, 0.5
 HOLD = 21  # monthly rebalance horizon (bars)

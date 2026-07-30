@@ -42,9 +42,10 @@ from quant.backtest.report import format_report
 from quant.core.cost_model import cost_bps
 from quant.data.funding import annualized_funding, load_funding, load_klines_close
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 ROOT = Path("data/funding")
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FAMILY = "crypto_funding_carry"
 LOOKBACKS = (3, 7, 14)  # preregistered grid — the ONLY sweep
 FRAC = 0.25

@@ -17,6 +17,7 @@ import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.experiment.book import gate_book
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.stats import honesty_report
 from quant.portfolio.allocation import PodRiskLimits
 
@@ -67,7 +68,7 @@ def main() -> None:
         max_weight=0.5,
         periods_per_year=12,
         family="final_book",
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="final_book_cnzoo_tsmom_fxv",
     )
     book = res.allocation.firm_return.dropna()

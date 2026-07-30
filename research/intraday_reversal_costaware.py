@@ -31,9 +31,10 @@ from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 STORE = CsvBarStore(root="market_data")
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FAMILY = "intraday_reversal_costaware"
 INTRADAY = pd.DataFrame()  # populated in main(), used by the diagnostic
 

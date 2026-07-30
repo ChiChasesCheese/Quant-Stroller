@@ -30,6 +30,7 @@ from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.sleeves import correlation_matrix, stress_correlation
 
 START, END = datetime(2003, 1, 1, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC)
@@ -83,7 +84,7 @@ def main() -> None:
         lookback=756,
         holding=21,
         n_trials=2,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="bond_carry",
     )
     print("\n" + format_report(res))

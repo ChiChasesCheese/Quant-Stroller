@@ -431,6 +431,110 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
+## 2026-07-29 · 研究战役:先体检工具,再重判历史,最后才做新实验
+
+**起点是死因分析,不是新因子。** 384 条判决里 353 REJECT,而 **331 个死在同一道闸
+(`deflated_sharpe`)**;近失名单的 `dsr_prob` 密集在 0.75–0.95,PASS 侧是 0.954–0.990。
+结论:本项目的约束**不是「没信号」,是「每单位搜索的统计证据不足」**。
+
+把闸门对样本长度反解(新增 `quant.experiment.stats.minimum_gate_length`)后,一张表解释了整本
+死亡地图 —— **13 年窗口在 12 次搜索下要求 Sharpe 0.92,40 年只要 0.52**。项目一直在 13–19 年
+窗口上研究,于是实际在要求每条 sleeve 拿出 0.9–1.0;而正典 CTA/carry/value 的真实效应量是
+0.3–0.6。**闸门没错,是样本配不上要找的效应量。** `research/dsr_frontier_scan.py` 把 137 个家族
+分成 sample-bound / discipline-bound / signal-bound = **5 / 22 / 97**;中位 REJECT 家族按实际
+搜索量需要 49.7 年、预注册只需 24.4 年(2.0×)——**纪律比数据更值钱**。
+
+**体检查出三个缺陷,每个都先量代价再动手(详见 [研究战役 playbook](guides/research-campaign-playbook.md))**:
+
+1. **DSR 在非日频失去校准**(qs-jniu):PSR 用硬编码 `√252` 反年化而闸门按 market 日历年化,
+   `sr = 1.1×bench` 时 daily 报 0.5625(正确)、**1min 报 0.9990** —— 分钟频的多重检验 haircut
+   实质失效。历史判决**零位移**(逐行核对 384 行,无一跨 0.95)。
+2. **对照臂冒充家族成果**(qs-9fp2):**8 个家族的最佳一行就是它自己的对照;31 个 PASS 里 7 行
+   本身是基准;六族策略臂打不过自己声明的对照却全记 PASS** —— 而 `high52w_timing` 的思路闸原文
+   就写着「必须打败 MA200」。根因第二层:`overlay_net_gain_gate` 早就建对了却留成 opt-in,它要治
+   的两个脚本一个都没接上。**判据写在注释或 print 里,不等于写给机器。**
+3. **判决写进 per-worktree 的退役路径**(qs-z9pd / qs-q3dn):81 个脚本没跟着 ADR-0009 改,判决
+   随 worktree 被删而消失;另有 24 个脚本手抄同一段读盘循环,数据路径一搬集体
+   `FileNotFoundError`。
+
+**重判(修好闸之后的第一批诚实判决)——全部 REJECT:**
+
+| 家族 | 对照 | 策略臂 | 新判决 |
+| --- | --- | --- | --- |
+| macro_vol_target_SPX | raw 0.81 | reactive 0.77 / macro_vt 0.78 | REJECT |
+| macro_vol_target_momentum | raw 0.95 | 0.92 / 0.94 | REJECT |
+| macro_overlay | raw 0.95 | de-risk0.5 0.95 / 0.0 0.86 | REJECT |
+| vrp_timing | buy_hold 0.81 | 0.82 / 0.83 | REJECT |
+| high52w_timing | MA200 0.85 | 0.79 / 0.74 | REJECT |
+
+**一致结论:macro/vol overlay 簇是降险工具,不是 alpha 工具** —— ΔSharpe ∈ [−0.09, +0.02],
+ΔMaxDD **+7…+18pt**(COVID −8.0% → −2.9%)。对用杠杆的 propshop 有用,但不该记成 Sharpe PASS。
+**一轮战役让 PASS 计数下降是健康的:研究的产出是「我们究竟知道什么」。**
+
+**数据面审计:T 在哪里。** 美股个股中位历史只有 **8 年**(87,142 只);T 最长的是 INDX
+(1927 起,244 条 ≥30y)、GBOND(1980 起)、FOREX(1971 起,中位 29 年)。而**每一个多资产/宏观
+实验都跑在 Yahoo ETF 或 2000–2010 起的短窗上**,1927 年起的指数 archived 却从未进过研究 ——
+**这是项目最大的未拉杠杆**。
+
+**新实验(唯一一个):[跨资产时序动量](ideas/cross-asset-trend.md)。** 预注册单一规格
+(MOP-2012 原文、零参数搜索、`n_trials=1`),十一个市场一国一支、≥35 年、最长历史胜出,
+**OOS 53.2 年**:Sharpe **+0.606**(扣 1.28%/yr 融资后 **+0.421**,闸门要求 0.297),
+beta 0.24 / alpha Sharpe 0.64,DSR P=1.00 → **研究闸 PASS**。它同时**解释了此前那行
+Sharpe 0.139 的 REJECT**:那次用 12 只 ETF、2007–2025 共 19 年,而 19 年窗口在 12 次搜索下要求
+0.76 —— **那个 REJECT 关于信号什么都没说,只说了样本太短**。
+
+**但十年分解才是结论**:1980s **1.45** / 1990s 0.92 / 2000s 0.61 / **2010s −0.11** / 2020s 0.35
+——过去 16 年加权约 **0.08**。一个靠 1980–2010 撑起全样本 PASS 的策略不是 2026 年的策略。判决:
+研究闸 PASS,**不作独立 sleeve 进 dry-run**,保留为 book 组件候选。**定案触发条件已写明**:
+2010s 的负值须被一个**事前可观测**的状态变量解释且该状态在 2020s 已反转,否则永久降级为
+「历史现象」。
+
+**教训(已进 playbook)**:① 动手前先算「这个方向要多少年 × 多少次搜索才可能被证实」,超过手上
+历史的实验不要做;② 宽扫 + 诚实 `n_trials` 会把门槛抬到数据买不起(386 trials 在 SR 0.85 上要
+29.5 年);③ 全样本 PASS ≠ 可部署,长样本买的是「溢价是否存在」而非「现在还能不能收」。
+
+
+### 更正 + 新发现:ledger 的旗舰头条(c0 零成本臂)与 #522 已作出的裁决矛盾(qs-pg3r)
+
+**先更正**:overnight_etf 的 true-cost 双闸 REJECT **不是本轮的发现** —— 它早在
+`21012fe0`(PR #522 / 票 qs-z2m8,as_of 2026-07-13)就已裁决并提交,
+`research/paper_track/overnight_etf/truecost_adjudication.txt` 原文就写着
+「prior c0 PASS does not survive measured cost」。本轮只是**复现**了它,数字逐项一致
+(Sharpe +1.04 / live +0.40 / drift −2.09%/yr / n_eff 146)。
+
+**真正新的是这条矛盾**:那份裁决已存在一年多的三分之一,而 **ledger 与 scoreboard 至今仍把
+`overnight_anom_ts_etf_w40_c0`(零成本臂,Sharpe 1.167)当作这个 family 的 PASS 头条** ——
+带成本的两个臂在 ledger 里本来就是 REJECT(`n_eff` 146/148)。也就是说**死亡地图的头条与已作出
+的裁决直接矛盾**,而本轮 Phase 0 清点「31 个 PASS」时读到的正是这个过期头条。这是 qs-9fp2 那条
+病(异质臂冒充家族成果)的第三次咬人。
+
+逐成本档的数字(本轮复现):
+
+| 成本档(单边) | 0 bps | aggressive 0.6 | **central 2.8** | 5 bps | 10 bps |
+| --- | --- | --- | --- | --- | --- |
+| Sharpe | **+1.167** | +1.042 | **−0.002** | −1.171 | −3.486 |
+
+**完美单调,盈亏平衡成本 ≈ 2.8 bps/side —— 恰好等于 `cost_profile` 的 `us.stock` central 档。**
+也就是说 ledger 里那行旗舰 PASS 是一个**零成本回测**,而在实测成本下 Sharpe ≈ 0。paper track
+侧一致:live Sharpe **+0.40** vs paper 0.71(decay −0.30,drift −2.09%/yr)。判决
+`confirmed=False`。**这条结论不需要任何统计争论,它就是成本墙。**
+
+三个衍生缺陷(已开票):
+
+1. **零成本臂当了家族头条** —— 与 qs-9fp2 同源(异质臂冒充家族成果);`c0` 应标 `arm="control"`。
+2. **`family_history` 的 `sr_std=1.9125` 把不同成本假设当成不同试验**:14 行 Sharpe 从 −3.60 到
+   +1.17,而这个跨度是**确定性的成本差异**,不是抽样噪声。它进 `expected_max_sharpe(150, 1.91)`
+   后把门槛抬到 ~5.7,任何策略都不可能过。修法是「成本档是不同的东西」(进 family 身份,或离散度
+   只在同档内估),**不是调阈值** —— 绝不能为了救结果而放宽。
+3. **`sync_ledger.sh` 推到 `~/workspace/zc/.quant/ledger`(守借用机器铁律),而框架读
+   `LedgerRoot.canonical()` = `~/.quant/ledger`** —— 两条路径不相交,fornax 上累计计费**恒为 0**
+   (首跑实测 `prior_trials=0`,补 `QUANT_LEDGER` 后才变 148)。这是 qs-ldg 的复制通道版本,
+   本轮实测发现;两机账本已用 `sync_ledger.sh` 合并(386 行,2 处内容冲突已核对为同判决、
+   仅累计计数不同)。
+
+**净结论:本项目当前没有任何 confirmed 的独立 alpha sleeve** —— 这一点 #522 已经裁决,本轮的
+贡献是把它**从 scoreboard 上也变成真的**(在此之前记分板还在报 1.167 的 PASS)。
+
 ## 2026-07-19 批次(五票闭环)
 
 工程 + 研究各有交付；**REJECT / DATA_GATED 都是合法交付**。

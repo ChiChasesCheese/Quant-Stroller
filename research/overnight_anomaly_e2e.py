@@ -49,12 +49,16 @@ import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
+from quant.data.provision import resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-STORE = CsvBarStore(root="market_data")
+# qs-q3dn: was root="market_data" — the committed baseline retired 2026-07-11, which left this
+# script dead with FileNotFoundError on every host. The cache holds the same CsvBarStore layout.
+STORE = CsvBarStore(root=resolve_baseline_root())
 UNIVERSE = ("SPY", "QQQ", "IWM", "DIA")  # 4 traditional US broad-market ETFs
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 NOTE_JSON = Path("research/overnight_anomaly_results.json")
 
 
@@ -308,6 +312,13 @@ def run_harness_gate(
         bundle,
         family="overnight_anom_ts_etf",
         stack="alpha",
+        # qs-pg3r: a ZERO-cost run is a diagnostic upper bound, not a strategy anyone can trade,
+        # so it is a control arm. It mattered: the c0 row (Sharpe 1.167) was the whole family's
+        # PASS headline on the scoreboard — outranking the cost-bearing arms that are REJECT and
+        # contradicting the true-cost adjudication already made in PR #522 / qs-z2m8. The
+        # realizable cost levels (5/10 bps here, 0.6/2.8 in the truecost script) stay strategy
+        # arms; only the impossible one is demoted.
+        arm="control" if fee_per_side_bps == 0.0 else "strategy",
         lookback=window,
         holding=1,
         n_trials=n_trials,

@@ -168,6 +168,7 @@ class PrecomputedExperiment:
     exp_id: str
     family: str
     stack: str
+    arm: str
     market: str | None
     lookback: int
     holding: int
@@ -220,6 +221,7 @@ def precompute_experiment(
     beta_window: int = 126,
     beta_threshold: float = 0.15,
     stack: str | None = None,
+    arm: str = "strategy",
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -241,6 +243,22 @@ def precompute_experiment(
     if stack is not None and stack not in ledger.STACKS:
         raise ValueError(f"stack must be one of {ledger.STACKS}, got {stack!r}")
     stack = stack or ledger.infer_stack(family)
+    if arm not in ledger.ARMS:
+        raise ValueError(f"arm must be one of {ledger.ARMS}, got {arm!r}")
+    # qs-armc: an overlay claims *incremental* gain over a naked leg, so it has to name that
+    # leg. Without ``benchmark=`` the harness silently falls back to DSR-vs-zero — and a
+    # vol-scaled long equity position clears DSR-vs-zero on beta alone. That hole is how the
+    # macro_vol_target cluster booked 7 PASS rows whose strategy arms score BELOW their own
+    # un-overlaid `raw` control (0.782 vs 0.785, 0.796 vs 0.813, 0.879 vs 0.900). A control arm
+    # is exempt: it *is* the naked leg, so it has nothing to be incremental to.
+    if stack == "overlay" and benchmark is None and arm != "control":
+        raise ValueError(
+            f"family {family!r} is an overlay-stack experiment, which must declare the naked leg "
+            "it improves on: pass benchmark=<SignalFn|pd.Series> so the verdict comes from "
+            "overlay_net_gain_gate (ΔSharpe vs the benchmark, charged the same n_trials haircut) "
+            "instead of DSR-vs-zero, which beta alone can clear. Register the naked leg itself "
+            'with arm="control".'
+        )
     if reestimate not in ("none", "once", "rolling"):
         raise ValueError(f"reestimate must be 'none'|'once'|'rolling', got {reestimate!r}")
     if reestimate != "none":
@@ -473,6 +491,7 @@ def precompute_experiment(
         exp_id=exp_id,
         family=family,
         stack=stack,
+        arm=arm,
         market=market,
         lookback=int(lookback),
         holding=int(holding),
@@ -601,6 +620,7 @@ def finish_experiment(
         "exp_id": exp_id,
         "family": family,
         "stack": pre.stack,
+        "arm": pre.arm,
         "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
         "sharpe": float(pre.sharpe),
@@ -614,6 +634,11 @@ def finish_experiment(
         # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
         # 预算,绝不能被当成全量计费读取。
         "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
+        # qs-psrppy: the calendar the Sharpe/DSR were computed on. Without it a later change to
+        # the gate's math cannot be audited against history — the PSR ppy fix had to reconstruct
+        # this column from `market` by hand, and the 25 legacy PASS rows that carry neither a
+        # market nor a probability stayed permanently unauditable.
+        "periods_per_year": int(pre.periods_per_year),
         "dsr_prob": float(dsr.detail.get("prob", float("nan")))
         if dsr is not None
         else (
@@ -724,6 +749,7 @@ def run_experiment(
     beta_threshold: float = 0.15,
     use_ledger_trials: bool = True,
     stack: str | None = None,
+    arm: str = "strategy",
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -761,6 +787,7 @@ def run_experiment(
         beta_window=beta_window,
         beta_threshold=beta_threshold,
         stack=stack,
+        arm=arm,
         risk_report=risk_report,
         benchmark=benchmark,
         min_delta_sharpe=min_delta_sharpe,

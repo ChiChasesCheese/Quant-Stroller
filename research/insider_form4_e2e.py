@@ -25,7 +25,6 @@ bars replica (.baseline_cache, EODHD adjusted close). Costs: measured us.stock
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -39,8 +38,9 @@ from quant.data.insider.pit import apply_amendments, drop_routine_trades, net_bu
 from quant.data.insider.store import InsiderStore
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 WINDOW_MONTHS = 6
 
 

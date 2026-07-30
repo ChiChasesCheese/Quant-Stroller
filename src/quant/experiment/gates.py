@@ -252,7 +252,9 @@ def _dsr_prob_detail(
         sr_std = max(null_std, float(trials_sr_std))
         sr_std_source = "realized" if sr_std > null_std else "analytic-null-floor"
     benchmark = expected_max_sharpe(n_trials, sr_std)
-    prob = probabilistic_sharpe_ratio(sr, len(r), benchmark, skew, kurt)
+    prob = probabilistic_sharpe_ratio(
+        sr, len(r), benchmark, skew, kurt, periods_per_year=periods_per_year
+    )
     return {
         "sharpe": sr,
         "prob": prob,

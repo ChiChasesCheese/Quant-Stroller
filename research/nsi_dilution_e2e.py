@@ -40,8 +40,9 @@ from quant.alpha.cross_section import momentum_score
 from quant.alpha.net_share_issuance import net_issuance_score
 from quant.data.fundamentals.store import FundamentalStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 SHARES_ROOT = Path("data/fundamentals_shares")
 FAMILY = "nsi_dilution"
 COST = "central"

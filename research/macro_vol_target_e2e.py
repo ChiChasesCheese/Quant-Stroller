@@ -28,14 +28,16 @@ from quant.backtest.regime import regime_breakdown
 from quant.core.symbols import Symbol
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
+from quant.data.provision import ensure_remote_baseline
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.macro.indicators import credit_spread_proxy, macro_risk_state, term_spread
 from quant.macro.overlay import MacroVolTarget
 from quant.portfolio.construction import vol_target
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 TARGET_VOL = 0.12
 WINDOW = 63
 
@@ -60,8 +62,16 @@ def _spx_bundle() -> dict[str, pd.DataFrame]:
 
 
 def _equity_bundle() -> dict[str, pd.DataFrame]:
-    bars = CsvBarStore(root="market_data")
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    """The multi-name book, read from the bars baseline cache.
+
+    This used to read ``market_data/us/stock`` — the committed baseline retired on 2026-07-11 in
+    favour of the gitignored cache ``quant.data.provision`` fills (same CsvBarStore layout, so
+    only the root moved). The stale path meant this leg crashed with FileNotFoundError on any
+    checkout made after the retirement, which is why only the SPX leg had fresh numbers.
+    """
+    root = ensure_remote_baseline()
+    bars = CsvBarStore(root=root)
+    names = sorted(p.name for p in (Path(root) / "us" / "stock").iterdir() if p.is_dir())
     cols = {}
     for t in names:
         df = bars.read_bars(Symbol(market="us", kind="stock", code=t), "1d")
@@ -96,10 +106,19 @@ def _run(
     print(f"\n=== {name} (target_vol={TARGET_VOL:.0%}) ===")
     results = {}
     for tag, con in constructs.items():
+        # qs-9fp2: `raw` IS the naked leg — register it as the family's control arm so it can
+        # never headline the scoreboard, and exempt it from the benchmark requirement (it has
+        # nothing to be incremental to). The two overlays must declare that same naked leg as
+        # their benchmark, so the verdict is ΔSharpe-vs-raw instead of DSR-vs-zero, which a
+        # vol-scaled long equity book clears on beta alone. Before this, all three arms were
+        # independent DSR-vs-zero runs and the overlays booked PASS while scoring BELOW raw.
+        is_control = con is None
         res = run_experiment(
             signal,
             bundle,
             family=f"macro_vol_target_{name}",
+            arm="control" if is_control else "strategy",
+            benchmark=None if is_control else signal,
             lookback=lookback,
             holding=1,
             n_trials=2,
@@ -118,6 +137,20 @@ def _run(
             cells.append(f"{t}={v:+.1%}" if not np.isnan(v) else f"{t}=n/a")
         print(f"  {rg:11} " + "  ".join(cells))
 
+    # The claim under test is "does the overlay improve on the naked leg?", and it is now the
+    # gate's verdict, not a print statement (qs-9fp2). ΔMaxDD is reported alongside because an
+    # overlay may legitimately trade a little Sharpe for a shallower drawdown — but it has to
+    # SAY that, and the net-gain gate is where that trade is priced.
+    raw = results["raw"]
+    for tag in ("reactive_vt", "macro_vt"):
+        res = results[tag]
+        gain = next((g for g in res.gates if g.name == "overlay_net_gain"), None)
+        delta = gain.detail["delta_sharpe"] if gain else float("nan")
+        d_dd = gain.detail["delta_max_dd"] if gain else float("nan")
+        print(
+            f"  {tag:12} vs raw: ΔSharpe {delta:+.3f}  ΔMaxDD {d_dd:+.1%}  -> {res.verdict}"
+            f"   (raw Sharpe {raw.sharpe:+.2f})"
+        )
     react, macro = results["reactive_vt"], results["macro_vt"]
     win = macro.sharpe >= react.sharpe - 0.03 and macro.detail["max_dd"] >= react.detail["max_dd"]
     print(f"  -> macro_vt {'BEATS' if win else 'does not beat'} reactive_vt")

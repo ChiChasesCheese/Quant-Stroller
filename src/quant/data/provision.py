@@ -21,6 +21,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import pandas as pd
+
 from quant.config import load_yaml, settings
 from quant.core.symbols import Symbol
 
@@ -92,3 +94,42 @@ def ensure_remote_baseline(
             store=store,
         )
     return Path(root)
+
+
+def baseline_close_panel(*, provision: bool = True) -> pd.DataFrame:
+    """The US baseline basket as one ``date x ticker`` adjusted-close panel.
+
+    The single place that reads the bars baseline off disk. It exists because 24 research
+    scripts had hand-copied the byte-identical loop
+
+    .. code-block:: python
+
+        bars = CsvBarStore(root="market_data")
+        names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+
+    and that root — the committed baseline — was retired on 2026-07-11 in favour of the
+    gitignored cache. Twenty-four copies of a path meant twenty-four scripts died with
+    ``FileNotFoundError`` the day it moved, on fornax as well as locally, and none of them could
+    be run again to reproduce their own ledger rows. A duplicated *constant* is a nuisance; a
+    duplicated *data-access loop* is a fleet of scripts that rot together.
+
+    ``provision=False`` skips the vendor top-up and reads whatever the cache already holds —
+    for offline / no-key contexts that only need the covered window.
+    """
+    from quant.data.storage.csv_store import CsvBarStore
+
+    root = ensure_remote_baseline() if provision else resolve_baseline_root()
+    store = CsvBarStore(root=root)
+    cols: dict[str, pd.Series] = {}
+    for entry in baseline_universe():
+        code = str(entry["code"])
+        df = store.read_bars(Symbol(market="us", kind="stock", code=code), "1d")
+        if not df.empty:
+            cols[code] = df.set_index("ts")["close"]
+    if not cols:
+        raise RuntimeError(
+            f"bars baseline at {root} is empty — run quant.data.provision."
+            "ensure_remote_baseline() (needs EODHD_API_KEY) or point QUANT_DATA_CACHE at a "
+            "populated cache"
+        )
+    return pd.DataFrame(cols).sort_index()

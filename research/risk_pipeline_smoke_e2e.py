@@ -13,15 +13,14 @@ of a book everyone knows is factor-riding — momentum PnL should be mostly fact
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 from quant.data.baseline import load_us_stock_panels
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.reports import momentum_ls_book
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def main() -> None:

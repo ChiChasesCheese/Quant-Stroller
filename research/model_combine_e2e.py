@@ -23,6 +23,7 @@ from quant.alpha.features import cs_zscore
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.model.combine import ic_weight
 
 STORE = CsvBarStore(root="market_data")
@@ -63,7 +64,7 @@ def main() -> None:
         lookback=21,
         holding=5,
         n_trials=5,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="e2e_model_ic_combine",
     )
     print(

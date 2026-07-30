@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -30,6 +29,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
 INVERT = ["USDJPY=X", "USDCAD=X", "USDCHF=X", "USDSEK=X", "USDNOK=X"]
@@ -100,7 +100,7 @@ def main() -> None:
         lookback=21,
         holding=21,
         n_trials=3,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="fx_carry_g10",
     )
     print("\n" + format_report(res))

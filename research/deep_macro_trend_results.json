@@ -1,0 +1,158 @@
+{
+  "generated": "2026-07-30T05:35:50.796127+00:00",
+  "universe": {
+    "GSPC": "US equity",
+    "N225": "Japan equity",
+    "GDAXI": "Germany equity",
+    "HSI": "Hong Kong equity",
+    "KS11": "Korea equity",
+    "TWII": "Taiwan equity",
+    "AORD": "Australia equity",
+    "GSPTSE": "Canada equity",
+    "AEX": "Netherlands equity",
+    "SPGSCI": "Commodities",
+    "NYICDX": "US dollar"
+  },
+  "audit": {
+    "GSPC": {
+      "bars": 24743,
+      "years": 98.2,
+      "start": "1927-12-30",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "N225": {
+      "bars": 15791,
+      "years": 62.7,
+      "start": "1965-01-05",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "GDAXI": {
+      "bars": 11899,
+      "years": 47.2,
+      "start": "1980-01-02",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "HSI": {
+      "bars": 10986,
+      "years": 43.6,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "KS11": {
+      "bars": 10857,
+      "years": 43.1,
+      "start": "1983-05-03",
+      "audit": "ok",
+      "failed_checks": []
+    },
+    "TWII": {
+      "bars": 14880,
+      "years": 59.0,
+      "start": "1970-01-05",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "AORD": {
+      "bars": 11424,
+      "years": 45.3,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "GSPTSE": {
+      "bars": 12050,
+      "years": 47.8,
+      "start": "1979-06-29",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "AEX": {
+      "bars": 11138,
+      "years": 44.2,
+      "start": "1983-01-03",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "SPGSCI": {
+      "bars": 14297,
+      "years": 56.7,
+      "start": "1970-01-02",
+      "audit": "warn",
+      "failed_checks": []
+    },
+    "NYICDX": {
+      "bars": 14063,
+      "years": 55.8,
+      "start": "1971-01-04",
+      "audit": "warn",
+      "failed_checks": []
+    }
+  },
+  "panel": {
+    "start": "1927-12-30",
+    "end": "2026-07-06",
+    "n_bars": 26823,
+    "n_series": 11
+  },
+  "charge": {
+    "prior_trials": 1,
+    "charged": 2,
+    "required_sharpe": 0.20981987034157681
+  },
+  "verdict": "PASS",
+  "sharpe": 0.606021577078588,
+  "max_dd": -0.4360975165430998,
+  "cagr": 0.04188157578242779,
+  "gates": {
+    "data_quality": "ok",
+    "truncation_invariance": "ok",
+    "deflated_sharpe": "ok",
+    "crowding": "ok",
+    "scoring_coverage": "ok",
+    "realized_beta": "ok",
+    "report_beta_dominated": "ok",
+    "financing_disclosure": "warn"
+  },
+  "decades": [
+    {
+      "decade": "1970s",
+      "n_days": 452,
+      "sharpe": 0.2727948736513231,
+      "total_return": 0.020138802581995296
+    },
+    {
+      "decade": "1980s",
+      "n_days": 3108,
+      "sharpe": 1.4489101774552746,
+      "total_return": 1.549393057032876
+    },
+    {
+      "decade": "1990s",
+      "n_days": 2862,
+      "sharpe": 0.9239106429885153,
+      "total_return": 0.7330052071947293
+    },
+    {
+      "decade": "2000s",
+      "n_days": 2617,
+      "sharpe": 0.6127294785008977,
+      "total_return": 0.8447945987008862
+    },
+    {
+      "decade": "2010s",
+      "n_days": 2617,
+      "sharpe": -0.10645417583076906,
+      "total_return": -0.09369021108388131
+    },
+    {
+      "decade": "2020s",
+      "n_days": 1756,
+      "sharpe": 0.3495439171101755,
+      "total_return": 0.18195287688139916
+    }
+  ]
+}

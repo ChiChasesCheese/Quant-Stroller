@@ -22,6 +22,7 @@ from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 STORE = CsvBarStore(root="market_data")
 
@@ -97,7 +98,7 @@ def main() -> None:
         lookback=21,
         holding=5,
         n_trials=7,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="ohlcv_composite",
     )
     print(

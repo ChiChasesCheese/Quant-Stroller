@@ -17,12 +17,11 @@ and the adapter recomputes the signal on future-truncated bars on every call.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.strategy.adapter import strategy_signal_fn
 from quant.strategy.bb_reversion import BBReversion
 
@@ -48,7 +47,7 @@ def main() -> None:
         lookback=strat.trend_window,  # longest causal lookback -> embargo
         holding=strat.max_hold,
         n_trials=1,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="e2e_bb_reversion_gated",
     )
 

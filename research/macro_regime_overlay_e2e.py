@@ -17,33 +17,29 @@ validated for free by the truncation gate (the overlay composes with the signal)
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from quant.backtest.regime import regime_breakdown
-from quant.core.symbols import Symbol
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
+from quant.data.provision import baseline_close_panel
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.macro.indicators import credit_spread_proxy, macro_risk_state, term_spread
 from quant.macro.overlay import MacroRegimeOverlay
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 BARS = CsvBarStore(root="market_data")
 
 
 def _equity_panel() -> pd.DataFrame:
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
-    cols = {}
-    for t in names:
-        df = BARS.read_bars(Symbol(market="us", kind="stock", code=t), "1d")
-        if not df.empty:
-            cols[t] = df.set_index("ts")["close"]
-    return pd.DataFrame(cols).sort_index()
+    # qs-basepanel: was a hand-copied read of `market_data/us/stock`, the committed baseline
+    # retired 2026-07-11 — this script had been dying with FileNotFoundError ever since.
+    return baseline_close_panel()
 
 
 def _risk_on(index: pd.DatetimeIndex) -> pd.Series:
@@ -78,10 +74,16 @@ def main() -> None:
     }
     results = {}
     for tag, ov in overlays.items():
+        # qs-9fp2: `raw` is the naked momentum leg = the family's control arm; the two de-risk
+        # overlays must declare it as their benchmark, so the verdict is ΔSharpe-vs-raw rather
+        # than DSR-vs-zero (which the momentum book's own edge clears regardless of the overlay).
+        is_control = ov is None
         res = run_experiment(
             momentum,
             bundle,
             family="macro_overlay",
+            arm="control" if is_control else "strategy",
+            benchmark=None if is_control else momentum,
             lookback=252,
             holding=21,
             n_trials=3,

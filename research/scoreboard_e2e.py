@@ -11,13 +11,11 @@ the Deflated Sharpe discipline.
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from quant.experiment.ledger import load_ledger, scoreboard
+from quant.experiment.ledger import LedgerRoot, load_ledger, scoreboard
 
 
 def main() -> None:
-    ledger = load_ledger(Path("research/ledger"))
+    ledger = load_ledger(LedgerRoot.canonical())
     if ledger.empty:
         print("ledger empty — run some experiments first")
         return

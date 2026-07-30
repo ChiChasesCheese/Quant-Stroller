@@ -11,7 +11,6 @@ are complementary: DSR guards the single reported number; PBO audits the search 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -19,6 +18,7 @@ import pandas as pd
 from quant.backtest.engine import SignalFn
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.search import best, sweep_and_pbo
 
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
@@ -55,7 +55,7 @@ def main() -> None:
         family="fx_value_sweep",
         lookback=1008,
         holding=21,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         n_splits=12,
     )
     print("[FX value sweep — ranked by Sharpe, each charged n_trials = grid size (9)]")

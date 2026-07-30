@@ -19,10 +19,11 @@ import pandas as pd
 from quant.backtest.engine import SignalFn
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.search import best, sweep
 
 STORE = CsvBarStore(root="market_data")
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def load_close_panel() -> pd.DataFrame:

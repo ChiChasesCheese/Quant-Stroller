@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.data.quality import Severity
 from quant.experiment.gates import overlay_net_gain_gate
@@ -85,8 +86,34 @@ def test_run_experiment_overlay_benchmark_replaces_dsr(tmp_path) -> None:  # typ
     assert float(row["delta_sharpe"]) > 0
 
 
-def test_run_experiment_without_benchmark_keeps_dsr(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """存量:不传 benchmark= 时仍走 deflated_sharpe(字节级契约)。"""
+def test_overlay_without_benchmark_is_refused(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """overlay 少了 benchmark= 必须报错,不再静默回落到 DSR-vs-零(qs-armc)。
+
+    这条测试原本是一条**向后兼容钉**:qs-oqi 把净增益闸建对了却留成 opt-in,于是不传
+    benchmark 的 overlay 仍旧走 DSR-vs-零。兼容窗口关掉是因为代价被量出来了——本闸要治的
+    那两个脚本(`research/high52w_timing_e2e.py` 的 guard 原型、
+    `research/macro_vol_target_e2e.py`)一个都没接上,ledger 里因此躺着 7 行 PASS,它们的
+    策略臂分数**低于自己声明的 raw 对照**(0.782 vs 0.785、0.796 vs 0.813、0.879 vs 0.900)。
+    一条按波动率缩放的多头股票敞口靠 beta 就能过 DSR-vs-零 —— 一道谁都能过的闸等于没有闸。
+    """
+    with pytest.raises(ValueError, match="overlay-stack experiment"):
+        run_experiment(
+            _buy_hold,
+            {"close": _panel()},
+            family="macro_vol_target_probe",
+            lookback=20,
+            holding=5,
+            n_trials=1,
+            ledger_root=tmp_path,
+            stack="overlay",
+            exp_id="ovl_no_bench",
+            use_ledger_trials=False,
+        )
+
+
+def test_the_naked_leg_itself_is_registered_as_a_control(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """裸腿本身没有「增益」可言,所以 arm="control" 豁免 benchmark 要求——但它必须显式声明
+    自己是对照,这样 scoreboard 不会把它当成家族成果上榜(它正是被当成成果的那 7 行)。"""
     res = run_experiment(
         _buy_hold,
         {"close": _panel()},
@@ -96,12 +123,14 @@ def test_run_experiment_without_benchmark_keeps_dsr(tmp_path) -> None:  # type: 
         n_trials=1,
         ledger_root=tmp_path,
         stack="overlay",
-        exp_id="ovl_no_bench",
+        arm="control",
+        exp_id="ovl_control",
         use_ledger_trials=False,
     )
     names = {g.name for g in res.gates}
-    assert "deflated_sharpe" in names
-    assert "overlay_net_gain" not in names
+    assert "deflated_sharpe" in names  # a control is scored, just never headlined
+    row = pd.read_parquet(tmp_path / "ovl_control.parquet").iloc[0]
+    assert row["arm"] == "control"
 
 
 def test_alpha_stack_ignores_benchmark_kwarg(tmp_path) -> None:  # type: ignore[no-untyped-def]

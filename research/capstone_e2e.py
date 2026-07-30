@@ -21,12 +21,13 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import SignalFn, run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.search import best, sweep
 from quant.model.combine import ic_weight
 from quant.portfolio.construction import vol_target
 
 STORE = CsvBarStore(root="market_data")
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _close(names: list[str]) -> pd.DataFrame:

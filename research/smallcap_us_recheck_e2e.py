@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import random
 import sys
-from pathlib import Path
 
 import pandas as pd
 
@@ -35,8 +34,9 @@ from quant.alpha.cross_section import (
 from quant.data.quality import audit_universe
 from quant.data.smallcap import smallcap_ohlcv_panels
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 COST = "conservative"  # US small-cap: wider spreads — the honest (never-relaxed) cost档
 ADV_WINDOW, ADV_FLOOR, PRICE_FLOOR, BOTTOM_FRAC = 63, 5.0e5, 2.0, 0.5
 HOLD = 21  # monthly rebalance

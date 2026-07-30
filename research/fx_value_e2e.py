@@ -12,7 +12,6 @@ Computable from spot alone. Runs cross-sectionally through the gated chokepoint.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -21,6 +20,7 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # G10 vs USD. xxxUSD=X are USD-per-foreign (keep); USDxxx=X are foreign-per-USD (invert).
 DIRECT = ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"]
@@ -62,7 +62,7 @@ def main() -> None:
         lookback=756,
         holding=21,
         n_trials=3,
-        ledger_root=Path("research/ledger"),
+        ledger_root=LedgerRoot.canonical(),
         exp_id="fx_value_g10",
     )
     print("\n" + format_report(res))

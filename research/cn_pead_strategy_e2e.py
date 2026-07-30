@@ -35,11 +35,12 @@ from quant.core.market_structure import MarketStructure
 from quant.core.symbols import Symbol
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import vol_target
 
 DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
 IND = DATASET / "financials" / "indicator.parquet"
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 START, END = datetime(2005, 1, 1, tzinfo=UTC), datetime(2026, 6, 30, tzinfo=UTC)
 FRAC = 0.2
 

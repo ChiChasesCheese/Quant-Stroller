@@ -20,7 +20,6 @@ strategy correlation vs BTC (dispersion only matters if the second sleeve is not
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -30,10 +29,11 @@ from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.macro.indicators import realized_variance, rolling_z, variance_risk_premium
 
 START = datetime(2021, 1, 1, tzinfo=UTC)  # DVOL history starts 2021-03
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 ASSETS: dict[str, tuple[str, str]] = {
     "BTC": ("BTC", "DVOL_BTC"),
     "ETH": ("ETH", "DVOL_ETH"),

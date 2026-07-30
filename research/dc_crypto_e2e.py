@@ -21,7 +21,6 @@ tail does (no position once data stops). Thetas are larger than FX because crypt
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -32,13 +31,14 @@ from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.ccxt_src import CCXTSource
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.sleeves import correlation_matrix
 
 EXCHANGE = "coinbase"
 SYMBOLS = ["BTC/USD", "ETH/USD", "LTC/USD", "BCH/USD", "XRP/USD", "ADA/USD", "SOL/USD", "DOGE/USD"]
 THETAS = (0.02, 0.04, 0.08, 0.15)  # high crypto vol -> larger reversal thresholds than FX
 END = datetime(2025, 12, 31, tzinfo=UTC)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def fetch_close(src: CCXTSource, code: str) -> pd.Series:

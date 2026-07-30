@@ -69,6 +69,7 @@ from quant.data.sources.cn_stock_src import CNStockSource
 from quant.experiment.book_e2e import book_e2e_check
 from quant.experiment.harness import ExperimentResult, run_experiment
 from quant.experiment.idiosyncratic import MARKET_HEDGE_COL, hedge_book, market_index_close
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.market_neutral import ann_sharpe, beta_decompose, rolling_beta_overlay
 from quant.experiment.overfitting import cpcv_pbo, probability_of_backtest_overfitting
 
@@ -78,7 +79,7 @@ CENTRAL = cost_bps("cn.stock", "central")
 BETA_LB = 120  # causal rolling hedge-beta window (matches zz1000_hedged.py precedent)
 HEDGE = MARKET_HEDGE_COL
 FUT_COMMISSION_BPS = 1.0  # CFFEX-scale round-trip approximation (no cn.futures cost model exists)
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 FAMILY = "cn_zz1000_futures_hedge"
 OUT = Path("research/paper_track") / "zz1000_futures_hedge"
 INSTRUMENTS: dict[str, str | None] = {

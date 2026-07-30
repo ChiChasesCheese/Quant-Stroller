@@ -23,6 +23,7 @@ import pandas as pd
 
 from quant.alpha.expiry_calendar import expiry_days
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 RAW = Path(
     os.environ.get(
@@ -31,7 +32,7 @@ RAW = Path(
     )
 )
 BAR_PATH = RAW / "eodhd" / "intraday" / "5m" / "SPY.US.parquet"
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 OUT = Path("research/expiry_day_intraday_results.json")
 # conservative ETF half-spread (bps); cost wall = 2x
 HALF_SPREAD_BPS = 1.0

@@ -91,7 +91,7 @@
    "macro_vol_target_SPX": null,
    "macro_vol_target_momentum": null,
    "model_ic_combine": null,
-   "multiasset_tsmom": null,
+   "multiasset_tsmom": "docs/ideas/cross-asset-trend.md",
    "mvt_mom": null,
    "ohlcv_composite": null,
    "ohlcv_fitted_composite": null,
@@ -739,6 +739,14 @@
    {
     "path": "docs/ideas/crossasset-factor-sleeve.md",
     "last_reviewed": "2026-07-27"
+   },
+   {
+    "path": "docs/ideas/cross-asset-trend.md",
+    "last_reviewed": "2026-07-30"
+   },
+   {
+    "path": "docs/guides/research-campaign-playbook.md",
+    "last_reviewed": "2026-07-30"
    }
   ]
  },
@@ -1291,6 +1299,14 @@
    "docs/ideas/xs-news-sentiment.md": {
     "owner": "research",
     "type": "idea"
+   },
+   "docs/ideas/cross-asset-trend.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/guides/research-campaign-playbook.md": {
+    "owner": "research",
+    "type": "guide"
    }
   }
  }

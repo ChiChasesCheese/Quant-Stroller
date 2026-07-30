@@ -13,7 +13,6 @@ swept, regime-decomposed. Live fetch (intraday not committed) — needs EODHD_AP
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -25,12 +24,13 @@ from quant.data.ingest import load_bars
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
 from quant.data.storage.intraday_store import IntradayStore
 from quant.experiment.gates import deflated_sharpe_gate
+from quant.experiment.ledger import LedgerRoot
 
 ANCHOR = ["us.stock.SPY", "us.stock.AAPL", "us.stock.MSFT"]
 CROSS = ["crypto.spot.BTC/USDT"]
 DAYS = 300
 ONE_WAY_BPS = {"us": 1.5, "crypto": 6.0}  # per-leg cost prior; round trip = 2x
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 
 
 def _legs(sym: str) -> pd.DataFrame:

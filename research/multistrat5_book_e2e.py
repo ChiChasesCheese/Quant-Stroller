@@ -27,6 +27,7 @@ import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.experiment.book import gate_book
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.stats import honesty_report
 
 CACHE = Path(__file__).resolve().parent / "data_cache"
@@ -198,7 +199,7 @@ def main() -> None:
     s_fxv = sleeve_fx_value(fx)
     s_tsm = sleeve_tsmom(basket)
 
-    ledger = Path("research/ledger")
+    ledger = LedgerRoot.canonical()
     # cross-market: all five distinct sources
     _report(
         "cross_market",

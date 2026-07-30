@@ -35,10 +35,11 @@ from quant.backtest.regime import DEFAULT_REGIMES, regime_breakdown
 from quant.config import PROJECT_ROOT
 from quant.data.artifacts import load_artifact
 from quant.experiment.harness import ExperimentResult, run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import vol_target
 from quant.strategy.top_overlay import TopOverlay
 
-LEDGER = Path("research/ledger")
+LEDGER = LedgerRoot.canonical()
 ARTIFACT_ROOT = PROJECT_ROOT / "data" / "artifacts"
 SP500_PIT_ADJUSTED_VERSION = "9bea68f524e0ce91"  # robust_v2, adjusted, 2004->2026-05
 
