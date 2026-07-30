@@ -27,7 +27,9 @@ from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
+from quant.core.financing import FinancingCharge, financing_charge
 from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
+from quant.data.macro.rates import short_rate_series
 from quant.data.quality import Severity
 from quant.experiment import ledger
 from quant.experiment.capacity import decay_gate, sharpe_decay
@@ -179,6 +181,7 @@ class PrecomputedExperiment:
     metrics: BacktestResult
     trade_summary: dict[str, Any]
     turnover_ann: float
+    financing: FinancingCharge
     # every FAIL-capable / advisory gate that does NOT read the ledger AND that
     # run_experiment historically placed BEFORE the ledger-dependent gates: data_quality,
     # truncation_invariance(s), trade_mode(s), decay (advisory, only when reestimate!="none").
@@ -223,6 +226,7 @@ def precompute_experiment(
     beta_threshold: float = 0.15,
     stack: str | None = None,
     arm: str = "strategy",
+    financing_rate: float | pd.Series | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -427,6 +431,19 @@ def precompute_experiment(
         oos, oos_weights, oos_asset_rets = engine.oos_returns(
             effective_signal, bundle, n_folds=n_folds, embargo=embargo, cost_model=cost_model
         )
+    # qs-be5w: charge financing on net exposure BEFORE anything scores these returns, so the
+    # Sharpe every gate reads is a genuine EXCESS Sharpe. A dollar-neutral book pays ~nothing by
+    # construction (the charge is proportional to net exposure), so this needs no opt-out — which
+    # is the point: it cannot be forgotten. Measured cost of it having been a WARN: risk_parity
+    # sat in the ledger as a PASS at 0.944 while running +1.00 net exposure, i.e. paying away
+    # 0.437 of Sharpe it never booked.
+    _rate: float | pd.Series | None = financing_rate
+    if _rate is None:
+        _rate, _ = short_rate_series(oos.index)  # data layer resolves WHAT the rate was
+    financing = financing_charge(
+        oos_weights, oos.index, periods_per_year=periods_per_year, annual_rate=_rate
+    )
+    oos = (oos - financing.cost.reindex(oos.index).fillna(0.0)).astype(float)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
     sharpe = metrics.sharpe
     trades = trades_from_weights(oos_weights, oos_asset_rets)
@@ -514,6 +531,7 @@ def precompute_experiment(
         metrics=metrics,
         trade_summary=trade_summary,
         turnover_ann=turnover_ann,
+        financing=financing,
         gates=gates,
         coverage_gate=coverage_gate,
         beta_gate=beta_gate,
@@ -612,6 +630,7 @@ def finish_experiment(
             n_trials=effective_trials,
             periods_per_year=pre.periods_per_year,
             net_exposure=pre.net_exposure,
+            financing_rate=pre.financing.mean_rate,  # disclosure only; returns already charged
         )
         tearsheet_summary = _ts.summary()
         gates.append(report_gate(_ts))
@@ -682,6 +701,10 @@ def finish_experiment(
         # filtered/sorted by win rate or profit factor. Schema-tolerant (union_by_name in
         # ledger.load_ledger), so pre-existing rows just read NULL here.
         "turnover_ann": pre.turnover_ann,
+        # qs-be5w: what was charged, at what rate, from where — all three queryable.
+        "financing_rate": pre.financing.mean_rate,
+        "financing_drag_ann": pre.financing.drag_ann,
+        "financing_source": pre.financing.source,
         **{f"trade_{k}": v for k, v in pre.trade_summary.items()},
         # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
         # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
@@ -723,6 +746,12 @@ def finish_experiment(
             # qs-igbe: annualized turnover travels with the result too, not just the ledger row —
             # a caller comparing two constructions must be able to read what each actually traded.
             "turnover_ann": pre.turnover_ann,
+            "financing": {
+                "rate": pre.financing.mean_rate,
+                "drag_ann": pre.financing.drag_ann,
+                "net_exposure": pre.financing.mean_net_exposure,
+                "source": pre.financing.source,
+            },
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
             "metrics": pre.metrics.summary(),
@@ -767,6 +796,7 @@ def run_experiment(
     use_ledger_trials: bool = True,
     stack: str | None = None,
     arm: str = "strategy",
+    financing_rate: float | pd.Series | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -805,6 +835,7 @@ def run_experiment(
         beta_threshold=beta_threshold,
         stack=stack,
         arm=arm,
+        financing_rate=financing_rate,
         risk_report=risk_report,
         benchmark=benchmark,
         min_delta_sharpe=min_delta_sharpe,

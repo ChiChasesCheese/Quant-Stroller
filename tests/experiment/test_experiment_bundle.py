@@ -56,11 +56,14 @@ def test_default_engine_pins_verdict_and_sharpe(tmp_path) -> None:  # type: igno
         ledger_root=tmp_path,
     )
     assert res.verdict == "REJECT"
-    # Re-golded (qs-pbbj) from -1.5206790949421223: the engine used to fill the NaN diff on
-    # the first bar of every fold with 0, so 5 fold entries were executed free of charge.
-    # Charging them against the book carried across the boundary makes this Sharpe strictly
-    # more conservative — the pipeline stopped subsidizing entry, it did not regress.
-    assert res.sharpe == pytest.approx(-1.543716679028735)
+    # Re-golded twice, both times because the pipeline stopped subsidizing something:
+    #  * qs-pbbj, -1.5206790949421223 -> -1.543716679028735: the engine used to fill the NaN diff
+    #    on the first bar of every fold with 0, so 5 fold entries were executed free of charge;
+    #  * qs-be5w, -1.543716679028735 -> -1.7014096116721482: this is a long-only book (net
+    #    exposure ~1.0) and it now PAYS FINANCING on that exposure, so its Sharpe is an excess
+    #    Sharpe for the first time. Strictly more conservative in both cases — a re-gold that
+    #    moves the number DOWN because a real cost started being charged is the pipeline working.
+    assert res.sharpe == pytest.approx(-1.7014096116721482)
     assert res.detail["trades"]["n_trades"] == 391.0
 
 

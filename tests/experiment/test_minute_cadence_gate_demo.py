@@ -68,6 +68,11 @@ def test_daily_cost_profile_lets_the_minute_signal_look_like_it_passes(tmp_path,
         n_trials=1,
         ledger_root=tmp_path,
         market="us.stock",
+        # qs-be5w: this demo isolates the COST-PROFILE axis, and the signal is a long-only
+        # single-name churn (net exposure +1.0), so the financing charge would confound
+        # exactly the comparison being made. Held at zero explicitly — now a typed,
+        # ledger-recorded choice rather than the old invisible default.
+        financing_rate=0.0,
         cost_model=ProfileCost(market="us.stock", scenario="central"),  # daily (default cadence)
     )
     dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
@@ -85,6 +90,11 @@ def test_minute_cost_profile_kills_the_same_signal(tmp_path, _bundle) -> None:  
         n_trials=1,
         ledger_root=tmp_path,
         market="us.stock",
+        # qs-be5w: this demo isolates the COST-PROFILE axis, and the signal is a long-only
+        # single-name churn (net exposure +1.0), so the financing charge would confound
+        # exactly the comparison being made. Held at zero explicitly — now a typed,
+        # ledger-recorded choice rather than the old invisible default.
+        financing_rate=0.0,
         cost_model=ProfileCost(market="us.stock", scenario="central", cadence="minute"),
     )
     dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
@@ -107,6 +117,9 @@ def test_gate_verdict_flips_between_daily_and_minute_cost_on_the_identical_signa
         holding=1,
         n_trials=1,
         market="us.stock",
+        # qs-be5w: financing held constant so ONLY the cost_model differs — see the note on the
+        # single-arm demos above. A typed, ledger-recorded zero, not the old invisible default.
+        financing_rate=0.0,
     )
     daily = run_experiment(
         ledger_root=tmp_path / "daily",

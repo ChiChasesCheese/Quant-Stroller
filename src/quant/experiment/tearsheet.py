@@ -157,6 +157,7 @@ def strategy_tearsheet(
     n_trials: int = 1,
     risk_free: float = 0.0,
     net_exposure: float = float("nan"),
+    financing_rate: float | None = None,
 ) -> Tearsheet:
     """Compute THE standardized report. ``benchmark`` is REQUIRED — there is no path to a report
     without the alpha/beta separation, by design. ``returns`` and ``benchmark`` are per-period
@@ -202,7 +203,14 @@ def strategy_tearsheet(
         n_obs=n,
         n_trials=n_trials,
         net_exposure=float(net_exposure),
-        financing_rate=float(risk_free),
+        # qs-be5w split these two apart. ``risk_free`` drives the RATIO ARITHMETIC
+        # (``compute_metrics`` subtracts it); ``financing_rate`` is the DISCLOSURE — the rate the
+        # book was actually charged. They coincide only when the caller hands over raw returns and
+        # asks the tearsheet to do the subtraction. Since qs-be5w the harness charges financing
+        # into the return series itself, so it passes ``risk_free=0`` (no second deduction) and
+        # ``financing_rate=<what it charged>`` — otherwise the book would pay twice and
+        # ``financing_gate`` would still WARN about a cost that had already been paid.
+        financing_rate=float(risk_free if financing_rate is None else financing_rate),
         cagr=float(m.cagr),
         ann_vol=ann_vol,
         max_drawdown=float(m.max_drawdown),
