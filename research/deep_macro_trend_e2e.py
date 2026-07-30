@@ -72,7 +72,7 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
-from quant.data.quality import audit_bars
+from quant.data.quality import Severity, audit_bars
 from quant.data.raw import raw_bars, raw_has_exchange
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot, family_history
@@ -124,13 +124,20 @@ def _load() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
             print(f"  {code:8} MISSING — dropped")
             continue
         years = len(bars) / 252.0
+        # The data audit is mandatory (docs/for-agents.md rule 3), so read the report's real
+        # field — `DataQualityReport.worst`, not a guessed `.severity` behind a hasattr. The
+        # first version of this script guessed, the guess was wrong, and every series printed
+        # "data-audit n/a": a required check that silently degrades to "n/a" is not a check.
         rep = audit_bars(bars)
         audit[code] = {
             "bars": len(bars),
             "years": round(years, 1),
             "start": str(bars["ts"].iloc[0])[:10],
-            "audit": rep.severity.value if hasattr(rep, "severity") else "n/a",
+            "audit": rep.worst.value,
+            "failed_checks": [c.name for c in rep.checks if c.severity is Severity.FAIL],
         }
+        # FAIL-grade data is unusable, not a warning to scroll past.
+        rep.raise_if_failed()
         if years < MIN_YEARS:
             print(
                 f"  {code:8} {years:5.1f}y  < {MIN_YEARS:.0f}y — dropped by the pre-registered rule"
