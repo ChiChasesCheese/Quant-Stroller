@@ -43,15 +43,12 @@ Nothing here is swept. One signal, one direction, one holding period.
 
 from __future__ import annotations
 
-import glob
 import json
-import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-DS = os.environ.get("CN_DATASET", "/home/chenheng/dataset")
 OUT = (
     Path.home() / "workspace" / "zc" / "quant" / "research" / "cn_fut_member_position_returns.json"
 )
@@ -59,35 +56,9 @@ HOLD_BARS = 21
 FEE_BPS = 5.0
 SINCE = "2005-01-01"
 
-#: The exchanges label these three rank tables; only the open-interest ones carry a direction.
-LONG_RANK = "持买单量排名"
-SHORT_RANK = "持卖单量排名"
-
-
-def member_net_ratio() -> pd.DataFrame:
-    """Per product per day: (long member OI - short member OI) / total OI, from the rank tables."""
-    frames: list[pd.DataFrame] = []
-    for f in sorted(glob.glob(f"{DS}/cn_futures/member_rank/*.parquet")):
-        d = pd.read_parquet(f, columns=["day", "underlying_code", "rank_type", "indicator"])
-        d = d[d["rank_type"].isin([LONG_RANK, SHORT_RANK])]
-        if d.empty:
-            continue
-        d["signed"] = np.where(d["rank_type"] == LONG_RANK, d["indicator"], -d["indicator"])
-        g = d.groupby(["day", "underlying_code"]).agg(
-            net=("signed", "sum"), gross=("indicator", "sum")
-        )
-        frames.append(g.reset_index())
-    if not frames:
-        raise SystemExit("no member_rank data found")
-    allrows = pd.concat(frames, ignore_index=True)
-    allrows["ratio"] = allrows["net"] / allrows["gross"].replace(0.0, np.nan)
-    wide = allrows.pivot_table(index="day", columns="underlying_code", values="ratio")
-    wide.index = pd.to_datetime(wide.index, utc=True)
-    return wide.sort_index()
-
 
 def main() -> None:
-    from quant.data.crossasset import cn_futures_panel
+    from quant.data.crossasset import cn_futures_member_positions, cn_futures_panel
 
     panel = cn_futures_panel(since=SINCE)
     close = panel["close"]
@@ -95,7 +66,7 @@ def main() -> None:
         f"panel: {close.shape[1]} products x {len(close)} days, {close.index[0].date()} .. {close.index[-1].date()}"
     )
 
-    ratio = member_net_ratio()
+    ratio = cn_futures_member_positions()
     print(
         f"member_rank: {ratio.shape[1]} products x {len(ratio)} days, {ratio.index[0].date()} .. {ratio.index[-1].date()}"
     )

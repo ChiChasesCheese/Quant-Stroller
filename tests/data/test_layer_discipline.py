@@ -48,6 +48,11 @@ DATA_LAYER_TOOLS = {
     # honest FORNAX_E2E=BLOCKED/OK, and its --live path fetches the same raw EODHD/Yahoo/FMP
     # vendor feeds that driver does. Same class, same reason for the exemption.
     "research/diagnose_nvda_adj.py",
+    # fornax archive inventory (2026-07-31): its entire job is to MEASURE the raw archive —
+    # span and schema per layer — so reading through a panel would answer a different
+    # question. Deliberately dependency-free so it can be piped over ssh to a borrowed host
+    # without deploying a branch; it is read-only and writes nothing under ~/dataset.
+    "research/jqdata_inventory_probe.py",
 }
 
 # Intraday research has no panel layer to read through — ohlcv_panels is daily-only — so these
