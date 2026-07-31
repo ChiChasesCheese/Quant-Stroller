@@ -44,7 +44,7 @@
 | `deflated_sharpe` | 诚实填 `n_trials`,Sharpe 扛得住多重检验 |
 | `crowding` | 留意家族是否已拥挤(50+ 历史实验在 ledger 里) |
 
-## Weak-lead 复核协议
+## Weak-lead 复核协议 {#weak-lead-protocol}
 
 `REJECT(weak-lead)` 是一个**中间状态**——信号方向可能真实,但败给了量级/多重检验/某个
 已知的测量偏差,而不是败给"没有 edge"。它不是"差点成功",也不是可以无限期挂起的悬案:没有

@@ -20,6 +20,918 @@ DIRTY),碎片目录让每个 PR 各写各的新文件,结构上零冲突。条�
 
 ---
 
+## 2026-07-31 · 会员持仓 loader 补上数据层缺口,研究脚本不再直读 vendor 文件(#615)
+
+- **新增**:`quant.data.crossasset.cn_futures_member_positions()` —— 把交易所每日公布的
+  **会员持仓排名**(`~/dataset/cn_futures/member_rank`,21.5 年、每年 200 万行)聚成
+  (date x 品种) 的净持仓占比:`(上榜多头 - 上榜空头) / 上榜总持仓`。只用两张**带方向**的
+  排名表(持买单量 / 持卖单量),成交量排名不含方向、计入会把净额稀释成噪音。
+- **为什么加在数据层而不是给脚本开白名单**:`member_rank` 是一条真实数据层,不是某个实验的
+  私有读法。首个用它的研究脚本原本直接 glob `~/dataset`,被
+  `tests/data/test_layer_discipline::test_research_reads_l2_not_l0` 正确挡下——那道闸要的是
+  「补 loader」,不是「加豁免」。同批只把 `research/jqdata_inventory_probe.py` 列入
+  `DATA_LAYER_TOOLS`:它的全部工作就是**测量 raw 档案本身**(逐层跨度与 schema),走面板会
+  回答另一个问题;并且刻意零依赖以便 ssh 管道跑在借用主机上,只读不写。
+- 首次使用的结论(预注册方向被证否)见 [研究总账](research-log.md) 2026-07-31 条与
+  [EODHD 与 jqdata 实测清单](reference/cn-and-eodhd-data-inventory.md)。
+
+## 2026-07-30 · 更正:融资实测证否了「risk_parity 本该 REJECT」的预测 (qs-be5w,#614)
+
+- **变更**:qs-be5w 落地时,多处文档写着「`risk_parity` 按 4%/yr 扣完 0.507 < 门槛 0.678,
+  **本该 REJECT**」。**收费上线后实测证否了这个预测**:真实 UST3M 在它自己 2016–2026 的计分窗内
+  只有 **2.35%**(那十年大半是零利率),拖累因此是 **0.25 而非 0.44** Sharpe —— `0.944 → 0.69`,
+  `dsr_prob` 恰好 **0.95**,**它仍然过闸**。同时 IR 从 −0.407 掉到 **−1.43**(融资打在账本上、
+  不打在它的基准上),`report_beta_dominated` 照旧 WARN:它仍是一本 94% 市场 beta、alpha 为负的书,
+  只是这一条不是靠融资费判死的。
+
+- **变更**:**这正是利率必须时变的理由 —— 拍死的 4% 会错杀一个真实曲线不会杀的账本。** 记为
+  playbook 教训十二:**用假设的参数去预测一个判决,和用它去做那个判决,是同一种错误**,前者只是
+  暂时没人查。三处(`quant/core/financing.py` docstring、`docs/reference/experiment-framework.md`、
+  playbook §6c)已按实测更正并保留原说法作为记录。
+
+## 2026-07-30 · 融资从 WARN 变成真费用:净敞口书的 Sharpe 现在是超额 Sharpe (qs-be5w,#613)
+
+- **变更**:`run_experiment` 现在把**融资成本扣进 OOS 收益**,在任何闸门给它打分**之前**。
+  `financing_gate` 从 qs-mrf2 起就用文字说对了这件事(「Sharpe +0.61 is NOT an excess Sharpe」),
+  但它只是 **WARN**,**从未改变过任何判决**。实测代价:`risk_parity` 以 **PASS / Sharpe 0.944**
+  躺在 ledger 里,同时跑着 **+1.00 净敞口** —— 4%/yr 打在 9.21% 波动上是 **0.437 的 Sharpe**,
+  比这个仓库在找的多数 alpha 都大;扣完 0.507 而它自己 10.2 年样本的门槛是 0.678,**本该 REJECT**
+  (`ts_beta` 0.939、IR **−0.407**:它就是市场,带着负 alpha)。可交易趋势书同理:0.590 →
+  0.39–0.46,从「差 0.07」变成「差 0.20–0.27」。
+
+- **新增**:`quant.core.financing`(**纯算术**:拿一个利率,收一笔费)+
+  `quant.data.macro.rates.short_rate_series`(**数据层**:那天的利率是多少,读
+  `market_data/macro/UST3M.csv`,1990 起日度)。分成两半不是洁癖 —— `core` import `data` 会让顶层
+  包成环,`lint-imports` 拒绝,而它拒绝得对:一个计费原语没有理由知道价格从哪来。利率**时变**,
+  因为拍死 4% 在 2009 和 2023 各错约 400bp,而这笔费用大到那个误差本身就值好几个 alpha。
+
+- **变更**:**收费与净敞口成正比**,所以美元中性的书按构造付近乎零、不需要豁免。逃生口
+  (`financing_rate=0.0`)仍在,但**零不再是默认值,而是一个被写出来、且被 ledger 记录的选择**
+  (`financing_source="explicit"`)—— 旧的零是你不去想它就会得到的东西,这是全部区别。合法用途:
+  受控对照(见 `tests/experiment/test_minute_cadence_gate_demo.py`,它要隔离成本档轴)。
+
+- **变更**:三处 golden/语义钉按新语义更新,每处都写明理由。最能说明问题的是
+  `test_strategy_golden_e2e` 的 **0.585771 → 0.357108** —— 一个**没人觉得它加了杠杆**的 long-only
+  fixture,**融资吃掉 0.229 Sharpe**。那笔钱一直在花,只是从来没被记账。
+  `tests/experiment/test_experiment_harness.py` 里那段断言更直接:它原先钉的是「净多头书
+  `financing_rate == 0.0` 且 gate WARN」—— **钉住的正是缺陷本身**,现在钉住修复。
+
+### 同批交付:降险 overlay 的尾部闸(qs-32gd,用户同批拍板)
+
+- **新增**:`quant.experiment.gates.tail_gain_gate` —— 按**尾部**而非 ΔSharpe 判一个降险 overlay,
+  并且**必须显式声明**才走这条路(`run_experiment(..., overlay_claim="tail")`)。为什么要第二道闸而
+  不是把第一道放松:ledger 里每个 overlay 的 ΔSharpe 都在 **[−0.09, +0.18]**,而 22.6 年只能建立
+  ≥0.455 —— **把 ΔSharpe 0.18 建立成显著要 ~320 年**;而同一批 overlay 砍回撤又大又可复现
+  (`macro_vt` 把 SPX 最大回撤 −33.7% → −19.2%,COVID −9.2% → **−4.7%**)。主张在尾部,就该有自己
+  的判据。
+
+- **变更**:零假设 = 「拥有该 overlay 自身边际分布与持续性、但**没有真实择时**的敞口计划」,实现为
+  已实现敞口序列的**循环位移**。两条性质在写这道闸**之前**就已实测(见
+  `research/overlay_tail_resolvability.py`):**特异性** —— 同一计划刻意错位后判不显著
+  (p 0.94 / 0.41 / 0.52),而真实择时是 0.019,否则它测的只是「这个 overlay 平均持股少不少」;
+  **零分布均值为正**(+2.0% / +3.3%),因为低敞口本身就机械地改善回撤 —— 所以观测值必须**和零分布
+  比、绝不和 0 比**。
+
+- **变更**:它**付同一套多重检验账**(Bonferroni),这正是它不是后门的原因:23.7 年上尾部主张对
+  **一次预注册**假设显著(p 0.018–0.025),而在现有 overlay 家族已经花掉的 **6+ 次**搜索下**不显著**
+  (0.108–0.153)。**已经被搜索过的东西不能靠换一条判据重新变成 PASS。** 加上「必须先声明」的顺序
+  约束(不能在 Sharpe 问题答错之后切过来),两条一起才让它成为一道闸而不是一扇软门。
+  `overlay_claim` 进 ledger,便于记分板区分两类主张。
+
+## 2026-07-30 · ohlc_sanity 的浮点尘埃 + 可交易趋势书按真月频重测 (qs-ohlctol,qs-igbe,#612)
+
+- **修复**:`ohlc_sanity` 不再因浮点尘埃而 FAIL(qs-ohlctol)。原先用**无容差**的精确比较,而复权价格
+  到达四个字段的算术路径不同(close 是复权锚点,open/high/low 被缩放),于是 `high` 与 `close` 数学
+  上相等的 bar 会因一两个 ULP 而"违规"。raw 美股区实测:**SPY / QQQ / EEM / LQD / IEF / TLT / DBC /
+  VNQ 全部 FAIL**,幅度 **1e-15 绝对 / 1e-16 相对** —— 而 `raise_if_failed` 是致命的,所以**宇宙里
+  最流动的那批标的在任何走 `audit_bars` 的路径上都不可用**,原因只是舍入噪声。改用按 bar 价格水平
+  缩放的相对容差(`1e-9`)。**这不是放宽判据**:真实违规(供应商误印、未复权字段)是 1e-4 相对量级
+  或更大,比这个地板高十几个数量级,`tests/data/test_ohlc_tolerance.py` 同时钉住「尘埃不 FAIL」与
+  「真违规照样 FAIL」,并验证容差在 $3 与 $600 两个价位含义一致。
+
+- **变更**:趋势的**可交易**代理按真月频重测(qs-igbe 第 3 项)。ledger 那行 **0.139** 是趋势进不了
+  dry-run 的唯一原因,所以它是最该重测而不是重新争论的一个数。同宇宙(原来那 12 只 ETF 逐字不变)、
+  同发表信号、同成本,只把再平衡改成它一直声称的样子(权重每 21 根采样并持住),两臂都跑:
+
+  | 臂 | Sharpe | 年化换手 | DSR | 门槛 |
+  | --- | --- | --- | --- | --- |
+  | daily_drift(control) | +0.520 | **13.6x** | 0.85 | 0.660 |
+  | true_monthly | **+0.590** | **3.2x** | 0.88 | 0.660 |
+
+  **换手修复的价值是实测的 +0.070**(两臂同数据,归因干净)。但**不能**把 0.139 → 0.590 都算给换手:
+  那次是 Yahoo 2007–2025,这次是 raw 美股区 1993–2026(OOS 从 2009 起 16.7 年),数据源与窗口都不同。
+
+- **变更**:**判决仍是 REJECT,而融资费是决定性的**。`financing_disclosure` 报净敞口 **+0.40** →
+  **1.61%/yr 未计**,在 8–12% 年化波动上是 **0.13–0.20 Sharpe**,扣完 **0.39–0.46** vs 门槛 0.660 ——
+  从「差 0.07」变成「差 0.20–0.27」。即便 OOS 覆盖全部 33.4 年(门槛降到 0.491)也不够。这让
+  **qs-be5w(融资应当是硬费用而非 WARN)从学术问题变成判决问题**。
+
+## 2026-07-30 · 宽度轴:枚举交易所代码 + 三块横截面动量 (qs-kuuy,#610)
+
+- **新增**:`quant.data.raw.raw_exchange_codes(exchange)` —— `raw_has_exchange` 答「这个交易所在不在」,
+  缺一个答「**有哪些序列**」的兄弟。它读目录而非符号清单,因为 `raw/eodhd/symbol_lists` **只覆盖
+  `US`** —— INDX / GBOND 研究没有 manifest 可读,而枚举篮子正是一个横截面研究**声明宇宙之前必须做的
+  第一步**。放在 data 层是因为 glob raw 区是数据层特权(`tests/data/test_layer_discipline.py` 禁止
+  research 代码碰那些路径)。宽度实验的首版从符号清单枚举 INDX,**静默得到两个空 block** —— 这就是
+  它存在的理由。
+
+- **新增**:`research/deep_breadth_xs_momentum_e2e.py` —— 补上此前漏掉的**宽度轴**。
+  `deep_country_xs_momentum_e2e.py` 只用 **11 个名字**(每腿约 4 个),落在 Sharpe 0.287 / 门槛 0.297,
+  差 0.01;它探了信号轴(时序 vs 横截面)却没探宽度,而 Grinold 基本法则说宽度不是细节
+  (`IR ≈ IC·√N`)。raw 区其实有 **244 条 ≥30 年**的 INDX 序列,其中三块是本仓从未测过的正典横截面:
+  **18 个 BCOM 单品种商品**(Erb-Harvey / Miffre-Rallis 宇宙,文献效应量 0.5–0.9,三块里最高)、
+  **9 个 SP500 GICS 行业**、**9 个国别股指**。按 Asness-Moskowitz-Pedersen 的做法**块内排序、块间等
+  风险合并**(把天然气收益和标普行业收益放进同一个排名是另一个、且动机更差的赌注)。
+
+- **变更**:一次预注册、零参数搜索,**仍保守记在已有 family `xs_momentum` 名下并付满历史账** ——
+  看到近失之后再放宽宇宙**本身就是搜索**,所以它是第 13 次 trial 而不是第 1 次。门槛按 playbook
+  §6c **先算再跑**:13 trials × 33–35 年 = **0.57–0.58**(若 OOS 短于面板则 0.60–0.65),与文献
+  0.5–0.9 有重叠,所以值得**恰好一枪**。披露的杂质:`BCOMPR` 是贵金属小合成而非单品种,机械正则会
+  捞进来,留着不改规则,代价是多一个与 `BCOMGO` 相关的名字。
+
+- **变更**:**判决 REJECT,Sharpe 0.105**(53.1y OOS,门槛 0.464)—— 但逐块归因给出完全不同的
+  故事:country(9)毛 **+0.226** · **commodity(17)毛 +0.290** · sector(9)毛 **−0.043**,
+  而**块间相关只有 0.020 / 0.041 / 0.027 —— 近乎完全正交**(整轮唯一找到的真正正交腿,对比趋势/
+  横截面那对的 0.46)。三块合并的**毛** Sharpe 是 **+0.296**,高于任何单块。0.296 → 0.105 **全是
+  换手成本**,已实测:`gross(0bps) 0.296 / net(3bps) 0.105,年化换手 23.9×`。
+
+- **修复**:那 23.9× 是**构造错误而非策略性质** —— 脚本把 `holding=21` 传给引擎、意在月度再平衡,
+  但信号里的逆波动权重**每天重算**,于是这本账天天在漂(名义月频、实际日频)。`holding=` 只告诉
+  引擎多久**允许**换,不会替你把权重钉住。下一次预注册应当是同一信号 + 权重真正持满 21 天。
+  playbook 记为 §6f + **教训十一:换手不是参数,是构造出来的性质——报 net Sharpe 之前先把年化
+  换手打出来。** 同节保留了我自己两个被否掉的先验(「宽度有害」、「问题在等 gross 合并」),因为
+  逐块归因和成本归因各花一次运行就把它们否了。
+
+- **新增**:每个判决现在都带**年化换手**(`turnover_ann`,进 ledger 行)—— 在此之前换手在 ledger、
+  报告、tearsheet 里**全都没有被记录过**(只有成交笔数与胜率),所以「名义月频、实际日频」这种错位
+  无处可查,那 23.9× 只能靠手算才浮出来。**一个没有报出换手的 net Sharpe 是不可读的**:读者分不清
+  「信号弱」和「构造把边际交易掉了」。测试钉住它的判别力(churn 书 > 10× hold 书)与单位
+  (buy-and-hold ≈ 0,而不是它的 gross)。
+
+## 2026-07-30 · 尾部闸的门槛也算出来了:可建,但只够一次预注册 (qs-32gd,#609)
+
+- **新增**:`research/overlay_tail_resolvability.py` —— playbook §6c 退役了 overlay 的 **Sharpe**
+  判据(ΔSharpe 0.18 要 320 年),那自然的提议是换一道按**尾部**判的闸。但提议欠一笔算术:
+  **尾部改善能不能在 23.7 年上被建立?** MaxDD 不是 i.i.d. 均值,没有 PSR 那样的闭式,所以用**经验
+  零分布** —— 零假设选得很具体:「拥有该 overlay 自身边际分布与持续性、但**没有真实择时**的敞口
+  计划」,实现为把已实现敞口序列做**循环位移**(换个起点重放同一串仓位),保留换手/平均敞口/自相关,
+  只破坏「现在减仓」与「现在崩盘」之间的对齐 —— 而那正是被检验的主张。
+
+- **变更**:结果(SPX,23.7 年,基准 MaxDD −55.2%,2000 次抽样):`reactive_vt` 观测 ΔMaxDD
+  **+26.9%**(零分布 mean +2.0% / sd 10.9%,`p_tail` **0.018**)、`macro_vt` **+25.5%**
+  (+3.3% / 11.2%,**0.025**);**分辨力 ≈ 18pt**。加上和 Sharpe 闸同一套多重检验账后:
+  1 trial → 显著;**6 trials(`macro_vol_target` 的实际累计)→ 0.108 不显著**;10/25 → 无望。
+
+- **新增**:**阴性对照**并入同一脚本(不是一次性检查)—— 同一计划按固定偏移错位后必须**不显著**,
+  实测 +500d/+1500d/+2500d 的 `p_tail` 分别是 0.936 / 0.412 / 0.516,而真实择时是 0.019。所以检验
+  测的是**择时**而非敞口形状;一个会把错位计划也判显著的版本实际在测「这个 overlay 平均持股少不少」,
+  整节结论就会是空的。**没有阴性对照,「p=0.019」只是一个数字,不是一个证据。**
+
+- **变更**:所以结论有三层 ——(1)**尾部闸可建**,不是 320 年的死局,23.7 年恰好够**一次**预注册
+  检验;(2)**它救不了现有 overlay**,尾部同样要付多重检验账,而这些家族已花 6–25 次 ——
+  **已经搜索过的东西不能靠换一条判据重新变成 PASS,那才是真正的后门**;(3)因此它只对**新的、
+  事前预注册的**降险 overlay 有意义。拍板问题随之变精确:不是「要不要尾部闸」,而是「是否打算预注册
+  新的降险 overlay」。诚实边界:ΔMaxDD 依赖样本里有没有 GFC 级事件(同一 overlay 在 purged-CV
+  OOS 切片上只报 +14.5pt),**尾部门槛必须按「样本里有几次真危机」读,不可跨样本搬数字**。
+
+## 2026-07-29 · 对照臂不再冒充家族成果;overlay 必须声明裸腿 (qs-9fp2,#607)
+
+- **修复**:e2e 脚本习惯把**策略臂**和**对照臂**(buy-and-hold、未叠加的 `raw` 腿、MA200
+  过滤器)写进同一个 `family`,而 `scoreboard` 取的是家族内 max Sharpe。审计 384 行 ledger 的实测
+  代价:**8 个家族的「最佳一行」就是它自己的对照**;**31 个 PASS 里 7 行本身是基准**
+  (`e2e_mvt_raw`、`e2e_mov_raw_raw`、`e2e_vrp_buy_hold`、`top_funding_saturation_base_ma200` …);
+  `macro_vol_target` / `macro_overlay` / `mvt_` / `macro_vol_target_SPX` /
+  `macro_vol_target_momentum` / `high52w_timing` 六族的**策略臂打不过自己声明的对照**
+  (0.782 vs 0.785、0.796 vs 0.813、0.879 vs 0.900、0.832 vs 0.887),却全部记着 PASS —— 而
+  `high52w_timing` 的思路闸原文就写着「必须打败 MA200」。
+
+- **修复**:根因分两层。**报告层** ledger 没有 `arm` 维度,读者(人或 agent)分不出策略与
+  对照;**正确性层** qs-oqi 建的 `overlay_net_gain_gate` 是对的,却留成 opt-in —— 而它明确要治的
+  那两个脚本(`research/high52w_timing_e2e.py` 的 guard 原型、`research/macro_vol_target_e2e.py`)
+  一个都没接上。不传 `benchmark=` 的 overlay 静默回落到 DSR-vs-零,而一条按波动率缩放的多头股票
+  敞口靠 beta 就能过 —— **一道谁都能过的闸等于没有闸**。修法:`ledger.ARMS` + `arm` 列贯穿
+  `run_experiment` → ledger;`scoreboard` 只用策略臂做家族头条,并新增 `control_sharpe` /
+  `beats_control`(**未声明对照 = `<NA>`,不是 `True`**);`stack="overlay"` 且
+  `arm != "control"` 时必须声明 `benchmark=`。
+
+- **变更**:刻意**不**改 trial 计费 —— 对照臂照旧计入 `family_history`。剔除它会让闸门变松,
+  而 `family_history` 的契约是「绝不放宽」;多收一点费是保守方向,有测试钉住。历史行也不做静默追认
+  标注:受影响脚本显式声明 `arm` 后重跑,行按 `exp_id` 自愈。重判后的诚实判决:
+  `macro_vol_target_SPX`(raw 0.81 vs reactive 0.77 / macro_vt 0.78)、
+  `macro_vol_target_momentum`(raw 0.95 vs 0.92 / 0.94)、`macro_overlay`(raw 0.95 vs 0.95 / 0.86)、
+  `vrp_timing`(buy_hold 0.81 vs 0.82 / 0.83)、`high52w_timing`(MA200 0.85 vs 0.79 / 0.74)
+  —— **全部 REJECT**。一致结论:macro/vol overlay 簇是**降险工具不是 alpha 工具**,
+  ΔSharpe ∈ [−0.09, +0.02] 而 ΔMaxDD +7…+18pt(COVID −8.0% → −2.9%)。
+
+## 2026-07-29 · minimum_gate_length — 把闸门的「还差多少」反解成年数 (qs-jniu,#607)
+
+- **新增**:`quant.experiment.stats.minimum_gate_length(n_trials, sr, …)` ——
+  `deflated_sharpe_gate` 对**样本长度**的精确反解,补上三角形缺的一角(`max_trials` 解 N、
+  `breakeven_sharpe` 解 SR、这个解 T)。已有的 `minimum_backtest_length` 是 2014 论文的经验闭式,
+  假定 trial 离散度为 1 且从不计算 PSR,**把本仓闸门的真实要求低估 2.4 倍(386 trials)到 17 倍
+  (1 trial)** —— 两个函数都留,并各自在 docstring 里指向对方;有测试钉住这个倍数,一旦收敛就该
+  删掉一个。它求解的是一个**不动点**而非公式:expected-max benchmark 由 `√(ppy/n_obs)` 构成,
+  所以加长记录同时降低门槛并锐化估计 —— **加长样本买两次证据**。契约是「最小的、够用的整数根数」
+  (这么多根过闸,少一根不过),用整数二分求解,因为条件是阶梯函数,连续求根器会落在平台内部并朝
+  错误一侧取整。
+
+- **新增**:`research/dsr_frontier_scan.py` 把它扫过整本 ledger,把 REJECT 分成三类 ——
+  **sample-bound**(窗口太短,信号从未被真正检验)/ **discipline-bound**(预注册能过,被自己的
+  搜索淹没)/ **signal-bound**(需要换机制,不是再扫一遍)。137 个家族的结论是 5 / 22 / 97,
+  而中位 REJECT 家族按实际搜索量需要 49.7 年、预注册只需 24.4 年(2.0×)。
+
+## 2026-07-29 · Deflated Sharpe 闸门在非日频下失去校准 (qs-jniu,#607)
+
+- **修复**:`probabilistic_sharpe_ratio` 建立在**每根 bar 的** Sharpe 上,却把年化输入用硬编码
+  `√252` 反年化;而 `deflated_sharpe_gate` 是按 market 日历年化的(`crypto 365` / `A股 242` /
+  `1min ≈ 98280`)。两个日历不一致时整个 `z` 被 `√(ppy/252)` 重缩放 —— 闸门不是变松也不是变紧,
+  **是失去校准**:`sr = 1.1×bench` 时 daily 报 0.5625(正确值),5min 报 0.9175,1min 报
+  **0.9990**。也就是说分钟频下 DSR 退化成「Sharpe 是否比 benchmark 高一点点」,多重检验 haircut
+  实质失效 —— 一个只会输出 0 或 1 的闸门没有判别力。`breakeven_sharpe` 更是在**同一个函数内部**
+  自相矛盾:用 `periods_per_year` 计算 `trials_sr_std`,却调用硬编码 252 的 PSR 打分,于是它返回的
+  「刚好过闸的 Sharpe」实际过不了闸。修法是把 `periods_per_year` 贯穿
+  `probabilistic_sharpe_ratio` / `minimum_track_record_length` / `breakeven_sharpe` /
+  `max_trials` / `honesty_report` 与闸门本身,默认仍是 252。
+
+- **变更**:**历史判决零位移**,已逐行核对而非声称 —— `us.stock`/`fx.spot` 本来就是 252
+  (硬编码假设的正是这个值),`cn.stock` 242 与 `crypto.spot` 365 的方向是**收紧**,且 384 行里
+  无一行跨越 0.95 阈值(两个方向的翻转数均为 0)。顺带补上一个可审计性缺口:ledger 现在记录
+  `periods_per_year`。这次修正不得不靠 `market` 列反推每行用了哪个日历,而 31 个 PASS 里有 25 行
+  (旧 schema 的 overlay 路径)既无 market 又无 `dsr_prob`,永久不可审计。
+
+## 2026-07-29 · 研究判决终于写进 canonical ledger + 补上缺失的基线取数入口 (qs-z9pd,qs-q3dn,#607)
+
+- **修复**:ADR-0009 把 ledger 搬出了 git 工作树,理由写得很清楚 —— 累计多重检验计费
+  (`family_history`)就是从那份历史推出来的,**账本碎片化 = 静默少收费**。但迁移只改了库,
+  **没改调用点**:81 个 `research/*.py` 仍硬编码 `LEDGER = Path("research/ledger")`,于是每次研究
+  运行又把判决写回 per-worktree 的 gitignored 目录,把 ADR 治好的病重新种回去 —— 判决随 worktree
+  被删而消失(本仓一度积压 ~142 个 worktree),worktree A 的判决对 worktree B 不可见(跨 worktree
+  少收费),于是 canonical 那 384 行其实是**旧快照**:它既没有 `oos_n_bars` 也几乎没有 `ts_n_obs`,
+  而这两列是后来才加的,即近期研究一行都没落进 SoT。全部改为 `LedgerRoot.canonical()`
+  (`os.environ` 兜底的 smoke 账本作为显式沙箱保留),并加 CI 守卫
+  `tests/experiment/test_research_writes_canonical_ledger.py` 防回退。
+
+- **新增**:`quant.data.provision.baseline_close_panel(*, provision=True)` —— 读 bars 基线的
+  **单一入口**。committed 基线 `market_data/us/stock` 于 2026-07-11 退役,而 **24 个脚本手抄了
+  逐字节相同的两行读盘循环**,路径一搬就集体 `FileNotFoundError`(已实测 fornax 上该目录同样不
+  存在),它们再也无法重跑以复现自己的 ledger 行。主线上的两个脚本已切换,其余 23 个列在
+  qs-q3dn。**重复一个常量是麻烦,重复一个取数循环是一队脚本一起腐烂。**
+
+## 2026-07-29 · Nautilus 1.221→1.230 升级评估:裁决不升,Deribit 期权覆盖判词更正(qs-lwdv,#605)
+
+- **裁决**:隔离 py3.12 venv(不碰仓库 pin,`pyproject.toml`/`uv.lock` 全程未动)实测
+  `nautilus_trader==1.230.0`(PyPI latest,2026-06-29)。三档对照(1.221→1.224→1.230,只换
+  nautilus 一个包,pandas 2.3.3/numpy 2.4.6 与 `uv.lock` 完全一致)把破坏面精确拆成三类:
+  (a) 环境 artifact(`lint-imports` PATH 问题,不算数);(b) py3.12 环境本身的问题,与
+  nautilus 版本无关(prefect `GatherTaskGroup` abstract class × 19、`test_replay_matches_
+  committed_golden[us_diversified]` 的 cp311→cp312 wheel ABI 浮点求和顺序噪声
+  `max_abs_deviation≈2.78e-17`——已用真实生产环境 py3.11.5+nautilus 1.221.0 核实该测试
+  2/2 全绿,证明与 nautilus 无关);(c) **真正可归因于 nautilus 版本本身的回归**——
+  `nautilus_time_bars()`(`src/quant/data/tick/nautilus_bars.py`)与 `panel_view` 的
+  `aggregated_N` 路径在 1.221 下全绿、1.224/1.230 下逐字节相同失败(`TestClock.
+  advance_time_c` 抛 `to_time_ns was < time_ns (not monotonic)`,drop_partial 场景产出
+  0 根 bar)。另外发现 `nautilus_trader>=1.222`(Deribit adapter 首次出现的版本)起
+  `requires-python` 变成 `>=3.12`——升级即项目 python 下限跟着提升,是比"换个依赖版本"
+  大得多的决定。**裁决:不升,等 X**(qs-eiy0 py3.12 floor 决定 + qs-bwsq bar 聚合器回归
+  排查两票都过前继续钉 1.221.0)。
+- **判词更正**:`docs/adr/0010-nautilus-as-hard-dependency-retire-parallel-abstractions.md`
+  的「Deribit 无原生适配器」判词已证伪并更正——源码 + 运行时实测确认 `DeribitProductType.
+  OPTION`/`OPTION_COMBO` 存在,`instruments_from_pyo3` 能把期权 instrument load 成
+  `CryptoOption`/`CryptoOptionSpread`,`adapters/deribit/data.py` 有期权专属的
+  `_subscribe_option_greeks`,订单簿/下单路径通用不按品类过滤。qs-y1na 的 `BaseBroker`
+  桥保留理由从「无原生适配器可选」改为「原生适配器存在但迁移没有紧迫性,桥已建好在用」。
+  `OrderStatus` 的 `VOIDED` 枚举分歧(jao4 记录的风险)核实仍未出现——1.230.0 里 Python/
+  Rust 两侧都还是 14 态。
+- **产出**:`bd show qs-lwdv` notes(完整三档对照数据 + Deribit 源码取证)、跟进票
+  qs-eiy0(py3.12 floor 决定)、qs-bwsq(bar 聚合器回归排查)。本票零 pin 变更;收工前
+  `uv sync` 确认仓库环境回到 1.221.0 且全量测试仍绿。
+
+## 2026-07-29 · P3 机械批:四张小票打包(qs-6y5a/qs-rueg/qs-08jf/qs-ip49,#604)
+
+- **修复**:`nautilus_engine.py` 残留 7 处函数体内 `nautilus_trader` import 提升为模块
+  顶层(qs-6y5a)——jao4(#575)清单遗漏,qs-l8e2 评审记录待后续票清理。纯形态迁移,决策
+  路径零改动;`test_nautilus_fill_model.py` 两处 `mock.patch` 目标同步改为
+  `quant.backtest.nautilus_engine.FillModel`(patch where it's used——顶层 import 后源
+  模块补丁不再生效)。
+- **修复**:`test_dryrun_book_suite.py` 的 `_CACHE_PRESENT` 缓存探测从「目录非空」精确到
+  「`SLEEVE_UNIVERSE` 20 名 + 每个 `BOOK_REGISTRY` book 自己 universe 的 ticker 逐一核实
+  归档」(qs-rueg)——全量 `uv run pytest -q` 跑批下,某个无关测试只补全 `BOOK_REGISTRY`
+  自身 ticker(VZ/AMZN/SPY/...)时旧探针被骗过,`test_suite_has_no_unexplained_problems`
+  撞上 `_run_suite()` 的「no baseline data」路径报 `AssertionError`——这是本批修复后在
+  全量跑批里消失的可见收益(改为精确 skip 并带缺失清单)。
+- **重构**:`panel.py`(503 行)拆分——`panel_view` + 七个私有 helper 移到新文件
+  `src/quant/data/panel_view.py`,纯移动零行为改动(qs-08jf ①);`audit_panels` 新增
+  `max_abs_overnight_bias` kwarg,对称 `audit_bars` 同名参数,透传给
+  `_check_panel_field_basis_consistency`(②);`panel_view` 新增 double-apply 运行时
+  守卫——`adjustment_scale` 非空且请求 `close` 字段时,拒绝「rescale 在 scale 自己记录
+  真实阶跃的日期又重新引入可比量级跳变」这一可检测的双重复权情形(③);Protocol 解环
+  惯用法(结构类型绕开 import-linter acyclic-siblings 环)在本仓第四次独立出现
+  (`TradableBook`/`_TokenSpec`、`ReplayableBook`、`_MomentLike`、`RiskGate`)——
+  `CONTEXT.md` 新增"工程惯用法"一节一次写清论证,四处 docstring 改为引用它(④)。
+- **新增**:`audit_bars` 新增 `source`/`exchange`/`weight_bearing` 三个 kwarg,加 ccxt
+  交易所白名单闸(qs-ip49)——qs-3jxz(#599)裁决遗留:仅 okx 经真实探针实证归一 K 线
+  时间戳语义,其余 150+ ccxt 交易所 unverified。白名单复用 `ccxt_src.py` 已有的
+  `_OPEN_STAMPED_VERIFIED_EXCHANGES`(同一常量,不建第二份拷贝);非白名单交易所在
+  `weight_bearing=False`(默认,研究/探索路径)降级为 WARN,`weight_bearing=True`
+  (调用方在建/promote 真书)FAIL。
+- **验证**:每票 `uv run pytest`(scoped)全绿;批次收工前 `uv run pytest -q`(全量,
+  4361 passed / 42 skipped,零 fail)+ ruff + ruff format + mypy src(454 files)+
+  lint-imports(8/8)+ `uv run --extra docs mkdocs build --strict` 全绿。
+
+## 2026-07-29 · 旗舰 onboarding 文档:v0.5→v0.7 演进史 + 架构导览(#603)
+
+- 新增 `docs/onboarding/v05-to-v07-evolution.md`——按「病—诊断—药—证据」结构讲清 v0.5(研究
+  漏斗成熟)→v0.6(ADR-0008 实盘路线定案/ADR-0009 ledger 出 worktree/IBKR 10141 三次误诊/
+  overnight_etf 分叉事故)→v0.7(qs-x8s7 证据工具、ADR-0010 平行抽象审计、ADR-0011 时点原语、
+  bar 时间戳逐 vendor 实证、cadence 不变性五连、BookStrategy 去重、六张风控票、run_experiment
+  两段拆分、changelog 碎片化、v0.7 全流程验收 e2e)全部十条依赖序工作,每条决定带实测数字与
+  ADR/PR 号,末尾五条方法论各配一个本轮真实战例。
+- 新增 `docs/onboarding/architecture-tour.md`——以 `overnight_etf` 一本书为主线走完数据面
+  (raw→bars→panel、vendor 时间戳表、复权、audit 闸、panel_view/cadence 不变性 mermaid 图)→
+  时间(moments 三形状)→策略生命周期全程(mermaid 图 + 每道闸的判据/绕过后果表)→两壳三表
+  (BookStrategy vs LiveEngine)→仓库导航(四 ABC/Symbol/yaml/import-linter 8 契约/四段食谱)→
+  真实事故博物馆(幽灵股息/left-labelled/set() 非确定性/跨架构 float/惰性 import/HALTED 冻
+  出场/SELL 绕帽/决策匹配但没成交/IBKR 10141),文件:行号与命令均可核。
+- mkdocs nav 挂载两页至「给工程师」section("0a"/"0b");`uv run --extra docs mkdocs build
+  --strict` 绿。零 `src/` 改动(纯 docs 轮)。
+
+## 2026-07-29 · shadow 并跑:新旧路径同消费实时流,新路径只记录不下单(qs-x7u0,#602)
+
+- **新增**: `quant.strategy.shadow_recorder.ShadowRecorder` —
+  `BookStrategy`(qs-wnok)的记录模式变体:每个 moment 照常算 `target_weights`,但
+  `_rebalance` 被**替换**(不是 `if shadow: skip`)成只转发给注入的 `on_decision`
+  回调,`_market` 额外兜底 raise——结构上不可能下单,不是"记得别下"。`BookStrategy`
+  自身新增 `_on_decision` 钩子(每次评估的决策,含 warm-up `None`,都会调用一次;
+  `BookStrategy` 本身是 no-op),是这个变体的唯一侵入点。
+- **新增**: `quant.experiment.replay_decisions.DecisionRecorder` /
+  `diff_shadow_replay` / `ShadowDiffReport` —
+  录制格式复用 `Decision`(同一词汇,`SHADOW_PANEL_FINGERPRINT` 哨兵值让误用
+  `diff_sequences`(qs-x8s7,同路径重构等价,`atol=0`)立刻报错指向正确工具);新比对器
+  按 `(moment_utc, mark_field)` 键比对(默认 `weight_atol=1e-9`),报分歧率而不是
+  真假判据——诚实划界:shadow 只证明跑过的那段行情上一致,不证明所有情形(spec §5)。
+- **新增**: `quant.execution.trading_node.build_sandbox_node` 扩 `live_strategies=`
+  参数(不新起平行函数)——接一个已构造的 Nautilus `Strategy` 对象(而非声明式
+  `ImportableStrategyConfig`),`node.trader.add_strategy(...)` 是
+  `scripts/ib_overnight_node.py` 已用的同一机制。`quant.papertrack.shadow.
+  build_shadow_node(book, venue=...)` 是并跑组装:`BOOK_REGISTRY` 证书 + `ShadowRecorder`
+  + `DecisionRecorder` + `build_sandbox_node`,一步到位;真连接的手动 runbook 在其模块
+  docstring。
+- **新增**: `quant shadow-diff --shadow <jsonl> --replay <jsonl>` CLI(#602)——**从不非零
+  退出**(与 `replay-decisions` 的硬闸相反),打印分歧率报告给人读。
+- hermetic 测试全绿:`tests/strategy/test_shadow_recorder.py` /
+  `tests/strategy/test_book_strategy.py::TestOnDecisionHook` /
+  `tests/experiment/test_replay_decisions.py::TestDecisionRecorder`/
+  `TestDiffShadowReplay` / `tests/execution/test_trading_node.py::TestLiveStrategies` /
+  `tests/papertrack/test_shadow.py` / `tests/cli/test_shadow_diff_cli.py`——全部 mock 数据流,
+  不需要真沙盒连接。
+
+## 2026-07-29 · book_e2e 风控归属裁决:venue 帽豁免,spec 风控可选接入(qs-snpp,#601)
+
+- **裁决**: `BookNautilusEngine`(`src/quant/backtest/book_engine.py`)/`book_e2e_check`
+  (`src/quant/experiment/book_e2e.py`)此前对 Nautilus `RiskEngine` 和本仓
+  `RiskManager` 两套风控**都不接**——qs-p8js 的两壳表把这记成"`ib_node.py` /
+  `book_e2e.py` 都没建过一个"，本票把这半条残留裁清楚，按机制分别裁决而不是一刀切:
+  - **IB TradingNode 壳的 `$125k` fat-finger 名义帽**（`settings().
+    ib_max_notional_per_order_usd`，qs-9d0t）**显式豁免**：这是单一 venue（IB）的
+    兜底常数，book_e2e 要跑遍本仓支持的每个市场（cn.stock/crypto/fx/...），多数根本
+    不碰 IB——把一个 venue 的常数焊进 market-agnostic 的执行闸，正是 CLAUDE.md 警告
+    的平行 API 问题。
+  - 本仓自家 `RiskManager` 的 **`max_position_pct`/`max_gross_exposure`（spec 级仓位
+    风控）改为可选接入**：`BookNautilusEngine(risk=...)` /
+    `book_e2e_check(..., risk=...)`，默认 `risk=None`（不改变任何既有调用行为）。
+    取证发现这两个 cap **不是**烘进 `target_weights()` 输出的（没有任何 book 的权重
+    函数按自己 spec 的 cap 做过 clip）——`RiskManager.check()` 是唯一真正执行它们的
+    地方，而且 `run_track` 的实盘路径每单都过这一关。不给 book_e2e 接的话，这道闸会
+    放行一个实盘会被部分拒单的决策，静默测量一个根本不会真正部署的场景。
+  - 传入方式：结构化 `RiskGate` Protocol（`quant.backtest.book_engine.RiskGate`），
+    不是具体 import——`quant.execution.policy` 已经反向 import
+    `quant.backtest.execution`，真正 import `RiskManager` 会闭合
+    `quant-acyclic-siblings`（`.importlinter`）禁止的兄弟包环。调用方传一个真正的
+    `RiskManager` 实例即满足该 Protocol。拒单记录进 `BookBacktestResult.skipped`，
+    `reason="risk_denied"`，与既有的 `"lot"`/`"price_limit"` 审计记录同一套约定。
+  - `BookStrategy._market()`（`src/quant/strategy/book_strategy.py`）归属一并写死：
+    这条路径是 Nautilus-native，风控完全委托给它注册的那个
+    TradingNode/BacktestEngine 自带的 Nautilus RiskEngine（当前唯一调用方
+    `scripts/ib_overnight_node.py` 用的是 `build_ib_node_config` 的
+    `LiveRiskEngineConfig`），从不直调 `RiskManager`——docstring 指向
+    `ib_node.py` 的三壳表。
+- 完整裁决理由写进 `ib_node.py` 模块 docstring 的三壳表（LiveEngine/BrokerRouter、
+  Nautilus TradingNode、BookNautilusEngine 各一行）+
+  `BookNautilusEngine`/`book_e2e_check` 的类/函数 docstring。
+- 新增测试：`tests/backtest/test_book_engine.py::TestRiskGate`（默认 `risk=None` 不变、
+  宽松 cap 不失真、`max_position_pct` 拒单并审计、IB 名义帽豁免的守卫测试）、
+  `tests/experiment/test_book_e2e.py::TestRiskGateThreading`（`risk=` 接进默认引擎、
+  `engine=` 显式传入时 `risk` 被忽略）。见 `bd show qs-snpp`。
+
+## 2026-07-29 · Nautilus Instrument 手数/tick 接对 instrument_spec,发现原生强制的上限(qs-30mv,#600)
+
+- **修复**:`NautilusEngine._instrument_for`(`src/quant/backtest/nautilus_engine.py`)
+  的 us.stock / cn.stock 分支不再用 `TestInstrumentProvider.equity()`——那个夹具无论
+  传入什么 venue 都返回 `lot_size=100`，cn.stock 的 100 手是**撞对**（yaml 恰好也是
+  100），us.stock 却悄悄读到错的 100（yaml 是 1），只是没有测试响亮到让人注意。新增
+  `_equity_from_spec()` 从 `instrument_spec(market)`（`config/markets/*.yaml`）构造真实
+  `Equity`（`price_increment`/`lot_size` 都对，与 `target_shares` 同一个 source of
+  truth）。
+- **裁决（二选一，票面倾向 1，实测后为混合结果）**：**构造侧**采用裁决 1——
+  instrument 现在从 spec 建，不再是夹具巧合。**强制侧**降级为裁决 2——实测证明
+  nautilus-trader 1.221.0 的 `Instrument.make_qty` 只按 `size_increment` 的**小数精度**
+  取整（整数增量精度为 0），从不按整数倍/步长量化，`Equity` 类还硬编码
+  `size_increment=1`；一张 lot_size=100 的 instrument 上下 150 股订单会被原样接受，不
+  取整（`test_nautilus_lot_size_is_documented_decorative_not_enforced` 钉死这一行为，
+  代码里附 `equity.pyx`/`base.pyx` 出处）。这是 nautilus-trader 这个版本的上游限制，
+  不是我们的设计选择——`target_shares`（`quant.portfolio.sizing`）因此仍是唯一板手数
+  强制层，`book_engine.py` 加了注释说明二者绝不能失联。
+- **测试**：`tests/backtest/test_nautilus_engine.py` 新增 us.stock/cn.stock 的
+  lot/tick 对齐测试 + 一条 decorative 守卫测试；`tests/backtest/test_book_engine.py`
+  新增跨市场 `spec.lot_size == instrument.lot_size` 一致性测试（不再靠夹具巧合钉死
+  cn.stock）。`uv run quant replay-decisions --book {us_diversified,overnight_etf}
+  --against golden` 两 book 决策序列逐位 identical（预期如此：决策序列纯粹来自
+  `spec.target_weights`，从不触达 Nautilus instrument 构造，这次改动的作用域完全在
+  决策序列之外）。
+- **范围外发现**：`config/markets/crypto_option.yaml` 的 `contract_size` 从未映射到
+  Nautilus `OptionContract`/`CryptoOption`（两类已在 1.221.0 确认存在）——期权
+  instrument 构造（strike/expiry/underlying/settlement）代价远超本票的 equity 小修，
+  另立 qs-odmp。
+
+## 2026-07-29 · 逐 vendor 核实 bar 时间戳语义:ib_source/ccxt(okx)/eodhd_intraday 归一,yahoo/gecko 禁入(qs-3jxz,#599)
+
+- **修复**:`ib_source.py` 改读 `ts_init`(收盘,Nautilus 自己的 IB 集成语义)而非
+  `ts_event`(开盘)——对照已安装的 `nautilus_trader` 包里
+  `_ib_bar_to_ts_event`/`_ib_bar_to_ts_init` 实证,IB 原始 bar 戳的是**起始**,此前
+  `fetch_bars`/`bars_to_close_panel`/`bars_to_panels` 全部读错了字段,每根 IB bar 早了
+  一个 bar 宽度。无 golden 需要重生成(没有已注册 book 的 golden 决策读 IB 数据)。
+- **修复**:`ccxt_src.py` 给 `okx`(crypto.perp 的唯一数据面,非 opt-in)加 +1 bar
+  宽度归一——实测(`research/logs/qs-3jxz_okx_ts_probe.*`)okx 的 1m/1d 蜡烛戳的是**开
+  盘**(抓到仍在成型的当前 bucket 用起始时刻当 ts)。其余 ccxt 交易所维持原样、标记
+  unverified;`audit_bars` 层的白名单拒绝是后续票,本票未实现。
+- **修复**:`eodhd_intraday_src.py` 同样 +1 bar 宽度归一——用"开盘量能尖峰落在哪根
+  bar"实测(`research/logs/qs-3jxz_eodhd_intraday_probe.*`)确认 vendor `timestamp`
+  戳开盘,不影响 `.baseline_cache`(那是 `EODHDEODSource`/日线专用)。
+- **决策**:`yahoo_chart_src.py`(日线+分钟线均已违约)/`gecko_src.py` 显式禁入承重
+  路径——两者都确认从未被任何 `config/markets/*.yaml` 设为 `data.source`,禁入零代价。
+- **结论**:`eodhd_eod`/`raw_src`(核对 `scripts/eodhd_archive.py` 的 tz-naive 断言)/
+  `cn_stock`(jqdata)/`akshare_cn`/`yfinance` 的 date-only 字段落在 UTC 午夜是全链路
+  一致的既定编码,不是收盘时刻约定的违反(没有时:分:秒可供选边)。
+- **测试**:`tests/data/test_bar_timestamp_convention.py`(qs-6gv8 固化门)逐 vendor
+  更新为可核查结论;`uv run pytest`(全量 831+ 用例)+ ruff + mypy src + lint-imports
+  全绿。
+
+## 2026-07-29 · 订单归属可追溯:TradeDB 加 `book` 列(qs-offm,closing qs-p8js Q4,#598)
+
+- **新增**:`TradeDB`（`src/quant/execution/trade_db.py`）的 `orders` / `order_lifecycle`
+  两张表各加一列可空 `book TEXT`——之前"哪个 book 下的单"纯粹是 `trade_db_path`
+  指向哪个 sqlite 文件这个**外部约定**，库里没有任何字段能查询/约束它，两个 book
+  不小心传了同一个路径也发现不了（qs-p8js 取证）。`record()` / `record_submit()`
+  新增可选 `book=` 参数落列；已存在的 DB 文件在 `TradeDB.__init__` 走一次性
+  `ALTER TABLE ... ADD COLUMN`（`_ensure_book_column`，PRAGMA table_info 探测后按需
+  执行）迁移——sqlite 加一列无默认值的可空列是纯元数据操作、不重写表，比在每个读
+  路径加兼容分支更简单；迁移前的旧行 `book` 落地为 `NULL`，是诚实的"归属未知"而非
+  编造默认值。同一 `order_id`/`client_id` 重复 `record`（幂等重放）用 `COALESCE`
+  保留先记录的 book，后一次不带 `book=` 的调用不会把已知归属清空。新增
+  `TradeDB.book_of(order_id)` 只读访问器。
+- **变更**:`scheduler/flows/daily.py::_run_book_path` 在 `db.record(order)` 调用点
+  穿透 `book=book.name`（`BookSpec.name`）——`place_book_orders`/`rebalance_book`
+  产生的每笔单落库时即带 book 归属。`BrokerRouter.flatten_all()`
+  （`src/quant/execution/router.py`，qs-nl2f/#597）新增可选 `trade_db=` 参数，传入时
+  把每笔真正提交成功（非 REJECTED）的平仓单以 `book="kill"` 显式标注写入——kill 出场
+  产生的单能在同一份审计轨迹里被认出"这是 kill 触发的"，而不是与正常 book 的单混在
+  一起靠猜。`quant kill` CLI 新增可选 `--trade-db-path`（仅在 `--flatten` 时生效，
+  cancel-only 不产新单，无需落库）打通到 `flatten_all(trade_db=...)`。
+- **权衡（票据要求核实/说明）**:`client_id` 保持不变（仍是 `f"live-{key}"`），book
+  走独立列而非拼进 `client_id`——`client_id` 是 broker 侧幂等标识，对账
+  （`BrokerRouter._order_broker` / `TradeDB.record_submit` 的 client_id 主键）已经在
+  用它做 key，改动它的格式有牵连既有对账路径的风险；独立列是纯新增，不动任何既有
+  字段语义。同标的跨天 `client_id` 撞名（票据里提到的次要问题）本票不处理。
+- **不做（stretch，见代码内 TODO）**:与 `qs-x8s7` `DecisionSequence` 的关联——那是
+  研究侧对历史 panel 的纯函数重放/比对工具，不是执行侧持久化状态，强行耦合会让
+  `TradeDB` 依赖研究重放的确定性；需要时另开票。
+- **测试**:`tests/execution/test_trade_db.py`（新库直建 + 旧库迁移两条路径、
+  COALESCE 幂等重放、`book_of` 未知 order_id）、`tests/execution/test_broker_router_kill.py`
+  （`flatten_all(trade_db=...)` 落库 `book="kill"`、REJECTED 不落库、无 `trade_db=`
+  不写入）、`tests/cli/test_kill_cli.py`（`--trade-db-path` 端到端、cancel-only 忽略该
+  选项）、`tests/scheduler/test_daily_book_live.py` 扩展既有的
+  `test_daily_flow_book_path_persists_broker_across_calls` 断言两天落库的每笔单
+  `book == spec.name`。全 hermetic。见 `bd show qs-offm`。
+
+## 2026-07-29 · 跨 broker 聚合撤单/清仓入口 + 独立 `quant kill` CLI(qs-nl2f,#597)
+
+- **新增**:`BrokerRouter.cancel_all()` / `flatten_all()`(`src/quant/execution/router.py`)
+  ——qs-p8js 取证发现 `BrokerRouter` 只有单笔 `cancel(order_id)`,要求 order_id
+  先在进程内 `_order_broker` 字典里(只有本进程 submit 过的订单才记得住,重启/新
+  进程里的挂单发现不了)。`cancel_all()` 改为遍历**每个已配置 broker**,用
+  `broker.open_orders()`(与 `boot_reconcile` 同一个 venue-truth 源)发现挂单再逐笔
+  cancel;`flatten_all()` 先 `cancel_all()` 再对每个 broker 的持仓复用
+  `RiskManager.flatten_orders()`(qs-lve.4 落地时是纯生成器、零调用点,这是它第一个
+  生产调用点)生成 reduce-only 市价单,**直接对持仓所在的那个 broker 提交**(不走
+  `for_symbol` 按 symbol 路由——两个 broker 可能都"支持"同一市场,按 symbol 路由可能
+  把平仓单发给一个根本没有该仓位的 broker)。两个方法都是**尽力而为**:一个 broker
+  抛错不影响其余 broker 继续处理,每笔订单的成功/失败都在 `BrokerActionResult`
+  里逐条报出,不是原子跨 venue 事务。`flatten_all` 生成的平仓单**不经过**
+  `RiskManager.check`/`LiveEngine`——kill 触发的出场必须不受它自己想绕开的敞口/频率
+  /回撤闸阻拦(qs-cyre / #591:REDUCING 与 HALTED 都留着出场门敞开着)。
+- **新增**:`BaseBroker.open_orders()` 补齐 `PaperBroker`(仅报告已 ack 的 `OPEN`
+  挂单,`SUBMITTED` 在途单本就不可撤)与 `CCXTBroker`(`fetch_open_orders()`,状态
+  映射与 `submit()` 共用 `_status_from_ccxt` 避免两条读路径解释不一致)——`AlpacaBroker`
+  此前已实现。`execution/broker_factory.build_kill_router()` 把这些装进一个专给
+  kill 用的 router:`paper` 模式只建**一个** `PaperBroker`(避免同市场建两个实例互相
+  打架);`sandbox`/`live` 走与正常下单相同的 key 门(`resolve_brokers`),kill 不会拿
+  到比正常下单更松的凭证校验。
+- **新增**:独立 `quant kill` 子命令(`--cancel-only` 默认 / `--flatten` 需 `--yes` 二次
+  确认 / `--json`)——不依赖 Prefect/`daily_flow`/`LiveEngine` 心跳,一个卡死的
+  scheduler 进程杀不掉这条命令能不能跑。人类可读报告逐 broker 打印
+  attempted/succeeded/failed,任何失败非零退出。CLI docstring 与报告输出都**总是**
+  显式列出 Nautilus TradingNode/IBKR 壳(`execution/ib_node.py`)为"未覆盖 venue"——
+  它是完全独立的进程/message-bus,`BrokerRouter` 够不到,绝不能假装已经撤了。明确
+  不做:不建真带外网络通道/备用 API key——真实的网络分区/key 失效故障下,进程内任何
+  "第二连接"都无效,唯一有效应急预案是交易所侧手动操作(runbook 问题,非代码问题,
+  qs-p8js 已核对裁决)。`tests/execution/test_broker_router_kill.py` /
+  `tests/execution/test_broker_factory.py` / `tests/broker/test_broker_paper.py` /
+  `tests/broker/test_broker_adapters.py` / `tests/cli/test_kill_cli.py` 全 hermetic
+  (mock broker,含部分失败场景)。见 `bd show qs-nl2f`。
+
+## 2026-07-28 · run_experiment 拆两段根修 run_queue 同 family 并行少计 n_trials(qs-u201,#596)
+
+- **修复**:`run_experiment` 内部拆成 `precompute_experiment`(段 A——OOS 收益 + 全部不读
+  ledger 的闸,embarrassingly parallel,占 ~99% CPU)+ `finish_experiment`(段
+  B——`family_history` 计费、DSR/net-gain 闸、落 ledger,串行、廉价)。`run_experiment`
+  自身签名与单跑行为**零变化**(即 `finish_experiment(precompute_experiment(...))`,几十处
+  调用点不用改)。`run_queue(n_jobs>1)` 现在把段 A 丢进 worker 池(任意完成序),段 B 永远在
+  主进程按**队列序**(不是完成序)逐个串行跑——同 family 批次并行的 `n_trials_effective`/
+  `dsr_prob`/`verdict` 现在与 `n_jobs=1` 逐字段相同,且两次并行跑之间也相同(票面实测过的
+  「同输入两次并行给出不同 effective 序列」不可复现问题一并解决)。
+- **变更**:`#558` 的止血护栏 `SameFamilyParallelError`(检测到同 family 批次 `n_jobs>1` 直接
+  拒跑)不再触发——它存在的理由(段 A/B 混在一个函数里,worker 读 ledger 的时机不可控)已被
+  拆分消除;类保留(CLI 的 `except` 分支仍引用它)但不再被构造。`quant jungle-autoloop
+  --n-jobs` 与 alpha zoo `run_queue(--n-jobs)` 现在对同 family 批次也安全并行。
+- **测试**:`tests/experiment/test_cumulative_dsr.py` 新增段 A/B 等价 + 乱序 stage-A 仍与队列序
+  串行逐字段一致 + 两次并行互相一致三条;`tests/alpha/test_alpha_sources.py` /
+  `tests/alpha/test_zoo_queue.py`(8 候选同 family,`n_jobs=4`)/ `tests/test_jungle_autoloop.py`
+  的拒跑测试改写为并行≡串行等价测试(测试资产转化,不是删除)。
+
+## 2026-07-28 · v0.7 聚合 review·实验层 修复批次:changelog 自引用 + 同日碎片排序 + PR-link 硬闸加固(#595)
+
+- **修复**:`changelog.d/qs-uou4.md` 标题缺自己的 PR 号 —— 全文唯一 `#\d+` 是误引 qs-spuj
+  的 #587,靠它蒙混过了 docsgov 的 changelog-malformed 闸;标题改成
+  `(qs-uou4,#588)`(真实 PR 号,`git log --grep qs-uou4` 可证)(#595)。
+- **修复**:`scripts/changelog_compile.py` 同日多碎片排序退化成按文件名倒序 —— 与合并序
+  无关,当前 `changelog.d/` 下 10 个碎片全同日 2026-07-28,实测编译序混乱。改成从碎片正文
+  解析的最大 PR 号(`_pr_number`,复用 `_PR_REF` 语义)降序 tie-break;PR 号缺失的碎片排
+  在其日期分组最后并打印 warning。新增
+  `test_same_day_fragments_sorted_by_pr_number_not_filename` /
+  `test_same_day_fragment_missing_pr_number_sorts_last_and_warns` /
+  `test_pr_number_takes_max_of_multiple_references` /
+  `test_pr_number_none_when_absent`(`tests/docsgov/test_changelog_compile.py`)(#595)。
+- **加固**:`quant.docsgov.changelog.check_changelog` 新增 `expected_pr` 参数 —— 有值时
+  PR-link 判据从"碎片新增行里出现任意 `#\d+`"收紧成"必须是本 PR 自己的号",不能靠引用
+  别的票的 PR 号(如 qs-uou4 那次)蒙混过关;没有值(本地跑 / push 事件)时退回原宽松
+  判据。CI 的 `pull_request` 事件在 "Docs governance gates" 步骤里把
+  `github.event.pull_request.number` 通过 `DOCSGOV_PR_NUMBER` env var 传给
+  `python -m quant.docsgov`(`.github/workflows/ci.yml`),`__main__.py` 读取后传入
+  `check_changelog`。新增 5 条测试覆盖自引用通过/跨票引用被拒/无 PR 号回退宽松/pull-URL
+  形式匹配/子串误判防护(`tests/docsgov/test_docsgov_changelog.py`)(#595)。
+- **文档**:`PanelFingerprintMismatchError` 的报错信息(`src/quant/experiment/
+  replay_decisions.py`)追加一句排查线索 —— 若两侧代码未变,先检查 `.baseline_cache` 是否
+  被冷重建/重新 provision:vendor 复权序列随新拆股/分红整体偏移会触发本错误,参见
+  `csv_store.py` 的跨平台浮点解析先例(qs-3qyx)——同一类"外部原因导致虚假 fingerprint
+  不一致,不是真回归"。`research/gen_golden_decisions.py` 与
+  `src/quant/papertrack/golden_decisions.py` 的 docstring 同步补上冷缓存分支说明(#595)。
+- **验证**:`uv run pytest tests/docsgov -q`(80 passed / 2 skipped,docs extra 未装的
+  两条 live-board 测试跳过)+ `tests/experiment/test_replay_decisions.py` +
+  `tests/experiment/test_replay_decisions_golden.py` 全绿 + ruff check/format + `mypy src`
+  全绿(#595)。
+
+## 2026-07-28 · IB TradingNode 壳补 max_notional_per_order fat-finger 帽(qs-9d0t,#593)
+
+- **修复**: `build_ib_node_config`(`src/quant/execution/ib_node.py`)现在给 Nautilus
+  `RiskEngineConfig.max_notional_per_order` 显式赋值——qs-p8js 取证发现 IB
+  TradingNode 壳(真钱路径,IBKR)此前从未传 `risk_engine=`,库默认的空 `{}` 等于
+  **无上限**,而 BrokerRouter 壳至少还有 `RiskManager.max_order_notional` 兜底;
+  两壳风控覆盖不对称,不对称的一半正是真钱壳。新增
+  `default_ib_max_notional_per_order(load_ids, cap_usd=...)`:按 `load_ids`(节点实际
+  加载的 instrument id 集合)逐标的给同一个扁平美元帽,不在本模块里硬编码
+  `us_diversified` 25 标的名单第二份拷贝——节点为哪个 book 建就自动覆盖哪个 book 的
+  全部标的,不会因为忘记同步而漏保。默认值 `Settings.ib_max_notional_per_order_usd
+  = 125_000`(USD,整数,对齐 Nautilus 自己 `RiskEngineConfig.max_notional_per_order`
+  的 `dict[str, int]` 类型):propshop AUM 上限 <$0.5M(`CLAUDE.md`「资金规模」)×
+  `flow_production_risk_manager()` 在 BrokerRouter 壳上已经在用的
+  `max_symbol_position_pct=0.25`(`quant.scheduler.flows.daily`)——借用一个已经过审
+  的比例,而不是另挑一个不相关的数字。
+- **Fail-closed**: `orders_enabled=True` 时若 `max_notional_per_order` 解析结果为空
+  (显式传 `{}`,或 `load_ids` 为空/未传导致默认也是空),`build_ib_node_config` 抛
+  `LiveBrokerConfigError` 拒绝构建——不区分 paper/live,与模块里
+  `read_only_api` 默认关闭同一套"宁可拒绝启动,不默默无帽运行"姿态。仅
+  `orders_enabled=False`(只读观察节点)才允许空帽,因为观察节点本就不下单,无帽
+  不构成风险。
+- 模块 docstring 补了 qs-p8js 取证的"两壳风控覆盖对照表"(Nautilus `RiskEngine` vs
+  自家 `RiskManager`,各覆盖哪个壳),免得下次又要重新读源码取证一遍。不把两套风控
+  合并——qs-df69 的裁决维持,超出本票范围。
+  `tests/execution/test_ib_node.py` 新增 5 条(默认值来自 `load_ids`、覆盖
+  `us_diversified` 25 标的、显式空帽 fail-closed、空 `load_ids` fail-closed、只读节点
+  允许空帽)。见 `bd show qs-9d0t`。
+
+## 2026-07-28 · RiskManager 补 SELL 开空敞口上限——单笔/gross 两 cap 不再仅查 BUY (qs-243k,#592)
+
+- **修复**: `RiskManager.check` 的 `max_position_pct`（单笔名义）与 `max_gross_exposure`
+  （总敞口）两个 cap 此前被 `order.side == OrderSide.BUY` 包着——任何 SELL 单完全绕过，
+  包括「无持仓时 SELL = 开空」。默认配置（papertrack `max_position_pct=0.25` /
+  `max_gross_exposure=0.95`）下，做空敞口在所有 live/paper 路径上事实无上限
+  （`src/quant/execution/risk.py`）。这是 qs-5hjo 审计出的镜像反方向缺口：qs-5hjo 修的是
+  "cap 挡住了出场"（该松的地方太紧），本票修的是"开空根本没 cap"（该拦的地方完全没拦）。
+  改为按 `_exposure_split()` 的 `opening_qty`（是否新增 `|net position|`）门控，而非
+  `order.side`——BUY/SELL 对称：开多/加多/开空/加空一律受 cap，reduce-only 出场
+  （SELL 平多、BUY 平空）继续豁免（qs-5hjo 先例不回退，全部既有测试仍绿）。
+  翻仓单（long↔short 穿零）沿用文件里已有的 `_exposure_split` 拆分口径——只charge 过 flat
+  之后新开的那一段，不是整单notional，与 `max_symbol_position_pct`/`max_order_notional`
+  两个 cap 已经在用的口径保持一致，不另立第三套规则。gross 的分子 `sum(abs(market_value))`
+  本就是逐腿取绝对值（早已正确，验证补了 pin 测试，多空 0.5+0.5 记 1.0 gross，不会净成 0）,
+  真正的 bug 只在 BUY-only 的门控条件上。
+  行为变更：`tests/risk/test_risk_router.py::test_risk_allows_sell_without_exposure_check`
+  （原来钉的就是这个 bug——SELL 从空仓开空绕过 cap）改写为
+  `test_sell_opening_a_short_is_capped_by_max_position_pct`（断言反转为拒绝），新增
+  `test_sell_reducing_a_long_still_bypasses_max_position_pct` 钉住 qs-5hjo 出场豁免没被
+  误伤。`tests/execution/test_risk_trading_state.py` 新增 7 条：开空超/未超 cap、
+  加空超 gross、多空并存 gross 用绝对值不是净值、翻仓单只 charge 开仓段（含放行与拒绝
+  两个边界）。唯一受影响的已注册 book：`cn_pead_neutral_book`
+  （`src/quant/papertrack/cn_pead.py`）的 `-1.0 INDEX` 空头对冲腿此前完全不受这两个 cap
+  约束（注释原文"ceiling only bites BUYs"）——目标 gross 长~1.0+短~1.0=~2.0，旧默认
+  `max_gross_exposure=1.5` 现在会真的削这条腿，已同步把默认改为
+  `max_position_pct=1.05` / `max_gross_exposure=2.5`（headroom 覆盖单腿满仓 + 目标总
+  gross），并加 `tests/alpha/test_cn_pead_book.py::
+  test_book_risk_caps_have_headroom_for_the_now_charged_short_leg` 钉死。已跑
+  `tests/papertrack`/`tests/scheduler` 全绿确认两个 long-only golden book
+  （`overnight_etf_book`/`us_diversified_book`）trivially 不变。`sell_vol.py`
+  （期权卖方 short-vol pod）的执行路径经 `sellvol_forward.py → PaperOptionsBroker`，
+  从不经过 `RiskManager`（独立 margin 模型把关），本票不影响，不需要显式豁免通道。
+  `CLAUDE.md` 架构图与 tests-as-spec 条目、`docs/architecture/{data-flow,
+  live-and-event-driven}.md` 同步去掉"仅 BUY"的过时描述。见 `bd show qs-243k`。
+
+## 2026-07-28 · v0.7 全流程验收 e2e:合成宇宙串起 panel_view→certify_book→replay_decisions→run_track→RiskManager→cost cadence
+
+- **新增**:`tests/integration/test_v07_pipeline_e2e.py` —— 贯穿式验收测试,把 v0.7 当日落地的
+  几条缝(#584/#585/#586/#587 `panel_view`+`adjustment_scale`、#588 cadence 不变性、#589
+  `moments`+`certify_book`、#590 分钟档 `cost_profile`、#591 回撤闸latch到REDUCING、#592 开空敞口
+  上限)在**同一个合成宇宙**上串起来,断言缝与缝之间是否自洽——单元测试各自验过自己的缝,这条测试
+  验的是组合。链路:合成 raw bars(细节奏"1m"含真实拆股,诱饵行+真值行的 as-of 判别discipline)→
+  `panel_view` 日频视图(`adjustment_scale` 走 #587 的 `raw_adjustment_scale`/
+  `eodhd_adjustment_scale` 查表)→ `audit_panels`(未复权版本必须 FAIL——证明 fixture 里真的埋了
+  拆股,不是空转;复权后必须 PASS)→ 声明 `moments` 的 `BookSpec` + `certify_tradable`(测试局部
+  sanctioned 表,不污染生产 `BOOK_REGISTRY`)→ `replay_decisions` 两遍验确定性 + 日频原生面板 vs
+  1m 聚合面板的决策序列逐位比对(#588 的性质在一本真实组合出的 book 上再走一遍,不是复用
+  registry 自带的 fixture)→ `run_track` 用同一面板跑,其记录的目标权重序列与
+  `replay_decisions` 的决策序列同源逐位核对(双向:不多不少)→ RiskManager 全闸组合(开空超
+  `max_position_pct` 拒 #592、回撤触发 latch 到 REDUCING 后平仓放行开仓拒 #591、price_band 拒
+  离谱限价),风险参数直接读自被 certify 的 book 自己的 `max_position_pct`/`max_gross_exposure`
+  → cost cadence(#590):同一 book 的 `market`/`cost_scenario` 下 daily vs minute
+  `cost_bps` 对比,并核实 `run_track` 隐式走的正是 daily 档(`resolved_cadence is DAILY` 才可能
+  跑到这里,`periods_per_year_for` 会先拒绝任何非 daily book)。
+  过程中抓到两个测试自身的 fixture bug(非生产代码缺陷,记录以防复现):①连续趋势下精确 2:1
+  拆股当日收益幅度被自身漂移稀释到刚好低于 `audit_panels` 的 0.50 phantom-move 阈值(实测
+  -0.4919),改用 2.2x 换取安全余量;②测试 book 的单标的权重(0.3)超过自身声明的
+  `max_position_pct`(0.25),导致 RiskManager 静默拒绝每一笔开仓单、账本全程冻结在纯现金
+  (`live_returns.std()==0`,触发 `reconcile()` 内 `Series.corr` 对零方差序列的
+  `RuntimeWarning`)——这正是 `execution/engine.py` 自己文档里点名的 qs-8zjb 失败模式("被拒单
+  没有任何地方报告"),改为 0.2 后修复;并新增显式断言(`result.fills`/`realized_weights` 非空、
+  `live_returns.std()>0`)防止这类"决策对得上但从未真正成交"的空转回归。
+- **验证**:`uv run pytest tests/integration/test_v07_pipeline_e2e.py -v`(13 passed,1.3s,零
+  warning)+ 全量 `uv run pytest -q`(4169 passed / 44 skipped,无新增失败)+
+  `ruff check . && ruff format --check`全绿。未改动 `src/`,故不需要 `mypy src`。
+
+## 2026-07-28 · drawdown breaker latches to REDUCING, not HALTED (qs-cyre,#591)
+
+- **变更**: `RiskManager.max_intraday_drawdown_pct` 的 AUTOMATIC circuit breaker 触发后，
+  `TradingState` latch 目标从 `HALTED` 改为 `REDUCING`（`src/quant/execution/risk.py`）——
+  止损后出场门保持敞开（reduce-only 放行），加仓/开仓一律拒；`HALTED` 保留给
+  `RiskManager.halt()` 的手动"停且冻"，语义完全不变（连 reduce-only 都拒）。裁决依据：
+  Nautilus `risk/engine.pyx`（v1.221.0）实证 HALTED 拒绝一切 Submit/Modify 含
+  reduce-only，REDUCING 放行 reduce-only、拒绝加仓——我们复刻的 `TradingState` 三态本就是
+  Nautilus 的 analog，这个 latch 目标的选择此前选错了。旧行为下一次自动触发的回撤断路
+  会让整本 book 在人工 `resume()` 之前连自己的仓位都平不掉；新行为下止损后仍可减仓/平仓，
+  只是不能再开新仓或加仓。断路器只从 `ACTIVE` 升级，不会把已存在的手动 `HALTED` 降级为
+  `REDUCING`。解除路径未变：仍是显式 `resume()` 回 `ACTIVE`，本票不涉及。
+  `tests/execution/test_risk_trading_state.py` 逐条改写/新增（每条 docstring 引用
+  Nautilus 证据），`replay-decisions` golden 照跑不变（风控在权重下游，必要不充分，
+  真正验收看语义测试）。见 `bd show qs-cyre`。
+
+## 2026-07-28 · 分钟档成本 cadence + LatencyModel 接线——v0.7 分钟研究闸的钥匙(qs-uci7, ADR-0011, #590)
+
+- **新增**:`quant.core.cost_model.cost_profile`/`cost_bps` 加 `cadence: str = "daily"` 轴(默认
+  值保证既有调用零变化)。`market_data/reference/cost_profiles.csv` 加 `cadence` 列,同一 seam
+  里补 `us.stock`/`crypto.spot` 的 `minute` 档(不另起平行结构)。标定**有实测出处,不拍脑袋**:
+  真实 EODHD 1m 数据(SPY/AAPL,55 天)实测 Corwin-Schultz 半价差呈经典 U 型——开盘 30 分钟价差是
+  午盘的 1.63x(SPY)/2.65x(AAPL)(`research/logs/adhoc_measure_ushape.py`),分钟档对 spread+impact
+  两腿取 2.0x(留有余量,低于实测比值);crypto 分钟档 aggressive 档 fee 从 maker 2.0bps 改判 taker
+  10.0bps(分钟紧迫性等不及被动单成交),spread 同样 x2.0(自家 BTC/ETH 周末 vs 工作日价差探测未见
+  crypto 特有的流动性周期溢价,`research/logs/adhoc_measure_crypto_cycle.py`,故沿用跨市场先验而非
+  编一个 crypto 专属数);us.stock central 5.4bps vs 日频 2.8bps(1.93x),crypto central 14.0bps vs
+  日频 12.0bps(1.17x,较小是因为 crypto 日频档本就假设 taker/紧迫执行,分钟惩罚主要体现在假设"耐心
+  执行"的股票日频基线上)。`cn.stock`/`fx.spot` 分钟档**显式缺失**(cn: fornax jqdata 只有日线,
+  没有分钟数据源;fx: Corwin-Schultz 对做市商报价的 FX 日频已经没意义,分钟更没有可用 tick 数据)——
+  `cost_profile(market, cadence="minute")` 对未测市场**抛错**而不是静默退化成便宜的 flat fee,这正是
+  这条 cadence 轴存在的理由。`quant.backtest.costs.ProfileCost` 加 `cadence=` kwarg 转发。
+- **新增**:`NautilusEngine` 接 `LatencyModel`(`_make_latency_model`,旁接在既有 `_make_fill_model`
+  边上)。默认 `latency_model_base_nanos=0` → 不挂任何 LatencyModel 对象(Nautilus 自身的零延迟路径,
+  不是 `LatencyModel()` 自己的默认值——那是整整 1 秒,会悄悄改掉每一个既有回测),日频行为
+  byte-for-byte 不变。IB 网关本身本仓库没有(no ib_insync/ibapi 依赖、无 gateway 启停脚本,票据 notes
+  里"已有 IB 往返延迟数据"的断言核实后是不准的)——改用本仓库真实接入的 broker(Alpaca 分纸面 API)
+  做同类真实网络往返测量:warm/keep-alive ~75ms,cold(全新 TCP+TLS)~235ms(8 次 curl 探测,
+  2026-07-28,没起本地进程所以没有"测完关掉"这一步)。
+- **验证**:`uv run quant replay-decisions --book {us_diversified,overnight_etf} --against golden`
+  两本 book 逐位匹配(日频判决零变化,硬验收);新测试
+  `tests/backtest/test_cost_model_minute.py`(cadence 守卫:分钟档全场景严格高于日频且 ≥1.1x,
+  us.stock central 有 ≥1.8x 的实测余量;未测市场抛错)、
+  `tests/backtest/test_nautilus_engine_latency.py`(默认零延迟不挂模型 + golden 不变 + 大延迟确实
+  推迟成交价)、`tests/experiment/test_minute_cadence_gate_demo.py`(同一合成全换手信号,过真实
+  `run_experiment` 闸:日频成本下 PASS,分钟成本下 REJECT——这正是不做分钟档会得到的假通过)。
+  `uv run pytest`(1195+ passed,唯一失败是既有已记录的 `.baseline_cache` 状态 flake
+  `test_dryrun_book_suite.py::test_suite_has_no_unexplained_problems`,stash 本票 diff 后在 main
+  上同样复现,与本票无关)+ ruff check/format + `mypy src`(451 files 全绿)+ `lint-imports`
+  (8 kept / 0 broken)。
+
+## 2026-07-28 · moments 原语落地:SessionMoment/PeriodicMoment 两层结构 + 注册 book 迁移(qs-ohjv,#589)
+
+- **新增**:`quant.strategy.contract` 落地 ADR-0011 决定 1——`DecisionMoment` 拆成两层结构,
+  `TimerMoment = SessionMoment | PeriodicMoment`(`EventMoment` 明确不在本票范围,`throttle`
+  成本模型待 `qs-uci7`)。`SessionMoment(anchor, field, at, tz, inset)` 是原
+  `DecisionMoment` 的原样搬迁 + `inset` 升级为该 moment 自己声明的字段(**修复潜伏
+  bug**:旧 `moments_from_anchors` 无条件把 `OPEN→EXIT_INSET`/`CLOSE→ENTRY_INSET` 焊死在
+  共享构造器里,把 `overnight_etf_book` 一本书的方向假设当成了市场/锚点本身的性质——一本反向的
+  「开盘进场」书会静默拿到反的 inset,今天零测试覆盖;`session_moment(market, anchor,
+  *, inset=None)` 是新的市场感知构造器,`inset=None` 才落回锚点默认值,显式传入即覆盖)。
+  `DecisionMoment` 保留为 `SessionMoment` 的向后兼容别名(不是新定义),`decision_moments`/
+  `moments_from_anchors`/`bar_fields_for` 全部保留原签名行为。`PeriodicMoment(every, within)`
+  新增(`within: "session"|"24x7"`),让 crypto 一类无 session 市场第一次有路可走——
+  `SessionMoment` 对无 session 市场继续报错(诚实,不是 bug)。`moments_from_cadence(cadence,
+  market)` 落地 ADR-0011 决定 2(`Cadence` 降为构造器):`daily→SessionMoment(CLOSE)`,
+  `minute`/`second→PeriodicMoment(every=Δ, within=...)`(严格覆盖旧 4 档查表,`every=5min` 是
+  旧模型表达不了的形状),`tick` 显式拒绝(irregular arrivals 是 `EventMoment` 的形状)。
+- **变更**:`BookSpec.moments` 升为一等字段(ADR-0011 决定 3),`mark_fields` 降级为纯派生
+  `@property`(`moments=None`→`("close",)`;声明 `moments` 则走
+  `bar_fields_for()`,对 `PeriodicMoment` 诚实拒绝——不再接受手写)。`overnight_etf_book`/
+  `us_diversified_book`(两个注册 book)改为直接声明 `moments=(session_moment(...), ...)`,
+  `overnight_etf_book` 显式写 `inset=EXIT_INSET`(OPEN)/`inset=ENTRY_INSET`(CLOSE),不再依赖
+  隐藏映射表。**迁移安全网**(`qs-x8s7`)验证逐位不变:`uv run quant replay-decisions --book
+  overnight_etf --against golden`(500 decisions,matches)、`--book us_diversified --against
+  golden`(12 decisions,matches)——两本书迁移前后决策序列字节级相同。`BookStrategy.on_start`
+  (`quant.strategy.book_strategy`)不再硬编码「恒 1 天」的 timer interval,新增
+  `_timer_kwargs`/`_align_to_boundary` 把 `SessionMoment`/`PeriodicMoment` 编译到
+  `Clock.set_timer(interval=, start_time=, stop_time=)`(ADR-0011 决定 4)——
+  `PeriodicMoment(within="session")` 的 RTH 窗口用 `stop_time` 原生裁剪,不自建遮罩;
+  `within="24x7"` 对齐到下一个 `every` 边界,不触碰市场 session 配置,`EventMoment` 形状的
+  moment 显式拒绝而非静默忽略。`quant.core.cadence.CadencePlan` 内部实现未改动(设计矛盾说明见
+  PR 描述:`quant.core` 不能依赖 `quant.strategy` 类型,`moments_from_cadence` 因此落在
+  strategy 层,不是 core 层)。
+- **验证**:`uv run pytest tests/strategy tests/papertrack tests/experiment tests/core -q`
+  (803 passed / 1 pre-existing 无关失败 `test_dryrun_book_suite.py::
+  test_suite_has_no_unexplained_problems`,clean checkout 上同样失败,与本票无关)+ 全量
+  `uv run pytest -q`(4185+ passed,同一个 pre-existing 失败 + `lint-imports` 二进制路径问题
+  已用 `.venv/bin/lint-imports` 单独确认 8 kept / 0 broken)+ ruff check/format + `mypy src`
+  (451 files 全绿)+ inset 守卫测试 mutation 验证(手工还原旧的硬编码映射,确认
+  `test_session_moment_inset_is_the_books_own_choice_not_the_anchors` 变红,还原修复后复绿)。
+
+## 2026-07-28 · cadence 不变性 CI 测试矩阵:book x 节奏对 x hermetic 样本(qs-uou4,#588)
+
+- **新增**:`tests/experiment/test_cadence_invariance.py` —— 落地 cadence 不变性契约设计
+  (`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md` §4)的完整测试矩阵,
+  T7(收尾票):真实 `BOOK_REGISTRY` 的 `us_diversified`/`overnight_etf` 各跑一遍「日频面板
+  replay」vs「1m 聚合到日频面板 replay」,`replay_decisions`/`diff_sequences`(qs-x8s7,复用不
+  重写)逐位比对决策序列(`weight_atol=0.0`);外加一本**最小、测试局部**的 crypto.spot book
+  (不注册进 `BOOK_REGISTRY`,注册是产品决策不是测试需要)。合成 1m/daily fixture(自造,不联网、
+  不读 `.baseline_cache`)按 `panel_view` 自身的 as-of 规则构造 —— 每天两根 fine bar(离指定
+  moment 前 3 分钟的"毒丸"诱饵行 + 恰好落在 moment 瞬时的真值行),证明比对不是靠"只有一行所以
+  随便选都对"的空转,而是真的在验证 as-of 选行逻辑。`_KNOWN_CADENCE_EXEMPTIONS: dict[tuple[str,
+  str], str]` 沿用 `tests/papertrack/test_dryrun_book_suite.py` 的 `_KNOWN_FINDINGS` 格式,通过
+  `pytest.param(..., marks=pytest.mark.xfail(strict=True))` 在收集期静态挂载(不是运行期
+  imperative `pytest.xfail()`)—— 真正的 strict 语义:一旦某行意外转绿,CI 直接报红,不是悄悄
+  passing。**该表目前为空**:两本股票 book 都只在 session 边界(open/close)决策,从不落在盘中,
+  §2.3 的除权日模糊性只发生在盘中 moment(如 15 分钟一档的 PeriodicMoment);另用
+  `ex_date_free_window`(qs-spuj,#587)显式核实合成 fixture 的窗口不含任何已知 ex-date —— 两条
+  独立证据,不是"恰好没撞见"。crypto 行结构上不可能出现在该表(无拆股分红概念),用一条独立断言
+  测试直接钉死这条契约("零豁免全绿"是本契约唯一无条件绿的一行)。crypto book 的决策 moment 用
+  固定 UTC 23:59 的日频锚点(不走 `moments_of`/`market_config`——`crypto.spot` 无 regular
+  session,`moments_from_anchors` 会抛"declares no regular session")。us_diversified 用 290
+  天合成窗口(覆盖两个真实的月度 `schedule.fires` 事件,越过 12-1 动量的 240 天预热门槛,避免序列
+  全是 `weights=None` 的空转比对——单独一条测试钉住这一点)。附带随手核实:构造一个恶意破坏的 fine
+  bars 副本手动跑 `_cadence_diff`,确认比对确实会报错(`PanelFingerprintMismatchError`,
+  `diff_sequences` 自身的语义,不是新错误路径)——矩阵测试有牙齿,不是形式正确但测不出真分歧的
+  空转。派生 P3 票:qs-cgfv(真实 fornax 1m 数据的 research 级对照,不进 hermetic CI)、qs-rueg
+  (跑批中发现的、与本票无关的 `test_dryrun_book_suite.py` `_CACHE_PRESENT` 粗粒度判定问题)。
+- **验证**:`uv run pytest tests/data tests/experiment tests/papertrack -q`(1321 passed / 9
+  skipped,干净跑批下无失败)+ 全量 `uv run pytest -q`(4185 passed;唯一一个失败项是上述
+  `test_dryrun_book_suite.py` 的既有缓存粗粒度问题,由全量跑批期间某个无关用例把
+  `.baseline_cache` 写成部分归档触发,与本票新增文件无关联——已单独记录为 qs-rueg,零 `src/`
+  改动)+ ruff check/format + `mypy src`(451 files 全绿,需 `--extra web`)+ `lint-imports`
+  (8 kept / 0 broken)全绿。
+
+## 2026-07-28 · 复权缝落地:panel_view 聚合后处理 + ex-date 窗口豁免 + 面板级基准一致性闸(qs-spuj,#587)
+
+- **新增(§2.2 scale 查表)**:`quant.data.raw.raw_adjustment_scale(exchange, code, ...)`——
+  按 (code, 交易日) 查表返回 `adjusted_close/close` 这一个乘子,复用 `raw_bars` 内部已经在
+  算的同一行公式(抽成 `_vendor_adjustment_scale`/`_eod_path` 共享 helper,不新写第二套推
+  导);`quant.data.panel.eodhd_adjustment_scale(symbols, ...)` 把它桥接成
+  `panel_view(..., adjustment_scale=...)` 需要的 `Symbol -> Series` 形状。qs-v1nr(#584)已经
+  把 `adjustment_scale` 参数位、以及"复用 `_rescale_prices` 应用同一乘子"这一步接好——本票
+  只补上那个参数的**查表来源**(qs-v1nr 测试注释原话:"deriving a real vendor scale from
+  raw.py is qs-spuj's job")。端到端测试(`tests/data/test_panel_view_adjustment_scale.py`):
+  合成一个真实跨越 2:1 拆股的 fixture,`panel_view(as-traded bars, adjustment_scale=查表结果)`
+  与 `panel_view(vendor 已复权 daily bars)` 逐位相同(`check_exact=True`)。
+- **新增(§2.3 ex-date 窗口豁免)**:`quant.data.raw.raw_ex_dates`(splits+dividends 并集)、
+  `ex_date_free_window(codes, start, end, ...)` → `dict[str, ExDateWindowCheck]`——在**窗口选
+  择时**显式判定某个 (code, 窗口) 是否含已知 ex-date,不是运行时静默跳过;供 qs-uou4 的 CI
+  矩阵直接复用（`ExDateWindowCheck.eligible` + 具名的 `ex_dates`，便于写
+  `_KNOWN_CADENCE_EXEMPTIONS[...] = "理由字符串"` + `xfail(strict=True)`）。正反测试见
+  `tests/data/test_ex_date_window.py`（含窗口边界闭合的回归钉）。
+- **新增(§2.4 基准一致性闸,不可豁免)**:`quant.data.quality._check_panel_field_basis_
+  consistency` 把 qs-3qyx 交付的单标的 `ohlc_basis_consistency`(`audit_bars`)按列复用、推
+  广到面板形状(`Mapping[str, DataFrame]`),接入 `audit_panels` 的检查电池,`panel_field_
+  basis_consistency` 为 FAIL 级、无条件跑(不受 broad-universe 分支影响)。坏 fixture(开盘
+  raw 基准 vs 收盘复权基准不一致,SPY/QQQ/IWM/DIA 幽灵股息同款)必 FAIL + `raise_if_failed()`
+  必抛;好 fixture 必 OK。cadence 不变性比较前置调用 `audit_panels(...).raise_if_failed()`
+  即可拿到这道闸——端到端测试里也这样示范用法。
+- **验证**:`uv run pytest tests/data -q`(825 passed / 9 skipped，跳过项均为既有
+  `--extra options`/composite-adapter 原因，与本票无关）+ ruff + ruff format +
+  `mypy src`(补装 `--extra web` 后 451 files 全绿，之前缺该 extra 时 `src/quant/web/**`
+  报 24 个既有 `untyped-decorator` 底噪，与本票文件无关）+ `lint-imports`（8 kept /
+  0 broken）全绿。
+
+## 2026-07-28 · panel_view as-of 语义断言测试 — 已完成 bar,批量/增量同一判定(qs-6vwx,#586)
+
+- **新增**:`tests/data/test_panel_view_asof_canary.py` —— 把 cadence 不变性设计
+  (`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md` §3)"已完成 bar,不用
+  部分 bar" 的规则钉成参数化金丝雀测试(风格同 qs-6gv8):moment 恰落在 bar 收盘时刻(右闭边界
+  可见)、moment 落在尚未收盘的 bucket 内(只能看到上一根已闭合的 bar)、moment 早于第一根 bar
+  收盘(NaN,不是部分行)、moment 落在一根永远不会收盘的 bucket 内(即使远远过了它的起点,依旧
+  只看到最后一根真正收盘的 bar)—— 每种情形都对三种 bars 来源(直接写死的粗节奏 bar、
+  `time_bars` R 实现聚合、`nautilus_time_bars` N 实现聚合,qs-l8e2)各跑一遍,并用同一段断言
+  代码同时套批量(全量历史一次调用)与增量(bars 截断到"moment 之前已收盘"的前缀)两条路径 ——
+  不分叉判定逻辑。另加一条测试直接逐位比较三种 bars 来源的 `panel_view` 输出完全一致(§4 的
+  cadence 不变性主张),以及一条测试用 `drop_partial=False` 强制吐出未收盘 bucket、验证
+  `panel_view` 对"这行是否真收盘"没有第二套隐藏检查(只信任 `bars` 自身的 `ts`)。用
+  `side="right"`→`side="left"` 的变异测试验证过这套断言确实会在右闭边界被破坏时报红,不是形式
+  正确但测不出真 bug 的空转测试。核查 `panel.py` 现有的 `_asof_series`(`searchsorted(...,
+  side="right") - 1`)本身语义正确,**没有发现 #584 的实现 bug**,本票零 `src/` 改动。
+
+## 2026-07-28 · 聚合子步骤双实现 + parity 测试:time_bars 推广 + Nautilus BarType INTERNAL 候选(qs-l8e2,#585)
+
+- **变更**:`quant.data.tick.aggregate.time_bars` 的 `freq` 参数推广为
+  `BarFreq = str | pd.Timedelta | datetime.timedelta`——不再局限于字面量字符串
+  (`"1min"`/`"1s"`),任意 `pd.Timedelta`/`datetime.timedelta` 都可以直接传入,不需要先
+  转成 pandas offset-alias 字符串(`pd.Timedelta(freq)`/`.dt.floor(delta)` 本来就原生支持
+  这三种形状,这是类型放宽而非行为变更——所有既有 `str` 调用方不受影响)。这是未来
+  `PeriodicMoment(every: timedelta)`(ADR-0011/qs-r03j,尚未落地代码)将直接传入的形状。
+- **新增**:`quant.data.tick.nautilus_bars.nautilus_time_bars`——细→粗聚合子步骤的候选
+  实现 N(cadence 不变性设计 §1.2,`docs/superpowers/specs/2026-07-28-cadence-invariant-
+  panel-contract.md`):一个薄驱动层,直接复用 NautilusTrader 自己的
+  `TimeBarAggregator`(`BarType` 聚合来源 `INTERNAL`,已核实
+  `nautilus-trader==1.221.0` 的 `is_internally_aggregated()==True`)——"照单采用,不重
+  实现"(qs-jcra notes)。用 `TestClock` + `advance_time()`/`handle()` 手动驱动(没有
+  batch DataFrame 入口,这是 hermetic 驱动 Nautilus 自带聚合器最小的路径)。全部
+  `nautilus_trader` import 在模块顶层(qs-jao4/#575 之后 `nautilus_trader` 已是硬依赖,
+  `[nautilus]` extra 只剩空壳,函数体内惰性 import 正是 jao4 系统性消灭的形态——评审
+  发现后修正,不能在新代码回潮)。**顺带记录(只记不改,不扩本票 diff)**:
+  `src/quant/backtest/nautilus_engine.py` 里还残留 7 处函数体内 `nautilus_trader`
+  import(:92,137-144,404),是 jao4 清单遗漏,留给后续票清理。
+- **验证(canary parity)**:扩展 `tests/data/test_bar_timestamp_convention.py`(新增
+  `tick_aggregator` case,不重复 `test_tick_aggregate.py` 已有的完整 pin)与
+  `tests/backtest/test_bar_timestamp_convention.py`(新增 R vs N 五维度逐项比对 +
+  任意 freq parity)。**结果:五个维度(bar 时间戳/区间开闭/未完成桶/无成交区间/OHLC
+  计算)全部一致,零需要归一的差异**——`TimeBarAggregator` 的默认参数
+  (`interval_type="left-open"`, `timestamp_on_close=True`)恰好就是 qs-6gv8/qs-uupk
+  钉死的收盘时刻 `(start,end]` 约定,`build_with_no_updates=False` 复现"无成交区间不产生
+  合成 bar"的纪律;未完成桶的处理通过"只推进 clock 到已见 tick 的时刻"自然对齐 R 的
+  `drop_partial` 语义,不需要额外分支。`uv run pytest tests/data tests/backtest -q`
+  (991 passed / 9 skipped,均为既有 `--extra options` 跳过项)+ ruff + mypy src + 
+  lint-imports 全绿。
+
+## 2026-07-28 · panel_view — cadence-generic field-panel primitive (qs-v1nr,#584)
+
+- **新增**:`quant.data.panel.panel_view(bars, moments, fields, *, adjustment_scale=None)` ——
+  the cadence-generic `field -> (moment x code) DataFrame` builder the cadence-invariance design
+  (`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md` §1.1) calls for: one
+  pure, deterministic function both a batch `VectorEngine` window and an incremental
+  `BookStrategy`/papertrack replay can call, with an "already-completed bar" as-of rule (§3) and
+  an `adjustment_scale` parameter shaped for §2.2's later scale-lookup wiring (qs-spuj) without
+  deriving the factor itself here. `ohlcv_panels`/`us_ohlcv_panels` are unchanged — a regression
+  test pins `panel_view` on daily bars + a single CLOSE moment reproducing their own
+  open/high/low/close/volume output bit-for-bit, and a second test pins batch-vs-incremental
+  agreement at every cutoff, so the two entry points cannot silently drift apart.
+
+## 2026-07-28 · changelog 改成 towncrier 式碎片目录(qs-t2s2,#583)
+
+- **变更**:`docs/changelog.md` 不再是编辑现场——任何改 `src/quant/**/*.py` 的 PR 现在
+  在 `changelog.d/<ticket-or-#PR>.md` 新增一个碎片文件(模板 `changelog.d/_template.md`),
+  `quant.docsgov.changelog` 硬闸判据从"改了 docs/changelog.md"改成"新增了非模板碎片
+  (`is_changelog_fragment`)+ 碎片新增行带 bullet + PR link"(`check_changelog`/
+  `added_fragment_lines`,强度不降)。根因:单文件顶部插入是并行开发的结构性串行点
+  ——2026-07-27 通宵清票实测 11 个并行 PR、7 次 rebase 往返,CI 成本 O(N²)。
+- **新增**:`scripts/changelog_compile.py`(+ `scripts/changelog_compile.sh` 手动入口)
+  —— 纯 stdlib 聚合脚本,把 `changelog.d/*.md` 按条目日期倒序拼进 `docs/changelog.md`
+  的既有条目之前,聚合完删除已聚合的碎片。评估过直接用 towncrier:`docsgov` 包被
+  `tests/docsgov/test_docsgov_module.py` 强制 stdlib-only + 零 `uv sync`,towncrier
+  作为第三方包无论 import 还是 subprocess 调用都要求先装进某个 env,直接违反这条
+  "零依赖硬闸"的架构不变量(同类问题另一实例:griffe/prefect 撞版本的污染票),故未采用。
+- **修复**:`docs/changelog.md` 维护约定段落 / `CLAUDE.md` Doc-knowledge rounds 一并
+  更新,指向新的碎片流程。
+
 ## 2026-07-28 · 修 `quant.data.tick.aggregate` bar 时间戳基准(qs-uupk,#580)
 
 - `time_bars`/`tick_bars`/`volume_bars` 的 `ts` 从 bucket **起点**(left-labelled)改为**收盘
@@ -2250,7 +3162,7 @@ DataSnapshot/PIT 冻结原语;import-linter 禁 `_SEAL`(qs-kuuy.2)。
 拆股(2021-07-20 4:1、2024-06-10 10:1)做独立验证,三源在两个边界**全部干净**——EODHD 复权无
 罪。真正的分歧是 FMP 自己 2016-05→2020-03 的小幅(≤0.9%)复权惯例漂移(会自愈,同类噪音也出现
 在 AAPL/MSFT/JPM 等 vs fmp)+ Yahoo 两天孤立小噪音的巧合叠加。详见
-[研究总账](research-log.md#2026-07-21-nvda-复权分歧根因判定票-qs-thqeodhd-无罪判决-fornax-三源-live-复现)。
+[研究总账](research-log.md#nvda-adj-divergence)。
 
 ## 2026-07-21 · v0.4 里程碑:闸门补全 · 构建缺陷自曝 · 评审浪潮 (#454)
 
