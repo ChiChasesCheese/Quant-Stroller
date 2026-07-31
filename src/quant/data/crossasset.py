@@ -26,6 +26,7 @@ DS = os.path.expanduser(os.environ.get("FORNAX_DATASET", "~/dataset"))
 
 __all__ = [
     "cn_futures_continuous",
+    "cn_futures_member_positions",
     "cn_futures_panel",
     "cn_options_iv_panel",
     "commodities_panel",
@@ -125,6 +126,40 @@ def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[
         # contango>0(指数/远端均价高于主力);经典 carry 溢价 = 做多负值(backwardation)
         "carry": ((idxp - close) / close).where(valid),
     }
+
+
+def cn_futures_member_positions(*, since: str | None = None) -> pd.DataFrame:
+    """交易所每日公布的**会员持仓排名**聚成 (date x 品种) 的净持仓占比。
+
+    每个品种每日:``(上榜会员多头持仓 - 上榜会员空头持仓) / 上榜会员总持仓`` ∈ 大致 [-1, 1]。
+    只用两张**带方向**的排名表(持买单量 / 持卖单量);成交量排名不含方向,计入会把净额稀释成噪音。
+
+    这一层此前没有 loader,研究脚本只能直接 glob ``~/dataset``——而那正是
+    ``tests/data/test_layer_discipline`` 禁止的事。加在这里而不是给脚本开白名单,是因为
+    ``member_rank`` 是一条**真实数据层**(21.5 年、每年 200 万行),不是某个实验的私有读法。
+    """
+    frames: list[pd.DataFrame] = []
+    for f in sorted(glob.glob(f"{DS}/cn_futures/member_rank/*.parquet")):
+        d = pd.read_parquet(f, columns=["day", "underlying_code", "rank_type", "indicator"])
+        d = d[d["rank_type"].isin(("持买单量排名", "持卖单量排名"))]
+        if d.empty:
+            continue
+        d["signed"] = np.where(d["rank_type"] == "持买单量排名", d["indicator"], -d["indicator"])
+        frames.append(
+            d.groupby(["day", "underlying_code"])
+            .agg(net=("signed", "sum"), gross=("indicator", "sum"))
+            .reset_index()
+        )
+    if not frames:
+        return pd.DataFrame()
+    rows = pd.concat(frames, ignore_index=True)
+    rows["ratio"] = rows["net"] / rows["gross"].replace(0.0, np.nan)
+    wide = rows.pivot_table(index="day", columns="underlying_code", values="ratio")
+    wide.index = pd.to_datetime(wide.index, utc=True)
+    wide = wide.sort_index()
+    if since is not None:
+        wide = wide.loc[wide.index >= pd.Timestamp(since, tz="UTC")]
+    return wide
 
 
 # ---------------- 中国期权(ATM IV via BS 反推) ----------------

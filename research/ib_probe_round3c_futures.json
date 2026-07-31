@@ -1,0 +1,146 @@
+{
+  "generated": "2026-07-31T05:47:31.922581+00:00",
+  "depth_es": [
+    {
+      "contract": "ES 202609",
+      "n_bars": 210,
+      "first": "20250929",
+      "last": "20260730",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202606",
+      "n_bars": 248,
+      "first": "20250627",
+      "last": "20260624",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202603",
+      "n_bars": 250,
+      "first": "20250328",
+      "last": "20260326",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202512",
+      "n_bars": 249,
+      "first": "20241227",
+      "last": "20251224",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202509",
+      "n_bars": 249,
+      "first": "20240927",
+      "last": "20250925",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202506",
+      "n_bars": 245,
+      "first": "20240628",
+      "last": "20250620",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202503",
+      "n_bars": 244,
+      "first": "20240401",
+      "last": "20250321",
+      "kind": "ok"
+    },
+    {
+      "contract": "ES 202412",
+      "n_bars": 247,
+      "first": "20231229",
+      "last": "20241220",
+      "kind": "ok"
+    }
+  ],
+  "breadth": [
+    {
+      "symbol": "ES",
+      "month": "202606",
+      "n_bars": 122,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "NQ",
+      "month": "202606",
+      "n_bars": 122,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "ZN",
+      "month": "202606",
+      "n_bars": 120,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "ZB",
+      "month": "202606",
+      "n_bars": 120,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "ZC",
+      "month": "202607",
+      "n_bars": 114,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "ZS",
+      "month": "202607",
+      "n_bars": 114,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "ZW",
+      "month": "202607",
+      "n_bars": 114,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "EUR",
+      "month": "202606",
+      "n_bars": 117,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "GBP",
+      "month": "202606",
+      "n_bars": 117,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "JPY",
+      "month": "202606",
+      "n_bars": 117,
+      "kind": "ok",
+      "error": []
+    },
+    {
+      "symbol": "AUD",
+      "month": "202606",
+      "n_bars": 117,
+      "kind": "ok",
+      "error": []
+    }
+  ],
+  "summary": {
+    "oldest_with_data": "ES 202412",
+    "oldest_first_bar": "20231229",
+    "markets_answering": 11,
+    "markets_asked": 11
+  }
+}

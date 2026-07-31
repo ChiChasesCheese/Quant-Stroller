@@ -1,0 +1,258 @@
+{
+  "generated": "2026-07-31T07:18:35.517216+00:00",
+  "probes": [
+    {
+      "name": "eod_daily",
+      "route": "/eod/AAPL.US",
+      "why": "the baseline we already use \u2014 control",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "eod_delisted",
+      "route": "/eod/LEH.US",
+      "why": "survivorship-free universe",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "intraday_1m",
+      "route": "/intraday/AAPL.US",
+      "why": "already used; span is the question",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "dividends",
+      "route": "/div/AAPL.US",
+      "why": "total-return construction, independent of adjusted_close",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "splits",
+      "route": "/splits/AAPL.US",
+      "why": "split-correcting the raw close",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "fundamentals",
+      "route": "/fundamentals/AAPL.US",
+      "why": "PIT-ish alternative to EDGAR",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "bulk_fundamentals",
+      "route": "/bulk-fundamentals/US",
+      "why": "cross-section of fundamentals in one call",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "exchanges_list",
+      "route": "/exchanges-list/",
+      "why": "what markets exist on this key",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "exchange_symbols",
+      "route": "/exchange-symbol-list/US",
+      "why": "the tradable universe, incl. delisted",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "exchange_symbols_delisted",
+      "route": "/exchange-symbol-list/US",
+      "why": "survivorship: the dead names",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "calendar_earnings",
+      "route": "/calendar/earnings",
+      "why": "event studies with a real announcement date",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "calendar_ipos",
+      "route": "/calendar/ipos",
+      "why": "issuance axis",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "calendar_splits",
+      "route": "/calendar/splits",
+      "why": "corporate-action audit",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "news",
+      "route": "/news",
+      "why": "sentiment axis (previously key-blocked)",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "sentiments",
+      "route": "/sentiments",
+      "why": "aggregated sentiment",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "insider_transactions",
+      "route": "/insider-transactions",
+      "why": "Form 4 without scraping EDGAR",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "short_interest",
+      "route": "/short-interest/AAPL.US",
+      "why": "the short axis, currently FINRA-only",
+      "status": 404,
+      "reason": "route or symbol not found",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "screener",
+      "route": "/screener",
+      "why": "universe construction",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "technical",
+      "route": "/technical/AAPL.US",
+      "why": "vendor indicators \u2014 low value, cheap to check",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "macro_indicator",
+      "route": "/macro-indicator/USA",
+      "why": "macro axis",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "options_legacy",
+      "route": "/options/AAPL.US",
+      "why": "OPTIONS: the blocked vol-selling axis",
+      "status": 401,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "options_marketplace",
+      "route": "/mp/unicornbay/options/eod",
+      "why": "OPTIONS: the current marketplace route",
+      "status": 403,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    },
+    {
+      "name": "options_contracts",
+      "route": "/mp/unicornbay/options/contracts",
+      "why": "OPTIONS: contract enumeration",
+      "status": 403,
+      "reason": "NOT ENTITLED (key lacks this route)",
+      "n_records": null,
+      "span": "",
+      "sample_keys": [],
+      "note": ""
+    }
+  ]
+}

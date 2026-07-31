@@ -196,7 +196,7 @@
    },
    {
     "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-07-20",
+    "last_reviewed": "2026-07-31",
     "window_days": 45
    },
    {
@@ -747,6 +747,14 @@
    {
     "path": "docs/guides/research-campaign-playbook.md",
     "last_reviewed": "2026-07-30"
+   },
+   {
+    "path": "docs/reference/ibkr-data-capabilities.md",
+    "last_reviewed": "2026-07-31"
+   },
+   {
+    "path": "docs/reference/cn-and-eodhd-data-inventory.md",
+    "last_reviewed": "2026-07-31"
    }
   ]
  },
@@ -1092,11 +1100,19 @@
     "owner": "infra",
     "type": "reference"
    },
+   "docs/reference/cn-and-eodhd-data-inventory.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
    "docs/reference/factor-risk-model.md": {
     "owner": "infra",
     "type": "reference"
    },
    "docs/reference/glossary.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
+   "docs/reference/ibkr-data-capabilities.md": {
     "owner": "infra",
     "type": "reference"
    },
