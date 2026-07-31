@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import LedgerRoot, family_history
+from quant.experiment.ledger import LedgerRoot, family_history, load_ledger
 from quant.experiment.stats import breakeven_sharpe, minimum_gate_length
 
 ARCHIVE = Path(".baseline_cache/ib/futures")
@@ -213,8 +213,9 @@ def main() -> None:
         f"{close.index[0].date()} -> {close.index[-1].date()} ({years:.2f} years)"
     )
     prior, _ = family_history(LEDGER, FAMILY)
-    bar = breakeven_sharpe(n_obs=len(close), n_trials=max(1, prior + 1), periods_per_year=252)
-    print(f"prior trials in '{FAMILY}': {prior}; bar at this length = Sharpe {bar:.3f}")
+    panel_bar = breakeven_sharpe(n_obs=len(close), n_trials=max(1, prior + 1), periods_per_year=252)
+    print(f"prior trials in '{FAMILY}': {prior}; bar at PANEL length = Sharpe {panel_bar:.3f}")
+    print("  (not the operative bar — purged CV scores roughly half the panel; see below)")
 
     def signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
         """Long the top-N carry, short the bottom-N, equal weight — weights held for HOLD_BARS.
@@ -247,13 +248,32 @@ def main() -> None:
 
     sharpe = float(getattr(res, "sharpe", float("nan")))
     verdict = getattr(res, "verdict", "?")
+    # THE OPERATIVE BAR IS SET BY THE SCORED SPAN, NOT THE PANEL. Purged CV with embargo scores
+    # roughly half the panel, so quoting breakeven_sharpe(len(panel)) understates what the run
+    # actually had to clear — here by 0.53 of Sharpe (1.275 vs 1.805). Read it off the result.
+    # ``ExperimentResult`` exposes only exp_id/verdict/sharpe/gates/detail, so the scored span comes
+    # from the row the run just wrote — the authoritative record, not a re-derivation.
+    written = load_ledger(LEDGER)
+    row = written[written["exp_id"] == "ib_futures_xs_carry"].tail(1)
+    scored_n = (
+        int(row["ts_n_obs"].iloc[0])
+        if len(row) and pd.notna(row["ts_n_obs"].iloc[0])
+        else len(close)
+    )
+    turnover = float(row["turnover_ann"].iloc[0]) if len(row) else float("nan")
+    bar = breakeven_sharpe(n_obs=scored_n, n_trials=max(1, prior + 1), periods_per_year=252)
     needed = (
         minimum_gate_length(n_trials=max(1, prior + 1), sr=sharpe, periods_per_year=252) / 252
         if np.isfinite(sharpe) and sharpe > 0
         else float("inf")
     )
 
-    print(f"\nverdict: {verdict}   net Sharpe {sharpe:+.3f}   bar {bar:.3f}")
+    print(f"\nverdict: {verdict}   net Sharpe {sharpe:+.3f}")
+    print(
+        f"  scored span {scored_n} bars ({scored_n / 252:.2f}y of the {years:.2f}y panel) "
+        f"=> OPERATIVE bar {bar:.3f}"
+    )
+    print(f"  annualised turnover {turnover:.1f}x at {FEE_BPS}bps")
     attrib = attribute(carry_df, ret_df)
     print("\n--- how to read this ---")
     one_sector_carries_it = (

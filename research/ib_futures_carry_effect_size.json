@@ -1,5 +1,5 @@
 {
-  "generated": "2026-07-31T07:04:04.249784+00:00",
+  "generated": "2026-07-31T07:10:47.024928+00:00",
   "markets": [
     "AUD",
     "CL",
@@ -23,7 +23,7 @@
   "prior_trials": 1,
   "net_sharpe": 0.675,
   "verdict": "REJECT",
-  "bar_at_length": 1.2749,
+  "bar_at_length": 1.8049,
   "years_required": 10.3,
   "attribution": {
     "attrib_sharpe_full_sample": 0.3865,
