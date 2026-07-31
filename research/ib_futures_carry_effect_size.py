@@ -73,14 +73,20 @@ def carry_series(contracts: dict[str, pd.Series]) -> pd.Series:
         gap_years = (n_exp - f_exp).days / 365.25
         if gap_years <= 0:
             continue
+        # This pair is genuinely front/next only between the PREVIOUS expiry and its own. Bounding
+        # it by ``< f_exp`` alone is wrong in a way that is easy to miss: expiries are ascending,
+        # so a later pair has a *farther* front, and letting it write the earlier dates too would
+        # silently replace the correct near-dated carry with a far-dated one on every overlap.
+        prev_exp = (
+            pd.Timestamp(expiries[i - 1], tz="UTC") if i else pd.Timestamp.min.tz_localize("UTC")
+        )
         common = front.index.intersection(nxt.index)
-        # only the window where this pair is genuinely front/next: before the front expires
-        common = common[common < f_exp]
+        common = common[(common > prev_exp) & (common < f_exp)]
         if len(common) < 5:
             continue
         slope = (front.loc[common] - nxt.loc[common]) / nxt.loc[common] / gap_years
         for ts, v in slope.items():
-            rows[ts] = float(v)  # a later pair overwrites an earlier one — the nearer front wins
+            rows[ts] = float(v)
     return pd.Series(rows).sort_index()
 
 
