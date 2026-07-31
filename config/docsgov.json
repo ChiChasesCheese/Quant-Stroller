@@ -747,6 +747,10 @@
    {
     "path": "docs/guides/research-campaign-playbook.md",
     "last_reviewed": "2026-07-30"
+   },
+   {
+    "path": "docs/reference/ibkr-data-capabilities.md",
+    "last_reviewed": "2026-07-31"
    }
   ]
  },
@@ -1097,6 +1101,10 @@
     "type": "reference"
    },
    "docs/reference/glossary.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
+   "docs/reference/ibkr-data-capabilities.md": {
     "owner": "infra",
     "type": "reference"
    },
