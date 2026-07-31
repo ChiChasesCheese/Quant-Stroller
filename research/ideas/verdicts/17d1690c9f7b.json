@@ -1,11 +1,11 @@
 {
   "idea_id": "17d1690c9f7b",
-  "decision": "hold",
-  "rationale": "RECOMMEND ACCEPT p2 module=strategy-research title='trend-following: spectral-mass 信号设计 + cost-optimal span 闭式解'——趋势/动量收益的自相关-谱质量闭式关系,可用现有 OHLCV bars 在流动性期货/ETF 上复现测试,小资金友好。bd workspace 本 session 不可用(bd list 失败,无 .beads 工作区,md 通道已退役)——留 hold 待 bd-equipped session 复核建票。",
-  "priority": null,
-  "module": null,
-  "title": "",
+  "decision": "accept",
+  "rationale": "补票(2026-07-28 session 因 bd workspace 不可用留 hold,现 bd 已就绪补建):arXiv 2607.19497——趋势跟随收益的谱质量闭式关系(超额谱质量在低频→TF alpha),推导 cost-optimal span 与 net Sharpe 闭式解。可用现有 OHLCV bars 在流动性期货/ETF 上复现测试,小资金友好,机制可证伪(闭式预测可与实测 span/成本曲线对照)。",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "trend-following: spectral-mass 信号设计 + cost-optimal span 闭式解",
   "reviewer": "agent",
-  "reviewed_at": "2026-07-28",
-  "ticket_id": ""
+  "reviewed_at": "2026-07-31",
+  "ticket_id": "✓ Created issue: qs-yg7c — trend-following: spectral-mass 信号设计 + cost-optimal span 闭式解\n  Priority: P2\n  Status: open"
 }

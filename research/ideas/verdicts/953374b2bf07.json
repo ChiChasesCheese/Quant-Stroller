@@ -1,11 +1,11 @@
 {
   "idea_id": "953374b2bf07",
-  "decision": "hold",
-  "rationale": "RECOMMEND ACCEPT p3 module=risk title='相关矩阵谱塌缩 + 波动率排名马尔可夫持续性 crisis-precursor overlay'——用现有 daily OHLCV 横截面(ohlcv_panels)可直接复现,但证据混合(仅 2008 内生危机有效,2020 外生冲击未预测到),speculative-park。bd workspace 本 session 不可用,留 hold 待复核建票。",
-  "priority": null,
-  "module": null,
-  "title": "",
+  "decision": "accept",
+  "rationale": "补票(2026-07-28 session 因 bd workspace 不可用留 hold,现 bd 已就绪补建):arXiv 2607.19005——S&P500 滚动相关矩阵 arccos 距离谱在 2008/2020 危机塌缩,短 lookback 可解出 2008 内生危机先兆,但 2020 外生冲击未预测到(证据混合)。用现有日频 OHLCV 横截面直接可复现。speculative-park:先兆信号证据不稳,列为 p3 待验证。",
+  "priority": 3,
+  "module": "risk",
+  "title": "相关矩阵谱塌缩 + 波动率排名马尔可夫持续性 crisis-precursor overlay",
   "reviewer": "agent",
-  "reviewed_at": "2026-07-28",
-  "ticket_id": ""
+  "reviewed_at": "2026-07-31",
+  "ticket_id": "✓ Created issue: qs-3a50 — 相关矩阵谱塌缩 + 波动率排名马尔可夫持续性 crisis-precursor overlay\n  Priority: P3\n  Status: open"
 }

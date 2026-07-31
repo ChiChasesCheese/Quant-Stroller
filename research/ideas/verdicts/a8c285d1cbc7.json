@@ -1,11 +1,11 @@
 {
   "idea_id": "a8c285d1cbc7",
-  "decision": "hold",
-  "rationale": "RECOMMEND ACCEPT p1 module=risk title='CD-DFM: characteristic-driven 隐因子协方差模型(基本面驱动,非纯收益history)'——数据路径已有(fundamental DataProvider),论文对 S&P500 vs Gaussian baseline 有实证优势,正交于价量、zero-shot 新标的 onboarding,ready data path AND credible edge。bd workspace 本 session 不可用(bd list 失败,无 .beads 工作区),留 hold 待 bd-equipped session 复核建票——建议下次复核时优先处理(p1)。",
-  "priority": null,
-  "module": null,
-  "title": "",
+  "decision": "accept",
+  "rationale": "补票(2026-07-28 session 因 bd workspace 不可用留 hold,现 bd 已就绪补建,原判词建议优先处理):arXiv 2607.24410——从公司基本面特征直接构建隐因子表示,联合学习可解释因子暴露 + forward covariance,zero-shot 新标的 embedding(无需重训)。数据路径已有(fundamental DataProvider),对 S&P500 vs Gaussian baseline 有实证优势,正交于价量,ready data path AND credible edge。",
+  "priority": 1,
+  "module": "risk",
+  "title": "CD-DFM: characteristic-driven 隐因子协方差模型(基本面驱动,非纯收益history)",
   "reviewer": "agent",
-  "reviewed_at": "2026-07-28",
-  "ticket_id": ""
+  "reviewed_at": "2026-07-31",
+  "ticket_id": "✓ Created issue: qs-46jw — CD-DFM: characteristic-driven 隐因子协方差模型(基本面驱动,非纯收益history)\n  Priority: P1\n  Status: open"
 }

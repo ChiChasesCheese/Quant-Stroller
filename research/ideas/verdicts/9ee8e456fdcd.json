@@ -1,11 +1,11 @@
 {
   "idea_id": "9ee8e456fdcd",
-  "decision": "hold",
-  "rationale": "RECOMMEND ACCEPT p3 module=portfolio title='TDA 拓扑聚类 + 新闻情绪(用现有 EODHD sentiment 轴,跳过 FinBERT 原文)组合分散化'——正交证据(拓扑+情绪而非纯价),情绪数据轴已在建(qs-554v/qs-0yn.4 续跑中);TDA 依赖(gudhi/ripser)+复杂度较高,speculative-park。bd workspace 本 session 不可用,留 hold 待复核建票。",
-  "priority": null,
-  "module": null,
-  "title": "",
+  "decision": "accept",
+  "rationale": "补票(2026-07-28 session 因 bd workspace 不可用留 hold,现 bd 已就绪补建):arXiv 2607.21170——TDA 距离聚类 + 情绪调整的分散化框架,持续跑赢相关/欧氏距离基线。正交证据(拓扑+情绪而非纯价),情绪数据轴已在建(qs-554v/qs-0yn.4 续跑中)。TDA 依赖(gudhi/ripser)+ 复杂度较高,speculative-park p3。",
+  "priority": 3,
+  "module": "portfolio",
+  "title": "TDA 拓扑聚类 + 新闻情绪组合分散化(复用现有 sentiment 轴,跳过 FinBERT 原文)",
   "reviewer": "agent",
-  "reviewed_at": "2026-07-28",
-  "ticket_id": ""
+  "reviewed_at": "2026-07-31",
+  "ticket_id": "✓ Created issue: qs-yblg — TDA 拓扑聚类 + 新闻情绪组合分散化(复用现有 sentiment 轴,跳过 FinBERT 原文)\n  Priority: P3\n  Status: open\n\n💡 Tip: Install the beads plugin for automatic workflow context, or run 'bd setup claude' for CLI-only mode"
 }
