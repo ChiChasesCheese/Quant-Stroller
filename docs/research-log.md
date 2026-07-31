@@ -431,6 +431,64 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
+## 2026-07-31(下午)· fornax 同步 main 后完整重跑:数字全面变差,并暴露两个账本缺陷
+
+fornax 此前落后 **53 个提交**(缺融资费 #613、尾部闸 #614、arms 纪律、tearsheet 列)。
+同步 main + 合入 #615 后重跑,结论:**旧结果不是"稍微乐观",是用另一套闸算的**。
+
+### 1 · 两台机器的 ledger 曾有 18 行内容冲突
+
+`sync_ledger.sh --dry-run`:369 行一致、**18 行冲突**。逐行核对后发现方向**不是单向的**:
+
+- **16 行 fornax 是旧 schema**(完全没有 `ts_*` 列)⇒ 本地更新。典型:`e2e_buy_hold`
+  本地 sharpe 0.8076 / 累计试验 **12**,fornax 0.8178 / 累计试验 **6** —— fornax 的累计试验数
+  只有本地一半,**在 fornax 上跑实验会面对一个更低的闸**;
+- **2 行 fornax 更新**(Sharpe 完全相同,但 fornax 多出 `arm`/`ts_financing_rate`/`ts_net_exposure`)。
+
+同步工具**刻意只检测不解决**,所以按「谁带当前 schema 谁更新」这条**可验证**的判据双向解决,
+最终 **437 行完全一致、0 冲突**。教训:半同步 = 少收费,而少收费是**静默**的。
+
+### 2 · pod H 在当前闸上重跑:每一条臂都更差
+
+| 臂 | 旧 5折 OOS | **新 5折 OOS** |
+|---|---|---|
+| putwrite_covered | 1.05 | **0.86** |
+| **short_strangle_dh**(headline) | −0.22 | **−0.68** |
+| short_strangle_tailhedged | −0.60 | **−1.43** |
+| vrp_conditional | +0.62 | **−0.19** |
+| long_vol(符号检查) | −0.46 | −0.63 |
+
+判决仍 REJECT 且更彻底:`vrp_conditional` 由正转负,自判理由多了一条
+「**cost wall:只在近乎零价差的虚构里赚钱**」。**上午那条"纯方差收割是负的"结论不但成立,而且
+之前还被低估了。**
+
+### 3 · qs-rl86 已修:45 次搜索入账 —— 而这立刻暴露了 qs-e6wi
+
+`promote_scratch` 把 pod 的 46 行导入 canonical(正规、幂等、不覆盖):
+
+    cn_option_var_harvest 累计试验 0 -> 45
+
+但同时:**`sr_std = 17.577`,基准 `expected_max_sharpe = 39.30`** —— 任何 CN 期权实验都永远过不了。
+根因是一行 **`podH_long_vol_p0.15_pessimistic = −118.22`**:pod 自己标了 `ruined: True`,
+那不是策略测量,是**净值被打到接近零后除以近零波动**的伪数。
+
+**我没有删这一行。** 删它会**降低**闸,那是纪律最禁止的方向,也会开「结果难看就删证据」的口子。
+这是方法学缺陷,该修在 `family_history` 算 `sr_std` 的地方(排除爆仓 book / 稳健估计 /
+拒写 |Sharpe|>阈值 并记为 DEGENERATE),票 **qs-e6wi**(P1)。
+
+### 4 · CN 期货 carry 重跑:Sharpe 没变,闸变高了
+
+| 路径 | Sharpe@5bps | dsr 旧→新 | 有效试验 旧→新 |
+|---|---|---|---|
+| hist2005 | 0.665 | 0.832 → **0.000** | 5 → 8 |
+| oi_slope | −1.460 | ~0 → 0.000 | 6 → 9 |
+| tranche4 | **1.150** | 0.153 → **0.061** | 7 → 10 |
+
+**Sharpe 几乎不变**(美元中性书净敞口≈0,融资费不咬 —— 这是对 #613 的一次正面验证:
+它只该咬有净敞口的书)。变的是闸:family 现在 `sr_std=1.080`、基准 **1.700**,而最好的
+tranche4 是 1.150。**它不是被自己的表现杀死的,是被同 family 里一条定义完全不同的失败路径
+(`oi_slope` −1.46)撑大的离散度杀死的** —— qs-e6wi 的较轻同构,亦即 qs-pg3r 记的机制。
+
 ## 2026-07-31 · EODHD 死了,jqdata 比记录的富得多,卖波「没数据」的说法要更正
 
 完整清单见 [EODHD 与 jqdata:实测清单](reference/cn-and-eodhd-data-inventory.md)。
