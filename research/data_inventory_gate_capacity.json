@@ -1,0 +1,62 @@
+{
+  "generated": "2026-07-31T06:19:23.779019+00:00",
+  "target_sharpe": 1.18,
+  "rows": [
+    {
+      "source": "ledger: (cross-asset)",
+      "kind": "longest experiment that ran",
+      "years": 53.22,
+      "n_series": 30,
+      "note": "xs_momentum / deep_country_xs_mom_12_1",
+      "bar_1_trial": 0.297,
+      "bar_10_trials": 0.441,
+      "can_confirm_20pct": true
+    },
+    {
+      "source": "EODHD baseline (us.stock)",
+      "kind": "measured on disk",
+      "years": 22.57,
+      "n_series": 90,
+      "note": "longest single series; most names are shorter",
+      "bar_1_trial": 0.456,
+      "bar_10_trials": 0.678,
+      "can_confirm_20pct": true
+    },
+    {
+      "source": "IB ETF (ADJUSTED_LAST)",
+      "kind": "measured on disk",
+      "years": 19.98,
+      "n_series": 18,
+      "note": "hard 20y window; IB serves no more regardless of duration asked",
+      "bar_1_trial": 0.484,
+      "bar_10_trials": 0.721,
+      "can_confirm_20pct": true
+    },
+    {
+      "source": "ledger: us.stock",
+      "kind": "longest experiment that ran",
+      "years": 11.27,
+      "n_series": 15,
+      "note": "high52w_timing / e2e_high52w_buyhold",
+      "bar_1_trial": 0.645,
+      "bar_10_trials": 0.96,
+      "can_confirm_20pct": true
+    },
+    {
+      "source": "IB futures (spliced)",
+      "kind": "measured on disk",
+      "years": 2.94,
+      "n_series": 8,
+      "note": "IB keeps ~2y of expired contract definitions; this is the ceiling",
+      "bar_1_trial": 1.265,
+      "bar_10_trials": 1.883,
+      "can_confirm_20pct": false
+    }
+  ],
+  "ledger_coverage": {
+    "rows_total": 387,
+    "rows_with_span": 45,
+    "markets_total": 4,
+    "markets_with_span": 2
+  }
+}
