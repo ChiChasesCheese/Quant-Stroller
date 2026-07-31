@@ -45,10 +45,18 @@ COST_BPS = 3.0
 
 
 def load_market(sym: str) -> dict[str, pd.Series]:
-    """Every archived contract for one market, keyed by its last-trade date."""
+    """Every archived contract for one market, keyed by its last-trade date.
+
+    Zero-volume bars are dropped. Both ends of a contract's life carry them — a listed-but-untraded
+    day prints ``open == high == low == close`` at a stale or settlement price. Carry is a
+    *difference between two contracts*, so one stale leg does not produce a small error; it
+    produces a slope that is entirely an artefact of the staleness, and the far leg is exactly where
+    staleness lives.
+    """
     out: dict[str, pd.Series] = {}
     for p in sorted((ARCHIVE / sym).glob("*.csv")):
         df = pd.read_csv(p, parse_dates=["ts"], index_col="ts")
+        df = df[df["volume"] > 0]
         s = df["close"].astype(float).sort_index()
         s.index = pd.to_datetime(s.index, utc=True).normalize()
         if len(s) > 20:

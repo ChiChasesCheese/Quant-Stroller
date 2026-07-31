@@ -16,7 +16,7 @@ uv run python research/ib_archive.py                    # the archive itself
 | Capability | Available | Measured |
 |---|---|---|
 | Equity/ETF daily bars | **yes** | 5025 bars, 2006-08-07 → 2026-07-30 (a hard 20-year window) |
-| Equity/ETF total return (`ADJUSTED_LAST`) | **yes** | same depth, dividend-adjusted |
+| Equity/ETF total return (`ADJUSTED_LAST`) | **yes, but uneven** | 14 of 18 ETFs get the full 20y; **rates are truncated** (see below) |
 | Option chain enumeration (`reqSecDefOptParams`) | **yes** | SPY: 39 blocks, 35 expirations, 489 strikes |
 | Option contract resolution | **yes** | `reqContractDetails` resolves a real strike/expiry pair |
 | **Option historical bars** | **no** | `No market data permissions for AMEX OPT` |
@@ -58,6 +58,24 @@ confirm something better than what is being asked for.
 What the futures archive *can* do is measure things that are not Sharpe claims: the basis between
 the untradable INDX price indices earlier studies used as stand-ins and the real contracts, and
 **carry**, which a price index structurally cannot express.
+
+## `ADJUSTED_LAST` depth is not uniform, and the short ones are the ones you need
+
+Asking all 18 ETFs for `20 Y` returns 20 years for most of them and much less for the rates sleeve:
+
+| ETF | first bar | ETF | first bar |
+|---|---|---|---|
+| SPY / QQQ / IWM / EFA / EEM | 2006-08-07 | **TLT** | **2016-02-03** |
+| GLD / SLV / DBC / USO / VNQ / FXE | 2006-08-07 | **IEF** | **2017-08-04** |
+| LQD 2006-08-07 · HYG 2007-04-11 | | **SHY** | **2017-08-04** |
+| UUP 2007-02-20 · FXY 2007-02-13 | | | |
+
+These ETFs have all traded since 2002-2007, so this is IB's adjusted series being shorter than the
+instrument, not the instrument being young. The failure mode is silent and specific: a cross-asset
+book asking for "20 years" gets 20 years of equities and 10 of duration, and the rates sleeve
+quietly contributes only the recent half of the sample — with no error, no warning, and a panel
+that still looks 20 years long because the equity columns are. **Check the per-series first bar,
+never the panel's.**
 
 ## Three mistakes worth not repeating
 
