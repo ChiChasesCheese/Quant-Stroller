@@ -1,0 +1,14 @@
+{
+  "family": "cn_fut_member_position",
+  "preregistered_arm": "follow_the_members",
+  "verdict": "REJECT",
+  "sharpe": -0.7901,
+  "scored_bars": 2611,
+  "years_scored": 10.74,
+  "operative_bar": 0.6607,
+  "sign_check_mirror_sharpe": 0.2528,
+  "sign_check_gated": false,
+  "n_products": 54,
+  "turnover_ann": 14.024009105038742,
+  "fee_bps_in_nav": 5.0
+}

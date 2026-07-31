@@ -751,6 +751,10 @@
    {
     "path": "docs/reference/ibkr-data-capabilities.md",
     "last_reviewed": "2026-07-31"
+   },
+   {
+    "path": "docs/reference/cn-and-eodhd-data-inventory.md",
+    "last_reviewed": "2026-07-31"
    }
   ]
  },
@@ -1093,6 +1097,10 @@
     "type": "reference"
    },
    "docs/reference/experiment-framework.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
+   "docs/reference/cn-and-eodhd-data-inventory.md": {
     "owner": "infra",
     "type": "reference"
    },
