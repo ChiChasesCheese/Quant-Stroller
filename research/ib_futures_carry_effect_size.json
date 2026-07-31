@@ -1,0 +1,52 @@
+{
+  "generated": "2026-07-31T07:04:04.249784+00:00",
+  "markets": [
+    "AUD",
+    "CL",
+    "ES",
+    "EUR",
+    "GBP",
+    "GC",
+    "HG",
+    "JPY",
+    "NG",
+    "NQ",
+    "RTY",
+    "ZB",
+    "ZC",
+    "ZF",
+    "ZN",
+    "ZS",
+    "ZW"
+  ],
+  "years": 2.893,
+  "prior_trials": 1,
+  "net_sharpe": 0.675,
+  "verdict": "REJECT",
+  "bar_at_length": 1.2749,
+  "years_required": 10.3,
+  "attribution": {
+    "attrib_sharpe_full_sample": 0.3865,
+    "sharpe_se": 0.588,
+    "by_sector_ann": {
+      "ags": -0.04096,
+      "energy": 0.10795,
+      "equity": 0.01037,
+      "fx": -0.00432,
+      "metals": 0.00362,
+      "rates": 0.00209
+    },
+    "by_sector_share": {
+      "ags": -0.5203,
+      "energy": 1.371,
+      "equity": 0.1317,
+      "fx": -0.0549,
+      "metals": 0.0459,
+      "rates": 0.0265
+    },
+    "sharpe_ex_energy": -0.2566
+  },
+  "fee_bps": 3.0,
+  "top_n": 4,
+  "hold_bars": 5
+}
