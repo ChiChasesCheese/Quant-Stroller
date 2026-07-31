@@ -1,0 +1,119 @@
+{
+  "generated": "2026-07-31T06:08:48.039704+00:00",
+  "rows": [
+    {
+      "symbol": "DBC",
+      "status": "compared",
+      "verdict": "fail",
+      "n_overlap": 5021,
+      "correlation": 0.996185,
+      "max_abs_diff": 0.026274,
+      "n_divergent": 151,
+      "signal_agreement": 0.9998,
+      "message": "151 days with |return diff|>0.20% (corr=0.9962) \u2014 systematic adjustment-policy mismatch, e.g. ['2006-08-08', '2006-08-09', '2006-08-11', '2006-08-17', '2006-08-18']"
+    },
+    {
+      "symbol": "EEM",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "EFA",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "FXE",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "FXY",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "GLD",
+      "status": "compared",
+      "verdict": "fail",
+      "n_overlap": 5020,
+      "correlation": 0.998083,
+      "max_abs_diff": 0.013953,
+      "n_divergent": 101,
+      "signal_agreement": 0.9996,
+      "message": "101 days with |return diff|>0.20% (corr=0.9981) \u2014 systematic adjustment-policy mismatch, e.g. ['2006-08-29', '2006-09-01', '2006-09-06', '2006-10-19', '2006-10-20']"
+    },
+    {
+      "symbol": "HYG",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "IEF",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "IWM",
+      "status": "compared",
+      "verdict": "fail",
+      "n_overlap": 5021,
+      "correlation": 0.997099,
+      "max_abs_diff": 0.019472,
+      "n_divergent": 240,
+      "signal_agreement": 1.0,
+      "message": "240 days with |return diff|>0.20% (corr=0.9971) \u2014 systematic adjustment-policy mismatch, e.g. ['2006-08-08', '2006-08-09', '2006-09-05', '2006-09-07', '2006-09-08']"
+    },
+    {
+      "symbol": "LQD",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "QQQ",
+      "status": "compared",
+      "verdict": "fail",
+      "n_overlap": 5022,
+      "correlation": 0.999602,
+      "max_abs_diff": 0.01044,
+      "n_divergent": 25,
+      "signal_agreement": 1.0,
+      "message": "25 days with |return diff|>0.20% (corr=0.9996) \u2014 systematic adjustment-policy mismatch, e.g. ['2006-12-29', '2007-02-16', '2007-03-14', '2007-03-15', '2007-03-21']"
+    },
+    {
+      "symbol": "SHY",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "SLV",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "SPY",
+      "status": "compared",
+      "verdict": "fail",
+      "n_overlap": 5021,
+      "correlation": 0.998648,
+      "max_abs_diff": 0.011334,
+      "n_divergent": 70,
+      "signal_agreement": 0.9998,
+      "message": "70 days with |return diff|>0.20% (corr=0.9986) \u2014 systematic adjustment-policy mismatch, e.g. ['2006-08-09', '2006-12-15', '2007-03-05', '2007-03-06', '2007-03-14']"
+    },
+    {
+      "symbol": "TLT",
+      "status": "compared",
+      "verdict": "warn",
+      "n_overlap": 2633,
+      "correlation": 0.999963,
+      "max_abs_diff": 0.002483,
+      "n_divergent": 2,
+      "signal_agreement": 0.9996,
+      "message": "2 divergent days (corr=1.0000) \u2014 isolated tick difference, inspect dates"
+    },
+    {
+      "symbol": "USO",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "UUP",
+      "status": "not_in_baseline"
+    },
+    {
+      "symbol": "VNQ",
+      "status": "not_in_baseline"
+    }
+  ]
+}

@@ -161,3 +161,6 @@ research/logs/pod_*.log
 
 # live-arming sandbox-smoke attestations (qs-lve.6) — operator-local, never committed
 /.live_arming/
+
+# IB archive puller run log (a download trace; the manifest carries the result)
+research/logs/ib_archive.log

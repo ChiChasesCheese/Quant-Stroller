@@ -1,0 +1,231 @@
+{
+  "generated": "2026-07-31T05:44:38.391490+00:00",
+  "depth_es": [
+    {
+      "contract": "ES 202603",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "no bars",
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "contract": "ES 202503",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "no bars",
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "contract": "ES 202403",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202303",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202203",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202103",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202003",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201803",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201503",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201003",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "kind": "definition purged",
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    }
+  ],
+  "breadth": [
+    {
+      "symbol": "ES",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "NQ",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "ZN",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "ZB",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "CL",
+      "month": "202606",
+      "n_bars": 99,
+      "error": []
+    },
+    {
+      "symbol": "NG",
+      "month": "202606",
+      "n_bars": 104,
+      "error": []
+    },
+    {
+      "symbol": "GC",
+      "month": "202606",
+      "n_bars": 124,
+      "error": []
+    },
+    {
+      "symbol": "SI",
+      "month": "202607",
+      "n_bars": 123,
+      "error": []
+    },
+    {
+      "symbol": "HG",
+      "month": "202607",
+      "n_bars": 123,
+      "error": []
+    },
+    {
+      "symbol": "ZC",
+      "month": "202607",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "ZS",
+      "month": "202607",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "ZW",
+      "month": "202607",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "EUR",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "GBP",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "JPY",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    },
+    {
+      "symbol": "AUD",
+      "month": "202606",
+      "n_bars": 0,
+      "error": [
+        "[End Date/Time: The date, time, or time-zone entered is invalid. The correct format is yyyymmdd hh:mm:ss xx/xxxx where yyyymmdd and xx/xxxx are optional. E.g.: 20031126 15:59:00 US/Eastern  Note that there is a space between the date and time, and between the time and time-zone.  If no date is specified, current date is assumed. If no time-zone is specified, local time-zone is assumed(deprecated).  You can also provide yyyymmddd-hh:mm:ss time is in UTC. Note that there is a dash between the date and time in UTC notation.] "
+      ]
+    }
+  ],
+  "summary": {
+    "oldest_contract_with_data": null,
+    "oldest_first_bar": null,
+    "markets_answering": 5,
+    "markets_asked": 16
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "generated": "2026-07-31T05:38:55.514410+00:00",
+  "probes": {
+    "chain_resolution": {
+      "ok": true,
+      "detail": "SPY spot 741.69; using expiry 20260807 strike 742",
+      "extra": null
+    },
+    "option_contract_resolves": {
+      "ok": true,
+      "detail": "contractDetails rows now 2; errors=[]",
+      "extra": null
+    },
+    "option_delayed_quote": {
+      "ok": false,
+      "detail": "ticks=none; errors=[\"[Part of requested market data requires additional subscription for API. See link in 'Market Data Connections' dialog for more details.SPY ARCA/TOP/ALL] \"]",
+      "extra": null
+    },
+    "option_hist_smart": {
+      "ok": false,
+      "detail": "0 bars; errors=[\"[Historical Market Data Service error message:No data of type EODChart is available for the exchange 'BEST' and the security type 'Option' and '1 m' and '1 day'] \"]",
+      "extra": null
+    },
+    "option_hist_amex": {
+      "ok": false,
+      "detail": "0 bars; errors=['[Historical Market Data Service error message:No market data permissions for AMEX OPT] ']",
+      "extra": null
+    },
+    "option_hist_midpoint": {
+      "ok": false,
+      "detail": "0 bars; errors=[\"[Historical Market Data Service error message:No data of type EODChart is available for the exchange 'BEST' and the security type 'Option' and '1 m' and '1 day'] \"]",
+      "extra": null
+    },
+    "future_expired_real_quarter": {
+      "ok": true,
+      "detail": "ES 202606: 99 bars; errors=[]",
+      "extra": null
+    },
+    "equity_hist_depth_20y": {
+      "ok": true,
+      "detail": "5025 bars, 20060807 -> 20260730; errors=[]",
+      "extra": null
+    },
+    "contfut_depth_30y": {
+      "ok": false,
+      "detail": "1024 bars, 20220621 -> 20260730",
+      "extra": null
+    }
+  },
+  "all_errors": {
+    "-1": [
+      "[Market data farm connection is OK:usfarm] ",
+      "[HMDS data farm connection is OK:ushmds] ",
+      "[Sec-def data farm connection is OK:secdefil] ",
+      "[Market data farm is connecting:usopt] ",
+      "[Market data farm is connecting:usopt] ",
+      "[Market data farm connection is OK:usopt] "
+    ],
+    "4": [
+      "[Part of requested market data requires additional subscription for API. See link in 'Market Data Connections' dialog for more details.SPY ARCA/TOP/ALL] ",
+      "[Requested market data is not subscribed. Displaying delayed market data.] "
+    ],
+    "10": [
+      "[Historical Market Data Service error message:No data of type EODChart is available for the exchange 'BEST' and the security type 'Option' and '1 m' and '1 day'] "
+    ],
+    "11": [
+      "[Historical Market Data Service error message:No market data permissions for AMEX OPT] "
+    ],
+    "20": [
+      "[Historical Market Data Service error message:No data of type EODChart is available for the exchange 'BEST' and the security type 'Option' and '1 m' and '1 day'] "
+    ]
+  }
+}

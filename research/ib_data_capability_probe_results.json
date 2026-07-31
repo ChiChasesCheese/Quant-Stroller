@@ -1,0 +1,136 @@
+{
+  "generated": "2026-07-31T05:33:00.381473+00:00",
+  "gateway": {
+    "host": "127.0.0.1",
+    "port": 4002,
+    "ready": false
+  },
+  "probes": [
+    {
+      "name": "equity_daily_5y",
+      "ok": true,
+      "seconds": 2.3,
+      "detail": "1254 daily bars, 20210802 -> 20260730",
+      "sample": [
+        {
+          "date": "20210802",
+          "close": 437.59,
+          "volume": 43272579.0
+        },
+        {
+          "date": "20210803",
+          "close": 441.15,
+          "volume": 44864605.0
+        },
+        {
+          "date": "20260729",
+          "close": 729.46,
+          "volume": 44952998.0
+        },
+        {
+          "date": "20260730",
+          "close": 741.69,
+          "volume": 40720126.0
+        }
+      ]
+    },
+    {
+      "name": "option_chain_params",
+      "ok": true,
+      "seconds": 1.9,
+      "detail": "39 chain blocks",
+      "sample": [
+        {
+          "exchange": "NASDAQOM",
+          "tradingClass": "SPY",
+          "multiplier": "100",
+          "n_expirations": 35,
+          "n_strikes": 489,
+          "first_expirations": [
+            "20260731",
+            "20260803",
+            "20260804"
+          ],
+          "last_expirations": [
+            "20280121",
+            "20280616",
+            "20281215"
+          ]
+        },
+        {
+          "exchange": "AMEX",
+          "tradingClass": "SPY",
+          "multiplier": "100",
+          "n_expirations": 35,
+          "n_strikes": 489,
+          "first_expirations": [
+            "20260731",
+            "20260803",
+            "20260804"
+          ],
+          "last_expirations": [
+            "20280121",
+            "20280616",
+            "20281215"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "option_hist_live_contract",
+      "ok": false,
+      "seconds": 0.4,
+      "detail": "SPY 20260904 P740: 0 bars",
+      "sample": []
+    },
+    {
+      "name": "option_hist_expired_contract",
+      "ok": false,
+      "seconds": 0.2,
+      "detail": "expired 202601: 0 bars",
+      "sample": []
+    },
+    {
+      "name": "future_hist_expired",
+      "ok": false,
+      "seconds": 0.2,
+      "detail": "expired ES: 0 bars",
+      "sample": []
+    },
+    {
+      "name": "continuous_future_10y",
+      "ok": true,
+      "seconds": 1.5,
+      "detail": "CONTFUT ES: 1024 bars, 20220621 -> 20260730",
+      "sample": [
+        {
+          "date": "20220621",
+          "close": 4255.5,
+          "volume": 0.0
+        },
+        {
+          "date": "20220622",
+          "close": 4232.75,
+          "volume": 0.0
+        },
+        {
+          "date": "20260729",
+          "close": 7351.25,
+          "volume": 1658434.0
+        },
+        {
+          "date": "20260730",
+          "close": 7472.5,
+          "volume": 1301799.0
+        }
+      ]
+    }
+  ],
+  "errors": [
+    "[HMDS data farm connection is OK:ushmds] ",
+    "[Historical Market Data Service error message:No data of type EODChart is available for the exchange 'BEST' and the security type 'Option' and '1 y' and '1 day'] ",
+    "[Market data farm connection is OK:usfarm] ",
+    "[No security definition has been found for the request] ",
+    "[Sec-def data farm connection is OK:secdefil] "
+  ]
+}

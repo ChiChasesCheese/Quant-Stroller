@@ -1,0 +1,248 @@
+{
+  "generated": "2026-07-31T05:41:48.184461+00:00",
+  "depth_es": [
+    {
+      "contract": "ES 202603",
+      "n_bars": 165,
+      "first": "20250731",
+      "last": "20260326",
+      "error": []
+    },
+    {
+      "contract": "ES 202503",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[Historical Market Data Service error message:HMDS query returned no data: ESH5@CME Trades] "
+      ]
+    },
+    {
+      "contract": "ES 202403",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202303",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202203",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 202003",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201803",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201503",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 201003",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "contract": "ES 200503",
+      "n_bars": 0,
+      "first": null,
+      "last": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    }
+  ],
+  "breadth_202606": [
+    {
+      "symbol": "ES",
+      "exchange": "CME",
+      "n_bars": 226,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "NQ",
+      "exchange": "CME",
+      "n_bars": 225,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "RTY",
+      "exchange": "CME",
+      "n_bars": 223,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "ZN",
+      "exchange": "CBOT",
+      "n_bars": 187,
+      "first": "20250922",
+      "error": []
+    },
+    {
+      "symbol": "ZB",
+      "exchange": "CBOT",
+      "n_bars": 187,
+      "first": "20250922",
+      "error": []
+    },
+    {
+      "symbol": "ZF",
+      "exchange": "CBOT",
+      "n_bars": 187,
+      "first": "20251001",
+      "error": []
+    },
+    {
+      "symbol": "CL",
+      "exchange": "NYMEX",
+      "n_bars": 203,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "NG",
+      "exchange": "NYMEX",
+      "n_bars": 208,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "GC",
+      "exchange": "COMEX",
+      "n_bars": 228,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "SI",
+      "exchange": "COMEX",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[The contract description specified for SI is ambiguous; you must specify the multiplier or trading class.] "
+      ]
+    },
+    {
+      "symbol": "HG",
+      "exchange": "COMEX",
+      "n_bars": 228,
+      "first": "20250731",
+      "error": []
+    },
+    {
+      "symbol": "ZC",
+      "exchange": "CBOT",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "ZS",
+      "exchange": "CBOT",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "ZW",
+      "exchange": "CBOT",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "6E",
+      "exchange": "CME",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "6J",
+      "exchange": "CME",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "6B",
+      "exchange": "CME",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    },
+    {
+      "symbol": "6A",
+      "exchange": "CME",
+      "n_bars": 0,
+      "first": null,
+      "error": [
+        "[No security definition has been found for the request] "
+      ]
+    }
+  ],
+  "equity_adjusted_last": {
+    "n_bars": 5025,
+    "first": "20060807",
+    "error": []
+  },
+  "summary": {
+    "markets_answering": 10,
+    "markets_asked": 18,
+    "deepest_contract": "ES 202603",
+    "deepest_first_bar": "20250731"
+  }
+}

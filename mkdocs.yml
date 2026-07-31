@@ -84,6 +84,7 @@ nav:
       - "9c · Alpha League(vault 组合入口)": reference/alpha-league.md
       - "10 · 策略家族图谱": reference/strategy-families.md
       - "11 · 公开 alpha 因子库(归档)": reference/public-alpha-libraries.md
+      - "11b · IBKR 数据能力(实测)": reference/ibkr-data-capabilities.md
       - "12 · 多空·中性·自融资": concepts/long-short-and-neutral.md
       - "13 · 宏观状态与仓位管理": concepts/macro-regime-and-sizing.md
       - "13b · 市场情绪的因子化框架(2026 调研)": concepts/market-sentiment-factors.md
