@@ -11,7 +11,7 @@
 1. **静态单因子几乎全死**。价量横截面(动量/反转/低波/BAB/52w…)在干净、去偏差、purged-CV、扣真实成本后基本全 REJECT。
 2. **成本墙 = 换手 × 成本**。日内(换手墙)结构性死;真实成本(cn 20-45bps、印花税、贴水)吃掉大量边缘信号。见 [交易成本的真相](deep/costs-and-prices.md)。
 3. **衰减 / 窗口检验是最后一闸,DSR 测不出**。子样本一切、或换个起始年,"confirmed" 可能塌掉(见下 zz1000)。alpha-zoo 的教训:衰减检验必须是漏斗最后一道。
-4. **执行 + 基差是真成本**。研究闸门之外,真实执行环(sizing/最小手数)+ A股股指期货**贴水**会再吃 edge。见 [PaperTrack 部署线](#部署线-papertrack--reconcile)。
+4. **执行 + 基差是真成本**。研究闸门之外,真实执行环(sizing/最小手数)+ A股股指期货**贴水**会再吃 edge。见 [PaperTrack 部署线](#papertrack-reconcile)。
 5. **活下来的都在窄缝里**,没有宽护城河——微盘/多资产分散,且都脆。
 
 ## Confirmed / 存疑(仅 2 条,且都脆)
@@ -168,7 +168,7 @@ horizon 网格),在 A股 hs300+zz500(fornax jqdata,canonical 面板)一次跑满
 榜首(绝对 Sharpe,含 beta):`overnight_rev_63` 0.52 · `vol_252`/`vol_189` 0.44/0.39 · `dollarvol_63/126`
 0.39 · `volvol_63`/`volofvol_126`/`hlrange_63`/`amihud_126` 0.37 · `kurt_63/126`(新族)0.35。
 **低波/流动性/波动族继续占满榜首,与 27/33 因子批完全一致——扩到 104 没冒出任何新东西**,只是同一
-cluster 的更多马甲。与[截面价量因子无法自我分散](#截面价量因子无法自我分散2026-07-24producerconsumer-66-因子批同-universe共线是硬墙)
+cluster 的更多马甲。与[截面价量因子无法自我分散](#xs-factors-cannot-self-diversify)
 的 0.87 相关性结论互为印证:**在 A股价量空间里,增加因子数量不产生新 alpha,只增加多重检验负债**
 (DSR 罚随 campaign 规模上升,反而更难过闸——这正是诚实计费该有的样子)。
 
@@ -210,7 +210,7 @@ cluster 的更多马甲。与[截面价量因子无法自我分散](#截面价�
 载体(ETF/期货套利,已不是这个策略)。**线索方的「表现好」= gross,散户回测最经典的错误。**
 脚本:`research/strategies/factor_zoo.py`(`t1_gap_resid`/`t1_intraday_resid`)+ fornax bscratch 跑批。
 
-### 截面价量因子无法自我分散(2026-07-24,producer/consumer 66 因子批):同 universe 共线是硬墙
+### 截面价量因子无法自我分散(2026-07-24,producer/consumer 66 因子批):同 universe 共线是硬墙 {#xs-factors-cannot-self-diversify}
 
 用新的 producer/consumer harness(声明层 `research/strategies/factor_zoo` + 执行层 `run_manifest` →
 `screen_pool`)在 **US committed 基线(823 名)+ A股 jqdata(hs300+zz500 1408 名)** 各跑一整批横截面
@@ -349,7 +349,7 @@ open/high/low**,而 baseline 缓存正是用这个开关建的。混用(隔夜/�
 qs-5cu 把 C7 FP-BAB 记为 **REJECT(weak-lead)**(OOS Sharpe +0.34、DSR p=0.083),自曝三条负债:
 19 变体的 argmax、+4.88%/年毛收益里约 1.6% 是残差 beta(滚动 beta 低估)、参数未重扫。weak-lead
 是个**没有后续的悬案**——容易几周后被当"差点成功"重新捡起却丢掉多重检验负债。本轮按新立的
-[weak-lead 复核协议](for-agents.md#weak-lead-复核协议)结案。
+[weak-lead 复核协议](for-agents.md#weak-lead-protocol)结案。
 
 **先修偏差再重判**:用 **Dimson(1979)/Scholes-Williams 因果 beta**(加 lag-1 市场回归 + 自相关
 修正,故意丢掉需前视的 lead 项)替换 qs-5cu 那个低估的滚动 OLS 对冲 beta,并叠一层显式残差对冲
@@ -842,7 +842,7 @@ PBO 量选型不稳定,C7 全网格一致地烂所以 pbo 低,照样死;③**日
 `scout_gate_qs6d25_stage_d.json` + `research/scout_gate_report.md`(末节),ledger `qs5cu_*`(19 变体)+ `qsjms_*`
 (3 canonical)。
 
-## 2026-07-21 · NVDA 复权分歧根因判定(票 qs-thq):EODHD 无罪,判决 fornax 三源 live 复现
+## 2026-07-21 · NVDA 复权分歧根因判定(票 qs-thq):EODHD 无罪,判决 fornax 三源 live 复现 {#nvda-adj-divergence}
 
 `us_eod` 对账(canonical=eodhd)里 NVDA 是唯一一个**两个独立源同时不一致**(yahoo
 ndiv=4、fmp ndiv=156)的标的,多数决把它标成 `canonical_suspects=['NVDA']` ——
@@ -1076,7 +1076,7 @@ research Sharpe **全 0**——**不是 US session-slice 的诚实 REJECT,是 fo
 
 *(完整逐条见 [研究记分板(自动)](live/scoreboard.md) / `quant scoreboard` 和已关闭的 `[strategy]`/`[research]` DRAFT PR —— 分支即档案,见 [在飞的工作](work-in-flight.md)。)*
 
-## 部署线:PaperTrack + reconcile {#部署线-papertrack--reconcile}
+## 部署线:PaperTrack + reconcile {#papertrack-reconcile}
 
 把 promoted book 回放过**完整执行环**(`LiveEngine.tick` → router → risk → PaperBroker),再 `reconcile` 对回测流量执行漂移/衰减。committed、带日期、可向前延伸。
 
