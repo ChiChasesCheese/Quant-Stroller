@@ -37,6 +37,8 @@
    "clv_reversal_flat": null,
    "clv_reversal_realistic": null,
    "cn_fut_carry": "docs/ideas/cn-futures-carry.md",
+   "cn_fut_member_position": "docs/ideas/cn-futures-member-positioning.md",
+   "futures_xs_carry": "docs/ideas/global-futures-carry.md",
    "cn_fut_carrymom": null,
    "cn_fut_xsmom": null,
    "country_value": null,
@@ -118,6 +120,7 @@
    "vault_xs_trend_10d_demise": null,
    "vrp_multihorizon_realvol": null,
    "vrp_timing": null,
+   "cn_option_var_harvest_bench": null,
    "crypto_vrp": null,
    "xs_momentum": null,
    "xs_momentum_vt": null,
@@ -1159,6 +1162,14 @@
    "docs/guides/cloud-review-loop.md": {
     "owner": "infra",
     "type": "guide"
+   },
+   "docs/ideas/cn-futures-member-positioning.md": {
+    "owner": "research",
+    "type": "ideas"
+   },
+   "docs/ideas/global-futures-carry.md": {
+    "owner": "research",
+    "type": "ideas"
    },
    "docs/ideas/cn-futures-carry.md": {
     "owner": "research",

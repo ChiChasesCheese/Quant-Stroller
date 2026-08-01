@@ -32,6 +32,8 @@
 | [zz1000 期指对冲](zz1000-index-futures-hedge.md) | 微盘 sleeve + 做空股指期货 = 市场中性 | 对冲修好构建但信号量级不够;PBO 0.87–0.91 近纯运气,NOT CONFIRMED |
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
+| [会员持仓排名(CN 期货)](cn-futures-member-positioning.md) | 交易所每日公布前 20 名会员的多空持仓;这些账簿以机构/自营为主,若有信息则其净倾斜应领先价格 | **预注册方向被证否**:跟随会员 −0.790(21.5 年、54 品种);反向 +0.253 是**声明过的符号检查**,不作数且低于 0.661 的闸 |
+| [全球期货截面 carry(IB)](global-futures-carry.md) | 做多 backwardation、做空 contango 的滚动收益;价格指数结构上给不出这个信号,必须逐合约 | REJECT:净 0.675 看似最好,但**归因显示能源占 137%**,去掉两条能源腿变 −0.257 —— 2 品种赌注按 17 品种规模下注 |
 | [内部人交易(Form 4)](insider-form4.md) | 跟着高管董事的真金白银买卖走(数人头不数股数) | mega cap 上 3 条预注册路径全 REJECT;长仓 0.69 是 beta 打包(与大盘相关 0.76);**[小盘复检](smallcap-orthogonal-evidence.md)也证伪**——长仓 0.44 相关 0.98 更彻底是 beta,中性化转负 |
 | [EDGAR bulk SUE-PEAD](edgar-bulk-pead.md) | 用 SEC 全市场 bulk 财报数据,买盈利"惊喜"最大的、卖最失望的(月频,S&P 500 PIT) | REJECT(OOS Sharpe +0.06,DSR 0.37):大盘股经典 PEAD 已被套利干净;**管线验收达成**——bulk 摄取→契约→PIT mart→四闸整链跑通 |
 | [Crypto 永续 funding carry](crypto-funding-carry.md) | 收加密永续合约里杠杆多头每 8 小时付的"资金费"(横截面 L/S + delta 中性基差两种收法) | 双双 REJECT:横截面最好 OOS Sharpe 0.27(DSR 0.49);cash-and-carry −2.02——2023 后的费率水平养不活两腿成本 |
