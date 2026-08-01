@@ -188,6 +188,47 @@ def show(symbol: str, timeframe: str, limit: int) -> None:
     click.echo(df.tail(limit).to_string(index=False))
 
 
+@cli.command("check-ledger-charges")
+@click.option(
+    "--root",
+    "roots",
+    multiple=True,
+    help="Scratch/pod ledger dir to scan (repeatable). Default: every */ledger under research/.",
+)
+def check_ledger_charges_cmd(roots: tuple[str, ...]) -> None:
+    """FAIL if a scratch/pod ledger holds searches the canonical history has never seen.
+
+    ``promote_scratch`` is deliberately explicit — a sandbox sweep's rows never become shared
+    history by accident. The hole is that FORGETTING it is silent: pod H's 45 searches lived only
+    in a pod-local ledger, so the next run on that family read ``prior=0`` and got a
+    normal-looking PASS standing on a bar that was too low. Over-charging is loud; under-charging
+    is not. This turns the omission into a red build (qs-rl86).
+
+    Scope caveat, stated because it decides where this is worth running: it can only see ledgers
+    on the machine it runs on. Pods execute on fornax, so that is where it earns its keep — in
+    cloud CI it sees only what is committed.
+    """
+    from quant.experiment.ledger import unpromoted_charges
+
+    scan = [Path(r) for r in roots] or [p for p in Path("research").rglob("ledger") if p.is_dir()]
+    found = unpromoted_charges(scan)
+    if not found:
+        click.echo(f"ok — {len(scan)} ledger root(s) scanned, every charge is in canonical")
+        return
+    by_family: dict[str, int] = {}
+    for c in found:
+        by_family[c.family] = by_family.get(c.family, 0) + c.n_trials
+    for fam, trials in sorted(by_family.items(), key=lambda kv: -kv[1]):
+        click.echo(f"FAIL {fam}: {trials} trials unpromoted")
+    for c in found:
+        click.echo(f"  {c}")
+    raise click.ClickException(
+        f"{len(found)} row(s) never reached the canonical history — future runs on these "
+        f"families will be charged too little. Promote them: "
+        f"python -c 'from quant.experiment.ledger import promote_scratch; promote_scratch(\"<dir>\")'"
+    )
+
+
 @cli.command("scoreboard")
 @click.option("--ledger", default="research/ledger", show_default=True, help="Ledger root dir")
 def scoreboard_cmd(ledger: str) -> None:

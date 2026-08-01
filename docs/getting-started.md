@@ -35,6 +35,7 @@ uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线
 
 ```bash
 uv run quant scoreboard                        # 看历史实验的诚实判决记录
+uv run quant check-ledger-charges              # 有没有搜索没进 canonical(漏计费=闸变松)
 uv run quant allweather                        # 全天候因子择时书:OOS 证据 + λ 风控仪表盘 + 目标权重
 uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 ```
