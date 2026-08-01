@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Literal, final
 
 import duckdb
+import numpy as np
 import pandas as pd
 
 from quant.experiment.family_aliases import canonical_family, names_for_family
@@ -261,10 +262,42 @@ def family_history(
     if rows.empty:
         return 0, None
     prior = _cumulative_trials(rows)
-    empty = pd.Series(dtype=float)
-    sharpes = pd.to_numeric(rows.get("sharpe", empty), errors="coerce").dropna()
-    sr_std = float(sharpes.std()) if len(sharpes) >= 3 else None
-    return prior, sr_std
+    return prior, _realized_dispersion(rows)
+
+
+#: A book that reached ruin reports mean/vol on a near-dead equity path, so its "Sharpe" is an
+#: artefact of dividing by a vanishing denominator, not a measurement. No traded daily book has a
+#: true Sharpe near this; anything past it is the arithmetic breaking down.
+DEGENERATE_ABS_SHARPE = 10.0
+
+
+def _realized_dispersion(rows: pd.DataFrame) -> float | None:
+    """Std of the family's Sharpes — over MEASUREMENTS only (qs-e6wi).
+
+    This number tells the Deflated Sharpe "how much do comparable attempts at this direction
+    vary", which is only meaningful when every row is *an answer to the same question*. Pod H's
+    ``long_vol`` arm hit ruin at the pessimistic cost tier and reported **-118.22**; that single
+    row took the family's dispersion from ~1 to **17.577** and its benchmark to **39.30**, a bar
+    nothing can ever clear. Over-charging does not merely raise the bar — it destroys the
+    family's ability to distinguish anything at all.
+
+    The exclusion is deliberately NARROW: "this is not a measurement", never "this is a different
+    question". Excluding a *genuine alternative that was tried* is laundering, not repair — the
+    same computation on ``cn_fut_carry`` showed that dropping its ``oi_slope`` definition
+    (-1.46) would take the benchmark 1.287 -> 0.242 and flip a REJECT to a PASS. Three carry
+    definitions were tried and the best was kept; that is exactly what multiple testing charges
+    for. So a merely *bad* result stays in, and only a *broken* one comes out.
+
+    Degenerate rows are still charged as trials — the search happened. Excluding them from the
+    charge would fix an over-charge by creating an under-charge, which is the strictly worse
+    direction (it is silent).
+    """
+    sharpes = pd.to_numeric(rows.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+    usable = np.isfinite(sharpes) & (sharpes.abs() <= DEGENERATE_ABS_SHARPE)
+    if "degenerate" in rows.columns:  # the runner already knew the book was ruined
+        usable &= ~rows["degenerate"].fillna(False).astype(bool)
+    kept = sharpes[usable]
+    return float(kept.std()) if len(kept) >= 3 else None
 
 
 def _cumulative_trials(rows: pd.DataFrame) -> int:
