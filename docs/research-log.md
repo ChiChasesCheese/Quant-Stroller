@@ -431,6 +431,38 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
+## 2026-08-01(续)· 补完最后一个缺口:pod 判决必须追得到 ledger,并修好一处没人注意的陈旧
+
+收尾时把上一条里**自己留下的那个缺口**(qs-pfpf)也做完了。
+
+### 根因比「有人忘了」更结构性
+
+`unpromoted_charges` 抓的是「scratch **目录**里有 canonical 没见过的行」,抓不到更彻底的一种:
+**压根没写过任何 ledger**。而盘点发现原因是:**老 pod 的 results JSON 根本没有 `family` 字段**
+(只有 `label` / `verdict_gates` / `headline_sharpe_5fold_oos`),pod 的 ledger 目录又是
+gitignored 的(实体在 fornax)。**没有任何东西把 pod 的产出绑到一个 family 上** ——
+所以计费漏了也无从发现,这才是它能一直静默的原因。
+
+判据因此是两段,且**只读已提交文件**,所以这是这一族闸里**唯一在云端 CI 也成立**的一道:
+出了判决必须声明 family;声明了却零行 ⇒ FAIL。
+
+**实测抓到 9 个 pod**(5 个未声明 family、4 个声明了却零行)。存量进只能变短的
+`LEGACY_UNCHARGED_PODS`,而**已修好却留在名单里的条目会被自身报出来** —— 一条陈旧的豁免
+正是下一次遗漏的藏身处。
+
+把判决标记从**精确键匹配**放宽成子串匹配,数量从 7 涨到 9(podD 叫
+`verdict_gates_residual_long`、podE 叫 `headline_verdict_gates`)。**漏检和我正在修的是同一类
+错误**,所以精确匹配是错的默认值。
+
+### 顺带修好一处没人注意的陈旧
+
+这道闸暴露了 git 跟踪的 `research/ledger_snapshot.parquet` **落后 65 行**(384 vs 449)。
+**云端 CI 和文档站的记分板读的都是它** —— 也就是说发布出去的板子一直是旧的。已刷新。
+
+刷新又把两个新 family 带进 docsgov 的 ideas 硬闸,于是按规矩补了两页零基础讲解:
+[会员持仓排名](ideas/cn-futures-member-positioning.md)、
+[全球期货截面 carry](ideas/global-futures-carry.md);纯基准臂则显式 grandfather。
+
 ## 2026-08-01 · 计费完整性四票串行实现完毕(qs-iyqh):一次改判、两个真实案例、一个诚实缺口
 
 按依赖链串行做完:`qs-rl86`(#619)→ `qs-e6wi`(#620)→ `qs-tuyo` + `qs-4hvf`(#621),
