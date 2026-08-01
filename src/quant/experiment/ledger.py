@@ -438,6 +438,68 @@ def _blocked_by(row: pd.Series) -> str:
     return "-"
 
 
+#: A PASS below this is not a deployable book whatever its delta. Two rows in the live ledger
+#: cleared their gate at Sharpe 0.102 and 0.189 — only because their benchmark was 0.087.
+MIN_DEPLOYABLE_SHARPE = 0.3
+
+
+def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
+    """PASS rows nobody can check — the gate that would have caught them never ran (qs-tuyo).
+
+    An audit of the live ledger found 13 of 15 PASS rows with **no recorded sample span** and 9
+    with **no declared benchmark**. Those are not strict-or-lenient questions; they are rows where
+    the claim cannot be examined at all. And the consequence is nameable: "the raw leg beats its
+    own overlays" is exactly why ``macro_vol_target_SPX`` and ``macro_vol_target_momentum`` are
+    REJECT, yet the same shape passes in ``macro_vol_target`` and ``mvt_mom`` — **they did not
+    clear the gate, they bypassed it, and the bypass was simply not declaring** ``benchmark=``.
+
+    The write path now refuses that (``run_experiment`` raises for an overlay with no benchmark),
+    but the historical rows remain and the scoreboard still presents them as wins. Showing them
+    silently is the second act of the same mistake, so they are marked instead.
+
+    Three reasons, reported together rather than one at a time — a row can have all three and
+    fixing them one per round wastes a round each:
+
+    * ``no benchmark`` — an overlay claims an increment over a naked leg; without the leg the
+      claim was never tested (alpha-stack rows are judged vs zero and are exempt);
+    * ``no span`` — the gate's severity is entirely a function of sample length, so an unrecorded
+      span means the verdict cannot be re-derived (qs-4hvf);
+    * ``below floor`` — clearing a delta says nothing about whether the absolute level is worth
+      trading.
+
+    Only PASS rows are audited: a REJECT missing its span is a bookkeeping gap, not something
+    anyone staked money on.
+    """
+    if ledger.empty or "verdict" not in ledger.columns:
+        return ledger.iloc[:0] if isinstance(ledger, pd.DataFrame) else pd.DataFrame()
+    rows = ledger[ledger["verdict"].astype(str) == "PASS"].copy()
+    if rows.empty:
+        return rows.assign(reason=pd.Series(dtype=str))
+
+    stack = rows["stack"] if "stack" in rows.columns else pd.Series("", index=rows.index)
+    bench = (
+        rows["benchmark_sharpe"]
+        if "benchmark_sharpe" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
+    span = rows["ts_n_obs"] if "ts_n_obs" in rows.columns else pd.Series(pd.NA, index=rows.index)
+    sharpe = pd.to_numeric(rows.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+
+    reasons: list[str] = []
+    for i in rows.index:
+        why: list[str] = []
+        if str(stack.get(i, "")) == "overlay" and pd.isna(bench.get(i)):
+            why.append("no benchmark (overlay gate never ran)")
+        if pd.isna(span.get(i)):
+            why.append("no span (verdict cannot be re-derived)")
+        s = sharpe.get(i)
+        if pd.notna(s) and float(s) < MIN_DEPLOYABLE_SHARPE:
+            why.append(f"below floor (Sharpe {float(s):.3f} < {MIN_DEPLOYABLE_SHARPE})")
+        reasons.append("; ".join(why))
+    rows["reason"] = reasons
+    return rows[rows["reason"] != ""]
+
+
 def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     """Honest research scoreboard: the best (max-Sharpe) run per family, sorted descending,
     annotated with the verdict, the gate that blocked it, and how many runs that family took.
@@ -479,6 +541,11 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         others = sorted({str(x) for x in spellings if str(x) != str(canon)})
         alias_labels[str(canon)] = ",".join(others) if others else "-"
     best["aliases"] = best["_canonical"].map(alias_labels).to_numpy()
+    # A PASS nobody can check must not read as a clean win (qs-tuyo): the board is the human-
+    # facing surface, and presenting a bypassed gate beside a cleared one is the second act of
+    # the same silent failure.
+    flagged = set(unreviewable_passes(df).get("exp_id", pd.Series(dtype=str)).astype(str))
+    best["unreviewable"] = best["exp_id"].astype(str).isin(flagged)
     # cumulative multiple-testing charge per direction — the honest N behind the family's
     # Deflated Sharpe across rounds. Same semantics as family_history (_cumulative_trials):
     # union-scoped rows win by max; pre-union alias lineages are summed, never max'd.
@@ -533,6 +600,8 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "dsr_prob",
         "control_sharpe",
         "beats_control",
+        # a PASS whose gate never ran must not read as a clean win (qs-tuyo)
+        "unreviewable",
         "n_runs",
         "deployable",
     ]
