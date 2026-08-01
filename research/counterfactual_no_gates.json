@@ -1,0 +1,193 @@
+{
+  "generated": "2026-08-01T03:52:16.515479+00:00",
+  "naive_sharpe": 0.8,
+  "n_families": 141,
+  "picks": [
+    {
+      "family": "overnight_anom_ts_etf",
+      "exp_id": "overnight_anom_ts_etf_w40_c0",
+      "sharpe": 1.3145,
+      "verdict": "REJECT",
+      "class": "not a strategy",
+      "evidence": "arm=control \u2014 this row IS the benchmark, not a candidate"
+    },
+    {
+      "family": "cn_fut_carry",
+      "exp_id": "cnfut2tranche05",
+      "sharpe": 1.1503,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 10 cumulative trials in this family"
+    },
+    {
+      "family": "cn_option_var_harvest",
+      "exp_id": "podH_putwrite_covered_p-0.5_optimistic_cn_options",
+      "sharpe": 1.1417,
+      "verdict": "REJECT",
+      "class": "levered beta",
+      "evidence": "IR -109.395 vs its own control, beta 1.00"
+    },
+    {
+      "family": "top_overlay_rig",
+      "exp_id": "top_overlay_rig_derisk_1",
+      "sharpe": 1.0105,
+      "verdict": "PASS",
+      "class": "survived",
+      "evidence": "nothing in the ledger marks this one fake"
+    },
+    {
+      "family": "vrp_multihorizon_realvol",
+      "exp_id": "e2e_vrp_mh_ewma",
+      "sharpe": 0.9873,
+      "verdict": "REJECT",
+      "class": "levered beta",
+      "evidence": "IR +0.034 vs its own control, beta 0.70"
+    },
+    {
+      "family": "index_reconstitution",
+      "exp_id": "podB_index_recon_cn",
+      "sharpe": 0.9776,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 8 cumulative trials in this family"
+    },
+    {
+      "family": "macro_overlay",
+      "exp_id": "e2e_mov_macro_0.5",
+      "sharpe": 0.955,
+      "verdict": "REJECT",
+      "class": "levered beta",
+      "evidence": "IR +0.017 vs its own control, beta 0.82"
+    },
+    {
+      "family": "macro_vol_target_momentum",
+      "exp_id": "e2e_mvt_momentum_raw",
+      "sharpe": 0.9521,
+      "verdict": "REJECT",
+      "class": "not a strategy",
+      "evidence": "arm=control \u2014 this row IS the benchmark, not a candidate"
+    },
+    {
+      "family": "trend_decay_horizon",
+      "exp_id": "e2e_trend_decay_short_20",
+      "sharpe": 0.9477,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 84 cumulative trials in this family"
+    },
+    {
+      "family": "cn_option_var_harvest_bench",
+      "exp_id": "podH_buyhold_bench",
+      "sharpe": 0.9303,
+      "verdict": "REJECT",
+      "class": "levered beta",
+      "evidence": "IR -24.741 vs its own control, beta 1.00"
+    },
+    {
+      "family": "mvt_mom",
+      "exp_id": "sc_mvt_mom_raw",
+      "sharpe": 0.9001,
+      "verdict": "PASS",
+      "class": "survived",
+      "evidence": "nothing in the ledger marks this one fake"
+    },
+    {
+      "family": "finra_short_si",
+      "exp_id": "finra_short_si_dtc",
+      "sharpe": 0.8878,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 4 cumulative trials in this family"
+    },
+    {
+      "family": "vault_tsfresh",
+      "exp_id": "tabat_us_tsfresh_sum_of_reoccurring_values",
+      "sharpe": 0.8709,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 3088 cumulative trials in this family"
+    },
+    {
+      "family": "smallcap_lowrisk_combo_ew",
+      "exp_id": "smallcap_lowrisk_combo_ew",
+      "sharpe": 0.8611,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 30 cumulative trials in this family"
+    },
+    {
+      "family": "vault_ta_volatility",
+      "exp_id": "tabat_us_ta_volatility_keltner_channel_wband",
+      "sharpe": 0.8528,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 154 cumulative trials in this family"
+    },
+    {
+      "family": "high52w_timing",
+      "exp_id": "e2e_high52w_ma200filter",
+      "sharpe": 0.8511,
+      "verdict": "REJECT",
+      "class": "not a strategy",
+      "evidence": "arm=control \u2014 this row IS the benchmark, not a candidate"
+    },
+    {
+      "family": "vrp_timing",
+      "exp_id": "e2e_vrp_vrp_zgtm1",
+      "sharpe": 0.8339,
+      "verdict": "REJECT",
+      "class": "levered beta",
+      "evidence": "IR -0.148 vs its own control, beta 0.79"
+    },
+    {
+      "family": "crypto_vrp",
+      "exp_id": "e2e_cvrp_btc_vrp_zgtm1",
+      "sharpe": 0.8312,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 4 cumulative trials in this family"
+    },
+    {
+      "family": "vault_qlib_expr",
+      "exp_id": "ussweep24__vol120__ls",
+      "sharpe": 0.8193,
+      "verdict": "REJECT",
+      "class": "multiple testing",
+      "evidence": "DSR fail at 31 cumulative trials in this family"
+    },
+    {
+      "family": "macro_vol_target_SPX",
+      "exp_id": "e2e_mvt_SPX_raw",
+      "sharpe": 0.8058,
+      "verdict": "REJECT",
+      "class": "not a strategy",
+      "evidence": "arm=control \u2014 this row IS the benchmark, not a candidate"
+    }
+  ],
+  "summary": {
+    "not a strategy": 4,
+    "multiple testing": 9,
+    "levered beta": 5,
+    "survived": 2
+  },
+  "pass_audit": {
+    "n_pass": 15,
+    "no_span": 13,
+    "no_benchmark": 9,
+    "escaped_raw_beats_overlay": [
+      {
+        "family": "macro_vol_target",
+        "raw_sharpe": 0.785,
+        "best_overlay": 0.7817,
+        "declared_benchmark": false
+      },
+      {
+        "family": "mvt_mom",
+        "raw_sharpe": 0.9001,
+        "best_overlay": 0.8789,
+        "declared_benchmark": false
+      }
+    ],
+    "sharpe_below_0.25": 2
+  }
+}
