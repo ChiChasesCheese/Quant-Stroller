@@ -20,6 +20,55 @@ DIRTY),碎片目录让每个 PR 各写各的新文件,结构上零冲突。条�
 
 ---
 
+## 2026-08-01 · 无法复核的 PASS 不再冒充成果(qs-tuyo + qs-4hvf,#621)
+
+- **新增**:`quant.experiment.ledger.unreviewable_passes()`,并在 `scoreboard` 增加
+  `unreviewable` 列。三个判据合并汇报(一行可能三样都缺,一次只报一条会让人白修一轮):
+  **无对照**(overlay 声明的是相对裸腿的增量,没有裸腿则该主张从未被检验;alpha 栈判据是
+  DSR-vs-零,豁免)、**无跨度**(闸的严格程度完全由样本长度决定,不知道长度就无法重推判决)、
+  **低于绝对下限**(`MIN_DEPLOYABLE_SHARPE = 0.3`;ΔSharpe 过闸不代表绝对水平可部署)。
+- **为什么在读取侧**:写入侧已经堵上了(overlay 无 `benchmark=` 会 raise,且注释点名了
+  `macro_vol_target` 与 0.879 vs 0.900),但**历史行还挂在 ledger 上**,记分板照样把它们当成果。
+  **沉默地展示它们,和当初沉默地跳过闸门是同一个错误的第二幕。**
+- **实测**:live ledger 的 **15 条 PASS 里 13 条**被标记,与反事实审计
+  (`research/counterfactual_no_gates.py`)完全吻合;唯二未被标的
+  `risk_parity_sleeve` / `multiasset_tsmom` 正是审计里仅有的两条有跨度的行。
+  含 `top_funding_saturation` 那两条 Sharpe 0.102 / 0.189 —— 它们只因基准是 0.087 才过闸。
+- 一并了结 **qs-4hvf** 的处置:legacy 行的跨度不可回填,所以按票里的方案二 ——
+  **显式标成不可复核,而不是留空**。
+
+## 2026-08-01 · 试验离散度只由「测量」贡献:一行 −118 不再让整个 family 永久死掉(qs-e6wi,#620)
+
+- **修复**:`family_history` 的 `sr_std` 现在排除**不是测量**的行 —— 爆仓 book(净值近零 ⇒
+  mean/vol 是分母坍缩的产物)、非有限值、以及 runner 已显式标记的 `degenerate`。
+  实测效果:`cn_option_var_harvest` 的 sr_std **17.577 → 1.019**、基准 **39.296 → 2.277**。
+  该 family 最好的一行 1.142 **仍然 REJECT** —— 这不是把结果救回来,是让它**输在实力上而不是
+  输给一行垃圾数**。过度收费不只是抬高门槛,它**销毁信息**(family 永久无法分辨真假)。
+- **排除只针对离散度,绝不针对计费**:degenerate 行照样计入 `n_trials`(搜索发生了)。
+  用少收费去修过度收费,是把吵闹的错误换成静默的错误,严格更差。
+- **规则刻意收窄,并有反例钉死**:排除的判据是「**这不是一次测量**」,不是「我觉得这是另一个
+  问题」。同一段计算在 `cn_fut_carry` 上显示:排除它的 `oi_slope` 定义(−1.46)会把基准从
+  1.287 压到 0.242、把 `tranche4` 从 REJECT 变 PASS —— **那是洗试验数**。研究者确实试了三种
+  carry 定义并挑了最好的,那正是多重检验要收的费。该反例已写成测试
+  (`test_genuinely_different_attempts_must_still_count`),防止实现被放宽。
+
+## 2026-08-01 · 未提升的计费从静默变成红灯(qs-rl86,#619)
+
+- **新增**:`quant.experiment.ledger.unpromoted_charges()` + CLI `quant check-ledger-charges` ——
+  扫描 scratch/pod ledger,报出 canonical **从未见过**的行,退出码 1。
+- **为什么不是「让计费自动落 canonical」**:`promote_scratch` 的显式性是**刻意**的
+  (`family_history` 文档明写「绝不隐式」),而且 scratch 读取时已经会合并 canonical ——
+  少收费的洞是**单向**的。坏的不是这个设计,是**漏做它不产生任何信号**:pod H 的 45 次搜索
+  只活在 pod 私有 ledger 里,后来者读到 `prior=0`,拿到一个建立在过低闸上的正常 PASS。
+  收费太多是吵闹的(什么都过不了,你会去查),收费太少是静默的 —— 所以修法是把遗漏变成
+  CI 抓得到的东西,而不是推翻一个可审计的决定。
+- **实测**:在 fornax(pod 真正执行的机器)上 shadow 运行,立刻抓到第二个真实案例 ——
+  `podC_relief_rotation` **12 行未提升**(family `relief_gated_rotation`)。核查后
+  (Sharpe +0.733~+0.789、全 REJECT、无爆仓行)提升入账,该 family 累计试验 0 → **120**,
+  闸门基准从 ~0.17 抬到 **0.824**(n_obs≈2500),最好的一行 0.789 **仍然 REJECT**。
+- **作用域说明**(写进 CLI docstring):它只看得见**运行所在机器**上的 ledger。pod 在 fornax
+  执行,所以那里才是它发挥作用的地方;云端 CI 只看得到已提交的部分。
+
 ## 2026-07-31 · 会员持仓 loader 补上数据层缺口,研究脚本不再直读 vendor 文件(#615)
 
 - **新增**:`quant.data.crossasset.cn_futures_member_positions()` —— 把交易所每日公布的

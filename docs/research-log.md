@@ -431,6 +431,47 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
+## 2026-08-01 · 计费完整性四票串行实现完毕(qs-iyqh):一次改判、两个真实案例、一个诚实缺口
+
+按依赖链串行做完:`qs-rl86`(#619)→ `qs-e6wi`(#620)→ `qs-tuyo` + `qs-4hvf`(#621),
+全部 TDD(红→绿)+ **shadow 验证**(把新逻辑跑在真实 ledger 上,而不是只跑单测)。
+
+### 一处改判:不推翻刻意的设计
+
+母票原写「`record_charge` 无条件落 canonical」。读代码后发现**当前设计是刻意的** ——
+`family_history` 文档明写反方向「绝不隐式」,而且 scratch 读取时**已经**合并 canonical,
+**洞是单向的**。坏的不是设计,是**漏做它不产生信号**。所以改成做检测器
+(`unpromoted_charges` + `quant check-ledger-charges`,退出码 1),保留可审计的显式 promote。
+
+### shadow 抓到两个真实案例
+
+**① `podC_relief_rotation` 12 行未提升**(fornax,pod 真正执行的机器)—— 正是早先盘点里
+「从未过闸」的那个 family。核查干净后提升,累计试验 **0 → 120**,闸从 ~0.17 抬到 **0.824**,
+最好的 0.789 **仍 REJECT**。
+
+这里我**验证了方向而不是假设**:直接对实测离散度(0.019,12 格紧密扫描)套
+`expected_max_sharpe` 会得到 0.049 —— 那意味着提升让 family 变**容易**了。但 `gates.py` 取
+`max(解析零分布, 实测)`,下限生效。**防「紧密扫描伪装成没搜索」的护栏本来就在。**
+
+**② 15 条 PASS 里 13 条不可复核**,与反事实审计完全吻合;唯二未标的
+(`risk_parity_sleeve` / `multiasset_tsmom`)正是审计里仅有的两条有跨度的行。
+
+### 规则收窄,并用反例钉死
+
+`cn_option_var_harvest` 的 sr_std **17.577 → 1.019**、基准 **39.296 → 2.277**,
+最好的 1.142 **仍 REJECT** —— **输在实力上而不是输给一行垃圾数**。
+
+而 `cn_fut_carry` **纹丝不动**(sr_std 1.080 / 基准 1.700):它的 `oi_slope`(−1.46)是一个
+**真的试过的另一种 carry 定义**,排除它会把 tranche4 从 REJECT 变 PASS —— **那是洗试验数**。
+这个反例已写成测试,任何人把规则放宽都会让它红。
+
+### 一个诚实的缺口
+
+epic 的验收条件里有一条**没做**:「有 idea 页但零 ledger 行的 family ⇒ CI 红」。
+已实现的检测器覆盖的是「scratch **目录**里有 canonical 没见过的行」,抓不到「压根没写过任何
+ledger」的情况(`margin_flow` / `billboard_flow` / `earnings_preannouncement` 正是这一类)。
+拆成 **qs-pfpf**,并注明它是唯一**在云端 CI 里也成立**的那种检测(idea 页与 pod 目录是已提交的)。
+
 ## 2026-07-31(晚)· 反事实:没有闸门我们会上线什么?以及闸门漏掉了什么
 
 脚本 `research/counterfactual_no_gates.py`。问题是「422 REJECT / 15 PASS,到底是研究没产出,
