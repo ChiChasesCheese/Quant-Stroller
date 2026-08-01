@@ -1,0 +1,11 @@
+{
+  "idea_id": "27f6a341e521",
+  "decision": "reject",
+  "rationale": "有限倍增过程吸收边界下最优暴露压缩的理论模型,主题与本仓现有 worktree-sellvol-ruin-boundary 分支高度重合,疑似重复选题;不新开票,建议核对该分支现状。",
+  "priority": null,
+  "module": null,
+  "title": "吸收边界下 Kelly 暴露压缩(疑似与在建分支重复)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

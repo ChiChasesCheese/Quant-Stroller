@@ -1,0 +1,11 @@
+{
+  "idea_id": "e35b942e0288",
+  "decision": "reject",
+  "rationale": "TVP-VAR 连通度/溢出研究,是解释性归因分析而非预测性交易规则,未给出入场/出场机制,不构成可测 alpha。",
+  "priority": null,
+  "module": null,
+  "title": "关键矿产能源/碳排放溢出 TVP-VAR(解释性,非信号)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

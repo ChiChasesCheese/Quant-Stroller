@@ -1,0 +1,11 @@
+{
+  "idea_id": "fc89a3f431c2",
+  "decision": "hold",
+  "rationale": "从不规则期权报价反演隐含风险中性密度(DeepONet/lognormal mixture/quote transformer 对比),直接对齐进行中的 crypto 期权卖方 book VRP 诊断 epic(qs-cob1 Deribit raw zone 数据路径已就绪),可用于改进尾部/偏度定价精度,机制具体、方向非饱和(本属 accept priority=1 module=strategy-research)。**落地阻塞**:本 cron session 的 bd 工作区不可写——dolt 原生 remote-api(gRPC)协议与 CCR 会话的 git-smart-http 代理不兼容,.beads/ 无法从 refs/dolt/data 拉取初始化;md 兜底通道已退役(BeadsUnavailableError),故以 hold 留痕。需要 bd 工作区就绪的 session 读取本 verdict 并转为真实 accept 工单(p1, module=strategy-research)。",
+  "priority": null,
+  "module": null,
+  "title": "[would-be accept p1/strategy-research] 不规则期权报价反演风险中性密度",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

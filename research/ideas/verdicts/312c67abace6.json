@@ -1,0 +1,11 @@
+{
+  "idea_id": "312c67abace6",
+  "decision": "reject",
+  "rationale": "纯 agent-based 网络仿真研究,herding/信息扩散是仿真参数而非可观测数据代理,无法映射到可取数的可测假设。",
+  "priority": null,
+  "module": null,
+  "title": "ABM 网络仿真解释 A 股动量反转(无数据路径)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "4557abac765f",
+  "decision": "reject",
+  "rationale": "需要 LLM+RL market-aligned 微调框架,工程成本与 propshop 体量不匹配;现有 SentimentSource/news_sentiment 轴已覆盖情绪数据面,此文提出的是训练方法而非新数据源/新假设。",
+  "priority": null,
+  "module": null,
+  "title": "FinSMART 市场对齐 RL 情绪打分(重训练框架,重复数据轴)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

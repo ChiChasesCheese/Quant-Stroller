@@ -1,0 +1,11 @@
+{
+  "idea_id": "3662ea66b6e2",
+  "decision": "reject",
+  "rationale": "论文自证 43 维微观特征 walk-forward 模型跑不赢 Polymarket 隐含概率,模拟交易 -0.116 payoff/笔,外部已得到无边缘结论;复现边际价值低,未提出新可测假设。",
+  "priority": null,
+  "module": null,
+  "title": "OpenMarket Polymarket-Binance 数据集(外部已证伪)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

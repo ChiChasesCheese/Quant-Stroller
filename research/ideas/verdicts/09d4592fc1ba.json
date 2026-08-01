@@ -1,0 +1,11 @@
+{
+  "idea_id": "09d4592fc1ba",
+  "decision": "reject",
+  "rationale": "纯计量推断方法论(ACD duration 模型 bootstrap CI 修正),未提出任何可测试交易信号/机制;tool not testable alpha。",
+  "priority": null,
+  "module": null,
+  "title": "ACD 模型 bootstrap 推断(方法论,非信号)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

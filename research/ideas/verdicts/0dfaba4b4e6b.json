@@ -1,0 +1,11 @@
+{
+  "idea_id": "0dfaba4b4e6b",
+  "decision": "reject",
+  "rationale": "被动限价单成交概率随价距衰减 + 冲击响应模型,与已有 execution 相关票(Nautilus limit-order 不成交路径 FillModel/prob_fill、crypto maker/taker 执行政策)方向重叠;若采纳应归并进已有 ticket 而非新开。",
+  "priority": null,
+  "module": null,
+  "title": "被动挂单市场冲击执行模型(与既有 FillModel 票重叠)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

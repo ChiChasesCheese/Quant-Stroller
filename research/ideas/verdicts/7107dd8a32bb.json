@@ -1,0 +1,11 @@
+{
+  "idea_id": "7107dd8a32bb",
+  "decision": "hold",
+  "rationale": "组合构造用价格相关矩阵+收益/波动率排名转移矩阵替代 Markowitz 期望收益/协方差输入,数据路径就绪(us.stock OHLCV+市值,现有 panel 可直接取);但纯价量输入,可能撞上已有结论『同一横截面纯价量无法自我分散』(qs-kuuy 系列, commit d75dd424)。需要人读判断:这是风险模型替代(可能仍有独立价值)还是同一饱和空间的重复——不由 agent 单方面下判,标记 hold。",
+  "priority": null,
+  "module": null,
+  "title": "三矩阵组合构造(相关矩阵+排名转移矩阵替代 Markowitz 输入)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

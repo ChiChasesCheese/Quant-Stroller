@@ -1,0 +1,11 @@
+{
+  "idea_id": "3134c9a98bab",
+  "decision": "reject",
+  "rationale": "降雨聚类到达的 Hawkes 过程建模,与本仓市场/资产范围(股票/加密/外汇)无关,无数据路径,域外选题。",
+  "priority": null,
+  "module": null,
+  "title": "降雨 Hawkes 过程建模(域外)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

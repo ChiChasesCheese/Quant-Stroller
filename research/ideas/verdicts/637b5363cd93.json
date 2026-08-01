@@ -1,0 +1,11 @@
+{
+  "idea_id": "637b5363cd93",
+  "decision": "hold",
+  "rationale": "配对 NLL 门控式挑战者/在位模型替换策略,直接可复用于我们的 promote/incubation_gate 生命周期(替代盲目定期重训);当前无持续在线重训的生产预测模型可保护,本属 speculative-park(若非下述阻塞,判为 accept priority=3 module=experiment)。**落地阻塞**:本 cron session 的 bd 工作区不可写——dolt 原生 remote-api(gRPC)协议与 CCR 会话的 git-smart-http 代理不兼容(bd init --remote 报 http2 frame 错误),.beads/ 无法从 refs/dolt/data 拉取初始化;当前代码库 md 兜底通道已退役(BeadsUnavailableError),故本次以 hold 留痕而非建假票。需要 bd 工作区就绪的 session 读取本 verdict 并转为真实 accept 工单(p3, module=experiment)。",
+  "priority": null,
+  "module": null,
+  "title": "[would-be accept p3/experiment] Shadow-Before-Swap 配对 NLL 门控式模型替换",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

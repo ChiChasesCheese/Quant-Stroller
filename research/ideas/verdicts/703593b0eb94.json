@@ -1,0 +1,11 @@
+{
+  "idea_id": "703593b0eb94",
+  "decision": "reject",
+  "rationale": "去中心化多币种 AMM 流动性池设计理论,是市场机制设计论文非交易信号,本仓无 DeFi/AMM 执行路径,不适用。",
+  "priority": null,
+  "module": null,
+  "title": "多币种 AMM 去中心化外汇设计(域外)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

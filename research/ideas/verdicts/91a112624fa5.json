@@ -1,0 +1,11 @@
+{
+  "idea_id": "91a112624fa5",
+  "decision": "reject",
+  "rationale": "跨 4 次减半周期拟合固定天数顶部窗口,样本量 n=4 远不足以支撑任何 DSR/purged-CV 判决,教科书级小样本过拟合,拒绝。",
+  "priority": null,
+  "module": null,
+  "title": "比特币减半时钟顶部择时(n=4,过拟合)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "3e81427765f5",
+  "decision": "reject",
+  "rationale": "论文自证 7 次清算事件里没有一个跨事件一致的临界前兆变量(方差/自相关均非 event-invariant),机制不稳健,尚不构成可测假设。",
+  "priority": null,
+  "module": null,
+  "title": "加密清算级联临界预警(无跨事件一致信号)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}

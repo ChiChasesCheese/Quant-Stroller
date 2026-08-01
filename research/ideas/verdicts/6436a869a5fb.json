@@ -1,0 +1,11 @@
+{
+  "idea_id": "6436a869a5fb",
+  "decision": "reject",
+  "rationale": "LLM 实时分单执行(PACE),延迟与工程成本远超我们 <$0.5M 体量下的市场冲击需求;当前订单规模无需复杂 VWAP/RL 执行框架。",
+  "priority": null,
+  "module": null,
+  "title": "LLM 执行母单拆分(体量不匹配)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-01",
+  "ticket_id": ""
+}
