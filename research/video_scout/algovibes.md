@@ -76,6 +76,11 @@ Algovibes(12.8 万订阅,310 条视频)是"Python + 金融/加密实操"教学�
 - **结果（两层，互不矛盾）**: (a) 平均而言4个检测器中3个（含最笨的200日均线）显示统计显著改善，p值极小；(b) 对2,400个具体config做严格多重比较校正后**0个存活**——没有一个具体recipe可以直接拿去交易。反直觉细节：最简单的200日均线检测器（Sharpe提升0.359）跑赢了拟合的高斯HMM（0.265），复杂度没有换来收益；naive稻草人检测器让两个策略都变差（分类分错方向是主动侵蚀，不是中性）。
 - **与本仓对照**: 本仓已有200日均线regime滤波实践（Connors-Alvarez mean-reversion family，见 `docs/reference/strategy-families.md`）。此视频的方法论（aggregate显著 vs 具体config能否survive多重校正分开报告 + 主动反前视检验）与本仓 `run_experiment` 闸门（purged-CV/DSR/PBO + 禁cherry-pick）完全同构，是第三方交叉验证：方法论严谨如此仍然0/2400 config存活，佐证本仓"REJECT是交付物"纪律不是过度保守。已发 `post_insight`(origin=curated, formula_space, `research/insights/items/eac18ea94508.json`)。
 - **结论**: 不开新experiment(本仓Connors-Alvarez之外没有新数据/新机制增量，属方法论确认)；已归档的经验教训是，本仓做regime-switching类实验时应把aggregate改善与单一config是否survive correction分开报告，不能因aggregate显著就直接promote某个具体规则。
+### 3.10 `DHqtJgEvZdc` / `MbGJTUsQHkw` — 「70 strategy」系列续两集：组合优化 vs 单选 + 实盘部署（2026-08-01 转录）
+
+- **`DHqtJgEvZdc`**"I Combined 51 Trading Strategies. Picking One Beat All of Them."：同一 70 策略池，51 个过数据质量闸（16 盈利/35 亏损）。51 个全集相关性仅 0.08（看似独立），但只取 16 个赢家后相关性跳到 **0.85**——原因是赢家几乎全是趋势跟随，只是套了不同指标的壳，不是 16 个独立机会，是同一笔交易重复 16 次。5 种组合法（等权/逆波动/风险平价/均值方差/最小方差，月度用过去一年数据重新配权，20 次 walk-forward 前视检查全过）在「混全部 51 个」和「只混 16 个赢家」两个测试里**全部跑输单选最佳策略**（后者最好的等权法也不例外），严格统计显著性检验两个测试都是 0/多 通过。核心机制：赢家池若本质是同一因子暴露，组合优化没有真正独立的原材料可分散。
+- **`MbGJTUsQHkw`**"I Ran 70 Trading Strategies Live — The Simplest One Beat AI"：同 70 策略经 walk-forward+真实成本闸后仅 **19/70（27%）**部署实盘（$21k paper capital，11 路实时数据，5 分钟轮询）。分类存活率：5 种 AI 架构（GBM/RF/logistic/二次 boosting/bagging ensemble，含一个 regime 检测层）**0 存活**；7 个另类数据信号（哈希率 ribbon/稳定币流/DeFi 资金流/交易所价格溢价）**0 存活**；4 个日历效应存在但 edge 全部小于手续费；套利类（跨交易所/三角/资金费率价差）edge 全部小于成本；统计套利/因子模型 3 版本被一段历史极端行情全部击穿；**叠加在已盈利策略上的 4 种 overlay（regime gate/波动仓位/趋势强度 gate/资金费率 gate）无一例外让底层策略变差**；200+ 技术指标 × 660 币仅 6 存活；期权 5 个中 1 个存活（BTC 空波动率 scalp，资产特定）。18 天实盘净基本打平，走在最前面的反而是零预测的网格交易，四个互不相关策略在同一天集体失效——指向 regime 切换而非独立失败。
+- **与本仓对照**：两条结论都不是新增量——组合优化在相关赢家池上无效，与本仓尚未做过的「screen_pool 幸存者组合优化」课题给出前置警告（先测相关性再决定组合法是否有意义）；overlay 拖累已盈利策略，与本仓 qs-be5w（overlay 与杠杆 beta 两条轴退役）、qs-32gd（尾部闸门槛与分辨力）独立结论方向一致，属交叉验证；diagnostic→live 的 73% 淘汰率+18 天净打平，进一步佐证 `promote`（research AND execution 双闸）+ papertrack 孵化流程的必要性。已发 `post_insight`(formula_space, 2026-08-01, `research/insights/items/31276d8bb472.json`)。不开新 experiment（确认性发现，非新机制）。
 
 ## 4. 对本仓的可用点
 
