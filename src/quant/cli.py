@@ -195,7 +195,14 @@ def show(symbol: str, timeframe: str, limit: int) -> None:
     multiple=True,
     help="Scratch/pod ledger dir to scan (repeatable). Default: every */ledger under research/.",
 )
-def check_ledger_charges_cmd(roots: tuple[str, ...]) -> None:
+@click.option(
+    "--pods",
+    "pods_dir",
+    default="research/pods",
+    show_default=True,
+    help="Pod directory to audit for verdicts the ledger cannot account for.",
+)
+def check_ledger_charges_cmd(roots: tuple[str, ...], pods_dir: str) -> None:
     """FAIL if a scratch/pod ledger holds searches the canonical history has never seen.
 
     ``promote_scratch`` is deliberately explicit — a sandbox sweep's rows never become shared
@@ -208,13 +215,39 @@ def check_ledger_charges_cmd(roots: tuple[str, ...]) -> None:
     on the machine it runs on. Pods execute on fornax, so that is where it earns its keep — in
     cloud CI it sees only what is committed.
     """
-    from quant.experiment.ledger import unpromoted_charges
+    from quant.experiment.ledger import (
+        LEGACY_UNCHARGED_PODS,
+        load_ledger,
+        pod_verdicts_without_ledger,
+        readable_ledger,
+        unpromoted_charges,
+    )
 
     scan = [Path(r) for r in roots] or [p for p in Path("research").rglob("ledger") if p.is_dir()]
     found = unpromoted_charges(scan)
-    if not found:
-        click.echo(f"ok — {len(scan)} ledger root(s) scanned, every charge is in canonical")
+
+    # The second, more complete failure: a pod reached a verdict and NO ledger was ever written.
+    # Only this half works in cloud CI — pod ledgers are gitignored and live on fornax, whereas
+    # pod result JSONs are committed (qs-pfpf).
+    pods = Path(pods_dir)
+    gaps = (
+        pod_verdicts_without_ledger(
+            pods, load_ledger(readable_ledger()), allow=LEGACY_UNCHARGED_PODS
+        )
+        if pods.is_dir()
+        else []
+    )
+    for g in gaps:
+        click.echo(f"FAIL {g}")
+
+    if not found and not gaps:
+        click.echo(
+            f"ok — {len(scan)} ledger root(s) scanned, every charge is in canonical; "
+            f"{len(LEGACY_UNCHARGED_PODS)} pod(s) on the legacy allowlist"
+        )
         return
+    if not found:
+        raise click.ClickException(f"{len(gaps)} pod verdict(s) the ledger cannot account for")
     by_family: dict[str, int] = {}
     for c in found:
         by_family[c.family] = by_family.get(c.family, 0) + c.n_trials

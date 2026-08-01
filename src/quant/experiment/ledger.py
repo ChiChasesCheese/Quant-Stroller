@@ -23,8 +23,9 @@ pattern (dolt is the SoT, ``research/backlog/tickets.jsonl`` the git mirror).
 
 from __future__ import annotations
 
+import json
 import os
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, final
@@ -206,6 +207,146 @@ def unpromoted_charges(
                     exp_id=exp_id,
                     n_trials=int(trials) if pd.notna(trials) else 0,
                     root=lr.path,
+                )
+            )
+    return out
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class PodVerdictGap:
+    """A pod that produced a verdict whose multiple-testing charge cannot be traced."""
+
+    pod: str
+    family: str | None
+    reason: str
+
+    def __str__(self) -> str:
+        return f"{self.pod} ({self.family or 'family undeclared'}): {self.reason}"
+
+
+#: Substrings that, appearing in a top-level results key, mean a gated run produced a verdict.
+#: Matched as substrings rather than exact keys because pods name theirs differently
+#: (``verdict_gates`` / ``headline_verdict_gates`` / ``verdict_gates_residual_long``), and an
+#: exact match silently under-detects — which is the same failure class this function exists to
+#: close.
+_VERDICT_MARKERS = ("verdict", "gate_")
+
+
+def _find_family(obj: object) -> str | None:
+    """A pod's family, wherever its results JSON happens to nest it."""
+    if isinstance(obj, dict):
+        fam = obj.get("family")
+        if isinstance(fam, str) and fam:
+            return fam
+        for v in obj.values():
+            found = _find_family(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj[:5]:  # results arrays are homogeneous; scanning all of them buys nothing
+            found = _find_family(v)
+            if found:
+                return found
+    return None
+
+
+#: Pre-existing debt, measured 2026-08-01. Each entry is a pod that reached a verdict whose
+#: multiple-testing charge was never recorded — real searches nobody paid for. Listed so the gate
+#: can be green today while the debt stays visible; the list may only SHRINK, and
+#: :func:`pod_verdicts_without_ledger` reports any entry that has since been fixed.
+LEGACY_UNCHARGED_PODS = frozenset(
+    {
+        "podA_cn_vrp",
+        "podD_margin_flow",
+        "podE_billboard_flow",
+        "podF_preannounce_drift",
+        "podG_shareholder_count",
+        "podI_lockup_supply",
+        "podJ_call_auction",
+        "podK_futures_member",
+        "podL_preannounce_tail",
+    }
+)
+
+
+def pod_verdicts_without_ledger(
+    pods_dir: Path | str, ledger: pd.DataFrame, *, allow: Collection[str] | None = None
+) -> list[PodVerdictGap]:
+    """Pods that reached a verdict which the ledger cannot account for (qs-pfpf).
+
+    :func:`unpromoted_charges` catches rows sitting in a scratch ledger canonical has not seen.
+    It cannot catch the more complete failure: **no ledger was ever written**. ``margin_flow``,
+    ``billboard_flow`` and ``earnings_preannouncement`` are exactly that — a pod, a results JSON,
+    ``verdict_gates`` inside it, and not one row anywhere.
+
+    The survey exposed a cause more structural than "somebody forgot": the older pods' results
+    JSONs carry no ``family`` at all (just ``label`` / ``verdict_gates`` / ``headline_*``), and a
+    pod's ledger directory is gitignored. **Nothing tied a pod's output to a direction**, so a
+    missing charge had nothing to be missing *from*. That is why it could stay silent.
+
+    So the check is in two parts, both reading only COMMITTED files — which is what makes it the
+    one gate in this family that also works in cloud CI, where fornax's pod ledgers are invisible:
+
+    1. a pod that reached a verdict must **declare its family**, or the search can never be
+       attributed to anything;
+    2. a declared family with zero ledger rows means the search happened and was never charged.
+
+    A pod with no verdict yet (a spec, a README) owes nothing — flagging those would keep the gate
+    permanently red for work in progress, and a gate that is always red is not a gate.
+
+    ``allow`` carries pre-existing debt so the gate can be green today while the backlog stays
+    visible. It may only SHRINK: an allowlisted pod that has since been fixed is itself reported,
+    because a stale entry is where the next omission would hide (the same discipline as
+    ``test_legacy_allowlist_only_shrinks``).
+    """
+    allowed = set(allow or ())
+    known = set(ledger["family"].astype(str)) if "family" in ledger.columns else set()
+    out: list[PodVerdictGap] = []
+    for d in sorted(Path(pods_dir).iterdir()):
+        if not d.is_dir():
+            continue
+        payloads = []
+        for j in sorted(d.glob("*.json")):
+            try:
+                payloads.append(json.loads(j.read_text(encoding="utf-8")))
+            except (ValueError, OSError):
+                continue
+        has_verdict = any(
+            isinstance(p, dict) and any(m in k.lower() for k in p for m in _VERDICT_MARKERS)
+            for p in payloads
+        )
+        if not has_verdict:
+            continue  # nothing has run here yet
+        family = next((f for f in (_find_family(p) for p in payloads) if f), None)
+        charged = family is not None and family in known
+        if d.name in allowed:
+            if charged:
+                out.append(
+                    PodVerdictGap(
+                        d.name,
+                        family,
+                        "on the allowlist but already charged — the "
+                        "allowlist may only shrink, remove this entry",
+                    )
+                )
+            continue
+        if family is None:
+            out.append(
+                PodVerdictGap(
+                    d.name,
+                    None,
+                    "produced a verdict but declares no family, so its "
+                    "multiple-testing charge can never be attributed",
+                )
+            )
+        elif not charged:
+            out.append(
+                PodVerdictGap(
+                    d.name,
+                    family,
+                    "produced a verdict but its family has zero ledger "
+                    "rows — the search happened and was never charged",
                 )
             )
     return out
