@@ -1,0 +1,153 @@
+"""一个 pod 出了判决,就必须能追到 ledger 里去(qs-pfpf)。
+
+`quant check-ledger-charges`(qs-rl86)抓的是「scratch **目录**里有 canonical 没见过的行」。
+它抓不到更彻底的一种:**压根没写过任何 ledger**。`margin_flow` / `billboard_flow` /
+`earnings_preannouncement` 就是这一类 —— 有 pod、有 results JSON、有 `verdict_gates`,
+ledger 里一行都没有。
+
+盘点暴露了根因,而它比「有人忘了」更结构性:**老 pod 的 results JSON 里根本没有 `family` 字段**
+(只有 `label` / `verdict_gates` / `headline_sharpe_5fold_oos`),而 pod 的 ledger 目录是
+gitignored 的(实体在 fornax)。**没有任何东西把 pod 的产出绑到一个 family 上**,所以计费漏了
+也无从发现 —— 这正是它能一直静默的原因。
+
+于是判据分两段,都只依赖**已提交**的文件,因此在云端 CI 里也成立:
+
+1. 出了判决就**必须声明 family** —— 否则这次搜索永远无法归属;
+2. 声明了 family 却在 ledger 里零行 —— 搜索发生了但没计费。
+
+存量用「只能变短的白名单」处理(仓内 `test_layer_discipline` 已有同一模式):债务可见、不可增长,
+而闸今天就能是绿的。**一道一直红的闸等于没有闸。**
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from quant.experiment.ledger import pod_verdicts_without_ledger
+
+
+def _pod(root: Path, name: str, payload: dict[str, object]) -> Path:
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "results.json").write_text(json.dumps(payload))
+    return d
+
+
+def _ledger(families: list[str]) -> pd.DataFrame:
+    return pd.DataFrame([{"exp_id": f"e{i}", "family": f} for i, f in enumerate(families)])
+
+
+def test_a_pod_that_declared_a_verdict_but_no_family_is_unattributable(tmp_path: Path) -> None:
+    """没有 family,这次搜索永远无法归属到任何方向——这是静默漏计费的根因,不是小瑕疵。"""
+    _pod(tmp_path, "podX", {"label": "x", "verdict_gates": {"deflated_sharpe": "fail"}})
+
+    (f,) = pod_verdicts_without_ledger(tmp_path, _ledger(["other"]))
+
+    assert f.pod == "podX"
+    assert f.family is None
+    assert "family" in f.reason
+
+
+def test_a_declared_family_with_zero_ledger_rows_is_reported(tmp_path: Path) -> None:
+    """搜索发生了(有判决),却一行都没进 ledger。"""
+    _pod(tmp_path, "podY", {"family": "never_gated", "verdict": "REJECT"})
+
+    (f,) = pod_verdicts_without_ledger(tmp_path, _ledger(["something_else"]))
+
+    assert (f.pod, f.family) == ("podY", "never_gated")
+    assert "ledger" in f.reason
+
+
+def test_a_pod_whose_family_is_in_the_ledger_is_clean(tmp_path: Path) -> None:
+    """这道闸必须能变绿。"""
+    _pod(tmp_path, "podZ", {"family": "charged", "verdict": "REJECT"})
+
+    assert pod_verdicts_without_ledger(tmp_path, _ledger(["charged"])) == []
+
+
+def test_a_pod_with_no_verdict_yet_is_not_a_finding(tmp_path: Path) -> None:
+    """一个还没跑出判决的 pod 目录(只有 README / 规格)不欠任何计费——
+    对它报警会让这道闸对所有在建工作常亮。"""
+    d = tmp_path / "podPlanned"
+    d.mkdir()
+    (d / "README.md").write_text("spec only, nothing has run")
+
+    assert pod_verdicts_without_ledger(tmp_path, _ledger([])) == []
+
+
+def test_the_legacy_allowlist_suppresses_known_debt(tmp_path: Path) -> None:
+    """存量债务可见但不挡路;新增的必须立刻红。"""
+    _pod(tmp_path, "podOld", {"label": "x", "verdict_gates": {}})
+    _pod(tmp_path, "podNew", {"label": "y", "verdict_gates": {}})
+
+    found = pod_verdicts_without_ledger(tmp_path, _ledger([]), allow={"podOld"})
+
+    assert [f.pod for f in found] == ["podNew"]
+
+
+def test_an_allowlisted_pod_that_got_fixed_is_reported_as_stale(tmp_path: Path) -> None:
+    """白名单只能变短。一个已经修好的条目留在名单里,就是下一次遗漏的藏身处——
+    与 `test_legacy_allowlist_only_shrinks` 同一条纪律。"""
+    _pod(tmp_path, "podFixed", {"family": "charged", "verdict": "REJECT"})
+
+    found = pod_verdicts_without_ledger(tmp_path, _ledger(["charged"]), allow={"podFixed"})
+
+    assert [f.pod for f in found] == ["podFixed"]
+    assert "allowlist" in found[0].reason
+
+
+def test_the_family_can_be_nested_anywhere_in_the_json(tmp_path: Path) -> None:
+    """不同 pod 的 JSON 结构不一样;归属不该因为嵌套深度而失败。"""
+    _pod(tmp_path, "podNested", {"meta": {"run": {"family": "deep_fam"}}, "verdict": "REJECT"})
+
+    (f,) = pod_verdicts_without_ledger(tmp_path, _ledger(["other"]))
+
+    assert f.family == "deep_fam"
+
+
+def test_the_shipped_allowlist_is_accurate_and_only_shrinks() -> None:
+    """白名单里的每一条都必须**此刻仍然欠账**。一条已修好却留着的条目,就是下一次遗漏的藏身处
+    ——与 `test_legacy_allowlist_only_shrinks` 同一条纪律,也是这道闸不会退化成摆设的原因。"""
+    from quant.experiment.ledger import (
+        LEGACY_UNCHARGED_PODS,
+        load_ledger,
+        readable_ledger,
+    )
+
+    pods = Path("research/pods")
+    if not pods.is_dir():  # a checkout without the research zone
+        return
+    stale = [
+        f.pod
+        for f in pod_verdicts_without_ledger(
+            pods, load_ledger(readable_ledger()), allow=LEGACY_UNCHARGED_PODS
+        )
+        if "allowlist" in f.reason
+    ]
+    assert not stale, (
+        f"these pods are charged now — remove them from LEGACY_UNCHARGED_PODS: {stale}"
+    )
+
+
+def test_no_pod_outside_the_allowlist_is_uncharged() -> None:
+    """新增的 pod 必须立刻红。这条守的是「债务可见但不可增长」。"""
+    from quant.experiment.ledger import (
+        LEGACY_UNCHARGED_PODS,
+        load_ledger,
+        readable_ledger,
+    )
+
+    pods = Path("research/pods")
+    if not pods.is_dir():
+        return
+    new = [
+        str(f)
+        for f in pod_verdicts_without_ledger(
+            pods, load_ledger(readable_ledger()), allow=LEGACY_UNCHARGED_PODS
+        )
+        if "allowlist" not in f.reason
+    ]
+    assert not new, "a pod reached a verdict the ledger cannot account for:\n  " + "\n  ".join(new)

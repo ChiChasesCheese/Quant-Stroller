@@ -182,7 +182,9 @@ def test_the_cli_gate_exits_nonzero_and_names_the_cost(tmp_path: Path, monkeypat
     monkeypatch.setenv("QUANT_LEDGER", str(canon))
     _write(pod, "podZ_arm", "podZ_family", 45)
 
-    res = CliRunner().invoke(cli, ["check-ledger-charges", "--root", str(pod)])
+    res = CliRunner().invoke(
+        cli, ["check-ledger-charges", "--root", str(pod), "--pods", str(tmp_path / "nopods")]
+    )
 
     assert res.exit_code == 1, res.output
     assert "podZ_family" in res.output
@@ -199,6 +201,8 @@ def test_the_cli_gate_is_green_when_everything_is_promoted(tmp_path: Path, monke
     _write(pod, "arm", "fam", 3)
     _write(canon, "arm", "fam", 3)
 
-    res = CliRunner().invoke(cli, ["check-ledger-charges", "--root", str(pod)])
+    res = CliRunner().invoke(
+        cli, ["check-ledger-charges", "--root", str(pod), "--pods", str(tmp_path / "nopods")]
+    )
 
     assert res.exit_code == 0, res.output
