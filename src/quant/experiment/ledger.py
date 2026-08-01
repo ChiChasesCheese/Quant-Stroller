@@ -24,6 +24,7 @@ pattern (dolt is the SoT, ``research/backlog/tickets.jsonl`` the git mirror).
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, final
@@ -149,6 +150,64 @@ def promote_scratch(src: LedgerRoot | Path | str, *, dst: LedgerRoot | None = No
         os.replace(tmp, out)
         added += 1
     return added
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class UnpromotedCharge:
+    """A search that happened in a scratch ledger and never reached the canonical history."""
+
+    family: str
+    exp_id: str
+    n_trials: int
+    root: Path
+
+    def __str__(self) -> str:
+        return f"{self.family}/{self.exp_id}: {self.n_trials} trials unpromoted (in {self.root})"
+
+
+def unpromoted_charges(
+    roots: Iterable[LedgerRoot | Path | str], *, canonical: LedgerRoot | None = None
+) -> list[UnpromotedCharge]:
+    """Rows sitting in a scratch ledger that canonical has never seen — the silent under-charge.
+
+    :func:`promote_scratch` is deliberately explicit: a sandbox sweep's rows never become shared
+    history by accident. That decision is sound and this function does not undo it. What it fixes
+    is the other half — **forgetting to promote produces no signal at all**. Pod H's 45 searches
+    lived only in a pod-local ledger, so the next run on that family read ``prior=0`` and got a
+    normal-looking PASS standing on a bar that was too low.
+
+    The asymmetry is the whole reason this exists: over-charging is loud (nothing passes, so you
+    investigate), under-charging is silent. So the omission is turned into something a CI gate can
+    fail on, rather than something a person has to remember.
+
+    Reporting is at ROW level, not family level, because :func:`promote_scratch` copies by
+    ``exp_id`` and is idempotent — "this family is short some rows" does not tell you which.
+    """
+    canon = canonical or LedgerRoot.canonical()
+    known = set(load_ledger(canon).get("exp_id", pd.Series(dtype=str)).astype(str))
+    out: list[UnpromotedCharge] = []
+    for raw in roots:
+        lr = LedgerRoot.coerce(raw)
+        if lr.path == canon.path:  # canonical does not owe itself a charge
+            continue
+        rows = load_ledger(lr)
+        if rows.empty or "exp_id" not in rows.columns:
+            continue
+        for _, r in rows.iterrows():
+            exp_id = str(r["exp_id"])
+            if exp_id in known:
+                continue
+            trials = r.get("n_trials")
+            out.append(
+                UnpromotedCharge(
+                    family=str(r.get("family", "")),
+                    exp_id=exp_id,
+                    n_trials=int(trials) if pd.notna(trials) else 0,
+                    root=lr.path,
+                )
+            )
+    return out
 
 
 def family_history(
