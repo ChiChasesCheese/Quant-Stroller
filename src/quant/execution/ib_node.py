@@ -11,6 +11,14 @@ real money (``live_armed`` plus a recorded per-venue sandbox smoke, qs-lve.6). A
 built its own route would be a second, unguarded door that looks identical to the guarded one
 from the outside. ``paper`` needs none of this -- it is not real money.
 
+The check sits at the top of :func:`build_ib_node_config` -- the one construction point every
+live path passes -- and is deliberately independent of ``dockerized``. It used to sit inside
+:func:`build_ib_gateway_config`, which is only built when ``dockerized=True``; since that
+defaults to ``False`` everywhere (this module runs its own container), the door was real and
+installed on a branch nobody takes, and this paragraph asserted a protection that was not
+there (qs-qi6c). Naming the call site here is deliberate: a reader should be able to *check*
+the claim, not take it.
+
 **Orders are off unless asked for.** IB's own ``read_only_api`` blocks order submission; keeping
 it on by default means a misconfigured node connects and observes instead of trading. Same
 fail-closed stance as ADR-0008.
@@ -327,6 +335,18 @@ def build_ib_node_config(
     stance as ``read_only_api`` above -- an armed node with no notional cap would run truly
     unbounded, and a config typo that dropped the cap must raise loudly here rather than arm
     silently."""
+    # THE fail-closed door to real money, at the one construction point every live path must
+    # pass. It used to live in build_ib_gateway_config, which is only built when
+    # dockerized=True -- and dockerized defaults to False everywhere, because this module runs
+    # its own container. So the door was real and installed on a branch nobody takes: an unarmed
+    # caller got a live exec client on port 4001, and the module docstring above asserted a
+    # protection that was not there (qs-qi6c).
+    #
+    # Checked for read-only too. A read-only live session still reaches the real account, and
+    # the next edit only has to flip orders_enabled; fail-closed does not bargain over which
+    # half of a live connection is dangerous.
+    if trading_mode == "live":
+        require_live_armed_venue(IB_VENUE, label="interactive-brokers")
     if max_notional_per_order is None:
         max_notional_per_order = default_ib_max_notional_per_order(load_ids)
     if orders_enabled and not max_notional_per_order:
