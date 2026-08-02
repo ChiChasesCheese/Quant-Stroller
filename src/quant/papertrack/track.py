@@ -36,7 +36,7 @@ from quant.execution.broker_factory import (
 from quant.execution.drift_attribution import DriftAttribution, attribute_drift
 from quant.execution.engine import LiveEngine
 from quant.execution.protections import ProtectionContext, ProtectionManager, protected_tick
-from quant.execution.risk import RiskManager
+from quant.execution.risk import pretrade_gateway
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
 from quant.execution.wallets import Wallets
@@ -123,8 +123,10 @@ def _replay(
             f"(qs-lve.10), not yet wired"
         )
     router = BrokerRouter(brokers)
-    risk = RiskManager(
-        max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
+    risk = pretrade_gateway(
+        max_position_pct=spec.max_position_pct,
+        max_gross_exposure=spec.max_gross_exposure,
+        universe_size=len(spec.universe),
     )
     engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
     wallets: Wallets | None = spec.wallets.build() if spec.wallets is not None else None

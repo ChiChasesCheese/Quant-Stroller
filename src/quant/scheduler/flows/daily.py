@@ -62,7 +62,7 @@ from quant.execution.protections import (
     default_live_protections,
     protected_tick,
 )
-from quant.execution.risk import RiskManager
+from quant.execution.risk import RiskManager, pretrade_gateway
 from quant.execution.router import BrokerRouter
 from quant.execution.trade_db import TradeDB
 from quant.experiment.decay_monitor import (
@@ -495,9 +495,10 @@ def book_engine(
             f"path (qs-lve.10), not yet wired"
         )
     router = BrokerRouter(brokers)
-    risk = RiskManager(
+    risk = pretrade_gateway(
         max_position_pct=spec.max_position_pct,
         max_gross_exposure=spec.max_gross_exposure,
+        universe_size=len(spec.universe),
     )
     engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
     return engine, broker, router
@@ -573,9 +574,10 @@ def rebalance_book(
         engine, broker, _router = book_engine(spec, cash=cash)
     else:
         router = BrokerRouter([broker])
-        risk = RiskManager(
+        risk = pretrade_gateway(
             max_position_pct=spec.max_position_pct,
             max_gross_exposure=spec.max_gross_exposure,
+            universe_size=len(spec.universe),
         )
         engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
 
