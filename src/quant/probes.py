@@ -48,15 +48,12 @@ PROBE_DIR = Path("tests/probes")
 #: 阳性对照的识别方式:函数名里含这个词。约定优于配置——一个需要注册表的约定没人会用。
 POSITIVE_CONTROL_MARKER = "positive_control"
 
-#: 本机制落地(2026-08-01)时**已经存在**的缺陷票。它们在探针制度之前就立了,补写探针是
-#: 各票自己的工作,不是本机制的前置条件。**只能变短**:一张已经有探针的票留在这里,
-#: 会被 :func:`audit_probes` 自己报出来 —— 一条陈旧的豁免正是下一次遗漏的藏身处。
-LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset(
-    {
-        "qs-pg3r",  # 旗舰 PASS 是零成本臂
-        "qs-sa5e",  # top_* overlay 四行 PASS 未接闸
-    }
-)
+#: 本机制落地(2026-08-01)时已经存在、尚未补探针的缺陷票。**只能变短**:一张已经有探针
+#: 的票留在这里会被 :func:`audit_probes` 自己报出来 —— 一条陈旧的豁免正是下一次遗漏的
+#: 藏身处。落地当天有 11 张;同一轮把 v0.8 评审的每一条都补上探针后清空。
+#: **保留这个常量**:下一次批量迁移(比如给 task/feature 也要探针)还需要同一个形状,
+#: 而重新发明一个只减不增的白名单比留着一个空的更容易出错。
+LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
