@@ -188,6 +188,32 @@ def book_returns(w: pd.DataFrame, excess: pd.DataFrame, cost_bps: pd.Series) -> 
     return pd.DataFrame({"gross": gross, "net": gross - cost, "turnover": turn.sum(axis=1)})
 
 
+def daily_book(
+    w: pd.DataFrame, spot: pd.DataFrame, carry: pd.DataFrame, cost_bps: pd.Series
+) -> pd.Series:
+    """Daily net return path of a monthly weight plan.
+
+    Maximum drawdown on MONTHLY returns is not the drawdown anyone experiences — a book can
+    lose and recover inside a month and the monthly series will never show it. Since the
+    declared claim is about the tail, the equity curve it is judged on has to be the daily
+    one. (The repo's tail gate also refuses fewer than 250 observations, which a 78-month
+    out-of-sample window cannot supply; that floor is what surfaced this.)"""
+    daily_ret = spot.pct_change(fill_method=None)
+    accrual = carry.reindex(daily_ret.index, method="ffill") / 100.0 / 252.0
+    excess_d = daily_ret + accrual
+    held = w.reindex(daily_ret.index, method="ffill")
+    gross = (held.shift(1) * excess_d).sum(axis=1)
+    # Rebalance cost lands on the day the new weights take effect, not smeared across the month.
+    turn = (w - w.shift(1)).abs()
+    cost_m = (turn * cost_bps.reindex(w.columns).to_numpy() / 1e4).sum(axis=1)
+    cost_d = pd.Series(0.0, index=daily_ret.index)
+    for ts, c in cost_m.dropna().items():
+        loc = daily_ret.index.searchsorted(ts)
+        if loc < len(cost_d):
+            cost_d.iloc[loc] += c
+    return (gross - cost_d).dropna()
+
+
 def perf(r: pd.Series, ppy: int = 12) -> dict[str, float]:
     r = r.dropna()
     if len(r) < 12 or r.std() == 0:
