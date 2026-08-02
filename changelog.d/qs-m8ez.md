@@ -30,4 +30,27 @@
   (PSR 1.00、PBO 0.00),因为信号确实在数据里,只是不在市场里。严重度沿用
   `_check_ccxt_exchange_verified` 的先例:探索时 WARN,`weight_bearing=True` 时 FAIL。
 
-关联:qs-m8ez · PR #630
+- `quant.data.fx.EODHD_FX_SNAPSHOT_HOUR_UTC` + `snapshot_hours()`:**实测**的逐对快照时刻。
+  把我们自己的日线在 24 个 UTC 切点上逐一对齐档案,取相关最高的小时:`EURUSD`/`GBPUSD` 落在
+  **22:00**(0.994/0.992),其余七对落在 **00:00**(0.87-0.98),`AUDUSD` **24 小时全平没有峰**
+  (0.42-0.73)。对齐后 0.94-0.99,对错了掉到 0.12-0.30。也就是说档案数据本身是好的,但同一个
+  目录、同一套 schema 下面 EUR/GBP 比其余七对早两小时快照,而那两小时正好夹着纽约收盘。
+  横截面排序跨这两个时钟 = 部分在给时钟排序:21 日横截面反转在档案上读 **+0.60** Sharpe,
+  在按单一时钟切的 bar 上是 **+0.30**。`AUDUSD` 记 `None` 是判决而非未知——没有一致快照时刻的
+  序列不该在书里带权重。
+- `quant.data.fx.usd_per_unit` / `usd_per_unit_panel`:报价惯例归一(`USDJPY` 是 JPY-per-USD,
+  `EURUSD` 是 USD-per-EUR)。此前这条领域规则在 **11 个 `research/fx_*.py` 里各写了一遍**,
+  即十一次独立出错的机会且无任何测试。不归一直接排序,九个主流对里有四个是反着进的。
+- `quant.data.tick.quotes.resample_quote_bars`:把 quote bar 粗化到更宽的区间,点差按 `n_quotes`
+  加权(平均数会把只有 3 个报价的清淡分钟和 800 个报价的活跃分钟同等对待)。
+
+**修复**
+
+- `parse_tick_csv` 按文件实测交叉率识别 **vendor 列序颠倒**:HistData 2007-2009 的 tick 文件把
+  ask 写在 bid 前面(EURUSD 2007-01 的 156,836 行 **100%** ask<bid)。原先按"交叉报价=坏 tick,
+  丢弃"处理,于是**整整三年的点差静默变成 NaN,而 OHLC 完好无损**——只毁掉你要*测量*的东西、
+  不动你会*看*的东西,这种缺陷能活很多年。用实测阈值而非日期分界,因为后者是对 vendor 历史的
+  猜测,前者是对手上字节的观察。已修 214 个存量月份(`fetch_histdata.py --repair`)。
+- `quote_bars` 增加 `crossed_share` 列,让上面那种窟窿可数。
+
+关联:qs-m8ez · 后续票 qs-jmcq(FX 融资口径)/ qs-sbws(Yahoo FX 源缺陷标注)· PR #630
