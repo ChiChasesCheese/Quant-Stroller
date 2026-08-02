@@ -73,7 +73,7 @@ def load_m1q(root: Path, pair: str, y0: int, y1: int) -> pd.DataFrame:
 def ts_arm(bars: pd.DataFrame, ppy: float) -> dict[str, float]:
     """Time-series arm: the only zero-search predictor is the previous bar's return."""
     px = bars.set_index("ts")["close"].astype(float)
-    ret = px.pct_change().dropna()
+    ret = px.pct_change(fill_method=None).dropna()
     if len(ret) < 500:
         return {}
     sigma_bps = float(ret.std() * 1e4)
@@ -102,7 +102,10 @@ def xs_arm(panel: pd.DataFrame, cost: pd.Series, ppy: float) -> dict[str, float]
     Rank IC is computed per timestamp and then averaged — never pooled. A pooled IC over
     (pairs x periods) treats redundant, highly correlated pairs as independent observations,
     which is how the original FX Perceiver adjudication reported an IC of 0.43."""
-    ret = panel.pct_change()
+    # fill_method=None: the default pads NaNs forward, which on an unbalanced panel
+    # manufactures runs of exactly-zero returns where a pair simply had no data. That is
+    # the same defect PR #502 fixed for the CN panel — a fake-flat return is not a return.
+    ret = panel.pct_change(fill_method=None)
     if len(ret) < 500 or ret.shape[1] < 4:
         return {}
     prev, nxt = ret.shift(1), ret

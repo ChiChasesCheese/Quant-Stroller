@@ -104,7 +104,7 @@ def repaired_panel(pairs: list[str]) -> tuple[pd.DataFrame, dict[str, dict]]:
         raw = raw[raw.index.dayofweek < 5]
         n2 = len(raw)
         px = usd_per_unit(p, raw["close"].astype(float))
-        lag1 = float(px.pct_change().autocorr(1))
+        lag1 = float(px.pct_change(fill_method=None).autocorr(1))
         cols[foreign_currency(p)] = px
         notes[p] = {
             "rows_raw": n0,

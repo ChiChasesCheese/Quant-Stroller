@@ -89,7 +89,7 @@ def daily_from_minute(minute: pd.DataFrame, cut: int = CUT_HOUR) -> pd.DataFrame
 
 
 def xs_weights(panel: pd.DataFrame, lookback: int, sign: float, holding: int) -> pd.DataFrame:
-    ranks = panel.pct_change(lookback).rank(axis=1, pct=True)
+    ranks = panel.pct_change(lookback, fill_method=None).rank(axis=1, pct=True)
     long = (ranks > 2 / 3).astype(float)
     short = (ranks < 1 / 3).astype(float)
     w = long.div(long.sum(axis=1).replace(0, np.nan), axis=0) - short.div(
@@ -103,7 +103,7 @@ def xs_weights(panel: pd.DataFrame, lookback: int, sign: float, holding: int) ->
 
 
 def arm_stats(panel: pd.DataFrame, w: pd.DataFrame, fee_bps: float) -> dict[str, float]:
-    ret = panel.pct_change()
+    ret = panel.pct_change(fill_method=None)
     pnl = (w.shift(1) * ret).sum(axis=1)
     turn = (w - w.shift(1)).abs().sum(axis=1)
     net = pnl - turn * fee_bps / 1e4
