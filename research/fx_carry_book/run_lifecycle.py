@@ -45,6 +45,7 @@ PAIRS = {c: canonical_pair(f"{c}USD") for c in CCYS}
 CUT_HOUR = 21  # UTC — one clock for every pair
 RATE_LAG_MONTHS = 1  # month-end can only know the previous month's published rate
 QUANTILES = {"tercile": 1 / 3, "quartile": 1 / 4}  # THE declared grid: n_trials = 2
+N_TRIALS_DECLARED = 2  # charged to the tail gate's Bonferroni, exactly as DESIGN.md §9 says
 SEEDS = (42, 43, 44, 45, 46)
 MIN_TRAIN_MONTHS = 96
 REFIT_EVERY = 12
@@ -404,6 +405,15 @@ def main() -> int:
         Path(args.out).write_text(json.dumps(report, indent=1, default=float))
         return 0
 
+    # Daily equity path for the winning book — the curve the tail claim is judged on.
+    w_best = carry_weights(panel["carry"].loc[months], QUANTILES[best_name], valid.loc[months])
+    base_d = daily_book(w_best, spot, panel["carry"], spreads)
+    pb_d = perf(base_d, ppy=252)
+    print(f"  daily equity path: n={pb_d['n']}  Sharpe {pb_d['sharpe']:+.3f}  "
+          f"maxDD {pb_d['maxdd']:.2f}%  (monthly returns showed {perf(base)['maxdd']:.2f}% "
+          f"— they hide intra-month drawdown)")  # fmt: skip
+    report["K1_daily"] = pb_d
+
     print(
         "\n" + "=" * 96,
         "\nSTAGE 3 — control arm: a rule with zero fitted parameters\n",
@@ -411,14 +421,15 @@ def main() -> int:
         sep="",
     )
     e_rule = rule_exposure(panel, months)
-    r_rule = base * e_rule.shift(1).fillna(1.0)
-    p_base, p_rule = perf(base), perf(r_rule)
-    report["control_rule"] = {**p_rule, "d_sharpe": p_rule["sharpe"] - p_base["sharpe"],
-                              "d_maxdd": p_rule["maxdd"] - p_base["maxdd"],
-                              "avg_exposure": float(e_rule.mean())}  # fmt: skip
-    print(f"  rule overlay: Sharpe {p_rule['sharpe']:+.3f} (Δ{p_rule['sharpe'] - p_base['sharpe']:+.3f})  "
-          f"maxDD {p_rule['maxdd']:7.2f}% (Δ{p_rule['maxdd'] - p_base['maxdd']:+.2f}pt)  "
-          f"avg exposure {e_rule.mean():.3f}")  # fmt: skip
+    e_rule_d = e_rule.shift(1).reindex(base_d.index, method="ffill").fillna(1.0)
+    r_rule_d = base_d * e_rule_d
+    p_rule = perf(r_rule_d, ppy=252)
+    report["control_rule"] = {**p_rule, "d_sharpe": p_rule["sharpe"] - pb_d["sharpe"],
+                              "d_maxdd": p_rule["maxdd"] - pb_d["maxdd"],
+                              "avg_exposure": float(e_rule_d.mean())}  # fmt: skip
+    print(f"  rule overlay (daily): Sharpe {p_rule['sharpe']:+.3f} "
+          f"(d {p_rule['sharpe'] - pb_d['sharpe']:+.3f})  maxDD {p_rule['maxdd']:7.2f}% "
+          f"(d {p_rule['maxdd'] - pb_d['maxdd']:+.2f}pt)  avg exposure {e_rule_d.mean():.3f}")  # fmt: skip
 
     print(
         "\n" + "=" * 96,
@@ -426,6 +437,53 @@ def main() -> int:
         "=" * 96,
         sep="",
     )
+    model_rows, exposures = {}, {}
+    for seed in SEEDS:
+        e = walk_forward_exposure(panel, base, seed)
+        e_d = e.shift(1).reindex(base_d.index, method="ffill").dropna()
+        b_d = base_d.reindex(e_d.index).dropna()
+        e_d = e_d.reindex(b_d.index)
+        r_d = b_d * e_d
+        exposures[seed] = (r_d, b_d, e_d)
+        pm, bb = perf(r_d, ppy=252), perf(b_d, ppy=252)
+        model_rows[seed] = {**pm, "d_sharpe": pm["sharpe"] - bb["sharpe"],
+                            "d_maxdd": pm["maxdd"] - bb["maxdd"],
+                            "avg_exposure": float(e_d.mean())}  # fmt: skip
+        print(f"  seed {seed}: OOS n={pm['n']:4d}d  Sharpe {pm['sharpe']:+.3f} "
+              f"(d {pm['sharpe'] - bb['sharpe']:+.3f})  maxDD {pm['maxdd']:7.2f}% "
+              f"(d {pm['maxdd'] - bb['maxdd']:+.2f}pt)  avg exposure {e_d.mean():.3f}")  # fmt: skip
+    report["model"] = model_rows
+    d_sh = [v["d_sharpe"] for v in model_rows.values()]
+    d_dd = [v["d_maxdd"] for v in model_rows.values()]
+    print(f"\n  seed spread: dSharpe [{min(d_sh):+.3f}, {max(d_sh):+.3f}]  "
+          f"dMaxDD [{min(d_dd):+.2f}, {max(d_dd):+.2f}]pt")  # fmt: skip
+
+    print("\n" + "=" * 96, "\nSTAGE 5 — the declared gate: tail, not Sharpe\n", "=" * 96, sep="")
+    print("  null = a circular shift of THIS overlay's own realized exposure path: same mean")
+    print("  exposure, same turnover, same persistence, timing destroyed. So 'held less on")
+    print("  average' scores as zero and only alignment counts.\n")
+    from quant.experiment.gates import tail_gain_gate
+
+    gate_rows = {}
+    for seed, (r_d, b_d, e_d) in exposures.items():
+        g = tail_gain_gate(r_d, b_d, e_d, n_trials=N_TRIALS_DECLARED, seed=seed)
+        gate_rows[seed] = {"severity": g.severity.value, **dict(g.detail)}
+        print(f"  seed {seed}: {g.severity.value.upper():4s}  {g.message}")
+    report["tail_gate"] = gate_rows
+
+    med_model_dd = float(np.median([v["d_maxdd"] for v in model_rows.values()]))
+    rule_dd = report["control_rule"]["d_maxdd"]
+    k3 = bool(med_model_dd > rule_dd)
+    print(f"\n  K3 (must beat the zero-parameter rule): model median dMaxDD {med_model_dd:+.2f}pt "
+          f"vs rule {rule_dd:+.2f}pt -> {'PASS' if k3 else 'FAIL'}")  # fmt: skip
+    n_pass = sum(1 for v in gate_rows.values() if v["severity"] == "ok")
+    k2 = bool(n_pass >= 3)
+    print(f"  K2 (tail gate): {n_pass}/{len(gate_rows)} seeds pass -> {'PASS' if k2 else 'FAIL'}")
+    outcome = "CONFIRMED-research" if (k2 and k3) else "REJECT"
+    report["verdict"] = {"K1": True, "K2": k2, "K3": k3, "outcome": outcome,
+                         "n_seeds_gate_pass": n_pass}  # fmt: skip
+    print(f"\n  VERDICT: {outcome}")
+
     model_rows = {}
     for seed in SEEDS:
         e = walk_forward_exposure(panel, base, seed)
