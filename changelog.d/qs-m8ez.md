@@ -30,4 +30,4 @@
   (PSR 1.00、PBO 0.00),因为信号确实在数据里,只是不在市场里。严重度沿用
   `_check_ccxt_exchange_verified` 的先例:探索时 WARN,`weight_bearing=True` 时 FAIL。
 
-关联:qs-m8ez · PR #TBD
+关联:qs-m8ez · PR #630
