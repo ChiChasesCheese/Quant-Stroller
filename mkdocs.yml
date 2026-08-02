@@ -65,6 +65,10 @@ nav:
           - "0006 · EODHD raw archive 契约": adr/0006-eodhd-raw-archive-contract.md
           - "0007 · 研究状态机 checkpoint/HITL 包 CLI": adr/0007-research-loop-checkpoint-hitl-wrap-cli.md
           - "0008 · 0.6 实盘/dry-run event-driven 走 Nautilus 非 LEAN": adr/0008-live-event-driven-nautilus-not-lean.md
+          - "0009 · canonical ledger 移出 worktree + git 镜像": adr/0009-canonical-ledger-outside-worktree-git-mirror.md
+          - "0010 · Nautilus 作为硬依赖,退役并行抽象": adr/0010-nautilus-as-hard-dependency-retire-parallel-abstractions.md
+          - "0011 · DecisionMoment 统一时间,cadence 变构造器": adr/0011-decisionmoment-unifies-time-cadence-becomes-constructor.md
+          - "0012 · 工程主张必须携带可执行的证伪探针": adr/0012-findings-carry-executable-probes.md
   - 给量化研究:
       - "0 · 总览": quant/index.md
       - "0b · 研究总账(试过什么·结论)": research-log.md

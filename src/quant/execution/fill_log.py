@@ -99,7 +99,23 @@ def _encode(fill: FillTCA, source: str) -> dict[str, Any]:
 
 
 def _decode(row: dict[str, Any]) -> LoggedFill:
+    """Read one persisted fill back.
+
+    ``arrival_price`` is ``float | None`` all the way down -- ``FillTCA`` declares it, the engine
+    deliberately preserves ``None`` when a venue does not stamp arrival (``engine.py``: "Do NOT
+    fall back to decision_price"), and four ``FillTCA`` properties handle the missing case. Only
+    this decoder used to assume a float, which made the round trip asymmetric: encoding a live
+    fill succeeded and reading it back raised ``TypeError`` -- a class ``load_fills``'s guard does
+    not catch. Since the log is append-only with no repair path and ``daily_flow`` reads it
+    unconditionally, one live fill killed every later run, permanently (qs-eqnr).
+
+    Widening the guard instead would have been the wrong repair: it drops the fill silently, and a
+    live fill with no arrival is still a fill -- losing it understates the count and biases the TCA
+    sample. The guard exists so a torn last line does not take the history with it, not so a
+    decoder bug can pretend the record was never written.
+    """
     ts = row.get("ts")
+    arrival = row.get("arrival_price")
     return LoggedFill(
         fill=FillTCA(
             market=str(row["market"]),
@@ -107,7 +123,7 @@ def _decode(row: dict[str, Any]) -> LoggedFill:
             side=OrderSide(row["side"]),
             qty=float(row["qty"]),
             decision_price=float(row["decision_price"]),
-            arrival_price=float(row["arrival_price"]),
+            arrival_price=float(arrival) if arrival is not None else None,
             fill_price=float(row["fill_price"]),
             scenario=str(row.get("scenario", "central")),
             ts=datetime.fromisoformat(ts) if ts else None,
