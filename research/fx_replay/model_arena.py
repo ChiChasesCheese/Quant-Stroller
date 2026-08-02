@@ -67,16 +67,16 @@ SPREAD_BPS = {
 # --------------------------------------------------------------------------- evaluation
 
 
-def evaluate(name, score, y, pairs, times, target_open, target_close, out):
+def evaluate(name, score, y, pairs, times, target_open, target_close, out, probs=None):
     """One report card, identical for every arm."""
     import pandas as pd
 
     n = len(y)
-    pred = np.full(n, 1, dtype=int)
-    pred[score > np.quantile(score, 2 / 3)] = 2
-    pred[score < np.quantile(score, 1 / 3)] = 0
     majority = float(np.bincount(y, minlength=3).max() / n)
-    acc = float((pred == y).mean())
+    # Argmax accuracy where the arm emits class probabilities; for score-only baselines
+    # there is no argmax to take, so accuracy is simply not reported rather than faked by
+    # forcing a tercile split (which would guarantee a low number against a 50% flat class).
+    acc = float((probs.argmax(1) == y).mean()) if probs is not None else float("nan")
 
     ret = (target_close - target_open) / target_open  # the label's own return definition
     df = pd.DataFrame({"t": pd.to_datetime(times), "pair": pairs, "s": score, "r": ret})
@@ -87,7 +87,7 @@ def evaluate(name, score, y, pairs, times, target_open, target_close, out):
             return np.nan
         return g["s"].rank().corr(g["r"].rank())
 
-    ics = df.groupby("t", group_keys=False).apply(_ic).dropna()
+    ics = df.groupby("t", group_keys=False).apply(_ic, include_groups=False).dropna()
     ic_mean = float(ics.mean())
     ic_t = float(ic_mean / (ics.std() / np.sqrt(len(ics)))) if ics.std() > 0 else 0.0
 
@@ -125,11 +125,35 @@ def evaluate(name, score, y, pairs, times, target_open, target_close, out):
         "ann_vol_pct": float(pnl.std() * a * 100),
         "ann_cost_pct": float(cost.mean() * 252 * 100),
     }
+    if probs is not None:
+        # The one surviving claim of the 2026-07-14 audit was "only trade the confident
+        # signals". Test it here on clean data, on its own terms: among samples the model
+        # calls up or down with p > 0.5, how often was the realized move that direction?
+        direction = probs.argmax(1)
+        conf = probs.max(1)
+        take = (conf > 0.5) & (direction != 1)
+        card["highconf_share"] = float(take.mean())
+        if take.sum() >= 30:
+            want_up = direction[take] == 2
+            got_up = ret[take] > 0
+            card["highconf_hit_rate"] = float((want_up == got_up).mean())
+            card["highconf_n"] = int(take.sum())
+        else:
+            card["highconf_hit_rate"] = float("nan")
+            card["highconf_n"] = int(take.sum())
     out.append(card)
+    acc_s = (
+        f"acc={acc:.4f} (maj {majority:.4f}, edge {acc - majority:+.4f})"
+        if acc == acc
+        else "acc=   n/a                       "
+    )
+    hc = ""
+    if "highconf_hit_rate" in card:
+        hc = f"  hiconf {card['highconf_share'] * 100:4.1f}% n={card['highconf_n']:5d} hit={card['highconf_hit_rate']:.3f}"
     print(
-        f"  {name:26s} acc={acc:.4f} (majority {majority:.4f}, edge {acc - majority:+.4f})  "
-        f"IC={ic_mean:+.4f} (t={ic_t:+5.1f})  gross={card['gross_sharpe']:+.2f} "
-        f"net={card['net_sharpe']:+.2f}  turnover={card['ann_turnover']:.0f}x",
+        f"  {name:26s} {acc_s}  IC={ic_mean:+.4f} (t={ic_t:+5.1f})  "
+        f"gross={card['gross_sharpe']:+.2f} net={card['net_sharpe']:+.2f} "
+        f"turn={card['ann_turnover']:.0f}x{hc}",
         flush=True,
     )
     return card
@@ -173,6 +197,7 @@ def arm_checkpoint(d, dev, out):
         d["targets_test"][:, 0],
         d["targets_test"][:, 3],
         out,
+        probs=p,
     )
 
 
@@ -237,6 +262,7 @@ def arm_retrain(d, dev, seed, epochs, out):
         d["targets_test"][:, 0],
         d["targets_test"][:, 3],
         out,
+        probs=p,
     )
 
 
@@ -253,7 +279,7 @@ def arm_linear(d, out):
         return x.reshape(len(x), -1)
 
     scaler = StandardScaler().fit(flat(d["X_train"]))
-    clf = LogisticRegression(max_iter=2000, C=0.01, multi_class="multinomial")
+    clf = LogisticRegression(max_iter=2000, C=0.01)
     clf.fit(scaler.transform(flat(d["X_train"])), d["y_train"].astype(int))
     p = clf.predict_proba(scaler.transform(flat(d["X_test"])))
     return evaluate(
@@ -265,6 +291,7 @@ def arm_linear(d, out):
         d["targets_test"][:, 0],
         d["targets_test"][:, 3],
         out,
+        probs=p,
     )
 
 
