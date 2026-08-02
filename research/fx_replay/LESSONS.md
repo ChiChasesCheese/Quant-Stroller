@@ -13,7 +13,7 @@
 | 缝 | 问题 | 修法 |
 | --- | --- | --- |
 | `quant.data.fx` | FX 领域常识散落在 11 个 research 脚本里,无测试 | 单一落点:可交易 universe / 惯例定向 / 货币诞生与浮动日期 / 报价惯例归一 / 实测快照时刻 |
-| `quality._check_quote_bounce` | `_check_staleness` 抓"价格不动",没人抓"价格来回跳" | 逐序列 lag-1 收益自相关 + 周末打点占比;探索 WARN / `weight_bearing` FAIL |
+| `quality._check_quote_bounce` | `_check_staleness` 抓"价格不动",没人抓"价格来回跳" | 逐序列 lag-1 收益自相关 + 周末打点占比;**自相关只 WARN**(见坑 4),周末打点才 FAIL |
 | `tick.histdata` | 只有一个 FX 源,无从证伪 | 第二个独立源,真实 bid/ask,DST 显式处理 |
 | `tick.quotes` | 成本假设住在三级目录外的 YAML 里 | `spread_bps_*` 与 `close` 同行;`measured_spread_bps(by="hour")` |
 | `parse_tick_csv` | vendor 列序颠倒被当成"坏 tick"静默丢弃 | 按文件实测交叉率识别 + `crossed_share` 让窟窿可数 |
