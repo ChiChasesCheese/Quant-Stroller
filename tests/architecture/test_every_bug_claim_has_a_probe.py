@@ -161,7 +161,17 @@ def test_the_ticket_source_degrades_to_the_committed_mirror(tmp_path: Path) -> N
     assert open_bug_tickets(root=r) == ["qs-mirror-only"]
 
 
-def test_the_legacy_allowlist_is_not_empty_by_accident() -> None:
-    """白名单为空时,上面那条 no-new-bug 测试会静默地变成"没有存量"——
-    而实际情况是本机制落地时有 11 张既有缺陷票。钉住这个事实,防止有人清空它当作修复。"""
-    assert LEGACY_UNPROBED_BUGS, "清空白名单不是修复;它只是让闸不再看见存量"
+def test_the_legacy_backlog_is_fully_paid_off() -> None:
+    """存量已清零 —— 现在**任何**白名单条目都是一次需要交代的倒退。
+
+    这条最初写的是反过来的:「白名单不许为空」,防的是有人清空它当作修复。它在本轮
+    正确地响了一次 —— 而这次为空的原因不是绕过,是 v0.8 评审那批票**每一张都真的补上了
+    可执行探针**(qs-3dwd / qs-pj1g / qs-t435 / qs-un46 / qs-zzrq / qs-zadr / qs-q3dn /
+    qs-g8ml / qs-pg3r / qs-sa5e,11 张里 10 张,qs-eqnr 已修复关票)。
+
+    所以断言反了个方向,而**强度只增不减**:从「别假装没有存量」变成「存量是零,
+    再出现就必须解释」。若哪天真需要再加豁免,这条会先红,那正是该说明理由的时刻。
+    """
+    assert not LEGACY_UNPROBED_BUGS, (
+        f"存量已在 2026-08-01 清零;新增豁免需要理由:{sorted(LEGACY_UNPROBED_BUGS)}"
+    )
