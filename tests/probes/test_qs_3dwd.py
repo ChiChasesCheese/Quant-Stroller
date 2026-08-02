@@ -17,11 +17,13 @@ Yahoo 的 `close` 已含拆股调整,所以缺的正好是**股息**,方向是�
 
 所以本探针钉的是**注册表这一处**,不是 28 个调用点:调用点是下游证据,默认值才是缺陷。
 改默认值一次修正全部下游,而挨个改调用点会漏掉第 29 个。
+
+**已修复(2026-08-02)**:构造函数默认与 builder 同时翻成 `adjusted=True`,builder 也开始读
+`data.adjusted`。28 个调用点一行没改 —— 这正是把探针钉在默认值上而不是调用点上的收益。
+xfail 标记随之摘除,探针留在 CI 里永久守着这条回归。
 """
 
 from __future__ import annotations
-
-import pytest
 
 from quant.data.ingest import _SOURCE_BUILDERS
 
@@ -30,9 +32,6 @@ def _built(name: str, cfg: dict[str, object] | None = None) -> object:
     return _SOURCE_BUILDERS[name](dict(cfg or {}))
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-3dwd: yahoo builder 默认 adjusted=False,与 raw/eodhd 相反"
-)
 def test_the_yahoo_builder_yields_total_return_prices_by_default() -> None:
     """核心契约:注册表建出来的价格源,默认口径必须是收益型研究能直接用的那个。"""
     src = _built("yahoo")
@@ -40,7 +39,6 @@ def test_the_yahoo_builder_yields_total_return_prices_by_default() -> None:
     assert getattr(src, "adjusted", None) is True
 
 
-@pytest.mark.xfail(strict=True, reason="qs-3dwd: yahoo builder 忽略 data.adjusted 配置键")
 def test_the_yahoo_builder_honours_the_adjusted_config_key() -> None:
     """第二半:同一个 yaml 键在不同 vendor 上必须是同一个意思。
 

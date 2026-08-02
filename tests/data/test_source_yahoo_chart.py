@@ -133,12 +133,28 @@ def test_adjusted_scales_ohlc_by_adjclose() -> None:
     assert df["open"].tolist() == [90.0, 110.0]  # open scaled by same daily ratio
 
 
-def test_unadjusted_keeps_raw_close() -> None:
+def test_unadjusted_is_an_explicit_opt_out() -> None:
+    """as-traded 原始打印仍然拿得到 —— 但必须**说出来**(qs-3dwd)。
+
+    默认已翻成 adjusted=True:收益型研究必须复权是 CONTEXT.md 写死的规矩,而 raw/eodhd
+    两个 vendor 早就那样默认。原始价是审计用途,是更罕见的那一侧,所以由它来显式声明。
+    """
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
+    ):
+        df = YahooChartSource(adjusted=False).fetch_bars(
+            Symbol.parse("us.stock.AAPL"), start=_START, end=_END
+        )
+    assert df["close"].tolist() == [100.0, 110.0]  # raw close unchanged
+
+
+def test_the_default_is_total_return() -> None:
+    """默认口径就是收益型研究能直接用的那个 —— 不需要任何人记得传参数。"""
     with patch(
         "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
     ):
         df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
-    assert df["close"].tolist() == [100.0, 110.0]  # raw close unchanged
+    assert df["close"].tolist() == [90.0, 110.0]  # close := adjclose
 
 
 def test_no_data_4xx_returns_empty() -> None:
