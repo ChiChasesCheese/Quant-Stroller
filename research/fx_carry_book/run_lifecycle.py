@@ -37,6 +37,8 @@ from quant.data.macro.store import MacroStore
 from quant.data.quality import min_detectable_sharpe
 from quant.data.tick.histdata import default_root
 from quant.data.tick.quotes import resample_quote_bars
+from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 # ---- everything below is the pre-registration, transcribed. Do not edit post-hoc. ----
 CCYS = ["EUR", "JPY", "GBP", "CHF", "AUD", "NZD", "CAD", "SEK", "NOK",
@@ -487,6 +489,44 @@ def main() -> int:
     report["verdict"] = {"K1": True, "K2": k2, "K3": k3, "outcome": outcome,
                          "n_seeds_gate_pass": n_pass}  # fmt: skip
     print(f"\n  VERDICT: {outcome}")
+
+    print(
+        "\n" + "=" * 96,
+        "\nSTAGE 6 — ledger: the verdict has to be findable later\n",
+        "=" * 96,
+        sep="",
+    )
+    # run_experiment derives P&L from close-to-close price changes and has no seam for a
+    # holding-period accrual, so it cannot price a carry-bearing position directly (the same
+    # gap qs-jmcq flags on the financing side). The fix is not to fudge the number: build a
+    # per-currency TOTAL-RETURN index whose price change IS the excess return, and hand the
+    # harness that. Then "close-to-close" and "spot + carry" are the same object by construction.
+    daily_ret = spot.pct_change(fill_method=None)
+    accrual = panel["carry"].reindex(daily_ret.index, method="ffill") / 100.0 / 252.0
+    tr = (1.0 + (daily_ret + accrual).fillna(0.0)).cumprod()
+    tr = tr.loc[base_d.index[0] :]
+    w_daily = w_best.reindex(tr.index, method="ffill").fillna(0.0)
+
+    def carry_signal(_b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        return w_daily.reindex(_b["close"].index).fillna(0.0)
+
+    res = run_experiment(
+        carry_signal,
+        {"close": tr},
+        family="fx_carry",  # inherits this family's accumulated trial count, by design
+        stack="alpha",
+        market="fx.spot",
+        lookback=21,
+        holding=21,
+        n_trials=N_TRIALS_DECLARED,
+        fee_bps=float(spreads.mean()),
+        ledger_root=LedgerRoot.canonical(),
+        exp_id=f"fxcarry_{best_name}_tr",
+    )
+    report["ledger"] = {"verdict": res.verdict, "sharpe": float(res.sharpe),
+                        "gates": {g.name: g.severity.value for g in res.gates}}  # fmt: skip
+    print(f"  run_experiment on the total-return index: {res.verdict} sharpe {res.sharpe:+.3f}")
+    print("  " + json.dumps(report["ledger"]["gates"]))
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=1, default=float))
