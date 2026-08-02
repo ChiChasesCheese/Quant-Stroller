@@ -164,3 +164,8 @@ research/logs/pod_*.log
 
 # IB archive puller run log (a download trace; the manifest carries the result)
 research/logs/ib_archive.log
+
+# video_scout transcript cache (research/video_scout/README.md: transcript full text is
+# NOT archived, only distillation products; re-fetchable on demand via `quant scout-video
+# --transcript`). Without this, every scout-video harvest run leaves untracked .txt files.
+research/video_scout/data/transcripts/
