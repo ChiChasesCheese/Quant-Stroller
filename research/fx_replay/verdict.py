@@ -41,6 +41,7 @@ from quant.data.fx import (
     foreign_currency,
     fx_tradeable_universe,
     tradeable_start,
+    usd_per_unit,
 )
 from quant.data.quality import min_detectable_sharpe
 from quant.data.tick.histdata import default_root
@@ -146,7 +147,9 @@ def main() -> int:
         idx = pd.DatetimeIndex((d["ts"] - pd.Timedelta(days=1)).dt.normalize()).tz_localize(None)
         px = pd.Series(d["close"].astype(float).to_numpy(), index=idx)
         px = px[px.index >= tradeable_start(p).tz_localize(None)]
-        cols[foreign_currency(p)] = px
+        # USD-per-unit, ALWAYS. Four of the nine majors are quoted the other way round, and
+        # ranking them unnormalized silently enters those four with the sign flipped.
+        cols[foreign_currency(p)] = usd_per_unit(p, px)
         print(
             f"  {p}: {len(minute):>10,} min bars -> {len(px):>5} daily "
             f"[{px.index[0].date()} .. {px.index[-1].date()}]  "
