@@ -54,6 +54,8 @@ from quant.data.tick.base import LOB_COLS, TICK_COLS, TickLobSource, empty_lob, 
 _PAGE = (
     "https://www.histdata.com/download-free-forex-data/?/ascii/{kind_path}/{pair}/{year}/{month}"
 )
+#: Tick is keyed by month, M1 by year — two different vendor page shapes, not a choice of ours.
+_YEAR_PAGE = "https://www.histdata.com/download-free-forex-data/?/ascii/{kind_path}/{pair}/{year}"
 _POST = "https://www.histdata.com/get.php"
 _TOKEN_RE = re.compile(r'id="tk"\s+value="([^"]+)"')
 
@@ -227,7 +229,11 @@ class HistDataQuoteSource(TickLobSource):
         anti-scraping guards, not optional politeness."""
         import requests  # local import: the data plane must import without `requests`
 
-        page = _PAGE.format(kind_path=_KIND_PATH[kind], pair=pair.lower(), year=year, month=month)
+        page = (
+            _PAGE.format(kind_path=_KIND_PATH[kind], pair=pair.lower(), year=year, month=month)
+            if month
+            else _YEAR_PAGE.format(kind_path=_KIND_PATH[kind], pair=pair.lower(), year=year)
+        )
         sess = requests.Session()
         sess.headers.update({"User-Agent": "Mozilla/5.0 (quant-research)"})
         html = sess.get(page, timeout=self.timeout).text
@@ -239,7 +245,8 @@ class HistDataQuoteSource(TickLobSource):
             data={
                 "tk": match.group(1),
                 "date": str(year),
-                "datemonth": f"{year:04d}{month:02d}",
+                # Tick is keyed by month, M1 by year; ``month=0`` requests the whole year.
+                "datemonth": f"{year:04d}{month:02d}" if month else f"{year:04d}",
                 "platform": "ASCII",
                 "timeframe": _KIND_TF[kind],
                 "fxpair": pair.upper(),
@@ -283,9 +290,33 @@ class HistDataQuoteSource(TickLobSource):
             }
         ).loc[:, TICK_COLS]
 
+    def load_m1_year(self, pair: str, year: int) -> pd.DataFrame:
+        """One year of vendor 1-minute BID bars.
+
+        The vendor packages tick data per month but 1-minute bars per **year** — one ~3.5 MB
+        zip covers a whole year, so the long price history costs 180 requests instead of
+        2,115. Kept as its own entry point rather than folded into ``load_month``: the
+        granularity difference is the vendor's, and hiding it would make a caller's estimate
+        of what this source costs to fetch silently wrong."""
+        path = self.root / pair / "m1" / f"{year:04d}.parquet"
+        if path.is_file():
+            return pd.read_parquet(path)
+        if not self.allow_download:
+            return parse_m1_csv("")
+        frame = self.download_month(pair, "m1", year, 0)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_parquet(path, index=False)
+        return frame
+
     def fetch_m1(self, symbol: Symbol | str, start: datetime, end: datetime) -> pd.DataFrame:
-        """Vendor 1-minute BID bars, close-stamped UTC. Cheap long history; no spread."""
-        frames = [self.load_month(pair_code(symbol), "m1", y, m) for y, m in _months(start, end)]
+        """Vendor 1-minute BID bars, close-stamped UTC. Cheap long history; no spread.
+
+        These are **bid** quotes, not mids: a widening spread moves the bid while the mid
+        does not, so returns cut from them carry microstructure noise that tick-derived mid
+        bars do not. Use them for long-sample price work; take the spread from the tick
+        years."""
+        years = range(pd.Timestamp(start).year, pd.Timestamp(end).year + 1)
+        frames = [self.load_m1_year(pair_code(symbol), y) for y in years]
         frames = [f for f in frames if not f.empty]
         if not frames:
             return parse_m1_csv("")
