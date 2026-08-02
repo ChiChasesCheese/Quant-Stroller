@@ -132,6 +132,8 @@ def audit_bars(
     max_flat_run: int = 5,
     max_abs_logret: float = 0.5,
     max_abs_overnight_bias: float = 0.005,
+    warn_bounce_autocorr: float = -0.05,
+    fail_bounce_autocorr: float = -0.10,
     source: str | None = None,
     exchange: str | None = None,
     weight_bearing: bool = False,
@@ -162,6 +164,15 @@ def audit_bars(
     checks.append(_check_ohlc(df))
     checks.append(_check_constant(df))
     checks.append(_check_staleness(df, max_flat_run))
+    checks.append(
+        _check_quote_bounce(
+            df,
+            warn_autocorr=warn_bounce_autocorr,
+            fail_autocorr=fail_bounce_autocorr,
+            weight_bearing=weight_bearing,
+            daily=timeframe in ("1d", "1day", "d"),
+        )
+    )
     checks.append(_check_outliers(df, max_abs_logret))
     checks.append(_check_basis_consistency(df, max_abs_overnight_bias))
     checks.append(_check_freshness_and_regimes(df, span_years))
@@ -335,6 +346,82 @@ def _check_staleness(df: pd.DataFrame, max_run: int) -> Check:
             detail,
         )
     return Check("staleness", Severity.OK, "no long flat runs / excess zero-volume", detail)
+
+
+def _check_quote_bounce(
+    df: pd.DataFrame,
+    *,
+    warn_autocorr: float,
+    fail_autocorr: float,
+    weight_bearing: bool,
+    daily: bool,
+) -> Check:
+    """Detect bid-ask bounce / stale-quote mean reversion — untradeable phantom alpha.
+
+    ``_check_staleness`` catches a price that *stops moving*. This catches the opposite and
+    far more dangerous failure: a price that moves too much, alternating. When a series'
+    prints alternate between the bid and the offer, or when a quotient of two stale legs is
+    published as a "pair", successive returns are mechanically negatively correlated. A
+    mean-reversion model then earns a spectacular backtest by fading a bounce no one can
+    capture — the spread it would pay is the very thing generating the signal.
+
+    This is not hypothetical. It is the mechanism behind the FX Perceiver adjudication
+    (``docs/research-log.md`` 2026-07-14 / 2026-08-01): the EODHD ``FOREX`` archive's 657
+    synthetic crosses have median lag-1 return autocorrelation **-0.061** and its inverted
+    majors reach **-0.224**, against ≈-0.02 for genuinely quoted majors. Every statistical
+    gate we own passed those series — PSR 1.00, PBO 0.00 — because the signal really is in
+    the data. It just isn't in the market. No amount of purged CV finds that; only a
+    per-series microstructure check does.
+
+    A second tell rides along: a 24x5 instrument that prints on weekends is being filled or
+    synthesized rather than quoted. EODHD's ``EURUSD`` carries 23% weekend rows.
+
+    Severity follows the ``_check_ccxt_exchange_verified`` precedent — WARN while exploring,
+    FAIL when ``weight_bearing`` (a book being built or promoted), because a warning nobody
+    reads is how this artifact survived three prior adjudications."""
+    close = df["close"].astype(float)
+    if len(close) < 60 or float(close.std(ddof=0)) == 0.0:
+        return Check("quote_bounce", Severity.OK, "too few bars to assess", {"n": len(close)})
+    ret = close.pct_change()
+    ac = float(ret.autocorr(1)) if ret.notna().sum() > 50 else float("nan")
+    detail: dict[str, Any] = {"lag1_autocorr": round(ac, 4) if ac == ac else None}
+
+    if daily:
+        dow = pd.to_datetime(df["ts"]).dt.dayofweek
+        weekend = float((dow >= 5).mean())
+        detail["weekend_row_share"] = round(weekend, 4)
+        # Weekday-only autocorrelation isolates whether weekend prints ARE the artifact.
+        if weekend > 0.0:
+            wd = close[(dow < 5).to_numpy()].pct_change()
+            if wd.notna().sum() > 50:
+                detail["lag1_autocorr_weekday"] = round(float(wd.autocorr(1)), 4)
+
+    if ac == ac and ac <= fail_autocorr:
+        sev = Severity.FAIL if weight_bearing else Severity.WARN
+        return Check(
+            "quote_bounce",
+            sev,
+            f"lag-1 return autocorrelation {ac:.3f} — bid-ask bounce / stale-quote mean "
+            "reversion; any reversal signal here is untradeable by construction",
+            detail,
+        )
+    if ac == ac and ac <= warn_autocorr:
+        return Check(
+            "quote_bounce",
+            Severity.WARN,
+            f"lag-1 return autocorrelation {ac:.3f} — mild bounce; cost the reversal leg "
+            "at the measured spread before believing it",
+            detail,
+        )
+    if daily and detail.get("weekend_row_share", 0.0) > 0.05:
+        return Check(
+            "quote_bounce",
+            Severity.WARN,
+            f"{detail['weekend_row_share']:.0%} of rows land on a weekend — synthesized or "
+            "filled prints, not quotes",
+            detail,
+        )
+    return Check("quote_bounce", Severity.OK, "no bid-ask bounce signature", detail)
 
 
 def _check_outliers(df: pd.DataFrame, max_abs: float) -> Check:
