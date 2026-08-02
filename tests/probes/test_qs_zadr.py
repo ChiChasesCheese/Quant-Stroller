@@ -16,14 +16,21 @@ decay —— 而 `reports.factor_lab` 就是为这件事存在的。只有 `--en
 
 阳性对照因此格外干净:**同一个函数、同一套提取逻辑**,`ensemble_lab` 找得到、
 `factor_lab` 找不到 —— 提取器没问题,缺的是那次委托。
+
+**已修复(2026-08-02)**:那 110 行换成一次 `factor_lab(...)` 调用 + 纯渲染。
+
+**修的方向与评审说的相反**,值得记一笔:评审说 CLI「重实现了同一个风险模型」——不准确。
+CLI 用的是 `market_exposures("us.stock", …)`,带真实市值与行业(#202 的能力),而
+`factor_lab` 用的是 style-only 的 `style_exposures`。**CLI 那份更全**,直接让它去调
+`factor_lab` 会是**降级**。所以 `factor_lab` 新增了可注入的 `exposures` 参数:CLI 把它更
+丰富的尺子传过去,web 层默认行为一字未改。**「消除重复」不等于「删掉其中一份」——
+先要问清楚两份是不是同一件事。**
 """
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
-
-import pytest
 
 _CLI = Path("src/quant/cli.py")
 
@@ -47,7 +54,6 @@ def _names_called_by(func_name: str, *, path: Path = _CLI) -> set[str]:
     raise AssertionError(f"{func_name} not found in {path}")
 
 
-@pytest.mark.xfail(strict=True, reason="qs-zadr: cli.factor_report 自己重实现了 factor_lab")
 def test_the_cli_factor_report_gets_its_numbers_from_reports() -> None:
     """核心契约:CLI 是薄壳 —— 它显示的数字必须产在 `reports` 里。"""
     assert "factor_lab" in _names_called_by("factor_report")
