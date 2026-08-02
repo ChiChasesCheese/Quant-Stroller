@@ -39,13 +39,14 @@ Usage::
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Final, Literal
 
 import pandas as pd
 
 __all__ = [
     "CURRENCY_INCEPTION",
+    "EODHD_FX_SNAPSHOT_HOUR_UTC",
     "FREE_FLOAT_START",
     "G10",
     "FxPairClass",
@@ -54,6 +55,7 @@ __all__ = [
     "foreign_currency",
     "fx_tradeable_universe",
     "is_reciprocal_duplicate",
+    "snapshot_hours",
     "split_pair",
     "tradeable_start",
     "usd_per_unit",
@@ -122,6 +124,52 @@ FREE_FLOAT_START: Final[dict[str, pd.Timestamp]] = {
     "RUB": pd.Timestamp("2014-11-10", tz="UTC"),  # CBR abandoned the corridor
     "CNY": pd.Timestamp("2005-07-21", tz="UTC"),  # managed float — still not free
 }
+
+
+#: **Measured** snapshot hour (UTC) of each pair's daily close in the EODHD ``FOREX`` archive.
+#:
+#: Determined empirically (2026-08-02) by cutting our own daily bars from HistData quote ticks
+#: at all 24 UTC hours and taking the hour whose daily returns best match the archive's. At the
+#: right hour the match is 0.94-0.99; at the wrong one it falls to 0.12-0.30.
+#:
+#: The archive is not one feed. ``EURUSD``/``GBPUSD`` are snapped two hours earlier than the
+#: other majors, and they sit in the same directory with the same schema and the same date
+#: column. Nothing about the files says so. The consequence is specific and severe: a
+#: cross-sectional rank over these nine pairs compares a 22:00-to-22:00 return against a
+#: 00:00-to-00:00 return, and the two hours in between contain the New York close — the
+#: thinnest, most jumps-per-minute window of the FX day. That mismatch manufactures dispersion
+#: out of nothing, and dispersion is exactly what a reversal signal monetizes. Measured effect:
+#: the 21-day cross-sectional reversal reads +0.60 Sharpe on the archive and +0.30 on bars cut
+#: from quotes at one consistent hour. Half the "premium" was the clock.
+#:
+#: ``AUDUSD`` is listed as ``None`` deliberately: its correlation profile has no peak (0.42-0.73,
+#: flat across all 24 hours), so no single snapshot hour describes it. That is a stronger
+#: statement than "we don't know" — it means the series is not a consistent daily snapshot of
+#: anything, and it should not carry weight in a book.
+EODHD_FX_SNAPSHOT_HOUR_UTC: Final[dict[str, int | None]] = {
+    "EURUSD": 22,
+    "GBPUSD": 22,
+    "USDJPY": 0,
+    "USDCHF": 0,
+    "USDCAD": 0,
+    "NZDUSD": 0,
+    "USDNOK": 0,
+    "USDSEK": 0,
+    "AUDUSD": None,  # no consistent snapshot hour exists — max corr 0.73, profile flat
+}
+
+
+def snapshot_hours(pairs: Iterable[str]) -> dict[int | None, list[str]]:
+    """Group pairs by their archive snapshot hour — more than one group is a defect.
+
+    Call this before building any cross-sectional FX panel from the EODHD archive. A panel
+    whose members were sampled at different instants is not a cross-section; it is a mixture,
+    and every rank computed on it is partly a rank of the clock."""
+    groups: dict[int | None, list[str]] = {}
+    for p in pairs:
+        hour = EODHD_FX_SNAPSHOT_HOUR_UTC.get(canonical_pair(p), None)
+        groups.setdefault(hour, []).append(canonical_pair(p))
+    return groups
 
 
 def split_pair(symbol: str) -> tuple[str, str]:

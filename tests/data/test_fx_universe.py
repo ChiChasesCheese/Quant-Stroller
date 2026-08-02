@@ -15,6 +15,7 @@ from quant.data.fx import (
     foreign_currency,
     fx_tradeable_universe,
     is_reciprocal_duplicate,
+    snapshot_hours,
     split_pair,
     tradeable_start,
     usd_per_unit,
@@ -163,3 +164,20 @@ def test_usd_per_unit_panel_labels_by_foreign_currency() -> None:
     )
     assert list(panel.columns) == ["EUR", "JPY"]
     assert panel["JPY"].is_monotonic_increasing  # yen strengthening = rising column
+
+
+# ------------------------------------------------ archive snapshot-clock defect (qs-m8ez)
+
+
+def test_the_archive_mixes_two_snapshot_clocks() -> None:
+    """EUR/GBP are snapped at 22:00 UTC, the other majors at 00:00 — in the same directory,
+    with the same schema. A cross-section built across both is partly a rank of the clock."""
+    groups = snapshot_hours(fx_tradeable_universe("g10_major"))
+    assert set(groups) == {22, 0, None}
+    assert set(groups[22]) == {"EURUSD", "GBPUSD"}
+    assert groups[None] == ["AUDUSD"]  # no consistent snapshot hour exists at all
+    assert len(groups) > 1, "more than one group IS the finding"
+
+
+def test_snapshot_hours_canonicalizes_direction() -> None:
+    assert snapshot_hours(["USDEUR"]) == {22: ["EURUSD"]}
