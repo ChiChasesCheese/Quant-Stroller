@@ -18,15 +18,18 @@
 本探针把那条教训做成可执行的:**同一批标的、同一个退市名**,只改档案是否填充,判据就翻面。
 这正好说明它量的是填充策略,不是宇宙构成。
 
-修法(票里已写):判据从「最后一根 bar 的日期」改成「**最后一根有成交量/未停牌的 bar** 的
-日期」,这样在填充档案上也分得清「2020 年就死了」和「还活着」。
+**已修复(2026-08-02)**:判据从「最后一根 bar 的日期」改成 `_last_traded_ts` ——
+「最后一根**真正成交过**的 bar」(volume 缺失时回落到 close;两列都无则该票不携带信息,
+排除而不是以"最后一行日期"混进统计)。填充档案上从此也分得清「2019 年就死了」和「还活着」。
+
+修好之后,下面那条「同一批标的、只换存法」的对照**仍然通过** —— 但含义变了:它现在证明的
+是判据**不再随存储格式翻面**,而不是它会翻。xfail 标记随之摘除。
 """
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.core.audit import Severity
 from quant.data.quality import audit_universe
@@ -72,7 +75,6 @@ def _survivorship(frames: dict[str, pd.DataFrame]) -> tuple[str, dict[str, objec
     return check.severity.value, dict(check.detail)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-g8ml: 填充档案上 survivorship 恒 WARN,认不出退市名")
 def test_a_delisted_name_is_recognised_even_in_a_padded_archive() -> None:
     """核心契约:判据要回答「这个宇宙里有没有死掉的名字」,而不是「档案怎么存的」。"""
     severity, _detail = _survivorship(_universe(padded=True))
@@ -83,8 +85,9 @@ def test_a_delisted_name_is_recognised_even_in_a_padded_archive() -> None:
 def test_the_very_same_universe_passes_when_stored_truncated_positive_control() -> None:
     """阳性对照 —— 这条**就是**这张票的论证本身。
 
-    成分一模一样(同样五只活票 + 同一只 2019 年退的票),只把存法从「填充」换成「截断」,
-    判据就从 WARN 翻成 OK。一个会随存储格式翻面的判据,量的不是它自称在量的东西。
+    成分一模一样(同样五只活票 + 同一只 2019 年退的票),只把存法从「填充」换成「截断」。
+    修复前判据会因此从 WARN 翻成 OK —— 一个会随存储格式翻面的判据,量的不是它自称在量的
+    东西。修复后两种存法给出**同一个**答案,这条与上面那条一起把这件事钉死。
     """
     severity, detail = _survivorship(_universe(padded=False))
 

@@ -12,13 +12,13 @@ gated chokepoint. Also the canonical template for a full research pipeline.
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 import pandas as pd
 
 from quant.alpha.features import cs_zscore
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import SignalFn, run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -26,7 +26,7 @@ from quant.experiment.search import best, sweep
 from quant.model.combine import ic_weight
 from quant.portfolio.construction import vol_target
 
-STORE = CsvBarStore(root="market_data")
+STORE = CsvBarStore(root=resolve_baseline_root())
 LEDGER = LedgerRoot.canonical()
 
 
@@ -62,7 +62,10 @@ def vt_construct(w: pd.DataFrame, b: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def main() -> None:
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     close = _close(names)
     bundle = {"close": close}
     construct: Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame] = vt_construct

@@ -1,6 +1,6 @@
 """End-to-end: benchmark-relative stats on real committed OHLCV.
 
-Loads the committed daily close panel (``CsvBarStore(root="market_data")`` — no
+Loads the committed daily close panel (``CsvBarStore(root=resolve_baseline_root())`` — no
 network), builds a simple long-only cross-sectional momentum basket's daily
 return, and compares it to a benchmark — SPY's daily return if present, else an
 equal-weight basket of the same names. Prints ``relative_summary``: beta, alpha,
@@ -19,6 +19,7 @@ import pandas as pd
 
 from quant.backtest.benchmark import relative_summary
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 
 UNIVERSE = [
@@ -40,6 +41,22 @@ UNIVERSE = [
 ]
 START = datetime(2010, 1, 1, tzinfo=UTC)
 END = datetime(2024, 12, 31, tzinfo=UTC)
+
+
+def _baseline_subset(codes: list[str]) -> pd.DataFrame:
+    """基线面板裁到本脚本自己的名单(qs-q3dn)。
+
+    旧代码逐个 ``store.read_bars`` 读退役的 ``market_data`` 根,2026-07-11 之后一律
+    FileNotFoundError。改读单一取数入口,但**保留本脚本原有的宇宙** —— 直接换成整个
+    90 名基线会静默改变这个实验测的是什么,而静默改变宇宙正是这一轮在消灭的错误类型。
+
+    缺名**大声失败**:悄悄少几只等于换了个宇宙还不告诉你。
+    """
+    panel = baseline_close_panel()
+    missing = [c for c in codes if c not in panel.columns]
+    if missing:
+        raise RuntimeError(f"baseline panel missing {missing} — universe would silently shrink")
+    return panel[codes]
 
 
 def _close_series(store: CsvBarStore, code: str) -> pd.Series | None:
@@ -82,13 +99,16 @@ def benchmark_return(store: CsvBarStore, close: pd.DataFrame) -> tuple[pd.Series
 
 
 def main() -> None:
-    store = CsvBarStore(root="market_data")
-    close = load_close_panel(store, UNIVERSE)
+    # qs-q3dn: 单一取数入口,保留本脚本原有的 UNIVERSE 宇宙。
+    close = _baseline_subset(list(UNIVERSE))
     print(
         f"committed close panel {close.shape}  {close.index[0].date()} .. {close.index[-1].date()}"
     )
 
     strat = momentum_basket_return(close).dropna()
+    # qs-q3dn: SPY 等基准仍需按标的读 bars。指向 `resolve_baseline_root()`(vendor 缓存),
+    # 不是退役的 market_data 根 —— 面板走单一入口,零散的按标的读走同一个根。
+    store = CsvBarStore(root=resolve_baseline_root())
     bench, bench_name = benchmark_return(store, close)
     print(f"benchmark: {bench_name}\n")
 

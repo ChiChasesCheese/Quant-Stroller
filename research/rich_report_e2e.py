@@ -6,7 +6,7 @@ It now carries the whole metric set (Sortino / Calmar / CAGR / total return /
 avg daily return / win-day % / MaxDD duration) and the family tag on
 ``result.detail``, and ``format_report`` renders them in a PERFORMANCE block.
 
-This script loads the committed daily close panel (``CsvBarStore(root="market_data")``
+This script loads the committed daily close panel (``CsvBarStore(root=resolve_baseline_root())``
 — no network), runs a simple cross-sectional momentum signal through the mandatory
 ``run_experiment`` chokepoint, and prints the rich table so you can see every
 field populated on *real* data, with real gates and real trade stats.
@@ -23,6 +23,7 @@ import pandas as pd
 
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -49,9 +50,25 @@ END = datetime(2024, 12, 31, tzinfo=UTC)
 LEDGER = LedgerRoot.canonical()
 
 
+def _baseline_subset(codes: list[str]) -> pd.DataFrame:
+    """基线面板裁到本脚本自己的名单(qs-q3dn)。
+
+    旧代码逐个 ``store.read_bars`` 读退役的 ``market_data`` 根,2026-07-11 之后一律
+    FileNotFoundError。改读单一取数入口,但**保留本脚本原有的宇宙** —— 直接换成整个
+    90 名基线会静默改变这个实验测的是什么,而静默改变宇宙正是这一轮在消灭的错误类型。
+
+    缺名**大声失败**:悄悄少几只等于换了个宇宙还不告诉你。
+    """
+    panel = baseline_close_panel()
+    missing = [c for c in codes if c not in panel.columns]
+    if missing:
+        raise RuntimeError(f"baseline panel missing {missing} — universe would silently shrink")
+    return panel[codes]
+
+
 def load_close_panel(symbols: list[str]) -> pd.DataFrame:
     """(dates x tickers) close panel from the committed CSV baseline — no network."""
-    store = CsvBarStore(root="market_data")
+    store = CsvBarStore(root=resolve_baseline_root())
     series: dict[str, pd.Series] = {}
     for code in symbols:
         bars = store.read_bars(Symbol("us", "stock", code), "1d", start=START, end=END)

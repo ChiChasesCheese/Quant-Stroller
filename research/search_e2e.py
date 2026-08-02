@@ -12,23 +12,25 @@ size of the search, mechanically, not on the honour system. We print the ranked 
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 from quant.backtest.engine import SignalFn
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.ledger import LedgerRoot
 from quant.experiment.search import best, sweep
 
-STORE = CsvBarStore(root="market_data")
+STORE = CsvBarStore(root=resolve_baseline_root())
 LEDGER = LedgerRoot.canonical()
 
 
 def load_close_panel() -> pd.DataFrame:
     """(dates x tickers) close panel from the committed CSV baseline — no network."""
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     series: dict[str, pd.Series] = {}
     for code in names:
         bars = STORE.read_bars(Symbol("us", "stock", code), "1d")

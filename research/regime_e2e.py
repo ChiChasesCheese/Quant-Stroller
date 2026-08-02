@@ -1,7 +1,7 @@
 """End-to-end: regime decomposition on the committed daily OHLCV baseline.
 
 Builds an equal-weight daily-return basket across every ``market_data/us/stock/*``
-name (``CsvBarStore(root="market_data")`` — no network), then prints
+name (``CsvBarStore(root=resolve_baseline_root())`` — no network), then prints
 ``regime_breakdown`` so the 2008 GFC / 2020 COVID / 2022 hike windows sit next to
 the full-sample number. This is the freqtrade-style per-regime view that
 ``docs/reference/validation-methodology.md`` (section 6) requires.
