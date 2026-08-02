@@ -108,21 +108,51 @@ def parse_tick_csv(text: str) -> pd.DataFrame:
     raw = pd.read_csv(
         io.StringIO(text),
         header=None,
-        names=["stamp", "bid_px", "ask_px", "vol"],
+        names=["stamp", "px_a", "px_b", "vol"],
         dtype={"stamp": str},
     )
     ts = pd.to_datetime(raw["stamp"], format="%Y%m%d %H%M%S%f", errors="coerce")
+    lo = raw["px_a"].astype("float64")
+    hi = raw["px_b"].astype("float64")
+    swapped = _column_order_is_swapped(lo, hi)
+    if swapped:
+        lo, hi = hi, lo
     out = pd.DataFrame(
-        {
-            "ts": _to_utc(ts),
-            "bid_px": raw["bid_px"].astype("float64"),
-            "ask_px": raw["ask_px"].astype("float64"),
-            "bid_sz": pd.NA,
-            "ask_sz": pd.NA,
-        }
+        {"ts": _to_utc(ts), "bid_px": lo, "ask_px": hi, "bid_sz": pd.NA, "ask_sz": pd.NA}
     )
     out = out.dropna(subset=["ts", "bid_px", "ask_px"])
-    return out.loc[:, LOB_COLS].sort_values("ts").reset_index(drop=True)
+    out = out.loc[:, LOB_COLS].sort_values("ts").reset_index(drop=True)
+    out.attrs["columns_swapped"] = swapped
+    return out
+
+
+#: Above this share of ask<bid rows, the file's two price columns are in the wrong order —
+#: below it, they are ordinary bad ticks. Nothing sits near the boundary in practice: the
+#: EURUSD 2007 archive is 100.0% crossed and the 2010+ files are ~0%.
+_SWAP_DETECTION_THRESHOLD = 0.90
+
+
+def _column_order_is_swapped(first: pd.Series, second: pd.Series) -> bool:
+    """True when the vendor wrote ask before bid in this file.
+
+    HistData's tick CSVs are documented as ``timestamp,bid,ask,volume``, and from ~2010 they
+    are. The early files are not: EURUSD 2007-01 is ``1.323700,1.323200`` — ask first — for
+    **100.0% of its 156,836 rows**.
+
+    Detecting this rather than assuming a cutoff date matters because of how it fails
+    otherwise. A "crossed" quote is normally one bad tick, so the sane response is to drop
+    it; apply that response to a wholly-inverted file and every spread in it silently becomes
+    NaN, an entire era of cost measurement quietly disappears, and the bars themselves stay
+    perfectly usable — so nothing downstream ever complains. A defect that only destroys the
+    thing you were going to *measure*, while leaving the thing you *look at* intact, is the
+    kind that survives for years. The rule here is deliberately empirical and per-file: a
+    date cutoff would be a guess about vendor history, this is an observation about the bytes
+    in hand."""
+    both = pd.concat([first, second], axis=1).dropna()
+    if len(both) < 100:
+        return False
+    crossed = float((both.iloc[:, 1] < both.iloc[:, 0]).mean())
+    return crossed > _SWAP_DETECTION_THRESHOLD
 
 
 def parse_m1_csv(text: str) -> pd.DataFrame:

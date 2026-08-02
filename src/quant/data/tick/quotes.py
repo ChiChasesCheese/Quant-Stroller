@@ -32,12 +32,21 @@ import pandas as pd
 from quant.data.tick.aggregate import BAR_COLS, BarFreq
 
 #: Bars plus the microstructure the book knows and a trade tape does not.
+#:
+#: ``crossed_share`` is not decoration. A crossed quote is dropped from the spread stats
+#: (it is a defect, not a negative cost), which means a bar whose quotes are *all* crossed
+#: still has perfectly good OHLC and a silently NaN spread. That combination — prices fine,
+#: cost gone — is invisible to every downstream consumer that looks at prices. Carrying the
+#: rate in the bar makes the hole countable. Found the hard way: HistData's 2007 EURUSD tick
+#: files have their bid/ask columns reversed, so 100% of that era read as crossed and an
+#: entire decade of measured cost evaporated into NaN without a single error.
 QUOTE_BAR_COLS = [
     *BAR_COLS,
     "spread_bps_mean",
     "spread_bps_median",
     "spread_bps_p95",
     "n_quotes",
+    "crossed_share",
 ]
 
 __all__ = ["QUOTE_BAR_COLS", "measured_spread_bps", "quote_bars", "spread_bps"]
@@ -80,6 +89,7 @@ def quote_bars(
     ask = q["ask_px"].astype(float)
     q["px"] = {"mid": (bid + ask) / 2.0, "bid": bid, "ask": ask}[price]
     q["spr"] = spread_bps(q)
+    q["bad"] = q["spr"].isna().astype(float)
     q = q.dropna(subset=["px"])
     if q.empty:
         return _empty()
@@ -97,6 +107,7 @@ def quote_bars(
             "spread_bps_median": grouped["spr"].median(),
             "spread_bps_p95": grouped["spr"].quantile(0.95),
             "n_quotes": grouped["px"].size().astype("int64"),
+            "crossed_share": grouped["bad"].mean(),
         }
     )
     # ts = bucket CLOSE, not its start (repo-wide bar convention).
@@ -130,6 +141,7 @@ def resample_quote_bars(bars: pd.DataFrame, freq: BarFreq) -> pd.DataFrame:
     key = (b["ts"] - width).dt.floor(delta)
     b["_w"] = b["spread_bps_mean"] * b["n_quotes"]
     b["_wm"] = b["spread_bps_median"] * b["n_quotes"]
+    b["_wc"] = b.get("crossed_share", 0.0) * b["n_quotes"]
     g = b.groupby(key, sort=True)
     n = g["n_quotes"].sum()
     out = pd.DataFrame(
@@ -143,6 +155,7 @@ def resample_quote_bars(bars: pd.DataFrame, freq: BarFreq) -> pd.DataFrame:
             "spread_bps_median": g["_wm"].sum() / n,
             "spread_bps_p95": g["spread_bps_p95"].max(),
             "n_quotes": n.astype("int64"),
+            "crossed_share": g["_wc"].sum() / n,
         }
     )
     out.index = out.index + delta

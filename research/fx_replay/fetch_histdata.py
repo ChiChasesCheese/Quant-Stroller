@@ -56,17 +56,54 @@ def do_month(src: HistDataQuoteSource, root: Path, pair: str, year: int, month: 
     return f"ok n={len(ticks)} bars={len(bars)}"
 
 
+def repair_month(root: Path, pair: str, year: int, month: int) -> str:
+    """Re-normalize an already-stored month whose bid/ask columns were written reversed.
+
+    The archive is the SoT, so a defect that got past the parser has to be fixed *in* it,
+    not compensated for downstream. The swap is deterministic and self-checking: after it,
+    ask > bid on essentially every row, which is exactly the condition that identified the
+    defect in the first place."""
+    tick_path = root / pair / "tick" / f"{year:04d}-{month:02d}.parquet"
+    if not tick_path.is_file():
+        return "absent"
+    ticks = pd.read_parquet(tick_path)
+    if ticks.empty:
+        return "empty"
+    crossed = float((ticks["ask_px"] < ticks["bid_px"]).mean())
+    if crossed <= 0.90:
+        return "clean"
+    ticks = ticks.rename(columns={"bid_px": "ask_px", "ask_px": "bid_px"})
+    ticks = ticks.loc[:, ["ts", "bid_px", "bid_sz", "ask_px", "ask_sz"]]
+    ticks.to_parquet(tick_path, index=False)
+    bar_path = root / pair / "m1q" / f"{year:04d}-{month:02d}.parquet"
+    bar_path.parent.mkdir(parents=True, exist_ok=True)
+    quote_bars(ticks, "1min").to_parquet(bar_path, index=False)
+    return f"REPAIRED crossed={crossed:.3f} n={len(ticks)}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="", help="archive root; default = data layer's")
     ap.add_argument("--start-year", type=int, default=2007)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--pairs", default="")
+    ap.add_argument("--repair", action="store_true", help="normalize stored swapped months")
     args = ap.parse_args()
 
     root = Path(args.root) if args.root else default_root()
     root.mkdir(parents=True, exist_ok=True)
     pairs = args.pairs.split(",") if args.pairs else fx_tradeable_universe("g10_major")
+    if args.repair:
+        fixed = 0
+        for pair in pairs:
+            for f in sorted((root / pair / "tick").glob("*.parquet")):
+                y, m = int(f.stem[:4]), int(f.stem[5:7])
+                status = repair_month(root, pair, y, m)
+                if status.startswith("REPAIRED"):
+                    fixed += 1
+                    print(f"{pair} {f.stem} {status}", flush=True)
+        print(f"repair done: {fixed} months normalized")
+        return 0
     months = month_iter(args.start_year, pd.Timestamp.utcnow() - pd.DateOffset(months=1))
     # Chronological, pairs interleaved: an interrupted run then leaves a COMPLETE
     # cross-sectional panel for the years it reached, rather than one finished pair.

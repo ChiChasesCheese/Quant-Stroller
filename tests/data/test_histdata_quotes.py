@@ -185,3 +185,50 @@ def test_measured_spread_by_hour() -> None:
     assert set(out["group"]) == {14, 0}
     wide = out.set_index("group")["median_bps"]
     assert wide.loc[0] > 5 * wide.loc[14]
+
+
+# ------------------------------------------------- vendor column-order defect (qs-m8ez)
+
+# HistData's 2007 EURUSD tick files write ask BEFORE bid — 100.0% of 156,836 rows.
+_SWAPPED_CSV = "".join(
+    f"20070102 09{i:02d}00000,1.323700,1.323200,0\n" for i in range(60)
+) + "".join(f"20070102 10{i:02d}00000,1.323600,1.323100,0\n" for i in range(60))
+
+
+def test_swapped_price_columns_are_detected_and_normalized() -> None:
+    """A wholly-inverted file must not be read as 'every quote is a bad tick'.
+
+    Dropped-as-defect is the right response to a handful of crossed prints and the wrong
+    response to a file-wide column swap: it leaves the OHLC perfectly usable while silently
+    deleting every spread, so nothing downstream ever complains."""
+    lob = parse_tick_csv(_SWAPPED_CSV)
+    assert lob.attrs["columns_swapped"] is True
+    assert (lob["ask_px"] > lob["bid_px"]).all()
+    assert spread_bps(lob).notna().all()
+    assert spread_bps(lob).median() == pytest.approx(0.0005 / 1.32345 * 1e4, rel=1e-3)
+
+
+def test_correctly_ordered_files_are_left_alone() -> None:
+    lob = parse_tick_csv(
+        "".join(f"20170102 09{i:02d}00000,1.05155,1.05181,0\n" for i in range(120))
+    )
+    assert lob.attrs["columns_swapped"] is False
+    assert (lob["ask_px"] > lob["bid_px"]).all()
+
+
+def test_a_few_crossed_ticks_are_still_treated_as_defects() -> None:
+    """Below the detection threshold nothing is swapped — those really are bad ticks."""
+    rows = [f"20170102 09{i:02d}00000,1.05155,1.05181,0\n" for i in range(120)]
+    rows[5] = "20170102 090500000,1.06000,1.05000,0\n"  # one genuine crossed print
+    lob = parse_tick_csv("".join(rows))
+    assert lob.attrs["columns_swapped"] is False
+    assert spread_bps(lob).isna().sum() == 1
+
+
+def test_quote_bars_report_the_crossed_rate() -> None:
+    """Prices fine + cost silently NaN is the failure mode; the rate makes it countable."""
+    rows = [f"20170102 09{i:02d}00000,1.05155,1.05181,0\n" for i in range(4)]
+    rows[0] = "20170102 090000000,1.06000,1.05000,0\n"
+    bars = quote_bars(parse_tick_csv("".join(rows)), "1h", drop_partial=False)
+    assert "crossed_share" in bars.columns
+    assert bars["crossed_share"].iloc[0] == pytest.approx(0.25)
