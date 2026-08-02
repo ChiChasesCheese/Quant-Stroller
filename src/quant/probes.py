@@ -53,9 +53,6 @@ POSITIVE_CONTROL_MARKER = "positive_control"
 #: 会被 :func:`audit_probes` 自己报出来 —— 一条陈旧的豁免正是下一次遗漏的藏身处。
 LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset(
     {
-        "qs-3dwd",  # 30 个研究脚本用未复权 Yahoo 价
-        "qs-pj1g",  # gate_book 绕过累计计费
-        "qs-t435",  # RiskManager 六个控制默认关
         "qs-pg3r",  # 旗舰 PASS 是零成本臂
         "qs-zadr",  # cli.py 里 820 行只能靠 CliRunner 触达
         "qs-zzrq",  # 面板装配尾巴抄了四遍
