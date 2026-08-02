@@ -54,3 +54,25 @@
 - `quote_bars` 增加 `crossed_share` 列,让上面那种窟窿可数。
 
 关联:qs-m8ez · 后续票 qs-jmcq(FX 融资口径)/ qs-sbws(Yahoo FX 源缺陷标注)· PR #630
+
+## 2026-08-02(续)· qs-dny3:FX carry book 的完整生命周期
+
+按上一条的诊断**正向重设计**了一次(`research/fx_carry_book/`,预注册 `DESIGN.md` 在跑数之前提交)。
+
+**新增**
+
+- `quant.data.macro.sources.fred_csv_src.FredCsvMacroSource`:FRED **公开 CSV 端点,无需 API key**。
+  其余宏观适配器都要 key 或订阅(EODHD 的已于 2026-07-31 失效),这条让一条宏观序列**不必经过
+  采购决策**就能进系统。明确的边界:它取的是**当前修订版**不是 vintage,revised 序列(GDP/非农)
+  必须走 `alfred_src`;本次用它取的是**市场利率**——发生当天可观测、基本不修订,所以适用。
+- catalog 增加 **15 条短端利率**(`SR_USD` … `SR_CZK`),FX carry 的利差就是其中两条相减。
+  `SR_TRY` 刻意缺席:该序列 2008-04 即止,**因数据可得性排除一个货币必须发生在算任何收益之前**。
+  15 条基线已缓存进 `market_data/macro`(仓内 committed,离线可复现)。
+
+**修复**
+
+- `quant.data.fx.canonical_pair`:**美元对所有非 G10 货币都是基础货币**(`MXNUSD` → `USDMXN`)。
+  首版对表里没有的货币原样返回,于是面板加载器为 `MXNUSD` 找不到任何数据。
+  一个对不认识的货币静默放行的惯例表,比一个会报错的更糟。**这是用起来才发现的,不是写的时候。**
+
+关联:qs-dny3 · PR #630
