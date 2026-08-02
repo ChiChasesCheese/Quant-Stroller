@@ -448,10 +448,14 @@ def main() -> int:
         pm, bb = perf(r_d, ppy=252), perf(b_d, ppy=252)
         model_rows[seed] = {**pm, "d_sharpe": pm["sharpe"] - bb["sharpe"],
                             "d_maxdd": pm["maxdd"] - bb["maxdd"],
-                            "avg_exposure": float(e_d.mean())}  # fmt: skip
+                            "avg_exposure": float(e_d.mean()),
+                            "exposure_sd": float(e_d.std()),
+                            "exposure_p05": float(e_d.quantile(0.05)),
+                            "exposure_p95": float(e_d.quantile(0.95))}  # fmt: skip
         print(f"  seed {seed}: OOS n={pm['n']:4d}d  Sharpe {pm['sharpe']:+.3f} "
               f"(d {pm['sharpe'] - bb['sharpe']:+.3f})  maxDD {pm['maxdd']:7.2f}% "
-              f"(d {pm['maxdd'] - bb['maxdd']:+.2f}pt)  avg exposure {e_d.mean():.3f}")  # fmt: skip
+              f"(d {pm['maxdd'] - bb['maxdd']:+.2f}pt)  exposure {e_d.mean():.3f}"
+              f" +-{e_d.std():.3f} [{e_d.quantile(0.05):.2f},{e_d.quantile(0.95):.2f}]")  # fmt: skip
     report["model"] = model_rows
     d_sh = [v["d_sharpe"] for v in model_rows.values()]
     d_dd = [v["d_maxdd"] for v in model_rows.values()]
@@ -483,26 +487,6 @@ def main() -> int:
     report["verdict"] = {"K1": True, "K2": k2, "K3": k3, "outcome": outcome,
                          "n_seeds_gate_pass": n_pass}  # fmt: skip
     print(f"\n  VERDICT: {outcome}")
-
-    model_rows = {}
-    for seed in SEEDS:
-        e = walk_forward_exposure(panel, base, seed)
-        r = (base * e.shift(1)).dropna()
-        pm = perf(r)
-        b = perf(base.reindex(r.index))
-        model_rows[seed] = {**pm, "d_sharpe": pm["sharpe"] - b["sharpe"],
-                            "d_maxdd": pm["maxdd"] - b["maxdd"],
-                            "avg_exposure": float(e.dropna().mean())}  # fmt: skip
-        print(f"  seed {seed}: OOS n={pm['n']:3d}  Sharpe {pm['sharpe']:+.3f} (Δ{pm['sharpe'] - b['sharpe']:+.3f})  "
-              f"maxDD {pm['maxdd']:7.2f}% (Δ{pm['maxdd'] - b['maxdd']:+.2f}pt)  "
-              f"avg exposure {e.dropna().mean():.3f}")  # fmt: skip
-    report["model"] = model_rows
-    d_sh = [v["d_sharpe"] for v in model_rows.values()]
-    d_dd = [v["d_maxdd"] for v in model_rows.values()]
-    print(
-        f"\n  seed spread: ΔSharpe [{min(d_sh):+.3f}, {max(d_sh):+.3f}]  "
-        f"ΔmaxDD [{min(d_dd):+.2f}, {max(d_dd):+.2f}]pt"
-    )
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=1, default=float))
