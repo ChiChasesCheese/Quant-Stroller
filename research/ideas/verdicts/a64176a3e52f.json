@@ -1,0 +1,11 @@
+{
+  "idea_id": "a64176a3e52f",
+  "decision": "reject",
+  "rationale": "openalgo is a broker/execution platform (order routing, UI), no testable signal or factor implied — tool not alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-02",
+  "ticket_id": ""
+}

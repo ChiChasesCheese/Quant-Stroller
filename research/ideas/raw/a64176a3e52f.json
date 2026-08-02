@@ -1,0 +1,37 @@
+{
+  "idea_id": "a64176a3e52f",
+  "source": "github",
+  "title": "marketcalls/openalgo",
+  "url": "https://github.com/marketcalls/openalgo",
+  "summary": "Open Source Algo Trading Platform for Everyone",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-02",
+  "raw": {
+    "full_name": "marketcalls/openalgo",
+    "description": "Open Source Algo Trading Platform for Everyone",
+    "url": "https://github.com/marketcalls/openalgo",
+    "stars": 2361,
+    "pushed_at": "2026-08-01T20:22:48Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "algotrading",
+      "amibroker",
+      "chartink",
+      "flask",
+      "metatrader",
+      "openalgo",
+      "python",
+      "quantative-trading",
+      "quantitative-finance",
+      "reactjs",
+      "self-hosting",
+      "sqlite",
+      "stock-market",
+      "stocks",
+      "trade-automation",
+      "trading-bot",
+      "tradingview"
+    ]
+  }
+}

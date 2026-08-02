@@ -1,0 +1,36 @@
+{
+  "idea_id": "3ea1c9426bcb",
+  "source": "github",
+  "title": "edtechre/pybroker",
+  "url": "https://github.com/edtechre/pybroker",
+  "summary": "Algorithmic Trading in Python with Machine Learning",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-02",
+  "raw": {
+    "full_name": "edtechre/pybroker",
+    "description": "Algorithmic Trading in Python with Machine Learning",
+    "url": "https://github.com/edtechre/pybroker",
+    "stars": 3465,
+    "pushed_at": "2026-08-01T20:38:18Z",
+    "language": "Python",
+    "topics": [
+      "ai",
+      "algorithmic-trading",
+      "algotrading",
+      "artificial-intelligence",
+      "backtesting",
+      "crypto",
+      "cryptocurrency",
+      "data-science",
+      "finance",
+      "framework",
+      "investment",
+      "machine-learning",
+      "python",
+      "quantitative-finance",
+      "stocks",
+      "trading",
+      "trading-strategies"
+    ]
+  }
+}

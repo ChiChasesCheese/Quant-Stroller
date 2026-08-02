@@ -1,0 +1,11 @@
+{
+  "idea_id": "cce44055d6f1",
+  "decision": "reject",
+  "rationale": "Vibe-Trading is an LLM trading-agent framework (agent orchestration + MCP), not a testable factor/signal — tool not alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-02",
+  "ticket_id": ""
+}

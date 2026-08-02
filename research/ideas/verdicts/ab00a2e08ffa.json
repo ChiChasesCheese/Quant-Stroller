@@ -1,0 +1,11 @@
+{
+  "idea_id": "ab00a2e08ffa",
+  "decision": "reject",
+  "rationale": "investing-algorithm-framework is a generic backtest/deploy framework, no specific mechanism or data path — tool not alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-02",
+  "ticket_id": ""
+}

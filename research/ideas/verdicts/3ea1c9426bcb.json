@@ -1,0 +1,11 @@
+{
+  "idea_id": "3ea1c9426bcb",
+  "decision": "reject",
+  "rationale": "backtesting/ML framework (pybroker), not a specific testable alpha signal or data source — generic tool, rejected per GitHub-repo rubric",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-02",
+  "ticket_id": ""
+}

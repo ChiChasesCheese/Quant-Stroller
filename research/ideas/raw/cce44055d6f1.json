@@ -1,0 +1,29 @@
+{
+  "idea_id": "cce44055d6f1",
+  "source": "github",
+  "title": "HKUDS/Vibe-Trading",
+  "url": "https://github.com/HKUDS/Vibe-Trading",
+  "summary": "Vibe-Trading: Your Personal Trading Agent",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-02",
+  "raw": {
+    "full_name": "HKUDS/Vibe-Trading",
+    "description": "Vibe-Trading: Your Personal Trading Agent",
+    "url": "https://github.com/HKUDS/Vibe-Trading",
+    "stars": 29175,
+    "pushed_at": "2026-08-02T02:28:27Z",
+    "language": "Python",
+    "topics": [
+      "ai-agent",
+      "algorithmic-trading",
+      "backtesting",
+      "fintech",
+      "llm",
+      "mcp",
+      "multi-agent",
+      "python",
+      "quantitative-finance",
+      "trading"
+    ]
+  }
+}

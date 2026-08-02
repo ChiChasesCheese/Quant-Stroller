@@ -1,0 +1,33 @@
+{
+  "idea_id": "ab00a2e08ffa",
+  "source": "github",
+  "title": "coding-kitties/investing-algorithm-framework",
+  "url": "https://github.com/coding-kitties/investing-algorithm-framework",
+  "summary": "Framework for quantitative trading. Complete framework for development, backtesting, and deploying automated trading algorithms and trading bots.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-02",
+  "raw": {
+    "full_name": "coding-kitties/investing-algorithm-framework",
+    "description": "Framework for quantitative trading. Complete framework for development, backtesting, and deploying automated trading algorithms and trading bots.",
+    "url": "https://github.com/coding-kitties/investing-algorithm-framework",
+    "stars": 1620,
+    "pushed_at": "2026-08-01T20:08:36Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "backtesting",
+      "backtesting-trading-strategies",
+      "cryptocurrency",
+      "python",
+      "quantitative",
+      "quantitative-analysis",
+      "quantitative-finance",
+      "quantitative-trading",
+      "trade",
+      "trading",
+      "trading-bot",
+      "trading-bots",
+      "trading-strategies"
+    ]
+  }
+}
