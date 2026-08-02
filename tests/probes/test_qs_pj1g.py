@@ -16,6 +16,11 @@ verdict(只跑 DSR + 分散度两个闸)并 `record()` 落库,写进去的是 `v
 
 探针钉的是**不变量**而不是实现:*任何能移动离散度的行,都必须被计费*。这样即使日后
 `gate_book` 改走别的路径,只要它还写 ledger,这条就仍然成立。
+
+**已修复(2026-08-02)**:`gate_book` 在建闸**之前**调 `family_history` 付费,并把
+`n_trials` / `n_trials_effective` / `n_trials_effective_scope` 三列写进行里 —— 与
+`run_experiment` 同一套约定。ADR-0004 说判决只应来自一个地方;在收敛到那一步之前,
+第二个生产者至少得结同一笔账。xfail 标记随之摘除,探针转为永久回归守卫。
 """
 
 from __future__ import annotations
@@ -24,7 +29,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.experiment.book import gate_book
 from quant.experiment.ledger import family_history
@@ -53,7 +57,6 @@ def _book_row(root: Path, *, n_trials: int = 5) -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-pj1g: gate_book 写 ledger 但不付累计试验费")
 def test_a_book_verdict_pays_the_cumulative_charge(tmp_path: Path) -> None:
     """核心契约:搜索发生了,就必须记在这条 family 的账上。"""
     _book_row(tmp_path, n_trials=5)
@@ -73,6 +76,9 @@ def test_that_same_row_does_move_the_dispersion_positive_control(tmp_path: Path)
     行数不能少于 3:``_realized_dispersion`` 在 ``len(kept) >= 3`` 之前返回 ``None``。
     这条对照最初只写了两行,于是它测到的是那个阈值而不是 book 行的可见性 —— 同一类错误
     正是 qs-ge8a 被撤回的原因。
+
+    修复后这条钉住的是**两侧一致**:同一批行既定得出基准,也付得出账。修复前它钉的是
+    ``prior_trials == 0``(即那条非对称本身),现在那个数是 15。
     """
     for i in range(3):
         gate_book(
@@ -87,7 +93,7 @@ def test_that_same_row_does_move_the_dispersion_positive_control(tmp_path: Path)
     prior_trials, dispersion = family_history(tmp_path, _FAMILY)
 
     assert dispersion is not None  # 三行纯 book 行 -> 基准被它们决定
-    assert prior_trials == 0  # ...而它们一分钱试验费都没付
+    assert prior_trials >= 15  # ...而现在它们也确实付了账(3 行 x 5 次试验)
 
 
 def test_the_counter_itself_works_positive_control(tmp_path: Path) -> None:
