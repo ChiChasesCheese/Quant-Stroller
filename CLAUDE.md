@@ -150,6 +150,12 @@ low-corr pods/books, not count.
 bd=status/claim; ledger=numbers; research-log/ideas=narrative.
 `research/backlog/*.md` **retired + gitignored** — do not recreate checkbox tickets there.
 
+**探针先于主张(ADR-0012,闸:`uv run python -m quant.probes`)**:立一张 `bug` 票之前,先在
+`tests/probes/test_<票号>.py` 写出让它**变红**的探针 —— 一个 `xfail(strict=True)` 的主张 +
+一个 `positive_control` 的阳性对照。写不出红探针 ⇒ 你还没证明缺陷存在,不许立票;修好 ⇒
+XPASS ⇒ CI 红 ⇒ 回来关票。**能写成探针的断言不要写成文档**(文档管「为什么」,探针管「是不是」)。
+写法与边界见 `tests/probes/README.md`。
+
 **Multi-agent:** default topology = **supervisor–worker** (not peer swarm). Before coding
 `git fetch` + `gh pr list` + `bd ready`; one ticket → one worktree → one PR; WIP ≤ 3–5;
 orchestrator/supervisor must not write the primary checkout (see `.claude/settings.json` +

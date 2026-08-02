@@ -43,6 +43,13 @@ if [ -n "$src_changed" ] || [ -n "$docs_changed" ]; then
     uv run python -m quant.docsgov all || fail "docsgov all"
 fi
 
+# 探针闸(ADR-0012):每一张开放缺陷票都要有 tests/probes/test_<票>.py。
+# **无条件跑**,因为它判的是票据状态而不是代码 —— 一次"只改文档"的 push 之前同样可能刚立了
+# 一张没有探针的缺陷票。本地这一跑读的是 live 的 bd;CI 读的是滞后的镜像,所以这里才是
+# 新票被门到的**最早**时刻,CI 只是兜底。
+echo "[pre-push] probes(缺陷主张必须携带可执行探针)"
+uv run python -m quant.probes || fail "quant.probes"
+
 # resolved market-config 快照:改了 config/markets 或 config 代码后须同步。
 if [ -n "$mkt_changed" ]; then
     echo "[pre-push] resolve_market_configs --check(resolved 快照同步)"
