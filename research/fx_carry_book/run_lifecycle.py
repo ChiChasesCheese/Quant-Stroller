@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from quant.data.fx import canonical_pair, tradeable_start, usd_per_unit
 from quant.data.macro.sources.fred_csv_src import FredCsvMacroSource
+from quant.data.macro.store import MacroStore
 from quant.data.quality import min_detectable_sharpe
 from quant.data.tick.histdata import default_root
 from quant.data.tick.quotes import resample_quote_bars
@@ -106,10 +107,20 @@ def measured_spreads(root: Path) -> dict[str, float]:
 
 
 def short_rates() -> pd.DataFrame:
-    """Monthly short rates in percent, LAGGED — month-end knows last month's print."""
-    src = FredCsvMacroSource()
+    """Monthly short rates in percent, LAGGED — month-end knows last month's print.
+
+    Cache-first out of ``market_data/macro`` (the committed baseline), network only as a
+    fallback. Not an optimization: fornax reaches FRED with ``curl`` but every Python HTTP
+    client there times out on the read, so a research run that depended on a live fetch
+    would be reproducible on one machine and not the other."""
     ids = [f"SR_{c}" for c in ["USD", *CCYS]]
-    raw = src.fetch(ids, datetime(1995, 1, 1, tzinfo=UTC), datetime(2030, 1, 1, tzinfo=UTC))
+    lo, hi = datetime(1995, 1, 1, tzinfo=UTC), datetime(2030, 1, 1, tzinfo=UTC)
+    store = MacroStore()
+    raw = store.read(ids, lo, hi)
+    if raw.empty:
+        raw = FredCsvMacroSource().fetch(ids, lo, hi)
+        if not raw.empty:
+            store.write(raw)
     wide = raw.pivot_table(index="date", columns="series_id", values="value")
     wide.index = pd.DatetimeIndex(wide.index).tz_localize(None) + pd.offsets.MonthEnd(0)
     wide = wide.sort_index().shift(RATE_LAG_MONTHS)
