@@ -109,6 +109,46 @@ def quote_bars(
     return out.loc[:, QUOTE_BAR_COLS].reset_index(drop=True)
 
 
+def resample_quote_bars(bars: pd.DataFrame, freq: BarFreq) -> pd.DataFrame:
+    """Coarsen quote bars to a wider interval, carrying the spread stats correctly.
+
+    Prices roll up the usual way. The spread does **not**: a plain mean over sub-bars
+    weights a quiet minute holding 3 quotes the same as an active one holding 800, which
+    systematically understates the cost of trading in liquid conditions and overstates it in
+    thin ones. We weight by ``n_quotes``. The p95 cannot be pooled from sub-bar p95s at all,
+    so it is reported as the max of them — an upper bound, labelled as such by being the
+    only conservative direction available without the raw ticks.
+    """
+    if bars.empty:
+        return _empty()
+    b = bars.copy()
+    b["ts"] = pd.to_datetime(b["ts"], utc=True)
+    delta = pd.Timedelta(freq)
+    # Bars are close-stamped, so bucket by the bar's OPEN instant (ts - its own width) to
+    # avoid a bar that closes exactly on a boundary landing in the following bucket.
+    width = b["ts"].diff().median()
+    key = (b["ts"] - width).dt.floor(delta)
+    b["_w"] = b["spread_bps_mean"] * b["n_quotes"]
+    b["_wm"] = b["spread_bps_median"] * b["n_quotes"]
+    g = b.groupby(key, sort=True)
+    n = g["n_quotes"].sum()
+    out = pd.DataFrame(
+        {
+            "open": g["open"].first(),
+            "high": g["high"].max(),
+            "low": g["low"].min(),
+            "close": g["close"].last(),
+            "volume": 0.0,
+            "spread_bps_mean": g["_w"].sum() / n,
+            "spread_bps_median": g["_wm"].sum() / n,
+            "spread_bps_p95": g["spread_bps_p95"].max(),
+            "n_quotes": n.astype("int64"),
+        }
+    )
+    out.index = out.index + delta
+    return out.rename_axis("ts").reset_index().loc[:, QUOTE_BAR_COLS]
+
+
 def measured_spread_bps(
     lob: pd.DataFrame,
     *,

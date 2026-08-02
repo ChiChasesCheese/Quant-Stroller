@@ -68,7 +68,9 @@ def main() -> int:
     root.mkdir(parents=True, exist_ok=True)
     pairs = args.pairs.split(",") if args.pairs else fx_tradeable_universe("g10_major")
     months = month_iter(args.start_year, pd.Timestamp.utcnow() - pd.DateOffset(months=1))
-    jobs = [(p, y, m) for p in pairs for (y, m) in months]
+    # Chronological, pairs interleaved: an interrupted run then leaves a COMPLETE
+    # cross-sectional panel for the years it reached, rather than one finished pair.
+    jobs = [(p, y, m) for (y, m) in months for p in pairs]
     print(f"{len(pairs)} pairs x {len(months)} months = {len(jobs)} jobs -> {root}", flush=True)
 
     missing: dict[str, list[str]] = {}
