@@ -46,6 +46,16 @@ qs-ge8a(已撤回)用 `max(date)` 检验幸存者偏差,而档案是**按完整�
 - 存量走 `quant.probes.LEGACY_UNPROBED_BUGS`,**只能变短** —— 一条已有探针却留在白名单里的票
   会被闸自己报出来。
 
+## 修好一条之后
+
+1. 探针 **XPASS** ⇒ CI 红(strict xfail 的本意);
+2. 摘掉 `xfail` 标记,让它转为**永久回归守卫**(探针不随票关闭而删除);
+3. `bd close <票号>`;
+4. **同一个 PR 里刷新票据镜像**:`bash scripts/refresh_ticket_mirror.sh`。
+
+第 4 步不是可选的。本地闸读 live `bd`,**CI 读已提交的镜像** —— 只做前三步会让 CI 报
+`no-claim`:镜像里那张票还开着,而探针已经没有主张了。这个顺序在 qs-q3dn 上真实踩过一次。
+
 ## 跑
 
 ```bash

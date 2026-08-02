@@ -18,9 +18,20 @@
 
 探针钉的是**可读性契约**:一行里并存的两个 Sharpe,必须能被读出它们各自的样本。
 不钉「必须相等」—— 它们本来就该不等(基准相对统计只在重叠期有意义),问题是**没说**。
+
+**部分修复(2026-08-02)**:`n_obs` 已写进 ledger 行,可读性那一半补上了。判据也随之
+改正:原来它在**自己拼**一行来断言,于是看不见真正写入方的改动 —— 转写不是观察。
+现在用 AST 读 `harness` 里那个 `ledger_row` 字面量到底写了哪些列。
+
+**仍未修复**:四个 Sharpe 实现、三个换手定义仍然各自为政(`metrics` / `gates` /
+`tearsheet` / `reconkile` 的 ddof=0)。收敛成「一个量一个定义」要改动四个模块并重述
+每一条历史行的口径,是比加一列大得多的一次改动 —— 下面第二条主张就钉着它,保持红。
 """
 
 from __future__ import annotations
+
+import ast
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -55,16 +66,62 @@ def _row_shaped_like_the_ledger() -> dict[str, object]:
     }
 
 
-@pytest.mark.xfail(strict=True, reason="qs-un46: 一行里两个 Sharpe,但只有一个样本量可读")
+def _columns_the_harness_writes() -> set[str]:
+    """`finish_experiment` 里 `ledger_row` 字面量的键 —— 读**真正的写入方**,不是转写它。
+
+    探针最初拿自己拼的一行来断言,于是 harness 加了 `n_obs` 它也看不见。一个只会同意
+    自己的判据不可能与代码分歧,和恒真的断言是同一种病。
+    """
+    tree = ast.parse(Path("src/quant/experiment/harness.py").read_text(encoding="utf-8"))
+    keys: set[str] = set()
+    for node in ast.walk(tree):
+        # `ledger_row: dict[str, Any] = {...}` 是 AnnAssign,不是 Assign —— 只认后者
+        # 会让判据静默地什么都找不到,而"找不到"和"没写这一列"长得一模一样。
+        targets = (
+            node.targets
+            if isinstance(node, ast.Assign)
+            else [node.target]
+            if isinstance(node, ast.AnnAssign)
+            else []
+        )
+        if not any(isinstance(tgt, ast.Name) and tgt.id == "ledger_row" for tgt in targets):
+            continue
+        for k in getattr(node.value, "keys", []):
+            if isinstance(k, ast.Constant) and isinstance(k.value, str):
+                keys.add(k.value)
+    if not keys:
+        raise AssertionError("提不出 ledger_row 的列 —— 判据本身坏了,不是缺陷不存在")
+    return keys
+
+
 def test_every_sharpe_on_a_ledger_row_states_its_own_sample() -> None:
     """核心契约:同一行里的每个 Sharpe 都要能被读出它跑在多少根上。
 
-    今天只有 ``ts_n_obs`` 存在;全样本那个 ``sharpe`` 没有配套的 ``n_obs``,
-    于是两个数看起来平级,实际口径不同。
+    修复前只有 ``ts_n_obs``,全样本那个 ``sharpe`` 没有配套的 ``n_obs``,于是两个数
+    看起来平级,实际口径不同。
     """
-    row = _row_shaped_like_the_ledger()
+    written = _columns_the_harness_writes()
 
-    assert "n_obs" in row and "ts_n_obs" in row
+    assert "n_obs" in written, "全样本 sharpe 没有配套的样本量"
+
+
+@pytest.mark.xfail(strict=True, reason="qs-un46: Sharpe 仍有四个实现,一个量没有一个定义")
+def test_the_repo_has_one_canonical_sharpe() -> None:
+    """剩下的那一半:**一个量只有一个定义**。
+
+    今天有四份:`metrics`(excess/raw-std,N-1 根)、`gates`(N 根)、`tearsheet`
+    (与基准内联后的第三个 N)、`reconcile`(``ddof=0``,与全仓其余地方相反)。
+    可读性补上之后,它们至少不再冒充同一个数;但「改口径」仍然是「改四处并祈祷一致」。
+    """
+    import quant.backtest.metrics as m
+    import quant.experiment.reconcile as rc
+    import quant.experiment.tearsheet as ts
+
+    private_sharpes = [mod for mod in (rc, ts) if hasattr(mod, "_sharpe")]
+
+    assert not private_sharpes and hasattr(m, "sharpe"), (
+        f"仍有各自的私有实现:{[mod.__name__ for mod in private_sharpes]}"
+    )
 
 
 def test_the_two_sharpes_really_do_differ_positive_control() -> None:

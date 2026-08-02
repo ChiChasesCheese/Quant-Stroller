@@ -133,6 +133,15 @@ timing book 该均值即自身 buy-hold 回退),`n_trials` 取累计 DSR 计费�
 schema-tolerant 老行读 NULL)。这是报告标准化的最后一块:**报告必须可查询、可排序**——否则 scoreboard
 只能按绝对 Sharpe 排名,而那可能大半是市场 beta。按 **alpha** 排名从此是一次查询,不是手算。
 
+**每个 Sharpe 都要说出自己的样本(qs-un46)**:这次展平的后果是一行里**并存两个 Sharpe**
+——全样本的 `sharpe` 与只在基准重叠期上统计的 `ts_sharpe`——而此前**只有后者**带 `ts_n_obs`。
+两个数看起来平级、实际口径不同,读一条 PASS 的人无从回答「这个 0.675 是哪个口径」。现在
+`n_obs` 也随行落账。注意它是 `len(oos) - 1`:`compute_metrics` 走 equity 往返
+(`(1+oos).cumprod()` 再 `pct_change().dropna()`)会掉第一根,而 DSR 闸拿的是原始 `oos`(N 根)。
+这两个数**本就该被看见,而不是被抹平**——抹平要把四个模块的 Sharpe 实现(`metrics` 的
+excess/raw-std、`gates`、`tearsheet` 内联后的第三个 N、`reconcile` 的 `ddof=0`)收敛成一个,
+那是比加一列大得多的改动,仍然开着(探针 `tests/probes/test_qs_un46.py` 钉着它)。
+
 **融资披露(qs-mrf2)**:标准报告还有两个**必填**字段 `net_exposure` / `financing_rate`
 (→ ledger 列 `ts_net_exposure` / `ts_financing_rate` / `ts_financing_undisclosed`)。
 `net_exposure` 由 `run_experiment` 从**实际 OOS 权重**量出(`quant.portfolio.allocation.net_exposure`
