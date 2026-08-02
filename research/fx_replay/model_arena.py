@@ -214,10 +214,10 @@ def arm_retrain(d, dev, seed, epochs, out):
     np.random.seed(seed)
     model = Perceiver(**MODEL_CFG).to(dev)
     n_par = sum(p.numel() for p in model.parameters())
-    xtr = torch.from_numpy(d["X_train"]).float()
+    xtr = torch.from_numpy(np.ascontiguousarray(d["X_train"])).float()
     ytr = torch.from_numpy(d["y_train"].astype(np.int64))
-    xva = torch.from_numpy(d["X_val"]).float().to(dev)
-    yva = torch.from_numpy(d["y_val"].astype(np.int64)).to(dev)
+    xva = np.ascontiguousarray(d["X_val"])
+    yva = d["y_val"].astype(np.int64)
     loader = DataLoader(TensorDataset(xtr, ytr), batch_size=256, shuffle=True, drop_last=True)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-2)
     lossf = nn.CrossEntropyLoss()
@@ -231,8 +231,15 @@ def arm_retrain(d, dev, seed, epochs, out):
             loss.backward()
             opt.step()
         model.eval()
+        # Batched: a full-set forward on a 200k-row validation split OOMs a 24GB card
+        # inside attention, and silently doing it only for small sets would make the
+        # control run and the clean run differ in something other than the data.
         with torch.no_grad():
-            va = float((model(xva).argmax(1) == yva).float().mean())
+            hit = 0
+            for i in range(0, len(xva), 4096):
+                xb = torch.from_numpy(xva[i : i + 4096]).to(dev).float()
+                hit += int((model(xb).argmax(1).cpu().numpy() == yva[i : i + 4096]).sum())
+            va = hit / len(xva)
         if va > best:
             best, best_state, patience = (
                 va,
