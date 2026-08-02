@@ -14,12 +14,29 @@
 这里缺的是**对照臂本身的身份**,两者都能让一行 PASS 变得不可复核。
 
 探针用合成 ledger:主张是关于**榜单机制**的,不是关于 fornax 上那四行具体数据的。
+
+**这条主张被我自己证否了两次,值得完整记下来。**
+
+第一次:原主张是「overlay family 必须报得出对照臂的成绩」—— 那要求代码**读心**。
+对照臂被注册成策略臂时,没有任何信息能让 `scoreboard` 认出它;把标签改回去是**数据**
+修复(在 fornax 上重跑那五个脚本)。一条要求代码做做不到的事的主张不是缺陷主张,是许愿。
+
+第二次:我据此给 `unreviewable_passes` 加了一条 `no control arm` 理由,**既有测试当场
+把它打回来了** —— `test_a_fully_reviewable_pass_is_not_flagged` 那条 fixture 声明了
+`benchmark_sharpe`(overlay 闸确实跑过并收了 ΔSharpe),没有对照臂**也是可复核的**。
+我的判据会对它误报,而一道会误报的闸第一次误报之后就会被调宽或绕开。
+
+**结论:这里没有代码缺陷。** 实测这四行的形状(overlay + PASS + 无 `benchmark_sharpe`),
+既有的 `unreviewable_passes` 已经报出 `no benchmark (overlay gate never ran)` ——
+榜单**没有**静默把它们当成赢。剩下的是重跑取诚实判决,那是研究任务不是缺陷。
+
+本文件因此退化成**回归守卫**:钉住 arm/control 机制本身还工作,以及那四行的形状确实会被
+既有闸接住。
 """
 
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
 from quant.experiment.ledger import scoreboard
 
@@ -64,15 +81,22 @@ def _headline(control_declared: bool) -> pd.Series:
     return board[board["family"] == _FAMILY].iloc[0]
 
 
-@pytest.mark.xfail(strict=True, reason="qs-sa5e: 对照臂未声明 arm='control',control_sharpe 变 NaN")
-def test_an_overlay_family_always_reports_what_its_control_scored() -> None:
-    """核心契约:一个 overlay family 的立意就是「胜过裸腿」,这件事必须可读。
+def test_the_existing_gate_already_catches_this_shape() -> None:
+    """这四行**没有**被静默展示成赢 —— 既有的 `unreviewable_passes` 已经接住了它们。
 
-    对照臂在 ledger 里(它跑过、也记了 0.55),榜单却报不出来 —— 缺的只是身份声明。
+    这就是本票没有代码缺陷的证据:形状是 overlay + PASS + 无 `benchmark_sharpe`,
+    既有闸报 `no benchmark (overlay gate never ran)`。我一度想再加一条
+    `no control arm` 理由,被既有测试证否 —— 声明了 benchmark 的行没有对照臂**也是**
+    可复核的,那条判据会误报。
     """
-    row = _headline(control_declared=False)
+    from quant.experiment.ledger import unreviewable_passes
 
-    assert pd.notna(row["control_sharpe"])
+    rows = _rows(control_declared=False).drop(columns=["benchmark_sharpe"])
+
+    flagged = unreviewable_passes(rows)
+
+    assert len(flagged) >= 1
+    assert "no benchmark" in str(flagged.iloc[0]["reason"])
 
 
 def test_declaring_the_arm_fixes_it_positive_control() -> None:

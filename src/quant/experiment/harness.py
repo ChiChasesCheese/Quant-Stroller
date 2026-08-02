@@ -172,6 +172,9 @@ class PrecomputedExperiment:
     family: str
     stack: str
     arm: str
+    #: qs-pg3r:这次实验假设了哪一档成本。落盘是为了让离散度能**分档估计** ——
+    #: 同一个策略跑五个成本档产生的 Sharpe 跨度是**确定性**的,不是抽样噪声。
+    cost_scenario: str
     market: str | None
     lookback: int
     holding: int
@@ -521,6 +524,7 @@ def precompute_experiment(
         risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
 
     return PrecomputedExperiment(
+        cost_scenario=str(cost_scenario or "default"),
         exp_id=exp_id,
         family=family,
         stack=stack,
