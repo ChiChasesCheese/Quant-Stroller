@@ -55,8 +55,6 @@ LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset(
     {
         "qs-pg3r",  # 旗舰 PASS 是零成本臂
         "qs-zadr",  # cli.py 里 820 行只能靠 CliRunner 触达
-        "qs-zzrq",  # 面板装配尾巴抄了四遍
-        "qs-un46",  # 一行 ledger 里三个口径的 Sharpe
         "qs-sa5e",  # top_* overlay 四行 PASS 未接闸
         "qs-q3dn",  # 25 个 research 脚本跑不动
         "qs-g8ml",  # survivorship 判据在填充档案上不携带信息
