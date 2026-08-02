@@ -291,31 +291,44 @@ def test_quote_bounce_ok_on_clean_series() -> None:
     assert check.severity is Severity.OK
 
 
-def test_quote_bounce_warns_on_exploration_path() -> None:
-    """Default (exploratory) reads warn — the same WARN/FAIL split the ccxt check uses."""
-    rep = audit_bars(_bouncing())
-    check = next(c for c in rep.checks if c.name == "quote_bounce")
-    assert check.severity is Severity.WARN
-    assert check.detail["lag1_autocorr"] < -0.10
+def test_quote_bounce_warns_but_never_fails_on_autocorrelation_alone() -> None:
+    """The statistic cannot separate a real reversal regime from a noisy feed.
+
+    SPY's own daily bars read -0.1355 over 8 years and that is the documented post-2000 US
+    index reversal, not a defect. A check that FAILed on this number would block the most
+    liquid instrument in the world — so it warns, names the ambiguity, and says what
+    resolves it (a second source, or the measured spread)."""
+    for weight_bearing in (False, True):
+        rep = audit_bars(_bouncing(), weight_bearing=weight_bearing)
+        check = next(c for c in rep.checks if c.name == "quote_bounce")
+        assert check.severity is Severity.WARN, weight_bearing
+        assert check.detail["lag1_autocorr"] < -0.10
+        assert "second source" in check.message
+        assert rep.ok
 
 
-def test_quote_bounce_fails_when_weight_bearing() -> None:
-    """A book being built or promoted must not be allowed to hold a bounce series: the
-    'edge' is the spread it would pay. This is the check that would have stopped the FX
-    Perceiver adjudication three rounds earlier."""
-    rep = audit_bars(_bouncing(), weight_bearing=True)
+def test_weekend_prints_do_fail_when_weight_bearing() -> None:
+    """A Sunday close for a 24x5 instrument is a calendar fact, not an inference — the one
+    unambiguous tell, so the one that is allowed to stop a book."""
+    idx = pd.date_range("2018-01-01", periods=700, freq="D", tz="UTC")  # includes weekends
+    rng = np.random.default_rng(3)
+    close = 100 * np.cumprod(1 + rng.normal(0.0, 0.004, 700))
+    bars = _bars_from_close(idx, close)
+    explore = next(c for c in audit_bars(bars).checks if c.name == "quote_bounce")
+    assert explore.severity is Severity.WARN
+    rep = audit_bars(bars, weight_bearing=True)
     check = next(c for c in rep.checks if c.name == "quote_bounce")
     assert check.severity is Severity.FAIL
-    assert not rep.ok
     with pytest.raises(DataQualityError, match="quote_bounce"):
         rep.raise_if_failed()
 
 
 def test_quote_bounce_reports_weekday_only_autocorr_when_weekends_present() -> None:
-    """A 24x5 instrument printing on weekends is being filled, not quoted. Reporting the
-    weekday-only figure alongside says whether the weekend rows ARE the artifact."""
+    """Reporting the weekday-only figure alongside says whether the weekend rows ARE the
+    artifact. Measured on the real archive: GBPUSD -0.0263 all-rows -> +0.0015 weekday-only
+    (weekend prints were the whole thing), while EURUSD -0.1285 -> -0.1315 (they were not)."""
     n = 700
-    idx = pd.date_range("2018-01-01", periods=n, freq="D", tz="UTC")  # includes weekends
+    idx = pd.date_range("2018-01-01", periods=n, freq="D", tz="UTC")
     rng = np.random.default_rng(3)
     close = 100 * np.cumprod(1 + rng.normal(0.0, 0.004, n))
     rep = audit_bars(_bars_from_close(idx, close))

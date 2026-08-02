@@ -45,16 +45,19 @@ from quant.data.fx import (
     usd_per_unit,
 )
 from quant.data.quality import Severity, audit_bars
+from quant.data.raw import raw_root
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 
-ARCHIVE = os.environ.get(
-    "FX_ARCHIVE", os.path.expanduser("~/workspace/zc/") + "data_lake/raw/eodhd/eod/FOREX"
-)
+
+def _archive_dir() -> Path:
+    """EODHD FX archive location — asked of the data layer, never spelled out here."""
+    override = os.environ.get("FX_ARCHIVE")
+    return Path(override) if override else raw_root() / "raw" / "eodhd" / "eod" / "FOREX"
 
 
 def load_pair(pair: str) -> pd.DataFrame:
-    df = pd.read_parquet(f"{ARCHIVE}/{pair}.parquet")
+    df = pd.read_parquet(_archive_dir() / f"{pair}.parquet")
     df["ts"] = pd.to_datetime(df["date"], utc=True)
     df = df.sort_values("ts").drop_duplicates("ts")
     return df.loc[:, ["ts", "open", "high", "low", "close", "volume"]].reset_index(drop=True)

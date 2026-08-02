@@ -134,6 +134,7 @@ def audit_bars(
     max_abs_overnight_bias: float = 0.005,
     warn_bounce_autocorr: float = -0.05,
     fail_bounce_autocorr: float = -0.10,
+    max_weekend_share: float = 0.05,
     source: str | None = None,
     exchange: str | None = None,
     weight_bearing: bool = False,
@@ -169,6 +170,7 @@ def audit_bars(
             df,
             warn_autocorr=warn_bounce_autocorr,
             fail_autocorr=fail_bounce_autocorr,
+            max_weekend_share=max_weekend_share,
             weight_bearing=weight_bearing,
             daily=timeframe in ("1d", "1day", "d"),
         )
@@ -353,32 +355,40 @@ def _check_quote_bounce(
     *,
     warn_autocorr: float,
     fail_autocorr: float,
+    max_weekend_share: float,
     weight_bearing: bool,
     daily: bool,
 ) -> Check:
-    """Detect bid-ask bounce / stale-quote mean reversion — untradeable phantom alpha.
+    """Flag price series whose returns mean-revert — where reversal alpha may be phantom.
 
-    ``_check_staleness`` catches a price that *stops moving*. This catches the opposite and
-    far more dangerous failure: a price that moves too much, alternating. When a series'
-    prints alternate between the bid and the offer, or when a quotient of two stale legs is
-    published as a "pair", successive returns are mechanically negatively correlated. A
-    mean-reversion model then earns a spectacular backtest by fading a bounce no one can
-    capture — the spread it would pay is the very thing generating the signal.
+    ``_check_staleness`` catches a price that *stops moving*. This catches the opposite: a
+    price that alternates. When prints bounce between bid and offer, or when a quotient of
+    two stale legs is published as a "pair", successive returns are mechanically negatively
+    correlated, and a reversal model earns a spectacular backtest by fading a bounce nobody
+    can capture — the spread it would pay is the very thing generating the signal. Every
+    statistical gate we own passes those series (PSR 1.00, PBO 0.00): the signal really is
+    in the data, it just isn't in the market.
 
-    This is not hypothetical. It is the mechanism behind the FX Perceiver adjudication
-    (``docs/research-log.md`` 2026-07-14 / 2026-08-01): the EODHD ``FOREX`` archive's 657
-    synthetic crosses have median lag-1 return autocorrelation **-0.061** and its inverted
-    majors reach **-0.224**, against ≈-0.02 for genuinely quoted majors. Every statistical
-    gate we own passed those series — PSR 1.00, PBO 0.00 — because the signal really is in
-    the data. It just isn't in the market. No amount of purged CV finds that; only a
-    per-series microstructure check does.
+    **This check WARNs; it does not FAIL, and the reason is a genuine limit.** A single price
+    series cannot distinguish "the market mean-reverts" from "the data is noisy" — both
+    produce negative lag-1 autocorrelation and inflated variance, with the same functional
+    form. Measured here: EODHD's ``EURUSD`` daily reads **-0.14**, and bars we cut ourselves
+    from the same period's quote ticks read **+0.005** — a pure defect. And ``SPY`` daily
+    reads **-0.1355** over 8 years, which is not a defect at all but the documented post-2000
+    US index reversal regime. Identical statistic, opposite meanings. An earlier revision of
+    this check FAILed on that number and would have blocked the most liquid instrument in the
+    world; the threshold was not the problem, the inference was.
 
-    A second tell rides along: a 24x5 instrument that prints on weekends is being filled or
-    synthesized rather than quoted. EODHD's ``EURUSD`` carries 23% weekend rows.
+    So what this check does is name the ambiguity and say what resolves it: **a second,
+    independent source, or the measured spread at the horizon traded.** Both are now
+    available (``quant.data.tick.histdata`` and ``quote_bars``' ``spread_bps_median``), and
+    the FX adjudication that motivated this check was decided by exactly that comparison, not
+    by any single-series statistic.
 
-    Severity follows the ``_check_ccxt_exchange_verified`` precedent — WARN while exploring,
-    FAIL when ``weight_bearing`` (a book being built or promoted), because a warning nobody
-    reads is how this artifact survived three prior adjudications."""
+    The one unambiguous tell does FAIL when weight bearing: a 24x5 instrument printing on a
+    weekend. A Sunday "close" for spot FX is a fill or a synthesis, not a quote — EODHD's
+    ``EURUSD`` carries 23% weekend rows. That is a fact about the calendar, not an inference
+    about the market."""
     close = df["close"].astype(float)
     if len(close) < 60 or float(close.std(ddof=0)) == 0.0:
         return Check("quote_bounce", Severity.OK, "too few bars to assess", {"n": len(close)})
@@ -396,29 +406,32 @@ def _check_quote_bounce(
             if wd.notna().sum() > 50:
                 detail["lag1_autocorr_weekday"] = round(float(wd.autocorr(1)), 4)
 
-    if ac == ac and ac <= fail_autocorr:
-        sev = Severity.FAIL if weight_bearing else Severity.WARN
+    # A weekend print on a 24x5 instrument is not an inference — it is a calendar fact.
+    if daily and detail.get("weekend_row_share", 0.0) > max_weekend_share:
         return Check(
             "quote_bounce",
-            sev,
-            f"lag-1 return autocorrelation {ac:.3f} — bid-ask bounce / stale-quote mean "
-            "reversion; any reversal signal here is untradeable by construction",
+            Severity.FAIL if weight_bearing else Severity.WARN,
+            f"{detail['weekend_row_share']:.0%} of rows land on a weekend — filled or "
+            "synthesized prints, not quotes",
+            detail,
+        )
+    if ac == ac and ac <= fail_autocorr:
+        return Check(
+            "quote_bounce",
+            Severity.WARN,
+            f"lag-1 return autocorrelation {ac:.3f} — strong mean reversion. This statistic "
+            "CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads "
+            "-0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before "
+            "trading a reversal here, reconcile against a second source or against the "
+            "measured spread at the horizon traded",
             detail,
         )
     if ac == ac and ac <= warn_autocorr:
         return Check(
             "quote_bounce",
             Severity.WARN,
-            f"lag-1 return autocorrelation {ac:.3f} — mild bounce; cost the reversal leg "
-            "at the measured spread before believing it",
-            detail,
-        )
-    if daily and detail.get("weekend_row_share", 0.0) > 0.05:
-        return Check(
-            "quote_bounce",
-            Severity.WARN,
-            f"{detail['weekend_row_share']:.0%} of rows land on a weekend — synthesized or "
-            "filled prints, not quotes",
+            f"lag-1 return autocorrelation {ac:.3f} — mild mean reversion; cost the reversal "
+            "leg at the measured spread before believing it",
             detail,
         )
     return Check("quote_bounce", Severity.OK, "no bid-ask bounce signature", detail)
