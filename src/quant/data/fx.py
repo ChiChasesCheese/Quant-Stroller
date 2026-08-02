@@ -39,6 +39,7 @@ Usage::
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Final, Literal
 
 import pandas as pd
@@ -50,10 +51,13 @@ __all__ = [
     "FxPairClass",
     "canonical_pair",
     "classify_pair",
+    "foreign_currency",
     "fx_tradeable_universe",
     "is_reciprocal_duplicate",
     "split_pair",
     "tradeable_start",
+    "usd_per_unit",
+    "usd_per_unit_panel",
 ]
 
 FxPairClass = Literal[
@@ -189,6 +193,41 @@ def tradeable_start(symbol: str) -> pd.Timestamp:
         if ccy in FREE_FLOAT_START:
             starts.append(FREE_FLOAT_START[ccy])
     return max(starts)
+
+
+def foreign_currency(symbol: str) -> str:
+    """The non-USD leg of a USD pair. Raises for a cross (no unambiguous answer)."""
+    base, quote = split_pair(canonical_pair(symbol))
+    if base == "USD":
+        return quote
+    if quote == "USD":
+        return base
+    raise ValueError(f"{symbol!r} is a cross — no single foreign leg")
+
+
+def usd_per_unit(symbol: str, px: pd.Series) -> pd.Series:
+    """Restate a quoted price as **USD per one unit of the foreign currency**.
+
+    FX is quoted by convention, so half the majors run the "wrong" way: ``EURUSD`` already
+    means USD-per-EUR, while ``USDJPY`` means JPY-per-USD. Rank nine pairs cross-sectionally
+    without normalizing and four of them contribute with the sign flipped — the resulting
+    "momentum" factor is partly a short-momentum factor, and it will look like weak noise
+    rather than like a bug.
+
+    This function is the single place that rule lives. It was previously hand-rolled in
+    eleven ``research/fx_*.py`` scripts, i.e. eleven independent chances to get it wrong with
+    no test anywhere. After normalization, *up always means the foreign currency strengthened
+    against the dollar*, which is the only statement a cross-sectional FX factor can rank on.
+    """
+    base, _ = split_pair(canonical_pair(symbol))
+    return px if base != "USD" else 1.0 / px
+
+
+def usd_per_unit_panel(frames: Mapping[str, pd.Series]) -> pd.DataFrame:
+    """``{pair: close}`` → a panel in USD-per-unit, columns labelled by foreign currency."""
+    return pd.DataFrame(
+        {foreign_currency(sym): usd_per_unit(sym, px) for sym, px in frames.items()}
+    ).sort_index()
 
 
 def fx_tradeable_universe(

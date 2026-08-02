@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -33,10 +32,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from quant.data.fx import fx_tradeable_universe
-from quant.data.tick.histdata import HistDataQuoteSource
+from quant.data.tick.histdata import HistDataQuoteSource, default_root
 from quant.data.tick.quotes import quote_bars
-
-DEFAULT_LAKE = os.environ.get("QUANT_LAKE", os.path.expanduser("~/workspace/zc/data_lake"))
 
 
 def month_iter(start_year: int, end: pd.Timestamp) -> list[tuple[int, int]]:
@@ -61,13 +58,13 @@ def do_month(src: HistDataQuoteSource, root: Path, pair: str, year: int, month: 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lake", default=DEFAULT_LAKE)
+    ap.add_argument("--root", default="", help="archive root; default = data layer's")
     ap.add_argument("--start-year", type=int, default=2007)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--pairs", default="")
     args = ap.parse_args()
 
-    root = Path(args.lake) / "raw" / "histdata"
+    root = Path(args.root) if args.root else default_root()
     root.mkdir(parents=True, exist_ok=True)
     pairs = args.pairs.split(",") if args.pairs else fx_tradeable_universe("g10_major")
     months = month_iter(args.start_year, pd.Timestamp.utcnow() - pd.DateOffset(months=1))

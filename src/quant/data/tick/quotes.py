@@ -129,7 +129,7 @@ def measured_spread_bps(
     spr = spread_bps(lob)
     keys = {
         "year": ts.dt.year,
-        "month": ts.dt.to_period("M").astype(str),
+        "month": ts.dt.strftime("%Y-%m"),
         "hour": ts.dt.hour,
         "dayofweek": ts.dt.dayofweek,
         "all": pd.Series(["all"] * len(ts), index=ts.index),

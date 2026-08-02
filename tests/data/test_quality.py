@@ -267,3 +267,69 @@ def test_unverified_ccxt_exchange_fails_on_weight_bearing_path() -> None:
     rep = audit_bars(df, source="ccxt", exchange="binance", weight_bearing=True)
     with pytest.raises(DataQualityError):
         rep.raise_if_failed()
+
+
+# --------------------------------------------------------------- quote bounce (qs-m8ez)
+
+
+def _bouncing(n: int = 800, amp: float = 0.004, seed: int = 7) -> pd.DataFrame:
+    """A random walk whose prints alternate between a bid and an offer.
+
+    This is the shape of an EODHD synthetic cross: a true level plus an alternating
+    half-spread. Successive returns are then mechanically negatively correlated, which any
+    mean-reversion model reads as a tradeable edge."""
+    idx = pd.bdate_range("2018-01-01", periods=n, tz="UTC")
+    rng = np.random.default_rng(seed)
+    level = 100 * np.cumprod(1 + rng.normal(0.0, 0.004, n))
+    side = np.where(np.arange(n) % 2 == 0, 1.0, -1.0)
+    return _bars_from_close(idx, level * (1 + amp * side))
+
+
+def test_quote_bounce_ok_on_clean_series() -> None:
+    rep = audit_bars(_clean(6))
+    check = next(c for c in rep.checks if c.name == "quote_bounce")
+    assert check.severity is Severity.OK
+
+
+def test_quote_bounce_warns_on_exploration_path() -> None:
+    """Default (exploratory) reads warn — the same WARN/FAIL split the ccxt check uses."""
+    rep = audit_bars(_bouncing())
+    check = next(c for c in rep.checks if c.name == "quote_bounce")
+    assert check.severity is Severity.WARN
+    assert check.detail["lag1_autocorr"] < -0.10
+
+
+def test_quote_bounce_fails_when_weight_bearing() -> None:
+    """A book being built or promoted must not be allowed to hold a bounce series: the
+    'edge' is the spread it would pay. This is the check that would have stopped the FX
+    Perceiver adjudication three rounds earlier."""
+    rep = audit_bars(_bouncing(), weight_bearing=True)
+    check = next(c for c in rep.checks if c.name == "quote_bounce")
+    assert check.severity is Severity.FAIL
+    assert not rep.ok
+    with pytest.raises(DataQualityError, match="quote_bounce"):
+        rep.raise_if_failed()
+
+
+def test_quote_bounce_reports_weekday_only_autocorr_when_weekends_present() -> None:
+    """A 24x5 instrument printing on weekends is being filled, not quoted. Reporting the
+    weekday-only figure alongside says whether the weekend rows ARE the artifact."""
+    n = 700
+    idx = pd.date_range("2018-01-01", periods=n, freq="D", tz="UTC")  # includes weekends
+    rng = np.random.default_rng(3)
+    close = 100 * np.cumprod(1 + rng.normal(0.0, 0.004, n))
+    rep = audit_bars(_bars_from_close(idx, close))
+    check = next(c for c in rep.checks if c.name == "quote_bounce")
+    assert check.detail["weekend_row_share"] > 0.25
+    assert "lag1_autocorr_weekday" in check.detail
+
+
+def test_quote_bounce_skipped_for_intraday_weekend_rule() -> None:
+    """The weekend rule is a daily-bar rule; a 1-minute series legitimately has no such
+    structure to check, so the weekend detail is simply absent."""
+    idx = pd.date_range("2024-01-02", periods=600, freq="1min", tz="UTC")
+    rng = np.random.default_rng(1)
+    close = 100 * np.cumprod(1 + rng.normal(0.0, 0.0002, 600))
+    rep = audit_bars(_bars_from_close(idx, close), timeframe="1min")
+    check = next(c for c in rep.checks if c.name == "quote_bounce")
+    assert "weekend_row_share" not in check.detail

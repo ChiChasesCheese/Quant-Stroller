@@ -39,6 +39,7 @@ adapters: research runs must be replayable from disk without hitting a vendor.
 from __future__ import annotations
 
 import io
+import os
 import re
 import zipfile
 from datetime import datetime
@@ -75,6 +76,15 @@ def _to_utc(naive: pd.Series) -> pd.Series:
     return naive.dt.tz_localize(
         _VENDOR_TZ, ambiguous=True, nonexistent="shift_forward"
     ).dt.tz_convert("UTC")
+
+
+def default_root() -> Path:
+    """Where this vendor's raw archive lives — ``$QUANT_LAKE/raw/histdata`` (ADR-0002).
+
+    The data layer owns raw locations; callers outside it (research drivers, CLIs) ask
+    here rather than embedding a lake path, so the archive can move without a grep."""
+    lake = os.environ.get("QUANT_LAKE") or os.path.expanduser("~/workspace/zc/data_lake")
+    return Path(lake) / "raw" / "histdata"
 
 
 def pair_code(symbol: Symbol | str) -> str:
@@ -255,7 +265,9 @@ class HistDataQuoteSource(TickLobSource):
 
 
 def _months(start: datetime, end: datetime) -> list[tuple[int, int]]:
-    lo, hi = pd.Timestamp(start), pd.Timestamp(end)
+    # Months are vendor file names, not instants — drop tz before periodizing so pandas
+    # does not warn about discarding it (the boundary months are inclusive either way).
+    lo, hi = pd.Timestamp(start).tz_localize(None), pd.Timestamp(end).tz_localize(None)
     periods = pd.period_range(lo.to_period("M"), hi.to_period("M"), freq="M")
     return [(int(p.year), int(p.month)) for p in periods]
 
