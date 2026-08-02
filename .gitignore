@@ -164,3 +164,4 @@ research/logs/pod_*.log
 
 # IB archive puller run log (a download trace; the manifest carries the result)
 research/logs/ib_archive.log
+research/fx_replay/clean_fx.npz
