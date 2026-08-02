@@ -18,6 +18,6 @@
   形式是 characterization test,形状不同,且无法从 diff 可靠判断一次改动是不是 refactor;
   (3) `stale-allow` 只建立在**探针文件存在**这个正向事实上,不判「票已不在开放集」——
   云端 CI 读的是滞后镜像,拿缺席当证据会在唯一没人能绕过的地方给出整批假红。
-- **存量**:落地时 11 张既有缺陷票进 `LEGACY_UNPROBED_BUGS`,**只能变短** —— 一张已经有探针
+- **存量**:落地时 10 张既有缺陷票进 `LEGACY_UNPROBED_BUGS`,**只能变短** —— 一张已经有探针
   却留在白名单里的票会被闸自己报出来。与 `LEGACY_RAW_READERS` / `LEGACY_UNCHARGED_PODS`
   同一条纪律。约定与写法见 `tests/probes/README.md`。

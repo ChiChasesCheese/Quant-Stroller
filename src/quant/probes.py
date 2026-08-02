@@ -53,7 +53,6 @@ POSITIVE_CONTROL_MARKER = "positive_control"
 #: 会被 :func:`audit_probes` 自己报出来 —— 一条陈旧的豁免正是下一次遗漏的藏身处。
 LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset(
     {
-        "qs-eqnr",  # fill_log 编解码不对称(PR #626 修复中)
         "qs-3dwd",  # 30 个研究脚本用未复权 Yahoo 价
         "qs-pj1g",  # gate_book 绕过累计计费
         "qs-t435",  # RiskManager 六个控制默认关
