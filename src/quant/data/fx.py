@@ -207,13 +207,26 @@ def classify_pair(symbol: str) -> FxPairClass:
 def canonical_pair(symbol: str) -> str:
     """Return the pair in market-convention direction (``USDEUR`` → ``EURUSD``).
 
-    Pairs where neither leg is ranked (two exotics) are returned unchanged — we have no
-    convention to appeal to, and they are not tradeable anyway."""
+    The ranked table covers the G10. Everything else — every EM and secondary currency — is
+    quoted with **USD as the base** (``USDMXN``, ``USDZAR``, ``USDPLN``), which is the actual
+    market convention and not a fallback: the dollar leads against all but the four
+    "cable-style" majors. So an unranked currency is treated as ranking below USD.
+
+    (Found by using this module rather than by writing it: the first version returned
+    ``MXNUSD`` unchanged, which is not a symbol any venue quotes, and the panel loader duly
+    found no data for it. A convention table that silently passes through the currencies it
+    does not know is worse than one that raises.)
+
+    Two unranked currencies against each other have no convention to appeal to and are
+    returned unchanged — they are not tradeable as a pair anyway."""
     base, quote = split_pair(symbol)
     rb = _BASE_PRECEDENCE.get(base)
     rq = _BASE_PRECEDENCE.get(quote)
-    if rb is None or rq is None:
+    if rb is None and rq is None:
         return f"{base}{quote}"
+    # An unranked leg sits below USD: the dollar is the base against it.
+    rb = _BASE_PRECEDENCE["USD"] - 1 if rb is None else rb
+    rq = _BASE_PRECEDENCE["USD"] - 1 if rq is None else rq
     return f"{quote}{base}" if rq > rb else f"{base}{quote}"
 
 

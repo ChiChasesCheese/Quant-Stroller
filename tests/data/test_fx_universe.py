@@ -70,6 +70,13 @@ def test_classify_pair(symbol: str, klass: str) -> None:
         ("CHFUSD", "USDCHF"),
         ("JPYEUR", "EURJPY"),
         ("AEDPKR", "AEDPKR"),  # no convention to appeal to — left alone
+        # USD is the base against every non-G10 currency — the market convention, and the
+        # only direction any venue quotes. The first version of this table passed these
+        # through unchanged and the panel loader found no data for "MXNUSD".
+        ("MXNUSD", "USDMXN"),
+        ("USDMXN", "USDMXN"),
+        ("ZARUSD", "USDZAR"),
+        ("USDHUF", "USDHUF"),
     ],
 )
 def test_canonical_pair_follows_market_convention(given: str, canonical: str) -> None:

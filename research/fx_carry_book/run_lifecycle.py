@@ -111,7 +111,7 @@ def short_rates() -> pd.DataFrame:
     ids = [f"SR_{c}" for c in ["USD", *CCYS]]
     raw = src.fetch(ids, datetime(1995, 1, 1, tzinfo=UTC), datetime(2030, 1, 1, tzinfo=UTC))
     wide = raw.pivot_table(index="date", columns="series_id", values="value")
-    wide.index = wide.index.tz_localize(None) + pd.offsets.MonthEnd(0)
+    wide.index = pd.DatetimeIndex(wide.index).tz_localize(None) + pd.offsets.MonthEnd(0)
     wide = wide.sort_index().shift(RATE_LAG_MONTHS)
     wide.columns = [c.replace("SR_", "") for c in wide.columns]
     return wide
