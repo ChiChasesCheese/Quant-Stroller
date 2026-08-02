@@ -319,12 +319,28 @@ def main():
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--out", default="model_arena.json")
+    ap.add_argument(
+        "--subsample",
+        type=int,
+        default=0,
+        help="cap train/val/test at N samples (for their 5.2M-row npz)",
+    )
+    ap.add_argument("--only", default="", help="comma list: lag1,linear,ckpt,retrain")
     args = ap.parse_args()
 
     import torch
 
     dev = "cuda:0" if torch.cuda.is_available() else "cpu"
-    d = {k: v for k, v in np.load(args.data, allow_pickle=True).items()}
+    src = np.load(args.data, allow_pickle=True, mmap_mode="r")
+    d = {}
+    for k in src.files:
+        v = src[k]
+        if args.subsample and v.ndim >= 1 and len(v) > args.subsample and k != "pairs":
+            # Stride, never shuffle: a random subsample of an overlapping-window dataset
+            # would put near-duplicate neighbours on both sides of the split.
+            step = max(1, len(v) // args.subsample)
+            v = v[::step]
+        d[k] = v
     print(
         f"clean dataset: train {d['X_train'].shape} val {d['X_val'].shape} "
         f"test {d['X_test'].shape}  device={dev}"
@@ -334,13 +350,18 @@ def main():
     print("  per-feature |median| across train (O,H,L,C,MACD,signal,hist,RSI,BBw,logret):")
     print("   ", np.round(np.median(np.abs(tr.reshape(-1, 10)), axis=0), 6).tolist())
 
+    only = set(args.only.split(",")) if args.only else {"lag1", "linear", "ckpt", "retrain"}
     out = []
     print("\narms:")
-    arm_lagged_return(d, out)
-    arm_linear(d, out)
-    arm_checkpoint(d, dev, out)
-    for s in range(args.seeds):
-        arm_retrain(d, dev, 42 + s, args.epochs, out)
+    if "lag1" in only:
+        arm_lagged_return(d, out)
+    if "linear" in only:
+        arm_linear(d, out)
+    if "ckpt" in only:
+        arm_checkpoint(d, dev, out)
+    if "retrain" in only:
+        for s in range(args.seeds):
+            arm_retrain(d, dev, 42 + s, args.epochs, out)
 
     rets = [c["net_sharpe"] for c in out if c["arm"].startswith("retrained")]
     if rets:
