@@ -96,6 +96,24 @@ def ts_arm(bars: pd.DataFrame, ppy: float) -> dict[str, float]:
     }
 
 
+def _row_rank_ic(a: pd.DataFrame, b: pd.DataFrame) -> pd.Series:
+    """Per-row Spearman IC, vectorized.
+
+    ``DataFrame.corrwith(..., method="spearman")`` calls scipy once per row; at 1-minute
+    frequency that is 3.6M scipy calls and the job never finishes. Ranking both frames along
+    the row axis and taking a per-row Pearson is the same statistic in two matrix ops."""
+    ra = a.rank(axis=1)
+    rb = b.rank(axis=1)
+    mask = ra.notna() & rb.notna()
+    ra, rb = ra.where(mask), rb.where(mask)
+    ca = ra.sub(ra.mean(axis=1), axis=0)
+    cb = rb.sub(rb.mean(axis=1), axis=0)
+    num = (ca * cb).sum(axis=1)
+    den = np.sqrt((ca**2).sum(axis=1) * (cb**2).sum(axis=1))
+    out = num / den.replace(0.0, np.nan)
+    return out.where(mask.sum(axis=1) >= 4)
+
+
 def xs_arm(panel: pd.DataFrame, cost: pd.Series, ppy: float) -> dict[str, float]:
     """Cross-sectional arm: rank the majors on the previous bar's return, hold one bar.
 
@@ -108,8 +126,7 @@ def xs_arm(panel: pd.DataFrame, cost: pd.Series, ppy: float) -> dict[str, float]
     ret = panel.pct_change(fill_method=None)
     if len(ret) < 500 or ret.shape[1] < 4:
         return {}
-    prev, nxt = ret.shift(1), ret
-    ics = prev.corrwith(nxt, axis=1, method="spearman").dropna()
+    ics = _row_rank_ic(ret.shift(1), ret).dropna()
     if len(ics) < 100:
         return {}
     sigma_bps = float(ret.stack().std() * 1e4)
