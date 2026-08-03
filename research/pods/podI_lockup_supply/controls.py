@@ -133,10 +133,13 @@ def main() -> None:
         bundle[f"rank_random_{seed}"] = pd.DataFrame(
             np.random.default_rng(seed).random(close.shape), index=close.index, columns=codes
         )
-    bundle["rank_momentum"] = close.pct_change(MOM_WINDOW, fill_method=None).fillna(-np.inf)
-    bundle["rank_vol"] = (
-        close.pct_change(fill_method=None).rolling(VOL_WINDOW).std().fillna(-np.inf)
-    )
+    # Left as NaN rather than filled with -inf. ``rank`` keeps NaN as NaN, so a name with no
+    # history yet is simply never selected for dropping — which is the behaviour we want — while
+    # an infinity in a bundle panel perturbs the harness's finite-value universe mask and shifts
+    # *every* arm's book level (the excess still cancels, but the levels stop being comparable to
+    # excess_dsr.py's).
+    bundle["rank_momentum"] = close.pct_change(MOM_WINDOW, fill_method=None)
+    bundle["rank_vol"] = close.pct_change(fill_method=None).rolling(VOL_WINDOW).std()
 
     def _ctl(key: str) -> Any:
         return lambda b: _weights(_drop_top_n(b[key], b["close"].notna(), n_dropped), b["close"])
