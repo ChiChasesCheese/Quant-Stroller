@@ -1,4 +1,4 @@
-## 2026-08-03 · 危机拐点因子:独立使用 REJECT,叠加趋势规则跨 34 市场 PASS(#PR)
+## 2026-08-03 · 危机拐点因子:独立使用 REJECT,叠加趋势规则跨 34 市场 PASS(qs-crisis,#633)
 
 - **新增**:`quant.alpha.crisis` —— 市场级危机/泡沫拐点状态层。13 条事前冻结的轴
   (complacency / acceleration / fragility / concentration / valuation_spread / term_spread /
