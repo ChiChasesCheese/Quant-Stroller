@@ -164,3 +164,6 @@ research/logs/pod_*.log
 
 # IB archive puller run log (a download trace; the manifest carries the result)
 research/logs/ib_archive.log
+
+# 第三方视频文稿(研究材料,不入库)
+research/crisis/_source_transcript.*

@@ -1,0 +1,299 @@
+"""Spec for the crisis/bubble-turn states.
+
+The two properties that actually matter are asserted here, because both are ways
+this kind of research silently goes wrong:
+
+* **causality** — truncating the future must not change a single past value. A
+  percentile "against history" is trivially easy to write with an accidental
+  lookahead, and such a bug produces a beautiful backtest.
+* **orientation** — a top state must be higher in a bubble than in a calm
+  market, and a bottom state higher in a bust. A state with the sign flipped
+  still passes a causality check and still produces a plausible-looking equity
+  curve, just an inverted one; the prior campaign found exactly that on the
+  crypto funding axis.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.alpha.crisis import (
+    CrisisComponents,
+    acceleration_state,
+    complacency_state,
+    concentration_state,
+    crisis_state,
+    drawdown_maturity_state,
+    fragility_state,
+    gate_on_deterioration,
+    leverage_state,
+    liquidity_state,
+    nonus_lead_state,
+    oversold_state,
+    term_spread_state,
+)
+from quant.alpha.crisis.composite import cash_ratio
+from quant.alpha.crisis.exposure import apply_exposure, compare, metrics
+from quant.alpha.crisis.forensics import conditional_forward, find_events, lead_times, pain_lift
+from quant.alpha.crisis.states import expanding_rank, extremeness, ramp
+
+CALM, BOOM, BUST, RECOVERY = 1500, 500, 250, 500
+
+
+@pytest.fixture(scope="module")
+def path() -> pd.Series:
+    """Calm drift -> low-volatility melt-up -> violent bust -> recovery."""
+    rng = np.random.default_rng(11)
+    returns = np.concatenate(
+        [
+            rng.normal(0.0003, 0.008, CALM),
+            rng.normal(0.0028, 0.004, BOOM),  # faster *and* calmer: the bubble signature
+            rng.normal(-0.006, 0.030, BUST),
+            rng.normal(0.0009, 0.012, RECOVERY),
+        ]
+    )
+    index = pd.bdate_range("2000-01-03", periods=len(returns))
+    return pd.Series(100.0 * np.exp(np.cumsum(returns)), index=index, name="close")
+
+
+def _phase(state: pd.Series, start: int, stop: int) -> float:
+    return float(state.iloc[start:stop].mean())
+
+
+PRICE_ONLY_STATES = [
+    complacency_state,
+    acceleration_state,
+    fragility_state,
+    oversold_state,
+    drawdown_maturity_state,
+]
+
+
+@pytest.mark.parametrize("fn", PRICE_ONLY_STATES, ids=lambda f: f.__name__)
+def test_state_is_strictly_causal(path: pd.Series, fn) -> None:
+    """Values computed on the full path must equal those computed on its prefix."""
+    half = len(path) // 2
+    full = fn(path).iloc[:half]
+    truncated = fn(path.iloc[:half])
+    pd.testing.assert_series_equal(full, truncated, check_names=False)
+
+
+@pytest.mark.parametrize("fn", PRICE_ONLY_STATES, ids=lambda f: f.__name__)
+def test_state_stays_in_unit_interval(path: pd.Series, fn) -> None:
+    values = fn(path).dropna()
+    assert not values.empty
+    assert values.between(0.0, 1.0).all()
+
+
+def test_complacency_is_highest_in_the_melt_up(path: pd.Series) -> None:
+    """The bubble is the calm part. That is the whole point of the axis."""
+    state = complacency_state(path)
+    assert _phase(state, CALM, CALM + BOOM) > _phase(state, 800, CALM)
+    assert _phase(state, CALM, CALM + BOOM) > _phase(state, CALM + BOOM, CALM + BOOM + BUST)
+
+
+def test_bottom_states_fire_in_the_bust_not_the_boom(path: pd.Series) -> None:
+    bust = slice(CALM + BOOM, CALM + BOOM + BUST)
+    for fn in (oversold_state, drawdown_maturity_state):
+        state = fn(path)
+        assert float(state.iloc[bust].max()) > 0.0, f"{fn.__name__} never fired in the bust"
+        assert _phase(state, CALM, CALM + BOOM) == pytest.approx(0.0, abs=1e-9), (
+            f"{fn.__name__} fired during the melt-up"
+        )
+
+
+def test_extremeness_scores_zero_for_an_ordinary_reading() -> None:
+    """A median observation is not an extreme, and must not de-risk anything."""
+    # NOT a monotone ramp: on one of those every point is its own running maximum
+    # and every expanding rank is 1.0, which would make this test vacuous.
+    series = pd.Series(np.random.default_rng(17).normal(size=2000))
+    scored = extremeness(series, min_periods=100).dropna()
+    ranks = expanding_rank(series, min_periods=100).dropna()
+    assert float(scored[ranks < 0.5].max()) == 0.0
+    assert float(scored[ranks > 0.99].min()) == 1.0
+
+
+def test_ramp_endpoints_and_rejection_of_degenerate_bounds() -> None:
+    values = pd.Series([-1.0, 0.0, 0.5, 1.0, 2.0])
+    assert list(ramp(values, 0.0, 1.0)) == [0.0, 0.0, 0.5, 1.0, 1.0]
+    with pytest.raises(ValueError):
+        ramp(values, 1.0, 1.0)
+
+
+def test_deterioration_gate_suppresses_a_stable_extreme() -> None:
+    """An extreme level that is not getting worse must not trigger."""
+    index = pd.bdate_range("2020-01-01", periods=300)
+    level = pd.Series(1.0, index=index)
+    flat = pd.Series(np.ones(300), index=index)
+    worsening = pd.Series(np.linspace(0.0, 5.0, 300), index=index)
+    assert float(gate_on_deterioration(level, flat).dropna().max()) == 0.0
+    assert float(gate_on_deterioration(level, worsening).dropna().min()) == 1.0
+
+
+def test_term_spread_state_survives_the_inversion_it_saw_last_year() -> None:
+    """Inversion leads by quarters; a state that forgets it by the peak is useless."""
+    index = pd.bdate_range("2000-01-03", periods=800)
+    short = pd.Series(5.0, index=index)
+    long = pd.Series(5.0, index=index)
+    long.iloc[100:150] = 4.0  # a 1pp inversion, then the curve normalizes
+    state = term_spread_state(long, short, index)
+    assert float(state.iloc[149]) == pytest.approx(1.0)
+    assert float(state.iloc[400]) == pytest.approx(1.0), "forgot an inversion inside the lookback"
+    assert float(state.iloc[700]) == pytest.approx(0.0), "remembered one outside the lookback"
+
+
+def test_leverage_state_respects_the_publication_lag() -> None:
+    """FINRA publishes month M in month M+1; using it inside M is lookahead."""
+    months = pd.date_range("2000-01-31", periods=180, freq="ME")
+    debt = pd.Series(np.linspace(100.0, 400.0, len(months)), index=months)
+    dates = pd.bdate_range("2000-01-03", "2015-12-31")
+    lagged = leverage_state(debt, dates, publication_lag_days=45)
+    immediate = leverage_state(debt, dates, publication_lag_days=0)
+    # the lagged read must trail the unlagged one, never lead it
+    overlap = lagged.dropna().index.intersection(immediate.dropna().index)
+    assert (lagged[overlap].values <= immediate[overlap].values + 1e-12).all()
+
+
+def test_liquidity_state_reads_real_money_growth() -> None:
+    months = pd.date_range("2000-01-31", periods=120, freq="ME")
+    dates = pd.bdate_range("2001-06-01", "2009-12-31")
+    prices = pd.Series(np.exp(np.linspace(0.0, 0.2, len(months))), index=months)  # ~2%/yr
+    fast_money = pd.Series(np.exp(np.linspace(0.0, 0.9, len(months))), index=months)  # ~9%/yr
+    tight_money = pd.Series(np.exp(np.linspace(0.0, 0.1, len(months))), index=months)  # ~1%/yr
+    assert float(liquidity_state(fast_money, prices, dates).dropna().mean()) > 0.9
+    assert float(liquidity_state(tight_money, prices, dates).dropna().mean()) == pytest.approx(0.0)
+
+
+def test_concentration_state_rises_when_the_index_beats_the_average_stock() -> None:
+    index = pd.bdate_range("2000-01-03", periods=1600)
+    rng = np.random.default_rng(3)
+    equal = pd.Series(rng.normal(0.0003, 0.01, len(index)), index=index)
+    cap = equal.copy()
+    cap.iloc[1200:] += 0.0025  # mega-caps pull away from the average stock
+    state = concentration_state(cap, equal, index)
+    assert float(state.iloc[1500:].mean()) > float(state.iloc[900:1100].mean())
+
+
+def test_nonus_lead_only_arms_inside_a_drawdown() -> None:
+    index = pd.bdate_range("2000-01-03", periods=600)
+    home = pd.Series(100.0 * np.exp(np.linspace(0.0, 0.5, len(index))), index=index)
+    foreign = pd.Series(100.0 * np.exp(np.linspace(0.0, 1.5, len(index))), index=index)
+    # foreign massively outperforms, but home is at all-time highs: not a bottom signal
+    assert float(nonus_lead_state(home, foreign).max()) == 0.0
+
+
+def test_composite_needs_enough_axes_before_it_speaks(path: pd.Series) -> None:
+    one_axis = CrisisComponents(top={"complacency": complacency_state(path)})
+    assert crisis_state(one_axis, path.index).dropna().empty
+
+    three = CrisisComponents(
+        top={
+            "complacency": complacency_state(path),
+            "acceleration": acceleration_state(path),
+            "fragility": fragility_state(path),
+        }
+    )
+    assert not crisis_state(three, path.index).dropna().empty
+
+
+def test_cash_ratio_never_de_risks_on_a_data_gap() -> None:
+    state = pd.Series([np.nan, 0.0, 0.5, 1.0])
+    ratio = cash_ratio(state, cap=0.6)
+    assert list(ratio) == [0.0, 0.0, 0.3, 0.6]
+    with pytest.raises(ValueError):
+        cash_ratio(state, floor=0.5, cap=0.1)
+
+
+def test_exposure_is_lagged_and_turnover_is_charged() -> None:
+    index = pd.bdate_range("2020-01-01", periods=5)
+    returns = pd.Series([0.0, 0.10, 0.0, 0.0, 0.0], index=index)
+    # exposure switches on at the same bar as the +10% move; the lag must miss it
+    exposure = pd.Series([0.0, 1.0, 1.0, 0.0, 0.0], index=index)
+    net = apply_exposure(returns, exposure, cost_bps=10.0)
+    assert float(net.iloc[1]) == pytest.approx(0.0), "acted on same-bar information"
+    assert float(net.iloc[2]) == pytest.approx(-10.0 / 1e4), "turnover was not charged"
+
+
+def test_find_events_recovers_a_planted_crash() -> None:
+    index = pd.bdate_range("2000-01-03", periods=1000)
+    prices = np.concatenate(
+        [np.linspace(100, 200, 400), np.linspace(200, 90, 200), np.linspace(90, 260, 400)]
+    )
+    close = pd.Series(prices, index=index)
+    events = find_events(close, "test", min_depth=0.20)
+    assert len(events) == 1
+    assert events[0].depth == pytest.approx(-0.55, abs=0.01)
+    assert events[0].peak < events[0].trough
+
+
+def test_pain_lift_of_a_random_state_is_about_one(path: pd.Series) -> None:
+    """The null this gate exists to reject: a state unrelated to when losses happen."""
+    rng = np.random.default_rng(5)
+    returns = path.pct_change(fill_method=None)
+    noise = pd.Series(rng.random(len(path)) > 0.7, index=path.index).astype(float)
+    _, lift = pain_lift(noise, returns)
+    assert 0.6 < lift < 1.6
+
+
+def test_oracle_state_scores_a_high_pain_lift(path: pd.Series) -> None:
+    """Sanity-check the instrument itself with a deliberately clairvoyant state."""
+    returns = path.pct_change(fill_method=None)
+    oracle = pd.Series(0.0, index=path.index)
+    oracle.iloc[CALM + BOOM : CALM + BOOM + BUST] = 1.0
+    _, lift = pain_lift(oracle, returns, basis="loss")
+    assert lift > 3.0
+
+
+def test_the_two_pain_bases_disagree_about_a_perfect_call(path: pd.Series) -> None:
+    """Why the loss basis is the default, stated as an executable claim.
+
+    A state that is on for exactly the crash and off through the rebound is the
+    best a cash allocation can possibly do. It scores strongly on the loss basis
+    and near the null on the drawdown basis — because most days spent deep below
+    the high-water mark are recovery days, when being in cash is a cost, not a
+    saving. Any gate scored only on the drawdown basis rewards lateness.
+    """
+    returns = path.pct_change(fill_method=None)
+    oracle = pd.Series(0.0, index=path.index)
+    oracle.iloc[CALM + BOOM : CALM + BOOM + BUST] = 1.0
+    _, by_loss = pain_lift(oracle, returns, basis="loss")
+    _, by_drawdown = pain_lift(oracle, returns, basis="drawdown")
+    assert by_loss > 3.0 > by_drawdown
+    with pytest.raises(ValueError):
+        pain_lift(oracle, returns, basis="nonsense")
+
+
+def test_lead_times_report_the_sign_of_the_call(path: pd.Series) -> None:
+    events = find_events(path, "synthetic", min_depth=0.20)
+    assert events, "the synthetic path must contain a crash"
+    early = pd.Series(0.0, index=path.index)
+    early.iloc[CALM + BOOM - 60 :] = 1.0  # fires 60 bars before the peak
+    frame = lead_times(early, events)
+    assert bool(frame["fired_before_peak"].iloc[0])
+    assert float(frame["lead_days"].iloc[0]) < 0
+
+
+def test_conditional_forward_separates_tail_from_median(path: pd.Series) -> None:
+    returns = path.pct_change(fill_method=None)
+    state = complacency_state(path)
+    frame = conditional_forward(state, returns, horizons=(63,))
+    assert set(frame["state"]) == {"on", "off"}
+    assert frame["n"].min() > 0
+    assert {"mean", "median", "p05"} <= set(frame.columns)
+
+
+def test_compare_reports_deltas_against_buy_and_hold(path: pd.Series) -> None:
+    state = complacency_state(path)
+    frame = compare(path, 1.0 - state.fillna(0.0))
+    assert {"buy_and_hold", "ma200", "vol_target", "near_high", "crisis_state"} == set(frame.index)
+    assert float(frame.loc["buy_and_hold", "d_max_dd"]) == pytest.approx(0.0)
+    # the baselines are not free wins, but they must at least not deepen the drawdown here
+    assert float(frame.loc["ma200", "d_max_dd"]) > 0.0
+
+
+def test_metrics_are_empty_safe() -> None:
+    empty = metrics(pd.Series(dtype="float64"))
+    assert set(empty) == {"cagr", "sharpe", "max_dd", "cvar05", "ulcer", "vol"}
+    assert all(np.isnan(v) for v in empty.values())
