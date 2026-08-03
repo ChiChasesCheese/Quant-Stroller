@@ -1,0 +1,11 @@
+{
+  "idea_id": "7cfdde62dcbe",
+  "decision": "reject",
+  "rationale": "family:crypto_funding_carry 已在 qs-m2w(closed 2026-07-14)双假设全 REJECT:XS funding carry 最佳 lb3 仅 +0.27/DSR 0.49,现货-永续 basis carry -2.02/DSR 0.00(24bps 双腿成本打死),危机窗口 2022 -29~-55%。本条(godzilla-community)是 C++ 自托管低延迟 HFT infra/market-making 工具,非新testable机制 — 既是'tool not testable alpha',其内含策略思路又已饱和证伪,双重 reject。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-03",
+  "ticket_id": ""
+}

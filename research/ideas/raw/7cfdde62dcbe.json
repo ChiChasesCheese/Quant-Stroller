@@ -1,0 +1,24 @@
+{
+  "idea_id": "7cfdde62dcbe",
+  "source": "github",
+  "title": "godzilla-foundation/godzilla-community",
+  "url": "https://github.com/godzilla-foundation/godzilla-community",
+  "summary": "godzilla.dev is an open-source C++/Python infrastructure for self-hosted crypto funding rate arbitrage and market making, with ultra low-latency and enterprise private deployment",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-03",
+  "raw": {
+    "full_name": "godzilla-foundation/godzilla-community",
+    "description": "godzilla.dev is an open-source C++/Python infrastructure for self-hosted crypto funding rate arbitrage and market making, with ultra low-latency and enterprise private deployment",
+    "url": "https://github.com/godzilla-foundation/godzilla-community",
+    "stars": 365,
+    "pushed_at": "2026-07-30T14:01:43Z",
+    "language": "C++",
+    "topics": [
+      "crypto",
+      "funding-rate-arbitrage",
+      "hft",
+      "low-latency",
+      "quantitative-trading"
+    ]
+  }
+}
