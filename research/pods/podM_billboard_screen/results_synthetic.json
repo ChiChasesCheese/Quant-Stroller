@@ -1,0 +1,456 @@
+{
+  "pod": "podM_billboard_screen",
+  "family": "cn_billboard_screen",
+  "market": "cn.stock",
+  "universe": "zz1000",
+  "label": "synthetic",
+  "n_trials_this_round": 10,
+  "n_trials_family": 14,
+  "n_trials_conservative": 28,
+  "ew_basket": {
+    "n_obs": 450,
+    "ann_return": 0.05826309759077941,
+    "ann_vol": 0.022004115349857627,
+    "sharpe": 2.573852179427978,
+    "skew": 0.15949729809196075,
+    "excess_kurtosis": 0.3048760708907281,
+    "max_dd": -0.012888523896857684,
+    "hit_rate": 0.5577777777777778
+  },
+  "mechanism": {
+    "k5": {
+      "flagged_name_days": 3690,
+      "flagged_mean_fwd_ret_bps": -9.084737449825788,
+      "unflagged_mean_fwd_ret_bps": 2.342382831110135,
+      "gap_bps_per_day": -11.759210380636224,
+      "gap_t_stat": -3.5929083354126723,
+      "gap_days": 615
+    },
+    "k20": {
+      "flagged_name_days": 14407,
+      "flagged_mean_fwd_ret_bps": -9.166251243571885,
+      "unflagged_mean_fwd_ret_bps": 3.076067006361227,
+      "gap_bps_per_day": -12.290894933877539,
+      "gap_t_stat": -6.7901233792992395,
+      "gap_days": 874
+    },
+    "k60": {
+      "flagged_name_days": 39360,
+      "flagged_mean_fwd_ret_bps": -2.045709244469553,
+      "unflagged_mean_fwd_ret_bps": 3.2760135504725483,
+      "gap_bps_per_day": -5.390280164947514,
+      "gap_t_stat": -4.534732801533823,
+      "gap_days": 878
+    }
+  },
+  "arms": {
+    "screen_k5": {
+      "arm": "screen_k5",
+      "mean_names_dropped": 4.32,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.06108992052144524,
+        "ann_vol": 0.022096112971023246,
+        "sharpe": 2.6838921287650206,
+        "skew": 0.16517745091720734,
+        "excess_kurtosis": 0.2944003834966771,
+        "max_dd": -0.011686999695738387,
+        "hit_rate": 0.5644444444444444
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.0026717921956491697,
+        "ann_vol": 0.003052724696477409,
+        "sharpe": 0.8740530820532946,
+        "skew": 0.15622139100412138,
+        "excess_kurtosis": 1.0806689724740233,
+        "max_dd": -0.0037336156620179084,
+        "hit_rate": 0.35777777777777775
+      },
+      "corr_book_vs_ew": 0.9904251740580832,
+      "corr_excess_vs_ew": -0.03916789963498213,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.87, P(real|14 trials)=0.28 (need 0.95)",
+          "prob": 0.2837945728070432
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.87, P(real|28 trials)=0.19 (need 0.95)",
+          "prob": 0.18981516293069095
+        }
+      },
+      "turnover": 0.62269600816487
+    },
+    "screen_k20": {
+      "arm": "screen_k20",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.061803169835677574,
+        "ann_vol": 0.022969588008972305,
+        "sharpe": 2.611091780230538,
+        "skew": 0.16348515675322003,
+        "excess_kurtosis": 0.06538500643514267,
+        "max_dd": -0.013835819871148125,
+        "hit_rate": 0.5622222222222222
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.003345925210034295,
+        "ann_vol": 0.006790986660441206,
+        "sharpe": 0.4918817195374683,
+        "skew": 0.15299353340501903,
+        "excess_kurtosis": 0.338229103420602,
+        "max_dd": -0.009298732488725148,
+        "hit_rate": 0.5177777777777778
+      },
+      "corr_book_vs_ew": 0.9552996776208003,
+      "corr_excess_vs_ew": -0.009023037868815654,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.49, P(real|14 trials)=0.14 (need 0.95)",
+          "prob": 0.13958053249682212
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.49, P(real|28 trials)=0.08 (need 0.95)",
+          "prob": 0.08243828310138945
+        }
+      },
+      "turnover": 2.038656525091451
+    },
+    "screen_k60": {
+      "arm": "screen_k60",
+      "mean_names_dropped": 43.35333333333333,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.061263848983567515,
+        "ann_vol": 0.02564493685861029,
+        "sharpe": 2.3188797115072877,
+        "skew": 0.1663333995664662,
+        "excess_kurtosis": 0.043022765309827626,
+        "max_dd": -0.019265920499025757,
+        "hit_rate": 0.5311111111111111
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.0028361819952464895,
+        "ann_vol": 0.012402593451946518,
+        "sharpe": 0.22835413784015185,
+        "skew": -0.042768994690246295,
+        "excess_kurtosis": -0.3276269222818362,
+        "max_dd": -0.02176810330867751,
+        "hit_rate": 0.5111111111111111
+      },
+      "corr_book_vs_ew": 0.8754472792422111,
+      "corr_excess_vs_ew": 0.03601463283318041,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.23, P(real|14 trials)=0.08 (need 0.95)",
+          "prob": 0.07618616665745781
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.23, P(real|28 trials)=0.04 (need 0.95)",
+          "prob": 0.0411844724520034
+        }
+      },
+      "turnover": 2.21140124151604
+    },
+    "dose_top25pct": {
+      "arm": "dose_top25pct",
+      "mean_names_dropped": 3.7133333333333334,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.05671815326443852,
+        "ann_vol": 0.022063273810187148,
+        "sharpe": 2.500719664188155,
+        "skew": 0.19095346251963993,
+        "excess_kurtosis": 0.2158725864550184,
+        "max_dd": -0.01342075496292583,
+        "hit_rate": 0.5511111111111111
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": -0.001460214660511383,
+        "ann_vol": 0.003439188157332272,
+        "sharpe": -0.4248902674887822,
+        "skew": 0.07674518497894714,
+        "excess_kurtosis": -0.21746203621444993,
+        "max_dd": -0.004275927825717063,
+        "hit_rate": 0.4777777777777778
+      },
+      "corr_book_vs_ew": 0.987821901286365,
+      "corr_excess_vs_ew": -0.06092433926017556,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe -0.42, P(real|14 trials)=0.01 (need 0.95)",
+          "prob": 0.01069753179734558
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe -0.42, P(real|28 trials)=0.00 (need 0.95)",
+          "prob": 0.0045725011351235075
+        }
+      },
+      "turnover": 0.43385698439042425
+    },
+    "dose_top50pct": {
+      "arm": "dose_top50pct",
+      "mean_names_dropped": 7.904444444444445,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.05859619082078105,
+        "ann_vol": 0.02236389489131078,
+        "sharpe": 2.5465204775452572,
+        "skew": 0.17761976044693842,
+        "excess_kurtosis": 0.14679451255037268,
+        "max_dd": -0.011362250607698798,
+        "hit_rate": 0.56
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.00031482539928462394,
+        "ann_vol": 0.004790745134273116,
+        "sharpe": 0.06570502916656693,
+        "skew": 0.1404852769650157,
+        "excess_kurtosis": -0.01965490736717257,
+        "max_dd": -0.009903266386957155,
+        "hit_rate": 0.4955555555555556
+      },
+      "corr_book_vs_ew": 0.976811721978255,
+      "corr_excess_vs_ew": -0.03314738448505033,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.07, P(real|14 trials)=0.05 (need 0.95)",
+          "prob": 0.049544729664915105
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.07, P(real|28 trials)=0.03 (need 0.95)",
+          "prob": 0.025269098029084874
+        }
+      },
+      "turnover": 0.9664969513485367
+    },
+    "ctl_random_s20260802": {
+      "arm": "ctl_random_s20260802",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.06264526476825538,
+        "ann_vol": 0.02291879499530059,
+        "sharpe": 2.651477013997761,
+        "skew": 0.13227724484886746,
+        "excess_kurtosis": 0.23382735625317075,
+        "max_dd": -0.01486857614690551,
+        "hit_rate": 0.5622222222222222
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.004141837771093115,
+        "ann_vol": 0.006925461583065645,
+        "sharpe": 0.5968292249368169,
+        "skew": -0.006308199689264625,
+        "excess_kurtosis": -0.15534138272664366,
+        "max_dd": -0.005649384511336786,
+        "hit_rate": 0.54
+      },
+      "corr_book_vs_ew": 0.9532771667754404,
+      "corr_excess_vs_ew": -0.022547434413925337,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.60, P(real|14 trials)=0.17 (need 0.95)",
+          "prob": 0.17375284398749385
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.60, P(real|28 trials)=0.11 (need 0.95)",
+          "prob": 0.10650871060082195
+        }
+      },
+      "turnover": 2.030164736708365
+    },
+    "ctl_random_s20260803": {
+      "arm": "ctl_random_s20260803",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.051270733993894924,
+        "ann_vol": 0.022877796172910494,
+        "sharpe": 2.185726959476557,
+        "skew": 0.0945013382291955,
+        "excess_kurtosis": 0.09784675178669211,
+        "max_dd": -0.013113042838358235,
+        "hit_rate": 0.5555555555555556
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": -0.006608876296157806,
+        "ann_vol": 0.006734130923962124,
+        "sharpe": -0.9846444115723129,
+        "skew": 0.20538559818578553,
+        "excess_kurtosis": -0.20584067024424169,
+        "max_dd": -0.02278557935184289,
+        "hit_rate": 0.4666666666666667
+      },
+      "corr_book_vs_ew": 0.9557164289785004,
+      "corr_excess_vs_ew": -0.02070492691038614,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe -0.98, P(real|14 trials)=0.00 (need 0.95)",
+          "prob": 0.0012267798237201016
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe -0.98, P(real|28 trials)=0.00 (need 0.95)",
+          "prob": 0.0004298375281162323
+        }
+      },
+      "turnover": 1.9995288829712377
+    },
+    "ctl_random_s20260804": {
+      "arm": "ctl_random_s20260804",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.0522417144382783,
+        "ann_vol": 0.022423228483052456,
+        "sharpe": 2.2712162076895472,
+        "skew": 0.06895384932332996,
+        "excess_kurtosis": 0.19954719044875402,
+        "max_dd": -0.014381849460089469,
+        "hit_rate": 0.5577777777777778
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": -0.005691148627901765,
+        "ann_vol": 0.0068606330648628405,
+        "sharpe": -0.831897032857149,
+        "skew": -0.024324194618387866,
+        "excess_kurtosis": -0.3333618060047039,
+        "max_dd": -0.011658315938970598,
+        "hit_rate": 0.4955555555555556
+      },
+      "corr_book_vs_ew": 0.9524804255903918,
+      "corr_excess_vs_ew": -0.09422295801242446,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe -0.83, P(real|14 trials)=0.00 (need 0.95)",
+          "prob": 0.002205733290476505
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe -0.83, P(real|28 trials)=0.00 (need 0.95)",
+          "prob": 0.00080755675718693
+        }
+      },
+      "turnover": 1.9966763170039117
+    },
+    "ctl_momentum": {
+      "arm": "ctl_momentum",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.056398969938987076,
+        "ann_vol": 0.022995698854260657,
+        "sharpe": 2.3861809946327104,
+        "skew": 0.07332534613814301,
+        "excess_kurtosis": 0.11050740023585615,
+        "max_dd": -0.015548641306545208,
+        "hit_rate": 0.5444444444444444
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": -0.001761892896572026,
+        "ann_vol": 0.0068691070064417535,
+        "sharpe": -0.2567205145629524,
+        "skew": -0.14441402404809972,
+        "excess_kurtosis": 0.4627972473998425,
+        "max_dd": -0.012100988919643396,
+        "hit_rate": 0.5111111111111111
+      },
+      "corr_book_vs_ew": 0.9543464503024575,
+      "corr_excess_vs_ew": -0.008480254568030894,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe -0.26, P(real|14 trials)=0.02 (need 0.95)",
+          "prob": 0.018696097274446998
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe -0.26, P(real|28 trials)=0.01 (need 0.95)",
+          "prob": 0.00847483327367416
+        }
+      },
+      "turnover": 1.9848862528529139
+    },
+    "ctl_onboard": {
+      "arm": "ctl_onboard",
+      "mean_names_dropped": 16.046666666666667,
+      "book": {
+        "n_obs": 450,
+        "ann_return": 0.061803169835677574,
+        "ann_vol": 0.022969588008972305,
+        "sharpe": 2.611091780230538,
+        "skew": 0.16348515675322003,
+        "excess_kurtosis": 0.06538500643514267,
+        "max_dd": -0.013835819871148125,
+        "hit_rate": 0.5622222222222222
+      },
+      "excess": {
+        "n_obs": 450,
+        "ann_return": 0.003345925210034295,
+        "ann_vol": 0.006790986660441206,
+        "sharpe": 0.4918817195374683,
+        "skew": 0.15299353340501903,
+        "excess_kurtosis": 0.338229103420602,
+        "max_dd": -0.009298732488725148,
+        "hit_rate": 0.5177777777777778
+      },
+      "corr_book_vs_ew": 0.9552996776208003,
+      "corr_excess_vs_ew": -0.009023037868815654,
+      "dsr_on_excess": {
+        "14": {
+          "severity": "fail",
+          "message": "Sharpe 0.49, P(real|14 trials)=0.14 (need 0.95)",
+          "prob": 0.13958053249682212
+        },
+        "28": {
+          "severity": "fail",
+          "message": "Sharpe 0.49, P(real|28 trials)=0.08 (need 0.95)",
+          "prob": 0.08243828310138945
+        }
+      },
+      "turnover": 2.038656525091451
+    }
+  },
+  "self_judgement": {
+    "verdict": "REJECT",
+    "headline_excess_sharpe": 0.4918817195374683,
+    "headline_excess_ann_return": 0.003345925210034295,
+    "ctl_random_excess_sharpe_best_of_seeds": 0.5968292249368169,
+    "ctl_random_excess_sharpe_all_seeds": [
+      0.5968292249368169,
+      -0.9846444115723129,
+      -0.831897032857149
+    ],
+    "ctl_momentum_excess_sharpe": -0.2567205145629524,
+    "reasons": [
+      "excess fails deflated_sharpe at 28 trials",
+      "excess Sharpe 0.49 does not beat the random control 0.60"
+    ]
+  },
+  "verdict": "REJECT",
+  "notes": "Screens are graded on the excess over the un-screened basket, not on the book: a screen's book is ~1.00 correlated with the basket, so its bare Sharpe is inherited beta. Controls drop the same number of names on the same dates, so the comparison isolates which names were dropped, not how many."
+}

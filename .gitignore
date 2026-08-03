@@ -165,5 +165,3 @@ research/logs/pod_*.log
 # IB archive puller run log (a download trace; the manifest carries the result)
 research/logs/ib_archive.log
 research/pods/podM_billboard_screen/ledger/
-research/pods/podM_billboard_screen/results*.json
-research/pods/podI_lockup_supply/controls.json

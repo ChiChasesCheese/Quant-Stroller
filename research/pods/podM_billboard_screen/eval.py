@@ -474,7 +474,12 @@ def main() -> None:
             "isolates which names were dropped, not how many."
         ),
     }
-    (HERE / "results.json").write_text(json.dumps(out, indent=2, default=str))
+    # Named per label, like every peer pod (podI results_zz1000_hs300, podJ results_zz1000,
+    # podK results_cn_fut...). A bare ``results.json`` is gitignored repo-wide, and an uncommitted
+    # verdict is invisible to ``pod_verdicts_without_ledger`` — which is exactly the silent
+    # miss-charge that gate exists to catch. The declared ``family`` is what ties this search to
+    # its ledger rows.
+    (HERE / f"results_{label}.json").write_text(json.dumps(out, indent=2, default=str))
     print(json.dumps(judged, indent=2, ensure_ascii=False))
 
 
