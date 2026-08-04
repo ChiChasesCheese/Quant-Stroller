@@ -42,28 +42,56 @@ def apply_exposure(
     return gross - turnover * (cost_bps / 1e4)
 
 
-def metrics(returns: pd.Series) -> dict[str, float]:
-    """Risk-first summary. Drawdown and tail come before Sharpe, deliberately.
+METRIC_KEYS = (
+    "cagr",
+    "sharpe",
+    "sortino",
+    "calmar",
+    "vol",
+    "downside_vol",
+    "max_dd",
+    "cvar05",
+    "ulcer",
+)
 
-    The question this research answers is "how much cash should we hold", and the
-    payoff to holding cash shows up in the left tail long before it shows up in
-    the Sharpe ratio — which is exactly why the previous campaign's linear
-    exposure haircut looked like a structural loss on Sharpe while still moving
-    the tail.
+
+def metrics(returns: pd.Series) -> dict[str, float]:
+    """Full risk-return summary, reported together so neither side can be cherry-picked.
+
+    An exposure overlay always buys a smaller drawdown *with* return. Reporting
+    only drawdown makes every overlay look good; reporting only Sharpe hides the
+    ones that genuinely reduce ruin risk. So both come out of one call, and
+    downstream code is expected to quote them together.
+
+    **Sortino** is the ratio that actually matches the intent here. Sharpe
+    penalises upside volatility identically to downside, which is exactly wrong
+    for a rule whose whole purpose is to cut the left tail while staying in the
+    market for the right one; Sortino divides by downside deviation only. Both
+    are reported, because a rule that wins on Sortino and loses on Sharpe is
+    telling you it suppressed upside too — that is information, not noise.
     """
     clean = returns.dropna()
     if clean.empty:
-        return {k: float("nan") for k in ("cagr", "sharpe", "max_dd", "cvar05", "ulcer", "vol")}
+        return dict.fromkeys(METRIC_KEYS, float("nan"))
     equity = (1.0 + clean).cumprod()
     years = len(clean) / TRADING_DAYS
     drawdown = _drawdown(equity)
     tail = clean[clean <= clean.quantile(0.05)]
     vol = float(clean.std() * np.sqrt(TRADING_DAYS))
+    # Downside deviation about zero, the convention that keeps Sortino comparable
+    # across policies with different mean returns.
+    downside = float(np.sqrt((clean.clip(upper=0.0) ** 2).mean()) * np.sqrt(TRADING_DAYS))
+    cagr = float(equity.iloc[-1] ** (1.0 / years) - 1.0) if years > 0 else float("nan")
+    annual_mean = float(clean.mean() * TRADING_DAYS)
+    max_dd = float(drawdown.min())
     return {
-        "cagr": float(equity.iloc[-1] ** (1.0 / years) - 1.0) if years > 0 else float("nan"),
-        "sharpe": float(clean.mean() / clean.std() * np.sqrt(TRADING_DAYS)) if clean.std() else 0.0,
+        "cagr": cagr,
+        "sharpe": (annual_mean / vol) if vol else 0.0,
+        "sortino": (annual_mean / downside) if downside else float("nan"),
+        "calmar": (cagr / abs(max_dd)) if max_dd else float("nan"),
         "vol": vol,
-        "max_dd": float(drawdown.min()),
+        "downside_vol": downside,
+        "max_dd": max_dd,
         "cvar05": float(tail.mean()) if len(tail) else float("nan"),
         "ulcer": float(np.sqrt((drawdown**2).mean())),
     }

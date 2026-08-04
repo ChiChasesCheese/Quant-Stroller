@@ -1,0 +1,402 @@
+{
+ "n_markets": 34,
+ "axes": [
+  "complacency",
+  "acceleration",
+  "fragility",
+  "oversold",
+  "dd_maturity"
+ ],
+ "pooled": [
+  {
+   "policy": "buy_and_hold",
+   "cagr": 0.09150039646919952,
+   "sharpe": 0.4772344957202681,
+   "sortino": 0.6790458135870062,
+   "calmar": 0.14334740831323725,
+   "max_dd": -0.6379429756473111
+  },
+  {
+   "policy": "ma200",
+   "cagr": 0.07241298881668967,
+   "sharpe": 0.5297562938336212,
+   "sortino": 0.7483938144080857,
+   "calmar": 0.1799524548692864,
+   "max_dd": -0.4018664129085021
+  },
+  {
+   "policy": "vol_target",
+   "cagr": 0.05404899449554937,
+   "sharpe": 0.4856175954816628,
+   "sortino": 0.6805141598627833,
+   "calmar": 0.14447608821398114,
+   "max_dd": -0.41194471758664547
+  },
+  {
+   "policy": "full",
+   "cagr": 0.05321547576103849,
+   "sharpe": 0.4651340846981378,
+   "sortino": 0.6585788879826984,
+   "calmar": 0.15209246882539992,
+   "max_dd": -0.3690048013988999
+  }
+ ],
+ "beats_ma200_on_sortino": 7,
+ "contribution": [
+  {
+   "axis": "fragility",
+   "d_sortino": 0.025254346828704505,
+   "d_sharpe": 0.019335844249839414,
+   "d_maxdd": -0.010442355009561324,
+   "d_cagr": 0.002711165048830837,
+   "positive_in": 21,
+   "of": 34
+  },
+  {
+   "axis": "dd_maturity",
+   "d_sortino": 0.01744890443767097,
+   "d_sharpe": 0.009356307268555682,
+   "d_maxdd": -0.014135568609771176,
+   "d_cagr": 0.0035878741846186806,
+   "positive_in": 20,
+   "of": 34
+  },
+  {
+   "axis": "complacency",
+   "d_sortino": 0.01001032499251831,
+   "d_sharpe": 0.005916816948781392,
+   "d_maxdd": -0.01138801089676581,
+   "d_cagr": 0.0010371560261264701,
+   "positive_in": 17,
+   "of": 34
+  },
+  {
+   "axis": "acceleration",
+   "d_sortino": -0.006532524986329239,
+   "d_sharpe": -0.004723127446504699,
+   "d_maxdd": 0.006722406186758946,
+   "d_cagr": -0.0026274855907946074,
+   "positive_in": 13,
+   "of": 34
+  },
+  {
+   "axis": "oversold",
+   "d_sortino": -0.01832633692933642,
+   "d_sharpe": -0.008477227495103669,
+   "d_maxdd": -0.0419277664451723,
+   "d_cagr": 0.00584907596902091,
+   "positive_in": 15,
+   "of": 34
+  }
+ ],
+ "loo_selection": [
+  {
+   "market": "ar_merv",
+   "n_kept": 3,
+   "oos_sortino": 1.2884021568491162,
+   "ma200_sortino": 1.6272538113605004,
+   "full_sortino": 1.667646116158198,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.3388516545113842
+  },
+  {
+   "market": "at_atx",
+   "n_kept": 3,
+   "oos_sortino": 0.6332479798409065,
+   "ma200_sortino": 0.7804366342303598,
+   "full_sortino": 0.6232488554301052,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.14718865438945328
+  },
+  {
+   "market": "au_aord",
+   "n_kept": 3,
+   "oos_sortino": 0.5026805149283833,
+   "ma200_sortino": 0.6021859986792271,
+   "full_sortino": 0.5789003608705614,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.09950548375084378
+  },
+  {
+   "market": "be_bel20",
+   "n_kept": 3,
+   "oos_sortino": 0.4308693761564263,
+   "ma200_sortino": 0.673815630328611,
+   "full_sortino": 0.6401309374064009,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.24294625417218474
+  },
+  {
+   "market": "br_bvsp",
+   "n_kept": 3,
+   "oos_sortino": 0.5184849468185261,
+   "ma200_sortino": 0.5905292612186501,
+   "full_sortino": 0.5389243794489065,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.07204431440012404
+  },
+  {
+   "market": "ca_tsx",
+   "n_kept": 3,
+   "oos_sortino": 0.6634992579222297,
+   "ma200_sortino": 0.871297250515293,
+   "full_sortino": 0.8309673553630116,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.2077979925930633
+  },
+  {
+   "market": "ch_smi",
+   "n_kept": 3,
+   "oos_sortino": 0.6490157330511424,
+   "ma200_sortino": 0.5754613117276097,
+   "full_sortino": 0.5808903053855679,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": 0.07355442132353263
+  },
+  {
+   "market": "cn_shc",
+   "n_kept": 3,
+   "oos_sortino": 0.6600180409174049,
+   "ma200_sortino": 0.6371007667425924,
+   "full_sortino": 0.42551842302766474,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": 0.022917274174812485
+  },
+  {
+   "market": "cn_szc",
+   "n_kept": 3,
+   "oos_sortino": 0.6402192243667747,
+   "ma200_sortino": 0.6732860440874681,
+   "full_sortino": 0.5018120234377091,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.03306681972069336
+  },
+  {
+   "market": "crypto_btc",
+   "n_kept": 3,
+   "oos_sortino": 0.7320986124630987,
+   "ma200_sortino": 0.7967304121948219,
+   "full_sortino": 0.3746029802081436,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.06463179973172317
+  },
+  {
+   "market": "crypto_eth",
+   "n_kept": 3,
+   "oos_sortino": 0.7190469060236667,
+   "ma200_sortino": 0.7486316128618081,
+   "full_sortino": 0.8013065703232326,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.029584706838141406
+  },
+  {
+   "market": "de_dax",
+   "n_kept": 3,
+   "oos_sortino": 0.9267861428777782,
+   "ma200_sortino": 0.8629465374041099,
+   "full_sortino": 0.8473011535494758,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": 0.06383960547366829
+  },
+  {
+   "market": "es_ibex",
+   "n_kept": 3,
+   "oos_sortino": 0.18185087364879526,
+   "ma200_sortino": 0.3177552706730131,
+   "full_sortino": 0.25720156774156533,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.13590439702421786
+  },
+  {
+   "market": "eu_sx5e",
+   "n_kept": 3,
+   "oos_sortino": 0.4509431311568026,
+   "ma200_sortino": 0.46698714241329875,
+   "full_sortino": 0.4976066729704734,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.016044011256496127
+  },
+  {
+   "market": "fr_cac",
+   "n_kept": 3,
+   "oos_sortino": 0.33795505869246545,
+   "ma200_sortino": 0.5415415432017311,
+   "full_sortino": 0.31383780710597814,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.20358648450926564
+  },
+  {
+   "market": "hk_hsi",
+   "n_kept": 3,
+   "oos_sortino": 0.45279962730451756,
+   "ma200_sortino": 0.607030082233153,
+   "full_sortino": 0.7084389567963335,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.15423045492863546
+  },
+  {
+   "market": "id_jkse",
+   "n_kept": 3,
+   "oos_sortino": 1.01989042161978,
+   "ma200_sortino": 0.9839561507791096,
+   "full_sortino": 1.0850564275383647,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": 0.03593427084067036
+  },
+  {
+   "market": "il_ta125",
+   "n_kept": 3,
+   "oos_sortino": 0.885678732055025,
+   "ma200_sortino": 1.0066224235506542,
+   "full_sortino": 0.891737545878456,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.12094369149562922
+  },
+  {
+   "market": "in_sensex",
+   "n_kept": 3,
+   "oos_sortino": 0.9671923032897162,
+   "ma200_sortino": 1.1108884301555613,
+   "full_sortino": 1.0082986254821555,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.1436961268658451
+  },
+  {
+   "market": "jp_nkx",
+   "n_kept": 3,
+   "oos_sortino": 0.49339061268092266,
+   "ma200_sortino": 0.6715427801613816,
+   "full_sortino": 0.37852356431343925,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.17815216748045892
+  },
+  {
+   "market": "kr_kospi",
+   "n_kept": 3,
+   "oos_sortino": 0.6101699752655505,
+   "ma200_sortino": 0.5761512154162667,
+   "full_sortino": 0.3959588935185506,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": 0.03401875984928382
+  },
+  {
+   "market": "mx_mxx",
+   "n_kept": 3,
+   "oos_sortino": 0.7555145720044177,
+   "ma200_sortino": 0.8079248015676259,
+   "full_sortino": 0.768901764535016,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.05241022956320818
+  },
+  {
+   "market": "my_klci",
+   "n_kept": 3,
+   "oos_sortino": 0.7964556632006847,
+   "ma200_sortino": 0.8149962588068582,
+   "full_sortino": 0.8837556498038028,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.018540595606173493
+  },
+  {
+   "market": "nl_aex",
+   "n_kept": 3,
+   "oos_sortino": 0.40635795658503626,
+   "ma200_sortino": 0.44152744882059564,
+   "full_sortino": 0.30799223578774426,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.035169492235559374
+  },
+  {
+   "market": "sg_sti",
+   "n_kept": 3,
+   "oos_sortino": 0.6315565601672757,
+   "ma200_sortino": 0.7977953381000878,
+   "full_sortino": 0.6708048367415772,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.16623877793281217
+  },
+  {
+   "market": "th_set",
+   "n_kept": 3,
+   "oos_sortino": 0.934105736443349,
+   "ma200_sortino": 0.7930848029675529,
+   "full_sortino": 0.7228614635818125,
+   "kept": "fragility,complacency,dd_maturity",
+   "oos_minus_ma200": 0.14102093347579614
+  },
+  {
+   "market": "tw_twii",
+   "n_kept": 3,
+   "oos_sortino": 0.5721455657300788,
+   "ma200_sortino": 0.8081633663424349,
+   "full_sortino": 0.6052207359615764,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.2360178006123561
+  },
+  {
+   "market": "uk_ftse",
+   "n_kept": 3,
+   "oos_sortino": 0.15554601855952038,
+   "ma200_sortino": 0.22639376898946834,
+   "full_sortino": 0.11693115785821513,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.07084775042994795
+  },
+  {
+   "market": "us_crsp_vw",
+   "n_kept": 3,
+   "oos_sortino": 0.9977381998913352,
+   "ma200_sortino": 1.2410487376464565,
+   "full_sortino": 1.1070498367135377,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.24331053775512135
+  },
+  {
+   "market": "us_dji",
+   "n_kept": 3,
+   "oos_sortino": 0.31328360467204847,
+   "ma200_sortino": 0.46889352308532223,
+   "full_sortino": 0.41078239091856555,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.15560991841327376
+  },
+  {
+   "market": "us_ndx",
+   "n_kept": 3,
+   "oos_sortino": 1.1021603412793164,
+   "ma200_sortino": 1.1629433524150414,
+   "full_sortino": 0.9924350177671085,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.06078301113572504
+  },
+  {
+   "market": "us_nya",
+   "n_kept": 3,
+   "oos_sortino": 0.7511900853923499,
+   "ma200_sortino": 0.7573413800819071,
+   "full_sortino": 0.6082171841018507,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.0061512946895572185
+  },
+  {
+   "market": "us_rut",
+   "n_kept": 3,
+   "oos_sortino": 0.45791552772060046,
+   "ma200_sortino": 0.5276542037459048,
+   "full_sortino": 0.49701735303853684,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.06973867602530431
+  },
+  {
+   "market": "us_spx",
+   "n_kept": 3,
+   "oos_sortino": 0.7216350553803461,
+   "ma200_sortino": 0.8754723973704359,
+   "full_sortino": 0.7518030426481104,
+   "kept": "fragility,dd_maturity,complacency",
+   "oos_minus_ma200": -0.1538373419900898
+  }
+ ],
+ "in_sample_edge": -0.08981492642538721,
+ "oos_edge": -0.09075132867410365
+}
