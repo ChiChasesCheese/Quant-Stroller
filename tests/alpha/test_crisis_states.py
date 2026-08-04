@@ -37,7 +37,7 @@ from quant.alpha.crisis import (
     term_spread_state,
 )
 from quant.alpha.crisis.composite import cash_ratio
-from quant.alpha.crisis.exposure import apply_exposure, compare, metrics
+from quant.alpha.crisis.exposure import METRIC_KEYS, apply_exposure, compare, metrics
 from quant.alpha.crisis.forensics import conditional_forward, find_events, lead_times, pain_lift
 from quant.alpha.crisis.states import expanding_rank, extremeness, ramp
 
@@ -297,8 +297,30 @@ def test_compare_reports_deltas_against_buy_and_hold(path: pd.Series) -> None:
 
 def test_metrics_are_empty_safe() -> None:
     empty = metrics(pd.Series(dtype="float64"))
-    assert set(empty) == {"cagr", "sharpe", "max_dd", "cvar05", "ulcer", "vol"}
+    assert set(empty) == set(METRIC_KEYS)
     assert all(np.isnan(v) for v in empty.values())
+
+
+def test_metrics_report_both_directions_together() -> None:
+    """Return and risk come out of one call so neither can be quoted alone.
+
+    This is a guard against the failure this campaign actually committed: an
+    overlay was reported on drawdown, where every exposure cut looks good, while
+    the Sharpe and Sortino it cost went unmentioned. Any caller that gets one
+    number now gets all of them.
+    """
+    rng = np.random.default_rng(29)
+    returns = pd.Series(
+        rng.normal(0.0004, 0.011, 3000), index=pd.bdate_range("2005-01-03", periods=3000)
+    )
+    stats = metrics(returns)
+    assert set(stats) == set(METRIC_KEYS)
+    assert all(np.isfinite(v) for v in stats.values())
+    # Sortino divides by downside deviation only, so on a symmetric-ish series it
+    # sits above Sharpe; if this ever inverts, the downside branch is wrong.
+    assert stats["downside_vol"] < stats["vol"]
+    assert stats["sortino"] > stats["sharpe"]
+    assert stats["max_dd"] < 0.0 and stats["ulcer"] > 0.0
 
 
 def test_graded_latch_carries_signal_strength(path: pd.Series) -> None:
