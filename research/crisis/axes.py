@@ -203,8 +203,13 @@ def us_term_spread(root: Path, dates: pd.DatetimeIndex) -> pd.Series:
     Rates are published with essentially no lag and are never revised, so unlike
     the money and credit aggregates this axis needs no vintage handling.
     """
+    # Short leg = 1-year, not the 3-month bill. This is a measurement choice with
+    # consequences: on GS10-TB3MS the 1957 and 1960 inversions do not register at
+    # all, while GS10-GS1 catches both (-0.09 and -0.45). Using the bill would
+    # silently delete two of the earliest episodes from the sample and then let
+    # the axis be blamed for missing them.
     long_yield = fred(root, "GS10")
-    short_yield = fred(root, "TB3MS")
+    short_yield = fred(root, "GS1")
     return term_spread_state(long_yield, short_yield, dates, lookback_days=548).rename(
         "term_spread"
     )

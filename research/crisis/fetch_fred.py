@@ -105,8 +105,9 @@ CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 TXT_URL = "https://fred.stlouisfed.org/data/{sid}.txt"
 PAGE_URL = "https://fred.stlouisfed.org/series/{sid}"
 
-USER_AGENT = "quant-research/1.0 (crisis-regime factor study; contact via repo)"
-TIMEOUT = 60
+# NOTE: no custom User-Agent is sent — see `_curl_once`. FRED tarpits a descriptive UA and the
+# request then dies on a read timeout that looks indistinguishable from an outage.
+TIMEOUT = 30
 
 
 @dataclass(frozen=True)
@@ -494,13 +495,20 @@ def _guess_frequency(dates: pd.Series) -> str:
     return f"irregular_{days:.0f}d"
 
 
-def _http_get(url: str, *, timeout: int = TIMEOUT) -> tuple[int, str]:
-    """GET ``url`` by shelling out to ``curl``; return ``(status_code, body)``.
+def _curl_once(url: str, timeout: int) -> tuple[int, str]:
+    """One curl attempt; return ``(status_code, body)``.
 
-    Deliberately NOT ``requests``/``httpx``. From several of our networks urllib3 hangs
-    until read-timeout against ``fred.stlouisfed.org`` (and httpx with ``http2=True`` gets
-    ``HTTP/2 INTERNAL_ERROR``), while ``curl --http1.1`` returns in ~0.1s. The failure is in
-    protocol negotiation, not in FRED, so pinning HTTP/1.1 via curl is the fix. Keep it.
+    Two hard-won details, both verified by bisecting the arguments against a hanging fetch:
+
+    1. **Shell out to curl, not ``requests``/``httpx``.** From several of our networks urllib3
+       hangs until read-timeout against ``fred.stlouisfed.org`` (and httpx with ``http2=True``
+       gets ``HTTP/2 INTERNAL_ERROR``), while ``curl --http1.1`` returns in ~0.1s.
+
+    2. **Send no custom ``User-Agent``.** This is the one that cost a whole prior run. FRED
+       tarpits a descriptive UA: with ``User-Agent: quant-research/1.0 (...)`` the identical
+       request hangs until the timeout and dies as ``curl (56) Recv failure``, while the same
+       URL with curl's default UA returns HTTP 200 in 0.08s. It looks exactly like "FRED is
+       unreachable" and it is not. Do not "politely" add a UA header back.
     """
     proc = subprocess.run(
         [
@@ -511,8 +519,6 @@ def _http_get(url: str, *, timeout: int = TIMEOUT) -> tuple[int, str]:
             "--http1.1",
             "--max-time",
             str(timeout),
-            "--header",
-            f"User-Agent: {USER_AGENT}",
             "--write-out",
             "\n%{http_code}",
             url,
@@ -528,6 +534,27 @@ def _http_get(url: str, *, timeout: int = TIMEOUT) -> tuple[int, str]:
         return int(code.strip()), body
     except ValueError as exc:
         raise RuntimeError(f"unparseable curl status {code!r}") from exc
+
+
+def _http_get(url: str, *, timeout: int = TIMEOUT, attempts: int = 3) -> tuple[int, str]:
+    """GET ``url`` with bounded retries, so a transient stall is not recorded as a 404.
+
+    Only transport errors and 5xx/429 are retried; a genuine 404 is returned immediately
+    (retrying a series id that does not exist just wastes the politeness budget).
+    """
+    last: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            status, body = _curl_once(url, timeout)
+        except RuntimeError as exc:
+            last = exc
+        else:
+            if status < 500 and status != 429:
+                return status, body
+            last = RuntimeError(f"HTTP {status}")
+        if attempt < attempts - 1:
+            time.sleep(2.0 * (attempt + 1))
+    raise RuntimeError(f"{attempts} attempts failed: {last}")
 
 
 def _fetch_description(sid: str) -> str:
@@ -668,6 +695,18 @@ def run(
 
     ok = [e for e in entries.values() if e.get("ok")]
     failed = [e for e in entries.values() if not e.get("ok")]
+
+    # A partial run (`--only`) must not amputate the manifest: merge this run's entries over
+    # whatever the last full run recorded, so the file always describes the whole lake.
+    if only is not None and manifest_path.exists():
+        try:
+            previous = json.loads(manifest_path.read_text()).get("series", {})
+        except (OSError, json.JSONDecodeError):
+            previous = {}
+        merged = {**previous, **entries}
+        entries = merged
+        ok = [e for e in entries.values() if e.get("ok")]
+        failed = [e for e in entries.values() if not e.get("ok")]
 
     by_axis: dict[str, dict[str, object]] = {}
     for entry in ok:

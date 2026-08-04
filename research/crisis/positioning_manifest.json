@@ -399,7 +399,7 @@
       "name": "fred_keyless_csv",
       "axis": "(various)",
       "status": "unreachable_from_this_host",
-      "reason": "https://fred.stlouisfed.org/graph/fredgraph.csv and /data/<ID>.txt both fail with an HTTP/2 INTERNAL_ERROR from this network, sandboxed or not, while the FRED site root returns 200. Z.1 data was taken straight from federalreserve.gov instead, which is reachable.",
+      "reason": "SUPERSEDED (2026-08-03): this was diagnosed as an HTTP/2 fault and that diagnosis was WRONG. FRED tarpits requests carrying a custom User-Agent header: identical URL with the default UA returns 200 in ~0.08s, while a descriptive 'quant-research/1.0' UA hangs to timeout. Send no UA header. FRED is fully reachable from this host (81 series later acquired). The Z.1 fallback below remains valid as a pre-1997 leverage proxy on its own merits.",
       "proxy_used": "fed_z1_broker_customer_receivables via federalreserve.gov"
     },
     {
