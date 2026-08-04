@@ -269,7 +269,14 @@ t p=0.0228(校正后仍不显著 —— 扛结论的依然是跨市场证据)。
 
 ---
 
-## 八、复现
+## 八、可视化
+
+`research/crisis/crisis_report.html` —— 三张关键证据图(逐事件回撤对照 / 34 市场领先性 /
+两个口径的矛盾),自包含、明暗双模式,直接浏览器打开。
+
+---
+
+## 九、复现
 
 ```bash
 uv run python research/crisis/fetch_kenfrench.py      # 279 parquet, 1926→2026
@@ -278,5 +285,8 @@ uv run python research/crisis/fetch_positioning.py    # AAII/FINRA/Ritter/Shille
 uv run python research/crisis/us_century_e2e.py --stack french
 uv run python research/crisis/us_century_e2e.py --stack full
 uv run python research/crisis/crisis_e2e.py           # 跨市场判定
-uv run pytest tests/alpha/test_crisis_states.py       # 31 passed
+uv run python research/crisis/us_century_e2e.py --stack macro   # 含利率倒挂轴
+uv run python research/crisis/convexity_e2e.py        # 凸性/尾部检验
+uv run python research/crisis/crisis_book_e2e.py      # 执行闸
+uv run pytest tests/alpha/test_crisis_states.py       # 35 passed
 ```
