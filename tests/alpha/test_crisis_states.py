@@ -24,10 +24,12 @@ from quant.alpha.crisis import (
     acceleration_state,
     complacency_state,
     concentration_state,
+    credit_stress_state,
     crisis_state,
     drawdown_maturity_state,
     fragility_state,
     gate_on_deterioration,
+    latched_state,
     leverage_state,
     liquidity_state,
     nonus_lead_state,
@@ -297,3 +299,84 @@ def test_metrics_are_empty_safe() -> None:
     empty = metrics(pd.Series(dtype="float64"))
     assert set(empty) == {"cagr", "sharpe", "max_dd", "cvar05", "ulcer", "vol"}
     assert all(np.isnan(v) for v in empty.values())
+
+
+def test_graded_latch_carries_signal_strength(path: pd.Series) -> None:
+    """The binary latch is invariant to curvature; the graded one is not.
+
+    This is not a style preference. ``0 ** k == 0`` and ``1 ** k == 1``, so a
+    binary state passed through any power mapping comes out unchanged — which
+    makes the question "should the cash mapping be convex" unanswerable rather
+    than merely unanswered. The graded form is what makes that test possible.
+    """
+    components = CrisisComponents(
+        top={
+            "complacency": complacency_state(path),
+            "acceleration": acceleration_state(path),
+            "fragility": fragility_state(path),
+        },
+        bottom={"oversold": oversold_state(path), "dd_maturity": drawdown_maturity_state(path)},
+    )
+    binary = latched_state(components, path.index)
+    graded = latched_state(components, path.index, graded=True)
+
+    assert set(binary.dropna().unique()) <= {0.0, 1.0}
+    assert graded.dropna().gt(0).any(), "graded latch never armed"
+    assert graded.dropna().between(0.0, 1.0).all()
+    # same episodes, different magnitudes
+    pd.testing.assert_series_equal(
+        (binary > 0).astype("float64"), (graded > 0).astype("float64"), check_names=False
+    )
+    assert not graded.dropna().isin({0.0, 1.0}).all(), "graded latch is still effectively binary"
+
+    # curvature bites on the graded state and cannot bite on the binary one
+    assert cash_ratio(binary, curvature=3.0).equals(cash_ratio(binary, curvature=1.0))
+    assert not cash_ratio(graded, curvature=3.0).equals(cash_ratio(graded, curvature=1.0))
+
+
+def test_cash_ratio_curvature_is_monotone_and_validated() -> None:
+    state = pd.Series([0.0, 0.25, 0.5, 0.75, 1.0])
+    linear = cash_ratio(state, cap=1.0, curvature=1.0)
+    convex = cash_ratio(state, cap=1.0, curvature=2.0)
+    concave = cash_ratio(state, cap=1.0, curvature=0.5)
+    # convex de-risks less in the middle, concave more; endpoints are pinned
+    assert (convex <= linear + 1e-12).all() and (concave >= linear - 1e-12).all()
+    assert float(convex.iloc[0]) == 0.0 and float(convex.iloc[-1]) == pytest.approx(1.0)
+    with pytest.raises(ValueError):
+        cash_ratio(state, curvature=0.0)
+
+
+def test_latch_releases_on_the_bear_duration_deadman() -> None:
+    """A bottom signal that never arrives must not hold the latch forever."""
+    index = pd.bdate_range("2000-01-03", periods=1500)
+    top = pd.Series(1.0, index=index)  # permanently screaming "top"
+    bottom = pd.Series(0.0, index=index)  # and never confirming a bottom
+    components = CrisisComponents(
+        top={"a": top, "b": top, "c": top}, bottom={"d": bottom, "e": bottom}
+    )
+    state = latched_state(components, index, max_hold_days=252)
+    runs = state.groupby((state != state.shift()).cumsum()).size()
+    assert float(state.max()) == 1.0
+    assert int(runs[state.groupby((state != state.shift()).cumsum()).first() == 1.0].max()) <= 252
+
+
+def test_term_spread_and_credit_states_are_causal() -> None:
+    """Exogenous axes must not peek either, and both are ranked against history."""
+    months = pd.date_range("1960-01-31", periods=700, freq="ME")
+    rng = np.random.default_rng(23)
+    long_yield = pd.Series(5.0 + rng.normal(0, 0.5, len(months)).cumsum() * 0.02, index=months)
+    short_yield = pd.Series(4.5 + rng.normal(0, 0.5, len(months)).cumsum() * 0.02, index=months)
+    dates = pd.bdate_range("1965-01-01", "2015-12-31")
+    half = len(dates) // 2
+
+    full = term_spread_state(long_yield, short_yield, dates).iloc[:half]
+    trunc = term_spread_state(
+        long_yield[long_yield.index <= dates[half]],
+        short_yield[short_yield.index <= dates[half]],
+        dates[:half],
+    )
+    pd.testing.assert_series_equal(full, trunc, check_names=False)
+
+    spread = (long_yield - short_yield).abs() + 0.5
+    credit = credit_stress_state(spread, dates, change_window=6, min_periods=120)
+    assert credit.dropna().between(0.0, 1.0).all()

@@ -26,10 +26,13 @@ from quant.alpha.crisis import (
     complacency_state,
     concentration_state,
     consensus_state,
+    credit_stress_state,
     drawdown_maturity_state,
     fragility_state,
     leverage_state,
+    liquidity_state,
     oversold_state,
+    term_spread_state,
     valuation_spread_state,
 )
 from quant.alpha.crisis.states import MIN_HISTORY, extremeness
@@ -172,6 +175,70 @@ def cape_valuation(root: Path, dates: pd.DatetimeIndex) -> pd.Series:
 
 
 # --------------------------------------------------------------------------- #
+# FRED zone — the rate, credit and money axes (Fisher T2 and B1/B2)
+# --------------------------------------------------------------------------- #
+
+
+def fred(root: Path, series_id: str) -> pd.Series:
+    """One FRED series as a date-indexed float series."""
+    frame = _read(root / "fred" / f"{series_id}.parquet")
+    return frame["value"].astype("float64").dropna()
+
+
+def us_term_spread(root: Path, dates: pd.DatetimeIndex) -> pd.Series:
+    """**Fisher's second top indicator**, and the one he trusted most.
+
+    In January 2000 the US 10-year sat 1.185 percentage points *below* the
+    1-year, and the UK curve was inverted too; he read that as a recession
+    signal and it was right. The monthly Treasury constant-maturity series reach
+    back to 1953 (bills to 1934), which is what lets this axis be scored on
+    1957, 1962, 1966, 1973 and 1981 rather than only on the modern era.
+
+    Depth is taken as the deepest inversion anywhere in the trailing 18 months,
+    because the documented property of this signal is that it leads by quarters:
+    the curve typically un-inverts before the recession actually starts, so a
+    state that only reads "inverted today" would switch off just as the top
+    arrives — the same defect that made the memoryless composite useless.
+
+    Rates are published with essentially no lag and are never revised, so unlike
+    the money and credit aggregates this axis needs no vintage handling.
+    """
+    long_yield = fred(root, "GS10")
+    short_yield = fred(root, "TB3MS")
+    return term_spread_state(long_yield, short_yield, dates, lookback_days=548).rename(
+        "term_spread"
+    )
+
+
+def us_credit_stress(root: Path, dates: pd.DatetimeIndex) -> pd.Series:
+    """Baa-minus-Aaa corporate spread, widening. Monthly since 1919.
+
+    Dalio's formulation of when a bubble actually breaks is "when someone needs
+    cash", and corporate credit is where that shows first. The *change* is used
+    rather than the level, per the literature's consistent finding that the level
+    is coincident with the equity drawdown while the change leads it.
+    """
+    spread = (fred(root, "BAA") - fred(root, "AAA")).dropna()
+    return credit_stress_state(spread, dates, change_window=6, min_periods=240).rename(
+        "credit_stress"
+    )
+
+
+def us_real_money(root: Path, dates: pd.DatetimeIndex) -> pd.Series:
+    """**Fisher's 2002 bottom signal**: M2 growth running above inflation.
+
+    Both legs are heavily-revised monthly aggregates. The 30-day publication lag
+    applied here removes the blatant look-ahead but does NOT make the series
+    point-in-time — the honest upgrade is to route both through the ALFRED
+    vintage adapter, and until that is done this axis should be read as
+    indicative rather than as a clean out-of-sample result.
+    """
+    return liquidity_state(
+        fred(root, "M2SL"), fred(root, "CPIAUCSL"), dates, publication_lag_days=30
+    ).rename("real_money")
+
+
+# --------------------------------------------------------------------------- #
 
 
 def build_stack(root: Path, stack: str) -> tuple[pd.Series, CrisisComponents]:
@@ -200,8 +267,12 @@ def build_stack(root: Path, stack: str) -> tuple[pd.Series, CrisisComponents]:
             "tail_pricing": tail_pricing(root, close.index),
             "cape": cape_valuation(root, close.index),
         }
-    elif stack != "french":
-        raise ValueError("stack must be 'french' or 'full'")
+    if stack in {"macro", "full"}:
+        top["term_spread"] = us_term_spread(root, close.index)
+        top["credit_stress"] = us_credit_stress(root, close.index)
+        bottom["real_money"] = us_real_money(root, close.index)
+    if stack not in {"french", "full", "macro"}:
+        raise ValueError("stack must be 'french', 'macro' or 'full'")
     return close, CrisisComponents(top=top, bottom=bottom)
 
 

@@ -93,6 +93,7 @@ def latched_state(
     enter: float = 0.30,
     exit_: float = 0.30,
     max_hold_days: int = 504,
+    graded: bool = False,
 ) -> pd.Series:
     """A defensive **regime** that persists, rather than a memoryless reading.
 
@@ -115,29 +116,47 @@ def latched_state(
 
     The three constants are pre-declared and shared across every market; they are
     not fitted per market, and they count toward ``n_trials``.
+
+    ``graded`` changes the output from a 0/1 flag to the **strength of the top
+    reading that armed the latch** (its running maximum while held). The binary
+    form throws that information away, and it throws away more than it looks:
+    a binary state is invariant to any curvature applied downstream, because
+    ``0**k == 0`` and ``1**k == 1``. So with a binary latch the question "should
+    the cash mapping be convex" is not merely unanswered, it is unaskable. The
+    graded form also matches the source better — Fisher moved to 30% cash, not
+    to zero equity, and how far you step back should reflect how strong the
+    reading was.
     """
     top, bottom = family_scores(components, dates)
-    top_on = (top.fillna(0.0) >= enter).to_numpy()
+    top_values = top.fillna(0.0).to_numpy()
+    top_on = top_values >= enter
     bottom_on = (bottom.fillna(0.0) >= exit_).to_numpy()
     observed = components.frame(dates).notna().sum(axis=1).to_numpy()
 
     out = np.zeros(len(dates), dtype="float64")
-    latched, held = False, 0
+    latched, held, strength = False, 0, 0.0
     for i in range(len(dates)):
         if latched:
             held += 1
+            strength = max(strength, float(top_values[i]))
             if bottom_on[i] or held >= max_hold_days:
-                latched, held = False, 0
+                latched, held, strength = False, 0, 0.0
         elif top_on[i] and observed[i] >= MIN_AXES:
-            latched, held = True, 0
-        out[i] = 1.0 if latched else 0.0
-    return pd.Series(out, index=dates, name="latched_state").where(
+            latched, held, strength = True, 0, float(top_values[i])
+        out[i] = (strength if graded else 1.0) if latched else 0.0
+    name = "latched_state_graded" if graded else "latched_state"
+    return pd.Series(out, index=dates, name=name).where(
         pd.Series(observed, index=dates) >= MIN_AXES
     )
 
 
 def cash_ratio(
-    state: pd.Series, *, floor: float = 0.0, cap: float = 0.6, unknown: float = 0.0
+    state: pd.Series,
+    *,
+    floor: float = 0.0,
+    cap: float = 0.6,
+    unknown: float = 0.0,
+    curvature: float = 1.0,
 ) -> pd.Series:
     """Map the state onto a cash weight in ``[floor, cap]``.
 
@@ -146,7 +165,23 @@ def cash_ratio(
     example is a man who got the regime right and still put 60% in value and
     only 30% in cash. ``unknown`` is what an un-warmed-up or unobservable state
     maps to — 0.0, i.e. a data gap never de-risks you by accident.
+
+    ``curvature`` bends the mapping: ``1.0`` is linear, ``>1`` convex (only a
+    near-maximal state moves much cash), ``<1`` concave (a mild warning already
+    costs exposure). It exists because the previous campaign's post-mortem
+    identified the shape of the mapping as the thing that killed a signal that
+    was actually real: an issuance state moved the 5th percentile of forward
+    126-day returns from -2.9% to -34.9% while leaving the *median* untouched.
+    Scaling exposure linearly against a signal like that means paying a premium
+    on every single active day for insurance that only pays in the tail — a
+    structural loss measured by Sharpe, however right the signal is. If a state
+    orders the tail and not the centre, a convex mapping is the honest
+    expression, and ``research/crisis/convexity_e2e.py`` is where that claim is
+    tested rather than assumed.
     """
     if not floor <= cap:
         raise ValueError("floor must not exceed cap")
-    return (floor + (cap - floor) * state.clip(0.0, 1.0)).fillna(unknown).rename("cash_ratio")
+    if curvature <= 0:
+        raise ValueError("curvature must be positive")
+    shaped = state.clip(0.0, 1.0) ** curvature
+    return (floor + (cap - floor) * shaped).fillna(unknown).rename("cash_ratio")

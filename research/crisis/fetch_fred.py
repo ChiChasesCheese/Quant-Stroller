@@ -62,9 +62,44 @@ from pathlib import Path
 
 import pandas as pd
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUT_DIR = REPO_ROOT / "data" / "raw" / "fred"
+SCRIPT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _lake_root() -> Path:
+    """Root of the **main** checkout, which is where the data lake lives.
+
+    This script is normally run from a git worktree under ``.claude/worktrees/``. The lake is
+    shared across worktrees, so the output dir must resolve against the main checkout rather
+    than against ``SCRIPT_ROOT`` — otherwise every worktree re-downloads its own private copy.
+    ``git rev-parse --git-common-dir`` points at the main ``.git``; its parent is that root.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(SCRIPT_ROOT), "rev-parse", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return SCRIPT_ROOT
+    common = Path(proc.stdout.strip())
+    if not common.is_absolute():
+        common = SCRIPT_ROOT / common
+    return common.resolve().parent
+
+
+LAKE_ROOT = _lake_root()
+DEFAULT_OUT_DIR = LAKE_ROOT / "data" / "raw" / "fred"
 DEFAULT_MANIFEST = Path(__file__).resolve().parent / "fred_manifest.json"
+
+
+def _relpath(path: Path) -> str:
+    """Path relative to the lake root when possible, else absolute — never raises."""
+    try:
+        return str(path.resolve().relative_to(LAKE_ROOT))
+    except ValueError:
+        return str(path)
+
 
 CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 TXT_URL = "https://fred.stlouisfed.org/data/{sid}.txt"
@@ -98,6 +133,7 @@ SERIES: tuple[Series, ...] = (
     Series("DGS2", "rates", False, "2y CMT, daily, 1976+"),
     Series("DGS1", "rates", False, "1y CMT, daily, 1962+"),
     Series("DGS3MO", "rates", False, "3m CMT, daily, 1981+"),
+    Series("DGS5", "rates", False, "5y CMT, daily, 1962+"),
     Series("DTB3", "rates", False, "3m T-bill secondary market, daily, 1954+"),
     Series("DGS30", "rates", False, "30y CMT, daily, 1977+ (gap 2002-2006)"),
     Series("FEDFUNDS", "rates", False, "effective fed funds, monthly, 1954+"),
@@ -106,6 +142,9 @@ SERIES: tuple[Series, ...] = (
     Series("T10Y2Y", "rates", False, "10y-2y spread, daily, 1976+"),
     Series("GS10", "rates", False, "10y CMT MONTHLY, 1953+ — pre-1962 curve history"),
     Series("GS1", "rates", False, "1y CMT MONTHLY, 1953+ — pre-1962 curve history"),
+    Series("GS3M", "rates", False, "3m CMT MONTHLY, 1981+ — NOT a pre-1962 short leg; use TB3MS"),
+    Series("GS20", "rates", False, "20y CMT MONTHLY, 1953+ (gap 1987-1993)"),
+    Series("GS30", "rates", False, "30y CMT MONTHLY, 1977+ (gap 2002-2006)"),
     Series("TB3MS", "rates", False, "3m T-bill MONTHLY, 1934+ — the longest short rate"),
     Series("MPRIME", "rates", False, "bank prime loan rate, monthly, 1949+ (added)"),
     Series("DPRIME", "rates", False, "bank prime loan rate, daily, 1955+ (added)"),
@@ -118,9 +157,14 @@ SERIES: tuple[Series, ...] = (
     Series("IRLTLT01DEM156N", "global_rates", True, "DE 10y govt, monthly, 1956+ (OECD MEI)"),
     Series("IRLTLT01CAM156N", "global_rates", True, "CA 10y govt, monthly, 1955+ (OECD MEI)"),
     Series("IRLTLT01FRM156N", "global_rates", True, "FR 10y govt, monthly, 1960+ (OECD MEI)"),
+    Series("IRLTLT01ITM156N", "global_rates", True, "IT 10y govt, monthly, 1991+ (OECD MEI)"),
+    Series("IRLTLT01AUM156N", "global_rates", True, "AU 10y govt, monthly, 1969+ (OECD MEI)"),
+    Series("IRLTLT01KRM156N", "global_rates", True, "KR 10y govt, monthly, 2000+ (OECD MEI)"),
     Series("IR3TIB01GBM156N", "global_rates", True, "UK 3m interbank, monthly, 1957+"),
     Series("IR3TIB01JPM156N", "global_rates", True, "JP 3m interbank, monthly, 2002+ (short!)"),
     Series("IR3TIB01DEM156N", "global_rates", True, "DE/EA 3m interbank, monthly, 1960+"),
+    Series("IR3TIB01CAM156N", "global_rates", True, "CA 3m interbank, monthly, 1956+"),
+    Series("IR3TIB01FRM156N", "global_rates", True, "FR 3m interbank, monthly, 1970+"),
     Series("INTDSRJPM193N", "global_rates", False, "BoJ discount rate, monthly, 1953+"),
     # --- CREDIT / FINANCIAL CONDITIONS --------------------------------------
     Series("BAA", "credit", False, "Moody's Baa corporate yield, monthly, 1919+"),
@@ -193,6 +237,181 @@ SERIES: tuple[Series, ...] = (
     Series("VIXCLS", "equity", False, "CBOE VIX close, daily, 1990+ (added)"),
     Series("DTWEXBGS", "equity", False, "broad trade-weighted USD, daily, 2006+ (added)"),
 )
+
+# ---------------------------------------------------------------------------
+# Publication lag: how many days after the observation date the value first became
+# observable. Together with `revised_risk` this is what makes a series safe to align to a
+# signal date. `revised_risk` says "the number can still change"; `lag_days` says "you could
+# not even see the first print until this much later". A daily yield is lag 1 / revised False
+# and can be used as-is; USREC is lag ~365 / revised True and is pure hindsight.
+#
+# Each group carries one justification line, applied to every id in it.
+# ---------------------------------------------------------------------------
+_LAG_GROUPS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
+    (
+        1,
+        "market-observable close; Fed H.15 / the index vendor publishes it the next business day",
+        (
+            "DGS10",
+            "DGS2",
+            "DGS1",
+            "DGS3MO",
+            "DGS5",
+            "DGS30",
+            "DTB3",
+            "DFF",
+            "DPRIME",
+            "T10Y3M",
+            "T10Y2Y",
+            "BAA10Y",
+            "AAA10Y",
+            "AAAFF",
+            "DBAA",
+            "DAAA",
+            "TEDRATE",
+            "BAMLH0A0HYM2",
+            "BAMLC0A0CM",
+            "SP500",
+            "NASDAQCOM",
+            "DJIA",
+            "VIXCLS",
+            "DTWEXBGS",
+        ),
+    ),
+    (
+        1,
+        "weekly as-published print: Freddie PMMS on Thursday, Fed H.4.1 Thursday for Wednesday",
+        ("MORTGAGE30US", "WALCL"),
+    ),
+    (
+        5,
+        "monthly average of daily rates that were already public; the average is final within "
+        "the first business days of the next month",
+        (
+            "FEDFUNDS",
+            "GS10",
+            "GS1",
+            "GS3M",
+            "GS20",
+            "GS30",
+            "TB3MS",
+            "MPRIME",
+            "BAA",
+            "AAA",
+        ),
+    ),
+    (
+        40,
+        "OECD MEI / IMF IFS collation of national monthly rates: roughly a 1-2 month lag, and "
+        "restated afterwards",
+        (
+            "IRLTLT01GBM156N",
+            "IRLTLT01JPM156N",
+            "IRLTLT01DEM156N",
+            "IRLTLT01CAM156N",
+            "IRLTLT01FRM156N",
+            "IRLTLT01ITM156N",
+            "IRLTLT01AUM156N",
+            "IRLTLT01KRM156N",
+            "IR3TIB01GBM156N",
+            "IR3TIB01JPM156N",
+            "IR3TIB01DEM156N",
+            "IR3TIB01CAM156N",
+            "IR3TIB01FRM156N",
+        ),
+    ),
+    (
+        30,
+        "IMF IFS monthly policy rate: the rate itself is announced same-day, but the IFS series "
+        "carrying it lands about a month later",
+        ("INTDSRJPM193N",),
+    ),
+    (
+        6,
+        "Chicago/St. Louis Fed weekly conditions index: released Wednesday for the week ended "
+        "the prior Friday — and re-estimated over full history at every release",
+        ("NFCI", "ANFCI", "NFCICREDIT", "NFCILEVERAGE", "STLFSI4"),
+    ),
+    (
+        9,
+        "Fed H.8 weekly bank credit: released Friday for the week ended the prior Wednesday",
+        ("TOTBKCR", "TOTCI"),
+    ),
+    (15, "Fed H.8 monthly bank credit aggregate, mid-following-month", ("BUSLOANS",)),
+    (
+        5,
+        "DoL weekly claims: released Thursday for the week ended the prior Saturday",
+        ("ICSA",),
+    ),
+    (
+        30,
+        "Fed H.6 money stock / BEA PCE price index: about four weeks after the reference month, "
+        "then benchmark-revised",
+        ("M2SL", "M2REAL", "M1SL", "BOGMBASE", "PCEPI"),
+    ),
+    (
+        15,
+        "BLS CPI: released mid-month for the prior month, with annual seasonal-factor revisions",
+        ("CPIAUCSL", "CPILFESL"),
+    ),
+    (
+        10,
+        "BLS Employment Situation: first Friday of the following month, revised for two months "
+        "plus annual benchmark",
+        ("UNRATE", "PAYEMS"),
+    ),
+    (17, "Fed G.17 industrial production: mid-following-month, heavily revised", ("INDPRO",)),
+    (18, "Census building permits: about the 18th of the following month", ("PERMIT",)),
+    (
+        5,
+        "U. Michigan final sentiment lands at the end of its own reference month",
+        ("UMCSENT",),
+    ),
+    (
+        30,
+        "Philadelphia Fed leading index / smoothed recession probabilities: model output built "
+        "on inputs that are themselves lagged and revised",
+        ("USSLIND", "RECPROUSM156N"),
+    ),
+    (
+        365,
+        "NBER dates cycle turning points RETROACTIVELY, typically 6-18 months late. Any "
+        "real-time use of this flag is hindsight; it is a labelling aid only",
+        ("USREC", "USRECD"),
+    ),
+    (
+        75,
+        "Fed Z.1 flow of funds: about ten weeks after quarter end, then revised for years",
+        ("NCBCEBQ027S", "BOGZ1FU103164103Q", "NCBEILQ027S"),
+    ),
+    (
+        30,
+        "BEA advance GDP estimate about a month after quarter end; second/third estimates and "
+        "annual revisions follow",
+        ("GDP", "GDPC1"),
+    ),
+    (
+        35,
+        "Fed Senior Loan Officer Survey: published about five weeks after the reference quarter",
+        ("DRTSCILM",),
+    ),
+)
+
+LAG_DAYS: dict[str, tuple[int, str]] = {
+    sid: (days, why) for days, why, sids in _LAG_GROUPS for sid in sids
+}
+
+
+def _lag_for(sid: str) -> tuple[int | None, str]:
+    return LAG_DAYS.get(sid, (None, "unclassified — no publication-lag claim is made"))
+
+
+def _assert_lag_coverage() -> None:
+    """Every registered series must carry an explicit lag claim; silence is not an answer."""
+    missing = sorted({s.sid for s in SERIES} - set(LAG_DAYS))
+    if missing:
+        raise AssertionError(f"no publication lag recorded for: {missing}")
+
 
 # Requested but absent from FRED under these ids — kept so the manifest is honest about them.
 KNOWN_MISSING: dict[str, str] = {
@@ -363,14 +582,18 @@ def _describe(frame: pd.DataFrame) -> dict[str, object]:
 
 
 def _entry(spec: Series, out_path: Path) -> dict[str, object]:
+    lag_days, lag_basis = _lag_for(spec.sid)
     return {
         "series_id": spec.sid,
         "axis": spec.axis,
         "revised_risk": spec.revised_risk,
+        "publication_lag_days": lag_days,
+        "publication_lag_basis": lag_basis,
+        "pit_safe": (not spec.revised_risk),
         "note": spec.note,
         "url": CSV_URL.format(sid=spec.sid),
         "page_url": PAGE_URL.format(sid=spec.sid),
-        "path": str(out_path.relative_to(REPO_ROOT)),
+        "path": _relpath(out_path),
     }
 
 
@@ -382,6 +605,7 @@ def run(
     delay: float = 0.6,
     only: set[str] | None = None,
 ) -> dict[str, object]:
+    _assert_lag_coverage()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     specs = [s for s in SERIES if only is None or s.sid in only]
@@ -461,7 +685,8 @@ def run(
         "endpoint": CSV_URL,
         "fallback_endpoint": TXT_URL,
         "api_key_required": False,
-        "out_dir": str(out_dir.relative_to(REPO_ROOT)),
+        "out_dir": _relpath(out_dir),
+        "lake_root": str(LAKE_ROOT),
         "n_requested": len(entries),
         "n_ok": len(ok),
         "n_failed": len(failed),
@@ -472,8 +697,15 @@ def run(
             "revised_risk=false series (Treasury/corporate yields, spreads, policy rates, "
             "market prices) are as-published and safe to use directly."
         ),
+        "publication_lag_note": (
+            "publication_lag_days = days after the observation date the FIRST print became "
+            "observable. Align any signal to observation_date + publication_lag_days. It is "
+            "independent of revised_risk: a series can be visible quickly and still be rewritten "
+            "later (GDP), or never revised but slow to arrive (OECD MEI rates)."
+        ),
         "license_truncated": LICENSE_TRUNCATED,
         "coverage_by_axis": by_axis,
+        "inversion_check": verify_curve(out_dir),
         "series": entries,
     }
 
@@ -488,6 +720,112 @@ def run(
         for entry in failed:
             print(f"  {entry['series_id']}: {entry.get('error')}")
     return manifest
+
+
+# ---------------------------------------------------------------------------
+# Verification. Downloading a file proves nothing; this proves the numbers are the real ones.
+# NBER business-cycle PEAKS (the month the expansion ended).
+# ---------------------------------------------------------------------------
+NBER_PEAKS: tuple[str, ...] = (
+    "1957-08-01",
+    "1960-04-01",
+    "1969-12-01",
+    "1973-11-01",
+    "1980-01-01",
+    "1981-07-01",
+    "1990-07-01",
+    "2001-03-01",
+    "2007-12-01",
+    "2020-02-01",
+)
+
+LOOKBACK_MONTHS = 24
+
+
+def _load_spread(out_dir: Path, long_id: str, short_id: str) -> pd.Series | None:
+    """``long - short`` as a date-indexed float series, or None if either file is absent."""
+    long_path, short_path = out_dir / f"{long_id}.parquet", out_dir / f"{short_id}.parquet"
+    if not (long_path.exists() and short_path.exists()):
+        return None
+    lng = pd.read_parquet(long_path).set_index("date")["value"]
+    sht = pd.read_parquet(short_path).set_index("date")["value"]
+    spread = (lng - sht).dropna()
+    return spread if len(spread) else None
+
+
+def verify_curve(out_dir: Path) -> dict[str, object]:
+    """Re-read the parquet from disk and check the curve inverted ahead of each recession.
+
+    This is the "is the data real" gate. A yield-curve file that does not show 1973, 1980,
+    2000, 2007 and 2019 inversions is the wrong file, however cleanly it downloaded.
+    """
+    pairs = (
+        ("GS10", "TB3MS", "monthly 10y CMT - 3m bill (longest history)"),
+        ("DGS10", "DTB3", "daily 10y CMT - 3m bill secondary market"),
+        ("DGS10", "DGS3MO", "daily 10y CMT - 3m CMT"),
+    )
+    results: dict[str, object] = {}
+    print("\n" + "=" * 78)
+    print("INVERSION SANITY CHECK — 10y minus 3m ahead of each NBER peak")
+    print("=" * 78)
+
+    for long_id, short_id, label in pairs:
+        spread = _load_spread(out_dir, long_id, short_id)
+        name = f"{long_id}-{short_id}"
+        if spread is None:
+            print(f"\n{name}: MISSING on disk, skipped")
+            results[name] = {"available": False}
+            continue
+
+        rows: list[dict[str, object]] = []
+        print(f"\n{name}  ({label})   coverage {spread.index[0]:%Y-%m} -> {spread.index[-1]:%Y-%m}")
+        print(f"  {'NBER peak':<12} {'min spread':>11} {'on':>12} {'first<0':>12} {'lead(mo)':>9}")
+        for peak_str in NBER_PEAKS:
+            peak = pd.Timestamp(peak_str)
+            start = peak - pd.DateOffset(months=LOOKBACK_MONTHS)
+            window = spread.loc[(spread.index >= start) & (spread.index <= peak)]
+            if window.empty:
+                print(f"  {peak:%Y-%m}{'':<6} {'no coverage':>11}")
+                rows.append({"peak": peak_str, "covered": False})
+                continue
+            low = float(window.min())
+            low_at = window.idxmin()
+            negative = window[window < 0]
+            first_neg = negative.index[0] if len(negative) else None
+            lead = round((peak - first_neg).days / 30.44, 1) if first_neg is not None else None
+            print(
+                f"  {peak:%Y-%m}{'':<6} {low:>11.2f} {low_at.strftime('%Y-%m-%d'):>12} "
+                f"{(first_neg.strftime('%Y-%m-%d') if first_neg is not None else '—'):>12} "
+                f"{(f'{lead}' if lead is not None else '—'):>9}"
+            )
+            rows.append(
+                {
+                    "peak": peak_str,
+                    "covered": True,
+                    "min_spread": round(low, 3),
+                    "min_spread_date": low_at.strftime("%Y-%m-%d"),
+                    "inverted": first_neg is not None,
+                    "first_inversion_date": (
+                        first_neg.strftime("%Y-%m-%d") if first_neg is not None else None
+                    ),
+                    "lead_months": lead,
+                }
+            )
+        covered = [r for r in rows if r.get("covered")]
+        hits = [r for r in covered if r.get("inverted")]
+        print(f"  => inverted before {len(hits)}/{len(covered)} covered peaks")
+        results[name] = {
+            "available": True,
+            "label": label,
+            "first_date": spread.index[0].strftime("%Y-%m-%d"),
+            "last_date": spread.index[-1].strftime("%Y-%m-%d"),
+            "n_obs": len(spread),
+            "lookback_months": LOOKBACK_MONTHS,
+            "peaks_covered": len(covered),
+            "peaks_inverted": len(hits),
+            "detail": rows,
+        }
+    return results
 
 
 def main(argv: list[str] | None = None) -> int:

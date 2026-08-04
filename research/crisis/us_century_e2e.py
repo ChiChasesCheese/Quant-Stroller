@@ -67,7 +67,7 @@ FAMOUS_TOPS = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stack", choices=("french", "full"), default="french")
+    parser.add_argument("--stack", choices=("french", "macro", "full"), default="french")
     parser.add_argument("--cost-bps", type=float, default=5.0)
     args = parser.parse_args()
 
