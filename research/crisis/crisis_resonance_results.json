@@ -1,0 +1,128 @@
+{
+ "panel": [
+  "cn_shc",
+  "cn_szc",
+  "us_spx",
+  "hk_hsi",
+  "us_crsp_vw",
+  "us_nya",
+  "jp_nkx",
+  "us_ndx",
+  "ca_tsx",
+  "uk_ftse",
+  "au_aord",
+  "us_rut"
+ ],
+ "pooled": {
+  "ma200": 0.7377747302223608,
+  "ceiling_price_axes": 0.7693917543051813,
+  "ceiling_resonance_only": 0.7991955683759194,
+  "ceiling_all_axes": 0.8041036506290772,
+  "perfect_foresight": 1.5152057188622348
+ },
+ "available_edge": 0.7774309886398741,
+ "edge_price_axes": 0.031617024082820515,
+ "edge_resonance_only": 0.06142083815355861,
+ "edge_all_axes": 0.06632892040671616,
+ "ceiling_lift": 0.034711896323895645,
+ "resonance_vs_price_ratio": 1.9426508324334153,
+ "per_market": [
+  {
+   "market": "cn_shc",
+   "ma200": 0.6371007667425924,
+   "ceiling_price_axes": 0.711390417144297,
+   "ceiling_resonance_only": 0.7502028798520621,
+   "ceiling_all_axes": 0.7502028798520621,
+   "perfect_foresight": 0.9739107194030143
+  },
+  {
+   "market": "cn_szc",
+   "ma200": 0.6732860440874681,
+   "ceiling_price_axes": 0.732995030379765,
+   "ceiling_resonance_only": 0.7999251930632121,
+   "ceiling_all_axes": 0.7999251930632121,
+   "perfect_foresight": 0.984177686935605
+  },
+  {
+   "market": "us_spx",
+   "ma200": 0.8754723973704359,
+   "ceiling_price_axes": 0.9112803381231112,
+   "ceiling_resonance_only": 0.9256596816403814,
+   "ceiling_all_axes": 0.9291969905078415,
+   "perfect_foresight": 1.8704864598037736
+  },
+  {
+   "market": "hk_hsi",
+   "ma200": 0.607030082233153,
+   "ceiling_price_axes": 0.6463097838613935,
+   "ceiling_resonance_only": 0.6453917740468033,
+   "ceiling_all_axes": 0.6555407266832455,
+   "perfect_foresight": 1.6112657310427776
+  },
+  {
+   "market": "us_crsp_vw",
+   "ma200": 1.2410487376464565,
+   "ceiling_price_axes": 1.307557538254633,
+   "ceiling_resonance_only": 1.2741658576837336,
+   "ceiling_all_axes": 1.3053845661084724,
+   "perfect_foresight": 2.0033924494440454
+  },
+  {
+   "market": "us_nya",
+   "ma200": 0.7573413800819071,
+   "ceiling_price_axes": 0.770640183194392,
+   "ceiling_resonance_only": 0.7718083292635417,
+   "ceiling_all_axes": 0.7745112021238846,
+   "perfect_foresight": 1.6938597180619126
+  },
+  {
+   "market": "jp_nkx",
+   "ma200": 0.6715427801613816,
+   "ceiling_price_axes": 0.7866977735667449,
+   "ceiling_resonance_only": 0.8075993880697111,
+   "ceiling_all_axes": 0.8196076662525853,
+   "perfect_foresight": 1.3658174866459118
+  },
+  {
+   "market": "us_ndx",
+   "ma200": 1.1629433524150414,
+   "ceiling_price_axes": 1.1820855287377867,
+   "ceiling_resonance_only": 1.234744830469043,
+   "ceiling_all_axes": 1.234744830469043,
+   "perfect_foresight": 2.0260231250369665
+  },
+  {
+   "market": "ca_tsx",
+   "ma200": 0.871297250515293,
+   "ceiling_price_axes": 0.8665035413782148,
+   "ceiling_resonance_only": 0.9385825992331372,
+   "ceiling_all_axes": 0.9385514118383992,
+   "perfect_foresight": 1.624909508411481
+  },
+  {
+   "market": "uk_ftse",
+   "ma200": 0.22639376898946834,
+   "ceiling_price_axes": 0.23161082307535336,
+   "ceiling_resonance_only": 0.28047283564188685,
+   "ceiling_all_axes": 0.28047283564188685,
+   "perfect_foresight": 0.9684181495156513
+  },
+  {
+   "market": "au_aord",
+   "ma200": 0.6021859986792271,
+   "ceiling_price_axes": 0.5699637013286918,
+   "ceiling_resonance_only": 0.6095105445094426,
+   "ceiling_all_axes": 0.6088225979702131,
+   "perfect_foresight": 1.253465567703377
+  },
+  {
+   "market": "us_rut",
+   "ma200": 0.5276542037459048,
+   "ceiling_price_axes": 0.5156663926177923,
+   "ceiling_resonance_only": 0.5522829070380776,
+   "ceiling_all_axes": 0.5522829070380776,
+   "perfect_foresight": 1.8067420243423005
+  }
+ ],
+ "verdict": "DIAGNOSIS CONFIRMED, MAGNITUDE INSUFFICIENT \u2014 the resonance axes carry 1.9x the information of the price axes on their own (7.9% of available vs 4.1%), which vindicates the collinearity diagnosis: the price axes were not five independent signals. But the combined ceiling is still only 8.5% of what a perfect timer gets, and the measured cost of estimating weights from ~10-15 independent global crises is +0.126 Sortino \u2014 1.9x the entire ceiling. Orthogonal data is the right direction and this quantifies how much further it has to go: roughly 2x more independent signal, not more axes of the same kind."
+}

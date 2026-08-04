@@ -63,6 +63,11 @@ def extremeness(
     return ramp(expanding_rank(series, min_periods=min_periods), q_on, q_full)
 
 
+def _align_to(series: pd.Series, dates: pd.DatetimeIndex) -> pd.Series:
+    """Carry the last known reading onto ``dates`` without inventing future values."""
+    return series.reindex(dates.union(series.index)).ffill().reindex(dates)
+
+
 def gate_on_deterioration(
     level: pd.Series, driver: pd.Series, *, lookback: int = 63, worse: str = "up"
 ) -> pd.Series:
@@ -413,3 +418,135 @@ def nonus_lead_state(
     lead = foreign.diff(window) - home.diff(window)
     armed = _drawdown(home_close) <= -abs(min_drawdown)
     return (ramp(lead, 0.0, 0.10) * armed.astype("float64")).rename("nonus_lead_state")
+
+
+# --------------------------------------------------------------------------- #
+# Cross-market resonance — the one family that is NOT a function of one market's
+# own price path, and therefore the only candidate that can raise the ceiling
+# established by `research/crisis/capacity_ceiling_e2e.py`.
+# --------------------------------------------------------------------------- #
+
+
+def correlation_state(
+    panel: pd.DataFrame,
+    dates: pd.DatetimeIndex,
+    *,
+    window: int = 126,
+    min_periods: int = MIN_HISTORY,
+) -> pd.Series:
+    """**Top family.** Average pairwise correlation across markets, at an extreme.
+
+    When markets that normally move independently start moving together, the
+    system has lost its diversification exactly when it is needed. This is the
+    quantity behind the systemic-risk literature's absorption/coupling measures,
+    and it is worth building precisely because it is **not** derivable from any
+    single market's own prices — every other axis in this module is, which is why
+    they turned out to be near-collinear and hit a low ceiling.
+
+    ``panel`` is a (dates x markets) frame of returns.
+    """
+    corr = panel.rolling(window, min_periods=window // 2).corr()
+    n = panel.shape[1]
+    if n < 2:
+        return pd.Series(np.nan, index=dates, name="correlation_state")
+    # mean of the off-diagonal entries per date
+    summed = corr.groupby(level=0).sum().sum(axis=1)
+    avg = (summed - n) / (n * (n - 1))
+    return _align_to(extremeness(avg, min_periods=min_periods), dates).rename("correlation_state")
+
+
+def absorption_state(
+    panel: pd.DataFrame,
+    dates: pd.DatetimeIndex,
+    *,
+    window: int = 252,
+    n_components: int = 1,
+    step: int = 5,
+    min_periods: int = 500,
+) -> pd.Series:
+    """**Top family.** Share of total variance absorbed by the leading components.
+
+    The absorption ratio: run an eigen-decomposition of the rolling correlation
+    matrix and ask how much of the system's variance the top ``n_components``
+    explain. A high reading means the markets have collapsed onto one factor —
+    there is effectively one bet on the table, however many tickers are held.
+    Rising absorption is the formal statement of "everything is the same trade
+    now", which is what makes a shock propagate instead of being absorbed.
+
+    ``step`` recomputes every N bars and forward-fills between, because a daily
+    eigen-decomposition over a century of data is not worth its runtime and the
+    quantity moves on a scale of weeks.
+    """
+    if panel.shape[1] < 3:
+        return pd.Series(np.nan, index=dates, name="absorption_state")
+    values = panel.to_numpy()
+    out = np.full(len(panel), np.nan)
+    for i in range(window, len(panel), step):
+        block = values[i - window : i]
+        block = block[~np.isnan(block).any(axis=1)]
+        if len(block) < window // 2:
+            continue
+        corr = np.corrcoef(block, rowvar=False)
+        if not np.isfinite(corr).all():
+            continue
+        eigenvalues = np.sort(np.linalg.eigvalsh(corr))[::-1]
+        total = eigenvalues.sum()
+        if total > 0:
+            out[i] = float(eigenvalues[:n_components].sum() / total)
+    ratio = pd.Series(out, index=panel.index).ffill()
+    return _align_to(extremeness(ratio, min_periods=min_periods), dates).rename("absorption_state")
+
+
+def coupling_state(
+    returns_a: pd.Series,
+    returns_b: pd.Series,
+    dates: pd.DatetimeIndex,
+    *,
+    window: int = 126,
+    min_periods: int = MIN_HISTORY,
+) -> pd.Series:
+    """**Top family.** Rolling correlation between two specific markets, at an extreme.
+
+    The pairwise version of :func:`correlation_state`, for when a particular link
+    is the thing being watched — a China/US coupling, say, where the interesting
+    regime is not the level of correlation but its arrival at a historical high.
+    """
+    joined = pd.concat({"a": returns_a, "b": returns_b}, axis=1).dropna()
+    rolling = joined["a"].rolling(window, min_periods=window // 2).corr(joined["b"])
+    return _align_to(extremeness(rolling, min_periods=min_periods), dates).rename("coupling_state")
+
+
+def contagion_breadth_state(
+    panel_close: pd.DataFrame, dates: pd.DatetimeIndex, *, min_drawdown: float = 0.10
+) -> pd.Series:
+    """**Top family.** Fraction of markets simultaneously below a drawdown threshold.
+
+    Deliberately a *level*, not a ranked extreme: "two thirds of the world's
+    equity markets are down more than 10% from their highs" means the same thing
+    in 1974 and in 2020, so ranking it against its own history would throw away
+    the one axis here whose units are already interpretable.
+    """
+    drawdown = panel_close / panel_close.cummax() - 1.0
+    share = (drawdown <= -abs(min_drawdown)).sum(axis=1) / panel_close.notna().sum(axis=1).replace(
+        0, np.nan
+    )
+    return _align_to(share.clip(0.0, 1.0), dates).rename("contagion_breadth_state")
+
+
+def funding_stress_state(
+    spread: pd.Series,
+    dates: pd.DatetimeIndex,
+    *,
+    change_window: int = 21,
+    min_periods: int = MIN_HISTORY,
+) -> pd.Series:
+    """**Top family.** Bank funding spread widening — "someone needs cash", measured.
+
+    Distinct from :func:`credit_stress_state`, which prices corporate default risk.
+    This one prices the willingness of banks to lend to each other, which is the
+    plumbing rather than the credit, and it is the axis closest to Dalio's claim
+    that a bubble breaks when somebody has to raise cash rather than when somebody
+    turns bearish.
+    """
+    widening = _align_to(spread, dates).diff(change_window)
+    return extremeness(widening, min_periods=min_periods).rename("funding_stress_state")

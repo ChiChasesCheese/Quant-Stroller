@@ -21,9 +21,12 @@ import pytest
 
 from quant.alpha.crisis import (
     CrisisComponents,
+    absorption_state,
     acceleration_state,
     complacency_state,
     concentration_state,
+    contagion_breadth_state,
+    correlation_state,
     credit_stress_state,
     crisis_state,
     drawdown_maturity_state,
@@ -402,3 +405,55 @@ def test_term_spread_and_credit_states_are_causal() -> None:
     spread = (long_yield - short_yield).abs() + 0.5
     credit = credit_stress_state(spread, dates, change_window=6, min_periods=120)
     assert credit.dropna().between(0.0, 1.0).all()
+
+
+def test_correlation_state_rises_when_markets_move_together() -> None:
+    """The one axis family that is not a function of a single market's prices."""
+    index = pd.bdate_range("2000-01-03", periods=2600)
+    rng = np.random.default_rng(41)
+    common = rng.normal(0.0, 0.01, len(index))
+    panel = pd.DataFrame(
+        {f"m{i}": rng.normal(0.0, 0.01, len(index)) for i in range(5)}, index=index
+    )
+    coupled = panel.copy()
+    coupled.iloc[2000:] = coupled.iloc[2000:].add(common[2000:] * 3, axis=0)
+    state = correlation_state(coupled, index, min_periods=500)
+    assert float(state.iloc[2300:].mean()) > float(state.iloc[1000:1800].mean())
+    assert state.dropna().between(0.0, 1.0).all()
+
+
+def test_absorption_state_detects_one_factor_collapse() -> None:
+    index = pd.bdate_range("2000-01-03", periods=2600)
+    rng = np.random.default_rng(43)
+    independent = pd.DataFrame(
+        {f"m{i}": rng.normal(0.0, 0.01, len(index)) for i in range(6)}, index=index
+    )
+    one_factor = independent.copy()
+    shock = rng.normal(0.0, 0.03, len(index))
+    one_factor.iloc[1800:] = one_factor.iloc[1800:].add(shock[1800:], axis=0)
+    state = absorption_state(one_factor, index, min_periods=300)
+    assert float(state.iloc[2200:].mean()) > float(state.iloc[900:1500].mean())
+    assert state.dropna().between(0.0, 1.0).all()
+
+
+def test_contagion_breadth_is_a_level_not_a_rank() -> None:
+    """Interpretable units on purpose: 'two thirds of the world is down 10%'."""
+    index = pd.bdate_range("2000-01-03", periods=600)
+    rising = pd.Series(np.linspace(100.0, 200.0, len(index)), index=index)
+    falling = pd.Series(np.linspace(200.0, 100.0, len(index)), index=index)
+    panel = pd.DataFrame({"a": rising, "b": rising, "c": falling, "d": falling}, index=index)
+    state = contagion_breadth_state(panel, index, min_drawdown=0.10)
+    assert float(state.iloc[-1]) == pytest.approx(0.5)
+    assert float(state.iloc[0]) == pytest.approx(0.0)
+
+
+def test_resonance_axes_are_causal() -> None:
+    index = pd.bdate_range("2000-01-03", periods=2200)
+    rng = np.random.default_rng(47)
+    panel = pd.DataFrame(
+        {f"m{i}": rng.normal(0.0, 0.01, len(index)) for i in range(5)}, index=index
+    )
+    half = len(index) // 2
+    full = correlation_state(panel, index, min_periods=400).iloc[:half]
+    trunc = correlation_state(panel.iloc[:half], index[:half], min_periods=400)
+    pd.testing.assert_series_equal(full, trunc, check_names=False)
