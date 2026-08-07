@@ -1,0 +1,11 @@
+{
+  "idea_id": "e2b6834b311a",
+  "decision": "reject",
+  "rationale": "通用加密货币交易框架(策略回测/执行引擎),非特定可测 alpha 或数据源主张;工具类仓库,不构成可测因子。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-07",
+  "ticket_id": ""
+}

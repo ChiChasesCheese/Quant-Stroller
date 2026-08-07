@@ -1,0 +1,28 @@
+{
+  "idea_id": "63bf0a18c47d",
+  "source": "github",
+  "title": "freqtrade/freqtrade",
+  "url": "https://github.com/freqtrade/freqtrade",
+  "summary": "Free, open source crypto trading bot",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-07",
+  "raw": {
+    "full_name": "freqtrade/freqtrade",
+    "description": "Free, open source crypto trading bot",
+    "url": "https://github.com/freqtrade/freqtrade",
+    "stars": 53020,
+    "pushed_at": "2026-08-07T02:32:10Z",
+    "language": "Python",
+    "topics": [
+      "algorithmic-trading",
+      "bitcoin",
+      "cryptocurrencies",
+      "cryptocurrency",
+      "freqtrade",
+      "python",
+      "telegram-bot",
+      "trade",
+      "trading-bot"
+    ]
+  }
+}
