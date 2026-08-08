@@ -71,14 +71,15 @@ shrink-only、并有测试断言三条已退休的 ignore 不许回来。报告�
 
 ## P0 — 已复核的正确性风险
 
-### P0-1 开机对账在生产路径上不存在
+### P0-1 开机对账在生产路径上不存在(核心成立;一条子主张已过时)
 
-- `require_aligned_boot` / `reconcile_boot` 仅被自身模块与 `tests/` 引用(grep 复核)。
+- `require_aligned_boot` / `reconcile_boot` 仅被自身模块与 `tests/` 引用(分支 + main 两次 grep 复核)。
 - `LiveEngine.tick` 无 boot gate、无首 tick 标志 → **重启后第一单在从未询问券商真实持仓的情况下发出**。
-- 即便现在接上也几乎失效:`reconcile_boot` 读 `broker.open_orders()`,而 **Alpaca 与 CCXT 都没覆写它**,
-  返回基类 `[]` → 孤儿挂单结构上不可检测。`broker/base.py:61-67` 的 docstring 声称"真实券商适配器会
-  覆写"是一句不实陈述。
-- 测试里的 `FakeBroker` 覆写了 `open_orders`,所以**测试比生产更强**,缺口一直没暴露。
+- ~~即便接上也几乎失效:Alpaca/CCXT 没覆写 `open_orders()`~~ —— **max effort 复核推翻**:
+  main 上四个适配器都已实现(`alpaca.py:127` / `ccxt_broker.py:124` / `paper.py:173` /
+  `paper_options.py:372`),审计 agent 读的是分支旧检出。venue 盲的顾虑已消,
+  **接线(BootClearance)是剩下的全部工作**。→ 票 `qs-e1nu.1`
+- `require_aligned_boot(broker: BaseBroker, ...)` 收单 broker 不收 router(:144-150 已核)——多 venue 无路径,仍需修。
 
 ### P0-2 单调订单账写好了,生产写的是另一张表
 
@@ -89,26 +90,32 @@ shrink-only、并有测试断言三条已退休的 ignore 不许回来。报告�
 - 并行第二洞:`alpaca.py:82` / `ccxt_broker.py:105-112` 直接给 `order.status` 赋值,绕过
   `order_state.transition()` —— 两个碰真钱的适配器恰好是跳过状态机的那两个。
 
-### P0-3 fold 几何错位 —— 影响已写进总账的历史判决
+### P0-3 fold 几何错位 —— 已逐 pod 独立复核,5/11 坐实;podJ 是上轮 agent 误报
 
-`harness.py:201` 固定 `embargo = max(lookback, holding)`,然后只交出拼接好的 OOS 序列、丢掉 fold
-边界。11 个 pod 各自把边界猜回来:
+`harness.py:306`(main,qs-u201 拆分后行号)固定 `embargo = max(lookback, holding)`,然后只交出
+拼接好的 OOS 序列、丢掉 fold 边界(`engine.oos_returns` 返回三元组无 spans——FoldStats 前提已核)。
+11 个重切 pod 逐个代入常量后:
 
-| pod | harness 实际 embargo | pod 重切用的 embargo |
-| --- | --- | --- |
-| podF / podF2 / podL | 20 | **30** |
-| podD | 20 | **60** |
-| podE | 5 | **20** |
-| podJ | max(LOOKBACK, hold) | max(LOOKBACK, max(HOLD_GRID)) — 每个非最长臂都错 |
-| podA / podG / podI / podH / podK | — | 一致 |
+| pod | 申报给 harness | harness embargo | pod 本地重切 | 判定 |
+| --- | --- | --- | --- | --- |
+| podF:168 / podF2:381 / podL:634 | lookback=1, holding=20 | 20 | max(1,20,90//3)=**30** | 错位 |
+| podD:296 | lookback=**5**, holding=20 | 20 | max(60,20)=**60** | 错位,且**少报回看**:信号残差化用 `RET_WINDOWS=(20,60)` 的 60 日窗 |
+| podE:182 | lookback=**5**, holding=5 | 5 | max(5,20)=**20** | 错位,同样少报 |
+| podJ:656 | lookback=21, holding=hold∈{1,5,10,20} | max(21,hold)=**21** | max(21,20)=**21** | **一致 —— 上轮 agent 报「每个非最长臂都错」是看公式形状没代数值,已证伪** |
+| podA:194 / podG:188 / podH:365 / podI:485 / podK:625 | — | — | 同公式 | 一致 |
 
-`worst_fold_sharpe` 因此测的是收益序列从未产生过的窗口,**而 `worst_fold ≥ 0` 是 PASS 的硬条款**。
+两层后果:(a) 5 个 pod 的 `worst_fold_sharpe` 量的是 OOS 从未按其生成的窗口,而 `worst_fold ≥ 0`
+是 PASS 硬条款;(b) **比审计更深**——podD/podE 是向 harness *少报了真实回看*,它们写进 ledger 的
+OOS 本身就欠 embargo,这是判决数字的泄漏风险,不只是 fold 分解错位。→ 票 `qs-shaj`(探针+FoldStats)、
+`qs-e1nu.6`(pod 迁移+重宣判)。
 
-### P0-4 回撤条款在 4 个 pod 里是空操作
+### P0-4 回撤条款在 4 个 pod 里是空操作(已独立复核坐实)
 
-`compute_metrics` 把 `max_dd` 存成负数(`backtest/metrics.py:70`)。`podA:291` / `podD:475` /
-`podE:331` / `podG:312` 写 `r["max_dd"] <= 0.30` **没有 `abs()`** → 永真,gate (I) 的回撤条款从未生效。
-`podF:320` 有修正**并带着注释** → 这个 bug 被发现过一次、没有回灌。
+`compute_metrics` 把 `max_dd` 存成负数(**已核:`backtest/metrics.py:93` `max_dd = float(dd.min())`**,
+经 harness.py:764 原样入 `detail["max_dd"]`)。逐行读过:`podA:291` / `podD:475` / `podE:331` /
+`podG:312` 裸比较 **没有 `abs()`** → 永真,gate (I) 回撤条款从未生效。`podF:320` 有修正**并带注释**
+"max_drawdown is stored negative"(修过一次未回灌);`podF2:514` / `podI:734` / `podJ:824` /
+`podC:420` 用 `abs()` 正确。→ 票 `qs-jdrb`(探针 + 四处修复 + 对已提交 JSON 重宣判)。
 
 同族问题:12 份 `_self_judge` 实现;5 种 corr 分母对同一个 0.4 阈值;4 种参数稳定性规则;
 **podA/E/F/G 判原始 Sharpe(带 beta),podF2/I/J 判超额(净 beta),用同一阈值**。
@@ -204,8 +211,8 @@ uv run pytest tests/integration tests/architecture tests/core \
 - [ ] `tests/probes/test_order_status_cannot_regress.py` —— 用**生产写入路径**(`record()`)
       重放「FILLED 之后到达 OPEN」,断言持久化状态不倒退。**现在必红**。
       阳性对照:同一序列走 `record_submit()` 必须绿
-- [ ] `tests/probes/test_venue_open_orders_declared.py` —— 4 个 `BaseBroker` 适配器都必须
-      按 `base.py:61-67` 的 docstring 实现 `open_orders()`。现在 Alpaca / CCXT 必红
+- [x] ~~`test_venue_open_orders_declared.py`~~ —— **复核后撤销**:main 上四适配器已全部实现
+      `open_orders()`,该探针无缺陷可钉;覆盖面归共享契约测试(`qs-e1nu.3`)
 - [ ] `tests/probes/test_fold_geometry_matches_harness.py` —— **P0-3 我未独立复核,探针即复核**:
       断言 pod 本地重切用的 embargo == harness 实际使用的 embargo。跑完才知道是 5/11 还是别的数
 - [ ] `tests/probes/test_drawdown_clause_binds.py` —— **P0-4 同上**:构造一个 `max_dd = -0.5`
@@ -245,14 +252,14 @@ uv run pytest tests/integration tests/architecture tests/core \
       def require_aligned_boot(router: BrokerRouter, db: TradeDB, *,
                                allow_drift: bool = False) -> BootClearance: ...
       ```
-- [ ] 在 Alpaca(`list_orders(status=open)`)/ CCXT(`fetch_open_orders`)上实现 `open_orders()`。
-      **不做这步,开机对账即便接上也是瞎的**
+- [x] ~~在 Alpaca / CCXT 上实现 `open_orders()`~~ —— **复核后撤销:main 已实现**(四适配器全有)
 - [ ] 生产订单写入改走 `record_submit()`;Alpaca / CCXT 改经 `order_state.transition()`
-- [ ] `build_execution_stack(...)` 收编四份手工同步的装配;`MarksSource` 把鸭子类型的 `set_mark`
-      提升进接口 → 三处 `isinstance(PaperBroker)` 消失
-- [ ] 补掉:`heartbeat.py:47` 绕过 `protected_tick`;`dry_run` 写 4 读 0;
-      `router.account()` 跨币种求和(`router.py:57-67`);`_run_book_path` 直接 `PaperBroker(...)`
-      不查 `venue_mode`(`daily.py:894/898/1034`)
+      (调用点在 main 上是 `daily.py:1044` / `heartbeat.py:51` / **`router.py:205`**——比审计多一处)→ 票 `qs-p6sx`
+- [x] ~~`dry_run` 写 4 读 0~~ —— **复核后撤销:qs-v7m0 已删**(`engine.py:185` 明写 deliberately no dry_run knob)
+- [ ] `heartbeat.py:47` 绕过 `protected_tick`;`router.account()` 跨币种求和(main `router.py:97-108` 已核);
+      daily 残余直构(`:1009/:1013` qs-1kr 快照恢复、`:1174` NON-PROD demo——**降级**:book 主路径
+      `:484` 已走 `resolve_brokers`,这是一致性清理不是生产漏洞)→ 票 `qs-e1nu.8`
+- [ ] 装配收敛(`build_execution_stack` / `MarksSource`)→ 并入 `qs-e1nu.1` 与 `qs-e1nu.8` 的范围裁决
 
 **验证**:重放 `test_broker_adapters.py` 已有的录制 Alpaca/OKX 载荷,新旧路径 `ReconcileDrift` 一致;
 `tests/scheduler/test_daily_book_live.py:97` 已有的 papertrack↔daily 同权重比对,要求新旧装配
@@ -406,21 +413,79 @@ uv run pytest tests/integration tests/architecture tests/core \
 
 ---
 
-## 这份审计自身的可信度
+## 这份审计自身的可信度(2026-08-08 Fable 5 max effort 全量复核后)
 
-按 ADR-0012 的标准诚实标注:
+第二轮复核把所有将变成票的主张逐条对 main 验完。**修正清单(上轮 agent 审计的误判/过时,共 8 处):**
 
-| 主张 | 证据等级 |
-| --- | --- |
-| P0-1 开机对账零生产调用者 | **已独立 grep 复核**(分支 + `main` 两次)。仍缺探针 |
-| P0-2 单调订单账零生产调用者 / `record()` 无条件覆盖 | **已独立 grep + 读 SQL 复核**(`main` 上多出第三个调用点)。仍缺探针 |
-| P0-5 真实数据闸报 ERROR 而非 skip | **已独立 pytest 复核**(401 实测) |
-| `engine_for` 零生产调用者 | **已独立 grep 复核**(分支 + `main`) |
-| 内圈耗时 | **已实测**:63.08s / 394 条,**推翻**了 agent 给的"约 15 秒" |
-| P0-3 fold embargo 5/11 错位 | **仅 agent 报告,未独立复核** —— 按 ADR-0012 是假设 |
-| P0-4 `abs(max_dd)` 在 4 个 pod 里失效 | **仅 agent 报告,未独立复核** —— 按 ADR-0012 是假设 |
-| 各类"重复实现 / 浅模块 / 扇出"计数 | **仅 agent 报告**。上一轮同形评审的证伪率是 62%,应按此先验打折 |
+| # | 原主张 | 复核结论 |
+| --- | --- | --- |
+| 1 | Alpaca/CCXT 缺 `open_orders`,boot-reconcile 接上也是瞎的 | **推翻**:main 四适配器全已实现(alpaca:127/ccxt:124/paper:173/paper_options:372);agent 读的是分支旧检出 |
+| 2 | `dry_run` 写 4 读 0 | **过时**:qs-v7m0 已删,`engine.py:185` 明写无此旋钮 |
+| 3 | podJ fold 每个非最长臂错位 | **证伪**:LOOKBACK=21>max(HOLD_GRID)=20,两公式数值恒等——看公式形状没代数值 |
+| 4 | `_CN_ENV` 规避 7 处 | **纠数**:9 个 pod / 10 处(含 podB/podD 与 podI 的 lot_feasibility;podF 反而没有) |
+| 5 | cli momentum 与 reports "逐行重复" | **表述失准**:是**两套不同算术**的动量书并存(cli 三 sleeve 内联 vs reports 12-1 多空)——某种意义更糟,但不是复制 |
+| 6 | `readable_ledger` 在 cli 出现 0 次 | **过时**:cli.py:222/235 已在用;但 `scoreboard --ledger` 默认值(:266)仍是 `research/ledger` **且该目录已不存在**——比原主张更糟 |
+| 7 | `_run_book_path` 生产路径无视 `venue_mode` | **降级**:book 主路径 daily.py:484 已走 `resolve_brokers`;残余三处直构是 paper-by-design(qs-1kr)与 NON-PROD demo,属一致性清理 |
+| 8 | `run_experiment` 29 参 | **纠数**:main 上 33 参(qs-u201 后又增 arm/financing_rate/overlay_claim/target_events)——方向对,神接口仍在增生 |
 
-上一轮(2026-08-01)同样形状的并行评审里,被证伪的三条有一个共同特征:**主张是在跑那一步
-廉价检查之前就报出来的**。本轮我把最贵的五条先跑了,其余没有 —— 因此本文的正确读法是:
-**一份带优先级的探针待写清单**,不是一份缺陷清单。
+**独立复核完成、探针在途(wave-1)的主张:**
+
+| 主张 | 证据等级 | 票 |
+| --- | --- | --- |
+| P0-1 开机对账零生产调用者(收窄后) | 分支+main 两次 grep | `qs-e1nu.1` |
+| P0-2 `record()` 无条件覆盖(main 三个调用点)+ alpaca:89/ccxt:118 绕过 transition | grep + 读 SQL + 读适配器 | `qs-p6sx` |
+| P0-3 fold 几何 5/11 错位 + podD/E 少报回看 | **逐 pod 代入常量复核**(本轮升级自"假设") | `qs-shaj` |
+| P0-4 `abs(max_dd)` 四处失效 | **逐行读 + metrics.py:93 符号复核**(升级自"假设") | `qs-jdrb` |
+| P0-5 baseline 闸 401→ERROR + token 泄漏 | pytest 实测 | `qs-wm55` |
+| npz 面板假 survivorship-free 规格 | 既有票(2026-08-03 实测) | `qs-5kkj` |
+| `engine_for` 零生产调用者 / 内圈 63s 非 15s | grep / 实测 | `qs-e1nu.10` |
+
+上一轮(2026-08-01)同形评审证伪率 62%;本轮复核自己也**推翻/修正了 8 条**——这再次证明
+ADR-0012 的先验是对的。仍未逐条复核的只剩不进票的描述性计数(浅模块/重复实现清单),
+它们只影响叙述不影响行动。
+
+---
+
+## PRD:工单分解与执行协议(2026-08-08)
+
+工作单元 = beads 票。开放状态唯一事实来源在 bd;本表是发布时快照,以 `bd show <id>` 为准。
+父 epic:**`qs-e1nu`**。
+
+### Wave-1(缺陷票,探针先行,已 fanout 5 个 opus worker)
+
+| 票 | 型 | 内容 | 探针 |
+| --- | --- | --- | --- |
+| `qs-5kkj` | bug P0 | npz 面板假 survivorship-free 规格(既有票,修 main 红闸) | `test_qs_5kkj.py` |
+| `qs-p6sx` | bug P0 | `record()` 无条件覆盖可回退 + alpaca/ccxt 绕过 `transition()` | `test_qs_p6sx.py` |
+| `qs-shaj` | bug P0 | fold 几何 5/11 错位 + podD/E 少报回看;修复=FoldStats(不动 pods) | `test_qs_shaj.py`(pods 迁移前保持红) |
+| `qs-jdrb` | bug P0 | 回撤条款空操作 A/D/E/G;修复=abs×4 + JSON 重宣判 | `test_qs_jdrb.py` |
+| `qs-wm55` | bug P1 | baseline 闸 401→ERROR 非 skip + api_token 泄漏 | `test_qs_wm55.py` |
+
+### Wave-2+(task/feature 型挂 epic;拿起时先按 ADR-0012 写探针)
+
+| 票 | 阶段 | 内容 |
+| --- | --- | --- |
+| `qs-e1nu.1` | 1 | BootClearance 接线(P0;签名收 router) |
+| `qs-e1nu.3` / `.4` / `.5` | 0 | BaseBroker(4)/ DataSource(13)/ Factor 共享契约测试 |
+| `qs-e1nu.14` | 0 | baseline 金样指向 `.baseline_cache`(deps `qs-wm55`) |
+| `qs-e1nu.8` | 1 | 执行硬化包(heartbeat/protected_tick、account() 跨币种、直构清理) |
+| `qs-e1nu.6` | 2 | pod_verdict + sharpe_basis 显式 + pod 迁移 + 重宣判(deps `qs-shaj`,`qs-jdrb`) |
+| `qs-e1nu.7` | 2 | CN 公开取数口 + 删 9 pod/10 处 `_CN_ENV` + 收缩 allowlist |
+| `qs-e1nu.2` | 3 | compose_constructs(enforce 永不静默关闭) |
+| `qs-e1nu.10` | 3 | Gate Protocol + GateContext + TrialCharge + CostBasis + 删 engine_for 工厂 |
+| `qs-e1nu.9` | 4 | ledger root 统一(scoreboard 默认死路径) |
+| `qs-e1nu.11` | 4 | register_commands 拆 cli + factor_lab 单一所有者 |
+| `qs-e1nu.12` | 5 | RawZone + DataVerdict + AxisStore + 断两环 |
+| `qs-e1nu.13` | 6 | Symbol 加深 + 费率单读口 + BAKED_IN(periods_per_year 并入 ADR-0011) |
+
+### 执行协议(supervisor–worker)
+
+- **一票一 worker 一隔离 worktree 一 PR**;并行仅限文件域不相交;WIP ≤ 5。
+- worker:`bd update <id> --claim` → 探针(strict xfail + 阳性对照,模板 `tests/probes/test_qs_zzrq.py`)
+  → 修复(探针转绿摘 xfail)→ scoped `pytest` + `ruff`(+ 改 src 则 `mypy`)→ push → `gh pr create`
+  → `bd note <id>` 记 PR 号。**worker 不 merge、不关票、不改 `docs/research-log.md`、不刷
+  `tickets.jsonl` 镜像**(镜像刷新等探针 PR 合并后统一做,避免闸在存量红窗口误伤 CI)。
+- supervisor(主 agent):立票/派工/每个 DONE 出 diff 包 → 独立 reviewer 复审 → 修复轮 →
+  合并权归人;bd 状态与 `bd dolt push` 由 supervisor 维护。
+- 缺陷票纪律:**探针写不红 = 主张不成立 = 撤票**;修复 PR 里探针必须转绿并摘 xfail;
+  任何 REJECT→PASS 的重宣判翻转 = 硬停上报。
