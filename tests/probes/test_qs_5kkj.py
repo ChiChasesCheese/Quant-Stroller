@@ -6,11 +6,15 @@
 TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在市 ticker 快照 + 向前回填」,
 幸存者偏差极重。
 
-而 `NpzMatrixSource` 的 docstring 在三处把 survivorship-free 写成**规格**
-(`close_panel` / `ohlcv_panels`,外加 `fetch_bars` 里一处同义的实现注释)。它把
-「NaN 单元被保留、没有前向填充」读成了「退市的名字在矩阵里」—— 两件不同的事。ADR-0012:
-文档描述意图、探针描述事实,而**一个写进 docstring 的假属性是最不可能被复查的那种错误,
-因为文档告诉读者不用查**。
+而 `NpzMatrixSource` 的 docstring 曾在四行里把 survivorship-free 写成**规格**
+(`close_panel:120,124` / `ohlcv_panels:145,148`,外加 `fetch_bars:207` 一处同义的实现
+注释)。根因是把「NaN 单元被保留、没有前向填充」读成了「退市的名字在矩阵里」—— 前者是
+**填充规则**,后者是**覆盖范围**,两件不同的事。ADR-0012:文档描述意图、探针描述事实,
+而**一个写进 docstring 的假属性是最不可能被复查的那种错误,因为文档告诉读者不用查**。
+
+**本文件现在是绿的** —— 主张已修复(那四行改成了如实的 survivor-biased 警告),xfail 标记
+随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或那三份 research 抄本,
+这里立刻红(ADR-0012 第 3 条)。
 
 偏差方向是让结果变好看,所以既有的 REJECT 仍然安全(甚至更死);危险的是任何正结果、
 以及未来建立在这份面板上的横截面判决。
@@ -19,6 +23,10 @@ TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在�
 51 687 行」不是一个可以留在仓里的判据。可以留在仓里的判据是:adapter 的源码里还有没有这条
 主张。修复 = 把话说对(而不是把词删掉)—— 所以检测器**必须放行**诚实的反向说法,
 `test_the_detector_passes_an_honest_survivor_bias_warning_positive_control` 守的就是这一侧。
+
+已知盲点(刻意留着):检测器是词法的,分不清「这是 survivorship-free」和「这**不是**
+survivorship-free」。所以修复后的文案一律改说 delisting coverage / survivor-biased,不靠
+否定句表达 —— 一个需要读者辨认否定词才不误读的警告,本来就不该这么写。
 """
 
 from __future__ import annotations
@@ -27,8 +35,6 @@ import ast
 import bisect
 import re
 from pathlib import Path
-
-import pytest
 
 import quant.data.sources.npz_matrix_src as npz_matrix_src
 
@@ -45,9 +51,11 @@ _CLAIM = re.compile(
 
 _ADAPTER = Path(npz_matrix_src.__file__)
 _REPO = _ADAPTER.parents[4]  # src/quant/data/sources/<file> -> 仓根
-#: 同一条主张的另外两份抄本 —— 它们描述的是同一批 npz 矩阵。
+#: 同一条主张的另外三份抄本 —— 它们描述的是同一批 npz 矩阵:缓存的说明、生成缓存的脚本、
+#: 以及一个直接吃这些矩阵的横截面实验。
 _NOTES = (
     _REPO / "research" / "fornax_data_cache.md",
+    _REPO / "research" / "fornax_data_prep.py",
     _REPO / "research" / "intl_cross_section_e2e.py",
 )
 
@@ -92,11 +100,6 @@ def docstring_claims(source: str) -> list[str]:
     return out
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-5kkj: NpzMatrixSource 的 docstring 把 survivorship-free 写成规格,"
-    "而该面板 64 年零退市记录(ENRN/LEH/WCOM/TWTR/ATVI/SIVB/FRC 全不在)",
-)
 def test_the_adapter_does_not_promise_a_survivorship_free_panel() -> None:
     """核心契约:adapter 的 docstring 只许描述它**真的**提供的东西。
 
@@ -109,12 +112,11 @@ def test_the_adapter_does_not_promise_a_survivorship_free_panel() -> None:
     assert claim_lines(source) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-5kkj: fornax_data_cache.md 与 intl_cross_section_e2e.py 抄了同一条假主张",
-)
 def test_the_research_notes_do_not_repeat_the_claim() -> None:
-    """三份抄本描述的是同一批矩阵 —— 只改 adapter 会留下两处仍然可信的假证。"""
+    """这条主张一共有四份抄本(adapter + 这三份 research 文件),描述的是同一批矩阵。
+
+    只改 adapter 会留下三处仍然看着可信的假证 —— 而读缓存说明的人未必会去读 adapter。
+    """
     repeated = {p.name: claim_lines(p.read_text(encoding="utf-8")) for p in _NOTES}
 
     assert repeated == {p.name: [] for p in _NOTES}

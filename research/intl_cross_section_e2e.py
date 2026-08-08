@@ -4,8 +4,12 @@ The death map so far is US (mega-cap + SP500 PIT) and CN (A-share zz1000): stati
 factors are dead in both. But factor premia genuinely vary by country (momentum is famously weak
 in Japan, value strong in some markets), so "US/CN cross-section is dead" does NOT prove the same
 abroad. This runs the two most-studied factors — 12-1 momentum and low-volatility — cross-
-sectionally WITHIN each of several non-US markets, on the fornax global .npz matrices (survivorship-
-free: delisted names are kept, NaN'd after delisting).
+sectionally WITHIN each of several non-US markets, on the fornax global .npz matrices.
+
+CAVEAT (qs-5kkj): those matrices are severely survivor-biased — the ticker list is the vendor's
+currently-listed snapshot back-filled through history, with no delisting anywhere in 64 years.
+The bias inflates results, so a REJECT here is if anything understated and stands; any PASS would
+NOT be admissible without re-running on a delisting-inclusive universe.
 
 The n_trials count is deliberately the FULL sweep (2 factors x N countries), because searching many
 countries for a survivor IS multiple testing — the deflated-Sharpe gate must charge for the search,
