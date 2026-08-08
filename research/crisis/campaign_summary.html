@@ -1,0 +1,110 @@
+<style>
+.viz-root{color-scheme:light;--surface-1:#fcfcfb;--surface-2:#f4f4f1;--text-primary:#0b0b0b;
+--text-secondary:#52514e;--text-muted:#78766f;--series-1:#2a78d6;--accent:#eb6834;--line:#dededa;
+background:var(--surface-1);color:var(--text-primary);
+font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;padding:34px 24px;max-width:980px;margin:0 auto}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#1a1a19;--surface-2:#242423;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;
+--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#1a1a19;--surface-2:#242423;
+--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}
+.viz-root h1{font-size:27px;line-height:1.22;margin:0 0 8px;letter-spacing:-.022em}
+.viz-root h2{font-size:16px;margin:34px 0 6px;letter-spacing:-.01em;color:var(--text-primary)}
+.lead{color:var(--text-secondary);margin:0 0 4px;font-size:14.5px}
+.note{color:var(--text-muted);font-size:12.5px;margin:8px 0 0}
+.tiles{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 2px}
+.tile{flex:1 1 108px;background:var(--surface-2);border-radius:9px;padding:12px 14px}
+.tile .big{font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .cap{color:var(--text-secondary);font-size:11.5px;margin-top:1px}
+.row{display:flex;align-items:center;gap:11px;margin:6px 0}
+.lab{width:148px;text-align:right;color:var(--text-secondary);font-size:13px;flex:none}
+.track{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+.bar{height:16px;border-radius:0 4px 4px 0}
+.val{font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.gate{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.tag{flex:none;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:4px;margin-top:2px;min-width:52px;text-align:center}
+.tag.ok{background:var(--surface-2);color:var(--text-primary);border:1px solid var(--line)}
+.tag.no{background:var(--accent);color:#fff}
+.gname{font-size:14px}
+.gwhy{color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.mrow{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.mnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--surface-2);
+color:var(--text-secondary);font-size:12px;text-align:center;line-height:22px;margin-top:2px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--text-secondary);font-weight:500;font-size:12px}
+td.n,th.n{font-variant-numeric:tabular-nums;text-align:right}
+td.hl{color:var(--accent);font-weight:600}
+.wrap{overflow-x:auto}
+.legend{display:flex;gap:15px;font-size:12px;color:var(--text-secondary);margin:2px 0 8px}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.final{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:15px 18px;margin:30px 0 0}
+</style>
+<div class="viz-root">
+
+<h1>危机拐点因子 · 战役总结</h1>
+<p class="lead">Ken Fisher 逃顶/抄底方法论 → 18 条参数事前冻结的市场级状态 → 34 市场 / 238 次危机 / 百年样本 /
+研究闸 + 执行闸 + 上界诊断。<b>结论:解释力是真的,但不可交易。</b></p>
+
+<h2>一、这轮到底做了多少</h2>
+<div class="tiles">
+<div class="tile"><div class="big">34</div><div class="cap">市场</div></div>
+<div class="tile"><div class="big">238</div><div class="cap">≥20% 回撤事件</div></div>
+<div class="tile"><div class="big">100y</div><div class="cap">最长样本(1926→)</div></div>
+<div class="tile"><div class="big">402</div><div class="cap">数据文件入湖</div></div>
+<div class="tile"><div class="big">12</div><div class="cap">可复现脚本</div></div>
+<div class="tile"><div class="big">40</div><div class="cap">测试(全绿)</div></div>
+</div>
+<p class="note">数据全部免费无 key:Ken French 279 · FRED 81 · 指数面板 34 ·
+仓位/情绪 8。仓内新增 1228 行 src,11 个提交,<b>0 个数据文件入库</b>。</p>
+
+<h2>二、七道闸,四个 REJECT</h2>
+<div class="gate"><span class="tag ok">PASS</span><div><div class="gname">取证闸:领先性</div><div class="gwhy">中位领先顶部 200–260 交易日;信用利差 13/13 顶前触发</div></div></div><div class="gate"><span class="tag no">REJECT</span><div><div class="gname">独立驱动仓位</div><div class="gwhy">0/34 市场跑赢 MA200</div></div></div><div class="gate"><span class="tag ok">PASS</span><div><div class="gname">叠加趋势 · 回撤口径</div><div class="gwhy">+2.89pp,131 好/9 差,33/34 市场为正</div></div></div><div class="gate"><span class="tag no">REJECT</span><div><div class="gname">叠加趋势 · Sortino 口径</div><div class="gwhy">0.659 vs MA200 0.748,仅 7/34 市场赢</div></div></div><div class="gate"><span class="tag no">REJECT</span><div><div class="gname">多资产配置</div><div class="gwhy">危机倾斜让 60/40 从 1.027 降到 0.874</div></div></div><div class="gate"><span class="tag ok">PASS</span><div><div class="gname">执行闸 book_e2e 保真度</div><div class="gwhy">额外执行缺口仅 −29 bps/年</div></div></div><div class="gate"><span class="tag no">REJECT</span><div><div class="gname">凸性表达</div><div class="gwhy">该状态不加深左尾(63d p05 gap +1.75%)</div></div></div>
+<p class="note">唯一为正的是<b>回撤口径</b> —— 而那是任何减仓都能改善的指标。这正是本轮最大的方法论教训。</p>
+
+<h2>三、按 Sortino 判:单资产(指数 + 现金)</h2>
+<div class="legend"><span><span class="key" style="background:var(--series-1)"></span>基准</span>
+<span><span class="key" style="background:var(--accent)"></span>危机因子</span></div>
+<div class="row" title="买入持有: 0.679"><div class="lab">买入持有</div><div class="track"><div class="bar" style="width:90.7%;background:var(--series-1)"></div><span class="val">0.679</span></div></div><div class="row" title="MA200: 0.748"><div class="lab">MA200</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">0.748</span></div></div><div class="row" title="波动率目标: 0.681"><div class="lab">波动率目标</div><div class="track"><div class="bar" style="width:90.9%;background:var(--series-1)"></div><span class="val">0.681</span></div></div><div class="row" title="危机 overlay: 0.659"><div class="lab">危机 overlay</div><div class="track"><div class="bar" style="width:88.0%;background:var(--accent)"></div><span class="val">0.659</span></div></div>
+<p class="note">34 市场池化。危机 overlay 不但输给 MA200,还输给<b>什么都不做</b>。</p>
+
+<h2>四、按 Sortino 判:多资产(股 + 债 + 现金,1962–2026)</h2>
+<div class="row" title="只持股: 0.736"><div class="lab">只持股</div><div class="track"><div class="bar" style="width:59.2%;background:var(--series-1)"></div><span class="val">0.736</span></div></div><div class="row" title="静态 60/40: 1.027"><div class="lab">静态 60/40</div><div class="track"><div class="bar" style="width:82.6%;background:var(--series-1)"></div><span class="val">1.027</span></div></div><div class="row" title="MA200 股/现金: 1.054"><div class="lab">MA200 股/现金</div><div class="track"><div class="bar" style="width:84.8%;background:var(--series-1)"></div><span class="val">1.054</span></div></div><div class="row" title="逆波动风险平价: 1.243"><div class="lab">逆波动风险平价</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">1.243</span></div></div><div class="row" title="危机倾斜 60/40: 0.874"><div class="lab">危机倾斜 60/40</div><div class="track"><div class="bar" style="width:70.3%;background:var(--accent)"></div><span class="val">0.874</span></div></div><div class="row" title="危机倾斜 风险平价: 1.091"><div class="lab">危机倾斜 风险平价</div><div class="track"><div class="bar" style="width:87.7%;background:var(--accent)"></div><span class="val">1.091</span></div></div>
+<p class="note"><b>逆波动风险平价 1.243 全场最优 —— 它一个字都不预测</b>,只做「波动上升就降杠杆」。
+危机倾斜让每一个基准都变差。同一条教训第三次出现:赢的永远是反应式的东西。</p>
+
+<h2>五、上界诊断:不是模型太简单,是危机次数太少</h2>
+<div class="row" title="完美先知(桌上全部的钱): 100.0%"><div class="lab">完美先知(桌上全部的钱)</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">100.0%</span></div></div><div class="row" title="全部轴 · 后见之明: 8.5%"><div class="lab">全部轴 · 后见之明</div><div class="track"><div class="bar" style="width:8.5%;background:var(--accent)"></div><span class="val">8.5%</span></div></div><div class="row" title="共振轴 · 后见之明: 7.9%"><div class="lab">共振轴 · 后见之明</div><div class="track"><div class="bar" style="width:7.9%;background:var(--accent)"></div><span class="val">7.9%</span></div></div><div class="row" title="价格轴 · 后见之明: 4.1%"><div class="lab">价格轴 · 后见之明</div><div class="track"><div class="bar" style="width:4.1%;background:var(--accent)"></div><span class="val">4.1%</span></div></div>
+<p class="note">纵轴 = 占「完美先知可得(+0.777 Sortino)」的比例。用尽<b>后见之明</b>拟合权重,
+价格轴只够 4.1%;加入正交的共振轴抬到 8.5%(共振轴单独 7.9%,是五条价格轴合计的 <b>1.9 倍</b>
+—— 共线性诊断被证实)。但估计权重的代价是 <b>+0.126 = 整个天花板的 1.9 倍</b>,
+实测样本外为负。独立全球危机周期只有约 10–15 个,<b>特征工程增加不了它</b>。</p>
+
+<h2>六、中美共振:几乎不存在</h2>
+<div class="wrap"><table>
+<tr><th>配对</th><th class="n">全样本</th><th class="n">平静期</th><th class="n">危机期</th><th class="n">共振增幅</th></tr>
+<tr><td>美 / A股</td><td class="n">+0.067</td><td class="n">+0.06</td><td class="n">+0.11</td><td class="n hl">+0.05</td></tr>
+<tr><td>美 / 港股</td><td class="n">+0.152</td><td class="n">+0.14</td><td class="n">+0.20</td><td class="n hl">+0.05</td></tr>
+<tr><td>A股 / 港股</td><td class="n">+0.426</td><td class="n">+0.38</td><td class="n">+0.62</td><td class="n hl">+0.24</td></tr>
+</table></div>
+<p class="note">126 天收益相关性。2008 年美/A 股甚至<b>为负</b>(A 股那轮是自己 2007 泡沫破的,不是传染)。
+对照组 A股/港股增幅是中美的 <b>5 倍</b>,证明这把尺子有效 —— 只是中美之间没有。
+⇒ A 股是主要市场里对美股<b>最正交的分散资产</b>,但不是危机信号。</p>
+
+<h2>七、我在过程中犯的四个错(都已记录在案)</h2>
+<div class="mrow"><div class="mnum">1</div><div><b>目标函数错配</b><div class="gwhy">只报「危机窗口逐事件回撤削减」——那是任何减仓都能改善的口径。用户指出后才按 Sharpe/Sortino 重判,结论翻转为 REJECT。</div></div></div><div class="mrow"><div class="mnum">2</div><div><b>网络问题误诊</b><div class="gwhy">把 FRED 不可达归因为 HTTP/2,真因是它对自定义 User-Agent 做 tarpit。据此给两个 agent 发了错误指示。</div></div></div><div class="mrow"><div class="mnum">3</div><div><b>测量选错短端</b><div class="gwhy">T2 用 GS10−TB3MS,会漏掉 1957/1960 两次倒挂,把顶前触发率从 23% 低估成 8%。</div></div></div><div class="mrow"><div class="mnum">4</div><div><b>二值阈值遮蔽事实</b><div class="gwhy">两次用只看符号不看量级的阈值,一次把 28/34 为正误判为「容量问题」,一次把 lift 4.5% 打成「无新信息」。</div></div></div>
+
+<div class="final">
+<b>机理:能预测 ≠ 能保护。</b> 这些轴由「平静」构成(压缩的波动率、浅回撤、不间断上涨),
+波动一起来就<b>自动关闭</b>,于是保护不到崩盘本身。MA200 根本不预测,只是反应快且不回头 ——
+而回撤有持续性,反应就够了。<br><br>
+<span style="color:var(--text-secondary);font-size:13px">
+<b>还剩什么:</b>按上界量化,还需约 <b>2 倍</b>于现有全部信号量的独立信息,且必须是<b>不同种类</b>的轴。
+剩两条真正正交的候选 —— <b>期权隐含的风险中性分布</b>(不是 SKEW,那条已证否)与<b>真实仓位/流量</b>。
+前者是唯一可能把天花板抬到可部署水平的东西,但需要美股期权历史链数据(仓内只有加密 Deribit 与 CN 期权,
+可先在加密上验证机制)。<br>
+<b>对原方法论的修正:</b>费雪最看重的「利率倒挂」对<b>衰退</b>是好指标(8/8 NBER 峰值前倒挂),
+但只覆盖 13 次<b>股市顶部</b>中的 23%(1966 假阳性、1962 漏报);真正 13/13 顶前触发的是<b>信用利差走阔</b>。
+</span>
+</div>
+</div>
