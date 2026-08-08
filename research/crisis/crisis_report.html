@@ -2,92 +2,85 @@
 .viz-root{color-scheme:light;--surface-1:#fcfcfb;--surface-2:#f4f4f1;--text-primary:#0b0b0b;
 --text-secondary:#52514e;--text-muted:#78766f;--series-1:#2a78d6;--accent:#eb6834;--line:#dededa;
 background:var(--surface-1);color:var(--text-primary);
-font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;
-padding:32px 24px;max-width:1000px;margin:0 auto}
+font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;padding:32px 24px;max-width:960px;margin:0 auto}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
---surface-1:#1a1a19;--surface-2:#242423;--text-primary:#fff;--text-secondary:#c3c2b7;
---text-muted:#94938a;--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}}
+--surface-1:#1a1a19;--surface-2:#242423;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;
+--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}}
 :root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#1a1a19;--surface-2:#242423;
---text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;--series-1:#3987e5;
---accent:#d95926;--line:#3a3a38}
+--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}
 .viz-root h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em}
-.viz-root h2{font-size:17px;margin:38px 0 4px;letter-spacing:-.01em}
-.sub{color:var(--text-secondary);margin:0 0 8px;font-size:14px}
-.note{color:var(--text-muted);font-size:13px;margin:6px 0 14px}
-.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
-.tile{flex:1 1 150px;background:var(--surface-2);border-radius:10px;padding:14px 16px}
-.tile .big{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.viz-root h2{font-size:17px;margin:36px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);margin:0 0 6px;font-size:14px}
+.note{color:var(--text-muted);font-size:13px;margin:8px 0 14px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 4px}
+.tile{flex:1 1 160px;background:var(--surface-2);border-radius:10px;padding:14px 16px}
+.tile .big{font-size:24px;font-weight:600;letter-spacing:-.02em}
 .tile .cap{color:var(--text-secondary);font-size:12.5px;margin-top:2px}
 .row{display:flex;align-items:center;gap:12px;margin:7px 0}
-.lab{width:132px;text-align:right;color:var(--text-secondary);font-size:13.5px;flex:none}
+.lab{width:150px;text-align:right;color:var(--text-secondary);font-size:13.5px;flex:none}
 .track{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
 .bar{height:17px;border-radius:0 4px 4px 0}
-.val{font-variant-numeric:tabular-nums;font-size:13px;color:var(--text-primary);white-space:nowrap}
-.drow{display:flex;align-items:center;gap:10px;margin:2px 0}
-.dlab{width:96px;text-align:right;color:var(--text-secondary);font-size:12px;flex:none}
-.dtrack{flex:1;height:15px;position:relative;border-bottom:1px solid var(--line);min-width:0}
-.dot{position:absolute;top:3px;width:9px;height:9px;border-radius:50%;background:var(--series-1);
-box-shadow:0 0 0 2px var(--surface-1);transform:translateX(-50%);cursor:default}
-.dval{width:46px;font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-muted);text-align:right;flex:none}
+.val{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:8px}
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--text-secondary);font-weight:500;font-size:12.5px}
-td.n{font-variant-numeric:tabular-nums;text-align:right}
-td.hl{color:var(--accent);font-weight:600}
-.wrap{overflow-x:auto}
-.verdict{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;
-padding:14px 18px;margin:26px 0 0}
-.verdict b{color:var(--text-primary)}
+td.n,th.n{font-variant-numeric:tabular-nums;text-align:right}
+td.hl{color:var(--accent)}
+.verdict{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:14px 18px;margin:26px 0 0}
 .legend{display:flex;gap:16px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 10px}
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.wrap{overflow-x:auto}
 </style>
 <div class="viz-root">
-<h1>危机拐点因子:能预测 ≠ 能保护</h1>
-<p class="sub">把 Ken Fisher 2000 逃顶 / 2002 抄底方法论落成 13 条参数事前冻结的市场级状态,
-在 34 个市场、238 次 ≥20% 回撤上判定。</p>
+<h1>危机拐点因子:解释力是真的,但不可交易</h1>
+<p class="sub">Ken Fisher 逃顶/抄底方法论 → 13 条参数事前冻结的市场级状态 →
+34 市场 / 238 次 ≥20% 回撤 / 双闸 + 上界实验。</p>
 
 <div class="tiles">
-<div class="tile"><div class="big">34</div><div class="cap">市场</div></div>
-<div class="tile"><div class="big">238</div><div class="cap">≥20% 回撤事件</div></div>
-<div class="tile"><div class="big" style="color:var(--accent)">0 / 34</div><div class="cap">单独用跑赢 MA200 的市场</div></div>
-<div class="tile"><div class="big" style="color:var(--accent)">33 / 34</div><div class="cap">叠加后为正的市场</div></div>
+<div class="tile"><div class="big">200–260</div><div class="cap">中位领先顶部(交易日)</div></div>
+<div class="tile"><div class="big">13/13</div><div class="cap">信用利差顶前触发</div></div>
+<div class="tile"><div class="big" style="color:var(--accent)">7/34</div><div class="cap">Sortino 跑赢 MA200 的市场</div></div>
+<div class="tile"><div class="big" style="color:var(--accent)">3.5%</div><div class="cap">用尽后见之明可达比例</div></div>
 </div>
 
-<h2>一、逐事件平均回撤:单独用几乎无效,叠加后才有增量</h2>
+<h2>一、单资产(指数 + 现金):Sortino 输给什么都不做</h2>
 <div class="legend"><span><span class="key" style="background:var(--series-1)"></span>基准</span>
 <span><span class="key" style="background:var(--accent)"></span>危机因子</span></div>
-<div class="row"><div class="lab">买入持有</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">-37.4%</span></div></div><div class="row"><div class="lab">闩锁态 单独</div><div class="track"><div class="bar" style="width:92.0%;background:var(--accent)"></div><span class="val">-34.4%</span></div></div><div class="row"><div class="lab">波动率目标</div><div class="track"><div class="bar" style="width:60.8%;background:var(--series-1)"></div><span class="val">-22.8%</span></div></div><div class="row"><div class="lab">MA200</div><div class="track"><div class="bar" style="width:47.2%;background:var(--series-1)"></div><span class="val">-17.7%</span></div></div><div class="row"><div class="lab">MA200 × 闩锁</div><div class="track"><div class="bar" style="width:39.5%;background:var(--accent)"></div><span class="val">-14.8%</span></div></div>
-<p class="note">238 次危机的逐事件回撤均值。闩锁态单独(−34.4%)几乎没改善买入持有(−37.4%),
-而 MA200 单独就做到 −17.7%。增量只出现在两者相乘时。</p>
+<div class="row"><div class="lab">买入持有</div><div class="track"><div class="bar" style="width:90.7%;background:var(--series-1)"></div><span class="val">0.679</span></div></div><div class="row"><div class="lab">MA200</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">0.748</span></div></div><div class="row"><div class="lab">波动率目标</div><div class="track"><div class="bar" style="width:90.9%;background:var(--series-1)"></div><span class="val">0.681</span></div></div><div class="row"><div class="lab">危机 overlay</div><div class="track"><div class="bar" style="width:88.0%;background:var(--accent)"></div><span class="val">0.659</span></div></div>
+<p class="note">34 市场池化 Sortino。危机 overlay(0.659)不但输给 MA200(0.748),还输给买入持有(0.679)——
+它只在最大回撤一项赢。</p>
 
-<h2>二、领先性是真的:几乎每个市场都提前约一年触发</h2>
-<div class="legend"><span>中位领先交易日(负 = 顶部之前触发) · 悬停看每个市场的危机次数</span></div>
-<div class="drow"><div class="dlab">fr_cac</div><div class="dtrack"><div class="dot" style="left:0.0%" title="fr_cac: 中位领先 -260 交易日 · 4 次危机"></div></div><div class="dval">-260</div></div><div class="drow"><div class="dlab">es_ibex</div><div class="dtrack"><div class="dot" style="left:0.2%" title="es_ibex: 中位领先 -260 交易日 · 3 次危机"></div></div><div class="dval">-260</div></div><div class="drow"><div class="dlab">il_ta125</div><div class="dtrack"><div class="dot" style="left:0.2%" title="il_ta125: 中位领先 -260 交易日 · 7 次危机"></div></div><div class="dval">-260</div></div><div class="drow"><div class="dlab">nl_aex</div><div class="dtrack"><div class="dot" style="left:0.2%" title="nl_aex: 中位领先 -260 交易日 · 3 次危机"></div></div><div class="dval">-260</div></div><div class="drow"><div class="dlab">us_dji</div><div class="dtrack"><div class="dot" style="left:0.4%" title="us_dji: 中位领先 -259 交易日 · 4 次危机"></div></div><div class="dval">-259</div></div><div class="drow"><div class="dlab">be_bel20</div><div class="dtrack"><div class="dot" style="left:0.7%" title="be_bel20: 中位领先 -259 交易日 · 3 次危机"></div></div><div class="dval">-259</div></div><div class="drow"><div class="dlab">jp_nkx</div><div class="dtrack"><div class="dot" style="left:0.7%" title="jp_nkx: 中位领先 -259 交易日 · 6 次危机"></div></div><div class="dval">-259</div></div><div class="drow"><div class="dlab">ch_smi</div><div class="dtrack"><div class="dot" style="left:3.8%" title="ch_smi: 中位领先 -252 交易日 · 4 次危机"></div></div><div class="dval">-252</div></div><div class="drow"><div class="dlab">th_set</div><div class="dtrack"><div class="dot" style="left:4.3%" title="th_set: 中位领先 -251 交易日 · 7 次危机"></div></div><div class="dval">-251</div></div><div class="drow"><div class="dlab">us_ndx</div><div class="dtrack"><div class="dot" style="left:4.5%" title="us_ndx: 中位领先 -250 交易日 · 12 次危机"></div></div><div class="dval">-250</div></div><div class="drow"><div class="dlab">in_sensex</div><div class="dtrack"><div class="dot" style="left:10.3%" title="in_sensex: 中位领先 -237 交易日 · 8 次危机"></div></div><div class="dval">-237</div></div><div class="drow"><div class="dlab">cn_szc</div><div class="dtrack"><div class="dot" style="left:10.6%" title="cn_szc: 中位领先 -237 交易日 · 3 次危机"></div></div><div class="dval">-237</div></div><div class="drow"><div class="dlab">eu_sx5e</div><div class="dtrack"><div class="dot" style="left:11.5%" title="eu_sx5e: 中位领先 -235 交易日 · 4 次危机"></div></div><div class="dval">-235</div></div><div class="drow"><div class="dlab">at_atx</div><div class="dtrack"><div class="dot" style="left:12.4%" title="at_atx: 中位领先 -233 交易日 · 3 次危机"></div></div><div class="dval">-233</div></div><div class="drow"><div class="dlab">de_dax</div><div class="dtrack"><div class="dot" style="left:12.6%" title="de_dax: 中位领先 -232 交易日 · 8 次危机"></div></div><div class="dval">-232</div></div><div class="drow"><div class="dlab">au_aord</div><div class="dtrack"><div class="dot" style="left:15.5%" title="au_aord: 中位领先 -226 交易日 · 5 次危机"></div></div><div class="dval">-226</div></div><div class="drow"><div class="dlab">ar_merv</div><div class="dtrack"><div class="dot" style="left:16.0%" title="ar_merv: 中位领先 -225 交易日 · 21 次危机"></div></div><div class="dval">-225</div></div><div class="drow"><div class="dlab">mx_mxx</div><div class="dtrack"><div class="dot" style="left:16.9%" title="mx_mxx: 中位领先 -223 交易日 · 7 次危机"></div></div><div class="dval">-223</div></div><div class="drow"><div class="dlab">us_rut</div><div class="dtrack"><div class="dot" style="left:16.9%" title="us_rut: 中位领先 -223 交易日 · 7 次危机"></div></div><div class="dval">-223</div></div><div class="drow"><div class="dlab">br_bvsp</div><div class="dtrack"><div class="dot" style="left:17.3%" title="br_bvsp: 中位领先 -222 交易日 · 8 次危机"></div></div><div class="dval">-222</div></div><div class="drow"><div class="dlab">us_nya</div><div class="dtrack"><div class="dot" style="left:18.2%" title="us_nya: 中位领先 -220 交易日 · 10 次危机"></div></div><div class="dval">-220</div></div><div class="drow"><div class="dlab">cn_shc</div><div class="dtrack"><div class="dot" style="left:20.4%" title="cn_shc: 中位领先 -215 交易日 · 3 次危机"></div></div><div class="dval">-215</div></div><div class="drow"><div class="dlab">my_klci</div><div class="dtrack"><div class="dot" style="left:20.4%" title="my_klci: 中位领先 -215 交易日 · 5 次危机"></div></div><div class="dval">-215</div></div><div class="drow"><div class="dlab">crypto_btc</div><div class="dtrack"><div class="dot" style="left:21.3%" title="crypto_btc: 中位领先 -213 交易日 · 10 次危机"></div></div><div class="dval">-213</div></div><div class="drow"><div class="dlab">tw_twii</div><div class="dtrack"><div class="dot" style="left:21.8%" title="tw_twii: 中位领先 -212 交易日 · 7 次危机"></div></div><div class="dval">-212</div></div><div class="drow"><div class="dlab">kr_kospi</div><div class="dtrack"><div class="dot" style="left:24.9%" title="kr_kospi: 中位领先 -205 交易日 · 7 次危机"></div></div><div class="dval">-205</div></div><div class="drow"><div class="dlab">hk_hsi</div><div class="dtrack"><div class="dot" style="left:30.6%" title="hk_hsi: 中位领先 -192 交易日 · 6 次危机"></div></div><div class="dval">-192</div></div><div class="drow"><div class="dlab">us_spx</div><div class="dtrack"><div class="dot" style="left:37.3%" title="us_spx: 中位领先 -177 交易日 · 16 次危机"></div></div><div class="dval">-177</div></div><div class="drow"><div class="dlab">us_crsp_vw</div><div class="dtrack"><div class="dot" style="left:45.2%" title="us_crsp_vw: 中位领先 -160 交易日 · 17 次危机"></div></div><div class="dval">-160</div></div><div class="drow"><div class="dlab">sg_sti</div><div class="dtrack"><div class="dot" style="left:60.9%" title="sg_sti: 中位领先 -125 交易日 · 4 次危机"></div></div><div class="dval">-125</div></div><div class="drow"><div class="dlab">ca_tsx</div><div class="dtrack"><div class="dot" style="left:61.6%" title="ca_tsx: 中位领先 -123 交易日 · 6 次危机"></div></div><div class="dval">-123</div></div><div class="drow"><div class="dlab">crypto_eth</div><div class="dtrack"><div class="dot" style="left:77.1%" title="crypto_eth: 中位领先 -89 交易日 · 5 次危机"></div></div><div class="dval">-89</div></div><div class="drow"><div class="dlab">uk_ftse</div><div class="dtrack"><div class="dot" style="left:84.7%" title="uk_ftse: 中位领先 -72 交易日 · 4 次危机"></div></div><div class="dval">-72</div></div><div class="drow"><div class="dlab">id_jkse</div><div class="dtrack"><div class="dot" style="left:100.0%" title="id_jkse: 中位领先 -38 交易日 · 11 次危机"></div></div><div class="dval">-38</div></div>
-<p class="note">这正是矛盾所在:状态确实在顶部前 200–260 个交易日就亮了,
-但它由「平静」构成 —— 波动一起来就自动关闭,于是保护不到崩盘本身。
-MA200 根本不预测,只是反应快且不回头,而回撤有持续性,反应就够了。</p>
+<h2>二、多资产(股 + 债 + 现金):赢的是完全不预测的东西</h2>
+<div class="row"><div class="lab">只持股</div><div class="track"><div class="bar" style="width:59.2%;background:var(--series-1)"></div><span class="val">0.736</span></div></div><div class="row"><div class="lab">静态 60/40</div><div class="track"><div class="bar" style="width:82.6%;background:var(--series-1)"></div><span class="val">1.027</span></div></div><div class="row"><div class="lab">MA200 股/现金</div><div class="track"><div class="bar" style="width:84.8%;background:var(--series-1)"></div><span class="val">1.054</span></div></div><div class="row"><div class="lab">逆波动风险平价</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">1.243</span></div></div><div class="row"><div class="lab">危机倾斜 60/40</div><div class="track"><div class="bar" style="width:70.3%;background:var(--accent)"></div><span class="val">0.874</span></div></div><div class="row"><div class="lab">危机倾斜 风险平价</div><div class="track"><div class="bar" style="width:87.7%;background:var(--accent)"></div><span class="val">1.091</span></div></div>
+<p class="note">1962–2026,含 5bps 换手成本。<b>逆波动风险平价 1.243 全场最优,它一个字都不预测</b>——
+只做「波动上升就降杠杆」。危机倾斜让每个基准都变差。</p>
 
-<h2>三、两个口径方向相反 —— 必须同时引用</h2>
-<p class="note">25 只美股等权 book,$0.5M,走 BookNautilusEngine,2008-02-01 → 2026-07-27。</p>
-<div class="wrap"><table>
-<tr><th>危机(峰值)</th><th class="n">裸 book</th><th class="n">MA200 单独</th><th class="n">MA200 × 闩锁</th></tr>
-<tr><td>2008-06-05</td><td class="n">-53.0%</td><td class="n">-10.9%</td><td class="n hl">-9.0%</td></tr><tr><td>2018-10-01</td><td class="n">-21.6%</td><td class="n">-16.9%</td><td class="n hl">-16.9%</td></tr><tr><td>2020-02-12</td><td class="n">-35.5%</td><td class="n">-14.3%</td><td class="n hl">-9.6%</td></tr><tr><td>2022-01-04</td><td class="n">-23.3%</td><td class="n">-17.4%</td><td class="n hl">-17.4%</td></tr>
-<tr><td colspan="4" style="border:0;height:6px"></td></tr>
-<tr><th>全期口径</th><th class="n">裸 book</th><th class="n">MA200 单独</th><th class="n">MA200 × 闩锁</th></tr>
-<tr><td>Sharpe</td><td class="n">0.77</td><td class="n">0.89</td><td class="n hl">0.83</td></tr>
-<tr><td>最大回撤</td><td class="n">-53.0%</td><td class="n">-22.4%</td><td class="n hl">-23.7%</td></tr>
-<tr><td>e2e CAGR</td><td class="n">15.9%</td><td class="n">12.1%</td><td class="n hl">9.3%</td></tr>
-<tr><td>执行缺口</td><td class="n">+47bps</td><td class="n">+44bps</td><td class="n hl">+14bps</td></tr>
-</table></div>
-<p class="note"><b>逐事件口径</b>(上半)闩锁在 2008 与 2020 明显更浅,复现了跨市场结论;
-<b>全期口径</b>(下半)它却 Sharpe 更低、最大回撤更深、CAGR 少 2.79%。
-机制:闩锁在恢复期仍减仓,于是自己制造回撤 —— 不是因为市场跌而亏,是因为踏空而离高水位越来越远。</p>
+<h2>三、上界实验:不是模型太简单,是危机次数太少</h2>
+<div class="row"><div class="lab">价格轴(后见之明)</div><div class="track"><div class="bar" style="width:34.8%;background:var(--series-1)"></div><span class="val">+4.1%</span></div></div><div class="row"><div class="lab">共振轴(后见之明)</div><div class="track"><div class="bar" style="width:67.6%;background:var(--series-1)"></div><span class="val">+7.9%</span></div></div><div class="row"><div class="lab">全部轴(后见之明)</div><div class="track"><div class="bar" style="width:73.0%;background:var(--series-1)"></div><span class="val">+8.5%</span></div></div><div class="row"><div class="lab">实测样本外</div><div class="track"><div class="bar" style="opacity:.55" style="width:100.0%;background:var(--series-1)"></div><span class="val">-11.7%</span></div></div>
+<p class="note">纵轴 = 占「完美先知可得(+0.777 Sortino)」的比例。
+用尽<b>后见之明</b>拟合权重,价格轴只够 4.1%;加入正交的共振轴抬到 8.5%——
+<b>共线性诊断被证实</b>(共振轴单独 7.9%,是五条价格轴合计的 1.9 倍)。
+但实测样本外是<b>负的</b>:估计权重的代价(+0.126)是整个天花板的 1.9 倍。
+独立全球危机周期只有约 10–15 个,特征工程增加不了它。</p>
+
+<h2>四、中美共振:几乎不存在</h2>
+<div class="wrap"><table><tr><th>配对</th><th class="n">全样本</th><th class="n">平静期</th><th class="n">危机期</th><th class="n">共振增幅</th></tr>
+<tr><td>美 / A股</td><td class="n">+0.067</td><td class="n">+0.06</td><td class="n">+0.11</td><td class="n hl">+0.05</td></tr>
+<tr><td>美 / 港股</td><td class="n">+0.152</td><td class="n">+0.14</td><td class="n">+0.20</td><td class="n hl">+0.05</td></tr>
+<tr><td>A股 / 港股</td><td class="n">+0.426</td><td class="n">+0.38</td><td class="n">+0.62</td><td class="n hl"><b>+0.24</b></td></tr></table></div>
+<p class="note">126 天收益相关性。美股与 A 股<b>基本不相关</b>(均值 +0.067),危机共振增幅仅 +0.05,
+<b>2008 年甚至是负的</b>(A 股那轮是自己 2007 泡沫破的,不是传染)。
+对照 A股/港股增幅 +0.24 是中美的 5 倍——证明这把尺子有效,只是中美之间没有。
+⇒ A 股是主要市场里对美股<b>最正交的分散资产</b>,但不是危机信号。</p>
 
 <div class="verdict">
-<b>判定</b> · 独立驱动现金比例 <b>REJECT</b>(0/34 市场跑赢 MA200)。
-作为趋势规则之上的二级调节器,危机窗口内回撤削减 <b>+2.89pp</b>
-(131 好 / 9 差,33/34 市场为正,按年聚类 p&lt;0.0001),执行保真度 PASS(额外缺口 −29bps/年)。
-但全期风险调整为负 ⇒ 它是<b>危机窗口回撤削减器</b>,不是长期 Sharpe 提升器。<br>
-<span style="color:var(--text-secondary);font-size:13px">另:费雪最看重的「利率倒挂」对<b>衰退</b>是好指标(8/8 NBER 峰值前倒挂,领先 5–24 月),但只覆盖 13 次<b>股市顶部</b>中的 23%(1966 假阳性、1962 无倒挂);真正 13/13 顶前触发的是<b>信用利差走阔</b>(中位领先 224 天)。</span>
+<b>机理:能预测 ≠ 能保护。</b> 这些轴由「平静」构成(压缩的波动率、浅回撤、不间断上涨),
+波动一起来就<b>自动关闭</b>,于是保护不到崩盘本身。MA200 根本不预测,只是反应快且不回头——
+而回撤有持续性,反应就够了。<br>
+<span style="color:var(--text-secondary);font-size:13px">文献独立佐证:GSY (JFE 2019) 原文数据显示,
+这类信号发出后价格平均还要再涨 6 个月、再涨 30%。为躲一次不确定的崩盘先付掉一年上涨,
+Sortino 就是这么被吃掉的。<br>
+另:费雪最看重的「利率倒挂」对<b>衰退</b>是好指标(8/8 NBER 峰值前倒挂),
+但只覆盖 13 次<b>股市顶部</b>中的 23%——1966 假阳性、1962 漏报,两个反例从两个方向夹住了它的边界。</span>
 </div>
 </div>
