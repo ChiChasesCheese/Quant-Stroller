@@ -1,13 +1,12 @@
 """生产写入路径可以让一张已成交的订单退回未成交(qs-p6sx)。
 
-仓里有两套订单持久化,而**只有没人用的那一套**是单调的:
+立票时(main @ e1677319)仓里有两套订单持久化,而**只有没人用的那一套**是单调的:
 
-* ``TradeDB.record_submit``(``trade_db.py:264``)按 ``client_id`` 写 ``order_lifecycle``,
-  带 rank 守卫 —— 终态冻结、``filled_qty`` 只增、乱序消息被忽略。19 条测试钉着它。
-  生产调用者:**0 个**。
-* ``TradeDB.record``(``trade_db.py:197``)按 ``order_id`` 写 ``orders``/``fills``,
-  ``ON CONFLICT(order_id) DO UPDATE SET status=excluded.status`` —— **无条件覆盖**
-  (``trade_db.py:221``)。生产调用者:``scheduler/flows/daily.py:1044``(book 换仓)、
+* ``TradeDB.record_submit`` 按 ``client_id`` 写 ``order_lifecycle``,带 rank 守卫 ——
+  终态冻结、``filled_qty`` 只增、乱序消息被忽略。19 条测试钉着它。生产调用者:**0 个**。
+* ``TradeDB.record`` 按 ``order_id`` 写 ``orders``/``fills``,而它的
+  ``ON CONFLICT(order_id) DO UPDATE SET status=excluded.status`` **无条件覆盖**。
+  生产调用者:``scheduler/flows/daily.py:1044``(book 换仓)、
   ``execution/heartbeat.py:51``(心跳循环)、``execution/router.py:205``(kill sweep)。
 
 于是 CONTEXT.md「order lifecycle」那条 _Avoid_ ——「让延迟到达的 OPEN 把 FILLED 退回未成交」
