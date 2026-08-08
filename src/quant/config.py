@@ -105,11 +105,16 @@ def settings() -> Settings:
     return Settings()
 
 
-#: Query-string credential names, as they appear in the vendor URLs this repo builds
+#: Credential names as they appear in the URLs and env dumps this repo produces
 #: (``api_token`` — EODHD; ``api_key``/``apikey``/``access_token`` — the rest). Matched
 #: case-insensitively; the value runs to the next ``&``, whitespace or quote.
-_SECRET_IN_URL = re.compile(
-    r"(?i)\b(api[-_]?token|api[-_]?key|access[-_]?token|token)=([^&\s\"'<>]+)"
+#:
+#: The leading ``[\w.-]*`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…``
+#: redacts as readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a
+#: word character, so ``\b`` never matches inside ``EODHD_API_KEY`` and the most likely
+#: env-dump spelling of the secret slipped straight through.
+_SECRET_IN_TEXT = re.compile(
+    r"(?i)([\w.\-]*(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))=([^&\s\"'<>]+)"
 )
 
 
@@ -126,8 +131,11 @@ def redact_secrets(text: str) -> str:
     Deliberately a text filter rather than a logging handler: the leak vector is the
     *exception message*, which travels far outside logging (assertion output, ``repr`` in a
     debugger, an issue comment). Filter it where it is built, and logging is covered too.
+
+    Errs toward over-redaction: a pagination cursor spelled ``next_token=`` loses its value
+    too. Under-redaction publishes a credential; over-redaction costs a diagnostic string.
     """
-    return _SECRET_IN_URL.sub(lambda m: f"{m.group(1)}=***", text)
+    return _SECRET_IN_TEXT.sub(lambda m: f"{m.group(1)}=***", text)
 
 
 def load_yaml(name: str) -> dict[str, Any]:

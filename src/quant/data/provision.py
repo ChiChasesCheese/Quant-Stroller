@@ -116,13 +116,20 @@ def ensure_remote_baseline(
                 source=source,
                 store=store,
             )
-        except requests.HTTPError as exc:
+        except requests.RequestException as exc:
             # Redact in place and re-raise bare: mutating ``args`` changes what ``str(exc)``
             # prints while ``raise`` keeps the original traceback, so a non-auth failure
             # still shows every frame that produced it. Belt-and-braces — the EODHD adapter
             # already redacts its own raise site — because this is the seam EVERY vendor
             # reaches the baseline through, including ones added later (qs-wm55).
-            exc.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in exc.args)
+            #
+            # Base class, and ``str(a)`` on every arg: a transport failure carries the URL
+            # inside an *exception object* (``ConnectionError`` -> ``MaxRetryError``), which a
+            # string-only filter passes through — and that path leaks a LIVE key, not the
+            # dead one that motivated the ticket.
+            exc.args = tuple(redact_secrets(a if isinstance(a, str) else str(a)) for a in exc.args)
+            # ``RequestException.response`` defaults to None, so a transport failure falls
+            # through to the bare re-raise below — only a real HTTP status can be auth.
             status = getattr(exc.response, "status_code", None)
             if status in _AUTH_STATUSES:
                 raise BaselineAuthError(

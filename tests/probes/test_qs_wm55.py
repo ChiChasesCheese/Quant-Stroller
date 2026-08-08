@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import importlib.util
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -37,6 +38,15 @@ from quant.config import settings
 _PROBE_KEY = "probe-key-9f3a-not-a-real-credential"
 
 
+@pytest.fixture(autouse=True)
+def _leave_no_settings_behind() -> Iterator[None]:
+    """`settings()` 是 lru_cache 的:本文件每条用例都 setenv 之后 cache_clear,
+    但**跑完不还原**就把假 key 的 Settings 留在缓存里,下一条测试读到什么取决于执行顺序。
+    收工再清一次,哑雷不留给别人(仓规:`setenv` 之后必须 `cache_clear`)。"""
+    yield
+    settings.cache_clear()
+
+
 def _fake_response(status: int, url: str, params: dict[str, Any]) -> requests.Response:
     """一个真实形状的 requests 应答:`raise_for_status()` 的消息由 status/reason/url 拼出。
 
@@ -49,8 +59,35 @@ def _fake_response(status: int, url: str, params: dict[str, Any]) -> requests.Re
     return resp
 
 
-def _wire_vendor(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, status: int) -> None:
-    """key 在、缓存空、vendor 拒答 —— 本票描述的那台机器。
+def _transport_failure(url: str, params: dict[str, Any]) -> requests.ConnectionError:
+    """requests 在**连不上**时抛的东西:`ConnectionError` 包着 urllib3 的 `MaxRetryError`。
+
+    两处关键,都是本轮复审补上的:`MaxRetryError` 的消息里嵌着**完整 path+query**(于是
+    `api_token` 在里面),而它在 `args` 里是一个**对象、不是字符串** —— 只认字符串的过滤器
+    会原样放行。且这条路径在 key **还活着**时也会走(网络抖动、CI 出网受限),
+    泄的是当前有效凭据,比 401 泄一把死 key 更重。
+    """
+    from urllib3.exceptions import MaxRetryError
+
+    inner = MaxRetryError(
+        "HTTPSConnectionPool(host='eodhd.com', port=443)",  # pool:只有它的 str() 进消息
+        f"/api/eod/AAPL.US?{urlencode(params)}",
+        "connection refused",
+    )
+    return requests.ConnectionError(inner)
+
+
+def _wire_vendor(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    status: int | None = None,
+    *,
+    transport: bool = False,
+) -> None:
+    """key 在、缓存空、vendor 答不上来 —— 本票描述的那台机器。
+
+    `status` 走 HTTP 应答分支,`transport=True` 走连不上分支;两条路径的泄漏载体相同,
+    但异常类型不同,而**只有前者**该被转成 skip。
 
     缓存必须指向空 tmp:`load_bars` 是 cache-first,开发机上已填充的 `.baseline_cache`
     会让 provision 一次请求都不发,探针就在量别的东西了。
@@ -60,7 +97,11 @@ def _wire_vendor(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, status: int) -
     settings.cache_clear()
 
     def _no_network(url: str, **kwargs: Any) -> requests.Response:
-        return _fake_response(status, url, dict(kwargs.get("params") or {}))
+        params = dict(kwargs.get("params") or {})
+        if transport:
+            raise _transport_failure(url, params)
+        assert status is not None, "要么给 status,要么 transport=True"
+        return _fake_response(status, url, params)
 
     monkeypatch.setattr(requests, "get", _no_network)
 
@@ -110,6 +151,27 @@ def test_a_rejected_key_makes_the_baseline_gate_skip(
 
     assert "baseline_data" in str(excinfo.value)
     assert "qs-08h7" in str(excinfo.value), "skip 原因要指向轮换 key 的那张票,否则读者无从下手"
+    # 401 与 403 在这家 vendor 是两种诊断(403 = 套餐没覆盖,key 本身好的),
+    # 只说 "rejected" 会把读者支去轮换一把没坏的 key
+    assert "rejected/unentitled" in str(excinfo.value)
+
+
+def test_the_ci_canary_opts_out_of_the_courtesy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`QUANT_BASELINE_STRICT` 下,被拒的凭据必须照旧**炸**,不许 skip。
+
+    CI 的 baseline job 是全仓唯一的死 key 探测器(周二 cron 金丝雀)。把 401 转成 skip
+    对开发机是对的,对那个 job 是**把警报器关掉** —— 同一个开关不能两边都对,所以由它显式退出。
+    """
+    _wire_vendor(monkeypatch, tmp_path, 401)
+    monkeypatch.setenv("QUANT_BASELINE_STRICT", "1")
+    from quant.data.provision import BaselineAuthError
+
+    gate = _load_gate()
+
+    with pytest.raises(BaselineAuthError):
+        gate.pytest_runtest_setup(_MarkedItem())
 
 
 def test_a_rejected_key_never_reaches_the_error_text(
@@ -125,6 +187,58 @@ def test_a_rejected_key_never_reaches_the_error_text(
     text = _chain_text(excinfo.value)
     assert _PROBE_KEY not in text, f"凭据泄漏进错误消息:{text}"
     assert "api_token=***" in text or "api_token" not in text
+
+
+def test_a_transport_failure_never_reaches_the_error_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """第三条主张(本轮复审补):**连不上**时泄的是一把还活着的 key。
+
+    401 泄的是已经失效的 key;`ConnectionError` 在网络抖动 / CI 出网受限时也会走,
+    那时 key 完全有效(CI secret、以及 qs-08h7 轮换后的新 key)。按本 PR 自己的威胁模型,
+    这条只会更重 —— 而它恰好是**第一版修复漏掉的那条**:泄漏藏在 `args` 里的异常对象里,
+    只认 `isinstance(a, str)` 的过滤器一路放行。
+    """
+    _wire_vendor(monkeypatch, tmp_path, transport=True)
+    from quant.data.provision import ensure_remote_baseline
+
+    with pytest.raises(requests.RequestException) as excinfo:
+        ensure_remote_baseline()
+
+    assert _PROBE_KEY not in _chain_text(excinfo.value), _chain_text(excinfo.value)
+
+
+def test_a_transport_failure_is_not_an_auth_failure_positive_control(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """阳性对照:连不上**不是**凭据被拒 —— 它不许被转成 skip。
+
+    把 `BaselineAuthError` 的判据从 status 放宽成「任何 requests 异常」会让一台出网受限的
+    机器安静地跳过全部 baseline 测试,而那正是最该炸的时候。
+    """
+    from quant.data.provision import BaselineAuthError
+
+    _wire_vendor(monkeypatch, tmp_path, transport=True)
+    gate = _load_gate()
+
+    with pytest.raises(requests.ConnectionError) as excinfo:
+        gate.pytest_runtest_setup(_MarkedItem())
+
+    assert not isinstance(excinfo.value, BaselineAuthError)
+
+
+def test_the_leak_detector_sees_a_raw_transport_failure_positive_control() -> None:
+    """阳性对照:检测器对**传输类**的已知泄漏也会响。
+
+    没有这一条,上面那条绿可能只是因为我构造的 `ConnectionError` 根本没带查询串 ——
+    HTTP 分支的对照盖不到这里,两条路径的消息是两套拼法。
+    """
+    exc = _transport_failure(
+        "https://eodhd.com/api/eod/AAPL.US", {"api_token": _PROBE_KEY, "fmt": "json"}
+    )
+
+    assert _PROBE_KEY in str(exc)
+    assert not isinstance(exc.args[0], str), "泄漏藏在异常对象里,这正是字符串过滤器的盲区"
 
 
 def test_the_missing_key_path_still_skips_positive_control(

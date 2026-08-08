@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 
 import pandas as pd
 import pytest
+import requests
 
 from quant.core.symbols import Symbol
 from quant.data.sources.eodhd_eod_src import EODHDEODSource
@@ -92,6 +93,57 @@ def test_non_daily_timeframe_rejected() -> None:
             end=datetime(2024, 2, 1, tzinfo=UTC),
             timeframe="1m",
         )
+
+
+class TestTheKeyNeverLeavesInAnErrorMessage:
+    """The URL this adapter builds carries ``api_token=<key>``, and every requests failure
+    mode puts that URL in its message (qs-wm55). Tested here, at the adapter, and not only
+    through ``quant.data.provision``: provision redacts again on its own seam, so a
+    provision-level test stays green even if this adapter's redaction is deleted."""
+
+    _KEY = "live-key-do-not-publish"
+
+    def _fetch(self, boom: Exception | Mock) -> None:
+        side: dict[str, object] = (
+            {"side_effect": boom} if isinstance(boom, Exception) else {"return_value": boom}
+        )
+        with patch("quant.data.sources.eodhd_eod_src.requests.get", **side):  # type: ignore[arg-type]
+            EODHDEODSource(api_key=self._KEY).fetch_bars(
+                Symbol.parse("us.stock.SPY"),
+                start=datetime(2024, 1, 1, tzinfo=UTC),
+                end=datetime(2024, 2, 1, tzinfo=UTC),
+            )
+
+    def test_an_http_error_is_redacted(self) -> None:
+        resp = requests.Response()
+        resp.status_code = 401
+        resp.reason = "Unauthorized"
+        resp.url = f"https://eodhd.com/api/eod/SPY.US?api_token={self._KEY}&fmt=json"
+
+        with pytest.raises(requests.HTTPError) as excinfo:
+            self._fetch(resp)
+
+        assert self._KEY not in str(excinfo.value)
+        assert "api_token=***" in str(excinfo.value)
+
+    def test_a_transport_error_is_redacted(self) -> None:
+        """The dangerous one: it fires while the key is still LIVE, and it hides the URL
+        inside an exception *object* in ``args`` — invisible to a string-only filter."""
+        from urllib3.exceptions import MaxRetryError
+
+        boom = requests.ConnectionError(
+            MaxRetryError(
+                "HTTPSConnectionPool(host='eodhd.com', port=443)",
+                f"/api/eod/SPY.US?api_token={self._KEY}&fmt=json",
+                "connection refused",
+            )
+        )
+
+        with pytest.raises(requests.ConnectionError) as excinfo:
+            self._fetch(boom)
+
+        assert self._KEY not in str(excinfo.value), str(excinfo.value)
+        assert "api_token=***" in str(excinfo.value)
 
 
 def test_empty_key_short_circuits_without_network() -> None:

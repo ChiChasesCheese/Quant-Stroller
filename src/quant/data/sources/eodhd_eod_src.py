@@ -66,29 +66,35 @@ class EODHDEODSource(DataSource):
         if not self.api_key:
             logger.warning("EODHD_API_KEY empty — eodhd_eod returns no bars")
             return _empty()
-        resp = requests.get(
-            f"{_BASE}/{code}",
-            params={
-                "api_token": self.api_key,
-                "fmt": "json",
-                "period": "d",
-                "from": f"{start:%Y-%m-%d}",
-                "to": f"{end:%Y-%m-%d}",
-            },
-            timeout=self.timeout,
-        )
-        if resp.status_code == 404:  # unknown symbol -> no data, not an error
-            return _empty()
         try:
+            resp = requests.get(
+                f"{_BASE}/{code}",
+                params={
+                    "api_token": self.api_key,
+                    "fmt": "json",
+                    "period": "d",
+                    "from": f"{start:%Y-%m-%d}",
+                    "to": f"{end:%Y-%m-%d}",
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code == 404:  # unknown symbol -> no data, not an error
+                return _empty()
             resp.raise_for_status()
-        except requests.HTTPError as exc:
-            # requests puts the whole request URL in the message, and ours carries
-            # ``api_token=<key>``. A rejected key must not become a *published* key
-            # (qs-wm55). Redact ``args`` in place and re-raise bare, rather than raising a
-            # fresh HTTPError ``from None``: a replacement leaves the untouched original
-            # hanging off ``__context__``, where suppression only hides it from the default
-            # printer — anything that walks the chain still reads the key back out.
-            exc.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in exc.args)
+        except requests.RequestException as exc:
+            # Every requests failure mode puts the request URL in its message, and ours
+            # carries ``api_token=<key>`` (qs-wm55). The catch is deliberately the *base*
+            # class, not ``HTTPError``: a transport failure (``ConnectionError`` wrapping
+            # urllib3's ``MaxRetryError``) leaks the same query string and fires while the
+            # key is still LIVE — a worse disclosure than the 401 that motivated this.
+            #
+            # ``str(a)`` rather than ``isinstance(a, str)``: transport exceptions carry an
+            # *exception object* in ``args``, so a string-only filter waves the leak through
+            # untouched. Redact in place and re-raise bare, rather than raising a fresh
+            # exception ``from None``: a replacement leaves the untouched original hanging
+            # off ``__context__``, where suppression only hides it from the default printer —
+            # anything that walks the chain still reads the key back out.
+            exc.args = tuple(redact_secrets(a if isinstance(a, str) else str(a)) for a in exc.args)
             raise
         rows: list[dict[str, Any]] = resp.json()
         if not rows:

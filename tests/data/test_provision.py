@@ -206,6 +206,31 @@ class TestVendorFailuresAreClassified:
         assert excinfo.value.status == status
         assert "EODHD_API_KEY" in str(excinfo.value)  # says what to do, not just what broke
 
+    def test_a_transport_failure_is_not_auth_and_is_still_redacted(self, tmp_path: Path) -> None:
+        """A connection failure carries the same query string but no status — so it must
+        stay an unconverted ``ConnectionError`` (an offline box must not skip the suite
+        away) while still losing the credential, which here is a LIVE one."""
+
+        class _Unreachable(_FakeSource):
+            def fetch_bars(
+                self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
+            ) -> pd.DataFrame:
+                from urllib3.exceptions import MaxRetryError
+
+                raise requests.ConnectionError(
+                    MaxRetryError(
+                        "HTTPSConnectionPool(host='eodhd.com', port=443)",
+                        f"/api/eod/{symbol.code}.US?api_token=k3y-abc&fmt=json",
+                        "connection refused",
+                    )
+                )
+
+        with pytest.raises(requests.ConnectionError) as excinfo:
+            ensure_remote_baseline(tmp_path, universe=_ONE_NAME, source=_Unreachable())
+
+        assert not isinstance(excinfo.value, BaselineAuthError)
+        assert "k3y-abc" not in str(excinfo.value), str(excinfo.value)
+
     def test_a_non_auth_failure_still_propagates_unconverted(self, tmp_path: Path) -> None:
         # a corrupt or unreachable vendor must never be skippable — see the gate in
         # tests/conftest.py, which only converts BaselineAuthError

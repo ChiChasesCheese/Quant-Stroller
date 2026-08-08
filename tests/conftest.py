@@ -13,6 +13,7 @@ can fill the cache. Every other provisioning failure still propagates.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -122,6 +123,11 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
         try:
             ensure_remote_baseline()
         except BaselineAuthError as exc:
+            if os.environ.get("QUANT_BASELINE_STRICT"):
+                # The CI baseline job is the repo's ONLY dead-key detector (a Tuesday cron
+                # canary). Skipping there would turn vendor-health monitoring green exactly
+                # when it should scream, so that job opts out of the courtesy (qs-e1nu.15).
+                raise
             # A key that is *present but rejected* (expired / rotated away — qs-08h7) leaves
             # the suite in exactly the situation "no key" describes: the cache cannot be
             # provisioned, so the marked tests have nothing to read. Before qs-wm55 this
@@ -129,7 +135,14 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
             # suite for an expired invoice. Only auth failures convert: a corrupt payload
             # or an unreachable host still propagates, because a data problem that skips
             # itself away is worse than one that shouts.
-            _provision_skip = f"baseline_data: EODHD key rejected ({exc.status}) — see qs-08h7"
+            #
+            # "rejected/unentitled": 401 and 403 are not the same diagnosis at this vendor —
+            # EODHD answers 403 for a route the *plan* does not cover, with a perfectly valid
+            # key (see the message in macro/sources/eodhd_indicator_src.py). Naming only
+            # "rejected" would send the reader off to rotate a key that is fine.
+            _provision_skip = (
+                f"baseline_data: EODHD key rejected/unentitled ({exc.status}) — see qs-08h7"
+            )
             pytest.skip(_provision_skip)
         _provisioned = True
 

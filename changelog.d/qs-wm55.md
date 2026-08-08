@@ -8,10 +8,18 @@
 - **变更**:`quant.data.provision` 新增 `BaselineAuthError`(带 `status`)——401/403 转它,其余照旧抛。
   用**类型**而不是布尔来分流,因为调用点要据此做不同的事;一个「什么都算」的异常会让**损坏的数据**
   也被 skip 掉,那比原来的 ERROR 更坏。闸只捕这一类,并把结论记在 session 里,不为同一把死 key 二次问价。
-- **修复(泄密)**:`requests` 的 `HTTPError` 消息带**完整请求 URL**,而我们的 URL 带
-  `api_token=<key>` —— 于是一把被拒的 key 变成一把**被公开的** key,落进 pytest 输出、CI 日志、
-  和任何一次粘贴出去的 traceback。新增 `quant.config.redact_secrets()`(持有凭据的模块负责让它不进文本),
-  在 EODHD 适配器的抛出点与 provision 的循环上**就地**脱敏 `args`。
+- **修复(泄密)**:`requests` 的异常消息带**完整请求 URL**,而我们的 URL 带 `api_token=<key>`
+  —— 于是一把被拒的 key 变成一把**被公开的** key,落进 pytest 输出、CI 日志、和任何一次粘贴出去的
+  traceback。新增 `quant.config.redact_secrets()`(持有凭据的模块负责让它不进文本),在 EODHD 适配器的
+  抛出点与 provision 的循环上**就地**脱敏 `args`。
+- **更重的那一半是复审补上的**:第一版只捕 `HTTPError` 且只过滤字符串 `args`。而**传输类**失败
+  (`ConnectionError` 包着 urllib3 的 `MaxRetryError`)同样带完整 query,却把它藏在一个**异常对象**里,
+  字符串过滤器原样放行 —— 且这条路径在 key **还活着**时就会走(网络抖动、CI 出网受限),泄的是
+  当前有效凭据,比 401 泄死 key 更重。现在两处都捕 `requests.RequestException` 并对每个 arg 取 `str`。
+  同一轮补上全仓唯二把 vendor 异常写进 **log sink** 的地方(`macro/sources/eodhd_src.py`、
+  `eodhd_intraday_src.py`)。
+- **正则也漏了一种拼法**:`\b` 挡在 `_` 上,于是 `EODHD_API_KEY=<key>`(env dump 里最可能的写法)
+  完全不被匹配。改成吸收前缀标识符,并接受「宁可多脱敏」——少脱一次是公开凭据,多脱一次只是少一段诊断串。
 - **「就地」是有代价换来的**:第一版写的是 `raise 新异常 from None`。探针的第二条主张当场抓到——
   `from None` 只是让默认打印器**不显示**原件,未脱敏的原文仍然挂在 `__context__` 上,任何走异常链的
   工具(错误上报、调试器)照样读得出来。就地改 `args` + 裸 `raise` 则既不留原件、又保住完整 traceback。
@@ -19,6 +27,7 @@
   真 `EODHDEODSource` → 真 `load_bars` → 真 `ensure_remote_baseline` → 真 conftest 闸整条跑一遍。
   两条主张下红上绿(红的那一版在提交历史里),四条阳性对照钉住边界:无 key 照旧 skip / 无标记的测试
   不受影响 / **非 auth 的 500 必须继续响亮地抛** / 泄漏检测器对已知泄漏真的会响。
-- **CI 未改**:`.github/workflows/baseline.yml` 的「marker 收集为 0 ⇒ `pytest` exit 5 ⇒ 响亮失败」
-  机制不受影响(实测仍为 5)。但死 key 现在会让那个 job 变成**绿色的 skip**,而不是红色的 ERROR ——
-  取舍与后续选项见 PR 说明,本票不擅改 workflow 语义。
+- **CI 假绿已在本票堵上一半**:`baseline-remote` job 是全仓唯一的死 key 探测器(周二 cron 金丝雀),
+  而 401→skip 会把它从红变绿。conftest 现在认 `QUANT_BASELINE_STRICT`:设了就对 auth 失败照旧抛。
+  workflow 里加那一行环境变量归 **qs-e1nu.15**(本 PR 不改 workflow)。「marker 收集为 0 ⇒ exit 5」
+  的既有机制不受影响(实测仍为 5)。

@@ -238,6 +238,20 @@ class TestRedactSecrets:
 
         assert "k1" not in out and "k2" not in out and "k3" not in out and "k4" not in out
 
+    def test_a_prefixed_identifier_is_covered(self) -> None:
+        """``EODHD_API_KEY=…`` is the likeliest spelling in an env dump or a config repr.
+
+        A word boundary cannot reach it — ``_`` is a word character, so ``\\b`` never matches
+        inside ``EODHD_API_KEY`` — which is exactly how this spelling slipped through the
+        first cut of the filter.
+        """
+        from quant.config import redact_secrets
+
+        out = redact_secrets("Settings(EODHD_API_KEY=s3cr3t-live, tracking_backend=null)")
+
+        assert "s3cr3t-live" not in out
+        assert "EODHD_API_KEY=***" in out
+
     def test_text_without_a_credential_is_returned_verbatim(self) -> None:
         # a filter that rewrites innocent text would corrupt every message it touches
         from quant.config import redact_secrets
