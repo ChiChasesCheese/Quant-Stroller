@@ -3,9 +3,10 @@
 `compute_metrics` 存的是**带符号的谷底**,不是幅度 —— `metrics.py:93` 写
 `max_dd = float(dd.min())`,而 `dd = equity / equity.cummax() - 1` 逐点 ≤ 0。于是
 `r["max_dd"] <= 0.30` 对**任何可能的存值**都为真:一次 -95% 的回撤和一次 -1% 的回撤在这道闸
-下没有区别。podA:291 / podD:475 / podE:331 / podG:312 的 (I).1 判据都是这个裸比较,回撤条款
-从落地起就没有拒绝过任何东西。podF:320 修过一次并留了注释(`# max_drawdown is stored
+下没有区别。podA:291 / podD:475 / podE:331 / podG:312 的 (I).1 判据都曾是这个裸比较,回撤条款
+从落地起没有拒绝过任何东西。podF:320 修过一次并留了注释(`# max_drawdown is stored
 negative`),但没有回灌给兄弟 pod;podF2:514 / podI:734 / podJ:824 / podC:420 用 abs 正确。
+本票把那四处补齐(同款 abs + 同款注释),这个文件从主张转为守卫。
 
 **为什么不 import 这些 eval.py**:它们顶层拉整条研究依赖链(`quant.data.options` /
 `quant.experiment.harness` / scipy),冷 import 二十秒,而被测的只是一个纯字典函数。这里用
@@ -176,55 +177,31 @@ def _i1(pod: str, max_dd: float) -> bool:
     return bool(verdict[key])
 
 
-# ------------------------------------------------------------------------------- 主张(四条)----
-@pytest.mark.xfail(
-    strict=True, reason="qs-jdrb: podA:291 `r['max_dd'] <= 0.30` 无 abs,对恒负的存值永真"
-)
-def test_pod_a_refuses_a_ruinous_drawdown() -> None:
-    assert _i1("podA_cn_vrp", _RUINOUS_DD) is False
-
-
-@pytest.mark.xfail(
-    strict=True, reason="qs-jdrb: podD:475 `r['max_dd'] <= 0.30` 无 abs,对恒负的存值永真"
-)
-def test_pod_d_refuses_a_ruinous_drawdown() -> None:
-    assert _i1("podD_margin_flow", _RUINOUS_DD) is False
-
-
-@pytest.mark.xfail(strict=True, reason="qs-jdrb: podE:331 `dd <= 0.30` 无 abs,对恒负的存值永真")
-def test_pod_e_refuses_a_ruinous_drawdown() -> None:
-    assert _i1("podE_billboard_flow", _RUINOUS_DD) is False
-
-
-@pytest.mark.xfail(
-    strict=True, reason="qs-jdrb: podG:312 `r['max_dd'] <= 0.30` 无 abs,对恒负的存值永真"
-)
-def test_pod_g_refuses_a_ruinous_drawdown() -> None:
-    assert _i1("podG_shareholder_count", _RUINOUS_DD) is False
-
-
-# ----------------------------------------------------------------------------------- 阳性对照 --
-@pytest.mark.parametrize("pod", _GUARDED)
-def test_a_guarded_judge_does_refuse_it_positive_control(pod: str) -> None:
-    """探测器真的会响:同样一个 -50% 的臂,喂给**已经取幅度**的 podF / podI 判据必须被拒。
-
-    没有这一条,上面四条红只能说明"某个判据说了 False",而说不清那是不是回撤条款说的。
-    """
+# ----------------------------------------------------------------------------------- 主张 -----
+# 立票时这四条是 `_BARE` 上的四个 `xfail(strict=True)`,全部红(缺陷在);补 abs 后全部 XPASS,
+# 于是摘掉标记并与 `_GUARDED` 合并 —— 它们从"主张"转为**永久的回归守卫**:哪天有人再写回裸
+# 比较,这里立刻红。合并前 `_GUARDED` 那两条本身就是阳性对照:同一个 -50% 的臂喂给**已经取
+# 幅度**的 podF / podI 必须被拒 —— 没有它,四条红只能说明"某个判据说了 False",说不清那是不
+# 是回撤条款说的。修好之后两组行为一致,分开写反而在暗示一个已经不存在的差别。
+@pytest.mark.parametrize("pod", _BARE + _GUARDED)
+def test_every_judge_refuses_a_ruinous_drawdown(pod: str) -> None:
+    """一个 -50% 回撤的臂,没有任何 pod 的 (I).1 可以放行。"""
     assert _i1(pod, _RUINOUS_DD) is False
 
 
+# ----------------------------------------------------------------------------------- 阳性对照 --
 @pytest.mark.parametrize("pod", _BARE + _GUARDED)
 def test_every_arm_clears_every_other_clause_positive_control(pod: str) -> None:
-    """第二个对照,也是最要紧的一个:把回撤换成闸内的 -5%,**六个判据全部给 I1 = True**。
+    """最要紧的一条对照:把回撤换成闸内的 -5%,**六个判据全部给 I1 = True**。
 
-    这钉住了归因 —— 每个臂的 Sharpe / worst-fold / 参数稳定性都已经过关,于是 I1 变 False
-    只可能是回撤条款说的。修好之后这条仍然绿(abs(-0.05) = 0.05 ≤ 0.30),它不是待摘的标记。
+    这钉住了归因 —— 每个臂的 Sharpe / worst-fold / 参数稳定性都已经过关,于是上面那条里
+    I1 变 False 只可能是回撤条款说的。它在修复前后都绿(abs(-0.05) = 0.05 ≤ 0.30)。
     """
     assert _i1(pod, _SURVIVABLE_DD) is True
 
 
 def test_the_stored_drawdown_is_a_signed_trough_positive_control() -> None:
-    """第三个对照,钉住前提:存进 `max_dd` 的是带符号的谷底,不是幅度。
+    """钉住前提:存进 `max_dd` 的是带符号的谷底,不是幅度。
 
     最后一行是这张票的全部内容 —— 一次 -50% 的回撤在裸条款下**照样过闸**。
     """
@@ -273,7 +250,7 @@ def _reads_max_dd(expr: ast.expr, aliases: dict[str, ast.expr]) -> bool:
 
 @pytest.mark.parametrize("pod", _BARE + _GUARDED)
 def test_each_judge_has_exactly_one_drawdown_clause_positive_control(pod: str) -> None:
-    """第四个对照,钉住定位:每个判据里"拿回撤跟 0.30 比"的式子有且只有一处。
+    """钉住定位:每个判据里"拿回撤跟 0.30 比"的式子有且只有一处。
 
     有它,行为探针指的才是一条能被找到、能被改的具体条款,而不是一团弥散的"判据行为"。
     它对修复不敏感 —— 补 abs 不会改变这个计数 —— 所以修完仍然绿。

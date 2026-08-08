@@ -328,7 +328,7 @@ def _self_judge(r: dict[str, Any]) -> dict[str, Any]:
     dd = r["max_dd"]
     disp = r.get("param_dispersion_frac", float("nan"))
     stable = np.isfinite(disp) and disp <= 0.30
-    i1 = hs >= 1.0 and worst >= 0 and dd <= 0.30 and stable
+    i1 = hs >= 1.0 and worst >= 0 and abs(dd) <= 0.30 and stable  # max_drawdown is stored negative
     i2 = hs >= 0.5 and corr < 0.4
     cost_ok = r["cost_2x_sharpe"] > 0
     bear = r["regime_sharpe"].get("2022_bear")
