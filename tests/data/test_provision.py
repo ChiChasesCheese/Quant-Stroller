@@ -9,14 +9,17 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 
 from quant.config import settings
 from quant.core.symbols import Symbol
 from quant.data.provision import (
+    BaselineAuthError,
     baseline_universe,
     ensure_remote_baseline,
     resolve_baseline_root,
@@ -163,3 +166,62 @@ class TestEnsureRemoteBaseline:
         settings.cache_clear()
         with pytest.raises(RuntimeError, match="EODHD_API_KEY"):
             ensure_remote_baseline(tmp_path, universe=[{"code": "A", "start": "2024-01-01"}])
+
+
+class _RejectingSource(_FakeSource):
+    """A vendor that answers every request with an HTTP error carrying a credential URL."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__()
+        self.status = status
+
+    def fetch_bars(
+        self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
+    ) -> pd.DataFrame:
+        resp = requests.Response()
+        resp.status_code = self.status
+        resp.url = f"https://eodhd.com/api/eod/{symbol.code}.US?api_token=k3y-abc&fmt=json"
+        resp.reason = "Unauthorized" if self.status == 401 else "Internal Server Error"
+        resp.raise_for_status()
+        raise AssertionError("unreachable")
+
+
+_ONE_NAME: list[dict[str, Any]] = [{"code": "AAA", "start": "2024-01-01"}]
+
+
+class TestVendorFailuresAreClassified:
+    """A rejected credential is an *environment* problem; everything else is a data problem.
+
+    Only the type separates them at the call site, and the ``baseline_data`` gate acts on
+    that split: auth -> skip, anything else -> fail loudly (qs-wm55).
+    """
+
+    @pytest.mark.parametrize("status", [401, 403])
+    def test_a_rejected_credential_becomes_baseline_auth_error(
+        self, tmp_path: Path, status: int
+    ) -> None:
+        with pytest.raises(BaselineAuthError) as excinfo:
+            ensure_remote_baseline(tmp_path, universe=_ONE_NAME, source=_RejectingSource(status))
+
+        assert excinfo.value.status == status
+        assert "EODHD_API_KEY" in str(excinfo.value)  # says what to do, not just what broke
+
+    def test_a_non_auth_failure_still_propagates_unconverted(self, tmp_path: Path) -> None:
+        # a corrupt or unreachable vendor must never be skippable — see the gate in
+        # tests/conftest.py, which only converts BaselineAuthError
+        with pytest.raises(requests.HTTPError):
+            ensure_remote_baseline(tmp_path, universe=_ONE_NAME, source=_RejectingSource(500))
+
+    def test_the_credential_is_redacted_out_of_every_escaping_message(self, tmp_path: Path) -> None:
+        with pytest.raises(requests.HTTPError) as excinfo:
+            ensure_remote_baseline(tmp_path, universe=_ONE_NAME, source=_RejectingSource(500))
+
+        # walk the chain: suppressing a context only hides it from the default printer
+        seen: list[str] = []
+        cur: BaseException | None = excinfo.value
+        while cur is not None and len(seen) < 10:
+            seen.append(str(cur))
+            cur = cur.__cause__ or cur.__context__
+        text = "\n".join(seen)
+        assert "k3y-abc" not in text, text
+        assert "api_token=***" in text

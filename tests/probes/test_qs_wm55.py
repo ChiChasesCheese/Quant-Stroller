@@ -13,6 +13,11 @@
 探针零网络:在 `requests.get` 的缝上塞一个 401 应答,让**真的** provision 路径整条跑一遍
 (真 `EODHDEODSource` → 真 `load_bars` → 真 `ensure_remote_baseline` → 真 conftest 闸),
 再问闸门放什么出来。用的 key 是探针自己造的假串,真 key 不出现在本文件任何地方。
+
+两条主张在本票的修复里已转绿,`xfail(strict=True)` 随之摘除(红的那一版在提交历史里);
+它们从此是永久的回归守卫。第二条主张顺带抓到了第一版修复的漏洞:`raise ... from None`
+只是把原异常**藏起来不打印**,未脱敏的原文仍然挂在 `__context__` 上 —— 所以下面的
+`_chain_text` 走整条链,而修复改成了就地脱敏 `args`。
 """
 
 from __future__ import annotations
@@ -93,9 +98,6 @@ def _chain_text(exc: BaseException) -> str:
     return "\n".join(parts)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-wm55: 401 从 provision 逃出 setup,baseline_data 测试报 ERROR 而非 skip"
-)
 def test_a_rejected_key_makes_the_baseline_gate_skip(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -110,9 +112,6 @@ def test_a_rejected_key_makes_the_baseline_gate_skip(
     assert "qs-08h7" in str(excinfo.value), "skip 原因要指向轮换 key 的那张票,否则读者无从下手"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-wm55: HTTPError 消息带完整 URL,api_token=<key> 原样进 pytest 输出"
-)
 def test_a_rejected_key_never_reaches_the_error_text(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

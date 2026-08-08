@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -102,6 +103,31 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def settings() -> Settings:
     return Settings()
+
+
+#: Query-string credential names, as they appear in the vendor URLs this repo builds
+#: (``api_token`` — EODHD; ``api_key``/``apikey``/``access_token`` — the rest). Matched
+#: case-insensitively; the value runs to the next ``&``, whitespace or quote.
+_SECRET_IN_URL = re.compile(
+    r"(?i)\b(api[-_]?token|api[-_]?key|access[-_]?token|token)=([^&\s\"'<>]+)"
+)
+
+
+def redact_secrets(text: str) -> str:
+    """Replace credential values inside ``text`` with ``***``.
+
+    The module that *holds* the credentials owns keeping them out of prose. The concrete
+    incident (qs-wm55): a rejected EODHD key made ``requests`` raise ``401 Client Error …
+    for url: https://eodhd.com/api/eod/AAPL.US?api_token=<key>&…`` — and that message went
+    straight into pytest output, CI logs, and a pasted traceback. A key that is *dead* is
+    still a key that must not be published: rotation is a deliberate act (qs-08h7), not
+    something a stack trace gets to pre-empt.
+
+    Deliberately a text filter rather than a logging handler: the leak vector is the
+    *exception message*, which travels far outside logging (assertion output, ``repr`` in a
+    debugger, an issue comment). Filter it where it is built, and logging is covered too.
+    """
+    return _SECRET_IN_URL.sub(lambda m: f"{m.group(1)}=***", text)
 
 
 def load_yaml(name: str) -> dict[str, Any]:

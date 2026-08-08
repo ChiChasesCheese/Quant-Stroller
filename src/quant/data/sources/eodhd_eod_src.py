@@ -33,7 +33,7 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.config import settings
+from quant.config import redact_secrets, settings
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
 from quant.data.sources.eodhd_intraday_src import eodhd_code
@@ -79,7 +79,17 @@ class EODHDEODSource(DataSource):
         )
         if resp.status_code == 404:  # unknown symbol -> no data, not an error
             return _empty()
-        resp.raise_for_status()
+        try:
+            resp.raise_for_status()
+        except requests.HTTPError as exc:
+            # requests puts the whole request URL in the message, and ours carries
+            # ``api_token=<key>``. A rejected key must not become a *published* key
+            # (qs-wm55). Redact ``args`` in place and re-raise bare, rather than raising a
+            # fresh HTTPError ``from None``: a replacement leaves the untouched original
+            # hanging off ``__context__``, where suppression only hides it from the default
+            # printer — anything that walks the chain still reads the key back out.
+            exc.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in exc.args)
+            raise
         rows: list[dict[str, Any]] = resp.json()
         if not rows:
             return _empty()

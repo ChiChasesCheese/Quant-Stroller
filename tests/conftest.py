@@ -5,8 +5,10 @@ exception is tests marked ``baseline_data``: they exercise real end-to-end paths
 the research baseline, which lives in a gitignored local cache filled from the
 remote source of truth (EODHD). With ``EODHD_API_KEY`` set (CI secret / local .env)
 this hook provisions the cache ONCE per session — incremental, so an already-covered
-cache fetches nothing — and the marked tests run against it. Without the key the
-marked tests skip with the reason instead of failing on a missing local file.
+cache fetches nothing — and the marked tests run against it. Without a usable key the
+marked tests skip with the reason instead of failing on a missing local file: "usable"
+covers both an absent key and one the vendor rejects (401/403 — qs-wm55), since neither
+can fill the cache. Every other provisioning failure still propagates.
 """
 
 from __future__ import annotations
@@ -22,6 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS_ROOT = Path(__file__).resolve().parent
 
 _provisioned = False
+#: Set once the vendor has rejected the configured key: every later baseline_data test
+#: skips with this reason instead of paying for the same 401 again.
+_provision_skip: str | None = None
 
 # Names seeded into the synthetic baseline fixture — a hermetic stand-in for the
 # vendor cache so web/dashboard e2e tests run anywhere (no key, no network, no
@@ -108,11 +113,24 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     settings.cache_clear()
     if not settings().eodhd_api_key:
         pytest.skip("baseline_data: EODHD_API_KEY not set (cache cannot be provisioned)")
-    from quant.data.provision import ensure_remote_baseline
+    from quant.data.provision import BaselineAuthError, ensure_remote_baseline
 
-    global _provisioned
+    global _provisioned, _provision_skip
+    if _provision_skip is not None:
+        pytest.skip(_provision_skip)  # already established this session — don't re-ask the vendor
     if not _provisioned:
-        ensure_remote_baseline()
+        try:
+            ensure_remote_baseline()
+        except BaselineAuthError as exc:
+            # A key that is *present but rejected* (expired / rotated away — qs-08h7) leaves
+            # the suite in exactly the situation "no key" describes: the cache cannot be
+            # provisioned, so the marked tests have nothing to read. Before qs-wm55 this
+            # escaped as a bare 401 and every baseline_data test reported ERROR — a red
+            # suite for an expired invoice. Only auth failures convert: a corrupt payload
+            # or an unreachable host still propagates, because a data problem that skips
+            # itself away is worse than one that shouts.
+            _provision_skip = f"baseline_data: EODHD key rejected ({exc.status}) — see qs-08h7"
+            pytest.skip(_provision_skip)
         _provisioned = True
 
 
