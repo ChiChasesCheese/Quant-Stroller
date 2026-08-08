@@ -158,23 +158,46 @@ _STATE_RANK: dict[str, int] = {
 }
 
 
-def _monotonic_status(old: str | None, new: str) -> str:
-    """The status that survives a venue message — never a lower rank, terminal freezes.
+def _monotonic_merge(prior: sqlite3.Row | None, order: Order) -> tuple[str, float, float | None]:
+    """What a venue message is allowed to write over an existing journal row.
 
-    Shared by :meth:`TradeDB.record` (``orders``, keyed on the venue ``order_id``) and
-    :meth:`TradeDB.record_submit` (``order_lifecycle``, keyed on our ``client_id``) so
-    the two journals cannot answer the same out-of-order message two different ways —
-    which is exactly what qs-p6sx was: the guard existed, but only on the journal that
-    no production caller wrote to.
+    Returns ``(status, filled_qty, avg_fill_price)``. Shared by :meth:`TradeDB.record`
+    (``orders``, keyed on the venue ``order_id``) and :meth:`TradeDB.record_submit`
+    (``order_lifecycle``, keyed on our ``client_id``) so the two journals cannot answer
+    the same out-of-order message two different ways — which is exactly what qs-p6sx
+    was: the guard existed, but only on the journal no production caller wrote to.
+    ``prior`` must expose ``status`` and ``filled_qty``; both call sites' SELECTs do.
+
+    Three rules, and the third is the one that is easy to miss:
+
+    * status only ADVANCES by :data:`_STATE_RANK`, and terminal (rank 4) freezes —
+      whichever terminal landed first wins;
+    * ``filled_qty`` only GROWS;
+    * ``avg_fill_price`` is taken ONLY from a message the row is still open to. A
+      message whose status the guard overrode contributes no price, and once the row is
+      terminal NO message does. ``None`` means "this message says nothing about price"
+      and the caller's ``COALESCE`` keeps what is stored.
+
+    Without that third rule the guard produces something *worse* than the bug it fixes:
+    ``FILLED 10@100`` followed by a late ``PARTIAL 5@99`` would leave a row that is
+    internally coherent (still filled, still 10) but priced off a stale message — and a
+    coherent-looking row reads as a real execution to TCA, where the old incoherent one
+    at least announced itself. Freezing price on terminal (rather than only on a
+    rank-rejected message) is the same call already made for status and for
+    ``record_submit``'s ``updated_at``: after a terminal, this row is done. A venue that
+    genuinely re-prices a fill is a correction, and a correction that silently overwrites
+    an executed price is exactly what a journal must not do.
     """
-    if old is None:
-        return new
-    old_rank = _STATE_RANK.get(old, 0)
+    if prior is None:
+        return order.status.value, order.filled_qty, order.avg_fill_price
+    old_status = str(prior["status"])
+    old_rank = _STATE_RANK.get(old_status, 0)
+    filled = max(order.filled_qty, float(prior["filled_qty"]))
     if old_rank >= 4:
-        return old  # terminal: whichever terminal landed first wins
-    if _STATE_RANK.get(new, 0) < old_rank:
-        return old  # backward (out-of-order / re-delivered) message: ignore
-    return new
+        return old_status, filled, None  # terminal: first one wins, price frozen too
+    if _STATE_RANK.get(order.status.value, 0) < old_rank:
+        return old_status, filled, None  # backward (out-of-order) message: ignored whole
+    return order.status.value, filled, order.avg_fill_price
 
 
 class TradeDB:
@@ -226,16 +249,23 @@ class TradeDB:
         (``COALESCE``): a later status-only update that doesn't pass ``book=`` must
         not blank out attribution a prior call already established.
 
-        MONOTONIC (qs-p6sx): the same ``_monotonic_status`` guard :meth:`record_submit`
-        applies to ``order_lifecycle`` — status only advances, ``filled_qty`` only
-        grows, terminal freezes. It lives HERE rather than at the three production call
-        sites (``daily``/``heartbeat``/``router``) because "an out-of-order venue
-        message cannot regress a persisted order" is an invariant of the journal, not a
-        courtesy each caller has to remember; before this, the guard existed one table
-        over and every production writer bypassed it. ``avg_fill_price``/``created_at``
-        become ``COALESCE`` for the same reason: a late status-only message carrying
-        neither must not blank out the fill price / creation time an earlier one
-        established, leaving a FILLED row with no price.
+        MONOTONIC (qs-p6sx): the same :func:`_monotonic_merge` guard
+        :meth:`record_submit` applies to ``order_lifecycle`` — status only advances,
+        ``filled_qty`` only grows, terminal freezes, and a message the guard overrode
+        contributes no ``avg_fill_price``. It lives HERE rather than at the three
+        production call sites (``daily``/``heartbeat``/``router``) because "an
+        out-of-order venue message cannot regress a persisted order" is an invariant of
+        the journal, not a courtesy each caller has to remember; before this, the guard
+        existed one table over and every production writer bypassed it. ``created_at``
+        becomes ``COALESCE`` for the same reason: a late status-only message carrying
+        none must not blank out the creation time an earlier one established.
+
+        The ``fills`` row follows the MERGED status, not the message's own: after a
+        terminal CANCELED, a late FILLED is not the order's outcome, and writing its
+        fill anyway would leave ``fills`` contradicting ``orders`` — which is not an
+        aesthetic problem, because ``PositionKeeper.sync_from_trade_db`` rebuilds the
+        whole book from ``fills()`` on crash recovery and would resurrect a position for
+        an order this journal says was canceled.
         """
         if not order.id:
             return
@@ -244,11 +274,7 @@ class TradeDB:
             prior = conn.execute(
                 "SELECT status, filled_qty FROM orders WHERE order_id = ?", (order.id,)
             ).fetchone()
-            status = order.status.value
-            filled = order.filled_qty
-            if prior is not None:
-                status = _monotonic_status(str(prior["status"]), status)
-                filled = max(filled, float(prior["filled_qty"]))
+            status, filled, price = _monotonic_merge(prior, order)
             conn.execute(
                 """
                 INSERT INTO orders (
@@ -271,16 +297,12 @@ class TradeDB:
                     order.qty,
                     status,
                     filled,
-                    order.avg_fill_price,
+                    price,
                     created,
                     book,
                 ),
             )
-            if (
-                order.status == OrderStatus.FILLED
-                and order.avg_fill_price is not None
-                and order.filled_qty > 0
-            ):
+            if status == OrderStatus.FILLED.value and price is not None and filled > 0:
                 conn.execute(
                     """
                     INSERT INTO fills (
@@ -293,8 +315,8 @@ class TradeDB:
                         order.id,
                         str(order.symbol),
                         order.side.value,
-                        order.filled_qty,
-                        order.avg_fill_price,
+                        filled,
+                        price,
                         created,
                     ),
                 )
@@ -311,32 +333,30 @@ class TradeDB:
         replay skip anything already sent (never double-submit). Call it on submit and on
         each subsequent status update.
 
-        MONOTONIC state machine (qs-lve.5): the persisted status only ever ADVANCES and
-        ``filled_qty`` only ever grows, so an out-of-order or duplicate venue message
+        MONOTONIC state machine (qs-lve.5, price added qs-p6sx): :func:`_monotonic_merge`
+        — the same function :meth:`record` uses, so the two journals cannot answer one
+        out-of-order message two different ways. The persisted status only ever ADVANCES
+        and ``filled_qty`` only ever grows, so an out-of-order or duplicate venue message
         cannot regress an order — a delayed ``OPEN`` after ``FILLED`` does not un-fill it,
-        a re-delivered ``PARTIAL`` does not shrink the fill. Terminal states
-        (FILLED/CANCELED/REJECTED/EXPIRED) freeze: whichever terminal landed first wins. A later
-        update carrying no venue id keeps the id already known.
+        a re-delivered ``PARTIAL`` does not shrink the fill, and neither contributes its
+        ``avg_fill_price``. Terminal states (FILLED/CANCELED/REJECTED/EXPIRED) freeze:
+        whichever terminal landed first wins, and ``updated_at`` stops moving with it. A
+        later update carrying no venue id keeps the id already known.
 
         ``book`` (qs-offm): same attribution/COALESCE semantics as :meth:`record` —
         ``None`` leaves it unattributed, and a later call that omits it never blanks
         out a book already recorded on this ``client_id``."""
         created = order.created_at.isoformat() if order.created_at is not None else None
         ts = (updated_at or datetime.now(tz=UTC)).isoformat()
-        new_status = order.status.value
-        new_filled = order.filled_qty
         with closing(self._conn()) as conn, conn:
             prior = conn.execute(
                 "SELECT status, filled_qty, avg_fill_price, updated_at "
                 "FROM order_lifecycle WHERE client_id = ?",
                 (order.client_id,),
             ).fetchone()
-            if prior is not None:
-                old_status = str(prior["status"])
-                new_status = _monotonic_status(old_status, new_status)
-                if _STATE_RANK.get(old_status, 0) >= 4:
-                    ts = str(prior["updated_at"])  # done — don't bump on spurious late msgs
-                new_filled = max(new_filled, float(prior["filled_qty"]))
+            new_status, new_filled, new_price = _monotonic_merge(prior, order)
+            if prior is not None and _STATE_RANK.get(str(prior["status"]), 0) >= 4:
+                ts = str(prior["updated_at"])  # done — don't bump on spurious late msgs
             conn.execute(
                 """
                 INSERT INTO order_lifecycle (
@@ -361,7 +381,7 @@ class TradeDB:
                     order.qty,
                     new_status,
                     new_filled,
-                    order.avg_fill_price,
+                    new_price,
                     order.limit_price,
                     created,
                     ts,

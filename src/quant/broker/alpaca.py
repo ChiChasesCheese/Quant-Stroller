@@ -87,9 +87,15 @@ class AlpacaBroker(BaseBroker):
         raw_status = str(resp.status).split(".")[-1].lower()
         # A synchronous response is acknowledged, but terminal venue states must
         # remain terminal. Unknown non-terminal states conservatively stay OPEN.
-        # The map says what the venue MEANS; ``advance`` says whether the lifecycle
-        # can get there from here (qs-p6sx) — a stale/out-of-order report that would
-        # regress this order is dropped, not assigned, and never raises mid-submit.
+        # The map says what the venue MEANS; ``advance`` says whether the lifecycle can
+        # get there from here (qs-p6sx). NB this is defense-in-depth, not a live gate:
+        # every order reaching submit() today is freshly built (PENDING), and the whole
+        # range of the map is reachable from PENDING, so ``advance`` is currently an
+        # identity here. It is wired anyway because the real defense lives in TradeDB,
+        # and the day an order arrives carrying prior state (a reconcile/poll loop
+        # re-submitting a recovered order) this call is already correct rather than
+        # something someone has to remember. Swallow-not-raise for the same reason:
+        # out-of-order venue messages must not take the process down mid-submit.
         order.status = advance(order.status, _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN))
         order.filled_qty = float(resp.filled_qty or 0.0)
         order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None

@@ -10,15 +10,21 @@
   ``execution/heartbeat.py:51``(心跳循环)、``execution/router.py:205``(kill sweep)。
 
 于是 CONTEXT.md「order lifecycle」那条 _Avoid_ ——「让延迟到达的 OPEN 把 FILLED 退回未成交」
-—— 在唯一真正跑着的那条路径上原样成立。后果不是记账难看:``open_orders`` 靠 status 判定
+—— 在唯一真正跑着的那条路径上原样成立。
+
+**范围要说准:这是潜伏缺陷,不是正在发生的生产回归。** 今天没有任何生产路径会对同一个
+``order_id`` 调两次 ``record()`` —— daily/heartbeat 每个 tick 记的是当 tick 新建的单。缺陷要
+打响,需要的正是这本账**存在的理由**那几条路径:崩溃重放、boot-reconcile 对账、以及任何将来
+回写 venue 状态更新的轮询循环。所以判据是「账本必须不可被倒退」,不是「已经被倒退过」——
+而这本账被写下来就是为了在崩溃之后被信任。后果也不止记账难看:``open_orders`` 靠 status 判
 在途集,一张被退回 OPEN 的已成交单会被 boot-reconcile 当成还挂在场上的活单。
 
 探针不碰 venue:直接把两条 venue 消息(先 FILLED,后迟到的 OPEN)按顺序喂给生产写入口,
 问它持久化下来的是哪一个。
 
-**已修复**:守卫下沉到 ``record()`` 自己(``_monotonic_status``,与 ``record_submit``
+**已修复**:守卫下沉到 ``record()`` 自己(``_monotonic_merge``,与 ``record_submit``
 同一个函数),三个调用点不动 —— 「乱序 venue 消息不能倒退持久化状态」是这本账的不变量,
-不是每个调用者要记得的礼节。xfail 已摘,下面四条现在都是常绿的回归守卫。
+不是每个调用者要记得的礼节。xfail 已摘,下面几条现在都是常绿的回归守卫。
 """
 
 from __future__ import annotations
@@ -71,6 +77,23 @@ def test_a_late_open_does_not_un_fill_the_orders_journal(tmp_path: Path) -> None
     assert persisted.status == OrderStatus.FILLED
     assert persisted.filled_qty == 10.0
     assert persisted.avg_fill_price == 100.0
+
+
+def test_a_rejected_message_does_not_donate_its_price_either(tmp_path: Path) -> None:
+    """守住状态却收下陈旧价格,比原缺陷更能骗过 TCA。
+
+    迟到的 ``PARTIAL 5@99`` 被守卫判负之后,它的 99 也必须一起被丢掉 —— 否则留下的是
+    一行内部自洽(filled/10)但成交价错的记录,而自洽的行读起来像一笔真实执行。
+    """
+    db = TradeDB(tmp_path / "trades.db")
+
+    db.record(_filled_msg())
+    db.record(_venue_msg(OrderStatus.PARTIAL, filled=5.0, price=99.0))
+
+    (persisted,) = db.orders()
+    assert persisted.status == OrderStatus.FILLED
+    assert persisted.filled_qty == 10.0
+    assert persisted.avg_fill_price == 100.0  # 不是 99.0
 
 
 def test_the_lifecycle_journal_refuses_the_same_sequence_positive_control(tmp_path: Path) -> None:

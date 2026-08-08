@@ -117,8 +117,11 @@ class CCXTBroker(BaseBroker):
         order.avg_fill_price = float(avg) if avg else None
         raw_status = str(resp.get("status") or "").lower()
         # ``_status_from_ccxt`` says what the venue MEANS; ``advance`` says whether the
-        # lifecycle can get there from here (qs-p6sx) — a stale/out-of-order report that
-        # would regress this order is dropped, not assigned, and never raises mid-submit.
+        # lifecycle can get there from here (qs-p6sx). Same standing as the identical
+        # call in ``AlpacaBroker.submit`` — defense-in-depth, not a live gate: orders
+        # reach submit() freshly built (PENDING) and the map's whole range is reachable
+        # from PENDING, so this is an identity today. See that call site for why it is
+        # wired regardless.
         order.status = advance(
             order.status, _status_from_ccxt(raw_status, filled=filled, qty=order.qty)
         )
