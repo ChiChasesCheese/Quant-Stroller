@@ -55,6 +55,20 @@ DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。�
 `target_events` 且切分没评到该事件时,`scoring_coverage_gate` FAIL → REJECT。做危机/顶部类
 研究前的完整流程见 [验证方法论 §6.1](validation-methodology.md#61-qs-qqk)。
 
+**折几何随结果携带(qs-shaj)**:`run_experiment` 现在把 `FoldStats` 挂在
+`detail["folds"]` —— `spans`(每折 OOS 测试窗的首末日)/ `sharpes`(逐折年化 Sharpe)/
+`worst_idx` / `n_folds`(**实际**切出的折数)/ `embargo`。此前结果里只有一条拼接好的
+`oos_returns`,没有任何东西说得清一折从哪结束、下一折从哪开始,于是每个要出 per-fold /
+worst-fold 报告的 pod 都**自己再切一遍折** —— 再切就得**再推一次 embargo**,而
+`embargo = max(lookback, holding)` 是手写在各调用点上的。十一个重切 pod 里**五个推出了不同的数**
+(podD 60 vs 20、podE 20 vs 5、podF/F2/L 30 vs 20):它们报的 worst fold 是按另一套净化几何读的
+同一段收益,而 `worst_fold >= 0` 是 PASS 硬条款。折在段 A(`precompute_experiment`,embargo 被
+推导出来的那一处)用 `purged_embargo_split` 按引擎拿到的同一组 `n_folds`/`embargo` 切,逐折
+Sharpe 算在同一条**扣完融资费**的 OOS 序列上,与 headline Sharpe 可比。两处刻意与
+`compute_metrics` 不同:观测不足 3 或零离散度报 `nan` 而不是 `0.0`(`0.0` 会被 worst-fold 闸读成
+「一个真实但平庸的折」,排在真亏损折之前),无有限折时 `worst_idx = -1`。错位主张的可执行形式在
+`tests/probes/test_qs_shaj.py`(ADR-0012),pod 侧迁移与 podD/podE 少报回看的修正另票。
+
 **年化换手恒入账(qs-igbe)**:`run_experiment` 把 `turnover_ann`(每根 bar 的 `sum|Δw|` 年化)写进
 ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记录过**(只有 `trade_n_trades` 这类
 成交统计),于是「**名义月频、实际日频**」的错位无处可查:一个声明 `holding=21` 的书,因为信号里的

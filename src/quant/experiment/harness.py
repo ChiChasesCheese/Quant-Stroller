@@ -13,6 +13,7 @@ under-charge the old ``SameFamilyParallelError`` guardrail used to refuse outrig
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -45,6 +46,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.splits import purged_embargo_split
 from quant.experiment.tearsheet import financing_gate, report_gate, strategy_tearsheet
 from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
@@ -137,6 +139,95 @@ def _risk_report_detail(
         return {"skipped": f"risk step failed: {exc!r}"}
 
 
+@dataclass(frozen=True)
+class FoldStats:
+    """The purged/embargo fold geometry a verdict was actually computed on (qs-shaj).
+
+    Every experiment is scored on ``n_folds`` OOS test windows cut by
+    :func:`quant.experiment.splits.purged_embargo_split`, but until now the harness kept that
+    geometry to itself: the result carried one concatenated ``oos_returns`` series and nothing
+    that said where one fold ended and the next began. So every pod that wanted a per-fold /
+    worst-fold report had to RE-CUT the folds itself — and to re-cut it had to re-derive the
+    embargo, which is ``max(lookback, holding)`` here but was hand-written at each call site.
+    Five of eleven pods derived a different number (qs-shaj: podD 60 vs 20, podE 20 vs 5,
+    podF/podF2/podL 30 vs 20), so their "worst fold" measured windows the OOS series was never
+    generated on — while ``worst_fold >= 0`` was a hard PASS clause.
+
+    Carrying the geometry WITH the result removes the second derivation entirely: there is one
+    embargo, computed once, and the spans/sharpes below are the folds the returns came from.
+
+    ``sharpes[i]`` is the annualized Sharpe of fold ``i`` computed by
+    :func:`~quant.backtest.metrics.compute_metrics` on that fold's slice of the SAME
+    post-financing OOS series the headline Sharpe is computed on — so the two are directly
+    comparable. It is ``nan``, never ``0.0``, when the fold cannot support the statistic (fewer
+    than 3 finite observations, or zero dispersion): a zero there reads as "a real, mediocre
+    fold" and would drag a worst-fold gate the wrong way.
+
+    ``worst_idx`` is the index of the lowest FINITE fold Sharpe, or ``-1`` when no fold has one
+    — the caller must decide what an all-``nan`` book means rather than be handed a silent 0.
+
+    ``n_folds`` is the REALIZED fold count (``len(spans)``), which can be smaller than the
+    ``n_folds=`` that was requested: ``purged_embargo_split`` drops folds whose train side is
+    emptied by the embargo. That silent truncation is one of the things this record makes
+    visible. ``embargo`` is the row count that was purged, i.e. ``max(lookback, holding)``.
+
+    Every field is a plain builtin / ``pd.Timestamp``, so the whole record pickles across the
+    ``joblib``/loky boundary that :class:`PrecomputedExperiment` has to survive.
+    """
+
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]]
+    sharpes: list[float]
+    worst_idx: int
+    n_folds: int
+    embargo: int
+
+
+def _fold_stats(
+    index: pd.Index,
+    oos: pd.Series,
+    *,
+    n_folds: int,
+    embargo: int,
+    periods_per_year: int,
+) -> FoldStats:
+    """Cut the same folds the engine was handed and score ``oos`` on each of them.
+
+    Uses :func:`quant.experiment.splits.purged_embargo_split` with the identical
+    ``n_folds``/``embargo`` the engine received, so the spans are the engine's own test windows
+    rather than a second, hand-rolled geometry (the qs-shaj failure mode). A custom
+    :class:`~quant.backtest.engine.BacktestEngine` that cuts folds some other way is the one
+    case where these spans describe the harness's declared geometry rather than the engine's;
+    the shipped ``VectorEngine`` / walk-forward paths both call the very same splitter.
+    """
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]] = []
+    sharpes: list[float] = []
+    for _train, test in purged_embargo_split(
+        pd.DatetimeIndex(index), n_folds=n_folds, embargo=embargo
+    ):
+        spans.append((pd.Timestamp(test[0]), pd.Timestamp(test[-1])))
+        seg = oos.reindex(test).dropna()
+        if len(seg) < 3:
+            sharpes.append(float("nan"))  # too short to be a statistic — say so, don't say 0.0
+            continue
+        fold = compute_metrics((1 + seg).cumprod(), periods_per_year=periods_per_year)
+        # compute_metrics reports 0.0 for a zero-dispersion book (a flat fold); that is a
+        # legitimate reading of "no risk-adjusted information" but a terrible one for a
+        # worst-fold gate, which would rank it ABOVE a genuinely negative fold. nan instead.
+        std = float(fold.returns.std()) if len(fold.returns) else float("nan")
+        sharpes.append(float(fold.sharpe) if std > 0 else float("nan"))
+    # a nan fold must never WIN the worst slot — min() over a list containing nan is
+    # order-dependent, which is how "the worst fold" could silently become "the first fold".
+    finite = [i for i, s in enumerate(sharpes) if not math.isnan(s)]
+    worst_idx = min(finite, key=lambda i: sharpes[i]) if finite else -1
+    return FoldStats(
+        spans=spans,
+        sharpes=sharpes,
+        worst_idx=worst_idx,
+        n_folds=len(spans),
+        embargo=int(embargo),
+    )
+
+
 @dataclass
 class ExperimentResult:
     exp_id: str
@@ -204,6 +295,10 @@ class PrecomputedExperiment:
     param_drift: pd.DataFrame | None
     decay_detail: dict[str, object] | None
     reestimate: ReestimateArg
+    #: qs-shaj: the fold geometry these returns were scored on — computed HERE (stage A), where
+    #: the embargo is derived, and carried to stage B so it reaches ``detail["folds"]`` without
+    #: anyone downstream re-deriving it. Picklable like every other field on this dataclass.
+    folds: FoldStats
 
 
 def precompute_experiment(
@@ -520,6 +615,13 @@ def precompute_experiment(
     if risk_report:
         risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
 
+    # qs-shaj: the fold geometry, recorded where the embargo is DERIVED rather than re-derived
+    # downstream. `oos` here is the post-financing series every gate scores, so a fold Sharpe
+    # read off this record is on the same basis as the headline.
+    folds = _fold_stats(
+        close.index, oos, n_folds=n_folds, embargo=embargo, periods_per_year=periods_per_year
+    )
+
     return PrecomputedExperiment(
         exp_id=exp_id,
         family=family,
@@ -550,6 +652,7 @@ def precompute_experiment(
         param_drift=param_drift,
         decay_detail=decay_detail,
         reestimate=reestimate,
+        folds=folds,
     )
 
 
@@ -760,6 +863,11 @@ def finish_experiment(
             # it) next to the returns, so a report built off `detail` cannot fall back on the
             # panel's span.
             "oos_coverage": pre.coverage_gate.detail,
+            # qs-shaj: the fold geometry the verdict was computed on (:class:`FoldStats`) —
+            # spans / per-fold Sharpe / worst fold / the embargo that cut them. A caller that
+            # wants a per-fold report reads THIS instead of re-cutting the folds with an
+            # embargo it re-derived by hand (five of eleven pods re-derived a different one).
+            "folds": pre.folds,
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": pre.metrics.max_drawdown,
             "trades": pre.trade_summary,
