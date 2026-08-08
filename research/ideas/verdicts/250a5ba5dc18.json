@@ -1,0 +1,11 @@
+{
+  "idea_id": "250a5ba5dc18",
+  "decision": "reject",
+  "rationale": "期权市场操纵检测工具,监管/合规向 surveillance 工具,非可测试交易信号",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

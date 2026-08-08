@@ -1,0 +1,26 @@
+{
+  "idea_id": "89c866c26834",
+  "source": "arxiv",
+  "title": "AI Governance for Institutional Readiness in Finance",
+  "url": "http://arxiv.org/abs/2608.02311v1",
+  "summary": "Agentic AI is gaining acceptance in asset management, but governance has not kept pace: 88% of surveyed finance professionals report no operational governance framework for agentic AI despite universal awareness of its deployment, and only 24 of 75 large U.S. money managers disclosing AI use in Form ADV filings report a formal governance policy. We argue this gap is architectural, not cultural: governance built for deterministic systems assumes static validation. However, continuously retrained agentic policies violate static governance by design. We propose a four-layer framework (Policy, Engineering, Composition, Systemic) with computable instantiations: a regret-covariance statistic that detects policy drift from observed data alone, and a calibrated crowding model showing joint drawdown probability rising from 39.2% to 79.3% as institutions converge on correlated exposures. We support the framework with a study of a deployed LLM-embedding trading strategy and a contemporaneous discretionary fund blowup, clarifying which controls transfer across agentic and human-directed risk-taking. We also provide a 90-day framework implementation sequence for institutions.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-08-08",
+  "raw": {
+    "arxiv_id": "2608.02311v1",
+    "title": "AI Governance for Institutional Readiness in Finance",
+    "summary": "Agentic AI is gaining acceptance in asset management, but governance has not kept pace: 88% of surveyed finance professionals report no operational governance framework for agentic AI despite universal awareness of its deployment, and only 24 of 75 large U.S. money managers disclosing AI use in Form ADV filings report a formal governance policy. We argue this gap is architectural, not cultural: governance built for deterministic systems assumes static validation. However, continuously retrained agentic policies violate static governance by design. We propose a four-layer framework (Policy, Engineering, Composition, Systemic) with computable instantiations: a regret-covariance statistic that detects policy drift from observed data alone, and a calibrated crowding model showing joint drawdown probability rising from 39.2% to 79.3% as institutions converge on correlated exposures. We support the framework with a study of a deployed LLM-embedding trading strategy and a contemporaneous discretionary fund blowup, clarifying which controls transfer across agentic and human-directed risk-taking. We also provide a 90-day framework implementation sequence for institutions.",
+    "authors": [
+      "Irene Aldridge",
+      "Steve Krawciw"
+    ],
+    "categories": [
+      "econ.EM",
+      "q-fin.RM",
+      "q-fin.ST"
+    ],
+    "published": "2026-08-03T14:36:11Z",
+    "updated": "2026-08-03T14:36:11Z",
+    "url": "http://arxiv.org/abs/2608.02311v1"
+  }
+}

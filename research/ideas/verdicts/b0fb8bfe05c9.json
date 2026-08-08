@@ -1,0 +1,11 @@
+{
+  "idea_id": "b0fb8bfe05c9",
+  "decision": "accept",
+  "rationale": "论文用全透明链上成交日志实测清算级联(2022-2025 七次重大事件)的分支比率 λ,发现结构比率与放大记账两个独立估计量在事件全程一致地处于亚临界(λ≈0.1-0.2)。可作为 crypto.perp 方向的清算级联风险/择时信号(检测级联临近超临界时降险或反向交易)。仓库默认 crypto 交易所 okx,需评估能否拿到可比的持仓量/杠杆/清算流数据构造分支比率估计量(数据路径待scope)。优先级 3(投机park,先核实数据可得性)。",
+  "priority": 3,
+  "module": "data",
+  "title": "加密永续清算级联分支比率(branching ratio)作为择时/风险信号",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": "✓ Created issue: qs-q90g — 加密永续清算级联分支比率(branching ratio)作为择时/风险信号\n  Priority: P3\n  Status: open\n\n💡 Tip: Install the beads plugin for automatic workflow context, or run 'bd setup claude' for CLI-only mode"
+}

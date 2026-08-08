@@ -1,0 +1,11 @@
+{
+  "idea_id": "c3a0a0b15c72",
+  "decision": "accept",
+  "rationale": "用多重分形互相关分析(MFCCA)的带符号涨落函数(按尺度 s、涨落阶 q 索引)做组合风险泛函,不同于会先整流再聚合的 MFDCCA 类判据,MFCCA 保留符号故能区分协同与反协同的局部相关。属组合构造层(construction)风险模型改进,只需已有价量数据,不新增数据轴。较抽象、收益不确定,优先级 4(投机park)。",
+  "priority": 4,
+  "module": "portfolio",
+  "title": "MFCCA 多重分形风险泛函替代协方差估计做组合构造",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": "✓ Created issue: qs-yj91 — MFCCA 多重分形风险泛函替代协方差估计做组合构造\n  Priority: P4\n  Status: open"
+}

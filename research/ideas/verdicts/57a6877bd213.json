@@ -1,0 +1,11 @@
+{
+  "idea_id": "57a6877bd213",
+  "decision": "reject",
+  "rationale": "路径签名(signature)组合优化框架,过于抽象的构造方法论,无具体可测试 alpha 命题",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

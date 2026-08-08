@@ -1,0 +1,11 @@
+{
+  "idea_id": "7dc900732afc",
+  "decision": "reject",
+  "rationale": "HFT 识别 ML 模型依赖专有 HFT 标注训练集,仓库无法获取该数据,数据路径不可行",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

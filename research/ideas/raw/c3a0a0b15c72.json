@@ -1,0 +1,25 @@
+{
+  "idea_id": "c3a0a0b15c72",
+  "source": "arxiv",
+  "title": "Portfolio Allocation under Heterogeneous Scales and Multifractality",
+  "url": "http://arxiv.org/abs/2608.04987v1",
+  "summary": "Cross-correlations between financial signals are neither scale-free nor amplitude-independent: they vary with the time scale over which they are measured and with the magnitude of the fluctuations that dominate the average. We exploit this structure to construct a portfolio allocation model in which the risk functional is the signed fluctuation function of multifractal cross-correlation analysis (MFCCA), indexed by a scale $s$ and a fluctuation order $q$. Unlike MFDCCA-type criteria, which rectify local detrended covariances before aggregation, MFCCA retains their sign, so that co-moving and counter-moving components contribute to risk with opposite signs; for $q=2$ the resulting quadratic form coincides with the detrended fluctuation function of the portfolio series itself, recovering the mean--variance criterion as a scale-dependent limit. Using two-component ARFIMA and Markov-switching multifractal processes, we show that prescribed multiscale and multifractal dependence is transmitted into the optimal weights, and that sign preservation contributes more to the reduction of tail risk than aggregation over fluctuation orders. Applied to financial multi-assets, the criterion lowers drawdown, Value-at-Risk, and expected shortfall relative to the mean--variance benchmark at every required return, in and out of sample, without any loss in realized portfolio return. The construction maps signed multiscale interaction structures onto resource-allocation decisions, and applies to any complex system whose components interact across heterogeneous scales with amplitude-dependent coupling.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-08",
+  "raw": {
+    "arxiv_id": "2608.04987v1",
+    "title": "Portfolio Allocation under Heterogeneous Scales and Multifractality",
+    "summary": "Cross-correlations between financial signals are neither scale-free nor amplitude-independent: they vary with the time scale over which they are measured and with the magnitude of the fluctuations that dominate the average. We exploit this structure to construct a portfolio allocation model in which the risk functional is the signed fluctuation function of multifractal cross-correlation analysis (MFCCA), indexed by a scale $s$ and a fluctuation order $q$. Unlike MFDCCA-type criteria, which rectify local detrended covariances before aggregation, MFCCA retains their sign, so that co-moving and counter-moving components contribute to risk with opposite signs; for $q=2$ the resulting quadratic form coincides with the detrended fluctuation function of the portfolio series itself, recovering the mean--variance criterion as a scale-dependent limit. Using two-component ARFIMA and Markov-switching multifractal processes, we show that prescribed multiscale and multifractal dependence is transmitted into the optimal weights, and that sign preservation contributes more to the reduction of tail risk than aggregation over fluctuation orders. Applied to financial multi-assets, the criterion lowers drawdown, Value-at-Risk, and expected shortfall relative to the mean--variance benchmark at every required return, in and out of sample, without any loss in realized portfolio return. The construction maps signed multiscale interaction structures onto resource-allocation decisions, and applies to any complex system whose components interact across heterogeneous scales with amplitude-dependent coupling.",
+    "authors": [
+      "Shinji Kakinaka",
+      "Ken Umeno"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.RM"
+    ],
+    "published": "2026-08-05T15:58:03Z",
+    "updated": "2026-08-05T15:58:03Z",
+    "url": "http://arxiv.org/abs/2608.04987v1"
+  }
+}
