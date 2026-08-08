@@ -8,7 +8,12 @@ The ``.npz`` markets (12 equity countries, FX, crypto) go through
 the raw ``(tickers x times)`` matrices into a cleaned close panel (``.close_panel``). Those
 panels are **severely survivor-biased** (the .npz ticker lists are a currently-listed
 snapshot back-filled through history — qs-5kkj); read that adapter's class docstring before
-using one for a cross-sectional verdict. CN A-share (via ``cn_panel``) and commodities
+using one for a cross-sectional verdict. Measured on the ``us`` dir only; the other equity
+dirs come off the same vendor pipeline, so assume the same until someone measures them.
+FX and crypto are unmeasured and a different question anyway — an FX cross or a dead token
+does not "delist" the way a stock does, and the FX dir is mostly synthetic crosses (see
+`reference_fornax_forex_audit`), so treat its coverage as its own open question rather than
+as either clean or biased. CN A-share (via ``cn_panel``) and commodities
 (World-Bank parquet) reuse their existing readers. Each cached panel gets a light audit
 (a random sample through ``audit_bars``). Restartable: an existing cache file is skipped.
 

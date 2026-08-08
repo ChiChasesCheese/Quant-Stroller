@@ -47,8 +47,9 @@ class NpzMatrixSource(DataSource):
     Consequences for use. The bias inflates results, so it is safe behind an already-negative
     verdict but not behind a positive one: fine for hedge legs, mechanism prototypes and
     plumbing tests, **not** admissible evidence for a cross-sectional stock-selection verdict.
-    A US universe that actually contains its dead tickers needs a different vendor (CRSP, or an
-    EODHD delisted-inclusive pull). Tracked as qs-5kkj.
+    A US universe that actually contains its dead tickers needs a different vendor — CRSP, or an
+    EODHD delisted-inclusive pull (**that key is dead as of 2026-07-31, qs-08h7 — do not plan
+    around it without checking there first**). Tracked as qs-5kkj.
     """
 
     name = "npz_matrix"

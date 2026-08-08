@@ -13,8 +13,12 @@ TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在�
 而**一个写进 docstring 的假属性是最不可能被复查的那种错误,因为文档告诉读者不用查**。
 
 **本文件现在是绿的** —— 主张已修复(那四行改成了如实的 survivor-biased 警告),xfail 标记
-随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或那三份 research 抄本,
+随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或那四份消费方抄本,
 这里立刻红(ADR-0012 第 3 条)。
+
+守卫是**双向**的:既禁止假话回来(`claim_lines`),也要求真话留着
+(`carries_bias_warning`)—— 因为这个缺陷活了几个月靠的不是有人写错,是没人被告知,而
+**沉默的 docstring 和骗人的 docstring 对读者是同一件事**。
 
 偏差方向是让结果变好看,所以既有的 REJECT 仍然安全(甚至更死);危险的是任何正结果、
 以及未来建立在这份面板上的横截面判决。
@@ -51,12 +55,21 @@ _CLAIM = re.compile(
 
 _ADAPTER = Path(npz_matrix_src.__file__)
 _REPO = _ADAPTER.parents[4]  # src/quant/data/sources/<file> -> 仓根
-#: 同一条主张的另外三份抄本 —— 它们描述的是同一批 npz 矩阵:缓存的说明、生成缓存的脚本、
-#: 以及一个直接吃这些矩阵的横截面实验。
+#: 同一条主张的另外四份抄本 —— 全都在描述**这批 npz 矩阵**:缓存的说明、生成缓存的脚本、
+#: 一个直接吃这些矩阵的横截面实验、以及 qlib 挖掘配方(它经 stage_close_panel →
+#: research/data_cache/us_close.parquet 吃的正是 fornax_data_prep 写出的那张 3000 名面板)。
+#:
+#: **这份清单是白名单,不是「扫全仓」—— 请不要好心改成后者。** 实测(2026-08-08,本探针的
+#: 检测器跑遍 .py/.md/.yaml/.tsv/.json,排除 .git/.venv/node_modules/research/logs):全仓
+#: 命中 **74 个文件、127 行**,而其中绝大多数是**合法**主张 —— EODHD 的 SP500 PIT 面板和
+#: CN 的 PIT 成分宇宙**确实**含退市名,说它们 survivorship-free 是对的。把闸改成全仓扫会
+#: 立刻常亮,而一道常亮的闸等于没有闸(qs-pfpf 的学费)。要扩的是这份清单本身:**任何新的
+#: npz 面板消费方都要加进来**。
 _NOTES = (
     _REPO / "research" / "fornax_data_cache.md",
     _REPO / "research" / "fornax_data_prep.py",
     _REPO / "research" / "intl_cross_section_e2e.py",
+    _REPO / "qlib_lab" / "configs" / "us_dev25_demo.yaml",
 )
 
 
@@ -80,6 +93,21 @@ def claim_lines(text: str) -> list[str]:
         if line not in out:
             out.append(line)
     return out
+
+
+def carries_bias_warning(source: str) -> bool:
+    """adapter 的类 docstring 有没有**明确**告诉读者这份宇宙是幸存者偏差的。
+
+    与 :func:`claim_lines` 相反的一半:那边问「假话没了吗」,这边问「真话在吗」。
+
+    大小写不敏感 —— 一句合规的警告完全可能以 ``Survivor-biased`` 开头(句首),而一道会因为
+    首字母大写就报「警告不见了」的闸,制造的是假红。这个坑是被自己的阳性对照抓出来的。
+    """
+    doc = ""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ClassDef) and node.name == "NpzMatrixSource":
+            doc = (ast.get_docstring(node) or "").lower()
+    return "survivor-biased" in doc and "qs-5kkj" in doc
 
 
 def docstring_claims(source: str) -> list[str]:
@@ -112,10 +140,21 @@ def test_the_adapter_does_not_promise_a_survivorship_free_panel() -> None:
     assert claim_lines(source) == []
 
 
-def test_the_research_notes_do_not_repeat_the_claim() -> None:
-    """这条主张一共有四份抄本(adapter + 这三份 research 文件),描述的是同一批矩阵。
+def test_the_adapter_still_carries_an_explicit_survivor_bias_warning() -> None:
+    """反向的一半:光是「假话没了」不够,**真话必须在**。
 
-    只改 adapter 会留下三处仍然看着可信的假证 —— 而读缓存说明的人未必会去读 adapter。
+    这个缺陷活了几个月,靠的不是有人写错,是没人被告知 —— 对读者而言,**沉默的 docstring
+    和骗人的 docstring 是同一件事**。而上面那两条只要求主张消失:把整段警告删干净它们照样
+    绿。这条堵的就是那条路,也是本探针唯一一条「必须存在」而非「必须不存在」的断言。
+    """
+    assert carries_bias_warning(_ADAPTER.read_text(encoding="utf-8"))
+
+
+def test_the_research_notes_do_not_repeat_the_claim() -> None:
+    """这条主张一共有五份抄本(adapter + 这四份消费方文件),描述的是同一批矩阵。
+
+    只改 adapter 会留下四处仍然看着可信的假证 —— 而读缓存说明、或者照着 qlib 配方跑挖掘的
+    人,未必会去读 adapter。
     """
     repeated = {p.name: claim_lines(p.read_text(encoding="utf-8")) for p in _NOTES}
 
@@ -174,8 +213,24 @@ def test_the_detector_catches_a_claim_wrapped_across_a_line_break_positive_contr
     assert claim_lines(wrapped) == ["on the fornax global .npz matrices (survivorship-"]
 
 
+def test_the_silence_check_fires_on_a_stripped_docstring_positive_control() -> None:
+    """第五个阳性对照,配 `..._still_carries_an_explicit_survivor_bias_warning`:两侧都验。
+
+    警告在 → True;换成一句人畜无害的介绍 → False;整个 docstring 没了 → False。
+    只验 True 那一侧的话,一个恒真的检查看起来和一道真闸一模一样。
+    """
+    loud = 'class NpzMatrixSource:\n    """Survivor-biased snapshot universe; see qs-5kkj."""\n'
+    bland = 'class NpzMatrixSource:\n    """One fornax .npz market dir behind the bars."""\n'
+    half = 'class NpzMatrixSource:\n    """Survivor-biased, but no ticket reference."""\n'
+
+    assert carries_bias_warning(loud)
+    assert not carries_bias_warning(bland)
+    assert not carries_bias_warning(half)
+    assert not carries_bias_warning("class NpzMatrixSource:\n    pass\n")
+
+
 def test_the_detector_separates_a_docstring_from_a_comment_positive_control() -> None:
-    """第四个阳性对照,钉住两条断言**量的不是同一件事**:AST 那层只认 docstring。"""
+    """第六个阳性对照,钉住两条断言**量的不是同一件事**:AST 那层只认 docstring。"""
     comment_only = "def f() -> None:\n    # a survivorship-free matrix pads with NaN\n    pass\n"
 
     assert docstring_claims(comment_only) == []

@@ -7,9 +7,12 @@ abroad. This runs the two most-studied factors — 12-1 momentum and low-volatil
 sectionally WITHIN each of several non-US markets, on the fornax global .npz matrices.
 
 CAVEAT (qs-5kkj): those matrices are severely survivor-biased — the ticker list is the vendor's
-currently-listed snapshot back-filled through history, with no delisting anywhere in 64 years.
-The bias inflates results, so a REJECT here is if anything understated and stands; any PASS would
-NOT be admissible without re-running on a delisting-inclusive universe.
+currently-listed snapshot back-filled through history. The measurement behind that (no delisting
+anywhere in 64 years, 6 distinct last-observation years all >= 2021) was run on the `us` dir ONLY;
+the non-US dirs this file actually uses come off the same vendor pipeline, so assume the same
+until someone measures them — an unmeasured market is not a clean one. The bias inflates results,
+so a REJECT here is if anything understated and stands; any PASS would NOT be admissible without
+re-running on a delisting-inclusive universe.
 
 The n_trials count is deliberately the FULL sweep (2 factors x N countries), because searching many
 countries for a survivor IS multiple testing — the deflated-Sharpe gate must charge for the search,

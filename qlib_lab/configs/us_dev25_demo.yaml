@@ -5,7 +5,9 @@
 #   uv run qlab dump --csv-dir .staging/us_dev --qlib-dir .qlib_data/us_dev
 #   uv run qlab mine --recipe configs/us_dev25_demo.yaml --qlib-dir .qlib_data/us_dev
 # NOTE: this breadth is a dev-loop check, not research — real runs use the fornax
-# panels (thousands of names, survivorship-free) via stage_close_panel bundles.
+# panels (thousands of names) via stage_close_panel bundles. Those panels are severely
+# survivor-biased (currently-listed ticker snapshot back-filled through history — qs-5kkj);
+# read NpzMatrixSource's class docstring before treating a mined factor as a verdict.
 name: usdev
 universe: us_dev_baseline
 region: us
