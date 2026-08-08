@@ -302,26 +302,27 @@ def test_pod_k_reuses_the_very_parameters_it_forwards_positive_control() -> None
 
 
 @pytest.mark.parametrize(
-    ("pod", "local", "harness"),
+    ("pod", "local", "harness", "expr"),
     [
-        ("podD_margin_flow", 60, 20),
-        ("podE_billboard_flow", 20, 5),
-        ("podF_preannounce_drift", 30, 20),
-        ("podF2_preannounce_neutral", 30, 20),
-        ("podL_preannounce_tail", 30, 20),
+        ("podD_margin_flow", 60, 20, "max(max(RET_WINDOWS), HOLDING)"),
+        ("podE_billboard_flow", 20, 5, "max(HOLD_DAYS, 20)"),
+        ("podF_preannounce_drift", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
+        ("podF2_preannounce_neutral", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
+        ("podL_preannounce_tail", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
     ],
 )
 def test_the_misalignment_magnitudes_are_on_record_positive_control(
-    pod: str, local: int, harness: int
+    pod: str, local: int, harness: int, expr: str
 ) -> None:
-    """提取器**真的会响**:给它已知错位的 pod,它报出的必须是这两个具体的数。
+    """提取器**真的会响**:给它已知错位的 pod,它报出的必须是这两个具体的数和那一行原文。
 
-    只断言"不相等"是不够的 —— 一个把两边都读成 0 和 1 的提取器也满足它。数值落到记录里,
-    后续票改 podD/podE 的 lookback 申报时就有 old-vs-new 的锚。
+    只断言"不相等"是不够的 —— 一个把两边读成 0 和 1 的提取器也满足它。数值落到记录里,
+    后续票改 podD/podE 的 lookback 申报时就有 old-vs-new 的锚;表达式原文一起落,是因为
+    改动会发生在**那一行**上,而一条只认数字的记录说不清改的是哪一行。
     """
     cut = _pod_cut(pod)
 
-    assert (cut.local_embargo, cut.harness_embargo) == (local, harness)
+    assert (cut.local_embargo, cut.harness_embargo, cut.expr) == (local, harness, expr)
 
 
 def test_every_recutting_pod_is_covered_positive_control() -> None:
