@@ -36,7 +36,9 @@ class NpzMatrixSource(DataSource):
     (51 687 tickers x 16 778 days, 1962→2026): of the 46 657 names with >= 250 observations,
     the last-observation year takes only **six** distinct values and every one of them is
     >= 2021 — no delisting anywhere in 64 years. Spot checks agree: ENRN, LEH, WCOM, TWTR,
-    ATVI, SIVB and FRC are all absent.
+    ATVI, SIVB and FRC are all absent. Only the ``us`` dir has been measured; the other equity
+    dirs come off the same vendor pipeline, so assume the same until someone measures them —
+    an unmeasured market is not a clean one.
 
     NaN cells outside a name's quoted history *are* preserved rather than forward-filled, which
     is easy to mistake for delisting coverage. It is not the same property: a fill rule says
