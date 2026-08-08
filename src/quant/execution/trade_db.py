@@ -158,6 +158,25 @@ _STATE_RANK: dict[str, int] = {
 }
 
 
+def _monotonic_status(old: str | None, new: str) -> str:
+    """The status that survives a venue message — never a lower rank, terminal freezes.
+
+    Shared by :meth:`TradeDB.record` (``orders``, keyed on the venue ``order_id``) and
+    :meth:`TradeDB.record_submit` (``order_lifecycle``, keyed on our ``client_id``) so
+    the two journals cannot answer the same out-of-order message two different ways —
+    which is exactly what qs-p6sx was: the guard existed, but only on the journal that
+    no production caller wrote to.
+    """
+    if old is None:
+        return new
+    old_rank = _STATE_RANK.get(old, 0)
+    if old_rank >= 4:
+        return old  # terminal: whichever terminal landed first wins
+    if _STATE_RANK.get(new, 0) < old_rank:
+        return old  # backward (out-of-order / re-delivered) message: ignore
+    return new
+
+
 class TradeDB:
     """Append-ish sqlite store; ``record`` is idempotent on ``order.id``."""
 
@@ -206,11 +225,30 @@ class TradeDB:
         ``order_id`` the column keeps whichever book was recorded first
         (``COALESCE``): a later status-only update that doesn't pass ``book=`` must
         not blank out attribution a prior call already established.
+
+        MONOTONIC (qs-p6sx): the same ``_monotonic_status`` guard :meth:`record_submit`
+        applies to ``order_lifecycle`` — status only advances, ``filled_qty`` only
+        grows, terminal freezes. It lives HERE rather than at the three production call
+        sites (``daily``/``heartbeat``/``router``) because "an out-of-order venue
+        message cannot regress a persisted order" is an invariant of the journal, not a
+        courtesy each caller has to remember; before this, the guard existed one table
+        over and every production writer bypassed it. ``avg_fill_price``/``created_at``
+        become ``COALESCE`` for the same reason: a late status-only message carrying
+        neither must not blank out the fill price / creation time an earlier one
+        established, leaving a FILLED row with no price.
         """
         if not order.id:
             return
         created = order.created_at.isoformat() if order.created_at is not None else None
         with closing(self._conn()) as conn, conn:
+            prior = conn.execute(
+                "SELECT status, filled_qty FROM orders WHERE order_id = ?", (order.id,)
+            ).fetchone()
+            status = order.status.value
+            filled = order.filled_qty
+            if prior is not None:
+                status = _monotonic_status(str(prior["status"]), status)
+                filled = max(filled, float(prior["filled_qty"]))
             conn.execute(
                 """
                 INSERT INTO orders (
@@ -220,8 +258,8 @@ class TradeDB:
                 ON CONFLICT(order_id) DO UPDATE SET
                     status=excluded.status,
                     filled_qty=excluded.filled_qty,
-                    avg_fill_price=excluded.avg_fill_price,
-                    created_at=excluded.created_at,
+                    avg_fill_price=COALESCE(excluded.avg_fill_price, orders.avg_fill_price),
+                    created_at=COALESCE(excluded.created_at, orders.created_at),
                     book=COALESCE(orders.book, excluded.book)
                 """,
                 (
@@ -231,8 +269,8 @@ class TradeDB:
                     order.side.value,
                     order.type.value,
                     order.qty,
-                    order.status.value,
-                    order.filled_qty,
+                    status,
+                    filled,
                     order.avg_fill_price,
                     created,
                     book,
@@ -295,13 +333,9 @@ class TradeDB:
             ).fetchone()
             if prior is not None:
                 old_status = str(prior["status"])
-                old_rank = _STATE_RANK.get(old_status, 0)
-                # terminal freezes; otherwise status advances only to a >= rank.
-                if old_rank >= 4:
-                    new_status = old_status
+                new_status = _monotonic_status(old_status, new_status)
+                if _STATE_RANK.get(old_status, 0) >= 4:
                     ts = str(prior["updated_at"])  # done — don't bump on spurious late msgs
-                elif _STATE_RANK.get(new_status, 0) < old_rank:
-                    new_status = old_status  # ignore a backward (out-of-order) transition
                 new_filled = max(new_filled, float(prior["filled_qty"]))
             conn.execute(
                 """

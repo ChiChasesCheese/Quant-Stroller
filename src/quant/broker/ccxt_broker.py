@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from quant.broker.base import BaseBroker
+from quant.broker.order_state import advance
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 
@@ -115,7 +116,12 @@ class CCXTBroker(BaseBroker):
         avg = resp.get("average")
         order.avg_fill_price = float(avg) if avg else None
         raw_status = str(resp.get("status") or "").lower()
-        order.status = _status_from_ccxt(raw_status, filled=filled, qty=order.qty)
+        # ``_status_from_ccxt`` says what the venue MEANS; ``advance`` says whether the
+        # lifecycle can get there from here (qs-p6sx) — a stale/out-of-order report that
+        # would regress this order is dropped, not assigned, and never raises mid-submit.
+        order.status = advance(
+            order.status, _status_from_ccxt(raw_status, filled=filled, qty=order.qty)
+        )
         return order
 
     def cancel(self, order_id: str) -> None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import cast
 
 from quant.broker.base import BaseBroker
+from quant.broker.order_state import advance
 from quant.config import settings
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
@@ -86,7 +87,10 @@ class AlpacaBroker(BaseBroker):
         raw_status = str(resp.status).split(".")[-1].lower()
         # A synchronous response is acknowledged, but terminal venue states must
         # remain terminal. Unknown non-terminal states conservatively stay OPEN.
-        order.status = _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN)
+        # The map says what the venue MEANS; ``advance`` says whether the lifecycle
+        # can get there from here (qs-p6sx) — a stale/out-of-order report that would
+        # regress this order is dropped, not assigned, and never raises mid-submit.
+        order.status = advance(order.status, _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN))
         order.filled_qty = float(resp.filled_qty or 0.0)
         order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None
         return order

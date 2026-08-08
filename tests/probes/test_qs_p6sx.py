@@ -16,13 +16,15 @@
 
 探针不碰 venue:直接把两条 venue 消息(先 FILLED,后迟到的 OPEN)按顺序喂给生产写入口,
 问它持久化下来的是哪一个。
+
+**已修复**:守卫下沉到 ``record()`` 自己(``_monotonic_status``,与 ``record_submit``
+同一个函数),三个调用点不动 —— 「乱序 venue 消息不能倒退持久化状态」是这本账的不变量,
+不是每个调用者要记得的礼节。xfail 已摘,下面四条现在都是常绿的回归守卫。
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-
-import pytest
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
@@ -59,10 +61,6 @@ def _late_open_msg() -> Order:
     return _venue_msg(OrderStatus.OPEN, filled=0.0, price=None)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-p6sx: record() 的 ON CONFLICT 无条件 status=excluded.status,迟到的 OPEN 把 FILLED 退回未成交",
-)
 def test_a_late_open_does_not_un_fill_the_orders_journal(tmp_path: Path) -> None:
     """核心契约:没有任何一条持久化路径能让订单状态倒退——包括生产实际走的那条。"""
     db = TradeDB(tmp_path / "trades.db")

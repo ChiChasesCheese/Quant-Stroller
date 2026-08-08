@@ -12,6 +12,7 @@ from quant.broker.order_state import (
     TERMINAL,
     IllegalOrderTransitionError,
     InFlightBarrierError,
+    advance,
     ensure_mutable,
     is_in_flight,
     transition,
@@ -61,6 +62,57 @@ def test_legal_transitions(src: OrderStatus, dst: OrderStatus) -> None:
 def test_cannot_cancel_while_in_flight_via_transition() -> None:
     with pytest.raises(IllegalOrderTransitionError):
         transition(OrderStatus.SUBMITTED, OrderStatus.CANCELED)
+
+
+# ---- qs-p6sx: advance() — the clamp venue adapters report a status through ----------
+
+
+@pytest.mark.parametrize(
+    ("current", "reported"),
+    [
+        # the venue collapsed our SUBMITTED hop into one synchronous ack
+        (OrderStatus.PENDING, OrderStatus.OPEN),
+        (OrderStatus.PENDING, OrderStatus.PARTIAL),
+        (OrderStatus.PENDING, OrderStatus.EXPIRED),
+        # single legal hop: same answer as transition()
+        (OrderStatus.PENDING, OrderStatus.FILLED),
+        (OrderStatus.SUBMITTED, OrderStatus.OPEN),
+        (OrderStatus.OPEN, OrderStatus.FILLED),
+    ],
+)
+def test_advance_accepts_anything_still_reachable(
+    current: OrderStatus, reported: OrderStatus
+) -> None:
+    """A venue report is not a single hop: intermediates we never observed still happened."""
+    assert advance(current, reported) is reported
+
+
+@pytest.mark.parametrize(
+    ("current", "reported"),
+    [
+        (OrderStatus.FILLED, OrderStatus.OPEN),  # the delayed OPEN that must not un-fill
+        (OrderStatus.FILLED, OrderStatus.CANCELED),  # first terminal wins
+        (OrderStatus.CANCELED, OrderStatus.OPEN),
+        (OrderStatus.OPEN, OrderStatus.PENDING),
+        (OrderStatus.PARTIAL, OrderStatus.OPEN),
+    ],
+)
+def test_advance_ignores_a_regression_instead_of_raising(
+    current: OrderStatus, reported: OrderStatus
+) -> None:
+    """Out-of-order/duplicate venue messages are routine — dropping one must not take
+    the process down mid-submit, which is why this swallows where transition() raises."""
+    with pytest.raises(IllegalOrderTransitionError):
+        transition(current, reported)
+    assert advance(current, reported) is current
+
+
+@pytest.mark.parametrize(
+    "status", [OrderStatus.OPEN, OrderStatus.PARTIAL, OrderStatus.FILLED, OrderStatus.PENDING]
+)
+def test_advance_is_a_no_op_on_a_redelivered_status(status: OrderStatus) -> None:
+    """The same message twice (venue retry) leaves the order exactly where it was."""
+    assert advance(status, status) is status
 
 
 def test_expired_is_terminal_and_distinct_from_canceled() -> None:

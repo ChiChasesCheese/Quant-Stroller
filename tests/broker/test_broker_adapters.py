@@ -89,6 +89,18 @@ def test_ccxt_submit_preserves_terminal_venue_status(
     assert _ccxt_broker(mock).submit(_order()).status is expected
 
 
+def test_ccxt_submit_will_not_regress_an_already_filled_order() -> None:
+    """qs-p6sx: the venue status map goes through the lifecycle machine, so a stale
+    ``open`` response cannot un-fill the order object the caller handed us — and it
+    is dropped, not raised, because out-of-order venue messages are routine."""
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o1", "status": "open", "filled": 0.0, "average": None}
+    already_filled = _order()
+    already_filled.status = OrderStatus.FILLED
+
+    assert _ccxt_broker(mock).submit(already_filled).status is OrderStatus.FILLED
+
+
 def test_ccxt_submit_passes_post_only_param() -> None:
     mock = MagicMock()
     mock.create_order.return_value = {"id": "o2", "filled": 0.0, "average": None}
@@ -321,6 +333,25 @@ def test_alpaca_submit_preserves_terminal_venue_status(
         )
     )
     assert order.status is expected
+
+
+def test_alpaca_submit_will_not_regress_an_already_filled_order() -> None:
+    """qs-p6sx, mirroring the ccxt case: ``_ALPACA_STATUS_MAP`` still says what the venue
+    means, but the lifecycle machine decides whether we can get there from here."""
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1", status="new", filled_qty=0.0, filled_avg_price=None
+    )
+    already_filled = Order(
+        client_id="c1",
+        symbol=Symbol.parse("us.stock.AAPL"),
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=3.0,
+        status=OrderStatus.FILLED,
+    )
+
+    assert _alpaca_broker(client).submit(already_filled).status is OrderStatus.FILLED
 
 
 def test_alpaca_positions_reshape_equity_and_crypto() -> None:
