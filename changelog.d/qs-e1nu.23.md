@@ -1,4 +1,4 @@
-## 2026-08-09 · 记分板投影诚实性:未申报的 arm 不再冒名榜首(qs-e1nu.23,#PR)
+## 2026-08-09 · 记分板投影诚实性:未申报的 arm 不再冒名榜首(qs-e1nu.23,[#662](https://github.com/ChiChasesCheese/Quant-Stroller/pull/662))
 
 qs-hbo7(#650)的诚实重判在**投影侧**留了三条尾巴。共同点是**日志是对的,读法是宽松的**——
 所以修的全是读模型,`src/quant/experiment/ledger.py` 之外一行 src 未动。按 ADR-0012 探针先行:
