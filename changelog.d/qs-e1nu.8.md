@@ -69,6 +69,17 @@
   docstring 里:(1) 返回 `list[RoutineResult]` 是全仓调用方和测试依赖的契约;(2) 该失败已经
   fail-closed(一单未发),红色 flow 状态是**告警偏好**而非安全属性。想要红灯的部署设
   `raise_on_trading_failure=True`,在**告警发布之后**抛 `TradingHaltedError`。
+- **独立复审(#655)后的修补**:(1) sma_demo 分支里 `demo_broker` 的拒绝原先**抛出** `daily_flow`,
+  于是它成了本 flow 里**唯一到不了告警流**的结局 —— 正是本碎片替 book 路径否掉的那条(抛出
+  跳过 `publish_routine_alerts`)。改为同款「回报不抛出」,并入 `flow-summary`。(2) 金标的
+  `_comparable` 原先还悄悄 pop 掉 `arrival_price`,与「仅剔除 id 与 created_at」的说法不符;
+  复审证明该 pop 不必要,而 `arrival_price` 恰是 `Order` 上唯一会被 venue 构造改动的执行质量
+  字段 —— 最不该静默丢的那个,已删。(3)「真 venue 绝不种本地持仓」此前只在**工厂**上有测,
+  **调用点**没有:给非 paper 分支加 `positions=` 能让全套测试保持绿(stub 吞 `**kw` 看不见),
+  而运行时首次 live(`snap_positions=None`)恰好静默过船 —— 现在断言在**入参**上。
+  (4) `_MintToken` 自身可变且经 `clearance._token` 可达,honest-limits 补一条:它把伪造从
+  「一行 `dataclasses.replace`(看起来像普通库用法)」变成「对私有字段做蓄意手术」,那是评审
+  能不能漏掉的真实差别,**不是**防篡改。
 - 探针:`tests/probes/test_qs_e1nu_8.py` —— 九条缺陷主张 + 九条阳性对照(红版在提交历史里,
   修复后全部转绿并留作常绿回归守卫)。阳性对照守住两个方向:paper 模式下这条路径确实会成交
   (否则「没成交」是同义反复),以及 venue 手上真没有的本地在途单必须**仍然**算漂移。

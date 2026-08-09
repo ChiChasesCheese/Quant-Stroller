@@ -1457,23 +1457,42 @@ def daily_flow(
         # trade through" has exactly ONE answer everywhere — and so a machine, not a
         # reviewer's memory, is what stops a demo reaching a real venue: `demo_broker`
         # resolves via `resolve_brokers` and then hard-rejects anything non-paper.
-        broker = demo_broker(parsed[0].market_full if parsed else "us.stock", cash=cash)
-        place_paper_orders(signals, broker, manager=flow_protection_manager())
-        acct = broker.account()
-        logger.info(
-            "Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions)
-        )
-        results.append(
-            RoutineResult(
-                name="signals",
-                ok=bool(signals),
-                n_output=len(signals),
-                detail=(
-                    f"{len(signals)} symbols with actions" if signals else "zero signals produced"
-                ),
-                data={"actions": signals, "non_prod": True, "path": "sma_demo"},
+        #
+        # Reported, not raised — the same rule the book path follows, and for the same
+        # reason: an exception escaping here skips `publish_routine_alerts` entirely, so
+        # the refusal would be the ONE outcome in this flow that never reaches the alert
+        # stream. (Review of #655 caught this branch doing exactly that.)
+        try:
+            broker = demo_broker(parsed[0].market_full if parsed else "us.stock", cash=cash)
+        except LiveBrokerConfigError as exc:
+            results.append(
+                RoutineResult(
+                    name="signals",
+                    ok=False,
+                    n_output=0,
+                    detail=f"venue_mode={venue_mode()!r} rejected the NON-PROD demo ({exc})",
+                    data={"non_prod": True, "path": "sma_demo", "venue": "rejected"},
+                )
             )
-        )
+        else:
+            place_paper_orders(signals, broker, manager=flow_protection_manager())
+            acct = broker.account()
+            logger.info(
+                "Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions)
+            )
+            results.append(
+                RoutineResult(
+                    name="signals",
+                    ok=bool(signals),
+                    n_output=len(signals),
+                    detail=(
+                        f"{len(signals)} symbols with actions"
+                        if signals
+                        else "zero signals produced"
+                    ),
+                    data={"actions": signals, "non_prod": True, "path": "sma_demo"},
+                )
+            )
         patrol_symbols = symbols
     else:
         raise ValueError(

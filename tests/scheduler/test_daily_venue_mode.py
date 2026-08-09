@@ -89,10 +89,16 @@ def _run(spec: BookSpec, tmp_path: Path, *, day: int, mark: float, db: str = "tr
 def _pre_change_twin(spec: BookSpec, tmp_path: Path, *, day: int, mark: float) -> TickResult:
     """The pre-qs-e1nu.8 assembly, verbatim: name the class, pass the same arguments.
 
-    Not a call into ``daily`` — that is the code under test. This is the shape the old
-    ``_run_book_path`` had inline (``PaperBroker(...)`` → ``BrokerRouter`` → the boot gate
-    → ``rebalance_book``), so a difference here is a real behavior change, not a
-    disagreement between two helpers.
+    What this twin reproduces is the part this ticket CHANGED — the venue-construction
+    block ``_run_book_path`` used to have inline (``PaperBroker(...)`` → ``BrokerRouter``
+    → the boot gate) — and then hands off to ``rebalance_book`` exactly as the old code
+    did. It is deliberately NOT an independent reimplementation of the whole path: it does
+    call ``rebalance_book``, which this PR also touched, so this comparison alone cannot
+    catch a regression that lives INSIDE ``rebalance_book`` (its one change is the
+    clearance branch, pinned separately in section 3).
+
+    Stated precisely so the claim survives review: what is proven here is *the venue
+    switch moved no number in paper mode*, not *nothing in daily changed*.
     """
     db = TradeDB(tmp_path / "twin.db")
     snapshot = db.load_account()
@@ -130,13 +136,18 @@ def _comparable(tick: TickResult) -> dict[str, Any]:
     differ between two runs of identical code — excluding them is what makes "bit-identical"
     a statement about the book instead of about the RNG. Everything else is compared, so a
     new field added to ``TickResult`` later joins this comparison automatically.
+
+    **Exactly two exclusions, and no more.** An earlier revision also popped
+    ``arrival_price``, which review showed to be both unnecessary (the comparison passes
+    without it) and the single worst field to drop silently: it is the one field on an
+    ``Order`` that a change of venue construction would move, i.e. precisely the execution
+    quality this file exists to prove did not move.
     """
 
     def _order(o: Order) -> dict[str, Any]:
         d = o.model_dump()
         d.pop("id", None)
         d.pop("created_at", None)
-        d.pop("arrival_price", None)
         return d
 
     return {
@@ -627,20 +638,40 @@ def test_a_sandbox_book_trades_through_the_resolved_venue_under_a_real_clearance
     """The property this whole ticket exists for, stated positively.
 
     With ``venue_mode='sandbox'`` the production book path must (1) take its broker from
-    the switch, (2) mint a REAL ``BootClearance`` against that broker — no exemption, and
-    (3) actually send the order there. The pre-qs-e1nu.8 code failed all three silently:
-    it filled on an in-process ``PaperBroker`` and reported success.
+    the switch, (2) ask for it WITHOUT local positions, (3) mint a REAL ``BootClearance``
+    against that broker — no exemption, and (4) actually send the order there. The
+    pre-qs-e1nu.8 code failed all of them silently: it filled on an in-process
+    ``PaperBroker`` and reported success.
+
+    (2) is here because review's mutation found the gap: the "never seed a real venue with
+    local positions" rule was tested only at the FACTORY, never at the call site. Adding
+    ``positions=snap_positions`` to the non-paper branch left the whole suite green,
+    because a stub that swallows ``**kw`` sees nothing.
+
+    **Two days, not one**, and that is the whole point of the shape: on day 1
+    ``snap_positions`` is ``None``, so a call-site mutation passes ``positions=None`` and
+    an argument assertion on day 1 alone stays green too (verified — the first attempt at
+    this test did exactly that). Only day 2, resuming from a persisted snapshot, has a
+    non-empty ``snap_positions`` for the mutation to leak. At runtime that day fails closed
+    (the factory raises), but the assertion has to exist here or nothing pins the call site
+    at all.
     """
     import quant.scheduler.flows.daily as daily_mod
 
     venue = _RecordingVenue(cash=100_000.0)
     clearances: list[BootClearance] = []
+    resolve_kwargs: list[dict[str, Any]] = []
     monkeypatch.setattr(
         broker_factory,
         "_settings",
         lambda: Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
     )
-    monkeypatch.setattr(daily_mod, "resolve_brokers", lambda market, **kw: [venue])
+
+    def _resolve(market: str, **kw: Any) -> list[BaseBroker]:
+        resolve_kwargs.append({"market": market, **kw})
+        return [venue]
+
+    monkeypatch.setattr(daily_mod, "resolve_brokers", _resolve)
     real_gate = daily_mod.require_aligned_boot
 
     def _spy_gate(*args: Any, **kwargs: Any) -> BootClearance:
@@ -650,19 +681,65 @@ def test_a_sandbox_book_trades_through_the_resolved_venue_under_a_real_clearance
 
     monkeypatch.setattr(daily_mod, "require_aligned_boot", _spy_gate)
 
-    result = _run(_spec(), tmp_path, day=3, mark=100.0)
+    spec = _spec()
+    result = _run(spec, tmp_path, day=3, mark=100.0)
 
     assert result.ok is True
     assert result.n_output == 1
     # (1) the order went to the switch's venue, not to some paper broker
     assert [str(o.symbol) for o in venue.received] == [str(AAA)]
     assert result.data["positions"][str(AAA)] == pytest.approx(500.0)
-    # (2) a REAL clearance, minted against THAT broker — not the simulated-venue exemption
+    # (3) a REAL clearance, minted against THAT broker — not the simulated-venue exemption
     (clearance,) = clearances
     assert clearance.reconciled is True
     assert clearance.exemption == ""
     assert clearance.venue.startswith("_RecordingVenue:")
-    # (3) the venue's own truth is what got persisted for tomorrow's reconcile
+    # (4) the venue's own truth is what got persisted for tomorrow's reconcile
     cash, positions = _snapshot(tmp_path / "trades.db")
     assert positions[str(AAA)] == pytest.approx(500.0)
     assert cash == pytest.approx(50_000.0)
+
+    # Day 2 — the run that HAS a snapshot, i.e. the only one where a call-site
+    # `positions=snap_positions` mutation has anything to leak.
+    day2 = _run(spec, tmp_path, day=4, mark=100.0)
+    assert day2.ok is True
+
+    # (2) on EVERY resolve, the venue was asked for WITHOUT local positions — checked on
+    # the ARGUMENTS, because a stub that only returns a broker cannot see what it was
+    # asked for, and checked on day 2 because day 1's snap_positions is None regardless.
+    assert len(resolve_kwargs) == 2
+    for asked in resolve_kwargs:
+        assert asked["market"] == "us.stock"
+        assert asked["mode"] == "sandbox"
+        assert asked.get("positions") is None
+    # the snapshot day 2 resumed from really was non-empty — without this the loop above
+    # could be vacuously satisfied by a book that never held anything.
+    assert _snapshot(tmp_path / "trades.db")[1][str(AAA)] == pytest.approx(500.0)
+
+
+def test_a_rejected_demo_venue_still_reaches_the_alert_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of #655: the demo's venue refusal escaped ``daily_flow`` as an exception, so
+    it was the ONE outcome in this flow that never reached ``publish_routine_alerts`` —
+    the exact anti-pattern this PR's changelog rejects for the book path. Reported now,
+    same as a boot HALT, and it joins the flow-level summary like any trading failure."""
+    import quant.scheduler.flows.daily as daily_mod
+    from quant.scheduler.flows.daily import daily_flow
+
+    alert_path = tmp_path / "routine_alerts.jsonl"
+    monkeypatch.setattr(daily_mod, "resolve_brokers", lambda market, **kw: [_NotPaper()])
+    monkeypatch.setattr(daily_mod, "fetch", lambda symbols, **kw: [AAA])
+    monkeypatch.setattr(daily_mod, "generate_signals", lambda parsed, **kw: {str(AAA): 1})
+
+    out = daily_flow(["us.stock.AAA"], sma_demo=True, run_patrol=False, alert_path=alert_path)
+
+    signals = next(r for r in out if r.name == "signals")
+    assert signals.ok is False
+    assert signals.n_output == 0
+    assert signals.data["venue"] == "rejected"
+    # it is a TRADING failure, so the flow-level red light fires too
+    summary = next(r for r in out if r.name == "flow-summary")
+    assert summary.data["halted"] == ["signals"]
+    # and it is durable, not just a return value
+    assert '"signals"' in alert_path.read_text()

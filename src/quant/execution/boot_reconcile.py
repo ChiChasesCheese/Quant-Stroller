@@ -48,8 +48,18 @@ Honest about Python's limits (same discipline as ``quant.experiment.battery``'s
   ``__post_init__`` (``replace`` raises at the forge) AND again in
   :func:`require_reconciled` (a post-construction ``object.__setattr__`` on a
   ``slots=True`` frozen dataclass still works, and that one only the read-time check
-  can catch). Deliberately not a ``__replace__`` override, which would have closed one
-  spelling rather than the property.
+  can catch). Deliberately not a ``__replace__`` override, which would have closed the
+  one spelling ``replace`` rather than the shape "fields that do not match their mint".
+- **The token is itself reachable and mutable** (found in review of qs-e1nu.8, and the
+  reason the bullet above says "shape", not "property"): ``clearance._token`` is an
+  attribute of every clearance, ``_MintToken`` has ``__slots__`` but no frozenness, so a
+  caller who is already willing to use ``object.__setattr__`` can rewrite the token to
+  agree with rewritten fields and pass :func:`require_reconciled`. This is INSIDE the
+  CI-strength-not-compiler-strength limit stated above rather than a new hole — the same
+  caller could always monkeypatch the reader — but it is the honest ceiling on what the
+  token buys: it converts forgery from a one-liner (``dataclasses.replace``, which looks
+  like ordinary library use) into deliberate attribute surgery on a private field. That
+  is a real change in what a reviewer can miss, and it is not tamper-proofing.
 
 **Reading a clearance (qs-e1nu.8)**: :func:`require_reconciled` is the one sanctioned
 reader, and it exists because ``assert clearance.reconciled`` is not enough. A clearance
@@ -88,14 +98,16 @@ from quant.execution.trade_db import TradeDB
 _QTY_TOL = 1e-6
 
 #: How old a :class:`BootClearance` may be before :func:`require_reconciled` refuses it
-#: (qs-e1nu.8). Deliberately GENEROUS: a boot clearance answers "did we reconcile since
-#: this process started", and a legitimate holder is a long-running session — a Prefect
-#: book path mints and spends one within milliseconds, but a ``LiveHeartbeat`` that came
-#: up at the open and is still ticking at the close has held the same one all day. One
-#: day is tight enough that last week's reconcile can never clear today's first order
-#: (the failure this bound exists for) and loose enough that it is not an operational
-#: tripwire for any session that legitimately spans a trading day. A caller that wants
-#: a tighter bound passes ``max_age=``; there is no way to ask for no bound at all.
+#: (qs-e1nu.8).
+#:
+#: The ONE caller today (``daily._venue_clearance``, via ``_run_book_path``) mints and
+#: spends a clearance within the same call — milliseconds — so this bound is slack for
+#: every existing consumer and cannot be calibrated from one. It is sized for the reader
+#: that will exist: a long-running driver that comes up at the open, holds one clearance,
+#: and is still ticking at the close. One day is tight enough that last week's reconcile
+#: can never clear today's first order (the failure the bound exists for) and loose enough
+#: not to become a tripwire for a session that legitimately spans a trading day. A caller
+#: that wants tighter passes ``max_age=``; there is no way to ask for no bound at all.
 DEFAULT_CLEARANCE_MAX_AGE = timedelta(hours=24)
 
 
