@@ -105,16 +105,30 @@ def settings() -> Settings:
     return Settings()
 
 
-#: Credential names as they appear in the URLs and env dumps this repo produces
-#: (``api_token`` — EODHD; ``api_key``/``apikey``/``access_token`` — the rest). Matched
-#: case-insensitively; the value runs to the next ``&``, whitespace or quote.
+#: Credential names as they appear in the URLs, env dumps and object reprs this repo
+#: produces (``api_token`` — EODHD; ``api_key``/``apikey``/``access_token`` — the rest).
+#: Matched case-insensitively.
 #:
-#: The leading ``[\w.-]*`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…``
-#: redacts as readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a
-#: word character, so ``\b`` never matches inside ``EODHD_API_KEY`` and the most likely
-#: env-dump spelling of the secret slipped straight through.
+#: Five capture groups, because the *delimiters* have to survive the substitution while
+#: the value does not: identifier, separator, opening quote, value, closing quote.
+#:
+#: * ``[\w.-]*`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…`` redacts as
+#:   readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a word
+#:   character, so ``\b`` never matches inside ``EODHD_API_KEY``.
+#: * The separator accepts ``:`` as well as ``=``, and a quote *before* it — that is the
+#:   mapping spelling (``{"eodhd_api_key": "…"}`` in JSON, ``{'api_token': '…'}`` in a
+#:   dict repr), which the ``=``-only pattern passed through untouched.
+#: * The value class excludes quotes, so a quoted value has to be matched as
+#:   quote/value/quote or not at all. The ``=``-only pattern had no quote groups, which
+#:   made ``eodhd_api_key='SECRET'`` — the shape pydantic's **real** ``repr`` emits —
+#:   match nothing at all and print in full (qs-e1nu.18 N3).
+#:
+#: ``+`` (not ``*``) on the value: ``eodhd_api_key=''`` then stays verbatim instead of
+#: becoming ``eodhd_api_key='***'``. "Configured but empty" and "configured and secret"
+#: are different diagnoses, and only the second one is worth hiding.
 _SECRET_IN_TEXT = re.compile(
-    r"(?i)([\w.\-]*(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))=([^&\s\"'<>]+)"
+    r"(?i)([\w.\-]*(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))"
+    r"(['\"]?\s*[=:]\s*)(['\"]?)([^&\s\"'<>]+)(['\"]?)"
 )
 
 
@@ -133,9 +147,77 @@ def redact_secrets(text: str) -> str:
     debugger, an issue comment). Filter it where it is built, and logging is covered too.
 
     Errs toward over-redaction: a pagination cursor spelled ``next_token=`` loses its value
-    too. Under-redaction publishes a credential; over-redaction costs a diagnostic string.
+    too, and so does the word after a sentence's "token:". Under-redaction publishes a
+    credential; over-redaction costs a diagnostic string.
     """
-    return _SECRET_IN_TEXT.sub(lambda m: f"{m.group(1)}=***", text)
+    return _SECRET_IN_TEXT.sub(
+        lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}***{m.group(5)}", text
+    )
+
+
+def redact_exception_chain(exc: BaseException) -> BaseException:
+    """Redact ``exc`` **and every exception reachable from it**, in place.
+
+    Rewriting one exception's ``args`` is not redaction — it is redaction of the *top of a
+    chain*. ``requests`` proves the point: ``HTTPAdapter.send`` catches urllib3's
+    ``MaxRetryError`` and, *inside that except block*, raises ``ConnectionError(e)`` with no
+    ``from`` — so the original lands on ``__context__``, holding the full request URL with
+    ``api_token=<key>`` in it. ``traceback.format_exception`` (and therefore pytest, CI logs
+    and every pasted traceback) walks that chain and prints each link. Measured on the real
+    stack: top-level ``str(exc)`` had 0 hits — #637 works — while the rendered chain had 2.
+
+    Walks ``__cause__`` *and* ``__context__``, both, with an id-set: the two can be set to
+    different exceptions on the same link, so the reachable set is a graph, not a list.
+
+    Two things get rewritten on each link:
+
+    * ``args`` — with ``str()`` applied to non-string members, because the leak is usually
+      an *exception object* sitting in ``args`` (that is exactly how the first cut of the
+      qs-wm55 fix was defeated);
+    * ``errno`` / ``strerror`` / ``filename`` / ``filename2`` when they are strings.
+      ``OSError`` — which ``requests.RequestException`` inherits from — caches the first two
+      positional arguments into ``errno``/``strerror`` at construction, and ``__str__`` reads
+      *those attributes*, not ``args``. So on a two-positional-arg ``RequestException`` the
+      "rewrite args" idiom is a **silent no-op**: ``str(exc)`` keeps printing the original
+      (qs-e1nu.18 N4). ``requests`` itself always constructs with a single positional arg, so
+      there is no live leak through this shape today — but ``provision.py`` advertises its
+      catch as the seam *every* vendor reaches the baseline through, and that promise has to
+      hold for a vendor that raises with two.
+
+    **Known residual — this closes the messages, not the frame arguments.** The credential
+    is in the URL because EODHD authenticates by query string, so the request layer holds it
+    in plaintext no matter what this function does. Measured against a real
+    requests+urllib3 failure, pytest's long-style traceback rendered the key 14 times: 2 in
+    exception messages (which this closes) and 12 as *frame arguments* — urllib3's ``url``,
+    requests' ``params``/``kwargs``, and the literal HTTP request bytes. No redaction of
+    exception objects can reach those; only not rendering such a traceback can, which is why
+    ``tests/conftest.py`` scrubs pytest's report text as a second layer. A structural fix
+    needs the credential out of the query string (a header), i.e. vendor support.
+
+    Returns ``exc`` so a caller building a replacement message can interpolate it directly
+    (``f"... {redact_exception_chain(exc)}"``). A caller that re-raises the *same* exception
+    should call this and then ``raise`` bare, which keeps the original traceback.
+
+    Only the ``OSError``-cached attributes are rewritten, not every string attribute: a
+    vendor exception's ``url``/``request`` are load-bearing for retry logic, and silently
+    rewriting them would turn a disclosure bug into a behaviour bug.
+    """
+    seen: set[int] = set()
+    pending: list[BaseException] = [exc]
+    while pending:
+        link = pending.pop()
+        if id(link) in seen:
+            continue
+        seen.add(id(link))
+        link.args = tuple(
+            redact_secrets(a) if isinstance(a, str) else redact_secrets(str(a)) for a in link.args
+        )
+        for attr in ("errno", "strerror", "filename", "filename2"):
+            cached = getattr(link, attr, None)
+            if isinstance(cached, str):
+                setattr(link, attr, redact_secrets(cached))
+        pending.extend(nxt for nxt in (link.__cause__, link.__context__) if nxt is not None)
+    return exc
 
 
 def load_yaml(name: str) -> dict[str, Any]:

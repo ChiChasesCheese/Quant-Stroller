@@ -15,8 +15,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
+
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from collections.abc import Generator
 
 # Repo root — use this (or Path(__file__).resolve().parents[2] from a
 # tests/<pkg>/test_*.py file) when loading research/, scripts/, config/, fixtures/.
@@ -104,6 +108,48 @@ def pytest_configure(config: pytest.Config) -> None:
         "tests/cli/test_cli.py: the lean CI baseline-remote job scopes collection there "
         "(no web/app extras) and fails loudly if the marker matches nothing.",
     )
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, Any, Any]:
+    """Second redaction layer: scrub the *rendered failure report*, not just the exception.
+
+    ``quant.config.redact_exception_chain`` closes every credential that lives in an
+    exception **message**. It cannot close the ones pytest prints from **frame arguments**,
+    because those are not ours to rewrite: EODHD authenticates by query string, so the URL
+    the request layer is holding contains the key in plaintext by construction, and pytest's
+    long traceback style prints each frame's arguments.
+
+    Measured against a real ``requests``+``urllib3`` connection failure (qs-e1nu.18 N1):
+    the key appeared **14 times** in the rendered report — 2 in exception messages, which
+    the chain redactor now removes, and 12 as frame arguments (urllib3's ``url``, requests'
+    ``params``/``kwargs``, and the literal HTTP request bytes). This hook removes those 12.
+
+    Scoped to pytest on purpose: CPython's own traceback printer renders source lines but
+    *not* frame arguments, so an escaping exception in a script does not have this vector —
+    pytest (and ``--showlocals``, and IDE debuggers) does.
+
+    Only rewrites when the text actually changes, so an ordinary failure keeps its rich,
+    coloured ``ExceptionChainRepr``; flattening every report to a plain string would be a
+    real usability tax on a suite this size. The appended note keeps the rewrite honest: a
+    test whose own subject *is* a token value should not have to guess why its diff looks
+    edited.
+    """
+    report = yield
+    longrepr = getattr(report, "longrepr", None)
+    if longrepr is not None:
+        from quant.config import redact_secrets
+
+        text = str(longrepr)
+        redacted = redact_secrets(text)
+        if redacted != text:
+            report.longrepr = (
+                f"{redacted}\n\n[tests/conftest.py: credential-shaped values in this report "
+                "were replaced with *** before display (qs-wm55 / qs-e1nu.18)]"
+            )
+    return report
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:

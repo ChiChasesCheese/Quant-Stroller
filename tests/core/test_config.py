@@ -239,11 +239,19 @@ class TestRedactSecrets:
         assert "k1" not in out and "k2" not in out and "k3" not in out and "k4" not in out
 
     def test_a_prefixed_identifier_is_covered(self) -> None:
-        """``EODHD_API_KEY=…`` is the likeliest spelling in an env dump or a config repr.
+        """``EODHD_API_KEY=…`` — the unquoted, upper-case spelling of an **env dump**.
 
         A word boundary cannot reach it — ``_`` is a word character, so ``\\b`` never matches
         inside ``EODHD_API_KEY`` — which is exactly how this spelling slipped through the
         first cut of the filter.
+
+        This case is *only* the env-dump shape (``env | grep``, a shell echo, a CI log line).
+        It used to claim it also covered "a config repr", and it did not: pydantic's real
+        ``repr`` emits the lower-case field name **in quotes** (``eodhd_api_key='…'``), a
+        shape the value class excluded and this hand-written approximation never produced —
+        so the claim was untested and, as it turned out, false (qs-e1nu.18 N3). The repr
+        shape is pinned below and, against the genuine ``repr(Settings(...))`` output where
+        it cannot drift from pydantic, in ``tests/probes/test_qs_e1nu_18.py``.
         """
         from quant.config import redact_secrets
 
@@ -251,6 +259,37 @@ class TestRedactSecrets:
 
         assert "s3cr3t-live" not in out
         assert "EODHD_API_KEY=***" in out
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("eodhd_api_key='s3cr3t-live'", "eodhd_api_key='***'"),  # pydantic repr
+            ('{"eodhd_api_key": "s3cr3t-live"}', '{"eodhd_api_key": "***"}'),  # JSON
+            ("{'api_token': 's3cr3t-live'}", "{'api_token': '***'}"),  # dict repr
+            ('api_token="s3cr3t-live"', 'api_token="***"'),  # quoted query param
+        ],
+    )
+    def test_quoted_and_mapping_shapes_are_covered(self, text: str, expected: str) -> None:
+        """A credential in quotes, or behind a ``:``, is still a credential.
+
+        The delimiters have to survive so the redacted line stays readable as the JSON /
+        repr it was — hence the full expected string here, not just an absence check.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(text) == expected
+
+    def test_an_empty_value_is_not_dressed_up_as_a_secret(self) -> None:
+        """``eodhd_api_key=''`` stays verbatim: "unset" is a diagnosis worth keeping.
+
+        Redacting it to ``'***'`` would make an *unconfigured* key read as a configured one
+        — turning the most common misconfiguration into an invisible one.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets("Settings(eodhd_api_key='', tracking_backend='null')") == (
+            "Settings(eodhd_api_key='', tracking_backend='null')"
+        )
 
     def test_text_without_a_credential_is_returned_verbatim(self) -> None:
         # a filter that rewrites innocent text would corrupt every message it touches

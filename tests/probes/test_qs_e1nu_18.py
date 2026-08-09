@@ -19,6 +19,20 @@ key 还有效时就会发生,不像 401 那样只在 key 已经死了之后。
 `provision.py` 的注释自称是「EVERY vendor 都要穿过的那道缝」,所以适配器与 provision
 两个点都要断言。
 
+N1 有**两半**,修法也是两层:
+
+| 载体 | 计数(真 requests+urllib3 实测) | 关它的那一层 |
+|---|---|---|
+| 异常**消息**(顶层 + `__context__`) | 14 次里的 2 次 | `redact_exception_chain`(生产代码) |
+| pytest 打印的**帧实参** | 14 次里的 12 次 | `tests/conftest.py` 的报告脱敏 hook |
+
+第二半不可能由脱敏异常对象来关:EODHD 用 query string 鉴权 ⇒ 请求层握着的**就是**明文,
+那不是我们的异常,是 urllib3/requests 的栈帧实参(`url=` / `params=` / literal 请求字节)。
+唯一的结构性根治是把凭据挪出 query string(需要 vendor 支持 header 鉴权)。
+**SecretStr 关不掉其中任何一次** —— `requests` 必须拿到明文才能鉴权,`params` 里注定是
+明文;SecretStr 关的是 `repr(settings())` / pydantic `ValidationError` 那条**另外**的向量
+(那正是 qs-08h7 给它的范围)。
+
 ## N2 [LOW-MED] 第四个持凭据的模块从没设防
 
 `macro/sources/eodhd_indicator_src.py:72` 的 `requests.get(params 含 api_token)` **没有
@@ -59,8 +73,12 @@ docstring 承诺的那个形态,当时正好是唯一漏的那个。
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
 import traceback
 from datetime import UTC, datetime
+from pathlib import Path
+from types import ModuleType
 from typing import Any, NoReturn
 from unittest.mock import patch
 
@@ -102,6 +120,41 @@ def _raise_401(*_args: Any, **_kwargs: Any) -> Any:
     resp.url = _URL_WITH_KEY
     resp.reason = "Unauthorized"
     return resp
+
+
+def _load_suite_conftest() -> ModuleType:
+    """把 `tests/conftest.py` 当普通模块**新鲜**载入,直接驱动它的 hook。
+
+    刻意不 `import tests.conftest`(沿用 test_qs_wm55.py 的做法):那会拿到 pytest 已经装载
+    的同一个模块对象,连同它的会话级全局 —— 断言就依赖于执行顺序了。
+    """
+    path = Path(__file__).resolve().parents[1] / "conftest.py"
+    spec = importlib.util.spec_from_file_location("qs_e1nu_18_conftest_copy", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class _Report:
+    """鸭子型 `pytest.TestReport`:报告脱敏 hook 只碰 `longrepr` 一个属性。"""
+
+    def __init__(self, longrepr: object) -> None:
+        self.longrepr = longrepr
+
+
+def _report_through_the_hook(longrepr: object) -> _Report:
+    """把一份报告喂给 `tests/conftest.py` 的 wrapper hook,拿回它改完的样子。
+
+    wrapper hook 的协议是「`report = yield`,然后 `return report`」,所以手动驱动 =
+    `next()` 推到 yield,再 `send()` 把报告塞进去;生成器随即 `StopIteration` 收尾。
+    """
+    report = _Report(longrepr)
+    hook = _load_suite_conftest().pytest_runtest_makereport(item=None, call=None)
+    next(hook)
+    with contextlib.suppress(StopIteration):
+        hook.send(report)
+    return report
 
 
 def _rendered_chain(exc: BaseException) -> str:
@@ -170,6 +223,64 @@ def test_the_provision_seam_does_not_leak_the_key_through_the_exception_chain(
 
     rendered = _rendered_chain(caught.value)
     assert LIVE_KEY not in rendered, f"活 key 出现在整链渲染里 {rendered.count(LIVE_KEY)} 次"
+
+
+def test_pytest_does_not_render_the_key_out_of_a_frame_argument() -> None:
+    """qs-e1nu.18(N1,另一半):脱敏异常**消息**关不掉的那条 —— pytest 打印的**帧实参**。
+
+    ticket 说的「urllib3 帧实参」是这条:key 在 URL 里,是因为 EODHD 用 query string 鉴权,
+    于是请求层握着的就是明文,`redact_exception_chain` 再彻底也够不到 —— 那不是异常对象,
+    是**别人栈帧的实参**。实测(真 requests+urllib3,连一个关着的本地端口):
+    整份 pytest long 渲染里 key 出现 **14 次**,其中只有 2 次在异常消息里(链式脱敏关掉了
+    这 2 次),剩下 12 次是 urllib3 的 `url=` / requests 的 `params=`/`kwargs=` / 以及
+    literal 的 HTTP 请求字节。
+
+    本条零网络地复现同一个载体:构造一个签名与 `requests.sessions.Session.request` 同形的
+    栈帧(`url` 一个字符串实参 + `params` 一个 dict 实参),让 pytest **自己的**渲染器渲染,
+    再问报告层脱敏关不关得掉。断言自带阳性对照 —— 先钉住「不脱敏时它确实印出来了」,
+    否则这条测试永远没有能力答错。
+
+    `params` 那个实参是关键:它渲染成 `{'api_token': '…'}` —— **映射 + 引号**形态,正是
+    N3 那条正则盲区。两条修法在这里合流:没有 N3 的引号/冒号支持,报告层脱敏只能擦掉 URL
+    那半边,dict 那半边照印不误。
+    """
+    from quant.config import redact_secrets
+
+    def _frame_shaped_like_requests(url: str, params: dict[str, str]) -> None:
+        raise RuntimeError("transport failed")
+
+    try:
+        _frame_shaped_like_requests(_URL_WITH_KEY, {"api_token": LIVE_KEY, "fmt": "json"})
+    except RuntimeError:
+        excinfo = pytest.ExceptionInfo.from_current()
+
+    rendered = str(excinfo.getrepr(style="long", funcargs=True, chain=True))
+    assert rendered.count(LIVE_KEY) >= 2, "前提失效:pytest 不再打印帧实参,这条可以删"
+
+    assert LIVE_KEY not in redact_secrets(rendered)
+
+
+def test_the_suite_report_hook_actually_scrubs_a_leaking_report() -> None:
+    """qs-e1nu.18(N1,另一半的接线):上面那个能力必须**装上了**,不是仅仅存在。
+
+    直接驱动 `tests/conftest.py` 的 wrapper hook —— 能力在 `redact_secrets` 里、接线在
+    conftest 里,两者分开断言,少一个都会让报告继续印明文。
+    """
+    report = _report_through_the_hook(f"url = '/api/eod/AAPL.US?api_token={LIVE_KEY}&fmt=json'")
+
+    assert LIVE_KEY not in str(report.longrepr)
+
+
+def test_the_report_hook_leaves_an_innocent_report_untouched() -> None:
+    """阳性对照:不含凭据的失败报告必须**原封不动** —— 包括保留 pytest 的富对象。
+
+    把每一份失败报告都拍平成字符串会让整套失败诊断掉一个档次;这条钉住重写是**有条件**的。
+    """
+    original = object()
+
+    report = _report_through_the_hook(original)
+
+    assert report.longrepr is original
 
 
 def test_the_401_path_stays_clean() -> None:
