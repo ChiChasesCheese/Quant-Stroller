@@ -37,12 +37,18 @@ the layers are path-dependent (the position stop and the book drawdown guard) bu
 is exactly what ``run_experiment``'s ``truncation_invariance_gate`` checks when these are passed
 as ``construct=``.
 
-A footgun this module removes
------------------------------
-``run_experiment(market=...)`` auto-applies :meth:`MarketStructure.enforce` (A-share no-short /
-limit-up-down) **only when ``construct`` is None**. Passing a custom ``construct`` therefore
-silently *disables* market-structure enforcement. :func:`as_construct` re-applies it as the last
-step, so a tail layer can never smuggle in a short leg A-shares cannot trade.
+A footgun this module used to work around — **now obsolete (qs-e1nu.2)**
+-----------------------------------------------------------------------
+``run_experiment(market=...)`` used to auto-apply :meth:`MarketStructure.enforce` (A-share
+no-short / limit-up-down) **only when ``construct`` was None**, so passing a custom ``construct``
+silently *disabled* market-structure enforcement and this module re-applied it by hand.
+The harness now composes the market's enforcement after the caller's construct unconditionally
+(``quant.core.market_structure.compose_constructs``), so :func:`as_construct`'s ``market=``
+argument is redundant **when routed through** ``run_experiment(market=...)`` — harmless (enforce
+is idempotent), but no longer load-bearing there. It stays load-bearing for callers that invoke
+the hook directly, outside the harness (podL's attribution panel does exactly that). Retiring it
+belongs to this module's own maintainer, and means checking each call site for which of the two
+shapes it is.
 """
 
 from __future__ import annotations
@@ -229,9 +235,18 @@ def compose(*layers: WeightLayer) -> WeightLayer:
 def as_construct(layer: WeightLayer, *, market: str | None = None) -> ConstructFn:
     """Adapt a tail layer to ``run_experiment(construct=...)``, re-applying market structure.
 
-    ``run_experiment`` only auto-enforces a named market's no-short / price-limit rules when
-    ``construct`` is None, so a custom construct must re-apply them itself or the A-share
-    constraints silently vanish. Passing ``market`` here restores that last step."""
+    **``market=`` is redundant ONLY when this construct is routed through
+    ``run_experiment(market=...)``** (qs-e1nu.2): the harness used to auto-enforce a named
+    market's no-short / price-limit rules only when ``construct`` was None, so a custom construct
+    had to re-apply them itself; it now always composes the market's own enforcement after the
+    caller's, making that second application a no-op there (enforce is idempotent).
+
+    It is **not** redundant for a caller that invokes the returned hook directly, without the
+    harness — e.g. ``research/pods/podL_preannounce_tail/eval.py:_effective_weights``, which
+    calls ``construct(w, bundle)`` by hand to build its attribution panel. Dropping ``market=``
+    there silently un-enforces that panel (measured: 0.08 of weight). So this argument is not
+    dead code to delete on sight; retiring it means checking each call site for which of the two
+    shapes it is."""
     structure = MarketStructure.from_market(market) if market is not None else None
 
     def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:

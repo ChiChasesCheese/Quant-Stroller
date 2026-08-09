@@ -466,6 +466,12 @@ def limit_aware_construct(market: str = "cn.stock") -> ConstructFn:
     ``at_limit`` boolean panel built from jqdata's own ``high_limit``/``low_limit``, we additionally
     freeze the book on those bars (no fill at the limit). Both tests read bar ``t``'s close against
     ``t-1``, i.e. information available at the close you trade on, so the composite stays causal.
+
+    **qs-e1nu.2**: the ``ms.enforce`` half is now obsolete when this is passed alongside
+    ``run_experiment(market="cn.stock")`` — the harness composes that same enforcement after any
+    caller construct, so it no longer has to be re-applied here to avoid being switched off. The
+    ``at_limit`` half is NOT obsolete: it is real venue data the inferred rule cannot reproduce.
+    Trimming this to the ``at_limit`` overlay alone is this module's maintainer's call.
     """
     ms = MarketStructure.from_market(market)
 
