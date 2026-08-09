@@ -249,8 +249,9 @@ class BootClearance:
         - ``papertrack.track._replay`` — hard gate: raises ``LiveBrokerConfigError`` unless
           ``isinstance(broker, PaperBroker)``.
         - ``scheduler.flows.daily.book_engine`` — hard gate: same ``LiveBrokerConfigError``.
-        - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime
-          ``isinstance(broker, PaperBroker)`` check at the branch itself.
+        - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime paper-venue
+          check in ``daily._venue_clearance``; a non-paper broker there takes
+          :func:`require_reconciled` instead of this exemption (qs-e1nu.8).
         - ``daily.place_paper_orders`` — NON-PROD SMA demo; ``broker: PaperBroker`` is a type
           ANNOTATION only, no runtime check. Weakest of the five, and non-prod by its own
           docstring.

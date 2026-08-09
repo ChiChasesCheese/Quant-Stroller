@@ -54,6 +54,15 @@ diffs against the local TradeDB」—— 出格的是 PaperBroker。今天不炸
 每条主张配一条阳性对照:**给它一个已知的缺陷,它响不响**。零网络、零真实 venue ——
 ``venue_mode='sandbox'`` 的那一条靠「没配 key ⇒ ``LiveBrokerConfigError``」这个既有
 硬闸当探测器,所以它测的是「这条路径到底问没问 venue_mode」,而不是能不能连上交易所。
+
+**已修复**:九条主张全部转绿(红的那一版在本票的第一个 commit 里),``xfail(strict=True)``
+随之摘除 —— 它们从此是永久的回归守卫。行为的**规范**在
+``tests/scheduler/test_daily_venue_mode.py``(venue 开关 + paper 逐位不变 + HALT 可见性)、
+``tests/execution/test_boot_reconcile.py``(``require_reconciled`` 三条拒绝)、
+``tests/execution/test_live_heartbeat.py``(心跳保护)、
+``tests/execution/test_broker_router_kill.py``(账户聚合)、
+``tests/broker/test_broker_paper.py``(挂单定义)、``tests/execution/test_trade_db.py``
+(book 过滤);本文件只负责钉住**主张本身**不再成立。
 """
 
 from __future__ import annotations

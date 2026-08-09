@@ -292,7 +292,11 @@ _Avoid_: "全中性化然后抓 alpha"(没有真选股 edge 的 book,中性化�
 dry-run↔live 的唯一开关是「router 后面挂哪个 broker」(ADR-0008),由 `broker_factory`
 按此模式解析;`sandbox`/`live` 缺 key 或 endpoint 与模式矛盾即**硬拒**(`LiveBrokerConfigError`),
 绝不静默连真实券商。与 `trade_mode`(多空模式闸)是两码事,勿混。
-_Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层
+生产 book 例程(`daily._run_book_path` → `_book_venue`)从 qs-e1nu.8 起真的读这个开关:
+`paper` 种回 qs-1kr 快照并用具名豁免;`sandbox`/`live` **不种**快照(venue 自己的持仓才是真相)、
+无豁免、必须真 clearance 且必须有 `trade_db_path`。
+_Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层;
+在 `src/` 里直写 `PaperBroker(...)` 当生产 venue——那等于把这个开关从那条路径上摘掉
 
 **execution cadence(执行节奏)**:
 日频横截面再平衡走 **reconcile-tick**(`LiveEngine`);分钟/秒/tick 走 Nautilus **`TradingNode`**。
@@ -350,7 +354,12 @@ boot-reconcile 的**类型化产物**:只能由 `require_aligned_boot()` 铸造,
 无默认值的必填字段——「没对过账的引擎」因此不是一条要靠评审抓的规矩,而是一个**构造不出来的状态**。
 唯一的合法旁路是具名豁免 `BootClearance.for_simulated_venue(reason)`(进程内 PaperBroker,没有会漂移的
 外部 venue),它必须写下理由且 `reconciled is False`。
-_Avoid_: 把它做成 `Optional`/bool flag——那会让「未对账」重新变成安静的默认值
+**读它只能用 `require_reconciled(clearance, router)`**(qs-e1nu.8):`reconciled` 单独看不够——
+一枚**货真价实**的凭证仍可能是**错的那一枚**(对的是别的 venue / 几小时前对的 / 被 `replace`
+改写过)。凭证因此绑 router 的**对象身份**(不是名字指纹:两个 `PaperBroker` 的类名与 `name`
+完全相同)、带 per-mint token(改写即失效)、有新鲜度上限(默认 24h)。
+_Avoid_: 把它做成 `Optional`/bool flag——那会让「未对账」重新变成安静的默认值;
+在真 venue 前面写 `assert clearance.reconciled`——那三种「真的但是错的」它一个都拦不住
 
 **RiskManager vs ProtectionManager**:
 两个正交的风控层。**RiskManager** = 逐单 pre-trade 闸(kill-switch/reduce-only/fat-finger/敞口上限/
