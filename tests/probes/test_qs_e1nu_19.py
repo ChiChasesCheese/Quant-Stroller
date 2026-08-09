@@ -33,12 +33,13 @@
 skip 掉,那比它替换掉的 ERROR 更坏」—— 本文件正是那个「什么都算」的调用点:它拿到了一个
 专门为分流而造的**类型**,却一次都没读。
 
-两条主张(现在红):
+两条主张(立票时红,本票的修复里已转绿,`xfail(strict=True)` 随之摘除 —— 红的那一版在
+提交历史里;它们从此是永久的回归守卫):
 
 1. 非 auth 的 provisioning 失败必须继续抛,不许被吞成 skip;
 2. key 被拒时的 skip 原因要指向 qs-08h7(轮换 key 的那张票),与 `tests/conftest.py`
    的闸同一套话术 —— 本文件 docstring 自称「same convention as the ``baseline_data``
-   marker」,而今天的消息里没有这条线索。
+   marker」,而立票时的消息里没有这条线索。
 
 探针零网络:在 `requests.get` 的缝上塞 401 应答,让**真的** provision 路径整条跑一遍
 (真 `EODHDEODSource` → 真 `load_bars` → 真 `ensure_remote_baseline`),再把金样文件
@@ -116,14 +117,10 @@ def _wire_401(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------------------
-# 主张(现在红)
+# 主张(本票的修复里已转绿,xfail 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫)
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.19: fallback 是裸的 except RuntimeError,非 auth 的 RuntimeError 也被吞成 skip",
-)
 def test_a_non_auth_provisioning_failure_still_fails_loudly(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -151,10 +148,6 @@ def test_a_non_auth_provisioning_failure_still_fails_loudly(
         pytest.fail(f"非 auth 的 provisioning 失败被吞成了 skip,金样比对被静悄悄跳过:{exc}")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.19: skip 原因没指向 qs-08h7,读者拿到一行 skip 却不知道该去轮换 key",
-)
 def test_a_rejected_key_points_the_reader_at_the_rotation_ticket(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -212,6 +205,23 @@ def test_the_missing_key_path_still_skips_positive_control(
         _fixture_body()()
 
     assert "EODHD_API_KEY" in str(excinfo.value)
+
+
+def test_the_ci_canary_opts_out_of_the_courtesy_positive_control(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """阳性对照:`QUANT_BASELINE_STRICT` 下,被拒的凭据必须照旧**炸**,不许 skip。
+
+    与 `tests/conftest.py` 的闸同一个开关(qs-wm55 / qs-e1nu.15):把 401 转成 skip 对开发机
+    是对的,对那个「唯一的死 key 探测器」是把警报器关掉。本文件不在那个 job 的收集范围里,
+    所以这条今天是惰性的 —— 但「same convention」若只实现一半,就又造出了本票在修的那种
+    「docstring 说一套、代码做另一套」。
+    """
+    _wire_401(monkeypatch, tmp_path)
+    monkeypatch.setenv("QUANT_BASELINE_STRICT", "1")
+
+    with pytest.raises(BaselineAuthError):
+        _fixture_body()()
 
 
 def test_a_warm_cache_asks_the_vendor_nothing_positive_control(
