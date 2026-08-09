@@ -16,10 +16,14 @@
    一条会把自己变成 skip 的探针,在 CI 上永远是一行安静的绿。而 ``Skipped`` 继承的是
    ``BaseException`` 不是 ``Exception``,``pytest.raises(SomeError)`` 拦不住它:
    qs-e1nu.19 的探针体里正是这个形状(见那个文件 141-148 行的就地翻译)。
-   现有的 ``_probe_shape`` 只查 AST 上的 xfail 形状,对「会自己变 skip」一无所知 ——
+   修复前的 ``_probe_shape`` 只查 AST 上的 xfail 形状,对「会自己变 skip」一无所知 ——
    qs-ge8a 的失败模式(一个从来没有能力答对的探测器)换了身衣服又回来了。
 
 两条的共同点:闸看起来是绿的,而它守的东西已经不在了。
+
+修复见 ``src/quant/probes.py``(``probe_path`` 的归一化、``probe_shape`` 的 ``silent_skips``)
+与 ``tests/probes/conftest.py``(结局层面的守卫,补 AST 看不见的那一半)。
+本文件里所有主张已随修复转绿、``xfail`` 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫。
 """
 
 from __future__ import annotations
@@ -131,12 +135,10 @@ def _repo_with_one_open_bug(tmp_path: Path, ticket: str) -> Path:
 
 # --------------------------------------------------------------------------------------
 # 主张一:带点号的票 id 必须映射到一个 pytest 装得下的文件名
+# (本票的修复里已转绿,xfail 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫)
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.22: probe_path 只归一 '-',带点号 id 映射出收集不了的文件名"
-)
 def test_a_dotted_ticket_id_maps_to_an_importable_filename() -> None:
     """判据用 ``stem.isidentifier()``,因为那**就是** pytest 的要求(见下方阳性对照):
     默认 import 模式按 basename 推模块名,而模块名里的点号是包分隔符,不是字符。"""
@@ -145,7 +147,6 @@ def test_a_dotted_ticket_id_maps_to_an_importable_filename() -> None:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.22: 探针在下划线命名的位置上,闸仍报 missing")
 def test_the_gate_finds_the_probe_a_dotted_ticket_already_has(tmp_path: Path) -> None:
     """倒推兼容:``missing`` 的判定必须认得**已经存在**的下划线命名。
 
@@ -160,9 +161,6 @@ def test_the_gate_finds_the_probe_a_dotted_ticket_already_has(tmp_path: Path) ->
     assert "missing" not in kinds, "探针就在下划线命名的位置上,闸却说它不存在"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.22: probe_path('qs-e1nu.19') 算出的不是仓里真实存在的那个文件"
-)
 def test_the_dotted_precedent_maps_onto_the_file_the_repo_actually_has() -> None:
     """最硬的一条:仓里**真实存在**的先例文件必须正是 ``probe_path`` 算出来的那个。
 
@@ -178,18 +176,16 @@ def test_the_dotted_precedent_maps_onto_the_file_the_repo_actually_has() -> None
 
 # --------------------------------------------------------------------------------------
 # 主张二:会把自己变成 skip 的探针必须被闸报出来
+# (同上,已转绿并摘除 xfail)
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.22: _probe_shape 只查 xfail 形状,抓不到会自己变 skip 的哑探针"
-)
 @pytest.mark.parametrize("shape", sorted(_DUMB_PROBES), ids=sorted(_DUMB_PROBES))
 def test_the_gate_reports_a_probe_that_can_silence_itself(shape: str, tmp_path: Path) -> None:
     """四种形状,一个共同结局:探针的结局变成 ``skipped``,而 strict xfail 不管这一种。
 
-    现有 ``_probe_shape`` 只问「有没有 strict xfail 的主张 / 有没有阳性对照」,
-    这四个样本对这两问全部答「有」—— 它们在今天的闸下是满分探针。
+    修复前的 ``_probe_shape`` 只问「有没有 strict xfail 的主张 / 有没有阳性对照」,
+    这四个样本对这两问全部答「有」—— 它们在那道闸下曾是满分探针。
     """
     r = _repo_with_one_open_bug(tmp_path, "qs-aaa")
     probe_path("qs-aaa", root=r).write_text(_DUMB_PROBES[shape], encoding="utf-8")
