@@ -114,20 +114,32 @@ PASS**。它们是 ORACLE:预先知道 2008/2020/2022 三个压力窗在哪、�
 重跑没能修好记分板。`quant scoreboard` **今天**读出来仍是:
 
 ```
-stack   market    family           sharpe  verdict  cum_trials  control_sharpe  beats_control
-overlay us.stock  top_overlay_rig  1.010    PASS         45         0.610          True
+  stack      market                 family   sharpe verdict  cum_trials  control_sharpe  beats_control
+overlay                    top_overlay_rig 1.010494    PASS          45        0.610494           True
+overlay    cn.stock        top_cn_issuance 0.493812    PASS          36             NaN           <NA>
+overlay crypto.spot top_funding_saturation 0.024265  REJECT          32        0.196602          False
+overlay    us.stock    top_news_elasticity 0.563289  REJECT          39        0.610494          False
+overlay    us.stock    top_issuance_supply 0.559676  REJECT          39        0.620630          False
 ```
 
 这条 1.010 就是那个 oracle。记分板按 `arm` 挑家族头条,而两行陈旧行的 `arm` 是空的 —— 空值按
 既有规则回填成 `strategy`,于是**开天眼的上界至今仍以"逃顶家族最好成绩"的身份挂在榜首**。
 
+注意 `top_overlay_rig` 那行的 `market` 单元格是**空的** —— 这不是排版,正是同一件事的另一面:
+榜首那行就是那条陈旧行,它连自己跑在哪个市场都没记。`top_cn_issuance` 的 `control_sharpe` 读成
+`NaN` 同理(它的对照臂没标 `arm`,查不出来)。
+
 它无法自愈:自愈靠"同一个 exp_id 重跑覆盖",而没有任何诚实的行该叫
 `top_overlay_rig_derisk_0.5` / `_derisk_1` 这两个名字。出路是退役(删行)或改标,两者都是**账本
 所有者的裁决,不是跑实验的人能替他做的** —— 本轮不动它,只把它写在这里,免得下一个人以为已经修好了。
 
+所以这一轮的准确说法是:**四条旧 PASS 全部被证伪,但其中两条 oracle 行的清理尚未发生** ——
+它们此刻仍活在主账与记分板上。投影侧的修法(记分板对 `arm` 空的历史行按"未申报"降级)已立票
+**qs-e1nu.23**;主账那两行本身的去留仍是 owner 决策,不在那张票范围内。
+
 范围外的相邻族 `top_cn_issuance` 是同一种病:唯二 PASS(`base_voltarget` 0.447 /
 `guard_nearhigh` 0.494)也都是对照臂,`arm` 为空,`control_sharpe` 因此读不出来(NaN),
-需要同法重跑。
+需要同法重跑(同样归入 qs-e1nu.23)。
 
 ## 延伸
 
