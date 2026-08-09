@@ -13,7 +13,7 @@
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
 | `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
-| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿)+ **会员持仓排名**(交易所每日公布的上榜会员多空持仓,聚成净持仓占比,21.5 年) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` / `cn_futures_member_positions` |
+| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密;**读 npz 的那三个——全球股票/FX/加密——宇宙是 vendor 当前在市快照,不是 PIT 名单**,退市/下架的名字不在 `pairs.txt` 里 ⇒ 幸存者偏差进入任何横截面结果,契约 `pit: false`,见 `NpzMatrixSource`)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿)+ **会员持仓排名**(交易所每日公布的上榜会员多空持仓,聚成净持仓占比,21.5 年) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` / `cn_futures_member_positions` |
 | `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
