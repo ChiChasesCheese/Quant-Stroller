@@ -32,6 +32,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.backtest.engine import SignalFn
 from quant.core.market_structure import ConstructFn, MarketStructure
@@ -186,6 +187,28 @@ def test_hand_re_applied_enforce_moves_no_existing_curve() -> None:
     twice = _oos(market="cn.stock", construct=cn.as_construct())
 
     pd.testing.assert_series_equal(once, twice, check_exact=True)
+
+
+def test_a_rescale_after_the_callers_own_enforce_is_re_enforced() -> None:
+    """幂等**只**保护"construct 就是 enforce 本身"那一类。`cn_pead_strategy_e2e` 不是那一类:
+    它的 construct 先自己 enforce、**再**跑 vol_target + de-lever —— 于是缩放把涨跌停那半又
+    解开了(在一个买不进也卖不出的日子上改仓位)。强制放最后会把它按回去,这条曲线因此**会动**,
+    而且是该动:动之前的那个数才是错的。
+
+    实测量级(最小复现,涨停日 +12%):de-lever 想在涨停日把 1.0 砍到 0.4,强制放最后把它
+    按回昨天的 1.0 —— **0.60 的权重差**,发生在一个根本没有成交的价位上。
+    """
+    idx = pd.date_range("2024-01-01", periods=6, freq="D", tz="UTC")
+    close = pd.DataFrame({"A": [100.0, 101.0, 102.0, 114.24, 115.0, 116.0]}, index=idx)
+    ms = MarketStructure(allow_short=False, price_limit_pct=0.10)
+
+    enforced = ms.enforce(pd.DataFrame({"A": [0.0, 1.0, 1.0, 1.0, 1.0, 1.0]}, index=idx), close)
+    rescaled = enforced.mul(pd.Series([1.0, 1.0, 1.0, 0.40, 1.0, 1.0], index=idx), axis=0)
+    final = ms.enforce(rescaled, close)  # harness 现在追加的那一步
+
+    assert rescaled["A"].iloc[3] == 0.40  # 修法前:在涨停日砍掉 60%
+    assert final["A"].iloc[3] == 1.0  # 修法后:carry 昨天的仓位,因为你根本改不了它
+    assert float((final - rescaled).abs().to_numpy().max()) == pytest.approx(0.60)
 
 
 def test_enforce_is_idempotent_positive_control() -> None:
