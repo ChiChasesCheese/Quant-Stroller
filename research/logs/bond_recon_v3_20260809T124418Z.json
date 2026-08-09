@@ -1,0 +1,1927 @@
+{
+  "ticket": "qs-sq7x",
+  "run": "recon v3 -- true constant-maturity benchmark (single-bond on-the-run ETFs)",
+  "generated_utc": "2026-08-09T12:44:17.054586+00:00",
+  "gate": {
+    "corr_min": 0.95,
+    "vol_ratio": [
+      0.9,
+      1.1
+    ]
+  },
+  "acceptance_pair_declared_before_run": "US10Y (M3) vs UTEN",
+  "benchmark_search": {
+    "endpoint": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=<ID> (keyless, per #641)",
+    "found_yields_only": {
+      "DGS10": "16134 rows 1962-01-02..2026-08-06, Market Yield ... 10-Year Constant Maturity",
+      "DGS5": "16134 rows 1962-01-02..2026-08-06",
+      "DGS3MO": "11232 rows 1981-09-01..2026-08-06"
+    },
+    "found_total_return_but_credit_only": {
+      "BAMLCC0A0CMTRIV": "ICE BofA US Corporate \u2014 787 rows, 2023-08-08..2026-08-06 (rolling 3y)",
+      "BAMLHYH0A0HYM2TRIV": "ICE BofA US High Yield \u2014 787 rows, same truncated window",
+      "BAMLCC4A0710YTRIV": "ICE BofA 7-10 Year US Corporate \u2014 787 rows"
+    },
+    "probed_404": [
+      "BAMLG0Q0TRIV",
+      "BAMLG102TRIV",
+      "BAMLG202TRIV",
+      "BAMLG302TRIV",
+      "BAMLG402TRIV",
+      "BAMLG502TRIV",
+      "BAMLG702TRIV",
+      "BAMLG802TRIV",
+      "BAMLG0A0TRIV",
+      "BAMLUSTTRIV",
+      "BAMLCG0A0USTRIV",
+      "BAMLTRSYTRIV",
+      "BAMLG0Q0USTRIV",
+      "USTREASURYTR",
+      "USTRI",
+      "USTTRI",
+      "SPUSTBTR",
+      "SPUSTB10YTR",
+      "TENYTR",
+      "GS10TR",
+      "DGS10TR",
+      "CMT10TR",
+      "WILLTREASURY",
+      "IEFTR",
+      "TLTTR"
+    ],
+    "catalogue_walk": {
+      "category_32413": "BofA Merrill Lynch Total Bond Return Index Values \u2014 48 series, 0 matching /G0Q|TRSY|TREA|GOV/; every member is corporate, high-yield or EM",
+      "category_32414": "Bond Market Indexes \u2014 0 series of its own, only 32413 beneath it",
+      "release_209": "ICE BofA index release \u2014 same 48 TRIV series, no government tranche"
+    },
+    "conclusion": "FRED has NO constant-maturity Treasury total-return index. NOT AVAILABLE there."
+  },
+  "audits": [
+    {
+      "series": "US3M",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 9285,
+      "span_years": 36.49,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "36.5y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 9285,
+          "span_years": 36.49,
+          "min_detectable_sharpe": 0.32
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "fail",
+          "message": "27 OHLC integrity violations",
+          "nonpositive": 27,
+          "high_lt_low": 0,
+          "high_violations": 0,
+          "low_violations": 0
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "7 identical consecutive closes \u2014 likely forward-filled / stale prints",
+          "longest_flat_close_run": 7,
+          "zero_volume_bars": 9166
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": null,
+          "weekend_row_share": 0.0126,
+          "lag1_autocorr_weekday": NaN
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "187 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2008-03-17', '2008-03-25', '2008-09-15', '2008-09-17', '2008-09-18']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 187,
+          "sample_dates": [
+            "2008-03-17",
+            "2008-03-25",
+            "2008-09-15",
+            "2008-09-17",
+            "2008-09-18"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.090%/day",
+          "median_overnight_return": 0.0009,
+          "n": 9274
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1990-01-09",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US1Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4627,
+      "span_years": 18.08,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "18.1y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 4627,
+          "span_years": 18.08,
+          "min_detectable_sharpe": 0.46
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "fail",
+          "message": "2 OHLC integrity violations",
+          "nonpositive": 2,
+          "high_lt_low": 0,
+          "high_violations": 0,
+          "low_violations": 0
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "4627 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 4627
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.068 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.0683,
+          "weekend_row_share": 0.0097,
+          "lag1_autocorr_weekday": -0.0682
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "4 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2021-07-15', '2021-07-16', '2021-07-22', '2021-07-23']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 4,
+          "sample_dates": [
+            "2021-07-15",
+            "2021-07-16",
+            "2021-07-22",
+            "2021-07-23"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 4626
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2008-06-05",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US2Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 3463,
+      "span_years": 13.78,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "13.8y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 3463,
+          "span_years": 13.78,
+          "min_detectable_sharpe": 0.53
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "3463 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 3463
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.166 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+          "lag1_autocorr": -0.166,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 3462
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['COVID-2020', 'Hike-2022']",
+          "start": "2012-09-24",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US3Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 8856,
+      "span_years": 38.92,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "38.9y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 8856,
+          "span_years": 38.92,
+          "min_detectable_sharpe": 0.31
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "8737 zero-volume bars (99%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 8737
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.065 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.065,
+          "weekend_row_share": 0.021,
+          "lag1_autocorr_weekday": -0.0681
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "1 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2003-05-06']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 1,
+          "sample_dates": [
+            "2003-05-06"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 8855
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1987-08-04",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US5Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 10524,
+      "span_years": 38.88,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "38.9y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 10524,
+          "span_years": 38.88,
+          "min_detectable_sharpe": 0.31
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "10524 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 10524
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "6% of rows land on a weekend \u2014 filled or synthesized prints, not quotes",
+          "lag1_autocorr": -0.02,
+          "weekend_row_share": 0.0641,
+          "lag1_autocorr_weekday": -0.0607
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 10523
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1987-08-20",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US7Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4385,
+      "span_years": 17.35,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "17.4y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 4385,
+          "span_years": 17.35,
+          "min_detectable_sharpe": 0.47
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "4385 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 4385
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.070 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.07,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 4384
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2009-02-27",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US10Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 11825,
+      "span_years": 46.51,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "46.5y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 11825,
+          "span_years": 46.51,
+          "min_detectable_sharpe": 0.29
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "11825 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 4,
+          "zero_volume_bars": 11825
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0497,
+          "weekend_row_share": 0.0027,
+          "lag1_autocorr_weekday": -0.0497
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 11824
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1980-01-02",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US20Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1512,
+      "span_years": 6.01,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "6.0y, min detectable Sharpe \u2248 0.8",
+          "n_bars": 1512,
+          "span_years": 6.01,
+          "min_detectable_sharpe": 0.8
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "1512 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 1512
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0486,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 1511
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['Hike-2022']",
+          "start": "2020-07-01",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US30Y",
+      "kind": "yield",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 9970,
+      "span_years": 38.92,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "38.9y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 9970,
+          "span_years": 38.92,
+          "min_detectable_sharpe": 0.31
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "9970 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 9970
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0262,
+          "weekend_row_share": 0.0105,
+          "lag1_autocorr_weekday": -0.0277
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 9969
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1987-08-04",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "UTWO",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 978,
+      "span_years": 3.9,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "warn",
+          "message": "3.9y is thin (min detectable Sharpe \u2248 1.0); widen history",
+          "n_bars": 978,
+          "span_years": 3.9,
+          "min_detectable_sharpe": 0.99
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.054 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.0541,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.010%/day",
+          "median_overnight_return": 0.0001,
+          "n": 977
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['Hike-2022']",
+          "start": "2022-08-09",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "UFIV",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 819,
+      "span_years": 3.26,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "warn",
+          "message": "3.3y is thin (min detectable Sharpe \u2248 1.1); widen history",
+          "n_bars": 819,
+          "span_years": 3.26,
+          "min_detectable_sharpe": 1.08
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 12
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.031,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.015%/day",
+          "median_overnight_return": 0.00015,
+          "n": 818
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: none",
+          "start": "2023-03-28",
+          "end": "2026-07-02",
+          "stress_regimes_covered": []
+        }
+      ]
+    },
+    {
+      "series": "UTEN",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 978,
+      "span_years": 3.9,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "warn",
+          "message": "3.9y is thin (min detectable Sharpe \u2248 1.0); widen history",
+          "n_bars": 978,
+          "span_years": 3.9,
+          "min_detectable_sharpe": 0.99
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0259,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return -0.021%/day",
+          "median_overnight_return": -0.00021,
+          "n": 977
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['Hike-2022']",
+          "start": "2022-08-09",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "UTWY",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 819,
+      "span_years": 3.26,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "warn",
+          "message": "3.3y is thin (min detectable Sharpe \u2248 1.1); widen history",
+          "n_bars": 819,
+          "span_years": 3.26,
+          "min_detectable_sharpe": 1.08
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 39
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0275,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return -0.032%/day",
+          "median_overnight_return": -0.00032,
+          "n": 818
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: none",
+          "start": "2023-03-28",
+          "end": "2026-07-02",
+          "stress_regimes_covered": []
+        }
+      ]
+    },
+    {
+      "series": "UTHY",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 819,
+      "span_years": 3.26,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "warn",
+          "message": "3.3y is thin (min detectable Sharpe \u2248 1.1); widen history",
+          "n_bars": 819,
+          "span_years": 3.26,
+          "min_detectable_sharpe": 1.08
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 1
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0345,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return -0.022%/day",
+          "median_overnight_return": -0.00022,
+          "n": 818
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: none",
+          "start": "2023-03-28",
+          "end": "2026-07-02",
+          "stress_regimes_covered": []
+        }
+      ]
+    },
+    {
+      "series": "SHY",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 6022,
+      "span_years": 23.93,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "23.9y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 6022,
+          "span_years": 23.93,
+          "min_detectable_sharpe": 0.4
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 5,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.075 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.0753,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 6021
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2002-07-26",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "IEI",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4899,
+      "span_years": 19.47,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "19.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 4899,
+          "span_years": 19.47,
+          "min_detectable_sharpe": 0.44
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0425,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 4898
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2007-01-11",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "IEF",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 6022,
+      "span_years": 23.93,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "23.9y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 6022,
+          "span_years": 23.93,
+          "min_detectable_sharpe": 0.4
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0293,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 6021
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2002-07-26",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "TLH",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4899,
+      "span_years": 19.47,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "19.5y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 4899,
+          "span_years": 19.47,
+          "min_detectable_sharpe": 0.44
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 1
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0289,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.014%/day",
+          "median_overnight_return": 0.00014,
+          "n": 4898
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2007-01-11",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "TLT",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 6022,
+      "span_years": 23.93,
+      "worst": "ok",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "23.9y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 6022,
+          "span_years": 23.93,
+          "min_detectable_sharpe": 0.4
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 0
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0288,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 6021
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2002-07-26",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "SPTI",
+      "kind": "etf",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4765,
+      "span_years": 19.09,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "19.1y, min detectable Sharpe \u2248 0.4",
+          "n_bars": 4765,
+          "span_years": 19.09,
+          "min_detectable_sharpe": 0.45
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "ok",
+          "message": "no long flat runs / excess zero-volume",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 2
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.132 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+          "lag1_autocorr": -0.1316,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 4764
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-02, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2007-05-30",
+          "end": "2026-07-02",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    }
+  ],
+  "benchmark_inventory": {
+    "UTWO": {
+      "kind": "single-bond CM",
+      "n": 978,
+      "start": "2022-08-09",
+      "end": "2026-07-02",
+      "ann_vol": 0.0206
+    },
+    "UFIV": {
+      "kind": "single-bond CM",
+      "n": 819,
+      "start": "2023-03-28",
+      "end": "2026-07-02",
+      "ann_vol": 0.0442
+    },
+    "UTEN": {
+      "kind": "single-bond CM",
+      "n": 978,
+      "start": "2022-08-09",
+      "end": "2026-07-02",
+      "ann_vol": 0.0801
+    },
+    "UTWY": {
+      "kind": "single-bond CM",
+      "n": 819,
+      "start": "2023-03-28",
+      "end": "2026-07-02",
+      "ann_vol": 0.1107
+    },
+    "UTHY": {
+      "kind": "single-bond CM",
+      "n": 819,
+      "start": "2023-03-28",
+      "end": "2026-07-02",
+      "ann_vol": 0.1358
+    },
+    "SHY": {
+      "kind": "1-3y bucket",
+      "n": 6022,
+      "start": "2002-07-26",
+      "end": "2026-07-02",
+      "ann_vol": 0.0152
+    },
+    "IEI": {
+      "kind": "3-7y bucket",
+      "n": 4899,
+      "start": "2007-01-11",
+      "end": "2026-07-02",
+      "ann_vol": 0.0411
+    },
+    "IEF": {
+      "kind": "7-10y bucket",
+      "n": 6022,
+      "start": "2002-07-26",
+      "end": "2026-07-02",
+      "ann_vol": 0.0681
+    },
+    "TLH": {
+      "kind": "10-20y bucket",
+      "n": 4899,
+      "start": "2007-01-11",
+      "end": "2026-07-02",
+      "ann_vol": 0.1051
+    },
+    "TLT": {
+      "kind": "20+y bucket",
+      "n": 6022,
+      "start": "2002-07-26",
+      "end": "2026-07-02",
+      "ann_vol": 0.143
+    },
+    "SPTI": {
+      "kind": "1-10y bucket",
+      "n": 4765,
+      "start": "2007-05-30",
+      "end": "2026-07-02",
+      "ann_vol": 0.046
+    }
+  },
+  "implied_maturity_in_window": {
+    "UTWO": {
+      "implied_maturity_years": 2.0,
+      "vol_ratio_there": 1.0334
+    },
+    "UFIV": {
+      "implied_maturity_years": 5.0,
+      "vol_ratio_there": 0.9903
+    },
+    "UTEN": {
+      "implied_maturity_years": 10.0,
+      "vol_ratio_there": 1.0074
+    },
+    "UTWY": {
+      "implied_maturity_years": 18.0,
+      "vol_ratio_there": 1.0235
+    },
+    "UTHY": {
+      "implied_maturity_years": 30.0,
+      "vol_ratio_there": 0.9972
+    },
+    "SHY": {
+      "implied_maturity_years": 2.0,
+      "vol_ratio_there": 1.0575
+    },
+    "IEI": {
+      "implied_maturity_years": 5.0,
+      "vol_ratio_there": 1.0299
+    },
+    "IEF": {
+      "implied_maturity_years": 9.0,
+      "vol_ratio_there": 0.9815
+    },
+    "TLH": {
+      "implied_maturity_years": 18.0,
+      "vol_ratio_there": 1.017
+    },
+    "TLT": {
+      "implied_maturity_years": 30.0,
+      "vol_ratio_there": 0.9647
+    },
+    "SPTI": {
+      "implied_maturity_years": 5.0,
+      "vol_ratio_there": 0.9185
+    }
+  },
+  "acceptance": {
+    "pair": "US10Y (constructed, M3) vs UTEN (adjusted close, total return)",
+    "n": 971,
+    "start": "2022-08-10",
+    "end": "2026-07-02",
+    "corr": 0.964,
+    "vol_ratio": 1.0081,
+    "ann_diff": 0.00667,
+    "ann_vol_c": 0.0806,
+    "ann_vol_b": 0.08,
+    "excess_ann_mean": 0.01488,
+    "excess_ann_vol": 0.07523
+  },
+  "verdict": "VALIDATED",
+  "control_c1_same_window_buckets": {
+    "SHY": {
+      "desc": "1-3y bucket",
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.8024,
+      "vol_ratio": 3.9988,
+      "ann_diff": -0.02299,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.0202
+    },
+    "IEI": {
+      "desc": "3-7y bucket",
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.9272,
+      "vol_ratio": 1.7061,
+      "ann_diff": -0.01521,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.0473
+    },
+    "IEF": {
+      "desc": "7-10y bucket",
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.9651,
+      "vol_ratio": 1.0709,
+      "ann_diff": -0.00024,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.0753
+    },
+    "TLH": {
+      "desc": "10-20y bucket",
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.931,
+      "vol_ratio": 0.654,
+      "ann_diff": 0.01905,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.1233
+    },
+    "TLT": {
+      "desc": "20+y bucket",
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.8961,
+      "vol_ratio": 0.5281,
+      "ann_diff": 0.04673,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.1527
+    },
+    "SPTI": {
+      "desc": "1-10y bucket",
+      "n": 969,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.943,
+      "vol_ratio": 1.5217,
+      "ann_diff": -0.01463,
+      "ann_vol_c": 0.0807,
+      "ann_vol_b": 0.053
+    },
+    "IEF_full_history_run2_pair": {
+      "n": 4339,
+      "start": "2009-03-02",
+      "end": "2026-07-02",
+      "corr": 0.8639,
+      "vol_ratio": 1.1185,
+      "ann_diff": 0.00151,
+      "ann_vol_c": 0.0754,
+      "ann_vol_b": 0.0674
+    }
+  },
+  "control_c2_siblings": {
+    "UTWO": {
+      "point": "US2Y",
+      "maturity": 2.0,
+      "n": 970,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.9292,
+      "vol_ratio": 1.0346,
+      "ann_diff": 0.00445,
+      "ann_vol_c": 0.0214,
+      "ann_vol_b": 0.0206,
+      "passes_gate": false
+    },
+    "UFIV": {
+      "point": "US5Y",
+      "maturity": 5.0,
+      "n": 814,
+      "start": "2023-03-29",
+      "end": "2026-07-02",
+      "corr": 0.937,
+      "vol_ratio": 0.9906,
+      "ann_diff": 0.00981,
+      "ann_vol_c": 0.0436,
+      "ann_vol_b": 0.044,
+      "passes_gate": false
+    },
+    "UTEN": {
+      "point": "US10Y",
+      "maturity": 10.0,
+      "n": 971,
+      "start": "2022-08-10",
+      "end": "2026-07-02",
+      "corr": 0.964,
+      "vol_ratio": 1.0081,
+      "ann_diff": 0.00667,
+      "ann_vol_c": 0.0806,
+      "ann_vol_b": 0.08,
+      "passes_gate": true
+    },
+    "UTWY": {
+      "point": "US20Y",
+      "maturity": 20.0,
+      "n": 812,
+      "start": "2023-03-29",
+      "end": "2026-07-02",
+      "corr": 0.9626,
+      "vol_ratio": 0.9982,
+      "ann_diff": 0.02275,
+      "ann_vol_c": 0.1104,
+      "ann_vol_b": 0.1106,
+      "passes_gate": true
+    },
+    "UTHY": {
+      "point": "US30Y",
+      "maturity": 30.0,
+      "n": 815,
+      "start": "2023-03-29",
+      "end": "2026-07-02",
+      "corr": 0.9553,
+      "vol_ratio": 0.9964,
+      "ann_diff": 0.0186,
+      "ann_vol_c": 0.1355,
+      "ann_vol_b": 0.136,
+      "passes_gate": true
+    }
+  },
+  "control_c3_noise_ceiling": {
+    "UTEN~IEF": {
+      "corr": 0.9942,
+      "n": 977
+    },
+    "UTEN~SPTI": {
+      "corr": 0.9678,
+      "n": 975
+    },
+    "UTWO~SHY": {
+      "corr": 0.9721,
+      "n": 977
+    },
+    "UFIV~IEI": {
+      "corr": 0.9769,
+      "n": 818
+    },
+    "UTWY~TLH": {
+      "corr": 0.9938,
+      "n": 818
+    },
+    "UTHY~TLT": {
+      "corr": 0.9946,
+      "n": 818
+    },
+    "UTEN~UTWY": {
+      "corr": 0.9666,
+      "n": 818
+    }
+  },
+  "control_c4_horizon": {
+    "1d": 0.964,
+    "5d_overlap": 0.9834,
+    "5d_nonoverlap": 0.9871,
+    "21d_overlap": 0.9897,
+    "21d_nonoverlap": 0.9894,
+    "63d_overlap": 0.9907,
+    "63d_nonoverlap": 0.9947
+  },
+  "acceptance_by_year": {
+    "2022": {
+      "n": 99,
+      "corr": 0.9645,
+      "vol_ratio": 0.9726,
+      "ann_diff": 0.00059
+    },
+    "2023": {
+      "n": 248,
+      "corr": 0.9672,
+      "vol_ratio": 1.0131,
+      "ann_diff": 0.02794
+    },
+    "2024": {
+      "n": 250,
+      "corr": 0.9737,
+      "vol_ratio": 1.0,
+      "ann_diff": -0.00324
+    },
+    "2025": {
+      "n": 249,
+      "corr": 0.9491,
+      "vol_ratio": 1.0364,
+      "ann_diff": 0.00112
+    },
+    "2026": {
+      "n": 125,
+      "corr": 0.9495,
+      "vol_ratio": 1.0405,
+      "ann_diff": 0.00019
+    }
+  }
+}
