@@ -53,4 +53,5 @@
   猜测,前者是对手上字节的观察。已修 214 个存量月份(`fetch_histdata.py --repair`)。
 - `quote_bars` 增加 `crossed_share` 列,让上面那种窟窿可数。
 
-关联:qs-m8ez · 后续票 qs-jmcq(FX 融资口径)/ qs-sbws(Yahoo FX 源缺陷标注)· PR #630
+关联:qs-m8ez · 后续票 qs-jmcq(FX 融资口径)/ qs-sbws(Yahoo FX 源缺陷标注)· 首发 PR #630,
+经 fornax 回收线合入 PR #641
