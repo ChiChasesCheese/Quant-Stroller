@@ -60,6 +60,12 @@ class SplicedCnSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"SplicedCnSource is daily-only; got timeframe={timeframe!r}")
+        # Checked HERE and not left to the constituents (qs-e1nu.21). Both of them now refuse a
+        # foreign market too, but their refusal would arrive as a ValueError from inside the
+        # best-effort ``try`` below on the AkShare leg — i.e. swallowed into a jqdata-only
+        # degrade. A routing bug must not be laundered into "the increment was unavailable".
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         hist = self.jq.fetch_bars(symbol, start, end, timeframe)
         freeze = hist["ts"].max() if not hist.empty else None
         # The increment is best-effort: a single code that is delisted / halted / absent from the

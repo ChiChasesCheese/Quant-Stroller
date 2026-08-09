@@ -7,7 +7,7 @@ from datetime import datetime
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _TF_MAP = {
     "1m": "1m",
@@ -48,7 +48,7 @@ class YFinanceSource(DataSource):
             threads=False,
         )
         if df is None or df.empty:
-            return self._empty()
+            return empty_bars()
 
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
@@ -70,8 +70,11 @@ class YFinanceSource(DataSource):
         else:
             df["ts"] = df["ts"].dt.tz_convert("UTC")
         cols = ["ts", "open", "high", "low", "close", "volume"]
-        return df[cols].sort_values("ts").reset_index(drop=True)
-
-    @staticmethod
-    def _empty() -> pd.DataFrame:
-        return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
+        out = df[cols].astype({"volume": "float64"})
+        # stable sort + keep="last": ties keep yfinance's own row order, so the later copy of a
+        # re-sent bar is the one that survives (base.py contract).
+        return (
+            out.sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )

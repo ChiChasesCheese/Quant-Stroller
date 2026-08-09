@@ -31,7 +31,7 @@ import pandas as pd
 import requests
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 # Yahoo v8 interval tokens. Mirrors YFinanceSource so timeframes are swappable.
 _TF_MAP = {
@@ -85,6 +85,13 @@ class YahooChartSource(DataSource):
         # two sources double-writes under different ts. Intraday bars keep their time.
         if timeframe in {"1d", "1w"} and not df.empty:
             df["ts"] = df["ts"].dt.normalize()
+            # The dedup MUST be here and not in _parse (qs-e1nu.21). This adapter is the only
+            # one that *manufactures* a duplicate: two v8 bars on the same date carry distinct
+            # timestamps (14:30 and 20:00) all the way out of _parse, where a drop_duplicates
+            # would remove zero rows — normalize() above is what collapses them onto one date
+            # key. keep="last" per the base.py contract; _parse's sort is stable, so ties are
+            # still in Yahoo's own order here.
+            df = df.drop_duplicates("ts", keep="last").reset_index(drop=True)
         return df
 
     def _get(self, code: str, params: dict[str, str | int]) -> dict[str, Any]:
@@ -119,11 +126,11 @@ class YahooChartSource(DataSource):
             raise ValueError(f"Yahoo v8 chart error: {chart['error']}")
         results = chart.get("result")
         if not results:
-            return _empty()
+            return empty_bars()
         result = results[0]
         timestamps = result.get("timestamp") or []
         if not timestamps:
-            return _empty()
+            return empty_bars()
         quote = result["indicators"]["quote"][0]
 
         df = pd.DataFrame(
@@ -133,7 +140,9 @@ class YahooChartSource(DataSource):
                 "high": quote.get("high"),
                 "low": quote.get("low"),
                 "close": quote.get("close"),
-                "volume": quote.get("volume"),
+                # float64 even though v8 ships an integer share count: int64 cannot hold NaN,
+                # so "no volume figure for this bar" would have no expressible value (base.py).
+                "volume": pd.to_numeric(quote.get("volume"), errors="coerce").astype("float64"),
             }
         )
         if adjusted:
@@ -144,7 +153,9 @@ class YahooChartSource(DataSource):
                     df[col] = df[col] * ratio
         # Yahoo emits null OHLC for halted/non-trading bars — drop them.
         df = df.dropna(subset=["open", "high", "low", "close"])
-        return df[_COLS].sort_values("ts").reset_index(drop=True)
+        # stable so the daily dedup in fetch_bars (which runs AFTER normalize()) still sees
+        # Yahoo's own ordering among bars that will share a date key.
+        return df[_COLS].sort_values("ts", kind="stable").reset_index(drop=True)
 
 
 def _is_no_data(resp: requests.Response) -> bool:
@@ -161,7 +172,3 @@ def _epoch(dt: datetime) -> int:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
     return int(dt.timestamp())
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

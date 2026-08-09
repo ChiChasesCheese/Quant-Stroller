@@ -63,7 +63,7 @@ from nautilus_trader.adapters.interactive_brokers.historical.client import (
 )
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 
 class _RawBar(Protocol):
@@ -260,7 +260,7 @@ class IBSource(DataSource):
                     f"a backtest a hole that is really an outage; wait out the limit "
                     f"(~10 min) or raise min_request_interval."
                 )
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         self._empty_streak = 0
 
         df = pd.DataFrame(
@@ -281,7 +281,13 @@ class IBSource(DataSource):
         )
         hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
         df = df[(df["ts"] >= lo) & (df["ts"] <= hi)]
-        return df.sort_values("ts").reset_index(drop=True)[_COLUMNS]
+        # IB re-sends bars across the padded windows described above, so a repeat is routine;
+        # keep="last" on a stable sort keeps the most recently delivered copy (base.py).
+        return (
+            df.sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)[_COLUMNS]
+        )
 
     def _wait_for_pacing_slot(self) -> None:
         """Space requests. IB gives no error when the limit is crossed -- it just stops

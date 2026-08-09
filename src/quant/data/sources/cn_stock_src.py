@@ -23,7 +23,7 @@ import pandas as pd
 
 from quant.core.clock import to_utc
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -59,14 +59,34 @@ class CNStockSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"CNStockSource is daily-only; got timeframe={timeframe!r}")
+        # A foreign market is a routing bug at the CALL SITE, and this adapter cannot see it any
+        # other way: it is constructed against an explicit local parquet dir, so a US ticker is
+        # just a missing file — indistinguishable from a legitimately dataless A-share code. An
+        # empty frame there books a silent hole in whatever panel asked (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         fp = self._resolve(symbol.code)
         if fp is None:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
 
         df = pd.read_parquet(fp)
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
-        df = df.sort_values("date").reset_index(drop=True)
+        # Dedup BEFORE _adjust, and the order is load-bearing rather than stylistic (qs-e1nu.21,
+        # review #653). _adjust back-cumulates ``close/pre_close - 1`` into a total-return index,
+        # so a repeated archive row puts that day's return into the cumprod TWICE: an archive
+        # running 10 -> 11 -> 12.1 (+10%/day) with the middle row written twice comes out
+        # 10.00 / 12.10 / 13.31 — that day becomes +21% and the entire tail is lifted with it.
+        # Deduplicating the OUTPUT instead cannot repair that: the damage is already inside every
+        # subsequent price, the frame's SHAPE is perfect (sorted, unique ts, right dtypes), and
+        # `splice_bars` would then rebase the whole AkShare tail off the inflated anchor. Nothing
+        # downstream can detect it. keep="last" on a stable sort keeps the archive's own later
+        # row, per base.py.
+        df = (
+            df.sort_values("date", kind="stable")
+            .drop_duplicates("date", keep="last")
+            .reset_index(drop=True)
+        )
         adj_close, scale = _adjust(df)
         out = pd.DataFrame(
             {
@@ -75,10 +95,20 @@ class CNStockSource(DataSource):
                 "high": (df["high"].to_numpy() * scale) if "high" in df.columns else adj_close,
                 "low": (df["low"].to_numpy() * scale) if "low" in df.columns else adj_close,
                 "close": adj_close,
-                "volume": df["volume"] if "volume" in df.columns else 0.0,
+                # float64 even though the parquet stores an integer share count: int64 cannot
+                # hold NaN, so "no volume figure" would be inexpressible and 0.0 already means
+                # something else (a halted/untraded session). See base.py.
+                "volume": (
+                    pd.to_numeric(df["volume"], errors="coerce").astype("float64")
+                    if "volume" in df.columns
+                    else 0.0
+                ),
             }
         )
         mask = (out["ts"] >= to_utc(start)) & (out["ts"] <= to_utc(end))
+        # No dedup here: it already happened above, on ``date``, before _adjust ran. A second one
+        # would be dead code that reads like the guarantee, and the next reader would "simplify"
+        # by keeping this one and dropping the load-bearing one.
         return out.loc[mask, _COLUMNS].reset_index(drop=True)
 
 

@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -53,6 +53,12 @@ class NpzMatrixSource(DataSource):
     """
 
     name = "npz_matrix"
+    #: The *default* market, declared on the CLASS so ``supported_markets`` survives class-level
+    #: introspection (qs-e1nu.21). It used to be set only in ``__init__``, which meant any "which
+    #: adapters serve us.stock" scan over :class:`DataSource` subclasses found an empty tuple here
+    #: and would have had to construct an instance — needing a root path it has no way to know.
+    #: An instance built for another dir still overrides it below; one instance, one market dir.
+    supported_markets: tuple[str, ...] = ("us.stock",)
 
     def __init__(self, root: str | Path, *, market_full: str = "us.stock") -> None:
         self.root = Path(root)
@@ -207,14 +213,20 @@ class NpzMatrixSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"NpzMatrixSource is daily-only; got timeframe={timeframe!r}")
+        # One instance serves one market dir, so a symbol from another market is a routing bug —
+        # and an unguarded lookup cannot tell it apart from a ticker absent from pairs.txt. That
+        # matters more here than elsewhere: the same matrices back us/fx/crypto dirs, so mixing
+        # up which instance to ask is an easy mistake to make and a silent one (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         try:
             i = self._tickers.index(symbol.code)
         except ValueError:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
 
         close = self._price_row(i)
         if close is None:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         n = min(len(close), len(self._dates))
         close = close[:n]
         dates = self._dates[:n]
@@ -238,4 +250,14 @@ class NpzMatrixSource(DataSource):
         # a coverage claim — dead tickers never enter the matrix at all (see class docstring).
         out = out.loc[np.isfinite(close) & (close > 0)].reset_index(drop=True)
         mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
-        return out.loc[mask, _COLUMNS].reset_index(drop=True)
+        # base.py's contract says "sorted ascending" and "one row per ts", and this adapter did
+        # neither: it emitted the timestamps.npy axis in FILE order, one row per axis entry
+        # verbatim (qs-e1nu.21). That was safe only because the fornax pipeline happens to write
+        # the axis monotonic and unique — properties nothing in this repo checks, on a file this
+        # repo does not produce. Sorting and deduping here removes the dependency entirely.
+        return (
+            out.loc[mask, _COLUMNS]
+            .sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )

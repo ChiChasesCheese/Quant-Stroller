@@ -16,11 +16,53 @@ boundary return then equals akshare's own return there — no fabricated jump. S
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 import pandas as pd
 
 
 class SpliceError(ValueError):
     """Raised when the two segments cannot be spliced (no overlap to rebase against)."""
+
+
+_Indexed = TypeVar("_Indexed", pd.Series, pd.DataFrame)
+
+
+def _dedup_index(obj: _Indexed) -> _Indexed:
+    """Ascending, one row per timestamp — the shape the rebase anchor lookup assumes (qs-e1nu.21).
+
+    Both rebase functions below pick an ``anchor`` timestamp and read a scalar at it. A repeated
+    anchor makes ``.loc[anchor]`` return a *Series*, and ``float()`` of a Series raises
+    ``TypeError: cannot convert the series to <class 'float'>`` — which is exactly what
+    ``SplicedCnSource`` was doing to every CN consumer, since neither of its constituent
+    adapters deduplicates.
+
+    **Why dedup here rather than widening SplicedCnSource's try/except.** The other half of the
+    fix looks cheaper: ``splice_bars`` sits outside ``fetch_bars``'s ``except Exception: return
+    hist``, so moving the call inside would turn the crash into a jqdata-only degrade. It is the
+    wrong half. That fallback is scoped to the *AkShare fetch* on purpose — an unreachable free
+    endpoint is an outage, and falling back to the licensed archive loses only freshness. A
+    duplicated timestamp is not an outage; it is a data *shape* this function can handle exactly.
+    Degrading on it would silently drop the fresh increment — the CN paper track's out-of-sample
+    clock would stop ticking with no error anywhere, which is the failure mode this seam exists to
+    prevent.
+
+    Widening the guard would also swallow :class:`SpliceError` (no overlap) — and that is a
+    *separate* judgement, deliberately not settled here. Review #653 reproduced a pure-data route
+    to it: a name suspended across the whole overlap window has no bar in common with the
+    increment, so ``SpliceError`` escapes ``fetch_bars`` on nothing worse than a long halt. A
+    duplicated timestamp is a data *shape* this function can fix, so it must not be swallowed; a
+    missing overlap is a data *condition* this function genuinely cannot resolve, and whether the
+    seam should degrade on it (an explicit ``except SpliceError``, not a blanket ``except``) is
+    its own ticket. Do not read this paragraph as a claim that today's escape is correct.
+
+    ``keep="last"`` matches the bars contract (``quant.data.base``): a re-sent bar is either
+    identical or a revision, and the revision is what the vendor most recently believes. The
+    neighbouring :func:`splice_guidance` has always deduplicated its own key; the omission was
+    specific to the price path.
+    """
+    out = obj.sort_index(kind="stable")  # stable: ties keep the vendor's own emission order
+    return out[~out.index.duplicated(keep="last")]
 
 
 def splice_close(jq: pd.Series, ak: pd.Series) -> pd.Series:
@@ -32,8 +74,8 @@ def splice_close(jq: pd.Series, ak: pd.Series) -> pd.Series:
     if the increment does not overlap the history (caller must fetch akshare from *before* the
     freeze so a common anchor exists).
     """
-    jq = jq.dropna().sort_index()
-    ak = ak.dropna().sort_index()
+    jq = _dedup_index(jq.dropna())
+    ak = _dedup_index(ak.dropna())
     if jq.empty:
         return ak
     if ak.empty:
@@ -64,13 +106,16 @@ def splice_bars(jq: pd.DataFrame, ak: pd.DataFrame) -> pd.DataFrame:
     their close-to-close returns), while ``volume`` is carried through unscaled. Returns are
     therefore identical to what :func:`splice_close` produces for the close column — the seam is
     return-continuous. Empty inputs pass through the non-empty side.
+
+    Both sides are deduplicated on ``ts`` first (last copy wins) — see :func:`_dedup_index` for
+    why that is the fix and not a wider ``try/except`` at the call site.
     """
     if jq.empty:
         return ak.reset_index(drop=True)
     if ak.empty:
         return jq.reset_index(drop=True)
-    j = jq.set_index("ts").sort_index()
-    a = ak.set_index("ts").sort_index()
+    j = _dedup_index(jq.set_index("ts"))
+    a = _dedup_index(ak.set_index("ts"))
     freeze = j.index.max()
     common = j.index.intersection(a.index)
     if len(common) == 0:

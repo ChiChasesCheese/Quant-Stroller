@@ -27,27 +27,35 @@ explicit registry whose entries name the divergence and its cause. Every registr
 BOTH directions, so fixing a divergence *fails this file* and forces the registry to be updated
 rather than the fix landing unnoticed:
 
-* :data:`CRASHES_ON_DUPLICATE_TS` — the one outright failure, and the most serious thing here:
-  ``spliced_cn`` (self-described as "THE single A-share bars seam") raises ``TypeError`` when
-  either side carries a duplicate timestamp, and its two constituents are both in the
-  pass-duplicates-through set below. Full accounting in
-  :func:`test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp`.
-* :data:`DOES_NOT_SORT` — ``npz_matrix`` returns the ``timestamps.npy`` axis in file order and
-  never sorts, so a non-monotonic axis file yields non-monotonic bars. A direct violation of
+* **the one outright failure, and the most serious thing here — FIXED in qs-e1nu.21:**
+  ``spliced_cn`` (self-described as "THE single A-share bars seam") raised ``TypeError`` when
+  either side carried a duplicate timestamp, and its two constituents were both in the
+  pass-duplicates-through set below. ``cn_splice.splice_bars`` now deduplicates both sides
+  before picking its rebase anchor. Full accounting, and why the fix went there rather than
+  into a wider ``try/except`` at the call site, in
+  :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`.
+* **FIXED in qs-e1nu.21:** ``npz_matrix`` returned the ``timestamps.npy`` axis in file order and
+  never sorted, so a non-monotonic axis file yielded non-monotonic bars. A direct violation of
   base.py's "sorted ascending", safe in practice only because the axis is built monotonic
-  upstream by a pipeline nothing here checks.
-* :data:`PASSES_DUPLICATE_TS_THROUGH` — 6 of 14 adapters do not deduplicate ``ts`` (7 do, 1
-  crashes). Deduping is not stated in base.py, but is implemented by the majority and assumed
-  downstream by anything that reindexes or joins on ``ts``.
-* :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` — given an **integer** vendor volume, 9 of 14
-  return ``int64`` and only 5 cast to ``float64``. An int64 column cannot hold NaN, so "no
-  volume for this bar" has no representable value in the majority of adapters.
-* :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` — 10 of 14 raise ``ValueError`` when handed a symbol
-  from a market they do not declare; 4 return an *empty frame*, which is indistinguishable from
-  "this instrument has no data" and therefore turns a mis-routed symbol into a silent hole.
+  upstream by a pipeline nothing here checks. It sorts now, and the registry is gone.
+* **FIXED in qs-e1nu.21:** 6 of 14 adapters did not deduplicate ``ts`` (7 did, 1 crashed).
+  Deduping was not stated in base.py, but was implemented by the majority and assumed
+  downstream by anything that reindexes or joins on ``ts``. That ticket wrote the rule into
+  base.py — including *which* copy wins — rather than picking a majority and calling it a
+  standard, then brought the other 7 into line.
+* **FIXED in qs-e1nu.21:** given an **integer** vendor volume, 9 of 14 returned ``int64`` and
+  only 5 cast to ``float64``. An int64 column cannot hold NaN, so "no volume for this bar" had
+  no representable value in the majority of adapters — the only available answer was ``0.0``,
+  which already means a halted or untraded session.
+* **FIXED in qs-e1nu.21:** 10 of 14 raised ``ValueError`` when handed a symbol from a market
+  they do not declare; 4 returned an *empty frame*, which is indistinguishable from "this
+  instrument has no data" and therefore turned a mis-routed symbol into a silent hole. All 14
+  refuse now (``cn_stock`` / ``akshare_cn`` / ``spliced_cn`` / ``npz_matrix`` gained an explicit
+  ``supports()`` guard) and the registry is gone.
 
-A sixth divergence needs no registry because it is unanimous — every adapter's empty frame is
-object-dtype: see :func:`test_an_empty_result_keeps_its_columns_but_loses_its_dtypes`.
+A sixth divergence needed no registry because it was unanimous — every adapter's empty frame was
+object-dtype. **FIXED in qs-e1nu.21** by a single seam (:func:`quant.data.base.empty_bars`) that
+all 14 now call: see :func:`test_an_empty_result_keeps_its_columns_and_its_dtypes`.
 """
 
 from __future__ import annotations
@@ -361,7 +369,13 @@ class Adapter:
     ``bars(dates, tmp_path)`` returns what the adapter produces for one bar per date, and for
     ``dates=()`` the adapter's own "nothing for this symbol" answer. ``make`` builds a bare
     instance for the ``supports()`` assertions; ``off_market`` is a symbol from a market this
-    adapter does not declare."""
+    adapter does not declare.
+
+    ``extra_rows`` is how many bars the fixture produces *beyond* one per requested date. It is
+    non-zero for exactly one adapter: ``spliced_cn``'s fixture appends one AkShare day past the
+    frozen boundary, because that day IS the adapter's reason to exist (without it the splice
+    tail is empty and every assertion here would run over the jqdata half alone). Declared as a
+    field rather than special-cased inside a test so the exception is visible in the registry."""
 
     id: str
     cls_path: str
@@ -369,6 +383,7 @@ class Adapter:
     bars: Callable[[Sequence[str], Path], pd.DataFrame]
     symbol: str
     off_market: str
+    extra_rows: int = 0
 
 
 SOURCES: list[Adapter] = [
@@ -459,6 +474,7 @@ SOURCES: list[Adapter] = [
         bars=_spliced_cn,
         symbol="cn.stock.000001",
         off_market="us.stock.AAPL",
+        extra_rows=1,  # the AkShare day past the freeze — see Adapter.extra_rows and _spliced_cn
     ),
     Adapter(
         id="raw",
@@ -504,55 +520,6 @@ IDS = [a.id for a in SOURCES]
 # registry is asserted in both directions, so fixing a divergence fails this file.
 # ---------------------------------------------------------------------------
 
-DOES_NOT_SORT: dict[str, str] = {
-    "npz_matrix": (
-        "returns the timestamps.npy axis in file order (fetch_bars never sorts) — the only "
-        "adapter that can hand back non-monotonic ts, and a direct violation of base.py's "
-        "'sorted ascending'. Safe today only because the fornax pipeline writes the axis "
-        "monotonic; nothing in this repo checks that it did."
-    ),
-}
-
-PASSES_DUPLICATE_TS_THROUGH: dict[str, str] = {
-    "yfinance": "sort_values('ts') with no drop_duplicates",
-    "yahoo_chart": (
-        "_parse sorts but never dedups, and the 1d/1w path then calls .dt.normalize(), which "
-        "can CREATE duplicates by flooring two same-day bars onto one date key"
-    ),
-    "ib": "sort_values('ts') with no drop_duplicates; IB re-sends bars across padded windows",
-    "cn_stock": "sorts the parquet by date, no dedup",
-    "akshare_cn": "sorts, no dedup",
-    "npz_matrix": "one row per date-axis entry, emitted verbatim",
-}
-
-VOLUME_PASSES_VENDOR_DTYPE_THROUGH: dict[str, str] = {
-    "yfinance": "yf.download column passed through unchanged",
-    "ccxt": "the OHLCV row is loaded into the frame as-is; an int-volume exchange stays int64",
-    "eodhd_intraday": "pd.to_numeric(volume) keeps int64 for an integer vendor field",
-    "gecko": "ohlcv_list loaded as-is, same as ccxt",
-    "yahoo_chart": "quote['volume'] list passed straight into the frame",
-    "cn_stock": "df['volume'] passed through from the parquet",
-    "akshare_cn": "pd.to_numeric on the 成交量 column keeps its dtype",
-    "spliced_cn": "volume is carried through splice_bars unscaled, so it inherits cn_stock's",
-    "openbb": "to_bars passes the provider's volume dtype through",
-}
-
-#: Worse than a divergence: a duplicate ``ts`` makes this adapter RAISE. See
-#: :func:`test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp`.
-CRASHES_ON_DUPLICATE_TS: dict[str, str] = {
-    "spliced_cn": (
-        "cn_splice.splice_bars does float(j.loc[anchor, 'close']) — with a duplicated anchor "
-        "date that .loc returns a Series and float() raises TypeError"
-    ),
-}
-
-RETURNS_EMPTY_FOR_FOREIGN_MARKET: dict[str, str] = {
-    "cn_stock": "no supports() check — looks for <code>.parquet and finds nothing",
-    "akshare_cn": "no supports() check — the vendor call returns nothing for a US ticker",
-    "spliced_cn": "inherits cn_stock/akshare_cn's silence",
-    "npz_matrix": "no supports() check — the code is simply absent from pairs.txt",
-}
-
 
 # ---------------------------------------------------------------------------
 # The contract.
@@ -586,15 +553,10 @@ def test_ts_is_ascending_even_when_the_vendor_payload_is_not(
     """base.py: "sorted ascending". Every adapter is fed an out-of-order payload here, so a
     passing adapter is one that actually sorts rather than one that got lucky.
 
-    ``npz_matrix`` does not — see :data:`DOES_NOT_SORT`. The assertion is inverted rather than
-    skipped so that fixing it fails here and forces the registry entry to go."""
+    ``npz_matrix`` was the one exception (it emitted the ``timestamps.npy`` axis in file order,
+    safe only because the fornax pipeline happens to write it monotonic) — fixed in qs-e1nu.21,
+    so this now holds for all 14 with no registry."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
-    if adapter.id in DOES_NOT_SORT:
-        assert not df["ts"].is_monotonic_increasing, (
-            f"{adapter.id} now sorts its output — remove it from DOES_NOT_SORT "
-            f"(current reason: {DOES_NOT_SORT[adapter.id]})"
-        )
-        return
     assert df["ts"].is_monotonic_increasing, (
         f"{adapter.id} returned bars out of order: {df['ts'].tolist()}"
     )
@@ -602,33 +564,16 @@ def test_ts_is_ascending_even_when_the_vendor_payload_is_not(
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
 def test_duplicate_vendor_timestamps_are_deduplicated(adapter: Adapter, tmp_path: Path) -> None:
-    """Not stated in base.py, but implemented by 7 of 14 adapters and assumed by every consumer
-    that reindexes or joins on ``ts``. Three outcomes exist across the fleet and all three are
-    registered rather than skipped: dedup (the default asserted here), pass-through
-    (:data:`PASSES_DUPLICATE_TS_THROUGH`) and outright failure
-    (:data:`CRASHES_ON_DUPLICATE_TS`) — each asserted in its own direction so the registries
-    cannot silently go stale."""
-    if adapter.id in CRASHES_ON_DUPLICATE_TS:
-        try:
-            adapter.bars(DUPLICATED_DATES, tmp_path)
-        except TypeError:
-            return
-        pytest.fail(
-            f"{adapter.id} no longer raises on a duplicate ts — if it was fixed, remove it from "
-            f"CRASHES_ON_DUPLICATE_TS and move it to the dedup or pass-through set as "
-            f"appropriate (reason on file: {CRASHES_ON_DUPLICATE_TS[adapter.id]})"
-        )
+    """Was not stated in base.py when this file was written, merely implemented by 7 of 14
+    adapters and *assumed* by every consumer that reindexes or joins on ``ts``. qs-e1nu.21 wrote
+    it into the contract (``quant.data.base.DataSource``, which also fixes which copy wins) and
+    brought the other 7 into line, so all 14 dedup and no registry is left. The third outcome —
+    ``spliced_cn`` raising outright — has its own standing guard in
+    :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`."""
     df = adapter.bars(DUPLICATED_DATES, tmp_path)
     n_dupes = int(df["ts"].duplicated().sum())
-    if adapter.id in PASSES_DUPLICATE_TS_THROUGH:
-        assert n_dupes == 1, (
-            f"{adapter.id} now dedups (or its fixture stopped producing a duplicate) — remove "
-            f"it from PASSES_DUPLICATE_TS_THROUGH (reason on file: "
-            f"{PASSES_DUPLICATE_TS_THROUGH[adapter.id]})"
-        )
-        return
     assert n_dupes == 0, f"{adapter.id} emitted duplicate ts: {df['ts'].tolist()}"
-    assert len(df) == len(set(DUPLICATED_DATES))
+    assert len(df) == len(set(DUPLICATED_DATES)) + adapter.extra_rows
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
@@ -647,22 +592,17 @@ def test_volume_dtype(adapter: Adapter, tmp_path: Path) -> None:
 
     The fixtures all hand over ``int`` volumes precisely so "float64" here means the adapter
     cast, not that it was handed floats — which matters, because the ccxt/gecko fixtures a
-    reader would write by hand carry float volumes and would hide the difference.
+    reader would write by hand carry float volumes and would hide the difference. That is the
+    whole reason this test is not tautological, so do not "simplify" ``_VOL`` to a float.
 
-    Only 5 of 14 come out float64, and one of those does not really count: ``polymarket``
-    synthesizes ``volume = 0.0`` and never sees a vendor volume at all (its endpoint has none),
-    so the genuine casts number **four** — ``eodhd_eod`` (``.astype("float64")``), ``ib``
-    (``float(b.volume)``), ``raw`` and ``npz_matrix``. The 9 in
-    :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` pass the vendor's dtype through, and an int64
-    column cannot hold NaN, so for those "this bar has no volume" has no representable value."""
+    Only 5 of 14 came out float64 before qs-e1nu.21, and one of those did not really count:
+    ``polymarket`` synthesizes ``volume = 0.0`` and never sees a vendor volume at all (its
+    endpoint has none), so the genuine casts numbered **four** — ``eodhd_eod``, ``ib``, ``raw``
+    and ``npz_matrix``. The other 9 passed the vendor's dtype through; an int64 column cannot
+    hold NaN, so for those "this bar has no volume figure" had no representable value and the
+    only available answer was ``0.0``, which already means a halted or untraded session. All 14
+    cast now (contract: ``quant.data.base.DataSource``)."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
-    if adapter.id in VOLUME_PASSES_VENDOR_DTYPE_THROUGH:
-        assert df["volume"].dtype == np.int64, (
-            f"{adapter.id} volume is now {df['volume'].dtype} — if it casts to float64 now, "
-            f"remove it from VOLUME_PASSES_VENDOR_DTYPE_THROUGH (reason on file: "
-            f"{VOLUME_PASSES_VENDOR_DTYPE_THROUGH[adapter.id]})"
-        )
-        return
     assert df["volume"].dtype == np.float64, f"{adapter.id}: volume is {df['volume'].dtype}"
 
 
@@ -679,31 +619,34 @@ def test_a_symbol_with_no_data_returns_an_empty_frame_rather_than_raising(
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
-def test_an_empty_result_keeps_its_columns_but_loses_its_dtypes(
-    adapter: Adapter, tmp_path: Path
-) -> None:
-    """The one divergence with no registry, because it is unanimous: EVERY adapter builds its
-    empty frame as ``pd.DataFrame(columns=[...])``, which is object-dtype throughout — the
-    ``ts`` column of an empty result is NOT the ``datetime64[ns, UTC]`` a populated one has.
+def test_an_empty_result_keeps_its_columns_and_its_dtypes(adapter: Adapter, tmp_path: Path) -> None:
+    """Was the one divergence with no registry, because it was unanimous: EVERY adapter built its
+    empty frame as ``pd.DataFrame(columns=[...])``, which is object-dtype throughout — the ``ts``
+    column of an empty result was NOT the ``datetime64[ns, UTC]`` a populated one has.
 
-    Two consequences, pinned here so the cost is on the record rather than discovered downstream:
+    Two consequences, and the second is why it was worth fixing rather than documenting:
 
-    * ``df["ts"].dt`` raises ``AttributeError`` on an empty result, so any caller that inspects
-      ``.dt.tz`` must guard for emptiness first (this file does, above);
+    * ``df["ts"].dt`` raises ``AttributeError`` on an object-dtype empty result, so any caller
+      inspecting ``.dt.tz`` had to guard for emptiness first;
     * ``pd.concat([empty, populated])`` emits pandas 2's ``FutureWarning`` about empty entries
       and dtype determination, and is documented to change behavior in a future pandas — at
       which point a mixed concat starts yielding an object-dtype ``ts`` instead of a tz-aware
-      one. That is a dated time-bomb in every fan-in that concatenates per-symbol frames.
+      one. That was a dated time-bomb under every fan-in that concatenates per-symbol frames,
+      i.e. under every cross-sectional panel this repo builds.
 
-    Asserted (not merely noted) so that an adapter typing its empty frame properly shows up here
-    as the deliberate change it would be."""
+    qs-e1nu.21 replaced all 14 hand-rolled constructions with the single
+    :func:`quant.data.base.empty_bars` seam, so an empty result now carries the same dtypes a
+    populated one does. Asserted per adapter (not once on the helper) because the point is that
+    every adapter *goes through* the seam — a fifteenth writing ``pd.DataFrame(columns=...)``
+    by hand fails here."""
     df = adapter.bars((), tmp_path)
-    assert df["ts"].dtype == object, (
-        f"{adapter.id} now returns a typed empty frame ({df['ts'].dtype}) — that is an "
-        "improvement; update this test to a per-adapter registry rather than deleting it."
+    assert isinstance(df["ts"].dtype, pd.DatetimeTZDtype), (
+        f"{adapter.id} returns an untyped empty frame ({df['ts'].dtype}) — build it with "
+        "quant.data.base.empty_bars() rather than pd.DataFrame(columns=...)"
     )
-    with pytest.raises(AttributeError):
-        _ = df["ts"].dt.tz
+    assert str(df["ts"].dt.tz) == "UTC", adapter.id
+    for col in COLS[1:]:
+        assert df[col].dtype == np.float64, f"{adapter.id}: empty {col} is {df[col].dtype}"
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
@@ -728,31 +671,18 @@ def test_a_foreign_market_symbol_is_refused_not_silently_empty(
 ) -> None:
     """A symbol from a market the adapter does not declare is a routing bug at the call site.
     Raising surfaces it; returning an empty frame makes it indistinguishable from a legitimately
-    dataless instrument, and the caller books a hole. 10 adapters raise; the 4 in
-    :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` do not.
+    dataless instrument, and the caller books a hole. All 14 raise since qs-e1nu.21.
 
-    Skipping the ``supports()`` call is not what separates the two groups — ``eodhd_eod``,
-    ``raw`` and ``ib`` never call it either, but still refuse, because their symbol-mapping
-    helpers (``eodhd_code``, ``instrument_id_for_symbol``) raise for an unmapped market. The
-    four here are the ones that neither check nor map: they are constructed against an explicit
-    local store (a jqdata parquet dir, a pairs.txt matrix), so an unknown code is simply a
-    missing file, and a foreign market is indistinguishable from one."""
+    Note that *how* they refuse still differs, and that is fine. ``eodhd_eod``, ``raw`` and
+    ``ib`` never call ``supports()`` at all: their symbol-mapping helpers (``eodhd_code``,
+    ``instrument_id_for_symbol``) raise for an unmapped market, which is the same refusal
+    arriving one layer down. The four that used to return empty — ``cn_stock``, ``akshare_cn``,
+    ``spliced_cn``, ``npz_matrix`` — are the ones that neither checked nor mapped: they are
+    constructed against an explicit local store (a jqdata parquet dir, a pairs.txt matrix), so
+    an unknown code is simply a missing file and a foreign market was indistinguishable from
+    one. They now carry an explicit ``supports()`` guard."""
     src = adapter.make(tmp_path)
     foreign = Symbol.parse(adapter.off_market)
-    if adapter.id in RETURNS_EMPTY_FOR_FOREIGN_MARKET:
-        # Caught rather than left to propagate: the whole point of this branch is to say what
-        # to do when the adapter starts refusing, and a bare ValueError escaping here would
-        # fail with the adapter's message instead of that instruction.
-        try:
-            out = src.fetch_bars(foreign, _START, _END)
-        except ValueError as exc:
-            pytest.fail(
-                f"{adapter.id} now RAISES for a foreign market ({exc}) — that is the desired "
-                f"behavior; remove it from RETURNS_EMPTY_FOR_FOREIGN_MARKET (reason on file: "
-                f"{RETURNS_EMPTY_FOR_FOREIGN_MARKET[adapter.id]})"
-            )
-        assert out.empty, f"{adapter.id} returned rows for a symbol from {foreign.market_full}"
-        return
     with pytest.raises(ValueError):
         src.fetch_bars(foreign, _START, _END)
 
@@ -815,15 +745,18 @@ def test_adapter_ids_are_unique() -> None:
     assert len(IDS) == len(set(IDS))
 
 
-def test_npz_matrix_declares_its_market_only_on_the_instance() -> None:
-    """``NpzMatrixSource`` is the one adapter whose ``supported_markets`` is set in ``__init__``
-    (one instance serves one market dir) rather than on the class, so the CLASS attribute is the
-    inherited empty tuple. Pinned because it silently breaks class-level introspection: any
-    "which adapters serve us.stock" scan over classes finds nothing here, and would have to
-    construct one — which needs a root path it has no way to know."""
+def test_npz_matrix_declares_a_class_level_default_and_lets_instances_override() -> None:
+    """``NpzMatrixSource`` is the one adapter that also sets ``supported_markets`` in ``__init__``
+    (one instance serves one market dir). It used to set it ONLY there, leaving the class
+    attribute as the inherited empty tuple — which silently broke class-level introspection: any
+    "which adapters serve us.stock" scan over classes found nothing here, and would have had to
+    construct one, needing a root path it has no way to know. qs-e1nu.21 added the class-level
+    default (mirroring the constructor's own ``market_full`` default); the per-instance override
+    is the shape of the adapter and stays."""
     from quant.data.sources.npz_matrix_src import NpzMatrixSource
 
-    assert NpzMatrixSource.supported_markets == ()
+    assert NpzMatrixSource.supported_markets == ("us.stock",)
+    assert NpzMatrixSource("/nonexistent").supported_markets == ("us.stock",)
     assert NpzMatrixSource("/nonexistent", market_full="fx.spot").supported_markets == ("fx.spot",)
 
 
@@ -932,23 +865,21 @@ def test_gecko_dedups_repeated_rows_within_one_response() -> None:
     ]
 
 
-def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicates() -> None:
-    """The gap named in :data:`PASSES_DUPLICATE_TS_THROUGH`, pinned concretely because
-    ``yahoo_chart`` is the only adapter that can MANUFACTURE a duplicate that was not in the
-    vendor payload: ``_parse`` never dedups, and the 1d/1w path then floors every ts with
-    ``.dt.normalize()``. Two v8 bars stamped at different times on the same date — which is what
-    a split/dividend event row or a repeated request across the day boundary produces — collapse
-    onto one date key and are both kept.
+def test_yahoo_chart_dedups_the_duplicate_its_own_daily_normalization_creates() -> None:
+    """``yahoo_chart`` is the only adapter that can MANUFACTURE a duplicate that was not in the
+    vendor payload, which is why it keeps a case of its own: ``_parse`` emits two v8 bars
+    stamped at different times on the same date (what a split/dividend event row or a repeated
+    request across the day boundary produces), and the 1d/1w path then floors every ts with
+    ``.dt.normalize()``, collapsing them onto one date key.
 
-    These assertions are the CURRENT behavior, not the desired one. **Where the fix has to go is
-    load-bearing and not where it looks:** a ``drop_duplicates`` added next to the existing
-    ``sort_values`` inside ``_parse`` does NOT close this. At that point the two bars still hold
-    their distinct v8 timestamps (14:30 and 20:00) and a dedup removes zero rows — the duplicate
-    is manufactured *downstream* of ``_parse``, by the ``.dt.normalize()`` in ``fetch_bars``. The
-    fix is a ``drop_duplicates`` **after that normalize()**, and a ``_parse``-level one would
-    leave this pin green while the shared
-    :func:`test_duplicate_vendor_timestamps_are_deduplicated` case stayed red — two tests
-    contradicting each other, with this docstring pointing at the wrong line."""
+    **Where the fix had to go was load-bearing and not where it looked**, and this case is kept
+    to hold it there: a ``drop_duplicates`` next to the existing ``sort_values`` inside
+    ``_parse`` does NOT close this. At that point the two bars still hold their distinct v8
+    timestamps (14:30 and 20:00) and a dedup removes zero rows — the duplicate is manufactured
+    *downstream* of ``_parse``, by the ``.dt.normalize()`` in ``fetch_bars``. The fix (qs-e1nu.21)
+    is a ``drop_duplicates`` **after that normalize()**. A ``_parse``-level one would leave this
+    file's shared :func:`test_duplicate_vendor_timestamps_are_deduplicated` case red while
+    looking like it had done something."""
     from quant.data.sources.yahoo_chart_src import YahooChartSource
 
     # Two distinct v8 timestamps, same UTC calendar date.
@@ -957,46 +888,51 @@ def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicate
         "quant.data.sources.yahoo_chart_src.requests.get", return_value=_json_response(payload)
     ):
         daily = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
+        intraday = YahooChartSource().fetch_bars(
+            Symbol.parse("us.stock.AAPL"), _START, _END, timeframe="1h"
+        )
 
-    # Ordered so the assertion carrying the pointer fires FIRST once the adapter is fixed —
-    # a bare `len(daily) == 2` in front of it would fail with no explanation of what to do.
-    assert daily["ts"].nunique() == 1, "fixture: both v8 bars must floor onto one date key"
-    assert daily["ts"].duplicated().sum() == 1, (
-        "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
-    )
-    assert len(daily) == 2, (
-        "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
-    )
+    assert len(daily) == 1, f"yahoo_chart kept {len(daily)} rows for one trading date"
+    assert daily["ts"].tolist() == [pd.Timestamp("2024-01-02", tz="UTC")]
+    # The other half of the contract: only the 1d/1w path floors, so the SAME payload at an
+    # intraday timeframe keeps both bars. A dedup written above the normalize() — or one keyed
+    # on the date rather than on ts — would silently eat one of these.
+    assert len(intraday) == 2, "intraday bars keep their distinct v8 timestamps"
 
 
-def test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp() -> None:
-    """The sharpest thing the shared contract turned up, pinned on its own because it is a
-    failure rather than a divergence.
+def test_spliced_cn_survives_a_duplicate_timestamp_on_either_side() -> None:
+    """The sharpest thing the shared contract turned up, and now the standing guard on its fix
+    (qs-e1nu.21). Kept on its own because it was a failure rather than a divergence.
 
     ``SplicedCnSource`` is described by its own module docstring as "THE single A-share bars
-    seam" — every CN consumer reads through it. It composes two adapters that both pass
-    duplicate timestamps through (``cn_stock``, ``akshare_cn`` — see
-    :data:`PASSES_DUPLICATE_TS_THROUGH`) and hands them to ``cn_splice.splice_bars``, which
-    rebases on the latest common date with::
+    seam" — every CN consumer reads through it. It composes two adapters and hands them to
+    ``cn_splice.splice_bars``, which rebases on the latest common date with::
 
         ratio = float(j.loc[anchor, "close"]) / float(a.loc[anchor, "close"])
 
-    A duplicated anchor date makes ``.loc`` return a Series, and ``float()`` on a Series raises
-    ``TypeError: cannot convert the series to <class 'float'>``.
+    A duplicated anchor date used to make ``.loc`` return a Series, and ``float()`` on a Series
+    raises ``TypeError: cannot convert the series to <class 'float'>``. It was reachable rather
+    than theoretical for two reasons, both since closed: neither constituent adapter dedup'd
+    (they do now — the ``PASSES_DUPLICATE_TS_THROUGH`` registry above was deleted), and the
+    ``splice_bars`` call sits OUTSIDE ``fetch_bars``'s ``try/except Exception: return hist``, so
+    the TypeError propagated to the caller instead of degrading the way the seam's other failure
+    modes do.
 
-    Two things make this reachable rather than theoretical. First, neither constituent adapter
-    dedups, so a repeated row in the jqdata parquet or a re-sent date from AkShare arrives
-    intact. Second, ``SplicedCnSource.fetch_bars`` wraps only the *AkShare fetch* in its
-    ``try/except Exception: return hist`` fallback — the ``splice_bars`` call sits OUTSIDE that
-    guard, so this TypeError propagates to the caller instead of degrading to jqdata-only the
-    way the seam's other failure modes do. (``splice_guidance``, directly below it in the same
-    module, does dedup its key — so the omission is specific to bars.)
-
-    Asserted as-is. This test is not the fix and must not be read as endorsing the behavior; it
-    exists so the fix, when it lands, has to come here and say so."""
+    **The call site is still outside that guard, deliberately.** Degrading here would silently
+    drop the fresh AkShare increment — the CN paper track's out-of-sample clock would stop
+    ticking with nothing raised — and would also swallow ``SpliceError`` (no rebase overlap),
+    which is a separate question this ticket does not settle: a duplicate ts is a data *shape*
+    the splice can fix and must not hide, whereas a missing overlap is a data *condition* it
+    cannot (review #653 reached it with nothing worse than a name suspended across the whole
+    overlap window). Whether the seam should degrade on that — an explicit ``except
+    SpliceError``, never a blanket one — is its own ticket. The fix went into ``splice_bars``,
+    which
+    deduplicates both sides (last copy wins, like the neighbouring ``splice_guidance`` always
+    did for its key). This test therefore asserts *the increment still arrives*, not merely that
+    nothing raised — a degrade-to-history "fix" has to fail here."""
     from quant.data.cn_splice import splice_bars
 
-    def bars(dates: list[str]) -> pd.DataFrame:
+    def bars(dates: list[str], *, close: float = 1.5) -> pd.DataFrame:
         n = len(dates)
         return pd.DataFrame(
             {
@@ -1004,29 +940,23 @@ def test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp() -> None
                 "open": [1.0] * n,
                 "high": [2.0] * n,
                 "low": [0.5] * n,
-                "close": [1.5] * n,
+                "close": [close] * n,
                 "volume": [_VOL] * n,
             }
         )
 
-    def expect_typeerror(jq: pd.DataFrame, ak: pd.DataFrame, case: str) -> None:
-        """``pytest.raises`` takes no failure message of its own, and this is the heaviest
-        divergence in the file — the one case that must not fail as a bare "DID NOT RAISE"."""
-        try:
-            splice_bars(jq, ak)
-        except TypeError as exc:
-            assert "convert the series" in str(exc), f"{case}: unexpected TypeError ({exc})"
-            return
-        pytest.fail(
-            f"splice_bars no longer raises on a duplicate ts ({case}) — if it was fixed, remove "
-            "spliced_cn from CRASHES_ON_DUPLICATE_TS (it belongs in the dedup or pass-through "
-            "set now) and retire this pin"
-        )
-
     dup = ["2024-01-02", "2024-01-03", "2024-01-03"]
-    expect_typeerror(bars(dup), bars(dup), "both sides duplicated")
-    # ...and it is not an artifact of both sides being duplicated: one side is enough.
-    expect_typeerror(bars(["2024-01-02", "2024-01-03"]), bars(dup), "increment side only")
+    tail = [*dup, "2024-01-04"]
+    for case, jq, ak in (
+        ("both sides duplicated", bars(dup), bars(tail, close=15.0)),
+        ("increment side only", bars(["2024-01-02", "2024-01-03"]), bars(tail, close=15.0)),
+        ("history side only", bars(dup), bars(["2024-01-03", "2024-01-04"], close=15.0)),
+    ):
+        out = splice_bars(jq, ak)
+        assert not out["ts"].duplicated().any(), f"{case}: {out['ts'].tolist()}"
+        assert out["ts"].is_monotonic_increasing, case
+        # the post-freeze increment survived — the half of the fix that a degrade would lose
+        assert out["ts"].max() == pd.Timestamp("2024-01-04", tz="UTC"), case
 
 
 # ---------------------------------------------------------------------------
