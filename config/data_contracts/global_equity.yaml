@@ -25,10 +25,10 @@ notes: >-
   canonical US source. NOT point-in-time in the UNIVERSE dimension — that is why pit is false, even
   though each surviving row's prices are as-quoted: pairs.txt is the vendor's currently-listed
   snapshot back-filled through history, so names that delisted are absent from the matrix
-  altogether and this universe is survivor-biased, severely so. Measured 2026-08-02 on stock_data/us (51 687 tickers x 16 778 days, 1962-2026): of
-  the 46 657 names with >= 250 observations the last-observation year takes only six distinct
-  values, every one >= 2021 — no delisting anywhere in 64 years; ENRN, LEH, WCOM, TWTR, ATVI, SIVB
-  and FRC are all absent. The 11 country dirs come off the same vendor pipeline but have not been
+  altogether and this universe is survivor-biased, severely so. Measured 2026-08-02 on
+  stock_data/us (51 687 tickers x 16 778 days, 1962-2026): of the 46 657 names with >= 250
+  observations the last-observation year takes only six distinct values, every one >= 2021 — no
+  delisting anywhere in 64 years; ENRN, LEH, WCOM, TWTR, ATVI, SIVB and FRC are all absent. The 11 country dirs come off the same vendor pipeline but have not been
   measured — an unmeasured market is not a clean one. NaN cells outside a name's quoted history are
   preserved rather than forward-filled, which is easy to misread as delisting coverage: that is a
   FILL rule and says nothing about which tickers made it into the snapshot. Typical misuse: reading
