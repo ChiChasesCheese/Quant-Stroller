@@ -239,16 +239,28 @@ def _akshare_cn(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
 def _spliced_cn(dates: Sequence[str], tmp: Path) -> pd.DataFrame:
     """The real composite: a real ``CNStockSource`` (tmp parquet) + a real ``AksharedCNSource``
     (injected ``hist_fn``), not two stubs — the splice at the frozen boundary IS this adapter's
-    behavior, so the shared contract has to run through it rather than around it. Both vendors
-    are handed the same dates, so every bar sits on the overlap where ``splice_bars`` rebases."""
+    behavior, so the shared contract has to run through it rather than around it.
+
+    AkShare is given the jqdata dates **plus one day past the last of them**, on a deliberately
+    different price level (15.0 vs 1.5, so the rebase ratio is 0.1 rather than an invisible 1.0).
+    Both halves matter: the shared dates give ``splice_bars`` its rebase anchor, and the extra
+    day is what makes ``tail = a[a.index > freeze]`` non-empty. Without it the tail is always
+    empty and every assertion in this file would run over the jqdata half alone — i.e. over
+    ``CNStockSource`` a second time, never over the rebased increment that is this adapter's
+    entire reason to exist."""
     from quant.data.sources.akshare_cn_src import AksharedCNSource
     from quant.data.sources.cn_stock_src import CNStockSource
     from quant.data.sources.spliced_cn_src import SplicedCnSource
 
     root = tmp / "cn_spliced"
     _write_jqdata_parquet(root, "000001", dates)
+    ak_dates = list(dates)
+    if ak_dates:
+        past_freeze = pd.Timestamp(max(ak_dates)) + pd.Timedelta(days=1)
+        ak_dates.append(past_freeze.strftime("%Y-%m-%d"))
     src = SplicedCnSource(
-        jq=CNStockSource(root=root), ak=AksharedCNSource(hist_fn=_akshare_hist_fn(dates))
+        jq=CNStockSource(root=root),
+        ak=AksharedCNSource(hist_fn=_akshare_hist_fn(ak_dates, close=15.0)),
     )
     return src.fetch_bars(Symbol.parse("cn.stock.000001"), _START, _END)
 
@@ -597,9 +609,15 @@ def test_duplicate_vendor_timestamps_are_deduplicated(adapter: Adapter, tmp_path
     (:data:`CRASHES_ON_DUPLICATE_TS`) — each asserted in its own direction so the registries
     cannot silently go stale."""
     if adapter.id in CRASHES_ON_DUPLICATE_TS:
-        with pytest.raises(TypeError):
+        try:
             adapter.bars(DUPLICATED_DATES, tmp_path)
-        return
+        except TypeError:
+            return
+        pytest.fail(
+            f"{adapter.id} no longer raises on a duplicate ts — if it was fixed, remove it from "
+            f"CRASHES_ON_DUPLICATE_TS and move it to the dedup or pass-through set as "
+            f"appropriate (reason on file: {CRASHES_ON_DUPLICATE_TS[adapter.id]})"
+        )
     df = adapter.bars(DUPLICATED_DATES, tmp_path)
     n_dupes = int(df["ts"].duplicated().sum())
     if adapter.id in PASSES_DUPLICATE_TS_THROUGH:
@@ -629,9 +647,14 @@ def test_volume_dtype(adapter: Adapter, tmp_path: Path) -> None:
 
     The fixtures all hand over ``int`` volumes precisely so "float64" here means the adapter
     cast, not that it was handed floats — which matters, because the ccxt/gecko fixtures a
-    reader would write by hand carry float volumes and would hide the difference. Only 5 cast;
-    the 9 in :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` do not, and an int64 column cannot hold
-    NaN, so for those "this bar has no volume" has no representable value."""
+    reader would write by hand carry float volumes and would hide the difference.
+
+    Only 5 of 14 come out float64, and one of those does not really count: ``polymarket``
+    synthesizes ``volume = 0.0`` and never sees a vendor volume at all (its endpoint has none),
+    so the genuine casts number **four** — ``eodhd_eod`` (``.astype("float64")``), ``ib``
+    (``float(b.volume)``), ``raw`` and ``npz_matrix``. The 9 in
+    :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` pass the vendor's dtype through, and an int64
+    column cannot hold NaN, so for those "this bar has no volume" has no representable value."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
     if adapter.id in VOLUME_PASSES_VENDOR_DTYPE_THROUGH:
         assert df["volume"].dtype == np.int64, (
@@ -706,17 +729,29 @@ def test_a_foreign_market_symbol_is_refused_not_silently_empty(
     """A symbol from a market the adapter does not declare is a routing bug at the call site.
     Raising surfaces it; returning an empty frame makes it indistinguishable from a legitimately
     dataless instrument, and the caller books a hole. 10 adapters raise; the 4 in
-    :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` do not — all four of them CN/fornax sources that
-    skip the ``supports()`` check entirely."""
+    :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` do not.
+
+    Skipping the ``supports()`` call is not what separates the two groups — ``eodhd_eod``,
+    ``raw`` and ``ib`` never call it either, but still refuse, because their symbol-mapping
+    helpers (``eodhd_code``, ``instrument_id_for_symbol``) raise for an unmapped market. The
+    four here are the ones that neither check nor map: they are constructed against an explicit
+    local store (a jqdata parquet dir, a pairs.txt matrix), so an unknown code is simply a
+    missing file, and a foreign market is indistinguishable from one."""
     src = adapter.make(tmp_path)
     foreign = Symbol.parse(adapter.off_market)
     if adapter.id in RETURNS_EMPTY_FOR_FOREIGN_MARKET:
-        out = src.fetch_bars(foreign, _START, _END)
-        assert out.empty, (
-            f"{adapter.id} no longer returns empty for a foreign market — if it raises now, "
-            f"remove it from RETURNS_EMPTY_FOR_FOREIGN_MARKET (reason on file: "
-            f"{RETURNS_EMPTY_FOR_FOREIGN_MARKET[adapter.id]})"
-        )
+        # Caught rather than left to propagate: the whole point of this branch is to say what
+        # to do when the adapter starts refusing, and a bare ValueError escaping here would
+        # fail with the adapter's message instead of that instruction.
+        try:
+            out = src.fetch_bars(foreign, _START, _END)
+        except ValueError as exc:
+            pytest.fail(
+                f"{adapter.id} now RAISES for a foreign market ({exc}) — that is the desired "
+                f"behavior; remove it from RETURNS_EMPTY_FOR_FOREIGN_MARKET (reason on file: "
+                f"{RETURNS_EMPTY_FOR_FOREIGN_MARKET[adapter.id]})"
+            )
+        assert out.empty, f"{adapter.id} returned rows for a symbol from {foreign.market_full}"
         return
     with pytest.raises(ValueError):
         src.fetch_bars(foreign, _START, _END)
@@ -766,8 +801,12 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
         "to SOURCES with a hermetic fixture (no network) — a new vendor must enter the contract."
     )
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
+    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 15th
+    # adapter is a real event someone should notice, not a number that drifts quietly.
     assert len(SOURCES) == len(discovered) == 14, (
-        f"registry/discovery drift: {len(SOURCES)} cases vs {len(discovered)} subclasses"
+        f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
+        "discovered subclasses. If the two lists above already agree, nothing is broken — a "
+        "vendor was legitimately added or removed, and this literal just needs bumping."
     )
 
 
@@ -901,9 +940,15 @@ def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicate
     a split/dividend event row or a repeated request across the day boundary produces — collapse
     onto one date key and are both kept.
 
-    Both assertions are the CURRENT behavior, not the desired one. Fixing the adapter (a
-    ``drop_duplicates`` alongside the existing ``sort_values``) makes this test fail, which is
-    the intent: the fix should land with this pin rewritten, not silently."""
+    These assertions are the CURRENT behavior, not the desired one. **Where the fix has to go is
+    load-bearing and not where it looks:** a ``drop_duplicates`` added next to the existing
+    ``sort_values`` inside ``_parse`` does NOT close this. At that point the two bars still hold
+    their distinct v8 timestamps (14:30 and 20:00) and a dedup removes zero rows — the duplicate
+    is manufactured *downstream* of ``_parse``, by the ``.dt.normalize()`` in ``fetch_bars``. The
+    fix is a ``drop_duplicates`` **after that normalize()**, and a ``_parse``-level one would
+    leave this pin green while the shared
+    :func:`test_duplicate_vendor_timestamps_are_deduplicated` case stayed red — two tests
+    contradicting each other, with this docstring pointing at the wrong line."""
     from quant.data.sources.yahoo_chart_src import YahooChartSource
 
     # Two distinct v8 timestamps, same UTC calendar date.
@@ -913,9 +958,13 @@ def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicate
     ):
         daily = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
 
-    assert len(daily) == 2
-    assert daily["ts"].nunique() == 1, "normalize() floored both onto one date key"
+    # Ordered so the assertion carrying the pointer fires FIRST once the adapter is fixed —
+    # a bare `len(daily) == 2` in front of it would fail with no explanation of what to do.
+    assert daily["ts"].nunique() == 1, "fixture: both v8 bars must floor onto one date key"
     assert daily["ts"].duplicated().sum() == 1, (
+        "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
+    )
+    assert len(daily) == 2, (
         "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
     )
 
@@ -960,13 +1009,24 @@ def test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp() -> None
             }
         )
 
-    dup = ["2024-01-02", "2024-01-03", "2024-01-03"]
-    with pytest.raises(TypeError, match="convert the series"):
-        splice_bars(bars(dup), bars(dup))
+    def expect_typeerror(jq: pd.DataFrame, ak: pd.DataFrame, case: str) -> None:
+        """``pytest.raises`` takes no failure message of its own, and this is the heaviest
+        divergence in the file — the one case that must not fail as a bare "DID NOT RAISE"."""
+        try:
+            splice_bars(jq, ak)
+        except TypeError as exc:
+            assert "convert the series" in str(exc), f"{case}: unexpected TypeError ({exc})"
+            return
+        pytest.fail(
+            f"splice_bars no longer raises on a duplicate ts ({case}) — if it was fixed, remove "
+            "spliced_cn from CRASHES_ON_DUPLICATE_TS (it belongs in the dedup or pass-through "
+            "set now) and retire this pin"
+        )
 
+    dup = ["2024-01-02", "2024-01-03", "2024-01-03"]
+    expect_typeerror(bars(dup), bars(dup), "both sides duplicated")
     # ...and it is not an artifact of both sides being duplicated: one side is enough.
-    with pytest.raises(TypeError, match="convert the series"):
-        splice_bars(bars(["2024-01-02", "2024-01-03"]), bars(dup))
+    expect_typeerror(bars(["2024-01-02", "2024-01-03"]), bars(dup), "increment side only")
 
 
 # ---------------------------------------------------------------------------
@@ -1052,8 +1112,12 @@ def _write_jqdata_parquet(root: Path, code: str, dates: Sequence[str]) -> None:
     ).to_parquet(pdir / f"{code}.parquet")
 
 
-def _akshare_hist_fn(dates: Sequence[str]) -> Callable[..., pd.DataFrame]:
-    """AkShare's ``stock_zh_a_hist`` shape (Chinese column names, hfq basis)."""
+def _akshare_hist_fn(dates: Sequence[str], *, close: float = 1.5) -> Callable[..., pd.DataFrame]:
+    """AkShare's ``stock_zh_a_hist`` shape (Chinese column names, hfq basis).
+
+    ``close`` is a knob for the splice fixture only: hfq sits on a different adjustment base
+    than jqdata, so handing the two vendors the same level would make ``splice_bars``'s rebase
+    ratio 1.0 and hide whether it ran at all."""
 
     def hist_fn(
         symbol: str, period: str, start_date: str, end_date: str, adjust: str
@@ -1066,7 +1130,7 @@ def _akshare_hist_fn(dates: Sequence[str]) -> Callable[..., pd.DataFrame]:
                 "日期": list(dates),
                 "股票代码": [symbol] * n,
                 "开盘": [1.0] * n,
-                "收盘": [1.5] * n,
+                "收盘": [close] * n,
                 "最高": [2.0] * n,
                 "最低": [0.5] * n,
                 "成交量": [_VOL] * n,
