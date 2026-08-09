@@ -1,4 +1,4 @@
-## 2026-08-09 · BootClearance:开机对账从「有人记得调」变成「不调就构造不出引擎」(qs-e1nu.1,#PR)
+## 2026-08-09 · BootClearance:开机对账从「有人记得调」变成「不调就构造不出引擎」(qs-e1nu.1,[#649](https://github.com/ChiChasesCheese/Quant-Stroller/pull/649))
 
 - **修复**:`require_aligned_boot`(重启后发第一单前拉 venue 真实持仓/挂单与本地 `TradeDB`
   对账、漂移即 HALT 的那道闸)**生产调用者为 0**,而 `LiveEngine.tick` 没有任何 boot gate ——
