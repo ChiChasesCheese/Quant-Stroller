@@ -34,6 +34,11 @@ lookahead)」。`global_equity.yaml` / `crypto_prices.yaml` / `fx_rates.yaml` �
 话」才是。守卫是**双向**的:既要求真警示在(`warns_about_the_universe`),也禁止越界主张
 回来(`borrows_us_evidence`)—— 因为沉默的 docstring 和骗人的 docstring 对读者是同一件事。
 
+**本文件现在是绿的** —— 三份契约翻成 `pit: false` 并写上了真事实,`crossasset` 三个 loader
+(以及公共缝 `_npz_panel` 和模块 docstring)带上了警示,四条主张的 `xfail(strict=True)` 随之
+摘掉。它留在仓里作永久回归守卫:谁把 `pit` 改回 `true`、把 notes / docstring 的警示删回沉默、
+或者把 us 的实测冒领给 fx/crypto,这里立刻红。
+
 阳性对照用**语义标签**(「检测器会响吗」「闸能变绿吗」「会不会无差别开火」)而不是序号:
 序号把**位置**这个事实抄进散文,任何一次插入或重排都会静默地把它变成假话。
 """
@@ -43,8 +48,6 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-
-import pytest
 
 from quant.data import crossasset
 from quant.data.contract import load_catalog
@@ -122,7 +125,6 @@ def spec_texts() -> dict[str, str]:
     return {cid: catalog[cid].notes for cid in _NPZ_CONTRACTS} | loader_docstrings()
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.17 未修:三份 npz 契约仍声明 pit: true")
 def test_the_npz_contracts_do_not_declare_themselves_point_in_time() -> None:
     """核心契约:`pit` 按 `_TEMPLATE.yaml:28` 的定义 = 无前视,而回填的今日在市名单有前视。
 
@@ -133,7 +135,6 @@ def test_the_npz_contracts_do_not_declare_themselves_point_in_time() -> None:
     assert {cid: catalog[cid].pit for cid in _NPZ_CONTRACTS} == dict.fromkeys(_NPZ_CONTRACTS, False)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.17 未修:三份契约的 notes 对宇宙构造只字未提")
 def test_the_npz_contracts_notes_tell_the_reader_how_the_universe_was_built() -> None:
     """反向的一半:布尔翻正只是不再骗人,`notes` 才是读者知道该怀疑什么的地方。
 
@@ -148,7 +149,6 @@ def test_the_npz_contracts_notes_tell_the_reader_how_the_universe_was_built() ->
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.17 未修:crossasset 三个 loader docstring 零警示")
 def test_the_crossasset_loaders_warn_their_own_readers() -> None:
     """第二读者:`crossasset` 三个 loader 绕开 `NpzMatrixSource` 读同一批 npz。
 
@@ -161,7 +161,6 @@ def test_the_crossasset_loaders_warn_their_own_readers() -> None:
     assert docs == dict.fromkeys(_NPZ_LOADERS, True)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.17 未修:六份文本都没承认 fx/crypto 未实测")
 def test_the_unmeasured_dirs_do_not_borrow_the_us_measurement() -> None:
     """范围纪律:只有 `stock_data/us` 被量过,别处只许说「同款构造,未实测」。
 
