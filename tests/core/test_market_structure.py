@@ -92,6 +92,36 @@ def test_as_construct_leaves_declared_hedge_columns_alone() -> None:
     assert list(out.columns) == ["A", "IF"]  # and column order is preserved
 
 
+def test_as_construct_treats_a_column_missing_from_close_the_same_on_both_paths() -> None:
+    """A weights column absent from ``close`` must not behave differently just because the
+    caller happened to declare a hedge.
+
+    The whole-panel path reindexes inside :meth:`enforce` and carries such a column through
+    (no price-limit test is possible for it, so only no-short applies); the hedge path used to
+    index ``close[free]`` and raise ``KeyError`` instead. Two behaviors behind one seam is a
+    bug that gets debugged twice."""
+    ms = MarketStructure(allow_short=False, price_limit_pct=0.10)
+    idx = pd.date_range("2024-01-01", periods=4, freq="D", tz="UTC")
+    close = pd.DataFrame({"A": [100.0, 101.0, 102.0, 103.0]}, index=idx)  # no GHOST, no IF
+    w = pd.DataFrame(
+        {
+            "A": [-0.5, 0.3, 0.3, 0.3],
+            "GHOST": [0.7, 0.7, -0.2, 0.7],
+            "IF": [-1.0, -1.0, -1.0, -1.0],
+        },
+        index=idx,
+    )
+
+    whole = ms.as_construct()(w, {"close": close})
+    hedged = ms.as_construct(hedge_cols=["IF"])(w, {"close": close})
+
+    # the ghost column survives on BOTH paths, clipped only by the no-short rule
+    assert whole["GHOST"].tolist() == [0.7, 0.7, 0.0, 0.7]
+    pd.testing.assert_series_equal(hedged["GHOST"], whole["GHOST"])
+    pd.testing.assert_series_equal(hedged["A"], whole["A"])
+    assert hedged["IF"].tolist() == [-1.0] * 4  # and the declared hedge is still exempt
+
+
 def test_compose_constructs_applies_left_to_right() -> None:
     # order matters: halve-then-floor is not floor-then-halve, so the operator must pin it
     close = _close([100, 101])

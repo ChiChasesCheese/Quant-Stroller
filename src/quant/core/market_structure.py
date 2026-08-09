@@ -199,7 +199,14 @@ class MarketStructure:
         ``hedge_cols`` names legs *declared* to trade somewhere the single-name rules don't
         reach (an index-futures short hedging an A-share basket): those columns pass through
         untouched, every other column is enforced. Empty — the default — enforces the whole
-        panel and is byte-for-byte the original one-line adapter."""
+        panel and is byte-for-byte the original one-line adapter.
+
+        Both paths treat a weight column MISSING from ``close`` the same way — no price-limit
+        test is possible for it, so only the no-short rule applies. That takes a ``reindex``
+        rather than a plain ``[free]`` lookup: the latter raises ``KeyError`` where the
+        whole-panel path (which reindexes inside :meth:`enforce`) quietly carries on, and a
+        seam whose behavior depends on whether you declared a hedge is a seam that will be
+        debugged twice."""
         hedges = tuple(hedge_cols)
 
         def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -207,7 +214,7 @@ class MarketStructure:
                 return self.enforce(weights, bundle["close"])
             w = weights.copy()
             free = [c for c in w.columns if c not in hedges]
-            w[free] = self.enforce(w[free], bundle["close"][free])
+            w[free] = self.enforce(w[free], bundle["close"].reindex(columns=free))
             return w
 
         return _construct
