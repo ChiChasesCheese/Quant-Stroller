@@ -24,6 +24,7 @@ import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.heartbeat import LiveHeartbeat
 from quant.execution.positions import (
@@ -50,6 +51,11 @@ WEIGHTS: dict[Symbol, float] = {AAPL: 0.20, BTC: 0.10}
 FX: dict[tuple[str, str], float] = {("USDT", "USD"): 1.0}
 
 
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
+
+
 class RecordingSink:
     def __init__(self) -> None:
         self.events: list[Notification] = []
@@ -64,7 +70,7 @@ def _stack(
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.5, max_gross_exposure=2.0)
-    engine = LiveEngine(router, risk)
+    engine = LiveEngine(router, risk, clearance=_CLEARANCE)
     trade_db = TradeDB(tmp_path / "trades.db")
     heartbeat = LiveHeartbeat(engine=engine, trade_db=trade_db)
     ledger_root = tmp_path / "reconcile_ledger"

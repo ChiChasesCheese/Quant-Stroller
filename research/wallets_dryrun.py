@@ -36,6 +36,7 @@ from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.data.ingest import load_bars
 from quant.data.storage.csv_store import CsvBarStore
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -50,6 +51,11 @@ INITIAL_CASH = 1_000_000.0
 GROSS_TARGET = 0.90  # raw signal gross; Wallets later trims this down
 MOMENTUM_LOOKBACK = 126  # ~6 trading months
 MIN_TRADE_NOTIONAL = 500.0  # rebalance band: skip tiny weight drift
+
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def build_close_panel() -> pd.DataFrame:
@@ -104,7 +110,7 @@ def run_sim(panel: pd.DataFrame, wallets: Wallets | None) -> RunStats:
     # Ceilings sit above any legitimate single/gross target so risk never blocks the
     # demo; the *sizing* (not risk) is what we are showcasing.
     risk = RiskManager(max_position_pct=0.30, max_gross_exposure=1.50)
-    engine = LiveEngine(router, risk, min_trade_notional=MIN_TRADE_NOTIONAL)
+    engine = LiveEngine(router, risk, min_trade_notional=MIN_TRADE_NOTIONAL, clearance=_CLEARANCE)
 
     raw_targets: dict[Symbol, float] = {}
     last_rebal_month: tuple[int, int] | None = None

@@ -28,6 +28,7 @@ from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
 from quant.data.storage.base import BarStore
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.broker_factory import (
     LiveBrokerConfigError,
     resolve_brokers,
@@ -126,7 +127,18 @@ def _replay(
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
-    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(
+        router,
+        risk,
+        min_trade_notional=spec.min_trade_notional,
+        # qs-e1nu.1: the isinstance guard above makes this provably a PaperBroker this
+        # function constructed itself, so there is no external venue that could have
+        # drifted since a previous run — the named exemption says that out loud instead
+        # of running a reconcile whose answer is fixed by construction.
+        clearance=BootClearance.for_simulated_venue(
+            "papertrack replay: in-process PaperBroker over injected marks"
+        ),
+    )
     wallets: Wallets | None = spec.wallets.build() if spec.wallets is not None else None
     symbol_of = {c: Symbol.parse(f"{spec.market}.{c}") for c in spec.universe}
 

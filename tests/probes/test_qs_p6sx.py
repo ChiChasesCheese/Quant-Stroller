@@ -134,6 +134,7 @@ def test_the_live_heartbeat_journals_through_record_positive_control(tmp_path: P
     ``ON CONFLICT`` 覆盖的那一行。
     """
     from quant.broker.paper import PaperBroker
+    from quant.execution.boot_reconcile import BootClearance
     from quant.execution.engine import LiveEngine
     from quant.execution.heartbeat import LiveHeartbeat
     from quant.execution.risk import RiskManager
@@ -141,7 +142,12 @@ def test_the_live_heartbeat_journals_through_record_positive_control(tmp_path: P
 
     db = TradeDB(tmp_path / "trades.db")
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
-    engine = LiveEngine(BrokerRouter([broker]), RiskManager(), min_trade_notional=0.0)
+    engine = LiveEngine(
+        BrokerRouter([broker]),
+        RiskManager(),
+        min_trade_notional=0.0,
+        clearance=BootClearance.for_simulated_venue("hermetic probe: in-process PaperBroker"),
+    )
 
     result = LiveHeartbeat(engine, db).run_once({AAPL: 100.0}, {AAPL: 0.10})
 

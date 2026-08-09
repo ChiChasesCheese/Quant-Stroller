@@ -27,13 +27,22 @@ import pytest
 
 from quant.config import Settings
 from quant.core.symbols import Symbol
-from quant.execution.boot_reconcile import reconcile_boot, require_aligned_boot
+from quant.execution.boot_reconcile import (
+    BootClearance,
+    reconcile_boot,
+    require_aligned_boot,
+)
 from quant.execution.broker_factory import build_broker_router
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
+
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def _paper_settings() -> Settings:
@@ -45,7 +54,7 @@ def _engine(trade_db_dir: Path) -> tuple[LiveEngine, TradeDB]:
     # RiskManager (qs-lve.4) gates every order; TradeDB (qs-lve.5) journals the lifecycle.
     router = build_broker_router("us.stock", mode="paper", settings=_paper_settings())
     risk = RiskManager(max_position_pct=0.50)
-    return LiveEngine(router, risk), TradeDB(trade_db_dir / "trades.db")
+    return LiveEngine(router, risk, clearance=_CLEARANCE), TradeDB(trade_db_dir / "trades.db")
 
 
 # ------------------------------------------------------ hermetic dry-run closed loop
@@ -55,7 +64,7 @@ def test_dry_run_closed_loop_composes_all_p0_gates(tmp_path: Path) -> None:
     engine, db = _engine(tmp_path)
 
     # qs-lve.3: a fresh boot reconciles clean (empty venue == empty local).
-    require_aligned_boot(engine.router.for_symbol(AAPL), db)
+    require_aligned_boot(engine.router, db)
 
     # one reconcile tick opens a target position through the risk gate + paper fill.
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
@@ -114,9 +123,9 @@ def test_sandbox_dry_run_closed_loop(tmp_path: Path) -> None:  # pragma: no cove
     market = "crypto.spot" if os.getenv("OKX_API_KEY") else "us.stock"
     sym = Symbol.parse("crypto.spot.BTC/USDT" if market == "crypto.spot" else "us.stock.AAPL")
     router = build_broker_router(market, mode="sandbox", settings=settings)
-    engine = LiveEngine(router, RiskManager(max_position_pct=0.01))
+    engine = LiveEngine(router, RiskManager(max_position_pct=0.01), clearance=_CLEARANCE)
     db = TradeDB(tmp_path / "sandbox.db")
-    require_aligned_boot(router.for_symbol(sym), db)
+    require_aligned_boot(router, db)
     mark = router.for_symbol(sym).account().equity  # any positive mark for a tiny target
     res = engine.tick({sym: max(mark, 1.0)}, {sym: 0.001})
     for order in res.submitted:

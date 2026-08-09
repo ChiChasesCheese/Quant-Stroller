@@ -22,12 +22,21 @@ CONTRACT = REPO / ".importlinter"
 SRC_QUANT = REPO / "src" / "quant"
 BATTERY_SEAL_MODULE = "quant.experiment._battery_seal"
 BATTERY_MODULE = "quant.experiment.battery"
-# Only these files may name the seal (module or symbols).
-_SEAL_ALLOWLIST = frozenset(
-    {
-        SRC_QUANT / "experiment" / "_battery_seal.py",
-        SRC_QUANT / "experiment" / "battery.py",
-    }
+BOOT_SEAL_MODULE = "quant.execution._boot_seal"
+BOOT_RECONCILE_MODULE = "quant.execution.boot_reconcile"
+
+
+def _module_path(dotted: str) -> Path:
+    return SRC_QUANT.joinpath(*dotted.split(".")[1:]).with_suffix(".py")
+
+
+#: Every mint capability in the repo, as (seal module, its single sanctioned importer,
+#: .importlinter contract name, owning ticket). Parameterized rather than duplicated per
+#: seal: the guard's whole value is that adding a seal cannot quietly skip it — a new
+#: entry here is one line, whereas a hand-copied test body is a thing someone forgets.
+SEALS: tuple[tuple[str, str, str, str], ...] = (
+    (BATTERY_SEAL_MODULE, BATTERY_MODULE, "protect-battery-seal", "qs-kuuy.2"),
+    (BOOT_SEAL_MODULE, BOOT_RECONCILE_MODULE, "protect-boot-seal", "qs-e1nu.1"),
 )
 
 # Temporary debt documented in .importlinter; entries leave only when the owning
@@ -67,19 +76,22 @@ def test_contract_declares_all_four_contract_types() -> None:
         )
 
 
-def test_protect_battery_seal_contract_declared() -> None:
-    """qs-kuuy.2: seal lives in a private module; only battery may import it."""
+@pytest.mark.parametrize(("seal_module", "owner_module", "contract", "ticket"), SEALS)
+def test_protect_seal_contract_declared(
+    seal_module: str, owner_module: str, contract: str, ticket: str
+) -> None:
+    """Each seal lives in a private module; only its owner may import it."""
     text = _contract_text()
-    assert re.search(r"^\[importlinter:contract:protect-battery-seal\]\s*$", text, re.M)
+    assert re.search(rf"^\[importlinter:contract:{re.escape(contract)}\]\s*$", text, re.M)
     assert re.search(r"^type\s*=\s*protected\s*$", text, re.M)
-    assert BATTERY_SEAL_MODULE in text
+    assert seal_module in text, f"{seal_module} has no protected contract ({ticket})"
     assert re.search(
-        rf"protected_modules\s*=\s*{re.escape(BATTERY_SEAL_MODULE)}\s*$",
+        rf"protected_modules\s*=\s*{re.escape(seal_module)}\s*$",
         text,
         re.M,
     )
     assert re.search(
-        rf"allowed_importers\s*=\s*{re.escape(BATTERY_MODULE)}\s*$",
+        rf"allowed_importers\s*=\s*{re.escape(owner_module)}\s*$",
         text,
         re.M,
     )
@@ -202,38 +214,41 @@ def test_external_seal_import_breaks_protect_battery_seal_contract() -> None:
     assert kept.kept, "battery → _battery_seal alone must keep protect-battery-seal"
 
 
-def _seal_symbol_imports(path: Path) -> list[str]:
+def _seal_symbol_imports(path: Path, seal_module: str, owner_module: str) -> list[str]:
     """Return human-readable hits of seal module/symbol imports outside the allowlist."""
+    basename = "." + seal_module.rsplit(".", 1)[-1]
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     hits: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             mod = node.module or ""
             names = {alias.name for alias in node.names}
-            if mod == BATTERY_SEAL_MODULE or mod.endswith("._battery_seal"):
+            if mod == seal_module or mod.endswith(basename):
                 hits.append(f"{path.relative_to(REPO)}:{node.lineno}: import from {mod}")
-            if mod in {BATTERY_MODULE, "quant.experiment.battery"} and names & {
-                "_SEAL",
-                "_Seal",
-            }:
+            if mod == owner_module and names & {"_SEAL", "_Seal"}:
                 hits.append(
                     f"{path.relative_to(REPO)}:{node.lineno}: "
                     f"from {mod} import {sorted(names & {'_SEAL', '_Seal'})}"
                 )
         elif isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name == BATTERY_SEAL_MODULE or alias.name.endswith("._battery_seal"):
+                if alias.name == seal_module or alias.name.endswith(basename):
                     hits.append(f"{path.relative_to(REPO)}:{node.lineno}: import {alias.name}")
     return hits
 
 
-def test_no_src_module_imports_battery_seal_except_battery() -> None:
-    """Symbol-level guard: import-linter cannot see ``from battery import _SEAL``."""
+@pytest.mark.parametrize(("seal_module", "owner_module", "contract", "ticket"), SEALS)
+def test_no_src_module_imports_a_seal_except_its_owner(
+    seal_module: str, owner_module: str, contract: str, ticket: str
+) -> None:
+    """Symbol-level guard: import-linter cannot see ``from <owner> import _SEAL``."""
+    allowlist = {_module_path(seal_module), _module_path(owner_module)}
     offenders: list[str] = []
     for path in SRC_QUANT.rglob("*.py"):
-        if path in _SEAL_ALLOWLIST:
+        if path in allowlist:
             continue
-        offenders.extend(_seal_symbol_imports(path))
+        offenders.extend(_seal_symbol_imports(path, seal_module, owner_module))
     assert not offenders, (
-        "only battery.py may import the seal (qs-kuuy.2); offenders:\n" + "\n".join(offenders)
+        f"only {owner_module} may import {seal_module} ({contract}, {ticket}); offenders:\n"
+        + "\n".join(offenders)
     )

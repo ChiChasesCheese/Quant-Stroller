@@ -16,12 +16,18 @@ import numpy as np
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import OrderSide
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import AcBatchConfig, LiveEngine
 from quant.execution.optimal_execution import optimal_execution_trajectory
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 
 AAPL = Symbol.parse("us.stock.AAPL")
+
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def _engine(
@@ -33,7 +39,7 @@ def _engine(
     broker = PaperBroker(initial_cash=cash, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=max_position_pct, max_gross_exposure=2.0)
-    return LiveEngine(router, risk, ac_batch=ac), broker
+    return LiveEngine(router, risk, ac_batch=ac, clearance=_CLEARANCE), broker
 
 
 def _twap_ac(*, n_periods: int = 5, large_notional: float = 1_000.0) -> AcBatchConfig:
@@ -136,10 +142,14 @@ def test_sell_liquidation_batches_across_ticks() -> None:
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
     # seed 400 shares without batching
-    LiveEngine(router, risk, ac_batch=None).tick({AAPL: 100.0}, {AAPL: 0.04}, fee_bps=0.0)
+    LiveEngine(router, risk, ac_batch=None, clearance=_CLEARANCE).tick(
+        {AAPL: 100.0}, {AAPL: 0.04}, fee_bps=0.0
+    )
     assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 400.0
 
-    engine = LiveEngine(router, risk, ac_batch=_twap_ac(n_periods=4, large_notional=1_000.0))
+    engine = LiveEngine(
+        router, risk, ac_batch=_twap_ac(n_periods=4, large_notional=1_000.0), clearance=_CLEARANCE
+    )
     qtys: list[float] = []
     for _ in range(4):
         res = engine.tick({AAPL: 100.0}, {}, fee_bps=0.0)  # liquidate
@@ -196,7 +206,7 @@ def test_min_trade_notional_bands_the_residual_not_each_ac_slice() -> None:
     ac = _twap_ac(n_periods=5, large_notional=1_000.0)
     # mark=10 -> parent notional = 1000 shares * 10 = 10_000; each TWAP child is
     # 200 shares * 10 = 2_000 notional. Band sits strictly between the two.
-    engine = LiveEngine(router, risk, ac_batch=ac, min_trade_notional=2_500.0)
+    engine = LiveEngine(router, risk, ac_batch=ac, min_trade_notional=2_500.0, clearance=_CLEARANCE)
 
     qtys: list[float] = []
     for _ in range(5):
