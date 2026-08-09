@@ -82,8 +82,10 @@ worst-fold 报告的 pod 都**自己再切一遍折** —— 再切就得**再�
 观测不足 3 或零离散度报 `nan` 而不是 `0.0`(`0.0` 会被 worst-fold 闸读成「一个真实但平庸的折」,
 排在真亏损折之前);无有限折时 `worst_idx = -1`,那是**带内哨兵不是下标**(Python 会当成最后一折)。
 `reestimate != "none"` 时 `detail` 里还有 `param_drift.oos_sharpe`,那是**另一套口径**(费前、
-不丢首根),两边 docstring 互指。错位主张的可执行形式在 `tests/probes/test_qs_shaj.py`(ADR-0012),
-pod 侧迁移与 podD/podE 失实申报的修正另票。
+不丢首根),两边 docstring 互指。**一处收紧**:`run_experiment` 现在对**非 `DatetimeIndex`** 的
+`close` 索引硬拒(`TypeError`)——`pd.DatetimeIndex(RangeIndex(5))` 并不报错,它把 int 当纳秒纪元
+造出五个 1970-01-01,而**读起来像数据的虚构比崩溃更坏**。错位主张的可执行形式在
+`tests/probes/test_qs_shaj.py`(ADR-0012),pod 侧迁移与 podD/podE 失实申报的修正另票。
 
 **年化换手恒入账(qs-igbe)**:`run_experiment` 把 `turnover_ann`(每根 bar 的 `sum|Δw|` 年化)写进
 ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记录过**(只有 `trade_n_trades` 这类

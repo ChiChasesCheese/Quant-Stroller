@@ -256,11 +256,18 @@ def _fold_stats(
     for _train, test in purged_embargo_split(index, n_folds=n_folds, embargo=embargo):
         lo, hi = pd.Timestamp(test[0]), pd.Timestamp(test[-1])
         spans.append((lo, hi))
-        # label slice, NOT reindex: a folded fold is contiguous, and `oos.reindex(test)` raises
+        # label slice, NOT reindex: a fold is contiguous, and `oos.reindex(test)` raises
         # `cannot reindex on an axis with duplicate labels` on a bundle with a repeated
         # timestamp — which VectorEngine itself tolerates and data_quality_gate does not check,
         # so reindex here would newly kill experiments that ran fine before this field existed
         # (a hand-assembled/resampled bundle can reach it).
+        # Known edge, stated rather than hidden: `.loc` is inclusive on BOTH ends, so a
+        # duplicate timestamp landing exactly on a fold boundary is counted once by each
+        # neighbouring fold (measured: len=181 index with a dup at position 107 -> folds 0 and 1
+        # each score 19 rows instead of 18). Both copies are inside OOS test windows
+        # (`train.max() < test.min()` holds for every fold), so this contaminates two per-fold
+        # statistics by one bar each — it is not lookahead, and it is strictly better than the
+        # outright crash the reindex form gave the same bundle.
         seg = oos.loc[lo:hi].dropna()
         if len(seg) < 3:
             sharpes.append(float("nan"))  # too short to be a statistic — say so, don't say 0.0
