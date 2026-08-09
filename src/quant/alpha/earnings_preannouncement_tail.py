@@ -37,12 +37,16 @@ the layers are path-dependent (the position stop and the book drawdown guard) bu
 is exactly what ``run_experiment``'s ``truncation_invariance_gate`` checks when these are passed
 as ``construct=``.
 
-A footgun this module removes
------------------------------
-``run_experiment(market=...)`` auto-applies :meth:`MarketStructure.enforce` (A-share no-short /
-limit-up-down) **only when ``construct`` is None**. Passing a custom ``construct`` therefore
-silently *disables* market-structure enforcement. :func:`as_construct` re-applies it as the last
-step, so a tail layer can never smuggle in a short leg A-shares cannot trade.
+A footgun this module used to work around — **now obsolete (qs-e1nu.2)**
+-----------------------------------------------------------------------
+``run_experiment(market=...)`` used to auto-apply :meth:`MarketStructure.enforce` (A-share
+no-short / limit-up-down) **only when ``construct`` was None**, so passing a custom ``construct``
+silently *disabled* market-structure enforcement and this module re-applied it by hand.
+The harness now composes the market's enforcement after the caller's construct unconditionally
+(``quant.core.market_structure.compose_constructs``), so :func:`as_construct`'s ``market=``
+argument is redundant with ``run_experiment(market=...)`` — harmless (enforce is idempotent),
+but no longer load-bearing. Retiring it belongs to this module's own maintainer, not to the
+harness ticket that removed the need for it.
 """
 
 from __future__ import annotations
@@ -229,9 +233,13 @@ def compose(*layers: WeightLayer) -> WeightLayer:
 def as_construct(layer: WeightLayer, *, market: str | None = None) -> ConstructFn:
     """Adapt a tail layer to ``run_experiment(construct=...)``, re-applying market structure.
 
-    ``run_experiment`` only auto-enforces a named market's no-short / price-limit rules when
-    ``construct`` is None, so a custom construct must re-apply them itself or the A-share
-    constraints silently vanish. Passing ``market`` here restores that last step."""
+    **``market=`` here is obsolete since qs-e1nu.2** and kept only so existing call sites do not
+    move: ``run_experiment`` used to auto-enforce a named market's no-short / price-limit rules
+    ONLY when ``construct`` was None, so a custom construct had to re-apply them itself or the
+    A-share constraints silently vanished. The harness now always composes the market's own
+    enforcement after the caller's construct, which makes this second application redundant
+    (idempotent, so it is not wrong — just no longer doing anything). Deleting it is this
+    module's maintainer's call."""
     structure = MarketStructure.from_market(market) if market is not None else None
 
     def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:

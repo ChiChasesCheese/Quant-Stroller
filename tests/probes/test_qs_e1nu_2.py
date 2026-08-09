@@ -1,0 +1,146 @@
+"""一个自定义 ``construct`` 会静默关掉 ``market=`` 的市场结构强制(qs-e1nu.2)。
+
+``run_experiment(market="cn.stock")`` 本该是「市场只报一次名」的单一入口:年化日历、
+``trade_mode`` 闸、**以及** A 股禁做空 / 涨跌停的强制,都由它一处决定。但 harness 里那两处
+强制的条件是 ``market is not None and construct is None``:
+
+* ``precompute_experiment`` 的 reestimate 分支(``_ms_re`` 三元式);
+* 同一函数的冻结分支(``effective_signal``)。
+
+于是**传任何自定义 construct** —— 哪怕是一个恒等函数、一个只做 vol-target 的仓位层 ——
+都会把禁做空/涨跌停一起关掉,而调用者收到的只有一份看起来完全正常的 ledger 行。
+这不是"少了一层保护":它让一个 A 股回测**做空了 A 股散户根本借不到的票**,
+而 ``trade_mode`` 闸读的是 *intended*(强制前)的簿,所以它照样报 fail 或 ok,
+两边都不会说出「你实际成交的那个簿是不合法的」。
+
+代价的可测形式就是下面这条:实际成交簿(``PrecomputedExperiment.oos_weights``,
+即引擎真正持有的那个 book)里的空头 gross。市场结构在场时它必须是 0。
+
+探针直接调 stage A(``precompute_experiment``)而不是 ``run_experiment``:后者按定义
+就是 ``finish_experiment(precompute_experiment(...))``,走的是同一段构造代码,而 stage A
+不写 ledger、也把「成交簿」原样交出来 —— 断言因此落在**权重**上,而不是落在权重的某个下游
+摘要(收益率、净敞口)上。
+
+**已修复**(``compose_constructs``:市场的强制永远追加在调用者 construct 之后)。
+两条主张的 ``xfail(strict=True)`` 因此已摘除,文件留下来当永久回归守卫 —— 探针同时是
+主张、验收判据和守卫,修好之后只有第三个身份还在用。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from quant.backtest.engine import SignalFn
+from quant.core.market_structure import ConstructFn
+from quant.experiment.harness import precompute_experiment
+
+
+def _panel(n: int = 400, cols: int = 4, seed: int = 0) -> pd.DataFrame:
+    idx = pd.date_range("2018-01-01", periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.01, (n, cols)), axis=0),
+        index=idx,
+        columns=[f"S{i}" for i in range(cols)],
+    )
+
+
+def _long_short(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """多赢家 / 空输家 —— 一个 A 股散户账户**做不出来**的簿。"""
+    r = bundle["close"].pct_change(20, fill_method=None)
+    hi = (r.rank(axis=1, ascending=False) <= 1).astype(float)
+    lo = (r.rank(axis=1, ascending=True) <= 1).astype(float)
+    return (hi - lo).fillna(0.0)
+
+
+def _identity_construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """一个什么都不做的仓位层 —— 传它进去不该改变**任何**市场规则。"""
+    return weights
+
+
+def _factory(**params: Any) -> SignalFn:
+    scale = float(params["scale"])
+
+    def signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        return _long_short(bundle) * scale
+
+    return signal
+
+
+def _short_gross(**kwargs: Any) -> float:
+    """实际成交簿里的空头 gross —— 市场结构在场时必须是 0.0。"""
+    pre = precompute_experiment(
+        _long_short,
+        {"close": _panel()},
+        family="qs_e1nu_2_probe",
+        lookback=20,
+        holding=5,
+        n_trials=1,
+        periods_per_year=243,
+        fee_bps=5.0,
+        **kwargs,
+    )
+    return float(pre.oos_weights.clip(upper=0.0).abs().to_numpy().sum())
+
+
+def _short_gross_reestimate(**kwargs: Any) -> float:
+    """同一个量,但走 walk-forward 重估分支(harness 里的**第二处**同样的条件)。"""
+    pre = precompute_experiment(
+        None,
+        {"close": _panel()},
+        family="qs_e1nu_2_probe_re",
+        lookback=20,
+        holding=5,
+        n_trials=2,
+        periods_per_year=243,
+        fee_bps=5.0,
+        reestimate="rolling",
+        signal_factory=_factory,
+        param_grid={"scale": [0.5, 1.0]},
+        **kwargs,
+    )
+    return float(pre.oos_weights.clip(upper=0.0).abs().to_numpy().sum())
+
+
+def test_a_custom_construct_does_not_disable_market_enforce() -> None:
+    """核心契约:``market=`` 一旦报名,实际成交簿就永远合法 —— 与传不传 construct 无关。"""
+    assert _short_gross(market="cn.stock", construct=_identity_construct) == 0.0
+
+
+def test_a_custom_construct_does_not_disable_market_enforce_under_reestimate() -> None:
+    """第二处:重估分支自己有一份同样的条件,单点修会让它继续静默漏。"""
+    assert _short_gross_reestimate(market="cn.stock", construct=_identity_construct) == 0.0
+
+
+def test_a_stacked_construct_does_not_disable_market_enforce() -> None:
+    """``construct=`` 收 Sequence 之后同理:栈里放几层都不改变市场是最后一层这件事。"""
+    halve: ConstructFn = lambda w, _b: w * 0.5  # noqa: E731
+    assert _short_gross(market="cn.stock", construct=[_identity_construct, halve]) == 0.0
+
+
+def test_market_alone_clips_the_shorts_positive_control() -> None:
+    """阳性对照一:不传 construct 时强制**确实**生效 —— 否则上面两条量的是别的东西。"""
+    assert _short_gross(market="cn.stock") == 0.0
+    assert _short_gross_reestimate(market="cn.stock") == 0.0
+
+
+def test_the_signal_really_shorts_positive_control() -> None:
+    """阳性对照二:探测器会响 —— 不报市场时这个信号**做空**,所以 0.0 不是天然成立的。"""
+    assert _short_gross() > 0.0
+    assert _short_gross_reestimate() > 0.0
+
+
+def test_no_market_means_no_enforcement_positive_control() -> None:
+    """阳性对照三(防过度):没有 ``market=`` 就没有任何市场规则可强制 —— 修法不能顺手
+    给所有实验装上禁做空。"""
+    assert _short_gross(construct=_identity_construct) > 0.0
+    assert _short_gross_reestimate(construct=_identity_construct) > 0.0
+
+
+def test_a_permissive_market_stays_permissive_positive_control() -> None:
+    """阳性对照四(防过度):美股允许做空、没有涨跌停,强制是 no-op —— 空头必须活着。"""
+    assert _short_gross(market="us.stock", construct=_identity_construct) > 0.0
+    assert _short_gross(market="us.stock") > 0.0

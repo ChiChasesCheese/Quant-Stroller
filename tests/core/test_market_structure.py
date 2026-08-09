@@ -6,9 +6,11 @@ import pandas as pd
 import pytest
 
 from quant.core.market_structure import (
+    ConstructFn,
     InstrumentKind,
     MarketStructure,
     TradeMode,
+    compose_constructs,
     enforce_contract_life,
     enforce_t_plus_1_intraday,
     short_gross_fraction,
@@ -74,6 +76,67 @@ def test_as_construct_applies_rules() -> None:
     close = _close([100, 101])
     out = construct(_w([-0.5, 0.3], close.index), {"close": close})
     assert out["A"].tolist() == [0.0, 0.3]
+
+
+def test_as_construct_leaves_declared_hedge_columns_alone() -> None:
+    # a futures short hedging an A-share basket trades where the no-short rule does not reach
+    ms = MarketStructure(allow_short=False)
+    idx = pd.date_range("2024-01-01", periods=2, freq="D", tz="UTC")
+    close = pd.DataFrame({"A": [100.0, 101.0], "IF": [4000.0, 4010.0]}, index=idx)
+    w = pd.DataFrame({"A": [-0.5, 0.3], "IF": [-1.0, -1.0]}, index=idx)
+
+    out = ms.as_construct(hedge_cols=["IF"])(w, {"close": close})
+
+    assert out["A"].tolist() == [0.0, 0.3]  # single-name short clipped
+    assert out["IF"].tolist() == [-1.0, -1.0]  # declared hedge survives
+    assert list(out.columns) == ["A", "IF"]  # and column order is preserved
+
+
+def test_compose_constructs_applies_left_to_right() -> None:
+    # order matters: halve-then-floor is not floor-then-halve, so the operator must pin it
+    close = _close([100, 101])
+    halve: ConstructFn = lambda w, _b: w * 0.5  # noqa: E731
+    floor_at_one: ConstructFn = lambda w, _b: w.clip(lower=1.0)  # noqa: E731
+
+    w = _w([4.0, 4.0], close.index)
+    assert compose_constructs(halve, floor_at_one)(w, {"close": close})["A"].tolist() == [2.0, 2.0]
+    assert compose_constructs(floor_at_one, halve)(w, {"close": close})["A"].tolist() == [2.0, 2.0]
+
+    w = _w([0.4, 0.4], close.index)
+    assert compose_constructs(halve, floor_at_one)(w, {"close": close})["A"].tolist() == [1.0, 1.0]
+    assert compose_constructs(floor_at_one, halve)(w, {"close": close})["A"].tolist() == [0.5, 0.5]
+
+
+def test_compose_constructs_skips_none_so_an_optional_hook_needs_no_branch() -> None:
+    close = _close([100, 101])
+    halve: ConstructFn = lambda w, _b: w * 0.5  # noqa: E731
+
+    out = compose_constructs(None, halve, None)(_w([1.0, 1.0], close.index), {"close": close})
+
+    assert out["A"].tolist() == [0.5, 0.5]
+
+
+def test_compose_constructs_with_nothing_is_the_identity() -> None:
+    """ "nothing to compose" must be a usable answer, not a case the caller has to guard."""
+    close = _close([100, 101])
+    w = _w([-0.5, 0.3], close.index)
+
+    pd.testing.assert_frame_equal(compose_constructs()(w, {"close": close}), w)
+    pd.testing.assert_frame_equal(compose_constructs(None)(w, {"close": close}), w)
+
+
+def test_compose_constructs_puts_market_enforcement_last() -> None:
+    """The composition the harness relies on: a caller's layer can no longer take the market's
+    turn — whatever it does, the venue's rules are applied to its output (qs-e1nu.2)."""
+    close = _close([100, 101])
+    flip_short: ConstructFn = lambda w, _b: -w.abs()  # noqa: E731
+    cn = MarketStructure(allow_short=False)
+
+    out = compose_constructs(flip_short, cn.as_construct())(
+        _w([0.5, 0.5], close.index), {"close": close}
+    )
+
+    assert out["A"].tolist() == [0.0, 0.0]  # the short a no-short market cannot hold is gone
 
 
 def test_t_plus_1_intraday_blocks_same_day_resell() -> None:

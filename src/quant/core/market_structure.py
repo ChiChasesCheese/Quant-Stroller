@@ -20,7 +20,7 @@ parallel options stack.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -30,6 +30,32 @@ import pandas as pd
 from quant.config import market_config
 
 ConstructFn = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
+
+
+def compose_constructs(*fns: ConstructFn | None) -> ConstructFn:
+    """Chain construct hooks left-to-right — each one shapes the previous one's output.
+
+    The algebra that lets ``construct=`` stop being a single *slot* two parties have to fight
+    over. Before this existed, ``run_experiment`` auto-applied a named market's
+    :meth:`MarketStructure.enforce` **only when the caller passed no construct**, so handing it
+    any portfolio-shaping hook — even an identity — silently switched off A-share no-short and
+    price-limit enforcement, and nothing in the ledger row said so (qs-e1nu.2). With a
+    composition operator the harness never has to choose: it appends the market's own hook after
+    whatever the caller brought.
+
+    ``None`` entries are skipped (so an optional hook needs no call-site branch) and no argument
+    at all yields the identity, which keeps ``compose_constructs()`` a valid "nothing to do"
+    answer rather than something callers must guard against.
+    """
+    steps = tuple(fn for fn in fns if fn is not None)
+
+    def _composed(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        out = weights
+        for fn in steps:
+            out = fn(out, bundle)
+        return out
+
+    return _composed
 
 
 class TradeMode(StrEnum):
@@ -167,11 +193,22 @@ class MarketStructure:
             w = w.mask(limit_day).ffill().fillna(0.0)
         return w
 
-    def as_construct(self) -> ConstructFn:
-        """Adapter for ``run_experiment(construct=...)`` — applies :meth:`enforce`."""
+    def as_construct(self, *, hedge_cols: Sequence[str] = ()) -> ConstructFn:
+        """Adapter for ``run_experiment(construct=...)`` — applies :meth:`enforce`.
+
+        ``hedge_cols`` names legs *declared* to trade somewhere the single-name rules don't
+        reach (an index-futures short hedging an A-share basket): those columns pass through
+        untouched, every other column is enforced. Empty — the default — enforces the whole
+        panel and is byte-for-byte the original one-line adapter."""
+        hedges = tuple(hedge_cols)
 
         def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            return self.enforce(weights, bundle["close"])
+            if not hedges:
+                return self.enforce(weights, bundle["close"])
+            w = weights.copy()
+            free = [c for c in w.columns if c not in hedges]
+            w[free] = self.enforce(w[free], bundle["close"][free])
+            return w
 
         return _construct
 

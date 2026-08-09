@@ -20,7 +20,9 @@ run_experiment(
     fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
     cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)
     n_folds=5, exp_id=None,
-    construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
+    construct=None,          # 可选:权重后处理钩子,或一叠钩子(Sequence,左到右施加)。
+                             # 它**不是** market 的槽位:market= 非空时市场自身的强制永远
+                             # 追加在它之后(qs-e1nu.2),传 construct 不会关掉 A 股规则
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
     beta_window=126, beta_threshold=0.15,  # realized_beta_gate 的因果滚动窗口 / 中性阈值(qs-d847)
@@ -211,6 +213,8 @@ long-only fixture,融资吃掉 **0.229 Sharpe**。那笔钱一直在花,只是�
 ![market-structure-enforce](../diagrams/market-structure-enforce.drawio)
 
 > **约束会"压低表现"是 feature 不是 bug**(2026-07-03 澄清):`MarketStructure` 不是事后剔除非法成交的过滤器,而是因果地修正持仓路径——涨停日买不进就是买不进。所以加约束后数字下降,只说明**不加约束的数字本来就是假的**。设计期和评估期两层都要:设计期读 `MarketStructure.supports()` / 市场 yaml,不浪费搜索预算(`trade_mode` 闸的 "sense it up front" 就是这个思路——禁空市场的 L/S 开跑前就 FAIL),主动避开依赖涨停日建仓、当日回转的信号形式;评估期的 `construct=` 是兜底,保证漏想的约束不会漏算。
+
+> **`construct=` 不是 market 的槽位**(qs-e1nu.2):强制曾经只在 `market is not None and construct is None` 时施加(冻结分支与 walk-forward 重估分支**各一份**),于是传任何自定义 construct——哪怕恒等——都会静默关掉 A 股禁做空/涨跌停,而 ledger 行照旧写着 `market=cn.stock`,`trade_mode` 闸读的又是强制前的 intended 簿,两边都不会报。现在 `quant.core.market_structure.compose_constructs` 把它变成一条链:调用者的钩子在前、市场物理**永远**在最后,申报的 `hedge_cols` 仍豁免(语义搬到 `MarketStructure.as_construct(hedge_cols=)`)。`construct=` 因此可以直接收一个 `Sequence[ConstructFn]`,不必手写嵌套。可执行形式在 `tests/probes/test_qs_e1nu_2.py`。
 
 ## `quant.experiment.gates`
 

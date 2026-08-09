@@ -29,7 +29,12 @@ from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
 from quant.core.financing import FinancingCharge, financing_charge
-from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
+from quant.core.market_structure import (
+    ConstructFn,
+    MarketStructure,
+    TradeMode,
+    compose_constructs,
+)
 from quant.data.macro.rates import short_rate_series
 from quant.data.quality import Severity
 from quant.experiment import ledger
@@ -70,6 +75,27 @@ _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 # taking the raw weights AND the bundle so it can read prices for risk scaling) is defined once
 # in ``quant.core.market_structure`` — the same module that produces one via ``as_construct`` —
 # and imported here, so the seam contract has a single home.
+
+#: What a caller may hand ``construct=``: one hook, or a stack of them applied left-to-right.
+#: The Sequence form exists because ``construct`` is NOT the market's slot — the harness always
+#: appends the named market's own enforcement after the caller's (qs-e1nu.2) — so a caller who
+#: wants two shaping steps should not have to hand-compose them (and get the order wrong).
+ConstructArg = ConstructFn | Sequence[ConstructFn] | None
+
+
+def _normalize_construct(construct: ConstructArg) -> ConstructFn | None:
+    """Fold the caller's ``construct=`` into a single hook, or ``None`` when there is none.
+
+    ``None``/empty stays ``None`` rather than collapsing to the identity: the no-construct path
+    then still calls the raw signal directly, which is what keeps it byte-for-byte what it was
+    before the hook existed."""
+    if construct is None:
+        return None
+    if callable(construct):
+        return construct
+    fns = tuple(construct)
+    return compose_constructs(*fns) if fns else None
+
 
 #: ``run_experiment`` kwargs that belong to stage B (:func:`finish_experiment`) — the ledger
 #: interaction, never part of stage A. ``quant.experiment.alpha_queue`` reads this to split its
@@ -378,7 +404,7 @@ def precompute_experiment(
     cost_scenario: str | None = None,
     cost_model: CostModel | None = None,
     n_folds: int = 5,
-    construct: ConstructFn | None = None,
+    construct: ConstructArg = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
     market: str | None = None,
     declared_mode: TradeMode | None = None,
@@ -478,6 +504,30 @@ def precompute_experiment(
         cost_model = as_cost_model(fee_bps)
     close = bundle["close"]
 
+    # qs-e1nu.2: the two hooks that shape a signal into the book actually traded, resolved ONCE
+    # here and used by both the frozen and the walk-forward path below.
+    #
+    #   user_construct    the caller's shaping layer(s) — vol-target, turnover reduction, a
+    #                     drawdown guard. Part of the INTENDED book (the one the trade_mode gate
+    #                     judges), because it is the caller's own idea of what to trade.
+    #   market_construct  the named market's physics — A-share no-short / price limits. Applied
+    #                     strictly AFTER the caller's, and applied whenever ``market`` is named.
+    #
+    # That second "whenever" is the fix. These used to be one slot: enforcement ran only `if
+    # market is not None and construct is None`, so passing ANY construct — even an identity —
+    # silently switched off the A-share rules while the ledger row still said `market=cn.stock`.
+    # Two alpha modules had grown their own re-application of enforce to work around it. Being a
+    # composition rather than a slot, the caller cannot take the market's turn by accident.
+    user_construct: ConstructFn | None = _normalize_construct(construct)
+    market_construct: ConstructFn | None = (
+        # Declared hedge legs (an index-futures short against an A-share basket) trade where the
+        # single-name rules do not reach, so they stay exempt — the exemption moves onto
+        # ``as_construct`` rather than being re-derived at each call site.
+        MarketStructure.from_market(market).as_construct(hedge_cols=hedge_cols)
+        if market is not None
+        else None
+    )
+
     # Optional walk-forward re-estimation (qs-rp0): wrap the caller's factory so construct +
     # market enforce apply to every fold's selected params the same way the frozen-signal path
     # composes them once. Every grid candidate feeds the leak/trade_mode gates.
@@ -489,31 +539,21 @@ def precompute_experiment(
     if reestimate != "none":
         assert signal_factory is not None and param_grid is not None
         _raw_factory = signal_factory
-        _ms_re: MarketStructure | None = (
-            MarketStructure.from_market(market)
-            if market is not None and construct is None
-            else None
-        )
-        _hedges_re = tuple(hedge_cols)
+        _effective_construct = compose_constructs(user_construct, market_construct)
 
         def intended_factory(**params: Any) -> SignalFn:
             raw = _raw_factory(**params)
 
             def intended(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-                return construct(raw(b), b) if construct is not None else raw(b)
+                return user_construct(raw(b), b) if user_construct is not None else raw(b)
 
             return intended
 
         def active_factory(**params: Any) -> SignalFn:
-            intended = intended_factory(**params)
-            if _ms_re is None:
-                return intended
+            raw = _raw_factory(**params)
 
             def enforced(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-                w = intended(b).copy()
-                free = [c for c in w.columns if c not in _hedges_re]
-                w[free] = _ms_re.enforce(w[free], b["close"][free])
-                return w
+                return _effective_construct(raw(b), b)
 
             return enforced
 
@@ -529,28 +569,24 @@ def precompute_experiment(
     # identity, so behavior is byte-for-byte unchanged from before the hook existed.
     assert signal_fn is not None  # narrowed: required, or built from factory probe above
     intended_signal: SignalFn = probe_intended_signal or signal_fn
-    if reestimate == "none" and construct is not None:
+    if reestimate == "none" and user_construct is not None:
+        _user = user_construct
 
         def intended_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            return construct(signal_fn(b), b)
+            return _user(signal_fn(b), b)
 
-    # `market=` is the single source of market structure. When named (and no custom construct
-    # already owns enforcement), the no-short / price-limit rules are auto-applied to the traded
-    # book as the LAST step — so a caller names the market once for annualization, the trade_mode
-    # gate, AND enforcement, instead of also re-passing MarketStructure.from_market(market) as a
+    # `market=` is the single source of market structure: naming it applies the no-short /
+    # price-limit rules to the traded book as the LAST step — after the caller's construct, never
+    # instead of it — so a caller names the market once for annualization, the trade_mode gate,
+    # AND enforcement, instead of also re-passing MarketStructure.from_market(market) as a
     # construct (the two could silently disagree). Permissive markets (US / crypto / FX:
-    # allow_short, no price limit) make enforce a no-op, so only A-shares are affected. Declared
-    # hedge legs (a futures short in a shortable venue) are exempt from the single-name no-short.
+    # allow_short, no price limit) make enforce a no-op, so only A-shares are affected.
     effective_signal: SignalFn = signal_fn if reestimate != "none" else intended_signal
-    if reestimate == "none" and market is not None and construct is None:
-        _ms = MarketStructure.from_market(market)
-        _hedges = tuple(hedge_cols)
+    if reestimate == "none" and market_construct is not None:
+        _enforce = market_construct
 
         def effective_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            w = intended_signal(b).copy()
-            free = [c for c in w.columns if c not in _hedges]
-            w[free] = _ms.enforce(w[free], b["close"][free])
-            return w
+            return _enforce(intended_signal(b), b)
 
     gated_effective_signals = grid_effective_signals or [effective_signal]
     gates: list[GateResult] = [data_quality_gate(close)]
@@ -977,7 +1013,7 @@ def run_experiment(
     cost_model: CostModel | None = None,
     n_folds: int = 5,
     exp_id: str | None = None,
-    construct: ConstructFn | None = None,
+    construct: ConstructArg = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
     market: str | None = None,
     declared_mode: TradeMode | None = None,
