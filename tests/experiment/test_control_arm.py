@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -171,6 +173,24 @@ def test_the_board_says_whose_number_the_headline_is() -> None:
     assert sb.loc["declared", "arm"] == "strategy"
     assert sb.loc["legacy_alpha", "arm"] == ARM_UNDECLARED
     assert ARM_UNDECLARED not in ARMS, "「未申报」是投影的渲染,不是可申报的臂"
+
+
+def test_the_demotion_survives_whatever_dtype_the_ledger_happens_to_have() -> None:
+    """被掩的列 dtype 是**数据**决定的:一个每行都记了 ``deployable`` 的账本会给出 numpy
+    bool 列,而往 numpy bool 里写 ``pd.NA`` 在 pandas 2 是 FutureWarning、将来直接抛。
+    这条钉住掩码走 ``Series.where``(正常升型),而不是 ``.loc`` 就地赋值。"""
+    led = pd.DataFrame(
+        [
+            {**_row("fam", "a", 0.5, "control"), "deployable": True},
+            {**_row("fam", "b", 0.4, "control"), "deployable": False},
+        ]
+    )
+    assert led["deployable"].dtype == bool  # fixture 真的给出了 numpy bool 列
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        row = scoreboard(led).iloc[0]
+    assert row["verdict"] == VERDICT_UNDECLARED
+    assert row["deployable"] is pd.NA, "掩掉的 deployable 要是 <NA>,不是 nan"
 
 
 def test_the_demotion_never_shrinks_the_honest_n() -> None:

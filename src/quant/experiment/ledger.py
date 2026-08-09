@@ -853,15 +853,16 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     # 候选池为空的 family:行留着(工作发生过),但主张列一律不呈现。这里刻意不碰
     # n_runs / cum_trials / n_trials / aliases —— 那些是「搜索发生过多少次」的记账,
     # 降级一分都不许少收(never lenient,见 _cumulative_trials)。
-    undeclared = best["_canonical"].astype(str).isin(no_candidate).to_numpy()
-    if undeclared.any():
-        best.loc[undeclared, "verdict"] = VERDICT_UNDECLARED
-        best.loc[undeclared, "sharpe"] = float("nan")
-        best.loc[undeclared, "blocked_by"] = "-"
-        best.loc[undeclared, "dsr_prob"] = float("nan")
-        best.loc[undeclared, "deployable"] = pd.NA
-        # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
-        best.loc[undeclared, "beats_control"] = pd.NA
+    # 用 Series.where 而不是 .loc 赋值:被掩的列 dtype 是数据决定的(deployable 可能是
+    # numpy bool),往里写 pd.NA 在 pandas 2 是 FutureWarning、将来直接抛;where 会正常升型。
+    keep = ~best["_canonical"].astype(str).isin(no_candidate).to_numpy()
+    best["verdict"] = best["verdict"].where(keep, VERDICT_UNDECLARED)
+    best["sharpe"] = best["sharpe"].where(keep)  # 没有候选 = 没有可报的成绩
+    best["blocked_by"] = best["blocked_by"].where(keep, "-")
+    best["dsr_prob"] = best["dsr_prob"].where(keep)
+    best["deployable"] = best["deployable"].where(keep, pd.NA)
+    # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
+    best["beats_control"] = best["beats_control"].where(keep, pd.NA)
     cols = [
         "stack",
         "market",
