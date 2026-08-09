@@ -347,10 +347,6 @@ def _limit_order(client_id: str) -> Order:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.8: PaperBroker.open_orders 只报 OPEN,本地 SUBMITTED ⇒ 每 tick 假 HALT",
-)
 def test_an_unacked_order_the_paper_venue_is_holding_is_not_drift(tmp_path: Path) -> None:
     """两个「挂单」定义不对称的可执行形式。
 
@@ -374,7 +370,6 @@ def test_an_unacked_order_the_paper_venue_is_holding_is_not_drift(tmp_path: Path
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.8: TradeDB.open_orders 无 book 过滤")
 def test_two_books_sharing_one_trade_db_do_not_report_each_other_as_drift(
     tmp_path: Path,
 ) -> None:
@@ -385,7 +380,7 @@ def test_two_books_sharing_one_trade_db_do_not_report_each_other_as_drift(
     db.record_submit(_limit_order("b1"), book="book_b")
     db.record_submit(_limit_order("legacy"))  # 无归属:必须仍然被对账看到
 
-    mine = db.open_orders(book="book_b")  # type: ignore[call-arg]
+    mine = db.open_orders(book="book_b")
 
     keys = {o.client_id for o in mine}
     assert keys == {"b1", "legacy"}, (
@@ -420,7 +415,6 @@ def test_a_genuinely_orphaned_local_order_is_still_drift_positive_control(tmp_pa
 # ------------------------------------------------------------------ (c) HALT 可见性
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.8: HALT 只落在 book-rebalance,flow 级读绿")
 def test_a_halted_day_raises_a_flow_level_signal(tmp_path: Path) -> None:
     """值班看 flow 级别时必须看得见今天这本书没交易。
 
@@ -459,7 +453,6 @@ def test_a_halted_day_raises_a_flow_level_signal(tmp_path: Path) -> None:
 # ------------------------------------------------------------------ (d) heartbeat 保护
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.8: heartbeat.py:47 直调 engine.tick,绕过保护")
 def test_the_heartbeat_honours_the_protection_manager(tmp_path: Path) -> None:
     """同一个引擎 + 同一个会锁住的场景,换成 heartbeat 驱动必须一样锁得住。"""
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
@@ -474,7 +467,7 @@ def test_the_heartbeat_honours_the_protection_manager(tmp_path: Path) -> None:
     for day, equity in ((3, 100_000.0), (4, 110_000.0), (5, 80_000.0)):
         db.save_equity_point(datetime(2024, 6, day, 16, 0, tzinfo=UTC), equity)
 
-    hb = LiveHeartbeat(engine, db, protections=_drawdown_manager())  # type: ignore[call-arg]
+    hb = LiveHeartbeat(engine, db, protections=_drawdown_manager())
     result = hb.run_once(
         {AAA: 100.0},
         {AAA: 0.50},
@@ -542,7 +535,6 @@ def test_the_heartbeat_without_protections_still_trades_positive_control(tmp_pat
 # --------------------------------------------------------------- (e) 跨币种账户聚合
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.8: router.account() 跨币种静默相加")
 def test_mixing_currencies_in_one_router_is_refused_not_silently_summed() -> None:
     """USD 100k + JPY 100k ≠ 200k anything。
 

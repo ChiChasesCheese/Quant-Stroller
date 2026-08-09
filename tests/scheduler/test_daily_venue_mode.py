@@ -392,3 +392,100 @@ def test_an_engine_over_a_paper_broker_still_needs_no_reconcile() -> None:
     )
 
     assert engine.clearance.reconciled is False
+
+
+# ---------------------------------------------- 4. a halted day is visible at flow level
+
+
+def _flow(tmp_path: Path, *, day: int, mark: float, **kwargs: Any) -> list[Any]:
+    from quant.scheduler.flows.daily import daily_flow
+
+    return daily_flow(
+        book=_spec(),
+        marks={"us.stock.AAA": mark},
+        target_weights={"AAA": 0.50},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, day, 16, 0, tzinfo=UTC),
+        trade_db_path=tmp_path / "trades.db",
+        alert_path=tmp_path / "routine_alerts.jsonl",
+        **kwargs,
+    )
+
+
+def _halt_the_next_day(tmp_path: Path) -> None:
+    """Journal an in-flight order this book never issued — the crash-recovery shape
+    ``TradeDB.open_orders`` exists to surface, and the drift that fails the boot gate."""
+    from quant.core.types import OrderSide, OrderStatus, OrderType
+
+    TradeDB(tmp_path / "trades.db").record_submit(
+        Order(
+            client_id="ghost-1",
+            symbol=AAA,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10.0,
+            limit_price=100.0,
+            status=OrderStatus.OPEN,
+        ),
+        book=_spec().name,
+    )
+
+
+def test_a_normal_day_publishes_nothing_extra(tmp_path: Path) -> None:
+    """The happy path stays byte-identical: no flow-summary row, so a green day's alert
+    stream is exactly what it was before qs-e1nu.8."""
+    out = _flow(tmp_path, day=3, mark=100.0)
+
+    assert [r.name for r in out] == ["book-rebalance"]
+    assert out[0].ok is True
+
+
+def test_a_halted_day_adds_a_flow_level_failure(tmp_path: Path) -> None:
+    """The HALT used to land ONLY on ``book-rebalance``: the Prefect run still ended
+    Completed, so an operator watching flow state saw green on a day the book sent
+    nothing, and had to already know to grep the alert JSONL."""
+    _flow(tmp_path, day=3, mark=100.0)
+    _halt_the_next_day(tmp_path)
+
+    out = _flow(tmp_path, day=4, mark=200.0)
+
+    book = next(r for r in out if r.name == "book-rebalance")
+    assert book.ok is False and book.n_output == 0
+
+    summary = next(r for r in out if r.name == "flow-summary")
+    assert summary.ok is False
+    assert summary.data["halted"] == ["book-rebalance"]
+    assert "boot reconcile HALT" in summary.detail
+
+    # and it reached the durable outlet at ERROR, not just the return value
+    lines = (tmp_path / "routine_alerts.jsonl").read_text().splitlines()
+    assert any('"flow-summary"' in ln and '"error"' in ln.lower() for ln in lines)
+
+
+def test_opting_in_turns_a_halted_day_into_a_failed_flow(tmp_path: Path) -> None:
+    """The red-light option for a desk that watches flow state. It raises AFTER
+    publishing — a raise that skipped the alert stream would trade one blind spot for a
+    worse one."""
+    from quant.scheduler.flows.daily import TradingHaltedError
+
+    _flow(tmp_path, day=3, mark=100.0, raise_on_trading_failure=True)
+    _halt_the_next_day(tmp_path)
+
+    with pytest.raises(TradingHaltedError, match="trading halted"):
+        _flow(tmp_path, day=4, mark=200.0, raise_on_trading_failure=True)
+
+    assert '"flow-summary"' in (tmp_path / "routine_alerts.jsonl").read_text()
+
+
+def test_a_patrol_failure_alone_is_not_a_trading_halt() -> None:
+    """ "We could not check something" and "the desk did not trade" are different
+    conversations — only the trading half raises the flow-level flag."""
+    from quant.scheduler.flows.daily import RoutineResult, summarize_trading_failures
+
+    patrol_only = [
+        RoutineResult(name="book-rebalance", ok=True, n_output=1, detail="fine"),
+        RoutineResult(name="data-health", ok=False, n_output=0, detail="store empty"),
+    ]
+
+    assert summarize_trading_failures(patrol_only) == []

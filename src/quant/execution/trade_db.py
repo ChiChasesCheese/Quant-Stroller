@@ -416,15 +416,33 @@ class TradeDB:
             row = conn.execute("SELECT book FROM orders WHERE order_id = ?", (order_id,)).fetchone()
         return None if row is None else row["book"]
 
-    def open_orders(self) -> list[Order]:
+    def open_orders(self, *, book: str | None = None) -> list[Order]:
         """In-flight (non-terminal) orders from the lifecycle journal — the set a
-        restart must reconcile against the venue before submitting anything new."""
+        restart must reconcile against the venue before submitting anything new.
+
+        ``book`` (qs-e1nu.8) narrows to one book's orders **plus every unattributed
+        (NULL) row**, and that second half is the whole design. qs-offm added the column
+        precisely because two books sharing a ``trade_db_path`` were indistinguishable at
+        the schema level, and its ruling was that NULL is the honest representation of "no
+        attribution" (a pre-migration row, or a generic driver like ``LiveHeartbeat`` that
+        does not know its book) rather than an empty-string lie. A plain ``book = ?``
+        filter would therefore hide exactly the rows most likely to be a genuine orphan —
+        turning a reconcile gate that exists to be paranoid into one that quietly narrows
+        its own input. Filtering IN is safe (another book's in-flight order is not this
+        book's drift); filtering OUT an unowned row is not.
+
+        ``None`` (default) returns everything non-terminal, unchanged.
+        """
         placeholders = ", ".join("?" for _ in _TERMINAL_STATUS)
+        where = f"status NOT IN ({placeholders})"
+        params: tuple[object, ...] = _TERMINAL_STATUS
+        if book is not None:
+            where += " AND (book IS NULL OR book = ?)"
+            params = (*params, book)
         with closing(self._conn()) as conn:
             rows = conn.execute(
-                f"SELECT * FROM order_lifecycle WHERE status NOT IN ({placeholders}) "
-                "ORDER BY created_at, client_id",
-                _TERMINAL_STATUS,
+                f"SELECT * FROM order_lifecycle WHERE {where} ORDER BY created_at, client_id",
+                params,
             ).fetchall()
         return [
             Order(

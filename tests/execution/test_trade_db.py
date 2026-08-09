@@ -508,3 +508,39 @@ def test_book_column_migration_from_pre_book_schema(tmp_path: Path) -> None:
     # and the migrated DB now accepts book-attributed writes going forward
     db.record(_filled(order_id="new-1"), book="us_diversified")
     assert db.book_of("new-1") == "us_diversified"
+
+
+# --------------------------------------- open_orders book filter (qs-e1nu.8, on qs-offm)
+
+
+def test_open_orders_book_filter_keeps_my_book_and_every_unattributed_row(
+    tmp_path: Path,
+) -> None:
+    """qs-offm gave the schema a ``book`` column but no read-side filter, so two books
+    pointed at one sqlite file read each other's in-flight orders as their own drift —
+    a false boot-reconcile HALT every tick, for both of them.
+
+    NULL rows stay IN, and that is the load-bearing half. qs-offm's ruling was that NULL
+    is the honest representation of "no attribution" (a pre-migration row, or a generic
+    driver like ``LiveHeartbeat`` that does not know its book). A plain ``book = ?``
+    would hide exactly the rows most likely to be a genuine orphan — narrowing the input
+    of a gate whose entire job is paranoia. Filtering another book's order IN is safe;
+    filtering an unowned one OUT is not.
+    """
+    db = TradeDB(tmp_path / "shared.db")
+    db.record_submit(_submitted("a1"), book="book_a")
+    db.record_submit(_submitted("b1"), book="book_b")
+    db.record_submit(_submitted("legacy"))  # no attribution
+
+    assert {o.client_id for o in db.open_orders(book="book_b")} == {"b1", "legacy"}
+    assert {o.client_id for o in db.open_orders(book="book_a")} == {"a1", "legacy"}
+    assert {o.client_id for o in db.open_orders()} == {"a1", "b1", "legacy"}
+
+
+def test_the_book_filter_still_drops_terminal_orders(tmp_path: Path) -> None:
+    """The filter narrows by book; it must not widen by status."""
+    db = TradeDB(tmp_path / "shared.db")
+    db.record_submit(_submitted("live"), book="book_a")
+    db.record_submit(_lc("done", OrderStatus.FILLED, filled=10.0, price=100.0), book="book_a")
+
+    assert [o.client_id for o in db.open_orders(book="book_a")] == ["live"]

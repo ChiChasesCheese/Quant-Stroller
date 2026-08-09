@@ -6,6 +6,7 @@ Does not invent a second OMS — only wraps LiveEngine + BrokerRouter.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 from quant.broker.paper import PaperBroker
@@ -81,3 +82,106 @@ def test_while_loop_runs_max_ticks_and_persists(tmp_path: Path) -> None:
     assert n == 3
     assert len(db.fills()) == 1  # only first tick submits
     assert {str(p.symbol): p.qty for p in broker.positions()}[str(AAPL)] == 100.0
+
+
+# ------------------------------------------------ ProtectionManager on the heartbeat path
+
+
+def _protected_heartbeat(
+    tmp_path: Path, *, max_drawdown: float = 0.05
+) -> tuple[LiveHeartbeat, PaperBroker, TradeDB]:
+    from datetime import timedelta
+
+    from quant.execution.protections import MaxDrawdownStop, ProtectionManager
+
+    hb, broker, db = _heartbeat(tmp_path)
+    hb.protections = ProtectionManager(
+        [
+            MaxDrawdownStop(
+                max_drawdown=max_drawdown, lookback=timedelta(days=30), lock=timedelta(days=3)
+            )
+        ]
+    )
+    return hb, broker, db
+
+
+def test_the_heartbeat_consults_the_protection_manager(tmp_path: Path) -> None:
+    """qs-e1nu.8: this driver called ``engine.tick`` directly, so the one loop meant for a
+    long-running live process was the one loop with no ``ProtectionManager`` in front of
+    it — the same engine, less safe, purely as a function of which loop was driving it.
+    papertrack (``track.py``) and daily both already went through ``protected_tick``.
+
+    The drawdown history is real and persisted: ``TradeDB`` is where a cross-restart
+    equity curve lives (qs-84th), so the heartbeat reads it rather than inventing one.
+    """
+    hb, broker, db = _protected_heartbeat(tmp_path)
+    for day, equity in ((3, 100_000.0), (4, 110_000.0), (5, 80_000.0)):
+        db.save_equity_point(datetime(2024, 6, day, 16, 0, tzinfo=UTC), equity)
+
+    result = hb.run_once(
+        {AAPL: 100.0}, {AAPL: 0.50}, now=datetime(2024, 6, 6, 16, 0, tzinfo=UTC), fee_bps=0.0
+    )
+
+    assert result.submitted == []
+    assert str(AAPL) in result.locked
+    assert broker.positions() == []
+
+
+def test_an_exit_is_still_allowed_while_locked(tmp_path: Path) -> None:
+    """The lock stops exposure INCREASING. A kill-switch that also trapped the position
+    would be the opposite of a kill switch (qs-cyre)."""
+    hb, broker, db = _protected_heartbeat(tmp_path)
+    hb.run_once(
+        {AAPL: 100.0}, {AAPL: 0.10}, now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC), fee_bps=0.0
+    )
+    assert broker.positions()
+    for day, equity in ((4, 110_000.0), (5, 80_000.0)):
+        db.save_equity_point(datetime(2024, 6, day, 16, 0, tzinfo=UTC), equity)
+
+    result = hb.run_once(
+        {AAPL: 100.0}, {AAPL: 0.0}, now=datetime(2024, 6, 6, 16, 0, tzinfo=UTC), fee_bps=0.0
+    )
+
+    assert len(result.submitted) == 1
+    assert result.submitted[0].side == OrderSide.SELL
+    assert broker.positions() == []
+
+
+def test_the_protected_heartbeat_writes_the_history_it_reads(tmp_path: Path) -> None:
+    """A manager whose curve nobody appends to is wired but inert — the exact shape
+    qs-84th found on the book path. Each protected tick persists its post-tick equity."""
+    hb, _broker, db = _protected_heartbeat(tmp_path)
+
+    for day in (3, 4):
+        hb.run_once(
+            {AAPL: 100.0}, {AAPL: 0.10}, now=datetime(2024, 6, day, 16, 0, tzinfo=UTC), fee_bps=0.0
+        )
+
+    assert len(db.load_equity_curve()) == 2
+
+
+def test_without_protections_the_heartbeat_writes_no_equity_curve(tmp_path: Path) -> None:
+    """The default path's TradeDB contents stay byte-identical to the pre-qs-e1nu.8
+    heartbeat: protections are opt-in, and so is the history they need."""
+    hb, _broker, db = _heartbeat(tmp_path)
+
+    hb.run_once({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
+
+    assert db.load_equity_curve().empty
+
+
+def test_a_caller_supplied_lock_survives_wiring_in_a_manager(tmp_path: Path) -> None:
+    """``run(locked_fn=...)`` predates protections. Both sources exist to stop exposure
+    increasing, so ``protected_tick`` unions them — neither can silently stop mattering."""
+    hb, broker, _db = _protected_heartbeat(tmp_path)
+
+    result = hb.run_once(
+        {AAPL: 100.0},
+        {AAPL: 0.10},
+        locked={str(AAPL)},  # no drawdown history: this lock is the ONLY reason to block
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+        fee_bps=0.0,
+    )
+
+    assert result.submitted == []
+    assert broker.positions() == []

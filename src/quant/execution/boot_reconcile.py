@@ -306,12 +306,21 @@ def _diff(
     trade_db: TradeDB,
     *,
     qty_tol: float,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """The diff itself — single-sourced so the single-broker and router paths cannot
-    drift apart in what they call drift."""
+    drift apart in what they call drift.
+
+    Both sides mean the same thing by "open order" (qs-e1nu.8): every non-terminal order
+    the holder knows about. ``TradeDB.open_orders`` always did; ``PaperBroker`` reported
+    ``OPEN`` only until this ticket, which made every unacked LIMIT order look like local
+    state the venue had lost. ``book`` narrows the LOCAL side to this book's rows plus the
+    unattributed ones (see :meth:`TradeDB.open_orders`) so two books sharing one sqlite
+    file stop reporting each other as drift.
+    """
     local_account = trade_db.load_account()
     local_positions = local_account[1] if local_account is not None else []
-    local_orders = trade_db.open_orders()
+    local_orders = trade_db.open_orders(book=book)
 
     # ---- orders: keyed by client_id (local idempotency key) ---------------------
     venue_by_key = {_order_key(o): o for o in venue_orders}
@@ -355,6 +364,7 @@ def reconcile_boot(
     trade_db: TradeDB,
     *,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """Snapshot ONE venue (positions + open orders) and diff against local ``trade_db``.
 
@@ -364,7 +374,7 @@ def reconcile_boot(
     router would report every OTHER venue's local orders as missing.
     """
     positions, orders = _snapshot([broker])
-    return _diff(positions, orders, trade_db, qty_tol=qty_tol)
+    return _diff(positions, orders, trade_db, qty_tol=qty_tol, book=book)
 
 
 def reconcile_boot_router(
@@ -372,6 +382,7 @@ def reconcile_boot_router(
     trade_db: TradeDB,
     *,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """Snapshot EVERY venue behind ``router`` and diff the union against local state.
 
@@ -383,7 +394,7 @@ def reconcile_boot_router(
     of the recorded Alpaca/OKX payloads).
     """
     positions, orders = _snapshot(router.brokers)
-    return _diff(positions, orders, trade_db, qty_tol=qty_tol)
+    return _diff(positions, orders, trade_db, qty_tol=qty_tol, book=book)
 
 
 def require_aligned_boot(
@@ -392,6 +403,7 @@ def require_aligned_boot(
     *,
     allow_drift: bool = False,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootClearance:
     """The live-engine boot gate: reconcile every venue behind ``router``, and HALT
     (fail-closed) on drift unless the operator explicitly passes ``allow_drift=True``.
@@ -404,8 +416,12 @@ def require_aligned_boot(
     a gate that clears only one of its brokers clears the wrong thing. There is no
     multi-venue router in production today — which is exactly why the signature had to
     change before there is one.
+
+    ``book`` (qs-e1nu.8) is the caller's book name, narrowing the local side to that
+    book's in-flight orders plus the unattributed ones — see :meth:`TradeDB.open_orders`
+    for why NULL rows stay IN.
     """
-    result = reconcile_boot_router(router, trade_db, qty_tol=qty_tol)
+    result = reconcile_boot_router(router, trade_db, qty_tol=qty_tol, book=book)
     if result.aligned:
         logger.info("boot-reconcile: venue and local state aligned — first tick allowed")
         return _clear(result, router)

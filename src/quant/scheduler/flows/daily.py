@@ -438,6 +438,56 @@ def evaluate_risk_calibration(
     )
 
 
+#: Routines that are the flow's TRADING half (everything else is patrol). A patrol
+#: failure means "we could not check something"; one of these failing means the desk
+#: did not trade today, which is a different conversation.
+TRADING_ROUTINES: frozenset[str] = frozenset({"book-rebalance", "signals"})
+FLOW_SUMMARY_ROUTINE = "flow-summary"
+
+
+class TradingHaltedError(RuntimeError):
+    """``daily_flow(raise_on_trading_failure=True)`` and the trading half failed."""
+
+
+def summarize_trading_failures(results: list[RoutineResult]) -> list[RoutineResult]:
+    """One flow-level routine when the trading half failed — else nothing (qs-e1nu.8).
+
+    A boot-reconcile HALT (or a rejected ``venue_mode``) lands on ``book-rebalance`` with
+    ``ok=False``, and stopped there: the Prefect run still ends Completed, because the
+    flow deliberately returns its results instead of raising. So the day a book sends
+    nothing, an operator watching *flow state* sees green and has to already know to grep
+    the alert JSONL — the alert exists, but "you must know to look" is what an alert is
+    supposed to replace.
+
+    Returns a LIST so the happy path appends nothing at all: on a normal day the returned
+    results and the published alert stream are byte-identical to the pre-qs-e1nu.8 flow,
+    and a new ``ERROR``-level line appears only on a day that actually went wrong.
+
+    Prefect state semantics are deliberately NOT changed by default. Two reasons, both
+    concrete: (1) ``daily_flow`` returning ``list[RoutineResult]`` is the contract every
+    caller and test in this repo depends on, and raising by default would convert a
+    reported, alerted, fail-closed HALT into an exception those callers must now handle;
+    (2) the failure is already fail-closed — no orders were sent — so a red flow state is
+    an *alerting* preference, not a safety property. A desk that wants the red light sets
+    ``raise_on_trading_failure=True`` on its deployment and gets a Failed run AFTER the
+    alerts are published.
+    """
+    failed = [r for r in results if r.name in TRADING_ROUTINES and not r.ok]
+    if not failed:
+        return []
+    names = ", ".join(f"{r.name}({r.detail})" for r in failed)
+    logger.error("daily_flow: TRADING HALTED — {} routine(s) failed: {}", len(failed), names)
+    return [
+        RoutineResult(
+            name=FLOW_SUMMARY_ROUTINE,
+            ok=False,
+            n_output=len(failed),
+            detail=f"trading halted — {len(failed)} routine(s) sent no orders: {names}",
+            data={"halted": [r.name for r in failed]},
+        )
+    ]
+
+
 def publish_routine_alerts(
     results: list[RoutineResult],
     *,
@@ -1075,7 +1125,9 @@ def _book_venue(
         # snapshot, so the POSITION leg is aligned by construction. The ORDER leg is a real
         # check (local in-flight orders the venue does not show), and the wiring is the
         # point — with a real venue selected above, both legs become real.
-        return broker, require_aligned_boot(BrokerRouter([broker]), db)
+        # `book=` (qs-e1nu.8): two books pointed at one trade_db_path must not read each
+        # other's in-flight orders as this book's drift.
+        return broker, require_aligned_boot(BrokerRouter([broker]), db, book=book.name)
 
     if db is None:
         raise LiveBrokerConfigError(
@@ -1089,7 +1141,7 @@ def _book_venue(
         initial_cash=cash if snap_cash is None else snap_cash,
         slippage_bps=book.slippage_bps,
     )[0]
-    return broker, require_aligned_boot(BrokerRouter([broker]), db)
+    return broker, require_aligned_boot(BrokerRouter([broker]), db, book=book.name)
 
 
 def _run_book_path(
@@ -1285,6 +1337,7 @@ def daily_flow(
     fill_log_path: str | Path | None = None,
     cost_drift_alert_path: str | Path = DEFAULT_COST_DRIFT_ALERT_PATH,
     cost_drift_lookback_days: int = DEFAULT_COST_DRIFT_LOOKBACK_DAYS,
+    raise_on_trading_failure: bool = False,
 ) -> list[RoutineResult]:
     """Trading path + optional patrol; always publishes routine results when patrol on.
 
@@ -1320,6 +1373,12 @@ def daily_flow(
     When ``calibration_inputs`` is supplied (book panels for F1 predicted↔realized),
     the ``risk-calibration`` patrol emits :class:`~quant.risk.calibration_patrol.CalibrationReport`
     lines to ``calibration_alert_path`` and a summary joins the routine stream.
+
+    ``raise_on_trading_failure`` (qs-e1nu.8): raise :class:`TradingHaltedError` — turning
+    the Prefect run Failed — when the trading half sent nothing (boot-reconcile HALT,
+    rejected ``venue_mode``, …). Default ``False`` keeps the return-results contract; the
+    flow-level ``flow-summary`` ERROR alert fires either way. See
+    :func:`summarize_trading_failures` for why the default is not the other one.
     """
     results: list[RoutineResult] = []
     book_spec: BookSpec | None = book
@@ -1405,7 +1464,12 @@ def daily_flow(
             results.append(
                 run_risk_calibration(calibration_inputs, alert_path=calibration_alert_path)
             )
+    results.extend(summarize_trading_failures(results))
     publish_routine_alerts(results, alert_path=alert_path, webhook_url=webhook_url)
+    if raise_on_trading_failure and any(r.name == FLOW_SUMMARY_ROUTINE for r in results):
+        # after publishing, never before: the alert stream is the durable record, and a
+        # raise that skipped it would trade one blind spot for a worse one.
+        raise TradingHaltedError(next(r.detail for r in results if r.name == FLOW_SUMMARY_ROUTINE))
     return results
 
 

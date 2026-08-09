@@ -446,10 +446,18 @@ def test_paper_double_acknowledge_is_idempotent() -> None:
     assert b.acknowledge(marketable.id).status == OrderStatus.FILLED  # ack overtaken by fill
 
 
-def test_paper_open_orders_reports_only_acked_resting() -> None:
-    """qs-nl2f: cancel_all/boot-reconcile discover targets via open_orders(), so it must
-    reflect exactly the resting (venue-acked OPEN) set -- not the still in-flight
-    SUBMITTED order, which cancel would reject anyway (InFlightBarrierError)."""
+def test_paper_open_orders_reports_every_non_terminal_order() -> None:
+    """qs-e1nu.8: "open order" means the same thing on both sides of a boot reconcile.
+
+    This used to return the venue-acked (``OPEN``) set only, reasoning from the in-flight
+    cancel barrier. But ``BaseBroker.open_orders``'s own contract is "resting / in-flight
+    orders — the set startup boot-reconcile diffs against the local TradeDB", CCXT's
+    ``fetch_open_orders`` is non-terminal, and ``TradeDB.open_orders`` is non-terminal —
+    so a still-``SUBMITTED`` order was journaled locally, hidden here, and reported as
+    "local has an order the venue lost": a false HALT for an order sitting in this very
+    broker's dict. Cancellability is a different question, answered by the barrier itself
+    (see the kill-sweep test below), not by narrowing what the venue admits to holding.
+    """
     b = PaperBroker(initial_cash=10_000)
     s = Symbol.parse("us.stock.AAPL")
     b.set_mark(s, 100.0)
@@ -457,7 +465,50 @@ def test_paper_open_orders_reports_only_acked_resting() -> None:
     resting = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=91.0))
     assert in_flight.id is not None and resting.id is not None
     b.acknowledge(resting.id)  # only this one becomes OPEN; in_flight stays SUBMITTED
-    assert b.open_orders() == [b.get_order(resting.id)]
+
+    assert {o.id for o in b.open_orders()} == {in_flight.id, resting.id}
+    assert b.get_order(in_flight.id).status is OrderStatus.SUBMITTED
+    assert b.get_order(resting.id).status is OrderStatus.OPEN
+
+
+def test_a_filled_or_cancelled_order_drops_out_of_open_orders() -> None:
+    """The other half of the definition: terminal is terminal. Without this, "non-terminal"
+    could quietly become "everything ever submitted" and every restart would HALT."""
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    cancelled = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=91.0))
+    assert cancelled.id is not None
+    b.acknowledge(cancelled.id)
+    b.cancel(cancelled.id)
+    b.market_buy(s, 1, "filled-1")
+
+    assert b.open_orders() == []
+
+
+def test_the_kill_sweep_now_reports_an_in_flight_order_instead_of_not_seeing_it() -> None:
+    """The one caller the old narrowing was reasoned from (qs-nl2f's ``cancel_all``).
+
+    An unacked order cannot be cancelled — that is the in-flight barrier and it still
+    holds. What changes is that the kill sweep now SEES it and says so, instead of
+    silently sweeping a venue while an order it could not see was live. A kill that
+    reports "1 order I could not cancel" is strictly better than one that reports success.
+    """
+    from quant.execution.router import BrokerRouter
+
+    b = PaperBroker(initial_cash=10_000)
+    s = Symbol.parse("us.stock.AAPL")
+    b.set_mark(s, 100.0)
+    in_flight = b.submit(_limit(s, OrderSide.BUY, 1, limit_price=90.0))
+    assert in_flight.id is not None
+
+    (result,) = BrokerRouter([b]).cancel_all()
+
+    assert result.attempted == 1
+    assert result.succeeded == []
+    assert [oid for oid, _ in result.failed] == [in_flight.id]
+    assert "in-flight" in result.failed[0][1]
+    assert result.ok is False
 
 
 def test_paper_open_orders_empty_on_a_fresh_broker() -> None:

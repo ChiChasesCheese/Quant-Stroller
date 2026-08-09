@@ -181,6 +181,7 @@ def protected_tick(
     target_weights: dict[Symbol, float],
     ctx: ProtectionContext | None = None,
     candidates: list[str] | None = None,
+    locked: set[str] | None = None,
     now: datetime | None = None,
     scenario: str = "central",
     fee_bps: float | None = None,
@@ -193,15 +194,22 @@ def protected_tick(
 
     ``scenario``/``fee_bps`` pass straight through to ``LiveEngine.tick`` (qs-6b3
     lot/cost enforcement) — the protection wrapper must never silently drop it.
+
+    ``locked`` (qs-e1nu.8) is a caller-supplied lock set — e.g. ``LiveHeartbeat.run``'s
+    ``locked_fn``, an operator freeze that no ``Protection`` models. It is UNIONed with
+    the manager's locks, never replaced by or replacing them: both sources exist to stop
+    exposure increasing, so combining them fail-closed is the only combination that cannot
+    quietly drop one. ``None`` from both sides stays ``None`` (no lock filtering at all),
+    which is what keeps a plain reconcile byte-identical.
     """
-    locked: set[str] | None = None
     tick_now = now
     if manager is not None:
         if ctx is None:
             raise ValueError("protected_tick requires ctx when manager is set")
         manager.update(ctx)
         cands = candidates if candidates is not None else [str(s) for s in target_weights]
-        locked = manager.locked_symbols(cands, ctx.now)
+        from_manager = manager.locked_symbols(cands, ctx.now)
+        locked = from_manager if locked is None else (locked | from_manager)
         tick_now = now if now is not None else ctx.now
     return engine.tick(
         marks, target_weights, locked=locked, now=tick_now, scenario=scenario, fee_bps=fee_bps
