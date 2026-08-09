@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.experiment.ledger import ARMS, scoreboard
+from quant.experiment.ledger import ARM_UNDECLARED, ARMS, VERDICT_UNDECLARED, scoreboard
 
 
 def _row(
@@ -81,8 +81,12 @@ def test_no_declared_control_is_not_the_same_as_passing() -> None:
     assert pd.isna(row["control_sharpe"])
 
 
-def test_legacy_rows_without_an_arm_column_are_treated_as_strategy() -> None:
-    """历史行不做静默追认标注:受影响的脚本显式声明 arm 后重跑,行按 exp_id 自愈。"""
+def test_a_pre_arm_row_is_still_a_candidate_when_its_claim_is_not_comparative() -> None:
+    """整段 pre-arm 历史不因收紧被掏空(qs-e1nu.23)。
+
+    alpha 的判决是「vs 零」,它是哪只臂并不改变那个数字的含义,所以在**没有任何申报**的
+    family 里,未申报的 alpha 行仍按候选读。收紧只落在两处判据上:family 已经会申报了,
+    或者判决本身是比较性的(overlay)。"""
     led = pd.DataFrame(
         [
             {
@@ -102,12 +106,84 @@ def test_legacy_rows_without_an_arm_column_are_treated_as_strategy() -> None:
     assert pd.isna(sb.iloc[0]["beats_control"])
 
 
-def test_a_family_with_only_a_control_still_appears() -> None:
-    """只有对照臂的家族不该从记分板上消失(静默丢行会藏掉已经做过的工作)。"""
+def test_a_family_with_only_a_control_still_appears_but_claims_nothing() -> None:
+    """只有对照臂的家族不该从记分板上消失(静默丢行会藏掉已经做过的工作),但它也没有
+    任何可判决的候选 —— 所以行留着,主张列一律不呈现(qs-e1nu.23)。
+
+    收紧前这一行的 ``sharpe`` 列写着 0.5,而 0.5 是**对照臂**跑出来的数;记分板的
+    ``sharpe`` 列读作「这个方向试出了什么」,把基准的数字填进去正是 qs-armc 要禁的
+    冒名。对照臂的成绩本来就有 ``control_sharpe`` 列可看,不需要冒充家族成果。"""
     led = pd.DataFrame([_row("probe_only_control", "ctrl", 0.5, "control", verdict="REJECT")])
     sb = scoreboard(led)
     assert list(sb["family"]) == ["probe_only_control"]
-    assert sb.iloc[0]["sharpe"] == pytest.approx(0.5)
+    assert pd.isna(sb.iloc[0]["sharpe"]), "没有候选臂 = 没有可报的成绩"
+    assert sb.iloc[0]["verdict"] == VERDICT_UNDECLARED
+    assert sb.iloc[0]["control_sharpe"] == pytest.approx(0.5)  # 对照的数字仍然看得见
+    assert int(sb.iloc[0]["n_runs"]) == 1, "做过的工作一次都不许从账上消失"
+
+
+def test_an_undeclared_row_never_impersonates_a_declared_familys_candidate() -> None:
+    """qs-e1nu.23 的实测形状:family 已经会申报 arm 了,那条始终没申报的行就是陈旧行。
+
+    ``top_overlay_rig`` 重跑把四条 naive 基线申报为 control,而两行 look-ahead oracle
+    (脚本 docstring 自认 "never a result")重跑够不到、arm 始终空 —— 它们曾是整个
+    overlay 段的第一名。已经会申报的 family 里,沉默不是 legacy,是陈旧。"""
+    led = pd.DataFrame(
+        [
+            _row("rig", "rig_naked_control", 0.610, "control", verdict="REJECT"),
+            _row("rig", "rig_base_ma200", 0.490, "control", verdict="REJECT"),
+            {**_row("rig", "rig_oracle", 1.010, "control", verdict="PASS"), "arm": None},
+        ]
+    )
+    row = scoreboard(led).iloc[0]
+    assert row["verdict"] == VERDICT_UNDECLARED
+    assert pd.isna(row["sharpe"]), "1.010 是 arm 空的陈旧行,不许当成 family 的成绩"
+    assert pd.isna(row["beats_control"]), "没有候选可比 —— False 会读成「候选输了」"
+    assert int(row["n_runs"]) == 3
+
+
+def test_an_undeclared_overlay_row_cannot_carry_a_comparative_claim() -> None:
+    """``top_cn_issuance`` 的形状:六行 arm 全空,榜首是它自己的对照臂。
+
+    overlay 的 PASS 意思是「比裸腿多赚了 ΔSharpe」。一行不说自己站哪侧,这个主张就
+    无从成立 —— 而 ``benchmark_sharpe`` 分辨不了:rig 给对照臂也写 ``benchmark=``,
+    ``top_cn_issuance_base_voltarget`` 正是记着 benchmark 的对照臂拿了 PASS。"""
+    led = pd.DataFrame(
+        [
+            {**_row("iss", "iss_base_voltarget", 0.447, "control", verdict="PASS"), "arm": None},
+            {**_row("iss", "iss_derisk_1", 0.403, "strategy", verdict="REJECT"), "arm": None},
+        ]
+    )
+    row = scoreboard(led).iloc[0]
+    assert row["arm"] == ARM_UNDECLARED
+    assert row["verdict"] == VERDICT_UNDECLARED
+
+
+def test_the_board_says_whose_number_the_headline_is() -> None:
+    """读者不该需要翻日志才知道榜首那一行是不是申报过的候选。"""
+    led = pd.DataFrame(
+        [
+            _row("declared", "d_strat", 0.9, "strategy"),
+            {**_row("legacy_alpha", "l1", 0.7, "strategy"), "arm": None, "stack": "alpha"},
+        ]
+    )
+    sb = scoreboard(led).set_index("family")
+    assert sb.loc["declared", "arm"] == "strategy"
+    assert sb.loc["legacy_alpha", "arm"] == ARM_UNDECLARED
+    assert ARM_UNDECLARED not in ARMS, "「未申报」是投影的渲染,不是可申报的臂"
+
+
+def test_the_demotion_never_shrinks_the_honest_n() -> None:
+    """**绝不放宽**:降级只在投影侧,累计计费一分不许少收(ADR-0004 动投影不动日志)。"""
+    rows = [
+        {**_row("rig", "rig_ctrl", 0.61, "control", verdict="REJECT"), "n_trials_effective": 30},
+        {**_row("rig", "rig_stale", 1.01, "control", verdict="PASS"), "arm": None},
+    ]
+    rows[1]["n_trials_effective"] = 10
+    row = scoreboard(pd.DataFrame(rows)).iloc[0]
+    assert row["verdict"] == VERDICT_UNDECLARED  # 降级确实发生了
+    assert int(row["cum_trials"]) == 30, "cum_trials 是诚实 N,降级不许让它变小"
+    assert int(row["n_runs"]) == 2, "两次搜索都发生过"
 
 
 def test_control_arms_still_pay_the_multiple_testing_charge(tmp_path) -> None:  # type: ignore[no-untyped-def]

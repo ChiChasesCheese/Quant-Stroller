@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import warnings
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,20 +101,77 @@ def record(row: dict[str, Any], *, root: LedgerRoot | Path | str) -> Path:
     return path
 
 
+#: Whole-directory read attempts before degrading to file-by-file. ADR-0004's write model is
+#: lock-free (immutable parquet + atomic ``os.replace``), so a read that collides with a burst
+#: of writes is TRANSIENT: three research scripts appending to the canonical ledger in parallel
+#: made duckdb raise ``TProtocolException``, and re-reading the same directory serially was
+#: clean — no file was ever corrupt. A retry is the honest response to a race.
+_GLOB_READ_ATTEMPTS = 3
+_GLOB_READ_BACKOFF_S = 0.05
+
+
+class LedgerReadDegraded(UserWarning):
+    """A ledger file could not be read, so the returned history is INCOMPLETE.
+
+    Loud on purpose. :func:`family_history` derives the multiple-testing charge from whatever
+    :func:`load_ledger` returns, so a silently dropped row is a silently under-charged Deflated
+    Sharpe — the qs-ctdi disaster class re-entering through a read error. Skipping beats
+    crashing (the scoreboard, the web console and the docs build all read this seam, and one
+    bad byte must not blind every one of them), but it must never be quiet."""
+
+
+def _read_parquet_union(target: str) -> pd.DataFrame:
+    # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
+    # optional trade_mode gate only exists when an experiment named a market), and a row
+    # missing a column reads as NULL instead of failing the whole load.
+    return duckdb.sql(f"SELECT * FROM read_parquet('{target}', union_by_name=true)").df()
+
+
 def load_ledger(root: LedgerRoot | Path | str) -> pd.DataFrame:
     """Read a ledger. Accepts a directory of per-run parquets (the live write model) OR a
-    single snapshot file (the git mirror cloud consumers read) — same rows either way."""
+    single snapshot file (the git mirror cloud consumers read) — same rows either way.
+
+    **Degradation-tolerant, and never silently so** (qs-e1nu.23). ADR-0004 buys lock-free
+    parallel writes; the price is paid here, on the read side, where a directory being appended
+    to by three processes is a moving target. So the directory read is tried
+    :data:`_GLOB_READ_ATTEMPTS` times (a race resolves itself), and only if it still fails does
+    it degrade to reading file by file — one unreadable file cannot be allowed to blind the
+    whole history — with every dropped file NAMED in a :class:`LedgerReadDegraded` warning.
+
+    The warning is not decoration: a skipped row is an uncharged trial, and an under-charge is
+    the one direction this module must never take quietly (see :func:`family_history`).
+    """
     p = LedgerRoot.coerce(root).path
     if p.is_file():  # the derived single-file mirror (research/ledger_snapshot.parquet)
-        return duckdb.sql(f"SELECT * FROM read_parquet('{p}', union_by_name=true)").df()
+        return _read_parquet_union(str(p))
     files = sorted(Path(p).glob("*.parquet"))
     if not files:
         return pd.DataFrame()
     glob = str(Path(p) / "*.parquet")
-    # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
-    # optional trade_mode gate only exists when an experiment named a market), and a row
-    # missing a column reads as NULL instead of failing the whole load.
-    return duckdb.sql(f"SELECT * FROM read_parquet('{glob}', union_by_name=true)").df()
+    for attempt in range(_GLOB_READ_ATTEMPTS):
+        try:
+            return _read_parquet_union(glob)
+        except (duckdb.Error, OSError):
+            if attempt + 1 < _GLOB_READ_ATTEMPTS:
+                time.sleep(_GLOB_READ_BACKOFF_S)
+    frames: list[pd.DataFrame] = []
+    skipped: list[str] = []
+    for f in files:
+        try:
+            frames.append(_read_parquet_union(str(f)))
+        except (duckdb.Error, OSError) as exc:
+            skipped.append(f"{f.name} ({type(exc).__name__})")
+    if skipped:
+        warnings.warn(
+            f"{len(skipped)} of {len(files)} ledger file(s) unreadable in {p} — the history "
+            f"returned is INCOMPLETE, so any multiple-testing charge derived from it is an "
+            f"UNDER-charge: " + ", ".join(skipped),
+            LedgerReadDegraded,
+            stacklevel=2,
+        )
+    if not frames:
+        return pd.DataFrame()
+    return frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
 
 
 def readable_ledger() -> LedgerRoot | Path:
@@ -507,6 +566,15 @@ STACKS: tuple[str, ...] = ("alpha", "overlay", "book")
 # 而 family_history 的契约是「绝不放宽」;多收一点费是保守方向,安全。
 ARMS: tuple[str, ...] = ("strategy", "control")
 
+#: 投影层给「这一行根本没申报 arm」起的名字。**不是** :data:`ARMS` 的第三个成员 —— ARMS 是
+#: 写入端可以申报的封闭词汇表,这个是「没有申报」这件事本身在读模型里的渲染,永不写回 parquet。
+ARM_UNDECLARED = "undeclared"
+
+#: 记分板对「这个方向没有一行可判决的候选」的渲染。同样只活在投影里:append-only 日志的
+#: verdict 永远只有 PASS / REJECT(`tests/experiment/test_ledger_integrity.py` 钉着这条),
+#: 而 ADR-0004 的铁律是**动投影不动日志**。
+VERDICT_UNDECLARED = "UNDECLARED"
+
 # family 名前缀 -> stack 的回填映射(legacy 行没有 stack 列;新实验可显式传 stack=)。
 _STACK_PREFIXES: tuple[tuple[str, str], ...] = (
     ("macro_overlay", "overlay"),
@@ -641,6 +709,37 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     return rows[rows["reason"] != ""]
 
 
+def _candidate_mask(sub: pd.DataFrame) -> pd.Series:
+    """Which rows of one family may stand as its result — the CANDIDATE pool (qs-e1nu.23).
+
+    An empty ``arm`` is **undeclared**: not a control, and not a candidate either. Reading an
+    unknown as a candidate is the lenient direction, and leniency is the one thing a scoreboard
+    that exists to make multiple testing visible must never be. But refusing every undeclared
+    row would empty 122 of 143 families — a board nobody can read is not a stricter board — so
+    the demotion rests on two NARROW, independent grounds, each of which says the row's claim is
+    specifically unsupportable rather than merely old:
+
+    1. **the family already declares arms.** A row that stayed silent while its siblings
+       declared is stale, not legacy. Measured case: ``top_overlay_rig``'s four naive baselines
+       were re-run as ``arm="control"``, while ``_derisk_0.5`` / ``_derisk_1`` kept the old
+       ``n_trials_effective`` (5/10 vs 30-45) and the old ``benchmark_sharpe`` — they are the
+       look-ahead oracle rows that ``research/top_overlay_e2e.py`` documents as "an upper bound
+       proving the rig, never a result", and they topped the whole overlay stack at 1.010/0.886.
+    2. **the stack is ``overlay``.** An overlay verdict is comparative by construction (ΔSharpe
+       over a naked leg); a row that does not say which side of the comparison it is on cannot
+       support the claim at all. Measured case: ``top_cn_issuance``, six rows with zero
+       declarations, whose only two PASSes are ``_base_voltarget`` and ``_guard_nearhigh`` —
+       exp_id suffixes its sister families declare as ``arm="control"``.
+
+    An ``alpha`` row is judged against ZERO, so which arm it is does not change what its number
+    means; that is why ground 2 stops at overlay instead of demoting the whole pre-arm era.
+    """
+    arm = sub["arm"]
+    if arm.notna().any():  # ground 1: this family knows how to declare, so silence is stale
+        return arm == "strategy"
+    return sub["_stack"] != "overlay"  # ground 2: an undeclared comparative claim is no claim
+
+
 def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     """Honest research scoreboard: the best (max-Sharpe) run per family, sorted descending,
     annotated with the verdict, the gate that blocked it, and how many runs that family took.
@@ -651,29 +750,50 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     Family aliases (``config/family_aliases.json``) collapse to the canonical name so
     ``mvt_mom`` and ``macro_vol_target_momentum`` do not double-count as two directions.
     Non-canonical spellings that appeared are retained in the ``aliases`` column.
+
+    The headline of a family is its best CANDIDATE row (:func:`_candidate_mask`), and the ``arm``
+    column says which kind of row answered. A family with no candidate at all keeps its line —
+    ``n_runs`` / ``cum_trials`` / ``aliases`` are unchanged, because dropping it would hide work
+    and shrink the honest N — but every column that would state a RESULT (``sharpe``,
+    ``verdict``, ``blocked_by``, ``dsr_prob``, ``beats_control``, ``deployable``) reads as
+    :data:`VERDICT_UNDECLARED` / empty. Three of the seven PASS rows in the live canonical
+    ledger were exactly this: a control or a stale look-ahead row presented as the direction's
+    result.
+
+    **动投影不动日志 (ADR-0004).** Nothing here is written back: the append-only log keeps its
+    rows verbatim, ``VERDICT_UNDECLARED`` never reaches a parquet, and
+    :func:`family_history` / :func:`_cumulative_trials` are untouched — a demoted row is still
+    charged in full, because the search really happened and forgiving its charge would be the
+    lenient direction. Physically retiring the two oracle rows in the canonical ledger is an
+    owner decision on the log; the projection's only job is to stop presenting them.
     """
     if ledger.empty:
         return ledger
     df = ledger.copy()
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
     df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
-    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。legacy 行没有 arm 列 →
-    # 视为策略臂(不静默追认标注:受影响的脚本显式声明 arm 后重跑,行按 exp_id 自愈)。
+    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。**空 = 未申报**,既不是 control
+    # 也不是候选(qs-e1nu.23)—— 见 _candidate_mask,这里刻意不再 fillna("strategy")。
     if "arm" not in df.columns:
-        df["arm"] = "strategy"
-    df["arm"] = df["arm"].fillna("strategy")
+        df["arm"] = pd.NA
+    # 候选判据要读 stack,而 stack 的回填原本只发生在 best 上;这里先在行级算一份私有副本
+    # (用 canonical 名回填,与下面 best["stack"] 的口径一致),不改变输出的 stack 列。
+    stack_raw = df["stack"] if "stack" in df.columns else pd.Series(pd.NA, index=df.index)
+    df["_stack"] = stack_raw.fillna(df["_canonical"].map(lambda f: infer_stack(str(f))))
 
-    def _headline_idx(sub: pd.DataFrame) -> Any:
-        """The row that represents this family: its best STRATEGY arm.
-
-        Per-family, not global: a family that only ever ledgered a control still gets a row
-        (silently dropping it would hide work) — the ``control_sharpe`` / ``beats_control``
-        columns then say so.
-        """
-        s = sub[sub["arm"] == "strategy"]
-        return (s if not s.empty else sub)["sharpe"].idxmax()
-
-    best = df.loc[[_headline_idx(sub) for _, sub in df.groupby("_canonical")]].copy()
+    headline_idx: list[Any] = []
+    no_candidate: set[str] = set()
+    for canon, sub in df.groupby("_canonical"):
+        pool = sub[_candidate_mask(sub)]
+        if pool.empty:
+            # 这个方向一行可判决的候选都没有。**保留在榜上**:静默丢行会藏掉已经做过的工作,
+            # 而 n_runs / cum_trials 是诚实 N 的一部分,绝不许因为降级缩水。取 max-Sharpe 的
+            # 一行只是为了搭载 family 元数据(aliases / market / stack),它的主张列在下面
+            # 一律被掩掉 —— 谁都不该从这一行读出「这个方向试出了什么」。
+            no_candidate.add(str(canon))
+            pool = sub
+        headline_idx.append(pool["sharpe"].idxmax())
+    best = df.loc[headline_idx].copy()
     best["family"] = best["_canonical"]
     best["n_runs"] = df.groupby("_canonical").size().reindex(best["_canonical"]).to_numpy()
     # Visible alias debt: other spellings present in the ledger for this direction.
@@ -728,11 +848,26 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         ],
         dtype="boolean",
     )
+    # 榜首那一行到底是谁的成绩 —— 读者不该需要回去翻日志才知道(qs-e1nu.23)。
+    best["arm"] = best["arm"].fillna(ARM_UNDECLARED)
+    # 候选池为空的 family:行留着(工作发生过),但主张列一律不呈现。这里刻意不碰
+    # n_runs / cum_trials / n_trials / aliases —— 那些是「搜索发生过多少次」的记账,
+    # 降级一分都不许少收(never lenient,见 _cumulative_trials)。
+    undeclared = best["_canonical"].astype(str).isin(no_candidate).to_numpy()
+    if undeclared.any():
+        best.loc[undeclared, "verdict"] = VERDICT_UNDECLARED
+        best.loc[undeclared, "sharpe"] = float("nan")
+        best.loc[undeclared, "blocked_by"] = "-"
+        best.loc[undeclared, "dsr_prob"] = float("nan")
+        best.loc[undeclared, "deployable"] = pd.NA
+        # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
+        best.loc[undeclared, "beats_control"] = pd.NA
     cols = [
         "stack",
         "market",
         "family",
         "aliases",
+        "arm",
         "sharpe",
         "verdict",
         "blocked_by",

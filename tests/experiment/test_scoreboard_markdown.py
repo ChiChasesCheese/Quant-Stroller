@@ -31,6 +31,9 @@ def _ledger() -> pd.DataFrame:
                 "sharpe": 0.82,
                 "market": "us.stock",
                 "stack": "overlay",
+                # overlay 的判决是比较性的,所以这一行必须说清自己站哪侧,否则记分板按
+                # 「未申报」降级、不呈现它的成绩(qs-e1nu.23)。本测试考的是分段,不是 arm。
+                "arm": "strategy",
                 "gate_deflated_sharpe": "ok",
                 "n_trials": 3,
             },

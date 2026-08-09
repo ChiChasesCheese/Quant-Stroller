@@ -25,6 +25,9 @@ listing/metadata 的竞态。这里用「目录里混一个截断 parquet」构�
 
 ADR-0004 的铁律:**动投影不动日志**。append-only 事件日志一行不改,主账里那两行 oracle 的
 物理去留是 owner 决策;投影只负责不呈现。
+
+四条主张立票时全红(`xfail(strict=True)` 吸收),本票的修复里转绿,标记随之摘除 —— 红的
+那一版在提交历史里(见本文件的第一个 commit),它们从此是永久的回归守卫。
 """
 
 from __future__ import annotations
@@ -36,7 +39,12 @@ import duckdb
 import pandas as pd
 import pytest
 
-from quant.experiment.ledger import family_history, load_ledger, scoreboard
+from quant.experiment.ledger import (
+    LedgerReadDegraded,
+    family_history,
+    load_ledger,
+    scoreboard,
+)
 
 _SNAPSHOT = Path(__file__).resolve().parents[2] / "research" / "ledger_snapshot.parquet"
 
@@ -89,10 +97,6 @@ def _rig_ledger() -> pd.DataFrame:
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.23: arm 空的行被 fillna('strategy') 静默追认成候选,oracle 冒名榜首",
-)
 def test_an_undeclared_row_does_not_outrank_a_familys_declared_arms() -> None:
     sb = scoreboard(_rig_ledger())
     assert list(sb["family"]) == ["rig"]  # family 不许从榜上消失
@@ -103,9 +107,6 @@ def test_an_undeclared_row_does_not_outrank_a_familys_declared_arms() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.23: top_cn_issuance 六行 arm 全空,对照臂顶着 PASS 上榜"
-)
 def test_the_committed_snapshot_shows_no_undeclared_overlay_pass() -> None:
     """真快照上的验收点:overlay 判决天生是比较性的,没说清站哪侧就撑不起一个 PASS。"""
     sb = scoreboard(load_ledger(_SNAPSHOT))
@@ -114,7 +115,6 @@ def test_the_committed_snapshot_shows_no_undeclared_overlay_pass() -> None:
     assert fake.empty, f"未申报 arm 的 overlay 行仍在以 PASS 上榜:{list(fake['family'])}"
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.23: top_cn_issuance 的假 PASS 仍在榜")
 def test_top_cn_issuance_fake_pass_is_gone() -> None:
     """票面点名的那一行:``_guard_nearhigh`` 0.494 —— 姊妹 family 里同后缀是 control。"""
     sb = scoreboard(load_ledger(_SNAPSHOT)).set_index("family")
@@ -136,13 +136,15 @@ def _seed(root: Path, n: int = 2) -> Path:
     return root
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.23: 一个读不动的文件让整个 load_ledger 炸掉")
 def test_load_ledger_survives_a_half_written_parquet(tmp_path: Path) -> None:
     root = _seed(tmp_path / "led")
     good = (root / "e0.parquet").read_bytes()
     (root / "half.parquet").write_bytes(good[: len(good) // 2])  # 半写/截断
-    df = load_ledger(root)
+    # 跳过绝不许是静默的:少读一行 = 少收一次 trial 费,而少收是唯一不许悄悄发生的方向。
+    with pytest.warns(LedgerReadDegraded, match="UNDER-charge") as caught:
+        df = load_ledger(root)
     assert sorted(df["exp_id"]) == ["e0", "e1"], "完整的行必须照常读出来"
+    assert "half.parquet" in str(caught[0].message), "警告必须点名是哪个文件掉了"
 
 
 # --------------------------------------------------------------------------------------
