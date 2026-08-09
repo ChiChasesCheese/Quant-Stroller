@@ -27,11 +27,13 @@ podE 自己判定的 20 日 staleness),错的是向 `run_experiment` 申报的 `
 所以继续红。
 
 **这个分歧意味着什么(实测,不是推理)。**`purged_embargo_split` 的 embargo 只作用于 train 一侧,
-test 折的位置只由 `n_folds` 与索引长度决定;而**冻结路径**(`reestimate="none"`,这十一个 pod 全在
+test 折的位置只由 `n_folds` 与索引长度决定;而**冻结路径**(`reestimate="none"`,这十二个 pod 全在
 上面)的 `VectorEngine.oos_returns` **根本不消费 train** ——它把信号算在 `bundle.loc[:test.max()]`
 上。800 根面板实测:embargo 5/20/60/90 的 OOS 序列逐字节相同,lookback 5/20/60 的 Sharpe、逐折
-Sharpe、spans 全部相同。所以错位是**标签错了,不是 purge 漏了**——五个 pod 今天报出的 per-fold
-数字与 harness 的相等。**它仍然会咬人的两条通道**:
+Sharpe、spans 全部相同。所以错位是**标签错了,不是 purge 漏了**——分歧的 pod 今天报出的 per-fold
+数字与 harness 的相等。(qs-e1nu.16 改 podB/D/E 申报时又验了一遍:三个 pod 的 synthetic 各跑改前
+改后两遍,20 次 `run_experiment` 调用的 verdict / Sharpe / 逐折 Sharpe / spans / 折数 / OOS 序列
+sha256 全部逐位相同,ledger 行里唯一变的列是 `lookback`。)**它仍然会咬人的两条通道**:
 
 1. **丢折**:embargo 变大会掏空前几折的 train,`purged_embargo_split` 直接把它们丢掉。120 根索引
    实测:embargo 5 → 5 折、60 → 4 折、90 → 2 折。按 60 重切、而 harness 按 20 切的 pod,报出的
@@ -40,11 +42,11 @@ Sharpe、spans 全部相同。所以错位是**标签错了,不是 purge 漏了*
    `select_params` 拟合,那里的 embargo 是真 purge,推错就是真漏。这些 pod 今天不在这条路上——
    但只差一个 `reestimate=` 参数。
 
-所以缺陷是**漂移隐患本身**:一个量、十一处推导、五处已经不一致,而它喂的是 ``worst_fold >= 0``
-这条 PASS 硬条款。(本 docstring 的前一版声称 harness 侧「欠 embargo / train 尾部与特征窗重叠」
-—— 那是错的,冻结路径压根不在 train 上拟合,已按实测撤回。podD 申报 `lookback=5` 而残差化真的
-回看 60 日,是 **ledger 行里的失实披露**,并且会在改用 `reestimate` 的那天变成真漏,不是今天的
-数值错误。)本探针只记录,不修改任何 pod。
+所以缺陷是**漂移隐患本身**:一个量、十二处推导、六处曾经不一致(qs-e1nu.16 后剩三处),而它喂的
+是 ``worst_fold >= 0`` 这条 PASS 硬条款。(本 docstring 的前一版声称 harness 侧「欠 embargo /
+train 尾部与特征窗重叠」—— 那是错的,冻结路径压根不在 train 上拟合,已按实测撤回。podD 申报
+`lookback=5` 而残差化真的回看 60 日,是 **ledger 行里的失实披露**,并且会在改用 `reestimate` 的
+那天变成真漏,不是今天的数值错误。)本探针自己只记录、不修改任何 pod;修 pod 的是引用它的票。
 
 **探针不 import pod**:每个 `eval.py` 顶层就 import fornax 侧依赖(`CN_DATASET` 路径、
 jqdata 面板),本机 import 必炸。改用 `ast` 读源文件——常量都是模块级 int/元组字面量,
@@ -332,7 +334,7 @@ def test_the_misalignment_magnitudes_are_on_record_positive_control(
     """提取器**真的会响**:给它已知错位的 pod,它报出的必须是这两个具体的数和那一行原文。
 
     只断言"不相等"是不够的 —— 一个把两边读成 0 和 1 的提取器也满足它。表达式原文一起落,
-    是因为修动会发生在**那一行**上,而一条只认数字的记录说不清改的是哪一行。
+    是因为改动会发生在**那一行**上,而一条只认数字的记录说不清改的是哪一行。
     """
     cut = _pod_cut(pod)
 
