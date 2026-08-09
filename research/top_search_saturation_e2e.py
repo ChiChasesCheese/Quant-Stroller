@@ -47,6 +47,21 @@ def main() -> None:
     # 1. as-of round-trip: before the first snapshot the store must read empty.
     pre = store.read_as_of(keywords, pd.Timestamp("2020-01-01", tz="UTC"))
     assert pre.empty, "as-of store served history it never snapshotted"
+    if latest is None:
+        # qs-hbo7: an EMPTY store is the stronger form of the same verdict, and it must read
+        # as a verdict rather than an AttributeError. Neither this machine nor fornax holds a
+        # single Trends snapshot, so there is not even a contaminated diagnostic to show.
+        print(f"store: 0 as_of snapshots at {store.root}; PIT-clean depth: 0 days")
+        print("as-of round-trip OK: read before first snapshot is empty\n")
+        print(
+            "VERDICT: DATA-BLOCKED (no snapshots at all) — this family has never had a "
+            "gradeable observation and cannot be re-judged. Trends interest is revisable "
+            "and re-normalized on every pull, so history can never be backfilled; the only "
+            "route is forward collection (schedule scripts/trends_archive.py for both "
+            "baskets) until as-of depth covers a full top episode. Booking any ledger row "
+            "for it today would be inventing evidence."
+        )
+        return
     snap = store.read_as_of(keywords, latest)
     print(f"store: 1 as_of ({latest.date()}); snapshot {snap.shape}, PIT-clean depth: 0 days")
     print("as-of round-trip OK: read before first snapshot is empty\n")
