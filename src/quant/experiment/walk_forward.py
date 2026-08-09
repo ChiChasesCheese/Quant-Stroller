@@ -126,6 +126,16 @@ def reestimate_oos_returns(
 
     Returns ``(oos_returns, oos_weights, oos_asset_returns, param_drift)``.
     ``param_drift`` has one row per fold: selected params, IS Sharpe, OOS Sharpe.
+
+    Note ``param_drift``'s ``oos_sharpe`` is NOT the same statistic as
+    :class:`quant.experiment.harness.FoldStats`'s ``sharpes[i]``, even though both are "the
+    Sharpe of fold i" and both end up in ``ExperimentResult.detail`` on this path. This one is
+    **pre-financing** (the financing charge is applied later, in ``precompute_experiment``) and
+    is computed straight off the fold return series by :func:`_sharpe`, so it keeps the fold's
+    first bar. ``FoldStats.sharpes`` is post-financing and goes through an equity-curve
+    round-trip, which consumes that first bar. The gap is real (measured at ~0.2 of Sharpe on a
+    charged book), so a reader comparing the two columns is not looking at a bug — but they must
+    know which basis they are on. Unlike this column, ``FoldStats`` is produced on every path.
     """
     if mode not in ("once", "rolling"):
         raise ValueError(f"mode must be 'once' or 'rolling', got {mode!r}")

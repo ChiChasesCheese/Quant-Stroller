@@ -60,14 +60,30 @@ DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。�
 `worst_idx` / `n_folds`(**实际**切出的折数)/ `embargo`。此前结果里只有一条拼接好的
 `oos_returns`,没有任何东西说得清一折从哪结束、下一折从哪开始,于是每个要出 per-fold /
 worst-fold 报告的 pod 都**自己再切一遍折** —— 再切就得**再推一次 embargo**,而
-`embargo = max(lookback, holding)` 是手写在各调用点上的。十一个重切 pod 里**五个推出了不同的数**
-(podD 60 vs 20、podE 20 vs 5、podF/F2/L 30 vs 20):它们报的 worst fold 是按另一套净化几何读的
-同一段收益,而 `worst_fold >= 0` 是 PASS 硬条款。折在段 A(`precompute_experiment`,embargo 被
-推导出来的那一处)用 `purged_embargo_split` 按引擎拿到的同一组 `n_folds`/`embargo` 切,逐折
-Sharpe 算在同一条**扣完融资费**的 OOS 序列上,与 headline Sharpe 可比。两处刻意与
-`compute_metrics` 不同:观测不足 3 或零离散度报 `nan` 而不是 `0.0`(`0.0` 会被 worst-fold 闸读成
-「一个真实但平庸的折」,排在真亏损折之前),无有限折时 `worst_idx = -1`。错位主张的可执行形式在
-`tests/probes/test_qs_shaj.py`(ADR-0012),pod 侧迁移与 podD/podE 少报回看的修正另票。
+`embargo = max(lookback, holding)` 是手写在各调用点上的。**十一处独立推导同一个量,五处推出了
+不同的数**(podD 60 vs 20、podE 20 vs 5、podF/F2/L 30 vs 20)。
+
+**这个分歧的准确含义(实测)**:`purged_embargo_split` 的 embargo 只作用于 train 一侧,test 折
+位置只由 `n_folds` 与索引长度决定;而冻结路径(`reestimate="none"`,这十一个 pod 全在上面)的
+`VectorEngine.oos_returns` **根本不消费 train**(信号算在 `bundle.loc[:test.max()]`)。800 根面板
+实测:embargo 5/20/60/90 的 OOS 逐字节相同,lookback 5/20/60 的 Sharpe / 逐折 Sharpe / spans 全同。
+所以错位是**标签错了,不是 purge 漏了**,今天两侧数字相等。它仍会咬人的两条通道:(1)**丢折**
+—— embargo 变大掏空前几折 train,`purged_embargo_split` 直接丢弃(120 根索引实测:5 → 5 折、
+60 → 4 折、90 → 2 折),按 60 重切而 harness 按 20 切的 pod,逐折清单与其收益的来源不再一一对应;
+(2)**walk-forward 路径** —— `reestimate != "none"` 时 `reestimate_oos_returns` 确实在 train 上
+`select_params` 拟合,那里的 embargo 是真 purge。缺陷因此是**漂移隐患本身**,而它喂的是
+`worst_fold >= 0` 这条 PASS 硬条款。
+
+折在段 A(`precompute_experiment`,embargo 被推导出来的那一处)用 `purged_embargo_split` 按引擎
+拿到的同一组 `n_folds`/`embargo` 切,逐折 Sharpe 算在同一条**扣完融资费**的 OOS 序列上。**可比性
+的边界**:`compute_metrics` 吃的是净值曲线,每折**首根**被差分吃掉,而那正是承担该折入场成本的
+那根 —— 逐折 Sharpe 对入场成本比 headline 略宽松;保留此公式是因为它与各 pod 现有
+`_per_fold_sharpe` 逐位相同,迁移不会静默改写已发表数字。两处刻意与 `compute_metrics` 不同:
+观测不足 3 或零离散度报 `nan` 而不是 `0.0`(`0.0` 会被 worst-fold 闸读成「一个真实但平庸的折」,
+排在真亏损折之前);无有限折时 `worst_idx = -1`,那是**带内哨兵不是下标**(Python 会当成最后一折)。
+`reestimate != "none"` 时 `detail` 里还有 `param_drift.oos_sharpe`,那是**另一套口径**(费前、
+不丢首根),两边 docstring 互指。错位主张的可执行形式在 `tests/probes/test_qs_shaj.py`(ADR-0012),
+pod 侧迁移与 podD/podE 失实申报的修正另票。
 
 **年化换手恒入账(qs-igbe)**:`run_experiment` 把 `turnover_ann`(每根 bar 的 `sum|Δw|` 年化)写进
 ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记录过**(只有 `trade_n_trades` 这类

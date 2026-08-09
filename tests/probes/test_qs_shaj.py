@@ -1,26 +1,36 @@
-"""五个 pod 的 per-fold 报告量的是它的 OOS 从来没有按其生成的窗口(qs-shaj)。
+"""同一个量被推导十一次,五次推出了不同的数(qs-shaj)。
 
-`run_experiment` 用 ``embargo = max(lookback, holding)``(`harness.py`)切 purged/embargo 折,
-引擎按这套几何生成 OOS 序列。但结果里从来没有携带折边界,于是每个想出 per-fold /
-worst-fold 报告的 pod 都**自己再切一遍**——再切就得**再推一次 embargo**,而那是手写的。
+`run_experiment` 用 ``embargo = max(lookback, holding)``(`harness.py`)切 purged/embargo 折。
+但结果里从来没有携带折边界,于是每个想出 per-fold / worst-fold 报告的 pod 都**自己再切一遍**
+——再切就得**再推一次 embargo**,而那是手写在各调用点上的。十一个重切 pod,五个推出了不同的数:
 
-十一个重切 pod 里有五个推出了不同的数:
+| pod | 本地 embargo | harness 实际用的 |
+|---|---|---|
+| podD | `max(max(RET_WINDOWS), HOLDING)` = 60 | `max(5, 20)` = 20 |
+| podE | `max(HOLD_DAYS, 20)` = 20 | `max(5, 5)` = 5 |
+| podF | `max(LOOKBACK, HOLDING, STALE_DAYS // 3)` = 30 | `max(1, 20)` = 20 |
+| podF2 | 同 podF = 30 | 20 |
+| podL | 同 podF = 30 | 20 |
 
-| pod | 本地 embargo | 申报给 harness | 后果 |
-|---|---|---|---|
-| podD | `max(max(RET_WINDOWS), HOLDING)` = 60 | `max(5, 20)` = 20 | 折比 harness 的窄 |
-| podE | `max(HOLD_DAYS, 20)` = 20 | `max(5, 5)` = 5 | 折比 harness 的窄 |
-| podF | `max(LOOKBACK, HOLDING, STALE_DAYS // 3)` = 30 | `max(1, 20)` = 20 | 同上 |
-| podF2 | 同 podF = 30 | 20 | 同上 |
-| podL | 同 podF = 30 | 20 | 同上 |
+**这个分歧意味着什么(实测,不是推理)。**`purged_embargo_split` 的 embargo 只作用于 train 一侧,
+test 折的位置只由 `n_folds` 与索引长度决定;而**冻结路径**(`reestimate="none"`,这十一个 pod 全在
+上面)的 `VectorEngine.oos_returns` **根本不消费 train** ——它把信号算在 `bundle.loc[:test.max()]`
+上。800 根面板实测:embargo 5/20/60/90 的 OOS 序列逐字节相同,lookback 5/20/60 的 Sharpe、逐折
+Sharpe、spans 全部相同。所以错位是**标签错了,不是 purge 漏了**——五个 pod 今天报出的 per-fold
+数字与 harness 的相等。**它仍然会咬人的两条通道**:
 
-`purged_embargo_split` 的 embargo 只影响 train 的右端,test 折的位置由 `n_folds` 与索引长度
-决定——所以错位不会让 per-fold 的**切片**跑到别处,它让「这段 OOS 是在多大的净化间隔下产生
-的」这句话对不上:pod 报出来的 worst fold 是**按另一套净化几何**读的同一段收益,而
-``worst_fold >= 0`` 是 PASS 硬条款。更重的是 podD / podE 的另一半:它们的本地 embargo 之所以
-更大,是因为信号真的回看了那么远(podD 用 `RET_WINDOWS=(20, 60)` 的 60 日窗做残差化,却向
-harness 申报 `lookback=5`),即 **harness 那一侧的 OOS 本身欠 embargo** —— 那是会改动已发布数字
-的修复,归后续票;本探针只记录,不修改任何 pod。
+1. **丢折**:embargo 变大会掏空前几折的 train,`purged_embargo_split` 直接把它们丢掉。120 根索引
+   实测:embargo 5 → 5 折、60 → 4 折、90 → 2 折。按 60 重切、而 harness 按 20 切的 pod,报出的
+   逐折清单与其收益真正来自的那组折**不再一一对应**。
+2. **walk-forward 路径**:`reestimate != "none"` 时 `reestimate_oos_returns` 确实在 train 上
+   `select_params` 拟合,那里的 embargo 是真 purge,推错就是真漏。这些 pod 今天不在这条路上——
+   但只差一个 `reestimate=` 参数。
+
+所以缺陷是**漂移隐患本身**:一个量、十一处推导、五处已经不一致,而它喂的是 ``worst_fold >= 0``
+这条 PASS 硬条款。(本 docstring 的前一版声称 harness 侧「欠 embargo / train 尾部与特征窗重叠」
+—— 那是错的,冻结路径压根不在 train 上拟合,已按实测撤回。podD 申报 `lookback=5` 而残差化真的
+回看 60 日,是 **ledger 行里的失实披露**,并且会在改用 `reestimate` 的那天变成真漏,不是今天的
+数值错误。)本探针只记录,不修改任何 pod。
 
 **探针不 import pod**:每个 `eval.py` 顶层就 import fornax 侧依赖(`CN_DATASET` 路径、
 jqdata 面板),本机 import 必炸。改用 `ast` 读源文件——常量都是模块级 int/元组字面量,
@@ -222,6 +232,7 @@ def _pod_cut(pod: str) -> PodCut:
 # ------------------------------------------------------------------------------ 五条缺陷主张 --
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="qs-shaj: podD 本地重切 max(max(RET_WINDOWS), HOLDING)=60,harness 只拿到 max(5, 20)=20",
 )
 def test_pod_d_recuts_on_the_harness_fold_geometry() -> None:
@@ -231,6 +242,7 @@ def test_pod_d_recuts_on_the_harness_fold_geometry() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="qs-shaj: podE 本地重切 max(HOLD_DAYS, 20)=20,harness 只拿到 max(5, 5)=5",
 )
 def test_pod_e_recuts_on_the_harness_fold_geometry() -> None:
@@ -240,6 +252,7 @@ def test_pod_e_recuts_on_the_harness_fold_geometry() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="qs-shaj: podF 本地重切 max(LOOKBACK, HOLDING, STALE_DAYS//3)=30,harness 拿到 20",
 )
 def test_pod_f_recuts_on_the_harness_fold_geometry() -> None:
@@ -249,6 +262,7 @@ def test_pod_f_recuts_on_the_harness_fold_geometry() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="qs-shaj: podF2 沿用 podF 的 max(LOOKBACK, HOLDING, STALE_DAYS//3)=30,harness 拿到 20",
 )
 def test_pod_f2_recuts_on_the_harness_fold_geometry() -> None:
@@ -258,6 +272,7 @@ def test_pod_f2_recuts_on_the_harness_fold_geometry() -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="qs-shaj: podL 沿用 podF 的 max(LOOKBACK, HOLDING, STALE_DAYS//3)=30,harness 拿到 20",
 )
 def test_pod_l_recuts_on_the_harness_fold_geometry() -> None:

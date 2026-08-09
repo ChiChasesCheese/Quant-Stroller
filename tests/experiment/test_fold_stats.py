@@ -208,6 +208,63 @@ def test_an_index_too_short_for_the_embargo_reports_the_folds_it_actually_got() 
     assert stats.n_folds < 5
 
 
+def test_a_duplicate_timestamp_bundle_does_not_kill_the_chokepoint() -> None:
+    """`oos.reindex(test)` raises on duplicate labels — and this runs inside `run_experiment`.
+
+    `VectorEngine` itself tolerates a repeated timestamp and `data_quality_gate` does not check
+    index uniqueness, so a hand-assembled or resampled bundle (research scripts build these)
+    used to run fine end to end. Adding a fold report must not be the thing that starts killing
+    it: a label slice over a contiguous fold is duplicate-safe where `reindex` is not.
+    """
+    idx = pd.DatetimeIndex(
+        sorted(
+            list(pd.date_range("2020-01-01", periods=299, freq="B", tz="UTC"))
+            + [pd.Timestamp("2020-06-01", tz="UTC")] * 3
+        )
+    )
+    oos = pd.Series(np.random.default_rng(0).normal(0.0004, 0.01, len(idx)), index=idx)
+
+    stats = _fold_stats(idx, oos, n_folds=5, embargo=10, periods_per_year=252)
+
+    assert stats.n_folds == 5
+    assert all(np.isfinite(s) for s in stats.sharpes)
+
+
+def test_a_non_datetime_index_is_refused_rather_than_coerced() -> None:
+    """`pd.DatetimeIndex(RangeIndex(5))` succeeds and returns five 1970-01-01 timestamps.
+
+    Spans built from that are fiction that reads like data — a 1970 OOS window in a ledger row
+    is worse than a crash, because nothing downstream can tell it apart from a real one.
+    """
+    with pytest.raises(TypeError, match="DatetimeIndex"):
+        _fold_stats(
+            pd.RangeIndex(600),
+            pd.Series(np.zeros(600)),
+            n_folds=5,
+            embargo=10,
+            periods_per_year=252,
+        )
+
+
+def test_a_bigger_embargo_drops_folds_rather_than_moving_them() -> None:
+    """The one channel through which a mis-derived embargo actually bites (qs-shaj).
+
+    The embargo touches the TRAIN side only, so test spans do not move; what it does is empty
+    the early folds' train side, and `purged_embargo_split` then drops them. A pod re-cutting at
+    60 against a harness cut of 20 therefore reports a fold list that no longer corresponds
+    one-to-one with the folds its returns came from. Both halves are asserted here — the spans
+    that survive are the SAME spans, and the count is what changes.
+    """
+    idx = pd.date_range("2020-01-01", periods=120, freq="B", tz="UTC")
+    oos = _noisy(idx)
+
+    tight = _fold_stats(idx, oos, n_folds=5, embargo=5, periods_per_year=252)
+    wide = _fold_stats(idx, oos, n_folds=5, embargo=90, periods_per_year=252)
+
+    assert (tight.n_folds, wide.n_folds) == (5, 2)
+    assert wide.spans == tight.spans[-2:]  # the survivors kept their exact windows
+
+
 def test_fold_stats_survives_a_pickle_round_trip() -> None:
     """It rides inside ``PrecomputedExperiment`` across the joblib/loky worker boundary."""
     idx = pd.date_range("2018-01-01", periods=600, freq="B", tz="UTC")
