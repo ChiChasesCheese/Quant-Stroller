@@ -40,6 +40,7 @@ import pandas as pd
 import pytest
 
 from quant.experiment.ledger import (
+    ARM_UNDECLARED,
     LedgerReadDegraded,
     family_history,
     load_ledger,
@@ -111,7 +112,10 @@ def test_the_committed_snapshot_shows_no_undeclared_overlay_pass() -> None:
     """真快照上的验收点:overlay 判决天生是比较性的,没说清站哪侧就撑不起一个 PASS。"""
     sb = scoreboard(load_ledger(_SNAPSHOT))
     assert "arm" in sb.columns, "记分板必须让读者看得见榜首那一行是不是申报过的候选"
-    fake = sb[(sb["stack"] == "overlay") & (sb["arm"] == "undeclared") & (sb["verdict"] == "PASS")]
+    undeclared = sb[sb["arm"] == ARM_UNDECLARED]
+    # 先证明筛子咬得到东西:真快照上确实存在未申报的榜首行,否则下面那条会空过。
+    assert not undeclared.empty, "快照上一行未申报的榜首都没有 —— 这条断言会变成空过"
+    fake = undeclared[(undeclared["stack"] == "overlay") & (undeclared["verdict"] == "PASS")]
     assert fake.empty, f"未申报 arm 的 overlay 行仍在以 PASS 上榜:{list(fake['family'])}"
 
 
