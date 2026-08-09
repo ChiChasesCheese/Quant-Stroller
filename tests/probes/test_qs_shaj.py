@@ -1,16 +1,30 @@
-"""同一个量被推导十一次,五次推出了不同的数(qs-shaj)。
+"""同一个量被推导十二次,六次推出了不同的数(qs-shaj;podB 与三处修正 qs-e1nu.16)。
 
 `run_experiment` 用 ``embargo = max(lookback, holding)``(`harness.py`)切 purged/embargo 折。
 但结果里从来没有携带折边界,于是每个想出 per-fold / worst-fold 报告的 pod 都**自己再切一遍**
-——再切就得**再推一次 embargo**,而那是手写在各调用点上的。十一个重切 pod,五个推出了不同的数:
+——再切就得**再推一次 embargo**,而那是手写在各调用点上的。qs-shaj 扫了十一个重切 pod,五个
+推出了不同的数;xhigh 复审又在那十一个之外找到 podB,错位 4x,是全仓最大的一处 ⇒ 十二个重切
+pod,六个分歧:
 
-| pod | 本地 embargo | harness 实际用的 |
-|---|---|---|
-| podD | `max(max(RET_WINDOWS), HOLDING)` = 60 | `max(5, 20)` = 20 |
-| podE | `max(HOLD_DAYS, 20)` = 20 | `max(5, 5)` = 5 |
-| podF | `max(LOOKBACK, HOLDING, STALE_DAYS // 3)` = 30 | `max(1, 20)` = 20 |
-| podF2 | 同 podF = 30 | 20 |
-| podL | 同 podF = 30 | 20 |
+| pod | 本地 embargo | harness 实际用的 | 现状 |
+|---|---|---|---|
+| podB | `max(HOLD, REVERSAL_LAG + REVERSAL_HOLD)` = 80 | `max(20, 20)` = 20 | qs-e1nu.16 已修 |
+| podD | `max(max(RET_WINDOWS), HOLDING)` = 60 | `max(5, 20)` = 20 | qs-e1nu.16 已修 |
+| podE | `max(HOLD_DAYS, 20)` = 20 | `max(5, 5)` = 5 | qs-e1nu.16 已修 |
+| podF | `max(LOOKBACK, HOLDING, STALE_DAYS // 3)` = 30 | `max(1, 20)` = 20 | 红 → qs-e1nu.6 |
+| podF2 | 同 podF = 30 | 20 | 红 → qs-e1nu.6 |
+| podL | 同 podF = 30 | 20 | 红 → qs-e1nu.6 |
+
+**qs-e1nu.16 修的是哪一半。**podB/podD/podE 的本地 embargo 表达式**是对的**——它写的就是那条腿
+真实的特征窗(podB 反转腿 `REVERSAL_LAG + REVERSAL_HOLD`、podD 残差化的 `max(RET_WINDOWS)`、
+podE 自己判定的 20 日 staleness),错的是向 `run_experiment` 申报的 `lookback=`,它只报了最浅的
+那条腿。所以修法是**把申报改成信号最深的回看**,让 harness 的尺自己长到本地那把上,而不是把本地
+那把砍短。podF/F2/L 反过来:它们本地那把尺是 `max(LOOKBACK, HOLDING, STALE_DAYS // 3)` = 30,
+而 `LOOKBACK = 1`(源码原话:"event signal has no price lookback"),`STALE_DAYS // 3` = 30 既不是
+特征窗也没有任何注释交代 `// 3` 从何而来——它是本地重切时现编的一个数,**申报侧没有对应物**。
+把它抄进 `lookback=` 只是把一个没根据的数搬个地方(该报 30?90 整个 staleness 窗?还是 20?那是
+研究判断,不是元数据修正)。这三条该走的是"别再重切、读 `detail['folds']`"的迁移(qs-e1nu.6),
+所以继续红。
 
 **这个分歧意味着什么(实测,不是推理)。**`purged_embargo_split` 的 embargo 只作用于 train 一侧,
 test 折的位置只由 `n_folds` 与索引长度决定;而**冻结路径**(`reestimate="none"`,这十一个 pod 全在
@@ -71,11 +85,13 @@ class PodSpec:
     bind: Mapping[str, str] = field(default_factory=dict)
 
 
-#: 十一个在 `eval.py` 里自己重切 purged/embargo 折的 pod(podB/podC/podO 不在本票范围)。
+#: 十二个在 `eval.py` 里自己重切 purged/embargo 折的 pod(podC/podO 不重切,不在范围)。
+#: podB 由 qs-e1nu.16 补进来:qs-shaj 那一轮漏了它,而它正是全仓最大的一处错位(80 vs 20)。
 _SPECS: tuple[PodSpec, ...] = (
     PodSpec("podA_cn_vrp", "VOL_LB", "HOLDING"),
-    PodSpec("podD_margin_flow", "LOOKBACK", "HOLDING"),
-    PodSpec("podE_billboard_flow", "HOLD_DAYS", "HOLD_DAYS"),
+    PodSpec("podB_index_recon", "REVERSAL_LAG + REVERSAL_HOLD", "HOLD"),
+    PodSpec("podD_margin_flow", "max(RET_WINDOWS)", "HOLDING"),
+    PodSpec("podE_billboard_flow", "max(HOLD_DAYS, 20)", "HOLD_DAYS"),
     PodSpec("podF_preannounce_drift", "LOOKBACK", "HOLDING"),
     PodSpec("podF2_preannounce_neutral", "LOOKBACK", "HOLDING"),
     PodSpec("podG_shareholder_count", "RET_LB", "HOLDING"),
@@ -97,6 +113,9 @@ _BY_POD = {s.pod: s for s in _SPECS}
 #: 而那也可能是提取器本身在乱答。
 _CONSISTENT = (
     "podA_cn_vrp",
+    "podB_index_recon",  # qs-e1nu.16: lookback 申报 HOLD(20) → REVERSAL_LAG + REVERSAL_HOLD(80)
+    "podD_margin_flow",  # qs-e1nu.16: lookback 申报 LOOKBACK(5) → max(RET_WINDOWS)(60)
+    "podE_billboard_flow",  # qs-e1nu.16: lookback 申报 HOLD_DAYS(5) → max(HOLD_DAYS, 20)(20)
     "podG_shareholder_count",
     "podH_cn_option_varharvest",
     "podI_lockup_supply",
@@ -104,9 +123,8 @@ _CONSISTENT = (
     "podK_futures_member",
 )
 
+#: 仍然分歧的三个 —— 见模块 docstring:它们的本地 embargo 是现编的启发式,归 qs-e1nu.6 的迁移。
 _MISALIGNED = (
-    "podD_margin_flow",
-    "podE_billboard_flow",
     "podF_preannounce_drift",
     "podF2_preannounce_neutral",
     "podL_preannounce_tail",
@@ -229,27 +247,10 @@ def _pod_cut(pod: str) -> PodCut:
     )
 
 
-# ------------------------------------------------------------------------------ 五条缺陷主张 --
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="qs-shaj: podD 本地重切 max(max(RET_WINDOWS), HOLDING)=60,harness 只拿到 max(5, 20)=20",
-)
-def test_pod_d_recuts_on_the_harness_fold_geometry() -> None:
-    cut = _pod_cut("podD_margin_flow")
-    assert cut.local_embargo == cut.harness_embargo
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="qs-shaj: podE 本地重切 max(HOLD_DAYS, 20)=20,harness 只拿到 max(5, 5)=5",
-)
-def test_pod_e_recuts_on_the_harness_fold_geometry() -> None:
-    cut = _pod_cut("podE_billboard_flow")
-    assert cut.local_embargo == cut.harness_embargo
-
-
+# ------------------------------------------------------------------------------ 三条缺陷主张 --
+# qs-shaj 立了五条。podD/podE 两条已由 qs-e1nu.16 修好(申报改成信号最深回看),`strict=True` 会
+# 让修好的 xfail 变成 XPASS 失败 —— 正是它该有的行为 —— 所以那两条在这里**摘除**,同时把它们
+# 转进 `_CONSISTENT` 的阳性对照,红条只剩下真没修的三个。
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
@@ -283,9 +284,10 @@ def test_pod_l_recuts_on_the_harness_fold_geometry() -> None:
 # --------------------------------------------------------------------------------- 阳性对照 --
 @pytest.mark.parametrize("pod", _CONSISTENT)
 def test_the_already_aligned_pods_stay_green_positive_control(pod: str) -> None:
-    """闸能变绿:六个 pod 的两把尺本来就一样,断言在它们身上必须成立。
+    """闸能变绿:九个 pod 的两把尺是一样的(六个本来就一样,podB/D/E 由 qs-e1nu.16 改申报改成
+    一样),断言在它们身上必须成立。
 
-    没有这一侧,上面五条红只能说明"两个数不相等",而那在一个坏掉的提取器上也会成立。
+    没有这一侧,上面三条红只能说明"两个数不相等",而那在一个坏掉的提取器上也会成立。
     """
     cut = _pod_cut(pod)
 
@@ -319,8 +321,6 @@ def test_pod_k_reuses_the_very_parameters_it_forwards_positive_control() -> None
 @pytest.mark.parametrize(
     ("pod", "local", "harness", "expr"),
     [
-        ("podD_margin_flow", 60, 20, "max(max(RET_WINDOWS), HOLDING)"),
-        ("podE_billboard_flow", 20, 5, "max(HOLD_DAYS, 20)"),
         ("podF_preannounce_drift", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
         ("podF2_preannounce_neutral", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
         ("podL_preannounce_tail", 30, 20, "max(LOOKBACK, HOLDING, STALE_DAYS // 3)"),
@@ -331,19 +331,49 @@ def test_the_misalignment_magnitudes_are_on_record_positive_control(
 ) -> None:
     """提取器**真的会响**:给它已知错位的 pod,它报出的必须是这两个具体的数和那一行原文。
 
-    只断言"不相等"是不够的 —— 一个把两边读成 0 和 1 的提取器也满足它。数值落到记录里,
-    后续票改 podD/podE 的 lookback 申报时就有 old-vs-new 的锚;表达式原文一起落,是因为
-    改动会发生在**那一行**上,而一条只认数字的记录说不清改的是哪一行。
+    只断言"不相等"是不够的 —— 一个把两边读成 0 和 1 的提取器也满足它。表达式原文一起落,
+    是因为修动会发生在**那一行**上,而一条只认数字的记录说不清改的是哪一行。
     """
     cut = _pod_cut(pod)
 
     assert (cut.local_embargo, cut.harness_embargo, cut.expr) == (local, harness, expr)
 
 
+@pytest.mark.parametrize(
+    ("pod", "old_declared_lookback", "embargo", "expr"),
+    [
+        ("podB_index_recon", 20, 80, "max(HOLD, REVERSAL_LAG + REVERSAL_HOLD)"),
+        ("podD_margin_flow", 5, 60, "max(max(RET_WINDOWS), HOLDING)"),
+        ("podE_billboard_flow", 5, 20, "max(HOLD_DAYS, 20)"),
+    ],
+)
+def test_the_repaired_geometries_carry_their_old_declaration_positive_control(
+    pod: str, old_declared_lookback: int, embargo: int, expr: str
+) -> None:
+    """qs-e1nu.16 修好的三个:**新几何 + 它替换掉的那个旧申报**,一起留在记录里。
+
+    上面那张错位表原本是这三个 pod 的 old-vs-new 锚点。它们修好后从那张表里退出,锚点就没了
+    —— 一条只说"现在两边相等"的断言,读不出**当初差了多少**,也读不出改的是 harness 那把尺
+    还是本地那把。这条把两边都钉住:本地表达式原文**未变**(修的是申报侧,不是把本地那把砍
+    短),harness 那把尺从 `old_declared_lookback` 长到与本地相等。
+
+    冻结路径(`reestimate="none"`)下这三个 pod 的 OOS 数字不因此变动 —— 实测见 qs-e1nu.16:
+    三个 pod 的 synthetic 各跑一遍改前改后,20 次 `run_experiment` 调用的 verdict / headline
+    Sharpe / 逐折 Sharpe / 折 span / 折数 / OOS 序列 sha256 全部逐位相同,ledger 行里唯一变的
+    列就是 `lookback`。
+    """
+    cut = _pod_cut(pod)
+
+    assert cut.expr == expr  # 本地那把尺没动
+    assert cut.local_embargo == embargo
+    assert cut.harness_embargo == embargo  # 申报侧长上来了
+    assert old_declared_lookback < embargo  # 旧申报确实更浅
+
+
 def test_every_recutting_pod_is_covered_positive_control() -> None:
-    """十一个 pod,一个不少 —— 表缩水会让本探针悄悄放过某个 pod。"""
+    """十二个 pod,一个不少 —— 表缩水会让本探针悄悄放过某个 pod(podB 就是这么漏掉的)。"""
     assert set(_BY_POD) == set(_CONSISTENT) | set(_MISALIGNED)
-    assert len(_SPECS) == 11
+    assert len(_SPECS) == 12
     for spec in _SPECS:
         assert (_PODS / spec.pod / "eval.py").is_file()
 

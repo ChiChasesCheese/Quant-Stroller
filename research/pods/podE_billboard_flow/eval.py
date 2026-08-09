@@ -224,7 +224,11 @@ def _evaluate(close: pd.DataFrame, events: pd.DataFrame, *, label: str) -> dict[
             bundle,
             family="billboard_flow",
             stack="alpha",
-            lookback=HOLD_DAYS,
+            # qs-e1nu.16: declare the signal's DEEPEST look-back, not the holding window. This
+            # pod already judged 20 bars to be the honest staleness horizon of a billboard event
+            # (`embargo = max(HOLD_DAYS, 20)` above); `lookback=HOLD_DAYS` (5) told the harness a
+            # shallower one. Same number, declared once, at both sites.
+            lookback=max(HOLD_DAYS, 20),
             holding=HOLD_DAYS,
             n_trials=N_TRIALS,
             n_folds=5,
