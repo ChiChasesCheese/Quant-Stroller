@@ -216,3 +216,46 @@ def test_settings_defaults() -> None:
     # Paper-first default
     assert "paper" in s.alpaca_base_url
     assert str(s.quant_duckdb_path).endswith(".duckdb")
+
+
+class TestRedactSecrets:
+    """A credential must not survive a round trip through an error message (qs-wm55)."""
+
+    def test_the_api_token_value_is_replaced(self) -> None:
+        from quant.config import redact_secrets
+
+        url = "https://eodhd.com/api/eod/AAPL.US?api_token=abc123.def456&fmt=json&period=d"
+
+        out = redact_secrets(f"401 Client Error: Unauthorized for url: {url}")
+
+        assert "abc123.def456" not in out
+        assert "api_token=***&fmt=json" in out  # the rest of the URL survives — it's diagnostic
+
+    def test_the_other_credential_spellings_are_covered(self) -> None:
+        from quant.config import redact_secrets
+
+        out = redact_secrets("?api_key=k1&apikey=k2&access_token=k3&token=k4")
+
+        assert "k1" not in out and "k2" not in out and "k3" not in out and "k4" not in out
+
+    def test_a_prefixed_identifier_is_covered(self) -> None:
+        """``EODHD_API_KEY=…`` is the likeliest spelling in an env dump or a config repr.
+
+        A word boundary cannot reach it — ``_`` is a word character, so ``\\b`` never matches
+        inside ``EODHD_API_KEY`` — which is exactly how this spelling slipped through the
+        first cut of the filter.
+        """
+        from quant.config import redact_secrets
+
+        out = redact_secrets("Settings(EODHD_API_KEY=s3cr3t-live, tracking_backend=null)")
+
+        assert "s3cr3t-live" not in out
+        assert "EODHD_API_KEY=***" in out
+
+    def test_text_without_a_credential_is_returned_verbatim(self) -> None:
+        # a filter that rewrites innocent text would corrupt every message it touches
+        from quant.config import redact_secrets
+
+        msg = "500 Server Error: for url: https://eodhd.com/api/eod/AAPL.US?fmt=json"
+
+        assert redact_secrets(msg) == msg

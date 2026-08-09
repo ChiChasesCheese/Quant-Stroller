@@ -33,7 +33,7 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.config import settings
+from quant.config import redact_secrets, settings
 from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource
@@ -122,7 +122,9 @@ class EODHDIntradaySource(DataSource):
         try:
             resp = requests.get(f"{_BASE}/{code}", params=params, timeout=self.timeout)
         except requests.RequestException as exc:
-            logger.warning("EODHD intraday {} unreachable: {}", code, exc)
+            # The message carries the request URL, and the URL carries ``api_token=<key>``
+            # — a transport failure would otherwise write a LIVE key into the log (qs-wm55).
+            logger.warning("EODHD intraday {} unreachable: {}", code, redact_secrets(str(exc)))
             return []
         if resp.status_code != 200:
             logger.warning("EODHD intraday {} -> HTTP {} (skipped)", code, resp.status_code)

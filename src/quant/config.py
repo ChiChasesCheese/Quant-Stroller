@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -102,6 +103,39 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def settings() -> Settings:
     return Settings()
+
+
+#: Credential names as they appear in the URLs and env dumps this repo produces
+#: (``api_token`` — EODHD; ``api_key``/``apikey``/``access_token`` — the rest). Matched
+#: case-insensitively; the value runs to the next ``&``, whitespace or quote.
+#:
+#: The leading ``[\w.-]*`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…``
+#: redacts as readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a
+#: word character, so ``\b`` never matches inside ``EODHD_API_KEY`` and the most likely
+#: env-dump spelling of the secret slipped straight through.
+_SECRET_IN_TEXT = re.compile(
+    r"(?i)([\w.\-]*(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))=([^&\s\"'<>]+)"
+)
+
+
+def redact_secrets(text: str) -> str:
+    """Replace credential values inside ``text`` with ``***``.
+
+    The module that *holds* the credentials owns keeping them out of prose. The concrete
+    incident (qs-wm55): a rejected EODHD key made ``requests`` raise ``401 Client Error …
+    for url: https://eodhd.com/api/eod/AAPL.US?api_token=<key>&…`` — and that message went
+    straight into pytest output, CI logs, and a pasted traceback. A key that is *dead* is
+    still a key that must not be published: rotation is a deliberate act (qs-08h7), not
+    something a stack trace gets to pre-empt.
+
+    Deliberately a text filter rather than a logging handler: the leak vector is the
+    *exception message*, which travels far outside logging (assertion output, ``repr`` in a
+    debugger, an issue comment). Filter it where it is built, and logging is covered too.
+
+    Errs toward over-redaction: a pagination cursor spelled ``next_token=`` loses its value
+    too. Under-redaction publishes a credential; over-redaction costs a diagnostic string.
+    """
+    return _SECRET_IN_TEXT.sub(lambda m: f"{m.group(1)}=***", text)
 
 
 def load_yaml(name: str) -> dict[str, Any]:

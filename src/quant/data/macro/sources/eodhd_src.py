@@ -21,7 +21,7 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.config import settings
+from quant.config import redact_secrets, settings
 from quant.data.macro.base import MACRO_COLS, MacroSource, empty_series
 from quant.data.macro.catalog import SERIES
 
@@ -61,7 +61,10 @@ class EODHDMacroSource(MacroSource):
         try:
             resp = requests.get(f"{_BASE}/{meta.eodhd}", params=params, timeout=self.timeout)
         except requests.RequestException as exc:
-            logger.warning("EODHD {} unreachable: {}", series_id, exc)
+            # The exception message carries the request URL, and the URL carries
+            # ``api_token=<key>`` — a transport failure would otherwise write a LIVE key
+            # into the log sink (qs-wm55).
+            logger.warning("EODHD {} unreachable: {}", series_id, redact_secrets(str(exc)))
             return empty_series()
         if resp.status_code != 200:
             logger.warning("EODHD {} -> HTTP {} (skipped)", series_id, resp.status_code)

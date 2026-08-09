@@ -22,12 +22,34 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
+import requests
 
-from quant.config import load_yaml, settings
+from quant.config import load_yaml, redact_secrets, settings
 from quant.core.symbols import Symbol
 
 if TYPE_CHECKING:
     from quant.data.base import DataSource
+
+#: HTTP statuses that mean "your credential, not your request": the key is absent,
+#: expired, revoked, or not entitled to the route.
+_AUTH_STATUSES = frozenset({401, 403})
+
+
+class BaselineAuthError(RuntimeError):
+    """The vendor rejected the credential while filling the baseline cache.
+
+    Split out from every other provisioning failure because the correct *response*
+    differs, and only a type can carry that distinction across the call stack. A rejected
+    key is an environment problem — the cache simply cannot be filled, exactly as when no
+    key is configured at all — so the ``baseline_data`` gate turns it into a skip
+    (qs-wm55). A malformed payload or an unreachable host is a *data* problem and must
+    keep failing loudly: an exception class that meant "anything went wrong" would let a
+    corrupt baseline be skipped away in silence, which is worse than the ERROR it replaced.
+    """
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 def resolve_baseline_root() -> Path:
@@ -86,13 +108,37 @@ def ensure_remote_baseline(
     store = CsvBarStore(root=root)
     for entry in universe:
         start = datetime.fromisoformat(str(entry["start"])).replace(tzinfo=UTC)
-        load_bars(
-            Symbol(market="us", kind="stock", code=str(entry["code"])),
-            start,
-            end,
-            source=source,
-            store=store,
-        )
+        try:
+            load_bars(
+                Symbol(market="us", kind="stock", code=str(entry["code"])),
+                start,
+                end,
+                source=source,
+                store=store,
+            )
+        except requests.RequestException as exc:
+            # Redact in place and re-raise bare: mutating ``args`` changes what ``str(exc)``
+            # prints while ``raise`` keeps the original traceback, so a non-auth failure
+            # still shows every frame that produced it. Belt-and-braces — the EODHD adapter
+            # already redacts its own raise site — because this is the seam EVERY vendor
+            # reaches the baseline through, including ones added later (qs-wm55).
+            #
+            # Base class, and ``str(a)`` on every arg: a transport failure carries the URL
+            # inside an *exception object* (``ConnectionError`` -> ``MaxRetryError``), which a
+            # string-only filter passes through — and that path leaks a LIVE key, not the
+            # dead one that motivated the ticket.
+            exc.args = tuple(redact_secrets(a if isinstance(a, str) else str(a)) for a in exc.args)
+            # ``RequestException.response`` defaults to None, so a transport failure falls
+            # through to the bare re-raise below — only a real HTTP status can be auth.
+            status = getattr(exc.response, "status_code", None)
+            if status in _AUTH_STATUSES:
+                raise BaselineAuthError(
+                    f"the vendor rejected the credential (HTTP {status}) while provisioning "
+                    "the bars baseline — the key is missing, expired or unentitled; rotate "
+                    "EODHD_API_KEY",
+                    status=status,
+                ) from exc
+            raise
     return Path(root)
 
 

@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 
 import pandas as pd
 import pytest
+import requests
 
 from quant.core.symbols import Symbol
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource, eodhd_code
@@ -128,3 +129,40 @@ def test_fetch_bars_rejects_naive_window() -> None:
             start=datetime(2024, 6, 1, tzinfo=UTC),
             end=datetime(2024, 6, 2),
         )
+
+
+def test_a_transport_failure_is_logged_without_the_key() -> None:
+    """This module and the macro EOD source are the only two places in the repo that write a
+    vendor exception into a log sink — and the exception message carries the request URL,
+    which carries ``api_token=<key>``. Unlike the 401 that opened qs-wm55, a transport
+    failure fires while the key is still LIVE, so the sink would archive a working
+    credential."""
+    from loguru import logger
+    from urllib3.exceptions import MaxRetryError
+
+    key = "live-key-do-not-publish"
+    boom = requests.ConnectionError(
+        MaxRetryError(
+            "HTTPSConnectionPool(host='eodhd.com', port=443)",
+            f"/api/intraday/AAPL.US?api_token={key}&interval=1m",
+            "connection refused",
+        )
+    )
+    written: list[str] = []
+    handler = logger.add(written.append, format="{message}")
+    try:
+        with patch("quant.data.sources.eodhd_intraday_src.requests.get", side_effect=boom):
+            df = EODHDIntradaySource(api_key=key).fetch_bars(
+                Symbol.parse("us.stock.AAPL"),
+                start=datetime(2024, 6, 1, tzinfo=UTC),
+                end=datetime(2024, 6, 2, tzinfo=UTC),
+                timeframe="1m",
+            )
+    finally:
+        logger.remove(handler)
+
+    assert df.empty  # unreachable vendor is still a soft failure here, as before
+    logged = "\n".join(written)
+    assert "unreachable" in logged, "the warning must still be emitted, just scrubbed"
+    assert key not in logged, logged
+    assert "api_token=***" in logged
