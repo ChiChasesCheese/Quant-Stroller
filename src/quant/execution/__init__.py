@@ -1,3 +1,12 @@
+from quant.execution.boot_reconcile import (
+    BootClearance,
+    BootReconcileHaltError,
+    BootReconcileResult,
+    ReconcileDrift,
+    reconcile_boot,
+    reconcile_boot_router,
+    require_aligned_boot,
+)
 from quant.execution.engine import AcBatchConfig, LiveEngine, TickResult
 from quant.execution.optimal_execution import (
     ExecutionSchedule,
@@ -17,6 +26,9 @@ from quant.execution.tca import FillTCA, aggregate_fills_to_profiles, write_cost
 
 __all__ = [
     "AcBatchConfig",
+    "BootClearance",
+    "BootReconcileHaltError",
+    "BootReconcileResult",
     "BrokerRouter",
     "ExecutionPolicy",
     "ExecutionSchedule",
@@ -26,6 +38,7 @@ __all__ = [
     "OrderIntent",
     "ProtectionContext",
     "ProtectionManager",
+    "ReconcileDrift",
     "RiskCheck",
     "RiskManager",
     "TickResult",
@@ -33,5 +46,8 @@ __all__ = [
     "default_live_protections",
     "optimal_execution_trajectory",
     "protected_tick",
+    "reconcile_boot",
+    "reconcile_boot_router",
+    "require_aligned_boot",
     "write_cost_profiles",
 ]

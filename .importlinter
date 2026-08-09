@@ -100,6 +100,21 @@ allowed_importers =
 as_packages = False
 
 # ---------------------------------------------------------------------------
+# protected — boot-clearance mint seal (qs-e1nu.1). Same discipline as the battery
+# seal above: only boot_reconcile may mint a BootClearance, so only boot_reconcile
+# may import the capability. Symbol-level ``from boot_reconcile import _SEAL`` is
+# caught by the AST guard in tests/architecture/test_import_linter_contract.py.
+# ---------------------------------------------------------------------------
+[importlinter:contract:protect-boot-seal]
+name = boot seal module may only be imported by boot_reconcile (qs-e1nu.1)
+type = protected
+protected_modules =
+    quant.execution._boot_seal
+allowed_importers =
+    quant.execution.boot_reconcile
+as_packages = False
+
+# ---------------------------------------------------------------------------
 # independence — signal vs execution must not couple either way.
 # ---------------------------------------------------------------------------
 [importlinter:contract:alpha-broker-independent]

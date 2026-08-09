@@ -18,6 +18,7 @@ from quant.data.feed.events import FeedGap, GapReason, TradeTick
 from quant.data.feed.marks import FeedMarks, pump_marks
 from quant.data.feed.replay import ReplayFeed
 from quant.data.feed.sequencer import SequencePolicy
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.heartbeat import LiveHeartbeat
 from quant.execution.risk import RiskManager
@@ -25,6 +26,11 @@ from quant.execution.router import BrokerRouter
 from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
+
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def _ts(s: str) -> pd.Timestamp:
@@ -40,7 +46,7 @@ def _heartbeat(tmp_path: Path) -> tuple[LiveHeartbeat, PaperBroker, TradeDB]:
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
-    engine = LiveEngine(router, risk, min_trade_notional=0.0)
+    engine = LiveEngine(router, risk, min_trade_notional=0.0, clearance=_CLEARANCE)
     db = TradeDB(tmp_path / "trades.db")
     return LiveHeartbeat(engine, db), broker, db
 

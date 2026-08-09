@@ -13,6 +13,7 @@ import pandas as pd
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import OrderSide
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.protections import (
     MaxDrawdownStop,
@@ -27,6 +28,11 @@ AAPL = Symbol.parse("us.stock.AAPL")
 MSFT = Symbol.parse("us.stock.MSFT")
 
 
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
+
+
 def _t(day: int) -> datetime:
     return datetime(2020, 1, day, tzinfo=UTC)
 
@@ -35,7 +41,7 @@ def _engine(cash: float = 100_000.0) -> tuple[LiveEngine, PaperBroker]:
     broker = PaperBroker(initial_cash=cash, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.50, max_gross_exposure=2.0)
-    return LiveEngine(router, risk, min_trade_notional=0.0), broker
+    return LiveEngine(router, risk, min_trade_notional=0.0, clearance=_CLEARANCE), broker
 
 
 def test_protected_tick_update_then_locked_then_tick_blocks_entry() -> None:

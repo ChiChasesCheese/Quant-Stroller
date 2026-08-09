@@ -3,10 +3,17 @@ venue (qs-lve.3). Tests-as-spec: a live engine must NOT send its first order aft
 restart until venue positions + open orders line up with local state; any drift halts
 by default and only an explicit operator override proceeds. Hermetic — a fake broker
 supplies the venue snapshot, a real on-disk TradeDB supplies local state, zero network.
+
+qs-e1nu.1 moved the gate's signature from one ``BaseBroker`` to the ``BrokerRouter`` the
+engine actually trades through, and made it MINT a :class:`BootClearance` instead of
+returning a bare result. ``reconcile_boot`` (single venue) stays as the primitive, and
+the two paths are pinned bit-identical below on the recorded vendor payloads.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -15,14 +22,22 @@ from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.boot_reconcile import (
+    BootClearance,
     BootReconcileHaltError,
     reconcile_boot,
+    reconcile_boot_router,
     require_aligned_boot,
 )
+from quant.execution.router import BrokerRouter
 from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
 MSFT = Symbol.parse("us.stock.MSFT")
+
+
+def _gate(broker: BaseBroker, db: TradeDB, **kwargs: object) -> BootClearance:
+    """The gate as production calls it: through a router, over every venue behind it."""
+    return require_aligned_boot(BrokerRouter([broker]), db, **kwargs)  # type: ignore[arg-type]
 
 
 class FakeBroker(BaseBroker):
@@ -85,7 +100,7 @@ def test_aligned_when_venue_matches_local(tmp_path: Path) -> None:
     assert result.aligned is True
     assert result.drift.has_drift is False
     # the gate allows the first tick
-    require_aligned_boot(broker, db)
+    _gate(broker, db)
 
 
 def test_empty_both_sides_is_aligned(tmp_path: Path) -> None:
@@ -107,7 +122,7 @@ def test_orphan_venue_order_is_drift_and_halts(tmp_path: Path) -> None:
     assert result.aligned is False
     assert [o.client_id for o in result.drift.orphan_venue_orders] == ["venue_only"]
     with pytest.raises(BootReconcileHaltError, match="orphan_venue_orders=1"):
-        require_aligned_boot(broker, db)
+        _gate(broker, db)
 
 
 # ---------------------------------------------------------------- drift: missing order
@@ -123,7 +138,7 @@ def test_local_inflight_missing_on_venue_is_drift(tmp_path: Path) -> None:
     assert result.aligned is False
     assert [o.client_id for o in result.drift.missing_venue_orders] == ["gone"]
     with pytest.raises(BootReconcileHaltError, match="missing_venue_orders=1"):
-        require_aligned_boot(broker, db)
+        _gate(broker, db)
 
 
 # ---------------------------------------------------------------- drift: position qty
@@ -171,7 +186,10 @@ def test_allow_drift_override_proceeds_but_reports(tmp_path: Path) -> None:
     broker = FakeBroker(open_orders=[_order("venue_only")])
     db = _db_with(tmp_path, cash=10_000.0, positions=[], inflight=[])
     # explicit operator override: no halt, but the drift is still reported (and logged).
-    result = require_aligned_boot(broker, db, allow_drift=True)
+    clearance = _gate(broker, db, allow_drift=True)
+    assert clearance.reconciled is True
+    result = clearance.venue_snapshot
+    assert result is not None
     assert result.aligned is False
     assert result.drift.has_drift is True
 
@@ -189,13 +207,14 @@ def test_crash_restart_recovers_consistent_state(tmp_path: Path) -> None:
 
     restarted = TradeDB(tmp_path / "trades.db")  # new process, same file
     broker = FakeBroker(positions=pos, open_orders=[order])
-    result = require_aligned_boot(broker, restarted)
-    assert result.aligned is True
+    clearance = _gate(broker, restarted)
+    assert clearance.venue_snapshot is not None
+    assert clearance.venue_snapshot.aligned is True
 
     # but if the venue filled the order while we were down, the restart detects drift.
     broker_after_fill = FakeBroker(positions=pos, open_orders=[])
     with pytest.raises(BootReconcileHaltError):
-        require_aligned_boot(broker_after_fill, restarted)
+        _gate(broker_after_fill, restarted)
 
 
 # ---------------------------------------------------------------- default seam
@@ -208,3 +227,203 @@ def test_base_broker_open_orders_defaults_empty(tmp_path: Path) -> None:
 
     b = MinimalBroker(positions=[], open_orders=[])
     assert b.open_orders() == []
+
+
+# ------------------------------------------------------------- BootClearance (qs-e1nu.1)
+
+
+def test_gate_mints_a_reconciled_clearance_carrying_the_snapshot(tmp_path: Path) -> None:
+    pos = [Position(symbol=AAPL, qty=100.0, avg_price=150.0)]
+    broker = FakeBroker(positions=pos)
+    db = _db_with(tmp_path, cash=10_000.0, positions=pos, inflight=[])
+
+    before = datetime.now(tz=UTC)
+    clearance = _gate(broker, db)
+
+    assert clearance.reconciled is True
+    assert clearance.exemption == ""
+    assert clearance.venue_snapshot is not None
+    assert clearance.venue_snapshot.venue_positions == pos
+    assert clearance.cleared_at >= before
+
+
+def test_a_clearance_cannot_be_fabricated_by_a_caller(tmp_path: Path) -> None:
+    """The teeth: no ``BootClearance(...)`` without the module-private mint capability."""
+    with pytest.raises(TypeError, match="minted only by require_aligned_boot"):
+        BootClearance(
+            venue_snapshot=None,
+            cleared_at=datetime.now(tz=UTC),
+            exemption="I promise I reconciled",
+            _seal=object(),  # type: ignore[arg-type]
+        )
+
+
+def test_a_minted_clearance_cannot_be_copied_into_a_forged_one(tmp_path: Path) -> None:
+    """``dataclasses.replace`` re-runs ``__post_init__`` with the real seal, so it is the
+    one sanctioned way to derive a clearance — and it cannot invent a snapshot that was
+    never taken, because the IFF invariant rejects the inconsistent shape."""
+    clearance = _gate(FakeBroker(), TradeDB(tmp_path / "trades.db"))
+
+    with pytest.raises(ValueError, match="venue_snapshot is None IFF"):
+        replace(clearance, venue_snapshot=None)
+
+
+def test_the_named_exemption_says_it_never_asked_a_venue() -> None:
+    clearance = BootClearance.for_simulated_venue("hermetic test: in-process PaperBroker")
+
+    assert clearance.reconciled is False
+    assert clearance.venue_snapshot is None
+    assert "in-process PaperBroker" in clearance.exemption
+
+
+def test_the_exemption_requires_a_reason() -> None:
+    """A bypass with no words is a bypass nobody can audit."""
+    with pytest.raises(ValueError, match="requires a reason"):
+        BootClearance.for_simulated_venue("   ")
+
+
+# ---------------------------------------------------------------- router aggregation
+
+
+def test_router_path_matches_single_broker_path_for_one_venue(tmp_path: Path) -> None:
+    """The migration's core claim: with one broker, old shape == new shape, exactly."""
+    broker = FakeBroker(
+        positions=[Position(symbol=AAPL, qty=100.0, avg_price=150.0)],
+        open_orders=[_order("venue_only")],
+    )
+    db = _db_with(
+        tmp_path,
+        cash=10_000.0,
+        positions=[Position(symbol=AAPL, qty=80.0, avg_price=150.0)],
+        inflight=[_order("gone")],
+    )
+
+    old = reconcile_boot(broker, db)
+    new = reconcile_boot_router(BrokerRouter([broker]), db)
+
+    assert new.drift == old.drift
+    assert new.aligned == old.aligned
+    assert new.venue_positions == old.venue_positions
+    assert new.venue_open_orders == old.venue_open_orders
+
+
+def test_two_venues_are_diffed_as_a_union_not_one_at_a_time(tmp_path: Path) -> None:
+    """Why the signature had to take a router: local TradeDB state spans ALL venues, so
+    reconciling one broker at a time reports the other venue's in-flight order as missing
+    — manufactured drift that fails closed on a perfectly aligned book."""
+
+    class CryptoBroker(FakeBroker):
+        supported_markets = ("crypto.spot",)
+
+    btc = Symbol.parse("crypto.spot.BTC/USDT")
+    equity_order = _order("us-1")
+    crypto_order = _order("cx-1", symbol=btc, qty=1.0)
+    equity_venue = FakeBroker(
+        positions=[Position(symbol=AAPL, qty=100.0, avg_price=150.0)], open_orders=[equity_order]
+    )
+    crypto_venue = CryptoBroker(
+        positions=[Position(symbol=btc, qty=2.0, avg_price=50_000.0)], open_orders=[crypto_order]
+    )
+    db = _db_with(
+        tmp_path,
+        cash=10_000.0,
+        positions=[
+            Position(symbol=AAPL, qty=100.0, avg_price=150.0),
+            Position(symbol=btc, qty=2.0, avg_price=50_000.0),
+        ],
+        inflight=[equity_order, crypto_order],
+    )
+
+    # per-broker: each venue calls the OTHER venue's local order missing.
+    assert reconcile_boot(equity_venue, db).drift.missing_venue_orders[0].client_id == "cx-1"
+    assert reconcile_boot(crypto_venue, db).drift.missing_venue_orders[0].client_id == "us-1"
+
+    # union: aligned, which is the truth.
+    assert reconcile_boot_router(BrokerRouter([equity_venue, crypto_venue]), db).aligned is True
+
+
+def test_same_symbol_on_two_venues_adds_up(tmp_path: Path) -> None:
+    """A net position split across venues is the SUM of its legs — a dict projection would
+    have silently reported only the last venue's leg and called the book 50 short."""
+
+    class SecondUsVenue(FakeBroker):
+        pass
+
+    a = FakeBroker(positions=[Position(symbol=AAPL, qty=60.0, avg_price=150.0)])
+    b = SecondUsVenue(positions=[Position(symbol=AAPL, qty=40.0, avg_price=150.0)])
+    db = _db_with(
+        tmp_path,
+        cash=0.0,
+        positions=[Position(symbol=AAPL, qty=100.0, avg_price=150.0)],
+        inflight=[],
+    )
+
+    assert reconcile_boot_router(BrokerRouter([a, b]), db).aligned is True
+
+
+# ------------------------------------------------- recorded vendor payload replay (AC)
+
+
+def test_recorded_alpaca_payload_gives_identical_drift_on_both_paths(tmp_path: Path) -> None:
+    """Acceptance replay: the SAME recorded Alpaca ``accepted``-order payload that
+    ``tests/broker/test_broker_adapters.py`` pins, through the old single-broker path and
+    the new router path — byte-identical ``ReconcileDrift``. Imported from that module
+    rather than re-typed here so a change to the recorded payload replays the new one."""
+    from unittest.mock import MagicMock
+
+    from tests.broker.test_broker_adapters import _alpaca_broker
+
+    client = MagicMock()
+    client.get_orders.return_value = [
+        MagicMock(
+            id="o-accepted",
+            symbol="SPY",
+            side=MagicMock(value="buy"),
+            qty="1",
+            status="accepted",
+            filled_qty="0",
+            filled_avg_price=None,
+            limit_price="1.0",
+        )
+    ]
+    client.get_all_positions.return_value = []
+    broker = _alpaca_broker(client)
+    db = _db_with(tmp_path, cash=10_000.0, positions=[], inflight=[])
+
+    old = reconcile_boot(broker, db)
+    new = reconcile_boot_router(BrokerRouter([broker]), db)
+
+    assert old.drift == new.drift
+    assert [o.id for o in old.drift.orphan_venue_orders] == ["o-accepted"]
+
+
+def test_recorded_ccxt_payload_gives_identical_drift_on_both_paths(tmp_path: Path) -> None:
+    """Same replay on the recorded OKX/binance-shaped ccxt ``fetch_open_orders`` payload."""
+    from unittest.mock import MagicMock
+
+    from tests.broker.test_broker_adapters import _ccxt_broker
+
+    mock = MagicMock()
+    mock.fetch_open_orders.return_value = [
+        {
+            "id": "o-open",
+            "clientOrderId": "c-open",
+            "symbol": "BTC/USDT",
+            "side": "buy",
+            "type": "limit",
+            "amount": 1.0,
+            "filled": 0.0,
+            "average": None,
+            "price": 99.0,
+            "status": "open",
+        }
+    ]
+    mock.fetch_balance.return_value = {"total": {"USDT": 1000.0}}
+    broker = _ccxt_broker(mock)
+    db = _db_with(tmp_path, cash=1_000.0, positions=[], inflight=[])
+
+    old = reconcile_boot(broker, db)
+    new = reconcile_boot_router(BrokerRouter([broker]), db)
+
+    assert old.drift == new.drift
+    assert [o.client_id for o in old.drift.orphan_venue_orders] == ["c-open"]

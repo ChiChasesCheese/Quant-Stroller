@@ -16,6 +16,7 @@ import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -25,6 +26,10 @@ from quant.scheduler.flows.daily import (
     daily_flow,
     rebalance_book,
     resolve_book_targets,
+)
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
 )
 
 
@@ -59,7 +64,9 @@ def _papertrack_engine(spec: BookSpec) -> tuple[LiveEngine, PaperBroker]:
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
-    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(
+        router, risk, min_trade_notional=spec.min_trade_notional, clearance=_CLEARANCE
+    )
     return engine, broker
 
 
@@ -346,6 +353,67 @@ def test_daily_flow_book_path_persists_broker_across_calls(tmp_path: Path) -> No
     for order in db.orders():
         assert order.id is not None
         assert db.book_of(order.id) == spec.name
+
+
+def test_persisted_book_path_halts_and_sends_nothing_when_the_venue_disagrees(
+    tmp_path: Path,
+) -> None:
+    """qs-e1nu.1: the boot gate is IN the persisted book path, and it fails closed.
+
+    Day 1 trades normally. Then something the book never issued is journaled as still
+    in-flight — exactly the crash-recovery shape ``TradeDB.open_orders`` exists to
+    surface. Day 2 must therefore find local state the venue does not confirm, HALT,
+    and submit nothing. It reports rather than raises so ``publish_routine_alerts``
+    still fires: a HALT nobody is told about is worse than the drift.
+    """
+    from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+    from quant.execution.trade_db import TradeDB
+
+    db_path = tmp_path / "halt_trades.db"
+    spec = _spec(expected_fee_bps=0.0, slippage_bps=0.0)
+    aaa = Symbol.parse("us.stock.AAA")
+
+    day1 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 100.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    assert next(r for r in day1 if r.name == "book-rebalance").ok is True
+    orders_before = len(TradeDB(db_path).orders())
+
+    # a local in-flight order the (fresh) venue knows nothing about
+    TradeDB(db_path).record_submit(
+        Order(
+            client_id="ghost-1",
+            symbol=aaa,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10.0,
+            limit_price=100.0,
+            status=OrderStatus.OPEN,
+        )
+    )
+
+    day2 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 200.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 4, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    halted = next(r for r in day2 if r.name == "book-rebalance")
+    assert halted.ok is False
+    assert halted.n_output == 0
+    assert "boot reconcile HALT" in halted.detail
+    assert "missing_venue_orders=1" in halted.detail
+    # the safety property, checked at the ledger rather than taken on trust
+    assert len(TradeDB(db_path).orders()) == orders_before
 
 
 def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Path) -> None:

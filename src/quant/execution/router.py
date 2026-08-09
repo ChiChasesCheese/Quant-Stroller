@@ -54,6 +54,16 @@ class BrokerRouter:
         self._brokers = brokers
         self._order_broker: dict[str, BaseBroker] = {}
 
+    @property
+    def brokers(self) -> tuple[BaseBroker, ...]:
+        """Read-only view of the configured venues, in routing order.
+
+        Exists so a cross-venue sweep (``boot_reconcile.reconcile_boot_router``) can ask
+        every broker for its truth without reaching into ``_brokers``. A tuple, not the
+        live list: callers enumerate venues, they do not reconfigure the router.
+        """
+        return tuple(self._brokers)
+
     def for_symbol(self, symbol: Symbol) -> BaseBroker:
         for b in self._brokers:
             if b.supports(symbol):

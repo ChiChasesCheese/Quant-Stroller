@@ -53,6 +53,7 @@ from loguru import logger
 
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.optimal_execution import optimal_execution_trajectory
 from quant.execution.policy import ExecutionPolicy
 from quant.execution.risk import RiskManager
@@ -185,10 +186,22 @@ class LiveEngine:
     There is deliberately no ``dry_run`` knob (qs-v7m0): paper↔live is the broker
     behind the router, and "submit nothing" is ``risk.halt(...)``. A tick always
     really submits to whatever broker it was handed.
+
+    ``clearance`` (qs-e1nu.1) is a REQUIRED keyword field with no default: a
+    :class:`~quant.execution.boot_reconcile.BootClearance` is minted only by
+    ``require_aligned_boot`` (a real venue reconcile) or by the named
+    ``BootClearance.for_simulated_venue`` exemption, so an engine that never asked
+    the venue what it holds is not a discouraged state — it is an unconstructible
+    one. Before this, ``require_aligned_boot`` was a correct, tested gate with ZERO
+    production callers and ``tick()`` had no boot check at all, so a restart's first
+    order was sent on top of whatever local state happened to survive the crash.
+    Keyword-only so it cannot be supplied by accident through positional drift, and
+    so the field order of the existing knobs is untouched.
     """
 
     router: BrokerRouter
     risk: RiskManager
+    clearance: BootClearance = field(kw_only=True)
     min_trade_notional: float = 0.0
     policy: ExecutionPolicy | None = None
     ac_batch: AcBatchConfig | None = None

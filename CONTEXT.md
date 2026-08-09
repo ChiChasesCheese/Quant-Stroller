@@ -341,8 +341,16 @@ _Avoid_: 把「配了 key + venue_mode=live」当作可以下真单
 
 **boot-reconcile(开机对账)**:
 live 引擎重启后发第一单**之前**,拉 venue 真实持仓+挂单与本地 TradeDB diff(孤儿挂单/缺失挂单/
-持仓不符);漂移则 halt,需操作者显式 override 才继续。
+持仓不符);漂移则 halt,需操作者显式 override 才继续。签名收 `BrokerRouter`——本地账本跨所有
+venue,逐 broker 对账会把别的 venue 的在途单误判成 missing。
 _Avoid_: 在本地与 venue 状态分歧上继续交易(重启翻倍仓位/和手工干预对打)
+
+**BootClearance(开机放行凭证)**:
+boot-reconcile 的**类型化产物**:只能由 `require_aligned_boot()` 铸造,`LiveEngine` 把它设成
+无默认值的必填字段——「没对过账的引擎」因此不是一条要靠评审抓的规矩,而是一个**构造不出来的状态**。
+唯一的合法旁路是具名豁免 `BootClearance.for_simulated_venue(reason)`(进程内 PaperBroker,没有会漂移的
+外部 venue),它必须写下理由且 `reconciled is False`。
+_Avoid_: 把它做成 `Optional`/bool flag——那会让「未对账」重新变成安静的默认值
 
 **RiskManager vs ProtectionManager**:
 两个正交的风控层。**RiskManager** = 逐单 pre-trade 闸(kill-switch/reduce-only/fat-finger/敞口上限/
