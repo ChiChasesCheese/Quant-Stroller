@@ -628,9 +628,10 @@ def test_volume_dtype(adapter: Adapter, tmp_path: Path) -> None:
     """Given an INTEGER vendor volume, does the adapter cast to float64 or pass int64 through?
 
     The fixtures all hand over ``int`` volumes precisely so "float64" here means the adapter
-    cast, not that it was handed floats. 8 cast; the 6 in
-    :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` do not — and an int64 column cannot hold NaN, so
-    for those "this bar has no volume" has no representable value."""
+    cast, not that it was handed floats — which matters, because the ccxt/gecko fixtures a
+    reader would write by hand carry float volumes and would hide the difference. Only 5 cast;
+    the 9 in :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` do not, and an int64 column cannot hold
+    NaN, so for those "this bar has no volume" has no representable value."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
     if adapter.id in VOLUME_PASSES_VENDOR_DTYPE_THROUGH:
         assert df["volume"].dtype == np.int64, (
