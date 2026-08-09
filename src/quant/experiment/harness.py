@@ -13,6 +13,7 @@ under-charge the old ``SameFamilyParallelError`` guardrail used to refuse outrig
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -45,6 +46,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.splits import purged_embargo_split
 from quant.experiment.tearsheet import financing_gate, report_gate, strategy_tearsheet
 from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
@@ -137,6 +139,158 @@ def _risk_report_detail(
         return {"skipped": f"risk step failed: {exc!r}"}
 
 
+@dataclass(frozen=True)
+class FoldStats:
+    """The purged/embargo fold geometry a verdict was actually computed on (qs-shaj).
+
+    Every experiment is scored on ``n_folds`` OOS test windows cut by
+    :func:`quant.experiment.splits.purged_embargo_split`, but the harness used to keep that
+    geometry to itself: the result carried one concatenated ``oos_returns`` series and nothing
+    that said where one fold ended and the next began. So every pod that wanted a per-fold /
+    worst-fold report had to RE-CUT the folds itself — and to re-cut it had to re-derive the
+    embargo, which is ``max(lookback, holding)`` here but was hand-written at each call site.
+    **Eleven pods derive this same quantity independently and five of them get a different
+    number** (qs-shaj: podD 60 vs 20, podE 20 vs 5, podF/podF2/podL 30 vs 20). Carrying the
+    geometry WITH the result removes the second derivation entirely.
+
+    **What that divergence does and does not mean** (measured, not assumed — an earlier draft of
+    this docstring claimed a leak that does not exist, so the mechanism is spelled out here).
+    ``purged_embargo_split`` applies ``embargo`` to the TRAIN side only: the test spans depend
+    on ``n_folds`` and index length alone. And on the frozen path (``reestimate="none"``, which
+    is every one of those eleven pods) :meth:`~quant.backtest.engine.VectorEngine.oos_returns`
+    never consumes ``train`` at all — it computes the signal on ``bundle.loc[:test.max()]``.
+    Measured on an 800-bar panel: embargo 5/20/60/90 give a byte-identical OOS series, and
+    lookback 5/20/60 give an identical Sharpe, identical ``sharpes``, identical ``spans``. So a
+    mismatched local embargo is **a mislabeled geometry, not a purge deficit** — the pods'
+    per-fold numbers coincide with these today. Two channels make it bite anyway:
+
+    * **Fold dropping.** A larger embargo empties the train side of the early folds and
+      ``purged_embargo_split`` drops them. On a 120-bar index: embargo 5 → 5 folds, 60 → 4,
+      90 → 2. A pod re-cutting at 60 against a harness cut of 20 then reports a per-fold list
+      that does not correspond one-to-one with the folds its returns were built from.
+    * **The walk-forward path.** With ``reestimate != "none"``,
+      :func:`~quant.experiment.walk_forward.reestimate_oos_returns` DOES fit on ``train``
+      (``select_params``), so there the embargo is a real purge and a wrong one is a real leak.
+      Latent for these pods today; one ``reestimate=`` away from not being.
+
+    The defect is therefore the drift hazard itself: one quantity, eleven derivations, five
+    already disagreeing, feeding a ``worst_fold >= 0`` PASS clause.
+
+    ``sharpes[i]`` is the annualized Sharpe of fold ``i`` from
+    :func:`~quant.backtest.metrics.compute_metrics` on that fold's slice of the SAME
+    post-financing OOS series the headline Sharpe uses — same statistic, same calendar, same
+    cost and financing basis. **One caveat before treating it as strictly comparable**:
+    ``compute_metrics`` takes an equity curve and differences it, so the fold's FIRST bar is
+    consumed as the curve's origin and does not enter the fold Sharpe. That bar is the fold
+    entry — the one carrying the rebalance cost out of the previous fold's book — so per-fold
+    Sharpes are marginally kinder to entry cost than the headline, which only loses the first
+    bar of the whole series. The formula is kept anyway because it is bit-identical to the
+    ``_per_fold_sharpe`` every pod already ships, so migrating a pod onto this field does not
+    silently restate its published numbers.
+
+    ``worst_idx`` is the index of the lowest FINITE fold Sharpe. ``-1`` is an **in-band
+    sentinel meaning "no fold has one"**, not an index — Python would read it as the last fold,
+    so callers must test it explicitly before indexing ``sharpes``/``spans`` with it.
+
+    ``sharpes[i]`` is ``nan``, never ``0.0``, when the fold cannot support the statistic (fewer
+    than 3 finite observations, or zero dispersion): a zero there reads as "a real, mediocre
+    fold" and would rank a flat fold ABOVE a genuinely losing one in a worst-fold gate.
+
+    ``n_folds`` is the REALIZED fold count (``len(spans)``), which can be smaller than the
+    ``n_folds=`` that was requested — the fold-dropping channel above. ``embargo`` is the row
+    count that was purged from train, i.e. ``max(lookback, holding)``.
+
+    **Migration boundary.** ``sharpes`` describes the harness's own scored OOS series. A pod
+    reporting folds of a DERIVED series — podL's excess-over-benchmark arm, podI's
+    cross-sectional sub-book — cannot read ``sharpes`` for those; it should slice its own series
+    with ``spans``, which is series-agnostic and is the part that removes the re-derivation.
+
+    Every field is a plain builtin / ``pd.Timestamp``, so the whole record pickles across the
+    ``joblib``/loky boundary that :class:`PrecomputedExperiment` has to survive.
+
+    See also ``detail["param_drift"]``'s ``oos_sharpe`` column (walk-forward path only), which
+    is a DIFFERENT per-fold Sharpe: pre-financing, computed straight off the fold return series
+    (``quant.experiment.walk_forward._sharpe``) including its first bar. Two per-fold Sharpes in
+    one ``detail`` is exactly the duplication this class exists to remove, so the two are
+    cross-referenced rather than left to be discovered by whoever diffs them.
+    """
+
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]]
+    sharpes: list[float]
+    worst_idx: int
+    n_folds: int
+    embargo: int
+
+
+def _fold_stats(
+    index: pd.Index,
+    oos: pd.Series,
+    *,
+    n_folds: int,
+    embargo: int,
+    periods_per_year: int,
+) -> FoldStats:
+    """Cut the same folds the engine was handed and score ``oos`` on each of them.
+
+    Uses :func:`quant.experiment.splits.purged_embargo_split` with the identical
+    ``n_folds``/``embargo`` the engine received, so the spans are the engine's own test windows
+    rather than a second, hand-rolled geometry (the qs-shaj failure mode). A custom
+    :class:`~quant.backtest.engine.BacktestEngine` that cuts folds some other way is the one
+    case where these spans describe the harness's declared geometry rather than the engine's;
+    the shipped ``VectorEngine`` / walk-forward paths both call the very same splitter.
+
+    This runs inside the mandatory chokepoint, so it must not invent a new way for
+    ``run_experiment`` to die on a bundle the engine itself would have survived — hence the
+    explicit index check and the label-slice (not ``reindex``) below.
+    """
+    if not isinstance(index, pd.DatetimeIndex):
+        # pd.DatetimeIndex(RangeIndex(5)) does not fail — it reads the ints as a nanosecond
+        # epoch and hands back five 1970-01-01 timestamps. Spans built from that are fiction
+        # that looks like data, which is worse than a crash. Refuse instead.
+        raise TypeError(
+            f"fold spans need a DatetimeIndex, got {type(index).__name__} — coercing would "
+            "fabricate 1970-epoch timestamps rather than fail"
+        )
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]] = []
+    sharpes: list[float] = []
+    for _train, test in purged_embargo_split(index, n_folds=n_folds, embargo=embargo):
+        lo, hi = pd.Timestamp(test[0]), pd.Timestamp(test[-1])
+        spans.append((lo, hi))
+        # label slice, NOT reindex: a fold is contiguous, and `oos.reindex(test)` raises
+        # `cannot reindex on an axis with duplicate labels` on a bundle with a repeated
+        # timestamp — which VectorEngine itself tolerates and data_quality_gate does not check,
+        # so reindex here would newly kill experiments that ran fine before this field existed
+        # (a hand-assembled/resampled bundle can reach it).
+        # Known edge, stated rather than hidden: `.loc` is inclusive on BOTH ends, so a
+        # duplicate timestamp landing exactly on a fold boundary is counted once by each
+        # neighbouring fold (measured: len=181 index with a dup at position 107 -> folds 0 and 1
+        # each score 19 rows instead of 18). Both copies are inside OOS test windows
+        # (`train.max() < test.min()` holds for every fold), so this contaminates two per-fold
+        # statistics by one bar each — it is not lookahead, and it is strictly better than the
+        # outright crash the reindex form gave the same bundle.
+        seg = oos.loc[lo:hi].dropna()
+        if len(seg) < 3:
+            sharpes.append(float("nan"))  # too short to be a statistic — say so, don't say 0.0
+            continue
+        fold = compute_metrics((1 + seg).cumprod(), periods_per_year=periods_per_year)
+        # compute_metrics reports 0.0 for a zero-dispersion book (a flat fold); that is a
+        # legitimate reading of "no risk-adjusted information" but a terrible one for a
+        # worst-fold gate, which would rank it ABOVE a genuinely negative fold. nan instead.
+        std = float(fold.returns.std()) if len(fold.returns) else float("nan")
+        sharpes.append(float(fold.sharpe) if std > 0 else float("nan"))
+    # a nan fold must never WIN the worst slot — min() over a list containing nan is
+    # order-dependent, which is how "the worst fold" could silently become "the first fold".
+    finite = [i for i, s in enumerate(sharpes) if not math.isnan(s)]
+    worst_idx = min(finite, key=lambda i: sharpes[i]) if finite else -1
+    return FoldStats(
+        spans=spans,
+        sharpes=sharpes,
+        worst_idx=worst_idx,
+        n_folds=len(spans),
+        embargo=int(embargo),
+    )
+
+
 @dataclass
 class ExperimentResult:
     exp_id: str
@@ -204,6 +358,10 @@ class PrecomputedExperiment:
     param_drift: pd.DataFrame | None
     decay_detail: dict[str, object] | None
     reestimate: ReestimateArg
+    #: qs-shaj: the fold geometry these returns were scored on — computed HERE (stage A), where
+    #: the embargo is derived, and carried to stage B so it reaches ``detail["folds"]`` without
+    #: anyone downstream re-deriving it. Picklable like every other field on this dataclass.
+    folds: FoldStats
 
 
 def precompute_experiment(
@@ -520,6 +678,13 @@ def precompute_experiment(
     if risk_report:
         risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
 
+    # qs-shaj: the fold geometry, recorded where the embargo is DERIVED rather than re-derived
+    # downstream. `oos` here is the post-financing series every gate scores, so a fold Sharpe
+    # read off this record is on the same basis as the headline.
+    folds = _fold_stats(
+        close.index, oos, n_folds=n_folds, embargo=embargo, periods_per_year=periods_per_year
+    )
+
     return PrecomputedExperiment(
         exp_id=exp_id,
         family=family,
@@ -550,6 +715,7 @@ def precompute_experiment(
         param_drift=param_drift,
         decay_detail=decay_detail,
         reestimate=reestimate,
+        folds=folds,
     )
 
 
@@ -760,6 +926,11 @@ def finish_experiment(
             # it) next to the returns, so a report built off `detail` cannot fall back on the
             # panel's span.
             "oos_coverage": pre.coverage_gate.detail,
+            # qs-shaj: the fold geometry the verdict was computed on (:class:`FoldStats`) —
+            # spans / per-fold Sharpe / worst fold / the embargo that cut them. A caller that
+            # wants a per-fold report reads THIS instead of re-cutting the folds with an
+            # embargo it re-derived by hand (five of eleven pods re-derived a different one).
+            "folds": pre.folds,
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": pre.metrics.max_drawdown,
             "trades": pre.trade_summary,
