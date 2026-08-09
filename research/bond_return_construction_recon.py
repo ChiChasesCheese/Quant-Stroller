@@ -109,15 +109,16 @@ ETFS: dict[str, str] = {
     "VGLT": "long (20+y, Vanguard)",
     "GOVT": "broad 1-30y",
 }
-# The maturity point the curve rolls *down* to, used for the roll-return term.
-ROLL_NEIGHBOUR: dict[str, str] = {
-    "US30Y": "US20Y",
-    "US20Y": "US10Y",
-    "US10Y": "US7Y",
-    "US7Y": "US5Y",
-    "US5Y": "US3Y",
-    "US3Y": "US2Y",
-    "US2Y": "US1Y",
+# The next point DOWN the curve, and the maturity gap to it -- the roll-return term needs both,
+# and single-sourcing them here keeps the slope's denominator honest at every call site.
+ROLL_NEIGHBOUR: dict[str, tuple[str, float]] = {
+    "US30Y": ("US20Y", 10.0),
+    "US20Y": ("US10Y", 10.0),
+    "US10Y": ("US7Y", 3.0),
+    "US7Y": ("US5Y", 2.0),
+    "US5Y": ("US3Y", 2.0),
+    "US3Y": ("US2Y", 1.0),
+    "US2Y": ("US1Y", 1.0),
 }
 
 # Pre-registered acceptance, verbatim from the ticket. Never widened by this file.
@@ -513,10 +514,15 @@ def main() -> None:
         "M1 + yield-dependent par-bond D": dict(),
         "M2 + convexity": dict(convexity=True),
         "M3 + roll-down (ages toward US7Y)": dict(
-            convexity=True, roll_yield_pct=y["US7Y"], roll_maturity_gap=3.0
+            convexity=True,
+            roll_yield_pct=y[ROLL_NEIGHBOUR["US10Y"][0]],
+            roll_maturity_gap=ROLL_NEIGHBOUR["US10Y"][1],
         ),
         "M4 + calendar-day carry/roll": dict(
-            convexity=True, roll_yield_pct=y["US7Y"], roll_maturity_gap=3.0, calendar_time=True
+            convexity=True,
+            roll_yield_pct=y[ROLL_NEIGHBOUR["US10Y"][0]],
+            roll_maturity_gap=ROLL_NEIGHBOUR["US10Y"][1],
+            calendar_time=True,
         ),
     }
     built = {n: constant_maturity_return(y["US10Y"], 10.0, **kw) for n, kw in variants.items()}
@@ -546,7 +552,9 @@ def main() -> None:
         "M1 + yield-dependent par-bond D": dict(),
         "M2 + convexity": dict(convexity=True),
         "M3 + roll (toward US20Y)": dict(
-            convexity=True, roll_yield_pct=y["US20Y"], roll_maturity_gap=10.0
+            convexity=True,
+            roll_yield_pct=y[ROLL_NEIGHBOUR["US30Y"][0]],
+            roll_maturity_gap=ROLL_NEIGHBOUR["US30Y"][1],
         ),
     }
     built30 = {n: constant_maturity_return(y["US30Y"], 30.0, **kw) for n, kw in v30.items()}
@@ -581,10 +589,19 @@ def main() -> None:
     say("    gate (fixed 2026-07-29, unchanged): corr >= 0.95 AND 0.9 <= vol_ratio <= 1.1")
     say("=" * 96)
     final = constant_maturity_return(
-        y["US10Y"], 10.0, convexity=True, roll_yield_pct=y["US7Y"], roll_maturity_gap=3.0
+        y["US10Y"],
+        10.0,
+        convexity=True,
+        roll_yield_pct=y[ROLL_NEIGHBOUR["US10Y"][0]],
+        roll_maturity_gap=ROLL_NEIGHBOUR["US10Y"][1],
     )
     verdict = reconcile(final, ret["IEF"].dropna())
-    excess = final - (y["US3M"].reindex(final.index).ffill() / (100.0 * TRADING_DAYS))
+    # Excess over the short rate SET THE DAY BEFORE (``shift(1)``): the financing cost of holding
+    # the bond through day t is the bill rate quoted at t-1, so a same-day rate would peek. It
+    # barely moves this reported mean -- the short rate is smooth -- but the signal stage will
+    # inherit this line, and that is exactly where the peek would stop being harmless.
+    short = y["US3M"].reindex(final.index).ffill().shift(1)
+    excess = final - short / (100.0 * TRADING_DAYS)
     out["acceptance"] = {
         "pair": "US10Y (constructed, M3) vs IEF (adjusted_close total return)",
         **verdict,

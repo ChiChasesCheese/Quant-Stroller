@@ -1,7 +1,7 @@
 {
   "ticket": "qs-sq7x",
   "run": "recon v2 (diagnosis + fixed construction)",
-  "generated_utc": "2026-08-09T07:29:04.564604+00:00",
+  "generated_utc": "2026-08-09T07:45:58.052011+00:00",
   "gate": {
     "corr_min": 0.95,
     "vol_ratio": [
@@ -1832,8 +1832,8 @@
     "ann_diff": 0.00151,
     "ann_vol_c": 0.0754,
     "ann_vol_b": 0.0674,
-    "excess_ann_mean": 0.01529,
-    "excess_ann_vol": 0.07525
+    "excess_ann_mean": 0.01488,
+    "excess_ann_vol": 0.07523
   },
   "verdict": "NOT VALIDATED",
   "acceptance_by_decade": {

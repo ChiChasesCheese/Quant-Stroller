@@ -1352,7 +1352,7 @@ TLT~TLH 0.9634、IEF~IEI 仅 0.9424,长端 ETF 远没有第一轮说的那么吵
 注意票面写"现有 cum=1"与 ledger 不符 —— `bond_carry` 那行 **`n_trials = 2`**(REJECT,Sharpe
 0.000886),下轮**必须按 2 起算**,否则给累计 DSR 闸少计一次搜索。
 
-收据 `research/bond_return_construction_recon.py` + `research/logs/bond_recon_v2_20260809T072906Z.json`
+收据 `research/bond_return_construction_recon.py` + `research/logs/bond_recon_v2_20260809T074559Z.json`
 (18 条 `audit_bars` 逐条在内);讲解页 [全球债券期限 carry](ideas/global-bond-term-carry.md)。
 数据审计两处显式控样本:US20Y 仅 6.0 年(20 年期 1987–1993、2004–2020 停发)、US7Y 仅 17.4 年;
 四个短端点报 FAIL 是**尺子不对**(`audit_bars` 阈值按股票价格标定,短端利率水平 0.02→0.04 就是

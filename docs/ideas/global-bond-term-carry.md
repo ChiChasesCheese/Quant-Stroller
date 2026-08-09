@@ -178,7 +178,7 @@ ssh chi-chenheng 'cd ~/workspace/zc/qs_sq7x_run && QUANT_LEDGER=$HOME/workspace/
 ```
 
 收据:`research/bond_return_construction_recon.py` +
-`research/logs/bond_recon_v2_20260809T072906Z.json`(全部 18 条 `audit_bars` 逐条在内)。
+`research/logs/bond_recon_v2_20260809T074559Z.json`(全部 18 条 `audit_bars` 逐条在内)。
 数据层入口 `quant.data.raw.raw_bars`;审计 `quant.data.quality.audit_bars`。
 ledger family `bond_carry`(本轮未写入)。
 
