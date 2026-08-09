@@ -530,3 +530,108 @@ def test_place_paper_orders_checks_its_venue_at_runtime() -> None:
 
     with pytest.raises(LiveBrokerConfigError, match="NON-PROD SMA demo"):
         place_paper_orders.fn({"us.stock.AAA": 1}, _NotPaper())
+
+
+# -------------------------------- 6. the non-paper HAPPY path, end to end and hermetic
+
+
+class _RecordingVenue(BaseBroker):
+    """A stand-in for a real venue: fills at the mark, remembers positions and orders.
+
+    Not a ``PaperBroker`` subclass, deliberately — the whole question is what happens to a
+    broker the old ``isinstance(broker, PaperBroker)`` reject would have refused. A real
+    Alpaca/CCXT adapter cannot be constructed in a hermetic test, so this is the only way
+    the ``sandbox``/``live`` SUCCESS path gets covered at all; without it the branch is
+    exercised only by its two refusals, which is how a fail-closed path stays fail-shut.
+    """
+
+    name = "recording-venue"
+    supported_markets = ("us.stock",)
+
+    def __init__(self, cash: float) -> None:
+        self._cash = cash
+        self._pos: dict[str, Position] = {}
+        self._marks: dict[str, float] = {}
+        self.received: list[Order] = []
+
+    def set_mark(self, symbol: Symbol, price: float) -> None:
+        self._marks[str(symbol)] = price
+
+    def submit(self, order: Order) -> Order:
+        from quant.core.types import OrderSide, OrderStatus
+
+        self.received.append(order)
+        px = self._marks[str(order.symbol)]
+        signed = order.qty if order.side is OrderSide.BUY else -order.qty
+        held = self._pos.get(str(order.symbol))
+        qty = (held.qty if held else 0.0) + signed
+        self._cash -= signed * px
+        self._pos[str(order.symbol)] = Position(
+            symbol=order.symbol, qty=qty, avg_price=px, market_price=px
+        )
+        order.id = f"venue-{len(self.received)}"
+        order.status = OrderStatus.FILLED
+        order.filled_qty = order.qty
+        order.avg_fill_price = px
+        return order
+
+    def cancel(self, order_id: str) -> None:  # pragma: no cover
+        raise NotImplementedError
+
+    def positions(self) -> list[Position]:
+        return [p for p in self._pos.values() if p.qty != 0.0]
+
+    def account(self) -> Any:
+        from quant.core.types import Account
+
+        held = sum(p.qty * self._marks[str(p.symbol)] for p in self.positions())
+        return Account(
+            cash=self._cash, equity=self._cash + held, currency="USD", positions=self.positions()
+        )
+
+
+def test_a_sandbox_book_trades_through_the_resolved_venue_under_a_real_clearance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The property this whole ticket exists for, stated positively.
+
+    With ``venue_mode='sandbox'`` the production book path must (1) take its broker from
+    the switch, (2) mint a REAL ``BootClearance`` against that broker — no exemption, and
+    (3) actually send the order there. The pre-qs-e1nu.8 code failed all three silently:
+    it filled on an in-process ``PaperBroker`` and reported success.
+    """
+    import quant.scheduler.flows.daily as daily_mod
+
+    venue = _RecordingVenue(cash=100_000.0)
+    clearances: list[BootClearance] = []
+    monkeypatch.setattr(
+        broker_factory,
+        "_settings",
+        lambda: Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
+    )
+    monkeypatch.setattr(daily_mod, "resolve_brokers", lambda market, **kw: [venue])
+    real_gate = daily_mod.require_aligned_boot
+
+    def _spy_gate(*args: Any, **kwargs: Any) -> BootClearance:
+        clearance = real_gate(*args, **kwargs)
+        clearances.append(clearance)
+        return clearance
+
+    monkeypatch.setattr(daily_mod, "require_aligned_boot", _spy_gate)
+
+    result = _run(_spec(), tmp_path, day=3, mark=100.0)
+
+    assert result.ok is True
+    assert result.n_output == 1
+    # (1) the order went to the switch's venue, not to some paper broker
+    assert [str(o.symbol) for o in venue.received] == [str(AAA)]
+    assert result.data["positions"][str(AAA)] == pytest.approx(500.0)
+    # (2) a REAL clearance, minted against THAT broker — not the simulated-venue exemption
+    (clearance,) = clearances
+    assert clearance.reconciled is True
+    assert clearance.exemption == ""
+    assert clearance.venue.startswith("_RecordingVenue:")
+    # (3) the venue's own truth is what got persisted for tomorrow's reconcile
+    cash, positions = _snapshot(tmp_path / "trades.db")
+    assert positions[str(AAA)] == pytest.approx(500.0)
+    assert cash == pytest.approx(50_000.0)
