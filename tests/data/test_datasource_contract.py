@@ -34,10 +34,10 @@ rather than the fix landing unnoticed:
   before picking its rebase anchor. Full accounting, and why the fix went there rather than
   into a wider ``try/except`` at the call site, in
   :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`.
-* :data:`DOES_NOT_SORT` — ``npz_matrix`` returns the ``timestamps.npy`` axis in file order and
-  never sorts, so a non-monotonic axis file yields non-monotonic bars. A direct violation of
+* **FIXED in qs-e1nu.21:** ``npz_matrix`` returned the ``timestamps.npy`` axis in file order and
+  never sorted, so a non-monotonic axis file yielded non-monotonic bars. A direct violation of
   base.py's "sorted ascending", safe in practice only because the axis is built monotonic
-  upstream by a pipeline nothing here checks.
+  upstream by a pipeline nothing here checks. It sorts now, and the registry is gone.
 * :data:`PASSES_DUPLICATE_TS_THROUGH` — 6 of 14 adapters do not deduplicate ``ts`` (7 do, 1
   crashes). Deduping is not stated in base.py, but is implemented by the majority and assumed
   downstream by anything that reindexes or joins on ``ts``.
@@ -514,15 +514,6 @@ IDS = [a.id for a in SOURCES]
 # registry is asserted in both directions, so fixing a divergence fails this file.
 # ---------------------------------------------------------------------------
 
-DOES_NOT_SORT: dict[str, str] = {
-    "npz_matrix": (
-        "returns the timestamps.npy axis in file order (fetch_bars never sorts) — the only "
-        "adapter that can hand back non-monotonic ts, and a direct violation of base.py's "
-        "'sorted ascending'. Safe today only because the fornax pipeline writes the axis "
-        "monotonic; nothing in this repo checks that it did."
-    ),
-}
-
 PASSES_DUPLICATE_TS_THROUGH: dict[str, str] = {
     "yfinance": "sort_values('ts') with no drop_duplicates",
     "yahoo_chart": (
@@ -588,15 +579,10 @@ def test_ts_is_ascending_even_when_the_vendor_payload_is_not(
     """base.py: "sorted ascending". Every adapter is fed an out-of-order payload here, so a
     passing adapter is one that actually sorts rather than one that got lucky.
 
-    ``npz_matrix`` does not — see :data:`DOES_NOT_SORT`. The assertion is inverted rather than
-    skipped so that fixing it fails here and forces the registry entry to go."""
+    ``npz_matrix`` was the one exception (it emitted the ``timestamps.npy`` axis in file order,
+    safe only because the fornax pipeline happens to write it monotonic) — fixed in qs-e1nu.21,
+    so this now holds for all 14 with no registry."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
-    if adapter.id in DOES_NOT_SORT:
-        assert not df["ts"].is_monotonic_increasing, (
-            f"{adapter.id} now sorts its output — remove it from DOES_NOT_SORT "
-            f"(current reason: {DOES_NOT_SORT[adapter.id]})"
-        )
-        return
     assert df["ts"].is_monotonic_increasing, (
         f"{adapter.id} returned bars out of order: {df['ts'].tolist()}"
     )
@@ -807,15 +793,18 @@ def test_adapter_ids_are_unique() -> None:
     assert len(IDS) == len(set(IDS))
 
 
-def test_npz_matrix_declares_its_market_only_on_the_instance() -> None:
-    """``NpzMatrixSource`` is the one adapter whose ``supported_markets`` is set in ``__init__``
-    (one instance serves one market dir) rather than on the class, so the CLASS attribute is the
-    inherited empty tuple. Pinned because it silently breaks class-level introspection: any
-    "which adapters serve us.stock" scan over classes finds nothing here, and would have to
-    construct one — which needs a root path it has no way to know."""
+def test_npz_matrix_declares_a_class_level_default_and_lets_instances_override() -> None:
+    """``NpzMatrixSource`` is the one adapter that also sets ``supported_markets`` in ``__init__``
+    (one instance serves one market dir). It used to set it ONLY there, leaving the class
+    attribute as the inherited empty tuple — which silently broke class-level introspection: any
+    "which adapters serve us.stock" scan over classes found nothing here, and would have had to
+    construct one, needing a root path it has no way to know. qs-e1nu.21 added the class-level
+    default (mirroring the constructor's own ``market_full`` default); the per-instance override
+    is the shape of the adapter and stays."""
     from quant.data.sources.npz_matrix_src import NpzMatrixSource
 
-    assert NpzMatrixSource.supported_markets == ()
+    assert NpzMatrixSource.supported_markets == ("us.stock",)
+    assert NpzMatrixSource("/nonexistent").supported_markets == ("us.stock",)
     assert NpzMatrixSource("/nonexistent", market_full="fx.spot").supported_markets == ("fx.spot",)
 
 

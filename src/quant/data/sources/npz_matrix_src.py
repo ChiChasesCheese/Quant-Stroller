@@ -53,6 +53,12 @@ class NpzMatrixSource(DataSource):
     """
 
     name = "npz_matrix"
+    #: The *default* market, declared on the CLASS so ``supported_markets`` survives class-level
+    #: introspection (qs-e1nu.21). It used to be set only in ``__init__``, which meant any "which
+    #: adapters serve us.stock" scan over :class:`DataSource` subclasses found an empty tuple here
+    #: and would have had to construct an instance — needing a root path it has no way to know.
+    #: An instance built for another dir still overrides it below; one instance, one market dir.
+    supported_markets: tuple[str, ...] = ("us.stock",)
 
     def __init__(self, root: str | Path, *, market_full: str = "us.stock") -> None:
         self.root = Path(root)
@@ -238,4 +244,8 @@ class NpzMatrixSource(DataSource):
         # a coverage claim — dead tickers never enter the matrix at all (see class docstring).
         out = out.loc[np.isfinite(close) & (close > 0)].reset_index(drop=True)
         mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
-        return out.loc[mask, _COLUMNS].reset_index(drop=True)
+        # base.py's contract says "sorted ascending", and this adapter emitted the timestamps.npy
+        # axis in FILE order (qs-e1nu.21). It was safe only because the fornax pipeline happens to
+        # write the axis monotonic — a property nothing in this repo checks, on a file this repo
+        # does not produce. Sorting here costs one pass and removes the dependency entirely.
+        return out.loc[mask, _COLUMNS].sort_values("ts").reset_index(drop=True)

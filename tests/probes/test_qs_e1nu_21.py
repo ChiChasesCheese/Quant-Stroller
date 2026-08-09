@@ -117,9 +117,6 @@ def test_float_on_a_duplicated_loc_really_raises_positive_control() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.21(2): npz_matrix 按 timestamps.npy 文件序返回,从不排序"
-)
 def test_npz_matrix_sorts_a_non_monotonic_date_axis(tmp_path: Path) -> None:
     """qs-e1nu.21(2):``timestamps.npy`` 乱序时 ``fetch_bars`` 仍须回升序。"""
     from quant.data.sources.npz_matrix_src import NpzMatrixSource
@@ -380,9 +377,6 @@ def test_an_int64_column_cannot_hold_nan_positive_control() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.21(附): NpzMatrixSource.supported_markets 只设实例属性"
-)
 def test_npz_matrix_declares_its_market_on_the_class() -> None:
     """``supported_markets`` 只设实例属性时,类级 introspection 扫不到:任何「哪些适配器服务
     us.stock」的按类扫描在这里都扫到空,而要构造一个实例又需要它无从得知的 root 路径。"""
