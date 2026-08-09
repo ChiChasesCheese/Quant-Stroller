@@ -16,10 +16,10 @@
   横截面选股判决不可用。
 - **探针**(ADR-0012):数据在 fornax、CI 摸不到,所以 `tests/probes/test_qs_5kkj.py` 钉的是
   **假规格本身** —— 读 adapter 源码(AST 取 docstring,全文取注释),问它还有没有这条主张。
-  立票时 2 xfail,修好后 9 passed 并摘掉 xfail,留仓作永久回归守卫。守卫是**双向**的:既禁止
+  立票时 2 xfail,修好后 8 passed 并摘掉 xfail,留仓作永久回归守卫。守卫是**双向**的:既禁止
   假话回来,也**要求真话留着**(类 docstring 必须含 survivor-biased + 票号)—— 这个缺陷活了
   几个月靠的不是有人写错,是没人被告知,而沉默的 docstring 和骗人的 docstring 对读者是同一
-  件事。六个阳性对照里有两个是探针自己踩的坑:第一版逐行匹配,对 `intl_cross_section_e2e.py:7`
+  件事。五个阳性对照里有两个是探针自己踩的坑:第一版逐行匹配,对 `intl_cross_section_e2e.py:7`
   报了「干净」,因为那行把 `survivorship-` / `free:` 断在了行尾;「真话在吗」那条最初大小写
   敏感,一句以句首 `Survivor-biased` 开头的合规警告会被误判成不存在。两个形状都已钉死。
 - **闸的边界是白名单,不是全仓扫**:实测检测器跑遍全仓命中 **74 文件 / 127 行**,绝大多数是
