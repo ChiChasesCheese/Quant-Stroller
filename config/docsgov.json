@@ -29,7 +29,7 @@
   "pages": {
    "bab": "docs/ideas/betting-against-beta.md",
    "bb_reversion_gated": null,
-   "bond_carry": null,
+   "bond_carry": "docs/ideas/global-bond-term-carry.md",
    "capstone": null,
    "capstone_best": null,
    "clv_reversal_CS": null,
@@ -1168,6 +1168,10 @@
     "type": "ideas"
    },
    "docs/ideas/global-futures-carry.md": {
+    "owner": "research",
+    "type": "ideas"
+   },
+   "docs/ideas/global-bond-term-carry.md": {
     "owner": "research",
     "type": "ideas"
    },
