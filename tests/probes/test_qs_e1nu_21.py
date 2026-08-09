@@ -102,6 +102,35 @@ def test_spliced_cn_source_survives_duplicate_ts_end_to_end(tmp_path: Path) -> N
     assert out["ts"].max() == pd.Timestamp("2024-01-04", tz="UTC")
 
 
+def test_splice_close_survives_a_duplicated_anchor_date() -> None:
+    """同一处缺陷的 **close-series** 面(#653 F4)。
+
+    `splice_close` 与 `splice_bars` 是同一个锚点写法的两个副本(``float(jq.loc[anchor])``),
+    第一轮两个都修了,但只有 bars 那个被钉住 —— 复审做的变异(把 `splice_close` 回滚成
+    ``.dropna().sort_index()``)让 1223 条测试**全绿**。一个没有测试盯着的修复等于没修:
+    下一次重构会顺手把它删掉,而没有任何东西会响。"""
+    from quant.data.cn_splice import splice_close
+
+    def series(dates: list[str], vals: list[float]) -> pd.Series:
+        return pd.Series(vals, index=pd.to_datetime(dates, utc=True))
+
+    dup_anchor = ["2026-06-25", "2026-06-26", "2026-06-26"]
+    jq = series(dup_anchor, [100.0, 102.0, 102.0])
+    ak = series(["2026-06-26", "2026-06-29"], [510.0, 515.1])  # 另一个复权基,x5
+
+    out = splice_close(jq, ak)
+    assert not out.index.duplicated().any(), f"spliced series still carries a duplicate: {out}"
+    assert out.index.is_monotonic_increasing
+    # 增量确实拼上来了,且用的是正确的 rebase 比(102/510),不是被重复行搅乱的比
+    assert out.loc[pd.Timestamp("2026-06-29", tz="UTC")] == pytest.approx(103.02)
+    # ...对称:重复在增量侧同样不得抛
+    out2 = splice_close(
+        series(["2026-06-25", "2026-06-26"], [100.0, 102.0]),
+        series(["2026-06-26", "2026-06-26", "2026-06-29"], [510.0, 510.0, 515.1]),
+    )
+    assert out2.loc[pd.Timestamp("2026-06-29", tz="UTC")] == pytest.approx(103.02)
+
+
 def test_float_on_a_duplicated_loc_really_raises_positive_control() -> None:
     """阳性对照:被主张的机制本身。``float()`` 作用在 ``.loc[重复标签]`` 回来的 Series 上
     确实抛 ``TypeError`` —— 若 pandas 哪天允许了,上面两条探针就不再是在量这件事。"""
@@ -291,6 +320,66 @@ def test_duplicate_vendor_timestamps_are_deduplicated(adapter_id: str, tmp_path:
     assert len(df) == 2
 
 
+def test_a_duplicated_archive_row_does_not_move_any_adjusted_close(tmp_path: Path) -> None:
+    """qs-e1nu.21(5) 的**值**判据,不是形状判据 —— 复审(#653)抓到的第七个问题就在这条缝上。
+
+    `CNStockSource._adjust` 在 fornax 的真实 schema 下走 ``pre_close`` 分支:
+    ``close/pre_close - 1`` 反向**累乘**成总收益指数。重复的一行于是把那天的收益放进
+    cumprod 链**两次** —— 10 → 11(+10%)→ 12.1(+10%) 的档案,把中间那天写两遍,输出会变成
+    10.00 / 12.10 / 13.31:那天成了 +21%,而**整条尾巴**跟着抬高。
+
+    这个坏法最要命的地方是它**形状完美**:排好序、无重复 ts、列和 dtype 全对。任何只断形状的
+    测试都抓不到,而 `splice_bars` 会拿这个虚高的锚点去重定基整条 AkShare 尾巴。所以去重必须
+    发生在 `_adjust` **之前**;这条断言把「去重后的价格 == 干净档案的价格」钉死,位置写错就红。
+
+    fixture 刻意用 fornax 的真实 schema(``pre_close`` 有值、``factor`` 恒 1.0):这正是第一轮
+    漏掉它的原因 —— 原 fixture 只写 ``factor``,而 ``factor`` 分支是逐行相乘、对重复免疫,
+    于是探针从来没有走过生产数据实际走的那条分支。"""
+    from quant.data.sources.cn_stock_src import CNStockSource
+
+    dates = ["2024-01-02", "2024-01-03", "2024-01-04"]
+    closes = [10.0, 11.0, 12.1]  # +10% 每天
+
+    _write_fornax_jqdata_parquet(tmp_path / "clean", "000001", dates, closes)
+    _write_fornax_jqdata_parquet(tmp_path / "dup", "000001", dates, closes, duplicate="2024-01-03")
+
+    sym = Symbol.parse("cn.stock.000001")
+    clean = CNStockSource(root=tmp_path / "clean").fetch_bars(sym, _START, _END)
+    dup = CNStockSource(root=tmp_path / "dup").fetch_bars(sym, _START, _END)
+
+    pd.testing.assert_frame_equal(dup, clean)
+    # ...and spelled out, so a failure names the corruption rather than dumping a frame diff:
+    assert dup["close"].tolist() == pytest.approx([10.0, 11.0, 12.1]), (
+        "重复的档案行进了 cumprod —— 去重发生在 _adjust 之后"
+    )
+    assert dup["close"].pct_change().dropna().tolist() == pytest.approx([0.1, 0.1])
+
+
+def test_the_duplicate_really_double_compounds_when_it_reaches_adjust_positive_control(
+    tmp_path: Path,
+) -> None:
+    """阳性对照:上面那条断言量的是真事。直接把带重复行的档案喂给 ``_adjust``(即绕过修好的
+    去重位置),中间那天确实变成 12.1 而不是 11.0 —— 也就是说,只要去重晚一步,损坏就发生。
+
+    这条同时钉住 fixture 走的是 ``pre_close`` 分支:若哪天 fixture 退回只写 ``factor``,
+    这里会拿到 11.0,对照当场失效并说明原因。"""
+    from quant.data.sources.cn_stock_src import _adjust
+
+    _write_fornax_jqdata_parquet(
+        tmp_path / "dup",
+        "000001",
+        ["2024-01-02", "2024-01-03", "2024-01-04"],
+        [10.0, 11.0, 12.1],
+        duplicate="2024-01-03",
+    )
+    raw = pd.read_parquet(tmp_path / "dup" / "daily" / "price" / "000001.parquet")
+    assert "pre_close" in raw.columns, "fixture 必须走 pre_close 分支(生产数据走的那条)"
+    adj, _scale = _adjust(raw.sort_values("date", kind="stable").reset_index(drop=True))
+    assert adj.tolist() == pytest.approx([10.0, 11.0, 12.1, 13.31]), (
+        "重复行没有双重复利 —— 这条对照失去了检测能力,重读 _adjust"
+    )
+
+
 def test_the_dedup_fixtures_really_feed_a_duplicate_positive_control(tmp_path: Path) -> None:
     """阳性对照:喂进去的载荷确实带重复。若某个 fixture 在**到达适配器之前**就把重复吃掉了
     (例如 parquet 写入去重、hist_fn 自己 dedup),上面那条探针会在什么都没做的适配器上变绿。"""
@@ -299,6 +388,44 @@ def test_the_dedup_fixtures_really_feed_a_duplicate_positive_control(tmp_path: P
     on_disk = pd.read_parquet(tmp_path / "cn" / "daily" / "price" / "000001.parquet")
     assert on_disk["date"].duplicated().sum() == 1
     assert _akshare_hist_fn(dates)("000001", "daily", "", "", "hfq")["日期"].duplicated().sum() == 1
+
+
+def test_raw_bars_and_raw_adjustment_scale_pick_the_same_duplicate_row(tmp_path: Path) -> None:
+    """#653 F2:``raw_bars`` 与 ``raw_adjustment_scale`` 在**内容不同**的重复行上必须选同一行。
+
+    这两个函数存在的理由(qs-spuj §2.2)就是「复权乘数只在一处算出,绝不二次推导」——
+    ``raw_adjustment_scale`` 的 docstring 逐字这么写。但 ``raw_bars`` 用的是 pandas 默认的
+    ``keep="first"``,而 ``raw_adjustment_scale`` 用 ``keep="last"``:同一个 helper、不同的行,
+    于是那条保证在**有差异的重复行上早就是假的**。
+
+    而 raw 区的重复行确实可能不同:它是本地档案,重摄入会带来 EODHD 对 ``adjusted_close``
+    的修订。第一轮我在 base.py 里把 raw 列进「重发的闭合蜡烛内容相同、选哪份不可观测」的
+    具名例外——**那句话对 raw 是错的**,这条断言就是它的反证。"""
+    from quant.data.raw import raw_adjustment_scale, raw_bars
+
+    d = tmp_path / "raw" / "eodhd" / "eod" / "US"
+    d.mkdir(parents=True, exist_ok=True)
+    # 2024-01-03 出现两次,adjusted_close 不同 —— 后写的那行是 vendor 的修订
+    pd.DataFrame(
+        {
+            "date": ["2024-01-02", "2024-01-03", "2024-01-03"],
+            "open": [10.0, 10.0, 10.0],
+            "high": [10.0, 10.0, 10.0],
+            "low": [10.0, 10.0, 10.0],
+            "close": [10.0, 10.0, 10.0],
+            "adjusted_close": [10.0, 5.0, 8.0],  # 5.0 = 陈旧, 8.0 = 修订
+            "volume": [_VOL] * 3,
+        }
+    ).to_parquet(d / "AAPL.parquet", index=False)
+
+    bars = raw_bars("US", "AAPL", root=str(tmp_path))
+    scale = raw_adjustment_scale("US", "AAPL", root=str(tmp_path))
+    at = pd.Timestamp("2024-01-03", tz="UTC")
+
+    assert bars.loc[bars["ts"] == at, "close"].tolist() == [8.0], "raw_bars 留下了陈旧的那行"
+    # 同一天、同一个乘数:两个函数必须对齐,否则 §2.2 的「只算一处」只是文字
+    assert scale.loc[at] == pytest.approx(0.8)
+    assert bars.loc[bars["ts"] == at, "close"].iloc[0] / 10.0 == pytest.approx(float(scale.loc[at]))
 
 
 # ---------------------------------------------------------------------------
@@ -427,6 +554,49 @@ def _yahoo_payload(timestamps: list[int]) -> dict[str, Any]:
             "error": None,
         }
     }
+
+
+def _write_fornax_jqdata_parquet(
+    root: Path,
+    code: str,
+    dates: Sequence[str],
+    closes: Sequence[float],
+    *,
+    duplicate: str | None = None,
+) -> None:
+    """The **fornax** jqdata schema: ``pre_close`` populated, ``factor`` a 1.0 no-op.
+
+    Distinct from :func:`_write_jqdata_parquet` on purpose. That one writes ``factor`` only, so
+    ``_adjust`` takes its per-row-multiply branch — which is immune to duplicated rows and
+    therefore could never have caught the cumprod corruption (#653 F1). Production data takes
+    the ``pre_close`` branch, so a probe about *values* has to write ``pre_close``.
+
+    ``duplicate=<date>`` writes that date's row twice, in place (the archive artifact being
+    modelled), leaving the ``pre_close`` chain otherwise intact."""
+    pdir = root / "daily" / "price"
+    pdir.mkdir(parents=True, exist_ok=True)
+    # pre_close[i] = the previous row's close; the first bar anchors on itself (zero return).
+    rows = [
+        (d, c, closes[i - 1] if i else c)
+        for i, (d, c) in enumerate(zip(dates, closes, strict=True))
+    ]
+    if duplicate is not None:
+        at = next(i for i, (d, _c, _p) in enumerate(rows) if d == duplicate)
+        rows.insert(at + 1, rows[at])
+    n = len(rows)
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime([d for d, _c, _p in rows]),
+            "open": [c * 0.99 for _d, c, _p in rows],
+            "high": [c * 1.01 for _d, c, _p in rows],
+            "low": [c * 0.98 for _d, c, _p in rows],
+            "close": [c for _d, c, _p in rows],
+            "pre_close": [p for _d, _c, p in rows],
+            "volume": [_VOL] * n,
+            "factor": [1.0] * n,  # fornax: factor is a no-op, pre_close is what adjusts
+            "paused": [0.0] * n,
+        }
+    ).to_parquet(pdir / f"{code}.parquet")
 
 
 def _write_jqdata_parquet(root: Path, code: str, dates: Sequence[str]) -> None:

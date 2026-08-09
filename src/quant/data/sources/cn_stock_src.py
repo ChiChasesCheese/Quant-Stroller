@@ -72,9 +72,21 @@ class CNStockSource(DataSource):
         df = pd.read_parquet(fp)
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
-        # Stable: the dedup at the bottom keeps the LAST copy of a repeated date (base.py's
-        # contract), which is only the archive's own later row if ties are not reshuffled here.
-        df = df.sort_values("date", kind="stable").reset_index(drop=True)
+        # Dedup BEFORE _adjust, and the order is load-bearing rather than stylistic (qs-e1nu.21,
+        # review #653). _adjust back-cumulates ``close/pre_close - 1`` into a total-return index,
+        # so a repeated archive row puts that day's return into the cumprod TWICE: an archive
+        # running 10 -> 11 -> 12.1 (+10%/day) with the middle row written twice comes out
+        # 10.00 / 12.10 / 13.31 — that day becomes +21% and the entire tail is lifted with it.
+        # Deduplicating the OUTPUT instead cannot repair that: the damage is already inside every
+        # subsequent price, the frame's SHAPE is perfect (sorted, unique ts, right dtypes), and
+        # `splice_bars` would then rebase the whole AkShare tail off the inflated anchor. Nothing
+        # downstream can detect it. keep="last" on a stable sort keeps the archive's own later
+        # row, per base.py.
+        df = (
+            df.sort_values("date", kind="stable")
+            .drop_duplicates("date", keep="last")
+            .reset_index(drop=True)
+        )
         adj_close, scale = _adjust(df)
         out = pd.DataFrame(
             {
@@ -94,8 +106,10 @@ class CNStockSource(DataSource):
             }
         )
         mask = (out["ts"] >= to_utc(start)) & (out["ts"] <= to_utc(end))
-        # A repeated row in the archive is an archive artifact, not two bars — one row per ts.
-        return out.loc[mask, _COLUMNS].drop_duplicates("ts", keep="last").reset_index(drop=True)
+        # No dedup here: it already happened above, on ``date``, before _adjust ran. A second one
+        # would be dead code that reads like the guarantee, and the next reader would "simplify"
+        # by keeping this one and dropping the load-bearing one.
+        return out.loc[mask, _COLUMNS].reset_index(drop=True)
 
 
 def _adjust(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:

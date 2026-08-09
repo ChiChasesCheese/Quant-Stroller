@@ -66,11 +66,16 @@ class DataSource(ABC):
     later one wins** — a re-sent bar is either identical or a revision, and a revision is what
     the vendor most recently believes. ``eodhd_intraday`` implements exactly that
     (``keep="last"``, pinned by its chunk-boundary test), as do the adapters brought into line
-    in qs-e1nu.21. ``ccxt`` / ``gecko`` / ``eodhd_eod`` / ``raw`` / ``openbb`` predate the rule
-    and use pandas' default ``keep="first"``; for them the repeat is a re-sent *closed* candle,
-    i.e. an identical row, so the choice is not observable. Do not "unify" those without a
-    recorded payload where the copies actually differ — and if you add a vendor whose repeats do
-    differ, keep the later one and pin it with such a payload.
+    in qs-e1nu.21 — including ``raw``, which needed it: that zone is a local archive that gets
+    re-ingested and EODHD restates ``adjusted_close`` after a corporate action, so its repeats
+    genuinely differ, and its ``keep="first"`` was additionally disagreeing with
+    ``raw_adjustment_scale``'s ``keep="last"`` on the same file (qs-spuj §2.2's "computed in
+    exactly one place" was broken for differing rows). ``ccxt`` / ``gecko`` / ``eodhd_eod`` /
+    ``openbb`` still use pandas' default ``keep="first"``; those four talk to *live paginated
+    endpoints* where the repeat is a re-sent **closed** candle, i.e. an identical row, so the
+    choice is not observable. Do not "unify" those without a recorded payload where the copies
+    actually differ — and if you add a vendor whose repeats do differ, keep the later one and
+    pin it with such a payload.
 
     **The five value columns are floating point, and ``volume`` in particular is ``float64``.**
     An ``int64`` column has no representation for NaN, so in an adapter that passes an integer
@@ -84,6 +89,14 @@ class DataSource(ABC):
     fixture happened to hand it floats. Only ``volume`` is exercised that way because it is the
     only one vendors actually ship as an integer (a share count); the OHLC columns arrive
     floating point from every vendor in the fleet.
+
+    Be precise about what that bought, because it is one step and not two: the dtype now *can*
+    carry NaN, but four adapters still WRITE ``0.0`` for "no volume information" —
+    ``openbb.to_bars`` (``fillna(0.0)``), ``polymarket`` (its endpoint has no volume at all),
+    ``npz_matrix`` (``np.zeros`` when the matrix ships no volume field) and ``cn_stock`` (when
+    the parquet has no volume column). So the ambiguity this paragraph describes is *expressible*
+    now, not yet *absent*. Making those four say NaN changes what downstream liquidity screens
+    see and belongs in its own ticket, not in a dtype fix.
 
     An empty result carries these same dtypes — build it with :func:`empty_bars`, never
     ``pd.DataFrame(columns=...)`` (see that function for the pandas-2 concat time-bomb).

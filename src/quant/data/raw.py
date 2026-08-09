@@ -159,7 +159,17 @@ def raw_bars(
         for col in ("open", "high", "low", "close"):
             out[col] = pd.to_numeric(raw[col], errors="coerce")
     out["volume"] = pd.to_numeric(raw["volume"], errors="coerce").astype("float64")
-    out = out.dropna(subset=["close"]).drop_duplicates(subset=["ts"]).sort_values("ts")
+    # keep="last" — NOT pandas' default (qs-e1nu.21, review #653). This zone is a local archive
+    # that gets re-ingested, and EODHD restates ``adjusted_close`` after a corporate action, so a
+    # repeated ``date`` here can genuinely DIFFER: the later-appended row is the vendor's
+    # revision. The default kept the stale one. Worse, it disagreed with
+    # :func:`raw_adjustment_scale` below, which has always used ``keep="last"`` on this same
+    # file order — so on a differing duplicate the two picked different rows, and the qs-spuj
+    # §2.2 guarantee those two functions exist to make ("the scale is computed in exactly one
+    # place, never re-derived") was already broken. Deduplicating on FILE order rather than after
+    # the sort is deliberate and is what makes them agree: file order is the archiver's append
+    # order, and agreement requires both functions to rank the copies the same way.
+    out = out.dropna(subset=["close"]).drop_duplicates(subset=["ts"], keep="last").sort_values("ts")
     if start is not None:
         out = out[out["ts"] >= to_utc(start)]
     if end is not None:

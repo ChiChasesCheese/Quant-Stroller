@@ -913,7 +913,7 @@ def test_spliced_cn_survives_a_duplicate_timestamp_on_either_side() -> None:
     A duplicated anchor date used to make ``.loc`` return a Series, and ``float()`` on a Series
     raises ``TypeError: cannot convert the series to <class 'float'>``. It was reachable rather
     than theoretical for two reasons, both since closed: neither constituent adapter dedup'd
-    (they do now — the ``PASSES_DUPLICATE_TS_THROUGH`` registry above is empty), and the
+    (they do now — the ``PASSES_DUPLICATE_TS_THROUGH`` registry above was deleted), and the
     ``splice_bars`` call sits OUTSIDE ``fetch_bars``'s ``try/except Exception: return hist``, so
     the TypeError propagated to the caller instead of degrading the way the seam's other failure
     modes do.
@@ -921,7 +921,12 @@ def test_spliced_cn_survives_a_duplicate_timestamp_on_either_side() -> None:
     **The call site is still outside that guard, deliberately.** Degrading here would silently
     drop the fresh AkShare increment — the CN paper track's out-of-sample clock would stop
     ticking with nothing raised — and would also swallow ``SpliceError`` (no rebase overlap),
-    which is a genuine caller mistake. The fix went into ``splice_bars`` itself, which
+    which is a separate question this ticket does not settle: a duplicate ts is a data *shape*
+    the splice can fix and must not hide, whereas a missing overlap is a data *condition* it
+    cannot (review #653 reached it with nothing worse than a name suspended across the whole
+    overlap window). Whether the seam should degrade on that — an explicit ``except
+    SpliceError``, never a blanket one — is its own ticket. The fix went into ``splice_bars``,
+    which
     deduplicates both sides (last copy wins, like the neighbouring ``splice_guidance`` always
     did for its key). This test therefore asserts *the increment still arrives*, not merely that
     nothing raised — a degrade-to-history "fix" has to fail here."""

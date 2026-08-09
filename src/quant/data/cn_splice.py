@@ -45,8 +45,16 @@ def _dedup_index(obj: _Indexed) -> _Indexed:
     duplicated timestamp is not an outage; it is a data *shape* this function can handle exactly.
     Degrading on it would silently drop the fresh increment — the CN paper track's out-of-sample
     clock would stop ticking with no error anywhere, which is the failure mode this seam exists to
-    prevent. Widening the guard would also swallow :class:`SpliceError` (no overlap), a genuine
-    caller mistake that has to stay loud.
+    prevent.
+
+    Widening the guard would also swallow :class:`SpliceError` (no overlap) — and that is a
+    *separate* judgement, deliberately not settled here. Review #653 reproduced a pure-data route
+    to it: a name suspended across the whole overlap window has no bar in common with the
+    increment, so ``SpliceError`` escapes ``fetch_bars`` on nothing worse than a long halt. A
+    duplicated timestamp is a data *shape* this function can fix, so it must not be swallowed; a
+    missing overlap is a data *condition* this function genuinely cannot resolve, and whether the
+    seam should degrade on it (an explicit ``except SpliceError``, not a blanket ``except``) is
+    its own ticket. Do not read this paragraph as a claim that today's escape is correct.
 
     ``keep="last"`` matches the bars contract (``quant.data.base``): a re-sent bar is either
     identical or a revision, and the revision is what the vendor most recently believes. The
