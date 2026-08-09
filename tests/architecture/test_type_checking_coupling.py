@@ -13,17 +13,26 @@ This was verified, not assumed: injecting
 ``quant/data/baseline.py`` leaves ``lint-imports`` reporting *9 kept, 0 broken* while
 ``test_no_forbidden_edge_hides_in_a_type_checking_block`` below goes red.
 
-So this guard reads the same contract file and re-checks the ``forbidden`` and
-``independence`` edges against ``if TYPE_CHECKING:`` blocks, which import-linter has
-been told to skip. Edges are *derived from* ``.importlinter`` rather than hardcoded,
-so a new forbidden contract is covered the day it lands — the ratchet cannot be
-out-of-date with the thing it ratchets.
+So this guard reads the same contract file and re-checks the banned edges against
+``if TYPE_CHECKING:`` blocks, which import-linter has been told to skip. Edges are
+*derived from* ``.importlinter`` rather than hardcoded, so a new forbidden contract is
+covered the day it lands — the ratchet cannot be out-of-date with the thing it ratchets.
+
+Three edge sources, all one-way "A may not import B": ``forbidden`` contracts,
+``independence`` contracts (symmetric, so both directions), and the ``acyclic``
+contract's shrink-only ``ignore_imports`` list — see ``_contract_edges`` for why that
+last one belongs here more than anywhere else.
+
+Deliberately *not* derived: the ``layers`` tiers contract. Measured, it would add 10
+banned pairs and also finds zero hits, so adopting it is cheap — but a tier inversion
+hidden in a type-only import is a different enough failure to deserve its own decision
+rather than a silent widening here.
 
 Status at introduction: **zero** violations across the 19 ``if TYPE_CHECKING:`` imports
-in ``src/quant``. This guard is therefore preventive, not corrective — it is a ratchet
-against a future escape, and ``test_scanner_flags_an_injected_escape`` is what proves
-it can actually go red, since the real scan alone would pass just as happily if the
-scanner were broken.
+in ``src/quant`` (14 of them quant-internal). This guard is therefore preventive, not
+corrective — it is a ratchet against a future escape, and
+``test_scanner_flags_an_injected_escape`` is what proves it can actually go red, since
+the real scan alone would pass just as happily if the scanner were broken.
 """
 
 from __future__ import annotations
@@ -44,7 +53,11 @@ Edge = tuple[str, str, str]
 
 
 def _contract_edges() -> list[Edge]:
-    """Derive one-way banned edges from ``.importlinter`` forbidden + independence."""
+    """Derive one-way banned edges from ``.importlinter``.
+
+    Covers ``forbidden``, ``independence`` (symmetric, so both directions), and the
+    ``acyclic`` contract's shrink-only ``ignore_imports`` list.
+    """
     cfg = configparser.ConfigParser()
     cfg.read(CONTRACT, encoding="utf-8")
     edges: list[Edge] = []
@@ -62,6 +75,19 @@ def _contract_edges() -> list[Edge]:
             # independence is symmetric: neither module may import the other
             mods = block.get("modules", "").split()
             edges.extend((a, b, name) for a in mods for b in mods if a != b)
+        elif ctype.startswith("acyclic"):
+            # The shrink-only tolerated couplings. They belong here more than anywhere
+            # else: the cheapest *fake* way to shrink that list is to push the import
+            # under `if TYPE_CHECKING:` — the cycle vanishes from the runtime graph, the
+            # ignore line gets deleted as "done", and the coupling survives untouched.
+            # All four are ordinary runtime imports today, so this adds zero hits now and
+            # fires precisely on that dishonest shrink.
+            for line in block.get("ignore_imports", "").splitlines():
+                head, sep, tail = line.partition("->")
+                if sep:
+                    edges.append(
+                        (head.strip(), tail.strip(), f"{name} (shrink-only ignore_imports)")
+                    )
     return edges
 
 
@@ -83,27 +109,42 @@ def _is_type_checking_test(node: ast.expr) -> bool:
     return False
 
 
-def _module_name(path: Path, root: Path) -> str:
+def _module_name(path: Path, root: Path) -> tuple[str, bool]:
+    """Dotted module name plus whether the file is a package ``__init__``."""
     parts = list(path.relative_to(root).with_suffix("").parts)
-    if parts and parts[-1] == "__init__":
+    is_pkg = bool(parts) and parts[-1] == "__init__"
+    if is_pkg:
         parts.pop()
-    return ".".join(parts)
+    return ".".join(parts), is_pkg
 
 
-def _resolve(node: ast.ImportFrom, importer: str) -> str:
+def _resolve(node: ast.ImportFrom, importer: str, *, is_pkg: bool) -> str:
     """Resolve a possibly-relative ``from ... import`` to an absolute dotted module.
 
     ``src/quant`` has no relative imports today; handled anyway so that adding one
     cannot silently punch a hole in the guard.
+
+    A relative import resolves against the *package containing* the importer. For a plain
+    module ``pkg.mod`` that means stripping ``mod``, but for a package's own
+    ``__init__.py`` it means stripping nothing: ``from . import x`` inside
+    ``quant/data/__init__.py`` is ``quant.data.x``, not ``quant.x``. Treating the package
+    root like a module strips one component too many, so a banned edge resolves to a
+    shorter, unmatched path and slips through — a false *negative*, the one failure mode
+    a guard must not have. Pinned by
+    ``test_scanner_resolves_relative_imports_from_a_package_root``.
     """
     if not node.level:
         return node.module or ""
+    strip = node.level - 1 if is_pkg else node.level
     base = importer.split(".")
-    del base[len(base) - node.level :]
+    if strip:
+        del base[len(base) - strip :]
     return ".".join([*base, node.module]) if node.module else ".".join(base)
 
 
-def _type_checking_imports(tree: ast.Module, importer: str) -> list[tuple[int, str]]:
+def _type_checking_imports(
+    tree: ast.Module, importer: str, *, is_pkg: bool
+) -> list[tuple[int, str]]:
     """Absolute module names imported *only* under ``if TYPE_CHECKING:``."""
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
@@ -113,7 +154,7 @@ def _type_checking_imports(tree: ast.Module, importer: str) -> list[tuple[int, s
         for stmt in node.body:
             for sub in ast.walk(stmt):
                 if isinstance(sub, ast.ImportFrom):
-                    found.append((sub.lineno, _resolve(sub, importer)))
+                    found.append((sub.lineno, _resolve(sub, importer, is_pkg=is_pkg)))
                 elif isinstance(sub, ast.Import):
                     found.extend((sub.lineno, alias.name) for alias in sub.names)
     return found
@@ -132,8 +173,8 @@ def scan(root: Path, edges: list[Edge]) -> list[str]:
     hits: list[str] = []
     for path in sorted(root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        importer = _module_name(path, root)
-        for lineno, imported in _type_checking_imports(tree, importer):
+        importer, is_pkg = _module_name(path, root)
+        for lineno, imported in _type_checking_imports(tree, importer, is_pkg=is_pkg):
             for source, target, contract in edges:
                 if _within(importer, source) and _within(imported, target):
                     hits.append(
@@ -160,6 +201,9 @@ def test_edges_are_derived_from_the_contract_file() -> None:
     assert ("quant.data", "quant.experiment") in pairs
     assert ("quant.alpha", "quant.broker") in pairs
     assert ("quant.broker", "quant.alpha") in pairs
+    # ...and that the shrink-only ignore list is covered, not just the hard contracts
+    assert ("quant.config_markets", "quant.data.ingest") in pairs
+    assert ("quant.data.options.signals", "quant.macro.overlay") in pairs
 
 
 def test_type_checking_blocks_are_actually_being_scanned() -> None:
@@ -167,7 +211,8 @@ def test_type_checking_blocks_are_actually_being_scanned() -> None:
     total = 0
     for path in sorted(SRC_QUANT.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        total += len(_type_checking_imports(tree, _module_name(path, SRC)))
+        importer, is_pkg = _module_name(path, SRC)
+        total += len(_type_checking_imports(tree, importer, is_pkg=is_pkg))
     assert total > 10, f"only {total} TYPE_CHECKING imports found — is the walk broken?"
 
 
@@ -201,6 +246,9 @@ def _write(root: Path, dotted: str, body: str) -> None:
         ("quant.alpha.sneaky", "from quant.broker.base import BaseBroker"),
         # plain `import x` form, not just `from x import y`
         ("quant.alpha.sneaky", "import quant.execution.live"),
+        # a shrink-only ignore edge pushed under TYPE_CHECKING — the dishonest way to
+        # "close" an ignore_imports line without doing any of the decoupling work
+        ("quant.config_markets", "from quant.data.ingest import load_bars"),
     ],
 )
 def test_scanner_flags_an_injected_escape(tmp_path: Path, importer: str, escape: str) -> None:
@@ -216,6 +264,27 @@ def test_scanner_flags_an_injected_escape(tmp_path: Path, importer: str, escape:
     )
     hits = scan(tmp_path, EDGES)
     assert hits, f"scanner missed a TYPE_CHECKING escape: {importer} / {escape}"
+
+
+def test_scanner_resolves_relative_imports_from_a_package_root(tmp_path: Path) -> None:
+    """A relative escape written in a package's own ``__init__.py`` must still be caught.
+
+    ``from ..experiment import gates`` inside ``quant/data/__init__.py`` is
+    ``quant.experiment``. Resolving it as if the file were a plain module strips one
+    component too many and yields the bare name ``experiment``, which matches no edge —
+    the guard would go green on a real violation. ``quant.data.__init__`` is exactly the
+    file qs-e1nu.20 just gave a body to, so this stopped being hypothetical in this very
+    PR: the front door is now the one package root in the repo most likely to grow a
+    type-only import.
+    """
+    _write(
+        tmp_path,
+        "quant.data.__init__",
+        "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from ..experiment import gates\n",
+    )
+    hits = scan(tmp_path, EDGES)
+    assert hits, "relative escape from a package __init__ was mis-resolved and missed"
+    assert "quant.data -> quant.experiment" in hits[0], hits
 
 
 def test_scanner_leaves_sanctioned_type_checking_imports_alone(tmp_path: Path) -> None:

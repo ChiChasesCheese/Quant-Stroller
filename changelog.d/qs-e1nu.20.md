@@ -12,6 +12,18 @@
   `if TYPE_CHECKING:` 就能让 `lint-imports` 变绿而耦合分毫未动。已实证——注入
   `data → experiment` 的类型级逃逸后 `lint-imports` 仍报 9 kept / 0 broken,本守卫红。
   禁边从 `.importlinter` 契约派生而非硬编码。现状零违规,故是棘轮而非修复。
+- **修复(守卫自身,接手复审补)**:上述守卫的相对导入解析对**包根**少剥了一层。
+  `_module_name` 已把 `quant/data/__init__.py` 归一成 `quant.data`,`_resolve` 却仍按普通模块
+  再剥一层,于是该文件里的 `from ..experiment import gates` 解析成裸名 `experiment`,匹配不上
+  任何禁边——**假阴性**,守卫最不该有的失效方式。改为按 `is_pkg` 决定剥几层
+  (`node.level - 1 if is_pkg else node.level`),并补
+  `test_scanner_resolves_relative_imports_from_a_package_root` 钉死。这条恰好不是假想:
+  本票刚给 `quant/data/__init__.py` 写了正门,它现在是全仓最可能长出类型级导入的那个包根。
+- **变更(接手复审补)**:禁边集合补上 `acyclic` 契约的 shrink-only `ignore_imports`
+  四条(票据 AC 点名的「既有 ignore 边」)。它们比硬契约更需要这层保护:把 ignore 列表
+  「缩短」最省事的**假**做法,就是把那条导入塞进 `if TYPE_CHECKING:`——运行时图里的环消失、
+  ignore 行作为「已完成」被删掉、耦合原样还在。四条今天都是普通运行时导入,故新增零命中,
+  只在那种不诚实的收缩发生时才响;另加一条对应的注入式反例。
 - **新增**:三条待切缝的 digest 金样——`alpha→portfolio→book`、
   `strategy→execution→broker`、`data→macro`。既有集成测试断的全是不等式且输入随机,
   扛得过几乎任何重构;金样在冻结输入上钉住数字本身。
