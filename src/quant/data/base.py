@@ -12,11 +12,9 @@ import pandas as pd
 
 from quant.core.symbols import Symbol
 
-#: The canonical bars schema, in order. Order is load-bearing: the panel builders and
-#: ``bars_to_panels`` index positionally in places.
-BAR_COLUMNS: tuple[str, ...] = ("ts", "open", "high", "low", "close", "volume")
-
-#: The dtype every bars frame carries, empty or not (see :func:`empty_bars`).
+#: The canonical bars schema and the dtype every bars frame carries, empty or not (see
+#: :func:`empty_bars`). Insertion order IS the column order, which is load-bearing — the panel
+#: builders and ``bars_to_panels`` index positionally in places.
 _BAR_DTYPES: dict[str, str] = {
     "ts": "datetime64[ns, UTC]",
     "open": "float64",
