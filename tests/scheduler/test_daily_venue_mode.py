@@ -508,17 +508,48 @@ def test_the_demo_broker_comes_from_the_venue_switch() -> None:
 def test_the_demo_refuses_to_run_against_a_real_venue(monkeypatch: pytest.MonkeyPatch) -> None:
     """A demo places orders from a toy signal. Until qs-e1nu.8 the only thing between it
     and a real venue was that the line said ``PaperBroker(...)`` — a guarantee about the
-    code as written, not about the configuration it runs under."""
+    code as written, not about the configuration it runs under.
+
+    The factory is stubbed rather than driven through real credentials on purpose. A
+    version of this test that set ``alpaca_api_key='k'`` and let ``resolve_brokers`` build
+    an actual ``AlpacaBroker`` passed locally (a developer ``.env`` has real keys) and
+    failed in CI with ``RuntimeError: ALPACA_API_KEY not set`` — ``AlpacaBroker.__init__``
+    reads ``settings()`` itself, not the patched factory settings. The claim here is about
+    what ``demo_broker`` does with a non-paper broker, so the broker is handed to it
+    directly and no credential path is involved at all.
+    """
+    import quant.scheduler.flows.daily as daily_mod
     from quant.scheduler.flows.daily import demo_broker
 
+    monkeypatch.setattr(daily_mod, "resolve_brokers", lambda market, **kw: [_NotPaper()])
+
+    with pytest.raises(LiveBrokerConfigError, match="never runs against a real venue"):
+        demo_broker("us.stock", cash=50_000.0)
+
+
+def test_the_demo_asks_the_switch_which_venue_it_would_get(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The other half: the reject above only means anything if the mode reaching the
+    factory is the CONFIGURED one — a `demo_broker` that hard-coded ``mode='paper'`` would
+    pass the test above forever while consulting nothing."""
+    import quant.scheduler.flows.daily as daily_mod
+    from quant.scheduler.flows.daily import demo_broker
+
+    seen: list[Any] = []
+
+    def _spy(market: str, **kw: Any) -> list[BaseBroker]:
+        seen.append((market, kw.get("mode")))
+        return [PaperBroker(initial_cash=float(kw.get("initial_cash", 0.0)))]
+
+    monkeypatch.setattr(daily_mod, "resolve_brokers", _spy)
     monkeypatch.setattr(
-        broker_factory,
-        "_settings",
-        lambda: Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
+        broker_factory, "_settings", lambda: Settings(venue_mode="sandbox", alpaca_api_key="")
     )
 
-    with pytest.raises(LiveBrokerConfigError):
-        demo_broker("us.stock", cash=50_000.0)
+    demo_broker("us.stock", cash=50_000.0)
+
+    assert seen == [("us.stock", "sandbox")]
 
 
 def test_place_paper_orders_checks_its_venue_at_runtime() -> None:
