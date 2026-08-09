@@ -104,10 +104,21 @@ shrink-only、并有测试断言三条已退休的 ignore 不许回来。报告�
 | podJ:656 | lookback=21, holding=hold∈{1,5,10,20} | max(21,hold)=**21** | max(21,20)=**21** | **一致 —— 上轮 agent 报「每个非最长臂都错」是看公式形状没代数值,已证伪** |
 | podA:194 / podG:188 / podH:365 / podI:485 / podK:625 | — | — | 同公式 | 一致 |
 
-两层后果:(a) 5 个 pod 的 `worst_fold_sharpe` 量的是 OOS 从未按其生成的窗口,而 `worst_fold ≥ 0`
-是 PASS 硬条款;(b) **比审计更深**——podD/podE 是向 harness *少报了真实回看*,它们写进 ledger 的
-OOS 本身就欠 embargo,这是判决数字的泄漏风险,不只是 fold 分解错位。→ 票 `qs-shaj`(探针+FoldStats)、
-`qs-e1nu.6`(pod 迁移+重宣判)。
+**第三轮更正(2026-08-08,#638 复审实测,证伪了我上一轮的两层后果):**
+`purged_embargo_split` 的 embargo **只动 `train_end`**,test 折 spans 只由 n_folds + index 长度决定;
+而冻结信号路径的 `VectorEngine.oos_returns` **完全不消费 train**(11 个 pod 全走冻结路径,零
+`reestimate`/`signal_factory` 命中)。实测:embargo 5/20/60/90 下 OOS 逐字节相同;lookback 5/20/60
+下 Sharpe 完全相同。所以:(a)「worst_fold 量的是 OOS 从未按其生成的窗口」**不成立**——窗口完全
+相同,五个 pod 的 per-fold 数字与 FoldStats 数值相等;(b) 我上一轮加的「podD/E 少报回看 ⇒ ledger
+OOS 欠 purge」**同样不成立**——冻结路径没有任何东西在 train 上拟合。**站得住的主张**:五个 pod
+记录的 embargo 标签与 harness 不一致 + 11 处对同一量的重复推导——漂移隐患,FoldStats 恰好消掉它;
+podD/E 的修正只是两行申报元数据,不动任何已发布数字(qs-e1nu.16 已按此重定范围)。
+第四层限定(W3 修复轮补出的 F1e,回归测试已钉):embargo 在一般情形确有一条因果通道——**丢折**
+(embargo 大到 n//2 量级时 `purged_embargo_split` 折数变少,幸存折 spans 不变;120 根实测
+5→5 折、60→4、90→2)。在这五个 pod 的实际数据长度上未触发(podD 月频 n≈137,n//2=68>60),
+所以「已发布数字不动」仍成立——但这句限定必须随主张一起携带。
+教训入档:我验了常量、没验机制(没读 splitter)——ADR-0012 的失败模式在复核者自己身上二阶复发。
+→ 票 `qs-shaj`(探针+FoldStats)、`qs-e1nu.6`(pod 迁移)、`qs-e1nu.16`(元数据修正)。
 
 ### P0-4 回撤条款在 4 个 pod 里是空操作(已独立复核坐实)
 
@@ -434,7 +445,7 @@ uv run pytest tests/integration tests/architecture tests/core \
 | --- | --- | --- |
 | P0-1 开机对账零生产调用者(收窄后) | 分支+main 两次 grep | `qs-e1nu.1` |
 | P0-2 `record()` 无条件覆盖(main 三个调用点)+ alpaca:89/ccxt:118 绕过 transition | grep + 读 SQL + 读适配器 | `qs-p6sx` |
-| P0-3 fold 几何 5/11 错位 + podD/E 少报回看 | **逐 pod 代入常量复核**(本轮升级自"假设") | `qs-shaj` |
+| P0-3 fold 几何 5/11 **标签错位**(数值影响被 #638 复审证伪:冻结路径 embargo 不动 OOS;真实价值=消漂移隐患) | 常量已核;**机制被第三方实测更正** | `qs-shaj` |
 | P0-4 `abs(max_dd)` 四处失效 | **逐行读 + metrics.py:93 符号复核**(升级自"假设") | `qs-jdrb` |
 | P0-5 baseline 闸 401→ERROR + token 泄漏 | pytest 实测 | `qs-wm55` |
 | npz 面板假 survivorship-free 规格 | 既有票(2026-08-03 实测) | `qs-5kkj` |
