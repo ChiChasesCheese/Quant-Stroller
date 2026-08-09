@@ -21,20 +21,24 @@
 # Also labels the container so the host's watchtower (someone else's, already running on
 # fornax) will not pull a new image and restart our gateway mid-session.
 #
-# ONE-TIME SETUP: IB requires the paper-trading API disclaimer to be accepted before it will
-# hold an API session (error 10141, "Paper trading disclaimer must first be accepted for API
-# connection"). IBC auto-accepts the LOGIN warning but not this one -- it lives in the
-# gateway's own API settings dialog, which a headless container has no way to click. Expose
-# VNC once, click it, and it stays accepted:
+# ON ERROR 10141 ("Paper trading disclaimer must first be accepted for API connection"):
+# it is NOT a checkbox. An earlier version of this comment sent someone to
+# Configure -> Settings -> API -> Settings to tick something; the whole page was scrolled and
+# no such option exists. The disclaimer is a MODAL raised on the first API connection attempt,
+# which a headless container cannot show anyone.
+#
+# So the sequence is: expose VNC, THEN make a connection, and click the dialog when it appears:
 #
 #   VNC_PASSWORD=<pick one> scripts/ib_gateway.sh up paper
-#   # connect a VNC client to 127.0.0.1:5900, then in the gateway window:
-#   #   Configure -> Settings -> API -> Settings -> tick the disclaimer / "Enable ActiveX and
-#   #   Socket Clients", OK
+#   # connect a VNC client to 127.0.0.1:5900 and leave the window OPEN
+#   # then, from another shell, attempt any API connection (research/ib_smoke.py will do)
+#   # accept the dialog if one appears
 #   scripts/ib_gateway.sh down paper     # afterwards run without VNC_PASSWORD as usual
 #
-# Symptom before it is accepted: connections succeed briefly and are then cut, which reads as
-# intermittent network trouble rather than a missing checkbox.
+# Symptom before acceptance: connections succeed briefly and are then cut, which reads as
+# intermittent network trouble rather than a pending dialog. On 2026-07-28 the account had
+# already cleared it -- connections succeeded with no dialog at all -- so this may need doing
+# once per account, never again.
 #
 # Usage: scripts/ib_gateway.sh up|down|status|logs [paper|live]
 set -euo pipefail
