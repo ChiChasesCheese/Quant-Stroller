@@ -1,4 +1,4 @@
-## 2026-08-09 · venue_mode 接进生产 book 路径 + 心跳保护 + 账户聚合 + clearance 加固(qs-e1nu.8,[#PR](https://github.com/ChiChasesCheese/Quant-Stroller/pull/PR))
+## 2026-08-09 · venue_mode 接进生产 book 路径 + 心跳保护 + 账户聚合 + clearance 加固(qs-e1nu.8,[#655](https://github.com/ChiChasesCheese/Quant-Stroller/pull/655))
 
 - **修复(主项)**:ADR-0008 的**唯一** venue 开关在唯一的生产 book 例程上**不可达**。
   `scheduler/flows/daily._run_book_path`(`daily_flow(book=...)` 的全部实体)两个分支都直写
