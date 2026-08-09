@@ -34,17 +34,22 @@ import pandas as pd
 from loguru import logger
 from prefect import flow, task
 
+from quant.broker.base import BaseBroker
 from quant.broker.paper import PaperBroker
+from quant.broker.paper_options import PaperOptionsBroker
 from quant.core.cost_model import COST_PROFILE_ARTIFACT
 from quant.core.symbols import Symbol
+from quant.core.types import Position
 from quant.data.health import HealthReport, ReconcileReport, cross_source_reconcile, health_report
 from quant.data.ingest import ingest
 from quant.data.quality import Severity
 from quant.data.storage.duckdb_store import DuckDBStore
 from quant.execution.boot_reconcile import (
     BootClearance,
+    BootClearanceError,
     BootReconcileHaltError,
     require_aligned_boot,
+    require_reconciled,
 )
 from quant.execution.broker_factory import (
     LiveBrokerConfigError,
@@ -567,6 +572,38 @@ def _normalize_marks(
     return out
 
 
+def _venue_clearance(
+    broker: BaseBroker,
+    router: BrokerRouter,
+    clearance: BootClearance | None,
+    *,
+    caller: str,
+) -> BootClearance:
+    """The clearance an engine over ``broker`` may run on (qs-e1nu.8).
+
+    Paper venue → the caller's clearance if it has one, else the named
+    ``for_simulated_venue`` exemption: an object constructed in this process has no
+    "since our last run" to have drifted across.
+
+    Anything else → a clearance that :func:`~quant.execution.boot_reconcile.
+    require_reconciled` accepts for THESE brokers, right now. This is the reader the
+    per-mint token was built for: ``clearance.reconciled`` alone would accept a genuine
+    reconcile of a *different* venue, or one from last week.
+    """
+    if isinstance(broker, PaperBroker | PaperOptionsBroker):
+        return clearance or BootClearance.for_simulated_venue(
+            f"{caller}: in-process simulated venue ({type(broker).__name__}), no persisted "
+            f"local state to reconcile against"
+        )
+    if clearance is None:
+        raise BootClearanceError(
+            f"{caller}: broker {type(broker).__name__} is a real venue — it needs a "
+            f"BootClearance from require_aligned_boot(), not the simulated-venue exemption"
+        )
+    require_reconciled(clearance, router)
+    return clearance
+
+
 def rebalance_book(
     spec: BookSpec,
     *,
@@ -574,11 +611,11 @@ def rebalance_book(
     target_weights: Mapping[str, float] | Mapping[Symbol, float],
     now: datetime | None = None,
     cash: float | None = None,
-    broker: PaperBroker | None = None,
+    broker: BaseBroker | None = None,
     manager: ProtectionManager | None = None,
     equity_curve: pd.Series | None = None,
     clearance: BootClearance | None = None,
-) -> tuple[TickResult, PaperBroker]:
+) -> tuple[TickResult, BaseBroker]:
     """One production reconcile tick via ``protected_tick`` (``LiveEngine.tick`` + locks).
 
     Engine wiring matches papertrack so hermetic same-weights compares are exact.
@@ -591,9 +628,16 @@ def rebalance_book(
     ``clearance`` (qs-e1nu.1) is the engine's boot clearance, threaded down from
     ``_run_book_path``, which mints a REAL one via ``require_aligned_boot`` whenever
     the book has a persisted ``TradeDB`` to reconcile against. ``None`` falls back to
-    the named ``BootClearance.for_simulated_venue`` exemption, valid here because
-    ``broker`` is checked to BE a ``PaperBroker`` at runtime (not merely annotated as
-    one) — an in-process venue with no state that could have drifted between runs.
+    the named ``BootClearance.for_simulated_venue`` exemption, valid ONLY when ``broker``
+    is checked to BE a ``PaperBroker`` at runtime (not merely annotated as one) — an
+    in-process venue with no state that could have drifted between runs.
+
+    A **non-paper** broker is accepted (qs-e1nu.8 — the production book path can now
+    resolve one from ``venue_mode``) but only with a clearance that
+    :func:`~quant.execution.boot_reconcile.require_reconciled` accepts for THIS broker,
+    right now. The old hard ``TypeError`` on any non-``PaperBroker`` is what pinned the
+    whole path to paper; replacing it with "prove you reconciled" keeps the safety
+    property while letting the switch through.
 
     Honest limit (matches ``place_paper_orders``): without a persisted
     ``equity_curve`` the fallback is a single-point series from current account
@@ -603,16 +647,6 @@ def rebalance_book(
     if broker is None:
         engine, broker, _router = book_engine(spec, cash=cash, clearance=clearance)
     else:
-        # qs-e1nu.1: the exemption below is only sound because this venue is in-process.
-        # Everywhere else that claim rests on a raise (`book_engine`/`_replay`) or on the
-        # constructor two lines up; here it rested on a type ANNOTATION alone, which a
-        # runtime caller can ignore. One check makes the justification structural.
-        if not isinstance(broker, PaperBroker):
-            raise TypeError(
-                f"rebalance_book drives the injected-marks paper simulation; "
-                f"broker must be PaperBroker, got {type(broker).__name__} — a real venue "
-                f"needs a real BootClearance from require_aligned_boot (qs-e1nu.1)"
-            )
         router = BrokerRouter([broker])
         risk = RiskManager(
             max_position_pct=spec.max_position_pct,
@@ -622,11 +656,7 @@ def rebalance_book(
             router,
             risk,
             min_trade_notional=spec.min_trade_notional,
-            clearance=clearance
-            or BootClearance.for_simulated_venue(
-                "rebalance_book: caller-supplied in-process PaperBroker, no persisted "
-                "local state to reconcile against"
-            ),
+            clearance=_venue_clearance(broker, router, clearance, caller="rebalance_book"),
         )
 
     normalized_marks = _normalize_marks(marks)
@@ -708,11 +738,17 @@ def place_book_orders(
     so Prefect JSON schema skips BookSpec's ``WeightFn`` callable,
     ``ProtectionManager``'s stateful lock list and the sealed ``BootClearance``
     (same reason as ``daily_flow``'s ``book`` param).
+
+    The ``broker`` check is ``BaseBroker``, not ``PaperBroker`` (qs-e1nu.8): the flat
+    reject on every non-paper venue is the single line that made ADR-0008's venue switch
+    unreachable from production. What replaces it is not laxer — a non-paper broker must
+    arrive with a clearance ``require_reconciled`` accepts (see :func:`_venue_clearance`,
+    called through ``rebalance_book``), which is a stronger claim than "is a PaperBroker".
     """
     if not isinstance(spec, BookSpec):
         raise TypeError(f"spec must be BookSpec, got {type(spec).__name__}")
-    if not isinstance(broker, PaperBroker):
-        raise TypeError(f"broker must be PaperBroker, got {type(broker).__name__}")
+    if not isinstance(broker, BaseBroker):
+        raise TypeError(f"broker must be BaseBroker, got {type(broker).__name__}")
     if clearance is not None and not isinstance(clearance, BootClearance):
         raise TypeError(f"clearance must be BootClearance, got {type(clearance).__name__}")
     result, _ = rebalance_book(
@@ -988,6 +1024,74 @@ def run_risk_calibration(
     return evaluate_risk_calibration(inputs, sink=file_calibration_sink(alert_path))
 
 
+def _book_venue(
+    book: BookSpec,
+    *,
+    cash: float,
+    snapshot: tuple[float, list[Position]] | None,
+    db: TradeDB | None,
+    mode: VenueMode | None = None,
+) -> tuple[BaseBroker, BootClearance]:
+    """The production book path's venue + its boot clearance (qs-e1nu.8).
+
+    ADR-0008's one switch is *which broker the router routes to*, so this asks
+    :func:`~quant.execution.broker_factory.resolve_brokers` rather than naming a class:
+    before this, ``_run_book_path`` said ``PaperBroker(...)`` outright and ``venue_mode``
+    was unreachable from the only production book routine there is.
+
+    The two modes differ in what counts as truth, and therefore in what may be exempted:
+
+    ``paper`` — the venue is an in-memory object that dies with the process, so qs-1kr's
+    persisted ``(cash, positions)`` snapshot IS its state and is seeded into it. Nothing
+    external could have drifted, so the named ``for_simulated_venue`` exemption applies,
+    exactly as before this ticket. **Bit-identical to the pre-qs-e1nu.8 path** — same
+    constructor, same arguments, same order (pinned by
+    ``tests/scheduler/test_daily_venue_mode.py``).
+
+    ``sandbox``/``live`` — the venue's own positions are the truth, so the snapshot is
+    NOT seeded (``resolve_brokers`` hard-rejects that) and there is no exemption: a real
+    :class:`~quant.execution.boot_reconcile.BootClearance` from ``require_aligned_boot``
+    is mandatory. That needs local state to diff against, so a ``trade_db_path`` is
+    required too — without one there is nothing to reconcile, and "reconciled against
+    nothing" is the same claim as "never reconciled".
+    """
+    m: VenueMode = mode or venue_mode()
+    snap_cash, snap_positions = snapshot if snapshot is not None else (None, None)
+    if m == "paper":
+        broker = resolve_brokers(
+            book.market,
+            mode=m,
+            initial_cash=cash if snap_cash is None else snap_cash,
+            slippage_bps=book.slippage_bps,
+            positions=snap_positions,
+        )[0]
+        if db is None:
+            return broker, BootClearance.for_simulated_venue(
+                "_run_book_path: venue_mode='paper' and no trade_db_path — fresh in-process "
+                "simulated venue, nothing persisted across calls to reconcile"
+            )
+        # qs-e1nu.1: the boot gate on the ONE path with persisted local state to reconcile.
+        # Honest limit unchanged in paper mode: the broker was rehydrated FROM `db`'s own
+        # snapshot, so the POSITION leg is aligned by construction. The ORDER leg is a real
+        # check (local in-flight orders the venue does not show), and the wiring is the
+        # point — with a real venue selected above, both legs become real.
+        return broker, require_aligned_boot(BrokerRouter([broker]), db)
+
+    if db is None:
+        raise LiveBrokerConfigError(
+            f"venue_mode={m!r} needs a trade_db_path: a real venue's first order must be "
+            f"preceded by a boot reconcile against persisted local state (qs-e1nu.1), and "
+            f"there is nothing to reconcile without one"
+        )
+    broker = resolve_brokers(
+        book.market,
+        mode=m,
+        initial_cash=cash if snap_cash is None else snap_cash,
+        slippage_bps=book.slippage_bps,
+    )[0]
+    return broker, require_aligned_boot(BrokerRouter([broker]), db)
+
+
 def _run_book_path(
     book: BookSpec,
     *,
@@ -1067,45 +1171,29 @@ def _run_book_path(
         # qs-1kr: resume yesterday's (cash, positions) snapshot when persisted;
         # first-ever tick for this book (or no trade_db_path) starts fresh at cash.
         snapshot = db.load_account() if db is not None else None
-        if snapshot is not None:
-            snap_cash, snap_positions = snapshot
-            broker = PaperBroker(
-                initial_cash=snap_cash, slippage_bps=book.slippage_bps, positions=snap_positions
+        # qs-e1nu.8: ADR-0008's ONE venue switch, finally reachable from the ONE production
+        # book routine. Both branches used to say `PaperBroker(...)` outright, so
+        # `resolve_brokers` was unreachable from here and an operator who set
+        # venue_mode=sandbox/live got a fully successful-looking in-memory simulation —
+        # not a refusal, not an alert. A config error is reported (not raised) for the same
+        # reason a HALT is: an escaping exception skips `publish_routine_alerts`.
+        try:
+            broker, clearance = _book_venue(book, cash=cash, snapshot=snapshot, db=db)
+        except LiveBrokerConfigError as exc:
+            return RoutineResult(
+                name="book-rebalance",
+                ok=False,
+                n_output=0,
+                detail=f"{book.name}: venue_mode={venue_mode()!r} rejected — no orders sent ({exc})",
+                data={"book": book.name, "venue_mode": venue_mode(), "venue": "rejected"},
             )
-        else:
-            broker = PaperBroker(initial_cash=cash, slippage_bps=book.slippage_bps)
-        # qs-e1nu.1: the boot gate, on the ONE path that has persisted local state to
-        # reconcile against. `require_aligned_boot` shipped correct and tested with zero
-        # production callers for a year; this is that caller. Without a trade_db_path there
-        # is no local state and no venue that outlives the call, so the named exemption
-        # applies instead.
-        #
-        # Honest limit today: `broker` above is a PaperBroker rehydrated FROM `db`'s own
-        # snapshot, so the POSITION leg of this diff is aligned by construction. The order
-        # leg is a real check (local in-flight orders the venue does not show), and the
-        # wiring is the point — the day qs-e1nu.8 puts a real venue behind this path, the
-        # gate is already in front of it instead of being remembered.
-        #
-        # A HALT is reported as a failed routine rather than raised out of the flow: the
-        # safety property is "this book submits nothing", which holding here satisfies,
-        # while an escaping exception would also skip `publish_routine_alerts` — making the
-        # drift LESS visible than the fail-closed design intends.
-        clearance: BootClearance
-        if db is not None:
-            try:
-                clearance = require_aligned_boot(BrokerRouter([broker]), db)
-            except BootReconcileHaltError as exc:
-                return RoutineResult(
-                    name="book-rebalance",
-                    ok=False,
-                    n_output=0,
-                    detail=f"{book.name}: boot reconcile HALT — no orders sent ({exc})",
-                    data={"book": book.name, "boot_reconcile": "halt"},
-                )
-        else:
-            clearance = BootClearance.for_simulated_venue(
-                "_run_book_path: no trade_db_path — fresh in-process PaperBroker, "
-                "nothing persisted across calls to reconcile"
+        except BootReconcileHaltError as exc:
+            return RoutineResult(
+                name="book-rebalance",
+                ok=False,
+                n_output=0,
+                detail=f"{book.name}: boot reconcile HALT — no orders sent ({exc})",
+                data={"book": book.name, "boot_reconcile": "halt"},
             )
         # qs-84th: equity history BEFORE this tick (causal — excludes this tick's
         # own outcome), so a persisted MaxDrawdownStop gets real lookback across

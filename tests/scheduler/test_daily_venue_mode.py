@@ -1,0 +1,394 @@
+"""venue_mode on the production book path (qs-e1nu.8) — tests as spec.
+
+``daily._run_book_path`` is the entire body of ``daily_flow(book=...)``. Before this
+ticket both of its branches said ``PaperBroker(...)`` outright, so ADR-0008's one venue
+switch (``broker_factory.resolve_brokers``) was unreachable from the only production book
+routine there is: an operator who set ``venue_mode=sandbox``/``live`` got a fully
+successful-looking in-memory simulation.
+
+Two properties are pinned here, and they pull in opposite directions on purpose:
+
+1. **paper is bit-identical.** Routing construction through the factory must not move a
+   single number. The twin below builds the broker the way the pre-qs-e1nu.8 code did —
+   same class, same arguments — and every field of ``TickResult`` plus the persisted
+   ``TradeDB`` snapshot must match, across TWO days so the qs-1kr rehydrate path is in
+   the comparison rather than just the cold start.
+2. **non-paper is fail-closed.** Any refusal must arrive as a failed ``RoutineResult``
+   with zero orders, never as a silent paper fill and never as an exception that escapes
+   the flow (an escaping exception skips ``publish_routine_alerts``, which is what makes
+   the drift visible at all).
+
+Hermetic: injected marks/weights, no DuckDB, no network, no venue.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from quant.broker.base import BaseBroker
+from quant.broker.paper import PaperBroker
+from quant.config import Settings
+from quant.core.symbols import Symbol
+from quant.core.types import Order, Position
+from quant.execution import broker_factory
+from quant.execution.boot_reconcile import (
+    BootClearance,
+    BootClearanceError,
+    require_aligned_boot,
+)
+from quant.execution.broker_factory import LiveBrokerConfigError
+from quant.execution.engine import LiveEngine, TickResult
+from quant.execution.risk import RiskManager
+from quant.execution.router import BrokerRouter
+from quant.execution.trade_db import TradeDB
+from quant.papertrack import BookSpec, Schedule
+from quant.scheduler.flows.daily import _run_book_path, rebalance_book
+
+AAA = Symbol.parse("us.stock.AAA")
+
+
+def _spec(**overrides: Any) -> BookSpec:
+    kwargs: dict[str, Any] = dict(
+        name="venue_mode_spec",
+        market="us.stock",
+        universe=("AAA",),
+        target_weights=lambda panel, asof, field: {"AAA": 0.50},
+        schedule=Schedule.daily(),
+        initial_cash=100_000.0,
+        max_position_pct=0.60,
+        max_gross_exposure=1.0,
+        slippage_bps=0.0,
+        min_trade_notional=0.0,
+        expected_fee_bps=0.0,
+    )
+    kwargs.update(overrides)
+    return BookSpec(**kwargs)
+
+
+def _run(spec: BookSpec, tmp_path: Path, *, day: int, mark: float, db: str = "trades.db") -> Any:
+    return _run_book_path(
+        spec,
+        cash=100_000.0,
+        marks={"us.stock.AAA": mark},
+        target_weights={"AAA": 0.50},
+        panel=None,
+        asof=None,
+        mark_field="close",
+        now=datetime(2024, 6, day, 16, 0, tzinfo=UTC),
+        fetch_lookback_days=5,
+        trade_db_path=tmp_path / db,
+        fill_log_path=tmp_path / "fills.jsonl",
+    )
+
+
+def _pre_change_twin(spec: BookSpec, tmp_path: Path, *, day: int, mark: float) -> TickResult:
+    """The pre-qs-e1nu.8 assembly, verbatim: name the class, pass the same arguments.
+
+    Not a call into ``daily`` — that is the code under test. This is the shape the old
+    ``_run_book_path`` had inline (``PaperBroker(...)`` → ``BrokerRouter`` → the boot gate
+    → ``rebalance_book``), so a difference here is a real behavior change, not a
+    disagreement between two helpers.
+    """
+    db = TradeDB(tmp_path / "twin.db")
+    snapshot = db.load_account()
+    if snapshot is not None:
+        snap_cash, snap_positions = snapshot
+        broker = PaperBroker(
+            initial_cash=snap_cash, slippage_bps=spec.slippage_bps, positions=snap_positions
+        )
+    else:
+        broker = PaperBroker(initial_cash=100_000.0, slippage_bps=spec.slippage_bps)
+    clearance = require_aligned_boot(BrokerRouter([broker]), db)
+    now = datetime(2024, 6, day, 16, 0, tzinfo=UTC)
+    tick, _ = rebalance_book(
+        spec,
+        marks={"us.stock.AAA": mark},
+        target_weights={"AAA": 0.50},
+        now=now,
+        broker=broker,
+        manager=None,
+        equity_curve=db.load_equity_curve(),
+        clearance=clearance,
+    )
+    acct = broker.account()
+    db.save_account(acct.cash, broker.positions())
+    db.save_equity_point(now, acct.equity)
+    for order in tick.submitted:
+        db.record(order, book=spec.name)
+    return tick
+
+
+def _comparable(tick: TickResult) -> dict[str, Any]:
+    """Every field of a ``TickResult``, with ``Order``s flattened minus their random ids.
+
+    ``order.id`` is a fresh ``uuid4`` per submit and ``created_at`` is wall clock, so both
+    differ between two runs of identical code — excluding them is what makes "bit-identical"
+    a statement about the book instead of about the RNG. Everything else is compared, so a
+    new field added to ``TickResult`` later joins this comparison automatically.
+    """
+
+    def _order(o: Order) -> dict[str, Any]:
+        d = o.model_dump()
+        d.pop("id", None)
+        d.pop("created_at", None)
+        d.pop("arrival_price", None)
+        return d
+
+    return {
+        "submitted": [_order(o) for o in tick.submitted],
+        "blocked": [(_order(o), why) for o, why in tick.blocked],
+        "rejected": [(_order(o), why) for o, why in tick.rejected],
+        "skipped": tick.skipped,
+        "locked": tick.locked,
+        "fills": [asdict(f) for f in tick.fills],
+        "equity": tick.equity,
+    }
+
+
+def _snapshot(db_path: Path) -> tuple[float, dict[str, float]]:
+    db = TradeDB(db_path)
+    account = db.load_account()
+    assert account is not None
+    cash, positions = account
+    return cash, {str(p.symbol): p.qty for p in positions}
+
+
+# ------------------------------------------------------------- 1. paper is bit-identical
+
+
+def test_paper_mode_is_bit_identical_to_the_pre_venue_switch_assembly(tmp_path: Path) -> None:
+    """The gold standard: routing through ``resolve_brokers`` moved nothing.
+
+    Day 1 opens from cash; day 2 rehydrates from the persisted snapshot at a doubled mark
+    (so the tick is a genuine resize, not a no-op band skip) — the branch that actually
+    carries state across a Prefect process boundary.
+    """
+    spec = _spec()
+
+    for day, mark in ((3, 100.0), (4, 200.0)):
+        result = _run(spec, tmp_path, day=day, mark=mark)
+        mine = _last_tick()
+        twin = _pre_change_twin(spec, tmp_path, day=day, mark=mark)
+
+        assert result.ok
+        # non-vacuous: two equal EMPTY ticks would satisfy the comparison below while
+        # proving nothing about the path.
+        assert len(mine.submitted) == 1
+        assert _comparable(mine) == _comparable(twin)
+        assert _snapshot(tmp_path / "trades.db") == _snapshot(tmp_path / "twin.db")
+
+    # and the audit trail matches order for order, book attribution included
+    my_orders = TradeDB(tmp_path / "trades.db").orders()
+    twin_orders = TradeDB(tmp_path / "twin.db").orders()
+    assert [(o.symbol, o.side, o.qty, o.status) for o in my_orders] == [
+        (o.symbol, o.side, o.qty, o.status) for o in twin_orders
+    ]
+    assert len(my_orders) == 2
+
+
+_TICKS: list[TickResult] = []
+
+
+def _last_tick() -> TickResult:
+    """The real ``TickResult`` the production path just produced (see ``_capture_ticks``)."""
+    assert _TICKS, "no tick captured — the spy is not installed"
+    return _TICKS[-1]
+
+
+@pytest.fixture(autouse=True)
+def _capture_ticks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Capture the real ``TickResult`` the production path produced.
+
+    ``_run_book_path`` only returns a summary ``RoutineResult``; comparing summaries would
+    make "bit-identical" mean "the two counts agree", which is a much weaker claim than
+    the one this file is here to make.
+    """
+    import quant.scheduler.flows.daily as daily_mod
+
+    _TICKS.clear()
+    real = daily_mod.place_book_orders.fn
+
+    def _spy(*args: Any, **kwargs: Any) -> TickResult:
+        tick = real(*args, **kwargs)
+        _TICKS.append(tick)
+        return tick
+
+    monkeypatch.setattr(daily_mod.place_book_orders, "fn", _spy)
+
+
+# ------------------------------------------------------------- 2. non-paper is fail-closed
+
+
+@pytest.fixture
+def sandbox_no_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``venue_mode='sandbox'`` with no Alpaca credentials.
+
+    A constructed ``Settings`` rather than ``monkeypatch.setenv`` + ``cache_clear``:
+    ``Settings`` reads the repo-root ``.env``, where a developer machine often has real
+    keys — a test that deletes env vars passes locally and means nothing.
+    """
+    cfg = Settings(venue_mode="sandbox", alpaca_api_key="", alpaca_api_secret="")
+    monkeypatch.setattr(broker_factory, "_settings", lambda: cfg)
+
+
+def test_a_sandbox_book_reports_a_failed_routine_instead_of_filling_on_paper(
+    tmp_path: Path, sandbox_no_keys: None
+) -> None:
+    """The whole point of the ticket: the switch is reachable, so a misconfigured live
+    venue is a refusal with zero orders — not a successful-looking simulation."""
+    result = _run(_spec(), tmp_path, day=3, mark=100.0)
+
+    assert result.ok is False
+    assert result.n_output == 0
+    assert result.data["venue"] == "rejected"
+    assert result.data["venue_mode"] == "sandbox"
+    assert "Alpaca API credentials not set" in result.detail
+    assert not (tmp_path / "trades.db").exists() or TradeDB(tmp_path / "trades.db").orders() == []
+
+
+def test_a_real_venue_without_persisted_local_state_is_refused(
+    tmp_path: Path, sandbox_no_keys: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Reconciled against nothing" is the same claim as "never reconciled".
+
+    Keys are made available here so the refusal cannot be the credential gate wearing a
+    different hat — the broker would build; what is missing is the local state the boot
+    reconcile diffs it against.
+    """
+    monkeypatch.setattr(
+        broker_factory,
+        "_settings",
+        lambda: Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
+    )
+
+    result = _run_book_path(
+        _spec(),
+        cash=100_000.0,
+        marks={"us.stock.AAA": 100.0},
+        target_weights={"AAA": 0.50},
+        panel=None,
+        asof=None,
+        mark_field="close",
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+        fetch_lookback_days=5,
+        trade_db_path=None,
+        fill_log_path=tmp_path / "fills.jsonl",
+    )
+
+    assert result.ok is False
+    assert result.n_output == 0
+    assert "needs a trade_db_path" in result.detail
+
+
+def test_the_factory_refuses_to_seed_a_real_venue_with_local_positions() -> None:
+    """A real venue's own positions are the truth. Seeding it from local state would
+    fabricate exactly the agreement ``boot_reconcile`` exists to test for, so this is a
+    hard reject rather than a silently ignored argument."""
+    with pytest.raises(LiveBrokerConfigError, match="refusing to seed a real venue"):
+        broker_factory.resolve_brokers(
+            "us.stock",
+            mode="sandbox",
+            positions=[Position(symbol=AAA, qty=10.0, avg_price=100.0)],
+            settings=Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
+        )
+
+
+# ------------------------------------------- 3. the relaxed reject is not a laxer reject
+
+
+class _NotPaper(BaseBroker):
+    """A venue that is not a paper venue and holds nothing — enough to reach the gate."""
+
+    name = "not-paper"
+    supported_markets = ("us.stock",)
+
+    def submit(self, order: Order) -> Order:  # pragma: no cover - never reached
+        raise AssertionError("a rejected venue must never receive an order")
+
+    def cancel(self, order_id: str) -> None:  # pragma: no cover
+        raise NotImplementedError
+
+    def positions(self) -> list[Position]:
+        return []
+
+    def account(self) -> Any:
+        from quant.core.types import Account
+
+        return Account(cash=100_000.0, equity=100_000.0, currency="USD", positions=[])
+
+
+def test_a_non_paper_broker_without_a_clearance_is_refused(tmp_path: Path) -> None:
+    """``place_book_orders`` used to ``TypeError`` on every non-``PaperBroker``, which is
+    the single line that pinned the path to paper. What replaced it is stricter, not
+    laxer: prove you reconciled THIS venue."""
+    with pytest.raises(BootClearanceError, match="needs a BootClearance"):
+        rebalance_book(
+            _spec(),
+            marks={"us.stock.AAA": 100.0},
+            target_weights={"AAA": 0.50},
+            broker=_NotPaper(),
+        )
+
+
+def test_a_non_paper_broker_with_another_venues_clearance_is_refused(tmp_path: Path) -> None:
+    """A genuine clearance for a DIFFERENT venue must not travel."""
+    other = _NotPaper()
+    clearance = require_aligned_boot(BrokerRouter([other]), TradeDB(tmp_path / "other.db"))
+
+    with pytest.raises(BootClearanceError, match="does not transfer between venues"):
+        rebalance_book(
+            _spec(),
+            marks={"us.stock.AAA": 100.0},
+            target_weights={"AAA": 0.50},
+            broker=_NotPaper(),
+            clearance=clearance,
+        )
+
+
+def test_a_non_paper_broker_with_its_own_clearance_is_accepted(tmp_path: Path) -> None:
+    """Positive control on the direction that matters: the gate does open for a venue
+    that really was reconciled, or the two refusals above would prove nothing."""
+    broker = _NotPaper()
+    clearance = require_aligned_boot(BrokerRouter([broker]), TradeDB(tmp_path / "mine.db"))
+
+    tick, used = rebalance_book(
+        _spec(),
+        marks={"us.stock.AAA": 100.0},
+        target_weights={"AAA": 0.0},  # zero target: no order reaches the stub's submit
+        broker=broker,
+        clearance=clearance,
+    )
+
+    assert used is broker
+    assert tick.submitted == []
+
+
+def test_the_simulated_venue_exemption_still_covers_a_paper_broker() -> None:
+    """The paper path keeps its named exemption — no clearance required, no behavior
+    change (this is what "bit-identical" rests on at the ``rebalance_book`` seam)."""
+    tick, broker = rebalance_book(
+        _spec(),
+        marks={"us.stock.AAA": 100.0},
+        target_weights={"AAA": 0.50},
+        broker=PaperBroker(initial_cash=100_000.0, slippage_bps=0.0),
+    )
+
+    assert len(tick.submitted) == 1
+    assert isinstance(broker, PaperBroker)
+
+
+def test_an_engine_over_a_paper_broker_still_needs_no_reconcile() -> None:
+    """Guard against over-tightening: ``LiveEngine`` must still accept the exemption, or
+    every hermetic driver in the repo would need a fake venue to reconcile against."""
+    engine = LiveEngine(
+        BrokerRouter([PaperBroker(initial_cash=1.0)]),
+        RiskManager(),
+        clearance=BootClearance.for_simulated_venue("spec: in-process PaperBroker"),
+    )
+
+    assert engine.clearance.reconciled is False

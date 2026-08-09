@@ -183,10 +183,6 @@ class _CurrencyBroker(BaseBroker):
 # ------------------------------------------------------------------ (a) venue_mode
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.8: _run_book_path 无条件直构 PaperBroker,resolve_brokers 够不着",
-)
 def test_the_production_book_path_takes_its_broker_from_the_venue_switch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -218,10 +214,6 @@ def test_the_production_book_path_takes_its_broker_from_the_venue_switch(
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.8: venue_mode=sandbox 下生产 book 路径仍在 PaperBroker 上假成交",
-)
 def test_a_sandbox_venue_mode_can_never_quietly_fill_on_an_in_process_paper_broker(
     tmp_path: Path, sandbox_venue_mode: None
 ) -> None:
@@ -272,32 +264,35 @@ def test_the_book_path_really_fills_in_paper_mode_positive_control(tmp_path: Pat
 # ------------------------------------------------------- (b1) clearance 身份/新鲜度/nonce
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.8: replace 能把具名豁免升级成 reconciled=True 的伪造 clearance"
-)
 def test_a_replaced_exemption_cannot_pass_for_a_real_reconcile() -> None:
     """boot_reconcile 模块 docstring 自己记下的洞,轮到本票关。
 
-    ``replace`` 把真 ``_seal`` 原样带过,于是一个从没问过 venue 的豁免可以被改写成
+    ``replace`` 把真 ``_seal`` 原样带过,于是一个从没问过 venue 的豁免曾经可以被改写成
     ``reconciled is True`` —— import-linter 契约和 AST 闸都看不见(seal 从未被 import)。
+
+    两种收法都算合格:在铸造处就拒(``replace`` 抛),或者读出来不是「对过账」。写成
+    try/except 是因为**这两种**都关得住洞,而把探针钉死在其中一种会让它变成实现细节的
+    复述,而不是主张的检验。
     """
-    forged = replace(
-        BootClearance.for_simulated_venue("probe: in-process PaperBroker"),
-        venue_snapshot=boot_reconcile.BootReconcileResult(
-            aligned=True,
-            drift=boot_reconcile.ReconcileDrift(),
-            venue_positions=[],
-            venue_open_orders=[],
-        ),
-        exemption="",
-    )
+    try:
+        forged = replace(
+            BootClearance.for_simulated_venue("probe: in-process PaperBroker"),
+            venue_snapshot=boot_reconcile.BootReconcileResult(
+                aligned=True,
+                drift=boot_reconcile.ReconcileDrift(),
+                venue_positions=[],
+                venue_open_orders=[],
+            ),
+            exemption="",
+        )
+    except Exception:
+        return  # 伪造在铸造处就被拒 —— 这就是要的行为
 
     assert forged.reconciled is False, (
         "qs-e1nu.8: dataclasses.replace 造出了一个自称对过账的 clearance"
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.8: clearance 不绑 router 身份,也没有新鲜度上限")
 def test_a_clearance_is_bound_to_the_router_it_cleared_and_to_when(tmp_path: Path) -> None:
     """「对的是别的 venue」和「几小时前对的」必须都过不去。
 
