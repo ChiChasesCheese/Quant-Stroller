@@ -34,7 +34,7 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.engine import SignalFn
-from quant.core.market_structure import ConstructFn
+from quant.core.market_structure import ConstructFn, MarketStructure
 from quant.experiment.harness import precompute_experiment
 
 
@@ -144,3 +144,62 @@ def test_a_permissive_market_stays_permissive_positive_control() -> None:
     """阳性对照四(防过度):美股允许做空、没有涨跌停,强制是 no-op —— 空头必须活着。"""
     assert _short_gross(market="us.stock", construct=_identity_construct) > 0.0
     assert _short_gross(market="us.stock") > 0.0
+
+
+def _limit_panel(n: int = 60) -> pd.DataFrame:
+    """一个**真的有涨跌停日**的面板 —— ``_panel`` 的 1% 日波动下 10% 是十个 sigma,永远不会来。"""
+    idx = pd.date_range("2020-01-01", periods=n, freq="B", tz="UTC")
+    rng = np.random.default_rng(7)
+    rets = rng.normal(0.0, 0.01, (n, 3))
+    rets[10, 0] = 0.12  # 涨停
+    rets[11, 1] = -0.13  # 跌停
+    rets[30, 2] = 0.15
+    return pd.DataFrame(100 * np.cumprod(1 + rets, axis=0), index=idx, columns=["S0", "S1", "S2"])
+
+
+def _oos(**kwargs: Any) -> pd.Series:
+    return precompute_experiment(
+        _long_short,
+        {"close": _panel()},
+        family="qs_e1nu_2_probe_oos",
+        lookback=20,
+        holding=5,
+        n_trials=1,
+        periods_per_year=243,
+        fee_bps=5.0,
+        **kwargs,
+    ).oos
+
+
+def test_hand_re_applied_enforce_moves_no_existing_curve() -> None:
+    """票据 AC 的可执行形式:``cn_pead`` / ``idiosyncratic_cn`` 两条 e2e 同时传 ``market=``
+    **和**一个自己造的 ``MarketStructure.as_construct()``(它们当年就是这样绕开这个缺陷的)。
+
+    本次修法让强制在那条路径上被施加**两次**,所以「两条 e2e 的 OOS 曲线 atol=0」这条验收
+    等价于:``enforce`` 幂等。它确实是 —— ``clip(lower=0)`` 两次等于一次,而涨跌停那半
+    ``mask().ffill()`` 第二遍掩掉的是同一批日子、从同一个前值 ffill —— 但幂等是被**测**出来的,
+    不是被推出来的:这两条曲线是别人 ledger 行的来源,不是我可以推理一下就算数的东西。
+    """
+    cn = MarketStructure.from_market("cn.stock")
+
+    once = _oos(market="cn.stock")
+    twice = _oos(market="cn.stock", construct=cn.as_construct())
+
+    pd.testing.assert_series_equal(once, twice, check_exact=True)
+
+
+def test_enforce_is_idempotent_positive_control() -> None:
+    """阳性对照五:幂等在**权重层**直接量一遍,包含涨跌停那半(上面那条只量到收益曲线,
+    一个恰好抵消的差异会从它眼皮底下溜过去)。"""
+    cn = MarketStructure.from_market("cn.stock")
+    close = _limit_panel()
+    assert (close.pct_change(fill_method=None).abs() >= 0.10).to_numpy().sum() >= 3, (
+        "面板里必须真的有涨跌停日,否则这条只测到了 clip 那一半"
+    )
+    w = _long_short({"close": close})
+
+    once = cn.enforce(w, close)
+    twice = cn.enforce(once, close)
+
+    pd.testing.assert_frame_equal(once, twice, check_exact=True)
+    assert (once.to_numpy() >= 0.0).all()  # clip 那一半确实也在起作用
