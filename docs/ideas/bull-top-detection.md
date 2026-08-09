@@ -109,8 +109,25 @@ PASS**。它们是 ORACLE:预先知道 2008/2020/2022 三个压力窗在哪、�
 收费(market 为空,`resolve_fee_bps` 拿不到市场就回落),新行按实测 us.stock central 2.8bps,
 成本是**变便宜**的,所以差额不可能由成本解释。
 
-遗留一条待人工处置:主账本里 `top_overlay_rig_derisk_0.5` / `_derisk_1` 两行陈旧的 look-ahead PASS
-无法自愈(没有任何诚实的行该叫这个名字),需要账本所有者显式退役。
+### 六、还没关掉的一个洞(需人工裁决)
+
+重跑没能修好记分板。`quant scoreboard` **今天**读出来仍是:
+
+```
+stack   market    family           sharpe  verdict  cum_trials  control_sharpe  beats_control
+overlay us.stock  top_overlay_rig  1.010    PASS         45         0.610          True
+```
+
+这条 1.010 就是那个 oracle。记分板按 `arm` 挑家族头条,而两行陈旧行的 `arm` 是空的 —— 空值按
+既有规则回填成 `strategy`,于是**开天眼的上界至今仍以"逃顶家族最好成绩"的身份挂在榜首**。
+
+它无法自愈:自愈靠"同一个 exp_id 重跑覆盖",而没有任何诚实的行该叫
+`top_overlay_rig_derisk_0.5` / `_derisk_1` 这两个名字。出路是退役(删行)或改标,两者都是**账本
+所有者的裁决,不是跑实验的人能替他做的** —— 本轮不动它,只把它写在这里,免得下一个人以为已经修好了。
+
+范围外的相邻族 `top_cn_issuance` 是同一种病:唯二 PASS(`base_voltarget` 0.447 /
+`guard_nearhigh` 0.494)也都是对照臂,`arm` 为空,`control_sharpe` 因此读不出来(NaN),
+需要同法重跑。
 
 ## 延伸
 
