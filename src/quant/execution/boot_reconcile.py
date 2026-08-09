@@ -35,19 +35,38 @@ Honest about Python's limits (same discipline as ``quant.experiment.battery``'s
   That is CI-strength, not compiler-strength: a determined caller can still reach
   ``boot_reconcile._SEAL``.
 - ``frozen=True`` is accident-resistance, not tamper-proofing.
-- **``dataclasses.replace`` can UPGRADE an exemption into a forged real clearance**
-  (found in review of qs-e1nu.1, pinned by
-  ``test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit``): ``replace``
-  carries the genuine ``_seal`` across untouched, so
-  ``replace(BootClearance.for_simulated_venue("x"), venue_snapshot=<any
-  BootReconcileResult>, exemption="")`` satisfies both ``__post_init__`` checks and yields
-  ``reconciled is True`` without importing the seal — invisible to BOTH the import-linter
-  contract and the AST guard. No live exploit today: nothing in ``src`` reads
-  ``.reconciled`` or ``.venue_snapshot``, so the forgery has nothing to fool. It becomes a
-  REAL bypass the moment qs-e1nu.8 wires a live venue and someone writes the natural
-  ``assert clearance.reconciled``. The proper fix is a per-mint nonce checked at read time
-  (deferred to qs-e1nu.8, where the reader that needs it is being built) — not a
-  ``__replace__`` override, which only closes this one spelling.
+- ``dataclasses.replace`` used to UPGRADE an exemption into a forged real clearance
+  (found in review of qs-e1nu.1): ``replace`` carries the genuine ``_seal`` across
+  untouched, so ``replace(BootClearance.for_simulated_venue("x"),
+  venue_snapshot=<any BootReconcileResult>, exemption="")`` satisfied both
+  ``__post_init__`` checks and yielded ``reconciled is True`` without importing the
+  seal — invisible to BOTH the import-linter contract and the AST guard. **Closed in
+  qs-e1nu.8** by the per-mint token that ticket's own reader needed (see
+  :class:`~quant.execution._boot_seal._MintToken`): the seal proves *a* mint happened,
+  the token proves *these* values were what it minted, so a rewritten copy carries a
+  token that no longer matches the fields it is attached to. Checked in
+  ``__post_init__`` (``replace`` raises at the forge) AND again in
+  :func:`require_reconciled` (a post-construction ``object.__setattr__`` on a
+  ``slots=True`` frozen dataclass still works, and that one only the read-time check
+  can catch). Deliberately not a ``__replace__`` override, which would have closed the
+  one spelling ``replace`` rather than the shape "fields that do not match their mint".
+- **The token is itself reachable and mutable** (found in review of qs-e1nu.8, and the
+  reason the bullet above says "shape", not "property"): ``clearance._token`` is an
+  attribute of every clearance, ``_MintToken`` has ``__slots__`` but no frozenness, so a
+  caller who is already willing to use ``object.__setattr__`` can rewrite the token to
+  agree with rewritten fields and pass :func:`require_reconciled`. This is INSIDE the
+  CI-strength-not-compiler-strength limit stated above rather than a new hole — the same
+  caller could always monkeypatch the reader — but it is the honest ceiling on what the
+  token buys: it converts forgery from a one-liner (``dataclasses.replace``, which looks
+  like ordinary library use) into deliberate attribute surgery on a private field. That
+  is a real change in what a reviewer can miss, and it is not tamper-proofing.
+
+**Reading a clearance (qs-e1nu.8)**: :func:`require_reconciled` is the one sanctioned
+reader, and it exists because ``assert clearance.reconciled`` is not enough. A clearance
+that is genuine can still be the WRONG one: minted against a different router (nothing
+in qs-e1nu.1's shape recorded which venue it cleared), or minted hours ago (``cleared_at``
+was written and never read). Both are the same class of bug as not reconciling at all —
+"we asked a venue what it holds" is only load-bearing if it was *this* venue, *recently*.
 
 The one sanctioned way to hold a clearance without having reconciled is
 :meth:`BootClearance.for_simulated_venue` — a NAMED exemption that records its reason
@@ -62,14 +81,14 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import final
 
 from loguru import logger
 
 from quant.broker.base import BaseBroker
 from quant.core.types import Order, Position
-from quant.execution._boot_seal import _SEAL, _Seal
+from quant.execution._boot_seal import _SEAL, _MintToken, _Seal
 from quant.execution.router import BrokerRouter
 from quant.execution.trade_db import TradeDB
 
@@ -77,6 +96,19 @@ from quant.execution.trade_db import TradeDB
 # whole, crypto is fractional — a tiny epsilon absorbs float noise without masking a
 # genuine 1-unit mismatch).
 _QTY_TOL = 1e-6
+
+#: How old a :class:`BootClearance` may be before :func:`require_reconciled` refuses it
+#: (qs-e1nu.8).
+#:
+#: The ONE caller today (``daily._venue_clearance``, via ``_run_book_path``) mints and
+#: spends a clearance within the same call — milliseconds — so this bound is slack for
+#: every existing consumer and cannot be calibrated from one. It is sized for the reader
+#: that will exist: a long-running driver that comes up at the open, holds one clearance,
+#: and is still ticking at the close. One day is tight enough that last week's reconcile
+#: can never clear today's first order (the failure the bound exists for) and loose enough
+#: not to become a tripwire for a session that legitimately spans a trading day. A caller
+#: that wants tighter passes ``max_age=``; there is no way to ask for no bound at all.
+DEFAULT_CLEARANCE_MAX_AGE = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
@@ -132,6 +164,16 @@ class BootReconcileHaltError(RuntimeError):
     The message carries the drift summary so the operator can act on it."""
 
 
+class BootClearanceError(RuntimeError):
+    """A clearance was presented that does not clear THIS venue, right now (qs-e1nu.8).
+
+    Distinct from :class:`BootReconcileHaltError`, which means "we reconciled and the two
+    sides disagree". This one means the reconcile being relied on is the wrong reconcile:
+    an exemption where a real one is required, one minted against a different router, one
+    too old to still describe the venue, or one whose fields were rewritten after minting.
+    """
+
+
 @final
 @dataclass(frozen=True, slots=True)
 class BootClearance:
@@ -147,12 +189,24 @@ class BootClearance:
     "we asked and the venue holds nothing", which is a different claim), so the type
     refuses to hand you one. ``exemption`` carries the words; the two are kept consistent
     by :meth:`__post_init__` rather than by convention.
+
+    ``venue`` (qs-e1nu.8) names the router that was cleared — ``""`` for an exemption,
+    which has no venue. It is for humans (logs, ``repr``); the machine-checkable binding
+    is the private ``_token``, which holds the broker objects themselves so that two
+    look-alike ``PaperBroker``s cannot pass for each other. Read both through
+    :func:`require_reconciled`, never by hand.
     """
 
     venue_snapshot: BootReconcileResult | None
     cleared_at: datetime
     exemption: str
+    # ``_seal`` sits before the qs-e1nu.8 fields deliberately: it is the only one without
+    # a default, so this order keeps a hand-built ``BootClearance(...)`` failing on the
+    # SEAL check — the error that explains the design — instead of on a missing ``_token``
+    # argument, which would explain nothing. Every real mint passes all six by keyword.
     _seal: _Seal = field(repr=False)
+    venue: str = ""
+    _token: _MintToken | None = field(repr=False, default=None)
 
     def __post_init__(self) -> None:
         if self._seal is not _SEAL:
@@ -164,10 +218,32 @@ class BootClearance:
             raise ValueError(
                 "BootClearance invariant: venue_snapshot is None IFF this is an exemption"
             )
+        if not self._authentic():
+            raise TypeError(
+                "BootClearance fields do not match what was minted — a rewritten clearance "
+                "(dataclasses.replace) is not a clearance (qs-e1nu.8)"
+            )
+
+    def _authentic(self) -> bool:
+        """Do these field values match the ones this instance's token was minted with?"""
+        return self._token is not None and self._token.authenticates(
+            venue_snapshot=self.venue_snapshot,
+            cleared_at=self.cleared_at,
+            exemption=self.exemption,
+            venue=self.venue,
+        )
+
+    def _clears(self, router: BrokerRouter) -> bool:
+        """Were THESE broker objects the ones reconciled? (identity, not equality)."""
+        return self._token is not None and self._token.covers(tuple(router.brokers))
 
     @property
     def reconciled(self) -> bool:
-        """True only when a venue was actually queried and diffed."""
+        """True only when a venue was actually queried and diffed.
+
+        Answers "was a snapshot taken", nothing about *which* venue or *when* — a live
+        path must call :func:`require_reconciled`, which asks all three.
+        """
         return self.venue_snapshot is not None
 
     @classmethod
@@ -185,25 +261,40 @@ class BootClearance:
         - ``papertrack.track._replay`` — hard gate: raises ``LiveBrokerConfigError`` unless
           ``isinstance(broker, PaperBroker)``.
         - ``scheduler.flows.daily.book_engine`` — hard gate: same ``LiveBrokerConfigError``.
-        - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime
-          ``isinstance(broker, PaperBroker)`` check at the branch itself.
-        - ``daily.place_paper_orders`` — NON-PROD SMA demo; ``broker: PaperBroker`` is a type
-          ANNOTATION only, no runtime check. Weakest of the five, and non-prod by its own
-          docstring.
-        - ``daily._run_book_path`` without a ``trade_db_path`` — the broker is built two
-          lines above as ``PaperBroker(...)``; with a path this site takes the REAL gate
-          instead.
+        - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime paper-venue
+          check in ``daily._venue_clearance``; a non-paper broker there takes
+          :func:`require_reconciled` instead of this exemption (qs-e1nu.8).
+        - ``daily.place_paper_orders`` — NON-PROD SMA demo; runtime
+          ``isinstance(broker, PaperBroker)`` since qs-e1nu.8 (it was an annotation only,
+          i.e. the weakest of the five, until the venue switch reached this path too), and
+          its caller resolves the broker through ``daily.demo_broker``.
+        - ``daily._run_book_path`` in ``paper`` venue_mode — the broker comes from
+          ``resolve_brokers(..., mode='paper')``, which by construction returns a paper
+          venue; ``sandbox``/``live`` take the REAL gate at that site instead (qs-e1nu.8).
 
         ``reason`` is required and lands in ``exemption``: every bypass has to write down
         why, and every one is greppable by this constructor's name.
+
+        An exemption never passes :func:`require_reconciled` — that is the whole point of
+        keeping the two shapes in one type: a live path asks for a reconcile and gets a
+        refusal naming the exemption, rather than a quiet ``None`` it might forget to check.
         """
         if not reason.strip():
             raise ValueError("for_simulated_venue(reason=...) requires a reason — say why")
+        cleared_at = datetime.now(tz=UTC)
         return cls(
             venue_snapshot=None,
-            cleared_at=datetime.now(tz=UTC),
+            cleared_at=cleared_at,
             exemption=reason,
+            venue="",
             _seal=_SEAL,
+            _token=_SEAL.mint_token(
+                venue_snapshot=None,
+                cleared_at=cleared_at,
+                exemption=reason,
+                venue="",
+                brokers=(),
+            ),
         )
 
 
@@ -229,12 +320,21 @@ def _diff(
     trade_db: TradeDB,
     *,
     qty_tol: float,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """The diff itself — single-sourced so the single-broker and router paths cannot
-    drift apart in what they call drift."""
+    drift apart in what they call drift.
+
+    Both sides mean the same thing by "open order" (qs-e1nu.8): every non-terminal order
+    the holder knows about. ``TradeDB.open_orders`` always did; ``PaperBroker`` reported
+    ``OPEN`` only until this ticket, which made every unacked LIMIT order look like local
+    state the venue had lost. ``book`` narrows the LOCAL side to this book's rows plus the
+    unattributed ones (see :meth:`TradeDB.open_orders`) so two books sharing one sqlite
+    file stop reporting each other as drift.
+    """
     local_account = trade_db.load_account()
     local_positions = local_account[1] if local_account is not None else []
-    local_orders = trade_db.open_orders()
+    local_orders = trade_db.open_orders(book=book)
 
     # ---- orders: keyed by client_id (local idempotency key) ---------------------
     venue_by_key = {_order_key(o): o for o in venue_orders}
@@ -278,6 +378,7 @@ def reconcile_boot(
     trade_db: TradeDB,
     *,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """Snapshot ONE venue (positions + open orders) and diff against local ``trade_db``.
 
@@ -287,7 +388,7 @@ def reconcile_boot(
     router would report every OTHER venue's local orders as missing.
     """
     positions, orders = _snapshot([broker])
-    return _diff(positions, orders, trade_db, qty_tol=qty_tol)
+    return _diff(positions, orders, trade_db, qty_tol=qty_tol, book=book)
 
 
 def reconcile_boot_router(
@@ -295,6 +396,7 @@ def reconcile_boot_router(
     trade_db: TradeDB,
     *,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootReconcileResult:
     """Snapshot EVERY venue behind ``router`` and diff the union against local state.
 
@@ -306,7 +408,7 @@ def reconcile_boot_router(
     of the recorded Alpaca/OKX payloads).
     """
     positions, orders = _snapshot(router.brokers)
-    return _diff(positions, orders, trade_db, qty_tol=qty_tol)
+    return _diff(positions, orders, trade_db, qty_tol=qty_tol, book=book)
 
 
 def require_aligned_boot(
@@ -315,6 +417,7 @@ def require_aligned_boot(
     *,
     allow_drift: bool = False,
     qty_tol: float = _QTY_TOL,
+    book: str | None = None,
 ) -> BootClearance:
     """The live-engine boot gate: reconcile every venue behind ``router``, and HALT
     (fail-closed) on drift unless the operator explicitly passes ``allow_drift=True``.
@@ -327,11 +430,15 @@ def require_aligned_boot(
     a gate that clears only one of its brokers clears the wrong thing. There is no
     multi-venue router in production today — which is exactly why the signature had to
     change before there is one.
+
+    ``book`` (qs-e1nu.8) is the caller's book name, narrowing the local side to that
+    book's in-flight orders plus the unattributed ones — see :meth:`TradeDB.open_orders`
+    for why NULL rows stay IN.
     """
-    result = reconcile_boot_router(router, trade_db, qty_tol=qty_tol)
+    result = reconcile_boot_router(router, trade_db, qty_tol=qty_tol, book=book)
     if result.aligned:
         logger.info("boot-reconcile: venue and local state aligned — first tick allowed")
-        return _clear(result)
+        return _clear(result, router)
 
     if allow_drift:
         logger.warning(
@@ -339,7 +446,7 @@ def require_aligned_boot(
             "override ({})",
             result.drift.summary(),
         )
-        return _clear(result)
+        return _clear(result, router)
 
     logger.error(
         "boot-reconcile: DRIFT DETECTED — HALT, refusing first tick ({}). Resolve the "
@@ -351,11 +458,80 @@ def require_aligned_boot(
     )
 
 
-def _clear(result: BootReconcileResult) -> BootClearance:
+def router_fingerprint(router: BrokerRouter) -> str:
+    """Human-readable name for the venue set behind ``router`` (logs / ``repr``).
+
+    Not the security boundary — two distinct ``PaperBroker``s produce the same string.
+    The machine-checkable binding is object identity, held by the mint token.
+    """
+    return " | ".join(f"{type(b).__name__}:{b.name}" for b in router.brokers) or "<no venue>"
+
+
+def _clear(result: BootReconcileResult, router: BrokerRouter) -> BootClearance:
     """The single mint site of a REAL (non-exempt) clearance."""
+    cleared_at = datetime.now(tz=UTC)
+    venue = router_fingerprint(router)
     return BootClearance(
         venue_snapshot=result,
-        cleared_at=datetime.now(tz=UTC),
+        cleared_at=cleared_at,
         exemption="",
+        venue=venue,
         _seal=_SEAL,
+        _token=_SEAL.mint_token(
+            venue_snapshot=result,
+            cleared_at=cleared_at,
+            exemption="",
+            venue=venue,
+            brokers=tuple(router.brokers),
+        ),
     )
+
+
+def require_reconciled(
+    clearance: BootClearance,
+    router: BrokerRouter,
+    *,
+    now: datetime | None = None,
+    max_age: timedelta = DEFAULT_CLEARANCE_MAX_AGE,
+) -> BootReconcileResult:
+    """The reader: assert this clearance really cleared THIS router, recently (qs-e1nu.8).
+
+    Returns the venue snapshot it was minted from, so a caller that needs the venue's
+    positions/orders gets them from the same object it just validated rather than taking
+    a second, unvalidated look.
+
+    Four refusals, all :class:`BootClearanceError`, all of them failure modes that
+    ``assert clearance.reconciled`` — the natural spelling this ticket was warned about —
+    would have waved through:
+
+    1. **rewritten** — the fields no longer match what the token was minted with. Caught
+       in ``__post_init__`` too, but a frozen ``slots=True`` dataclass still yields to
+       ``object.__setattr__`` after construction, and only a read-time check sees that.
+    2. **exempt** — :meth:`BootClearance.for_simulated_venue` is valid for an in-process
+       paper venue and never for a real one.
+    3. **wrong venue** — minted against a different router. "We reconciled" is not
+       transferable between venues, and nothing in the qs-e1nu.1 shape recorded which one.
+    4. **stale** — older than ``max_age`` (see :data:`DEFAULT_CLEARANCE_MAX_AGE`). A
+       reconcile describes the venue at a moment; hours later it is a memory, not a check.
+    """
+    if not clearance._authentic():
+        raise BootClearanceError(
+            "boot clearance was rewritten after minting — refusing to trade on it"
+        )
+    if clearance.venue_snapshot is None:
+        raise BootClearanceError(
+            f"boot clearance is the simulated-venue exemption ({clearance.exemption!r}), not a "
+            f"reconcile — a real venue needs require_aligned_boot()"
+        )
+    if not clearance._clears(router):
+        raise BootClearanceError(
+            f"boot clearance was minted for venue {clearance.venue!r}, not for "
+            f"{router_fingerprint(router)!r} — a reconcile does not transfer between venues"
+        )
+    age = (now or datetime.now(tz=UTC)) - clearance.cleared_at
+    if age > max_age:
+        raise BootClearanceError(
+            f"boot clearance is stale: cleared {age} ago (max {max_age}) — re-run "
+            f"require_aligned_boot() before this venue's next first order"
+        )
+    return clearance.venue_snapshot

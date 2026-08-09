@@ -11,10 +11,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from quant.broker.base import BaseBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
-from quant.execution.router import BrokerRouter
+from quant.execution.router import BrokerRouter, MixedCurrencyAccountError
 from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
@@ -50,6 +52,7 @@ class FakeBroker(BaseBroker):
         account_error: Exception | None = None,
         submit_error_for: set[str] | None = None,
         submit_rejects_for: set[str] | None = None,
+        account: Account | None = None,
     ) -> None:
         self.name = name
         self.supported_markets = markets
@@ -60,6 +63,7 @@ class FakeBroker(BaseBroker):
         self._account_error = account_error
         self._submit_error_for = submit_error_for or set()
         self._submit_rejects_for = submit_rejects_for or set()
+        self._account = account
         self.canceled: list[str] = []
         self.submitted: list[Order] = []
 
@@ -86,6 +90,8 @@ class FakeBroker(BaseBroker):
     def account(self) -> Account:
         if self._account_error is not None:
             raise self._account_error
+        if self._account is not None:
+            return self._account.model_copy(update={"positions": self._positions})
         return Account(cash=0.0, equity=0.0, positions=self._positions)
 
     def open_orders(self) -> list[Order]:
@@ -339,3 +345,54 @@ def test_flatten_all_never_calls_risk_check() -> None:
 
     src = inspect.getsource(router_module.BrokerRouter.flatten_all)
     assert "risk.check(" not in src
+
+
+# ------------------------------------------------ account() aggregation (qs-e1nu.8)
+
+
+def _account_broker(name: str, *, cash: float, currency: str) -> FakeBroker:
+    b = FakeBroker(name, account=Account(cash=cash, equity=cash, currency=currency))
+    return b
+
+
+def test_router_account_sums_venues_in_the_same_currency() -> None:
+    """Multi-venue aggregation is the feature; it must survive the currency guard."""
+    router = BrokerRouter(
+        [
+            _account_broker("a", cash=60_000.0, currency="USD"),
+            _account_broker("b", cash=40_000.0, currency="USD"),
+        ]
+    )
+
+    acct = router.account()
+
+    assert acct.equity == 100_000.0
+    assert acct.cash == 100_000.0
+    assert acct.currency == "USD"
+
+
+def test_router_account_refuses_to_sum_different_currencies() -> None:
+    """qs-e1nu.8: this loop used to add a JPY equity to a USD one and let the LAST
+    broker's ``currency`` label the total — an equity in no currency at all, which both
+    ``LiveEngine.tick`` (target notional) and ``RiskManager`` (exposure %) size orders
+    off. Converting needs an FX rate with a source and an as-of; inventing one inside a
+    broker router would put an unaudited price in the sizing path, so this refuses."""
+    router = BrokerRouter(
+        [
+            _account_broker("usd-venue", cash=100_000.0, currency="USD"),
+            _account_broker("jpy-venue", cash=100_000.0, currency="JPY"),
+        ]
+    )
+
+    with pytest.raises(MixedCurrencyAccountError, match="different currencies"):
+        router.account()
+
+
+def test_a_single_venue_in_a_non_usd_currency_is_fine() -> None:
+    """The guard is about MIXING, not about USD. A JPY-only book aggregates normally."""
+    router = BrokerRouter([_account_broker("jpy-venue", cash=1_000_000.0, currency="JPY")])
+
+    acct = router.account()
+
+    assert acct.currency == "JPY"
+    assert acct.equity == 1_000_000.0

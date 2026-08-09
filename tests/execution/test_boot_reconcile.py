@@ -13,7 +13,7 @@ the two paths are pinned bit-identical below on the recorded vendor payloads.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,12 +23,14 @@ from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 from quant.execution.boot_reconcile import (
     BootClearance,
+    BootClearanceError,
     BootReconcileHaltError,
     BootReconcileResult,
     ReconcileDrift,
     reconcile_boot,
     reconcile_boot_router,
     require_aligned_boot,
+    require_reconciled,
 )
 from quant.execution.router import BrokerRouter
 from quant.execution.trade_db import TradeDB
@@ -273,18 +275,16 @@ def test_replace_cannot_produce_a_snapshotless_non_exempt_clearance(tmp_path: Pa
         replace(clearance, venue_snapshot=None)
 
 
-def test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit() -> None:
-    """KNOWN LIMIT (qs-e1nu.1 review), pinned so it cannot rot into a silent surprise.
+def test_replace_can_no_longer_upgrade_an_exemption_to_a_forged_clearance() -> None:
+    """The known limit qs-e1nu.1 wrote down, INVERTED by qs-e1nu.8 as promised.
 
-    ``replace`` carries the genuine ``_seal`` across untouched, so an exemption can be
-    rewritten into something that answers ``reconciled is True`` — the seal is never
-    imported, so neither the ``protect-boot-seal`` import-linter contract nor the AST guard
-    can see it. Not exploitable today (nothing in ``src`` reads ``.reconciled`` or
-    ``.venue_snapshot``, so there is nothing to fool), but the natural qs-e1nu.8 spelling
-    ``assert clearance.reconciled`` in front of a live venue turns it into a real bypass.
-    The fix is a per-mint nonce checked at read time, deferred to the ticket that builds
-    the reader. This test asserts the CURRENT behavior; when qs-e1nu.8 closes it, this test
-    fails and must be inverted — which is the point of writing it down.
+    ``replace`` carries the genuine ``_seal`` across untouched, so an exemption used to be
+    rewritable into something that answered ``reconciled is True`` — invisible to both the
+    ``protect-boot-seal`` import-linter contract and the AST guard, because the seal is
+    never imported. It became a real bypass the moment this ticket put a live venue behind
+    ``daily._run_book_path`` and wrote the reader (``require_reconciled``) the old note
+    predicted. The seal proves *a* mint happened; the per-mint token proves *these* values
+    are what it minted, and a rewritten copy carries a token that no longer matches.
     """
     forged_snapshot = BootReconcileResult(
         aligned=True,
@@ -293,14 +293,76 @@ def test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit() ->
         venue_open_orders=[],
     )
 
-    forged = replace(
-        BootClearance.for_simulated_venue("hermetic test: in-process PaperBroker"),
-        venue_snapshot=forged_snapshot,
-        exemption="",
-    )
+    with pytest.raises(TypeError, match="do not match what was minted"):
+        replace(
+            BootClearance.for_simulated_venue("hermetic test: in-process PaperBroker"),
+            venue_snapshot=forged_snapshot,
+            exemption="",
+        )
 
-    assert forged.reconciled is True  # <- the hole, stated plainly
-    assert forged.venue_snapshot is forged_snapshot
+
+# ------------------------------------------------- require_reconciled (the reader, qs-e1nu.8)
+
+
+def test_a_tampered_clearance_is_caught_at_read_time_not_only_at_replace(tmp_path: Path) -> None:
+    """``frozen=True`` + ``slots=True`` still yields to ``object.__setattr__``, so the
+    forge-time check in ``__post_init__`` cannot be the only one.
+
+    This is the honest limit that remains after the token: the fields of a live instance
+    can be rewritten in place. What the reader guarantees is that such an instance never
+    clears anything — the token is re-checked on every read, so tampering downgrades the
+    clearance to a refusal rather than upgrading it to a pass.
+    """
+    router = BrokerRouter([FakeBroker()])
+    clearance = require_aligned_boot(router, TradeDB(tmp_path / "trades.db"))
+
+    object.__setattr__(clearance, "venue", "somewhere-else")
+
+    with pytest.raises(BootClearanceError, match="rewritten after minting"):
+        require_reconciled(clearance, router)
+
+
+def test_the_reader_accepts_the_router_that_was_actually_cleared(tmp_path: Path) -> None:
+    router = BrokerRouter([FakeBroker(positions=[Position(symbol=AAPL, qty=0.0, avg_price=0.0)])])
+    db = _db_with(tmp_path, cash=10_000.0, positions=[], inflight=[])
+
+    clearance = require_aligned_boot(router, db)
+    snapshot = require_reconciled(clearance, router)
+
+    assert snapshot is clearance.venue_snapshot
+    assert clearance.venue.startswith("FakeBroker:")
+
+
+def test_a_clearance_does_not_transfer_to_another_venue(tmp_path: Path) -> None:
+    """ "We reconciled" is a claim about ONE venue. Two ``FakeBroker``s are equal on every
+    visible attribute, so the binding has to be object identity — a fingerprint string
+    would have let this through."""
+    cleared = BrokerRouter([FakeBroker()])
+    other = BrokerRouter([FakeBroker()])
+    clearance = require_aligned_boot(cleared, TradeDB(tmp_path / "trades.db"))
+
+    with pytest.raises(BootClearanceError, match="does not transfer between venues"):
+        require_reconciled(clearance, other)
+
+
+def test_a_stale_clearance_is_refused(tmp_path: Path) -> None:
+    """``cleared_at`` was written by qs-e1nu.1 and read by nobody. A reconcile describes
+    the venue at a moment; hours later it is a memory, not a check."""
+    router = BrokerRouter([FakeBroker()])
+    clearance = require_aligned_boot(router, TradeDB(tmp_path / "trades.db"))
+
+    require_reconciled(clearance, router, now=clearance.cleared_at + timedelta(hours=23))
+    with pytest.raises(BootClearanceError, match="stale"):
+        require_reconciled(clearance, router, now=clearance.cleared_at + timedelta(hours=25))
+
+
+def test_the_simulated_venue_exemption_never_clears_a_real_one() -> None:
+    """Keeping exemption and reconcile in ONE type is what makes this a refusal that names
+    the exemption, rather than an ``Optional`` a caller can forget to check."""
+    exemption = BootClearance.for_simulated_venue("hermetic test: in-process PaperBroker")
+
+    with pytest.raises(BootClearanceError, match="simulated-venue exemption"):
+        require_reconciled(exemption, BrokerRouter([FakeBroker()]))
 
 
 def test_the_named_exemption_says_it_never_asked_a_venue() -> None:

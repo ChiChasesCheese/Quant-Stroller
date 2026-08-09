@@ -34,7 +34,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from quant.broker.base import BaseBroker
-from quant.broker.order_state import ensure_mutable, transition
+from quant.broker.order_state import TERMINAL, ensure_mutable, transition
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
 
@@ -171,17 +171,31 @@ class PaperBroker(BaseBroker):
         self._queue_ahead.pop(order_id, None)
 
     def open_orders(self) -> list[Order]:
-        """Resting limit orders (qs-nl2f) — venue-acked (``OPEN``) only.
+        """Every non-terminal order this venue is holding — resting AND in-flight.
 
-        ``SUBMITTED`` (in-flight, awaiting :meth:`acknowledge`) is deliberately
-        excluded: it mirrors :func:`~quant.broker.order_state.MUTABLE`'s in-flight
-        barrier — an order not yet acked isn't "resting" the way a boot-reconcile or
-        a kill sweep means it, and attempting to cancel it would just raise
-        ``InFlightBarrierError``. Since this broker is a plain in-memory dict, a
-        *fresh* ``PaperBroker`` built in a new process (e.g. the ``quant kill`` CLI)
-        starts empty — there is nothing to discover across a process boundary,
-        unlike a real venue where the order book lives on the venue's servers."""
-        return [o for o in self._orders.values() if o.status == OrderStatus.OPEN]
+        This is the ``BaseBroker.open_orders`` contract as its own docstring states it
+        ("resting / in-flight orders — the set startup boot-reconcile diffs against the
+        local TradeDB"), and it is what ``CCXTBroker`` returns (ccxt's
+        ``fetch_open_orders`` is already non-terminal) and what ``TradeDB.open_orders``
+        means by open. Until qs-e1nu.8 this method returned ``OPEN`` only, and that
+        asymmetry manufactured drift: a LIMIT order sits in ``SUBMITTED`` here until
+        :meth:`acknowledge`, local journalled it as in-flight, and boot-reconcile read
+        "local has an order the venue does not" — a false HALT every tick, for an order
+        the venue is demonstrably holding (it is in this very dict).
+
+        The excluded-``SUBMITTED`` rule was reasoned from :func:`~quant.broker.
+        order_state.MUTABLE`'s in-flight barrier — an unacked order cannot be cancelled.
+        True, but that is a fact about *cancellability*, not about what the venue holds,
+        and ``BrokerRouter.cancel_all`` is the caller that cares: it now sees the in-flight
+        order and reports ``InFlightBarrierError`` against it, which is strictly better
+        information than a kill sweep that silently could not see it at all.
+
+        Since this broker is a plain in-memory dict, a *fresh* ``PaperBroker`` built in a
+        new process (e.g. the ``quant kill`` CLI) starts empty — there is nothing to
+        discover across a process boundary, unlike a real venue whose order book lives on
+        the venue's servers.
+        """
+        return [o for o in self._orders.values() if o.status not in TERMINAL]
 
     def _process_resting(self, symbol: Symbol, mark: float, volume: float = 0.0) -> None:
         key = str(symbol)

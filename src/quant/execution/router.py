@@ -10,6 +10,15 @@ from quant.core.types import Account, Order, OrderStatus, Position
 from quant.execution.trade_db import TradeDB
 
 
+class MixedCurrencyAccountError(RuntimeError):
+    """:meth:`BrokerRouter.account` was asked to sum venues quoting different currencies.
+
+    Not a "should not happen" — a router with a JPY venue and a USD venue is a perfectly
+    constructible object. What cannot exist is a single ``equity`` number for it without
+    an FX rate, which this seam has no honest way to obtain (qs-e1nu.8).
+    """
+
+
 @dataclass(frozen=True)
 class BrokerActionResult:
     """Per-broker outcome of a :meth:`BrokerRouter.cancel_all` /
@@ -105,16 +114,40 @@ class BrokerRouter:
         return out
 
     def account(self) -> Account:
+        """One account across every configured venue — **same denomination only**.
+
+        Aggregation across brokers is a plain sum, which is only a number when every
+        venue quotes the same currency. Before qs-e1nu.8 this loop added a JPY equity to
+        a USD one and let the LAST broker's ``currency`` label the total: a book with a
+        JPY venue reported an equity that was neither USD nor JPY, and the two things that
+        read it — ``LiveEngine.tick`` (target notional per symbol) and ``RiskManager``
+        (exposure as a % of equity) — sized every order off it.
+
+        Mixed currencies raise rather than convert: converting needs an FX rate, an FX
+        rate needs a source and an as-of, and inventing one inside a broker router would
+        put an unaudited price in the sizing path. A caller that genuinely runs venues in
+        different currencies should hold one router per denomination (or supply a
+        conversion layer above this seam) — an explicit refusal names that choice instead
+        of hiding it in a number.
+        """
         eq = 0.0
         cash = 0.0
         positions: list[Position] = []
-        ccy = "USD"
+        currencies: dict[str, str] = {}
         for b in self._brokers:
             a = b.account()
+            currencies.setdefault(a.currency, b.name)
             eq += a.equity
             cash += a.cash
             positions.extend(a.positions)
-            ccy = a.currency
+        if len(currencies) > 1:
+            pairs = ", ".join(f"{name}→{ccy}" for ccy, name in sorted(currencies.items()))
+            raise MixedCurrencyAccountError(
+                f"BrokerRouter.account() cannot sum accounts in different currencies ({pairs}) — "
+                f"there is no FX rate in this seam, and a silent sum would size every order off "
+                f"a number that is in no currency at all"
+            )
+        ccy = next(iter(currencies), "USD")
         return Account(cash=cash, equity=eq, currency=ccy, positions=positions)
 
     # -- kill switch: aggregate cancel/flatten (qs-nl2f) -------------------------
