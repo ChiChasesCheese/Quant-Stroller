@@ -82,6 +82,7 @@ data	test_cn_stock_source.py
 data	test_contract.py
 data	test_cot.py
 data	test_crypto_universe.py
+data	test_datasource_contract.py
 data	test_edgar_bulk_contract.py
 data	test_edgar_bulk_io.py
 data	test_edgar_bulk_parse.py
