@@ -905,6 +905,31 @@ def signals_to_target_weights(
     return targets
 
 
+def demo_broker(market: str, *, cash: float, mode: VenueMode | None = None) -> PaperBroker:
+    """The NON-PROD SMA demo's venue — resolved through the switch, then proven paper.
+
+    A demo places orders from a toy signal. It must never be able to reach a real venue,
+    and until qs-e1nu.8 the only thing standing between it and one was that the line said
+    ``PaperBroker(...)`` — which is a guarantee about the code as written, not about the
+    configuration it runs under. Going through :func:`resolve_brokers` means the demo
+    obeys the same one switch as everything else, and the hard reject below means a
+    ``sandbox``/``live`` operator gets a refusal instead of a demo order on a real venue.
+
+    ``PaperBroker`` (not the wider ``BaseBroker``) as the return type is deliberate: the
+    caller's ``BootClearance.for_simulated_venue`` exemption is only sound for a venue that
+    is provably in-process, and this is where that proof is made.
+    """
+    m: VenueMode = mode or venue_mode()
+    broker = resolve_brokers(market, mode=m, initial_cash=cash)[0]
+    if not isinstance(broker, PaperBroker):
+        raise LiveBrokerConfigError(
+            f"the NON-PROD SMA demo never runs against a real venue; venue_mode={m!r} "
+            f"resolved {type(broker).__name__} for {market!r} — use book=BookSpec(...) for "
+            f"the production path"
+        )
+    return broker
+
+
 @task
 def place_paper_orders(
     signals: dict[str, int],
@@ -926,7 +951,19 @@ def place_paper_orders(
     fallback is a single-point series from current account equity, so
     ``MaxDrawdownStop`` has no history and cannot trigger — the protocol is wired,
     but the drawdown kill-switch only becomes live once qs-1yp.3 supplies history.
+
+    ``broker`` is checked at RUNTIME (qs-e1nu.8). ``boot_reconcile``'s own list of the
+    five ``for_simulated_venue`` users called this one "the weakest of the five" because
+    ``broker: PaperBroker`` was a type ANNOTATION only — and an annotation is not a
+    guarantee to a runtime caller. The exemption minted below claims this venue is
+    in-process; one ``isinstance`` makes that claim structural rather than aspirational.
     """
+    if not isinstance(broker, PaperBroker):
+        raise LiveBrokerConfigError(
+            f"place_paper_orders is the NON-PROD SMA demo over an in-process paper venue; "
+            f"got {type(broker).__name__} — a real venue needs the production book path "
+            f"(daily_flow(book=BookSpec(...))) and a real BootClearance"
+        )
     rm = flow_risk_manager()
     store = DuckDBStore()
     try:
@@ -1415,7 +1452,12 @@ def daily_flow(
         parsed = fetch(symbols)
         signals = generate_signals(parsed)
         logger.info("Signals: {}", signals)
-        broker = PaperBroker(initial_cash=cash)
+        # qs-e1nu.8: the third and last direct `PaperBroker(...)` in this module. Even a
+        # NON-PROD demo goes through the venue switch, so "which broker does this process
+        # trade through" has exactly ONE answer everywhere — and so a machine, not a
+        # reviewer's memory, is what stops a demo reaching a real venue: `demo_broker`
+        # resolves via `resolve_brokers` and then hard-rejects anything non-paper.
+        broker = demo_broker(parsed[0].market_full if parsed else "us.stock", cash=cash)
         place_paper_orders(signals, broker, manager=flow_protection_manager())
         acct = broker.account()
         logger.info(

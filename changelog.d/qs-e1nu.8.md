@@ -13,6 +13,12 @@
 - **不变量**:paper 模式**逐位不变**。`tests/scheduler/test_daily_venue_mode.py` 用改动前那份装配
   逐字重建孪生体,跨两天(冷启 + 快照重建、mark 翻倍造成真实缩仓)比对 `TickResult` 的**每一个
   字段**(仅剔除 uuid4 的 `order.id` 与墙钟 `created_at`)、`TradeDB` 快照与订单流水。
+- **变更**:`daily` 里**第三处也是最后一处**直构 `PaperBroker` —— NON-PROD SMA demo —— 也走开关
+  (新 `demo_broker`):resolve 之后**硬拒**任何非 paper venue。demo 拿玩具信号下单,此前挡在它
+  和真 venue 之间的只有「那一行写着 `PaperBroker(...)`」——那是关于**代码怎么写**的保证,不是
+  关于**它跑在什么配置下**的保证。`place_paper_orders` 同时补上运行时 `isinstance` 检查:
+  `boot_reconcile` 那份「五个豁免用户」清单管它叫「五个里最弱的一个」,正因为 `broker:
+  PaperBroker` 只是个**注解**,而注解对运行时调用者不构成任何保证。
 - **变更**:`place_book_orders` 对非 `PaperBroker` 的硬 `TypeError` 是把整条路径钉死在 paper 的
   那一行,收成 `BaseBroker` 检查 + `_venue_clearance`:非模拟 venue 必须携带 `require_reconciled`
   认可的 clearance —— **比原来的 isinstance 更强,不是更松**。`resolve_brokers` 新增

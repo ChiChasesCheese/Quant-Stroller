@@ -489,3 +489,44 @@ def test_a_patrol_failure_alone_is_not_a_trading_halt() -> None:
     ]
 
     assert summarize_trading_failures(patrol_only) == []
+
+
+# ---------------------------------- 5. even the NON-PROD demo goes through the switch
+
+
+def test_the_demo_broker_comes_from_the_venue_switch() -> None:
+    """The third and last direct ``PaperBroker(...)`` in ``daily``. One answer to "which
+    broker does this process trade through", everywhere — including non-prod."""
+    from quant.scheduler.flows.daily import demo_broker
+
+    broker = demo_broker("us.stock", cash=50_000.0, mode="paper")
+
+    assert isinstance(broker, PaperBroker)
+    assert broker.account().cash == 50_000.0
+
+
+def test_the_demo_refuses_to_run_against_a_real_venue(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A demo places orders from a toy signal. Until qs-e1nu.8 the only thing between it
+    and a real venue was that the line said ``PaperBroker(...)`` — a guarantee about the
+    code as written, not about the configuration it runs under."""
+    from quant.scheduler.flows.daily import demo_broker
+
+    monkeypatch.setattr(
+        broker_factory,
+        "_settings",
+        lambda: Settings(venue_mode="sandbox", alpaca_api_key="k", alpaca_api_secret="s"),
+    )
+
+    with pytest.raises(LiveBrokerConfigError):
+        demo_broker("us.stock", cash=50_000.0)
+
+
+def test_place_paper_orders_checks_its_venue_at_runtime() -> None:
+    """``boot_reconcile``'s own list called this the weakest of the five exemption users:
+    ``broker: PaperBroker`` was an ANNOTATION, and an annotation is not a guarantee to a
+    runtime caller. The exemption it mints claims the venue is in-process; one
+    ``isinstance`` makes that claim structural."""
+    from quant.scheduler.flows.daily import place_paper_orders
+
+    with pytest.raises(LiveBrokerConfigError, match="NON-PROD SMA demo"):
+        place_paper_orders.fn({"us.stock.AAA": 1}, _NotPaper())
