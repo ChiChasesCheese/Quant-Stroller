@@ -35,6 +35,19 @@ Honest about Python's limits (same discipline as ``quant.experiment.battery``'s
   That is CI-strength, not compiler-strength: a determined caller can still reach
   ``boot_reconcile._SEAL``.
 - ``frozen=True`` is accident-resistance, not tamper-proofing.
+- **``dataclasses.replace`` can UPGRADE an exemption into a forged real clearance**
+  (found in review of qs-e1nu.1, pinned by
+  ``test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit``): ``replace``
+  carries the genuine ``_seal`` across untouched, so
+  ``replace(BootClearance.for_simulated_venue("x"), venue_snapshot=<any
+  BootReconcileResult>, exemption="")`` satisfies both ``__post_init__`` checks and yields
+  ``reconciled is True`` without importing the seal — invisible to BOTH the import-linter
+  contract and the AST guard. No live exploit today: nothing in ``src`` reads
+  ``.reconciled`` or ``.venue_snapshot``, so the forgery has nothing to fool. It becomes a
+  REAL bypass the moment qs-e1nu.8 wires a live venue and someone writes the natural
+  ``assert clearance.reconciled``. The proper fix is a per-mint nonce checked at read time
+  (deferred to qs-e1nu.8, where the reader that needs it is being built) — not a
+  ``__replace__`` override, which only closes this one spelling.
 
 The one sanctioned way to hold a clearance without having reconciled is
 :meth:`BootClearance.for_simulated_venue` — a NAMED exemption that records its reason
@@ -161,12 +174,25 @@ class BootClearance:
     def for_simulated_venue(cls, reason: str) -> BootClearance:
         """The named exemption: there is no external venue whose state could have drifted.
 
-        For drivers that construct their own in-process ``PaperBroker`` and hard-reject
-        anything else (``papertrack.track._replay``, ``scheduler.flows.daily.book_engine``
-        — both raise ``LiveBrokerConfigError`` on a non-paper broker). Their "venue" is an
-        object born a few lines above the engine, against which "drifted since our last
-        run" is not a statement that can be true. Reconciling it would be a tautology
-        dressed as a check, which is worse than an exemption that says so out loud.
+        The venue is an object the driver constructed a few lines above the engine, against
+        which "drifted since our last run" is not a statement that can be true. Reconciling
+        it would be a tautology dressed as a check, which is worse than an exemption that
+        says so out loud.
+
+        All FIVE production users, and what actually guarantees "paper" at each — the two
+        strengths are not the same and the difference is not decoration:
+
+        - ``papertrack.track._replay`` — hard gate: raises ``LiveBrokerConfigError`` unless
+          ``isinstance(broker, PaperBroker)``.
+        - ``scheduler.flows.daily.book_engine`` — hard gate: same ``LiveBrokerConfigError``.
+        - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime
+          ``isinstance(broker, PaperBroker)`` check at the branch itself.
+        - ``daily.place_paper_orders`` — NON-PROD SMA demo; ``broker: PaperBroker`` is a type
+          ANNOTATION only, no runtime check. Weakest of the five, and non-prod by its own
+          docstring.
+        - ``daily._run_book_path`` without a ``trade_db_path`` — the broker is built two
+          lines above as ``PaperBroker(...)``; with a path this site takes the REAL gate
+          instead.
 
         ``reason`` is required and lands in ``exemption``: every bypass has to write down
         why, and every one is greppable by this constructor's name.

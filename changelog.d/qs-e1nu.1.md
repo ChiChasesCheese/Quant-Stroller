@@ -19,7 +19,13 @@
 - **新增**:铸造能力落在 import-linter `protected` 模块 `quant.execution._boot_seal`
   (契约 `protect-boot-seal`,照抄 `_battery_seal` 的纪律),符号级 `from boot_reconcile import _SEAL`
   由 `tests/architecture/test_import_linter_contract.py` 的 AST 闸挡住 —— 该闸同时被参数化,
-  新增一枚封印只是往 `SEALS` 加一行,不会被漏掉。
+  新增一枚封印只是往 `SEALS` 加一行,不会被漏掉。**已知限制**(评审发现,写进模块 docstring
+  并由 `test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit` 钉住):
+  `dataclasses.replace` 会把真封印原样带过,因此能把一枚豁免改写成 `reconciled is True`
+  的伪币,且全程不 import 封印、两道闸都看不见。今天无活体利用(src 里没人读
+  `.reconciled`/`.venue_snapshot`),但 qs-e1nu.8 接真 venue 后自然会写的
+  `assert clearance.reconciled` 会让它变成真旁路 —— 彻底修法(per-mint nonce,读时校验)
+  随那张票落地。
 - **接线**:`scheduler/flows/daily._run_book_path` 在有 `trade_db_path`(唯一有持久化本地状态的
   生产路径)时走**真闸**,clearance 经 `place_book_orders` → `rebalance_book` 下传;
   papertrack replay / `book_engine` / `place_paper_orders` 用具名豁免。术语进 `CONTEXT.md`。

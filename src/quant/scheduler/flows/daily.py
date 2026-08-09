@@ -592,8 +592,8 @@ def rebalance_book(
     ``_run_book_path``, which mints a REAL one via ``require_aligned_boot`` whenever
     the book has a persisted ``TradeDB`` to reconcile against. ``None`` falls back to
     the named ``BootClearance.for_simulated_venue`` exemption, valid here because
-    ``broker`` is typed ``PaperBroker`` — an in-process venue with no state that could
-    have drifted between runs.
+    ``broker`` is checked to BE a ``PaperBroker`` at runtime (not merely annotated as
+    one) — an in-process venue with no state that could have drifted between runs.
 
     Honest limit (matches ``place_paper_orders``): without a persisted
     ``equity_curve`` the fallback is a single-point series from current account
@@ -603,6 +603,16 @@ def rebalance_book(
     if broker is None:
         engine, broker, _router = book_engine(spec, cash=cash, clearance=clearance)
     else:
+        # qs-e1nu.1: the exemption below is only sound because this venue is in-process.
+        # Everywhere else that claim rests on a raise (`book_engine`/`_replay`) or on the
+        # constructor two lines up; here it rested on a type ANNOTATION alone, which a
+        # runtime caller can ignore. One check makes the justification structural.
+        if not isinstance(broker, PaperBroker):
+            raise TypeError(
+                f"rebalance_book drives the injected-marks paper simulation; "
+                f"broker must be PaperBroker, got {type(broker).__name__} — a real venue "
+                f"needs a real BootClearance from require_aligned_boot (qs-e1nu.1)"
+            )
         router = BrokerRouter([broker])
         risk = RiskManager(
             max_position_pct=spec.max_position_pct,

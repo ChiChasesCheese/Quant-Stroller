@@ -24,6 +24,8 @@ from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, 
 from quant.execution.boot_reconcile import (
     BootClearance,
     BootReconcileHaltError,
+    BootReconcileResult,
+    ReconcileDrift,
     reconcile_boot,
     reconcile_boot_router,
     require_aligned_boot,
@@ -258,14 +260,47 @@ def test_a_clearance_cannot_be_fabricated_by_a_caller(tmp_path: Path) -> None:
         )
 
 
-def test_a_minted_clearance_cannot_be_copied_into_a_forged_one(tmp_path: Path) -> None:
-    """``dataclasses.replace`` re-runs ``__post_init__`` with the real seal, so it is the
-    one sanctioned way to derive a clearance — and it cannot invent a snapshot that was
-    never taken, because the IFF invariant rejects the inconsistent shape."""
+def test_replace_cannot_produce_a_snapshotless_non_exempt_clearance(tmp_path: Path) -> None:
+    """``dataclasses.replace`` re-runs ``__post_init__``, so the IFF invariant still holds:
+    you cannot drop the snapshot while claiming this was a real reconcile.
+
+    Named for the ONE direction it actually covers. The opposite direction is NOT closed —
+    see the ``known_limit`` test below; a name like "cannot be forged" would have promised
+    a property this assertion never checked."""
     clearance = _gate(FakeBroker(), TradeDB(tmp_path / "trades.db"))
 
     with pytest.raises(ValueError, match="venue_snapshot is None IFF"):
         replace(clearance, venue_snapshot=None)
+
+
+def test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit() -> None:
+    """KNOWN LIMIT (qs-e1nu.1 review), pinned so it cannot rot into a silent surprise.
+
+    ``replace`` carries the genuine ``_seal`` across untouched, so an exemption can be
+    rewritten into something that answers ``reconciled is True`` — the seal is never
+    imported, so neither the ``protect-boot-seal`` import-linter contract nor the AST guard
+    can see it. Not exploitable today (nothing in ``src`` reads ``.reconciled`` or
+    ``.venue_snapshot``, so there is nothing to fool), but the natural qs-e1nu.8 spelling
+    ``assert clearance.reconciled`` in front of a live venue turns it into a real bypass.
+    The fix is a per-mint nonce checked at read time, deferred to the ticket that builds
+    the reader. This test asserts the CURRENT behavior; when qs-e1nu.8 closes it, this test
+    fails and must be inverted — which is the point of writing it down.
+    """
+    forged_snapshot = BootReconcileResult(
+        aligned=True,
+        drift=ReconcileDrift(),
+        venue_positions=[],
+        venue_open_orders=[],
+    )
+
+    forged = replace(
+        BootClearance.for_simulated_venue("hermetic test: in-process PaperBroker"),
+        venue_snapshot=forged_snapshot,
+        exemption="",
+    )
+
+    assert forged.reconciled is True  # <- the hole, stated plainly
+    assert forged.venue_snapshot is forged_snapshot
 
 
 def test_the_named_exemption_says_it_never_asked_a_venue() -> None:
@@ -367,25 +402,19 @@ def test_same_symbol_on_two_venues_adds_up(tmp_path: Path) -> None:
 def test_recorded_alpaca_payload_gives_identical_drift_on_both_paths(tmp_path: Path) -> None:
     """Acceptance replay: the SAME recorded Alpaca ``accepted``-order payload that
     ``tests/broker/test_broker_adapters.py`` pins, through the old single-broker path and
-    the new router path — byte-identical ``ReconcileDrift``. Imported from that module
-    rather than re-typed here so a change to the recorded payload replays the new one."""
+    the new router path — byte-identical ``ReconcileDrift``. The recording is IMPORTED
+    from that module (it was promoted to ``recorded_alpaca_accepted_order_payload`` for
+    exactly this), never re-typed: a hand-copy would let the replayed payload drift away
+    from the pinned one without either suite noticing."""
     from unittest.mock import MagicMock
 
-    from tests.broker.test_broker_adapters import _alpaca_broker
+    from tests.broker.test_broker_adapters import (
+        _alpaca_broker,
+        recorded_alpaca_accepted_order_payload,
+    )
 
     client = MagicMock()
-    client.get_orders.return_value = [
-        MagicMock(
-            id="o-accepted",
-            symbol="SPY",
-            side=MagicMock(value="buy"),
-            qty="1",
-            status="accepted",
-            filled_qty="0",
-            filled_avg_price=None,
-            limit_price="1.0",
-        )
-    ]
+    client.get_orders.return_value = [recorded_alpaca_accepted_order_payload()]
     client.get_all_positions.return_value = []
     broker = _alpaca_broker(client)
     db = _db_with(tmp_path, cash=10_000.0, positions=[], inflight=[])
@@ -398,26 +427,17 @@ def test_recorded_alpaca_payload_gives_identical_drift_on_both_paths(tmp_path: P
 
 
 def test_recorded_ccxt_payload_gives_identical_drift_on_both_paths(tmp_path: Path) -> None:
-    """Same replay on the recorded OKX/binance-shaped ccxt ``fetch_open_orders`` payload."""
+    """Same replay on the recorded OKX/binance-shaped ccxt ``fetch_open_orders`` payload,
+    likewise IMPORTED from ``tests/broker/test_broker_adapters.py`` rather than re-typed."""
     from unittest.mock import MagicMock
 
-    from tests.broker.test_broker_adapters import _ccxt_broker
+    from tests.broker.test_broker_adapters import (
+        _ccxt_broker,
+        recorded_ccxt_open_order_payload,
+    )
 
     mock = MagicMock()
-    mock.fetch_open_orders.return_value = [
-        {
-            "id": "o-open",
-            "clientOrderId": "c-open",
-            "symbol": "BTC/USDT",
-            "side": "buy",
-            "type": "limit",
-            "amount": 1.0,
-            "filled": 0.0,
-            "average": None,
-            "price": 99.0,
-            "status": "open",
-        }
-    ]
+    mock.fetch_open_orders.return_value = [recorded_ccxt_open_order_payload()]
     mock.fetch_balance.return_value = {"total": {"USDT": 1000.0}}
     broker = _ccxt_broker(mock)
     db = _db_with(tmp_path, cash=1_000.0, positions=[], inflight=[])
