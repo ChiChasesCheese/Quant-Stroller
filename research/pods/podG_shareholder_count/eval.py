@@ -309,7 +309,7 @@ def _self_judge(r: dict[str, Any]) -> dict[str, Any]:
     hs = r["headline_sharpe_5fold_oos"]
     worst = r["worst_fold_sharpe"]
     corr = abs(r.get("corr_vs_beta", 1.0))
-    i1 = hs >= 1.0 and worst >= 0 and r["max_dd"] <= 0.30
+    i1 = hs >= 1.0 and worst >= 0 and abs(r["max_dd"]) <= 0.30  # max_drawdown is stored negative
     i2 = hs >= 0.5 and corr < 0.4
     cost_ok = r["cost_2x_sharpe"] > 0
     dev = r.get("frac_max_rel_dev", float("nan"))

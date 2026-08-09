@@ -472,7 +472,7 @@ def _self_judge(r: dict[str, Any]) -> dict[str, Any]:
     ls = r["research_ls_sharpe_5fold_oos"]
     incremental = r["residual_minus_naked"]
     # (I).1 independent alpha (long-only, beta-laden — high bar) OR (I).2 real diversifier
-    i1 = hs >= 1.0 and worst >= 0 and r["max_dd"] <= 0.30
+    i1 = hs >= 1.0 and worst >= 0 and abs(r["max_dd"]) <= 0.30  # max_drawdown is stored negative
     i2 = hs >= 0.5 and corr < 0.4
     # market-neutral alpha evidence (the honest cross-sectional read, immune to long-only beta)
     alpha_neutral = (abs(ic) >= 0.02 and np.isfinite(ic)) or ls >= 0.5
