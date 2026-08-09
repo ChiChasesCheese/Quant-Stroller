@@ -12,6 +12,41 @@ import pandas as pd
 
 from quant.core.symbols import Symbol
 
+#: The canonical bars schema, in order. Order is load-bearing: the panel builders and
+#: ``bars_to_panels`` index positionally in places.
+BAR_COLUMNS: tuple[str, ...] = ("ts", "open", "high", "low", "close", "volume")
+
+#: The dtype every bars frame carries, empty or not (see :func:`empty_bars`).
+_BAR_DTYPES: dict[str, str] = {
+    "ts": "datetime64[ns, UTC]",
+    "open": "float64",
+    "high": "float64",
+    "low": "float64",
+    "close": "float64",
+    "volume": "float64",
+}
+
+
+def empty_bars() -> pd.DataFrame:
+    """The canonical "no bars for this instrument" frame — six columns, **with dtypes**.
+
+    Every adapter used to build this by hand as ``pd.DataFrame(columns=[...])``, which is
+    object-dtype throughout: the ``ts`` of an empty result was NOT the ``datetime64[ns, UTC]``
+    a populated one carries. That cost two things, and the second is a dated time-bomb:
+
+    * ``df["ts"].dt`` raises ``AttributeError`` on an empty result, so every caller that wants
+      ``.dt.tz`` / ``.dt.normalize()`` has to special-case emptiness first;
+    * ``pd.concat([empty, populated])`` emits pandas 2's FutureWarning about empty entries
+      participating in dtype determination, and is documented to change behavior in a future
+      pandas — at which point a mixed concat starts yielding an object-dtype ``ts`` instead of a
+      tz-aware one. Every fan-in that concatenates per-symbol frames (which is how every
+      cross-sectional panel is built) sits on that.
+
+    One seam so a fifteenth adapter cannot reintroduce the divergence by writing the obvious
+    thing. Returns a fresh frame per call — never share a mutable empty.
+    """
+    return pd.DataFrame({col: pd.Series(dtype=dt) for col, dt in _BAR_DTYPES.items()})
+
 
 class DataSource(ABC):
     """Vendor-agnostic market data interface.

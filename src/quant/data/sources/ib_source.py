@@ -63,7 +63,7 @@ from nautilus_trader.adapters.interactive_brokers.historical.client import (
 )
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 
 class _RawBar(Protocol):
@@ -260,7 +260,7 @@ class IBSource(DataSource):
                     f"a backtest a hole that is really an outage; wait out the limit "
                     f"(~10 min) or raise min_request_interval."
                 )
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         self._empty_streak = 0
 
         df = pd.DataFrame(

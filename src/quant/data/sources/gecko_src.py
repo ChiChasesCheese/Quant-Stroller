@@ -14,7 +14,7 @@ import httpx
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _GT_BASE = "https://api.geckoterminal.com/api/v2"
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -69,7 +69,7 @@ class GeckoTerminalSource(DataSource):
             attributes = data.get("attributes") or {}
             rows = attributes.get("ohlcv_list") or []
             if not rows:
-                return pd.DataFrame(columns=_COLS)
+                return empty_bars()
             df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
             df["ts"] = pd.to_datetime(df["ts"], unit="s", utc=True)
             start_ts = (

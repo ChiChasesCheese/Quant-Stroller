@@ -31,7 +31,7 @@ import pandas as pd
 import requests
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 # Yahoo v8 interval tokens. Mirrors YFinanceSource so timeframes are swappable.
 _TF_MAP = {
@@ -119,11 +119,11 @@ class YahooChartSource(DataSource):
             raise ValueError(f"Yahoo v8 chart error: {chart['error']}")
         results = chart.get("result")
         if not results:
-            return _empty()
+            return empty_bars()
         result = results[0]
         timestamps = result.get("timestamp") or []
         if not timestamps:
-            return _empty()
+            return empty_bars()
         quote = result["indicators"]["quote"][0]
 
         df = pd.DataFrame(
@@ -161,7 +161,3 @@ def _epoch(dt: datetime) -> int:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
     return int(dt.timestamp())
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

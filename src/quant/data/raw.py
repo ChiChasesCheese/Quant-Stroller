@@ -35,6 +35,7 @@ import pandas as pd
 from loguru import logger
 
 from quant.core.clock import to_utc
+from quant.data.base import empty_bars
 
 RAW_ROOT_ENV = "QUANT_RAW_ROOT"
 _DEFAULT_ROOT = "~/workspace/zc/data_lake"
@@ -144,10 +145,10 @@ def raw_bars(
     """Canonical bars for one instrument from the raw (empty frame if not archived)."""
     path = _eod_path(exchange, code, root)
     if path is None:
-        return pd.DataFrame(columns=_COLS)
+        return empty_bars()
     raw = pd.read_parquet(path)
     if raw.empty:
-        return pd.DataFrame(columns=_COLS)
+        return empty_bars()
     out = pd.DataFrame({"ts": pd.to_datetime(raw["date"], utc=True)})
     if basis == "adjusted" and "adjusted_close" in raw.columns:
         scale = _vendor_adjustment_scale(raw)

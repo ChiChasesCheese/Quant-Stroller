@@ -181,7 +181,6 @@ def test_the_adapters_own_market_still_works_positive_control(
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.21(4): data/base.py 尚无共享 empty_bars() 缝")
 def test_empty_bars_helper_is_typed() -> None:
     """qs-e1nu.21(4):共享的空 bars frame 带 dtype —— 单缝修,适配器各自
     ``pd.DataFrame(columns=...)`` 的写法收敛到这一处。"""
@@ -196,7 +195,6 @@ def test_empty_bars_helper_is_typed() -> None:
         assert df[col].dtype == np.float64, f"{col} is {df[col].dtype}"
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.21(4): 14/14 适配器的空 frame 是 object dtype")
 def test_a_dataless_symbol_returns_a_typed_empty_frame(tmp_path: Path) -> None:
     """同一条,穿过适配器:空结果的 ``ts`` 必须和非空结果同 dtype。
 
@@ -218,10 +216,6 @@ def test_a_dataless_symbol_returns_a_typed_empty_frame(tmp_path: Path) -> None:
         assert str(df["ts"].dt.tz) == "UTC", adapter_id
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.21(4): object dtype 空 frame 让 concat 触发 pandas2 FutureWarning",
-)
 def test_concatenating_an_empty_frame_is_warning_free_and_keeps_tz() -> None:
     """空 frame 是 object dtype 的**下游代价**,也是这条主张的引信:每个按 symbol 扇入
     ``concat`` 的地方都在等 pandas 把「空条目参与 dtype 决议」的 FutureWarning 变成行为改变

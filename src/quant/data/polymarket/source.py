@@ -13,7 +13,7 @@ from datetime import datetime
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 from quant.data.polymarket.api import fetch_market_by_slug, fetch_price_history
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
@@ -39,12 +39,12 @@ class PolymarketSource(DataSource):
             raise ValueError(f"PolymarketSource is daily-only (1d), got {timeframe!r}")
         meta = fetch_market_by_slug(symbol.code, timeout=self.timeout)
         if meta is None:
-            return _empty()
+            return empty_bars()
         px = fetch_price_history(
             str(meta["token_id_yes"]), fidelity_minutes=720, timeout=self.timeout
         )
         if px.empty:
-            return _empty()
+            return empty_bars()
         daily = px.set_index("ts")["price"].resample("1D")
         out = pd.DataFrame(
             {
@@ -62,7 +62,3 @@ class PolymarketSource(DataSource):
         hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
         out = out[(out["ts"] >= lo) & (out["ts"] <= hi)]
         return out.sort_values("ts").reset_index(drop=True)[_COLS]
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

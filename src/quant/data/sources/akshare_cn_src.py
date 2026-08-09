@@ -33,7 +33,7 @@ import pandas as pd
 
 from quant.core.clock import to_utc
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -200,7 +200,7 @@ class AksharedCNSource(DataSource):
             adjust="hfq",
         )
         if raw is None or raw.empty:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         out = raw.rename(columns=_HIST_RENAME)
         out["ts"] = pd.to_datetime(out["ts"], utc=True)
         for c in ("open", "high", "low", "close", "volume"):

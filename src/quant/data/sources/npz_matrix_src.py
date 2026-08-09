@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -222,11 +222,11 @@ class NpzMatrixSource(DataSource):
         try:
             i = self._tickers.index(symbol.code)
         except ValueError:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
 
         close = self._price_row(i)
         if close is None:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         n = min(len(close), len(self._dates))
         close = close[:n]
         dates = self._dates[:n]

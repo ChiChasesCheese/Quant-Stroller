@@ -23,7 +23,7 @@ import pandas as pd
 
 from quant.core.clock import to_utc
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -67,7 +67,7 @@ class CNStockSource(DataSource):
             raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         fp = self._resolve(symbol.code)
         if fp is None:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
 
         df = pd.read_parquet(fp)
         if "paused" in df.columns:

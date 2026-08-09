@@ -36,7 +36,7 @@ from loguru import logger
 from quant.config import redact_secrets, settings
 from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _BASE = "https://eodhd.com/api/intraday"
 _TF_MAP = {"1m": "1m", "5m": "5m", "1h": "1h"}
@@ -90,7 +90,7 @@ class EODHDIntradaySource(DataSource):
             raise ValueError(f"Unsupported intraday timeframe: {timeframe}")
         if not self.api_key:
             logger.debug("EODHDIntradaySource: no api key, skipping {}", symbol)
-            return _empty()
+            return empty_bars()
 
         code = eodhd_code(symbol)
         chunk = timedelta(days=_CHUNK_DAYS[timeframe])
@@ -103,7 +103,7 @@ class EODHDIntradaySource(DataSource):
                 frames.append(_parse(rows, _TF_WIDTH[timeframe]))
             lo = hi
         if not frames:
-            return _empty()
+            return empty_bars()
         return (
             pd.concat(frames)
             .drop_duplicates(subset=["ts"], keep="last")
@@ -156,7 +156,3 @@ def _parse(rows: list[dict[str, Any]], bar_width: pd.Timedelta) -> pd.DataFrame:
 def _epoch(dt: datetime) -> int:
     # fetch_bars already rejected naive datetimes — no silent UTC assumption here
     return int(dt.timestamp())
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

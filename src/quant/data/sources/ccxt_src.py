@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 #: Exchanges whose candle-open convention has been empirically verified (see module docstring)
 #: and are therefore shifted to close-time here. Extend only after the same live-probe method
@@ -82,7 +82,7 @@ class CCXTSource(DataSource):
             cursor = last_ts + 1
 
         if not rows:
-            return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
+            return empty_bars()
 
         df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
         df["ts"] = pd.to_datetime(df["ts"], unit="ms", utc=True)

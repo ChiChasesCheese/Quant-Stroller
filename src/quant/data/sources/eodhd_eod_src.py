@@ -35,7 +35,7 @@ from loguru import logger
 
 from quant.config import redact_secrets, settings
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 from quant.data.sources.eodhd_intraday_src import eodhd_code
 
 _BASE = "https://eodhd.com/api/eod"
@@ -65,7 +65,7 @@ class EODHDEODSource(DataSource):
         code = eodhd_code(symbol)  # raises for unsupported markets (e.g. cn.stock)
         if not self.api_key:
             logger.warning("EODHD_API_KEY empty — eodhd_eod returns no bars")
-            return _empty()
+            return empty_bars()
         try:
             resp = requests.get(
                 f"{_BASE}/{code}",
@@ -79,7 +79,7 @@ class EODHDEODSource(DataSource):
                 timeout=self.timeout,
             )
             if resp.status_code == 404:  # unknown symbol -> no data, not an error
-                return _empty()
+                return empty_bars()
             resp.raise_for_status()
         except requests.RequestException as exc:
             # Every requests failure mode puts the request URL in its message, and ours
@@ -98,7 +98,7 @@ class EODHDEODSource(DataSource):
             raise
         rows: list[dict[str, Any]] = resp.json()
         if not rows:
-            return _empty()
+            return empty_bars()
         df = pd.DataFrame(rows)
         raw_close = pd.to_numeric(df["close"], errors="coerce")
         ohl = {c: pd.to_numeric(df[c], errors="coerce") for c in ("open", "high", "low")}
@@ -124,7 +124,3 @@ class EODHDEODSource(DataSource):
         )
         out = out.dropna(subset=["open", "high", "low", "close"])
         return out.drop_duplicates(subset=["ts"]).sort_values("ts").reset_index(drop=True)[_COLS]
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

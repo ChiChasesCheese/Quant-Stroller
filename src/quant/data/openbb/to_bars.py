@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pandas as pd
 
+from quant.data.base import empty_bars
+
 _BAR_COLS = ["ts", "open", "high", "low", "close", "volume"]
 
-
-def empty_bars() -> pd.DataFrame:
-    return pd.DataFrame(columns=_BAR_COLS)
+__all__ = ["empty_bars", "to_bars"]  # re-exported: quant.data.openbb.source imports it from here
 
 
 def to_bars(raw: pd.DataFrame) -> pd.DataFrame:

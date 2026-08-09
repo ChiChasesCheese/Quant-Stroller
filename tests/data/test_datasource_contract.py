@@ -50,8 +50,9 @@ rather than the fix landing unnoticed:
   refuse now (``cn_stock`` / ``akshare_cn`` / ``spliced_cn`` / ``npz_matrix`` gained an explicit
   ``supports()`` guard) and the registry is gone.
 
-A sixth divergence needs no registry because it is unanimous — every adapter's empty frame is
-object-dtype: see :func:`test_an_empty_result_keeps_its_columns_but_loses_its_dtypes`.
+A sixth divergence needed no registry because it was unanimous — every adapter's empty frame was
+object-dtype. **FIXED in qs-e1nu.21** by a single seam (:func:`quant.data.base.empty_bars`) that
+all 14 now call: see :func:`test_an_empty_result_keeps_its_columns_and_its_dtypes`.
 """
 
 from __future__ import annotations
@@ -651,31 +652,34 @@ def test_a_symbol_with_no_data_returns_an_empty_frame_rather_than_raising(
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
-def test_an_empty_result_keeps_its_columns_but_loses_its_dtypes(
-    adapter: Adapter, tmp_path: Path
-) -> None:
-    """The one divergence with no registry, because it is unanimous: EVERY adapter builds its
-    empty frame as ``pd.DataFrame(columns=[...])``, which is object-dtype throughout — the
-    ``ts`` column of an empty result is NOT the ``datetime64[ns, UTC]`` a populated one has.
+def test_an_empty_result_keeps_its_columns_and_its_dtypes(adapter: Adapter, tmp_path: Path) -> None:
+    """Was the one divergence with no registry, because it was unanimous: EVERY adapter built its
+    empty frame as ``pd.DataFrame(columns=[...])``, which is object-dtype throughout — the ``ts``
+    column of an empty result was NOT the ``datetime64[ns, UTC]`` a populated one has.
 
-    Two consequences, pinned here so the cost is on the record rather than discovered downstream:
+    Two consequences, and the second is why it was worth fixing rather than documenting:
 
-    * ``df["ts"].dt`` raises ``AttributeError`` on an empty result, so any caller that inspects
-      ``.dt.tz`` must guard for emptiness first (this file does, above);
+    * ``df["ts"].dt`` raises ``AttributeError`` on an object-dtype empty result, so any caller
+      inspecting ``.dt.tz`` had to guard for emptiness first;
     * ``pd.concat([empty, populated])`` emits pandas 2's ``FutureWarning`` about empty entries
       and dtype determination, and is documented to change behavior in a future pandas — at
       which point a mixed concat starts yielding an object-dtype ``ts`` instead of a tz-aware
-      one. That is a dated time-bomb in every fan-in that concatenates per-symbol frames.
+      one. That was a dated time-bomb under every fan-in that concatenates per-symbol frames,
+      i.e. under every cross-sectional panel this repo builds.
 
-    Asserted (not merely noted) so that an adapter typing its empty frame properly shows up here
-    as the deliberate change it would be."""
+    qs-e1nu.21 replaced all 14 hand-rolled constructions with the single
+    :func:`quant.data.base.empty_bars` seam, so an empty result now carries the same dtypes a
+    populated one does. Asserted per adapter (not once on the helper) because the point is that
+    every adapter *goes through* the seam — a fifteenth writing ``pd.DataFrame(columns=...)``
+    by hand fails here."""
     df = adapter.bars((), tmp_path)
-    assert df["ts"].dtype == object, (
-        f"{adapter.id} now returns a typed empty frame ({df['ts'].dtype}) — that is an "
-        "improvement; update this test to a per-adapter registry rather than deleting it."
+    assert isinstance(df["ts"].dtype, pd.DatetimeTZDtype), (
+        f"{adapter.id} returns an untyped empty frame ({df['ts'].dtype}) — build it with "
+        "quant.data.base.empty_bars() rather than pd.DataFrame(columns=...)"
     )
-    with pytest.raises(AttributeError):
-        _ = df["ts"].dt.tz
+    assert str(df["ts"].dt.tz) == "UTC", adapter.id
+    for col in COLS[1:]:
+        assert df[col].dtype == np.float64, f"{adapter.id}: empty {col} is {df[col].dtype}"
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
