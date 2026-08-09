@@ -56,10 +56,6 @@ _VOL = 1000  # int throughout: "float64 出来" 才能证明是适配器**转的
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.21(1): splice_bars 的 float(j.loc[anchor,'close']) 遇重复锚点日抛 TypeError",
-)
 def test_splice_bars_survives_a_duplicated_anchor_date() -> None:
     """qs-e1nu.21(1):重复的锚点日不得让 ``splice_bars`` 抛 ``TypeError``。
 
@@ -81,10 +77,6 @@ def test_splice_bars_survives_a_duplicated_anchor_date() -> None:
         assert out["ts"].is_monotonic_increasing, f"{case}: spliced frame is out of order"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.21(1): 两个构件都不去重 + splice_bars 在 try/except 之外 ⇒ TypeError 直穿调用方",
-)
 def test_spliced_cn_source_survives_duplicate_ts_end_to_end(tmp_path: Path) -> None:
     """同一条,穿过真正的 ``SplicedCnSource``(真 jqdata parquet + 真 AkShare 归一化)。
 

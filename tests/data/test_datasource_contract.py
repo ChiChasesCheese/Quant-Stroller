@@ -27,11 +27,13 @@ explicit registry whose entries name the divergence and its cause. Every registr
 BOTH directions, so fixing a divergence *fails this file* and forces the registry to be updated
 rather than the fix landing unnoticed:
 
-* :data:`CRASHES_ON_DUPLICATE_TS` — the one outright failure, and the most serious thing here:
-  ``spliced_cn`` (self-described as "THE single A-share bars seam") raises ``TypeError`` when
-  either side carries a duplicate timestamp, and its two constituents are both in the
-  pass-duplicates-through set below. Full accounting in
-  :func:`test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp`.
+* **the one outright failure, and the most serious thing here — FIXED in qs-e1nu.21:**
+  ``spliced_cn`` (self-described as "THE single A-share bars seam") raised ``TypeError`` when
+  either side carried a duplicate timestamp, and its two constituents were both in the
+  pass-duplicates-through set below. ``cn_splice.splice_bars`` now deduplicates both sides
+  before picking its rebase anchor. Full accounting, and why the fix went there rather than
+  into a wider ``try/except`` at the call site, in
+  :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`.
 * :data:`DOES_NOT_SORT` — ``npz_matrix`` returns the ``timestamps.npy`` axis in file order and
   never sorts, so a non-monotonic axis file yields non-monotonic bars. A direct violation of
   base.py's "sorted ascending", safe in practice only because the axis is built monotonic
@@ -361,7 +363,13 @@ class Adapter:
     ``bars(dates, tmp_path)`` returns what the adapter produces for one bar per date, and for
     ``dates=()`` the adapter's own "nothing for this symbol" answer. ``make`` builds a bare
     instance for the ``supports()`` assertions; ``off_market`` is a symbol from a market this
-    adapter does not declare."""
+    adapter does not declare.
+
+    ``extra_rows`` is how many bars the fixture produces *beyond* one per requested date. It is
+    non-zero for exactly one adapter: ``spliced_cn``'s fixture appends one AkShare day past the
+    frozen boundary, because that day IS the adapter's reason to exist (without it the splice
+    tail is empty and every assertion here would run over the jqdata half alone). Declared as a
+    field rather than special-cased inside a test so the exception is visible in the registry."""
 
     id: str
     cls_path: str
@@ -369,6 +377,7 @@ class Adapter:
     bars: Callable[[Sequence[str], Path], pd.DataFrame]
     symbol: str
     off_market: str
+    extra_rows: int = 0
 
 
 SOURCES: list[Adapter] = [
@@ -459,6 +468,7 @@ SOURCES: list[Adapter] = [
         bars=_spliced_cn,
         symbol="cn.stock.000001",
         off_market="us.stock.AAPL",
+        extra_rows=1,  # the AkShare day past the freeze — see Adapter.extra_rows and _spliced_cn
     ),
     Adapter(
         id="raw",
@@ -537,14 +547,6 @@ VOLUME_PASSES_VENDOR_DTYPE_THROUGH: dict[str, str] = {
     "openbb": "to_bars passes the provider's volume dtype through",
 }
 
-#: Worse than a divergence: a duplicate ``ts`` makes this adapter RAISE. See
-#: :func:`test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp`.
-CRASHES_ON_DUPLICATE_TS: dict[str, str] = {
-    "spliced_cn": (
-        "cn_splice.splice_bars does float(j.loc[anchor, 'close']) — with a duplicated anchor "
-        "date that .loc returns a Series and float() raises TypeError"
-    ),
-}
 
 RETURNS_EMPTY_FOR_FOREIGN_MARKET: dict[str, str] = {
     "cn_stock": "no supports() check — looks for <code>.parquet and finds nothing",
@@ -602,22 +604,12 @@ def test_ts_is_ascending_even_when_the_vendor_payload_is_not(
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
 def test_duplicate_vendor_timestamps_are_deduplicated(adapter: Adapter, tmp_path: Path) -> None:
-    """Not stated in base.py, but implemented by 7 of 14 adapters and assumed by every consumer
-    that reindexes or joins on ``ts``. Three outcomes exist across the fleet and all three are
-    registered rather than skipped: dedup (the default asserted here), pass-through
-    (:data:`PASSES_DUPLICATE_TS_THROUGH`) and outright failure
-    (:data:`CRASHES_ON_DUPLICATE_TS`) — each asserted in its own direction so the registries
-    cannot silently go stale."""
-    if adapter.id in CRASHES_ON_DUPLICATE_TS:
-        try:
-            adapter.bars(DUPLICATED_DATES, tmp_path)
-        except TypeError:
-            return
-        pytest.fail(
-            f"{adapter.id} no longer raises on a duplicate ts — if it was fixed, remove it from "
-            f"CRASHES_ON_DUPLICATE_TS and move it to the dedup or pass-through set as "
-            f"appropriate (reason on file: {CRASHES_ON_DUPLICATE_TS[adapter.id]})"
-        )
+    """Not stated in base.py when this file was written, but implemented by 7 of 14 adapters and
+    assumed by every consumer that reindexes or joins on ``ts``. qs-e1nu.21 made it contract
+    (``quant.data.base.DataSource``) rather than folklore; the remaining registry here is the
+    pass-through set (:data:`PASSES_DUPLICATE_TS_THROUGH`), asserted in its own direction so it
+    cannot silently go stale. The third outcome — ``spliced_cn`` raising outright — is gone; its
+    standing guard is :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`."""
     df = adapter.bars(DUPLICATED_DATES, tmp_path)
     n_dupes = int(df["ts"].duplicated().sum())
     if adapter.id in PASSES_DUPLICATE_TS_THROUGH:
@@ -628,7 +620,7 @@ def test_duplicate_vendor_timestamps_are_deduplicated(adapter: Adapter, tmp_path
         )
         return
     assert n_dupes == 0, f"{adapter.id} emitted duplicate ts: {df['ts'].tolist()}"
-    assert len(df) == len(set(DUPLICATED_DATES))
+    assert len(df) == len(set(DUPLICATED_DATES)) + adapter.extra_rows
 
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
@@ -969,34 +961,34 @@ def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicate
     )
 
 
-def test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp() -> None:
-    """The sharpest thing the shared contract turned up, pinned on its own because it is a
-    failure rather than a divergence.
+def test_spliced_cn_survives_a_duplicate_timestamp_on_either_side() -> None:
+    """The sharpest thing the shared contract turned up, and now the standing guard on its fix
+    (qs-e1nu.21). Kept on its own because it was a failure rather than a divergence.
 
     ``SplicedCnSource`` is described by its own module docstring as "THE single A-share bars
-    seam" — every CN consumer reads through it. It composes two adapters that both pass
-    duplicate timestamps through (``cn_stock``, ``akshare_cn`` — see
-    :data:`PASSES_DUPLICATE_TS_THROUGH`) and hands them to ``cn_splice.splice_bars``, which
-    rebases on the latest common date with::
+    seam" — every CN consumer reads through it. It composes two adapters and hands them to
+    ``cn_splice.splice_bars``, which rebases on the latest common date with::
 
         ratio = float(j.loc[anchor, "close"]) / float(a.loc[anchor, "close"])
 
-    A duplicated anchor date makes ``.loc`` return a Series, and ``float()`` on a Series raises
-    ``TypeError: cannot convert the series to <class 'float'>``.
+    A duplicated anchor date used to make ``.loc`` return a Series, and ``float()`` on a Series
+    raises ``TypeError: cannot convert the series to <class 'float'>``. It was reachable rather
+    than theoretical for two reasons, both since closed: neither constituent adapter dedup'd
+    (they do now — the ``PASSES_DUPLICATE_TS_THROUGH`` registry above is empty), and the
+    ``splice_bars`` call sits OUTSIDE ``fetch_bars``'s ``try/except Exception: return hist``, so
+    the TypeError propagated to the caller instead of degrading the way the seam's other failure
+    modes do.
 
-    Two things make this reachable rather than theoretical. First, neither constituent adapter
-    dedups, so a repeated row in the jqdata parquet or a re-sent date from AkShare arrives
-    intact. Second, ``SplicedCnSource.fetch_bars`` wraps only the *AkShare fetch* in its
-    ``try/except Exception: return hist`` fallback — the ``splice_bars`` call sits OUTSIDE that
-    guard, so this TypeError propagates to the caller instead of degrading to jqdata-only the
-    way the seam's other failure modes do. (``splice_guidance``, directly below it in the same
-    module, does dedup its key — so the omission is specific to bars.)
-
-    Asserted as-is. This test is not the fix and must not be read as endorsing the behavior; it
-    exists so the fix, when it lands, has to come here and say so."""
+    **The call site is still outside that guard, deliberately.** Degrading here would silently
+    drop the fresh AkShare increment — the CN paper track's out-of-sample clock would stop
+    ticking with nothing raised — and would also swallow ``SpliceError`` (no rebase overlap),
+    which is a genuine caller mistake. The fix went into ``splice_bars`` itself, which
+    deduplicates both sides (last copy wins, like the neighbouring ``splice_guidance`` always
+    did for its key). This test therefore asserts *the increment still arrives*, not merely that
+    nothing raised — a degrade-to-history "fix" has to fail here."""
     from quant.data.cn_splice import splice_bars
 
-    def bars(dates: list[str]) -> pd.DataFrame:
+    def bars(dates: list[str], *, close: float = 1.5) -> pd.DataFrame:
         n = len(dates)
         return pd.DataFrame(
             {
@@ -1004,29 +996,23 @@ def test_spliced_cn_crashes_when_either_side_has_a_duplicate_timestamp() -> None
                 "open": [1.0] * n,
                 "high": [2.0] * n,
                 "low": [0.5] * n,
-                "close": [1.5] * n,
+                "close": [close] * n,
                 "volume": [_VOL] * n,
             }
         )
 
-    def expect_typeerror(jq: pd.DataFrame, ak: pd.DataFrame, case: str) -> None:
-        """``pytest.raises`` takes no failure message of its own, and this is the heaviest
-        divergence in the file — the one case that must not fail as a bare "DID NOT RAISE"."""
-        try:
-            splice_bars(jq, ak)
-        except TypeError as exc:
-            assert "convert the series" in str(exc), f"{case}: unexpected TypeError ({exc})"
-            return
-        pytest.fail(
-            f"splice_bars no longer raises on a duplicate ts ({case}) — if it was fixed, remove "
-            "spliced_cn from CRASHES_ON_DUPLICATE_TS (it belongs in the dedup or pass-through "
-            "set now) and retire this pin"
-        )
-
     dup = ["2024-01-02", "2024-01-03", "2024-01-03"]
-    expect_typeerror(bars(dup), bars(dup), "both sides duplicated")
-    # ...and it is not an artifact of both sides being duplicated: one side is enough.
-    expect_typeerror(bars(["2024-01-02", "2024-01-03"]), bars(dup), "increment side only")
+    tail = [*dup, "2024-01-04"]
+    for case, jq, ak in (
+        ("both sides duplicated", bars(dup), bars(tail, close=15.0)),
+        ("increment side only", bars(["2024-01-02", "2024-01-03"]), bars(tail, close=15.0)),
+        ("history side only", bars(dup), bars(["2024-01-03", "2024-01-04"], close=15.0)),
+    ):
+        out = splice_bars(jq, ak)
+        assert not out["ts"].duplicated().any(), f"{case}: {out['ts'].tolist()}"
+        assert out["ts"].is_monotonic_increasing, case
+        # the post-freeze increment survived — the half of the fix that a degrade would lose
+        assert out["ts"].max() == pd.Timestamp("2024-01-04", tz="UTC"), case
 
 
 # ---------------------------------------------------------------------------
