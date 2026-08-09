@@ -205,7 +205,17 @@ class AksharedCNSource(DataSource):
         out["ts"] = pd.to_datetime(out["ts"], utc=True)
         for c in ("open", "high", "low", "close", "volume"):
             out[c] = pd.to_numeric(out[c], errors="coerce")
-        out = out[_COLUMNS].sort_values("ts").reset_index(drop=True)
+        # 成交量 arrives as an integer share count; float64 so "no volume figure" stays
+        # expressible as NaN rather than colliding with a genuine 0.0 (base.py).
+        out["volume"] = out["volume"].astype("float64")
+        # East-money re-reports a date when a request is retried across a session boundary;
+        # keep="last" on a stable sort keeps the freshest copy (base.py).
+        out = (
+            out[_COLUMNS]
+            .sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )
         mask = (out["ts"] >= lo) & (out["ts"] <= hi)
         return out.loc[mask].reset_index(drop=True)
 

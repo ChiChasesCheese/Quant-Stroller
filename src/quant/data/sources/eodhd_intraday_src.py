@@ -147,7 +147,9 @@ def _parse(rows: list[dict[str, Any]], bar_width: pd.Timedelta) -> pd.DataFrame:
             "high": pd.to_numeric(df["high"], errors="coerce"),
             "low": pd.to_numeric(df["low"], errors="coerce"),
             "close": pd.to_numeric(df["close"], errors="coerce"),
-            "volume": pd.to_numeric(df["volume"], errors="coerce"),
+            # to_numeric alone keeps int64 for an integer vendor field, which cannot hold NaN —
+            # see the volume paragraph in quant.data.base.DataSource.
+            "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64"),
         }
     )
     return out.dropna(subset=["open", "high", "low", "close"])[_COLS]

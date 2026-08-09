@@ -70,4 +70,11 @@ class YFinanceSource(DataSource):
         else:
             df["ts"] = df["ts"].dt.tz_convert("UTC")
         cols = ["ts", "open", "high", "low", "close", "volume"]
-        return df[cols].sort_values("ts").reset_index(drop=True)
+        out = df[cols].astype({"volume": "float64"})
+        # stable sort + keep="last": ties keep yfinance's own row order, so the later copy of a
+        # re-sent bar is the one that survives (base.py contract).
+        return (
+            out.sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )

@@ -72,6 +72,9 @@ class GeckoTerminalSource(DataSource):
                 return empty_bars()
             df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
             df["ts"] = pd.to_datetime(df["ts"], unit="s", utc=True)
+            # int64 volume from an int-volume pool cannot hold NaN — see the volume paragraph
+            # in quant.data.base.DataSource.
+            df["volume"] = pd.to_numeric(df["volume"], errors="coerce").astype("float64")
             start_ts = (
                 pd.Timestamp(start).tz_convert("UTC")
                 if start.tzinfo

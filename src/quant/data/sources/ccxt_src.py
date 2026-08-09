@@ -86,6 +86,9 @@ class CCXTSource(DataSource):
 
         df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
         df["ts"] = pd.to_datetime(df["ts"], unit="ms", utc=True)
+        # An int-volume exchange would otherwise leave this int64, which cannot hold NaN — see
+        # the volume paragraph in quant.data.base.DataSource.
+        df["volume"] = pd.to_numeric(df["volume"], errors="coerce").astype("float64")
         if self.exchange in _OPEN_STAMPED_VERIFIED_EXCHANGES:
             # qs-3jxz: okx's candle ts is the bar's OPEN (empirically confirmed, see module
             # docstring) -- shift to CLOSE (open + one bar width) to match CONTEXT.md's

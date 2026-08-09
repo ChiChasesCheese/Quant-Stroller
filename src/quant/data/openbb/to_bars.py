@@ -34,8 +34,12 @@ def to_bars(raw: pd.DataFrame) -> pd.DataFrame:
             "high": pd.to_numeric(df["high"], errors="coerce") if "high" in df.columns else pd.NA,
             "low": pd.to_numeric(df["low"], errors="coerce") if "low" in df.columns else pd.NA,
             "close": pd.to_numeric(df["close"], errors="coerce"),
+            # float64: an integer provider volume would otherwise stay int64, which cannot hold
+            # NaN — see the volume paragraph in quant.data.base.DataSource. (The ``fillna(0.0)``
+            # is this adapter's own long-standing choice and is left as-is; it predates the
+            # contract and changing what a missing figure *means* here is not a dtype fix.)
             "volume": (
-                pd.to_numeric(df["volume"], errors="coerce").fillna(0.0)
+                pd.to_numeric(df["volume"], errors="coerce").fillna(0.0).astype("float64")
                 if "volume" in df.columns
                 else 0.0
             ),

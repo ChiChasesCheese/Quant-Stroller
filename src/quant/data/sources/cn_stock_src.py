@@ -72,7 +72,9 @@ class CNStockSource(DataSource):
         df = pd.read_parquet(fp)
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
-        df = df.sort_values("date").reset_index(drop=True)
+        # Stable: the dedup at the bottom keeps the LAST copy of a repeated date (base.py's
+        # contract), which is only the archive's own later row if ties are not reshuffled here.
+        df = df.sort_values("date", kind="stable").reset_index(drop=True)
         adj_close, scale = _adjust(df)
         out = pd.DataFrame(
             {
@@ -81,11 +83,19 @@ class CNStockSource(DataSource):
                 "high": (df["high"].to_numpy() * scale) if "high" in df.columns else adj_close,
                 "low": (df["low"].to_numpy() * scale) if "low" in df.columns else adj_close,
                 "close": adj_close,
-                "volume": df["volume"] if "volume" in df.columns else 0.0,
+                # float64 even though the parquet stores an integer share count: int64 cannot
+                # hold NaN, so "no volume figure" would be inexpressible and 0.0 already means
+                # something else (a halted/untraded session). See base.py.
+                "volume": (
+                    pd.to_numeric(df["volume"], errors="coerce").astype("float64")
+                    if "volume" in df.columns
+                    else 0.0
+                ),
             }
         )
         mask = (out["ts"] >= to_utc(start)) & (out["ts"] <= to_utc(end))
-        return out.loc[mask, _COLUMNS].reset_index(drop=True)
+        # A repeated row in the archive is an archive artifact, not two bars — one row per ts.
+        return out.loc[mask, _COLUMNS].drop_duplicates("ts", keep="last").reset_index(drop=True)
 
 
 def _adjust(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:

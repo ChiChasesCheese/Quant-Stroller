@@ -250,8 +250,14 @@ class NpzMatrixSource(DataSource):
         # a coverage claim — dead tickers never enter the matrix at all (see class docstring).
         out = out.loc[np.isfinite(close) & (close > 0)].reset_index(drop=True)
         mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
-        # base.py's contract says "sorted ascending", and this adapter emitted the timestamps.npy
-        # axis in FILE order (qs-e1nu.21). It was safe only because the fornax pipeline happens to
-        # write the axis monotonic — a property nothing in this repo checks, on a file this repo
-        # does not produce. Sorting here costs one pass and removes the dependency entirely.
-        return out.loc[mask, _COLUMNS].sort_values("ts").reset_index(drop=True)
+        # base.py's contract says "sorted ascending" and "one row per ts", and this adapter did
+        # neither: it emitted the timestamps.npy axis in FILE order, one row per axis entry
+        # verbatim (qs-e1nu.21). That was safe only because the fornax pipeline happens to write
+        # the axis monotonic and unique — properties nothing in this repo checks, on a file this
+        # repo does not produce. Sorting and deduping here removes the dependency entirely.
+        return (
+            out.loc[mask, _COLUMNS]
+            .sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )

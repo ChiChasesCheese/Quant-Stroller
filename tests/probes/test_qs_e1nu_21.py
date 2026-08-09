@@ -249,9 +249,6 @@ def test_an_object_dtype_empty_frame_really_poisons_the_concat_positive_control(
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.21(5): yahoo_chart 的 .dt.normalize() 制造重复且之后不去重"
-)
 def test_yahoo_chart_dedups_after_daily_normalization() -> None:
     """qs-e1nu.21(5):``yahoo_chart`` 是唯一**制造**重复的适配器,而修的位置是载荷。
 
@@ -286,7 +283,6 @@ def test_parse_level_dedup_would_not_have_caught_it_positive_control() -> None:
 @pytest.mark.parametrize(
     "adapter_id", ["cn_stock", "akshare_cn", "npz_matrix", "yfinance", "ib", "yahoo_chart"]
 )
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.21(5): 6/14 适配器透传重复 ts")
 def test_duplicate_vendor_timestamps_are_deduplicated(adapter_id: str, tmp_path: Path) -> None:
     """其余透传重复的适配器。去重不是防御性的:任何 ``reindex``/join on ``ts`` 的消费方
     都假设了它,而 ``spliced_cn`` 的崩溃正是「两个构件都不去重」直接兑现的。"""
@@ -313,7 +309,6 @@ def test_the_dedup_fixtures_really_feed_a_duplicate_positive_control(tmp_path: P
 @pytest.mark.parametrize(
     "adapter_id", ["cn_stock", "akshare_cn", "yfinance", "yahoo_chart", "ccxt", "openbb"]
 )
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.21(6): 9/14 适配器透传 vendor 的 int64 volume")
 def test_volume_is_float64_even_for_an_integer_vendor_field(
     adapter_id: str, tmp_path: Path
 ) -> None:
@@ -328,9 +323,6 @@ def test_volume_is_float64_even_for_an_integer_vendor_field(
     assert df["volume"].dtype == np.float64, f"{adapter_id}: volume is {df['volume'].dtype}"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="qs-e1nu.21(6): volume 经 splice_bars 原样带过,继承 cn_stock 的 int64"
-)
 def test_spliced_cn_volume_follows_its_history_leg(tmp_path: Path) -> None:
     """``spliced_cn`` 不自己转 —— ``splice_bars`` 原样带过 volume,所以它的 dtype 是
     ``cn_stock`` 的 dtype。单独一条,是因为它是**组合**适配器:修好 cn_stock 而这里仍是

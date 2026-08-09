@@ -38,12 +38,15 @@ rather than the fix landing unnoticed:
   never sorted, so a non-monotonic axis file yielded non-monotonic bars. A direct violation of
   base.py's "sorted ascending", safe in practice only because the axis is built monotonic
   upstream by a pipeline nothing here checks. It sorts now, and the registry is gone.
-* :data:`PASSES_DUPLICATE_TS_THROUGH` — 6 of 14 adapters do not deduplicate ``ts`` (7 do, 1
-  crashes). Deduping is not stated in base.py, but is implemented by the majority and assumed
-  downstream by anything that reindexes or joins on ``ts``.
-* :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` — given an **integer** vendor volume, 9 of 14
-  return ``int64`` and only 5 cast to ``float64``. An int64 column cannot hold NaN, so "no
-  volume for this bar" has no representable value in the majority of adapters.
+* **FIXED in qs-e1nu.21:** 6 of 14 adapters did not deduplicate ``ts`` (7 did, 1 crashed).
+  Deduping was not stated in base.py, but was implemented by the majority and assumed
+  downstream by anything that reindexes or joins on ``ts``. That ticket wrote the rule into
+  base.py — including *which* copy wins — rather than picking a majority and calling it a
+  standard, then brought the other 7 into line.
+* **FIXED in qs-e1nu.21:** given an **integer** vendor volume, 9 of 14 returned ``int64`` and
+  only 5 cast to ``float64``. An int64 column cannot hold NaN, so "no volume for this bar" had
+  no representable value in the majority of adapters — the only available answer was ``0.0``,
+  which already means a halted or untraded session.
 * **FIXED in qs-e1nu.21:** 10 of 14 raised ``ValueError`` when handed a symbol from a market
   they do not declare; 4 returned an *empty frame*, which is indistinguishable from "this
   instrument has no data" and therefore turned a mis-routed symbol into a silent hole. All 14
@@ -517,30 +520,6 @@ IDS = [a.id for a in SOURCES]
 # registry is asserted in both directions, so fixing a divergence fails this file.
 # ---------------------------------------------------------------------------
 
-PASSES_DUPLICATE_TS_THROUGH: dict[str, str] = {
-    "yfinance": "sort_values('ts') with no drop_duplicates",
-    "yahoo_chart": (
-        "_parse sorts but never dedups, and the 1d/1w path then calls .dt.normalize(), which "
-        "can CREATE duplicates by flooring two same-day bars onto one date key"
-    ),
-    "ib": "sort_values('ts') with no drop_duplicates; IB re-sends bars across padded windows",
-    "cn_stock": "sorts the parquet by date, no dedup",
-    "akshare_cn": "sorts, no dedup",
-    "npz_matrix": "one row per date-axis entry, emitted verbatim",
-}
-
-VOLUME_PASSES_VENDOR_DTYPE_THROUGH: dict[str, str] = {
-    "yfinance": "yf.download column passed through unchanged",
-    "ccxt": "the OHLCV row is loaded into the frame as-is; an int-volume exchange stays int64",
-    "eodhd_intraday": "pd.to_numeric(volume) keeps int64 for an integer vendor field",
-    "gecko": "ohlcv_list loaded as-is, same as ccxt",
-    "yahoo_chart": "quote['volume'] list passed straight into the frame",
-    "cn_stock": "df['volume'] passed through from the parquet",
-    "akshare_cn": "pd.to_numeric on the 成交量 column keeps its dtype",
-    "spliced_cn": "volume is carried through splice_bars unscaled, so it inherits cn_stock's",
-    "openbb": "to_bars passes the provider's volume dtype through",
-}
-
 
 # ---------------------------------------------------------------------------
 # The contract.
@@ -585,21 +564,14 @@ def test_ts_is_ascending_even_when_the_vendor_payload_is_not(
 
 @pytest.mark.parametrize("adapter", SOURCES, ids=IDS)
 def test_duplicate_vendor_timestamps_are_deduplicated(adapter: Adapter, tmp_path: Path) -> None:
-    """Not stated in base.py when this file was written, but implemented by 7 of 14 adapters and
-    assumed by every consumer that reindexes or joins on ``ts``. qs-e1nu.21 made it contract
-    (``quant.data.base.DataSource``) rather than folklore; the remaining registry here is the
-    pass-through set (:data:`PASSES_DUPLICATE_TS_THROUGH`), asserted in its own direction so it
-    cannot silently go stale. The third outcome — ``spliced_cn`` raising outright — is gone; its
-    standing guard is :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`."""
+    """Was not stated in base.py when this file was written, merely implemented by 7 of 14
+    adapters and *assumed* by every consumer that reindexes or joins on ``ts``. qs-e1nu.21 wrote
+    it into the contract (``quant.data.base.DataSource``, which also fixes which copy wins) and
+    brought the other 7 into line, so all 14 dedup and no registry is left. The third outcome —
+    ``spliced_cn`` raising outright — has its own standing guard in
+    :func:`test_spliced_cn_survives_a_duplicate_timestamp_on_either_side`."""
     df = adapter.bars(DUPLICATED_DATES, tmp_path)
     n_dupes = int(df["ts"].duplicated().sum())
-    if adapter.id in PASSES_DUPLICATE_TS_THROUGH:
-        assert n_dupes == 1, (
-            f"{adapter.id} now dedups (or its fixture stopped producing a duplicate) — remove "
-            f"it from PASSES_DUPLICATE_TS_THROUGH (reason on file: "
-            f"{PASSES_DUPLICATE_TS_THROUGH[adapter.id]})"
-        )
-        return
     assert n_dupes == 0, f"{adapter.id} emitted duplicate ts: {df['ts'].tolist()}"
     assert len(df) == len(set(DUPLICATED_DATES)) + adapter.extra_rows
 
@@ -620,22 +592,17 @@ def test_volume_dtype(adapter: Adapter, tmp_path: Path) -> None:
 
     The fixtures all hand over ``int`` volumes precisely so "float64" here means the adapter
     cast, not that it was handed floats — which matters, because the ccxt/gecko fixtures a
-    reader would write by hand carry float volumes and would hide the difference.
+    reader would write by hand carry float volumes and would hide the difference. That is the
+    whole reason this test is not tautological, so do not "simplify" ``_VOL`` to a float.
 
-    Only 5 of 14 come out float64, and one of those does not really count: ``polymarket``
-    synthesizes ``volume = 0.0`` and never sees a vendor volume at all (its endpoint has none),
-    so the genuine casts number **four** — ``eodhd_eod`` (``.astype("float64")``), ``ib``
-    (``float(b.volume)``), ``raw`` and ``npz_matrix``. The 9 in
-    :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` pass the vendor's dtype through, and an int64
-    column cannot hold NaN, so for those "this bar has no volume" has no representable value."""
+    Only 5 of 14 came out float64 before qs-e1nu.21, and one of those did not really count:
+    ``polymarket`` synthesizes ``volume = 0.0`` and never sees a vendor volume at all (its
+    endpoint has none), so the genuine casts numbered **four** — ``eodhd_eod``, ``ib``, ``raw``
+    and ``npz_matrix``. The other 9 passed the vendor's dtype through; an int64 column cannot
+    hold NaN, so for those "this bar has no volume figure" had no representable value and the
+    only available answer was ``0.0``, which already means a halted or untraded session. All 14
+    cast now (contract: ``quant.data.base.DataSource``)."""
     df = adapter.bars(UNSORTED_DATES, tmp_path)
-    if adapter.id in VOLUME_PASSES_VENDOR_DTYPE_THROUGH:
-        assert df["volume"].dtype == np.int64, (
-            f"{adapter.id} volume is now {df['volume'].dtype} — if it casts to float64 now, "
-            f"remove it from VOLUME_PASSES_VENDOR_DTYPE_THROUGH (reason on file: "
-            f"{VOLUME_PASSES_VENDOR_DTYPE_THROUGH[adapter.id]})"
-        )
-        return
     assert df["volume"].dtype == np.float64, f"{adapter.id}: volume is {df['volume'].dtype}"
 
 
@@ -898,23 +865,21 @@ def test_gecko_dedups_repeated_rows_within_one_response() -> None:
     ]
 
 
-def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicates() -> None:
-    """The gap named in :data:`PASSES_DUPLICATE_TS_THROUGH`, pinned concretely because
-    ``yahoo_chart`` is the only adapter that can MANUFACTURE a duplicate that was not in the
-    vendor payload: ``_parse`` never dedups, and the 1d/1w path then floors every ts with
-    ``.dt.normalize()``. Two v8 bars stamped at different times on the same date — which is what
-    a split/dividend event row or a repeated request across the day boundary produces — collapse
-    onto one date key and are both kept.
+def test_yahoo_chart_dedups_the_duplicate_its_own_daily_normalization_creates() -> None:
+    """``yahoo_chart`` is the only adapter that can MANUFACTURE a duplicate that was not in the
+    vendor payload, which is why it keeps a case of its own: ``_parse`` emits two v8 bars
+    stamped at different times on the same date (what a split/dividend event row or a repeated
+    request across the day boundary produces), and the 1d/1w path then floors every ts with
+    ``.dt.normalize()``, collapsing them onto one date key.
 
-    These assertions are the CURRENT behavior, not the desired one. **Where the fix has to go is
-    load-bearing and not where it looks:** a ``drop_duplicates`` added next to the existing
-    ``sort_values`` inside ``_parse`` does NOT close this. At that point the two bars still hold
-    their distinct v8 timestamps (14:30 and 20:00) and a dedup removes zero rows — the duplicate
-    is manufactured *downstream* of ``_parse``, by the ``.dt.normalize()`` in ``fetch_bars``. The
-    fix is a ``drop_duplicates`` **after that normalize()**, and a ``_parse``-level one would
-    leave this pin green while the shared
-    :func:`test_duplicate_vendor_timestamps_are_deduplicated` case stayed red — two tests
-    contradicting each other, with this docstring pointing at the wrong line."""
+    **Where the fix had to go was load-bearing and not where it looked**, and this case is kept
+    to hold it there: a ``drop_duplicates`` next to the existing ``sort_values`` inside
+    ``_parse`` does NOT close this. At that point the two bars still hold their distinct v8
+    timestamps (14:30 and 20:00) and a dedup removes zero rows — the duplicate is manufactured
+    *downstream* of ``_parse``, by the ``.dt.normalize()`` in ``fetch_bars``. The fix (qs-e1nu.21)
+    is a ``drop_duplicates`` **after that normalize()**. A ``_parse``-level one would leave this
+    file's shared :func:`test_duplicate_vendor_timestamps_are_deduplicated` case red while
+    looking like it had done something."""
     from quant.data.sources.yahoo_chart_src import YahooChartSource
 
     # Two distinct v8 timestamps, same UTC calendar date.
@@ -923,16 +888,16 @@ def test_yahoo_chart_does_not_dedup_and_daily_normalization_can_create_duplicate
         "quant.data.sources.yahoo_chart_src.requests.get", return_value=_json_response(payload)
     ):
         daily = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
+        intraday = YahooChartSource().fetch_bars(
+            Symbol.parse("us.stock.AAPL"), _START, _END, timeframe="1h"
+        )
 
-    # Ordered so the assertion carrying the pointer fires FIRST once the adapter is fixed —
-    # a bare `len(daily) == 2` in front of it would fail with no explanation of what to do.
-    assert daily["ts"].nunique() == 1, "fixture: both v8 bars must floor onto one date key"
-    assert daily["ts"].duplicated().sum() == 1, (
-        "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
-    )
-    assert len(daily) == 2, (
-        "yahoo_chart now dedups — remove it from PASSES_DUPLICATE_TS_THROUGH and retire this pin"
-    )
+    assert len(daily) == 1, f"yahoo_chart kept {len(daily)} rows for one trading date"
+    assert daily["ts"].tolist() == [pd.Timestamp("2024-01-02", tz="UTC")]
+    # The other half of the contract: only the 1d/1w path floors, so the SAME payload at an
+    # intraday timeframe keeps both bars. A dedup written above the normalize() — or one keyed
+    # on the date rather than on ts — would silently eat one of these.
+    assert len(intraday) == 2, "intraday bars keep their distinct v8 timestamps"
 
 
 def test_spliced_cn_survives_a_duplicate_timestamp_on_either_side() -> None:

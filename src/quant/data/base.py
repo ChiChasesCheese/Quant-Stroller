@@ -54,6 +54,42 @@ class DataSource(ABC):
     Returned DataFrames always have columns: [ts, open, high, low, close, volume]
     with tz-aware UTC timestamps, sorted ascending.
 
+    **One row per ``ts`` — deduplication is part of the contract, not a defensive nicety**
+    (qs-e1nu.21; it was folklore before, implemented by 7 of 14 adapters and *assumed* by all of
+    their consumers). Anything that reindexes or joins on ``ts`` — every panel builder, every
+    per-symbol fan-in — is silently wrong on a duplicated key, and the sharpest instance was not
+    silent at all: ``cn_splice.splice_bars`` read its rebase anchor with ``.loc[anchor]`` and got
+    a Series instead of a scalar, taking down the whole A-share seam. Vendors produce repeats
+    routinely (a re-sent page/chunk boundary, an archive row written twice, and in
+    ``yahoo_chart``'s case a duplicate *manufactured* downstream by flooring two same-day bars
+    onto one date key), so this is a normal condition an adapter absorbs, not an input to reject.
+
+    *Which* copy survives is only observable when the two differ, and then the rule is: **the
+    later one wins** — a re-sent bar is either identical or a revision, and a revision is what
+    the vendor most recently believes. ``eodhd_intraday`` implements exactly that
+    (``keep="last"``, pinned by its chunk-boundary test), as do the adapters brought into line
+    in qs-e1nu.21. ``ccxt`` / ``gecko`` / ``eodhd_eod`` / ``raw`` / ``openbb`` predate the rule
+    and use pandas' default ``keep="first"``; for them the repeat is a re-sent *closed* candle,
+    i.e. an identical row, so the choice is not observable. Do not "unify" those without a
+    recorded payload where the copies actually differ — and if you add a vendor whose repeats do
+    differ, keep the later one and pin it with such a payload.
+
+    **The five value columns are floating point, and ``volume`` in particular is ``float64``.**
+    An ``int64`` column has no representation for NaN, so in an adapter that passes an integer
+    vendor volume straight through, "this bar has no volume figure" is simply not expressible —
+    the only available value is ``0.0``, which already means something else and something
+    important: a halt, a no-trade session, a genuinely untraded name. That is precisely the
+    distinction a liquidity screen, a cost model, or a capacity bound is reading the column for.
+    Nine of fourteen adapters passed the vendor dtype through until qs-e1nu.21; they cast now,
+    and ``tests/data/test_datasource_contract.py`` feeds every adapter an **integer** vendor
+    volume so that ``float64`` in the output proves the adapter cast rather than that the
+    fixture happened to hand it floats. Only ``volume`` is exercised that way because it is the
+    only one vendors actually ship as an integer (a share count); the OHLC columns arrive
+    floating point from every vendor in the fleet.
+
+    An empty result carries these same dtypes — build it with :func:`empty_bars`, never
+    ``pd.DataFrame(columns=...)`` (see that function for the pandas-2 concat time-bomb).
+
     **Timestamp convention (bar 时刻, see CONTEXT.md)**: ``ts`` MUST be the bar's
     **close** time, and the bar covers the left-open/right-closed interval
     ``(start, end]``. This mirrors NautilusTrader's own contract: sorting and

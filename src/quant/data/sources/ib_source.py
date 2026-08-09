@@ -281,7 +281,13 @@ class IBSource(DataSource):
         )
         hi = pd.Timestamp(end).tz_convert("UTC") if end.tzinfo else pd.Timestamp(end, tz="UTC")
         df = df[(df["ts"] >= lo) & (df["ts"] <= hi)]
-        return df.sort_values("ts").reset_index(drop=True)[_COLUMNS]
+        # IB re-sends bars across the padded windows described above, so a repeat is routine;
+        # keep="last" on a stable sort keeps the most recently delivered copy (base.py).
+        return (
+            df.sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)[_COLUMNS]
+        )
 
     def _wait_for_pacing_slot(self) -> None:
         """Space requests. IB gives no error when the limit is crossed -- it just stops
