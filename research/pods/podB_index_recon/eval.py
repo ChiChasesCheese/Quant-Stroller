@@ -312,7 +312,11 @@ def main(smoke: bool) -> None:
         bundle,
         family="index_reconstitution",
         stack="alpha",
-        lookback=HOLD,
+        # qs-e1nu.16: declare the signal's DEEPEST look-back, not the flow window. The book has
+        # two legs and the reversal one reaches back REVERSAL_LAG + REVERSAL_HOLD = 80 bars, so
+        # `lookback=HOLD` (20) under-declared the purge interval by 4x — the largest mismatch in
+        # the pod fleet. This is the same number `embargo` above already uses locally.
+        lookback=REVERSAL_LAG + REVERSAL_HOLD,
         holding=HOLD,
         n_trials=n_trials,
         n_folds=N_FOLDS,

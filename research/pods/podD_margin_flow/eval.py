@@ -310,7 +310,11 @@ def _evaluate(
             bundle,
             family=family,
             stack="alpha",
-            lookback=LOOKBACK,
+            # qs-e1nu.16: declare the signal's DEEPEST look-back, not the net-flow horizon. The
+            # headline arm is RESIDUALIZED against RET_WINDOWS momentum, so its feature window
+            # reaches back max(RET_WINDOWS) = 60 bars — `lookback=LOOKBACK` (5) declared only the
+            # margin-balance leg. This is the same number `embargo` above already uses locally.
+            lookback=max(RET_WINDOWS),
             holding=HOLDING,
             n_trials=N_TRIALS,
             n_folds=5,
