@@ -29,10 +29,13 @@ a T that includes holes. Two pre-declared hygiene rules, applied BEFORE the univ
 every removal recorded in the JSON:
 
 1. **despike** — an isolated print that differs from BOTH neighbours by > 150bp while those two
-  neighbours agree within 50bp is a misprint, not a market. Three exist in the selected series
-  and all three are unarguable: ``CA5Y 2011-02-21 = 0.000`` between 2.754 and 2.634,
-  ``CA3M 1999-05-26 = 9.000`` between 4.470 and 4.570, ``UK1Y 1995-04-27 = 10.642`` between
-  7.620 and 7.680.
+  neighbours agree within 50bp is a misprint, not a market. **70 across all of GBOND, 12 inside
+  the universe this run selects** (CA5Y x10, CA3M x2; the US legs are clean). All unarguable,
+  and mostly national holidays written as a zero yield: ``CA5Y 2011-07-01 = 0.000`` (Canada
+  Day) between 2.336 and 2.314, ``CA5Y 2014-01-01 = 0.000`` (New Year) between 1.957 and 1.930,
+  ``CA3M 1999-05-26 = 9.000`` between 4.470 and 4.570. Elsewhere in GBOND the same rule catches
+  ``AU1Y 2025-11-14 = 97.410`` between 3.694 and 3.670, and Italy's Ferragosto/May Day zeros.
+  Every removal, in every series, is listed in the JSON under ``inventory[code].spikes_removed``.
 2. **segment** — drop everything before the last gap longer than a YEAR. A hole that long is a
   different data regime, not a weekend, and a carry signal computed across one is measuring the
   vendor. Shorter holes keep their history and lose only the single return that spans them
@@ -51,6 +54,15 @@ United States — the deepest curve in the set — to 17 years). Pre-declared ru
 nearest shorter tenor whose cleaned history COVERS at least 95% of the long leg's own cleaned
 history, else fall back to the nearest shorter point and accept the truncation. Mechanical,
 resolved from coverage only.
+
+**And that rule fails hardest exactly where the data is best.** ``US10Y`` runs from 1980; no
+shorter US point covers 95% of it, so ``covering`` is empty and the fallback picks ``US7Y``
+anyway — the United States starts in 2009 because of the RULE, not because of the Treasury
+market. The mirror problem shows up on Canada: ``CA30Y``'s nearest cleaned point is ``CA5Y``,
+so the roll slope is a **25-year chord** used as a local slope at 30 years, whereas run 3 only
+ever certified ``gap = 3`` (US10Y←US7Y) and ``gap = 10`` (US30Y←US20Y). Both are listed in the
+ideas page's "what a verdict still needs" as things a re-specification must fix; anything built
+straight off this stage's CSV inherits them.
 
 THE TRADED SERIES IS M3. Run 3 accepted exactly one construction — carry + yield-dependent
 par-bond duration + convexity + roll-down (``research/bond_cm_benchmark_recon.py``, US10Y vs
@@ -284,9 +296,20 @@ def main() -> None:
     say("       " + ", ".join(f"{c}({v['long']}/{v['short']})" for c, v in seg_uni.items()))
     say("  C  observations/252 over ALL segments (a hole costs only its spanning return):")
     say("       " + ", ".join(f"{c}({v['long']}/{v['short']})" for c, v in allseg_uni.items()))
-    say(f"  => {len(span_uni)} / {len(seg_uni)} / {len(allseg_uni)} countries. The pre-registered")
-    say("     signal is a SIX-country time-series portfolio; none of the three readings is six,")
-    say("     and B vs C differ by a factor of two on nothing but a convention for holes.")
+    say(f"  => {len(span_uni)} / {len(seg_uni)} / {len(allseg_uni)} countries.")
+    ticket_six = {"US", "FR", "CA", "UK", "DE", "AU"}
+    for tag, uni in (("A", span_uni), ("B", seg_uni), ("C", allseg_uni)):
+        missing, extra = sorted(ticket_six - set(uni)), sorted(set(uni) - ticket_six)
+        say(
+            f"     {tag}: {len(uni)} countries; vs the ticket's named six"
+            f" (US FR CA UK DE AU) -- missing {missing or 'none'}, extra {extra or 'none'}"
+        )
+    say("     Reading A DOES return six -- but not the ticket's six (AU fails its own rule, its")
+    say("     longest short end is 10.0y; ES takes the seat), and A's T is the inflated one: it")
+    say("     counts ES3M as 37.8 years when 17.8 of those are a single hole. So the six-country")
+    say("     32-year panel the gate arithmetic was solved from does not exist at that T.")
+    say("     B vs C then differ by a factor of two on nothing but a convention for holes -- and")
+    say("     C's five countries each clear 30y honestly, which is not far off the spec.")
     universe, rejected = seg_uni, seg_rej
 
     # roll neighbour: nearest shorter tenor that COVERS the long leg, else nearest shorter
@@ -467,17 +490,17 @@ def main() -> None:
     df.to_csv(csv_path)
     out["panel_csv"] = str(csv_path)
     out["panel_shape"] = list(df.shape)
-    (logs / f"bond_term_carry_prep_{stamp}.json").write_text(json.dumps(out, indent=2, default=str))
-    (logs / f"bond_term_carry_prep_{stamp}.txt").write_text("\n".join(lines))
     say("\n" + "=" * 100)
     say("STAGE 2 (the signal) IS NOT RUN, and the reason is a data fact, not a result.")
     say("=" * 100)
-    say("The pre-registered signal is a SIX-country time-series carry portfolio, and the gate")
-    say("arithmetic the ticket used to justify the experiment (required Sharpe ~0.42) is solved")
-    say("from 32 years x 6 countries. The mechanical rule applied to the data yields 6, 2 or 5")
-    say("countries depending only on how a multi-year hole is counted -- and the CA/US pair that")
-    say("survives the strictest reading has the United States starting in 2009, because its")
-    say("nearest roll point (US7Y) does not exist before then.")
+    say("The pre-registered signal is a SIX-country time-series carry portfolio over ~32 years,")
+    say("and the gate arithmetic that justified the experiment (required Sharpe ~0.42) is solved")
+    say("from that T x N. The mechanical rule applied to the data yields 6, 2 or 5 countries")
+    say("depending only on how a multi-year hole is counted; the six-country reading is not the")
+    say("ticket's six (AU fails its own rule, ES takes the seat) and gets its length from spans")
+    say("that contain the holes. The CA/US pair that survives the strictest reading has the")
+    say("United States starting in 2009, because its nearest roll point (US7Y) does not exist")
+    say("before then -- an artifact of the roll rule, not of the Treasury market.")
     say("")
     say("Picking whichever convention produces the biggest universe, AFTER seeing that the")
     say("convention is what decides it, is the same move this ticket refused twice on the gate.")
@@ -489,13 +512,22 @@ def main() -> None:
     out["stage2"] = {
         "run": False,
         "reason": (
-            "pre-registered universe is 6 countries; the mechanical rule yields 6/2/5 depending"
-            " only on the hole-counting convention. Re-specification is the ticket owner's call."
+            "pre-registered universe is the ticket's six countries over ~32y; the mechanical"
+            " rule yields 6/2/5 depending only on the hole-counting convention, and the"
+            " six-country reading is neither the ticket's six (AU out, ES in) nor 32 honest"
+            " years (ES3M's span hides a 17.8y hole). Re-specification is the owner's call."
         ),
         "family_trials_unchanged": "bond_carry n_trials=2",
+        "no_experiment": True,
+        "no_ledger_write": True,
+        "no_new_exp_id": True,
     }
     say(f"\nwrote {csv_path}  shape={df.shape}")
     say(f"wrote research/logs/bond_term_carry_prep_{stamp}.{{json,txt}}")
+    # Receipts are written LAST, so the committed JSON carries ``stage2`` and the committed TXT
+    # carries the verdict. Writing them before the closing section is what truncated run 1's.
+    (logs / f"bond_term_carry_prep_{stamp}.json").write_text(json.dumps(out, indent=2, default=str))
+    (logs / f"bond_term_carry_prep_{stamp}.txt").write_text("\n".join(lines))
 
 
 if __name__ == "__main__":

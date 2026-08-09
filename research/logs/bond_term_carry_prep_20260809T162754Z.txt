@@ -128,9 +128,16 @@ UNIVERSE SENSITIVITY -- three readings of the ticket's '>= 30 years of history':
        CA(CA30Y/CA3M), US(US10Y/US3M)
   C  observations/252 over ALL segments (a hole costs only its spanning return):
        CA(CA5Y/CA3M), DE(DE5Y/DE1Y), FR(FR10Y/FR6M), UK(UK5Y/UK1Y), US(US10Y/US3M)
-  => 6 / 2 / 5 countries. The pre-registered
-     signal is a SIX-country time-series portfolio; none of the three readings is six,
-     and B vs C differ by a factor of two on nothing but a convention for holes.
+  => 6 / 2 / 5 countries.
+     A: 6 countries; vs the ticket's named six (US FR CA UK DE AU) -- missing ['AU'], extra ['ES']
+     B: 2 countries; vs the ticket's named six (US FR CA UK DE AU) -- missing ['AU', 'DE', 'FR', 'UK'], extra none
+     C: 5 countries; vs the ticket's named six (US FR CA UK DE AU) -- missing ['AU'], extra none
+     Reading A DOES return six -- but not the ticket's six (AU fails its own rule, its
+     longest short end is 10.0y; ES takes the seat), and A's T is the inflated one: it
+     counts ES3M as 37.8 years when 17.8 of those are a single hole. So the six-country
+     32-year panel the gate arithmetic was solved from does not exist at that T.
+     B vs C then differ by a factor of two on nothing but a convention for holes -- and
+     C's five countries each clear 30y honestly, which is not far off the spec.
 
 selected universe (mechanical, availability only, on cleaned history):
   CA  long CA30Y  (30.00y, 33.2y from 1994-03-16)   short CA3M   (0.25y, 32.9y from 1994-03-15)   roll<-CA5Y   (from 1994-03-15, covers=True)
@@ -184,3 +191,26 @@ constructed excess returns (M3: carry + par-bond duration + convexity + roll):
 
   return-side audit: every constructed series finite, positive-vol, max daily move
   under 25%. This is the FAIL raise the yield-level audit could not honestly carry.
+
+====================================================================================================
+STAGE 2 (the signal) IS NOT RUN, and the reason is a data fact, not a result.
+====================================================================================================
+The pre-registered signal is a SIX-country time-series carry portfolio over ~32 years,
+and the gate arithmetic that justified the experiment (required Sharpe ~0.42) is solved
+from that T x N. The mechanical rule applied to the data yields 6, 2 or 5 countries
+depending only on how a multi-year hole is counted; the six-country reading is not the
+ticket's six (AU fails its own rule, ES takes the seat) and gets its length from spans
+that contain the holes. The CA/US pair that survives the strictest reading has the
+United States starting in 2009, because its nearest roll point (US7Y) does not exist
+before then -- an artifact of the roll rule, not of the Treasury market.
+
+Picking whichever convention produces the biggest universe, AFTER seeing that the
+convention is what decides it, is the same move this ticket refused twice on the gate.
+Re-specifying the universe is the ticket owner's call. Running the signal anyway would
+also be expensive in a way that does not undo: family bond_carry is at n_trials=2, the
+charge is cumulative, and spending the third on a knowingly under-powered variant
+raises the DSR bar for the correctly-specified run forever. So: no experiment, no
+ledger write, no new exp_id, bond_carry stays at 2.
+
+wrote research/logs/bond_term_carry_panel_20260809T162754Z.csv  shape=(8979, 6)
+wrote research/logs/bond_term_carry_prep_20260809T162754Z.{json,txt}

@@ -1,7 +1,7 @@
 {
   "ticket": "qs-sq7x",
   "stage": "1 (panel build on fornax)",
-  "generated_utc": "2026-08-09T12:44:18.761323+00:00",
+  "generated_utc": "2026-08-09T16:27:52.887815+00:00",
   "rule": {
     "min_years": 30.0,
     "long_min_tenor_years": 5.0,
@@ -4389,9 +4389,17 @@
       "gap_spanning_returns_dropped": 0
     }
   },
-  "panel_csv": "research/logs/bond_term_carry_panel_20260809T124420Z.csv",
+  "panel_csv": "research/logs/bond_term_carry_panel_20260809T162754Z.csv",
   "panel_shape": [
     8979,
     6
-  ]
+  ],
+  "stage2": {
+    "run": false,
+    "reason": "pre-registered universe is the ticket's six countries over ~32y; the mechanical rule yields 6/2/5 depending only on the hole-counting convention, and the six-country reading is neither the ticket's six (AU out, ES in) nor 32 honest years (ES3M's span hides a 17.8y hole). Re-specification is the owner's call.",
+    "family_trials_unchanged": "bond_carry n_trials=2",
+    "no_experiment": true,
+    "no_ledger_write": true,
+    "no_new_exp_id": true
+  }
 }
