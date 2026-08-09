@@ -11,7 +11,11 @@
 #637 已经把读取端收进了 `tests/conftest.py`:`QUANT_BASELINE_STRICT` 一旦非空,auth 失败
 照旧 `raise` 而不是 `pytest.skip`(见该文件 `pytest_runtest_setup` 里的分支)。
 **但开关的另一半在 workflow 里** —— 没有那一行 env,strict 分支在 CI 上永远走不到,
-读取端再正确也只是死代码。本票补的就是那一行,本文件是它的可执行判据。
+读取端再正确也只是死代码。本票补的就是那一行(`baseline-remote` 跑 pytest 的那一步),
+本文件是它的可执行判据。
+
+行为前后:**本地**死 key 照旧 skip(开发机不设这个开关,#637 的礼遇不变);**CI** 上死 key
+从 green-with-skips 变回红。没配 secret 的 fork/PR 两边都不变 —— 那一步压根不执行。
 
 ## 为什么「workflow 里有这行 env」= 「金丝雀在 CI 会叫」
 
@@ -115,15 +119,14 @@ def _gate_string_literals(path: Path) -> set[str]:
     raise AssertionError("tests/conftest.py 里找不到 pytest_runtest_setup")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=f"qs-e1nu.15: baseline-remote job 没设 {_SWITCH},死 key 在 CI 变 green-with-skips",
-)
 def test_the_ci_canary_runs_under_the_strict_switch() -> None:
-    """主张:跑 baseline e2e 的那一步必须携带 strict 开关,且值不能是"看起来像关"的串。
+    """主张:跑 baseline e2e 的那一步必须携带 strict 开关,且值不能是「看起来像关」的串。
 
     没有它,#637 之后 CI 上的 present-but-dead key 会走 skip 分支 —— job 绿、cron 每周
     准时报平安,而它唯一该报的事情(vendor/管线健康)正在坏着。
+
+    本票的修复里已转绿,`xfail(strict=True)` 随之摘除(红的那一版在提交历史里);
+    它从此是永久的回归守卫 —— 谁把那一行 env 删掉,这里立刻红。
     """
     doc = _workflow_doc()
     job = _job(doc)
@@ -252,3 +255,8 @@ def test_the_strict_branch_itself_is_covered_elsewhere_positive_control() -> Non
     assert callable(
         getattr(e1nu19, "test_the_ci_canary_opts_out_of_the_courtesy_positive_control", None)
     ), "replay 金样侧的 strict 对照测试不见了(qs-e1nu.19 / #642)"
+    # 票面 AC 把「CI 红」和「消息已脱敏」写在同一句里,而这一行 env 正是让那条原始异常
+    # 头一次进到 CI 日志的东西:401 的 HTTPError 消息带着完整 URL,URL 带着 api_token。
+    assert callable(getattr(wm55, "test_a_rejected_key_never_reaches_the_error_text", None)), (
+        "凭据脱敏的对照测试不见了 —— strict 会把原始异常送进 CI 日志(qs-wm55 / #637)"
+    )
