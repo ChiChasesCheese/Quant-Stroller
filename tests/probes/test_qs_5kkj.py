@@ -13,8 +13,8 @@ TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在�
 而**一个写进 docstring 的假属性是最不可能被复查的那种错误,因为文档告诉读者不用查**。
 
 **本文件现在是绿的** —— 主张已修复(那四行改成了如实的 survivor-biased 警告),xfail 标记
-随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或那四份消费方抄本,
-这里立刻红(ADR-0012 第 3 条)。
+随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或 `_NOTES` 里的任一
+消费方抄本,这里立刻红(ADR-0012 第 3 条)。
 
 守卫是**双向**的:既禁止假话回来(`claim_lines`),也要求真话留着
 (`carries_bias_warning`)—— 因为这个缺陷活了几个月靠的不是有人写错,是没人被告知,而
@@ -31,6 +31,11 @@ TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在�
 已知盲点(刻意留着):检测器是词法的,分不清「这是 survivorship-free」和「这**不是**
 survivorship-free」。所以修复后的文案一律改说 delisting coverage / survivor-biased,不靠
 否定句表达 —— 一个需要读者辨认否定词才不误读的警告,本来就不该这么写。
+
+下面的阳性对照用**语义标签**(「检测器会响吗」「闸能变绿吗」…)而不是序号。原本是序号,
+中途插入一条就错位成了「第三个 → 第五个」—— 序号把**位置**这个事实抄进散文,而任何一次
+插入或重排都会静默地把它变成假话。这正是本票在修的毛病的微缩版,所以这里不留那种东西。
+**请不要好心把序号加回来。**
 """
 
 from __future__ import annotations
@@ -162,7 +167,7 @@ def test_the_research_notes_do_not_repeat_the_claim() -> None:
 
 
 def test_the_detector_reports_a_fake_survivorship_free_docstring_positive_control() -> None:
-    """阳性对照:给它一段**已知**带主张的 docstring,它必须响。
+    """阳性对照(**检测器会响吗**):给它一段**已知**带主张的 docstring,它必须响。
 
     没有这一条,上面两条红只能说明「读到的文本里没匹配上」,而那也可能是因为正则从来就不
     可能匹配任何东西 —— 那样探针会一直在量别的东西(qs-ge8a 的教训)。
@@ -183,7 +188,7 @@ def close_panel() -> None:
 
 
 def test_the_detector_passes_an_honest_survivor_bias_warning_positive_control() -> None:
-    """第二个阳性对照,守的是**能变绿**这一侧:检测器不是「见 survivor 就拒」。
+    """阳性对照(**闸能变绿吗**):检测器不是「见 survivor 就拒」。
 
     修复要写进去的是一句更长的警告,里面必然出现「幸存者偏差」这个词组。若检测器连它也报,
     那么唯一能让探针变绿的做法就是把话删干净 —— 而那正好销毁本次修复的全部价值。
@@ -203,7 +208,7 @@ def close_panel() -> None:
 
 
 def test_the_detector_catches_a_claim_wrapped_across_a_line_break_positive_control() -> None:
-    """第三个阳性对照,守的是本探针**自己踩过的坑**。
+    """阳性对照(**跨行漏检**):守的是本探针自己踩过的坑。
 
     `intl_cross_section_e2e.py:7` 把这条主张断成 ``survivorship-`` / ``free:`` 两行。逐行
     检测器对它报「干净」—— 一个漏检,而它长得跟真的通过一模一样。这条把那个形状钉死。
@@ -214,7 +219,7 @@ def test_the_detector_catches_a_claim_wrapped_across_a_line_break_positive_contr
 
 
 def test_the_silence_check_fires_on_a_stripped_docstring_positive_control() -> None:
-    """第五个阳性对照,配 `..._still_carries_an_explicit_survivor_bias_warning`:两侧都验。
+    """阳性对照(**文档沉默**):配 `..._still_carries_an_explicit_survivor_bias_warning`,两侧都验。
 
     警告在 → True;换成一句人畜无害的介绍 → False;整个 docstring 没了 → False。
     只验 True 那一侧的话,一个恒真的检查看起来和一道真闸一模一样。
@@ -230,7 +235,7 @@ def test_the_silence_check_fires_on_a_stripped_docstring_positive_control() -> N
 
 
 def test_the_detector_separates_a_docstring_from_a_comment_positive_control() -> None:
-    """第六个阳性对照,钉住两条断言**量的不是同一件事**:AST 那层只认 docstring。"""
+    """阳性对照(**两条断言量的不是同一件事**):AST 那层只认 docstring,不认注释。"""
     comment_only = "def f() -> None:\n    # a survivorship-free matrix pads with NaN\n    pass\n"
 
     assert docstring_claims(comment_only) == []
