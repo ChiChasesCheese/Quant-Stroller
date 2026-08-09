@@ -240,7 +240,7 @@ def main() -> None:
     say("  - probed 30 ids on the keyless CSV endpoint; only DGS* yields and ICE BofA CREDIT TRIV")
     say("  - walked the catalogue: cat 32413 (the only bond-TR category) = 48 series, all")
     say("    corporate/HY/EM, none government, and truncated to a rolling ~3y window anyway")
-    say("  - market_data/macro = yield levels; fornax ~/dataset = no fixed income; INDX = yields")
+    say("  - market_data/macro = yield levels; fornax stores = no fixed income; INDX = yields")
     say("  => the only true CM total return reachable is the SINGLE-BOND on-the-run ETF family.")
     say("")
     say(f"yield points : {len(YIELD_POINTS)}  {y.index[0].date()} -> {y.index[-1].date()}")
