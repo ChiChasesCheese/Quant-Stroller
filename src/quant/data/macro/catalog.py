@@ -135,6 +135,42 @@ _SERIES = [
         "Monthly OKX BTC perp quote vol / spot quote vol",
         structure="okx",
     ),
+    # --- short-term interbank rates, one per currency (qs-dny3) -------------------
+    # The FX carry differential is the difference between two of these. OECD's
+    # "3-month or 90-day rates and yields: interbank rates", monthly, served keyless by
+    # FredCsvMacroSource. These are *market* rates: observable when they happen and
+    # effectively never revised, which is why a non-vintage source is adequate here and
+    # would not be for GDP or payrolls. TRY is deliberately absent — its series ends
+    # 2008-04, and excluding a currency for data availability is a decision that must be
+    # made before any return is computed.
+    *[
+        MacroSeries(
+            f"SR_{ccy}",
+            "rate",
+            None,
+            None,
+            1.0,
+            f"{name} 3-month interbank rate (%)",
+            fred=f"IR3TIB01{iso}M156N",
+        )
+        for ccy, iso, name in [
+            ("USD", "US", "United States"),
+            ("EUR", "EZ", "Euro area"),
+            ("JPY", "JP", "Japan"),
+            ("GBP", "GB", "United Kingdom"),
+            ("CHF", "CH", "Switzerland"),
+            ("AUD", "AU", "Australia"),
+            ("NZD", "NZ", "New Zealand"),
+            ("CAD", "CA", "Canada"),
+            ("SEK", "SE", "Sweden"),
+            ("NOK", "NO", "Norway"),
+            ("MXN", "MX", "Mexico"),
+            ("ZAR", "ZA", "South Africa"),
+            ("PLN", "PL", "Poland"),
+            ("HUF", "HU", "Hungary"),
+            ("CZK", "CZ", "Czechia"),
+        ]
+    ],
 ]
 
 SERIES: dict[str, MacroSeries] = {s.id: s for s in _SERIES}

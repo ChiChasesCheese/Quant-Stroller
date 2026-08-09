@@ -97,6 +97,14 @@ GOLDEN = {
         ("ohlc_sanity", "ok"),
         ("constant_series", "ok"),
         ("staleness", "ok"),
+        # regolded qs-m8ez: audit_bars gained quote_bounce (lag-1 return autocorrelation +
+        # weekend-print share). SPY's own daily bars read **-0.1355** over this 8-year
+        # fixture — genuinely, not as a defect: that is the documented post-2000 US index
+        # reversal regime. The check WARNs precisely because a single series cannot tell
+        # that apart from a noisy feed (EODHD's EURUSD reads -0.14 and IS a defect), so it
+        # names the ambiguity instead of blocking. A WARN here is the correct reading of
+        # the most liquid instrument in the world, not a false positive to tune away.
+        ("quote_bounce", "warn"),
         ("outliers", "ok"),
         # regolded qs-3qyx: audit_bars gained a new ohlc_basis_consistency check (catches
         # open/close columns disagreeing on adjustment basis — the .baseline_cache
