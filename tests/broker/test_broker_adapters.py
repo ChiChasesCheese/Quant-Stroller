@@ -89,6 +89,23 @@ def test_ccxt_submit_preserves_terminal_venue_status(
     assert _ccxt_broker(mock).submit(_order()).status is expected
 
 
+def test_ccxt_submit_routes_the_venue_status_through_the_lifecycle_machine() -> None:
+    """qs-p6sx: pins that ``advance`` is WIRED here, nothing more.
+
+    Production cannot reach this branch — orders arrive at submit() freshly built
+    (PENDING), and the whole range of the ccxt map is reachable from PENDING, so
+    ``advance`` is an identity on every real call. The FILLED precondition below is
+    manufactured; it exists so that removing the ``advance`` call breaks a test instead
+    of silently un-wiring the adapter from the state machine. What ``advance`` itself
+    guarantees is tested over the full status product in tests/broker/test_order_state."""
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o1", "status": "open", "filled": 0.0, "average": None}
+    already_filled = _order()
+    already_filled.status = OrderStatus.FILLED
+
+    assert _ccxt_broker(mock).submit(already_filled).status is OrderStatus.FILLED
+
+
 def test_ccxt_submit_passes_post_only_param() -> None:
     mock = MagicMock()
     mock.create_order.return_value = {"id": "o2", "filled": 0.0, "average": None}
@@ -321,6 +338,27 @@ def test_alpaca_submit_preserves_terminal_venue_status(
         )
     )
     assert order.status is expected
+
+
+def test_alpaca_submit_routes_the_venue_status_through_the_lifecycle_machine() -> None:
+    """qs-p6sx, mirroring the ccxt case: pins that ``advance`` is wired, nothing more.
+
+    Same caveat — the FILLED precondition is unreachable in production, so this is a
+    wiring test, not evidence of a live defense."""
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1", status="new", filled_qty=0.0, filled_avg_price=None
+    )
+    already_filled = Order(
+        client_id="c1",
+        symbol=Symbol.parse("us.stock.AAPL"),
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=3.0,
+        status=OrderStatus.FILLED,
+    )
+
+    assert _alpaca_broker(client).submit(already_filled).status is OrderStatus.FILLED
 
 
 def test_alpaca_positions_reshape_equity_and_crypto() -> None:

@@ -56,6 +56,93 @@ def test_record_is_idempotent_on_order_id(tmp_path: Path) -> None:
     assert len(db.fills()) == 1
 
 
+# ---- qs-p6sx: the orders journal is monotonic too (not just order_lifecycle) --------
+
+
+def _msg(status: OrderStatus, *, filled: float, price: float | None, oid: str = "ord-1") -> Order:
+    """One venue message about order ``oid`` — ``record``'s idempotency key."""
+    return Order(
+        id=oid,
+        client_id="live-us.stock.AAPL",
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=10.0,
+        status=status,
+        filled_qty=filled,
+        avg_fill_price=price,
+    )
+
+
+def test_record_first_terminal_wins_over_a_later_terminal(tmp_path: Path) -> None:
+    """The record_submit rule (test_first_terminal_wins_over_later_terminal) now holds
+    on the journal production actually writes to."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_msg(OrderStatus.FILLED, filled=10.0, price=100.0))
+    db.record(_msg(OrderStatus.CANCELED, filled=0.0, price=None))  # spurious late cancel
+
+    (persisted,) = db.orders()
+    assert persisted.status == OrderStatus.FILLED
+
+
+def test_record_freezes_the_fill_price_once_terminal(tmp_path: Path) -> None:
+    """A re-delivered terminal carrying a DIFFERENT price does not overwrite an executed
+    one. Same call already made for status ("first terminal wins") and for
+    record_submit's updated_at: after a terminal, the row is done. A venue re-pricing a
+    fill is a correction, and a correction that silently overwrites an executed price is
+    what a journal must not do."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_msg(OrderStatus.FILLED, filled=10.0, price=100.0))
+    db.record(_msg(OrderStatus.FILLED, filled=10.0, price=101.0))
+
+    (persisted,) = db.orders()
+    assert persisted.avg_fill_price == 100.0
+
+
+def test_record_still_takes_the_price_of_a_forward_message(tmp_path: Path) -> None:
+    """The other side of the same rule: PARTIAL -> FILLED must adopt the final average,
+    or "freeze the price" degrades into "never learn the fill price"."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_msg(OrderStatus.PARTIAL, filled=5.0, price=100.0))
+    db.record(_msg(OrderStatus.FILLED, filled=10.0, price=101.0))
+
+    (persisted,) = db.orders()
+    assert persisted.status == OrderStatus.FILLED
+    assert persisted.filled_qty == 10.0
+    assert persisted.avg_fill_price == 101.0
+
+
+def test_record_does_not_write_a_fill_for_an_order_it_ruled_canceled(tmp_path: Path) -> None:
+    """The fills row follows the MERGED status, not the message's own.
+
+    PositionKeeper.sync_from_trade_db rebuilds the whole book from fills() on crash
+    recovery, so a fill row contradicting its own orders row resurrects a position for
+    an order this journal says was canceled."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record(_msg(OrderStatus.CANCELED, filled=0.0, price=None))
+    db.record(_msg(OrderStatus.FILLED, filled=10.0, price=100.0))  # late, loses to CANCELED
+
+    (persisted,) = db.orders()
+    assert persisted.status == OrderStatus.CANCELED
+    assert db.fills() == []
+
+
+def test_record_submit_also_refuses_a_stale_price(tmp_path: Path) -> None:
+    """qs-p6sx: both journals share _monotonic_merge, so neither can be talked into a
+    stale price while the other refuses — one message, one answer."""
+    db = TradeDB(tmp_path / "t.db")
+    db.record_submit(_lc("c1", OrderStatus.FILLED, filled=10.0, price=100.0))
+    db.record_submit(_lc("c1", OrderStatus.PARTIAL, filled=5.0, price=99.0))
+
+    with sqlite3.connect(db.path) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT status, avg_fill_price FROM order_lifecycle WHERE client_id = ?", ("c1",)
+        ).fetchone()
+    assert row["status"] == OrderStatus.FILLED.value
+    assert row["avg_fill_price"] == 100.0
+
+
 def test_skips_unfilled_without_broker_id(tmp_path: Path) -> None:
     db = TradeDB(tmp_path / "trades.db")
     pending = Order(
@@ -191,7 +278,14 @@ def test_record_submit_does_not_disturb_orders_and_fills(tmp_path: Path) -> None
 # ---- qs-lve.5: monotonic order state machine + idempotent crash replay ---------
 
 
-def _lc(client_id: str, status: OrderStatus, *, filled: float = 0.0, oid: str | None = None):
+def _lc(
+    client_id: str,
+    status: OrderStatus,
+    *,
+    filled: float = 0.0,
+    oid: str | None = None,
+    price: float | None = None,
+):
     """A lifecycle order snapshot keyed by client_id."""
     return Order(
         id=oid,
@@ -203,6 +297,7 @@ def _lc(client_id: str, status: OrderStatus, *, filled: float = 0.0, oid: str | 
         limit_price=100.0,
         status=status,
         filled_qty=filled,
+        avg_fill_price=price,
     )
 
 
