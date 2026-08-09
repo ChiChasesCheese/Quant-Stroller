@@ -59,6 +59,12 @@ class CNStockSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"CNStockSource is daily-only; got timeframe={timeframe!r}")
+        # A foreign market is a routing bug at the CALL SITE, and this adapter cannot see it any
+        # other way: it is constructed against an explicit local parquet dir, so a US ticker is
+        # just a missing file — indistinguishable from a legitimately dataless A-share code. An
+        # empty frame there books a silent hole in whatever panel asked (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         fp = self._resolve(symbol.code)
         if fp is None:
             return pd.DataFrame(columns=_COLUMNS)

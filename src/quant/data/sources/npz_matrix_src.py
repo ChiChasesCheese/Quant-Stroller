@@ -213,6 +213,12 @@ class NpzMatrixSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"NpzMatrixSource is daily-only; got timeframe={timeframe!r}")
+        # One instance serves one market dir, so a symbol from another market is a routing bug —
+        # and an unguarded lookup cannot tell it apart from a ticker absent from pairs.txt. That
+        # matters more here than elsewhere: the same matrices back us/fx/crypto dirs, so mixing
+        # up which instance to ask is an easy mistake to make and a silent one (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         try:
             i = self._tickers.index(symbol.code)
         except ValueError:

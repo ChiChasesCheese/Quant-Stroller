@@ -150,7 +150,6 @@ _LOCAL_STORE_ADAPTERS: dict[str, tuple[Callable[[Path], DataSource], str]] = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.21(3): 四个本地存储型适配器对域外 symbol 静默回空")
 @pytest.mark.parametrize("adapter_id", sorted(_LOCAL_STORE_ADAPTERS))
 def test_a_foreign_market_symbol_is_refused(adapter_id: str, tmp_path: Path) -> None:
     """qs-e1nu.21(3):域外 symbol 是**调用点的路由 bug**,必须抛,不能静默回空。

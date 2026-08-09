@@ -186,6 +186,11 @@ class AksharedCNSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"AksharedCNSource is daily-only; got timeframe={timeframe!r}")
+        # Refuse a foreign market rather than let the vendor answer "nothing" for it: East-money
+        # returns an empty frame for a US ticker, which is indistinguishable from a delisted
+        # A-share code and turns a mis-routed symbol into a silent hole (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         lo, hi = to_utc(start), to_utc(end)
         raw = self._hist()(
             symbol=jq_to_ak_code(symbol.code),

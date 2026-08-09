@@ -44,9 +44,11 @@ rather than the fix landing unnoticed:
 * :data:`VOLUME_PASSES_VENDOR_DTYPE_THROUGH` — given an **integer** vendor volume, 9 of 14
   return ``int64`` and only 5 cast to ``float64``. An int64 column cannot hold NaN, so "no
   volume for this bar" has no representable value in the majority of adapters.
-* :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` — 10 of 14 raise ``ValueError`` when handed a symbol
-  from a market they do not declare; 4 return an *empty frame*, which is indistinguishable from
-  "this instrument has no data" and therefore turns a mis-routed symbol into a silent hole.
+* **FIXED in qs-e1nu.21:** 10 of 14 raised ``ValueError`` when handed a symbol from a market
+  they do not declare; 4 returned an *empty frame*, which is indistinguishable from "this
+  instrument has no data" and therefore turned a mis-routed symbol into a silent hole. All 14
+  refuse now (``cn_stock`` / ``akshare_cn`` / ``spliced_cn`` / ``npz_matrix`` gained an explicit
+  ``supports()`` guard) and the registry is gone.
 
 A sixth divergence needs no registry because it is unanimous — every adapter's empty frame is
 object-dtype: see :func:`test_an_empty_result_keeps_its_columns_but_loses_its_dtypes`.
@@ -539,14 +541,6 @@ VOLUME_PASSES_VENDOR_DTYPE_THROUGH: dict[str, str] = {
 }
 
 
-RETURNS_EMPTY_FOR_FOREIGN_MARKET: dict[str, str] = {
-    "cn_stock": "no supports() check — looks for <code>.parquet and finds nothing",
-    "akshare_cn": "no supports() check — the vendor call returns nothing for a US ticker",
-    "spliced_cn": "inherits cn_stock/akshare_cn's silence",
-    "npz_matrix": "no supports() check — the code is simply absent from pairs.txt",
-}
-
-
 # ---------------------------------------------------------------------------
 # The contract.
 # ---------------------------------------------------------------------------
@@ -706,31 +700,18 @@ def test_a_foreign_market_symbol_is_refused_not_silently_empty(
 ) -> None:
     """A symbol from a market the adapter does not declare is a routing bug at the call site.
     Raising surfaces it; returning an empty frame makes it indistinguishable from a legitimately
-    dataless instrument, and the caller books a hole. 10 adapters raise; the 4 in
-    :data:`RETURNS_EMPTY_FOR_FOREIGN_MARKET` do not.
+    dataless instrument, and the caller books a hole. All 14 raise since qs-e1nu.21.
 
-    Skipping the ``supports()`` call is not what separates the two groups — ``eodhd_eod``,
-    ``raw`` and ``ib`` never call it either, but still refuse, because their symbol-mapping
-    helpers (``eodhd_code``, ``instrument_id_for_symbol``) raise for an unmapped market. The
-    four here are the ones that neither check nor map: they are constructed against an explicit
-    local store (a jqdata parquet dir, a pairs.txt matrix), so an unknown code is simply a
-    missing file, and a foreign market is indistinguishable from one."""
+    Note that *how* they refuse still differs, and that is fine. ``eodhd_eod``, ``raw`` and
+    ``ib`` never call ``supports()`` at all: their symbol-mapping helpers (``eodhd_code``,
+    ``instrument_id_for_symbol``) raise for an unmapped market, which is the same refusal
+    arriving one layer down. The four that used to return empty — ``cn_stock``, ``akshare_cn``,
+    ``spliced_cn``, ``npz_matrix`` — are the ones that neither checked nor mapped: they are
+    constructed against an explicit local store (a jqdata parquet dir, a pairs.txt matrix), so
+    an unknown code is simply a missing file and a foreign market was indistinguishable from
+    one. They now carry an explicit ``supports()`` guard."""
     src = adapter.make(tmp_path)
     foreign = Symbol.parse(adapter.off_market)
-    if adapter.id in RETURNS_EMPTY_FOR_FOREIGN_MARKET:
-        # Caught rather than left to propagate: the whole point of this branch is to say what
-        # to do when the adapter starts refusing, and a bare ValueError escaping here would
-        # fail with the adapter's message instead of that instruction.
-        try:
-            out = src.fetch_bars(foreign, _START, _END)
-        except ValueError as exc:
-            pytest.fail(
-                f"{adapter.id} now RAISES for a foreign market ({exc}) — that is the desired "
-                f"behavior; remove it from RETURNS_EMPTY_FOR_FOREIGN_MARKET (reason on file: "
-                f"{RETURNS_EMPTY_FOR_FOREIGN_MARKET[adapter.id]})"
-            )
-        assert out.empty, f"{adapter.id} returned rows for a symbol from {foreign.market_full}"
-        return
     with pytest.raises(ValueError):
         src.fetch_bars(foreign, _START, _END)
 
