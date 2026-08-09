@@ -1,0 +1,186 @@
+====================================================================================================
+qs-sq7x stage 1 -- mechanical universe from GBOND
+====================================================================================================
+GBOND carries 105 series
+parsed 105 <country><tenor> series
+
+hygiene: 70 isolated misprints removed; 44 series lose >=1y to holes
+  despike AU1Y    2025-11-14  97.410 between 3.694 and 3.670
+  despike CA3M    1999-05-26  9.000 between 4.470 and 4.570
+  despike CA3M    2001-07-04  5.930 between 4.360 and 4.290
+  despike CA5Y    2009-09-07  0.000 between 2.613 and 2.632
+  despike CA5Y    2010-10-11  0.000 between 1.872 and 1.909
+  despike CA5Y    2010-11-11  0.000 between 2.201 and 2.269
+  despike CA5Y    2010-12-27  0.000 between 2.446 and 2.452
+  despike CA5Y    2011-01-03  0.000 between 2.417 and 2.466
+  despike CA5Y    2011-02-21  0.000 between 2.754 and 2.634
+  despike CA5Y    2011-05-23  0.000 between 2.448 and 2.422
+  despike CA5Y    2011-07-01  0.000 between 2.336 and 2.314
+  despike CA5Y    2011-08-01  0.000 between 2.044 and 1.868
+  despike CA5Y    2014-01-01  0.000 between 1.957 and 1.930
+  despike CN3Y    2012-09-25  0.000 between 3.170 and 3.060
+  despike CN5Y    2012-09-25  0.000 between 3.300 and 3.160
+  despike ES3M    1992-09-16  15.870 between 13.370 and 13.500
+  despike ES3M    2023-04-10  0.028 between 2.876 and 2.899
+  despike ES6M    2024-01-21  0.002 between 3.722 and 3.766
+  despike FR1M    2022-12-21  3.161 between 1.051 and 1.222
+  despike GR10Y   2011-12-27  35.804 between 33.808 and 33.732
+  despike GR10Y   2011-12-30  35.488 between 33.803 and 33.970
+  despike GR10Y   2012-02-11  35.947 between 33.509 and 33.102
+  despike ID1Y    2007-01-09  13.949 between 8.344 and 8.320
+  despike ID1Y    2007-01-18  7.880 between 10.106 and 10.135
+  despike ID1Y    2007-01-19  10.135 between 7.880 and 8.157
+  despike ID1Y    2011-07-15  4.604 between 6.442 and 6.434
+  despike ID1Y    2011-07-18  6.434 between 4.604 and 4.520
+  despike ID1Y    2011-07-19  4.520 between 6.434 and 6.447
+  despike ID1Y    2011-08-10  6.973 between 4.317 and 4.178
+  despike ID1Y    2011-08-25  6.712 between 4.438 and 4.269
+  despike ID1Y    2011-09-06  6.652 between 4.145 and 4.090
+  despike ID1Y    2011-09-07  4.090 between 6.652 and 6.571
+  despike ID1Y    2011-09-08  6.571 between 4.090 and 4.556
+  despike ID1Y    2011-09-13  7.109 between 4.258 and 4.475
+  despike ID1Y    2011-09-14  4.475 between 7.109 and 7.093
+  despike ID1Y    2011-11-22  7.370 between 5.160 and 5.248
+  despike ID1Y    2012-02-08  4.266 between 2.746 and 2.639
+  despike ID3Y    2006-02-06  14.135 between 12.471 and 12.395
+  despike ID5Y    2006-02-06  10.589 between 12.921 and 12.841
+  despike ID5Y    2006-04-21  9.261 between 11.788 and 11.636
+  despike IT1Y    2011-04-22  0.000 between 2.021 and 2.033
+  despike IT1Y    2011-08-15  0.000 between 2.958 and 2.950
+  despike IT1Y    2011-11-09  9.690 between 6.449 and 6.543
+  despike IT1Y    2012-02-26  4.673 between 1.819 and 1.586
+  despike IT1Y    2012-05-01  0.000 between 2.241 and 2.266
+  despike IT1Y    2012-08-15  0.000 between 2.760 and 2.826
+  despike IT3Y    2009-12-31  0.000 between 2.042 and 2.131
+  despike IT3Y    2010-12-24  0.000 between 3.089 and 3.092
+  despike IT3Y    2010-12-31  0.000 between 3.344 and 3.206
+  despike IT3Y    2011-08-15  0.000 between 3.902 and 3.832
+  despike IT3Y    2012-04-06  0.000 between 3.752 and 3.797
+  despike IT3Y    2012-04-09  0.000 between 3.791 and 4.085
+  despike IT3Y    2012-05-01  0.000 between 3.709 and 3.735
+  despike IT6M    2011-08-15  0.000 between 2.135 and 1.852
+  despike IT6M    2012-05-01  0.000 between 1.503 and 1.709
+  despike IT6M    2012-08-15  0.000 between 1.713 and 1.650
+  despike JP30Y   2006-10-20  0.000 between 2.520 and 2.533
+  despike MY3Y    2018-07-31  0.565 between 3.585 and 3.550
+  despike NL3M    2010-09-23  4.802 between 0.720 and 0.540
+  despike PT6M    2011-10-18  6.600 between 8.137 and 8.219
+  despike PT6M    2011-10-19  8.219 between 6.600 and 6.450
+  despike PT6M    2011-10-20  6.450 between 8.219 and 7.989
+  despike PT6M    2012-05-12  0.025 between 2.185 and 2.146
+  despike PT6M    2022-12-26  0.001 between 1.747 and 1.834
+  despike PT6M    2023-04-10  0.070 between 2.919 and 2.925
+  despike UK1Y    1995-04-27  10.642 between 7.620 and 7.680
+  despike UK1Y    1995-08-09  8.760 between 7.060 and 7.000
+  despike UK1Y    1995-09-05  9.238 between 6.750 and 6.710
+  despike UK2Y    1991-04-05  12.053 between 10.276 and 10.258
+  despike UK2Y    2003-01-17  6.119 between 3.829 and 3.736
+  series whose SPAN overstates their history (the ticket's T arithmetic reads span):
+    AU10Y   span  46.5y -> usable  18.1y  (largest hole 1.9y, resumes 1997-12-08)
+    CA3Y    span  32.2y -> usable   4.5y  (largest hole 6.0y, resumes 2020-12-17)
+    NZ2Y    span  32.0y -> usable   5.5y  (largest hole 3.9y, resumes 1998-12-07)
+    IT6M    span  27.6y -> usable   3.3y  (largest hole 10.5y, resumes 2009-07-07)
+    AU5Y    span  45.5y -> usable  22.0y  (largest hole 2.0y, resumes 1983-12-28)
+    UK30Y   span  32.4y -> usable  10.5y  (largest hole 4.3y, resumes 2017-03-08)
+    IT5Y    span  37.6y -> usable  15.7y  (largest hole 8.3y, resumes 2007-03-28)
+    ES3M    span  37.8y -> usable  17.1y  (largest hole 17.8y, resumes 2010-10-14)
+    AU1Y    span  26.5y -> usable  10.0y  (largest hole 4.0y, resumes 2017-12-21)
+    CA1M    span  32.2y -> usable  16.2y  (largest hole 16.0y, resumes 2010-12-30)
+    US3Y    span  38.9y -> usable  24.3y  (largest hole 4.7y, resumes 2003-05-06)
+    UK1Y    span  35.5y -> usable  22.0y  (largest hole 1.8y, resumes 2007-10-23)
+    KR10Y   span  25.7y -> usable  12.2y  (largest hole 6.2y, resumes 2007-03-28)
+    ES5Y    span  30.6y -> usable  18.9y  (largest hole 4.2y, resumes 2007-03-28)
+    DE6M    span  32.4y -> usable  21.1y  (largest hole 6.8y, resumes 2005-10-19)
+    DE3M    span  32.4y -> usable  21.3y  (largest hole 6.8y, resumes 2005-10-19)
+    IT1Y    span  27.6y -> usable  17.2y  (largest hole 10.5y, resumes 2009-07-06)
+    IT3M    span  27.6y -> usable  17.4y  (largest hole 10.5y, resumes 2009-07-06)
+    IN5Y    span  26.6y -> usable  16.6y  (largest hole 2.9y, resumes 2003-12-01)
+    FR3M    span  37.5y -> usable  28.0y  (largest hole 7.0y, resumes 1999-01-04)
+    IN1Y    span  27.5y -> usable  19.4y  (largest hole 2.9y, resumes 2002-12-02)
+    FR5Y    span  37.5y -> usable  29.6y  (largest hole 7.3y, resumes 1999-01-04)
+    FR6M    span  36.3y -> usable  28.5y  (largest hole 6.1y, resumes 1999-01-04)
+    CA5Y    span  40.2y -> usable  32.9y  (largest hole 7.1y, resumes 1994-03-15)
+    CN1Y    span  23.6y -> usable  16.9y  (largest hole 3.4y, resumes 2007-05-25)
+    CA3M    span  39.5y -> usable  32.9y  (largest hole 1.2y, resumes 1994-03-15)
+    FR10Y   span  40.5y -> usable  34.2y  (largest hole 3.7y, resumes 1994-02-02)
+    FR1Y    span  34.5y -> usable  28.3y  (largest hole 4.5y, resumes 1999-01-04)
+    DE1Y    span  32.4y -> usable  27.0y  (largest hole 1.3y, resumes 2000-04-03)
+    DE3Y    span  32.4y -> usable  27.2y  (largest hole 4.7y, resumes 2000-01-03)
+    FR3Y    span  39.8y -> usable  34.9y  (largest hole 2.3y, resumes 1994-02-02)
+    FR1M    span  32.1y -> usable  27.6y  (largest hole 4.5y, resumes 1999-01-04)
+    CN10Y   span  23.6y -> usable  19.2y  (largest hole 3.2y, resumes 2007-03-28)
+    ID30Y   span  14.3y -> usable  10.1y  (largest hole 0.1y, resumes 2013-08-21)
+    ES10Y   span  25.6y -> usable  21.6y  (largest hole 2.9y, resumes 2006-11-27)
+    TH10Y   span  16.0y -> usable  13.0y  (largest hole 0.0y, resumes -)
+    TH5Y    span  16.0y -> usable  13.2y  (largest hole 0.0y, resumes -)
+    IN10Y   span  19.3y -> usable  16.7y  (largest hole 0.1y, resumes 2007-09-03)
+    DE10Y   span  19.3y -> usable  17.1y  (largest hole 0.1y, resumes 2007-09-03)
+    JP3M    span  19.1y -> usable  17.0y  (largest hole 0.1y, resumes 2009-01-05)
+    CN3Y    span  19.0y -> usable  16.9y  (largest hole 0.1y, resumes 2007-10-08)
+    CN5Y    span  19.0y -> usable  16.9y  (largest hole 0.1y, resumes 2007-10-08)
+    ID10Y   span  23.1y -> usable  21.3y  (largest hole 1.2y, resumes 2004-08-27)
+    NZ10Y   span  31.6y -> usable  30.4y  (largest hole 0.9y, resumes 1997-12-08)
+
+UNIVERSE SENSITIVITY -- three readings of the ticket's '>= 30 years of history':
+  A  span (first print -> last print), which is what the ticket's 32y x 6 assumed:
+       CA(CA5Y/CA3M), DE(DE30Y/DE1Y), ES(ES5Y/ES3M), FR(FR10Y/FR3M), UK(UK5Y/UK1Y), US(US10Y/US3M)
+  B  observations/252 of the LAST CONTIGUOUS segment (a >1y hole restarts the series):
+       CA(CA30Y/CA3M), US(US10Y/US3M)
+  C  observations/252 over ALL segments (a hole costs only its spanning return):
+       CA(CA5Y/CA3M), DE(DE5Y/DE1Y), FR(FR10Y/FR6M), UK(UK5Y/UK1Y), US(US10Y/US3M)
+  => 6 / 2 / 5 countries. The pre-registered
+     signal is a SIX-country time-series portfolio; none of the three readings is six,
+     and B vs C differ by a factor of two on nothing but a convention for holes.
+
+selected universe (mechanical, availability only, on cleaned history):
+  CA  long CA30Y  (30.00y, 33.2y from 1994-03-16)   short CA3M   (0.25y, 32.9y from 1994-03-15)   roll<-CA5Y   (from 1994-03-15, covers=True)
+  US  long US10Y  (10.00y, 46.9y from 1980-01-02)   short US3M   (0.25y, 36.9y from 1990-01-09)   roll<-US7Y   (from 2009-02-27, covers=False)
+
+rejected 22 countries:
+  AT: longest long 0.0y / short 33.9y (need >= 30y both)
+  AU: longest long 22.0y / short 10.0y (need >= 30y both)
+  CN: longest long 19.2y / short 16.9y (need >= 30y both)
+  DE: longest long 35.3y / short 27.0y (need >= 30y both)
+  ES: longest long 21.6y / short 17.4y (need >= 30y both)
+  FR: longest long 34.2y / short 28.5y (need >= 30y both)
+  GR: longest long 29.0y / short 0.0y (need >= 30y both)
+  ID: longest long 22.9y / short 23.4y (need >= 30y both)
+  IN: longest long 16.7y / short 19.4y (need >= 30y both)
+  IT: longest long 20.9y / short 17.4y (need >= 30y both)
+  JP: longest long 21.8y / short 17.0y (need >= 30y both)
+  KR: longest long 16.2y / short 16.2y (need >= 30y both)
+  MY: longest long 24.3y / short 0.0y (need >= 30y both)
+  NL: longest long 0.0y / short 17.1y (need >= 30y both)
+  NO: longest long 20.9y / short 0.0y (need >= 30y both)
+  NZ: longest long 30.4y / short 0.0y (need >= 30y both)
+  PT: longest long 0.0y / short 16.9y (need >= 30y both)
+  SE: longest long 20.9y / short 0.0y (need >= 30y both)
+  SG: longest long 16.3y / short 0.0y (need >= 30y both)
+  SW: longest long 0.0y / short 33.3y (need >= 30y both)
+  TH: longest long 13.2y / short 0.0y (need >= 30y both)
+  UK: longest long 43.5y / short 22.0y (need >= 30y both)
+
+data audit of every series entering the panel (audit_bars, nothing silenced):
+  CA30Y   worst=warn  n=8362   span= 32.3y  staleness=warn
+  CA3M    worst=fail  n=9841   span= 39.5y  ohlc_sanity=fail, staleness=warn, quote_bounce=warn, outliers=warn
+  CA5Y    worst=fail  n=8512   span= 40.2y  ohlc_sanity=fail, staleness=warn, outliers=warn
+  US10Y   worst=warn  n=11825  span= 46.5y  staleness=warn
+  US3M    worst=fail  n=9285   span= 36.5y  ohlc_sanity=fail, staleness=warn, outliers=warn
+  US7Y    worst=warn  n=4385   span= 17.4y  staleness=warn, quote_bounce=warn
+  Ruler note (#648 precedent, unchanged): audit_bars' thresholds are calibrated on
+  equity PRICES. A short-rate LEVEL stepping 0.02 -> 0.04 is a +69% 'log return' and a
+  ZIRP-era flat run is a legitimate stale-run flag against the wrong ruler. Every check
+  is reported and none is silenced; the FAIL raise is armed on the RETURN side instead
+  (below), which is the series the strategy actually trades.
+
+cross-calendar panel: 12587 union sessions x 6 series, 1980-01-02 -> 2026-07-06
+  NOTE: cross_market_close_panel could not be used -- it raises on OHLC<=0, which on a
+  yield LEVEL is the negative-rate era, not a defect. Its semantics are reproduced
+  inline (union index + ffill + own-session traded mask); see panel_audit in the JSON.
+
+constructed excess returns (M3: carry + par-bond duration + convexity + roll):
+  CA: excess n=8979   1994-03-18 -> 2026-07-06  ann_mean +0.0416  ann_vol 0.1166  max|daily| 0.0602  gap-returns dropped 0
+  US: excess n=5082   2009-03-03 -> 2026-07-06  ann_mean +0.0167  ann_vol 0.0699  max|daily| 0.0406  gap-returns dropped 0
+
+  return-side audit: every constructed series finite, positive-vol, max daily move
+  under 25%. This is the FAIL raise the yield-level audit could not honestly carry.

@@ -1,0 +1,142 @@
+====================================================================================================
+qs-sq7x  RUN 3 -- constant-maturity construction vs a TRUE constant-maturity benchmark
+====================================================================================================
+benchmark search: FRED has NO Treasury constant-maturity total-return index.
+  - probed 30 ids on the keyless CSV endpoint; only DGS* yields and ICE BofA CREDIT TRIV
+  - walked the catalogue: cat 32413 (the only bond-TR category) = 48 series, all
+    corporate/HY/EM, none government, and truncated to a rolling ~3y window anyway
+  - market_data/macro = yield levels; fornax ~/dataset = no fixed income; INDX = yields
+  => the only true CM total return reachable is the SINGLE-BOND on-the-run ETF family.
+
+yield points : 9  1980-01-02 -> 2026-07-06
+
+data audit, every series (audit_bars):
+  US3M   yield worst=fail  n=9285   span= 36.5y  ohlc_sanity=fail, staleness=warn, outliers=warn
+  US1Y   yield worst=fail  n=4627   span= 18.1y  ohlc_sanity=fail, staleness=warn, quote_bounce=warn, outliers=warn
+  US2Y   yield worst=warn  n=3463   span= 13.8y  staleness=warn, quote_bounce=warn
+  US3Y   yield worst=warn  n=8856   span= 38.9y  staleness=warn, quote_bounce=warn, outliers=warn
+  US5Y   yield worst=warn  n=10524  span= 38.9y  staleness=warn, quote_bounce=warn
+  US7Y   yield worst=warn  n=4385   span= 17.4y  staleness=warn, quote_bounce=warn
+  US10Y  yield worst=warn  n=11825  span= 46.5y  staleness=warn
+  US20Y  yield worst=warn  n=1512   span=  6.0y  staleness=warn
+  US30Y  yield worst=warn  n=9970   span= 38.9y  staleness=warn
+  UTWO   etf   worst=warn  n=978    span=  3.9y  sample_size=warn, quote_bounce=warn
+  UFIV   etf   worst=warn  n=819    span=  3.3y  sample_size=warn
+  UTEN   etf   worst=warn  n=978    span=  3.9y  sample_size=warn
+  UTWY   etf   worst=warn  n=819    span=  3.3y  sample_size=warn
+  UTHY   etf   worst=warn  n=819    span=  3.3y  sample_size=warn
+  SHY    etf   worst=warn  n=6022   span= 23.9y  quote_bounce=warn
+  IEI    etf   worst=ok    n=4899   span= 19.5y  clean
+  IEF    etf   worst=ok    n=6022   span= 23.9y  clean
+  TLH    etf   worst=ok    n=4899   span= 19.5y  clean
+  TLT    etf   worst=ok    n=6022   span= 23.9y  clean
+  SPTI   etf   worst=warn  n=4765   span= 19.1y  quote_bounce=warn
+  Ruler note (unchanged from run 2): short-rate LEVELS trip equity-price thresholds and
+  are reported, never silenced; the FAIL raise is armed on the ETF price series only.
+
+----------------------------------------------------------------------------------------------------
+[0] benchmark inventory -- coverage, and implied effective maturity from realized vol
+----------------------------------------------------------------------------------------------------
+  UTWO  single-bond CM   n=978    2022-08-09 -> 2026-07-02   ann_vol 0.0206
+  UFIV  single-bond CM   n=819    2023-03-28 -> 2026-07-02   ann_vol 0.0442
+  UTEN  single-bond CM   n=978    2022-08-09 -> 2026-07-02   ann_vol 0.0801
+  UTWY  single-bond CM   n=819    2023-03-28 -> 2026-07-02   ann_vol 0.1107
+  UTHY  single-bond CM   n=819    2023-03-28 -> 2026-07-02   ann_vol 0.1358
+  SHY   1-3y bucket      n=6022   2002-07-26 -> 2026-07-02   ann_vol 0.0152
+  IEI   3-7y bucket      n=4899   2007-01-11 -> 2026-07-02   ann_vol 0.0411
+  IEF   7-10y bucket     n=6022   2002-07-26 -> 2026-07-02   ann_vol 0.0681
+  TLH   10-20y bucket    n=4899   2007-01-11 -> 2026-07-02   ann_vol 0.1051
+  TLT   20+y bucket      n=6022   2002-07-26 -> 2026-07-02   ann_vol 0.1430
+  SPTI  1-10y bucket     n=4765   2007-05-30 -> 2026-07-02   ann_vol 0.0460
+
+  acceptance window is set by UTEN's own history: 2022-08-10 -> 2026-07-02
+  (the raw zone's US exchange ends 2026-07-02 -- the EODHD entitlement lapsed 2026-07-31)
+
+----------------------------------------------------------------------------------------------------
+[1] implied effective maturity inside the acceptance window -- the T at which the
+    model's vol matches each benchmark's. Run 2's vol_ratio failure was IEF sitting at
+    ~9y against a 10y par point; a single-bond 10Y fund should sit at ~10y.
+----------------------------------------------------------------------------------------------------
+  UTWO  implied ~ 2.0y   (vol_ratio 1.033)
+  UFIV  implied ~ 5.0y   (vol_ratio 0.990)
+  UTEN  implied ~10.0y   (vol_ratio 1.007)
+  UTWY  implied ~18.0y   (vol_ratio 1.024)
+  UTHY  implied ~30.0y   (vol_ratio 0.997)
+  SHY   implied ~ 2.0y   (vol_ratio 1.058)
+  IEI   implied ~ 5.0y   (vol_ratio 1.030)
+  IEF   implied ~ 9.0y   (vol_ratio 0.982)
+  TLH   implied ~18.0y   (vol_ratio 1.017)
+  TLT   implied ~30.0y   (vol_ratio 0.965)
+  SPTI  implied ~ 5.0y   (vol_ratio 0.918)
+
+====================================================================================================
+[2] PRE-REGISTERED ACCEPTANCE -- US10Y constructed (M3) vs UTEN
+    gate (fixed 2026-07-29, never relaxed): corr >= 0.95 AND 0.9 <= vol_ratio <= 1.1
+====================================================================================================
+  corr        0.9640   (gate >= 0.95)
+  vol_ratio   1.0081   (gate (0.9, 1.1))
+  ann_diff    +0.0067   (ann vol model 0.0806 vs bench 0.0800)
+  overlap     971 days, 2022-08-10 -> 2026-07-02
+
+  ==> VALIDATED
+
+----------------------------------------------------------------------------------------------------
+[3] CONTROL C1 -- the SAME construction against run 2's bucket ETFs on the IDENTICAL
+    window. Run 2 measured IEF over 2009-2026 and got 0.8639 with a 2020s sub-period of
+    0.9494. If IEF now prints ~0.95 here too, then the window (a high-yield-vol era)
+    did the work and the single-bond benchmark proves nothing. This control is the
+    difference between a real result and a window artifact.
+----------------------------------------------------------------------------------------------------
+  US10Y vs SHY   (1-3y bucket ) corr 0.8024  vol_ratio 3.999  n=971
+  US10Y vs IEI   (3-7y bucket ) corr 0.9272  vol_ratio 1.706  n=971
+  US10Y vs IEF   (7-10y bucket) corr 0.9651  vol_ratio 1.071  n=971
+  US10Y vs TLH   (10-20y bucket) corr 0.9310  vol_ratio 0.654  n=971
+  US10Y vs TLT   (20+y bucket ) corr 0.8961  vol_ratio 0.528  n=971
+  US10Y vs SPTI  (1-10y bucket) corr 0.9430  vol_ratio 1.522  n=969
+
+  for reference, run 2's pair on its FULL history: IEF corr 0.8639, vol_ratio 1.119, n=4339
+
+----------------------------------------------------------------------------------------------------
+[4] CONTROL C2 -- sibling consistency. Same M3 construction, four other tenors, each
+    against its own single-bond fund. Declared before the run; not selected on.
+----------------------------------------------------------------------------------------------------
+  US2Y   vs UTWO   corr 0.9292  vol_ratio 1.035  ann_diff +0.0044  n=970   fail
+  US5Y   vs UFIV   corr 0.9370  vol_ratio 0.991  ann_diff +0.0098  n=814   fail
+  US10Y  vs UTEN   corr 0.9640  vol_ratio 1.008  ann_diff +0.0067  n=971   PASS
+  US20Y  vs UTWY   corr 0.9626  vol_ratio 0.998  ann_diff +0.0227  n=812   PASS
+  US30Y  vs UTHY   corr 0.9553  vol_ratio 0.996  ann_diff +0.0186  n=815   PASS
+
+  3/5 single-bond tenors clear the same gate.
+
+----------------------------------------------------------------------------------------------------
+[5] CONTROL C3 -- benchmark-vs-benchmark ceiling inside the window. A model cannot beat
+    the agreement two real instruments of the same tenor manage between themselves.
+----------------------------------------------------------------------------------------------------
+  UTEN  ~ IEF    corr 0.9942   n=977
+  UTEN  ~ SPTI   corr 0.9678   n=975
+  UTWO  ~ SHY    corr 0.9721   n=977
+  UFIV  ~ IEI    corr 0.9769   n=818
+  UTWY  ~ TLH    corr 0.9938   n=818
+  UTHY  ~ TLT    corr 0.9946   n=818
+  UTEN  ~ UTWY   corr 0.9666   n=818
+
+----------------------------------------------------------------------------------------------------
+[6] CONTROL C4 -- horizon curve on the acceptance pair. Run 2's residual telescoped
+    from 0.86 (1d) to 0.98 (21d), the signature of a clock offset rather than i.i.d.
+    noise. Whatever is left here should show the same shape, only smaller.
+----------------------------------------------------------------------------------------------------
+  1d=0.9640  5d_overlap=0.9834  5d_nonoverlap=0.9871  21d_overlap=0.9897  21d_nonoverlap=0.9894  63d_overlap=0.9907  63d_nonoverlap=0.9947
+
+----------------------------------------------------------------------------------------------------
+[7] per-year decomposition of the acceptance pair (the window is <4y, so a per-decade
+    split would be a single cell -- years are the honest granularity here)
+----------------------------------------------------------------------------------------------------
+    2022  n=99    corr 0.9645  vol_ratio 0.973  ann_diff +0.0006
+    2023  n=248   corr 0.9672  vol_ratio 1.013  ann_diff +0.0279
+    2024  n=250   corr 0.9737  vol_ratio 1.000  ann_diff -0.0032
+    2025  n=249   corr 0.9491  vol_ratio 1.036  ann_diff +0.0011
+    2026  n=125   corr 0.9495  vol_ratio 1.040  ann_diff +0.0002
+
+====================================================================================================
+VERDICT: VALIDATED   (US10Y M3 vs UTEN; corr 0.9640, vol_ratio 1.0081)
+====================================================================================================

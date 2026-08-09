@@ -1,0 +1,4397 @@
+{
+  "ticket": "qs-sq7x",
+  "stage": "1 (panel build on fornax)",
+  "generated_utc": "2026-08-09T12:44:18.761323+00:00",
+  "rule": {
+    "min_years": 30.0,
+    "long_min_tenor_years": 5.0,
+    "short_max_tenor_years": 1.0,
+    "pick": "longest history on each side, availability only"
+  },
+  "inventory": {
+    "AT1Y": {
+      "country": "AT",
+      "tenor": 1.0,
+      "n_raw": 8548,
+      "raw_start": "1994-02-14",
+      "end": "2026-06-11",
+      "span_years": 32.32,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-06-21",
+          "gap_days": 35,
+          "gap_years": 0.1
+        }
+      ],
+      "n_clean": 8548,
+      "clean_start": "1994-02-14",
+      "clean_years": 33.92,
+      "all_segments_years": 33.92,
+      "span_minus_clean": -1.6
+    },
+    "AU10Y": {
+      "country": "AU",
+      "tenor": 10.0,
+      "n_raw": 8863,
+      "raw_start": "1980-01-02",
+      "end": "2026-07-06",
+      "span_years": 46.51,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1980-11-05",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "1982-12-29",
+          "gap_days": 364,
+          "gap_years": 1.0
+        },
+        {
+          "resumes": "1987-12-21",
+          "gap_days": 356,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "1992-12-14",
+          "gap_days": 353,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "1994-12-12",
+          "gap_days": 353,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "1997-12-08",
+          "gap_days": 711,
+          "gap_years": 1.95
+        },
+        {
+          "resumes": "2000-12-04",
+          "gap_days": 711,
+          "gap_years": 1.95
+        },
+        {
+          "resumes": "2008-11-24",
+          "gap_days": 703,
+          "gap_years": 1.92
+        }
+      ],
+      "n_clean": 4560,
+      "clean_start": "2008-11-24",
+      "clean_years": 18.1,
+      "all_segments_years": 35.17,
+      "span_minus_clean": 28.41
+    },
+    "AU1Y": {
+      "country": "AU",
+      "tenor": 1.0,
+      "n_raw": 5486,
+      "raw_start": "2000-01-05",
+      "end": "2026-07-06",
+      "span_years": 26.5,
+      "spikes_removed": [
+        {
+          "date": "2025-11-14",
+          "value": 97.41,
+          "prev": 3.694,
+          "next": 3.67
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-10-17",
+          "gap_days": 1027,
+          "gap_years": 2.81
+        },
+        {
+          "resumes": "2017-12-21",
+          "gap_days": 1451,
+          "gap_years": 3.97
+        }
+      ],
+      "n_clean": 2523,
+      "clean_start": "2017-12-21",
+      "clean_years": 10.01,
+      "all_segments_years": 21.77,
+      "span_minus_clean": 16.49
+    },
+    "AU2Y": {
+      "country": "AU",
+      "tenor": 2.0,
+      "n_raw": 5216,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5216,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.7,
+      "all_segments_years": 20.7,
+      "span_minus_clean": -0.35
+    },
+    "AU5Y": {
+      "country": "AU",
+      "tenor": 5.0,
+      "n_raw": 9664,
+      "raw_start": "1980-12-31",
+      "end": "2026-07-06",
+      "span_years": 45.51,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1983-12-28",
+          "gap_days": 728,
+          "gap_years": 1.99
+        },
+        {
+          "resumes": "1986-12-22",
+          "gap_days": 357,
+          "gap_years": 0.98
+        },
+        {
+          "resumes": "1989-12-18",
+          "gap_days": 354,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "1993-12-13",
+          "gap_days": 354,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "2004-11-29",
+          "gap_days": 706,
+          "gap_years": 1.93
+        }
+      ],
+      "n_clean": 5539,
+      "clean_start": "2004-11-29",
+      "clean_years": 21.98,
+      "all_segments_years": 38.35,
+      "span_minus_clean": 23.53
+    },
+    "CA10Y": {
+      "country": "CA",
+      "tenor": 10.0,
+      "n_raw": 5178,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-03",
+      "span_years": 20.34,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5178,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.55,
+      "all_segments_years": 20.55,
+      "span_minus_clean": -0.21
+    },
+    "CA1M": {
+      "country": "CA",
+      "tenor": 0.08333333333333333,
+      "n_raw": 4292,
+      "raw_start": "1994-03-16",
+      "end": "2026-06-10",
+      "span_years": 32.24,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2010-12-30",
+          "gap_days": 5846,
+          "gap_years": 16.01
+        }
+      ],
+      "n_clean": 4095,
+      "clean_start": "2010-12-30",
+      "clean_years": 16.25,
+      "all_segments_years": 17.03,
+      "span_minus_clean": 15.99
+    },
+    "CA20Y": {
+      "country": "CA",
+      "tenor": 20.0,
+      "n_raw": 5174,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-03",
+      "span_years": 20.34,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5174,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.53,
+      "all_segments_years": 20.53,
+      "span_minus_clean": -0.19
+    },
+    "CA2Y": {
+      "country": "CA",
+      "tenor": 2.0,
+      "n_raw": 4173,
+      "raw_start": "2010-01-01",
+      "end": "2026-07-03",
+      "span_years": 16.5,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4173,
+      "clean_start": "2010-01-01",
+      "clean_years": 16.56,
+      "all_segments_years": 16.56,
+      "span_minus_clean": -0.06
+    },
+    "CA30Y": {
+      "country": "CA",
+      "tenor": 30.0,
+      "n_raw": 8362,
+      "raw_start": "1994-03-16",
+      "end": "2026-07-03",
+      "span_years": 32.3,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 8362,
+      "clean_start": "1994-03-16",
+      "clean_years": 33.18,
+      "all_segments_years": 33.18,
+      "span_minus_clean": -0.88
+    },
+    "CA3M": {
+      "country": "CA",
+      "tenor": 0.25,
+      "n_raw": 9841,
+      "raw_start": "1987-01-06",
+      "end": "2026-07-03",
+      "span_years": 39.49,
+      "spikes_removed": [
+        {
+          "date": "1999-05-26",
+          "value": 9.0,
+          "prev": 4.47,
+          "next": 4.57
+        },
+        {
+          "date": "2001-07-04",
+          "value": 5.93,
+          "prev": 4.36,
+          "next": 4.29
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-03-15",
+          "gap_days": 456,
+          "gap_years": 1.25
+        },
+        {
+          "resumes": "2023-06-12",
+          "gap_days": 173,
+          "gap_years": 0.47
+        },
+        {
+          "resumes": "2023-11-06",
+          "gap_days": 147,
+          "gap_years": 0.4
+        }
+      ],
+      "n_clean": 8289,
+      "clean_start": "1994-03-15",
+      "clean_years": 32.89,
+      "all_segments_years": 39.04,
+      "span_minus_clean": 6.6
+    },
+    "CA3Y": {
+      "country": "CA",
+      "tenor": 3.0,
+      "n_raw": 6443,
+      "raw_start": "1994-03-16",
+      "end": "2026-06-10",
+      "span_years": 32.24,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2020-12-17",
+          "gap_days": 2178,
+          "gap_years": 5.96
+        },
+        {
+          "resumes": "2024-12-12",
+          "gap_days": 349,
+          "gap_years": 0.96
+        }
+      ],
+      "n_clean": 1126,
+      "clean_start": "2020-12-17",
+      "clean_years": 4.47,
+      "all_segments_years": 25.57,
+      "span_minus_clean": 27.77
+    },
+    "CA5Y": {
+      "country": "CA",
+      "tenor": 5.0,
+      "n_raw": 8512,
+      "raw_start": "1986-05-02",
+      "end": "2026-07-03",
+      "span_years": 40.17,
+      "spikes_removed": [
+        {
+          "date": "2009-09-07",
+          "value": 0.0,
+          "prev": 2.613,
+          "next": 2.632
+        },
+        {
+          "date": "2010-10-11",
+          "value": 0.0,
+          "prev": 1.872,
+          "next": 1.909
+        },
+        {
+          "date": "2010-11-11",
+          "value": 0.0,
+          "prev": 2.201,
+          "next": 2.269
+        },
+        {
+          "date": "2010-12-27",
+          "value": 0.0,
+          "prev": 2.446,
+          "next": 2.452
+        },
+        {
+          "date": "2011-01-03",
+          "value": 0.0,
+          "prev": 2.417,
+          "next": 2.466
+        },
+        {
+          "date": "2011-02-21",
+          "value": 0.0,
+          "prev": 2.754,
+          "next": 2.634
+        },
+        {
+          "date": "2011-05-23",
+          "value": 0.0,
+          "prev": 2.448,
+          "next": 2.422
+        },
+        {
+          "date": "2011-07-01",
+          "value": 0.0,
+          "prev": 2.336,
+          "next": 2.314
+        },
+        {
+          "date": "2011-08-01",
+          "value": 0.0,
+          "prev": 2.044,
+          "next": 1.868
+        },
+        {
+          "date": "2014-01-01",
+          "value": 0.0,
+          "prev": 1.957,
+          "next": 1.93
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-03-15",
+          "gap_days": 2587,
+          "gap_years": 7.08
+        }
+      ],
+      "n_clean": 8296,
+      "clean_start": "1994-03-15",
+      "clean_years": 32.92,
+      "all_segments_years": 33.74,
+      "span_minus_clean": 7.25
+    },
+    "CN10Y": {
+      "country": "CN",
+      "tenor": 10.0,
+      "n_raw": 5088,
+      "raw_start": "2002-12-03",
+      "end": "2026-07-06",
+      "span_years": 23.59,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-03-28",
+          "gap_days": 1188,
+          "gap_years": 3.25
+        },
+        {
+          "resumes": "2007-05-08",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 4829,
+      "clean_start": "2007-03-28",
+      "clean_years": 19.16,
+      "all_segments_years": 20.19,
+      "span_minus_clean": 4.43
+    },
+    "CN1Y": {
+      "country": "CN",
+      "tenor": 1.0,
+      "n_raw": 4510,
+      "raw_start": "2002-12-02",
+      "end": "2026-07-06",
+      "span_years": 23.59,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-05-25",
+          "gap_days": 1246,
+          "gap_years": 3.41
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-10-08",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-10-06",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-10-09",
+          "gap_days": 38,
+          "gap_years": 0.1
+        }
+      ],
+      "n_clean": 4249,
+      "clean_start": "2007-05-25",
+      "clean_years": 16.86,
+      "all_segments_years": 17.9,
+      "span_minus_clean": 6.73
+    },
+    "CN2Y": {
+      "country": "CN",
+      "tenor": 2.0,
+      "n_raw": 3858,
+      "raw_start": "2010-12-03",
+      "end": "2026-07-06",
+      "span_years": 15.59,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3858,
+      "clean_start": "2010-12-03",
+      "clean_years": 15.31,
+      "all_segments_years": 15.31,
+      "span_minus_clean": 0.28
+    },
+    "CN30Y": {
+      "country": "CN",
+      "tenor": 30.0,
+      "n_raw": 3732,
+      "raw_start": "2010-12-03",
+      "end": "2026-07-06",
+      "span_years": 15.59,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2013-05-02",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2013-07-12",
+          "gap_days": 70,
+          "gap_years": 0.19
+        }
+      ],
+      "n_clean": 3732,
+      "clean_start": "2010-12-03",
+      "clean_years": 14.81,
+      "all_segments_years": 14.81,
+      "span_minus_clean": 0.78
+    },
+    "CN3Y": {
+      "country": "CN",
+      "tenor": 3.0,
+      "n_raw": 4262,
+      "raw_start": "2007-07-02",
+      "end": "2026-07-06",
+      "span_years": 19.01,
+      "spikes_removed": [
+        {
+          "date": "2012-09-25",
+          "value": 0.0,
+          "prev": 3.17,
+          "next": 3.06
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-10-08",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-10-06",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-10-09",
+          "gap_days": 38,
+          "gap_years": 0.1
+        }
+      ],
+      "n_clean": 4261,
+      "clean_start": "2007-07-02",
+      "clean_years": 16.91,
+      "all_segments_years": 16.91,
+      "span_minus_clean": 2.1
+    },
+    "CN5Y": {
+      "country": "CN",
+      "tenor": 5.0,
+      "n_raw": 4271,
+      "raw_start": "2007-07-06",
+      "end": "2026-07-06",
+      "span_years": 19.0,
+      "spikes_removed": [
+        {
+          "date": "2012-09-25",
+          "value": 0.0,
+          "prev": 3.3,
+          "next": 3.16
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-10-08",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-10-07",
+          "gap_days": 36,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-01-05",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-10-09",
+          "gap_days": 38,
+          "gap_years": 0.1
+        }
+      ],
+      "n_clean": 4270,
+      "clean_start": "2007-07-06",
+      "clean_years": 16.94,
+      "all_segments_years": 16.94,
+      "span_minus_clean": 2.06
+    },
+    "CN7Y": {
+      "country": "CN",
+      "tenor": 7.0,
+      "n_raw": 3844,
+      "raw_start": "2010-12-03",
+      "end": "2026-07-06",
+      "span_years": 15.59,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3844,
+      "clean_start": "2010-12-03",
+      "clean_years": 15.25,
+      "all_segments_years": 15.25,
+      "span_minus_clean": 0.34
+    },
+    "DE10Y": {
+      "country": "DE",
+      "tenor": 10.0,
+      "n_raw": 4301,
+      "raw_start": "2007-03-28",
+      "end": "2026-07-06",
+      "span_years": 19.27,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 4301,
+      "clean_start": "2007-03-28",
+      "clean_years": 17.07,
+      "all_segments_years": 17.07,
+      "span_minus_clean": 2.21
+    },
+    "DE1Y": {
+      "country": "DE",
+      "tenor": 1.0,
+      "n_raw": 7960,
+      "raw_start": "1994-02-10",
+      "end": "2026-07-06",
+      "span_years": 32.4,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2000-04-03",
+          "gap_days": 460,
+          "gap_years": 1.26
+        }
+      ],
+      "n_clean": 6796,
+      "clean_start": "2000-04-03",
+      "clean_years": 26.97,
+      "all_segments_years": 31.59,
+      "span_minus_clean": 5.43
+    },
+    "DE2Y": {
+      "country": "DE",
+      "tenor": 2.0,
+      "n_raw": 5260,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5260,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.87,
+      "all_segments_years": 20.87,
+      "span_minus_clean": -0.53
+    },
+    "DE30Y": {
+      "country": "DE",
+      "tenor": 30.0,
+      "n_raw": 8480,
+      "raw_start": "1994-02-10",
+      "end": "2026-07-06",
+      "span_years": 32.4,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1996-01-02",
+          "gap_days": 235,
+          "gap_years": 0.64
+        }
+      ],
+      "n_clean": 8480,
+      "clean_start": "1994-02-10",
+      "clean_years": 33.65,
+      "all_segments_years": 33.65,
+      "span_minus_clean": -1.25
+    },
+    "DE3M": {
+      "country": "DE",
+      "tenor": 0.25,
+      "n_raw": 6497,
+      "raw_start": "1994-02-10",
+      "end": "2026-07-03",
+      "span_years": 32.39,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2005-10-19",
+          "gap_days": 2485,
+          "gap_years": 6.8
+        }
+      ],
+      "n_clean": 5362,
+      "clean_start": "2005-10-19",
+      "clean_years": 21.28,
+      "all_segments_years": 25.78,
+      "span_minus_clean": 11.11
+    },
+    "DE3Y": {
+      "country": "DE",
+      "tenor": 3.0,
+      "n_raw": 7152,
+      "raw_start": "1994-02-10",
+      "end": "2026-07-06",
+      "span_years": 32.4,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2000-01-03",
+          "gap_days": 1718,
+          "gap_years": 4.7
+        }
+      ],
+      "n_clean": 6856,
+      "clean_start": "2000-01-03",
+      "clean_years": 27.21,
+      "all_segments_years": 28.38,
+      "span_minus_clean": 5.19
+    },
+    "DE5Y": {
+      "country": "DE",
+      "tenor": 5.0,
+      "n_raw": 8900,
+      "raw_start": "1994-02-09",
+      "end": "2026-07-06",
+      "span_years": 32.4,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 8900,
+      "clean_start": "1994-02-09",
+      "clean_years": 35.32,
+      "all_segments_years": 35.32,
+      "span_minus_clean": -2.91
+    },
+    "DE6M": {
+      "country": "DE",
+      "tenor": 0.5,
+      "n_raw": 6464,
+      "raw_start": "1994-02-10",
+      "end": "2026-07-03",
+      "span_years": 32.39,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2005-10-19",
+          "gap_days": 2485,
+          "gap_years": 6.8
+        }
+      ],
+      "n_clean": 5319,
+      "clean_start": "2005-10-19",
+      "clean_years": 21.11,
+      "all_segments_years": 25.65,
+      "span_minus_clean": 11.28
+    },
+    "ES10Y": {
+      "country": "ES",
+      "tenor": 10.0,
+      "n_raw": 6221,
+      "raw_start": "2000-12-04",
+      "end": "2026-07-06",
+      "span_years": 25.59,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2006-11-27",
+          "gap_days": 1070,
+          "gap_years": 2.93
+        }
+      ],
+      "n_clean": 5431,
+      "clean_start": "2006-11-27",
+      "clean_years": 21.55,
+      "all_segments_years": 24.69,
+      "span_minus_clean": 4.03
+    },
+    "ES1Y": {
+      "country": "ES",
+      "tenor": 1.0,
+      "n_raw": 4349,
+      "raw_start": "2010-10-05",
+      "end": "2026-06-08",
+      "span_years": 15.67,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4349,
+      "clean_start": "2010-10-05",
+      "clean_years": 17.26,
+      "all_segments_years": 17.26,
+      "span_minus_clean": -1.58
+    },
+    "ES3M": {
+      "country": "ES",
+      "tenor": 0.25,
+      "n_raw": 4918,
+      "raw_start": "1988-09-28",
+      "end": "2026-07-03",
+      "span_years": 37.76,
+      "spikes_removed": [
+        {
+          "date": "1992-09-16",
+          "value": 15.87,
+          "prev": 13.37,
+          "next": 13.5
+        },
+        {
+          "date": "2023-04-10",
+          "value": 0.028,
+          "prev": 2.876,
+          "next": 2.899
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "1991-12-16",
+          "gap_days": 717,
+          "gap_years": 1.96
+        },
+        {
+          "resumes": "2010-10-14",
+          "gap_days": 6499,
+          "gap_years": 17.79
+        }
+      ],
+      "n_clean": 4318,
+      "clean_start": "2010-10-14",
+      "clean_years": 17.13,
+      "all_segments_years": 19.51,
+      "span_minus_clean": 20.63
+    },
+    "ES3Y": {
+      "country": "ES",
+      "tenor": 3.0,
+      "n_raw": 5679,
+      "raw_start": "2003-12-01",
+      "end": "2026-07-06",
+      "span_years": 22.6,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2006-11-27",
+          "gap_days": 339,
+          "gap_years": 0.93
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 5679,
+      "clean_start": "2003-12-01",
+      "clean_years": 22.54,
+      "all_segments_years": 22.54,
+      "span_minus_clean": 0.06
+    },
+    "ES5Y": {
+      "country": "ES",
+      "tenor": 5.0,
+      "n_raw": 5823,
+      "raw_start": "1995-12-11",
+      "end": "2026-07-06",
+      "span_years": 30.57,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1999-12-06",
+          "gap_days": 1074,
+          "gap_years": 2.94
+        },
+        {
+          "resumes": "2007-03-28",
+          "gap_days": 1553,
+          "gap_years": 4.25
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4772,
+      "clean_start": "2007-03-28",
+      "clean_years": 18.94,
+      "all_segments_years": 23.11,
+      "span_minus_clean": 11.63
+    },
+    "ES6M": {
+      "country": "ES",
+      "tenor": 0.5,
+      "n_raw": 4375,
+      "raw_start": "2010-10-14",
+      "end": "2026-07-03",
+      "span_years": 15.72,
+      "spikes_removed": [
+        {
+          "date": "2024-01-21",
+          "value": 0.0015,
+          "prev": 3.722,
+          "next": 3.766
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 4374,
+      "clean_start": "2010-10-14",
+      "clean_years": 17.36,
+      "all_segments_years": 17.36,
+      "span_minus_clean": -1.64
+    },
+    "FR10Y": {
+      "country": "FR",
+      "tenor": 10.0,
+      "n_raw": 9787,
+      "raw_start": "1986-01-02",
+      "end": "2026-07-06",
+      "span_years": 40.51,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-02-02",
+          "gap_days": 1336,
+          "gap_years": 3.66
+        }
+      ],
+      "n_clean": 8631,
+      "clean_start": "1994-02-02",
+      "clean_years": 34.25,
+      "all_segments_years": 38.84,
+      "span_minus_clean": 6.26
+    },
+    "FR1M": {
+      "country": "FR",
+      "tenor": 0.08333333333333333,
+      "n_raw": 6965,
+      "raw_start": "1994-05-23",
+      "end": "2026-07-03",
+      "span_years": 32.11,
+      "spikes_removed": [
+        {
+          "date": "2022-12-21",
+          "value": 3.161,
+          "prev": 1.051,
+          "next": 1.222
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-07-14",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "1999-01-04",
+          "gap_days": 1634,
+          "gap_years": 4.47
+        },
+        {
+          "resumes": "2001-10-22",
+          "gap_days": 33,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 6959,
+      "clean_start": "1999-01-04",
+      "clean_years": 27.62,
+      "all_segments_years": 27.63,
+      "span_minus_clean": 4.5
+    },
+    "FR1Y": {
+      "country": "FR",
+      "tenor": 1.0,
+      "n_raw": 7378,
+      "raw_start": "1992-01-01",
+      "end": "2026-07-06",
+      "span_years": 34.51,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-05-23",
+          "gap_days": 539,
+          "gap_years": 1.48
+        },
+        {
+          "resumes": "1994-07-14",
+          "gap_days": 52,
+          "gap_years": 0.14
+        },
+        {
+          "resumes": "1999-01-04",
+          "gap_days": 1634,
+          "gap_years": 4.47
+        }
+      ],
+      "n_clean": 7136,
+      "clean_start": "1999-01-04",
+      "clean_years": 28.32,
+      "all_segments_years": 29.28,
+      "span_minus_clean": 6.19
+    },
+    "FR2Y": {
+      "country": "FR",
+      "tenor": 2.0,
+      "n_raw": 5268,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5268,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.9,
+      "all_segments_years": 20.9,
+      "span_minus_clean": -0.56
+    },
+    "FR3M": {
+      "country": "FR",
+      "tenor": 0.25,
+      "n_raw": 7837,
+      "raw_start": "1989-01-03",
+      "end": "2026-07-01",
+      "span_years": 37.49,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1999-01-04",
+          "gap_days": 2561,
+          "gap_years": 7.01
+        }
+      ],
+      "n_clean": 7058,
+      "clean_start": "1999-01-04",
+      "clean_years": 28.01,
+      "all_segments_years": 31.1,
+      "span_minus_clean": 9.48
+    },
+    "FR3Y": {
+      "country": "FR",
+      "tenor": 3.0,
+      "n_raw": 10105,
+      "raw_start": "1986-09-30",
+      "end": "2026-07-06",
+      "span_years": 39.76,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1994-02-02",
+          "gap_days": 845,
+          "gap_years": 2.31
+        }
+      ],
+      "n_clean": 8791,
+      "clean_start": "1994-02-02",
+      "clean_years": 34.88,
+      "all_segments_years": 40.1,
+      "span_minus_clean": 4.88
+    },
+    "FR5Y": {
+      "country": "FR",
+      "tenor": 5.0,
+      "n_raw": 8145,
+      "raw_start": "1989-01-03",
+      "end": "2026-07-06",
+      "span_years": 37.5,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1999-01-04",
+          "gap_days": 2677,
+          "gap_years": 7.33
+        }
+      ],
+      "n_clean": 7446,
+      "clean_start": "1999-01-04",
+      "clean_years": 29.55,
+      "all_segments_years": 32.32,
+      "span_minus_clean": 7.96
+    },
+    "FR6M": {
+      "country": "FR",
+      "tenor": 0.5,
+      "n_raw": 7894,
+      "raw_start": "1990-03-08",
+      "end": "2026-07-03",
+      "span_years": 36.32,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1999-01-04",
+          "gap_days": 2226,
+          "gap_years": 6.09
+        }
+      ],
+      "n_clean": 7183,
+      "clean_start": "1999-01-04",
+      "clean_years": 28.5,
+      "all_segments_years": 31.33,
+      "span_minus_clean": 7.82
+    },
+    "GR10Y": {
+      "country": "GR",
+      "tenor": 10.0,
+      "n_raw": 7308,
+      "raw_start": "1998-12-22",
+      "end": "2026-07-06",
+      "span_years": 27.54,
+      "spikes_removed": [
+        {
+          "date": "2011-12-27",
+          "value": 35.804,
+          "prev": 33.808,
+          "next": 33.732
+        },
+        {
+          "date": "2011-12-30",
+          "value": 35.488,
+          "prev": 33.803,
+          "next": 33.97
+        },
+        {
+          "date": "2012-02-11",
+          "value": 35.947,
+          "prev": 33.509,
+          "next": 33.102
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2005-06-23",
+          "gap_days": 121,
+          "gap_years": 0.33
+        }
+      ],
+      "n_clean": 7305,
+      "clean_start": "1998-12-22",
+      "clean_years": 28.99,
+      "all_segments_years": 28.99,
+      "span_minus_clean": -1.45
+    },
+    "ID10Y": {
+      "country": "ID",
+      "tenor": 10.0,
+      "n_raw": 5372,
+      "raw_start": "2003-05-14",
+      "end": "2026-07-06",
+      "span_years": 23.15,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2004-08-27",
+          "gap_days": 455,
+          "gap_years": 1.25
+        },
+        {
+          "resumes": "2005-01-28",
+          "gap_days": 99,
+          "gap_years": 0.27
+        },
+        {
+          "resumes": "2005-12-19",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 5360,
+      "clean_start": "2004-08-27",
+      "clean_years": 21.27,
+      "all_segments_years": 21.32,
+      "span_minus_clean": 1.88
+    },
+    "ID1Y": {
+      "country": "ID",
+      "tenor": 1.0,
+      "n_raw": 5906,
+      "raw_start": "2003-05-15",
+      "end": "2026-07-06",
+      "span_years": 23.14,
+      "spikes_removed": [
+        {
+          "date": "2007-01-09",
+          "value": 13.949,
+          "prev": 8.344,
+          "next": 8.32
+        },
+        {
+          "date": "2007-01-18",
+          "value": 7.88,
+          "prev": 10.106,
+          "next": 10.135
+        },
+        {
+          "date": "2007-01-19",
+          "value": 10.135,
+          "prev": 7.88,
+          "next": 8.157
+        },
+        {
+          "date": "2011-07-15",
+          "value": 4.604,
+          "prev": 6.442,
+          "next": 6.434
+        },
+        {
+          "date": "2011-07-18",
+          "value": 6.434,
+          "prev": 4.604,
+          "next": 4.52
+        },
+        {
+          "date": "2011-07-19",
+          "value": 4.52,
+          "prev": 6.434,
+          "next": 6.447
+        },
+        {
+          "date": "2011-08-10",
+          "value": 6.973,
+          "prev": 4.317,
+          "next": 4.178
+        },
+        {
+          "date": "2011-08-25",
+          "value": 6.712,
+          "prev": 4.438,
+          "next": 4.269
+        },
+        {
+          "date": "2011-09-06",
+          "value": 6.652,
+          "prev": 4.145,
+          "next": 4.09
+        },
+        {
+          "date": "2011-09-07",
+          "value": 4.09,
+          "prev": 6.652,
+          "next": 6.571
+        },
+        {
+          "date": "2011-09-08",
+          "value": 6.571,
+          "prev": 4.09,
+          "next": 4.556
+        },
+        {
+          "date": "2011-09-13",
+          "value": 7.109,
+          "prev": 4.258,
+          "next": 4.475
+        },
+        {
+          "date": "2011-09-14",
+          "value": 4.475,
+          "prev": 7.109,
+          "next": 7.093
+        },
+        {
+          "date": "2011-11-22",
+          "value": 7.37,
+          "prev": 5.16,
+          "next": 5.248
+        },
+        {
+          "date": "2012-02-08",
+          "value": 4.266,
+          "prev": 2.746,
+          "next": 2.639
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 5891,
+      "clean_start": "2003-05-15",
+      "clean_years": 23.38,
+      "all_segments_years": 23.38,
+      "span_minus_clean": -0.23
+    },
+    "ID30Y": {
+      "country": "ID",
+      "tenor": 30.0,
+      "n_raw": 2542,
+      "raw_start": "2012-02-27",
+      "end": "2026-07-06",
+      "span_years": 14.35,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2013-05-31",
+          "gap_days": 51,
+          "gap_years": 0.14
+        },
+        {
+          "resumes": "2013-08-21",
+          "gap_days": 54,
+          "gap_years": 0.15
+        },
+        {
+          "resumes": "2014-06-12",
+          "gap_days": 37,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2014-08-25",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 2542,
+      "clean_start": "2012-02-27",
+      "clean_years": 10.09,
+      "all_segments_years": 10.09,
+      "span_minus_clean": 4.27
+    },
+    "ID3Y": {
+      "country": "ID",
+      "tenor": 3.0,
+      "n_raw": 5860,
+      "raw_start": "2003-05-15",
+      "end": "2026-07-06",
+      "span_years": 23.14,
+      "spikes_removed": [
+        {
+          "date": "2006-02-06",
+          "value": 14.135,
+          "prev": 12.471,
+          "next": 12.395
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 5859,
+      "clean_start": "2003-05-15",
+      "clean_years": 23.25,
+      "all_segments_years": 23.25,
+      "span_minus_clean": -0.11
+    },
+    "ID5Y": {
+      "country": "ID",
+      "tenor": 5.0,
+      "n_raw": 5765,
+      "raw_start": "2003-05-15",
+      "end": "2026-07-06",
+      "span_years": 23.14,
+      "spikes_removed": [
+        {
+          "date": "2006-02-06",
+          "value": 10.589,
+          "prev": 12.921,
+          "next": 12.841
+        },
+        {
+          "date": "2006-04-21",
+          "value": 9.261,
+          "prev": 11.788,
+          "next": 11.636
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 5763,
+      "clean_start": "2003-05-15",
+      "clean_years": 22.87,
+      "all_segments_years": 22.87,
+      "span_minus_clean": 0.27
+    },
+    "IN10Y": {
+      "country": "IN",
+      "tenor": 10.0,
+      "n_raw": 4207,
+      "raw_start": "2007-03-28",
+      "end": "2026-07-06",
+      "span_years": 19.27,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-06-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-02-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-06-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4207,
+      "clean_start": "2007-03-28",
+      "clean_years": 16.69,
+      "all_segments_years": 16.69,
+      "span_minus_clean": 2.58
+    },
+    "IN1Y": {
+      "country": "IN",
+      "tenor": 1.0,
+      "n_raw": 5421,
+      "raw_start": "1999-01-18",
+      "end": "2026-07-06",
+      "span_years": 27.46,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2002-12-02",
+          "gap_days": 1071,
+          "gap_years": 2.93
+        },
+        {
+          "resumes": "2006-11-27",
+          "gap_days": 1067,
+          "gap_years": 2.92
+        }
+      ],
+      "n_clean": 4897,
+      "clean_start": "2006-11-27",
+      "clean_years": 19.43,
+      "all_segments_years": 21.51,
+      "span_minus_clean": 8.03
+    },
+    "IN2Y": {
+      "country": "IN",
+      "tenor": 2.0,
+      "n_raw": 4145,
+      "raw_start": "2010-01-12",
+      "end": "2026-07-06",
+      "span_years": 16.48,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4145,
+      "clean_start": "2010-01-12",
+      "clean_years": 16.45,
+      "all_segments_years": 16.45,
+      "span_minus_clean": 0.03
+    },
+    "IN5Y": {
+      "country": "IN",
+      "tenor": 5.0,
+      "n_raw": 5080,
+      "raw_start": "1999-12-06",
+      "end": "2026-07-06",
+      "span_years": 26.58,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2003-12-01",
+          "gap_days": 1070,
+          "gap_years": 2.93
+        },
+        {
+          "resumes": "2007-03-28",
+          "gap_days": 460,
+          "gap_years": 1.26
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-02-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-04-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4191,
+      "clean_start": "2007-03-28",
+      "clean_years": 16.63,
+      "all_segments_years": 20.16,
+      "span_minus_clean": 9.95
+    },
+    "IT10Y": {
+      "country": "IT",
+      "tenor": 10.0,
+      "n_raw": 4016,
+      "raw_start": "2010-01-01",
+      "end": "2026-07-06",
+      "span_years": 16.51,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2016-12-23",
+          "gap_days": 358,
+          "gap_years": 0.98
+        }
+      ],
+      "n_clean": 4016,
+      "clean_start": "2010-01-01",
+      "clean_years": 15.94,
+      "all_segments_years": 15.94,
+      "span_minus_clean": 0.57
+    },
+    "IT1Y": {
+      "country": "IT",
+      "tenor": 1.0,
+      "n_raw": 4377,
+      "raw_start": "1998-11-22",
+      "end": "2026-07-06",
+      "span_years": 27.62,
+      "spikes_removed": [
+        {
+          "date": "2011-04-22",
+          "value": 0.0,
+          "prev": 2.021,
+          "next": 2.033
+        },
+        {
+          "date": "2011-08-15",
+          "value": 0.0,
+          "prev": 2.958,
+          "next": 2.95
+        },
+        {
+          "date": "2011-11-09",
+          "value": 9.69,
+          "prev": 6.449,
+          "next": 6.543
+        },
+        {
+          "date": "2012-02-26",
+          "value": 4.673,
+          "prev": 1.819,
+          "next": 1.586
+        },
+        {
+          "date": "2012-05-01",
+          "value": 0.0,
+          "prev": 2.241,
+          "next": 2.266
+        },
+        {
+          "date": "2012-08-15",
+          "value": 0.0,
+          "prev": 2.76,
+          "next": 2.826
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2009-07-06",
+          "gap_days": 3840,
+          "gap_years": 10.51
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2013-12-27",
+          "gap_days": 361,
+          "gap_years": 0.99
+        }
+      ],
+      "n_clean": 4341,
+      "clean_start": "2009-07-06",
+      "clean_years": 17.23,
+      "all_segments_years": 17.35,
+      "span_minus_clean": 10.39
+    },
+    "IT2Y": {
+      "country": "IT",
+      "tenor": 2.0,
+      "n_raw": 3561,
+      "raw_start": "2012-09-24",
+      "end": "2026-07-06",
+      "span_years": 13.78,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3561,
+      "clean_start": "2012-09-24",
+      "clean_years": 14.13,
+      "all_segments_years": 14.13,
+      "span_minus_clean": -0.35
+    },
+    "IT30Y": {
+      "country": "IT",
+      "tenor": 30.0,
+      "n_raw": 5261,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5261,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.88,
+      "all_segments_years": 20.88,
+      "span_minus_clean": -0.53
+    },
+    "IT3M": {
+      "country": "IT",
+      "tenor": 0.25,
+      "n_raw": 4415,
+      "raw_start": "1998-11-23",
+      "end": "2026-07-03",
+      "span_years": 27.61,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2009-07-06",
+          "gap_days": 3840,
+          "gap_years": 10.51
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2022-12-15",
+          "gap_days": 206,
+          "gap_years": 0.56
+        }
+      ],
+      "n_clean": 4385,
+      "clean_start": "2009-07-06",
+      "clean_years": 17.4,
+      "all_segments_years": 17.52,
+      "span_minus_clean": 10.21
+    },
+    "IT3Y": {
+      "country": "IT",
+      "tenor": 3.0,
+      "n_raw": 4826,
+      "raw_start": "2007-03-28",
+      "end": "2026-07-06",
+      "span_years": 19.27,
+      "spikes_removed": [
+        {
+          "date": "2009-12-31",
+          "value": 0.0,
+          "prev": 2.042,
+          "next": 2.131
+        },
+        {
+          "date": "2010-12-24",
+          "value": 0.0,
+          "prev": 3.089,
+          "next": 3.092
+        },
+        {
+          "date": "2010-12-31",
+          "value": 0.0,
+          "prev": 3.344,
+          "next": 3.206
+        },
+        {
+          "date": "2011-08-15",
+          "value": 0.0,
+          "prev": 3.902,
+          "next": 3.832
+        },
+        {
+          "date": "2012-04-06",
+          "value": 0.0,
+          "prev": 3.752,
+          "next": 3.797
+        },
+        {
+          "date": "2012-04-09",
+          "value": 0.0,
+          "prev": 3.791,
+          "next": 4.085
+        },
+        {
+          "date": "2012-05-01",
+          "value": 0.0,
+          "prev": 3.709,
+          "next": 3.735
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-02-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-04-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-06-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 4819,
+      "clean_start": "2007-03-28",
+      "clean_years": 19.12,
+      "all_segments_years": 19.12,
+      "span_minus_clean": 0.15
+    },
+    "IT5Y": {
+      "country": "IT",
+      "tenor": 5.0,
+      "n_raw": 4479,
+      "raw_start": "1988-11-10",
+      "end": "2026-07-06",
+      "span_years": 37.65,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1992-03-02",
+          "gap_days": 1159,
+          "gap_years": 3.17
+        },
+        {
+          "resumes": "1997-12-08",
+          "gap_days": 1806,
+          "gap_years": 4.94
+        },
+        {
+          "resumes": "2007-03-28",
+          "gap_days": 3017,
+          "gap_years": 8.26
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2018-12-20",
+          "gap_days": 356,
+          "gap_years": 0.97
+        },
+        {
+          "resumes": "2021-12-16",
+          "gap_days": 352,
+          "gap_years": 0.96
+        },
+        {
+          "resumes": "2023-12-14",
+          "gap_days": 350,
+          "gap_years": 0.96
+        }
+      ],
+      "n_clean": 3961,
+      "clean_start": "2007-03-28",
+      "clean_years": 15.72,
+      "all_segments_years": 17.77,
+      "span_minus_clean": 21.93
+    },
+    "IT6M": {
+      "country": "IT",
+      "tenor": 0.5,
+      "n_raw": 3018,
+      "raw_start": "1998-11-22",
+      "end": "2026-07-03",
+      "span_years": 27.61,
+      "spikes_removed": [
+        {
+          "date": "2011-08-15",
+          "value": 0.0,
+          "prev": 2.135,
+          "next": 1.852
+        },
+        {
+          "date": "2012-05-01",
+          "value": 0.0,
+          "prev": 1.503,
+          "next": 1.709
+        },
+        {
+          "date": "2012-08-15",
+          "value": 0.0,
+          "prev": 1.713,
+          "next": 1.65
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2009-07-07",
+          "gap_days": 3841,
+          "gap_years": 10.52
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2013-12-27",
+          "gap_days": 361,
+          "gap_years": 0.99
+        },
+        {
+          "resumes": "2018-12-20",
+          "gap_days": 720,
+          "gap_years": 1.97
+        },
+        {
+          "resumes": "2021-12-16",
+          "gap_days": 717,
+          "gap_years": 1.96
+        },
+        {
+          "resumes": "2023-12-14",
+          "gap_days": 350,
+          "gap_years": 0.96
+        }
+      ],
+      "n_clean": 828,
+      "clean_start": "2021-12-16",
+      "clean_years": 3.29,
+      "all_segments_years": 11.96,
+      "span_minus_clean": 24.33
+    },
+    "JP10Y": {
+      "country": "JP",
+      "tenor": 10.0,
+      "n_raw": 4846,
+      "raw_start": "2007-05-24",
+      "end": "2026-07-06",
+      "span_years": 19.12,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-02-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4846,
+      "clean_start": "2007-05-24",
+      "clean_years": 19.23,
+      "all_segments_years": 19.23,
+      "span_minus_clean": -0.11
+    },
+    "JP2Y": {
+      "country": "JP",
+      "tenor": 2.0,
+      "n_raw": 5156,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5156,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.46,
+      "all_segments_years": 20.46,
+      "span_minus_clean": -0.11
+    },
+    "JP30Y": {
+      "country": "JP",
+      "tenor": 30.0,
+      "n_raw": 5504,
+      "raw_start": "2006-07-26",
+      "end": "2026-07-06",
+      "span_years": 19.95,
+      "spikes_removed": [
+        {
+          "date": "2006-10-20",
+          "value": 0.0,
+          "prev": 2.52,
+          "next": 2.533
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 5503,
+      "clean_start": "2006-07-26",
+      "clean_years": 21.84,
+      "all_segments_years": 21.84,
+      "span_minus_clean": -1.89
+    },
+    "JP3M": {
+      "country": "JP",
+      "tenor": 0.25,
+      "n_raw": 4283,
+      "raw_start": "2007-05-15",
+      "end": "2026-07-06",
+      "span_years": 19.14,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-01-04",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-05",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-06-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-04-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2010-05-06",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2010-08-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2011-04-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        }
+      ],
+      "n_clean": 4283,
+      "clean_start": "2007-05-15",
+      "clean_years": 17.0,
+      "all_segments_years": 17.0,
+      "span_minus_clean": 2.15
+    },
+    "JP3Y": {
+      "country": "JP",
+      "tenor": 3.0,
+      "n_raw": 4662,
+      "raw_start": "2007-05-30",
+      "end": "2026-07-06",
+      "span_years": 19.1,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-01-04",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-05",
+          "gap_days": 35,
+          "gap_years": 0.1
+        },
+        {
+          "resumes": "2009-06-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4662,
+      "clean_start": "2007-05-30",
+      "clean_years": 18.5,
+      "all_segments_years": 18.5,
+      "span_minus_clean": 0.6
+    },
+    "JP5Y": {
+      "country": "JP",
+      "tenor": 5.0,
+      "n_raw": 4920,
+      "raw_start": "2007-06-06",
+      "end": "2026-07-06",
+      "span_years": 19.08,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-01-04",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        }
+      ],
+      "n_clean": 4920,
+      "clean_start": "2007-06-06",
+      "clean_years": 19.52,
+      "all_segments_years": 19.52,
+      "span_minus_clean": -0.44
+    },
+    "KR10Y": {
+      "country": "KR",
+      "tenor": 10.0,
+      "n_raw": 3437,
+      "raw_start": "2000-10-26",
+      "end": "2026-07-06",
+      "span_years": 25.69,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-03-28",
+          "gap_days": 2283,
+          "gap_years": 6.25
+        },
+        {
+          "resumes": "2007-07-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-09-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2007-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2007-12-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-01-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-02-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2009-05-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-08-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2009-11-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-01-04",
+          "gap_days": 34,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-05-03",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-08-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2010-11-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-01-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2011-05-02",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2011-10-04",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2017-01-26",
+          "gap_days": 1519,
+          "gap_years": 4.16
+        }
+      ],
+      "n_clean": 3085,
+      "clean_start": "2017-01-26",
+      "clean_years": 12.24,
+      "all_segments_years": 13.64,
+      "span_minus_clean": 13.45
+    },
+    "KR1Y": {
+      "country": "KR",
+      "tenor": 1.0,
+      "n_raw": 4075,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4075,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.17,
+      "all_segments_years": 16.17,
+      "span_minus_clean": -0.15
+    },
+    "KR20Y": {
+      "country": "KR",
+      "tenor": 20.0,
+      "n_raw": 4082,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4082,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.2,
+      "all_segments_years": 16.2,
+      "span_minus_clean": -0.18
+    },
+    "KR2Y": {
+      "country": "KR",
+      "tenor": 2.0,
+      "n_raw": 4081,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4081,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.19,
+      "all_segments_years": 16.19,
+      "span_minus_clean": -0.17
+    },
+    "KR3Y": {
+      "country": "KR",
+      "tenor": 3.0,
+      "n_raw": 4081,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4081,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.19,
+      "all_segments_years": 16.19,
+      "span_minus_clean": -0.17
+    },
+    "KR5Y": {
+      "country": "KR",
+      "tenor": 5.0,
+      "n_raw": 4080,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4080,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.19,
+      "all_segments_years": 16.19,
+      "span_minus_clean": -0.17
+    },
+    "MY10Y": {
+      "country": "MY",
+      "tenor": 10.0,
+      "n_raw": 4051,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4051,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.08,
+      "all_segments_years": 16.08,
+      "span_minus_clean": -0.05
+    },
+    "MY3Y": {
+      "country": "MY",
+      "tenor": 3.0,
+      "n_raw": 4057,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [
+        {
+          "date": "2018-07-31",
+          "value": 0.565,
+          "prev": 3.585,
+          "next": 3.55
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 4056,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.1,
+      "all_segments_years": 16.1,
+      "span_minus_clean": -0.07
+    },
+    "MY5Y": {
+      "country": "MY",
+      "tenor": 5.0,
+      "n_raw": 6133,
+      "raw_start": "2001-10-17",
+      "end": "2026-07-06",
+      "span_years": 24.72,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 6133,
+      "clean_start": "2001-10-17",
+      "clean_years": 24.34,
+      "all_segments_years": 24.34,
+      "span_minus_clean": 0.38
+    },
+    "NL3M": {
+      "country": "NL",
+      "tenor": 0.25,
+      "n_raw": 4303,
+      "raw_start": "2010-03-02",
+      "end": "2026-06-12",
+      "span_years": 16.28,
+      "spikes_removed": [
+        {
+          "date": "2010-09-23",
+          "value": 4.802,
+          "prev": 0.72,
+          "next": 0.54
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 4302,
+      "clean_start": "2010-03-02",
+      "clean_years": 17.07,
+      "all_segments_years": 17.07,
+      "span_minus_clean": -0.79
+    },
+    "NO10Y": {
+      "country": "NO",
+      "tenor": 10.0,
+      "n_raw": 5265,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5265,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.89,
+      "all_segments_years": 20.89,
+      "span_minus_clean": -0.55
+    },
+    "NZ10Y": {
+      "country": "NZ",
+      "tenor": 10.0,
+      "n_raw": 7664,
+      "raw_start": "1994-12-12",
+      "end": "2026-07-06",
+      "span_years": 31.56,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1997-12-08",
+          "gap_days": 346,
+          "gap_years": 0.95
+        },
+        {
+          "resumes": "2000-12-04",
+          "gap_days": 346,
+          "gap_years": 0.95
+        },
+        {
+          "resumes": "2006-11-27",
+          "gap_days": 340,
+          "gap_years": 0.93
+        }
+      ],
+      "n_clean": 7664,
+      "clean_start": "1994-12-12",
+      "clean_years": 30.41,
+      "all_segments_years": 30.41,
+      "span_minus_clean": 1.15
+    },
+    "NZ2Y": {
+      "country": "NZ",
+      "tenor": 2.0,
+      "n_raw": 6332,
+      "raw_start": "1994-07-15",
+      "end": "2026-07-06",
+      "span_years": 31.98,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1998-12-07",
+          "gap_days": 1440,
+          "gap_years": 3.94
+        },
+        {
+          "resumes": "2014-12-15",
+          "gap_days": 425,
+          "gap_years": 1.16
+        },
+        {
+          "resumes": "2020-11-20",
+          "gap_days": 372,
+          "gap_years": 1.02
+        }
+      ],
+      "n_clean": 1392,
+      "clean_start": "2020-11-20",
+      "clean_years": 5.52,
+      "all_segments_years": 25.13,
+      "span_minus_clean": 26.45
+    },
+    "NZ5Y": {
+      "country": "NZ",
+      "tenor": 5.0,
+      "n_raw": 5213,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5213,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.69,
+      "all_segments_years": 20.69,
+      "span_minus_clean": -0.34
+    },
+    "PT6M": {
+      "country": "PT",
+      "tenor": 0.5,
+      "n_raw": 4272,
+      "raw_start": "2010-10-20",
+      "end": "2026-06-10",
+      "span_years": 15.64,
+      "spikes_removed": [
+        {
+          "date": "2011-10-18",
+          "value": 6.6,
+          "prev": 8.137,
+          "next": 8.219
+        },
+        {
+          "date": "2011-10-19",
+          "value": 8.219,
+          "prev": 6.6,
+          "next": 6.45
+        },
+        {
+          "date": "2011-10-20",
+          "value": 6.45,
+          "prev": 8.219,
+          "next": 7.989
+        },
+        {
+          "date": "2012-05-12",
+          "value": 0.025,
+          "prev": 2.185,
+          "next": 2.146
+        },
+        {
+          "date": "2022-12-26",
+          "value": 0.001,
+          "prev": 1.747,
+          "next": 1.834
+        },
+        {
+          "date": "2023-04-10",
+          "value": 0.0705,
+          "prev": 2.919,
+          "next": 2.925
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 4266,
+      "clean_start": "2010-10-20",
+      "clean_years": 16.93,
+      "all_segments_years": 16.93,
+      "span_minus_clean": -1.29
+    },
+    "SE10Y": {
+      "country": "SE",
+      "tenor": 10.0,
+      "n_raw": 5264,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5264,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.89,
+      "all_segments_years": 20.89,
+      "span_minus_clean": -0.54
+    },
+    "SG10Y": {
+      "country": "SG",
+      "tenor": 10.0,
+      "n_raw": 4098,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4098,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.26,
+      "all_segments_years": 16.26,
+      "span_minus_clean": -0.24
+    },
+    "SG5Y": {
+      "country": "SG",
+      "tenor": 5.0,
+      "n_raw": 4094,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4094,
+      "clean_start": "2010-06-28",
+      "clean_years": 16.25,
+      "all_segments_years": 16.25,
+      "span_minus_clean": -0.22
+    },
+    "SW3M": {
+      "country": "SW",
+      "tenor": 0.25,
+      "n_raw": 8399,
+      "raw_start": "1999-12-30",
+      "end": "2026-06-08",
+      "span_years": 26.44,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 8399,
+      "clean_start": "1999-12-30",
+      "clean_years": 33.33,
+      "all_segments_years": 33.33,
+      "span_minus_clean": -6.89
+    },
+    "TH10Y": {
+      "country": "TH",
+      "tenor": 10.0,
+      "n_raw": 3266,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3266,
+      "clean_start": "2010-06-28",
+      "clean_years": 12.96,
+      "all_segments_years": 12.96,
+      "span_minus_clean": 3.06
+    },
+    "TH5Y": {
+      "country": "TH",
+      "tenor": 5.0,
+      "n_raw": 3330,
+      "raw_start": "2010-06-28",
+      "end": "2026-07-06",
+      "span_years": 16.02,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3330,
+      "clean_start": "2010-06-28",
+      "clean_years": 13.21,
+      "all_segments_years": 13.21,
+      "span_minus_clean": 2.81
+    },
+    "UK10Y": {
+      "country": "UK",
+      "tenor": 10.0,
+      "n_raw": 4246,
+      "raw_start": "2010-01-01",
+      "end": "2026-07-06",
+      "span_years": 16.51,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4246,
+      "clean_start": "2010-01-01",
+      "clean_years": 16.85,
+      "all_segments_years": 16.85,
+      "span_minus_clean": -0.34
+    },
+    "UK1Y": {
+      "country": "UK",
+      "tenor": 1.0,
+      "n_raw": 9366,
+      "raw_start": "1991-01-03",
+      "end": "2026-07-06",
+      "span_years": 35.5,
+      "spikes_removed": [
+        {
+          "date": "1995-04-27",
+          "value": 10.6421,
+          "prev": 7.62,
+          "next": 7.68
+        },
+        {
+          "date": "1995-08-09",
+          "value": 8.7599,
+          "prev": 7.06,
+          "next": 7.0
+        },
+        {
+          "date": "1995-09-05",
+          "value": 9.2375,
+          "prev": 6.75,
+          "next": 6.71
+        }
+      ],
+      "holes_over_30d": [
+        {
+          "resumes": "2007-10-23",
+          "gap_days": 669,
+          "gap_years": 1.83
+        }
+      ],
+      "n_clean": 5550,
+      "clean_start": "2007-10-23",
+      "clean_years": 22.02,
+      "all_segments_years": 37.15,
+      "span_minus_clean": 13.48
+    },
+    "UK2Y": {
+      "country": "UK",
+      "tenor": 2.0,
+      "n_raw": 9748,
+      "raw_start": "1991-01-03",
+      "end": "2026-07-06",
+      "span_years": 35.5,
+      "spikes_removed": [
+        {
+          "date": "1991-04-05",
+          "value": 12.0525,
+          "prev": 10.2759,
+          "next": 10.258
+        },
+        {
+          "date": "2003-01-17",
+          "value": 6.119,
+          "prev": 3.829,
+          "next": 3.736
+        }
+      ],
+      "holes_over_30d": [],
+      "n_clean": 9746,
+      "clean_start": "1991-01-03",
+      "clean_years": 38.67,
+      "all_segments_years": 38.67,
+      "span_minus_clean": -3.17
+    },
+    "UK30Y": {
+      "country": "UK",
+      "tenor": 30.0,
+      "n_raw": 6449,
+      "raw_start": "1994-01-27",
+      "end": "2026-07-06",
+      "span_years": 32.44,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1996-01-29",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "1998-02-18",
+          "gap_days": 418,
+          "gap_years": 1.14
+        },
+        {
+          "resumes": "2005-11-28",
+          "gap_days": 703,
+          "gap_years": 1.92
+        },
+        {
+          "resumes": "2008-02-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-03-03",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-06-02",
+          "gap_days": 32,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2008-08-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-09-01",
+          "gap_days": 31,
+          "gap_years": 0.08
+        },
+        {
+          "resumes": "2008-11-03",
+          "gap_days": 33,
+          "gap_years": 0.09
+        },
+        {
+          "resumes": "2017-03-08",
+          "gap_days": 1560,
+          "gap_years": 4.27
+        }
+      ],
+      "n_clean": 2638,
+      "clean_start": "2017-03-08",
+      "clean_years": 10.47,
+      "all_segments_years": 25.59,
+      "span_minus_clean": 21.97
+    },
+    "UK3Y": {
+      "country": "UK",
+      "tenor": 3.0,
+      "n_raw": 8928,
+      "raw_start": "1994-01-27",
+      "end": "2026-07-06",
+      "span_years": 32.44,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 8928,
+      "clean_start": "1994-01-27",
+      "clean_years": 35.43,
+      "all_segments_years": 35.43,
+      "span_minus_clean": -2.99
+    },
+    "UK5Y": {
+      "country": "UK",
+      "tenor": 5.0,
+      "n_raw": 10956,
+      "raw_start": "1987-01-05",
+      "end": "2026-07-06",
+      "span_years": 39.5,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 10956,
+      "clean_start": "1987-01-05",
+      "clean_years": 43.48,
+      "all_segments_years": 43.48,
+      "span_minus_clean": -3.98
+    },
+    "UK7Y": {
+      "country": "UK",
+      "tenor": 7.0,
+      "n_raw": 5247,
+      "raw_start": "2006-03-01",
+      "end": "2026-07-06",
+      "span_years": 20.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 5247,
+      "clean_start": "2006-03-01",
+      "clean_years": 20.82,
+      "all_segments_years": 20.82,
+      "span_minus_clean": -0.47
+    },
+    "US10Y": {
+      "country": "US",
+      "tenor": 10.0,
+      "n_raw": 11825,
+      "raw_start": "1980-01-02",
+      "end": "2026-07-06",
+      "span_years": 46.51,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 11825,
+      "clean_start": "1980-01-02",
+      "clean_years": 46.92,
+      "all_segments_years": 46.92,
+      "span_minus_clean": -0.42
+    },
+    "US1M": {
+      "country": "US",
+      "tenor": 0.08333333333333333,
+      "n_raw": 6233,
+      "raw_start": "2001-12-27",
+      "end": "2026-07-06",
+      "span_years": 24.52,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 6233,
+      "clean_start": "2001-12-27",
+      "clean_years": 24.73,
+      "all_segments_years": 24.73,
+      "span_minus_clean": -0.21
+    },
+    "US1Y": {
+      "country": "US",
+      "tenor": 1.0,
+      "n_raw": 4627,
+      "raw_start": "2008-06-05",
+      "end": "2026-07-06",
+      "span_years": 18.08,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4627,
+      "clean_start": "2008-06-05",
+      "clean_years": 18.36,
+      "all_segments_years": 18.36,
+      "span_minus_clean": -0.28
+    },
+    "US20Y": {
+      "country": "US",
+      "tenor": 20.0,
+      "n_raw": 1512,
+      "raw_start": "2020-07-01",
+      "end": "2026-07-06",
+      "span_years": 6.01,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 1512,
+      "clean_start": "2020-07-01",
+      "clean_years": 6.0,
+      "all_segments_years": 6.0,
+      "span_minus_clean": 0.01
+    },
+    "US2Y": {
+      "country": "US",
+      "tenor": 2.0,
+      "n_raw": 3463,
+      "raw_start": "2012-09-24",
+      "end": "2026-07-06",
+      "span_years": 13.78,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 3463,
+      "clean_start": "2012-09-24",
+      "clean_years": 13.74,
+      "all_segments_years": 13.74,
+      "span_minus_clean": 0.04
+    },
+    "US30Y": {
+      "country": "US",
+      "tenor": 30.0,
+      "n_raw": 9970,
+      "raw_start": "1987-08-04",
+      "end": "2026-07-06",
+      "span_years": 38.92,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 9970,
+      "clean_start": "1987-08-04",
+      "clean_years": 39.56,
+      "all_segments_years": 39.56,
+      "span_minus_clean": -0.64
+    },
+    "US3M": {
+      "country": "US",
+      "tenor": 0.25,
+      "n_raw": 9285,
+      "raw_start": "1990-01-09",
+      "end": "2026-07-06",
+      "span_years": 36.49,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 9285,
+      "clean_start": "1990-01-09",
+      "clean_years": 36.85,
+      "all_segments_years": 36.85,
+      "span_minus_clean": -0.36
+    },
+    "US3Y": {
+      "country": "US",
+      "tenor": 3.0,
+      "n_raw": 8856,
+      "raw_start": "1987-08-04",
+      "end": "2026-07-06",
+      "span_years": 38.92,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "2003-05-06",
+          "gap_days": 1698,
+          "gap_years": 4.65
+        }
+      ],
+      "n_clean": 6115,
+      "clean_start": "2003-05-06",
+      "clean_years": 24.27,
+      "all_segments_years": 35.14,
+      "span_minus_clean": 14.66
+    },
+    "US5Y": {
+      "country": "US",
+      "tenor": 5.0,
+      "n_raw": 10524,
+      "raw_start": "1987-08-20",
+      "end": "2026-07-06",
+      "span_years": 38.88,
+      "spikes_removed": [],
+      "holes_over_30d": [
+        {
+          "resumes": "1990-04-05",
+          "gap_days": 43,
+          "gap_years": 0.12
+        },
+        {
+          "resumes": "1990-10-02",
+          "gap_days": 35,
+          "gap_years": 0.1
+        }
+      ],
+      "n_clean": 10524,
+      "clean_start": "1987-08-20",
+      "clean_years": 41.76,
+      "all_segments_years": 41.76,
+      "span_minus_clean": -2.88
+    },
+    "US6M": {
+      "country": "US",
+      "tenor": 0.5,
+      "n_raw": 8174,
+      "raw_start": "1994-03-16",
+      "end": "2026-07-06",
+      "span_years": 32.31,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 8174,
+      "clean_start": "1994-03-16",
+      "clean_years": 32.44,
+      "all_segments_years": 32.44,
+      "span_minus_clean": -0.13
+    },
+    "US7Y": {
+      "country": "US",
+      "tenor": 7.0,
+      "n_raw": 4385,
+      "raw_start": "2009-02-27",
+      "end": "2026-07-06",
+      "span_years": 17.35,
+      "spikes_removed": [],
+      "holes_over_30d": [],
+      "n_clean": 4385,
+      "clean_start": "2009-02-27",
+      "clean_years": 17.4,
+      "all_segments_years": 17.4,
+      "span_minus_clean": -0.05
+    }
+  },
+  "universe_variants": {
+    "A_span_first_to_last_print": {
+      "CA": {
+        "long": "CA5Y",
+        "short": "CA3M"
+      },
+      "DE": {
+        "long": "DE30Y",
+        "short": "DE1Y"
+      },
+      "ES": {
+        "long": "ES5Y",
+        "short": "ES3M"
+      },
+      "FR": {
+        "long": "FR10Y",
+        "short": "FR3M"
+      },
+      "UK": {
+        "long": "UK5Y",
+        "short": "UK1Y"
+      },
+      "US": {
+        "long": "US10Y",
+        "short": "US3M"
+      }
+    },
+    "B_coverage_last_contiguous_segment": {
+      "CA": {
+        "long": "CA30Y",
+        "short": "CA3M",
+        "long_tenor": 30.0,
+        "long_clean_years": 33.18,
+        "long_clean_start": "1994-03-16",
+        "short_tenor": 0.25,
+        "short_clean_years": 32.89,
+        "short_clean_start": "1994-03-15",
+        "roll_neighbour": "CA5Y",
+        "roll_gap_years": 25.0,
+        "roll_clean_start": "1994-03-15",
+        "roll_covers_long_leg": true
+      },
+      "US": {
+        "long": "US10Y",
+        "short": "US3M",
+        "long_tenor": 10.0,
+        "long_clean_years": 46.92,
+        "long_clean_start": "1980-01-02",
+        "short_tenor": 0.25,
+        "short_clean_years": 36.85,
+        "short_clean_start": "1990-01-09",
+        "roll_neighbour": "US7Y",
+        "roll_gap_years": 3.0,
+        "roll_clean_start": "2009-02-27",
+        "roll_covers_long_leg": false
+      }
+    },
+    "C_coverage_all_segments": {
+      "CA": {
+        "long": "CA5Y",
+        "short": "CA3M"
+      },
+      "DE": {
+        "long": "DE5Y",
+        "short": "DE1Y"
+      },
+      "FR": {
+        "long": "FR10Y",
+        "short": "FR6M"
+      },
+      "UK": {
+        "long": "UK5Y",
+        "short": "UK1Y"
+      },
+      "US": {
+        "long": "US10Y",
+        "short": "US3M"
+      }
+    }
+  },
+  "universe": {
+    "CA": {
+      "long": "CA30Y",
+      "short": "CA3M",
+      "long_tenor": 30.0,
+      "long_clean_years": 33.18,
+      "long_clean_start": "1994-03-16",
+      "short_tenor": 0.25,
+      "short_clean_years": 32.89,
+      "short_clean_start": "1994-03-15",
+      "roll_neighbour": "CA5Y",
+      "roll_gap_years": 25.0,
+      "roll_clean_start": "1994-03-15",
+      "roll_covers_long_leg": true
+    },
+    "US": {
+      "long": "US10Y",
+      "short": "US3M",
+      "long_tenor": 10.0,
+      "long_clean_years": 46.92,
+      "long_clean_start": "1980-01-02",
+      "short_tenor": 0.25,
+      "short_clean_years": 36.85,
+      "short_clean_start": "1990-01-09",
+      "roll_neighbour": "US7Y",
+      "roll_gap_years": 3.0,
+      "roll_clean_start": "2009-02-27",
+      "roll_covers_long_leg": false
+    }
+  },
+  "rejected_countries": {
+    "AT": "longest long 0.0y / short 33.9y (need >= 30y both)",
+    "AU": "longest long 22.0y / short 10.0y (need >= 30y both)",
+    "CN": "longest long 19.2y / short 16.9y (need >= 30y both)",
+    "DE": "longest long 35.3y / short 27.0y (need >= 30y both)",
+    "ES": "longest long 21.6y / short 17.4y (need >= 30y both)",
+    "FR": "longest long 34.2y / short 28.5y (need >= 30y both)",
+    "GR": "longest long 29.0y / short 0.0y (need >= 30y both)",
+    "ID": "longest long 22.9y / short 23.4y (need >= 30y both)",
+    "IN": "longest long 16.7y / short 19.4y (need >= 30y both)",
+    "IT": "longest long 20.9y / short 17.4y (need >= 30y both)",
+    "JP": "longest long 21.8y / short 17.0y (need >= 30y both)",
+    "KR": "longest long 16.2y / short 16.2y (need >= 30y both)",
+    "MY": "longest long 24.3y / short 0.0y (need >= 30y both)",
+    "NL": "longest long 0.0y / short 17.1y (need >= 30y both)",
+    "NO": "longest long 20.9y / short 0.0y (need >= 30y both)",
+    "NZ": "longest long 30.4y / short 0.0y (need >= 30y both)",
+    "PT": "longest long 0.0y / short 16.9y (need >= 30y both)",
+    "SE": "longest long 20.9y / short 0.0y (need >= 30y both)",
+    "SG": "longest long 16.3y / short 0.0y (need >= 30y both)",
+    "SW": "longest long 0.0y / short 33.3y (need >= 30y both)",
+    "TH": "longest long 13.2y / short 0.0y (need >= 30y both)",
+    "UK": "longest long 43.5y / short 22.0y (need >= 30y both)"
+  },
+  "audits": [
+    {
+      "series": "CA30Y",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 8362,
+      "span_years": 32.3,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "32.3y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 8362,
+          "span_years": 32.3,
+          "min_detectable_sharpe": 0.34
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "8362 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 4,
+          "zero_volume_bars": 8362
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0029,
+          "weekend_row_share": 0.0274,
+          "lag1_autocorr_weekday": 0.0138
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 8361
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-03, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1994-03-16",
+          "end": "2026-07-03",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "CA3M",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 9841,
+      "span_years": 39.49,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "39.5y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 9841,
+          "span_years": 39.49,
+          "min_detectable_sharpe": 0.31
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "fail",
+          "message": "18 OHLC integrity violations",
+          "nonpositive": 18,
+          "high_lt_low": 0,
+          "high_violations": 0,
+          "low_violations": 0
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "13 identical consecutive closes \u2014 likely forward-filled / stale prints",
+          "longest_flat_close_run": 13,
+          "zero_volume_bars": 9812
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.169 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+          "lag1_autocorr": -0.1695,
+          "weekend_row_share": 0.034,
+          "lag1_autocorr_weekday": -0.1167
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "12 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['1994-03-15', '1999-05-26', '1999-05-27', '2010-05-28', '2010-05-29']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 12,
+          "sample_dates": [
+            "1994-03-15",
+            "1999-05-26",
+            "1999-05-27",
+            "2010-05-28",
+            "2010-05-29"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 9840
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-03, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1987-01-06",
+          "end": "2026-07-03",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "CA5Y",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 8512,
+      "span_years": 40.17,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "40.2y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 8512,
+          "span_years": 40.17,
+          "min_detectable_sharpe": 0.31
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "fail",
+          "message": "12 OHLC integrity violations",
+          "nonpositive": 12,
+          "high_lt_low": 0,
+          "high_violations": 0,
+          "low_violations": 0
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "8462 zero-volume bars (99%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 3,
+          "zero_volume_bars": 8462
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": null,
+          "weekend_row_share": 0.0209,
+          "lag1_autocorr_weekday": NaN
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "22 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2009-09-07', '2009-09-08', '2010-10-11', '2010-10-12', '2010-11-11']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 22,
+          "sample_dates": [
+            "2009-09-07",
+            "2009-09-08",
+            "2010-10-11",
+            "2010-10-12",
+            "2010-11-11"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 8488
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-03, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1986-05-02",
+          "end": "2026-07-03",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US10Y",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 11825,
+      "span_years": 46.51,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "46.5y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 11825,
+          "span_years": 46.51,
+          "min_detectable_sharpe": 0.29
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "11825 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 4,
+          "zero_volume_bars": 11825
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": -0.0497,
+          "weekend_row_share": 0.0027,
+          "lag1_autocorr_weekday": -0.0497
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 11824
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1980-01-02",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US3M",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 9285,
+      "span_years": 36.49,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "36.5y, min detectable Sharpe \u2248 0.3",
+          "n_bars": 9285,
+          "span_years": 36.49,
+          "min_detectable_sharpe": 0.32
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "fail",
+          "message": "27 OHLC integrity violations",
+          "nonpositive": 27,
+          "high_lt_low": 0,
+          "high_violations": 0,
+          "low_violations": 0
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "7 identical consecutive closes \u2014 likely forward-filled / stale prints",
+          "longest_flat_close_run": 7,
+          "zero_volume_bars": 9166
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "ok",
+          "message": "no bid-ask bounce signature",
+          "lag1_autocorr": null,
+          "weekend_row_share": 0.0126,
+          "lag1_autocorr_weekday": NaN
+        },
+        {
+          "name": "outliers",
+          "severity": "warn",
+          "message": "187 bars with |log-return|>50% \u2014 bad ticks or unadjusted splits? e.g. ['2008-03-17', '2008-03-25', '2008-09-15', '2008-09-17', '2008-09-18']",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 187,
+          "sample_dates": [
+            "2008-03-17",
+            "2008-03-25",
+            "2008-09-15",
+            "2008-09-17",
+            "2008-09-18"
+          ]
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.090%/day",
+          "median_overnight_return": 0.0009,
+          "n": 9274
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "1990-01-09",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    },
+    {
+      "series": "US7Y",
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 4385,
+      "span_years": 17.35,
+      "worst": "warn",
+      "ok": true,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "ok",
+          "message": "columns/UTC/sorted/unique ok"
+        },
+        {
+          "name": "sample_size",
+          "severity": "ok",
+          "message": "17.4y, min detectable Sharpe \u2248 0.5",
+          "n_bars": 4385,
+          "span_years": 17.35,
+          "min_detectable_sharpe": 0.47
+        },
+        {
+          "name": "ohlc_sanity",
+          "severity": "ok",
+          "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+        },
+        {
+          "name": "constant_series",
+          "severity": "ok",
+          "message": "close has variance"
+        },
+        {
+          "name": "staleness",
+          "severity": "warn",
+          "message": "4385 zero-volume bars (100%) \u2014 non-trading days leaking in?",
+          "longest_flat_close_run": 2,
+          "zero_volume_bars": 4385
+        },
+        {
+          "name": "quote_bounce",
+          "severity": "warn",
+          "message": "lag-1 return autocorrelation -0.070 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it",
+          "lag1_autocorr": -0.07,
+          "weekend_row_share": 0.0
+        },
+        {
+          "name": "outliers",
+          "severity": "ok",
+          "message": "no |log-return|>50% jumps",
+          "threshold_abs_logret": 0.5,
+          "n_outliers": 0
+        },
+        {
+          "name": "ohlc_basis_consistency",
+          "severity": "ok",
+          "message": "median close\u2192open return +0.000%/day",
+          "median_overnight_return": 0.0,
+          "n": 4384
+        },
+        {
+          "name": "freshness_regimes",
+          "severity": "ok",
+          "message": "ends 2026-07-06, stress covered: ['GFC-2008', 'COVID-2020', 'Hike-2022']",
+          "start": "2009-02-27",
+          "end": "2026-07-06",
+          "stress_regimes_covered": [
+            "GFC-2008",
+            "COVID-2020",
+            "Hike-2022"
+          ]
+        }
+      ]
+    }
+  ],
+  "panel_audit": {
+    "helper": "quant.data.panel.cross_market_close_panel NOT USED",
+    "why": "raise_if_failed() on _check_ohlc, which FAILs OHLC <= 0; on yield LEVELS that flags the negative-rate era as a defect (DE1Y 2092 / FR3M 2127 / ES3M 1913 / DE10Y 788 / US3M 10 negative days). No policy knob for level series; src/quant is out of scope.",
+    "semantics_reproduced": "union index + ffill close + own-session traded mask"
+  },
+  "constructed": {
+    "CA": {
+      "n": 8979,
+      "start": "1994-03-18",
+      "end": "2026-07-06",
+      "ann_mean": 0.04159,
+      "ann_vol": 0.11664,
+      "max_abs_daily": 0.06016,
+      "roll_term": true,
+      "gap_spanning_returns_dropped": 0
+    },
+    "US": {
+      "n": 5082,
+      "start": "2009-03-03",
+      "end": "2026-07-06",
+      "ann_mean": 0.01674,
+      "ann_vol": 0.06991,
+      "max_abs_daily": 0.04065,
+      "roll_term": true,
+      "gap_spanning_returns_dropped": 0
+    }
+  },
+  "panel_csv": "research/logs/bond_term_carry_panel_20260809T124420Z.csv",
+  "panel_shape": [
+    8979,
+    6
+  ]
+}
