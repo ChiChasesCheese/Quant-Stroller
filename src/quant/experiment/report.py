@@ -32,8 +32,9 @@ _SCOREBOARD_COLS = (
     "aliases",
     # qs-e1nu.23: whether the headline row declared itself a candidate at all. The CLI and the
     # web console both show it; without it the docs page is the one surface that can print an
-    # UNDECLARED family without ever saying so — and it also hides the arm of the 123 families
-    # that ARE still candidates.
+    # UNDECLARED family without ever saying so. Live counts: of 143 families 20 declare
+    # ``strategy``, 123 read ``undeclared`` — 4 of those are demoted, and the other 119 are
+    # still candidates whose silence this column is the only place to see.
     "arm",
     "sharpe",
     "verdict",
