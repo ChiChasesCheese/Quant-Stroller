@@ -51,7 +51,8 @@ xfail 全红 + 5 条阳性对照绿),再修,主张转绿后摘除 xfail 成为�
     警告里**点名**。
   - 降级读改为「逐文件探明坏的 → 幸存者**一次**读回」,因为 `pd.concat` 会把 duckdb 的 `Int64` 上转成
     `float64`(`realized_beta_eligible` `boolean`→`object`),那是一条没人测过的行为分叉。实测 478 文件
-    主账:健康 glob 0.10s vs 降级两趟 0.42s,两条路径 `DataFrame.equals` 为 True、dtype 零差异。
+    主账(3 次中位数):健康 glob 0.103s vs 降级两趟 0.517s,两条路径 `DataFrame.equals` 为 True、
+    dtype 零差异。
   - 如实说明:`record()` 的临时文件是 `.{exp_id}.{pid}.tmp`,不匹配 `*.parquet`,所以生产那个异常不是读到
     半写 parquet,而是 duckdb 对 churn 中目录做 listing 的竞态;测试用截断文件覆盖的是**同一条容错路径**,
     不声称复现了那个异常。**留下的成本**:一个持久损坏的文件会让此后每一次容忍读都先付 3 次失败 glob +

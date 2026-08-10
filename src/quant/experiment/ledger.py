@@ -131,7 +131,11 @@ def _read_parquet_union(target: str | list[str]) -> pd.DataFrame:
     # per-file frames with ``pd.concat`` up-casts (``n_trials_effective`` Int64 -> float64,
     # ``realized_beta_eligible`` boolean -> object). The degraded read must not hand its caller
     # differently-typed columns from the healthy one.
-    return duckdb.execute("SELECT * FROM read_parquet($1, union_by_name=true)", [target]).df()
+    #
+    # ``sql()`` (a relation), not ``execute()``: FastAPI runs sync endpoints in a threadpool, so
+    # two /reports/* requests can land here at once on duckdb's shared default connection —
+    # ``execute`` parks its result there, where a concurrent call can take it.
+    return duckdb.sql("SELECT * FROM read_parquet($1, union_by_name=true)", params=[target]).df()
 
 
 def _read_file_by_file(root: Path, files: list[Path]) -> pd.DataFrame:
@@ -140,10 +144,11 @@ def _read_file_by_file(root: Path, files: list[Path]) -> pd.DataFrame:
     Two passes on purpose: the first probes each file in isolation to find the bad ones, the
     second re-reads the survivors in ONE duckdb call so the result is the frame the healthy
     glob would have produced — schema unioned by duckdb, not by ``pd.concat``, which up-casts
-    (``n_trials_effective`` Int64 -> float64). Measured on the 478-file canonical ledger:
-    0.10s healthy glob vs 0.42s for both passes, and ``DataFrame.equals`` True between them
-    with zero dtype differences. The extra read is only ever paid on a directory that is
-    already broken, and a display path that silently changes column types is its own bug.
+    (``n_trials_effective`` Int64 -> float64). Measured on the 478-file canonical ledger
+    (median of 3): 0.103s healthy glob vs 0.517s for both passes, and ``DataFrame.equals``
+    True between them with zero dtype differences. The extra read is only ever paid on a
+    directory that is already broken, and a display path that silently changes column types is
+    its own bug.
 
     Note the standing cost this leaves behind, honestly: while a file stays unreadable, every
     subsequent tolerant read pays three failing globs + 100ms of backoff before getting here.
