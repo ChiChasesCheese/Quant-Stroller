@@ -93,7 +93,7 @@ export interface paths {
         };
         /**
          * Desk Health
-         * @description 24h health bar: aggregate decay + routine alert trails via DeskProjection.
+         * @description 24h health bar: aggregate decay + calibration + routine alert trails via DeskProjection.
          */
         get: operations["desk_health_api_reports_desk_health_get"];
         put?: never;
@@ -116,6 +116,26 @@ export interface paths {
          * @description Latest DecayReport projection for ``book_id`` (alert JSONL via adapter).
          */
         get: operations["desk_decay_api_reports_desk_decay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/desk/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk Calibration
+         * @description Latest CalibrationReport projection for ``book_id`` (alert JSONL via adapter).
+         */
+        get: operations["desk_calibration_api_reports_desk_calibration_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -427,6 +447,41 @@ export interface components {
             bars: components["schemas"]["Bar"][];
         };
         /**
+         * CalibrationReportView
+         * @description Wire projection of CalibrationReport for desk risk column (evidence).
+         */
+        CalibrationReportView: {
+            /** Book Id */
+            book_id: string;
+            /** Verdict */
+            verdict: string;
+            /** Who Loses */
+            who_loses: string;
+            /** Next Action */
+            next_action: string;
+            /**
+             * Blocked By
+             * @default []
+             */
+            blocked_by: string[];
+            /** Median Ratio */
+            median_ratio?: number | null;
+            /** Frac Outside Band */
+            frac_outside_band?: number | null;
+            /**
+             * N Periods
+             * @default 0
+             */
+            n_periods: number;
+            /** Family */
+            family?: string | null;
+            /**
+             * Source
+             * @default calibration_alerts
+             */
+            source: string;
+        };
+        /**
          * CatalogCounts
          * @description Headline counts for the factor catalog; ``tested + untested == total``.
          */
@@ -534,7 +589,7 @@ export interface components {
         };
         /**
          * DeskHealthResponse
-         * @description 24h research-desk health bar over decay + routine alert JSONL trails.
+         * @description 24h research-desk health bar over decay + calibration + routine alert JSONL trails.
          */
         DeskHealthResponse: {
             /** Hours */
@@ -553,6 +608,11 @@ export interface components {
             decay_path: string;
             /** Routine Path */
             routine_path: string;
+            /**
+             * Calibration Path
+             * @default research/ops/calibration_alerts.jsonl
+             */
+            calibration_path: string;
         };
         /**
          * EnsembleResponse
@@ -1025,6 +1085,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecayReportView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_calibration_api_reports_desk_calibration_get: {
+        parameters: {
+            query: {
+                book_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationReportView"];
                 };
             };
             /** @description Validation Error */
