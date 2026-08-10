@@ -1,14 +1,15 @@
 {
   "all_equal": true,
   "provenance": {
-    "generated_at": "2026-08-10T08:53:59.987637+00:00",
+    "generated_at": "2026-08-10T09:01:40.067755+00:00",
     "generated_by": "research/qs_e1nu7_fornax_equivalence.py",
-    "commit": "bb0e2b807c69fb2a64213d3a65dd692fd99e775c",
-    "commit_subject": "ignore nested framework repo quant/",
-    "worktree_dirty": true,
+    "commit": "f338eee436295db8b622923a9f3c073fccd33326",
+    "commit_source": "QS_E1NU7_COMMIT env (deployed without .git)",
+    "commit_subject": "",
+    "worktree_dirty": null,
     "source_sha256": {
       "src/quant/data/cn_ashare.py": "38267f7fa37d08a1be7ca0bee05e08539cdf8eb1096bebf0c623d5d575583822",
-      "research/qs_e1nu7_fornax_equivalence.py": "511b3da44e1defd0825631f5619a384994bde29cf5b9256c0ea2db45014d3e00",
+      "research/qs_e1nu7_fornax_equivalence.py": "76bb8284109bacf82efbded4248e6ac591876a266a3e7e6366e92d8f95237a4d",
       "research/pods/podB_index_recon/eval.py": "d0a3a9bd7ac1a7ee60b60cf889f242fffe464d15b52045f5abf1daf4e85d5cdb",
       "research/pods/podD_margin_flow/eval.py": "aa61694071b74249fd45541983567efd0d3168772be4a1d8b58f00c39bcbd490",
       "research/pods/podH_cn_option_varharvest/eval.py": "c071001ca95fe1cd5efa9be273201d04c5eb6476c97c2ca255d0f5b72357ca62",

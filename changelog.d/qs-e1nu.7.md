@@ -33,7 +33,7 @@
   `cn_ashare_smoke_e2e` / `cn_factors_e2e` 顺带把 `daily/price`、`daily/valuation`、
   `financials/indicator.parquet` 三条子路径也收进访问口,所以整个 `research/` 现在零手写 raw 路径。
 - **验证(数值不变是硬判据,不是形容词)**:
-  - `tests/probes/test_qs_e1nu_7.py`(30 条)把**每个旧 loader 的函数体逐字钉在测试里**,在带
+  - `tests/probes/test_qs_e1nu_7.py`(32 条)把**每个旧 loader 的函数体逐字钉在测试里**,在带
     停牌行、缺 `money` 列、缺整份 parquet、多指数成分重叠的合成 jqdata 树上与新访问口
     `assert_frame_equal(check_exact=True)`。「逐字」是可核的:AST 归一化(去 docstring、模块全局
     换参数名、丢 `print`)后,12 个 `legacy_*` 与 `origin/main` 上 **17 个** pod 函数逐一相等
@@ -45,14 +45,28 @@
     ——`pivot_table` 会把重复行折成同值,去重只在长表行数上可见,所以第 113 行那句
     "the union must de-duplicate" 之前是空头支票);**podK 的取数规则**(见下);**流式缝**
     (`cn_iter_price_frames` 拉一次只读一个文件,数 `read_parquet` 调用次数)。
-  - 变异测试:删去重 / 丢 `dtype=float` / 让迭代器变 eager / 把折叠退回两段 / 去掉字面量环境 /
-    让成分码变裸码——**7 条改坏 7 条被杀**(前两条在上一版是存活的)。
+  - 变异测试:删去重 / 丢 `dtype=float` / 脏值改成 coerce / 让迭代器变 eager / 把折叠退回两段 /
+    去掉字面量环境 / 丢掉 `fields` 面板 / `need` 忘掉 adjust 列 / 让成分码变裸码——**9 条改坏
+    9 条被杀**。头两条在上一版是存活的;`need` 那条在补「有 parquet 但缺必需列」的档案之前也
+    存活,说明那个形状原来根本没被验过。
   - fornax 真实档案(5511 只 / 2005-2026)上重跑等价性:**验证脚本本身进仓**
     (`research/qs_e1nu7_fornax_equivalence.py`),它一边放 `main` 上的 loader 原文、一边**导入
-    本分支 pod 模块真身**来调,比的是交付代码路径与替换它的代码路径。收据
-    `research/logs/qs_e1nu7_fornax_equivalence.json` 带 provenance(commit / 时间 / host /
-    python / pandas / numpy / pyarrow / archive root)。上一版收据是 PR 首个 commit 时代的产物,
-    此后 `cn_adjusted_close` 从两次调用合并成一次(列判据从 `{date,paused,money}` 变成
+    本分支 pod 模块真身**来调,比的是交付代码路径与替换它的代码路径,而不是数据层的两种复述。
+    收据 `research/logs/qs_e1nu7_fornax_equivalence.json`:**16 条全 equal**,并带 provenance
+    (时间 / host=fornax / python 3.12.13 / pandas 2.3.3 / numpy 2.4.6 / pyarrow 24.0.0 /
+    archive root)与**八个被认证文件的 sha256**——自报的 commit 没法核,内容哈希可以。
+    (顺带:第一次跑出来的收据把 commit 写成了 `bb0e2b80 "ignore nested framework repo quant/"`
+    ——纯目录部署没有 `.git`,`git` 一路往上找到了别人的仓;已改成只在 toplevel 就是本仓时才信
+    git,否则退回 env 并在 `commit_source` 里讲明。)
+    关键数字:podB 长表 332,886 行(去重前 345,560,**去重真的动了 12,674 行**)/ 3557 码;
+    `_norm_code` 在 3557 个成分码上**恒等**(0 例外);podD (close, money) 双 [5215, 2006],
+    列普查 `money_and_factor=2006, money_no_factor=0`——**「有 money 没 factor」在真档案上是 0
+    个**,所以列判据那次合并确实动不了任何名字;podI zz1000 [2831, 2781] / nan 5,138,308 /
+    at_limit 194,884、hs300 [5138, 939] / nan 3,326,664 / at_limit 81,726(与旧收据逐位相同);
+    podJ 2782 份帧 0 处不等、七张面板 [5215, 2782];call_auction 11 分片 10,523,038 行;
+    000300 收盘 `close_dtype=float64`、`n_non_numeric=0`,所以 podK 的 coerce 与新口的 raise
+    在它跑过的每一个字节上同值。上一版收据是 PR 首个 commit 时代的产物,此后
+    `cn_adjusted_close` 从两次调用合并成一次(turnover 那路的列判据从 `{date,paused,money}` 变成
     `{date,paused,close,factor}`),它认证的正是那对面板,所以那张收据已经不作数。
 - **内存(更正上一版的说法)**:上一版写「要并排持有帧的调用方(podB/podI/podJ/podF2)显式调
   `cn_price_frames` 自己付这个代价」——**只有 podJ 在 `main` 上本来就并排持有**;podB /
