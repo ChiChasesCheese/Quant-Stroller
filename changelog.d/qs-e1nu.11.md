@@ -1,4 +1,4 @@
-## 2026-08-09 · cli.py 从神接口拆成 40 行加载器 + 每包 commands.py::register(qs-e1nu.11,#NNN)
+## 2026-08-09 · cli.py 从神接口拆成加载器 + 每包 commands.py::register(qs-e1nu.11,#668)
 
 - **变更**:`quant/cli.py` 从 **2085 行 / 38 条顶层入口 / 51 个 `quant.*` 模块扇出 / 近 400
   commit 里被改 47 次**,缩到一个 88 行的加载器,它**不知道任何一条命令的名字**。命令搬进
@@ -24,6 +24,11 @@
   duckdb / macro 源。实测 **1055 → 168 个模块**,`quant.*` 只剩 `quant` 与 `quant.cli` 两个。
   六次变异注入(改 help 文案 / 删一条注册 / 在加载器里写命令名 / 在加载器里定义命令 /
   加载器顶层 import 数据面 / 改成 eager 注册)**全部被抓红**。
+- **修复**:两处「代码搬了、闸没跟上」。`quant.docsgov.refs.cli_commands_from_ast` 只读
+  `src/quant/cli.py`,搬完只剩 1 个名字,docs 里每一处 `quant <cmd>` 反引号都会被判成
+  「不是注册的子命令」——现在扫加载器 + 每个包的 `commands.py`,44 个名字;
+  `tests/probes/test_qs_zadr.py` 的路径同样更新,否则它会因为「函数不在那个文件里」抛断言
+  而**红得理由不对**(它自己的 docstring 警告过的 qs-ge8a 失效模式),主张一行未动、仍 XFAIL。
 - **刻意没做**:`factor-report` 与 `reports.factor_lab` 的「同数据两把尺」(`market_exposures`
   vs `style_exposures`)未收敛,`ExposureSpec` 与 web 侧 20 处 cast 未动——那是行为改动,
   混进这个纯搬运 PR 会让复审无法区分搬了什么和改了什么。已切出 **qs-e1nu.37**。
