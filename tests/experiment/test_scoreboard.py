@@ -100,13 +100,15 @@ def test_scoreboard_explicit_market_not_overwritten_by_inference() -> None:
 
 def test_scoreboard_collapses_registered_family_aliases() -> None:
     """qs-dgj: mvt_mom ≡ macro_vol_target_momentum → one scoreboard row (canonical)."""
-    led = pd.DataFrame(
-        [
-            _row("a1", "mvt_mom", "REJECT", 0.40, dsr="fail"),
-            _row("a2", "macro_vol_target_momentum", "PASS", 0.80),
-            _row("b1", "fx_value", "PASS", 0.50),
-        ]
-    )
+    # 这个 family 名回填出 stack=overlay,而 overlay 的判决是比较性的:不申报 arm 的行
+    # 会被按「未申报」降级(qs-e1nu.23)。本测试考的是别名归一,所以 fixture 明说自己是候选。
+    rows = [
+        _row("a1", "mvt_mom", "REJECT", 0.40, dsr="fail"),
+        _row("a2", "macro_vol_target_momentum", "PASS", 0.80),
+    ]
+    for r in rows:
+        r["arm"] = "strategy"
+    led = pd.DataFrame([*rows, _row("b1", "fx_value", "PASS", 0.50)])
     sb = scoreboard(led).set_index("family")
     assert "mvt_mom" not in sb.index
     assert "macro_vol_target_momentum" in sb.index

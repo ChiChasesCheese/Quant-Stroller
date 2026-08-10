@@ -31,6 +31,9 @@ def _ledger() -> pd.DataFrame:
                 "sharpe": 0.82,
                 "market": "us.stock",
                 "stack": "overlay",
+                # overlay 的判决是比较性的,所以这一行必须说清自己站哪侧,否则记分板按
+                # 「未申报」降级、不呈现它的成绩(qs-e1nu.23)。本测试考的是分段,不是 arm。
+                "arm": "strategy",
                 "gate_deflated_sharpe": "ok",
                 "n_trials": 3,
             },
@@ -76,3 +79,35 @@ def test_banner_forbids_hand_edit() -> None:
     md = scoreboard_markdown(_ledger())
     assert "research/ledger" in md
     assert "scoreboard" in md
+
+
+def test_the_docs_page_says_whether_the_headline_declared_itself() -> None:
+    """``arm`` 列必须和 CLI / web 一样出现在文档站(qs-e1nu.23)。
+
+    否则文档站是唯一一个能把一族印成 ``UNDECLARED`` 却从不告诉读者「因为它没申报」的面 ——
+    而且 123 个仍然是候选的 family 也一起看不见自己的臂。
+    """
+    from quant.experiment.report import _SCOREBOARD_COLS
+
+    assert "arm" in _SCOREBOARD_COLS
+    led = _ledger()
+    led.loc[len(led)] = {  # 一个未申报的 overlay family:会被降级
+        "exp_id": "rig_oracle",
+        "family": "top_overlay_rig",
+        "verdict": "PASS",
+        "sharpe": 1.01,
+        "market": "us.stock",
+        "stack": "overlay",
+        "arm": None,
+        "gate_deflated_sharpe": "ok",
+        "n_trials": 5,
+    }
+    md = scoreboard_markdown(led)
+    assert any("| arm |" in line for line in md.splitlines()), "表头必须有 arm 列"
+    (line,) = [ln for ln in md.splitlines() if "top_overlay_rig" in ln]
+    assert "undeclared" in line, "被降级的那一行必须自己说出「未申报」"
+    assert "UNDECLARED" in line
+    assert "1.01" not in line, "oracle 的分数不许出现在文档站表体"
+    # 阳性对照:申报过的候选照旧带着自己的 arm 和成绩上榜。
+    (kept,) = [ln for ln in md.splitlines() if "macro_vol_target" in ln]
+    assert "strategy" in kept and "0.82" in kept

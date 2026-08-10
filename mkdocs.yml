@@ -173,6 +173,21 @@ nav:
       - CN 开盘集合竞价失衡: ideas/cn-call-auction.md
       - CN 期权卖方波动率收割: ideas/cn-option-variance-harvest.md
       - "CN 商品期货席位持仓流(+carry 复核)": ideas/cn-futures-member-flow.md
+  - 跳槽教科书:
+      - "0 · 导读与全书地图": interview/index.md
+      - "1 · 岗位地图:JD 拆解与定级信号": interview/01-role-map.md
+      - "2 · 语言与运行时内核": interview/02-language-runtime.md
+      - "3 · 算法的 28 定律与交易题型": interview/03-algorithms.md
+      - "4 · 操作系统 · 网络 · 存储引擎": interview/04-systems-storage.md
+      - "5 · 系统设计面试方法论": interview/05-system-design.md
+      - "6 · 设计模式与抽象工艺": interview/06-design-patterns.md
+      - "7 · 领域建模与架构治理": interview/07-domain-modeling.md
+      - "8 · 市场微结构与交易系统": interview/08-market-microstructure.md
+      - "9 · 研究基础设施": interview/09-research-infra.md
+      - "10 · 统计闸门与反自欺": interview/10-statistics-honesty.md
+      - "11 · 生产工程与可靠性": interview/11-production-engineering.md
+      - "12 · 行为面与项目叙事": interview/12-behavioral-narrative.md
+      - "附录 · 90 天计划 · 自测清单 · 术语对照": interview/appendix.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

@@ -435,6 +435,153 @@ def test_join_ledger_status_matches_catalog_table_composition() -> None:
     pd.testing.assert_frame_equal(composed, direct)
 
 
+def test_catalog_table_forwards_the_candidate_pool() -> None:
+    """``catalog_table`` 是最后一个还能不带候选判据投影状态的入口(qs-e1nu.23)。
+
+    它没有生产调用方,但它是公开的、有测试的、模块 docstring 曾指着它说「web 端点原样提供
+    这张表」—— 下一个接面的人会伸手拿它,然后悄悄拿回宽松那一版。所以它必须能把候选池
+    透传下去:省略候选池从此是调用点的一个**可见**选择,而不是这个函数替人做的默认。
+    """
+    from quant.experiment.ledger import candidate_rows
+
+    entries = [_entry("gen_rig", "top_overlay_rig")]
+    ledger = pd.DataFrame(
+        [
+            {
+                "exp_id": "rig_ctrl",
+                "family": "top_overlay_rig",
+                "verdict": "REJECT",
+                "sharpe": 0.61,
+                "stack": "overlay",
+                "arm": "control",
+            },
+            {  # 已申报的 family 里始终沉默的那一行 = 陈旧,不是 legacy
+                "exp_id": "rig_oracle",
+                "family": "top_overlay_rig",
+                "verdict": "PASS",
+                "sharpe": 1.010,
+                "stack": "overlay",
+                "arm": None,
+            },
+        ]
+    )
+
+    lenient = catalog_table(entries, ledger).set_index("id")
+    assert lenient.loc["gen_rig", "status"] == "PASS"  # 不传候选池 = 旧口径,原样保留
+
+    strict = catalog_table(entries, ledger, candidates=candidate_rows(ledger)).set_index("id")
+    assert strict.loc["gen_rig", "status"] == cat.UNDECLARED_STATUS
+    assert pd.isna(strict.loc["gen_rig", "sharpe"]), "1.010 是 oracle 的数,不许透过这个入口漏出"
+    assert int(strict.loc["gen_rig", "n_runs"]) == 2, "诚实 N 不缩水"
+
+
+def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
+    """因子目录不许在记分板判 UNDECLARED 的同一份账本上继续报 PASS(qs-e1nu.23)。
+
+    实测:统一之前,活账本上目录报 **8 个 PASS** 而记分板报 4,并且把 ``top_overlay_rig``
+    的 look-ahead oracle 以 **1.010** 挂在头条 —— 同一份 parquet,同一个站点的两个页面。
+    候选判据由调用方注入而不是这里 import:``.importlinter`` 的层序把 ``quant.alpha`` 排在
+    ``quant.experiment`` **之下**,这个模块够不到那条规则,只能由够得到的调用方递下来。
+    """
+    from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
+    from quant.experiment.ledger import VERDICT_UNDECLARED, candidate_rows
+
+    assert UNDECLARED_STATUS == VERDICT_UNDECLARED, "两个投影必须说同一个词"
+
+    entries = [_entry("gen_rig", "top_overlay_rig"), _entry("gen_mom", "xs_mom")]
+    ledger = pd.DataFrame(
+        [
+            # 未申报的 overlay:比较性主张,不说站哪侧 → 不是候选
+            {
+                "exp_id": "rig_oracle",
+                "family": "top_overlay_rig",
+                "verdict": "PASS",
+                "sharpe": 1.010,
+                "stack": "overlay",
+                "arm": None,
+            },
+            {
+                "exp_id": "mom_a",
+                "family": "xs_mom",
+                "verdict": "PASS",
+                "sharpe": 0.6,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+        ]
+    )
+    table = entries_table(entries)
+
+    lenient = join_ledger_status(table, ledger).set_index("id")
+    assert lenient.loc["gen_rig", "status"] == "PASS"  # 旧行为:目录自己判,和记分板不一致
+
+    joined = join_ledger_status(table, ledger, candidates=candidate_rows(ledger)).set_index("id")
+    rig = joined.loc["gen_rig"]
+    assert rig["status"] == UNDECLARED_STATUS, "记分板降级了,目录页不许还报它 PASS"
+    assert pd.isna(rig["sharpe"]), "1.010 是 oracle 的数,不许留在目录页"
+    assert int(rig["n_runs"]) == 1, "诚实 N 不缩水:搜索发生过就得记着"
+    assert joined.loc["gen_mom", "status"] == "PASS"  # 阳性对照:申报过的照旧
+    assert joined.loc["gen_mom", "sharpe"] == 0.6
+
+
+def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score() -> None:
+    """注入候选池把 ``idxmax`` 挪到了子集上,目录页继承了记分板同一个全 NA 缺陷(qs-e1nu.23)。
+
+    ``_headline_index`` 在记分板那边加了 guard,而这里的
+    ``pool.groupby("family")["sharpe"].idxmax()`` 没有:全 NA 的组返回 NaN,``pool.loc[...]``
+    随即抛 ``KeyError``。收紧之前 ``pool`` 是整本账,非候选行的分数会顺手把这一族捞出来;
+    收紧之后「候选行全无 sharpe、非候选行有」第一次可达 —— 和记分板那条一模一样的形状,
+    只是这条路上的失败会把整个 ``/api/reports/factor-catalog`` 打成 500。
+    """
+    from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
+    from quant.experiment.ledger import candidate_rows
+
+    entries = [_entry("gen_x", "fam"), _entry("gen_y", "other")]
+    ledger = pd.DataFrame(
+        [
+            # 候选(申报过 strategy),但这一行没有 sharpe —— union_by_name 把缺列的旧
+            # parquet 读成 NULL,所以手写/legacy 文件产得出这种行。
+            {
+                "exp_id": "cand",
+                "family": "fam",
+                "verdict": "REJECT",
+                "sharpe": None,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+            # 非候选却有分数 —— 收紧前正是它把这一族从 NaN 里救了出来。
+            {
+                "exp_id": "stale",
+                "family": "fam",
+                "verdict": "PASS",
+                "sharpe": 0.7,
+                "stack": "alpha",
+                "arm": "control",
+            },
+            {
+                "exp_id": "ok",
+                "family": "other",
+                "verdict": "PASS",
+                "sharpe": 0.6,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+        ]
+    )
+    table = entries_table(entries)
+
+    joined = join_ledger_status(table, ledger, candidates=candidate_rows(ledger)).set_index("id")
+
+    row = joined.loc["gen_x"]
+    assert row["status"] == "REJECT", "它有候选,只是候选没分 —— 不是「未申报」"
+    assert pd.isna(row["sharpe"]), "候选没有分数就是没有分数,不许借对照臂的 0.7"
+    assert row["status"] != UNDECLARED_STATUS
+    assert int(row["n_runs"]) == 2, "诚实 N 数的是全部 run,不看候选与否"
+    # 阳性对照:同一次调用里正常的一族照旧,证明上面不是整表挂掉换来的空过。
+    assert joined.loc["gen_y", "status"] == "PASS"
+    assert joined.loc["gen_y", "sharpe"] == 0.6
+
+
 def test_join_ledger_status_empty_table_is_noop() -> None:
     from quant.alpha.catalog import entries_table, join_ledger_status
 

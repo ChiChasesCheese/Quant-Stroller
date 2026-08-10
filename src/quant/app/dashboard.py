@@ -280,7 +280,8 @@ with tab_scoreboard:
 
         from quant.experiment.ledger import load_ledger, scoreboard
 
-        df = load_ledger(Path(ledger_root))
+        # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
+        df = load_ledger(Path(ledger_root), tolerate_unreadable=True)
         if df.empty:
             st.info(f"{ledger_root} 下没有实验记录。")
         else:

@@ -36,7 +36,10 @@ _EMPTY_SERIES = SeriesFrame(index=[], series={})
 
 def _safe_ledger() -> pd.DataFrame:
     try:
-        return load_ledger(_LEDGER_ROOT)
+        # Display seam (qs-e1nu.23): one unreadable parquet must not blank the whole console.
+        # Safe precisely because nothing here charges a trial — the DSR charge is computed by
+        # family_history, which reads the same seam WITHOUT this opt-in and raises instead.
+        return load_ledger(_LEDGER_ROOT, tolerate_unreadable=True)
     except Exception:
         return pd.DataFrame()
 
