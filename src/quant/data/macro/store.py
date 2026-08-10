@@ -26,8 +26,36 @@ from quant.data.macro.base import MACRO_COLS, empty_series
 
 
 class MacroStore:
+    """Per-series CSV store rooted at a **repo-anchored** directory.
+
+    **A relative ``root`` resolves against ``PROJECT_ROOT``, never against the process cwd**
+    (qs-e1nu.31). The only relative root anyone writes is ``"market_data/macro"`` — i.e. *the
+    committed store* — and which directory a run was launched from is not part of that address.
+    Measured cost of the cwd-anchored version it replaces: ``run_experiment`` from any other
+    directory silently ``mkdir``'d an empty store there, ``load_macro`` filled it **from a
+    vendor**, and every Sharpe moved (financing mean over the golden panel ``0.005739`` ->
+    ``0.000555``) while ``short_rate_series`` still labelled the result ``"ust3m"``. A scratch or
+    fixture store passes an **absolute** path (``tmp_path``, ``Path(__file__).parent / ...``),
+    which is what every such caller in this repo already does.
+
+    Constructing a store also **touches no filesystem**: the root is created on the first write
+    (:meth:`write` / :meth:`record_fetch`), so a read-only or off-host caller — ``quant.web``
+    listing datasets, an offline ``short_rate_series`` — cannot leave a directory behind in
+    somebody else's tree just by asking whether the store has anything.
+    """
+
     def __init__(self, root: Path | str | None = None) -> None:
-        self.root = Path(root) if root else PROJECT_ROOT / "market_data" / "macro"
+        self.root = self._resolve_root(root)
+
+    @staticmethod
+    def _resolve_root(root: Path | str | None) -> Path:
+        if not root:
+            return PROJECT_ROOT / "market_data" / "macro"
+        path = Path(root)
+        return path if path.is_absolute() else PROJECT_ROOT / path
+
+    def _ensure_root(self) -> None:
+        """Create the store directory. Called from write paths **only** — see the class docstring."""
         self.root.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
@@ -55,6 +83,7 @@ class MacroStore:
         # rejected before ANY series persists (no partial-write window).
         frame = df[MACRO_COLS].copy()
         frame["date"] = require_series_tz_aware(frame["date"], context="MacroStore.write")
+        self._ensure_root()
         written = 0
         for series_id, group in frame.groupby("series_id"):
             incoming = group[["date", "value"]].copy()
@@ -124,6 +153,7 @@ class MacroStore:
         lo, hi = self.fetched_envelope(series_id, vintage)
         new_lo = min([t for t in (lo, start) if t is not None])
         new_hi = max([t for t in (hi, end) if t is not None])
+        self._ensure_root()
         self._meta_path(series_id, vintage).write_text(
             json.dumps({"fetched_min": new_lo.isoformat(), "fetched_max": new_hi.isoformat()})
         )

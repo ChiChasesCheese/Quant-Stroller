@@ -1,6 +1,8 @@
-"""`short_rate_series` 的宏观仓根是**相对路径**,于是判决数字跟着 cwd 走(qs-e1nu.31)。
+"""`short_rate_series` 的宏观仓根曾是**相对路径**,于是判决数字跟着 cwd 走(qs-e1nu.31)。
 
-`quant.data.macro.rates.short_rate_series` 建的是 `MacroStore(root="market_data/macro")` ——
+**已修复 —— 本文件从主张变成回归守卫**(strict xfail 已摘,见文末「修法」)。
+
+`quant.data.macro.rates.short_rate_series` 建的曾是 `MacroStore(root="market_data/macro")` ——
 相对路径,按 **cwd** 解析;`MacroStore.__init__` 还会把它 **mkdir** 出来,随后 `load_macro`
 发现仓是空的,就**从网络取**。它服务的调用方是 `run_experiment`(`harness.py:640`),也就是
 **每一条 Sharpe 都被这个 cwd 决定**。
@@ -10,14 +12,22 @@ qs-e1nu.14(#660)用真 vendor 实测过一次:从 `/tmp` 跑创建了 `/tmp/mark
 
 最阴的是第三条:`short_rate_series` 在联网重取的情况下**仍然返回 `source="ust3m"`** ——
 这个标签标的是「哪条**序列**应答了」,不是「从哪个**仓**读的」,所以 `assert source == "ust3m"`
-这类守卫在重取时照样通过,#660 只能靠「数字动了而标签没动」反推。ledger 里存的
-`financing_source` 也就跟着一起撒谎。
+这类守卫在重取时照样通过,#660 只能靠「数字动了而标签没动」反推。
+
+(标签到不了 ledger 是另一回事:`harness.py:640` 直接 `_rate, _ = short_rate_series(...)` 把它
+丢了,`financing_source` 记的一律是 `"explicit"` —— 立了 qs-e1nu.33,不在本票范围。)
 
 **探针不联网**:vendor 缝(`ingest.default_macro_source`)被换成一个计数桩,返回一条刻意不同的
 UST3M(平 4.25%)。桩被调用 = 「本来会走网络」。另有一道 socket 守卫(见 `_no_network`),
-把「零联网」从承诺变成可观测的事实。本文件实测(未修复态):
+把「零联网」从承诺变成可观测的事实。本文件实测(未修复态,`git show dbb3a9cb` 那一版):
     从仓根   mean_rate=0.005739  source='ust3m'  vendor_calls=0
     从临时 cwd mean_rate=0.042500  source='ust3m'  vendor_calls=1  且建出了 market_data/macro/
+标签两边都是 'ust3m',所以 `assert source == "ust3m"` 这类守卫在重取时照样绿。
+
+**修法**(三处,都在被测层而不是调用方):`MacroStore` 把相对 root 锚到 `PROJECT_ROOT`、
+并把 mkdir 推迟到写路径;`load_macro`/`macro_panel` 增 `offline=`(不建 source、不取、不记
+envelope);`short_rate_series` 默认走 offline,只有显式 `allow_network=True` 且 store 的
+fetch envelope 真被撑开时,标签才变成 `ust3m:network`。
 """
 
 from __future__ import annotations
@@ -30,6 +40,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -130,7 +141,6 @@ def _resolve_from(cwd: Path, vendor: _CountingStubVendor) -> _Run:
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.31: 相对仓根 → 陌生 cwd 下静默联网重取")
 def test_a_foreign_cwd_does_not_reach_for_a_vendor(
     vendor: _CountingStubVendor, tmp_path: Path
 ) -> None:
@@ -138,7 +148,6 @@ def test_a_foreign_cwd_does_not_reach_for_a_vendor(
     assert _resolve_from(tmp_path, vendor).vendor_calls == 0
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.31: MacroStore.__init__ 无条件 mkdir 相对根")
 def test_a_foreign_cwd_is_not_polluted(vendor: _CountingStubVendor, tmp_path: Path) -> None:
     """(b) 不拉屎:从别人的目录跑批,不该在别人的目录里长出一棵 market_data/。"""
     run = _resolve_from(tmp_path, vendor)
@@ -147,14 +156,12 @@ def test_a_foreign_cwd_is_not_polluted(vendor: _CountingStubVendor, tmp_path: Pa
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.31: cwd 一变,融资费率(和每个 Sharpe)跟着变")
 def test_the_resolved_rate_is_cwd_independent(vendor: _CountingStubVendor, tmp_path: Path) -> None:
     """(c) 数字不动:同一个 index,从哪儿跑都必须解析出 committed 序列的那条费率。"""
     foreign = _resolve_from(tmp_path, vendor)
     assert round(foreign.mean, 6) == COMMITTED_MEAN_RATE
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.31: 标签标的是序列不是仓,重取时守卫照样绿")
 def test_the_label_cannot_stay_silent_while_the_number_moves(
     vendor: _CountingStubVendor, tmp_path: Path
 ) -> None:
@@ -169,7 +176,6 @@ def test_the_label_cannot_stay_silent_while_the_number_moves(
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-e1nu.31: source 无法区分缓存命中与网络取回")
 def test_the_source_label_distinguishes_cache_from_network(
     vendor: _CountingStubVendor, tmp_path: Path
 ) -> None:
@@ -187,6 +193,56 @@ def test_the_source_label_distinguishes_cache_from_network(
     assert cached_source == "ust3m"
     assert round(float(cached_rate.mean()), 6) == COMMITTED_MEAN_RATE
     assert round(float(fetched_rate.mean()), 6) == round(_STUB_PERCENT / 100.0, 6)
+
+
+def test_run_experiment_is_cwd_invariant_and_offline(
+    vendor: _CountingStubVendor, tmp_path: Path
+) -> None:
+    """验收判据第一条,端到端:从任意 cwd 跑 `run_experiment`,数字不变且零联网。
+
+    合成面板(不依赖 baseline cache,所以这条不会退化成 skip)。真数据上的同一件事由
+    `tests/integration/test_baseline_golden.py` 的 verdict 钉负责。
+    """
+    from quant.experiment.harness import run_experiment
+
+    rng = np.random.default_rng(0)
+    idx = pd.date_range("2015-01-01", periods=760, freq="B", tz="UTC")
+    codes = [f"S{i}" for i in range(6)]
+    close = pd.DataFrame(
+        100.0 * (1.0 + rng.normal(0.0004, 0.011, size=(len(idx), len(codes)))).cumprod(axis=0),
+        index=idx,
+        columns=codes,
+    )
+
+    def _signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        return bundle["close"].pct_change(20)
+
+    def _run(cwd: Path, ledger_root: Path) -> tuple[object, ...]:
+        with _cwd(cwd):
+            res = run_experiment(
+                _signal,
+                {"close": close},
+                family="qs_e1nu_31_cwd_invariance",
+                lookback=20,
+                holding=5,
+                n_trials=1,
+                ledger_root=ledger_root,
+                fee_bps=10.0,
+                exp_id="qs_e1nu_31_cwd_invariance",
+                use_ledger_trials=False,
+            )
+        return (
+            res.verdict,
+            round(res.sharpe, 10),
+            round(float(res.detail["financing"]["rate"]), 10),
+        )
+
+    from_repo = _run(REPO_ROOT, tmp_path / "ledger_a")
+    from_foreign = _run(tmp_path, tmp_path / "ledger_b")
+
+    assert from_repo == from_foreign
+    assert vendor.calls == []
+    assert not (tmp_path / "market_data").exists()
 
 
 # --------------------------------------------------------------------------------------
