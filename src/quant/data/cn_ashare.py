@@ -275,13 +275,26 @@ def cn_price_frames(
     exception. Prefer :func:`cn_price_panels` / :func:`cn_adjusted_close` when the shaping is the
     ordinary one — this returns the raw zone's own shape and the caller then owns it.
     """
+    return dict(_iter_price_frames(codes, root=root, columns=columns))
+
+
+def _iter_price_frames(
+    codes: Iterable[str],
+    *,
+    root: str | Path | None = None,
+    columns: Sequence[str] | None = None,
+) -> Iterator[tuple[str, pd.DataFrame]]:
+    """Stream ``(code, vendor frame)`` — one file live at a time.
+
+    :func:`cn_price_panels` shapes as it reads instead of holding every frame: a 2000-name CN
+    universe is ~1GB of vendor columns, and the pods run on a borrowed host. Callers that really
+    need the frames side by side use :func:`cn_price_frames` and pay for it deliberately.
+    """
     price_dir = cn_root(root) / "daily" / "price"
-    out: dict[str, pd.DataFrame] = {}
     for code in codes:
         fp = price_dir / f"{code}.parquet"
         if fp.is_file():
-            out[str(code)] = pd.read_parquet(fp, columns=list(columns) if columns else None)
-    return out
+            yield str(code), pd.read_parquet(fp, columns=list(columns) if columns else None)
 
 
 def cn_price_panels(
@@ -290,6 +303,7 @@ def cn_price_panels(
     root: str | Path | None = None,
     fields: Sequence[str] = (),
     adjust: Sequence[str] = ("close",),
+    optional_fields: Sequence[str] = (),
     frames: dict[str, pd.DataFrame] | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Aligned ``date x code`` panels from the jqdata daily price zone, UTC-indexed.
@@ -298,16 +312,22 @@ def cn_price_panels(
     panel at once, which is what keeps a backtest from "trading" a suspended stock. Each name in
     ``fields`` is emitted verbatim; each name in ``adjust`` additionally gets ``<field>_adj`` =
     ``field * factor`` (back-adjusted, the only prices a return may be computed from — raw
-    ``close.pct_change()`` double-counts ex-dividend gaps). A code missing any requested column is
-    skipped whole, so every emitted panel covers exactly the same names.
+    ``close.pct_change()`` double-counts ex-dividend gaps).
 
-    Pass ``frames`` (from :func:`cn_price_frames`) to shape several panel sets from one read.
+    ``fields`` and ``adjust`` are **required**: a code whose vendor frame lacks one is skipped
+    whole, so those panels cover exactly the same names. ``optional_fields`` are emitted per code
+    only where present — the shape ``money`` needs, since not every instrument's archive carries
+    yuan turnover and dropping those names from ``close`` too would change the universe.
+
+    Reads one file at a time unless ``frames`` is supplied (see :func:`_iter_price_frames`).
     """
-    src = frames if frames is not None else cn_price_frames(codes or (), root=root)
+    src: Iterable[tuple[str, pd.DataFrame]] = (
+        frames.items() if frames is not None else _iter_price_frames(codes or (), root=root)
+    )
     need = {"date", "paused", *fields, *adjust} | ({"factor"} if adjust else set())
-    keys = [*fields, *(f"{f}_adj" for f in adjust)]
+    keys = [*fields, *optional_fields, *(f"{f}_adj" for f in adjust)]
     cols: dict[str, dict[str, pd.Series]] = {k: {} for k in keys}
-    for code, df in src.items():
+    for code, df in src:
         if not need.issubset(df.columns):
             continue
         d = df[df["paused"] == 0.0]
@@ -316,6 +336,9 @@ def cn_price_panels(
         ts = pd.to_datetime(d["date"], utc=True)
         for f in fields:
             cols[f][code] = pd.Series(d[f].to_numpy(), index=ts)
+        for f in optional_fields:
+            if f in d.columns:
+                cols[f][code] = pd.Series(d[f].to_numpy(), index=ts)
         for f in adjust:
             cols[f"{f}_adj"][code] = pd.Series((d[f] * d["factor"]).to_numpy(), index=ts)
     return {k: pd.DataFrame(v).sort_index() for k, v in cols.items()}
@@ -335,9 +358,8 @@ def cn_adjusted_close(
     the codes whose vendor frame actually has that column, and is empty-but-index-aligned when
     none does.
     """
-    frames = cn_price_frames(codes, root=root)
-    close = cn_price_panels(frames=frames, adjust=("close",))["close_adj"]
-    turnover = cn_price_panels(frames=frames, fields=(volume_field,), adjust=())[volume_field]
+    panels = cn_price_panels(codes, root=root, adjust=("close",), optional_fields=(volume_field,))
+    close, turnover = panels["close_adj"], panels[volume_field]
     if turnover.empty:
         turnover = pd.DataFrame(index=close.index)
     return close, turnover

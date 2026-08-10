@@ -34,6 +34,11 @@
     **端到端面板**(含 PIT ffill 掩码与 dropna 边界),以及 podD 的 (close, money) 对、
     locked_shares 全表、call_auction 全 11 分片、成分并表、000300 指数收盘 —— 全部逐位相等。
     收据:`research/logs/qs_e1nu7_fornax_equivalence.json`。
+- **内存**:`cn_price_panels` / `cn_adjusted_close` **边读边成形**(`_iter_price_frames` 逐文件),
+  不是先把全部帧收进 dict。2000 名的 CN 横截面全列约 1GB,pod 跑在借来的机器上;老代码本来就是
+  一次一份,不能因为收口而悄悄涨十倍。要并排持有帧的调用方(podB/podI/podJ/podF2)显式调
+  `cn_price_frames` 自己付这个代价。`optional_fields` 就是为此而设:`money` 这种「有则出、
+  没有也不能把该 code 从 close 里踢掉」的列,一趟读完成两个面板。
 - **已知边界**:pod 的 `results_synthetic.json` 与今天重跑的数字对不上,这是**本票之前**就有的
   漂移(合成分支不碰任何被改路径;用 `origin/main` 的 podE/podJ 重跑得到与本分支完全相同的数字)。
   没有在本票里刷新它们。
