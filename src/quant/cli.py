@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import importlib
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import click
 from loguru import logger
@@ -53,9 +53,11 @@ class RegistryGroup(click.Group):
     (``list_commands`` for ``--help``, ``get_command`` to dispatch), never at module import.
     """
 
-    def __init__(self, *args: object, **kwargs: object) -> None:
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # Assigned before super().__init__, which calls add_command -> ... -> _register_all
+        # on some click paths; the flag has to exist by then.
         self._registered = False
-        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        super().__init__(*args, **kwargs)
 
     def _register_all(self) -> None:
         if self._registered:
