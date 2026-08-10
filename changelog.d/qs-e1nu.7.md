@@ -1,4 +1,4 @@
-## 2026-08-09 · CN 公开取数口 + 删 16 处 layer-gate 规避 + 白名单 6→0(qs-e1nu.7,#PR)
+## 2026-08-09 · CN 公开取数口 + 删 16 处 layer-gate 规避 + 白名单 6→0(qs-e1nu.7,#665)
 
 - **修复(规避)**:`tests/data/test_layer_discipline.py` 的 raw-marker 扫描按**字符串常量**匹配,
   于是 `_CN_ENV = "CN_" + "DATASET"` 把 `CN_DATASET` 拆成两个常量,谁都不命中——闸门变绿,
