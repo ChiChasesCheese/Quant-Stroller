@@ -169,9 +169,18 @@ def redact_secrets(text: str) -> str:
     *exception message*, which travels far outside logging (assertion output, ``repr`` in a
     debugger, an issue comment). Filter it where it is built, and logging is covered too.
 
-    Errs toward over-redaction: a pagination cursor spelled ``next_token=`` loses its value
-    too, and so does the word after a sentence's "token:". Under-redaction publishes a
-    credential; over-redaction costs a diagnostic string.
+    Errs toward over-redaction, and the two shapes that costs are worth naming. A pagination
+    cursor spelled ``next_token=…`` loses its value. So does a *quoted* value assigned to a
+    credential-named identifier across whitespace: ``token      = 'none'`` becomes
+    ``token      = '***'``. The second one is not collateral, it is the point — ``--showlocals``
+    prints frame locals column-aligned exactly that way, which is how ``api_token  = '<key>'``
+    reaches a report. Measured on a real ``--showlocals`` render of a leaking test: 43 raw
+    occurrences, **0** left by the pattern above, **1** left by a variant that demands the
+    quote *before* the separator rather than after it (qs-e1nu.18 F2).
+
+    What it no longer costs: the word after a bare ``token:`` in prose, because the ``:``
+    branch demands a following quote. Under-redaction publishes a credential; over-redaction
+    costs a diagnostic string.
     """
     return _SECRET_IN_TEXT.sub(
         lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}***{m.group(5)}", text

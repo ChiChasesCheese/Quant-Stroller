@@ -291,6 +291,30 @@ class TestRedactSecrets:
             "Settings(eodhd_api_key='', tracking_backend='null')"
         )
 
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("api_token  = 'sEcReT-live'", "api_token  = '***'"),
+            ('api_key    = "sEcReT-live"', 'api_key    = "***"'),
+            ("self.api_key = 'sEcReT-live'", "self.api_key = '***'"),
+        ],
+    )
+    def test_the_column_aligned_showlocals_spelling_is_covered(
+        self, text: str, expected: str
+    ) -> None:
+        """``--showlocals`` prints frame locals as ``name<pad>= 'value'`` — whitespace and all.
+
+        This is why the separator tolerates *horizontal* whitespace before the quote instead
+        of demanding the quote come first. Requiring ``['\\"]\\s*:\\s*`` (quote before the
+        separator) reads tighter and passes every other case in this file, and it leaves this
+        one leaking: measured on a real ``--showlocals`` render of a test holding the key in a
+        local, 43 raw occurrences → 0 with the shipped pattern, 1 with that variant
+        (qs-e1nu.18 F2). Nothing else in the suite would have gone red.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(text) == expected
+
     def test_text_without_a_credential_is_returned_verbatim(self) -> None:
         # a filter that rewrites innocent text would corrupt every message it touches
         from quant.config import redact_secrets

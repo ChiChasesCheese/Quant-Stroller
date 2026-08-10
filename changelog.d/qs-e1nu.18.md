@@ -50,6 +50,12 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   **没有活的泄漏路径**,所以不硬造一条:探针钉住机制本身,`redact_exception_chain` 顺带把
   `errno`/`strerror`/`filename`/`filename2`(为 str 时)一并重建。只重建这四个、不遍历所有字符串
   属性:vendor 异常的 `url`/`request` 是重试逻辑要用的,悄悄改写它会把一个泄密 bug 变成行为 bug。
+  **复审点出的一处不对称,如实记录**:同一个函数**确实**把链上每个异常(包括 urllib3 / requests
+  这些我们不拥有的)的 `args` 里的非 str 成员 `str()` 化了 —— 那和它拒绝改写 `url`/`request` 时
+  援引的顾虑是同一类附带损伤。取舍理由:`args` 里塞异常对象正是 #637 第一版被绕过的方式(不改
+  就漏),而 `url`/`request` 是 urllib3 重试逻辑**要读**的(改了就坏)。已扫过仓内的读取点:
+  `src/` 里读 `.args` 的只有 `cli.py:1908`(读的是 `KeyError`,不在这条链上)与本函数自己,
+  没有代码依赖 vendor 异常 `args` 的成员类型。风险记在这里而不是靠沉默。
 - **探针**:`tests/probes/test_qs_e1nu_18.py`(ADR-0012),零网络。红版是独立的一个 commit:
   实跑 **12 failed / 4 passed** —— 每条缺陷主张都红过,每条阳性对照当时就绿。阳性对照钉住边界:
   401 顶层路径仍 0 次(**#637 不回归**)、indicator 的 403 仍点名 endpoint、无凭据的文本逐字保留、
@@ -68,8 +74,12 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   `PY_COLORS`/`NO_COLOR`/`FORCE_COLOR`/`isatty`。于是分隔符组跨不过 `\x1b[39;49;00m`,key 逐字打印。
   修法:新增 `quant.config.redact_terminal_text()`,在**剥掉转义的投影**上匹配;只有确实命中凭据
   时才返回(无色的)脱敏文本,否则**原样返回**,普通失败的颜色一个字节不掉。
-  **实测颜色矩阵**(11 条泄漏探针 × 5 种 tb 风格 × 6 种颜色设置,真 pty 用 `script -q` 复现):
-  修复前 `--color=no` 4 次 / 开色 5 次;修复后 **30 个格子全 0**。
+  **实测颜色矩阵**(11 条泄漏探针 —— 断言 diff / 帧实参 / 异常消息 / `__context__` /
+  捕获日志 / 捕获 stdout / `--showlocals` / xfail reason / skip reason / 真 urllib3 —— 覆盖
+  `--color=no|yes`、`PY_COLORS=1`、`FORCE_COLOR=1`、`PY_COLORS=1 --color=yes -vv` × 5 种 tb 风格,
+  外加 `--showlocals` 与 `script -q` 真 pty):`origin/main` 每格 **2–43 次**(`--showlocals` 43、
+  `--tb=long` 23);修复前的本分支 `--color=no` **2** 次 / 开色 **3** 次 / 真 pty **3** 次;
+  修复后 **31 个格子全 0**,真 pty 那一格确认渲染里有 263 个转义(颜色确实是开的)。
 - **F2[HIGH] 过脱敏 —— 加宽的分隔符把普通 traceback 改烂**。`['\"]?\s*[=:]\s*` 里的 `\s`
   **能匹配换行**、又接受裸 `:`,于是普通源码被静默改写:`api_key: str` → `api_key: ***`、
   `token = str(api_key)` → `token = ***`、`if not settings().eodhd_api_key:\n    raise RuntimeError(`
@@ -82,14 +92,31 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   跟引号**(lookahead):映射形态(JSON / dict repr / `params=` 帧实参)。收紧后 **65 行**,
   比 main 多出来的 45 行**全部**是 `api_key="…"`(带引号的凭据赋值),正是 N3 要覆盖的形态,
   不是结构性损伤。
+  **拿真金丝雀当判据**:把 `QUANT_BASELINE_STRICT=1` 跑出来的**那份真实报告**(561 行,
+  生产代码已把 URL 脱成 `api_token=***`,所以整份不含凭据)喂给四个变体 ——
+  main 的 `=`-only **0 行**、加宽版 **10 行**(含 `raise RuntimeError(` → `*** RuntimeError(`
+  这条吞词)、复审建议版 **2 行**(`"api_token": self.api_key,` 中招)、**本版 0 行**。
+  只有 0 行才意味着报告 hook **根本不触发**,金丝雀保住 pytest 原生的富对象、颜色和 `-ra` 摘要
+  (实测该摘要正是 `ERROR … - quant.data.provision.BaselineAuthError: the vendor rejected the
+  credential (HTTP 401) …`,而报告里一次凭据都没出现)。
   **偏离复审建议**:复审给的是 `((?:['\"]\s*:\s*)|=)`(引号必须在冒号**前**)。本轮改成引号必须在
   分隔符**后**,理由是同一张对照表跑下来更好:复审版仍会把 `"api_token": self.api_key` 和
-  `"apiKey": api_key,`(仓内活代码)改写成 `***`,本版不会;本版还顺带覆盖了 `api_key = "SECRET"`
-  这种 TOML/带空格写法,复审版漏掉它。同一语料计数:复审版 72 行,本版 65 行。
+  `"apiKey": api_key,`(仓内活代码)改写成 `***`,本版不会 —— 上面那份真金丝雀就是它俩的分水岭;
+  本版还顺带覆盖了 `api_key = "SECRET"` 这种带空格写法(以及 `--showlocals` 的列对齐写法),
+  复审版漏掉它。同一语料计数:复审版 72 行,本版 65 行。
   **刻意没做**的一步:再要求开闭引号配对(`(\3)` 反向引用)能再省几行 prose 误伤,但会让被截断的
   `'api_token': 'LIVE-KEY…`(缺闭引号)**漏掉** —— 与本模块「宁可过度脱敏」的既定取向相反,不做。
   **残留(与 main 一致,非本 PR 引入)**:`EODHDEODSource(api_key=api_key)` 这种关键字实参仍被写成
   `api_key=***`,main 的 `=`-only 正则同样如此。
+  **本 PR 引入的那一类残留,如实记录**:分隔符容忍**水平空白**,所以任何「凭据命名的标识符 +
+  空格 + `=` + 空格 + **带引号**的值」都会被脱敏,包括无辜的 `token      = 'none'` /
+  `csrf_token = 'abc123'`。这不是疏忽,是这条分支存在的**理由**:`--showlocals` 就是把帧局部
+  变量按列对齐印成这个样子,`api_token  = '<key>'` 正是这么进报告的。实测一份真的
+  `--showlocals` 报告:原文 43 次 → 本版正则 **0** 次 → 复审建议的「引号在分隔符前」变体
+  **1** 次,而当时**整套测试无一变红**。已补两条断言(`test_config.py` 的正则级 +
+  探针文件里用 pytest 自己的渲染器跑 `showlocals=True` 的载体级,自带阳性对照),变体一进来
+  五条一起红。以 `origin/main` 的 `src/`+`tests/` 为语料,这条空白分支的附带损伤是 **0 行**
+  ——多出来的 45 行全部来自引号支持,与空白无关。
 - **F3[MED] reason 长得像凭据的 skip 会崩整个 run**。skip 的 `longrepr` 是三元组
   `(path, lineno, reason)`,拍平成 `str` 会打爆 pytest 自己的断言。实测**两个**断言点,比复审报的
   更严重:`-ra` 路径的 `_folded_skips`(本仓 addopts 默认带 `-ra`)是收尾时的未捕获 `AssertionError`;

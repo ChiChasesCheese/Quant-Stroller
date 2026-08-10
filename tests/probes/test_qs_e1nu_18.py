@@ -525,6 +525,34 @@ def test_a_traceback_without_a_credential_is_not_rewritten(source_line: str) -> 
     assert redact_secrets(source_line) == source_line
 
 
+def test_showlocals_does_not_render_the_key_out_of_a_frame_local() -> None:
+    """qs-e1nu.18(F2 的另一面,本轮自查):`--showlocals` 是**空格分隔**的凭据形态。
+
+    pytest 把帧局部变量按列对齐印成 ``api_token  = 'LIVE-KEY…'`` —— 标识符和 ``=`` 之间是
+    **空白**。收紧分隔符时如果把「引号必须在分隔符**前**」当成规则(复审给的建议写法就是
+    `(?:['\\"]\\s*:\\s*)|=`),这一条就会重新漏:实测在一份真的 `--showlocals` 报告上,原文
+    43 次、本分支的正则剩 **0** 次、那个变体剩 **1** 次,而**当时的整套测试无一变红**。
+    所以它得有一条自己的断言,而不是靠正则的注释托着。
+
+    自带阳性对照:先钉住「不脱敏时 pytest 确实把它印出来了」,否则这条永远没有能力答错。
+    """
+    from quant.config import redact_secrets
+
+    def _frame_with_credential_locals() -> None:
+        api_token = LIVE_KEY  # noqa: F841 — 存在本身就是被断言的对象
+        raise RuntimeError("transport failed")
+
+    try:
+        _frame_with_credential_locals()
+    except RuntimeError:
+        excinfo = pytest.ExceptionInfo.from_current()
+
+    rendered = str(excinfo.getrepr(style="long", showlocals=True, chain=True))
+    assert f"= '{LIVE_KEY}'" in rendered, "前提失效:pytest 不再按 `name = 'value'` 印局部变量"
+
+    assert LIVE_KEY not in redact_secrets(rendered)
+
+
 def test_a_skip_report_stays_a_triple_pytest_can_fold() -> None:
     """qs-e1nu.18(F3):reason 长得像凭据的 skip 不许打爆整跑。
 
