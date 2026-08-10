@@ -104,7 +104,8 @@ importlinter 自己列为 FAS 边;因 `exclude_type_checking_imports=True`,每�
 固定 embargo,只交出拼接 OOS、丢掉 fold 边界。我的 11-pod 普查**漏了 podB**——它在
 `podB_index_recon/eval.py:315-316` 向 `run_experiment` 申报 lookback=holding=20,本地却用
 `max(HOLD, REVERSAL_LAG+REVERSAL_HOLD)=max(20,80)=80` 重切(:284,常量 :65-67)——**全仓最大错位
-(4x),且在 qs-shaj 探针的 11-pod 范围之外**(已转 `qs-e1nu.16`)。修正后普查:
+(4x),且在 qs-shaj 探针当时的 11-pod 范围之外**(已转 `qs-e1nu.16`)。#638 合并后 podB 已进探针,
+`_SPECS` 现覆盖 **12 个 pod**(A/B/D/E/F/F2/G/H/I/J/K/L)。修正后普查:
 
 | pod | 申报给 harness | harness embargo | pod 本地重切 | 判定 |
 | --- | --- | --- | --- | --- |
@@ -280,7 +281,11 @@ CI 金丝雀 strict 开关 `qs-e1nu.15`;quant.data 正门 + TYPE_CHECKING 守卫
 ### 阶段 2 — 研究判决层
 
 - **`FoldStats` —— 已完成**(qs-shaj,#638 merged):挂 `detail["folds"]`,纯增量,金样零改动;
-  探针 5 条 strict xfail(F/F2/L/D/E)留作 pod 迁移的强制收尾。
+  探针 **3** 条 strict xfail(F/F2/L)留作 pod 迁移的强制收尾。**原文写 5 条(含 D/E)是错的**:
+  D/E 那两条建立在「podD/E 少报 lookback ⇒ ledger OOS 欠 purge」之上,而该主张被 #638 复审
+  实测推翻——`purged_embargo_split` 的 embargo **只动 `train_end`**,冻结信号路径不消费 train,
+  OOS 对 embargo 5/20/60/90 逐字节不变。D/E 的真实价值只剩 embargo 标签漂移 + 11 处重复推导,
+  已转 `qs-e1nu.16` 作元数据修正。教训:**验了常量、没验机制**(当时没读 splitter)。
 - **`abs()` 四处修复 —— 已完成**(qs-jdrb,#634 merged):synthetic 重宣判 4/4 无翻转。
 - **pod_verdict 收敛** → `qs-e1nu.6`:`ArmEvidence` + `judge()` 收敛 12 份实现,`sharpe_basis:
   Literal["headline","excess_over_benchmark"]` 显式进类型;同票收 podC:497/podK:736 未签名 corr
@@ -447,7 +452,7 @@ book 路径,xhigh 复审已把它升回原判)。之后契约测试三件套(`.3
 | `qs-p6sx` | #635 | 订单账单调化:守卫下沉 `record()` + `advance()` + 终态冻价 |
 | `qs-5kkj` | #636 | npz 假规格清除(复审揪出第五份拷贝)+ 双向守卫探针 |
 | `qs-wm55` | #637 | baseline 闸 401→skip + 脱敏扩传输类 + strict 金丝雀开关 |
-| `qs-shaj` | #638 | FoldStats 纯增量 + 11-pod 错位探针(5 strict-xfail 设计红,迁移时强制收尾) |
+| `qs-shaj` | #638 | FoldStats 纯增量 + 12-pod 错位探针(3 strict-xfail 设计红:F/F2/L,迁移时强制收尾) |
 
 ### Wave-2+(开放票全部在 bd,`bd show <id>` 为准;拿起时先按 ADR-0012 写探针)
 
