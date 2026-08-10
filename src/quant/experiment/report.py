@@ -30,6 +30,12 @@ _SCOREBOARD_COLS = (
     "market",
     "family",
     "aliases",
+    # qs-e1nu.23: whether the headline row declared itself a candidate at all. The CLI and the
+    # web console both show it; without it the docs page is the one surface that can print an
+    # UNDECLARED family without ever saying so. Live counts: of 143 families 20 declare
+    # ``strategy``, 123 read ``undeclared`` — 4 of those are demoted, and the other 119 are
+    # still candidates whose silence this column is the only place to see.
+    "arm",
     "sharpe",
     "verdict",
     "blocked_by",
@@ -211,7 +217,14 @@ def staged_alpha_report(
     candidates: list[dict[str, Any]] | None = None,
     title: str = "Alpha 扫描分阶段报告",
 ) -> str:
-    """Render the ledger into a staged Markdown report (universe -> verdicts -> leads)."""
+    """Render the ledger into a staged Markdown report (universe -> verdicts -> leads).
+
+    All three stages read one projection — :func:`quant.experiment.ledger.scoreboard` — so the
+    counts, the table and the lead list can never disagree with each other or with the CLI /
+    web board. Counting raw PASS rows here instead was how a row the projection had already
+    demoted to ``UNDECLARED`` still got announced as a **可部署 lead** in the very same file
+    (qs-e1nu.23). The unit of stages one and three is therefore a *family*, not a run.
+    """
     lines = [f"# {title}", ""]
     if ledger.empty:
         lines += ["_账本为空 —— 扫描尚未产出任何判决。数据落齐后重跑生成。_"]
@@ -221,10 +234,15 @@ def staged_alpha_report(
     ledger["market"] = _markets(ledger)  # native column or exp_id fallback, everywhere
     n = len(ledger)
     markets = sorted(m for m in ledger["market"].unique() if m)
-    families = ledger["family"].nunique() if "family" in ledger.columns else 0
-    passes = (
-        ledger[ledger.get("verdict") == "PASS"] if "verdict" in ledger.columns else ledger.iloc[:0]
-    )
+    # 阶段一和阶段三读的是**投影**,不是原始 ledger(qs-e1nu.23)。原来它们直接筛
+    # ``ledger[verdict == "PASS"]``,于是每一行被 :func:`scoreboard` 判为「未申报」的行都在这里
+    # 复活成「可部署 lead」——实测活账本上 ``top_overlay_rig`` 那条 look-ahead oracle 就以净
+    # Sharpe +1.01 挂在头条,而同一份 markdown 的阶段二已经把同一个 family 标成 UNDECLARED
+    # (两段走同一个 ``ScoreboardResponse`` / 同一个 Streamlit tab,自相矛盾会同屏出现)。
+    # 顺带治好一族多行重复占位:``mvt_mom`` 曾以三行同时占掉三个 lead 名额。
+    board = scoreboard(ledger)
+    families = len(board)  # canonical 口径,与阶段二表体同源(别名不再当成两个方向)
+    passes = board[board["verdict"] == "PASS"] if "verdict" in board.columns else board.iloc[:0]
     leads = passes[
         pd.to_numeric(passes.get("sharpe", pd.Series(dtype=float)), errors="coerce") >= LEAD_SHARPE
     ]
@@ -232,28 +250,37 @@ def staged_alpha_report(
     lines += [
         "## 阶段一 · 覆盖概览",
         "",
-        f"- 已入账实验:**{n}** 条,覆盖 **{families}** 个因子族,市场 {markets or '—'}",
-        f"- 通过双闸门(PASS):**{len(passes)}** 条;其中净 Sharpe ≥ {LEAD_SHARPE} 的**可部署 lead**:**{len(leads)}** 条",
+        f"- 已入账实验:**{n}** 条,覆盖 **{families}** 个因子族(canonical),市场 {markets or '—'}",
+        f"- 通过双闸门(PASS):**{len(passes)}** 族;其中净 Sharpe ≥ {LEAD_SHARPE} 的**可部署 lead**:**{len(leads)}** 族",
         "",
         "## 阶段二 · 各族最优判决(记分板)",
         "",
-        "> 每族取 max-Sharpe 那次,附判决与被拦闸门。自上而下读即多重检验现实:试了多少族、多少过闸。",
+        "> 每族取 max-Sharpe 的**候选**那次,附判决与被拦闸门。自上而下读即多重检验现实:"
+        "试了多少族、多少过闸。",
         "",
     ]
-    board = scoreboard(ledger)
     cols = [
         c
-        for c in ("family", "market", "sharpe", "verdict", "blocked_by", "cum_trials", "dsr_prob")
+        for c in (
+            "family",
+            "market",
+            "arm",
+            "sharpe",
+            "verdict",
+            "blocked_by",
+            "cum_trials",
+            "dsr_prob",
+        )
         if c in board.columns
     ]
-    board = board.sort_values("sharpe", ascending=False).head(30)  # top 30 families by Sharpe
+    top = board.sort_values("sharpe", ascending=False).head(30)  # top 30 families by Sharpe
     lines += [
         "> `cum_trials` = 该方向累计多重检验计数(诚实的 N);`dsr_prob` = Deflated Sharpe 通过概率。",
         "",
         "| " + " | ".join(cols) + " |",
         "|" + "|".join(["---"] * len(cols)) + "|",
     ]
-    for _, r in board.iterrows():
+    for _, r in top.iterrows():
         cells = []
         for c in cols:
             if c == "sharpe":

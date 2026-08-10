@@ -326,6 +326,62 @@ def test_scoreboard_command(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert "1 cleared all four gates" in result.output  # the multiple-testing summary line
 
 
+def test_scoreboard_degrades_past_an_unreadable_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """qs-e1nu.23's display-seam tolerance must survive the qs-e1nu.11 move.
+
+    ``scoreboard_cmd`` moved from ``cli.py`` to ``experiment/commands.py``, and the two
+    landed in the same release. Nothing at the CLI level pinned the tolerance — both
+    scoreboard tests above feed a *healthy* ledger, so dropping the keyword would have
+    merged green while ``quant scoreboard`` went back to dying on one bad byte. Printing
+    most of the history beats printing none; nobody is charged for what a terminal renders.
+    """
+    from quant.experiment.ledger import record
+
+    record(
+        {
+            "exp_id": "win",
+            "family": "fx_value",
+            "verdict": "PASS",
+            "sharpe": 0.61,
+            "lookback": 252,
+            "holding": 21,
+            "n_trials": 2,
+            "gate_data_quality": "ok",
+            "gate_truncation_invariance": "ok",
+            "gate_crowding": "ok",
+            "gate_deflated_sharpe": "ok",
+        },
+        root=tmp_path,
+    )
+    good = next(tmp_path.glob("*.parquet")).read_bytes()
+    (tmp_path / "half.parquet").write_bytes(good[: len(good) // 2])
+
+    result = CliRunner().invoke(cli, ["scoreboard", "--ledger", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "fx_value" in result.output, result.output
+
+
+def test_the_truncated_ledger_fixture_really_bites_positive_control(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The fixture above must be genuinely unreadable, or its green proves nothing.
+
+    Same directory, read the way the *charging* seam reads it (tolerance off, which is
+    what ``scoreboard_cmd`` would be doing if the keyword were dropped): it must raise.
+    """
+    import duckdb
+
+    from quant.experiment.ledger import load_ledger, record
+
+    record(
+        {"exp_id": "e0", "family": "fam", "verdict": "REJECT", "sharpe": 0.1, "n_trials": 1},
+        root=tmp_path,
+    )
+    good = next(tmp_path.glob("*.parquet")).read_bytes()
+    (tmp_path / "half.parquet").write_bytes(good[: len(good) // 2])
+
+    with pytest.raises(duckdb.Error):
+        load_ledger(tmp_path)
+
+
 def test_jungle_autoloop_cli_forwards_n_jobs(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """qs-nglo: ``--n-jobs`` reaches the flow (which hands it to ``run_queue``)."""
     with patch("quant.scheduler.flows.jungle_autoloop.jungle_autoloop_flow") as flow:

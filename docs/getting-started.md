@@ -42,6 +42,11 @@ uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 
 怎么写自己的实验 → [跑一个实验](guides/run-an-experiment.md);为什么需要这些闸门 → [为什么回测会撒谎](concepts/why-backtests-lie.md)。
 
+记分板上会看到两样只存在于**投影**里、日志里永远没有的东西(qs-e1nu.23):`arm` 列说明榜首那一行是
+申报过的候选(`strategy`)、对照(`control`),还是**没有申报**(`undeclared`);`verdict` 读作
+`UNDECLARED` 表示这个方向一行可判决的候选都没有 —— 行仍然留在榜上、`n_runs` / `cum_trials` 一分不少
+(工作发生过就得算多重检验的 N),但它的 `sharpe` / `verdict` 等**陈述结果**的列一律不呈现。
+
 ## 5. 研究控制台(主界面)
 
 ```bash

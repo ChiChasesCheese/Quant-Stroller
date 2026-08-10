@@ -18,7 +18,7 @@ import pandas as pd
 from fastapi import APIRouter
 
 from quant.alpha.catalog import join_ledger_status, load_or_build_entries_table
-from quant.experiment.ledger import load_ledger, readable_ledger
+from quant.experiment.ledger import candidate_rows, load_ledger, readable_ledger
 from quant.web.schemas import CatalogCounts, FactorCatalogResponse, Table
 from quant.web.serialize import frame_to_table
 
@@ -38,7 +38,8 @@ _VAULT_ROOT = Path("research/vault")  # mined-factor objects (host-dependent, ma
 def factor_catalog_report() -> FactorCatalogResponse:
     """The full factor library: normalized entries + tags + honest gate status."""
     try:
-        ledger = load_ledger(_LEDGER_ROOT)
+        # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
+        ledger = load_ledger(_LEDGER_ROOT, tolerate_unreadable=True)
     except Exception:
         ledger = pd.DataFrame()
     seed_files = [_CANDIDATES_PATH, *sorted(_SEEDS_DIR.glob("alpha_seeds_*.json"))]
@@ -49,7 +50,10 @@ def factor_catalog_report() -> FactorCatalogResponse:
         vault_root=_VAULT_ROOT,
         ledger=ledger,
     )
-    table = join_ledger_status(entities, ledger)
+    # Inject the scoreboard's candidate rule (qs-e1nu.23) — quant.alpha sits below
+    # quant.experiment in the .importlinter spine, so it cannot reach the rule itself, and
+    # without it this page reports a PASS the /reports/scoreboard tab calls UNDECLARED.
+    table = join_ledger_status(entities, ledger, candidates=candidate_rows(ledger))
 
     tested = int((table["status"] != "untested").sum())
     counts = CatalogCounts(

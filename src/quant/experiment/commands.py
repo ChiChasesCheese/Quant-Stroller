@@ -110,7 +110,9 @@ def scoreboard_cmd(ledger: str) -> None:
     and how few of all the families tried cleared every gate (the multiple-testing reality)."""
     from quant.experiment.ledger import load_ledger, scoreboard
 
-    df = load_ledger(Path(ledger))
+    # Display seam: printing most of the history beats printing none, and nobody is charged
+    # for what a terminal renders. Dropped files are named on stderr (LedgerReadDegraded).
+    df = load_ledger(Path(ledger), tolerate_unreadable=True)
     if df.empty:
         click.echo(f"No experiments in {ledger}")
         return
