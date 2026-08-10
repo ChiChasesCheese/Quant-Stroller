@@ -101,6 +101,13 @@ EW 市场的因果滚动实现 beta 是否在声明的中性阈值内(v0.4 教�
 
 1. **`run_experiment` 默认回读 ledger**:`effective_n = 本次 n_trials + ledger.family_history()` 里该 family 的历史累计(排除自身 exp_id,重跑不自我膨胀);`use_ledger_trials=False` 退回局部计数(学术对照用)。
 2. **存储语义**:每行记 `n_trials_effective`(写入时的全量计费),历史累计取该列 **max**(而非 sum)——对重跑、对共享同一预注册预算的 sweep 网格都幂等;老账本(无该列)回退为 sum(局部 `n_trials`)。`sweep()` 开跑前取一次 prior,每格点统一计 `grid + prior`。
+   ⚠️ **`sweep()` 必须收 `LedgerRoot.canonical()`,不能图省事传裸路径**:`LedgerRoot.coerce` 把
+   未具名的路径按 **scratch** 处理(保守方向——来路不明的目录不该被当成共享历史),于是那一轮的
+   格点既读不到 prior、也不进累计账。2026-08-10 之前这条其实**没法照做**:`_record_plateau`
+   对 `ledger_root` 直接做路径拼接,传 `LedgerRoot` 会在整个网格算完之后抛
+   `TypeError`,逼着调用方退回裸路径。现已修好(`ledger_root` 在
+   `quant.experiment.search` / `quant.experiment.harness` / `quant.experiment.gates` 统一接受
+   `LedgerRoot | Path | str`),历史上用裸路径跑过的 sweep,其试验数**不在**任何 family 的累计里。
 3. **`trials_sr_std` 用实测分布**:该方向历史 ≥3 次后,`deflated_sharpe_gate` 用**实测 Sharpe 标准差与解析零假设的较大者**(`max(realized, sqrt(ppy/n_obs))`)——DSR 原论文的 trial-dispersion 口径;实测离散度只能提高门槛、不能低于解析零假设;gate detail 的 `trials_sr_std_source` 标注用了哪个。
 4. **可见性**:`scoreboard`(CLI `quant scoreboard` / web 控制台记分板页,legacy Streamlit 同名 tab)新增 `cum_trials` + `dsr_prob` 列——每个方向的累计 N 与最佳 run 的 P(real) 一眼可见。
 
