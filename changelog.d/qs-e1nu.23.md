@@ -37,6 +37,10 @@ xfail 全红 + 5 条阳性对照绿),再修,主张转绿后摘除 xfail 成为�
     (`candidates=candidate_rows(ledger)`),而不是 import:`.importlinter` 的层序把 `quant.alpha` 排在
     `quant.experiment` **之下**,这个模块够不到那条规则。有行但无候选的 family 报 `UNDECLARED`(不是
     `untested` —— 搜索发生过,`n_runs` 照旧全数计),规则本身收口到 `ledger.candidate_rows`。
+    `catalog_table`(同模块的 deps-light 组合入口)一并透传候选池:它没有生产调用方,但它是公开、
+    有测试、且模块 docstring **曾指着它说**「web 端点原样提供这张表」的那一个 —— 而 web 端点其实
+    自己组合以便传候选池。一个没收窄的公开函数正是下一个接面把宽松那版拿回去的路;现在省略候选池
+    是调用点的**可见**选择。那句陈旧的 docstring 同时改掉。
 - **`load_ledger` 的并发读容错,收紧成「调用点显式 opt-in」。** ADR-0004 买的是无锁并行写,代价付在读侧:
   三个脚本同时追加主账时 duckdb 抛过 `TProtocolException`(事后串行重读干净、无文件损坏)。**竞态靠重试
   消解,这条对所有调用方一视同仁**,也就是生产那个症状的全部修复。真正需要选择的是「文件**持久**读不动」

@@ -435,6 +435,46 @@ def test_join_ledger_status_matches_catalog_table_composition() -> None:
     pd.testing.assert_frame_equal(composed, direct)
 
 
+def test_catalog_table_forwards_the_candidate_pool() -> None:
+    """``catalog_table`` 是最后一个还能不带候选判据投影状态的入口(qs-e1nu.23)。
+
+    它没有生产调用方,但它是公开的、有测试的、模块 docstring 曾指着它说「web 端点原样提供
+    这张表」—— 下一个接面的人会伸手拿它,然后悄悄拿回宽松那一版。所以它必须能把候选池
+    透传下去:省略候选池从此是调用点的一个**可见**选择,而不是这个函数替人做的默认。
+    """
+    from quant.experiment.ledger import candidate_rows
+
+    entries = [_entry("gen_rig", "top_overlay_rig")]
+    ledger = pd.DataFrame(
+        [
+            {
+                "exp_id": "rig_ctrl",
+                "family": "top_overlay_rig",
+                "verdict": "REJECT",
+                "sharpe": 0.61,
+                "stack": "overlay",
+                "arm": "control",
+            },
+            {  # 已申报的 family 里始终沉默的那一行 = 陈旧,不是 legacy
+                "exp_id": "rig_oracle",
+                "family": "top_overlay_rig",
+                "verdict": "PASS",
+                "sharpe": 1.010,
+                "stack": "overlay",
+                "arm": None,
+            },
+        ]
+    )
+
+    lenient = catalog_table(entries, ledger).set_index("id")
+    assert lenient.loc["gen_rig", "status"] == "PASS"  # 不传候选池 = 旧口径,原样保留
+
+    strict = catalog_table(entries, ledger, candidates=candidate_rows(ledger)).set_index("id")
+    assert strict.loc["gen_rig", "status"] == cat.UNDECLARED_STATUS
+    assert pd.isna(strict.loc["gen_rig", "sharpe"]), "1.010 是 oracle 的数,不许透过这个入口漏出"
+    assert int(strict.loc["gen_rig", "n_runs"]) == 2, "诚实 N 不缩水"
+
+
 def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
     """因子目录不许在记分板判 UNDECLARED 的同一份账本上继续报 PASS(qs-e1nu.23)。
 

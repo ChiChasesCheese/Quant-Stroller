@@ -8,8 +8,15 @@ combinatorial :mod:`quant.alpha.generator` pool, and web-scouted paper candidate
 style tags — and joins the experiment ledger for an honest per-factor gate status
 (PASS / REJECT / untested). Sources that cannot load (a missing optional extra) are
 reported in a ``skipped`` mapping, never silently dropped, mirroring
-``compute_library``'s contract. The web factor-catalog endpoint serves
-:func:`catalog_table` verbatim.
+``compute_library``'s contract.
+
+The status join is a **projection of the ledger, and not the only one** — the scoreboard
+projects the same rows. Both must read one candidate rule or the stricter of the two gets
+quietly undone (qs-e1nu.23), so :func:`join_ledger_status` takes the pool as an argument and
+every surface that renders a status passes it. The web factor-catalog endpoint composes
+``entries_table`` + ``join_ledger_status`` itself in order to pass it; it does **not** serve
+:func:`catalog_table`, which is the deps-light convenience for callers that have no ledger
+rule to hand.
 """
 
 from __future__ import annotations
@@ -416,12 +423,21 @@ def join_ledger_status(
     return table.apply(_join, axis=1).reset_index(drop=True)
 
 
-def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> pd.DataFrame:
-    """One web-ready table: entries flattened, then joined with ledger status.
+def catalog_table(
+    entries: list[CatalogEntry],
+    ledger: pd.DataFrame | None,
+    *,
+    candidates: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """One table: entries flattened, then joined with ledger status.
 
-    Thin composition of :func:`entries_table` + :func:`join_ledger_status` — kept as one
-    call for existing callers (the web endpoint always wants both freshly)."""
-    return join_ledger_status(entries_table(entries), ledger)
+    Thin composition of :func:`entries_table` + :func:`join_ledger_status`, forwarding
+    ``candidates`` so this convenience cannot become the lenient way back in. It is the last
+    entry point that *can* project a status without the candidate rule, and an un-narrowed
+    public function is precisely how the demotion gets quietly undone on the next surface
+    someone wires up (qs-e1nu.23) — omitting the pool is now a visible choice at the call
+    site, the same as calling :func:`join_ledger_status` directly."""
+    return join_ledger_status(entries_table(entries), ledger, candidates=candidates)
 
 
 def export_catalog(
