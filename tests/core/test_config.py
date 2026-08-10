@@ -309,7 +309,10 @@ class TestRedactSecrets:
         separator) reads tighter and passes every other case in this file, and it leaves this
         one leaking: measured on a real ``--showlocals`` render of a test holding the key in a
         local, 43 raw occurrences → 0 with the shipped pattern, 1 with that variant
-        (qs-e1nu.18 F2). Nothing else in the suite would have gone red.
+        (qs-e1nu.18 F2). Swapping the variant in and running the **whole 5230-test suite**
+        turns exactly one pre-existing test red — ``test_ordinary_source_code_is_not_rewritten``
+        on ``full = {**params, "api_token": …}`` — and that one catches the variant
+        *over*-redacting, not this *under*-redaction. Nothing caught the leak.
         """
         from quant.config import redact_secrets
 
@@ -324,8 +327,10 @@ class TestRedactSecrets:
         feeds this whole rendered reports, where a base64url blob or a long ``repr`` in
         captured output is exactly that run. With the bound, 32k costs ~63 ms.
 
-        The threshold is deliberately 200x the measured cost and 1/7 of the unbounded one, so
-        it distinguishes "bounded" from "quadratic" without being a benchmark (qs-e1nu.18).
+        The threshold is 32x the measured bounded cost and 1/7 of the unbounded one, so it
+        distinguishes "bounded" from "quadratic" without being a benchmark — a shared CI
+        runner would have to be 32x slower than this laptop to make it flake, while the
+        unbounded pattern misses it by 7x even on an idle machine (qs-e1nu.18).
         """
         import time
 

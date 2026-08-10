@@ -134,7 +134,7 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   实测:11 个必脱敏 + 9 个必逐字形态**零差异**,全仓爆炸半径仍是 65 行,颜色矩阵 28 格 + 真 pty
   3 格仍全 0;性能 120k 从 204 s → **233 ms**,32k 从 14.4 s → 63 ms,真报告不变(5 ms / 9 ms)。
   回归闸:`test_a_long_unbroken_token_does_not_take_the_run_down`(32k 字符,阈值 2 s ——
-  是实测值的 200 倍、无界版的 1/7,只区分「有界/二次」,不当 benchmark 用)。
+  实测 63 ms 的 **32 倍**、无界版 14.4 s 的 **1/7**,只区分「有界/二次」,不当 benchmark 用)。
 - **F3[MED] reason 长得像凭据的 skip 会崩整个 run**。skip 的 `longrepr` 是三元组
   `(path, lineno, reason)`,拍平成 `str` 会打爆 pytest 自己的断言。实测**两个**断言点,比复审报的
   更严重:`-ra` 路径的 `_folded_skips`(本仓 addopts 默认带 `-ra`)是收尾时的未捕获 `AssertionError`;

@@ -538,9 +538,10 @@ def _collect_report_through_the_hook(longrepr: object) -> _Report:
 def test_a_collection_time_failure_is_scrubbed_too() -> None:
     """本轮自查(不在复审清单里):模块**导入期**炸掉,`pytest_runtest_makereport` 根本不会被调。
 
-    那种失败产出的是 `CollectReport`,由 `pytest_make_collect_report` 造。实测(一个
-    import 期 `raise RuntimeError(f"… {带 key 的 URL}")`):接线之前收集错误里 key 印 2 次、
-    warnings summary 再印 1 次;接线之后收集错误 0 次。
+    那种失败产出的是 `CollectReport`,由 `pytest_make_collect_report` 造。实测(一个 import 期
+    `raise RuntimeError(f"… {带 key 的 URL}")`,**key 从环境变量取**,不让源码字面量灌水):
+    收集错误段 `origin/main` **1** 次 → 接线后 **0** 次;warnings summary 两边都是 1 次,
+    那条由 `pytest_terminal_summary` 从 `warning_message` 渲染,不经过任何 report,够不到。
 
     今天仓里没有 import 期发网络请求的模块(所以是地雷不是活故障),补它是因为这个 hook
     对外宣称的是「报告级覆盖」,而将来某个适配器测试在 import 期 `requests.get` 就正好落这儿。
@@ -567,8 +568,10 @@ def test_showlocals_does_not_render_the_key_out_of_a_frame_local() -> None:
     pytest 把帧局部变量按列对齐印成 ``api_token  = 'LIVE-KEY…'`` —— 标识符和 ``=`` 之间是
     **空白**。收紧分隔符时如果把「引号必须在分隔符**前**」当成规则(复审给的建议写法就是
     `(?:['\\"]\\s*:\\s*)|=`),这一条就会重新漏:实测在一份真的 `--showlocals` 报告上,原文
-    43 次、本分支的正则剩 **0** 次、那个变体剩 **1** 次,而**当时的整套测试无一变红**。
-    所以它得有一条自己的断言,而不是靠正则的注释托着。
+    43 次、本分支的正则剩 **0** 次、那个变体剩 **1** 次。把那个变体换进去跑**全量 5230 条**:
+    只有 1 条老测试变红(`test_ordinary_source_code_is_not_rewritten` 的 `full = {**params,
+    "api_token": …}`,抓的是那个变体**过**脱敏,不是**漏**脱敏)——也就是说这条**漏**在补上
+    本断言之前,全仓没有任何东西拦得住。所以它得有一条自己的断言,而不是靠正则的注释托着。
 
     自带阳性对照:先钉住「不脱敏时 pytest 确实把它印出来了」,否则这条永远没有能力答错。
     """
