@@ -517,18 +517,31 @@ CERTIFIED_SOURCES = (
 
 
 def provenance(root: Path) -> dict[str, Any]:
+    """Facts a reviewer can check, and none that they cannot.
+
+    ``git`` is trusted only when the repository it finds is the one this file lives in. Deployed as
+    a plain directory on fornax there is no ``.git`` here, and ``git`` happily walks up to whatever
+    unrelated repository owns the parent — the first run of this script recorded ``commit:
+    bb0e2b80 "ignore nested framework repo quant/"``, a commit from a different project. A receipt
+    that names the wrong commit is worse than one that names none, so when the toplevel does not
+    match we fall back to ``QS_E1NU7_COMMIT`` and say so in ``commit_source``. The content hashes
+    below are the field that actually binds this receipt to code: they need no trust at all.
+    """
+    repo = HERE.parent
+
     def git(*args: str) -> str:
         return subprocess.run(
-            ["git", *args], capture_output=True, text=True, check=False, cwd=HERE.parent
+            ["git", *args], capture_output=True, text=True, check=False, cwd=repo
         ).stdout.strip()
 
-    repo = HERE.parent
+    owned = Path(git("rev-parse", "--show-toplevel") or "/nonexistent").resolve() == repo.resolve()
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "generated_by": "research/qs_e1nu7_fornax_equivalence.py",
-        "commit": git("rev-parse", "HEAD") or os.environ.get("QS_E1NU7_COMMIT", ""),
-        "commit_subject": git("log", "-1", "--format=%s"),
-        "worktree_dirty": bool(git("status", "--porcelain")),
+        "commit": git("rev-parse", "HEAD") if owned else os.environ.get("QS_E1NU7_COMMIT", ""),
+        "commit_source": "git" if owned else "QS_E1NU7_COMMIT env (deployed without .git)",
+        "commit_subject": git("log", "-1", "--format=%s") if owned else "",
+        "worktree_dirty": bool(git("status", "--porcelain")) if owned else None,
         "source_sha256": {
             rel: hashlib.sha256((repo / rel).read_bytes()).hexdigest()
             for rel in CERTIFIED_SOURCES
