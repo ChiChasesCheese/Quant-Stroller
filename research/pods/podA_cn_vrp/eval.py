@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +31,7 @@ import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import cn_archive_root, cn_index_close, cn_price_frames
 from quant.data.options.provider import OptionVolPanel, OptionVolProvider, option_vol_panels
 from quant.data.options.signals import VrpRegimeOverlay, vrp_from_iv
 from quant.data.quality import audit_bars, audit_universe
@@ -47,11 +47,7 @@ from quant.macro.indicators import realized_volatility
 # Underlyings — ETF price first, index level as fallback (CN_DATASET=~/dataset/cn_stock):
 #   ~/dataset/cn_stock/daily/price/<code>.parquet         (date,close,factor,paused,...)  ETF/stock
 #   ~/dataset/cn_stock/index_daily/<code>.parquet         (date,close,...)                index level
-_CN_ENV = "CN_" + "DATASET"  # env name split so the layer-discipline AST scan sees no raw marker
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-FORNAX_DATASET = Path(os.environ.get("FORNAX_DATASET", str(Path.home() / "dataset")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index_daily"
+FORNAX_DATASET = cn_archive_root()
 # underlying id -> (ETF code, index code). The option archive's underlying key may be either
 # the ETF ticker or the exchange; we probe both price sources and label by ETF.
 UNDERLYINGS = {
@@ -72,19 +68,17 @@ LEDGER = Path("research/ledger")
 # ------------------------------------------------------------------------- underlying prices ----
 def _load_underlying_close(etf: str, index_code: str) -> tuple[pd.Series, str]:
     """Adjusted close for one underlying: ETF (close*factor, drop paused) first, index level else."""
-    fp = PRICE_DIR / f"{etf}.parquet"
-    if fp.exists():
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"])
+    frames = cn_price_frames([etf], columns=["date", "close", "factor", "paused"])
+    if etf in frames:
+        df = frames[etf]
         df = df[df["paused"] == 0.0]
         ts = pd.to_datetime(df["date"], utc=True)
         return pd.Series(
             (df["close"] * df["factor"]).to_numpy(), index=ts
         ).sort_index(), f"etf:{etf}"
-    ip = INDEX_DIR / f"{index_code}.XSHG.parquet"  # jqdata index files carry the .XSHG suffix
-    if ip.exists():
-        df = pd.read_parquet(ip, columns=["date", "close"])
-        ts = pd.to_datetime(df["date"], utc=True)
-        return pd.Series(df["close"].to_numpy(), index=ts).sort_index(), f"index:{index_code}"
+    level = cn_index_close(f"{index_code}.XSHG")  # jqdata index files carry the .XSHG suffix
+    if not level.empty:
+        return level, f"index:{index_code}"
     return pd.Series(dtype=float), "missing"
 
 

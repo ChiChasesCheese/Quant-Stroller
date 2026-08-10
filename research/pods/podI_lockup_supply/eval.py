@@ -61,7 +61,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -84,21 +83,19 @@ from quant.alpha.cn_lockup_supply import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import (
+    cn_axis,
+    cn_axis_available,
+    cn_iter_price_frames,
+    cn_pit_universe,
+)
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
 
-# ------------------------------------------------------------------ fornax data paths (I run) --
-# split env key literal to dodge the layer-discipline raw-marker (see podA / podF / podG).
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index"
-LOCKED_DIR = CN_DATASET / "locked_shares"
-UNIVERSE_FILES = {  # zz1000 = headline (microcap sleeve); hs300 = size control
-    "zz1000": INDEX_DIR / "components_zz1000.parquet",
-    "hs300": INDEX_DIR / "components_hs300.parquet",
-}
+# ------------------------------------------------------------------ fornax data axes (I run) ---
+# zz1000 = headline (microcap sleeve); hs300 = size control
+UNIVERSE_NAMES = ("zz1000", "hs300")
 
 FAMILY = "cn_lockup_supply"
 MARKET = "cn.stock"
@@ -139,15 +136,8 @@ LEDGER = HERE / "ledger"  # pod-local ledger — never pollutes research/ledger/
 
 
 # --------------------------------------------------------------------------- data loading ---------
-def _pit_universe(path: Path) -> pd.DataFrame:
-    comp = pd.read_parquet(path)  # columns: date, code (suffixed)
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
+def _pit_universe(name: str) -> pd.DataFrame:
+    return cn_pit_universe(name)
 
 
 def _price_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
@@ -160,11 +150,7 @@ def _price_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, pd.Seri
     close_cols: dict[str, pd.Series] = {}
     limit_cols: dict[str, pd.Series] = {}
     liq: dict[str, float] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp)
+    for code, df in cn_iter_price_frames(codes):  # streamed: zz1000 is ~1GB of frames at once
         if not {"date", "close", "factor", "paused"}.issubset(df.columns):
             continue
         df = df[df["paused"] == 0.0]
@@ -194,10 +180,10 @@ def _price_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, pd.Seri
 
 
 def _locked_frame() -> pd.DataFrame:
-    files = sorted(LOCKED_DIR.glob("locked_*.parquet"))
-    if not files:
-        raise FileNotFoundError(f"no locked_*.parquet under {LOCKED_DIR}")
-    return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    locked = cn_axis("locked_shares")
+    if locked.empty:
+        raise FileNotFoundError("no locked_shares shards on this host")
+    return locked
 
 
 def _bars_frame(code: str, close: pd.Series) -> pd.DataFrame:
@@ -890,7 +876,7 @@ def _synthetic() -> tuple[dict[str, tuple[pd.DataFrame, pd.DataFrame]], pd.DataF
 
 
 def _load_fornax(name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    member = _pit_universe(UNIVERSE_FILES[name])
+    member = _pit_universe(name)
     ever = list(member.columns)
     print(f"universe {name}: {len(ever)} ever-member names")
     close, at_limit, _liq = _price_panels(ever)
@@ -918,11 +904,11 @@ def main() -> None:
         panels, locked = _synthetic()
         label_suffix = "synthetic"
     else:
-        if not LOCKED_DIR.exists():
-            print(f"NO locked_shares at {LOCKED_DIR} — run on fornax. Use --synthetic locally.")
+        if not cn_axis_available("locked_shares"):
+            print("NO locked_shares on this host — run on fornax. Use --synthetic locally.")
             return
         locked = _locked_frame()
-        panels = {name: _load_fornax(name) for name in UNIVERSE_FILES}
+        panels = {name: _load_fornax(name) for name in UNIVERSE_NAMES}
         label_suffix = "cn"
 
     rate_diag = rate_column_diagnostics(locked)

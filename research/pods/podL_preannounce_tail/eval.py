@@ -56,7 +56,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -83,19 +82,19 @@ from quant.alpha.earnings_preannouncement_v2 import (
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.core.market_structure import ConstructFn, MarketStructure
+from quant.data.cn_ashare import (
+    cn_adjusted_close,
+    cn_axis,
+    cn_axis_available,
+    cn_pit_universe,
+)
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
 
-# ------------------------------------------------------------------ fornax data paths (I run) --
-# split env key literal to dodge the layer-discipline raw-marker (see podA / podF v1 / podF2).
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index"
-FORECAST = CN_DATASET / "finance_extra" / "fin_forecast.parquet"
+# ------------------------------------------------------------------ fornax data axes (I run) ---
 # zz1000 microcap PIT universe — identical to v1/v2 so the baseline is a true reproduction.
-UNIVERSE_FILE = INDEX_DIR / "components_zz1000.parquet"
+UNIVERSE = "zz1000"
 
 # ---------------------------------------------------------------- pre-registered configuration ----
 MARKET = "cn.stock"
@@ -145,32 +144,13 @@ class Arm:
 
 # --------------------------------------------------------------------------- data loading ---------
 def _pit_universe() -> pd.DataFrame:
-    comp = pd.read_parquet(UNIVERSE_FILE)  # columns: date, code (suffixed)
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
+    return cn_pit_universe(UNIVERSE)
 
 
 def _adjusted_close(codes: list[str]) -> pd.DataFrame:
     """Back-adjusted close (date x code): ``close * factor``, ``paused == 0`` bars only."""
-    cols: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp)
-        if not {"date", "close", "factor", "paused"}.issubset(df.columns):
-            continue
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        cols[code] = pd.Series((df["close"] * df["factor"]).to_numpy(), index=ts)
-    return pd.DataFrame(cols).sort_index()
+    close, _ = cn_adjusted_close(codes)
+    return close
 
 
 def _base(code: str) -> str:
@@ -660,7 +640,7 @@ def _evaluate(
         "family": FAMILY,
         "market": MARKET,
         "label": label,
-        "universe": UNIVERSE_FILE.name,
+        "universe": f"components_{UNIVERSE}.parquet",  # kept verbatim: a delivered results.json key
         "n_names": int(close.shape[1]),
         "n_preannounce_events_matched": int(n_events),
         "span": [str(close.index.min().date()), str(close.index.max().date())],
@@ -858,14 +838,14 @@ def _synthetic() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def _load_fornax() -> tuple[pd.DataFrame, pd.DataFrame]:
-    forecast = pd.read_parquet(FORECAST)
+    forecast = cn_axis("fin_forecast")
     print(f"fin_forecast columns: {list(forecast.columns)}")
     if "pub_date" in forecast.columns:
         pub = pd.to_datetime(forecast["pub_date"], utc=True)
         print(f"  pub_date coverage: {pub.min().date()} -> {pub.max().date()}  (n={len(pub)})")
     member = _pit_universe()
     ever = list(member.columns)
-    print(f"universe {UNIVERSE_FILE.name}: {len(ever)} ever-member names")
+    print(f"universe {UNIVERSE}: {len(ever)} ever-member names")
     close = _adjusted_close(ever)
     mask = (
         member.reindex(close.index, method="ffill")
@@ -903,8 +883,8 @@ def main() -> None:
         close, forecast = _synthetic()
         label = "synthetic"
     else:
-        if not FORECAST.exists():
-            print(f"NO fin_forecast at {FORECAST} — run on fornax. Use --synthetic locally.")
+        if not cn_axis_available("fin_forecast"):
+            print("NO fin_forecast on this host — run on fornax. Use --synthetic locally.")
             return
         close, forecast = _load_fornax()
         label = "cn_preannounce_tail"

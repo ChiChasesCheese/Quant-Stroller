@@ -16,15 +16,14 @@ Honest: combination only helps if the sleeves are real-but-uncorrelated, not pur
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pandas as pd
 
 from quant.alpha.cross_section import low_vol_long, monthly_long
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
+from quant.data.cn_ashare import cn_root
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.portfolio.construction import risk_parity
 
@@ -137,10 +136,7 @@ def sleeve_crypto_momentum() -> pd.Series:
 
 
 def sleeve_commodity_momentum() -> pd.Series:
-    base = (
-        Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent
-        / "commodities"
-    )
+    base = cn_root().parent / "commodities"
     keep = [
         "ALUMINUM",
         "COPPER",

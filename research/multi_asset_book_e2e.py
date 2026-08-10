@@ -17,9 +17,7 @@ crisis-year table so the trend convexity is visible, not just the headline Sharp
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,6 +25,7 @@ import pandas as pd
 from quant.alpha.cross_section import low_vol_long, monthly_long
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
+from quant.data.cn_ashare import cn_root
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.portfolio.construction import risk_parity
 
@@ -111,10 +110,7 @@ def _us_close() -> pd.DataFrame:
 
 
 def _commodity_close() -> pd.DataFrame:
-    base = (
-        Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))).parent
-        / "commodities"
-    )
+    base = cn_root().parent / "commodities"
     cols = {}
     for name in COMMODS:
         fp = base / f"{name}.parquet"

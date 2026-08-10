@@ -24,21 +24,20 @@ counting all PEAD-related configs tried this campaign).
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from quant.core.market_structure import MarketStructure
 from quant.core.symbols import Symbol
+from quant.data.cn_ashare import cn_root
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import vol_target
 
-DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
+DATASET = cn_root()
 IND = DATASET / "financials" / "indicator.parquet"
 LEDGER = LedgerRoot.canonical()
 START, END = datetime(2005, 1, 1, tzinfo=UTC), datetime(2026, 6, 30, tzinfo=UTC)

@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -43,21 +42,13 @@ from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.backtest.regime import regime_breakdown
 from quant.core.cost_model import resolve_fee_bps
+from quant.data.cn_ashare import cn_index_components, cn_iter_price_frames
 from quant.data.quality import audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
 
-# --------------------------------------------------------------------------- fornax data paths
-_CN_ENV = "CN_" + "DATASET"  # env name split so the layer-discipline AST scan sees no raw marker
-DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = DATASET / "daily" / "price"
-INDEX_DIR = DATASET / "index"
-COMPONENT_FILES = {  # PIT constituents → add/delete events (broad multi-index universe)
-    "hs300": INDEX_DIR / "components_hs300.parquet",
-    "zz500": INDEX_DIR / "components_zz500.parquet",
-    "zz1000": INDEX_DIR / "components_zz1000.parquet",
-    "sz50": INDEX_DIR / "components_sz50.parquet",
-}
+# PIT constituents → add/delete events (broad multi-index universe)
+COMPONENT_INDICES = ("hs300", "zz500", "zz1000", "sz50")
 
 MARKET = "cn.stock"
 COST_SCENARIO = "central"  # ~21bps one-way measured HS300+ZZ500 (config default for cn.stock)
@@ -75,16 +66,11 @@ LEDGER = Path("research/ledger")
 # --------------------------------------------------------------------------- data loading (fornax)
 def _load_components() -> pd.DataFrame:
     """Union the available index constituent files into one long-format ``[date, code]`` frame."""
-    frames: list[pd.DataFrame] = []
-    for name, fp in COMPONENT_FILES.items():
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "code"])
-        frames.append(df)
-        print(f"  {name}: {len(df)} membership rows")
-    if not frames:
-        raise FileNotFoundError(f"no component files under {INDEX_DIR}")
-    return pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
+    comp = cn_index_components(COMPONENT_INDICES)
+    if comp.empty:
+        raise FileNotFoundError(f"no index components on this host for {list(COMPONENT_INDICES)}")
+    print(f"  {len(comp)} membership rows across {list(COMPONENT_INDICES)}")
+    return comp
 
 
 def _adjusted_close_and_bars(
@@ -94,11 +80,7 @@ def _adjusted_close_and_bars(
     per-code OHLCV bars frame (for ``audit_bars``). Suspended days (``paused``) are dropped."""
     cols: dict[str, pd.Series] = {}
     bars: dict[str, pd.DataFrame] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp)
+    for code, df in cn_iter_price_frames(codes):  # streamed: 3.5k frames must not sit side by side
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
         if df.empty:
@@ -126,7 +108,7 @@ def load_cn() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.DataFrame]]:
     """(close, membership, bars) for the survivorship-free PIT reconstitution universe."""
     comp = _load_components()
     ever = sorted(set(comp["code"]))
-    print(f"universe: {len(ever)} ever-member codes across {len(COMPONENT_FILES)} indices")
+    print(f"universe: {len(ever)} ever-member codes across {len(COMPONENT_INDICES)} indices")
     close, bars = _adjusted_close_and_bars(ever)
     close = close.dropna(how="all", axis=0).dropna(how="all", axis=1)
     membership = membership_panel(comp[comp["code"].isin(close.columns)], close.index)

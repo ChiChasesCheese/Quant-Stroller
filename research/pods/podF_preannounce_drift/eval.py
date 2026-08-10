@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -39,23 +38,18 @@ from quant.alpha.earnings_preannouncement import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import cn_adjusted_close, cn_axis, cn_axis_available, cn_pit_universe
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
 
-# ------------------------------------------------------------------ fornax data paths (I run) --
-# split env key literal to dodge the layer-discipline raw-marker (see podA).
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index"
+# ------------------------------------------------------------------ fornax data axes (I run) ---
 # 业绩预告 (pre-announcement) archive — PIT event source. Schema (self-checked at read time):
 #   code, name, end_date(报告期), pub_date(预告发布日, PIT KEY), type_id, type(业绩大幅上升/下降/扭亏…),
 #   profit_min, profit_max, profit_last, profit_ratio_min, profit_ratio_max, content
-FORECAST = CN_DATASET / "finance_extra" / "fin_forecast.parquet"
 # PIT survivorship-free universe: zz1000 (microcap — where pre-announcement drift is strongest;
 # project memory: zz1000 微盘 sleeve confirmed). Codes carry the .XSHE/.XSHG suffix = price filename.
-UNIVERSE_FILE = INDEX_DIR / "components_zz1000.parquet"
+UNIVERSE = "zz1000"
 
 FRAC = 0.2  # long the top 20% of live positive surprises
 STALE_DAYS = 90  # drift-holding horizon (a quarter) — surprise goes stale after this
@@ -71,30 +65,13 @@ LEDGER = Path("research/ledger")
 # --------------------------------------------------------------------------- PIT universe -------
 def _pit_universe() -> pd.DataFrame:
     """Daily membership mask (rebalance dates ffill'd) -> date x suffixed-code bool."""
-    comp = pd.read_parquet(UNIVERSE_FILE)  # columns: date, code (suffixed)
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
+    return cn_pit_universe(UNIVERSE)
 
 
 def _adjusted_close_panel(codes: list[str]) -> pd.DataFrame:
     """Back-adjusted close (close*factor), drop suspended bars; date x suffixed-code, UTC index."""
-    cols: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"])
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        cols[code] = pd.Series((df["close"] * df["factor"]).to_numpy(), index=ts)
-    return pd.DataFrame(cols).sort_index()
+    close, _ = cn_adjusted_close(codes)
+    return close
 
 
 def _base(code: str) -> str:
@@ -274,7 +251,7 @@ def _evaluate(close: pd.DataFrame, forecast: pd.DataFrame, *, label: str) -> dic
 
     return {
         "label": label,
-        "universe": UNIVERSE_FILE.name,
+        "universe": f"components_{UNIVERSE}.parquet",  # kept verbatim: a delivered results.json key
         "n_names": int(close.shape[1]),
         "n_preannounce_events_matched": int(n_events),
         "span": [str(close.index.min().date()), str(close.index.max().date())],
@@ -378,7 +355,7 @@ def _synthetic() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def _load_fornax() -> tuple[pd.DataFrame, pd.DataFrame]:
-    forecast = pd.read_parquet(FORECAST)
+    forecast = cn_axis("fin_forecast")
     # ---- self-check (as instructed): print schema + type vocabulary + pub_date coverage ----
     print(f"fin_forecast columns: {list(forecast.columns)}")
     if "type" in forecast.columns:
@@ -393,7 +370,7 @@ def _load_fornax() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     member = _pit_universe()
     ever = list(member.columns)
-    print(f"universe {UNIVERSE_FILE.name}: {len(ever)} ever-member names")
+    print(f"universe {UNIVERSE}: {len(ever)} ever-member names")
     close = _adjusted_close_panel(ever)
     mask = (
         member.reindex(close.index, method="ffill")
@@ -417,8 +394,8 @@ def main() -> None:
         close, forecast = _synthetic()
         label = "synthetic"
     else:
-        if not FORECAST.exists():
-            print(f"NO fin_forecast at {FORECAST} — run on fornax. Use --synthetic locally.")
+        if not cn_axis_available("fin_forecast"):
+            print("NO fin_forecast on this host — run on fornax. Use --synthetic locally.")
             return
         close, forecast = _load_fornax()
         label = "cn_preannounce"
