@@ -58,6 +58,11 @@ def _walk(cmd: click.Command, path: tuple[str, ...], ctx: click.Context | None) 
 
     Built through a real parent-context chain so each ``Usage:`` line carries the full
     command path (``quant research-loop status``), which is part of what we are pinning.
+
+    Children are enumerated through ``list_commands``/``get_command`` rather than the raw
+    ``.commands`` dict: those are the two methods click itself calls when it renders the
+    ``Commands:`` block, so this walk sees exactly what a user sees — including for a group
+    that resolves its subcommands lazily.
     """
     info_name = path[-1] if path else "quant"
     node_ctx = click.Context(
@@ -66,8 +71,10 @@ def _walk(cmd: click.Command, path: tuple[str, ...], ctx: click.Context | None) 
     header = "$ " + " ".join(("quant", *path)) + " --help"
     screens = [f"{'=' * len(header)}\n{header}\n{'=' * len(header)}\n{cmd.get_help(node_ctx)}\n"]
     if isinstance(cmd, click.Group):
-        for name in sorted(cmd.commands):
-            screens.extend(_walk(cmd.commands[name], (*path, name), node_ctx))
+        for name in cmd.list_commands(node_ctx):
+            child = cmd.get_command(node_ctx, name)
+            assert child is not None, f"{name} listed but not resolvable"
+            screens.extend(_walk(child, (*path, name), node_ctx))
     return screens
 
 
@@ -101,7 +108,8 @@ def test_help_digest() -> None:
 
 def test_root_lists_every_top_level_entry() -> None:
     """A dropped command would still leave matching text for every surviving one."""
-    assert len(cli.commands) == N_ROOT_ENTRIES
+    ctx = click.Context(cli, info_name="quant")
+    assert len(cli.list_commands(ctx)) == N_ROOT_ENTRIES
 
 
 def test_every_screen_is_present() -> None:
