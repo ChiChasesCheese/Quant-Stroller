@@ -270,11 +270,12 @@ def _gen_catalog() -> str:
         import pandas as pd
 
         from quant.alpha.catalog import join_ledger_status, load_or_build_entries_table
-        from quant.experiment.ledger import load_ledger
+        from quant.experiment.ledger import candidate_rows, load_ledger
 
         research = _ROOT / "research"
         try:
-            ledger = load_ledger(research / "ledger")
+            # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
+            ledger = load_ledger(research / "ledger", tolerate_unreadable=True)
         except Exception:
             ledger = pd.DataFrame()
         seeds = [
@@ -288,7 +289,9 @@ def _gen_catalog() -> str:
             vault_root=research / "vault",
             ledger=ledger,
         )
-        table = join_ledger_status(entities, ledger)
+        # Same candidate rule as the 研究记分板 page (qs-e1nu.23) — two pages of one site must
+        # not disagree about whether a row is this direction's result.
+        table = join_ledger_status(entities, ledger, candidates=candidate_rows(ledger))
     except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
         lines.append(f"(本次构建环境无法生成快照:`{type(e).__name__}: {e}`)")
         lines.append(_live_footer(depth="live"))
@@ -368,7 +371,8 @@ def _gen_scoreboard() -> str:
         from quant.experiment.ledger import load_ledger
         from quant.experiment.report import scoreboard_markdown
 
-        ledger = load_ledger(_ROOT / "research" / "ledger")
+        # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
+        ledger = load_ledger(_ROOT / "research" / "ledger", tolerate_unreadable=True)
         return scoreboard_markdown(ledger, generated_at=stamp)
     except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
         return (

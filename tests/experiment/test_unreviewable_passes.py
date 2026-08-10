@@ -179,7 +179,12 @@ def test_a_legacy_ledger_without_the_columns_does_not_crash() -> None:
 
 
 def test_the_scoreboard_marks_them_rather_than_showing_a_clean_win() -> None:
-    """记分板是给人看的那一面。把不可复核的 PASS 混在真 PASS 里展示,就是当初静默跳过闸门的第二幕。"""
+    """记分板是给人看的那一面。把不可复核的 PASS 混在真 PASS 里展示,就是当初静默跳过闸门的第二幕。
+
+    fixture 显式申报 ``arm="strategy"``:这两行考的是「PASS 可不可复核」,而未申报的 overlay 行
+    在 qs-e1nu.23 之后连判决都不呈现(``unreviewable`` 也跟着掩掉 —— 那是从被压制的主张派生出来的
+    评注)。不写 arm 的话这条测试会变成在考降级,而不是在考它自己声称的那件事。
+    """
     from quant.experiment.ledger import scoreboard
 
     led = _led(
@@ -190,6 +195,7 @@ def test_the_scoreboard_marks_them_rather_than_showing_a_clean_win() -> None:
                 "verdict": "PASS",
                 "sharpe": 0.9,
                 "stack": "overlay",
+                "arm": "strategy",
                 "benchmark_sharpe": None,
                 "ts_n_obs": None,
                 "n_trials": 1,
@@ -200,6 +206,7 @@ def test_the_scoreboard_marks_them_rather_than_showing_a_clean_win() -> None:
                 "verdict": "PASS",
                 "sharpe": 0.8,
                 "stack": "overlay",
+                "arm": "strategy",
                 "benchmark_sharpe": 0.4,
                 "ts_n_obs": 2500,
                 "n_trials": 1,

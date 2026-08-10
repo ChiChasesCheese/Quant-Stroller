@@ -100,7 +100,8 @@ def _jungle_runs(*, limit: int) -> list[RecentRunView]:
 
 def _safe_ledger() -> pd.DataFrame:
     try:
-        return load_ledger(_LEDGER_ROOT)
+        # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
+        return load_ledger(_LEDGER_ROOT, tolerate_unreadable=True)
     except Exception:
         return pd.DataFrame()
 

@@ -8,8 +8,15 @@ combinatorial :mod:`quant.alpha.generator` pool, and web-scouted paper candidate
 style tags — and joins the experiment ledger for an honest per-factor gate status
 (PASS / REJECT / untested). Sources that cannot load (a missing optional extra) are
 reported in a ``skipped`` mapping, never silently dropped, mirroring
-``compute_library``'s contract. The web factor-catalog endpoint serves
-:func:`catalog_table` verbatim.
+``compute_library``'s contract.
+
+The status join is a **projection of the ledger, and not the only one** — the scoreboard
+projects the same rows. Both must read one candidate rule or the stricter of the two gets
+quietly undone (qs-e1nu.23), so :func:`join_ledger_status` takes the pool as an argument and
+every surface that renders a status passes it. The web factor-catalog endpoint composes
+``entries_table`` + ``join_ledger_status`` itself in order to pass it; it does **not** serve
+:func:`catalog_table`, which is the deps-light convenience for callers that have no ledger
+rule to hand.
 """
 
 from __future__ import annotations
@@ -327,43 +334,110 @@ def entries_table(entries: list[CatalogEntry]) -> pd.DataFrame:
     return table
 
 
-def join_ledger_status(table: pd.DataFrame, ledger: pd.DataFrame | None) -> pd.DataFrame:
+#: What this table shows for a family that was searched but never declared a candidate row.
+#: Value-identical to ``quant.experiment.ledger.VERDICT_UNDECLARED`` and pinned equal by
+#: ``tests/alpha/test_alpha_catalog.py`` — spelled out again rather than imported because the
+#: ``.importlinter`` tier spine puts ``quant.alpha`` BELOW ``quant.experiment``.
+UNDECLARED_STATUS = "UNDECLARED"
+
+
+def _best_per_family(pool: pd.DataFrame) -> pd.DataFrame:
+    """One row per family — max Sharpe, with the all-NA guard the narrowed pool made necessary.
+
+    ``groupby(...).idxmax()`` returns NaN for a group whose scores are all NA, and the
+    ``pool.loc[...]`` that follows then dies with ``KeyError: '[nan] not in index'`` — taking
+    the whole factor-catalog page (and ``/api/reports/factor-catalog``) with it, not just the
+    one family. Reading over the *whole* ledger this was unreachable in practice: some row of a
+    family had a score. Narrowing ``pool`` to candidates made "the candidate rows have no
+    Sharpe while a non-candidate does" reachable for the first time — the same shape
+    ``quant.experiment.ledger._headline_index`` guards on the scoreboard side, so both
+    projections of this rule survive it (qs-e1nu.23).
+
+    A family with nothing comparable still gets its line, carried by its first row: the caller
+    reports that row's verdict with no Sharpe, and never borrows a non-candidate's number."""
+    if pool.empty:
+        return pd.DataFrame(index=pd.Index([], name="family"))
+    scores = pd.to_numeric(pool["sharpe"], errors="coerce")
+    idx = [
+        grp.idxmax() if bool(grp.notna().any()) else grp.index[0]
+        for _, grp in scores.groupby(pool["family"], sort=False)
+    ]
+    return pool.loc[idx].set_index("family")
+
+
+def join_ledger_status(
+    table: pd.DataFrame,
+    ledger: pd.DataFrame | None,
+    *,
+    candidates: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     """Join a flattened entries table with the best ledger run per family (in place of copy).
 
     The join is best-effort by name: a ledger ``family`` equal to the entry's family OR
-    the entry's id counts as that factor's gate history (max-Sharpe row wins, mirroring
-    the scoreboard). Anything unmatched is honestly ``untested``. This is the deps-light
-    half — reading the committed ledger needs no optional extra — so callers should run
-    it fresh on every read (request / build), even when ``table`` came from a persisted
-    snapshot, to never show stale judgments."""
+    the entry's id counts as that factor's gate history (max-Sharpe row wins). Anything
+    unmatched is honestly ``untested``. This is the deps-light half — reading the committed
+    ledger needs no optional extra — so callers should run it fresh on every read
+    (request / build), even when ``table`` came from a persisted snapshot, to never show
+    stale judgments. Matching stays by RAW spelling: this table's key is the factor's own
+    name, and collapsing aliases here would attach one direction's history to another entry.
+
+    ``candidates`` is the subset of ``ledger`` whose rows may stand as a family's RESULT —
+    pass :func:`quant.experiment.ledger.candidate_rows`. Without it this function is a second,
+    more lenient projection of the same rows: blind to ``arm``, it happily reports a status
+    the scoreboard has already demoted to ``UNDECLARED``. That is not theoretical — measured on
+    the live canonical ledger, the catalog reported **8 PASS** against the board's **4** and
+    headlined ``top_overlay_rig`` at **1.010**, the exact look-ahead oracle the board had just
+    stopped presenting, on a page rendered from the same file (qs-e1nu.23). Both live callers
+    (``/api/reports/factor-catalog`` and the docs hook) inject it.
+
+    Injected rather than imported because ``.importlinter`` layers ``quant.alpha`` BELOW
+    ``quant.experiment``: this module may not reach the rule, so the rule is handed down from a
+    caller that may. A family present in ``ledger`` but absent from ``candidates`` reports
+    :data:`UNDECLARED_STATUS` with no Sharpe — never ``untested`` (the search happened, and
+    ``n_runs`` still counts every run of it) and never a verdict."""
     if table.empty or ledger is None or ledger.empty or "family" not in ledger.columns:
         return table
 
-    best = ledger.loc[ledger.groupby("family")["sharpe"].idxmax()].set_index("family")
-    n_runs = ledger.groupby("family").size()
+    pool = ledger if candidates is None else candidates
+    best = _best_per_family(pool)
+    n_runs = ledger.groupby("family").size()  # honest N: every run, candidate or not
 
     def _join(row: pd.Series) -> pd.Series:
         # vault_<family>: gate_vault_factor's recorded name for battery-gated factors
         for key in (row["family"], row["id"], f"vault_{row['family']}", f"vault_{row['id']}"):
+            if key not in n_runs.index:
+                continue
             if key in best.index:
                 hit = best.loc[key]
                 row["status"] = str(hit.get("verdict", "untested"))
                 row["sharpe"] = float(hit.get("sharpe", float("nan")))
                 if "dsr_prob" in best.columns and pd.notna(hit.get("dsr_prob")):
                     row["dsr_prob"] = float(hit["dsr_prob"])
-                row["n_runs"] = int(n_runs.loc[key])
-                break
+            else:  # searched, but not one row of it declared itself a candidate
+                row["status"] = UNDECLARED_STATUS
+                row["sharpe"] = float("nan")
+            row["n_runs"] = int(n_runs.loc[key])
+            break
         return row
 
     return table.apply(_join, axis=1).reset_index(drop=True)
 
 
-def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> pd.DataFrame:
-    """One web-ready table: entries flattened, then joined with ledger status.
+def catalog_table(
+    entries: list[CatalogEntry],
+    ledger: pd.DataFrame | None,
+    *,
+    candidates: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """One table: entries flattened, then joined with ledger status.
 
-    Thin composition of :func:`entries_table` + :func:`join_ledger_status` — kept as one
-    call for existing callers (the web endpoint always wants both freshly)."""
-    return join_ledger_status(entries_table(entries), ledger)
+    Thin composition of :func:`entries_table` + :func:`join_ledger_status`, forwarding
+    ``candidates`` so this convenience cannot become the lenient way back in. It is the last
+    entry point that *can* project a status without the candidate rule, and an un-narrowed
+    public function is precisely how the demotion gets quietly undone on the next surface
+    someone wires up (qs-e1nu.23) — omitting the pool is now a visible choice at the call
+    site, the same as calling :func:`join_ledger_status` directly."""
+    return join_ledger_status(entries_table(entries), ledger, candidates=candidates)
 
 
 def export_catalog(

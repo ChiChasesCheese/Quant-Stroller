@@ -195,7 +195,8 @@ export function FactorZooPage() {
 
           <p className="text-[13px] text-stripe-gray">
             status=untested 表示尚未进 run_experiment 闸门;判决行来自 committed ledger(按族取最高
-            Sharpe 的一次 run,与记分板同口径)。
+            Sharpe 的一次**候选** run,与记分板同一条判据)。status=UNDECLARED 表示这个方向跑过、但没有
+            一行申报自己是候选臂(`arm` 空 = 未申报),所以它没有可报的成绩 —— 不是「没测过」。
           </p>
         </>
       )}
