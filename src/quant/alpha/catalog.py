@@ -334,6 +334,30 @@ def entries_table(entries: list[CatalogEntry]) -> pd.DataFrame:
 UNDECLARED_STATUS = "UNDECLARED"
 
 
+def _best_per_family(pool: pd.DataFrame) -> pd.DataFrame:
+    """One row per family — max Sharpe, with the all-NA guard the narrowed pool made necessary.
+
+    ``groupby(...).idxmax()`` returns NaN for a group whose scores are all NA, and the
+    ``pool.loc[...]`` that follows then dies with ``KeyError: '[nan] not in index'`` — taking
+    the whole factor-catalog page (and ``/api/reports/factor-catalog``) with it, not just the
+    one family. Reading over the *whole* ledger this was unreachable in practice: some row of a
+    family had a score. Narrowing ``pool`` to candidates made "the candidate rows have no
+    Sharpe while a non-candidate does" reachable for the first time — the same shape
+    ``quant.experiment.ledger._headline_index`` guards on the scoreboard side, so both
+    projections of this rule survive it (qs-e1nu.23).
+
+    A family with nothing comparable still gets its line, carried by its first row: the caller
+    reports that row's verdict with no Sharpe, and never borrows a non-candidate's number."""
+    if pool.empty:
+        return pd.DataFrame(index=pd.Index([], name="family"))
+    scores = pd.to_numeric(pool["sharpe"], errors="coerce")
+    idx = [
+        grp.idxmax() if bool(grp.notna().any()) else grp.index[0]
+        for _, grp in scores.groupby(pool["family"], sort=False)
+    ]
+    return pool.loc[idx].set_index("family")
+
+
 def join_ledger_status(
     table: pd.DataFrame,
     ledger: pd.DataFrame | None,
@@ -368,11 +392,7 @@ def join_ledger_status(
         return table
 
     pool = ledger if candidates is None else candidates
-    best = (
-        pool.loc[pool.groupby("family")["sharpe"].idxmax()].set_index("family")
-        if not pool.empty
-        else pd.DataFrame(index=pd.Index([], name="family"))
-    )
+    best = _best_per_family(pool)
     n_runs = ledger.groupby("family").size()  # honest N: every run, candidate or not
 
     def _join(row: pd.Series) -> pd.Series:

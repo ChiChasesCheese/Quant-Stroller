@@ -57,11 +57,15 @@ xfail 全红 + 5 条阳性对照绿),再修,主张转绿后摘除 xfail 成为�
     半写 parquet,而是 duckdb 对 churn 中目录做 listing 的竞态;测试用截断文件覆盖的是**同一条容错路径**,
     不声称复现了那个异常。**留下的成本**:一个持久损坏的文件会让此后每一次容忍读都先付 3 次失败 glob +
     100ms backoff —— 这是重试的代价,换的是竞态自愈;它意味着坏文件必须由人清掉,而不是被读侧养着。
-- **候选池收窄引入的一条新崩溃路径,顺手堵掉。** `idxmax` 现在跑在子集上,若某 family 的候选行 `sharpe`
-  全是 NA 而非候选行有真值,`idxmax` 返回 NaN、`df.loc[[nan]]` 抛 `KeyError`(并伴随 pandas 承诺将来
-  改抛的 `FutureWarning`)。经 harness 不可达(`test_ledger_sharpe_is_finite` 是硬闸),但 `union_by_name`
-  会把缺 `sharpe` 列的旧 parquet 读成 NULL。现在退回该候选池的第一行当元数据载体 —— 仍然绝不去借
-  非候选行的分数。
+- **候选池收窄引入的一条新崩溃路径,两个投影都堵掉。** `idxmax` 现在跑在子集上,若某 family 的候选行
+  `sharpe` 全是 NA 而非候选行有真值,`idxmax` 返回 NaN、`df.loc[[nan]]` 抛 `KeyError`(并伴随 pandas
+  承诺将来改抛的 `FutureWarning`)。经 harness 不可达(`test_ledger_sharpe_is_finite` 是硬闸),但
+  `union_by_name` 会把缺 `sharpe` 列的旧 parquet 读成 NULL。现在退回该候选池的第一行当元数据载体
+  —— 仍然绝不去借非候选行的分数。
+  **`join_ledger_status` 有完全相同的一行**(`pool.groupby("family")["sharpe"].idxmax()`),而它的
+  `pool` 正是本票刚刚收窄的那个,所以同一个缺陷同一次被引入了两处;只修记分板那处等于把 bug 从一页
+  挪到另一页,何况这条路上的 `KeyError` 会把整个 `/api/reports/factor-catalog` 打成 500(不是只掉一族)。
+  两处各有测试,`_best_per_family` 与 `_headline_index` 是同一条规则的两侧。
 
 **动投影不动日志(ADR-0004)**:append-only 日志一行未改,`UNDECLARED` 永不写回 parquet,
 `family_history` / `_cumulative_trials` 一个字未动 —— 被降级的行照旧全额计费,搜索真的发生过,

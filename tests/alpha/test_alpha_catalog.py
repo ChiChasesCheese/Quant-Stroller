@@ -484,6 +484,64 @@ def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
     assert joined.loc["gen_mom", "sharpe"] == 0.6
 
 
+def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score() -> None:
+    """注入候选池把 ``idxmax`` 挪到了子集上,目录页继承了记分板同一个全 NA 缺陷(qs-e1nu.23)。
+
+    ``_headline_index`` 在记分板那边加了 guard,而这里的
+    ``pool.groupby("family")["sharpe"].idxmax()`` 没有:全 NA 的组返回 NaN,``pool.loc[...]``
+    随即抛 ``KeyError``。收紧之前 ``pool`` 是整本账,非候选行的分数会顺手把这一族捞出来;
+    收紧之后「候选行全无 sharpe、非候选行有」第一次可达 —— 和记分板那条一模一样的形状,
+    只是这条路上的失败会把整个 ``/api/reports/factor-catalog`` 打成 500。
+    """
+    from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
+    from quant.experiment.ledger import candidate_rows
+
+    entries = [_entry("gen_x", "fam"), _entry("gen_y", "other")]
+    ledger = pd.DataFrame(
+        [
+            # 候选(申报过 strategy),但这一行没有 sharpe —— union_by_name 把缺列的旧
+            # parquet 读成 NULL,所以手写/legacy 文件产得出这种行。
+            {
+                "exp_id": "cand",
+                "family": "fam",
+                "verdict": "REJECT",
+                "sharpe": None,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+            # 非候选却有分数 —— 收紧前正是它把这一族从 NaN 里救了出来。
+            {
+                "exp_id": "stale",
+                "family": "fam",
+                "verdict": "PASS",
+                "sharpe": 0.7,
+                "stack": "alpha",
+                "arm": "control",
+            },
+            {
+                "exp_id": "ok",
+                "family": "other",
+                "verdict": "PASS",
+                "sharpe": 0.6,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+        ]
+    )
+    table = entries_table(entries)
+
+    joined = join_ledger_status(table, ledger, candidates=candidate_rows(ledger)).set_index("id")
+
+    row = joined.loc["gen_x"]
+    assert row["status"] == "REJECT", "它有候选,只是候选没分 —— 不是「未申报」"
+    assert pd.isna(row["sharpe"]), "候选没有分数就是没有分数,不许借对照臂的 0.7"
+    assert row["status"] != UNDECLARED_STATUS
+    assert int(row["n_runs"]) == 2, "诚实 N 数的是全部 run,不看候选与否"
+    # 阳性对照:同一次调用里正常的一族照旧,证明上面不是整表挂掉换来的空过。
+    assert joined.loc["gen_y", "status"] == "PASS"
+    assert joined.loc["gen_y", "sharpe"] == 0.6
+
+
 def test_join_ledger_status_empty_table_is_noop() -> None:
     from quant.alpha.catalog import entries_table, join_ledger_status
 
