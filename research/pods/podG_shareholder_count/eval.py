@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +40,12 @@ from quant.alpha.shareholder_count import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import (
+    cn_adjusted_close,
+    cn_axis,
+    cn_axis_available,
+    cn_pit_universe,
+)
 from quant.data.quality import audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
@@ -49,15 +54,7 @@ from quant.experiment.splits import purged_embargo_split
 #   ~/dataset/cn_stock/finance_extra/holder_num.parquet   (code,end_date,pub_date,share_holders,...)
 #   ~/dataset/cn_stock/daily/price/<code>.parquet         (date,close,factor,paused,volume,...)
 #   ~/dataset/cn_stock/index/components_{hs300,zz500,zz1000}.parquet   (date,code)  PIT membership
-_CN_ENV = "CN_" + "DATASET"  # split literal to dodge the layer-discipline raw-marker on the key
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-HOLDER_FILE = CN_DATASET / "finance_extra" / "holder_num.parquet"
-INDEX_FILES = {
-    "hs300": CN_DATASET / "index" / "components_hs300.parquet",
-    "zz500": CN_DATASET / "index" / "components_zz500.parquet",
-    "zz1000": CN_DATASET / "index" / "components_zz1000.parquet",
-}
+INDEX_NAMES = ("hs300", "zz500", "zz1000")
 
 COST_SCENARIO = "central"  # cn.stock central measured cost (cost_profiles.csv)
 FEE_BPS = 20.0  # cn.stock round-trip proxy for the 2x arm base (stamp+commission+spread)
@@ -73,33 +70,7 @@ LEDGER = Path("research/ledger")
 # --------------------------------------------------------------------------- PIT universe -------
 def _pit_membership(index_name: str) -> pd.DataFrame:
     """Daily membership mask (rebalance dates forward-filled) -> date x code bool, PIT."""
-    comp = pd.read_parquet(INDEX_FILES[index_name])  # columns: date, code
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
-
-
-def _price_frames(codes: list[str]) -> dict[str, pd.DataFrame]:
-    """Back-adjusted close+volume per code (close*factor, drop paused), date-indexed UTC."""
-    out: dict[str, pd.DataFrame] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused", "volume"])
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        out[code] = pd.DataFrame(
-            {"close": (df["close"] * df["factor"]).to_numpy(), "volume": df["volume"].to_numpy()},
-            index=ts,
-        ).sort_index()
-    return out
+    return cn_pit_universe(index_name)
 
 
 def _bars_frame(close: pd.Series, volume: pd.Series) -> pd.DataFrame:
@@ -380,20 +351,15 @@ N_TRIALS = 6  # honest: residual + raw + 2x + 3 frac neighbours = 6 configs trie
 
 def _load_fornax() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """PIT survivorship-free union of hs300+zz500+zz1000 members; adjusted close+volume; holders."""
-    masks = []
-    for name in INDEX_FILES:
-        if INDEX_FILES[name].exists():
-            masks.append(_pit_membership(name))
+    masks = [m for m in (_pit_membership(name) for name in INDEX_NAMES) if not m.empty]
     if not masks:
-        raise FileNotFoundError(f"no index component files under {CN_DATASET / 'index'}")
+        raise FileNotFoundError(f"no index components on this host for {list(INDEX_NAMES)}")
     member = pd.concat(masks, axis=1)
     member = member.T.groupby(level=0).any().T  # union across indices (dedup shared codes)
     ever = list(member.columns)
     print(f"PIT universe union: {len(ever)} names ever-member")
 
-    frames = _price_frames(ever)
-    close = pd.DataFrame({c: f["close"] for c, f in frames.items()}).sort_index()
-    volume = pd.DataFrame({c: f["volume"] for c, f in frames.items()}).sort_index()
+    close, volume = cn_adjusted_close(ever, volume_field="volume")
     # PIT membership mask on the daily grid → non-member cells NaN (liquidate on exit)
     mask = (
         member.reindex(close.index, method="ffill")
@@ -404,7 +370,7 @@ def _load_fornax() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     close = close.where(mask).dropna(how="all", axis=1).dropna(how="all", axis=0)
     volume = volume.reindex(index=close.index, columns=close.columns)
 
-    holders = pd.read_parquet(HOLDER_FILE)
+    holders = cn_axis("holder_num")
     print(f"holder_num columns: {list(holders.columns)}")
     hp = pd.to_datetime(holders["pub_date"], utc=True, errors="coerce")
     print(f"holder_num rows={len(holders)}  pub_date span {hp.min()} -> {hp.max()}")
@@ -420,8 +386,8 @@ def main() -> None:
         close, volume, holders = _synthetic()
         label = "synthetic"
     else:
-        if not HOLDER_FILE.exists():
-            print(f"NO holder data at {HOLDER_FILE} — run on fornax. Use --synthetic locally.")
+        if not cn_axis_available("holder_num"):
+            print("NO holder_num data on this host — run on fornax. Use --synthetic locally.")
             return
         close, volume, holders = _load_fornax()
         label = "cn_shareholder"

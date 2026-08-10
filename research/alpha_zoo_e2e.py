@@ -14,15 +14,14 @@ through our anti-self-deception battery. Verdict reported honestly — no tuning
 
 from __future__ import annotations
 
-import os
 import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from quant.alpha import alpha101, systematic
 from quant.backtest.metrics import compute_metrics
+from quant.data.cn_ashare import cn_archive_root
 from quant.data.sources.npz_matrix_src import NpzMatrixSource
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.stats import honesty_report
@@ -99,8 +98,7 @@ def _load(market: str) -> tuple[dict[str, pd.DataFrame], pd.DataFrame, str]:
             b["close"].pct_change(fill_method=None).clip(-0.6, 1.0)
         )  # already adjusted, liquid members
         return b, ret, "CN hs300+zz500"
-    ds = Path(os.path.expanduser("~/dataset"))
-    src = NpzMatrixSource(ds / "stock_data" / "us", market_full="us.stock")
+    src = NpzMatrixSource(cn_archive_root() / "stock_data" / "us", market_full="us.stock")
     b = src.ohlcv_panels(top_n=TOP_N, min_days=750, start=pd.Timestamp(START, tz="UTC"))
     for k in ("open", "high", "low", "close"):  # micro-cap split-artifact guard
         b[k] = b[k].where(b[k] >= 5.0)

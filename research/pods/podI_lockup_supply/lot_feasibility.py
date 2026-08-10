@@ -21,17 +21,15 @@ Run on fornax (data lives there)::
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-UNIVERSE = CN_DATASET / "index" / "components_zz1000.parquet"
+from quant.data.cn_ashare import cn_daily_available, cn_index_components, cn_price_frames
+
+UNIVERSE = "zz1000"
 
 LOT = 100  # A-share board lot
 CAPITAL_USD = 500_000  # propshop ceiling (CLAUDE.md 资金规模)
@@ -42,8 +40,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def _members() -> list[str]:
-    comp = pd.read_parquet(UNIVERSE)
-    comp["date"] = pd.to_datetime(comp["date"])
+    comp = cn_index_components(UNIVERSE)
     return list(comp[comp["date"] == comp["date"].max()]["code"].unique())
 
 
@@ -51,11 +48,9 @@ def _prices_and_returns(codes: list[str]) -> tuple[pd.Series, pd.DataFrame]:
     """Latest tradable close (for lot sizing) + back-adjusted daily returns (for the TE)."""
     last: dict[str, float] = {}
     rets: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"]).dropna()
+    frames = cn_price_frames(codes, columns=["date", "close", "factor", "paused"])
+    for code, raw in frames.items():
+        df = raw.dropna()
         df = df[df["paused"] == 0.0]
         if len(df) < 300:
             continue
@@ -70,8 +65,8 @@ def _prices_and_returns(codes: list[str]) -> tuple[pd.Series, pd.DataFrame]:
 
 
 def main() -> None:
-    if not PRICE_DIR.exists():
-        print(f"NO price dir at {PRICE_DIR} — this script is fornax-only.")
+    if not cn_daily_available():
+        print("NO jqdata daily price zone on this host — this script is fornax-only.")
         return
 
     codes = _members()

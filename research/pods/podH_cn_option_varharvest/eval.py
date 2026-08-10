@@ -62,7 +62,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -90,21 +89,18 @@ from quant.alpha.cn_option_variance import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import cn_archive_root, cn_index_close
 from quant.data.quality import audit_bars
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
 
 # ------------------------------------------------------------------ fornax data paths (I run) --
-# env key literals are split so the layer-discipline AST scan sees no raw marker (podA / podF).
-_CN_ENV = "CN_" + "DATASET"
-_FX_ENV = "FORNAX_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-FORNAX_DATASET = Path(os.environ.get(_FX_ENV, str(Path.home() / "dataset")))
-OPT_DIR = FORNAX_DATASET / "cn_options"
+# The CN option archive is a sibling of the A-share zone under the same fornax root; index levels
+# come from the A-share zone's own accessor (quant.data.cn_ashare owns both roots).
+OPT_DIR = cn_archive_root() / "cn_options"
 CONTRACT_INFO = OPT_DIR / "contract_info.parquet"
 OPT_DAILY_DIR = OPT_DIR / "daily"
 OPT_GREEKS_DIR = OPT_DIR / "greeks"
-INDEX_DAILY = CN_DATASET / "index_daily"
 
 HERE = Path(__file__).resolve().parent
 LEDGER = HERE / "ledger"  # pod-local: never pollute research/ledger
@@ -609,12 +605,7 @@ def _self_judge(r: dict[str, Any]) -> dict[str, Any]:
 
 # ------------------------------------------------------------------------------ fornax load ------
 def _index_close(code: str) -> pd.Series:
-    fp = INDEX_DAILY / f"{code}.parquet"
-    if not fp.exists():
-        return pd.Series(dtype=float)
-    df = pd.read_parquet(fp, columns=["date", "close"])
-    ts = pd.to_datetime(df["date"], utc=True)
-    return pd.Series(df["close"].to_numpy(dtype=float), index=ts).sort_index()
+    return cn_index_close(code)
 
 
 def _read_filtered(directory: Path, pattern: str, want: list[str], codes: set[str]) -> pd.DataFrame:

@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -44,18 +43,16 @@ from quant.alpha.margin_flow import (
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
+from quant.data.cn_ashare import (
+    cn_adjusted_close,
+    cn_axis,
+    cn_axis_available,
+    cn_axis_shards,
+    cn_pit_universe,
+)
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
-
-# ------------------------------------------------------------------ fornax data paths (I run) --
-# split env-var literal so the raw/bars/panel layer-marker linter does not flag it.
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"  # <code>.parquet: date,close,factor,paused,money,...
-MTSS_DIR = CN_DATASET / "mtss"  # mtss_<YYYY>.parquet: date,sec_code,fin_value,sec_value,...
-MARGIN_UNIVERSE = CN_DATASET / "margin" / "margin_universe.parquet"  # date,code,kind (marginable)
-INDEX_DIR = CN_DATASET / "index"  # components_{hs300,zz500,zz1000,sz50}.parquet: date,code
 
 # margin trading is a mid/large-cap phenomenon; HS300 + ZZ500 gives ~800 marginable names.
 UNIVERSE_INDICES = ("hs300", "zz500")
@@ -86,36 +83,20 @@ def _norm_code(code: str) -> str:
 # --------------------------------------------------------------------------------- universe -------
 def _pit_universe(indices: tuple[str, ...]) -> pd.DataFrame:
     """Daily union PIT membership mask (date x code, forward-filled between rebalances) across the
-    named index component files — the survivorship-free universe (includes since-dropped names)."""
-    frames = []
-    for name in indices:
-        fp = INDEX_DIR / f"components_{name}.parquet"
-        if not fp.exists():
-            print(f"  WARN missing index components: {fp}")
-            continue
-        comp = pd.read_parquet(fp, columns=["date", "code"])
-        comp["date"] = pd.to_datetime(comp["date"], utc=True)
-        comp["code"] = comp["code"].map(_norm_code)
-        frames.append(comp)
-    if not frames:
-        return pd.DataFrame()
-    allc = pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
-    wide = (
-        allc.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
-    return wide
+    named index component files — the survivorship-free universe (includes since-dropped names).
+
+    jqdata's component files already carry the exchange suffix, so ``_norm_code`` (which mtss
+    ``sec_code`` still needs) is the identity here and the shared accessor covers it."""
+    return cn_pit_universe(indices)
 
 
 def _marginable_daily(codes: list[str]) -> pd.DataFrame | None:
     """date x code bool of exchange-marginable names from margin_universe.parquet (any kind), ffilled.
     Returns None when the file is absent (then only the index mask constrains the universe)."""
-    if not MARGIN_UNIVERSE.exists():
-        print(f"  WARN missing marginable universe: {MARGIN_UNIVERSE}")
+    if not cn_axis_available("margin"):
+        print("  WARN missing marginable universe (margin axis absent on this host)")
         return None
-    mu = pd.read_parquet(MARGIN_UNIVERSE)
+    mu = cn_axis("margin")
     print(f"  margin_universe columns: {list(mu.columns)}")
     mu = mu.rename(columns={c: c.lower() for c in mu.columns})
     mu["date"] = pd.to_datetime(mu["date"], utc=True)
@@ -134,26 +115,7 @@ def _marginable_daily(codes: list[str]) -> pd.DataFrame | None:
 def _price_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Adjusted close (close*factor, drop paused) and trailing dollar-volume (money) — date x code.
     ``money`` (yuan turnover) is the size / liquidity proxy the residualization strips out."""
-    close_cols: dict[str, pd.Series] = {}
-    money_cols: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        cols = ["date", "close", "factor", "paused"]
-        df = pd.read_parquet(fp)
-        have_money = "money" in df.columns
-        df = df[[c for c in cols + (["money"] if have_money else []) if c in df.columns]]
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        close_cols[code] = pd.Series((df["close"] * df["factor"]).to_numpy(), index=ts)
-        if have_money:
-            money_cols[code] = pd.Series(df["money"].to_numpy(), index=ts)
-    close = pd.DataFrame(close_cols).sort_index()
-    money = pd.DataFrame(money_cols).sort_index() if money_cols else pd.DataFrame(index=close.index)
-    return close, money
+    return cn_adjusted_close(codes, volume_field="money")
 
 
 # --------------------------------------------------------------------------------- margin balances -
@@ -163,10 +125,9 @@ def _fin_sec_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     fin_frames, sec_frames = [], []
     printed = False
     codeset = set(codes)
-    for fp in sorted(MTSS_DIR.glob("mtss_*.parquet")):
-        df = pd.read_parquet(fp)
+    for df in cn_axis_shards("mtss"):
         if not printed:
-            print(f"  mtss columns ({fp.name}): {list(df.columns)}")
+            print(f"  mtss columns: {list(df.columns)}")
             print(f"  mtss sample sec_code: {df['sec_code'].head(3).tolist()}")
             printed = True
         df = df.rename(columns={c: c.lower() for c in df.columns})
@@ -559,7 +520,7 @@ def main() -> None:
     else:
         member = _pit_universe(UNIVERSE_INDICES)
         if member.empty:
-            print(f"NO index components under {INDEX_DIR} — run on fornax.")
+            print(f"NO index components for {list(UNIVERSE_INDICES)} — run on fornax.")
             return
         codes = list(member.columns)
         print(f"PIT universe: {len(codes)} ever-members from {list(UNIVERSE_INDICES)}")

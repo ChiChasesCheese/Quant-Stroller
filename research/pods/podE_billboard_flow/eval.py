@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +47,7 @@ from quant.alpha.billboard_flow import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import cn_adjusted_close, cn_axis, cn_pit_universe
 from quant.data.quality import audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
@@ -58,11 +58,6 @@ from quant.experiment.splits import purged_embargo_split
 #                   sales_depart_name, buy_value, buy_rate, sell_value, sell_rate, total_value
 #   个股价格: ~/dataset/cn_stock/daily/price/<code>.parquet   (date, close, factor, paused, ...)
 #   PIT 成分: ~/dataset/cn_stock/index/components_{hs300,zz500,zz1000,sz50}.parquet  (date, code)
-_CN_ENV = "CN_" + "DATASET"  # split literal to avoid the layer-discipline raw-marker on the key
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-BILLBOARD_DIR = CN_DATASET / "billboard"
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index"
 PIT_INDICES = ("hs300", "zz500", "zz1000")  # union = survivorship-free mid/small tradable set
 
 MARKET = "cn.stock"
@@ -81,47 +76,18 @@ LEDGER = Path("research/ledger")
 # --------------------------------------------------------------------------- data loading (fornax)
 def _load_billboard() -> pd.DataFrame:
     """Concatenate the per-year billboard parquet; return raw long-format seat rows."""
-    frames = []
-    for y in YEARS:
-        fp = BILLBOARD_DIR / f"billboard_{y}.parquet"
-        if fp.exists():
-            frames.append(pd.read_parquet(fp))
-    if not frames:
-        return pd.DataFrame()
-    return pd.concat(frames, ignore_index=True)
+    return cn_axis("billboard", years=YEARS)
 
 
 def _pit_membership() -> pd.DataFrame:
     """Daily union-of-indices membership mask (rebalance dates ffill) -> date x code bool."""
-    frames = []
-    for name in PIT_INDICES:
-        fp = INDEX_DIR / f"components_{name}.parquet"
-        if fp.exists():
-            frames.append(pd.read_parquet(fp)[["date", "code"]])
-    comp = pd.concat(frames, ignore_index=True).drop_duplicates()
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
+    return cn_pit_universe(PIT_INDICES)
 
 
 def _adjusted_close_panel(codes: list[str]) -> pd.DataFrame:
     """Back-adjusted close (close*factor, drop paused days) for codes, date x code, UTC index."""
-    cols: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"])
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        cols[code] = pd.Series((df["close"] * df["factor"]).to_numpy(), index=ts)
-    return pd.DataFrame(cols).sort_index()
+    close, _ = cn_adjusted_close(codes)
+    return close
 
 
 def _bars_frame(close: pd.Series) -> pd.DataFrame:
@@ -405,9 +371,7 @@ def main() -> None:
     else:
         billboard = _load_billboard()
         if billboard.empty:
-            print(
-                f"NO BILLBOARD DATA under {BILLBOARD_DIR} — run on fornax. Use --synthetic locally."
-            )
+            print("NO BILLBOARD DATA on this host — run on fornax. Use --synthetic locally.")
             return
         print(f"billboard rows={len(billboard)}  columns={list(billboard.columns)}")
         uniq = billboard["sales_depart_name"].astype("string").dropna().unique()

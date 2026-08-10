@@ -13,6 +13,12 @@ comments are prose, not access — they don't trip) plus ``quant.data.sources`` 
 outside the data layer. Legacy violators are pinned in an explicit allowlist that may
 only shrink: those scripts' verdicts are already delivered and their bytes stay stable
 for reproducibility; new code gets no such pass.
+
+A string-constant scan has one obvious bypass, and twelve pods found it: ``"CN_" +
+"DATASET"`` splits the marker across two constants so neither one matches. Sixteen sites
+did that (qs-e1nu.7). They now call :mod:`quant.data.cn_ashare` accessors — the raw zone's
+one honest door — and ``test_no_split_marker_evasion`` below fails the build if anyone
+re-invents the trick, so a future pod has to widen the door rather than climb the window.
 """
 
 from __future__ import annotations
@@ -27,14 +33,13 @@ RAW_MARKERS = ("CN_DATASET", "~/dataset", "data_lake", "raw/eodhd", "raw/openbb"
 
 # Verdict-delivered scripts kept byte-stable; the row-pick lesson is theirs already.
 # Shrink-only: rewriting them onto cn_ashare panels closes the entry.
-LEGACY_RAW_READERS = {
-    "research/alpha_zoo_e2e.py",
-    "research/cn_ashare_smoke_e2e.py",
-    "research/cn_factors_e2e.py",
-    "research/cn_pead_strategy_e2e.py",
-    "research/multi_asset_book_e2e.py",
-    "research/multi_asset_combo_e2e.py",
-}
+#
+# EMPTY as of qs-e1nu.7. The six that lived here (alpha_zoo / cn_ashare_smoke / cn_factors /
+# cn_pead_strategy / multi_asset_book / multi_asset_combo e2e) each had exactly ONE marker — the
+# archive-root expression — and now call ``cn_root()`` / ``cn_archive_root()``, which resolve to the
+# same directory, so no verdict moved. Nothing may be added back: a new violator is a bug in the
+# data layer's surface, and the fix is an accessor, not an entry here.
+LEGACY_RAW_READERS: set[str] = set()
 # raw->panel pipeline tooling (read-only gather+clean over ~/dataset, writes the cleaned
 # cache other scripts consume). It IS the layer boundary, research/ is just its home.
 DATA_LAYER_TOOLS = {
@@ -130,6 +135,42 @@ def test_legacy_allowlist_only_shrinks() -> None:
     # cleaned up and its pass should be revoked here.
     stale = [rel for rel in sorted(LEGACY_RAW_READERS) if not _l0_hits(REPO / rel)]
     assert not stale, f"these no longer touch L0 — shrink the allowlist: {stale}"
+
+
+def _split_marker_evasions(path: Path) -> list[str]:
+    """Concatenations of string constants whose *joined* value hits a raw marker.
+
+    ``"CN_" + "DATASET"`` evaluates to a raw marker but neither half is one, so the constant
+    scan above sees nothing. Folding ``BinOp(Add)`` chains of string constants restores the
+    marker before matching. Only literal-to-literal adds are folded — a runtime ``prefix + name``
+    is not a bypass, it is ordinary code.
+    """
+    hits: list[str] = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add)):
+            continue
+        parts = [node.left, node.right]
+        if not all(isinstance(p, ast.Constant) and isinstance(p.value, str) for p in parts):
+            continue
+        joined = "".join(p.value for p in parts)  # type: ignore[attr-defined]
+        for marker in RAW_MARKERS:
+            if marker in joined:
+                hits.append(f"{path.relative_to(REPO)}:{node.lineno}: {joined!r}")
+    return hits
+
+
+def test_no_split_marker_evasion() -> None:
+    """Splitting a raw marker across two literals is the bypass this gate must not have."""
+    hits: list[str] = []
+    for root in (REPO / "src", REPO / "research", REPO / "scripts", REPO / "tests"):
+        for path in sorted(root.rglob("*.py")):
+            if path.name == Path(__file__).name:
+                continue  # this file names the pattern in order to detect it
+            hits.extend(_split_marker_evasions(path))
+    assert not hits, (
+        "raw-zone markers reassembled from split literals — the layer gate is being dodged, not "
+        "satisfied. Call a quant.data.cn_ashare accessor instead:\n" + "\n".join(hits)
+    )
 
 
 def test_only_data_layer_imports_sources() -> None:

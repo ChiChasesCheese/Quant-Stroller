@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import glob
 import os
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
 
@@ -39,8 +41,121 @@ _END = datetime(2100, 1, 1, tzinfo=UTC)
 _FREEZE_PROBES = ("000001", "600000", "600519", "000002", "601398")
 
 
-def _root(root: str | Path | None) -> Path:
+def cn_root(root: str | Path | None = None) -> Path:
+    """The jqdata A-share archive root — ``CN_DATASET`` if set, else ``~/dataset/cn_stock``.
+
+    The **one** place that env key is read. Research code that needs the CN zone calls the
+    accessors below; when it genuinely needs the directory (an availability message, a
+    sibling archive) it calls this rather than re-deriving the path, so the layer-discipline
+    gate has a single honest entry instead of sixteen hand-rolled ones (qs-e1nu.7).
+    """
     return Path(root or os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
+
+
+def cn_archive_root(root: str | Path | None = None) -> Path:
+    """The fornax archive root that holds ``cn_stock/`` next to ``cn_options/`` / ``cn_futures/``.
+
+    ``FORNAX_DATASET`` if set, else ``~/dataset``. Same role as :func:`cn_root` one level up:
+    the CN option / futures pods need the sibling zones, and this is where that env key is read.
+    """
+    return Path(
+        os.path.expanduser(str(root or os.environ.get("FORNAX_DATASET", Path.home() / "dataset")))
+    )
+
+
+# --- reference axes: one table instead of sixteen hand-rolled path expressions ----------------
+#
+# ``(subdir, shard pattern)``. A pattern with a ``*`` is year-sharded (concat in name order); a
+# bare filename is a single parquet. Adding an axis = one row here, never a path in research/.
+_AXES: dict[str, tuple[str, str]] = {
+    "mtss": ("mtss", "mtss_*.parquet"),  # 两融 balances
+    "billboard": ("billboard", "billboard_*.parquet"),  # 龙虎榜 seat flows
+    "locked_shares": ("locked_shares", "locked_*.parquet"),  # 限售解禁 schedule
+    "call_auction": ("call_auction", "call_auction_*.parquet"),  # 集合竞价 snapshots
+    "margin": ("margin", "margin_universe.parquet"),  # marginable universe
+    "holder_num": ("finance_extra", "holder_num.parquet"),  # 股东户数
+    "fin_forecast": ("finance_extra", "fin_forecast.parquet"),  # 业绩预告
+    "industry_pit": ("industry_pit", "industry_pit.parquet"),  # PIT 申万行业
+    "is_st": ("is_st", "is_st_*.parquet"),  # ST flags
+    "valuation": ("daily/valuation", "*.parquet"),  # daily pb/pe/turnover/market_cap
+    "fin_indicator": ("financials", "indicator.parquet"),  # pubDate-anchored fundamentals
+}
+
+AxisName = Literal[
+    "mtss",
+    "billboard",
+    "locked_shares",
+    "call_auction",
+    "margin",
+    "holder_num",
+    "fin_forecast",
+    "industry_pit",
+    "is_st",
+    "valuation",
+    "fin_indicator",
+]
+
+
+def _axis_shard_paths(
+    name: AxisName, root: str | Path | None, years: Iterable[int] | None
+) -> list[Path]:
+    subdir, pattern = _AXES[name]
+    base = cn_root(root) / subdir
+    if "*" not in pattern:
+        fp = base / pattern
+        return [fp] if fp.is_file() else []
+    shards = sorted(base.glob(pattern))
+    if years is None:
+        return shards
+    wanted = {int(y) for y in years}
+    keep = []
+    for fp in shards:
+        try:
+            year = int(fp.stem.rsplit("_", 1)[-1])
+        except ValueError:
+            continue  # a shard whose stem carries no year cannot answer a year filter
+        if year in wanted:
+            keep.append(fp)
+    return keep
+
+
+def cn_axis_available(name: AxisName, root: str | Path | None = None) -> bool:
+    """Whether this host carries the named jqdata reference axis (availability probe)."""
+    return bool(_axis_shard_paths(name, root, None))
+
+
+def cn_axis_shards(
+    name: AxisName,
+    *,
+    root: str | Path | None = None,
+    columns: Sequence[str] | None = None,
+    years: Iterable[int] | None = None,
+) -> Iterator[pd.DataFrame]:
+    """Yield one vendor-verbatim frame per shard of a jqdata reference axis, in name order.
+
+    The streaming form of :func:`cn_axis`: ``call_auction`` is ~7M rows across eleven yearly
+    shards, so its consumer prunes columns (``columns=``) and never materializes the whole
+    archive at once. Rows and column order are the vendor's — this is the raw zone's own shape.
+    """
+    for fp in _axis_shard_paths(name, root, years):
+        yield pd.read_parquet(fp, columns=list(columns) if columns is not None else None)
+
+
+def cn_axis(
+    name: AxisName,
+    *,
+    root: str | Path | None = None,
+    columns: Sequence[str] | None = None,
+    years: Iterable[int] | None = None,
+) -> pd.DataFrame:
+    """One jqdata reference axis as a single long frame, vendor columns verbatim.
+
+    Concatenates the axis' shards in name order (``ignore_index``); returns an empty frame when
+    the host carries no shard. ``years`` restricts year-sharded axes; ``columns`` prunes at the
+    parquet level. Callers get data, not a path — the raw zone stays the data layer's business.
+    """
+    frames = list(cn_axis_shards(name, root=root, columns=columns, years=years))
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
 def cn_fin_forecast(root: str | Path | None = None) -> pd.DataFrame:
@@ -50,23 +165,17 @@ def cn_fin_forecast(root: str | Path | None = None) -> pd.DataFrame:
     rather than opening ``~/dataset`` themselves (layer discipline). Vendor columns
     verbatim: ``code/pub_date/end_date/profit_ratio_min/max/type``; ``pub_date`` is the
     point-in-time anchor a surprise becomes visible on."""
-    return pd.read_parquet(_root(root) / "finance_extra" / "fin_forecast.parquet")
-
-
-def _concat_years(directory: Path) -> pd.DataFrame:
-    """Read + concat all yearly parquet shards in a jqdata L0 subdir (mtss/billboard)."""
-    fs = sorted(directory.glob("*.parquet"))
-    return pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True) if fs else pd.DataFrame()
+    return cn_axis("fin_forecast", root=root)
 
 
 def cn_daily_available(root: str | Path | None = None) -> bool:
     """Whether this host carries the jqdata daily price zone (availability probe)."""
-    return (_root(root) / "daily" / "price").is_dir()
+    return (cn_root(root) / "daily" / "price").is_dir()
 
 
 def cn_daily_codes(root: str | Path | None = None) -> list[str]:
     """Instrument codes present in the jqdata daily price zone (exchange-suffixed stems)."""
-    return sorted(p.stem for p in (_root(root) / "daily" / "price").glob("*.parquet"))
+    return sorted(p.stem for p in (cn_root(root) / "daily" / "price").glob("*.parquet"))
 
 
 def cn_mtss(root: str | Path | None = None) -> pd.DataFrame:
@@ -74,14 +183,158 @@ def cn_mtss(root: str | Path | None = None) -> pd.DataFrame:
 
     Vendor columns verbatim: ``date/sec_code/fin_value(融资余额)/sec_value(融券余额)/
     fin_buy_value/fin_refund_value/...``. Data layer owns L0 access (layer discipline)."""
-    return _concat_years(_root(root) / "mtss")
+    return cn_axis("mtss", root=root)
 
 
 def cn_billboard(root: str | Path | None = None) -> pd.DataFrame:
     """Raw dragon-tiger-list seat flows (龙虎榜, jqdata) from L0.
 
     Vendor columns verbatim: ``code/day/net_value(席位净买额)/buy_value/sell_value/...``."""
-    return _concat_years(_root(root) / "billboard")
+    return cn_axis("billboard", root=root)
+
+
+# --- price zone + PIT universe: the panels research actually asks for -------------------------
+
+
+def cn_index_components(
+    indices: str | Iterable[str], *, root: str | Path | None = None
+) -> pd.DataFrame:
+    """Long-format PIT index constituents ``[date (UTC), code]``, de-duplicated across ``indices``.
+
+    One row per (rebalance snapshot, member). Survivorship-free by construction: a name that was
+    dropped from the index is still in the history, so the universe built from this frame is the
+    one that existed at the time, never today's list backfilled. Missing component files are
+    skipped (an off-fornax host simply gets an empty frame).
+    """
+    names = [indices] if isinstance(indices, str) else list(indices)
+    base = cn_root(root) / "index"
+    frames = [
+        pd.read_parquet(fp, columns=["date", "code"])
+        for fp in (base / f"components_{n}.parquet" for n in names)
+        if fp.is_file()
+    ]
+    if not frames:
+        return pd.DataFrame(columns=["date", "code"])
+    comp = pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
+    comp["date"] = pd.to_datetime(comp["date"], utc=True)
+    return comp
+
+
+def cn_pit_universe(
+    indices: str | Iterable[str], *, root: str | Path | None = None
+) -> pd.DataFrame:
+    """PIT membership mask on the rebalance grid: ``date x code`` bool, union over ``indices``.
+
+    ``True`` where the code was a member as of that snapshot. The grid is the snapshot dates, not
+    a trading calendar — consumers put it on their price index with
+    ``.reindex(close.index, method="ffill")``, which is what makes membership strictly causal
+    (day ``t`` is decided by the last snapshot at or before ``t``). Empty frame off-fornax.
+    """
+    comp = cn_index_components(indices, root=root)
+    if comp.empty:
+        return pd.DataFrame()
+    return (
+        comp.assign(member=True)
+        .pivot_table(index="date", columns="code", values="member", fill_value=False)
+        .sort_index()
+        .astype(bool)
+    )
+
+
+def cn_index_close(code: str, *, root: str | Path | None = None) -> pd.Series:
+    """Daily close level of a jqdata index (``index_daily/<code>.parquet``), UTC-indexed, sorted.
+
+    Index levels are already unadjusted totals — no ``factor`` applies. Empty series when this
+    host does not carry the index (the pods' "run on fornax" branch).
+    """
+    fp = cn_root(root) / "index_daily" / f"{code}.parquet"
+    if not fp.is_file():
+        return pd.Series(dtype=float)
+    df = pd.read_parquet(fp, columns=["date", "close"])
+    ts = pd.to_datetime(df["date"], utc=True)
+    return pd.Series(df["close"].to_numpy(dtype=float), index=ts).sort_index()
+
+
+def cn_price_frames(
+    codes: Iterable[str],
+    *,
+    root: str | Path | None = None,
+    columns: Sequence[str] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Per-code jqdata daily price frames, vendor columns verbatim, keyed by suffixed code.
+
+    The escape hatch for consumers that need vendor columns this module does not shape
+    (``high_limit`` / ``low_limit`` / ``pre_close`` / ``avg``) or a bespoke row filter. Codes with
+    no parquet on this host are silently absent, so an off-fornax caller gets ``{}`` rather than an
+    exception. Prefer :func:`cn_price_panels` / :func:`cn_adjusted_close` when the shaping is the
+    ordinary one — this returns the raw zone's own shape and the caller then owns it.
+    """
+    price_dir = cn_root(root) / "daily" / "price"
+    out: dict[str, pd.DataFrame] = {}
+    for code in codes:
+        fp = price_dir / f"{code}.parquet"
+        if fp.is_file():
+            out[str(code)] = pd.read_parquet(fp, columns=list(columns) if columns else None)
+    return out
+
+
+def cn_price_panels(
+    codes: Iterable[str] | None = None,
+    *,
+    root: str | Path | None = None,
+    fields: Sequence[str] = (),
+    adjust: Sequence[str] = ("close",),
+    frames: dict[str, pd.DataFrame] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Aligned ``date x code`` panels from the jqdata daily price zone, UTC-indexed.
+
+    Bars with ``paused != 0`` are dropped — a halted name simply has no row that day in every
+    panel at once, which is what keeps a backtest from "trading" a suspended stock. Each name in
+    ``fields`` is emitted verbatim; each name in ``adjust`` additionally gets ``<field>_adj`` =
+    ``field * factor`` (back-adjusted, the only prices a return may be computed from — raw
+    ``close.pct_change()`` double-counts ex-dividend gaps). A code missing any requested column is
+    skipped whole, so every emitted panel covers exactly the same names.
+
+    Pass ``frames`` (from :func:`cn_price_frames`) to shape several panel sets from one read.
+    """
+    src = frames if frames is not None else cn_price_frames(codes or (), root=root)
+    need = {"date", "paused", *fields, *adjust} | ({"factor"} if adjust else set())
+    keys = [*fields, *(f"{f}_adj" for f in adjust)]
+    cols: dict[str, dict[str, pd.Series]] = {k: {} for k in keys}
+    for code, df in src.items():
+        if not need.issubset(df.columns):
+            continue
+        d = df[df["paused"] == 0.0]
+        if d.empty:
+            continue
+        ts = pd.to_datetime(d["date"], utc=True)
+        for f in fields:
+            cols[f][code] = pd.Series(d[f].to_numpy(), index=ts)
+        for f in adjust:
+            cols[f"{f}_adj"][code] = pd.Series((d[f] * d["factor"]).to_numpy(), index=ts)
+    return {k: pd.DataFrame(v).sort_index() for k, v in cols.items()}
+
+
+def cn_adjusted_close(
+    codes: Iterable[str],
+    *,
+    root: str | Path | None = None,
+    volume_field: str = "volume",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """``(back-adjusted close, turnover)`` panels for ``codes`` — the ordinary CN research pair.
+
+    ``close * factor`` with suspended bars dropped, plus the matching turnover panel:
+    ``volume_field="volume"`` for share count, ``"money"`` for yuan turnover (the size /
+    liquidity control most cross-sectional pods residualize out). The turnover panel carries only
+    the codes whose vendor frame actually has that column, and is empty-but-index-aligned when
+    none does.
+    """
+    frames = cn_price_frames(codes, root=root)
+    close = cn_price_panels(frames=frames, adjust=("close",))["close_adj"]
+    turnover = cn_price_panels(frames=frames, fields=(volume_field,), adjust=())[volume_field]
+    if turnover.empty:
+        turnover = pd.DataFrame(index=close.index)
+    return close, turnover
 
 
 def _membership(
@@ -170,7 +423,7 @@ def cn_panel(
     ``zz1000``, ``sz50`` — and the member set is every name that was EVER in those indices
     (dropped/delisted names included, so the panel is survivorship-free). Prices are adjusted
     by :class:`CNStockSource` (pre_close); non-member cells are NaN'd by the PIT mask."""
-    r = _root(root)
+    r = cn_root(root)
     indices = universe.split("+")
     codes = sorted(
         {
@@ -205,7 +458,7 @@ def cn_ohlcv_panels(
     every OHLCV field (one fetch per code). ``vwap`` falls back to typical price (H+L+C)/3. All
     panels share the (date x code) grid so ``correlation(open, close)`` aligns — the CN substrate
     for Alpha101 / GTJA191 (the market these price-volume alphas were designed for)."""
-    r = _root(root)
+    r = cn_root(root)
     indices = universe.split("+")
     codes = sorted(
         {
@@ -244,7 +497,7 @@ def cn_jqdata_freeze(root: str | Path | None = None) -> pd.Timestamp:
     The archive is frozen uniformly, but any single probe may be halted on the final day, so we
     take the max over several liquid names. This is the boundary the AkShare increment extends past.
     """
-    src = CNStockSource(root=str(_root(root)))
+    src = CNStockSource(root=str(cn_root(root)))
     dates = []
     for code in _FREEZE_PROBES:
         bars = src.fetch_bars(Symbol(market="cn", kind="stock", code=code), _START, _END)
@@ -271,7 +524,7 @@ def cn_spliced_close_panel(
     jqdata freeze — the entry the thawed paper track reads. Consumers never see the two vendors.
     ``limit`` caps the code count *before* fetching (a quick run that spares the AkShare endpoint).
     """
-    r = _root(root)
+    r = cn_root(root)
     indices = universe.split("+")
     codes = sorted(
         {
@@ -314,7 +567,7 @@ def cn_spliced_guidance(
     freeze, only AkShare rows announced after it are appended (de-duped on code/end_date/pub_date).
     ``pub_date`` is the PIT anchor. Consumers read one guidance frame, not two vendors.
     """
-    r = _root(root)
+    r = cn_root(root)
     if freeze is None:
         freeze = cn_jqdata_freeze(r)
     jq_ff = cn_fin_forecast(root=r)
@@ -332,7 +585,7 @@ def cn_industry_pit_long(root: str | Path | None = None) -> pd.DataFrame:
     Columns include ``date``, ``code``, ``sw_l1`` (申万一级) and deeper levels. Each row is the
     industry assignment *as of* ``date`` — do not backfill today's map onto history.
     """
-    path = _root(root) / "industry_pit" / "industry_pit.parquet"
+    path = cn_root(root) / "industry_pit" / "industry_pit.parquet"
     if not path.is_file():
         return pd.DataFrame(columns=["date", "code", "sw_l1"])
     df = pd.read_parquet(path)
@@ -381,7 +634,7 @@ def cn_is_st_mask(
     root: str | Path | None = None,
 ) -> pd.DataFrame:
     """Date x code bool mask: True where the name is ST/*ST on that date (PIT yearly shards)."""
-    st_dir = _root(root) / "is_st"
+    st_dir = cn_root(root) / "is_st"
     if not st_dir.is_dir():
         return pd.DataFrame(False, index=index, columns=list(columns))
     frames = [pd.read_parquet(p) for p in sorted(st_dir.glob("is_st_*.parquet"))]

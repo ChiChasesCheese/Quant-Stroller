@@ -1,0 +1,114 @@
+{
+  "all_equal": true,
+  "checks": [
+    {
+      "check": "components_union_long",
+      "equal": true,
+      "rows": 332886,
+      "codes": 3557
+    },
+    {
+      "check": "pit_universe_zz1000",
+      "equal": true,
+      "shape": [
+        140,
+        2782
+      ],
+      "span": [
+        "2014-11-03 00:00:00+00:00",
+        "2026-06-01 00:00:00+00:00"
+      ]
+    },
+    {
+      "check": "pit_universe_hs300",
+      "equal": true,
+      "shape": [
+        254,
+        939
+      ],
+      "span": [
+        "2005-05-09 00:00:00+00:00",
+        "2026-06-01 00:00:00+00:00"
+      ]
+    },
+    {
+      "check": "index_close_000300",
+      "equal": true,
+      "n": 5221
+    },
+    {
+      "check": "axis_locked_shares",
+      "equal": true,
+      "rows": 32460,
+      "shards": 18
+    },
+    {
+      "check": "axis_call_auction_shards",
+      "equal": true,
+      "shards": 11,
+      "rows": 10523038
+    },
+    {
+      "check": "podD_close_and_money_hs300_zz500",
+      "equal": true,
+      "close_shape": [
+        5215,
+        2006
+      ],
+      "money_shape": [
+        5215,
+        2006
+      ]
+    },
+    {
+      "check": "podI_load_fornax_zz1000",
+      "equal": true,
+      "close_shape": [
+        2831,
+        2781
+      ],
+      "span": [
+        "2014-11-03",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 5138308,
+      "at_limit_true": 194884
+    },
+    {
+      "check": "podI_load_fornax_hs300",
+      "equal": true,
+      "close_shape": [
+        5138,
+        939
+      ],
+      "span": [
+        "2005-05-09",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 3326664,
+      "at_limit_true": 81726
+    },
+    {
+      "check": "podJ_masked_panels_zz1000",
+      "equal": true,
+      "panels": [
+        "close",
+        "close_adj",
+        "factor",
+        "high_limit",
+        "low_limit",
+        "open",
+        "open_adj"
+      ],
+      "shape": [
+        2831,
+        2781
+      ],
+      "span": [
+        "2014-11-03",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 5138308
+    }
+  ]
+}

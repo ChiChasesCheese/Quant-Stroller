@@ -13,18 +13,20 @@ gates, and print the report. Full cn.stock DataSource/Symbol integration is the 
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
 import pandas as pd
 
 from quant.backtest.report import format_report
+from quant.data.cn_ashare import (
+    cn_daily_codes,
+    cn_pit_universe,
+    cn_price_frames,
+    cn_price_panels,
+    cn_root,
+)
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 
-DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = DATASET / "daily" / "price"
-HS300 = DATASET / "index" / "components_hs300.parquet"
+UNIVERSE = "hs300"
 # A-share round-trip cost proxy: ~2.5bps commission/side + 5bps sell-side stamp duty + spread.
 FEE_BPS = 15.0
 LEDGER = LedgerRoot.canonical()
@@ -32,37 +34,20 @@ LEDGER = LedgerRoot.canonical()
 
 def _pit_membership() -> pd.DataFrame:
     """Daily HS300 membership mask (rebalance dates forward-filled) -> date x code bool."""
-    comp = pd.read_parquet(HS300)  # columns: date, code
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    wide = (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
-    return wide
+    return cn_pit_universe(UNIVERSE)
 
 
 def _adjusted_close_panel(codes: list[str]) -> pd.DataFrame:
     """Back-adjusted close (close * factor) for the given codes, date x code, UTC index."""
-    cols: dict[str, pd.Series] = {}
+    frames = cn_price_frames(codes, columns=["date", "close", "factor", "paused"])
     fac_lo, fac_hi = 1.0, 1.0
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
+    for df in frames.values():
+        live = df[df["paused"] == 0.0]
+        if live.empty:
             continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"])
-        df = df[df["paused"] == 0.0]  # drop suspended days (no real trading)
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        adj = (df["close"] * df["factor"]).to_numpy()
-        cols[code] = pd.Series(adj, index=ts)
-        fac_lo, fac_hi = (
-            min(fac_lo, float(df["factor"].min())),
-            max(fac_hi, float(df["factor"].max())),
-        )
-    panel = pd.DataFrame(cols).sort_index()
+        fac_lo = min(fac_lo, float(live["factor"].min()))
+        fac_hi = max(fac_hi, float(live["factor"].max()))
+    panel = cn_price_panels(frames=frames, adjust=("close",))["close_adj"]
     print(f"  adj factor range across names: [{fac_lo:.3f}, {fac_hi:.3f}]  (1.0 == raw/unadjusted)")
     return panel
 
@@ -93,7 +78,7 @@ def xs_momentum(
 
 
 def main() -> None:
-    print(f"dataset: {DATASET}  (price files: {len(list(PRICE_DIR.glob('*.parquet')))})")
+    print(f"archive: {cn_root()}  (price files: {len(cn_daily_codes())})")
     member = _pit_membership()
     ever = list(member.columns)
     print(
