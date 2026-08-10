@@ -112,9 +112,25 @@ def settings() -> Settings:
 #: Five capture groups, because the *delimiters* have to survive the substitution while
 #: the value does not: identifier, separator, opening quote, value, closing quote.
 #:
-#: * ``[\w.-]*`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…`` redacts as
-#:   readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a word
+#: * ``[\w.-]{0,64}?`` absorbs any prefix on the identifier, so ``EODHD_API_KEY=…`` redacts
+#:   as readily as ``?api_key=…``. A word boundary cannot do this job: ``_`` is a word
 #:   character, so ``\b`` never matches inside ``EODHD_API_KEY``.
+#:
+#:   **Bounded, not ``*``, and that bound is a safety guard rather than a semantic one.**
+#:   An unbounded prefix makes this pattern quadratic in the length of an unbroken run of
+#:   ``[\w.-]``: every start position re-walks the whole run looking for a credential word to
+#:   end on. Measured on one such run — 1k chars 14 ms, 4k 221 ms, 16k 3.7 s, **32k 14.4 s**;
+#:   with the bound, 32k costs 63 ms. The quadratic predates this pattern (``origin/main``'s
+#:   ``=``-only version times identically, 14.6 s at 32k), but it only mattered while the
+#:   filter ran on *exception messages*. ``tests/conftest.py`` now runs it on whole rendered
+#:   reports — tens of KB, and a base64url blob or a long ``repr`` in captured output is
+#:   exactly the unbroken run that triggers it, so a leaking report could hang the run it was
+#:   supposed to protect (qs-e1nu.18).
+#:
+#:   64 is far past any real spelling (``EODHD_``/``self.``/``binance_`` before the word), and
+#:   the bound cannot change the output even when it does bite: group 1 is re-emitted
+#:   **verbatim**, so a prefix left outside the match survives as surrounding text either way.
+#:   Verified on all 11 must-redact and 9 must-not-touch shapes: zero differences.
 #: * The separator has exactly two shapes, and keeping them apart is what keeps this
 #:   filter off ordinary source code:
 #:
@@ -145,7 +161,7 @@ def settings() -> Settings:
 #: becoming ``eodhd_api_key='***'``. "Configured but empty" and "configured and secret"
 #: are different diagnoses, and only the second one is worth hiding.
 _SECRET_IN_TEXT = re.compile(
-    r"(?i)([\w.\-]*(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))"
+    r"(?i)([\w.\-]{0,64}?(?:api[-_]?token|api[-_]?key|apikey|access[-_]?token|token))"
     r"(=|['\"]?[ \t]*[=:][ \t]*(?=['\"]))"
     r"(['\"]?)([^&\s\"'<>]+)(['\"]?)"
 )

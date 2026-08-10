@@ -315,6 +315,30 @@ class TestRedactSecrets:
 
         assert redact_secrets(text) == expected
 
+    def test_a_long_unbroken_token_does_not_take_the_run_down(self) -> None:
+        """The identifier prefix must stay bounded, or this filter is a denial of service.
+
+        An unbounded ``[\\w.-]*`` prefix is quadratic in the length of one unbroken run of
+        those characters: every start position re-walks the run looking for a credential word
+        to end on. Measured: 4k chars 221 ms, 16k 3.7 s, **32k 14.4 s** — and ``conftest.py``
+        feeds this whole rendered reports, where a base64url blob or a long ``repr`` in
+        captured output is exactly that run. With the bound, 32k costs ~63 ms.
+
+        The threshold is deliberately 200x the measured cost and 1/7 of the unbounded one, so
+        it distinguishes "bounded" from "quadratic" without being a benchmark (qs-e1nu.18).
+        """
+        import time
+
+        from quant.config import redact_secrets
+
+        haystack = "a_b.c-" * 5400  # ~32k chars, no separator anywhere -> no match, all scan
+
+        start = time.perf_counter()
+        assert redact_secrets(haystack) == haystack
+        elapsed = time.perf_counter() - start
+
+        assert elapsed < 2.0, f"credential regex went quadratic again: {elapsed:.1f}s on 32k chars"
+
     def test_text_without_a_credential_is_returned_verbatim(self) -> None:
         # a filter that rewrites innocent text would corrupt every message it touches
         from quant.config import redact_secrets
