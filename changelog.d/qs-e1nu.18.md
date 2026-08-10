@@ -97,11 +97,15 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   失败一条都不再渲染。修法:三元组按三元组重建。探针把报告喂给 pytest **自己的** `_folded_skips`,
   断言的是 pytest 的要求而不只是我们的输出形状,并带一条阳性对照证明那个不变量确实是硬的。
 - **F4(i) 已修**:拍平成 `str` 会让 `-ra` 摘要退化 —— `_get_line_with_reprcrash_message` 对
-  `isinstance(longrepr, str)` 特判,把**整条 traceback** 当摘要按终端宽度截断(实测出现
-  `- def test_frame_arguments() -> None:`,连转义码一起漏进摘要行)。改成一个只带
-  `__str__`/`toterminal`/`reprcrash` 的小壳:摘要恢复成 `- RuntimeError: transport failed` /
-  `- BaselineAuthError: …`。**刻意不带 `reprtraceback`** —— `_report_to_json` 只在两个属性都在时才做
-  结构化序列化,否则回落 `str(longrepr)`,而结构化的那份正是我们刚拍平掉的。
+  `isinstance(longrepr, str)` 特判,把**整条 traceback** 当摘要按终端宽度截断。改成一个只带
+  `__str__`/`toterminal`/`reprcrash` 的小壳。**证据来自 CI 上同一个 job 的前后两跑**
+  (`baseline` workflow,死 key 金丝雀):
+  修复前 `ERROR tests/cli/test_cli.py::test_experiment_end_to_end_on_baseline_data - root =
+  PosixPath('/home/chenheng/.../.baseline_cache')`;
+  修复后 `… - quant.data.provision.BaselineAuthError: the vendor rejected the credential
+  (HTTP 401) while provisioning the bars baseline — the key is missing, expired or
+  unentitled; rotate EODHD_API_KEY`。**刻意不带 `reprtraceback`** —— `_report_to_json`
+  只在两个属性都在时才做结构化序列化,否则回落 `str(longrepr)`,而结构化的那份正是刚拍平掉的。
 - **F4(ii)(iii) 残留,如实记录**:被脱敏的报告仍然会丢**首行缩进**(`TerminalRepr.__str__` 结尾
   `.strip()`,信息在取文本那一刻就没了)和**渲染期加的颜色**(F1 的代价:要匹配就得先剥转义)。
   两者都只发生在**确实带凭据**的那份报告上;不修的理由是替代方案要自建
