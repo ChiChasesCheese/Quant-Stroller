@@ -45,7 +45,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("series", nargs="*", default=None, help="series ids (default: core set)")
     parser.add_argument("--start", default="2004-01-01", help="history start (YYYY-MM-DD)")
-    parser.add_argument("--root", default="market_data/macro", help="CSV store root")
+    parser.add_argument(
+        "--root",
+        default="market_data/macro",
+        help=(
+            "CSV store root (default: %(default)s). A RELATIVE path is anchored at the REPO "
+            "ROOT, not at the current directory (qs-e1nu.31), and this script WRITES — so "
+            "`--root scratch` seeds <repo>/scratch, which is not gitignored. Pass an absolute "
+            "path to seed a store outside the repo."
+        ),
+    )
     args = parser.parse_args()
 
     series = args.series or DEFAULT_SERIES

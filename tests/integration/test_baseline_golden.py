@@ -77,9 +77,10 @@ from quant.experiment.harness import run_experiment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-#: The committed financing series ``short_rate_series`` must read. Kept RELATIVE on purpose:
-#: that is how ``MacroStore(root="market_data/macro")`` names it, so testing this exact path
-#: tests the exact lookup, CWD and all.
+#: The committed financing series ``short_rate_series`` must read. Still RELATIVE, but it is now
+#: a statement about *this module's* CWD pin, not about the store's addressing: since qs-e1nu.31
+#: ``MacroStore`` resolves relative roots against ``PROJECT_ROOT``, so the lookup itself no longer
+#: has a CWD in it.
 FINANCING_SERIES_CSV = Path("market_data") / "macro" / "UST3M.csv"
 
 #: 28 US large caps with complete, NaN-free coverage over the whole golden window — and, just
@@ -230,22 +231,28 @@ def _missing_codes() -> list[str]:
 
 @pytest.fixture(scope="module", autouse=True)
 def _financing_store_is_the_committed_series() -> Iterator[None]:
-    """Pin the CWD to the repo root — the only way this module stays offline. Runs FIRST.
+    """Pin the CWD to the repo root. Runs FIRST. Belt-and-braces since qs-e1nu.31.
 
     ``run_experiment`` charges financing through ``quant.data.macro.rates.short_rate_series``,
-    which builds ``MacroStore(root="market_data/macro")`` — a RELATIVE path, resolved against
-    the CWD. From the repo root that is the committed ``UST3M.csv`` (1970->2037) and the read is
-    a pure cache hit. From ANY other CWD the store is a fresh empty directory that ``MacroStore``
-    happily ``mkdir``s, and ``load_macro`` then fills it **from the network** — measured, not
+    which used to build ``MacroStore(root="market_data/macro")`` — a RELATIVE path, resolved
+    against the CWD. From the repo root that was the committed ``UST3M.csv`` (1970->2037) and a
+    pure cache hit. From ANY other CWD the store was a fresh empty directory that ``MacroStore``
+    happily ``mkdir``'d, and ``load_macro`` then filled it **from the network** — measured, not
     theorized: running this file from ``/tmp`` created ``/tmp/market_data/macro/UST3M.csv``
     (114KB) and every pinned Sharpe drifted, because the refetched series is not the committed
-    one. A golden over real data that quietly phones a vendor is not a golden, so the CWD is
-    fixed here rather than left to how the caller invoked pytest.
+    one.
 
-    Note what this does NOT rely on: the ``source`` label. ``short_rate_series`` returns
-    ``"ust3m"`` for the refetched series too — the label says which SERIES answered, not which
-    STORE did, so it cannot detect this on its own. The value can, which is why
-    ``financing/mean_rate_over_panel`` and the per-case ``financing_rate`` are pinned.
+    That is fixed at the source now — ``MacroStore`` anchors relative roots at ``PROJECT_ROOT``
+    and ``short_rate_series`` is cache-only unless a caller passes ``allow_network=True``
+    (probe: ``tests/probes/test_qs_e1nu_31.py``). The CWD pin stays anyway: this module also
+    resolves ``FINANCING_SERIES_CSV`` relative to the CWD, and a golden over real data is the
+    wrong place to depend on how the caller invoked pytest.
+
+    Note what this does NOT rely on: the ``source`` label. Before qs-e1nu.31
+    ``short_rate_series`` returned ``"ust3m"`` for the refetched series too — the label said
+    which SERIES answered, not which STORE did, so it could not detect this on its own. The
+    value can, which is why ``financing/mean_rate_over_panel`` and the per-case
+    ``financing_rate`` are pinned.
     """
     committed = REPO_ROOT / FINANCING_SERIES_CSV
     assert committed.is_file(), (
@@ -324,15 +331,15 @@ def test_financing_input_frozen(golden_panel: pd.DataFrame) -> None:
     Third failure signal, deliberately separate from the panel and the verdicts. The financing
     charge is worth ~0.2-0.4 of Sharpe on a fully-invested book (``sharpe_cost_of``), so a rate
     that moved without the panel moving explains a whole column of drifted Sharpes at a glance
-    instead of looking like a gate regression. Asserting the resolved path as well as the value
-    is what keeps ``uv run pytest`` from a subdirectory from turning into a vendor request.
+    instead of looking like a gate regression. What keeps ``uv run pytest`` from a subdirectory
+    from turning into a vendor request is qs-e1nu.31 (the store is repo-anchored and this read
+    is cache-only); the path assertion below is kept as a second, cheaper signal.
     """
-    # Checked BEFORE the call it protects: once short_rate_series runs against an empty store
-    # the network request has already happened, and an assertion after the fact would only be
-    # reporting the damage.
+    # Kept BEFORE the call: pre-qs-e1nu.31 an assertion after the fact could only report damage
+    # already done, since the vendor request happened inside the call.
     assert FINANCING_SERIES_CSV.is_file(), (
-        f"{FINANCING_SERIES_CSV} does not resolve from CWD {Path.cwd()} — short_rate_series "
-        "would refetch UST3M from the network and every pinned rate below would drift"
+        f"{FINANCING_SERIES_CSV} does not resolve from CWD {Path.cwd()} — the committed "
+        "financing series is missing or this module's CWD pin stopped working"
     )
     rate, source = short_rate_series(golden_panel.index)
     got = {
@@ -380,8 +387,8 @@ def test_experiment_verdict_golden(case: str, golden_panel: pd.DataFrame, tmp_pa
 if __name__ == "__main__":  # regold: uv run python tests/integration/test_baseline_golden.py
     import tempfile
 
-    # Same CWD pin the fixture applies — regolding from elsewhere would refetch UST3M and bake
-    # network numbers into the file, which is the one way a golden can be worse than none.
+    # Same CWD pin the fixture applies. Pre-qs-e1nu.31 regolding from elsewhere would refetch
+    # UST3M and bake network numbers into the file — the one way a golden is worse than none.
     os.chdir(REPO_ROOT)
     missing_now = _missing_codes()
     if missing_now:

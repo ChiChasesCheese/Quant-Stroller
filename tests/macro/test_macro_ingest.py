@@ -111,3 +111,37 @@ def test_macro_pit_panel_dedups_weekend_collisions_and_normalizes_tz() -> None:
     dates = pd.to_datetime(["2024-01-08"]).tz_localize("UTC")  # aware
     out = macro_pit_panel(series, dates, lag_days=1)  # must not raise, must not be all-NaN
     assert out.loc["2024-01-08", "vix"] == 12.0  # last of the collapsed obs wins
+
+
+def test_offline_serves_the_store_and_never_fetches(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """`offline=True` = cache-only(qs-e1nu.31):不建 source、不取、不记 envelope。
+
+    这是判决路径(`short_rate_series` → `run_experiment`)要的模式:一个可能被 vendor 应答、
+    也可能没有的数字是不可复现的。
+    """
+    store = MacroStore(root=tmp_path)
+    src = _CountingSource()
+    load_macro(["VIX"], _S, _E, source=src, store=store)  # warm the store once
+    assert len(src.calls) == 1
+
+    df = load_macro(["VIX"], _S, _E, store=store, offline=True)
+    assert not df.empty
+    assert len(src.calls) == 1  # offline 臂没有也不可能再取
+
+
+def test_offline_on_an_empty_store_is_empty_not_a_fetch(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """空仓 + offline → 空结果,而不是「那我去取一下」。调用方自己决定怎么兜底。"""
+    df = load_macro(["VIX"], _S, _E, store=MacroStore(root=tmp_path), offline=True)
+    assert df.empty
+    assert not (tmp_path / "VIX.csv").exists()
+    assert not (tmp_path / "VIX.meta.json").exists()  # 没取就不许记 envelope
+
+
+def test_offline_with_an_explicit_source_raises(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """两个参数互相矛盾时必须炸,而不是安静地忽略其中一个。"""
+    import pytest
+
+    with pytest.raises(ValueError, match="offline"):
+        load_macro(
+            ["VIX"], _S, _E, source=_CountingSource(), store=MacroStore(root=tmp_path), offline=True
+        )
