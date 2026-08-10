@@ -19,7 +19,6 @@ from quant.backtest.report import format_report
 from quant.data.cn_ashare import (
     cn_daily_codes,
     cn_pit_universe,
-    cn_price_frames,
     cn_price_panels,
     cn_root,
 )
@@ -39,15 +38,13 @@ def _pit_membership() -> pd.DataFrame:
 
 def _adjusted_close_panel(codes: list[str]) -> pd.DataFrame:
     """Back-adjusted close (close * factor) for the given codes, date x code, UTC index."""
-    frames = cn_price_frames(codes, columns=["date", "close", "factor", "paused"])
-    fac_lo, fac_hi = 1.0, 1.0
-    for df in frames.values():
-        live = df[df["paused"] == 0.0]
-        if live.empty:
-            continue
-        fac_lo = min(fac_lo, float(live["factor"].min()))
-        fac_hi = max(fac_hi, float(live["factor"].max()))
-    panel = cn_price_panels(frames=frames, adjust=("close",))["close_adj"]
+    # one streaming pass emits both panels; asking for the ``factor`` panel is how the diagnostic
+    # range below is computed without a second read (or a dict of every frame) — same live bars,
+    # since both panels drop ``paused`` rows together.
+    panels = cn_price_panels(codes, fields=("factor",), adjust=("close",))
+    factor, panel = panels["factor"], panels["close_adj"]
+    fac_lo = min(1.0, float(factor.min().min())) if not factor.empty else 1.0
+    fac_hi = max(1.0, float(factor.max().max())) if not factor.empty else 1.0
     print(f"  adj factor range across names: [{fac_lo:.3f}, {fac_hi:.3f}]  (1.0 == raw/unadjusted)")
     return panel
 

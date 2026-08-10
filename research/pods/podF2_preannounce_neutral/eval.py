@@ -51,7 +51,12 @@ from quant.alpha.earnings_preannouncement_v2 import (
 )
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
-from quant.data.cn_ashare import cn_axis, cn_axis_available, cn_pit_universe, cn_price_frames
+from quant.data.cn_ashare import (
+    cn_axis,
+    cn_axis_available,
+    cn_iter_price_frames,
+    cn_pit_universe,
+)
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
@@ -88,7 +93,7 @@ def _adjusted_close_and_liquidity(codes: list[str]) -> tuple[pd.DataFrame, pd.Se
     own (money → amount → volume → close) and stays here."""
     cols: dict[str, pd.Series] = {}
     liq: dict[str, float] = {}
-    for code, df in cn_price_frames(codes).items():
+    for code, df in cn_iter_price_frames(codes):  # streamed: zz1000 is ~1GB of frames at once
         if not {"date", "close", "factor", "paused"}.issubset(df.columns):
             continue
         df = df[df["paused"] == 0.0]

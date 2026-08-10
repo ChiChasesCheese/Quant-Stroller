@@ -1,20 +1,32 @@
 """qs-e1nu.7 — the CN public accessors reproduce the pod loaders they replaced, bit for bit.
 
-Twelve pods plus four e2e scripts each carried their own copy of "resolve ``~/dataset/cn_stock``,
-pivot the PIT components, multiply close by factor" — sixteen copies, thirteen of which hid the
-env key behind ``"CN_" + "DATASET"`` so the layer-discipline AST scan saw no raw marker. Replacing
-them with :mod:`quant.data.cn_ashare` accessors is only safe if the numbers do not move: these are
-delivered verdicts, and a silently different panel would rewrite history.
+Twelve pods plus seven e2e scripts each carried their own copy of "resolve ``~/dataset/cn_stock``,
+pivot the PIT components, multiply close by factor" — twenty files. Fourteen of them hid the env
+key behind ``"CN_" + "DATASET"`` so the layer-discipline AST scan saw no raw marker; the other six
+named the raw path outright and were pinned in that gate's allowlist. Replacing them all with
+:mod:`quant.data.cn_ashare` accessors is only safe if the numbers do not move: these are delivered
+verdicts, and a silently different panel would rewrite history.
 
-So every legacy loader body is **pinned verbatim below** (copied from the pod as it stood at
-``6dc8e4a5``, only the module-global paths turned into parameters) and asserted equal to the
-accessor that replaced it, on a synthetic archive that carries the shapes the real one has:
-suspended bars, a code with no ``money`` column, a code with no parquet at all, multi-index
-membership overlap, year-sharded axes. ``assert_frame_equal`` with ``check_exact=True`` — same
-values, same dtypes, same column order, same NaN mask, same PIT boundary.
+So every legacy loader body is **pinned below** (copied from the pod as it stood at ``6dc8e4a5``)
+and asserted equal to the accessor that replaced it, on a synthetic archive that carries the shapes
+the real one has: suspended bars, a code with no ``money`` column, a code with no parquet at all,
+multi-index membership overlap, year-sharded axes. ``assert_frame_equal`` with ``check_exact=True``
+— same values, same dtypes, same column order, same NaN mask, same PIT boundary.
 
-The real-archive counterpart (podI / podJ against fornax's 5511 names) is recorded on the ticket;
-this file is the part that keeps working after that host is gone.
+**The only edits made to a pinned body**, applied uniformly and to nothing else:
+
+1. module-global paths become parameters (``PRICE_DIR`` -> ``price_dir``), so one archive fixture
+   can drive them all;
+2. ``print(...)`` progress lines are dropped — they emit no value into any panel.
+
+Nothing is deleted for convenience. In particular podD's ``comp["code"].map(_norm_code)`` is kept
+(``legacy_norm_code`` below is podD's, verbatim) rather than assumed away: the accessor does not
+normalize, so "``_norm_code`` is the identity on component files" is an assertion here, not a
+comment. An earlier revision of this file had quietly dropped that line.
+
+The real-archive counterpart (podB / podD / podI / podJ / podK against fornax's 5511 names) is
+``research/qs_e1nu7_fornax_equivalence.py`` with its receipt under ``research/logs/``; this file is
+the part that keeps working after that host is gone.
 """
 
 from __future__ import annotations
@@ -26,6 +38,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal, assert_series_equal
 
+from quant.alpha.index_reconstitution import membership_panel
 from quant.data.cn_ashare import (
     cn_adjusted_close,
     cn_archive_root,
@@ -34,6 +47,7 @@ from quant.data.cn_ashare import (
     cn_axis_shards,
     cn_index_close,
     cn_index_components,
+    cn_iter_price_frames,
     cn_pit_universe,
     cn_price_frames,
     cn_price_panels,
@@ -193,6 +207,14 @@ def archive(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 # ------------------------------------------------------- legacy loader bodies, pinned verbatim ---
+def legacy_norm_code(code: str) -> str:
+    """podD ``_norm_code`` — the suffix rule podD applied to component codes before pivoting."""
+    s = str(code)
+    if "." in s:
+        return s
+    return f"{s}.XSHG" if s.startswith("6") else f"{s}.XSHE"
+
+
 def legacy_pit_universe_single(path: Path) -> pd.DataFrame:
     """podF / podF2 / podI / podJ / podL ``_pit_universe`` — single component file."""
     comp = pd.read_parquet(path)
@@ -206,7 +228,7 @@ def legacy_pit_universe_single(path: Path) -> pd.DataFrame:
 
 
 def legacy_pit_universe_union(index_dir: Path, indices: tuple[str, ...]) -> pd.DataFrame:
-    """podD ``_pit_universe`` — union across index component files."""
+    """podD ``_pit_universe`` — union across index component files, ``_norm_code`` included."""
     frames = []
     for name in indices:
         fp = index_dir / f"components_{name}.parquet"
@@ -214,16 +236,18 @@ def legacy_pit_universe_union(index_dir: Path, indices: tuple[str, ...]) -> pd.D
             continue
         comp = pd.read_parquet(fp, columns=["date", "code"])
         comp["date"] = pd.to_datetime(comp["date"], utc=True)
+        comp["code"] = comp["code"].map(legacy_norm_code)
         frames.append(comp)
     if not frames:
         return pd.DataFrame()
     allc = pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
-    return (
+    wide = (
         allc.assign(member=True)
         .pivot_table(index="date", columns="code", values="member", fill_value=False)
         .sort_index()
         .astype(bool)
     )
+    return wide
 
 
 def legacy_pit_membership_e(index_dir: Path, indices: tuple[str, ...]) -> pd.DataFrame:
@@ -365,6 +389,24 @@ def legacy_price_panels_i(
     return close, at_limit.astype(bool), pd.Series(liq, dtype=float)
 
 
+def legacy_load_components_b(component_files: dict[str, Path], index_dir: Path) -> pd.DataFrame:
+    """podB ``_load_components`` — the long ``[date, code]`` union, de-duplicated.
+
+    podB is the one consumer of the LONG frame (``membership_panel`` pivots it downstream), so the
+    de-duplication shows up as a row count, not as a cell — which is why this is asserted on
+    ``len`` as well as on values.
+    """
+    frames: list[pd.DataFrame] = []
+    for name, fp in component_files.items():  # noqa: B007 - `name` fed the dropped print()
+        if not fp.exists():
+            continue
+        df = pd.read_parquet(fp, columns=["date", "code"])
+        frames.append(df)
+    if not frames:
+        raise FileNotFoundError(f"no component files under {index_dir}")
+    return pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
+
+
 def legacy_index_close(index_daily: Path, code: str) -> pd.Series:
     """podH ``_index_close``."""
     fp = index_daily / f"{code}.parquet"
@@ -373,6 +415,22 @@ def legacy_index_close(index_daily: Path, code: str) -> pd.Series:
     df = pd.read_parquet(fp, columns=["date", "close"])
     ts = pd.to_datetime(df["date"], utc=True)
     return pd.Series(df["close"].to_numpy(dtype=float), index=ts).sort_index()
+
+
+def legacy_ashare_index_k(ashare_index: Path) -> pd.Series:
+    """podK ``_load_ashare_index`` — same file as podH's, a DIFFERENT numeric rule.
+
+    podH cast with ``to_numpy(dtype=float)`` (a non-numeric close raises); podK used
+    ``pd.to_numeric(errors="coerce")`` (a non-numeric close becomes NaN). The accessor kept podH's
+    rule, so podK's contract is the one that had to be checked rather than assumed — see
+    ``test_index_close_raises_on_a_non_numeric_close``.
+    """
+    if not ashare_index.exists():
+        return pd.Series(dtype=float)
+    d = pd.read_parquet(ashare_index)
+    ts = pd.to_datetime(d["date"], utc=True)
+    s = pd.Series(pd.to_numeric(d["close"], errors="coerce").to_numpy(), index=ts).sort_index()
+    return s.pct_change(fill_method=None)
 
 
 def legacy_concat_shards(directory: Path, pattern: str) -> pd.DataFrame:
@@ -392,6 +450,51 @@ def test_pit_universe_matches_pod_d_union_loader(archive: Path) -> None:
     old = legacy_pit_universe_union(archive / "index", ("hs300", "zz500"))
     new = cn_pit_universe(("hs300", "zz500"), root=archive)
     assert_frame_equal(old, new, check_exact=True)
+
+
+def test_pod_d_norm_code_is_the_identity_on_component_files(archive: Path) -> None:
+    """The one line podD's loader had and the accessor does not — asserted, not assumed.
+
+    jqdata writes component codes exchange-suffixed, so ``_norm_code`` cannot fire; podD needed it
+    for mtss ``sec_code``, which arrives bare. If a future component file ships bare codes this
+    goes red and podD's universe silently changing is caught here instead of in a verdict.
+    """
+    comp = cn_index_components(("hs300", "zz500", "zz1000"), root=archive)
+    assert not comp.empty
+    unnormalized = [c for c in comp["code"] if legacy_norm_code(c) != c]
+    assert not unnormalized, f"_norm_code is NOT the identity on these: {unnormalized[:10]}"
+
+
+def test_index_components_matches_pod_b_long_loader(archive: Path) -> None:
+    """podB consumes the LONG frame, so the union's row count is the assertion (qs-e1nu.7 R4).
+
+    The pivoted mask cannot see a de-duplication bug — ``pivot_table`` folds duplicate rows into
+    one cell — so dropping ``drop_duplicates`` moves nothing there. It moves ``len`` here.
+    """
+    names = ("hs300", "zz500", "zz1000")
+    index_dir = archive / "index"
+    old = legacy_load_components_b(
+        {n: index_dir / f"components_{n}.parquet" for n in names}, index_dir
+    )
+    new = cn_index_components(names, root=archive)
+
+    assert len(new) == len(old), "the long union changed row count — de-duplication moved"
+    per_file = sum(
+        len(pd.read_parquet(archive / "index" / f"components_{n}.parquet")) for n in names
+    )
+    assert len(new) < per_file, "fixture has no cross-index overlap — this assertion is vacuous"
+
+    # podB read the vendor's own ``date``; the accessor normalizes it to UTC. Same rows either way,
+    # and ``membership_panel`` (podB's only consumer) converts to UTC itself, so the panel is
+    # identical — which is the claim that actually protects podB's delivered verdict.
+    old_utc = old.assign(date=pd.to_datetime(old["date"], utc=True))
+    assert_frame_equal(
+        old_utc.sort_values(["date", "code"]).reset_index(drop=True),
+        new.sort_values(["date", "code"]).reset_index(drop=True),
+        check_exact=True,
+    )
+    dates = pd.DatetimeIndex(sorted(new["date"].unique()))
+    assert_frame_equal(membership_panel(old, dates), membership_panel(new, dates), check_exact=True)
 
 
 def test_pit_universe_matches_pod_e_union_loader(archive: Path) -> None:
@@ -469,11 +572,79 @@ def test_price_frames_feed_pod_i_loader_unchanged(archive: Path) -> None:
     assert old_limit.shape == old_close.shape and old_liq.notna().any()
 
 
+def test_iter_price_frames_yields_exactly_what_the_dict_holds(archive: Path) -> None:
+    streamed = list(cn_iter_price_frames(CODES, root=archive))
+    eager = cn_price_frames(CODES, root=archive)
+    assert [code for code, _ in streamed] == list(eager)
+    for code, frame in streamed:
+        assert_frame_equal(frame, eager[code], check_exact=True, obj=code)
+
+
+def test_iter_price_frames_holds_one_frame_at_a_time(
+    archive: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The point of the streaming seam: reading is lazy, so podB/podI/podF2 hold one frame.
+
+    Before qs-e1nu.7's follow-up those three pods each read one file per loop iteration on ``main``;
+    routing them through the eager ``cn_price_frames`` would have made a 2000-name universe
+    materialize ~1GB of vendor columns at once — on a **borrowed** host. Counting reads is how that
+    stays true: a mutation that makes the iterator eager (``return iter(list(...))``) fails here.
+    """
+    import quant.data.cn_ashare as mod
+
+    reads: list[str] = []
+    real = mod.pd.read_parquet
+
+    def counted(path, *args, **kwargs):  # type: ignore[no-untyped-def]
+        reads.append(str(path))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(mod.pd, "read_parquet", counted)
+
+    stream = cn_iter_price_frames(CODES, root=archive)
+    assert reads == [], "creating the iterator must not touch the disk"
+    next(stream)
+    assert len(reads) == 1, f"one pull, one file — got {len(reads)}"
+    reads.clear()
+    cn_price_frames(CODES, root=archive)
+    assert len(reads) == 3, "the eager form reads every existing code up front"
+
+
 def test_index_close_matches_pod_h_loader(archive: Path) -> None:
     old = legacy_index_close(archive / "index_daily", "000300.XSHG")
     new = cn_index_close("000300.XSHG", root=archive)
     assert_series_equal(old, new, check_exact=True)
     assert cn_index_close("999999.XSHG", root=archive).empty
+
+
+def test_index_close_matches_pod_k_loader(archive: Path) -> None:
+    """podK read the same file through a different numeric rule; on clean data they agree."""
+    daily = archive / "index_daily"
+    old = legacy_ashare_index_k(daily / "000300.XSHG.parquet")
+    new = cn_index_close("000300.XSHG", root=archive).pct_change(fill_method=None)
+    assert_series_equal(old, new, check_exact=True)
+    assert legacy_ashare_index_k(daily / "999999.XSHG.parquet").empty
+
+
+def test_index_close_raises_on_a_non_numeric_close(tmp_path: Path) -> None:
+    """The one place the two legacy rules disagree, pinned rather than left to be discovered.
+
+    podK coerced a dirty close to NaN and carried on; podH (and now the accessor) refuses. Refusing
+    is the right rule for an index level — a silent NaN propagates into ``pct_change`` and then into
+    a beta estimate — but it IS a behaviour change for podK, so it is stated here. The fornax
+    receipt records that ``000300.XSHG``'s close is float on the real archive, i.e. the rules agree
+    on every byte podK ever ran on.
+    """
+    daily = tmp_path / "index_daily"
+    daily.mkdir(parents=True)
+    pd.DataFrame(
+        {"date": pd.bdate_range("2020-01-01", periods=3), "close": ["1.0", "n/a", "3.0"]}
+    ).to_parquet(daily / "000300.XSHG.parquet")
+
+    coerced = legacy_ashare_index_k(daily / "000300.XSHG.parquet")
+    assert bool(coerced.isna().any()), "podK's rule was to coerce, not to raise"
+    with pytest.raises(ValueError, match="could not convert string to float"):
+        cn_index_close("000300.XSHG", root=tmp_path)
 
 
 @pytest.mark.parametrize(

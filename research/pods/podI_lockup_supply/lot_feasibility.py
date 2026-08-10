@@ -27,7 +27,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.data.cn_ashare import cn_daily_available, cn_index_components, cn_price_frames
+from quant.data.cn_ashare import cn_daily_available, cn_index_components, cn_iter_price_frames
 
 UNIVERSE = "zz1000"
 
@@ -48,8 +48,7 @@ def _prices_and_returns(codes: list[str]) -> tuple[pd.Series, pd.DataFrame]:
     """Latest tradable close (for lot sizing) + back-adjusted daily returns (for the TE)."""
     last: dict[str, float] = {}
     rets: dict[str, pd.Series] = {}
-    frames = cn_price_frames(codes, columns=["date", "close", "factor", "paused"])
-    for code, raw in frames.items():
+    for code, raw in cn_iter_price_frames(codes, columns=["date", "close", "factor", "paused"]):
         df = raw.dropna()
         df = df[df["paused"] == 0.0]
         if len(df) < 300:

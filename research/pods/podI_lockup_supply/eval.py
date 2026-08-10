@@ -86,8 +86,8 @@ from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import (
     cn_axis,
     cn_axis_available,
+    cn_iter_price_frames,
     cn_pit_universe,
-    cn_price_frames,
 )
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
@@ -150,7 +150,7 @@ def _price_panels(codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame, pd.Seri
     close_cols: dict[str, pd.Series] = {}
     limit_cols: dict[str, pd.Series] = {}
     liq: dict[str, float] = {}
-    for code, df in cn_price_frames(codes).items():
+    for code, df in cn_iter_price_frames(codes):  # streamed: zz1000 is ~1GB of frames at once
         if not {"date", "close", "factor", "paused"}.issubset(df.columns):
             continue
         df = df[df["paused"] == 0.0]

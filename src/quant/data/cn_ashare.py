@@ -252,6 +252,13 @@ def cn_index_close(code: str, *, root: str | Path | None = None) -> pd.Series:
 
     Index levels are already unadjusted totals — no ``factor`` applies. Empty series when this
     host does not carry the index (the pods' "run on fornax" branch).
+
+    A non-numeric ``close`` **raises** rather than becoming NaN. This is podH's original rule and
+    the deliberate one: an index level is the denominator of a beta, and a silently NaN'd level
+    propagates into a hedge ratio instead of stopping the run. podK's replaced loader coerced
+    (``pd.to_numeric(errors="coerce")``), so this is a behaviour change for podK on dirty input —
+    pinned by ``test_index_close_raises_on_a_non_numeric_close`` and measured on the real archive
+    (``n_non_numeric``) in ``research/logs/qs_e1nu7_fornax_equivalence.json`` (qs-e1nu.7).
     """
     fp = cn_root(root) / "index_daily" / f"{code}.parquet"
     if not fp.is_file():
@@ -261,40 +268,45 @@ def cn_index_close(code: str, *, root: str | Path | None = None) -> pd.Series:
     return pd.Series(df["close"].to_numpy(dtype=float), index=ts).sort_index()
 
 
-def cn_price_frames(
-    codes: Iterable[str],
-    *,
-    root: str | Path | None = None,
-    columns: Sequence[str] | None = None,
-) -> dict[str, pd.DataFrame]:
-    """Per-code jqdata daily price frames, vendor columns verbatim, keyed by suffixed code.
-
-    The escape hatch for consumers that need vendor columns this module does not shape
-    (``high_limit`` / ``low_limit`` / ``pre_close`` / ``avg``) or a bespoke row filter. Codes with
-    no parquet on this host are silently absent, so an off-fornax caller gets ``{}`` rather than an
-    exception. Prefer :func:`cn_price_panels` / :func:`cn_adjusted_close` when the shaping is the
-    ordinary one — this returns the raw zone's own shape and the caller then owns it.
-    """
-    return dict(_iter_price_frames(codes, root=root, columns=columns))
-
-
-def _iter_price_frames(
+def cn_iter_price_frames(
     codes: Iterable[str],
     *,
     root: str | Path | None = None,
     columns: Sequence[str] | None = None,
 ) -> Iterator[tuple[str, pd.DataFrame]]:
-    """Stream ``(code, vendor frame)`` — one file live at a time.
+    """Stream ``(code, vendor frame)`` from the jqdata daily price zone — one file live at a time.
 
-    :func:`cn_price_panels` shapes as it reads instead of holding every frame: a 2000-name CN
-    universe is ~1GB of vendor columns, and the pods run on a borrowed host. Callers that really
-    need the frames side by side use :func:`cn_price_frames` and pay for it deliberately.
+    The default way to walk the price zone with vendor columns this module does not shape
+    (``high_limit`` / ``low_limit`` / ``pre_close`` / ``avg``) or a bespoke row filter: a caller
+    that reduces each frame as it arrives (a column, a median, a mask) never holds more than one.
+    A 2000-name CN cross-section is ~1GB of vendor columns and the pods run on a **borrowed** host,
+    so ``for code, df in cn_iter_price_frames(codes)`` is the shape to reach for; the eager
+    :func:`cn_price_frames` is for the callers that genuinely need every frame side by side.
+
+    Codes with no parquet on this host are silently skipped, so an off-fornax caller iterates zero
+    times rather than raising. Rows and column order are the vendor's.
     """
     price_dir = cn_root(root) / "daily" / "price"
     for code in codes:
         fp = price_dir / f"{code}.parquet"
         if fp.is_file():
             yield str(code), pd.read_parquet(fp, columns=list(columns) if columns else None)
+
+
+def cn_price_frames(
+    codes: Iterable[str],
+    *,
+    root: str | Path | None = None,
+    columns: Sequence[str] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Every per-code jqdata daily price frame at once, vendor columns verbatim, keyed by code.
+
+    :func:`cn_iter_price_frames` materialized. Only for consumers that need the frames **side by
+    side** (podJ builds seven aligned panels from one dict); everything else should stream, because
+    this is where the ~1GB goes. Prefer :func:`cn_price_panels` / :func:`cn_adjusted_close` when
+    the shaping is the ordinary one — this returns the raw zone's own shape and the caller owns it.
+    """
+    return dict(cn_iter_price_frames(codes, root=root, columns=columns))
 
 
 def cn_price_panels(
@@ -319,10 +331,10 @@ def cn_price_panels(
     only where present — the shape ``money`` needs, since not every instrument's archive carries
     yuan turnover and dropping those names from ``close`` too would change the universe.
 
-    Reads one file at a time unless ``frames`` is supplied (see :func:`_iter_price_frames`).
+    Reads one file at a time unless ``frames`` is supplied (see :func:`cn_iter_price_frames`).
     """
     src: Iterable[tuple[str, pd.DataFrame]] = (
-        frames.items() if frames is not None else _iter_price_frames(codes or (), root=root)
+        frames.items() if frames is not None else cn_iter_price_frames(codes or (), root=root)
     )
     need = {"date", "paused", *fields, *adjust} | ({"factor"} if adjust else set())
     keys = [*fields, *optional_fields, *(f"{f}_adj" for f in adjust)]

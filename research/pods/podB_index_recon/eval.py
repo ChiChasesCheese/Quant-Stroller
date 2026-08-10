@@ -42,7 +42,7 @@ from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.backtest.regime import regime_breakdown
 from quant.core.cost_model import resolve_fee_bps
-from quant.data.cn_ashare import cn_index_components, cn_price_frames
+from quant.data.cn_ashare import cn_index_components, cn_iter_price_frames
 from quant.data.quality import audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.splits import purged_embargo_split
@@ -80,7 +80,7 @@ def _adjusted_close_and_bars(
     per-code OHLCV bars frame (for ``audit_bars``). Suspended days (``paused``) are dropped."""
     cols: dict[str, pd.Series] = {}
     bars: dict[str, pd.DataFrame] = {}
-    for code, df in cn_price_frames(codes).items():
+    for code, df in cn_iter_price_frames(codes):  # streamed: 3.5k frames must not sit side by side
         if "paused" in df.columns:
             df = df[df["paused"] == 0.0]
         if df.empty:
