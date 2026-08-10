@@ -25,18 +25,23 @@ def test_gen_scoreboard_uses_scoreboard_markdown(monkeypatch: pytest.MonkeyPatch
             }
         ]
     )
-    monkeypatch.setattr(
-        "quant.experiment.ledger.load_ledger",
-        lambda _root: led,
-    )
+    seen: dict[str, object] = {}
+
+    def _load(_root: object, **kwargs: object) -> pd.DataFrame:
+        seen.update(kwargs)
+        return led
+
+    monkeypatch.setattr("quant.experiment.ledger.load_ledger", _load)
     page = live_research._gen_scoreboard()
     assert "研究记分板" in page
     assert "不要手改表体" in page
     assert "demo_fam" in page
+    # 文档构建是展示面:一个读不动的 parquet 不许让整页变白(qs-e1nu.23)。计费路径不传这个。
+    assert seen == {"tolerate_unreadable": True}
 
 
 def test_gen_scoreboard_degrades_without_raising(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _boom(_root: object) -> pd.DataFrame:
+    def _boom(_root: object, **_kwargs: object) -> pd.DataFrame:
         raise RuntimeError("ledger unavailable")
 
     monkeypatch.setattr("quant.experiment.ledger.load_ledger", _boom)

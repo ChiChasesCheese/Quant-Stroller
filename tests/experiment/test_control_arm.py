@@ -206,6 +206,48 @@ def test_the_demotion_never_shrinks_the_honest_n() -> None:
     assert int(row["n_runs"]) == 2, "两次搜索都发生过"
 
 
+def test_the_demotion_takes_the_commentary_on_the_claim_with_it() -> None:
+    """``unreviewable`` 是**从被掩掉的那一行派生出来的 claim**,不许留在原地(qs-e1nu.23)。
+
+    ``True`` 在说「这个 PASS 复核不了」,``False`` 更糟 —— 它在说「这一行没问题」。两句都在
+    谈一个已经被判定「不该当成这个方向成绩」的行,读者会以为那一行仍有判决可谈。
+    """
+    # 这一行既是未申报的 overlay(会被降级),又缺 benchmark/span(会被 unreviewable 标红)。
+    stale = {**_row("rig", "rig_oracle", 1.01, "control", verdict="PASS"), "arm": None}
+    demoted = scoreboard(pd.DataFrame([stale])).iloc[0]
+    assert demoted["verdict"] == VERDICT_UNDECLARED
+    assert demoted["unreviewable"] is pd.NA, "主张列全掩了,却还留着对主张的评注"
+
+    # 阳性对照:申报过的候选照旧被标红 —— 掩码只针对被降级的行,不许连坐。
+    declared = {**stale, "arm": "strategy"}
+    kept = scoreboard(pd.DataFrame([declared])).iloc[0]
+    assert kept["verdict"] == "PASS"
+    assert bool(kept["unreviewable"]) is True
+
+
+def test_a_candidate_pool_with_no_comparable_score_still_gets_its_line() -> None:
+    """收紧把 ``idxmax`` 挪到了子集上,于是「候选行全无 sharpe」第一次可达(qs-e1nu.23)。
+
+    全 NA 的 ``idxmax`` 返回 NaN,``df.loc[[nan]]`` 抛 ``KeyError``,并伴随 pandas 承诺将来
+    直接改抛的 ``FutureWarning``。经 harness 不可达(每行都记真 sharpe),但 ``union_by_name``
+    会把缺列的旧 parquet 读成 NULL。这一族必须照常出现,而且绝不许因此去借非候选行的分数。
+    """
+    led = pd.DataFrame(
+        [
+            {**_row("fam", "cand", 0.0, "strategy", verdict="REJECT"), "sharpe": None},
+            _row("fam", "stale", 0.7, "control", verdict="PASS"),
+        ]
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        sb = scoreboard(led)
+    assert list(sb["family"]) == ["fam"]
+    row = sb.iloc[0]
+    assert pd.isna(row["sharpe"]), "候选没有分数就是没有分数,不许借对照臂的 0.7"
+    assert row["verdict"] == "REJECT", "它有候选,只是候选没分 —— 不是「未申报」"
+    assert row["control_sharpe"] == pytest.approx(0.7)
+
+
 def test_control_arms_still_pay_the_multiple_testing_charge(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """绝不放宽:对照臂仍进 family_history 的累计 trial 计费。"""
     from quant.experiment.harness import run_experiment

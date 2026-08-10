@@ -435,6 +435,55 @@ def test_join_ledger_status_matches_catalog_table_composition() -> None:
     pd.testing.assert_frame_equal(composed, direct)
 
 
+def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
+    """因子目录不许在记分板判 UNDECLARED 的同一份账本上继续报 PASS(qs-e1nu.23)。
+
+    实测:统一之前,活账本上目录报 **8 个 PASS** 而记分板报 4,并且把 ``top_overlay_rig``
+    的 look-ahead oracle 以 **1.010** 挂在头条 —— 同一份 parquet,同一个站点的两个页面。
+    候选判据由调用方注入而不是这里 import:``.importlinter`` 的层序把 ``quant.alpha`` 排在
+    ``quant.experiment`` **之下**,这个模块够不到那条规则,只能由够得到的调用方递下来。
+    """
+    from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
+    from quant.experiment.ledger import VERDICT_UNDECLARED, candidate_rows
+
+    assert UNDECLARED_STATUS == VERDICT_UNDECLARED, "两个投影必须说同一个词"
+
+    entries = [_entry("gen_rig", "top_overlay_rig"), _entry("gen_mom", "xs_mom")]
+    ledger = pd.DataFrame(
+        [
+            # 未申报的 overlay:比较性主张,不说站哪侧 → 不是候选
+            {
+                "exp_id": "rig_oracle",
+                "family": "top_overlay_rig",
+                "verdict": "PASS",
+                "sharpe": 1.010,
+                "stack": "overlay",
+                "arm": None,
+            },
+            {
+                "exp_id": "mom_a",
+                "family": "xs_mom",
+                "verdict": "PASS",
+                "sharpe": 0.6,
+                "stack": "alpha",
+                "arm": "strategy",
+            },
+        ]
+    )
+    table = entries_table(entries)
+
+    lenient = join_ledger_status(table, ledger).set_index("id")
+    assert lenient.loc["gen_rig", "status"] == "PASS"  # 旧行为:目录自己判,和记分板不一致
+
+    joined = join_ledger_status(table, ledger, candidates=candidate_rows(ledger)).set_index("id")
+    rig = joined.loc["gen_rig"]
+    assert rig["status"] == UNDECLARED_STATUS, "记分板降级了,目录页不许还报它 PASS"
+    assert pd.isna(rig["sharpe"]), "1.010 是 oracle 的数,不许留在目录页"
+    assert int(rig["n_runs"]) == 1, "诚实 N 不缩水:搜索发生过就得记着"
+    assert joined.loc["gen_mom", "status"] == "PASS"  # 阳性对照:申报过的照旧
+    assert joined.loc["gen_mom", "sharpe"] == 0.6
+
+
 def test_join_ledger_status_empty_table_is_noop() -> None:
     from quant.alpha.catalog import entries_table, join_ledger_status
 

@@ -281,7 +281,8 @@ class FileDeskProjection:
 
     def report_card(self, family: str) -> ReportCard:
         try:
-            ledger = load_ledger(self.ledger_root)
+            # Display seam (qs-e1nu.23): the card renders a family, it never charges one.
+            ledger = load_ledger(self.ledger_root, tolerate_unreadable=True)
         except Exception:
             ledger = pd.DataFrame()
         if ledger.empty:

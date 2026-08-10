@@ -15,7 +15,11 @@
   也就是说榜首是它自己的对照臂。
 
 第三条是读侧的:``load_ledger`` 用一次 duckdb glob 读整个目录,ADR-0004 的无锁并行写下
-三个脚本同时写主账时会撞出 ``TProtocolException``(事后串行重读干净、无文件损坏)。
+三个脚本同时写主账时会撞出 ``TProtocolException``(事后串行重读干净、无文件损坏)。**竞态
+靠重试消解,对所有调用方一视同仁;而「文件持久读不动」时的降级是调用点显式 opt-in 的
+(``tolerate_unreadable=True``)—— 只有展示面用它。** 计费路径(``family_history`` →
+``finish_experiment``)照旧抛:降级读会把一次响亮的崩溃换成静默少计 N,而那个被缩小的 N
+会永久写进 append-only 日志。
 
 **关于本文件的 fixture,如实说明**:``record()`` 的临时文件是 ``.{exp_id}.{pid}.tmp``、
 ``promote_scratch`` 是 ``.{stem}.{pid}.promote.tmp``,**都不匹配 ``*.parquet``**,所以生产
@@ -146,9 +150,12 @@ def test_load_ledger_survives_a_half_written_parquet(tmp_path: Path) -> None:
     (root / "half.parquet").write_bytes(good[: len(good) // 2])  # 半写/截断
     # 跳过绝不许是静默的:少读一行 = 少收一次 trial 费,而少收是唯一不许悄悄发生的方向。
     with pytest.warns(LedgerReadDegraded, match="UNDER-charge") as caught:
-        df = load_ledger(root)
+        df = load_ledger(root, tolerate_unreadable=True)
     assert sorted(df["exp_id"]) == ["e0", "e1"], "完整的行必须照常读出来"
     assert "half.parquet" in str(caught[0].message), "警告必须点名是哪个文件掉了"
+    # 而计费侧根本不许走到这里:容忍是调用点自己声明的,默认照旧抛(见 test_ledger_root)。
+    with pytest.raises(duckdb.Error):
+        load_ledger(root)
 
 
 # --------------------------------------------------------------------------------------

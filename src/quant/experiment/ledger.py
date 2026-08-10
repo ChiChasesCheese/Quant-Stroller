@@ -113,36 +113,99 @@ _GLOB_READ_BACKOFF_S = 0.05
 class LedgerReadDegraded(UserWarning):
     """A ledger file could not be read, so the returned history is INCOMPLETE.
 
-    Loud on purpose. :func:`family_history` derives the multiple-testing charge from whatever
-    :func:`load_ledger` returns, so a silently dropped row is a silently under-charged Deflated
-    Sharpe — the qs-ctdi disaster class re-entering through a read error. Skipping beats
-    crashing (the scoreboard, the web console and the docs build all read this seam, and one
-    bad byte must not blind every one of them), but it must never be quiet."""
+    Only a **display** reader ever sees this: tolerance is opt-in per call site
+    (``load_ledger(..., tolerate_unreadable=True)``), because a silently dropped row is a
+    silently under-charged Deflated Sharpe — the qs-ctdi disaster class re-entering through a
+    read error. Where the rows become a number someone is charged for (:func:`family_history`)
+    or a file someone else will read as history (``scripts/refresh_ledger_mirror.py``), the
+    default stands and the read raises instead."""
 
 
-def _read_parquet_union(target: str) -> pd.DataFrame:
+def _read_parquet_union(target: str | list[str]) -> pd.DataFrame:
     # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
     # optional trade_mode gate only exists when an experiment named a market), and a row
     # missing a column reads as NULL instead of failing the whole load.
-    return duckdb.sql(f"SELECT * FROM read_parquet('{target}', union_by_name=true)").df()
+    #
+    # Parameter-bound (not f-string) so a *list* of files reads through the exact same duckdb
+    # path as a glob. That is not cosmetic: duckdb unions the schema itself, whereas stitching
+    # per-file frames with ``pd.concat`` up-casts (``n_trials_effective`` Int64 -> float64,
+    # ``realized_beta_eligible`` boolean -> object). The degraded read must not hand its caller
+    # differently-typed columns from the healthy one.
+    return duckdb.execute("SELECT * FROM read_parquet($1, union_by_name=true)", [target]).df()
 
 
-def load_ledger(root: LedgerRoot | Path | str) -> pd.DataFrame:
+def _read_file_by_file(root: Path, files: list[Path]) -> pd.DataFrame:
+    """Read every file that *can* be read, naming the ones that cannot. See ``tolerate_unreadable``.
+
+    Two passes on purpose: the first probes each file in isolation to find the bad ones, the
+    second re-reads the survivors in ONE duckdb call so the result is the frame the healthy
+    glob would have produced — schema unioned by duckdb, not by ``pd.concat``, which up-casts
+    (``n_trials_effective`` Int64 -> float64). Measured on the 478-file canonical ledger:
+    0.10s healthy glob vs 0.42s for both passes, and ``DataFrame.equals`` True between them
+    with zero dtype differences. The extra read is only ever paid on a directory that is
+    already broken, and a display path that silently changes column types is its own bug.
+
+    Note the standing cost this leaves behind, honestly: while a file stays unreadable, every
+    subsequent tolerant read pays three failing globs + 100ms of backoff before getting here.
+    That is deliberate — the retry is what absorbs the transient race — but it means a
+    persistently broken file degrades the whole read path until an operator removes it.
+    """
+    readable: list[str] = []
+    skipped: list[str] = []
+    for f in files:
+        try:
+            _read_parquet_union(str(f))  # probe only — the survivors are re-read together
+        except (duckdb.Error, OSError) as exc:
+            skipped.append(f"{f.name} ({type(exc).__name__})")
+        else:
+            readable.append(str(f))
+    if skipped:
+        warnings.warn(
+            f"{len(skipped)} of {len(files)} ledger file(s) unreadable in {root} — the history "
+            f"returned is INCOMPLETE, so any multiple-testing charge derived from it is an "
+            f"UNDER-charge: " + ", ".join(skipped),
+            LedgerReadDegraded,
+            stacklevel=3,
+        )
+    return _read_parquet_union(readable) if readable else pd.DataFrame()
+
+
+def load_ledger(
+    root: LedgerRoot | Path | str, *, tolerate_unreadable: bool = False
+) -> pd.DataFrame:
     """Read a ledger. Accepts a directory of per-run parquets (the live write model) OR a
     single snapshot file (the git mirror cloud consumers read) — same rows either way.
 
-    **Degradation-tolerant, and never silently so** (qs-e1nu.23). ADR-0004 buys lock-free
-    parallel writes; the price is paid here, on the read side, where a directory being appended
-    to by three processes is a moving target. So the directory read is tried
-    :data:`_GLOB_READ_ATTEMPTS` times (a race resolves itself), and only if it still fails does
-    it degrade to reading file by file — one unreadable file cannot be allowed to blind the
-    whole history — with every dropped file NAMED in a :class:`LedgerReadDegraded` warning.
+    **A transient race is absorbed; a broken file is not** (qs-e1nu.23). ADR-0004 buys
+    lock-free parallel writes and the price is paid here, on the read side, where a directory
+    three processes are appending to is a moving target: three research scripts writing the
+    canonical ledger in parallel made duckdb raise ``TProtocolException``, and re-reading the
+    same directory serially was clean. That symptom is a race, so the directory read simply
+    retries :data:`_GLOB_READ_ATTEMPTS` times — which is the whole production fix, and it
+    applies to *every* caller including the billing path.
 
-    The warning is not decoration: a skipped row is an uncharged trial, and an under-charge is
-    the one direction this module must never take quietly (see :func:`family_history`).
+    ``tolerate_unreadable`` decides only what happens when the read fails **persistently**,
+    i.e. exactly when a file really is unreadable:
+
+    * ``False`` (default) — raise. Every row missing from a persistently broken directory is a
+      trial nobody is charged for, so the callers that turn rows into a *number*
+      (:func:`family_history` -> ``finish_experiment``'s Deflated Sharpe) or into a *file
+      others will read as history* (``scripts/refresh_ledger_mirror.py``, which would otherwise
+      commit a truncated mirror as the cloud SoT) must fail loudly instead. This is also what
+      this function did before the option existed.
+    * ``True`` — read file by file, skip what cannot be read, and NAME every dropped file in a
+      :class:`LedgerReadDegraded` warning. For display seams only (``quant scoreboard``, the web
+      console, the docs build, the Streamlit dashboard): one bad byte must not blank a whole
+      page, and none of them charge anybody for what they render.
+
+    The asymmetry is the point. A degraded read is a *smaller* history, and smaller is the
+    lenient direction for a multiple-testing charge — the one direction this module must never
+    take quietly.
     """
     p = LedgerRoot.coerce(root).path
     if p.is_file():  # the derived single-file mirror (research/ledger_snapshot.parquet)
+        # Nothing to degrade to: skipping the only file returns an EMPTY history, which reads
+        # as "no search ever happened" — strictly worse than raising, for both kinds of caller.
         return _read_parquet_union(str(p))
     files = sorted(Path(p).glob("*.parquet"))
     if not files:
@@ -152,26 +215,12 @@ def load_ledger(root: LedgerRoot | Path | str) -> pd.DataFrame:
         try:
             return _read_parquet_union(glob)
         except (duckdb.Error, OSError):
-            if attempt + 1 < _GLOB_READ_ATTEMPTS:
-                time.sleep(_GLOB_READ_BACKOFF_S)
-    frames: list[pd.DataFrame] = []
-    skipped: list[str] = []
-    for f in files:
-        try:
-            frames.append(_read_parquet_union(str(f)))
-        except (duckdb.Error, OSError) as exc:
-            skipped.append(f"{f.name} ({type(exc).__name__})")
-    if skipped:
-        warnings.warn(
-            f"{len(skipped)} of {len(files)} ledger file(s) unreadable in {p} — the history "
-            f"returned is INCOMPLETE, so any multiple-testing charge derived from it is an "
-            f"UNDER-charge: " + ", ".join(skipped),
-            LedgerReadDegraded,
-            stacklevel=2,
-        )
-    if not frames:
-        return pd.DataFrame()
-    return frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
+            if attempt + 1 >= _GLOB_READ_ATTEMPTS:
+                if not tolerate_unreadable:
+                    raise
+                break
+            time.sleep(_GLOB_READ_BACKOFF_S)
+    return _read_file_by_file(p, files)
 
 
 def readable_ledger() -> LedgerRoot | Path:
@@ -437,6 +486,11 @@ def family_history(
 
     ``exclude_exp_id`` drops the current experiment's own (about-to-be-overwritten) row, so
     re-running one exp_id never charges itself as history.
+
+    The reads below are deliberately **not** ``tolerate_unreadable`` (qs-e1nu.23): a skipped
+    file here is a trial that stops being charged, and the shrunken N is then persisted as
+    ``n_trials_effective`` by ``finish_experiment``. Crashing this run is recoverable; a
+    permanently under-charged Deflated Sharpe is not.
     """
     lr = LedgerRoot.coerce(root)
     frames = [load_ledger(lr)]
@@ -740,6 +794,68 @@ def _candidate_mask(sub: pd.DataFrame) -> pd.Series:
     return sub["_stack"] != "overlay"  # ground 2: an undeclared comparative claim is no claim
 
 
+def _headline_index(pool: pd.DataFrame) -> Any:
+    """Which row of ``pool`` carries the family's line — best Sharpe, with an all-NA guard.
+
+    ``Series.idxmax()`` on an all-NA column returns NaN (pandas already warns that it will
+    raise), and the caller's ``df.loc[[nan]]`` then dies with a ``KeyError``. Narrowing the
+    pool to candidates made that reachable for the first time: a family whose *candidate* rows
+    have no Sharpe while a non-candidate does used to be rescued by the wider pool. Through the
+    harness it stays unreachable — every recorded run has a finite Sharpe, pinned by
+    ``tests/experiment/test_ledger_integrity.py::test_ledger_sharpe_is_finite`` — but
+    ``union_by_name`` reads a parquet written before the column existed as NULL, so a
+    hand-written or legacy file can produce it.
+    A family with nothing comparable still deserves its line, so fall back to the pool's first
+    row: a deterministic metadata carrier, and still never a non-candidate.
+    """
+    scores = pd.to_numeric(pool["sharpe"], errors="coerce")
+    return scores.idxmax() if bool(scores.notna().any()) else pool.index[0]
+
+
+def _projection_keys(ledger: pd.DataFrame) -> pd.DataFrame:
+    """A copy with the private columns every projection of this ledger reads.
+
+    ``_canonical`` collapses alias spellings to one direction; ``_stack`` back-fills the layer
+    for legacy rows; ``arm`` is materialized as all-NA when the column predates ``qs-armc``, so
+    the candidate rule can read it unconditionally. Underscore-prefixed because they are the
+    read model's, never the log's — none of them is ever written back.
+    """
+    df = ledger.copy()
+    df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
+    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。**空 = 未申报**,既不是 control
+    # 也不是候选(qs-e1nu.23)—— 见 _candidate_mask,这里刻意不 fillna("strategy")。
+    if "arm" not in df.columns:
+        df["arm"] = pd.NA
+    stack_raw = df["stack"] if "stack" in df.columns else pd.Series(pd.NA, index=df.index)
+    df["_stack"] = stack_raw.fillna(df["_canonical"].map(lambda f: infer_stack(str(f))))
+    return df
+
+
+def candidate_rows(ledger: pd.DataFrame) -> pd.DataFrame:
+    """The rows that may stand as their family's RESULT, per :func:`_candidate_mask`.
+
+    **One rule, every projection** (qs-e1nu.23). The scoreboard is not the only surface that
+    picks a family's best row: :func:`quant.alpha.catalog.join_ledger_status` does the same for
+    the factor-catalog page and the ``/api/reports/factor-catalog`` endpoint. Measured on the
+    live canonical ledger while this rule lived only inside ``scoreboard``, the two surfaces
+    disagreed on four families and eight-vs-four PASSes — the catalog still headlined
+    ``top_overlay_rig`` at **1.010**, the exact look-ahead oracle the scoreboard had just
+    stopped presenting. A second, more lenient copy of a judgment is how the first one gets
+    quietly undone, so the rule lives here and both surfaces call it.
+
+    Returns a subset of ``ledger`` — original columns, original index — so callers keep their
+    own matching (raw spelling vs canonical) and their own presentation. A family with no
+    candidate contributes NO rows; presenting that absence is the caller's job, and it is never
+    a verdict (the scoreboard reads it as :data:`VERDICT_UNDECLARED`).
+    """
+    if ledger.empty or "family" not in ledger.columns:
+        return ledger
+    df = _projection_keys(ledger)
+    masks = [_candidate_mask(sub) for _, sub in df.groupby("_canonical")]
+    keep = pd.concat(masks).reindex(ledger.index, fill_value=False).astype(bool)
+    return ledger.loc[keep]
+
+
 def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     """Honest research scoreboard: the best (max-Sharpe) run per family, sorted descending,
     annotated with the verdict, the gate that blocked it, and how many runs that family took.
@@ -769,17 +885,10 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     """
     if ledger.empty:
         return ledger
-    df = ledger.copy()
+    # _canonical / arm / _stack(候选判据要读 stack,而 stack 的回填原本只发生在 best 上;
+    # 这里在行级先算一份私有副本,口径与下面 best["stack"] 一致,不改变输出的 stack 列)。
+    df = _projection_keys(ledger)
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
-    df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
-    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。**空 = 未申报**,既不是 control
-    # 也不是候选(qs-e1nu.23)—— 见 _candidate_mask,这里刻意不再 fillna("strategy")。
-    if "arm" not in df.columns:
-        df["arm"] = pd.NA
-    # 候选判据要读 stack,而 stack 的回填原本只发生在 best 上;这里先在行级算一份私有副本
-    # (用 canonical 名回填,与下面 best["stack"] 的口径一致),不改变输出的 stack 列。
-    stack_raw = df["stack"] if "stack" in df.columns else pd.Series(pd.NA, index=df.index)
-    df["_stack"] = stack_raw.fillna(df["_canonical"].map(lambda f: infer_stack(str(f))))
 
     headline_idx: list[Any] = []
     no_candidate: set[str] = set()
@@ -792,7 +901,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
             # 一律被掩掉 —— 谁都不该从这一行读出「这个方向试出了什么」。
             no_candidate.add(str(canon))
             pool = sub
-        headline_idx.append(pool["sharpe"].idxmax())
+        headline_idx.append(_headline_index(pool))
     best = df.loc[headline_idx].copy()
     best["family"] = best["_canonical"]
     best["n_runs"] = df.groupby("_canonical").size().reindex(best["_canonical"]).to_numpy()
@@ -863,6 +972,11 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     best["deployable"] = best["deployable"].where(keep, pd.NA)
     # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
     best["beats_control"] = best["beats_control"].where(keep, pd.NA)
+    # unreviewable 是**从被掩掉的那一行派生出来的 claim**(「这个 PASS 复核不了」/「复核得了」)。
+    # 主张列全空了却还留着一句对主张的评注,读者会以为那一行仍有判决可谈 —— 何况 False 更糟:
+    # 它在说「这行没问题」,而真相是这行根本不该被当成这个方向的成绩。astype 到可空 boolean,
+    # 和 deployable / beats_control 同一种「没有可说的」。
+    best["unreviewable"] = best["unreviewable"].astype("boolean").where(keep, pd.NA)
     cols = [
         "stack",
         "market",
