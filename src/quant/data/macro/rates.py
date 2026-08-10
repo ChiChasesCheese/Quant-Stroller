@@ -51,18 +51,36 @@ def short_rate_series(
 
     * the store root was the *relative* ``"market_data/macro"``, so launching a run from any
       directory other than the repo root pointed it at an empty tree, which ``MacroStore``
-      created and ``load_macro`` then filled **from a vendor**: measured, the financing mean over
-      the baseline golden panel went ``0.005739`` -> ``0.000555`` and every Sharpe moved. The
-      root is now repo-anchored by :class:`~quant.data.macro.store.MacroStore` itself;
+      created and ``load_macro`` then filled **from a vendor**: qs-e1nu.14 measured the financing
+      mean going ``0.005739`` -> ``0.000555`` and every Sharpe moved. Quote such a mean *with its
+      index*: that ``0.005739`` is over a 2010-2019 **business-day calendar** (2607 days), while
+      the ``financing/mean_rate_over_panel`` pin in ``tests/integration/test_baseline_golden.py``
+      is ``0.005734`` because the golden panel's own index is 2516 **trading** days. Same UST3M
+      series, two indices, 5.4e-06 apart — enough to make "the number did not move" point at the
+      wrong object. The root is now repo-anchored by
+      :class:`~quant.data.macro.store.MacroStore` itself;
     * the label said ``"ust3m"`` either way — it named which *series* answered, not which
-      *store* — so ``assert source == "ust3m"`` guards stayed green across a refetch, and the
-      one caller that records it (``research/target_20pct_feasibility.py``) wrote a vendor pull
-      into its output as the committed cache. A vendor answer is now labelled
-      ``"ust3m:network"``, and it can only happen when the caller asked for it with
-      ``allow_network=True``. (The label still stops at ``run_experiment``, which discards it
-      before the ledger — that gap is qs-e1nu.33, not this function's to close.)
+      *store* — so ``assert source == "ust3m"`` guards stayed green across a refetch, and the one
+      caller that records it (``research/target_20pct_feasibility.py``) **would** have recorded a
+      vendor pull as the committed cache, had it been run from anywhere but the repo root. Its
+      committed output was not one: re-running that script's window (``2006-01-01``..``2026-07-01``,
+      B-day) against the committed store today reproduces the ``financing_rate`` in
+      ``research/target_20pct_feasibility.json`` to the last bit — ``0.017160101346340124`` — which
+      is a cache hit, not a refetch. A vendor answer is now labelled ``"ust3m:network"``, and it
+      can only happen when the caller asked for it with ``allow_network=True``. (The label still
+      stops at ``run_experiment``, which discards it before the ledger — that gap is qs-e1nu.33,
+      not this function's to close.)
 
     ``store`` overrides the committed store (scratch/fixture roots; pass an absolute path).
+
+    ``allow_network`` has **no production caller** and is not meant to acquire one. It exists so
+    the cache arm has something to be measured against: without a network arm, "``source``
+    distinguishes cache from network" is an untestable claim. Against the *committed* store it is
+    additionally inert — that store's recorded fetch envelope is ``1970-01-01``..``2037-02-27``,
+    so ``load_macro`` finds no gap for any index a caller in this repo builds, nothing is fetched,
+    and the label stays ``"ust3m"`` even with ``allow_network=True``. Only a store whose envelope
+    does **not** cover the requested window — in practice a hand-made empty one, as in
+    ``tests/probes/test_qs_e1nu_31.py`` — can ever produce ``"ust3m:network"``.
     """
     fallback = pd.Series(DEFAULT_ANNUAL_RATE, index=index, dtype=float)
     if len(index) == 0:

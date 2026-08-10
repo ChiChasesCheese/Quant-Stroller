@@ -8,7 +8,10 @@
 **每一条 Sharpe 都被这个 cwd 决定**。
 
 qs-e1nu.14(#660)用真 vendor 实测过一次:从 `/tmp` 跑创建了 `/tmp/market_data/macro/UST3M.csv`
-(114KB),`financing/mean_rate_over_panel` 从 **0.005739** 变成 **0.000555**,每个 Sharpe 跟着动。
+(114KB),融资费均值从 **0.005739** 变成 **0.000555**,每个 Sharpe 跟着动。那个 0.005739 量的是
+一条 2010-2019 的 **B-day 日历索引**(2607 天,也就是下面的 `IDX`);GOLDEN 的
+`financing/mean_rate_over_panel` 走的是 golden 面板**自己的 2516 个交易日**,值是 **0.005734**。
+同一条 UST3M、两条索引,别混着说。
 
 最阴的是第三条:`short_rate_series` 在联网重取的情况下**仍然返回 `source="ust3m"`** ——
 这个标签标的是「哪条**序列**应答了」,不是「从哪个**仓**读的」,所以 `assert source == "ust3m"`
@@ -28,6 +31,11 @@ UST3M(平 4.25%)。桩被调用 = 「本来会走网络」。另有一道 socket
 并把 mkdir 推迟到写路径;`load_macro`/`macro_panel` 增 `offline=`(不建 source、不取、不记
 envelope);`short_rate_series` 默认走 offline,只有显式 `allow_network=True` 且 store 的
 fetch envelope 真被撑开时,标签才变成 `ust3m:network`。
+
+注意第二臂为什么必须自己造一个空仓:committed 仓记的 fetch envelope 是 1970-01-01..2037-02-27,
+仓里任何调用方建得出的索引都落在里面 ⇒ `_gaps` 恒空 ⇒ 即便传 `allow_network=True` 也**不会真取**,
+标签仍是 `ust3m`。所以 `ust3m:network` 这条路径在生产上到不了,只有 envelope 盖不住窗口的仓
+(实践中就是手工造的空仓)才走得到。
 """
 
 from __future__ import annotations
@@ -55,7 +63,10 @@ if TYPE_CHECKING:  # pragma: no cover - 仅用于类型
 #: 判决窗口:baseline golden 面板自己的索引(2010-2019 工作日)。
 IDX = pd.date_range("2010-01-04", "2019-12-31", freq="B", tz="UTC")
 
-#: 委托给 committed `market_data/macro/UST3M.csv` 时的均值(#660 的 GOLDEN 也钉了这个数)。
+#: 委托给 committed `market_data/macro/UST3M.csv` 时,**`IDX` 这条 B-day 日历索引上**(2607 天)
+#: 的均值。这**不是** #660 GOLDEN 钉的那个数 —— 那条钉走 golden 面板自己的索引(2516 个交易日),
+#: 值为 0.005734(`tests/integration/test_baseline_golden.py:147`,自 `cdb2633a` 起未变)。
+#: 同一条 UST3M 序列、两条不同索引,相差 5.4e-06:混着说会让「数字没动」指向错的对象。
 COMMITTED_MEAN_RATE = 0.005739
 
 #: 桩 vendor 返回的平坦曲线(percent)。刻意既不等于真序列均值,也不等于
@@ -281,7 +292,7 @@ def test_the_pollution_detector_sees_a_real_store_positive_control(tmp_path: Pat
 def test_the_committed_store_answers_offline_positive_control(
     vendor: _CountingStubVendor,
 ) -> None:
-    """对照 (c):从仓根跑**本来就**是零联网的缓存命中,且给出 0.005739。
+    """对照 (c):从仓根跑**本来就**是零联网的缓存命中,且在 `IDX` 上给出 0.005739。
 
     没有这一条,「两臂数字相等」也可能是因为两臂都退化成了 4% 的 fallback ——
     那样探针量的就是别的东西(qs-ge8a 的教训)。

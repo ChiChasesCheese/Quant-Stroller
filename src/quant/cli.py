@@ -1303,7 +1303,15 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
 
 
 @cli.command("macro")
-@click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
+@click.option(
+    "--root",
+    default="market_data/macro",
+    show_default=True,
+    help=(
+        "Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the current "
+        "directory (qs-e1nu.31); pass an absolute path to read a store outside the repo."
+    ),
+)
 def macro_cmd(root: str) -> None:
     """List the macro-series catalog and the committed local coverage of each."""
     from quant.data.macro.catalog import SERIES
@@ -1321,7 +1329,16 @@ def macro_cmd(root: str) -> None:
 @click.option("--symbol", "-s", "series_id", required=True, help="canonical series id, e.g. UST10Y")
 @click.option("--start", required=True, help="YYYY-MM-DD")
 @click.option("--end", default=None, help="YYYY-MM-DD (default: now)")
-@click.option("--root", default="market_data/macro", show_default=True, help="Macro CSV store root")
+@click.option(
+    "--root",
+    default="market_data/macro",
+    show_default=True,
+    help=(
+        "Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the current "
+        "directory (qs-e1nu.31), and this command WRITES — so `--root scratch` seeds "
+        "<repo>/scratch, which is not gitignored. Pass an absolute path to stage outside the repo."
+    ),
+)
 def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> None:
     """Cache-first fetch of one macro series (EODHD primary, Yahoo fallback) into the store."""
     from quant.data.macro.catalog import SERIES

@@ -28,15 +28,25 @@ from quant.data.macro.base import MACRO_COLS, empty_series
 class MacroStore:
     """Per-series CSV store rooted at a **repo-anchored** directory.
 
-    **A relative ``root`` resolves against ``PROJECT_ROOT``, never against the process cwd**
-    (qs-e1nu.31). The only relative root anyone writes is ``"market_data/macro"`` — i.e. *the
-    committed store* — and which directory a run was launched from is not part of that address.
-    Measured cost of the cwd-anchored version it replaces: ``run_experiment`` from any other
-    directory silently ``mkdir``'d an empty store there, ``load_macro`` filled it **from a
-    vendor**, and every Sharpe moved (financing mean over the golden panel ``0.005739`` ->
-    ``0.000555``) while ``short_rate_series`` still labelled the result ``"ust3m"``. A scratch or
-    fixture store passes an **absolute** path (``tmp_path``, ``Path(__file__).parent / ...``),
-    which is what every such caller in this repo already does.
+    **A relative ``root`` resolves against ``PROJECT_ROOT``** (qs-e1nu.31), not against whichever
+    directory the process was launched from. The only relative root anyone writes is
+    ``"market_data/macro"`` — i.e. *the committed store* — and the launch directory is not part of
+    that address. Measured cost of the cwd-anchored version it replaces: ``run_experiment`` from
+    any other directory silently ``mkdir``'d an empty store there, ``load_macro`` filled it **from
+    a vendor**, and every Sharpe moved (qs-e1nu.14 measured the financing mean ``0.005739`` ->
+    ``0.000555`` over a 2010-2019 business-day calendar; the golden panel's own 2516-trading-day
+    index reads ``0.005734``, which is what ``test_baseline_golden.py`` pins — quote either number
+    with the index it belongs to) while ``short_rate_series`` still labelled the result
+    ``"ust3m"``. A scratch or fixture store passes an **absolute** path (``tmp_path``,
+    ``Path(__file__).parent / ...``), which is what every such caller in this repo already does.
+
+    ``PROJECT_ROOT`` is *not* unconditionally cwd-independent, so neither is this anchoring:
+    :func:`quant.config._resolve_project_root` falls back to ``Path.cwd()`` when the package is
+    **pip-installed** and ``parents[2]`` holds no repo markers. On such a host a foreign cwd still
+    yields an empty store — but the verdict-path read is now ``offline``, so it degrades to the
+    ``"default"`` 4% fallback under a label that says ``default``, instead of silently refetching
+    under ``"ust3m"``. Anchoring removes the footgun in a source checkout; ``offline`` removes the
+    *silent* half of it everywhere.
 
     Constructing a store also **touches no filesystem**: the root is created on the first write
     (:meth:`write` / :meth:`record_fetch`), so a read-only or off-host caller — ``quant.web``
