@@ -159,14 +159,20 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   docstring。
 - **修复轮复跑时自查发现之三:收集期的报告根本不经过这个 hook。** 一个测试模块在 **import**
   期炸掉产出的是 `CollectReport`,由 `pytest_make_collect_report` 造 —— `pytest_runtest_makereport`
-  对它一次都不会被调。实测(import 期 `raise RuntimeError(f"… {带 key 的 URL}")`):收集错误里
-  key 印 **2** 次;接线后 **0** 次(`-ra` 摘要仍是 `ERROR … - RuntimeError: import-time trans…`,
-  `reprcrash` 保住了)。scrub 逻辑抽成模块级 `_scrub_report`,两条 hook 共用同一套规则和同一套
+  对它一次都不会被调。实测(import 期 `raise RuntimeError(f"… {带 key 的 URL}")`,**key 从环境
+  变量取**——不让源码里的字面量把计数灌水,真 key 也正是这么来的):收集错误段
+  `origin/main` **1** 次 → 接线后 **0** 次(`-ra` 摘要仍是
+  `ERROR … - RuntimeError: import-time trans…`,`reprcrash` 保住了)。
+  (更正:本轮第一版 commit message 写的是「2 → 0」,那是用一个把 key 写成源码字面量的探针量的,
+  「2」里有 1 次是那行字面量本身、接线后也不会消失 —— 名字不像凭据的标识符本来就不在这条正则的
+  射程内。真实形态的数是 1 → 0。)
+  scrub 逻辑抽成模块级 `_scrub_report`,两条 hook 共用同一套规则和同一套
   失败模式。今天仓里没有 import 期发网络请求的模块,所以是**地雷不是活故障**;补它是因为 hook
   对外宣称的是「报告级覆盖」。
   **同时确认够不到、如实记录的第三条残留:warnings summary。** `UserWarning` 的消息带 URL 时,
   它由 `pytest_terminal_summary` 从记录下来的 `warning_message` 对象渲染,**不经过任何 report**
-  —— 实测漏 1 次。关它要去改写警告对象而不是报告,与本 hook 的边界不同,不半修,写进 docstring。
+  —— 实测 `origin/main` 与本分支都是 1 次,接线前后不变。关它要去改写警告对象而不是报告,
+  与本 hook 的边界不同,不半修,写进 docstring。
 - **本轮自查发现之二:F3 的失败模式还有一个更宽的同类。** hook 对 `longrepr` 无条件 `str()`,
   而 pytest 自己**是设防的**(`TestReport.toterminal` 把 `str(longrepr)` 包在 try 里,失败回落
   `<unprintable longrepr>`)—— 我们在更早一步碰它,异常从报告 hook 逃出去就是整跑夭折。

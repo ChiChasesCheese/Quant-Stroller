@@ -153,9 +153,12 @@ def _scrub_report(report: Any) -> None:
 
     Shared by the run hook and the *collection* hook below — a module that raises while being
     imported never produces a ``TestReport`` at all, so scoping this to ``pytest_runtest_*``
-    left a whole report class unscrubbed (measured: an import-time
-    ``RuntimeError(f"... {url_with_key}")`` printed the key twice in the collection error and
-    once more in the warnings summary; qs-e1nu.18, found while re-checking the fix round).
+    left a whole report class unscrubbed. Measured with an import-time
+    ``RuntimeError(f"... {url_with_key}")`` whose key comes from the environment (so no source
+    *literal* inflates the count, which is how a real key arrives): the collection-error
+    section printed it **once** on ``origin/main`` and **zero** times once this is wired; the
+    warnings summary printed it once either way and stays out of reach (qs-e1nu.18, found
+    while re-checking the fix round).
 
     Covers the three places a report carries text — ``longrepr``, ``wasxfail`` (the
     xfail/xpass reason, which is *not* reachable from ``longrepr``) and ``sections``
