@@ -327,8 +327,18 @@ rebase 换来的教训,细节见 `docs/onboarding/v05-to-v07-evolution.md` §三
 的参数化表(不确定就标 UNDOCUMENTED,不要猜);③`config/markets/<m>.yaml` 的 `data.source`
 接进 `_SOURCE_BUILDERS`;④跑 `uv run pytest tests/data -q`。
 
-**加一个 factor**:①`alpha/<name>.py` 实现 `Factor` ABC,只吃 bars 出一列;②进因子 catalog
-(`quant factor-report` 能发现);③过 `run_experiment` 研究闸,诚实记 `n_trials`。
+**加一个 alpha**:①写一个 `AlphaDef`(`alpha/spec.py`)——它是**声明**不是实现:名字、
+`formula`(`alpha/formulaic.py` 表达式,higher=more long)、`data_requirements`(需要哪些面板,
+含书要用的 `"ohlcv"`)、`horizon`/`frac`/`n_trials`;②让某个 authoring source(`alpha/sources.py`)
+返回它——generator / scouted / library / alpha-zoo 都只是返回 `list[AlphaDef]` 的函数;③交给
+`experiment/alpha_queue.py::run_alpha`(或 `run_queue`),它按 provider registry 解析声明的数据、
+编译 formula、跑标准 `run_experiment` 闸(IC/purged-CV/DSR/成本/市场结构)并记账本,按
+`AlphaDef.content_id()` 幂等所以重复提交不会重复计 trial;④要**新数据轴**就在
+`alpha/providers.py` 加一个 provider——**队列和闸不动**。
+
+> **不要**为新研究实现 `Factor` ABC。那是旧的浅缝(src 里 7 个实现,`research/` 里 0 个),
+> 已在 `docs/architecture/index.md` 的 seam 健康地图上标为「可退役」。它不经过 alpha 队列,
+> 因此不自动过闸、不自动记 `n_trials`——这正是它被让位的原因。既有 7 个实现保持原样。
 
 **加一个 book**:①在 `papertrack/books.py` 写一个返回 `BookSpec` 的函数,声明 `moments`/
 `universe`/`target_weights`(因果!)/风控旋钮;②注册进 `BOOK_REGISTRY`;③`certify_book` 生成

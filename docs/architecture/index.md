@@ -80,7 +80,7 @@ flowchart TD
 | `FundamentalSource` | EDGAR(+OpenBB 桥) | 深 | 适配器仍偏少 |
 | `BacktestEngine` | Vector(+注入) | 深 | 已抽出 |
 | `Strategy` + adapter | 多 | 中 | 已桥进研究闸 |
-| `Factor` | ~1 | 浅 | 新研究走 `features`;可退役 |
+| `Factor` | 7(全在 src,`research/` 里 0) | 浅 | 新研究走 `AlphaDef`+`alpha_queue`;可退役 |
 | pod allocate / gate_book | 1 层 | 深 | 已接线 |
 | DecayMonitor | Default+sinks | 深 | 2026-07-18 侧车 |
 
@@ -89,7 +89,9 @@ flowchart TD
 下列三项**曾**是最大摩擦,现已关闭——保留只为读旧 PR/日记时对照:
 
 1. Strategy 世界 ↔ `run_experiment` 世界 → `strategy/adapter.py` 桥接。
-2. 浅 `Factor` → 深 `alpha/features.py`。
+2. 浅 `Factor` → 声明式 `AlphaDef`(`alpha/spec.py`)+ 数据无关的 `experiment/alpha_queue.py`;
+   横截面算子在 `alpha/features.py`(`cs_zscore`/`cs_rank`/`neutralize`/`winsorize`/`lag`),
+   新数据轴在 `alpha/providers.py`。**队列与闸不随新 alpha 或新数据轴改动。**
 3. `registry` 孤儿 → 已接 `default_source_for` / ingest。
 
 当前开放工程债见 `bd ready`(架构类 epic:`qs-9i7` import 契约;数据类 epic:`qs-m74` 跨源对账)。**禁止**在本目录维护勾选 TODO 页。
