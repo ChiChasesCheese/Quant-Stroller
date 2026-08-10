@@ -8,14 +8,16 @@ on:
     paths:
       - "frontend/**"
       - "src/quant/web/**"
-      - "src/quant/reports.py"
+      # qs-e1nu.11 renamed reports.py -> reports/__init__.py; a filter naming the old
+      # file matches nothing, so schema-shaping edits would skip this gate silently.
+      - "src/quant/reports/**"
       - "scripts/gen_web_types.sh"
       - ".github/workflows/frontend.yml"
   pull_request:
     paths:
       - "frontend/**"
       - "src/quant/web/**"
-      - "src/quant/reports.py"
+      - "src/quant/reports/**"
       - "scripts/gen_web_types.sh"
       - ".github/workflows/frontend.yml"
 

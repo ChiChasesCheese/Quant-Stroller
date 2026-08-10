@@ -49,6 +49,12 @@
   全绿**,docsgov 报 45 个名字(正常 44)而 CLI `get_command` 返回 `None`。今天磁盘集合与
   `COMMAND_MODULES` 集合相等(10 == 10),所以这是**守卫缺口而非活 bug**;新测试负责让它
   保持相等,并带一条指向假包树的阳性对照证明这个扫描真会红。
+- **修复(第三处「代码搬了、闸没跟上」,复审也没抓到)**:`.github/workflows/frontend.yml` 的
+  触发路径里写着 `src/quant/reports.py`——本 PR 把它 rename 成了 `reports/__init__.py`,于是
+  这条过滤器**匹配不到任何文件**,前端「OpenAPI → TS 类型契约无漂移」那道闸从此对
+  `quant.reports` 的改动静默失效(web 层有 5 处 `from quant.reports import ...`,它的返回
+  形状直接进 OpenAPI schema)。最有力的证据就是这个 PR 自己:合完 main 后它**确实改了**
+  `src/quant/reports/__init__.py`,而 frontend job 不会被触发。改成 `src/quant/reports/**`。
 - **修复**:两处「代码搬了、闸没跟上」。`quant.docsgov.refs.cli_commands_from_ast` 只读
   `src/quant/cli.py`,搬完只剩 1 个名字,docs 里每一处 `quant <cmd>` 反引号都会被判成
   「不是注册的子命令」——**不修的话闸会大声变红**(不是绿着什么都不守;真正「绿着什么都不
