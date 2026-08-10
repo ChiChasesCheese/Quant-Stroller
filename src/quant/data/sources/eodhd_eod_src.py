@@ -97,8 +97,8 @@ class EODHDEODSource(DataSource):
             # ``ConnectionError(e)`` from inside ``except MaxRetryError as e``, so urllib3's
             # original — the one actually holding ``api_token=<key>`` — hangs off
             # ``__context__`` one hop down. Rewriting this exception's ``args`` left that hop
-            # printing the key in full (qs-e1nu.18 N1; measured 0 hits at the top level, 2 on
-            # the rendered chain).
+            # printing the key in full (qs-e1nu.18 N1; measured against a real transport
+            # failure: 0 hits at the top level, 1 on the rendered chain).
             redact_exception_chain(exc)
             raise
         rows: list[dict[str, Any]] = resp.json()

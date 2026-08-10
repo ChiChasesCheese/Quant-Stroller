@@ -13,6 +13,7 @@ can fill the cache. Every other provisioning failure still propagates.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -110,6 +111,39 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
+#: Appended to any piece of a report this hook rewrites. A test whose own subject *is* a
+#: token value should not have to guess why its diff looks edited.
+_REDACTION_NOTE = "[tests/conftest.py: credential-shaped values redacted (qs-wm55 / qs-e1nu.18)]"
+
+
+class _RedactedLongRepr:
+    """A flattened, redacted stand-in for pytest's rich ``longrepr``.
+
+    Why not simply a ``str``: ``_pytest.terminal._get_line_with_reprcrash_message``
+    special-cases ``isinstance(rep.longrepr, str)`` and uses the *whole flattened
+    traceback* as the ``-ra`` one-line summary, trimmed to the terminal width. The summary
+    for a redacted failure therefore degraded from ``- BaselineAuthError: …`` to the first
+    few characters of the traceback (``- root = P…``) — worst on exactly the failure this
+    hook fires on in CI, the dead-key baseline canary (qs-e1nu.15). Carrying a redacted
+    ``reprcrash`` restores that line.
+
+    Deliberately *without* ``reprtraceback``: ``_pytest.reports._report_to_json`` serialises
+    a longrepr structurally only when **both** attributes are present and falls back to
+    ``str(longrepr)`` otherwise — which is what we want, since the structured entries are
+    precisely what has just been flattened.
+    """
+
+    def __init__(self, text: str, reprcrash: Any) -> None:
+        self._text = text
+        self.reprcrash = reprcrash
+
+    def __str__(self) -> str:
+        return self._text
+
+    def toterminal(self, out: Any) -> None:
+        out.line(self._text)
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo[None]
@@ -123,32 +157,87 @@ def pytest_runtest_makereport(
     long traceback style prints each frame's arguments.
 
     Measured against a real ``requests``+``urllib3`` connection failure (qs-e1nu.18 N1):
-    the key appeared **14 times** in the rendered report — 2 in exception messages, which
-    the chain redactor now removes, and 12 as frame arguments (urllib3's ``url``, requests'
-    ``params``/``kwargs``, and the literal HTTP request bytes). This hook removes those 12.
+    the key appeared **12 times** in the rendered report. The chain redactor removes one of
+    them (the ``__context__`` link's message; #637 had already closed the top-level one);
+    the other 11 are frame arguments — urllib3's ``url``, requests' ``params``/``kwargs``,
+    and the literal HTTP request bytes. This hook removes those.
 
     Scoped to pytest on purpose: CPython's own traceback printer renders source lines but
     *not* frame arguments, so an escaping exception in a script does not have this vector —
     pytest (and ``--showlocals``, and IDE debuggers) does.
 
-    Only rewrites when the text actually changes, so an ordinary failure keeps its rich,
-    coloured ``ExceptionChainRepr``; flattening every report to a plain string would be a
-    real usability tax on a suite this size. The appended note keeps the rewrite honest: a
-    test whose own subject *is* a token value should not have to guess why its diff looks
-    edited.
+    Matching goes through ``redact_terminal_text``, not ``redact_secrets``: pytest's
+    assertion-comparison diff arrives **already syntax-highlighted**, and a colour escape
+    between ``api_token`` and its value defeats the pattern outright (qs-e1nu.18 F1).
+
+    Covers the three places a report carries text a human will read — ``longrepr``,
+    ``wasxfail`` (the xfail/xpass reason, which is *not* reachable from ``longrepr``) and
+    ``sections`` (captured stdout/stderr/log). The last one is not theoretical:
+    ``urllib3.connectionpool`` logs the request line, query string and all, so a failing
+    test with debug logging on republishes the key under "Captured log call".
+
+    Only rewrites the pieces that actually change, so an ordinary failure keeps its rich,
+    coloured ``ExceptionChainRepr`` — flattening every report to a string would be a real
+    usability tax on a suite this size.
+
+    **Residual:** live logging (``--log-cli-level``) writes through a logging handler
+    straight to the terminal and never becomes report text, so it is out of this hook's
+    reach; so is anything a test prints with capture disabled (``-s``).
     """
     report = yield
-    longrepr = getattr(report, "longrepr", None)
-    if longrepr is not None:
-        from quant.config import redact_secrets
+    from quant.config import redact_terminal_text
 
-        text = str(longrepr)
-        redacted = redact_secrets(text)
-        if redacted != text:
-            report.longrepr = (
-                f"{redacted}\n\n[tests/conftest.py: credential-shaped values in this report "
-                "were replaced with *** before display (qs-wm55 / qs-e1nu.18)]"
-            )
+    def scrubbed(text: str, joiner: str = "\n\n") -> str | None:
+        """Redacted text plus the provenance note — or ``None`` if nothing matched."""
+        redacted = redact_terminal_text(text)
+        return None if redacted == text else f"{redacted}{joiner}{_REDACTION_NOTE}"
+
+    def redacted_crash(longrepr: Any) -> Any:
+        """A copy of pytest's ``reprcrash`` with a redacted message, or ``None``.
+
+        ``None`` on anything unfamiliar — a plugin's own repr type, a missing message —
+        rather than passing the original through: losing the one-line summary is a
+        cosmetic regression, publishing an unredacted crash message is the bug.
+        """
+        crash = getattr(longrepr, "reprcrash", None)
+        message = getattr(crash, "message", None)
+        if not dataclasses.is_dataclass(crash) or not isinstance(message, str):
+            return None
+        return dataclasses.replace(crash, message=redact_terminal_text(message))
+
+    longrepr = getattr(report, "longrepr", None)
+    if isinstance(longrepr, tuple) and len(longrepr) == 3:
+        # A skip location triple, NOT a traceback. ``_pytest.terminal._folded_skips`` and
+        # junitxml both ``assert isinstance(longrepr, tuple)``, so flattening it to a string
+        # made a credential-shaped skip reason kill the whole run with an AssertionError out
+        # of ``console_main`` — and this repo's addopts carry ``-ra``, so that folding path
+        # always runs. Rebuild the triple instead (qs-e1nu.18 F3).
+        path, lineno, reason = longrepr
+        redacted_reason = scrubbed(str(reason), joiner=" ")
+        if redacted_reason is not None:
+            report.longrepr = (path, lineno, redacted_reason)
+    elif longrepr is not None:
+        body = scrubbed(str(longrepr))
+        if body is not None:
+            crash = redacted_crash(longrepr)
+            report.longrepr = body if crash is None else _RedactedLongRepr(body, crash)
+
+    wasxfail = getattr(report, "wasxfail", None)
+    if isinstance(wasxfail, str):
+        redacted_reason = scrubbed(wasxfail, joiner=" ")
+        if redacted_reason is not None:
+            report.wasxfail = redacted_reason
+
+    sections = getattr(report, "sections", None)
+    if sections:
+        rewritten = [
+            (name, scrubbed(content, joiner="\n") or content)
+            if isinstance(content, str)
+            else (name, content)
+            for name, content in sections
+        ]
+        if rewritten != sections:
+            report.sections = rewritten
     return report
 
 

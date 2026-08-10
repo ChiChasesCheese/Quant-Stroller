@@ -19,12 +19,14 @@ key 还有效时就会发生,不像 401 那样只在 key 已经死了之后。
 `provision.py` 的注释自称是「EVERY vendor 都要穿过的那道缝」,所以适配器与 provision
 两个点都要断言。
 
-N1 有**两半**,修法也是两层:
+N1 有**两半**,修法也是两层。实测(真 requests+urllib3 打一个关着的本地端口,适配器路径,
+`--tb=long`):`origin/main` 渲染出 **12** 次,本分支加上链式脱敏后 **11** 次,再加报告 hook
+**0** 次;裸 `requests.get`(绕开所有适配器)13 → 0。
 
-| 载体 | 计数(真 requests+urllib3 实测) | 关它的那一层 |
+| 载体 | 计数 | 关它的那一层 |
 |---|---|---|
-| 异常**消息**(顶层 + `__context__`) | 14 次里的 2 次 | `redact_exception_chain`(生产代码) |
-| pytest 打印的**帧实参** | 14 次里的 12 次 | `tests/conftest.py` 的报告脱敏 hook |
+| 异常**消息**的 `__context__` 那一跳 | 12 次里的 1 次(顶层那次 #637 已经关掉) | `redact_exception_chain`(生产代码) |
+| pytest 打印的**帧实参** | 剩下的 11 次 | `tests/conftest.py` 的报告脱敏 hook |
 
 第二半不可能由脱敏异常对象来关:EODHD 用 query string 鉴权 ⇒ 请求层握着的**就是**明文,
 那不是我们的异常,是 urllib3/requests 的栈帧实参(`url=` / `params=` / literal 请求字节)。
@@ -137,10 +139,25 @@ def _load_suite_conftest() -> ModuleType:
 
 
 class _Report:
-    """鸭子型 `pytest.TestReport`:报告脱敏 hook 只碰 `longrepr` 一个属性。"""
+    """鸭子型 `pytest.TestReport`:hook 只碰 `longrepr` / `wasxfail` / `sections` 三个属性。
 
-    def __init__(self, longrepr: object) -> None:
+    `when` 只为 `_pytest.terminal._folded_skips` 而在 —— 那条探针把报告喂给 pytest 自己的
+    折叠器,断言的是 pytest 的要求,不只是我们的输出形状。
+    """
+
+    when = "call"
+
+    def __init__(
+        self,
+        longrepr: object,
+        *,
+        wasxfail: str | None = None,
+        sections: list[tuple[str, str]] | None = None,
+    ) -> None:
         self.longrepr = longrepr
+        if wasxfail is not None:
+            self.wasxfail = wasxfail
+        self.sections = sections if sections is not None else []
 
 
 def _report_through_the_hook(longrepr: object) -> _Report:
@@ -149,7 +166,11 @@ def _report_through_the_hook(longrepr: object) -> _Report:
     wrapper hook 的协议是「`report = yield`,然后 `return report`」,所以手动驱动 =
     `next()` 推到 yield,再 `send()` 把报告塞进去;生成器随即 `StopIteration` 收尾。
     """
-    report = _Report(longrepr)
+    return _through_the_hook(_Report(longrepr))
+
+
+def _through_the_hook(report: _Report) -> _Report:
+    """同上,但接受一份已经装配好的报告(带 `wasxfail` / `sections`)。"""
     hook = _load_suite_conftest().pytest_runtest_makereport(item=None, call=None)
     next(hook)
     with contextlib.suppress(StopIteration):
@@ -231,9 +252,9 @@ def test_pytest_does_not_render_the_key_out_of_a_frame_argument() -> None:
     ticket 说的「urllib3 帧实参」是这条:key 在 URL 里,是因为 EODHD 用 query string 鉴权,
     于是请求层握着的就是明文,`redact_exception_chain` 再彻底也够不到 —— 那不是异常对象,
     是**别人栈帧的实参**。实测(真 requests+urllib3,连一个关着的本地端口):
-    整份 pytest long 渲染里 key 出现 **14 次**,其中只有 2 次在异常消息里(链式脱敏关掉了
-    这 2 次),剩下 12 次是 urllib3 的 `url=` / requests 的 `params=`/`kwargs=` / 以及
-    literal 的 HTTP 请求字节。
+    整份 pytest long 渲染里 key 出现 **12 次**,链式脱敏关掉其中 1 次(`__context__` 那一跳的
+    消息;顶层那次 #637 已经关掉),剩下 11 次是 urllib3 的 `url=` / requests 的
+    `params=`/`kwargs=` / 以及 literal 的 HTTP 请求字节。
 
     本条零网络地复现同一个载体:构造一个签名与 `requests.sessions.Session.request` 同形的
     栈帧(`url` 一个字符串实参 + `params` 一个 dict 实参),让 pytest **自己的**渲染器渲染,
@@ -409,3 +430,232 @@ def test_the_redaction_helper_also_covers_the_two_arg_oserror_shape() -> None:
 
     assert LIVE_KEY not in str(exc)
     assert LIVE_KEY not in _rendered_chain(exc)
+
+
+# ---------------------------------------------------------------------------
+# 修复轮(独立复审的 F1-F6):上面那一版**两个头牌机制在默认开发环境下都失效**
+# ---------------------------------------------------------------------------
+#
+# F1 漏脱敏:pytest 对断言比较解释做**语法高亮**,转义码烙在 `ExceptionChainRepr.lines` 里,
+#   `str(longrepr)` 原样带出来;而分隔符组跨不过 `\x1b[39;49;00m` ⇒ key 逐字打印。默认
+#   `--color=auto` 在任何真终端里都会触发,`PY_COLORS=1` / `FORCE_COLOR=1` 更是**无视
+#   `--color`**(`_pytest._io.terminalwriter.should_do_markup` 只读 env 与 isatty)。
+#   实测(修复前,11 条泄漏探针 x 5 种 tb 风格):`--color=no` 4 次、开色 5 次;修复后全 0。
+# F2 过脱敏:`['\"]?\s*[=:]\s*` 里的 `\s` 能匹配**换行**、且接受裸 `:` ⇒ 普通源码被改写。
+#   全仓 src+tests 实测 144 行(main 的 `=`-only 正则只中 35 行),其中包括死 key CI 金丝雀
+#   自己的源码行。收紧后 93 行,新增的那批全部是 N3 要的「带引号 / 映射」形态。
+# F3 skip 的 `longrepr` 是三元组 `(path, lineno, reason)`,拍平成 str 会打爆 pytest 自己的
+#   `assert isinstance(..., tuple)` —— 实测两个断言点:`-ra` 路径的 `_folded_skips`,以及
+#   `-v` 路径的 `_get_raw_skip_reason`(后者是 **INTERNALERROR,整跑中途夭折**)。
+# F4(i) 拍平成 `str` 会让 `-ra` 摘要退化:`_get_line_with_reprcrash_message` 对 `str` 特判,
+#   把**整条 traceback**当摘要截断显示。保留一个(已脱敏的)`reprcrash` 就能修回来。
+# F6 xfail/xpass 的 reason 走 `rep.wasxfail`,完全绕过 `longrepr`。
+# 另外(本轮自查发现,不在复审清单里):`report.sections`(捕获的 stdout/stderr/log)从来
+#   没被脱敏过,而 `urllib3.connectionpool` 打的日志里就带着完整 query string。
+
+
+_ANSI_MAPPING_DIFF = (
+    "\x1b[0m{\x1b[33m'\x1b[39;49;00m\x1b[33mapi_token\x1b[39;49;00m"
+    "\x1b[33m'\x1b[39;49;00m: \x1b[33m'\x1b[39;49;00m"
+    f"\x1b[33m{LIVE_KEY}\x1b[39;49;00m\x1b[33m'\x1b[39;49;00m}}"
+)
+
+
+def test_a_syntax_highlighted_credential_defeats_the_plain_filter() -> None:
+    """qs-e1nu.18(F1)阳性对照:先钉住**机制**,否则下一条测试没有能力答错。
+
+    这不是「脱敏没做」,是「脱敏够不到」:转义码把 `api_token` 和它的值切开,分隔符组跨不过去。
+    """
+    from quant.config import redact_secrets
+
+    assert LIVE_KEY in redact_secrets(_ANSI_MAPPING_DIFF)
+    # 同一份文本剥掉转义就关得掉 —— 差别只在颜色,不在内容
+    assert LIVE_KEY not in redact_secrets(
+        _ANSI_MAPPING_DIFF.replace("\x1b", "")
+        .replace("[39;49;00m", "")
+        .replace("[33m", "")
+        .replace("[0m", "")
+    )
+
+
+def test_the_terminal_filter_sees_through_syntax_highlighting() -> None:
+    """qs-e1nu.18(F1):带颜色的凭据必须照样关掉。"""
+    from quant.config import redact_terminal_text
+
+    assert LIVE_KEY not in redact_terminal_text(_ANSI_MAPPING_DIFF)
+
+
+def test_coloured_text_without_a_credential_keeps_its_colour() -> None:
+    """qs-e1nu.18(F1)阳性对照:剥转义只发生在**确实带凭据**的文本上。
+
+    否则「无辜报告原样不动」就成了「无辜报告掉颜色」—— 换一个降级而已。
+    """
+    from quant.config import redact_terminal_text
+
+    innocent = "\x1b[31mAssertionError\x1b[0m: 1 != 2"
+
+    assert redact_terminal_text(innocent) == innocent
+
+
+def test_the_report_hook_scrubs_a_syntax_highlighted_report() -> None:
+    """qs-e1nu.18(F1)接线:能力在 `redact_terminal_text` 里,hook 必须真的用它。"""
+    report = _report_through_the_hook(f"E   assert {_ANSI_MAPPING_DIFF} != ...")
+
+    assert LIVE_KEY not in str(report.longrepr)
+
+
+@pytest.mark.parametrize(
+    "source_line",
+    [
+        "def helper(api_key: str | None = None, timeout: float = 20.0) -> str:",
+        "    token = str(api_key).strip().lower()",
+        "if not settings().eodhd_api_key:\n    raise RuntimeError(",
+        "Missing token:\nSee docs for how to configure it",
+        '    eodhd_api_key: str = ""',
+    ],
+)
+def test_a_traceback_without_a_credential_is_not_rewritten(source_line: str) -> None:
+    """qs-e1nu.18(F2):不含凭据的源码行,出现在 traceback 里也必须**一个字都不改**。
+
+    第三条是活的仓内路径:`tests/conftest.py` 的死 key 金丝雀(qs-e1nu.15)。放宽的分隔符
+    把它渲染成 `…:\\n    *** RuntimeError(` —— 吞掉了下一行的第一个词。一个会篡改它所保护的
+    traceback 的脱敏器,已经不是安全设施了。
+    """
+    from quant.config import redact_secrets
+
+    assert redact_secrets(source_line) == source_line
+
+
+def test_a_skip_report_stays_a_triple_pytest_can_fold() -> None:
+    """qs-e1nu.18(F3):reason 长得像凭据的 skip 不许打爆整跑。
+
+    pytest 的 skip `longrepr` 是 `(path, lineno, reason)`,而 `_folded_skips`(`-ra` 路径,
+    本仓 addopts 默认开)与 `_get_raw_skip_reason`(`-v` 路径)都 `assert isinstance(..., tuple)`。
+    拍平成 str ⇒ 从 `console_main` 抛出的未捕获 `AssertionError`,不是优雅降级。
+    """
+    from _pytest.terminal import _folded_skips
+
+    report = _report_through_the_hook(
+        (str(Path(__file__)), 42, f"vendor down, api_token={LIVE_KEY} rotated")
+    )
+
+    assert isinstance(report.longrepr, tuple) and len(report.longrepr) == 3
+    assert LIVE_KEY not in report.longrepr[2]
+    # pytest 自己的折叠器接受它 —— 断言的是 pytest 的要求,不只是我们的输出形状
+    assert _folded_skips(Path(__file__).parent, [report])  # type: ignore[arg-type]
+
+
+def test_the_skip_fold_really_rejects_a_flattened_report_positive_control() -> None:
+    """qs-e1nu.18(F3)阳性对照:上一条断言的那个不变量确实是硬的。"""
+    from _pytest.terminal import _folded_skips
+
+    with pytest.raises(AssertionError):
+        _folded_skips(Path(__file__).parent, [_Report("flattened to a string")])  # type: ignore[arg-type]
+
+
+def test_a_redacted_report_keeps_a_usable_one_line_summary() -> None:
+    """qs-e1nu.18(F4i):脱敏不许把 `-ra` 那行摘要一起弄没。
+
+    `_get_line_with_reprcrash_message` 对 `isinstance(longrepr, str)` 特判 —— 拿**整条
+    traceback**当摘要按终端宽度截断,于是 `- BaselineAuthError: …` 退化成 `- def test_cre…`。
+    偏偏这条 hook 在 CI 上唯一会触发的失败,就是最需要那行摘要的死 key 金丝雀。
+    """
+
+    def _frame_shaped_like_requests(url: str, params: dict[str, str]) -> None:
+        raise RuntimeError("transport failed")
+
+    try:
+        _frame_shaped_like_requests(_URL_WITH_KEY, {"api_token": LIVE_KEY, "fmt": "json"})
+    except RuntimeError:
+        excinfo = pytest.ExceptionInfo.from_current()
+
+    report = _report_through_the_hook(excinfo.getrepr(style="long", funcargs=True, chain=True))
+
+    assert LIVE_KEY not in str(report.longrepr)
+    assert not isinstance(report.longrepr, str), "str longrepr ⇒ 摘要退化成整条 traceback"
+    crash = getattr(report.longrepr, "reprcrash", None)
+    assert crash is not None and crash.message == "RuntimeError: transport failed"
+
+
+def test_captured_output_is_scrubbed_too() -> None:
+    """本轮自查(不在复审清单里):`report.sections` 从来没被脱敏过。
+
+    这不是理论上的:`urllib3.connectionpool` 的日志里就带着完整 query string,任何一条
+    在 debug 日志开着时失败的测试,都会在「Captured log call」里把 key 重新印一遍。
+    """
+    report = _through_the_hook(
+        _Report(
+            "AssertionError: innocent",
+            sections=[("Captured log call", f"GET https://eodhd.com/api?api_token={LIVE_KEY}")],
+        )
+    )
+
+    assert LIVE_KEY not in str(report.sections)
+
+
+def test_an_xfail_reason_is_scrubbed_too() -> None:
+    """qs-e1nu.18(F6):xfail/xpass 的 reason 打的是 `rep.wasxfail`,绕开 `longrepr`。
+
+    把 key 写进 xfail reason 是作者错误,但这个 hook 对外宣称的是「报告级覆盖」。
+    """
+    report = _through_the_hook(
+        _Report(None, wasxfail=f"broken while api_token={LIVE_KEY} is rotated")
+    )
+
+    assert LIVE_KEY not in report.wasxfail
+
+
+def test_an_innocent_section_is_left_alone_positive_control() -> None:
+    """阳性对照:不含凭据的捕获输出必须**原样**(连列表对象都不换)。"""
+    sections = [("Captured stdout call", "hello world\n")]
+
+    report = _through_the_hook(_Report(object(), sections=sections))
+
+    assert report.sections is sections
+
+
+def test_a_note_on_the_exception_is_redacted() -> None:
+    """qs-e1nu.18(F5):PEP 678 的 `__notes__` 也被 `traceback` 渲染,也得脱敏。
+
+    修复前的 docstring 声称「every exception reachable from it」,而遍历既不含 notes 也不含
+    `ExceptionGroup.exceptions` —— 正是那种会被人当真的过度声称。
+    """
+    from quant.config import redact_exception_chain
+
+    exc = ValueError("boom")
+    exc.add_note(f"while fetching https://eodhd.com/api?api_token={LIVE_KEY}")
+
+    redact_exception_chain(exc)
+
+    assert LIVE_KEY not in _rendered_chain(exc)
+
+
+def test_a_sub_exception_of_a_group_is_redacted() -> None:
+    """qs-e1nu.18(F5):`ExceptionGroup` 的子异常在 `__cause__`/`__context__` 图之外。"""
+    from quant.config import redact_exception_chain
+
+    group = ExceptionGroup(
+        "batch failed", [ValueError(f"api_token={LIVE_KEY}"), KeyError("unrelated")]
+    )
+
+    redact_exception_chain(group)
+
+    assert LIVE_KEY not in _rendered_chain(group)
+
+
+def test_a_groups_own_message_cannot_be_redacted_in_place() -> None:
+    """qs-e1nu.18(F5)记录性:组**自己的**消息够不到,和 N4 的 OSError 是同一个机制。
+
+    `BaseExceptionGroup` 在构造时把 message 缓存进一个**只读**属性,`derive()` 又原样复制它
+    —— 改 `args` 是静默无效的。今天没有活的泄漏路径(`requests` 不抛 group),所以按「别硬造」
+    只记录机制,并让 docstring 的说法与它一致。
+    """
+    from quant.config import redact_exception_chain
+
+    group = ExceptionGroup(f"batch api_token={LIVE_KEY}", [ValueError("sub")])
+
+    redact_exception_chain(group)
+
+    assert LIVE_KEY in str(group), "前提变了:组消息不再被缓存住,这条记录可以删,遍历要补上"
+    with pytest.raises(AttributeError):
+        group.message = "REDACTED"  # type: ignore[misc]

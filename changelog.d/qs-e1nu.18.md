@@ -11,15 +11,17 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   不同异常,可达集是图不是链,带 id-set),逐个脱敏。接进 `data/provision.py` 与
   `sources/eodhd_eod_src.py` 两处。**这条泄的是活 key** —— 传输失败在 key 还有效时就会发生。
 - **N1 的另一半,以及为什么不是 SecretStr**:裁决前先量。对真 requests+urllib3 失败(连一个关着的
-  本地端口)实测,pytest long 渲染里 key 出现 **14 次**:2 次在异常消息里,**12 次是帧实参**
+  本地端口,适配器路径,`--tb=long`)实测,pytest 渲染里 key 出现 **12 次**;其中**只有 1 次**
+  在异常消息里(`__context__` 那一跳 —— 顶层那次 #637 已经关掉),**11 次是帧实参**
   (urllib3 的 `url=`、requests 的 `params=`/`kwargs=`、以及 literal 的 HTTP 请求字节)。
-  链式脱敏把 14 → 12(消息那 2 次归零)。**`SecretStr` 一次也关不掉**:`requests` 必须拿到明文
+  链式脱敏把 12 → 11。裸 `requests.get`(绕开所有适配器)是 13 → 加上报告 hook 后 0。
+  **`SecretStr` 一次也关不掉**:`requests` 必须拿到明文
   才能鉴权,`params` 里注定是明文,URL 里注定内嵌它 —— SecretStr 关的是 `repr(settings())` /
   pydantic `ValidationError` 那条**另外**的向量(那正是 qs-08h7 note 给它的范围)。
   所以本票走链式脱敏,**不**顺手做 SecretStr;若 qs-08h7 将来要做,爆炸半径是 7 个读取点
   (`config.py:82`、`scheduler/flows/daily.py`、三个 EODHD 源、`provision.py`)+ 4 个测试 + 2 个
   research 脚本,仓内现有 `SecretStr` 用法为 0。
-- **剩下那 12 次**由第二层关掉:`tests/conftest.py` 的 `pytest_runtest_makereport` wrapper 在
+- **剩下那 11 次**由第二层关掉:`tests/conftest.py` 的 `pytest_runtest_makereport` wrapper 在
   **渲染出来的报告文本**上再脱敏一次。刻意只作用于 pytest —— CPython 自己的 traceback 打印器
   渲染源码行但**不**渲染帧实参,所以脚本里逃出去的异常没有这条向量,pytest(以及
   `--showlocals`、IDE 调试器)才有。只在文本真的变了时才改写,普通失败保留 pytest 的富对象
@@ -33,8 +35,8 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   「每个失败都点名 endpoint」的契约,`from exc` 保住(已脱敏的)传输细节。
 - **N3[LOW] 正则的引号盲区**:值字符类 `[^&\s"'<>]+` 把引号排除掉,又只认 `=` 分隔 ⇒
   `eodhd_api_key='SECRET'`(**pydantic 真 repr 的形态**)与 JSON / dict 形态**一个字符都不匹配**,
-  整条原样透出。改成五个捕获组(标识符 / 分隔符 / 开引号 / 值 / 闭引号),分隔符接受 `:` 与
-  `=` 及其前置引号,分隔符与引号原样保留 ⇒ 脱敏后的行仍读得出它本来是 JSON 还是 repr。
+  整条原样透出。改成五个捕获组(标识符 / 分隔符 / 开引号 / 值 / 闭引号),分隔符与引号原样保留
+  ⇒ 脱敏后的行仍读得出它本来是 JSON 还是 repr。分隔符收紧成两形(见下面的 F2)。
   值段保持 `+` 而非 `*`:`eodhd_api_key=''` 因此**原样保留**,不会被打扮成 `'***'` ——
   「没配」和「配了是秘密」是两种诊断,只有后者值得藏。
 - **N3 的另一半在测试里**:`tests/core/test_config.py::test_a_prefixed_identifier_is_covered` 的
@@ -48,8 +50,79 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   **没有活的泄漏路径**,所以不硬造一条:探针钉住机制本身,`redact_exception_chain` 顺带把
   `errno`/`strerror`/`filename`/`filename2`(为 str 时)一并重建。只重建这四个、不遍历所有字符串
   属性:vendor 异常的 `url`/`request` 是重试逻辑要用的,悄悄改写它会把一个泄密 bug 变成行为 bug。
-- **探针**:`tests/probes/test_qs_e1nu_18.py`(ADR-0012),16 条,零网络。红版是独立的一个 commit:
+- **探针**:`tests/probes/test_qs_e1nu_18.py`(ADR-0012),零网络。红版是独立的一个 commit:
   实跑 **12 failed / 4 passed** —— 每条缺陷主张都红过,每条阳性对照当时就绿。阳性对照钉住边界:
   401 顶层路径仍 0 次(**#637 不回归**)、indicator 的 403 仍点名 endpoint、无凭据的文本逐字保留、
   不含凭据的失败报告保留原对象不被拍平、以及「不脱敏时帧实参确实印得出来」(否则那条测试
   从来没有能力答错)。
+
+### 修复轮:独立复审的 F1-F7(两个头牌机制在**默认开发环境**下都失效)
+
+上面那一版的两条 HIGH 都不是「没做」,是「做了但在真实环境里不成立」。逐条都有修复前/修复后的
+实测,不是照抄评审。
+
+- **F1[HIGH] 漏脱敏 —— ANSI 转义把 token 切开**。pytest 对断言比较解释做**语法高亮**,转义码在
+  *构造期*就烙进 `ExceptionChainRepr.lines`,`str(longrepr)` 原样带出来;`TerminalRepr.__str__`
+  自建的 `TerminalWriter` 还会在*渲染期*再加一层,而它的 `hasmarkup` 来自
+  `_pytest._io.terminalwriter.should_do_markup` —— **无视 `--color`**,只读
+  `PY_COLORS`/`NO_COLOR`/`FORCE_COLOR`/`isatty`。于是分隔符组跨不过 `\x1b[39;49;00m`,key 逐字打印。
+  修法:新增 `quant.config.redact_terminal_text()`,在**剥掉转义的投影**上匹配;只有确实命中凭据
+  时才返回(无色的)脱敏文本,否则**原样返回**,普通失败的颜色一个字节不掉。
+  **实测颜色矩阵**(11 条泄漏探针 × 5 种 tb 风格 × 6 种颜色设置,真 pty 用 `script -q` 复现):
+  修复前 `--color=no` 4 次 / 开色 5 次;修复后 **30 个格子全 0**。
+- **F2[HIGH] 过脱敏 —— 加宽的分隔符把普通 traceback 改烂**。`['\"]?\s*[=:]\s*` 里的 `\s`
+  **能匹配换行**、又接受裸 `:`,于是普通源码被静默改写:`api_key: str` → `api_key: ***`、
+  `token = str(api_key)` → `token = ***`、`if not settings().eodhd_api_key:\n    raise RuntimeError(`
+  → `…:\n    *** RuntimeError(`(**吞掉下一行第一个词**)。全仓 `src/` + `tests/` 实测(python
+  扫,不用 grep):**144 行**只要出现在 traceback 里就被改写,而 main 的 `=`-only 正则只中 35 行。
+  中招的里面就有死 key CI 金丝雀(qs-e1nu.15)自己的源码行 —— **最需要读懂的那次失败,被这个
+  「保护」它的东西改烂了**。修法:分隔符收紧成两形 —— (a) **裸 `=`**(两侧不许空白):query
+  string / env dump / pydantic repr 都是这个写法;(b) `=` 或 `:` 带**水平**空白,**且后面必须
+  跟引号**(lookahead):映射形态(JSON / dict repr / `params=` 帧实参)。收紧后全仓 **93 行**,
+  新增的那批全部是 N3 要覆盖的「带引号 / 映射」形态,不是结构性损伤。
+  **偏离复审建议**:复审给的是 `((?:['\"]\s*:\s*)|=)`(引号必须在冒号**前**)。本轮改成引号必须在
+  分隔符**后**,理由是同一张对照表跑下来更好:复审版仍会把 `"api_token": self.api_key` 和
+  `"apiKey": api_key,`(仓内活代码)改写成 `***`,本版不会;本版还顺带覆盖了 `api_key = "SECRET"`
+  这种 TOML/带空格写法,复审版漏掉它。全仓计数:复审版 100 行,本版 93 行。
+  **刻意没做**的一步:再要求开闭引号配对(`(\3)` 反向引用)能再省几行 prose 误伤,但会让被截断的
+  `'api_token': 'LIVE-KEY…`(缺闭引号)**漏掉** —— 与本模块「宁可过度脱敏」的既定取向相反,不做。
+  **残留(与 main 一致,非本 PR 引入)**:`EODHDEODSource(api_key=api_key)` 这种关键字实参仍被写成
+  `api_key=***`,main 的 `=`-only 正则同样如此。
+- **F3[MED] reason 长得像凭据的 skip 会崩整个 run**。skip 的 `longrepr` 是三元组
+  `(path, lineno, reason)`,拍平成 `str` 会打爆 pytest 自己的断言。实测**两个**断言点,比复审报的
+  更严重:`-ra` 路径的 `_folded_skips`(本仓 addopts 默认带 `-ra`)是收尾时的未捕获 `AssertionError`;
+  `-v`/`-vv` 路径的 `_get_raw_skip_reason` 是 **INTERNALERROR,整跑在 skip 那一刻中途夭折**,后面的
+  失败一条都不再渲染。修法:三元组按三元组重建。探针把报告喂给 pytest **自己的** `_folded_skips`,
+  断言的是 pytest 的要求而不只是我们的输出形状,并带一条阳性对照证明那个不变量确实是硬的。
+- **F4(i) 已修**:拍平成 `str` 会让 `-ra` 摘要退化 —— `_get_line_with_reprcrash_message` 对
+  `isinstance(longrepr, str)` 特判,把**整条 traceback** 当摘要按终端宽度截断(实测出现
+  `- def test_frame_arguments() -> None:`,连转义码一起漏进摘要行)。改成一个只带
+  `__str__`/`toterminal`/`reprcrash` 的小壳:摘要恢复成 `- RuntimeError: transport failed` /
+  `- BaselineAuthError: …`。**刻意不带 `reprtraceback`** —— `_report_to_json` 只在两个属性都在时才做
+  结构化序列化,否则回落 `str(longrepr)`,而结构化的那份正是我们刚拍平掉的。
+- **F4(ii)(iii) 残留,如实记录**:被脱敏的报告仍然会丢**首行缩进**(`TerminalRepr.__str__` 结尾
+  `.strip()`,信息在取文本那一刻就没了)和**渲染期加的颜色**(F1 的代价:要匹配就得先剥转义)。
+  两者都只发生在**确实带凭据**的那份报告上;不修的理由是替代方案要自建
+  `_pytest._io.TerminalWriter` 渲染路径,拿私有 API 换一行缩进不划算,而 `str(longrepr)` 是
+  pytest-xdist 自己都在用的那条稳定路径。
+- **F5[LOW] docstring 过度声称 —— 选择「把遍历补上」而不是「把话说小」**。`__notes__`(PEP 678)
+  与 `ExceptionGroup.exceptions` 都会被 `traceback` 渲染、都会漏。两者都补进遍历(各带一条探针)。
+  唯独 group **自己的** message 补不上:它在构造时被缓存进一个**只读**属性,`derive()` 又原样复制
+  —— 改 `args` 是静默无效的,和 N4 的 OSError 是同一个机制。探针把这条机制钉住,docstring 改成
+  与之一致的说法(「everything `traceback` would print」+ 明确点名够不到的那一处),不再说
+  「every exception reachable from it」。
+- **F6[LOW] xfail reason 绕过 hook —— 已修**(复审列为残留)。xfail/xpass 的短摘要打的是
+  `rep.wasxfail`,不经过 `longrepr`。既然这个 hook 对外宣称的是「报告级覆盖」,那就让它成立:
+  `wasxfail` 也过一遍脱敏。
+- **本轮自查发现,不在复审清单里:`report.sections`(捕获的 stdout/stderr/log)从来没被脱敏过。**
+  这不是理论上的 —— `urllib3.connectionpool` 打的日志里就带着完整 query string,任何一条在 debug
+  日志开着时失败的测试,都会在「Captured log call」里把 key 重新印一遍;`print` 出来的 URL 同理。
+  三种捕获(stdout / stderr / log)实测都漏,现在一并脱敏。**仍然够不到的**:`--log-cli-level` 的
+  实时日志走 logging handler 直接写终端,从不变成报告文本;`-s` 关掉捕获时同理。已写进 hook 的
+  docstring。
+- **F7[INFO] changelog 算术已按实测改正**(见上面 N1 那条):`origin/main` 12 次 → 本分支链式脱敏
+  11 次 → 加报告 hook 0 次;裸 `requests.get` 13 → 0。旧文写的「14 次,其中 2 次在异常消息里」
+  两个数都不对 —— 那 2 次里有 1 次 #637 早就关掉了。`eodhd_eod_src.py` 里「整链 2 次」的注释同步
+  改成实测的 1 次。
+
+PR link: #661

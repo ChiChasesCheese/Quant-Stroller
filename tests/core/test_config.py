@@ -298,3 +298,90 @@ class TestRedactSecrets:
         msg = "500 Server Error: for url: https://eodhd.com/api/eod/AAPL.US?fmt=json"
 
         assert redact_secrets(msg) == msg
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "def helper(api_key: str | None = None, timeout: float = 20.0) -> str:",
+            "    token = str(api_key).strip().lower()",
+            "if not settings().eodhd_api_key:\n    raise RuntimeError(",
+            "Missing token:\nSee docs for how to configure it",
+            '    eodhd_api_key: str = ""',
+            "api_key: str",
+            '        full = {**params, "api_token": self.api_key, "fmt": "json"}',
+        ],
+    )
+    def test_ordinary_source_code_is_not_rewritten(self, line: str) -> None:
+        """The other half of "verbatim": these have the *words* but not a credential.
+
+        Every one of them is a real line from this repo's ``src/`` or ``tests/``, and every
+        one of them lands in a traceback sooner or later. A separator that allows whitespace
+        around a bare ``:`` rewrites all of them — ``api_key: str`` becomes ``api_key: ***``,
+        and because ``\\s`` matches a newline, ``…eodhd_api_key:`` even eats ``raise`` off the
+        *next* line. Measured over ``src/`` + ``tests/``: 144 lines silently rewritten that
+        way, against 93 for the current pattern and 35 for the ``=``-only one it replaced
+        (qs-e1nu.18 F2).
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(line) == line
+
+
+class TestRedactTerminalText:
+    """A credential that pytest has syntax-highlighted is still a credential (qs-e1nu.18 F1)."""
+
+    #: What ``{'api_token': '…'}`` looks like after pygments has coloured it token by token —
+    #: which is how it reaches ``ExceptionChainRepr.lines``, and therefore ``str(longrepr)``.
+    COLOURED = (
+        "\x1b[0m{\x1b[33m'\x1b[39;49;00m\x1b[33mapi_token\x1b[39;49;00m"
+        "\x1b[33m'\x1b[39;49;00m: \x1b[33m'\x1b[39;49;00m"
+        "\x1b[33ms3cr3t-live\x1b[39;49;00m\x1b[33m'\x1b[39;49;00m}"
+    )
+
+    def test_the_plain_filter_cannot_see_through_the_escapes(self) -> None:
+        """Pin the mechanism first, so the next test cannot pass for the wrong reason."""
+        from quant.config import redact_secrets
+
+        assert "s3cr3t-live" in redact_secrets(self.COLOURED)
+
+    def test_the_terminal_filter_redacts_a_coloured_credential(self) -> None:
+        from quant.config import redact_terminal_text
+
+        assert "s3cr3t-live" not in redact_terminal_text(self.COLOURED)
+
+    def test_coloured_text_without_a_credential_keeps_every_byte(self) -> None:
+        """Escapes are only dropped from text that actually held a credential.
+
+        Stripping colour unconditionally would trade one report-quality regression for
+        another — every failure in the suite would lose its highlighting.
+        """
+        from quant.config import redact_terminal_text
+
+        innocent = "\x1b[31mAssertionError\x1b[0m: 1 != 2"
+
+        assert redact_terminal_text(innocent) == innocent
+
+
+class TestRedactExceptionChain:
+    """The redactor has to reach everything ``traceback`` prints (qs-e1nu.18 N1 / F5)."""
+
+    def test_a_pep_678_note_is_redacted(self) -> None:
+        """``traceback`` prints ``__notes__`` under the exception line."""
+        from quant.config import redact_exception_chain
+
+        exc = ValueError("boom")
+        exc.add_note("while fetching https://eodhd.com/api?api_token=s3cr3t-live")
+
+        redact_exception_chain(exc)
+
+        assert exc.__notes__ == ["while fetching https://eodhd.com/api?api_token=***"]
+
+    def test_a_sub_exception_of_a_group_is_redacted(self) -> None:
+        """``BaseExceptionGroup.exceptions`` is outside the ``__cause__``/``__context__`` graph."""
+        from quant.config import redact_exception_chain
+
+        group = ExceptionGroup("batch failed", [ValueError("api_token=s3cr3t-live")])
+
+        redact_exception_chain(group)
+
+        assert "s3cr3t-live" not in str(group.exceptions[0])
