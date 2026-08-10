@@ -605,6 +605,25 @@ def test_an_xfail_reason_is_scrubbed_too() -> None:
     assert LIVE_KEY not in report.wasxfail
 
 
+def test_a_report_that_refuses_to_render_does_not_kill_the_run() -> None:
+    """本轮自查(不在复审清单里):F3 的失败模式还有一个更宽的同类。
+
+    hook 对 `longrepr` 无条件 `str()`,而 pytest 自己**是设防的** ——
+    `TestReport.toterminal` 把 `str(longrepr)` 包在 try 里,失败就回落
+    `<unprintable longrepr>`。我们在更早一步碰它,异常从报告 hook 里逃出去就是整跑夭折。
+    失败方向选**闭**:读不出来的文本就是脱不了敏的文本,那就不渲染它。
+    """
+
+    class _Unprintable:
+        def __str__(self) -> str:
+            raise UnicodeEncodeError("utf-8", "", 0, 1, "nope")
+
+    report = _report_through_the_hook(_Unprintable())
+
+    assert isinstance(report.longrepr, str)
+    assert "unprintable longrepr" in report.longrepr
+
+
 def test_an_innocent_section_is_left_alone_positive_control() -> None:
     """阳性对照:不含凭据的捕获输出必须**原样**(连列表对象都不换)。"""
     sections = [("Captured stdout call", "hello world\n")]

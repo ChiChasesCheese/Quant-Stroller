@@ -115,6 +115,10 @@ def pytest_configure(config: pytest.Config) -> None:
 #: token value should not have to guess why its diff looks edited.
 _REDACTION_NOTE = "[tests/conftest.py: credential-shaped values redacted (qs-wm55 / qs-e1nu.18)]"
 
+#: Stand-in for a report whose own ``__str__`` raises. Same wording pytest uses for the
+#: same situation, because it is the same situation — we just reach it one step earlier.
+_UNREADABLE = "<unprintable longrepr>"
+
 
 class _RedactedLongRepr:
     """A flattened, redacted stand-in for pytest's rich ``longrepr``.
@@ -192,6 +196,20 @@ def pytest_runtest_makereport(
         redacted = redact_terminal_text(text)
         return None if redacted == text else f"{redacted}{joiner}{_REDACTION_NOTE}"
 
+    def as_text(obj: Any) -> str | None:
+        """``str(obj)``, or ``None`` when the object refuses to render.
+
+        pytest guards its own ``str(longrepr)`` for exactly this reason
+        (``TestReport.toterminal`` falls back to ``<unprintable longrepr>``). Letting the
+        exception out of *here* would take the whole run down from inside the reporting
+        path — the F3 failure mode again, one class wider. Callers below fail **closed**:
+        text we cannot read is text we cannot redact, so it does not get rendered.
+        """
+        try:
+            return str(obj)
+        except Exception:  # any repr failure, not just pytest's UnicodeEncodeError
+            return None
+
     def redacted_crash(longrepr: Any) -> Any:
         """A copy of pytest's ``reprcrash`` with a redacted message, or ``None``.
 
@@ -213,14 +231,19 @@ def pytest_runtest_makereport(
         # of ``console_main`` — and this repo's addopts carry ``-ra``, so that folding path
         # always runs. Rebuild the triple instead (qs-e1nu.18 F3).
         path, lineno, reason = longrepr
-        redacted_reason = scrubbed(str(reason), joiner=" ")
+        text = as_text(reason)
+        redacted_reason = _UNREADABLE if text is None else scrubbed(text, joiner=" ")
         if redacted_reason is not None:
             report.longrepr = (path, lineno, redacted_reason)
     elif longrepr is not None:
-        body = scrubbed(str(longrepr))
-        if body is not None:
-            crash = redacted_crash(longrepr)
-            report.longrepr = body if crash is None else _RedactedLongRepr(body, crash)
+        text = as_text(longrepr)
+        if text is None:
+            report.longrepr = f"{_UNREADABLE} {_REDACTION_NOTE}"
+        else:
+            body = scrubbed(text)
+            if body is not None:
+                crash = redacted_crash(longrepr)
+                report.longrepr = body if crash is None else _RedactedLongRepr(body, crash)
 
     wasxfail = getattr(report, "wasxfail", None)
     if isinstance(wasxfail, str):

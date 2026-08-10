@@ -126,6 +126,13 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   三种捕获(stdout / stderr / log)实测都漏,现在一并脱敏。**仍然够不到的**:`--log-cli-level` 的
   实时日志走 logging handler 直接写终端,从不变成报告文本;`-s` 关掉捕获时同理。已写进 hook 的
   docstring。
+- **本轮自查发现之二:F3 的失败模式还有一个更宽的同类。** hook 对 `longrepr` 无条件 `str()`,
+  而 pytest 自己**是设防的**(`TestReport.toterminal` 把 `str(longrepr)` 包在 try 里,失败回落
+  `<unprintable longrepr>`)—— 我们在更早一步碰它,异常从报告 hook 逃出去就是整跑夭折。
+  今天仓里没有这种 repr(所以是地雷不是活故障),但失败方向必须选**闭**:读不出来的文本就是
+  脱不了敏的文本,不渲染它。同时把 11 种畸形报告(None / 纯 str / 非 dataclass 的 `reprcrash` /
+  没有 `message` 的 crash / 2 元组 / bytes section / 非 str 的 `wasxfail` / 没有 `sections` 属性 …)
+  逐个喂给 hook 实测:**无一抛异常,无一泄漏**。
 - **F7[INFO] changelog 算术已按实测改正**(见上面 N1 那条):`origin/main` 12 次 → 本分支链式脱敏
   11 次 → 加报告 hook 0 次;裸 `requests.get` 13 → 0。旧文写的「14 次,其中 2 次在异常消息里」
   两个数都不对 —— 那 2 次里有 1 次 #637 早就关掉了。`eodhd_eod_src.py` 里「整链 2 次」的注释同步
