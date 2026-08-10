@@ -45,9 +45,12 @@ xfail 全红 + 5 条阳性对照绿),再修,主张转绿后摘除 xfail 成为�
   三个脚本同时追加主账时 duckdb 抛过 `TProtocolException`(事后串行重读干净、无文件损坏)。**竞态靠重试
   消解,这条对所有调用方一视同仁**,也就是生产那个症状的全部修复。真正需要选择的是「文件**持久**读不动」
   时怎么办 —— 而那恰是计费路径最该拒绝的时刻:
-  - 默认 `tolerate_unreadable=False` = **抛**(main 的行为)。修之前实测:四文件账本 `family_history`
-    返回 `(40, 0.129)`,弄坏其中一个文件 → **`(30, 0.153)`,不抛异常,只有一条 warning** —— 少收 25% 的
-    多重检验 N,而这个被缩小的 N 会经 `finish_experiment` 永久写进 append-only 日志。同理
+  - 默认 `tolerate_unreadable=False` = **抛**(main 的行为)。在修复前的那个 commit 上、用
+    `test_the_billing_path_refuses_to_charge_from_a_broken_ledger` 的同一个 fixture 实测:
+    `family_history` healthy 返回 `(40, 0.129)`,弄坏其中一个文件 → **`(30, 0.100)`,不抛异常,
+    只有一条 warning** —— 少收 25% 的多重检验 N,而这个被缩小的 N 会经 `finish_experiment` 永久写进
+    append-only 日志;修之后同一步抛 `duckdb.Error`。(此处早先写的 `0.153` 是另一次 ad-hoc 试验的
+    离散度,拿这个 fixture 复现不出来 —— 已改成能复现的数;载重的那个数 40→30 两次一致。)同理
     `scripts/refresh_ledger_mirror.py`:它把读到的东西**写成**云端读的那份镜像,静默降级 = 提交一份被
     截断的历史。
   - 展示面显式 opt-in(`quant scoreboard` / web 三个 router / docs hook 两处 / Streamlit / desk report

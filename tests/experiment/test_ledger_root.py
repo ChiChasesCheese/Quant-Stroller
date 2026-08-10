@@ -179,8 +179,11 @@ def test_the_billing_path_refuses_to_charge_from_a_broken_ledger(tmp_path, monke
     """**F5 的核心**:``family_history`` 撞上持久读不动的文件必须抛,不许少收。
 
     降级读把一次响亮的崩溃换成了「静默少计 N」,而这个被缩小的 N 会经 ``finish_experiment``
-    永久写进 append-only 日志 —— 显示层故障能重刷,写进日志的欠费不能。修之前实测:四文件
-    账本 ``(40, 0.129)``,弄坏其中一个 → ``(30, 0.153)`` 且只有一条 warning。
+    永久写进 append-only 日志 —— 显示层故障能重刷,写进日志的欠费不能。
+
+    修之前用**下面这个 fixture** 实测:``family_history`` healthy 返回 ``(40, 0.129)``,弄坏
+    ``a3`` → ``(30, 0.100)``,**不抛**,只有一条 ``LedgerReadDegraded`` warning —— 多重检验的
+    N 少收 25%。修之后同一步抛 ``duckdb.Error``。
     """
     monkeypatch.setenv(LEDGER_ENV, str(tmp_path / "empty_canonical"))  # 保持封闭
     root = tmp_path / "led"
