@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 import requests
 
-from quant.config import load_yaml, redact_secrets, settings
+from quant.config import load_yaml, redact_exception_chain, settings
 from quant.core.symbols import Symbol
 
 if TYPE_CHECKING:
@@ -123,11 +123,12 @@ def ensure_remote_baseline(
             # already redacts its own raise site — because this is the seam EVERY vendor
             # reaches the baseline through, including ones added later (qs-wm55).
             #
-            # Base class, and ``str(a)`` on every arg: a transport failure carries the URL
-            # inside an *exception object* (``ConnectionError`` -> ``MaxRetryError``), which a
-            # string-only filter passes through — and that path leaks a LIVE key, not the
-            # dead one that motivated the ticket.
-            exc.args = tuple(redact_secrets(a if isinstance(a, str) else str(a)) for a in exc.args)
+            # Base class, and the whole ``__cause__``/``__context__`` chain: a transport
+            # failure carries the URL inside an *exception object* (``ConnectionError`` ->
+            # ``MaxRetryError``) which hangs off ``__context__``, so rewriting only this
+            # exception's ``args`` left the key printing one hop down (qs-e1nu.18 N1). That
+            # path leaks a LIVE key, not the dead one that motivated the ticket.
+            redact_exception_chain(exc)
             # ``RequestException.response`` defaults to None, so a transport failure falls
             # through to the bare re-raise below — only a real HTTP status can be auth.
             status = getattr(exc.response, "status_code", None)

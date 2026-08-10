@@ -33,7 +33,7 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.config import redact_secrets, settings
+from quant.config import redact_exception_chain, settings
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource, empty_bars
 from quant.data.sources.eodhd_intraday_src import eodhd_code
@@ -88,13 +88,18 @@ class EODHDEODSource(DataSource):
             # urllib3's ``MaxRetryError``) leaks the same query string and fires while the
             # key is still LIVE — a worse disclosure than the 401 that motivated this.
             #
-            # ``str(a)`` rather than ``isinstance(a, str)``: transport exceptions carry an
-            # *exception object* in ``args``, so a string-only filter waves the leak through
-            # untouched. Redact in place and re-raise bare, rather than raising a fresh
-            # exception ``from None``: a replacement leaves the untouched original hanging
-            # off ``__context__``, where suppression only hides it from the default printer —
+            # Redact in place and re-raise bare, rather than raising a fresh exception
+            # ``from None``: a replacement leaves the untouched original hanging off
+            # ``__context__``, where suppression only hides it from the default printer —
             # anything that walks the chain still reads the key back out.
-            exc.args = tuple(redact_secrets(a if isinstance(a, str) else str(a)) for a in exc.args)
+            #
+            # The **whole chain**, not just ``exc``: ``HTTPAdapter.send`` raises
+            # ``ConnectionError(e)`` from inside ``except MaxRetryError as e``, so urllib3's
+            # original — the one actually holding ``api_token=<key>`` — hangs off
+            # ``__context__`` one hop down. Rewriting this exception's ``args`` left that hop
+            # printing the key in full (qs-e1nu.18 N1; measured against a real transport
+            # failure: 0 hits at the top level, 1 on the rendered chain).
+            redact_exception_chain(exc)
             raise
         rows: list[dict[str, Any]] = resp.json()
         if not rows:
