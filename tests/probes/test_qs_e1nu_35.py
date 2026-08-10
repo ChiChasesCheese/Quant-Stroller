@@ -38,7 +38,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from quant.experiment.ledger import MIN_DEPLOYABLE_SHARPE, unreviewable_passes
+from quant.experiment.ledger import MIN_DEPLOYABLE_SHARPE, scoreboard, unreviewable_passes
 
 _BETA_BOOK = "probe_e1nu35_beta_book"  # 等权基准形状:beta~1,residual alpha 为负
 _REAL_ALPHA = "probe_e1nu35_real_alpha"  # 低绝对 Sharpe,但 residual alpha 为正
@@ -101,6 +101,40 @@ def test_a_beta_dominated_pass_cannot_be_presented_as_an_unqualified_result() ->
     半:绝对水平够高,但那个高度不是这条策略挣来的。
     """
     assert _BETA_BOOK in _flagged(_rows())
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="qs-e1nu.35: scoreboard 输出里没有任何一列源自 ts_alpha_sharpe",
+)
+def test_the_scoreboard_exposes_the_alpha_it_says_it_exists_to_rank_on() -> None:
+    """第二条主张,直取 ``harness.py:931-935`` 那句话的字面意思。
+
+    那段注释说落 ``ts_*`` 扁平列是「so the scoreboard can rank on ALPHA instead of an
+    absolute Sharpe that may be mostly market beta」。那么记分板上**至少要有一列**承载这个
+    alpha —— 今天一列都没有:``scoreboard()`` 把 ``ts_alpha_sharpe`` 整个丢掉了,读者在榜上
+    无从知道榜首那一行的 residual alpha 是 **-3.883**。
+
+    这条比上面那条更直接:上面问「有没有被标记」,这条问「这个数字在不在」。修好其中任何
+    一条都会 XPASS,正是想要的收尾压力。
+    """
+    board = scoreboard(_rows())
+
+    assert [c for c in board.columns if "alpha" in str(c).lower()]
+
+
+def test_the_alpha_number_is_present_in_the_ledger_positive_control() -> None:
+    """阳性对照:榜上没有**不是因为账上没有**。
+
+    数据就在那一行里,而且这一行的绝对 Sharpe 是全表最高的 —— 所以只要按 ``sharpe`` 排名,
+    它必然是头名。这三个断言在修好之后**仍然成立**(修的是投影,不是这一行的数字)。
+    """
+    rows = _rows()
+    beta = rows.set_index("family").loc[_BETA_BOOK]
+
+    assert float(beta["ts_alpha_sharpe"]) == -3.883
+    assert float(beta["ts_beta"]) > 1.0
+    assert float(beta["sharpe"]) == float(rows["sharpe"].max())
 
 
 def test_the_detector_can_fire_at_all_positive_control() -> None:
