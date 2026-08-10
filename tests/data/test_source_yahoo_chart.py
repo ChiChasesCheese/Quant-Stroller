@@ -10,7 +10,7 @@ import pytest
 import requests
 
 from quant.core.symbols import Symbol
-from quant.data.sources.yahoo_chart_src import YahooChartSource
+from quant.data.sources.yahoo_chart_src import YahooChartSource, yahoo_code
 
 _START = datetime(2024, 1, 1, tzinfo=UTC)
 _END = datetime(2024, 1, 10, tzinfo=UTC)
@@ -212,9 +212,50 @@ def test_fetch_bars_fx_spot() -> None:
     assert df["ts"].iloc[0] == pd.Timestamp("2024-01-02", tz="UTC")
 
 
+def test_supports_crypto_spot() -> None:
+    # Same v8 endpoint again; Yahoo serves crypto natively (BTC-USD, ETH-USD, ...).
+    assert YahooChartSource().supports(Symbol.parse("crypto.spot.BTC/USDT"))
+
+
+@pytest.mark.parametrize(
+    ("symbol", "expected"),
+    [
+        ("crypto.spot.BTC/USDT", "BTC-USD"),  # stablecoin quote -> Yahoo's USD-quoted twin
+        ("crypto.spot.ETH/USD", "ETH-USD"),
+        ("crypto.spot.ETH/BTC", "ETH-BTC"),  # non-stable quote kept as-is
+        ("crypto.spot.BTC-USD", "BTC-USD"),  # already a Yahoo ticker -> verbatim
+        ("us.stock.AAPL", "AAPL"),
+        ("fx.spot.EURUSD=X", "EURUSD=X"),
+    ],
+)
+def test_yahoo_code_translation(symbol: str, expected: str) -> None:
+    """Only a slash-quoted crypto pair is rewritten; every other market's code is already
+    a Yahoo ticker at the call sites and must reach the URL untouched."""
+    assert yahoo_code(Symbol.parse(symbol)) == expected
+
+
+def test_fetch_bars_crypto_uses_the_translated_ticker() -> None:
+    payload = _payload(
+        _ts(2, 3, 4),
+        o=[42000.0, 42500.0, 43000.0],
+        h=[42600.0, 43100.0, 43600.0],
+        low=[41500.0, 42000.0, 42500.0],
+        c=[42400.0, 42900.0, 43400.0],
+        v=[1e9, 1.1e9, 1.2e9],
+    )
+    with patch(
+        "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(payload)
+    ) as get:
+        df = YahooChartSource().fetch_bars(
+            Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END
+        )
+    assert "BTC-USD" in get.call_args.args[0]
+    assert df["close"].iloc[0] == 42400.0
+
+
 def test_fetch_bars_rejects_unsupported_market() -> None:
     with pytest.raises(ValueError):
-        YahooChartSource().fetch_bars(Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END)
+        YahooChartSource().fetch_bars(Symbol.parse("cn.stock.000001"), start=_START, end=_END)
 
 
 def test_fetch_bars_invalid_timeframe() -> None:

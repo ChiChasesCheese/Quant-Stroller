@@ -758,7 +758,7 @@ def precompute_experiment(
 def finish_experiment(
     pre: PrecomputedExperiment,
     *,
-    ledger_root: Path,
+    ledger_root: ledger.LedgerRoot | Path | str,
     use_ledger_trials: bool = True,
     notify: NotificationManager | None = None,
 ) -> ExperimentResult:
@@ -1006,7 +1006,7 @@ def run_experiment(
     lookback: int,
     holding: int,
     n_trials: int,
-    ledger_root: Path,
+    ledger_root: ledger.LedgerRoot | Path | str,
     periods_per_year: int | None = None,
     fee_bps: float | pd.DataFrame | None = None,
     cost_scenario: str | None = None,

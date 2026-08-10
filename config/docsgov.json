@@ -67,6 +67,7 @@
    "high52w_timing": null,
    "illiquidity_costaware": null,
    "insider_form4": "docs/ideas/insider-form4.md",
+   "linreg_slope": "docs/ideas/linear-regression-slope.md",
    "smallcap_reversal_1w": "docs/ideas/us-smallcap-universe.md",
    "smallcap_reversal_1m": "docs/ideas/us-smallcap-universe.md",
    "smallcap_lowvol_long": "docs/ideas/us-smallcap-universe.md",
@@ -758,6 +759,10 @@
    {
     "path": "docs/reference/cn-and-eodhd-data-inventory.md",
     "last_reviewed": "2026-07-31"
+   },
+   {
+    "path": "docs/ideas/linear-regression-slope.md",
+    "last_reviewed": "2026-08-10"
    }
   ]
  },
@@ -1192,6 +1197,10 @@
     "type": "idea"
    },
    "docs/ideas/insider-form4.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/linear-regression-slope.md": {
     "owner": "research",
     "type": "idea"
    },

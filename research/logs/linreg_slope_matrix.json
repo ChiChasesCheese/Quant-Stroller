@@ -1,0 +1,1792 @@
+{
+  "generated_utc": "2026-08-10T08:58:45+00:00",
+  "family": "linreg_slope",
+  "window": 20,
+  "matrix": [
+    {
+      "buy_hold_sharpe": 1.0339912070390953,
+      "cell": "us_equity_index@1h",
+      "n_bars": 3302,
+      "n_assets": 5,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -3.05628974528155,
+      "cagr": -0.23147416786013808,
+      "max_dd": -0.22396615991191582,
+      "turnover": 0.10327074500302846,
+      "turnover_per_year": 180.41399152029072,
+      "n_trades": 452.0,
+      "win_rate": 0.38716814159292035,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.0602226433871451,
+      "cell": "us_sectors@1h",
+      "n_bars": 3301,
+      "n_assets": 8,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -4.678729440653409,
+      "cagr": -0.22390251071809675,
+      "max_dd": -0.21312909052368434,
+      "turnover": 0.09974250227203878,
+      "turnover_per_year": 174.25015146925173,
+      "n_trades": 676.0,
+      "win_rate": 0.3994082840236686,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.4816153679317632,
+      "cell": "us_single_names@1h",
+      "n_bars": 3302,
+      "n_assets": 10,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -5.12461867810767,
+      "cagr": -0.25159074399320347,
+      "max_dd": -0.2422160610032581,
+      "turnover": 0.1007571168988492,
+      "turnover_per_year": 176.02268322228954,
+      "n_trades": 858.0,
+      "win_rate": 0.40675990675990675,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.130477805790972,
+      "cell": "intl_equity@1h",
+      "n_bars": 3301,
+      "n_assets": 6,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -2.5547480062986523,
+      "cagr": -0.16751142142535735,
+      "max_dd": -0.16785368537469925,
+      "turnover": 0.09704130061597495,
+      "turnover_per_year": 169.53115217610824,
+      "n_trades": 517.0,
+      "win_rate": 0.43133462282398455,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": -0.6085230052892202,
+      "cell": "bonds@1h",
+      "n_bars": 3302,
+      "n_assets": 5,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -8.022355965122967,
+      "cagr": -0.17610704022458312,
+      "max_dd": -0.16760290458219473,
+      "turnover": 0.10512820512820513,
+      "turnover_per_year": 183.65897435897435,
+      "n_trades": 449.0,
+      "win_rate": 0.36971046770601335,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.423175874875014,
+      "cell": "commodities@1h",
+      "n_bars": 3301,
+      "n_assets": 5,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -1.1908354121389337,
+      "cagr": -0.12860268811574693,
+      "max_dd": -0.16220364149369282,
+      "turnover": 0.09918206604059376,
+      "turnover_per_year": 173.2710693729173,
+      "n_trades": 408.0,
+      "win_rate": 0.4264705882352941,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.9110554049292626,
+      "cell": "fx_majors@1h",
+      "n_bars": 11767,
+      "n_assets": 6,
+      "start": "2024-09-16",
+      "end": "2026-08-10",
+      "periods_per_year": 6202,
+      "verdict": "REJECT",
+      "sharpe": -7.2437952798661795,
+      "cagr": -0.28938629631190316,
+      "max_dd": -0.27969154569148835,
+      "turnover": 0.11857171184952268,
+      "turnover_per_year": 735.3817568907397,
+      "n_trades": 1789.0,
+      "win_rate": 0.37451089994410286,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.39326687458347304,
+      "cell": "crypto@1h",
+      "n_bars": 16611,
+      "n_assets": 5,
+      "start": "2024-09-16",
+      "end": "2026-08-10",
+      "periods_per_year": 8755,
+      "verdict": "REJECT",
+      "sharpe": -4.442712462631204,
+      "cagr": -0.8686745599540742,
+      "max_dd": -0.8558900097538555,
+      "turnover": 0.10447695302309715,
+      "turnover_per_year": 914.6957237172155,
+      "n_trades": 2234.0,
+      "win_rate": 0.3388540734109221,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6446942138378058,
+      "cell": "us_equity_index@1d",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.014249336981326785,
+      "cagr": -0.017436726186166873,
+      "max_dd": -0.3693017036886872,
+      "turnover": 0.09074458058435438,
+      "turnover_per_year": 22.8676343072573,
+      "n_trades": 573.0,
+      "win_rate": 0.3699825479930192,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6701880244206312,
+      "cell": "us_sectors@1d",
+      "n_bars": 5305,
+      "n_assets": 8,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.14691603810032428,
+      "cagr": -0.029868294016929364,
+      "max_dd": -0.368426495018098,
+      "turnover": 0.09476908576814326,
+      "turnover_per_year": 23.881809613572102,
+      "n_trades": 996.0,
+      "win_rate": 0.38353413654618473,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.9764397559907568,
+      "cell": "us_single_names@1d",
+      "n_bars": 5305,
+      "n_assets": 10,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.2131755188618184,
+      "cagr": -0.03591392164621332,
+      "max_dd": -0.388192586998636,
+      "turnover": 0.09869934024505184,
+      "turnover_per_year": 24.872233741753064,
+      "n_trades": 1324.0,
+      "win_rate": 0.35196374622356497,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.41050621512447544,
+      "cell": "intl_equity@1d",
+      "n_bars": 5305,
+      "n_assets": 6,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.4020052184769405,
+      "cagr": -0.07110384372977607,
+      "max_dd": -0.5509068642982892,
+      "turnover": 0.09745523091423186,
+      "turnover_per_year": 24.55871819038643,
+      "n_trades": 784.0,
+      "win_rate": 0.3520408163265306,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6019507785961491,
+      "cell": "bonds@1d",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.38710697886022755,
+      "cagr": -0.023957069151611443,
+      "max_dd": -0.24081106864192692,
+      "turnover": 0.09198868991517437,
+      "turnover_per_year": 23.18114985862394,
+      "n_trades": 620.0,
+      "win_rate": 0.32741935483870965,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.39312738485101145,
+      "cell": "commodities@1d",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.05423107544828734,
+      "cagr": -0.018656350815734912,
+      "max_dd": -0.6101621800374764,
+      "turnover": 0.10371976123154257,
+      "turnover_per_year": 26.137379830348728,
+      "n_trades": 716.0,
+      "win_rate": 0.33798882681564246,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.07040489833388179,
+      "cell": "fx_majors@1d",
+      "n_bars": 5486,
+      "n_assets": 6,
+      "start": "2005-07-07",
+      "end": "2026-08-10",
+      "periods_per_year": 260,
+      "verdict": "REJECT",
+      "sharpe": -0.41371436404988127,
+      "cagr": -0.021931014761222167,
+      "max_dd": -0.23905580999214004,
+      "turnover": 0.10303196014096488,
+      "turnover_per_year": 26.78830963665087,
+      "n_trades": 830.0,
+      "win_rate": 0.3674698795180723,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.915386919188929,
+      "cell": "crypto@1d",
+      "n_bars": 4346,
+      "n_assets": 5,
+      "start": "2014-09-17",
+      "end": "2026-08-10",
+      "periods_per_year": 365,
+      "verdict": "REJECT",
+      "sharpe": -0.017560913362427898,
+      "cagr": -0.17327878021739773,
+      "max_dd": -0.8993587328296698,
+      "turnover": 0.10174873446847676,
+      "turnover_per_year": 37.138288080994016,
+      "n_trades": 572.0,
+      "win_rate": 0.3409090909090909,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6657058983366504,
+      "cell": "us_equity_index@1w",
+      "n_bars": 1101,
+      "n_assets": 5,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": 0.1243104597016765,
+      "cagr": 0.00680317887225157,
+      "max_dd": -0.38506793103227255,
+      "turnover": 0.08410535876475932,
+      "turnover_per_year": 4.373478655767484,
+      "n_trades": 122.0,
+      "win_rate": 0.3524590163934426,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6914001378270085,
+      "cell": "us_sectors@1w",
+      "n_bars": 1101,
+      "n_assets": 8,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": -0.2766994817947894,
+      "cagr": -0.03882565752585643,
+      "max_dd": -0.46849112496958634,
+      "turnover": 0.08810172570390554,
+      "turnover_per_year": 4.581289736603088,
+      "n_trades": 214.0,
+      "win_rate": 0.32710280373831774,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.0614523316149802,
+      "cell": "us_single_names@1w",
+      "n_bars": 1101,
+      "n_assets": 10,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": -0.052855351334072966,
+      "cagr": -0.010289490058158934,
+      "max_dd": -0.4015379599389599,
+      "turnover": 0.09536784741144415,
+      "turnover_per_year": 4.959128065395095,
+      "n_trades": 272.0,
+      "win_rate": 0.35294117647058826,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.42640310335582526,
+      "cell": "intl_equity@1w",
+      "n_bars": 1101,
+      "n_assets": 6,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": 0.16126923870774287,
+      "cagr": 0.01289593369819575,
+      "max_dd": -0.3306370114192755,
+      "turnover": 0.08446866485013622,
+      "turnover_per_year": 4.392370572207084,
+      "n_trades": 137.0,
+      "win_rate": 0.3722627737226277,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.5979933410810971,
+      "cell": "bonds@1w",
+      "n_bars": 1101,
+      "n_assets": 5,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": 0.08051781764684168,
+      "cagr": 0.002959792282941631,
+      "max_dd": -0.16431342353135403,
+      "turnover": 0.07929155313351499,
+      "turnover_per_year": 4.1231607629427796,
+      "n_trades": 110.0,
+      "win_rate": 0.43636363636363634,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.3977502702406762,
+      "cell": "commodities@1w",
+      "n_bars": 1101,
+      "n_assets": 5,
+      "start": "2005-07-11",
+      "end": "2026-08-07",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": 0.3325996902669881,
+      "cagr": 0.03740366003202489,
+      "max_dd": -0.25280545831871537,
+      "turnover": 0.09993944898577051,
+      "turnover_per_year": 5.196851347260067,
+      "n_trades": 140.0,
+      "win_rate": 0.36428571428571427,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.0797742379574481,
+      "cell": "fx_majors@1w",
+      "n_bars": 1101,
+      "n_assets": 6,
+      "start": "2005-07-10",
+      "end": "2026-08-10",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": -0.5497425032323442,
+      "cagr": -0.031971348482093376,
+      "max_dd": -0.31094551568554085,
+      "turnover": 0.10166515289131094,
+      "turnover_per_year": 5.286587950348169,
+      "n_trades": 185.0,
+      "win_rate": 0.2756756756756757,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.8874281468656897,
+      "cell": "crypto@1w",
+      "n_bars": 622,
+      "n_assets": 5,
+      "start": "2014-09-15",
+      "end": "2026-08-10",
+      "periods_per_year": 52,
+      "verdict": "REJECT",
+      "sharpe": 0.5509727149559711,
+      "cagr": 0.1602164383764655,
+      "max_dd": -0.7859665625676471,
+      "turnover": 0.09260450160771705,
+      "turnover_per_year": 4.8154340836012866,
+      "n_trades": 78.0,
+      "win_rate": 0.4358974358974359,
+      "failing_gates": [
+        "data_quality",
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.7423576780699749,
+      "cell": "us_equity_index@1mo",
+      "n_bars": 254,
+      "n_assets": 5,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": 0.4682164903302087,
+      "cagr": 0.054594155676479295,
+      "max_dd": -0.37150195139637776,
+      "turnover": 0.051181102362204724,
+      "turnover_per_year": 0.6141732283464567,
+      "n_trades": 22.0,
+      "win_rate": 0.5454545454545454,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.7867533094425724,
+      "cell": "us_sectors@1mo",
+      "n_bars": 254,
+      "n_assets": 8,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": 0.5485868324821255,
+      "cagr": 0.05279818355710031,
+      "max_dd": -0.1805936839910547,
+      "turnover": 0.0610236220472441,
+      "turnover_per_year": 0.7322834645669292,
+      "n_trades": 44.0,
+      "win_rate": 0.45454545454545453,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.1801617352041676,
+      "cell": "us_single_names@1mo",
+      "n_bars": 254,
+      "n_assets": 10,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": 0.8307939198258184,
+      "cagr": 0.08424657045532746,
+      "max_dd": -0.24276040122321285,
+      "turnover": 0.06850393700787401,
+      "turnover_per_year": 0.8220472440944881,
+      "n_trades": 54.0,
+      "win_rate": 0.4444444444444444,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.4498196670615121,
+      "cell": "intl_equity@1mo",
+      "n_bars": 254,
+      "n_assets": 6,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": -0.2071614029683394,
+      "cagr": -0.030878066722341946,
+      "max_dd": -0.5441636688380014,
+      "turnover": 0.0984251968503937,
+      "turnover_per_year": 1.1811023622047245,
+      "n_trades": 43.0,
+      "win_rate": 0.32558139534883723,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.5915409236454617,
+      "cell": "bonds@1mo",
+      "n_bars": 254,
+      "n_assets": 5,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": 0.34248986417238797,
+      "cagr": 0.016656862192705235,
+      "max_dd": -0.07310868172417817,
+      "turnover": 0.07047244094488188,
+      "turnover_per_year": 0.8456692913385826,
+      "n_trades": 34.0,
+      "win_rate": 0.6470588235294118,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.40935075118473646,
+      "cell": "commodities@1mo",
+      "n_bars": 254,
+      "n_assets": 5,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": 0.2559722921008479,
+      "cagr": 0.026347539022649746,
+      "max_dd": -0.306756580103161,
+      "turnover": 0.10039370078740158,
+      "turnover_per_year": 1.204724409448819,
+      "n_trades": 36.0,
+      "win_rate": 0.3333333333333333,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.06288579409723562,
+      "cell": "fx_majors@1mo",
+      "n_bars": 254,
+      "n_assets": 6,
+      "start": "2005-07-31",
+      "end": "2026-08-31",
+      "periods_per_year": 12,
+      "verdict": "REJECT",
+      "sharpe": -0.22236145836295698,
+      "cagr": -0.011879167125445567,
+      "max_dd": -0.12823942224867368,
+      "turnover": 0.10498687664041993,
+      "turnover_per_year": 1.2598425196850391,
+      "n_trades": 51.0,
+      "win_rate": 0.3137254901960784,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "cell": "crypto@1mo",
+      "n_bars": 144,
+      "n_assets": 5,
+      "periods_per_year": 0,
+      "verdict": "SKIP",
+      "sharpe": NaN,
+      "cagr": NaN,
+      "max_dd": NaN,
+      "turnover": NaN,
+      "turnover_per_year": NaN,
+      "n_trades": NaN,
+      "win_rate": NaN,
+      "buy_hold_sharpe": NaN,
+      "failing_gates": [
+        "sample_too_short"
+      ],
+      "start": "",
+      "end": ""
+    }
+  ],
+  "audit_findings": {
+    "us_single_names@1h": [
+      {
+        "symbol": "WMT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "6 identical consecutive closes \u2014 likely forward-filled / stale prints"
+      }
+    ],
+    "commodities@1h": [
+      {
+        "symbol": "USO",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.054 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "fx_majors@1h": [
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8 identical consecutive closes \u2014 likely forward-filled / stale prints"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "11614 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "7 identical consecutive closes \u2014 likely forward-filled / stale prints"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "20 identical consecutive closes \u2014 likely forward-filled / stale prints"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "11630 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "20 identical consecutive closes \u2014 likely forward-filled / stale prints"
+      }
+    ],
+    "crypto@1h": [
+      {
+        "symbol": "BTC/USDT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8398 zero-volume bars (51%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "ETH/USDT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8298 zero-volume bars (50%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "LTC/USDT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8354 zero-volume bars (50%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "XRP/USDT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8484 zero-volume bars (51%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "BCH/USDT",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "8238 zero-volume bars (50%) \u2014 non-trading days leaking in?"
+      }
+    ],
+    "us_equity_index@1d": [
+      {
+        "symbol": "SPY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.104 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "QQQ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.084 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "IWM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.073 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "DIA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.117 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "MDY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.076 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_sectors@1d": [
+      {
+        "symbol": "XLK",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.111 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLF",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.112 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLE",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.058 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLV",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.077 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLI",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.053 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLP",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.095 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLU",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.088 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_single_names@1d": [
+      {
+        "symbol": "MSFT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.090 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "JPM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.097 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XOM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.074 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "JNJ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.067 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "KO",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.053 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "PG",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.086 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "WMT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.051 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "CVX",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.090 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "intl_equity@1d": [
+      {
+        "symbol": "EFA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.111 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EEM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.121 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EWJ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.103 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EWG",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.059 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "EWU",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.095 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "FXI",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.125 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      }
+    ],
+    "bonds@1d": [
+      {
+        "symbol": "SHY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.070 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "fx_majors@1d": [
+      {
+        "symbol": "EURUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "148 OHLC integrity violations"
+      },
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5469 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.182 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "311 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5469 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.174 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "101 OHLC integrity violations"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5481 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "166 OHLC integrity violations"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5263 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.054 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "125 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5482 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "132 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5484 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      }
+    ],
+    "us_equity_index@1w": [
+      {
+        "symbol": "SPY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.088 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "QQQ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.056 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "IWM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.057 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "DIA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.090 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "MDY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.078 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_sectors@1w": [
+      {
+        "symbol": "XLK",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.086 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLF",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.124 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLV",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.102 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.072 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLP",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.112 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLU",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.093 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_single_names@1w": [
+      {
+        "symbol": "MSFT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.098 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "JPM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.169 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "KO",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.087 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "PG",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.096 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "WMT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.122 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      }
+    ],
+    "intl_equity@1w": [
+      {
+        "symbol": "EEM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.057 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "EWJ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.064 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "bonds@1w": [
+      {
+        "symbol": "TLT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.091 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "IEF",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.062 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "LQD",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.079 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "commodities@1w": [
+      {
+        "symbol": "DBA",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "1 OHLC integrity violations"
+      },
+      {
+        "symbol": "DBA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.058 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "DBC",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "1 OHLC integrity violations"
+      }
+    ],
+    "fx_majors@1w": [
+      {
+        "symbol": "EURUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "4 OHLC integrity violations"
+      },
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1099 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "4 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1099 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.091 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "2 OHLC integrity violations"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1101 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.080 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "13 OHLC integrity violations"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1057 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "4 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1101 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.060 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "27 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "1101 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.304 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      }
+    ],
+    "crypto@1w": [
+      {
+        "symbol": "XRP/USDT",
+        "severity": "WARN",
+        "check": "outliers",
+        "message": "1 bars with |log-return|>100% \u2014 bad ticks or unadjusted splits? e.g. ['2017-12-11']"
+      }
+    ],
+    "us_equity_index@1mo": [
+      {
+        "symbol": "SPY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.104 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "QQQ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.084 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "IWM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.073 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "DIA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.117 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "MDY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.076 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_sectors@1mo": [
+      {
+        "symbol": "XLK",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.111 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLF",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.112 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "XLE",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.058 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLV",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.077 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLI",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.053 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLP",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.095 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XLU",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.088 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "us_single_names@1mo": [
+      {
+        "symbol": "MSFT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.090 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "JPM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.097 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "XOM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.074 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "JNJ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.067 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "KO",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.053 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "PG",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.086 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "WMT",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.051 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "CVX",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.090 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "intl_equity@1mo": [
+      {
+        "symbol": "EFA",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.111 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EEM",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.121 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EWJ",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.103 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "EWG",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.059 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "EWU",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.095 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "FXI",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.125 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      }
+    ],
+    "bonds@1mo": [
+      {
+        "symbol": "SHY",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.070 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      }
+    ],
+    "fx_majors@1mo": [
+      {
+        "symbol": "EURUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "148 OHLC integrity violations"
+      },
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5469 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "EURUSD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.182 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "311 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5469 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDJPY=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.174 \u2014 strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 a"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "101 OHLC integrity violations"
+      },
+      {
+        "symbol": "GBPUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5481 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "166 OHLC integrity violations"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5263 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "AUDUSD=X",
+        "severity": "WARN",
+        "check": "quote_bounce",
+        "message": "lag-1 return autocorrelation -0.054 \u2014 mild mean reversion; cost the reversal leg at the measured spread before believing it"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "125 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCHF=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5482 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "FAIL",
+        "check": "ohlc_sanity",
+        "message": "132 OHLC integrity violations"
+      },
+      {
+        "symbol": "USDCAD=X",
+        "severity": "WARN",
+        "check": "staleness",
+        "message": "5484 zero-volume bars (100%) \u2014 non-trading days leaking in?"
+      }
+    ]
+  },
+  "arms": [
+    {
+      "buy_hold_sharpe": 0.6446942138378058,
+      "cell": "us_equity_index@1d:lo",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": 0.48990742682376437,
+      "cagr": 0.058307456005792124,
+      "max_dd": -0.2727807124735169,
+      "turnover": 0.1272635878102419,
+      "turnover_per_year": 32.07042412818096,
+      "n_trades": 286.0,
+      "win_rate": 0.5524475524475524,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6446942138378058,
+      "cell": "us_equity_index@1d:ls+r2",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": -0.2590819897984341,
+      "cagr": -0.05538401172230201,
+      "max_dd": -0.48247452282498826,
+      "turnover": 0.23722902921771913,
+      "turnover_per_year": 59.78171536286522,
+      "n_trades": 533.0,
+      "win_rate": 0.4165103189493433,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.6446942138378058,
+      "cell": "us_equity_index@1d:lo+r2",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": 0.19477749200649302,
+      "cagr": 0.014883611143699849,
+      "max_dd": -0.1771562239076636,
+      "turnover": 0.14377631165567076,
+      "turnover_per_year": 36.23163053722903,
+      "n_trades": 335.0,
+      "win_rate": 0.4716417910447761,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.915386919188929,
+      "cell": "crypto@1d:lo",
+      "n_bars": 4346,
+      "n_assets": 5,
+      "start": "2014-09-17",
+      "end": "2026-08-10",
+      "periods_per_year": 365,
+      "verdict": "REJECT",
+      "sharpe": 0.2948175013699451,
+      "cagr": -0.016689053054969816,
+      "max_dd": -0.8695336270726739,
+      "turnover": 0.14463107838625555,
+      "turnover_per_year": 52.79034361098328,
+      "n_trades": 284.0,
+      "win_rate": 0.38380281690140844,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.915386919188929,
+      "cell": "crypto@1d:ls+r2",
+      "n_bars": 4346,
+      "n_assets": 5,
+      "start": "2014-09-17",
+      "end": "2026-08-10",
+      "periods_per_year": 365,
+      "verdict": "REJECT",
+      "sharpe": 0.07067578710321235,
+      "cagr": -0.1767646096444423,
+      "max_dd": -0.9179344201106441,
+      "turnover": 0.25108145421076855,
+      "turnover_per_year": 91.64473078693052,
+      "n_trades": 463.0,
+      "win_rate": 0.3801295896328294,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.915386919188929,
+      "cell": "crypto@1d:lo+r2",
+      "n_bars": 4346,
+      "n_assets": 5,
+      "start": "2014-09-17",
+      "end": "2026-08-10",
+      "periods_per_year": 365,
+      "verdict": "REJECT",
+      "sharpe": 0.42386866934639905,
+      "cagr": 0.09004525565499333,
+      "max_dd": -0.7056277470000377,
+      "turnover": 0.12725111213376283,
+      "turnover_per_year": 46.44665592882343,
+      "n_trades": 215.0,
+      "win_rate": 0.4046511627906977,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    }
+  ],
+  "sweep": {
+    "us_equity_index@1d": {
+      "table": [
+        {
+          "window": 20,
+          "exp_id": "linreg_slope_2",
+          "verdict": "REJECT",
+          "sharpe": -0.014249336981326785,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        },
+        {
+          "window": 40,
+          "exp_id": "linreg_slope_3",
+          "verdict": "REJECT",
+          "sharpe": -0.05998902492163536,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        },
+        {
+          "window": 120,
+          "exp_id": "linreg_slope_5",
+          "verdict": "REJECT",
+          "sharpe": -0.08151517761262354,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        },
+        {
+          "window": 60,
+          "exp_id": "linreg_slope_4",
+          "verdict": "REJECT",
+          "sharpe": -0.0888916686616781,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        },
+        {
+          "window": 10,
+          "exp_id": "linreg_slope_1",
+          "verdict": "REJECT",
+          "sharpe": -0.4102102345003791,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        },
+        {
+          "window": 5,
+          "exp_id": "linreg_slope_0",
+          "verdict": "REJECT",
+          "sharpe": -0.5956264571110631,
+          "n_trials": 6,
+          "failing_gate": "deflated_sharpe",
+          "plateau_ratio": NaN,
+          "gate_plateau": "ok",
+          "plateau_reason": "best_sharpe_not_positive"
+        }
+      ],
+      "pbo": {
+        "pbo": 0.8644910644910645,
+        "n_splits": 16.0,
+        "n_configs": 6.0,
+        "pbo_rank_resolution": 0.14285714285714285,
+        "pbo_interpretable": 0.0,
+        "plateau_ratio": NaN,
+        "gate_plateau": "ok",
+        "plateau_reason": "best_sharpe_not_positive"
+      }
+    }
+  },
+  "cost_split": [
+    {
+      "buy_hold_sharpe": 0.6446942138378058,
+      "cell": "us_equity_index@1d:gross",
+      "n_bars": 5305,
+      "n_assets": 5,
+      "start": "2005-07-07",
+      "end": "2026-08-07",
+      "periods_per_year": 252,
+      "verdict": "REJECT",
+      "sharpe": 0.10616597236755669,
+      "cagr": 0.0033491795203268726,
+      "max_dd": -0.29966664825089584,
+      "turnover": 0.09074458058435438,
+      "turnover_per_year": 22.8676343072573,
+      "n_trades": 573.0,
+      "win_rate": 0.3699825479930192,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 0.915386919188929,
+      "cell": "crypto@1d:gross",
+      "n_bars": 4346,
+      "n_assets": 5,
+      "start": "2014-09-17",
+      "end": "2026-08-10",
+      "periods_per_year": 365,
+      "verdict": "REJECT",
+      "sharpe": 0.1100097466832345,
+      "cagr": -0.10767555082915592,
+      "max_dd": -0.8529441983252832,
+      "turnover": 0.10174873446847676,
+      "turnover_per_year": 37.138288080994016,
+      "n_trades": 572.0,
+      "win_rate": 0.3409090909090909,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    },
+    {
+      "buy_hold_sharpe": 1.0339912070390953,
+      "cell": "us_equity_index@1h:gross",
+      "n_bars": 3302,
+      "n_assets": 5,
+      "start": "2024-09-16",
+      "end": "2026-08-07",
+      "periods_per_year": 1747,
+      "verdict": "REJECT",
+      "sharpe": -0.8684549103054253,
+      "cagr": -0.07394076543503969,
+      "max_dd": -0.09614499729730697,
+      "turnover": 0.10327074500302846,
+      "turnover_per_year": 180.41399152029072,
+      "n_trades": 452.0,
+      "win_rate": 0.38716814159292035,
+      "failing_gates": [
+        "deflated_sharpe"
+      ]
+    }
+  ]
+}

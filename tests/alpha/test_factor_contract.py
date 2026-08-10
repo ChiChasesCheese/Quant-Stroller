@@ -41,6 +41,7 @@ import pytest
 
 from quant.alpha.base import Factor
 from quant.alpha.earnings_preannouncement import PreannounceSurpriseFactor
+from quant.alpha.linreg_slope import LinregR2, LinregSlope
 from quant.alpha.overnight import IntradayReturn, OvernightMomentum
 from quant.alpha.price_vol import BBPercentB, Momentum, Reversal, Volatility
 
@@ -98,6 +99,8 @@ def _factors() -> list[tuple[str, Factor]]:
         ("reversal", Reversal(window=5)),
         ("volatility", Volatility(window=20)),
         ("bb_pctb", BBPercentB(window=20, num_std=2.0)),
+        ("linreg_slope", LinregSlope(window=20)),
+        ("linreg_r2", LinregR2(window=20)),
         ("overnight_momentum", OvernightMomentum(window=20)),
         ("intraday_return", IntradayReturn(window=20)),
         ("preannounce_surprise", PreannounceSurpriseFactor(_forecast(), _CODE, stale_days=1000)),

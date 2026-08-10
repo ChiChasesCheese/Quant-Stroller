@@ -15,7 +15,8 @@ run_experiment(
     lookback: int,       # 回看窗口(决定 embargo 大小)
     holding: int,        # 持有期(决定 embargo 大小;qs-owbg 起也驱动 truncation_invariance_gate 的扫描宽度)
     n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
-    ledger_root: Path,
+    ledger_root: LedgerRoot | Path | str,   # 传 LedgerRoot.canonical() 才算共享历史;
+                                            # 裸路径按 scratch 处理(coerce 的保守方向)
     periods_per_year=None,   # None → 由 market= 的交易日历推断(否则回落 252)
     fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
     cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)

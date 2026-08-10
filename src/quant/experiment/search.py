@@ -26,7 +26,7 @@ from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
 from quant.experiment.gates import GateResult
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import family_history, record
+from quant.experiment.ledger import LedgerRoot, family_history, record
 from quant.experiment.overfitting import probability_of_backtest_overfitting
 
 _PLATEAU_MIN_RATIO = 0.5
@@ -40,7 +40,7 @@ def sweep(
     family: str,
     lookback: int,
     holding: int,
-    ledger_root: Path,
+    ledger_root: LedgerRoot | Path | str,
     **run_kwargs: Any,
 ) -> pd.DataFrame:
     """Run ``run_experiment`` over the Cartesian product of ``grid``, charging every run
@@ -75,7 +75,7 @@ def _run_grid(
     family: str,
     lookback: int,
     holding: int,
-    ledger_root: Path,
+    ledger_root: LedgerRoot | Path | str,
     **run_kwargs: Any,
 ) -> tuple[pd.DataFrame, dict[str, pd.Series]]:
     """Run the grid once; return the ranked frame AND each config's OOS return stream
@@ -137,7 +137,7 @@ def sweep_and_pbo(
     family: str,
     lookback: int,
     holding: int,
-    ledger_root: Path,
+    ledger_root: LedgerRoot | Path | str,
     n_splits: int = 16,
     **run_kwargs: Any,
 ) -> tuple[pd.DataFrame, dict[str, object]]:
@@ -298,11 +298,20 @@ def _annotate_plateau(frame: pd.DataFrame, gate: GateResult) -> None:
     frame["plateau_reason"] = str(gate.detail["plateau_reason"])
 
 
-def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
-    """Backfill sweep-level plateau diagnostics onto each run's ledger row."""
+def _record_plateau(frame: pd.DataFrame, *, ledger_root: LedgerRoot | Path | str) -> None:
+    """Backfill sweep-level plateau diagnostics onto each run's ledger row.
+
+    ``ledger_root`` is coerced before it is used as a directory: every other ledger entry
+    point (``record``, ``family_history``, ``run_experiment``) accepts a
+    :class:`~quant.experiment.ledger.LedgerRoot`, and handing the *canonical* root to
+    ``sweep`` — which is what a real research script does — used to reach this line as a
+    ``LedgerRoot`` and die on ``LedgerRoot / str``. Coercing here keeps the accepted type
+    the same across the whole ledger surface instead of making ``sweep`` the one call that
+    silently demands a bare path."""
+    root = LedgerRoot.coerce(ledger_root)
     for _, row in frame.iterrows():
         exp_id = str(row["exp_id"])
-        path = ledger_root / f"{exp_id}.parquet"
+        path = root.path / f"{exp_id}.parquet"
         if not path.exists():
             continue
         stored = pd.read_parquet(path)
@@ -316,7 +325,7 @@ def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
         # column added after it was written turns schema evolution into an outage.
         if "plateau_reason" in row.index:
             updated["plateau_reason"] = str(row["plateau_reason"])
-        record(updated, root=ledger_root)
+        record(updated, root=root)
 
 
 def _with_plateau_report(report: dict[str, object], frame: pd.DataFrame) -> dict[str, object]:

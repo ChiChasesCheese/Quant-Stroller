@@ -17,7 +17,7 @@ from quant.core.market_structure import (
     short_gross_fraction,
     weights_mode,
 )
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import LedgerRoot, load_ledger
 from quant.experiment.stats import expected_max_sharpe, probabilistic_sharpe_ratio
 from quant.portfolio.factor_risk import rolling_beta
 
@@ -334,7 +334,9 @@ def trade_mode_gate(
     return GateResult("trade_mode", Severity.OK, f"{used.value}, supported", {"used": used.value})
 
 
-def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateResult:
+def crowding_warn(
+    family_tag: str, *, root: LedgerRoot | Path | str, threshold: int = 5
+) -> GateResult:
     """Advisory: many prior attempts in the same family dilute a 'winner' (program-level)."""
     df = load_ledger(root)
     n = int((df["family"] == family_tag).sum()) if not df.empty and "family" in df else 0

@@ -1,4 +1,4 @@
-"""Yahoo Finance v8 chart endpoint data source for US equities.
+"""Yahoo Finance v8 chart endpoint data source for US equities, FX and crypto.
 
 Talks to ``query{1,2}.finance.yahoo.com/v8/finance/chart`` directly over plain
 ``requests`` instead of going through the ``yfinance`` library. yfinance's
@@ -48,9 +48,28 @@ _UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 
+def yahoo_code(symbol: Symbol) -> str:
+    """The v8 ticker for a Symbol — verbatim, except for a slash-quoted crypto pair.
+
+    ``us.stock`` and ``fx.spot`` codes are already Yahoo tickers by convention at the call
+    sites (``AAPL``, ``EURUSD=X``) and pass straight through. ``crypto.spot`` is the one
+    market whose canonical repo code (``BTC/USDT``) is not a Yahoo ticker, so it is
+    translated to ``BTC-USD``. That is an **approximation worth stating**: Yahoo prices
+    crypto against USD, so a USDT/USDC-quoted pair is served as its USD-quoted twin. The
+    two differ by the stablecoin's own peg deviation (basis points in normal times, more
+    in a depeg), which is fine for a trend/bar-shape study and NOT fine for a basis or
+    funding study — those must use the venue's own quote via ``CCXTSource``.
+    """
+    if symbol.market_full == "crypto.spot" and "/" in symbol.code:
+        base, quote = symbol.code.split("/", 1)
+        stable = {"USD", "USDT", "USDC", "BUSD", "TUSD", "DAI"}
+        return f"{base.upper()}-{'USD' if quote.upper() in stable else quote.upper()}"
+    return symbol.code
+
+
 class YahooChartSource(DataSource):
     name = "yahoo_chart"
-    supported_markets = ("us.stock", "fx.spot")
+    supported_markets = ("us.stock", "fx.spot", "crypto.spot")
 
     def __init__(self, timeout: float = 15.0, adjusted: bool = False) -> None:
         self.timeout = timeout
@@ -77,7 +96,7 @@ class YahooChartSource(DataSource):
             "interval": interval,
             "events": "div,splits",
         }
-        payload = self._get(symbol.code, params)
+        payload = self._get(yahoo_code(symbol), params)
         df = self._parse(payload, adjusted=self.adjusted)
         # Daily/weekly v8 bars are stamped at the session open (e.g. 14:30 UTC for
         # US equities). Floor to the trading-date midnight (UTC) so they key

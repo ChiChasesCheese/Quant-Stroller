@@ -6,7 +6,7 @@ import pytest
 
 from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import LedgerRoot, load_ledger
 from quant.experiment.search import _plateau_gate, best, sweep
 
 
@@ -273,4 +273,33 @@ def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[
     assert (frame["gate_plateau"].isin({"ok", "warn"})).all()
     led = load_ledger(tmp_path)
     assert {"plateau_ratio", "gate_plateau"} <= set(led.columns)
+    assert led["plateau_ratio"].notna().all()
+
+
+def test_sweep_accepts_a_ledgerroot_not_only_a_bare_path(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A research script hands ``sweep`` the CANONICAL ledger, which is a ``LedgerRoot``.
+
+    Every other ledger entry point (``record`` / ``family_history`` / ``run_experiment``)
+    takes ``LedgerRoot | Path | str``, and ``LedgerRoot`` exists precisely so a run cannot
+    silently write outside the shared history. ``_record_plateau`` used to do
+    ``ledger_root / f"{exp_id}.parquet"`` on the raw argument, so the one type the caller
+    is *supposed* to pass raised ``TypeError: unsupported operand type(s) for /`` after the
+    whole grid had already been computed — the most expensive possible place to fail.
+    Regression: the same sweep must run to completion and land its plateau backfill.
+    """
+    root = LedgerRoot.scratch(tmp_path)
+
+    frame = sweep(
+        make_momentum,
+        {"close": _trending_panel()},
+        grid={"lookback": [20, 40, 60], "top": [1]},
+        family="mom_ledgerroot",
+        lookback=40,
+        holding=21,
+        ledger_root=root,
+    )
+
+    assert len(frame) == 3
+    led = load_ledger(root)
+    assert len(led) == 3
     assert led["plateau_ratio"].notna().all()
