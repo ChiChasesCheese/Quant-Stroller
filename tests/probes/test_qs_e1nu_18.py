@@ -442,8 +442,8 @@ def test_the_redaction_helper_also_covers_the_two_arg_oserror_shape() -> None:
 #   `--color`**(`_pytest._io.terminalwriter.should_do_markup` 只读 env 与 isatty)。
 #   实测(修复前,11 条泄漏探针 x 5 种 tb 风格):`--color=no` 4 次、开色 5 次;修复后全 0。
 # F2 过脱敏:`['\"]?\s*[=:]\s*` 里的 `\s` 能匹配**换行**、且接受裸 `:` ⇒ 普通源码被改写。
-#   全仓 src+tests 实测 144 行(main 的 `=`-only 正则只中 35 行),其中包括死 key CI 金丝雀
-#   自己的源码行。收紧后 93 行,新增的那批全部是 N3 要的「带引号 / 映射」形态。
+#   `origin/main` 的 src+tests(17 万行)实测 113 行(main 的 `=`-only 正则只中 20 行),含死 key 金丝雀
+#   自己的源码行。收紧后 65 行,比 main 多出来的 45 行全是 `api_key="…"`,正是 N3 要覆盖的形态。
 # F3 skip 的 `longrepr` 是三元组 `(path, lineno, reason)`,拍平成 str 会打爆 pytest 自己的
 #   `assert isinstance(..., tuple)` —— 实测两个断言点:`-ra` 路径的 `_folded_skips`,以及
 #   `-v` 路径的 `_get_raw_skip_reason`(后者是 **INTERNALERROR,整跑中途夭折**)。

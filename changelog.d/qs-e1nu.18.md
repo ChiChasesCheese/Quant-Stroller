@@ -73,17 +73,19 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
 - **F2[HIGH] 过脱敏 —— 加宽的分隔符把普通 traceback 改烂**。`['\"]?\s*[=:]\s*` 里的 `\s`
   **能匹配换行**、又接受裸 `:`,于是普通源码被静默改写:`api_key: str` → `api_key: ***`、
   `token = str(api_key)` → `token = ***`、`if not settings().eodhd_api_key:\n    raise RuntimeError(`
-  → `…:\n    *** RuntimeError(`(**吞掉下一行第一个词**)。全仓 `src/` + `tests/` 实测(python
-  扫,不用 grep):**144 行**只要出现在 traceback 里就被改写,而 main 的 `=`-only 正则只中 35 行。
+  → `…:\n    *** RuntimeError(`(**吞掉下一行第一个词**)。以 `origin/main` 的 `src/` + `tests/`
+  (17 万行)为固定语料实测(python 扫,不用 grep —— bash grep 在本环境会静默截断):**113 行**
+  只要出现在 traceback 里就被改写,而 main 的 `=`-only 正则只中 20 行。
   中招的里面就有死 key CI 金丝雀(qs-e1nu.15)自己的源码行 —— **最需要读懂的那次失败,被这个
   「保护」它的东西改烂了**。修法:分隔符收紧成两形 —— (a) **裸 `=`**(两侧不许空白):query
   string / env dump / pydantic repr 都是这个写法;(b) `=` 或 `:` 带**水平**空白,**且后面必须
-  跟引号**(lookahead):映射形态(JSON / dict repr / `params=` 帧实参)。收紧后全仓 **93 行**,
-  新增的那批全部是 N3 要覆盖的「带引号 / 映射」形态,不是结构性损伤。
+  跟引号**(lookahead):映射形态(JSON / dict repr / `params=` 帧实参)。收紧后 **65 行**,
+  比 main 多出来的 45 行**全部**是 `api_key="…"`(带引号的凭据赋值),正是 N3 要覆盖的形态,
+  不是结构性损伤。
   **偏离复审建议**:复审给的是 `((?:['\"]\s*:\s*)|=)`(引号必须在冒号**前**)。本轮改成引号必须在
   分隔符**后**,理由是同一张对照表跑下来更好:复审版仍会把 `"api_token": self.api_key` 和
   `"apiKey": api_key,`(仓内活代码)改写成 `***`,本版不会;本版还顺带覆盖了 `api_key = "SECRET"`
-  这种 TOML/带空格写法,复审版漏掉它。全仓计数:复审版 100 行,本版 93 行。
+  这种 TOML/带空格写法,复审版漏掉它。同一语料计数:复审版 72 行,本版 65 行。
   **刻意没做**的一步:再要求开闭引号配对(`(\3)` 反向引用)能再省几行 prose 误伤,但会让被截断的
   `'api_token': 'LIVE-KEY…`(缺闭引号)**漏掉** —— 与本模块「宁可过度脱敏」的既定取向相反,不做。
   **残留(与 main 一致,非本 PR 引入)**:`EODHDEODSource(api_key=api_key)` 这种关键字实参仍被写成

@@ -318,9 +318,9 @@ class TestRedactSecrets:
         one of them lands in a traceback sooner or later. A separator that allows whitespace
         around a bare ``:`` rewrites all of them — ``api_key: str`` becomes ``api_key: ***``,
         and because ``\\s`` matches a newline, ``…eodhd_api_key:`` even eats ``raise`` off the
-        *next* line. Measured over ``src/`` + ``tests/``: 144 lines silently rewritten that
-        way, against 93 for the current pattern and 35 for the ``=``-only one it replaced
-        (qs-e1nu.18 F2).
+        *next* line. Measured over ``src/`` + ``tests/`` at ``origin/main``: 113 lines
+        silently rewritten that way, against 65 for the current pattern and 20 for the
+        ``=``-only one it replaced (qs-e1nu.18 F2).
         """
         from quant.config import redact_secrets
 

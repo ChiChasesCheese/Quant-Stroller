@@ -129,11 +129,13 @@ def settings() -> Settings:
 #:   ``api_key: str`` to ``api_key: ***``, ``token = str(api_key)`` to ``token = ***``,
 #:   and ``if not settings().eodhd_api_key:\n    raise RuntimeError(`` to
 #:   ``…:\n    *** RuntimeError(``, swallowing the first word of the *next* line.
-#:   Measured over this repo's own ``src/`` + ``tests/``, that spelling silently rewrites
-#:   142 lines whenever one appears in a traceback, against 93 for the pattern below and
-#:   34 for the ``=``-only pattern this replaced — and one of the 142 is the dead-key CI
-#:   canary's own source line (qs-e1nu.18 F2). A redactor that corrupts the traceback it
-#:   is protecting has stopped being a safety feature.
+#:   Measured over this repo's own ``src/`` + ``tests/`` (170k lines), that spelling
+#:   silently rewrites **113** lines whenever one appears in a traceback, against **65**
+#:   for the pattern below and **20** for the ``=``-only pattern this replaced — and one of
+#:   the 113 is the dead-key CI canary's own source line (qs-e1nu.18 F2). A redactor that
+#:   corrupts the traceback it is protecting has stopped being a safety feature. The 45
+#:   lines the pattern below adds over the ``=``-only one are all ``api_key="…"``: a quoted
+#:   credential assignment, which is the shape N3 is about.
 #: * The value class excludes quotes, so a quoted value has to be matched as
 #:   quote/value/quote or not at all. The ``=``-only pattern had no quote groups, which
 #:   made ``eodhd_api_key='SECRET'`` — the shape pydantic's **real** ``repr`` emits —
