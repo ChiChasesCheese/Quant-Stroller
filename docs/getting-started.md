@@ -117,5 +117,5 @@ agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化�
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [验证方法论](reference/validation-methodology.md)
-- **源码入口:** `uv run quant --help`;[`cli.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/cli.py)
+- **源码入口:** `uv run quant --help`;[`cli.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/cli.py) 只是加载器,每条命令住在拥有它的包的 `commands.py` 里(qs-e1nu.11)
 - **外部:** uv 文档;本仓一律 `uv run`,禁裸 pip

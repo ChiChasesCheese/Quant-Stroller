@@ -128,7 +128,9 @@ def _fake_panels_with_volume() -> dict[str, pd.DataFrame]:
 
 def test_factor_report_command() -> None:
     # The Citadel risk layer (F1-F5) surfaced through the CLI on a synthetic panel.
-    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels_with_volume()):
+    with patch(
+        "quant.reports.commands.load_us_stock_panels", return_value=_fake_panels_with_volume()
+    ):
         result = CliRunner().invoke(cli, ["factor-report"])
     assert result.exit_code == 0, result.output
     assert "risk model (ols)" in result.output
@@ -138,7 +140,9 @@ def test_factor_report_command() -> None:
 
 
 def test_factor_report_gls_flag() -> None:
-    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels_with_volume()):
+    with patch(
+        "quant.reports.commands.load_us_stock_panels", return_value=_fake_panels_with_volume()
+    ):
         result = CliRunner().invoke(cli, ["factor-report", "--fit", "gls", "--lookback", "120"])
     assert result.exit_code == 0, result.output
     assert "risk model (gls)" in result.output
@@ -146,7 +150,9 @@ def test_factor_report_gls_flag() -> None:
 
 def test_factor_report_ensemble_flag() -> None:
     # --ensemble adds the F2 blend + the optimizer's neutral target book.
-    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels_with_volume()):
+    with patch(
+        "quant.reports.commands.load_us_stock_panels", return_value=_fake_panels_with_volume()
+    ):
         result = CliRunner().invoke(cli, ["factor-report", "--ensemble", "--lookback", "120"])
     assert result.exit_code == 0, result.output
     assert "F2 ensemble" in result.output
@@ -184,7 +190,7 @@ def test_experiment_with_synthetic_panel_and_flags() -> None:
     # Patch the panel loader to a tiny synthetic panel: exercises the flags and the
     # full render path quickly, independent of the committed data's magnitude.
     runner = CliRunner()
-    with patch("quant.cli._load_us_stock_panels", return_value=_fake_panels()):
+    with patch("quant.experiment.commands.load_us_stock_panels", return_value=_fake_panels()):
         result = runner.invoke(
             cli,
             ["experiment", "--lookback", "20", "--holding", "5", "--top-frac", "0.5"],
@@ -195,9 +201,9 @@ def test_experiment_with_synthetic_panel_and_flags() -> None:
 
 
 def test_parse_date_is_utc() -> None:
-    from quant.cli import _parse_date
+    from quant.data.commands import parse_date
 
-    dt = _parse_date("2024-06-01")
+    dt = parse_date("2024-06-01")
     assert dt.tzinfo is not None
     assert dt == datetime.fromisoformat("2024-06-01T00:00:00+00:00")
 
@@ -206,7 +212,7 @@ def test_load_us_stock_panels_missing_raises_click_exception() -> None:
     # Thin wrapper turns FileNotFoundError into a ClickException for offline cmds.
     import click
 
-    from quant.cli import _load_us_stock_panels
+    from quant.data.commands import load_us_stock_panels
 
     with (
         patch(
@@ -215,7 +221,7 @@ def test_load_us_stock_panels_missing_raises_click_exception() -> None:
         ),
         pytest.raises(click.ClickException, match="no baseline cache"),
     ):
-        _load_us_stock_panels()
+        load_us_stock_panels()
 
 
 def test_backtest_unknown_strategy_exits_nonzero(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -318,6 +324,62 @@ def test_scoreboard_command(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert result.exit_code == 0, result.output
     assert "fx_value" in result.output and "deflated_sharpe" in result.output
     assert "1 cleared all four gates" in result.output  # the multiple-testing summary line
+
+
+def test_scoreboard_degrades_past_an_unreadable_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """qs-e1nu.23's display-seam tolerance must survive the qs-e1nu.11 move.
+
+    ``scoreboard_cmd`` moved from ``cli.py`` to ``experiment/commands.py``, and the two
+    landed in the same release. Nothing at the CLI level pinned the tolerance — both
+    scoreboard tests above feed a *healthy* ledger, so dropping the keyword would have
+    merged green while ``quant scoreboard`` went back to dying on one bad byte. Printing
+    most of the history beats printing none; nobody is charged for what a terminal renders.
+    """
+    from quant.experiment.ledger import record
+
+    record(
+        {
+            "exp_id": "win",
+            "family": "fx_value",
+            "verdict": "PASS",
+            "sharpe": 0.61,
+            "lookback": 252,
+            "holding": 21,
+            "n_trials": 2,
+            "gate_data_quality": "ok",
+            "gate_truncation_invariance": "ok",
+            "gate_crowding": "ok",
+            "gate_deflated_sharpe": "ok",
+        },
+        root=tmp_path,
+    )
+    good = next(tmp_path.glob("*.parquet")).read_bytes()
+    (tmp_path / "half.parquet").write_bytes(good[: len(good) // 2])
+
+    result = CliRunner().invoke(cli, ["scoreboard", "--ledger", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "fx_value" in result.output, result.output
+
+
+def test_the_truncated_ledger_fixture_really_bites_positive_control(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The fixture above must be genuinely unreadable, or its green proves nothing.
+
+    Same directory, read the way the *charging* seam reads it (tolerance off, which is
+    what ``scoreboard_cmd`` would be doing if the keyword were dropped): it must raise.
+    """
+    import duckdb
+
+    from quant.experiment.ledger import load_ledger, record
+
+    record(
+        {"exp_id": "e0", "family": "fam", "verdict": "REJECT", "sharpe": 0.1, "n_trials": 1},
+        root=tmp_path,
+    )
+    good = next(tmp_path.glob("*.parquet")).read_bytes()
+    (tmp_path / "half.parquet").write_bytes(good[: len(good) // 2])
+
+    with pytest.raises(duckdb.Error):
+        load_ledger(tmp_path)
 
 
 def test_jungle_autoloop_cli_forwards_n_jobs(tmp_path) -> None:  # type: ignore[no-untyped-def]
