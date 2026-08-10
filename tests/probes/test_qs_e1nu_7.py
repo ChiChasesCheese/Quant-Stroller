@@ -469,6 +469,56 @@ def legacy_concat_shards(directory: Path, pattern: str) -> pd.DataFrame:
     return pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True) if fs else pd.DataFrame()
 
 
+@pytest.fixture(scope="module")
+def archive_missing_factor(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A price zone whose one code carries ``money`` but NOT ``factor``.
+
+    The shape the accessor's merged column rule could have moved: the receipt-era
+    ``cn_adjusted_close`` fetched turnover in a second pass needing only ``{date, paused, money}``,
+    so such a code reached the money panel; today one pass needs ``{date, paused, close, factor}``
+    and it reaches neither. ``CODES`` cannot carry it — podD's own loader *crashes* on it — so it
+    gets its own archive, and the difference is stated rather than smoothed over.
+    """
+    root = tmp_path_factory.mktemp("cn_stock_nofactor")
+    price_dir = root / "daily" / "price"
+    price_dir.mkdir(parents=True)
+    dates = pd.bdate_range("2020-01-01", periods=10)
+    pd.DataFrame(
+        {
+            "date": dates,
+            "close": np.linspace(10.0, 11.0, 10),
+            "paused": np.zeros(10),
+            "money": np.full(10, 1e7),
+        }
+    ).to_parquet(price_dir / "900001.XSHE.parquet")
+    return root
+
+
+def test_a_code_missing_a_required_column_is_skipped_from_every_panel(
+    archive_missing_factor: Path,
+) -> None:
+    """Required columns gate the whole code; optional ones gate only their own panel.
+
+    Two claims in one, because they are the same rule seen from both sides: ``money`` is optional
+    (300001 keeps its close column and merely misses from turnover — asserted above), while
+    ``factor`` is required and its absence removes the code everywhere. Without this, dropping
+    ``*adjust`` from ``need`` passes the whole suite.
+    """
+    codes = ["900001.XSHE"]
+    panels = cn_price_panels(
+        codes, root=archive_missing_factor, adjust=("close",), optional_fields=("money",)
+    )
+    assert panels["close_adj"].empty, "a code with no `factor` cannot yield an adjusted close"
+    assert panels["money"].empty, "and must not sneak into the turnover panel on its own"
+    close, turnover = cn_adjusted_close(codes, root=archive_missing_factor, volume_field="money")
+    assert close.empty and turnover.empty
+
+    # podD's own loader never survived this shape either, so excluding it is not a regression —
+    # and the fornax census (`column_census.money_no_factor`) records that it is 0 names anyway.
+    with pytest.raises(KeyError):
+        legacy_price_panels_d(archive_missing_factor / "daily" / "price", codes)
+
+
 # ------------------------------------------------------------------------------ equivalence ------
 def test_pit_universe_matches_single_index_loader(archive: Path) -> None:
     old = legacy_pit_universe_single(archive / "index" / "components_zz1000.parquet")
