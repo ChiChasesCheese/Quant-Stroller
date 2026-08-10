@@ -32,6 +32,14 @@ def _mini_repo(tmp_path: Path) -> Path:
         '@cli.command("factor-report")\ndef factor_report():\n    pass\n\n'
         "@cli.command()\ndef scout_video():\n    pass\n"
     )
+    # Commands live in the owning package's commands.py since qs-e1nu.11; cli.py above is
+    # the legacy shape, kept in the fixture so both are covered.
+    (tmp_path / "src/quant/data/commands.py").write_text(
+        "import click\n\n"
+        '@click.command("data-health")\ndef data_health_cmd():\n    pass\n\n'
+        "@click.command()\ndef symbols():\n    pass\n\n"
+        "def register(cli):\n    cli.add_command(data_health_cmd)\n"
+    )
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts/seed.py").write_text("")
     return tmp_path
@@ -65,6 +73,21 @@ class TestScanRefs:
         # the gate audits prose claims (inline backticks), not tutorials.
         text = "```bash\nuv run quant nonexistent-cmd\ncat missing/file.py\n```\n"
         assert scan_refs(text) == []
+
+
+class TestCliCommandsFromAst:
+    def test_collects_from_the_packages_not_only_the_loader(self, tmp_path: Path) -> None:
+        """qs-e1nu.11: cli.py names no command, so a loader-only scan returns nothing and
+        every `quant <cmd>` reference in the docs stops being checked — green, guarding
+        nothing. Both shapes must be visible."""
+        root = _mini_repo(tmp_path)
+        cli = cli_commands_from_ast(root / "src/quant/cli.py")
+        assert {"ingest", "factor-report", "scout-video"} <= cli  # legacy: in cli.py
+        assert {"data-health", "symbols"} <= cli  # current: in a package's commands.py
+
+    def test_register_helpers_are_not_mistaken_for_commands(self, tmp_path: Path) -> None:
+        root = _mini_repo(tmp_path)
+        assert "register" not in cli_commands_from_ast(root / "src/quant/cli.py")
 
 
 class TestVerifyRefs:

@@ -71,8 +71,24 @@ def scan_refs(text: str) -> list[Ref]:
 
 
 def cli_commands_from_ast(cli_py: Path) -> set[str]:
-    """Registered click subcommands of ``cli.py`` — via ast, never by importing it."""
-    tree = ast.parse(cli_py.read_text())
+    """Every registered ``quant`` subcommand — via ast, never by importing.
+
+    Since qs-e1nu.11 ``cli.py`` is a loader that names no command; the commands live in
+    each owning package's ``commands.py``. So this scans the loader **and** its sibling
+    tree. Reading only ``cli.py`` would silently return the empty set and quietly stop
+    checking every ``quant <cmd>`` reference in the docs — a green gate guarding nothing.
+    """
+    files = [cli_py, *sorted(cli_py.parent.rglob("commands.py"))]
+    names: set[str] = set()
+    for f in files:
+        if f.is_file():
+            names |= _commands_declared_in(f)
+    return names
+
+
+def _commands_declared_in(py: Path) -> set[str]:
+    """Names introduced by ``@*.command(...)`` / ``@*.group(...)`` decorators in one file."""
+    tree = ast.parse(py.read_text())
     names: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.FunctionDef):
