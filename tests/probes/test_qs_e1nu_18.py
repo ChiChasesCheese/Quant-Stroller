@@ -454,11 +454,15 @@ def test_the_redaction_helper_also_covers_the_two_arg_oserror_shape() -> None:
 #   没被脱敏过,而 `urllib3.connectionpool` 打的日志里就带着完整 query string。
 
 
+#: pytest 的断言比较 diff 被 pygments 逐 token 上色之后的样子 —— 它就是这样进
+#: `ExceptionChainRepr.lines`,于是也就是这样从 `str(longrepr)` 出来的。
 _ANSI_MAPPING_DIFF = (
     "\x1b[0m{\x1b[33m'\x1b[39;49;00m\x1b[33mapi_token\x1b[39;49;00m"
     "\x1b[33m'\x1b[39;49;00m: \x1b[33m'\x1b[39;49;00m"
     f"\x1b[33m{LIVE_KEY}\x1b[39;49;00m\x1b[33m'\x1b[39;49;00m}}"
 )
+#: 同一份**内容**,只是没上色。差别只在颜色,不在凭据。
+_PLAIN_MAPPING_DIFF = f"{{'api_token': '{LIVE_KEY}'}}"
 
 
 def test_a_syntax_highlighted_credential_defeats_the_plain_filter() -> None:
@@ -469,13 +473,8 @@ def test_a_syntax_highlighted_credential_defeats_the_plain_filter() -> None:
     from quant.config import redact_secrets
 
     assert LIVE_KEY in redact_secrets(_ANSI_MAPPING_DIFF)
-    # 同一份文本剥掉转义就关得掉 —— 差别只在颜色,不在内容
-    assert LIVE_KEY not in redact_secrets(
-        _ANSI_MAPPING_DIFF.replace("\x1b", "")
-        .replace("[39;49;00m", "")
-        .replace("[33m", "")
-        .replace("[0m", "")
-    )
+    # 同一份内容不上色就关得掉 —— 所以漏的原因确实是转义,不是别的什么
+    assert LIVE_KEY not in redact_secrets(_PLAIN_MAPPING_DIFF)
 
 
 def test_the_terminal_filter_sees_through_syntax_highlighting() -> None:
