@@ -117,6 +117,10 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   探针文件里用 pytest 自己的渲染器跑 `showlocals=True` 的载体级,自带阳性对照),变体一进来
   五条一起红。以 `origin/main` 的 `src/`+`tests/` 为语料,这条空白分支的附带损伤是 **0 行**
   ——多出来的 45 行全部来自引号支持,与空白无关。
+  **代价说全**:这类命中会让整份报告走进脱敏分支,于是连带付掉 F4(ii)(iii) 的账
+  (拍平 + 掉颜色 + 首行缩进)。实测把五种模式的**无凭据**失败报告与 `origin/main` 逐字节对比:
+  `--color=no/yes` × `--tb=long/short`、`-vv` **四种全部逐字节相同**;唯一不同的是
+  `--showlocals` 且帧里有个叫 `token` 的局部变量装着带引号的字符串 —— 那份报告确实被拍平了。
 - **F3[MED] reason 长得像凭据的 skip 会崩整个 run**。skip 的 `longrepr` 是三元组
   `(path, lineno, reason)`,拍平成 `str` 会打爆 pytest 自己的断言。实测**两个**断言点,比复审报的
   更严重:`-ra` 路径的 `_folded_skips`(本仓 addopts 默认带 `-ra`)是收尾时的未捕获 `AssertionError`;
