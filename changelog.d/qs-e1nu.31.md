@@ -1,4 +1,4 @@
-## 2026-08-09 · 宏观仓的相对根让每个 Sharpe 跟着 cwd 走(qs-e1nu.31,#PR)
+## 2026-08-09 · 宏观仓的相对根让每个 Sharpe 跟着 cwd 走(qs-e1nu.31,#666)
 
 - **修复**:`short_rate_series` 建的是 `MacroStore(root="market_data/macro")` —— **相对路径**,
   按进程 cwd 解析,而 `MacroStore.__init__` 会把它 mkdir 出来,`load_macro` 随后发现是空仓就
