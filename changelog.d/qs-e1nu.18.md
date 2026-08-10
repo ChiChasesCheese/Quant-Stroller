@@ -153,6 +153,16 @@ qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/
   三种捕获(stdout / stderr / log)实测都漏,现在一并脱敏。**仍然够不到的**:`--log-cli-level` 的
   实时日志走 logging handler 直接写终端,从不变成报告文本;`-s` 关掉捕获时同理。已写进 hook 的
   docstring。
+- **修复轮复跑时自查发现之三:收集期的报告根本不经过这个 hook。** 一个测试模块在 **import**
+  期炸掉产出的是 `CollectReport`,由 `pytest_make_collect_report` 造 —— `pytest_runtest_makereport`
+  对它一次都不会被调。实测(import 期 `raise RuntimeError(f"… {带 key 的 URL}")`):收集错误里
+  key 印 **2** 次;接线后 **0** 次(`-ra` 摘要仍是 `ERROR … - RuntimeError: import-time trans…`,
+  `reprcrash` 保住了)。scrub 逻辑抽成模块级 `_scrub_report`,两条 hook 共用同一套规则和同一套
+  失败模式。今天仓里没有 import 期发网络请求的模块,所以是**地雷不是活故障**;补它是因为 hook
+  对外宣称的是「报告级覆盖」。
+  **同时确认够不到、如实记录的第三条残留:warnings summary。** `UserWarning` 的消息带 URL 时,
+  它由 `pytest_terminal_summary` 从记录下来的 `warning_message` 对象渲染,**不经过任何 report**
+  —— 实测漏 1 次。关它要去改写警告对象而不是报告,与本 hook 的边界不同,不半修,写进 docstring。
 - **本轮自查发现之二:F3 的失败模式还有一个更宽的同类。** hook 对 `longrepr` 无条件 `str()`,
   而 pytest 自己**是设防的**(`TestReport.toterminal` 把 `str(longrepr)` 包在 try 里,失败回落
   `<unprintable longrepr>`)—— 我们在更早一步碰它,异常从报告 hook 逃出去就是整跑夭折。

@@ -148,47 +148,25 @@ class _RedactedLongRepr:
         out.line(self._text)
 
 
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_makereport(
-    item: pytest.Item, call: pytest.CallInfo[None]
-) -> Generator[None, Any, Any]:
-    """Second redaction layer: scrub the *rendered failure report*, not just the exception.
+def _scrub_report(report: Any) -> None:
+    """Redact every piece of ``report`` a human will read, in place.
 
-    ``quant.config.redact_exception_chain`` closes every credential that lives in an
-    exception **message**. It cannot close the ones pytest prints from **frame arguments**,
-    because those are not ours to rewrite: EODHD authenticates by query string, so the URL
-    the request layer is holding contains the key in plaintext by construction, and pytest's
-    long traceback style prints each frame's arguments.
+    Shared by the run hook and the *collection* hook below — a module that raises while being
+    imported never produces a ``TestReport`` at all, so scoping this to ``pytest_runtest_*``
+    left a whole report class unscrubbed (measured: an import-time
+    ``RuntimeError(f"... {url_with_key}")`` printed the key twice in the collection error and
+    once more in the warnings summary; qs-e1nu.18, found while re-checking the fix round).
 
-    Measured against a real ``requests``+``urllib3`` connection failure (qs-e1nu.18 N1):
-    the key appeared **12 times** in the rendered report. The chain redactor removes one of
-    them (the ``__context__`` link's message; #637 had already closed the top-level one);
-    the other 11 are frame arguments — urllib3's ``url``, requests' ``params``/``kwargs``,
-    and the literal HTTP request bytes. This hook removes those.
-
-    Scoped to pytest on purpose: CPython's own traceback printer renders source lines but
-    *not* frame arguments, so an escaping exception in a script does not have this vector —
-    pytest (and ``--showlocals``, and IDE debuggers) does.
-
-    Matching goes through ``redact_terminal_text``, not ``redact_secrets``: pytest's
-    assertion-comparison diff arrives **already syntax-highlighted**, and a colour escape
-    between ``api_token`` and its value defeats the pattern outright (qs-e1nu.18 F1).
-
-    Covers the three places a report carries text a human will read — ``longrepr``,
-    ``wasxfail`` (the xfail/xpass reason, which is *not* reachable from ``longrepr``) and
-    ``sections`` (captured stdout/stderr/log). The last one is not theoretical:
+    Covers the three places a report carries text — ``longrepr``, ``wasxfail`` (the
+    xfail/xpass reason, which is *not* reachable from ``longrepr``) and ``sections``
+    (captured stdout/stderr/log). The last one is not theoretical:
     ``urllib3.connectionpool`` logs the request line, query string and all, so a failing
     test with debug logging on republishes the key under "Captured log call".
 
     Only rewrites the pieces that actually change, so an ordinary failure keeps its rich,
     coloured ``ExceptionChainRepr`` — flattening every report to a string would be a real
     usability tax on a suite this size.
-
-    **Residual:** live logging (``--log-cli-level``) writes through a logging handler
-    straight to the terminal and never becomes report text, so it is out of this hook's
-    reach; so is anything a test prints with capture disabled (``-s``).
     """
-    report = yield
     from quant.config import redact_terminal_text
 
     def scrubbed(text: str, joiner: str = "\n\n") -> str | None:
@@ -261,6 +239,66 @@ def pytest_runtest_makereport(
         ]
         if rewritten != sections:
             report.sections = rewritten
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_make_collect_report(collector: pytest.Collector) -> Generator[None, Any, Any]:
+    """Same scrub, for the reports ``pytest_runtest_makereport`` never sees.
+
+    An exception raised while a test module is being *imported* becomes a ``CollectReport``,
+    built by this hook — a different report class down a different code path, and the run
+    hook below is simply never called for it. Nothing in this repo hits the network at import
+    time today, so this is a mine rather than a live fault; it is wired anyway because the
+    hook's promise is "report-level coverage" and an import-time
+    ``requests.get`` in a future adapter test would land exactly here.
+
+    **Still out of reach:** the warnings summary. A ``UserWarning`` whose message carries the
+    URL is rendered by ``pytest_terminal_summary`` from recorded ``warning_message`` objects,
+    not from any report — measured leaking once, and closing it would mean rewriting warning
+    objects rather than reports. Documented rather than half-fixed.
+    """
+    report = yield
+    _scrub_report(report)
+    return report
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, Any, Any]:
+    """Second redaction layer: scrub the *rendered failure report*, not just the exception.
+
+    ``quant.config.redact_exception_chain`` closes every credential that lives in an
+    exception **message**. It cannot close the ones pytest prints from **frame arguments**,
+    because those are not ours to rewrite: EODHD authenticates by query string, so the URL
+    the request layer is holding contains the key in plaintext by construction, and pytest's
+    long traceback style prints each frame's arguments.
+
+    Measured against a real ``requests``+``urllib3`` connection failure (qs-e1nu.18 N1):
+    the key appeared **12 times** in the rendered report. The chain redactor removes one of
+    them (the ``__context__`` link's message; #637 had already closed the top-level one);
+    the other 11 are frame arguments — urllib3's ``url``, requests' ``params``/``kwargs``,
+    and the literal HTTP request bytes. This hook removes those.
+
+    Scoped to pytest on purpose: CPython's own traceback printer renders source lines but
+    *not* frame arguments, so an escaping exception in a script does not have this vector —
+    pytest (and ``--showlocals``, and IDE debuggers) does.
+
+    Matching goes through ``redact_terminal_text``, not ``redact_secrets``: pytest's
+    assertion-comparison diff arrives **already syntax-highlighted**, and a colour escape
+    between ``api_token`` and its value defeats the pattern outright (qs-e1nu.18 F1).
+
+    What gets scrubbed, and every failure mode of scrubbing it, lives in ``_scrub_report``
+    above — shared with ``pytest_make_collect_report`` so an import-time failure is covered
+    by the same rules.
+
+    **Residual:** live logging (``--log-cli-level``) writes through a logging handler
+    straight to the terminal and never becomes report text, so it is out of this hook's
+    reach; so is anything a test prints with capture disabled (``-s``), and so is the
+    warnings summary (rendered from ``warning_message`` objects, not from reports).
+    """
+    report = yield
+    _scrub_report(report)
     return report
 
 

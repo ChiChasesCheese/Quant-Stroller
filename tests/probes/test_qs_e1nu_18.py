@@ -525,6 +525,42 @@ def test_a_traceback_without_a_credential_is_not_rewritten(source_line: str) -> 
     assert redact_secrets(source_line) == source_line
 
 
+def _collect_report_through_the_hook(longrepr: object) -> _Report:
+    """同上,但走 `pytest_make_collect_report` —— **收集期**报告走的是另一条 hook。"""
+    report = _Report(longrepr)
+    hook = _load_suite_conftest().pytest_make_collect_report(collector=None)
+    next(hook)
+    with contextlib.suppress(StopIteration):
+        hook.send(report)
+    return report
+
+
+def test_a_collection_time_failure_is_scrubbed_too() -> None:
+    """本轮自查(不在复审清单里):模块**导入期**炸掉,`pytest_runtest_makereport` 根本不会被调。
+
+    那种失败产出的是 `CollectReport`,由 `pytest_make_collect_report` 造。实测(一个
+    import 期 `raise RuntimeError(f"… {带 key 的 URL}")`):接线之前收集错误里 key 印 2 次、
+    warnings summary 再印 1 次;接线之后收集错误 0 次。
+
+    今天仓里没有 import 期发网络请求的模块(所以是地雷不是活故障),补它是因为这个 hook
+    对外宣称的是「报告级覆盖」,而将来某个适配器测试在 import 期 `requests.get` 就正好落这儿。
+    """
+    report = _collect_report_through_the_hook(
+        f"E   RuntimeError: import-time failure for url: {_URL_WITH_KEY}"
+    )
+
+    assert LIVE_KEY not in str(report.longrepr)
+
+
+def test_an_innocent_collection_report_is_left_alone_positive_control() -> None:
+    """阳性对照:收集期也得遵守「无辜报告原对象不动」。"""
+    original = object()
+
+    report = _collect_report_through_the_hook(original)
+
+    assert report.longrepr is original
+
+
 def test_showlocals_does_not_render_the_key_out_of_a_frame_local() -> None:
     """qs-e1nu.18(F2 的另一面,本轮自查):`--showlocals` 是**空格分隔**的凭据形态。
 
