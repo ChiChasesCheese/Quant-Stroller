@@ -30,7 +30,7 @@ from top_issuance_supply_e2e import nearhigh_state
 from top_overlay_e2e import baseline_constructs, evaluate_top_state, report
 
 from quant.alpha.top_states import issuance_supply_state
-from quant.data.cn_ashare import _root, cn_ohlcv_panels
+from quant.data.cn_ashare import cn_ohlcv_panels, cn_root
 from quant.data.issuance.base import empty_records
 from quant.strategy.top_overlay import TopOverlay
 
@@ -71,7 +71,7 @@ def cn_listing_records(root: Path) -> pd.DataFrame:
 
 
 def main() -> None:
-    root = _root(None)
+    root = cn_root()
     close = cn_ohlcv_panels("hs300+zz500")["close"]
     if close.index.tz is None:
         close.index = close.index.tz_localize("UTC")

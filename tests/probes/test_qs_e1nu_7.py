@@ -552,6 +552,35 @@ def test_both_roots_expand_a_literal_tilde(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 # ------------------------------------------------------------------------- the rewritten files ---
+def test_every_cn_ashare_import_in_the_repo_resolves() -> None:
+    """Promoting ``_root`` to ``cn_root`` broke ``top_cn_issuance_e2e``, which imported the
+    private name — a runtime ImportError no linter reports, because ruff checks names inside a
+    file and mypy does not follow ``research/``. So the suite checks the edge itself."""
+    import ast as _ast
+
+    module = _ast.parse((REPO / "src/quant/data/cn_ashare.py").read_text(encoding="utf-8"))
+    exported: set[str] = set()
+    for node in module.body:
+        if isinstance(node, _ast.FunctionDef | _ast.AsyncFunctionDef | _ast.ClassDef):
+            exported.add(node.name)
+        elif isinstance(node, _ast.Assign):
+            exported.update(t.id for t in node.targets if isinstance(t, _ast.Name))
+        elif isinstance(node, _ast.AnnAssign) and isinstance(node.target, _ast.Name):
+            exported.add(node.target.id)
+
+    broken: list[str] = []
+    for root in ("src", "research", "tests", "scripts"):
+        for path in sorted((REPO / root).rglob("*.py")):
+            for node in _ast.walk(_ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, _ast.ImportFrom) and node.module == "quant.data.cn_ashare":
+                    broken += [
+                        f"{path.relative_to(REPO)}:{node.lineno}: no such name {a.name!r}"
+                        for a in node.names
+                        if a.name not in exported
+                    ]
+    assert not broken, "\n".join(broken)
+
+
 def test_rewritten_files_resolve_the_cn_root_through_the_data_layer() -> None:
     """No pod re-derives the archive path: every one imports the accessors instead."""
     offenders = []

@@ -27,7 +27,9 @@
   - `tests/probes/test_qs_e1nu_7.py` 把**每个旧 loader 的函数体逐字钉在测试里**(podB/D/E/F/F2/
     G/I/J 各自的 `_pit_universe` / `_adjusted_close_panel` / `_price_panels` / `_load_billboard`
     …),在带停牌行、缺 `money` 列、缺整份 parquet、多指数成分重叠的合成 jqdata 树上与新访问口
-    `assert_frame_equal(check_exact=True)`。26 条,fornax 关机后仍然有效。
+    `assert_frame_equal(check_exact=True)`。24 条,fornax 关机后仍然有效。其中一条查**全仓每个
+    `from quant.data.cn_ashare import X` 是否解析得到**——它当场逮到 `top_cn_issuance_e2e.py`
+    还在 import 被提升掉的私有 `_root`(ruff 看不见跨模块名,mypy 不跟 `research/`)。
   - fornax 真实档案(5511 只 / 2005-2026)上跑 podI(zz1000 + hs300)与 podJ(zz1000)的
     **端到端面板**(含 PIT ffill 掩码与 dropna 边界),以及 podD 的 (close, money) 对、
     locked_shares 全表、call_auction 全 11 分片、成分并表、000300 指数收盘 —— 全部逐位相等。
