@@ -37,7 +37,16 @@ from quant.cli import cli
 GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 
 # sha256 of GOLDEN_PATH's bytes. Second lock — see the regolding ritual above.
-HELP_DIGEST = "95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a"
+#
+# Regolded ONCE, and not by this refactor: #666 (qs-e1nu.31) landed on main while this branch
+# was open and rewrote the ``--root`` help of ``macro`` and ``macro-ingest`` (relative paths
+# now anchor at the repo root). That is a real, intended change to the user-visible surface,
+# so the snapshot had to follow it. The move itself is still byte-pure, and that is checked
+# rather than asserted: rendering main's OWN post-#666 cli.py through the walker below yields
+# this exact digest, so the two sides agree and the diff is only those two help strings.
+#   before #666 (and equal to the pre-refactor cli.py):
+#     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
+HELP_DIGEST = "7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.

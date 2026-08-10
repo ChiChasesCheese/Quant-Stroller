@@ -21,8 +21,14 @@
   `uv run lint-imports` 前后同为 **9 kept / 0 broken**,`.importlinter` 文件本身一字未动
   (`git diff 5708c07e..HEAD -- .importlinter` 为空),shrink-only 棘轮完好。
 - **新增**:`tests/cli/golden/cli_help.txt` —— 全 44 屏 `--help` 金样(root + 36 命令 + 2 组 +
-  5 条子命令),固定终端宽度与 `info_name` 链渲染,digest 二次上锁。**整场重构没有一次
+  5 条子命令),固定终端宽度与 `info_name` 链渲染,digest 二次上锁。**搬运本身没有一次
   regold**:金样先立、后搬码,搬完逐字节不变——这就是「纯搬运」唯一诚实的定义。
+  唯一一次 regold **不是搬运引入的**:开着这个分支期间 #666(qs-e1nu.31)合进 main,改写了
+  `macro` / `macro-ingest` 两条 `--root` 的 help 文本(相对路径改为锚仓根),这是真实的用户
+  可见变更,金样必须跟上。**「仍是纯搬运」是核出来的不是声称的**:把 main **自己的**
+  post-#666 `cli.py` 当独立模块、用金样自己的 walker 渲染 → sha256
+  `7a61342fc3e9bd51db…`,与本分支(加载器 + 各包 `commands.py`)渲染出来的**逐字节相同**;
+  金样 diff 也只有 **7 insertions / 2 deletions**,全在那两条 help 上,44 屏 / 38 顶层入口不变。
 - **新增**:两条验收探针,各带阳性对照。`tests/cli/test_cli_is_a_loader.py` 用 AST 断言加载器
   **不说任何命令名、不定义任何命令、不 import 任何 `quant` 模块**(精确 token 比对,不是子串
   ——子串会把 `show_default` 报成 `show`),并真的从包侧注册一条玩具命令跑通;
@@ -69,6 +75,19 @@
   的两条 CLI 级 scoreboard 测试喂的都是可读 ledger),所以补了
   `test_scoreboard_degrades_past_an_unreadable_file` + 阳性对照:移植前实测红
   (`assert 1 == 0`,`InvalidInputException: No magic bytes found at end of file`),移植后绿。
+- **同一个陷阱的第二次(#666)**:`main` 随后又走一步,#666(qs-e1nu.31)改了 `cli.py` 里
+  `macro` / `macro-ingest` 的 `--root` help。同样地,「取删除」会**静默丢掉**这两条用户可见
+  说明,所以照样移植到 `data/commands.py`(两条都保住「相对路径锚仓根」,`macro-ingest` 那条
+  额外保住「它是**写**路径,`--root scratch` 会往仓里写且不被 gitignore」)。**这一次金样
+  应当变**,验证方式见上。**结论**:`cli.py` 从「每个包长功能都得回来改它」变成加载器之后,
+  它仍会因为**别的 PR 改命令**而与本分支冲突——但冲突的解法从此永远是
+  「移植到命令的新家」,而不是二选一。
+- **核过但不是缺口**:`config/docsgov-impact.json` 里 `src/quant/cli.py → getting-started /
+  capabilities` 那条映射,在 cli.py 变成加载器后确实几乎不再被命令改动触发——但本 PR 已经在
+  `a03fa409` 补了 `src/quant/*/commands.py` 的同款规则(**保留**旧规则而非替换:加载器变了
+  ——比如 `COMMAND_MODULES` 多一行=多一族命令——也确实该看文档)。实测该规则用
+  `fnmatch`(其 `*` **跨** `/`),十个 `commands.py` 全部命中,连假想的嵌套
+  `src/quant/data/macro/commands.py` 也命中。**所以这不是第四个实例,无需改动。**
 - **刻意没做**:`factor-report` 与 `reports.factor_lab` 的「同数据两把尺」(`market_exposures`
   vs `style_exposures`)未收敛,`ExposureSpec` 与 web 侧 20 处 cast 未动——那是行为改动,
   混进这个纯搬运 PR 会让复审无法区分搬了什么和改了什么。已切出 **qs-e1nu.37**。

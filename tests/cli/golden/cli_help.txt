@@ -346,7 +346,9 @@ Usage: quant macro [OPTIONS]
   List the macro-series catalog and the committed local coverage of each.
 
 Options:
-  --root TEXT  Macro CSV store root  [default: market_data/macro]
+  --root TEXT  Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the
+               current directory (qs-e1nu.31); pass an absolute path to read a store outside the
+               repo.  [default: market_data/macro]
   --help       Show this message and exit.
 
 ===========================
@@ -360,7 +362,10 @@ Options:
   -s, --symbol TEXT  canonical series id, e.g. UST10Y  [required]
   --start TEXT       YYYY-MM-DD  [required]
   --end TEXT         YYYY-MM-DD (default: now)
-  --root TEXT        Macro CSV store root  [default: market_data/macro]
+  --root TEXT        Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the
+                     current directory (qs-e1nu.31), and this command WRITES — so `--root scratch`
+                     seeds <repo>/scratch, which is not gitignored. Pass an absolute path to stage
+                     outside the repo.  [default: market_data/macro]
   --help             Show this message and exit.
 
 =====================

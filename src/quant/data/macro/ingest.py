@@ -56,6 +56,7 @@ def load_macro(
     source: MacroSource | None = None,
     store: MacroStore | None = None,
     vintage: str | None = None,
+    offline: bool = False,
 ) -> pd.DataFrame:
     """Return long-format macro records for [start, end], fetching only the gaps.
 
@@ -64,35 +65,50 @@ def load_macro(
     zero-network. Assumes each series is extended monotonically outward (the
     usual "fixed history, append new days" pattern).
 
+    ``offline=True`` serves **only** what the store already holds: no source is
+    constructed, no gap is fetched, and no fetch envelope is recorded (recording
+    one would mark an unfetched window as covered for the next online caller).
+    That is the right mode for anything on a *verdict* path — a number that a
+    vendor may or may not have answered is not reproducible, and the caller that
+    made this an explicit mode was ``short_rate_series``, which charged financing
+    off a silently refetched series (qs-e1nu.31). Passing ``source`` with
+    ``offline=True`` is a contradiction and raises.
+
     ``vintage="YYYY-MM-DD"`` (opt-in) returns the series *as published on that
     date* — a true point-in-time snapshot: the default source becomes ALFRED
     (:class:`AlfredVintageSource`) and the cache is keyed per vintage
     (``<id>@<vintage>.csv``), never mixing with the latest-revised default."""
+    if offline and source is not None:
+        raise ValueError(
+            "load_macro(offline=True) never fetches, so `source` cannot be honoured — "
+            "drop one of the two"
+        )
     end = end or datetime.now(tz=UTC)
     store = store or MacroStore()
-    if source is None:
-        if vintage is not None:
-            from quant.data.macro.sources.alfred_src import AlfredVintageSource
-
-            source = AlfredVintageSource(vintage=vintage)
-        else:
-            source = default_macro_source()
     # normalize to UTC: the store's fetched envelope is tz-aware, while CLI/callers
     # routinely pass naive dates ("2004-01-01") — comparing the two raises TypeError.
     start_ts = to_utc(pd.Timestamp(start))
     end_ts = to_utc(pd.Timestamp(end))
 
-    for series_id in series_ids:
-        gaps = _gaps(store.fetched_envelope(series_id, vintage), start_ts, end_ts)
-        if not gaps:
-            logger.debug("macro cache hit {} {}->{}", series_id, start_ts.date(), end_ts.date())
-            continue
-        for lo, hi in gaps:
-            logger.info("macro cache miss {}: fetching {}->{}", series_id, lo.date(), hi.date())
-            fetched = source.fetch([series_id], lo.to_pydatetime(), hi.to_pydatetime())
-            if not fetched.empty:
-                store.write(fetched, vintage)
-        store.record_fetch(series_id, start_ts, end_ts, vintage)
+    if not offline:
+        if source is None:
+            if vintage is not None:
+                from quant.data.macro.sources.alfred_src import AlfredVintageSource
+
+                source = AlfredVintageSource(vintage=vintage)
+            else:
+                source = default_macro_source()
+        for series_id in series_ids:
+            gaps = _gaps(store.fetched_envelope(series_id, vintage), start_ts, end_ts)
+            if not gaps:
+                logger.debug("macro cache hit {} {}->{}", series_id, start_ts.date(), end_ts.date())
+                continue
+            for lo, hi in gaps:
+                logger.info("macro cache miss {}: fetching {}->{}", series_id, lo.date(), hi.date())
+                fetched = source.fetch([series_id], lo.to_pydatetime(), hi.to_pydatetime())
+                if not fetched.empty:
+                    store.write(fetched, vintage)
+            store.record_fetch(series_id, start_ts, end_ts, vintage)
 
     return store.read(series_ids, start=start_ts, end=end_ts, vintage=vintage)
 
@@ -120,9 +136,12 @@ def macro_panel(
     end: datetime | None = None,
     source: MacroSource | None = None,
     store: MacroStore | None = None,
+    offline: bool = False,
 ) -> pd.DataFrame:
-    """Convenience: load and pivot to a wide ``date x series_id`` value panel."""
-    long = load_macro(series_ids, start, end, source=source, store=store)
+    """Convenience: load and pivot to a wide ``date x series_id`` value panel.
+
+    ``offline=True`` forwards to :func:`load_macro` — cache-only, zero-network."""
+    long = load_macro(series_ids, start, end, source=source, store=store, offline=offline)
     if long.empty:
         return pd.DataFrame(columns=series_ids)
     wide = long.pivot(index="date", columns="series_id", values="value").sort_index()

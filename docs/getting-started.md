@@ -67,7 +67,8 @@ React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport +
 uv run pytest -k ingest              # 关键字过滤
 uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
 uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
-uv run quant macro                   # 宏观数据目录 + 覆盖
+uv run quant macro                   # 宏观数据目录 + 覆盖(--root 的相对路径锚在**仓根**、不随 cwd,qs-e1nu.31)
+uv run quant macro-ingest -s UST3M --start 2004-01-01  # 单序列 cache-first 补数;同样仓根锚定,且这条是**写**路径
 uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
