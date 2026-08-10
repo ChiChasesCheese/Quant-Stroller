@@ -1,9 +1,18 @@
-"""Adding a command must not require editing ``quant/cli.py`` (qs-e1nu.11 AC2).
+"""Adding a command to an existing package must not require editing ``quant/cli.py``
+(qs-e1nu.11 AC2).
+
+The scope of that sentence is exact, and the exactness is a design choice rather than an
+oversight: a package **already in** ``COMMAND_MODULES`` can add, rename or drop commands
+freely. A brand-new package still needs one line here. Explicit registration is what buys
+"the participating set is readable in one screen" — no filesystem scan, no entry points, no
+import-order surprises — and the one line is the price. What is gone is the old coupling,
+where every *feature* in an existing package came back and edited this file.
 
 The 2026-08-07 decoupling audit's finding about this file was never "somebody imports it
 wrongly" — nobody does. It was that **everybody had to know all of it**: 2085 lines, 38
-top-level entries, 51 distinct ``quant.*`` modules, touched by 47 of the last 400 commits,
-because every package that grew a feature had to come back and add its command here.
+top-level entries, 51 distinct ``quant.*`` modules, and 47 commits across the whole history
+(16 of them in the last 400) touching it, because every package that grew a feature had to
+come back and add its command here.
 
 Hashing the file would be a tautology (nothing in a test writes to it). So the claim is
 pinned structurally instead, in the form that makes the edit *unnecessary*:
@@ -145,6 +154,61 @@ def test_every_listed_package_actually_registers() -> None:
         probe = RegistryGroup("quant")
         module.register(probe)
         assert probe.commands, f"{module_path}.register added nothing"
+
+
+def _commands_modules_on_disk(pkg_root: Path) -> set[str]:
+    """Every ``commands.py`` under the ``quant`` package, as a dotted module path.
+
+    Takes the root as an argument so the positive control below can point the very same
+    scan at a fake tree — a detector that can only ever be run against the real repo is a
+    detector nobody has watched fail.
+    """
+    return {
+        "quant." + p.relative_to(pkg_root).with_suffix("").as_posix().replace("/", ".")
+        for p in pkg_root.rglob("commands.py")
+    }
+
+
+def test_every_commands_module_is_listed() -> None:
+    """The other direction: no ``commands.py`` may exist that ``COMMAND_MODULES`` omits.
+
+    ``test_every_listed_package_actually_registers`` walks the list and checks the disk.
+    On its own that is only half a contract, and the missing half fails *silently* rather
+    than loudly. Explicit registration deliberately has no filesystem scan (that is what
+    makes the participating set readable in one screen), so a package that grows a
+    ``commands.py`` and forgets the one line here loses its commands with nothing said:
+    ``cli.get_command`` simply returns ``None`` and ``--help`` never lists them.
+
+    Worse, the two gates disagree about that file. ``docsgov.refs.cli_commands_from_ast``
+    finds commands by ``rglob("commands.py")``, so it counts an unlisted module's commands
+    as registered — docs may then write ``quant some-dead-cmd`` in backticks and the
+    CLI-reference gate passes it. Registered-and-documented, but not actually reachable.
+
+    Today the two sets are equal (10 and 10). This test is what keeps them that way.
+    """
+    on_disk = _commands_modules_on_disk(CLI_SOURCE_PATH.parent)
+    listed = set(COMMAND_MODULES)
+    unlisted = sorted(on_disk - listed)
+    missing = sorted(listed - on_disk)
+    assert not unlisted, (
+        f"{unlisted} define commands but are not in COMMAND_MODULES — those commands are "
+        "dead at the CLI (get_command returns None) while docsgov's rglob still counts "
+        "them as registered. Add the line, or delete the file."
+    )
+    assert not missing, f"COMMAND_MODULES lists {missing}, which no longer exist on disk"
+
+
+def test_the_disk_scan_catches_an_unlisted_module_positive_control(tmp_path: Path) -> None:
+    """The same scan over a fake package tree that really does hide one. Does it fire?"""
+    pkg = tmp_path / "quant"
+    for name in ("listed", "forgotten"):
+        (pkg / name).mkdir(parents=True)
+        (pkg / name / "commands.py").write_text("def register(cli): ...\n", encoding="utf-8")
+
+    found = _commands_modules_on_disk(pkg)
+    assert found == {"quant.listed.commands", "quant.forgotten.commands"}
+    # ...and the comparison the test above makes would have named the offender.
+    assert sorted(found - {"quant.listed.commands"}) == ["quant.forgotten.commands"]
 
 
 # --------------------------------------------------------------------------- functional
