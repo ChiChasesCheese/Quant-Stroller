@@ -1,0 +1,11 @@
+{
+  "idea_id": "9d264e122fd6",
+  "decision": "reject",
+  "rationale": "Certified Wasserstein-DRO portfolio LP: pure solver/optimization-algorithm paper, demonstrated at 476-1000 asset institutional scale. No testable alpha, no new data source. Overlaps existing robust-portfolio module (mean-CVaR already shipped, qs-s9g) without adding orthogonal evidence. Not a fit for small-capacity propshop book construction.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-10",
+  "ticket_id": ""
+}
