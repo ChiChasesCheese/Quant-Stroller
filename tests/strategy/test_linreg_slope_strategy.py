@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.strategy.linreg_slope import LinregSlopeStrategy
 
@@ -106,3 +107,39 @@ def test_signals_are_causal() -> None:
         full.long_entries.iloc[: len(trunc.long_entries)], trunc.long_entries
     )
     pd.testing.assert_series_equal(full.long_exits.iloc[: len(trunc.long_exits)], trunc.long_exits)
+
+
+def _valley(down: int = 40, up: int = 60) -> np.ndarray:
+    """Fall then rise — the shape the breakout rule needs, because only a negative→positive
+    slope flip arms the long level. A pure up-then-down V never arms anything."""
+    return np.concatenate([100.0 - np.arange(down), 100.0 - down + np.arange(1, up + 1)])
+
+
+def test_the_breakout_variant_enters_later_than_the_sign_variant() -> None:
+    """Same window, same bars: the confirmed rule cannot be in before the sign rule, because
+    its entry needs a price break that happens after the flip that the sign rule trades."""
+    close = _valley()
+    bars = _bars(close)
+
+    sign_first = int(np.flatnonzero(LinregSlopeStrategy(window=_W).signals(bars).long_entries)[0])
+    brk = LinregSlopeStrategy(window=_W, confirm="breakout").signals(bars)
+    brk_entries = np.flatnonzero(brk.long_entries.to_numpy())
+
+    assert len(brk_entries) >= 1
+    assert int(brk_entries[0]) > sign_first
+
+
+def test_an_unknown_confirmation_mode_is_refused() -> None:
+    with pytest.raises(ValueError, match="unknown confirm"):
+        LinregSlopeStrategy(window=_W, confirm="pullback")  # type: ignore[arg-type]
+
+
+def test_the_breakout_signals_are_causal() -> None:
+    close = _valley()
+    strat = LinregSlopeStrategy(window=_W, allow_short=True, confirm="breakout")
+    full = strat.signals(_bars(close))
+    trunc = strat.signals(_bars(close[:-30]))
+
+    pd.testing.assert_series_equal(
+        full.long_entries.iloc[: len(trunc.long_entries)], trunc.long_entries
+    )

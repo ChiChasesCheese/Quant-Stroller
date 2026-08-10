@@ -7,15 +7,19 @@ between two averages, the slope reads the drift of the fitted line directly, so 
 one bar earlier on a clean trend and (this is the part the sales pitch omits) chops
 harder in a range, because a flat window with noise still has a definite sign.
 
-Three quantities come out of the same fit and this module exposes all three, because the
-interesting research question is whether the fit-quality filter is what saves the rule:
+Four things come out of the same fit and this module exposes all of them, because the
+interesting research questions are whether the fit-quality filter, or the price confirmation,
+is what saves the rule:
 
 * ``linreg_slope``   — ``b``, optionally normalized by the window's mean price so it reads
   as "fraction per bar" and is comparable across assets and across frequencies;
 * ``linreg_r2``      — how much of the window's price variance the straight line explains.
   The classic discretionary filter is "only trade when R² is high", i.e. only when the
   window actually looks like a line rather than a cloud;
-* ``LinregSlope`` / ``LinregR2`` — the same two behind the :class:`~quant.alpha.base.Factor`
+* ``slope_breakout_state`` — the variant the popular note actually describes: a slope flip only
+  *arms* a level (``HH``/``LL`` from the two most recent closes) and the position opens when price
+  **breaks** it. Strictly different from the sign rule, and much lower turnover;
+* ``LinregSlope`` / ``LinregR2`` — the first two behind the :class:`~quant.alpha.base.Factor`
   seam.
 
 **Causality.** Every window ends at bar ``t`` and uses only bars ``t-N+1..t``; nothing here
@@ -129,6 +133,93 @@ def linreg_r2(prices: pd.Series | pd.DataFrame, window: int = 20) -> pd.Series |
     syy = (y.rolling(n, min_periods=n).var(ddof=0) * n).replace(0.0, np.nan)
     r2 = (slope**2) * sxx / syy
     return _restore(r2.clip(upper=1.0), was_series=was_series, like=prices)
+
+
+def _breakout_state_1d(close: np.ndarray, slope: np.ndarray, *, allow_short: bool) -> np.ndarray:
+    """One column of the breakout-confirmed state machine. Forward scan, hence causal.
+
+    Bar ``t`` may read ``slope[t]``, ``slope[t-1]``, ``close[t]``, ``close[t-1]`` — all known at
+    ``t``. A level armed at ``t`` is ``max/min(close[t], close[t-1])``, so the freshly armed side
+    can never fire on its own bar (``close[t]`` cannot exceed a maximum it is part of); only the
+    *opposite*, older level can, which is the intended stop-and-reverse.
+    """
+    n = close.size
+    out = np.zeros(n, dtype=float)
+    hh = np.nan
+    ll = np.nan
+    state = 0.0
+    prev_sign = 0
+    for t in range(n):
+        s = slope[t]
+        if not np.isnan(s):
+            sign = 1 if s > 0 else (-1 if s < 0 else 0)
+            if sign != 0:
+                if prev_sign != 0 and sign != prev_sign and t > 0:
+                    if sign > 0:
+                        hh = max(close[t], close[t - 1])
+                    else:
+                        ll = min(close[t], close[t - 1])
+                prev_sign = sign
+        c = close[t]
+        if not np.isnan(c):
+            # A level is a resting stop placed at the flip and CONSUMED when it fires. Leaving
+            # it armed is not a harmless simplification: after a reverse, price is already on
+            # the far side of the stale opposite level, so it re-triggers on the very next bar
+            # and the state oscillates every bar (measured on a 1000-bar noise fixture: 165
+            # state changes vs 42 slope sign changes — the confirmation was manufacturing more
+            # turnover than the rule it is supposed to filter). Only a NEW flip re-arms.
+            if state <= 0.0 and not np.isnan(hh) and c > hh:
+                state = 1.0
+                hh = np.nan
+            elif state >= 0.0 and not np.isnan(ll) and c < ll:
+                state = -1.0 if allow_short else 0.0
+                ll = np.nan
+        out[t] = state
+    return out
+
+
+def slope_breakout_state(
+    prices: pd.Series | pd.DataFrame,
+    window: int = 20,
+    *,
+    allow_short: bool = True,
+) -> pd.Series | pd.DataFrame:
+    """The **breakout-confirmed** slope rule: -1 / 0 / +1 per bar, same shape as ``prices``.
+
+    This is the variant the source note actually describes, and it is NOT
+    "long while :func:`linreg_slope` is positive":
+
+    1. when the slope flips **negative → positive**, record ``HH = max`` of the two most recent
+       closes and *arm* the long side — no position yet;
+    2. a long opens only when price later **breaks above HH**;
+    3. symmetrically a slope flip **positive → negative** arms ``LL = min`` of the two most
+       recent closes, and price breaking **below LL** closes the long — and, with
+       ``allow_short=True``, opens the short in the same move (the note's exit condition and its
+       short-entry condition are the same line, i.e. stop-and-reverse).
+
+    The price confirmation is the whole point: it refuses the flips that reverse before price
+    ever follows, which is exactly the whipsaw the raw sign rule pays for on every bar. It also
+    makes the rule *slower* than its own indicator — the entry is a breakout, so the position is
+    taken after some of the move is gone. Which effect dominates is an empirical question, and
+    ``research/linreg_slope_e2e.py --variant breakout`` is where it gets answered.
+    """
+    n = _check_window(window)
+    frame, was_series = _as_frame(prices)
+    y = frame.astype(float)
+    slope = linreg_slope(y, n)
+    assert isinstance(slope, pd.DataFrame)
+    state = pd.DataFrame(
+        {
+            c: _breakout_state_1d(
+                y[c].to_numpy(dtype=float),
+                slope[c].to_numpy(dtype=float),
+                allow_short=allow_short,
+            )
+            for c in y.columns
+        },
+        index=y.index,
+    )
+    return _restore(state, was_series=was_series, like=prices)
 
 
 class LinregSlope(Factor):

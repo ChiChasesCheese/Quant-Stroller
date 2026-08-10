@@ -18,7 +18,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.alpha.linreg_slope import LinregR2, LinregSlope, linreg_r2, linreg_slope
+from quant.alpha.linreg_slope import (
+    LinregR2,
+    LinregSlope,
+    linreg_r2,
+    linreg_slope,
+    slope_breakout_state,
+)
 
 _N = 120
 
@@ -170,3 +176,102 @@ def test_the_factor_seam_names_its_column() -> None:
 
     assert LinregSlope(window=30)(bars).name == "linreg_slope_30"
     assert LinregR2(window=30)(bars).name == "linreg_r2_30"
+
+
+# ------------------------------------------------------- the breakout-confirmed variant
+
+
+def _flip_then_break() -> pd.Series:
+    """Down-leg, then an up-leg that first fails to exceed the flip bar's high, then does.
+
+    Constructed so the two events are separable: the slope turns positive *before* price
+    exceeds the level armed at the turn. A rule that entered on the flip and a rule that
+    entered on the break must therefore disagree on when the position starts.
+    """
+    down = 100.0 - np.arange(30) * 0.8  # 100.0 -> 76.8
+    chop = 76.8 + np.array([0.2, -0.1, 0.3, 0.1, 0.2, 0.4, 0.3, 0.5, 0.6, 0.4] * 3)
+    up = chop[-1] + np.arange(1, 41) * 0.9
+    return pd.Series(np.concatenate([down, chop, up]), index=_idx(30 + 30 + 40))
+
+
+def test_the_flip_only_arms_the_level_the_break_opens_the_position() -> None:
+    px = _flip_then_break()
+    slope = linreg_slope(px, window=10)
+    state = slope_breakout_state(px, window=10)
+    assert isinstance(slope, pd.Series)
+    assert isinstance(state, pd.Series)
+
+    first_pos_slope = int(np.flatnonzero((slope > 0).to_numpy())[0])
+    first_long = int(np.flatnonzero((state > 0).to_numpy())[0])
+    assert first_long > first_pos_slope, "a position opened on the flip, not on the break"
+
+
+def test_the_armed_level_cannot_fire_on_its_own_bar() -> None:
+    """``HH`` is the max of the flip bar's close and the one before it, so the flip bar's own
+    close can never exceed it. A same-bar entry would mean the level was computed from a bar
+    the rule had not seen yet."""
+    px = _flip_then_break()
+    slope = linreg_slope(px, window=10)
+    state = slope_breakout_state(px, window=10)
+    assert isinstance(slope, pd.Series)
+    assert isinstance(state, pd.Series)
+
+    turned_up = (slope > 0) & (slope.shift(1) <= 0)
+    became_long = (state > 0) & (state.shift(1).fillna(0) <= 0)
+    assert not (turned_up & became_long).any()
+
+
+def test_state_is_flat_until_the_first_flip_arms_something() -> None:
+    state = slope_breakout_state(_line(1.0), window=10)
+    assert isinstance(state, pd.Series)
+    # a monotone line never flips sign, so no level is ever armed and no trade ever happens
+    assert (state == 0).all()
+
+
+def test_long_only_mode_exits_to_flat_instead_of_reversing() -> None:
+    px = pd.Series(np.concatenate([_flip_then_break().to_numpy(), 111.0 - np.arange(40) * 1.1]))
+    px.index = _idx(len(px))
+
+    both = slope_breakout_state(px, window=10, allow_short=True)
+    long_only = slope_breakout_state(px, window=10, allow_short=False)
+    assert isinstance(both, pd.Series)
+    assert isinstance(long_only, pd.Series)
+
+    assert (both < 0).any(), "fixture never goes short — it cannot separate the two modes"
+    assert not (long_only < 0).any()
+    # where the two-sided rule is long, the long-only rule agrees
+    pd.testing.assert_series_equal(both[both > 0], long_only[both > 0])
+
+
+def test_the_breakout_variant_trades_far_less_than_the_sign_rule() -> None:
+    """The price confirmation exists to refuse flips price never follows. On noise that has
+    to show up as strictly fewer state changes."""
+    px = _noisy(n=1000, seed=5)
+    sign_state = np.sign(linreg_slope(px, window=20).to_numpy())
+    brk = slope_breakout_state(px, window=20)
+    assert isinstance(brk, pd.Series)
+
+    sign_flips = int((pd.Series(sign_state).diff().abs() > 0).sum())
+    brk_flips = int((brk.diff().abs() > 0).sum())
+    assert brk_flips < sign_flips
+
+
+def test_the_breakout_state_is_causal() -> None:
+    px = _noisy(n=400, seed=9)
+    full = slope_breakout_state(px, window=20)
+    trunc = slope_breakout_state(px.iloc[:-60], window=20)
+    assert isinstance(full, pd.Series)
+    assert isinstance(trunc, pd.Series)
+
+    pd.testing.assert_series_equal(full.iloc[: len(trunc)], trunc)
+
+
+def test_the_breakout_panel_path_matches_the_series_path() -> None:
+    panel = pd.DataFrame({"AAA": _noisy(seed=1), "BBB": _noisy(seed=2)})
+    wide = slope_breakout_state(panel, window=20)
+    assert isinstance(wide, pd.DataFrame)
+
+    for col in panel.columns:
+        one = slope_breakout_state(panel[col], window=20)
+        assert isinstance(one, pd.Series)
+        pd.testing.assert_series_equal(wide[col], one, check_names=False)

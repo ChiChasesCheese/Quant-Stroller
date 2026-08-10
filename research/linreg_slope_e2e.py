@@ -12,8 +12,16 @@ cumulative trial count, conservative costs). Nothing here picks a winner after t
 the grid is declared in ``BUCKETS`` / ``FREQS`` below, every cell is recorded in the
 ledger under one family, and the DSR bar rises mechanically as the battery runs.
 
-    uv run python research/linreg_slope_e2e.py            # full battery
-    uv run python research/linreg_slope_e2e.py --quick    # daily only, no sweeps
+    # the SOT run — on fornax, where the raw store lives (daily EOD zone: 1d/1w/1mo)
+    scripts/fornax 'uv run python research/linreg_slope_e2e.py --variant breakout --source raw'
+
+    # off-host fallback (Yahoo v8), and the sign-rule variant
+    uv run python research/linreg_slope_e2e.py --variant breakout   # note's confirmed rule
+    uv run python research/linreg_slope_e2e.py --variant sign       # plain sign-of-slope
+    uv run python research/linreg_slope_e2e.py --quick              # daily only, no sweeps
+
+Windows are pinned to ``ASOF`` (not wall clock), so a rerun is the *same* experiment and, once
+the cache is warm, needs no network at all.
 
 Four questions, in order:
 
@@ -33,7 +41,7 @@ container's EODHD key is rate-limited out (HTTP 401), so the vendor is named exp
 here rather than silently defaulted — see the module's ``_close_panel``. Prices are
 dividend-adjusted for equities (total return), which matters for the long/flat arm.
 
-Receipts land in ``research/logs/linreg_slope_matrix.json``.
+Receipts land in ``research/logs/linreg_slope_matrix_sign_yahoo.json``.
 """
 
 from __future__ import annotations
@@ -49,11 +57,14 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
-from quant.alpha.linreg_slope import linreg_r2, linreg_slope
+from quant.alpha.linreg_slope import linreg_r2, linreg_slope, slope_breakout_state
 from quant.backtest.engine import VectorEngine
 from quant.core.symbols import Symbol
+from quant.data.base import DataSource
 from quant.data.ingest import load_bars
+from quant.data.provision import resolve_baseline_root
 from quant.data.quality import Severity, audit_bars
+from quant.data.sources.raw_src import RawSource, RawUnavailableError
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
@@ -72,6 +83,9 @@ WINDOW = 20
 WINDOW_GRID = [5, 10, 20, 40, 60, 120]
 
 Mode = Literal["ls", "lo"]
+#: ``sign`` = long/short on the sign of the slope (what most write-ups show). ``breakout`` = the
+#: source note's actual rule: a slope flip only ARMS a level and price has to break it.
+Variant = Literal["sign", "breakout"]
 
 
 @dataclass(frozen=True)
@@ -99,7 +113,7 @@ BUCKETS: dict[str, Bucket] = {
     "fx_majors": Bucket(
         "fx.spot",
         "spot",
-        ("EURUSD=X", "USDJPY=X", "GBPUSD=X", "AUDUSD=X", "USDCHF=X", "USDCAD=X"),
+        ("EURUSD", "USDJPY", "GBPUSD", "AUDUSD", "USDCHF", "USDCAD"),
     ),
     "crypto": Bucket(
         "crypto.spot", "spot", ("BTC/USDT", "ETH/USDT", "LTC/USDT", "XRP/USDT", "BCH/USDT")
@@ -120,7 +134,9 @@ class Freq:
 
 FREQS: dict[str, Freq] = {
     # Yahoo caps 60m history at ~730 days — the honest ceiling for the intraday cell, and
-    # the reason its DSR bar is brutal (short sample = wide null).
+    # the reason its DSR bar is brutal (short sample = wide null). NOT available from the
+    # fornax raw store at all: raw is a daily EOD zone (``RawSource`` refuses any other
+    # timeframe), so ``--source raw`` drops this row rather than pretending to serve it.
     "1h": Freq("1h", 1.9, session_aware=True),
     "1d": Freq("1d", 20.0),
     "1w": Freq("1w", 20.0),
@@ -131,19 +147,59 @@ FREQS: dict[str, Freq] = {
 # --------------------------------------------------------------------------------- data
 
 
-def _bars(bucket: Bucket, code: str, tf: str, start: datetime, end: datetime) -> pd.DataFrame:
-    """One symbol's bars, cache-first, vendor named explicitly (rule 1: never a raw fetch)."""
+#: Which vendor the battery reads. ``raw`` is the repo SOT (fornax ``~/workspace/zc/data_lake``)
+#: and is the one to prefer — it is archived, adjusted and survivorship-free, and it raises
+#: ``RawUnavailableError`` off-host instead of silently degrading. ``yahoo`` is the fallback for
+#: hosts without the lake; both take the SAME canonical Symbol codes (``yahoo_code`` translates).
+Source = Literal["raw", "yahoo"]
+
+#: Pinned end of every window, so the study is reproducible and, once the cache is warm, runs
+#: with zero network. A wall-clock ``now()`` silently moved every window on every rerun and made
+#: two runs of "the same" battery not the same experiment.
+ASOF = datetime(2026, 8, 10, tzinfo=UTC)
+
+
+def _source(kind: Source) -> DataSource:
+    return RawSource() if kind == "raw" else YahooChartSource(adjusted=True)
+
+
+def _store(kind: Source) -> CsvBarStore:
+    """A SEPARATE bar cache per vendor — not a tidiness preference, a correctness one.
+
+    ``load_bars`` is cache-first and keys on ``(Symbol, timeframe)``, not on which source was
+    passed. Sharing one root therefore means a ``--source raw`` run silently serves whatever
+    Yahoo left in the cache for the same symbol and only calls ``RawSource`` for the gaps —
+    a "SOT rerun" that is actually a blend of two vendors with different adjustment bases.
+    Observed directly: a raw run reached ``HYG`` before raising, i.e. every earlier symbol had
+    been answered from the Yahoo cache. Yahoo keeps the existing (already warm) root; raw gets
+    its own subtree.
+    """
+    return CsvBarStore() if kind == "yahoo" else CsvBarStore(root=resolve_baseline_root() / "_raw")
+
+
+def _bars(
+    bucket: Bucket,
+    code: str,
+    tf: str,
+    start: datetime,
+    end: datetime,
+    source: DataSource,
+    store: CsvBarStore,
+) -> pd.DataFrame:
+    """One symbol's bars, cache-first, vendor named explicitly (rule 1: never a bare fetch)."""
     return load_bars(
         Symbol(market=bucket.market.split(".")[0], kind=bucket.kind, code=code),
         start=start,
         end=end,
         timeframe=tf,
-        source=YahooChartSource(adjusted=True),
-        store=CsvBarStore(),
+        source=source,
+        store=store,
     )
 
 
-def _close_panel(bucket: Bucket, freq: Freq) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
+def _close_panel(
+    bucket: Bucket, freq: Freq, source: DataSource, store: CsvBarStore
+) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     """Aligned close panel for one (bucket, frequency) + the per-symbol audit findings.
 
     Audits run on the *bars as fetched* (rule 3). Thresholds are relaxed only where the
@@ -151,7 +207,7 @@ def _close_panel(bucket: Bucket, freq: Freq) -> tuple[pd.DataFrame, list[dict[st
     years of history, and crypto's honest daily move exceeds the equity 50% log-return
     tripwire — never to make a failing series pass.
     """
-    end = datetime.now(tz=UTC)
+    end = ASOF
     days = int(freq.years * 365.25)
     if freq.source_tf == "1h":
         # Yahoo answers a 60m request older than ~730 days with HTTP 422, not with a
@@ -163,7 +219,7 @@ def _close_panel(bucket: Bucket, freq: Freq) -> tuple[pd.DataFrame, list[dict[st
     cols: dict[str, pd.Series] = {}
     findings: list[dict[str, Any]] = []
     for code in bucket.symbols:
-        df = _bars(bucket, code, freq.source_tf, start, end)
+        df = _bars(bucket, code, freq.source_tf, start, end, source, store)
         if df.empty:
             findings.append({"symbol": code, "severity": "FAIL", "check": "empty", "message": ""})
             continue
@@ -216,16 +272,23 @@ def slope_weights(
     *,
     mode: Mode = "ls",
     r2_min: float = 0.0,
+    variant: Variant = "sign",
 ) -> pd.DataFrame:
     """The rule, as a gross-1 weight panel. Strictly causal (bar t uses bars ≤ t).
 
     ``mode="ls"`` is the sign of the slope (long/short); ``mode="lo"`` is long/flat, which
     is what a cash account can actually do. ``r2_min`` gates on fit quality: a window the
     line does not explain contributes no position at all (rather than a flipped one).
+    ``variant="breakout"`` swaps the sign rule for the note's price-confirmed state machine.
     """
-    slope = linreg_slope(close, window, normalize="price")
-    assert isinstance(slope, pd.DataFrame)
-    state = np.sign(slope) if mode == "ls" else (slope > 0).astype(float).where(slope.notna())
+    if variant == "breakout":
+        brk = slope_breakout_state(close, window, allow_short=mode == "ls")
+        assert isinstance(brk, pd.DataFrame)
+        state = brk
+    else:
+        slope = linreg_slope(close, window, normalize="price")
+        assert isinstance(slope, pd.DataFrame)
+        state = np.sign(slope) if mode == "ls" else (slope > 0).astype(float).where(slope.notna())
     if r2_min > 0.0:
         r2 = linreg_r2(close, window)
         assert isinstance(r2, pd.DataFrame)
@@ -235,9 +298,11 @@ def slope_weights(
     return pos.div(gross, axis=0).fillna(0.0)
 
 
-def _signal(window: int, mode: Mode = "ls", r2_min: float = 0.0):  # type: ignore[no-untyped-def]
+def _signal(  # type: ignore[no-untyped-def]
+    window: int, mode: Mode = "ls", r2_min: float = 0.0, variant: Variant = "sign"
+):
     def fn(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
-        return slope_weights(bundle["close"], window, mode=mode, r2_min=r2_min)
+        return slope_weights(bundle["close"], window, mode=mode, r2_min=r2_min, variant=variant)
 
     return fn
 
@@ -245,16 +310,36 @@ def _signal(window: int, mode: Mode = "ls", r2_min: float = 0.0):  # type: ignor
 # ------------------------------------------------------------------------------ running
 
 
-def _buy_hold_sharpe(panel: pd.DataFrame, ppy: int) -> float:
-    """Equal-weight buy-and-hold Sharpe of the SAME basket over the SAME bars.
+def _buy_hold(panel: pd.DataFrame, ppy: int, oos_index: pd.Index | None) -> dict[str, float]:
+    """Equal-weight buy-and-hold of the SAME basket over the SAME **scored** bars.
 
     Not an experiment and not charged a trial — it is the yardstick the rule has to be read
     against. A long-biased timing rule that scores +0.5 where simply owning the basket scores
     +0.6 has not found anything; it has found the market and paid commissions for it.
+
+    Restricted to ``oos_index`` on purpose: the strategy's headline is the purged/embargo OOS
+    series, which tiles the back half of the panel. Scoring the benchmark over the *full* panel
+    compares two different periods — and in equities the back half is the stronger one, so the
+    full-sample yardstick is systematically too easy to beat. Aligning them removes a free pass
+    the strategy never earned.
+
+    Max drawdown comes back too, because Sharpe alone cannot answer the question a trend rule
+    actually claims to answer: it is supposed to buy a *smaller drawdown* with some of the
+    return, so the pair has to be read together.
     """
-    rets = panel.pct_change(fill_method=None).mean(axis=1).dropna()
+    rets = panel.pct_change(fill_method=None).mean(axis=1)
+    if oos_index is not None:
+        rets = rets.reindex(oos_index)
+    rets = rets.dropna()
+    if rets.empty:
+        return {"sharpe": float("nan"), "max_dd": float("nan")}
     sd = float(rets.std())
-    return float(rets.mean() / sd * np.sqrt(ppy)) if sd > 0 else float("nan")
+    equity = (1.0 + rets).cumprod()
+    dd = float((equity / equity.cummax() - 1.0).min())
+    return {
+        "sharpe": float(rets.mean() / sd * np.sqrt(ppy)) if sd > 0 else float("nan"),
+        "max_dd": dd,
+    }
 
 
 def _run_cell(
@@ -266,20 +351,21 @@ def _run_cell(
     window: int = WINDOW,
     mode: Mode = "ls",
     r2_min: float = 0.0,
+    variant: Variant = "sign",
     fee_bps: float | None = None,
     exp_suffix: str = "",
 ) -> dict[str, Any]:
     """One matrix cell through the mandatory chokepoint. Returns a receipt row."""
     ppy = _periods_per_year(pd.DatetimeIndex(panel.index))
     res = run_experiment(
-        _signal(window, mode, r2_min),
+        _signal(window, mode, r2_min, variant),
         {"close": panel},
         family=FAMILY,
         lookback=window,
         holding=1,
         n_trials=1,  # the ledger accumulates the family's true cumulative count
         ledger_root=LEDGER,
-        exp_id=f"{FAMILY}_{name}{exp_suffix}",
+        exp_id=f"{FAMILY}_{variant}_{name}{exp_suffix}",
         periods_per_year=ppy,
         market=bucket.market,
         cost_scenario="conservative",
@@ -293,10 +379,12 @@ def _run_cell(
     # OOS-fold number — the harness does not hand back the weight panel — but it is what
     # makes the frequency axis legible: the same rule trades ~n times more often per year
     # as the bar shrinks, and the cost bill follows it linearly.
-    w = slope_weights(panel, window, mode=mode, r2_min=r2_min)
+    w = slope_weights(panel, window, mode=mode, r2_min=r2_min, variant=variant)
     turnover = float(w.diff().abs().sum(axis=1).mean())
+    bh = _buy_hold(panel, ppy, res.detail.get("oos_returns", pd.Series(dtype=float)).index)
     return {
-        "buy_hold_sharpe": _buy_hold_sharpe(panel, ppy),
+        "buy_hold_sharpe": bh["sharpe"],
+        "buy_hold_max_dd": bh["max_dd"],
         "cell": name,
         "n_bars": len(panel),
         "n_assets": int(panel.shape[1]),
@@ -318,7 +406,7 @@ def _run_cell(
 def _fmt(rows: list[dict[str, Any]]) -> str:
     head = (
         f"{'cell':<28}{'bars':>6}{'n':>4}{'ppy':>6}{'sharpe':>8}"
-        f"{'cagr':>8}{'maxdd':>8}{'trn/yr':>8}{'win':>7}{'b&h':>7}  {'verdict':<9} failing"
+        f"{'cagr':>8}{'maxdd':>8}{'trn/yr':>8}{'win':>7}{'b&h':>7}{'bhDD':>8}  {'verdict':<9} failing"
     )
     lines = [head, "-" * len(head)]
     for r in rows:
@@ -327,13 +415,14 @@ def _fmt(rows: list[dict[str, Any]]) -> str:
             f"{r['sharpe']:>8.2f}{r['cagr']:>8.1%}{r['max_dd']:>8.1%}"
             f"{r.get('turnover_per_year', float('nan')):>8.0f}{r.get('win_rate', float('nan')):>7.2f}"
             f"{r.get('buy_hold_sharpe', float('nan')):>7.2f}"
+            f"{r.get('buy_hold_max_dd', float('nan')):>8.1%}"
             f"  {r['verdict']:<9} {','.join(r['failing_gates'])}"
         )
     return "\n".join(lines)
 
 
 def run_matrix(
-    freq_keys: list[str],
+    freq_keys: list[str], *, variant: Variant, source: DataSource, store: CsvBarStore
 ) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, pd.DataFrame]]:
     """Step 1 — the pre-registered bucket x frequency matrix."""
     rows: list[dict[str, Any]] = []
@@ -343,7 +432,7 @@ def run_matrix(
         freq = FREQS[fkey]
         for bname, bucket in BUCKETS.items():
             cell = f"{bname}@{fkey}"
-            panel, findings = _close_panel(bucket, freq)
+            panel, findings = _close_panel(bucket, freq, source, store)
             if findings:
                 audits[cell] = findings
             if panel.empty or len(panel) < 12 * WINDOW or panel.shape[1] < 2:
@@ -363,6 +452,7 @@ def run_matrix(
                         "n_trades": float("nan"),
                         "win_rate": float("nan"),
                         "buy_hold_sharpe": float("nan"),
+                        "buy_hold_max_dd": float("nan"),
                         "failing_gates": ["sample_too_short"],
                         "start": "",
                         "end": "",
@@ -370,14 +460,16 @@ def run_matrix(
                 )
                 continue
             panels[cell] = panel
-            rows.append(_run_cell(cell, panel, bucket, freq))
+            rows.append(_run_cell(cell, panel, bucket, freq, variant=variant))
             print(
                 f"  {rows[-1]['cell']:<28} sharpe={rows[-1]['sharpe']:+.2f} {rows[-1]['verdict']}"
             )
     return rows, audits, panels
 
 
-def run_arms(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[dict[str, Any]]:
+def run_arms(
+    panels: dict[str, pd.DataFrame], cells: list[str], *, variant: Variant
+) -> list[dict[str, Any]]:
     """Step 2 — long/short vs long/flat, and the R² filter, on the same panels."""
     rows: list[dict[str, Any]] = []
     for cell in cells:
@@ -394,6 +486,7 @@ def run_arms(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[dict[str
                 freq,
                 mode=mode,  # type: ignore[arg-type]
                 r2_min=r2_min,
+                variant=variant,
                 exp_suffix=f"_{mode}{'_r2' if r2_min else ''}",
             )
             row["cell"] = tag
@@ -402,7 +495,9 @@ def run_arms(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[dict[str
     return rows
 
 
-def run_cost_split(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[dict[str, Any]]:
+def run_cost_split(
+    panels: dict[str, pd.DataFrame], cells: list[str], *, variant: Variant
+) -> list[dict[str, Any]]:
     """Step 4 — the same cell with costs switched off, to size the bill the demos omit."""
     rows: list[dict[str, Any]] = []
     for cell in cells:
@@ -414,6 +509,7 @@ def run_cost_split(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[di
             panels[cell],
             BUCKETS[bname],
             FREQS[fkey],
+            variant=variant,
             fee_bps=0.0,
             exp_suffix="_gross",
         )
@@ -423,7 +519,9 @@ def run_cost_split(panels: dict[str, pd.DataFrame], cells: list[str]) -> list[di
     return rows
 
 
-def run_sweep(panels: dict[str, pd.DataFrame], cells: list[str]) -> dict[str, Any]:
+def run_sweep(
+    panels: dict[str, pd.DataFrame], cells: list[str], *, variant: Variant
+) -> dict[str, Any]:
     """Step 3 — the window grid, charged as a search, with PBO for the grid as a whole.
 
     ONE cell only, and deliberately so: ``sweep`` names its rows ``<family>_<i>``, so two
@@ -440,7 +538,7 @@ def run_sweep(panels: dict[str, pd.DataFrame], cells: list[str]) -> dict[str, An
         bucket, freq = BUCKETS[bname], FREQS[fkey]
         panel = panels[cell]
         frame, pbo = sweep_and_pbo(
-            lambda window: _signal(int(window)),
+            lambda window, _v=variant: _signal(int(window), variant=_v),
             {"close": panel},
             grid={"window": WINDOW_GRID},
             family=FAMILY,
@@ -464,28 +562,76 @@ def run_sweep(panels: dict[str, pd.DataFrame], cells: list[str]) -> dict[str, An
     return out
 
 
+def _explain_raw_unavailable(exc: Exception) -> None:
+    print(
+        "\n[raw unavailable] the fornax raw store is not on this host.\n"
+        f"  {exc}\n"
+        "  Run the SOT version where the lake lives:\n"
+        "    scripts/fornax 'uv run python research/linreg_slope_e2e.py "
+        "--variant breakout --source raw'\n"
+        "  or re-run here with --source yahoo (off-host fallback, different vendor)."
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--quick", action="store_true", help="daily frequency only, no sweeps")
+    ap.add_argument(
+        "--variant",
+        choices=("sign", "breakout"),
+        default="sign",
+        help="sign = long/short on the slope's sign; breakout = the note's confirmed rule",
+    )
+    ap.add_argument(
+        "--source",
+        choices=("raw", "yahoo"),
+        default="yahoo",
+        help="raw = fornax SOT (daily EOD only, raises off-host); yahoo = off-host fallback",
+    )
+    ap.add_argument("--asof", default=None, help="pin the window end (YYYY-MM-DD); default ASOF")
     args = ap.parse_args()
+
+    global ASOF
+    if args.asof:
+        ASOF = datetime.fromisoformat(args.asof).replace(tzinfo=UTC)
+    variant: Variant = args.variant
+    src_kind: Source = args.source
+    source = _source(src_kind)
 
     warnings.filterwarnings("ignore", category=FutureWarning)
     freq_keys = ["1d"] if args.quick else list(FREQS)
+    if src_kind == "raw":
+        # raw is a daily EOD zone; RawSource refuses anything else. Drop the row instead of
+        # letting it raise 40 symbols in — and SAY it was dropped (no silent narrowing).
+        dropped = [k for k in freq_keys if FREQS[k].source_tf != "1d"]
+        if dropped:
+            print(f"  note: --source raw drops {dropped} (raw is daily EOD only)")
+        freq_keys = [k for k in freq_keys if FREQS[k].source_tf == "1d"]
 
     print("=" * 96)
     print(
-        f"LINREG SLOPE BATTERY — window={WINDOW}, {len(BUCKETS)} buckets x {len(freq_keys)} freqs"
+        f"LINREG SLOPE BATTERY — variant={variant}, source={src_kind}, window={WINDOW}, "
+        f"asof={ASOF:%Y-%m-%d}, {len(BUCKETS)} buckets x {len(freq_keys)} freqs"
     )
     print("=" * 96)
 
     print("\n[1] matrix: bucket x frequency, long/short, conservative costs")
-    rows, audits, panels = run_matrix(freq_keys)
+    try:
+        rows, audits, panels = run_matrix(
+            freq_keys, variant=variant, source=source, store=_store(src_kind)
+        )
+    except RawUnavailableError as exc:
+        _explain_raw_unavailable(exc)
+        raise SystemExit(2) from None
     print("\n" + _fmt(rows))
 
     receipt: dict[str, Any] = {
         "generated_utc": datetime.now(tz=UTC).isoformat(timespec="seconds"),
         "family": FAMILY,
         "window": WINDOW,
+        "variant": variant,
+        "source": src_kind,
+        "asof": ASOF.date().isoformat(),
         "matrix": rows,
         "audit_findings": audits,
     }
@@ -497,16 +643,17 @@ def main() -> None:
 
     if not args.quick:
         print("\n[2] arms: long/flat vs long/short, R2 fit-quality filter")
-        receipt["arms"] = run_arms(panels, focus)
+        receipt["arms"] = run_arms(panels, focus, variant=variant)
 
         print("\n[3] window sweep (n_trials = grid size + family history) + PBO")
-        receipt["sweep"] = run_sweep(panels, focus[:1])
+        receipt["sweep"] = run_sweep(panels, focus[:1], variant=variant)
 
         print("\n[4] cost split: same cells, fees off")
-        receipt["cost_split"] = run_cost_split(panels, [*focus, "us_equity_index@1h"])
+        cost_cells = [c for c in [*focus, "us_equity_index@1h"] if c in panels]
+        receipt["cost_split"] = run_cost_split(panels, cost_cells, variant=variant)
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    out = LOG_DIR / "linreg_slope_matrix.json"
+    out = LOG_DIR / f"linreg_slope_matrix_{variant}_{src_kind}.json"
     out.write_text(json.dumps(receipt, indent=2, default=str))
     print(f"\nreceipt -> {out}")
 

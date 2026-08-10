@@ -431,39 +431,48 @@ fornax 上跑通(`cn_panel("zz1000")` 幸存者无偏 PIT 市值/估值,2781 名
 
 > **注意:PEAD 不再是 lead(2026-07-04 更正)**:早期"PEAD 净利同比 0.74 是最强 A股 lead"是 `cn_ashare.fundamental()` 的 row-pick bug(~3% 覆盖率)artifact。修 bug 后干净重跑:LEVEL 超额 **+0.35 @20bps(REJECT,<0.5)**、ACCEL 噪音、事件窗 60d **−0.08**。**PEAD 线封存**——根因是**没有分析师预期数据,yoy 是太弱的惊喜代理**;A股所有基本面假设(PEAD/ROE/quality/value)在干净数据上**全 REJECT**。慢信息在 CN 只剩分析师预期/细事件这扇 data-gated 的门。
 
-## 2026-08-10 · 线性回归斜率跨市场跨频率电池:32 格 0 过闸,**0 格跑赢买入持有**
+## 2026-08-10 · 线性回归斜率两个变体 × 8 市场 × 4 频率:64 格 0 过闸,**基准一格没赢**
 
-社交平台流传的 `LINEARREG_SLOPE(close, 20)` 趋势规则(直线拟合最近 N 根收盘价,线朝上做多、朝下做空)。
-原始示范永远是「一个标的 + 一个频率 + 一个窗口」——三个自由度足够自己画出一条好看的曲线。所以这轮把
-**同一条规则原样**放进预注册网格:**8 个资产类桶 × 4 个 bar 频率**(1h/1d/1w/1mo),每格过
-`run_experiment` 四闸,窗口固定 20(矩阵不许偷偷变成窗口搜索),窗口网格 {5,10,20,40,60,120} 另跑
-charged sweep。脚本 `research/linreg_slope_e2e.py`,收据 `research/logs/linreg_slope_matrix.json`,
-family `linreg_slope`(46 行、累计 charged `n_trials`=**114**),讲解页
+社交平台流传的 `LINEARREG_SLOPE` 趋势规则。抓了原帖后发现**流传中有两条不同的规则**,两条都跑:
+`sign`(斜率为正持多)与 `breakout`(**原帖那版**:斜率翻转只挂单,记下最近两根收盘的高/低
+`HH`/`LL`,价格突破了才进场;反向突破同时平多反手空)。同一 family、同一预注册网格
+(**8 资产类桶 × 4 bar 频率**,窗口固定 20),累计计费 —— `linreg_slope` 现在 86 条 ledger 记录、
+累计 charged `n_trials` = **188**。脚本 `research/linreg_slope_e2e.py`
+(`--variant sign|breakout`,`--source raw|yahoo`,窗口端点固定在 `ASOF` 所以重跑是同一实验),
+收据 `research/logs/linreg_slope_matrix_{sign,breakout}_yahoo.json`,讲解页
 [线性回归斜率](ideas/linear-regression-slope.md),被拒记录 `research/rejected/linreg_slope.md`。
 
-**判决:REJECT,32 格 0 格 PASS;实跑的 31 格里 0 格跑赢「同一篮子等权买入持有」。**
+**判决:两条都 REJECT,各 32 格 0 格 PASS。**
 
-| bar | 中位 Sharpe | 区间 | 年换手 | 跑赢买入持有 |
+| bar | sign 中位 | breakout 中位 | sign 年换手 | breakout 年换手 |
 |---|---|---|---|---|
-| 1h | −4.56 | −8.02 … −1.19 | ~178× | 0/8 |
-| 1d | −0.18 | −0.41 … −0.01 | ~25× | 0/8 |
-| 1w | +0.10 | −0.55 … +0.55 | ~5× | 0/8 |
-| 1mo | +0.34 | −0.22 … +0.83 | ~1× | 0/7 |
+| 1h | −4.57 | −3.68 | ~178× | ~123× |
+| 1d | −0.18 | −0.11 | ~25× | ~17× |
+| 1w | +0.10 | +0.01 | ~5× | ~3× |
+| 1mo | +0.34 | +0.30 | ~1× | ~1× |
 
-- **频率单调,但单调的是伤害不是 alpha**:最好一格(美股大盘股月线 +0.83)对上同篮子买入持有 +1.18。
-- **零成本对照把「两种死法」分开了**:日线 gross **+0.11** → net −0.01(信号真但只有账单那么大);
-  小时线 gross 就已经是 **−0.87** → net −3.06(**该尺度上斜率反预测**,再被 178×/年 的换手放大)。
-  这与机制的时间尺度一致——处置效应/大单分批/强制减仓活在 1–12 个月,不在小时。
-- **窗口不是救星**:六个窗口全负(最好 W=20 的 −0.014),PBO 0.86 且被标 `pbo_interpretable=False`
-  (无正 Sharpe,PBO 只能说明排名是噪声)。
-- **只做多的 +0.49 是 beta 不是斜率**(同期买入持有 +0.64);**R² 门符号不稳**(美股 0.49→0.19 帮倒忙、
-  加密 0.29→0.42 帮忙)= 噪声不是机制。
-- **数据脚注**:Yahoo G10 FX 日线 258/5471 根 bar 的 close 落在当根 [low,high] 之外(中位 1.2bp、
-  最大 47bp),`ohlc_sanity` FAIL。本轮只消费 close(close 序列过 `data_quality`),但这批 bar
-  **不可**用于任何触碰 H/L 的构建。本轮数据源是 Yahoo v8(fornax raw 离主机、EODHD key 401 限流)。
+- **本轮同时收紧了基准口径**:策略 headline 是 purged/embargo 的 OOS 序列,所以等权买入持有也只在
+  **同一 OOS 窗口**上量(全样本量基准 = 给策略放水;美股后半段更强:US 大盘 ETF 日线基准
+  0.64 → **0.86**),并同时报基准的 maxDD。收紧之后:**31 格里跑赢自己基准的,sign 0 格、
+  breakout 1 格** —— 而那 1 格(`crypto@1w` 0.82 vs 0.70)正是唯一 `data_quality` FAIL 的格子。
+- **价格确认是真实有效的,但不够**:每个频率换手降 ~30%,正 Sharpe 格 10/31 → 12/31,最好一格
+  +0.83 → **+1.13**。它真正买到的是**回撤**:月线债券 maxDD **−7.4%** vs 买入持有 −20.5%、
+  美股个股 **−12.4%** vs −17.9%。但 Sharpe 一格没赢,DSR 在累计 188 次下全灭。
+- **小时线是反预测的,且与变体无关**:零成本对照 sign **−0.87** / breakout **−1.23**(未扣费),
+  扣费后 −3.06 / −2.96。该尺度上占主导的是均值回复。
+- **窗口答案在 breakout 下反转**:charged sweep(US 大盘 ETF 日线){5,10,20,40,60,120} →
+  −0.22/−0.11/**−0.23**/−0.22/+0.14/**+0.43**,**最优是最长的 120,而流行的 20 是六个里最差**。
+  PBO 0.30(`pbo_interpretable=False`),plateau 闸 `warn`。确认式突破要的是**慢时钟** ——
+  与 1–12 个月的时序动量文献一致,而原帖参数正好在错的一端。
+- **数据**:fornax raw 在云端不可达(容器无 `ssh`、无 `data_lake`),EODHD key 401 限流,故本轮
+  是 Yahoo v8。SOT 通道已备好:`scripts/fornax 'uv run python research/linreg_slope_e2e.py
+  --variant breakout --source raw'`(raw 是日频 EOD 区,1h 行会被显式丢弃)。两个源的 bar 缓存
+  **必须分开** —— 共用会让 `--source raw` 把已缓存的 Yahoo bar 当 raw 用,实测确认过。
+  Yahoo G10 FX 日线 258/5471 根 bar 的 close 落在当根 [low,high] 之外,`ohlc_sanity` FAIL:
+  本轮只消费 close,但这批 bar **不可**用于任何触碰 H/L 的构建。
 
-要重开这个方向必须**换机制**(斜率当风险开关而非方向信号 / 月度尺度并入
-[跨资产时序动量](ideas/cross-asset-trend.md)),且累计 `n_trials` 从 114 往上加,不重置。
+要重开必须是**新机制**(斜率当风险开关 / 月度并入[跨资产时序动量](ideas/cross-asset-trend.md)),
+累计 `n_trials` 从 188 往上加,不重置。
 
 ## 2026-08-02 · 外汇 transformer replay:我们从来没有能回答这个问题的数据
 

@@ -1,7 +1,7 @@
 # REJECTED — Linear regression slope (LRS) trend rule, 8 markets x 4 frequencies
 
 **Date:** 2026-08-10   **Ticket:** none (bd unavailable in this cloud clone; family logged in the ledger)
-**Script:** `research/linreg_slope_e2e.py` (+ receipt `research/logs/linreg_slope_matrix.json`)
+**Script:** `research/linreg_slope_e2e.py` (+ receipt `research/logs/linreg_slope_matrix_sign_yahoo.json`)
 **Family:** `linreg_slope` — 46 ledger rows, cumulative charged `n_trials` = **114**
 **Verdict:** **REJECT, unanimous.** 32 pre-registered cells, **0 PASS**; of the 31 that ran,
 **0 beat equal-weight buy-and-hold of their own basket**. This is not a weak lead — the rule loses
@@ -85,3 +85,70 @@ Not "more data" and not "a better window" — the zero-cost arm already refutes 
 than a direction signal, or moved to a monthly clock and merged into the existing
 [cross-asset time-series momentum](../../docs/ideas/cross-asset-trend.md) family. Whatever it is, the
 cumulative `n_trials` continues from **114** — it does not reset.
+
+---
+
+## Round 2 (2026-08-10, same day) — the note's ACTUAL rule, and a stricter benchmark
+
+Fetching the source note showed the circulating rule is **not** the sign rule tested above. It is
+**breakout-confirmed**: a slope flip only *arms* a level (`HH`/`LL` = the max/min of the two most
+recent closes) and the position opens when price **breaks** it; the opposite break closes the long
+and opens the short in one move. Implemented as `quant.alpha.linreg_slope.slope_breakout_state`
+(and `LinregSlopeStrategy(confirm="breakout")`), run over the identical grid, same family, charged
+on top: `linreg_slope` now has **86 ledger rows, cumulative `n_trials` = 188**.
+
+Two methodology fixes went in with it, both of which make the verdict *harder* to reach, not easier:
+
+1. **The benchmark is now measured on the scored window.** The strategy headline is the purged/embargo
+   OOS series (back half of the panel); scoring equal-weight buy-and-hold over the *full* panel
+   compared two different periods, and in equities the back half is the stronger one. Aligned, the
+   yardstick rises — US index ETFs daily buy-and-hold went 0.64 → **0.86**.
+2. **Max drawdown of the benchmark is reported too**, because Sharpe alone cannot test what a trend
+   rule actually claims (less drawdown for some of the return).
+
+### Result — the confirmation is real, and it is not enough
+
+| bar | sign median | breakout median | sign turnover/yr | breakout turnover/yr |
+|---|---|---|---|---|
+| 1h | −4.57 | −3.68 | ~178x | ~123x |
+| 1d | −0.18 | −0.11 | ~25x | ~17x |
+| 1w | +0.10 | +0.01 | ~5x | ~3x |
+| 1mo | +0.34 | +0.30 | ~1x | ~1x |
+
+Turnover falls ~30% at every frequency, positive cells go 10/31 → 12/31, the best cell goes
++0.83 → **+1.13**. And still: **0 of 32 cells PASS**, and against the OOS-aligned benchmark
+**sign beats it in 0 of 31 cells, breakout in exactly 1** — `crypto@1w` (0.82 vs 0.70), which is
+also the only cell whose data FAILs the `data_quality` gate.
+
+### Where the breakout variant does earn something: drawdown, on a monthly clock
+
+| monthly cell | strategy Sharpe | buy-and-hold | strategy maxDD | buy-and-hold maxDD |
+|---|---|---|---|---|
+| bonds | +0.30 | +0.35 | **−7.4%** | −20.5% |
+| US single names | +1.13 | +1.35 | **−12.4%** | −17.9% |
+| US sectors | +0.77 | +1.00 | **−15.9%** | −23.3% |
+| US index ETFs | +0.68 | +0.95 | −31.4% | −24.6% |
+
+Halved drawdown is real. It still buys no Sharpe advantage anywhere, and at cumulative
+`n_trials` = 188 nothing clears the DSR bar.
+
+### Two findings that survive both variants
+
+- **Hourly is anti-predictive, not merely expensive.** Zero-cost arm: sign **−0.87**, breakout
+  **−1.23** (before any fee). Costs then take them to −3.06 / −2.96.
+- **The window answer inverts, and the popular value is on the wrong end.** Charged sweep on US
+  index ETFs daily: for `breakout` the best window is the LONGEST tested (120 → **+0.43**, 60 →
+  +0.14) and the popular **20 is the worst of six (−0.23)**. PBO 0.30 (`pbo_interpretable=False`,
+  6 grid points), plateau gate `warn`. The confirmed rule wants a slow clock — which is what the
+  1–12 month trend literature says, and the opposite of what the note's parameter gives it.
+
+### Reproducing / running it on the SOT
+
+Windows are pinned to `ASOF` (not wall clock), so a rerun is the same experiment and, with a warm
+cache, needs no network. The fornax version:
+
+    scripts/fornax 'uv run python research/linreg_slope_e2e.py --variant breakout --source raw'
+
+`RawSource` is a **daily EOD zone**, so `--source raw` drops the 1h row (and says so). The two
+vendors keep **separate bar caches** — sharing one would let a `--source raw` run serve cached
+Yahoo bars for every symbol already present, which is how a "SOT rerun" silently becomes a blend.

@@ -49,21 +49,28 @@ _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 
 def yahoo_code(symbol: Symbol) -> str:
-    """The v8 ticker for a Symbol — verbatim, except for a slash-quoted crypto pair.
+    """The v8 ticker for a Symbol — the canonical repo code translated, or passed through.
 
-    ``us.stock`` and ``fx.spot`` codes are already Yahoo tickers by convention at the call
-    sites (``AAPL``, ``EURUSD=X``) and pass straight through. ``crypto.spot`` is the one
-    market whose canonical repo code (``BTC/USDT``) is not a Yahoo ticker, so it is
-    translated to ``BTC-USD``. That is an **approximation worth stating**: Yahoo prices
-    crypto against USD, so a USDT/USDC-quoted pair is served as its USD-quoted twin. The
-    two differ by the stablecoin's own peg deviation (basis points in normal times, more
-    in a depeg), which is fine for a trend/bar-shape study and NOT fine for a basis or
-    funding study — those must use the venue's own quote via ``CCXTSource``.
+    The point is that **one Symbol works on both this adapter and ``RawSource``**, so a study
+    can switch vendors with a flag instead of carrying two ticker tables. The canonical codes
+    are the EODHD/raw ones (``AAPL``, ``EURUSD``, ``BTC/USDT`` — see
+    ``quant.data.sources.eodhd_intraday_src.eodhd_code``), and each market's translation is:
+
+    * ``us.stock`` — identical on both sides, verbatim;
+    * ``fx.spot`` — Yahoo suffixes majors with ``=X``: ``EURUSD -> EURUSD=X``. A code that
+      already carries the suffix is left alone, so old call sites keep working;
+    * ``crypto.spot`` — ``BTC/USDT -> BTC-USD``. This one is an **approximation worth stating**:
+      Yahoo prices crypto against USD, so a USDT/USDC-quoted pair is served as its USD-quoted
+      twin. The two differ by the stablecoin's own peg deviation (basis points in normal times,
+      more in a depeg) — fine for a trend/bar-shape study, NOT fine for a basis or funding
+      study, which must use the venue's own quote via ``CCXTSource``.
     """
     if symbol.market_full == "crypto.spot" and "/" in symbol.code:
         base, quote = symbol.code.split("/", 1)
         stable = {"USD", "USDT", "USDC", "BUSD", "TUSD", "DAI"}
         return f"{base.upper()}-{'USD' if quote.upper() in stable else quote.upper()}"
+    if symbol.market_full == "fx.spot" and not symbol.code.endswith("=X"):
+        return f"{symbol.code}=X"
     return symbol.code
 
 

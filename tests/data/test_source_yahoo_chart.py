@@ -225,7 +225,8 @@ def test_supports_crypto_spot() -> None:
         ("crypto.spot.ETH/BTC", "ETH-BTC"),  # non-stable quote kept as-is
         ("crypto.spot.BTC-USD", "BTC-USD"),  # already a Yahoo ticker -> verbatim
         ("us.stock.AAPL", "AAPL"),
-        ("fx.spot.EURUSD=X", "EURUSD=X"),
+        ("fx.spot.EURUSD", "EURUSD=X"),  # canonical raw/EODHD code -> Yahoo's =X suffix
+        ("fx.spot.EURUSD=X", "EURUSD=X"),  # already a Yahoo ticker -> verbatim
     ],
 )
 def test_yahoo_code_translation(symbol: str, expected: str) -> None:
