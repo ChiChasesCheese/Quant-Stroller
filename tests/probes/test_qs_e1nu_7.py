@@ -28,6 +28,7 @@ from pandas.testing import assert_frame_equal, assert_series_equal
 
 from quant.data.cn_ashare import (
     cn_adjusted_close,
+    cn_archive_root,
     cn_axis,
     cn_axis_available,
     cn_axis_shards,
@@ -539,6 +540,15 @@ def test_cn_root_reads_the_env_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert cn_root("/explicit") == Path("/explicit")  # an explicit root still wins
     monkeypatch.delenv("CN_DATASET")
     assert cn_root() == Path.home() / "dataset" / "cn_stock"
+
+
+def test_both_roots_expand_a_literal_tilde(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deploy commands pass ``CN_DATASET=~/dataset/cn_stock``; an unexpanded ``~`` would
+    resolve to a directory that does not exist rather than failing loudly."""
+    monkeypatch.setenv("CN_DATASET", "~/dataset/cn_stock")
+    monkeypatch.setenv("FORNAX_DATASET", "~/dataset")
+    assert cn_root() == Path.home() / "dataset" / "cn_stock"
+    assert cn_archive_root() == Path.home() / "dataset"
 
 
 # ------------------------------------------------------------------------- the rewritten files ---

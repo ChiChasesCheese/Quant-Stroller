@@ -48,8 +48,14 @@ def cn_root(root: str | Path | None = None) -> Path:
     accessors below; when it genuinely needs the directory (an availability message, a
     sibling archive) it calls this rather than re-deriving the path, so the layer-discipline
     gate has a single honest entry instead of sixteen hand-rolled ones (qs-e1nu.7).
+
+    A leading ``~`` is expanded: the deploy commands pass ``CN_DATASET=~/dataset/cn_stock`` and a
+    shell that does not expand it (``ssh host 'python ...'`` quoting, a systemd unit) would
+    otherwise hand us a literal ``~`` directory that silently does not exist. podK already did
+    this expansion by hand; doing it here keeps every caller on the same rule.
     """
-    return Path(root or os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
+    raw = root or os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))
+    return Path(os.path.expanduser(str(raw)))
 
 
 def cn_archive_root(root: str | Path | None = None) -> Path:
