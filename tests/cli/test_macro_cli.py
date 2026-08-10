@@ -25,7 +25,7 @@ def test_macro_ingest_invokes_loader() -> None:
             "value": [4.4, 4.33],
         }
     )
-    with patch("quant.cli.load_macro", return_value=fake) as loader:
+    with patch("quant.data.commands.load_macro", return_value=fake) as loader:
         result = CliRunner().invoke(cli, ["macro-ingest", "-s", "UST10Y", "--start", "2024-06-01"])
     assert result.exit_code == 0, result.output
     loader.assert_called_once()

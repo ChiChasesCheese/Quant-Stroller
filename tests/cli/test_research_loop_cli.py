@@ -30,7 +30,7 @@ def test_research_loop_approve_rejects_when_not_awaiting_hitl(tmp_path: Path) ->
 def test_research_loop_tick_uses_click_runner_not_judgment(tmp_path: Path) -> None:
     ck = tmp_path / "loop.json"
     with patch(
-        "quant.cli.ClickPhaseRunner.run",
+        "quant.experiment.commands.ClickPhaseRunner.run",
         return_value=PhaseResult(exit_code=0, stdout="harvested", meta={}),
     ) as run:
         result = CliRunner().invoke(cli, ["research-loop", "tick", "--checkpoint", str(ck)])
