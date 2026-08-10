@@ -10,12 +10,15 @@ runs in a fornax scratch dir and lost 33 more to a CI ``git clean``.
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from quant.experiment.ledger import (
     LEDGER_ENV,
+    LedgerReadDegraded,
     LedgerRoot,
     family_history,
     load_ledger,
@@ -107,3 +110,39 @@ def test_load_ledger_reads_a_single_file_snapshot(tmp_path) -> None:  # type: ig
 def test_load_ledger_empty_root_is_empty_frame(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert load_ledger(tmp_path / "nothing").empty
     assert isinstance(load_ledger(tmp_path), pd.DataFrame)
+
+
+# ADR-0004 买的是无锁并行写,代价付在读侧:一个正被三个进程追加的目录是移动靶。
+# 生产里的形态是 duckdb 对 churn 中目录做 listing 的 TProtocolException(事后串行重读
+# 干净、无文件损坏);这里用「混一个读不动的文件」构造,走的是同一条容错路径。
+
+
+def test_one_unreadable_file_does_not_blind_the_whole_history(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    root = tmp_path / "led"
+    record(_row("a1", "fam"), root=root)
+    record(_row("a2", "fam"), root=root)
+    good = (root / "a1.parquet").read_bytes()
+    (root / "torn.parquet").write_bytes(good[: len(good) // 2])
+    with pytest.warns(LedgerReadDegraded):
+        df = load_ledger(root)
+    assert sorted(df["exp_id"]) == ["a1", "a2"]
+
+
+def test_a_dropped_row_is_never_dropped_quietly(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """少读一行 = 少收一次 trial 费。跳过可以,静默不行 —— 少收是唯一不许悄悄发生的方向。"""
+    root = tmp_path / "led"
+    record(_row("a1", "fam"), root=root)
+    (root / "torn.parquet").write_bytes(b"not a parquet")
+    with pytest.warns(LedgerReadDegraded, match="UNDER-charge") as caught:
+        load_ledger(root)
+    assert "torn.parquet" in str(caught[0].message)
+
+
+def test_a_clean_directory_reads_without_any_warning(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """容错不许变成「悄悄少读」:目录干净时既不丢行,也不该有噪音。"""
+    root = tmp_path / "led"
+    for i in range(4):
+        record(_row(f"a{i}", "fam"), root=root)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", LedgerReadDegraded)
+        assert sorted(load_ledger(root)["exp_id"]) == ["a0", "a1", "a2", "a3"]
