@@ -36,15 +36,18 @@
   - `tests/probes/test_qs_e1nu_7.py`(32 条)把**每个旧 loader 的函数体逐字钉在测试里**,在带
     停牌行、缺 `money` 列、缺整份 parquet、多指数成分重叠的合成 jqdata 树上与新访问口
     `assert_frame_equal(check_exact=True)`。「逐字」是可核的:AST 归一化(去 docstring、模块全局
-    换参数名、丢 `print`)后,12 个 `legacy_*` 与 `origin/main` 上 **17 个** pod 函数逐一相等
-    (`legacy_pit_universe_single` 一个人对上 podF/podF2/podI/podJ/podL 五份)。**上一版有一处
-    未披露的删改**:`legacy_pit_universe_union` 少了 podD 的 `comp["code"].map(_norm_code)`。
-    现已加回,并且「它在成分文件上是恒等」不再是注释而是断言
+    换参数名、丢 `print`)后,13 个 `legacy_*` 里 **12 个与 `origin/main` 上 17 个 pod 函数逐一
+    相等**(`legacy_pit_universe_single` 一个人对上 podF/podF2/podI/podJ/podL 五份);第 13 个
+    (smoke e2e)多**一处已声明的偏离**——把 `print` 消费掉的 `fac_lo`/`fac_hi` 改成返回值,写在
+    它自己的 docstring 里。**上一版有一处未披露的删改**:`legacy_pit_universe_union` 少了 podD 的
+    `comp["code"].map(_norm_code)`。现已加回,并且「它在成分文件上是恒等」不再是注释而是断言
     (`test_pod_d_norm_code_is_the_identity_on_component_files`,真档案上的计数进收据)。
-  - 新钉三处上一版漏掉的:**podB 的长表**(`cn_index_components` vs `_load_components`,断言行数
+  - 新钉五处上一版漏掉的:**podB 的长表**(`cn_index_components` vs `_load_components`,断言行数
     ——`pivot_table` 会把重复行折成同值,去重只在长表行数上可见,所以第 113 行那句
     "the union must de-duplicate" 之前是空头支票);**podK 的取数规则**(见下);**流式缝**
-    (`cn_iter_price_frames` 拉一次只读一个文件,数 `read_parquet` 调用次数)。
+    (`cn_iter_price_frames` 拉一次只读一个文件,数 `read_parquet` 调用次数);**smoke e2e 的
+    factor 区间**(本轮唯一动了算术、不只是 I/O 的改写);**「有 parquet 但缺必需列」**(旧
+    fixture 只有「整份文件都没有」和「缺可选列 money」两种,必需列缺席这条契约从没被验过)。
   - 变异测试:删去重 / 丢 `dtype=float` / 脏值改成 coerce / 让迭代器变 eager / 把折叠退回两段 /
     去掉字面量环境 / 丢掉 `fields` 面板 / `need` 忘掉 adjust 列 / 让成分码变裸码——**9 条改坏
     9 条被杀**。头两条在上一版是存活的;`need` 那条在补「有 parquet 但缺必需列」的档案之前也
