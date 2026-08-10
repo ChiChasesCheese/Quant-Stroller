@@ -4,6 +4,11 @@
 覆盖:中国期货(continuous + 期限carry + 持仓龙虎)· 中国期权(ATM IV via BS 反推)·
 商品现货 · 全球股票(12 国 npz)· FX · 加密。A股/美股已有 cn_panel / quant.data.raw,不在此。
 
+**读 npz 的那三个(全球股票 / FX / 加密)宇宙是 vendor 的当前在市快照,不是 PIT 名单** ——
+退市 / 下架的名字不在 ``pairs.txt`` 里,幸存者偏差随之进入任何横截面结果。逐个 loader 的
+docstring 写了各自的实测状态(只有 ``stock_data/us`` 量过),另见 ``NpzMatrixSource``
+(qs-5kkj / qs-e1nu.17)。
+
 每个 loader 返回 dict[str, DataFrame],至少含 close;能有的加 volume/oi/carry/iv。
 只读 ``$FORNAX_DATASET``(默认 ``~/dataset``,vendor 只读),不写——**fornax-gated**:本机无数据时
 loader 抛 FileNotFoundError,只在 fornax(或挂了 ``~/dataset`` 的机器)上跑。A股/美股已有
@@ -37,7 +42,13 @@ __all__ = [
 
 
 def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
-    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。"""
+    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。
+
+    三个 npz loader 的公共缝。``names`` 直接来自 ``pairs_file`` —— 也就是 vendor 的**当前在市
+    快照**,不是 PIT 名单;这里保留 NaN 而不前向填充,那是**填充规则,不是覆盖范围**。警示与
+    实测见调用方(:func:`global_equity_panel` / :func:`fx_panel` / :func:`crypto_panel`)与
+    :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(qs-5kkj / qs-e1nu.17)。
+    """
     arr = np.load(path, allow_pickle=True)["data"]
     names = [x.strip() for x in Path(pairs_file).read_text().splitlines() if x.strip()]
     ts = np.load(ts_file, allow_pickle=True)
@@ -234,7 +245,24 @@ def commodities_panel() -> dict[str, pd.DataFrame]:
 
 # ---------------- 全球股票 ----------------
 def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
-    """stock_data/<country> npz -> (date x ticker) close/volume。"""
+    """stock_data/<country> npz -> (date x ticker) close/volume。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在市 ticker 列表向前回填,退市的名字根本不在矩阵里,幸存者偏差(survivor-biased)极重。
+    2026-08-02 实测 ``stock_data/us``(51 687 ticker x 16 778 日,1962→2026):在有 ≥250 观测的
+    46 657 只里,末次观测年份只有 6 个取值且全部 ≥2021 —— 64 年零退市;ENRN / LEH / WCOM /
+    TWTR / ATVI / SIVB / FRC 一只都不在。11 个非美目录出自同一条 vendor 管线,但**未实测** ——
+    没量过不等于干净。
+
+    :func:`_npz_panel` 保留 NaN 而不前向填充,这很容易被读成「退市的名字在里面」——**填充规则
+    不是覆盖范围**,它不说明哪些 ticker 进了快照。偏差方向是让结果变好看 ⇒ 站在一个**已经为负**
+    的判决背后是安全的(甚至更死),站在一个**为正**的横截面选股判决背后不可采信;对冲腿、机制
+    原型、管道测试可用。
+
+    完整实测与用途边界见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批
+    npz 的另一条路),契约 ``config/data_contracts/global_equity.yaml``(``pit: false``);
+    票 qs-5kkj / qs-e1nu.17。
+    """
     base = f"{DS}/stock_data/{country}"
     out = {}
     for field, fn in [("close", "adjusted_close.npz"), ("volume", "volume.npz")]:
@@ -246,11 +274,39 @@ def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
 
 # ---------------- FX / 加密 ----------------
 def fx_panel() -> dict[str, pd.DataFrame]:
+    """fx_data npz -> (date x pair) close。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在报价的货币对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
+    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。
+
+    但 ``fx_data`` 本身**未实测**,而且货币对宇宙不是股票退市宇宙:货币对是因改制 / 换锚 / 欧元
+    legacy 退役而离场,不是因破产,所以效应的**大小甚至方向都未知**。契约的 ``pit: false`` 记录
+    的是「PIT 这个主张没有证据」,**不是**「偏差已被量化」——别把这里的谨慎当成一次实测引用。
+
+    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
+    ``config/data_contracts/fx_rates.yaml``;票 qs-5kkj / qs-e1nu.17。
+    """
     b = f"{DS}/fx_data"
     return {"close": _npz_panel(f"{b}/close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")}
 
 
 def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.DataFrame]:
+    """crypto_data npz -> (date x coin) close,按成交额取 top-N 并剔除数据故障。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在交易的交易对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
+    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。``crypto_data``
+    本身**未实测**;契约的 ``pit: false`` 记录的是「PIT 这个主张没有证据」,不是「偏差已被量化」。
+
+    这里有**两层**不同的收缩,别混:``top`` / ``since`` / 故障过滤是本函数**故意**做的横截面裁剪
+    (可复现、可调参);快照宇宙是**上游 vendor 已经做掉**的裁剪,调什么参数都找不回来。死掉的
+    币和下架的交易对正是快照最会丢的那一群,而加密的下架率很高 ⇒ 任何**正**的横截面结果在换成
+    含下架的宇宙重跑之前都算未证实。
+
+    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
+    ``config/data_contracts/crypto_prices.yaml``;票 qs-5kkj / qs-e1nu.17。
+    """
     b = f"{DS}/crypto_data"
     cl = _npz_panel(f"{b}/adjusted_close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")
     vl = _npz_panel(f"{b}/volume.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy").reindex_like(cl)

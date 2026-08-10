@@ -70,11 +70,17 @@ _REPO = _ADAPTER.parents[4]  # src/quant/data/sources/<file> -> 仓根
 #: CN 的 PIT 成分宇宙**确实**含退市名,说它们 survivorship-free 是对的。把闸改成全仓扫会
 #: 立刻常亮,而一道常亮的闸等于没有闸(qs-pfpf 的学费)。要扩的是这份清单本身:**任何新的
 #: npz 面板消费方都要加进来**。
+#:
+#: `quant/data/crossasset.py` 是按这条规矩加进来的(qs-e1nu.17):它的 `global_equity_panel` /
+#: `fx_panel` / `crypto_panel` 绕开 `NpzMatrixSource` 读**同一批** npz,当时 docstring 零警示
+#: —— 沉默,所以本白名单的「假主张」那一侧对它一直是绿的,而读者照样什么都不知道。补上警示
+#: 之后它才有资格进来:从此这条闸对它两侧都管用。
 _NOTES = (
     _REPO / "research" / "fornax_data_cache.md",
     _REPO / "research" / "fornax_data_prep.py",
     _REPO / "research" / "intl_cross_section_e2e.py",
     _REPO / "qlib_lab" / "configs" / "us_dev25_demo.yaml",
+    _REPO / "src" / "quant" / "data" / "crossasset.py",
 )
 
 
@@ -156,10 +162,14 @@ def test_the_adapter_still_carries_an_explicit_survivor_bias_warning() -> None:
 
 
 def test_the_research_notes_do_not_repeat_the_claim() -> None:
-    """这条主张一共有五份抄本(adapter + 这四份消费方文件),描述的是同一批矩阵。
+    """`_NOTES` 里每一份消费方描述的都是同一批矩阵,谁都不许再说那句假话。
 
-    只改 adapter 会留下四处仍然看着可信的假证 —— 而读缓存说明、或者照着 qlib 配方跑挖掘的
-    人,未必会去读 adapter。
+    只改 adapter 会留下一批仍然看着可信的假证 —— 而读缓存说明、照着 qlib 配方跑挖掘、或者
+    直接调 `crossasset` 三个 loader 的人,未必会去读 adapter。
+
+    **刻意不在这里写抄本总数。** 清单是要随新消费方增长的(qs-e1nu.17 就加了一份),而一个
+    抄进散文的计数会在下一次增长时静默变成假话 —— 正是本票在修的那种毛病。数量看
+    `_NOTES` 本身。
     """
     repeated = {p.name: claim_lines(p.read_text(encoding="utf-8")) for p in _NOTES}
 

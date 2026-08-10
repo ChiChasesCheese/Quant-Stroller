@@ -15,10 +15,19 @@ cadence: daily
 freshness_sla_days: 30
 adjustment: spot rate (no carry)
 timezone: UTC
-pit: true
+pit: false
 legality:
   min_rows: 500
 provenance: fornax fx_data npz (938 pairs); loader fx_panel
 owner: xa-data
-notes: 'price panel complete; carry (rate differential) — the #1 FX alpha input — is NOT here, must be
-  sourced separately.'
+notes: >-
+  price panel complete; carry (rate differential) — the #1 FX alpha input — is NOT here, must be
+  sourced separately. That completeness is about FIELDS, not about the universe. NOT point-in-time
+  in the UNIVERSE dimension, which is why pit is false: pairs.txt is the vendor's currently-listed
+  snapshot back-filled through history, the same npz construction (pairs.txt + timestamps.npy +
+  matrix) that was measured survivor-biased on stock_data/us (qs-5kkj). fx_data itself has NOT been
+  measured, and a currency-pair universe is not a stock-delisting universe — pairs leave by
+  redenomination, peg or euro-legacy retirement rather than by bankruptcy, so both the size and the
+  sign of the effect here are unknown. pit: false records that the PIT claim is unsupported, not
+  that a bias has been quantified. Construction and usage boundary: NpzMatrixSource
+  (src/quant/data/sources/npz_matrix_src.py); tickets qs-5kkj / qs-e1nu.17.
