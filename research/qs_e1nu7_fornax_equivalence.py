@@ -28,8 +28,10 @@ Exit status is non-zero if any check fails, so a red run cannot be mistaken for 
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
+import os
 import platform
 import socket
 import subprocess
@@ -499,18 +501,39 @@ def legacy_price_panels_j_from(frames: dict[str, pd.DataFrame]) -> dict[str, pd.
     return {k: pd.DataFrame(v).sort_index() for k, v in cols.items()}
 
 
+# The files whose behaviour this receipt certifies. Their content hashes go into the receipt so a
+# reviewer can check that the code which produced it is the code in the tree — a self-reported
+# commit SHA cannot be checked, and this receipt exists precisely because the last one could not be.
+CERTIFIED_SOURCES = (
+    "src/quant/data/cn_ashare.py",
+    "research/qs_e1nu7_fornax_equivalence.py",
+    "research/pods/podB_index_recon/eval.py",
+    "research/pods/podD_margin_flow/eval.py",
+    "research/pods/podH_cn_option_varharvest/eval.py",
+    "research/pods/podI_lockup_supply/eval.py",
+    "research/pods/podJ_call_auction/eval.py",
+    "research/pods/podK_futures_member/eval.py",
+)
+
+
 def provenance(root: Path) -> dict[str, Any]:
     def git(*args: str) -> str:
         return subprocess.run(
             ["git", *args], capture_output=True, text=True, check=False, cwd=HERE.parent
         ).stdout.strip()
 
+    repo = HERE.parent
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "generated_by": "research/qs_e1nu7_fornax_equivalence.py",
-        "commit": git("rev-parse", "HEAD"),
+        "commit": git("rev-parse", "HEAD") or os.environ.get("QS_E1NU7_COMMIT", ""),
         "commit_subject": git("log", "-1", "--format=%s"),
         "worktree_dirty": bool(git("status", "--porcelain")),
+        "source_sha256": {
+            rel: hashlib.sha256((repo / rel).read_bytes()).hexdigest()
+            for rel in CERTIFIED_SOURCES
+            if (repo / rel).is_file()
+        },
         "host": socket.gethostname(),
         "platform": platform.platform(),
         "python": sys.version.split()[0],

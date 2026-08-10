@@ -283,6 +283,36 @@ def legacy_adjusted_close_panel(price_dir: Path, codes: list[str]) -> pd.DataFra
     return pd.DataFrame(cols).sort_index()
 
 
+def legacy_adjusted_close_panel_smoke(
+    price_dir: Path, codes: list[str]
+) -> tuple[pd.DataFrame, float, float]:
+    """``cn_ashare_smoke_e2e._adjusted_close_panel``.
+
+    One declared deviation beyond the two blanket ones: the loop's ``fac_lo`` / ``fac_hi``
+    diagnostics are RETURNED rather than printed, because the rewrite computes them from the
+    ``factor`` panel instead of the loop and that arithmetic is what has to be compared.
+    """
+    cols: dict[str, pd.Series] = {}
+    fac_lo, fac_hi = 1.0, 1.0
+    for code in codes:
+        fp = price_dir / f"{code}.parquet"
+        if not fp.exists():
+            continue
+        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused"])
+        df = df[df["paused"] == 0.0]  # drop suspended days (no real trading)
+        if df.empty:
+            continue
+        ts = pd.to_datetime(df["date"], utc=True)
+        adj = (df["close"] * df["factor"]).to_numpy()
+        cols[code] = pd.Series(adj, index=ts)
+        fac_lo, fac_hi = (
+            min(fac_lo, float(df["factor"].min())),
+            max(fac_hi, float(df["factor"].max())),
+        )
+    panel = pd.DataFrame(cols).sort_index()
+    return panel, fac_lo, fac_hi
+
+
 def legacy_price_panels_d(price_dir: Path, codes: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """podD ``_price_panels`` — adjusted close plus the yuan-turnover panel."""
     close_cols: dict[str, pd.Series] = {}
@@ -570,6 +600,33 @@ def test_price_frames_feed_pod_i_loader_unchanged(archive: Path) -> None:
     new_close = cn_price_panels(frames=frames, adjust=("close",))["close_adj"]
     assert_frame_equal(old_close, new_close, check_exact=True)
     assert old_limit.shape == old_close.shape and old_liq.notna().any()
+
+
+def test_smoke_e2e_single_pass_matches_the_two_diagnostics_and_the_panel(archive: Path) -> None:
+    """``cn_ashare_smoke_e2e`` was the one caller whose arithmetic moved, not just its I/O.
+
+    It needed the adjusted panel AND the factor range, and the eager rewrite got the range by
+    holding every frame. Asking ``cn_price_panels`` for the ``factor`` panel alongside
+    ``close_adj`` gets both from one streaming pass — but only if the two panels cover exactly the
+    same bars, which is what this asserts (``need`` is unchanged: ``factor`` was already required
+    by ``adjust=("close",)``, so no code enters or leaves the universe either).
+    """
+    old_panel, old_lo, old_hi = legacy_adjusted_close_panel_smoke(
+        archive / "daily" / "price", CODES
+    )
+    panels = cn_price_panels(CODES, root=archive, fields=("factor",), adjust=("close",))
+    factor, new_panel = panels["factor"], panels["close_adj"]
+
+    assert_frame_equal(old_panel, new_panel, check_exact=True)
+    assert min(1.0, float(factor.min().min())) == old_lo
+    assert max(1.0, float(factor.max().max())) == old_hi
+    # asking for the extra panel must not change which codes survive the column requirement
+    assert list(factor.columns) == list(new_panel.columns)
+    assert_frame_equal(
+        cn_price_panels(CODES, root=archive, adjust=("close",))["close_adj"],
+        new_panel,
+        check_exact=True,
+    )
 
 
 def test_iter_price_frames_yields_exactly_what_the_dict_holds(archive: Path) -> None:
