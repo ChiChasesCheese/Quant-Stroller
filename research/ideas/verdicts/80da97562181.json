@@ -1,0 +1,11 @@
+{
+  "idea_id": "80da97562181",
+  "decision": "reject",
+  "rationale": "DC养老金mean-variance寿险配置的理论最优控制,与本仓系统化交易/alpha生产无关,无可测信号、无数据路径",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-11",
+  "ticket_id": ""
+}
