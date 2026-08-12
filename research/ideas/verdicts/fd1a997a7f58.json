@@ -1,0 +1,11 @@
+{
+  "idea_id": "fd1a997a7f58",
+  "decision": "reject",
+  "rationale": "细分垂直赛道(临床阶段跨境生物科技估值),依赖临床试验/监管里程碑等本仓 DataProvider 尚未覆盖的数据轴,且是多智能体 LLM 估值方法论而非具体可测信号;数据路径不清晰、范围过窄,拒绝。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-12",
+  "ticket_id": ""
+}
