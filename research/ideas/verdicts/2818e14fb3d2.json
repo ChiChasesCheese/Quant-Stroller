@@ -1,0 +1,11 @@
+{
+  "idea_id": "2818e14fb3d2",
+  "decision": "reject",
+  "rationale": "Russell 2000 小盘 LLM 新闻情绪+宏观+技术信号(GPT-4o mini 情绪、alpha/beta 触发分离、不确定性注入协方差)。核心仍消费新闻情绪数据轴,该轴已有 SentimentSource/news_sentiment 覆盖与既有情绪因子票(37276659bc81/a04a94e41669 等历史判决同口径:情绪相关新发现并入既有情绪票而非新开);alpha/beta 触发分离与不确定性协方差注入是组合构建技巧而非独立信号,且 Russell 2000 PIT 小盘成分名单本仓无现成数据路径(需另立数据缺口票才能测),不满足 rubric (b)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-13",
+  "ticket_id": ""
+}

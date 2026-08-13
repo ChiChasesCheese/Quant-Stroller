@@ -1,0 +1,11 @@
+{
+  "idea_id": "d00984b84700",
+  "decision": "accept",
+  "rationale": "arXiv 2608.12251——1027只美股+独立日本面板 walk-forward 复现,capacity-matched MLP 基线严格对照,regime 信息只入 gating 而非直接输入(直接拼接会降低训练稳定性与精度,这是本文关键可迁移工程结论)。数据路径就绪:5日已实现波动率可直接从现有 bars/panel 计算,不需新数据轴。产出为波动率预测(VaR 校准改进),按 stack 术语落在 overlay/risk 层(vol-target 类信号),与既有 momentum/价量 alpha family 正交,不与已知任何开放票重复(bd search: volatility forecast/regime/mixture of experts 均无命中)。speculative 部分:MoE 架构工程量不小,暂不到 p0,先按 p1 排。",
+  "priority": 1,
+  "module": "risk",
+  "title": "研究:regime-gated残差MoE截面波动率预测(risk overlay候选输入)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-13",
+  "ticket_id": "✓ Created issue: qs-75xx — 研究:regime-gated残差MoE截面波动率预测(risk overlay候选输入)\n  Priority: P1\n  Status: open"
+}
