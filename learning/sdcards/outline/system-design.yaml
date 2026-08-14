@@ -1,0 +1,87 @@
+# System design 知识点提纲 v1
+# 结构：domain → area → topic → points（每个 point ≈ 1–4 张卡的候选主张）
+# 骨架 = system-design-primer 词汇表；`modern: true` 的 area = primer 缺失的 2026 现代补丁
+# （主要来源 DDIA 2e、公司工程博客）。制卡时 outline 路径写入卡片 frontmatter 的 outline 字段。
+
+domain: system-design
+areas:
+  - id: fundamentals
+    title: 权衡基本面
+    topics:
+      - id: performance-vs-scalability
+        points: [性能 vs 可扩展性的定义边界, 垂直/水平扩展的成本曲线]
+      - id: latency-vs-throughput
+        points: [延迟与吞吐的独立性, p50/p99/p999 的含义与陷阱, 尾延迟放大 (fan-out)]
+      - id: cap-and-pacelc
+        points: [CAP 的准确表述与常见误读, PACELC 补充了什么, CP/AP 系统实例]
+
+  - id: consistency
+    title: 一致性与共识
+    modern: true
+    topics:
+      - id: consistency-models
+        points: [线性一致性 vs 可串行化 vs 快照隔离, 单调读/读己之写, jepsen 层级图]
+      - id: consensus
+        points: [Raft 的角色与任期, 为什么需要多数派, 共识与原子提交(2PC)的区别, fencing token]
+      - id: replication
+        points: [单主/多主/无主复制的取舍, 复制滞后的三类异常, quorum 读写 (N/R/W)]
+
+  - id: storage
+    title: 存储引擎与数据平面
+    modern: true
+    topics:
+      - id: storage-engines
+        points: [LSM-tree vs B-tree 的读写放大取舍, WAL 的作用, 压实策略]
+      - id: cloud-native-storage
+        points: [存算分离的动机与代价, 对象存储作主存储 (S3 为底座), Aurora/Neon 类架构的日志即数据库]
+      - id: lakehouse-cdc
+        points: [CDC 是什么/为什么优于双写, Iceberg/湖仓解决的表管理问题, Kafka 作为 log of record]
+      - id: partitioning
+        points: [哈希 vs 范围分区, 热点键的缓解手段, 二级索引的两种分区方式, rebalance 策略]
+
+  - id: messaging
+    title: 异步与消息
+    topics:
+      - id: queues-vs-logs
+        points: [消息队列 vs 日志 (Kafka) 语义差异, 消费者组与分区序, 背压]
+      - id: delivery-semantics
+        modern: true
+        points: [at-least-once 下的幂等消费, exactly-once 的真实含义(端到端), outbox 模式, saga 与补偿事务]
+
+  - id: serving
+    title: 在线服务层
+    topics:
+      - id: caching
+        points: [cache-aside/write-through/write-behind, 失效与 TTL 的取舍, 缓存雪崩/击穿/穿透及对策]
+      - id: load-balancing
+        points: [L4 vs L7, 一致性哈希解决什么, 健康检查与摘除]
+      - id: cdn-and-edge
+        points: [push vs pull CDN, 边缘计算适用场景]
+      - id: api-design
+        points: [REST vs RPC vs GraphQL 选型, 分页三方案(offset/cursor/keyset), 限流算法(令牌桶/漏桶/滑动窗口)]
+
+  - id: reliability
+    title: 可靠性工程
+    modern: true
+    topics:
+      - id: slo
+        points: [SLI/SLO/SLA 区别, 错误预算如何驱动发布决策, burn rate 告警]
+      - id: resilience-patterns
+        points: [超时/重试/退避+抖动的正确组合, 熔断器状态机, 舱壁隔离, 重试风暴与 retry budget]
+      - id: multi-region
+        points: [多区域三种形态(灾备/双活/就近), 故障切换的数据一致性代价, region 级演练]
+
+  - id: ai-serving
+    title: AI 数据系统
+    modern: true
+    topics:
+      - id: vector-retrieval
+        points: [向量检索 ANN 索引直觉 (HNSW/IVF), RAG 数据链路, embedding 版本管理]
+      - id: inference-serving
+        points: [推理服务与普通微服务的差异 (batch/KV cache/GPU 利用率)]
+
+  - id: fintech-depth
+    title: 支付与清结算（个人深度域，后续独立成 outline/fintech-payments.yaml）
+    topics:
+      - id: ledger
+        points: [复式记账在系统里的表达, 幂等键设计, 对账三阶段(捕获/匹配/差异处理), 资金流 vs 信息流分离]
