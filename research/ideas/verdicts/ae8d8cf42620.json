@@ -1,0 +1,11 @@
+{
+  "idea_id": "ae8d8cf42620",
+  "decision": "reject",
+  "rationale": "FlowLOB is a generative LOB simulator (HKEX-trained), not an alpha signal — tool not testable alpha; also no HKEX data path (SOT covers us/fx/crypto/cn only)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-14",
+  "ticket_id": ""
+}

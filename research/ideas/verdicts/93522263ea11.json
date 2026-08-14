@@ -1,0 +1,11 @@
+{
+  "idea_id": "93522263ea11",
+  "decision": "reject",
+  "rationale": "Bank ALM interest-rate forecasting proof-of-concept (proprietary European-bank platform, topic modeling + sentiment + BVAR) — not a testable trading alpha, no reproducible data/method path",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-14",
+  "ticket_id": ""
+}
