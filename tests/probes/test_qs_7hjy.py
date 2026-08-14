@@ -37,7 +37,7 @@ import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import OrderSide
+from quant.core.types import OrderSide, Position
 
 SYM = Symbol.parse("us.stock.AAPL")
 
@@ -61,7 +61,7 @@ def _long_100_at_10() -> PaperBroker:
     return broker
 
 
-def _only_position(broker: PaperBroker) -> object:
+def _only_position(broker: PaperBroker) -> Position:
     positions = broker.positions()
     assert len(positions) == 1, f"expected exactly one position, got {positions}"
     return positions[0]
