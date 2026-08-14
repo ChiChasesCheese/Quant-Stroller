@@ -725,7 +725,7 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     but the historical rows remain and the scoreboard still presents them as wins. Showing them
     silently is the second act of the same mistake, so they are marked instead.
 
-    Three reasons, reported together rather than one at a time — a row can have all three and
+    Four reasons, reported together rather than one at a time — a row can have all four and
     fixing them one per round wastes a round each:
 
     * ``no benchmark`` — an overlay claims an increment over a naked leg; without the leg the
@@ -733,7 +733,14 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     * ``no span`` — the gate's severity is entirely a function of sample length, so an unrecorded
       span means the verdict cannot be re-derived (qs-4hvf);
     * ``below floor`` — clearing a delta says nothing about whether the absolute level is worth
-      trading.
+      trading;
+    * ``beta dominated`` — the row's own tearsheet says its Sharpe is mostly market beta
+      (qs-e1nu.35). This is the same objection as ``below floor`` seen from the other side:
+      below-floor guards "cleared a delta ≠ the absolute level is tradable", and this one guards
+      "the absolute level is high ≠ this strategy earned it". Note the asymmetry with
+      ``gate_report_beta_dominated``, which is WARN by design and right to be — a deliberate
+      beta-tilt pod is legitimate, so it must not FAIL; but legitimate is not the same as
+      unqualified, and the board is where the qualification belongs.
 
     Only PASS rows are audited: a REJECT missing its span is a bookkeeping gap, not something
     anyone staked money on.
@@ -752,6 +759,17 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     )
     span = rows["ts_n_obs"] if "ts_n_obs" in rows.columns else pd.Series(pd.NA, index=rows.index)
     sharpe = pd.to_numeric(rows.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+    # The row's OWN verdict on itself. Reading the recorded flag rather than re-deriving it from
+    # ts_beta / ts_alpha_sharpe keeps one definition of "beta dominated" (Tearsheet.beta_dominated
+    # measures the FITTED-beta residual, which a leverage-blind ratio here would get wrong), and a
+    # legacy row that predates the tearsheet stays silent instead of being judged by a rule that
+    # did not exist when it ran.
+    dominated = (
+        rows["ts_beta_dominated"]
+        if "ts_beta_dominated" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
+    alpha = pd.to_numeric(rows.get("ts_alpha_sharpe", pd.Series(dtype=float)), errors="coerce")
 
     reasons: list[str] = []
     for i in rows.index:
@@ -763,6 +781,13 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
         s = sharpe.get(i)
         if pd.notna(s) and float(s) < MIN_DEPLOYABLE_SHARPE:
             why.append(f"below floor (Sharpe {float(s):.3f} < {MIN_DEPLOYABLE_SHARPE})")
+        d = dominated.get(i)
+        if pd.notna(d) and bool(d):
+            a = alpha.get(i)
+            residual = (
+                f"residual alpha {float(a):+.3f}" if pd.notna(a) else "residual alpha unrecorded"
+            )
+            why.append(f"beta dominated ({residual}, not this book's own)")
         reasons.append("; ".join(why))
     rows["reason"] = reasons
     return rows[rows["reason"] != ""]
@@ -815,6 +840,106 @@ def _headline_index(pool: pd.DataFrame) -> Any:
     """
     scores = pd.to_numeric(pool["sharpe"], errors="coerce")
     return scores.idxmax() if bool(scores.notna().any()) else pool.index[0]
+
+
+#: Columns that describe an OUTCOME rather than a label. Two rows agreeing on every one of them
+#: ran the same book, whatever ``family=`` each was typed under: the realized scoring window, the
+#: parameterisation, the turnover, and the whole tearsheet. Deliberately excludes ``family`` /
+#: ``exp_id`` / ``arm`` / ``n_trials`` — those are exactly what a second recording of one book is
+#: free to differ on, and keying on them is how the duplicate stayed invisible.
+_RESULT_FIELDS: tuple[str, ...] = (
+    "oos_start",
+    "oos_end",
+    "oos_n_bars",
+    "periods_per_year",
+    "lookback",
+    "holding",
+    "market",
+    "stack",
+    "turnover_ann",
+    "ts_n_obs",
+    "ts_beta",
+    "ts_alpha_sharpe",
+    "ts_cagr",
+    "ts_max_drawdown",
+)
+
+
+def _book_fingerprint(df: pd.DataFrame) -> pd.Series:
+    """A per-row identity for "the same book", or ``""`` when the row cannot be identified.
+
+    Keyed on the BIT PATTERN of ``sharpe`` (``repr`` of the float, all 17 significant digits)
+    plus every result field the frame carries. A backtest reproducing another's Sharpe to the
+    last bit — and agreeing on the scoring window, the parameters and the whole tearsheet — is
+    not a coincidence at 53 bits of mantissa; it is the same run recorded twice. Rounding here
+    would trade that certainty for a similarity threshold nobody can defend, so it stays exact.
+
+    A row with no finite Sharpe gets ``""`` and matches nothing, including other blank rows:
+    an unidentifiable row must not be pulled into a group and take a verdict from it.
+    """
+    sharpe = pd.to_numeric(df.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+    parts = [sharpe.map(lambda v: repr(float(v)) if pd.notna(v) else "")]
+    for col in _RESULT_FIELDS:
+        if col in df.columns:
+            parts.append(df[col].map(lambda v: "" if pd.isna(v) else repr(v)))
+    joined = parts[0].copy()
+    for extra in parts[1:]:
+        joined = joined.str.cat(extra, sep="|")
+    return joined.where(sharpe.notna(), "")
+
+
+def _charge(df: pd.DataFrame) -> pd.Series:
+    """What each row was charged for multiple testing — never-lenient, so the larger figure wins.
+
+    ``n_trials_effective`` is the family-history-aware charge and ``n_trials`` the run's own
+    budget; a row carrying both is charged the higher, and a row carrying neither is charged 0
+    rather than excused, so it can never outrank a row that declared something.
+    """
+    eff = pd.to_numeric(df.get("n_trials_effective", pd.Series(dtype=float)), errors="coerce")
+    own = pd.to_numeric(df.get("n_trials", pd.Series(dtype=float)), errors="coerce")
+    return pd.concat([eff, own], axis=1).max(axis=1, skipna=True).fillna(0.0)
+
+
+def _verdict_at_highest_charge(df: pd.DataFrame, fp: pd.Series) -> dict[str, tuple[str, str]]:
+    """For each book on the ledger, the ``(verdict, blocked_by)`` recorded at its highest charge.
+
+    The Deflated Sharpe's billing boundary is ``family``, and ``family=`` is free text at the
+    call site: renaming an arm zeroes ``family_history`` and the same book is re-charged from
+    scratch, so one book can sit on the log as a cheap PASS and an expensive REJECT at once
+    (qs-e1nu.34 — it happened twice, both times landing on the PASS board). ``_cumulative_trials``
+    already states the rule this restores: a charge is never forgiven. The honest verdict for a
+    book is therefore the one it got when it was charged in full.
+
+    Ties go to the harsher verdict for the same reason — where the log disagrees with itself at
+    equal charge, presenting the lenient side is a choice, and it is the one choice this module
+    exists to refuse.
+
+    ``fp`` is passed in rather than recomputed so that the map and its lookups are keyed by the
+    SAME frame. Fingerprinting the ledger here and the headline rows later reads as equivalent
+    and is not: by then the projection has back-filled ``market``, which silently adds a field to
+    one side of the key and nothing ever matches — a duplicate-detector that always answers "no
+    duplicates" looks exactly like a clean ledger.
+    """
+    if "verdict" not in df.columns:
+        return {}
+    charge = _charge(df)
+    blocked = df["blocked_by"] if "blocked_by" in df.columns else pd.Series("-", index=df.index)
+    honest: dict[str, tuple[str, str]] = {}
+    best_charge: dict[str, float] = {}
+    for i in df.index:
+        key = str(fp.get(i, ""))
+        if not key:
+            continue
+        c = float(charge.get(i, 0.0))
+        verdict = str(df["verdict"].get(i, ""))
+        seen = best_charge.get(key)
+        harsher_tie = (
+            seen is not None and c == seen and honest[key][0] == "PASS" and verdict != "PASS"
+        )
+        if seen is None or c > seen or harsher_tie:
+            best_charge[key] = max(c, seen if seen is not None else c)
+            honest[key] = (verdict, str(blocked.get(i, "-")))
+    return honest
 
 
 def _projection_keys(ledger: pd.DataFrame) -> pd.DataFrame:
@@ -964,6 +1089,26 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     )
     # 榜首那一行到底是谁的成绩 —— 读者不该需要回去翻日志才知道(qs-e1nu.23)。
     best["arm"] = best["arm"].fillna(ARM_UNDECLARED)
+    # 同一本 book 以不同 family 名入账、因此被重复计费的(qs-e1nu.34):呈现它**收费最高**的
+    # 那一次判决。改名就能让 family_history 归零重收,所以便宜的那一支不是一个更宽松的判决,
+    # 它是同一次搜索的一份没付清的账单。判决与 blocked_by 一起搬过来 —— 只搬判决会留下
+    # 「REJECT 但没有任何闸失败」的行,读起来像投影自己发明了一个否决。
+    fingerprints = _book_fingerprint(df)
+    honest = _verdict_at_highest_charge(df, fingerprints)
+    twin_verdict, twin_blocked = [], []
+    for i in best.index:
+        recorded = (str(best["verdict"].get(i, "")), str(best["blocked_by"].get(i, "-")))
+        twin = honest.get(str(fingerprints.get(i, "")), recorded)
+        twin_verdict.append(twin[0])
+        twin_blocked.append(twin[1])
+    best["verdict"] = twin_verdict
+    best["blocked_by"] = twin_blocked
+    # 榜上那个 alpha —— harness.py 落 ts_* 扁平列时写明的理由就是「so the scoreboard can rank
+    # on ALPHA instead of an absolute Sharpe that may be mostly market beta」,而记分板此前一列
+    # 都没有承载它(qs-e1nu.35)。空 = 这一行没留 tearsheet,不是 0。
+    best["alpha_sharpe"] = pd.to_numeric(
+        best.get("ts_alpha_sharpe", pd.Series(pd.NA, index=best.index)), errors="coerce"
+    )
     # 候选池为空的 family:行留着(工作发生过),但主张列一律不呈现。这里刻意不碰
     # n_runs / cum_trials / n_trials / aliases —— 那些是「搜索发生过多少次」的记账,
     # 降级一分都不许少收(never lenient,见 _cumulative_trials)。
@@ -982,6 +1127,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     # 它在说「这行没问题」,而真相是这行根本不该被当成这个方向的成绩。astype 到可空 boolean,
     # 和 deployable / beats_control 同一种「没有可说的」。
     best["unreviewable"] = best["unreviewable"].astype("boolean").where(keep, pd.NA)
+    best["alpha_sharpe"] = best["alpha_sharpe"].where(keep)
     cols = [
         "stack",
         "market",
@@ -989,6 +1135,9 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "aliases",
         "arm",
         "sharpe",
+        # 绝对 Sharpe 旁边永远跟着它的 residual —— 榜首那一行的 alpha 是 -3.883 这种事,
+        # 不该需要读者回去翻 tearsheet 才知道(qs-e1nu.35)。
+        "alpha_sharpe",
         "verdict",
         "blocked_by",
         "n_trials",
@@ -1002,5 +1151,15 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "deployable",
     ]
     best["_stack_order"] = best["stack"].map(list(STACKS).index)
-    out = best.sort_values(["_stack_order", "market", "sharpe"], ascending=[True, True, False])
+    # 一行自己记下「我的 Sharpe 主要是 beta」之后,就排在没这么记的行之后(qs-e1nu.35)。
+    # 不改主排序键:11/14 个 PASS 根本没留 tearsheet,拿一个多数为空的列当主键会把「没测过
+    # 残差」和「残差为负」排成同一件事。故意的 beta 倾斜 pod 合法(gate 只 warn,那是对的),
+    # 但合法不等于可以顶着一个不是自己挣来的高度坐在真 alpha 前面。**未记录 = 不降级**:
+    # 未知按未知处理,拿今天的规则去追认昨天的行是另一种不诚实。
+    dominated_col = best.get("ts_beta_dominated", pd.Series(pd.NA, index=best.index))
+    best["_beta_dominated"] = [bool(v) if pd.notna(v) else False for v in dominated_col]
+    out = best.sort_values(
+        ["_stack_order", "market", "_beta_dominated", "sharpe"],
+        ascending=[True, True, True, False],
+    )
     return out[cols].reset_index(drop=True)

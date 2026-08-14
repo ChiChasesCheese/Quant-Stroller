@@ -36,7 +36,6 @@ beta 倾斜 pod 合法,但它不该排在真 alpha 前面,更不该以「本方�
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
 from quant.experiment.ledger import MIN_DEPLOYABLE_SHARPE, scoreboard, unreviewable_passes
 
@@ -88,10 +87,6 @@ def _flagged(ledger: pd.DataFrame) -> set[str]:
     return set(unreviewable_passes(ledger)["family"].astype(str))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.35: PASS 行自记 ts_beta_dominated=True,unreviewable_passes 三条理由都不覆盖",
-)
 def test_a_beta_dominated_pass_cannot_be_presented_as_an_unqualified_result() -> None:
     """核心契约:一行自己记下「我的 Sharpe 主要是 beta、residual alpha 是负的」之后,
     它就不能再以一个未加限定的成绩出现。
@@ -103,10 +98,6 @@ def test_a_beta_dominated_pass_cannot_be_presented_as_an_unqualified_result() ->
     assert _BETA_BOOK in _flagged(_rows())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.35: scoreboard 输出里没有任何一列源自 ts_alpha_sharpe",
-)
 def test_the_scoreboard_exposes_the_alpha_it_says_it_exists_to_rank_on() -> None:
     """第二条主张,直取 ``harness.py:931-935`` 那句话的字面意思。
 
