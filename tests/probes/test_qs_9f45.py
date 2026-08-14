@@ -103,7 +103,7 @@ def test_a_reversal_reprices_the_new_leg_at_the_fill() -> None:
 
     两个方向都断言 —— 它们走的是同一个分支,一个坏另一个必然也坏。
 
-    立票时这条带 `xfail(strict=True)` 提交(commit 33975ef2,红);修好后 XPASS 逼回来
+    立票时这条带 `xfail(strict=True)` 提交(commit 02633e21,红);修好后 XPASS 逼回来
     摘标记,此后它是永久回归守卫。
     """
     # 多 -> 空:+10 @4200,卖 15 @8000 => -5 @8000
@@ -144,7 +144,7 @@ def test_b_a_reversed_short_is_collateralized_at_the_new_legs_price() -> None:
     「即使 mark 缺失也仍然算对」的契约 —— 修好之后 avg_price 就是新腿的成交价,
     两条取价路径于是给出同一个数量级的押金,回落不再是个放大器。
 
-    立票时这条带 `xfail(strict=True)` 提交(commit 33975ef2,红);修好后 XPASS 逼回来
+    立票时这条带 `xfail(strict=True)` 提交(commit 02633e21,红);修好后 XPASS 逼回来
     摘标记,此后它是永久回归守卫。
     """
     broker = _long_10_at_quote_a()
