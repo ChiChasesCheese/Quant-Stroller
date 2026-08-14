@@ -725,7 +725,7 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     but the historical rows remain and the scoreboard still presents them as wins. Showing them
     silently is the second act of the same mistake, so they are marked instead.
 
-    Four reasons, reported together rather than one at a time — a row can have all four and
+    Five reasons, reported together rather than one at a time — a row can have all five and
     fixing them one per round wastes a round each:
 
     * ``no benchmark`` — an overlay claims an increment over a naked leg; without the leg the
@@ -740,7 +740,14 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
       "the absolute level is high ≠ this strategy earned it". Note the asymmetry with
       ``gate_report_beta_dominated``, which is WARN by design and right to be — a deliberate
       beta-tilt pod is legitimate, so it must not FAIL; but legitimate is not the same as
-      unqualified, and the board is where the qualification belongs.
+      unqualified, and the board is where the qualification belongs;
+    * ``financing undisclosed`` — the row's own tearsheet says its risk-adjusted ratios were
+      computed as if the book were self-financing when it demonstrably was not, or that nobody
+      said what it was (qs-e1nu.38). Same shape as ``beta dominated``, same asymmetry with its
+      warn-only gate, and the same answer: a genuinely self-financing book is legitimate, an
+      unpriced one is a Sharpe computed on a leg somebody else is paying for. Measured: after
+      qs-e1nu.34/.35 the single remaining unqualified PASS was a multi-asset TREND book —
+      levered futures by construction — carrying ``financing_source=None``.
 
     Only PASS rows are audited: a REJECT missing its span is a bookkeeping gap, not something
     anyone staked money on.
@@ -770,6 +777,19 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
         else pd.Series(pd.NA, index=rows.index)
     )
     alpha = pd.to_numeric(rows.get("ts_alpha_sharpe", pd.Series(dtype=float)), errors="coerce")
+    # Same read-what-the-row-recorded rule as `dominated` above: Tearsheet.financing_undisclosed
+    # knows whether the book demonstrably WAS levered, which a bare `financing_source is None`
+    # here cannot tell from a book that legitimately needs no financing.
+    unfinanced = (
+        rows["ts_financing_undisclosed"]
+        if "ts_financing_undisclosed" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
+    source = (
+        rows["financing_source"]
+        if "financing_source" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
 
     reasons: list[str] = []
     for i in rows.index:
@@ -788,6 +808,11 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
                 f"residual alpha {float(a):+.3f}" if pd.notna(a) else "residual alpha unrecorded"
             )
             why.append(f"beta dominated ({residual}, not this book's own)")
+        f = unfinanced.get(i)
+        if pd.notna(f) and bool(f):
+            src = source.get(i)
+            named = f"source {src!s}" if pd.notna(src) and str(src) else "no source declared"
+            why.append(f"financing undisclosed ({named}; ratios assume self-financing)")
         reasons.append("; ".join(why))
     rows["reason"] = reasons
     return rows[rows["reason"] != ""]
