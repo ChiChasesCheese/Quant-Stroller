@@ -67,14 +67,13 @@ def _only_position(broker: PaperBroker) -> object:
     return positions[0]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-7hjy: PaperBroker 反手保留旧 avg_price,新腿带着 venue 从没给过的价格",
-)
 def test_a_reversal_reprices_the_new_leg_at_the_fill() -> None:
     """核心契约:反手之后,持仓的 `avg_price` 就是开出这条新腿的那个成交价。
 
     两个方向都断言 —— 它们走的是同一个分支,一个坏另一个必然也坏。
+
+    立票时这条带 `xfail(strict=True)` 提交(commit 620e1805,红);修复后 XPASS 逼回来
+    摘标记,此后它是永久回归守卫。
     """
     # 多 -> 空:+100 @10.1,卖 150 @19.8 => -50 @19.8
     long_to_short = _long_100_at_10()
