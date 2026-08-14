@@ -33,7 +33,6 @@ family 成绩,正是这个模块唯一不许走的方向。
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
 from quant.experiment.ledger import scoreboard
 
@@ -98,10 +97,6 @@ def _verdict_of(board: pd.DataFrame, family: str) -> str:
     return str(board.loc[board["family"] == family, "verdict"].iloc[0])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-e1nu.34: 同一本 book 的低收费 PASS 与高收费 REJECT 同时在账上,记分板报 PASS",
-)
 def test_a_book_rejected_at_a_higher_charge_is_not_reported_as_a_pass_elsewhere() -> None:
     """核心契约:同一本 book 在账上的**最诚实**收费决定它的呈现,而不是最便宜的那次。
 
