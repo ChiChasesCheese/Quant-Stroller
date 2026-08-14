@@ -256,3 +256,39 @@ def test_e2e_realized_pnl_appears_after_a_round_trip(tmp_path: Path) -> None:
     assert aapl.realized_pnl == pytest.approx(2_000.0 - aapl.fees)
     assert aapl.unrealized_pnl == pytest.approx(0.0)
     assert monitor.reconcile(now=T0).status is ReconcileStatus.CLEAN
+
+
+def test_e2e_a_long_to_short_reversal_still_reconciles_clean(tmp_path: Path) -> None:
+    """The case this suite used to route around (qs-7hjy): flipping THROUGH flat.
+
+    Every other test here either adds, reduces, or flattens — the one path that was
+    never driven end-to-end is the sign flip, and it was the one that was broken.
+    ``PaperBroker._upsert_position`` branched on the *sign* of the fill, so a
+    reversal kept the closed long leg's average and handed the new short a price the
+    venue never quoted; the keeper (correctly) reopens at the fill, so reconcile was
+    guaranteed to raise ``BreakKind.PRICE`` on any flip. That made "a reversal still
+    reconciles inside tolerance" an untested claim — this test is the evidence.
+    """
+    sink = RecordingSink()
+    heartbeat, broker, _trade_db, monitor, _root = _stack(tmp_path, sink=sink)
+    monitor.observe(heartbeat.run_once(dict(MARKS), {AAPL: 0.20}, now=T0))
+    assert broker.positions()[0].qty == pytest.approx(200.0)
+
+    # price moves, THEN the book flips its sign: the new short's cost basis must be
+    # the flip's fill, not the long's 100.0.
+    up = {AAPL: 110.0, BTC: 50_000.0}
+    monitor.marks_source = lambda: dict(up)
+    monitor.observe(heartbeat.run_once(dict(up), {AAPL: -0.20}, now=T0))
+
+    venue = next(p for p in broker.positions() if str(p.symbol) == str(AAPL))
+    ours = next(s for s in monitor.keeper.states() if str(s.symbol) == str(AAPL))
+    assert venue.qty < 0.0, "this test is worthless unless the book actually flipped"
+    assert ours.qty == pytest.approx(venue.qty)
+    # the flip filled at the new mark (slippage_bps=0), NOT at the old 100.0 entry
+    assert venue.avg_price == pytest.approx(110.0)
+    assert ours.avg_cost == pytest.approx(venue.avg_price)
+
+    report = monitor.reconcile(now=T0)
+    assert report.status is ReconcileStatus.CLEAN, report.summary()
+    assert BreakKind.PRICE not in {b.kind for b in report.breaks}
+    assert sink.events == []
