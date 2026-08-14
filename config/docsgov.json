@@ -758,6 +758,10 @@
    {
     "path": "docs/reference/cn-and-eodhd-data-inventory.md",
     "last_reviewed": "2026-07-31"
+   },
+   {
+    "path": "docs/reference/fornax-environments.md",
+    "last_reviewed": "2026-08-14"
    }
   ]
  },
@@ -1112,6 +1116,10 @@
     "type": "reference"
    },
    "docs/reference/glossary.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
+   "docs/reference/fornax-environments.md": {
     "owner": "infra",
     "type": "reference"
    },
