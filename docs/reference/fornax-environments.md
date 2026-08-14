@@ -64,6 +64,18 @@ uv sync --python 3.11 --extra dev --extra backtest --extra app --extra nautilus 
 `command -v bd` 在非交互 shell 里返回空**不代表没装**——本页作者就因此误判过一次,
 以为 `qs-g2y` 记的「fornax AC PASS」失效了,实际它一直在 `~/workspace/zc/bin`。
 
+## bd 的配置分两处,只看仓里那份会看漏
+
+- 仓内 `.beads/config.yaml` —— export/import 路径、sync.remote 之类。
+- **用户级 `~/.config/bd/config.yaml`** —— `bd config set` 写的是**这里**,且**不随仓库走、
+  也不随 dolt 数据库重建而重置**。
+
+查生效值要用 `bd config list`,**不要 grep 仓内的 yaml**——那份文件里根本没有这些键。
+2026-08-13 就因此发现一处两机分歧:遥测在 Mac 上是关的(`metrics.disabled = true`)、
+在 fornax 上是**开的**(`false`,端点 `https://gastownhall-eventsapi.com/mp/collect`)。
+私有仓的票据元数据外发,已按 Mac 的既有选择把 fornax 也设成 `true`。
+**新机器接手时记得查这一项**,它不会跟着仓库同步过来。
+
 ## IB Gateway 现状:环境已就绪,网络不通
 
 `scripts/ib_gateway.sh up paper` 能起容器、宿主 4002 端口能 LISTEN,但**网关登录不了**:
