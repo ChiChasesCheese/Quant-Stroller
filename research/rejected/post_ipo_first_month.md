@@ -96,6 +96,41 @@ The one thing worth reading positively: selection *works*. The best combo beats 
 whole cohort by ~1.5 Sharpe, and the ranking that produces that is the same one the ICs
 describe. It simply starts too far below zero to cross it.
 
+## Result 4 — fill realism: what price is this backtest actually claiming?
+
+`research/ipo_fill_realism.py`. **The design never assumes an opening fill in a brand-new
+listing** — there is no day-0 bar on this axis at all, and entry is at the CLOSE of event
+age 2, two sessions after listing. What it does assume is a market-on-close fill in a
+two-day-old stock, which is optimistic enough to need measuring.
+
+| check | reading |
+|---|---|
+| overnight gap, entry close → next open | mean −0.30%, sd 4.40%, **36% of entries move >2%** |
+| daily return split inside the window | overnight **+0.124%/day**, intraday **−0.181%/day** |
+| day-2 dollar volume (median) | $7.5M — but **42.5%** of entries can't take a $50k clip at ≤1% of volume, and **9.8%** not even at ≤10% |
+| cohort return by entry assumption | age-2 close **−2.15%** · age-3 open **−1.84%** · age-3 close **−1.57%** |
+
+Three things follow:
+
+1. **The verdict is not knife-edge on entry timing.** All three assumptions land in
+   −1.6%…−2.2%, and a later entry is *less* negative — the worst of the drift is early. A
+   stricter fill assumption can only make a REJECT more negative, so rounds 1-2 stand.
+   The table exists for the opposite case: **any future PASS here must be re-read at the
+   age-3 rows before it is believed.**
+2. **The drift is entirely intraday.** The cohort gains overnight and loses more in the
+   session. Do not read that as an overnight strategy: at a ~130bp spread, a +12bp/day
+   overnight reading is comfortably inside bid-ask bounce (close prints near the bid, open
+   near the ask, in exactly the illiquid names where the effect looks biggest). It is a
+   microstructure artifact until measured against quotes, which this axis does not carry.
+3. **~10% of entries are not fillable at propshop size**, which is a capacity constraint at
+   $0.5M, not a rounding error.
+
+One trap was caught while writing this: the first version read **raw** opens against the
+**cleaned** close panel (`load_cohort` caps ±100% single-day returns), so every capped move
+reappeared in full as an overnight gap and the split read +0.34%/−0.31% per day —
+manufactured overnight alpha of exactly the kind this repo has been burned by. The open is
+now rescaled onto the same cleaned path; the corrected split is the one tabled above.
+
 ## Why it still fails
 
 1. **Long-only cannot harvest a negative-drift pool.** Selecting the best 30-50% of a
