@@ -1,8 +1,8 @@
 """Post-IPO first month — the young-listings cross-section through the gated chokepoint.
 
 Question: does a US stock's behaviour in its first ~month of trading carry a tradeable
-cross-sectional edge for a $0.5M book? Four candidate factors
-(:mod:`quant.alpha.ipo_event`) over the survivorship-complete 2019+ listing cohort
+cross-sectional edge for a $0.5M book? Four candidate factors and their prior-oriented
+blend (:mod:`quant.alpha.ipo_event`) over the survivorship-complete 2019+ listing cohort
 (:mod:`quant.data.ipo`), long-only, one pre-declared grid, one honest verdict.
 
 PRE-DECLARED BEFORE THE FIRST RUN (changing any of it after seeing results is
@@ -14,8 +14,11 @@ cherry-picking, and the grid size below is what pays for the multiple testing):
 * **Event window**: enter at the close of event age 2, exit at age 22 (~one calendar
   month of trading). Age 1 is the first observable bar; the vendor has no day-0 print, so
   no day-0 close is ever used.
-* **Grid** = 4 factors x 2 directions x 2 percentile thresholds = **16 trials**, charged in
-  full to the Deflated Sharpe gate. No window, no sub-period, no sector is swept.
+* **Grid** = 5 scores x 2 directions x 2 percentile thresholds = **20 trials**, charged in
+  full to the Deflated Sharpe gate. The fifth score is ``blend``, the mean of the other
+  four oriented by ``BLEND_PRIORS`` - signs taken from the literature and written down
+  before the full-sample run, deliberately including one that the partial-sample IC
+  disagreed with. No window, no sub-period, no sector is swept.
 * **Long-only, no short leg**: recent IPOs are hard-to-borrow; a short claim would not be
   fillable (see the module docstring of ``quant.alpha.ipo_event``).
 * **The bar to clear is not zero** — it is the naive cohort: equal-weighting *every*
@@ -76,6 +79,34 @@ def _factor(name: str, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     raise ValueError(f"unknown factor {name!r}")
 
 
+#: Orientation of each factor in the ``blend``, fixed from the LITERATURE and written down
+#: before the full-sample run — not from any result in this repo. Underpricing and richness
+#: to the offer are both "how far above the deal price are we", which the attention /
+#: overoptimism reading says mean-reverts (Ritter's long-run statistics; the IPO-attention
+#: reversal work), so both point down. Post-listing path is the momentum claim, so up.
+#: Flipping intensity staying high is the bad state in the flipping literature, so
+#: turnover holding up points down. The partial-sample ICs computed while this pipeline was
+#: being built actually DISAGREE with the last one — which is exactly why the priors are
+#: pinned here rather than read off the data.
+BLEND_PRIORS = {"pop": -1.0, "drift": 1.0, "discount": -1.0, "turnover_decay": -1.0}
+
+
+def _entry_pct(factor: str, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Entry-date percentile for one factor, or the prior-oriented mean of all four."""
+    age = bundle["age"]
+    if factor != "blend":
+        return entry_percentile(_factor(factor, bundle), age)
+    parts = []
+    for name, sign in BLEND_PRIORS.items():
+        pct = entry_percentile(_factor(name, bundle), age)
+        parts.append(pct if sign > 0 else 1.0 - pct)
+    stacked = pd.concat(parts, keys=range(len(parts)))
+    # Mean across the four oriented percentiles per (date, name), skipping the ones a name
+    # has no reading for — a missing turnover figure should cost that name one input, not
+    # its whole score.
+    return stacked.groupby(level=1).mean().reindex(age.index)
+
+
 def entry_percentile(values: pd.DataFrame, age: pd.DataFrame) -> pd.DataFrame:
     """Each entrant's factor value as a percentile of the entrants of the trailing year.
 
@@ -117,8 +148,7 @@ def make_signal(factor: str, direction: str, threshold: float) -> Callable[..., 
 
     def signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
         close, age = bundle["close"], bundle["age"]
-        values = _factor(factor, bundle)
-        pct = entry_percentile(values, age)
+        pct = _entry_pct(factor, bundle)
         if direction == "low":
             pct = 1.0 - pct
         opened = (pct >= threshold).where(pct.notna())
@@ -346,11 +376,11 @@ def gated(bundle: dict[str, pd.DataFrame], ledger: Path) -> None:
         print(f"    {gate.severity.value.upper():8s} {gate.name}: {gate.message}")
 
     grid = {
-        "factor": ["pop", "drift", "discount", "turnover_decay"],
+        "factor": ["pop", "drift", "discount", "turnover_decay", "blend"],
         "direction": ["high", "low"],
         "threshold": [0.5, 0.7],
     }
-    print(f"\n== sweep: {4 * 2 * 2} pre-declared trials ==")
+    print(f"\n== sweep: {5 * 2 * 2} pre-declared trials ==")
     frame, pbo = sweep_and_pbo(
         make_signal, grid=grid, family=FAMILY, benchmark=naive_cohort, **run_kwargs
     )
