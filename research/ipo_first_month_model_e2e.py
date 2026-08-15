@@ -105,6 +105,13 @@ CROSS_SECTIONAL = (
 #: disk while ``_cumulative_trials`` SUMS them, which is the never-lenient direction.
 FAMILY = "ipo_first_month_v2"
 
+#: The ridge arms of the v2 sweep were degenerate (see ``combined_score``: a row-constant
+#: feature stopped the ridge fitting at all, so four arms reached the ledger with Sharpe
+#: exactly 0.000000). ``--repair-ridge`` re-runs only those four under a THIRD registered
+#: spelling, so the charge accumulates (20 + 12 + 4) instead of overwriting v2's rows —
+#: the same exp_id-collision hazard qs-sweepid describes.
+REPAIR_FAMILY = "ipo_first_month_v3"
+
 HEDGE_TICKER = "IWM"
 BETA_WINDOW = 126
 BETA_BOUNDS = (0.5, 2.0)
@@ -321,7 +328,16 @@ def _newey_west_se(x: np.ndarray, *, lags: int) -> float:
 def combined_score(
     combiner: str, feats: Mapping[str, pd.DataFrame], fwd: pd.DataFrame
 ) -> pd.DataFrame:
-    """One score panel per combiner. All three are causal by construction."""
+    """One score panel per combiner. All three are causal by construction.
+
+    Only :data:`CROSS_SECTIONAL` features are combined. ``cohort_heat`` is row-constant, so
+    its per-date z-score is 0/0 = NaN on every row — harmless to ``equal_z`` (a NaN-skipping
+    mean) and to ``ic_weight`` (per-feature), but fatal to ``rolling_ridge``, whose fit
+    keeps only rows where EVERY feature is finite. Passing all eight silently produced a
+    ridge that never fit a single beta and scored NaN everywhere, which reached the ledger
+    as four arms with Sharpe exactly 0.000000 — a broken arm wearing a verdict's clothes.
+    """
+    feats = {n: p for n, p in feats.items() if n in CROSS_SECTIONAL}
     if combiner == "equal_z":
         # The DeMiguel control: equal weight on every standardized signal.
         z = [_xs_zscore(panel) for panel in feats.values()]
@@ -465,6 +481,11 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=PROJECT_ROOT / "data" / "ipo")
     ap.add_argument("--ledger", type=Path, default=None)
     ap.add_argument("--describe-only", action="store_true")
+    ap.add_argument(
+        "--repair-ridge",
+        action="store_true",
+        help="re-run only the ridge arms (v2's were degenerate) under REPAIR_FAMILY",
+    )
     args = ap.parse_args()
 
     ledger = LedgerRoot.scratch(args.ledger) if args.ledger else LedgerRoot.canonical()
@@ -504,16 +525,18 @@ def main() -> None:
 
     hedged = with_hedge_column(bundle, args.root)
     grid = {
-        "combiner": ["equal_z", "ic_weight", "ridge"],
+        "combiner": ["ridge"] if args.repair_ridge else ["equal_z", "ic_weight", "ridge"],
         "sizing": ["ew", "invvol"],
         "hedge": ["none", "iwm"],
     }
-    print(f"\n== sweep: {3 * 2 * 2} new trials, charged on top of round 1's history ==")
+    family = REPAIR_FAMILY if args.repair_ridge else FAMILY
+    n_arms = len(grid["combiner"]) * 4
+    print(f"\n== sweep: {n_arms} new trials as {family}, charged on top of prior history ==")
     frame, pbo = sweep_and_pbo(
         make_signal,
         hedged,
         grid=grid,
-        family=FAMILY,
+        family=family,
         lookback=HISTORY_DAYS * 2,
         holding=HOLD,
         ledger_root=ledger,
