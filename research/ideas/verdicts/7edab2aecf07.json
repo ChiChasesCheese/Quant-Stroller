@@ -1,0 +1,11 @@
+{
+  "idea_id": "7edab2aecf07",
+  "decision": "reject",
+  "rationale": "Price-only re-derivation of short-term reversal + industry momentum via LSTM sector embeddings on S&P500; both factor families already heavily represented in repo backlog (17 momentum / 9 reversal ticket mentions) — not orthogonal to existing price-based work, saturated direction per CLAUDE.md orthogonality rubric; no new data source beyond OHLCV.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-15",
+  "ticket_id": ""
+}
