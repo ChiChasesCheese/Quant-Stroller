@@ -1,4 +1,4 @@
-## 2026-08-15 · 美股 IPO 上市事件轴:含退市的 cohort 与上市后第一个月研究(qs-ipo1m,#PR)
+## 2026-08-15 · 美股 IPO 上市事件轴:含退市的 cohort 与上市后第一个月研究(qs-ipo1m,#677)
 
 - **新增**:`quant.data.ipo` —— 上市事件轴(symbol x ipo_date x offer price),2019+ 全量
   **含已退市/被并购发行人**。事件研究第一次需要「过去定义的 cohort」,而 Yahoo v8 对这些
