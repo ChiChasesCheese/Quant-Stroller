@@ -65,7 +65,6 @@ from ipo_first_month_e2e import (
     AUM,
     ENTRY_AGE,
     EXIT_AGE,
-    FAMILY,
     HISTORY_DAYS,
     MIN_HISTORY,
     SLOTS,
@@ -97,6 +96,14 @@ CROSS_SECTIONAL = (
     "parkinson_vol",
     "log_offer",
 )
+
+#: Round 2 writes under its OWN family spelling, registered in ``config/family_aliases.json``
+#: as an alias of round 1's. Reusing the same spelling would have been silently destructive:
+#: ``experiment.search.sweep`` names its runs ``f"{family}_{i}"``, so round 2's arm *i*
+#: OVERWRITES round 1's arm *i* — a second round of the same direction quietly deletes the
+#: history it is supposed to be charged for. The alias keeps the two lineages separate on
+#: disk while ``_cumulative_trials`` SUMS them, which is the never-lenient direction.
+FAMILY = "ipo_first_month_v2"
 
 HEDGE_TICKER = "IWM"
 BETA_WINDOW = 126

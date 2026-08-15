@@ -5,6 +5,12 @@
       "aliases": [
         "mvt_mom"
       ]
+    },
+    {
+      "canonical": "ipo_first_month",
+      "aliases": [
+        "ipo_first_month_v2"
+      ]
     }
   ]
 }
