@@ -764,6 +764,10 @@
    {
     "path": "docs/reference/fornax-environments.md",
     "last_reviewed": "2026-08-14"
+   },
+   {
+    "path": "docs/ideas/post-ipo-first-month.md",
+    "last_reviewed": "2026-08-15"
    }
   ]
  },
@@ -1238,6 +1242,10 @@
     "type": "idea"
    },
    "docs/ideas/index-reconstitution.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/post-ipo-first-month.md": {
     "owner": "research",
     "type": "idea"
    },
