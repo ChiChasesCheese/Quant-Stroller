@@ -1,6 +1,6 @@
 """stockanalysis.com daily-history adapter — the delisted-inclusive US equity bars source.
 
-Why a fourteenth US equity adapter exists: **it serves tickers that no longer trade.**
+Why one more US equity adapter exists: **it serves tickers that no longer trade.**
 Yahoo's v8 chart endpoint (:class:`~quant.data.sources.yahoo_chart_src.YahooChartSource`)
 answers ``Not Found`` for a symbol that has been delisted, merged away, or renamed, and
 ``RawSource`` only speaks on fornax. Any *event study over a cohort defined in the past*
