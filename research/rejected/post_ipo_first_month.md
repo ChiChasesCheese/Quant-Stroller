@@ -74,6 +74,28 @@ IC ~0, t = -0.58. Worth recording that the partial-sample IC seen while the pipe
 built read +0.044 (t +2.3) — the opposite sign, on 24% of the eventual sample. Pinning the
 priors before the full run is what makes that an observation instead of a fitted parameter.
 
+## Result 3 — the gated sweep: 0 of 20 PASS
+
+Every combination REJECTs on `deflated_sharpe`, and every one has a **negative** Sharpe.
+`data_quality` and `truncation_invariance` are OK throughout (no lookahead; the ±100% cap
+cleared the halted prints). PBO is 0.57 but uninterpretable here — the harness itself flags
+`best_sharpe_not_positive`, i.e. there is no winner to be overfit to.
+
+| rank | score | direction | threshold | OOS Sharpe |
+|---|---|---|---|---|
+| 1 | `turnover_decay` | low | 0.7 | **-0.37** |
+| 2 | `blend` | low | 0.7 | -0.70 |
+| 3 | `drift` | low | 0.5 | -0.73 |
+| … | | | | |
+| 19 | `pop` | low | 0.7 | -1.45 |
+| 20 | `pop` | high | 0.7 | -1.48 |
+
+Benchmark (naive cohort, buy every entrant): **-1.88**.
+
+The one thing worth reading positively: selection *works*. The best combo beats buying the
+whole cohort by ~1.5 Sharpe, and the ranking that produces that is the same one the ICs
+describe. It simply starts too far below zero to cross it.
+
 ## Why it still fails
 
 1. **Long-only cannot harvest a negative-drift pool.** Selecting the best 30-50% of a
@@ -95,6 +117,26 @@ same way, and the question becomes purely whether the borrow eats the edge — a
 question rather than an assumed one. Absent that feed, this direction stays rejected and should
 not be re-opened as a long-only study.
 
-**Accumulated multiple-testing debt for family `ipo_first_month`: 20 trials** (+1 prior naive
-row from an interrupted first pass, charged rather than discarded — see the ledger). Any revisit
-continues that count.
+**Accumulated multiple-testing debt for family `ipo_first_month`: 20 trials** (+1 prior
+`ipo_first_month_naive` row from an interrupted first pass, charged rather than discarded). Any
+revisit continues that count.
+
+## Ledger caveat — these rows are SCRATCH, not canonical history
+
+This ran in an ephemeral cloud container, which has no canonical ledger (`$QUANT_LEDGER` /
+`~/.quant/ledger` is absent), so the 21 verdict rows were written to `research/ledger/` — a
+root `LedgerRoot.coerce` classifies as **scratch**. They are therefore *not* in the committed
+`research/ledger_snapshot.parquet`, and `scripts/refresh_ledger_mirror.py` was deliberately
+**not** run: it snapshots the canonical ledger, so on this host it would have replaced the
+repo's real scoreboard with these 21 rows alone.
+
+To fold this round's charge into the family history, on a host that has the canonical ledger:
+
+```
+uv run python -c "from quant.experiment.ledger import promote_scratch; \
+    print(promote_scratch('research/ledger'))"
+uv run python scripts/refresh_ledger_mirror.py
+```
+
+or simply re-run `research/ipo_first_month_e2e.py`, which now defaults to the canonical root.
+Every number in this note is reproducible from that one command.

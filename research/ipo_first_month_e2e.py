@@ -25,7 +25,8 @@ cherry-picking, and the grid size below is what pays for the multiple testing):
   eligible young listing. A factor that cannot beat "buy them all" has found nothing.
 
     uv run python scripts/ipo_archive.py        # once, ~1500 names
-    uv run python research/ipo_first_month_e2e.py
+    uv run python research/ipo_first_month_e2e.py                     # canonical ledger
+    uv run python research/ipo_first_month_e2e.py --ledger /tmp/led   # scratch (no $QUANT_LEDGER)
 """
 
 from __future__ import annotations
@@ -48,9 +49,15 @@ from quant.config import PROJECT_ROOT
 from quant.data.ipo.pit import event_age, first_bar_matches_listing, listings
 from quant.data.ipo.store import IPOCalendarStore
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 from quant.experiment.search import sweep_and_pbo
 
-LEDGER = PROJECT_ROOT / "research" / "ledger"
+#: Verdicts belong in the canonical ledger (``$QUANT_LEDGER``, ADR-0009) so the family's
+#: multiple-testing charge is visible to every future run. A host without one — an ephemeral
+#: cloud container, say — should pass ``--ledger <dir>``, which ``LedgerRoot.coerce`` treats
+#: as SCRATCH: rows land outside the shared history and only become part of it through the
+#: explicit ``promote_scratch``. That is the conservative direction and it is deliberate.
+LEDGER = LedgerRoot.canonical()
 FAMILY = "ipo_first_month"
 
 ENTRY_AGE = 2
@@ -357,7 +364,7 @@ def describe(bundle: dict[str, pd.DataFrame], meta: dict[str, object]) -> None:
 # ---- gated stage -----------------------------------------------------------------
 
 
-def gated(bundle: dict[str, pd.DataFrame], ledger: Path) -> None:
+def gated(bundle: dict[str, pd.DataFrame], ledger: LedgerRoot) -> None:
     fees = realistic_cost_bps(
         bundle["high"], bundle["low"], bundle["close"], bundle["volume"], aum=AUM
     )
@@ -407,14 +414,20 @@ def gated(bundle: dict[str, pd.DataFrame], ledger: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=PROJECT_ROOT / "data" / "ipo")
-    ap.add_argument("--ledger", type=Path, default=LEDGER)
+    ap.add_argument(
+        "--ledger",
+        type=Path,
+        default=None,
+        help="scratch ledger dir; default is the canonical ledger (see LEDGER)",
+    )
     ap.add_argument("--describe-only", action="store_true")
     args = ap.parse_args()
 
+    ledger = LedgerRoot.scratch(args.ledger) if args.ledger else LEDGER
     bundle, meta = load_cohort(args.root)
     describe(bundle, meta)
     if not args.describe_only:
-        gated(bundle, args.ledger)
+        gated(bundle, ledger)
 
 
 if __name__ == "__main__":
