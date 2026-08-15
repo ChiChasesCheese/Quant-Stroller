@@ -151,7 +151,7 @@ def make_signal(factor: str, direction: str, threshold: float) -> Callable[..., 
         pct = _entry_pct(factor, bundle)
         if direction == "low":
             pct = 1.0 - pct
-        opened = (pct >= threshold).where(pct.notna())
+        opened = (pct >= threshold).astype("float64").where(pct.notna())
         return _hold(opened, age, close)
 
     return signal
@@ -163,8 +163,14 @@ def _hold(opened: pd.DataFrame, age: pd.DataFrame, close: pd.DataFrame) -> pd.Da
     ``ffill`` only ever propagates a value that was known on the entry date, and the age
     window bounds how far it travels — a position is opened once and closed once, so the
     book pays the ~100bp one-way spread twice per name and not once per day.
+
+    ``opened`` is taken as 1.0/0.0/NaN rather than True/False/NaN because a bool-with-NaN
+    frame is **object** dtype, and object ``ffill`` over this panel (1.8k dates x 1.3k
+    names) runs a Python loop per cell. The truncation gate re-evaluates every signal ~20
+    times per experiment, so that one dtype was the difference between a sweep that
+    finishes and one that does not — same decisions either way.
     """
-    held = opened.ffill().fillna(False).astype(bool)
+    held = opened.astype("float64").ffill().fillna(0.0) > 0.5
     held &= (age >= ENTRY_AGE) & (age <= EXIT_AGE) & close.notna()
     weights = held.astype(float) / float(SLOTS)
     # More qualifying names than slots: scale back to fully invested, never lever up.
@@ -181,7 +187,7 @@ def naive_cohort(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """
     close, age = bundle["close"], bundle["age"]
     entering = (age == float(ENTRY_AGE)) & close.notna()
-    return _hold(entering.where(entering), age, close)
+    return _hold(entering.astype("float64").where(entering), age, close)
 
 
 # ---- cohort assembly -------------------------------------------------------------
@@ -287,8 +293,11 @@ def load_cohort(root: Path) -> tuple[dict[str, pd.DataFrame], dict[str, object]]
     meta: dict[str, object] = {
         "listings_operating": len(cohort),
         "bars_symbols": int(bars["symbol"].nunique()),
-        "paired": len(shared),
-        "identity_guard_dropped": int(len(shared) - len(keep)),
+        # The identity guard runs inside _resolve_listings — it is what decides WHICH listing
+        # a price series belongs to — so by the time first_bar_matches_listing re-checks it
+        # below, everything left has already passed. Count the drop at the pairing step;
+        # reporting it at the second check would print a reassuring zero.
+        "identity_guard_dropped": int(bars["symbol"].nunique() - len(shared)),
         "cohort": len(keep),
         "bars_clipped_at_100pct": clipped,
         "dates": (str(close.index.min().date()), str(close.index.max().date())),

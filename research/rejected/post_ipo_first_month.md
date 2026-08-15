@@ -1,0 +1,100 @@
+# REJECTED — US post-IPO first month (long-only cross-section)
+
+**Date:** 2026-08-15 **Ticket:** qs-ipo1m (stack = alpha, us.stock long-only) **PR:** #677
+**Script:** `research/ipo_first_month_e2e.py` · **Data axis:** `quant.data.ipo` (contract
+`config/data_contracts/us_ipo.yaml`) · **Ledger family:** `ipo_first_month` (+ `ipo_first_month_naive`)
+
+**Verdict:** REJECT, and for an unusually clear reason: **the cross-sectional signal is real and
+the pool it selects from is not investable long-only.** Three of the four factors carry |t| ~4
+information coefficients over 1 845 trading days, but the cohort they rank drifts **-2.55% over
+its first month before costs**, and the trade that would monetize the ranking is a short — in the
+one corner of the US market where borrow is least available.
+
+## What we tried
+
+Whether a US stock's first ~month of trading carries a tradeable cross-sectional edge for a
+$0.5M book. Enter at the close of event age 2, exit at age 22 (~one month of trading),
+1/10 of capital per name, decision taken **once** at entry and held.
+
+Pre-declared before the first full-sample run: universe (every 2019+ US listing, blank-check
+shells removed by a $10.00 offer price, identity guard on every price series), event window,
+grid (5 scores x 2 directions x 2 thresholds = **20 trials**, charged in full), long-only, and
+the benchmark (the naive cohort — buy *every* eligible young listing — not zero).
+
+### The cohort is survivorship-complete, and that took a new data path
+
+Yahoo v8 answers `Not Found` for a merged / wound-up / renamed ticker and `RawSource` only
+speaks on fornax, so a cohort built from either would be missing exactly the failures and
+takeouts. `quant.data.sources.stockanalysis_src` serves the dead names; delisted issuers are in
+the calendar and in the panel.
+
+| cohort assembly | names |
+|---|---|
+| operating-company listings 2019-01→2026-08 (SPACs removed) | 1 484 |
+| bars fetched (vendor 400 / no history for 96) | 1 388 |
+| dropped by the identity guard (ticker reuse / wrong issuer) | 19 |
+| **final cohort** | **1 369** |
+| bars capped at ±100% daily (unobtainable halted prints) | 178 |
+| eligible names per day | median 12 (p10 4, p90 27) |
+
+93.5% of the operating cohort is present; the 6.5% loss is vendor coverage, disclosed rather
+than papered over. The graded (purged-CV OOS) window is **2022-10-24 → 2026-08-14** — the
+harness tiles its test folds over the back half, so the 2020-21 issuance mania is in the panel
+but not in the scored span.
+
+## Result 1 — the first month has negative drift
+
+Equal-weighted across the cohort, in event time, before costs:
+
+| event age | 2 | 5 | 10 | 15 | 20 | 22 |
+|---|---|---|---|---|---|---|
+| cumulative mean return | -0.58% | -1.07% | -0.99% | -1.64% | -2.48% | **-2.55%** |
+
+The **median** daily return is negative on 19 of the 21 event days. This is not one crash
+dragging a mean around — it is a persistent tilt.
+
+## Result 2 — the ranking works; the direction it points is unshortable
+
+Cross-sectional Spearman IC, factor at `t` vs the return `t→t+1`, over 1 845 days:
+
+| factor | mean IC | t | reading |
+|---|---|---|---|
+| `discount_to_offer` | **-0.0377** | **-4.34** | the further above the offer price, the worse the next day |
+| `pop` | **-0.0347** | **-3.99** | the bigger the first-day pop, the worse — classic reversal |
+| `drift` | **+0.0318** | **+3.60** | post-listing momentum, opposite sign to the two above |
+| `turnover_decay` | -0.0048 | -0.58 | nothing |
+
+Two independent measures of "how far above the deal price are we" both say **fade it**, at
+t ~ -4. That is the literature's attention/overoptimism reversal showing up cleanly in a
+survivorship-complete 2019+ sample. `drift`'s opposite sign is not a contradiction — it says
+the *path since listing* carries different information from the *level versus the offer*.
+
+The pre-registered prior on `turnover_decay` (flipping staying high = bad) is **not confirmed**:
+IC ~0, t = -0.58. Worth recording that the partial-sample IC seen while the pipeline was being
+built read +0.044 (t +2.3) — the opposite sign, on 24% of the eventual sample. Pinning the
+priors before the full run is what makes that an observation instead of a fitted parameter.
+
+## Why it still fails
+
+1. **Long-only cannot harvest a negative-drift pool.** Selecting the best 30-50% of a
+   cross-section whose unconditional first-month return is -2.55% only ever produces "less
+   bad". The naive-cohort benchmark itself runs at Sharpe **-1.88**.
+2. **The trade the ICs describe is a short**, and recent IPOs are the canonical hard-to-borrow
+   book: small float, borrow unavailable or priced in the tens of percent annualized, worst
+   exactly during the first month. A backtest with that leg would be claiming fills a $0.5M
+   propshop cannot get, so it was never run — the constraint was declared up front, not
+   discovered after a good-looking number.
+3. **Costs are ~130 bps one-way** (Corwin-Schultz half-spread + sqrt impact at $0.5M). An IC of
+   0.035 on a 12-name cross-section does not pay that even before the pool's own drift.
+
+## What would change the verdict
+
+A **borrow-cost and availability feed** for recent IPOs. If a short leg on the rich-to-offer
+tail is fillable at a knowable rate, the two |t|~4 ICs plus the -2.55% cohort drift all point the
+same way, and the question becomes purely whether the borrow eats the edge — a measurable
+question rather than an assumed one. Absent that feed, this direction stays rejected and should
+not be re-opened as a long-only study.
+
+**Accumulated multiple-testing debt for family `ipo_first_month`: 20 trials** (+1 prior naive
+row from an interrupted first pass, charged rather than discarded — see the ledger). Any revisit
+continues that count.
