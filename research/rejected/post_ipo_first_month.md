@@ -96,6 +96,51 @@ The one thing worth reading positively: selection *works*. The best combo beats 
 whole cohort by ~1.5 Sharpe, and the ranking that produces that is the same one the ICs
 describe. It simply starts too far below zero to cross it.
 
+## Result 3b — round 2: model-driven combination (16 further trials, cumulative charge 36)
+
+`research/ipo_first_month_model_e2e.py`. Three combiners x two sizings x two hedge states,
+run after repairing the two method defects round 1 carried (correlated factors read as
+independent evidence; beta never separated from alpha). **0 of 16 PASS**, all on
+`deflated_sharpe`. Best arm of each combiner:
+
+| combiner | sizing | hedge | OOS Sharpe |
+|---|---|---|---|
+| **`ridge`** | ew | none | **−0.26** |
+| `ic_weight` | ew | none | −0.60 |
+| `equal_z` | ew | none | −1.21 |
+| — | — | — | naive cohort **−1.88** |
+
+Three patterns hold across every pairing, and each is worth more than the verdict:
+
+1. **Model-driven combination genuinely beats equal-weight-of-z-scores**, by ~0.95 Sharpe
+   (ridge −0.26 vs equal_z −1.21). Using more than one factor at a time, with weights
+   estimated causally, is where the improvement came from — not from the weighting scheme
+   inside the book.
+2. **Inverse-vol sizing HURT in every combiner** (ridge −0.26 → −0.79; ic_weight −0.60 →
+   −0.74; equal_z −1.21 → −1.48). DeMiguel-Garlappi-Uppal reproducing in miniature: the
+   per-name risk estimate available at entry is one Parkinson range off two bars, and
+   sizing on an estimate that noisy costs more than the risk balancing gains.
+3. **Hedging the beta made it WORSE in every pairing** (ridge −0.26 → −0.41; ic_weight
+   −0.60 → −0.75; equal_z −1.21 → −1.42). That is the informative one: over the scored
+   window the cohort's small-cap beta was *contributing positively*, so removing it
+   exposed more of the idiosyncratic part — which is more negative than the raw series.
+   **The first-month drift is not a beta artifact; it is worse than beta.**
+
+So the whole methodological upgrade moved the best arm from −1.88 (buy them all) to −0.37
+(round 1, one factor) to **−0.26** (ridge). Real progress, ~1.6 Sharpe of it, and still on
+the wrong side of zero.
+
+**The four `ridge` arms of the first v2 run were degenerate and are NOT counted as
+results.** All eight factors were fed to the combiners, but `cohort_heat` is row-constant,
+so its cross-sectional z-score is NaN everywhere and `rolling_ridge_betas` — which keeps
+only rows where every feature is finite — never fit a single beta. Those arms reached the
+ledger with Sharpe exactly `0.000000`: a book that never traded, wearing a verdict's
+clothes, and passing every gate precisely because a book that never trades has no
+lookahead, no bad data, and no Sharpe to deflate. They were re-run under a third registered
+family spelling (`ipo_first_month_v3`) after restricting the combiners to `CROSS_SECTIONAL`;
+the charge accumulates (20 + 12 + 4 = 36) rather than overwriting. **A Sharpe of exactly
+zero is not a plausible backtest output — treat it as a broken arm until proven otherwise.**
+
 ## Result 4 — fill realism: what price is this backtest actually claiming?
 
 `research/ipo_fill_realism.py`. **The design never assumes an opening fill in a brand-new
