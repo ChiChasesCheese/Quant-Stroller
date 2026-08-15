@@ -1,0 +1,67 @@
+# US IPO calendar — listing events (ticker × first trading date × offer price), including
+# issuers that have since been delisted. The listing axis behind post-IPO event studies.
+# See docs/ideas/post-ipo-first-month.md and src/quant/data/ipo/.
+id: us.ipo
+source: stockanalysis
+stage: raw
+path: ipo/ipo_calendar.parquet
+grain: one US listing event (symbol x ipo_date)
+schema:
+  symbol: object
+  company: object
+  ipo_date: datetime
+  offer_price: float
+  delisted: bool
+  vendor: object
+coverage:
+  start: '2019-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 3   # the vendor's IPO table updates within a day or two of pricing
+adjustment: none (offer price as printed; bars carry their own adjustment)
+timezone: UTC
+pit: partial
+legality:
+  min_rows: 500
+provenance: >-
+  stockanalysis.com/ipos/<year>/__data.json (the devalue-encoded SvelteKit payload
+  behind the public IPO-history table), normalized by
+  quant.data.ipo.source.parse_ipo_payload via scripts/ipo_archive.py. Companion
+  post-listing bars (ipo/ipo_bars.parquet) come from the same vendor's
+  /api/symbol/s/<code>/history endpoint through
+  quant.data.sources.stockanalysis_src.StockAnalysisSource. Both live in the
+  gitignored data/ipo/; scripts/ipo_archive.py writes an
+  ipo_archive_receipt.json survivorship audit next to them.
+owner: us-data
+notes: >-
+  WHY THIS VENDOR: it is the only reachable US source here that still serves
+  delisted tickers. Yahoo v8 answers "Not Found" for a merged/wound-up issuer and
+  RawSource only speaks on fornax, so a cohort assembled from either would be
+  missing precisely the failures and takeouts — survivorship bias in the one
+  place an IPO study cannot afford it. The calendar's delisted marker is kept for
+  the same reason.
+  PIT IS PARTIAL, AND THE SEAM ENFORCES IT: symbol / company / ipo_date /
+  offer_price are known at the listing; `delisted` describes the vendor's
+  snapshot TODAY and is forward-looking on every historical date. It is stored
+  (a coverage audit needs it) but quant.data.ipo.pit.listings returns PIT_COLS
+  only, so a signal cannot pick it up by going through the selectors. Never join
+  it into a factor.
+  TWO VENDOR QUIRKS ARE STRUCTURAL, NOT BUGS: (1) the bars endpoint omits the
+  listing day itself — verified against Yahoo on UBER/LYFT/RIVN/ARM/IPSC, where
+  every common date matches to <0.5% and the only missing one is day 0 — so
+  event age 1 is the first bar AFTER ipo_date and no day-0 close exists; the
+  offer price is the pre-trading anchor instead. (2) A remapped ticker answers
+  with a 301 to its acquirer (WKME -> /stocks/sap/), which the adapter raises as
+  SymbolRedirectedError rather than resolving, and a REUSED ticker answers with
+  the wrong issuer's history (CYT = Cytec 2005-2015, not the 2021 Cyteir IPO) —
+  guarded by quant.data.ipo.pit.first_bar_matches_listing, which requires the
+  series to begin within DEFAULT_TOL_DAYS after ipo_date.
+  SPACs ARE CLASSIFIED, NOT DELETED: is_spac flags a $10.00 offer (or a shell
+  name at $20.00) from listing-time fields only. The 2020-21 calendar is majority
+  blank-check, and pooling $10 trust shells with operating IPOs buries the
+  cross-section under several hundred near-constant series. The price rule also
+  removes ~10-15% of that bucket which are genuine small operating IPOs (mostly
+  mutual-holding-company bank conversions) — a stated, accepted cost.
+  COVERAGE STARTS 2019: earlier years return a stub page, so the axis cannot
+  support a pre-2019 sample. Any DSR verdict off this axis is charged against a
+  single ~7-year regime that contains the 2020-21 issuance mania.
