@@ -79,6 +79,15 @@ def pit_directed_rank(factor: pd.DataFrame, close: pd.DataFrame, fwd: int) -> pd
 
 
 def build(market: str, start: str, cn_universe: str, spec_timeout: int, limit: int | None):
+    # A per-spec wall-clock budget needs its handler INSTALLED: Python's default SIGALRM
+    # disposition terminates the process, so `signal.alarm()` alone silently kills the run
+    # at the first slow indicator (ta's parabolic SAR loops per row) instead of skipping it.
+    # Mirrors research/library_battery.py's _alarm.
+    def _alarm(_sig: int, _frm: object) -> None:
+        raise TimeoutError(f"spec exceeded {spec_timeout}s wall-clock budget")
+
+    signal.signal(signal.SIGALRM, _alarm)
+
     panels = load_panels(market, start, cn_universe)
     close = panels["close"]
     specs = load_ta()
@@ -89,7 +98,11 @@ def build(market: str, start: str, cn_universe: str, spec_timeout: int, limit: i
         flush=True,
     )
 
-    directed: list[pd.DataFrame] = []
+    # Streaming accumulation, NOT a list of panels: 77 factors x (5682 x 823) float64 is ~3GB
+    # resident and several times that once stacked, which OOMs. Running sum + running count of
+    # non-missing gives the identical equal-weight mean with two panels in memory.
+    total = pd.DataFrame(0.0, index=close.index, columns=close.columns)
+    count = pd.DataFrame(0, index=close.index, columns=close.columns, dtype="int32")
     used: list[str] = []
     skipped: dict[str, str] = {}
     for i, name in enumerate(names, 1):
@@ -102,8 +115,14 @@ def build(market: str, start: str, cn_universe: str, spec_timeout: int, limit: i
             if name in sk:
                 skipped[name] = str(sk[name])
                 continue
-            directed.append(pit_directed_rank(feats[name], close, FWD))
+            d = pit_directed_rank(feats[name], close, FWD).reindex(
+                index=close.index, columns=close.columns
+            )
+            present = d.notna()
+            total = total.add(d.fillna(0.0))
+            count = count.add(present.astype("int32"))
             used.append(name)
+            del feats, d, present
         except Exception as exc:  # never silently drop — a skip is reported
             skipped[name] = f"{type(exc).__name__}: {exc}"
         print(f"  {i}/{len(names)} {name[:44]:44s} usable={len(used)}", flush=True)
@@ -112,9 +131,7 @@ def build(market: str, start: str, cn_universe: str, spec_timeout: int, limit: i
         raise SystemExit(f"only {len(used)} usable factors — nothing to aggregate")
 
     # equal-weight mean of PIT-oriented rank-pct panels, re-ranked to a clean cross-section
-    stacked = pd.concat([d.stack(future_stack=True) for d in directed], axis=1)
-    composite = stacked.mean(axis=1).unstack().rank(axis=1, pct=True)
-    composite = composite.reindex(index=close.index, columns=close.columns)
+    composite = total.div(count.where(count > 0)).rank(axis=1, pct=True)
     return composite, used, skipped, close
 
 

@@ -1,0 +1,47 @@
+[
+  {
+    "charge": 1,
+    "required_sharpe_n2500": 0.688,
+    "required_sharpe_n1500": 0.888
+  },
+  {
+    "charge": 2,
+    "required_sharpe_n2500": 0.688,
+    "required_sharpe_n1500": 0.888
+  },
+  {
+    "charge": 5,
+    "required_sharpe_n2500": 0.901,
+    "required_sharpe_n1500": 1.164
+  },
+  {
+    "charge": 20,
+    "required_sharpe_n2500": 1.126,
+    "required_sharpe_n1500": 1.455
+  },
+  {
+    "charge": 77,
+    "required_sharpe_n2500": 1.297,
+    "required_sharpe_n1500": 1.675
+  },
+  {
+    "charge": 154,
+    "required_sharpe_n2500": 1.374,
+    "required_sharpe_n1500": 1.775
+  },
+  {
+    "charge": 308,
+    "required_sharpe_n2500": 1.445,
+    "required_sharpe_n1500": 1.867
+  },
+  {
+    "charge": 770,
+    "required_sharpe_n2500": 1.533,
+    "required_sharpe_n1500": 1.98
+  },
+  {
+    "charge": 2310,
+    "required_sharpe_n2500": 1.63,
+    "required_sharpe_n1500": 2.106
+  }
+]
